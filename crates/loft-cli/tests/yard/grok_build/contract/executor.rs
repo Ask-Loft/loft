@@ -7,10 +7,9 @@
 //!   --run-ignored only -E 'test(/yard::grok_build::contract::executor::/)'
 //! ```
 //!
-//! Neither the application nor its daemon is started: that a live window hands its events to the
-//! executor, shows its agent the briefing and keeps a refused call from running is unverified. The
-//! executor and what it runs reach no network, write only in the test's directories and read
-//! nothing of the person's own settings.
+//! Neither the application nor its daemon is started; `docs/yard.md` says what a live window was
+//! seen to do. The executor and what it runs reach no network, write only in the test's directories
+//! and read nothing of the person's own settings.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -24,7 +23,9 @@ use serde_json::{Value, json};
 use super::super::native::Client;
 use super::super::{COMMIT, HOOK, WINDOW, WINDOW_VERSION, agent_shell, queued, staged, told};
 use super::application;
-use crate::common::yard::grok_build::{earlier_hooks, three_plugins, user_hooks};
+use crate::common::yard::grok_build::{
+    claude_settings, earlier_hooks, hooks_files, three_plugins, user_hooks,
+};
 use crate::common::yard::{BRANCH, Yard};
 use crate::common::{stderr, workspace};
 
@@ -59,9 +60,17 @@ fn sandbox(yard: &Yard) -> String {
 /// What the executor made of `steps`, each a step with its request, in the home of `yard`, whose
 /// search path finds the `loft` in `bin`.
 fn executed(yard: &Yard, bin: &Path, steps: &[(&str, Value)]) -> Value {
+    let home = yard.scratch.home().canonicalize().unwrap();
+    let [made] = <[Value; 1]>::try_from(executed_in(yard, bin, steps, &[home])).unwrap();
+    made
+}
+
+/// What the executor made of `steps` with the hooks of each of `homes`, which lie in the home of
+/// `yard`.
+fn executed_in(yard: &Yard, bin: &Path, steps: &[(&str, Value)], homes: &[PathBuf]) -> Vec<Value> {
     let line = "node=$(PATH=\"$OUTER_PATH\" command -v node) && PATH=\"$LOFT_BIN:$PATH\" \
                 exec /usr/bin/sandbox-exec -p \"$PROFILE\" \"$node\" \"$SCRIPT\" \"$APPLICATION\" \
-                \"$HOME\" \"$PWD\"";
+                \"$PWD\" \"$@\"";
     let script = "crates/loft-cli/tests/yard/grok_build/contract/executor.cjs";
     let home = yard.scratch.home().canonicalize().unwrap();
     let mut child = agent_shell(yard, "loft", line, None)
@@ -74,6 +83,8 @@ fn executed(yard: &Yard, bin: &Path, steps: &[(&str, Value)]) -> Value {
         .env("PROFILE", sandbox(yard))
         .env("SCRIPT", workspace().join(script))
         .env("APPLICATION", application())
+        .arg("sh")
+        .args(homes)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -90,9 +101,9 @@ fn executed(yard: &Yard, bin: &Path, steps: &[(&str, Value)]) -> Value {
     drop(stdin);
     let output = child.wait_with_output().unwrap();
     assert!(output.status.success(), "{}", stderr(&output));
-    let made: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let mut made: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(made["version"], WINDOW_VERSION, "review the contract's pin");
-    made
+    serde_json::from_value(made["made"].take()).unwrap()
 }
 
 /// What the client gives the executor for `event`s of one conversation: a start, whose generation
@@ -258,26 +269,77 @@ fn the_real_agents_window_executor_lets_the_commit_go_on_without_a_refusal_and_r
     assert!(runs.iter().all(|run| run["exitCode"] == 127), "{runs:?}");
     assert_eq!(reply(&made, "preToolUse", Some("commit")), &json!(null));
 
-    // The client imports the hooks of Claude Code's settings: another spelling of the command runs
-    // beside the first, which is why an install refuses to add its own there.
-    let other = format!(
-        "'{}' yard hook --provider grok-build",
-        bin.join("loft").display()
-    );
-    let group = json!({"matcher": "", "hooks": [{"type": "command", "command": other}]});
-    let entry = json!({"hooks": {"Stop": [group]}});
+    // The client imports the hooks of Claude Code's settings: another spelling of the command, in one
+    // string or with its arguments apart, runs beside the first, and stops an install.
+    let loft = bin.join("loft");
+    let whole = format!("'{}' yard hook --provider grok-build", loft.display());
+    let apart = json!({"type": "command", "command": loft,
+        "args": ["yard", "hook", "--provider", "grok-build"]});
     let settings = yard.scratch.home().join(".claude/settings.json");
     fs::create_dir_all(settings.parent().unwrap()).unwrap();
-    fs::write(settings, entry.to_string()).unwrap();
     let stop: Vec<_> = steps
         .into_iter()
         .filter(|(step, _)| *step == "stop")
         .collect();
-    let made = executed(&yard, &bin, &stop);
-    let sources = made["runs"].as_array().unwrap().iter();
-    let sources: BTreeSet<&str> = sources.map(|run| run["source"].as_str().unwrap()).collect();
-    assert_eq!(sources, BTreeSet::from(["claude-user", "user"]));
-    assert_eq!(made["runs"].as_array().unwrap().len(), 2);
-    let output = user_hooks(&yard.scratch.home(), &["install"]);
-    assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
+    for hook in [json!({"type": "command", "command": whole}), apart] {
+        fs::write(&settings, claude_settings(&hook)).unwrap();
+        let made = executed(&yard, &bin, &stop);
+        let sources = made["runs"].as_array().unwrap().iter();
+        let sources: BTreeSet<&str> = sources.map(|run| run["source"].as_str().unwrap()).collect();
+        assert_eq!(sources, BTreeSet::from(["claude-user", "user"]));
+        assert_eq!(made["runs"].as_array().unwrap().len(), 2);
+        let output = user_hooks(&yard.scratch.home(), &["install"]);
+        assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
+    }
+}
+
+#[test]
+#[ignore = "requires Grok Build's application 3.35.11, named by LOFT_GROK_CONTRACT_APP or in /Applications, and Node; reads it and never starts it"]
+fn the_real_agents_window_executor_takes_each_hooks_file_the_tool_takes_and_still_does_after_an_install()
+ {
+    let yard = staged(Client::Window, "enforce");
+    let bin = bin(&yard);
+    let whole = yard.scratch.home().canonicalize().unwrap();
+    // Each file as it is, then once the hooks were installed in it and once they were taken out.
+    let (mut homes, mut runs) = (Vec::new(), Vec::new());
+    for (taken, text) in hooks_files() {
+        let actions = [&[][..], &["install"], &["install", "remove"]];
+        let states = if taken { &actions[..] } else { &actions[..1] };
+        for actions in states {
+            let home = whole.join(format!("state-{}", homes.len()));
+            fs::create_dir_all(home.join(".cursor")).unwrap();
+            fs::write(home.join(".cursor/hooks.json"), &text).unwrap();
+            for action in *actions {
+                let output = user_hooks(&home, &[action]);
+                assert!(output.status.success(), "{text}: {}", stderr(&output));
+            }
+            homes.push(home);
+            runs.push((usize::from(taken) + actions.len() % 2, text.clone()));
+        }
+    }
+    let end = [("sessionEnd", json!({"conversation_id": "s2"}))];
+    let made = executed_in(&yard, &bin, &end, &homes);
+    assert_eq!(made.len(), runs.len());
+    for (made, (expected, text)) in made.iter().zip(runs) {
+        assert_eq!(made["runs"].as_array().unwrap().len(), expected, "{text}");
+    }
+}
+
+#[test]
+#[ignore = "requires Grok Build's application 3.35.11, named by LOFT_GROK_CONTRACT_APP or in /Applications, and Node; reads it and never starts it"]
+fn the_real_agents_window_executor_briefs_and_guards_a_conversation_whose_prompt_comes_before_its_start()
+ {
+    let yard = staged(Client::Window, "enforce");
+    setup(&yard, "install");
+    let mut steps = conversation(false);
+    // A live window sends the first prompt of a conversation, then its start.
+    steps.swap(0, 1);
+    let made = executed(&yard, &bin(&yard), &steps);
+    assert_each_ran_once(&made, &steps);
+    let briefing = reply(&made, "sessionStart", None)["additional_context"].to_string();
+    assert!(briefing.contains("--session=s2"), "{briefing}");
+    Client::Window.refusal(reply(&made, "preToolUse", Some("commit")));
+    let kept = told(&queued(&yard, WINDOW, "s2"));
+    assert_eq!(kept.first().unwrap(), "tool.start status", "{kept:?}");
+    assert_eq!(kept.last().unwrap(), "turn.end", "{kept:?}");
 }

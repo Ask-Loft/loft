@@ -11,7 +11,10 @@ pub const TERMINAL_PLUGIN: &str = "plugins/grok-build-tui/loft";
 pub const WINDOW_HOOKS: &str = "plugins/grok-build/user-hooks.json";
 
 #[cfg(unix)]
-pub use homes::{HOOKS_TOOL, NAME, earlier_hooks, python, three_plugins, user_hooks};
+pub use homes::{
+    HOOKS_TOOL, NAME, claude_settings, earlier_hooks, hooks_files, python, three_plugins,
+    user_hooks,
+};
 
 #[cfg(unix)]
 mod homes {
@@ -19,10 +22,11 @@ mod homes {
     use std::path::{Path, PathBuf};
     use std::process::{Command, Output};
 
-    use serde_json::json;
+    use serde_json::{Value, json};
 
     use super::{TERMINAL_PLUGIN, WINDOW_HOOKS, WINDOW_PLUGIN};
     use crate::common::snapshot::copy_tree;
+    use crate::common::yard::events::merged;
     use crate::common::{isolate, workspace};
 
     /// The tool that puts those hooks there and takes them out.
@@ -75,4 +79,109 @@ mod homes {
         fs::copy(workspace().join(WINDOW_HOOKS), &hooks).unwrap();
         hooks
     }
+
+    /// Claude Code's settings whose turn's end runs `hook`, in a form the Agents Window imports.
+    pub fn claude_settings(hook: &Value) -> String {
+        json!({"hooks": {"Stop": [{"matcher": "", "hooks": [hook]}]}}).to_string()
+    }
+
+    /// Hooks files by whether the Agents Window takes them, by what its 3.35.11 holds each to: it
+    /// drops a file whole for one entry it cannot read. Each registers `true` for `sessionEnd`.
+    pub fn hooks_files() -> Vec<(bool, String)> {
+        let whole = |version: Value, more: Value| {
+            let hooks = merged(json!({"sessionEnd": [{"command": "true"}]}), &more);
+            json!({"version": version, "hooks": hooks}).to_string()
+        };
+        let stop = |entry: Value| whole(json!(1), json!({"stop": [entry]}));
+        let entry = |field: &str, value: Value| stop(json!({"command": "true", field: value}));
+        let prompt = |field: &str, value: Value| {
+            let mut entry = json!({"type": "prompt", "prompt": "Is this safe?"});
+            entry[field] = value;
+            stop(entry)
+        };
+        let url = |url: &str| stop(json!({"command": "ping URL"})).replace("URL", url);
+        let taken = [
+            whole(json!(2), json!({})),
+            whole(json!(1.0), json!({})),
+            whole(
+                json!(1),
+                EVENTS
+                    .map(|event| (event.to_owned(), json!([])))
+                    .into_iter()
+                    .collect(),
+            ),
+            entry("type", json!("command")),
+            entry("matcher", json!("*")),
+            entry("matcher", json!("^(Shell|Write)$")),
+            entry("timeout", json!(0.5)),
+            entry("loop_limit", json!(null)),
+            entry("loop_limit", json!(3)),
+            entry("failClosed", json!(false)),
+            entry("anything", json!(null)),
+            prompt("model", json!("a-model")),
+            prompt("command", json!(7)),
+            // The client takes out what follows `//`, and `/*` up to `*/`, before it reads the JSON,
+            // in a string too.
+            entry("command", json!("ls src/*.rs")),
+            url(r"https:\/\/example.org"),
+        ];
+        let dropped = [
+            whole(json!(0), json!({})),
+            whole(json!(1.5), json!({})),
+            whole(json!("huge"), json!({})).replace("\"huge\"", &"9".repeat(400)),
+            whole(json!(true), json!({})),
+            whole(json!("1"), json!({})),
+            whole(json!(null), json!({})),
+            "{\"hooks\": {\"sessionEnd\": [{\"command\": \"true\"}]}}".to_owned(),
+            whole(json!(1), json!({"onStop": []})),
+            whole(json!(1), json!({"stop": {}})),
+            stop(json!("true")),
+            stop(json!({"matcher": "", "hooks": [{"type": "command", "command": "true"}]})),
+            entry("type", json!("http")),
+            entry("type", json!(null)),
+            entry("command", json!(7)),
+            entry("matcher", json!(null)),
+            entry("matcher", json!("(")),
+            entry("timeout", json!(0)),
+            entry("timeout", json!("5")),
+            entry("timeout", json!(true)),
+            entry("timeout", json!(null)),
+            entry("loop_limit", json!(0)),
+            entry("loop_limit", json!(1.5)),
+            entry("failClosed", json!("yes")),
+            stop(json!({"type": "prompt", "command": "true"})),
+            prompt("prompt", json!(" ")),
+            prompt("model", json!("")),
+            prompt("model", json!(null)),
+            url("https://example.org"),
+        ];
+        let taken = taken.into_iter().map(|text| (true, text));
+        taken
+            .chain(dropped.into_iter().map(|text| (false, text)))
+            .collect()
+    }
+
+    /// Every event of the Agents Window but `sessionEnd`.
+    const EVENTS: [&str; 20] = [
+        "beforeShellExecution",
+        "beforeMCPExecution",
+        "afterShellExecution",
+        "afterMCPExecution",
+        "beforeReadFile",
+        "afterFileEdit",
+        "beforeTabFileRead",
+        "afterTabFileEdit",
+        "stop",
+        "beforeSubmitPrompt",
+        "afterAgentResponse",
+        "afterAgentThought",
+        "sessionStart",
+        "preCompact",
+        "subagentStart",
+        "subagentStop",
+        "preToolUse",
+        "postToolUse",
+        "postToolUseFailure",
+        "workspaceOpen",
+    ];
 }

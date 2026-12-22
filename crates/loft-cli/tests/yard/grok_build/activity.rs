@@ -386,3 +386,34 @@ fn a_whole_session_in_a_tree_that_does_not_use_loft_leaves_nothing_and_is_never_
         assert!(!yard.scratch.home().join(".yard").exists());
     }
 }
+
+#[test]
+fn a_conversation_whose_first_prompt_comes_before_its_start_is_guarded_from_its_start_on() {
+    let client = Client::Window;
+    let yard = refusing(open());
+    // As a live window sends them. Nothing yet says whose the conversation is, so nothing is kept.
+    let first = client.prompt(&yard, "s2", "turn-one");
+    assert_eq!(reply(&yard, &first), passed(client, &first));
+    assert_eq!(queued(&yard, client.host(), "s2"), Vec::<Value>::new());
+    let told_of = super::context(&yard, &client.start(&yard, "s2"));
+    assert!(told_of.contains("--session=s2"), "{told_of}");
+    client.refusal(&reply(&yard, &work(client, &yard)[1]));
+    all(
+        &yard,
+        &[
+            client.stop(&yard, "s2", "turn-one"),
+            client.prompt(&yard, "s2", "turn-two"),
+            client.stop(&yard, "s2", "turn-two"),
+        ],
+    );
+    let turns = super::turns(&yard, client);
+    let bounds = turns.iter().filter(|turn| turn.starts_with("turn."));
+    assert_eq!(
+        bounds.collect::<Vec<_>>(),
+        [
+            "turn.end turn-one",
+            "turn.start turn-two",
+            "turn.end turn-two"
+        ]
+    );
+}

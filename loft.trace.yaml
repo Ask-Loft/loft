@@ -28395,9 +28395,9 @@ links:
       - file: "crates/loft-cli/tests/yard/grok_build/contract/executor.rs"
         name: "the_real_agents_window_executor_runs_each_user_hook_once_briefs_the_agent_and_refuses_a_mixed_commit"
         body: 42b51292997d37dc398db8c6c9bbf1bf408dfeb345f7cddbf04867aef50f095a
-      - file: "crates/loft-cli/tests/project/plugins/user_hooks.rs"
+      - file: "crates/loft-cli/tests/project/plugins/user_hooks/conflicts.rs"
         name: "an_earlier_copy_of_the_plugin_with_hooks_of_its_own_is_replaced_before_the_hooks_are_installed"
-        body: bbc431c1e2fc72dbf29dbf9199effd70eef213b208d0a3eea8e3c593ae0f3a44
+        body: 40427e6a7f520e459bffa006d75d30d4b6d3100a28daa53525b549f17bfbbde8
   - node: 01a29ae5-0c0e-71d5-bc83-deddc9024118
     reviewed: 6794eb48f977602bd757950426c3fb0640e0b0125160c1105cea587b558813f7
     tests:
@@ -28407,12 +28407,18 @@ links:
       - file: "crates/loft-cli/tests/yard/grok_build/contract/window.rs"
         name: "the_real_agents_window_loads_its_own_plugin_s_skills_without_hooks_and_none_once_it_is_removed"
         body: 4543d430804b9d7f5cd021a039e3951791d244500a494e18fd94848c93347706
+      - file: "crates/loft-cli/tests/project/plugins/user_hooks/mod.rs"
+        name: "the_tool_and_its_definitions_lie_outside_the_plugin_they_serve"
+        body: 132fbc021f7cc1734118e9201a17dbf0129d8ece19ea1d081fd8a6f2ccad1ebf
   - node: 01a29ae5-0c0e-71d5-bc83-dedead39f8b1
     reviewed: 91076aabd040cde85a41b57b32671cea24c49ee3560b0dc0d778c66a07418475
     tests:
       - file: "crates/loft-cli/tests/yard/grok_build/contract/executor.rs"
         name: "the_real_agents_window_executor_runs_each_user_hook_once_briefs_the_agent_and_refuses_a_mixed_commit"
         body: 42b51292997d37dc398db8c6c9bbf1bf408dfeb345f7cddbf04867aef50f095a
+      - file: "crates/loft-cli/tests/yard/grok_build/contract/executor.rs"
+        name: "the_real_agents_window_executor_briefs_and_guards_a_conversation_whose_prompt_comes_before_its_start"
+        body: efd36f6efd6bd10a4980de0c95a458d9b2d270a1a1dc2f8cd8ec706afdf892fc
   - node: 01a29ae5-0c0e-71d5-bc83-dedf7aaef3fd
     reviewed: 8d7b304d93291f01bdd70d476bf605748ce03fb46ad02fb88ddda5e344014e95
     tests:
@@ -28421,61 +28427,91 @@ links:
         body: 42b51292997d37dc398db8c6c9bbf1bf408dfeb345f7cddbf04867aef50f095a
       - file: "crates/loft-cli/tests/yard/grok_build/contract/executor.rs"
         name: "the_real_agents_window_executor_lets_the_commit_go_on_without_a_refusal_and_runs_a_second_registration_too"
-        body: 4d9865ce520659b702200eef899c72ffaa6ea42fcb82b42140f6a4c2b8cfd72d
+        body: 77e7630714083316c98996eabe8a5c000447225569e3b6fea11ab163e3a4e142
+      - file: "crates/loft-cli/tests/yard/grok_build/contract/executor.rs"
+        name: "the_real_agents_window_executor_briefs_and_guards_a_conversation_whose_prompt_comes_before_its_start"
+        body: efd36f6efd6bd10a4980de0c95a458d9b2d270a1a1dc2f8cd8ec706afdf892fc
   - node: 01a29ae5-0c0e-71d5-bc83-dee10e76eb80
     reviewed: a06a3627f665c8ddc703faef6d875f623daa584ed26f87f9fcce013e040fdf2f
     tests:
-      - file: "crates/loft-cli/tests/project/plugins/user_hooks.rs"
+      - file: "crates/loft-cli/tests/project/plugins/user_hooks/mod.rs"
         name: "an_explicit_install_registers_each_desktop_event_once_and_a_second_changes_nothing"
         body: e0f5dce0d946e439eb83216714d51bbd30d589d20d8c9190c8e2dd77323c46c8
-      - file: "crates/loft-cli/tests/project/plugins/user_hooks.rs"
+      - file: "crates/loft-cli/tests/project/plugins/user_hooks/mod.rs"
         name: "an_install_adds_the_events_that_miss_the_hook_and_keeps_what_the_person_set_on_the_others"
-        body: 438191dfd3e2b1693706e1ed5187c60af531a846029788d431e3ec6648746540
+        body: 81348505cbfe9b407d1e5659c85f33fb3a5899a0f2e9fa787280aa5f779b0464
+      - file: "crates/loft-cli/tests/project/plugins/user_hooks/mod.rs"
+        name: "the_tool_does_nothing_until_it_is_told_which_of_the_two_to_do"
+        body: 0409a21003e9bc42fca727c495bc59dbee2ec0d7847a83a855b9374754e1bad0
   - node: 01a29ae5-0c0e-71d5-bc83-dee23845c2dd
     reviewed: 1ca52ed67a63ceef2624ebcd6e1cefabe72a3e3f400c6c04f3deffeb5c94bf7e
     tests:
-      - file: "crates/loft-cli/tests/project/plugins/user_hooks.rs"
+      - file: "crates/loft-cli/tests/project/plugins/user_hooks/mod.rs"
         name: "removal_leaves_every_other_setting_and_hook_in_its_order_and_a_second_changes_nothing"
-        body: 1f4a920f21a64b7fdccbded41b3c047c2e1e880fd9f2ab9949090848b8dd4adb
+        body: 53bc359c99d98233806470235f5b45fe5e47a8a8b2bd6d1f8513af8b3a23e62c
       - file: "crates/loft-cli/tests/yard/grok_build/contract/executor.rs"
         name: "the_real_agents_window_executor_runs_each_user_hook_once_briefs_the_agent_and_refuses_a_mixed_commit"
         body: 42b51292997d37dc398db8c6c9bbf1bf408dfeb345f7cddbf04867aef50f095a
+      - file: "crates/loft-cli/tests/project/plugins/user_hooks/mod.rs"
+        name: "an_install_writes_only_its_own_entries_and_keeps_every_other_byte"
+        body: 870e08856a7605de08cdef755f227e13884a730dd8302b93375f25cf703353c7
+      - file: "crates/loft-cli/tests/project/plugins/user_hooks/mod.rs"
+        name: "a_prompt_that_only_names_the_command_is_the_person_s_own"
+        body: eefce118b226e084f08ce40edccbc3b48489b6c6663482078307e4d482eba6e4
   - node: 01a29ae5-0c0e-71d5-bc83-dee39af82108
     reviewed: b8d2b2003e9b54e2e35e0e0bb49cced21ba0530cd5a56556897d7fc61e175824
     tests:
-      - file: "crates/loft-cli/tests/project/plugins/user_hooks.rs"
+      - file: "crates/loft-cli/tests/project/plugins/user_hooks/refused.rs"
         name: "a_file_the_tool_cannot_interpret_keeps_its_bytes"
-        body: 779c37b427b1221fa43244b691adebd41d18f12283f2c3ae3452aa868da5649b
-      - file: "crates/loft-cli/tests/project/plugins/user_hooks.rs"
+        body: 530b10d18785cd2615365d7eddacda515a8d9d6b30d2b8391e38fa101d11a122
+      - file: "crates/loft-cli/tests/project/plugins/user_hooks/refused.rs"
         name: "a_file_the_tool_cannot_safely_replace_keeps_its_bytes_and_its_link"
         body: c2bfa6fe1b3d752b971f5ee924028dd87ed0f203441bf08f430ce442b026ef67
-      - file: "crates/loft-cli/tests/project/plugins/user_hooks.rs"
+      - file: "crates/loft-cli/tests/project/plugins/user_hooks/refused.rs"
         name: "a_write_that_fails_or_meets_another_change_leaves_the_file_as_it_stands"
-        body: 597039e5e6f7344d4eb829c75f72e78ea5733f23cfd07c8ec4d7857b3ac584dc
+        body: bb49c9a078d4ffd939c660c868c3e0d08d033b045f2b951745a1933e02653955
+      - file: "crates/loft-cli/tests/project/plugins/user_hooks/refused.rs"
+        name: "a_file_is_taken_or_refused_as_the_client_takes_or_drops_it"
+        body: 61de58ff0d46f8b6c8d96816828f05e293a29d518a0caf71883267108533e1e1
+      - file: "crates/loft-cli/tests/project/plugins/user_hooks/refused.rs"
+        name: "a_run_beside_another_of_the_tool_is_refused_and_the_first_goes_on"
+        body: 9386d1e33738a50507638c32e714477b43479f2dd1b0ab26ad6bd24ed0ac55c5
+      - file: "crates/loft-cli/tests/yard/grok_build/contract/executor.rs"
+        name: "the_real_agents_window_executor_takes_each_hooks_file_the_tool_takes_and_still_does_after_an_install"
+        body: 8138c19e4ab664f211e2b81280ed7670c3650f393ed06a2d236bcd1eb60c6159
   - node: 01a29ae5-0c0e-71d5-bc83-dee4c95ab18c
     reviewed: 36064110f15903150e7701dd4c34d6067bd1f0407338cdabfa6173cef3fa1460
     tests:
-      - file: "crates/loft-cli/tests/project/plugins/user_hooks.rs"
+      - file: "crates/loft-cli/tests/project/plugins/user_hooks/conflicts.rs"
         name: "another_way_to_run_the_hook_is_reported_and_neither_joined_by_a_second_nor_deleted"
-        body: a577d060e852de92ee84a29cbe86ae3c295dd6d7fe8610d7aac49bd994734caa
-      - file: "crates/loft-cli/tests/project/plugins/user_hooks.rs"
+        body: 6def85dfc057aa0b81e156233e5f8782137d57993a2d9afa5d85b31b5643165a
+      - file: "crates/loft-cli/tests/project/plugins/user_hooks/conflicts.rs"
         name: "an_earlier_copy_of_the_plugin_with_hooks_of_its_own_is_replaced_before_the_hooks_are_installed"
-        body: bbc431c1e2fc72dbf29dbf9199effd70eef213b208d0a3eea8e3c593ae0f3a44
+        body: 40427e6a7f520e459bffa006d75d30d4b6d3100a28daa53525b549f17bfbbde8
+      - file: "crates/loft-cli/tests/project/plugins/user_hooks/conflicts.rs"
+        name: "a_hook_in_claude_code_s_settings_is_found_by_its_command_and_its_arguments"
+        body: 17ad2e277ef16f751e98211e96ea3462de85b16cebb267676288d6e4fca92642
+      - file: "crates/loft-cli/tests/project/plugins/user_hooks/conflicts.rs"
+        name: "a_file_that_cannot_be_read_for_conflicts_is_named_and_stops_an_install_only_where_it_may_be_loft_s"
+        body: bee38d5e6388cdee8b76bd0e6869002b2516ef187a9c02037ae62a5db1532582
   - node: 01a297f6-db68-7271-b125-3485e1a76cef
     reviewed: c9a2d8004bb1495f5ad7df09609e7907ebb1b48b9af0f0954cda35f1fd2fea0b
     tests:
       - file: "crates/loft-cli/tests/yard/grok_build/guide.rs"
         name: "the_guide_adds_claude_code_s_plugin_to_the_section_an_install_left_and_keeps_what_it_held"
-        body: 816831253b83bf7fbae78efc3256fbbad3081feaa3e4113db4426d47e9a3899e
+        body: cb8a58e160665963d0379b186a3fd224c21013659d640cb738c7faa207ebde07
       - file: "crates/loft-cli/tests/yard/grok_build/guide.rs"
         name: "the_guide_gives_each_client_s_install_path_its_trust_its_duplicates_and_its_check"
-        body: 7895c55e64a85ee09220aec6508519b948cb987cc12fe913ab74f9de2856b4f4
+        body: a5e8967259015e00e2b0e11367d0c42bcb55176c5e661855484ad6eef184823a
+      - file: "crates/loft-cli/tests/yard/grok_build/guide.rs"
+        name: "the_guide_leaves_the_agents_window_s_file_out_of_the_terminal_ui_in_one_section_and_says_what_that_costs"
+        body: 6697aada650259f8c1fa57aa2b9a06994f205b4e9daf44f5d04bdc03d907392a
   - node: 01a297f6-db68-7271-b125-3486d044eafe
     reviewed: 9a55a3a0a3406905d2ebfad936636421a04efded0519f6aecbb3ed5dc305e0a3
     tests:
       - file: "crates/loft-cli/tests/yard/grok_build/guide.rs"
         name: "the_guide_says_how_to_turn_off_and_remove_one_client_s_plugin_and_what_that_leaves_alone"
-        body: 74c24073409092791538caf401ac597e192df95784855b94ead76719c67f8d19
+        body: 83ea804414d4b71e609064fb2f8a415f6b13e804e391cbac169cba561be93933
       - file: "crates/loft-cli/tests/yard/grok_build/contract/mod.rs"
         name: "real_terminal_ui_sessions_run_the_installed_plugin_s_hooks_once_read_only_where_loft_is_used_and_obey_a_refusal"
         body: 31992dbd8716f54a376eb03f04de97b8b25d1929a7314d49f1f73f5d9ac8c172
@@ -28484,7 +28520,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/grok_build/guide.rs"
         name: "the_guide_names_the_versions_tried_the_hooks_limits_and_what_is_unverified"
-        body: 5d876690796317e06fd17517f65f9cc37f76ef6c2ee93ecdb4456141850dbf0c
+        body: ffbd3b2f36735f42f630d03d0071b1e883eb7ace0cde98428f7c640282329bd9
   - node: 01a297f6-db68-7271-b125-34895e9877ad
     reviewed: 6917a0b51335926b3b585c41b4dc9ea5d23857001479b842ed29da6871516e07
     tests:
@@ -28553,7 +28589,7 @@ links:
         body: 8eb897b668830af339343fc5958ab7777dd930932cc4ae7ac8d163be4ab3f336
       - file: "crates/loft-cli/tests/yard/grok_build/skill.rs"
         name: "a_second_wait_beside_one_in_the_background_is_refused_until_the_first_has_ended"
-        body: 3788a38236513a0fdcee55d9f328b3e5bb2d9da82b5c3ea47f152b9f584736d2
+        body: 34d6bee4ab92a4009d118dce8bc88bd1aa266917464bcd54cc0376366ba7ed22
   - node: 01a2982e-91d0-7570-8539-99367411bea5
     reviewed: 7c37a23f3536fb091915f8f55510d99388b40c6ccad993396eaecd6db9315360
     tests:
@@ -31938,6 +31974,9 @@ links:
       - file: "crates/loft-cli/tests/yard/grok_build/privacy.rs"
         name: "no_native_or_json_output_and_no_record_holds_the_hook_s_transcript_prompt_tool_or_email"
         body: d1f1c3294e1048120d7fca06c236274a57ecd08df5d94e38997b76f300d3888b
+      - file: "crates/loft-cli/tests/yard/grok_build/activity.rs"
+        name: "a_conversation_whose_first_prompt_comes_before_its_start_is_guarded_from_its_start_on"
+        body: aafedb1406f260e33912b8f4469ca5cedddb95890a34a42447368916ad23767c
   - node: 01a2982e-91d0-7570-8539-99371ead521e
     reviewed: a03a59dcaee93cd60348f8d1d1c21a87d05bd9ecd5666ffa49fe21010a52c4d4
     tests:

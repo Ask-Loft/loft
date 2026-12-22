@@ -1,19 +1,20 @@
 // The hooks that Grok Build's Agents Window runs, by the executor of the installed application
-// itself: node executor.cjs APPLICATION HOME WORKSPACE, with the steps to run on standard input,
+// itself: node executor.cjs APPLICATION WORKSPACE HOME..., with the steps to run on standard input,
 // a JSON list of {step, request}.
 //
 // A conversation of the Agents Window runs in a daemon, which makes this executor of the hooks
 // files on disk. The daemon is read and never started: its text is compiled in memory up to the
 // function past the executor's own, before anything that would run it, and the executor is asked
-// for by name. The home and the workspace are the caller's, and other tools' hooks are loaded as
-// the client loads them by default. The answer is the application's version, the steps that have a
-// hook, what each step's hooks ran and the reply the client makes of them.
+// for by name, once for each home. The homes and the workspace are the caller's, and other tools'
+// hooks are loaded as the client loads them by default. The answer is the application's version and,
+// for each home, the steps that have a hook, what each step's hooks ran and the reply the client
+// makes of them.
 
 const fs = require('node:fs')
 const Module = require('node:module')
 const path = require('node:path')
 
-const [application, homeDir, workspacePath] = process.argv.slice(2)
+const [application, workspacePath, ...homes] = process.argv.slice(2)
 const resources = path.join(application, 'Contents/Resources/app')
 const daemon = path.join(
   resources,
@@ -33,10 +34,10 @@ function constructor() {
   return main.exports
 }
 
-async function main() {
-  const steps = JSON.parse(fs.readFileSync(0, 'utf8'))
+/** What the hooks of the home `homeDir` make of `steps`, by an executor of their own. */
+async function run(create, homeDir, steps) {
   const runs = []
-  const { hookExecutor } = constructor()({
+  const { hookExecutor } = create({
     homeDir,
     workspacePath,
     workspacePaths: [workspacePath],
@@ -52,8 +53,16 @@ async function main() {
     const reply = (await hookExecutor.executeHookForStep(step, request)) ?? null
     replies.push({ step, call: request.tool_use_id, reply })
   }
+  return { hooked, runs, replies }
+}
+
+async function main() {
+  const steps = JSON.parse(fs.readFileSync(0, 'utf8'))
+  const create = constructor()
+  const made = []
+  for (const home of homes) made.push(await run(create, home, steps))
   const { version } = JSON.parse(fs.readFileSync(path.join(resources, 'package.json'), 'utf8'))
-  fs.writeSync(1, JSON.stringify({ version, hooked, runs, replies }))
+  fs.writeSync(1, JSON.stringify({ version, made }))
 }
 
 main().then(

@@ -30,15 +30,22 @@ Build's Agents Window leaves out a skill whose frontmatter does not parse.
 - The Agents Window's plugin holds skills alone: that client lists a plugin's hooks, but its agent host
   runs only those of the hooks files on disk. Its hooks are in `plugins/grok-build/user-hooks.json`,
   beside the plugin so that no copy of the plugin carries them, and a person puts them into
-  `~/.cursor/hooks.json` with `user-hooks.py`, also there. The client drops a hooks file without
-  `"version": 1`, and one with a single bad entry.
+  `~/.cursor/hooks.json` with `user-hooks.py`, also there.
+- The Agents Window takes a hooks file whose `version` is any whole number of 1 or more, and drops one
+  without it, with an event it doesn't know or with a single bad entry. It takes `//`, and `/*` up to
+  `*/`, for comments even inside a string. `user-hooks.py` holds a file to the same rules before it
+  writes, and `hooks_files` in `crates/loft-cli/tests/common/yard/grok_build.rs` lists files the client
+  takes and drops: `executor.rs` holds that list to the client, and the tool's own tests hold the tool to
+  it. Extend the list when a newer client changes a rule.
 - `user-hooks.json` and the Terminal UI plugin's `hooks.json` each run `loft yard hook --provider
   grok-build` once for each event of their client in the table of
   [`docs/yard.md`](../yard.md#grok-build). Nothing else installs that hook: add no `.cursor/` or
   `.grok/` file to the repository, and no Grok Build step to `loft init` or `loft skill install`.
-- `user-hooks.py` changes only the entries whose command is the one in `user-hooks.json`. If that
-  command changes, have the tool still remove the old one, or people keep a hook nobody can take out.
-  It runs on the Python 3.9 that macOS has and uses the standard library alone.
+- `user-hooks.py` edits the file's text and never writes the whole document anew, which would change the
+  spelling of numbers and strings that aren't Loft's. It touches only the entries whose command is the
+  one in `user-hooks.json`. If that command changes, have the tool still remove the old one, or people
+  keep a hook nobody can take out. It runs on the Python 3.9 that macOS has and uses the standard library
+  alone.
 - Both clients also load Claude Code's plugin `loft`, so neither plugin takes that name. The Terminal UI
   also reads `~/.cursor/hooks.json`, and runs its entries only where the person turned them on.
 - Both carry the shared `loft-spec` as it is. Their `yard` skill is the shared one, then the client's

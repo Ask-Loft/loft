@@ -23,7 +23,13 @@ const LOFT: &str = env!("CARGO_BIN_EXE_loft");
 
 /// The shell blocks of `markdown`, in order.
 pub(super) fn shell_blocks(markdown: &str) -> Vec<&str> {
-    let blocks = markdown.split("```sh\n").skip(1);
+    blocks(markdown, "sh")
+}
+
+/// The blocks of `markdown` in `language`, in order.
+fn blocks<'a>(markdown: &'a str, language: &str) -> Vec<&'a str> {
+    let opened = format!("```{language}\n");
+    let blocks = markdown.split(&*opened).skip(1);
     blocks
         .map(|block| block.split("```").next().unwrap())
         .collect()
@@ -259,12 +265,21 @@ fn the_guide_gives_each_client_s_install_path_its_trust_its_duplicates_and_its_c
         "As it runs no plugin's hooks",
         "[compat.cursor] hooks = false",
         "one in an earlier copy of the plugin",
+        "a file it can't read that may be Loft's",
         "**Include Third-Party Plugins, Skills, and Other Configs**",
         "grep -rls --include='*.json' --include='*.toml' 'loft yard' ~/.cursor/hooks.json",
         // Whether it works.
         "`grok inspect` lists",
         "Yard caller: --host grok-build",
     ]);
+}
+
+/// The guide's TOML blocks, each line without the white space around it.
+fn toml_blocks() -> Vec<String> {
+    let guide = fs::read_to_string(workspace().join("docs/yard.md")).unwrap();
+    let blocks = blocks(&guide, "toml").into_iter();
+    let trimmed = blocks.map(|block| block.trim().lines().map(str::trim).collect::<Vec<_>>());
+    trimmed.map(|lines| lines.join("\n")).collect()
 }
 
 /// `config`, a client's `config.toml`, read as the client reads it.
@@ -283,10 +298,9 @@ fn plugins(config: &str, list: &str) -> Vec<String> {
 
 #[test]
 fn the_guide_adds_claude_code_s_plugin_to_the_section_an_install_left_and_keeps_what_it_held() {
-    let guide = fs::read_to_string(workspace().join("docs/yard.md")).unwrap();
-    let blocks = guide.split("```toml\n").skip(1);
-    let blocks = blocks.map(|block| block.split("```").next().unwrap().trim());
-    let disabled: Vec<&str> = blocks.filter(|block| block.contains("disabled")).collect();
+    let blocks = toml_blocks();
+    let disabled = blocks.iter().filter(|block| block.contains("disabled"));
+    let disabled: Vec<&String> = disabled.collect();
     let [added, longer] = disabled[..] else {
         panic!("the guide's two edits: {disabled:?}");
     };
@@ -322,13 +336,41 @@ fn the_guide_adds_claude_code_s_plugin_to_the_section_an_install_left_and_keeps_
 }
 
 #[test]
+fn the_guide_leaves_the_agents_window_s_file_out_of_the_terminal_ui_in_one_section_and_says_what_that_costs()
+ {
+    let blocks = toml_blocks();
+    let block = blocks
+        .iter()
+        .find(|block| block.contains("[compat.cursor]"));
+    let block = block.unwrap();
+    let left_out = |config: &str| {
+        let config = toml(config).unwrap_or_else(|error| panic!("{config}: {error}"));
+        config["compat"]["cursor"]["hooks"].as_bool() == Some(false)
+    };
+    let config = "[features]\ncursor_hook_entries = true\n";
+    assert!(left_out(&format!("{config}\n{block}")));
+    // In a section that is there the line takes the place of its own; a second section is an error.
+    let held = "[compat.cursor]\nskills = false\nhooks = true\n";
+    let line = block.lines().nth(1).unwrap();
+    assert!(left_out(&held.replace("hooks = true", line)));
+    assert!(toml(&format!("{held}\n{block}")).is_err());
+    says(&[
+        "If it has no `[compat.cursor]` section, add this one",
+        "If it has one, set `hooks` in it to `false` and keep what else it holds",
+        "Don't add a second section or a second `hooks`",
+        "every hook of that file and of a project's `.cursor/hooks.json`, not only Loft's",
+    ]);
+}
+
+#[test]
 fn the_guide_says_how_to_turn_off_and_remove_one_client_s_plugin_and_what_that_leaves_alone() {
     says(&[
         "grok plugin disable loft-grok-build-tui",
         "grok plugin uninstall loft-grok-build-tui --confirm",
         "rm -r ~/.cursor/plugins/local/loft-grok-build",
         "python3 loft/plugins/grok-build/user-hooks.py remove",
-        "everything else in the file stays",
+        "every other byte of the file stays",
+        "An event whose last hook goes keeps its list, empty",
         "Neither touches the other client's plugin, Claude Code's, your other settings or any Yard Log",
         "`grok plugin update` leaves the installed copy as it was",
     ]);
@@ -338,12 +380,16 @@ fn the_guide_says_how_to_turn_off_and_remove_one_client_s_plugin_and_what_that_l
 fn the_guide_names_the_versions_tried_the_hooks_limits_and_what_is_unverified() {
     says(&[TERMINAL_VERSION, WINDOW_VERSION]);
     says(&[
+        // What a live Agents Window did, and the one thing it did not always do.
+        "Three new conversations in a live window",
+        "one of the three reported no caller, though the client's Execution Log showed that the hook had given it",
+        "refused a `git commit` of `spec/` with other files, which left `HEAD` and the index as they were",
         "Not verified:",
-        "that a live Agents Window delivers its events to that executor",
         "the hooks in the editor's sidebar",
         "`StopFailure` and `PostToolUseFailure`",
         "Windows and Linux",
         "Cloud agents aren't supported",
         "both clients let the call go on by default",
+        "The Agents Window sends a conversation's first prompt before its start",
     ]);
 }

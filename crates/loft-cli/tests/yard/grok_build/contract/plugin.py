@@ -132,10 +132,7 @@ class Plugin:
         # A section or a list beside the one there costs the person the whole file.
         for text in (f"{installed}\n[plugins]\n{added}\n",
                      installed.replace("[plugins]\n", f"[plugins]\n{longer}\n{added}\n")):
-            self.config.write_text(text)
-            said = subprocess.run([*self.client, "inspect"], cwd=self.directory, env=self.env,
-                                  capture_output=True, text=True, timeout=TIMEOUT, check=False)
-            assert "cannot be read or parsed" in said.stderr and "duplicate key" in said.stderr, said
+            self.check_unreadable(text)
         # Where there is no list its line is added; one that is there takes one more name.
         for listed, line in (([], added), (held, longer)):
             now = dict(before["plugins"], disabled=[*listed, "loft"])
@@ -144,10 +141,18 @@ class Plugin:
             self.config.write_text(text)
             assert self.loaded() == {NAME}, line
 
+    def check_unreadable(self, text):
+        """That `text` as the client's configuration, with a section or a key twice, costs the person
+        the whole file."""
+        self.config.write_text(text)
+        said = subprocess.run([*self.client, "inspect"], cwd=self.directory, env=self.env,
+                              capture_output=True, text=True, timeout=TIMEOUT, check=False)
+        assert "cannot be read or parsed" in said.stderr and "duplicate key" in said.stderr, said
+
     def check_desktop_hooks(self, alone):
         """That this client leaves the Agents Window's hooks alone, unless the person turned on the
-        entries of that file, and again once the guide's two lines leave the file out. `alone` runs a
-        session and gives what its hooks ran."""
+        entries of that file, and again once the guide's two lines leave the file out, as a section
+        of their own or in the one there. `alone` runs a session and gives what its hooks ran."""
         text = self.config.read_text()
         [left_out] = re.findall(r"^  (\[compat\.cursor\]\n  hooks = false)$", GUIDE.read_text(),
                                 re.MULTILINE)
@@ -157,8 +162,12 @@ class Plugin:
         self.config.write_text(turned_on)
         both = alone()
         assert (HOOK, "sessionStart") in both and set(once) < set(both), both
-        self.config.write_text(f"{turned_on}\n{left_out}\n")
-        assert alone() == once
+        section, line = left_out.split("\n  ")
+        held = f"{turned_on}\n{section}\nskills = true\nhooks = true\n"
+        self.check_unreadable(f"{held}\n{left_out}\n")
+        for text_of in (f"{turned_on}\n{left_out}\n", held.replace("hooks = true", line)):
+            self.config.write_text(text_of)
+            assert alone() == once, text_of
         self.config.write_text(text)
 
     def turn_off(self):

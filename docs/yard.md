@@ -287,8 +287,8 @@ you as `loft/`, at the version `loft --version` prints.
   ```
 
   The client runs what that file holds without a further question, in every project, so running the
-  command is your consent. Every other hook and setting in the file stays, in its order. A second run
-  changes nothing.
+  command is your consent. The command writes its own entries and leaves every other byte of the file
+  as it is. A second run changes nothing.
 - **Terminal UI.** Install the plugin; `--trust` is your consent to its hooks, and without it nothing
   is installed:
 
@@ -301,19 +301,34 @@ you as `loft/`, at the version `loft --version` prints.
 
 #### Keep one set of hooks for each client
 
-**Agents Window.** The setup command installs nothing and exits 1 if Loft's hooks could run twice. It
-names each hook it found, to remove before you run it again:
+**Agents Window.** The setup command installs nothing and exits 1 if it finds another of Loft's hooks for
+this client. It names each one, to see to before you run it again:
 
 - one in `~/.cursor/hooks.json` that runs Loft by another command, or for some calls only;
 - one in an earlier copy of the plugin, from before its first release, which the editor's sidebar could
   run too: replace the copy;
-- one in Claude Code's `~/.claude/settings.json`, which this client reads as well.
+- one in Claude Code's `~/.claude/settings.json`, which this client reads as well, by its command and its
+  `args`;
+- a file it can't read that may be Loft's: a plugin with `loft` in its folder's name, or a file that
+  mentions the hook. Any other plugin or settings file it can't read is named and doesn't stop it.
 
 It can't see a hook in a project's own `.cursor/hooks.json`, nor a script of yours that runs `loft`
-under another name. It also leaves `~/.cursor/hooks.json` as it was, and says why, if the file isn't
-plain JSON (the client allows comments, the command doesn't), lacks a `version` or `hooks`, names a key
-twice, is a link, can't be written or changes while the command runs. Add the entries of
-`user-hooks.json` by hand there.
+under another name, and it doesn't look at the Terminal UI's settings.
+
+It leaves `~/.cursor/hooks.json` as it was, and says why, in these cases. Correct what it names, or add
+the entries of `user-hooks.json` by hand:
+
+- The Agents Window would drop the file. One event it doesn't know, or one hook with a wrong field, costs
+  you every hook in it. The command goes by the rules of version 3.35.11, so a later client may take more.
+  It reads a `matcher` as a Python regular expression, not a JavaScript one, so it also refuses a few that
+  the client takes, such as one with a named group.
+- The file holds a comment, or in a string `//`, or `/*` with a `*/` after it. The client takes these for
+  comments even in a string: write a URL there as `https:\/\/`.
+- It isn't JSON, names a key twice, is a link, or can't be written.
+- It changed while the command ran, or another run of the command is at work.
+
+Nothing locks out other programs. The command looks at the file once more just before it replaces it, and
+a change saved in the instant between is lost, so don't save the file from an editor while the command runs.
 
 The client also loads the plugins you installed for Claude Code. As it runs no plugin's hooks, Loft's
 plugin for Claude Code adds no second hook to a conversation in the Agents Window, and you needn't turn
@@ -343,13 +358,17 @@ tool's plugins, skills and hooks, not Loft's alone.
   Build then can't read any of the file.
 - It lists the hooks of `~/.cursor/hooks.json` as ones it won't run. If you turned them on with
   `cursor_hook_entries` or `GROK_CURSOR_HOOK_ENTRIES`, they run beside the plugin's, as a caller of the
-  Agents Window. Leave the file out of this client in `~/.grok/config.toml`; the Agents Window still
-  reads it:
+  Agents Window, and the setup command doesn't check for that. Turn them off again, or leave the file out
+  of this client in `~/.grok/config.toml`. If it has no `[compat.cursor]` section, add this one:
 
   ```toml
   [compat.cursor]
   hooks = false
   ```
+
+  If it has one, set `hooks` in it to `false` and keep what else it holds. Don't add a second section or a
+  second `hooks`, or Grok Build can't read the file. In the Terminal UI this turns off every hook of that
+  file and of a project's `.cursor/hooks.json`, not only Loft's. The Agents Window still runs them.
 
 If you set up a hook by hand before, remove it. This names the files that run Loft's hook, in your home
 and in the project you're in. After an install for the Agents Window, `~/.cursor/hooks.json` is one:
@@ -365,8 +384,10 @@ grep -rls --include='*.json' --include='*.toml' 'loft yard' ~/.cursor/hooks.json
 - **Agents Window.** The plugin is listed in Customize with its two skills. Start a new conversation in a
   project that uses Loft and ask the agent for its Yard caller: it answers from a line that starts
   `Yard caller: --host grok-build`. A conversation that began before the hooks were installed has none.
-  If a new one has none either, look for an error in `~/.cursor/hooks.json`, since one bad entry costs
-  you the whole file, and for `loft` on the client's search path.
+  If a new one has none either, look at `sessionStart` in the client's Execution Log. Where its output holds
+  the caller, the agent was given it and overlooked it: start another conversation. Where it's missing or
+  failed, look for an error in `~/.cursor/hooks.json`, and for `loft` on the client's search path. An agent
+  that knows of no caller leaves Yard alone, though the guards still judge its calls.
 - **Terminal UI.** `grok inspect` lists `loft-grok-build-tui` as enabled and, under its hooks, no plugin
   but that one for Loft. The session shows on the Yard page once you send a prompt.
 
@@ -375,8 +396,9 @@ grep -rls --include='*.json' --include='*.toml' 'loft yard' ~/.cursor/hooks.json
 #### Turn off, update and remove
 
 - **Agents Window.** Take the hooks out of `~/.cursor/hooks.json`, and put them back with `install`. Each
-  hook the install added goes, with anything you set on it, and everything else in the file stays.
-  A hook that runs Loft another way is named and left:
+  hook the install added goes, with anything you set on it, and every other byte of the file stays. An
+  event whose last hook goes keeps its list, empty, since the command can't tell whether you had one
+  there. A hook that runs Loft another way is named and left:
 
   ```sh
   python3 loft/plugins/grok-build/user-hooks.py remove
@@ -483,18 +505,26 @@ A refusal holds only where the client runs the hook and acts on its reply:
 | | Agents Window 3.35.11 | Terminal UI 2.0.25 |
 | --- | --- | --- |
 | Tests of the real client, on macOS | The hook executor of its agent host runs each hook of `~/.cursor/hooks.json` once and no plugin's, returns the briefing with its caller, branch and revision, lets a status check go on, answers a mixed commit with a denial, and runs nothing once the hooks are removed. Its loader takes the plugin's skills, passes over a link, and leaves Claude Code's plugin out once the setting is off. Both are read from the installed application, which isn't started | The client installs, trusts, turns off and removes the plugin, runs each hook once, beside the Agents Window's file too, and keeps a denied command from running |
-| Tried by hand | Nothing | A hook that times out, prints broken JSON or prints plain text |
+| Tried by hand, on macOS | Three new conversations in a live window, with Claude Code's Loft plugin installed and third-party imports on | A hook that times out, prints broken JSON or prints plain text |
 
-Not verified: that a live Agents Window delivers its events to that executor, shows its agent the context
-and keeps a refused call from running, which follows its documentation and the code of that version; the
-hooks in the editor's sidebar; delivery of `StopFailure` and `PostToolUseFailure` by a live Terminal UI; and
-either client on Windows and Linux. Other versions of either client may differ.
+In the live window each conversation had a session of its own. Two reported their caller and the revision
+they had read, and one of those, asked for it, the branch. Yet one of the three reported no caller, though
+the client's Execution Log showed that the hook had given it. The client let `git status` run and refused a
+`git commit` of `spec/` with other files, which left `HEAD` and the index as they were. Both calls
+were recorded as the session's activity.
+
+Not verified: the hooks in the editor's sidebar; delivery of `StopFailure` and `PostToolUseFailure` by a
+live Terminal UI; and either client on Windows and Linux. Other versions of either client may differ.
 
 **Activity.** The page shows the session's turns and tool calls. Grok Build reports no token usage to
 the hook, and its own question dialogs, plans and to-do lists aren't mirrored. Events that the page
 server hasn't confirmed wait for the session's next hook. One that it can never take is dropped, and
 the next event says how many were. The hook keeps no prompt, answer, tool input or result,
 and opens no transcript.
+
+The Agents Window sends a conversation's first prompt before its start. Until the start nothing says whose
+the conversation is, so that prompt is neither kept nor taken for the main agent's: the page shows the
+first turn's calls and its end, but no start. Later turns have both.
 
 Only the main agent's hooks count. The Agents Window says whether a conversation is a background
 agent's only as it starts, so a conversation that started before the hooks were installed, or before the
