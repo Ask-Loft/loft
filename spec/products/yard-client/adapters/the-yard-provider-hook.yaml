@@ -123,6 +123,10 @@ requirements:
         name: "The foreground record must contain the exact session identifier and an absolute directory, even on a file system that treats different identifiers as the same name."
       - key: 01a29bdf-b00f-7116-9aac-a0f18ec1af6a
         name: "A start that clearly identifies a subagent of the conversation leaves its main agent's caller valid."
+      - key: 01a29cbb-4255-72de-b9c4-ea42f6c95fd1
+        name: "After an earlier revocation, a definite end of the main agent's conversation records its end and settles the work of its recorded foreground start."
+      - key: 01a29cbb-4255-72de-b9c4-ea4324b9c98f
+        name: "An end without a recorded foreground start cannot make a conversation eligible for continuation."
       - key: 01a29bdf-b00f-7116-9aac-a0f2feb2a5db
         name: "A foreground session end settles the main agent's work from its recorded directory even if the hook omits the workspace or names a path that no longer exists."
       - key: 01a29bdf-b00f-7116-9aac-a0f3894ea03d
@@ -160,6 +164,8 @@ requirements:
         name: "A missing call identifier does not exempt a known edit or commit from the guards."
       - key: 01a2975c-ccae-7180-a631-42cef5ff8c13
         name: "The same specification edits and commits give the same guard judgments at record, warn and enforce in both clients."
+      - key: 01a29cbb-4255-72de-b9c4-ea44f7c5e6a1
+        name: "A Terminal UI subagent starting under the main session's identifier leaves the main agent's tools guarded in the recorded directory without waiting for another prompt."
       - key: 01a2975c-ccae-7180-a631-42cf4ff871b0
         name: "A refusal of preToolUse returns permission deny with the reason to the Agents Window."
       - key: 01a2975c-ccae-7180-a631-42d0a68d88e5

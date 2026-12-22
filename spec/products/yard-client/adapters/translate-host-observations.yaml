@@ -38,6 +38,8 @@ requirements:
         name: "Two providers with the same session identifier receive briefings for their own callers."
       - key: 01a294cf-2b72-747a-8dce-228327f5df5d
         name: "Equivalent lifecycle and tool observations produce the same sequence of event kinds with each provider's own identity."
+      - key: 01a29cbb-4255-72de-b9c4-ea454b5ca842
+        name: "An unfinished edit of the specification without a call identifier cannot turn a later unrelated tool result into an edit after the agent's turn ends or is interrupted."
       - key: 01a294cf-2b72-747a-8dce-228454037793
         name: "The same edit or commit under the same guard level produces the same judgment before either provider encodes its reply."
       - key: 01a294cf-2b72-747a-8dce-228519657586

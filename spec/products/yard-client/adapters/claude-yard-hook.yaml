@@ -167,4 +167,8 @@ requirements:
       - key: 01a29597-9282-7275-90d0-99a7ac52c26f
         name: "The relay sends only translated events and reports success only after the server accepts the batch."
       - key: 01a29597-9282-7275-90d0-99a82456cbbf
-        name: "A failed post leaves the batch available for retry without a second attempt through a different protocol."
+        name: "A failed post without a complete receipt leaves the batch available for retry without a second attempt through a different protocol."
+      - key: 01a29cbb-4255-72de-b9c4-ea407612deac
+        name: "A complete receipt that permanently rejects an unreadable event or a conflicting event identifier marks only the corresponding observations invalid."
+      - key: 01a29cbb-4255-72de-b9c4-ea41702ea3c1
+        name: "The mod drops permanently rejected observations without blocking the delivery of later observations or the retry of temporary failures."
