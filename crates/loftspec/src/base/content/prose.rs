@@ -4,7 +4,7 @@
 use std::borrow::Cow;
 use std::ops::Range;
 
-use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag};
+use pulldown_cmark::{Event, Options, Parser, Tag};
 
 use crate::identity::Label;
 use crate::slug::Slug;
@@ -129,54 +129,50 @@ fn label_at(text: &str, start: usize) -> Option<(Label, usize)> {
         .map(|label| (label, end))
 }
 
-/// The 1-based numbers of the lines that open a Markdown heading in `body`, outside fenced code
-/// and HTML blocks. An ATX heading starts with up to three spaces, one to six `#`, then a space,
-/// a tab or the end of the line. A setext heading starts on the line underlined by `=` or `-`.
+/// The distinct 1-based body lines of Markdown headings, including nested headings.
 #[must_use]
 pub fn heading_lines(body: &str) -> Vec<usize> {
-    let mut headings = Vec::new();
-    let masked = masked_lines(body);
-    let mut previous_is_text = false;
-    for (index, line) in body.lines().enumerate() {
-        if masked.get(index) == Some(&true) {
-            previous_is_text = false;
-            continue;
-        }
-        let trimmed = line.trim_start_matches(' ');
-        let indent = line.len() - trimmed.len();
-        if indent < 4 && is_atx_heading(trimmed) {
-            headings.push(index + 1);
-            previous_is_text = false;
-            continue;
-        }
-        if previous_is_text && indent < 4 && is_setext_underline(trimmed) {
-            headings.push(index);
-            previous_is_text = false;
-            continue;
-        }
-        previous_is_text = !line.trim().is_empty() && indent < 4;
-    }
-    headings
+    body_markdown(body, |_, _| {})
 }
 
-/// Heading detection and subset linting read `CommonMark` with GitHub tables, footnotes,
+/// Return the heading lines and let the linter inspect events and their starting
+/// lines in the same pass. Read `CommonMark` with GitHub tables, footnotes,
 /// strikethrough and task lists. Leave math and superscript off so that `$` and `^` in
 /// ordinary prose stay text.
-pub(crate) fn body_markdown(body: &str, mut visit: impl FnMut(Event<'_>, Range<usize>)) {
+pub(crate) fn body_markdown(body: &str, mut visit: impl FnMut(Event<'_>, usize)) -> Vec<usize> {
     let options = Options::ENABLE_TABLES
         | Options::ENABLE_FOOTNOTES
         | Options::ENABLE_STRIKETHROUGH
         | Options::ENABLE_TASKLISTS;
+    // `parser_input` turns a lone CR into LF, but only an LF of `body` advances its line number.
+    let breaks: Vec<_> = body.match_indices('\n').map(|(at, _)| at).collect();
+    let line_of = |offset| 1 + breaks.partition_point(|at| *at < offset);
+    let mut headings = Vec::new();
     let input = parser_input(body);
     for (event, range) in Parser::new_ext(&input, options).into_offset_iter() {
-        visit(event, range);
+        if let Event::Start(Tag::Heading { .. }) = event {
+            // An ATX heading spans one Markdown line. A setext heading ends with its underline,
+            // so report the end of the text line above it.
+            let above = input[range.clone()].trim_end().rfind('\n').unwrap_or(0);
+            headings.push(line_of(range.start + above));
+        }
+        visit(event, line_of(range.start));
     }
+    headings.dedup();
+    headings
 }
 
-/// The parser matches raw HTML openers case-insensitively but looks for literal
-/// lowercase end tags. Keep all byte offsets intact for both callers.
+/// `body` as the parser must read it, with every byte offset unchanged so that event
+/// ranges still refer to `body`. The parser can read past a lone CR in indented code,
+/// and matches raw HTML openers case-insensitively but looks for literal lowercase end
+/// tags.
 fn parser_input(body: &str) -> Cow<'_, str> {
     let mut input = normalize_fence_tabs(body);
+    for (at, _) in body.match_indices('\r') {
+        if body.as_bytes().get(at + 1) != Some(&b'\n') {
+            input.to_mut().replace_range(at..=at, "\n");
+        }
+    }
     for (start, _) in body.match_indices("</") {
         for tag in ["</pre>", "</style>", "</script>", "</textarea>"] {
             let range = start..start + tag.len();
@@ -211,38 +207,4 @@ fn normalize_fence_tabs(body: &str) -> Cow<'_, str> {
         offset += line.len();
     }
     input
-}
-
-/// Mark the lines overlapping a fenced code or HTML block, including its delimiters.
-/// Lines beyond the last block need no entries.
-fn masked_lines(body: &str) -> Vec<bool> {
-    let mut mask = Vec::new();
-    if !body.contains("```") && !body.contains("~~~") && !body.contains('<') {
-        return mask;
-    }
-    let mut lines = body.split_inclusive('\n');
-    let mut end = 0;
-    body_markdown(body, |event, range| {
-        let Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(_)) | Tag::HtmlBlock) = event else {
-            return;
-        };
-        while end < range.end
-            && let Some(line) = lines.next()
-        {
-            end += line.len();
-            mask.push(end > range.start);
-        }
-    });
-    mask
-}
-
-fn is_atx_heading(line: &str) -> bool {
-    let hashes = line.bytes().take_while(|byte| *byte == b'#').count();
-    (1..=6).contains(&hashes) && matches!(line.as_bytes().get(hashes), None | Some(b' ' | b'\t'))
-}
-
-fn is_setext_underline(line: &str) -> bool {
-    let line = line.trim_end();
-    !line.is_empty()
-        && (line.bytes().all(|byte| byte == b'=') || line.bytes().all(|byte| byte == b'-'))
 }

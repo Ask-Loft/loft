@@ -317,12 +317,21 @@ fn a_body_is_kept_byte_for_byte_and_a_heading_in_it_is_a_finding() {
 }
 
 #[test]
+fn conversion_distinguishes_a_break_after_a_list_from_a_nested_heading() {
+    assert_only_heading("- item\n---\n\n> First\n> Last\n> ---", 5);
+}
+
+#[test]
 fn conversion_reports_only_the_heading_after_nested_fences() {
+    assert_only_heading(NESTED_FENCES, 11);
+}
+
+fn assert_only_heading(body: &str, line: usize) {
     let mut value = full_export();
-    value["nodes"][2]["body"] = json!(NESTED_FENCES);
+    value["nodes"][2]["body"] = json!(body);
     let conversion = convert_value(&value).unwrap();
     let feature = &conversion.document.products[0].feature_groups[0].features[0];
-    assert_eq!(feature.details.body.as_deref(), Some(NESTED_FENCES));
+    assert_eq!(feature.details.body.as_deref(), Some(body));
     let headings: Vec<_> = conversion
         .findings
         .into_iter()
@@ -332,7 +341,7 @@ fn conversion_reports_only_the_heading_after_nested_fences() {
         headings,
         [Finding::HeadingInBody {
             node: NodeId::Feature(FeatureId::new(key(3))),
-            line: 11,
+            line,
         }]
     );
 }
