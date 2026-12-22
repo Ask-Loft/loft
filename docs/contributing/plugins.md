@@ -1,11 +1,11 @@
 # Changing a plugin
 
-What to know before a change to the Codex plugin or either Grok Build plugin, beside the rules of
-[`AGENTS.md`](../../AGENTS.md).
+What to know before a change to the Codex plugin, either Grok Build plugin or the GitHub Copilot plugin,
+beside the rules of [`AGENTS.md`](../../AGENTS.md).
 
 ## What is packaged and what is installed
 
-`loft skill package` writes the skills of four plugins, the `PLUGINS` of
+`loft skill package` writes the skills of each plugin in the `PLUGINS` of
 `crates/loft-cli/src/project/skill/package.rs`. `loft skill install` and `loft init` write
 `loft-spec` for two hosts, the `Host` of `compose.rs` beside it. A plugin added to the first is not
 installed by the second.
@@ -76,3 +76,44 @@ Build's Agents Window leaves out a skill whose frontmatter does not parse.
   through the loader of an installed Agents Window, and `executor.rs` runs the user hooks through the
   executor of its agent host, in a sandbox without a network. Neither starts the application. Take only
   what the executor ran as proof that a hook runs: the loader lists hooks the client never runs.
+
+## GitHub Copilot
+
+- One plugin, `plugins/github-copilot/loft/`, serves the Copilot CLI and the Copilot runtime that Visual
+  Studio Code bundles. Its manifest is an Agent Plugins 1.0 `plugin.json` at the root, told by its
+  `$schema`. That format defines no hooks and no path fields, so the hooks lie in Copilot's own namespace,
+  `com.github.copilot/hooks/hooks.json`, and the manifest doesn't name them.
+- Copilot looks for a marketplace in `marketplace.json`, `.plugin/`, `.github/plugin/` and `.claude-plugin/`,
+  in that order, and takes the first. Keep `.github/plugin/marketplace.json`, or Copilot takes Claude Code's
+  plugin, and add none of the earlier two.
+- Keep the marketplace `ask-loft` and the plugin `loft`, the names of Claude Code's. Copilot reads the
+  `.claude/settings.json` of a project, where `loft init` turns on `loft@ask-loft`. Under one name the two
+  registrations are one; under another, such a project would run both plugins' hooks.
+- Register each event once and by its `PascalCase` name. For a camelCase one Copilot sends an object that the
+  hook refuses, and a refused `preToolUse` blocks every call. Set no `timeout`: Copilot lets a call go on
+  whose hook ran out of time, so a shorter one only weakens the guards.
+- Nothing else installs the hook: add no `.github/hooks/` or `.github/copilot/` file to the repository, and
+  no Copilot step to `loft init` or `loft skill install`.
+- It carries the shared `loft-spec` as it is. Its `yard` skill is the shared one, then
+  `agents/github-copilot.md` with the references in `agents/github-copilot/`.
+- The contracts in `crates/loft-cli/tests/yard/github_copilot/plugin/contract/` install the committed plugin
+  in a home of their own and run one session each, on demand. Run them all after a change to the plugin, its
+  hooks or a skill's frontmatter, and before a release that names a newer client:
+
+  ```sh
+  LOFT_COPILOT_CONTRACT_BINARY=/path/to/copilot \
+    LOFT_COPILOT_CONTRACT_APP="/Applications/Visual Studio Code.app" \
+    cargo nextest run -p loft-cli --run-ignored only \
+    -E 'test(/yard::github_copilot::plugin::contract::/)'
+  ```
+
+  They need Python 3 and git, and for the bundled runtime Node.js and macOS. `session.py` serves the model on
+  the loopback interface, signs in to no account and gives the client no token. On macOS the client runs in
+  a sandbox that reaches no other address and can't read the person's own Copilot, Claude Code, Yard or git
+  settings. Visual Studio Code itself isn't started: `runtime.mjs` drives its runtime through the SDK.
+- `session.py` reports what it saw and judges nothing; `mod.rs` holds each claim to a session of its own.
+  Take a listed skill, a hook that answered and a briefing in the model's input for three facts, none proof
+  of another. Where the plugin is off or removed the same commit has to succeed, which shows that the
+  plugin's guard, and no missing permission, refused it before.
+- The versions are pinned in `plugin/mod.rs` beside the contracts. The guide's test holds `docs/yard.md` to
+  the same ones.

@@ -11,6 +11,9 @@ mod delivery;
 mod guards;
 mod identity;
 pub mod native;
+// The skill's commands and the contracts run in a Unix shell.
+#[cfg(unix)]
+mod plugin;
 mod request;
 mod shell;
 mod tools;

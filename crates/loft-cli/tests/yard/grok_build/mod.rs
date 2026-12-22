@@ -126,25 +126,11 @@ fn piped(yard: &Yard, input: &[u8], extra: &[&str]) -> Output {
 /// program `loft` for its `loft`.
 #[cfg(unix)]
 fn agent_shell(yard: &Yard, loft: &str, line: &str, session: Option<&str>) -> Command {
-    let line = line.replace("loft yard", &format!("'{loft}' yard"));
-    // What the shell's `loft` inherits is what any other run is given, the simulated git first.
-    let usual = yard.scratch.command(Some(&yard.git), &yard.clock);
-    let mut command = Command::new("sh");
-    for (name, value) in usual.get_envs() {
-        match value {
-            Some(value) if name == "PATH" => {
-                let path = [PathBuf::from(value), "/usr/bin".into(), "/bin".into()];
-                command.env(name, std::env::join_paths(path).unwrap())
-            }
-            Some(value) => command.env(name, value),
-            None => command.env_remove(name),
-        };
-    }
+    let mut command = yard.agent_shell(loft, line);
     command.env_remove("GROK_SESSION_ID");
     if let Some(session) = session {
         command.env("GROK_SESSION_ID", session);
     }
-    command.current_dir(&yard.scratch.0).args(["-c", &line]);
     command
 }
 

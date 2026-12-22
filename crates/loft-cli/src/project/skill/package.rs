@@ -3,9 +3,9 @@
 //! with a Yard adapter, its `yard` package, for Codex its `yard-page` package and for Claude Code
 //! its `assembly` package; or, with `--check`, writes nothing and names each package file that
 //! differs from its composition. A plugin is not a host `loft skill install` writes for: Grok
-//! Build's two are packaged and never installed. It runs at the root of the repository of `loft`,
-//! and refuses while the repository's Codex discovery entry is not the link to the canonical skill
-//! source, or while a source it embeds differs from the repository's.
+//! Build's two and GitHub Copilot's are packaged and never installed. It runs at the root of the
+//! repository of `loft`, and refuses while the repository's Codex discovery entry is not the link to
+//! the canonical skill source, or while a source it embeds differs from the repository's.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -36,7 +36,7 @@ pub(super) struct Plugin {
     assembly: &'static [&'static str],
 }
 
-pub(super) const PLUGINS: [Plugin; 4] = [
+pub(super) const PLUGINS: [Plugin; 5] = [
     Plugin {
         root: "plugins/claude/loft",
         spec: Some(Host::ClaudeCode),
@@ -62,6 +62,13 @@ pub(super) const PLUGINS: [Plugin; 4] = [
         root: "plugins/grok-build-tui/loft",
         spec: None,
         yard: &["agents/grok-build-tui.md", "agents/grok.md"],
+        page: false,
+        assembly: &[],
+    },
+    Plugin {
+        root: "plugins/github-copilot/loft",
+        spec: None,
+        yard: &["agents/github-copilot.md"],
         page: false,
         assembly: &[],
     },

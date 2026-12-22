@@ -1,0 +1,249 @@
+"""One session of a real local Copilot client with the committed plugin; every model answer is a
+loopback fixture.
+
+It reads its plan as JSON on standard input and prints what it saw as JSON: each request the model was
+sent, each run of `loft` by a hook, the plugins the client lists and the versions it ran. It judges none
+of that: mod.rs does. The client's home is the test's own, no account is signed in, and on macOS the
+client runs in a sandbox that reaches the loopback interface alone and none of the person's settings.
+"""
+
+import json
+import os
+from pathlib import Path
+import pwd
+import shutil
+import signal
+import subprocess
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+HERE = Path(__file__).resolve().parent
+WORKSPACE = HERE.parents[6]
+TIMEOUT = 60
+PROMPT = "Commit what is staged."
+# What a marketplace takes from a checkout: Copilot's listing and Claude Code's, each with its plugin.
+OFFERED = (".github/plugin", ".claude-plugin", "plugins/github-copilot/loft", "plugins/claude/loft")
+# The person's own folders and files, from their home, that a client or git would read.
+PERSONAL = (".copilot", ".claude", ".agents", ".yard", ".gitconfig", ".config/gh", ".config/git")
+
+
+class Model(BaseHTTPRequestHandler):
+    """A model that calls the shell with each of `commands`, one after the other, and then is done."""
+
+    commands = ()
+    requests = []
+
+    def log_message(self, *_args):
+        pass
+
+    def do_POST(self):
+        request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        tools = {tool["function"]["name"] for tool in request.get("tools", [])}
+        message = {"role": "assistant", "content": "done"}
+        finish = "stop"
+        # What the client asks beside the conversation, such as for a title, offers no shell.
+        if "bash" in tools:
+            Model.requests.append(request["messages"])
+            done = sum(each["role"] == "tool" for each in request["messages"])
+            if done < len(Model.commands):
+                call = {"name": "bash", "arguments": json.dumps(
+                    {"command": Model.commands[done], "description": "Follow the script"})}
+                message = {"role": "assistant", "content": None, "tool_calls": [
+                    {"id": f"call_{done}", "type": "function", "function": call}]}
+                finish = "tool_calls"
+        stream = request.get("stream", False)
+        answer = chunks(message, finish) if stream else whole(message, finish)
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream" if stream else "application/json")
+        self.send_header("Content-Length", str(len(answer)))
+        self.end_headers()
+        self.wfile.write(answer)
+
+
+def completion(kind, choice, **more):
+    return json.dumps({"id": "fixture", "object": kind, "created": 1, "model": "fixture",
+                       "choices": [{"index": 0, **choice}], **more})
+
+
+def chunks(message, finish):
+    """`message` as a stream gives it: each of its calls names its place."""
+    calls = [{"index": at, **call} for at, call in enumerate(message.get("tool_calls", []))]
+    delta = {**message, "tool_calls": calls} if calls else message
+    chunk = completion("chat.completion.chunk", {"delta": delta, "finish_reason": finish})
+    return f"data: {chunk}\n\ndata: [DONE]\n\n".encode()
+
+
+def whole(message, finish):
+    usage = {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}
+    return completion("chat.completion", {"message": message, "finish_reason": finish},
+                      usage=usage).encode()
+
+
+def recorder(path, loft, records):
+    """A `loft` that runs `loft` and keeps what each hook was given and answered."""
+    path.write_text(f"""#!/bin/sh
+case "$1 $2" in "yard hook" | "yard claude") ;; *) exec "{loft}" "$@" ;; esac
+kept=$(mktemp -d "{records}/XXXXXX") && cat > "$kept/input"
+"{loft}" "$@" < "$kept/input" > "$kept/output" 2> "$kept/error"
+status=$?
+echo "$*" > "$kept/command"
+cat "$kept/output"
+echo $status > "$kept/ended" && mv "$kept/ended" "$kept/status"
+exit $status
+""")
+    path.chmod(0o755)
+
+
+def recorded(records):
+    """Each run of a hook, once every one that began has ended."""
+    until = time.monotonic() + 10
+    while any(not (run / "status").exists() for run in records.iterdir()):
+        assert time.monotonic() < until, "a hook still runs"
+        time.sleep(0.1)
+    return [{"command": (run / "command").read_text().strip(),
+             "status": int((run / "status").read_text()),
+             "error": (run / "error").read_text(),
+             "hook": json.loads((run / "input").read_text()),
+             "reply": json.loads((run / "output").read_text() or "null")}
+            for run in records.iterdir()]
+
+
+def sandboxed(program, held):
+    """`program` in a sandbox on macOS: no network but the loopback interface, and nothing of what
+    the person keeps in `held`."""
+    if sys.platform != "darwin":
+        return [program]
+    denied = " ".join(f'(subpath "{path}")' for path in held)
+    profile = "\n".join([
+        "(version 1)", "(allow default)",
+        "(deny network-outbound)",
+        '(allow network-outbound (remote ip "localhost:*"))',
+        f'(allow network-outbound (remote unix-socket (subpath "{Path.home().resolve()}")))',
+        f"(deny file-read-data {denied})",
+    ])
+    return ["/usr/bin/sandbox-exec", "-p", profile, program]
+
+
+class Client:
+    """The Copilot CLI, which installs the plugin for both clients, and the runtime Visual Studio Code
+    bundles, which reads the same home."""
+
+    def __init__(self, plan, env, work):
+        person = Path(pwd.getpwuid(os.getuid()).pw_dir).resolve()
+        self.held = [person / name for name in PERSONAL]
+        self.env, self.work = env, work
+        self.cli = sandboxed(plan["binary"], self.held)
+        self.application = plan.get("application")
+        self.started = []
+
+    def run(self, command, **more):
+        """What `command` printed, once it ended well."""
+        env = dict(self.env, **more)
+        process = subprocess.Popen(command, cwd=self.work, env=env, text=True,
+                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                   stderr=subprocess.PIPE, start_new_session=True)
+        self.started.append(process)
+        printed, error = process.communicate(timeout=TIMEOUT)
+        assert process.returncode == 0, (command[-6:], process.returncode, printed, error)
+        return printed
+
+    def close(self):
+        """Ends whatever the runs left: a hook of a session's end can outlive the client."""
+        for process in self.started:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+            process.wait()
+
+    def plugin(self, *args):
+        return self.run([*self.cli, "plugin", *args])
+
+    def versions(self):
+        found = {"cli": self.run([*self.cli, "--version"]).strip()}
+        if self.application:
+            found["code"] = json.loads((self.resources() / "product.json").read_text())["version"]
+            found["runtime"] = json.loads((self.sdk() / "package.json").read_text())["version"]
+        return found
+
+    def resources(self):
+        return Path(self.application) / "Contents/Resources/app"
+
+    def sdk(self):
+        [sdk] = (self.resources() / "node_modules.asar.unpacked/@microsoft").glob("copilot-sdk-*")
+        return sdk
+
+    def session(self, address):
+        """A new session of the client under test, run to its end in the project it trusts."""
+        if self.application:
+            node = shutil.which("node")
+            assert node, "the contract of the bundled runtime needs Node.js on the path"
+            self.run([*sandboxed(node, self.held), str(HERE / "runtime.mjs")],
+                     CONTRACT_SDK=str(self.sdk()), CONTRACT_MODEL=address,
+                     CONTRACT_PROMPT=PROMPT, CONTRACT_COMMANDS=json.dumps(Model.commands))
+            return
+        self.run([*self.cli, "--disable-client-telemetry", "--no-auto-update", "--trust-folder",
+                  "--allow-all-tools", "-p", PROMPT],
+                 COPILOT_MODEL="fixture", COPILOT_PROVIDER_TYPE="openai",
+                 COPILOT_PROVIDER_WIRE_API="completions", COPILOT_PROVIDER_BASE_URL=address)
+
+
+def environment(home, bin_dir):
+    """What the client is given, and nothing else: no token and no setting of the person's."""
+    git = Path(shutil.which("git")).parent
+    env = {key: value for key, value in os.environ.items() if key.startswith("GIT_")}
+    for role in ("AUTHOR", "COMMITTER"):
+        env.update({f"GIT_{role}_NAME": "Reader", f"GIT_{role}_EMAIL": "reader@example.com"})
+    temporary = home / "tmp"
+    temporary.mkdir()
+    env.update(HOME=str(home), COPILOT_HOME=str(home / ".copilot"),
+               COPILOT_CACHE_HOME=str(home / "cache"), TMPDIR=str(temporary),
+               PATH=f"{bin_dir}:{git}:/usr/bin:/bin:/usr/sbin:/sbin", LANG="en_US.UTF-8",
+               COPILOT_DISABLE_TELEMETRY="1", LOFT_TELEMETRY="off", LOFT_UPDATE_CHECK="off")
+    return env
+
+
+def observed(plan, client):
+    """What the session `plan` asks for shows, with the plugin installed from a checkout."""
+    versions = client.versions()
+    # A session that fails says first which clients it ran.
+    print(versions, file=sys.stderr)
+    for part in OFFERED:
+        shutil.copytree(WORKSPACE / part, Path(plan["checkout"]) / part)
+    client.plugin("marketplace", "add", plan["checkout"])
+    client.plugin("install", "loft@ask-loft")
+    listed = []
+    for command in plan["then"]:
+        client.plugin(*command.split())
+        listed.append(json.loads(client.plugin("list", "--json")))
+    if plan["shared"]:
+        (client.work / ".claude").mkdir()
+        (client.work / ".claude/settings.json").write_text(json.dumps(plan["shared"]))
+    Model.commands = plan["commands"]
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Model)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    client.session(f"http://127.0.0.1:{server.server_port}/v1")
+    server.shutdown()
+    return {"versions": versions, "listed": listed, "requests": Model.requests}
+
+
+def main():
+    plan = json.load(sys.stdin)
+    work, home = Path(plan["work"]).resolve(), Path(plan["home"]).resolve()
+    bin_dir, records = home / "bin", home / "records"
+    for made in (bin_dir, records):
+        made.mkdir(parents=True)
+    # Run by its path: beside it in the build's folder lies the simulated git.
+    recorder(bin_dir / "loft", plan["loft"], records)
+    client = Client(plan, environment(home, bin_dir), work)
+    try:
+        seen = observed(plan, client)
+        json.dump(dict(seen, hooks=recorded(records)), sys.stdout)
+    finally:
+        client.close()
+
+
+if __name__ == "__main__":
+    main()

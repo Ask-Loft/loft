@@ -666,51 +666,113 @@ can share a branch without sharing an agent's state, even where two sessions hav
 
 ### GitHub Copilot
 
-`loft yard hook --provider github-copilot` gives a local Copilot session its Yard context, judges its tool
-calls by the guards and tells Yard of its turns and calls. It serves the
-standalone Copilot CLI and the Copilot target of a local VS Code workspace, which run the same runtime
-and share the Yard host `github-copilot`. It doesn't serve VS Code's deprecated Local target, or remote
-and cloud sessions.
+The `loft` plugin for GitHub Copilot brings the `loft-spec` and `yard` skills and Yard's hooks to local
+sessions of the standalone Copilot CLI and of the Copilot harness in Visual Studio Code. Both run the same
+runtime and share the Yard host `github-copilot`. The plugin doesn't serve Visual Studio Code's deprecated
+Local harness, or remote and cloud sessions. Loft neither installs the plugin nor answers a trust question
+for you.
 
-Loft has no Copilot plugin yet and installs nothing for it. To try the hook, register it yourself, once,
-under the `PascalCase` names of its events, such as in `~/.copilot/hooks/loft.json`:
+#### Install the Copilot plugin
 
-```json
-{
-  "version": 1,
-  "hooks": {
-    "SessionStart": [
-      { "type": "command", "command": "loft yard hook --provider github-copilot" }
-    ],
-    "UserPromptSubmit": [
-      { "type": "command", "command": "loft yard hook --provider github-copilot" }
-    ],
-    "PreToolUse": [
-      { "type": "command", "command": "loft yard hook --provider github-copilot" }
-    ],
-    "PostToolUse": [
-      { "type": "command", "command": "loft yard hook --provider github-copilot" }
-    ],
-    "PostToolUseFailure": [
-      { "type": "command", "command": "loft yard hook --provider github-copilot" }
-    ],
-    "Stop": [
-      { "type": "command", "command": "loft yard hook --provider github-copilot" }
-    ],
-    "SessionEnd": [
-      { "type": "command", "command": "loft yard hook --provider github-copilot" }
-    ]
-  }
-}
+Have `loft` on the search path the client gives its hooks. An application opened from the Dock can have a
+shorter one than your terminal. Then get a checkout of this repository, beside you as `loft/`, at the
+version `loft --version` prints, and install the plugin with the Copilot CLI:
+
+```sh
+copilot plugin marketplace add "$PWD/loft"
+copilot plugin install loft@ask-loft
 ```
 
-This is a preview: Loft doesn't install, update or remove that file. Remove it to turn the hook off. Without
-`PreToolUse` nothing is guarded.
+- Copilot loads the plugin from that checkout, so keep the folder where it is. What changes in it takes
+  effect in your next session.
+- The Copilot harness in Visual Studio Code reads the same home, `~/.copilot`, so this installs the plugin
+  for both.
+- Installing it is your consent to its hooks, which run `loft` in every project you work in and do nothing
+  in one that doesn't use Loft. Read `loft/plugins/github-copilot/loft/com.github.copilot/hooks/hooks.json`
+  first: it holds all seven.
+- Copilot asks whether you trust a folder before it takes the hooks and plugin settings the project itself
+  holds. A headless run, `copilot -p`, takes them only with `--trust-folder`.
 
-The names matter: for `sessionStart`, `preToolUse` and the like Copilot sends an object that names no
-event, which the hook refuses, and a refused `preToolUse` blocks every tool call. Copilot runs the hooks of
-every place it reads, so registering it in a second one gives the agent its context twice. Each turn and tool
-call is still kept once.
+Don't install the plugin's folder by its path: GitHub deprecated that, and Copilot would keep it under another
+name beside this one.
+
+#### Keep one set of Copilot hooks
+
+Copilot runs the hooks of every place it reads, so a second registration gives the agent its context twice.
+Each turn and tool call is still kept once.
+
+**A hook of your own.** If you registered the hook by hand before, remove it. This names each file that
+still does, in your home and in the project you're in:
+
+```sh
+grep -rls --include='*.json' 'loft yard hook --provider github-copilot' ~/.copilot/hooks \
+  ~/.copilot/settings.json .github/hooks .github/copilot .claude
+```
+
+**Claude Code.** Copilot also reads a project's `.claude/settings.json`: its hooks, its marketplaces and the
+plugins it turns on. `loft init` names Loft's marketplace and turns on its plugin there for Claude Code, so
+in a folder you trust Copilot can take up Loft's plugin from that file by itself. Loft's marketplace offers
+each client its own, and both plugins are named `loft@ask-loft`, so in Copilot that name is this plugin,
+once, whether you, the project or both turned it on.
+
+- A project pinned to a release from before this plugin is the exception: its marketplace has Claude
+  Code's plugin alone, and Copilot can take that one, whose hooks aren't for it. Run `loft skill install`
+  with a newer `loft` to move the pin. To leave Loft's plugin out of that project for yourself instead, put
+  this into its `.github/copilot/settings.local.json`, and keep that file out of your commits:
+
+  ```json
+  { "enabledPlugins": { "loft@ask-loft": false } }
+  ```
+
+- Other hooks in that file are yours or your project's. Copilot runs them beside the plugin's, Claude Code
+  goes on running them, and Loft changes none. Don't set `disableAllHooks` to silence one: it turns off
+  Yard's as well.
+- Copilot takes a project's own skill before a plugin's of the same name, so in a project that holds
+  `loft-spec`, as `loft init` writes it, the agent reads that copy.
+
+#### Check that Copilot runs the plugin
+
+1. `copilot plugin list` names `loft@ask-loft` and doesn't call it disabled. That shows only that Copilot
+   found the plugin, not that its hooks run.
+2. Start a new session in a trusted project whose branch has a Yard Log, and ask the agent for its Yard
+   caller. It answers from a line that starts `Yard caller: --host github-copilot`, so the hook ran and its
+   briefing reached the agent.
+3. The session shows on the Yard page once you send a prompt.
+
+`loft yard doctor` doesn't check this plugin yet. If the agent has no caller, go through these in order:
+
+1. Make sure that the client can find `loft`, that the plugin is on, that you trust the folder and that the
+   project uses Loft.
+2. Send a prompt whose first line is exactly `Use Yard`.
+3. Resume the session, or start a new one. A session that began before the install has none of its hooks.
+
+#### Turn off, update and remove the Copilot plugin
+
+Turn the plugin off, in both clients. `copilot plugin enable loft` turns it on again:
+
+```sh
+copilot plugin disable loft
+```
+
+Remove it, and then its marketplace:
+
+```sh
+copilot plugin uninstall loft
+copilot plugin marketplace remove ask-loft
+```
+
+Run both: `uninstall` alone only turns the plugin off, since Copilot loads it from your checkout, and
+`copilot plugin list` shows it as disabled until its marketplace is removed. Your checkout stays, and
+so does a line in `~/.copilot/settings.json` that has `loft@ask-loft` off. Any `computer-use` and
+`browser-use` on that list are the client's own.
+
+Neither turning it off nor removing it touches Claude Code's plugin, your other hooks or any Yard Log.
+Start a new session afterwards: a session already open wasn't tried. Where a project's own settings turn
+the plugin on, Copilot goes by those, and refuses `disable` there: use the `settings.local.json` above.
+
+To update, bring the checkout and `loft` to the new version together and start a new session.
+
+#### What the Copilot hooks do
 
 - **Start.** A session that starts, or that you resume, gets the briefing of the branch checked out where
   it works, as `additionalContext`, with the arguments that name it to `loft yard`:
@@ -758,13 +820,13 @@ Stops aren't held open, so the rules on how a turn ends don't apply, nor do thos
   to stop all work, stop the subagents in Copilot too.
 - A `PreToolUse` hook that exits with an error blocks the call, and Copilot gives the agent no reason. If every
   call is blocked, the usual cause is that the session's directory is gone, such as a worktree that was
-  removed. Put the directory back, or start a session in one that exists. If neither helps, take `PreToolUse`
-  out of the file above, which also turns the guards off. If only one call is blocked, its input is one that
+  removed. Put the directory back, or start a session in one that exists. If neither helps, turn the plugin
+  off, which also turns the guards off. If only one call is blocked, its input is one that
   `loft` can't read: have the agent do it another way.
 - A refusal holds only where Copilot runs the hook to its end. If the hook runs out of time, Copilot goes on to
-  its own permission checks, so leave the hook the time Copilot gives it by default. Loft waits at most two
-  seconds to save and post activity, and a failure of either lifts no refusal. To judge a call it reads Yard
-  Log, which waits while another command writes there.
+  its own permission checks. The plugin sets no time of its own, so each hook has the 30 seconds Copilot
+  gives it. Loft waits at most two seconds to save and post activity, and a failure of either lifts no
+  refusal. To judge a call it reads Yard Log, which waits while another command writes there.
 - Another hook can refuse a call that Loft lets through. A call that Loft refused stays refused if Copilot
   tells of it again in the same turn, whatever changed meanwhile.
 - A call whose command or path is missing isn't judged by what it might have been. If a shell command the
@@ -798,20 +860,31 @@ for 60 seconds and no wait holds it, as with Grok Build.
 If the directory a session works in is gone when it ends, the hook exits 1 and changes nothing: the turn
 stays open and its tasks stay active until someone reassigns them.
 
-The fields and the delivery of the context were observed on macOS in Copilot CLI 1.0.129 and in the
-runtime that VS Code 1.151.1 bundles, with a denial of each of the three tools, a hook that ran out of time and
-a command that failed. `PostToolUseFailure` wasn't seen: its fields are those of the runtime's own types. GitHub documents `additionalContext` for a start alone, and says
-that what a command prints for a prompt is dropped. Both of those versions gave it to the model, and one
-that doesn't leaves the agent of a session that asked without its briefing until the session starts
-again. Other versions and platforms, and hooks installed from the VS Code window, weren't tried.
+**What was checked.** On macOS, contracts run the committed plugin in Copilot CLI 1.0.129 and in the Copilot
+runtime 2.0.12-unstable.49385676310.g5d55d6d that Visual Studio Code 1.151.1 bundles. The runtime is driven
+through the SDK beside it, not through the window. In a trusted folder, with a model on the loopback
+interface and no account, each contract looks for one thing: that both skills are
+listed for the model, that the start's hook ran once and succeeded, that the model was given one briefing of
+its own session, that a refused commit wasn't made, that a plugin turned off or removed leaves neither skill
+nor hook, and that a project set up for Claude Code adds no second set.
+[Changing a plugin](contributing/plugins.md#github-copilot) says how to run them.
+
+A denial of an edit and of a new file, a hook that ran out of time and a command that failed were seen in both
+before there was a plugin. `PostToolUseFailure` wasn't seen: its fields are those of the runtime's own types.
+GitHub documents `additionalContext` for a start alone, and says that what a command prints for a prompt is
+dropped. Both of those versions gave it to the model, and one that doesn't leaves the agent of a session that
+asked without its briefing until the session starts again.
+
+Not tried: the Visual Studio Code window, with its list of plugins and its trust question; its deprecated Local
+harness; remote and cloud sessions; the GitHub Copilot app; other versions; Windows and Linux; a folder you
+don't trust; a marketplace added as `Ask-Loft/loft` from GitHub; and a project pinned to an older release.
 
 #### The JSON form
 
 With `--format json`, `loft yard hook` prints its reply as `hookOutput` in a `loft-yard-hook/2` document,
 for Grok Build too. Version 2 adds Copilot's two replies to those of version 1, `additionalContext` and
-`permissionDecision` with `permissionDecisionReason`. The others are
-unchanged, and takes no reply that mixes the two hosts' fields. A reader that checks for
-`loft-yard-hook/1` must accept version 2. What the hook prints without `--format json` is the native
+`permissionDecision` with `permissionDecisionReason`. The others are unchanged, and no reply mixes the two
+hosts' fields. A reader that checks for `loft-yard-hook/1` must accept version 2. What the hook prints without `--format json` is the native
 reply, as before.
 
 ## Several agents on one stage

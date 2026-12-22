@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "hooks": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "loft yard hook --provider github-copilot"
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "type": "command",
+        "command": "loft yard hook --provider github-copilot"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "type": "command",
+        "command": "loft yard hook --provider github-copilot"
+      }
+    ],
+    "PostToolUse": [
+      {
+        "type": "command",
+        "command": "loft yard hook --provider github-copilot"
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "type": "command",
+        "command": "loft yard hook --provider github-copilot"
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "loft yard hook --provider github-copilot"
+      }
+    ],
+    "SessionEnd": [
+      {
+        "type": "command",
+        "command": "loft yard hook --provider github-copilot"
+      }
+    ]
+  }
+}
