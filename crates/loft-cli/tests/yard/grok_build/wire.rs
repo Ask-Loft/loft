@@ -240,22 +240,22 @@ fn the_provider_reaches_a_tree_and_yard_log_only_through_the_yard_translator() {
     let sources = crate::common::workspace().join("crates/loft-cli/src/yard/hosts/grok_build");
     let read = |name: &str| std::fs::read_to_string(sources.join(name)).unwrap();
     let mut reached = 0;
-    // What a call names is read by the words every provider shares; only the session's own file
-    // and its way to the page server lie beyond the translator, in a module of their own.
+    // What a hook names is read, and what comes of it kept, by what every provider shares; only the
+    // mark by which a conversation ends lies beyond that and the translator, in a module of its own.
     for (name, admitted) in [
         ("mod.rs", &["hosts::translator::"][..]),
         (
             "admission.rs",
             &["caller::Continuations;", "failure::Failure;"],
         ),
-        ("hook.rs", &["hosts::translator::", "hosts::native;"]),
-        ("place.rs", &["hosts::translator::", "hosts::native::{"]),
-        ("fields.rs", &["hosts::native::{"]),
+        ("hook.rs", &["hosts::translator::", "hosts::native::"]),
+        ("place.rs", &["hosts::translator::", "hosts::native::"]),
+        ("state.rs", &["hosts::translator::", "hosts::native::"]),
         (
             "call.rs",
             &[
                 "hosts::translator::",
-                "session::consult::",
+                "hosts::native::",
                 "working_tree::real;",
             ],
         ),
@@ -280,7 +280,7 @@ fn the_provider_reaches_a_tree_and_yard_log_only_through_the_yard_translator() {
     }
     // What Yard Client does is asked where a prompt asks for it, and where the agent works.
     assert_eq!(reached, 3, "two checks of the tree and one briefing");
-    let session = read("session.rs");
+    let session = read("session.rs") + &read("../native/session.rs");
     for other in [
         "yardlog::log",
         "yardlog_store::git",

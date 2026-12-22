@@ -7,8 +7,12 @@
 use std::path::PathBuf;
 
 use serde_json::Value;
+use yardlog::Time;
 use yardlog::actor::identity::is_session_id;
 
+use super::call;
+use crate::yard::hosts::native::fields::one;
+use crate::yard::hosts::native::report::{Event, Moved, Report};
 use crate::yard::hosts::native::{self, Fields, Result, UNPLACED};
 
 /// The sources a session starts from, as the runtime gives them.
@@ -31,19 +35,12 @@ const OTHER_AGENTS: [&str; 8] = [
     "parentAgentId",
 ];
 
-/// What a hook of an event the provider serves reports.
-pub enum Event {
-    /// The session started or was resumed. The prompt that may have opened it asks for nothing: the
-    /// runtime gives that prompt in a hook of its own.
-    Start,
-    /// The person's prompt.
-    Prompt,
-    /// The person's prompt that asks for Yard. Nothing else of a prompt is read.
-    Asks,
-}
-
+/// A hook of an event the provider serves.
 pub struct Hook<'a> {
-    pub event: Event,
+    pub report: Report<'a>,
+    /// Whether it is the person's prompt that asks for Yard. Nothing else of a prompt is read, and the
+    /// one a start gives, which the runtime tells of in a hook of its own, asks for nothing.
+    pub asks: bool,
     pub session: &'a str,
     /// Where the session works, by its real path.
     pub dir: String,
@@ -63,15 +60,19 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
     let name = name.filter(|name| native::is_event_name(name));
     let event = match name.ok_or("the hook names no valid event")? {
         "SessionStart" if text("source").is_some_and(|source| SOURCES.contains(&source)) => {
-            Event::Start
+            Event::SessionStart
         }
         "SessionStart" => return Err("the hook names no source of a session's start"),
-        "UserPromptSubmit" => match text("prompt").ok_or("the hook gives no prompt")? {
-            prompt if native::asks(prompt) => Event::Asks,
-            _ => Event::Prompt,
-        },
+        "UserPromptSubmit" => Event::Prompt,
+        "Stop" => Event::Stop,
+        "SessionEnd" => Event::SessionEnd,
+        "PreToolUse" => Event::Tool(Moved::Begins),
+        "PostToolUse" => Event::Tool(Moved::Ran),
+        "PostToolUseFailure" => Event::Tool(Moved::Failed),
         _ => return Ok(None),
     };
+    let prompts = event == Event::Prompt;
+    let asks = prompts && native::asks(text("prompt").ok_or("the hook gives no prompt")?);
     let session = named(
         hook,
         ["session_id", "sessionId"],
@@ -81,12 +82,34 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
     let session = session.ok_or("the hook names no valid session")?;
     let main = !OTHER_AGENTS.iter().any(|field| hook.contains_key(*field));
     let dir = place(hook)?;
+    let call = match event {
+        Event::Tool(moved) => Some(call::read(hook, &dir, moved)?),
+        _ => None,
+    };
     Ok(Some(Hook {
-        event,
+        report: Report {
+            event,
+            turn: text("timestamp").filter(|at| prompts && is_time(at)),
+            call,
+            repairs: prompts,
+        },
+        asks,
         session,
         dir,
         main,
     }))
+}
+
+/// Whether `at` is a time as the runtime gives a hook its own: UTC to the millisecond, such as
+/// `2026-01-01T00:00:00.000Z`. The runtime names no turn, so the time of its prompt does: every hook of
+/// the one prompt gives the same, and a text that is no time could be that of many.
+fn is_time(at: &str) -> bool {
+    let parts = at.strip_suffix('Z').and_then(|at| at.split_once('.'));
+    parts.is_some_and(|(second, millis)| {
+        millis.len() == 3
+            && millis.bytes().all(|byte| byte.is_ascii_digit())
+            && format!("{second}Z").parse::<Time>().is_ok()
+    })
 }
 
 /// The text `hook` gives under `name`, refused as `two` where it gives another value under `alias`,
@@ -96,7 +119,7 @@ fn named<'a>(
     [name, alias]: [&str; 2],
     two: &'static str,
 ) -> Result<Option<&'a str>> {
-    native::one(hook, [name, alias], two)?;
+    one(hook, [name, alias], two)?;
     Ok(hook.get(name).and_then(Value::as_str))
 }
 
@@ -112,4 +135,28 @@ fn place(hook: &Fields) -> Result<String> {
         }
     }
     Ok(dir.display().to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_time;
+
+    #[test]
+    fn a_time_is_one_to_the_millisecond_as_the_runtime_writes_it() {
+        assert!(is_time("2026-01-01T00:00:01.000Z"));
+        for none in [
+            "1",
+            "2026-01-01",
+            "2026-01-01T00:00:01Z",
+            "2026-01-01T00:00:01.000",
+            "2026-01-01T00:00:01.00Z",
+            "2026-01-01T00:00:01.0000Z",
+            "2026-01-01T00:00:01.+00Z",
+            "2026-13-01T00:00:01.000Z",
+            "2026-02-30T00:00:01.000Z",
+            "2026-01-01T24:00:01.000Z",
+        ] {
+            assert!(!is_time(none), "{none}");
+        }
+    }
 }

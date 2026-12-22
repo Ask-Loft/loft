@@ -3,7 +3,6 @@
 //! and kept, and what a guard remembers of a session whose activity still waits to be delivered.
 
 use std::fs;
-use std::net::TcpListener;
 use std::time::{Duration, Instant};
 
 use loft_ports::lock;
@@ -12,10 +11,12 @@ use serde_json::{Value, json};
 use super::activity::log;
 use super::native::{BOTH, Client, Tool, merged};
 use super::workspace::directory;
-use super::{CODE, COMMIT, SPEC, kept, queued, reply, root, staged, state_path, told};
+use super::{
+    CODE, COMMIT, SPEC, kept, queued, reply, root, silent_server, staged, state_path, told,
+};
 use crate::common::Scratch;
 use crate::common::served::Served;
-use crate::common::yard::{Yard, document, events, name_server};
+use crate::common::yard::{Yard, document, events};
 
 /// The rule and the response of each breach `client`'s session `s2` keeps.
 pub fn breaches(yard: &Yard, client: Client) -> Vec<(String, String)> {
@@ -203,15 +204,7 @@ fn a_terminal_ui_refusal_stands_where_nothing_of_the_session_can_be_kept_or_read
 fn a_page_server_that_never_answers_holds_back_no_refusal_for_long() {
     for client in BOTH {
         let yard = staged(client, "enforce");
-        // It takes the connection and says nothing.
-        let silent = TcpListener::bind("127.0.0.1:0").unwrap();
-        name_server(&yard, silent.local_addr().unwrap().port());
-        let home = yard.scratch.home().join(".yard");
-        let mut server = yard.home_file("server.json");
-        server["instance"] = json!("an-instance");
-        fs::write(home.join("server.json"), server.to_string()).unwrap();
-        fs::write(home.join("token"), "a-token").unwrap();
-        let held = lock::lock(&home.join("server.lock")).unwrap();
+        let silent = silent_server(&yard);
         let began = Instant::now();
         let commit = client.begins(&yard, "s2", "one", Tool::Runs(COMMIT));
         client.refusal(&reply(&yard, &commit));
@@ -224,7 +217,7 @@ fn a_page_server_that_never_answers_holds_back_no_refusal_for_long() {
         let began = Instant::now();
         client.refusal(&reply(&yard, &commit));
         assert!(began.elapsed() < Duration::from_secs(4), "{client:?}");
-        drop((held, busy));
+        drop((silent, busy));
         assert_ne!(queued(&yard, client.host(), "s2"), Vec::<Value>::new());
     }
 }

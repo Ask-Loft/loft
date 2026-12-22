@@ -8,9 +8,9 @@ use serde_json::{Map, Value, json};
 use yardlog::strictness::Response;
 use yardlog::{Agent, Time};
 
-use super::observation::{Actor, Moment, Observation, Scene, Tool, Work};
+use super::observation::{Actor, Moment, Observation, Scene, Tool};
 use super::provider::event;
-use super::runs::{self, Begun, Runs, Settled};
+use super::runs::{self, Begun, Runs, Settled, Started};
 use crate::yard::session::event::names_spec;
 use crate::yard::session::guard::{Before, Judged};
 use crate::yard::session::spec_state;
@@ -291,14 +291,20 @@ impl Activity {
         }
     }
 
-    /// Records the start of the runs that a shell call of `agent`, which nothing refuses, makes.
-    pub(super) fn starts_runs(
-        &self,
-        observation: &Observation,
-        agent: &Agent,
-        call: (Tool, &Work),
-    ) -> Option<Begun> {
-        runs::start(observation, agent, call, &self.runs)
+    /// Whether runs of declared checks that `call` started are under way.
+    pub(super) fn runs(&self, call: &str) -> bool {
+        self.runs.of(call).is_some()
+    }
+
+    /// Keeps the runs that `call` is about to start, and gives whether none of its were kept yet.
+    pub fn keep_runs(&mut self, call: &str, runs: &Started) -> bool {
+        self.runs.keep_first(call, runs)
+    }
+
+    /// Forgets the calls that have yet to end, whose ids are other calls' from now on.
+    pub fn forget_calls(&mut self) {
+        self.heads.clear();
+        self.runs.part();
     }
 
     /// Records the end of the runs whose call `observation` ends, and of those whose end waits.

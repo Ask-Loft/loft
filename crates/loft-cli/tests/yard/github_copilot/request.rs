@@ -6,13 +6,15 @@ use std::fs;
 
 use serde_json::{Value, json};
 
-use super::{HOST, but, context, context_at, open, prompt, reply, start, with};
+use super::{
+    HOST, but, context, context_at, kept_beside_activity, open, prompt, reply, start, with,
+};
 use crate::common::served::free_port;
 use crate::common::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, document, name_server, on_head};
 use crate::yard::agents::on_request::{ASKING, NOT_ASKING, asked, on_request, waiting};
 use crate::yard::assembly::started_with;
 use crate::yard::grok_build::delivery::Started;
-use crate::yard::grok_build::{kept, readers, stopped};
+use crate::yard::grok_build::{keeps_none_of, kept, readers, stopped};
 
 /// What a session's agent is told as it starts while Yard Client waits.
 const WAITING: &str = "Yard Client waits in this repository until the person asks for it with a \
@@ -81,11 +83,7 @@ fn a_prompt_that_asks_is_briefed_for_its_session_alone_and_only_that_it_asked_is
         let other = yard.run(&["protocol", "--host", "codex", "--session", "s2"]);
         let other = document("protocol", &other);
         assert_eq!(other["workingTree"]["onRequest"], true, "{other}");
-        for (path, held) in kept(&yard).into_iter().flatten() {
-            let held = String::from_utf8_lossy(&held).into_owned();
-            assert!(!held.contains("SECRET"), "{path}: {held}");
-            assert!(!held.contains("Use Yard"), "{path}: {held}");
-        }
+        keeps_none_of(&yard, &["SECRET", "Use Yard"]);
     }
 }
 
@@ -146,15 +144,15 @@ fn a_request_is_briefed_until_its_own_session_has_read_the_branch_and_nothing_el
     // Another session's read, and this id's under another host, are not its own.
     context(&yard, &start(&yard, "s3"));
     yard.read("s2", &["--host", "codex", "--mark-read"]);
-    let before = kept(&yard);
+    let before = kept_beside_activity(&yard);
     // An ordinary prompt gives no briefing for a start that was never heard.
     assert_eq!(reply(&yard, &prompt(&yard, "s2", "Go on")), json!({}));
-    assert_eq!(kept(&yard), before, "Yard's state changed");
+    assert_eq!(kept_beside_activity(&yard), before, "Yard's state changed");
     let asking = prompt(&yard, "s2", ASKING);
     assert_briefed(&context(&yard, &asking));
-    let before = kept(&yard);
+    let before = kept_beside_activity(&yard);
     assert_eq!(reply(&yard, &asking), json!({}));
-    assert_eq!(kept(&yard), before, "Yard's state changed");
+    assert_eq!(kept_beside_activity(&yard), before, "Yard's state changed");
     // Another branch's Yard Log is another to read.
     yard.git = on_head("feat/other");
     yard.write("s1", ASK, &[]);

@@ -2,13 +2,21 @@
   "GitHub Copilot CLI 1.0.129": [
     {"hook_event_name": "SessionStart", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "source": "new", "initial_prompt": "SECRET prompt"},
     {"hook_event_name": "UserPromptSubmit", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "prompt": "SECRET prompt"},
-    {"hook_event_name": "PreToolUse", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "tool_use_id": "call-one", "tool_name": "Bash", "tool_input": {"command": "echo SECRET"}},
+    {"hook_event_name": "PreToolUse", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "tool_use_id": "call-one", "tool_name": "Bash", "tool_input": {"command": "echo SECRET", "description": "SECRET words"}},
+    {"hook_event_name": "PreToolUse", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "tool_use_id": "call-one", "tool_name": "Edit", "tool_input": {"path": "CWD/SECRET.txt", "old_str": "SECRET before", "new_str": "SECRET after"}},
+    {"hook_event_name": "PreToolUse", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "tool_use_id": "call-one", "tool_name": "Write", "tool_input": {"path": "CWD/SECRET.txt", "file_text": "SECRET after"}},
+    {"hook_event_name": "PostToolUse", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "tool_use_id": "call-one", "tool_name": "Bash", "tool_input": {"command": "echo SECRET", "description": "SECRET words"}, "tool_result": {"result_type": "success", "text_result_for_llm": "SECRET\n<shellId: 0 completed with exit code 1>"}},
+    {"hook_event_name": "Stop", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "transcript_path": "/SECRET/events.jsonl", "stop_reason": "end_turn", "stop_hook_active": false},
     {"hook_event_name": "SessionEnd", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "reason": "complete"}
   ],
   "Copilot target of VS Code 1.151.1": [
     {"hook_event_name": "SessionStart", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "source": "new", "initial_prompt": "SECRET prompt"},
     {"hook_event_name": "UserPromptSubmit", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "prompt": "SECRET prompt"},
-    {"hook_event_name": "PreToolUse", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "tool_use_id": "call-one", "tool_name": "Bash", "tool_input": {"command": "echo SECRET"}},
+    {"hook_event_name": "PreToolUse", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "tool_use_id": "call-one", "tool_name": "Bash", "tool_input": {"command": "echo SECRET", "description": "SECRET words"}},
+    {"hook_event_name": "PreToolUse", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "tool_use_id": "call-one", "tool_name": "Edit", "tool_input": {"path": "CWD/SECRET.txt", "old_str": "SECRET before", "new_str": "SECRET after"}},
+    {"hook_event_name": "PreToolUse", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "tool_use_id": "call-one", "tool_name": "Write", "tool_input": {"path": "CWD/SECRET.txt", "file_text": "SECRET after"}},
+    {"hook_event_name": "PostToolUse", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "tool_use_id": "call-one", "tool_name": "Bash", "tool_input": {"command": "echo SECRET", "description": "SECRET words"}, "tool_result": {"result_type": "success", "text_result_for_llm": "SECRET\n<shellId: 0 completed with exit code 1>"}},
+    {"hook_event_name": "Stop", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "transcript_path": "/SECRET/events.jsonl", "stop_reason": "end_turn", "stop_hook_active": false},
     {"hook_event_name": "SessionEnd", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "reason": "user_exit"}
   ]
 }

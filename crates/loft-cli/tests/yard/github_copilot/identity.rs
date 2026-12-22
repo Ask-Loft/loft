@@ -139,7 +139,7 @@ fn a_start_of_no_known_source_and_a_prompt_that_is_no_text_are_refused() {
 }
 
 /// The fields by which the runtime names a subagent, and what leaves open whose a hook is.
-fn another() -> Vec<Value> {
+pub fn another() -> Vec<Value> {
     vec![
         json!({"agent_id": "child"}),
         json!({"agent_type": "explore"}),

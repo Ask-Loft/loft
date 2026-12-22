@@ -9,18 +9,28 @@
 //! before the start's or without it, and a briefing may fail. Every other prompt is answered with
 //! nothing.
 //!
+//! The guards judge each tool call about to run, whether or not a start was heard: a hook names its
+//! session and where that works by itself. A refusal is answered in `permissionDecision`, and every
+//! other judgment with nothing, which leaves the runtime's own checks of the call in force. Its turns
+//! and tool calls are the main agent's activity. The runtime runs no hook for a turn the person
+//! interrupts, so the next prompt or the session's end closes it, and only the session's end returns
+//! its tasks to open. A stop is never held.
+//!
 //! The runtime names the session to the shell of its agent, so a command run there acts for that
 //! session's caller alone ([`admit`]).
 
+mod call;
 mod hook;
 
 use serde_json::{Value, json};
+use yardlog::Agent;
 use yardlog::actor::identity::is_session_id;
 
-use super::native::{self, Fields, Result};
-use super::translator::{self, Actor, Acts, Provider, Scene};
+use super::native::report::Event;
+use super::native::session::{Session, deadline};
+use super::native::{self, Fields, Kept, Result};
+use super::translator::{self, Actor, Acts, CallIds, Provider, Scene};
 use crate::yard::failure::Failure;
-use hook::Event;
 
 /// The host of the sessions of both clients.
 pub const HOST: &str = "github-copilot";
@@ -28,15 +38,11 @@ pub const HOST: &str = "github-copilot";
 /// The variable in which the runtime names the session to the shell of its agent.
 const SHELL_SESSION: &str = "COPILOT_AGENT_SESSION_ID";
 
-/// The runtime as a provider: its hooks give its agent context, and tell Yard of no activity.
+/// The runtime as a provider. It names a call by one id through its turn: a hook that is registered
+/// in two places tells of each call twice, and the two may run at once.
 static COPILOT: Provider = Provider {
-    host: HOST,
-    session_variable: Some(SHELL_SESSION),
-    events: &[],
-    usage: &[],
-    native_questions: false,
-    native_plans: false,
-    task_mirroring: false,
+    call_ids: CallIds::OneCall,
+    ..native::provider(HOST, "GitHub Copilot", Some(SHELL_SESSION))
 };
 
 /// Why no command acts for a caller. The words are the same for every id, and give none back to try.
@@ -55,29 +61,47 @@ pub fn admit(session: &str) -> std::result::Result<(), Failure> {
         .ok_or_else(|| Failure::one("home", ANOTHER))
 }
 
+/// The events the provider still holds of `agent`'s session, for a command's guards.
+pub fn pending(agent: &Agent) -> (Vec<Value>, Vec<Value>) {
+    session(&agent.session).held()
+}
+
+fn session(session: &str) -> Session<Kept> {
+    Session::exact(HOST, session)
+}
+
 /// The native reply to the hook object `native`: an empty object where the runtime has nothing to do
-/// with one, or why the hook is refused. A prompt that does not ask, and a hook of an agent not known
-/// to be the main one, are answered with nothing once they are checked.
+/// with one, or why the hook is refused. A hook of an agent not known to be the main one is answered
+/// with nothing once it is checked.
 pub fn answer(native: &Fields, port: u16) -> Result<Value> {
     let Some(hook) = hook::read(native)?.filter(|hook| hook.main) else {
         return Ok(json!({}));
     };
+    let session = session(hook.session);
     let scene = Scene::new(&COPILOT, hook.session, &hook.dir, Actor::Main)
         .map_err(|_| "the hook names no valid caller")?;
-    Ok(match hook.event {
-        Event::Start => match scene.acts() {
-            Acts::On(_) => briefed(&scene, port),
-            Acts::Waits(_) => context(&native::waiting()),
-            Acts::Off => json!({}),
-        },
-        Event::Asks => match scene.ask_for_briefing() {
-            Ok(true) => briefed(&scene, port),
-            Ok(false) => json!({}),
-            // The session waits on, and its person asked.
-            Err(_) => context(native::UNAVAILABLE),
-        },
-        Event::Prompt => json!({}),
-    })
+    let Ok(asked) = hook.asks.then(|| scene.ask_for_briefing()).transpose() else {
+        // The session waits on, and its person asked.
+        return Ok(context(native::UNAVAILABLE));
+    };
+    let starts = hook.report.event == Event::SessionStart;
+    match scene.acts() {
+        Acts::On(_) => {}
+        Acts::Waits(_) if starts => return Ok(context(&native::waiting())),
+        _ => return Ok(json!({})),
+    }
+    if starts {
+        let briefing = briefed(&scene, port);
+        session.post(deadline());
+        return Ok(briefing);
+    }
+    let briefing = (asked == Some(true)).then(|| briefed(&scene, port));
+    let until = deadline();
+    let taken = session.record(hook.report, &scene, session.read(), until);
+    let refused = session.finish(taken, &scene, until, port)?;
+    let refused = refused
+        .map(|words| json!({ "permissionDecision": "deny", "permissionDecisionReason": words }));
+    Ok(refused.or(briefing).unwrap_or_else(|| json!({})))
 }
 
 /// The reply that gives the main agent of `scene` its briefing, once its session joined the page

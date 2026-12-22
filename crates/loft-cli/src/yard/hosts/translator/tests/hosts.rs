@@ -4,8 +4,8 @@
 //! keeps its state in files of its own. Claude Code, through its command hook and the Loft
 //! mod's observations, joins the scenarios of what every host's agents can do alike: it names
 //! every agent its hooks run for, so the scenarios of an agent left unnamed are not its. Grok
-//! Build's two clients, in `grok`, join the scenarios of a start and of a tool call, and GitHub
-//! Copilot, in `copilot`, those of a start.
+//! Build's two clients, in `grok`, and GitHub Copilot, in `copilot`, join the scenarios of a start and
+//! of a tool call.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -17,7 +17,8 @@ use yardlog::strictness::Response;
 use yardlog_store::home::Home;
 
 use crate::yard::hosts::translator::{
-    self, Activity, Actor, Counters, Ended, Files, Moment, Observation, Provider, Scene, Tool, Work,
+    self, Activity, Actor, CallIds, Counters, Ended, Files, Moment, Observation, Provider, Scene,
+    Tool, Work,
 };
 use crate::yard::session::guard::Pending;
 use crate::yard::session::uses_loft::Acts;
@@ -117,7 +118,6 @@ impl Host {
         match self {
             Self::Parley => machine.join("parley").join(format!("{session}.json")),
             Self::Claude => super::claude::state(machine, session),
-            // The Copilot provider keeps nothing there.
             Self::Codex | Self::GrokBuild | Self::GrokTerminal | Self::Copilot => {
                 machine.join(self.name()).join(session).join("state.json")
             }
@@ -168,7 +168,7 @@ impl Host {
             Self::Parley => reply["go"] == false,
             Self::GrokBuild => reply["permission"] == "deny",
             Self::GrokTerminal => reply["decision"] == "deny",
-            Self::Copilot => false,
+            Self::Copilot => reply["permissionDecision"] == "deny",
         }
     }
 }
@@ -283,6 +283,7 @@ pub fn merged(mut hook: Value, more: Value) -> Value {
 
 static PARLEY: Provider = Provider {
     host: "parley",
+    name: "Parley",
     session_variable: None,
     events: &[
         "turn.start",
@@ -299,6 +300,7 @@ static PARLEY: Provider = Provider {
     native_questions: false,
     native_plans: false,
     task_mirroring: false,
+    call_ids: CallIds::MayRecur,
 };
 
 /// What Parley's adapter keeps of a session.

@@ -22,12 +22,10 @@
 
 mod admission;
 mod call;
-mod deadline;
-mod event;
-mod fields;
 mod hook;
 mod place;
 mod session;
+mod state;
 #[cfg(test)]
 mod tests;
 
@@ -37,32 +35,22 @@ use serde_json::{Map, Value, json};
 use yardlog::Agent;
 
 use super::native;
+use super::native::report::{Event, Moved};
 use super::translator::{self, Actor, Acts, Provider, Scene};
 pub use admission::{admit, admit_continued};
-use call::Moved;
-use event::Event;
 use hook::{Client, Hook, Named};
 use place::Where;
-use session::{Session, State};
-
-/// A client as a provider: its hooks tell of turns and tool calls, and of nothing else.
-const fn provider(host: &'static str, session_variable: Option<&'static str>) -> Provider {
-    Provider {
-        host,
-        session_variable,
-        events: &["turn.start", "turn.end", "tool.start", "tool.end"],
-        usage: &[],
-        native_questions: false,
-        native_plans: false,
-        task_mirroring: false,
-    }
-}
+use session::Session;
+use state::State;
 
 /// The host of the Agents Window's sessions.
 pub const DESKTOP: &str = "grok-build";
 
-static AGENTS_WINDOW: Provider = provider(DESKTOP, None);
-static TERMINAL: Provider = provider("grok-build-tui", Some("GROK_SESSION_ID"));
+/// What a person calls either client.
+const NAME: &str = "Grok Build";
+
+static AGENTS_WINDOW: Provider = native::provider(DESKTOP, NAME, None);
+static TERMINAL: Provider = native::provider("grok-build-tui", NAME, Some("GROK_SESSION_ID"));
 
 /// The events the provider still holds of `agent`'s session, for a command's guards; none where
 /// its host is neither client.
@@ -108,13 +96,13 @@ fn settled(hook: Hook, session: &Session, seen: State, port: u16) -> Result<Valu
         // a subagent's start in it leaves it the main agent's. Each other start of the Terminal UI
         // is the main agent's, and a subagent names itself in each of its hooks there, so that none
         // is taken for the main agent's by what the session keeps.
-        let taken_over = hook.event == Event::SessionStart && hook.named != Named::Another;
+        let taken_over = hook.report.event == Event::SessionStart && hook.named != Named::Another;
         if taken_over && !session.revoke() {
             return Err("the hook cannot record that the conversation is another agent's");
         }
         // What the main agent of a conversation that is over left is still delivered.
         if session.ended_in().is_some() {
-            session.post(session::deadline());
+            session.post();
         }
         return Ok(passed);
     };
@@ -135,7 +123,8 @@ fn settled(hook: Hook, session: &Session, seen: State, port: u16) -> Result<Valu
         }
         Some(Acts::Waits(_)) if hook.places_main_agent() => {
             let known = session.place(scene.dir(), true);
-            let tells = (hook.client, hook.event) == (Client::AgentsWindow, Event::SessionStart);
+            let tells =
+                (hook.client, hook.report.event) == (Client::AgentsWindow, Event::SessionStart);
             return Ok(if tells {
                 json!({ "additional_context": waiting(&scene.caller(), known) })
             } else {
@@ -144,7 +133,7 @@ fn settled(hook: Hook, session: &Session, seen: State, port: u16) -> Result<Valu
         }
         Some(Acts::Waits(_)) => return Ok(passed),
     }
-    if hook.event == Event::SessionStart {
+    if hook.report.event == Event::SessionStart {
         return Ok(started(&hook, &scene, session, port));
     }
     if asked {
@@ -152,15 +141,7 @@ fn settled(hook: Hook, session: &Session, seen: State, port: u16) -> Result<Valu
         native::join(&scene.caller(), scene.dir(), port);
     }
     let client = hook.client;
-    let until = session::deadline();
-    let taken = session.record(hook, &scene, seen, until);
-    // No hook may follow the one that ends the work, so its events go first: the release waits for
-    // as long as another write holds Yard Log.
-    session.post(until);
-    if taken.as_ref().is_ok_and(|taken| taken.ended) {
-        session::release(&scene.caller(), scene.dir(), port);
-    }
-    let refused = taken.map_err(|_| "the clock cannot be read")?.refused;
+    let refused = session.tell(hook.report, &scene, seen, port)?;
     Ok(refused.map_or(passed, |words| refusal(client, &words)))
 }
 
@@ -204,13 +185,13 @@ fn main_dir(hook: &Hook, seen: &State, session: &Session) -> Option<String> {
         return seen.dir().map(str::to_owned);
     }
     let place = hook.place.at()?;
-    let calls = matches!(hook.event, Event::Tool(_));
+    let calls = matches!(hook.report.event, Event::Tool(_));
     let known = seen.dir();
     let dir = place.dir.to_str()?;
     match hook.named {
         Named::Another | Named::Background | Named::Unclear => None,
         // A start says whose the conversation is, or leaves it open.
-        Named::NoOne if hook.event == Event::SessionStart => None,
+        Named::NoOne if hook.report.event == Event::SessionStart => None,
         Named::NoOne => known.filter(|known| *known == dir),
         Named::Main if calls && known.is_none() && session.is_lost() => {
             let root = place.root.to_str()?;
@@ -227,7 +208,7 @@ fn main_dir(hook: &Hook, seen: &State, session: &Session) -> Option<String> {
 /// The reply that lets go on what `hook` came before. The Agents Window takes an answer without a
 /// permission for a malformed one, and blocks the call.
 fn passed(hook: &Hook) -> Value {
-    match (hook.client, hook.event) {
+    match (hook.client, hook.report.event) {
         (Client::AgentsWindow, Event::Tool(Moved::Begins)) => json!({"permission": "allow"}),
         (Client::AgentsWindow, Event::Prompt) => json!({"continue": true}),
         _ => json!({}),
@@ -251,7 +232,7 @@ fn started(hook: &Hook, scene: &Scene, session: &Session, port: u16) -> Value {
     let agent = scene.caller();
     let guarded = session.place(scene.dir(), false);
     native::join(&agent, scene.dir(), port);
-    session.post(session::deadline());
+    session.post();
     match hook.client {
         Client::AgentsWindow => {
             json!({ "additional_context": context(&agent, scene, guarded, port) })

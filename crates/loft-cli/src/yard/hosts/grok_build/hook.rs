@@ -8,13 +8,13 @@
 use serde_json::Value;
 use yardlog::actor::identity::is_session_id;
 
-use super::call::{Call, Moved};
-use super::event::Event;
-use super::fields::{Fields, Result, id};
+use super::call;
 use super::place::{self, Where};
 use super::{AGENTS_WINDOW, TERMINAL};
-use crate::yard::hosts::native;
-use crate::yard::hosts::translator::{Provider, Work};
+use crate::yard::hosts::native::fields::id;
+use crate::yard::hosts::native::report::{Event, Moved, Report};
+use crate::yard::hosts::native::{self, Fields, Result};
+use crate::yard::hosts::translator::Provider;
 
 /// The Terminal UI's name for the end of a turn the person interrupted.
 const INTERRUPTED: &str = "stop_cancelled";
@@ -81,44 +81,31 @@ pub enum Named {
 /// A hook of an event the provider serves, by its client.
 pub struct Hook<'a> {
     pub client: Client,
-    pub event: Event,
+    pub report: Report<'a>,
     pub session: &'a str,
     pub named: Named,
     pub place: Where,
     /// Whether it is a prompt by which a session in which Yard Client waits asks for it. Nothing
     /// else of a prompt is read.
     pub asks: bool,
-    /// The turn's id, where the hook gives it.
-    pub turn: Option<&'a str>,
-    /// The tool call of a [`Event::Tool`].
-    pub call: Option<Call<'a>>,
 }
 
 impl Hook<'_> {
     /// Whether the hook says where the session's main agent works from now on: a start or a
     /// prompt that names it.
-    pub fn places_main_agent(&self) -> bool {
-        let moves = matches!(self.event, Event::SessionStart | Event::Prompt);
-        moves && self.named == Named::Main
-    }
-
-    /// The shell call that the hook comes before, by its id, which may start runs of checks.
-    pub fn starts_shell(&self) -> Option<&str> {
-        let call = self.call.as_ref()?;
-        let begins = self.event == Event::Tool(Moved::Begins);
-        let shell = begins && matches!(call.work, Work::Shell { .. });
-        call.tool.call().filter(|_| shell)
+    pub const fn places_main_agent(&self) -> bool {
+        self.report.repairs
     }
 
     /// Whether the hook tells of the end of a turn or a session of the main agent.
     pub fn ends(&self) -> bool {
-        self.event.ends() && matches!(self.named, Named::Main | Named::NoOne)
+        self.report.event.ends() && matches!(self.named, Named::Main | Named::NoOne)
     }
 
     /// Whether the hook ends a conversation of the Agents Window, whoever's it was: not where it
     /// names a subagent, whose end is not the conversation's.
     pub fn ends_conversation(&self) -> bool {
-        let ends = self.client == Client::AgentsWindow && self.event == Event::SessionEnd;
+        let ends = self.client == Client::AgentsWindow && self.report.event == Event::SessionEnd;
         ends && self.named != Named::Another
     }
 }
@@ -140,23 +127,28 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
     let named = client.named(hook, session, event)?;
     let from = place.at().map(|place| (&*place.root, &*place.dir));
     let call = match event {
-        Event::Tool(moved) => Some(Call::read(hook, from, moved)?),
+        Event::Tool(moved) => Some(call::read(hook, from, moved)?),
         _ => None,
     };
     let turn = match client {
         Client::AgentsWindow => "generation_id",
         Client::Terminal => "promptId",
     };
+    // A start or a prompt that names the main agent says where it works, and repairs the state.
+    let moves = matches!(event, Event::SessionStart | Event::Prompt);
     Ok(Some(Hook {
         client,
-        event,
+        report: Report {
+            event,
+            turn: hook.get(turn).and_then(id),
+            call,
+            repairs: moves && named == Named::Main,
+        },
         session,
         named,
         place,
         asks: event == Event::Prompt
             && (hook.get("prompt").and_then(Value::as_str)).is_some_and(native::asks),
-        turn: hook.get(turn).and_then(id),
-        call,
     }))
 }
 
