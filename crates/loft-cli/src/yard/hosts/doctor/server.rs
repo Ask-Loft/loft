@@ -176,7 +176,7 @@ fn probe(report: &mut Report, home: &Home, running: &page::Running) {
     let port = running.port;
     let legacy = running.instance.is_none();
     let result = if legacy {
-        LocalServer::answers_version(port)
+        LocalServer::reported_version(port).map(drop)
     } else {
         page::post::probe(home, running, PROBE).map(drop)
     };
@@ -191,7 +191,7 @@ fn probe(report: &mut Report, home: &Home, running: &page::Running) {
             "healthy",
             format!("Verified Yard over HTTP on port {port}."),
         ),
-        Err(ProbeFailure::Unknown) => unknown_health(report, port),
+        Err(ProbeFailure::TokenUnavailable | ProbeFailure::Unknown) => unknown_health(report, port),
         Err(ProbeFailure::Mismatch) => {
             let message = format!(
                 "The listener on port {port} did not match the registered Yard instance. Check the home and port before retrying."

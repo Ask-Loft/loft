@@ -50,10 +50,13 @@ impl Order {
 }
 
 impl Scope {
-    fn join(&mut self, other: Self) {
+    fn join(&mut self, other: &Self) {
         self.counts.add(other.counts);
         self.order.join(other.order);
         self.estimate.add(other.estimate);
+        for (program, count) in &other.programs {
+            *self.programs.entry(program.clone()).or_default() += count;
+        }
     }
 }
 
@@ -95,13 +98,13 @@ impl Sums {
         self.estimate.add(file.estimate);
         self.partial |= file.partial;
         for (key, stage) in &file.stages {
-            self.stages.entry(key.clone()).or_default().join(stage.all);
+            self.stages.entry(key.clone()).or_default().join(&stage.all);
             self.add_agents(stage);
         }
         if let Some(stage) = &file.no_stage {
             self.no_stage
                 .get_or_insert_with(Scope::default)
-                .join(stage.all);
+                .join(&stage.all);
             self.add_agents(stage);
         }
         self.sessions.push(SessionSum {
@@ -115,7 +118,7 @@ impl Sums {
 
     fn add_agents(&mut self, stage: &Stage) {
         for (who, scope) in &stage.agents {
-            self.agents.entry(agent_type(who)).or_default().join(*scope);
+            self.agents.entry(agent_type(who)).or_default().join(scope);
         }
     }
 

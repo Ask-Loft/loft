@@ -1,0 +1,223 @@
+//! How an Assembly's spec diff answers its intent: the points of the intent, the nodes the spec
+//! diff adds, changes or removes that meet a point, those beyond the intent, and the decisions
+//! that bear on them. The nodes are those of the recorded `spec-change` view, whose report lists
+//! each one under `status.base` and gives the node above it in `graph.nodes`.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use crate::log::{Block, YardLog};
+use crate::record::answer::Answer;
+use crate::record::body::{Body, Decision};
+use crate::record::datum::Datum;
+use crate::record::intent::Intent;
+use crate::record::keys::Key;
+
+/// One point of an intent: an aim, with its reason, or a thing the work keeps.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Point<'a> {
+    pub number: u32,
+    pub words: &'a str,
+    pub because: Option<&'a str>,
+    /// Whether it is an aim, and not a thing the work keeps.
+    pub is_aim: bool,
+}
+
+/// The points of `intent` by their numbers, from 1: its aims, then what it keeps.
+pub fn points(intent: &Intent) -> impl Iterator<Item = Point<'_>> {
+    let aims = (intent.aims.iter()).map(|aim| (&aim.what, aim.because.as_deref(), true));
+    let keeps = intent.keeps.iter().map(|kept| (kept, None, false));
+    (1..)
+        .zip(aims.chain(keeps))
+        .map(|(number, (words, because, is_aim))| Point {
+            number,
+            words,
+            because,
+            is_aim,
+        })
+}
+
+/// One node a spec diff adds, changes or removes, as its report names it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Touched<'a> {
+    pub key: Key,
+    pub kind: &'a str,
+    pub name: &'a str,
+}
+
+/// A node beyond the intent, with the decisions that bear on it, on a node above it or on one
+/// beneath it that is beyond the intent too.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Beyond<'a> {
+    pub node: Key,
+    pub decisions: Vec<&'a Block>,
+}
+
+/// The intent a spec diff answers now: the one agreed, where it holds aims. One that an earlier
+/// `loft` recorded holds none, and its spec diff is sent with words.
+#[must_use]
+pub fn asked(log: &YardLog) -> Option<&Intent> {
+    let (_, version) = super::gates::intent(log)?;
+    match &version.body {
+        Body::Approval(approval) => Some(&approval.intent),
+        _ => None,
+    }
+    .filter(|intent| !intent.aims.is_empty())
+}
+
+/// What a spec diff changes: its nodes in the order its report lists them, and the node above
+/// each node the report draws.
+struct Change<'a> {
+    touched: Vec<Touched<'a>>,
+    above: BTreeMap<Key, Key>,
+}
+
+/// The value of the field `name` of a mapping.
+fn at<'a>(entry: &'a Datum, name: &str) -> Option<&'a Datum> {
+    match entry {
+        Datum::Map(fields) => (fields.iter())
+            .find(|(field, _)| field == name)
+            .map(|(_, value)| value),
+        _ => None,
+    }
+}
+
+fn items(list: &Datum) -> &[Datum] {
+    match list {
+        Datum::List(items) => items,
+        _ => &[],
+    }
+}
+
+fn text<'a>(entry: &'a Datum, name: &str) -> Option<&'a str> {
+    match at(entry, name) {
+        Some(Datum::Text(text)) => Some(text),
+        _ => None,
+    }
+}
+
+fn key(entry: &Datum, name: &str) -> Option<Key> {
+    Key::parse(text(entry, name)?).ok()
+}
+
+impl<'a> Change<'a> {
+    fn of(report: &'a Datum) -> Self {
+        let base = at(report, "status").and_then(|status| at(status, "base"));
+        let touched = ["added", "changed", "removed"]
+            .into_iter()
+            .filter_map(|list| at(base?, list))
+            .flat_map(items)
+            .filter_map(|entry| {
+                Some(Touched {
+                    key: key(entry, "key")?,
+                    kind: text(entry, "kind").unwrap_or("node"),
+                    name: text(entry, "name").unwrap_or_default(),
+                })
+            })
+            .collect();
+        let drawn = at(report, "graph").and_then(|graph| at(graph, "nodes"));
+        let above = (drawn.map(items).unwrap_or_default().iter())
+            .filter_map(|node| Some((key(node, "key")?, key(node, "parent")?)))
+            .collect();
+        Self { touched, above }
+    }
+
+    /// `key` and each node above it, the nearest first.
+    fn upward(&self, key: Key) -> impl Iterator<Item = Key> {
+        std::iter::successors(Some(key), |key| self.above.get(key).copied())
+    }
+
+    /// Whether `key` lies beneath `other`.
+    fn is_beneath(&self, key: Key, other: Key) -> bool {
+        self.upward(key).skip(1).any(|above| above == other)
+    }
+
+    /// Each touched node that does not count once the nodes `named` do. What counts is one of them,
+    /// one beneath one of them, and one whose touched nodes beneath it each count.
+    fn uncounted(&self, named: &BTreeSet<Key>) -> Vec<Touched<'a>> {
+        let mut deepest = self.touched.clone();
+        deepest.sort_by_key(|node| std::cmp::Reverse(self.upward(node.key).count()));
+        let mut counted = BTreeSet::new();
+        for node in deepest {
+            let mut beneath = (self.touched.iter())
+                .filter(|other| self.is_beneath(other.key, node.key))
+                .peekable();
+            if self.upward(node.key).any(|key| named.contains(&key))
+                || (beneath.peek().is_some() && beneath.all(|other| counted.contains(&other.key)))
+            {
+                counted.insert(node.key);
+            }
+        }
+        (self.touched.iter().copied())
+            .filter(|node| !counted.contains(&node.key))
+            .collect()
+    }
+
+    /// Each touched node that does not count once the nodes `named` do and that lies above none
+    /// that does.
+    fn outside(&self, named: &BTreeSet<Key>) -> Vec<Key> {
+        let uncounted: Vec<Key> = (self.uncounted(named).iter())
+            .map(|node| node.key)
+            .collect();
+        let holds_one = |key: &Key| {
+            (self.touched.iter())
+                .any(|node| self.is_beneath(node.key, *key) && !uncounted.contains(&node.key))
+        };
+        (uncounted.iter().copied())
+            .filter(|key| !holds_one(key))
+            .collect()
+    }
+}
+
+/// Each node `answer` names as meeting a point, once for each time it names it.
+pub fn named(answer: &Answer) -> impl Iterator<Item = Key> {
+    (answer.answers.iter()).flat_map(|met| met.met_by.iter().copied())
+}
+
+/// Each decision of the Assembly whose Yard Log is `log`, with its block, by its number.
+fn decisions(log: &YardLog) -> Vec<(&Block, &Decision)> {
+    let mut decisions: Vec<_> = (log.blocks())
+        .filter_map(|block| match &block.current().body {
+            Body::Decision(decision) => Some((block, decision)),
+            _ => None,
+        })
+        .collect();
+    decisions.sort_by_key(|(block, _)| block.number);
+    decisions
+}
+
+/// Each node the spec diff whose view recorded `report` touches that meets no point of the intent
+/// by `answer` and that no decision of `log` bears on.
+#[must_use]
+pub fn unexplained<'a>(log: &YardLog, answer: &Answer, report: &'a Datum) -> Vec<Touched<'a>> {
+    let borne = (decisions(log).into_iter()).flat_map(|(_, decision)| decision.bears_on.clone());
+    Change::of(report).uncounted(&named(answer).chain(borne).collect())
+}
+
+/// The nodes beyond the intent: each node the spec diff whose view recorded `report` touches that
+/// meets no point by `answer`, with the decisions of `log` that bear on it. One above a node that
+/// meets a point is none of them, and one beneath another of them is given with it and not apart.
+/// An answer that answers no point gives none.
+#[must_use]
+pub fn beyond<'a>(log: &'a YardLog, answer: &Answer, report: &Datum) -> Vec<Beyond<'a>> {
+    if answer.answers.is_empty() {
+        return Vec::new();
+    }
+    let change = Change::of(report);
+    let outside = change.outside(&named(answer).collect());
+    let decisions = decisions(log);
+    let is_apart = |key: &Key| !outside.iter().any(|above| change.is_beneath(*key, *above));
+    (outside.iter().copied())
+        .filter(is_apart)
+        .map(|node| {
+            let near: BTreeSet<Key> = (outside.iter().copied())
+                .filter(|key| change.is_beneath(*key, node))
+                .chain(change.upward(node))
+                .collect();
+            let decisions = (decisions.iter())
+                .filter(|(_, decision)| decision.bears_on.iter().any(|key| near.contains(key)))
+                .map(|(block, _)| *block)
+                .collect();
+            Beyond { node, decisions }
+        })
+        .collect()
+}

@@ -95,6 +95,11 @@ export const CASES = /* consult-cases:start */ {
     { "command": "grep -n shall 2>&1 spec/a.yaml", "dir": "/w/repo", "reads": ["spec"], "loft": [] },
     { "command": "cat crates/a.rs &> /tmp/log", "dir": "/w/repo", "reads": ["code"], "loft": [] },
     { "command": "cat $(ls spec)", "dir": "/w/repo", "reads": ["spec"], "loft": [] },
-    { "command": "loft check 2>&1 | tail -5", "dir": "/w/repo", "reads": [], "loft": ["check"] }
+    { "command": "loft check 2>&1 | tail -5", "dir": "/w/repo", "reads": [], "loft": ["check"] },
+    { "command": "echo \"5\\\" wide && loft check now\"", "dir": "/w/repo", "reads": [], "loft": [] },
+    { "command": "echo 5\\\" wide; loft check", "dir": "/w/repo", "reads": [], "loft": ["check"] },
+    { "command": "cat crates/a.rs \\\n  spec/a.yaml", "dir": "/w/repo", "reads": ["spec", "code"], "loft": [] },
+    { "command": "cat crates/a.rs # not spec/a.yaml, nor\nloft check", "dir": "/w/repo", "reads": ["code"], "loft": ["check"] },
+    { "command": "cat spec/a#b.yaml", "dir": "/w/repo", "reads": ["spec"], "loft": [] }
   ]
 } /* consult-cases:end */

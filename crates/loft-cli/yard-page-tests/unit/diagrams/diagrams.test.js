@@ -353,6 +353,16 @@ test('a spec-change view’s diagram is drawn by the page’s renderer, under a 
   assert.deepEqual(items.map((item) => item.querySelector('.spec-key')?.getAttribute('class')), ['spec-key spec-key--added', 'spec-key spec-key--removed']);
 });
 
+test('the legend counts every change the diagram holds while its Feature Groups are folded, and while one is open', async () => {
+  const block = specChange(folded());
+  await settled(400);
+  const words = () => [...block.querySelectorAll('.spec-legend-item')].map((item) => item.textContent);
+  assert.deepEqual(words(), ['36 new']);
+  /** @type {HTMLElement} */ (block.querySelector('.group-button')).click();
+  await settled(400);
+  assert.deepEqual(words(), ['36 new']);
+});
+
 test('choosing a card, by the pointer or by Enter, unfolds the diff and brings that node’s entry into view, marked', async () => {
   const graph = folded();
   graph.nodes = graph.nodes.slice(0, 4);

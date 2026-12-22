@@ -4,6 +4,7 @@
 //! I/O: a store reads and writes its files, and the clock and the actor are given to it.
 
 pub mod actor;
+pub mod assembly;
 pub mod codec;
 pub mod guards;
 pub mod input;
@@ -14,6 +15,7 @@ pub mod query;
 pub mod record;
 pub mod session;
 pub mod stages;
+pub mod strictness;
 pub mod write;
 
 pub use actor::act::{Act, Actor, Agent, Channel, Time};

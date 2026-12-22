@@ -63,6 +63,76 @@ test('an earlier file plan does not prevent opening a stage when none is active'
   expect(written[1]!.id).not.toBe('plan-shelf')
 })
 
+test("on an Assembly's branch, a stage the mod opens for a plan belongs to the station of the Assembly's current cycle", async ($, on) => {
+  const w = configured(on)
+  w.state.read = readDoc({
+    yardLog: { key: 'yard-log-1', title: 'feat/shelf', closedBy: 'open', assembly: { key: 'assembly-1', station: 'build' } },
+    stages: [stage('build', 'active', { session: 'other' })],
+  })
+  await start($)
+  await present($)
+  const written = writesOf(w).at(-1)!
+  expect(written).toHaveLength(2)
+  expect(written[0]).toMatchObject({ kind: 'stage', status: 'active', station: 'build', after: 'build' })
+  expect(written[1]).toMatchObject({ kind: 'plan', stage: written[0]!.id })
+})
+
+/** The read document of an Assembly at `station`, whose stage of that name the session's main agent works in. */
+function standing(station: string) {
+  const current = stage(station, 'active', { session: SESSION })
+  current.version.body.station = station
+  const assembly = { key: 'assembly-1', station }
+  return readDoc({ yardLog: { key: 'yard-log-1', title: 'feat/shelf', closedBy: 'open', assembly }, stages: [current] })
+}
+
+/** `loft`'s refusal of a batch, for the reason given. */
+const refusal = (message: string) => ({ doc: { outcome: 'refused', errors: [{ message }] }, exitCode: 1 })
+
+test('a plan presented in a stage of Build serves the gate plan approved, and one presented anywhere else serves none', async ($, on) => {
+  const w = configured(on)
+  w.state.read = standing('build')
+  await start($)
+  await present($)
+  expect(writesOf(w).at(-1)).toEqual([expect.objectContaining({ kind: 'plan', stage: 'build', gate: 'plan-approved' })])
+  w.state.read = standing('qa')
+  await present($)
+  expect(writesOf(w).at(-1)![0]!.gate).toBeUndefined()
+  // The stage the mod opens at Build, where the agent has none active, is a stage of Build too.
+  w.state.read = { ...standing('build'), stages: [] }
+  await present($)
+  expect(writesOf(w).at(-1)!.map(each => each.gate)).toEqual([undefined, 'plan-approved'])
+})
+
+test("a plan for plan approved that loft refuses is denied with the refusal, and the terminal asks for no approval of it", async ($, on) => {
+  const w = configured(on)
+  w.state.read = standing('build')
+  w.state.answers.write = refusal('the plan is sent with its tasks')
+  await start($)
+  const ran = await present($)
+  expect(ran.deny).toContain('the plan is sent with its tasks')
+  expect(ran.deny).toContain('nobody was asked')
+  expect(w.state.calls.filter(call => call.tool === 'ExitPlanMode')).toHaveLength(0)
+  expect(w.state.runs.filter(run => run.argv.includes('answer'))).toHaveLength(0)
+})
+
+test('a plan that serves no gate and that loft refuses shows in the terminal as it would without the plugin', async ($, on) => {
+  const w = configured(on)
+  w.state.read = standing('specify')
+  w.state.answers.write = refusal('Yard Log is closed')
+  await start($)
+  expect((await present($)).deny).toBeUndefined()
+  expect(w.state.calls.filter(call => call.tool === 'ExitPlanMode')).toHaveLength(1)
+})
+
+test('a plan for plan approved that loft could not be run for shows in the terminal as it would without the plugin', async ($, on) => {
+  const w = configured(on)
+  w.state.read = standing('build')
+  w.state.answers.write = { doc: { outcome: 'error', errors: [{ message: 'the disk is full' }] }, exitCode: 1 }
+  await start($)
+  expect((await present($)).deny).toBeUndefined()
+  expect(w.state.calls.filter(call => call.tool === 'ExitPlanMode')).toHaveLength(1)
+})
+
 test('a plan in an automatically opened stage keeps its identity after persistence and a stage rename', async ($, on) => {
   const w = configured(on)
   w.state.read = readDoc()

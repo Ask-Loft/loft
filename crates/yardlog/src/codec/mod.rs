@@ -4,7 +4,11 @@
 //! and the root.
 
 mod acts;
+mod answer;
+mod assembly;
 mod bodies;
+mod intent;
+pub mod labels;
 mod partial;
 mod reader;
 mod root;
@@ -212,6 +216,9 @@ impl YardLog {
             stages.push(file);
             nodes.push((name, node));
         }
+        if let Some(assembly) = root.assembly.as_deref_mut() {
+            crate::assembly::advance::name_every_issue(assembly, &stages);
+        }
         let log = Self {
             root,
             stages,
@@ -242,6 +249,7 @@ impl YardLog {
         dangling(ROOT, keys_under(root, &["submissions", "blocks"]))?;
         for (name, node) in stages {
             dangling(name, keys_under(node, &["blocks", "versions", "question"]))?;
+            dangling(name, keys_under(node, &["blocks", "versions", "closes"]))?;
         }
         Ok(())
     }

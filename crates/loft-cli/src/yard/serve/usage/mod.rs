@@ -29,6 +29,7 @@ use document::Run;
 
 const SCHEMA: &str = "loft-yard-usage/1";
 const OUTCOME: &str = "recorded";
+const RESTART: &str = "restart it with this `loft` (`loft yard serve`)";
 
 pub fn run(root: &Path, args: &UsageArgs) -> Finished {
     let as_json = args.output.json();
@@ -119,7 +120,7 @@ fn person(branch: &Branch) -> Result<Actor, Failure> {
 fn older(version: &str) -> Value {
     let message = format!(
         "the page server that runs is of an older `loft` ({version}), which cannot say which \
-         requests it held before: restart it with this `loft` (`loft yard serve`)"
+         requests it held before: {RESTART}"
     );
     failure::error("page-server", &message)
 }

@@ -165,7 +165,7 @@ fn a_live_copy_is_not_saved_over_a_folder_file_of_a_format_this_loft_does_not_wr
         &json!([{ "id": "s", "kind": "stage", "title": "S" }]),
     );
     let newer = "format: yardtokens/99\nsession: s1\n";
-    let other = "format: yardconsult/2\nsession: s1\n";
+    let other = "format: yardconsult/3\nsession: s1\n";
     tree.scratch
         .put("tree/.yard/feat/shelf/tokens/s1.yaml", newer);
     tree.scratch
@@ -422,6 +422,26 @@ fn the_search_for_branches_goes_no_deeper_into_a_folder_that_holds_a_root() {
         below.join(yardlog::codec::ROOT),
     )
     .unwrap();
+    assert_eq!(branches(&tree.top()).unwrap(), ["main"]);
+}
+
+#[test]
+fn no_branch_s_yard_log_is_read_from_a_folder_whose_name_starts_with_a_dot() {
+    let tree = Tree::new();
+    let store = tree.store("main");
+    write(
+        &store,
+        &json!([{ "id": "s", "kind": "stage", "title": "S" }]),
+    );
+    for hidden in [".assemblies/child", "feature/.hidden"] {
+        let folder = tree.top().join(".yard").join(hidden);
+        fs::create_dir_all(&folder).unwrap();
+        fs::copy(
+            store.folder().join(yardlog::codec::ROOT),
+            folder.join(yardlog::codec::ROOT),
+        )
+        .unwrap();
+    }
     assert_eq!(branches(&tree.top()).unwrap(), ["main"]);
 }
 

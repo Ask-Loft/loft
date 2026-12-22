@@ -4,13 +4,12 @@
 //! pages.
 
 use std::fs;
-use std::io::{BufReader, Write};
-use std::net::TcpStream;
 use std::time::Duration;
 
 use serde_json::{Value, json};
 use software_plant::GitScenario;
 
+use super::open_page;
 use crate::common::served::Served;
 use crate::common::yard::BRANCH;
 use crate::yard::serve::logs::{stream_until, tree, with_inherited};
@@ -78,18 +77,7 @@ fn a_repository_s_inherited_yard_logs_are_given_a_page_at_a_time_filtered_by_bra
 fn a_change_to_an_inherited_yard_log_reaches_open_pages_within_six_seconds() {
     let mut yard = with_inherited();
     let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
-    let mut stream = TcpStream::connect(("127.0.0.1", served.port)).unwrap();
-    let request = format!(
-        "GET /api/stream HTTP/1.1\r\nhost: 127.0.0.1:{}\r\n\r\n",
-        served.port
-    );
-    stream.write_all(request.as_bytes()).unwrap();
-    stream
-        .set_read_timeout(Some(Duration::from_secs(6)))
-        .unwrap();
-    let mut reader = BufReader::new(stream);
-    assert!(stream_until(&mut reader, "hello"));
-    std::thread::sleep(Duration::from_millis(600));
+    let mut reader = open_page(&served);
     // Written on `main`, whose Yard Log the page server's tree holds as inherited.
     yard.git = GitScenario::clean_on("main");
     let note = r#"[{"id": "n1", "kind": "note", "stage": "shape", "markdown": "Seen."}]"#;

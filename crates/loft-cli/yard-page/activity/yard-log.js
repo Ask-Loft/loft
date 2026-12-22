@@ -12,7 +12,7 @@ import { agentKey, hostName, ms } from '../format.js';
  *   version: { key: string, number: number, act: Act, arrived?: any, body: any },
  *   versions?: any[], versionCount: number, answer?: any, outcome?: any, responses?: any[],
  *   times?: { listed?: string, started?: string, ended?: string }, owner?: Actor,
- *   executions?: { started: string, ended?: string, assignee?: Actor }[],
+ *   executions?: { started: string, ended?: string, assignee?: Actor, by?: Actor }[],
  *   reached: number, blocks?: Block[] }} Block
  * @typedef {{ key: string, state: string, blocks: string[], sent: Act, sentReached?: number, agent?: Actor }} Submission
  * @typedef {{ agent: string, host?: string, subagent?: string, type?: string }} StretchAgent
@@ -53,6 +53,33 @@ export function decisionsByQuestion(log) {
   }
   for (const decisions of found.values()) {
     decisions.sort((a, b) => (a.number ?? 0) - (b.number ?? 0));
+  }
+  return found;
+}
+
+/**
+ * A decision that settled a question until it was written again to settle another, with the last
+ * of its versions that settled the first.
+ * @typedef {{ decision: Block, was: any }} Replaced
+ */
+
+/**
+ * The questions whose decision was replaced, by the question's key: each that no decision settles
+ * now, and that an earlier version of a decision settled before that decision settled another.
+ * @param {any} log
+ * @returns {Map<string, Replaced>}
+ */
+export function replacedDecisions(log) {
+  /** @type {Map<string, Replaced>} */
+  const found = new Map();
+  const settled = decisionsByQuestion(log);
+  for (const decision of blocksByKey(log).values()) {
+    const now = decision.kind === 'decision' ? decision.version.body.question : undefined;
+    if (!now) continue;
+    for (const was of decision.versions ?? []) {
+      const question = was.body?.question;
+      if (question && question !== now && !settled.has(question)) found.set(question, { decision, was });
+    }
   }
   return found;
 }
@@ -104,6 +131,30 @@ export function waitingBlocks(submission, blocks) {
  */
 export function decided(block) {
   return Boolean(block.answer || block.outcome);
+}
+
+/**
+ * Each version of `block`, the latest first, with the verdict that decided it: the person's
+ * response given after it was written and before the next version was. A verdict that names no
+ * revision decides the latest version.
+ * @param {Block} block
+ * @returns {{ version: any, decided?: any }[]}
+ */
+export function decidedVersions(block) {
+  const versions = [...(block.versions?.length ? block.versions : [block.version])].sort((a, b) => a.number - b.number);
+  const verdicts = (block.responses ?? []).filter((response) => response.verdict);
+  if (!verdicts.length && block.outcome) verdicts.push(block.outcome);
+  return versions
+    .map((version, index) => {
+      const from = version.act?.revision ?? 0;
+      const to = versions[index + 1]?.act?.revision ?? Infinity;
+      const decided = verdicts.find((response) => {
+        const at = response.act?.revision ?? (to === Infinity ? Infinity : -1);
+        return at === Infinity || (at > from && at < to);
+      });
+      return { version, decided };
+    })
+    .reverse();
 }
 
 /**

@@ -10,7 +10,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::{Child, Output, Stdio};
 
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use software_plant::{Clock, GitScenario};
 
 use crate::common::base::based_on_now;
@@ -188,6 +188,17 @@ impl Yard {
     /// worktree's git directory.
     pub fn live(&self, branch: &str) -> PathBuf {
         live_at(&self.scratch.0, branch)
+    }
+
+    /// Records each of `sessions` as heard at its time, and no other, as the page server records
+    /// its mod's beat.
+    pub fn heard(&self, sessions: &[(&str, &str)]) {
+        let home = self.scratch.home().join(".yard");
+        fs::create_dir_all(&home).unwrap();
+        let heard: Map<String, Value> = (sessions.iter())
+            .map(|(session, at)| ((*session).to_owned(), json!(at)))
+            .collect();
+        fs::write(home.join("sessions.json"), Value::Object(heard).to_string()).unwrap();
     }
 
     /// The file `name` of `~/.yard/`, as JSON.

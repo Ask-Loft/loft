@@ -7,28 +7,37 @@
 //! A hook it does not serve, or one it cannot serve because Yard Log or the page server cannot be
 //! reached, it answers with nothing, so that Claude Code goes on as it would without the plugin;
 //! so it answers every hook whose working tree does not use Loft, writing nothing (`uses_loft`).
+//! A session in which Yard Client waits to be asked is answered by `waiting` until it asks.
 
+mod acting;
 mod guard;
 mod handoff;
 mod hook;
 mod mode;
 mod plan;
+mod runs;
 mod spec;
 mod store;
+mod waiting;
 
 use std::path::PathBuf;
 
 use clap::{Args, Subcommand};
 use serde_json::{Value, json};
+use yardlog::Time;
+use yardlog_store::home::Home;
 
 use crate::finish::Finished;
 use crate::json;
 use crate::out::format::Output;
 use crate::stop::Stop;
 use crate::yard::page::post::{Delivery, deliver, to_running};
+use crate::yard::serve::Startup;
+use crate::yard::session::request;
+use crate::yard::session::uses_loft::{self, Acts};
 use hook::Hook;
 
-const SCHEMA: &str = "loft-yard-claude-hook/3";
+const SCHEMA: &str = "loft-yard-claude-hook/4";
 
 /// What the context adds to the briefing for Claude Code: the tool the agent reads with.
 const FOOTER: &str = "Read Yard Log with `yard_read` before writing.";
@@ -132,28 +141,59 @@ fn relay(input: &Input, path: &str) -> Finished {
 }
 
 /// Claude Code's output for `hook`: empty where the hook asks for none or cannot be served, and
-/// where its working tree does not use Loft, before anything is read or written for it.
+/// where its working tree does not use Loft, before anything is read or written for it; and what
+/// a session in which Yard Client waits is told.
 fn answer(hook: &Hook, input: &Input) -> Value {
     let Ok(at) = crate::yard::now() else {
         return json!({});
     };
+    // A session's start is observed before its working tree is checked, so that a later stop wins.
     let startup = (hook.event() == "SessionStart"
         && hook.field("source") == Some("startup")
         && hook.field("agent_id").is_none())
-    .then(crate::yard::serve::Startup::observe)
+    .then(Startup::observe)
     .flatten();
-    if !served(hook, input, at) {
+    if continues_served(hook, input, at) {
+        let acts = || uses_loft::of(hook.dir(), Some(&hook.agent()));
+        let startup = startup.filter(|_| matches!(acts(), Acts::On(_)));
+        return serve(hook, input, at, startup);
+    }
+    match uses_loft::of(hook.dir(), Some(&hook.agent())) {
+        Acts::Off => json!({}),
+        Acts::Waits(_) if waiting::asks(hook) => asked(hook, input, at),
+        Acts::Waits(_) => waiting::answer(hook),
+        Acts::On(_) => serve(hook, input, at, startup),
+    }
+}
+
+/// Claude Code's output for the `hook` by which its session asks for Yard: the session is
+/// recorded as one that asked, the hook is served as any other of it, and the agent is given the
+/// briefing a session start gives. Nothing where the session cannot be recorded, since its later
+/// hooks would not be served.
+fn asked(hook: &Hook, input: &Input, at: Time) -> Value {
+    let recorded =
+        Home::from_env().is_some_and(|home| request::record(&home, &hook.agent(), at).is_ok());
+    if !recorded {
         return json!({});
     }
+    let answered = serve(hook, input, at, None);
+    if answered == json!({}) {
+        context(hook, input.port)
+    } else {
+        answered
+    }
+}
+
+/// Claude Code's output for a `hook` that Yard Client serves; a session's `startup`, where its
+/// working tree uses Loft, lets automatic starts of the page server go on.
+fn serve(hook: &Hook, input: &Input, at: Time, startup: Option<Startup>) -> Value {
     match hook.event() {
         "SessionStart" => {
             let source = hook.field("source").unwrap_or_default();
             if !BRIEFED.contains(&source) {
                 return json!({});
             }
-            if let Some(startup) = startup
-                && crate::yard::session::uses_loft::of_agent(hook.dir(), &hook.agent()).is_some()
-            {
+            if let Some(startup) = startup {
                 let _ = startup.admit(yardlog::actor::act::CLAUDE_CODE, hook.session());
             }
             if let Some(pid) = input.host_pid {
@@ -170,6 +210,7 @@ fn answer(hook: &Hook, input: &Input) -> Value {
             let _ = mode::forget(hook);
             let _ = spec::forget(hook);
             guard::forget(hook);
+            runs::forget(hook);
             json!({})
         }
         "PostCompact" => {
@@ -178,6 +219,7 @@ fn answer(hook: &Hook, input: &Input) -> Value {
         }
         "PermissionRequest" => plan::decide(hook, input.port),
         "PostToolUseFailure" => {
+            runs::end(hook);
             let events: Vec<Value> = spec::heard(hook, at)
                 .ok()
                 .flatten()
@@ -197,6 +239,7 @@ fn answer(hook: &Hook, input: &Input) -> Value {
             };
             let mode = mode::heard(hook).ok().flatten();
             let committed = if event == "PostToolUse" {
+                runs::end(hook);
                 guard::after_tool(hook, at)
             } else {
                 Vec::new()
@@ -216,14 +259,13 @@ fn answer(hook: &Hook, input: &Input) -> Value {
     }
 }
 
-/// Whether Yard Client serves `hook`: where its agent's working tree uses Loft, or where it
-/// starts a session that continues one Yard Client served, whose hand-off is not yet taken.
-fn served(hook: &Hook, input: &Input, at: yardlog::Time) -> bool {
-    crate::yard::session::uses_loft::of_agent(hook.dir(), &hook.agent()).is_some()
-        || (hook.event() == "SessionStart"
-            && input
-                .host_pid
-                .is_some_and(|pid| handoff::pending(hook, pid, at)))
+/// Whether `hook` starts a session that continues one Yard Client served, whose hand-off is not
+/// yet taken: it is served whatever its working tree holds.
+fn continues_served(hook: &Hook, input: &Input, at: Time) -> bool {
+    hook.event() == "SessionStart"
+        && input
+            .host_pid
+            .is_some_and(|pid| handoff::pending(hook, pid, at))
 }
 
 /// The calling agent's briefing as context, followed by the line that tells it how to read Yard
@@ -235,8 +277,5 @@ fn context(hook: &Hook, port: u16) -> Value {
     let Some(text) = read["context"]["text"].as_str() else {
         return json!({});
     };
-    json!({"hookSpecificOutput": {
-        "hookEventName": hook.event(),
-        "additionalContext": format!("{text}\n{FOOTER}"),
-    }})
+    crate::yard::session::guard::context(hook.event(), &format!("{text}\n{FOOTER}"))
 }

@@ -338,7 +338,7 @@ test('a report recorded without the words lists every changed node by its kind, 
   const view = loftView({ view: 'spec-change', report, recorded: RECORDED, base: 'develop', reasons: [] });
   const tree = view.querySelector('.change-tree');
   assert.equal(tree.open, false);
-  assert.match(tree.querySelector('li').textContent, /added criterion\s+A new one/);
+  assert.match(tree.querySelector('li').textContent, /added criterion .*no label yet\s+A new one/);
   assert.match(view.querySelector('.base').textContent, /Compared with develop at 0123456789/);
   assert.match(view.querySelector('.recorded').textContent, /Recorded abcdef0123 on feat\/shelf/);
 });
@@ -356,13 +356,15 @@ test('the diff beneath the diagram lists every changed node by its kind, its lab
   const view = diffView([
     { key: 'c1', kind: 'criterion', label: 'AC-21', name: 'A new one', change: 'added', words: { after: 'A new one' } },
     { key: 'd', kind: 'decision', label: null, name: 'Keep links short', change: 'removed', words: { before: 'Keep links short' } },
+    { key: 'r', kind: 'requirement', label: null, name: 'Keep it', change: 'added', words: { after: 'Keep it' } },
   ]);
   const diff = view.querySelector('.diff');
   assert.equal(diff.open, false);
-  assert.match(diff.querySelector('summary').textContent, /2 nodes and decisions changed/);
+  assert.match(diff.querySelector('summary').textContent, /3 nodes and decisions changed/);
   const items = [...diff.querySelectorAll('li')];
   assert.match(items[0].textContent, /^added criterion\s+AC-21\s*A new one/);
-  assert.match(items[1].textContent, /^removed decision\s+Keep links short/);
+  assert.match(items[1].textContent, /^removed decision\s+Keep links short/, 'a node removed gets no slot');
+  assert.deepEqual(items.map((item) => item.querySelector('.label-slot')?.textContent), [undefined, undefined, 'RQ'], 'the slot for a label only where one is to come');
 });
 
 test('an added node shows its words unmarked, and a removed node its words as they were, marked as removed', () => {
@@ -434,12 +436,12 @@ test('a decision’s entry lists each subject added to it or removed from it by 
     lines.map((line) => line.textContent),
     [
       'Subject added: AC-3 Books list in the order they were added. as affected',
-      'Subject removed: RQ The shelf shall keep books. as outcome',
+      'Subject removed: RQRequirement, no label yet The shelf shall keep books. as outcome',
       'Subject removed: AC-9 as affected',
     ],
   );
   assert.equal(lines[0].querySelector('ins')?.textContent, 'AC-3 Books list in the order they were added.');
-  assert.equal(lines[1].querySelector('del')?.textContent, 'RQ The shelf shall keep books.');
+  assert.equal(lines[1].querySelector('del')?.textContent, 'RQRequirement, no label yet The shelf shall keep books.');
   assert.equal(lines[0].querySelector('del'), null);
   assert.match(css, /\.diff \.diff-subject \{/);
 });
@@ -694,7 +696,7 @@ test('a tree that differs from the lock lists each node added, changed or remove
   const base = { added: [{ kind: 'criterion', label: null, name: 'New' }], changed: [{ kind: 'feature', label: 'F-1', name: 'Old' }], removed: [] };
   const view = drawn(publishView({ status: { lock, base } }, { recorded: RECORDED }, {}));
   assert.match(view.querySelector('.lock').textContent, /differs from the lock/);
-  assert.deepEqual([...view.querySelectorAll('.changes li')].map((item) => item.textContent.replace(/\s+/g, ' ').trim()), ['added criterion New', 'changed feature F-1 Old']);
+  assert.deepEqual([...view.querySelectorAll('.changes li')].map((item) => item.textContent.replace(/\s+/g, ' ').trim()), ['added criterion ACCriterion, no label yet New', 'changed feature F-1 Old']);
 });
 
 test('a working tree with no lock says that the specification has not been published', () => {

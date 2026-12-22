@@ -1,6 +1,7 @@
 //! `loft skill package`: the maintainer's command that writes every plugin package under
 //! `plugins/` from the skill sources `loft` embeds, each host's `loft-spec` package and, for a
-//! host with a Yard adapter, its `yard` package, and for Codex its `yard-page` package; or, with `--check`, writes nothing and names
+//! host with a Yard adapter, its `yard` package, for Codex its `yard-page` package and for Claude
+//! Code its `assembly` package; or, with `--check`, writes nothing and names
 //! each package file that differs from its composition. It runs at the root of the repository of
 //! `loft`, and refuses while the repository's Codex discovery entry is not the link to the
 //! canonical skill source, or while a source it embeds differs from the repository's.
@@ -12,7 +13,7 @@ use std::{fs, io};
 use serde_json::json;
 
 use super::compose::{self, Files, Host};
-use super::{SOURCE, YARD_PAGE_SOURCE, YARD_SOURCE, discovery, write, yard};
+use super::{ASSEMBLY_SOURCE, SOURCE, YARD_PAGE_SOURCE, YARD_SOURCE, discovery, write, yard};
 use crate::finish::Finished;
 use crate::json;
 use crate::out::outln;
@@ -22,13 +23,15 @@ use crate::stop::Stop;
 const SCHEMA: &str = "loft-skill-package/1";
 
 /// A host's plugin: its root from the repository's root, the host's adaptation of the `yard`
-/// skill if the host has a Yard adapter, and whether it carries the `yard-page` skill, as a host
-/// that offers a plugin no command of its own does.
+/// skill if the host has a Yard adapter, whether it carries the `yard-page` skill, as a host
+/// that offers a plugin no command of its own does, and the host's adaptation of the `assembly`
+/// skill if the host has a tool that starts an Assembly.
 struct Plugin {
     host: Host,
     root: &'static str,
     yard: Option<&'static str>,
     page: bool,
+    assembly: Option<&'static str>,
 }
 
 const PLUGINS: [Plugin; 2] = [
@@ -37,12 +40,14 @@ const PLUGINS: [Plugin; 2] = [
         root: "plugins/claude/loft",
         yard: Some("agents/claude.md"),
         page: false,
+        assembly: Some("agents/claude.md"),
     },
     Plugin {
         host: Host::Codex,
         root: "plugins/codex/loft",
         yard: Some("agents/codex.md"),
         page: true,
+        assembly: None,
     },
 ];
 
@@ -64,6 +69,11 @@ fn packages(plugins: &[Plugin]) -> Vec<Package> {
                 yard::compose(adaptation, YARD_SOURCE)
                     .unwrap_or_else(|error| panic!("the embedded yard does not compose: {error}"))
             });
+            let assembly = plugin.assembly.map(|adaptation| {
+                yard::compose(adaptation, ASSEMBLY_SOURCE).unwrap_or_else(|error| {
+                    panic!("the embedded assembly does not compose: {error}")
+                })
+            });
             [
                 Package {
                     directory: format!("{}/skills/loft-spec", plugin.root),
@@ -81,6 +91,10 @@ fn packages(plugins: &[Plugin]) -> Vec<Package> {
                             .map(|(path, text)| ((*path).to_owned(), (*text).to_owned()))
                             .collect()
                     }),
+                },
+                Package {
+                    directory: format!("{}/skills/assembly", plugin.root),
+                    files: assembly,
                 },
             ]
         })
@@ -189,6 +203,7 @@ fn stale(root: &Path) -> Vec<String> {
         ("loft-spec", SOURCE),
         ("yard", YARD_SOURCE),
         ("yard-page", YARD_PAGE_SOURCE),
+        ("assembly", ASSEMBLY_SOURCE),
     ]
         .into_iter()
         .flat_map(|(skill, source)| {
@@ -288,6 +303,7 @@ mod tests {
             root: "plugins/codex/loft",
             yard: None,
             page: false,
+            assembly: None,
         }];
         let packages = packages(&plugins);
         let directories: Vec<(&str, bool)> = packages
@@ -300,6 +316,7 @@ mod tests {
                 ("plugins/codex/loft/skills/loft-spec", true),
                 ("plugins/codex/loft/skills/yard", false),
                 ("plugins/codex/loft/skills/yard-page", false),
+                ("plugins/codex/loft/skills/assembly", false),
             ]
         );
         let root = env::temp_dir().join(format!("loft-cli-package-{}", process::id()));
