@@ -241,9 +241,17 @@ fn written(yard: &Yard, output: &Output) {
 
 #[test]
 fn a_recorder_writes_when_the_lock_is_released_during_a_matching_public_probe() {
-    for instance in [None, Some("running")] {
+    for (instance, server) in [
+        (None, Listener::Version(OLD)),
+        (
+            Some("running"),
+            Listener::PublicHealth {
+                version: OLD,
+                instance: "running",
+            },
+        ),
+    ] {
         let yard = reviewing();
-        let server = Listener::Version(OLD);
         let output = server.record(&yard, OLD, instance, None, Expect::ReleaseBeforeReply);
         written(&yard, &output);
     }
@@ -281,8 +289,26 @@ fn a_recorder_waits_when_another_version_answers_on_a_legacy_servers_port() {
 }
 
 #[test]
-fn without_a_token_an_older_registration_waits_when_another_version_answers() {
-    waits_for_lock(OLD, Some("stopped"), None, Listener::Version("0.0.2"));
+fn without_a_token_an_older_registration_waits_when_the_instance_or_version_differs() {
+    for (version, instance) in [(OLD, "other"), ("0.0.2", "stopped")] {
+        waits_for_lock(
+            OLD,
+            Some("stopped"),
+            None,
+            Listener::PublicHealth { version, instance },
+        );
+    }
+}
+
+#[test]
+fn repeating_the_instance_and_version_without_proof_never_authorizes_a_post() {
+    for version in [CURRENT, OLD] {
+        let listener = Listener::NoProof {
+            version,
+            instance: "registered",
+        };
+        waits_for_lock(version, Some("registered"), Some(TOKEN), listener);
+    }
 }
 
 #[test]
@@ -314,18 +340,33 @@ fn a_page_server_of_an_older_loft_is_refused_before_anything_is_posted_to_it() {
 }
 
 #[test]
-fn a_matching_older_server_is_refused_at_once_with_a_missing_or_unreadable_token() {
-    for unreadable in [false, true] {
+fn a_matching_older_server_is_refused_at_once_without_a_usable_token() {
+    let tokens: [Option<&[u8]>; 5] = [None, Some(b""), Some(b"  "), Some(b"\xff"), Some(b"a\nb")];
+    for contents in tokens {
         let yard = reviewing();
         let token = yard.scratch.home().join(".yard/token");
         assert!(!token.exists());
-        if unreadable {
-            fs::create_dir(token).unwrap();
+        if let Some(bytes) = contents {
+            fs::write(token, bytes).unwrap();
         }
-        let output =
-            Listener::Version(OLD).record(&yard, OLD, Some("running"), None, Expect::Refusal);
-        super::assert_refusal(&yard, &output, "page-server", "restart");
+        refused_by_public_health(&yard);
     }
+}
+
+#[test]
+fn a_matching_older_server_is_refused_when_the_token_file_cannot_be_read() {
+    let yard = reviewing();
+    fs::create_dir(yard.scratch.home().join(".yard/token")).unwrap();
+    refused_by_public_health(&yard);
+}
+
+fn refused_by_public_health(yard: &Yard) {
+    let server = Listener::PublicHealth {
+        version: OLD,
+        instance: "running",
+    };
+    let output = server.record(yard, OLD, Some("running"), None, Expect::Refusal);
+    super::assert_refusal(yard, &output, "page-server", "restart");
 }
 
 #[test]

@@ -118,9 +118,9 @@ fn lock_timeout(home: &Home) -> Failure {
     Failure::one("page-server", message)
 }
 
-/// Verify the registered instance whenever possible. Without an instance ID or
-/// a readable token, the public version can justify refusing an older server,
-/// never posting. Another listener of that same version can cause a false refusal.
+/// Without a usable token, compare the public instance and version for refusal
+/// only. A legacy registration has no instance ID, so another listener of that
+/// same older version can still cause a false refusal.
 fn answers(home: &Home, running: &Running) -> bool {
     if running.instance.is_some() {
         match post::probe(home, running, Duration::from_secs(1)) {
@@ -130,8 +130,11 @@ fn answers(home: &Home, running: &Running) -> bool {
         }
     }
     against_ours(&running.version).is_lt()
-        && crate::machine::yard_connection::LocalServer::reported_version(running.port)
-            .is_ok_and(|version| version == running.version)
+        && crate::machine::yard_connection::LocalServer::reports(
+            running.port,
+            &running.version,
+            running.instance.as_deref(),
+        )
         && page::running(home).ok().flatten().as_ref() == Some(running)
 }
 

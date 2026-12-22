@@ -49,7 +49,7 @@ pub fn probe(
         &running.version,
         running.instance.as_deref().ok_or(ProbeFailure::Unknown)?,
         std::str::from_utf8(&token)
-            .map_err(|_| ProbeFailure::Unknown)?
+            .map_err(|_| ProbeFailure::TokenUnavailable)?
             .trim(),
         left,
     )?;

@@ -82,6 +82,18 @@ impl LocalServer {
             .ok_or(ProbeFailure::Mismatch)
     }
 
+    /// A public answer can justify refusing an older server. Without a proof
+    /// it cannot authorize a post, so this never returns the connection.
+    pub fn reports(port: u16, version: &str, instance: Option<&str>) -> bool {
+        let Some(instance) = instance else {
+            return Self::reported_version(port).is_ok_and(|reported| reported == version);
+        };
+        !instance.is_empty()
+            && Self::connect(port, "", Duration::from_secs(1))
+                .and_then(|mut server| server.fetch("/api/health", "Connection: close"))
+                .is_ok_and(|value| value["instance"] == instance && value["version"] == version)
+    }
+
     pub fn verify(
         port: u16,
         version: &str,
@@ -89,7 +101,10 @@ impl LocalServer {
         token: &str,
         left: Duration,
     ) -> Result<Self, ProbeFailure> {
-        if token.is_empty() || token.contains(['\n', '\r']) || instance.is_empty() {
+        if token.is_empty() || token.contains(['\n', '\r']) {
+            return Err(ProbeFailure::TokenUnavailable);
+        }
+        if instance.is_empty() {
             return Err(ProbeFailure::Unknown);
         }
         let budget = left.min(Duration::from_secs(1));

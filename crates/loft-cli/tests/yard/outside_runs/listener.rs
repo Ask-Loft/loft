@@ -20,6 +20,8 @@ pub(super) const TOKEN: &str = "private-token";
 pub(super) enum Listener<'a> {
     Version(&'a str),
     Health { version: &'a str, instance: &'a str },
+    PublicHealth { version: &'a str, instance: &'a str },
+    NoProof { version: &'a str, instance: &'a str },
     Unavailable,
 }
 
@@ -37,13 +39,20 @@ impl Listener<'_> {
             return ("200 OK", json!({"loft": version, "protocol": 4}));
         }
         assert!(request.starts_with("GET /api/health "));
+        let challenge = request
+            .lines()
+            .find_map(|line| line.strip_prefix("Yard-Challenge: "));
+        if let Self::PublicHealth { version, instance } = self {
+            assert!(challenge.is_none());
+            return ("200 OK", json!({"instance": instance, "version": version}));
+        }
+        let challenge = challenge.expect("a proof was requested");
+        if let Self::NoProof { version, instance } = self {
+            return ("200 OK", json!({"instance": instance, "version": version}));
+        }
         let Self::Health { version, instance } = self else {
             return ("503 Service Unavailable", Value::Null);
         };
-        let challenge = request
-            .lines()
-            .find_map(|line| line.strip_prefix("Yard-Challenge: "))
-            .unwrap();
         let mut proof = Hmac::<sha2::Sha256>::new_from_slice(TOKEN.as_bytes()).unwrap();
         proof.update(format!("yard-health-v1\0{instance}\0{challenge}").as_bytes());
         let proof = format!("{:x}", proof.finalize().into_bytes());
