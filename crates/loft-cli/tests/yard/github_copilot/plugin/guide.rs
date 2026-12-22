@@ -6,10 +6,13 @@ use std::fs;
 
 use serde_json::{Value, json};
 
-use super::{CLI_VERSION, CODE_VERSION, REMOVE, RUNTIME_VERSION, TURN_OFF};
+use super::{
+    CLI_VERSION, CODE_VERSION, LOCAL, REMOVE, RUNTIME_VERSION, SHARED, TURN_OFF, from_checkout,
+    opted_out,
+};
 use crate::common::skill::disclosure::single_spaced;
 use crate::common::skill::markdown::{blocks, shell_blocks};
-use crate::common::yard::github_copilot::PLUGIN;
+use crate::common::yard::github_copilot::HOOK;
 use crate::common::{Scratch, stdout, workspace};
 
 fn section() -> String {
@@ -35,12 +38,16 @@ fn the_guide_installs_the_plugin_from_a_checkout_for_both_clients_and_leaves_tru
         "copilot plugin marketplace add \"$PWD/loft\"\ncopilot plugin install loft@ask-loft\n"
     );
     says(&[
-        "Have `loft` on the search path the client gives its hooks",
+        "Have `loft` on the search path the client gives its hooks, or in `~/.cargo/bin`",
+        "The hooks need a POSIX `sh`",
+        "don't install the plugin on Windows",
         "at the version `loft --version` prints",
         "Copilot loads the plugin from that checkout, so keep the folder where it is",
         "The Copilot harness in Visual Studio Code reads the same home",
         "Installing it is your consent to its hooks",
+        "First read `hooks.json` and `run-loft.sh` in",
         "asks whether you trust a folder",
+        "So trusting such a project can turn the plugin on without your installing it",
         "Loft neither installs the plugin nor answers a trust question for you",
     ]);
 }
@@ -50,24 +57,41 @@ fn the_guide_keeps_one_set_of_hooks_beside_claude_code_s_and_one_set_up_by_hand(
     says(&[
         "Copilot runs the hooks of every place it reads",
         "If you registered the hook by hand before, remove it",
-        "Copilot also reads a project's `.claude/settings.json`",
         "both plugins are named `loft@ask-loft`",
-        "A project pinned to a release from before this plugin",
-        "Other hooks in that file are yours",
+        "Other hooks in `.claude/settings.json` are yours",
         "takes a project's own skill before a plugin's of the same name",
     ]);
-    // What leaves the plugin out of one project is a file Copilot reads.
+}
+
+#[test]
+fn the_guide_tells_what_a_project_s_shared_settings_turn_on_and_how_your_own_there_count_first() {
+    says(&[
+        &format!("Copilot also reads a project's `{SHARED}`"),
+        "that file alone can bring Loft's plugin, with nothing installed in your home",
+        "The project's entry for the marketplace counts before your own",
+        "`loft init` pins it there to a release on GitHub",
+        "Without access to GitHub both clients then ran no Loft plugin at all, though it was installed",
+        "What they do with GitHub in reach wasn't tried",
+        &format!("in the project's `{LOCAL}`"),
+        "It changes nothing for anyone else",
+        "add these entries to what it holds",
+        "Keep it out of your commits",
+        "Trust the folder, and start a new session",
+    ]);
+    // What the contracts give the clients is what the guide gives the person.
     let section = section();
-    let settings = blocks(&section, "json")[0];
-    let settings: Value = serde_json::from_str(settings).unwrap();
+    let settings = blocks(&section, "json").into_iter();
+    let settings: Vec<Value> = settings
+        .map(|block| serde_json::from_str(block).unwrap())
+        .collect();
     assert_eq!(
         settings,
-        json!({"enabledPlugins": {"loft@ask-loft": false}})
+        [from_checkout("/absolute/path/to/loft"), opted_out()]
     );
 }
 
 #[test]
-fn the_guide_s_search_names_each_file_that_registers_the_hook_a_second_time() {
+fn the_guide_s_search_names_each_file_that_registers_the_hook_as_this_guide_once_gave_it() {
     let section = section();
     let search = shell_blocks(&section);
     let search = search.iter().find(|block| block.starts_with("grep "));
@@ -78,9 +102,10 @@ fn the_guide_s_search_names_each_file_that_registers_the_hook_a_second_time() {
         shell.args(["-c", search]).current_dir(&scratch.0);
         stdout(&shell.env("HOME", scratch.home()).output().unwrap())
     };
-    let hook = workspace()
-        .join(PLUGIN)
-        .join("com.github.copilot/hooks/hooks.json");
+    let by_hand = |command: &str| {
+        let entry = json!([{"type": "command", "command": command}]);
+        json!({"version": 1, "hooks": { "Stop": entry }}).to_string()
+    };
     for file in [
         scratch.home().join(".copilot/hooks/loft.json"),
         scratch.home().join(".copilot/settings.json"),
@@ -91,7 +116,7 @@ fn the_guide_s_search_names_each_file_that_registers_the_hook_a_second_time() {
         fs::create_dir_all(file.parent().unwrap()).unwrap();
         fs::write(&file, "{\"enabledPlugins\": {\"loft@ask-loft\": true}}").unwrap();
         assert_eq!(find(), "", "{}", file.display());
-        fs::copy(&hook, &file).unwrap();
+        fs::write(&file, by_hand(HOOK)).unwrap();
         let found = find();
         let name = file.file_name().unwrap().to_str().unwrap();
         assert!(
@@ -99,8 +124,15 @@ fn the_guide_s_search_names_each_file_that_registers_the_hook_a_second_time() {
             "{}: {found}",
             file.display()
         );
+        // It reads no command written another way, and the guide doesn't say that it does.
+        fs::write(&file, by_hand(&HOOK.replace(' ', "  "))).unwrap();
+        assert_eq!(find(), "", "{}", file.display());
         fs::remove_file(&file).unwrap();
     }
+    says(&[
+        "finds that command only as it is written here",
+        "If the agent still gets its briefing twice, look through the hooks in those files yourself",
+    ]);
 }
 
 #[test]
@@ -110,6 +142,9 @@ fn the_guide_tells_a_listed_plugin_from_one_whose_briefing_reached_the_agent() {
         "That shows only that Copilot found the plugin",
         "ask the agent for its Yard caller",
         "`Yard caller: --host github-copilot`",
+        "Where `loft.yard` is `request`, the agent has no caller yet",
+        "it was told that Yard Client waits",
+        "Send `Use Yard` as a prompt of its own, then ask for the caller",
         "`loft yard doctor` doesn't check this plugin yet",
         "If the agent has no caller",
     ]);
@@ -146,6 +181,7 @@ fn the_guide_names_the_versions_and_interfaces_the_contracts_ran_and_what_was_no
         "the GitHub Copilot app",
         "Windows and Linux",
         "a folder you don't trust",
+        "a marketplace or a pinned release fetched from GitHub",
     ]);
 }
 
@@ -154,10 +190,14 @@ fn the_guide_states_the_limits_of_context_guards_timeouts_and_check_results() {
     says(&[
         // Context.
         "the agent is told only that Yard is unavailable",
+        "finds no `loft` to run, or one too old to know Copilot",
+        "leaves every call to Copilot's own permissions",
+        "nothing is guarded or recorded",
         "GitHub documents `additionalContext` for a start alone",
         // Guards.
         "Only the main agent is guarded",
         "A `PreToolUse` hook that exits with an error blocks the call",
+        "A `loft` that is missing or too old isn't such an error",
         "the edit isn't judged, and nothing says so",
         // Timeouts.
         "If the hook runs out of time, Copilot goes on to its own permission checks",

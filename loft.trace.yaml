@@ -29045,37 +29045,106 @@ links:
         body: 29767f67191058495898e33363c5d230c048f76a77b7e34f58bd679c4cb6a0e5
       - file: "crates/loft-cli/tests/project/plugins/github_copilot.rs"
         name: "the_copilot_plugin_holds_its_manifest_its_hooks_and_two_skills_and_no_other_host_s_files"
-        body: 3b409f2352e4de65fe8f31a0c17860849c1d98449e98540db661512242491e62
+        body: d44d81bafccfe9f68d4aa32d5b097361491783a468274f98532554438f44a094
       - file: "crates/loft-cli/tests/yard/github_copilot/plugin/skill.rs"
         name: "the_copilot_yard_skill_is_the_shared_workflow_then_its_own_and_names_no_other_host"
-        body: 62aeff8e1f951dd247eeb1a53922172751e4fb0d6b78dfc1627a1b8c619022b3
+        body: 7f242c34ddd0fd5d3fa31cd6b460102bbfa2ef1a735dd720b53993d5d0a2e732
   - node: 01a29fa2-e389-76eb-af81-3ed114f68c1b
     reviewed: f8f10d1d53c95ffc738e2d9ed1fe664dc330c7fee3cce7e4b0fe2c6f08901ea4
     tests:
       - file: "crates/loft-cli/tests/project/plugins/github_copilot.rs"
         name: "the_copilot_plugin_registers_the_provider_s_hook_once_for_each_event_it_serves"
-        body: 402fb2593b5f8f8a82f97d6d2519e5430db95103e0a000f3cc253eb8a468c768
+        body: f8c15fa27870c502f8ecccc6ab407842626c0a7496a4e89fdbd41b77a0632ae0
       - file: "crates/loft-cli/tests/project/plugins/github_copilot.rs"
         name: "the_provider_serves_each_event_the_copilot_plugin_registers_and_passes_over_another"
         body: cd1ecada9a8ae9b27214d805fef3e1b54aac0a56ee6add6ef194a5a410550d14
+      - file: "crates/loft-cli/tests/project/plugins/copilot_launcher.rs"
+        name: "the_launcher_runs_the_provider_s_hook_on_the_object_copilot_gave_and_hands_on_its_reply"
+        body: ad8079f51abe225634a6b54a1db945791c008b6cc3c494293a29bcd8580aec6f
   - node: 01a29fa2-e389-76eb-af81-3ed23cabfeea
     reviewed: a0f015a4d29cb538fb2957fd5947683272f3bd2d1998d0b5e6d019452c59ecdc
     tests:
       - file: "crates/loft-cli/tests/project/plugins/github_copilot.rs"
         name: "nothing_else_in_the_repository_registers_the_copilot_hook"
-        body: b579b6cffb07d23029e1185be053ffd8f38c2428124c2031ccb07a8c69b3a234
+        body: 651ba862695e9118bdc9cfa5031689796c4ea50070901328a04cc39e85e98ce4
       - file: "crates/loft-cli/tests/yard/github_copilot/plugin/contract/mod.rs"
         name: "the_real_cli_runs_one_set_of_hooks_in_a_project_that_enables_loft_for_claude_code"
         body: 2114092b3cf214cd45a6dbe586bec1f59f9ffa5eb0ac8e80901529743a4ab91d
       - file: "crates/loft-cli/tests/yard/github_copilot/plugin/contract/mod.rs"
         name: "the_real_bundled_runtime_runs_one_set_of_hooks_in_a_project_that_enables_loft_for_claude_code"
         body: 0fb538804f27b54ef0c10cf640e599992ccab43da4801b05bbb37fd54377d024
+      - file: "crates/loft-cli/tests/project/plugins/github_copilot.rs"
+        name: "a_person_s_own_copilot_settings_are_no_second_registration_unless_they_hold_the_hook"
+        body: e787210e6ce8892cc70afb5770e1b7112ff45325f1c10f5e2f7cb67e334c4f7a
   - node: 01a29fa2-e389-76eb-af81-3ed39d74fc50
-    reviewed: dc5a7fef75b8bad195c6a21ba6251ad061ef1cb2102aa37e6d1486459001fc18
+    reviewed: 4e22871bc1fe8315034f6d4f1b4e36b9d629800f3804962e653c68185f718c00
     tests:
       - file: "crates/loft-cli/tests/project/plugins/github_copilot.rs"
         name: "neither_loft_init_nor_loft_skill_install_installs_the_copilot_plugin_or_changes_a_hook"
         body: 8e733cc49356bf73490b8a373d90f48903607c76b3141ea00934bcea7cf08fc9
+  - node: 01a29fd3-4b55-7642-99db-fcc9d3ede534
+    reviewed: 5cf09fa27aa8e1430af2a1ceee12e06da95188c9fa76c2ac0f4430089b6ef118
+    tests:
+      - file: "crates/loft-cli/tests/yard/github_copilot/plugin/contract/settings.rs"
+        name: "the_real_cli_runs_the_plugin_that_only_a_trusted_project_s_shared_settings_turn_on"
+        body: 9f11b6fee8b72553fd1349374769113d24f3ec89f3bfdb323b25efc3b2959ed0
+      - file: "crates/loft-cli/tests/yard/github_copilot/plugin/contract/settings.rs"
+        name: "the_real_bundled_runtime_runs_the_plugin_that_only_a_trusted_project_s_shared_settings_turn_on"
+        body: 49d9d9d983f69d2b06aa9746c895086c7bb334d4fced4d25eeff33449fe30ce4
+  - node: 01a29fd3-4b55-7642-99db-fccabe977a01
+    reviewed: f074e3705dbd711d31980f279d28a538b431d3b2b3fe4082303387c3de09b409
+    tests:
+      - file: "crates/loft-cli/tests/yard/github_copilot/plugin/contract/settings.rs"
+        name: "the_real_cli_leaves_out_a_plugin_that_the_person_s_local_settings_turn_off_in_the_project"
+        body: de332cd9b78107bde95fba0a988e22be940e9b07b82b9af83776a53b29f6b52e
+      - file: "crates/loft-cli/tests/yard/github_copilot/plugin/contract/settings.rs"
+        name: "the_real_bundled_runtime_leaves_out_a_plugin_that_the_person_s_local_settings_turn_off_in_the_project"
+        body: d7a1d61ced37d01bef49d49b7963996da878e6677d13c905ee765575dc476cd9
+  - node: 01a29fd3-4b55-7642-99db-fccbd6a856fd
+    reviewed: cce1452c1d29e23b000965b6d73f8554f87a6e79def43eb5a93a89478e1fbbc7
+    tests:
+      - file: "crates/loft-cli/tests/yard/github_copilot/plugin/contract/settings.rs"
+        name: "the_real_cli_runs_the_checkout_that_local_settings_name_beside_the_project_s_pinned_release"
+        body: e0e68a512afc55d71d5969e321f62e0cdbe9ea8674c3bd732827dfe6a3d17b8d
+      - file: "crates/loft-cli/tests/yard/github_copilot/plugin/contract/settings.rs"
+        name: "the_real_bundled_runtime_runs_the_checkout_that_local_settings_name_beside_the_project_s_pinned_release"
+        body: 968c46704c9d349f43c046a1268536951606bd799bec16d8e020b35133d5186c
+  - node: 01a29fd3-4b55-7642-99db-fccd7fd56a15
+    reviewed: 5fb61ca1c75186cafd525c35fcc95b21878baf5cd78bd8a1e7db8272d1fba775
+    tests:
+      - file: "crates/loft-cli/tests/project/plugins/copilot_launcher.rs"
+        name: "with_no_loft_a_start_says_that_yard_is_unavailable_and_no_other_hook_decides_anything"
+        body: cd39245c5fbcadfdbbb0b040da6d524084a9cabce862510bc1c6490368f62da0
+      - file: "crates/loft-cli/tests/project/plugins/copilot_launcher.rs"
+        name: "the_launcher_prefers_the_search_path_and_then_looks_in_the_bin_of_cargo_s_home"
+        body: 18af8ec3e5a39d5dfa77c9c5293f137de2515d6bd00741092bf3d4b9f6de9e55
+      - file: "crates/loft-cli/tests/project/plugins/copilot_launcher.rs"
+        name: "the_launcher_runs_nothing_that_a_relative_search_path_would_take_from_the_project"
+        body: 33672c031589021acd44fcc00aa8acbabdd329b68ba9e4912eabb97cb0931176
+      - file: "crates/loft-cli/tests/yard/github_copilot/plugin/contract/availability.rs"
+        name: "the_real_cli_goes_on_with_a_notice_where_there_is_no_loft"
+        body: 2b100ac711b0af606cb40171fb155f63ed2feefe61d0400874133b0862411a73
+      - file: "crates/loft-cli/tests/yard/github_copilot/plugin/contract/availability.rs"
+        name: "the_real_bundled_runtime_goes_on_with_a_notice_where_there_is_no_loft"
+        body: ea963c731c8f74386c3dac3316c8c687076fb2f8e293e95c7df416d43b32581e
+  - node: 01a29fd3-4b55-7642-99db-fcceefe68fbb
+    reviewed: 39e84abc945b6ec437a6c53564bdcc1692961b5bbe93c442943365a91b7a6f1c
+    tests:
+      - file: "crates/loft-cli/tests/project/plugins/copilot_launcher.rs"
+        name: "a_loft_that_rejects_the_provider_as_a_usage_error_is_as_good_as_none"
+        body: 38a461943a4d8716dd299d885de2a79ecab145a2c9070bef4a4bf75199d25383
+      - file: "crates/loft-cli/tests/yard/github_copilot/plugin/contract/availability.rs"
+        name: "the_real_cli_goes_on_with_a_notice_beside_a_loft_from_before_the_provider"
+        body: 14207dea8e3427784d5de4a1ef4e397a1534b4e4170cc83fc01efd1285af2b64
+      - file: "crates/loft-cli/tests/yard/github_copilot/plugin/contract/availability.rs"
+        name: "the_real_bundled_runtime_goes_on_with_a_notice_beside_a_loft_from_before_the_provider"
+        body: fdde309c0b1308076467090c6a30ab20d9e0af4c2a7193e28618fde68f65dce7
+  - node: 01a29fd3-4b55-7642-99db-fccf39a2fad7
+    reviewed: 2fcd84946495089df890eb015fad414c16fa89d8608dfbc19038462b5af5be27
+    tests:
+      - file: "crates/loft-cli/tests/project/plugins/copilot_launcher.rs"
+        name: "a_refusal_and_every_failure_of_an_available_loft_reach_copilot_as_they_are"
+        body: 176e8d0087fd9a753ca7dd86a17b6c4af5691cc4bd4e188117afd4ac00b98d59
   - node: 01a29fa2-e389-76eb-af81-3ed53d8f7a35
     reviewed: 0048ca936ca7ae6f03c4fd05d225d230c9f68dd0a3376db3d39525aceb4ff4cd
     tests:
@@ -29136,21 +29205,30 @@ links:
       - file: "crates/loft-cli/tests/yard/github_copilot/plugin/contract/mod.rs"
         name: "the_real_bundled_runtime_has_no_skill_and_no_hook_of_a_plugin_removed"
         body: a591d8f220379a85a1d1f28a7fbfb74a81f4c68a4489a294b350b775ac81095d
+  - node: 01a29fd3-4b55-7642-99db-fcd0178e744e
+    reviewed: eef8ef28b6d8c947d9ff89c62460c96800aaa95ba8f021e13af78cc6501f4919
+    tests:
+      - file: "crates/loft-cli/tests/yard/github_copilot/plugin/guide.rs"
+        name: "the_guide_tells_what_a_project_s_shared_settings_turn_on_and_how_your_own_there_count_first"
+        body: f663ba46735a890c7ca384c9cbb268f86ad85c150dd0279d852d2a58666c4428
+      - file: "crates/loft-cli/tests/yard/github_copilot/plugin/guide.rs"
+        name: "the_guide_tells_a_listed_plugin_from_one_whose_briefing_reached_the_agent"
+        body: 12502608896ba1d548a5b116f7a873ddf1ab1a6f87ea1ebf6cbd3de146429fed
   - node: 01a29fa2-e389-76eb-af81-3eda0d25e878
     reviewed: 22409b7fae9a825b4905d9740042646885d0c4c97b00a4c1d5fff451ba582090
     tests:
       - file: "crates/loft-cli/tests/yard/github_copilot/plugin/guide.rs"
         name: "the_guide_installs_the_plugin_from_a_checkout_for_both_clients_and_leaves_trust_to_the_person"
-        body: e5f4a1b255d7f0886f73182deb7c307ae60a0ce05722d35d4f4d49d80a1f5c7a
+        body: 59985bbde2deddc28f80c78776d27a7aab7a6496a9858174762bc4f2a0b75e92
       - file: "crates/loft-cli/tests/yard/github_copilot/plugin/guide.rs"
         name: "the_guide_keeps_one_set_of_hooks_beside_claude_code_s_and_one_set_up_by_hand"
-        body: a99e6024b02f3f24d0f04a71d71dcf6e07862593982a74d98ea2fd8cc88eda48
+        body: 0d4e5360253ba84ebd6911f07121b7d9d40ef1cfc99b9924b6877f2adfa9639d
       - file: "crates/loft-cli/tests/yard/github_copilot/plugin/guide.rs"
-        name: "the_guide_s_search_names_each_file_that_registers_the_hook_a_second_time"
-        body: 027876ab0180f7582912c8c4c9d7d9c199132cd087176837c8c16444c6754007
+        name: "the_guide_s_search_names_each_file_that_registers_the_hook_as_this_guide_once_gave_it"
+        body: f3edc99635131c35135f9d9bfdacbb5b7c887865bec47dd82519927939f09504
       - file: "crates/loft-cli/tests/yard/github_copilot/plugin/guide.rs"
         name: "the_guide_tells_a_listed_plugin_from_one_whose_briefing_reached_the_agent"
-        body: f66fbab623e1589b3c502fee78141599d59a4e3461a21e38dff2f02af226f67d
+        body: 12502608896ba1d548a5b116f7a873ddf1ab1a6f87ea1ebf6cbd3de146429fed
       - file: "crates/loft-cli/tests/yard/github_copilot/plugin/guide.rs"
         name: "the_guide_turns_the_plugin_off_updates_it_and_removes_it_with_its_marketplace"
         body: 6e539cc6726fd2e5762afde152ce37c8c9ddaf75d47c044fe57e77fda569cf8f
@@ -29159,13 +29237,13 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/github_copilot/plugin/guide.rs"
         name: "the_guide_names_the_versions_and_interfaces_the_contracts_ran_and_what_was_not_tried"
-        body: 6ef286558fcdba81d8a224746d6449f97f4e122796b71028c72767afc1dbaa12
+        body: f70a563b0e69d9a798767ecee4f1aa3182d56025d6f6263c4a4a97e541bc331a
   - node: 01a29fa3-3888-7634-b512-388ac78d021c
     reviewed: 392c8a0441acc55414154eb537cb03ae9fe133c48fd800f2ea808b0e363cf0d4
     tests:
       - file: "crates/loft-cli/tests/yard/github_copilot/plugin/guide.rs"
         name: "the_guide_states_the_limits_of_context_guards_timeouts_and_check_results"
-        body: 7202af0311cc03de8fc018f752c763d1ed91e9e440ada011db358f6221beff3e
+        body: 4f2910e40c8bea3d1ff1ea84aebff0c838fad64098e6b99cd7c646a220624d26
   - node: 01a1d600-0538-70e6-9ede-e298220b4973
     reviewed: 4331780d875a339e54b8fb15ca04b5028c5b70ed0f8f5b8f2b80566153b82896
     tests:
@@ -29555,7 +29633,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/github_copilot/plugin/skill.rs"
         name: "the_copilot_skill_takes_its_caller_from_the_briefing_s_line_alone_and_stops_without_it"
-        body: b46c031e2400db7631811154ecb88b4db00acd02a5939b3b8fed463a878c16a5
+        body: b2691d3416e2dbec77fc178ccac7d572e85fa5a153d2094f47c7110bca77986e
       - file: "crates/loft-cli/tests/yard/github_copilot/plugin/skill.rs"
         name: "the_copilot_skill_leaves_a_subagent_no_caller_and_has_the_main_agent_keep_its_task"
         body: d9a21bae82fe32a8041aed754f48c44c24c5d0a330a61c23da5bd3b6fa7a0096
@@ -29567,7 +29645,7 @@ links:
         body: 64c7ce0a7bda03cc97a6b8603beb18e8cd80fa98d4e87500cd851a195e86ef41
       - file: "crates/loft-cli/tests/yard/github_copilot/plugin/skill.rs"
         name: "the_copilot_skill_recovers_a_missing_start_by_the_person_s_own_steps_in_their_order"
-        body: c3079840d610ee0cdd8f4124dcad9f99eaf6dc7cdde84a64a500dd970b5d62ce
+        body: c669faa57b88b00182618908f230ecb0f44eaf2c89f2f6ace51271cc86bec7dc
       - file: "crates/loft-cli/tests/yard/github_copilot/plugin/skill.rs"
         name: "the_copilot_skill_verifies_the_page_before_it_sends_the_person_there_to_decide"
         body: cde31e19d1155a10be260d888f90dd852c3f721612893686c1ad7f5c4f50b02b
@@ -33474,6 +33552,12 @@ links:
       - file: "crates/loft-cli/tests/yard/github_copilot/request.rs"
         name: "a_waiting_start_says_only_how_the_person_asks_and_nothing_is_read_started_or_recorded"
         body: fce9880107936c3e2e4e0b7bcdc2cbeb5d465d57b533f3ff9e62eae613c38bc6
+      - file: "crates/loft-cli/tests/yard/github_copilot/plugin/contract/availability.rs"
+        name: "the_real_cli_tells_the_agent_that_yard_waits_where_it_is_kept_on_request"
+        body: 140885db88e2ffd360a1184c033687446db44bc0c0e96bf41572afbcf3cab09c
+      - file: "crates/loft-cli/tests/yard/github_copilot/plugin/contract/availability.rs"
+        name: "the_real_bundled_runtime_tells_the_agent_that_yard_waits_where_it_is_kept_on_request"
+        body: 2ffb74b33b22ffb1e221873fd5bbe2727d6a0b7f8de47cd606103c23044ce38f
   - node: 01a29e97-3379-7093-8417-d0d2a3ff6c2f
     reviewed: fe3616f803772286277cadd29d7fa26db7efd3024f023f420b9ea90c19dac6e2
     tests:

@@ -3,7 +3,7 @@ loopback fixture.
 
 It reads its plan as JSON on standard input and prints what it saw as JSON: each request the model was
 sent, each run of `loft` by a hook, the plugins the client lists and the versions it ran. It judges none
-of that: mod.rs does. The client's home is the test's own, no account is signed in, and on macOS the
+of that: the tests do. The client's home is the test's own, no account is signed in, and on macOS the
 client runs in a sandbox that reaches the loopback interface alone and none of the person's settings.
 """
 
@@ -22,6 +22,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 HERE = Path(__file__).resolve().parent
 WORKSPACE = HERE.parents[6]
 TIMEOUT = 60
+# How long the runs of the hooks are waited for, and how long none may come before they are taken.
+PATIENCE = 10
+QUIET = 1.5
 PROMPT = "Commit what is staged."
 # What a marketplace takes from a checkout: Copilot's listing and Claude Code's, each with its plugin.
 OFFERED = (".github/plugin", ".claude-plugin", "plugins/github-copilot/loft", "plugins/claude/loft")
@@ -97,17 +100,31 @@ exit $status
 
 
 def recorded(records):
-    """Each run of a hook, once every one that began has ended."""
-    until = time.monotonic() + 10
-    while any(not (run / "status").exists() for run in records.iterdir()):
-        assert time.monotonic() < until, "a hook still runs"
+    """Each run of a hook, taken once all of them ended, a session's end among them, and `QUIET` seconds
+    brought no other. The end's hook can begin after the client is gone, so a session without one, as with
+    the plugin off, is given `PATIENCE` seconds to show it."""
+    until = time.monotonic() + PATIENCE
+    known, since = set(), time.monotonic()
+    while True:
+        runs, now = set(records.iterdir()), time.monotonic()
+        if runs != known:
+            known, since = runs, now
+        running = [run for run in runs if not (run / "status").exists()]
+        seen = [] if running else [record(run) for run in runs]
+        due = all(run["hook"]["hook_event_name"] != "SessionEnd" for run in seen)
+        if now > until or not (running or due or now - since < QUIET):
+            assert not running, "a hook still runs"
+            return seen
         time.sleep(0.1)
-    return [{"command": (run / "command").read_text().strip(),
-             "status": int((run / "status").read_text()),
-             "error": (run / "error").read_text(),
-             "hook": json.loads((run / "input").read_text()),
-             "reply": json.loads((run / "output").read_text() or "null")}
-            for run in records.iterdir()]
+
+
+def record(run):
+    """What the recorder kept of the hook that ended in `run`."""
+    return {"command": (run / "command").read_text().strip(),
+            "status": int((run / "status").read_text()),
+            "error": (run / "error").read_text(),
+            "hook": json.loads((run / "input").read_text()),
+            "reply": json.loads((run / "output").read_text() or "null")}
 
 
 def sandboxed(program, held):
@@ -206,21 +223,23 @@ def environment(home, bin_dir):
 
 
 def observed(plan, client):
-    """What the session `plan` asks for shows, with the plugin installed from a checkout."""
+    """What the session `plan` asks for shows, beside a checkout to take the plugin from."""
     versions = client.versions()
     # A session that fails says first which clients it ran.
     print(versions, file=sys.stderr)
     for part in OFFERED:
         shutil.copytree(WORKSPACE / part, Path(plan["checkout"]) / part)
-    client.plugin("marketplace", "add", plan["checkout"])
-    client.plugin("install", "loft@ask-loft")
+    if plan["installed"]:
+        client.plugin("marketplace", "add", plan["checkout"])
+        client.plugin("install", "loft@ask-loft")
     listed = []
     for command in plan["then"]:
         client.plugin(*command.split())
         listed.append(json.loads(client.plugin("list", "--json")))
-    if plan["shared"]:
-        (client.work / ".claude").mkdir()
-        (client.work / ".claude/settings.json").write_text(json.dumps(plan["shared"]))
+    for name, settings in plan["settings"].items():
+        file = client.work / name
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(json.dumps(settings))
     Model.commands = plan["commands"]
     server = ThreadingHTTPServer(("127.0.0.1", 0), Model)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -236,11 +255,14 @@ def main():
     for made in (bin_dir, records):
         made.mkdir(parents=True)
     # Run by its path: beside it in the build's folder lies the simulated git.
-    recorder(bin_dir / "loft", plan["loft"], records)
-    client = Client(plan, environment(home, bin_dir), work)
+    if plan["loft"]:
+        recorder(bin_dir / "loft", plan["loft"], records)
+    env = environment(home, bin_dir)
+    assert bool(plan["loft"]) == bool(shutil.which("loft", path=env["PATH"])), "another loft is there"
+    client = Client(plan, env, work)
     try:
         seen = observed(plan, client)
-        json.dump(dict(seen, hooks=recorded(records)), sys.stdout)
+        json.dump(dict(seen, hooks=recorded(records) if plan["loft"] else []), sys.stdout)
     finally:
         client.close()
 

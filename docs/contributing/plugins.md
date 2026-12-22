@@ -60,8 +60,9 @@ Build's Agents Window leaves out a skill whose frontmatter does not parse.
 - Both clients also load Claude Code's plugin `loft`, so neither plugin takes that name. The Terminal UI
   also reads `~/.cursor/hooks.json`, and runs its entries only where the person turned them on.
 - Both carry the shared `loft-spec` as it is. Their `yard` skill is the shared one, then the client's
-  own caller and commands (`agents/grok-build.md`, `agents/grok-build-tui.md`), then `agents/grok.md`,
-  which both share with the references in `agents/grok/`.
+  own caller and commands (`agents/grok-build.md`, `agents/grok-build-tui.md`), then `agents/revisions.md`,
+  which GitHub Copilot's shares, then `agents/grok.md`, which both share with the references in
+  `agents/grok/`.
 - The contracts in `crates/loft-cli/tests/yard/grok_build/contract/` run the committed plugins and
   hooks on demand, on macOS. Run them all after a change to either plugin, to the user hooks or their
   tool, or to a skill's frontmatter, and before a release that names a newer client:
@@ -92,13 +93,20 @@ Build's Agents Window leaves out a skill whose frontmatter does not parse.
 - Register each event once and by its `PascalCase` name. For a camelCase one Copilot sends an object that the
   hook refuses, and a refused `preToolUse` blocks every call. Set no `timeout`: Copilot lets a call go on
   whose hook ran out of time, so a shorter one only weakens the guards.
-- Nothing else installs the hook: add no `.github/hooks/` or `.github/copilot/` file to the repository, and
-  no Copilot step to `loft init` or `loft skill install`.
+- Each hook runs `loft` through `run-loft.sh` beside `hooks.json`, by the `COPILOT_PLUGIN_ROOT` Copilot sets.
+  A failed `PreToolUse` blocks the call in every project, so the launcher decides nothing where there is no
+  `loft`, or where one exits 2, `loft`'s code for arguments it doesn't know. It hands on every other code and
+  reply as they are. Keep it free of policy, and never let the provider exit 2 for a hook it can't serve.
+- Nothing else installs the hook: add no `.github/hooks/` file and no `.github/copilot/settings.json` to the
+  repository, and no Copilot step to `loft init` or `loft skill install`. Your own
+  `.github/copilot/settings.local.json` is ignored by git, and the plugin's tests take it as long as it holds
+  no hook of Loft's.
 - It carries the shared `loft-spec` as it is. Its `yard` skill is the shared one, then
-  `agents/github-copilot.md` with the references in `agents/github-copilot/`.
-- The contracts in `crates/loft-cli/tests/yard/github_copilot/plugin/contract/` install the committed plugin
-  in a home of their own and run one session each, on demand. Run them all after a change to the plugin, its
-  hooks or a skill's frontmatter, and before a release that names a newer client:
+  `agents/github-copilot.md` with the references in `agents/github-copilot/`, then `agents/revisions.md`.
+- The contracts in `crates/loft-cli/tests/yard/github_copilot/plugin/contract/` run sessions on demand, each
+  with a home of its own, where the committed plugin is installed or only the project's settings name it. Run
+  them all after a change to the plugin, its hooks or a skill's frontmatter, and before a release that names a
+  newer client:
 
   ```sh
   LOFT_COPILOT_CONTRACT_BINARY=/path/to/copilot \
@@ -115,5 +123,9 @@ Build's Agents Window leaves out a skill whose frontmatter does not parse.
   Take a listed skill, a hook that answered and a briefing in the model's input for three facts, none proof
   of another. Where the plugin is off or removed the same commit has to succeed, which shows that the
   plugin's guard, and no missing permission, refused it before.
+- A session's end can run its hook after the client is gone, so `session.py` waits for it, and a session
+  without one takes ten seconds longer. `recorder.rs` tests that without a client.
+- The contract of a pinned project uses the settings `loft skill install` writes and local ones that name the
+  checkout. None fetches a marketplace from GitHub, so claim nothing about that.
 - The versions are pinned in `plugin/mod.rs` beside the contracts. The guide's test holds `docs/yard.md` to
   the same ones.

@@ -12,7 +12,7 @@ use super::super::{HOST, SHELL_SESSION, context, open, start};
 use crate::common::skill::disclosure::{names, read};
 use crate::common::skill::operations::{self, ASKS, OPERATIONS, command, package, takes_up};
 use crate::common::stderr;
-use crate::common::yard::github_copilot::PLUGIN;
+use crate::common::yard::github_copilot::{NOTICE, PLUGIN};
 use crate::common::yard::{Yard, block, document};
 use crate::yard::agents::on_request::on_request;
 use crate::yard::grok_build::readers;
@@ -59,8 +59,9 @@ fn said(yard: &Yard, operation: &str, values: &[(&str, &str)], input: &str) -> V
 fn the_copilot_yard_skill_is_the_shared_workflow_then_its_own_and_names_no_other_host() {
     let shared = read(&format!("{SOURCE}/SKILL.md"));
     let own = read(&format!("{SOURCE}/agents/github-copilot.md"));
+    let revisions = read(&format!("{SOURCE}/agents/revisions.md"));
     let skill = read(&format!("{PLUGIN}/skills/yard/SKILL.md"));
-    assert_eq!(skill, format!("{shared}\n{own}"));
+    assert_eq!(skill, format!("{shared}\n{own}\n{revisions}"));
     assert!(skill.lines().count() <= 500);
     assert_eq!(
         names(&format!("{PLUGIN}/skills/yard/references")),
@@ -121,9 +122,11 @@ fn the_copilot_skill_takes_its_caller_from_the_briefing_s_line_alone_and_stops_w
             "Never take a session id from another conversation, a file, the directory or the latest \
              start",
             "The key of a stage, a task, a submission or Yard Log is no session",
+            "`loft` refuses another `github-copilot` caller than your own session",
             "a refusal that says the caller is not this shell's session is no reason to try another",
+            "Without `--host` a command acts for a session of another host, and nothing refuses it",
         ],
-        &[],
+        &["refuses any caller but your own session"],
     );
 }
 
@@ -178,9 +181,12 @@ fn the_copilot_skill_recovers_a_missing_start_by_the_person_s_own_steps_in_their
             "Leave installing, enabling and trusting to the person",
             "\"Yard is unavailable.\" means that the briefing failed",
             "`loft yard doctor`",
+            "A start that says the plugin found no `loft` that serves GitHub Copilot",
+            "the hooks judge and record nothing",
         ],
         &[],
     );
+    assert!(NOTICE.contains("the Loft plugin found no `loft` that serves GitHub Copilot"));
     // A session whose start no hook told of is briefed by the second step.
     let yard = open();
     let told = context(&yard, &CLIENTS[1].prompt(&yard, "s2", 1, "Use Yard"));

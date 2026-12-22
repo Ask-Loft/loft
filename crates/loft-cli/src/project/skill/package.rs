@@ -36,6 +36,10 @@ pub(super) struct Plugin {
     assembly: &'static [&'static str],
 }
 
+/// The part of the `yard` skill's adaptation that the hosts whose agent reads and writes Yard Log on
+/// the command line share, but for Codex, which has its own.
+const REVISIONS: &str = "agents/revisions.md";
+
 pub(super) const PLUGINS: [Plugin; 5] = [
     Plugin {
         root: "plugins/claude/loft",
@@ -54,21 +58,21 @@ pub(super) const PLUGINS: [Plugin; 5] = [
     Plugin {
         root: "plugins/grok-build/loft",
         spec: None,
-        yard: &["agents/grok-build.md", "agents/grok.md"],
+        yard: &["agents/grok-build.md", REVISIONS, "agents/grok.md"],
         page: false,
         assembly: &[],
     },
     Plugin {
         root: "plugins/grok-build-tui/loft",
         spec: None,
-        yard: &["agents/grok-build-tui.md", "agents/grok.md"],
+        yard: &["agents/grok-build-tui.md", REVISIONS, "agents/grok.md"],
         page: false,
         assembly: &[],
     },
     Plugin {
         root: "plugins/github-copilot/loft",
         spec: None,
-        yard: &["agents/github-copilot.md"],
+        yard: &["agents/github-copilot.md", REVISIONS],
         page: false,
         assembly: &[],
     },

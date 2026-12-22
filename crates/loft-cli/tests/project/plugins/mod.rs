@@ -6,6 +6,8 @@
 //! and it holds the `loft-spec` and `yard` skills; CI tests the mod under a pinned Claude Code and
 //! the Yard page in a DOM emulator.
 
+#[cfg(unix)]
+mod copilot_launcher;
 mod github_copilot;
 mod grok_build;
 mod hooks;

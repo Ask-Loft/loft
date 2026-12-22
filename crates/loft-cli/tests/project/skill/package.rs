@@ -35,17 +35,25 @@ const PLUGINS: [Plugin; 5] = [
     (
         "plugins/grok-build/loft",
         None,
-        &["agents/grok-build.md", "agents/grok.md"],
+        &[
+            "agents/grok-build.md",
+            "agents/revisions.md",
+            "agents/grok.md",
+        ],
     ),
     (
         "plugins/grok-build-tui/loft",
         None,
-        &["agents/grok-build-tui.md", "agents/grok.md"],
+        &[
+            "agents/grok-build-tui.md",
+            "agents/revisions.md",
+            "agents/grok.md",
+        ],
     ),
     (
         "plugins/github-copilot/loft",
         None,
-        &["agents/github-copilot.md"],
+        &["agents/github-copilot.md", "agents/revisions.md"],
     ),
 ];
 

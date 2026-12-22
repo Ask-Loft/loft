@@ -83,6 +83,7 @@ const YARD_SOURCE: &[(&str, &str)] = source![
     "agents/grok/planning.md",
     "agents/grok/waves.md",
     "agents/grok/worktrees-and-delegation.md",
+    "agents/revisions.md",
     "references/planning.md",
     "references/specification.md",
     "references/waves.md",

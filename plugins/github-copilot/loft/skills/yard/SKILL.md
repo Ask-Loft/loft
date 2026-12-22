@@ -252,8 +252,10 @@ want Yard, tell them so. That prompt brings the briefing.
 
 Without that line you have no caller: run no `loft yard` command, even where this skill was loaded
 by hand. Never take a session id from another conversation, a file, the directory or the latest
-start. The key of a stage, a task, a submission or Yard Log is no session. In your shell `loft` refuses any caller but your own session, and
-a refusal that says the caller is not this shell's session is no reason to try another.
+start. The key of a stage, a task, a submission or Yard Log is no session. In your shell `loft` refuses
+another `github-copilot` caller than your own session, and a refusal that says the caller is not this
+shell's session is no reason to try another. Without `--host` a command acts for a session of another
+host, and nothing refuses it: your work would go down as that session's. So leave neither argument out.
 
 If the project uses Loft and the session began with neither the line nor the notice, tell the person,
 and what they can do, in this order:
@@ -269,6 +271,9 @@ and what they can do, in this order:
 "Yard is unavailable." means that the briefing failed. Have the person run `loft yard doctor` in a
 terminal, then send `Use Yard` again. Go on with work that needs no Yard, if they want it.
 
+A start that says the plugin found no `loft` that serves GitHub Copilot means more than that: the hooks
+judge and record nothing in this session. Do as it says, and hold yourself to the project's rules.
+
 | Operation | Command |
 | --- | --- |
 | Read | `loft yard read --host github-copilot --session=SESSION --mark-read --format json` |
@@ -280,21 +285,6 @@ terminal, then send `Use Yard` again. Go on with work that needs no Yard, if the
 
 Only the main agent keeps Yard Log. Your caller is yours alone: a subagent runs no `loft yard` command
 and never acts under your caller, since it has none of its own.
-
-### Read, then write on what you read
-
-- Pass a write's JSON batch on standard input, or name a file in place of `-`. Add `--send` to open
-  a submission of its questions, approvals and plans.
-- Give `--based-on` the revision of your last read with `--mark-read`. A write is refused only where
-  a block it writes again changed after that revision, by your own write included, so read again
-  before you write such a block again.
-- On a stale refusal, read again with `--mark-read` and rebuild the write from what Yard Log now
-  says. `--since REVISION` returns only what changed after that revision, and `--reports` a Loft
-  report in full where you need it.
-- Run the commands in your own directory. `--tree DIR` names another worktree in its place. A read
-  also says whether git ignores `.yard/`; where it does, leave `.yard/` out of commits.
-- `loft` writes under `.yard/` and in the Yard home. Where Copilot's sandbox or permissions stop it,
-  tell the person what it needs; never work around them.
 
 ### Questions and plans go to the page
 
@@ -360,3 +350,18 @@ make active those you take up again.
 - While the person has the Assembly you work in paused, every tool call is denied except a command that
   only reads Yard Log or that resumes the Assembly as the person asked.
 - Yard shows no token counts for your sessions: Copilot reports none to the hooks.
+
+### Read, then write on what you read
+
+- Pass a write's JSON batch on standard input, or name a file in place of `-`. Add `--send` to open
+  a submission of its questions, approvals and plans.
+- Give `--based-on` the revision of your last read with `--mark-read`. A write is refused only where
+  a block it writes again changed after that revision, by your own write included, so read again
+  before you write such a block again.
+- On a stale refusal, read again with `--mark-read` and rebuild the write from what Yard Log now
+  says. `--since REVISION` returns only what changed after that revision, and `--reports` a Loft
+  report in full where you need it.
+- Run the commands in your own directory. `--tree DIR` names another worktree in its place. A read
+  also says whether git ignores `.yard/`; where it does, leave `.yard/` out of commits.
+- `loft` writes under `.yard/` and in the Yard home. Where the client's sandbox or permissions stop
+  it, tell the person what it needs; never work around them.

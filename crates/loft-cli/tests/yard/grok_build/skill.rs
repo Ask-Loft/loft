@@ -43,11 +43,16 @@ fn both_say(phrases: &[&str], wrong: &[&str]) {
 #[test]
 fn each_grok_build_yard_skill_is_the_shared_workflow_then_its_client_then_what_both_share() {
     let shared = read(&format!("{SOURCE}/SKILL.md"));
+    let revisions = read(&format!("{SOURCE}/agents/revisions.md"));
     let both = read(&format!("{SOURCE}/agents/grok.md"));
     for (_, root, own) in CLIENTS {
         let own = read(&format!("{SOURCE}/agents/{own}"));
         let skill = read(&format!("{root}/skills/yard/SKILL.md"));
-        assert_eq!(skill, format!("{shared}\n{own}\n{both}"), "{root}");
+        assert_eq!(
+            skill,
+            format!("{shared}\n{own}\n{revisions}\n{both}"),
+            "{root}"
+        );
         assert!(skill.lines().count() <= 500, "{root}");
         assert_eq!(
             names(&format!("{root}/skills/yard/references")),

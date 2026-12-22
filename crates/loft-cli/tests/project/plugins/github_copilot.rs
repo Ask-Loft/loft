@@ -5,18 +5,20 @@
 //! else in the repository registers its hook, and neither `loft init` nor `loft skill install` does.
 
 use std::fs;
+use std::path::Path;
 
 use serde_json::{Value, json};
 
 use super::{CLAUDE_ROOT, read};
+use crate::common::skill::disclosure::single_spaced;
 use crate::common::snapshot::snapshot;
-use crate::common::yard::github_copilot::{HOOK, PLUGIN};
+use crate::common::yard::github_copilot::{HOOK, HOOKS, PLUGIN, registered};
 use crate::common::{Scratch, stderr, workspace};
 
 const MARKETPLACE: &str = ".github/plugin/marketplace.json";
 
 /// The events the provider serves, by the names whose hooks give it the objects it reads.
-const EVENTS: [&str; 7] = [
+pub(super) const EVENTS: [&str; 7] = [
     "PostToolUse",
     "PostToolUseFailure",
     "PreToolUse",
@@ -27,7 +29,7 @@ const EVENTS: [&str; 7] = [
 ];
 
 fn hooks() -> Value {
-    read(&format!("{PLUGIN}/com.github.copilot/hooks/hooks.json"))
+    read(&format!("{PLUGIN}/{HOOKS}/hooks.json"))
 }
 
 #[test]
@@ -83,13 +85,13 @@ fn the_copilot_manifest_declares_agent_plugins_1_0_and_only_the_fields_the_forma
 fn the_copilot_plugin_registers_the_provider_s_hook_once_for_each_event_it_serves() {
     let hooks = hooks();
     assert_eq!(hooks["version"], 1);
-    let registered = hooks["hooks"].as_object().unwrap();
-    let mut events: Vec<&String> = registered.keys().collect();
+    let entries = hooks["hooks"].as_object().unwrap();
+    let mut events: Vec<&String> = entries.keys().collect();
     events.sort();
     assert_eq!(events, EVENTS);
-    for (event, entries) in registered {
+    for (event, entries) in entries {
         // No time of its own: Copilot lets a call go on whose hook ran out of time.
-        let once = json!([{"type": "command", "command": HOOK}]);
+        let once = json!([{"type": "command", "command": registered(event)}]);
         assert_eq!(entries, &once, "{event}");
     }
 }
@@ -120,7 +122,9 @@ fn the_copilot_plugin_holds_its_manifest_its_hooks_and_two_skills_and_no_other_h
     let files: Vec<String> = files.keys().map(|path| path.replace('\\', "/")).collect();
     let own = files.iter().filter(|path| !path.starts_with("skills/"));
     let own: Vec<&String> = own.collect();
-    assert_eq!(own, ["com.github.copilot/hooks/hooks.json", "plugin.json"]);
+    let hooks = format!("{HOOKS}/hooks.json");
+    let launcher = format!("{HOOKS}/run-loft.sh");
+    assert_eq!(own, [&hooks, &launcher, "plugin.json"]);
     for path in files.iter().filter(|path| path.starts_with("skills/")) {
         let skill = path.starts_with("skills/loft-spec/") || path.starts_with("skills/yard/");
         assert!(skill, "{path}");
@@ -128,25 +132,92 @@ fn the_copilot_plugin_holds_its_manifest_its_hooks_and_two_skills_and_no_other_h
     }
 }
 
-/// The files through which Copilot would find a hook, or a plugin to turn on, in the project itself.
-const PROJECT: [&str; 3] = [".github/hooks", ".github/copilot", ".claude/settings.json"];
+/// Where a project gives Copilot a hook, or a plugin to turn on, for everyone who clones it.
+const SHARED: [&str; 3] = [".github/hooks", ".github/copilot", ".claude/settings.json"];
+
+/// Where a person keeps settings of their own beside those.
+const OWN: [&str; 2] = [
+    ".github/copilot/settings.local.json",
+    ".claude/settings.local.json",
+];
+
+/// The files of the project at `root` that would register the hook a second time: any that it shares,
+/// whatever it holds, and one of a person's own only where it holds the hook, so that they can turn the
+/// plugin off or take it from a checkout.
+fn registrations(root: &Path) -> Vec<String> {
+    let shared = SHARED.iter().flat_map(|place| {
+        let at = root.join(place);
+        if at.is_dir() {
+            let held = snapshot(&at).into_keys();
+            held.map(|file| format!("{place}/{file}")).collect()
+        } else {
+            Vec::from_iter(at.exists().then(|| (*place).to_owned()))
+        }
+    });
+    let shared = shared.filter(|file| !OWN.contains(&file.as_str()));
+    let own = OWN.iter().filter(|file| {
+        let text = fs::read_to_string(root.join(file));
+        text.is_ok_and(|text| registers(&text))
+    });
+    shared.chain(own.map(ToString::to_string)).collect()
+}
+
+/// Whether `text` holds the provider's hook, however it is spaced, or the plugin's launcher of it.
+fn registers(text: &str) -> bool {
+    let provider = HOOK.strip_prefix("loft ").unwrap();
+    single_spaced(text).contains(provider) || text.contains(&format!("{HOOKS}/run-loft.sh"))
+}
 
 #[test]
 fn nothing_else_in_the_repository_registers_the_copilot_hook() {
-    for path in PROJECT {
-        assert!(!workspace().join(path).exists(), "{path}");
-    }
+    assert_eq!(registrations(&workspace()), Vec::<String>::new());
     let plugins = snapshot(&workspace().join("plugins"));
     let plugins = plugins.iter().map(|(path, text)| {
         let path = format!("plugins/{}", path.replace('\\', "/"));
         (path, String::from_utf8_lossy(text))
     });
-    let named = plugins.filter(|(path, text)| path.ends_with("hooks.json") && text.contains(HOOK));
+    let named = plugins.filter(|(path, text)| path.ends_with("hooks.json") && registers(text));
     let named: Vec<String> = named.map(|(path, _)| path).collect();
-    assert_eq!(
-        named,
-        [format!("{PLUGIN}/com.github.copilot/hooks/hooks.json")]
-    );
+    assert_eq!(named, [format!("{PLUGIN}/{HOOKS}/hooks.json")]);
+}
+
+#[test]
+fn a_person_s_own_copilot_settings_are_no_second_registration_unless_they_hold_the_hook() {
+    let scratch = Scratch::empty();
+    let hook = |command: &str| {
+        let entry = json!([{"type": "command", "command": command}]);
+        json!({ "hooks": { "Stop": entry } }).to_string()
+    };
+    let twice = "loft  yard hook  --provider github-copilot";
+    let off = json!({"enabledPlugins": {"loft@ask-loft": false}}).to_string();
+    fs::create_dir_all(scratch.0.join(".github/copilot")).unwrap();
+    assert_eq!(registrations(&scratch.0), Vec::<String>::new());
+    for (file, text, found) in [
+        (".github/copilot/settings.local.json", &off, false),
+        (".claude/settings.local.json", &off, false),
+        (".claude/skills/loft-spec/SKILL.md", &hook(HOOK), false),
+        (".github/copilot/settings.local.json", &hook(twice), true),
+        (
+            ".claude/settings.local.json",
+            &hook(&registered("Stop")),
+            true,
+        ),
+        (".github/copilot/settings.json", &off, true),
+        (".github/hooks/other.json", &hook("true"), true),
+        (".github/hooks/settings.local.json", &hook("true"), true),
+        (".claude/settings.json", &off, true),
+    ] {
+        let path = scratch.0.join(file);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, text).unwrap();
+        let expected = if found {
+            vec![file.to_owned()]
+        } else {
+            Vec::new()
+        };
+        assert_eq!(registrations(&scratch.0), expected, "{file}: {text}");
+        fs::remove_file(&path).unwrap();
+    }
 }
 
 #[test]
