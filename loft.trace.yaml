@@ -36470,7 +36470,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/dogfood/contract.py"
         name: "test_the_page_server_kept_in_the_default_home_keeps_running_through_a_restart"
-        body: 56905cacc05f43217840e035b3bc72ae817bc41c4cc8046ca5210bde42291547
+        body: d40e5ccc8a92a71cf4466f3272d21b72d4ab6c669fb8e9c63e9bc410f1cfe93e
   - node: 01a18025-1c03-72bb-b904-c23d0979cab4
     reviewed: 6dcddd855c2e99dce1c11914affe4f86f4bcdaf79ec53701418845fae6a3b122
     tests:
