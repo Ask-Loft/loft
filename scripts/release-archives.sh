@@ -9,9 +9,9 @@
 #     prints the digests, which it also gives a workflow as the step's output `digests`. It leaves
 #     no archive where one fails.
 #   scripts/release-archives.sh inspect <binaries> <archives> <digests>
-#     Fails unless the archives have these digests and each holds exactly the files packed into it.
-#     It reads an archive only once its digest matches, and no further than those files' size: a
-#     small archive can unpack to any size.
+#     Fails unless the archives have these digests and each holds exactly the files packed into it,
+#     with a `loft` that can be run. It reads an archive only once its digest matches, and no
+#     further than those files' size: a small archive can unpack to any size.
 #   scripts/release-archives.sh check <archives> <digests>
 #     Fails unless the directory holds exactly the archives with these digests. It unpacks nothing.
 set -eu
@@ -86,6 +86,15 @@ NOTICE" ] || fail "$name does not hold exactly $executable, LICENSE and NOTICE"
       member "$archive" "${file##*/}" | cmp -s - "$file" ||
         fail "$name holds another ${file##*/} than the one packed"
     done
+    # A zip archive is for Windows, which has no execute bits.
+    case "$name" in
+      *.tar.gz)
+        case "$(tar -tvzf "$archive" "$executable")" in
+          -rwxr-xr-x*) ;;
+          *) fail "the $executable in $name is not executable" ;;
+        esac
+        ;;
+    esac
   done
 }
 
@@ -122,8 +131,11 @@ pack() {
 }$digest"
   done
   inspect "$1" "$stage/packed" "$digests"
-  mv "$stage/packed"/* "$2/"
-  check "$2" "$digests"
+  # The directory was empty, so each archive in it is one of these.
+  (mv "$stage/packed"/* "$2/" && check "$2" "$digests") || {
+    rm -f "$2/loft-$3"-*
+    fail "the archives cannot be moved to $2"
+  }
   if [ -n "${GITHUB_OUTPUT:-}" ]; then
     printf 'digests<<END\n%s\nEND\n' "$digests" >>"$GITHUB_OUTPUT"
   fi

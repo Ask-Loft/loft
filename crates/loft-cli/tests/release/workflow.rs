@@ -283,6 +283,17 @@ fn the_publishing_job_compares_the_archives_again_right_before_it_uploads_them()
 }
 
 #[test]
+fn the_publishing_job_creates_no_release_for_archives_that_changed() {
+    let workflow = release();
+    let publish = job(&workflow, "publish");
+    let create = publish
+        .iter()
+        .position(|line| line.starts_with("gh release view "))
+        .unwrap();
+    assert_eq!(publish[create - 1], CHECK_ARCHIVES);
+}
+
+#[test]
 fn the_build_the_npm_packages_and_their_tests_name_the_same_six_platforms() {
     let supported = supported();
     let mut built = Vec::new();
