@@ -33,6 +33,11 @@ const FIELDS: Record<ToolName, Record<string, Field>> = {
     },
     basedOn: { type: 'integer', description: 'The revision last read: a block changed since then is refused.' },
     send: { type: 'boolean', description: "Send the batch's questions, approvals and plans to the person." },
+    parent: {
+      type: 'string',
+      description:
+        "Only on the write that opens a wave's Yard Log: the parent's branch and the id of its stage for this wave, as `<branch>:<stage id>`. That branch becomes the wave's base branch.",
+    },
     tree: TREE,
   },
   yard_wait: { submission: { type: 'string', description: "The submission's key, as `yard_write` gave it.", isRequired: true }, tree: TREE },
@@ -140,6 +145,7 @@ export function commandOf(name: Exclude<ToolName, 'yard_wait'>, args: Record<str
           '-',
           ...(args.send === true ? ['--send'] : []),
           ...(args.basedOn !== undefined ? ['--based-on', String(args.basedOn)] : []),
+          ...(args.parent !== undefined ? ['--parent', String(args.parent)] : []),
           ...who,
         ],
         stdin: JSON.stringify(args.batch),

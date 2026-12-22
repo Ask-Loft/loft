@@ -10,6 +10,7 @@ use loft_ports::path::RelPath;
 use loft_ports::sync::{read_if_present, replace_synced};
 
 use super::YardStore;
+use super::outgoing::{self, SavedPosition, SavedRoot};
 use crate::YardStoreError;
 use crate::session::{SavedFile, SessionFile, checked, listed, live_dir, saves_over};
 
@@ -18,6 +19,10 @@ use crate::session::{SavedFile, SessionFile, checked, listed, live_dir, saves_ov
 pub(crate) struct Saved {
     pub(crate) files: Vec<SavedFile>,
     pub(crate) all: bool,
+    /// The version of `git.yaml` the write saved, in connected mode, where it saved one.
+    pub(crate) position: Option<SavedPosition>,
+    /// The version of Yard Log's passport the write changed, in connected mode, where it changed it.
+    pub(crate) root: Option<SavedRoot>,
 }
 
 impl YardStore {
@@ -96,15 +101,15 @@ impl YardStore {
         };
         let Some(yard_log) = yard_log else {
             let unread = format!("of {} (Yard Log's root does not read)", file.name(session));
-            return Ok(outbox.warning(&[unread]));
+            return Ok(outgoing::warning(outbox, &[unread]));
         };
         let saved = SavedFile {
             kind: file,
             session: session.to_owned(),
             bytes: bytes.to_vec(),
         };
-        let (_, left_out) = outbox.put_sessions(yard_log, &[saved]);
-        Ok(outbox.warning(&left_out))
+        let (_, left_out) = outgoing::put_sessions(outbox, yard_log, &[saved]);
+        Ok(outgoing::warning(outbox, &left_out))
     }
 
     /// Session `session`'s file of `kind`: its live copy where there is one, else the copy in
@@ -134,6 +139,8 @@ impl YardStore {
         let mut saved = Saved {
             files: Vec::new(),
             all: true,
+            position: None,
+            root: None,
         };
         let live = SessionFile::ALL.into_iter().flat_map(|kind| {
             let files = listed(&self.live_dir().join(kind.folder()));
@@ -195,6 +202,6 @@ impl YardStore {
 
     /// A session's file in Yard Log's folder, by its path from the top of the worktree.
     fn folder_file(&self, kind: SessionFile, session: &str) -> RelPath {
-        RelPath::new(format!("{}/{}", self.folder_rel(), kind.name(session)))
+        self.folder.rel_path(&kind.name(session))
     }
 }

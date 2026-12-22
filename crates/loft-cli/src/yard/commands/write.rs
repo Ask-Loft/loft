@@ -7,13 +7,14 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 use yardlog::input::{Fault, Input, Request, read_batch};
+use yardlog::log::Parent;
 use yardlog::record::body::Status;
 use yardlog::write::{Context, Refusal, Reports, Written};
 use yardlog::{Agent, Format, Time, YardLog, query};
 use yardlog_store::Held;
 
 use crate::finish::Finished;
-use crate::yard::args::{DEFAULT_BASE, WriteArgs};
+use crate::yard::args::{DEFAULT_BASE, ParentArg, WriteArgs};
 use crate::yard::branch::{Branch, Unapplied, log_of, revision_of};
 use crate::yard::caller::Caller;
 use crate::yard::failure::{self, Failure};
@@ -21,7 +22,7 @@ use crate::yard::page::render;
 use crate::yard::page::views::Views;
 use crate::yard::working_tree::{Follows, target, wrote};
 
-const SCHEMA: &str = "loft-yard-write/2";
+const SCHEMA: &str = "loft-yard-write/3";
 const OUTCOME: &str = "written";
 
 pub fn run(root: &Path, args: WriteArgs) -> Finished {
@@ -84,6 +85,7 @@ fn attempt(dir: &Path, args: WriteArgs) -> Result<Value, Failure> {
             &branch,
             dir,
             args.base.as_deref(),
+            args.parent.as_ref(),
             args.default_base.as_deref(),
         )?,
     };
@@ -102,9 +104,12 @@ fn attempt(dir: &Path, args: WriteArgs) -> Result<Value, Failure> {
         })
         .collect();
     let applied = branch.update(|current| {
+        let parent = parent::settle(&branch, args.parent.as_ref(), &inputs, current.as_ref())
+            .map_err(Unapplied::Failed)?;
+        let base = parent::base_opened(parent, args.parent.as_ref(), &base);
         apply(
             current,
-            (&branch_name, &base),
+            (&branch_name, base, parent),
             &inputs,
             context,
             &reports,
@@ -149,17 +154,20 @@ fn post_moves(agent: &Agent, branch: &Branch, applied: &Applied) {
 /// Applies a prepared batch under the branch lock, reading its time at application.
 fn apply(
     current: Option<YardLog>,
-    location: (&str, &str),
+    location: (&str, &str, Option<Parent>),
     inputs: &[Input],
     mut context: Context,
     reports: &Reports,
     now: impl FnOnce() -> Result<Time, Failure>,
 ) -> Result<(YardLog, Applied), Unapplied<Refusal>> {
     context.at = now().map_err(Unapplied::Failed)?;
-    let (branch, base) = location;
+    let (branch, base, parent) = location;
     let activates = activates(current.as_ref(), inputs);
-    let mut log =
-        current.unwrap_or_else(|| YardLog::open(branch, base, context.at, context.agent.clone()));
+    let mut log = current.unwrap_or_else(|| {
+        let mut opened = YardLog::open(branch, base, context.at, context.agent.clone());
+        opened.root.parent = parent;
+        opened
+    });
     let upgraded_from = yardlog::write::upgrade_format(&mut log);
     let written =
         yardlog::write::write(&mut log, inputs, &context, reports).map_err(Unapplied::Refused)?;
@@ -196,14 +204,18 @@ fn activates(current: Option<&YardLog>, inputs: &[Input]) -> bool {
     })
 }
 
-/// The base branch a write records as it opens Yard Log: the one `--base` names; else the local
-/// branch git says this one was cut from; else the one `--default-base` names; else `develop`.
+/// The base branch a write records as it opens Yard Log: the one `--base` names, or the parent's
+/// that `--parent` names; else the local branch git says this one was cut from; else the one
+/// `--default-base` names; else `develop`.
 fn opening_base(
     branch: &Branch,
     dir: &Path,
-    named: Option<&str>,
+    base: Option<&str>,
+    parent: Option<&ParentArg>,
     default: Option<&str>,
 ) -> Result<String, Failure> {
+    // A wave's base branch is its parent's, however its branch was cut.
+    let named = base.or(parent.map(|named| named.branch.as_str()));
     if let Some(named) = named {
         return Ok(named.to_owned());
     }
@@ -262,6 +274,7 @@ pub(super) fn refusal_of(branch: &Branch, held: &Held, refusal: &Refusal) -> Fai
 }
 
 mod guard;
+mod parent;
 
 #[cfg(test)]
 mod tests;

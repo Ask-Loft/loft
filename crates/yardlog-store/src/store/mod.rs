@@ -3,6 +3,9 @@
 //! as it now is, and saves only the files whose bytes change, through the journal. A read takes
 //! the same lock for as long as it reads, so it never sees a write half done.
 
+mod outgoing;
+mod parent;
+mod position;
 mod sessions;
 
 use std::collections::BTreeSet;
@@ -10,10 +13,13 @@ use std::path::{Path, PathBuf};
 
 use loft_ports::journal::Journal;
 use yardlog::codec::{FileError, Partial, ROOT, read_partial};
+use yardlog::connected::batch;
 use yardlog::log::Root;
+use yardlog::record::keys::VersionKey;
 use yardlog::{Format, Lineage, SubmissionKey, YardLog};
 
 use crate::files::{Folder, Read, YARD, file_name};
+use crate::git::YardGit;
 use crate::home::{Home, HomeFile};
 use crate::outbox::Outbox;
 use crate::{Place, YardStoreError};
@@ -200,8 +206,32 @@ impl YardStore {
     where
         E: From<YardStoreError>,
     {
+        self.update_with_git(None, change)
+    }
+
+    /// [`Self::update`], saving where the branch stands in git, as `git` answers, in `git.yaml`
+    /// where the write records an Act (the Feature "Keep the branch's position in git"); with no
+    /// git, it saves no position.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::update`]; git's own failures leave `git.yaml` as it is and fail nothing.
+    pub fn update_with_git<T, E>(
+        &self,
+        git: Option<&YardGit>,
+        change: impl FnOnce(Option<YardLog>) -> Result<(YardLog, T), E>,
+    ) -> Result<Updated<T>, E>
+    where
+        E: From<YardStoreError>,
+    {
         let _locked = self.locked()?;
         let (held, read) = self.load()?;
+        // Yard Log's passport as the write read it from the folder, before a rename or a settling;
+        // only where a version of it can reach the outbox.
+        let passport_before = match &held {
+            Held::Log(log) if self.outbox.is_some() => Some(batch::passport(&log.root)),
+            _ => None,
+        };
         let current = match held {
             Held::Absent => {
                 // The page server keeps live copies only while Yard Log is open, so any found as
@@ -226,16 +256,34 @@ impl YardStore {
             (Some(_), Some(log)) => version_keys(log),
             _ => BTreeSet::new(),
         };
+        let revision = current.as_ref().map_or(0, |log| log.root.revision);
+        // Minted before the change, so that it is smaller than the key of each version it adds;
+        // only where a version of `git.yaml` can reach the outbox.
+        let position_key = (git.is_some() && self.outbox.is_some()).then(VersionKey::mint);
+        // Minted before the change as the position's key is, for a new version of the passport.
+        let root_key = self.outbox.is_some().then(VersionKey::mint);
         let (next, value) = change(current)?;
         let mut changes = self.folder.changes(&read, &next);
-        let saved = self.save_live(&mut changes);
+        let mut saved = self.save_live(&mut changes);
+        let position = git.and_then(|git| self.save_position(git, &mut changes, revision, &next));
+        saved.position = position_key
+            .zip(position)
+            .map(|(key, bytes)| outgoing::SavedPosition { key, bytes });
+        saved.root = root_key.and_then(|key| {
+            let after = batch::passport(&next.root);
+            (passport_before.as_deref() != Some(after.as_str())).then_some(outgoing::SavedRoot {
+                key,
+                passport: after,
+            })
+        });
         self.journal()
             .save(&changes)
             .map_err(YardStoreError::from)?;
         // Copied once the write is saved and before the lock is released: the outbox never holds
         // a version Yard Log does not.
         let (outboxed, unsent) = self.outbox.as_ref().map_or((0, None), |outbox| {
-            outbox.put_new(&before, &next, &saved.files)
+            let (position, root) = (saved.position.as_ref(), saved.root.as_ref());
+            outgoing::put_new(outbox, &before, &next, &saved.files, position, root)
         });
         if next.is_closed() && saved.all {
             // Saved above, the live copies take no more events once Yard Log is closed; one left

@@ -15,4 +15,5 @@ mod leases;
 mod outbox;
 mod outbox_batches;
 mod outbox_sessions;
+mod position;
 mod session_files;

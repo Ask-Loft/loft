@@ -9,7 +9,8 @@ use software_plant::yard_server::{FORMAT, TOKEN};
 use yardlog::Key;
 
 use crate::common::remote::calls::agent;
-use crate::yard::connected::server_contract::{Target, fresh, one, outcomes, record, session};
+use crate::common::yard::records::{fresh, git, one, record, session};
+use crate::yard::connected::server_contract::{Target, outcomes};
 
 /// The keys of the versions of `batch`, in its order.
 fn keys(batch: &Value) -> Vec<String> {
@@ -212,6 +213,25 @@ fn a_version_of_a_session_file_is_stored_by_its_key_and_one_without_contents_is_
 }
 
 #[test]
+fn a_version_of_git_yaml_is_stored_by_its_key_and_one_without_contents_is_refused() {
+    let server = YardServer::accepting();
+    let whole = git(&json!({ "format": "yardgit/1", "head": "0d1e2f3a" }));
+    let mut lacking = git(&json!({}));
+    lacking["version"]
+        .as_object_mut()
+        .unwrap()
+        .remove("contents");
+    let answer = Target::simulated(&server).post(&json!({
+        "format": FORMAT,
+        "records": [whole.clone(), lacking],
+    }));
+    assert_eq!(outcomes(&answer), ["stored", "refused invalid_record"]);
+    assert_eq!(server.records(), [whole]);
+    let again = Target::simulated(&server).post(&one(&server.records()[0]));
+    assert_eq!(outcomes(&again), ["held"]);
+}
+
+#[test]
 fn a_record_that_lacks_a_field_of_its_kind_is_refused_and_one_that_holds_them_all_is_stored() {
     let server = YardServer::accepting();
     let key = || Key::mint().to_string();
@@ -226,9 +246,13 @@ fn a_record_that_lacks_a_field_of_its_kind_is_refused_and_one_that_holds_them_al
     malformed["kind"] = json!(7);
     records.push(malformed);
     records.push(session("tokens", &Value::Null));
+    records.push(git(&json!("not an object")));
+    let mut keyless_log = git(&json!({}));
+    keyless_log.as_object_mut().unwrap().remove("yardLog");
+    records.push(keyless_log);
     let answer = Target::simulated(&server).post(&json!({ "format": FORMAT, "records": records }));
     let mut expected = vec!["stored"];
-    expected.extend(["refused invalid_record"; 6]);
+    expected.extend(["refused invalid_record"; 8]);
     assert_eq!(outcomes(&answer), expected);
     assert_eq!(server.records(), [whole]);
 }

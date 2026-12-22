@@ -1,0 +1,80 @@
+key: 01a28a33-bcf1-757d-aad9-e06e89c7d86a
+slug: send-yard-log-s-passport
+name: "Send Yard Log's passport"
+body: |
+  Beside the versions of blocks, the session files and the branch's position, Yard Server takes Yard Log's passport: seven fields of its root, its branch, its base branch, its title, the time it was opened, the time it was closed, the wave's parent that "Nest a branch under a stage" describes, and the keys of the Yard Logs merged into it. The rest of the root, its revision, its acts, its list of stages and its submissions, stays on the machine, as the person's answers do.
+
+  A version of the passport is taken by a write that leaves the passport other than it was in the root as the write read it from the folder: the write that opens Yard Log, the write that closes it, and the first write after its folder moved to a renamed branch. A write that changes none of its fields takes none, so a Yard Log sends its passport a few times in its life, as the other records go with the write that changes what they hold. The passport of a Yard Log opened before connected mode was turned on, and a change that a merge brings into the root's file, such as the key of a Yard Log opened apart that the merge joins into it, wait for the history sync of a later wave, as the versions of its blocks do. A Yard Log that the merge into its base branch closed, which `loft yard close` did not, keeps `closed: null` in its passport, as in its root.
+
+  Each version gets a key of its own as the write begins, before the versions of its blocks, as a version of `git.yaml` does, so Yard Server reads the passport as of any version of a block by the newest version whose key is not greater. The passport names no person: who opened Yard Log and who closed it stays with the acts on the machine. Fields may be added to it, and Yard Server takes a field it does not know; a field renamed or removed goes as a record of another kind, which a Yard Server that does not know it takes `later`.
+realizes:
+  - 01a16469-559e-73c4-85f2-71b305365c69
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+mentions:
+  - 01a20dc8-c58a-758b-b099-8a0a2a0b43e3
+requirements:
+  - key: 01a28a33-bcf1-757d-aad9-e06f55cb9c78
+    statement:
+      form: event_driven
+      when: "a write of Yard Log in connected mode leaves Yard Log's passport other than it was in the root as the write read it from the folder"
+      system: "`yardlog-store`"
+      shall: "put an entry holding a new version of the passport into `~/.yard/outbox/<version key>.json`, after the write is saved and before the lock of Yard Log is released."
+    criteria:
+      - key: 01a28a33-bcf1-757d-aad9-e0701e298248
+        name: "The write that opens Yard Log puts one entry for its passport."
+      - key: 01a28a33-bcf1-757d-aad9-e07188101719
+        name: "The write that closes Yard Log puts one entry for its passport."
+      - key: 01a28a4f-4848-7027-850e-7bfb75e7c246
+        name: "The first write after Yard Log's folder moved to a renamed branch puts one entry for its passport, whose `branch` is the new name."
+      - key: 01a28a33-bcf1-757d-aad9-e0724913e466
+        name: "A write that changes no field of the passport puts no entry for it."
+      - key: 01a28a4f-4848-7027-850e-7bfd76bdd99f
+        name: "A passport that a merge brings into the root's file puts no entry."
+      - key: 01a28a4f-4848-7027-850e-7bfec4e59882
+        name: "A later write's version of the passport has a greater key than an earlier write's version."
+      - key: 01a28a33-bcf1-757d-aad9-e07365e74199
+        name: "A write's version of the passport has a smaller key than each version of a block that the same write saves."
+      - key: 01a28a33-bcf1-757d-aad9-e074368fdf0c
+        name: "A write that changes the passport while connected mode is off puts no entry."
+      - key: 01a28a4f-4848-7027-850e-7bffa38629a9
+        name: "Putting the entry changes no byte of Yard Log's files."
+  - key: 01a28a33-bcf1-757d-aad9-e075cbd57696
+    statement:
+      form: ubiquitous
+      system: "A record of a version of Yard Log's passport"
+      shall: "hold `record: root`, the key of its Yard Log as `yardLog`, and as `version` an object of the version's key as `key` and the passport as `contents`."
+    criteria:
+      - key: 01a28a33-bcf1-757d-aad9-e076f3c66e34
+        name: "A record is a JSON object of `record`, `yardLog` and `version`, and its `version` an object of `key` and `contents`."
+      - key: 01a28a33-bcf1-757d-aad9-e077d264e185
+        name: "`contents` holds `branch`, `base`, `title`, `opened`, `closed`, `parent` and `merged`, in that order."
+      - key: 01a28a4f-4848-7027-850e-7c0059c24603
+        name: "`branch`, `base` and `title` are strings, as the root holds them."
+      - key: 01a28a33-bcf1-757d-aad9-e07845f1b3ad
+        name: "`opened` is the time of the Act that opened Yard Log, as the root writes an Act's `at`."
+      - key: 01a28a33-bcf1-757d-aad9-e079ad057551
+        name: "`closed` is the time of the Act that closed Yard Log, as the root writes an Act's `at`."
+      - key: 01a28a4f-4848-7027-850e-7c01fe0235fc
+        name: "`closed` is `null` while the root holds no close."
+      - key: 01a28a33-bcf1-757d-aad9-e07a5e88cce2
+        name: "`parent` is an object of the strings `key` and `openedBy`, as the root holds them."
+      - key: 01a28a4f-4848-7027-850e-7c02b8c6d825
+        name: "`parent` is `null` where the root holds no parent."
+      - key: 01a28a4f-4848-7027-850e-7c0390c1676f
+        name: "`merged` is an array of the keys of the Yard Logs merged into Yard Log, as strings, and empty where none was."
+      - key: 01a28a33-bcf1-757d-aad9-e07b3e35822a
+        name: "The record holds no Act, no path of a worktree and no branch outside `contents`."
+  - key: 01a28a33-bcf1-757d-aad9-e07cc6ed31d7
+    statement:
+      form: ubiquitous
+      system: "The sending"
+      shall: "take, send and settle the entry of a version of the passport as it does the entry of a version of a block."
+    criteria:
+      - key: 01a28a33-bcf1-757d-aad9-e07de5eb2c0d
+        name: "Entries of the passport and of blocks for one address are taken together, in the order of their version keys."
+      - key: 01a28a4f-4848-7027-850e-7c0467efc983
+        name: "An entry of the passport whose version is `stored` or `held` is gone from the outbox."
+      - key: 01a28a33-bcf1-757d-aad9-e07e636b6585
+        name: "An entry of the passport whose version Yard Server will take `later` stays in the outbox and is marked in `~/.yard/flush.json`."
+      - key: 01a28a4f-4848-7027-850e-7c05d245ab85
+        name: "`loft yard status` counts the entries of the passport with the others."

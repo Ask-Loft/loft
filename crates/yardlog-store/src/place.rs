@@ -16,8 +16,12 @@ use loft_ports::lock::{self, Locked};
 pub struct Place {
     /// The top of the worktree.
     pub tree: PathBuf,
-    /// The branch the worktree is on, or none on a detached HEAD.
+    /// The branch whose Yard Log a call reaches: the branch the worktree is on, unless the call
+    /// takes the worktree as on another; none on a detached HEAD.
     pub branch: Option<String>,
+    /// The branch the worktree is on, as git says, whichever branch `branch` names; none on a
+    /// detached HEAD.
+    pub checked_out: Option<String>,
     /// The repository's common directory, which every worktree of the repository shares.
     pub common_dir: PathBuf,
     /// `yard` under the worktree's own git directory.
@@ -34,8 +38,10 @@ impl Place {
         // git prints its directories from the one it runs in, resolved on disk.
         let dir = dir.canonicalize().unwrap_or_else(|_| dir.to_owned());
         let (tree, common_dir, git_yard) = git.locate(&dir)?;
+        let branch = git.branch(&dir)?;
         Ok(Self {
-            branch: git.branch(&dir)?,
+            checked_out: branch.clone(),
+            branch,
             common_dir,
             git_yard,
             tree,
@@ -43,7 +49,7 @@ impl Place {
     }
 
     /// The same worktree, taken as on `branch`, whatever branch it is on: where that branch's
-    /// Yard Log is kept under it.
+    /// Yard Log is kept under it. The branch it is on stays as git said.
     #[must_use]
     pub fn on(&self, branch: &str) -> Self {
         Self {

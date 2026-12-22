@@ -53,7 +53,7 @@ requirements:
       - key: 01a20dc8-c593-7357-875c-81ae19c1ae49
         name: "`record` is the record that a batch of versions carries for the version."
       - key: 01a20dc8-c593-7357-875c-81af8c1c1fd0
-        name: "An entry holds no token, no path of a worktree and no branch name outside the version's body or the contents of a session file."
+        name: "An entry holds no token, no path of a worktree and no branch name outside the version's body or a record's `contents`."
   - key: 01a20dc8-c593-7357-875c-81b0a261ad1f
     statement:
       form: unwanted

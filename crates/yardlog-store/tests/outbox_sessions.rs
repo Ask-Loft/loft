@@ -9,7 +9,7 @@ use yardlog_store::session::SessionFile;
 use yardlog_store::{YardStore, YardStoreError};
 
 use crate::common::{Tree, agent, at, read, write};
-use crate::outbox::{connected_store, entries};
+use crate::outbox::{connected_store, entries, records};
 
 const TOTALS: &[u8] = b"format: yardtokens/2\nsession: s1\ntokens:\n  input: 1\n";
 const ACTIVITY: &[u8] = b"session: s1\nturns:\n  - started: 2026-01-01T00:00:00Z\n";
@@ -44,11 +44,7 @@ fn note(store: &YardStore, id: &str) {
 
 /// The records of the outbox's versions of session files, in the order of their keys.
 fn session_records(tree: &Tree) -> Vec<Value> {
-    entries(&tree.scratch)
-        .into_iter()
-        .map(|(_, entry)| entry["record"].clone())
-        .filter(|record| record["record"] == "session")
-        .collect()
+    records(&tree.scratch, "session")
 }
 
 #[test]

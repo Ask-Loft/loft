@@ -4,7 +4,9 @@
 //! not inside it, go the keys that place it and its block's kind and id. A `loft` block's report,
 //! which the file holds as JSON text, goes as the JSON it holds. A version of a session's
 //! activity file or totals file goes as the JSON form of the file as it stands, beside the keys of
-//! its Yard Log, its session and the file's kind.
+//! its Yard Log, its session and the file's kind; a version of the branch's position, `git.yaml`,
+//! likewise, beside the key of its Yard Log; and a version of Yard Log's passport, seven fields of
+//! its root, beside the key of its Yard Log.
 //!
 //! The records are written as JSON text rather than as `serde_json` values, whose objects keep
 //! no order of their members.
@@ -13,8 +15,9 @@ use std::fmt::Write as _;
 
 use loft_common::yaml::{Out, Scalar, Style, Value};
 
+use crate::actor::act::Act;
 use crate::codec::write_version;
-use crate::log::{Block, Version};
+use crate::log::{Block, Root, Version};
 use crate::record::body::Body;
 use crate::record::keys::{StageKey, VersionKey, YardLogKey};
 
@@ -71,23 +74,83 @@ pub fn session_record(
     key: VersionKey,
     file: &[u8],
 ) -> Option<String> {
-    let contents = loft_common::yaml::read(file).ok()??;
-    let mut text = String::from("{\"record\":\"session\"");
-    for (name, value) in [
+    let fields = [
         ("yardLog", yard_log.to_string()),
         ("session", session.to_owned()),
         ("kind", kind.to_owned()),
-    ] {
-        let _ = write!(text, ",{}:{}", string(name), string(&value));
+    ];
+    file_record("session", &fields, key, file)
+}
+
+/// The record of the version `key` of the branch's position, `git.yaml`, in the Yard Log
+/// `yard_log`, whose bytes are `file`, as JSON text: `None` where the file does not read.
+#[must_use]
+pub fn git_record(yard_log: YardLogKey, key: VersionKey, file: &[u8]) -> Option<String> {
+    file_record("git", &[("yardLog", yard_log.to_string())], key, file)
+}
+
+/// Yard Log's passport as JSON text: of `root`, its branch, base branch and title, the times of
+/// the Acts that opened and closed it, its parent and the keys of the Yard Logs merged into it,
+/// in that order, with `null` for a close or a parent it does not hold. Two roots whose passports
+/// are equal give the same text.
+#[must_use]
+pub fn passport(root: &Root) -> String {
+    let time = |act: &Act| Out::Token(act.at.to_string());
+    let parent = root.parent.map_or(Out::Null, |parent| {
+        Out::Mapping(vec![
+            ("key", Out::Token(parent.key.to_string())),
+            ("openedBy", Out::Token(parent.opened_by.to_string())),
+        ])
+    });
+    let merged = root.merged.iter().map(|key| Out::Token(key.to_string()));
+    let fields = Out::Mapping(vec![
+        ("branch", Out::Text(root.branch.clone())),
+        ("base", Out::Text(root.base.clone())),
+        ("title", Out::Text(root.title.clone())),
+        ("opened", time(&root.opened)),
+        ("closed", root.closed.as_ref().map_or(Out::Null, time)),
+        ("parent", parent),
+        ("merged", Out::Sequence(merged.collect())),
+    ]);
+    let mut text = String::new();
+    json(&fields, &mut text);
+    text
+}
+
+/// The record of the version `key` of `passport`, the passport of the Yard Log `yard_log` as
+/// [`passport`] writes it, as JSON text.
+#[must_use]
+pub fn root_record(yard_log: YardLogKey, key: VersionKey, passport: &str) -> String {
+    envelope("root", &[("yardLog", yard_log.to_string())], key, passport)
+}
+
+/// The record of the kind `record` of the version `key` of a file whose bytes are `file`, beside
+/// `fields`: the file goes as the JSON form of its YAML, as `contents` beside the version's key.
+fn file_record(
+    record: &str,
+    fields: &[(&str, String)],
+    key: VersionKey,
+    file: &[u8],
+) -> Option<String> {
+    let file = loft_common::yaml::read(file).ok()??;
+    let mut contents = String::new();
+    read_json(&file.value, &mut contents);
+    Some(envelope(record, fields, key, &contents))
+}
+
+/// A record of the kind `record`, `fields` beside it, and its version of the key `key` whose
+/// `contents` are the JSON text `contents`.
+fn envelope(record: &str, fields: &[(&str, String)], key: VersionKey, contents: &str) -> String {
+    let mut text = format!("{{\"record\":{}", string(record));
+    for (name, value) in fields {
+        let _ = write!(text, ",{}:{}", string(name), string(value));
     }
     let _ = write!(
         text,
-        ",\"version\":{{\"key\":{},\"contents\":",
+        ",\"version\":{{\"key\":{},\"contents\":{contents}}}}}",
         string(&key.to_string())
     );
-    read_json(&contents.value, &mut text);
-    text.push_str("}}");
-    Some(text)
+    text
 }
 
 /// A value read from YAML as JSON, as [`json`] writes one: a plain scalar as the JSON scalar it
@@ -149,11 +212,15 @@ fn json(value: &Out, text: &mut String) {
     }
 }
 
-/// A plain scalar as the JSON scalar it reads as, a boolean or a number, or a string where it
-/// reads as neither.
+/// A plain scalar as the JSON scalar it reads as, `null`, a boolean or a number, or a string where
+/// it reads as none of them.
 fn plain(value: &str, text: &mut String) {
     match serde_json::from_str::<serde_json::Value>(value) {
-        Ok(scalar @ (serde_json::Value::Bool(_) | serde_json::Value::Number(_))) => {
+        Ok(
+            scalar @ (serde_json::Value::Null
+            | serde_json::Value::Bool(_)
+            | serde_json::Value::Number(_)),
+        ) => {
             text.push_str(&scalar.to_string());
         }
         _ => text.push_str(&string(value)),

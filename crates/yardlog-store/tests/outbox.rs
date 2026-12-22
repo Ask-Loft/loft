@@ -5,6 +5,7 @@
 use std::fs;
 
 use serde_json::{Value, json};
+use yardlog::codec::ROOT;
 use yardlog::connected::batch::{FORMAT as BATCH, MOST_BYTES};
 use yardlog_store::home::Home;
 use yardlog_store::outbox::{FORMAT, Outbox};
@@ -17,10 +18,31 @@ pub(crate) fn outbox(scratch: &Scratch, endpoint: &str) -> Outbox {
     Home::at(scratch.0.join(".yard")).outbox(endpoint)
 }
 
-/// The store of `feat/x`'s Yard Log, copying new versions into the outbox for [`ENDPOINT`].
+/// The store of `feat/x`'s Yard Log, copying new versions into the outbox for [`ENDPOINT`], as
+/// [`connected_store_to`] opens it.
 pub(crate) fn connected_store(tree: &Tree) -> yardlog_store::YardStore {
-    tree.store("feat/x")
-        .with_outbox(Some(outbox(&tree.scratch, ENDPOINT)))
+    connected_store_to(tree, outbox(&tree.scratch, ENDPOINT))
+}
+
+/// The store of `feat/x`'s Yard Log, copying new versions into `outbox`. Yard Log is opened first
+/// without connected mode, where it is not open yet, so that a write puts the versions of its
+/// blocks alone: the passport the write that opens Yard Log puts is the subject of the passport's
+/// own tests.
+pub(crate) fn connected_store_to(tree: &Tree, outbox: Outbox) -> yardlog_store::YardStore {
+    let store = tree.store("feat/x");
+    if !store.folder().join(ROOT).is_file() {
+        write(&store, &json!([]));
+    }
+    store.with_outbox(Some(outbox))
+}
+
+/// The records of the outbox's entries whose kind is `kind`, in the order of their keys.
+pub(crate) fn records(scratch: &Scratch, kind: &str) -> Vec<Value> {
+    entries(scratch)
+        .into_iter()
+        .map(|(_, entry)| entry["record"].clone())
+        .filter(|record| record["record"] == kind)
+        .collect()
 }
 
 /// The entries in the outbox's directory, by file name, read as JSON.
@@ -191,12 +213,12 @@ fn entries_are_taken_oldest_first_for_their_own_address_alone() {
     let tree = Tree::new();
     let ours = outbox(&tree.scratch, ENDPOINT);
     let theirs = outbox(&tree.scratch, "https://elsewhere.example");
-    let store = tree.store("feat/x").with_outbox(Some(theirs));
+    let store = connected_store_to(&tree, theirs);
     write(
         &store,
         &json!([{"id": "s0", "kind": "stage", "title": "S"}]),
     );
-    let store = tree.store("feat/x").with_outbox(Some(ours.clone()));
+    let store = connected_store_to(&tree, ours.clone());
     for n in 1..=3 {
         write(
             &store,
@@ -224,7 +246,7 @@ fn entries_are_taken_oldest_first_for_their_own_address_alone() {
 fn a_record_is_taken_with_its_fields_in_the_order_written() {
     let tree = Tree::new();
     let ours = outbox(&tree.scratch, ENDPOINT);
-    let store = tree.store("feat/x").with_outbox(Some(ours.clone()));
+    let store = connected_store_to(&tree, ours.clone());
     write(
         &store,
         &json!([{"id": "s1", "kind": "stage", "title": "S"}]),
@@ -248,7 +270,7 @@ fn a_record_is_taken_with_its_fields_in_the_order_written() {
 fn removed_entries_leave_the_outbox_and_one_already_gone_is_no_error() {
     let tree = Tree::new();
     let ours = outbox(&tree.scratch, ENDPOINT);
-    let store = tree.store("feat/x").with_outbox(Some(ours.clone()));
+    let store = connected_store_to(&tree, ours.clone());
     write(
         &store,
         &json!([{"id": "s1", "kind": "stage", "title": "S"}]),
@@ -354,7 +376,7 @@ pub(crate) fn padded(endpoint: &str, n: u32, version: u32, padding: &str) -> Str
 fn a_later_write_puts_no_entry_again_for_a_version_already_sent() {
     let tree = Tree::new();
     let ours = outbox(&tree.scratch, ENDPOINT);
-    let store = tree.store("feat/x").with_outbox(Some(ours.clone()));
+    let store = connected_store_to(&tree, ours.clone());
     write(
         &store,
         &json!([{"id": "s1", "kind": "stage", "title": "S"}]),

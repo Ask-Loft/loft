@@ -7,7 +7,7 @@ use loft_common::yaml::{Node, Out};
 use super::acts::{Field, read_act, read_arrival, text, token, write_act};
 use super::reader::{Fields, Read, at, each, scalar};
 use crate::actor::act::Act;
-use crate::log::{Change, Happened, Root, Settling, StageEntry, Submission};
+use crate::log::{Change, Happened, Parent, Root, Settling, StageEntry, Submission};
 use crate::record::format::Format;
 use crate::record::keys::{BlockKey, StageKey, SubmissionKey, YardLogKey};
 
@@ -18,6 +18,15 @@ pub(super) fn write(root: &Root) -> Out {
         ("branch", text(&root.branch)),
         ("base", text(&root.base)),
     ];
+    if let Some(parent) = &root.parent {
+        fields.push((
+            "parent",
+            Out::Mapping(vec![
+                ("key", token(&parent.key)),
+                ("openedBy", token(&parent.opened_by)),
+            ]),
+        ));
+    }
     if let Some(name) = &root.opened_as {
         fields.push(("openedAs", text(name)));
     }
@@ -117,6 +126,23 @@ fn settling(settling: &Settling) -> Out {
     Out::Mapping(fields)
 }
 
+/// A wave's `parent`, which only a root of [`Format::PARENT`] or later holds.
+fn read_parent(node: &Node, format: Format) -> Read<Parent> {
+    if format < Format::PARENT {
+        return Err(at(
+            node.position,
+            format!("`parent` is not a field of {format}"),
+        ));
+    }
+    let mut fields = Fields::of(node)?;
+    let parent = Parent {
+        key: YardLogKey::new(fields.key("key")?),
+        opened_by: StageKey::new(fields.key("openedBy")?),
+    };
+    fields.finish()?;
+    Ok(parent)
+}
+
 /// The format the root names, read before the rest so that a newer one is told apart.
 pub(super) fn format(node: &Node) -> Read<Format> {
     let mut fields = Fields::of(node)?;
@@ -132,6 +158,10 @@ pub(super) fn read(node: &Node) -> Read<Root> {
     let key = YardLogKey::new(fields.key("key")?);
     let branch = fields.text("branch")?;
     let base = fields.text("base")?;
+    let parent = fields
+        .get("parent")
+        .map(|node| read_parent(node, format))
+        .transpose()?;
     let opened_as = fields.optional_text("openedAs")?;
     let title = fields.text("title")?;
     let revision = fields.integer("revision")?;
@@ -168,6 +198,7 @@ pub(super) fn read(node: &Node) -> Read<Root> {
         branch,
         base,
         opened_as,
+        parent,
         title,
         revision,
         opened,

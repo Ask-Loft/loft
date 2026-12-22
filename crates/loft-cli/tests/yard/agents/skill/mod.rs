@@ -8,6 +8,8 @@ use std::fs;
 use crate::common::skill::disclosure::{disclosed, names};
 use crate::common::{Scratch, stderr, workspace};
 
+mod waves;
+
 const SKILL: &str = "plugins/claude/loft/skills/yard";
 const TOOLS: &str = "plugins/claude/loft/hooks/adapter/tools.ts";
 const SOURCE: &str = "crates/loft-cli/skill/yard";
@@ -142,7 +144,7 @@ fn skill() -> String {
 }
 
 /// Holds the skill to each phrase.
-fn says(phrases: &[&str]) {
+pub(super) fn says(phrases: &[&str]) {
     let text = skill();
     for phrase in phrases {
         assert!(
@@ -471,27 +473,5 @@ fn the_yard_skill_tells_the_agent_to_keep_one_issue_note_in_each_build_stage() {
         "Give each issue how it was found, its fix and its state",
         "The note stands apart from the plan's tasks and from the fixes the person asked for",
         "A build plan includes keeping it",
-    ]);
-}
-
-#[test]
-fn the_yard_skill_tells_the_agent_to_propose_waves_for_large_work() {
-    says(&[
-        "Work that spans more than one subsystem, or more than eight tasks, is large",
-        "Propose splitting it into waves in the plan of a parent branch; the person's approval of that plan approves them",
-        "Each wave runs on a branch cut from the parent branch, with a Yard Log of its own",
-        "The parent's Yard Log keeps one stage for each wave, active while the wave runs and done once it is merged",
-        "closes its Yard Log, then merges into the parent branch",
-        "The parent merges into its own base after the last wave",
-    ]);
-}
-
-#[test]
-fn the_yard_skill_tells_the_agent_to_end_each_wave_with_a_review() {
-    says(&[
-        "End each wave with a review of the wave's changes as its last task",
-        "Fix the review's confirmed findings as `regular` tasks and list them in the stage's issue note",
-        "Ask the person, as one decision point, about the findings you dispute or that would change the scope",
-        "A wave's review is `/simplify`, then `/code-review`",
     ]);
 }

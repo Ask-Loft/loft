@@ -2,20 +2,23 @@
 //! branch it is on, where git keeps its own files for it and for the repository, whether it
 //! ignores `.yard/`, who the person is, whether its configuration sets a name to true, such as
 //! the `loft.yard` that turns Yard Client on, whether a revision holds a path, which local branch
-//! a branch was cut from, which branch it tracks, and whether its configuration names a remote.
-//! Nothing else in this crate runs git.
+//! a branch was cut from, which branch it tracks, whether its configuration names a remote, where
+//! the branch stands: the commit its head names and where it left its base, and the repository's
+//! worktrees with the branch each is on. Nothing else in this crate runs git.
 
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Output};
 
-use loft_ports::git::{Git, first_line, if_found, outside_a_repository, succeeded, yes_or_no};
+use loft_ports::git::{
+    Git, MergeBase, first_line, if_found, merge_base, outside_a_repository, succeeded, yes_or_no,
+};
 
 use crate::YardStoreError;
 
 /// The directory, under the worktree's own git directory, of Yard Log's locks, leases and
 /// journals, as `git rev-parse --git-path` is given it.
 pub const GIT_DIR_NAME: &str = "yard";
-pub use loft_ports::git::{CURRENT_BRANCH, GIT_PATH, TOP_LEVEL};
+pub use loft_ports::git::{CURRENT_BRANCH, GIT_PATH, MERGE_BASE, TOP_LEVEL};
 /// The repository's common directory, from the working directory.
 pub const COMMON_DIR: [&str; 2] = ["rev-parse", "--git-common-dir"];
 /// The top of the worktree, the common directory and Yard's directory under the worktree's own
@@ -44,6 +47,11 @@ pub const SHOW_REF: [&str; 3] = ["show-ref", "--verify", "-q"];
 /// The upstream of each local branch the reference completing it matches, short, one per line:
 /// an empty line for a branch that tracks none, and nothing where no branch matches.
 pub const UPSTREAM: [&str; 2] = ["for-each-ref", "--format=%(upstream:short)"];
+/// The commit the worktree's head names; exit 1, with no message, before the first commit.
+pub const HEAD_COMMIT: [&str; 4] = ["rev-parse", "-q", "--verify", "HEAD"];
+/// The repository's worktrees, each as `worktree <path>`, `HEAD <commit>` and `branch <ref>` or
+/// `detached`, ended by a blank line.
+pub const WORKTREE_LIST: [&str; 3] = ["worktree", "list", "--porcelain"];
 
 /// The subject git gives the reflog entry that created a branch, before what it was created from.
 const CREATED_FROM: &str = "branch: Created from ";
@@ -58,6 +66,13 @@ pub const YARD_PATHSPEC: &str = ":/.yard/";
 pub struct Person {
     pub name: Option<String>,
     pub email: Option<String>,
+}
+
+/// A worktree of the repository: its top, and the branch it is on, none on a detached HEAD.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Worktree {
+    pub tree: PathBuf,
+    pub branch: Option<String>,
 }
 
 /// Git, asked Yard Client's questions.
@@ -261,6 +276,53 @@ impl YardGit {
     /// git fails or cannot be run.
     pub fn is_remote(&self, dir: &Path, name: &str) -> Result<bool, YardStoreError> {
         Ok(self.config(dir, &format!("remote.{name}.url"))?.is_some())
+    }
+
+    /// The repository's worktrees, the main one first.
+    ///
+    /// # Errors
+    ///
+    /// `dir` is in no repository, or git fails or cannot be run.
+    pub fn worktrees(&self, dir: &Path) -> Result<Vec<Worktree>, YardStoreError> {
+        let printed = succeeded(&WORKTREE_LIST, self.run(dir, &WORKTREE_LIST)?)?;
+        let text = String::from_utf8_lossy(&printed);
+        Ok(text
+            .split("\n\n")
+            .filter_map(|entry| {
+                let mut lines = entry.lines();
+                let path = lines.next()?.strip_prefix("worktree ")?;
+                let branch = lines.find_map(|line| line.strip_prefix("branch refs/heads/"));
+                Some(Worktree {
+                    tree: PathBuf::from(path),
+                    branch: branch.map(str::to_owned),
+                })
+            })
+            .collect())
+    }
+
+    /// The full id of the commit the worktree's head names: none before its first commit.
+    ///
+    /// # Errors
+    ///
+    /// `dir` is in no repository, or git fails or cannot be run.
+    pub fn head(&self, dir: &Path) -> Result<Option<String>, YardStoreError> {
+        let output = self.run(dir, &HEAD_COMMIT)?;
+        Ok(if_found(&HEAD_COMMIT, output)?.map(|stdout| first_line(&stdout)))
+    }
+
+    /// The full id of the commit where the worktree's head left the local branch `base`, never its
+    /// remote-tracking branch: none where `base` names no local branch, or shares no history with
+    /// the head.
+    ///
+    /// # Errors
+    ///
+    /// git fails or cannot be run.
+    pub fn merge_base(&self, dir: &Path, base: &str) -> Result<Option<String>, YardStoreError> {
+        let local = format!("refs/heads/{base}");
+        Ok(match merge_base(&self.git, dir, &local)? {
+            Some(MergeBase::Commit(commit)) => Some(commit),
+            Some(MergeBase::Unrelated) | None => None,
+        })
     }
 }
 

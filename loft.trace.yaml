@@ -26401,7 +26401,7 @@ links:
         name: "the_simulator_answers_each_scenario_as_the_contract_requires"
         body: 666c2c7cff34fc55989bdf1871db5991cfec46cf2c4e6a94980a8aa404a50485
   - node: 01a21406-1006-7412-b332-118c4411a2ca
-    reviewed: f64643e045f7d5cb31d069854f733bcf4a32df0a72b1a80a119618b56e74f4d9
+    reviewed: b575b3063e013db98c74cf4342aa6fdd3c6e970998480f029c5ea1767f68cee0
     tests:
       - file: "crates/loft-cli/tests/yard/connected/server_contract.rs"
         name: "the_simulator_answers_each_scenario_as_the_contract_requires"
@@ -26414,7 +26414,10 @@ links:
         body: aa255800e3706e7291aabcb550d34f908ea5613e47299b06b264bd9d7eccd6fc
       - file: "crates/loft-cli/tests/yard/connected/server_scenarios.rs"
         name: "a_record_that_lacks_a_field_of_its_kind_is_refused_and_one_that_holds_them_all_is_stored"
-        body: 7dcca230fa3e93bbfa9f8a05533e6db7e1bcf90df4de8083a4b15274e1187518
+        body: c654807d75ed34755ec9ab6d2ba9399f14969a4444741b03b10349ba512d569b
+      - file: "crates/loft-cli/tests/yard/connected/server_scenarios.rs"
+        name: "a_version_of_git_yaml_is_stored_by_its_key_and_one_without_contents_is_refused"
+        body: a55976202e7cfb69e21d6bd03d6116e0da4f3251db3dd24f690c41d541cc6d96
   - node: 01a27e7b-9a7c-70f9-a001-0ad496802ed8
     reviewed: 5d9130cb3714441fb375d2bb21e6787d7e0127ceccd78d766377b6ae797ef57f
     tests:
@@ -26424,8 +26427,29 @@ links:
       - file: "crates/loft-cli/tests/yard/connected/server_contract.rs"
         name: "the_simulator_answers_each_scenario_as_the_contract_requires"
         body: 666c2c7cff34fc55989bdf1871db5991cfec46cf2c4e6a94980a8aa404a50485
+  - node: 01a27faa-6a6d-77ca-8132-426d4b4f6486
+    reviewed: ad2768504487db1514bb6296869a0b97b65c38b5d9dcd3b2e016243a4bbda661
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/server_scenarios.rs"
+        name: "a_version_of_git_yaml_is_stored_by_its_key_and_one_without_contents_is_refused"
+        body: a55976202e7cfb69e21d6bd03d6116e0da4f3251db3dd24f690c41d541cc6d96
+      - file: "crates/loft-cli/tests/yard/connected/server_contract.rs"
+        name: "the_simulator_answers_each_scenario_as_the_contract_requires"
+        body: 666c2c7cff34fc55989bdf1871db5991cfec46cf2c4e6a94980a8aa404a50485
+  - node: 01a28a33-bcf0-7732-8188-8665d39e096e
+    reviewed: 1504293c0dd1d78a52db26938198e87592ba2e41d893b1f41671b1bd42ded7ca
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/server_contract.rs"
+        name: "the_simulator_answers_each_scenario_as_the_contract_requires"
+        body: 666c2c7cff34fc55989bdf1871db5991cfec46cf2c4e6a94980a8aa404a50485
+  - node: 01a28a4f-e6ed-7132-ae7f-ce991c491277
+    reviewed: ee231bbcd688a7cabaa363ed311be8cb1b37d980470516e21c6ff8c6fcd28251
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/server_contract.rs"
+        name: "the_simulator_answers_each_scenario_as_the_contract_requires"
+        body: 666c2c7cff34fc55989bdf1871db5991cfec46cf2c4e6a94980a8aa404a50485
   - node: 01a27e7b-9a7c-70f9-a001-0ad5d6389f88
-    reviewed: d3be39f57aa0d6d4185279706d1243ae80de45ec2e4c5793b81a5dc8134f4611
+    reviewed: 6e97075504778d521fb0e93ad6b299d7fca8381fd89b3508dfcdf2f87fc75bc8
     tests:
       - file: "crates/loft-cli/tests/yard/connected/server_scenarios.rs"
         name: "a_record_of_a_kind_the_simulator_does_not_know_is_put_off_and_not_stored"
@@ -28581,28 +28605,28 @@ links:
   - node: 01a177f9-8294-77e4-aa6e-7061e2a58d45
     reviewed: b29031d6e1c64a703638403640f94ec466e5e01235de153bdace3b2059f474c0
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_shared_yard_workflow_names_no_host_or_native_tool"
         body: 83b4e93a652442800c5850965853e1ba4e8e45a557b266cc4212955b64d5303a
   - node: 01a177f9-8294-77e4-aa6e-7062ff87c95e
     reviewed: 399bbfed3230352b3d13c77a3922077b1b10144bbd9079027b62b52f66a60b91
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_claude_yard_adaptation_holds_the_native_tools_dialogs_tasks_and_planning"
         body: 0babd9ef1bc3d760a864d1dba1d22d605b0d88d442d7e6fd73aadb7c9fd6347c
   - node: 01a177f9-8294-77e4-aa6e-7063a3a5f1a5
     reviewed: ccdc1b39926d0e04c6df1bbedc857f7b3fdeeab50769adc89d94defaa4caf876
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_md_is_at_most_500_lines_beside_its_references_and_names_itself_alone"
         body: 8e0014b16e8d668c5bb0455911d58d530840de77ee4c77a181e5132af1f4d137
   - node: 01a177f9-8294-77e4-aa6e-7064fd177e6d
     reviewed: 7d50a000b94b285c708139c31db7bbf9d1c28922e9abfc0eb84650462a75737c
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_committed_yard_package_opens_with_the_shared_source_and_ends_with_its_claude_adaptation"
         body: 87b9d71092b1b35a36ad872e0516b9b0e88a5ca5a3db49a3c4e3343024375dd2
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "yard_is_packaged_for_each_adapter_but_not_installed_as_a_standalone_skill"
         body: 84795bcf4521ab0996adff173da409e9c66644765160686bda092166947d8bb2
       - file: "crates/loft-cli/tests/project/plugins/mod.rs"
@@ -29570,7 +29594,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: c8c4b9bed0947e1fad478c438b65f0936d8ebfad6de670ebf6f4def507c1de56
+        body: 8195843606af71d4c253208fb65e42bcf8a333561ec80323bbf0721f24968c89
   - node: 01a17989-a8b9-74b1-9049-07443fdd010e
     reviewed: cb64361c8ed7d4ba1bd954c0cc5d7aab4b7c55d5609cb4e989cf4d1bc260b592
     tests:
@@ -31127,7 +31151,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/read.rs"
         name: "the_result_gives_yard_log_s_key_and_its_current_revision"
-        body: ba38892a50c9d432e0abda5149008092f4b43d1e080617cb95fb2de5011a7b17
+        body: 2f6ff43133f7702b890b35d8a7cf3f82b9dcb2f5c52e1e8c08476cbb4390e9c2
   - node: 01a1646f-546e-76cb-8b4f-f24903927c6a
     reviewed: c3cbe70279966a58024edf02dcb634e814988d944ba159cfc962960ab4d26717
     tests:
@@ -31895,7 +31919,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/commands/write/tests.rs"
         name: "a_prepared_batch_reads_its_write_time_only_when_it_is_applied"
-        body: d4a9e70357c85d67fe58b474ee9acec15e37515eb673c688aace7733a0faf643
+        body: 328f733d0ea288ed8239196882ce3f56fe3566189fedbeacdd8f346dbc8b817c
   - node: 01a1646f-546e-76cb-8b4f-f299aab73ba1
     reviewed: d597993e5bd5c4a2d46fe584179f3b1baf50420100152bc7b2012f18d887a470
     tests:
@@ -31979,7 +32003,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/format/merge_contract.rs"
         name: "stages_added_on_each_clone_are_each_in_a_file_of_its_own_and_kept_base_first"
-        body: fc5087449234099016e5bff11d55124b2011f3c0fe178c49ee305a4cb230543f
+        body: 4bc60616b31e6b59bf9d20e3b08412d3e04e7b6c26a71b00e9ca56e803168259
       - file: "crates/yardlog/tests/merge/mod.rs"
         name: "stages_keep_the_base_s_order_followed_by_each_copy_s_new_ones"
         body: f3b1262cca18ad5da2ec0f32a6ffe52e9001a0698edf12bcef81ca42a1715b47
@@ -32088,6 +32112,12 @@ links:
       - file: "crates/yardlog/tests/merge/mod.rs"
         name: "yard_logs_opened_apart_join_under_the_earlier_key"
         body: e35ece738cf5d2f72ba75461f0bca0922dcd011aeb440da418f36d61815a899d
+  - node: 01a288ff-9939-705b-aa7c-fa74588cd971
+    reviewed: e3faa86c38d1902d4ae938e40ffe1b79a7b4383b023fbf1f7de8c2e20d06f2a8
+    tests:
+      - file: "crates/yardlog/tests/files/parent.rs"
+        name: "yard_logs_opened_apart_keep_the_base_and_the_parent_of_the_earlier"
+        body: f422a6c4077d357eba7894d52a78116c6b75a5692a6d8818924188e164a0c296
   - node: 01a1646f-546d-7042-befd-eba945a594e1
     reviewed: 6b646b2c5895e17db570291000b1b1c7b128ca03526a07e50da33d2ae2d01b24
     tests:
@@ -32183,7 +32213,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/branch.rs"
         name: "yard_log_removed_while_it_is_settled_is_found_absent"
-        body: 0b2a1530ace9cedf20f6431bcd317ac8c1a269bdc66befd14a4160ca221df748
+        body: e2866a9b2155297ce94179364216b3fd67acbadb158c6878597724b407fdbb5e
   - node: 01a1647b-208d-7169-85c8-9a56a7391c0f
     reviewed: 13785e31adc7520c6e52269ab3e2262a4a00d79353016b37e42e2a3ace113f59
     tests:
@@ -32235,6 +32265,39 @@ links:
       - file: "crates/yardlog/tests/merge/session_files.rs"
         name: "of_two_copies_whose_last_events_ended_at_one_time_this_copy_is_taken"
         body: ca23044083cc60d060a5ed98a209ad6d65ddb3df990e4b881f76ad6a3c2e0911
+  - node: 01a27faa-6a6f-7318-bcf5-2eff632e78a2
+    reviewed: d67c75ae40391c96f33828e69c862dbe3dba516914fc26fe6df6f52e81c9e0ab
+    tests:
+      - file: "crates/yardlog/tests/merge/position_files.rs"
+        name: "the_copy_saved_later_is_taken"
+        body: b3a10431663d9326b49dfc6b4e32b5fc2802cd726a3fa56c720a0491717de3bf
+      - file: "crates/yardlog/tests/merge/position_files.rs"
+        name: "of_two_copies_saved_at_one_time_this_copy_is_taken"
+        body: 546b59025224ef3b1bf144c9821ec87afc0ec76f0498e1951ae17fef216bc7c9
+      - file: "crates/loft-cli/tests/yard/format/merge_contract.rs"
+        name: "the_branch_s_position_saved_later_is_taken_whole_and_gives_no_conflict"
+        body: 7ad091af2e7d24f263ac88a3e85ea62eef680e357adfa409ea8bd6f3d667f4b4
+  - node: 01a27faa-6a6f-7318-bcf5-2f00556e672c
+    reviewed: fec2ae73716eade2af2ed68dc672a135d0b8dab959cd20e56e3ba38c0f9473a6
+    tests:
+      - file: "crates/yardlog/tests/merge/position_files.rs"
+        name: "the_copy_saved_later_is_taken"
+        body: b3a10431663d9326b49dfc6b4e32b5fc2802cd726a3fa56c720a0491717de3bf
+      - file: "crates/loft-cli/tests/yard/format/merge_contract.rs"
+        name: "the_branch_s_position_saved_later_is_taken_whole_and_gives_no_conflict"
+        body: 7ad091af2e7d24f263ac88a3e85ea62eef680e357adfa409ea8bd6f3d667f4b4
+  - node: 01a27faa-6a6f-7318-bcf5-2f01ebf3513a
+    reviewed: bd39c71d3ac24b63e4661cd9f7bafb86a55270d3f86c17a6a320e38b460c33fe
+    tests:
+      - file: "crates/yardlog/tests/merge/position_files.rs"
+        name: "of_two_copies_saved_at_one_time_this_copy_is_taken"
+        body: 546b59025224ef3b1bf144c9821ec87afc0ec76f0498e1951ae17fef216bc7c9
+  - node: 01a27faa-6a6f-7318-bcf5-2f02bd9ad610
+    reviewed: 48fd284ced4d98c2fe5b33239e93a2bda457db2526e3f4513066445f224c8f40
+    tests:
+      - file: "crates/loft-cli/tests/yard/format/merge_contract.rs"
+        name: "the_branch_s_position_saved_later_is_taken_whole_and_gives_no_conflict"
+        body: 7ad091af2e7d24f263ac88a3e85ea62eef680e357adfa409ea8bd6f3d667f4b4
   - node: 01a1646f-546d-7042-befd-ebafc6010906
     reviewed: dbc04b872804e41e9fbba89275da1d265b485223c40b5d422c19a480cd146cdc
     tests:
@@ -32244,12 +32307,21 @@ links:
       - file: "crates/yardlog/tests/merge/mod.rs"
         name: "a_copy_that_does_not_read_as_yardlog_fails_the_merge_naming_it"
         body: 0abfa9a288aaca3801d827fdf00ed2aa87e137732322045d96f774d8b8c2207f
+      - file: "crates/yardlog/tests/merge/position_files.rs"
+        name: "a_copy_that_does_not_read_fails_the_merge_naming_it"
+        body: 373eb2e536b002792f682eb9ee09d1d4a52ff90f6d4b63afff11d0eb81812902
   - node: 01a1646f-546d-7042-befd-ebb0804ba272
     reviewed: ad65862899318e099892a6fc190a490402205d0066093bc1f8ebbefae7237ca9
     tests:
       - file: "crates/loft-cli/tests/yard/format/merge_driver.rs"
         name: "a_copy_that_does_not_read_as_yardlog_writes_nothing_and_exits_1_naming_the_copy_and_where"
         body: 087e310ed1c21d822da547c7550e223d4cef42cd18a9324472165df310167bf5
+  - node: 01a28946-8d6c-7209-8e65-ceadbc03dff6
+    reviewed: 43d67a960d88ee951a7914b7dec8b159990716b7ecedac70763910fcbaadc448
+    tests:
+      - file: "crates/yardlog/tests/merge/position_files.rs"
+        name: "a_copy_of_a_format_this_loft_does_not_know_fails_the_merge_naming_it"
+        body: 12b04c8760e6aaace344edb1c588ac9dd269b745b58c771bf42c94f01854a01e
   - node: 01a1646f-546d-7042-befd-ebb3548bbe84
     reviewed: 5527bbef917beb88ed711d6e6f5daad70fe388b484bf3ea3d3144a3645381496
     tests:
@@ -32344,7 +32416,7 @@ links:
         name: "a_reference_to_a_key_yard_log_does_not_hold_is_refused_at_its_line"
         body: 5875b18d248a96f28c17cc83fcb997944cafc0cc3c6b618ca05beae21fd24205
   - node: 01a1646f-546d-7042-befd-ebc9da3f340f
-    reviewed: 2b4e7435bd280b1c58f80df06959cc4608facf4778cb95ddc1b11a04bde4e785
+    reviewed: fe9b3b9a6198d8e0e8062a650497568347e99b52784213f5e84ba5c997da0808
     tests:
       - file: "crates/yardlog/tests/files/mod.rs"
         name: "the_root_records_the_base_branch_yard_log_is_merged_into_and_reads_it_back"
@@ -32354,7 +32426,10 @@ links:
         body: c77cf56a15564280fe3c1271a4ddac4388911fa4de671e3b0cefd50e8868bc2e
       - file: "crates/yardlog/tests/files/mod.rs"
         name: "the_root_names_the_format_the_key_the_branch_the_revision_and_the_stages_by_key"
-        body: abdcdbc1084054abdde4070a0c93f50c7c6978a8044a829809b04ce7e70c3368
+        body: 178dd95101efafc2f9978707c9fb389e1d9b3eb7c722bbe539d0ec0dd2f7237b
+      - file: "crates/yardlog/tests/files/parent.rs"
+        name: "a_wave_s_parent_is_written_after_its_base_and_reads_back"
+        body: c730565f06e613868663bc56f4cd4e14253ef46e7d5ed8bd628f9ffc3248aa92
   - node: 01a1646f-546d-7042-befd-ebca09d739e6
     reviewed: f9343e87924d03c0aedc91c778453cfcc1e97c1d9e5e80ad61675bc01a96b69c
     tests:
@@ -32363,7 +32438,7 @@ links:
         body: 0f3a90455df7982026fa98b7b8c0ef45c7db7863b56e2f2edb72abd18baa6d44
       - file: "crates/yardlog-store/tests/files.rs"
         name: "yard_log_is_a_root_and_one_file_for_each_stage_named_by_its_key"
-        body: 89d08e27c31d2553f5b3bfd2e5d80ca8f43dd011c420631c5e789500338e6922
+        body: 6b51e87151ba93ce5ed5e52a84d002e750e448968262b7e08449e1d68ccedb0a
   - node: 01a1649f-62f0-7320-902c-7d8bb078f994
     reviewed: 719002b2e5cb5d59ec48f46c164da8768e49768be1c4ff9c4dfdf17b1d03cb6a
     tests:
@@ -32389,7 +32464,7 @@ links:
         name: "writing_yard_log_that_has_not_changed_leaves_its_bytes_as_they_were"
         body: 06a9c43254f59c2f1ebd4bba2fc93c8498a7cb2976c4e0f2dcb0029e1ff49f12
   - node: 01a1646f-546d-7042-befd-ebce62c22acb
-    reviewed: a68ffe5841d89036ec86fcf4efd6647e03fdda5f62f44743dc45abcdbb5dc596
+    reviewed: db6f6b6a178081c31e6b379de5280eacf1de1d564e5a673a410d979089b03a21
     tests:
       - file: "crates/yardlog-store/tests/session_files.rs"
         name: "each_write_of_yard_log_saves_the_live_copies_that_differ_into_its_folder"
@@ -32400,6 +32475,9 @@ links:
       - file: "crates/yardlog-store/tests/files.rs"
         name: "a_change_to_one_block_rewrites_only_its_stage_s_file_and_the_root"
         body: 3a267f00746e1323255be9cd8bf16f23ae8976137a970cae3548032aba507f8e
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "a_write_that_finds_the_position_git_yaml_holds_rewrites_only_the_files_of_its_change"
+        body: bad011bdc8cf228f1e1d03e2eef4f2041c8eb7ea1e0ef541da316ca5693038b9
   - node: 01a1646f-546d-7042-befd-ebcf584141d9
     reviewed: 44a2bcfcad6d89b716972003e70d827ac04381a208c935ffe9c3ac2c5880da2e
     tests:
@@ -32483,7 +32561,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/serve/lifetime.rs"
         name: "server_json_gives_the_port_process_id_version_formats_and_addresses"
-        body: 320fd4c376098a847e682dbe4b944d61784be121a6ab46ee437c1b34d4e8dc36
+        body: 55a90af7ece9e46af19d9a7d9795a19ddefeb93883e8819d212258e2618a926c
   - node: 01a1646f-546e-76cb-8b4f-f1e9d5f6fcfc
     reviewed: 4cd69031bf389b679df8939f732d10e643f90cf0f48282eede919cb4d0bc968e
     tests:
@@ -32613,6 +32691,156 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/timeline.test.js"
         name: "Yard Log that does not read shows its errors, with their files and lines, in place of its stages"
         body: 0e459a00af8a884ee4827ed030a20c234ef356bde5c683a41dbf8f263c175b7c
+  - node: 01a27faa-6a6f-7318-bcf5-2eed6bd428d4
+    reviewed: fec8ec76c816e52035ea57e4604f00ddf37f5726c870356d2e0fb3dc892b3878
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "the_write_that_opens_yard_log_on_a_branch_with_a_commit_saves_its_git_yaml"
+        body: af8af658e16ae725153e4fef26d411962437a6c3ee3e64c8fc46a80c8460cf6e
+  - node: 01a27fb7-886a-720a-9805-6e7f5be2f745
+    reviewed: 647dee4cae05a393892d225a0153430f63310268a33c2561b472d9f0df380df7
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "a_write_on_a_branch_with_no_commit_yet_saves_no_git_yaml"
+        body: 0002dec483478a17dd1597d198be7e456063db99e32c5f2da1293885e4f4851b
+      - file: "crates/loft-cli/tests/yard/format/position.rs"
+        name: "a_write_saves_git_yaml_once_the_branch_has_a_commit"
+        body: 7694eb3fbe0af9bf348e7bbf807227ba2bf4190800b5bb82acf9022787fd0ecf
+  - node: 01a27faa-6a6f-7318-bcf5-2eee25725353
+    reviewed: 8aa046ad883c5668e88620f2c929283ca9d9e43179a7c2004cfec23762d7b5a3
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "a_write_after_a_commit_on_the_branch_saves_git_yaml_with_the_new_head"
+        body: 27392ac7ac8b5c7f536ac6242b48af88e07b7125349c3b91f89e3bc4fd5bc983
+      - file: "crates/loft-cli/tests/yard/format/position.rs"
+        name: "a_write_saves_git_yaml_once_the_branch_has_a_commit"
+        body: 7694eb3fbe0af9bf348e7bbf807227ba2bf4190800b5bb82acf9022787fd0ecf
+  - node: 01a27faa-6a6f-7318-bcf5-2eef70fbf70a
+    reviewed: 069d30951c8b30c6037c94c800e2cb07b7205ca2a504f4cd351eac4d95ee18d9
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "a_write_after_a_rebase_onto_a_newer_base_saves_the_new_head_and_merge_base"
+        body: 0a2c2c1a2891289b53f698466168ff0194e1adfc73a821c19b78fab5fb380ca3
+  - node: 01a27faa-6a6f-7318-bcf5-2ef0a0880b21
+    reviewed: 762606ffbc9a5b36a351cdb136a5b1c3e8c9679f4868f898aaac82b1e67eb811
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "a_write_that_finds_the_position_git_yaml_holds_rewrites_only_the_files_of_its_change"
+        body: bad011bdc8cf228f1e1d03e2eef4f2041c8eb7ea1e0ef541da316ca5693038b9
+  - node: 01a27faa-6a6f-7318-bcf5-2ef9f5f79f32
+    reviewed: 922f88129c711965ac344c1794c1fc2268b14f0fb2b9d777f444f6a2a266d3a9
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "a_write_that_finds_the_position_git_yaml_holds_rewrites_only_the_files_of_its_change"
+        body: bad011bdc8cf228f1e1d03e2eef4f2041c8eb7ea1e0ef541da316ca5693038b9
+  - node: 01a28946-8d6c-7209-8e65-cea8590483b2
+    reviewed: d04e2e4b2a268aaa7701fa4bb8d73b6bb08ff441519255884ca882c897041f57
+    tests:
+      - file: "crates/loft-cli/tests/yard/format/position.rs"
+        name: "a_write_saves_git_yaml_once_the_branch_has_a_commit"
+        body: 7694eb3fbe0af9bf348e7bbf807227ba2bf4190800b5bb82acf9022787fd0ecf
+  - node: 01a28946-8d6c-7209-8e65-cea9aaa0193e
+    reviewed: 93123c27badf7384049220363542b97d3d9d8cef0c481be67ec27f5f882e93e6
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "a_git_yaml_that_does_not_read_is_saved_over_with_the_position"
+        body: 75d4fdeccab0926f145d048da438a72f0848fe9a43c0eb3efa2cf133ace8e524
+  - node: 01a28946-8d6c-7209-8e65-ceaac5bad3a1
+    reviewed: 5e0ccf66c04bc1473361c06dffdb007ec1caf54e2c10f85bc080bbd516549b2d
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "a_write_that_finds_the_position_git_yaml_holds_rewrites_only_the_files_of_its_change"
+        body: bad011bdc8cf228f1e1d03e2eef4f2041c8eb7ea1e0ef541da316ca5693038b9
+  - node: 01a27faa-6a6f-7318-bcf5-2ef1dac89b79
+    reviewed: 1171e50153f5242697f5d3416bf1bc96f1889b70d8142c79e1a6d1b4171fba9b
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "closing_yard_log_saves_git_yaml_where_the_position_has_changed"
+        body: fb2b172283cf4cbd3d23a168339838e58c39d2c0843958adc98a0c42e05fd1f9
+  - node: 01a27faa-6a6f-7318-bcf5-2ef28386864b
+    reviewed: 605385f36457ec364f3f557f2dcb4ef44e3df87d2246c5e73b842321fe5532c5
+    tests:
+      - file: "crates/yardlog-store/tests/position/sent.rs"
+        name: "a_write_while_connected_mode_is_off_saves_git_yaml_and_puts_no_entry"
+        body: 6ee15d20474019b34fa1f7ff158d4b07a7ac03d0df42fc96333cff0e488718de
+      - file: "crates/yardlog-store/tests/position/sent.rs"
+        name: "a_write_that_saves_git_yaml_puts_one_entry_holding_the_file"
+        body: 4d5872ea6383143d032cbc612c7721fd4a4e02f2a15a21bca43e1740863355be
+  - node: 01a27faa-6a6f-7318-bcf5-2ef359fd8f26
+    reviewed: 2dcf79506deb73180b35305b622ce8c71efaf41dc138c1ff38d51923c0746d76
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "a_write_into_the_yard_log_of_a_branch_the_worktree_is_not_on_leaves_its_git_yaml"
+        body: 669b04f07d7cc5a323fddab8d26f4d78d36e0abcc06ea944db3aef5daf96b2c4
+      - file: "crates/loft-cli/tests/yard/format/position.rs"
+        name: "a_publish_recorded_into_a_merged_branch_s_yard_log_leaves_its_git_yaml"
+        body: 5627dafa47d142ee1f28d0d0fbdf30098257f9d2e3d5e6e9d1de1c85b3835775
+  - node: 01a27faa-6a6f-7318-bcf5-2ef4d8dd24a6
+    reviewed: 8bd81ec71c5455faae8385b9a86f725d44154ee0d6294408f7e276b85bd31ca1
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "a_git_yaml_of_a_format_this_loft_does_not_write_is_left_as_it_is"
+        body: c7c487964865d9c3a0ce1eb6e9f7d74a14e2e4c23dd4d9b7f634e60fb4765678
+  - node: 01a288bf-b64b-7065-af48-82c1d8abdb5a
+    reviewed: f1158e3a8f7661641dfd8fcc51da42232b63d52f9dc732b1739ce4a61e44d23f
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "a_write_that_records_no_act_saves_no_git_yaml"
+        body: 155723526d17fed0bdcd03d527822db242202358452a81f2e661066c7effa16c
+  - node: 01a27faa-6a6f-7318-bcf5-2ef6b756ea0f
+    reviewed: ae9480bc6961748145b78bc112c1c64e41a07b0efc1fee929c5ee2f366f73969
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "the_write_that_opens_yard_log_on_a_branch_with_a_commit_saves_its_git_yaml"
+        body: af8af658e16ae725153e4fef26d411962437a6c3ee3e64c8fc46a80c8460cf6e
+      - file: "crates/yardlog-store/tests/position/git.rs"
+        name: "the_store_learns_the_same_head_and_merge_base_from_the_simulator_and_real_git"
+        body: 34a562ee80c6501aed6a86b744d0244ac7e78a13cffc6ebedd93ec20a32be3da
+  - node: 01a27faa-6a6f-7318-bcf5-2ef8519fd554
+    reviewed: 229ba010e5db932d54e57038a8d8f6ddc771aeb6d06909f15babfe32e1919850
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "a_base_that_names_nothing_or_shares_no_history_gives_a_null_merge_base"
+        body: 0585ef3d9c6fd698b7936958c0a6a7c2568fb974bff4e30df09dc9a233b8c3f0
+      - file: "crates/yardlog-store/tests/position/git.rs"
+        name: "the_merge_base_is_taken_against_the_local_branch_never_a_remote_tracking_one"
+        body: 573828c14a236aaf6cd3b7b61c0445d44cd1db0373761d4ee9917b2c14f45722
+  - node: 01a28946-8d6c-7209-8e65-ceab096900d3
+    reviewed: d8ad47648fde13f0f41c19db146574948d93eb5c7cb916285e8d705ea3683481
+    tests:
+      - file: "crates/yardlog/tests/position.rs"
+        name: "the_file_holds_only_the_format_branch_head_base_merge_base_and_time_in_that_order"
+        body: 25104eb6890385840376d5aa6e3a5084653dd8a4bc9809573e9bf5b1ef77dbaa
+  - node: 01a288bf-b64b-7065-af48-82c251e4ede4
+    reviewed: 43c39daaf48559f282f7cac6e11d6aa071d53109a784f0569a469dd58de851ab
+    tests:
+      - file: "crates/yardlog-store/tests/position/git.rs"
+        name: "the_merge_base_is_taken_against_the_local_branch_never_a_remote_tracking_one"
+        body: 573828c14a236aaf6cd3b7b61c0445d44cd1db0373761d4ee9917b2c14f45722
+  - node: 01a27faa-6a6f-7318-bcf5-2efaeaeba146
+    reviewed: fbdc38dc8d45039c7dded6afb15b72f621e44bda4a9bff5b7422723763c3812d
+    tests:
+      - file: "crates/yardlog/tests/position.rs"
+        name: "the_file_holds_only_the_format_branch_head_base_merge_base_and_time_in_that_order"
+        body: 25104eb6890385840376d5aa6e3a5084653dd8a4bc9809573e9bf5b1ef77dbaa
+  - node: 01a27faa-6a6f-7318-bcf5-2efcd2609dba
+    reviewed: 28ca6f6513de59e247191b754405e3315a34590acda5f308c6013b1d348ef95e
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "where_git_fails_the_write_is_saved_and_git_yaml_left_as_it_is"
+        body: b3ce3e19887853d5c7addb5f116a88f9be75682427b1efbad7f8e65d8c810d7f
+  - node: 01a28946-8d6c-7209-8e65-ceacb2a60cfe
+    reviewed: 8651968491a210ddd13f757ef9692f9fa165ae750a19d45b99800905c9d0ed34
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "where_git_fails_the_write_is_saved_and_git_yaml_left_as_it_is"
+        body: b3ce3e19887853d5c7addb5f116a88f9be75682427b1efbad7f8e65d8c810d7f
+  - node: 01a27faa-6a6f-7318-bcf5-2efd2c89de27
+    reviewed: 8b21cefc46b2ad2cde47cecdc5c65d1950ff5dc8a47b77ec31f39d7034b24dc6
+    tests:
+      - file: "crates/loft-cli/tests/yard/format/position.rs"
+        name: "where_git_fails_to_say_where_the_branch_stands_the_write_succeeds_as_it_would"
+        body: e00a1f4bb2069ef0d4c53b91ba0741b8debba0d82d9ab0f44470ed489d193648
   - node: 01a1646f-546c-7521-9643-bbc929ff388e
     reviewed: 1289e7644988b8aa477b4088e7606ef0e2abdce0ee3a6728c290e45bbf3707d7
     tests:
@@ -34932,6 +35160,126 @@ links:
       - file: "crates/loft-cli/tests/yard/agents/working_tree.rs"
         name: "a_worktree_that_no_longer_exists_is_never_a_working_tree_and_is_dropped_from_the_record"
         body: c86b90bba84e5b1f56539961178cbef8e834b1f70c7613b65e9f60b70eda7013
+  - node: 01a288ff-9939-705b-aa7c-fa5967f239cf
+    reviewed: 394193836d6a4ffde7ec4a56cd8bad93812a758f429d698546931887d391a0ce
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "a_wave_opened_with_parent_records_the_parent_and_takes_the_parent_s_branch_as_its_base"
+        body: 56f68ed09a020a99b929a43d391f10c218b40110984b9f10b2726008fc17a041
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "the_parent_s_yard_log_is_found_under_the_wave_s_own_yard_folder_where_no_worktree_is_on_its_branch"
+        body: e974aee46bfe6be860fc49d84b5d1dfb606966aaf7145154b1a1c4d8c1a6c885
+  - node: 01a288ff-9939-705b-aa7c-fa5af94e73b6
+    reviewed: 4546b4ffffc5f993d0c52d2c91227659b8236352475e9c402b7d4a29aaadde13
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "a_wave_opened_with_parent_records_the_parent_and_takes_the_parent_s_branch_as_its_base"
+        body: 56f68ed09a020a99b929a43d391f10c218b40110984b9f10b2726008fc17a041
+      - file: "crates/loft-cli/src/yard/commands/write/parent.rs"
+        name: "a_wave_opened_with_its_parent_takes_the_parent_s_branch_as_its_base_whatever_was_read_first"
+        body: 2bbae26406c9422c21dde9396e2202d6aff5b268e4234758b53433907c778780
+  - node: 01a28946-8d6c-7209-8e65-cea4d9ddbf31
+    reviewed: fff7fb5a2c790c331a0cfbd32063bcec886bb55f03b195153e0cd2ab008a7cd7
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "parent_and_base_are_not_given_together"
+        body: 693c59db2c173e39f901b35e4c5a6128a81d921f0f98c5e561479024a4c15ee9
+  - node: 01a288ff-9939-705b-aa7c-fa5b7a1dad88
+    reviewed: 8050289da1eba804a07bb4dfb874971cbda0005a2d78b87a796349f56440c29c
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "a_wave_opened_without_parent_records_no_parent"
+        body: 6add6a62dadd51e9be13219f36dd6b1ea6de5c524fddc9dfbaa11e5b8106ce48
+  - node: 01a288ff-9939-705b-aa7c-fa5c88e463aa
+    reviewed: f37d55526ab37c052cc48116d3d59d305e042a38311fdcbd2c6b55d005b0dd66
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "a_wave_opened_with_parent_records_the_parent_and_takes_the_parent_s_branch_as_its_base"
+        body: 56f68ed09a020a99b929a43d391f10c218b40110984b9f10b2726008fc17a041
+  - node: 01a288ff-9939-705b-aa7c-fa5e4a67af38
+    reviewed: 356800d49bf2b5019ec73c0b980a35b95d65dcc16de1a702f2533cefd6fa8f80
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "a_parent_given_to_a_write_to_an_open_yard_log_is_refused_and_writes_nothing"
+        body: 0b29ec07acc613b1a7cf32d1ff1befa9fa60f1376097916439243321816307eb
+  - node: 01a289dc-c3f5-7356-a7da-e4e04aa9b63f
+    reviewed: 1ed8a7c5737669340a3173306a88874d97864abb47fe5f87109227d15c987c26
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "a_parent_given_to_a_write_to_an_open_yard_log_is_refused_and_writes_nothing"
+        body: 0b29ec07acc613b1a7cf32d1ff1befa9fa60f1376097916439243321816307eb
+  - node: 01a288ff-9939-705b-aa7c-fa5fc95f7a86
+    reviewed: 76a92b540d91d695318f5b1b40d458b29d311f660e4be38884f14e9570c264c9
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "a_parent_whose_branch_has_no_yard_log_or_no_such_stage_is_refused_naming_it"
+        body: 1c4ec43d8bd64cbfd5a68f8c091436fb860a8996f04adcf975962b8ff6fa55aa
+  - node: 01a288ff-9939-705b-aa7c-fa60f35a0762
+    reviewed: 630c9abb5ef076d25f85f559bd97c4aeac7bb5d15170592bd78c32046a20535d
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "a_parent_whose_branch_has_no_yard_log_or_no_such_stage_is_refused_naming_it"
+        body: 1c4ec43d8bd64cbfd5a68f8c091436fb860a8996f04adcf975962b8ff6fa55aa
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "a_parent_whose_yard_log_is_closed_is_refused"
+        body: a9986cbda3b54525c720a8a21230915273c5afeabb614310dd54c7728f3d4cbe
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "a_parent_naming_the_write_s_own_branch_is_refused_without_waiting_on_its_own_lock"
+        body: e8cc3d5b7de3708b113dde607300ba1b620fac0f3f466c79257135e2d846a588
+  - node: 01a2987b-137f-7492-8317-9455bf54edab
+    reviewed: be739238e7f6b341940790a448d2237cbf5c008c7c23150b62276904d04c2952
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "a_parent_whose_yard_log_the_merge_closed_is_refused_and_opens_no_wave_yard_log"
+        body: d2094dbb4729fdaab879eddc4d92473c6510e9d4826d54649e94f64c461023c1
+  - node: 01a289dc-c3f5-7356-a7da-e4e175abba5b
+    reviewed: 8d2db9d96c3166ab3999acc5559059991e977a45726e5c45b5048782666311c2
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "a_parent_whose_yard_log_cannot_be_read_or_is_newer_is_refused_naming_it"
+        body: 8a427f8a43654378a09e75bc7fff13b8944c902503cc7a198249712b0050d08c
+  - node: 01a288ff-9939-705b-aa7c-fa61aa555ac8
+    reviewed: 5fcdd4d9ffdc8504f0fb6295ac82278a2b938f17a61dd492ad32dc355a19cc94
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "a_parent_given_to_a_write_to_an_open_yard_log_is_refused_and_writes_nothing"
+        body: 0b29ec07acc613b1a7cf32d1ff1befa9fa60f1376097916439243321816307eb
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "a_parent_whose_branch_has_no_yard_log_or_no_such_stage_is_refused_naming_it"
+        body: 1c4ec43d8bd64cbfd5a68f8c091436fb860a8996f04adcf975962b8ff6fa55aa
+  - node: 01a288ff-9939-705b-aa7c-fa63ce7c5fd3
+    reviewed: b91459ad5915e9aa072a1c8df9ef8c8554af7b73a67e8759323155f1d4f1421b
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "a_write_in_a_wave_that_adds_the_parent_s_stage_is_refused_and_another_stage_is_written"
+        body: 0f818c5a5fcf4a6a54f66193966a99224a152984d2c54b372a08f52bded3ca2b
+  - node: 01a28946-8d6c-7209-8e65-cea5631255e3
+    reviewed: c9958ad359bfd4075d60f202385d9c1cd812468a022ccb2415405f1a236622aa
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "the_write_that_opens_a_wave_and_adds_the_parent_s_stage_is_refused"
+        body: edf19a371bd90fee89f4c2cf11db4e56326ef59c884300095a6feade2aa9e987
+  - node: 01a288ff-9939-705b-aa7c-fa64e81c54ce
+    reviewed: 5fcdd4d9ffdc8504f0fb6295ac82278a2b938f17a61dd492ad32dc355a19cc94
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "a_write_in_a_wave_that_adds_the_parent_s_stage_is_refused_and_another_stage_is_written"
+        body: 0f818c5a5fcf4a6a54f66193966a99224a152984d2c54b372a08f52bded3ca2b
+  - node: 01a288ff-9939-705b-aa7c-fa65cb8f31b4
+    reviewed: 3f2821ae48471161317dee76f3f033111fd00702f9afbfff57b40581d38c3b59
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "a_write_in_a_wave_that_adds_the_parent_s_stage_is_refused_and_another_stage_is_written"
+        body: 0f818c5a5fcf4a6a54f66193966a99224a152984d2c54b372a08f52bded3ca2b
+  - node: 01a288ff-9939-705b-aa7c-fa66caeba465
+    reviewed: 60410b34740275c0c759983e9a7890e96df41fb77e41381eba8feabdf7be2c0a
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "where_the_parent_s_yard_log_is_not_found_a_wave_s_write_is_not_refused_for_it"
+        body: 70131382aa722cab8b195e9a2cc9f57216f45d91b1ef8ac34aa2a271d519b806
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "a_wave_s_write_is_not_refused_for_a_parent_whose_yard_log_cannot_be_read"
+        body: 4e67037bbd48f3ccfdbc6c586a5cd7c521a2b66d6b791d6e879aea578291b5ec
   - node: 01a1646f-546c-7521-9643-bc5c90d3caac
     reviewed: 6cb1c02135c6a4f47b13bea80176a766dd5e457884c0a3273e191582ca4a4d66
     tests:
@@ -35021,31 +35369,31 @@ links:
         body: a585b09149e0f8e2a64c6736d9fd63697cee137f104d250d885104cd600bc61b
       - file: "crates/loft-cli/tests/yard/commands/read.rs"
         name: "the_result_gives_yard_log_s_key_and_its_current_revision"
-        body: ba38892a50c9d432e0abda5149008092f4b43d1e080617cb95fb2de5011a7b17
+        body: 2f6ff43133f7702b890b35d8a7cf3f82b9dcb2f5c52e1e8c08476cbb4390e9c2
       - file: "crates/loft-cli/tests/yard/format/newer.rs"
         name: "a_read_of_a_newer_format_gives_the_records_this_loft_knows_and_counts_those_it_left_out"
-        body: 3454fb42554becca607f3c8c766a39208f05c9da5658ab0ebfda5f967ae09f5a
+        body: 484bd94375ee07ace9291f2bc909e743eab3eee1a6359ebd1f70c57a661dee2d
   - node: 01a1646f-546e-76cb-8b4f-f2048b41651c
     reviewed: 5148964889f148c0d6917f849f520a9d02b23d8a1f133575aa8cbb0db8b4a450
     tests:
       - file: "crates/loft-cli/tests/yard/format/versions.rs"
         name: "a_write_to_open_yard_log_in_the_first_format_upgrades_it_whole_and_names_the_format_it_left"
-        body: c645c76e00a0f81cb3123eab268acbc56933bebe2fd81a9d7c7a1ada3f815472
+        body: 513a296fa5362d0868d98c0cef5c3fed56d5094c8f0f5daeb26d7d1e1b1e1bf1
   - node: 01a1646f-546e-76cb-8b4f-f2058c938508
     reviewed: 3a67c6526863d25222b6f95a5707692251f8607163f97179b6537ba31e124f3b
     tests:
       - file: "crates/loft-cli/tests/yard/format/versions.rs"
         name: "an_answer_to_open_yard_log_in_the_first_format_writes_it_in_the_second"
-        body: 744072419b1c19ebf923981f9aebb643e57e645eb909b8205916b3a730fdd730
+        body: 74536c4ca1042a73ca91a109d5896f6a88462bdf0cf4ae1821f8680054588a8c
       - file: "crates/loft-cli/tests/yard/format/versions.rs"
         name: "a_write_to_open_yard_log_in_the_first_format_upgrades_it_whole_and_names_the_format_it_left"
-        body: c645c76e00a0f81cb3123eab268acbc56933bebe2fd81a9d7c7a1ada3f815472
+        body: 513a296fa5362d0868d98c0cef5c3fed56d5094c8f0f5daeb26d7d1e1b1e1bf1
   - node: 01a1646f-546e-76cb-8b4f-f206684b3dda
     reviewed: 481f55e73a91a40dd4f6c9d62860f7ebd586ba4ab02768c36436a5e66c244726
     tests:
       - file: "crates/loft-cli/tests/yard/format/versions.rs"
         name: "a_write_to_open_yard_log_in_the_first_format_upgrades_it_whole_and_names_the_format_it_left"
-        body: c645c76e00a0f81cb3123eab268acbc56933bebe2fd81a9d7c7a1ada3f815472
+        body: 513a296fa5362d0868d98c0cef5c3fed56d5094c8f0f5daeb26d7d1e1b1e1bf1
   - node: 01a1646f-546e-76cb-8b4f-f2092a349754
     reviewed: 2ed4f458b645769d9dbd819ed216e948d63a543c24bcdadffd96d32357b4fe2c
     tests:
@@ -35063,46 +35411,58 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/format/newer.rs"
         name: "a_write_to_a_newer_format_is_refused_naming_both_formats_and_changes_no_file"
-        body: 54be4d6f6f53169578fcd8e07152303523763ed5551306c513f696026ca11538
+        body: 12dff47506b0ba3dbb98a0983c90de7663d475ecdbc48be6d1dea057cbafe649
   - node: 01a1646f-546e-76cb-8b4f-f20dde5a2e4f
     reviewed: 443f79b18aa17799ccdf5eab8467ac55d9bc16f37104da848017bb166df105e2
     tests:
       - file: "crates/loft-cli/tests/yard/format/newer.rs"
         name: "a_write_to_a_newer_format_is_refused_naming_both_formats_and_changes_no_file"
-        body: 54be4d6f6f53169578fcd8e07152303523763ed5551306c513f696026ca11538
+        body: 12dff47506b0ba3dbb98a0983c90de7663d475ecdbc48be6d1dea057cbafe649
   - node: 01a1646f-546e-76cb-8b4f-f20e4e874671
     reviewed: 8a9a80df2219ed6b10b3653811ee1bebb74b49be2013d82a0366d1fc6f98a72e
     tests:
       - file: "crates/loft-cli/tests/yard/format/newer.rs"
         name: "a_read_of_a_newer_format_gives_the_records_this_loft_knows_and_counts_those_it_left_out"
-        body: 3454fb42554becca607f3c8c766a39208f05c9da5658ab0ebfda5f967ae09f5a
+        body: 484bd94375ee07ace9291f2bc909e743eab3eee1a6359ebd1f70c57a661dee2d
   - node: 01a228d7-a360-70f7-9455-a05c22c193b7
-    reviewed: a393d31c92bdc5b1394716f01112b2135d6979d622e57fa16fc176f1447c891e
+    reviewed: 866675ac0e124aa4e38d222053408b3b18afa646d6c234ecad2e1b46a1df1add
     tests:
       - file: "crates/yardlog-store/tests/files.rs"
         name: "yard_log_is_a_root_and_one_file_for_each_stage_named_by_its_key"
-        body: 89d08e27c31d2553f5b3bfd2e5d80ca8f43dd011c420631c5e789500338e6922
+        body: 6b51e87151ba93ce5ed5e52a84d002e750e448968262b7e08449e1d68ccedb0a
       - file: "crates/yardlog/tests/files/mod.rs"
         name: "the_root_names_the_format_the_key_the_branch_the_revision_and_the_stages_by_key"
-        body: abdcdbc1084054abdde4070a0c93f50c7c6978a8044a829809b04ce7e70c3368
+        body: 178dd95101efafc2f9978707c9fb389e1d9b3eb7c722bbe539d0ec0dd2f7237b
   - node: 01a228d7-a360-70f7-9455-a05d7cf00675
-    reviewed: 8734d7541c22677fc84e6e163d85a1547a49737d9bb06fcb66cc7e22e7a5a6da
+    reviewed: 1054d1615713fc765e5e16b2b924f7f57f2beee9cc63e0730b6f772ff7622ff9
     tests:
       - file: "crates/loft-cli/tests/yard/format/versions.rs"
         name: "a_plan_s_pre_approval_and_a_view_s_state_root_are_written_in_the_second_format"
-        body: da69f12b98223dd28e6daf1e1d8a7023e2d3b635ffaf03929215754ebcd16704
+        body: bb1ec2c1c46a62930edcbf5992f40e6568520a8c23f4d2bbb3f3306d38957ff0
+  - node: 01a288ff-9939-705b-aa7c-fa75615fc525
+    reviewed: 4f189ac394731219fe3ee6080e220902f5335d71495fc7a19d7eff053ef06430
+    tests:
+      - file: "crates/yardlog/tests/files/parent.rs"
+        name: "a_parent_is_written_in_the_third_format_or_later"
+        body: 90531fc0b9a12df0739cee7fb941d3bec4c429567f2010d3d92c6a683f64d342
+  - node: 01a28946-8d6c-7209-8e65-ceae72bd37c0
+    reviewed: 23a101a9e15f72f1290305258fec847119dd1ed4c882777d2aa91a9ef818ab30
+    tests:
+      - file: "crates/yardlog/tests/files/parent.rs"
+        name: "a_root_of_an_older_format_that_holds_a_parent_does_not_read"
+        body: 41773bbc4788e4f227735e15c3b915485e20e7963977de9c4a71544652a38fe4
   - node: 01a1646f-546e-76cb-8b4f-f211c919436f
     reviewed: 96a655be6ad71d9f2acb019ddaecaae0a398786cce4c130e8114bf71e4c17cee
     tests:
       - file: "crates/loft-cli/tests/yard/serve/lifetime.rs"
         name: "the_version_is_reported_without_the_control_token"
-        body: 66113f6e0e1e0ee39cc1f3320b345a88c94fdc09ddaa6c73b39c27622aebd7b2
+        body: 3f1e904e0fca0d83aff3865485889fe1b4a678608fc8e2867f6162dd0701d6bf
   - node: 01a1649f-62f0-7320-902c-7d90e88d4f61
     reviewed: e0c7adc721b197394bfc7aa70b25f7b2b6c82171e41b2c474a1767a48c154c8c
     tests:
       - file: "crates/loft-cli/tests/yard/serve/lifetime.rs"
         name: "server_json_gives_the_port_process_id_version_formats_and_addresses"
-        body: 320fd4c376098a847e682dbe4b944d61784be121a6ab46ee437c1b34d4e8dc36
+        body: 55a90af7ece9e46af19d9a7d9795a19ddefeb93883e8819d212258e2618a926c
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "health_identifies_only_the_current_server_and_never_its_token"
         body: dabe844898324fe99582c5f2c2a9ff5076e4bb560cc661381f13d6dedaf47372
@@ -38456,7 +38816,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: c8c4b9bed0947e1fad478c438b65f0936d8ebfad6de670ebf6f4def507c1de56
+        body: 8195843606af71d4c253208fb65e42bcf8a333561ec80323bbf0721f24968c89
   - node: 01a286f5-dddd-7004-9c2f-66857d95c3fb
     reviewed: a6bb49c0193aff151af54bdeb2d127ac8f0e600c6a7e4939df91cea1bad8050c
     tests:
@@ -43431,469 +43791,502 @@ links:
   - node: 01a1646f-546c-7521-9643-bc7ef0cedbda
     reviewed: 3679a51b373fd3765c880777a300284c799c3ac633b9f6d67c8b3410c7a00455
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_open_yard_log_as_the_work_begins"
         body: dcc7164a7dbb1b319131c1f121fe14d8d36db94a63c59a53fa2cf884f5f33f74
   - node: 01a1646f-546c-7521-9643-bc7fa40988ca
     reviewed: d30c13fc49dbd69b2d4519fcaccd0e6215d5ed6bb3da0e41145b82e18239d4df
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_open_yard_log_as_the_work_begins"
         body: dcc7164a7dbb1b319131c1f121fe14d8d36db94a63c59a53fa2cf884f5f33f74
   - node: 01a1646f-546c-7521-9643-bc8124f7fe40
     reviewed: 679c06bc25475fcd8a488fdfe6bd6d86013fc42aa2229a1e3ef7fc91ab788c8c
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_open_a_stage_for_each_step_and_end_it"
         body: 3523c2db16979c3bc0302f52293803ae280120fef90a48ff3769d6d354c9af5c
   - node: 01a1646f-546c-7521-9643-bc82fcce2ab4
     reviewed: 128b754925ceb2bac86ae349fa0d2fbeea7cc065d757d356b980e646bafa5c5a
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_open_a_stage_for_each_step_and_end_it"
         body: 3523c2db16979c3bc0302f52293803ae280120fef90a48ff3769d6d354c9af5c
   - node: 01a1646f-546c-7521-9643-bc84f5266332
     reviewed: b8609f0b2217298079f1ddb6dae75832693bf8a751a570cc0872b0720c660659
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_build_only_once_the_person_asks_for_the_build"
         body: 8779d814558cff00fe2099822acd34057b2dfaad04061bba7cd473d6a3151cb3
   - node: 01a1646f-546c-7521-9643-bc85d7803b6e
     reviewed: b938d629bbce8faca6e4f7f1943b1c4ce802ae8f3e65fd450cf868830b467244
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_build_only_once_the_person_asks_for_the_build"
         body: 8779d814558cff00fe2099822acd34057b2dfaad04061bba7cd473d6a3151cb3
   - node: 01a1646f-546c-7521-9643-bc86e32bb596
     reviewed: 5f6a75f6b66b6de07e14166955fdd874881f959b323fa1aa53edf885553aac8a
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_build_only_once_the_person_asks_for_the_build"
         body: 8779d814558cff00fe2099822acd34057b2dfaad04061bba7cd473d6a3151cb3
   - node: 01a16a1a-78f9-750e-8105-fbc410ef6700
     reviewed: da361ef1b7d63c3a50a794b22844a5b4025b157695e6df171c588fe20f8a8cb9
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_build_only_once_the_person_asks_for_the_build"
         body: 8779d814558cff00fe2099822acd34057b2dfaad04061bba7cd473d6a3151cb3
   - node: 01a179ce-71a7-726e-acc9-01db9e60eead
     reviewed: 72d456388805c1d57d2b140fcfec90b4b3541b43fdde33e6287b2bf2f0ec6556
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_shared_yard_workflow_defines_bounded_implementation_tasks"
         body: 40cc9d382cb5c5681841ac5222306ecad064644dd23e50ca4e35f89839167486
   - node: 01a179ce-71a7-726e-acc9-01dc3b7f4fe5
     reviewed: 2d3d5018779de631c211289326ceffa0d5082e300d6021249ccc7f67b4e6d7ab
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_shared_yard_workflow_defines_bounded_implementation_tasks"
         body: 40cc9d382cb5c5681841ac5222306ecad064644dd23e50ca4e35f89839167486
   - node: 01a179ce-71a7-726e-acc9-01dd66cc26e5
     reviewed: bf11fb684c524c4e9d89828b05c9b908e8517c035e97e932989a6ecb73d249b3
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_shared_yard_workflow_defines_bounded_implementation_tasks"
         body: 40cc9d382cb5c5681841ac5222306ecad064644dd23e50ca4e35f89839167486
   - node: 01a179ce-71a7-726e-acc9-01de6de2d389
     reviewed: 25ddf55933e3efc07313f6cd5e410be0bde8cdecb807a41d65518a1523525544
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_shared_yard_workflow_defines_bounded_implementation_tasks"
         body: 40cc9d382cb5c5681841ac5222306ecad064644dd23e50ca4e35f89839167486
   - node: 01a179ce-71a7-726e-acc9-01e0de97c444
     reviewed: 2053e4618c390e170deba0da00f3b54a180b52a3c68c9a34ea7ce1136fd721e3
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_shared_yard_workflow_registers_all_planned_tasks_before_implementation"
         body: e1189001bf468236370f7184f17d4f26e285082df0c66233605b650c84cedb91
   - node: 01a179ce-71a7-726e-acc9-01e1b6416ad2
     reviewed: f3e25eb5a82b30e90e550eae260f3b0999e0d5fa2d34172c5dd771411658fe29
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_shared_yard_workflow_registers_all_planned_tasks_before_implementation"
         body: e1189001bf468236370f7184f17d4f26e285082df0c66233605b650c84cedb91
   - node: 01a1646f-546c-7521-9643-bc883a0f6321
     reviewed: dc3409a578535a28fe18ab3e7ef79b2866afa71e5b681ddb373a58d8df9f56b8
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_change_each_task_s_state_as_its_work_starts_and_ends"
         body: 612c88f61b84ed8ed9d10ef8e1f4b5e15ca4c83eb38e0fcf52b6c52d85501f70
   - node: 01a1646f-546c-7521-9643-bc89c5da80bc
     reviewed: 920b6f0dc041be151050ae3b1efcdc664735275bd236a9745273eee6718644ba
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_change_each_task_s_state_as_its_work_starts_and_ends"
         body: 612c88f61b84ed8ed9d10ef8e1f4b5e15ca4c83eb38e0fcf52b6c52d85501f70
   - node: 01a1646f-546c-7521-9643-bc8a0a4ac1b9
     reviewed: c7bd6b0f07a5caa9e0166ccda37b1b64d24ba4ebfb0f594aca72a01ec7aed8d9
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_change_each_task_s_state_as_its_work_starts_and_ends"
         body: 612c88f61b84ed8ed9d10ef8e1f4b5e15ca4c83eb38e0fcf52b6c52d85501f70
   - node: 01a18053-9e08-72a7-ab94-f3a964c9ed6b
     reviewed: e61d88a920adc91f1335fd6d373538511d68cb948ee865edc6a72d80859c4e26
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_change_each_task_s_state_as_its_work_starts_and_ends"
         body: 612c88f61b84ed8ed9d10ef8e1f4b5e15ca4c83eb38e0fcf52b6c52d85501f70
   - node: 01a18053-9e08-72a7-ab94-f3aac12732f2
     reviewed: 8e66fe031a185709db083dfcb03ae5f54eeb0769fe45828ac16d6720f0a9f0c7
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_change_each_task_s_state_as_its_work_starts_and_ends"
         body: 612c88f61b84ed8ed9d10ef8e1f4b5e15ca4c83eb38e0fcf52b6c52d85501f70
   - node: 01a18053-9e08-72a7-ab94-f3ab07cae130
     reviewed: 8853d248ec49f137378be4c8bf09448c38c3aa5f675cc35f252ae9feefc721ad
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_change_each_task_s_state_as_its_work_starts_and_ends"
         body: 612c88f61b84ed8ed9d10ef8e1f4b5e15ca4c83eb38e0fcf52b6c52d85501f70
   - node: 01a16a04-3f8b-71a9-baa3-95e262698f8b
     reviewed: 224e233431513bd319b01f44504e469f518d2f62128bc95a41d0ea09bf4642c3
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_give_the_type_fix_to_a_task_that_corrects_work_at_the_person_s_request"
         body: 768fd126211a7f4626624e74192bbf575ea3200127e5337cc0b077e04a358cf1
   - node: 01a16a04-3f8b-71a9-baa3-95e3a372a16f
     reviewed: 50b709e1039bceeded5ecd717a9badb716484906c9ed2c055c7c0a0dd374c1c2
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_give_the_type_fix_to_a_task_that_corrects_work_at_the_person_s_request"
         body: 768fd126211a7f4626624e74192bbf575ea3200127e5337cc0b077e04a358cf1
   - node: 01a16a04-3f8b-71a9-baa3-95e430321fa6
     reviewed: 69a028f5a8fb7fa8b084c16d3c45522611400315d76e5c731cc63f2a0a9a020b
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_give_the_type_fix_to_a_task_that_corrects_work_at_the_person_s_request"
         body: 768fd126211a7f4626624e74192bbf575ea3200127e5337cc0b077e04a358cf1
   - node: 01a1646f-546c-7521-9643-bc8c8bcecb29
     reviewed: 2cf88a911ee30f7117b0e1398fa84e3d4a4edcf489171e5da710748fea51141c
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_send_a_decision_point_s_questions_together_and_wait"
         body: b492781488803ac7f2845dbaf8080044f069e755de14dec6aceb250591135b99
   - node: 01a1646f-546c-7521-9643-bc8d97b79456
     reviewed: c9ccfe5e874d2ff183f53f265b3817cdd5b6c7f682ef862c046662816526c2f1
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_send_a_decision_point_s_questions_together_and_wait"
         body: b492781488803ac7f2845dbaf8080044f069e755de14dec6aceb250591135b99
   - node: 01a1646f-546c-7521-9643-bc8e6414b455
     reviewed: 1c097d75bfe6b8e1557c3bcbe9661570a17351b08ba7d35693706ee3d642e2d4
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_send_a_decision_point_s_questions_together_and_wait"
         body: b492781488803ac7f2845dbaf8080044f069e755de14dec6aceb250591135b99
   - node: 01a1646f-546c-7521-9643-bc90aff52ee8
     reviewed: 3dadf95050ff0ef572837890759fdea6d89e961811b56813a27bd225ac3852de
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_write_what_each_stage_produced_in_markdown"
         body: ac118a05c0c2d0f7dedcf5c080f5ab2d5321ce90234dfec625fc0088274e2bad
   - node: 01a16a1a-78f9-750e-8105-fbc646218d46
     reviewed: 588da8587326abec4d9d2405e1d544feae7e365baa14fa552fb6e210aa16d17b
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_have_the_person_approve_a_spec_change_before_it_is_committed"
         body: 9a0b7fca61bf1e154a8bc4f26611223fea70f3142632361ec9c15f19125a4698
   - node: 01a16a1a-78f9-750e-8105-fbc76a2f5fc2
     reviewed: 6a160f8038c1fbc764f4a5cbfd8810e6dee558bc88c5572652ad70f74dbb559c
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_have_the_person_approve_a_spec_change_before_it_is_committed"
         body: 9a0b7fca61bf1e154a8bc4f26611223fea70f3142632361ec9c15f19125a4698
   - node: 01a16a1a-78f9-750e-8105-fbc84d7fb68f
     reviewed: 2af467b9c1e2d7b5863c8afc1a67f10ec466ff10fddf85c77621746840094e4b
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_have_the_person_approve_a_spec_change_before_it_is_committed"
         body: 9a0b7fca61bf1e154a8bc4f26611223fea70f3142632361ec9c15f19125a4698
   - node: 01a1646f-546c-7521-9643-bc92617d867b
     reviewed: 26dcc2458a6dcfb427dcd2ac1bdd7cb005bf9090b17008f4fe04ae9465fd645b
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_plan_the_build_in_plan_mode_once_the_spec_change_is_approved"
         body: ca8064e25ca76740f2391cfdba80bbf8ce1182d13e331d7a68434ffa27927ecc
   - node: 01a1646f-546c-7521-9643-bc935d3e9837
     reviewed: 2906ac1bd6638709bbff906c455031de2c46ff918dfe8891555edb0f8407c7f4
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_plan_the_build_in_plan_mode_once_the_spec_change_is_approved"
         body: ca8064e25ca76740f2391cfdba80bbf8ce1182d13e331d7a68434ffa27927ecc
   - node: 01a1646f-546c-7521-9643-bc946d49d602
     reviewed: 6d0c0e6c7f2e925813864ff61c2eccbf6872a99c08040c944f94b3e6de9a80f6
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_plan_the_build_in_plan_mode_once_the_spec_change_is_approved"
         body: ca8064e25ca76740f2391cfdba80bbf8ce1182d13e331d7a68434ffa27927ecc
   - node: 01a1eb26-527d-769d-91c8-de45c246546f
     reviewed: cd5e95756781d6a2996408fc1bc6215043d0b9ef56bac3ac076d8431ebe7ad59
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_wait_on_a_plan_the_host_ended_before_the_person_decided_it"
         body: ec169336b3f8efa4a39aef8ff5a008225e90c1fc407e55e13c97644698d668a0
   - node: 01a16a1a-78f9-750e-8105-fbca6aafd170
     reviewed: 86bf3a0d60bbce3e66066ab2341f0025dbe9329b17d4d029dea2fb42f9f86857
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_plan_again_only_the_steps_a_later_requirement_change_touches"
         body: 3dd8174012d54482a9fd5f8e7b3023116f4a90bbb296bc652c8554efdfc3ec85
   - node: 01a16a1a-78f9-750e-8105-fbcbef954e33
     reviewed: b71a89cd1779c95065db2fef4f5576a72830f0867b76497cff8f2c7407275352
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_plan_again_only_the_steps_a_later_requirement_change_touches"
         body: 3dd8174012d54482a9fd5f8e7b3023116f4a90bbb296bc652c8554efdfc3ec85
   - node: 01a16a1a-78f9-750e-8105-fbcc6dc8461d
     reviewed: 249b573774db7db36022829a0f4bb0f7cafa0ea8d2a03f5864d32aedcef4edc6
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_plan_again_only_the_steps_a_later_requirement_change_touches"
         body: 3dd8174012d54482a9fd5f8e7b3023116f4a90bbb296bc652c8554efdfc3ec85
   - node: 01a1646f-546c-7521-9643-bc9624480b9b
     reviewed: be78346dc25df23a0a2bcf483de8f850f27b69c624e132ed7389154e41f36b7e
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_record_loft_s_views_rather_than_retell_them"
         body: bcc5a33b02a89e3b1810ed29ef926fb202e09a51116b09c7d38efd07f6e640ae
   - node: 01a1646f-546c-7521-9643-bc9709f3a295
     reviewed: de6f31e4afe76649b458f69635f7191bd4e9765ff140b766dbf3a053153f214a
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_record_loft_s_views_rather_than_retell_them"
         body: bcc5a33b02a89e3b1810ed29ef926fb202e09a51116b09c7d38efd07f6e640ae
   - node: 01a1646f-546c-7521-9643-bc9864856f4d
     reviewed: 228005f55055ee4dd8045d6e8c689e7793be89960af7fa61dad4b7b772adface
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_record_loft_s_views_rather_than_retell_them"
         body: bcc5a33b02a89e3b1810ed29ef926fb202e09a51116b09c7d38efd07f6e640ae
   - node: 01a1646f-546c-7521-9643-bc99ceffd819
     reviewed: 101e55dc5f6ad66198594dfef7816de30dc72ba831fcf16e5c63dac4280b6316
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_record_loft_s_views_rather_than_retell_them"
         body: bcc5a33b02a89e3b1810ed29ef926fb202e09a51116b09c7d38efd07f6e640ae
   - node: 01a1646f-546c-7521-9643-bc9a6840e738
     reviewed: e7d77b6519ded19fa3fa1181da5c3ef12ab8f12cdd1b4e1515fabee5c1a13c24
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_record_loft_s_views_rather_than_retell_them"
         body: bcc5a33b02a89e3b1810ed29ef926fb202e09a51116b09c7d38efd07f6e640ae
   - node: 01a1646f-546c-7521-9643-bc9c02796387
     reviewed: 6b50970942b52b31cc499f84a070e64b81f47e5d9c630abe61e6819dd7636fbb
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_record_each_choice_as_a_decision_linked_to_its_question"
         body: 752739ffa5b57a2a03e17f74816d1a62e8827f7f94f06222dd464881df3d3e2c
   - node: 01a1646f-546c-7521-9643-bc9e7078f833
     reviewed: ade0c390695f110e46df01dd1499a42189fb5f6547b27ebf7a9dba26929c34c0
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_commit_the_yard_folder_with_the_work_unless_git_ignores_it"
         body: adf091e78b8cbe8978f6ff675b67c3dca8b051c061c25de510b95ea805ac1a8a
   - node: 01a1646f-546c-7521-9643-bc9f66547934
     reviewed: babdda7f2fd2e2614c38cc031d828bca1988db62473fd4d2ef3e12161c6c580e
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_commit_the_yard_folder_with_the_work_unless_git_ignores_it"
         body: adf091e78b8cbe8978f6ff675b67c3dca8b051c061c25de510b95ea805ac1a8a
   - node: 01a1646f-546c-7521-9643-bca03b27536e
     reviewed: bb143a2f87254837b96406abc0884c552a85ac248896798042df08c5523bcb37
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_commit_the_yard_folder_with_the_work_unless_git_ignores_it"
         body: adf091e78b8cbe8978f6ff675b67c3dca8b051c061c25de510b95ea805ac1a8a
   - node: 01a1646f-546c-7521-9643-bca2340d1b0d
     reviewed: 5d18b8f0d8c442e35a05777c1d9dd73d87a619896ff7674a007290279062ca67
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_close_and_commit_yard_log_before_the_merge"
         body: e89f4f04455dbcb04d4c3c9b14bbe70d16674537fe9cf967c973481edeac9e03
   - node: 01a1646f-546c-7521-9643-bca4c27950b3
     reviewed: d5c3ead8c99292b3dbff56f6be9c0e90db8bf19c61045d89c81931f68e7704d1
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_read_what_changed_and_base_each_write_on_it"
         body: 458a420c5bccf13885e3dc7fdc4cd657f4efb1e86307ac9ee743f258148cba61
   - node: 01a1646f-546c-7521-9643-bca57d50a238
     reviewed: fee05bee062daf21affab9dbc660103c7cc63016e09dbf50fb6881b99e8ee25c
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_read_what_changed_and_base_each_write_on_it"
         body: 458a420c5bccf13885e3dc7fdc4cd657f4efb1e86307ac9ee743f258148cba61
   - node: 01a16880-126c-7301-9603-b98acd507292
     reviewed: 01695996a89cf7b394aa4581ab42adb61916f5e2b0a96949e6af678c691e8ef2
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_that_a_read_gives_each_report_by_its_size_and_reports_gives_them"
         body: 486cc2b94047ca6414608c276f819fb0a515379de15ba315a82ba951c6d368a4
   - node: 01a16979-7fc7-740c-a7e4-9e31eef6017f
     reviewed: 298f2388ec745e6e7cfe871fdb25bc55ec68d31bf1500d5c58ab837aee1202f1
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_check_a_report_by_the_counts_a_read_gives"
         body: dd921b5d51273ce555064e35ea3ffc5c8cdfd9828277ffd71aba97f9367a649c
   - node: 01a18a50-2ff6-715f-af9c-7078cc8ee415
     reviewed: 50fbecc1d9abda0f062eace23d42148a03520c05aabe691df9059d9cc1f858ed
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_open_a_stage_in_another_worktree_before_it_works_there"
         body: 2872a7af502eeaee3de67c9f530cff7ca07474565cbf4f5a0442922ff82bff8b
   - node: 01a18a50-2ff6-715f-af9c-70791ede80f9
     reviewed: 8a6c03f5fb09cf091d8d881f698178a6e5783cb0cd1d16286b79f786db2a5e4b
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_open_a_stage_in_another_worktree_before_it_works_there"
         body: 2872a7af502eeaee3de67c9f530cff7ca07474565cbf4f5a0442922ff82bff8b
   - node: 01a18a50-2ff6-715f-af9c-707adfa12f6c
     reviewed: a8edcf3ba432b0560ef60ba1db084e2a19f00d42d421e9666d6a5cfbbe56650c
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_open_a_stage_in_another_worktree_before_it_works_there"
         body: 2872a7af502eeaee3de67c9f530cff7ca07474565cbf4f5a0442922ff82bff8b
   - node: 01a1a75a-9d00-7185-8c68-c29787bd457b
     reviewed: ebc6c6fe8ea0060a30053441fed19ff9ade56195f0ed5dcf900e3e2cea320b1b
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_s_description_names_each_kind_of_work_on_a_branch"
         body: 828cf4b3ac9202e3856d0512935916ab1cb8c8ac1dcb5b8300f9b5b0a0f5e861
   - node: 01a1a75a-9d00-7185-8c68-c298bb99d6ea
     reviewed: 0406d6eb3e4ca81bdc42aff02f5d3f9d63cd7b0df7abc31bdb0d8d19555d7240
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_s_description_names_each_kind_of_work_on_a_branch"
         body: 828cf4b3ac9202e3856d0512935916ab1cb8c8ac1dcb5b8300f9b5b0a0f5e861
   - node: 01a21c37-045e-701f-899b-4dd755baddaa
     reviewed: 0473d93894b0dc991aeda6e9b17724802ae67f96d16bc3bd9eedeeb74223f614
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_s_description_limits_it_to_a_repository_that_uses_loft"
         body: bed8802cfa73b95cf9e7493340931ad8bb0cd52f0cdc769c2a6d31b76fe7b97a
   - node: 01a21c37-045e-701f-899b-4dd8afdbe859
     reviewed: 47b696b71eb6df5f0b9a9af74fa06800436d17db4674d23a1a95dbddf1a69279
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_s_description_limits_it_to_a_repository_that_uses_loft"
         body: bed8802cfa73b95cf9e7493340931ad8bb0cd52f0cdc769c2a6d31b76fe7b97a
   - node: 01a1a75a-9d00-7185-8c68-c29a38e8f8c1
     reviewed: adb0f958e8760897a3e257fcfc4a2445e2b1aeb359dd999af8014ff4ebb6252f
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_plan_at_the_start_of_each_branch_that_builds"
         body: 50d0c2d903693b092054ea150df29e6c24097bf502508c8658edcac4c0dc398c
   - node: 01a1a75a-9d00-7185-8c68-c29bbd5e48b5
     reviewed: 47717591854d17468bdf62564ceed6c56ea2a5605924f3b158f4e93ffda6b10d
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_plan_at_the_start_of_each_branch_that_builds"
         body: 50d0c2d903693b092054ea150df29e6c24097bf502508c8658edcac4c0dc398c
   - node: 01a1a75a-9d00-7185-8c68-c29cf2d64044
     reviewed: 7c95fdef3961da237b3a753f2b21911fadecdf87a1be6199ea76852637c51844
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_plan_at_the_start_of_each_branch_that_builds"
         body: 50d0c2d903693b092054ea150df29e6c24097bf502508c8658edcac4c0dc398c
   - node: 01a1a75a-9d00-7185-8c68-c29dcfd17a7b
     reviewed: 2735f2e7c7381f3eed2ed8fd9658a420dfb7cff2a55083b55f3fadeec9218997
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_plan_at_the_start_of_each_branch_that_builds"
         body: 50d0c2d903693b092054ea150df29e6c24097bf502508c8658edcac4c0dc398c
   - node: 01a1a75a-9d00-7185-8c68-c29fd6c3fea4
     reviewed: f124c5767c3e07d11b785befb9a40a14811231fea3364f4a9fb37d7e87154473
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_keep_one_issue_note_in_each_build_stage"
         body: b6eecf216b56aae5ea710f2b27fdb053ca416000c9c218a1a848644b678a64d4
   - node: 01a1a75a-9d00-7185-8c68-c2a01211cd19
     reviewed: f725fb0b7b5be6a6f6aac9ffa8f2949b6db8550158e87f03b9a3ec9ae77f7029
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_keep_one_issue_note_in_each_build_stage"
         body: b6eecf216b56aae5ea710f2b27fdb053ca416000c9c218a1a848644b678a64d4
   - node: 01a1a75a-9d00-7185-8c68-c2a1ea066f57
     reviewed: 1bb51c43e4896e4181d5eef9f3e5a12387b7fdfd529a184f4e1247e4397eb5ed
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_keep_one_issue_note_in_each_build_stage"
         body: b6eecf216b56aae5ea710f2b27fdb053ca416000c9c218a1a848644b678a64d4
   - node: 01a1a75a-9d00-7185-8c68-c2a28aa92e21
     reviewed: f059e91d6677ca4115a6850b4ad22de92f4ca44f9b210f09ae68fd91427bb2e7
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_keep_one_issue_note_in_each_build_stage"
         body: b6eecf216b56aae5ea710f2b27fdb053ca416000c9c218a1a848644b678a64d4
   - node: 01a1a75a-9d00-7185-8c68-c2a31c1a9ce7
     reviewed: b6718d195dba35b2f8a19d929d4b36988ac1c03f35c9b62cca67860d14c76137
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_keep_one_issue_note_in_each_build_stage"
         body: b6eecf216b56aae5ea710f2b27fdb053ca416000c9c218a1a848644b678a64d4
   - node: 01a1a75a-9d00-7185-8c68-c2a535dc4028
     reviewed: 8310a88a35fd9c5b7adc7a58b82e31890fafcd7f7becc936b0e528117c244271
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/waves.rs"
         name: "the_yard_skill_tells_the_agent_to_propose_waves_for_large_work"
-        body: 7bafcae60baa9a7dd7c0d77042c036fc85fcc303575c0dbdc621eaa05a353294
+        body: 9045e28f523b678bb151b3b58775395febcaac1514ba474615ff3331c8335c16
   - node: 01a1a75a-9d00-7185-8c68-c2a653996799
     reviewed: 11ccfbb514a2744699700a01b61cb1bf7b77edd70d5b296ff574365d32bce270
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/waves.rs"
         name: "the_yard_skill_tells_the_agent_to_propose_waves_for_large_work"
-        body: 7bafcae60baa9a7dd7c0d77042c036fc85fcc303575c0dbdc621eaa05a353294
+        body: 9045e28f523b678bb151b3b58775395febcaac1514ba474615ff3331c8335c16
   - node: 01a1a75a-9d00-7185-8c68-c2a7791ae8c7
     reviewed: 891d7477da64a6b8cc2d80105cb24c5345c2077a055163c6918cf585452598b8
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/waves.rs"
         name: "the_yard_skill_tells_the_agent_to_propose_waves_for_large_work"
-        body: 7bafcae60baa9a7dd7c0d77042c036fc85fcc303575c0dbdc621eaa05a353294
+        body: 9045e28f523b678bb151b3b58775395febcaac1514ba474615ff3331c8335c16
   - node: 01a1a75a-9d00-7185-8c68-c2a81fc57514
-    reviewed: c2a1149898c9c3bb394a717ea2078324d434d8d231ffab9dbb3635a3644e8a62
+    reviewed: f93140874618eb3aa702ebb7ed58db3810da75d05d1762d60dd4c7aac5340bc3
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
-        name: "the_yard_skill_tells_the_agent_to_propose_waves_for_large_work"
-        body: 7bafcae60baa9a7dd7c0d77042c036fc85fcc303575c0dbdc621eaa05a353294
+      - file: "crates/loft-cli/tests/yard/agents/skill/waves.rs"
+        name: "the_yard_skill_tells_the_agent_to_open_each_wave_under_its_parent_s_stage"
+        body: 2e94fda76e9aa82e45a08229e805896c2b420a80e0f1ae1f90e77b9281e534fe
+  - node: 01a288ff-9939-705b-aa7c-fa53d9a2c56e
+    reviewed: ef604d13da27d1f01f451d3899d23edf90e650812b0f17243f269fe280b51023
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/skill/waves.rs"
+        name: "the_yard_skill_tells_the_agent_to_open_each_wave_under_its_parent_s_stage"
+        body: 2e94fda76e9aa82e45a08229e805896c2b420a80e0f1ae1f90e77b9281e534fe
+      - file: "crates/loft-cli/tests/yard/codex/skill.rs"
+        name: "the_codex_yard_adaptation_names_a_wave_s_parent_with_the_parent_option"
+        body: 310f001533bbff2ed3842cea7a5726c4314a86f884efa4351cc787fb146566c9
+  - node: 01a289dc-c3f4-725a-8dee-623adb4a56b9
+    reviewed: 3c7123d51ada9e7e23952a04f62b6e7681e1ec83312b563713b818055c19146d
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/skill/waves.rs"
+        name: "the_yard_skill_tells_the_agent_to_open_each_wave_under_its_parent_s_stage"
+        body: 2e94fda76e9aa82e45a08229e805896c2b420a80e0f1ae1f90e77b9281e534fe
+  - node: 01a288ff-9939-705b-aa7c-fa54ea038467
+    reviewed: 4c5e8b520f3d3eea4cfbd99cc7bab043beb43aeb59fad50b976f535f0c4d1c19
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/skill/waves.rs"
+        name: "the_yard_skill_tells_the_agent_to_open_each_wave_under_its_parent_s_stage"
+        body: 2e94fda76e9aa82e45a08229e805896c2b420a80e0f1ae1f90e77b9281e534fe
+  - node: 01a288ff-9939-705b-aa7c-fa553b232bb7
+    reviewed: 7685877cf1421a254e1074ff702ab6a98f576f22d9bc1a4633b31dccd1581dc8
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/skill/waves.rs"
+        name: "the_yard_skill_tells_the_agent_to_open_each_wave_under_its_parent_s_stage"
+        body: 2e94fda76e9aa82e45a08229e805896c2b420a80e0f1ae1f90e77b9281e534fe
+  - node: 01a28946-8d6c-7209-8e65-cea2eaea6a92
+    reviewed: f6330ae79b27aade729021b3751a2a050163c7da8d74d1bbb942a29d53c44e58
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/skill/waves.rs"
+        name: "the_yard_skill_tells_the_agent_to_open_each_wave_under_its_parent_s_stage"
+        body: 2e94fda76e9aa82e45a08229e805896c2b420a80e0f1ae1f90e77b9281e534fe
   - node: 01a1a75a-9d00-7185-8c68-c2a9cb945191
     reviewed: c8d29e936b4f7ae0250aa9b11f4b03e51f303c883eff6d858ec821987959bb98
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/waves.rs"
         name: "the_yard_skill_tells_the_agent_to_propose_waves_for_large_work"
-        body: 7bafcae60baa9a7dd7c0d77042c036fc85fcc303575c0dbdc621eaa05a353294
+        body: 9045e28f523b678bb151b3b58775395febcaac1514ba474615ff3331c8335c16
   - node: 01a1a75a-9d00-7185-8c68-c2abc3b2a9ce
     reviewed: 0e7c0633038436e496b085d8e046a76d0d036c9cee7a3585e490df823c0d3f1e
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/waves.rs"
         name: "the_yard_skill_tells_the_agent_to_end_each_wave_with_a_review"
         body: 4904fbd00beeac5006ac82b6842a2f231a78e24f359127ad2f9913394e3a67c5
   - node: 01a1a75a-9d00-7185-8c68-c2ac2aae124a
     reviewed: 99b534780002670cb1d9ee40cd4e1ed4a5d339dea58674d8eae351ec8f8af884
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/waves.rs"
         name: "the_yard_skill_tells_the_agent_to_end_each_wave_with_a_review"
         body: 4904fbd00beeac5006ac82b6842a2f231a78e24f359127ad2f9913394e3a67c5
   - node: 01a1a75a-9d00-7185-8c68-c2ad0eb92742
     reviewed: dd57d1fa0c0283b7bc1ffd92c2c6256ae46cbed38645c6c20ae03ab7598e91c0
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/waves.rs"
         name: "the_yard_skill_tells_the_agent_to_end_each_wave_with_a_review"
         body: 4904fbd00beeac5006ac82b6842a2f231a78e24f359127ad2f9913394e3a67c5
   - node: 01a21e01-0049-7466-8c54-e51b7a2816e5
     reviewed: 78c16d83615179286ca16eb8476ca376b0852038fc15cac38b615da75c1fba03
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_shared_yard_workflow_teaches_the_modes_the_refusals_and_pre_approval"
         body: af8df9110c24dc90e423aa69f2b60894784db480527c34f1072f463026f3a9b5
   - node: 01a21e01-0049-7466-8c54-e51ca4ed11b6
     reviewed: bcd199f5d0a0271db7b7017a72617aec27f9035925db0d7048f84d2ea4a772ae
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_shared_yard_workflow_teaches_the_modes_the_refusals_and_pre_approval"
         body: af8df9110c24dc90e423aa69f2b60894784db480527c34f1072f463026f3a9b5
   - node: 01a21e01-0049-7466-8c54-e51d7276d124
     reviewed: 505218cdfe32a96ad56297e05298ca19ca8b8bccf38ddfa8f2c11c2b176e647c
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_shared_yard_workflow_teaches_the_modes_the_refusals_and_pre_approval"
         body: af8df9110c24dc90e423aa69f2b60894784db480527c34f1072f463026f3a9b5
   - node: 01a1646f-546c-7521-9643-bca80176474a
@@ -43910,13 +44303,13 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's six tools has a JSON schema of its input"
-        body: 0e5f640a2922f18da66beacb61ad23d299ded7295399be514ec60b55b73478c1
+        body: ad7c297dfeb72e50f846697b40a07bdaca7d283fedbc85c9bdd48762996f096f
   - node: 01a18a50-2ff6-715f-af9c-707b4b2bc130
     reviewed: 91cea80385feff867aa6abced683ded21497f6f2362d83f931d9e4962281e767
     tests:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's six tools has a JSON schema of its input"
-        body: 0e5f640a2922f18da66beacb61ad23d299ded7295399be514ec60b55b73478c1
+        body: ad7c297dfeb72e50f846697b40a07bdaca7d283fedbc85c9bdd48762996f096f
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "a tool given a tree runs its command with --tree naming it, and a tool given none names no tree"
         body: 3388639b1973b134570de8459d3e864eeb0e96cc554e417b3c957855740a3450
@@ -43925,7 +44318,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's six tools has a JSON schema of its input"
-        body: 0e5f640a2922f18da66beacb61ad23d299ded7295399be514ec60b55b73478c1
+        body: ad7c297dfeb72e50f846697b40a07bdaca7d283fedbc85c9bdd48762996f096f
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each tool runs its loft yard command with the caller's session and, for a subagent, its id and type"
         body: bb88b6334f259578f6435e6c8e10d54fd4ffae0ad2739fffda7881b453628c5d
@@ -43946,28 +44339,34 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's six tools has a JSON schema of its input"
-        body: 0e5f640a2922f18da66beacb61ad23d299ded7295399be514ec60b55b73478c1
+        body: ad7c297dfeb72e50f846697b40a07bdaca7d283fedbc85c9bdd48762996f096f
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each tool runs its loft yard command with the caller's session and, for a subagent, its id and type"
         body: bb88b6334f259578f6435e6c8e10d54fd4ffae0ad2739fffda7881b453628c5d
+  - node: 01a288ff-9939-705b-aa7c-fa56dbb85a66
+    reviewed: eaff2d8274aaa006406da0720743facdf78ea2269118ef710bbab0910483ff7e
+    tests:
+      - file: "plugins/claude/loft/tests/yard-model.test.ts"
+        name: "yard_write's parent opens a wave's Yard Log with `--parent <branch>:<stage id>`"
+        body: 3931e8a0aed55149e722c1d41ec258ae306e8eca5e71bff44b4ae49d5a53ec5e
   - node: 01a1646f-546c-7521-9643-bcac49382b64
     reviewed: e554d5e40f8a17d0caaaa47dffd04db2963fcc8ee8629ebdc163175c8cfe3733
     tests:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's six tools has a JSON schema of its input"
-        body: 0e5f640a2922f18da66beacb61ad23d299ded7295399be514ec60b55b73478c1
+        body: ad7c297dfeb72e50f846697b40a07bdaca7d283fedbc85c9bdd48762996f096f
   - node: 01a1646f-546c-7521-9643-bcad38f2c75b
     reviewed: c1261dd8a60f9d3f7d9139f7ddf5783da41a8c97dd17775ded854a941b1afc87
     tests:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's six tools has a JSON schema of its input"
-        body: 0e5f640a2922f18da66beacb61ad23d299ded7295399be514ec60b55b73478c1
+        body: ad7c297dfeb72e50f846697b40a07bdaca7d283fedbc85c9bdd48762996f096f
   - node: 01a1647b-208c-755d-8b1a-5885062d9589
     reviewed: 520b7697d6e2e04ef9fc30a10a4c3394a4141f3c712d5dcd70299789f8aa5fe0
     tests:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's six tools has a JSON schema of its input"
-        body: 0e5f640a2922f18da66beacb61ad23d299ded7295399be514ec60b55b73478c1
+        body: ad7c297dfeb72e50f846697b40a07bdaca7d283fedbc85c9bdd48762996f096f
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "an input that does not match its schema names the field at fault"
         body: d9f321cf2c817b3baa734329f18c358c2702ddf4fa3890310e83b5fd44624477
@@ -43976,7 +44375,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's six tools has a JSON schema of its input"
-        body: 0e5f640a2922f18da66beacb61ad23d299ded7295399be514ec60b55b73478c1
+        body: ad7c297dfeb72e50f846697b40a07bdaca7d283fedbc85c9bdd48762996f096f
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each tool runs its loft yard command with the caller's session and, for a subagent, its id and type"
         body: bb88b6334f259578f6435e6c8e10d54fd4ffae0ad2739fffda7881b453628c5d
@@ -44606,7 +45005,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/protocol.rs"
         name: "the_report_lists_every_format_it_reads_and_names_the_one_it_writes"
-        body: 76accb0aa9e688b7ce8dd170b318f45e5e571bb071128fe5d30fcb5a1fac26c2
+        body: 3174089a0b723deec53bc6433039fc26895d3a0113e7c6747326da2bcb0b4345
   - node: 01a1cf7a-0eb7-770e-800d-7eb43bb22cf2
     reviewed: 9c5a9cc9769f2338ebe351021e0eef1b6497d1884af180318638bf08d62c47c0
     tests:
@@ -44702,13 +45101,13 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: c8c4b9bed0947e1fad478c438b65f0936d8ebfad6de670ebf6f4def507c1de56
+        body: 8195843606af71d4c253208fb65e42bcf8a333561ec80323bbf0721f24968c89
   - node: 01a1646f-546d-7042-befd-ea4d859a6f03
     reviewed: e3639f6455b24eed94333fa4a304d289dad64e278b5fe2a3600e553338402675
     tests:
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: c8c4b9bed0947e1fad478c438b65f0936d8ebfad6de670ebf6f4def507c1de56
+        body: 8195843606af71d4c253208fb65e42bcf8a333561ec80323bbf0721f24968c89
   - node: 01a1646f-546d-7042-befd-ea4ee183f9f9
     reviewed: 4f39839ca98658c67ed14e7fda627fafe4db01d0e8edd9c689870b33d4b509f4
     tests:
@@ -44748,6 +45147,12 @@ links:
       - file: "crates/loft-cli/tests/yard/base.rs"
         name: "yard_log_opened_with_base_records_it_whichever_branch_git_names"
         body: e7d77fefbd61015722bd60c50ed64b3bc7452eb9a1dea773a41398097df6be7c
+  - node: 01a28946-8d6c-7209-8e65-cea31e264e97
+    reviewed: 63702abe6dbc126568c0227a590a94ff17a07c9cf27be26f186a25aa62392fde
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "a_wave_opened_with_parent_records_the_parent_and_takes_the_parent_s_branch_as_its_base"
+        body: 56f68ed09a020a99b929a43d391f10c218b40110984b9f10b2726008fc17a041
   - node: 01a1647b-208d-7169-85c8-9a4e9df86ef5
     reviewed: 84d60ed54dc14797e128580498d7db386b97a5a291dc53b3dffdd5500e360afe
     tests:
@@ -46022,7 +46427,7 @@ links:
         body: 794d9ec10e158e1a8ec859abb8c126ccba6568f0fe21beac95b4f72e21788c46
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: c8c4b9bed0947e1fad478c438b65f0936d8ebfad6de670ebf6f4def507c1de56
+        body: 8195843606af71d4c253208fb65e42bcf8a333561ec80323bbf0721f24968c89
   - node: 01a286de-a1e3-7298-b17a-ce0350f97a4e
     reviewed: ad8ca90f425f87b274aa596f2750b5a30d0a7404dcb090f0754f82d8de394342
     tests:
@@ -46079,7 +46484,7 @@ links:
         body: 794d9ec10e158e1a8ec859abb8c126ccba6568f0fe21beac95b4f72e21788c46
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: c8c4b9bed0947e1fad478c438b65f0936d8ebfad6de670ebf6f4def507c1de56
+        body: 8195843606af71d4c253208fb65e42bcf8a333561ec80323bbf0721f24968c89
   - node: 01a286de-a1e3-7298-b17a-ce0b2bd8d332
     reviewed: b9f6da76fb00a5399f97ef9b05f190ea41ba603ef5db7f101174cc5683fbe86e
     tests:
@@ -46327,17 +46732,26 @@ links:
         name: "a_record_carries_no_answer_person_submission_root_or_branch_outside_its_version"
         body: 87e92121322940d9d030a7100ce4aa76e4728867b2155251e543403de3d5b4fc
   - node: 01a20dc8-c593-7357-875c-819e3fbb66fc
-    reviewed: 67dfe440266dfcebf95010d998ef377aeafe415c5850bb60d98cdb3fbd48eb7d
+    reviewed: 38686fc4c0b43bae1b6d02c6677225306ef96a8e703c90c6e3f96759c503320d
     tests:
       - file: "crates/yardlog/tests/batch.rs"
         name: "a_record_carries_no_answer_person_submission_root_or_branch_outside_its_version"
         body: 87e92121322940d9d030a7100ce4aa76e4728867b2155251e543403de3d5b4fc
+      - file: "crates/yardlog/tests/passport.rs"
+        name: "the_record_holds_no_act_no_person_no_path_and_no_branch_outside_contents"
+        body: 6b782f58e6f75254f293825b806cb03755069352ebaa434cf6ef75defbcbdd70
   - node: 01a20dc8-c593-7357-875c-819f28a37c85
-    reviewed: 92d76a52193e70839ed066d066e3c27bee43b7282a210ccd95fbec28c2b10428
+    reviewed: 18be59b774eb5476cd74e8198d15d738e1cff3402cd21859ccfc053b5ad99436
     tests:
       - file: "crates/yardlog/tests/batch.rs"
         name: "a_record_carries_no_answer_person_submission_root_or_branch_outside_its_version"
         body: 87e92121322940d9d030a7100ce4aa76e4728867b2155251e543403de3d5b4fc
+      - file: "crates/yardlog/tests/session_records.rs"
+        name: "a_session_record_names_no_path_or_branch_outside_its_contents"
+        body: 669ef09fde32c19f0337732ba6216649558da17b34d7afff05d1c62d367b5807
+      - file: "crates/yardlog/tests/position.rs"
+        name: "a_git_record_names_no_path_or_branch_outside_its_contents"
+        body: 9869e64ff6f9b32ab67af56dd3f311d1841dccf9b3f25866771723cce2caed30
   - node: 01a20dc8-c593-7357-875c-81a247c61fa1
     reviewed: 80e22fc8b083e5bb6903113ac0d18d619b388d06b2d720b62152a4dbf3f322ec
     tests:
@@ -46382,7 +46796,7 @@ links:
         body: db8b8084a2e7c337ec98a97341936004e190e3f24d5ad779c2e896b720c77922
       - file: "crates/yardlog-store/tests/outbox.rs"
         name: "a_later_write_puts_no_entry_again_for_a_version_already_sent"
-        body: e09cfb0a78c2b8b22b415f04c50ff4348dde95e001cb627f6f5b655ec3c83885
+        body: ca780b2ab01c3c5fb83619822ffbb62b760c7d5273200b40200ba01c96e7e08d
   - node: 01a20dc8-c593-7357-875c-81a8ebaaa6b5
     reviewed: 41625c289bbbe0347acb9822a06780d4827bb5aa966b3d757cd07d5ad292fc99
     tests:
@@ -46424,12 +46838,12 @@ links:
         body: f8ac6455fa77de29a4027d29c8be9279824561666b3a85a5ffd0c73b3551045a
       - file: "crates/yardlog-store/tests/outbox.rs"
         name: "a_record_is_taken_with_its_fields_in_the_order_written"
-        body: e26054a19424989ae39f7d0f78a423f9a452110328b85a2ed1cc17ea196c8498
+        body: da717789a7c5f20c609ded64d85c7ea5c27915a64772e7642d6cf1ac626493ec
       - file: "crates/loft-cli/tests/yard/connected/server_e2e.rs"
         name: "a_note_written_by_loft_arrives_in_yard_server_as_yard_log_holds_it"
         body: 083b98b2937c19d896749ec60a244d83cf50c4db63c346891369fa1d7ebef1b5
   - node: 01a20dc8-c593-7357-875c-81af8c1c1fd0
-    reviewed: 651943881d3edc610aff6d8a28d8baaca15bf236e9efeec106f93d23e2ebc5cd
+    reviewed: c27debfc91fbe3900152eda4c99fe3c868b898cc0f58eacf196f9fcb2b584652
     tests:
       - file: "crates/yardlog-store/tests/outbox.rs"
         name: "an_entry_holds_its_format_its_address_and_the_record_of_a_batch_and_nothing_else"
@@ -46463,13 +46877,13 @@ links:
     tests:
       - file: "crates/yardlog-store/tests/outbox.rs"
         name: "entries_are_taken_oldest_first_for_their_own_address_alone"
-        body: c30a0c5baf4735c0f1b003809e08f3b60de9d0ef0a19e2f86a5a1d80fea300fd
+        body: 6eec6233d9f09604b5337743109855471a41f388750ce15a57dbc722dc9f8efa
   - node: 01a20dc8-c593-7357-875c-81b700c9f2c8
     reviewed: 7b39fc279ff05450e7f472a5a17c3d1d997ddbeb778f4f5d9214ca6e75e0927c
     tests:
       - file: "crates/yardlog-store/tests/outbox.rs"
         name: "entries_are_taken_oldest_first_for_their_own_address_alone"
-        body: c30a0c5baf4735c0f1b003809e08f3b60de9d0ef0a19e2f86a5a1d80fea300fd
+        body: 6eec6233d9f09604b5337743109855471a41f388750ce15a57dbc722dc9f8efa
   - node: 01a20dc8-c593-7357-875c-81b85c39f0a4
     reviewed: dbd43421a06cb15d3cef917fa1a84ded9725590defc5da86f6d7ea8446621375
     tests:
@@ -46532,7 +46946,7 @@ links:
         body: 553b2da06cd05b205587338ccb23c9371976cd6b3104a8a046640f6544c3f901
       - file: "crates/yardlog-store/tests/outbox.rs"
         name: "removed_entries_leave_the_outbox_and_one_already_gone_is_no_error"
-        body: 2104f9c2e50e257ccbce25e0ed791e46be7d17610986e2e1b78273e665da0226
+        body: f137297c2543bc5f4a521cf7f8ac6f2bd68ef5abf13e7ed3b58a6b253c0e2d13
   - node: 01a213cb-9c28-769e-b7c8-43d3bf1b66b5
     reviewed: f3e456e54b4082ce42408ff4e8b912a79c312639d6114e1ebcabe9524637d137
     tests:
@@ -47474,13 +47888,13 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/connected/mode.rs"
         name: "no_file_of_the_outbox_or_of_yard_log_holds_the_token"
-        body: 3d40952347775f26a4119fce1936bbc45c9358cefbea5ae5260fb6bd71309a97
+        body: 021273dddc4f636e82eca599a88858388954fb5a8f1ee623774266cca575b587
   - node: 01a20dc8-c593-7357-875c-81fdda5e8ef8
     reviewed: d0401012916d2f57c5a0296ede57e4c97c9356f45021fae0a019d0ab41caf688
     tests:
       - file: "crates/loft-cli/tests/yard/connected/mode.rs"
         name: "no_file_of_the_outbox_or_of_yard_log_holds_the_token"
-        body: 3d40952347775f26a4119fce1936bbc45c9358cefbea5ae5260fb6bd71309a97
+        body: 021273dddc4f636e82eca599a88858388954fb5a8f1ee623774266cca575b587
   - node: 01a20dc8-c593-7357-875c-81fe7288a2dd
     reviewed: 2e66f628bce988889a45962fe941da2545e13b47530b50c6cb52994bece398f2
     tests:
@@ -48123,6 +48537,246 @@ links:
       - file: "crates/yardlog-store/tests/outbox_sessions.rs"
         name: "a_write_that_leaves_a_session_file_out_for_its_size_puts_its_other_versions_and_is_kept"
         body: 14772fa42ce35d20b47217ef9813a9474f15903c325ba7d8b8cd078ddb2f993e
+  - node: 01a27faa-6a6e-7389-ae81-dcbb4efddf4b
+    reviewed: d2be0c7b04e0a6812f23a3de240b72b843930ab574a3ba5ac4aa1ef5b71ed894
+    tests:
+      - file: "crates/yardlog-store/tests/position/sent.rs"
+        name: "a_write_that_saves_git_yaml_puts_one_entry_holding_the_file"
+        body: 4d5872ea6383143d032cbc612c7721fd4a4e02f2a15a21bca43e1740863355be
+  - node: 01a27faa-6a6e-7389-ae81-dcbc6fd72b39
+    reviewed: 53f044d6dfba7750ac36685e40e5672755ae61afcc4ae4454293b33465d0e75b
+    tests:
+      - file: "crates/yardlog-store/tests/position/sent.rs"
+        name: "a_write_that_leaves_git_yaml_as_it_is_puts_no_entry_for_it"
+        body: 7f41ac61a521abb98261c10fb0f0bc88b6aba40604bbe94d0d3155619d007d1d
+  - node: 01a27faa-6a6e-7389-ae81-dcbdb8dbae89
+    reviewed: 64217bdc3bfe7131ac9f877addbb5195f8dc1acc024cff21b203bb5f2fd0b697
+    tests:
+      - file: "crates/yardlog-store/tests/position/sent.rs"
+        name: "a_later_write_s_version_of_git_yaml_has_a_greater_key"
+        body: 68a6f4313ef44c4d94cfe6a83dbd2d886026c3d8c02ee7e268eae4b13b284852
+  - node: 01a288bf-b64b-7065-af48-82c02a038ffb
+    reviewed: 91236f0d115a9df49cfa2b13a19941734867f2f6d63c8a435c6a3b8fb431b379
+    tests:
+      - file: "crates/yardlog-store/tests/position/sent.rs"
+        name: "a_write_s_version_of_git_yaml_has_a_smaller_key_than_each_block_version_it_saves"
+        body: cdedfbd4d3956bccaa406f3811d6be9297034b9a4e16e443e6e3be99d1002bf2
+  - node: 01a27faa-6a6e-7389-ae81-dcbe4b6194d4
+    reviewed: c86c72134180caf16b9a454c6d66675b33dd22604271784bd32d4ee4e7d82875
+    tests:
+      - file: "crates/yardlog-store/tests/position/sent.rs"
+        name: "a_write_while_connected_mode_is_off_saves_git_yaml_and_puts_no_entry"
+        body: 6ee15d20474019b34fa1f7ff158d4b07a7ac03d0df42fc96333cff0e488718de
+  - node: 01a27faa-6a6e-7389-ae81-dcbf0491a6b1
+    reviewed: 837e005f2a1e8c877c23a4efd1c1fdcb50ea877f440e90e3fe51164271238103
+    tests:
+      - file: "crates/yardlog-store/tests/position/sent.rs"
+        name: "a_git_yaml_a_merge_brings_into_the_folder_puts_no_entry"
+        body: 3c562908bb2ba718615514e9fa5ef565ffcf17a7e799e5f2bb62420a175d2166
+  - node: 01a27faa-6a6e-7389-ae81-dcc150852a12
+    reviewed: 8ef53a370e8fdc14b57afaf191584d6ba3e5e047c2fc7f76290bcf89a786a080
+    tests:
+      - file: "crates/yardlog/tests/position.rs"
+        name: "a_record_of_git_yaml_holds_its_kind_its_yard_log_and_the_version_s_key_and_contents"
+        body: e2e1de7199844484b171e0a8910d3ca3d32c9c0ac1300f93230168817c3c70e4
+  - node: 01a27faa-6a6e-7389-ae81-dcc2c78b246c
+    reviewed: f57514d8ac55d59fb8c9b26139e259f61dae9c373e4010dc4ef2dd6b34355e3c
+    tests:
+      - file: "crates/yardlog/tests/position.rs"
+        name: "the_contents_are_the_file_field_for_field_in_the_same_order"
+        body: acd99f8a9878a325a8155c5ad10f1eca4b28b17d2f8469b9010b7b21bc94c2bf
+      - file: "crates/yardlog/tests/position.rs"
+        name: "a_commit_id_of_digits_alone_stays_text_in_the_file_and_in_its_record"
+        body: 1d7d63ed8cebed35d136e1b3e9758bb63d34fb92572ce56ecb7ae853a46b7678
+  - node: 01a27faa-6a6e-7389-ae81-dcc3a8ae68f8
+    reviewed: c338263960094679e3b5c8e99aa7ef6a2838f0146e590562e851c0ff1488eb6d
+    tests:
+      - file: "crates/yardlog/tests/position.rs"
+        name: "a_merge_base_written_null_is_the_json_null_in_the_contents"
+        body: 8772641359f64339b71d383a20f92d3be9026cb1d536341be22e2ef585d97750
+  - node: 01a28946-8d6c-7209-8e65-cea71fb456ff
+    reviewed: 7185c3ca508d367871ca45b20cd2851535f9ecbe04de83846208fcdd646c896d
+    tests:
+      - file: "crates/yardlog/tests/position.rs"
+        name: "every_value_of_the_contents_but_a_null_is_a_string"
+        body: 3d1a03c4e2bd8f84c9bd73dc5b73e1363b1bdbd0aff3296543f1d14b11c9e90f
+  - node: 01a27faa-6a6e-7389-ae81-dcc4598ee272
+    reviewed: 13eda50e2f2257869f00f8ce8075a32bfac36f6bd96f8f0c3360d21166aad79f
+    tests:
+      - file: "crates/yardlog/tests/position.rs"
+        name: "writing_a_git_record_changes_no_byte_of_the_file"
+        body: f22103cf790773b9e93f0bbd45e5e5201cd8078e85d543a4ec9214325230206a
+  - node: 01a27faa-6a6e-7389-ae81-dcc58f14ca3c
+    reviewed: 9f97b035f34485ca1289ba31fd83666d0495f4d3c659ea17142775b0ed5b765c
+    tests:
+      - file: "crates/yardlog/tests/position.rs"
+        name: "a_git_record_names_no_path_or_branch_outside_its_contents"
+        body: 9869e64ff6f9b32ab67af56dd3f311d1841dccf9b3f25866771723cce2caed30
+  - node: 01a27faa-6a6e-7389-ae81-dcc7af3e778f
+    reviewed: 680f74ffbe05291f9e1e695036c607c32c51a8f3e3f222fb0e3b41534c051017
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/server_e2e.rs"
+        name: "where_the_branch_stands_reaches_yard_server_once_and_first_of_the_versions_of_its_write"
+        body: fa5ea6e6f3d67c0b15f84309e49f156e6c19d1d4e05187a51ed9a0a8b670c517
+  - node: 01a27faa-6a6e-7389-ae81-dcc86e039f18
+    reviewed: f1de40dbe188bf4051d7a58330373a2360ab2da73cd2f67e27da2983a354ffdc
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/server_e2e.rs"
+        name: "where_the_branch_stands_reaches_yard_server_once_and_first_of_the_versions_of_its_write"
+        body: fa5ea6e6f3d67c0b15f84309e49f156e6c19d1d4e05187a51ed9a0a8b670c517
+  - node: 01a27faa-6a6e-7389-ae81-dcc9023ad14a
+    reviewed: caa30e1632bfadc9151d5155b80915ff788305ffd7a3812011ed6b57c0c7cc75
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/server_e2e.rs"
+        name: "a_version_of_git_yaml_put_off_until_later_stays_in_the_outbox_and_is_marked"
+        body: a2e46aca277c3f246944ea10870eee52688cacee56672b3de9be7c03a45ece58
+  - node: 01a27faa-6a6e-7389-ae81-dcca2b95cfca
+    reviewed: b0614bce94cc7133a557dd2a5bcb6c3c99079179e6092290a3c7cb5310e91ea6
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/server_e2e.rs"
+        name: "where_the_branch_stands_reaches_yard_server_once_and_first_of_the_versions_of_its_write"
+        body: fa5ea6e6f3d67c0b15f84309e49f156e6c19d1d4e05187a51ed9a0a8b670c517
+  - node: 01a28a33-bcf1-757d-aad9-e0701e298248
+    reviewed: 0b0b0c87015536ab43982580957f1132602d6434a4580a6d7a203246b52eecde
+    tests:
+      - file: "crates/yardlog-store/tests/position/passport.rs"
+        name: "the_write_that_opens_yard_log_puts_one_entry_for_its_passport"
+        body: 9523795eb18b1441c68e35423cfd77aeb84f605268f181816bd6501a43c10037
+      - file: "crates/loft-cli/tests/yard/connected/server_e2e.rs"
+        name: "yard_log_s_passport_reaches_yard_server_once_first_of_its_write_and_leaves_the_outbox"
+        body: 1611f24cb8fb720d8b0e4c1470917e0edf19c2f204459fc52d63a1157ef7316a
+  - node: 01a28a33-bcf1-757d-aad9-e07188101719
+    reviewed: 3426ec2cf0caea5f07473a6267201ef0f85762786fc894a9fe3154e095c85ca2
+    tests:
+      - file: "crates/yardlog-store/tests/position/passport.rs"
+        name: "the_write_that_closes_yard_log_puts_one_entry_for_its_passport"
+        body: 4466b471f906995abd881dcc511ba30000b82e7842566134c1f5d1560ddb1fb3
+  - node: 01a28a4f-4848-7027-850e-7bfb75e7c246
+    reviewed: 6ded8797bdaffa1db79f4fb13fce1779824131054c1c5ca8d43da175075b8c3c
+    tests:
+      - file: "crates/yardlog-store/tests/position/passport.rs"
+        name: "the_first_write_after_the_folder_moved_to_a_renamed_branch_puts_one_entry_with_the_new_name"
+        body: a7e79dbb39822ea243bc07e6d265a0dec776b38515efcd99533c236a73d7b354
+  - node: 01a28a33-bcf1-757d-aad9-e0724913e466
+    reviewed: 3a2c1d571ffcc9bbe1871d4c65449ff5e93016cf889d8fae553d80f85e7baf33
+    tests:
+      - file: "crates/yardlog-store/tests/position/passport.rs"
+        name: "a_write_that_changes_no_field_of_the_passport_puts_no_entry_for_it"
+        body: 2a3db434fee90ed349b16064fa85e687e64614bd5ad815dfb3f5baf0fcda2b1a
+  - node: 01a28a4f-4848-7027-850e-7bfd76bdd99f
+    reviewed: fea28500756fa01c4fa44bf847ba5b9657b7b4f5726f180ba4b1b3fbca4da047
+    tests:
+      - file: "crates/yardlog-store/tests/position/passport.rs"
+        name: "a_passport_that_a_merge_brings_into_the_root_s_file_puts_no_entry"
+        body: 349785eed9a8863acb79cc6ce8940c049ca797cab35cef3631cfb960b854f6d6
+  - node: 01a28a4f-4848-7027-850e-7bfec4e59882
+    reviewed: 8a9bd8c9ef744da1ba1232263dc0562f11c627f9b768244f52bb444d79fa33ab
+    tests:
+      - file: "crates/yardlog-store/tests/position/passport.rs"
+        name: "a_later_write_s_version_of_the_passport_has_a_greater_key"
+        body: a55723a9716a834eb4def7ac7492e986e00b9f29155768d7aba33685917f4f7e
+  - node: 01a28a33-bcf1-757d-aad9-e07365e74199
+    reviewed: b73fe89d7e1d35206ee1e8b650befd6132618a798b682de36848ad7fa21cb949
+    tests:
+      - file: "crates/yardlog-store/tests/position/passport.rs"
+        name: "a_write_s_version_of_the_passport_has_a_smaller_key_than_each_block_version_it_saves"
+        body: fd463b09b08b6ddad0b635c3efa1b877a0e8eab745a8cce5880c5b3e370079b3
+  - node: 01a28a33-bcf1-757d-aad9-e074368fdf0c
+    reviewed: 83da8bac52fca74a61b7cb1587d8fc8d5123a1be1a90a2025d7c90dcc565d38b
+    tests:
+      - file: "crates/yardlog-store/tests/position/passport.rs"
+        name: "a_write_that_changes_the_passport_while_connected_mode_is_off_puts_no_entry"
+        body: acf05906312571a61b2e6c152f69e754421d7aa20c8c221f021456bc0881aec1
+  - node: 01a28a4f-4848-7027-850e-7bffa38629a9
+    reviewed: 21bd65884b9e34cf0838cf8d4ed437b8ced28bd46b12e0c5852ced04b22aee02
+    tests:
+      - file: "crates/yardlog-store/tests/position/passport.rs"
+        name: "putting_the_entry_changes_no_byte_of_yard_log_s_files"
+        body: 5df920731ddfb8c784d8535c9f180d7cbdd42c728e71a9b2ead5c32b942026a4
+  - node: 01a28a33-bcf1-757d-aad9-e076f3c66e34
+    reviewed: 8ef53a370e8fdc14b57afaf191584d6ba3e5e047c2fc7f76290bcf89a786a080
+    tests:
+      - file: "crates/yardlog/tests/passport.rs"
+        name: "a_record_of_the_passport_holds_record_root_its_yard_log_s_key_and_a_version_of_key_and_contents"
+        body: 1687ed59e3ae96201e7c7f6f247d9f779d9968513a532f66204bda0c4ef82498
+  - node: 01a28a33-bcf1-757d-aad9-e077d264e185
+    reviewed: 979a092d659ac67f9898f4fef752da4a857f5bb0f75d0423d70d8daa94045b81
+    tests:
+      - file: "crates/yardlog/tests/passport.rs"
+        name: "the_passport_holds_its_seven_fields_in_order"
+        body: dfd230431c976462ace75d86dd3f7f4d1b0ef2fbadcf1db28bdbf205e4fdedfa
+  - node: 01a28a4f-4848-7027-850e-7c0059c24603
+    reviewed: 1349ac20b694ac54c7dec424d063efed5c660ad2f78355c2dcd51a9d6e4a57d4
+    tests:
+      - file: "crates/yardlog/tests/passport.rs"
+        name: "branch_base_and_title_are_strings_as_the_root_holds_them"
+        body: 554a169f37f4905a81d35f31bdcf34c6515543ecd8e8572cd3c458183a29d186
+  - node: 01a28a33-bcf1-757d-aad9-e07845f1b3ad
+    reviewed: 88926b172e011a7d7977e76dfad51a50854489f983c187932a6ad69c5492117f
+    tests:
+      - file: "crates/yardlog/tests/passport.rs"
+        name: "opened_and_closed_are_the_times_of_their_acts_as_the_root_writes_them"
+        body: 2115d71571f3fb2ab3ad6b370a60721f5bba62c3d67ce8022cc69e754cd345fc
+  - node: 01a28a33-bcf1-757d-aad9-e079ad057551
+    reviewed: 96ff1da4a8a3e2d84223255bb5c99d919bdf8076402088a21a2796d0fcca4c95
+    tests:
+      - file: "crates/yardlog/tests/passport.rs"
+        name: "opened_and_closed_are_the_times_of_their_acts_as_the_root_writes_them"
+        body: 2115d71571f3fb2ab3ad6b370a60721f5bba62c3d67ce8022cc69e754cd345fc
+  - node: 01a28a4f-4848-7027-850e-7c01fe0235fc
+    reviewed: f8ad293f0be9a52bfe26ee21daf25aff59c79688c4fe65200d4d8fbf2bc4304a
+    tests:
+      - file: "crates/yardlog/tests/passport.rs"
+        name: "closed_is_null_while_the_root_holds_no_close"
+        body: f83a8773599adbfd3972cbc4f95769fab42a17879041f636abc0b83f1eaab195
+  - node: 01a28a33-bcf1-757d-aad9-e07a5e88cce2
+    reviewed: 59c9dd4efc086afaed4172543eef6ef2b83ee4ebbef86253941b7b5142f1ad44
+    tests:
+      - file: "crates/yardlog/tests/passport.rs"
+        name: "parent_is_an_object_of_the_strings_key_and_opened_by_or_null_without_a_parent"
+        body: b3b56daa8087ff290aecd1908132b9a7d0303174adfc1b3439cafb736381b1a9
+  - node: 01a28a4f-4848-7027-850e-7c02b8c6d825
+    reviewed: cde85012453a6383a6eaa8150bdc3ca8cae5cf833e89cbfe14b1c0ab49c204c5
+    tests:
+      - file: "crates/yardlog/tests/passport.rs"
+        name: "parent_is_an_object_of_the_strings_key_and_opened_by_or_null_without_a_parent"
+        body: b3b56daa8087ff290aecd1908132b9a7d0303174adfc1b3439cafb736381b1a9
+  - node: 01a28a4f-4848-7027-850e-7c0390c1676f
+    reviewed: 20bb11781bfae333942d213dd3b8e7921bf57a4c2e1c21858fbe6857e21a802a
+    tests:
+      - file: "crates/yardlog/tests/passport.rs"
+        name: "merged_is_an_array_of_the_merged_keys_as_strings_and_empty_where_none_was"
+        body: cb0206dee4d509db8e0c95579e4975da5f08c1544b634057e9b91b8936f5988e
+  - node: 01a28a33-bcf1-757d-aad9-e07b3e35822a
+    reviewed: ddf962f6d48d8aefa94daef4085639749f9143887905ec51c021581a81d97cbf
+    tests:
+      - file: "crates/yardlog/tests/passport.rs"
+        name: "the_record_holds_no_act_no_person_no_path_and_no_branch_outside_contents"
+        body: 6b782f58e6f75254f293825b806cb03755069352ebaa434cf6ef75defbcbdd70
+  - node: 01a28a33-bcf1-757d-aad9-e07de5eb2c0d
+    reviewed: d827a4eb7bb3fd51d171cbbead84145d5d113054de3a97060ab461eb72544c73
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/server_e2e.rs"
+        name: "yard_log_s_passport_reaches_yard_server_once_first_of_its_write_and_leaves_the_outbox"
+        body: 1611f24cb8fb720d8b0e4c1470917e0edf19c2f204459fc52d63a1157ef7316a
+  - node: 01a28a4f-4848-7027-850e-7c0467efc983
+    reviewed: ea7b3e3f0c27ff0c09e6f6600c2b276fffcdf51de31d52bbcd13bf42a292fdca
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/server_e2e.rs"
+        name: "yard_log_s_passport_reaches_yard_server_once_first_of_its_write_and_leaves_the_outbox"
+        body: 1611f24cb8fb720d8b0e4c1470917e0edf19c2f204459fc52d63a1157ef7316a
+  - node: 01a28a33-bcf1-757d-aad9-e07e636b6585
+    reviewed: 52c854eaaa5f1b8a27a48c09c201f4e6e70bcbe1f564e01781b3b83f5278b581
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/server_e2e.rs"
+        name: "a_version_of_the_passport_put_off_until_later_stays_in_the_outbox_and_is_marked"
+        body: 4bd27f2829c9c33c7c112df3abe62184d7dc6c65a596b55992e0cffd447e6010
+  - node: 01a28a4f-4848-7027-850e-7c05d245ab85
+    reviewed: f0ff74889482cb75bedea072763ee417ee854e9787aeb14204e11218874827b8
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/server_e2e.rs"
+        name: "yard_log_s_passport_reaches_yard_server_once_first_of_its_write_and_leaves_the_outbox"
+        body: 1611f24cb8fb720d8b0e4c1470917e0edf19c2f204459fc52d63a1157ef7316a
   - node: 01a1d600-053c-73ed-b18e-e5a0c1114446
     reviewed: 9053d55a1c2bb4d36c39e44ae7192c5f2555f7b328a282a3c8fa0547644c5b8c
     tests:
@@ -48417,7 +49071,7 @@ links:
   - node: 01a16469-559e-73c4-85f2-71b8ff75fdc3
     reviewed: edeb40152131f9b14f0991cd23ed0ade63e6ba3dc52fed3cea2569eb6227e3dd
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_md_is_at_most_500_lines_beside_its_references_and_names_itself_alone"
         body: 8e0014b16e8d668c5bb0455911d58d530840de77ee4c77a181e5132af1f4d137
   - node: 01a16469-559e-73c4-85f2-71b4a2bf4563

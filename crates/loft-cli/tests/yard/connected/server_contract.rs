@@ -14,6 +14,7 @@ use software_plant::yard_server::{ANSWER_FORMAT, BATCHES, FORMAT, MOST_BYTES, TO
 use yardlog::Key;
 
 use crate::common::remote::calls::{Answer, agent, call, read};
+use crate::common::yard::records::{fresh, git, one, record, root, session, without_contents};
 
 /// A Yard Server to ask: its base address and the token it admits.
 pub(crate) struct Target {
@@ -49,47 +50,6 @@ impl Target {
     pub(crate) fn post(&self, batch: &Value) -> Answer {
         call("POST", &self.batches(), Some(&self.token), Some(batch))
     }
-}
-
-/// A record of a note's version, in Yard Log `yard_log`, holding `markdown`.
-pub(crate) fn record(yard_log: &str, version: &str, markdown: &str) -> Value {
-    json!({
-        "record": "version",
-        "yardLog": yard_log,
-        "stage": Key::mint().to_string(),
-        "block": Key::mint().to_string(),
-        "kind": "note",
-        "id": "contract",
-        "version": {
-            "key": version,
-            "at": "2026-01-01T00:00:00Z",
-            "revision": 1,
-            "by": { "host": "contract", "session": "s1" },
-            "markdown": markdown,
-        },
-    })
-}
-
-/// A record of a version of session `s1`'s file of `kind`, holding `contents`.
-pub(crate) fn session(kind: &str, contents: &Value) -> Value {
-    json!({
-        "record": "session", "yardLog": Key::mint().to_string(), "session": "s1", "kind": kind,
-        "version": { "key": Key::mint().to_string(), "contents": contents },
-    })
-}
-
-/// A batch of the one record `record`.
-pub(crate) fn one(record: &Value) -> Value {
-    json!({ "format": FORMAT, "records": [record] })
-}
-
-/// A batch of `count` fresh versions in one Yard Log.
-pub(crate) fn fresh(count: usize) -> Value {
-    let yard_log = Key::mint().to_string();
-    let records: Vec<Value> = (0..count)
-        .map(|n| record(&yard_log, &Key::mint().to_string(), &format!("note {n}")))
-        .collect();
-    json!({ "format": FORMAT, "records": records })
 }
 
 /// A batch of one version whose body is larger than 1 MiB.
@@ -227,8 +187,10 @@ fn keeps_the_first_contents(target: &Target) -> (u16, Vec<String>, Vec<String>) 
 }
 
 /// The status and outcomes of a batch of a version, then one that lacks a field of its kind, a
-/// version of a session file whose `kind` is not text, one of a file Yard Server does not know,
-/// and a record of a kind Yard Server does not know.
+/// version of a session file whose `kind` is not text, one of a file Yard Server does not know, a
+/// version of `git.yaml`, one without its contents, a version of Yard Log's passport with a field
+/// Yard Server does not know, one without its contents, and a record of a kind Yard Server does
+/// not know.
 fn answers_a_record_by_its_kind(target: &Target) -> (u16, Vec<String>) {
     let batch = fresh(1);
     let mut records = batch["records"].as_array().unwrap().clone();
@@ -239,6 +201,12 @@ fn answers_a_record_by_its_kind(target: &Target) -> (u16, Vec<String>) {
     malformed["kind"] = json!(7);
     records.push(malformed);
     records.push(session("consultation", &json!({})));
+    records.push(git(&json!({ "format": "yardgit/1", "branch": "feat/x" })));
+    records.push(without_contents(git(&json!({}))));
+    records.push(root(
+        &json!({ "branch": "feat/x", "base": "develop", "unknown": "a field Yard Server does not know yet" }),
+    ));
+    records.push(without_contents(root(&json!({}))));
     records
         .push(json!({ "record": "something-else", "version": { "key": Key::mint().to_string() } }));
     let answer = target.post(&json!({ "format": FORMAT, "records": records }));
@@ -338,6 +306,10 @@ fn required() -> Vec<(&'static str, Value)> {
                     "refused invalid_record",
                     "refused invalid_record",
                     "later unknown_record",
+                    "stored",
+                    "refused invalid_record",
+                    "stored",
+                    "refused invalid_record",
                     "later unknown_record"
                 ]
             ]),

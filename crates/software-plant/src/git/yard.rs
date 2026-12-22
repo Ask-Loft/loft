@@ -1,9 +1,10 @@
 //! The calls with which Yard Client finds Yard Log of a worktree, as the git simulator scripts
 //! them: the top of the worktree, the repository's common directory, whether git ignores a
 //! path, a name of git's configuration, whether a revision holds a path, a branch's reflog,
-//! whether a branch is local and the branch it tracks.
+//! whether a branch is local, the branch it tracks, and the repository's worktrees.
 
 use std::collections::BTreeMap;
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -34,6 +35,20 @@ pub enum YardCall {
     ShowRef,
     /// `git for-each-ref --format=%(upstream:short) refs/heads/<branch>`
     Upstream,
+    /// `git worktree list --porcelain`
+    WorktreeList,
+}
+
+/// A worktree of the repository, as `git worktree list` names it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Worktree {
+    pub path: String,
+    /// The commit its HEAD names: all zeros before the first commit.
+    pub head: String,
+    /// Its branch, or none on a detached HEAD.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub branch: Option<String>,
 }
 
 /// What a repository holds for Yard Client's calls.
@@ -58,6 +73,10 @@ pub struct Yard {
     /// The upstream of each local branch that tracks one, short as git names it, by the branch.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub upstreams: BTreeMap<String, String>,
+    /// The repository's worktrees, the main one first; with none, the worktree the call runs in
+    /// alone.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub worktrees: Vec<Worktree>,
 }
 
 impl Yard {
@@ -130,6 +149,18 @@ impl GitScenario {
             .with_reflog(&branch, &[subject.as_str()])
     }
 
+    /// The same repository, with the worktree at `path`, whose HEAD names `head` on `branch`, or
+    /// is detached where none is given, listed after those before it.
+    #[must_use]
+    pub fn with_worktree(mut self, path: &str, head: &str, branch: Option<&str>) -> Self {
+        self.repository_mut().yard.worktrees.push(Worktree {
+            path: path.to_owned(),
+            head: head.to_owned(),
+            branch: branch.map(str::to_owned),
+        });
+        self
+    }
+
     /// The same repository, in which `revision` holds `path` as the object `object`.
     #[must_use]
     pub fn holding(mut self, revision: &str, path: &str, object: &str) -> Self {
@@ -166,6 +197,7 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(YardCall, Vec<&'a str>)> {
         ["for-each-ref", "--format=%(upstream:short)", reference] => {
             Some((YardCall::Upstream, vec![*reference]))
         }
+        ["worktree", "list", "--porcelain"] => Some((YardCall::WorktreeList, vec![])),
         _ => None,
     }
 }
@@ -247,6 +279,7 @@ pub(super) fn answer(
             None => Reply::fail(1, ""),
         },
         YardCall::Reflog => reflog(repository, operands[0]),
+        YardCall::WorktreeList => Reply::ok(worktrees(repository, dir)),
         YardCall::ShowRef => {
             if local(repository, operands[0]).is_some() {
                 Reply::ok("")
@@ -313,4 +346,39 @@ fn reflog(repository: &Repository, reference: &str) -> Reply {
         ),
         None => Reply::fail(128, format!("fatal: bad revision '{reference}'\n")),
     }
+}
+
+/// What `worktree list --porcelain` prints: each worktree's path, HEAD and branch, each ended by
+/// a blank line; where the scenario lists none, the worktree the call runs in.
+fn worktrees(repository: &Repository, dir: &Path) -> String {
+    let own = || Worktree {
+        path: top_level(repository, dir),
+        head: repository
+            .head
+            .commit
+            .clone()
+            .unwrap_or_else(|| "0".repeat(40)),
+        branch: repository.branch.clone(),
+    };
+    let listed = if repository.yard.worktrees.is_empty() {
+        vec![own()]
+    } else {
+        repository.yard.worktrees.clone()
+    };
+    let mut printed = String::new();
+    for worktree in &listed {
+        let _ = writeln!(
+            printed,
+            "worktree {}\nHEAD {}",
+            worktree.path, worktree.head
+        );
+        match &worktree.branch {
+            Some(branch) => {
+                let _ = writeln!(printed, "branch refs/heads/{branch}");
+            }
+            None => printed.push_str("detached\n"),
+        }
+        printed.push('\n');
+    }
+    printed
 }

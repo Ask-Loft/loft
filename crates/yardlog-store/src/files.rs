@@ -48,6 +48,11 @@ impl Folder {
         &self.rel
     }
 
+    /// The path from the top of the worktree of the folder's file `name`.
+    pub(crate) fn rel_path(&self, name: &str) -> RelPath {
+        RelPath::new(format!("{}/{name}", self.rel))
+    }
+
     pub(crate) fn path(&self) -> PathBuf {
         self.tree.join(&self.rel)
     }
@@ -68,10 +73,9 @@ impl Folder {
         let mut changes = Changes::default();
         for (name, text) in log.files() {
             if read.get(&name).map(Vec::as_slice) != Some(text.as_bytes()) {
-                changes.write.insert(
-                    RelPath::new(format!("{}/{name}", self.rel)),
-                    text.into_bytes(),
-                );
+                changes
+                    .write
+                    .insert(self.rel_path(&name), text.into_bytes());
             }
         }
         changes

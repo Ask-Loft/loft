@@ -5,6 +5,7 @@
 
 pub mod claude;
 pub mod events;
+pub mod records;
 
 use std::fs;
 use std::path::PathBuf;

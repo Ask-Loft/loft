@@ -5,6 +5,8 @@ use serde_json::{Value, json};
 use yardlog::connected::batch::session_record;
 use yardlog::record::keys::{VersionKey, YardLogKey};
 
+use crate::common::{in_order, members};
+
 /// A totals file as the page server writes it, with a branch and a path in its contents.
 const TOTALS: &str = "format: yardtokens/2
 session: s1
@@ -48,28 +50,6 @@ fn text_of(kind: &str, file: &str) -> (String, YardLogKey, VersionKey) {
     let (yard_log, key) = (YardLogKey::mint(), VersionKey::mint());
     let text = session_record(yard_log, "s1", kind, key, file.as_bytes()).unwrap();
     (text, yard_log, key)
-}
-
-/// The names of the members of `value`, an object, sorted.
-fn members(value: &Value) -> Vec<&str> {
-    value
-        .as_object()
-        .unwrap()
-        .keys()
-        .map(String::as_str)
-        .collect()
-}
-
-/// Whether the members `names` come in `text` in the order given, each after the one before.
-fn in_order(text: &str, names: &[&str]) -> bool {
-    let mut from = 0;
-    names.iter().all(|name| {
-        let quoted = format!("\"{name}\":");
-        text[from..].find(&quoted).is_some_and(|at| {
-            from += at + quoted.len();
-            true
-        })
-    })
 }
 
 #[test]

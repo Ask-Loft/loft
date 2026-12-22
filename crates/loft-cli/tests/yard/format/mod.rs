@@ -3,6 +3,7 @@
 mod merge_contract;
 mod merge_driver;
 mod newer;
+mod position;
 mod upgrade;
 mod upgrade_events;
 pub mod upgrade_totals;

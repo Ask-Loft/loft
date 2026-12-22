@@ -1,0 +1,66 @@
+key: 01a27faa-6a6e-7389-ae81-dcb945d7f7a8
+slug: send-the-branch-s-position
+name: "Send the branch's position"
+body: |
+  Beside the versions of blocks and the session files, Yard Server takes where the branch stood in git, the file `git.yaml` that "Keep the branch's position in git" describes. It goes as the file stands, a version of it, so that Yard Server reads the position as the folder and git hold it.
+
+  A version is taken when a write of Yard Log saves the file, which happens only when the position has changed, so a session that writes Yard Log many times between two commits sends one version for each commit it wrote after. A commit after the last write goes with the next write, or with the close of Yard Log. Where connected mode is turned on after the branch last moved, Yard Server learns its position from the first write after its next move.
+
+  Each version gets a key of its own as the write begins, before the versions of its blocks, and keys grow with time, so the newest version of the file is the one with the greatest key, and Yard Server reads the position as of any version of a block by the newest version of `git.yaml` whose key is not greater. A `git.yaml` that a merge brings into another branch's Yard Log is saved by no write and waits for the history sync of a later wave.
+realizes:
+  - 01a16469-559e-73c4-85f2-71b305365c69
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+mentions:
+  - 01a20dc8-c58a-758b-b099-8a0a2a0b43e3
+requirements:
+  - key: 01a27faa-6a6e-7389-ae81-dcbaf378f9ed
+    statement:
+      form: event_driven
+      when: "a write of Yard Log in connected mode saves the branch's `git.yaml`"
+      system: "`yardlog-store`"
+      shall: "put an entry holding a new version of that file into `~/.yard/outbox/<version key>.json`, after the write is saved and before the lock of Yard Log is released."
+    criteria:
+      - key: 01a27faa-6a6e-7389-ae81-dcbb4efddf4b
+        name: "A write that saves `git.yaml` puts one entry for it."
+      - key: 01a27faa-6a6e-7389-ae81-dcbc6fd72b39
+        name: "A write that leaves `git.yaml` as it is puts no entry for it."
+      - key: 01a27faa-6a6e-7389-ae81-dcbdb8dbae89
+        name: "A later write's version of `git.yaml` has a greater key than an earlier write's version."
+      - key: 01a288bf-b64b-7065-af48-82c02a038ffb
+        name: "A write's version of `git.yaml` has a smaller key than each version of a block that the same write saves."
+      - key: 01a27faa-6a6e-7389-ae81-dcbe4b6194d4
+        name: "A write that saves `git.yaml` while connected mode is off puts no entry."
+      - key: 01a27faa-6a6e-7389-ae81-dcbf0491a6b1
+        name: "A `git.yaml` that a merge brings into Yard Log's folder puts no entry."
+  - key: 01a27faa-6a6e-7389-ae81-dcc0daa57aa6
+    statement:
+      form: ubiquitous
+      system: "A record of a version of `git.yaml`"
+      shall: "hold `record: git`, the key of its Yard Log as `yardLog`, and as `version` an object of the version's key as `key` and the file as `contents`."
+    criteria:
+      - key: 01a27faa-6a6e-7389-ae81-dcc150852a12
+        name: "A record is a JSON object of `record`, `yardLog` and `version`, and its `version` an object of `key` and `contents`."
+      - key: 01a27faa-6a6e-7389-ae81-dcc2c78b246c
+        name: "`contents` is the JSON form of the file as the write saved it, field for field and in the same order."
+      - key: 01a27faa-6a6e-7389-ae81-dcc3a8ae68f8
+        name: "In `contents`, a value written `null` is the JSON `null`."
+      - key: 01a28946-8d6c-7209-8e65-cea71fb456ff
+        name: "In `contents`, every value but a `null` is a string."
+      - key: 01a27faa-6a6e-7389-ae81-dcc4598ee272
+        name: "Writing the record changes no byte of `git.yaml`."
+      - key: 01a27faa-6a6e-7389-ae81-dcc58f14ca3c
+        name: "The record names no path of a worktree and no branch outside `contents`."
+  - key: 01a27faa-6a6e-7389-ae81-dcc61a2e4afa
+    statement:
+      form: ubiquitous
+      system: "The sending"
+      shall: "take, send and settle the entry of a version of `git.yaml` as it does the entry of a version of a block."
+    criteria:
+      - key: 01a27faa-6a6e-7389-ae81-dcc7af3e778f
+        name: "Entries of `git.yaml` and of blocks for one address are taken together, in the order of their version keys."
+      - key: 01a27faa-6a6e-7389-ae81-dcc86e039f18
+        name: "An entry of `git.yaml` whose version is `stored` or `held` is gone from the outbox."
+      - key: 01a27faa-6a6e-7389-ae81-dcc9023ad14a
+        name: "An entry of `git.yaml` whose version Yard Server will take `later` stays in the outbox and is marked in `~/.yard/flush.json`."
+      - key: 01a27faa-6a6e-7389-ae81-dcca2b95cfca
+        name: "`loft yard status` counts the entries of `git.yaml` with the others."

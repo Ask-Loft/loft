@@ -283,7 +283,7 @@ requirements:
     statement:
       form: ubiquitous
       system: "The `yard` skill"
-      shall: "tell the agent to propose splitting large work into waves, each on a branch of its own cut from a parent branch."
+      shall: "tell the agent to propose splitting large work into waves, each on a branch of its own cut from a parent branch, and how to open, follow and end each wave in Yard Log."
     criteria:
       - key: 01a1a75a-9d00-7185-8c68-c2a535dc4028
         name: "The skill says that work that spans more than one subsystem, or more than eight tasks, is large."
@@ -292,7 +292,17 @@ requirements:
       - key: 01a1a75a-9d00-7185-8c68-c2a7791ae8c7
         name: "The skill says that each wave runs on a branch cut from the parent branch, with a Yard Log of its own."
       - key: 01a1a75a-9d00-7185-8c68-c2a81fc57514
-        name: "The skill says that the parent's Yard Log keeps one stage for each wave, active while the wave runs and done once it is merged."
+        name: "The skill says that the parent's Yard Log keeps one stage for each wave, written `planned` while the wave runs, and never `active`, since an active stage is the agent's own working stage."
+      - key: 01a288ff-9939-705b-aa7c-fa53d9a2c56e
+        name: "The skill says that the agent that cuts a wave's branch opens the wave's Yard Log at once, before any work on the wave, with a write in the wave's worktree that names the parent's branch and the parent's stage that opens the wave, from the parent's plan."
+      - key: 01a289dc-c3f4-725a-8dee-623adb4a56b9
+        name: "The skill says to write the parent's stage for a wave `done` or `dropped` while working in the parent's worktree, rather than by naming that worktree from the wave's."
+      - key: 01a288ff-9939-705b-aa7c-fa54ea038467
+        name: "The skill says that the agent that merges a wave into the parent's branch writes the parent's stage for it `done`."
+      - key: 01a288ff-9939-705b-aa7c-fa553b232bb7
+        name: "The skill says to ask the person which stage of the parent a branch is a wave of where the branch is cut from a branch whose Yard Log is open and no plan names that stage, as for a branch cut by hand."
+      - key: 01a28946-8d6c-7209-8e65-cea2eaea6a92
+        name: "The skill says to close the Yard Log of a wave given up and to write its stage in the parent's Yard Log `dropped`."
       - key: 01a1a75a-9d00-7185-8c68-c2a9cb945191
         name: "The skill says that a wave closes its Yard Log and merges into the parent branch, and that the parent merges into its own base after the last wave."
   - key: 01a1a75a-9d00-7185-8c68-c2aa84ce8911

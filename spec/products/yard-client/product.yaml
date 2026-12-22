@@ -43,6 +43,7 @@ featureGroups:
       - 01a1646f-546d-7042-befd-eb945ae0aa2e
       - 01a1646f-546d-7042-befd-ebb1821f3ad8
       - 01a1646f-546d-7042-befd-ebc727a05b50
+      - 01a27faa-6a6f-7318-bcf5-2eebe000361c
   - key: 01a16469-55a3-716f-a42c-3a383d1edf2a
     slug: asking-and-answering
     name: "Asking and answering"
@@ -64,6 +65,7 @@ featureGroups:
       - 01a16621-e7bc-7707-b123-216501e46cf7
       - 01a18053-9e08-72a7-ab94-f3ac99efc18e
       - 01a18a50-2ff6-715f-af9c-707de180a6b5
+      - 01a288ff-9939-705b-aa7c-fa57aa794139
   - key: 01a16469-55a3-716f-a42c-3a3a30aba3c5
     slug: upgrades
     name: "Upgrades"
@@ -159,6 +161,8 @@ featureGroups:
       - 01a213cb-9c28-769e-b7c8-43e545631796
       - 01a213ce-418e-700f-b0fe-78c2aceffeda
       - 01a27e7b-9a7d-7220-99b6-b5535a6eefa2
+      - 01a27faa-6a6e-7389-ae81-dcb945d7f7a8
+      - 01a28a33-bcf1-757d-aad9-e06e89c7d86a
 constraints:
   - key: 01a16469-55a3-716f-a42c-3a407e6d0d19
     name: "Yard Client shall change the working tree only under `.yard/`."

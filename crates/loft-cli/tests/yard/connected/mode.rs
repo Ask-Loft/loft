@@ -12,9 +12,10 @@ use serde_json::{Value, json};
 use software_plant::YardServer;
 use software_plant::yard_server::{BATCHES, TOKEN};
 use yardlog::Time;
+use yardlog::codec::ROOT;
 
 use crate::common::stderr;
-use crate::common::yard::{Yard, document};
+use crate::common::yard::{BRANCH, Yard, document};
 
 pub const STAGE_BATCH: &str =
     r#"[{"id":"build","kind":"stage","title":"Build","status":"active"}]"#;
@@ -34,8 +35,20 @@ pub fn pairs<'a>(variables: &'a [(&'static str, String)]) -> Vec<(&'static str, 
         .collect()
 }
 
-/// `loft yard write` of `batch` as session `s1`, under `variables`.
+/// `loft yard write` of `batch` as session `s1`, under `variables`. Where the tree holds no Yard
+/// Log yet, one is opened first without connected mode, so that the write puts the versions of
+/// its batch alone: the passport the write that opens Yard Log puts is the subject of "Send Yard
+/// Log's passport".
 pub fn write(yard: &Yard, batch: &str, variables: &[(&'static str, String)]) -> Output {
+    if !yard.folder(BRANCH).join(ROOT).is_file() {
+        write_directly(yard, "[]", &[]);
+    }
+    write_directly(yard, batch, variables)
+}
+
+/// `loft yard write` of `batch` as session `s1`, under `variables`, as it is: where no Yard Log is
+/// open, this write opens it.
+pub fn write_directly(yard: &Yard, batch: &str, variables: &[(&'static str, String)]) -> Output {
     yard.run_with_under(&["write", "--session", "s1"], batch, &pairs(variables))
 }
 
@@ -403,7 +416,7 @@ fn no_file_of_the_outbox_or_of_yard_log_holds_the_token() {
     let server = YardServer::failing(503);
     write(&yard, STAGE_BATCH, &connected(&server.url()));
     flush(&yard, &connected(&server.url()));
-    for dir in [outbox(&yard), yard.folder(crate::common::yard::BRANCH)] {
+    for dir in [outbox(&yard), yard.folder(BRANCH)] {
         for entry in fs::read_dir(&dir).unwrap() {
             let path = entry.unwrap().path();
             if path.is_file() {
