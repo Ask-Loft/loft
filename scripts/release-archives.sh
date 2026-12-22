@@ -6,7 +6,8 @@
 # archive cannot change its digest too.
 #   scripts/release-archives.sh pack <binaries> <out> <version>
 #     Packs `<out>/loft-<version>-<platform>-<arch>.tar.gz` (`.zip` for Windows), inspects each and
-#     prints the digests. It leaves no archive where one fails.
+#     prints the digests, which it also gives a workflow as the step's output `digests`. It leaves
+#     no archive where one fails.
 #   scripts/release-archives.sh inspect <binaries> <archives> <digests>
 #     Fails unless the archives have these digests and each holds exactly the files packed into it.
 #     It reads an archive only once its digest matches, and no further than those files' size: a
@@ -31,10 +32,6 @@ executable() {
     win32-*) echo loft.exe ;;
     *) echo loft ;;
   esac
-}
-
-size() {
-  echo $(($(wc -c <"$1")))
 }
 
 # Fails unless the files in the directory $1 have exactly the digests $2.
@@ -67,20 +64,18 @@ member() {
   esac
 }
 
+# Inspects the archives in $2, a directory under $stage: nothing else writes there, so what is
+# compared is what is read.
 inspect() {
-  # What is compared and read is one copy that nothing else writes.
-  copy="$stage/inspected"
-  mkdir "$copy"
-  cp "$2"/* "$copy/"
-  check "$copy" "$3"
-  for archive in "$copy"/*; do
+  check "$2" "$3"
+  for archive in "$2"/*; do
     name=${archive##*/}
     platform=$(echo "$name" | sed -E 's/^.*-([a-z0-9]+-[a-z0-9]+)\.(tar\.gz|zip)$/\1/')
     executable=$(executable "$platform")
     binary="$1/$platform/$executable"
     [ -f "$binary" ] || fail "$name is of no platform with a binary"
     # A tar archive also holds a header for each file, and padding.
-    limit=$(($(size "$binary") + $(size "$root/LICENSE") + $(size "$root/NOTICE") + 65536))
+    limit=$(($(cat "$binary" "$root/LICENSE" "$root/NOTICE" | wc -c) + 65536))
     read=$(($(unpacked "$archive" | head -c $((limit + 1)) | wc -c)))
     [ "$read" -le "$limit" ] || fail "$name unpacks to more than the files packed into it"
     held=$(names "$archive") || fail "$name cannot be read"
@@ -129,12 +124,19 @@ pack() {
   inspect "$1" "$stage/packed" "$digests"
   mv "$stage/packed"/* "$2/"
   check "$2" "$digests"
+  if [ -n "${GITHUB_OUTPUT:-}" ]; then
+    printf 'digests<<END\n%s\nEND\n' "$digests" >>"$GITHUB_OUTPUT"
+  fi
   echo "$digests"
 }
 
 case "${1-} $#" in
   "pack 4") pack "$2" "$3" "$4" ;;
-  "inspect 4") inspect "$2" "$3" "$4" ;;
+  "inspect 4")
+    mkdir "$stage/inspected"
+    cp "$3"/* "$stage/inspected/"
+    inspect "$2" "$stage/inspected" "$4"
+    ;;
   "check 3") check "$2" "$3" ;;
   *)
     sed -n 's/^#   scripts/usage: scripts/p' "$0" >&2

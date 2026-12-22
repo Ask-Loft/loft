@@ -18,8 +18,14 @@ use crate::common::{PLATFORMS, Scratch, stderr, stdout, workspace};
 const VERSION: &str = "1.2.3";
 const SCRIPT: &str = "scripts/release-archives.sh";
 
+/// The script of `root`, run with no file for a workflow step's outputs, which GitHub's runner
+/// names to the step that runs these tests.
 fn script(root: &Path, args: &[&str]) -> Output {
-    Command::new(root.join(SCRIPT)).args(args).output().unwrap()
+    Command::new(root.join(SCRIPT))
+        .env_remove("GITHUB_OUTPUT")
+        .args(args)
+        .output()
+        .unwrap()
 }
 
 fn text(path: &Path) -> &str {
@@ -62,7 +68,7 @@ fn binaries(scratch: &Scratch) -> PathBuf {
     binaries
 }
 
-/// The archives of a release, as the script packed them, and the digests it printed.
+/// The archives of a release and the digests the script printed as it packed them.
 struct Packed {
     scratch: Scratch,
     binaries: PathBuf,
@@ -70,32 +76,31 @@ struct Packed {
     digests: String,
 }
 
-fn packed() -> Packed {
+/// A stand-in binary for each platform, and no archive yet.
+fn unpacked() -> Packed {
     let scratch = Scratch::empty();
-    let binaries = binaries(&scratch);
     let archives = scratch.0.join("archives");
-    let output = script(
-        &workspace(),
-        &["pack", text(&binaries), text(&archives), VERSION],
-    );
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    let digests = stdout(&output).trim_end().to_owned();
+    fs::create_dir_all(&archives).unwrap();
     Packed {
+        binaries: binaries(&scratch),
         scratch,
-        binaries,
         archives,
-        digests,
+        digests: String::new(),
     }
 }
 
+/// An archive for each platform, as the script packed it.
+fn packed() -> Packed {
+    let mut packed = unpacked();
+    let (binaries, archives) = (text(&packed.binaries), text(&packed.archives));
+    let output = script(&workspace(), &["pack", binaries, archives, VERSION]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    stdout(&output).trim_end().clone_into(&mut packed.digests);
+    packed
+}
+
 fn sha256(bytes: &[u8]) -> String {
-    use std::fmt::Write as _;
-    Sha256::digest(bytes)
-        .iter()
-        .fold(String::new(), |mut hex, byte| {
-            write!(hex, "{byte:02x}").unwrap();
-            hex
-        })
+    format!("{:x}", Sha256::digest(bytes))
 }
 
 /// The digests of the archives in `dir` as they are now, in the form the script prints.
@@ -134,15 +139,14 @@ impl Packed {
         script(&workspace(), &["check", text(&self.archives), digests])
     }
 
-    /// Puts `files` in the archive of `platform` in place of what it holds.
-    fn repack(&self, platform: &str, files: &[(&str, &str)]) {
-        let staged = self.scratch.0.join("repacked");
+    /// Packs `files` in an archive of `platform`, which has none yet.
+    fn pack(&self, platform: &str, files: &[(&str, &str)]) {
+        let staged = self.scratch.0.join("staged");
         fs::create_dir_all(&staged).unwrap();
         for (name, content) in files {
             fs::write(staged.join(name), content).unwrap();
         }
         let path = self.archives.join(archive(platform));
-        fs::remove_file(&path).unwrap();
         let mut command = if platform.starts_with("win32") {
             let mut zip = Command::new("zip");
             zip.arg("-qX");
@@ -243,15 +247,32 @@ fn each_platform_s_archive_holds_the_binary_the_license_and_the_notices() {
 fn the_sha_256_of_each_archive_and_nothing_else_is_printed_as_it_is_packed() {
     let packed = packed();
     assert_eq!(packed.digests, digests_now(&packed.archives));
-    let mut named: Vec<_> = packed
+    let named: Vec<_> = packed
         .digests
         .lines()
         .map(|line| line.split_once("  ").unwrap().1.to_owned())
         .collect();
-    named.sort_unstable();
-    let mut expected = PLATFORMS.map(archive);
-    expected.sort_unstable();
-    assert_eq!(named, expected);
+    assert_eq!(named, PLATFORMS.map(archive));
+}
+
+#[test]
+fn a_workflow_is_given_the_digests_as_an_output_of_the_step_that_packs() {
+    let release = unpacked();
+    let outputs = release.scratch.0.join("outputs");
+    fs::write(&outputs, "earlier=kept\n").unwrap();
+    let root = workspace();
+    let output = Command::new(root.join(SCRIPT))
+        .env("GITHUB_OUTPUT", &outputs)
+        .args(["pack", text(&release.binaries), text(&release.archives)])
+        .arg(VERSION)
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    let digests = digests_now(&release.archives);
+    assert_eq!(
+        fs::read_to_string(&outputs).unwrap(),
+        format!("earlier=kept\ndigests<<END\n{digests}\nEND\n")
+    );
 }
 
 /// The script, `LICENSE` and `NOTICE` under a root of their own, for a test that changes them.
@@ -341,9 +362,9 @@ fn an_archive_that_does_not_hold_exactly_the_packed_files_is_refused() {
             (added, false),
             (changed, false),
         ] {
-            let packed = packed();
-            packed.repack(platform, &files);
-            let output = packed.inspect(&digests_now(&packed.archives));
+            let release = unpacked();
+            release.pack(platform, &files);
+            let output = release.inspect(&digests_now(&release.archives));
             let names: Vec<_> = files.iter().map(|(name, _)| name).collect();
             assert_eq!(
                 output.status.success(),
@@ -363,12 +384,12 @@ fn an_archive_that_does_not_hold_exactly_the_packed_files_is_refused() {
 }
 
 /// How far the bombs of the tests below unpack: far past the packed files, yet quick to make.
-const BOMB: usize = 64 * 1024 * 1024;
+const BOMB: usize = 8 * 1024 * 1024;
 
 /// The refusal of an archive that unpacks to too much, and nothing else: each bomb is broken at
 /// its end, so a tool that read it that far would have reported it.
-fn assert_refused_unread(packed: &Packed, platform: &str) {
-    let output = packed.inspect(&digests_now(&packed.archives));
+fn assert_refused_unread(release: &Packed, platform: &str) {
+    let output = release.inspect(&digests_now(&release.archives));
     assert_eq!(output.status.code(), Some(1));
     let report = stderr(&output);
     assert_eq!(report.lines().count(), 1, "{report}");
@@ -380,22 +401,22 @@ fn assert_refused_unread(packed: &Packed, platform: &str) {
 
 #[test]
 fn a_tar_archive_that_unpacks_to_too_much_is_refused_without_being_read_to_its_end() {
-    let packed = packed();
+    let release = unpacked();
     let mut bomb = GzEncoder::new(Vec::new(), Compression::best());
     bomb.write_all(&vec![0; BOMB]).unwrap();
     let mut bytes = bomb.finish().unwrap();
     // The checksum and the length that close the stream.
     bytes.truncate(bytes.len() - 8);
-    fs::write(packed.archives.join(archive("linux-x64")), bytes).unwrap();
-    assert_refused_unread(&packed, "linux-x64");
+    fs::write(release.archives.join(archive("linux-x64")), bytes).unwrap();
+    assert_refused_unread(&release, "linux-x64");
 }
 
 #[test]
 fn a_zip_archive_that_unpacks_to_too_much_is_refused_without_being_read_to_its_end() {
-    let packed = packed();
+    let release = unpacked();
     let zeros = "\0".repeat(BOMB);
-    packed.repack("win32-x64", &[("loft.exe", &zeros)]);
-    let path = packed.archives.join(archive("win32-x64"));
+    release.pack("win32-x64", &[("loft.exe", &zeros)]);
+    let path = release.archives.join(archive("win32-x64"));
     let mut bytes = fs::read(&path).unwrap();
     // The checksum of the one file, in its own header and in the directory at the end.
     let directory = bytes
@@ -406,7 +427,7 @@ fn a_zip_archive_that_unpacks_to_too_much_is_refused_without_being_read_to_its_e
         bytes[checksum] ^= 0xff;
     }
     fs::write(&path, bytes).unwrap();
-    assert_refused_unread(&packed, "win32-x64");
+    assert_refused_unread(&release, "win32-x64");
 }
 
 #[test]

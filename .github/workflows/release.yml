@@ -84,10 +84,8 @@ jobs:
       # An archive of each binary, with LICENSE and NOTICE, for the GitHub release. The digests of
       # the archives go to the publish job as an output of this one, apart from the artifact that
       # carries the archives.
-      - id: archives
-        run: |
-          digests=$(scripts/release-archives.sh pack binaries release/archives "${GITHUB_REF_NAME#v}")
-          printf 'digests<<END\n%s\nEND\n' "$digests" >>"$GITHUB_OUTPUT"
+      - run: scripts/release-archives.sh pack binaries release/archives "${GITHUB_REF_NAME#v}"
+        id: archives
       - uses: actions/upload-artifact@v7
         with:
           name: release

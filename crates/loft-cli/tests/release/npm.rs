@@ -58,16 +58,23 @@ fn each_platform_package_declares_its_platform_and_holds_its_binary() {
 
 #[test]
 fn every_package_holds_the_license_and_the_notices() {
-    let scratch = Scratch::empty();
     let out = assembled();
+    let ours = ["LICENSE", "NOTICE"].map(|file| {
+        let text = fs::read_to_string(workspace().join(file)).unwrap();
+        assert!(!text.is_empty(), "{file}");
+        text
+    });
     let platforms = PLATFORMS.map(|platform| format!("loft-{platform}"));
     for name in platforms.iter().map(String::as_str).chain(["loft"]) {
-        let dir = unpacked(&scratch, &out, name);
-        for file in ["LICENSE", "NOTICE"] {
-            let packed = fs::read_to_string(dir.join(file)).unwrap_or_default();
-            let ours = fs::read_to_string(workspace().join(file)).unwrap();
-            assert!(!ours.is_empty() && packed == ours, "{name}: {file}");
-        }
+        // The two files alone, one after the other: each package also holds a whole `loft`.
+        let output = Command::new("tar")
+            .arg("-xzOf")
+            .arg(out.join(format!("{name}.tgz")))
+            .args(["package/LICENSE", "package/NOTICE"])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(0), "{name}: {}", stderr(&output));
+        assert_eq!(stdout(&output), ours.concat(), "{name}");
     }
 }
 

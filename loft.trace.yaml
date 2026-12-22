@@ -19148,13 +19148,13 @@ links:
         body: 91b4248e297ad5b0f163ea3226f5f76690f8013aded49692834242049af98aca
       - file: "crates/loft-cli/tests/release/archives.rs"
         name: "an_archive_that_does_not_hold_exactly_the_packed_files_is_refused"
-        body: f4a8f951aaa00dccc2fd80ff87b1239fd3c40b3ed57f312ea422e9b6b32df380
+        body: f65d7b5805254aecc014a316f61c71f1c16f89de342fcce5b96afef761a01df6
   - node: 01a29cc5-97b0-73b7-bd4a-c6ed1dbb7d2a
     reviewed: 329b8bd04630936ec036700c94a0ac9e9b42660825c31acbd5c3cdc801154d60
     tests:
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "every_package_holds_the_license_and_the_notices"
-        body: 6905d06c612f31abc27189062916fa05eab50329a56205732abb694d9f803e30
+        body: f42615008b8fe2059e6a276a0b844d2591f1cf3e7ffa94f81e5823595edb745b
   - node: 01a29cc5-97b0-73b7-bd4a-c6eecf3fe8e0
     reviewed: 39d523cf5b515a637f530def5886db492ed81f5f7f37f6d551f819992ab5eb4b
     tests:
@@ -19169,13 +19169,13 @@ links:
         body: cdbf8ef3d73fb687096220a6e0f931743c8be525e8633600802f79cfbbbb58ee
       - file: "crates/loft-cli/tests/release/workflow.rs"
         name: "the_archives_digests_reach_the_publishing_job_apart_from_the_archives"
-        body: 8ff087f29175e847b6d542965ff2e477d064965a195002cdeac9937f0c499e1f
+        body: 2a30325a0cba08695c236668be25c8eca296366d366541682cc9abc59d1e82eb
   - node: 01a29ce1-949c-742c-bf30-8a8b884ff6c4
     reviewed: 25bc82f88919fce20f33d44a875543874e92710972ff594502efbaf890047b64
     tests:
       - file: "crates/loft-cli/tests/release/archives.rs"
         name: "the_sha_256_of_each_archive_and_nothing_else_is_printed_as_it_is_packed"
-        body: 0076530ce9a789705f73d799239439550a0b7feb7009ee05cf6eda1e90688dfe
+        body: 14603cb4caff83061c575845643a29c6f1d6d3a281dab62f7ef1d7f35c25ed77
   - node: 01a29ce1-949c-742c-bf30-8a8cd29f99cf
     reviewed: c9af8eba954004eee6ef84d91b35ae6e4f6149ce026e8e208307213085bfa343
     tests:
@@ -19187,16 +19187,19 @@ links:
     tests:
       - file: "crates/loft-cli/tests/release/archives.rs"
         name: "a_tar_archive_that_unpacks_to_too_much_is_refused_without_being_read_to_its_end"
-        body: 1f131ba1c307692fa8b6f6fe28bfbc0504e55a57d5a81edee2528b033053fd13
+        body: 86a5b97cecb2ba003de73fae8c004afac6cd62b485f7a5f75b0b490f5885c9bc
       - file: "crates/loft-cli/tests/release/archives.rs"
         name: "a_zip_archive_that_unpacks_to_too_much_is_refused_without_being_read_to_its_end"
-        body: 1c17d3933de9ee00d50843a43f9c61c6bdb6fe7a2028f70c9f2ebd661a25dfe9
+        body: 76b32aadf1d24c4cd46e7acea1372caecc2234587a6bc53ee54541176a8cfa94
   - node: 01a29ce1-949c-742c-bf30-8a8ebea32788
     reviewed: 9ac6d175feab984c3cd24f032f1b16c4cf7b61991cd63300c0c5fa7dd5e7883a
     tests:
+      - file: "crates/loft-cli/tests/release/archives.rs"
+        name: "a_workflow_is_given_the_digests_as_an_output_of_the_step_that_packs"
+        body: 0c170af2c6bf16ce105e7488d6329e7c6cdc1bc38b55fe19f128342691e790ae
       - file: "crates/loft-cli/tests/release/workflow.rs"
         name: "the_archives_digests_reach_the_publishing_job_apart_from_the_archives"
-        body: 8ff087f29175e847b6d542965ff2e477d064965a195002cdeac9937f0c499e1f
+        body: 2a30325a0cba08695c236668be25c8eca296366d366541682cc9abc59d1e82eb
   - node: 01a29ce1-949c-742c-bf30-8a8fee6b1ec4
     reviewed: b78c2962972e5310c2256c486efc16a9a19be40eae7ef804ec5bf8d4312a6fd6
     tests:

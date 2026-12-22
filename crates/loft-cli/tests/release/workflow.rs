@@ -237,8 +237,9 @@ fn the_github_release_carries_an_archive_of_each_platform_s_binary() {
     publish.position(UPLOAD_ARCHIVES);
 }
 
-/// The line that packs the archives and keeps their digests.
-const PACK_ARCHIVES: &str = "digests=$(scripts/release-archives.sh pack binaries release/archives \"${GITHUB_REF_NAME#v}\")";
+/// The step that packs the archives and gives their digests as its output.
+const PACK_ARCHIVES: &str =
+    "- run: scripts/release-archives.sh pack binaries release/archives \"${GITHUB_REF_NAME#v}\"";
 
 /// The command that compares the archives with the digests taken as they were packed.
 const CHECK_ARCHIVES: &str = "scripts/release-archives.sh check release/archives \"$ARCHIVES\"";
@@ -254,15 +255,7 @@ fn the_archives_digests_reach_the_publishing_job_apart_from_the_archives() {
         package[outputs + 1],
         "archives: ${{ steps.archives.outputs.digests }}"
     );
-    let step = package.position("- id: archives");
-    assert_eq!(
-        package[step + 1..step + 4],
-        [
-            "run: |",
-            PACK_ARCHIVES,
-            "printf 'digests<<END\\n%s\\nEND\\n' \"$digests\" >>\"$GITHUB_OUTPUT\"",
-        ]
-    );
+    assert_eq!(package[package.position(PACK_ARCHIVES) + 1], "id: archives");
     let publish = job(&workflow, "publish");
     publish.position("ARCHIVES: ${{ needs.package.outputs.archives }}");
 }
