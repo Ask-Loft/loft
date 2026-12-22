@@ -7,7 +7,7 @@
 
 use super::{Action, Breach, Rule};
 use crate::modes::Mode;
-use crate::record::assembly::{Assembly, Cause, Pause};
+use crate::record::assembly::{Assembly, Pause, PausedBy};
 
 impl Action {
     /// Whether the pause of an Assembly holds the action, whatever else stands: an edit, a commit,
@@ -24,7 +24,7 @@ impl Action {
 /// The breach of a tool call by an agent in `mode`, where `assembly` is paused.
 pub(super) fn paused(mode: Mode, assembly: Option<&Assembly>) -> Option<Breach> {
     let pause = assembly?.open_pause()?;
-    let (what, steps) = if pause.cause == Cause::Main {
+    let (what, steps) = if matches!(pause.by, PausedBy::Main(_)) {
         by_main(pause)
     } else {
         by_person(pause)

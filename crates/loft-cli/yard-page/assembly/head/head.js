@@ -12,7 +12,7 @@ import { actor } from '../../agents.js';
 import { icon } from '../../drawing/icons.js';
 import { headTools } from '../../activity/log.js';
 import { format } from '../../route.js';
-import { mainName } from '../../shell/repositories.js';
+import { PAUSED_BY, mainName } from '../../shell/repositories.js';
 import { assemblyControls } from './controls.js';
 import { figuresOf, startFigure, telling, totals } from './figures.js';
 import { behindFigure, sizeFigure } from './measures.js';
@@ -72,7 +72,7 @@ function mainLink(log, context) {
  */
 function times(log, assembly, context) {
   const started = assembly.cycles?.[0]?.started ?? log.yardLog?.opened;
-  const shipped = assembly.merged?.mergedAt ?? assembly.merged?.act?.at;
+  const shipped = assembly.shippedAt;
   return h(
     'p',
     { class: 'assembly-times figures', parts: true },
@@ -127,7 +127,8 @@ function endings(assembly) {
     return h('p', { class: 'assembly-ending is-paused' }, 'Paused by an interruption since ', h('time', { datetime: assembly.interrupted }, when(assembly.interrupted)));
   }
   if (!pause) return null;
-  const by = pause.cause === 'interruption' ? 'an interruption' : pause.cause === 'main' ? "its main Assembly's return" : actor(pause.paused.act.by);
+  // The person who paused it is named; anything else that paused it, as the list says it.
+  const by = pause.cause !== 'person' && PAUSED_BY[pause.cause] ? PAUSED_BY[pause.cause] : actor(pause.paused.act.by);
   const since = pause.since ?? pause.paused.act.at;
   return h(
     'p',

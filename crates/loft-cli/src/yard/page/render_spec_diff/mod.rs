@@ -9,16 +9,16 @@
 mod answered;
 mod named;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Map, Value, json};
-use yardlog::YardLog;
+use yardlog::assembly::answered::touched;
 use yardlog::assembly::gates;
 use yardlog::log::{Block, Version};
-use yardlog::record::assembly::Pin;
 use yardlog::record::body::{Body, Loft, View};
 use yardlog::record::datum::Datum;
 use yardlog::record::line::{GateId, SPEC_APPROVED};
+use yardlog::{Key, YardLog};
 
 pub use answered::{answer_names, beyond_the_intent, document_fields};
 pub use named::{around, named};
@@ -61,6 +61,13 @@ pub fn nodes(log: &YardLog) -> Option<Value> {
     Some(json!({ "added": added, "changed": changed, "removed": removed }))
 }
 
+/// The key of each node and decision the spec diff [`of`] gives adds, changes or removes; none
+/// where no view gives one.
+pub fn node_keys(log: &YardLog) -> Option<BTreeSet<Key>> {
+    let (_, version, _) = chosen(log)?;
+    Some(keys(&loft(version)?.report).collect())
+}
+
 /// The comparison of a sub-assembly's latest `spec-change` view at Specify with its part of its
 /// main's approved spec diff, as the view recorded it (the Feature "Accept a sub-assembly's part
 /// in its main"); none for a view that recorded none.
@@ -80,10 +87,10 @@ pub fn part(log: &YardLog) -> Option<Value> {
 fn chosen(log: &YardLog) -> Option<(&Block, &Version, bool)> {
     let gate = GateId::parse(SPEC_APPROVED).ok()?;
     let pin = (gates::passed(log, &gate))
-        .then(|| log.assembly()?.pins.last())
+        .then(|| gates::latest_pin(log))
         .flatten();
     if let Some(pin) = pin {
-        let (block, version) = pinned_view(log, pin)?;
+        let (block, version) = gates::pinned_view(log, pin)?;
         Some((block, version, true))
     } else {
         let (block, version) = latest_at_specify(log)?;
@@ -101,7 +108,7 @@ pub fn approved(log: &YardLog) -> Value {
     let diffs: Vec<(String, [Vec<Value>; 3])> = pins
         .iter()
         .filter_map(|pin| {
-            let (block, version) = pinned_view(log, pin)?;
+            let (block, version) = gates::pinned_view(log, pin)?;
             let report = Value::from(&loft(version)?.report);
             Some((block.key.to_string(), lists(&report)))
         })
@@ -132,31 +139,20 @@ pub fn approved(log: &YardLog) -> Value {
     Value::Array(given)
 }
 
-/// The key of each node and decision of the spec diff the person last approved (the Feature
-/// "Label a shipped Assembly"); none before the gate spec approved passed.
-pub fn approved_nodes(log: &YardLog) -> Vec<String> {
-    let pinned = log.assembly().and_then(|assembly| assembly.pins.last());
-    let Some(loft) = pinned
-        .and_then(|pin| pinned_view(log, pin))
-        .and_then(|(_, version)| loft(version))
-    else {
-        return Vec::new();
-    };
-    let lists = lists(&Value::from(&loft.report));
-    (lists.iter().flatten())
-        .filter_map(|entry| entry["key"].as_str().map(str::to_owned))
-        .collect()
+/// The key of each node and decision of the spec diff the person last approved, in the order its
+/// report lists them (the Feature "Label a shipped Assembly"); none before the gate spec approved
+/// passed.
+pub fn approved_nodes(log: &YardLog) -> Vec<Key> {
+    let pinned = gates::latest_pin(log)
+        .and_then(|pin| gates::pinned_view(log, pin))
+        .and_then(|(_, version)| loft(version));
+    pinned.map_or_else(Vec::new, |loft| keys(&loft.report).collect())
 }
 
-/// The version of the `spec-change` view `pin` pinned: the one at the state root it pinned.
-fn pinned_view<'a>(log: &'a YardLog, pin: &Pin) -> Option<(&'a Block, &'a Version)> {
-    let (_, block) = log.block(pin.view)?;
-    let version = block.ordered().into_iter().rev().find(|version| {
-        loft(version).is_some_and(|loft| {
-            loft.recorded.state_root.as_deref() == Some(pin.state_root.as_str())
-        })
-    })?;
-    Some((block, version))
+/// The key of each node and decision the report of a `spec-change` view adds, changes or removes,
+/// in the order it lists them.
+fn keys(report: &Datum) -> impl Iterator<Item = Key> + '_ {
+    touched(report).into_iter().map(|node| node.key)
 }
 
 /// The nodes and decisions a `spec-change` view's report adds, changes and removes, compared

@@ -7,8 +7,9 @@ use std::path::{Path, PathBuf};
 use loft_ports::journal::Changes;
 use loft_ports::path::RelPath;
 use loft_ports::sync::read_if_present;
-use yardlog::YardLog;
 use yardlog::codec::ROOT;
+use yardlog::log::Root;
+use yardlog::{Format, YardLog};
 
 use crate::YardStoreError;
 
@@ -65,6 +66,24 @@ impl Folder {
     /// The root's bytes, or none where Yard Log was never opened.
     pub(crate) fn root(&self) -> Result<Option<Vec<u8>>, YardStoreError> {
         self.read(ROOT)
+    }
+
+    /// Yard Log's root alone, read from its bytes as they are, with no lock taken: none where
+    /// Yard Log was never opened, and the format of a root newer than this `loft` reads.
+    pub(crate) fn read_root(&self) -> Result<Option<Result<Root, Format>>, YardStoreError> {
+        let Some(bytes) = self.root()? else {
+            return Ok(None);
+        };
+        let unreadable = |error| YardStoreError::Unreadable {
+            folder: self.rel.clone(),
+            error,
+        };
+        let format = yardlog::codec::read_format(&bytes).map_err(unreadable)?;
+        if !format.is_known() {
+            return Ok(Some(Err(format)));
+        }
+        let root = yardlog::codec::read_root(&bytes).map_err(unreadable)?;
+        Ok(Some(Ok(root)))
     }
 
     /// The files of `log` whose bytes differ from those `read` met in the folder under the same

@@ -8,7 +8,8 @@
 
 use serde_json::{Value, json};
 use yardlog::YardLog;
-use yardlog::record::assembly::{Move, Moved};
+use yardlog::assembly::ended;
+use yardlog::record::assembly::Move;
 use yardlog_store::Held;
 
 use super::behind::Against;
@@ -33,40 +34,43 @@ impl Following {
         let Some(assembly) = log.assembly() else {
             return Self::default();
         };
-        let at_work = assembly.dropped.is_none() && !assembly.merge_recorded();
-        let main = super::behind::main_of(branch, log);
-        let (tree, base) = (branch.tree(), log.root.base.as_str());
-        let fork = (position && at_work)
-            .then(|| branch.git.behind(tree, base).ok().flatten())
-            .flatten();
-        let recorded = match &main {
+        let at_work = !ended(assembly, false);
+        // A sub-assembly that ended gives neither, so its main is not looked up.
+        if log.is_sub_assembly() && !at_work {
+            return Self::default();
+        }
+        let against = Against::new(branch, log);
+        let main = against.main();
+        let recorded = match main {
             None => assembly.moves.iter().collect(),
-            Some(Ok(main)) if at_work => siblings(main, log),
-            Some(_) => Vec::new(),
+            Some(Ok(main)) => siblings(main, log),
+            Some(Err(_)) => Vec::new(),
         };
-        let merge_base = match &fork {
-            Some(fork) => Some(fork.merge_base.clone()),
-            None if !recorded.is_empty() => (branch.git.behind(tree, base).ok())
-                .flatten()
-                .map(|fork| fork.merge_base),
-            None => None,
+        let (tree, base) = (branch.tree(), log.root.base.as_str());
+        // git is asked where the branch stands once: whole where the read gives it, else only its
+        // merge base, where a recorded merge is to be held against it.
+        let (fork, merge_base) = if position && at_work {
+            let fork = branch.git.behind(tree, base).ok().flatten();
+            let merge_base = fork.as_ref().map(|fork| fork.merge_base.clone());
+            (fork, merge_base)
+        } else if recorded.is_empty() {
+            (None, None)
+        } else {
+            let found = branch.git.fetched_merge_base(tree, base).ok().flatten();
+            (None, found.map(|(_, left)| left))
         };
         let merges: Vec<Value> = (recorded.into_iter())
             .filter(|moved| !held_by(branch, moved, merge_base.as_deref()))
             .map(merge)
             .collect();
-        let given = match &main {
+        let given = match main {
             None => (!merges.is_empty()).then(|| json!({ "merges": merges })),
-            Some(found) if at_work => Some(json!({
+            Some(found) => Some(json!({
                 "main": found_main(log, found),
                 "merges": merges,
             })),
-            Some(_) => None,
         };
-        let behind = fork.map(|fork| {
-            let against = Against::new(branch, log, main.as_ref());
-            super::behind::behind(&against, &fork)
-        });
+        let behind = fork.map(|fork| super::behind::behind(&against, &fork));
         Self {
             behind,
             moved: given,
@@ -97,32 +101,31 @@ impl Following {
 fn siblings<'a>(main: &'a YardLog, sub: &YardLog) -> Vec<&'a Move> {
     let assembly = main.assembly().into_iter();
     (assembly.flat_map(|assembly| &assembly.moves))
-        .filter(|moved| {
-            let Moved::Merged { sub: merged, .. } = &moved.how;
-            merged.key != Some(sub.root.key)
-        })
+        .filter(|moved| moved.sub.key != Some(sub.root.key))
         .collect()
 }
 
-/// Whether the branch's merge base with its base holds the commit of `moved`; no where there is
-/// no merge base, or git cannot say.
+/// Whether the branch's merge base with its base holds the commit of `moved`: git is not asked
+/// where it is that commit. No where there is no merge base, or git cannot say.
 fn held_by(branch: &Branch, moved: &Move, merge_base: Option<&str>) -> bool {
-    let Moved::Merged { commit, .. } = &moved.how;
     merge_base.is_some_and(|merge_base| {
-        (branch.git.holds_commit(branch.tree(), commit, merge_base)).unwrap_or(false)
+        merge_base == moved.commit
+            || (branch
+                .git
+                .holds_commit(branch.tree(), &moved.commit, merge_base))
+            .unwrap_or(false)
     })
 }
 
 /// A merge that moved the base, by the merged sub-assembly and its merge commit.
 fn merge(moved: &Move) -> Value {
-    let Moved::Merged { sub, commit } = &moved.how;
-    json!({ "subAssembly": named_sub(sub), "commit": commit })
+    json!({ "subAssembly": named_sub(&moved.sub), "commit": moved.commit })
 }
 
 /// The main Assembly of the sub-assembly whose Yard Log is `log`: its key, and its branch where
 /// the worktree on it holds its Yard Log, or why it was not found.
 fn found_main(log: &YardLog, found: &Result<YardLog, String>) -> Value {
-    let key = log.root.parent.map(|parent| parent.key.to_string());
+    let key = log.main_ref().map(|main| main.key.to_string());
     match found {
         Ok(main) => json!({ "key": key, "found": true, "branch": main.root.branch }),
         Err(why) => json!({ "key": key, "found": false, "why": why }),

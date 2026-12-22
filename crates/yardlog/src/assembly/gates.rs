@@ -8,8 +8,9 @@
 use crate::actor::act::Time;
 use crate::log::{Block, Given, Response, Version, YardLog, order};
 use crate::query;
-use crate::record::assembly::{Accepted, Cycle, Ending};
+use crate::record::assembly::{Accepted, Cycle, Ending, Pin};
 use crate::record::body::{Body, Verdict};
+use crate::record::intent::Intent;
 use crate::record::keys::Key;
 use crate::record::line::{GateId, INTENT_AGREED, Line, SPEC_APPROVED, StationGate, StationId};
 
@@ -44,7 +45,7 @@ pub fn served(block: &Block) -> Option<&GateId> {
 
 /// Whether a return to `to` unpasses `gate`: the gate ends or opens that station or a station
 /// after it.
-fn unpasses(line: &Line, to: &StationId, gate: &GateId) -> bool {
+pub(crate) fn unpasses(line: &Line, to: &StationId, gate: &GateId) -> bool {
     (line.station_of_gate(gate).zip(line.station(to)))
         .is_some_and(|((holder, _), (sent_to, _))| sent_to <= holder)
 }
@@ -102,6 +103,18 @@ pub fn accepted<'a>(log: &'a YardLog, gate: &GateId) -> Option<&'a Accepted> {
             Ending::Accepted(accepted) => Some(&**accepted),
             _ => None,
         })
+}
+
+/// The person's approval `response` of the block `block` of the main Assembly whose Yard Log is
+/// `main`, as a sub-assembly's gate passes by it.
+pub(crate) fn accepted_by(main: &YardLog, block: &Block, response: &Response) -> Accepted {
+    Accepted {
+        main: main.root.key,
+        block: block.key,
+        approval: response.key,
+        act: response.act.clone(),
+        channel: response.channel,
+    }
 }
 
 /// Whether `gate` has passed: by the person's approval of the block that serves it, or, for a
@@ -189,6 +202,16 @@ pub fn intent(log: &YardLog) -> Option<(&Block, &Version)> {
     approved(log, gate)
 }
 
+/// The Assembly's agreed intent: what the version of its intent the person approved holds, where
+/// the gate intent agreed has passed.
+#[must_use]
+pub fn agreed(log: &YardLog) -> Option<&Intent> {
+    match &intent(log)?.1.body {
+        Body::Approval(approval) => Some(&approval.intent),
+        _ => None,
+    }
+}
+
 /// The intent the spec diff's approval written as `version` answers: the block serving the gate
 /// intent agreed and the version of it the person had approved last by then, though a return has
 /// unpassed the gate since; for a sub-assembly, the intent its start took from its main.
@@ -222,4 +245,38 @@ pub fn spec_approval(log: &YardLog) -> Option<(&Block, &Version)> {
         .filter_map(|station| station.gate.as_ref().map(StationGate::id))
         .find(|gate| gate.as_str() == SPEC_APPROVED)?;
     approved(log, gate)
+}
+
+/// The pins of the Assembly whose Yard Log is `log`, each spec diff the person approved, in the
+/// order they were made.
+#[must_use]
+pub fn pins(log: &YardLog) -> Vec<&Pin> {
+    let mut pins: Vec<&Pin> = log
+        .assembly()
+        .map_or_else(Vec::new, |assembly| assembly.pins.iter().collect());
+    pins.sort_by_key(|pin| (pin.act.at, pin.act.revision));
+    pins
+}
+
+/// The pin of the spec diff the person approved last, where they approved one.
+#[must_use]
+pub fn latest_pin(log: &YardLog) -> Option<&Pin> {
+    pins(log).pop()
+}
+
+/// The `spec-change` view `pin` pinned and the version of it the person approved: the latest
+/// version that recorded the state root the pin names, else the latest written by the pin's Act.
+#[must_use]
+pub fn pinned_view<'a>(log: &'a YardLog, pin: &Pin) -> Option<(&'a Block, &'a Version)> {
+    let (_, block) = log.block(pin.view)?;
+    let versions = block.ordered();
+    let at_root = |version: &&&Version| match &version.body {
+        Body::Loft(loft) => loft.recorded.state_root.as_deref() == Some(pin.state_root.as_str()),
+        _ => false,
+    };
+    let by = (pin.act.at, pin.act.revision);
+    let version = (versions.iter().rev().find(at_root)).or_else(|| {
+        (versions.iter().rev()).find(|version| (version.act.at, version.act.revision) <= by)
+    })?;
+    Some((block, *version))
 }

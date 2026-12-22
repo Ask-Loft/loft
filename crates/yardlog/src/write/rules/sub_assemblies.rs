@@ -17,22 +17,6 @@ use crate::record::intent::SubPlan;
 use crate::record::keys::Handle;
 use crate::record::line::BUILD;
 
-/// The split of the Assembly whose Yard Log is `log`, by its agreed intent; none where it is not
-/// split, no intent is agreed or the Yard Log is not an Assembly's.
-fn split(log: &YardLog) -> &[SubPlan] {
-    match gates::intent(log).map(|(_, version)| &version.body) {
-        Some(Body::Approval(approval)) => &approval.intent.split,
-        _ => &[],
-    }
-}
-
-/// The sub-assembly `number` of `split`, where it holds one.
-fn planned(split: &[SubPlan], number: u32) -> Option<&SubPlan> {
-    (1..)
-        .zip(split)
-        .find_map(|(at, planned): (u32, _)| (at == number).then_some(planned))
-}
-
 /// The task `block` holds, with the sub-assembly it names, where it names one.
 fn naming(block: &Block) -> Option<(&Task, &SubAssembly)> {
     match &block.current().body {
@@ -49,9 +33,10 @@ fn first_named<'a>(
     next: &'a YardLog,
     inputs: &[Input],
 ) -> BTreeMap<u32, &'a Handle> {
-    let held = (next.blocks()).filter(|block| before.find(&block.id).is_some());
+    let was_held: BTreeSet<&Handle> = before.blocks().map(|block| &block.id).collect();
+    let held = (next.blocks()).filter(|block| was_held.contains(&block.id));
     let added = (inputs.iter())
-        .filter(|input| before.find(&input.id).is_none())
+        .filter(|input| !was_held.contains(&input.id))
         .filter_map(|input| next.find(&input.id));
     let mut first = BTreeMap::new();
     for (block, sub) in held.chain(added).filter_map(|b| Some((b, naming(b)?.1))) {
@@ -65,15 +50,20 @@ fn first_named<'a>(
 /// the split or one another task names first, and an open or active one that leaves a node of
 /// its sub-assembly's part out of what it serves.
 pub(super) fn tasks(before: &YardLog, next: &YardLog, inputs: &[Input]) -> Vec<Fault> {
-    let split = split(next);
-    let first = first_named(before, next, inputs);
-    let written = (inputs.iter())
+    let written: Vec<_> = (inputs.iter())
         .filter(|input| matches!(input.request, Request::Task { .. }))
-        .filter_map(|input| Some((input, naming(next.find(&input.id)?)?)));
+        .filter_map(|input| Some((input, naming(next.find(&input.id)?)?)))
+        .collect();
+    if written.is_empty() {
+        return Vec::new();
+    }
+    let agreed = gates::agreed(next);
+    let first = first_named(before, next, inputs);
     let mut faults = Vec::new();
     for (input, (task, sub)) in written {
         let number = sub.number;
-        let Some(planned) = planned(split, number) else {
+        let Some(planned) = agreed.and_then(|intent| answered::sub(intent, number)) else {
+            let split = agreed.map_or(&[][..], |intent| &intent.split[..]);
             faults.push(Fault::at(input, "subAssembly", unknown(number, split)));
             continue;
         };
@@ -138,7 +128,7 @@ pub(super) fn unmeasured(next: &YardLog, input: &Input) -> Vec<Fault> {
     else {
         return Vec::new();
     };
-    let report = spec_view(next, block.key).and_then(|(view, _)| parts::report(view));
+    let report = spec_view(next, block.key).and_then(|(view, _)| parts::report(view.current()));
     let Some(report) = report.filter(|_| !intent.split.is_empty()) else {
         return Vec::new();
     };
@@ -170,14 +160,17 @@ pub(super) fn unmeasured(next: &YardLog, input: &Input) -> Vec<Fault> {
 /// Each sub-assembly of the split that no task of Build names, as the batch that sends the plan
 /// `input` leaves Yard Log `next`; a dropped task still names its sub-assembly.
 pub(super) fn unworked(next: &YardLog, input: &Input) -> Vec<Fault> {
+    let Some(agreed) = gates::agreed(next).filter(|intent| !intent.split.is_empty()) else {
+        return Vec::new();
+    };
     let worked: BTreeSet<u32> = (next.blocks())
-        .filter(|block| (next.station_of(block.key)).is_some_and(|at| at.as_str() == BUILD))
-        .filter_map(|block| Some(naming(block)?.1.number))
+        .filter_map(|block| Some((block, naming(block)?.1.number)))
+        .filter(|(block, _)| (next.station_of(block.key)).is_some_and(|at| at.as_str() == BUILD))
+        .map(|(_, number)| number)
         .collect();
-    (1..)
-        .zip(split(next))
+    answered::subs(agreed)
         .filter(|(number, _)| !worked.contains(number))
-        .map(|(number, planned): (u32, _)| {
+        .map(|(number, planned)| {
             Fault::at(
                 input,
                 "gate",

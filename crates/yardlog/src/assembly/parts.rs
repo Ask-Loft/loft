@@ -22,7 +22,7 @@ use crate::record::answer::Answer;
 use crate::record::assembly::{Accepted, Pin};
 use crate::record::body::{Body, TaskState};
 use crate::record::datum::Datum;
-use crate::record::intent::SubPlan;
+use crate::record::intent::{Intent, SubPlan};
 use crate::record::keys::{BlockKey, Key};
 use crate::record::line::{GateId, SPEC_APPROVED};
 
@@ -72,17 +72,11 @@ pub fn of<'a>(
     let change = Change::of(report);
     let subs: Vec<Part<'a>> = (1..)
         .zip(split)
-        .map(|(number, planned): (u32, &SubPlan)| {
-            let named = (answer.answers.iter())
-                .filter(|met| planned.aims.contains(&met.to))
-                .flat_map(|met| met.met_by.iter().copied())
-                .collect();
-            Part {
-                number,
-                name: planned.name.as_deref(),
-                dropped: dropped.contains(&number),
-                nodes: change.part(&named),
-            }
+        .map(|(number, planned): (u32, &SubPlan)| Part {
+            number,
+            name: planned.name.as_deref(),
+            dropped: dropped.contains(&number),
+            nodes: change.part(&named(answer, planned)),
         })
         .collect();
     let keys = |part: &Part<'a>| part.nodes.iter().map(|node| node.key).collect::<Vec<_>>();
@@ -97,6 +91,14 @@ pub fn of<'a>(
     Parts { subs, main }
 }
 
+/// The nodes `answer` names under the aims the sub-assembly `planned` meets.
+fn named(answer: &Answer, planned: &SubPlan) -> BTreeSet<Key> {
+    (answer.answers.iter())
+        .filter(|met| planned.aims.contains(&met.to))
+        .flat_map(|met| met.met_by.iter().copied())
+        .collect()
+}
+
 /// The numbers of the sub-assemblies whose task the main Assembly whose Yard Log is `log` dropped.
 #[must_use]
 pub(crate) fn dropped(log: &YardLog) -> BTreeSet<u32> {
@@ -109,50 +111,49 @@ pub(crate) fn dropped(log: &YardLog) -> BTreeSet<u32> {
         .collect()
 }
 
-/// The report the `spec-change` view `block` recorded, where it is one.
+/// The report a version of a `spec-change` view recorded, where it is one.
 #[must_use]
-pub(crate) fn report(block: &Block) -> Option<&Datum> {
-    match &block.current().body {
+pub(crate) fn report(version: &Version) -> Option<&Datum> {
+    match &version.body {
         Body::Loft(loft) => Some(&loft.report),
         _ => None,
     }
 }
 
 /// What the parts of a main Assembly's approved spec diff are taken from: the report of the view
-/// a pin of the gate spec approved holds, as the view stood then, the answer the person approved
-/// with it, and the split of the intent that answer answers, which holds a sub-assembly.
+/// a pin of the gate spec approved holds, as the pin pinned it, the answer the person approved
+/// with it, and the intent that answer answers, whose split holds a sub-assembly.
 struct Approved<'a> {
     report: &'a Datum,
     answer: &'a Answer,
-    split: &'a [SubPlan],
+    intent: &'a Intent,
 }
 
 impl<'a> Approved<'a> {
     /// What the spec diff the gate spec approved last pinned gives.
     fn of(log: &'a YardLog) -> Option<Self> {
-        Self::at(log, pins(log).pop()?)
+        Self::at(log, gates::latest_pin(log)?)
     }
 
-    /// What the spec diff `pin` holds gives, each block as it stood at the pin.
+    /// What the spec diff `pin` holds gives, the view as the pin pinned it.
     fn at(log: &'a YardLog, pin: &Pin) -> Option<Self> {
         let by = (pin.act.at, pin.act.revision);
-        let (_, view) = log.block(pin.view)?;
-        let viewed = (view.ordered().into_iter().rev())
-            .find(|version| (version.act.at, version.act.revision) <= by)?;
+        let (_, viewed) = gates::pinned_view(log, pin)?;
         let version = approval(log, pin.view, by)?;
-        let (Body::Loft(loft), Body::Approval(approval), Some((_, intent))) =
-            (&viewed.body, &version.body, gates::intent_at(log, version))
-        else {
+        let (Some(report), Body::Approval(approval), Some((_, intent))) = (
+            report(viewed),
+            &version.body,
+            gates::intent_at(log, version),
+        ) else {
             return None;
         };
         let Body::Approval(agreed) = &intent.body else {
             return None;
         };
-        let split = &agreed.intent.split[..];
-        (!split.is_empty()).then_some(Self {
-            report: &loft.report,
+        (!agreed.intent.split.is_empty()).then_some(Self {
+            report,
             answer: &approval.answer,
-            split,
+            intent: &agreed.intent,
         })
     }
 
@@ -161,21 +162,11 @@ impl<'a> Approved<'a> {
         of(
             self.report,
             self.answer,
-            self.split,
+            &self.intent.split,
             &BTreeSet::new(),
             &BTreeSet::new(),
         )
     }
-}
-
-/// The pins of the main Assembly whose Yard Log is `log`, each spec diff the person approved, in
-/// the order they were made.
-fn pins(log: &YardLog) -> Vec<&Pin> {
-    let mut pins: Vec<&Pin> = log
-        .assembly()
-        .map_or_else(Vec::new, |assembly| assembly.pins.iter().collect());
-    pins.sort_by_key(|pin| (pin.act.at, pin.act.revision));
-    pins
 }
 
 /// The version of the approval serving spec approved that follows the view `view` in its stage,
@@ -202,7 +193,7 @@ pub fn approved<'a>(log: &'a YardLog, settled: &BTreeSet<Key>) -> Option<Parts<'
     Some(of(
         approved.report,
         approved.answer,
-        approved.split,
+        &approved.intent.split,
         &dropped,
         settled,
     ))
@@ -265,11 +256,7 @@ pub fn taken<'a>(main: &'a YardLog, sub: &YardLog) -> Result<Taken<'a>, Untaken>
     let gate = GateId::parse(SPEC_APPROVED).expect("a gate's id");
     let (block, response) =
         gates::passing(main, &gate).ok_or_else(|| Untaken::Unapproved { branch: branch() })?;
-    let pin = (main
-        .assembly()
-        .into_iter()
-        .flat_map(|assembly| &assembly.pins))
-    .max_by_key(|pin| (pin.act.at, pin.act.revision));
+    let pin = gates::latest_pin(main);
     let part = (approved(main, &BTreeSet::new()).into_iter())
         .flat_map(|parts| parts.subs)
         .find(|part| part.number == number)
@@ -280,21 +267,15 @@ pub fn taken<'a>(main: &'a YardLog, sub: &YardLog) -> Result<Taken<'a>, Untaken>
     Ok(Taken {
         part,
         commit: pin.and_then(|pin| pin.commit.as_deref()),
-        accepted: Accepted {
-            main: main.root.key,
-            block: block.key,
-            approval: response.key,
-            act: response.act.clone(),
-            channel: response.channel,
-        },
+        accepted: gates::accepted_by(main, block, response),
     })
 }
 
 /// The number in the split of the sub-assembly whose Yard Log is `sub`, as the task of its main
 /// Assembly, whose Yard Log is `main`, that its root names gives it.
 fn number_of(main: &YardLog, sub: &YardLog) -> Option<u32> {
-    let task = (sub.root.parent.and_then(|parent| parent.task)).and_then(|task| main.block(task));
-    match &task?.1.current().body {
+    let (_, task) = main.block(sub.main_ref()?.task)?;
+    match &task.current().body {
         Body::Task(task) => task.sub_assembly.as_ref().map(|started| started.number),
         _ => None,
     }
@@ -309,13 +290,8 @@ pub fn named_for(main: &YardLog, sub: &YardLog) -> BTreeSet<Key> {
     let (Some(number), Some(approved)) = (number_of(main, sub), Approved::of(main)) else {
         return BTreeSet::new();
     };
-    let Some(planned) = (1..).zip(approved.split).find(|(at, _)| *at == number) else {
-        return BTreeSet::new();
-    };
-    (approved.answer.answers.iter())
-        .filter(|met| planned.1.aims.contains(&met.to))
-        .flat_map(|met| met.met_by.iter().copied())
-        .collect()
+    (super::answered::sub(approved.intent, number))
+        .map_or_else(BTreeSet::new, |planned| named(approved.answer, planned))
 }
 
 /// Each node of the part of the sub-assembly `number` of the main Assembly whose Yard Log is
@@ -383,7 +359,7 @@ pub struct Revisions {
 /// unchanged gives none. None where the main approved its spec diff once only, or the one
 /// approved last answers an intent with no split; `contents` is asked only otherwise.
 pub fn revised(log: &YardLog, contents: impl FnOnce(&Pinned<'_>) -> Contents) -> Option<Revisions> {
-    let pins = pins(log);
+    let pins = gates::pins(log);
     let [.., before, last] = pins[..] else {
         return None;
     };

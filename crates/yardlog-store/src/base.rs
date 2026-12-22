@@ -1,15 +1,15 @@
 //! Where the branch stands against its base as git last fetched it (the Feature "Follow the
 //! base"), from what [`crate::git`] answers: the base read from the remote-tracking branch that
 //! the local base branch tracks, else from the local base branch; where the head left it; the
-//! commits the head made since; the commits that base holds since, which the head lacks; and the
-//! commits between two of its commits. Nothing is fetched.
+//! commits the head made since; the commits that base holds since, which the head lacks, or only
+//! how many they are; and the commits between two of its commits. Nothing is fetched.
 
 use std::path::Path;
 
 use yardlog::record::assembly::Commit;
 
 use crate::YardStoreError;
-use crate::git::YardGit;
+use crate::git::{COUNT, YardGit};
 
 /// Where the head stands against a base branch as git last fetched it: that base by its full
 /// reference name, the commit it names, the commit where the head left it, and the commits the
@@ -48,7 +48,7 @@ impl YardGit {
     /// # Errors
     ///
     /// git fails or cannot be run.
-    pub(crate) fn fetched_merge_base(
+    pub fn fetched_merge_base(
         &self,
         dir: &Path,
         base: &str,
@@ -98,9 +98,25 @@ impl YardGit {
     ///
     /// git fails, cannot be run or prints what is no log.
     pub fn behind(&self, dir: &Path, base: &str) -> Result<Option<Behind>, YardStoreError> {
-        let Some((fetched, left)) = self.fetched_merge_base(dir, base)? else {
+        let Some(fork) = self.fetched_merge_base(dir, base)? else {
             return Ok(None);
         };
+        self.moved(dir, fork)
+    }
+
+    /// Where the worktree's head stands against `fetched`, a base branch as git last fetched it by
+    /// its full reference name, which the head left at the commit `left`, as
+    /// [`Self::fetched_merge_base`] gives both: the commits that base holds since, which the head
+    /// lacks. None where either names no commit git holds.
+    ///
+    /// # Errors
+    ///
+    /// git fails, cannot be run or prints what is no log.
+    pub fn moved(
+        &self,
+        dir: &Path,
+        (fetched, left): (String, String),
+    ) -> Result<Option<Behind>, YardStoreError> {
         let commits = self.log(dir, Some(&left), &fetched)?;
         Ok(commits.map(|commits| Behind {
             base: fetched,
@@ -110,5 +126,31 @@ impl YardGit {
             merge_base: left,
             commits,
         }))
+    }
+
+    /// How many commits the base branch `base`, as git last fetched it, holds since the worktree's
+    /// head left it, which the head lacks, counted with no file read. None where that base names no
+    /// commit git holds, or shares no history with the head.
+    ///
+    /// # Errors
+    ///
+    /// git fails, cannot be run or prints what is no count.
+    pub fn behind_by(&self, dir: &Path, base: &str) -> Result<Option<u64>, YardStoreError> {
+        let Some((fetched, left)) = self.fetched_merge_base(dir, base)? else {
+            return Ok(None);
+        };
+        let range = format!("{left}..{fetched}");
+        let call: Vec<&str> = COUNT.into_iter().chain([range.as_str()]).collect();
+        let Some(printed) = self.over_range(dir, &call)? else {
+            return Ok(None);
+        };
+        let printed = String::from_utf8_lossy(&printed).trim_end().to_owned();
+        printed
+            .parse()
+            .map(Some)
+            .map_err(|_| YardStoreError::Answer {
+                call: call.join(" "),
+                answer: printed,
+            })
     }
 }

@@ -8,7 +8,7 @@ use yardlog::YardLog;
 use yardlog::codec::ROOT;
 use yardlog::log::{Given, Run, RunEnd};
 use yardlog::record::assembly::{
-    Cause, Commit, CycleEnd, Deed, Dropped, Ending, FileChange, Merged, Pause, Pin, PullRequest,
+    Commit, CycleEnd, Deed, Dropped, Ending, FileChange, Merged, Pause, PausedBy, Pin, PullRequest,
     Resume, Return,
 };
 use yardlog::record::body::{Body, Issue, TakenBy, Verdict};
@@ -169,7 +169,7 @@ fn records(log: &mut YardLog) {
     let assembly = log.root.assembly.as_mut().unwrap();
     assembly.pauses.push(Pause {
         key: PauseKey::mint(),
-        cause: Cause::Interruption,
+        by: PausedBy::Interruption,
         deed: Deed {
             act: act(6, Actor::Agent(main_agent())),
             channel: None,
@@ -178,7 +178,6 @@ fn records(log: &mut YardLog) {
         since: Some(at(5)),
         reason: Some("Usage limit.".to_owned()),
         head: Some("c1".to_owned()),
-        by_main: None,
         resumed: Some(Resume {
             deed: deed(),
             model: Some("claude-opus-5-5".to_owned()),
@@ -312,6 +311,44 @@ fn an_assembly_section_whose_line_is_not_greenfield_is_refused_naming_the_line()
     })
     .unwrap_err();
     assert!(refused.to_string().contains("`brownfield`"), "{refused}");
+}
+
+#[test]
+fn a_pause_names_a_main_s_return_where_its_cause_is_main_and_nowhere_else() {
+    let log = full();
+    let written = files(&log);
+    let read = |root: String| {
+        let mut files = written.clone();
+        files.insert(ROOT.to_owned(), root);
+        YardLog::read(files[ROOT].as_bytes(), |name| {
+            files.get(name).map(|text| text.clone().into_bytes())
+        })
+        .map(|_| ())
+    };
+    let cause = (written[ROOT].lines())
+        .find(|line| line.trim_start() == "cause: interruption")
+        .unwrap();
+    let indent = &cause[..cause.len() - cause.trim_start().len()];
+    let unnamed = read(written[ROOT].replace(cause, &format!("{indent}cause: main")));
+    let refused = unnamed.unwrap_err().to_string();
+    assert!(
+        refused.contains("names the main's Yard Log and the return"),
+        "{refused}"
+    );
+    let back = ReturnKey::mint();
+    let named = format!(
+        "{cause}\n{indent}main: {}\n{indent}return: {back}",
+        log.root.key
+    );
+    let refused = read(written[ROOT].replace(cause, &named))
+        .unwrap_err()
+        .to_string();
+    assert!(
+        refused.contains("only a pause by a main Assembly's return"),
+        "{refused}"
+    );
+    let by_main = named.replace("cause: interruption", "cause: main");
+    assert_eq!(read(written[ROOT].replace(cause, &by_main)), Ok(()));
 }
 
 #[test]

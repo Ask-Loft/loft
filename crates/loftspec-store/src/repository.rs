@@ -226,6 +226,20 @@ impl GitCommand {
         }
         self.unmerged(root, "").map(Some)
     }
+
+    /// What [`Self::stopped_unmerged`] gives where git said already that no merge is stopped in
+    /// the repository that holds `root`, as [`Self::concluding`] answering no says: the paths git
+    /// holds as unmerged where a rebase is stopped there, and none where none is.
+    ///
+    /// # Errors
+    ///
+    /// git fails or cannot be run.
+    pub fn rebase_unmerged(&self, root: &Path) -> Result<Option<Vec<String>>, StoreError> {
+        if !self.verified(root, &REBASE_HEAD)? {
+            return Ok(None);
+        }
+        self.unmerged(root, "").map(Some)
+    }
 }
 
 impl GitCommand {

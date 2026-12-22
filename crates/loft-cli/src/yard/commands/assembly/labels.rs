@@ -12,9 +12,9 @@ use std::path::Path;
 use loftspec::model::bindings::Bindings;
 use yardlog::YardLog;
 use yardlog::assembly::labels::{AssemblyLabel, Bound, Labels, Unlabeled, allocate};
+use yardlog::assembly::merge;
 use yardlog::codec::ROOT;
 use yardlog::codec::labels::LABELS;
-use yardlog::record::keys::Key;
 use yardlog_store::git::YardGit;
 use yardlog_store::session::branches;
 use yardlog_store::{Held, Place, YARD, YardStore, YardStoreError};
@@ -80,10 +80,9 @@ fn learn(root: &Path) -> Result<Option<Plan>, YardStoreError> {
         if assembly.dropped.is_some() || !git.holds(&place.tree, "HEAD", &path)? {
             continue;
         }
-        let reached = match (&assembly.merged, &assembly.shipped) {
-            (Some(merged), _) => Some(merged.at.unwrap_or(merged.act.at)),
-            (None, Some(shipped)) => Some(shipped.act.at),
-            (None, None) => git.reached(&place.tree, &path)?,
+        let reached = match merge(assembly) {
+            Some((_, at)) => Some(at),
+            None => git.reached(&place.tree, &path)?,
         };
         let key = log.root.key;
         unlabeled.push((Unlabeled { key, reached }, store, *log));
@@ -113,10 +112,9 @@ impl Plan {
     pub fn label(self, bindings: &Bindings) -> Result<Vec<Labeled>, String> {
         let mut labeled = Vec::new();
         for Labeling { store, log, label } in self.0 {
-            let nodes = approved_nodes(&log).into_iter().filter_map(|key| {
-                let node = Key::parse(&key).ok()?;
+            let nodes = approved_nodes(&log).into_iter().map(|node| {
                 let label = bindings.get(node).map(|binding| binding.label.to_string());
-                Some(Bound { node, label })
+                Bound { node, label }
             });
             let labels = Labels::new(log.root.key, label, nodes.collect());
             let path = store

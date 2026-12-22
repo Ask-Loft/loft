@@ -9,13 +9,13 @@
 //! sub-assembly's Yard Log and branch, and stays open.
 
 use crate::actor::act::{Actor, Agent, Time};
-use crate::assembly::gates;
+use crate::assembly::{answered, ended, gates};
 use crate::input::{AnswerInput, ApprovalInput, Input, IntentInput, Request};
-use crate::log::{Block, Parent, Version, YardLog};
+use crate::log::{Block, MainRef, Parent, Version, YardLog};
 use crate::record::assembly::{Accepted, Ending};
 use crate::record::body::{Approval, Body, SubAssemblyLog, Task, TaskState};
 use crate::record::intent::{Intent, SizeSource, Sizing, SubPlan};
-use crate::record::keys::{BlockKey, Handle, Key, VersionKey, YardLogKey};
+use crate::record::keys::{BlockKey, Handle, Key, StageKey, YardLogKey};
 use crate::record::line::{BUILD, GateId, INTENT_AGREED, ORDER, PLAN_APPROVED, SPECIFY, StationId};
 
 use super::start::{Start, opened};
@@ -24,8 +24,10 @@ use super::{Refusal, Written};
 /// What a sub-assembly takes from its main, read before anything is written.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FromMain {
-    /// The main's Yard Log, its stage that holds the task, and the task.
-    pub parent: Parent,
+    /// The main's Yard Log and its task for the sub-assembly.
+    pub main: MainRef,
+    /// The main's stage that holds the task.
+    pub opened_by: StageKey,
     /// The task's id in the main.
     pub task: Handle,
     /// The main's base branch, which the sub-assembly merges into.
@@ -89,7 +91,7 @@ pub fn from_main(main: &YardLog, named: &str) -> Result<FromMain, Unsplit> {
     if main.is_sub_assembly() {
         return Err(Unsplit::SubAssembly { branch });
     }
-    if main.is_closed() || assembly.dropped.is_some() || assembly.merge_recorded() {
+    if main.is_closed() || ended(assembly, false) {
         return Err(Unsplit::Closed { branch });
     }
     let station = assembly.current().map(|cycle| cycle.station.as_str());
@@ -114,22 +116,16 @@ pub fn from_main(main: &YardLog, named: &str) -> Result<FromMain, Unsplit> {
         })?;
     let (stage, _) = main.block(block.key).expect("the task is held");
     Ok(FromMain {
-        parent: Parent {
+        main: MainRef {
             key: main.root.key,
-            opened_by: stage.stage.key.stage(),
-            task: Some(block.key),
+            task: block.key,
         },
+        opened_by: stage.stage.key.stage(),
         task: block.id.clone(),
         base: main.root.base.clone(),
         name: planned.name.clone(),
         intent: narrowed(agreed, planned),
-        accepted: Accepted {
-            main: main.root.key,
-            block: approved.key,
-            approval: response.key,
-            act: response.act.clone(),
-            channel: response.channel,
-        },
+        accepted: gates::accepted_by(main, approved, response),
     })
 }
 
@@ -169,15 +165,7 @@ fn planned<'a>(main: &'a YardLog, block: &Block, task: &Task) -> Result<&'a SubP
             branch: started.branch.clone(),
         });
     }
-    let split = gates::intent(main).and_then(|(_, version)| match &version.body {
-        Body::Approval(approval) => Some(&approval.intent.split),
-        _ => None,
-    });
-    let index = usize::try_from(sub.number)
-        .ok()
-        .and_then(|n| n.checked_sub(1));
-    (split.zip(index))
-        .and_then(|(split, index)| split.get(index))
+    (gates::agreed(main).and_then(|intent| answered::sub(intent, sub.number)))
         .ok_or_else(|| Unsplit::Unnamed { task: id() })
 }
 
@@ -230,7 +218,11 @@ pub fn start(start: &Start, from: &FromMain) -> Result<(YardLog, Written), Refus
     let accepted = Ending::Accepted(Box::new(from.accepted.clone()));
     let stations = [station(ORDER), station(SPECIFY)];
     let (mut log, written) = opened(&start, &stations, Some(&accepted), vec![intent])?;
-    log.root.parent = Some(from.parent);
+    log.root.parent = Some(Parent {
+        key: from.main.key,
+        opened_by: from.opened_by,
+        task: Some(from.main.task),
+    });
     Ok((log, written))
 }
 
@@ -293,12 +285,6 @@ pub fn record_started(
         });
     }
     let act = super::act(main, at, Actor::Agent(agent.clone()));
-    let block = super::block_mut(main, task).expect("the task is held");
-    block.versions.push(Version {
-        key: VersionKey::mint(),
-        act,
-        arrived: None,
-        body: Body::Task(started),
-    });
+    super::push_task(main, task, started, &act);
     Ok(main.root.revision)
 }

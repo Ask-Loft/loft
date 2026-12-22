@@ -5,6 +5,7 @@
 
 use std::collections::BTreeSet;
 
+use yardlog::assembly::is_shipped;
 use yardlog::assembly::shipped::{Shipped, shipped};
 use yardlog::session::totals::TotalsFormat;
 use yardlog::session::usage::Counts;
@@ -65,7 +66,7 @@ fn in_tree(place: &Place, branch: &str) -> Option<Shipped> {
         return None;
     };
     let assembly = root.assembly.as_deref()?;
-    if !assembly.merge_recorded() || assembly.dropped.is_some() {
+    if !is_shipped(assembly, false) {
         return None;
     }
     let Ok(Held::Log(log)) = store.read() else {

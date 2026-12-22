@@ -14,7 +14,6 @@ use std::process::ExitCode;
 
 use serde_json::{Value, json};
 use yardlog::query::{self, State};
-use yardlog::write::Facts;
 use yardlog::write::respond::{Answered, Answering, Reply};
 use yardlog::{Actor, BlockKey, Channel, Handle, Key, YardLog};
 
@@ -118,10 +117,7 @@ pub fn record(branch: &Branch, named: &[Named], channel: Channel) -> Result<Reco
         let since = log.root.revision;
         let replies = replies(&log, named).map_err(Unapplied::Refused)?;
         // An approval that passes a gate ends the cycle with the commits made in it.
-        let facts = Facts {
-            base: base.clone(),
-            ..branch.facts(Some(&log), None).map_err(Unapplied::Failed)?
-        };
+        let facts = branch.facts_with(&log, base).map_err(Unapplied::Failed)?;
         let answered = yardlog::write::respond::answer_with(&mut log, &replies, &who, &facts)
             .map_err(|refused| Unapplied::Refused(refusal(&refused)))?;
         let (fields, errors) = answered_fields(&log, &answered);

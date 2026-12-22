@@ -14,7 +14,6 @@ use yardlog::write::start::Start;
 use yardlog::write::sub_assembly::{self, FromMain, Unsplit};
 use yardlog::{Agent, Time, YardLog};
 use yardlog_store::Held;
-use yardlog_store::git::YardGit;
 
 use super::opening::{self, own_base};
 use crate::yard::args::MainArg;
@@ -62,7 +61,7 @@ pub(super) fn start(
     fields["parent"] = json!({
         "key": main.root.key.to_string(),
         "branch": named.branch,
-        "task": from.parent.task.map(|task| task.to_string()),
+        "task": from.main.task.to_string(),
     });
     Ok(fields)
 }
@@ -71,22 +70,14 @@ pub(super) fn start(
 /// branch; or why there is none to start from.
 fn main_of(branch: &Branch, named: &MainArg) -> Result<(Branch, YardLog), String> {
     let main = &named.branch;
-    let found = match branch.store.log_on(&branch.git, main) {
-        Ok(Some((place, Held::Log(log)))) => (place, *log),
-        Ok(Some((_, Held::Newer(format)))) => {
-            return Err(format!(
-                "Yard Log of `{main}` is `{format}`, newer than this `loft` reads"
-            ));
-        }
-        Ok(Some((_, Held::Absent)) | None) => {
-            return Err(format!(
+    let (at, log) = branch.log_on(main, None).map_err(|unfound| {
+        unfound.said(|| {
+            format!(
                 "no worktree on `{main}` holds its Yard Log under `.yard/{main}/`: a sub-assembly \
                  starts from its main Assembly's Yard Log, in the worktree on the main's branch"
-            ));
-        }
-        Err(error) => return Err(format!("Yard Log of `{main}` cannot be read: {error}")),
-    };
-    let (place, log) = found;
+            )
+        })
+    })?;
     let shipped = branch.merged_into(main, &log.root.base);
     if shipped.map_err(|error| format!("Yard Log of `{main}` cannot be read: {error}"))? {
         return Err(format!(
@@ -94,8 +85,6 @@ fn main_of(branch: &Branch, named: &MainArg) -> Result<(Branch, YardLog), String
             log.root.base
         ));
     }
-    let at = Branch::at(YardGit::default(), place, branch.beyond.clone())
-        .map_err(|failure| format!("Yard Log of `{main}` cannot be read: {}", failure.said()))?;
     Ok((at, log))
 }
 
@@ -107,25 +96,14 @@ fn record(
     (key, branch): (yardlog::YardLogKey, &str),
     (agent, at): (&Agent, Time),
 ) -> Result<(), String> {
-    let task = from
-        .parent
-        .task
-        .expect("a sub-assembly names its main's task");
-    let applied = main.update(|current| {
-        let mut log = current.ok_or(Unapplied::Refused(None))?;
-        let revision = sub_assembly::record_started(&mut log, task, (key, branch), (agent, at))
-            .map_err(|why: Unsplit| Unapplied::Refused(Some(why)))?;
-        Ok((log, revision))
-    });
-    match applied {
-        Ok(Ok(_)) => {
-            wrote(agent, main.tree(), at);
-            Ok(())
-        }
-        Ok(Err(Some(why))) => Err(why.to_string()),
-        Ok(Err(None)) => Err("it holds no Yard Log".to_owned()),
-        Err(failure) => Err(failure.said()),
-    }
+    let task = from.main.task;
+    let applied = main.write_beside("it holds no Yard Log", |log| {
+        sub_assembly::record_started(log, task, (key, branch), (agent, at))
+            .map_err(Unapplied::Refused)
+    })?;
+    applied.map_err(|why: Unsplit| why.to_string())?;
+    wrote(agent, main.tree(), at);
+    Ok(())
 }
 
 fn refusal(message: &str) -> Value {

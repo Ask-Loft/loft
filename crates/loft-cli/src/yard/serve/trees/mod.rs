@@ -23,6 +23,7 @@ use yardlog::assembly::standing::standing;
 use yardlog::codec::ROOT;
 use yardlog::codec::labels::LABELS;
 use yardlog::log::{Block, Submission};
+use yardlog::record::assembly::Cause;
 use yardlog::record::body::Body;
 use yardlog::{Time, YardLog, query};
 use yardlog_store::git::YardGit;
@@ -442,11 +443,11 @@ pub(super) fn assembly_entry(log: &YardLog, on_base: bool) -> Option<Value> {
         entry["stationTitle"] = json!(station.title);
     }
     if let Some(pause) = assembly.open_pause() {
-        entry["pausedBy"] = json!(pause.cause.as_str());
+        entry["pausedBy"] = json!(Cause::from(pause.by).as_str());
         entry["since"] = json!(pause.since.unwrap_or(pause.deed.act.at).to_string());
     }
-    if let Some(parent) = log.root.parent.filter(|_| log.is_sub_assembly()) {
-        entry["main"] = mains::unnamed(parent.key);
+    if let Some(main) = log.main_ref() {
+        entry["main"] = mains::unnamed(main.key);
     }
     Some(entry)
 }

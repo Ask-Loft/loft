@@ -39,10 +39,7 @@ pub fn apply(
     let base = base_facts::learned(&branch, &held, learn);
     let applied = branch.update(|current| {
         let mut log = current.ok_or(Unapplied::Refused(branch::absent()))?;
-        let facts = Facts {
-            base: base.clone(),
-            ..branch.facts(Some(&log), None).map_err(Unapplied::Failed)?
-        };
+        let facts = branch.facts_with(&log, base).map_err(Unapplied::Failed)?;
         let revision = change(&mut log, agent, at, &facts)
             .map_err(|refused| Unapplied::Refused(refusal(&refused)))?;
         Ok((log, revision))

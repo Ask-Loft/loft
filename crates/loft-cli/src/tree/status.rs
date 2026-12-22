@@ -4,7 +4,7 @@
 //! and removed since HEAD left the revision. It writes nothing and exits 0 whatever it finds; a
 //! tree that does not read, a conflict record and a base it cannot read stop it with exit 1.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use loftspec::change::publish::{
@@ -20,6 +20,7 @@ use loftspec_store::{FileStore, StoreError};
 use serde_json::{Map, Value, json};
 
 use super::base;
+use super::compare::Placed;
 use super::opened::Opened;
 use crate::finish::Finished;
 use crate::json;
@@ -196,29 +197,22 @@ fn base_report(base: &base::Tree, document: &Document, sites: &Sites) -> BaseRep
 struct Elements<'a> {
     document: &'a Document,
     sites: &'a Sites,
-    by_key: BTreeMap<Key, (&'static str, String)>,
+    placed: Placed,
 }
 
 impl<'a> Elements<'a> {
     fn of(document: &'a Document, sites: &'a Sites) -> Self {
-        let mut by_key = BTreeMap::new();
-        document.walk(&mut |node| {
-            if let Some(id) = node.id() {
-                by_key.insert(id.key(), (node.kind().as_str(), node.name().into_owned()));
-            }
-        });
-        for decision in &document.decisions {
-            by_key.insert(decision.id.key(), ("decision", decision.title.clone()));
-        }
         Self {
             document,
             sites,
-            by_key,
+            placed: Placed::of(document),
         }
     }
 
     fn listed(&self, key: Key) -> Listed {
-        let (kind, name) = self.by_key[&key].clone();
+        let place =
+            (self.placed.get(key)).expect("a node or decision the comparison lists is held");
+        let (kind, name) = (place.kind, place.name.clone());
         Listed {
             key: key.to_string(),
             label: self

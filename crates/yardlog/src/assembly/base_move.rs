@@ -12,7 +12,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::assembly::{qa, returns};
+use crate::assembly::{qa, returns, standing};
 use crate::log::{Given, YardLog};
 use crate::query;
 use crate::record::body::{BaseMove, Body, Choice, Touched, TouchedNode};
@@ -81,9 +81,7 @@ pub struct Asked {
 /// sub-assembly goes back no further than Build.
 #[must_use]
 pub(crate) fn options(log: &YardLog, line: &Line, held: bool) -> Vec<Choice> {
-    let at = (log.assembly().and_then(|assembly| assembly.current()))
-        .and_then(|cycle| line.station(&cycle.station))
-        .map_or(0, |(at, _)| at);
+    let at = log.assembly().and_then(standing::place).unwrap_or(0);
     let choice = |label: String, detail: String| Choice {
         label,
         detail: Some(detail),
@@ -142,6 +140,12 @@ pub(crate) fn sent_back<'a>(
         touched_words(&moved.touched)
     );
     Some((&station.id, reason))
+}
+
+/// Whether a move that touched `touched` touches the Assembly at all: a file or a spec node of it.
+#[must_use]
+pub fn touches_any(touched: &Touched) -> bool {
+    !touched.files.is_empty() || !touched.nodes.is_empty()
 }
 
 /// The files and the spec nodes `touched` names, as a sentence names them.
@@ -234,10 +238,7 @@ pub fn move_waits(log: &YardLog, facts: &BaseFacts) -> Option<String> {
     if !holds_gates(log) {
         return None;
     }
-    let moving = facts.moving.as_ref().filter(|moving| {
-        let touched = &moving.touched;
-        !touched.files.is_empty() || !touched.nodes.is_empty()
-    })?;
+    let moving = (facts.moving.as_ref()).filter(|moving| touches_any(&moving.touched))?;
     (!settled(log, &moving.settled_by)).then(|| {
         format!(
             "the base moved to `{tip}`, and the move touches {}: ask the person with a base-move \

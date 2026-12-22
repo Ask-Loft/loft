@@ -15,8 +15,7 @@ use yardlog::assembly::HeldPart;
 use yardlog::assembly::parts;
 use yardlog::{Handle, YardLog};
 
-use crate::yard::branch::Branch;
-use crate::yard::page::views::part::{self as compare, Differing};
+use crate::tree::compare::part::{self as compare, Differing};
 
 /// What a sub-assembly says, after the nodes that differ, of a view that does not hold its part.
 const GOES_THROUGH_THE_MAIN: &str = "The view does not hold the sub-assembly's part of the main \
@@ -35,20 +34,21 @@ pub struct Checked {
     pub held: Option<HeldPart>,
 }
 
-/// The `spec-change` view `view` that the sub-assembly whose Yard Log is `log`, on `branch`,
-/// records of the tree under `tree`, compared with its part: the part as its main's approved spec
-/// diff has it, the rest as the revision `base` holds it.
+/// The `spec-change` view `view` that the sub-assembly whose Yard Log is `log` records of the tree
+/// under `tree`, compared with its part: the part as its main's approved spec diff has it, the rest
+/// as the revision `base` holds it. `main` is the main's Yard Log as the sub-assembly's branch
+/// found it, or why it found none.
 pub fn check(
-    branch: &Branch,
+    main: &Result<YardLog, String>,
     log: &YardLog,
     (tree, base): (&Path, &str),
     view: &Handle,
 ) -> Checked {
-    let main = match branch.main_of(log) {
+    let main = match main {
         Ok(main) => main,
-        Err(why) => return unchecked(&why),
+        Err(why) => return unchecked(why),
     };
-    let taken = match parts::taken(&main, log) {
+    let taken = match parts::taken(main, log) {
         Ok(taken) => taken,
         Err(why) => return unchecked(&why.to_string()),
     };

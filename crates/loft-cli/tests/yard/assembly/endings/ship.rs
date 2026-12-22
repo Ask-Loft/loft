@@ -133,6 +133,7 @@ fn a_merged_pull_request_ships_the_assembly_at_no_station_with_every_gate_passed
     let merged = &assembly["merged"];
     assert_eq!(merged["commit"], "m3m3m3m", "{merged}");
     assert_eq!(merged["mergedAt"], "2026-01-02T00:00:00Z");
+    assert_eq!(assembly["shippedAt"], "2026-01-02T00:00:00Z");
     assert_eq!(merged["source"], "forge");
     assert!(
         gate_states(assembly)

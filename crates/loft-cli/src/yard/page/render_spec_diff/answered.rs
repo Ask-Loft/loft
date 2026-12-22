@@ -5,12 +5,13 @@
 use std::collections::BTreeSet;
 
 use serde_json::{Map, Value, json};
+use yardlog::assembly::shipped::reach_json;
 use yardlog::assembly::{answered, gates};
 use yardlog::log::{Block, Version};
 use yardlog::record::answer::{Answer, Met};
 use yardlog::record::body::{Approval, Body};
 use yardlog::record::datum::Datum;
-use yardlog::record::intent::{Reasoned, Sizing, SubPlan};
+use yardlog::record::intent::{Intent, Reasoned, Sizing};
 use yardlog::record::line::SPEC_APPROVED;
 use yardlog::{Key, YardLog, query};
 
@@ -43,7 +44,7 @@ pub fn document_fields(approval: &Approval) -> Map<String, Value> {
         ("aims", aims.collect::<Vec<_>>()),
         ("keeps", keeps.collect()),
         ("leavesOut", reasoned(&approval.intent.leaves_out)),
-        ("split", split(&approval.intent.split)),
+        ("split", split(&approval.intent)),
         ("answers", approval.answer.answers.iter().map(met).collect()),
         ("open", reasoned(&approval.answer.open)),
     ]
@@ -64,22 +65,17 @@ fn size(sizing: &Sizing) -> Value {
         "size": sizing.size.as_str(),
         "source": sizing.source.as_str(),
     });
-    if let Some(reach) = &sizing.reach {
-        given["reach"] = json!({
-            "features": reach.features,
-            "requirements": reach.requirements,
-            "parts": reach.parts,
-            "tasks": reach.tasks,
-        });
+    if let Some(reach) = sizing.reach {
+        given["reach"] = reach_json(reach);
     }
     given
 }
 
-/// Each sub-assembly of a split with its number, from 1, and each of its parts it gives.
-fn split(split: &[SubPlan]) -> Vec<Value> {
-    (1..)
-        .zip(split)
-        .map(|(number, planned): (u32, _)| {
+/// Each sub-assembly of the split of `intent` with its number, from 1, and each of its parts it
+/// gives.
+fn split(intent: &Intent) -> Vec<Value> {
+    answered::subs(intent)
+        .map(|(number, planned)| {
             let mut entry = json!({ "number": number });
             if let Some(name) = &planned.name {
                 entry["name"] = json!(name);

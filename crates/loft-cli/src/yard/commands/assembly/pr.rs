@@ -15,7 +15,6 @@ use std::path::Path;
 
 use clap::Args;
 use serde_json::{Value, json};
-use yardlog::write::Facts;
 use yardlog::write::ship::{Pull, PullState, Unshipped, pull};
 use yardlog::{Actor, Time, YardLog};
 
@@ -143,10 +142,7 @@ fn attempt(dir: &Path, args: PrArgs) -> Result<(&'static str, Value), Failure> {
     let base = base_facts::learned(&branch, &held, &learn);
     let applied = branch.update(|current| {
         let mut log = current.ok_or(Unapplied::Refused(branch::absent()))?;
-        let facts = Facts {
-            base: base.clone(),
-            ..branch.facts(Some(&log), None).map_err(Unapplied::Failed)?
-        };
+        let facts = branch.facts_with(&log, base).map_err(Unapplied::Failed)?;
         let (key, revision) = pull(&mut log, &record, &facts)
             .map_err(|unshipped| Unapplied::Refused(refusal(&unshipped)))?;
         let fields = recorded(&log, key);

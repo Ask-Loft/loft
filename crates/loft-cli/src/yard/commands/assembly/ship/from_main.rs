@@ -15,7 +15,6 @@ use yardlog::record::body::SubAssemblyLog;
 use yardlog::write::ship::{Pull, pull};
 use yardlog::write::split::{self, Untold};
 use yardlog_store::Held;
-use yardlog_store::git::YardGit;
 
 use crate::yard::branch::{self, Branch, Unapplied};
 use crate::yard::commands::assembly::shipped;
@@ -89,57 +88,32 @@ fn recorded_in(
     record: &Pull,
 ) -> Result<(u64, bool), String> {
     let on = &started.branch;
-    let place = match branch.store.log_on(&branch.git, on) {
-        Ok(Some((place, Held::Log(log)))) if log.root.key == started.key => place,
-        Ok(Some((_, Held::Log(log)))) => {
-            return Err(format!(
-                "the worktree on `{on}` holds the Yard Log {}, and not the sub-assembly's, {}",
-                log.root.key, started.key
-            ));
-        }
-        Ok(Some((_, Held::Newer(format)))) => {
-            return Err(format!(
-                "Yard Log of `{on}` is `{format}`, newer than this `loft` reads"
-            ));
-        }
-        Ok(Some((_, Held::Absent)) | None) => {
-            return Err(format!(
+    let (sub, _) = branch.log_on(on, Some(started.key)).map_err(|unfound| {
+        unfound.said(|| {
+            format!(
                 "no worktree on `{on}` holds the sub-assembly's Yard Log, so the merge is recorded \
                  in the main alone"
-            ));
-        }
-        Err(error) => return Err(format!("Yard Log of `{on}` cannot be read: {error}")),
-    };
-    let sub = Branch::at(YardGit::default(), place, branch.beyond.clone())
-        .map_err(|failure| failure.said())?;
+            )
+        })
+    })?;
     let settler = record.agent.clone();
     sub.open(record.at, || Ok(Actor::Agent(settler)))
         .map_err(|failure| failure.said())?;
-    let applied = sub.update(|current| {
-        let mut log = current.ok_or(Unapplied::Refused(None))?;
+    let gone = format!("the worktree on `{on}` holds its Yard Log no longer");
+    let applied = sub.write_beside(&gone, |log| {
         if log.assembly().is_some_and(Assembly::merge_recorded) {
-            let revision = log.root.revision;
-            return Ok((log, (revision, false)));
+            return Ok((log.root.revision, false));
         }
-        let facts = sub.facts(Some(&log), None).map_err(Unapplied::Failed)?;
-        let (_, revision) =
-            pull(&mut log, record, &facts).map_err(|why| Unapplied::Refused(Some(why)))?;
-        Ok((log, (revision, true)))
-    });
-    match applied {
-        Ok(Ok((revision, wrote_it))) => {
-            if wrote_it {
-                wrote(&record.agent, sub.tree(), record.at);
-                shipped::keep(&sub.store);
-            }
-            Ok((revision, wrote_it))
-        }
-        Ok(Err(Some(why))) => Err(why.to_string()),
-        Ok(Err(None)) => Err(format!(
-            "the worktree on `{on}` holds its Yard Log no longer"
-        )),
-        Err(failure) => Err(failure.said()),
+        let facts = sub.facts(Some(log), None).map_err(Unapplied::Failed)?;
+        let (_, revision) = pull(log, record, &facts).map_err(Unapplied::Refused)?;
+        Ok((revision, true))
+    })?;
+    let (revision, wrote_it) = applied.map_err(|why| why.to_string())?;
+    if wrote_it {
+        wrote(&record.agent, sub.tree(), record.at);
+        shipped::keep(&sub.store);
     }
+    Ok((revision, wrote_it))
 }
 
 /// The error of a main's task that takes no record of a sub-assembly's merge, naming the task.

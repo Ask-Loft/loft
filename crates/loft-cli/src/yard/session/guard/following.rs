@@ -9,52 +9,139 @@
 //! guard reads the paths git holds as unmerged while a rebase or a merge is stopped in the tree.
 //! Only git's configuration and its commits are read: nothing is fetched.
 
+use std::cell::OnceCell;
 use std::path::{Path, PathBuf};
 
 use loftspec_store::repository::GitCommand;
+use yardlog::YardLog;
 use yardlog::assembly::base_move::rebase_chosen;
-use yardlog::guards::{self, Action, Follow, Integration, Place};
-use yardlog::{Agent, YardLog};
+use yardlog::guards::{self, Action, Follow, Integration, Place, Rule};
+use yardlog::log::Root;
 use yardlog_store::git::YardGit;
 
-use super::{Judged, Subject, judge, open_log, root_at};
+use super::{Judged, Subject, judge, opened, root_at};
+use crate::yard::branch::Branch;
 use crate::yard::session::consult::{Brings, Brought};
 
 /// The breach of the first of `brought` that brings an Assembly's base into its branch and breaks
-/// a rule, started by `subject`'s agent.
-pub(super) fn judged(subject: Subject, brought: &[Brings]) -> Option<Judged> {
-    brought.iter().find_map(|brings| {
-        let (log, tree, action) = follows(subject.agent, brings)?;
-        judge(subject, (&log, &tree), &[action], false).pop()
-    })
+/// a rule, started by `subject`'s agent; and each worktree located on the way, for the call's next
+/// judge.
+pub(super) fn judged(subject: Subject, brought: &[Brings]) -> (Option<Judged>, Vec<Seen>) {
+    let mut seen = Vec::new();
+    for brings in brought {
+        let at = Seen::take(&mut seen, Path::new(&brings.dir));
+        let judged = at
+            .follows(brings)
+            .and_then(|action| at.judged(subject, action));
+        seen.push(at);
+        if judged.is_some() {
+            return (judged, seen);
+        }
+    }
+    (None, seen)
 }
 
-/// The open Yard Log of the Assembly whose branch `brings` brings its base into, the top of its
-/// worktree, and the action; none where Yard Log is plain, or the command brings no base.
-fn follows(agent: &Agent, brings: &Brings) -> Option<(YardLog, PathBuf, Action)> {
-    let dir = Path::new(&brings.dir);
-    let (branch, root) = root_at(dir)?;
-    root.assembly.as_ref()?;
-    let names = Names::read(
-        &branch.git,
-        branch.tree(),
-        (&root.base, branch.store.branch()),
-    )?;
-    let (revision, base) = names.brought(&brings.brought)?;
-    let (log, tree) = open_log(None, agent, dir)?;
-    let fetches = brings.by == Integration::Pull;
-    let holds = |of: &str| branch.git.holds_commit(&tree, &revision, of);
-    if !fetches && holds("HEAD").ok()? {
-        return None;
+/// A worktree a guard located for a shell call from the directory `dir`: its branch with its Yard
+/// Log's root, none where it holds no Yard Log, and its open Yard Log once read. A later judge of
+/// the same call that reads that worktree asks git nothing again.
+pub(super) struct Seen {
+    dir: PathBuf,
+    found: Option<(Branch, Root)>,
+    log: OnceCell<Option<YardLog>>,
+}
+
+impl Seen {
+    /// The worktree at `dir`, as [`root_at`] locates it.
+    fn at(dir: &Path) -> Self {
+        Self {
+            dir: dir.to_owned(),
+            found: root_at(dir),
+            log: OnceCell::new(),
+        }
     }
-    let chosen = !fetches && rebase_chosen(&log).any(|commit| holds(commit).unwrap_or(false));
-    let follow = Follow {
-        by: brings.by,
-        base,
-        chosen,
-        active: guards::active_tasks(&log),
-    };
-    Some((log, tree, Action::FollowBase(follow)))
+
+    /// The worktree of `seen` at `dir`, taken out of it, where it holds one: one located from
+    /// `dir`, or whose top `dir` is.
+    pub(super) fn find(seen: &mut Vec<Self>, dir: &Path) -> Option<Self> {
+        let at = seen.iter().position(|each| {
+            each.dir == dir || (each.found.as_ref()).is_some_and(|(branch, _)| branch.tree() == dir)
+        })?;
+        Some(seen.swap_remove(at))
+    }
+
+    /// The worktree of `seen` at `dir`, taken out of it, or else located.
+    pub(super) fn take(seen: &mut Vec<Self>, dir: &Path) -> Self {
+        Self::find(seen, dir).unwrap_or_else(|| Self::at(dir))
+    }
+
+    /// Whether the root of its Yard Log holds an Assembly the person paused.
+    pub(super) fn paused(&self) -> bool {
+        (self.found.as_ref())
+            .and_then(|(_, root)| root.assembly.as_ref()?.open_pause())
+            .is_some()
+    }
+
+    /// The branch's Yard Log, where it is open, read once.
+    fn open(&self) -> Option<&YardLog> {
+        let (branch, _) = self.found.as_ref()?;
+        self.log.get_or_init(|| opened(branch)).as_ref()
+    }
+
+    /// The branch's open Yard Log and the top of its worktree.
+    pub(super) fn into_open(self) -> Option<(YardLog, PathBuf)> {
+        let Self { found, log, .. } = self;
+        let (branch, _) = found?;
+        let log = log.into_inner().flatten().or_else(|| opened(&branch))?;
+        Some((log, branch.tree().to_owned()))
+    }
+
+    /// The breach of `action`, started by `subject`'s agent, judged against its open Yard Log.
+    fn judged(&self, subject: Subject, action: Action) -> Option<Judged> {
+        let (branch, _) = self.found.as_ref()?;
+        judge(subject, (self.open()?, branch.tree()), &[action], false).pop()
+    }
+
+    /// The action of the Assembly whose branch `brings` brings its base into; none where Yard Log
+    /// is plain or closed, the command brings no base, or the Assembly's root shows that no rule
+    /// can hold it: not paused, and at a station where it follows its base freely, or at Build
+    /// with no task active. Whether the person chose a rebase for it is asked of git only where a
+    /// rule reads it.
+    fn follows(&self, brings: &Brings) -> Option<Action> {
+        let (branch, root) = self.found.as_ref()?;
+        let assembly = root.assembly.as_deref()?;
+        let paused = assembly.open_pause().is_some();
+        let rule = guards::follow_rule(Some(assembly));
+        if root.closed.is_some() || !(paused || rule.is_some()) {
+            return None;
+        }
+        let log = self.open()?;
+        let active = guards::active_tasks(log);
+        if !paused && rule == Some(Rule::FollowBaseMidTask) && active.is_empty() {
+            return None;
+        }
+        let names = Names::read(
+            &branch.git,
+            branch.tree(),
+            (&root.base, branch.store.branch()),
+        )?;
+        let (revision, base) = names.brought(&brings.brought)?;
+        let fetches = brings.by == Integration::Pull;
+        let holds = |of: &str| branch.git.holds_commit(branch.tree(), &revision, of);
+        if !fetches && holds("HEAD").ok()? {
+            return None;
+        }
+        let chosen = !paused
+            && !fetches
+            && rule == Some(Rule::FollowBaseUnasked)
+            && rebase_chosen(log).any(|commit| holds(commit).unwrap_or(false));
+        let follow = Follow {
+            by: brings.by,
+            base,
+            chosen,
+            active,
+        };
+        Some(Action::FollowBase(follow))
+    }
 }
 
 /// The paths git holds as unmerged in the worktree whose top is `root`, where a rebase or a merge

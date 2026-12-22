@@ -18,6 +18,7 @@ use std::collections::BTreeSet;
 use super::Facts;
 use super::base_move;
 use super::gates::passing;
+use super::standing::place as at;
 use crate::actor::act::{Act, Actor};
 use crate::input::{Input, Request};
 use crate::log::{Block, Given, Response, StageFile, YardLog, order};
@@ -26,12 +27,6 @@ use crate::record::assembly::{Assembly, Cycle, CycleEnd, Deed, Ending, Pin, Retu
 use crate::record::body::{Body, Status, Verdict, View};
 use crate::record::keys::{BlockKey, CycleKey, ReturnKey};
 use crate::record::line::{Line, SPEC_APPROVED, StationId};
-
-/// The place in the line of the current cycle's station.
-fn at(assembly: &Assembly) -> Option<usize> {
-    let current = assembly.current()?;
-    assembly.line.station(&current.station).map(|(at, _)| at)
-}
 
 /// Ends the current cycle, where it has not ended, as `how` with `act`, keeping the branch's head
 /// and the commits made in it.

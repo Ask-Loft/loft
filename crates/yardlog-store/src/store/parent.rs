@@ -3,16 +3,17 @@
 //! else under `.yard/<branch>/` of the store's own worktree, where a merge brings it in a
 //! repository that commits `.yard/`. A sub-assembly's main is read whole, and only from the
 //! worktree on its branch: by that branch as the sub-assembly starts, and by its key once the
-//! sub-assembly's root names it; a main's sub-assembly is read the same way, by its branch.
+//! sub-assembly's root names it; a main's sub-assembly is read the same way, by its branch. Where
+//! either is not found, the lookup says why.
 
-use std::path::Path;
+use std::fmt;
 
 use yardlog::log::Root;
-use yardlog::{Format, YardLogKey};
+use yardlog::{Format, YardLog, YardLogKey};
 
 use super::{Held, YardStore};
 use crate::files::Folder;
-use crate::git::YardGit;
+use crate::git::{Worktree, YardGit};
 use crate::{Place, YardStoreError};
 
 impl YardStore {
@@ -34,93 +35,103 @@ impl YardStore {
         if branch == self.branch {
             return Ok(None);
         }
-        let on_branch = git
-            .worktrees(&self.place.tree)?
-            .into_iter()
-            .find(|worktree| worktree.branch.as_deref() == Some(branch));
-        if let Some(worktree) = on_branch
-            && Folder::of(&worktree.tree, branch)?.path().is_dir()
+        let worktrees = git.worktrees(&self.place.tree)?;
+        if let Some(there) = worktree_on(git, &worktrees, branch)?
+            && let Some(root) = Self::new(there)?.root_if_any()?
         {
-            let there = Place::locate(git, &worktree.tree)?.on(branch);
-            if let Some(root) = Self::new(there)?.root_if_any()? {
-                return Ok(Some(root));
-            }
+            return Ok(Some(root));
         }
         Self::new(self.place.on(branch))?.root_if_any()
     }
 
-    /// The Yard Log of `branch`, whole, as the worktree on that branch holds it, with that
-    /// worktree taken as on it: a sub-assembly's main's as the sub-assembly starts (the Feature
-    /// "Start a sub-assembly"), or a main's sub-assembly's as the main records its merge (the
-    /// Feature "Ship a split feature"). None where no worktree is on `branch`, the one on it holds
-    /// no Yard Log of it, or `branch` is this store's own. It is never looked for under this
-    /// store's worktree, since the other's own worktree is where its Yard Log takes the record.
+    /// The Yard Log of `branch`, whole, as the worktree on that branch holds it, with the store of
+    /// that worktree taken as on it: a sub-assembly's main's as the sub-assembly starts (the
+    /// Feature "Start a sub-assembly"), or a main's sub-assembly's, the one whose key is `key`, as
+    /// the main records its merge (the Feature "Ship a split feature"). It is never looked for
+    /// under this store's worktree, since the other's own worktree is where its Yard Log takes the
+    /// record.
     ///
     /// # Errors
     ///
-    /// git fails or cannot be run, `branch` names no folder of Yard Log, or a file of the Yard Log
-    /// found does not read.
+    /// No worktree is on `branch`, the one on it holds no Yard Log of it, or `branch` is this
+    /// store's own; the Yard Log there is not the one whose key is `key`, or is newer than this
+    /// `loft` reads; or git fails or cannot be run, `branch` names no folder of Yard Log, or a file
+    /// of the Yard Log found does not read.
     pub fn log_on(
         &self,
         git: &YardGit,
         branch: &str,
-    ) -> Result<Option<(Place, Held)>, YardStoreError> {
+        key: Option<YardLogKey>,
+    ) -> Result<(Self, YardLog), Unfound> {
+        let unreadable = |error| Unfound::Unreadable(Sought::On(branch.to_owned()), error);
         if branch == self.branch {
-            return Ok(None);
+            return Err(Unfound::Absent(Sought::On(branch.to_owned())));
         }
-        let on_branch = git
-            .worktrees(&self.place.tree)?
-            .into_iter()
-            .find(|worktree| worktree.branch.as_deref() == Some(branch));
-        let Some(worktree) = on_branch else {
-            return Ok(None);
-        };
-        if !Folder::of(&worktree.tree, branch)?.path().is_dir() {
-            return Ok(None);
-        }
-        let there = Place::locate(git, &worktree.tree)?.on(branch);
-        match Self::new(there.clone())?.read()? {
-            Held::Absent => Ok(None),
-            held => Ok(Some((there, held))),
-        }
+        let worktrees = git.worktrees(&self.place.tree).map_err(unreadable)?;
+        self.log_among(git, &worktrees, branch, key)
     }
 
-    /// The Yard Log whose key is `key`, a sub-assembly's main's (the Feature "Accept a
-    /// sub-assembly's part in its main"), whole, as the worktree on its branch holds it: the first
-    /// worktree on a branch other than this store's whose Yard Log of that branch has the key.
-    /// None where no worktree holds it; a worktree whose root does not read is passed over.
+    /// As [`Self::log_on`], among `worktrees`, the repository's worktrees as a caller that looks
+    /// up several branches' Yard Logs listed them once.
     ///
     /// # Errors
     ///
-    /// git fails or cannot be run, or a file of the Yard Log found does not read.
-    pub fn main_by_key(
+    /// As [`Self::log_on`].
+    pub fn log_among(
         &self,
         git: &YardGit,
-        key: YardLogKey,
-    ) -> Result<Option<(Place, Held)>, YardStoreError> {
-        let others = (git.worktrees(&self.place.tree)?.into_iter())
+        worktrees: &[Worktree],
+        branch: &str,
+        key: Option<YardLogKey>,
+    ) -> Result<(Self, YardLog), Unfound> {
+        let sought = || Sought::On(branch.to_owned());
+        let unreadable = |error| Unfound::Unreadable(sought(), error);
+        if branch == self.branch {
+            return Err(Unfound::Absent(sought()));
+        }
+        let Some(there) = worktree_on(git, worktrees, branch).map_err(unreadable)? else {
+            return Err(Unfound::Absent(sought()));
+        };
+        let store = Self::new(there).map_err(unreadable)?;
+        let log = Unfound::of(store.read().map_err(unreadable)?, sought())?;
+        if let Some(key) = key.filter(|key| *key != log.root.key) {
+            let (on, held) = (branch.to_owned(), log.root.key);
+            return Err(Unfound::Other { on, held, key });
+        }
+        Ok((store, log))
+    }
+
+    /// The Yard Log whose key is `key`, a sub-assembly's main's (the Feature "Accept a
+    /// sub-assembly's part in its main"), whole, as the worktree on its branch holds it, with the
+    /// store of that worktree taken as on it: the first worktree on a branch other than this
+    /// store's whose Yard Log of that branch has the key. A worktree whose root does not read, or
+    /// that cannot be located, is passed over.
+    ///
+    /// # Errors
+    ///
+    /// No worktree holds it, or it is newer than this `loft` reads; or git fails or cannot be run,
+    /// or a file of the Yard Log found does not read.
+    pub fn main_by_key(&self, git: &YardGit, key: YardLogKey) -> Result<(Self, YardLog), Unfound> {
+        let unreadable = |error| Unfound::Unreadable(Sought::Main(key), error);
+        let worktrees = git.worktrees(&self.place.tree).map_err(unreadable)?;
+        let others = (worktrees.into_iter())
             .filter_map(|worktree| Some((worktree.branch?, worktree.tree)))
             .filter(|(branch, _)| *branch != self.branch);
         for (branch, tree) in others {
-            let Some(there) = Self::held_on(git, &tree, &branch) else {
+            // A Yard Log's key never changes, so each root is read with no lock taken, and only
+            // the worktree whose Yard Log has the key is located, which asks git.
+            let root = Folder::of(&tree, &branch).and_then(|folder| folder.read_root());
+            if !matches!(root, Ok(Some(Ok(root))) if root.key == key) {
+                continue;
+            }
+            let Ok(place) = Place::locate(git, &tree) else {
                 continue;
             };
-            let store = Self::new(there.clone())?;
-            if let Ok(Some(Ok(root))) = store.root_if_any()
-                && root.key == key
-            {
-                return Ok(Some((there, store.read()?)));
-            }
+            let store = Self::new(place.on(&branch)).map_err(unreadable)?;
+            let log = Unfound::of(store.read().map_err(unreadable)?, Sought::Main(key))?;
+            return Ok((store, log));
         }
-        Ok(None)
-    }
-
-    /// The place of the Yard Log of `branch` in the worktree at `tree`, where that worktree holds
-    /// its folder.
-    fn held_on(git: &YardGit, tree: &Path, branch: &str) -> Option<Place> {
-        let folder = Folder::of(tree, branch).ok()?;
-        folder.path().is_dir().then_some(())?;
-        Some(Place::locate(git, tree).ok()?.on(branch))
+        Err(Unfound::Absent(Sought::Main(key)))
     }
 
     /// Yard Log's root as this store holds it, as [`Self::read_root`] gives it; a missing folder
@@ -130,5 +141,100 @@ impl YardStore {
             return Ok(None);
         }
         self.read_root()
+    }
+}
+
+/// The place of the Yard Log of `branch` in the worktree of `worktrees` that is on that branch,
+/// with that worktree taken as on it: none where no worktree is on `branch`, or the one on it holds
+/// no folder of that Yard Log.
+fn worktree_on(
+    git: &YardGit,
+    worktrees: &[Worktree],
+    branch: &str,
+) -> Result<Option<Place>, YardStoreError> {
+    let on_branch = (worktrees.iter()).find(|worktree| worktree.branch.as_deref() == Some(branch));
+    let Some(worktree) = on_branch else {
+        return Ok(None);
+    };
+    if !Folder::of(&worktree.tree, branch)?.path().is_dir() {
+        return Ok(None);
+    }
+    Ok(Some(Place::locate(git, &worktree.tree)?.on(branch)))
+}
+
+/// Another branch's Yard Log, as [`YardStore::log_on`] and [`YardStore::main_by_key`] look for it.
+#[derive(Debug, Clone)]
+pub enum Sought {
+    /// The Yard Log of the branch the worktree on it is on.
+    On(String),
+    /// A main Assembly's Yard Log, by its key.
+    Main(YardLogKey),
+}
+
+/// Why another branch's Yard Log was not found in the worktree on its branch. Each caller says in
+/// its own words why no worktree holds it ([`Unfound::said`]).
+#[derive(Debug)]
+pub enum Unfound {
+    /// No worktree holds it.
+    Absent(Sought),
+    /// The worktree on the branch `on` holds the Yard Log `held`, and not the sub-assembly's,
+    /// `key`.
+    Other {
+        on: String,
+        held: YardLogKey,
+        key: YardLogKey,
+    },
+    /// It is written in a format newer than this `loft` reads.
+    Newer(Sought, Format),
+    /// It does not read.
+    Unreadable(Sought, YardStoreError),
+}
+
+impl Unfound {
+    /// What it says, with `absent` saying it where no worktree holds the Yard Log.
+    pub fn said(self, absent: impl FnOnce() -> String) -> String {
+        match self {
+            Self::Absent(_) => absent(),
+            unfound => unfound.to_string(),
+        }
+    }
+
+    /// The Yard Log `sought` as it is `held`, where it is one this `loft` reads.
+    fn of(held: Held, sought: Sought) -> Result<YardLog, Self> {
+        match held {
+            Held::Log(log) => Ok(*log),
+            Held::Newer(format) => Err(Self::Newer(sought, format)),
+            Held::Absent => Err(Self::Absent(sought)),
+        }
+    }
+}
+
+impl fmt::Display for Unfound {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Absent(Sought::On(on)) => write!(f, "no worktree on `{on}` holds its Yard Log"),
+            Self::Absent(Sought::Main(key)) => {
+                write!(f, "no worktree holds the main Assembly's Yard Log, {key}")
+            }
+            Self::Other { on, held, key } => write!(
+                f,
+                "the worktree on `{on}` holds the Yard Log {held}, and not the sub-assembly's, {key}"
+            ),
+            Self::Newer(Sought::On(on), format) => write!(
+                f,
+                "Yard Log of `{on}` is `{format}`, newer than this `loft` reads"
+            ),
+            Self::Newer(Sought::Main(key), format) => write!(
+                f,
+                "the main Assembly's Yard Log, {key}, is `{format}`, newer than this `loft` reads"
+            ),
+            Self::Unreadable(Sought::On(on), error) => {
+                write!(f, "Yard Log of `{on}` cannot be read: {error}")
+            }
+            Self::Unreadable(Sought::Main(key), error) => write!(
+                f,
+                "the main Assembly's Yard Log, {key}, cannot be read: {error}"
+            ),
+        }
     }
 }

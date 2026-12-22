@@ -13,13 +13,11 @@ use crate::actor::act::{Actor, Agent, Time};
 use crate::assembly::advance::end_current;
 use crate::assembly::answered;
 use crate::assembly::gates::passing;
-use crate::log::{Version, YardLog};
-use crate::record::assembly::{
-    Commit, Ending, Move, Moved, NamedSub, SplitShipped, SubEnded, SubEnding,
-};
+use crate::log::YardLog;
+use crate::record::assembly::{Commit, Ending, Move, NamedSub, SplitShipped, SubEnded, SubEnding};
 use crate::record::body::{Body, SubAssemblyLog, Task, TaskState};
 use crate::record::intent::SubPlan;
-use crate::record::keys::{BlockKey, Handle, VersionKey, YardLogKey};
+use crate::record::keys::{BlockKey, Handle, YardLogKey};
 use crate::record::line::{GateId, SHIP_APPROVED};
 
 /// What a sub-assembly's merge or drop did to its main's task for it: the task's id, where the
@@ -129,10 +127,12 @@ fn split(log: &YardLog) -> &[SubPlan] {
 }
 
 /// The sub-assembly `number` of the main whose Yard Log is `main`, as its records name it: by the
-/// name its split gives it, else by its branch, else by its number.
-fn named_sub(main: &YardLog, number: u32, started: Option<&SubAssemblyLog>) -> NamedSub {
-    let planned = (1..).zip(split(main)).find(|(at, _)| *at == number);
-    let name = (planned.and_then(|(_, planned)| planned.name.clone()))
+/// name its split gives it, else by its branch, once it has started at `started`, else by its
+/// number.
+#[must_use]
+pub fn named_sub(main: &YardLog, number: u32, started: Option<&SubAssemblyLog>) -> NamedSub {
+    let planned = answered::asked(main).and_then(|intent| answered::sub(intent, number));
+    let name = (planned.and_then(|planned| planned.name.clone()))
         .or_else(|| started.map(|started| started.branch.clone()))
         .unwrap_or_else(|| format!("sub-assembly {number}"));
     NamedSub {
@@ -142,15 +142,23 @@ fn named_sub(main: &YardLog, number: u32, started: Option<&SubAssemblyLog>) -> N
     }
 }
 
-/// Writes `task` as a new version of the block `key` of `main`, with `act`.
-fn push_task(main: &mut YardLog, key: BlockKey, task: Task, act: &crate::actor::act::Act) {
-    let block = super::block_mut(main, key).expect("the task is held");
-    block.versions.push(Version {
-        key: VersionKey::mint(),
-        act: act.clone(),
-        arrived: None,
-        body: Body::Task(task),
-    });
+/// The task of the main whose Yard Log is `main` that names the sub-assembly `number`.
+#[must_use]
+pub fn task_for(main: &YardLog, number: u32) -> Option<&Task> {
+    main.blocks().find_map(|block| match &block.current().body {
+        Body::Task(task) => (task.sub_assembly.as_ref())
+            .is_some_and(|sub| sub.number == number)
+            .then_some(task),
+        _ => None,
+    })
+}
+
+/// The merge commit of the last merge of the sub-assembly `number` that the main whose Yard Log is
+/// `main` records as a move of its base.
+#[must_use]
+pub fn merge_commit(main: &YardLog, number: u32) -> Option<&str> {
+    let mut moves = main.assembly().into_iter().flat_map(|a| &a.moves).rev();
+    moves.find_map(|moved| (moved.sub.number == number).then_some(moved.commit.as_str()))
 }
 
 /// Records in `main` the merge of the sub-assembly its task `named`, by its id or its key, names,
@@ -177,9 +185,8 @@ pub fn record_merged(
         });
     }
     let done = task.state == TaskState::Done && task.commit.as_deref() == Some(commit);
-    let moved = (main.assembly().into_iter().flat_map(|a| &a.moves)).any(|recorded| {
-        matches!(&recorded.how, Moved::Merged { sub, commit: by } if sub.number == number && by == commit)
-    });
+    let moved = (main.assembly().into_iter().flat_map(|a| &a.moves))
+        .any(|recorded| recorded.sub.number == number && recorded.commit == commit);
     let merged = Task {
         state: TaskState::Done,
         reason: None,
@@ -193,16 +200,14 @@ pub fn record_merged(
     }
     let act = super::act(main, at, Actor::Agent(agent.clone()));
     if !done {
-        push_task(main, key, merged, &act);
+        super::push_task(main, key, merged, &act);
     }
     if !moved {
         let assembly = main.root.assembly.as_deref_mut().expect("checked above");
         assembly.moves.push(Move {
             act,
-            how: Moved::Merged {
-                sub: named_sub,
-                commit: commit.to_owned(),
-            },
+            sub: named_sub,
+            commit: commit.to_owned(),
         });
     }
     told.revision = main.root.revision;
@@ -238,7 +243,7 @@ pub fn record_dropped(
         ..held.task.clone()
     };
     let act = super::act(main, at, Actor::Agent(agent.clone()));
-    push_task(main, key, dropped, &act);
+    super::push_task(main, key, dropped, &act);
     told.revision = main.root.revision;
     told.wrote = true;
     Ok(told)
@@ -292,24 +297,13 @@ pub enum Unshippable {
 /// by the commit of the last move of its merge, where the task that names it is done and such a
 /// move is recorded, or dropped, where that task is dropped; none where neither.
 fn ended(log: &YardLog, number: u32) -> Option<SubEnded> {
-    let (task, started) = log.blocks().find_map(|block| match &block.current().body {
-        Body::Task(task) => (task.sub_assembly.as_ref())
-            .filter(|sub| sub.number == number)
-            .map(|sub| (task, sub.started.as_ref())),
-        _ => None,
-    })?;
+    let task = task_for(log, number)?;
+    let started = (task.sub_assembly.as_ref()).and_then(|sub| sub.started.as_ref());
     let sub = named_sub(log, number, started);
     let how = match task.state {
-        TaskState::Done => {
-            let mut moves = log.assembly().into_iter().flat_map(|a| &a.moves).rev();
-            let commit = moves.find_map(|held| match &held.how {
-                Moved::Merged { sub, commit } if sub.number == number => Some(commit),
-                Moved::Merged { .. } => None,
-            })?;
-            SubEnding::Merged {
-                commit: commit.clone(),
-            }
-        }
+        TaskState::Done => SubEnding::Merged {
+            commit: merge_commit(log, number)?.to_owned(),
+        },
         TaskState::Dropped => SubEnding::Dropped {
             reason: task.reason.clone(),
         },

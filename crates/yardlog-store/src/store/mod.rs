@@ -9,6 +9,8 @@ mod parent;
 mod position;
 mod sessions;
 
+pub use parent::{Sought, Unfound};
+
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -329,24 +331,7 @@ impl YardStore {
     /// taken.
     pub fn read_root(&self) -> Result<Option<Result<Root, Format>>, YardStoreError> {
         let _locked = self.locked()?;
-        self.root_unlocked()
-    }
-
-    /// [`Self::read_root`], for a caller that holds the lock.
-    fn root_unlocked(&self) -> Result<Option<Result<Root, Format>>, YardStoreError> {
-        let Some(bytes) = self.folder.root()? else {
-            return Ok(None);
-        };
-        let unreadable = |error| YardStoreError::Unreadable {
-            folder: self.folder.rel().to_owned(),
-            error,
-        };
-        let format = yardlog::codec::read_format(&bytes).map_err(unreadable)?;
-        if !format.is_known() {
-            return Ok(Some(Err(format)));
-        }
-        let root = yardlog::codec::read_root(&bytes).map_err(unreadable)?;
-        Ok(Some(Ok(root)))
+        self.folder.read_root()
     }
 
     /// Takes the branch's lock and finishes or undoes an interrupted write.

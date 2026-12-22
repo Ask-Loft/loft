@@ -86,6 +86,7 @@ fn a_main_ships_on_its_sub_assemblies_merges_naming_each_merge_and_each_drop() {
     let assembly = &read["yardLog"]["assembly"];
     assert_eq!(assembly["shipped"]["subAssemblies"], ended, "{assembly}");
     assert_eq!(assembly["shipped"]["act"]["revision"], read["revision"]);
+    assert_eq!(assembly["shippedAt"], assembly["shipped"]["act"]["at"]);
     let record = yard.home_file(&format!(
         "shipped/{}.json",
         read["yardLog"]["key"].as_str().unwrap()

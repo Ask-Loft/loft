@@ -18,7 +18,7 @@ mod specify;
 #[cfg(test)]
 mod tests;
 
-pub use following::{Follow, Integration, active_tasks};
+pub use following::{Follow, Integration, active_tasks, follow_rule};
 pub use specify::past_specify;
 
 /// Where a file lies, for the guards.

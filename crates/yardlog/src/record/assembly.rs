@@ -148,7 +148,8 @@ pub struct FileChange {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Pause {
     pub key: PauseKey,
-    pub cause: Cause,
+    /// What paused it.
+    pub by: PausedBy,
     pub deed: Deed,
     /// When an interruption started: when the last of the Assembly's agents was last heard.
     pub since: Option<Time>,
@@ -156,8 +157,6 @@ pub struct Pause {
     pub reason: Option<String>,
     /// The branch's head commit at the pause.
     pub head: Option<String>,
-    /// The main Assembly's return that paused a sub-assembly, where the cause is `main`.
-    pub by_main: Option<MainReturn>,
     pub resumed: Option<Resume>,
 }
 
@@ -165,6 +164,26 @@ words! {
     /// What paused an Assembly: the person, an interruption, or, for a sub-assembly, its main
     /// Assembly sent back to Order or Specify.
     Cause { Person = "person", Interruption = "interruption", Main = "main" }
+}
+
+/// What paused an Assembly, with, for a sub-assembly paused by its main Assembly sent back to
+/// Order or Specify, the main's return.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PausedBy {
+    Person,
+    Interruption,
+    Main(MainReturn),
+}
+
+/// What paused an Assembly, in a word: its `cause`.
+impl From<PausedBy> for Cause {
+    fn from(by: PausedBy) -> Self {
+        match by {
+            PausedBy::Person => Self::Person,
+            PausedBy::Interruption => Self::Interruption,
+            PausedBy::Main(_) => Self::Main,
+        }
+    }
 }
 
 /// The return of a main Assembly that paused one of its sub-assemblies (the Feature "Accept a
@@ -244,18 +263,14 @@ pub struct Merged {
     pub at: Option<Time>,
 }
 
-/// A move of an Assembly's base that its Yard Log records (the Feature "Ship a split feature").
+/// A move of an Assembly's base that its Yard Log records (the Feature "Ship a split feature"): a
+/// sub-assembly of the main Assembly merged into the base, by its merge commit, written with the
+/// `kind` `merged`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Move {
     pub act: Act,
-    pub how: Moved,
-}
-
-/// How an Assembly's base moved, written `kind`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Moved {
-    /// A sub-assembly of the main Assembly merged into the base, by its merge commit: `merged`.
-    Merged { sub: NamedSub, commit: String },
+    pub sub: NamedSub,
+    pub commit: String,
 }
 
 /// A merge base of the branch with its base, as git last fetched the base, that a write of the
@@ -355,6 +370,6 @@ impl Assembly {
     /// The pause of `cause` not yet lifted.
     #[must_use]
     pub fn open_pause_by(&self, cause: Cause) -> Option<&Pause> {
-        (self.pauses.iter()).find(|pause| pause.resumed.is_none() && pause.cause == cause)
+        (self.pauses.iter()).find(|pause| pause.resumed.is_none() && Cause::from(pause.by) == cause)
     }
 }

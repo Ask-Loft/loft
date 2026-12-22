@@ -2892,6 +2892,10 @@
             }
           }
         },
+        "shippedAt": {
+          "description": "Where the Assembly is shipped with its merge recorded, when it merged: when the forge merged its pull request, where the record of the merge says, else when the merge was recorded; for a main Assembly shipped on its sub-assemblies' merges, when that ship was recorded",
+          "type": "string"
+        },
         "published": {
           "description": "Where the Assembly is shipped, whether a publish after its merge is recorded",
           "type": "boolean"

@@ -1,6 +1,6 @@
 //! The git contract of where a branch stands against its base as git last fetched it (the Feature
 //! "Follow the base"): the commits that base holds since the head left it, each with the files it
-//! changed, and whether one commit holds another. A history is built with real git in a scratch
+//! changed, how many they are, and whether one commit holds another. A history is built with real git in a scratch
 //! repository, with fixed times, and the simulator is scripted with the commits real git made; the
 //! two must answer each call alike, byte for byte, and give the store the same answers. No call
 //! fetches: the simulator refuses any call it is not scripted for.
@@ -12,7 +12,7 @@ use software_plant::GitScenario;
 use software_plant::git::{Changed, Made};
 use software_plant::real_git::{git, git_output, real_git, setup_git};
 use yardlog_store::base::Behind;
-use yardlog_store::git::{COMMITS, IS_ANCESTOR, YardGit};
+use yardlog_store::git::{COMMITS, COUNT, IS_ANCESTOR, YardGit};
 
 use crate::common::{Scratch, simulated};
 use crate::git_contract::reply;
@@ -137,9 +137,16 @@ fn the_simulator_answers_the_log_of_a_moved_base_and_whether_a_commit_holds_anot
             .chain([commit.to_owned(), "HEAD".to_owned()])
             .collect()
     };
+    let count = |range: String| -> Vec<String> {
+        (COUNT.iter().map(|part| (*part).to_owned()))
+            .chain([range])
+            .collect()
+    };
     let calls = [
         log(format!("{fetched}..refs/remotes/origin/main")),
         log(format!("{start}..refs/heads/alone")),
+        count(format!("{fetched}..refs/remotes/origin/main")),
+        count(format!("{start}..refs/heads/alone")),
         holds(&fetched),
         holds(&tip),
         holds(UNFETCHED),
@@ -162,15 +169,21 @@ fn the_simulator_answers_the_log_of_a_moved_base_and_whether_a_commit_holds_anot
     }
 }
 
+/// Where a branch stands against three bases, how many commits behind each it is, and whether its
+/// head holds three commits.
+type Learned = ([Option<Behind>; 3], [Option<u64>; 3], [bool; 3]);
+
 /// Where the branch stands against `main`, `alone` and a branch that does not exist, each as git
-/// last fetched it, and whether its head holds the commit it left `main` at, `main`'s tip and a
-/// commit not fetched.
-fn learned(git: &YardGit, dir: &Path) -> ([Option<Behind>; 3], [bool; 3]) {
+/// last fetched it, and how many commits behind it each is; and whether its head holds the commit
+/// it left `main` at, `main`'s tip and a commit not fetched.
+fn learned(git: &YardGit, dir: &Path) -> Learned {
     let behind = |base| git.behind(dir, base).unwrap();
+    let behind_by = |base| git.behind_by(dir, base).unwrap();
     let (fetched, tip) = (rev(dir, "feature~1"), rev(dir, "origin/main"));
     let holds = |commit: &str| git.holds_commit(dir, commit, "HEAD").unwrap();
     (
         [behind("main"), behind("alone"), behind("nope")],
+        [behind_by("main"), behind_by("alone"), behind_by("nope")],
         [holds(&fetched), holds(&tip), holds(UNFETCHED)],
     )
 }
@@ -183,7 +196,9 @@ fn the_store_learns_the_same_move_of_a_base_as_last_fetched_from_the_simulator_a
     let real = learned(&YardGit::from_command(real_git), &repo);
     let simulated = learned(&simulated(&moved_scripted(&repo), &plant.0), &repo);
     assert_eq!(simulated, real);
-    let ([main, alone, nope], holds) = real;
+    let ([main, alone, nope], counted, holds) = real;
+    // The count is the number of commits the move holds, read with no file.
+    assert_eq!(counted, [Some(1), Some(0), None]);
     // `main` tracks `origin/main`, so the move is read from what was last fetched of it.
     let main = main.unwrap();
     assert_eq!(main.base, "refs/remotes/origin/main");

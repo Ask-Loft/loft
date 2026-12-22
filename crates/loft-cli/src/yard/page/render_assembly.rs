@@ -5,10 +5,11 @@ use std::collections::BTreeSet;
 use serde_json::{Map, Value, json};
 use yardlog::assembly::answered::Touched;
 use yardlog::assembly::gates;
+use yardlog::assembly::merge;
 use yardlog::assembly::standing::State;
 use yardlog::record::assembly::{
-    Assembly, Commit, Cycle, CycleEnd, Deed, Ending, Move, Moved, NamedSub, Pause, PullRequest,
-    Return, SplitShipped, SubEnding,
+    Assembly, Cause, Commit, Cycle, CycleEnd, Deed, Ending, Move, NamedSub, Pause, PausedBy,
+    PullRequest, Return, SplitShipped, SubEnding,
 };
 use yardlog::record::line::{Line, SPEC_APPROVED, StationGate};
 use yardlog::write::ship::PullState;
@@ -115,7 +116,8 @@ fn parts(log: &YardLog) -> Option<Value> {
 
 /// How `assembly`, whose Yard Log is `log` and which stands in `state`, ends: each record of its
 /// pull request, each move of its base where it records any, its drop, its merge or its ship on
-/// its sub-assemblies' merges, and where it is shipped, whether a publish is recorded.
+/// its sub-assemblies' merges, and where it is shipped, when it merged, where its merge is
+/// recorded, and whether a publish is recorded.
 fn endings(log: &YardLog, assembly: &Assembly, state: State, fields: &mut Map<String, Value>) {
     let pulls: Vec<Value> = assembly.pulls.iter().map(pull).collect();
     fields.insert("pulls".to_owned(), Value::Array(pulls));
@@ -151,6 +153,8 @@ fn endings(log: &YardLog, assembly: &Assembly, state: State, fields: &mut Map<St
         fields.insert("merged".to_owned(), Value::Object(merge));
     }
     if state == State::Shipped {
+        let shipped_at = merge(assembly).map(|(_, at)| json!(at.to_string()));
+        put(fields, "shippedAt", shipped_at);
         let published = query::published_after_close(log).is_some();
         fields.insert("published".to_owned(), json!(published));
     }
@@ -295,7 +299,7 @@ fn commit(commit: &Commit) -> Value {
 fn pause(pause: &Pause) -> Value {
     let mut fields = Map::new();
     fields.insert("key".to_owned(), json!(pause.key.to_string()));
-    fields.insert("cause".to_owned(), json!(pause.cause.as_str()));
+    fields.insert("cause".to_owned(), json!(Cause::from(pause.by).as_str()));
     fields.insert("paused".to_owned(), deed(&pause.deed));
     put(
         &mut fields,
@@ -308,7 +312,7 @@ fn pause(pause: &Pause) -> Value {
         pause.reason.as_ref().map(|r| json!(r)),
     );
     put(&mut fields, "head", pause.head.as_ref().map(|h| json!(h)));
-    if let Some(by) = &pause.by_main {
+    if let PausedBy::Main(by) = &pause.by {
         fields.insert("main".to_owned(), json!(by.main.to_string()));
         fields.insert("return".to_owned(), json!(by.back.to_string()));
     }
@@ -362,12 +366,11 @@ fn sub_fields(sub: &NamedSub) -> Map<String, Value> {
 }
 
 fn give_move(moved: &Move) -> Value {
-    let Moved::Merged { sub, commit } = &moved.how;
     json!({
         "act": act(&moved.act),
         "kind": "merged",
-        "subAssembly": named_sub(sub),
-        "commit": commit,
+        "subAssembly": named_sub(&moved.sub),
+        "commit": moved.commit,
     })
 }
 

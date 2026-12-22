@@ -4,10 +4,10 @@
 //! one to true, such as the `loft.yard` that turns Yard Client on, whether a revision holds a
 //! path, which local branch a branch was cut from, which branch it tracks, whether its
 //! configuration names a remote, the commit checked out, the commits one commit reaches that
-//! another does not, whether one commit holds another, when a path first reached the branch, where
-//! the branch left a base, and the repository's worktrees with the branch each is on. Nothing else
-//! in this crate runs git; nothing here fetches. Where the branch stands against its base as git
-//! last fetched it is [`crate::base`]'s, from these answers.
+//! another does not, or how many, whether one commit holds another, when a path first reached the
+//! branch, where the branch left a base, and the repository's worktrees with the branch each is
+//! on. Nothing else in this crate runs git; nothing here fetches. Where the branch stands against
+//! its base as git last fetched it is [`crate::base`]'s, from these answers.
 
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Output};
@@ -62,6 +62,8 @@ pub use crate::commits::COMMITS;
 /// that added a path, newest first, completed by `--` and the path; a merge counts as adding what
 /// its first parent lacked. Exit 128 before the first commit.
 pub const ADDED: [&str; 4] = ["log", "--first-parent", "--diff-filter=A", "--format=%ct"];
+/// How many commits a range gives, completed by the range.
+pub const COUNT: [&str; 2] = ["rev-list", "--count"];
 /// The start of git's messages for a range whose start names no commit it holds.
 const UNKNOWN_RANGE: [&str; 2] = ["fatal: Invalid revision range", "fatal: ambiguous argument"];
 /// The start of git's message for a log of a branch with no commit yet.
@@ -288,20 +290,32 @@ impl YardGit {
         }
         let range = from.map_or_else(|| to.to_owned(), |from| format!("{from}..{to}"));
         let call: Vec<&str> = COMMITS.into_iter().chain([range.as_str()]).collect();
-        let output = self.run(dir, &call)?;
-        if output.status.code() == Some(128) {
-            let message = String::from_utf8_lossy(&output.stderr);
-            if UNKNOWN_RANGE.iter().any(|start| message.starts_with(start)) {
-                return Ok(None);
-            }
-        }
-        let printed = succeeded(&call, output)?;
+        let Some(printed) = self.over_range(dir, &call)? else {
+            return Ok(None);
+        };
         crate::commits::read(&printed)
             .map(Some)
             .map_err(|answer| YardStoreError::Answer {
                 call: call.join(" "),
                 answer,
             })
+    }
+
+    /// What a call over a range of commits printed; none where git says a revision of the range
+    /// names no commit it holds.
+    pub(crate) fn over_range(
+        &self,
+        dir: &Path,
+        call: &[&str],
+    ) -> Result<Option<Vec<u8>>, YardStoreError> {
+        let output = self.run(dir, call)?;
+        if output.status.code() == Some(128) {
+            let message = String::from_utf8_lossy(&output.stderr);
+            if UNKNOWN_RANGE.iter().any(|start| message.starts_with(start)) {
+                return Ok(None);
+            }
+        }
+        Ok(Some(succeeded(call, output)?))
     }
 
     /// When `path`, from the top of the worktree, first reached the branch checked out: the

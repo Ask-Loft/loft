@@ -47,6 +47,24 @@ pub fn read(git: &GitCommand, root: &Path, revision: &str) -> Result<Base, Stop>
     Ok(Base { commit, files })
 }
 
+/// The document `spec/` holds at `commit`, read through `git` under `root`; `whose` names that
+/// `spec/` in the message of a failure, such as "the main's `spec/`".
+///
+/// # Errors
+///
+/// git cannot give the files of `spec/` at `commit`, or they do not read.
+pub fn document_at(
+    git: &GitCommand,
+    root: &Path,
+    commit: &str,
+    whose: &str,
+) -> Result<Document, String> {
+    let files = git
+        .spec_files_at(root, commit)
+        .map_err(|error| format!("{whose} at the commit {commit} cannot be read: {error}"))?;
+    codec::read(&files).map_err(|errors| unread(commit, &errors).lines.join("; "))
+}
+
 /// The tree at a base, read: the revision named, the commit, and its document and sites.
 pub struct Tree {
     pub revision: String,

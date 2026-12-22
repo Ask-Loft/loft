@@ -18,9 +18,36 @@ pub mod shipped;
 pub mod sizing;
 pub mod standing;
 
-use crate::record::assembly::{Accepted, Commit};
+use crate::actor::act::{Act, Time};
+use crate::record::assembly::{Accepted, Assembly, Commit};
 use crate::record::keys::Handle;
 use base_move::BaseFacts;
+
+/// The recorded merge of `assembly`: the Act that recorded it and when it merged, which is when
+/// the forge merged its pull request where the record of the merge says, else when the merge was
+/// recorded; for a main Assembly shipped on its sub-assemblies' merges, that ship's Act and time.
+#[must_use]
+pub fn merge(assembly: &Assembly) -> Option<(&Act, Time)> {
+    match (&assembly.merged, &assembly.shipped) {
+        (Some(merged), _) => Some((&merged.act, merged.at.unwrap_or(merged.act.at))),
+        (None, Some(shipped)) => Some((&shipped.act, shipped.act.at)),
+        (None, None) => None,
+    }
+}
+
+/// Whether `assembly` is shipped: not dropped, and its merge recorded or, where `on_base` says
+/// so, its base branch holding its Yard Log.
+#[must_use]
+pub const fn is_shipped(assembly: &Assembly, on_base: bool) -> bool {
+    assembly.dropped.is_none() && (assembly.merge_recorded() || on_base)
+}
+
+/// Whether `assembly` has ended: dropped, or its merge recorded, or, where `on_base` says so, its
+/// base branch holding its Yard Log.
+#[must_use]
+pub const fn ended(assembly: &Assembly, on_base: bool) -> bool {
+    assembly.dropped.is_some() || assembly.merge_recorded() || on_base
+}
 
 /// What the caller learned for a write to an Assembly's Yard Log, which this crate cannot learn
 /// itself: the person behind the session, the model its events last gave for the writing agent,

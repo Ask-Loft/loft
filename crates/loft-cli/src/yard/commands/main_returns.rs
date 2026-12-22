@@ -20,8 +20,8 @@ use yardlog::assembly::reach::{self, AtWork, Reach};
 use yardlog::write::reached::{self as taken, Approved};
 use yardlog::{Actor, Time, YardLog};
 
+use crate::tree::compare::part;
 use crate::yard::branch::{Branch, Unapplied};
-use crate::yard::page::views::part;
 
 /// What a write of a main Assembly's Yard Log asks of its sub-assemblies at work.
 pub struct Reaching {
@@ -52,7 +52,7 @@ impl Reaching {
                 "branch": sub.started.branch,
                 "number": sub.number,
             });
-            let took = (branch.sub_assembly(&sub.started))
+            let took = (branch.sub_assembly(&sub.started, None))
                 .map_or_else(|why| unreached(&why), |(there, _)| self.taken(&there, sub));
             if let (Some(given), Value::Object(took)) = (given.as_object_mut(), took) {
                 given.extend(took);
@@ -86,17 +86,15 @@ impl Reaching {
             Ok(on_base) => on_base,
             Err(failure) => return unreached(&failure.said()),
         };
-        let applied = there.update(|current| {
-            let gone = || unreached("its worktree holds its Yard Log no longer");
-            let mut log = current.ok_or_else(|| Unapplied::Refused(gone()))?;
-            let facts = there.facts(Some(&log), None).map_err(Unapplied::Failed)?;
+        let applied = there.write_beside("its worktree holds its Yard Log no longer", |log| {
+            let facts = there.facts(Some(log), None).map_err(Unapplied::Failed)?;
             let took = match &self.reach {
-                Reach::Hold(held) => taken::hold(&mut log, held, &facts, on_base)
+                Reach::Hold(held) => taken::hold(log, held, &facts, on_base)
                     .map(|(pause, _)| json!({ "outcome": "paused", "pause": pause.to_string() })),
                 Reach::Approved { approval, revised } => {
                     let changed = (revised.parts.get(&sub.number)).map_or(&[][..], Vec::as_slice);
                     let uncompared = revised.uncompared.as_deref();
-                    taken::approve(&mut log, approval, changed, &facts, on_base)
+                    taken::approve(log, approval, changed, &facts, on_base)
                         .map(|approved| resumed(&approved, changed, uncompared))
                 }
             };
@@ -104,11 +102,11 @@ impl Reaching {
                 Unapplied::Refused(json!({ "outcome": "ended", "why": unheld.to_string() }))
             })?;
             took["revision"] = json!(log.root.revision);
-            Ok((log, took))
+            Ok(took)
         });
         match applied {
             Ok(Ok(took) | Err(took)) => took,
-            Err(failure) => unreached(&failure.said()),
+            Err(why) => unreached(&why),
         }
     }
 }

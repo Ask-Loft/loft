@@ -10,7 +10,7 @@ use crate::log::{Block, YardLog};
 use crate::record::answer::Answer;
 use crate::record::body::{Body, Decision, words};
 use crate::record::datum::Datum;
-use crate::record::intent::Intent;
+use crate::record::intent::{Intent, SubPlan};
 use crate::record::keys::Key;
 
 /// One point of an intent: an aim, with its reason, or a thing the work keeps.
@@ -35,6 +35,17 @@ pub fn points(intent: &Intent) -> impl Iterator<Item = Point<'_>> {
             because,
             is_aim,
         })
+}
+
+/// Each sub-assembly of the split of `intent` with its number, from 1, in order.
+pub fn subs(intent: &Intent) -> impl Iterator<Item = (u32, &SubPlan)> {
+    (1..).zip(&intent.split)
+}
+
+/// The sub-assembly `number` of the split of `intent`, where it holds one.
+#[must_use]
+pub fn sub(intent: &Intent, number: u32) -> Option<&SubPlan> {
+    subs(intent).find_map(|(at, planned)| (at == number).then_some(planned))
 }
 
 words! {
@@ -63,20 +74,16 @@ pub struct Beyond<'a> {
 /// `loft` recorded holds none, and its spec diff is sent with words.
 #[must_use]
 pub fn asked(log: &YardLog) -> Option<&Intent> {
-    let (_, version) = super::gates::intent(log)?;
-    match &version.body {
-        Body::Approval(approval) => Some(&approval.intent),
-        _ => None,
-    }
-    .filter(|intent| !intent.aims.is_empty())
+    super::gates::agreed(log).filter(|intent| !intent.aims.is_empty())
 }
 
 /// What a spec diff changes: its nodes in the order its report lists them, the node above each
-/// node the report draws, and each edge it draws from one node to another, by their keys.
+/// node the report draws, and the nodes each edge it draws from a node reaches, by their keys, in
+/// the order the report draws them.
 pub(crate) struct Change<'a> {
     touched: Vec<Touched<'a>>,
     above: BTreeMap<Key, Key>,
-    edges: Vec<(Key, Key)>,
+    edges: BTreeMap<Key, Vec<Key>>,
 }
 
 /// The value of the field `name` of a mapping.
@@ -128,9 +135,12 @@ impl<'a> Change<'a> {
         let above = (drawn("nodes").unwrap_or_default().iter())
             .filter_map(|node| Some((key(node, "key")?, key(node, "parent")?)))
             .collect();
-        let edges = (drawn("edges").unwrap_or_default().iter())
+        let mut edges: BTreeMap<Key, Vec<Key>> = BTreeMap::new();
+        for (from, to) in (drawn("edges").unwrap_or_default().iter())
             .filter_map(|edge| Some((key(edge, "from")?, key(edge, "to")?)))
-            .collect();
+        {
+            edges.entry(from).or_default().push(to);
+        }
         Self {
             touched,
             above,
@@ -173,10 +183,7 @@ impl<'a> Change<'a> {
     /// Each node `key` leads to: each an edge the report draws from it reaches, and the node above
     /// it.
     fn leads(&self, key: Key) -> impl Iterator<Item = Key> {
-        (self.edges.iter())
-            .filter(move |(from, _)| *from == key)
-            .map(|(_, to)| *to)
-            .chain(self.above.get(&key).copied())
+        (self.edges.get(&key).into_iter().flatten().copied()).chain(self.above.get(&key).copied())
     }
 
     /// `key` and each node above it, the nearest first.

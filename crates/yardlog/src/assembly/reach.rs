@@ -11,7 +11,7 @@ use super::gates;
 use super::parts::{self, Contents, Pinned, Revisions};
 use crate::actor::act::{Actor, Agent, Channel, Time};
 use crate::log::{YardLog, order};
-use crate::record::assembly::{MainReturn, Moved, Return};
+use crate::record::assembly::MainReturn;
 use crate::record::body::{Body, SubAssemblyLog, TaskState};
 use crate::record::keys::{ResponseKey, YardLogKey};
 use crate::record::line::{GateId, SPEC_APPROVED};
@@ -76,12 +76,10 @@ pub fn reached(
 ) -> Option<Reach> {
     let assembly = main.assembly().filter(|_| !main.is_sub_assembly())?;
     let gate = GateId::parse(SPEC_APPROVED).expect("a gate's id");
-    let (holder, _) = assembly.line.station_of_gate(&gate)?;
-    let unpasses =
-        |back: &&Return| (assembly.line.station(&back.to)).is_some_and(|(to, _)| to <= holder);
+    assembly.line.station_of_gate(&gate)?;
     let back = (assembly.returns.iter())
         .filter(|back| back.deed.act.revision > since)
-        .filter(unpasses)
+        .filter(|back| gates::unpasses(&assembly.line, &back.to, &gate))
         .max_by_key(|back| order(&back.deed.act, back.key.key()));
     if let Some(back) = back {
         return Some(Reach::Hold(MainHold {
@@ -119,10 +117,7 @@ pub fn reached(
 pub fn at_work(main: &YardLog) -> Vec<AtWork> {
     let merged: Vec<YardLogKey> = (main.assembly().into_iter())
         .flat_map(|assembly| &assembly.moves)
-        .filter_map(|moved| {
-            let Moved::Merged { sub, .. } = &moved.how;
-            sub.key
-        })
+        .filter_map(|moved| moved.sub.key)
         .collect();
     (main.blocks())
         .filter_map(|block| match &block.current().body {

@@ -10,8 +10,6 @@ use serde_json::{Value, json};
 use yardlog::record::keys::BlockKey;
 use yardlog::write::split::{self, Told, Untold};
 use yardlog::{Agent, Time, YardLog, YardLogKey};
-use yardlog_store::Held;
-use yardlog_store::git::YardGit;
 
 use crate::yard::branch::{Branch, Unapplied};
 use crate::yard::working_tree::wrote;
@@ -28,11 +26,11 @@ pub struct MainOf {
 impl MainOf {
     /// The main Assembly the Yard Log `log` names, where it is a sub-assembly's.
     pub fn of(log: &YardLog) -> Option<Self> {
-        let parent = log.root.parent.filter(|_| log.is_sub_assembly())?;
+        let main = log.main_ref()?;
         Some(Self {
             sub: log.root.key,
-            main: parent.key,
-            task: parent.task?,
+            main: main.key,
+            task: main.task,
         })
     }
 }
@@ -74,56 +72,31 @@ fn told(
     record: &Record<'_>,
     (agent, at): (&Agent, Time),
 ) -> Result<(Branch, Told), String> {
-    let main = main_branch(branch, of.main)?;
-    let task = of.task.to_string();
-    let applied = main.update(|current| {
-        let mut log = current.ok_or(Unapplied::Refused(None))?;
-        let told = match record {
-            Record::Merged(commit) => {
-                split::record_merged(&mut log, &task, (commit, Some(of.sub)), (agent, at))
-            }
-            Record::Dropped(reason) => {
-                split::record_dropped(&mut log, &task, (reason, of.sub), (agent, at))
-            }
-        };
-        let told = told.map_err(|why: Untold| Unapplied::Refused(Some(why)))?;
-        Ok((log, told))
-    });
-    match applied {
-        Ok(Ok(told)) => {
-            if told.wrote {
-                wrote(agent, main.tree(), at);
-            }
-            Ok((main, told))
-        }
-        Ok(Err(Some(why))) => Err(why.to_string()),
-        Ok(Err(None)) => Err("the main's worktree holds its Yard Log no longer".to_owned()),
-        Err(failure) => Err(failure.said()),
-    }
-}
-
-/// The main Assembly's Yard Log whose key is `key`, as the worktree on its branch holds it, beside
-/// the sub-assembly's branch `branch`; or why there is none.
-fn main_branch(branch: &Branch, key: YardLogKey) -> Result<Branch, String> {
-    let place = match branch.store.main_by_key(&branch.git, key) {
-        Ok(Some((place, Held::Log(_)))) => place,
-        Ok(Some((_, Held::Newer(format)))) => {
-            return Err(format!(
-                "the main Assembly's Yard Log, {key}, is `{format}`, newer than this `loft` reads"
-            ));
-        }
-        Ok(Some((_, Held::Absent)) | None) => {
-            return Err(format!(
+    let key = of.main;
+    let (main, _) = branch.main_by_key(key).map_err(|unfound| {
+        unfound.said(|| {
+            format!(
                 "no worktree on the main Assembly's branch holds its Yard Log, {key}: tell its \
                  agent, which records the merge with `loft yard assembly pr --task`, or drops its \
                  task"
-            ));
-        }
-        Err(error) => {
-            return Err(format!(
-                "the main Assembly's Yard Log, {key}, cannot be read: {error}"
-            ));
-        }
-    };
-    Branch::at(YardGit::default(), place, branch.beyond.clone()).map_err(|failure| failure.said())
+            )
+        })
+    })?;
+    let task = of.task.to_string();
+    let applied = main.write_beside("the main's worktree holds its Yard Log no longer", |log| {
+        let told = match record {
+            Record::Merged(commit) => {
+                split::record_merged(log, &task, (commit, Some(of.sub)), (agent, at))
+            }
+            Record::Dropped(reason) => {
+                split::record_dropped(log, &task, (reason, of.sub), (agent, at))
+            }
+        };
+        told.map_err(Unapplied::Refused)
+    })?;
+    let told = applied.map_err(|why: Untold| why.to_string())?;
+    if told.wrote {
+        wrote(agent, main.tree(), at);
+    }
+    Ok((main, told))
 }

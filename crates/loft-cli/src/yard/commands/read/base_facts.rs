@@ -11,14 +11,17 @@
 use std::collections::BTreeSet;
 
 use yardlog::YardLog;
-use yardlog::assembly::base_move::{Asked, BaseFacts, Moving, Rebased, answered, holds_gates};
+use yardlog::assembly::base_move::{
+    Asked, BaseFacts, Moving, Rebased, answered, holds_gates, touches_any,
+};
+use yardlog::assembly::gates::latest_pin;
 use yardlog::input::{Input, Request};
 use yardlog::record::assembly::Commit;
 use yardlog::record::body::{Body, TaskState, Touched};
 use yardlog_store::Held;
 use yardlog_store::base::Behind;
 
-use super::behind::{Against, main_of};
+use super::behind::Against;
 use crate::yard::branch::{Branch, log_of};
 
 /// What a change asks to learn of the Assembly's base.
@@ -63,28 +66,48 @@ impl Learn {
 /// as `learn` asks; nothing for a plain or closed Yard Log, or where git gives no position against
 /// the base.
 pub fn learned(branch: &Branch, held: &Held, learn: &Learn) -> BaseFacts {
+    log_of(held).map_or_else(BaseFacts::default, |log| {
+        learned_against(&Against::new(branch, log), learn)
+    })
+}
+
+/// What [`learned`] gives of the Assembly `against` measures a move against, whose main's Yard
+/// Log the command's other steps share. The move the branch lacks is read only where the change
+/// asks whether it touches the Assembly; a base-move question's commit is measured on its own.
+pub fn learned_against(against: &Against<'_>, learn: &Learn) -> BaseFacts {
+    let (branch, log) = (against.branch(), against.log());
     let wanted = learn.moving || learn.rebase || !learn.asked.is_empty();
-    let log = log_of(held).filter(|log| wanted && log.assembly().is_some() && !log.is_closed());
-    let Some(log) = log else {
+    if !wanted || log.assembly().is_none() || log.is_closed() {
+        return BaseFacts::default();
+    }
+    let fork = branch.git.fetched_merge_base(branch.tree(), &log.root.base);
+    let Some((base, merge_base)) = fork.ok().flatten() else {
         return BaseFacts::default();
     };
-    let fork = branch.git.behind(branch.tree(), &log.root.base);
-    let Some(fork) = fork.ok().flatten() else {
-        return BaseFacts::default();
+    let measures_move = learn.moving && holds_gates(log);
+    let moved = if measures_move {
+        let moved = branch
+            .git
+            .moved(branch.tree(), (base.clone(), merge_base.clone()));
+        let Some(moved) = moved.ok().flatten() else {
+            return BaseFacts::default();
+        };
+        Some(moved)
+    } else {
+        None
     };
-    let main = main_of(branch, log);
     let at = At {
-        branch,
-        log,
-        fork: &fork,
-        against: Against::new(branch, log, main.as_ref()),
-        rebase: latest_change(log, &fork.merge_base),
+        against,
+        rebase: latest_change(log, &merge_base),
+        base,
+        merge_base,
+        moved,
     };
     let mut facts = BaseFacts {
-        merge_base: Some(fork.merge_base.clone()),
+        merge_base: Some(at.merge_base.clone()),
         ..BaseFacts::default()
     };
-    if learn.moving && holds_gates(log) {
+    if measures_move {
         facts.moving = at.moving();
     }
     if learn.rebase {
@@ -98,10 +121,13 @@ pub fn learned(branch: &Branch, held: &Held, learn: &Learn) -> BaseFacts {
 
 /// An Assembly's position against its base, as a change learns it.
 struct At<'a> {
-    branch: &'a Branch,
-    log: &'a YardLog,
-    fork: &'a Behind,
-    against: Against<'a>,
+    against: &'a Against<'a>,
+    /// The base as git last fetched it, by its full reference name.
+    base: String,
+    /// The commit where the branch left that base.
+    merge_base: String,
+    /// The move the branch lacks, where the change asks whether it touches the Assembly.
+    moved: Option<Behind>,
     /// The latest change of the merge base the Assembly keeps: the one it left and the one found.
     rebase: Option<(String, String)>,
 }
@@ -109,30 +135,35 @@ struct At<'a> {
 impl At<'_> {
     /// Whether `of` holds the commit `commit`, as an ancestor or as itself; no where git cannot say.
     fn holds(&self, commit: &str, of: &str) -> bool {
-        (self.branch.git.holds_commit(self.branch.tree(), commit, of)).unwrap_or(false)
+        let branch = self.against.branch();
+        (branch.git.holds_commit(branch.tree(), commit, of)).unwrap_or(false)
     }
 
     /// The commits from `from` to `to`; none where git cannot say.
     fn between(&self, (from, to): (&str, &str)) -> Vec<Commit> {
-        let commits = self.branch.git.between(self.branch.tree(), (from, to));
+        let branch = self.against.branch();
+        let commits = branch.git.between(branch.tree(), (from, to));
         commits.ok().flatten().unwrap_or_default()
     }
 
     /// Each commit a base-move question of Yard Log names that is `commit` or a later one.
     fn settling(&self, commit: &str) -> BTreeSet<String> {
-        (named(self.log).into_iter())
+        (named(self.against.log()).into_iter())
             .filter(|named| self.holds(commit, named))
             .collect()
     }
 
-    /// The move the branch lacks, where it touches the Assembly.
+    /// The move the branch lacks, where it touches the Assembly: none where the base holds no
+    /// commit since the merge base, which touches nothing.
     fn moving(&self) -> Option<Moving> {
-        let fork = self.fork;
+        let fork = self
+            .moved
+            .as_ref()
+            .filter(|fork| !fork.commits.is_empty())?;
         let held = self.against.held_to(&fork.merge_base);
         let measured = (self.against).measure((&fork.merge_base, &fork.tip), &fork.commits, held);
         let touched = measured.touched();
-        let any = !touched.files.is_empty() || !touched.nodes.is_empty();
-        any.then(|| Moving {
+        touches_any(&touched).then(|| Moving {
             tip: fork.tip.clone(),
             touched,
             settled_by: self.settling(&fork.tip),
@@ -144,10 +175,10 @@ impl At<'_> {
     /// person to a base-move question settles already is not measured.
     fn rebased(&self) -> Option<Rebased> {
         let (from, to) = self.rebase.as_ref()?;
+        latest_pin(self.against.log())?;
         let held = self.against.approved_to();
-        held.diff.as_ref()?;
         let settled_by = self.settling(to);
-        if answered(self.log).any(|commit| settled_by.contains(commit)) {
+        if answered(self.against.log()).any(|commit| settled_by.contains(commit)) {
             return None;
         }
         let commits = self.between((from, to));
@@ -165,33 +196,33 @@ impl At<'_> {
     fn asked(&self, commit: &str) -> Asked {
         let held = self.holds(commit, "HEAD");
         Asked {
-            on_base: self.holds(commit, &self.fork.base),
+            on_base: self.holds(commit, &self.base),
             held,
             touched: self.touched_to(commit, held),
         }
     }
 
     /// What the move up to `commit` touches: from the merge base, where the branch lacks it; from
-    /// the merge base the latest rebase left, where the branch holds it.
+    /// the merge base the latest rebase left, where the branch holds it. The move the branch lacks
+    /// is taken as read where `commit` is its tip.
     fn touched_to(&self, commit: &str, held: bool) -> Touched {
-        let fork = self.fork;
         let from = if held {
             match &self.rebase {
                 Some((from, _)) => from.as_str(),
                 None => return Touched::default(),
             }
         } else {
-            fork.merge_base.as_str()
+            self.merge_base.as_str()
         };
-        let commits = if !held && commit == fork.tip {
-            fork.commits.clone()
-        } else {
-            self.between((from, commit))
+        let read = (self.moved.as_ref()).filter(|moved| !held && commit == moved.tip);
+        let commits = match read {
+            Some(moved) => moved.commits.clone(),
+            None => self.between((from, commit)),
         };
         let measured = (self.against).measure(
             (from, commit),
             &commits,
-            self.against.held_to(&fork.merge_base),
+            self.against.held_to(&self.merge_base),
         );
         measured.touched()
     }

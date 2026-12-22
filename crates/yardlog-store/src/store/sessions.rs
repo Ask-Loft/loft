@@ -88,7 +88,7 @@ impl YardStore {
         // to the Yard Log whose root is read before the rewrite is saved. A root that does not
         // read leaves the rewrite as it is without connected mode, and the file unsent.
         let sending = self.outbox.as_ref().map(|outbox| {
-            let root = self.root_unlocked().ok().flatten().and_then(Result::ok);
+            let root = self.folder.read_root().ok().flatten().and_then(Result::ok);
             (outbox, root.map(|root| root.key))
         });
         let mut changes = Changes::default();

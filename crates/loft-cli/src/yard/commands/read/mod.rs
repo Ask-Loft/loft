@@ -10,7 +10,7 @@
 //! ([`base_facts`]).
 
 pub mod base_facts;
-mod behind;
+pub mod behind;
 pub mod following;
 
 use std::collections::BTreeSet;

@@ -10,7 +10,7 @@ pub(super) use self::read::read;
 use super::acts::{Field, keys, optional, text, token, write_act, write_actor};
 use crate::actor::act::Actor;
 use crate::record::assembly::{
-    Assembly, Commit, Cycle, CycleEnd, Deed, Ending, Move, Moved, NamedSub, Pause, Pin,
+    Assembly, Cause, Commit, Cycle, CycleEnd, Deed, Ending, Move, NamedSub, Pause, PausedBy, Pin,
     PullRequest, Return, SplitShipped, SubEnding,
 };
 use crate::record::line::{Line, StationGate};
@@ -77,11 +77,10 @@ fn named_sub(sub: &NamedSub) -> Vec<Field> {
 }
 
 fn write_move(moved: &Move) -> Out {
-    let Moved::Merged { sub, commit } = &moved.how;
     let mut fields = vec![("kind", token("merged"))];
     fields.extend(write_act(&moved.act, None));
-    fields.push(("subAssembly", Out::Mapping(named_sub(sub))));
-    fields.push(("commit", text(commit)));
+    fields.push(("subAssembly", Out::Mapping(named_sub(&moved.sub))));
+    fields.push(("commit", text(&moved.commit)));
     Out::Mapping(fields)
 }
 
@@ -208,7 +207,7 @@ fn commit(commit: &Commit) -> Out {
 fn pause(pause: &Pause) -> Out {
     let mut fields = vec![
         ("key", token(&pause.key)),
-        ("cause", token(&pause.cause.as_str())),
+        ("cause", token(&Cause::from(pause.by).as_str())),
     ];
     fields.extend(deed(&pause.deed));
     if let Some(since) = pause.since {
@@ -216,7 +215,7 @@ fn pause(pause: &Pause) -> Out {
     }
     optional(&mut fields, "reason", pause.reason.as_ref());
     optional(&mut fields, "head", pause.head.as_ref());
-    if let Some(by) = &pause.by_main {
+    if let PausedBy::Main(by) = &pause.by {
         fields.push(("main", token(&by.main)));
         fields.push(("return", token(&by.back)));
     }

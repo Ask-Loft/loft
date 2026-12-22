@@ -56,7 +56,7 @@ pub(super) fn opened(
         .filter(|name| !name.trim().is_empty())
         .unwrap_or_else(|| start.branch.clone());
     let mut assembly = Assembly::new(name, line.clone());
-    // The Act the first write records, which the cycles take once it has.
+    // The Act the first write records, which the cycles take.
     let act = Act {
         at: start.at,
         revision: log.root.revision + 1,
@@ -89,16 +89,8 @@ pub(super) fn opened(
         send: false,
     };
     let written = write(&mut log, &inputs, &context, &Reports::new())?;
-    let recorded = (log.root.acts.last())
-        .cloned()
-        .expect("the write recorded its Act");
-    let assembly = log.root.assembly.as_mut().expect("set above");
-    for cycle in &mut assembly.cycles {
-        cycle.act.clone_from(&recorded);
-        if let Some(end) = &mut cycle.end {
-            end.act.clone_from(&recorded);
-        }
-    }
+    // The write's Act is the one the cycles took: of the same time, revision and agent.
+    debug_assert_eq!(log.root.acts.last(), Some(&act), "the first write's Act");
     Ok((log, written))
 }
 

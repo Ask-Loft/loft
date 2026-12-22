@@ -48,7 +48,7 @@ export function mainName(main) {
 }
 
 /** What paused an Assembly, in words, by the cause of its pause. @type {Record<string, string>} */
-const PAUSED_BY = { person: 'you', interruption: 'an interruption', main: "its main Assembly's return" };
+export const PAUSED_BY = { person: 'you', interruption: 'an interruption', main: "its main Assembly's return" };
 
 /**
  * The state of an Assembly of the list in words; a paused one says what paused it.

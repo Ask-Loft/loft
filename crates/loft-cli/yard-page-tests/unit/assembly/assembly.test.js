@@ -389,13 +389,26 @@ test('the start in the head is shown with its day, month, year and time of day, 
 });
 
 test('the repository, the key, the start and the ship in the head each follow an icon of their own', () => {
-  const assembly = sentBack({ state: 'shipped', merged: { mergedAt: '2026-01-02T09:00:00Z' } });
+  const assembly = sentBack({ state: 'shipped', merged: { mergedAt: '2026-01-02T09:00:00Z' }, shippedAt: '2026-01-02T09:00:00Z' });
   const head = headOf(assembly);
   const icons = [...head.querySelectorAll('.icon')];
   assert.deepEqual(icons.map((icon) => icon.getAttribute('class')), ['icon icon--document', 'icon icon--assembly', 'icon icon--start', 'icon icon--shipped']);
   assert.deepEqual(icons.map((icon) => icon.nextSibling.textContent), ['shelf', 'abcdef', 'Started ', 'Shipped ']);
   assert.equal(head.querySelector('.assembly-ship time').getAttribute('datetime'), '2026-01-02T09:00:00Z');
   assert.ok(!headOf(sentBack()).querySelector('.assembly-ship'), 'one at work shows no ship');
+});
+
+test("a main Assembly shipped on its sub-assemblies' merges shows in its head when it shipped", () => {
+  const shipped = by('14:00');
+  const assembly = sentBack({
+    state: 'shipped',
+    shipped: { act: shipped, subAssemblies: [{ number: 1, name: 'Shelf', ended: 'merged', commit: 'abc1234' }] },
+    shippedAt: shipped.at,
+  });
+  const ship = headOf(assembly).querySelector('.assembly-ship');
+  assert.ok(ship.querySelector('.icon--shipped'), 'the ship follows its icon');
+  assert.equal(ship.querySelector('time')?.getAttribute('datetime'), shipped.at);
+  assert.equal(ship.querySelector('.sr-only')?.textContent, 'Shipped ', 'the word is left to a reader');
 });
 
 test("a dropped Assembly's head says who dropped it, when and why, and whether its pull request was closed", () => {

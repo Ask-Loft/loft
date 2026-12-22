@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use serde_json::{Value, json};
 
 use crate::Time;
-use crate::assembly::{answered, figures, gates};
+use crate::assembly::{answered, figures, gates, merge, parts};
 use crate::log::{Block, YardLog};
 use crate::record::assembly::Assembly;
 use crate::record::body::{Body, TaskState};
@@ -58,16 +58,9 @@ pub fn shipped(log: &YardLog, tokens: u64) -> Option<Shipped> {
     if assembly.dropped.is_some() {
         return None;
     }
-    let (recorded, merged_at) = match (&assembly.merged, &assembly.shipped) {
-        (Some(merged), _) => (&merged.act, merged.at.unwrap_or(merged.act.at)),
-        (None, Some(shipped)) => (&shipped.act, shipped.act.at),
-        (None, None) => return None,
-    };
+    let (recorded, merged_at) = merge(assembly)?;
     let started_at = assembly.cycles_in_order().first()?.act.at;
-    let intent = gates::intent(log).and_then(|(_, version)| match &version.body {
-        Body::Approval(approval) => Some(&approval.intent),
-        _ => None,
-    });
+    let intent = gates::agreed(log);
     let at_work = (figures::figures(log, recorded.at, None).iter())
         .fold(0_u64, |sum, cycle| sum.saturating_add(cycle.at_work));
     Some(Shipped {
@@ -115,13 +108,9 @@ fn count(items: usize) -> u32 {
 /// spec diff adds, changes or removes, the parts of the code the commits of its cycles changed,
 /// and the tasks of Build that were done.
 fn reach(log: &YardLog, assembly: &Assembly) -> Reach {
-    let report = (assembly.pins.iter())
-        .max_by_key(|pin| (pin.act.at, pin.act.revision))
-        .and_then(|pin| log.block(pin.view))
-        .and_then(|(_, block)| match &block.current().body {
-            Body::Loft(loft) => Some(&loft.report),
-            _ => None,
-        });
+    let report = gates::latest_pin(log)
+        .and_then(|pin| gates::pinned_view(log, pin))
+        .and_then(|(_, version)| parts::report(version));
     let touched = report.map(answered::touched).unwrap_or_default();
     let of_kind = |kind: &str| {
         let keys: BTreeSet<Key> = (touched.iter())

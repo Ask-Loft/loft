@@ -7,8 +7,8 @@ use crate::codec::acts::{read_act, read_actor};
 use crate::codec::reader::{Fields, Read, at, each, id, key, scalar, time};
 use crate::record::assembly::{
     Accepted, Assembly, Cause, Commit, Cycle, CycleEnd, Deed, Dropped, Ending, FileChange,
-    MainReturn, MergeBase, Merged, Move, Moved, NamedSub, Pause, Pin, PullRequest, Resume, Return,
-    SplitShipped, SubEnded, SubEnding,
+    MainReturn, MergeBase, Merged, Move, NamedSub, Pause, PausedBy, Pin, PullRequest, Resume,
+    Return, SplitShipped, SubEnded, SubEnding,
 };
 use crate::record::keys::{
     BlockKey, CycleKey, PauseKey, PullKey, ResponseKey, ReturnKey, StageKey, YardLogKey,
@@ -63,25 +63,23 @@ fn read_move(node: &Node) -> Read<Move> {
     let found = fields.required("kind")?;
     let kind = scalar(found)?;
     let act = read_act(&mut fields)?;
-    let how = match kind.as_str() {
-        "merged" => {
-            let mut sub = Fields::of(fields.required("subAssembly")?)?;
-            let named = read_named_sub(&mut sub)?;
-            sub.finish()?;
-            Moved::Merged {
-                sub: named,
-                commit: fields.text("commit")?,
-            }
-        }
-        other => {
-            return Err(at(
-                found.position,
-                format!("`{other}` is not how a base moves"),
-            ));
-        }
-    };
+    // A sub-assembly's merge is the only way a base moves that Yard Log records.
+    if kind != "merged" {
+        return Err(at(
+            found.position,
+            format!("`{kind}` is not how a base moves"),
+        ));
+    }
+    let mut sub = Fields::of(fields.required("subAssembly")?)?;
+    let named = read_named_sub(&mut sub)?;
+    sub.finish()?;
+    let commit = fields.text("commit")?;
     fields.finish()?;
-    Ok(Move { act, how })
+    Ok(Move {
+        act,
+        sub: named,
+        commit,
+    })
 }
 
 fn read_shipped(node: &Node) -> Read<SplitShipped> {
@@ -306,33 +304,48 @@ fn read_pause(node: &Node) -> Read<Pause> {
     let since = fields.get("since").map(time).transpose()?;
     let reason = fields.optional_text("reason")?;
     let head = fields.optional_text("head")?;
-    let by_main = read_main_return(&mut fields)?;
+    let by = read_paused_by(&mut fields, cause)?;
     let resumed = fields.get("resumed").map(read_resume).transpose()?;
     fields.finish()?;
     Ok(Pause {
         key,
-        cause,
+        by,
         deed,
         since,
         reason,
         head,
-        by_main,
         resumed,
     })
 }
 
-/// The main Assembly's return that paused a sub-assembly: the main's Yard Log, `main`, and the
-/// return, `return`, both or neither.
-fn read_main_return(fields: &mut Fields<'_>) -> Read<Option<MainReturn>> {
-    match (fields.get("main"), fields.get("return")) {
-        (Some(main), Some(back)) => Ok(Some(MainReturn {
+/// What paused an Assembly, by its `cause`: for a sub-assembly paused by its main Assembly's
+/// return, the main's Yard Log, `main`, and the return, `return`, which no other pause names.
+fn read_paused_by(fields: &mut Fields<'_>, cause: Cause) -> Read<PausedBy> {
+    let position = fields.position;
+    let named = match (fields.get("main"), fields.get("return")) {
+        (Some(main), Some(back)) => Some(MainReturn {
             main: YardLogKey::new(key(main)?),
             back: ReturnKey::new(key(back)?),
-        })),
-        (None, None) => Ok(None),
-        (Some(found), None) | (None, Some(found)) => Err(at(
-            found.position,
+        }),
+        (None, None) => None,
+        (Some(found), None) | (None, Some(found)) => {
+            return Err(at(
+                found.position,
+                "a pause by a main Assembly's return names the main's Yard Log and the return",
+            ));
+        }
+    };
+    match (cause, named) {
+        (Cause::Person, None) => Ok(PausedBy::Person),
+        (Cause::Interruption, None) => Ok(PausedBy::Interruption),
+        (Cause::Main, Some(by)) => Ok(PausedBy::Main(by)),
+        (Cause::Main, None) => Err(at(
+            position,
             "a pause by a main Assembly's return names the main's Yard Log and the return",
+        )),
+        (Cause::Person | Cause::Interruption, Some(_)) => Err(at(
+            position,
+            "only a pause by a main Assembly's return names the main's Yard Log and a return",
         )),
     }
 }

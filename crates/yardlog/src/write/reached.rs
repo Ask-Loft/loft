@@ -14,8 +14,9 @@ use super::pause::{Unheld, assembly_mut, holdable, lift, open_pause};
 use crate::actor::act::Actor;
 use crate::assembly::parts::Revised;
 use crate::assembly::reach::{MainApproval, MainHold};
+use crate::assembly::standing;
 use crate::log::YardLog;
-use crate::record::assembly::{Cause, Deed, Pause, Resume};
+use crate::record::assembly::{Cause, Deed, Pause, PausedBy, Resume};
 use crate::record::keys::{PauseKey, ReturnKey};
 use crate::record::line::{SPECIFY, StationId};
 
@@ -41,7 +42,7 @@ pub fn hold(
     let key = PauseKey::mint();
     let pause = Pause {
         key,
-        cause: Cause::Main,
+        by: PausedBy::Main(held.by),
         deed: Deed {
             act,
             channel: held.channel,
@@ -50,7 +51,6 @@ pub fn hold(
         since: None,
         reason: Some(held.reason.clone()).filter(|reason| !reason.trim().is_empty()),
         head: facts.head.clone(),
-        by_main: Some(held.by),
         resumed: None,
     };
     assembly_mut(log).pauses.push(pause);
@@ -124,9 +124,9 @@ fn beyond_specify(log: &YardLog) -> bool {
         return false;
     };
     let specify = StationId::parse(SPECIFY).expect("a station's id");
-    let place = |station: &StationId| assembly.line.station(station).map(|(at, _)| at);
-    match (assembly.current(), place(&specify)) {
-        (Some(current), Some(specify)) => place(&current.station).is_some_and(|at| at > specify),
+    let specify = assembly.line.station(&specify).map(|(at, _)| at);
+    match (standing::place(assembly), specify) {
+        (Some(at), Some(specify)) => at > specify,
         _ => false,
     }
 }

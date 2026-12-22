@@ -34307,13 +34307,13 @@ links:
         body: 9858a80a34e07a3cbf84c29a235996856793cdd185605f83dbebe7df19a88bbf
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "a_merged_pull_request_ships_the_assembly_at_no_station_with_every_gate_passed"
-        body: a7fb0d4be7e094a16cdf6ebbf3d16165eacacfa41bac57becd9dd9808bb2c7cc
+        body: 06bce37a5261e7697bb20cb9452c88bc7bd47203bf4d543836c865829a136fdc
   - node: 01a23be9-04b6-7011-83c3-f80677d3afb4
     reviewed: 4b19b5843dc3a0eac9866c1bca2ff09552a3caa9f4d705017899882da2490614
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "a_merged_pull_request_ships_the_assembly_at_no_station_with_every_gate_passed"
-        body: a7fb0d4be7e094a16cdf6ebbf3d16165eacacfa41bac57becd9dd9808bb2c7cc
+        body: 06bce37a5261e7697bb20cb9452c88bc7bd47203bf4d543836c865829a136fdc
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "an_assembly_its_base_branch_holds_reads_as_shipped_and_not_yet_published"
         body: f8e8ebaf1ba4c093fc680c676849fcd54ddae76c3c3ca6c2173bdef3f50442cf
@@ -34325,7 +34325,7 @@ links:
         body: f8e8ebaf1ba4c093fc680c676849fcd54ddae76c3c3ca6c2173bdef3f50442cf
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "a_merged_pull_request_ships_the_assembly_at_no_station_with_every_gate_passed"
-        body: a7fb0d4be7e094a16cdf6ebbf3d16165eacacfa41bac57becd9dd9808bb2c7cc
+        body: 06bce37a5261e7697bb20cb9452c88bc7bd47203bf4d543836c865829a136fdc
   - node: 01a23be9-04b6-7011-83c3-f80a281fd3e4
     reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
     tests:
@@ -34334,7 +34334,7 @@ links:
         body: f39f196cccb36735ea8e0099367fac29036b1a5f0feba5172383c2ec5a51274f
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "a_merged_pull_request_ships_the_assembly_at_no_station_with_every_gate_passed"
-        body: a7fb0d4be7e094a16cdf6ebbf3d16165eacacfa41bac57becd9dd9808bb2c7cc
+        body: 06bce37a5261e7697bb20cb9452c88bc7bd47203bf4d543836c865829a136fdc
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "an_assembly_its_base_branch_holds_reads_as_shipped_and_not_yet_published"
         body: f8e8ebaf1ba4c093fc680c676849fcd54ddae76c3c3ca6c2173bdef3f50442cf
@@ -35093,13 +35093,13 @@ links:
         body: f5f803b9dbbc81dda0de4ce1ea05cd0b6c1a4983cbb42f47ee004dc59f64be64
       - file: "crates/yardlog/tests/assembly/pause.rs"
         name: "a_pause_keeps_the_station_and_the_cycle_and_reads_the_assembly_as_paused"
-        body: 5892bdf80c77d076df4a0a6ee90cd14fe9bae4f2ff14cdb9c8b71379e65993d5
+        body: 5ff05fd0f6df5b3280fd0a38625da369c52b8c651aa0020b7f93e56cad468174
   - node: 01a23be9-04b6-7011-83c3-f80f188e9c80
     reviewed: e19f341b2f10ecb1da493515758b2d41e57e19cc2e6f582c6c5c1eca27256e61
     tests:
       - file: "crates/yardlog/tests/assembly/pause.rs"
         name: "a_pause_keeps_the_station_and_the_cycle_and_reads_the_assembly_as_paused"
-        body: 5892bdf80c77d076df4a0a6ee90cd14fe9bae4f2ff14cdb9c8b71379e65993d5
+        body: 5ff05fd0f6df5b3280fd0a38625da369c52b8c651aa0020b7f93e56cad468174
       - file: "crates/loft-cli/tests/yard/assembly/hold.rs"
         name: "the_person_s_pause_in_the_chat_is_recorded_for_them_at_the_assembly_s_station_and_cycle"
         body: f5f803b9dbbc81dda0de4ce1ea05cd0b6c1a4983cbb42f47ee004dc59f64be64
@@ -35177,7 +35177,7 @@ links:
         body: 18129c565310680e940cdb26afa4e63e837dc95231b9014ac4ac7a3cf30d2e18
       - file: "crates/yardlog/tests/assembly/pause.rs"
         name: "an_agent_heard_again_records_the_pause_by_an_interruption_with_its_start_its_end_and_its_session"
-        body: b81a60e69d63317e68a72c7710ba90ea0d7037e7cb5e324783ed17200c70cec6
+        body: ee18b453f47fb7bfd8947f1a1c8a813eecd8d9b443be54d5a770e63b21e2eeb5
       - file: "crates/yardlog/tests/assembly/pause.rs"
         name: "an_interruption_recorded_or_a_change_an_agent_made_since_the_last_beat_starts_the_next_one_later"
         body: 9c952908191ac35b09132449c66bd8de64e16fb9c16f9cc3d08af1003958500a
@@ -36270,6 +36270,9 @@ links:
   - node: 01a298d5-86f0-75c5-89ca-82acba638f63
     reviewed: adfbbdff0387a7321fac2d4fd68b7d1bc736afcfbbbc837fc9c5a9d3c1b35e3d
     tests:
+      - file: "crates/yardlog/tests/assembly/files.rs"
+        name: "a_pause_names_a_main_s_return_where_its_cause_is_main_and_nowhere_else"
+        body: 215d2b2d987c9df5c16f64b8be693ebf8bac1651307faa63f74379adf6db9dfe
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/main_returns.rs"
         name: "a_main_sent_back_to_specify_pauses_each_sub_assembly_at_work_naming_the_return_and_its_reason"
         body: 37f8e13ab3fe8b7b7efa3206809e631dd73ecacf6828af2dcbf063579c919474
@@ -36281,7 +36284,7 @@ links:
         body: 1de0992a706ce95bdeac5f162dd7d1c70b4d4185f3e5dffce43fb27516126363
       - file: "crates/yardlog/tests/assembly/documents/main_returns.rs"
         name: "a_sub_assembly_paused_by_its_main_s_return_names_the_return_and_its_reason"
-        body: 0e7641af8ec12cf8ec44f97a65fb5bfa04d5c75f9e4ba2a850112d914c32673d
+        body: aa7eb7c8955bfa797cc3796021bdea54ca7f8945862360fa55ccdba3b3842d56
       - file: "crates/yardlog/tests/assembly/documents/main_returns.rs"
         name: "each_tool_call_of_a_sub_assembly_its_main_s_return_paused_is_refused_saying_how_it_resumes"
         body: e57d00d5db37643ef66ea03c7a8bd5ea788d648d2d291988484b15cdc3e6ed23
@@ -36302,7 +36305,7 @@ links:
         body: 0f26f88c70f0fbf5aa218b90f33c8c0eb1e06b110bd96b71a54e5e9ae01d6486
       - file: "crates/yardlog-store/tests/position/behind.rs"
         name: "the_store_learns_the_same_move_of_a_base_as_last_fetched_from_the_simulator_and_real_git"
-        body: b417c5c0ed414c69c354579e2cf0bfdfc4f02d9b535c004bcd8733bc2b8e6f16
+        body: 2156bc62c1decee49bcab68d05348175cca26eef5451b07b57b42591e507d969
   - node: 01a298c6-b80d-72be-b5a4-7a47332bea53
     reviewed: 59cf5a16db338e25ae9526f8561e6b7ae242805fd594ccd94f6cfd4ac10d3bae
     tests:
@@ -36311,10 +36314,10 @@ links:
         body: b9410f8942fb99b0588323a261ce05e30b3b9470cdda1148503c96b8a9506190
       - file: "crates/yardlog-store/tests/position/behind.rs"
         name: "the_simulator_answers_the_log_of_a_moved_base_and_whether_a_commit_holds_another_as_git_does"
-        body: dcaa7715840d8f019e4aa4c47b9bdfdb7d17ec7839b12cef9f0f6f1b2731f8e8
+        body: a10407dbc024fb3ee5d63050908cd914943839b19714c516f5b0b6ab58b72981
       - file: "crates/yardlog-store/tests/position/behind.rs"
         name: "the_store_learns_the_same_move_of_a_base_as_last_fetched_from_the_simulator_and_real_git"
-        body: b417c5c0ed414c69c354579e2cf0bfdfc4f02d9b535c004bcd8733bc2b8e6f16
+        body: 2156bc62c1decee49bcab68d05348175cca26eef5451b07b57b42591e507d969
   - node: 01a298c6-b80d-72be-b5a4-7a4848bed06b
     reviewed: ee6d7f7fa12b125a926538e9bfaec513d1b8c1e52af3aa444f0135d5bcb0675e
     tests:
@@ -36782,7 +36785,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/shipping/ship.rs"
         name: "a_main_ships_on_its_sub_assemblies_merges_naming_each_merge_and_each_drop"
-        body: af53ec47f6126844683ac567afb2b4d1f63950e20527480cb8bcd3043ba1ed6c
+        body: dd8d4547fde90345568ec0dc955b1c42da31134c74af6fc68fc03618ed08a987
   - node: 01a298c6-b80d-72be-b5a4-7a7348e3fb39
     reviewed: 260375ae0db0b185cddf30269b9c11ab87f84447d6bfbac07cc1668432281aa5
     tests:
@@ -47171,7 +47174,10 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "the repository, the key, the start and the ship in the head each follow an icon of their own"
-        body: efcea4bc09061980d640dcabf05ea6ed89418a4b5ba57e9964f18e985816cd18
+        body: 1e00628b9493b8c8b7d2d27be0722e5a57142c20f0323239b586cc0de8e10c1c
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
+        name: "a main Assembly shipped on its sub-assemblies' merges shows in its head when it shipped"
+        body: b1efd47a994620a1bea359a5679f39963b0b1f6ff4c4907d19aaeba32d54fd65
   - node: 01a2377e-15f0-72f6-894d-85e1f9e1b7f6
     reviewed: d4a89f52b5cc7439277eacea14d9f44047e9eb90bae1fe0df73005df757d853a
     tests:

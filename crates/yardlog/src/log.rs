@@ -75,6 +75,14 @@ pub struct Parent {
     pub task: Option<BlockKey>,
 }
 
+/// The main Assembly a sub-assembly's root names (the Feature "Start a sub-assembly"): the main's
+/// Yard Log and the main's task for the sub-assembly.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MainRef {
+    pub key: YardLogKey,
+    pub task: BlockKey,
+}
+
 /// A stage as the root lists it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StageEntry {
@@ -322,11 +330,23 @@ impl YardLog {
         self.root.assembly.as_deref()
     }
 
-    /// Whether Yard Log is a sub-assembly's (the Feature "Start a sub-assembly"): an Assembly's
-    /// whose parent names the main's task for it.
+    /// The main Assembly Yard Log names, where it is a sub-assembly's (the Feature "Start a
+    /// sub-assembly"): an Assembly's whose parent names the main's task for it.
+    #[must_use]
+    pub fn main_ref(&self) -> Option<MainRef> {
+        self.assembly()?;
+        let parent = self.root.parent?;
+        Some(MainRef {
+            key: parent.key,
+            task: parent.task?,
+        })
+    }
+
+    /// Whether Yard Log is a sub-assembly's: one that names its main Assembly
+    /// ([`YardLog::main_ref`]).
     #[must_use]
     pub fn is_sub_assembly(&self) -> bool {
-        self.assembly().is_some() && self.root.parent.is_some_and(|parent| parent.task.is_some())
+        self.main_ref().is_some()
     }
 
     /// The station of the stage that holds the block whose key is `key`, where Yard Log is an

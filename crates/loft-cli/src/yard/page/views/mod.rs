@@ -10,8 +10,6 @@ mod counts;
 mod decision;
 mod graph;
 mod graph_copies;
-pub mod moved;
-pub mod part;
 mod trace;
 mod words;
 

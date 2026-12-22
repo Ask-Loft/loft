@@ -41,12 +41,20 @@ pub struct Before {
     pub stopped: Option<Vec<String>>,
 }
 
-/// What a hook watches of a shell call: the directory, and whether the commit the call runs
-/// first concludes a merge, a cherry-pick or a revert stopped there.
+/// What a hook watches of a shell call: the directory, and what git said of whether the commit
+/// the call runs first concludes a merge, a cherry-pick or a revert stopped there; none where the
+/// call runs no commit the guard reads, or git could not say.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Watched {
     pub dir: PathBuf,
-    pub concludes: bool,
+    pub concluding: Option<bool>,
+}
+
+impl Watched {
+    /// Whether the commit the call runs first concludes a merge, a cherry-pick or a revert.
+    fn concludes(&self) -> bool {
+        self.concluding == Some(true)
+    }
 }
 
 /// An entry as [`Before`] keeps it.
@@ -70,8 +78,13 @@ pub fn shell_call(
     let watched = commit
         .as_ref()
         .map_or_else(|| dir.to_owned(), |commit| PathBuf::from(&commit.dir));
-    let concludes = commit.is_some() && GitCommand::default().concluding(&watched).unwrap_or(false);
-    let commit = commit.filter(|commit| !commit.unread && !concludes);
+    let concluding =
+        (commit.as_ref()).and_then(|_| GitCommand::default().concluding(&watched).ok());
+    let watched = Watched {
+        dir: watched,
+        concluding,
+    };
+    let commit = commit.filter(|commit| !commit.unread && !watched.concludes());
     let brought = brings(commands, &dir.display().to_string());
     let call = if brought.is_empty() {
         (commit.map(Call::Commit))
@@ -79,44 +92,45 @@ pub fn shell_call(
     } else {
         Some(Call::Follow(brought, commit))
     };
-    (
-        call,
-        Watched {
-            dir: watched,
-            concludes,
-        },
-    )
+    (call, watched)
 }
 
 /// What `before` keeps of the commits checked out in `watched` before a shell call that no
 /// breach stopped; none where the guard refused the call, where no tree at or above `watched`
-/// holds a specification, or outside a repository.
+/// holds a specification, or outside a repository. A stopped rebase or merge is looked for only
+/// where the worktree holds `.yard/`, since only an Assembly's Yard Log reads it after the call,
+/// and a merge not where git said already that none is stopped.
 pub fn before(judged: Option<&Judged>, watched: &Watched) -> Option<Before> {
     if judged.is_some_and(Judged::refuses) {
         return None;
     }
-    let Watched {
-        dir: watched,
-        concludes,
-    } = watched;
-    crate::yard::session::spec_state::holding_spec(watched)?;
+    let dir = &watched.dir;
+    crate::yard::session::spec_state::holding_spec(dir)?;
     let git = GitCommand::default();
-    let born = git.head(watched).ok()?.is_some();
+    let born = git.head(dir).ok()?.is_some();
     let mark = if born {
-        git.reflog(watched, 1).ok()?.into_iter().next().map(mark)
+        git.reflog(dir, 1).ok()?.into_iter().next().map(mark)
     } else {
         None
     };
-    let stopped = born
-        .then(|| git.stopped_unmerged(watched).ok().flatten())
+    let stopped = (born && super::holds_yard(dir))
+        .then(|| {
+            // A commit that concludes nothing was read with no merge stopped.
+            let unmerged = if watched.concluding == Some(false) {
+                git.rebase_unmerged(dir)
+            } else {
+                git.stopped_unmerged(dir)
+            };
+            unmerged.ok().flatten()
+        })
         .flatten();
     Some(Before {
-        dir: watched.display().to_string(),
+        dir: dir.display().to_string(),
         born,
         mark,
         // The commit read before the call is its first, and its breach was kept already.
         told_first: judged.is_some(),
-        concludes: *concludes,
+        concludes: watched.concludes(),
         stopped,
     })
 }

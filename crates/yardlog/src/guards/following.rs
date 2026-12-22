@@ -63,19 +63,33 @@ pub fn active_tasks(log: &YardLog) -> Vec<String> {
         .collect()
 }
 
+/// The rule a follow of the base may break where `assembly` stands, its pause apart: at Build,
+/// that a task is active; at Specify, QA or Ship, that the person did not choose a rebase for it.
+/// None for a plain Yard Log, a shipped Assembly and any other station, such as Order, where an
+/// Assembly follows its base freely, so that a guard reads nothing more of a follow there.
+#[must_use]
+pub fn follow_rule(assembly: Option<&Assembly>) -> Option<Rule> {
+    let assembly = assembly.filter(|assembly| !assembly.merge_recorded())?;
+    match assembly.current()?.station.as_str() {
+        BUILD => Some(Rule::FollowBaseMidTask),
+        SPECIFY | QA | SHIP => Some(Rule::FollowBaseUnasked),
+        _ => None,
+    }
+}
+
 /// The breach of `follow` by an agent in `mode` where it brings the base into the branch of
 /// `assembly`: at Build while a task is active, and at Specify, QA or Ship where the person did not
 /// choose a rebase for it. None for a plain Yard Log and a shipped Assembly.
 pub(super) fn follow(mode: Mode, follow: &Follow, assembly: Option<&Assembly>) -> Option<Breach> {
-    let assembly = assembly.filter(|assembly| !assembly.merge_recorded())?;
-    let station = &assembly.current()?.station;
+    let rule = follow_rule(assembly)?;
+    let station = &assembly?.current()?.station;
     let brings = format!(
         "`{}` would bring the base `{}` into the branch",
         follow.by.command(),
         follow.base
     );
-    let (rule, what, steps) = match station.as_str() {
-        BUILD if !follow.active.is_empty() => {
+    let (rule, what, steps) = match rule {
+        Rule::FollowBaseMidTask if !follow.active.is_empty() => {
             let tasks = tasks(&follow.active);
             let what = format!(
                 "{brings} while {tasks} is active, and an Assembly at Build follows its base \
@@ -86,7 +100,7 @@ pub(super) fn follow(mode: Mode, follow: &Follow, assembly: Option<&Assembly>) -
             );
             (Rule::FollowBaseMidTask, what, vec![step])
         }
-        SPECIFY | QA | SHIP if !follow.chosen => {
+        Rule::FollowBaseUnasked if !follow.chosen => {
             let what = format!(
                 "{brings} at `{station}`, where a rebase would undo an approval or QA's proof, \
                  and the person has not chosen a rebase for it."

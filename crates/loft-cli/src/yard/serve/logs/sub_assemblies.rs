@@ -7,12 +7,15 @@
 //! The main's own records give its merge commit once its merge is recorded, and the reason the
 //! main dropped its task. Nothing is fetched.
 
+use std::cell::OnceCell;
+
 use serde_json::{Value, json};
 use yardlog::YardLog;
-use yardlog::assembly::answered;
-use yardlog::record::assembly::Moved;
-use yardlog::record::body::{Body, SubAssemblyLog, Task, TaskState};
+use yardlog::assembly::{answered, ended};
+use yardlog::record::body::{SubAssemblyLog, TaskState};
+use yardlog::write::split;
 use yardlog_store::Held;
+use yardlog_store::git::Worktree;
 
 use crate::yard::branch::{Branch, log_of};
 use crate::yard::serve::trees::assembly_entry;
@@ -24,13 +27,17 @@ const STANDING: [&str; 4] = ["state", "station", "stationTitle", "pausedBy"];
 /// none for a plain Yard Log, or an Assembly whose agreed intent holds no split.
 pub fn of(branch: &Branch, held: &Held) -> Option<Value> {
     let main = log_of(held)?;
-    let split = &answered::asked(main)?.split;
-    let subs = (1..).zip(split).map(|(number, planned): (u32, _)| {
-        let task = task_for(main, number);
+    // The repository's worktrees are listed once, for every sub-assembly started; where git
+    // cannot list them, each lookup lists them again and says why.
+    let listed = OnceCell::new();
+    let worktrees = || {
+        let list = || branch.git.worktrees(branch.tree()).ok();
+        listed.get_or_init(list).as_deref()
+    };
+    let subs = answered::subs(answered::asked(main)?).map(|(number, _)| {
+        let task = split::task_for(main, number);
         let started = task.and_then(|task| task.sub_assembly.as_ref()?.started.as_ref());
-        let name = (planned.name.clone())
-            .or_else(|| started.map(|started| started.branch.clone()))
-            .unwrap_or_else(|| format!("sub-assembly {number}"));
+        let name = split::named_sub(main, number, started).name;
         let mut entry = json!({ "number": number, "name": name });
         if let Some(task) = task.filter(|task| task.state == TaskState::Dropped) {
             entry["dropped"] = task
@@ -38,11 +45,11 @@ pub fn of(branch: &Branch, held: &Held) -> Option<Value> {
                 .as_ref()
                 .map_or_else(|| json!({}), |reason| json!({ "reason": reason }));
         }
-        if let Some(commit) = merge_commit(main, number) {
+        if let Some(commit) = split::merge_commit(main, number) {
             entry["merged"] = json!({ "commit": commit });
         }
         if let Some(started) = started {
-            on_its_branch(branch, started, &mut entry);
+            on_its_branch((branch, worktrees()), started, &mut entry);
         }
         entry
     });
@@ -50,33 +57,18 @@ pub fn of(branch: &Branch, held: &Held) -> Option<Value> {
     (!subs.is_empty()).then_some(Value::Array(subs))
 }
 
-/// The task of the main whose Yard Log is `main` that the sub-assembly `number` works.
-fn task_for(main: &YardLog, number: u32) -> Option<&Task> {
-    main.blocks().find_map(|block| match &block.current().body {
-        Body::Task(task) => (task.sub_assembly.as_ref())
-            .is_some_and(|sub| sub.number == number)
-            .then_some(task),
-        _ => None,
-    })
-}
-
-/// The commit of the last merge of the sub-assembly `number` that the main whose Yard Log is
-/// `main` records as a move of its base.
-fn merge_commit(main: &YardLog, number: u32) -> Option<&str> {
-    let mut moves = main.assembly().into_iter().flat_map(|a| &a.moves).rev();
-    moves.find_map(|moved| match &moved.how {
-        Moved::Merged { sub, commit } => (sub.number == number).then_some(commit.as_str()),
-    })
-}
-
 /// Adds to `entry` what the sub-assembly that runs at `started` gives beside the main's branch
-/// `branch`: its key and branch, and whether the worktree on its branch holds its Yard Log, with
-/// what that gives, or why not.
-fn on_its_branch(branch: &Branch, started: &SubAssemblyLog, entry: &mut Value) {
+/// `branch`, looked for among `worktrees` where they were listed: its key and branch, and whether
+/// the worktree on its branch holds its Yard Log, with what that gives, or why not.
+fn on_its_branch(
+    (branch, worktrees): (&Branch, Option<&[Worktree]>),
+    started: &SubAssemblyLog,
+    entry: &mut Value,
+) {
     entry["key"] = json!(started.key.to_string());
     entry["short"] = json!(started.key.short());
     entry["branch"] = json!(started.branch);
-    match branch.sub_assembly(started) {
+    match branch.sub_assembly(started, worktrees) {
         Ok((sub, log)) => {
             entry["found"] = json!(true);
             standing(&sub, &log, entry);
@@ -109,10 +101,11 @@ fn standing(sub: &Branch, log: &YardLog, entry: &mut Value) {
     if let (None, Some(merged)) = (entry.get("merged"), &assembly.merged) {
         entry["merged"] = json!({ "commit": merged.commit });
     }
-    let at_work = assembly.dropped.is_none() && !assembly.merge_recorded() && !on_base;
-    let behind = (at_work.then(|| sub.git.behind(sub.tree(), &log.root.base)))
-        .and_then(|fork| fork.ok().flatten());
-    if let Some(fork) = behind {
-        entry["behind"] = json!(fork.commits.len());
+    // Only the count is given, so git counts the commits and reads none of their files.
+    let at_work = !ended(assembly, on_base);
+    let behind = (at_work.then(|| sub.git.behind_by(sub.tree(), &log.root.base)))
+        .and_then(|count| count.ok().flatten());
+    if let Some(count) = behind {
+        entry["behind"] = json!(count);
     }
 }

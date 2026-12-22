@@ -3,6 +3,7 @@
 //! submission of its questions, approvals and plans. Yard Log in an older format is written in
 //! this `loft`'s format with the batch, as one write.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use serde_json::{Value, json};
@@ -10,9 +11,9 @@ use yardlog::assembly::base_move::{BaseFacts, move_waits};
 use yardlog::assembly::parts;
 use yardlog::input::{Fault, Input, Request, SummaryInput, Taker, read_batch, split_summaries};
 use yardlog::log::Parent;
-use yardlog::record::body::Status;
+use yardlog::record::body::{Status, View};
 use yardlog::write::{Context, Facts, Refusal, Reports, Written};
-use yardlog::{Agent, Format, Time, YardLog, query};
+use yardlog::{Agent, Format, Key, Time, YardLog, query};
 use yardlog_store::Held;
 
 use crate::finish::Finished;
@@ -21,6 +22,7 @@ use crate::yard::branch::{Branch, Unapplied, log_of, revision_of};
 use crate::yard::caller::Caller;
 use crate::yard::commands::assembly::part::Checked;
 use crate::yard::commands::read::base_facts::{self, Learn};
+use crate::yard::commands::read::behind::Against;
 use crate::yard::failure::{self, Failure};
 use crate::yard::page::render;
 use crate::yard::page::views::Views;
@@ -96,8 +98,7 @@ fn attempt(dir: &Path, args: WriteArgs, pending: Pending) -> Result<Value, Failu
         args.parent.as_ref(),
         args.default_base.as_deref(),
     )?;
-    // A main Assembly's `trace` view covers its whole approved spec diff's criteria.
-    let covered = log_of(&held).map(parts::criteria).unwrap_or_default();
+    let covered = covered(&held, &inputs);
     let views = Views {
         tree: dir,
         base: &base,
@@ -152,7 +153,8 @@ struct Learned {
 }
 
 /// What a write of `inputs` by `agent`, sent where `send` says, learns before Yard Log's lock is
-/// taken, Yard Log being as `held` holds it.
+/// taken, Yard Log being as `held` holds it. A sub-assembly's main is looked up once, for the part
+/// and the base alike.
 fn learned(
     branch: &Branch,
     held: &Held,
@@ -161,12 +163,17 @@ fn learned(
     agent: &Agent,
 ) -> Learned {
     let mut reports = reports(views, inputs);
-    let part = part::checked(branch, held, views, (inputs, &mut reports));
+    let against = log_of(held).map(|log| Against::new(branch, log));
+    let part = (against.as_ref())
+        .and_then(|against| part::checked(against, views, (inputs, &mut reports)));
     let holds = part.as_ref().is_some_and(|part| part.held.is_some());
     // A view that holds a sub-assembly's part passes its gate at the tree's state root only.
     let state_root = spec_root(held, inputs, send, views.tree)
         .or_else(|| holds.then(|| state_root_at(views.tree)).flatten());
-    let base = base_facts::learned(branch, held, &Learn::of_batch(inputs, send, holds));
+    let learn = Learn::of_batch(inputs, send, holds);
+    let base = (against.as_ref()).map_or_else(BaseFacts::default, |against| {
+        base_facts::learned_against(against, &learn)
+    });
     Learned {
         reports,
         part,
@@ -250,6 +257,17 @@ fn reports(views: &Views<'_>, inputs: &[Input]) -> Reports {
             _ => None,
         })
         .collect()
+}
+
+/// The criteria a `trace` view of `inputs` covers beside the branch's: a main Assembly's whole
+/// approved spec diff's, as Yard Log `held` holds it; read only where the batch records one.
+fn covered(held: &Held, inputs: &[Input]) -> BTreeSet<Key> {
+    let records_trace = (inputs.iter()).any(
+        |input| matches!(&input.request, Request::Loft(request) if request.view == View::Trace),
+    );
+    (log_of(held).filter(|_| records_trace))
+        .map(parts::criteria)
+        .unwrap_or_default()
 }
 
 /// The model the writing `agent` ran on, where the batch writes a decision it took alone, which

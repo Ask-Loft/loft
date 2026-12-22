@@ -11,7 +11,7 @@ use super::Facts;
 use crate::actor::act::{Actor, Agent, Channel, Time};
 use crate::assembly::standing::{State, standing};
 use crate::log::YardLog;
-use crate::record::assembly::{Cause, Deed, Pause, Resume};
+use crate::record::assembly::{Cause, Deed, Pause, PausedBy, Resume};
 use crate::record::keys::PauseKey;
 
 /// What a pause or a resume by the person is given.
@@ -106,7 +106,7 @@ pub fn pause(
     let key = PauseKey::mint();
     let pause = Pause {
         key,
-        cause: Cause::Person,
+        by: PausedBy::Person,
         deed: deed(log, hold),
         since: None,
         reason: hold
@@ -114,7 +114,6 @@ pub fn pause(
             .clone()
             .filter(|reason| !reason.trim().is_empty()),
         head: facts.head.clone(),
-        by_main: None,
         resumed: None,
     };
     assembly_mut(log).pauses.push(pause);
@@ -181,12 +180,11 @@ pub fn carried_on(log: &mut YardLog, gap: &Gap, facts: &Facts) -> PauseKey {
     let key = PauseKey::mint();
     let pause = Pause {
         key,
-        cause: Cause::Interruption,
+        by: PausedBy::Interruption,
         deed: deed.clone(),
         since: Some(gap.since),
         reason: None,
         head: facts.head.clone(),
-        by_main: None,
         resumed: Some(Resume {
             deed,
             model: facts.model.clone(),
