@@ -10,10 +10,11 @@ pub const TERMINAL_PLUGIN: &str = "plugins/grok-build-tui/loft";
 /// The hooks a person puts into the Agents Window's own hooks file.
 pub const WINDOW_HOOKS: &str = "plugins/grok-build/user-hooks.json";
 
+#[cfg(target_os = "macos")]
+pub use homes::NAME;
 #[cfg(unix)]
 pub use homes::{
-    HOOKS_TOOL, NAME, claude_settings, earlier_hooks, hooks_files, python, three_plugins,
-    user_hooks,
+    HOOKS_TOOL, claude_settings, earlier_hooks, hooks_files, python, three_plugins, user_hooks,
 };
 
 #[cfg(unix)]
