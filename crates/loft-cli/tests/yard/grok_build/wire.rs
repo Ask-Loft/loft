@@ -46,7 +46,7 @@ fn the_default_output_is_the_native_reply_alone_and_json_wraps_the_same_object()
             assert!(output.status.success(), "{}", stderr(&output));
             assert_eq!(
                 document("hook", &output),
-                json!({"schema": "loft-yard-hook/1", "outcome": "handled",
+                json!({"schema": "loft-yard-hook/2", "outcome": "handled",
                     "hookOutput": native, "errors": []})
             );
         }
@@ -58,7 +58,7 @@ fn the_default_output_is_the_native_reply_alone_and_json_wraps_the_same_object()
 fn the_schema_holds_each_client_s_own_replies_alone_and_no_error_that_carries_a_reply() {
     let schema: Value = serde_json::from_str(crate::schema_json!("yard-hook")).unwrap();
     let handled = |output: Value| {
-        json!({"schema": "loft-yard-hook/1", "outcome": "handled",
+        json!({"schema": "loft-yard-hook/2", "outcome": "handled",
             "hookOutput": output, "errors": []})
     };
     for output in [
@@ -72,7 +72,11 @@ fn the_schema_holds_each_client_s_own_replies_alone_and_no_error_that_carries_a_
         assert_eq!(violations(&handled(output), &schema), Vec::<String>::new());
     }
     for output in [
-        json!({"additionalContext": "Yard"}),
+        // The context of GitHub Copilot is spelled its own way, and never beside a reply of these.
+        json!({"additional_context": "Yard", "additionalContext": "Yard"}),
+        json!({"continue": true, "additionalContext": "Yard"}),
+        json!({"permission": "allow", "additionalContext": "Yard"}),
+        json!({"decision": "deny", "reason": "Why", "additionalContext": "Yard"}),
         json!({"additional_context": 3}),
         json!({"additional_context": "Yard", "env": {}}),
         json!({"continue": false}),
@@ -87,7 +91,7 @@ fn the_schema_holds_each_client_s_own_replies_alone_and_no_error_that_carries_a_
     ] {
         assert_ne!(violations(&handled(output), &schema), Vec::<String>::new());
     }
-    let mut failed = json!({"schema": "loft-yard-hook/1", "outcome": "error", "errors": []});
+    let mut failed = json!({"schema": "loft-yard-hook/2", "outcome": "error", "errors": []});
     assert_eq!(violations(&failed, &schema), Vec::<String>::new());
     failed["hookOutput"] = json!({});
     assert_ne!(violations(&failed, &schema), Vec::<String>::new());
@@ -288,9 +292,9 @@ fn the_provider_reaches_a_tree_and_yard_log_only_through_the_yard_translator() {
             "admission.rs",
             &["caller::Continuations;", "failure::Failure;"],
         ),
-        ("hook.rs", &["hosts::translator::"]),
-        ("place.rs", &["hosts::translator::"]),
-        ("fields.rs", &[]),
+        ("hook.rs", &["hosts::translator::", "hosts::native;"]),
+        ("place.rs", &["hosts::translator::", "hosts::native::{"]),
+        ("fields.rs", &["hosts::native::{"]),
         (
             "call.rs",
             &[

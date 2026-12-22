@@ -1,13 +1,16 @@
-//! Each agent host's adapter, Claude Code's, Codex's and Grok Build's; the hook command that takes
-//! its provider by name; the translator of what a host's hook reports; the answers their hooks
-//! share; the queue of the events an adapter has yet to post, and what the page server's receipt
-//! says of a post; and the upgrade of what earlier adapters wrote.
+//! Each agent host's adapter, Claude Code's, Codex's, Grok Build's and GitHub Copilot's; the hook
+//! command that takes its provider by name, and what its providers read alike; the translator of what
+//! a host's hook reports; the answers their hooks share; the queue of the events an adapter has yet to
+//! post, and what the page server's receipt says of a post; and the upgrade of what earlier adapters
+//! wrote.
 
 pub mod claude;
 pub mod codex;
 pub mod doctor;
+mod github_copilot;
 mod grok_build;
 mod hook_replies;
+mod native;
 mod outbox;
 pub mod provider_hook;
 mod receipt;
@@ -20,10 +23,12 @@ use yardlog::actor::identity::is_session_id;
 use super::failure::Failure;
 
 /// Whether a command of `loft yard` acts for `session` of `host`, or why it is refused: a session of
-/// the Agents Window by its own rule, and one of any other host as it is named.
+/// the Agents Window and one of GitHub Copilot each by its host's own rule, and one of any other host
+/// as it is named.
 pub fn admit(host: &str, session: &str) -> Result<(), Failure> {
     match host {
         grok_build::DESKTOP => grok_build::admit(session),
+        github_copilot::HOST => github_copilot::admit(session),
         _ => Ok(()),
     }
 }

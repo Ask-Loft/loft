@@ -1,5 +1,6 @@
 //! What the telemetry tests share: runs of `loft` with telemetry on, sending to the Software
-//! Plant's collector simulator, and the events it received.
+//! Plant's collector simulator, and the events it received; and the switches that keep every other
+//! run from the network.
 
 use std::fs;
 use std::process::{Command, Output};
@@ -11,6 +12,20 @@ use crate::common::{EPOCH, Scratch, schema};
 
 /// The schema every event follows.
 pub const EVENT_SCHEMA: &str = crate::schema_json!("telemetry-event");
+
+/// Switches telemetry and the update check off for `command` and points both services at a
+/// closed port on the loopback interface, as `.cargo/config.toml` does for every process Cargo
+/// starts. A test that clears the environment calls it again, since clearing removes them too.
+pub fn offline(command: &mut Command) -> &mut Command {
+    command
+        .env("LOFT_TELEMETRY", "off")
+        .env("LOFT_UPDATE_CHECK", "off")
+        .env("LOFT_TELEMETRY_ENDPOINT", CLOSED)
+        .env("LOFT_UPDATE_ENDPOINT", CLOSED)
+}
+
+/// An address on the loopback interface where nothing listens.
+pub const CLOSED: &str = "http://127.0.0.1:9";
 
 /// The HTTP client a contract suite sends its scenarios with: an error status is an answer, not
 /// a failure, and no scenario waits longer than ten seconds.

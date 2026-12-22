@@ -1,0 +1,14 @@
+{
+  "GitHub Copilot CLI 1.0.129": [
+    {"hook_event_name": "SessionStart", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "source": "new", "initial_prompt": "SECRET prompt"},
+    {"hook_event_name": "UserPromptSubmit", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "prompt": "SECRET prompt"},
+    {"hook_event_name": "PreToolUse", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "tool_use_id": "call-one", "tool_name": "Bash", "tool_input": {"command": "echo SECRET"}},
+    {"hook_event_name": "SessionEnd", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "reason": "complete"}
+  ],
+  "Copilot target of VS Code 1.151.1": [
+    {"hook_event_name": "SessionStart", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "source": "new", "initial_prompt": "SECRET prompt"},
+    {"hook_event_name": "UserPromptSubmit", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "prompt": "SECRET prompt"},
+    {"hook_event_name": "PreToolUse", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "tool_use_id": "call-one", "tool_name": "Bash", "tool_input": {"command": "echo SECRET"}},
+    {"hook_event_name": "SessionEnd", "session_id": "SESSION", "timestamp": "2026-01-01T00:00:00.000Z", "cwd": "CWD", "reason": "user_exit"}
+  ]
+}

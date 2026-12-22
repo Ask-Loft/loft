@@ -167,8 +167,8 @@ follows the same rule.
 
 To keep Yard Client for the work you choose, set `git config loft.yard request` in a repository.
 Each session then runs without it until you type `/loft:assembly` or `/loft:yard`, or ask for an
-Assembly in your own words; in Codex, name `$loft:yard` in a prompt; in either Grok Build client,
-send a prompt whose first line is exactly `Use Yard`. From then on that session has
+Assembly in your own words; in Codex, name `$loft:yard` in a prompt; in either Grok Build client or
+in GitHub Copilot, send a prompt whose first line is exactly `Use Yard`. From then on that session has
 its briefing, its tools and its page, and so has the one that continues it after `/clear`. A
 session that kept Yard Log before, and any session on a branch whose Assembly is under way, need
 not ask. `git config --unset loft.yard` goes back to the rule above.
@@ -660,8 +660,72 @@ the lock of `~/.yard/` for more than 5 seconds: it still ends `pending`, so run 
 A session start joins the page server or starts one. After `loft yard stop` it leaves the server
 stopped; run `loft yard start`.
 
-Each host's sessions are kept apart, so Claude Code, Codex and both Grok Build clients can share a
-branch without sharing an agent's state, even where two sessions have the same id.
+Each host's sessions are kept apart, so Claude Code, Codex, both Grok Build clients and GitHub Copilot
+can share a branch without sharing an agent's state, even where two sessions have the same id.
+
+### GitHub Copilot
+
+`loft yard hook --provider github-copilot` gives a local Copilot session its Yard context. It serves the
+standalone Copilot CLI and the Copilot target of a local VS Code workspace, which run the same runtime
+and share the Yard host `github-copilot`. It doesn't serve VS Code's deprecated Local target, or remote
+and cloud sessions.
+
+Loft has no Copilot plugin yet and installs nothing for it. To try the hook, register it yourself, once,
+under the `PascalCase` names of its two events, such as in `~/.copilot/hooks/loft.json`:
+
+```json
+{
+  "version": 1,
+  "hooks": {
+    "SessionStart": [
+      { "type": "command", "command": "loft yard hook --provider github-copilot" }
+    ],
+    "UserPromptSubmit": [
+      { "type": "command", "command": "loft yard hook --provider github-copilot" }
+    ]
+  }
+}
+```
+
+The names matter: for `sessionStart` and `userPromptSubmitted` Copilot sends an object that names no
+event, which the hook refuses. Copilot runs the hooks of every place it reads, so registering it in a
+second one gives the agent its context twice.
+
+- **Start.** A session that starts, or that you resume, gets the briefing of the branch checked out where
+  it works, as `additionalContext`, with the arguments that name it to `loft yard`:
+  `--host github-copilot` and the session's id. A resumed session starts from what it last read, in any
+  directory of the branch. The start joins the page server or starts one, and leaves one you stopped with
+  `loft yard stop` as it is. If the briefing can't be had, the agent is told only that Yard is
+  unavailable.
+- **On request.** Where `loft.yard` is `request`, the start says only that Yard waits and how you ask. A
+  prompt whose first line is exactly `Use Yard` gets the briefing itself, in that session alone, whether
+  the start's hook ran before it, runs after it or never does. Loft keeps the session's id and the time,
+  never the prompt. Any other prompt is answered with `{}`.
+- **The agent's shell.** Copilot sets `COPILOT_AGENT_SESSION_ID` there. A `loft yard` command that names a
+  `github-copilot` caller other than that session exits 1 before it reads or changes anything. Outside
+  such a shell the caller is taken as it is named. The check catches a mistaken id; it doesn't prove who
+  runs the command.
+- **What is refused.** A hook with no valid `hook_event_name` or `session_id`, with a second name for
+  either that disagrees, with a start of an unknown `source`, with a prompt that isn't text, or with a
+  `cwd` that isn't an existing absolute directory exits 1 and changes nothing. So does one whose `cwd` lies
+  outside the `COPILOT_PROJECT_DIR` Copilot sets. A subagent's hook, any other event, and a session in a
+  tree that doesn't use Loft get `{}`.
+
+The hook doesn't guard tool calls, record activity or present questions and plans yet.
+
+The fields and the delivery of the context were observed on macOS in Copilot CLI 1.0.129 and in the
+runtime that VS Code 1.151.1 bundles. GitHub documents `additionalContext` for a start alone, and says
+that what a command prints for a prompt is dropped. Both of those versions gave it to the model, and one
+that doesn't leaves the agent of a session that asked without its briefing until the session starts
+again. Other versions and platforms, and hooks installed from the VS Code window, weren't tried.
+
+#### The JSON form
+
+With `--format json`, `loft yard hook` prints its reply as `hookOutput` in a `loft-yard-hook/2` document,
+for Grok Build too. Version 2 adds Copilot's `additionalContext` reply to those of version 1, which are
+unchanged, and takes no reply that mixes the two hosts' fields. A reader that checks for
+`loft-yard-hook/1` must accept version 2. What the hook prints without `--format json` is the native
+reply, as before.
 
 ## Several agents on one stage
 

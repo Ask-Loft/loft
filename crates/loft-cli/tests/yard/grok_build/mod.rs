@@ -53,7 +53,7 @@ const WINDOW_VERSION: &str = "3.35.11";
 pub const SECRET: &str = "SECRET";
 
 /// The callers whose reads of the one Yard Log are recorded, each with its revision.
-fn readers(yard: &Yard) -> Value {
+pub fn readers(yard: &Yard) -> Value {
     let read = yard.home_file("last-read.json");
     let logs: Vec<&Value> = read.as_object().unwrap().values().collect();
     assert_eq!(logs.len(), 1, "{read}");
@@ -169,7 +169,7 @@ pub fn context(yard: &Yard, hook: &Value) -> String {
 
 /// The branch's Yard Log, open by the stage of session `s1`, in a repository whose person stopped
 /// the page server: a session start would otherwise start one that outlives its test.
-fn open() -> Yard {
+pub fn open() -> Yard {
     let yard = Yard::new();
     yard.write("s1", ASK, &[]);
     stopped(&yard);
@@ -292,6 +292,18 @@ pub fn kept(yard: &Yard) -> [BTreeMap<String, Vec<u8>>; 2] {
 /// Log would add the tree to those served, a marked one would record its revision, a session that
 /// joins would be heard and a tool call would be kept, and asserts that nothing of these came to be.
 fn untouched(check: impl FnOnce(&Yard)) {
+    // The same repository does show a read.
+    untouched_until(check, |yard| {
+        reply(yard, &window(yard, "control"));
+        let trees = yard.home_file("trees.json").to_string();
+        assert!(trees.contains(&root(yard)), "{trees}");
+        WINDOW
+    });
+}
+
+/// [`untouched`] for any provider, whose own start of the session `control`, given by its host, is
+/// then heard and read.
+pub fn untouched_until(check: impl FnOnce(&Yard), control: impl FnOnce(&Yard) -> &'static str) {
     let yard = open();
     name_server(&yard, 7500);
     let server = yard.scratch.home().join(".yard/server.lock");
@@ -299,31 +311,27 @@ fn untouched(check: impl FnOnce(&Yard)) {
     let before = kept(&yard);
     check(&yard);
     assert_eq!(kept(&yard), before, "Yard's state changed");
-    // The same repository does show a read.
-    reply(&yard, &window(&yard, "control"));
-    assert!(
-        yard.home_file("last-read.json")
-            .to_string()
-            .contains("control")
-    );
-    assert!(
-        yard.home_file("trees.json")
-            .to_string()
-            .contains(&root(&yard))
-    );
-    assert!(yard.home_file("sessions.json")["grok-build~control"].is_string());
+    let key = format!("{}~control", control(&yard));
+    for file in ["last-read.json", "sessions.json"] {
+        let shown = yard.home_file(file).to_string();
+        assert!(shown.contains(&key), "{file}: {shown}");
+    }
     drop(held);
 }
 
 /// Asserts that `hook` is refused with an error document and nothing of what it held.
 pub fn refused(yard: &Yard, hook: &Value) {
-    let output = run(yard, hook);
-    assert_eq!(output.status.code(), Some(1), "{hook}: {}", stdout(&output));
-    let document = document("hook", &output);
-    assert_eq!(document["outcome"], "error", "{hook}");
-    assert!(document.get("hookOutput").is_none(), "{hook}");
-    assert_eq!(document["errors"].as_array().unwrap().len(), 1, "{hook}");
-    for said in [stdout(&output), stderr(&output)] {
-        assert!(!said.contains(SECRET), "{hook}: {said}");
+    assert_refused(&run(yard, hook), &hook.to_string());
+}
+
+/// Asserts that `output` is the refusal of `what`, an error document with nothing of what it held.
+pub fn assert_refused(output: &Output, what: &str) {
+    assert_eq!(output.status.code(), Some(1), "{what}: {}", stdout(output));
+    let document = document("hook", output);
+    assert_eq!(document["outcome"], "error", "{what}");
+    assert!(document.get("hookOutput").is_none(), "{what}");
+    assert_eq!(document["errors"].as_array().unwrap().len(), 1, "{what}");
+    for said in [stdout(output), stderr(output)] {
+        assert!(!said.contains(SECRET), "{what}: {said}");
     }
 }

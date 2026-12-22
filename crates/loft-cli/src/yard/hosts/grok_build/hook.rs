@@ -13,13 +13,8 @@ use super::event::Event;
 use super::fields::{Fields, Result, id};
 use super::place::{self, Where};
 use super::{AGENTS_WINDOW, TERMINAL};
+use crate::yard::hosts::native;
 use crate::yard::hosts::translator::{Provider, Work};
-
-/// The most characters an event's name holds.
-const NAME: usize = 64;
-
-/// The first line of the prompt by which the person asks for Yard, in either client.
-pub const ASKED_BY: &str = "Use Yard";
 
 /// The Terminal UI's name for the end of a turn the person interrupted.
 const INTERRUPTED: &str = "stop_cancelled";
@@ -158,16 +153,11 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
         session,
         named,
         place,
-        asks: event == Event::Prompt && asks(hook),
+        asks: event == Event::Prompt
+            && (hook.get("prompt").and_then(Value::as_str)).is_some_and(native::asks),
         turn: hook.get(turn).and_then(id),
         call,
     }))
-}
-
-/// Whether the first line of the prompt that `hook` holds is exactly the words that ask for Yard.
-fn asks(hook: &Fields) -> bool {
-    let prompt = hook.get("prompt").and_then(Value::as_str);
-    prompt.and_then(|prompt| prompt.lines().next()) == Some(ASKED_BY)
 }
 
 impl Client {
@@ -187,7 +177,7 @@ impl Client {
             ),
         };
         let event = hook.get(event).and_then(Value::as_str);
-        let event = event.filter(|event| is_event_name(event));
+        let event = event.filter(|event| native::is_event_name(event));
         let event = event.ok_or("the hook names no valid event")?;
         if foreign.iter().any(|field| hook.contains_key(*field)) {
             return Err("the hook holds the fields of both Grok Build clients");
@@ -312,15 +302,6 @@ fn other(hook: &Fields, session: &str, event: Event, background: Option<bool>) -
     } else {
         Named::Unclear
     }
-}
-
-/// Whether `name` can name an event: a letter, then letters, digits, hyphens and underscores.
-fn is_event_name(name: &str) -> bool {
-    name.len() <= NAME
-        && name.starts_with(|first: char| first.is_ascii_alphabetic())
-        && name
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || b"_-".contains(&byte))
 }
 
 /// Whether `alias` names the Terminal UI's `event`: in the same words, or as it writes the alias,
