@@ -482,8 +482,9 @@ hook object from standard input, or from the file `--input` names, and prints th
   in the same Yard home, before it reads or changes anything. The record holds over the conversation's
   turns and in every worktree, even once the workspace it started in is gone. It ends with the
   conversation, or when the same conversation starts again without being the main agent's. Without it
-  the command exits 1, and a `loft yard wait` that is under way stops within a second and records no
-  heartbeat. The id counts exactly as the client gave it: another spelling is no caller, even where
+  the command exits 1. A running `loft yard wait` checks the caller on each poll and before recording
+  a heartbeat. If the check fails, the wait releases its lease without sending a heartbeat.
+  The id counts exactly as the client gave it: another spelling is no caller, even where
   the file system takes both for one name. `loft yard continue --from` takes only a conversation whose
   start and end were both recorded, and a caller recorded as continuing any other is refused. The
   check catches a mistaken id. It doesn't prove who runs the command, so an id that a start did record
