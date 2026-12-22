@@ -9,6 +9,7 @@ use yardlog::{Agent, Time};
 use yardlog_store::home::Home;
 
 use super::provider::{Counters, Provider};
+use crate::yard::commands::read::has_read;
 use crate::yard::failure::Failure;
 use crate::yard::now;
 use crate::yard::session::consult::{Word, commands_of};
@@ -110,6 +111,21 @@ impl Scene {
     pub fn ask(&self) -> Result<(), Failure> {
         let home = Home::from_env().ok_or_else(Failure::no_home)?;
         request::record(&home, &self.caller(), now()?)
+    }
+
+    /// Takes the person's explicit request for Yard, recording it where Yard Client waited, and gives
+    /// whether the actor still needs its briefing: not where Yard Client does nothing, nor where the
+    /// actor has read the branch's Yard Log.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::ask`].
+    pub fn ask_for_briefing(&self) -> Result<bool, Failure> {
+        match self.acts() {
+            Acts::Off => Ok(false),
+            Acts::Waits(_) => self.ask().map(|()| true),
+            Acts::On(_) => Ok(!has_read(&self.caller(), Path::new(&self.dir))),
+        }
     }
 
     /// Whether the actor's session asked for Yard or wrote Yard Log, wherever it works.

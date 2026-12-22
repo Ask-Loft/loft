@@ -25,7 +25,6 @@ use crate::yard::failure::Failure;
 use crate::yard::hosts::receipt::{self, Untaken};
 use crate::yard::hosts::translator::Scene;
 use crate::yard::page::{self, post};
-use crate::yard::serve;
 use crate::yard::session::adapter_state::{self, LOCK};
 pub use state::State;
 use state::{Taken, moment, observed};
@@ -39,10 +38,6 @@ const POST_WITHIN: Duration = Duration::from_secs(1);
 /// The longest any other hook takes to save what it came to and then to post what waits. Saving
 /// may take all of it, since what is not saved is lost, and what is not posted waits.
 const HOOK_WITHIN: Duration = Duration::from_secs(2);
-
-/// The longest a session start waits for the page server to run: the Terminal UI ends the hook
-/// after 5 seconds.
-const JOIN_WITHIN: Duration = Duration::from_secs(3);
 
 /// The lock under which one hook of the session at a time posts, in the session's directory.
 const POSTING: &str = "posting.lock";
@@ -355,12 +350,6 @@ impl Session {
             }
         }
     }
-}
-
-/// Joins the page server for `agent`, which works in `dir`, as far as it can within the time a
-/// start has: the agent's Yard Log needs no page server. A deliberate stop stays in effect.
-pub fn join(agent: &Agent, dir: &str, port: u16) {
-    let _ = serve::join(agent, Path::new(dir), port, JOIN_WITHIN);
 }
 
 /// Returns the active tasks of `agent`, whose work in `dir` ended, to open, in each worktree it

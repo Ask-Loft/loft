@@ -4,7 +4,8 @@
 //! keeps its state in files of its own. Claude Code, through its command hook and the Loft
 //! mod's observations, joins the scenarios of what every host's agents can do alike: it names
 //! every agent its hooks run for, so the scenarios of an agent left unnamed are not its. Grok
-//! Build's two clients, in `grok`, join the scenarios of a start and of a tool call.
+//! Build's two clients, in `grok`, join the scenarios of a start and of a tool call, and GitHub
+//! Copilot, in `copilot`, those of a start.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -29,6 +30,7 @@ pub enum Host {
     Claude,
     GrokBuild,
     GrokTerminal,
+    Copilot,
 }
 
 /// Every host the scenarios hold to the same results.
@@ -72,7 +74,13 @@ pub struct At<'a> {
 
 /// The hosts held to the same results as a session starts: every one that gives its agent context
 /// then, which the Terminal UI cannot.
-pub const STARTING: [Host; 4] = [Host::Codex, Host::Parley, Host::Claude, Host::GrokBuild];
+pub const STARTING: [Host; 5] = [
+    Host::Codex,
+    Host::Parley,
+    Host::Claude,
+    Host::GrokBuild,
+    Host::Copilot,
+];
 
 impl Host {
     pub fn named(name: &str) -> Self {
@@ -87,6 +95,7 @@ impl Host {
             Self::Claude => yardlog::actor::act::CLAUDE_CODE,
             Self::GrokBuild => "grok-build",
             Self::GrokTerminal => "grok-build-tui",
+            Self::Copilot => crate::yard::hosts::github_copilot::HOST,
         }
     }
 
@@ -108,7 +117,8 @@ impl Host {
         match self {
             Self::Parley => machine.join("parley").join(format!("{session}.json")),
             Self::Claude => super::claude::state(machine, session),
-            Self::Codex | Self::GrokBuild | Self::GrokTerminal => {
+            // The Copilot provider keeps nothing there.
+            Self::Codex | Self::GrokBuild | Self::GrokTerminal | Self::Copilot => {
                 machine.join(self.name()).join(session).join("state.json")
             }
         }
@@ -122,6 +132,7 @@ impl Host {
             Self::Claude => super::claude::hook(at, happens),
             Self::GrokBuild => super::grok::window(at, happens),
             Self::GrokTerminal => super::grok::terminal(at, happens),
+            Self::Copilot => super::copilot::hook(at, happens),
         }
     }
 
@@ -132,6 +143,7 @@ impl Host {
             Self::Parley => answered(&hook),
             Self::Claude => super::claude::answered(&hook),
             Self::GrokBuild | Self::GrokTerminal => super::grok::answered(&hook),
+            Self::Copilot => super::copilot::answered(&hook),
         }
     }
 
@@ -141,6 +153,7 @@ impl Host {
             Self::Codex | Self::Claude => &reply["hookSpecificOutput"]["additionalContext"],
             Self::Parley => &reply["tell"],
             Self::GrokBuild | Self::GrokTerminal => &reply["additional_context"],
+            Self::Copilot => &reply["additionalContext"],
         }
         .as_str()
     }
@@ -155,6 +168,7 @@ impl Host {
             Self::Parley => reply["go"] == false,
             Self::GrokBuild => reply["permission"] == "deny",
             Self::GrokTerminal => reply["decision"] == "deny",
+            Self::Copilot => false,
         }
     }
 }

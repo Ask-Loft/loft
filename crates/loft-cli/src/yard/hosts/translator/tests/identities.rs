@@ -55,6 +55,7 @@ pub fn identified(host: Host, mut hook: Value, id: Option<&str>) -> Value {
         Host::GrokTerminal => "toolUseId",
         Host::Parley => "ref",
         Host::Claude => unreachable!("Claude Code names each of its calls"),
+        Host::Copilot => unreachable!("its provider hears of no call"),
     };
     match id {
         Some(id) => hook[field] = json!(id),

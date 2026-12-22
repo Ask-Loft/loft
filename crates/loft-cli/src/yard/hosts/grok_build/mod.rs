@@ -14,7 +14,7 @@
 //!
 //! Where Yard Client waits to be asked, a session's start keeps only where its main agent works, by
 //! which the Agents Window's caller is known, and nothing else is recorded or judged until the
-//! person's prompt asks ([`hook::ASKED_BY`]), the session writes Yard Log or its branch holds an
+//! person's prompt asks ([`native::asks`]), the session writes Yard Log or its branch holds an
 //! Assembly under way. A prompt that asks is recorded for its session alone, and makes no caller.
 //!
 //! The commands of `loft yard` act for a conversation of the Agents Window from its start in the
@@ -36,6 +36,7 @@ use std::path::Path;
 use serde_json::{Map, Value, json};
 use yardlog::Agent;
 
+use super::native;
 use super::translator::{self, Actor, Acts, Provider, Scene};
 pub use admission::{admit, admit_continued};
 use call::Moved;
@@ -148,7 +149,7 @@ fn settled(hook: Hook, session: &Session, seen: State, port: u16) -> Result<Valu
     }
     if asked {
         // Its start, where Yard Client still waited, joined no page server.
-        session::join(&scene.caller(), scene.dir(), port);
+        native::join(&scene.caller(), scene.dir(), port);
     }
     let client = hook.client;
     let until = session::deadline();
@@ -249,7 +250,7 @@ fn refusal(client: Client, words: &str) -> Value {
 fn started(hook: &Hook, scene: &Scene, session: &Session, port: u16) -> Value {
     let agent = scene.caller();
     let guarded = session.place(scene.dir(), false);
-    session::join(&agent, scene.dir(), port);
+    native::join(&agent, scene.dir(), port);
     session.post(session::deadline());
     match hook.client {
         Client::AgentsWindow => {
@@ -258,10 +259,6 @@ fn started(hook: &Hook, scene: &Scene, session: &Session, port: u16) -> Value {
         Client::Terminal => json!({}),
     }
 }
-
-/// What the Agents Window's agent is told in place of a briefing that cannot be had. Why it cannot
-/// is left out: an error may quote Yard Log or name a path.
-const UNAVAILABLE: &str = "Yard is unavailable.";
 
 /// What the Agents Window's agent is told where nothing could be kept of where it works: only its
 /// conversation's start says that it is the main agent, so its later hooks are no one's, and no
@@ -276,8 +273,7 @@ const ASKING: &str = "Once such a prompt comes, load the `yard` skill and read Y
 /// What the Agents Window's agent `agent` is told as it starts while Yard Client waits to be asked:
 /// that it does, how the person asks and its caller, whose start is `known` or not.
 fn waiting(agent: &Agent, known: bool) -> String {
-    let asked_by = format!("a prompt whose first line is exactly `{}`", hook::ASKED_BY);
-    let text = format!("{}\n{ASKING}", translator::waiting(&asked_by));
+    let text = format!("{}\n{ASKING}", native::waiting());
     named(agent, text, known)
 }
 
@@ -286,19 +282,15 @@ fn waiting(agent: &Agent, known: bool) -> String {
 /// be had is given its arguments all the same, since nothing else tells it who it is.
 fn context(agent: &Agent, scene: &Scene, guarded: bool, port: u16) -> String {
     let briefing = translator::briefing(agent, scene.dir(), port);
-    let text = briefing.unwrap_or_else(|_| UNAVAILABLE.to_owned());
+    let text = briefing.unwrap_or_else(|_| native::UNAVAILABLE.to_owned());
     named(agent, text, guarded)
 }
 
-/// `text` followed by the arguments that name `agent` to `loft yard`, the session joined to its
-/// option, since an id may begin with a dash as an option does, after a notice where its hooks
+/// `text` followed by the arguments that name `agent` to `loft yard`, after a notice where its hooks
 /// will not be `guarded`.
 fn named(agent: &Agent, mut text: String, guarded: bool) -> String {
     if !guarded {
         text = format!("{text}\n{UNGUARDED}");
     }
-    format!(
-        "{text}\nYard caller: --host {} --session={}. Use these arguments for Yard commands.",
-        agent.host, agent.session
-    )
+    native::with_caller(&text, agent)
 }

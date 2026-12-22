@@ -4,7 +4,6 @@
 use serde_json::{Value, json};
 
 use super::{HOOK, SECRET, kept, open, piped, reply, terminal, untouched, window, with};
-use crate::common::schema::violations;
 use crate::common::yard::{Yard, document};
 use crate::common::{stderr, stdout};
 
@@ -46,51 +45,12 @@ fn the_default_output_is_the_native_reply_alone_and_json_wraps_the_same_object()
             assert!(output.status.success(), "{}", stderr(&output));
             assert_eq!(
                 document("hook", &output),
-                json!({"schema": "loft-yard-hook/1", "outcome": "handled",
+                json!({"schema": "loft-yard-hook/2", "outcome": "handled",
                     "hookOutput": native, "errors": []})
             );
         }
         assert_eq!(reply(&yard, &hook), native, "from a file");
     }
-}
-
-#[test]
-fn the_schema_holds_each_client_s_own_replies_alone_and_no_error_that_carries_a_reply() {
-    let schema: Value = serde_json::from_str(crate::schema_json!("yard-hook")).unwrap();
-    let handled = |output: Value| {
-        json!({"schema": "loft-yard-hook/1", "outcome": "handled",
-            "hookOutput": output, "errors": []})
-    };
-    for output in [
-        json!({}),
-        json!({"additional_context": "Yard"}),
-        json!({"continue": true}),
-        json!({"permission": "allow"}),
-        json!({"permission": "deny", "user_message": "Why", "agent_message": "Why"}),
-        json!({"decision": "deny", "reason": "Why"}),
-    ] {
-        assert_eq!(violations(&handled(output), &schema), Vec::<String>::new());
-    }
-    for output in [
-        json!({"additionalContext": "Yard"}),
-        json!({"additional_context": 3}),
-        json!({"additional_context": "Yard", "env": {}}),
-        json!({"continue": false}),
-        json!({"permission": "ask"}),
-        json!({"permission": "deny"}),
-        json!({"permission": "deny", "user_message": "Why"}),
-        json!({"permission": "allow", "agent_message": "Why"}),
-        json!({"permission": "allow", "decision": "deny", "reason": "Why"}),
-        json!({"decision": "allow"}),
-        json!({"decision": "deny"}),
-        json!([]),
-    ] {
-        assert_ne!(violations(&handled(output), &schema), Vec::<String>::new());
-    }
-    let mut failed = json!({"schema": "loft-yard-hook/1", "outcome": "error", "errors": []});
-    assert_eq!(violations(&failed, &schema), Vec::<String>::new());
-    failed["hookOutput"] = json!({});
-    assert_ne!(violations(&failed, &schema), Vec::<String>::new());
 }
 
 /// What the command says of any input that holds no JSON object it can read.
@@ -288,9 +248,9 @@ fn the_provider_reaches_a_tree_and_yard_log_only_through_the_yard_translator() {
             "admission.rs",
             &["caller::Continuations;", "failure::Failure;"],
         ),
-        ("hook.rs", &["hosts::translator::"]),
-        ("place.rs", &["hosts::translator::"]),
-        ("fields.rs", &[]),
+        ("hook.rs", &["hosts::translator::", "hosts::native;"]),
+        ("place.rs", &["hosts::translator::", "hosts::native::{"]),
+        ("fields.rs", &["hosts::native::{"]),
         (
             "call.rs",
             &[

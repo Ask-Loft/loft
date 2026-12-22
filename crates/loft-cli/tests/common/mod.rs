@@ -35,6 +35,7 @@ use software_plant::{Clock, GitScenario, Installed, real_git};
 /// The time every run reads unless a test gives another: 2026-01-01T00:00:00Z.
 /// The files the Format places beside `spec/`.
 pub use loftspec_store::journal::BESIDE;
+pub use telemetry::{CLOSED, offline};
 
 /// The Reading List's files, as the writer writes them.
 pub fn reading_list() -> codec::Files {
@@ -380,7 +381,7 @@ impl Drop for Scratch {
 
 /// The variables that would let a test run reach the user's own settings, or tell `loft` that
 /// an agent or CI started it.
-const OUTSIDE: [&str; 32] = [
+const OUTSIDE: [&str; 34] = [
     "BROWSER",
     "LOFT_YARD_HOME",
     "CODEX_HOME",
@@ -411,6 +412,8 @@ const OUTSIDE: [&str; 32] = [
     "CODEX_SANDBOX",
     "CODEX_SANDBOX_NETWORK_DISABLED",
     "CODEX_CI",
+    "COPILOT_AGENT_SESSION_ID",
+    "COPILOT_PROJECT_DIR",
     "AI_AGENT",
     "AGENT",
 ];
@@ -431,20 +434,6 @@ pub fn isolate(command: &mut Command, home: &Path) {
         .env("APPDATA", home.join("AppData/Roaming"));
     offline(command);
 }
-
-/// Switches telemetry and the update check off for `command` and points both services at a
-/// closed port on the loopback interface, as `.cargo/config.toml` does for every process Cargo
-/// starts. A test that clears the environment calls it again, since clearing removes them too.
-pub fn offline(command: &mut Command) -> &mut Command {
-    command
-        .env("LOFT_TELEMETRY", "off")
-        .env("LOFT_UPDATE_CHECK", "off")
-        .env("LOFT_TELEMETRY_ENDPOINT", CLOSED)
-        .env("LOFT_UPDATE_ENDPOINT", CLOSED)
-}
-
-/// An address on the loopback interface where nothing listens.
-pub const CLOSED: &str = "http://127.0.0.1:9";
 
 /// The directory where `loft` keeps its settings for a user whose home is `home`, on the
 /// platform the tests run on.
