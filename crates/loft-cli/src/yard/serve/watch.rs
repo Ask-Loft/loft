@@ -4,7 +4,8 @@
 //! Yard Log of the branch the tree is on, where agents write, with the live copies of its session
 //! files in the worktree's git directory. A sweep, less often, finds the Yard
 //! Logs each tree holds and takes one stamp of the root file of every other one: each write to a
-//! Yard Log rewrites its root, since the root holds the revision.
+//! Yard Log rewrites its root, since the root holds the revision. It also takes which sessions are
+//! running, since one that starts or stops changes the list and may change no Yard Log.
 
 use std::collections::hash_map::DefaultHasher;
 use std::collections::{BTreeSet, HashMap};
@@ -22,6 +23,7 @@ use yardlog_store::session::{branches, live_dir};
 
 use super::live::{Area, Digests};
 use crate::yard::page::served;
+use crate::yard::page::sessions::Heard;
 
 /// A file's size and modification time, as the file system keeps them, the time as the length
 /// since the epoch.
@@ -43,11 +45,13 @@ struct Head {
     asked: bool,
 }
 
-/// What the page server keeps between looks: each tree's HEAD, and the digests of the last sweep.
+/// What the page server keeps between looks: each tree's HEAD, and the digests and the sessions
+/// running of the last sweep.
 #[derive(Default)]
 pub struct Watch {
     heads: HashMap<PathBuf, Head>,
     swept: Digests,
+    running: Vec<String>,
 }
 
 impl Watch {
@@ -70,10 +74,12 @@ impl Watch {
                 current.insert((shown, branch));
             }
         }
-        digests.insert(Area::Trees, listed.finish());
         if sweep {
             self.swept = swept(&served, &current);
+            self.running = running(home);
         }
+        self.running.hash(&mut listed);
+        digests.insert(Area::Trees, listed.finish());
         for (area, digest) in &self.swept {
             digests.entry(area.clone()).or_insert(*digest);
         }
@@ -147,6 +153,16 @@ pub fn swept(served: &[PathBuf], current: &BTreeSet<(String, String)>) -> Digest
         }
     }
     digests
+}
+
+/// The sessions running on the machine, which the list of Yard Logs marks; none where the clock
+/// does not read.
+fn running(home: &Home) -> Vec<String> {
+    let Ok(now) = crate::yard::now() else {
+        return Vec::new();
+    };
+    let heard = Heard::read(home);
+    heard.running(now).map(str::to_owned).collect()
 }
 
 /// The size and modification time of the file at `path`, where there is one.

@@ -59,6 +59,10 @@ VPN connects, becomes available within seconds.
 - **What waits on you** comes first, across every branch. Inside a branch's Yard Log it opens in
   a panel along the bottom, over a page that stays live, so you can read the log while you
   consider a plan or a question.
+- **The list of sessions** lies beneath it, folded by repository. Each repository says how many of
+  its sessions run and how many answers it waits for; open it to see them, the running ones first,
+  each with its total time and an Assembly with its station. The browser tab is named after the one
+  you have open.
 - **A branch's Yard Log** is drawn as a timeline of its stages, from the work done through the
   stage in hand to the stages still planned. Every earlier version of a block is kept and can be
   opened.
@@ -152,6 +156,13 @@ which every worktree of the repository shares; `git config --global loft.yard tr
 in every repository. `loft yard protocol` says whether the directory it runs in uses Loft, and
 names the file that shows it, such as a `.yard/` an earlier plugin left behind. The Codex plugin
 follows the same rule.
+
+To keep Yard Client for the work you choose, set `git config loft.yard request` in a repository.
+Each session then runs without it until you type `/loft:assembly` or `/loft:yard`, or ask for an
+Assembly in your own words; in Codex, name `$loft:yard` in a prompt. From then on that session has
+its briefing, its tools and its page, and so has the one that continues it after `/clear`. A
+session that kept Yard Log before, and any session on a branch whose Assembly is under way, need
+not ask. `git config --unset loft.yard` goes back to the rule above.
 
 A session's work can lie in another worktree. Where a session already keeps its working stage in a
 worktree that uses Loft, as after a resume, Yard Client acts for it wherever it started: the

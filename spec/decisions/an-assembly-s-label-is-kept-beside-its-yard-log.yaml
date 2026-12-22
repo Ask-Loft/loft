@@ -1,0 +1,81 @@
+key: 01a23bef-c2a4-72e9-a559-e2ec6e2b9617
+slug: an-assembly-s-label-is-kept-beside-its-yard-log
+title: "An Assembly's label is kept beside its Yard Log"
+context: "A shipped Assembly gets a label, `A-<n>`, in the same publish that gives the specification's nodes their labels, so that the labels of a release can be traced to the work that brought them. The publish must write the label somewhere, and with it which labeled nodes the Assembly's spec diff holds. A repository may ignore `.yard/`, and a closed Yard Log stays as it was written."
+state:
+  kind: accepted
+  selectedOption: 01a23bef-c2a4-72e9-a559-e2f02d1e4a82
+  outcome: "`loft publish` writes `.yard/<branch>/labels.yaml`, in the format `yardlabels/1`, with the Assembly's key, its label and the label of each node of its approved spec diff, and changes none of the files of its closed Yard Log."
+drivers:
+  - key: 01a23bef-c2a4-72e9-a559-e2eda6dad9d0
+    kind: local
+    label: "Labels only from a publish"
+    statement: "An Assembly's label is allocated where the specification's labels are, by `loft publish` on the publish branch, and never before."
+  - key: 01a23bef-c2a4-72e9-a559-e2ee83d63f2f
+    kind: local
+    label: "The specification names no work it cannot see"
+    statement: "A repository that ignores `.yard/` keeps a specification that refers to no Assembly."
+  - key: 01a23bef-c2a4-72e9-a559-e2efc950732e
+    kind: local
+    label: "A closed Yard Log stays as written"
+    statement: "Labeling a shipped Assembly changes none of the files of its closed Yard Log."
+options:
+  - key: 01a23bef-c2a4-72e9-a559-e2f02d1e4a82
+    title: "A labels file in the Assembly's folder"
+    description: "`loft publish` writes `.yard/<branch>/labels.yaml`, in the format `yardlabels/1`, with the Assembly's key, its label and the label of each node of its approved spec diff."
+  - key: 01a23bef-c2a4-72e9-a559-e2f12ad611a3
+    title: "Beside the specification's labels"
+    description: "`loft publish` adds the Assembly, by its key, with its label and its nodes, to `spec/labels.yaml`."
+  - key: 01a23bef-c2a4-72e9-a559-e2f203495b1a
+    title: "A field of Yard Log's root"
+    description: "`loft publish` writes the label and the nodes' labels into the shipped Assembly's `yardlog.yaml`."
+assessments:
+  - option: 01a23bef-c2a4-72e9-a559-e2f02d1e4a82
+    driver: 01a23bef-c2a4-72e9-a559-e2eda6dad9d0
+    rating: supports
+    rationale: "only the publish writes the file"
+  - option: 01a23bef-c2a4-72e9-a559-e2f02d1e4a82
+    driver: 01a23bef-c2a4-72e9-a559-e2ee83d63f2f
+    rating: supports
+    rationale: "the file lies under `.yard/`, outside the specification"
+  - option: 01a23bef-c2a4-72e9-a559-e2f02d1e4a82
+    driver: 01a23bef-c2a4-72e9-a559-e2efc950732e
+    rating: supports
+    rationale: "a file of its own leaves `yardlog.yaml` as written"
+  - option: 01a23bef-c2a4-72e9-a559-e2f12ad611a3
+    driver: 01a23bef-c2a4-72e9-a559-e2eda6dad9d0
+    rating: supports
+    rationale: "the publish writes it with the nodes' labels"
+  - option: 01a23bef-c2a4-72e9-a559-e2f12ad611a3
+    driver: 01a23bef-c2a4-72e9-a559-e2ee83d63f2f
+    rating: conflicts
+    rationale: "the specification names an Assembly that an ignored `.yard/` does not hold"
+  - option: 01a23bef-c2a4-72e9-a559-e2f12ad611a3
+    driver: 01a23bef-c2a4-72e9-a559-e2efc950732e
+    rating: supports
+    rationale: "Yard Log's files are not touched"
+  - option: 01a23bef-c2a4-72e9-a559-e2f203495b1a
+    driver: 01a23bef-c2a4-72e9-a559-e2eda6dad9d0
+    rating: supports
+    rationale: "the publish writes the field"
+  - option: 01a23bef-c2a4-72e9-a559-e2f203495b1a
+    driver: 01a23bef-c2a4-72e9-a559-e2ee83d63f2f
+    rating: supports
+    rationale: "the field lies under `.yard/`, outside the specification"
+  - option: 01a23bef-c2a4-72e9-a559-e2f203495b1a
+    driver: 01a23bef-c2a4-72e9-a559-e2efc950732e
+    rating: conflicts
+    rationale: "the publish rewrites the closed `yardlog.yaml`"
+consequences:
+  - key: 01a23bef-c2a4-72e9-a559-e2f37fb2b565
+    kind: obligation
+    statement: "A publish commit carries each `.yard/*/labels.yaml` that the publish wrote, beside `spec/labels.yaml` and `loft.lock.json`."
+  - key: 01a23bef-c2a4-72e9-a559-e2f4098bdb17
+    kind: benefit
+    statement: "Where `.yard/` is committed, an Assembly is traced to the labels it brought; where it is ignored, the specification holds no reference to an Assembly, and nothing needs cleaning."
+  - key: 01a23bef-c2a4-72e9-a559-e2f5d500e6dc
+    kind: risk
+    statement: "The next label's number is read from the labels files the tree holds, so removing an Assembly's folder from the tree lets a later publish give its number again."
+subjects:
+  - role: outcome
+    node: 01a23be9-04b6-7011-83c3-f7b2ec62aed8

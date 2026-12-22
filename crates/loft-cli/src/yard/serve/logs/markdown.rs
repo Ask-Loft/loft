@@ -13,14 +13,18 @@ use serde_json::Value;
 
 /// The Markdown fields of a stage's or a block's body, each with the field its HTML is given in:
 /// a note's, an approval's and a plan's Markdown, a question's context, a stage's goal, a
-/// decision's consequence, a task's detail and a `loft` block's note.
-const FIELDS: [(&str, &str); 6] = [
+/// decision's consequence, a task's detail, a `loft` block's note, and an aim, a thing an intent or
+/// an answer names and its reason.
+const FIELDS: [(&str, &str); 9] = [
     ("markdown", "html"),
     ("context", "contextHtml"),
     ("goal", "goalHtml"),
     ("consequence", "consequenceHtml"),
     ("detail", "detailHtml"),
     ("note", "noteHtml"),
+    ("aim", "aimHtml"),
+    ("what", "whatHtml"),
+    ("because", "becauseHtml"),
 ];
 
 fn options(autolink: bool) -> Options<'static> {
@@ -62,8 +66,11 @@ pub fn to_inline_html(markdown: &str) -> Option<String> {
 }
 
 /// Gives each Markdown field of every version of every block and stage in a read document its
-/// HTML beside it.
+/// HTML beside it, and the name of each spec node its Assembly gives.
 pub fn render_document(document: &mut Value) {
+    if let Some(nodes) = document.pointer_mut("/yardLog/assembly/nodes") {
+        render_names(nodes);
+    }
     let Some(stages) = document.get_mut("stages").and_then(Value::as_array_mut) else {
         return;
     };
@@ -89,15 +96,21 @@ fn render_record(record: &mut Value) {
     }
 }
 
-/// Renders each Markdown field of a body, each option's detail of a question and the names of a
+/// The lists of a body whose items hold Markdown fields: a question's options, the parts of an
+/// intent and those of a spec diff's answer.
+const LISTS: [&str; 6] = ["options", "aims", "keeps", "leavesOut", "answers", "open"];
+
+/// Renders each Markdown field of a body, those of the items of its lists and the names of a
 /// `loft` report.
 fn render_body(body: &mut Value) {
     render_fields(body);
     let Some(fields) = body.as_object_mut() else {
         return;
     };
-    if let Some(options) = fields.get_mut("options").and_then(Value::as_array_mut) {
-        options.iter_mut().for_each(render_fields);
+    for list in LISTS {
+        if let Some(items) = fields.get_mut(list).and_then(Value::as_array_mut) {
+            items.iter_mut().for_each(render_fields);
+        }
     }
     if let Some(report) = fields.get_mut("report") {
         render_names(report);
@@ -268,6 +281,38 @@ mod tests {
         );
         assert!(feature["criteria"][1].get("nameHtml").is_none());
         assert_eq!(feature["name"], "`loft merge-driver`");
+    }
+
+    #[test]
+    fn the_name_of_each_spec_node_an_assembly_gives_gets_its_html() {
+        let mut document = serde_json::json!({"stages": [], "yardLog": {"assembly": {
+            "nodes": [{"key": "k1", "kind": "criterion", "name": "It exits `0`."}]
+        }}});
+        render_document(&mut document);
+        let node = &document["yardLog"]["assembly"]["nodes"][0];
+        assert_eq!(node["nameHtml"], "It exits <code>0</code>.");
+        assert_eq!(node["name"], "It exits `0`.");
+    }
+
+    #[test]
+    fn each_point_of_an_intent_and_each_reason_gets_its_html() {
+        let mut document = serde_json::json!({"stages": [{"blocks": [{"version": {"body": {
+            "aims": [{"number": 1, "aim": "A `shelf`.", "because": "Books *fall*."}],
+            "keeps": [{"number": 2, "what": "The `floor`."}],
+            "open": [{"what": "The paint.", "because": "The room decides."}]
+        }}}]}]});
+        render_document(&mut document);
+        let body = &document["stages"][0]["blocks"][0]["version"]["body"];
+        assert_eq!(body["aims"][0]["aimHtml"], "<p>A <code>shelf</code>.</p>\n");
+        assert_eq!(
+            body["aims"][0]["becauseHtml"],
+            "<p>Books <em>fall</em>.</p>\n"
+        );
+        assert_eq!(
+            body["keeps"][0]["whatHtml"],
+            "<p>The <code>floor</code>.</p>\n"
+        );
+        assert_eq!(body["open"][0]["becauseHtml"], "<p>The room decides.</p>\n");
     }
 
     #[test]

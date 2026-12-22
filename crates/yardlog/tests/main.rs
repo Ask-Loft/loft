@@ -5,14 +5,11 @@ mod common;
 
 mod agents;
 mod answers;
-mod batch;
-mod batch_answer;
+mod assembly;
 mod block_kinds;
 mod boundaries;
+mod connected;
 mod files;
 mod merge;
-mod passport;
-mod position;
-mod session_records;
 mod task_change;
 mod write_blocks;

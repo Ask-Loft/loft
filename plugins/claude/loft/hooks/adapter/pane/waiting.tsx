@@ -1,13 +1,14 @@
 // What waits on the person, as the Yard page's panel shows it: every open submission, the oldest
 // first, each block it holds that still waits drawn ready to answer or decide. A question's options
 // are lettered cards that choose, its field beneath them takes the person's own words; an approval
-// or a plan has Approve, Reject and a field for the reason (the Feature "Keep the Yard page beside
-// the session").
+// or a plan has Approve, Reject and a field for the reason, and an Assembly's intent and spec diff
+// their points (the Feature "Keep the Yard page beside the session").
 
-import type { PaneBlock, YardPaneDrafts } from '../../../types'
+import type { PaneBlock, PaneView, YardPaneDrafts } from '../../../types'
 import { records, textOf as text } from '../../model'
 import { bodyOf, type Drawing } from './kit'
 import { letterOf } from './model'
+import { pointsOf } from './points'
 
 const KINDS: Record<string, string> = { question: 'Question', approval: 'Approval', plan: 'Plan' }
 
@@ -92,7 +93,7 @@ function field(drawing: Drawing, block: PaneBlock, kept: YardPaneDrafts, labels:
 }
 
 /** What a waiting block asks, and the controls that answer it. */
-function controls(drawing: Drawing, block: PaneBlock, kept: YardPaneDrafts) {
+function controls(drawing: Drawing, view: PaneView, block: PaneBlock, kept: YardPaneDrafts) {
   const { t, palette, acts } = drawing
   const { Box, Text, Button } = t
   const body = bodyOf(block)
@@ -112,6 +113,7 @@ function controls(drawing: Drawing, block: PaneBlock, kept: YardPaneDrafts) {
       </Text>
     ) : null,
     markdownOf(drawing, body.markdown),
+    markdownOf(drawing, pointsOf(block, view)),
     field(drawing, block, kept, { placeholder: 'A reason, to reject', submitLabel: 'Reject' }, words => acts.decide(block, false, words)),
     <Box flexDirection="row" gap={1}>
       <Button key={`approve-${block.key}`} label="Approve" variant="primary" onPress={() => acts.decide(block, true)} />
@@ -121,7 +123,7 @@ function controls(drawing: Drawing, block: PaneBlock, kept: YardPaneDrafts) {
 }
 
 /** A waiting block's card, outlined in the waiting color, with a bar of it at its left. */
-function askCard(drawing: Drawing, block: PaneBlock, kept: YardPaneDrafts) {
+function askCard(drawing: Drawing, view: PaneView, block: PaneBlock, kept: YardPaneDrafts) {
   const { t, palette } = drawing
   const { Box } = t
   return (
@@ -129,14 +131,14 @@ function askCard(drawing: Drawing, block: PaneBlock, kept: YardPaneDrafts) {
       <Box key={`wait-bar-${block.key}`} width={1} backgroundColor={palette.wait} />
       <Box flexDirection="column" flexGrow={1} flexShrink={1} paddingX={1} gap={1}>
         {cardHead(drawing, block)}
-        {controls(drawing, block, kept)}
+        {controls(drawing, view, block, kept)}
       </Box>
     </Box>
   )
 }
 
 /** What waits on the person: a title that counts it, then each block, the oldest submission first. */
-export function whatWaits(drawing: Drawing, blocks: readonly PaneBlock[], kept: YardPaneDrafts) {
+export function whatWaits(drawing: Drawing, view: PaneView, blocks: readonly PaneBlock[], kept: YardPaneDrafts) {
   const { Box, Text } = drawing.t
   const n = blocks.length
   return (
@@ -144,7 +146,7 @@ export function whatWaits(drawing: Drawing, blocks: readonly PaneBlock[], kept: 
       <Box key="waiting-title">
         <Text color={drawing.palette.ink} size="heading" weight="semibold">{`${n} ${n === 1 ? 'block waits' : 'blocks wait'} on you`}</Text>
       </Box>
-      {blocks.map(each => askCard(drawing, each, kept))}
+      {blocks.map(each => askCard(drawing, view, each, kept))}
     </Box>
   )
 }

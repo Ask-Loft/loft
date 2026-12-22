@@ -2,6 +2,8 @@
 //! frontmatter holds its name and description alone, which names the tools the Loft mod registers
 //! and no other, and which teaches the habits that make Yard Log worth reading.
 
+mod planning;
+
 use std::collections::BTreeSet;
 use std::fs;
 
@@ -199,7 +201,7 @@ fn the_yard_skill_names_each_tool_the_mod_registers_and_no_other() {
         .find_map(|line| line.strip_prefix("export type ToolName = "))
         .unwrap_or_else(|| panic!("{TOOLS} declares no ToolName"));
     let registered = tool_names(declared);
-    assert_eq!(registered.len(), 6, "{registered:?}");
+    assert_eq!(registered.len(), 7, "{registered:?}");
     let text = skill();
     assert_eq!(tool_names(&text), registered);
     for name in &registered {
@@ -289,6 +291,15 @@ fn the_yard_skill_tells_the_agent_to_change_each_task_s_state_as_its_work_starts
 }
 
 #[test]
+fn the_yard_skill_says_to_put_no_agent_id_in_a_delegated_worker_s_brief() {
+    says(&[
+        "Put no agent id in the brief",
+        "the host gives the worker its id only as it starts",
+        "the worker's tokens count toward none of its tasks",
+    ]);
+}
+
+#[test]
 fn the_yard_skill_tells_the_agent_to_give_the_type_fix_to_a_task_that_corrects_work_at_the_person_s_request()
  {
     says(&[
@@ -313,46 +324,8 @@ fn the_yard_skill_tells_the_agent_to_send_a_decision_point_s_questions_together_
 fn the_yard_skill_tells_the_agent_to_write_what_each_stage_produced_in_markdown() {
     says(&[
         "When a stage ends, write a note of what it produced",
-        "Write the note in Markdown, with a table where things are compared and a `mermaid` diagram",
-    ]);
-}
-
-#[test]
-fn the_yard_skill_tells_the_agent_to_have_the_person_approve_a_spec_change_before_it_is_committed()
-{
-    says(&[
-        "send an `approval` of the change right after its `spec-change` block, in the same stage",
-        "revise `spec/` without committing it, then record a new `spec-change` block and send a new approval right after it",
-        "Commit `spec/` once the person approves the change, and not before",
-    ]);
-}
-
-#[test]
-fn the_yard_skill_tells_the_agent_to_plan_the_build_in_plan_mode_once_the_spec_change_is_approved()
-{
-    says(&[
-        "Once the person has approved a change to `spec/` and it is committed, call `EnterPlanMode` before you write any code of the build",
-        "present the build as a plan with `ExitPlanMode`, worked out from the specification the person approved",
-        "The build begins only once the person approves that plan",
-        "revise in plan mode with their reason",
-    ]);
-}
-
-#[test]
-fn the_yard_skill_tells_the_agent_to_wait_on_a_plan_the_host_ended_before_the_person_decided_it() {
-    says(&[
-        "Where the host ends `ExitPlanMode` before the person decided the plan",
-        "wait with `yard_wait` on the submission its result names",
-    ]);
-}
-
-#[test]
-fn the_yard_skill_tells_the_agent_to_plan_again_only_the_steps_a_later_requirement_change_touches()
-{
-    says(&[
-        "commit the change to `spec/` and record its `spec-change` view before you write any code that meets it",
-        "present with `ExitPlanMode` only the steps whose criteria the change touches",
-        "The steps of the approved plan that the change leaves untouched stand, and are not presented again",
+        "Write the note in Markdown, with a table where things are compared and a `mermaid` diagram wherever it describes states, a flow or a structure",
+        "Write nothing the diagram already says. Do the same in an approval and in a plan.",
     ]);
 }
 
@@ -452,16 +425,6 @@ fn the_yard_skill_s_description_limits_it_to_a_repository_that_uses_loft() {
             "the description omits: {limit}"
         );
     }
-}
-
-#[test]
-fn the_yard_skill_tells_the_agent_to_plan_at_the_start_of_each_branch_that_builds() {
-    says(&[
-        "When work that builds a change begins on a branch, each wave's branch included, plan the branch's work before you write any of its code",
-        "Where the specification changes first, that plan is the build's plan, once the change is approved and committed",
-        "A session that resumes or continues a branch whose plan is approved goes on with that plan",
-        "At the start of a branch that builds a change, call `EnterPlanMode` before its first code",
-    ]);
 }
 
 #[test]

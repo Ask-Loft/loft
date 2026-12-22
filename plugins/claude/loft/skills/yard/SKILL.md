@@ -53,8 +53,8 @@ block that an open submission holds cannot change: withdraw the submission first
   Never set `planMode`: the adapter sets it on a plan presented through the host's plan mode.
 - `decision`: `title`, `consequence`, and the `question` it settles, by the question's id.
 - `task`: `title`, `state` (`open`, `active`, `done` or `dropped`), `detail` and `type`
-  (`regular`, the default, or `fix`), with optional `assignee`: an agent's `host` and `session`,
-  plus `agent` and `agentType` for a subagent.
+  (`regular`, the default, or `fix`), a `reason` only where it is dropped, and an optional
+  `assignee`: an agent's `host` and `session`, plus `agent` and `agentType` for a subagent.
 - `loft`: a `view` of the branch's Loft specification (`spec-change`, `decision`, `trace`,
   `findings` or `publish`) and an optional `note`, in Markdown with no raw HTML. `loft` runs the
   view and keeps its report, as [`references/specification.md`](references/specification.md) says.
@@ -111,7 +111,7 @@ as the moment it is written. Write `task` blocks yourself, or use the task mirro
 by the host adaptation where it is available.
 
 Either way, mark a task `active` in a write before its work starts. As soon as its work ends, mark
-it `done`, or `dropped` with a reason in its `detail`. Different tasks can be active in parallel,
+it `done`, or `dropped` with its `reason`. Different tasks can be active in parallel,
 including tasks executed by different agents within one stage. Update each task when its own
 work ends, independently of the others. An agent's end alone does not prove its task complete:
 unfinished execution returns to `open`, retaining its assignee for review or reassignment. An
@@ -182,7 +182,9 @@ what to change. Withdraw a submission that the work has overtaken rather than le
 
 When a stage ends, write a note of what it produced: what was built or found, what it means for
 the next step, and anything left open. Write the note in Markdown, with a table where things are
-compared and a `mermaid` diagram where a flow or a structure is clearer drawn than told. Use a
+compared and a `mermaid` diagram wherever it describes states, a flow or a structure:
+`stateDiagram-v2` for states, `flowchart` for flows and structures, `sequenceDiagram` for who calls
+whom. Write nothing the diagram already says. Do the same in an approval and in a plan. Use a
 tone where it helps the reader: `success` for a result, `warning` for a risk.
 
 ## Record each choice as a decision
@@ -240,7 +242,7 @@ Task capture is attempted before the native task call returns, in the same order
 Yard captures. A new task uses the stage selected before its native creation runs. Waiting for
 a question or plan decision leaves later captures free to run.
 
-You reach it through six tools:
+You reach it through seven tools:
 
 | Tool | What it does |
 | --- | --- |
@@ -250,9 +252,13 @@ You reach it through six tools:
 | `mcp__loft__yard_withdraw` | Withdraws a `submission` that no longer needs answers. |
 | `mcp__loft__yard_close` | Closes Yard Log once the branch's work is finished. |
 | `mcp__loft__yard_published` | On the base branch, records the publish that followed a merge in the Yard Log of the `branch` the merge brought in, with an optional `note` in Markdown. |
+| `mcp__loft__yard_assembly` | Acts on the branch's Assembly: the `action` `start` starts one, with an optional `name`; `back` sends it back to an earlier station, `to`, with the person's `reason`; `pause` pauses it, with the person's `reason` where they gave one; and `resume` resumes the person's pause, as the `assembly` skill describes. A `loft` older than the plugin may not offer it. |
 
 The tools run for your host, session and optional subagent. Do not supply another agent's
-identity or write answers or outcomes on the person's behalf.
+identity or write answers or outcomes on the person's behalf. A subagent that has none of these
+tools writes with `loft yard` in the shell. A command of it that names another agent than the one
+that runs it, or none, is refused with the `--agent` and `--agent-type` to run it with, so give
+such a subagent no id of your own making.
 
 Each tool takes an optional `tree`, a directory of the worktree whose Yard Log it reaches in place
 of your working tree: name it to open a stage in another worktree, and to close that worktree's
@@ -262,10 +268,12 @@ Yard Log or record a publish in it.
 submission is withdrawn, or Yard Log is closed.
 
 A question you ask with `AskUserQuestion` reaches Yard Log as well, and is answered in either
-place in the same way. It goes to your own active stage, or, where you have none, to a stage
-titled "Asked in the session" that the plugin opens for you. Its blocks take ids made from the
-tool call's id, such as `ask-toolu-01abc-1`; read Yard Log to find them when a decision names the
-question.
+place in the same way. It goes to your working stage, the one your tasks are mirrored into below,
+so that a subagent working a task assigned to it asks in that task's stage. Where you have no
+working stage, it goes to a stage titled "Asked in the session" that the plugin opens for you, at
+the station of the Assembly's current cycle on an Assembly's branch. Its blocks take ids made
+from the tool call's id, such as `ask-toolu-01abc-1`; read Yard Log to find them when a decision
+names the question.
 
 The tasks you create with `TaskCreate` are mirrored as `task` blocks of your working stage, the
 one your briefing names: the stage of your active assigned tasks, else your own active stage,

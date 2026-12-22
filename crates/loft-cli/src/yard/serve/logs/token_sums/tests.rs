@@ -97,18 +97,85 @@ fn the_four_counts_in_all_are_summed_over_every_totals_file() {
 }
 
 #[test]
-fn each_stage_has_its_counts_and_its_subagents_within_them_and_those_under_no_stage_apart() {
-    let sums = sums(&two_sessions(), &[]);
+fn each_stage_has_its_counts_and_each_subagent_s_within_them_and_those_under_no_stage_apart() {
+    let mut files = two_sessions();
+    let another = with(
+        counts(5, 0, 0, 1),
+        json!({ "agent": "a2", "type": "Explore" }),
+    );
+    files[0]["stages"][0]["agents"]
+        .as_array_mut()
+        .unwrap()
+        .push(another);
+    let sums = sums(&files, &[]);
     assert_eq!(
         sums["stages"],
         json!([{
             "stage": "shape",
             "tokens": counts(81, 1002, 13, 49),
-            "agents": [{ "type": "Explore", "tokens": counts(30, 100, 0, 10) }],
+            "agents": [
+                { "session": "s1", "agent": "a1", "type": "Explore", "tokens": counts(30, 100, 0, 10) },
+                { "session": "s1", "agent": "a2", "type": "Explore", "tokens": counts(5, 0, 0, 1) },
+            ],
         }])
     );
     // The second session keeps nothing under no stage: a measured zero of each counter.
     assert_eq!(sums["noStage"], counts(20, 0, 0, 5));
+}
+
+#[test]
+fn what_the_sessions_spent_before_is_summed_apart_for_each_agent_and_added_to_no_other_sum() {
+    let mut files = two_sessions();
+    let main = with(
+        counts(50, 1, 1, 1),
+        json!({ "agent": "main", "model": "opus" }),
+    );
+    let sub = with(
+        counts(20, 1, 1, 1),
+        json!({ "agent": "a9", "type": "Explore", "model": "haiku" }),
+    );
+    files[0]["before"] = json!([main, sub]);
+    files[1]["before"] = json!([with(
+        counts(4, 0, 0, 1),
+        json!({ "agent": "main", "model": "opus" })
+    )]);
+    let plain = sums(&two_sessions(), &[]);
+    let summed = sums(&files, &[]);
+    for name in [
+        "all",
+        "noStage",
+        "stages",
+        "agents",
+        "agentsApart",
+        "sessions",
+        "submissions",
+    ] {
+        assert_eq!(summed[name], plain[name], "{name}");
+    }
+    assert_eq!(summed["partial"], false);
+    let before = summed["before"].as_array().unwrap();
+    assert_eq!(before.len(), 2, "{before:?}");
+    assert_eq!(before[0]["agent"], "main");
+    assert_eq!(before[0]["tokens"], counts(54, 1, 1, 2));
+    assert_eq!(before[1]["agent"], "a9");
+    assert_eq!(before[1]["session"], "s1");
+    assert_eq!(before[1]["type"], "Explore");
+    assert_eq!(before[1]["model"], "haiku");
+    assert_eq!(plain["before"], json!([]));
+}
+
+#[test]
+fn the_requests_not_counted_are_summed_and_make_the_sums_partial() {
+    let mut files = two_sessions();
+    files[0]["notCounted"] = json!(3);
+    files[1]["notCounted"] = json!(2);
+    let summed = sums(&files, &[]);
+    assert_eq!(summed["notCounted"], 5);
+    assert_eq!(summed["partial"], true);
+    assert_eq!(summed["all"], counts(101, 1002, 13, 54));
+    let plain = sums(&two_sessions(), &[]);
+    assert_eq!(plain["notCounted"], 0);
+    assert_eq!(plain["partial"], false);
 }
 
 #[test]
@@ -130,8 +197,10 @@ fn the_main_agent_and_each_type_of_subagent_have_their_counts_for_each_model() {
     assert_eq!(
         sums["agents"],
         json!([
-            { "who": "main agent", "model": "opus", "tokens": counts(71, 902, 13, 44) },
-            { "who": "Explore", "model": "haiku", "tokens": counts(30, 100, 0, 10) },
+            { "who": "main agent", "model": "opus", "provider": "unknown",
+              "tokens": counts(71, 902, 13, 44), "others": {} },
+            { "who": "Explore", "model": "haiku", "provider": "unknown",
+              "tokens": counts(30, 100, 0, 10), "others": {} },
         ])
     );
 }
@@ -168,7 +237,12 @@ fn with_no_totals_file_nothing_is_counted() {
 #[test]
 fn a_zero_cache_write_is_summed_as_its_totals_file_gives_it_whatever_the_host_or_format() {
     for host in ["codex", "claude-code"] {
-        for format in [None, Some("yardtokens/1"), Some("yardtokens/2")] {
+        for format in [
+            None,
+            Some("yardtokens/1"),
+            Some("yardtokens/2"),
+            Some("yardtokens/3"),
+        ] {
             let mut file = codex_totals();
             file["host"] = json!(host);
             if let Some(format) = format {
@@ -186,7 +260,7 @@ fn a_zero_cache_write_is_summed_as_its_totals_file_gives_it_whatever_the_host_or
 #[test]
 fn a_totals_file_of_a_newer_format_is_left_out_of_the_sums_and_makes_them_partial() {
     let mut newer = other("two", &counts(5, 0, 0, 1));
-    newer["format"] = json!("yardtokens/3");
+    newer["format"] = json!("yardtokens/4");
     let sums = sums(&[other("one", &counts(2, 0, 0, 3)), newer], &[]);
     assert_eq!(sums["all"]["input"], 2);
     assert_eq!(sums["all"]["output"], 3);

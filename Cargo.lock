@@ -811,6 +811,7 @@ dependencies = [
  "proc-macro2",
  "protobuf",
  "scip",
+ "software-plant",
  "syn 2.0.119",
 ]
 

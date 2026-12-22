@@ -1,6 +1,8 @@
 // What the page keeps in this browser, and only here: the order of the stages, the view chosen,
-// whether the sidebar is folded, the sizes the person dragged, the revision of each Yard Log's last visit, and the answers chosen and not sent. Storage may be
-// missing or refuse, as in a private window; the page then works with what it holds in memory.
+// whether the sidebar is folded and the graph's key open, which folds of the sidebar's list the
+// person opened, the sizes the person dragged, the revision of each Yard Log's last visit, and the
+// answers chosen and not sent. Storage may be missing or refuse, as in a private window; the page
+// then works with what it holds in memory.
 
 const PREFIX = 'yard.';
 
@@ -80,18 +82,44 @@ export function setJson(name, value) {
   set(name, value === null || value === undefined ? null : JSON.stringify(value));
 }
 
+/**
+ * Whether the person opened the fold `key` of the folds kept under `name`, each folded by default.
+ * @param {string} name
+ * @param {string} key
+ */
+export function isOpen(name, key) {
+  return Boolean(getJson(name, {})[key]);
+}
+
+/**
+ * Keeps whether the fold `key` of the folds under `name` is open; only the open ones take room.
+ * @param {string} name
+ * @param {string} key
+ * @param {boolean} open
+ */
+export function keepOpen(name, key, open) {
+  if (isOpen(name, key) === open) return;
+  const kept = { ...getJson(name, {}) };
+  if (open) kept[key] = true;
+  else delete kept[key];
+  setJson(name, Object.keys(kept).length ? kept : null);
+}
+
 /** The order of the stages: `newest` first unless the person chose `oldest`. */
 export function order() {
   return get('order') === 'oldest' ? 'oldest' : 'newest';
 }
 
 /**
- * The view of Yard Log: the `timeline` unless the person chose the `gantt` chart, the `tokens` or
- * the `consultation`.
- * @returns {'timeline' | 'gantt' | 'tokens' | 'consultation'}
+ * The view of the Yard Log shown: the `timeline` unless the person chose the `gantt` chart, the
+ * `tokens` or the `consultation`, or the `graph`, which is an Assembly's alone: a plain Yard Log
+ * shows its timeline where the person chose the graph last.
+ * @param {boolean} [isAssembly]
+ * @returns {'timeline' | 'graph' | 'gantt' | 'tokens' | 'consultation'}
  */
-export function view() {
+export function view(isAssembly = false) {
   const chosen = get('view');
+  if (chosen === 'graph') return isAssembly ? chosen : 'timeline';
   return chosen === 'gantt' || chosen === 'tokens' || chosen === 'consultation' ? chosen : 'timeline';
 }
 

@@ -46,6 +46,7 @@ jobs:
       - run: scripts/shear.sh install
       - run: scripts/shear.sh
       - run: cargo nextest run --workspace
+      - run: cargo nextest run --workspace --profile unused-exports-contract --run-ignored only
       - run: cargo doc --workspace --no-deps --document-private-items
       - run: python3 -m unittest discover -s scripts/agent-review
       - run: cargo run -q -p loft-cli -- fmt --check

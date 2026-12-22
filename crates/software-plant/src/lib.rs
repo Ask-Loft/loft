@@ -7,6 +7,7 @@
 //! This crate is test equipment: it is never published and never a dependency of a published
 //! crate.
 
+pub mod analyzer;
 pub mod browser;
 pub mod clock;
 #[cfg(unix)]
@@ -21,6 +22,7 @@ pub mod remote;
 pub mod toolchain;
 pub mod yard_server;
 
+pub use analyzer::{AnalyzerScenario, InstalledAnalyzer};
 pub use browser::{BrowserScenario, InstalledBrowser};
 pub use clock::Clock;
 pub use collector::Collector;

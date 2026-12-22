@@ -144,10 +144,11 @@ a commit that changes them beside other files.
   (`~/.yard/` unless `LOFT_YARD_HOME` names an absolute directory) holds the shared server's
   `server.json`, server and lifecycle locks, stop requests, pause, startup records, diagnostic
   history, served trees and control token. It also keeps events, heartbeats, read revisions,
-  continuations, each session's worktrees and main agent directory so work follows a stage to
-  another worktree. Under `claude/` it stores handoffs, permission modes and each agent's last
-  answer to whether `spec/` holds a change. In connected mode it holds the outbox, `outbox/` with
-  `outbox/dead/`, and the flush's `flush.json` and `flush.lock`.
+  continuations, the sessions that asked for Yard where `loft.yard` is `request`, each session's
+  worktrees and main agent directory so work follows a stage to another worktree. Under `claude/`
+  it stores handoffs, permission modes and each agent's last answer to whether `spec/` holds a
+  change. In connected mode it holds the outbox, `outbox/` with `outbox/dead/`, and the flush's
+  `flush.json` and `flush.lock`.
 - `scripts/yard-dogfood.sh` runs this worktree's `loft` and plugins beside the installed ones:
   `claude` and `codex` start a session on them, and `desktop <project>` (`--undo` to reverse)
   switches one project's Claude Code sessions, Claude Desktop's included, through
@@ -208,7 +209,7 @@ text goes to standard error only.
   of the host's own. Change those sources and run `scripts/package-skill.sh`; never edit the plugin
   package by hand. `loft skill package` composes each plugin's `skills/yard/`, the shared `SKILL.md`
   followed by the adaptation with the references beside it, and refuses a package whose `SKILL.md`
-  and references do not link one to one. `crates/loft-cli/tests/yard/agents/skill.rs` and
+  and references do not link one to one. `crates/loft-cli/tests/yard/agents/skill/` and
   `yard/codex/skill.rs` hold it to that composition, its `SKILL.md` to at most 500 lines, to naming
   exactly the adapter's tools and to each habit its Feature states. Only hosts with a Yard adapter
   receive a Yard package; `loft skill install` continues to install the specification skill alone.

@@ -5,7 +5,7 @@
 use std::fs;
 
 use serde_json::Value;
-use yardlog::connected::batch::git_record;
+use yardlog::codec::connected::batch::git_record;
 use yardlog::record::keys::VersionKey;
 
 use super::saved::{HEAD, MERGE_BASE, MOVED, Standing, git_yaml, scenario};

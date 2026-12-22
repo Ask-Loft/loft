@@ -60,7 +60,7 @@ fn a_stretch_of_plan_mode_reaches_yard_server_with_the_next_write_as_the_folder_
         (&json!("activity"), &json!("s1"))
     );
     let folder = fs::read(yard.folder(BRANCH).join("activity/s1.yaml")).unwrap();
-    let expected = yardlog::connected::batch::session_record(
+    let expected = yardlog::codec::connected::batch::session_record(
         YardLogKey::mint(),
         "s1",
         "activity",
@@ -198,7 +198,7 @@ fn a_totals_file_loft_yard_upgrade_rewrites_reaches_yard_server_and_a_second_run
         (&tokens["kind"], &tokens["session"]),
         (&json!("tokens"), &json!("s2"))
     );
-    assert_eq!(tokens["version"]["contents"]["format"], "yardtokens/2");
+    assert_eq!(tokens["version"]["contents"]["format"], "yardtokens/3");
 }
 
 #[test]
@@ -219,7 +219,7 @@ fn loft_yard_upgrade_sends_only_the_totals_files_of_the_branch_the_worktree_is_o
     for branch in ["feat/parent", "feat/child"] {
         let text = fs::read_to_string(yard.folder(branch).join("tokens/s2.yaml")).unwrap();
         assert!(
-            text.starts_with("format: yardtokens/2\n"),
+            text.starts_with("format: yardtokens/3\n"),
             "{branch}: {text}"
         );
     }

@@ -6,7 +6,9 @@
 use std::collections::BTreeSet;
 
 use yardlog::YardLog;
-use yardlog::connected::batch::{fits_alone, git_record, record, root_record, session_record};
+use yardlog::codec::connected::batch::{
+    fits_alone, git_record, record, root_record, session_record,
+};
 use yardlog::record::keys::{VersionKey, YardLogKey};
 
 use crate::outbox::Outbox;

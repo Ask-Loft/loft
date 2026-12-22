@@ -26,7 +26,9 @@ add have keys and no labels until then.
 - `scripts/shear.sh` holds each crate to the dependencies it uses. An unused one is removed, never
   ignored.
 - `cargo run -p plant-unused-exports` reports each item an internal crate exports and no code
-  uses; it needs the rust-analyzer that `rust-toolchain.toml` installs.
+  uses; it needs the rust-analyzer that `rust-toolchain.toml` installs. Its tests put a
+  rust-analyzer simulator in its place, and only its contract suite's real half, which a test run
+  leaves out unless asked and CI and the gate run, needs rust-analyzer itself.
 - `cargo run -p plant-branch-rules` holds a branch's commits to the rules of the history: a
   commit of `spec/` changes nothing else and comes before the branch's code, a rewrite of v1's
   reference outputs is committed alone, and only a release adds an entry to `CHANGELOG.md`. Each
@@ -87,7 +89,11 @@ Two suites run on demand only. The Yard page's browser suite needs
 `npx playwright install chromium` first:
 `cargo nextest run -p loft-cli --run-ignored only -E 'test(/yard::page::browser::/)'`. The native
 Codex contract needs Codex 0.164.0 and Python 3, and uses a loopback model fixture with no API
-account: `cargo nextest run -p loft-cli --run-ignored only -E 'test(real_codex_hooks)'`.
+account: `cargo nextest run -p loft-cli --run-ignored only -E 'test(real_codex_hooks)'`. A test
+run also leaves out the real half of the rust-analyzer simulator's contract, which needs the
+`rust-analyzer` component and indexes a small workspace for each platform; CI's `rust` job and
+the gate run it, over the workspace's build, as
+`cargo nextest run --workspace --profile unused-exports-contract --run-ignored only`.
 
 ## Working on Yard
 

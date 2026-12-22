@@ -60,7 +60,7 @@ fn filled(endpoint: &str, count: usize) -> (Outbox, Fresh) {
         );
         fs::write(
             dir.join(format!("{key}.json")),
-            yardlog::connected::entry::write(endpoint, &record),
+            yardlog::codec::connected::entry::write(endpoint, &record),
         )
         .unwrap();
     }
@@ -298,7 +298,7 @@ fn put(mode: &super::Mode, endpoint: &str, key: &str, format: &str) {
     fs::create_dir_all(dir).unwrap();
     let record = format!(r#"{{"record":"version","version":{{"key":"{key}"}}}}"#);
     let mut entry: serde_json::Value =
-        serde_json::from_str(&yardlog::connected::entry::write(endpoint, &record)).unwrap();
+        serde_json::from_str(&yardlog::codec::connected::entry::write(endpoint, &record)).unwrap();
     entry["format"] = serde_json::json!(format);
     fs::write(dir.join(format!("{key}.json")), entry.to_string()).unwrap();
 }

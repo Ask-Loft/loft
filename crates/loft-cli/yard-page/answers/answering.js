@@ -1,60 +1,71 @@
 // An open submission as the person answers it: each question's options to choose from, with the
 // recommended ones marked and the person's own words where the question allows them; a way to
 // accept the recommendations; sending every answer at once, offered only once each question
-// has one; and approving or rejecting each approval or plan, a rejection with its reason.
-// What the person chose and has not sent is kept in this browser only.
+// has one, beside the count of the questions answered; and approving or rejecting each approval
+// or plan, a rejection with its reason. What the person chose and has not sent is kept in this
+// browser only.
 
 import * as api from './api.js';
-import { h, html, markdown } from '../dom.js';
-import { when, who } from '../format.js';
+import { h, html } from '../dom.js';
+import { when } from '../format.js';
+import { actor } from '../agents.js';
 import { getJson, setJson } from '../prefs.js';
-import { chosenState, letter, optionCard, optionGrid, questionHead } from './question-card.js';
-import {
-  PLAN_APPROVAL,
-  acceptRecommendations,
-  answerOf,
-  choose,
-  chooseOwnWords,
-  clear,
-  isAnswered,
-  readyToSend,
-  say,
-  toSend,
-  verdictToSend,
-} from './answers.js';
+import { change, draftOf, follow, keep, prefixOf, questionForm } from './question-form.js';
+import { PLAN_APPROVAL, acceptRecommendations, answeredCount, readyToSend, toSend, verdictToSend } from './answers.js';
 
 /**
- * @typedef {{ tree: string, branch: string, refresh: () => void, notify: (text: string) => void }} Where
+ * @typedef {{ tree: string, branch: string, refresh: () => void, notify: (text: string) => void,
+ *   show?: (blockKey: string) => void }} Where `show` draws the page where it answers the block
+ *   `blockKey` in place, as an Assembly's record at the block's station.
  */
 
-/** @param {string} key */
-function draftOf(key) {
-  return getJson(`draft.${key}`, {});
-}
-
 /**
- * @param {string} key
- * @param {object} draft
- */
-function keep(key, draft) {
-  setJson(`draft.${key}`, Object.keys(draft).length ? draft : null);
-}
-
-/**
- * The panel of an open submission and the blocks it waits on.
+ * The panel of an open submission and the blocks it waits on, with the stations a rejection of
+ * each of an Assembly's blocks may send it to, by the block's key.
  * @param {import('../activity/yard-log.js').Submission} submission
  * @param {import('../activity/yard-log.js').Block[]} waiting
  * @param {Where} where
+ * @param {Map<string, { id: string, title: string }[]>} [stations]
  */
-export function submissionPanel(submission, waiting, where) {
+export function submissionPanel(submission, waiting, where, stations = new Map()) {
   const questions = waiting.filter((block) => block.kind === 'question');
-  const message = h('p', { class: 'send-message', role: 'status', 'aria-live': 'polite' });
-  const send = h('button', { type: 'button', class: 'primary', id: `send-${submission.key}` }, 'Send answers');
+  return h(
+    'section',
+    { class: 'submission', id: `submission-${submission.key}`, dataset: { key: submission.key } },
+    h(
+      'header',
+      { class: 'submission-head' },
+      h('p', { class: 'sent' }, 'Sent by ', h('span', { class: 'who' }, actor(submission.agent ?? submission.sent?.by)), ' at ', h('time', { datetime: submission.sent?.at }, when(submission.sent?.at))),
+    ),
+    waiting.map((block) => block.kind === 'question'
+      ? questionForm(block, submission.key, 'panel')
+      : decisionForm(block, where, stations.get(block.key) ?? [])),
+    questions.length ? sendRow(submission, questions, where, 'panel') : null,
+  );
+}
+
+/**
+ * The control that sends every answer of a submission whose questions are `questions`, offered
+ * only once each has an answer, the recommendations' too, and beside them the count of the
+ * questions answered and, where the agent that sent it runs in Claude Code, that the person can
+ * also answer in the chat; beneath, what came of the send.
+ * @param {import('../activity/yard-log.js').Submission} submission
+ * @param {import('../activity/yard-log.js').Block[]} questions
+ * @param {Where} where
+ * @param {import('./question-form.js').Scope} scope
+ */
+export function sendRow(submission, questions, where, scope) {
+  const message = messageLine();
+  const send = h('button', { type: 'button', class: 'primary', id: `${prefixOf(scope)}send-${submission.key}` }, 'Send answers');
+  const tally = h('p', { class: 'send-count' });
+  const chat = submission.agent?.host === 'claude-code' ? ' · You can also answer in the chat.' : '';
   const update = () => {
     const draft = draftOf(submission.key);
     const ready = readyToSend(draft, questions);
     send.toggleAttribute('disabled', !ready);
     send.title = ready ? '' : 'Answer each question to send';
+    const { answered, asked } = answeredCount(draft, questions);
+    tally.textContent = `${answered} of ${asked} answered${chat}`;
   };
   send.addEventListener('click', async () => {
     const draft = draftOf(submission.key);
@@ -68,50 +79,33 @@ export function submissionPanel(submission, waiting, where) {
     where.notify(message.textContent);
     where.refresh();
   });
-  const recommended = questions.some((block) => block.version.body.options.some((option) => option.recommended));
-  const panel = h(
-    'section',
-    { class: 'submission', id: `submission-${submission.key}`, dataset: { key: submission.key } },
-    h(
-      'header',
-      { class: 'submission-head' },
-      h('p', { class: 'sent' }, 'Sent by ', h('span', { class: 'who' }, who(submission.agent ?? submission.sent?.by)), ' at ', h('time', { datetime: submission.sent?.at }, when(submission.sent?.at))),
-    ),
-    waiting.map((block) => block.kind === 'question'
-      ? questionForm(block, submission.key, update)
-      : decisionForm(block, where)),
-    questions.length
-      ? h(
-          'div',
-          { class: 'send-row' },
-          recommended
-            ? h(
-                'button',
-                {
-                  type: 'button',
-                  class: 'secondary',
-                  onclick: () => {
-                    keep(submission.key, acceptRecommendations(draftOf(submission.key), questions));
-                    where.refresh();
-                  },
-                },
-                'Accept the recommendations',
-              )
-            : null,
-          send,
-        )
-      : null,
-    message,
-  );
+  const recommended = questions.some((block) => block.version.body.options.some((/** @type {any} */ option) => option.recommended));
+  const accept = recommended
+    ? h(
+        'button',
+        {
+          type: 'button',
+          class: 'secondary',
+          onclick: () => {
+            change(submission.key, acceptRecommendations(draftOf(submission.key), questions));
+            where.refresh();
+          },
+        },
+        'Accept the recommendations',
+      )
+    : null;
   update();
-  return panel;
+  const asked = questions.map((block) => `${block.key}@${block.version.number}`).join(' ');
+  const row = h('div', { class: 'send-block', dataset: { questions: asked } }, h('div', { class: 'send-row' }, send, accept, tally), message);
+  follow(scope, row, submission.key, update);
+  return row;
 }
 
 /**
  * Whether the page server recorded a send: what it did not record stays to be sent again.
  * @param {{ status: number, body: any }} reply
  */
-function isRecorded(reply) {
+export function isRecorded(reply) {
   return ['answered', 'answered elsewhere'].includes(reply.body?.outcome);
 }
 
@@ -126,155 +120,111 @@ export function sentWords(reply) {
     const where = (body.elsewhere ?? []).map((block) => `${block.id} ${block.channel === 'terminal' ? 'in the terminal' : 'on the page'}`);
     return `Sent. ${where.length ? `Answered elsewhere first, so the first answer is kept: ${where.join(', ')}.` : ''}`.trim();
   }
-  const errors = (body.errors ?? []).map((error) => error.message).join(' ');
+  return notSentWords(reply);
+}
+
+/**
+ * What the page says of a request the page server did not record: its errors, else its status.
+ * @param {{ status: number, body: any }} reply
+ */
+export function notSentWords(reply) {
+  const errors = (reply.body?.errors ?? []).map((/** @type {any} */ error) => error.message).join(' ');
   return `Not sent: ${errors || `the page server answered ${reply.status}`}.`;
 }
 
 /**
- * What a question's head says of the person's choice: the letters of the options chosen, the own
- * words' letter after the options', or that nothing is chosen yet.
- * @param {any} body
- * @param {import('./answers.js').Answer} answer
+ * A line of a form that says what came of its request, for as long as the form stays on the page.
  */
-function stateOf(body, answer) {
-  const letters = body.options.flatMap((/** @type {any} */ option, /** @type {number} */ index) => (answer.labels.includes(option.label) ? [letter(index)] : []));
-  if (answer.ownWordsSelected) letters.push(letter(body.options.length));
-  return letters;
+export function messageLine() {
+  return h('p', { class: 'send-message', role: 'status', 'aria-live': 'polite', from: 'the form' });
 }
 
 /**
- * A question as the person answers it: its card, whose options are lettered cards to choose,
- * the person's own words the last of them, with a way to clear the choice.
+ * Where a rejection of an Assembly's block sends it: the block's station, chosen, where the
+ * Assembly stays and the agent revises the block, or a station before it; none for a plain Yard
+ * Log's block.
  * @param {import('../activity/yard-log.js').Block} block
- * @param {string} key the submission's key
- * @param {() => void} update
+ * @param {{ id: string, title: string }[]} choices
+ * @param {string} [prefix] the prefix of its id, unique on the page
+ * @returns {HTMLSelectElement | null}
  */
-function questionForm(block, key, update) {
-  const body = block.version.body;
-  const draft = draftOf(key);
-  const answer = answerOf(draft, block.key);
-  const type = body.multiple ? 'checkbox' : 'radio';
-  const name = `answer-${block.id}`;
-  const letters = stateOf(body, answer);
-  const clearing = /** @type {HTMLButtonElement} */ (
-    h('button', { type: 'button', class: 'clear-choice', disabled: !letters.length, onclick: () => { keep(key, clear(draftOf(key), block)); sync(); } }, 'Clear')
+export function stationPicker(block, choices, prefix = '') {
+  if (!choices.length) return null;
+  const own = choices.length - 1;
+  const picker = /** @type {HTMLSelectElement} */ (
+    h(
+      'select',
+      { id: `${prefix}station-${block.id}` },
+      choices.map((choice, at) => h(
+        'option',
+        { value: choice.id, selected: at === own },
+        at === own ? `Stay at ${choice.title}` : `Back to ${choice.title}`,
+      )),
+    )
   );
-  const head = questionHead(body.header, chosenState(letters), letters.length ? 'chosen' : undefined, clearing);
-  const state = /** @type {HTMLElement} */ (head.querySelector('.question-state'));
-  const sync = () => {
-    const draft = draftOf(key);
-    const answer = answerOf(draft, block.key);
-    body.options.forEach((option, index) => {
-      /** @type {HTMLInputElement} */ (fieldset.querySelector(`#${name}-${index}`)).checked = answer.labels.includes(option.label);
-    });
-    const own = /** @type {HTMLInputElement | null} */ (fieldset.querySelector(`#${name}-words`));
-    if (own) own.checked = answer.ownWordsSelected === true;
-    const chosen = stateOf(body, answer);
-    state.textContent = chosenState(chosen);
-    state.classList.toggle('question-state--chosen', chosen.length > 0);
-    clearing.disabled = !chosen.length;
-    fieldset.classList.toggle('is-answered', isAnswered(draft, block));
-    update();
-  };
-  const cards = body.options.map((option, index) =>
-    optionCard('label', { class: 'choice', for: `${name}-${index}` }, {
-      index,
-      recommended: option.recommended,
-      before: h('input', {
-        type,
-        name,
-        id: `${name}-${index}`,
-        class: 'option-input',
-        value: option.label,
-        checked: answer.labels.includes(option.label),
-        onchange: () => {
-          keep(key, choose(draftOf(key), block, option.label));
-          sync();
-        },
-      }),
-      label: h('span', { class: 'choice-label' }, option.label),
-      after: [markdown(option.detailHtml, option.detail, 'choice-detail')],
-    }),
-  );
-  const own = ownWordsForm(block, answer, () => {
-    keep(key, chooseOwnWords(draftOf(key), block));
-    sync();
-  }, (event) => {
-    keep(key, say(draftOf(key), block, event.target.value));
-    sync();
-  });
-  // The prompt heads the question, above its head, and names its choices for a reader.
-  const prompt = h('h3', { class: 'prompt', id: `prompt-${block.id}` }, body.prompt);
-  const fieldset = h(
-    'fieldset',
-    { class: ['question-form', isAnswered(draft, block) ? 'is-answered' : null], dataset: { key: block.key }, 'aria-labelledby': `prompt-${block.id}` },
-    body.contextHtml ? html(body.contextHtml, 'prose context') : null,
-    body.multiple ? h('p', { class: 'hint' }, 'Choose one or more.') : null,
-    optionGrid(cards),
-    own,
-  );
-  const words = /** @type {HTMLTextAreaElement | null} */ (fieldset.querySelector('textarea'));
-  if (words) words.value = answer.words ?? '';
-  return h('div', { class: 'question-card' }, prompt, head, fieldset);
-}
-
-/** The person's own words, a card of its own beneath a question's options, lettered after them: its own
- * selection control and a labeled text field, the text kept while it is not selected.
- * @param {import('../activity/yard-log.js').Block} block
- * @param {import('./answers.js').Answer} answer
- * @param {() => void} choose
- * @param {(event: any) => void} edit
- */
-function ownWordsForm(block, answer, choose, edit) {
-  const name = `answer-${block.id}`;
-  return optionCard('div', { class: 'own-words' }, {
-    index: block.version.body.options.length,
-    label: h('label', { class: 'choice', for: `${name}-words` },
-      h('input', { id: `${name}-words`, name, class: 'option-input', type: block.version.body.multiple ? 'checkbox' : 'radio',
-        checked: answer.ownWordsSelected === true, onchange: choose }),
-      h('span', { class: 'choice-label' }, 'In your own words')),
-    after: [h('label', { class: 'words', for: `words-${block.id}` }, 'Your answer',
-      h('textarea', { id: `words-${block.id}`, rows: 2, oninput: edit }))],
-  });
+  picker.value = choices[own].id;
+  return picker;
 }
 
 /**
- * Approving or rejecting an approval or a plan.
+ * The field for the reason of a rejection of `block`. The reason typed and not sent is kept in
+ * this browser, as a chosen answer is, so that a change drawn while the person types does not lose
+ * it, and every field drawn of the block shows it.
+ * @param {import('../activity/yard-log.js').Block} block
+ * @param {string} id
+ * @param {number} rows
+ */
+export function reasonField(block, id, rows) {
+  const kept = `reason.${block.key}`;
+  const reason = /** @type {HTMLTextAreaElement} */ (h('textarea', { id, rows, oninput: (event) => setJson(kept, event.target.value || null) }));
+  reason.value = getJson(kept, '');
+  return reason;
+}
+
+/**
+ * Sends the person's verdict on `block` with the fields given, a rejection only with its reason
+ * and to the station chosen, and says in `message` what came of it. The reason kept for the block
+ * is forgotten once the page server records the verdict.
+ * @param {import('../activity/yard-log.js').Block} block
+ * @param {'approved' | 'rejected'} verdict
+ * @param {{ reason?: HTMLTextAreaElement, station?: HTMLSelectElement | null }} fields
+ * @param {Where} where
+ * @param {HTMLElement} message
+ * @returns {Promise<boolean>} whether the page server recorded it
+ */
+export async function sendVerdict(block, verdict, fields, where, message) {
+  const sent = verdictToSend(block, verdict, fields.reason?.value, fields.station?.value);
+  if (!sent) {
+    message.textContent = 'Give the reason for the rejection; it is not sent without one.';
+    fields.reason?.focus();
+    return false;
+  }
+  message.textContent = 'Sending…';
+  const reply = await api.answer(where.tree, where.branch, [sent]);
+  const recorded = isRecorded(reply);
+  if (recorded) setJson(`reason.${block.key}`, null);
+  message.textContent = reply.body?.outcome === 'answered elsewhere'
+    ? 'It was decided elsewhere first, so the first outcome is kept.'
+    : sentWords(reply).replace('Sent.', verdict === 'approved' ? 'Approved.' : 'Rejected.');
+  where.notify(message.textContent);
+  where.refresh();
+  return recorded;
+}
+
+/**
+ * Approving or rejecting an approval or a plan; a rejection of an Assembly's block names where
+ * the Assembly goes.
  * @param {import('../activity/yard-log.js').Block} block
  * @param {Where} where
+ * @param {{ id: string, title: string }[]} [choices]
  */
-function decisionForm(block, where) {
+function decisionForm(block, where, choices = []) {
   const body = block.version.body;
-  // The reason typed and not sent is kept in this browser, as a chosen answer is, so that a
-  // change drawn while the person types does not lose it.
-  const kept = `reason.${block.key}`;
-  const reason = /** @type {HTMLTextAreaElement} */ (
-    h('textarea', {
-      id: `reason-${block.id}`,
-      rows: 2,
-      placeholder: 'Why it is rejected',
-      oninput: (event) => setJson(kept, event.target.value || null),
-    })
-  );
-  reason.value = getJson(kept, '');
-  const message = h('p', { class: 'send-message', role: 'status', 'aria-live': 'polite' });
-  const decide = async (verdict) => {
-    const sent = verdictToSend(block, verdict, reason.value);
-    if (!sent) {
-      message.textContent = 'Give the reason for the rejection; it is not sent without one.';
-      reason.focus();
-      return;
-    }
-    message.textContent = 'Sending…';
-    const reply = await api.answer(where.tree, where.branch, [sent]);
-    if (isRecorded(reply)) setJson(kept, null);
-    const elsewhere = reply.body?.outcome === 'answered elsewhere';
-    message.textContent = elsewhere
-      ? 'It was decided elsewhere first, so the first outcome is kept.'
-      : sentWords(reply).replace('Sent.', verdict === 'approved' ? 'Approved.' : 'Rejected.');
-    where.notify(message.textContent);
-    where.refresh();
-  };
+  const reason = reasonField(block, `reason-${block.id}`, 2);
+  reason.placeholder = 'Why it is rejected';
+  const station = stationPicker(block, choices);
+  const message = messageLine();
+  const decide = (/** @type {'approved' | 'rejected'} */ verdict) => sendVerdict(block, verdict, { reason, station }, where, message);
   return h(
     'div',
     { class: 'decision-form', dataset: { key: block.key } },
@@ -286,6 +236,9 @@ function decisionForm(block, where) {
       { class: 'decide-row' },
       h('button', { type: 'button', class: 'primary', id: `approve-${block.id}`, onclick: () => decide('approved') }, 'Approve'),
       h('label', { class: 'reason', for: `reason-${block.id}` }, 'Reason for a rejection', reason),
+      station
+        ? h('label', { class: 'station', for: `station-${block.id}` }, 'A rejection sends the Assembly', station)
+        : null,
       h('button', { type: 'button', class: 'danger', id: `reject-${block.id}`, onclick: () => decide('rejected') }, 'Reject'),
     ),
     message,

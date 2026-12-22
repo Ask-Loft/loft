@@ -53,10 +53,10 @@ fn the_report_gives_loft_s_own_version() {
 #[test]
 fn the_report_lists_every_format_it_reads_and_names_the_one_it_writes() {
     let report = protocol(&Scratch::empty(), None);
-    assert_eq!(report["formats"]["writes"], "yardlog/3");
+    assert_eq!(report["formats"]["writes"], "yardlog/4");
     assert_eq!(
         report["formats"]["reads"],
-        serde_json::json!(["yardlog/1", "yardlog/2", "yardlog/3"])
+        serde_json::json!(["yardlog/1", "yardlog/2", "yardlog/3", "yardlog/4"])
     );
 }
 
@@ -181,8 +181,21 @@ fn protocol_5_and_every_later_one_let_serve_take_background() {
 }
 
 #[test]
-fn the_report_gives_protocol_6_under_which_flush_and_status_exist() {
-    assert_eq!(protocol(&Scratch::empty(), None)["protocol"], 6);
+fn protocol_6_and_every_later_one_let_assembly_start_start_an_assembly() {
+    let version = protocol(&Scratch::empty(), None)["protocol"]
+        .as_u64()
+        .unwrap();
+    assert!(version >= 6, "{version}");
+    let help = Scratch::empty().loft(&["yard", "assembly", "--help"]);
+    let said = String::from_utf8_lossy(&help.stdout);
+    for command in ["start", "back"] {
+        assert!(said.contains(&format!("  {command} ")), "{said}");
+    }
+}
+
+#[test]
+fn the_report_gives_protocol_7_under_which_flush_and_status_exist() {
+    assert_eq!(protocol(&Scratch::empty(), None)["protocol"], 7);
     let help = Scratch::empty().loft(&["yard", "--help"]);
     let said = String::from_utf8_lossy(&help.stdout);
     for command in ["flush", "status"] {

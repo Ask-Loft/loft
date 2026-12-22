@@ -3,6 +3,7 @@
 //! as it now is, and saves only the files whose bytes change, through the journal. A read takes
 //! the same lock for as long as it reads, so it never sees a write half done.
 
+mod labels;
 mod outgoing;
 mod parent;
 mod position;
@@ -12,8 +13,8 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use loft_ports::journal::Journal;
+use yardlog::codec::connected::batch;
 use yardlog::codec::{FileError, Partial, ROOT, read_partial};
-use yardlog::connected::batch;
 use yardlog::log::Root;
 use yardlog::record::keys::VersionKey;
 use yardlog::{Format, Lineage, SubmissionKey, YardLog};

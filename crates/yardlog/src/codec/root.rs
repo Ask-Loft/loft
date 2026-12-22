@@ -60,6 +60,9 @@ pub(super) fn write(root: &Root) -> Out {
         let settlings = root.settlings.iter().map(settling).collect();
         fields.push(("settlings", Out::Sequence(settlings)));
     }
+    if let Some(assembly) = &root.assembly {
+        fields.push(("assembly", super::assembly::write(assembly)));
+    }
     Out::Mapping(fields)
 }
 
@@ -191,6 +194,11 @@ pub(super) fn read(node: &Node) -> Read<Root> {
     for node in fields.list("settlings")? {
         settlings.push(read_settling(node)?);
     }
+    let assembly = fields
+        .get("assembly")
+        .map(super::assembly::read)
+        .transpose()?
+        .map(Box::new);
     fields.finish()?;
     Ok(Root {
         format,
@@ -210,6 +218,7 @@ pub(super) fn read(node: &Node) -> Read<Root> {
         unsettled_since,
         arriving,
         settlings,
+        assembly,
     })
 }
 

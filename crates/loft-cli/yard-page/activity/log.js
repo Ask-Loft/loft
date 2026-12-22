@@ -7,7 +7,7 @@
 
 import { add, h, svg } from '../dom.js';
 import { base, count, place, when } from '../format.js';
-import * as kept from '../kept.js';
+import * as kept from '../drawing/kept.js';
 import * as prefs from '../prefs.js';
 import {
   answerable,
@@ -28,10 +28,17 @@ import { waitingIn } from './waiting.js';
 /**
  * @typedef {{ tree: string, branch: string, last: number | null, now: number, width: number,
  *   refresh: () => void, notify: (text: string) => void, onView: () => void,
- *   onPick: (id: string) => void, onWaiting?: (blockKey?: string) => void,
+ *   onPick: (id: string, at?: { station?: string, cycle?: string }) => void,
+ *   onWaiting?: (blockKey?: string) => void,
  *   place?: { repository: string, main: boolean },
  *   chosen?: { stage?: string, block?: string },
- *   onChoose?: (stage: string, block?: string) => void }} LogContext
+ *   onChoose?: (stage: string, block?: string) => void,
+ *   marks?: import('./blocks.js').Marks, replaced?: Map<string, import('./yard-log.js').Replaced>,
+ *   onBlock?: (key: string) => void, bannered?: boolean, begun?: boolean,
+ *   isAssembly?: boolean }} LogContext
+ * `bannered` says the Yard Log's banners stand above the view already, as above an Assembly's line.
+ * `begun` says the draw of the page's folds is begun already, by a view that draws `log` as a part
+ * of its whole Yard Log, as an Assembly's record draws the stages of one station.
  */
 
 /**
@@ -93,37 +100,57 @@ export function unreadable(body) {
  */
 export function logView(log, context) {
   // What the browser keeps of this Yard Log's folds and scroll is taken up before it is drawn.
-  kept.begin(log);
-  const blocks = blocksByKey(log);
-  const answering = answeringIn(log, context);
-  const waiting = new Set();
-  for (const submission of openSubmissions(log)) {
-    for (const block of waitingBlocks(submission, blocks)) waiting.add(block.key);
-  }
-  const marked = changedSince(log, context.last);
-  const order = prefs.order();
+  if (!context.begun) kept.begin(log);
   const view = prefs.view();
-  const blockContext = {
-    blocks,
-    decisions: decisionsByQuestion(log),
-    marked,
-    waiting,
-    branch: log.yardLog?.branch,
-    onAnswer: answering ? (block) => answering(block.key) : undefined,
-  };
-  const section = h('section', { class: ['yard-log', `view--${view}`], 'aria-labelledby': 'log-title' });
+  const section = h('section', { class: ['yard-log', `view--${view}`], 'aria-labelledby': 'log-title', parts: true });
   add(
     section,
-    banners(log),
+    context.bannered ? null : banners(log),
     view === 'gantt'
       ? gantt(log, { width: context.width, now: context.now, onPick: context.onPick })
       : view === 'tokens'
         ? tokensView(log)
         : view === 'consultation'
           ? consultationView(log)
-          : timeline(log, { ...blockContext, order, modes: stretches(log), guards: guardMarks(log), now: context.now, chosen: context.chosen, onChoose: context.onChoose }),
+          : timeline(log, timelineContext(log, context)),
   );
   return section;
+}
+
+/**
+ * What the timeline of `log` draws its stages and blocks with: the blocks by their key, the
+ * decisions of each question, those changed since the last visit and those that wait on the
+ * person, how the person opens what waits, the marks of the view, the decisions it says were
+ * replaced and what leads to a block, the order of the stages, the stretches of plan and spec mode
+ * and the guards' marks.
+ * @param {any} log
+ * @param {LogContext} context
+ * @returns {import('./timeline.js').TimelineContext}
+ */
+export function timelineContext(log, context) {
+  const blocks = blocksByKey(log);
+  const answering = answeringIn(log, context);
+  const waiting = new Set();
+  for (const submission of openSubmissions(log)) {
+    for (const block of waitingBlocks(submission, blocks)) waiting.add(block.key);
+  }
+  return {
+    blocks,
+    decisions: decisionsByQuestion(log),
+    marked: changedSince(log, context.last),
+    waiting,
+    branch: log.yardLog?.branch,
+    onAnswer: answering ? (block) => answering(block.key) : undefined,
+    marks: context.marks,
+    replaced: context.replaced,
+    onBlock: context.onBlock,
+    order: prefs.order(),
+    modes: stretches(log),
+    guards: guardMarks(log),
+    now: context.now,
+    chosen: context.chosen,
+    onChoose: context.onChoose,
+  };
 }
 
 const STATUSES = [
@@ -151,7 +178,7 @@ export function logHead(log, context) {
   return [
     h(
       'div',
-      { class: 'head-text' },
+      { class: 'head-text', parts: true },
       h(
         'p',
         { class: 'kicker' },
@@ -168,16 +195,29 @@ export function logHead(log, context) {
         marked ? [' · ', h('span', { class: 'changed-count' }, `${count(marked, 'block')} changed since your last visit`)] : null,
       ),
     ),
-    h('div', { class: 'head-controls' }, orderControl(context), waitControl(log, context)),
-    viewTabs(context),
+    ...headTools(log, context),
   ];
 }
 
-/** @typedef {'timeline' | 'gantt' | 'tokens' | 'consultation'} View */
+/**
+ * The controls at the head's right, each labeled above it, and the tabs of the views along its
+ * foot, which an Assembly's head shares with a plain Yard Log's.
+ * @param {any} log
+ * @param {LogContext} context
+ */
+export function headTools(log, context) {
+  return [h('div', { class: 'head-controls', parts: true }, orderControl(context), waitControl(log, context)), viewTabs(context)];
+}
 
-/** The views of a Yard Log, in their order, each with Loft Web's icon drawn on a square of 16. */
+/** @typedef {'timeline' | 'graph' | 'gantt' | 'tokens' | 'consultation'} View */
+
+/**
+ * The views of a Yard Log, in their order, each with Loft Web's icon drawn on a square of 16. The
+ * graph is an Assembly's alone.
+ */
 export const VIEWS = /** @type {[View, string, string[]][]} */ ([
   ['timeline', 'Timeline', ['M3.5 3.5h2v2h-2zM3.5 7h2v2h-2zM3.5 10.5h2v2h-2z', 'M8 4.5h5.5M8 8h5.5M8 11.5h5.5']],
+  ['graph', 'Graph', ['M4 4.5a1.5 1.5 0 1 0 0.01 0M12 4.5a1.5 1.5 0 1 0 0.01 0M8 11.5a1.5 1.5 0 1 0 0.01 0', 'M5.5 4.5h5M4.8 5.8l2.4 4.4M11.2 5.8l-2.4 4.4']],
   ['gantt', 'Gantt chart', ['M2.5 4h6M5.5 8h7.5M8.5 12h5']],
   ['tokens', 'Tokens', ['M6 2.5l-1.5 11M11.5 2.5l-1.5 11M2.5 6h11M2 10h11']],
   ['consultation', 'Consultation', ['M2.5 13.5h11', 'M4 11V7.5M8 11V3.5M12 11V9']],
@@ -189,11 +229,11 @@ export const VIEWS = /** @type {[View, string, string[]][]} */ ([
  * @param {LogContext} context
  */
 function viewTabs(context) {
-  const shown = prefs.view();
+  const shown = prefs.view(context.isAssembly);
   return h(
     'nav',
     { class: 'view-tabs', 'aria-label': 'Views' },
-    VIEWS.map(([view, name, paths]) =>
+    VIEWS.filter(([view]) => view !== 'graph' || context.isAssembly).map(([view, name, paths]) =>
       h(
         'button',
         {
@@ -202,7 +242,7 @@ function viewTabs(context) {
           dataset: { view },
           'aria-current': view === shown ? 'page' : null,
           onclick: () => {
-            if (view === prefs.view()) return;
+            if (view === prefs.view(context.isAssembly)) return;
             prefs.set('view', view);
             context.onView();
           },
@@ -219,7 +259,7 @@ function viewTabs(context) {
  * @param {LogContext} context
  */
 function orderControl(context) {
-  if (prefs.view() !== 'timeline') return null;
+  if (prefs.view(context.isAssembly) !== 'timeline') return null;
   const order = prefs.order();
   const select = h(
     'select',
@@ -268,10 +308,11 @@ function answeringIn(log, context) {
 }
 
 /**
- * Whether the Yard Log shown is closed, carried from another branch or of a newer format.
+ * Whether the Yard Log shown is closed, carried from another branch or of a newer format. An
+ * Assembly on a branch its worktree is not on says how the person can answer it.
  * @param {any} log
  */
-function banners(log) {
+export function banners(log) {
   const yardLog = log.yardLog ?? {};
   const closed = yardLog.closedBy && yardLog.closedBy !== 'open';
   const shown = [
@@ -284,9 +325,7 @@ function banners(log) {
             : ['Closed ', h('time', { datetime: yardLog.closed?.at }, when(yardLog.closed?.at)), '. Nothing here can be answered or decided.'],
         )
       : null,
-    log.inherited
-      ? h('p', { class: 'banner banner--inherited' }, `Carried from another branch into this worktree, which is on another branch. It is shown to read only.`)
-      : null,
+    log.inherited ? h('p', { class: 'banner banner--inherited' }, inheritedWords(log)) : null,
     typeof log.leftOut === 'number'
       ? h(
           'p',
@@ -296,4 +335,15 @@ function banners(log) {
       : null,
   ].filter(Boolean);
   return shown.length ? h('div', { class: 'banners' }, shown) : null;
+}
+
+/**
+ * Why a Yard Log of a branch its worktree is not on is shown to read only: an Assembly's names
+ * its branch and how to answer it there.
+ * @param {any} log
+ */
+function inheritedWords(log) {
+  if (!log.yardLog?.assembly) return 'Carried from another branch into this worktree, which is on another branch. It is shown to read only.';
+  const branch = log.yardLog.branch ?? log.branch;
+  return `This Assembly is on ${branch}, and its worktree is on another branch, so it is shown to read only. To answer, check out ${branch} in the worktree, or open a worktree on it.`;
 }

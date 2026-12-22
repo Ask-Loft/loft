@@ -1,7 +1,7 @@
 key: 01a1646f-546d-7042-befd-ea405aeffb3b
 slug: loft-yard-protocol
 name: "Report the yard protocol"
-body: "A host checks with `loft yard protocol` that the `loft` it runs speaks the yard commands it was written for, before it offers Yard Client's tools. It needs no repository, so a host can ask it anywhere. Run in a session's directory, and naming the session, it also tells the host whether Yard Client acts for the session, as \"Stay out of a repository that does not use Loft\" states."
+body: "A host checks with `loft yard protocol` that the `loft` it runs speaks the yard commands it was written for, before it offers Yard Client's tools. It needs no repository, so a host can ask it anywhere. Run in a session's directory, and naming the session, it also tells the host whether Yard Client acts for the session, as \"Stay out of a repository that does not use Loft\" states, or waits in it, as \"Wait until a session asks for Yard\" states."
 tags:
   - yard-command
 realizes:
@@ -24,12 +24,16 @@ requirements:
         name: "Under protocol 4 and later, `loft yard serve` takes `--listen` and `--join`."
       - key: 01a286de-a1e3-7298-b17a-cdfefdc0cec5
         name: "Under protocol 5 and later, `loft yard serve` takes `--background`."
-      - key: 01a286de-a1e3-7298-b17a-cdffcd01367f
-        name: "The mod uses `--background` with protocol 5 and later and retains the foreground invocation for older protocols."
+      - key: 01a23db4-ddae-71a1-80e2-38b66ebb8d55
+        name: "Under protocol 6 and later, `loft yard assembly start` starts an Assembly."
       - key: 01a21406-1006-7412-b332-118decb19f7a
-        name: "The report gives protocol 6, under which `loft yard flush` and `loft yard status` exist."
+        name: "The report gives protocol 7, under which `loft yard flush` and `loft yard status` exist."
       - key: 01a177f9-f61a-77e3-89ef-0d0bfe35cd61
-        name: "The Claude adapter accepts protocols 1 through 6."
+        name: "The Claude adapter accepts protocols 1 through 7."
+      - key: 01a286de-a1e3-7298-b17a-cdffcd01367f
+        name: "The mod uses `--background` with protocol 5 and later, and retains the foreground invocation for older protocols."
+      - key: 01a23db4-ddae-71a1-80e2-38b75179a033
+        name: "The Claude adapter registers `yard_assembly` only where the `loft` it runs speaks protocol 6 or a later one."
       - key: 01a1646f-546d-7042-befd-ea43c0bb2e34
         name: "The report gives `loft`'s own version."
       - key: 01a1646f-546d-7042-befd-ea440b264795
@@ -57,6 +61,10 @@ requirements:
         name: "Without `--format json`, the command says whether the working tree uses Loft, and how to turn Yard Client on where it does not."
       - key: 01a226c1-52bc-7126-ab87-1be0120ce998
         name: "Without `--format json`, where a file shows that the working tree uses Loft, the command names that file, or the `.yard/` directory that holds Yard Log, by its absolute path."
+      - key: 01a279ab-3c61-7497-ac11-4b00157944dd
+        name: "Where Yard Client waits to be asked in that directory, or in the session `--session` names, `workingTree.onRequest` is true, and it is absent everywhere else."
+      - key: 01a279ab-3c61-7497-ac11-4b0128978c56
+        name: "Without `--format json`, where Yard Client waits, the command says so and names the commands that ask for it."
   - key: 01a226c1-52bc-7126-ab87-1be13bfc654d
     statement:
       form: optional

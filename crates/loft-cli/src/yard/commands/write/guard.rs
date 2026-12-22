@@ -6,8 +6,9 @@
 
 use std::path::Path;
 
-use yardlog::guards::{Action, Response};
+use yardlog::guards::Action;
 use yardlog::input::{Input, Request};
+use yardlog::strictness::Response;
 use yardlog::{Agent, Time, YardLog};
 
 use super::{Branch, Failure, Held, activates, failure, log_of, revision_of};

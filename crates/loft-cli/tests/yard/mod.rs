@@ -2,6 +2,7 @@
 //! adapters, the page server and its views.
 
 mod agents;
+mod assembly;
 mod base;
 mod claude;
 mod codex;
@@ -9,7 +10,6 @@ mod commands;
 mod connected;
 #[cfg(unix)]
 mod dogfood;
-mod event_ids;
 mod format;
 mod home;
 mod outside_runs;

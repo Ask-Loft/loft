@@ -1,10 +1,16 @@
 //! Yard Log as files: `yardlog.yaml` and one `<stage key>.yaml` for each stage, in the strict
 //! YAML that `loft` writes for `spec/`, laid out canonically, so that Yard Log holding the same
 //! records always gives the same bytes and a change to one block rewrites only its stage's file
-//! and the root.
+//! and the root; and, in `connected`, the JSON forms connected mode sends to Yard Server and keeps
+//! until it is taken.
 
 mod acts;
+mod answer;
+mod assembly;
 mod bodies;
+pub mod connected;
+mod intent;
+pub mod labels;
 mod partial;
 pub mod position;
 mod reader;
@@ -214,6 +220,9 @@ impl YardLog {
             stages.push(file);
             nodes.push((name, node));
         }
+        if let Some(assembly) = root.assembly.as_deref_mut() {
+            crate::assembly::advance::name_every_issue(assembly, &stages);
+        }
         let log = Self {
             root,
             stages,
@@ -244,6 +253,7 @@ impl YardLog {
         dangling(ROOT, keys_under(root, &["submissions", "blocks"]))?;
         for (name, node) in stages {
             dangling(name, keys_under(node, &["blocks", "versions", "question"]))?;
+            dangling(name, keys_under(node, &["blocks", "versions", "closes"]))?;
         }
         Ok(())
     }

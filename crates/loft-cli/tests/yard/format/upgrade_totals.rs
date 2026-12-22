@@ -67,7 +67,7 @@ submissions:
 ";
 
 /// [`CODEX`] once upgraded: each zero cache write unavailable, each positive one kept.
-const CODEX_CLASSIFIED: &str = "format: yardtokens/2
+const CODEX_CLASSIFIED: &str = "format: yardtokens/3
 session: s1
 host: codex
 firstEnded: 2026-01-01T10:00:01Z
@@ -193,7 +193,7 @@ fn a_claude_code_totals_file_keeps_its_counts_and_gains_its_format() {
     let yard = with_totals(&[("s2", CLAUDE)]);
     let (code, result) = upgrade(&yard);
     assert_eq!(code, Some(0));
-    assert_eq!(text(&yard, "s2"), format!("format: yardtokens/2\n{CLAUDE}"));
+    assert_eq!(text(&yard, "s2"), format!("format: yardtokens/3\n{CLAUDE}"));
     assert_eq!(
         result["classified"],
         json!([{ "branch": BRANCH, "host": "claude-code", "session": "s2" }])
@@ -224,7 +224,7 @@ fn a_totals_file_that_carries_only_an_earlier_build_s_marker_gains_its_format() 
     let yard = with_totals(&[("s2", &marked)]);
     let (code, result) = upgrade(&yard);
     assert_eq!(code, Some(0));
-    assert_eq!(text(&yard, "s2"), format!("format: yardtokens/2\n{CLAUDE}"));
+    assert_eq!(text(&yard, "s2"), format!("format: yardtokens/3\n{CLAUDE}"));
     assert_eq!(result["classified"][0]["session"], "s2");
 }
 

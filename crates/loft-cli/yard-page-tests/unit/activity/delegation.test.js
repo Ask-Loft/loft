@@ -65,3 +65,13 @@ test('a task card distinguishes the assignee from the stage owner and version au
   assert.match(assignment.textContent, /Assigned to.*codex.*s1.*a.*builder/);
   assert.match(drawn.querySelector('.block-meta').textContent, /main agent/);
 });
+
+test('a task card shows the reason its task was dropped', () => {
+  const task = assigned('a', [[5, 10]], 'dropped');
+  task.version.body.reason = 'Another task does it.';
+  const view = shown([task]);
+  const context = { blocks: blocksByKey(view), decisions: decisionsByQuestion(view), marked: new Set(), waiting: new Set() };
+  assert.equal(card(task, context).querySelector('.task-dropped').textContent, 'Dropped: Another task does it.');
+  task.version.body.state = 'open';
+  assert.ok(!card(task, context).querySelector('.task-dropped'));
+});

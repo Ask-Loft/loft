@@ -2,6 +2,7 @@
 //! this one, and the modules they share. One binary is linked once, and checked once by the
 //! operating system before its first run.
 
+mod analyzer;
 mod clock;
 #[cfg(unix)]
 mod codex;

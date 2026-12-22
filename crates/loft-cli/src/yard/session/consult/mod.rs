@@ -4,19 +4,25 @@
 //! `.yard/`; the classes a shell command's reading programs read; and the `loft` subcommands it
 //! runs. The Codex adapter gives a tool call's start these, and nothing else of its input. The
 //! Claude mod's `consult.ts` and `shell.ts` follow the same rules, and both are held to the cases
-//! in `plugins/claude/loft/tests/events/consult-cases.ts`. Pure: no file is read.
+//! in `plugins/claude/loft/tests/events/consult-cases.ts`. For the Claude Yard hook alone it also
+//! tells whom a command's `loft yard` writes act for, and for an Assembly which declared check a
+//! command runs. Pure: no file is read.
 
+mod acting;
+mod checks;
 mod commits;
 mod patch;
 mod paths;
 mod readers;
 mod words;
 
+pub use acting::acts_for;
+pub use checks::runs_check;
 pub use commits::{Commit, git_commit};
 pub use patch::patched;
 pub use paths::{Class, class_of, ordered};
 pub use readers::{read_paths, runs_in};
-pub use words::{Word, commands_of, loft_names};
+pub use words::{Word, commands_of, loft_args, loft_names, programs};
 
 #[cfg(test)]
 mod tests;

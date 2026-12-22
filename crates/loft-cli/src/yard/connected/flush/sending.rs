@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 use loft_ports::clock::Clock;
-use yardlog::connected::batch::{MOST_BYTES, MOST_RECORDS};
+use yardlog::codec::connected::batch::{MOST_BYTES, MOST_RECORDS};
 use yardlog_store::outbox::Outbox;
 
 use super::settle::{Failed, Sender, Settled};

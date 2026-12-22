@@ -1,0 +1,295 @@
+key: 01a2377e-15ef-72f6-a525-6cef6b15240b
+slug: the-assembly-skill
+name: "The assembly skill"
+body: "Claude Code offers a plugin's skill as a command, so the `assembly` skill is `/loft:assembly`. It starts an Assembly as the discussion of the work begins and teaches the agent what the line asks of it at each station, and how to pause, resume, send back and drop it when the person asks; the `yard` skill governs the rest of the work, as on any branch."
+tags:
+  - git
+realizes:
+  - 01a2377e-15e5-770e-a476-35e44138055a
+requirements:
+  - key: 01a2377e-15ef-72f6-a525-6cf053161ac3
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to start an Assembly when the person runs `/loft:assembly` or asks for one in the words its description names, before the discussion of the work goes further."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6cf1bc9ab21c
+        name: "The skill's description names the words that ask for an Assembly."
+      - key: 01a2377e-15ef-72f6-a525-6cf27fd78bbe
+        name: "The skill says to start at once, before the agent studies the work or asks about it."
+  - key: 01a2377e-15ef-72f6-a525-6cf33b05f2cb
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to cut the Assembly's branch from the branch it is on, with git, and then to start the Assembly with `yard_assembly`."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6cf49de3ebe4
+        name: "The skill says to cut the branch with `git switch -c`, which keeps uncommitted work in the working tree."
+      - key: 01a2377e-15ef-72f6-a525-6cf5ec3953f8
+        name: "The skill says to name the branch as the repository names its branches."
+      - key: 01a2377e-15ef-72f6-a525-6cf66aaa00d0
+        name: "The skill says to give the person the Assembly's name, the short form of its key and the address of the page opened on it, once it is started."
+  - key: 01a23bef-c2ac-7592-a205-ee8c91d6196f
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to settle with the person at Order why the work is done, and then to write the intent from the discussion, changing nothing under `spec/`."
+    criteria:
+      - key: 01a23bef-c2ac-7592-a205-ee8de97c1e95
+        name: "The skill says to study the code and the specification before asking, and to ask each question of Order as a question of its stage."
+      - key: 01a280cd-0240-77bd-b875-4b25e0085a3b
+        name: "The skill says to record the person's request first, as a note in their own words."
+      - key: 01a280cd-0240-77bd-b875-4b26f169f05b
+        name: "The skill says to ask why the work is wanted before how it is done, where the person named no problem or not what the problem costs the product's users, with the likely reasons as the question's options."
+      - key: 01a280cd-0240-77bd-b875-4b278cc48f44
+        name: "The skill says that a reason only the agent has given is a guess until the person confirms it, and to confirm all such reasons in one question that gives each aim beside its proposed reason."
+      - key: 01a23bef-c2ac-7592-a205-ee8e09265a8a
+        name: "The skill says to open the intent with why the work is done, in at most 60 words and in the present tense, and to send the intent as the `approval` that serves the gate intent agreed."
+      - key: 01a280cd-0240-77bd-b875-4b2800fb6ee7
+        name: "The skill says to write each aim so that looking at the finished work tells whether it is met, with every choice the person made and no detail they did not choose."
+      - key: 01a280cd-0240-77bd-b875-4b2946b036a2
+        name: "The skill says to give each aim its reason in at most 20 words, one that ties the aim to the problem, or The person's choice where the person gave none but their preference."
+      - key: 01a280cd-0240-77bd-b875-4b2a09c9f721
+        name: "The skill says to write the intent and the answer to it for a reader who knows nothing of how they were written: of the product and its users, with no history of the work, no word to the reader and no next step."
+      - key: 01a23bef-c2ac-7592-a205-ee8fe6df7918
+        name: "The skill says that an agreed intent changes only once the person sends the Assembly back to Order."
+  - key: 01a27844-0bbc-74b9-a480-18bae8804212
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to draw the states, the flows and the structure of what it sends the person as Mermaid diagrams, and to keep its words to what the diagrams do not show."
+    criteria:
+      - key: 01a27844-0bbc-74b9-a480-18bbd8ddcfc7
+        name: "The skill names the diagram for each shape: `stateDiagram-v2` for states, `flowchart` for the steps of a flow and for what depends on what, `sequenceDiagram` for who calls whom, and a table for what is compared."
+      - key: 01a27844-0bbc-74b9-a480-18bc0d319723
+        name: "The skill asks for a diagram in the intent, the plan and the ship request wherever each has such a shape, and in a question's context where its choice turns on one."
+      - key: 01a27844-0bbc-74b9-a480-18bdde218ca3
+        name: "The skill says to put the diagram right after the opening words, and to write nothing the diagram already says."
+      - key: 01a27844-0bbc-74b9-a480-18bea43ed2a5
+        name: "The skill says that work with none of these shapes needs no diagram."
+  - key: 01a23bef-c2ac-7592-a205-ee9087ccc708
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to find the blast radius at Specify, to ask the person about the corner cases, and to record a `spec-change` view before it sends the spec diff."
+    criteria:
+      - key: 01a23bef-c2ac-7592-a205-ee91c4a75778
+        name: "The skill says to name the existing nodes the work changes or removes, and each decision it supersedes or retires, before writing the change."
+      - key: 01a23bef-c2ac-7592-a205-ee927c349c0f
+        name: "The skill says to ask each corner case as a question of Specify, and to record each decision with the spec nodes it bears on."
+      - key: 01a23bef-c2ac-7592-a205-ee9312763028
+        name: "The skill says to record the `spec-change` view at the tree's state root, and then to send the spec diff as the `approval` that serves the gate spec approved."
+      - key: 01a24f6a-e304-77fa-bc91-9b56868fdc69
+        name: "The skill says that where the specification already holds what the intent asks for, the agent changes nothing under `spec/` and still sends the `approval` that serves the gate spec approved, its answer naming the nodes that hold each point."
+  - key: 01a28145-b92c-77db-9fa2-de9a4d46363d
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to review the spec diff by the `loft-spec` skill before it is sent."
+    criteria:
+      - key: 01a28145-b92c-77db-9fa2-de9b32d00671
+        name: "The skill names `references/reviewing.md` of the `loft-spec` skill as the workflow of the review."
+      - key: 01a28145-b92c-77db-9fa2-de9c77abd24c
+        name: "The skill says to fix what the review finds before the spec diff is sent."
+      - key: 01a281a0-dfb9-77fd-861c-cdec7113b740
+        name: "The skill says to have a subagent that did not write the change make the review."
+      - key: 01a281a0-dfb9-77fd-861c-cded6217fa92
+        name: "The skill says to give the reviewer the base of the change and the agreed intent, and no judgment of the change."
+  - key: 01a281a0-dfb9-77fd-861c-cdeefad263c2
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to turn each aim of the intent into the obligations it holds."
+    criteria:
+      - key: 01a281a0-dfb9-77fd-861c-cdef1f42c1c7
+        name: "The skill says to write one Requirement for each obligation of an aim."
+      - key: 01a281a0-dfb9-77fd-861c-cdf033749453
+        name: "The skill says that an aim's words are not a Requirement's statement."
+  - key: 01a280cd-0240-77bd-b875-4b2bb043dcee
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to send the spec diff with its answer to the intent, in place of prose."
+    criteria:
+      - key: 01a280cd-0240-77bd-b875-4b2c02980dca
+        name: "The skill says to hold the change against each point of the intent, its words and an aim's reason, before it is sent, and to close each gap in `spec/` or ask the person about it."
+      - key: 01a280cd-0240-77bd-b875-4b2d6ae18444
+        name: "The skill says to name under a point a Requirement where all its criteria serve the point and the criteria otherwise, and a node the change leaves as it is only where the point would not be met without it."
+      - key: 01a280cd-0240-77bd-b875-4b2e9aa89cc7
+        name: "The skill says to record the decision behind each node that no point of the intent asks for, and no decision that only repeats a criterion."
+      - key: 01a280cd-0240-77bd-b875-4b2f6c6cb53d
+        name: "The skill says to leave open at most three things, each one the person could reject the finished work over, and none that the intent leaves out."
+      - key: 01a280cd-0240-77bd-b875-4b30b7c4ebf5
+        name: "The skill says to write each reason of the answer in at most 20 words that do not restate the nodes' own."
+      - key: 01a280cd-0240-77bd-b875-4b313ce85a66
+        name: "The skill says to record the `spec-change` view of an Assembly with no note."
+  - key: 01a23bef-c2ac-7592-a205-ee9403425868
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent at Build to send the plan as tasks, each naming the spec nodes it serves, and once the plan is approved, to work through them, each agent one at a time."
+    criteria:
+      - key: 01a23bef-c2ac-7592-a205-ee955830ca27
+        name: "The skill says to send the plan as the `plan` that serves the gate plan approved."
+      - key: 01a27844-0bbc-74b9-a480-18bf2d66db85
+        name: "The skill says that each task names the criteria it builds, and that a task of the plan names every criterion the spec diff adds or changes, since the page links each criterion to the tasks that name it."
+      - key: 01a23bef-c2ac-7592-a205-ee9674799d18
+        name: "The skill says to make one task active at a time, and to make it done once the commit that completes it is made."
+      - key: 01a245b3-bc98-71e9-a2d4-f0e9c6794038
+        name: "The skill says that tasks may be handed to subagents that work them in parallel, each asking its questions in the stage of its task while the others go on."
+      - key: 01a23bef-c2ac-7592-a205-ee9770045bd9
+        name: "The skill says to record each decision the agent takes alone as the agent's, with the spec nodes it bears on."
+      - key: 01a23bef-c2ac-7592-a205-ee98bf2d7f58
+        name: "The skill says to declare each command that checks the work as a check of the stage before running it."
+      - key: 01a27d57-d8c9-7727-bbfa-ac48920dc3d9
+        name: "The skill says how to run a declared check so that its run is recorded: as declared, in the foreground and last in its call, and through a pipe only after `set -o pipefail`."
+      - key: 01a240b6-ef91-72c5-9f86-d8890c9c9d5d
+        name: "The skill says that once every task of the plan is done and the findings of Build's review are fixed, the agent marks the Build stage done and makes the QA stage active without asking the person, since no gate stands between Build and QA."
+  - key: 01a281d8-f58c-7710-aa99-a22820ca002d
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to show in Build's plan what it builds."
+    criteria:
+      - key: 01a281d8-f58c-7710-aa99-a22997807c8b
+        name: "The skill says to open the plan with a diagram of the parts that are built and how they connect."
+      - key: 01a281d8-f58c-7710-aa99-a22aa15ef79d
+        name: "The skill says to mark each part of the diagram as new, changed, replaced or left as it is."
+      - key: 01a281d8-f58c-7710-aa99-a22b76e3134f
+        name: "The skill says to check what the plan says of today's code against the code."
+      - key: 01a281d8-f58c-7710-aa99-a22c9e60c6ff
+        name: "The skill says to name the existing parts that the plan builds on or replaces."
+      - key: 01a281d8-f58c-7710-aa99-a22d02ce43e4
+        name: "The skill says to give the order of the tasks in a sentence, and not in a diagram."
+      - key: 01a281d8-f58c-7710-aa99-a22ec0553058
+        name: "The skill says to build a part that two agents need before their work splits."
+  - key: 01a27439-f153-762e-8648-55469b422449
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to review the change once every task of Build is done, and to fix what the review finds before it makes the QA stage active."
+    criteria:
+      - key: 01a27439-f153-762e-8648-554753b7a611
+        name: "The skill says to review with the skills, subagents and rules that bear on the project: those the session offers, those of the agent's configuration folder, `CLAUDE_CONFIG_DIR` or `~/.claude` where it is unset, and those the repository and its settings hold."
+      - key: 01a27439-f153-762e-8648-554891528811
+        name: "The skill says to run the `code-review` skill on the branch's changes where none of them reviews the change."
+      - key: 01a27439-f153-762e-8648-55493ea20827
+        name: "The skill says to fix each finding of the review and keep it with its fix in the stage's note of issues, and to record a finding the agent judges wrong as a decision it takes alone, with its reason."
+  - key: 01a23bef-c2ac-7592-a205-ee99f84cb559
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent at QA to run as declared checks the gate the project's agent guide names, to record its proof as a `trace` view, and to raise an issue for each failure."
+    criteria:
+      - key: 01a23bef-c2ac-7592-a205-ee9addf8d838
+        name: "The skill says to write a summary for each run of a check, naming the tests that failed."
+      - key: 01a2794c-65dc-75d3-a01e-a9aff16002a4
+        name: "The skill says to run each check again every time the Assembly comes back to QA, and to declare the checks again first where the agent works in a new stage of QA."
+      - key: 01a23bef-c2ac-7592-a205-ee9b50755980
+        name: "The skill says to record `loft check`'s findings as a `findings` view, and a review's findings as issues, where the agent guide asks for a review."
+      - key: 01a23bef-c2ac-7592-a205-ee9cd4fad5b0
+        name: "The skill says to raise each failed run or finding as an issue, wait for the station the person picks, and record the commit that fixed a review's finding."
+      - key: 01a23bef-c2ac-7592-a205-ee9dcba86089
+        name: "The skill says to send the ship request only once every check of QA passes and no issue is open."
+  - key: 01a2377e-15ef-72f6-a525-6cf76ff8e17e
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to write each stage under the station it belongs to and to wait at each gate for the person."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6cfa6b845f4d
+        name: "The skill says that only the person passes a gate, so the agent waits for each one, even for a spec diff that changes nothing."
+      - key: 01a2377e-15ef-72f6-a525-6cfbe8e38580
+        name: "The skill says that a rejection names the station to work in next, and to revise there."
+      - key: 01a240b6-ef91-72c5-9f86-d88ac362dbb6
+        name: "The skill says to wait for the person only at a gate, and to go on to the next station without asking where no gate stands before it."
+  - key: 01a278f2-4c35-7293-b39e-09c10b5ed318
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent what each record of an Assembly is refused without."
+    criteria:
+      - key: 01a278f2-4c35-7293-b39e-09c271e41dfe
+        name: "The skill lists, for each block that serves a gate, the gate, the text and the other fields it holds and what stands before it is sent: the plan's tasks, and QA's checks and its proof."
+      - key: 01a278f2-4c35-7293-b39e-09c3058dc09c
+        name: "The skill names the fields that a task, a decision and a pull request of an Assembly must hold, and where each may be left out."
+      - key: 01a278f2-4c35-7293-b39e-09c48132b1a7
+        name: "The skill says to drop a task with its reason in `reason`."
+      - key: 01a278f2-4c35-7293-b39e-09c5bc12b2a6
+        name: "The skill says to make every task of the plan done, or to drop it, before a stage of QA is made active."
+  - key: 01a24043-6b89-71c6-bc34-9e5bf4307c78
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to end its turn when the Assembly moves on to a new cycle, and to start the next station from its brief."
+    criteria:
+      - key: 01a24043-6b89-71c6-bc34-9e5c582dc297
+        name: "The skill says to end the turn once the gate that ends its station passes, or once it makes active a stage of the next station."
+      - key: 01a24069-2eb7-7002-a4d1-b971fa2afb50
+        name: "The skill says to end that turn as a hand-off that asks the person nothing, since the next station starts by itself from its brief."
+      - key: 01a24043-6b89-71c6-bc34-9e5daa6cfb3c
+        name: "The skill says to work at a station from its brief, and to read earlier stations in Yard Log only where the work needs them."
+  - key: 01a2377e-15ef-72f6-a525-6cfc5c2b03b4
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to ship by pull request once the person approves the ship request."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6cfd5eacd5a0
+        name: "The skill says to push the branch, open a pull request into the base branch with the forge's own command line, and record the pull request with `yard_assembly`."
+      - key: 01a2377e-15ef-72f6-a525-6cfec8654c63
+        name: "The skill says that a ship request sent again after the Assembly was sent back updates the same pull request."
+      - key: 01a2377e-15ef-72f6-a525-6cff96f78080
+        name: "The skill says to merge nothing itself, and to record the merge once the forge's command line reports the pull request merged."
+  - key: 01a27844-0bbc-74b9-a480-18c0f9f503dc
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to ship as the agent's configuration and the repository say the project delivers a change, where they say so."
+    criteria:
+      - key: 01a27844-0bbc-74b9-a480-18c17b50351c
+        name: "The skill says to look for the delivery guidance before the ship request is sent, in the places it names for Build's review: how the project delivers a feature, how a pull request is named, described and reviewed, and what must pass before and after it is opened."
+      - key: 01a27844-0bbc-74b9-a480-18c2c2eb939c
+        name: "The skill says to write each step of the guidance that bears on the change as an open task of the Ship stage, naming where the guidance stands, and to name the steps in the ship request, so that the person approves them with it."
+      - key: 01a27844-0bbc-74b9-a480-18c386d8743c
+        name: "The skill says to run before the ship request, as a check of QA, what the guidance asks to pass before a pull request is opened."
+      - key: 01a27844-0bbc-74b9-a480-18c4054f25ec
+        name: "The skill says to work the steps in order once the ship request is approved, with the skill or subagent a step names, and to finish each before the merge is recorded, since a shipped Assembly takes no more records."
+      - key: 01a27844-0bbc-74b9-a480-18c520f1acb4
+        name: "The skill says to leave out a step that merges or that changes `spec/`, to name in the ship request each step left out with its reason, and to ask the person before a step the ship request did not name."
+      - key: 01a27844-0bbc-74b9-a480-18c6cb79862f
+        name: "The skill says that where the pull request's checks or its review ask for a change to the code, the agent names the change and asks the person to send the Assembly back to the station that makes it."
+      - key: 01a27844-0bbc-74b9-a480-18c711d8d877
+        name: "The skill says to ship by pull request alone where no guidance is found."
+  - key: 01a23bef-c2ac-7592-a205-ee9e05a69a98
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to pause, resume or send back an Assembly when the person asks for it in the chat, with `yard_assembly`."
+    criteria:
+      - key: 01a23bef-c2ac-7592-a205-ee9fa05f8290
+        name: "The skill says that a return names the earlier station and the reason the person gives."
+      - key: 01a23bef-c2ac-7592-a205-eea0370fa1cf
+        name: "The skill says that once a tool call is refused because the Assembly is paused, the agent stops and tells the person how it resumes."
+      - key: 01a23bef-c2ac-7592-a205-eea13b1c103b
+        name: "The skill says that once the Assembly resumes, the agent reads Yard Log before anything else, takes up the answers given while it was paused, and checks whether the branch moved."
+  - key: 01a2377e-15ef-72f6-a525-6d00303c98e6
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to drop an Assembly only when the person asks, with the reason they give."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6d019a5c97b5
+        name: "The skill says that dropping is final."
+      - key: 01a23bef-c2ac-7592-a205-eea2f7878969
+        name: "The skill says to close an open pull request of the Assembly with the forge's own command line, and record its closing with `yard_assembly`."
+      - key: 01a23bef-c2ac-7592-a205-eea302159932
+        name: "The skill says to commit the drop onto the branch and push it, where the repository commits `.yard/`."
+  - key: 01a2377e-15ef-72f6-a525-6d0203650992
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "limit itself to a repository that uses Loft, as the `yard` skill does."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6d033c04a151
+        name: "The skill's description names a repository that uses Loft."

@@ -9,7 +9,7 @@ pub struct Format(u32);
 
 impl Format {
     /// The format this `loft` writes, and the newest it reads.
-    pub const CURRENT: Self = Self(3);
+    pub const CURRENT: Self = Self(4);
 
     #[must_use]
     pub const fn new(version: u32) -> Self {
@@ -24,7 +24,15 @@ impl Format {
     /// Reads `yardlog/<n>`.
     #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
-        versioned(text, "yardlog/").map(Self)
+        let digits = text.strip_prefix("yardlog/")?;
+        let canonical = !digits.is_empty()
+            && digits.bytes().all(|byte| byte.is_ascii_digit())
+            && !digits.starts_with('0');
+        if canonical {
+            digits.parse().ok().map(Self)
+        } else {
+            None
+        }
     }
 
     /// Whether this `loft` may write Yard Log of this format.
@@ -34,18 +42,7 @@ impl Format {
     }
 
     /// The format that adds a wave's `parent` to the root.
-    pub const PARENT: Self = Self(3);
-}
-
-/// The version `<n>` of `text`, `<prefix><n>`, where `<n>` is written in canonical digits: not
-/// empty, ASCII digits alone and no leading zero.
-#[must_use]
-pub fn versioned(text: &str, prefix: &str) -> Option<u32> {
-    let digits = text.strip_prefix(prefix)?;
-    let canonical = !digits.is_empty()
-        && digits.bytes().all(|byte| byte.is_ascii_digit())
-        && !digits.starts_with('0');
-    if canonical { digits.parse().ok() } else { None }
+    pub const PARENT: Self = Self(4);
 }
 
 impl fmt::Display for Format {

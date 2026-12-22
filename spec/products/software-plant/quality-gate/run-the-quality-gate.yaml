@@ -82,6 +82,8 @@ requirements:
         name: "Without cargo-shear at the version that its script pins, the dependencies step fails and names `scripts/shear.sh install`."
       - key: 01a25715-3d6c-74e8-8c82-06ca2d80f59c
         name: "Without rust-analyzer, the unused-exports step fails and names `rustup component add rust-analyzer`."
+      - key: 01a29774-0cdf-761b-bccf-fcc9c097e1d2
+        name: "Without rust-analyzer, the unused-exports contract step fails and names `rustup component add rust-analyzer`."
       - key: 01a255f9-8e83-77b7-a700-008e4a471c6a
         name: "The quality gate installs no tool."
   - key: 01a255f9-8e83-77b7-a700-008f3840b6ae

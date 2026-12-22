@@ -15,8 +15,8 @@ use std::time::Duration;
 use loft_ports::clock::Clock;
 use serde_json::Value;
 use yardlog::Time;
-use yardlog::connected::answer::{self as batch_answer, Outcome};
-use yardlog::connected::batch::batch;
+use yardlog::codec::connected::answer::{self as batch_answer, Outcome};
+use yardlog::codec::connected::batch::batch;
 use yardlog_store::outbox::{Entry, Outbox};
 
 use crate::machine::network;

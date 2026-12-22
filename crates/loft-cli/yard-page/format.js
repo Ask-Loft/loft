@@ -14,6 +14,25 @@ export function ms(at) {
   return at ? Date.parse(at) : NaN;
 }
 
+/** The time of day of `date`. @param {Date} date */
+function clock(date) {
+  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+/**
+ * A time with its whole date, whatever day it is read on, or the time of day alone where it falls
+ * on the same day as `beside`, a time shown whole beside it.
+ * @param {string | undefined} at
+ * @param {string} [beside]
+ */
+export function dated(at, beside) {
+  const time = ms(at);
+  if (Number.isNaN(time)) return '';
+  const date = new Date(time);
+  if (beside && date.toDateString() === new Date(ms(beside)).toDateString()) return clock(date);
+  return `${date.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}, ${clock(date)}`;
+}
+
 /**
  * A time as the page shows it: the time of day for today, else the date and the time.
  * @param {string | undefined} at
@@ -23,9 +42,8 @@ export function when(at, now = new Date()) {
   const time = ms(at);
   if (Number.isNaN(time)) return '';
   const date = new Date(time);
-  const clock = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  if (date.toDateString() === now.toDateString()) return clock;
-  return `${date.toLocaleDateString([], { day: 'numeric', month: 'short' })}, ${clock}`;
+  if (date.toDateString() === now.toDateString()) return clock(date);
+  return `${date.toLocaleDateString([], { day: 'numeric', month: 'short' })}, ${clock(date)}`;
 }
 
 /**
@@ -40,6 +58,18 @@ export function length(millis) {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   return rest ? `${hours} h ${rest} min` : `${hours} h`;
+}
+
+/**
+ * A length of time that may last days, in words: `3 d 4 h` from a day on, and as `length` has it
+ * below that.
+ * @param {number} millis
+ */
+export function span(millis) {
+  const hours = Math.floor(Math.round(millis / 60_000) / 60);
+  if (hours < 24) return length(millis);
+  const rest = hours % 24;
+  return rest ? `${Math.floor(hours / 24)} d ${rest} h` : `${hours / 24} d`;
 }
 
 /**
@@ -63,6 +93,15 @@ export function who(by) {
   if (by.agentType) return by.agentType;
   if (by.agent) return 'subagent';
   return 'main agent';
+}
+
+/**
+ * The agent a task was worked on by, as a card or a row has room to say: `main agent`, or the
+ * subagent's type and the start of its id, which tells it from another of its type.
+ * @param {Actor} by
+ */
+export function worker(by) {
+  return by.agent ? `${by.agentType ?? 'subagent'} ${by.agent.slice(0, 8)}` : 'main agent';
 }
 
 /** The full execution identity, kept separate from a stage's owner and version author.

@@ -1,7 +1,8 @@
 //! The calls with which Yard Client finds Yard Log of a worktree, as the git simulator scripts
 //! them: the top of the worktree, the repository's common directory, whether git ignores a
 //! path, a name of git's configuration, whether a revision holds a path, a branch's reflog,
-//! whether a branch is local, the branch it tracks, and the repository's worktrees.
+//! whether a branch is local, the branch it tracks, the repository's worktrees, and the commits of
+//! the branch checked out that added a path.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -37,6 +38,8 @@ pub enum YardCall {
     Upstream,
     /// `git worktree list --porcelain`
     WorktreeList,
+    /// `git log --first-parent --diff-filter=A --format=%ct -- <path>`
+    Added,
 }
 
 /// A worktree of the repository, as `git worktree list` names it.
@@ -77,6 +80,10 @@ pub struct Yard {
     /// alone.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub worktrees: Vec<Worktree>,
+    /// The time in seconds of each commit of the checked-out branch's first-parent chain that
+    /// added a path, newest first, by the path.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub added: BTreeMap<String, Vec<u64>>,
 }
 
 impl Yard {
@@ -161,6 +168,18 @@ impl GitScenario {
         self
     }
 
+    /// The same repository, in which the commits of the checked-out branch's first-parent chain
+    /// that added `path` were made at `at` seconds, newest first, as a merge adds what its first
+    /// parent lacked. A log of the path asks for a commit checked out, as `committed` scripts it.
+    #[must_use]
+    pub fn adding(mut self, path: &str, at: &[u64]) -> Self {
+        self.repository_mut()
+            .yard
+            .added
+            .insert(path.to_owned(), at.to_vec());
+        self
+    }
+
     /// The same repository, in which `revision` holds `path` as the object `object`.
     #[must_use]
     pub fn holding(mut self, revision: &str, path: &str, object: &str) -> Self {
@@ -198,6 +217,14 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(YardCall, Vec<&'a str>)> {
             Some((YardCall::Upstream, vec![*reference]))
         }
         ["worktree", "list", "--porcelain"] => Some((YardCall::WorktreeList, vec![])),
+        [
+            "log",
+            "--first-parent",
+            "--diff-filter=A",
+            "--format=%ct",
+            "--",
+            path,
+        ] => Some((YardCall::Added, vec![*path])),
         _ => None,
     }
 }
@@ -294,6 +321,7 @@ pub(super) fn answer(
             }
             None => Reply::ok(""),
         },
+        YardCall::Added => added(repository, operands[0]),
     }
 }
 
@@ -310,6 +338,21 @@ fn local<'a>(repository: &Repository, reference: &'a str) -> Option<&'a str> {
 fn held(repository: &Repository, branch: &str) -> bool {
     repository.branch.as_deref() == Some(branch)
         || repository.yard.branches.iter().any(|each| each == branch)
+}
+
+/// What `log --first-parent --diff-filter=A --format=%ct -- <path>` prints: the time of each
+/// commit that added the path, newest first, each on a line; or git's error on a branch with no
+/// commit yet.
+fn added(repository: &Repository, path: &str) -> Reply {
+    if repository.head.commit.is_none() {
+        let branch = repository.branch.as_deref().unwrap_or_default();
+        return Reply::fail(
+            128,
+            format!("fatal: your current branch '{branch}' does not have any commits yet\n"),
+        );
+    }
+    let times = repository.yard.added.get(path).into_iter().flatten();
+    Reply::ok(times.map(|at| at.to_string() + "\n").collect::<String>())
 }
 
 /// What `config --type=bool --get <name>` prints of `value`: `true` for `true`, `yes`, `on` in

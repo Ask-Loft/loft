@@ -14,12 +14,12 @@ use std::path::{Path, PathBuf};
 
 use loft_ports::io_error;
 use loft_ports::sync::{read_if_present, remove_if_present, replace_synced};
-use yardlog::connected::entry::{self, Read};
+use yardlog::codec::connected::entry::{self, Read};
 use yardlog::record::keys::VersionKey;
 
 use crate::YardStoreError;
 
-pub use yardlog::connected::entry::FORMAT;
+pub use yardlog::codec::connected::entry::FORMAT;
 
 /// Where the files that cannot be sent are moved, inside the outbox.
 pub const DEAD: &str = "dead";

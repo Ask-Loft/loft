@@ -18,6 +18,9 @@ protobuf.workspace = true
 scip.workspace = true
 syn.workspace = true
 
+[dev-dependencies]
+software-plant = { path = "../software-plant" }
+
 [lints]
 workspace = true
 
