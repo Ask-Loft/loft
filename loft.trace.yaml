@@ -6036,9 +6036,9 @@ links:
   - node: 6ac58a00-f484-4561-a21e-c9a49d89d2d2
     reviewed: 4ff17a960e5db4da9384b70126b2112936d323df74a1d39a828cf6991d7e9a8a
     tests:
-      - file: "crates/loftspec/src/inspect/lint/rules/language.rs"
-        name: "absolute_language_and_a_statement_outside_the_forms_raise_nothing_while_disabled"
-        body: feecc3474a05c0f8f9908b9b054aff7f616c6a31eb5002adfd10d7d90b2ccc3e
+      - file: "crates/loftspec/src/inspect/lint/rules/mod.rs"
+        name: "absolute_language_and_a_statement_outside_the_forms_raise_nothing_by_default"
+        body: 11f931e8267085dd5852b5edd6119fe513d2e7ac94b9b63f70a123a47df31fe0
       - file: "crates/loftspec/tests/check/lint/language.rs"
         name: "absolute_language_is_lq_004_only_when_enabled"
         body: ea29eeaf7313a155cb236bea4725b8561c333c0fef6d7d173719e4dca19f8bb0
@@ -6129,9 +6129,9 @@ links:
   - node: f04a4416-65d0-4f5f-9232-e5d7b5bd01fc
     reviewed: aa5eec37f6b9b7a34f1096127e4bf1dad4147afc16be9c454124b41dfc1af4b9
     tests:
-      - file: "crates/loftspec/src/inspect/lint/rules/language.rs"
-        name: "absolute_language_and_a_statement_outside_the_forms_raise_nothing_while_disabled"
-        body: feecc3474a05c0f8f9908b9b054aff7f616c6a31eb5002adfd10d7d90b2ccc3e
+      - file: "crates/loftspec/src/inspect/lint/rules/mod.rs"
+        name: "absolute_language_and_a_statement_outside_the_forms_raise_nothing_by_default"
+        body: 11f931e8267085dd5852b5edd6119fe513d2e7ac94b9b63f70a123a47df31fe0
       - file: "crates/loftspec/tests/check/lint/language.rs"
         name: "a_text_statement_outside_the_forms_is_lq_007_when_enabled"
         body: fa22fac1a46bd810cb50a421f0c983f713eb02e4cce7ac5f02eac4e914636ddf
@@ -7296,9 +7296,9 @@ links:
       - file: "crates/loftspec/tests/check/lint/config.rs"
         name: "a_rule_listed_under_rules_can_be_disabled"
         body: a4847c8badfa25a3a25ebca026c1d8d1ad6a3f5c977bca0b919418d1725af4f5
-      - file: "crates/loftspec/src/inspect/lint/rules/terms.rs"
-        name: "a_disabled_alias_rule_raises_nothing_and_shared_names_are_still_found"
-        body: f3bad695ebfe0d11fae4023a616ceab3611991d1e8fe4d3d4a52f96fea9674ff
+      - file: "crates/loftspec/src/inspect/lint/rules/mod.rs"
+        name: "a_skipped_rule_raises_nothing_while_disabled_and_every_other_rule_still_does"
+        body: 8db7e63ccc271a9e805e2bd90caa1a51609146a2c09fc2fbb6d2501a93a32159
   - node: 099d6605-02c0-4d35-8417-31a857b83e91
     reviewed: 93f96e31f079ec952f8593316bc707163bb9e9a3703b8e030d5498ba3963df94
     tests:
