@@ -19151,7 +19151,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/release/workflow.rs"
         name: "the_github_release_carries_an_archive_of_each_platform_s_binary"
-        body: eeda034b948449a178544f874721ddb40d07af935f9e5024edb75a70dbce27fd
+        body: 03bb3a5f29a55d4556e37fc701be5b5a81c2e82d78eda95b57a72ed388d16186
   - node: 01a136db-1a3c-76b9-8641-d0aff368382c
     reviewed: d62dec7d40b86fd176fa6ab0a5226b270caa8651039c24c16973b37c725182df
     unverified: "Checked by hand: the trusted-publishing identities are configured on crates.io and npm, which no test can reach."
