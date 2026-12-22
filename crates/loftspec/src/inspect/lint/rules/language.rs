@@ -85,6 +85,11 @@ pub(in crate::inspect::lint) fn body_rule(
 
 pub(super) fn check(context: &Context<'_>, config: &LintConfig, out: &mut Vec<Raw>) {
     let terms = terms(context);
+    let lexical_rules: Vec<_> = LEXICAL
+        .into_iter()
+        .filter(|(rule, ..)| config.enabled(*rule))
+        .collect();
+    let reads_forms = config.enabled(RuleId::Lq007);
     for item in context.items() {
         let assertion = is_assertion(item.id.kind());
         let tagged = taggable(item.id.kind());
@@ -92,13 +97,15 @@ pub(super) fn check(context: &Context<'_>, config: &LintConfig, out: &mut Vec<Ra
             continue;
         }
         let texts = Texts::read(item, assertion || tagged, assertion);
-        for (rule, scope, message) in LEXICAL {
+        for &(rule, scope, message) in &lexical_rules {
             if assertion || scope == Scope::Body {
                 lexical(&texts, rule, scope, message, config, out);
             }
         }
         if assertion {
             compound(&texts, config, out);
+        }
+        if reads_forms {
             outside_the_forms(item, out);
         }
         if tagged {
