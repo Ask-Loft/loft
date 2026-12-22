@@ -85,6 +85,11 @@ pub(in crate::inspect::lint) fn body_rule(
 
 pub(super) fn check(context: &Context<'_>, config: &LintConfig, out: &mut Vec<Raw>) {
     let terms = terms(context);
+    let lexical_rules: Vec<_> = LEXICAL
+        .into_iter()
+        .filter(|(rule, ..)| config.enabled(*rule))
+        .collect();
+    let reads_forms = config.enabled(RuleId::Lq007);
     for item in context.items() {
         let assertion = is_assertion(item.id.kind());
         let tagged = taggable(item.id.kind());
@@ -92,13 +97,15 @@ pub(super) fn check(context: &Context<'_>, config: &LintConfig, out: &mut Vec<Ra
             continue;
         }
         let texts = Texts::read(item, assertion || tagged, assertion);
-        for (rule, scope, message) in LEXICAL {
+        for &(rule, scope, message) in &lexical_rules {
             if assertion || scope == Scope::Body {
                 lexical(&texts, rule, scope, message, config, out);
             }
         }
         if assertion {
             compound(&texts, config, out);
+        }
+        if reads_forms {
             outside_the_forms(item, out);
         }
         if tagged {
@@ -403,4 +410,70 @@ const fn taggable(kind: NodeKind) -> bool {
             | NodeKind::Component
             | NodeKind::Interface
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::check;
+    use crate::base::content::statement::Statement;
+    use crate::ids::{DocumentId, FeatureGroupId, FeatureId, ProductId, RequirementId};
+    use crate::inspect::lint::context::Context;
+    use crate::inspect::lint::{LintConfig, RuleId};
+    use crate::model::document::Document;
+    use crate::model::tree::{Details, Feature, FeatureGroup, Product, Requirement};
+    use crate::slug::Slug;
+
+    /// One Requirement whose statement is in none of the five forms and uses an absolute.
+    fn document() -> Document {
+        let requirement = Requirement {
+            id: Some(RequirementId::mint()),
+            statement: Statement::Text("Keys everywhere, always.".to_owned()),
+            details: Details::default(),
+            criteria: Vec::new(),
+        };
+        let feature = Feature {
+            id: Some(FeatureId::mint()),
+            slug: Slug::parse("writing").unwrap(),
+            name: "Writing".to_owned(),
+            details: Details::default(),
+            requirements: vec![requirement],
+            quality_attributes: Vec::new(),
+        };
+        let group = FeatureGroup {
+            id: Some(FeatureGroupId::mint()),
+            slug: Slug::parse("files").unwrap(),
+            name: "Files".to_owned(),
+            details: Details::default(),
+            features: vec![feature],
+            constraints: Vec::new(),
+            quality_attributes: Vec::new(),
+        };
+        let mut document = Document::empty(DocumentId::mint());
+        document.products = vec![Product {
+            id: Some(ProductId::mint()),
+            slug: Slug::parse("store").unwrap(),
+            name: "Store".to_owned(),
+            details: Details::default(),
+            feature_groups: vec![group],
+            constraints: Vec::new(),
+        }];
+        document
+    }
+
+    /// The rules `check` raises under `config`, before the linter drops those of a disabled rule.
+    fn raised(config: &LintConfig) -> Vec<RuleId> {
+        let document = document();
+        let mut out = Vec::new();
+        check(&Context::new(&document), config, &mut out);
+        out.iter().map(|raw| raw.rule).collect()
+    }
+
+    #[test]
+    fn absolute_language_and_a_statement_outside_the_forms_raise_nothing_while_disabled() {
+        let yaml =
+            b"rules:\n  - rule: LQ-004\n    enabled: true\n  - rule: LQ-007\n    enabled: true\n";
+        let enabled = LintConfig::read(Some(yaml)).unwrap();
+        assert_eq!(raised(&enabled), [RuleId::Lq004, RuleId::Lq007]);
+        assert_eq!(raised(&LintConfig::default()), []);
+    }
 }
