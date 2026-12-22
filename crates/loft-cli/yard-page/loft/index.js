@@ -2,6 +2,7 @@
 // was recorded.
 
 import { h, inline } from '../dom.js';
+import { KIND_NAMES, KIND_PREFIXES } from '../diagrams/spec-graph.js';
 import { when } from '../format.js';
 import { decisionView } from './decision.js';
 import { findingsView } from './findings.js';
@@ -23,21 +24,28 @@ const VIEWS = {
  */
 export function loftView(body, context = {}) {
   const draw = VIEWS[body.view];
-  const recorded = body.recorded ?? {};
   return h(
     'div',
-    { class: ['loft-view', `loft-view--${body.view}`] },
+    { class: ['loft-view', `loft-view--${body.view}`], parts: true },
     draw ? draw(body.report ?? {}, body, context) : h('p', {}, `A ${body.view} view, which this page does not draw.`),
-    h(
-      'p',
-      { class: 'recorded' },
-      'Recorded ',
-      recorded.commit ? h('code', {}, String(recorded.commit).slice(0, 10)) : 'before the first commit',
-      recorded.branch ? ` on ${recorded.branch}` : null,
-      recorded.dirty ? ', with changes not committed,' : null,
-      ` by loft ${recorded.loft ?? ''}, `,
-      h('time', { datetime: recorded.at }, when(recorded.at)),
-    ),
+    recordedLine(body.recorded ?? {}),
+  );
+}
+
+/**
+ * Where and when `loft` recorded a report.
+ * @param {any} recorded
+ */
+export function recordedLine(recorded) {
+  return h(
+    'p',
+    { class: 'recorded' },
+    'Recorded ',
+    recorded.commit ? h('code', {}, String(recorded.commit).slice(0, 10)) : 'before the first commit',
+    recorded.branch ? ` on ${recorded.branch}` : null,
+    recorded.dirty ? ', with changes not committed,' : null,
+    ` by loft ${recorded.loft ?? ''}, `,
+    h('time', { datetime: recorded.at }, when(recorded.at)),
   );
 }
 
@@ -71,23 +79,48 @@ export function nameOf(node) {
 }
 
 /**
- * A node by its label, where it has one, and its name.
+ * A node by its label, where it has one, and its name, with `mark` between them where one is given.
  * @param {{ label?: string | null, name?: string, nameHtml?: string }} node
+ * @param {HTMLElement | null} [mark]
  */
-export function named(node) {
-  return [node.label ? tag(node.label) : null, ' ', nameOf(node)];
+export function named(node, mark = null) {
+  return [node.label ? tag(node.label) : null, ' ', ...(mark ? [mark, ' '] : []), nameOf(node)];
+}
+
+/**
+ * What stands for the label of a node that has none yet, as Loft Web draws it: the square of its
+ * kind, then its kind's prefix in a dashed slot, which a publish fills. A kind that has no labels,
+ * as a Section has none, gets its square alone.
+ * @param {string} kind
+ */
+function slot(kind) {
+  const name = KIND_NAMES[/** @type {keyof typeof KIND_NAMES} */ (kind)];
+  const prefix = KIND_PREFIXES[/** @type {keyof typeof KIND_PREFIXES} */ (kind)];
+  if (!prefix) return h('span', { class: 'label' }, h('span', { class: 'sr-only' }, name));
+  return h('span', { class: ['label', `label--${prefix.toLowerCase()}`] }, h('span', { class: 'label-slot', 'aria-hidden': 'true' }, prefix), h('span', { class: 'sr-only' }, `${name}, no label yet`));
+}
+
+/**
+ * A node by its label, or the slot for one, and its name, with `mark` between them where one is
+ * given.
+ * @param {{ kind?: string, label?: string | null, name?: string, nameHtml?: string }} node
+ * @param {HTMLElement | null} [mark]
+ */
+export function slotted(node, mark = null) {
+  return node.label || !node.kind || !(node.kind in KIND_NAMES) ? named(node, mark) : [slot(node.kind), named(node, mark)];
 }
 
 /** The chip of each change a node can have gone through, as Loft Web draws them. @type {Record<string, string>} */
 export const CHANGE_TONES = { added: 'new', changed: 'changed', removed: 'removed' };
 
 /**
- * A node in a list of changes: how it changed, its kind and its name.
+ * A node in a list of changes: how it changed, its kind, its label or the slot for one, and its
+ * name. A removed node gets no label any more, so it has no slot.
  * @param {{ change: string, kind: string, label?: string | null, name?: string }} node
  */
 export function changeItem(node) {
   const kind = node.kind === 'document' ? 'other document' : node.kind;
-  return h('li', {}, chip(node.change, CHANGE_TONES[node.change]), ' ', h('span', { class: 'kind' }, kind), ' ', named(node));
+  return h('li', {}, chip(node.change, CHANGE_TONES[node.change]), ' ', h('span', { class: 'kind' }, kind), ' ', node.change === 'removed' ? named(node) : slotted(node));
 }
 
 

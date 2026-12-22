@@ -31,9 +31,10 @@ pub(crate) const CLAUDE_ROOT: &str = "plugins/claude/loft";
 const CODEX_ROOT: &str = "plugins/codex/loft";
 
 /// Every package directory, in the order `loft skill package` writes them.
-pub(crate) const PACKAGES: [&str; 9] = [
+pub(crate) const PACKAGES: [&str; 10] = [
     "plugins/claude/loft/skills/loft-spec",
     "plugins/claude/loft/skills/yard",
+    "plugins/claude/loft/skills/assembly",
     "plugins/codex/loft/skills/loft-spec",
     "plugins/codex/loft/skills/yard",
     "plugins/codex/loft/skills/yard-page",
@@ -129,7 +130,8 @@ fn skills(root: &str) -> Vec<String> {
 
 #[test]
 fn each_plugin_holds_loft_spec_and_its_adapter_s_yard_skill() {
-    assert_eq!(skills(CLAUDE_ROOT), ["loft-spec", "yard"]);
+    // Claude Code's adapter has the tool that starts an Assembly, so it carries `assembly`.
+    assert_eq!(skills(CLAUDE_ROOT), ["assembly", "loft-spec", "yard"]);
     // Codex offers a plugin no command of its own, so it also carries `yard-page`.
     assert_eq!(skills(CODEX_ROOT), ["loft-spec", "yard", "yard-page"]);
     for root in ["plugins/grok-build/loft", "plugins/grok-build-tui/loft"] {

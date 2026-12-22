@@ -7,13 +7,15 @@
 // pointed at or focused, and each chart has a table of its counts beneath it. The page sums
 // nothing: it draws the sums the page server gives.
 
-import { h, svg } from '../dom.js';
+import { add, h, svg } from '../dom.js';
 import { count, tokens as amount } from '../format.js';
+import { subagentName } from '../agents.js';
+import * as kept from '../drawing/kept.js';
 import { CLASSES, READS, order, reads, summary } from './consulted.js';
 
 /** @typedef {import('./consulted.js').Counts} Counts */
 /** @typedef {{ key: string, words: string, value: number, said: string }} Part */
-/** @typedef {{ name: string, counts: Counts, order?: any }} Row */
+/** @typedef {{ name: string, counts: Counts, order?: any, subagent?: boolean }} Row */
 
 /**
  * The consultation view of `log`.
@@ -21,26 +23,40 @@ import { CLASSES, READS, order, reads, summary } from './consulted.js';
  */
 export function consultationView(log) {
   const sums = summary(log.consultationSums);
-  const section = h('section', { class: 'consultation', 'aria-label': 'What the agents consulted' });
+  const label = { 'aria-label': 'What the agents consulted' };
   if (!sums.measured) {
-    section.append(h('p', { class: 'empty' }, 'Nothing has been measured yet: no session’s adapter counted what its agents consulted.'));
-    const unmeasured = unmeasuredNote(sums.unmeasured);
-    if (unmeasured) section.append(unmeasured);
-    return section;
+    const empty = h('p', { class: 'empty' }, 'Nothing has been measured yet: no session’s adapter counted what its agents consulted.');
+    return h('section', { class: 'consultation', ...label }, empty, unmeasuredNote(sums.unmeasured));
   }
+  // The empty view above has none of the listeners below, so it never stays in place as this one.
+  const section = h('section', { class: 'consultation', ...label, parts: true });
   // Each mark is named for a reader by its own label; the tip shows the same words to the eye.
   const tip = h('div', { class: 'consult-tip', 'aria-hidden': 'true', hidden: true });
   /** @type {Row[]} */
   const stages = sums.stages.map((stage) => ({ name: stage.title || stage.stage, counts: stage.counts, order: stage }));
   if (sums.noStage) stages.push({ name: 'No stage', counts: sums.noStage.counts, order: sums.noStage });
-  const agents = sums.agents.map((agent) => ({ name: agent.type === 'main' ? 'main agent' : `${agent.type} subagent`, counts: agent.counts }));
-  const show = (/** @type {Event} */ event) => point(tip, /** @type {Element} */ (event.target));
+  const [main, subagents] = [true, false].map((isMain) => sums.agents.filter((agent) => (agent.type === 'main') === isMain));
+  const agents = [
+    ...main.map((agent) => ({ name: 'main agent', counts: agent.counts })),
+    ...subagents.map((agent) => ({ name: `${agent.type} subagent`, counts: agent.counts, subagent: true })),
+  ];
+  const show = (/** @type {Event} */ event) => point(section, /** @type {Element} */ (event.target));
   section.addEventListener('pointerover', show);
   section.addEventListener('focusin', show);
-  section.addEventListener('pointerout', () => point(tip, null));
-  section.addEventListener('focusout', () => point(tip, null));
-  const parts = [legend(READS), chart('By stage', stages), chart('By agent', agents), estimate(sums.all?.estimate, sums.partial), unmeasuredNote(sums.unmeasured), tip];
-  for (const part of parts) if (part) section.append(part);
+  section.addEventListener('pointerout', () => point(section, null));
+  section.addEventListener('focusout', () => point(section, null));
+  // Each table's fold is kept by the Yard Log and the chart it lies beneath.
+  const key = log.yardLog?.key;
+  const at = (/** @type {string} */ name) => (key ? `${key}/consult/${name}` : null);
+  add(
+    section,
+    legend(READS),
+    chart('By stage', stages, at('stages')),
+    chart('By agent', agents, at('agents')),
+    estimate(sums.all?.estimate, sums.partial, at('estimate')),
+    unmeasuredNote(sums.unmeasured),
+    tip,
+  );
   return section;
 }
 
@@ -57,19 +73,22 @@ function legend(classes) {
 }
 
 /**
- * Shows the label of `mark` in the tip beside it, or hides the tip where `mark` is no mark.
- * @param {HTMLElement} tip
+ * Shows the label of `mark` in the tip that `view` holds now, beside the mark, or hides the tip
+ * where `mark` is no mark.
+ * @param {HTMLElement} view
  * @param {Element | null} mark
  */
-function point(tip, mark) {
+function point(view, mark) {
+  const tip = /** @type {HTMLElement | null} */ (view.querySelector('.consult-tip'));
+  if (!tip) return;
   const said = mark?.classList.contains('consult-mark') ? mark.getAttribute('aria-label') : null;
   tip.hidden = !said;
   tip.textContent = said ?? '';
   if (!said || !mark) return;
-  const view = tip.parentElement?.getBoundingClientRect();
+  const room = view.getBoundingClientRect();
   const at = mark.getBoundingClientRect();
-  tip.style.left = `${Math.max(0, at.left - (view?.left ?? 0))}px`;
-  tip.style.top = `${at.bottom - (view?.top ?? 0) + 4}px`;
+  tip.style.left = `${Math.max(0, at.left - room.left)}px`;
+  tip.style.top = `${at.bottom - room.top + 4}px`;
 }
 
 /**
@@ -105,12 +124,19 @@ function orderMark(scope) {
   return first ? h('span', { class: `consult-line--${first.kind}` }, `${first.glyph} ${first.words}`) : null;
 }
 
+/** The name of `row`, a subagent's after its mark. @param {Row} row */
+function nameOf(row) {
+  return row.subagent ? subagentName(row.name) : row.name;
+}
+
 /**
- * A chart of stacked bars, a row to each of `rows`, all on one scale, with its table beneath.
+ * A chart of stacked bars, a row to each of `rows`, all on one scale, with its table beneath,
+ * whose fold is kept at `path`.
  * @param {string} title
  * @param {Row[]} rows
+ * @param {string | null} path
  */
-function chart(title, rows) {
+function chart(title, rows, path) {
   const totals = rows.map((row) => reads(row.counts));
   const scale = Math.max(1, ...totals);
   const columns = [...READS.map(([, words]) => words), 'spec edits', 'code edits'];
@@ -128,8 +154,8 @@ function chart(title, rows) {
         const parts = READS.map(([key, words]) => ({ key, words, value: row.counts[key], said: `${words}: ${row.counts[key]} of ${sum} (${percent(row.counts[key], sum)})` }));
         return h(
           'div',
-          { class: 'consult-row' },
-          h('span', { class: 'consult-name', title: row.name }, row.name),
+          { class: ['consult-row', row.subagent ? 'is-subagent' : null] },
+          h('span', { class: 'consult-name', title: row.name }, nameOf(row)),
           bar(parts, scale),
           h('span', { class: 'consult-total' }, String(sum), row.order ? orderMark(row.order) : null),
         );
@@ -140,21 +166,24 @@ function chart(title, rows) {
       ordered ? [...columns, 'Order'] : columns,
       rows.map((row) => {
         const counts = [...READS.map(([key]) => row.counts[key]), row.counts.specEdits, row.counts.codeEdits].map(String);
-        return [row.name, ...counts, ...(ordered ? [order(row.order)?.words ?? ''] : [])];
+        return { name: nameOf(row), cells: [...counts, ...(ordered ? [order(row.order)?.words ?? ''] : [])], within: row.subagent };
       }),
+      path,
     ),
   );
 }
 
 /**
- * A table of `rows` under `columns`, folded beneath its chart: the chart's text alternative.
+ * A table of `rows` under `columns`, folded beneath its chart: the chart's text alternative,
+ * whose fold is kept at `path`.
  * @param {string} caption
  * @param {string[]} columns
- * @param {string[][]} rows each a row's name, then its cells
+ * @param {{ name: any, cells: string[], within?: boolean }[]} rows those `within` indented
+ * @param {string | null} path
  */
-function table(caption, columns, rows) {
-  return h(
-    'details',
+function table(caption, columns, rows, path) {
+  return kept.details(
+    { path, open: false },
     { class: 'consult-table' },
     h('summary', {}, caption),
     h(
@@ -164,7 +193,7 @@ function table(caption, columns, rows) {
         'table',
         { class: 'tokens-table' },
         h('thead', {}, h('tr', {}, h('td', {}), columns.map((column) => h('th', { scope: 'col', class: 'number' }, column)))),
-        h('tbody', {}, rows.map(([name, ...cells]) => h('tr', {}, h('th', { scope: 'row' }, name), cells.map((cell) => h('td', { class: 'number' }, cell))))),
+        h('tbody', {}, rows.map(({ name, cells, within }) => h('tr', { class: within ? 'within' : null }, h('th', { scope: 'row' }, name), cells.map((cell) => h('td', { class: 'number' }, cell))))),
       ),
     ),
   );
@@ -172,11 +201,12 @@ function table(caption, columns, rows) {
 
 /**
  * One bar of the share of the estimated context tokens each class brought in, named an estimate,
- * with its table; partial where a request lacked its counts.
+ * with its table, whose fold is kept at `path`; partial where a request lacked its counts.
  * @param {import('./consulted.js').Estimate | undefined} tokens
  * @param {boolean} partial
+ * @param {string | null} path
  */
-function estimate(tokens, partial) {
+function estimate(tokens, partial, path) {
   if (!tokens) return null;
   const sum = CLASSES.reduce((all, [key]) => all + tokens[key], 0);
   const parts = CLASSES.map(([key, words]) => ({
@@ -207,7 +237,8 @@ function estimate(tokens, partial) {
     table(
       'The estimate, as a table',
       ['Tokens', 'Share'],
-      parts.map((part) => [part.words, part.value.toLocaleString(), percent(part.value, sum)]),
+      parts.map((part) => ({ name: part.words, cells: [part.value.toLocaleString(), percent(part.value, sum)] })),
+      path,
     ),
   );
 }

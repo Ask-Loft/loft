@@ -8,13 +8,14 @@ use std::process::{Child, Output, Stdio};
 use serde_json::{Value, json};
 
 use super::guide::{documented, goes_on, shell_blocks};
-use super::native::Client;
+use super::native::{Client, merged};
 use super::{TERMINAL, WINDOW, agent_shell, context, kept, open, readers, reply, shell, window};
 use crate::common::skill::disclosure::{disclosed, names, read, single_spaced};
 use crate::common::skill::markdown::{spans, table};
 use crate::common::yard::grok_build::{TERMINAL_PLUGIN, WINDOW_PLUGIN};
 use crate::common::yard::{Yard, block, document, holder, until_leased};
 use crate::common::{stderr, stdout};
+use crate::yard::agents::on_request::on_request;
 
 const SOURCE: &str = "crates/loft-cli/skill/yard";
 
@@ -312,7 +313,8 @@ fn the_terminal_ui_skill_gives_the_guide_s_two_commands_and_reads_only_where_the
     says(
         TERMINAL_PLUGIN,
         &[
-            "Only if it succeeds and `workingTree.usesLoft` in its result is `true`",
+            "Only if it succeeds, `workingTree.usesLoft` in its result is `true` and \
+             `workingTree.onRequest` is absent",
             "Otherwise leave Yard alone",
             "Keep the `:?` in every command",
             "never use the id of another session",
@@ -452,4 +454,37 @@ fn no_grok_build_yard_skill_promises_notifications_mirrored_tasks_or_token_count
             "end your turn after sending",
         ],
     );
+}
+
+#[test]
+fn each_grok_build_yard_skill_tells_how_the_person_asks_where_yard_client_waits() {
+    both_say(
+        &[
+            "Yard Client waits",
+            "keep no Yard Log",
+            "Your loading this skill asks for nothing",
+            "a prompt whose first line is exactly `Use Yard`",
+            "While the person has the Assembly you work in paused, every tool call is denied",
+        ],
+        &["/loft:yard", "$loft:yard"],
+    );
+    says(
+        WINDOW_PLUGIN,
+        &["The Agents Window reports none for a command that fails, so that run has no end"],
+    );
+    // The read the skill gives for it is the briefing of the caller the start named.
+    let yard = on_request(open());
+    let client = Client::Window;
+    let told = context(&yard, &client.start(&yard, "s2"));
+    assert!(told.contains("Yard caller: --host grok-build --session=s2"));
+    let asking = json!({ "prompt": "Use Yard" });
+    reply(
+        &yard,
+        &merged(client.prompt(&yard, "s2", "turn-one"), &asking),
+    );
+    let skill = read(&format!("{WINDOW_PLUGIN}/skills/yard/SKILL.md"));
+    let reads = shell_blocks(&skill)[0].replace("SESSION", "s2");
+    let read = document("read", &follow(&yard, &reads, "s2", ""));
+    let text = read["context"]["text"].as_str().unwrap();
+    assert!(text.contains("Yard Log is open"), "{text}");
 }

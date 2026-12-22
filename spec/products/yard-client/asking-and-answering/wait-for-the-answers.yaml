@@ -106,7 +106,7 @@ requirements:
       form: event_driven
       when: "a wait with `--heartbeat` reaches its timeout on an open submission"
       system: "`loft yard wait`"
-      shall: "record the calling session as heard before releasing the lease and returning pending."
+      shall: "attempt to record the calling session as heard before releasing the lease and returning pending."
     criteria:
       - key: 01a2975c-ccae-7180-a631-42e1599a4997
         name: "After a wait of more than 60 seconds another session cannot take up the submission until 60 seconds after the last heartbeat."
@@ -116,6 +116,10 @@ requirements:
         name: "A refused wait, a watch without a lease and a wait without `--heartbeat` leave the time the session was heard unchanged."
       - key: 01a2975c-ccae-7180-a631-42e4e6fbe649
         name: "The heartbeat belongs to the calling host and session even where another host uses the same session identifier."
+      - key: 01a29cbb-4255-72de-b9c4-ea4676f22b88
+        name: "An admitted caller receives `pending` for an open submission even if the heartbeat cannot be saved."
+      - key: 01a29cbb-4255-72de-b9c4-ea47fe600de6
+        name: "Loss of the caller's eligibility while recording a heartbeat still refuses the wait."
   - key: 01a1647c-e680-7753-bf17-f171d7891636
     statement:
       form: unwanted

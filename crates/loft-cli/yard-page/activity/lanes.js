@@ -291,11 +291,11 @@ function row(stage, span, agent, { loft, subagents, waits, turns }, cap) {
       const from = times.listed ? ms(times.listed) : written;
       const to = times.listed ? (times.ended ? ms(times.ended) : Math.max(from, cap(stage.owner))) : written;
       const executions = block.executions ?? (times.started ? [{ started: times.started, ended: times.ended }] : []);
-      const active = executions.map((execution) => ({
-        from: ms(execution.started),
-        to: execution.ended ? ms(execution.ended) : Math.max(ms(execution.started), cap(execution.assignee ?? stage.owner)),
-        assignee: execution.assignee,
-      }));
+      const active = executions.map((execution) => {
+        const by = execution.assignee ?? execution.by;
+        const started = ms(execution.started);
+        return { from: started, to: execution.ended ? ms(execution.ended) : Math.max(started, cap(by ?? stage.owner)), by };
+      });
       return {
         key: block.key,
         id: block.id,

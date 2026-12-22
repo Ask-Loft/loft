@@ -156,7 +156,7 @@ const SKIPPED: [&str; 4] = [
 /// the Codex ledger still reads what an older `loft` wrote, and the test that holds it to that;
 /// the deprecated former name of a public function of `loftspec`; and the text of the small
 /// document whose canonical bytes and hashes the golden vectors under `testdata/` record.
-const ALLOWED: [(&str, &str); 9] = [
+const ALLOWED: [(&str, &str); 10] = [
     // Codex fixes this status spelling on the PostModelRequest wire.
     (
         "crates/loft-cli/src/yard/hosts/codex/usage/tests.rs",
@@ -186,6 +186,10 @@ const ALLOWED: [(&str, &str); 9] = [
     (
         "docs/yard.md",
         "| Turn | `beforeSubmitPrompt`, `stop` | `UserPromptSubmit`, `Stop`, `StopFailure`, `StopCancelled` |",
+    ),
+    (
+        "spec/products/yard-client/adapters/the-yard-provider-hook.yaml",
+        "name: \"When an absolute workspace or working directory disappears, the Terminal UI's `stop`, `stop_failure`, `stop_cancelled` and `session_end` settle the recorded main session from its saved directory as they would with the directory present.\"",
     ),
     (
         "crates/loftspec/src/ids.rs",

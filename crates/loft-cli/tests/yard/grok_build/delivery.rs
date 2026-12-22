@@ -31,7 +31,7 @@ fn a_start_joins_the_running_page_server_as_the_client_s_own_caller() {
 }
 
 /// Stops the page server a hook started, whatever the test comes to.
-struct Started(Yard);
+pub struct Started(pub Yard);
 
 impl Drop for Started {
     fn drop(&mut self) {

@@ -53,8 +53,8 @@ block that an open submission holds cannot change: withdraw the submission first
   Never set `planMode`: the adapter sets it on a plan presented through the host's plan mode.
 - `decision`: `title`, `consequence`, and the `question` it settles, by the question's id.
 - `task`: `title`, `state` (`open`, `active`, `done` or `dropped`), `detail` and `type`
-  (`regular`, the default, or `fix`), with optional `assignee`: an agent's `host` and `session`,
-  plus `agent` and `agentType` for a subagent.
+  (`regular`, the default, or `fix`), a `reason` only where it is dropped, and an optional
+  `assignee`: an agent's `host` and `session`, plus `agent` and `agentType` for a subagent.
 - `loft`: a `view` of the branch's Loft specification (`spec-change`, `decision`, `trace`,
   `findings` or `publish`) and an optional `note`, in Markdown with no raw HTML. `loft` runs the
   view and keeps its report, as [`references/specification.md`](references/specification.md) says.
@@ -111,7 +111,7 @@ as the moment it is written. Write `task` blocks yourself, or use the task mirro
 by the host adaptation where it is available.
 
 Either way, mark a task `active` in a write before its work starts. As soon as its work ends, mark
-it `done`, or `dropped` with a reason in its `detail`. Different tasks can be active in parallel,
+it `done`, or `dropped` with its `reason`. Different tasks can be active in parallel,
 including tasks executed by different agents within one stage. Update each task when its own
 work ends, independently of the others. An agent's end alone does not prove its task complete:
 unfinished execution returns to `open`, retaining its assignee for review or reassignment. An
@@ -182,7 +182,9 @@ what to change. Withdraw a submission that the work has overtaken rather than le
 
 When a stage ends, write a note of what it produced: what was built or found, what it means for
 the next step, and anything left open. Write the note in Markdown, with a table where things are
-compared and a `mermaid` diagram where a flow or a structure is clearer drawn than told. Use a
+compared and a `mermaid` diagram wherever it describes states, a flow or a structure:
+`stateDiagram-v2` for states, `flowchart` for flows and structures, `sequenceDiagram` for who calls
+whom. Write nothing the diagram already says. Do the same in an approval and in a plan. Use a
 tone where it helps the reader: `success` for a result, `warning` for a risk.
 
 ## Record each choice as a decision
@@ -244,6 +246,16 @@ The briefing at the start of the conversation ends with the line that names you:
 those arguments to every operation below. The briefing is also your first marked read, whose
 revision it states.
 
+Where Yard Client waits to be asked, the start gives the line below a notice that says so, with no
+briefing. Work as you would without Yard, and keep no Yard Log. Your loading this skill asks for
+nothing: only the person asks, with a prompt whose first line is exactly `Use Yard`, for this
+conversation alone. If they want Yard, tell them so. Once they sent one, read your briefing as the
+caller that the line names, which is `context.text` in the result:
+
+```sh
+loft yard read --host grok-build --session=SESSION --context --mark-read --format json
+```
+
 Without that line, leave Yard alone: run no `loft yard` command, even where this skill was loaded by
 hand. Nothing replaces the line, so don't look for a substitute: open no file under `.yard/` or
 `~/.yard/` to find an id, and never take a session id from another conversation, a file, the
@@ -278,6 +290,10 @@ the person the same. The start of a subagent leaves your caller as it is.
 | Withdraw | `loft yard withdraw --host grok-build --session=SESSION --submission KEY --format json` |
 | Close | `loft yard close --host grok-build --session=SESSION --format json` |
 | Record a publish | `loft yard published --host grok-build --session=SESSION --branch BRANCH --format json` |
+
+Yard records the runs of the checks that your stage declares from your shell calls, by the exit code
+the client reports of each. The Agents Window reports none for a command that fails, so that run has no
+end: it shows as running or interrupted, never as failed. Say in your task what failed.
 
 The client gives a command it moved to the background a shell ID and an output file. The file
 starts with the command's `pid`, by which it can be stopped, and ends with its `exit_code` once
@@ -324,11 +340,11 @@ neither reaches Yard Log. Approval on the page neither changes the client's mode
 permission; both still govern what you may run.
 
 Nothing tells you that the person has decided, so wait: run the wait with the submission key the
-write gave. A wait that ends `pending` has no answer yet and has told Yard that you are still there:
-run the same `loft yard wait --heartbeat` again, with nothing else between, for as long as you need
-the decision. After 60 seconds without one, another session may take the submission up. The client
-moves a long shell command to the background: give the shell tool a `block_until_ms` above the
-wait's `--timeout`, such as 600000, or where it refuses that, `--timeout` fewer seconds.
+write gave. A wait that ends `pending` has no answer yet and has tried to tell Yard that you are
+still there: run the same `loft yard wait --heartbeat` again, with nothing else between, for as long
+as you need the decision. After 60 seconds without one, another session may take the submission up.
+The client moves a long shell command to the background: give the shell tool a `block_until_ms`
+above the wait's `--timeout`, such as 600000, or where it refuses that, `--timeout` fewer seconds.
 
 A wait moved to the background still runs and still holds the submission: check it until it ends,
 and take its result. Only where that is `pending` do you run the wait again. To give it up
@@ -359,5 +375,7 @@ again.
 - Yard shows no token counts for your sessions: Grok Build reports none.
 - The page shows your turns and tool calls once a hook has posted them, and hears of you only
   through a hook or a wait.
+- While the person has the Assembly you work in paused, every tool call is denied except a command
+  that only reads Yard Log or that resumes the Assembly as the person asked.
 - A guard's refusal denies the call with its reason. A breach that is only warned of or recorded
   shows on the page, and you are not told.

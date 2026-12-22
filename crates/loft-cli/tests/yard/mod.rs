@@ -2,6 +2,7 @@
 //! and Grok Build adapters, the page server and its views.
 
 mod agents;
+mod assembly;
 mod base;
 mod claude;
 mod codex;
@@ -11,7 +12,6 @@ mod dogfood;
 mod event_ids;
 mod format;
 mod grok_build;
-mod home;
 mod outside_runs;
 mod page;
 mod serve;

@@ -34,6 +34,8 @@ export type PaneView = {
   stages: PaneStage[]
   /** The blocks of the open submissions, by key, the oldest submission first, each in its own order. */
   sent: string[]
+  /** The name of each spec node an Assembly names, by its key. */
+  names: Record<string, string>
 }
 
 /**
@@ -51,10 +53,14 @@ export type YardPaneDrafts = {
   words: Record<string, string>
 }
 
+/** The Assembly and the cycle the conversation last worked in, by their keys, kept with the conversation. */
+export type StationWorked = { assembly: string; cycle: string }
+
 declare module 'claude-code' {
   interface PluginState {
     loft: {
       yardPage: YardPage
+      yardStation: Shaped<StationWorked | null>
       yardPane: Shaped<YardPane>
       yardPaneBrowser: Shaped<PaneBrowser | null>
       yardPaneDrafts: Shaped<YardPaneDrafts>

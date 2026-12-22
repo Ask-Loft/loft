@@ -16,7 +16,7 @@ use crate::common::served::Served;
 use crate::common::yard::events::log;
 use crate::common::yard::{ASK, Yard};
 
-fn rooted(yard: &Yard, roots: Value) -> Value {
+pub(super) fn rooted(yard: &Yard, roots: Value) -> Value {
     with(window(yard, "s2"), &[("workspace_roots", Some(roots))])
 }
 
@@ -26,7 +26,7 @@ fn placed(yard: &Yard, cwd: Value, root: Value) -> Value {
 }
 
 /// Makes the directory `path` of the scratch tree, and gives it by its real path.
-fn directory(yard: &Yard, path: &str) -> String {
+pub(super) fn directory(yard: &Yard, path: &str) -> String {
     let dir = yard.scratch.0.join(path);
     fs::create_dir_all(&dir).unwrap();
     dir.canonicalize().unwrap().display().to_string()

@@ -13,6 +13,7 @@ use crate::yard::hosts::translator::{Actor, Invalid, Provider, Scene};
 /// supported counter remains distinct from whether a usage source is currently available.
 pub static PROVIDER: Provider = Provider {
     host: HOST,
+    session_variable: None,
     events: yardlog::session::adapter::EVENTS,
     usage: &yardlog::session::usage::COUNTERS,
     native_questions: false,

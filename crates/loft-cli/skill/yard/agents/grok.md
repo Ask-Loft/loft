@@ -25,11 +25,11 @@ neither reaches Yard Log. Approval on the page neither changes the client's mode
 permission; both still govern what you may run.
 
 Nothing tells you that the person has decided, so wait: run the wait with the submission key the
-write gave. A wait that ends `pending` has no answer yet and has told Yard that you are still there:
-run the same `loft yard wait --heartbeat` again, with nothing else between, for as long as you need
-the decision. After 60 seconds without one, another session may take the submission up. The client
-moves a long shell command to the background: give the shell tool a `block_until_ms` above the
-wait's `--timeout`, such as 600000, or where it refuses that, `--timeout` fewer seconds.
+write gave. A wait that ends `pending` has no answer yet and has tried to tell Yard that you are
+still there: run the same `loft yard wait --heartbeat` again, with nothing else between, for as long
+as you need the decision. After 60 seconds without one, another session may take the submission up.
+The client moves a long shell command to the background: give the shell tool a `block_until_ms`
+above the wait's `--timeout`, such as 600000, or where it refuses that, `--timeout` fewer seconds.
 
 A wait moved to the background still runs and still holds the submission: check it until it ends,
 and take its result. Only where that is `pending` do you run the wait again. To give it up
@@ -60,5 +60,7 @@ again.
 - Yard shows no token counts for your sessions: Grok Build reports none.
 - The page shows your turns and tool calls once a hook has posted them, and hears of you only
   through a hook or a wait.
+- While the person has the Assembly you work in paused, every tool call is denied except a command
+  that only reads Yard Log or that resumes the Assembly as the person asked.
 - A guard's refusal denies the call with its reason. A breach that is only warned of or recorded
   shows on the page, and you are not told.

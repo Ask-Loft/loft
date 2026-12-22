@@ -2,8 +2,9 @@
 //! or posted. An observation holds only what Claude Code reported of an event that the
 //! translator needs: its id, kind, session, directory and time, its subagent and turn, a tool's
 //! name, call and the few fields of its input that tell what it reads or edits, whether it
-//! failed, a request's model, tools and counters, a turn's usage, and how many the mod dropped
-//! before it. Any other field, a prompt, an answer or a tool's whole input or result, refuses the
+//! failed, a request's model, tools and counters with the host's version and provider, a turn's
+//! usage, and how many observations the mod dropped before it, with how many model requests were
+//! among them. Any other field, a prompt, an answer or a tool's whole input or result, refuses the
 //! batch, as does a field its kind or its tool does not carry. A refusal names every observation at
 //! fault.
 
@@ -18,7 +19,9 @@ use yardlog::actor::identity::is_session_id;
 use super::super::provider::{PROVIDER, SHELL, actor, telling, work};
 use super::refusal::Refused;
 use crate::yard::commands::protocol::OBSERVATIONS;
-use crate::yard::hosts::translator::{Counters, Ended, Invalid, Moment, Observation, Scene, Tool};
+use crate::yard::hosts::translator::{
+    Acts, Counters, Ended, Invalid, Moment, Observation, Scene, Service, Tool,
+};
 use crate::yard::session::digest;
 
 /// The most observations one batch holds, as the mod keeps at most so many.
@@ -102,6 +105,8 @@ struct Observed {
     agent: Option<Agent>,
     turn: Option<String>,
     dropped: Option<u64>,
+    #[serde(rename = "droppedRequests")]
+    dropped_requests: Option<u64>,
     tool: Option<String>,
     call: Option<String>,
     input: Option<Input>,
@@ -109,6 +114,9 @@ struct Observed {
     model: Option<String>,
     tools: Option<Vec<String>>,
     tokens: Option<Tokens>,
+    #[serde(rename = "hostVersion")]
+    host_version: Option<String>,
+    provider: Option<String>,
 }
 
 impl Observed {
@@ -178,6 +186,12 @@ impl Observed {
                 self.model.is_some(),
                 matches!(kind, Kind::Request | Kind::SubagentStart),
             ),
+            carried(
+                "hostVersion",
+                self.host_version.is_some(),
+                kind == Kind::Request,
+            ),
+            carried("provider", self.provider.is_some(), kind == Kind::Request),
             carried("turn", self.turn.is_some(), !calls && !subagents),
         ]
         .into_iter()
@@ -244,11 +258,17 @@ impl Observed {
                 Ended {
                     failed: self.failed,
                     shell: tool.name() == Some(SHELL),
+                    // The command hooks end the runs of the checks a call made.
+                    exit: None,
                 },
             ),
             Kind::Request => Moment::Request {
                 tools: self.tools.iter().flatten().map(String::as_str).collect(),
                 counters: self.counters().unwrap_or_default(),
+                service: Service {
+                    host_version: self.host_version.as_deref(),
+                    provider: self.provider.as_deref(),
+                },
             },
         }
     }
@@ -280,9 +300,9 @@ impl Item {
         self.scene.session()
     }
 
-    /// Whether its caller's tree uses Loft.
-    pub fn uses_loft(&self) -> bool {
-        self.scene.uses_loft()
+    /// Whether Yard Client serves its caller, whose tree uses Loft and which waits for no request.
+    pub fn is_served(&self) -> bool {
+        matches!(self.scene.acts(), Acts::On(_))
     }
 
     /// The caller it is of: the directory, and the subagent where it is one's.
@@ -294,9 +314,11 @@ impl Item {
         )
     }
 
-    /// How many observations the mod dropped before it.
-    pub fn dropped(&self) -> u64 {
-        self.observed.dropped.unwrap_or(0)
+    /// How many observations the mod dropped before it, and how many of them were model requests.
+    pub fn dropped(&self) -> (u64, u64) {
+        let observed = &self.observed;
+        let given = |count: Option<u64>| count.unwrap_or(0);
+        (given(observed.dropped), given(observed.dropped_requests))
     }
 
     /// What it observed, as the translator hears it: never judged, at the time it was observed.

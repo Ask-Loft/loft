@@ -21,6 +21,7 @@ use crate::project::plugins::PACKAGES;
 const SOURCE: &str = "crates/loft-cli/skill/loft-spec";
 const YARD: &str = "crates/loft-cli/skill/yard";
 const YARD_PAGE: &str = "crates/loft-cli/skill/yard-page";
+const ASSEMBLY: &str = "crates/loft-cli/skill/assembly";
 const DISCOVERY: &str = ".agents/skills/loft-spec";
 const LINK: &str = "../../crates/loft-cli/skill/loft-spec";
 
@@ -59,6 +60,10 @@ fn repository() -> Scratch {
     copy_tree(
         &skill_source().join("../yard-page"),
         &scratch.0.join(YARD_PAGE),
+    );
+    copy_tree(
+        &skill_source().join("../assembly"),
+        &scratch.0.join(ASSEMBLY),
     );
     fs::create_dir_all(scratch.0.join(".agents/skills")).unwrap();
     symlink(LINK, scratch.0.join(DISCOVERY)).unwrap();
@@ -101,14 +106,27 @@ fn after_skill_package_runs_each_package_equals_its_composition() {
             .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
             .collect();
         skills.sort();
-        // Only Codex, which offers a plugin no command of its own, carries `yard-page`.
+        // Only Codex, which offers a plugin no command of its own, carries `yard-page`, and only
+        // Claude Code, whose adapter has the tool that starts an Assembly, carries `assembly`.
         let expected: &[&str] = if package == Some(CODEX) {
             &["loft-spec", "yard", "yard-page"]
+        } else if package == Some(CLAUDE) {
+            &["assembly", "loft-spec", "yard"]
         } else {
             &["loft-spec", "yard"]
         };
         assert_eq!(skills, expected, "{root}");
     }
+    let assembly = scratch
+        .0
+        .join("plugins/claude/loft/skills/assembly/SKILL.md");
+    let source = skill_source().join("../assembly");
+    let expected = format!(
+        "{}\n{}",
+        fs::read_to_string(source.join("SKILL.md")).unwrap(),
+        fs::read_to_string(source.join("agents/claude.md")).unwrap()
+    );
+    assert_eq!(fs::read_to_string(assembly).unwrap(), expected);
     let page = scratch
         .0
         .join("plugins/codex/loft/skills/yard-page/SKILL.md");

@@ -70,13 +70,13 @@ requirements:
       - key: 01a29670-1e73-77dd-8509-2d6d1be65710
         name: "A background agent or a session start with an ambiguous actor receives no main agent's context and marks no revision read."
       - key: 01a29690-7036-715e-b743-6f764162a67f
-        name: "The Terminal UI agent reads Yard Log at startup only if `loft yard protocol` reports `workingTree.usesLoft` as true for the same host and session."
+        name: "The Terminal UI agent reads Yard Log at startup only if `loft yard protocol` reports `workingTree.usesLoft` as true and omits `workingTree.onRequest` for the same host and session."
       - key: 01a29670-1e73-77dd-8509-2d6e032ea315
         name: "A new session in a tree that does not use Loft gets an empty reply and leaves no file, server or activity behind."
   - key: 01a29670-1e73-77dd-8509-2d6f4566f76c
     statement:
       form: event_driven
-      when: "a local Grok Build agent starts in a working tree that uses Loft"
+      when: "a local Grok Build agent starts in a working tree that uses Loft and Yard Client serves the session"
       system: "the Grok Build Yard provider"
       shall: "use the client's own way of identifying the caller for a Yard read."
     criteria:
@@ -123,6 +123,10 @@ requirements:
         name: "The foreground record must contain the exact session identifier and an absolute directory, even on a file system that treats different identifiers as the same name."
       - key: 01a29bdf-b00f-7116-9aac-a0f18ec1af6a
         name: "A start that clearly identifies a subagent of the conversation leaves its main agent's caller valid."
+      - key: 01a29cbb-4255-72de-b9c4-ea42f6c95fd1
+        name: "After an earlier revocation, a definite end of the main agent's conversation records its end and settles the work of its recorded foreground start."
+      - key: 01a29cbb-4255-72de-b9c4-ea4324b9c98f
+        name: "An end without a recorded foreground start cannot make a conversation eligible for continuation."
       - key: 01a29bdf-b00f-7116-9aac-a0f2feb2a5db
         name: "A foreground session end settles the main agent's work from its recorded directory even if the hook omits the workspace or names a path that no longer exists."
       - key: 01a29bdf-b00f-7116-9aac-a0f3894ea03d
@@ -160,6 +164,8 @@ requirements:
         name: "A missing call identifier does not exempt a known edit or commit from the guards."
       - key: 01a2975c-ccae-7180-a631-42cef5ff8c13
         name: "The same specification edits and commits give the same guard judgments at record, warn and enforce in both clients."
+      - key: 01a29cbb-4255-72de-b9c4-ea44f7c5e6a1
+        name: "A Terminal UI subagent starting under the main session's identifier leaves the main agent's tools guarded in the recorded directory without waiting for another prompt."
       - key: 01a2975c-ccae-7180-a631-42cf4ff871b0
         name: "A refusal of preToolUse returns permission deny with the reason to the Agents Window."
       - key: 01a2975c-ccae-7180-a631-42d0a68d88e5
@@ -170,10 +176,35 @@ requirements:
         name: "Failure to save or deliver activity cannot turn a refusal into permission."
       - key: 01a2975c-ccae-7180-a631-42d3e82afc38
         name: "A guard sees an earlier edit under spec/ while its activity awaits delivery."
+      - key: 01a29cdc-1bf3-76a4-9122-31a1b5fbe29a
+        name: "In both clients a paused Assembly denies every tool call of an agent working in it at every strictness, except calls that read Yard Log or resume the Assembly."
+      - key: 01a29cdc-1bf3-76a4-9122-31a294f60992
+        name: "In both clients the main agent's shell call that would act for another agent of its own Yard session is refused at every strictness."
+      - key: 01a29cdc-1bf3-76a4-9122-31a37fe638d4
+        name: "In both clients a declared check starts only after the guards permit its shell call and ends only on a matching result that supplies an exit code."
+  - key: 01a29cdc-1bf3-76a4-9122-31a498f11035
+    statement:
+      form: state_driven
+      while: "Yard Client waits for a request in a local Grok Build session"
+      system: "the Grok Build Yard provider"
+      shall: "withhold the briefing, activity and guards until the session asks for Yard, writes Yard Log or works on a branch with an Assembly under way."
+    criteria:
+      - key: 01a29cdc-1bf3-76a4-9122-31a5cd705a94
+        name: "A waiting foreground start in the Agents Window keeps only the evidence needed to identify the caller and tells the agent its caller and how the person can ask for Yard."
+      - key: 01a29cdc-1bf3-76a4-9122-31a6794d9f89
+        name: "In the Terminal UI the startup reply stays empty and the Yard skill tells the agent how the person can ask for Yard."
+      - key: 01a29cdc-1bf3-76a4-9122-31a7c1f547bd
+        name: "Neither client marks a revision read, starts the page server or posts activity while waiting."
+      - key: 01a29cdc-1bf3-76a4-9122-31a86a387ba8
+        name: "A person's prompt whose first line is exactly `Use Yard` asks for Yard in that session alone, without saving the prompt or establishing a desktop caller."
+      - key: 01a29cdc-1bf3-76a4-9122-31a9dd4e090b
+        name: "A request that precedes the foreground start in the Agents Window lets that start give the briefing, and a request that follows it lets the agent read as the caller it received."
+      - key: 01a29cdc-1bf3-76a4-9122-31aa41e4b13a
+        name: "Mentioning the words later in a prompt, running a tool or loading the skill alone asks for nothing."
   - key: 01a2975c-ccae-7180-a631-42d4428f5f3d
     statement:
       form: event_driven
-      when: "a local Grok Build client reports activity in a working tree that uses Loft"
+      when: "a local Grok Build client reports activity in a working tree that uses Loft and Yard Client serves the session"
       system: "the Grok Build Yard provider"
       shall: "report the session's presence and the observations the Yard translator can attribute to its agent."
     criteria:
@@ -215,3 +246,16 @@ requirements:
         name: "A page server receipt that rejects part of a batch leaves each event that can be retried available for the next post."
       - key: 01a2975c-ccae-7180-a631-42df927a52cf
         name: "A question and a plan sent by either client can each be settled on the page and collected by an explicit wait."
+  - key: 01a29cdc-4d85-757e-9526-c416249f94a4
+    statement:
+      form: event_driven
+      when: "the Terminal UI reports a turn or session ending after its workspace or working directory disappears"
+      system: "the Grok Build Yard provider"
+      shall: "settle the work of the recorded main agent from its saved directory."
+    criteria:
+      - key: 01a29cdc-1bf3-76a4-9122-31ab31c99488
+        name: "When an absolute workspace or working directory disappears, the Terminal UI's `stop`, `stop_failure`, `stop_cancelled` and `session_end` settle the recorded main session from its saved directory as they would with the directory present."
+      - key: 01a29cdc-1bf3-76a4-9122-31ac80038474
+        name: "A repeated end closes an open turn only once, and session end releases the session's tasks in surviving worktrees."
+      - key: 01a29cdc-1bf3-76a4-9122-31ad9f8875d7
+        name: "A missing directory admits no relative path, path outside the workspace, unknown caller or subagent acting as the main agent."

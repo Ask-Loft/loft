@@ -46,6 +46,12 @@ Build's Agents Window leaves out a skill whose frontmatter does not parse.
   the hook first, as `begun` in `crates/loft-cli/tests/yard/grok_build/mod.rs` does. The session's state
   names the exact id in `foreground`, which only such a start writes: a state without it, as an earlier
   `loft` wrote, admits no one.
+- Where Yard Client waits to be asked, the first line that asks is `ASKED_BY` in
+  `crates/loft-cli/src/yard/hosts/grok_build/hook.rs`; both `yard` skills, `docs/yard.md` and what
+  `loft yard protocol` prints for a person quote it.
+- The Agents Window 3.35.11 gives a shell command's exit code only in the `tool_output` of
+  `postToolUse`. A command that fails comes as `postToolUseFailure`, whose words give no code, so the hook
+  ends no run of a declared check by it. Never read a code out of those words.
 - `user-hooks.py` edits the file's text and never writes the whole document anew, which would change the
   spelling of numbers and strings that aren't Loft's. It touches only the entries whose command is the
   one in `user-hooks.json`. If that command changes, have the tool still remove the old one, or people

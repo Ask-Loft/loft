@@ -14,11 +14,15 @@ export const MOST = 1000
 
 export type Event = Record<string, unknown> & { kind: string }
 
-/** The events not yet posted, and how many were dropped since the last post. */
+/**
+ * The events not yet posted, and how many were dropped, and of those how many were model requests,
+ * since an event last took the numbers to post them.
+ */
 export type Outbox = {
   port: number
   queue: Event[]
   dropped: number
+  droppedRequests: number
   isPosting: boolean
   relay?: Settings
   /**
@@ -32,7 +36,7 @@ export type Outbox = {
 }
 
 export function outboxOf(port: number): Outbox {
-  return { port, queue: [], dropped: 0, isPosting: false }
+  return { port, queue: [], dropped: 0, droppedRequests: 0, isPosting: false }
 }
 
 /** An Act's time: UTC, to the second. */
@@ -46,14 +50,39 @@ export function keep(box: Outbox, event: Event) {
   trim(box)
 }
 
+/** A number an event holds under `name`, or none. */
+function numberAt(event: Event, name: 'dropped' | 'droppedRequests'): number {
+  const value = event[name]
+  return typeof value === 'number' ? value : 0
+}
+
+/** Drops the oldest past MOST, counting them and the model requests among them. */
 function trim(box: Outbox) {
   const over = box.queue.length - MOST
   if (over > 0) drop(box, box.queue.splice(0, over))
 }
 
-/** Counts `events` as dropped, with those each says were dropped before it. */
-function drop(box: Outbox, events: Event[]) {
-  for (const event of events) box.dropped += 1 + (typeof event.dropped === 'number' ? event.dropped : 0)
+/** Counts `gone` as dropped, and the model requests among them; one that held numbers dropped before it passes them on. */
+function drop(box: Outbox, gone: Event[]) {
+  for (const event of gone) {
+    box.dropped += 1 + numberAt(event, 'dropped')
+    box.droppedRequests += (event.kind === 'request' ? 1 : 0) + numberAt(event, 'droppedRequests')
+  }
+}
+
+/**
+ * Gives the numbers dropped to the first of `sent` that holds none and that no post through `loft`
+ * has carried yet, which then holds them each time it is posted, so that every post of an event, and
+ * its event id, carries the same fields.
+ */
+function carry(box: Outbox, sent: Event[]) {
+  if (box.dropped === 0) return
+  const carrier = sent.find(event => !('dropped' in event) && !relayed.has(event))
+  if (carrier === undefined) return
+  carrier.dropped = box.dropped
+  carrier.droppedRequests = box.droppedRequests
+  box.dropped = 0
+  box.droppedRequests = 0
 }
 
 export async function tokenOf($: EngineInterface, box: Outbox): Promise<string | undefined> {
@@ -67,11 +96,18 @@ export async function tokenOf($: EngineInterface, box: Outbox): Promise<string |
   return box.token
 }
 
-/** The document of one run of `loft yard claude hook` with `args`, given `body`; none where it gave none. */
+/**
+ * The document of one run of `loft yard claude hook` with `args`, given `body`; none where it gave
+ * none, or cannot be run, as once the session has ended.
+ */
 async function runHook($: EngineInterface, box: Outbox, relay: Settings, args: string[], body: unknown, timeoutMs: number) {
   const argv = loftArgv(relay, ['yard', 'claude', 'hook', ...args, '--port', String(box.port)])
-  const { doc } = await runLoft($, await $.session.cwd(), argv, { stdin: JSON.stringify(body), timeoutMs })
-  return doc
+  try {
+    const { doc } = await runLoft($, await $.session.cwd(), argv, { stdin: JSON.stringify(body), timeoutMs })
+    return doc
+  } catch {
+    return undefined
+  }
 }
 
 /**
@@ -105,7 +141,7 @@ export async function answerOf($: EngineInterface, box: Outbox, path: string, bo
  * the events it comes to: whether it did, and the places in the batch of the observations it
  * refused it for. A batch refused with no such place may be taken when it is sent again.
  */
-async function relayed($: EngineInterface, box: Outbox, relay: Settings, sent: Event[]): Promise<{ posted: boolean; invalid: Set<number> }> {
+async function observed($: EngineInterface, box: Outbox, relay: Settings, sent: Event[]): Promise<{ posted: boolean; invalid: Set<number> }> {
   const batch = { version: box.observations, observations: sent }
   const doc = await runHook($, box, relay, ['--observations'], batch, 32000)
   const sites = records(doc?.errors).flatMap(error => records(error.sites))
@@ -129,21 +165,16 @@ export async function postToServer($: EngineInterface, box: Outbox, path: string
   return (await answerOf($, box, path, body)) !== undefined
 }
 
-// A reply can be lost after the server records the batch. Give each new event or observation an
-// identity once and keep its entire payload unchanged on retries, including dropped.
-let sequence = 0
-const generation = Math.random().toString(36).slice(2)
+/** The events a post through `loft` has carried: the page server may have recorded them unanswered. */
+const relayed = new WeakSet<Event>()
 
+/**
+ * Gives each of `sent` an id of its own once, which every post of it repeats: a reply can be lost after
+ * the page server recorded the batch, and an event it already holds is then counted once.
+ */
 function identify(box: Outbox, sent: Event[]) {
   const field = box.observations === undefined ? 'eventId' : 'id'
-  for (const event of sent) {
-    if (event[field] !== undefined) continue
-    event[field] = `claude-${generation}-${++sequence}`
-    if (box.dropped > 0) {
-      event.dropped = box.dropped
-      box.dropped = 0
-    }
-  }
+  for (const event of sent) event[field] ??= crypto.randomUUID()
 }
 
 /**
@@ -158,9 +189,13 @@ export async function flush($: EngineInterface, box: Outbox): Promise<void> {
     while (box.queue.length > 0) {
       if (!box.relay && (await tokenOf($, box)) === undefined) return
       const sent = box.queue.splice(0)
-      if (box.relay) identify(box, sent)
+      // The first event posted after a drop says how many were dropped, and keeps the numbers on every
+      // retry; one a post through `loft` carried already keeps the payload it had.
+      carry(box, sent)
+      identify(box, sent)
+      if (box.relay) for (const event of sent) relayed.add(event)
       if (box.relay && box.observations !== undefined) {
-        const { posted, invalid } = await relayed($, box, box.relay, sent)
+        const { posted, invalid } = await observed($, box, box.relay, sent)
         if (posted) continue
         drop(box, sent.filter((_, place) => invalid.has(place)))
         box.queue.unshift(...sent.filter((_, place) => !invalid.has(place)))
@@ -168,15 +203,11 @@ export async function flush($: EngineInterface, box: Outbox): Promise<void> {
         if (invalid.size === 0) return
         continue
       }
-      const dropped = box.relay ? 0 : box.dropped
-      // The first event posted after a drop says how many were dropped.
-      const body = sent.map((event, n) => (n === 0 && dropped > 0 ? { ...event, dropped } : event))
-      if (!(await postToServer($, box, '/api/events', body))) {
+      if (!(await postToServer($, box, '/api/events', sent))) {
         box.queue.unshift(...sent)
         trim(box)
         return
       }
-      box.dropped -= dropped
     }
   } finally {
     box.isPosting = false

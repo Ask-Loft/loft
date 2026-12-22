@@ -7,12 +7,14 @@ use serde_json::{Value, json};
 
 use super::hook::{self, Client};
 #[cfg(unix)]
+use super::place::{LINKS, reached};
+#[cfg(unix)]
 use crate::yard::session::uses_loft;
 
 /// The client, host, session and directory `hook` names, or none where it asks for nothing.
 fn read(hook: &Value) -> Option<(Client, &'static str, String, String)> {
     let hook = hook::read(hook.as_object().unwrap()).unwrap()?;
-    let dir = hook.place.unwrap().dir.display().to_string();
+    let dir = hook.place.at().unwrap().dir.display().to_string();
     let host = hook.client.provider().host;
     Some((hook.client, host, hook.session.to_owned(), dir))
 }
@@ -96,8 +98,35 @@ fn a_start_through_a_link_keeps_the_directory_the_link_led_to_when_it_was_read()
         // What the briefing is read in and what is asked of Loft are the one directory.
         assert_eq!(read.3, shown(&scratch.join("one")));
         let agent = yardlog::Agent::main_in(read.1, &read.2);
-        assert!(uses_loft::of_agent(std::path::Path::new(&read.3), &agent).is_some());
+        let acts = uses_loft::of(std::path::Path::new(&read.3), Some(&agent));
+        assert!(matches!(acts, uses_loft::Acts::On(_)), "{acts:?}");
         fs::remove_file(&link).unwrap();
     }
+    fs::remove_dir_all(scratch).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn a_directory_that_is_gone_is_told_by_where_the_links_left_led() {
+    use std::fs;
+    use std::os::unix::fs::symlink;
+    use std::path::Path;
+    let scratch = env::temp_dir().join(format!("grok-gone-{}", uuid::Uuid::new_v4()));
+    fs::create_dir_all(scratch.join("kept")).unwrap();
+    let scratch = scratch.canonicalize().unwrap();
+    for (link, to) in [
+        ("absolute", &*scratch.join("gone/below")),
+        ("relative", Path::new("kept/../gone")),
+        ("round", Path::new("round")),
+    ] {
+        symlink(to, scratch.join(link)).unwrap();
+    }
+    let led = |path: &str| reached(&scratch.join(path), LINKS);
+    assert_eq!(led("kept/x/y"), Some(scratch.join("kept/x/y")));
+    assert_eq!(led("absolute/x"), Some(scratch.join("gone/below/x")));
+    assert_eq!(led("relative/x"), Some(scratch.join("gone/x")));
+    assert_eq!(led("kept/../kept/x"), Some(scratch.join("kept/x")));
+    assert_eq!(led("gone/../kept"), None, "up out of what is gone");
+    assert_eq!(led("round/x"), None, "a link to itself");
     fs::remove_dir_all(scratch).unwrap();
 }

@@ -4,8 +4,8 @@
 
 use serde_json::{Value, json};
 use yardlog::record::body::TaskState;
-use yardlog::write::Refusal;
 use yardlog::write::task_change::{TaskChange, TaskPatch};
+use yardlog::write::{Facts, Refusal};
 use yardlog::{Agent, Lineage, YardLog, query, stages};
 
 use crate::common::{context, handle, main_agent, opened, try_write, write};
@@ -159,6 +159,7 @@ fn a_mirror_by_the_continuing_session_changes_the_task_assigned_to_the_ended_one
         &handle("mine"),
         &patch,
         &context(&continuing(), 3),
+        &Facts::default(),
     )
     .unwrap();
     assert!(matches!(change, TaskChange::Changed { .. }));
@@ -168,6 +169,7 @@ fn a_mirror_by_the_continuing_session_changes_the_task_assigned_to_the_ended_one
         &handle("mine"),
         &patch,
         &context(&continuing(), 3),
+        &Facts::default(),
     )
     .unwrap();
     assert_eq!(unchanged, TaskChange::Unchanged);

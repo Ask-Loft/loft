@@ -6,10 +6,12 @@ mod common;
 
 mod addressing;
 mod boundary;
+mod commits_contract;
 mod concurrent_writes;
 mod delegation;
 mod files;
 mod git_contract;
 mod home;
 mod leases;
+mod reached_contract;
 mod session_files;

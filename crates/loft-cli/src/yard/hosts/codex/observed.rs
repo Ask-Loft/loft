@@ -5,7 +5,8 @@
 use serde_json::Value;
 
 use super::hook::{Hook, HookKind};
-use crate::yard::hosts::translator::{Ended, Files, Moment, Observation, Tool, Work};
+use super::runs;
+use crate::yard::hosts::translator::{Files, Moment, Observation, Tool, Work};
 use crate::yard::session::consult::{commands_of, patched, runs_in};
 
 /// The tool that runs shell commands.
@@ -29,10 +30,7 @@ pub fn observation(hook: &Hook) -> Option<Observation<'_>> {
         HookKind::PostCompact => Moment::Compaction,
         HookKind::PreToolUse => Moment::ToolStart(tool, work(hook)),
         HookKind::PostToolUse => {
-            let ended = Ended {
-                failed: failed(&raw["tool_response"]),
-                shell: tool.name() == Some(SHELL),
-            };
+            let ended = runs::ended(&raw["tool_response"], tool.name() == Some(SHELL));
             Moment::ToolEnd(tool, ended)
         }
         HookKind::PostModelRequest | HookKind::Other => return None,
@@ -42,14 +40,6 @@ pub fn observation(hook: &Hook) -> Option<Observation<'_>> {
         planning: raw["permission_mode"].as_str().map(|mode| mode == "plan"),
         ..Observation::new(hook.scene(), moment)
     })
-}
-
-/// Whether a tool's `response` says that its call failed.
-fn failed(response: &Value) -> Option<bool> {
-    match response["exit_code"].as_i64() {
-        Some(code) => Some(code != 0),
-        None => response["isError"].as_bool(),
-    }
 }
 
 /// What the tool call `hook` starts sets out to do, by the tool's name and its input.
@@ -67,6 +57,7 @@ fn work(hook: &Hook) -> Work {
             let commands = commands_of(text);
             let patch = runs_in(&commands, &dir, PATCH).map(edit);
             Work::Shell {
+                line: Some(text.to_owned()),
                 commands,
                 from: None,
                 patch,

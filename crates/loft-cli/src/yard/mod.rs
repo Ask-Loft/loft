@@ -30,11 +30,14 @@ use yardlog::Time;
 use crate::finish::Finished;
 use crate::out::format::Output;
 use commands::{
-    answer, close, consultation, continuation, protocol, published, read, task, wait, withdraw,
-    write,
+    answer, assembly, close, consultation, continuation, protocol, published, read, task, wait,
+    withdraw, write,
 };
 use failure::Failure;
 use hosts::{claude, codex, upgrade};
+
+/// The labels `loft publish` gives shipped Assemblies.
+pub use commands::assembly::labels;
 
 /// A `loft yard` command and its arguments.
 #[derive(Subcommand)]
@@ -76,6 +79,11 @@ pub enum YardAction {
     Published(args::PublishedArgs),
     /// Record the person's answers and decisions given in the agent host's own dialog.
     Answer(args::AnswerArgs),
+    /// Follow an Assembly along its line: start one on a branch of its own.
+    Assembly {
+        #[command(subcommand)]
+        action: assembly::Action,
+    },
     /// Record that a session continues one that ended, as after `/clear` or a resume.
     Continue(args::ContinueArgs),
     /// Report the protocol the `loft yard` commands speak, the yardlog formats they read and
@@ -100,7 +108,8 @@ pub enum YardAction {
     Serve(serve::ServeArgs),
 }
 
-/// The caller a command names, and how the command reports an error.
+/// The caller a command names, by the host and the session it gives, and how the command reports an
+/// error.
 struct NamedCaller<'a> {
     host: &'a str,
     session: &'a str,
@@ -108,8 +117,11 @@ struct NamedCaller<'a> {
     output: &'a Output,
 }
 
+/// The host and the session, where a command names one, of the agent that runs it.
+type By<'a> = (&'a str, Option<&'a String>);
+
 /// The host and the session `writer` names.
-fn by(writer: &args::Writer) -> (&str, Option<&String>) {
+fn by(writer: &args::Writer) -> By<'_> {
     (&writer.host, Some(&writer.session))
 }
 
@@ -141,6 +153,7 @@ impl YardAction {
             Self::Close(args) => (by(&args.writer), close::SCHEMA, &args.output),
             Self::Published(args) => (by(&args.writer), published::SCHEMA, &args.output),
             Self::Answer(args) => (by(&args.writer), answer::SCHEMA, &args.output),
+            Self::Assembly { action } => action.caller()?,
             Self::Claude { .. }
             | Self::Codex { .. }
             | Self::Hook(_)
@@ -182,6 +195,7 @@ pub fn run(root: &Path, action: YardAction) -> Finished {
         YardAction::Close(args) => close::run(root, args),
         YardAction::Published(args) => published::run(root, args),
         YardAction::Answer(args) => answer::run(root, args),
+        YardAction::Assembly { action } => assembly::run(root, action),
         YardAction::Continue(args) => continuation::run(&args, hosts::admit_continued),
         YardAction::Protocol(args) => protocol::run(root, &args),
         YardAction::Upgrade(args) => upgrade::run(root, &args),

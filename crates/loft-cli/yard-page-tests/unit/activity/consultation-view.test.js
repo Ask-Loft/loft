@@ -2,16 +2,20 @@
 // partial and unmeasured notes, the labels a mark gives when pointed at or focused, the tables
 // beneath the charts, and one hue for each class in both themes.
 
-import { forget } from '../dom.js';
+import { forget, root } from '../dom.js';
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 
+import * as kept from '../../../yard-page/drawing/kept.js';
 import { consultationView } from '../../../yard-page/activity/consultation.js';
 import { log, stage } from '../fixtures.js';
 
-beforeEach(forget);
+beforeEach(() => {
+  forget();
+  kept.reset();
+});
 
 const counts = (more = {}) => ({ specReads: 0, codeReads: 0, otherReads: 0, loftReads: 0, specEdits: 0, codeEdits: 0, ...more });
 
@@ -75,6 +79,20 @@ test('the view charts the same counts for the main agent and each type of subage
   ]);
 });
 
+test('the main agent’s bar comes first, and each type of subagent stands indented beneath it with the mark of a subagent', () => {
+  const measured = shown();
+  measured.consultationSums.agents.reverse();
+  const drawn = consultationView(measured);
+  const chart = [...drawn.querySelectorAll('.consult-chart')].find((each) => each.querySelector('h4')?.textContent === 'By agent');
+  const named = (/** @type {string} */ selector) => [...(chart?.querySelectorAll(selector) ?? [])].map((each) => [each.textContent, each.querySelector('.subagent > .subagent-mark') !== null]);
+  assert.deepEqual(named('.consult-name'), [['main agent', false], ['Explore subagent', true]]);
+  assert.deepEqual(named('.consult-table tbody th'), [['main agent', false], ['Explore subagent', true]]);
+  assert.deepEqual([...(chart?.querySelectorAll('.consult-row') ?? [])].map((row) => row.classList.contains('is-subagent')), [false, true]);
+  assert.deepEqual([...(chart?.querySelectorAll('.consult-table tbody tr') ?? [])].map((row) => row.className), ['', 'within']);
+  const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
+  assert.match(css, /\.consult-row\.is-subagent \.consult-name \{ padding-left: 16px; \}/);
+});
+
 test('the view charts the share of the estimated tokens each class brought in, and names it an estimate', () => {
   const drawn = consultationView(shown());
   const estimate = drawn.querySelector('.consult-estimate');
@@ -128,6 +146,20 @@ test('each chart has a table of its counts beneath it', () => {
   assert.ok(tables.every(Boolean));
   const building = [...(tables[0]?.querySelectorAll('tbody tr') ?? [])][1];
   assert.deepEqual([...(building?.children ?? [])].map((cell) => cell.textContent), ['Building', '1', '1', '7', '1', '0', '3', 'code first, 2 edits']);
+});
+
+test('a table the person opened beneath a chart stays open when a change draws the page again', () => {
+  const measured = shown();
+  const draw = () => {
+    kept.begin(measured);
+    const drawn = consultationView(measured);
+    root().replaceChildren(drawn);
+    return drawn;
+  };
+  const fold = draw().querySelector('details.consult-table');
+  fold.open = true;
+  fold.dispatchEvent(new Event('toggle'));
+  assert.equal(draw().querySelector('details.consult-table').open, true);
 });
 
 test('each class is drawn in one hue in every chart, in the light and the dark theme alike', () => {

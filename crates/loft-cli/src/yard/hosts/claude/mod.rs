@@ -9,10 +9,12 @@
 //! A hook it does not serve, or one it cannot serve because Yard Log or the page server cannot be
 //! reached, it answers with nothing, so that Claude Code goes on as it would without the plugin;
 //! so it answers every hook whose working tree does not use Loft, writing nothing (`uses_loft`).
+//! A session in which Yard Client waits to be asked is answered by `waiting` until it asks.
 //!
 //! With `--observations` it relays a batch of the Loft mod's observations through the translator
 //! instead (`observations`), and with `--post` an earlier mod's own request.
 
+mod acting;
 mod command;
 mod handoff;
 mod hook;
@@ -20,8 +22,10 @@ mod legacy;
 mod observations;
 mod plan;
 mod provider;
+mod runs;
 mod session;
 mod store;
+mod waiting;
 
 use std::path::PathBuf;
 
@@ -37,7 +41,7 @@ use crate::yard::hosts::hook_replies;
 use crate::yard::page::post::{self, to_running};
 use hook::Hook;
 
-const SCHEMA: &str = "loft-yard-claude-hook/3";
+const SCHEMA: &str = "loft-yard-claude-hook/4";
 
 /// Why a relay did not post what it was given.
 const UNPOSTED: &str = "The verified Yard server did not accept the post.";

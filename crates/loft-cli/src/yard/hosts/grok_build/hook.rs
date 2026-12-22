@@ -5,18 +5,21 @@
 //! client, its event, its session, its directory or its tool call is refused. Every refusal is in
 //! fixed words: what a hook held reaches no diagnostic.
 
-use std::path::{Path, PathBuf};
-
 use serde_json::Value;
 use yardlog::actor::identity::is_session_id;
 
 use super::call::{Call, Moved};
+use super::event::Event;
 use super::fields::{Fields, Result, id};
+use super::place::{self, Where};
 use super::{AGENTS_WINDOW, TERMINAL};
-use crate::yard::hosts::translator::{Provider, is_top};
+use crate::yard::hosts::translator::{Provider, Work};
 
 /// The most characters an event's name holds.
 const NAME: usize = 64;
+
+/// The first line of the prompt by which the person asks for Yard, in either client.
+pub const ASKED_BY: &str = "Use Yard";
 
 /// The Terminal UI's name for the end of a turn the person interrupted.
 const INTERRUPTED: &str = "stop_cancelled";
@@ -63,20 +66,6 @@ pub enum Client {
     Terminal,
 }
 
-/// What a hook reports, of the events the provider serves.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Event {
-    SessionStart,
-    SessionEnd,
-    Prompt,
-    /// The turn ended by itself, by an error too.
-    Stop,
-    /// The person interrupted the turn.
-    Interrupted,
-    /// A tool call began or ended.
-    Tool(Moved),
-}
-
 /// Whom a hook's own fields name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Named {
@@ -94,31 +83,16 @@ pub enum Named {
     NoOne,
 }
 
-/// Where a hook happened, by real paths, so that a link changed since leads nowhere else.
-pub struct Place {
-    /// The one root of the session's workspace.
-    pub root: PathBuf,
-    /// The directory the hook gives the session within it.
-    pub dir: PathBuf,
-}
-
-impl Place {
-    /// Whether the directory lies in a repository, or a worktree of one, within the root.
-    pub fn in_another_repository(&self) -> bool {
-        let mut below = self.dir.ancestors().take_while(|dir| *dir != self.root);
-        below.any(is_top)
-    }
-}
-
 /// A hook of an event the provider serves, by its client.
 pub struct Hook<'a> {
     pub client: Client,
     pub event: Event,
     pub session: &'a str,
     pub named: Named,
-    /// None where the Agents Window names no workspace root or several, or ends a conversation, whose
-    /// workspace may be gone.
-    pub place: Option<Place>,
+    pub place: Where,
+    /// Whether it is a prompt by which a session in which Yard Client waits asks for it. Nothing
+    /// else of a prompt is read.
+    pub asks: bool,
     /// The turn's id, where the hook gives it.
     pub turn: Option<&'a str>,
     /// The tool call of a [`Event::Tool`].
@@ -131,6 +105,19 @@ impl Hook<'_> {
     pub fn places_main_agent(&self) -> bool {
         let moves = matches!(self.event, Event::SessionStart | Event::Prompt);
         moves && self.named == Named::Main
+    }
+
+    /// The shell call that the hook comes before, by its id, which may start runs of checks.
+    pub fn starts_shell(&self) -> Option<&str> {
+        let call = self.call.as_ref()?;
+        let begins = self.event == Event::Tool(Moved::Begins);
+        let shell = begins && matches!(call.work, Work::Shell { .. });
+        call.tool.call().filter(|_| shell)
+    }
+
+    /// Whether the hook tells of the end of a turn or a session of the main agent.
+    pub fn ends(&self) -> bool {
+        self.event.ends() && matches!(self.named, Named::Main | Named::NoOne)
     }
 
     /// Whether the hook ends a conversation of the Agents Window, whoever's it was: not where it
@@ -151,9 +138,12 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
         None => return Ok(None),
     };
     let session = client.session(hook)?;
-    let place = client.place(hook, event)?;
+    let place = match client {
+        Client::AgentsWindow => place::window(hook, event)?,
+        Client::Terminal => place::terminal(hook, event)?,
+    };
     let named = client.named(hook, session, event)?;
-    let from = place.as_ref().map(|place| (&*place.root, &*place.dir));
+    let from = place.at().map(|place| (&*place.root, &*place.dir));
     let call = match event {
         Event::Tool(moved) => Some(Call::read(hook, from, moved)?),
         _ => None,
@@ -168,9 +158,16 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
         session,
         named,
         place,
+        asks: event == Event::Prompt && asks(hook),
         turn: hook.get(turn).and_then(id),
         call,
     }))
+}
+
+/// Whether the first line of the prompt that `hook` holds is exactly the words that ask for Yard.
+fn asks(hook: &Fields) -> bool {
+    let prompt = hook.get("prompt").and_then(Value::as_str);
+    prompt.and_then(|prompt| prompt.lines().next()) == Some(ASKED_BY)
 }
 
 impl Client {
@@ -265,44 +262,6 @@ impl Client {
         }
     }
 
-    /// Where the session works: the Agents Window's only workspace root, and nowhere certain where
-    /// it has no root or several; the Terminal UI's `cwd`, which lies in its workspace. A tool
-    /// call's `cwd` is the directory the call runs in, which may lie outside the workspace or be
-    /// gone by the call's end: the session is still where its workspace is.
-    fn place(self, hook: &Fields, event: Event) -> Result<Option<Place>> {
-        match self {
-            Self::AgentsWindow => {
-                let Some(roots) = hook.get("workspace_roots") else {
-                    return Ok(None);
-                };
-                let roots = roots.as_array().ok_or(UNPLACED)?;
-                let roots: Vec<&str> = roots.iter().map(absolute).collect::<Result<_>>()?;
-                let [root] = roots[..] else {
-                    return Ok(None);
-                };
-                if event == Event::SessionEnd {
-                    return Ok(None);
-                }
-                let root = real(root)?;
-                let dir = root.clone();
-                Ok(Some(Place { root, dir }))
-            }
-            Self::Terminal => {
-                let named = |field: &str| hook.get(field).ok_or(UNPLACED).and_then(absolute);
-                let (cwd, root) = (named("cwd")?, real(named("workspaceRoot")?)?);
-                let dir = real(cwd).and_then(|dir| {
-                    let within = dir.starts_with(&root);
-                    within.then_some(dir).ok_or(OUTSIDE)
-                });
-                let dir = match event {
-                    Event::Tool(_) => dir.unwrap_or_else(|_| root.clone()),
-                    _ => dir?,
-                };
-                Ok(Some(Place { root, dir }))
-            }
-        }
-    }
-
     /// Whom `hook` of `event` names. What the client leaves unsaid is not taken for a no.
     fn named(self, hook: &Fields, session: &str, event: Event) -> Result<Named> {
         let background = match hook.get("is_background_agent") {
@@ -355,12 +314,6 @@ fn other(hook: &Fields, session: &str, event: Event, background: Option<bool>) -
     }
 }
 
-/// Why a Terminal UI hook that happened outside its workspace is refused.
-const OUTSIDE: &str = "the hook's working directory lies outside its workspace";
-
-/// Why a hook whose directory cannot be told is refused.
-const UNPLACED: &str = "the hook names no absolute working directory that exists";
-
 /// Whether `name` can name an event: a letter, then letters, digits, hyphens and underscores.
 fn is_event_name(name: &str) -> bool {
     name.len() <= NAME
@@ -381,16 +334,4 @@ fn repeats(alias: &str, event: &str) -> bool {
         whole.then(|| first.to_ascii_uppercase() + rest)
     });
     alias == event || capitalized.collect::<Option<String>>().as_deref() == Some(alias)
-}
-
-fn absolute(path: &Value) -> Result<&str> {
-    let path = path.as_str().filter(|path| Path::new(path).is_absolute());
-    path.ok_or(UNPLACED)
-}
-
-/// The directory `path` by its real path, every link and `..` in it resolved.
-fn real(path: &str) -> Result<PathBuf> {
-    let real = Path::new(path).canonicalize().ok();
-    real.filter(|real| real.is_dir() && real.to_str().is_some())
-        .ok_or(UNPLACED)
 }

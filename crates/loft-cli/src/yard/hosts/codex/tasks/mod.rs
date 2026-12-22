@@ -10,7 +10,8 @@ use serde_json::{Value, json};
 use yardlog::input::Input;
 use yardlog::log::{Block, StageFile};
 use yardlog::record::body::{Body, Task, TaskState, TaskType};
-use yardlog::write::task_change::input;
+use yardlog::write::Facts;
+use yardlog::write::task_change::{change_tasks, input};
 use yardlog::{Agent, Handle, YardLog, query, stages};
 
 use super::Result;
@@ -152,8 +153,12 @@ fn created(
         title: text.to_owned(),
         detail: None,
         state,
+        reason: None,
         kind: TaskType::Regular,
         assignee: (!owns).then(|| agent.clone()),
+        serves: Vec::new(),
+        closes: None,
+        commit: None,
     };
     Some(input(&Handle::parse(id).ok()?, &file.stage.id, task))
 }
@@ -163,9 +168,12 @@ pub fn mirror(hook: &Hook, caller: &Caller, port: u16) -> Result<()> {
     let Some(steps) = steps(hook) else {
         return Ok(());
     };
-    commands::change_tasks(hook.dir(), caller, port, |log, context| {
-        let change =
-            yardlog::write::task_change::change_tasks(log, batch(log, caller, &steps), context)?;
+    commands::change_tasks(hook.dir(), caller, port, |log, context, facts| {
+        let facts = Facts {
+            mirrored: true,
+            ..facts.clone()
+        };
+        let change = change_tasks(log, batch(log, caller, &steps), context, &facts)?;
         Ok((wrote(&change), ()))
     })
     .map(|_| ())

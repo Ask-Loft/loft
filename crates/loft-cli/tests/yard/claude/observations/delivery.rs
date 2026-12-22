@@ -10,7 +10,11 @@ use crate::common::yard::document;
 use crate::common::yard::events::{event, log, open, post, session_file};
 
 /// A request `id` of session `s8`, which has no stage of its own, made in `dir`.
-fn request_in(yard: &crate::common::yard::Yard, id: &str, dir: &std::path::Path) -> Value {
+pub(super) fn request_in(
+    yard: &crate::common::yard::Yard,
+    id: &str,
+    dir: &std::path::Path,
+) -> Value {
     let mut request = observed(
         yard,
         id,
@@ -23,7 +27,7 @@ fn request_in(yard: &crate::common::yard::Yard, id: &str, dir: &std::path::Path)
 }
 
 /// The sites a refused relay's errors name.
-fn sites(output: &std::process::Output) -> Vec<Value> {
+pub(super) fn sites(output: &std::process::Output) -> Vec<Value> {
     assert_eq!(output.status.code(), Some(1));
     let errors = document("claude-hook", output)["errors"].clone();
     let errors = errors.as_array().unwrap().iter();
@@ -187,7 +191,8 @@ fn a_session_is_served_from_its_first_observation_where_loft_is_used_until_it_en
     let batch = [outside("r1"), inside("r2"), outside("r3")];
     assert!(relay(&yard, &batch).status.success());
     assert_eq!(heard(), plain_dir);
-    assert_eq!(log(&yard, "s8").len(), 1, "no Yard Log keeps the others");
+    // The Yard Log that kept the one made there keeps what the session does elsewhere after it.
+    assert_eq!(log(&yard, "s8").len(), 2);
     let known = || fs::read_to_string(&kept).unwrap();
     assert!(!known().contains("\"r1\"") && known().contains("\"r3\""));
     for (event, source) in [("SessionEnd", "other"), ("SessionStart", "resume")] {

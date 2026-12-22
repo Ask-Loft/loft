@@ -5,10 +5,12 @@
 //! leave a refusal standing.
 
 use std::fs;
+use std::hash::{DefaultHasher, Hash as _, Hasher as _};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use loft_ports::sync::{remove_if_present, replace_synced};
+use loft_ports::lock;
+use loft_ports::sync::{create_if_absent, remove_if_present, replace_synced};
 use serde_json::{Value, json};
 use yardlog::Agent;
 use yardlog::actor::identity::is_session_id;
@@ -16,7 +18,8 @@ use yardlog_store::home::Home;
 
 use super::DESKTOP;
 use super::deadline::{left, taken, within};
-use super::hook::{Event, Hook};
+use super::event::Event;
+use super::hook::Hook;
 use crate::yard::commands::task;
 use crate::yard::failure::Failure;
 use crate::yard::hosts::receipt::{self, Untaken};
@@ -43,6 +46,19 @@ const JOIN_WITHIN: Duration = Duration::from_secs(3);
 
 /// The lock under which one hook of the session at a time posts, in the session's directory.
 const POSTING: &str = "posting.lock";
+
+/// How many locks the shell calls of a session share, so that two calls seldom wait for each other.
+const STARTING: u64 = 16;
+
+/// The lock, in the session's directory, under which the shell call `call` is judged and its runs of
+/// declared checks start. A client may tell two hooks of one call at once: the second finds what the
+/// first kept. It is taken before Yard Log's lock and the state's, never under either, and waited for
+/// as long as Yard Log is, since whoever holds it waits for that alone.
+fn starting_lock(call: &str) -> String {
+    let mut hasher = DefaultHasher::new();
+    call.hash(&mut hasher);
+    format!("starting-{}.lock", hasher.finish() % STARTING)
+}
 
 /// The file that says, in a session's directory, that its main agent no longer works where the
 /// state names: its conversation ended or is another agent's now, or it left for a tree that does
@@ -172,10 +188,11 @@ impl Session {
 
     /// Keeps `dir` as where the main agent works, as the session's start says beyond doubt, and
     /// gives whether later hooks will find it there. A malformed state is replaced by what of it
-    /// still reads, so that no event that waits is lost with the rest.
-    pub fn place(&self, dir: &str) -> bool {
+    /// still reads, so that no event that waits is lost with the rest. Nothing else is kept of a
+    /// session in which Yard Client `waits` to be asked.
+    pub fn place(&self, dir: &str, waits: bool) -> bool {
         let id = self.id.as_deref();
-        let starts = |state: &mut State| state.starts_in(dir, id);
+        let starts = |state: &mut State| state.starts_in(dir, id, waits);
         self.update_read(adapter_state::recovered, within(STATE_WITHIN), starts);
         self.restore(dir);
         let state = self.read();
@@ -193,7 +210,7 @@ impl Session {
     }
 
     /// Forgets where the main agent works, and gives whether it is forgotten.
-    pub fn displace(&self) -> bool {
+    fn displace(&self) -> bool {
         self.update(within(STATE_WITHIN), |state| state.works_in(None))
             .1
     }
@@ -203,12 +220,19 @@ impl Session {
     /// what waits to be posted does. A session no hook placed, by a state that reads, has none to
     /// revoke.
     pub fn revoke(&self) -> bool {
-        self.mark(b"")
+        // A mark that is there says it already, an end's too, which stays one.
+        self.mark(|mark| create_if_absent(mark).is_ok())
     }
 
-    /// [`Self::revoke`] where the main agent's conversation ended, which may still have work to settle.
+    /// [`Self::revoke`] where the main agent's conversation ended, which may still have work to settle:
+    /// one revoked before, whose start in the foreground is recorded, ended all the same.
     pub fn end(&self) -> bool {
-        self.mark(ENDED)
+        let ended = |mark: &Path| replace_synced(mark, ENDED, true).is_ok();
+        let mark = self.dir.as_ref().map(|dir| dir.join(REVOKED));
+        match mark.filter(|mark| mark.exists()) {
+            Some(mark) => self.lifetime() != Some(Lifetime::Left) || ended(&mark),
+            None => self.mark(ended),
+        }
     }
 
     /// Where the main agent of a conversation that ended had worked.
@@ -223,15 +247,14 @@ impl Session {
         mark.is_some_and(|mark| mark.is_ok_and(|mark| mark == ENDED))
     }
 
-    /// Marks the session, by the first of its reasons `why`.
-    fn mark(&self, why: &[u8]) -> bool {
+    /// Marks the session as `write` does the file it is given, or else forgets where the main agent
+    /// works, and gives whether either was done.
+    fn mark(&self, write: impl FnOnce(&Path) -> bool) -> bool {
         let Some(session) = &self.dir else {
             return true;
         };
         let placed = self.stored().map_or(true, |state| state.dir().is_some());
-        let mark = session.join(REVOKED);
-        // Every later prompt outside Loft asks again, and a mark that is there says it already.
-        !placed || mark.exists() || replace_synced(&mark, why, true).is_ok() || self.displace()
+        !placed || write(&session.join(REVOKED)) || self.displace()
     }
 
     /// Records `hook` of the main agent in `scene` by `until`, and gives what it came to, by the
@@ -243,6 +266,13 @@ impl Session {
         mut seen: State,
         until: Duration,
     ) -> Result<Taken, Failure> {
+        let starting = hook.starts_shell().zip(self.dir.as_ref());
+        let starting =
+            starting.and_then(|(call, dir)| lock::lock(&dir.join(starting_lock(call))).ok());
+        if starting.is_some() {
+            // Another hook of the very call may have started its runs meanwhile.
+            seen = self.read();
+        }
         // The Terminal UI names a turn as it starts and ends alone.
         let under_way = seen.under_way().filter(|_| hook.event != Event::Prompt);
         let turn = hook.turn.or(under_way).map(str::to_owned);
@@ -333,10 +363,11 @@ pub fn join(agent: &Agent, dir: &str, port: u16) {
     let _ = serve::join(agent, Path::new(dir), port, JOIN_WITHIN);
 }
 
-/// Returns the active tasks of `agent`, whose work in `dir` ended, to open. Its Yard Log takes it
-/// or not, and the hook is answered all the same.
+/// Returns the active tasks of `agent`, whose work in `dir` ended, to open, in each worktree it
+/// worked in that is still there. Its Yard Logs take it or not, and the hook is answered all the
+/// same.
 pub fn release(agent: &Agent, dir: &str, port: u16) {
-    let _ = task::release(agent, Path::new(dir), port);
+    task::release(agent, Path::new(dir), port);
 }
 
 /// By when a hook that starts to record now has saved and posted what it will.

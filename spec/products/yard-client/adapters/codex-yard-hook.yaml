@@ -8,7 +8,7 @@ body: |
 
   The plugin registers PostModelRequest for live usage. The hook and the worker's socket can both report a request. Yard uses the first source to report valid usage for the caller and turn. The hook runs under Codex's hook approval settings. It needs no change to the host's launch command and reads no transcript.
 
-  In a working tree that does not use Loft, the hook and the watch answer every hook with nothing, as "Stay out of a repository that does not use Loft" states.
+  In a working tree that does not use Loft, the hook and the watch answer every hook with nothing, as "Stay out of a repository that does not use Loft" states. In a session in which Yard Client waits, they answer as "Wait until a session asks for Yard" states.
 tags:
   - yard-command
 realizes:

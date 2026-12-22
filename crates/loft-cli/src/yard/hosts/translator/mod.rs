@@ -8,17 +8,24 @@
 //! [`Prepared::translate`] turns them into events under it. The queue of those events, their
 //! delivery, the collection of usage and the host's own controls stay with the adapter.
 
+mod acting;
 mod activity;
 mod consulted;
+mod exit;
 mod judgment;
 mod observation;
 mod provider;
+mod runs;
 #[cfg(test)]
 mod tests;
 
+pub use acting::acts_for_another;
 pub use activity::{Activity, WATCHED};
+pub use exit::Code;
 pub use judgment::{Prepared, Translated, prepare};
-pub use observation::{Actor, Ended, Files, Invalid, Moment, Observation, Scene, Tool, Work};
+pub use observation::{
+    Actor, Ended, Files, Invalid, Moment, Observation, Scene, Service, Tool, Work,
+};
 pub use provider::{Counters, Provider, event};
 
 use std::path::Path;
@@ -28,6 +35,9 @@ use yardlog::Agent;
 use crate::yard::args::Runner;
 use crate::yard::commands::read::briefing_of;
 use crate::yard::failure::Failure;
+pub use crate::yard::session::guard::Judged;
+pub use crate::yard::session::request::waiting;
+pub use crate::yard::session::uses_loft::Acts;
 pub use crate::yard::working_tree::is_top;
 
 /// The briefing of `agent` as it starts in `dir`, which records the read it shows as the

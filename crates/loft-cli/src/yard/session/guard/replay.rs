@@ -60,9 +60,9 @@ pub struct Replayed {
     pub warned_in_stage: bool,
 }
 
-/// The mode `subject`'s agent is in, as its session's event log in the machine's home and the events its
-/// adapter still holds give it, and whether it was warned of a build with no approved plan in
-/// its working stage of `log`, or while it has none.
+/// The mode `subject`'s agent is in, as its session's event log in the machine's home and the
+/// events its adapter still holds give it, and whether it was warned of a build with no approved
+/// plan in its working stage of `log`, or while it has none.
 ///
 /// A held event is heard in time among the logged ones, after those of its own second, since
 /// other events reach the log without passing through the adapter: the person's approval, and

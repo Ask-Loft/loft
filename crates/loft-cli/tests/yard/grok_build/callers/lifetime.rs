@@ -18,12 +18,12 @@ use super::super::{
 };
 use super::recorded::{assert_refused, taken, without_a_start, working, works};
 use crate::common::served::Served;
-use crate::common::yard::{self, ASK, Yard, block, holder, send, until_leased};
+use crate::common::yard::{self, ASK, Yard, block, document, holder, send, until_leased};
 use crate::common::{EPOCH, Scratch, eventually};
 
 const CLIENT: Client = Client::Window;
 
-fn step(yard: &Yard) -> Value {
+pub(super) fn step(yard: &Yard) -> Value {
     block(&yard.read("s1", &[]), "step")["version"]["body"]["state"].clone()
 }
 
@@ -194,7 +194,7 @@ fn an_end_whose_workspace_was_renamed_since_ends_the_caller_and_settles_the_work
     let there = json!({ "workspace_roots": [start] });
     context(&yard, &merged(window(&yard, "s2"), &there));
     // Its working stage lies in another worktree, which stays.
-    works(&yard, &["--tree", "."]);
+    works(&yard, CLIENT, &["--tree", "."]);
     let end = merged(CLIENT.session_end(&yard, "s2"), &there);
     // A path that is none is still refused, and ends nothing.
     for wrong in [json!(["relative"]), json!([7]), json!("text")] {
@@ -205,9 +205,9 @@ fn an_end_whose_workspace_was_renamed_since_ends_the_caller_and_settles_the_work
     }
     fs::rename(&start, start.with_file_name("renamed")).unwrap();
     assert!(taken(&yard, "s2"), "until its end");
-    // Every other hook that names it is refused as before.
-    let stop = merged(CLIENT.stop(&yard, "s2", "turn-one"), &there);
-    refused(&yard, &stop);
+    // A hook that ends nothing and names it is refused as before.
+    let prompt = merged(CLIENT.prompt(&yard, "s2", "turn-one"), &there);
+    refused(&yard, &prompt);
     assert_eq!(reply(&yard, &end), json!({}));
     assert!(!taken(&yard, "s2"));
     assert_eq!(step(&yard), "open");
@@ -307,6 +307,25 @@ fn a_heartbeat_held_up_until_the_conversation_ended_is_not_sent() {
 }
 
 #[test]
+fn a_heartbeat_that_cannot_be_saved_leaves_the_wait_of_a_caller_pending_and_refuses_any_other() {
+    let [mut caller, mut other] = [begun(CLIENT), begun(CLIENT)];
+    let [(pending, _), (refused, _)] =
+        [&mut caller, &mut other].map(|yard| waits(yard, &["--timeout", "1"]));
+    let yards = [&caller, &other];
+    let heard = yards.map(|yard| yard.home_file("sessions.json"));
+    // Another command holds the lock of each Yard home for as long as the wait tries for it.
+    let held = yards.map(|yard| lock::lock(&yard.scratch.home().join(".yard/lock")).unwrap());
+    std::thread::sleep(Duration::from_millis(2000));
+    let mark = state_path(&other, WINDOW, "s2").with_file_name("revoked");
+    fs::write(mark, "ended").unwrap();
+    let pending = document("wait", &pending.wait_with_output().unwrap());
+    assert_eq!(pending["outcome"], "pending", "{pending}");
+    assert_refused(&["wait"], &refused.wait_with_output().unwrap());
+    drop(held);
+    assert_eq!(yards.map(|yard| yard.home_file("sessions.json")), heard);
+}
+
+#[test]
 fn a_conversation_in_the_background_from_its_start_is_no_caller() {
     let yard = open();
     for said in [Some(json!(true)), None] {
@@ -369,7 +388,7 @@ fn an_end_that_cannot_be_recorded_says_so_and_returns_the_task_all_the_same() {
     let output = super::super::run(&yard, &CLIENT.session_end(&yard, "s2"));
     set(0o700);
     assert_eq!(output.status.code(), Some(1));
-    let message = crate::common::yard::document("hook", &output)["errors"][0]["message"].clone();
+    let message = document("hook", &output)["errors"][0]["message"].clone();
     assert_eq!(
         message,
         "the hook cannot record that the conversation ended"

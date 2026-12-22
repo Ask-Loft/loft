@@ -42,22 +42,19 @@ export function choose(draft, block, label) {
 }
 
 /**
- * Selects the own-words radio or toggles its checkbox, independently of retained text.
+ * The draft with the person's own words for the question `block` chosen, in place of the option of
+ * one that takes one, where they hold any text.
  * @param {Draft} draft
  * @param {any} block
  * @returns {Draft}
  */
 export function chooseOwnWords(draft, block) {
-  const answer = answerOf(draft, block.key);
-  const multiple = block.version.body.multiple;
-  return { ...draft, [block.key]: { ...answer,
-    labels: multiple ? answer.labels : [],
-    ownWordsSelected: multiple ? answer.ownWordsSelected !== true : true,
-  } };
+  return say(draft, block, answerOf(draft, block.key).words ?? '');
 }
 
 /**
- * Editing the person's own words selects their option, including when the edit clears text.
+ * The draft with `words` as the person's own for the question `block`: chosen while they hold
+ * text, in place of the option of a question that takes one, and not chosen once they hold none.
  * @param {Draft} draft
  * @param {any} block
  * @param {string} words
@@ -65,8 +62,9 @@ export function chooseOwnWords(draft, block) {
  */
 export function say(draft, block, words) {
   const answer = answerOf(draft, block.key);
-  const selected = { ownWordsSelected: true, labels: block.version.body.multiple ? answer.labels : [] };
-  return { ...draft, [block.key]: { ...answer, words, ...selected } };
+  const ownWordsSelected = words.trim() !== '';
+  const labels = ownWordsSelected && !block.version.body.multiple ? [] : answer.labels;
+  return { ...draft, [block.key]: { ...answer, words, ownWordsSelected, labels } };
 }
 
 /**
@@ -126,6 +124,16 @@ export function readyToSend(draft, questions) {
 }
 
 /**
+ * How many of the questions of a submission have an answer, out of how many it asks.
+ * @param {Draft} draft
+ * @param {any[]} questions
+ */
+export function answeredCount(draft, questions) {
+  const asked = questions.filter((block) => block.kind === 'question');
+  return { answered: asked.filter((block) => isAnswered(draft, block)).length, asked: asked.length };
+}
+
+/**
  * The answers to send for `questions`, as the page server takes them.
  * @param {Draft} draft
  * @param {any[]} questions
@@ -142,14 +150,33 @@ export function toSend(draft, questions) {
 }
 
 /**
- * The decision to send for an approval or a plan: a rejection needs its reason.
+ * The decision to send for an approval or a plan: a rejection needs its reason, and an
+ * Assembly's names the station it sends the Assembly to.
  * @param {any} block
  * @param {'approved' | 'rejected'} verdict
  * @param {string} [reason]
- * @returns {{ block: string, verdict: string, reason?: string } | null}
+ * @param {string} [station]
+ * @returns {{ block: string, verdict: string, reason?: string, station?: string } | null}
  */
-export function verdictToSend(block, verdict, reason) {
+export function verdictToSend(block, verdict, reason, station) {
   const given = (reason ?? '').trim();
   if (verdict === 'rejected' && !given) return null;
-  return given ? { block: block.key, verdict, reason: given } : { block: block.key, verdict };
+  const sent = given ? { block: block.key, verdict, reason: given } : { block: block.key, verdict };
+  return verdict === 'rejected' && station ? { ...sent, station } : sent;
+}
+
+/**
+ * The stations a rejection of `block` may send its Assembly to, in the line's order: each
+ * station before the block's, then the block's own, where the Assembly stays. None where `log`
+ * is a plain Yard Log or the block's stage belongs to no station.
+ * @param {any} log
+ * @param {{ key: string }} block
+ * @returns {{ id: string, title: string }[]}
+ */
+export function rejectionStations(log, block) {
+  const stations = log?.yardLog?.assembly?.line?.stations ?? [];
+  const stage = (log?.stages ?? []).find((held) => (held.blocks ?? []).some((child) => child.key === block.key));
+  const own = stage?.version?.body?.station;
+  const at = stations.findIndex((station) => station.id === own);
+  return at < 0 ? [] : stations.slice(0, at + 1).map(({ id, title }) => ({ id, title }));
 }

@@ -1,14 +1,18 @@
 //! What the page server adds to a branch's Yard Log for the page to draw it: each block's
 //! Markdown rendered to HTML by `loft`, with any raw HTML shown as text, the activity and the
 //! token totals each session keeps in Yard Log's folder, and every submission sent; each reply
-//! held to the read schema.
+//! held to the read schema. And what it says of its own files as a page connects.
 
 use std::fs;
+use std::io::{BufRead as _, BufReader, Write as _};
+use std::net::TcpStream;
+use std::time::Duration;
 
 use serde_json::{Value, json};
 
 use crate::common::served::{Served, log_of};
 use crate::common::yard::{BRANCH, Yard, block};
+use crate::yard::serve::logs::stream_until;
 
 const NOTES: &str = r#"[
   {"id": "shape", "kind": "stage", "title": "Shape it", "status": "active"},
@@ -26,6 +30,33 @@ fn log(yard: &Yard, served: &Served) -> Value {
 
 fn served(yard: &Yard) -> Served {
     Served::start(yard, &["--tree", &yard.scratch.0.display().to_string()])
+}
+
+/// What `served`'s stream says of the page server as a page connects.
+fn hello(served: &Served) -> Value {
+    let mut stream = TcpStream::connect(("127.0.0.1", served.port)).unwrap();
+    let host = format!("host: 127.0.0.1:{}", served.port);
+    let request = format!("GET /api/stream HTTP/1.1\r\n{host}\r\n\r\n");
+    stream.write_all(request.as_bytes()).unwrap();
+    let limit = Some(Duration::from_secs(5));
+    stream.set_read_timeout(limit).unwrap();
+    let mut reader = BufReader::new(stream);
+    assert!(stream_until(&mut reader, "hello"));
+    let mut data = String::new();
+    reader.read_line(&mut data).unwrap();
+    serde_json::from_str(data.strip_prefix("data: ").unwrap()).unwrap()
+}
+
+#[test]
+fn a_page_that_connects_is_given_a_digest_of_the_page_files_the_same_from_each_server_that_serves_them()
+ {
+    let (one, another) = (Yard::new(), Yard::new());
+    let [one, another] = [served(&one), served(&another)].map(|served| hello(&served));
+    assert!(
+        one["page"].as_str().is_some_and(|page| page.len() == 16),
+        "{one}"
+    );
+    assert_eq!(one, another);
 }
 
 #[test]

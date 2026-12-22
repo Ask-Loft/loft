@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 use serde_json::{Map, Value};
+use yardlog::Time;
 use yardlog_store::home::{Home, HomeFile};
 
 use super::failure::Failure;
@@ -56,6 +57,11 @@ pub fn set_before(
         Some(ordered(&map))
     })?;
     changed
+}
+
+/// The time `value` holds as text; none where it holds none.
+pub fn time(value: &Value) -> Option<Time> {
+    value.as_str()?.parse().ok()
 }
 
 /// The strings of the list `value` holds; none where it holds no list.

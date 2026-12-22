@@ -43,7 +43,7 @@ function drawn(drawing: Drawing, { view, failure, notice }: YardPane, kept: Yard
       {failed}
       {noticed}
       {stageInHand(drawing, view)}
-      {waits.length > 0 ? whatWaits(drawing, waits, kept) : null}
+      {waits.length > 0 ? whatWaits(drawing, view, waits, kept) : null}
     </Box>
   )
 }

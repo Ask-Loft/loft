@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 
 use crate::common::Scratch;
 use crate::common::yard::{Yard, block};
+use crate::yard::assembly;
 use crate::yard::codex::{event, hook, plan_update, read};
 
 fn stage(yard: &Yard) {
@@ -94,6 +95,29 @@ fn renaming_a_codex_step_drops_its_unfinished_task_and_preserves_completed_tasks
     assert_eq!(blocks[2]["version"]["body"]["type"], "fix");
     assert_eq!(blocks[2]["version"]["body"]["state"], "active");
     assert_ne!(blocks[1]["id"], blocks[3]["id"]);
+}
+
+#[test]
+fn a_codex_plan_on_an_assembly_is_mirrored_with_no_spec_node_and_dropped_with_no_reason() {
+    let yard = assembly::planned(Yard::with_spec());
+    stage(&yard);
+    let mirrored = |doc: &Value| -> Vec<Value> {
+        let build = block(doc, "build")["blocks"].as_array().unwrap();
+        (build.iter())
+            .filter(|each| each["id"].as_str().unwrap().starts_with("codex-task-"))
+            .map(|each| each["version"]["body"].clone())
+            .collect()
+    };
+    hook(&yard, &plan(&yard, &[("Read the code", "in_progress")]));
+    let first = mirrored(&read(&yard));
+    assert_eq!(first.len(), 1, "{first:?}");
+    assert_eq!(first[0]["state"], "active", "{first:?}");
+    assert!(first[0].get("serves").is_none(), "{first:?}");
+    hook(&yard, &plan(&yard, &[("Read the tests", "completed")]));
+    let after = mirrored(&read(&yard));
+    let states: Vec<&Value> = after.iter().map(|body| &body["state"]).collect();
+    assert_eq!(states, ["dropped", "done"], "{after:?}");
+    assert!(after[1]["commit"].is_string(), "{after:?}");
 }
 
 #[test]

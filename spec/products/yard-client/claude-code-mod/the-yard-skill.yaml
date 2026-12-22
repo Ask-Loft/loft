@@ -84,6 +84,8 @@ requirements:
         name: "The skill says to reread a task after a stale refusal without overwriting another agent's assignment or progress."
       - key: 01a18053-9e08-72a7-ab94-f3ab07cae130
         name: "The skill says that an agent's end alone does not prove its delegated task complete."
+      - key: 01a279d0-ccec-74d9-a4c8-63f027291669
+        name: "The skill says to put no agent id in a delegated worker's brief, since only the worker's host gives it one."
   - key: 01a16a04-3f8b-71a9-baa3-95e142be0bf6
     statement:
       form: ubiquitous
@@ -115,7 +117,7 @@ requirements:
       shall: "tell the agent to write what each stage produced as a note when the stage ends."
     criteria:
       - key: 01a1646f-546c-7521-9643-bc90aff52ee8
-        name: "The skill says to write the note in Markdown, with tables and diagrams where they help."
+        name: "The skill says to write the note in Markdown, with a table for what is compared and a Mermaid diagram for each state, flow and structure it describes, and to write an approval and a plan so as well."
   - key: 01a16a1a-78f9-750e-8105-fbc54c09e2a8
     statement:
       form: optional
@@ -144,6 +146,8 @@ requirements:
         name: "The skill says that the build begins only once the person approves that plan, and that a rejected plan is revised in plan mode."
       - key: 01a1eb26-527d-769d-91c8-de45c246546f
         name: "The skill says that where the host ends `ExitPlanMode` before the person decided the plan, the agent waits with `yard_wait` on the submission its result names."
+      - key: 01a24fd7-fa27-7622-bef2-efe89d366d7c
+        name: "The skill says that a plan the person approves on the page after the host ended its `ExitPlanMode` is carried out although the host still reports plan mode, and that the first call that asks for permission moves the session to auto mode."
   - key: 01a16a1a-78f9-750e-8105-fbc943c07728
     statement:
       form: optional

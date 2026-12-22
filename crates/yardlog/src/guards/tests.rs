@@ -1,7 +1,8 @@
 use std::path::Path;
 
-use super::{Action, Approval, Facts, File, Gate, Level, Place, Plans, Response, Rule, judge};
+use super::{Action, Approval, Facts, File, Gate, Place, Plans, Rule, judge};
 use crate::modes::Mode;
+use crate::strictness::{Level, Response};
 
 fn files(paths: &[&str]) -> Vec<File> {
     paths.iter().map(|path| File::relative(path)).collect()
@@ -29,18 +30,18 @@ const PASSED: Gate = Gate {
 };
 
 /// The facts of `gate`, with no plan approved, waiting or warned of.
-fn at(gate: Gate) -> Facts {
+fn at(gate: Gate) -> Facts<'static> {
     Facts {
         gate,
-        plans: Plans::default(),
+        ..Facts::default()
     }
 }
 
 /// The facts of `plans`, with nothing of the gate passed.
-fn planned(plans: Plans) -> Facts {
+fn planned(plans: Plans) -> Facts<'static> {
     Facts {
-        gate: Gate::default(),
         plans,
+        ..Facts::default()
     }
 }
 

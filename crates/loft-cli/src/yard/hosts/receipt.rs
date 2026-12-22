@@ -20,13 +20,22 @@ pub struct Untaken {
 }
 
 /// What of the `events` posted the page server's `receipt` says it did not take: none where the
-/// receipt says nothing, as one that is missing or cut short does.
+/// receipt says nothing, as one that is missing or cut short does. It never takes an event that does
+/// not read as one, nor one whose id their session's event log on this machine holds with another
+/// payload; one rejected for any other reason, such as a log that could not be written, it may.
 pub fn untaken(home: &Home, events: &[Value], receipt: &[u8]) -> Option<Untaken> {
     let rejected = rejected(receipt, events.len())?;
-    let unreadable = |index: &usize| Event::read(&events[*index]).is_err();
-    let mut never: BTreeSet<usize> = rejected.iter().copied().filter(unreadable).collect();
-    never.extend(collisions(home, events, &rejected));
-    let again = rejected.difference(&never).copied().collect();
+    let mut logs: BTreeMap<String, Receipts> = BTreeMap::new();
+    let mut lasts = |index: &usize| {
+        let Ok(event) = Event::read(&events[*index]) else {
+            return true;
+        };
+        let log = logs
+            .entry(event.session_key())
+            .or_insert_with_key(|key| totals::replay(home, key, |_| {}));
+        log.contains(event.receipt.as_ref()).is_err()
+    };
+    let (never, again) = rejected.into_iter().partition(|index| lasts(index));
     Some(Untaken { again, never })
 }
 
@@ -34,7 +43,7 @@ pub fn untaken(home: &Home, events: &[Value], receipt: &[u8]) -> Option<Untaken>
 /// it rejected: empty where it took every one. None where it does not account for each event once,
 /// as recorded, an event it had recorded before included, as skipped or as rejected: such a
 /// receipt says nothing.
-pub fn rejected(receipt: &[u8], sent: usize) -> Option<BTreeSet<usize>> {
+fn rejected(receipt: &[u8], sent: usize) -> Option<BTreeSet<usize>> {
     let receipt: Map<String, Value> = serde_json::from_slice(receipt).ok()?;
     let count = |field: &str| receipt.get(field).and_then(Value::as_u64);
     let listed = receipt.get("rejected")?.as_array()?;
@@ -47,24 +56,6 @@ pub fn rejected(receipt: &[u8], sent: usize) -> Option<BTreeSet<usize>> {
         && rejected.iter().all(|index| *index < sent)
         && accounted == u64::try_from(sent).ok()?;
     whole.then_some(rejected)
-}
-
-/// Those of the `rejected` among `events` whose id their session's event log on this machine
-/// holds with another payload, so that no retry is ever taken. One rejected for any other
-/// reason, such as a log that could not be written, may still be.
-pub fn collisions(home: &Home, events: &[Value], rejected: &BTreeSet<usize>) -> Vec<usize> {
-    let mut logs: BTreeMap<String, Receipts> = BTreeMap::new();
-    let mut collides = |index: usize| {
-        let Ok(event) = Event::read(&events[index]) else {
-            return false;
-        };
-        let log = logs
-            .entry(event.session_key())
-            .or_insert_with_key(|key| totals::replay(home, key, |_| {}));
-        log.contains(event.receipt.as_ref()).is_err()
-    };
-    let rejected = rejected.iter().copied();
-    rejected.filter(|index| collides(*index)).collect()
 }
 
 #[cfg(test)]

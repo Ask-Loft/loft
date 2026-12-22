@@ -1,11 +1,11 @@
 //! `loft skill package`: the maintainer's command that writes every plugin package under
 //! `plugins/` from the skill sources `loft` embeds, each plugin's `loft-spec` package and, for one
-//! with a Yard adapter, its `yard` package, and for Codex its `yard-page` package; or, with
-//! `--check`, writes nothing and names each package file that differs from its composition. A
-//! plugin is not a host `loft skill install` writes for: Grok Build's two are packaged and never
-//! installed. It runs at the root of the repository of `loft`, and refuses while the repository's
-//! Codex discovery entry is not the link to the canonical skill source, or while a source it
-//! embeds differs from the repository's.
+//! with a Yard adapter, its `yard` package, for Codex its `yard-page` package and for Claude Code
+//! its `assembly` package; or, with `--check`, writes nothing and names each package file that
+//! differs from its composition. A plugin is not a host `loft skill install` writes for: Grok
+//! Build's two are packaged and never installed. It runs at the root of the repository of `loft`,
+//! and refuses while the repository's Codex discovery entry is not the link to the canonical skill
+//! source, or while a source it embeds differs from the repository's.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -14,7 +14,7 @@ use std::{fs, io};
 use serde_json::json;
 
 use super::compose::{self, Files, Host};
-use super::{SOURCE, YARD_PAGE_SOURCE, YARD_SOURCE, discovery, write, yard};
+use super::{ASSEMBLY_SOURCE, SOURCE, YARD_PAGE_SOURCE, YARD_SOURCE, discovery, write, yard};
 use crate::finish::Finished;
 use crate::json;
 use crate::out::outln;
@@ -25,13 +25,15 @@ const SCHEMA: &str = "loft-skill-package/1";
 
 /// A plugin: its root from the repository's root, the host whose adaptation of `loft-spec` it
 /// carries, or none for the shared skill as it is, the files of its adaptation of the `yard` skill,
-/// none where it has no Yard adapter, and whether it carries the `yard-page` skill, as a host that
-/// offers a plugin no command of its own does.
+/// none where it has no Yard adapter, whether it carries the `yard-page` skill, as a host that
+/// offers a plugin no command of its own does, and the files of its adaptation of the `assembly`
+/// skill, none where its host has no tool that starts an Assembly.
 pub(super) struct Plugin {
     root: &'static str,
     spec: Option<Host>,
     pub(super) yard: &'static [&'static str],
     page: bool,
+    assembly: &'static [&'static str],
 }
 
 pub(super) const PLUGINS: [Plugin; 4] = [
@@ -40,24 +42,28 @@ pub(super) const PLUGINS: [Plugin; 4] = [
         spec: Some(Host::ClaudeCode),
         yard: &["agents/claude.md"],
         page: false,
+        assembly: &["agents/claude.md"],
     },
     Plugin {
         root: "plugins/codex/loft",
         spec: Some(Host::Codex),
         yard: &["agents/codex.md"],
         page: true,
+        assembly: &[],
     },
     Plugin {
         root: "plugins/grok-build/loft",
         spec: None,
         yard: &["agents/grok-build.md", "agents/grok.md"],
         page: false,
+        assembly: &[],
     },
     Plugin {
         root: "plugins/grok-build-tui/loft",
         spec: None,
         yard: &["agents/grok-build-tui.md", "agents/grok.md"],
         page: false,
+        assembly: &[],
     },
 ];
 
@@ -75,10 +81,15 @@ fn packages(plugins: &[Plugin]) -> Vec<Package> {
         .flat_map(|plugin| {
             // The sources are embedded, and their tests compose them for every plugin.
             let spec = compose::compose(plugin.spec, SOURCE).expect("the embedded skill composes");
-            let yard = (!plugin.yard.is_empty()).then(|| {
-                yard::compose(plugin.yard, YARD_SOURCE)
-                    .unwrap_or_else(|error| panic!("the embedded yard does not compose: {error}"))
-            });
+            let adapted = |name: &str, adaptation: &[&'static str], source| {
+                let composed = (!adaptation.is_empty()).then(|| yard::compose(adaptation, source));
+                composed.map(|files| match files {
+                    Ok(files) => files,
+                    Err(error) => panic!("the embedded {name} does not compose: {error}"),
+                })
+            };
+            let yard = adapted("yard", plugin.yard, YARD_SOURCE);
+            let assembly = adapted("assembly", plugin.assembly, ASSEMBLY_SOURCE);
             [
                 Package {
                     directory: format!("{}/skills/loft-spec", plugin.root),
@@ -96,6 +107,10 @@ fn packages(plugins: &[Plugin]) -> Vec<Package> {
                             .map(|(path, text)| ((*path).to_owned(), (*text).to_owned()))
                             .collect()
                     }),
+                },
+                Package {
+                    directory: format!("{}/skills/assembly", plugin.root),
+                    files: assembly,
                 },
             ]
         })
@@ -204,6 +219,7 @@ fn stale(root: &Path) -> Vec<String> {
         ("loft-spec", SOURCE),
         ("yard", YARD_SOURCE),
         ("yard-page", YARD_PAGE_SOURCE),
+        ("assembly", ASSEMBLY_SOURCE),
     ]
         .into_iter()
         .flat_map(|(skill, source)| {
@@ -303,6 +319,7 @@ mod tests {
             spec: Some(Host::Codex),
             yard: &[],
             page: false,
+            assembly: &[],
         }];
         let packages = packages(&plugins);
         let directories: Vec<(&str, bool)> = packages
@@ -315,6 +332,7 @@ mod tests {
                 ("plugins/codex/loft/skills/loft-spec", true),
                 ("plugins/codex/loft/skills/yard", false),
                 ("plugins/codex/loft/skills/yard-page", false),
+                ("plugins/codex/loft/skills/assembly", false),
             ]
         );
         let root = env::temp_dir().join(format!("loft-cli-package-{}", process::id()));

@@ -9,7 +9,7 @@ export const TURN = /* observation-cases:start */ {
   "tree": "/work/shelf",
   "observations": [
     { "kind": "turn.start", "turn": "t1" },
-    { "kind": "request", "turn": "t1", "model": "claude-test-1", "tools": ["Read"], "tokens": { "input": 10, "cacheRead": 100, "cacheWrite": 20, "output": 5 } },
+    { "kind": "request", "turn": "t1", "model": "claude-test-1", "tools": ["Read"], "tokens": { "input": 10, "cacheRead": 100, "cacheWrite": 20, "output": 5 }, "hostVersion": "2.1.334", "provider": "bedrock" },
     { "kind": "tool.start", "tool": "Edit", "call": "u1", "input": { "file_path": "/work/shelf/spec/a.yaml" } },
     { "kind": "tool.end", "tool": "Edit", "call": "u1", "failed": false },
     { "kind": "tool.start", "tool": "Bash", "call": "u2", "input": { "command": "loft check" } },
@@ -25,7 +25,7 @@ export const TURN = /* observation-cases:start */ {
   ],
   "events": [
     { "kind": "turn.start", "turn": "t1" },
-    { "kind": "request", "turn": "t1", "model": "claude-test-1", "tools": ["Read"], "tokens": { "input": 10, "cacheRead": 100, "cacheWrite": 20, "output": 5 } },
+    { "kind": "request", "turn": "t1", "model": "claude-test-1", "tools": ["Read"], "tokens": { "input": 10, "cacheRead": 100, "cacheWrite": 20, "output": 5 }, "hostVersion": "2.1.334", "provider": "bedrock" },
     { "kind": "tool.start", "tool": "Edit", "call": "u1", "edits": ["spec"] },
     { "kind": "tool.end", "tool": "Edit", "call": "u1", "failed": false },
     { "kind": "tool.start", "tool": "Bash", "call": "u2", "loft": ["check"] },

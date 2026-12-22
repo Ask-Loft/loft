@@ -4,7 +4,9 @@
 //! reported posted only once the page server takes it, and sent again after a lost reply to the
 //! same events, with nothing of the tools' arguments kept.
 
+mod counted;
 mod delivery;
+mod rejected;
 mod repeated;
 
 use std::fs;
@@ -156,6 +158,12 @@ fn an_unsupported_version_or_one_invalid_observation_refuses_the_whole_batch_bef
         ("another host", json!({"host": "codex"})),
         ("a misplaced field", json!({"input": {"command": "ls"}})),
         ("a tool on a turn's start", json!({"tool": "Bash"})),
+        ("a version on a turn's start", json!({"hostVersion": "2.1"})),
+        ("a provider on a turn's start", json!({"provider": "a"})),
+        (
+            "requests dropped by no number",
+            json!({"droppedRequests": "1"}),
+        ),
     ]
     .into_iter()
     .map(|(case, more)| (case, observed(&yard, "bad", "turn.start", &more)))

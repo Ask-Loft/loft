@@ -13,8 +13,9 @@ whether the working tree uses Loft:
 loft yard protocol --host grok-build-tui --session="${GROK_SESSION_ID:?}" --format json
 ```
 
-Only if it succeeds and `workingTree.usesLoft` in its result is `true`, read your briefing, which
-is `context.text` in the result, and which marks its revision as read:
+Only if it succeeds, `workingTree.usesLoft` in its result is `true` and `workingTree.onRequest` is
+absent, read your briefing, which is `context.text` in the result, and which marks its revision as
+read:
 
 ```sh
 loft yard read --host grok-build-tui --session="${GROK_SESSION_ID:?}" \
@@ -22,6 +23,11 @@ loft yard read --host grok-build-tui --session="${GROK_SESSION_ID:?}" \
 ```
 
 Otherwise leave Yard alone, since a read can write files in a repository that does not use Loft.
+
+Where `workingTree.onRequest` is `true`, Yard Client waits here until the person asks for it: work as
+you would without Yard, and keep no Yard Log. Your loading this skill asks for nothing. If the person
+wants Yard, tell them that a prompt whose first line is exactly `Use Yard` asks for it in this session.
+Once they sent one, ask `loft yard protocol` again and go on as above.
 
 Keep the `:?` in every command: it stops the command before `loft` runs where the shell names no
 session. Then you have no caller. Leave Yard alone, tell the person, and never use the id of

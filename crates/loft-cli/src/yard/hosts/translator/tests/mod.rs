@@ -9,6 +9,7 @@ mod identities;
 mod parity;
 mod snapshots;
 mod startup;
+mod unfinished;
 mod world;
 
 use std::path::Path;

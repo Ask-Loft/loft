@@ -15,12 +15,14 @@ use std::path::{Path, PathBuf};
 
 use loftspec_store::repository::GitCommand;
 use serde_json::{Value, json};
-use yardlog::guards::{self, Action, Breach, Facts, File, Level, Place, Response};
+use yardlog::guards::{self, Action, Breach, Facts, File, Place};
+use yardlog::log::Root;
 use yardlog::modes::Mode;
+use yardlog::strictness::{Level, Response};
 use yardlog::{Agent, Time, YardLog};
 use yardlog_store::home::Home;
 
-use super::consult::Commit;
+use super::consult::{Commit, Word, loft_args};
 use super::event;
 use crate::yard::args::{Beyond, DEFAULT_PORT};
 use crate::yard::branch::{Branch, log_of};
@@ -28,7 +30,7 @@ use crate::yard::working_tree::{self, real};
 use replay::replay;
 
 pub use after::{Before, Watched, after, before, shell_call};
-pub use facts::{has_state_root, level};
+pub use facts::{has_state_root, level, state_root_at};
 pub use replay::{HEARD_AFTER, Held, Pending, Subject, logged_so_far};
 
 /// A breach of a rule, the level of the repository it was made in, and, where the guard judged
@@ -49,6 +51,11 @@ impl Judged {
         }
     }
 
+    /// Whether the guard refuses what it judged.
+    pub fn refuses(&self) -> bool {
+        self.response() == Response::Refuse
+    }
+
     /// The `guard` event of the breach, of `agent` in `dir` at `at`: its rule, the agent's mode,
     /// what the guard did and at which level, the breach in words, and the commit it made, by
     /// which the page keeps a commit two calls found as one breach.
@@ -67,11 +74,47 @@ impl Judged {
 }
 
 /// What a hook sees an agent start, before any fact is read: an edit of files by their paths, a
-/// `git commit`, or the end of a main agent's turn.
+/// `git commit`, the end of a main agent's turn, or any other tool call, which only the pause of
+/// an Assembly holds.
 pub enum Call {
     Edit(Vec<PathBuf>),
     Commit(Commit),
     TurnEnd { kept_going: bool },
+    Tool,
+}
+
+/// The commands a pause lets through, by the words `loft` is given before any option's value.
+const LET_THROUGH: [&[&str]; 2] = [&["yard", "read"], &["yard", "assembly", "resume"]];
+
+/// Whether each command of a shell call runs `loft yard read` or `loft yard assembly resume`,
+/// so that a pause lets the call through.
+pub fn reads_or_resumes(commands: &[Vec<Word>]) -> bool {
+    let mut run = commands.iter().filter(|words| !words.is_empty()).peekable();
+    run.peek().is_some()
+        && run.all(|words| {
+            loft_args(words).is_some_and(|args| {
+                let named: Vec<&str> = args
+                    .iter()
+                    .filter(|word| !word.text.starts_with('-'))
+                    .map(|word| word.text.as_str())
+                    .collect();
+                LET_THROUGH.iter().any(|through| named.starts_with(through))
+            })
+        })
+}
+
+/// Whether the worktree at or above `dir` holds a `.yard/` directory, read on disk with no
+/// process: a tool call no other rule holds is judged only where Yard Log may be an Assembly's.
+fn holds_yard(dir: &Path) -> bool {
+    for each in dir.ancestors() {
+        if each.join(".yard").is_dir() {
+            return true;
+        }
+        if working_tree::is_top(each) {
+            return false;
+        }
+    }
+    false
 }
 
 /// The breach that `call` of `subject`'s agent, made in `dir`, makes, judged in the agent's
@@ -83,12 +126,17 @@ pub fn judge_call(subject: Subject, dir: &Path, call: Call) -> Option<Judged> {
     }
     let home = Home::from_env();
     let (log, root, action) = match call {
+        Call::Tool => return paused(subject, home.as_ref(), dir),
         Call::Edit(paths) => {
             let (log, root) = open_log(home.as_ref(), agent, dir)?;
             let files = paths.iter().map(|path| file_at(&root, path)).collect();
             (log, root, Action::Edit(files))
         }
         Call::Commit(commit) => {
+            // A pause where the agent works holds a commit it would make in another tree, too.
+            if let Some(paused) = paused(subject, home.as_ref(), dir) {
+                return Some(paused);
+            }
             let (log, root) = open_log(None, agent, Path::new(&commit.dir))?;
             let action = commit_action(&root, &commit)?;
             (log, root, action)
@@ -99,6 +147,18 @@ pub fn judge_call(subject: Subject, dir: &Path, call: Call) -> Option<Judged> {
         }
     };
     judge(subject, (&log, &root), &[action], false).pop()
+}
+
+/// The breach any tool call of `subject`'s agent makes while the Assembly it works in, from `dir`, is
+/// paused. Only a paused Assembly's Yard Log reads further than its root.
+fn paused(subject: Subject, home: Option<&Home>, dir: &Path) -> Option<Judged> {
+    let agent = subject.agent;
+    let tree = working_tree::resolve(home, agent, dir).unwrap_or_else(|_| dir.to_owned());
+    let (_, root) = root_at(&tree)?;
+    root.assembly.as_ref()?.open_pause()?;
+    let (log, root) = open_log(None, agent, &tree)?;
+    log.assembly()?.open_pause()?;
+    judge(subject, (&log, &root), &[Action::ToolCall], false).pop()
 }
 
 /// The commit `commit` makes in the worktree whose top is `root`: the files it would hold and,
@@ -149,10 +209,28 @@ fn judge_each(
     actions: &[Action],
     viewed: bool,
 ) -> Vec<(usize, Judged)> {
-    if actions.iter().all(Action::inert) {
+    let paused = log
+        .assembly()
+        .is_some_and(|assembly| assembly.open_pause().is_some());
+    if !paused && actions.iter().all(Action::inert) {
         return Vec::new();
     }
     let replayed = replay(subject, log);
+    // No rule over a commit reads the mode.
+    let reads_mode = |action: &Action| !matches!(action, Action::Commit { .. });
+    if paused && actions.iter().all(Action::held_by_pause) {
+        // The pause holds each, wherever the gate and the plans stand, so neither is read.
+        let ended = replayed.mode == Mode::Spec && actions.iter().any(reads_mode);
+        let ended = ended && spec_clean(root);
+        let mode = if ended { Mode::Build } else { replayed.mode };
+        let facts = Facts {
+            assembly: log.assembly(),
+            ..Facts::default()
+        };
+        let held = actions.iter().enumerate();
+        let held = held.filter_map(|(at, action)| Some((at, guards::judge(mode, action, facts)?)));
+        return leveled(held.collect(), root);
+    }
     // Only a commit of `spec/` and the rules of `spec` read where the gate stands.
     let commits_spec = actions
         .iter()
@@ -165,7 +243,11 @@ fn judge_each(
     let judged_with = |mode, read| {
         let mut gate = facts::gate(log, root, read);
         gate.view_at_root |= viewed;
-        let facts = Facts { gate, plans };
+        let facts = Facts {
+            gate,
+            plans,
+            assembly: log.assembly(),
+        };
         actions
             .iter()
             .enumerate()
@@ -176,9 +258,9 @@ fn judge_each(
     let mut breaches = judged_with(mode, read);
     // Spec ends once `spec/` is clean, though no event said so, as for edits heard before the
     // hooks answered. Git is asked only where `spec` breaks a rule: every rule `build` holds an
-    // action to, `spec` holds it to as well. No rule over a commit reads the mode.
-    let reads_mode = |at: &usize| !matches!(actions[*at], Action::Commit { .. });
-    if mode == Mode::Spec && breaches.iter().map(|(at, _)| at).any(reads_mode) && spec_clean(root) {
+    // action to, `spec` holds it to as well.
+    let of_mode = breaches.iter().any(|(at, _)| reads_mode(&actions[*at]));
+    if mode == Mode::Spec && of_mode && spec_clean(root) {
         mode = Mode::Build;
         breaches = judged_with(mode, read);
     }
@@ -195,6 +277,12 @@ fn judge_each(
             },
         );
     }
+    leveled(breaches, root)
+}
+
+/// `breaches`, each with the place of its action, with what the level of the repository at `root`
+/// makes of them.
+fn leveled(breaches: Vec<(usize, Breach)>, root: &Path) -> Vec<(usize, Judged)> {
     let (level, _) = level(root);
     breaches
         .into_iter()
@@ -219,6 +307,24 @@ fn open_log(home: Option<&Home>, agent: &Agent, dir: &Path) -> Option<(YardLog, 
         .filter(|log| log.root.closed.is_none())?
         .clone();
     Some((log, branch.tree().to_owned()))
+}
+
+/// The branch checked out at `dir` with its Yard Log's root, read alone, so that a hook that asks
+/// only what the root holds reads no stage file. Git is asked only where the worktree holds
+/// `.yard/`, and Yard Log is read only where the branch has one, so that its lock is made nowhere
+/// else.
+pub fn root_at(dir: &Path) -> Option<(Branch, Root)> {
+    if !holds_yard(dir) {
+        return None;
+    }
+    let branch = Branch::locate(dir, Beyond { port: DEFAULT_PORT }).ok()?;
+    if !branch.store.folder().is_dir() {
+        return None;
+    }
+    match branch.store.read_root() {
+        Ok(Some(Ok(root))) => Some((branch, root)),
+        _ => None,
+    }
 }
 
 /// The line that tells an agent, as its session starts in the worktree whose top is `root`,

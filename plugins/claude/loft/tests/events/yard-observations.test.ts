@@ -55,6 +55,8 @@ test('a loft that reads Claude observations is sent what the mod observes, and n
   on('turn.step', async function* () {
     return RESPONSE as never
   })
+  on('session.version', () => ({ value: { version: '2.1.334' } }) as never)
+  on('session.identity', () => ({ value: { kind: 'bedrock', email: 'someone@example.com' } }) as never)
   await start($)
   await aTurn($, w)
   expect(posts(w)).toEqual([])
@@ -66,6 +68,7 @@ test('a loft that reads Claude observations is sent what the mod observes, and n
   })
   expect(TURN.tree).toBe(TREE)
   expect(shapes).toEqual(TURN.observations)
+  expect(JSON.stringify(observed(w))).not.toContain('someone@example.com')
   const ids = observed(w).map(observation => observation.id)
   expect(new Set(ids).size).toBe(ids.length)
 })
@@ -140,7 +143,7 @@ test('a batch the relay does not take is sent again whole, first, and never as t
   expect(w.state.posts.filter(post => post.url.endsWith('/api/events'))).toEqual([])
 })
 
-test('a retry after a lost reply keeps the order, identity and payload of each observation and the count of those dropped', async () => {
+test('a retry after a lost reply keeps the order, identity and payload of each observation and the counts of those dropped', async () => {
   const box = outboxOf(7411)
   box.relay = { protocol: 5, words: ['loft'], port: 7411, listen: [], base: 'develop' }
   box.observations = 1
@@ -154,7 +157,7 @@ test('a retry after a lost reply keeps the order, identity and payload of each o
       throw new Error('answer lost')
     } },
   } as unknown as Parameters<typeof flush>[0]
-  for (let n = 0; n <= 1000; n++) keep(box, { kind: 'turn.start', session: SESSION, turn: `t${n}` })
+  for (let n = 0; n <= 1000; n++) keep(box, { kind: n === 0 ? 'request' : 'turn.start', session: SESSION, turn: `t${n}` })
   await flush($, box)
   keep(box, { kind: 'turn.end', session: SESSION, turn: 't1000' })
   await flush($, box)
@@ -164,17 +167,34 @@ test('a retry after a lost reply keeps the order, identity and payload of each o
   ])
   const [first, second] = sent.map(batch => batch.observations)
   expect(first!).toHaveLength(1000)
-  expect(first![0]!.dropped).toBe(1)
+  expect(first![0]).toMatchObject({ dropped: 1, droppedRequests: 1 })
   expect(second!.slice(0, 999)).toEqual(first!.slice(1))
   expect(second!.at(-1)).toMatchObject({ kind: 'turn.end', turn: 't1000' })
-  // The one dropped on the retry is counted on the next observation to be identified.
-  expect(second!.reduce((sum, observation) => sum + Number(observation.dropped ?? 0), 0)).toBe(2)
+  // The one dropped on the retry is counted, with the counts it held, on the next observation to be identified.
+  const counted = second!.filter(observation => 'dropped' in observation || 'droppedRequests' in observation)
+  expect(counted).toHaveLength(1)
+  expect(counted[0]).toMatchObject({ dropped: 2, droppedRequests: 1 })
   for (const batch of sent) expect(batch.version).toBe(1)
 })
 
+test('while Yard Client waits nothing is relayed, and once the session asked the turn that asked is, as observations', async ($, on) => {
+  const waiting = { usesLoft: true, by: 'spec', onRequest: true } as const
+  const w = world(on, { protocol: 6, observations: 1, workingTree: waiting })
+  await start($)
+  await $.turn.start({ text: 'the secret prompt', turnId: 't1' })
+  await $.tool.call({ tool: 'Bash', command: 'ls', tool_use_id: 'u1' } as never)
+  await w.clock.settle()
+  expect(relays(w)).toEqual([])
+  w.state.sessionTree = { usesLoft: true, by: 'spec' }
+  await $.turn.start({ text: '/loft:yard', turnId: 't2' })
+  await w.clock.settle()
+  expect(observed(w).map(({ kind, turn }) => [kind, turn])).toEqual([['turn.start', 't2']])
+  expect(posts(w)).toEqual([])
+})
+
 /** Whether the mod sent `loft` reporting `reported` its events through the earlier relay. */
-async function relaysEvents($: Engine, on: Parameters<typeof world>[0], reported: unknown) {
-  const w = world(on, { protocol: 5, observations: reported })
+async function relaysEvents($: Engine, on: Parameters<typeof world>[0], reported: unknown, protocol = 5) {
+  const w = world(on, { protocol, observations: reported })
   await start($)
   await $.turn.start({ text: 'go', turnId: 't1' })
   await w.clock.settle()
@@ -186,6 +206,10 @@ async function relaysEvents($: Engine, on: Parameters<typeof world>[0], reported
 
 test("a loft whose report names no observation format gets the mod's events through the earlier relay", async ($, on) => {
   await relaysEvents($, on, undefined)
+})
+
+test("a loft that speaks protocol 6 and names no observation format gets the mod's events through the earlier relay", async ($, on) => {
+  await relaysEvents($, on, undefined, 6)
 })
 
 test("a loft whose report names an observation format the mod does not write gets the mod's events through the earlier relay", async ($, on) => {

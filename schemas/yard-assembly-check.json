@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loft-yard-assembly-check-1.json",
+  "title": "The result of `loft yard assembly check --format json`, version 1: whether the tree brings into the base revision a dropped Assembly the base does not hold, or the error that stopped the check",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "outcome",
+        "tree",
+        "base",
+        "yardLog",
+        "dropped",
+        "errors"
+      ],
+      "properties": {
+        "tree": {
+          "description": "The top of the worktree checked",
+          "type": "string"
+        },
+        "base": {
+          "description": "The base revision, as given",
+          "type": "string"
+        },
+        "yardLog": {
+          "description": "Whether the tree holds any branch's Yard Log under `.yard/`",
+          "type": "boolean"
+        },
+        "note": {
+          "description": "Where the tree holds no Yard Log, a line that says so",
+          "type": "string"
+        },
+        "dropped": {
+          "description": "Each dropped Assembly the tree holds, with whether the base revision holds its Yard Log too",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "name",
+              "branch",
+              "onBase"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "branch": {
+                "type": "string"
+              },
+              "onBase": {
+                "description": "Whether the base revision holds its Yard Log: one it holds is already on the base and does not fail the check",
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "schema": {
+          "const": "loft-yard-assembly-check/1"
+        },
+        "outcome": {
+          "description": "`failed` while a dropped Assembly the base revision does not hold is in the tree, and `passed` otherwise",
+          "enum": [
+            "passed",
+            "failed"
+          ]
+        },
+        "errors": {
+          "type": "array",
+          "maxItems": 0
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "outcome",
+        "errors"
+      ],
+      "properties": {
+        "schema": {
+          "const": "loft-yard-assembly-check/1"
+        },
+        "outcome": {
+          "const": "error"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/error"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "byte": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "message",
+        "sites"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "repository",
+            "detached",
+            "branch",
+            "unreadable",
+            "newer",
+            "git",
+            "store",
+            "home"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "byte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sites": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/site"
+          }
+        }
+      }
+    }
+  }
+}
