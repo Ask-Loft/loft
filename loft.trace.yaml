@@ -6363,6 +6363,9 @@ links:
   - node: bafdd3ca-8bac-44c2-bb6a-1973d4db3575
     reviewed: 98e008d0721bec926d5c5793c0260a5489f8182b3622f9e7af9c1b8091bc0586
     tests:
+      - file: "crates/loftspec/tests/check/lint/markdown.rs"
+        name: "a_heading_after_the_blank_line_ending_an_html_block_is_reported"
+        body: 92b9a7be1b38b4ca497d627983de8abdb3d4f93bb6ab2bb10abd22e3c46068a7
       - file: "crates/loftspec/tests/model/prose.rs"
         name: "list_fences_of_different_lengths_leave_the_following_heading_visible"
         body: 67d1ca07c8d0d413cd721fdd57aa59be62d6a5148ea4f843e269170fcff751a1
@@ -6396,6 +6399,9 @@ links:
   - node: 0dd1b0e1-e89c-4e17-8e01-e8efe4ab56f8
     reviewed: 7dd709439af60b7ca787ba6905f283eca2df2a6da3e8698259d3fa7531b0a997
     tests:
+      - file: "crates/loftspec/tests/check/lint/markdown.rs"
+        name: "hash_lines_in_html_blocks_are_not_headings"
+        body: e2d8597d9ec8f3632135043cca379218dbe85d41df2bc77b8690fbeeb15a226e
       - file: "crates/loftspec/tests/model/prose.rs"
         name: "an_unclosed_tilde_fence_allows_backticks_in_its_info_string"
         body: 6b3586a889637794835fe750cccf09306b1e913ea49321719b6d769b4e9b6682

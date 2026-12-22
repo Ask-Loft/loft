@@ -129,15 +129,15 @@ fn label_at(text: &str, start: usize) -> Option<(Label, usize)> {
 }
 
 /// The 1-based numbers of the lines that open a Markdown heading in `body`, outside fenced code
-/// blocks: an ATX heading (up to three spaces, one to six `#`, then a space, a tab or the end of
-/// the line) or the text line of a setext heading (a paragraph line underlined by `=` or `-`).
+/// and HTML blocks. An ATX heading starts with up to three spaces, one to six `#`, then a space,
+/// a tab or the end of the line. A setext heading starts on the line underlined by `=` or `-`.
 #[must_use]
 pub fn heading_lines(body: &str) -> Vec<usize> {
     let mut headings = Vec::new();
-    let fenced = fenced_lines(body);
+    let masked = masked_lines(body);
     let mut previous_is_text = false;
     for (index, line) in body.lines().enumerate() {
-        if fenced.get(index) == Some(&true) {
+        if masked.get(index) == Some(&true) {
             previous_is_text = false;
             continue;
         }
@@ -169,17 +169,17 @@ pub(crate) fn body_markdown(body: &str) -> Parser<'_> {
     Parser::new_ext(body, options)
 }
 
-/// Mark the lines overlapping each fenced block's byte range, including the delimiters.
+/// Mark the lines overlapping a fenced code or HTML block, including its delimiters.
 /// Lines beyond the last block need no entries.
-fn fenced_lines(body: &str) -> Vec<bool> {
+fn masked_lines(body: &str) -> Vec<bool> {
     let mut mask = Vec::new();
-    if !body.contains("```") && !body.contains("~~~") {
+    if !body.contains("```") && !body.contains("~~~") && !body.contains('<') {
         return mask;
     }
     let mut lines = body.split_inclusive('\n');
     let mut end = 0;
     for (event, range) in body_markdown(body).into_offset_iter() {
-        let Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(_))) = event else {
+        let Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(_)) | Tag::HtmlBlock) = event else {
             continue;
         };
         while end < range.end

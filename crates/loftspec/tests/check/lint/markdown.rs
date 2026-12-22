@@ -85,6 +85,28 @@ fn each_listed_construct_is_outside_the_subset() {
 }
 
 #[test]
+fn hash_lines_in_html_blocks_are_not_headings() {
+    for body in [
+        "<details>\n<summary>Setup</summary>\n```sh\n# install\nnpm ci\n```\n</details>",
+        "<!--\n~~~\n# Example\n~~~\n-->",
+        "<div>\n# Not a heading\n</div>",
+    ] {
+        let document = with_body(body);
+        assert_eq!(lines(&document), [Some(1)], "{body}");
+        assert_eq!(of(&findings(&document), RuleId::V2001).len(), 0, "{body}");
+    }
+}
+
+#[test]
+fn a_heading_after_the_blank_line_ending_an_html_block_is_reported() {
+    let document = with_body("<div>\n# Hidden\n</div>\n\n# Real");
+    let all = findings(&document);
+    let headings = of(&all, RuleId::V2001);
+    assert_eq!(headings.len(), 1);
+    assert_eq!(headings[0].body_line, Some(5));
+}
+
+#[test]
 fn only_the_heading_after_nested_fences_is_reported() {
     let all = findings(&with_body(NESTED_FENCES));
     let headings: Vec<_> = of(&all, RuleId::V2001)
