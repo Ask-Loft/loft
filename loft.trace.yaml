@@ -6290,7 +6290,7 @@ links:
     tests:
       - file: "crates/loftspec/tests/check/lint/terms.rs"
         name: "a_terms_own_name_in_prose_is_not_reported"
-        body: cc61f4446b0777f9728d34049433ff100d516097387b701d2dc79726e81c57d7
+        body: e0199854d1ed4ca5375ed826be537461666e6d6347e98194d3e3dafbcf53c4cf
   - node: 01a14b3f-6fb8-7393-a618-9fbda84baad7
     reviewed: e849f842ebcb7d949064cb935fccdf7aff1ac219e3eed519cf7bbd8f69735e90
     tests:

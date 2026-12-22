@@ -89,7 +89,9 @@ fn an_alias_in_a_code_span_or_code_block_is_not_reported() {
 
 #[test]
 fn a_terms_own_name_in_prose_is_not_reported() {
-    let document = with("The writer shall write a record.", "Records are written.");
+    let mut document = with("The writer shall write a record.", "Records are written.");
+    assert_eq!(aliases(&document), []);
+    document.terms[0].aliases.clear();
     assert_eq!(aliases(&document), []);
 }
 
