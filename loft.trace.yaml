@@ -45518,7 +45518,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
         name: "a_page_server_of_an_older_loft_is_refused_before_anything_is_posted_to_it"
-        body: e005515334e858bd5b629f8ca6a987fa7a7d043205faa93f9e06df3523ef4590
+        body: 6a1d036da8769fc7f9b0cf9680390674e6977242d616aec04d8c2366be9a1584
   - node: 01a23cbe-6145-74f9-b01b-28719132d97d
     reviewed: 29a0ae48a5911995e224e97a215734ca24d739e551058c44740b002a88ca4819
     tests:

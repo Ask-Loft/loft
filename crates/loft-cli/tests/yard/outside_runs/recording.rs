@@ -5,7 +5,7 @@ use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
 use std::path::PathBuf;
-use std::process::Output;
+use std::process::{Child, Output};
 use std::thread;
 use std::time::Duration;
 
@@ -14,7 +14,6 @@ use serde_json::{Value, json};
 
 use super::{counts, input, request, reviewing, run_of, stage_key, totals, usage, usage_under};
 use crate::common::served::Served;
-use crate::common::yard::events::{log, session_file};
 use crate::common::yard::{Yard, document};
 use crate::common::{eventually, stderr};
 
@@ -189,8 +188,8 @@ impl Listener<'_> {
         }
     }
 
-    /// Keep the port bound throughout. A stale registration is held by another recorder,
-    /// which releases the lock only once this listener has received the probe.
+    /// Keep the lock through the first response so a registration recheck still
+    /// sees it held. For a stale registration, release it during the retry.
     fn record(self, yard: &Yard, registered: &str, instance: Option<&str>) -> Output {
         let home = yard.scratch.home().join(".yard");
         let socket = TcpListener::bind("127.0.0.1:0").unwrap();
@@ -204,6 +203,19 @@ impl Listener<'_> {
         fs::write(home.join("token"), TOKEN).unwrap();
         let run = run_of("r1", &[request("e1", "m", &counts(3, 0, 0, 1))]);
         let mut child = yard.spawn(&["usage", "--input", &input(yard, &run)]);
+        self.probe(&socket, &mut child, || {});
+        if registered != self.version || instance != self.instance {
+            self.probe(&socket, &mut child, || drop(held));
+        }
+        let output = child.wait_with_output().unwrap();
+        assert_eq!(
+            socket.accept().unwrap_err().kind(),
+            std::io::ErrorKind::WouldBlock
+        );
+        output
+    }
+
+    fn probe(&self, socket: &TcpListener, child: &mut Child, before_reply: impl FnOnce()) {
         let mut peer = None;
         assert!(eventually(|| {
             peer = socket.accept().ok();
@@ -222,23 +234,14 @@ impl Listener<'_> {
         assert!(!request.contains(TOKEN) && !request.contains("Authorization"));
         assert_eq!(reader.buffer(), b"");
         let reply = self.answer(&request).to_string();
+        before_reply();
         write!(
             stream,
             "HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{reply}",
             reply.len()
         )
         .unwrap();
-        let running = registered == self.version && instance == self.instance;
-        if !running {
-            drop(held);
-        }
         assert_eq!(stream.read(&mut [0]).unwrap(), 0, "data after probe");
-        let output = child.wait_with_output().unwrap();
-        assert_eq!(
-            socket.accept().unwrap_err().kind(),
-            std::io::ErrorKind::WouldBlock
-        );
-        output
     }
 }
 
@@ -297,13 +300,7 @@ fn a_page_server_of_an_older_loft_is_refused_before_anything_is_posted_to_it() {
             instance,
         };
         let output = server.record(&yard, OLD, instance);
-        let result = document("usage", &output);
-        assert_eq!(output.status.code(), Some(1), "{result}");
-        assert_eq!(result["outcome"], "refused");
-        assert_eq!(result["errors"][0]["kind"], "page-server");
-        assert!(result["errors"].to_string().contains("restart"));
-        assert_eq!(session_file(&yard, "tokens", super::T1), None);
-        assert_eq!(log(&yard, super::T1), Vec::<Value>::new());
+        super::assert_refusal(&yard, &output, "page-server", "restart");
     }
 }
 
