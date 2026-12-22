@@ -45280,6 +45280,9 @@ links:
     reviewed: 293a3279a155cd3ec71b1a79606fca3514e4f629261b00eee993c77fdd465b20
     tests:
       - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
+        name: "a_recorder_writes_when_the_lock_is_released_during_a_matching_public_probe"
+        body: b0848263e3c3766f2eb5a28646ebed7839b4e7b82081dc94a1fd93b902cee94d
+      - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
         name: "a_recorder_waits_when_another_instance_reuses_a_current_servers_port"
         body: 5b4d5ba17517e9163aa1e4ee68a40b079f792ce16eae5af68e0569cec9fc303f
       - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"

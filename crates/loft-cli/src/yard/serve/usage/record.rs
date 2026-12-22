@@ -132,6 +132,7 @@ fn answers(home: &Home, running: &Running) -> bool {
     against_ours(&running.version).is_lt()
         && crate::machine::yard_connection::LocalServer::reported_version(running.port)
             .is_ok_and(|version| version == running.version)
+        && page::running(home).ok().flatten().as_ref() == Some(running)
 }
 
 /// The answer of the page server that runs to `events`; none where the post never reached it.
