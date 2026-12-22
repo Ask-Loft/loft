@@ -8,8 +8,8 @@ use loft_ports::lock;
 use serde_json::{Value, json};
 use yardlog_store::home::Home;
 
+use super::hook::{Hook, HookKind};
 use super::state::Files;
-use super::translate::{Hook, HookKind};
 use super::{Result, classify_event, commands};
 use crate::machine::version::{VERSION, Version};
 use crate::yard::page::post::post;
@@ -181,53 +181,24 @@ fn deliver(files: &Files, home: &Home, page_port: &mut Option<u16>) -> Result<()
     Ok(())
 }
 
-/// Detaches a persisted batch while posting, so new hooks append to a separate queue. A crash
-/// leaves that batch available for replay; a failed post restores it ahead of newer events.
+/// Detaches a persisted batch while posting, so new hooks append to a separate queue.
 /// Each queued request is classified by the adapter's rule as the batch is detached, so that one
 /// queued before cache writes were classified is posted as the adapter now gives it, and the
 /// stored batch is posted again byte for byte. Where the page server holds one in its earlier
 /// form, it rejects the classified one and counts it once.
 fn flush(files: &Files, post: impl FnOnce(&Value) -> bool) -> Result<()> {
     let detached = files.update(|state| {
-        for event in state.in_flight.iter_mut().chain(&mut state.events) {
+        for event in state.outbox.each_mut() {
             classify_event(event);
         }
-        if state.in_flight.is_empty() {
-            if state.events.is_empty() {
-                return Ok(None);
-            }
-            state.in_flight = std::mem::take(&mut state.events);
-            state.in_flight_dropped = std::mem::take(&mut state.dropped);
-            if state.in_flight_dropped > 0 {
-                state.in_flight[0]["dropped"] = json!(state.in_flight_dropped);
-            }
-        }
-        Ok(Some(state.in_flight.clone()))
+        Ok(state.outbox.detach())
     })?;
     let Some(body) = detached else {
         return Ok(());
     };
     let accepted = post(&json!(body));
     files.update(|state| {
-        // Identified payloads must survive a lost acknowledgment byte-for-byte, including
-        // their drop report. Later hooks keep appending to the separate pending queue.
-        if !accepted
-            && state
-                .in_flight
-                .iter()
-                .any(|event| event.get("eventId").is_some())
-        {
-            return Ok(());
-        }
-        if !accepted {
-            let mut restored = std::mem::take(&mut state.in_flight);
-            restored.append(&mut state.events);
-            state.events = restored;
-            state.dropped += state.in_flight_dropped;
-            state.trim();
-        }
-        state.in_flight.clear();
-        state.in_flight_dropped = 0;
+        state.outbox.settle(accepted);
         Ok(())
     })
 }

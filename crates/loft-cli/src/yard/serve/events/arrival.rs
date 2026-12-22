@@ -16,6 +16,7 @@ use yardlog_store::git::YardGit;
 use yardlog_store::home::Home;
 use yardlog_store::{Held, Place, YardStore};
 
+use crate::yard::branch::Branch;
 use crate::yard::session::event::{Event, Who, agent_of};
 use crate::yard::working_tree;
 
@@ -117,14 +118,7 @@ pub(super) fn open_at(dir: &str) -> Option<(YardStore, YardLog)> {
 /// The store and open Yard Log of `branch` in the worktree whose top is `tree`, whichever branch
 /// the worktree is on now, where its folder is there.
 pub(super) fn open_on((tree, branch): &LogAt) -> Option<(YardStore, YardLog)> {
-    let mut place = Place::locate(&YardGit::default(), Path::new(tree)).ok()?;
-    place.branch = Some(branch.clone());
-    let store = YardStore::new(place).ok()?;
-    // A branch whose folder is gone is not read, so that its lock is not made in a worktree that
-    // no longer holds its Yard Log.
-    if !store.folder().is_dir() {
-        return None;
-    }
+    let store = Branch::on(Path::new(tree), branch)?.store;
     let Ok(Held::Log(log)) = store.read() else {
         return None;
     };

@@ -28,9 +28,6 @@ pub const SETTING: &str = "loft.yard";
 /// The value of [`SETTING`] that makes Yard Client wait until a session asks for it.
 const ON_REQUEST: &str = "request";
 
-/// The entry that marks the top of a worktree.
-const GIT: &str = ".git";
-
 /// What shows that a working tree uses Loft, with the file or directory that shows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Shown {
@@ -129,7 +126,7 @@ fn held(dir: &Path) -> Option<Shown> {
         {
             return Some(Shown::YardLog(yard));
         }
-        if each.join(GIT).symlink_metadata().is_ok() {
+        if working_tree::is_top(each) {
             break;
         }
     }

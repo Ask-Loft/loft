@@ -13,7 +13,7 @@ every node; the author owns the words.
 
 ## Check availability
 
-Run `loft --version` before the first command and expect version 2. If `loft` is not on the
+Run `loft --version` before the first command and expect version 3. If `loft` is not on the
 search path, try `~/.cargo/bin/loft`, where `cargo install` puts it, then the project's package
 runner: `npx --no-install loft`, `pnpm exec loft` or `yarn loft`. Run every later command the
 way that worked. If none runs, stop, say so, and tell the user how to install it:

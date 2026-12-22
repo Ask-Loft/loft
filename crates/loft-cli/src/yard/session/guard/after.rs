@@ -11,11 +11,9 @@ use std::path::{Path, PathBuf};
 
 use loftspec_store::repository::{GitCommand, Logged};
 use serde::{Deserialize, Serialize};
-use yardlog::Agent;
 use yardlog::guards::{Action, File};
-use yardlog::strictness::Response;
 
-use super::{Call, Judged, judge_each, open_log};
+use super::{Call, Judged, Subject, judge_each, open_log};
 use crate::yard::session::consult::{Commit, Word};
 
 /// The most reflog entries a hook reads after a shell call, looking for the one it kept.
@@ -81,7 +79,7 @@ pub fn shell_call(
 /// breach stopped; none where the guard refused the call, where no tree at or above `watched`
 /// holds a specification, or outside a repository.
 pub fn before(judged: Option<&Judged>, watched: &Watched) -> Option<Before> {
-    if judged.is_some_and(|judged| judged.response() == Response::Refuse) {
+    if judged.is_some_and(Judged::refuses) {
         return None;
     }
     let Watched {
@@ -158,10 +156,11 @@ fn concludes(entry: &Logged) -> bool {
         .any(|subject| entry.subject.starts_with(subject))
 }
 
-/// The breaches of the commits `agent`'s call made since `before`, oldest first, each naming its
-/// commit, in a tree whose Yard Log is open: one for each that holds files under `spec/` and
-/// files elsewhere, and one for each of `spec/` alone that the spec gate did not let through.
-pub fn after(agent: &Agent, before: &Before) -> Vec<Judged> {
+/// The breaches of the commits a call of `subject`'s agent made since `before`, oldest first,
+/// each naming its commit, in a tree whose Yard Log is open: one for each that holds files under
+/// `spec/` and files elsewhere, and one for each of `spec/` alone that the spec gate did not let
+/// through.
+pub fn after(subject: Subject, before: &Before) -> Vec<Judged> {
     let git = GitCommand::default();
     let dir = Path::new(&before.dir);
     let skipped = usize::from(before.told_first || before.concludes);
@@ -181,10 +180,10 @@ pub fn after(agent: &Agent, before: &Before) -> Vec<Judged> {
     if actions.is_empty() {
         return Vec::new();
     }
-    let Some((log, root)) = open_log(None, agent, dir) else {
+    let Some((log, root)) = open_log(None, subject.agent, dir) else {
         return Vec::new();
     };
-    judge_each(agent, (&log, &root), &actions, false)
+    judge_each(subject, (&log, &root), &actions, false)
         .into_iter()
         .map(|(at, judged)| Judged {
             commit: Some(commits[at].clone()),

@@ -116,6 +116,8 @@ pub fn models(files: &[Value]) -> Vec<String> {
 /// where it lay on an Assembly's line.
 pub struct Logged<'a> {
     pub event: Event,
+    /// Where the line starts in the log, in bytes.
+    pub offset: u64,
     pub tree: &'a str,
     pub branch: &'a str,
     pub stage: Option<&'a str>,
@@ -142,7 +144,10 @@ pub fn replay(home: &Home, key: &str, mut each: impl FnMut(Logged<'_>)) -> Recei
     let Ok(Some(bytes)) = home.read_events(key) else {
         return receipts;
     };
+    let mut next = 0;
     for line in bytes.split(|byte| *byte == b'\n') {
+        let offset = next;
+        next += line.len() as u64 + 1;
         let Ok(line) = serde_json::from_slice::<Value>(line) else {
             continue;
         };
@@ -163,6 +168,7 @@ pub fn replay(home: &Home, key: &str, mut each: impl FnMut(Logged<'_>)) -> Recei
         let open = strings(&line["submissions"]);
         each(Logged {
             event,
+            offset,
             tree,
             branch,
             stage: line["stage"].as_str(),

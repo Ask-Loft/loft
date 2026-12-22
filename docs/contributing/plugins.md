@@ -1,0 +1,78 @@
+# Changing a plugin
+
+What to know before a change to the Codex plugin or either Grok Build plugin, beside the rules of
+[`AGENTS.md`](../../AGENTS.md).
+
+## What is packaged and what is installed
+
+`loft skill package` writes the skills of four plugins, the `PLUGINS` of
+`crates/loft-cli/src/project/skill/package.rs`. `loft skill install` and `loft init` write
+`loft-spec` for two hosts, the `Host` of `compose.rs` beside it. A plugin added to the first is not
+installed by the second.
+
+The manifests, each `hooks/hooks.json` and `plugins/grok-build/user-hooks.json` are written by hand; `crates/loft-cli/tests/project/plugins/`
+holds each manifest to the version of `loft` and each hooks file to its events and command.
+
+Keep an unquoted frontmatter value of a skill free of `: ` and ` #`, which YAML gives a meaning: Grok
+Build's Agents Window leaves out a skill whose frontmatter does not parse.
+
+## Codex
+
+- `loft yard doctor` checks `hooks/list` on an existing local app server independently of hook
+  execution. Keep diagnosis read-only and preserve the person's trust choices.
+- The root manifest uses Codex's native fields without `$schema`: Codex 0.164.0 ignores hooks in
+  schema-declared Agent Plugins manifests. The installed-plugin contract verifies activation.
+
+## Grok Build
+
+- The Agents Window reads its manifest at `plugins/grok-build/loft/.cursor-plugin/plugin.json`. The
+  Terminal UI reads `plugins/grok-build-tui/loft/plugin.json`.
+- The Agents Window's plugin holds skills alone: that client lists a plugin's hooks, but its agent host
+  runs only those of the hooks files on disk. Its hooks are in `plugins/grok-build/user-hooks.json`,
+  beside the plugin so that no copy of the plugin carries them, and a person puts them into
+  `~/.cursor/hooks.json` with `user-hooks.py`, also there.
+- The Agents Window takes a hooks file whose `version` is any whole number of 1 or more, and drops one
+  without it, with an event it doesn't know or with a single bad entry. It takes `//`, and `/*` up to
+  `*/`, for comments even inside a string. `user-hooks.py` holds a file to the same rules before it
+  writes, and `hooks_files` in `crates/loft-cli/tests/common/yard/grok_build.rs` lists files the client
+  takes and drops: `executor.rs` holds that list to the client, and the tool's own tests hold the tool to
+  it. Extend the list when a newer client changes a rule.
+- `user-hooks.json` and the Terminal UI plugin's `hooks.json` each run `loft yard hook --provider
+  grok-build` once for each event of their client in the table of
+  [`docs/yard.md`](../yard.md#grok-build). Nothing else installs that hook: add no `.cursor/` or
+  `.grok/` file to the repository, and no Grok Build step to `loft init` or `loft skill install`.
+- `loft yard` acts for a caller of the Agents Window only after its `sessionStart` was recorded, and until
+  its `sessionEnd`. A test that runs a command as `--host grok-build` therefore starts the session through
+  the hook first, as `begun` in `crates/loft-cli/tests/yard/grok_build/mod.rs` does. The session's state
+  names the exact id in `foreground`, which only such a start writes: a state without it, as an earlier
+  `loft` wrote, admits no one.
+- Where Yard Client waits to be asked, the first line that asks is `ASKED_BY` in
+  `crates/loft-cli/src/yard/hosts/grok_build/hook.rs`; both `yard` skills, `docs/yard.md` and what
+  `loft yard protocol` prints for a person quote it.
+- The Agents Window 3.35.11 gives a shell command's exit code only in the `tool_output` of
+  `postToolUse`. A command that fails comes as `postToolUseFailure`, whose words give no code, so the hook
+  ends no run of a declared check by it. Never read a code out of those words.
+- `user-hooks.py` edits the file's text and never writes the whole document anew, which would change the
+  spelling of numbers and strings that aren't Loft's. It touches only the entries whose command is the
+  one in `user-hooks.json`. If that command changes, have the tool still remove the old one, or people
+  keep a hook nobody can take out. It runs on the Python 3.9 that macOS has and uses the standard library
+  alone.
+- Both clients also load Claude Code's plugin `loft`, so neither plugin takes that name. The Terminal UI
+  also reads `~/.cursor/hooks.json`, and runs its entries only where the person turned them on.
+- Both carry the shared `loft-spec` as it is. Their `yard` skill is the shared one, then the client's
+  own caller and commands (`agents/grok-build.md`, `agents/grok-build-tui.md`), then `agents/grok.md`,
+  which both share with the references in `agents/grok/`.
+- The contracts in `crates/loft-cli/tests/yard/grok_build/contract/` run the committed plugins and
+  hooks on demand, on macOS. Run them all after a change to either plugin, to the user hooks or their
+  tool, or to a skill's frontmatter, and before a release that names a newer client:
+
+  ```sh
+  LOFT_GROK_CONTRACT_BINARY=/path/to/grok LOFT_GROK_CONTRACT_APP="/Applications/Grok Build.app" \
+    cargo nextest run -p loft-cli --run-ignored only -E 'test(/yard::grok_build::contract::/)'
+  ```
+
+  `terminal.py` runs a real Terminal UI in a sandbox with a model on the loopback interface, and
+  `plugin.py` installs, trusts, turns off and removes the plugin in it. `window.rs` reads the plugin
+  through the loader of an installed Agents Window, and `executor.rs` runs the user hooks through the
+  executor of its agent host, in a sandbox without a network. Neither starts the application. Take only
+  what the executor ran as proof that a hook runs: the loader lists hooks the client never runs.

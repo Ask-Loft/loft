@@ -80,7 +80,7 @@ requirements:
   - key: 01a279ab-3c61-7497-ac11-4aeeeb69c92b
     statement:
       form: state_driven
-      while: "Yard Client waits in a session"
+      while: "Yard Client waits in a Claude Code or Codex session"
       system: "a Yard adapter"
       shall: "answer each of the session's hooks as it would without Yard, but tell the main agent as the session starts that Yard Client waits and which commands ask for it."
     criteria:

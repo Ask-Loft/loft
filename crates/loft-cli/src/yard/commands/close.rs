@@ -19,7 +19,7 @@ use crate::yard::caller::Caller;
 use crate::yard::failure::{self, Failure};
 use crate::yard::working_tree::{Follows, target, wrote};
 
-const SCHEMA: &str = "loft-yard-close/2";
+pub const SCHEMA: &str = "loft-yard-close/2";
 const OUTCOME: &str = "closed";
 const DROPPED: &str = "dropped";
 

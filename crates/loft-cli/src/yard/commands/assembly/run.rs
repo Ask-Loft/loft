@@ -11,10 +11,10 @@ use std::path::Path;
 
 use clap::Args;
 use serde_json::{Value, json};
-use yardlog::Agent;
 use yardlog::assembly::checks::declared;
 use yardlog::record::keys::RunKey;
-use yardlog::write::runs::{Started, Unrun, end, start};
+use yardlog::write::runs::{Settled, Started, Unrun, end, settle, start};
+use yardlog::{Agent, Time};
 
 use crate::finish::Finished;
 use crate::out::format::Output;
@@ -203,29 +203,33 @@ fn refusal(unrun: &Unrun) -> Value {
 }
 
 /// The branch whose Yard Log `agent`'s work in `dir` goes to, as an adapter's hook finds it.
-fn branch_of(dir: &Path, agent: &Agent) -> Option<Branch> {
+pub fn branch_of(dir: &Path, agent: &Agent) -> Option<Branch> {
     let dir = target(dir, None, Some(agent), Follows::Work).ok()?;
     Branch::locate(&dir, Beyond { port: DEFAULT_PORT }).ok()
 }
 
 /// Records, for an adapter's hook, the start of a run of each declared check the shell command
-/// `command` of `agent` in `dir` runs; says what it recorded. A run that could not be recorded is
-/// outside Yard Log.
-pub fn started(dir: &Path, agent: &Agent, command: &str) -> Shell {
-    let Some(branch) = branch_of(dir, agent) else {
-        return Shell::Outside;
-    };
-    let shell = record_start(&branch, agent, command).unwrap_or(Shell::Outside);
+/// `command` of `agent` runs, in the Yard Log of `branch`; says what it recorded. A run that could
+/// not be recorded is outside Yard Log.
+pub fn started(branch: &Branch, agent: &Agent, command: &str) -> Shell {
+    let shell = record_start(branch, agent, command).unwrap_or(Shell::Outside);
     if let Shell::Runs(..) = shell {
         let _ = crate::yard::now().map(|at| wrote(agent, branch.tree(), at));
     }
     shell
 }
 
-/// Records, for an adapter's hook, the end of the runs `keys` of `agent` in `dir` with the exit
-/// code `exit` of the shell command that made them.
-pub fn ended(dir: &Path, agent: &Agent, keys: &[RunKey], exit: i64) {
-    if let Some(branch) = branch_of(dir, agent).filter(|_| !keys.is_empty()) {
-        let _ = record_end(&branch, agent, keys, exit);
-    }
+/// Records, for an adapter's hook, that the runs `keys`, which one shell command made, ended at `at`
+/// with its exit code `exit`, in the Yard Log of `branch`, as the act of the agent that started
+/// them. Gives whether nothing of it is left to record: a Yard Log that cannot be read, or does not
+/// hold them now, may take it yet.
+pub fn ended(branch: &Branch, keys: &[RunKey], (at, exit): (Time, i64)) -> bool {
+    let taken = branch.update(|current| {
+        let mut log = current.ok_or(Unapplied::Refused(Settled::NotHeld))?;
+        match settle(&mut log, keys, at, exit) {
+            Settled::Ended => Ok((log, ())),
+            left => Err(Unapplied::Refused(left)),
+        }
+    });
+    matches!(taken, Ok(Ok(()) | Err(Settled::Over)))
 }

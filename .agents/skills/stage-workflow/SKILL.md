@@ -124,7 +124,12 @@ Give the worker a self-contained handoff.
   commit ownership and evidence to return. Require a failing focused test first for
   code, the smallest correct implementation and negative checks. Follow `AGENTS.md`
   for Software Plant boundaries, source limits, change files and generated packages.
-  Format before reviewing and accepting affected links in `loft.trace.yaml`.
+- After self-review and the assigned checks, the Claude worker must run `/simplify`
+  in its own Claude Code session before handing the implementation back. The worker
+  inspects the cleanups, reruns affected checks and formats before reviewing and
+  accepting affected links in `loft.trace.yaml`. Require the worker to report what
+  changed or confirm that `/simplify` made no changes. If the command cannot run
+  in that session, the worker reports the blocker to the parent.
 - Report blockers and proposed deviations to the parent. Leave user decisions,
   branch switches, merges and publication to the parent. Return the commit or pending
   diff, checks and results, remaining risks and open tasks. Leave the wave log open.
@@ -135,6 +140,10 @@ An ended run alone does not complete a task.
 
 ### 3. Verify and review
 
+Before verification, confirm the worker reported the result of `/simplify`. If it
+is missing, return the step to the same worker. A manual pass by the parent cannot
+substitute for the worker's run, even if the parent's session lacks the command.
+
 Inspect the entire change against the wave base. Verify acceptance and regressions
 against matched inputs with focused checks. Use previews or demos only when relevant
 and authorized. Identify the exact revision or file hashes tested. Recheck evidence
@@ -143,10 +152,9 @@ whose inputs changed. Follow the checkout's commit gates before each code commit
 with no competing runs. Preserve separate green commits for completed steps.
 
 Follow `docs/contributing/review.md` and its checklist where present. They supersede
-Yard's default closing review here. Complete self-review and author-side `/simplify`
-before freezing a clean candidate. Disclose a manual simplification pass if the
-command is unavailable. Give reviewers the scope, constraints, base, candidate and
-checks already run. Keep prompts and output outside the checkout.
+Yard's default closing review here. Freeze a clean candidate that includes the
+worker's verified cleanups. Give reviewers the scope, constraints, base, candidate
+and checks already run. Keep prompts and output outside the checkout.
 
 - Use the repository review runner with the explicit wave base, author stage and
   caller, following its setup checks. For a user-directed sequential run, invoke
@@ -158,8 +166,9 @@ checks already run. Keep prompts and output outside the checkout.
   commits or pushes. The author records the round through the runner and Yard.
 - On a checkout without that guide, follow its review rules and Yard's closing review.
   Arrange a fresh independent reviewer with the agreed settings under the host's
-  delegation rules. Request correctness and simplification analysis. Where a command
-  would edit or delegate without permission, apply its criteria manually and say so.
+  delegation rules. Request read-only analysis of correctness and simplification.
+  If a review command would edit or delegate without permission, have the reviewer
+  apply its criteria manually and say so.
 
 ### 4. Resolve findings
 
@@ -172,7 +181,9 @@ rules. Keep disputed and out-of-scope decisions visible.
 
 Register correction tasks in Yard. Return the selected fixes as one ranked list to the
 **original worker thread** with the new task IDs. Include locations, evidence,
-implementation guidance, regression cases and acceptance criteria.
+implementation guidance, regression cases and acceptance criteria. For fixes that
+require another review round, include the same worker-side `/simplify` step in the
+handoff and limit it to the fixes.
 Verify each correction after handoff. Retain the selected regression tests and their
 trace links. Follow the review guide for declined tests, nonmechanical fixes reviewed
 against the last reviewed commit and the user's decision on further rounds. Record

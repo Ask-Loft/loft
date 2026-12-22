@@ -47,6 +47,18 @@ impl Failure {
         Self::one("home", Self::NO_HOME)
     }
 
+    /// Why the command failed, in one text, for an adapter that answers its host in place of
+    /// ending a command.
+    pub fn message(self) -> String {
+        match self {
+            Self::Usage(message) => message,
+            Self::Stopped(stop) => stop.lines.join("; "),
+            Self::Refused { errors, .. } | Self::Partial { errors, .. } => {
+                Value::Array(errors).to_string()
+            }
+        }
+    }
+
     /// Ends the command: the document `--format json` asked for, the lines on standard error,
     /// and the exit code.
     pub fn finish(self, schema: &str, as_json: bool) -> Finished {

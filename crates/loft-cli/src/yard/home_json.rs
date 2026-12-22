@@ -33,27 +33,30 @@ pub fn ordered(map: &Map<String, Value>) -> Vec<u8> {
 /// Sets `name` to `value` in the object `file` holds, under `~/.yard/`'s lock, leaving the file
 /// as it was where it holds that already; whether it changed.
 pub fn set(home: &Home, file: HomeFile, name: &str, value: Value) -> Result<bool, Failure> {
-    set_before(home, file, name, value, None)
+    set_before(home, file, name, None, || Ok(value))
 }
 
+/// Sets `name` as [`set`] does, with the lock had by `deadline`, to what `value` gives once it is had:
+/// an error of it leaves the file as it was.
 pub fn set_before(
     home: &Home,
     file: HomeFile,
     name: &str,
-    value: Value,
     deadline: Option<std::time::Duration>,
+    value: impl FnOnce() -> Result<Value, Failure>,
 ) -> Result<bool, Failure> {
-    let mut changed = false;
+    let mut changed = Ok(false);
     update(home, file, deadline, |held| {
+        let value = value().map_err(|error| changed = Err(error)).ok()?;
         let mut map = object(held.as_deref());
         if map.get(name) == Some(&value) {
             return None;
         }
         map.insert(name.to_owned(), value);
-        changed = true;
+        changed = Ok(true);
         Some(ordered(&map))
     })?;
-    Ok(changed)
+    changed
 }
 
 /// The time `value` holds as text; none where it holds none.

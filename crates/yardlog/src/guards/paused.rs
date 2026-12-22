@@ -3,9 +3,18 @@
 //! Yard Log is refused with why it is paused and how it resumes, whatever the repository's level.
 //! The hooks let through the calls of Yard's tools that read Yard Log or resume the Assembly.
 
-use super::{Breach, Rule};
+use super::{Action, Breach, Rule};
 use crate::modes::Mode;
 use crate::record::assembly::Assembly;
+
+impl Action {
+    /// Whether the pause of an Assembly holds the action, whatever else stands: an edit, a commit or
+    /// any other tool call.
+    #[must_use]
+    pub const fn held_by_pause(&self) -> bool {
+        matches!(self, Self::Edit(_) | Self::Commit { .. } | Self::ToolCall)
+    }
+}
 
 /// The breach of a tool call by an agent in `mode`, where the person paused `assembly`.
 pub(super) fn paused(mode: Mode, assembly: Option<&Assembly>) -> Option<Breach> {

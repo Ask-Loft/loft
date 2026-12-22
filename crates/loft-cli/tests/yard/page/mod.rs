@@ -3,6 +3,7 @@
 
 mod browser;
 mod doctor;
+mod home;
 mod lifecycle;
 
 #[cfg(unix)]

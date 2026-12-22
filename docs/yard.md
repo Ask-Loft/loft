@@ -167,7 +167,8 @@ follows the same rule.
 
 To keep Yard Client for the work you choose, set `git config loft.yard request` in a repository.
 Each session then runs without it until you type `/loft:assembly` or `/loft:yard`, or ask for an
-Assembly in your own words; in Codex, name `$loft:yard` in a prompt. From then on that session has
+Assembly in your own words; in Codex, name `$loft:yard` in a prompt; in either Grok Build client,
+send a prompt whose first line is exactly `Use Yard`. From then on that session has
 its briefing, its tools and its page, and so has the one that continues it after `/clear`. A
 session that kept Yard Log before, and any session on a branch whose Assembly is under way, need
 not ask. `git config --unset loft.yard` goes back to the rule above.
@@ -185,6 +186,29 @@ session is signed in with a Team or Enterprise account, Claude Code's built-in g
 user's hooks on several events. So the plugin gives each session its Yard context, follows plan
 mode and compactions, and takes the page's decision of a plan through command hooks that run
 `loft yard claude hook`, which work under the guard.
+
+Those hooks judge edits, commits and turn ends through the same translator as Codex, by the same
+rules at each guard level. Where `loft yard protocol` reports protocol 5 or later and
+`claudeObservations: 1` (in `loft-yard-protocol/5`), the mod sends what it observes to
+`loft yard claude hook --observations` in the background, in batches of observation format 1.
+A tool call carries its tool's name, its call id and one field of its input: the `file_path` or
+`notebook_path` an edit or a read names, the `path` a `Grep` or `Glob` searches with a `Glob`'s
+`pattern`, or a `Bash` call's `command`. A request carries its model, the tools it asked for and
+its token counts, with Claude Code's version and the provider you sign in through, and a turn's end the
+turn's token counts, which its requests already count in the totals. Where the mod had to drop some,
+the next says how many, and how many of them were requests. No observation holds a prompt, an answer, a result, a `Grep` pattern or any other
+field of an input. `loft` makes the session's events of them, and reports a batch done only once
+the page server has recorded or skipped every event; the mod sends a batch it did not take again.
+`loft` refuses a batch whole where an observation of it is invalid, naming each such observation
+in its errors' sites as `/observations/<place>`: the mod drops those, counts them, and sends the
+rest. It names an observation the same way where the page server can't read its event or already
+holds another event under its id; any other event the server rejects names none, and is sent again. A `loft` that reports no observation format, or another one, gets the mod's own events, as
+before. Once a session has worked where Loft is used, `loft` goes on hearing of it wherever it
+moves, until it ends.
+
+The guards need none of the mod's events to have arrived: the hooks keep each edit under `spec/`
+they hear, so the next call is judged by it at once, and they judge a call even where they cannot
+save what they keep.
 
 After `/clear` or a resume, the new session continues the one that ended: it keeps that
 session's stages, tasks and open questions, and starts from what it last read.
@@ -250,8 +274,394 @@ The Codex adapter differs from Claude Code's:
 - Yard leaves out activity whose agent is ambiguous.
 - No transcript is parsed.
 
-Each host's sessions are kept apart, so Claude Code and Codex can share a branch without sharing
-an agent's state.
+### Grok Build
+
+Grok Build has two local clients, the Agents Window and the Terminal UI, and each has a plugin of its
+own. Install either or both: neither needs the other. Each brings the `loft-spec` and `yard` skills,
+and its hooks run the `loft` you have installed. The Terminal UI runs the hooks in its plugin. The
+Agents Window can list a plugin's hooks without running them, so its hooks go into your own hooks
+file, with a command you run yourself. `loft init` and `loft skill install` leave Grok Build alone:
+Loft neither installs them nor answers a trust question for you. Cloud agents aren't supported.
+
+#### Install
+
+Have `loft` on the search path the client gives its hooks. An application opened from the Dock can
+have a shorter one than your terminal. Then get the plugins from a checkout of this repository, beside
+you as `loft/`, at the version `loft --version` prints.
+
+- **Agents Window, skills.** Copy the plugin into the client's folder for local plugins, then restart
+  the client or run **Developer: Reload Window**:
+
+  ```sh
+  mkdir -p ~/.cursor/plugins/local
+  cp -R loft/plugins/grok-build/loft ~/.cursor/plugins/local/loft-grok-build
+  ```
+
+  The client passes over a link to a folder elsewhere, so make it a copy. If an earlier copy is there,
+  remove it first, or `cp` puts the new one inside it. On an Enterprise plan an administrator must
+  allow local plugin imports.
+- **Agents Window, hooks.** Read `loft/plugins/grok-build/user-hooks.json`, which holds the seven hooks,
+  then add them to `~/.cursor/hooks.json` with Python 3:
+
+  ```sh
+  python3 loft/plugins/grok-build/user-hooks.py install
+  ```
+
+  The client runs what that file holds without a further question, in every project, so running the
+  command is your consent. The command writes its own entries and leaves every other byte of the file
+  as it is. A second run changes nothing.
+- **Terminal UI.** Install the plugin; `--trust` is your consent to its hooks, and without it nothing
+  is installed:
+
+  ```sh
+  grok plugin install ./loft/plugins/grok-build-tui/loft --trust
+  ```
+
+  The client also asks whether you trust the folder, and runs none of your plugins' hooks until you
+  do. A headless run, `grok -p`, runs them without asking.
+
+#### Keep one set of hooks for each client
+
+**Agents Window.** The setup command installs nothing and exits 1 if it finds another of Loft's hooks for
+this client. It names each one, to see to before you run it again:
+
+- one in `~/.cursor/hooks.json` that runs Loft by another command, or for some calls only;
+- one in an earlier copy of the plugin, from before its first release, which the editor's sidebar could
+  run too: replace the copy;
+- one in Claude Code's `~/.claude/settings.json`, which this client reads as well, by its command and its
+  `args`;
+- a file it can't read that may be Loft's: a plugin with `loft` in its folder's name, or a file that
+  mentions the hook. Any other plugin or settings file it can't read is named and doesn't stop it.
+
+It can't see a hook in a project's own `.cursor/hooks.json`, nor a script of yours that runs `loft`
+under another name, and it doesn't look at the Terminal UI's settings.
+
+It leaves `~/.cursor/hooks.json` as it was, and says why, in these cases. Correct what it names, or add
+the entries of `user-hooks.json` by hand:
+
+- The Agents Window would drop the file. One event it doesn't know, or one hook with a wrong field, costs
+  you every hook in it. The command goes by the rules of version 3.35.11, so a later client may take more.
+  It reads a `matcher` as a Python regular expression, not a JavaScript one, so it also refuses a few that
+  the client takes, such as one with a named group.
+- The file holds a comment, or in a string `//`, or `/*` with a `*/` after it. The client takes these for
+  comments even in a string: write a URL there as `https:\/\/`.
+- It isn't JSON, names a key twice, is a link, or can't be written.
+- It changed while the command ran, or another run of the command is at work.
+
+Nothing locks out other programs. The command looks at the file once more just before it replaces it, and
+a change saved in the instant between is lost, so don't save the file from an editor while the command runs.
+
+The client also loads the plugins you installed for Claude Code. As it runs no plugin's hooks, Loft's
+plugin for Claude Code adds no second hook to a conversation in the Agents Window, and you needn't turn
+those imports off. The editor's own sidebar does take a plugin's hooks. If you use Loft there, or don't
+want Claude Code's `yard` skill listed beside this client's, turn off **Include Third-Party Plugins,
+Skills, and Other Configs** in Settings → Agents → Third-Party Imports. The switch covers every other
+tool's plugins, skills and hooks, not Loft's alone.
+
+**Terminal UI.** This client runs the hooks of both plugins and knows of the Agents Window's file:
+
+- Add Claude Code's plugin, by its name `loft`, to the disabled ones in `~/.grok/config.toml`.
+  `grok plugin disable loft` can't, since Grok Build didn't install it. The installation left a
+  `[plugins]` section in that file, so edit that section and keep what it holds. If it has no
+  `disabled` list, add one line to it:
+
+  ```toml
+  disabled = ["loft"]
+  ```
+
+  If it has one, add `"loft"` after the names already there:
+
+  ```toml
+  disabled = ["another-plugin", "loft"]
+  ```
+
+  Don't add a second `[plugins]` section or a second `disabled` list. TOML allows neither, and Grok
+  Build then can't read any of the file.
+- It lists the hooks of `~/.cursor/hooks.json` as ones it won't run. If you turned them on with
+  `cursor_hook_entries` or `GROK_CURSOR_HOOK_ENTRIES`, they run beside the plugin's, as a caller of the
+  Agents Window, and the setup command doesn't check for that. Turn them off again, or leave the file out
+  of this client in `~/.grok/config.toml`. If it has no `[compat.cursor]` section, add this one:
+
+  ```toml
+  [compat.cursor]
+  hooks = false
+  ```
+
+  If it has one, set `hooks` in it to `false` and keep what else it holds. Don't add a second section or a
+  second `hooks`, or Grok Build can't read the file. In the Terminal UI this turns off every hook of that
+  file and of a project's `.cursor/hooks.json`, not only Loft's. The Agents Window still runs them.
+
+If you set up a hook by hand before, remove it. This names the files that run Loft's hook, in your home
+and in the project you're in. After an install for the Agents Window, `~/.cursor/hooks.json` is one:
+
+```sh
+grep -rls --include='*.json' --include='*.toml' 'loft yard' ~/.cursor/hooks.json \
+  ~/.cursor/plugins/local ~/.claude/settings.json ~/.grok/config.toml ~/.grok/hooks \
+  .cursor/hooks.json .grok/hooks
+```
+
+#### Check that it works
+
+- **Agents Window.** The plugin is listed in Customize with its two skills. Start a new conversation in a
+  project that uses Loft and ask the agent for its Yard caller: it answers from a line that starts
+  `Yard caller: --host grok-build`. A conversation that began before the hooks were installed has none.
+  If the agent cannot report its caller, see [below](#when-the-agents-windows-agent-has-no-caller).
+- **Terminal UI.** `grok inspect` lists `loft-grok-build-tui` as enabled and, under its hooks, no plugin
+  but that one for Loft. The session shows on the Yard page once you send a prompt.
+
+`loft yard doctor` doesn't check either plugin yet.
+
+#### When the Agents Window's agent has no caller
+
+An agent without its `Yard caller` line leaves Yard alone. If it tries an ID that no start recorded,
+such as a stage's key, `loft yard` refuses it. Only a start gives the agent its caller. Find
+`sessionStart` in the client's Execution Log first, then open a new conversation:
+
+1. **`sessionStart` isn't there.** The client sent no start. The editor's sidebar can leave it out and
+   still send prompts, tool calls and the turn's end, which don't say whose the conversation is.
+   Check that `~/.cursor/hooks.json` holds Loft's hooks.
+2. **It failed, or its output has no caller.** Make sure that the client can find `loft` on its search
+   path, that the project uses Loft and that the conversation has one workspace root.
+3. **Its output has the caller.** Loft returned the briefing. The log can't tell you whether the model
+   received it. The guards judge the agent's calls either way, unless the output says that they are
+   unavailable: then the start couldn't be saved, and `loft yard` can refuse the caller too.
+
+Once the hooks are ready, open a new local conversation in the **Agents Window** and ask for the
+caller again. A start can still reach the old conversation late, but don't count on it.
+
+The log can also show failures of hooks that aren't Loft's for this client. The client imports Claude
+Code's hooks from `~/.claude/settings.json`, and the editor's sidebar those of a Claude Code plugin
+too, and they were written for another host. Look at where a failed hook comes from: only the entries
+of `~/.cursor/hooks.json` that run `loft yard hook --provider grok-build` give the caller. A failure of
+an imported hook is a matter of its own, so leave the other hooks on.
+
+#### Turn off, update and remove
+
+- **Agents Window.** Take the hooks out of `~/.cursor/hooks.json`, and put them back with `install`. Each
+  hook the install added goes, with anything you set on it, and every other byte of the file stays. An
+  event whose last hook goes keeps its list, empty, since the command can't tell whether you had one
+  there. A hook that runs Loft another way is named and left:
+
+  ```sh
+  python3 loft/plugins/grok-build/user-hooks.py remove
+  ```
+
+  The skills are apart from the hooks. Remove the plugin's folder and reload the window:
+
+  ```sh
+  rm -r ~/.cursor/plugins/local/loft-grok-build
+  ```
+
+- **Terminal UI.** Turn the plugin off, with `grok plugin enable` to turn it on again, or uninstall it:
+
+  ```sh
+  grok plugin disable loft-grok-build-tui
+  grok plugin uninstall loft-grok-build-tui --confirm
+  ```
+
+  Its name can stay in the `enabled` list of `~/.grok/config.toml`, where it does nothing. Take `loft`
+  off the `disabled` list if you want Claude Code's plugin there again.
+
+Neither touches the other client's plugin, Claude Code's, your other settings or any Yard Log. Start a
+new session afterwards: whether one already open lets go of its hooks wasn't tried.
+
+To update, remove the plugin and install it again from the new version: in the Terminal UI,
+`grok plugin update` leaves the installed copy as it was. For the Agents Window, run `remove` from the
+old checkout and `install` from the new one.
+
+After you update from a version that didn't check callers, open a new conversation in the Agents
+Window: one already open has no caller until it starts again. The events it hasn't posted yet are kept.
+
+#### What the hooks do
+
+Each client's hooks run `loft yard hook --provider grok-build` for the events below and no others. It reads one
+hook object from standard input, or from the file `--input` names, and prints the client's own reply;
+`--format json` gives the same reply as `hookOutput`.
+
+| | Agents Window | Terminal UI |
+| --- | --- | --- |
+| Session | `sessionStart`, `sessionEnd` | `SessionStart`, `SessionEnd` |
+| Turn | `beforeSubmitPrompt`, `stop` | `UserPromptSubmit`, `Stop`, `StopFailure`, `StopCancelled` |
+| Tool call | `preToolUse`, `postToolUse`, `postToolUseFailure` | `PreToolUse`, `PostToolUse`, `PostToolUseFailure` |
+
+- **Agents Window.** `sessionStart` gives the agent of a new conversation its Yard context, with
+  the arguments that name it to `loft yard`: `--host grok-build` and the conversation's id. The
+  conversation needs exactly one workspace root. A background agent gets no context, and neither
+  does a hook that leaves out `is_background_agent`. Where Loft is used but Yard Log can't be read,
+  the agent is told that Yard is unavailable, with its arguments. If the hook can't save where the
+  conversation works, the agent is told that Yard's guards are unavailable: nothing later says whose
+  the conversation is, so its calls are neither judged nor recorded, and `loft yard` can refuse its
+  caller. Once `~/.yard/` can be written again, start a new conversation. A conversation that starts
+  again as a background agent's, or without saying whose it is, loses its guards and its caller until
+  a start says it's the main agent's. The start of a subagent of the conversation, which names the
+  subagent and no other conversation, changes neither. If the hook
+  can't record that, it exits 1, and later calls can still be judged as the main agent's. A damaged
+  state file is repaired as the conversation starts, and the events in it that can still be read are
+  kept.
+
+  Every `loft yard` command that names a `grok-build` caller checks that the hook recorded such a start
+  in the same Yard home, before it reads or changes anything. The record holds over the conversation's
+  turns and in every worktree, even once the workspace it started in is gone. It ends with the
+  conversation, or when the same conversation starts again without being the main agent's. Without it
+  the command exits 1. A running `loft yard wait` checks the caller on each poll and before recording
+  a heartbeat. If the check fails, the wait releases its lease without sending a heartbeat.
+  The id counts exactly as the client gave it: another spelling is no caller, even where
+  the file system takes both for one name. `loft yard continue --from` takes only a conversation whose
+  start and end were both recorded, and a caller recorded as continuing any other is refused. The
+  check catches a mistaken id. It doesn't prove who runs the command, so an id that a start did record
+  is taken from anyone.
+
+  The conversation's end closes its turn and returns its active tasks to open, in the workspace its
+  start recorded, whatever workspace the end names. An end that names a subagent, says that it is a
+  background agent's or doesn't tell whose it is settles nothing. A conversation that lost its caller
+  before it ended, such as by starting again in a window with two workspaces, is settled by its end all
+  the same, if its start as the main agent's was recorded. If the client never sends an end, the
+  caller stays valid: Loft sets no time limit.
+- **Terminal UI.** It ignores what a session start hook prints, so the hook checks the session and
+  answers `{}`. The agent reads Yard Log itself, from its shell, as `--host grok-build-tui`. It
+  first asks whether the working tree uses Loft:
+
+  ```sh
+  loft yard protocol --host grok-build-tui --session="${GROK_SESSION_ID:?}" --format json
+  ```
+
+  Only if that succeeds, `workingTree.usesLoft` in its result is `true` and `workingTree.onRequest` is
+  absent does it read:
+
+  ```sh
+  loft yard read --host grok-build-tui --session="${GROK_SESSION_ID:?}" \
+    --context --mark-read --format json
+  ```
+
+  Otherwise the agent leaves Yard alone, since a read can write files in a repository that does
+  not use Loft, and where `onRequest` is `true` you have yet to ask for Yard. The briefing is `context.text` in the read's result.
+
+  Grok Build sets `GROK_SESSION_ID` in the shell of each session, and the `:?` stops a command
+  before `loft` runs where the variable is missing or empty. Keep that check in every `loft yard`
+  command the agent runs: without its own id an agent has no Yard caller, and must not borrow one
+  from another session, the directory or the latest start.
+
+**On request.** Where `loft.yard` is `request`, both clients wait until you send a prompt whose first line
+is exactly `Use Yard`, with nothing before or after it on that line. Until then the hooks give no
+briefing, read nothing, judge nothing, start no page server and tell it nothing. The rest of the prompt
+can be your task. It asks for that session alone, and Loft keeps the session's id and the time, never the
+prompt. The words further down a prompt, a tool call or loading the skill ask for nothing. A session that
+wrote Yard Log, and any session on a branch whose Assembly is under way, need not ask.
+
+In the Agents Window a start that finds Yard waiting still records where the conversation works, and
+gives the agent its `Yard caller` line with how you ask. After you ask, the agent reads Yard Log as that
+caller. The client sends a new conversation's first prompt before its start, so a first prompt that asks
+gets the briefing with the start. The prompt alone gives no caller: a conversation that had no start still
+needs a new one. In the Terminal UI the hook says nothing, and the agent learns from `loft yard protocol`
+that Yard waits.
+
+**Guards.** The guards judge each client's shell commands and edits as they judge any other agent's.
+A refused call is denied with the reason: `permission: deny` in the Agents Window, `decision: deny` in
+the Terminal UI. A breach that `loft.guards` only warns of or records lets the call go on and shows on
+the page; the agent isn't told. Two refusals hold at every level. While an Assembly is paused, each tool
+call of an agent that works in it is denied, but for a command that only reads Yard Log or resumes the
+Assembly. A `loft yard` command that would act for another agent of the same session is denied too.
+Neither client's stop is held open, so the rules on how a turn ends
+don't apply, nor do those of a plan mode, which neither client reports.
+
+A refusal holds only where the client runs the hook and acts on its reply:
+
+- If the hook crashes, runs out of time or exits 1, both clients let the call go on by default. The
+  Terminal UI gives a permission hook 5 seconds by default. Set `failClosed` on the tool call hook, in
+  `~/.cursor/hooks.json` or in the Terminal UI's installed copy of the plugin, to block the call instead.
+  Until `loft` runs again it then blocks every tool call, in every project.
+- The Agents Window blocks a call whose reply is malformed. That's why the hook always answers its
+  `preToolUse` with `allow` or `deny`. An `allow` skips none of the client's own approvals.
+- The Terminal UI lets a call go on when the reply is broken JSON, such as one cut short; `failClosed`
+  blocks it. It takes a reply that starts with plain text for a success, even with `failClosed` and
+  even if a denial follows the text. If you run the hook from a script of your own, make sure the
+  script prints nothing else to standard output.
+- A guard judges only what the client passes on whole. The Terminal UI cuts long tool inputs short
+  and says so. A shell command cut short, a `git commit` too, isn't judged before it runs, since
+  what's missing could change what it commits. If it then commits `spec/` together with other files,
+  the commit is recorded once made, in the worktree the command ran in. A commit made by a script is
+  treated the same way.
+- Saving or posting activity can fail without lifting a refusal: the hook waits at most two seconds
+  for both. An event it can't save by then is lost, and one it can't post waits for the next hook.
+
+**Declared checks.** A run of a check that the agent's stage declares starts with its permitted shell
+call, and ends with the exit code the client reports of that call. Without a code, or with two that
+differ, the run has no end: it shows as running until the session stops or the Assembly is paused, then as
+interrupted, and never as passed. The Agents Window 3.35.11 reports a command that fails without its exit
+code, so a failed check has no end there. The Terminal UI reports the code either way. A command moved to
+the background is finished for the client before it ends, so its run has no end either.
+
+The end goes to the Yard Log that holds the start, even if another branch is checked out by then. If that
+Yard Log can't take it yet, a later hook of the session tries again, until the session ends.
+
+**What was tried.**
+
+| | Agents Window 3.35.11 | Terminal UI 2.0.25 |
+| --- | --- | --- |
+| Tests of the real client, on macOS | The hook executor of its agent host runs each hook of `~/.cursor/hooks.json` once and no plugin's, returns the briefing with its caller, branch and revision, lets a status check go on, answers a mixed commit with a denial, and runs nothing once the hooks are removed. Its loader takes the plugin's skills, passes over a link, and leaves Claude Code's plugin out once the setting is off. Both are read from the installed application, which isn't started | The client installs, trusts, turns off and removes the plugin, runs each hook once, beside the Agents Window's file too, and keeps a denied command from running |
+| Tried by hand, on macOS | Three new conversations in a live window, with Claude Code's Loft plugin installed and third-party imports on | A hook that times out, prints broken JSON or prints plain text |
+
+In the live window each conversation had a session of its own. Two reported their caller and the revision
+they had read, and one of those, asked for it, the branch. Yet one of the three reported no caller, though
+the client's Execution Log showed that the hook had given it. The client let `git status` run and refused a
+`git commit` of `spec/` with other files, which left `HEAD` and the index as they were. Both calls
+were recorded as the session's activity.
+
+Not verified: the hooks in the editor's sidebar; delivery of `StopFailure` and `PostToolUseFailure` by a
+live Terminal UI; and either client on Windows and Linux. Other versions of either client may differ.
+
+**Activity.** The page shows the session's turns and tool calls. Grok Build reports no token usage to
+the hook, and its own question dialogs, plans and to-do lists aren't mirrored. Events that the page
+server hasn't confirmed wait for the session's next hook. One that it can never take is dropped, and
+the next event says how many were. The hook keeps no prompt, answer, tool input or result,
+and opens no transcript.
+
+The Agents Window sends a conversation's first prompt before its start. Until the start nothing says whose
+the conversation is, so that prompt is neither kept nor taken for the main agent's: the page shows the
+first turn's calls and its end, but no start. Later turns have both.
+
+Only the main agent's hooks count. The Agents Window says whether a conversation is a background
+agent's only as it starts, so a conversation that started before the hooks were installed, or before the
+tree used Loft, isn't guarded; start a new one. A subagent's calls are neither recorded nor judged. A
+tool that runs outside the workspace is still the session's activity, and its paths are read from the
+directory it runs in. A subagent that starts under the main agent's session leaves the main agent
+guarded where it works.
+
+A Terminal UI session belongs to the tree where it last started or took a prompt. If that tree doesn't
+use Loft, the session is neither guarded nor recorded, whether one of its tools runs in a nested tree
+that does or the session is in a separate repository nested in one. A session that was open before the
+plugin was installed counts from its next prompt. If what the hook keeps of a session can't be read, its
+calls are judged only in a tree where that session has written Yard Log itself.
+
+**Tasks.** When a session ends or you interrupt its turn, the active tasks assigned to its main agent
+return to open and stay assigned to it. A turn that finishes or fails leaves them active. In the
+Agents Window an interrupted turn is a `stop` with the status `aborted`; the Terminal UI has an event
+of its own for it, the last in the table above. An interruption that names no turn may be a late one
+of an earlier turn, so it leaves a turn that has a name, and its tasks, as they are.
+
+If the workspace or the directory a session works in is gone when a turn or the session ends, such as a
+worktree that was removed or renamed, the hook settles the session where its start or last prompt was.
+It closes the open turn once, posts what waits and, as the session ends or you interrupt, returns its tasks
+to open in each worktree it wrote Yard Log in that's still there. The paths must still be absolute. In the
+Terminal UI the directory must have been in the workspace. In the Agents Window a turn's end must name one
+root, the very one where the conversation started; one that names another changes nothing.
+
+A hook whose session, event, directory or tool call is invalid, that says two different things or that
+gives a field twice, in its tool input too, exits 1 and changes nothing.
+
+**Questions and plans.** The agent sends them to the page with `loft yard write --send` and collects the
+answer with `loft yard wait --heartbeat`, run again after each `pending` result. No process keeps
+running for a session between its hooks, so Yard hears of it only when it starts, when a hook posts
+activity and when such a wait ends `pending`. Another main agent can take up a question once its
+session hasn't been heard for 60 seconds and no wait holds it. Without `--heartbeat`, a wait doesn't
+count as a sign of life. Nor does one whose heartbeat can't be saved, as where another command holds
+the lock of `~/.yard/` for more than 5 seconds: it still ends `pending`, so run it again at once.
+
+A session start joins the page server or starts one. After `loft yard stop` it leaves the server
+stopped; run `loft yard start`.
+
+Each host's sessions are kept apart, so Claude Code, Codex and both Grok Build clients can share a
+branch without sharing an agent's state, even where two sessions have the same id.
 
 ## Several agents on one stage
 

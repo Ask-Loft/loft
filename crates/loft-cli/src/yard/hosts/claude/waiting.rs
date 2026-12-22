@@ -5,9 +5,8 @@
 
 use serde_json::{Value, json};
 
-use super::BRIEFED;
 use super::hook::Hook;
-use crate::yard::session::guard::{context, denial};
+use crate::yard::hosts::hook_replies::{context, denial};
 use crate::yard::session::request::{self, opens_with};
 
 /// The commands by which the person asks for Yard.
@@ -38,9 +37,7 @@ pub fn asks(hook: &Hook) -> bool {
 /// Claude Code's output for a hook of a session that waits and does not ask with it.
 pub fn answer(hook: &Hook) -> Value {
     match hook.event() {
-        "SessionStart" if BRIEFED.contains(&hook.field("source").unwrap_or_default()) => {
-            context(hook.event(), &request::waiting(ASKED_BY))
-        }
+        "SessionStart" if hook.briefs() => context(hook.event(), &request::waiting(ASKED_BY)),
         "PreToolUse" if loaded(hook) == Some(YARD) => denial(REFUSED),
         _ => json!({}),
     }

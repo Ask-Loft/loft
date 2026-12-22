@@ -107,6 +107,19 @@ impl From<Writer> for Runner {
     }
 }
 
+impl From<&yardlog::Agent> for Runner {
+    fn from(agent: &yardlog::Agent) -> Self {
+        let sub = agent.subagent.as_ref();
+        Self {
+            host: agent.host.clone(),
+            session: Some(agent.session.clone()),
+            agent: sub.map(|sub| sub.id.clone()),
+            agent_type: sub.map(|sub| sub.kind.clone()),
+            tree: None,
+        }
+    }
+}
+
 /// Where a command finds the page server: its port, named in the result where none runs.
 #[derive(Args, Clone)]
 pub struct Beyond {
@@ -240,6 +253,10 @@ pub struct WaitArgs {
     /// The most seconds to wait before returning `pending`; more than 540 is taken as 540.
     #[arg(long, value_name = "SECONDS", default_value_t = 540)]
     pub timeout: u64,
+    /// Record the session as heard where the wait ends `pending`, for a host whose adapter sends
+    /// no heartbeat of its own, so that no other session takes the submission up for 60 seconds.
+    #[arg(long)]
+    pub heartbeat: bool,
     #[command(flatten)]
     pub writer: Writer,
     #[command(flatten)]

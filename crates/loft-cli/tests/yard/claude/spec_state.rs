@@ -122,17 +122,15 @@ fn the_answers_are_kept_in_the_yard_home_and_forgotten_as_the_session_ends() {
     let (mut yard, _served) = served();
     changed(&mut yard);
     hook(&yard, &tool_end(&yard, None), None);
-    assert_eq!(yard.home_file("claude/spec.json"), json!({"s1/main": true}));
+    let kept = "claude/activity/s1.json";
+    assert_eq!(yard.home_file(kept)["spec"], json!({"main": true}));
     yard.rebased();
     hook(&yard, &tool_end(&yard, None), None);
-    assert_eq!(
-        yard.home_file("claude/spec.json"),
-        json!({"s1/main": false})
-    );
+    assert_eq!(yard.home_file(kept)["spec"], json!({"main": false}));
     let mut ended = input(&yard, "SessionEnd", "s1");
     ended["reason"] = json!("exit");
     hook(&yard, &ended, None);
-    assert_eq!(yard.home_file("claude/spec.json"), json!({}));
+    assert!(!yard.scratch.home().join(".yard").join(kept).exists());
 }
 
 #[test]
@@ -148,4 +146,22 @@ fn an_edit_under_spec_that_leaves_it_clean_posts_a_clean_answer() {
     hook(&yard, &ended, None);
     hook(&yard, &tool_end(&yard, None), None);
     assert_eq!(states(&yard), [(false, None)]);
+}
+
+#[test]
+fn an_edit_under_spec_that_leaves_it_as_clean_as_it_was_posts_a_clean_answer_once_more() {
+    let (yard, _served) = served();
+    hook(&yard, &tool_end(&yard, None), None);
+    hook(&yard, &tool_end(&yard, None), None);
+    assert_eq!(states(&yard), [(false, None)]);
+    let mut edit = tool_end(&yard, None);
+    edit["tool_name"] = json!("Edit");
+    edit["tool_use_id"] = json!("c1");
+    edit["tool_input"] = json!({"file_path": "spec/products/reading-list/product.yaml"});
+    for event in ["PreToolUse", "PostToolUse"] {
+        edit["hook_event_name"] = json!(event);
+        hook(&yard, &edit, None);
+    }
+    hook(&yard, &tool_end(&yard, None), None);
+    assert_eq!(states(&yard), [(false, None), (false, None)]);
 }

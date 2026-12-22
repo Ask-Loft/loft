@@ -5,9 +5,8 @@
 mod planning;
 
 use std::collections::BTreeSet;
-use std::fs;
 
-use crate::common::skill::disclosure::{disclosed, names};
+use crate::common::skill::disclosure::{disclosed, names, read};
 use crate::common::{Scratch, stderr, workspace};
 
 const SKILL: &str = "plugins/claude/loft/skills/yard";
@@ -124,10 +123,6 @@ fn yard_is_packaged_for_each_adapter_but_not_installed_as_a_standalone_skill() {
         );
         assert!(!scratch.0.join(host).join("skills/yard").exists());
     }
-}
-
-fn read(path: &str) -> String {
-    fs::read_to_string(workspace().join(path)).unwrap_or_else(|_| panic!("no {path}"))
 }
 
 /// The shared workflow's source, its references included.

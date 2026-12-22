@@ -22,7 +22,7 @@ import { isObject } from '../model'
 import { isAskable } from './asking/answers'
 import { askQuestions, ownDialog, presentPlan, waitOn } from './asking/asking'
 import { capture, checkCapture } from './asking/capture'
-import { descriptor, INDEPENDENT, LISTENS } from './contract'
+import { descriptor, INDEPENDENT, LISTENS, OBSERVATIONS } from './contract'
 import { registerEvents } from './events/events'
 import { flush } from './outbox'
 import { registerDraw } from './pane/draw'
@@ -142,6 +142,9 @@ async function turnOn($: EngineInterface, cwd: string, doc: Doc, protocol: numbe
   await registerTools($, toolsOf(protocol))
   if (protocol >= INDEPENDENT) state.box.relay = state.settings
   else state.box.tokenPath = await tokenPathOf($, doc.home)
+  // Where `loft` translates the observation format this mod writes, it is sent observations;
+  // any other `loft` gets the events its protocol has.
+  if (protocol >= INDEPENDENT && doc.claudeObservations === OBSERVATIONS) state.box.observations = OBSERVATIONS
   // Claude Code refuses the command where the person has one of that name; Yard's tools serve
   // without it.
   await registerCommand($).catch(() => {})

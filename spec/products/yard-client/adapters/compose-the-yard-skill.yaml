@@ -10,6 +10,34 @@ body: |
 realizes:
   - 01a16469-559e-73c4-85f2-71b7852c58c8
 requirements:
+  - key: 01a297f6-db68-7271-b125-348aed85389b
+    statement:
+      form: ubiquitous
+      system: "Each Grok Build Yard adaptation"
+      shall: "teach its local client to use Yard Log through the command line with its own caller and the Yard page."
+    criteria:
+      - key: 01a297f6-db68-7271-b125-348b01b12f24
+        name: "The Agents Window adaptation takes the `grok-build` caller from the session briefing and leaves Yard alone without that identity."
+      - key: 01a29b8d-3c88-76db-81ab-ab3904e8c18e
+        name: "Without the briefing's caller the desktop agent stops before looking for a substitute such as a log or stage key or running a Yard command."
+      - key: 01a29b8d-ae40-7063-8658-b27e96dd9a9d
+        name: "The desktop recovery instructions ask the person to check the start hook before opening a new conversation in the Agents Window."
+      - key: 01a297f6-db68-7271-b125-348c77ca30db
+        name: "The Terminal UI adaptation permits a context read only after `loft yard protocol` with `grok-build-tui` and the shell's nonempty `GROK_SESSION_ID` confirms the tree uses Loft."
+      - key: 01a297f6-db68-7271-b125-348d12e93465
+        name: "Each adaptation uses its client's caller with JSON output for the six operations `read`, `write`, `wait`, `withdraw`, `close` and `published`."
+      - key: 01a297f7-adb1-7651-8822-7aba8ab34e3d
+        name: "The agent writes against the revision it marked as read."
+      - key: 01a297f6-db68-7271-b125-348e3db2fb89
+        name: "Each adaptation sends questions and plans to the Yard page."
+      - key: 01a297f7-adb1-7651-8822-7abb91f1c5a1
+        name: "A pending result calls for another `loft yard wait --heartbeat`."
+      - key: 01a2982e-91d0-7570-8539-993557060c4e
+        name: "The agent checks the existing background wait to completion before starting another wait on the same submission."
+      - key: 01a2982e-91d0-7570-8539-99367411bea5
+        name: "The agent assigns each task it takes up to its own host and session so that interruption can release it."
+      - key: 01a297f7-adb1-7651-8822-7abcdcc1ba24
+        name: "Neither adaptation relies on automatic decision notifications, task mirroring or token reports."
   - key: 01a177f9-8294-77e4-aa6e-70601612ac46
     statement:
       form: ubiquitous
