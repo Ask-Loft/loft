@@ -1,6 +1,7 @@
 //! Read-only diagnosis in isolated homes, including where no adapter can run.
 mod activation;
 mod evidence;
+mod legacy;
 use std::fs;
 use std::process::Command;
 

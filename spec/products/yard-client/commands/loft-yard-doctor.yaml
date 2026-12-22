@@ -43,6 +43,10 @@ requirements:
         name: "A detected legacy install that cannot honor a deliberate stop is reported with upgrade guidance."
       - key: 01a286de-a1e3-7298-b17a-cdeae4c12812
         name: "The check distinguishes a deliberate stop, an absent server, stale metadata, startup in progress, an unresponsive server and an unrelated listener."
+      - key: 01a29da8-12b7-71b1-8ad2-07d230041719
+        name: "Without an instance identifier, the check identifies the listener as unrelated if it reports a version different from the registered version."
+      - key: 01a29da8-12b7-71b1-8ad2-07d310f366e4
+        name: "Without an instance identifier, a matching version leaves the listener's identity unverified."
       - key: 01a286de-a1e3-7298-b17a-cdeb8b220639
         name: "The report includes recent startup and recovery diagnostics and gives a next action for each detected fault."
       - key: 01a286de-a1e3-7298-b17a-cdecf188ca8e

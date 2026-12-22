@@ -81,14 +81,22 @@ worker locks and recent heartbeats. It starts no service and changes no trust se
 Exit 1 indicates a confirmed fault. An idle worker, an intentional stop, unavailable
 evidence or a disabled hook alone is normal.
 
-- **Stopped** means someone paused automatic starts. Run `loft yard start` to resume.
+- **Stopped** means someone paused automatic starts. Resolve any port conflict first,
+  then run `loft yard start` to resume.
   A blocked launch may need that command in a terminal outside the agent host.
 - **Unknown** means doctor lacks evidence. If the agent cannot reach loopback, retry
-  in a terminal outside its sandbox. Doctor lists the last registered port separately
-  from the port a new start would use. Pass `--port PORT` to check a different start port.
-- **Occupied** means another listener is using the requested port. Pick a free port
-  with `loft yard start --port PORT`. For a stuck server, check the selected home and
-  recorded version before retrying. Never terminate a process based on its port alone.
+  in a terminal outside its sandbox. If doctor cannot read the registered version,
+  check `server.json` in the selected Yard home. Doctor lists the last registered port
+  separately from the port a new start would use. Pass `--port PORT` to check a different
+  start port.
+- **Occupied** means another listener is using the requested or registered port.
+  For a new start, pick a free port with `loft yard start --port PORT`. If the listener
+  differs from the registered server, check the selected home and port before retrying.
+  If a legacy registration has no instance identifier, a version mismatch rules out
+  the registered server. A matching version cannot prove its identity. Never terminate a
+  process based on its port alone.
+- **Unresponsive** means doctor could not verify the server on its registered port.
+  Check the server process and recorded version before retrying.
 - **Review** means Codex listed an enabled Loft hook that needs attention. In Codex,
   inspect the source and changes in `/hooks`, trust only the changes you intend and
   start a new session. Check each plugin source separately after updates. Leave any
