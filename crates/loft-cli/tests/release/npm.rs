@@ -57,6 +57,30 @@ fn each_platform_package_declares_its_platform_and_holds_its_binary() {
 }
 
 #[test]
+fn every_package_holds_the_license_and_the_notices() {
+    let out = assembled();
+    let ours = ["LICENSE", "NOTICE"].map(|file| {
+        let text = fs::read_to_string(workspace().join(file)).unwrap();
+        assert!(!text.is_empty(), "{file}");
+        (file, text)
+    });
+    let platforms = PLATFORMS.map(|platform| format!("loft-{platform}"));
+    for name in platforms.iter().map(String::as_str).chain(["loft"]) {
+        // Each file alone: a package also holds a whole `loft`.
+        for (file, text) in &ours {
+            let output = Command::new("tar")
+                .arg("-xzOf")
+                .arg(out.join(format!("{name}.tgz")))
+                .arg(format!("package/{file}"))
+                .output()
+                .unwrap();
+            assert_eq!(output.status.code(), Some(0), "{name}: {}", stderr(&output));
+            assert_eq!(stdout(&output), *text, "{name}: {file}");
+        }
+    }
+}
+
+#[test]
 fn the_launcher_runs_the_binary_with_its_arguments_streams_and_exit_code() {
     let scratch = Scratch::empty();
     let project = project(&scratch, true);

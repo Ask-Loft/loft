@@ -22,7 +22,8 @@ const BUILT_IN: [&str; 7] = [
 
 /// What a test may start other than `loft`: the archiver, Node and npm, which unpack, run and
 /// install the npm packages built around it, the scripts that build and smoke-test those
-/// packages, the release check, copied into a scratch repository, the built `loft` itself placed
+/// packages, the script that packs the release's archives, with `zip` and `unzip`, which write and
+/// read them, the release check, copied into a scratch repository, the built `loft` itself placed
 /// where an npm install puts it, which only `Scratch::npm_installed` starts, to show how `loft`
 /// tells it was installed by npm; `whoami` and `hostname`, whose answers a test plants as text the command
 /// event must never carry; `script`, which runs the built `loft` on a pseudo-terminal; and
@@ -30,7 +31,7 @@ const BUILT_IN: [&str; 7] = [
 /// packager, whose discovery guard is tested before it reaches a build command; Python,
 /// which hosts the on-demand real Codex contract's loopback model fixture; and `sh`, which runs
 /// the Claude Code plugin's hook command as Claude Code does, and through it the built `loft`.
-const OTHER_PROGRAMS: [&str; 18] = [
+const OTHER_PROGRAMS: [&str; 21] = [
     "\"python3\"",
     "\"sh\"",
     "\"mkfifo\"",
@@ -43,6 +44,9 @@ const OTHER_PROGRAMS: [&str; 18] = [
     "\"npm\"",
     "workspace().join(\"scripts/npm-packages.sh\")",
     "workspace().join(\"scripts/npm-smoke.sh\")",
+    "root.join(SCRIPT)",
+    "\"zip\"",
+    "\"unzip\"",
     "repo.join(SCRIPT)",
     "scratch.0.join(\"scripts/package-skill.sh\")",
     // The browser simulator, and the system's openers of addresses it is compared with.
