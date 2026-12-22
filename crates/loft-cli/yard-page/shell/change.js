@@ -1,4 +1,22 @@
-// What a change the page server streams asks the page to load again.
+// What the page server's stream asks the page to load again: its own files, where another page
+// server took over, and what a change touched.
+
+/**
+ * What a page server says of itself as a page connects: its version, and a digest of the page
+ * files it serves; nothing that could be read is an empty one.
+ * @typedef {{ loft?: string, page?: string }} Hello
+ */
+
+/**
+ * Whether the page server that says `now` serves other page files than the one that said `first`
+ * as this page first connected: it is of another version, or gives another digest of them.
+ * @param {Hello | null} first
+ * @param {Hello} now
+ */
+export function servesOtherFiles(first, now) {
+  if (!first || !now.loft) return false;
+  return now.loft !== first.loft || now.page !== first.page;
+}
 
 /**
  * What a change touched: everything, where `all`; the trees served, where `trees`; and each

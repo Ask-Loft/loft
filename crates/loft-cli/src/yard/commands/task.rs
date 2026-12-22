@@ -8,7 +8,7 @@ use std::path::Path;
 use serde_json::{Value, json};
 use yardlog::record::body::{TaskState, TaskType};
 use yardlog::write::task_change::{TaskChange, TaskPatch};
-use yardlog::write::{Context, Refusal};
+use yardlog::write::{Context, Facts, Refusal};
 use yardlog::{Actor, Agent, Handle, YardLog};
 use yardlog_store::Held;
 
@@ -53,15 +53,18 @@ pub(in crate::yard) type Locked<T> = (Held, Result<T, Stop<T>>);
 
 /// Applies `change` as `agent` to the branch's Yard Log as it stands under its lock, with no
 /// revision to base it on: Yard Log as it was held before, and the value the change gave, or why
-/// it wrote nothing. The `loft yard task` command and the adapters that change tasks in-process
-/// share it.
+/// it wrote nothing. The change is given what git and the machine know for an Assembly, so that a
+/// task made done records the branch's head. The `loft yard task` command and the adapters that
+/// change tasks in-process share it.
 pub(in crate::yard) fn under_lock<T>(
     branch: &Branch,
     agent: &Agent,
-    change: impl FnOnce(&mut YardLog, &Context) -> Change<T>,
+    change: impl FnOnce(&mut YardLog, &Context, &Facts) -> Change<T>,
 ) -> Result<Locked<T>, Failure> {
     let settler = agent.clone();
-    let held = branch.open(now()?, || Ok(Actor::Agent(settler)))?;
+    let at = now()?;
+    let held = branch.open(at, || Ok(Actor::Agent(settler)))?;
+    let held = crate::yard::session::carry_on::carry_on(branch, held, agent, at)?;
     branch.refuse_if_merged(&held)?;
     let applied = branch.update(|current| {
         let Some(mut log) = current else {
@@ -73,8 +76,9 @@ pub(in crate::yard) fn under_lock<T>(
             base: None,
             send: false,
         };
+        let facts = branch.facts(Some(&log), None).map_err(Unapplied::Failed)?;
         yardlog::write::upgrade_format(&mut log);
-        match change(&mut log, &context) {
+        match change(&mut log, &context, &facts) {
             Ok((true, value)) => Ok((log, value)),
             Ok((false, value)) => Err(Unapplied::Refused(Stop::Unchanged(value))),
             Err(refusal) => Err(Unapplied::Refused(Stop::Refused(refusal))),
@@ -120,8 +124,8 @@ fn attempt(dir: &Path, args: TaskArgs) -> Result<(&'static str, Value), Failure>
         Follows::Work,
     )?;
     let branch = Branch::locate(&dir, args.beyond)?;
-    let (held, applied) = under_lock(&branch, caller.agent(), |log, context| {
-        apply(log, &target, context)
+    let (held, applied) = under_lock(&branch, caller.agent(), |log, context, facts| {
+        apply(log, &target, context, facts)
     })?;
     let (outcome, done) = match applied {
         Ok(done) => (outcome(&target), done),
@@ -169,6 +173,7 @@ fn target(args: &TaskArgs) -> Result<Target, Failure> {
     let id = Handle::parse(id).map_err(|error| Failure::Usage(format!("<ID>: {error}")))?;
     let patch = TaskPatch {
         state: (args.state.as_deref()).map(|word| TaskState::parse(word).expect("clap checks it")),
+        reason: args.reason.clone(),
         title: args.title.clone(),
         detail: args.detail.clone(),
         kind: (args.kind.as_deref()).map(|word| TaskType::parse(word).expect("clap checks it")),
@@ -178,10 +183,10 @@ fn target(args: &TaskArgs) -> Result<Target, Failure> {
 }
 
 /// Applies the change to Yard Log as it is under its lock: what it did, and whether it wrote.
-fn apply(log: &mut YardLog, target: &Target, context: &Context) -> Change<Done> {
+fn apply(log: &mut YardLog, target: &Target, context: &Context, facts: &Facts) -> Change<Done> {
     let change = match target {
         Target::Task(id, patch) => {
-            yardlog::write::task_change::change_task(log, id, patch, context)
+            yardlog::write::task_change::change_task(log, id, patch, context, facts)
         }
         Target::Release => yardlog::write::task_change::release(log, &context.agent, context),
     }?;

@@ -17,33 +17,37 @@ requirements:
       - key: 01a1646f-546c-7521-9643-bbca52bc4f23
         name: "A question that takes more than one option lets the person choose one or more."
       - key: 01a1646f-546c-7521-9643-bbcb591fde24
-        name: "Every question offers the person's own words as a selectable option, lettered after its named options, in a card of its own beneath the cards of its options and as wide as they are, holding its text field."
-      - key: 01a17fef-700e-72d2-a706-77312594a4f4
-        name: "The own-words option of a question that takes one option has a radio button in the same group as its named options."
+        name: "Every question offers a field for the person's own words beneath the cards of its options, on a line of its own, as wide as the cards and always in view."
+      - key: 01a27f5e-cb41-7668-8a63-21f1c4c93319
+        name: "The field of the person's own words grows with its text, and keeps its size when it takes the focus."
+      - key: 01a26e6f-1579-77d5-8fd5-2807d43db9a7
+        name: "The field of the person's own words is drawn faint until the person points at it, gives it the focus or has chosen its words, and as a chosen card is while its words are chosen."
       - key: 01a17fef-700e-72d2-a706-7732f76e866c
-        name: "Selecting the own-words radio button deselects every named option."
+        name: "In a question that takes one option, choosing the person's own words deselects the option chosen."
       - key: 01a17fef-700e-72d2-a706-773322142336
-        name: "Selecting a named radio button deselects the own-words option."
-      - key: 01a17fef-700e-72d2-a706-77347331ddf4
-        name: "The own-words option of a question that takes more than one option has a checkbox independent of its named options."
+        name: "In a question that takes one option, choosing an option deselects the person's own words."
       - key: 01a18557-79f6-71c4-8179-37bb8a61815d
         name: "In a question that takes more than one option, the person's own words are sent together with the options chosen beside them."
       - key: 01a17fef-700e-72d2-a706-77352f54f423
-        name: "Editing text selects the own-words option."
+        name: "Typing text in the field chooses the person's own words."
+      - key: 01a27f5e-cb41-7668-8a63-21f27c643139
+        name: "Pressing the field chooses the text it kept while an option was chosen."
+      - key: 01a27f5e-cb41-7668-8a63-21f3835bb44f
+        name: "Pressing the empty field, or moving the focus through the field, changes no choice."
       - key: 01a17ff3-c7f0-721f-a3ab-a9b0128f8739
-        name: "Deleting all text leaves the own-words option selected."
+        name: "Deleting all text but blanks deselects the person's own words and leaves the options chosen as they are."
       - key: 01a17fef-700e-72d2-a706-7736415b6f0f
         name: "Switching options retains text the person typed but has not sent."
       - key: 01a17fef-700e-72d2-a706-7737c25c629c
-        name: "Reloading the page restores the own-words option's explicit selection independently of its retained text."
+        name: "Reloading the page restores whether the person's own words were chosen, independently of their retained text."
       - key: 01a17fef-700e-72d2-a706-7738ee244179
-        name: "A saved draft that has text but no explicit own-words selection leaves the own-words option unselected."
+        name: "A saved draft that has text but does not say that the person's own words were chosen leaves them not chosen."
       - key: 01a1646f-546c-7521-9643-bbcc094ac2d9
         name: "Each option shows its detail."
       - key: 01a1a7e1-2b66-70b4-981e-7a9051f31e38
         name: "Clearing a question's choice deselects its options and its own words, and keeps the text the person typed."
       - key: 01a1a823-8646-7346-9e17-367cc6db12b2
-        name: "A button beside the question's state, in its head, clears its choice, and is disabled while nothing is chosen."
+        name: "A control beside the question's state, drawn as a cross, clears its choice, and is disabled while nothing is chosen."
   - key: 01a1646f-546c-7521-9643-bbcda4ebeec9
     statement:
       form: event_driven
@@ -58,9 +62,9 @@ requirements:
       - key: 01a1646f-546c-7521-9643-bbd088671e87
         name: "A question the person has already chosen for keeps the person's choice."
       - key: 01a17fef-700e-72d2-a706-7739303fc425
-        name: "Unselected draft text leaves the question eligible for accepting its recommendations."
+        name: "Draft text that is not chosen leaves the question eligible for accepting its recommendations."
       - key: 01a17fef-700e-72d2-a706-773a1b1b20fa
-        name: "A selected own-words option is preserved when recommendations are accepted, even while its text is blank."
+        name: "The person's own words, once chosen, stay chosen when recommendations are accepted."
   - key: 01a1646f-546c-7521-9643-bbd124198232
     statement:
       form: event_driven
@@ -76,10 +80,14 @@ requirements:
         name: "Sending raises Yard Log's revision by one."
       - key: 01a1646f-546c-7521-9643-bbd5065188ba
         name: "The page offers to send only once each open question of the submission has an answer."
+      - key: 01a26e6f-1579-77d5-8fd5-28092ff166bd
+        name: "Beside the control that sends, the page counts the submission's questions that have an answer out of the questions it asks."
+      - key: 01a26e6f-1579-77d5-8fd5-280a1b03c7ba
+        name: "Where the agent that sent the submission runs in Claude Code, the page says beside the count that the person can also answer in the chat, and says nothing of the chat otherwise."
       - key: 01a17fef-700e-72d2-a706-773bf0bde7e5
-        name: "The page sends the person's own words only when the own-words option is selected."
+        name: "The page sends the person's own words only while they are chosen."
       - key: 01a17fef-700e-72d2-a706-773c0bf9ddcb
-        name: "A selected own-words option with blank text prevents sending the submission."
+        name: "A question with no option chosen and only blanks in the field of the person's own words has no answer."
       - key: 01a1646f-546c-7521-9643-bbd62c68dd85
         name: "Answers chosen and not sent are kept in the browser only."
   - key: 01a1646f-546c-7521-9643-bbd7a1165492

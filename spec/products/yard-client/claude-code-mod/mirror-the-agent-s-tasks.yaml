@@ -26,6 +26,8 @@ requirements:
         name: "A task created with the type `fix` in its metadata is written as a task of the type `fix`."
       - key: 01a16a04-3f8b-71a9-baa3-95dd701e7321
         name: "A task created with no type in its metadata, or with a type the mod does not know, is written as a task of the type `regular`."
+      - key: 01a278f2-4c35-7293-b39e-09c00c6574d8
+        name: "On an Assembly's branch, the task is written with `loft yard write --mirror`, which takes a task of Build that names no spec node."
   - key: 01a1646f-546c-7521-9643-bc57992eec69
     statement:
       form: event_driven

@@ -1,0 +1,85 @@
+key: 01a280cd-0238-76f8-b566-639ef313ed25
+slug: a-spec-diff-answers-its-intent-node-by-node
+title: "A spec diff answers its intent node by node"
+context: "The person approves an Assembly's spec diff by a card that shows what the change holds, what it reaches and its earlier versions, all computed by `loft`. The agent also sent a description in prose. Agents filled it with what the card already showed, and with the history of the work, so it did not help the person decide whether the change is what they asked for."
+state:
+  kind: accepted
+  selectedOption: 01a280cd-0238-76f8-b566-63a3400af28b
+  outcome: "The intent holds numbered points, and the `approval` of a spec diff names for each point the nodes that meet it, with no prose. `loft` checks that each point is answered and that each node beyond the intent has a decision behind it."
+drivers:
+  - key: 01a280cd-0238-76f8-b566-639f8d89b1b1
+    kind: local
+    label: "Says what nothing else shows"
+    statement: "The person reads in it only what the rest of the card cannot tell them."
+  - key: 01a280cd-0238-76f8-b566-63a0f432d541
+    kind: local
+    label: "Can be checked"
+    statement: "`loft` finds what is missing before the person reads it."
+  - key: 01a280cd-0238-76f8-b566-63a1dc1d3398
+    kind: local
+    label: "True when read later"
+    statement: "A reader who knows nothing of how the work went understands it."
+options:
+  - key: 01a280cd-0238-76f8-b566-63a24e5b585d
+    title: "Prose with stricter rules"
+    description: "The skill limits the length of the description and what it may say."
+  - key: 01a280cd-0238-76f8-b566-63a3400af28b
+    title: "An answer by node"
+    description: "Each numbered point of the intent names the spec nodes that meet it."
+  - key: 01a280cd-0238-76f8-b566-63a48d983740
+    title: "Prose and an answer"
+    description: "The agent sends both."
+assessments:
+  - option: 01a280cd-0238-76f8-b566-63a24e5b585d
+    driver: 01a280cd-0238-76f8-b566-639f8d89b1b1
+    rating: neutral
+    rationale: "in trials the prose grew shorter but still retold the intent"
+  - option: 01a280cd-0238-76f8-b566-63a24e5b585d
+    driver: 01a280cd-0238-76f8-b566-63a0f432d541
+    rating: conflicts
+    rationale: "`loft` cannot read what prose leaves out"
+  - option: 01a280cd-0238-76f8-b566-63a24e5b585d
+    driver: 01a280cd-0238-76f8-b566-63a1dc1d3398
+    rating: supports
+    rationale: "the rules forbid the history of the work"
+  - option: 01a280cd-0238-76f8-b566-63a3400af28b
+    driver: 01a280cd-0238-76f8-b566-639f8d89b1b1
+    rating: supports
+    rationale: "`loft` cannot read from the change which point a node meets"
+  - option: 01a280cd-0238-76f8-b566-63a3400af28b
+    driver: 01a280cd-0238-76f8-b566-63a0f432d541
+    rating: supports
+    rationale: "points, nodes and decisions are compared by their keys"
+  - option: 01a280cd-0238-76f8-b566-63a3400af28b
+    driver: 01a280cd-0238-76f8-b566-63a1dc1d3398
+    rating: supports
+    rationale: "it names points and nodes only"
+  - option: 01a280cd-0238-76f8-b566-63a48d983740
+    driver: 01a280cd-0238-76f8-b566-639f8d89b1b1
+    rating: conflicts
+    rationale: "the prose retells the answer"
+  - option: 01a280cd-0238-76f8-b566-63a48d983740
+    driver: 01a280cd-0238-76f8-b566-63a0f432d541
+    rating: neutral
+    rationale: "the answer only"
+  - option: 01a280cd-0238-76f8-b566-63a48d983740
+    driver: 01a280cd-0238-76f8-b566-63a1dc1d3398
+    rating: neutral
+    rationale: "the answer only"
+consequences:
+  - key: 01a280cd-0238-76f8-b566-63a5f8479468
+    kind: benefit
+    statement: "The person sees what they get that they did not ask for, and who decided it."
+  - key: 01a280cd-0238-76f8-b566-63a6ab7e3602
+    kind: cost
+    statement: "`loft` can tell that a node is named under a point, not that it meets it, so the person still judges each one."
+  - key: 01a280cd-0238-76f8-b566-63a7847adae4
+    kind: cost
+    statement: "The agent writes the intent as points with reasons, which takes more questions at Order."
+subjects:
+  - role: affected
+    node: 01a2377e-15ef-72f6-a525-6cef6b15240b
+  - role: affected
+    node: 01a23be7-429d-77c1-ae82-14535d77a5cd
+  - role: outcome
+    node: 01a23be7-429d-77c1-ae82-1489c4fb58c0

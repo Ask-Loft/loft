@@ -1,16 +1,17 @@
 //! The context the hook gives through native additionalContext: as a session or subagent
 //! starts, the caller's briefing, which its read records as the caller's last, followed only by
 //! the caller's arguments and whether decision notifications reach it; with each later prompt,
-//! only whether they do.
+//! only whether they do; and where Yard Client waits to be asked, only that it waits.
 
 use std::fmt::Write as _;
 
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use super::Result;
 use super::commands::Caller;
 use super::translate::Hook;
 use crate::yard::page::briefing::clipped;
+use crate::yard::session::{guard, request};
 
 /// The context as the caller starts, from the read of its `briefing`.
 pub fn start(hook: &Hook, caller: &Caller, briefing: &Result<Value>) -> Value {
@@ -46,8 +47,14 @@ pub fn prompt(hook: &Hook, caller: &Caller, told: &[String]) -> Value {
     output(hook, &text)
 }
 
+/// The context as a session starts in which Yard Client waits until a prompt names the skill
+/// `asked_by`.
+pub fn waiting(hook: &Hook, asked_by: &str) -> Value {
+    output(hook, &request::waiting(&format!("`{asked_by}`")))
+}
+
 fn output(hook: &Hook, text: &str) -> Value {
-    json!({"hookSpecificOutput":{"hookEventName":hook.name(),"additionalContext":text}})
+    guard::context(hook.name(), text)
 }
 
 fn notifications(hook: &Hook, caller: &Caller) -> &'static str {

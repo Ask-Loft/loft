@@ -62,10 +62,10 @@ test('partial log coverage is shown once while breakdown bars use recorded subto
     ...sums({ input: 20, cacheRead: 40, cacheWrite: 0, output: 10, partial: ['input'] }, true),
     noStage: { input: 0, cacheRead: 0, cacheWrite: 0, output: 0, partial: ['input'] },
     stages: [
-      { stage: fullStage.key, tokens: complete, agents: [{ type: 'Explore', tokens: complete }] },
+      { stage: fullStage.key, tokens: complete, agents: [{ session: 'one', agent: 'e1', type: 'Explore', tokens: complete }] },
       { stage: partialStage.key, tokens: incomplete, agents: [] },
     ],
-    agents: [{ who: 'other-agent main agent', model: 'fixture', tokens: complete }],
+    agentsApart: [{ host: 'other-agent', agent: 'main', model: 'fixture', tokens: complete }],
     sessions: [
       { host: 'other-agent', session: 'one', tokens: complete },
       { host: 'other-agent', session: 'two', tokens: incomplete },

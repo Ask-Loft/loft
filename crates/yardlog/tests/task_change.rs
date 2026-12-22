@@ -3,11 +3,21 @@
 
 use serde_json::{Value, json};
 use yardlog::record::body::{Body, Task, TaskState, TaskType};
-use yardlog::write::Refusal;
-use yardlog::write::task_change::{TaskChange, TaskPatch, change_task, release};
-use yardlog::{Agent, YardLog};
+use yardlog::write::task_change::{self, TaskChange, TaskPatch, release};
+use yardlog::write::{Context, Facts, Refusal};
+use yardlog::{Agent, Handle, YardLog};
 
 use crate::common::{context, handle, main_agent, opened, write};
+
+/// Changes the task `id` of a plain Yard Log, which git and the machine are asked nothing for.
+fn change_task(
+    log: &mut YardLog,
+    id: &Handle,
+    patch: &TaskPatch,
+    context: &Context,
+) -> Result<TaskChange, Refusal> {
+    task_change::change_task(log, id, patch, context, &Facts::default())
+}
 
 fn worker(id: &str) -> Agent {
     Agent::sub("session-a", id, "worker")
@@ -129,7 +139,7 @@ fn a_change_that_leaves_the_task_as_it_was_writes_nothing() {
         title: Some("one".to_owned()),
         detail: Some("As planned".to_owned()),
         kind: Some(TaskType::Fix),
-        mirror: false,
+        ..TaskPatch::default()
     };
     let change = change_task(
         &mut log,
@@ -172,6 +182,58 @@ fn a_change_of_an_id_that_names_no_task_is_refused_naming_the_id() {
         assert_eq!(faults[0].block, id);
         assert!(faults[0].message.contains(&format!("`{id}`")));
     }
+    assert_eq!(log, before);
+}
+
+#[test]
+fn a_dropped_task_keeps_its_reason_until_it_is_taken_up_again() {
+    let mut log = prepared();
+    let first = worker("first");
+    let dropped = TaskPatch {
+        reason: Some("The library does it.".to_owned()),
+        ..state(TaskState::Dropped)
+    };
+    change_task(&mut log, &handle("one"), &dropped, &context(&first, 3)).unwrap();
+    let reason = |log: &YardLog| task(log, "one").reason;
+    assert_eq!(reason(&log).as_deref(), Some("The library does it."));
+    let renamed = TaskPatch {
+        title: Some("Build one".to_owned()),
+        ..TaskPatch::default()
+    };
+    change_task(&mut log, &handle("one"), &renamed, &context(&first, 4)).unwrap();
+    assert_eq!(reason(&log).as_deref(), Some("The library does it."));
+    let again = json!([assigned("one", "dropped", &first)]);
+    write(&mut log, &again, &context(&first, 5));
+    assert_eq!(reason(&log).as_deref(), Some("The library does it."));
+    change_task(
+        &mut log,
+        &handle("one"),
+        &state(TaskState::Open),
+        &context(&first, 6),
+    )
+    .unwrap();
+    assert_eq!(reason(&log), None);
+}
+
+#[test]
+fn a_reason_given_for_a_task_that_is_not_dropped_is_refused_on_a_plain_yard_log_too() {
+    let mut log = prepared();
+    let before = log.clone();
+    let patch = TaskPatch {
+        reason: Some("The library does it.".to_owned()),
+        ..state(TaskState::Active)
+    };
+    let refused = change_task(
+        &mut log,
+        &handle("one"),
+        &patch,
+        &context(&worker("first"), 3),
+    );
+    let Err(Refusal::Faults(faults)) = refused else {
+        panic!("{refused:?}");
+    };
+    assert_eq!(faults[0].field, "reason");
+    assert!(faults[0].message.contains("`active`"), "{faults:?}");
     assert_eq!(log, before);
 }
 

@@ -32,6 +32,14 @@ requirements:
         name: "A `spec-change` view records, beside the changed nodes, the Requirements, Features, Feature Groups and Products above them, the changed decisions, and the `realizes` and decision subject edges between them."
       - key: 01a16961-6ff0-7438-8679-6b7e58b8c092
         name: "A `spec-change` view records the words of each added, changed and removed node and decision in each version that holds it."
+      - key: 01a2807a-79a2-7584-be86-14a5df529597
+        name: "A `spec-change` view records the numbers of Features, Requirements and criteria the base revision holds, the name of each Product, and for each Feature of a Product the change touches the number of criteria it held and the numbers added, changed and removed."
+      - key: 01a2807a-79a2-7584-be86-14a67fdfc443
+        name: "A `spec-change` view records each Component that a touched Feature realizes or that the change alters, with the touched Features and the other Features that realize it."
+      - key: 01a2807a-79a2-7584-be86-14a725a9b38f
+        name: "A `spec-change` view records each accepted decision that the change leaves as it is and that decided on a node the change alters or on a node of a touched Feature the base revision holds, with those nodes."
+      - key: 01a2807a-79a2-7584-be86-14a8df1e92b0
+        name: "A `spec-change` view records the tests that `loft.trace.yaml` links to each node the change alters or removes."
       - key: 01a16571-d769-7590-94aa-9785944c7484
         name: "A `publish` view compares the tree with the commit that last wrote `loft.lock.json`, and counts the nodes and decisions that carry a label, by kind."
       - key: 01a1646f-546d-7042-befd-eaa7516bae91

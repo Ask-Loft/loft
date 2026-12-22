@@ -211,6 +211,33 @@ fn task_execution_spans_end_on_pause_and_handoff_then_resume_separately() {
 }
 
 #[test]
+fn the_agent_that_worked_in_an_execution_is_its_assignee_or_the_one_that_made_the_task_active() {
+    let mut log = prepared();
+    let first = worker("first");
+    let second = worker("second");
+    for (seconds, state, assignee, writer) in [
+        (3, "active", None, &first),
+        (4, "open", None, &main_agent()),
+        (5, "active", Some(&second), &main_agent()),
+        (6, "done", Some(&second), &main_agent()),
+    ] {
+        write(
+            &mut log,
+            &json!([assigned("one", state, assignee)]),
+            &context(writer, seconds),
+        );
+    }
+    let spans = query::executions(log.find(&handle("one")).unwrap());
+    let agents = spans
+        .iter()
+        .map(|span| (span.assignee.as_ref(), span.by.as_ref()));
+    assert_eq!(
+        agents.collect::<Vec<_>>(),
+        [(None, Some(&first)), (Some(&second), Some(&second))]
+    );
+}
+
+#[test]
 fn assignment_identity_ignores_the_descriptive_agent_type() {
     let mut log = prepared();
     let first = worker("first");

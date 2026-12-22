@@ -1,9 +1,12 @@
 //! The page server files each event under its agent's working tree: the worktree its session
 //! wrote in whose Yard Log holds the agent's working stage, else the directory the event names.
+//! Where that tree has no open Yard Log, the event is filed where its agent's last event was, else
+//! its main agent's, while that Yard Log is open.
 
 use std::fs;
 
 use serde_json::{Value, json};
+use software_plant::GitScenario;
 
 use crate::common::Scratch;
 use crate::common::yard::events::{event, open, post, posted_log, session_file, tokens};
@@ -104,6 +107,60 @@ fn a_subagent_in_a_worktree_of_its_own_files_its_events_there_while_its_main_age
     let kept = posted_log(&yard, "s1");
     assert_eq!(kept[0]["tree"], top(&there).as_str(), "{kept:?}");
     assert_eq!(kept[1]["tree"], top(&own).as_str(), "{kept:?}");
+}
+
+/// Switches `yard`'s worktree onto the branch `other`, which holds no Yard Log, as `git switch`
+/// does under the page server.
+fn switch(yard: &Yard, other: &str) {
+    let git = GitScenario::clean_on(other)
+        .with_config("user.name", "Ada Reader")
+        .with_config("user.email", "ada@example.com");
+    // The running page server's git reads the scenario installed where its own was.
+    let _ = git.install(&yard.scratch.plant());
+}
+
+#[test]
+fn an_event_made_on_a_branch_with_no_yard_log_is_kept_where_its_agent_s_last_event_was() {
+    let (yard, served) = open();
+    post(&served, &[request(&yard, 1, 3)]);
+    switch(&yard, "rebase");
+    let posted = post(&served, &[request(&yard, 2, 5)]);
+    assert_eq!(posted["recorded"], 1, "{posted}");
+    let kept = posted_log(&yard, "s1");
+    assert_eq!(kept[1]["tree"], top(&yard.scratch).as_str(), "{kept:?}");
+    assert_eq!(kept[1]["branch"], BRANCH, "{kept:?}");
+    assert_eq!(kept[1]["stage"], kept[0]["stage"], "{kept:?}");
+    let text = session_file(&yard, "tokens", "s1").unwrap();
+    assert!(text.contains("tokens:\n  input: 8\n"), "{text}");
+}
+
+#[test]
+fn a_subagent_in_a_worktree_with_no_yard_log_is_kept_where_its_main_agent_s_last_event_was() {
+    let (yard, served) = open();
+    let own = Scratch::empty();
+    post(&served, &[event(&yard, "turn.start", 0, &json!({}))]);
+    let mut sub = request(&yard, 1, 4);
+    sub["dir"] = json!(top(&own));
+    sub["agent"] = json!({ "id": "a1", "type": "Explore" });
+    post(&served, &[sub]);
+    let kept = posted_log(&yard, "s1");
+    assert_eq!(kept[1]["tree"], top(&yard.scratch).as_str(), "{kept:?}");
+    let text = session_file(&yard, "tokens", "s1").unwrap();
+    assert!(
+        text.contains("  - agent: a1\n    type: Explore\n"),
+        "{text}"
+    );
+}
+
+#[test]
+fn an_event_is_never_kept_in_the_closed_yard_log_that_kept_its_agent_s_last_event() {
+    let (yard, served) = open();
+    post(&served, &[request(&yard, 1, 3)]);
+    yard.run(&["close", "--session", "s1"]);
+    switch(&yard, "rebase");
+    let posted = post(&served, &[request(&yard, 2, 5)]);
+    assert_eq!(posted["skipped"], 1, "{posted}");
+    assert_eq!(posted_log(&yard, "s1").len(), 1);
 }
 
 #[test]

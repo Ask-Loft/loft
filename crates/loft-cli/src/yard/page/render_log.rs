@@ -9,6 +9,7 @@ use yardlog::log::{Submission, reached};
 use yardlog::query::{self, State};
 
 use super::render::{act, actor, block};
+use super::render_runs::{Liveness, changed_after};
 use crate::yard::caller::{Continuations, Identity};
 
 /// What a read returns of Yard Log.
@@ -43,6 +44,9 @@ pub fn root(log: &YardLog, closed_by_merge: bool) -> Value {
     );
     let merged: Vec<String> = root.merged.iter().map(ToString::to_string).collect();
     fields.insert("merged".to_owned(), json!(merged));
+    if let Some(assembly) = super::render_assembly::section(log, closed_by_merge) {
+        fields.insert("assembly".to_owned(), assembly);
+    }
     Value::Object(fields)
 }
 
@@ -55,23 +59,38 @@ pub const fn closed_by(closed: bool, by_merge: bool) -> &'static str {
     }
 }
 
-/// The stages in order, each with the blocks the selection returns; a stage is returned where it
-/// changed after `since` or holds a block that did.
+/// The stages in order, each with the blocks the selection returns and every run of its checks;
+/// a stage is returned where it changed after `since`, or holds a block or a run that did.
 pub fn stages(log: &YardLog, selection: &Selection) -> Vec<Value> {
     let after = |reached: u64| selection.since.is_none_or(|since| reached > since);
+    let liveness = Liveness::of(log);
     let mut stages = Vec::new();
     for file in &log.stages {
         let blocks: Vec<Value> = file
             .blocks
             .iter()
             .filter(|b| after(b.reached()))
-            .map(|b| block(log, b, Some(&file.stage), selection.every_version))
+            .map(|b| {
+                let mut given = block(log, b, Some(&file.stage), selection.every_version);
+                if let Some(closed) = super::render_qa::closure(log, b) {
+                    given["closure"] = closed;
+                }
+                given
+            })
             .collect();
-        if blocks.is_empty() && !after(file.stage.reached()) {
+        let ran = (file.runs.iter()).any(|run| {
+            selection
+                .since
+                .is_none_or(|since| changed_after(log, run, since))
+        });
+        if blocks.is_empty() && !after(file.stage.reached()) && !ran {
             continue;
         }
         let mut stage = block(log, &file.stage, None, selection.every_version);
         stage["blocks"] = Value::Array(blocks);
+        if !file.runs.is_empty() {
+            stage["runs"] = super::render_runs::of(log, &file.runs, &liveness);
+        }
         stages.push(stage);
     }
     stages

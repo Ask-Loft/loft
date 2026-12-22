@@ -1,11 +1,14 @@
 //! The person's answers and outcomes, and the changes of a submission's state and of Yard Log's
 //! that agents make: withdrawing a submission, taking one up, and closing Yard Log.
 
+use super::Facts;
+use super::rules::words;
 use crate::actor::act::{Act, Actor, Agent, Channel, Time};
 use crate::log::{Change, Given, Happened, Response, YardLog};
 use crate::query::{self, State};
 use crate::record::body::{Body, Verdict};
 use crate::record::keys::{BlockKey, ResponseKey, SubmissionKey};
+use crate::record::line::StationId;
 
 /// One answer or outcome the person gives.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -63,10 +66,27 @@ pub enum Refused {
 ///
 /// Yard Log is closed, or a reply names no block it can answer, or does not fit its block.
 pub fn answer(log: &mut YardLog, replies: &[Reply], who: &Answering) -> Result<Answered, Refused> {
+    answer_with(log, replies, who, &Facts::default())
+}
+
+/// Records the person's answers and outcomes as [`answer`] does, with what the caller learned
+/// for an Assembly: once no block waits on the person, an approval that passes the gate ending
+/// its station moves it on, and answers that name an earlier station send it back.
+///
+/// # Errors
+///
+/// As [`answer`].
+pub fn answer_with(
+    log: &mut YardLog,
+    replies: &[Reply],
+    who: &Answering,
+    facts: &Facts,
+) -> Result<Answered, Refused> {
     if log.is_closed() {
         return Err(Refused::Closed);
     }
-    for reply in replies {
+    let replies: Vec<Reply> = replies.iter().map(|reply| stationed(log, reply)).collect();
+    for reply in &replies {
         check(log, reply, who.channel)?;
     }
     let open: Vec<SubmissionKey> = query::open_submissions(log);
@@ -82,7 +102,7 @@ pub fn answer(log: &mut YardLog, replies: &[Reply], who: &Answering) -> Result<A
         elsewhere: Vec::new(),
         completed: Vec::new(),
     };
-    for reply in replies {
+    for reply in &replies {
         let (_, block) = next.block(reply.block).expect("checked");
         if let Some(first) = query::counted(&next, block) {
             answered.elsewhere.push((reply.block, first.channel));
@@ -101,10 +121,28 @@ pub fn answer(log: &mut YardLog, replies: &[Reply], who: &Answering) -> Result<A
     }
     if let Some(act) = act {
         answered.completed = complete(&mut next, &open, &act);
+        crate::assembly::advance::settle(&mut next, &act, facts);
     }
     answered.revision = next.root.revision;
     *log = next;
     Ok(answered)
+}
+
+/// `reply`, naming the Assembly's current station where it rejects a block of a station and names
+/// none, as one given in the terminal may: the Assembly stays where it is.
+fn stationed(log: &YardLog, reply: &Reply) -> Reply {
+    let mut reply = reply.clone();
+    if let Given::Outcome {
+        verdict: Verdict::Rejected,
+        station: station @ None,
+        ..
+    } = &mut reply.given
+        && log.station_of(reply.block).is_some()
+        && let Some(current) = log.assembly().and_then(|assembly| assembly.current())
+    {
+        *station = Some(current.station.clone());
+    }
+    reply
 }
 
 /// Records as answered each of `open` that the answers just given completed.
@@ -157,12 +195,25 @@ fn check(log: &YardLog, reply: &Reply, channel: Channel) -> Result<(), Refused> 
             }
             Ok(())
         }
-        (Body::Approval(_) | Body::Plan(_), Given::Outcome { verdict, reason }) => {
+        (
+            Body::Approval(_) | Body::Plan(_),
+            Given::Outcome {
+                verdict,
+                reason,
+                station,
+            },
+        ) => {
             // The page asks for the reason; the terminal's own dialog may give none.
             if *verdict == Verdict::Rejected && reason.is_none() && channel != Channel::Terminal {
                 return Err(invalid("a rejection gives the person's reason"));
             }
-            Ok(())
+            match station {
+                Some(station) => {
+                    rejection_station(log, reply.block, (*verdict, reason.as_ref()), station)
+                        .map_err(|message| invalid(&message))
+                }
+                None => Ok(()),
+            }
         }
         (body, _) if !body.kind().is_asked() => Err(invalid(
             "only a question, an approval or a plan is answered or decided",
@@ -171,6 +222,46 @@ fn check(log: &YardLog, reply: &Reply, channel: Channel) -> Result<(), Refused> 
         _ => Err(invalid(
             "an approval or a plan takes an outcome, not an answer",
         )),
+    }
+}
+
+/// Refuses a station named by an outcome that is not a rejection of an Assembly's block, or
+/// that is neither the block's station, one before it nor the Assembly's own, where it stays, and
+/// a rejection with no reason that sends the Assembly back.
+fn rejection_station(
+    log: &YardLog,
+    block: BlockKey,
+    (verdict, reason): (Verdict, Option<&String>),
+    station: &StationId,
+) -> Result<(), String> {
+    let Some(assembly) = log.assembly() else {
+        return Err("only a rejection of an Assembly's block names a station".to_owned());
+    };
+    if verdict != Verdict::Rejected {
+        return Err("only a rejection names the station the Assembly goes to".to_owned());
+    }
+    let line = &assembly.line;
+    let own = log
+        .station_of(block)
+        .and_then(|own| line.station(own))
+        .map(|(at, _)| at);
+    let named = line.station(station).map(|(at, _)| at);
+    let current = (assembly.current())
+        .and_then(|cycle| line.station(&cycle.station))
+        .map(|(at, _)| at);
+    let back = named.zip(current).is_some_and(|(named, at)| named < at);
+    if back && reason.is_none_or(|reason| reason.trim().is_empty()) {
+        return Err(
+            "a rejection that sends the Assembly back gives the person's reason".to_owned(),
+        );
+    }
+    match (own, named) {
+        (Some(own), Some(named)) if named <= own || Some(named) == current => Ok(()),
+        (Some(own), _) => Err(format!(
+            "a rejection sends the Assembly to the block's station or one before it: {}",
+            words(&line.stations[..=own])
+        )),
+        (None, _) => Err("the block's stage belongs to no station".to_owned()),
     }
 }
 
@@ -185,12 +276,30 @@ pub fn withdraw(
     agent: Agent,
     at: Time,
 ) -> Result<u64, Refused> {
+    withdraw_with(log, key, agent, at, &Facts::default())
+}
+
+/// Withdraws an open submission as [`withdraw`] does, with what the caller learned for an
+/// Assembly: where nothing waits on the person any more, the Assembly moves as their answers say,
+/// as it does once they answer the last block that waited.
+///
+/// # Errors
+///
+/// As [`withdraw`].
+pub fn withdraw_with(
+    log: &mut YardLog,
+    key: SubmissionKey,
+    agent: Agent,
+    at: Time,
+    facts: &Facts,
+) -> Result<u64, Refused> {
     if log.is_closed() {
         return Err(Refused::Closed);
     }
     must_be_open(log, key)?;
     let act = super::act(log, at, Actor::Agent(agent));
-    push(log, key, Happened::Withdrawn, act);
+    push(log, key, Happened::Withdrawn, act.clone());
+    crate::assembly::advance::settle(log, &act, facts);
     Ok(log.root.revision)
 }
 
@@ -227,13 +336,17 @@ pub fn close(log: &mut YardLog, agent: Agent, at: Time) -> Result<u64, Refused> 
     if log.is_closed() {
         return Err(Refused::Closed);
     }
-    let open = query::open_submissions(log);
     let act = super::act(log, at, Actor::Agent(agent));
-    for key in open {
-        push(log, key, Happened::Withdrawn, act.clone());
-    }
+    withdraw_open(log, &act);
     log.root.closed = Some(act);
     Ok(log.root.revision)
+}
+
+/// Withdraws every open submission with `act`, as a close does.
+pub(super) fn withdraw_open(log: &mut YardLog, act: &Act) {
+    for key in query::open_submissions(log) {
+        push(log, key, Happened::Withdrawn, act.clone());
+    }
 }
 
 fn must_be_open(log: &YardLog, key: SubmissionKey) -> Result<(), Refused> {

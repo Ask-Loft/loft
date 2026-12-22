@@ -2,6 +2,7 @@
 //! adapters, the page server and its views.
 
 mod agents;
+mod assembly;
 mod base;
 mod claude;
 mod codex;
