@@ -19296,6 +19296,15 @@ links:
       - file: "crates/loft-cli/tests/release/workflow.rs"
         name: "the_publishing_job_compares_the_archives_again_right_before_it_uploads_them"
         body: 1879dc147df56993fe66b4093d1f228bed7b092995c45606857359d31fc9535a
+  - node: 01a29d91-de4c-7500-ad5f-711c813f1d4d
+    reviewed: d161e1c340e7222e557c949b046a9a128f494dbb451187c50ce9b161eb790f68
+    tests:
+      - file: "crates/loft-cli/tests/release/archives/mod.rs"
+        name: "packing_that_fails_as_it_hands_the_archives_over_leaves_none"
+        body: cc96d7be70e04b95a0d669686237c3a31f7347071b85ae97d746239e932efd8e
+      - file: "crates/loft-cli/tests/release/archives/mod.rs"
+        name: "packing_that_cannot_give_a_workflow_its_digests_leaves_no_archive"
+        body: cdf461aeaaa449c1b47992e414045c1689337f964bce164b0e8bb5392c3d17fe
   - node: 01a183e8-7f64-7529-8822-36a40bf19ad0
     reviewed: 7aa2427e0a24e3c2858273de0532afa680ee4a0de219a872e95d35b53d6864b5
     tests:
