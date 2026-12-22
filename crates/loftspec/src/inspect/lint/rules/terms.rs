@@ -119,10 +119,7 @@ impl Prose {
 
 #[cfg(test)]
 mod tests {
-    use uuid::Uuid;
-
     use super::check;
-    use crate::identity::Key;
     use crate::ids::{DocumentId, ProductId, TermId};
     use crate::inspect::lint::context::Context;
     use crate::inspect::lint::{LintConfig, RuleId};
@@ -130,15 +127,11 @@ mod tests {
     use crate::model::tree::{Details, Product};
     use crate::slug::Slug;
 
-    fn key(n: u32) -> Key {
-        Key::from(Uuid::from_u128(n.into()))
-    }
-
     /// A Product whose name uses an alias of the one term, whose other alias is its own name.
     fn document() -> Document {
-        let mut document = Document::empty(DocumentId::new(key(0)));
+        let mut document = Document::empty(DocumentId::mint());
         document.products = vec![Product {
-            id: Some(ProductId::new(key(1))),
+            id: Some(ProductId::mint()),
             slug: Slug::parse("entries").unwrap(),
             name: "Entries".to_owned(),
             details: Details::default(),
@@ -146,7 +139,7 @@ mod tests {
             constraints: Vec::new(),
         }];
         document.terms = vec![TermEntry {
-            id: TermId::new(key(2)),
+            id: TermId::mint(),
             name: "record".to_owned(),
             definition: "What is kept.".to_owned(),
             aliases: vec!["entry".to_owned(), "records".to_owned()],
