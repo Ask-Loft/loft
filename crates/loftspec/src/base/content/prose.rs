@@ -132,20 +132,22 @@ fn label_at(text: &str, start: usize) -> Option<(Label, usize)> {
 #[must_use]
 pub fn heading_lines(body: &str) -> Vec<usize> {
     let mut headings = Vec::new();
-    let mut fence: Option<&str> = None;
+    let mut fence: Option<Fence> = None;
     let mut previous_is_text = false;
     for (index, line) in body.lines().enumerate() {
         let trimmed = line.trim_start_matches(' ');
         let indent = line.len() - trimmed.len();
-        if let Some(marker) = fence {
-            if indent < 4 && trimmed.starts_with(marker) {
+        if let Some(open) = &fence {
+            if indent < 4 && open.closes_with(trimmed) {
                 fence = None;
             }
             previous_is_text = false;
             continue;
         }
-        if indent < 4 && (trimmed.starts_with("```") || trimmed.starts_with("~~~")) {
-            fence = Some(&trimmed[..3]);
+        if indent < 4
+            && let Some(open) = Fence::opening(trimmed)
+        {
+            fence = Some(open);
             previous_is_text = false;
             continue;
         }
@@ -162,6 +164,29 @@ pub fn heading_lines(body: &str) -> Vec<usize> {
         previous_is_text = !line.trim().is_empty() && indent < 4;
     }
     headings
+}
+
+struct Fence {
+    marker: u8,
+    length: usize,
+}
+
+impl Fence {
+    fn opening(line: &str) -> Option<Self> {
+        let marker @ (b'`' | b'~') = *line.as_bytes().first()? else {
+            return None;
+        };
+        let length = line.bytes().take_while(|byte| *byte == marker).count();
+        if length < 3 || (marker == b'`' && line[length..].contains('`')) {
+            return None;
+        }
+        Some(Self { marker, length })
+    }
+
+    fn closes_with(&self, line: &str) -> bool {
+        let run = line.trim_end_matches([' ', '\t']);
+        run.len() >= self.length && run.bytes().all(|byte| byte == self.marker)
+    }
 }
 
 fn is_atx_heading(line: &str) -> bool {

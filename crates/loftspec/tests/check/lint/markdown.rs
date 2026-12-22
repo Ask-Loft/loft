@@ -11,7 +11,7 @@ use loftspec::model::tree::Section;
 
 use crate::common::check::lint::{findings, keys, of, severity};
 use crate::common::text::with_feature_body;
-use crate::common::{key, small_document};
+use crate::common::{NESTED_FENCES, key, small_document};
 
 /// The small document with the Feature's body set to `body`.
 fn with_body(body: &str) -> Document {
@@ -82,6 +82,16 @@ fn each_listed_construct_is_outside_the_subset() {
     ] {
         assert_eq!(lines(&with_body(body)), [Some(3)], "{construct}");
     }
+}
+
+#[test]
+fn only_the_heading_after_nested_fences_is_reported() {
+    let all = findings(&with_body(NESTED_FENCES));
+    let headings: Vec<_> = of(&all, RuleId::V2001)
+        .into_iter()
+        .map(|finding| (keys(finding), finding.body_line))
+        .collect();
+    assert_eq!(headings, [(vec![key(3)], Some(11))]);
 }
 
 #[test]
