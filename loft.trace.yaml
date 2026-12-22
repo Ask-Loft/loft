@@ -41768,7 +41768,7 @@ links:
         body: e3c750ce11589b48ea08f29b8e7ec823a0c40ccd11b8584d88461b2c98f18e63
       - file: "crates/loft-cli/tests/common/served.rs"
         name: "a_port_taken_after_selection_is_reported_by_serve_and_skipped_by_the_next_test"
-        body: 26e0c666f18cf145b67f640db6799fbce9ad03ee6600dd52b54f922fb05ab269
+        body: 6c65bf1701de486ab8a4dd79022fcd6b302ca382e3cd6807ff64c88287be87be
   - node: 01a286de-a1e3-7298-b17a-ce32ab19549c
     reviewed: 74375a0834ea603cb15b998c3f82e98383b53f64cf2d3f458afae198ad650a76
     tests:

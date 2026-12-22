@@ -43,8 +43,7 @@ pub fn occupied_port() -> (TcpListener, u16) {
 
 fn claim_from(first: u16) -> (u16, UdpSocket) {
     for port in (first..TEST_PORTS.end).chain(TEST_PORTS.start..first) {
-        let address = (LOOPBACK, port);
-        match UdpSocket::bind(address).and_then(|claim| TcpListener::bind(address).map(|_| claim)) {
+        match claim_port(port) {
             Ok(claim) => return (port, claim),
             Err(error) if error.kind() == io::ErrorKind::AddrInUse => {}
             // Winsock can report WSAEACCES for an exclusively held or excluded port.
@@ -54,6 +53,22 @@ fn claim_from(first: u16) -> (u16, UdpSocket) {
         }
     }
     panic!("no free test port in {TEST_PORTS:?}")
+}
+
+fn claim_port(port: u16) -> io::Result<UdpSocket> {
+    let address = SocketAddr::new(LOOPBACK, port);
+    let claim = UdpSocket::bind(address)?;
+    drop(TcpListener::bind(address)?);
+    // Some tests add --listen ::1. An unavailable IPv6 stack is fine.
+    if TcpListener::bind(("::1", port)).is_err_and(|e| e.kind() == io::ErrorKind::AddrInUse) {
+        return Err(io::ErrorKind::AddrInUse.into());
+    }
+    // On macOS a wildcard listener can still answer after the specific bind succeeds.
+    match TcpStream::connect_timeout(&address, Duration::from_secs(3)) {
+        Err(e) if e.kind() == io::ErrorKind::ConnectionRefused => Ok(claim),
+        Err(e) if e.kind() != io::ErrorKind::TimedOut => Err(e),
+        _ => Err(io::ErrorKind::AddrInUse.into()),
+    }
 }
 
 #[test]
@@ -73,8 +88,10 @@ fn a_second_test_cannot_claim_the_port_before_the_page_server_starts() {
 #[test]
 fn a_port_taken_after_selection_is_reported_by_serve_and_skipped_by_the_next_test() {
     let yard = Yard::new();
-    let (port, claim) = claim_from(TEST_PORTS.start);
-    let _other = TcpListener::bind((LOOPBACK, port)).unwrap();
+    let (_other, port) = thread::spawn(occupied_port).join().unwrap();
+    // The test thread released its claim even though the TCP listener outlived it.
+    let released = || UdpSocket::bind((LOOPBACK, port)).is_ok();
+    assert!(within(Duration::from_secs(1), released));
     let output = yard.run(&["serve", "--port", &port.to_string()]);
     assert_eq!(output.status.code(), Some(1));
     let failed = crate::common::yard::document("serve", &output);
@@ -87,7 +104,6 @@ fn a_port_taken_after_selection_is_reported_by_serve_and_skipped_by_the_next_tes
             .contains(&format!("port {port} is held by another program"))
     );
 
-    drop(claim);
     let (next, _claim) = claim_from(port);
     assert_ne!(next, port);
 }
