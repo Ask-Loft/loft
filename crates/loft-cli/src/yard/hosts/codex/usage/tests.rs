@@ -278,6 +278,33 @@ fn a_completed_hook_without_identifiable_usage_records_a_single_gap() {
 }
 
 #[test]
+fn a_cached_count_above_the_input_is_accounted_for_from_neither_source() {
+    // The most of an input that can be cached is all of it.
+    for (input, cached, fresh) in [(1, 5, None), (5, 5, Some(0)), (5, 1, Some(4))] {
+        let mut hook = request();
+        hook["token_usage"] = json!({"input_tokens": input, "cached_input_tokens": cached,
+            "output_tokens": 1});
+        let [mut hooked, mut socketed] = [state(), state()];
+        report(&mut hooked, &hook);
+        observe(
+            &mut socketed,
+            "thread",
+            "turn",
+            &usage(input, cached, 1),
+            "now",
+        );
+        for state in [hooked, socketed] {
+            let counted = state
+                .events
+                .iter()
+                .map(|event| event["tokens"]["input"].as_u64());
+            let expected = Vec::from_iter(fresh.map(Some));
+            assert_eq!(counted.collect::<Vec<_>>(), expected, "{cached} of {input}");
+        }
+    }
+}
+
+#[test]
 fn only_the_matching_active_caller_and_successful_retry_can_supply_hook_usage() {
     let mut state = state();
     for (field, value) in [

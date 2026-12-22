@@ -30246,6 +30246,9 @@ links:
       - file: "crates/loft-cli/src/yard/hosts/codex/usage/tests.rs"
         name: "invalid_or_foreign_usage_advances_neither_cursor_nor_outbox"
         body: a869602d4c6befd2a3adfbcad3a3ff8b96a41ff162efb2c0d63109a95d97d474
+      - file: "crates/loft-cli/src/yard/hosts/codex/usage/tests.rs"
+        name: "a_cached_count_above_the_input_is_accounted_for_from_neither_source"
+        body: 30de4f0854c1cfb41ff1f764b0410ae81b7f47aeabc440744d3f7d981e3bffe5
   - node: 01a17989-a8b9-74b1-9049-0755dbaf29d2
     reviewed: bbeae0c31ad15d23cb540d5678dc1d1cf228caaa724d9b9c475714d88defd9b0
     tests:
@@ -31174,7 +31177,7 @@ links:
         name: "the_events_a_receipt_rejects_are_read_only_where_it_accounts_for_each_event_once"
         body: ca2c2f246b82d9fc6dc46ac1e500482961b189ed08eae3cb7ccf88011a79b89a
   - node: 01a29597-9282-7275-90d0-99a82456cbbf
-    reviewed: 60f194d5238daeb9c2a2b084f9d3928ab71e7ee81bb80224de1cb276663b5891
+    reviewed: 6071957689fd2e3b828d70fe43baea0b268ba4d6dd8f11ad34037d4eb7f29fb2
     tests:
       - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
         name: "a_batch_is_reported_posted_only_once_the_page_server_takes_it_and_goes_whole_on_a_retry"
@@ -31182,9 +31185,6 @@ links:
       - file: "plugins/claude/loft/tests/events/yard-observations.test.ts"
         name: "a batch the relay does not take is sent again whole, first, and never as the earlier events"
         body: 8408d27c75f3e6fff95125e62993b1e99d358665a119de6cd05a72d7cd3e7d13
-      - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
-        name: "a_batch_the_page_server_rejects_part_of_is_not_reported_posted_and_is_refused_again_on_a_retry"
-        body: 011f1aaacce272e8d448c457254fe6443d649ea5032a7d1a94a8ead142fd8fc1
       - file: "crates/loft-cli/tests/yard/claude/observations/delivery.rs"
         name: "an_unacknowledged_mid_turn_request_can_be_retried_after_an_idle_day"
         body: 7cf3c3ffb4ad7f5b163654efd347c86eb5e8cf2a710a7a498c44323277b1d284
@@ -31192,14 +31192,47 @@ links:
         name: "a_batch_that_could_not_be_delivered_names_no_observation"
         body: 3b779eae5274f07bf5f14ac5a3d05c078b196899d714f9bf8acedb7bc88a252a
       - file: "plugins/claude/loft/tests/events/yard-refusal.test.ts"
-        name: "one permanently invalid observation cannot prevent later turns from reaching the relay"
-        body: d9721e71ef23532bc9ec3bfa741971eaecabf49d3626e3dc872b96bd448e7515
-      - file: "plugins/claude/loft/tests/events/yard-refusal.test.ts"
         name: "a batch the relay could not deliver, or whose reply is lost, is kept whole and sent again as it was"
         body: c79879a998332ead325f5c8b0908551a228ea9c7b2b50cfd5b552f70c3e7c905
       - file: "plugins/claude/loft/tests/events/yard-refusal.test.ts"
         name: "a site that names no place in the batch drops nothing"
         body: 9c2a4453f518067964ac148e4a238ff72e0e16b0edfc5135e97e74e88e9a90de
+      - file: "crates/loft-cli/src/yard/hosts/receipt.rs"
+        name: "only_a_receipt_that_took_every_event_sent_accepts_the_batch"
+        body: 72eae95b94f238c01eb4826b96001db50bba8aa0891adb99f3b90e9cd896dd9e
+      - file: "crates/loft-cli/src/yard/hosts/receipt.rs"
+        name: "the_events_a_receipt_rejects_are_read_only_where_it_accounts_for_each_event_once"
+        body: ca2c2f246b82d9fc6dc46ac1e500482961b189ed08eae3cb7ccf88011a79b89a
+  - node: 01a29cbb-4255-72de-b9c4-ea407612deac
+    reviewed: 01dfb227eaace115a6c1805a9b5f6ed464adf9532a8b98e310aba740c15543e8
+    tests:
+      - file: "crates/loft-cli/tests/yard/claude/observations/rejected.rs"
+        name: "an_observation_whose_event_the_page_server_cannot_read_is_named_and_the_rest_is_taken"
+        body: 57706a634e2dc0d9a0092624d328897c8f0f0ce29013d85e973abf31da1bbe47
+      - file: "crates/loft-cli/tests/yard/claude/observations/rejected.rs"
+        name: "only_what_is_never_taken_is_named_beside_what_may_be_taken_later_and_what_was"
+        body: 8b78b581627c18bb620c13233ed4d281573e9adc81cc52dcb276a3a642fcdd2d
+      - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
+        name: "a_batch_the_page_server_rejects_part_of_is_not_reported_posted_and_is_refused_again_on_a_retry"
+        body: 011f1aaacce272e8d448c457254fe6443d649ea5032a7d1a94a8ead142fd8fc1
+      - file: "crates/loft-cli/tests/yard/claude/observations/delivery.rs"
+        name: "an_event_the_page_server_could_not_keep_names_no_observation_even_beside_a_reused_id"
+        body: 6f36e3b7cbbc6a1b5b98e17c89636f721a0cf3f4528ed62cbb7971021e7776ff
+  - node: 01a29cbb-4255-72de-b9c4-ea41702ea3c1
+    reviewed: 39e185eb76923f4d31e5d9970616e2bd34a300ad1c5148342b95ae2d39d07b0e
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-refusal.test.ts"
+        name: "one permanently invalid observation cannot prevent later turns from reaching the relay"
+        body: d9721e71ef23532bc9ec3bfa741971eaecabf49d3626e3dc872b96bd448e7515
+      - file: "plugins/claude/loft/tests/events/yard-refusal.test.ts"
+        name: "the valid observations of a refused batch go at once in their order, unchanged, and the refused are counted on the next observed"
+        body: 990e4349c061af4fecce6222f11303a99addfc7d0242f970ceb347470ae0c032
+      - file: "plugins/claude/loft/tests/events/yard-refusal.test.ts"
+        name: "what may still be taken beside an invalid observation waits its turn, and goes with what came since"
+        body: df6d3cd98327c029edec807e9ffdcb4e0e0455454d392fae2400e390d1ddcb78
+      - file: "crates/loft-cli/tests/yard/claude/observations/rejected.rs"
+        name: "only_what_is_never_taken_is_named_beside_what_may_be_taken_later_and_what_was"
+        body: 8b78b581627c18bb620c13233ed4d281573e9adc81cc52dcb276a3a642fcdd2d
       - file: "crates/loft-cli/tests/yard/claude/observations/delivery.rs"
         name: "an_event_the_page_server_could_not_keep_names_no_observation_even_beside_a_reused_id"
         body: 6f36e3b7cbbc6a1b5b98e17c89636f721a0cf3f4528ed62cbb7971021e7776ff
@@ -31524,6 +31557,21 @@ links:
       - file: "crates/loft-cli/src/yard/hosts/translator/tests/mod.rs"
         name: "equivalent_hooks_make_one_sequence_of_events_under_each_host_s_own_name"
         body: 5f9cb7bd9ed682f296ddca938e2a126bdbc95a367295c6d7d9148381e23fbb2b
+  - node: 01a29cbb-4255-72de-b9c4-ea454b5ca842
+    reviewed: 12044f1ebe2a0c091b9642d570832ed125264059a938ae9465c84d9058c00a1b
+    tests:
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/unfinished.rs"
+        name: "an_edit_of_spec_left_unfinished_as_its_turn_ends_makes_no_later_call_an_edit"
+        body: 4707d583a2eb2c69d0b9815f5ae3e2005e5c8ca41efaa61d06064675a4ab8ca5
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/unfinished.rs"
+        name: "an_unnamed_edit_of_spec_is_told_of_as_it_ends_whatever_its_own_turn_held_meanwhile"
+        body: 67c15835ee05df9e1f1cf351030573e654e7804603dd4eb783e0ecea88cbbc9d
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/unfinished.rs"
+        name: "a_turn_the_guards_keep_going_keeps_its_unnamed_edit_and_the_one_let_go_does_not"
+        body: eecce81cea115f4d2d659348939ea676bbe40dd933451be93ddf4c802c9e79c0
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/unfinished.rs"
+        name: "the_end_of_one_agent_s_turn_leaves_the_unnamed_edits_of_the_others_to_their_own_ends"
+        body: 543c3d0618eb2a7bd72c780c170a78f3be46cea58232005218e7efed16b4fcfe
   - node: 01a294cf-2b72-747a-8dce-228454037793
     reviewed: d44547e289764568b39f996e92af97178997c3759bd415551ef5d58224b4b41c
     tests:
@@ -32093,7 +32141,7 @@ links:
         body: ce5d84206e3cb537e97d0d93ebc5083b5ef3976240b4cf5a8cf305250da99396
       - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
         name: "an_end_that_cannot_be_recorded_says_so_and_returns_the_task_all_the_same"
-        body: 269f9d52654408a558228ed246f2797634083585452e8dba3a5e4a0d02553ff5
+        body: 92e27b4d18affa9768beaba2023df5f44dc449ef329089eaa02b5b124b448e4c
       - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
         name: "an_end_no_main_agent_is_known_to_have_sent_ends_the_caller_and_settles_nothing_of_it"
         body: 04c1ba28169e0be2693c1c94e01a31f645a52befd18bc60da8e0f5eb849b8026
@@ -32139,6 +32187,39 @@ links:
       - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
         name: "a_subagent_s_start_in_a_conversation_leaves_its_main_agent_the_caller_and_guarded"
         body: eff26d520e2940dca83b053141cec2e466dd2cbcf203e3939acbb2f8cd15c2c6
+  - node: 01a29cbb-4255-72de-b9c4-ea42f6c95fd1
+    reviewed: c158e7170d98f42ad505f268eaee77be0aef60e9573b3775bbaa78524ba95c61
+    tests:
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/revoked.rs"
+        name: "the_end_of_a_conversation_revoked_before_settles_its_work_once_and_can_be_continued"
+        body: 5bc369d6005596794563fe5e637dec316dc71432dec3df12cc8ab55013d7b8ef
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/revoked.rs"
+        name: "a_conversation_that_left_for_a_tree_without_loft_ends_where_it_started"
+        body: fa7ee01c5972a269fc7e2890a5cdc9bfdfc7dd4dd54aede433b5f005f3f84fa7
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/revoked.rs"
+        name: "what_comes_after_the_end_of_a_revoked_conversation_leaves_it_ended"
+        body: 05e60c04004525a0410ba0603e3460f296479aad982d912953e0e594692cbe74
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/revoked.rs"
+        name: "an_end_that_is_not_the_main_agent_s_beyond_doubt_leaves_a_revoked_conversation_as_it_was"
+        body: b31f10c76e74daae07011e14aa728dbb254daaa5f23ff74f7e83baa88e7a9620
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/revoked.rs"
+        name: "the_end_of_a_revoked_conversation_told_again_returns_the_task_the_first_could_not"
+        body: 24ac8531f34b9e9f309956621990da0d525789416c5abf140fcc05fa5c973b32
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/revoked.rs"
+        name: "an_end_of_a_revoked_conversation_that_cannot_be_recorded_says_so_and_is_settled_once_it_can_be"
+        body: 6b6030397e0a0439fd26aab6db01f129044e8df509666d831bd981cfbb2d9b2c
+      - file: "crates/loft-ports/tests/sync.rs"
+        name: "a_file_created_if_absent_is_empty_and_leaves_what_is_there_as_it_is"
+        body: 00d99193d749bec39b6f75508659861abe96e6237016d2597390ffd688083513
+  - node: 01a29cbb-4255-72de-b9c4-ea4324b9c98f
+    reviewed: 1acb785edd4585565520d96b7e073d19f3824f159edc69858e028948df30e00a
+    tests:
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/revoked.rs"
+        name: "an_end_with_no_recorded_start_in_the_foreground_makes_no_conversation_one_to_continue"
+        body: 5cb7b22e7e823f68b5ed90c000f9cc4c09324052ec7a4cd5d507bfcff27419a8
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/evidence.rs"
+        name: "a_caller_continues_only_a_conversation_whose_start_and_end_were_recorded"
+        body: adddd12af9fc20dce658cb4ab0dde064e922f513e26027a634d0e6565b0c1072
   - node: 01a29bdf-b00f-7116-9aac-a0f2feb2a5db
     reviewed: 619274b27a748f941f0e346d1e1cc9d4ffeb045c0dc10ccff6f49a44f7a0dd6e
     tests:
@@ -32165,7 +32246,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/grok_build/callers/evidence.rs"
         name: "a_caller_continues_only_a_conversation_whose_start_and_end_were_recorded"
-        body: 5318ddf33b8f621275c96bdbfa99dc67c4a7de7d43e459467a9b58596e7d1fb6
+        body: adddd12af9fc20dce658cb4ab0dde064e922f513e26027a634d0e6565b0c1072
   - node: 01a29bdf-b00f-7116-9aac-a0f55dff4ea5
     reviewed: 60ea57a92870b961e270766828273476bf3da601bb3b1bb5979d7ff878f96530
     tests:
@@ -32289,6 +32370,12 @@ links:
       - file: "crates/loft-cli/tests/yard/grok_build/guards.rs"
         name: "a_tool_that_works_outside_the_workspace_is_not_judged_as_the_session_s_own_files"
         body: 08854d7260f4a0d9711116b0a12c6d7306121e9c03722072b1a6e35cc70330ff
+  - node: 01a29cbb-4255-72de-b9c4-ea44f7c5e6a1
+    reviewed: 8a0598f5ca4cce6c6c8b2f5a1478c8ecaf07246b010e5e7e11dfa23810d46c00
+    tests:
+      - file: "crates/loft-cli/tests/yard/grok_build/guards.rs"
+        name: "a_terminal_ui_subagent_that_starts_in_the_session_leaves_its_main_agent_guarded_at_once"
+        body: cc1c121de16533c744119befb8f96a2719386f93a1e277479aa03f62def06d52
   - node: 01a2975c-ccae-7180-a631-42cf4ff871b0
     reviewed: d26091e3f6ceff08284f9e6437842303215c0ba03feed43f94f5522fb07234a5
     tests:
@@ -34713,6 +34800,24 @@ links:
       - file: "crates/loft-cli/tests/yard/grok_build/answers.rs"
         name: "a_submission_stays_its_client_s_own_for_60_seconds_after_it_was_last_heard"
         body: 4b4e16893d8d33eebd6151cd28c0e716193e1a76677a962035d489a20a2b0bb1
+  - node: 01a29cbb-4255-72de-b9c4-ea4676f22b88
+    reviewed: f29501af6bff804518c0040b886ceaae4a60d0f2a4d1dba4c7b242757b344ef0
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/take_up.rs"
+        name: "a_heartbeat_that_cannot_be_saved_leaves_the_wait_pending_and_its_session_unheard"
+        body: b089d6379cd0a2ca4ef7501db37e68f44f5afe476cd3090d72a10711bced255b
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
+        name: "a_heartbeat_that_cannot_be_saved_leaves_the_wait_of_a_caller_pending_and_refuses_any_other"
+        body: 59450b488fa42d18252fa91578042ff3086f340792a7ba84a0707da31f8dfef4
+  - node: 01a29cbb-4255-72de-b9c4-ea47fe600de6
+    reviewed: 512918451822e215acfee7ff3244d3b7a99f98f86e950fd3af6559aaaefad841
+    tests:
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
+        name: "a_heartbeat_that_cannot_be_saved_leaves_the_wait_of_a_caller_pending_and_refuses_any_other"
+        body: 59450b488fa42d18252fa91578042ff3086f340792a7ba84a0707da31f8dfef4
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
+        name: "a_heartbeat_held_up_until_the_conversation_ended_is_not_sent"
+        body: 30c0ccdb743551ea343222457abea1ee4e48c60a6ac416006d5262d911f16a69
   - node: 01a1647c-e680-7753-bf17-f17296e2f008
     reviewed: e353df661c19027bec47c6ca9ee6a767f698a7c1d926bf0c6f38363be9582221
     tests:

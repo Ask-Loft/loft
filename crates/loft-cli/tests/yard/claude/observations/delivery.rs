@@ -10,7 +10,11 @@ use crate::common::yard::document;
 use crate::common::yard::events::{event, log, open, post, session_file};
 
 /// A request `id` of session `s8`, which has no stage of its own, made in `dir`.
-fn request_in(yard: &crate::common::yard::Yard, id: &str, dir: &std::path::Path) -> Value {
+pub(super) fn request_in(
+    yard: &crate::common::yard::Yard,
+    id: &str,
+    dir: &std::path::Path,
+) -> Value {
     let mut request = observed(
         yard,
         id,
@@ -23,7 +27,7 @@ fn request_in(yard: &crate::common::yard::Yard, id: &str, dir: &std::path::Path)
 }
 
 /// The sites a refused relay's errors name.
-fn sites(output: &std::process::Output) -> Vec<Value> {
+pub(super) fn sites(output: &std::process::Output) -> Vec<Value> {
     assert_eq!(output.status.code(), Some(1));
     let errors = document("claude-hook", output)["errors"].clone();
     let errors = errors.as_array().unwrap().iter();

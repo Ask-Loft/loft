@@ -19,7 +19,7 @@ mod batch;
 mod kept;
 mod refusal;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -29,7 +29,7 @@ use yardlog_store::home::Home;
 use super::UNPOSTED;
 use super::store::{OBSERVED, Store};
 use crate::yard::failure::Failure;
-use crate::yard::hosts::receipt;
+use crate::yard::hosts::receipt::{self, Untaken};
 use crate::yard::hosts::translator::{self, Observation};
 use crate::yard::page::post;
 use batch::Item;
@@ -41,6 +41,10 @@ const UNKEPT: &str = "no home directory keeps Yard's files";
 
 /// Why a batch is refused in which any object gives a field twice, in words that hold none of it.
 const TWICE: &str = "the batch gives a field twice";
+
+/// Why an observation is refused whose event the page server would reject however often it is sent.
+const NEVER: &str = "the Yard server did not accept it, and never will: \
+    its event cannot be read, or its id was used for another event";
 
 /// How long the relay waits for the page server's answer: recording waits on git and Yard Log.
 const ANSWER: Duration = Duration::from_secs(30);
@@ -59,19 +63,18 @@ pub fn relay(source: &Path) -> Result<(), Refused> {
     }
     let refused = || UNPOSTED.to_owned();
     let receipt = post::answer(&home, "/api/events", &json!(events), ANSWER).ok_or_else(refused)?;
-    let rejected = receipt::rejected(&receipt, events.len()).ok_or_else(refused)?;
-    if rejected.is_empty() {
-        return Ok(());
+    let Untaken { again, never } =
+        receipt::untaken(&home, &events, &receipt).ok_or_else(refused)?;
+    if !never.is_empty() {
+        // What may yet be taken is sent again with the rest, once these are dropped.
+        let places: BTreeSet<usize> = never.into_iter().map(|event| places[event]).collect();
+        let invalid = places.into_iter().map(|place| (place, NEVER.to_owned()));
+        return Err(Refused::Invalid(invalid.collect()));
     }
-    let collisions = receipt::collisions(&home, &events, &rejected);
-    let mut lasting: Vec<usize> = collisions.into_iter().map(|event| places[event]).collect();
-    lasting.dedup();
-    if lasting.is_empty() {
+    if !again.is_empty() {
         return Err(refused().into());
     }
-    let why = "the Yard server did not accept it: its id was used for another event";
-    let invalid = lasting.into_iter().map(|place| (place, why.to_owned()));
-    Err(Refused::Invalid(invalid.collect()))
+    Ok(())
 }
 
 /// Serves `session` no longer for where it worked before, as it ends or starts again.

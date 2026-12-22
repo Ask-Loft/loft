@@ -49,11 +49,12 @@ fn a_subagent_named_without_its_type_runs_until_it_ends_and_then_unnamed_calls_a
 }
 
 /// `hook` with its call's id, in its host's words, `id` or none at all.
-fn identified(host: Host, mut hook: Value, id: Option<&str>) -> Value {
+pub fn identified(host: Host, mut hook: Value, id: Option<&str>) -> Value {
     let field = match host {
-        Host::Codex => "tool_use_id",
+        Host::Codex | Host::GrokBuild => "tool_use_id",
+        Host::GrokTerminal => "toolUseId",
         Host::Parley => "ref",
-        _ => unreachable!("{host:?} is in no scenario of such a call"),
+        Host::Claude => unreachable!("Claude Code names each of its calls"),
     };
     match id {
         Some(id) => hook[field] = json!(id),
@@ -98,7 +99,7 @@ fn a_call_that_no_id_tells_apart_is_still_refused_but_makes_no_activity_of_its_o
 }
 
 /// The blocks that leave the stage `build` for the stage `next`.
-fn next_stage() -> Value {
+pub fn next_stage() -> Value {
     json!([
         {"id": "build", "kind": "stage", "title": "build", "goal": "build", "status": "done"},
         {"id": "next", "kind": "stage", "title": "next", "goal": "next", "status": "active"}

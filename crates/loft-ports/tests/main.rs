@@ -11,3 +11,4 @@ mod journal;
 mod journal_checks;
 #[cfg(unix)]
 mod lock_probe;
+mod sync;

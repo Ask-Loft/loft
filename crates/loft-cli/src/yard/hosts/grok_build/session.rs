@@ -8,7 +8,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use loft_ports::sync::{remove_if_present, replace_synced};
+use loft_ports::sync::{create_if_absent, remove_if_present, replace_synced};
 use serde_json::{Value, json};
 use yardlog::Agent;
 use yardlog::actor::identity::is_session_id;
@@ -193,7 +193,7 @@ impl Session {
     }
 
     /// Forgets where the main agent works, and gives whether it is forgotten.
-    pub fn displace(&self) -> bool {
+    fn displace(&self) -> bool {
         self.update(within(STATE_WITHIN), |state| state.works_in(None))
             .1
     }
@@ -203,12 +203,19 @@ impl Session {
     /// what waits to be posted does. A session no hook placed, by a state that reads, has none to
     /// revoke.
     pub fn revoke(&self) -> bool {
-        self.mark(b"")
+        // A mark that is there says it already, an end's too, which stays one.
+        self.mark(|mark| create_if_absent(mark).is_ok())
     }
 
-    /// [`Self::revoke`] where the main agent's conversation ended, which may still have work to settle.
+    /// [`Self::revoke`] where the main agent's conversation ended, which may still have work to settle:
+    /// one revoked before, whose start in the foreground is recorded, ended all the same.
     pub fn end(&self) -> bool {
-        self.mark(ENDED)
+        let ended = |mark: &Path| replace_synced(mark, ENDED, true).is_ok();
+        let mark = self.dir.as_ref().map(|dir| dir.join(REVOKED));
+        match mark.filter(|mark| mark.exists()) {
+            Some(mark) => self.lifetime() != Some(Lifetime::Left) || ended(&mark),
+            None => self.mark(ended),
+        }
     }
 
     /// Where the main agent of a conversation that ended had worked.
@@ -223,15 +230,14 @@ impl Session {
         mark.is_some_and(|mark| mark.is_ok_and(|mark| mark == ENDED))
     }
 
-    /// Marks the session, by the first of its reasons `why`.
-    fn mark(&self, why: &[u8]) -> bool {
+    /// Marks the session as `write` does the file it is given, or else forgets where the main agent
+    /// works, and gives whether either was done.
+    fn mark(&self, write: impl FnOnce(&Path) -> bool) -> bool {
         let Some(session) = &self.dir else {
             return true;
         };
         let placed = self.stored().map_or(true, |state| state.dir().is_some());
-        let mark = session.join(REVOKED);
-        // Every later prompt outside Loft asks again, and a mark that is there says it already.
-        !placed || mark.exists() || replace_synced(&mark, why, true).is_ok() || self.displace()
+        !placed || write(&session.join(REVOKED)) || self.displace()
     }
 
     /// Records `hook` of the main agent in `scene` by `until`, and gives what it came to, by the

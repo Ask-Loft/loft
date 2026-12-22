@@ -40,9 +40,12 @@ pub struct Activity {
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     spec_edited: BTreeSet<String>,
     /// The agents, by the same keys, whose edit under `spec/` started unrefused in a call the
-    /// host does not name whole, so that no event could tell of it as it started.
-    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
-    unnamed_spec_edits: BTreeSet<String>,
+    /// host does not name whole, so that no event could tell of it as it started, each with the
+    /// turn it started in, where the host names one. No edit outlasts its turn: a host may never
+    /// tell of the end of one the person rejects. An earlier `loft` kept the agents alone, as
+    /// `unnamed_spec_edits`, which is not read.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    unnamed_edits: BTreeMap<String, Option<String>>,
     /// Whether an event of the session carried the adapter's descriptor yet.
     described: bool,
     /// The turn the guards kept going once, so that its next end goes through.
@@ -91,13 +94,13 @@ impl Activity {
             (Moment::SubagentEnd, Actor::Sub { id, .. }) => {
                 self.subagents.remove(id);
                 self.untyped.remove(id);
-                self.unnamed_spec_edits.remove(id);
+                self.unnamed_edits.remove(id);
                 self.spec_edited.remove(id);
             }
             (Moment::SessionEnd, _) => {
                 self.subagents.clear();
                 self.untyped.clear();
-                self.unnamed_spec_edits.clear();
+                self.unnamed_edits.clear();
                 self.spec_edited.clear();
             }
             _ => {}
@@ -138,6 +141,9 @@ impl Activity {
             }
             events.push(edit);
         }
+        if !kept_going {
+            self.bound_unnamed(observation, agent);
+        }
         if let Some(changed) = spec.filter(|changed| self.answered(agent, *changed)) {
             let mut answer = base("spec.state");
             answer["changed"] = json!(changed);
@@ -157,17 +163,42 @@ impl Activity {
         }
     }
 
-    /// Keeps that `agent`'s tool call `tool`, which the host does not name whole and starts what
-    /// it `consulted`, edits `spec/`, where no guard `refused` it.
+    /// Keeps that the tool call `tool` of `agent`, which the host does not name whole and starts what
+    /// it `consulted` in `turn`, edits `spec/`, where no guard `refused` it.
     pub(super) fn starts_unnamed(
         &mut self,
-        agent: &Agent,
+        (agent, turn): (&Agent, Option<&str>),
         (tool, consulted): (Tool, &Map<String, Value>),
         refused: bool,
     ) {
         if tool.call().is_none() && edits_spec(consulted) && !refused {
-            self.unnamed_spec_edits.insert(within(agent));
+            let turn = turn.map(str::to_owned);
+            self.unnamed_edits.insert(within(agent), turn);
         }
+    }
+
+    /// Forgets `agent`'s unnamed edit where `observation` shows that the turn it started in is over:
+    /// that turn's end, or the start of another, since a host may tell of an interrupted turn by
+    /// nothing else. The late end of an earlier turn, and a prompt within the turn, leave it.
+    fn bound_unnamed(&mut self, observation: &Observation, agent: &Agent) {
+        let turn = observation.turn;
+        self.take_unnamed(agent, |started| match observation.moment {
+            Moment::TurnEnd | Moment::TurnInterrupted => may_be_one(started, turn),
+            Moment::TurnStart => turn.is_none() || started != turn,
+            _ => false,
+        });
+    }
+
+    /// Forgets `agent`'s unnamed edit where `ends` says so of the turn it started in, and gives
+    /// whether there was one to forget.
+    fn take_unnamed(&mut self, agent: &Agent, ends: impl FnOnce(Option<&str>) -> bool) -> bool {
+        let agent = within(agent);
+        let started = self.unnamed_edits.get(&agent);
+        let over = started.is_some_and(|turn| ends(turn.as_deref()));
+        if over {
+            self.unnamed_edits.remove(&agent);
+        }
+        over
     }
 
     /// What tells of `agent`'s unnamed edit under `spec/` as a call `observation` ends that the
@@ -184,7 +215,8 @@ impl Activity {
         let Moment::ToolEnd(tool, ended) = observation.moment else {
             return None;
         };
-        let started = self.unnamed_spec_edits.remove(&within(agent));
+        let turn = observation.turn;
+        let started = self.take_unnamed(agent, |started| may_be_one(started, turn));
         let made = ended.failed != Some(true) && spec == Some(true);
         if !started || tool.call().is_some() || !made {
             return None;
@@ -289,6 +321,11 @@ fn within(agent: &Agent) -> String {
         .subagent
         .as_ref()
         .map_or_else(|| "main".to_owned(), |sub| sub.id.clone())
+}
+
+/// Whether two turns may be one: neither is told apart from the other by its id.
+fn may_be_one(turn: Option<&str>, other: Option<&str>) -> bool {
+    turn.zip(other).is_none_or(|(turn, other)| turn == other)
 }
 
 /// The kind of the event `moment` of `agent` makes, where it makes one.

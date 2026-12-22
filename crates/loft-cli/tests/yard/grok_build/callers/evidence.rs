@@ -109,7 +109,7 @@ fn a_session_an_earlier_loft_recorded_is_no_caller_until_it_starts_again_and_kee
 
 /// Runs `loft yard continue` for `session` from `from`, and gives whether it was recorded; one that was
 /// not is refused in its own words, and changes nothing.
-fn continues(yard: &Yard, session: &str, from: &str) -> bool {
+pub(super) fn continues(yard: &Yard, session: &str, from: &str) -> bool {
     let before = kept(yard);
     let output = command(yard, &["continue", "--from", from], WINDOW, session);
     let said = document("continue", &output);
@@ -132,7 +132,10 @@ fn a_caller_continues_only_a_conversation_whose_start_and_end_were_recorded() {
     let mut background = window(&yard, "background");
     background["is_background_agent"] = json!(true);
     reply(&yard, &background);
-    reply(&yard, &CLIENT.session_end(&yard, "background"));
+    // The conversation is a background agent's as it ends too.
+    let mut end = CLIENT.session_end(&yard, "background");
+    end["is_background_agent"] = json!(true);
+    reply(&yard, &end);
     let mut unclear = CLIENT.session_end(&yard, "unclear");
     unclear["is_background_agent"] = json!(true);
     reply(&yard, &unclear);

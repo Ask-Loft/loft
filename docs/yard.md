@@ -180,8 +180,8 @@ field of an input. `loft` makes the session's events of them, and reports a batc
 the page server has recorded or skipped every event; the mod sends a batch it did not take again.
 `loft` refuses a batch whole where an observation of it is invalid, naming each such observation
 in its errors' sites as `/observations/<place>`: the mod drops those, counts them, and sends the
-rest. It names an observation the same way where the page server already holds another event under
-its id; any other event the server rejects names none, and is sent again. A `loft` that reports no observation format, or another one, gets the mod's own events, as
+rest. It names an observation the same way where the page server can't read its event or already
+holds another event under its id; any other event the server rejects names none, and is sent again. A `loft` that reports no observation format, or another one, gets the mod's own events, as
 before. Once a session has worked where Loft is used, `loft` goes on hearing of it wherever it
 moves, until it ends.
 
@@ -492,7 +492,9 @@ hook object from standard input, or from the file `--input` names, and prints th
 
   The conversation's end closes its turn and returns its active tasks to open, in the workspace its
   start recorded, whatever workspace the end names. An end that names a subagent, says that it is a
-  background agent's or doesn't tell whose it is settles nothing. If the client never sends an end, the
+  background agent's or doesn't tell whose it is settles nothing. A conversation that lost its caller
+  before it ended, such as by starting again in a window with two workspaces, is settled by its end all
+  the same, if its start as the main agent's was recorded. If the client never sends an end, the
   caller stays valid: Loft sets no time limit.
 - **Terminal UI.** It ignores what a session start hook prints, so the hook checks the session and
   answers `{}`. The agent reads Yard Log itself, from its shell, as `--host grok-build-tui`. It
@@ -573,7 +575,8 @@ Only the main agent's hooks count. The Agents Window says whether a conversation
 agent's only as it starts, so a conversation that started before the hooks were installed, or before the
 tree used Loft, isn't guarded; start a new one. A subagent's calls are neither recorded nor judged. A
 tool that runs outside the workspace is still the session's activity, and its paths are read from the
-directory it runs in.
+directory it runs in. A subagent that starts under the main agent's session leaves the main agent
+guarded where it works.
 
 A Terminal UI session belongs to the tree where it last started or took a prompt. If that tree doesn't
 use Loft, the session is neither guarded nor recorded, whether one of its tools runs in a nested tree
@@ -595,7 +598,8 @@ answer with `loft yard wait --heartbeat`, run again after each `pending` result.
 running for a session between its hooks, so Yard hears of it only when it starts, when a hook posts
 activity and when such a wait ends `pending`. Another main agent can take up a question once its
 session hasn't been heard for 60 seconds and no wait holds it. Without `--heartbeat`, a wait doesn't
-count as a sign of life.
+count as a sign of life. Nor does one whose heartbeat can't be saved, as where another command holds
+the lock of `~/.yard/` for more than 5 seconds: it still ends `pending`, so run it again at once.
 
 A session start joins the page server or starts one. After `loft yard stop` it leaves the server
 stopped; run `loft yard start`.

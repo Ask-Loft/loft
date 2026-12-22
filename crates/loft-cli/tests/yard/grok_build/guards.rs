@@ -11,7 +11,8 @@ use serde_json::{Value, json};
 
 use super::activity::log;
 use super::native::{BOTH, Client, Tool, merged};
-use super::{CODE, COMMIT, SPEC, queued, reply, root, staged, state_path, told};
+use super::workspace::directory;
+use super::{CODE, COMMIT, SPEC, kept, queued, reply, root, staged, state_path, told};
 use crate::common::Scratch;
 use crate::common::served::Served;
 use crate::common::yard::{Yard, document, events, name_server};
@@ -101,6 +102,45 @@ fn a_call_that_names_no_id_is_held_to_the_guards_all_the_same() {
             told(&queued(&yard, client.host(), "s2")),
             ["guard", "guard", "tool.start spec", "guard"]
         );
+    }
+}
+
+#[test]
+fn a_terminal_ui_subagent_that_starts_in_the_session_leaves_its_main_agent_guarded_at_once() {
+    let client = Client::Terminal;
+    for child in [
+        json!({"subagentType": "explorer"}),
+        json!({"subagentId": "w1", "subagentType": "explorer"}),
+        json!({"agent_id": "w1", "parentSessionId": "s2"}),
+    ] {
+        let yard = staged(client, "enforce");
+        let nested = json!({"cwd": directory(&yard, "nested")});
+        reply(&yard, &client.prompt(&yard, "s2", "turn-one"));
+        let start = merged(client.start(&yard, "s2"), &child);
+        let before = kept(&yard);
+        // The subagent is no one's activity, wherever it works.
+        for hook in [
+            start.clone(),
+            merged(start, &nested),
+            merged(client.session_end(&yard, "s2"), &child),
+        ] {
+            assert_eq!(reply(&yard, &hook), json!({}), "{child}");
+            assert_eq!(kept(&yard), before, "{child}");
+        }
+        let own = merged(
+            client.begins(&yard, "s2", "own", Tool::Runs(COMMIT)),
+            &child,
+        );
+        assert_eq!(reply(&yard, &own), client.allowed(), "{child}");
+        assert_eq!(breaches(&yard, client), [], "{child}");
+        // The main agent goes on with its turn, with no other prompt.
+        let commit = client.begins(&yard, "s2", "one", Tool::Runs(COMMIT));
+        let words = client.refusal(&reply(&yard, &commit));
+        assert!(words.contains("spec-and-code-in-one-commit"), "{words}");
+        assert_eq!(breaches(&yard, client).len(), 1, "{child}");
+        let events = queued(&yard, client.host(), "s2");
+        let dirs = events.iter().map(|event| &event["dir"]);
+        assert!(dirs.eq([&json!(root(&yard)); 4]), "{events:?}");
     }
 }
 

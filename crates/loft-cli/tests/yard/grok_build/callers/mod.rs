@@ -5,3 +5,4 @@ mod evidence;
 mod identity;
 mod lifetime;
 mod recorded;
+mod revoked;

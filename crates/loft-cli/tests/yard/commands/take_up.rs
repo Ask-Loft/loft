@@ -197,6 +197,27 @@ fn only_a_wait_with_a_heartbeat_that_ends_pending_moves_the_time_its_session_was
 }
 
 #[test]
+fn a_heartbeat_that_cannot_be_saved_leaves_the_wait_pending_and_its_session_unheard() {
+    let (yard, submission) = sent_then(30);
+    let times = yard.scratch.home().join(".yard/sessions.json");
+    // Neither read nor written while a directory lies in its place.
+    std::fs::remove_file(&times).unwrap();
+    std::fs::create_dir(&times).unwrap();
+    for _ in 0..2 {
+        // The lease is let go of each time.
+        let (code, pending) = wait(&yard, "s1", &submission, &BEAT);
+        assert_eq!(code, Some(0), "{pending}");
+        assert_eq!(pending["outcome"], "pending");
+        assert_eq!(pending["blocks"][0]["id"], "q1", "{pending}");
+    }
+    // Nothing kept of it says that the session was heard.
+    std::fs::remove_dir(&times).unwrap();
+    assert_eq!(sessions(&yard), json!({}));
+    wait(&yard, "s1", &submission, &BEAT);
+    assert_eq!(sessions(&yard), json!({"s1": "2026-01-01T00:00:30Z"}));
+}
+
+#[test]
 fn a_heartbeat_is_its_own_host_s_session_s_alone() {
     let yard = Yard::new();
     let submission = send(&yard, "same");

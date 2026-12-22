@@ -5,7 +5,8 @@
 //! it. It reads Yard Log every 250 milliseconds and changes it only to record a take-up. With
 //! `--heartbeat` a wait that ends pending records its session as heard before it lets go of the
 //! lease, for a host whose adapter sends no beat, so that the submission stays the session's own
-//! until it waits again. The Claude Yard hook watches a plan the same way, without the lease,
+//! until it waits again; one whose beat cannot be saved ends pending all the same, since the
+//! submission is still open. The Claude Yard hook watches a plan the same way, without the lease,
 //! taking nothing up and sending no beat.
 
 use std::path::Path;
@@ -227,13 +228,17 @@ impl Waiter<'_> {
         }
     }
 
-    /// Records the calling session as heard now, at the end of the wait, if it is still admitted.
+    /// Records the calling session as heard now, at the end of the wait, where it can. Refused only
+    /// where the caller is admitted no longer, whether or not the beat was saved.
     fn beat(&self) -> Result<(), Failure> {
-        let home = self.home.as_ref().ok_or_else(Failure::no_home)?;
-        let key = session_key(&self.agent.host, &self.agent.session);
-        let until = crate::yard::clock().elapsed() + HEARD_WITHIN;
         let at = now()?;
-        sessions::heard_if(home, &key, Some(until), || self.admitted().map(|()| at))
+        if let Some(home) = &self.home {
+            let key = session_key(&self.agent.host, &self.agent.session);
+            let until = crate::yard::clock().elapsed() + HEARD_WITHIN;
+            // A beat that is not saved leaves the submission open to be waited on again.
+            let _ = sessions::heard_if(home, &key, Some(until), || self.admitted().map(|()| at));
+        }
+        self.admitted()
     }
 
     /// Takes the submission's lease, then takes the submission up where it is another session's

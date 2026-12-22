@@ -5,6 +5,7 @@
 //! same events, with nothing of the tools' arguments kept.
 
 mod delivery;
+mod rejected;
 mod repeated;
 
 use std::fs;

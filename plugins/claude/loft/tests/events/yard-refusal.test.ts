@@ -93,6 +93,24 @@ test('a batch the relay could not deliver, or whose reply is lost, is kept whole
   }
 })
 
+test('what may still be taken beside an invalid observation waits its turn, and goes with what came since', async () => {
+  const { $, box, runs, taken, good, bad } = relaying(['undelivered'])
+  good('t1')
+  bad()
+  good('t2')
+  await flush($, box)
+  // The rest went at once, and the page server could not take it yet.
+  expect(runs.length).toBe(2)
+  expect(turns(box.queue as Observation[])).toEqual(['t1', 't2'])
+  good('t3')
+  await flush($, box)
+  expect(runs.length).toBe(3)
+  expect(runs[2]!.slice(0, 2)).toEqual(runs[1]!)
+  expect(turns(taken)).toEqual(['t1', 't2', 't3'])
+  expect(taken.at(-1)!.dropped).toBe(1)
+  expect(box.queue.length).toBe(0)
+})
+
 test('an invalid observation that says how many were dropped before it hands that count on', async () => {
   const { $, box, taken, good, bad } = relaying()
   bad()

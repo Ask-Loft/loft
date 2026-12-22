@@ -93,17 +93,12 @@ fn settled(hook: Hook, session: &Session, seen: State, port: u16) -> Result<Valu
     let passed = passed(&hook);
     let Some(dir) = main_dir(&hook, &seen, session) else {
         // A conversation that starts again as another agent's is the main agent's no longer, and
-        // a subagent's start in it leaves it the main agent's.
-        if hook.event == Event::SessionStart {
-            match hook.client {
-                Client::AgentsWindow if hook.named != Named::Another && !session.revoke() => {
-                    return Err("the hook cannot record that the conversation is another agent's");
-                }
-                // A subagent names itself in each of its hooks, so that none is taken for the main
-                // agent's by what the session keeps.
-                Client::Terminal if seen.dir().is_some() => drop(session.displace()),
-                _ => {}
-            }
+        // a subagent's start in it leaves it the main agent's. Each other start of the Terminal UI
+        // is the main agent's, and a subagent names itself in each of its hooks there, so that none
+        // is taken for the main agent's by what the session keeps.
+        let taken_over = hook.event == Event::SessionStart && hook.named != Named::Another;
+        if taken_over && !session.revoke() {
+            return Err("the hook cannot record that the conversation is another agent's");
         }
         // What the main agent of a conversation that is over left is still delivered.
         if session.ended_in().is_some() {

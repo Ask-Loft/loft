@@ -146,7 +146,8 @@ impl Prepared<'_> {
         let kept_going = refused && matches!(observation.moment, Moment::TurnEnd);
         let mut breaches = self.breaches(judged.as_ref(), at);
         if let (Moment::ToolStart(tool, _), Some(agent)) = (&observation.moment, &agent) {
-            activity.starts_unnamed(agent, (*tool, &self.consulted), refused);
+            let started = (agent, observation.turn);
+            activity.starts_unnamed(started, (*tool, &self.consulted), refused);
             if refused {
                 breaches.extend(refused_end(observation, agent, *tool, at));
             }
