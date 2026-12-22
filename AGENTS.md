@@ -265,6 +265,7 @@ simulator from the Software Plant in front of the unchanged binary under test:
 - **the developer's toolchain**: `software_plant::ToolchainScenario` scripts the answer of each
   program the quality gate runs by the longest matching start of its arguments, records each
   call, and exits 2 on an unscripted one. The gate's tests run the unchanged gate in front of it.
+- **rust-analyzer**: `AnalyzerScenario`, before the unused-exports check.
 
 The command event, the update check and every request to a remote reach the network only
 through the network client (`crates/loft-cli/src/machine/network.rs`), which accepts plain

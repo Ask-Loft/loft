@@ -75,6 +75,14 @@ pub fn stderr(output: &Output) -> String {
     String::from_utf8_lossy(&output.stderr).into_owned()
 }
 
+/// Whether `command` is the test step's, as a dry run prints it, or as the toolchain simulator
+/// records it without its leading `cargo `: the run of the workspace's tests, and not the run of
+/// the rust-analyzer contract's real half, which starts the same way.
+pub fn is_test_step(command: &str) -> bool {
+    let command = command.strip_prefix("cargo ").unwrap_or(command);
+    command.starts_with("nextest run --workspace") && !command.contains("--run-ignored")
+}
+
 /// A fresh directory for one test, resolved on disk and removed when it is dropped.
 pub struct Scratch(PathBuf);
 
