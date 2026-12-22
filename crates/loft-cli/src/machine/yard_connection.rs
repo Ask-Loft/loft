@@ -70,15 +70,17 @@ impl LocalServer {
         serde_json::from_slice(&bytes).map_err(|_| ProbeFailure::Mismatch)
     }
 
-    /// Legacy servers cannot authenticate. Their public version response is evidence
-    /// only for refusing incompatible writes, never permission to post.
-    pub fn reported_version(port: u16) -> Result<String, ProbeFailure> {
+    /// A legacy listener can contradict the registration but cannot prove its identity.
+    /// An unreadable registration leaves a well-formed response inconclusive.
+    pub fn check_legacy_version(port: u16, registered: Option<&str>) -> Result<(), ProbeFailure> {
         let value = Self::connect(port, "", Duration::from_secs(1))?
             .fetch("/api/version", "Connection: close")?;
-        value["loft"]
+        let reported = value["loft"]
             .as_str()
             .filter(|_| value["protocol"].is_number())
-            .map(str::to_owned)
+            .ok_or(ProbeFailure::Mismatch)?;
+        (reported == registered.ok_or(ProbeFailure::Unknown)?)
+            .then_some(())
             .ok_or(ProbeFailure::Mismatch)
     }
 
@@ -86,7 +88,7 @@ impl LocalServer {
     /// it cannot authorize a post, so this never returns the connection.
     pub fn reports(port: u16, version: &str, instance: Option<&str>) -> bool {
         let Some(instance) = instance else {
-            return Self::reported_version(port).is_ok_and(|reported| reported == version);
+            return Self::check_legacy_version(port, Some(version)).is_ok();
         };
         !instance.is_empty()
             && Self::connect(port, "", Duration::from_secs(1))

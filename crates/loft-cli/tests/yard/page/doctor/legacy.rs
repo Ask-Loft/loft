@@ -1,0 +1,122 @@
+//! A legacy registration has only the public version to compare with the listener.
+use super::{check, doctor, report};
+use crate::common::{Scratch, remote::Always, stdout};
+use loft_ports::lock;
+use serde_json::json;
+use software_plant::http::{Response, Server};
+use std::fs;
+
+fn listener(reply: Response) -> (Server, u16) {
+    let server = Server::start(Always(reply));
+    let port = server.url().rsplit_once(':').unwrap().1.parse().unwrap();
+    (server, port)
+}
+
+fn version(version: &str) -> Response {
+    Response::json(200, &json!({"loft": version, "protocol": 4}))
+}
+
+#[test]
+fn a_different_version_on_a_legacy_port_identifies_an_unrelated_listener() {
+    let scratch = Scratch::empty();
+    let (server, port) = listener(version("2.3.0"));
+    let home = scratch.home().join(".yard");
+    let _held = lock::lock(&home.join("server.lock")).unwrap();
+    let record = json!({"port":port,"version":"2.2.0"}).to_string();
+    fs::write(home.join("server.json"), &record).unwrap();
+    fs::write(home.join("token"), "private-token").unwrap();
+    let history = json!([{"first":3,"last":3,"port":port,"count":1,
+        "version":"2.2.0","category":"bind","outcome":"error","operation":"start"}]);
+    fs::write(home.join("server-history.json"), history.to_string()).unwrap();
+
+    let doc = report(doctor(&scratch, port), true);
+    let row = check(&doc, "server");
+    assert_eq!(row["state"], "occupied");
+    assert_eq!(row["fault"], true);
+    assert!(
+        row["detail"]
+            .as_str()
+            .unwrap()
+            .contains("Check the home and port")
+    );
+    assert_eq!(check(&doc, "history")["state"], "recorded");
+    assert!(!doc.to_string().contains("loft yard start"));
+
+    fs::write(home.join("paused.json"), "{}").unwrap();
+    let text = doctor(&scratch, port).output().unwrap();
+    assert_eq!(text.status.code(), Some(1));
+    assert!(stdout(&text).contains("! server [occupied]"));
+    assert!(stdout(&text).contains(row["detail"].as_str().unwrap()));
+    assert!(stdout(&text).contains("Resolve any port conflict"));
+    assert_eq!(
+        fs::read_to_string(home.join("server.json")).unwrap(),
+        record
+    );
+    assert!(!home.join("stop.json").exists());
+    let requests = server.requests();
+    assert_eq!(requests.len(), 2);
+    for request in requests {
+        assert_eq!(request.method, "GET");
+        assert_eq!(request.path, "/api/version");
+        assert!(request.header("Authorization").is_none());
+    }
+}
+
+#[test]
+fn a_matching_version_leaves_a_legacy_listener_unverified() {
+    let scratch = Scratch::empty();
+    let (_server, port) = listener(version("2.2.0"));
+    let home = scratch.home().join(".yard");
+    let _held = lock::lock(&home.join("server.lock")).unwrap();
+    fs::write(
+        home.join("server.json"),
+        json!({"port":port,"version":"2.2.0"}).to_string(),
+    )
+    .unwrap();
+    let doc = report(doctor(&scratch, port), false);
+    let row = check(&doc, "server");
+    assert_eq!(row["state"], "legacy");
+    assert!(
+        row["detail"]
+            .as_str()
+            .unwrap()
+            .contains("without instance verification")
+    );
+}
+
+#[test]
+fn unreadable_legacy_versions_do_not_establish_a_mismatch() {
+    let scratch = Scratch::empty();
+    let (server, port) = listener(version("2.3.0"));
+    let home = scratch.home().join(".yard");
+    let _held = lock::lock(&home.join("server.lock")).unwrap();
+    for (record, state) in [
+        (json!({"port":port}), "starting"),
+        (json!({"port":port,"version":42}), "starting"),
+        (json!({"port":port,"version":"PRIVATE"}), "unknown"),
+    ] {
+        fs::write(home.join("server.json"), record.to_string()).unwrap();
+        let doc = report(doctor(&scratch, port), false);
+        assert_eq!(check(&doc, "registration")["state"], "unknown");
+        assert_eq!(check(&doc, "server")["state"], state);
+        assert!(!doc.to_string().contains("PRIVATE"));
+    }
+    assert_eq!(server.requests().len(), 1);
+}
+
+#[test]
+fn a_legacy_probe_distinguishes_unavailable_evidence_from_an_unrelated_response() {
+    let scratch = Scratch::empty();
+    let home = scratch.home().join(".yard");
+    let _held = lock::lock(&home.join("server.lock")).unwrap();
+    for (status, state, fault) in [(503, "unknown", false), (200, "occupied", true)] {
+        let (_server, port) = listener(Response::json(status, &json!({})));
+        fs::write(
+            home.join("server.json"),
+            json!({"port":port,"version":"2.2.0"}).to_string(),
+        )
+        .unwrap();
+        let doc = report(doctor(&scratch, port), fault);
+        assert_eq!(check(&doc, "server")["state"], state);
+    }
+}

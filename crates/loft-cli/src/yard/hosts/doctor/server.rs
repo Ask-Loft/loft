@@ -18,7 +18,7 @@ pub(super) fn inspect(report: &mut Report, home: &Home, port: u16) {
         report.note(
             "pause",
             "stopped",
-            "Automatic starts are paused. Run loft yard start to resume.",
+            "Automatic starts are paused. Resolve any port conflict before running loft yard start to resume.",
         );
     }
     let state = server(report, home, port, paused == Some(true));
@@ -176,7 +176,7 @@ fn probe(report: &mut Report, home: &Home, running: &page::Running) {
     let port = running.port;
     let legacy = running.instance.is_none();
     let result = if legacy {
-        LocalServer::reported_version(port).map(drop)
+        LocalServer::check_legacy_version(port, safe_version(&running.version))
     } else {
         page::post::probe(home, running, PROBE).map(drop)
     };
