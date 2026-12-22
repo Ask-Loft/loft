@@ -29,18 +29,31 @@ const LINK: &str = "../../crates/loft-cli/skill/loft-spec";
 /// installs one, and the files of its Yard adaptation.
 type Plugin = (&'static str, Option<&'static str>, &'static [&'static str]);
 
-const PLUGINS: [Plugin; 4] = [
+const PLUGINS: [Plugin; 5] = [
     ("plugins/claude/loft", Some(CLAUDE), &["agents/claude.md"]),
     ("plugins/codex/loft", Some(CODEX), &["agents/codex.md"]),
     (
         "plugins/grok-build/loft",
         None,
-        &["agents/grok-build.md", "agents/grok.md"],
+        &[
+            "agents/grok-build.md",
+            "agents/revisions.md",
+            "agents/grok.md",
+        ],
     ),
     (
         "plugins/grok-build-tui/loft",
         None,
-        &["agents/grok-build-tui.md", "agents/grok.md"],
+        &[
+            "agents/grok-build-tui.md",
+            "agents/revisions.md",
+            "agents/grok.md",
+        ],
+    ),
+    (
+        "plugins/github-copilot/loft",
+        None,
+        &["agents/github-copilot.md", "agents/revisions.md"],
     ),
 ];
 

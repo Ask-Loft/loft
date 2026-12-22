@@ -1,0 +1,80 @@
+key: 01a29fa2-e389-76eb-af81-3ecdf347d923
+slug: the-github-copilot-plugin
+name: "The GitHub Copilot plugin"
+body: |
+  Copilot CLI and the local Copilot agent in Visual Studio Code share a plugin. A listing proves discovery alone. Hook execution, a successful reply and context delivery to the model are separate observations.
+realizes:
+  - 01a13653-3ec0-76e7-bf76-fc7478b3d9fd
+requirements:
+  - key: 01a29fa2-e389-76eb-af81-3ece01f898a3
+    statement:
+      form: ubiquitous
+      system: "The GitHub Copilot plugin"
+      shall: "provide the composed skills and a single registration for each supported event to both local clients."
+    criteria:
+      - key: 01a29fa2-e389-76eb-af81-3ecf62813376
+        name: "The `ask-loft` marketplace at `.github/plugin/marketplace.json` lists `loft` from `./plugins/github-copilot/loft`, whose Agent Plugins 1.0 manifest `plugin.json` gives the version of `loft`."
+      - key: 01a29fa2-e389-76eb-af81-3ed04ab98f56
+        name: "The plugin carries the shared `loft-spec` router and references unchanged and the composed GitHub Copilot `yard` skill, without another host's files."
+      - key: 01a29fa2-e389-76eb-af81-3ed114f68c1b
+        name: "The plugin's `com.github.copilot/hooks/hooks.json` invokes `loft yard hook --provider github-copilot` on standard input once each for `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `Stop` and `SessionEnd`."
+      - key: 01a29fa2-e389-76eb-af81-3ed23cabfeea
+        name: "Installing Loft for Copilot leaves Claude Code's hooks intact and adds no second registration through a project hook or a Claude compatibility path."
+      - key: 01a29fa2-e389-76eb-af81-3ed39d74fc50
+        name: "Neither `loft init` nor `loft skill install` writes Copilot settings, installs the Copilot plugin directly or grants trust."
+      - key: 01a29fd3-4b55-7642-99db-fcc9d3ede534
+        name: "In a trusted project a local Loft marketplace enabled through Claude Code settings alone can supply the plugin to both clients."
+      - key: 01a29fd3-4b55-7642-99db-fccabe977a01
+        name: "Disabling `loft@ask-loft` in the project's local Copilot settings leaves both clients without the plugin's hooks and skills even where Claude Code settings enable it."
+      - key: 01a29fd3-4b55-7642-99db-fccbd6a856fd
+        name: "A local Copilot marketplace override can select the checkout for both clients without changing the project's Claude Code marketplace pin."
+  - key: 01a29fd3-4b55-7642-99db-fcccb5ea8591
+    statement:
+      form: unwanted
+      if: "the plugin cannot find an executable `loft` or the command rejects the provider as a usage error"
+      system: "The Copilot plugin"
+      shall: "leave tool permissions to Copilot and tell the agent at session start that Yard is unavailable."
+    criteria:
+      - key: 01a29fd3-4b55-7642-99db-fccd7fd56a15
+        name: "With no executable, a session start gives a recovery notice and a tool hook succeeds without a permission decision."
+      - key: 01a29fd3-4b55-7642-99db-fcceefe68fbb
+        name: "An older command that rejects the invocation with exit code 2 gives the same behavior as a missing executable."
+      - key: 01a29fd3-4b55-7642-99db-fccf39a2fad7
+        name: "An available provider's refusal or execution failure reaches Copilot unchanged."
+  - key: 01a29fa2-e389-76eb-af81-3ed42f8fc61a
+    statement:
+      form: event_driven
+      when: "a fresh session starts with the plugin enabled and a compatible command in a trusted local project with an open Yard Log that serves the session without a request"
+      system: "The installed plugin"
+      shall: "deliver one Yard briefing to the model through the client's native hook."
+    criteria:
+      - key: 01a29fa2-e389-76eb-af81-3ed53d8f7a35
+        name: "Both skills appear in the model input in Copilot CLI."
+      - key: 01a29fa3-3888-7634-b512-38869b55aa90
+        name: "The session hook in Copilot CLI invokes Loft with a successful reply."
+      - key: 01a29fa3-3888-7634-b512-3887dc3320e7
+        name: "The model input in Copilot CLI holds one briefing with that session's caller, branch and revision."
+      - key: 01a29fa2-e389-76eb-af81-3ed6a0642b2e
+        name: "Both skills appear in the model input in the Copilot runtime bundled with Visual Studio Code."
+      - key: 01a29fa3-3888-7634-b512-3888dfd8c6c1
+        name: "The session hook in the Copilot runtime bundled with Visual Studio Code invokes Loft with a successful reply."
+      - key: 01a29fa3-3888-7634-b512-3889b6b942af
+        name: "The model input in the Copilot runtime bundled with Visual Studio Code holds one briefing with that session's caller, branch and revision."
+      - key: 01a29fa2-e389-76eb-af81-3ed795b98326
+        name: "In each client an explicit refusal in enforce mode prevents a shell call that would commit specification and code changes together."
+      - key: 01a29fa2-e389-76eb-af81-3ed80e78ab5c
+        name: "Disabling or removing the plugin leaves a fresh session in each client without its skills and hooks."
+  - key: 01a29fa2-e389-76eb-af81-3ed9959b2bf7
+    statement:
+      form: ubiquitous
+      system: "The Copilot installation guide"
+      shall: "explain how to enable, verify and remove the plugin for local sessions."
+    criteria:
+      - key: 01a29fd3-4b55-7642-99db-fcd0178e744e
+        name: "The guide explains project activation through shared Claude Code settings, the local override for a marketplace pin and the waiting notice in request mode."
+      - key: 01a29fa2-e389-76eb-af81-3eda0d25e878
+        name: "The guide covers prerequisites, discovery, trust, coexistence with Claude hooks, duplicate registrations, activation checks, disablement and removal."
+      - key: 01a29fa2-e389-76eb-af81-3edb4654af85
+        name: "The guide identifies which versions, runtimes and interfaces were verified."
+      - key: 01a29fa3-3888-7634-b512-388ac78d021c
+        name: "The guide describes the limits of context, guards, timeouts and check results."

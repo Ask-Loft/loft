@@ -1,0 +1,16 @@
+{
+  "name": "ask-loft",
+  "owner": {
+    "name": "Locap Ventures FZCO"
+  },
+  "metadata": {
+    "description": "The Loft plugin for GitHub Copilot: the loft-spec and yard skills, and Yard's hooks."
+  },
+  "plugins": [
+    {
+      "name": "loft",
+      "source": "./plugins/github-copilot/loft",
+      "description": "Author Loft specifications and keep a branch's Yard Log in local GitHub Copilot sessions with the loft command line."
+    }
+  ]
+}

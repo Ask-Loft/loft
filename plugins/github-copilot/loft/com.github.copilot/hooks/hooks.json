@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "hooks": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "sh \"$COPILOT_PLUGIN_ROOT/com.github.copilot/hooks/run-loft.sh\" SessionStart"
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "type": "command",
+        "command": "sh \"$COPILOT_PLUGIN_ROOT/com.github.copilot/hooks/run-loft.sh\" UserPromptSubmit"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "type": "command",
+        "command": "sh \"$COPILOT_PLUGIN_ROOT/com.github.copilot/hooks/run-loft.sh\" PreToolUse"
+      }
+    ],
+    "PostToolUse": [
+      {
+        "type": "command",
+        "command": "sh \"$COPILOT_PLUGIN_ROOT/com.github.copilot/hooks/run-loft.sh\" PostToolUse"
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "type": "command",
+        "command": "sh \"$COPILOT_PLUGIN_ROOT/com.github.copilot/hooks/run-loft.sh\" PostToolUseFailure"
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "sh \"$COPILOT_PLUGIN_ROOT/com.github.copilot/hooks/run-loft.sh\" Stop"
+      }
+    ],
+    "SessionEnd": [
+      {
+        "type": "command",
+        "command": "sh \"$COPILOT_PLUGIN_ROOT/com.github.copilot/hooks/run-loft.sh\" SessionEnd"
+      }
+    ]
+  }
+}

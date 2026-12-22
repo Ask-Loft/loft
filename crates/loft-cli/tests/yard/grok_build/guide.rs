@@ -16,26 +16,13 @@ use super::{
     stopped, terminal,
 };
 use crate::common::skill::disclosure::single_spaced;
+use crate::common::skill::markdown::{blocks, shell_blocks};
 use crate::common::yard::{ASK, Yard, document};
 use crate::common::{stderr, stdout, workspace};
 use crate::yard::agents::on_request::on_request;
 
 /// The `loft` under test.
 const LOFT: &str = env!("CARGO_BIN_EXE_loft");
-
-/// The shell blocks of `markdown`, in order.
-pub(super) fn shell_blocks(markdown: &str) -> Vec<&str> {
-    blocks(markdown, "sh")
-}
-
-/// The blocks of `markdown` in `language`, in order.
-fn blocks<'a>(markdown: &'a str, language: &str) -> Vec<&'a str> {
-    let opened = format!("```{language}\n");
-    let blocks = markdown.split(&*opened).skip(1);
-    blocks
-        .map(|block| block.split("```").next().unwrap())
-        .collect()
-}
 
 /// The guide's two commands, in their order: what asks whether the tree uses Loft, and the read.
 pub(super) fn documented() -> [String; 2] {
