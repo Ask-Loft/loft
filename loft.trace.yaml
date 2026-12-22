@@ -11265,6 +11265,9 @@ links:
   - node: 01a1383a-4a94-72cc-9c61-112a0f44141e
     reviewed: fbb9b83687191c58fd7361c70d9d9500ff43070556f132027fafb01126e3fd77
     tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/parallel.rs"
+        name: "parallel_parsing_keeps_findings_in_order_and_parses_each_source_once"
+        body: 402e42bbc652c30cbf0f3d9cc94132db3819cf78e48f405b7c42902eb98ef98c
       - file: "crates/loftspec/tests/check/trace/findings.rs"
         name: "two_missing_tests_of_one_link_are_reported_in_the_link_s_order"
         body: c54fec34d40dc3b68cd297be6b042039a5b5151cfd201f8b5610a570f6460ec8
@@ -11538,6 +11541,9 @@ links:
   - node: 01a145e9-aa7f-769e-a7f5-f217221d01d3
     reviewed: c1529f3b470c4f5b0726e2e0059a87965c4c6fe837b03305dae85a84fac3008f
     tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/parallel.rs"
+        name: "a_rust_file_changed_after_parsing_is_located_from_its_new_text"
+        body: 176d48e560069bcefc8439653896c465295f82b8cdd2328bddd2bac5a9c62ffe
       - file: "crates/loft-cli/src/tree/locate/tests/mod.rs"
         name: "each_extension_chooses_its_grammar_and_any_other_is_not_parsed"
         body: 7fe9cb4d11e232df4064af83d36696a8782f2ee3b8242715c74f89e6a733951c
