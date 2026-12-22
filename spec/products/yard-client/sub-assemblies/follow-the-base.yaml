@@ -119,6 +119,12 @@ requirements:
         name: "An edit of a file under `spec/` that git does not hold as unmerged is refused as before, outside Specify."
       - key: 01a298d5-86f0-75c5-89ca-82bb0a5861ba
         name: "Continuing the rebase or the merge is not refused as a commit that changes `spec/`."
+      - key: 01a29d45-27e6-757a-8d52-6ca8c1089725
+        name: "At Specify, an agent in `spec` may edit a file outside `spec/` that git holds as unmerged."
+      - key: 01a29d45-7e9b-70f3-a5f4-0daea5b2b553
+        name: "At Specify, an agent in `spec` is refused an edit of a file outside `spec/` that git does not hold as unmerged, as before."
+      - key: 01a29d45-27e6-757a-8d52-6ca928f3100f
+        name: "A commit that continues the rebase or the merge is let through only for the files under `spec/` that the stopped rebase or merge brings."
   - key: 01a298c6-b80d-72be-b5a4-7a58ade0bad5
     statement:
       form: ubiquitous

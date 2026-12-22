@@ -30,6 +30,8 @@ requirements:
         name: "A sub-assembly not yet started reads as not started, by the name the split gives it."
       - key: 01a298c6-b80e-71ca-aca9-dd5cec43eedd
         name: "A pull request gives its number and its state, and links to its address."
+      - key: 01a29d45-27e6-757a-8d52-6cad760f3c12
+        name: "A pull request's address that is not an `http` or `https` address is shown with no link."
       - key: 01a298c6-b80e-71ca-aca9-dd5d2c35dd60
         name: "A shipped sub-assembly reads as shipped, with its merge commit."
       - key: 01a298c6-b80e-71ca-aca9-dd5e72c22c99

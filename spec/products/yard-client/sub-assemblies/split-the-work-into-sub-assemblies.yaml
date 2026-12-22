@@ -90,7 +90,7 @@ requirements:
   - key: 01a298c6-b80d-72be-b5a4-7aa83f694cc6
     statement:
       form: unwanted
-      if: "an agent writes a task whose `subAssembly` names no sub-assembly of the split or names one that another task names, or that leaves a node of its sub-assembly's part out of what it serves"
+      if: "an agent writes a task whose `subAssembly` names no sub-assembly of the split or names one that another task names, that leaves a node of its sub-assembly's part out of what it serves, or that changes or leaves out the `subAssembly` of a task whose sub-assembly started"
       system: "`loft yard write`"
       shall: "refuse the batch and name each fault."
     criteria:
@@ -98,6 +98,10 @@ requirements:
         name: "A `subAssembly` that names no sub-assembly is refused, naming the number."
       - key: 01a298c6-b80d-72be-b5a4-7aaa0d2f50f3
         name: "A second task that names one sub-assembly is refused, naming the first."
+      - key: 01a29d45-27e6-757a-8d52-6caaadbd461b
+        name: "A task whose sub-assembly started, written again with another `subAssembly` or with none, is refused, naming the sub-assembly by its key and its branch."
+      - key: 01a29d45-27e6-757a-8d52-6cabbc79f677
+        name: "Of two tasks that name one sub-assembly, the one that named it first keeps it, wherever either stands among the blocks."
       - key: 01a298c6-b80d-72be-b5a4-7aab35cc4e2e
         name: "A task that leaves a node of its sub-assembly's part out of what it serves is refused, naming each node it leaves out."
       - key: 01a298c6-b80d-72be-b5a4-7aaca442d2d7

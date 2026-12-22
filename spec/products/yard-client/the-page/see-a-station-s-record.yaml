@@ -267,6 +267,8 @@ requirements:
         name: "The shipping shows the commit pushed, the pull request's address, number and state, the merge with its commit and how Yard Client learned of it, and the publish with the labels it gave, the Assembly's own included."
       - key: 01a23bef-c2ad-71e0-9353-cd52f5f6e489
         name: "A dropped Assembly's Ship record shows whether its pull request was closed."
+      - key: 01a29d45-27e6-757a-8d52-6cae7c5a7707
+        name: "A pull request's address that is not an `http` or `https` address is shown with no link."
   - key: 01a2377e-15f0-72f6-894d-85d22a8f1010
     statement:
       form: event_driven

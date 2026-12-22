@@ -53,6 +53,8 @@ requirements:
         name: "A task that is not open, names no sub-assembly or names one that has started is refused, naming the task."
       - key: 01a298c6-b80d-72be-b5a4-7abd81829b46
         name: "No file is written, in either worktree."
+      - key: 01a29d45-27e6-757a-8d52-6cacbaa006ec
+        name: "A sub-assembly that the main's task records as started, but whose Yard Log the branch it recorded does not hold, as a start cut short leaves it, has not started: a new start takes the task."
   - key: 01a298c6-b80d-72be-b5a4-7abe02f126bd
     statement:
       form: event_driven

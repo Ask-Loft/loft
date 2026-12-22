@@ -48,6 +48,21 @@ requirements:
         name: "A merged pull request with no merge commit is refused."
       - key: 01a278f2-4c35-7293-b39e-09a9ad1d96a2
         name: "No file is changed."
+  - key: 01a29d45-27e4-7097-b243-e2be2d03fac3
+    statement:
+      form: unwanted
+      if: "an agent records a pull request whose address is not an absolute `http` or `https` address"
+      system: "`loft yard assembly pr`"
+      shall: "refuse the record, naming the address, since the page links the address it records."
+    criteria:
+      - key: 01a29d45-27e4-7097-b243-e2bff49235d9
+        name: "An address of another scheme, such as `javascript:`, `data:` or `file:`, in any case of its letters, is refused."
+      - key: 01a29d45-27e4-7097-b243-e2c06d598fca
+        name: "An address with no scheme, with no host, or holding a blank or a control character is refused."
+      - key: 01a29d45-27e4-7097-b243-e2c1fe4e6e5c
+        name: "A record made from the main Assembly for a sub-assembly's merge is held to the same rule."
+      - key: 01a29d45-27e4-7097-b243-e2c285c76801
+        name: "No file is changed."
   - key: 01a23be9-04b6-7011-83c3-f8015660a50e
     statement:
       form: state_driven
