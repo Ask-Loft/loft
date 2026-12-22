@@ -33,6 +33,7 @@ fn outcome(log: &yardlog::YardLog, id: &str, verdict: Verdict, reason: Option<&s
         given: Given::Outcome {
             verdict,
             reason: reason.map(str::to_owned),
+            station: None,
         },
     }
 }
@@ -186,7 +187,8 @@ fn a_rejection_in_the_terminal_may_leave_the_reason_out() {
         counted.given,
         Given::Outcome {
             verdict: Verdict::Rejected,
-            reason: None
+            reason: None,
+            ..
         }
     ));
     assert_eq!(

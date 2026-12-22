@@ -28,6 +28,12 @@ requirements:
         name: "The workflow names the kinds of contradiction to look for between statements, criteria and decisions."
       - key: 01a13654-6e12-74a1-ad7f-e8090e077a51
         name: "The workflow tells the agent to check that each Feature holds one capability."
+      - key: 01a28183-5013-7231-a246-f77148459549
+        name: "The workflow tells the agent to check that each Requirement states one obligation."
+      - key: 01a28183-5013-7231-a246-f772c7d78d83
+        name: "The workflow tells the agent to check that each criterion states one outcome."
+      - key: 01a28183-5013-7231-a246-f77381938717
+        name: "The workflow tells the agent to check that each criterion stands under a Requirement that asks for it."
       - key: 01a13654-6e12-74a1-ad7f-e80a59b52d15
         name: "The workflow tells the agent to check that each accepted decision is complete."
       - key: 01a154c3-02c1-74da-a483-d49022a72a78

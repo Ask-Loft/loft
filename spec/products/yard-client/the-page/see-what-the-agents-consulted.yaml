@@ -45,6 +45,8 @@ requirements:
         name: "The view marks on each stage's bar whether the specification was consulted before the code was first edited."
       - key: 01a1c32b-8dbe-7792-8bde-87f8c9dd6b88
         name: "The view charts the same counts for the main agent and for each type of subagent."
+      - key: 01a27d77-3d82-7709-b302-5d42fbea6aeb
+        name: "The main agent's bar comes first, and the name of each type of subagent stands indented beneath it with the mark of a subagent."
       - key: 01a1c32b-8dbe-7792-8bde-87f97619b8aa
         name: "The view charts the share of the estimated tokens that each class brought into the agents' context, and names the share an estimate."
       - key: 01a1c32b-8dbe-7792-8bde-87fae9b840bb

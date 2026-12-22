@@ -129,14 +129,22 @@ requirements:
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "list Yard Log of each branch of every tree the page server serves, grouped by repository, then by worktree and branch."
+      shall: "list Yard Log of each branch of every tree the page server serves in one block for each repository, which shows its Yard Logs once the person opens it."
     criteria:
       - key: 01a1646f-546d-7042-befd-eb2339a1f113
         name: "Each repository is named by the top of its main worktree."
+      - key: 01a27981-1093-74cb-9895-93881c997261
+        name: "A block is folded until the person opens it, and the browser keeps which blocks are open."
+      - key: 01a27981-1093-74cb-9895-93896a823058
+        name: "Folded or open, a block gives its repository's name and the directory it lies in, the number of its Yard Logs with a running session, and the count of their blocks that wait on the person."
+      - key: 01a27981-1093-74cb-9895-938a85771f37
+        name: "A repository whose trees hold no Yard Log has no block."
+      - key: 01a27981-1093-74cb-9895-938b9efbb8ec
+        name: "The block of the repository that holds the Yard Log shown is marked, folded or open."
       - key: 01a1660b-dd8a-760c-ade4-a7dfa7044f96
         name: "A repository's main worktree, whose folder is the repository's own, is named once, in the list and among what waits on the person."
       - key: 01a1646f-546d-7042-befd-eb24d506d9d2
-        name: "Each listed branch shows its worktree, its name and its Yard Log's title."
+        name: "Each listed Yard Log shows its title, or its branch where its title says no more, and gives its branch and its worktree while the pointer rests on it."
       - key: 01a1646f-546d-7042-befd-eb25f7e1f2d7
         name: "Each listed branch gives the count of its Yard Log's blocks that wait on the person."
       - key: 01a1646f-546d-7042-befd-eb26bca8ff00
@@ -145,6 +153,58 @@ requirements:
         name: "Choosing a listed branch opens its Yard Log at an address of its own, which names its tree and its branch."
       - key: 01a16827-8a6d-74e8-a5d2-6fa1ea625f7d
         name: "With Yard Logs listed and none chosen, the page asks the person to choose one from the list."
+  - key: 01a27981-1093-74cb-9895-938c036f0bbe
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "list first, in a repository's block, the Yard Logs with a running session, and then the others, the latest started first in each part."
+    criteria:
+      - key: 01a27981-1093-74cb-9895-938da05cd9eb
+        name: "A Yard Log has a running session while a session of an agent that wrote it was heard, or wrote it, within the last 60 seconds."
+      - key: 01a27981-1093-74cb-9895-938ea349f2da
+        name: "A closed Yard Log, and an Assembly that is paused, shipped or dropped, has no running session."
+      - key: 01a27991-a84f-73e3-8499-04b32ffc1668
+        name: "A Yard Log with a running session is listed above one without, though the other was started later."
+      - key: 01a27981-1093-74cb-9895-938f011aa7e6
+        name: "A Yard Log with a running session is marked as running."
+  - key: 01a27981-1093-74cb-9895-9390edc2ba9b
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show at the right of each listed Yard Log the total time since it was started, beneath the station of an Assembly under way."
+    criteria:
+      - key: 01a27991-a84f-73e3-8499-04b444bbc35f
+        name: "An Assembly at Build for 3 hours shows `Build` above `3 h` at its right."
+      - key: 01a27981-1093-74cb-9895-9391a3cf5be2
+        name: "The time of a Yard Log with a running session runs to now, and grows while the page is open without the sidebar being drawn again."
+      - key: 01a27981-1093-74cb-9895-9392e9377e91
+        name: "The time of a Yard Log with no running session runs to when one of its sessions was last heard or last wrote it, that of a paused Assembly to its pause, and that of a closed Yard Log to its close."
+      - key: 01a27981-1093-74cb-9895-93936400f35a
+        name: "A length of a day or more is given in days and hours, such as `3 d 4 h`."
+      - key: 01a27981-1093-74cb-9895-9394f0e80532
+        name: "A shipped or dropped Assembly and a plain Yard Log show no station."
+  - key: 01a27981-1093-74cb-9895-9395b9dfd69d
+    statement:
+      form: state_driven
+      while: "a Yard Log is shown"
+      system: "the page"
+      shall: "name it in the page's title, by the Assembly's name or else by Yard Log's title, between the count of the blocks that wait on the person and the word Yard."
+    criteria:
+      - key: 01a27981-1093-74cb-9895-9396db7a7b93
+        name: "With one block waiting anywhere and the Assembly `Shelves` shown, the title reads `(1) Shelves · Yard`."
+      - key: 01a27981-1093-74cb-9895-93975742108d
+        name: "With no Yard Log shown, the title holds the count and the word Yard alone."
+  - key: 01a2797c-d9a4-7096-a3d8-f500397d85bc
+    statement:
+      form: state_driven
+      while: "the page server has not yet answered with the list of Yard Logs"
+      system: "the page"
+      shall: "say that the Yard Logs are loading."
+    criteria:
+      - key: 01a2797c-d9a4-7096-a3d8-f5012d25703b
+        name: "Until the list is read, the sidebar says that the Yard Logs are loading, and not that there is none yet."
+      - key: 01a2797c-d9a4-7096-a3d8-f502ad5c386e
+        name: "Until the list is read and with no Yard Log chosen, the page asks for neither a session nor a choice from the list."
   - key: 01a16827-8a6d-74e8-a5d2-6fa2a20ebe40
     statement:
       form: state_driven
@@ -217,7 +277,7 @@ requirements:
       shall: "show the stages of the branch's Yard Log as a list in their order beside a pane of the stage chosen, the list giving each stage's title, its status and the agent that owns it, and the pane the stage's goal and each of its blocks in full."
     criteria:
       - key: 01a1646f-546d-7042-befd-eb2917150250
-        name: "In the list, each `active` stage and the stage chosen are open to their blocks and every other stage is folded, unless the person chose otherwise."
+        name: "In the list, each `active` stage and the stage chosen are open to their blocks and every other stage is folded, unless the person chose otherwise or the stage was open already."
       - key: 01a1646f-546d-7042-befd-eb2a277e3a0d
         name: "The person can fold each stage of the list to its row and open it to list its blocks, each by its kind and its title."
       - key: 01a1a7a4-51ce-73b8-bd34-87b8cfafd33f
@@ -256,6 +316,17 @@ requirements:
         name: "The blocks within each stage retain Yard Log's stored order through mode grouping."
       - key: 01a17f75-05dc-7361-a0cd-c025788f6f99
         name: "Changing a block's current version leaves its timeline position unchanged."
+  - key: 01a27d77-3d82-7709-b302-5d3c4b1d2a2b
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "tell a subagent apart from the main agent that started it wherever it names the agent that acted."
+    body: "A type such as `Explore` says what a subagent is for and not that it is one, so the page marks it: the person sees at a glance what the main agent did itself and what it handed on."
+    criteria:
+      - key: 01a27d77-3d82-7709-b302-5d3d9382d4ec
+        name: "Where the page names a subagent, such as the owner of a stage, the writer of a block, the agent of a task or of a step, or the agent that sent what waits, its name stands in the subagents' color after a mark that says it is a subagent the main agent started, to a reader and while the pointer rests on it."
+      - key: 01a27d77-3d82-7709-b302-5d3ecbb4d322
+        name: "The name of a main agent and the name of a person carry no such mark."
   - key: 01a1a7cf-9eae-75c1-bbfd-bbd40af8fbc3
     statement:
       form: state_driven
@@ -278,17 +349,60 @@ requirements:
       shall: "keep in the browser, for each Yard Log, each fold the person opened or closed and the Feature Group they opened in each spec-change view, and draw them so again after a change and after a reload."
     criteria:
       - key: 01a1690b-2c9b-7594-809f-4a8b682c03f5
-        name: "A fold the person opened or closed, of a stage, of a block or of a Loft view, stays so when a change draws the page again."
+        name: "Every fold the person opened or closed, of a stage, of a block, of a Loft view, of an Assembly's record or of the consultation's tables, stays so when a change draws the page again."
       - key: 01a1690b-2c9b-7594-809f-4a8c73851ca5
         name: "A fold the person opened or closed stays so after a reload of the page."
       - key: 01a1690b-2c9b-7594-809f-4a8d7ad2d600
         name: "The Feature Group the person opened in a spec-change view is open again after a reload of the page."
       - key: 01a1690b-2c9b-7594-809f-4a8ed8751bc7
-        name: "A stage the person folded or opened takes its default again once its status changes: open while active, folded otherwise."
+        name: "A stage the person folded takes its default again once its status changes: open while active, folded otherwise."
       - key: 01a1690b-2c9b-7594-809f-4a8fd5152b89
-        name: "The browser keeps a fold only while it differs from its default, and only while its block is in its Yard Log."
+        name: "The browser keeps a fold only while it differs from its default or is a task of Build's record, and only while its block is in its Yard Log."
+      - key: 01a25566-9f8b-7584-9812-a5fb1034c123
+        name: "The folds of the stations and cycles of an Assembly that the person left are kept while another is shown, and drawn so again once the person comes back to it."
       - key: 01a1690b-2c9b-7594-809f-4a9086940336
         name: "The browser keeps the folds, the Feature Groups and the Gantt chart's scroll of the 30 Yard Logs opened last, and forgets those of the others."
+  - key: 01a25566-9f8b-7584-9812-a5fc34048cfa
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "fold nothing that is open but by the person's own act, their fold of it or their pick of a station on an Assembly's line, which folds the intent and the spec diff, and but a task of Build's record that the page itself opened while it was active."
+    body: "The person keeps in view what they opened while the agents work: no change that draws the page again takes it away. Build's record opens the tasks at work, so that each gives way to the next as it ends."
+    criteria:
+      - key: 01a25566-9f8b-7584-9812-a5fde27856a5
+        name: "A stage open in the list stays open when its status changes, until the person folds it."
+      - key: 01a25566-9f8b-7584-9812-a5fec49b9e28
+        name: "A stage open in the list because it was chosen stays open when the person chooses another stage or block."
+      - key: 01a25566-9f8b-7584-9812-a5ff77badd79
+        name: "A fold open by its default stays open when a change makes its default folded, as a rule's group of findings does once the branch introduces none of its findings."
+      - key: 01a25566-9f8b-7584-9812-a6003cd99ae0
+        name: "A fold the page kept open stays open after a reload of the page, as one the person opened does."
+      - key: 01a279d0-cced-70e8-9b95-cf406b74ba0f
+        name: "A task of Build's record that the page opened because it was active folds once it is done, dropped or open again."
+      - key: 01a279d0-cced-70e8-9b95-cf4185a0708f
+        name: "A task of Build's record that the person opened before it was active stays open once it is done."
+      - key: 01a27d4d-a8b1-761d-bf3f-c36382a275ce
+        name: "A task of Build's record that the person folded while it was active and then opened again stays open once it is done."
+  - key: 01a27d9e-cdc2-7008-a801-babd72cf78aa
+    statement:
+      form: event_driven
+      when: "a change reaches the Yard Log the page shows or the list of Yard Logs"
+      system: "the page"
+      shall: "draw again only the parts of the page that the change alters, and leave every other part in place as the person sees and uses it."
+    body: "Agents write while the person reads. A page drawn again whole takes away what is selected, what the pointer rests on and where the person is, in blocks that nothing touched."
+    criteria:
+      - key: 01a27d9e-cdc2-7008-a801-babe8e70d549
+        name: "A block that the change leaves as it was stays in place, with its diagrams drawn, the text selected in it and the focus."
+      - key: 01a27d9e-cdc2-7008-a801-babf54aa303e
+        name: "A block that the change adds, revises, answers or decides is drawn anew in its place, and one that the change removes leaves the page."
+      - key: 01a27d9e-cdc2-7008-a801-bac011c6fe24
+        name: "The change to one row redraws that row and none beside it, in the list of stages, an Assembly's documents, tasks, criteria and costs, and the sidebar's lists."
+      - key: 01a27d9e-cdc2-7008-a801-bac1bdda787d
+        name: "A form that the change leaves as it was keeps what the person chose, typed or was told in it, as the station picked for a rejection and why an answer was not sent."
+      - key: 01a27d9e-cdc2-7008-a801-bac21430ebd3
+        name: "A control of a part left in place acts on what the page shows now, as on the station and the cycle picked since the part was drawn."
+      - key: 01a27d9e-cdc2-7008-a801-bac34b6879f5
+        name: "Once the person opens another Yard Log, the page draws it whole and keeps no part of the one it left."
   - key: 01a1646f-546d-7042-befd-eb2eef98b18f
     statement:
       form: ubiquitous
@@ -360,6 +474,10 @@ requirements:
         name: "A question shows its prompt, its context and its options, with each recommended option marked."
       - key: 01a1646f-546d-7042-befd-eb3a326031ea
         name: "An answered question folds to its answer, with who gave it, when and on which channel."
+      - key: 01a26e6f-157b-732c-b566-196fe019966e
+        name: "An answered question that became a decision is drawn as that decision, followed by a line that gives the question's prompt, its answer marked with a check, who gave it, when and on which channel, with the question's context and options folded beneath the line."
+      - key: 01a26e6f-157b-732c-b566-1970b159fd47
+        name: "An answered question that became no decision is titled by its prompt, followed by the same line without the prompt."
       - key: 01a1646f-546d-7042-befd-eb3b26314975
         name: "An `approval` or a `plan` block shows its Markdown."
       - key: 01a16475-7fbd-7213-a7f7-927e63f98c39
@@ -368,10 +486,16 @@ requirements:
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "draw a question, in the timeline and in the panel of what waits alike, as a card headed by its header and its state, titled by its prompt, with its context beneath and its options as cards side by side."
+      shall: "draw a question, in the timeline and in the panel of what waits alike, as a card titled by its prompt, with its header and its state at the prompt's right, its context beneath and its options as cards side by side."
     criteria:
       - key: 01a1a7e1-2b66-70b4-981e-7a921242b3f3
-        name: "The head of a question gives its header in small monospace capitals and, at its right, its state: not chosen yet, the options chosen, or its answer."
+        name: "At the right of a question's prompt stand its header in small monospace capitals and its state as an icon: a hollow circle while nothing is chosen, a check once something is, or a person while it waits on the person."
+      - key: 01a27f5e-cb41-7668-8a63-21f4c114fbd6
+        name: "A question that takes more than one option shows beside the check the number of its choices that are chosen."
+      - key: 01a27f5e-cb41-7668-8a63-21f5d40103da
+        name: "The icon of a question's state and the control that clears its choice each give their words while the person points at them, and to a screen reader."
+      - key: 01a26e6f-157b-732c-b566-1971e1998b18
+        name: "A question that takes more than one option says beside its prompt, in small monospace capitals, to pick any that apply."
       - key: 01a1a7e1-2b66-70b4-981e-7a9328745df3
         name: "A question's prompt is its title, and its context lies beneath it."
       - key: 01a1a823-8647-71dc-a940-bd041c4a1e74
@@ -381,15 +505,17 @@ requirements:
       - key: 01a1a823-d964-77b1-8ed3-9bad6d86d0bd
         name: "Nothing in a question is bolder than semibold."
       - key: 01a1a7e1-2b66-70b4-981e-7a94b97d8ed1
-        name: "Each option is a card of its own, lettered A, B, C and on in a circle before its label, with its detail beneath, and a recommended option is marked as recommended beneath its label."
+        name: "Each option is a card of its own, its letter and its label first with its detail beneath, and a recommended option is marked as recommended in small monospace capitals beside its label."
+      - key: 01a27f5e-cb41-7668-8a63-21f6210126d3
+        name: "The options are lettered in their order, A to Z and then AA, AB and on, each letter in a circle that is filled in action blue on a chosen option."
       - key: 01a1a7e1-2b66-70b4-981e-7a95a684080d
         name: "The cards of the options stand side by side, at most three to a row, and one beneath another in a narrow window."
       - key: 01a1a7e1-2b66-70b4-981e-7a96621ff53a
-        name: "The card of a chosen option is outlined in action blue."
+        name: "The card of a chosen option is bordered in action blue and tinted with its soft shade."
       - key: 01a1a7e1-2b66-70b4-981e-7a9758c93481
-        name: "In the timeline, a question's cards offer no control that chooses an option."
+        name: "In a plain Yard Log's timeline, a question's cards offer no control that chooses an option."
       - key: 01a1646f-546d-7042-befd-eb3c782601a4
-        name: "A decision shows its number, its title and its consequence."
+        name: "A decision shows its number, as a D and the number in monospace at its left, its title and its consequence."
       - key: 01a1646f-546d-7042-befd-eb3dabdc81f0
         name: "A task shows its title and its state."
       - key: 01a16a04-3f8b-71a9-baa3-95e52d75699d

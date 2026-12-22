@@ -1,0 +1,183 @@
+key: 01a2791c-ce6b-77d3-855a-60e5012d5966
+slug: see-an-assembly-as-a-graph
+name: "See an Assembly as a graph"
+body: |
+  Beside the timeline and the Gantt chart, the page draws an Assembly as a graph in action: a column for each station along its line, with the gates between them, and in each column the stages that ran there, each holding a card for each thing worked on in it. The Gantt chart shows when the time went; the graph shows what each station took, who worked on it and where each piece of it stands, the whole Assembly in one window.
+
+  The graph draws what the timeline and the Gantt chart draw already and records nothing of its own. As the work goes on, its cards appear, take the color of where they stand and slide to their new places, so that the person watches the line move. A replay plays the Assembly back from its start. The pointer reads the graph; the keyboard and a screen reader find the same records in the timeline.
+realizes:
+  - 01a16469-559e-73c4-85f2-71a94f0aa021
+requirements:
+  - key: 01a2791c-ce6b-77d3-855a-60e629b8b813
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "offer the graph among the views of an Assembly, and among those of no plain Yard Log."
+    criteria:
+      - key: 01a2791c-ce6b-77d3-855a-60e734676cd6
+        name: "An Assembly's head holds the tab Graph between the tabs Timeline and Gantt chart."
+      - key: 01a2791c-ce6b-77d3-855a-60e8f8752178
+        name: "A plain Yard Log's head holds no tab Graph."
+      - key: 01a2791c-ce6b-77d3-855a-60e90441fc28
+        name: "A plain Yard Log shows its timeline, with the tab Timeline marked as current, in a browser where the person chose the graph last."
+  - key: 01a2791c-ce6b-77d3-855a-60ea94c7e3b4
+    statement:
+      form: state_driven
+      while: "the graph is chosen in an Assembly's view"
+      system: "the page"
+      shall: "draw each station of the Assembly's line as a column, in the line's order, with the gates and the returns between them, in place of the line and of the record of the station picked."
+    criteria:
+      - key: 01a2791c-ce6b-77d3-855a-60eb2f2c2777
+        name: "With the graph chosen, an Assembly's view draws no line, station record, intent or spec diff beneath its head."
+      - key: 01a2791c-ce6b-77d3-855a-60ec36f1b52b
+        name: "Each column is headed by its station's name, by where the station stands as the line says it, and by its number of cycles where it took more than one."
+      - key: 01a2791c-ce6b-77d3-855a-60ed74ffe077
+        name: "Each column's head counts the subagents that worked for the station's stages as running, finished and stopped."
+      - key: 01a2791c-ce6b-77d3-855a-60ee5d1789da
+        name: "Each gate is drawn between the columns where it stands on the line, apart by whether it is passed, waits on the person or is not reached."
+      - key: 01a2791c-ce6b-77d3-855a-60efa2a04291
+        name: "Each return is drawn from the column of the station it left to that of the station it went to."
+      - key: 01a2791c-ce6b-77d3-855a-60f085a895c9
+        name: "The graph gives a screen reader each station's name and where it stands."
+  - key: 01a2791c-ce6b-77d3-855a-60f1c493ec14
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "draw in each column of the graph the stages of its station that started, in the order they started, each with its title, how long it ran, a bar of where its time went and a card for each thing worked on in it."
+    criteria:
+      - key: 01a2791c-ce6c-7742-8101-89c215f91ba0
+        name: "A stage's bar divides its time into active tasks, subagent runs, Loft runs, waits on the person and agent work, as the Gantt chart divides it."
+      - key: 01a2791c-ce6c-7742-8101-89c3c75c9538
+        name: "A stage holds a card for each of its tasks."
+      - key: 01a27d77-3d82-7709-b302-5d3f1fc7633b
+        name: "The card of a task names the agent that worked on it, its assignee or else the agent that last made it active, and a subagent in the subagents' color after an arrow."
+      - key: 01a2791c-ce6c-7742-8101-89c44c9258a4
+        name: "A stage holds one card for each type of subagent that worked for it, which names the subagent where it stands for one and gives their number where it stands for more."
+      - key: 01a2791c-ce6c-7742-8101-89c55f70f13e
+        name: "A stage holds a card for each of its waits on the person, titled by the block that was sent."
+      - key: 01a2791c-ce6c-7742-8101-89c641715f6a
+        name: "A stage holds one card for its Loft runs and its Loft views together, which counts each."
+      - key: 01a2791c-ce6c-7742-8101-89c7412761f0
+        name: "A card is drawn in the Gantt chart's color of its kind or in the color of where it stands, a task of the type `fix` apart from one of the type `regular` until it is done."
+  - key: 01a2791c-ce6c-7742-8101-89c89a5e4535
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "fit the graph to the width of the page and to the height the window leaves beneath the page's head."
+    criteria:
+      - key: 01a2791c-ce6c-7742-8101-89c9bf323150
+        name: "The columns share the width of the page by how much each holds, and the graph never scrolls sideways."
+      - key: 01a2791c-ce6c-7742-8101-89cac3381083
+        name: "Every card of a column is drawn at one size, from three lines of its title down to one, the largest that keeps the column within the graph's height."
+      - key: 01a2791c-ce6c-7742-8101-89cbb9928b6b
+        name: "A title longer than its card's lines is cut with an ellipsis."
+      - key: 01a2791c-ce6c-7742-8101-89cc98024d30
+        name: "Where no card of a column can show a line of text within the graph's height, its cards are drawn as the shapes of their kinds, with no text."
+      - key: 01a2791c-ce6c-7742-8101-89cd58f38b23
+        name: "Where even the smallest shapes need more than the graph's height, the graph scrolls down within its frame."
+      - key: 01a2791c-ce6c-7742-8101-89ce559d69ce
+        name: "As the window is resized, the graph is laid out again to the room it leaves."
+  - key: 01a2791c-ce6c-7742-8101-89cf24582572
+    statement:
+      form: event_driven
+      when: "the pointer rests on a card, a stage's title, a station's head or a gate of the graph"
+      system: "the page"
+      shall: "say beside the pointer, in full, what it rests on."
+    criteria:
+      - key: 01a2791c-ce6c-7742-8101-89d042462885
+        name: "A task's card gives the task's whole title, where it stands, who it is assigned to or, where no one is, who worked on it, how long it was worked on and its stage."
+      - key: 01a2791c-ce6c-7742-8101-89d10b210bde
+        name: "A dropped task's card gives the reason the task was dropped."
+      - key: 01a2791c-ce6c-7742-8101-89d2372f5a93
+        name: "A card of subagents gives for each of them where it stands, how often and how long it ran for the stage, and the tasks assigned to it."
+      - key: 01a2791c-ce6c-7742-8101-89d3a4ce7268
+        name: "A card of a wait gives how long the person was waited on, or is waited on so far."
+      - key: 01a2791c-ce6c-7742-8101-89d400e88352
+        name: "A stage's title gives the length and the share of each part of its bar."
+      - key: 01a2791c-ce6c-7742-8101-89d59326bfb5
+        name: "A station's head gives each return to the station, with the station it came from and the reason."
+      - key: 01a2791c-ce6c-7742-8101-89d6fde982cd
+        name: "A passed gate gives who passed it and when."
+      - key: 01a2791c-ce6c-7742-8101-89d7c53ec107
+        name: "While the pointer rests on a card that a subagent worked on, lines join it to each other card of that subagent and the rest of the cards fade."
+  - key: 01a2791c-ce6c-7742-8101-89d81c12a770
+    statement:
+      form: event_driven
+      when: "the person picks a card or a stage's title in the graph"
+      system: "the page"
+      shall: "open the timeline at what was picked, in the record of its station."
+    criteria:
+      - key: 01a2791c-ce6c-7742-8101-89d91afaa8ee
+        name: "Picking a task's card opens the timeline at the task, in the cycle it lies in."
+      - key: 01a2791c-ce6c-7742-8101-89dafa7768db
+        name: "Picking the card of a wait opens the timeline at the block that was sent, in the cycle it lies in."
+      - key: 01a2791c-ce6c-7742-8101-89db5465f879
+        name: "Picking a card of subagents opens the timeline at the first task assigned to one of them, or at their stage where none is."
+      - key: 01a2791c-ce6c-7742-8101-89dcecb0031e
+        name: "Picking a stage's title or its card of Loft runs and views opens the timeline at the stage."
+  - key: 01a2791c-ce6c-7742-8101-89dd3ccaaba3
+    statement:
+      form: event_driven
+      when: "the person picks a station's head in the graph"
+      system: "the page"
+      shall: "narrow the graph to that station's column."
+    criteria:
+      - key: 01a2791c-ce6c-7742-8101-89de0a5a4049
+        name: "A narrowed graph names its station above the graph and draws that station's column alone."
+      - key: 01a2791c-ce6c-7742-8101-89dfab10a040
+        name: "Picking the head of the station the graph is narrowed to draws every station again."
+      - key: 01a2791c-ce6c-7742-8101-89e016c3120f
+        name: "Narrowing the graph leaves the station whose record the timeline shows as it was."
+  - key: 01a2791c-ce6c-7742-8101-89e185b440e5
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "follow Yard Log's changes in the graph as the timeline does, moving what a change moved rather than drawing the graph anew."
+    criteria:
+      - key: 01a2791c-ce6c-7742-8101-89e249e03632
+        name: "A card that a change moves or resizes slides to its new place and size."
+      - key: 01a2791c-ce6c-7742-8101-89e3ad8aa145
+        name: "A card that a change adds, or whose state it changes, is ringed for a moment."
+      - key: 01a2791c-ce6c-7742-8101-89e4bc212424
+        name: "In a browser that asks for reduced motion, each change is drawn at once and nothing in the graph pulses."
+      - key: 01a2791c-ce6c-7742-8101-89e55758991b
+        name: "The page stops drawing the graph once nothing in it moves, until it changes again."
+  - key: 01a2791c-ce6c-7742-8101-89e67ef2bad2
+    statement:
+      form: event_driven
+      when: "the person replays the Assembly in the graph"
+      system: "the page"
+      shall: "draw the Assembly as it stood at each time from its start to its last record."
+    criteria:
+      - key: 01a2791c-ce6c-7742-8101-89e70807c9b5
+        name: "At a time replayed, the graph holds only the stages, tasks, subagents, waits, Loft runs and Loft views that had started by then, each as it stood then."
+      - key: 01a2791c-ce6c-7742-8101-89e8981c8f6e
+        name: "At a time replayed, each station is drawn as at work, done or not reached and each gate as passed or not reached, as it was then, and a return only once it was made."
+      - key: 01a2791c-ce6c-7742-8101-89e9292b63d6
+        name: "The replay plays the whole Assembly in 45 seconds, whatever its length."
+      - key: 01a2791c-ce6c-7742-8101-89eab2501c28
+        name: "The person can pause the replay, and play it on from the time it was paused at."
+      - key: 01a2791d-2d8f-72b1-ad96-bedc547766cd
+        name: "The person can move the replay to any time of the Assembly, which pauses it there."
+      - key: 01a2791d-2d8f-72b1-ad96-beddc0810467
+        name: "While the Assembly is replayed, the bar above the graph gives the date and time drawn."
+      - key: 01a2791c-ce6c-7742-8101-89ebe6b91f68
+        name: "Choosing Live ends the replay and draws the Assembly as it stands."
+  - key: 01a2791d-2d8f-72b1-ad96-bede29b91adc
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "draw the graph in the color scheme the browser asks for, light or dark."
+    criteria:
+      - key: 01a2791d-2d8f-72b1-ad96-bedf648193c7
+        name: "In a browser that asks for a dark scheme, the graph is drawn in the page's dark colors, and in any other in its light ones."
+      - key: 01a2791d-2d8f-72b1-ad96-bee0c991a4e0
+        name: "When the browser asks for the other scheme while the graph is shown, the graph is drawn again in that scheme's colors."
+  - key: 01a2791c-ce6c-7742-8101-89ece90dde3b
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "offer above the graph a key to its shapes and colors."
+    criteria:
+      - key: 01a2791c-ce6c-7742-8101-89edb1f74cd2
+        name: "The key is folded until the person opens it, and stays as they left it in this browser."

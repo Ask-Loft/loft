@@ -4,7 +4,12 @@
 
 mod base;
 mod inherited;
+mod running;
 mod working_tree;
+
+use std::io::{BufReader, Write};
+use std::net::TcpStream;
+use std::time::Duration;
 
 use serde_json::json;
 
@@ -12,6 +17,25 @@ use serde_json::json;
 use crate::common::Scratch;
 use crate::common::served::Served;
 use crate::common::yard::Yard;
+use crate::yard::serve::logs::stream_until;
+
+/// The stream an open page follows, past its `hello` and the page server's first look, each read
+/// of it given up after 6 seconds.
+fn open_page(served: &Served) -> BufReader<TcpStream> {
+    let mut stream = TcpStream::connect(("127.0.0.1", served.port)).unwrap();
+    let request = format!(
+        "GET /api/stream HTTP/1.1\r\nhost: 127.0.0.1:{}\r\n\r\n",
+        served.port
+    );
+    stream.write_all(request.as_bytes()).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(6)))
+        .unwrap();
+    let mut reader = BufReader::new(stream);
+    assert!(stream_until(&mut reader, "hello"));
+    std::thread::sleep(Duration::from_millis(600));
+    reader
+}
 
 #[test]
 fn the_answer_to_a_session_heard_names_the_real_path_of_each_tree_served() {

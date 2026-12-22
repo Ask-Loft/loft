@@ -1,0 +1,99 @@
+//! The fields `yardlog/3` adds for an Assembly, as an agent writes them in a batch: a stage's
+//! station and checks, a block's gate, a question's roles and issue, who took a decision, and
+//! the spec nodes a task serves or a decision bears on. Whether they fit the Yard Log written to
+//! is checked when the batch is written.
+
+use serde_json::Value;
+
+use super::fields::Fields;
+use crate::record::body::words;
+use crate::record::keys::{Handle, Key, RunKey};
+use crate::record::line::{GateId, StationId};
+
+/// What an issue of QA stands on, as the agent names it: a run by its key, a finding by its
+/// `findings` view's id, or a review's finding in its own words.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum IssueInput {
+    Run(RunKey),
+    Finding {
+        view: Handle,
+        rule: String,
+        node: Option<Key>,
+    },
+    Review(String),
+}
+
+words! {
+    /// Who the agent says took a decision; `loft` records which agent or person.
+    Taker { Agent = "agent", Person = "person" }
+}
+
+impl Fields<'_> {
+    pub(super) fn station(&mut self, name: &'static str) -> Option<StationId> {
+        let handle = self.handle(name)?;
+        StationId::parse(handle.as_str()).ok()
+    }
+
+    pub(super) fn gate(&mut self) -> Option<GateId> {
+        let handle = self.handle("gate")?;
+        GateId::parse(handle.as_str()).ok()
+    }
+
+    /// A list of texts, each given and not blank.
+    pub(super) fn texts(&mut self, name: &'static str) -> Vec<String> {
+        let Some(items) = self.list(name) else {
+            return Vec::new();
+        };
+        let mut texts = Vec::new();
+        for item in items {
+            match item.as_str() {
+                Some(text) if !text.trim().is_empty() => texts.push(text.to_owned()),
+                _ => self.fault(name, "holds an item that is not text"),
+            }
+        }
+        texts
+    }
+
+    /// A list of spec nodes' keys.
+    pub(super) fn keys(&mut self, name: &'static str) -> Vec<Key> {
+        let Some(items) = self.list(name) else {
+            return Vec::new();
+        };
+        items
+            .iter()
+            .filter_map(|item| self.key(name, item))
+            .collect()
+    }
+
+    pub(super) fn taker(&mut self) -> Option<Taker> {
+        self.word("takenBy", Taker::parse, &Taker::words())
+    }
+
+    pub(super) fn issue(&mut self) -> Option<IssueInput> {
+        let value = self.raw("issue")?;
+        let Value::Object(map) = value else {
+            self.fault(
+                "issue",
+                "is a mapping of `run`, of `view` and `rule`, or of `review`",
+            );
+            return None;
+        };
+        let mut entry = Fields::new(map, self.block.clone());
+        let issue = if let Some(run) = entry.raw("run") {
+            entry
+                .key("run", run)
+                .map(|key| IssueInput::Run(RunKey::new(key)))
+        } else if map.contains_key("view") {
+            let view = entry.handle("view");
+            let rule = entry.text("rule");
+            let node = entry.raw("node").and_then(|node| entry.key("node", node));
+            view.map(|view| IssueInput::Finding { view, rule, node })
+        } else {
+            Some(IssueInput::Review(entry.text("review")))
+        };
+        let faults = entry.finish();
+        let clean = faults.is_empty();
+        self.adopt("issue", faults);
+        issue.filter(|_| clean)
+    }
+}

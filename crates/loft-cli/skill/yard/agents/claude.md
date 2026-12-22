@@ -8,7 +8,7 @@ Task capture is attempted before the native task call returns, in the same order
 Yard captures. A new task uses the stage selected before its native creation runs. Waiting for
 a question or plan decision leaves later captures free to run.
 
-You reach it through six tools:
+You reach it through seven tools:
 
 | Tool | What it does |
 | --- | --- |
@@ -18,9 +18,13 @@ You reach it through six tools:
 | `mcp__loft__yard_withdraw` | Withdraws a `submission` that no longer needs answers. |
 | `mcp__loft__yard_close` | Closes Yard Log once the branch's work is finished. |
 | `mcp__loft__yard_published` | On the base branch, records the publish that followed a merge in the Yard Log of the `branch` the merge brought in, with an optional `note` in Markdown. |
+| `mcp__loft__yard_assembly` | Acts on the branch's Assembly: the `action` `start` starts one, with an optional `name`; `back` sends it back to an earlier station, `to`, with the person's `reason`; `pause` pauses it, with the person's `reason` where they gave one; and `resume` resumes the person's pause, as the `assembly` skill describes. A `loft` older than the plugin may not offer it. |
 
 The tools run for your host, session and optional subagent. Do not supply another agent's
-identity or write answers or outcomes on the person's behalf.
+identity or write answers or outcomes on the person's behalf. A subagent that has none of these
+tools writes with `loft yard` in the shell. A command of it that names another agent than the one
+that runs it, or none, is refused with the `--agent` and `--agent-type` to run it with, so give
+such a subagent no id of your own making.
 
 Each tool takes an optional `tree`, a directory of the worktree whose Yard Log it reaches in place
 of your working tree: name it to open a stage in another worktree, and to close that worktree's
@@ -30,10 +34,12 @@ Yard Log or record a publish in it.
 submission is withdrawn, or Yard Log is closed.
 
 A question you ask with `AskUserQuestion` reaches Yard Log as well, and is answered in either
-place in the same way. It goes to your own active stage, or, where you have none, to a stage
-titled "Asked in the session" that the plugin opens for you. Its blocks take ids made from the
-tool call's id, such as `ask-toolu-01abc-1`; read Yard Log to find them when a decision names the
-question.
+place in the same way. It goes to your working stage, the one your tasks are mirrored into below,
+so that a subagent working a task assigned to it asks in that task's stage. Where you have no
+working stage, it goes to a stage titled "Asked in the session" that the plugin opens for you, at
+the station of the Assembly's current cycle on an Assembly's branch. Its blocks take ids made
+from the tool call's id, such as `ask-toolu-01abc-1`; read Yard Log to find them when a decision
+names the question.
 
 The tasks you create with `TaskCreate` are mirrored as `task` blocks of your working stage, the
 one your briefing names: the stage of your active assigned tasks, else your own active stage,
