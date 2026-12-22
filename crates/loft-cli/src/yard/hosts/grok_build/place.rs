@@ -6,9 +6,8 @@
 
 use std::path::{Path, PathBuf};
 
-use super::event::Event;
-use super::fields::{Fields, Result};
-use crate::yard::hosts::native::{UNPLACED, absolute, real};
+use crate::yard::hosts::native::report::Event;
+use crate::yard::hosts::native::{Fields, Result, UNPLACED, absolute, real};
 use crate::yard::hosts::translator::is_top;
 
 /// Why a Terminal UI hook that happened outside its workspace is refused.

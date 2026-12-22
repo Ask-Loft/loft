@@ -2,7 +2,6 @@
 //! page and collected by `loft yard wait --heartbeat`, whose pending result keeps the submission
 //! the agent's own; and the tasks assigned to it, returned to open as it ends or is interrupted.
 
-use std::net::TcpListener;
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
@@ -10,14 +9,14 @@ use software_plant::Clock;
 
 use super::activity::log;
 use super::native::{BOTH, Client, Tool, merged};
-use super::{open, reply, root, stopped, told, turns};
+use super::{open, reply, root, silent_server, stopped, told, turns};
 use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{self, ASK, BRANCH, Yard, block, name_server};
 use crate::common::{EPOCH, within};
 
 /// A question or a plan of the stage [`ASK`] opens, with the page's answer to it.
-const SENT: [(&str, &str, &str); 2] = [
+pub const SENT: [(&str, &str, &str); 2] = [
     (
         "q2",
         r#"[{"id": "q2", "kind": "question", "stage": "shape", "prompt": "Which spine?",
@@ -238,15 +237,7 @@ fn ends_during_a_write(client: Client, at: usize) {
 fn an_end_whose_events_the_page_server_never_takes_returns_the_task_all_the_same() {
     for client in BOTH {
         let yard = assigned(client);
-        // It takes the connection and says nothing.
-        let silent = TcpListener::bind("127.0.0.1:0").unwrap();
-        name_server(&yard, silent.local_addr().unwrap().port());
-        let home = yard.scratch.home().join(".yard");
-        let mut server = yard.home_file("server.json");
-        server["instance"] = json!("an-instance");
-        std::fs::write(home.join("server.json"), server.to_string()).unwrap();
-        std::fs::write(home.join("token"), "a-token").unwrap();
-        let _held = loft_ports::lock::lock(&home.join("server.lock")).unwrap();
+        let _silent = silent_server(&yard);
         let began = Instant::now();
         reply(&yard, &client.session_end(&yard, "s2"));
         assert!(began.elapsed() < Duration::from_secs(4), "{client:?}");

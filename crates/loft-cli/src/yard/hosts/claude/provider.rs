@@ -5,18 +5,20 @@
 use serde_json::Value;
 use yardlog::actor::act::CLAUDE_CODE;
 
-use crate::yard::hosts::translator::{Actor, Files, Provider, Work};
+use crate::yard::hosts::translator::{Actor, CallIds, Files, Provider, Work};
 
 /// Claude Code as a provider: every normalized event and counter, its own question dialogs,
 /// plans and tasks answered through Yard Log.
 pub static PROVIDER: Provider = Provider {
     host: CLAUDE_CODE,
+    name: "Claude Code",
     session_variable: None,
     events: yardlog::session::adapter::EVENTS,
     usage: &yardlog::session::usage::COUNTERS,
     native_questions: true,
     native_plans: true,
     task_mirroring: true,
+    call_ids: CallIds::MayRecur,
 };
 
 /// The tool that runs shell commands.

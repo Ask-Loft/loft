@@ -5,31 +5,26 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 
+use super::native::captured;
 use super::{
     HOOK, answered, but, context, open, refused, reply, root, run_under, start, untouched, with,
 };
-use crate::common::yard::{Yard, document};
+use crate::common::yard::document;
 use crate::common::{stderr, stdout};
-
-/// What each client sent for a start, a prompt, a tool call and an end of session `s2` in the scratch
-/// tree, by the client's name and version.
-fn captured(yard: &Yard) -> BTreeMap<String, [Value; 4]> {
-    let text = include_str!("captured.json").replace("SESSION", "s2");
-    // A path is written as JSON writes it, whose quotes the text holds already.
-    let dir = json!(root(yard)).to_string();
-    serde_json::from_str(&text.replace("CWD", dir.trim_matches('"'))).unwrap()
-}
+use crate::yard::grok_build::{SECRET, keeps_none_of};
 
 #[test]
 fn both_clients_captured_starts_are_briefed_and_their_other_events_are_answered_with_nothing() {
     let yard = open();
-    let clients = captured(&yard);
+    let clients = captured(&yard, "s2");
     assert_eq!(clients.len(), 2);
-    for (client, [start, prompt, tool, end]) in clients {
-        let text = context(&yard, &start);
+    for (client, sent) in clients {
+        let (start, others) = sent.split_first().unwrap();
+        let text = context(&yard, start);
         assert!(text.contains("Yard Log is open, at revision 1"), "{text}");
-        for hook in [prompt, tool, end] {
-            assert_eq!(reply(&yard, &hook), json!({}), "{client}: {hook}");
+        assert_eq!(others.len(), 7, "{client}");
+        for hook in others {
+            assert_eq!(reply(&yard, hook), json!({}), "{client}: {hook}");
         }
     }
 }
@@ -59,14 +54,17 @@ fn the_default_output_is_the_native_reply_alone_and_json_wraps_it_in_the_second_
 fn an_event_the_provider_does_not_serve_is_answered_with_nothing_and_reads_and_records_nothing() {
     untouched(|yard| {
         for name in [
-            "SessionEnd",
-            "PreToolUse",
-            "Stop",
             "SubagentStart",
+            "SubagentStop",
             "PreCompact",
+            "Notification",
+            "ErrorOccurred",
+            "PermissionRequest",
             // The names of the camelCase registrations and of Grok Build's clients.
             "sessionStart",
             "userPromptSubmitted",
+            "preToolUse",
+            "agentStop",
             "beforeSubmitPrompt",
             "session_start",
         ] {
@@ -145,24 +143,43 @@ fn nothing_private_a_hook_holds_reaches_a_reply_a_diagnostic_or_what_yard_keeps(
             );
         }
     }
-    for files in crate::yard::grok_build::kept(&yard) {
-        for (path, held) in files {
-            let held = String::from_utf8_lossy(&held).into_owned();
-            assert!(!held.contains("SECRET"), "{path}: {held}");
-        }
-    }
+    keeps_none_of(&yard, &[SECRET]);
+}
+
+/// The code of each Rust file of the directory `dir` of the hosts' adapters, by its file's name, with
+/// no comment.
+fn sources(dir: &str) -> BTreeMap<String, String> {
+    let dir = crate::common::workspace()
+        .join("crates/loft-cli/src/yard/hosts")
+        .join(dir);
+    let code = |text: String| {
+        let lines = text.lines().map(str::trim_start);
+        let lines = lines.filter(|line| !line.starts_with("//"));
+        lines.collect::<Vec<_>>().join("\n")
+    };
+    let files = crate::common::sources(&dir).into_iter();
+    files
+        .map(|file| {
+            let text = std::fs::read_to_string(&file).unwrap();
+            let name = file.file_name().unwrap().to_str().unwrap();
+            (name.to_owned(), code(text))
+        })
+        .collect()
 }
 
 #[test]
 fn the_provider_reaches_a_tree_and_yard_log_only_through_the_yard_translator() {
-    let sources = crate::common::workspace().join("crates/loft-cli/src/yard/hosts/github_copilot");
-    let files = std::fs::read_dir(&sources).unwrap();
-    let read = |path| std::fs::read_to_string(path).unwrap();
-    let texts: Vec<String> = files.map(|file| read(file.unwrap().path())).collect();
-    assert_eq!(texts.len(), 2, "a new file is to be held to this too");
-    let text = texts.concat();
+    let own = sources("github_copilot");
+    let names: Vec<&String> = own.keys().collect();
+    // A new file is to be held to this too.
+    assert_eq!(names, ["call.rs", "hook.rs", "mod.rs"]);
+    let text = own.into_values().collect::<Vec<_>>().concat();
     for part in text.split("crate::yard::").skip(1) {
-        let admitted = ["failure::Failure;", "hosts::native::{"];
+        let admitted = [
+            "failure::Failure;",
+            "hosts::native::",
+            "hosts::translator::{Code, Ended, Files, Work};",
+        ];
         let admitted = admitted.iter().any(|path| part.starts_with(path));
         assert!(admitted, "{part}");
     }
@@ -171,27 +188,43 @@ fn the_provider_reaches_a_tree_and_yard_log_only_through_the_yard_translator() {
         "loftspec",
         "std::fs",
         "std::process",
-        "session::",
+        "yard::session",
+        "adapter_state",
+        "outbox",
         "guard",
     ] {
         assert!(!text.contains(other), "{other}");
     }
     assert_eq!(text.matches(".acts()").count(), 1);
     assert_eq!(text.matches("translator::briefing(").count(), 1);
-    // What the providers share knows no tree and no Yard Log either, and joins the page server.
-    let shared = read(sources.with_file_name("native.rs"));
-    for part in shared.split("crate::yard::").skip(1) {
+}
+
+#[test]
+fn what_the_providers_share_names_no_host_and_judges_nothing_itself() {
+    let shared = sources("native");
+    for (file, text) in &shared {
+        for other in [
+            "yardlog_store::git",
+            "loftspec",
+            "std::process",
+            "acts(",
+            "session::guard",
+            "judge_call",
+            "github",
+            "Copilot",
+            "grok",
+            "Grok",
+            "host ==",
+        ] {
+            assert!(!text.contains(other), "{file}: {other}");
+        }
+    }
+    // What reads a hook and tells an agent knows no tree and no file, and joins the page server.
+    let telling = &shared["mod.rs"];
+    for part in telling.split("crate::yard::").skip(1) {
         assert!(part.starts_with("serve;"), "{part}");
     }
-    for other in [
-        "yardlog_store",
-        "loftspec",
-        "std::fs",
-        "std::process",
-        "acts(",
-        "briefing(",
-        "guard",
-    ] {
-        assert!(!shared.contains(other), "{other}");
+    for other in ["yardlog_store", "std::fs", "briefing(", "guard"] {
+        assert!(!telling.contains(other), "{other}");
     }
 }

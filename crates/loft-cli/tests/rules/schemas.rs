@@ -359,18 +359,30 @@ fn the_hook_s_schema_holds_each_provider_s_own_replies_alone_and_no_error_that_c
         json!({"permission": "deny", "user_message": "Why", "agent_message": "Why"}),
         json!({"decision": "deny", "reason": "Why"}),
     ];
-    let copilot = json!({"additionalContext": "Yard"});
-    for output in grok_build.iter().chain([&copilot, &json!({})]) {
+    let copilot = [
+        json!({"additionalContext": "Yard"}),
+        json!({"permissionDecision": "deny", "permissionDecisionReason": "Why"}),
+    ];
+    for output in grok_build.iter().chain(&copilot).chain([&json!({})]) {
         assert!(!breaks(current, output), "{output}");
         assert!(breaks("loft-yard-hook/1", output), "{output}");
     }
-    let mixed = grok_build.map(|output| merged(output, &copilot));
+    let mut mixed = vec![merged(copilot[0].clone(), &copilot[1])];
+    for output in &grok_build {
+        mixed.extend(copilot.iter().map(|other| merged(output.clone(), other)));
+    }
     let others = [
         json!({"additional_context": 3}),
         json!({"additional_context": "Yard", "env": {}}),
         json!({"additionalContext": 3}),
         json!({"additionalContext": null}),
         json!({"additionalContext": "Yard", "modifiedPrompt": "x"}),
+        json!({"permissionDecision": "deny"}),
+        json!({"permissionDecisionReason": "Why"}),
+        json!({"permissionDecision": "deny", "permissionDecisionReason": 3}),
+        json!({"permissionDecision": "allow"}),
+        json!({"permissionDecision": "ask", "permissionDecisionReason": "Why"}),
+        json!({"permissionDecision": "deny", "permissionDecisionReason": "Why", "modifiedArgs": {}}),
         json!({"continue": false}),
         json!({"permission": "ask"}),
         json!({"permission": "deny"}),

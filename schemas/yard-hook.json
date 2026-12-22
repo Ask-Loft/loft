@@ -46,6 +46,22 @@
               "type": "object",
               "additionalProperties": false,
               "required": [
+                "permissionDecision",
+                "permissionDecisionReason"
+              ],
+              "properties": {
+                "permissionDecision": {
+                  "const": "deny"
+                },
+                "permissionDecisionReason": {
+                  "type": "string"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
                 "continue"
               ],
               "properties": {

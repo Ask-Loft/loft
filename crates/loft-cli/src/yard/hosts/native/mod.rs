@@ -1,22 +1,31 @@
-//! What the providers of `loft yard hook` read and tell alike, each of which decodes and answers its
-//! own host's hooks: the fields of a native object, the name of its event, the directory it names,
-//! the words by which a prompt asks for Yard, and what an agent is told of its caller. A host whose
-//! hooks each run and end keeps nothing between them that could join the page server later, so a
-//! start joins it here. Every refusal is in fixed words, which hold nothing of the object.
+//! What the providers of `loft yard hook` read, tell and keep alike, each of which decodes and answers
+//! its own host's hooks: the fields of a native object ([`fields`]), the name of its event, the
+//! directory it names, the words by which a prompt asks for Yard, and what an agent is told of its
+//! caller; what a hook of the main agent [`report`]s; and the [`session`] that keeps it between hooks
+//! and tells the page server. A host whose hooks each run and end keeps nothing between them that
+//! could join the page server later, so a start joins it here. Every refusal is in fixed words, which
+//! hold nothing of the object.
+
+mod deadline;
+pub mod fields;
+pub mod report;
+pub mod session;
+mod state;
+#[cfg(test)]
+mod tests;
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use serde_json::{Map, Value};
+use serde_json::Value;
 use yardlog::Agent;
 
-use super::translator;
+use super::translator::{self, CallIds, Provider};
 use crate::yard::serve;
 
-pub type Fields = Map<String, Value>;
-
-/// What is read of a hook, or why the hook is refused.
-pub type Result<T> = std::result::Result<T, &'static str>;
+pub use deadline::within;
+pub use fields::{Fields, Result};
+pub use state::{Keeps, Kept};
 
 /// Why a hook whose directory cannot be told is refused.
 pub const UNPLACED: &str = "the hook names no absolute working directory that exists";
@@ -31,15 +40,27 @@ const ASKED_BY: &str = "Use Yard";
 /// The most characters an event's name holds.
 const NAME: usize = 64;
 
-/// The longest a session start waits for the page server to run: Grok Build's Terminal UI ends the
-/// hook after 5 seconds.
+/// The longest a session start waits for the page server to run: a host may end the hook after 5
+/// seconds.
 const JOIN_WITHIN: Duration = Duration::from_secs(3);
 
-/// The value `hook` gives under either of `names`, refused as `two` where it gives two.
-pub fn one<'a>(hook: &'a Fields, names: [&str; 2], two: &'static str) -> Result<Option<&'a Value>> {
-    match names.map(|name| hook.get(name)) {
-        [Some(one), Some(other)] if one != other => Err(two),
-        [one, other] => Ok(one.or(other)),
+/// The provider of `host`, which a person calls `name` and whose shell calls find their session in
+/// `session_variable`: its hooks tell of turns and tool calls ([`report::Event`]), and of nothing else.
+pub const fn provider(
+    host: &'static str,
+    name: &'static str,
+    session_variable: Option<&'static str>,
+) -> Provider {
+    Provider {
+        host,
+        name,
+        session_variable,
+        events: &["turn.start", "turn.end", "tool.start", "tool.end"],
+        usage: &[],
+        native_questions: false,
+        native_plans: false,
+        task_mirroring: false,
+        call_ids: CallIds::MayRecur,
     }
 }
 

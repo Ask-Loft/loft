@@ -1,29 +1,37 @@
 //! `loft yard hook --provider github-copilot` through the shipped binary, on the native hook objects
-//! the Copilot runtime sends for a hook registered by its `PascalCase` name: a session's start and the
-//! person's prompt. The Copilot CLI and the Copilot target of a local VS Code workspace run that one
-//! runtime, and each sent the objects of `captured.json`, whose ids, paths and words are made up.
+//! the Copilot runtime sends for a hook registered by its `PascalCase` name: a session's start and end,
+//! the person's prompt, a turn's end and a tool call. The Copilot CLI and the Copilot target of a local
+//! VS Code workspace run that one runtime, and each sent the objects of `captured.json`, whose ids,
+//! paths and words are made up.
 
+mod activity;
+mod answers;
 mod context;
+mod delivery;
+mod guards;
 mod identity;
+pub mod native;
 mod request;
 mod shell;
+mod tools;
 mod wire;
 mod workspace;
 
+use std::collections::BTreeMap;
 use std::process::Output;
 
 use serde_json::{Value, json};
 
 use crate::common::stderr;
-use crate::common::yard::events::dir as root;
+use crate::common::yard::events::{dir as root, posted_log};
 use crate::common::yard::{Yard, document};
-use crate::yard::grok_build::{assert_refused, open, stopped, untouched_until, with};
+use crate::yard::grok_build::{assert_refused, kept, open, stopped, untouched_until, with};
 
 /// The arguments that run the hook.
-const HOOK: [&str; 3] = ["hook", "--provider", "github-copilot"];
+pub const HOOK: [&str; 3] = ["hook", "--provider", "github-copilot"];
 
 /// The Yard host of both clients.
-const HOST: &str = "github-copilot";
+pub const HOST: &str = "github-copilot";
 
 /// The variables the runtime sets: one for its hooks, and one for the agent's shell.
 const PROJECT_DIR: &str = "COPILOT_PROJECT_DIR";
@@ -69,8 +77,21 @@ fn answered(output: &Output) -> Value {
 }
 
 /// The native reply to `hook`.
-fn reply(yard: &Yard, hook: &Value) -> Value {
+pub fn reply(yard: &Yard, hook: &Value) -> Value {
     answered(&run_under(yard, hook, &[]))
+}
+
+/// The events of `session` that the page server took.
+fn log(yard: &Yard, session: &str) -> Vec<Value> {
+    posted_log(yard, &format!("{HOST}~{session}"))
+}
+
+/// Everything Yard keeps but the activity of session `s2`, which a served prompt adds to.
+fn kept_beside_activity(yard: &Yard) -> [BTreeMap<String, Vec<u8>>; 2] {
+    let own = format!("{HOST}/s2/");
+    let mut kept = kept(yard);
+    kept[0].retain(|path, _| !path.starts_with(&own));
+    kept
 }
 
 /// The context `reply` holds, which holds nothing else.

@@ -1,35 +1,47 @@
 //! How long a post lasts and what it leaves, with no page server and no hook of a client.
 
+use std::path::PathBuf;
+use std::time::Duration;
+
 use loft_ports::clock::Clock as _;
 use loft_ports::lock;
+use serde_json::json;
+use yardlog_store::home::Home;
 
-use super::*;
+use super::session::{POSTING, Session};
+use super::{Kept, within};
+use crate::yard::hosts::receipt::{self, Untaken};
+use crate::yard::session::adapter_state::LOCK;
 
 /// How far past its deadline a post may end on a busy machine.
 const SLACK: Duration = Duration::from_millis(400);
 
 /// A session with one event that waits, in a directory removed with it.
-struct Scratch(Session);
+struct Scratch(Session<Kept>);
 
 impl Scratch {
     fn new() -> Self {
-        let dir = std::env::temp_dir().join(format!("grok-post-{}", uuid::Uuid::new_v4()));
-        let session = Session {
-            id: None,
-            dir: Some(dir),
-        };
-        session.update(after(1000), |state| state.keep(vec![json!({"n": 1})]));
-        Self(session)
+        let dir = std::env::temp_dir().join(format!("hook-post-{}", uuid::Uuid::new_v4()));
+        let scratch = Self(Session::at("a-session", Some(dir)));
+        scratch.keep(&[1]);
+        scratch
+    }
+
+    /// Keeps an event of each of `numbers`.
+    fn keep(&self, numbers: &[u8]) {
+        let events = numbers.iter().map(|n| json!({ "n": n })).collect();
+        let kept = |state: &mut Kept| state.keep(events);
+        self.0.update(false, after(1000), kept);
     }
 
     fn path(&self, name: &str) -> PathBuf {
-        self.0.dir.as_ref().unwrap().join(name)
+        self.0.dir().unwrap().join(name)
     }
 }
 
 impl Drop for Scratch {
     fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(self.0.dir.as_ref().unwrap());
+        let _ = std::fs::remove_dir_all(self.0.dir().unwrap());
     }
 }
 
@@ -89,9 +101,7 @@ fn a_batch_whose_acceptance_was_never_saved_is_posted_again_unchanged_and_then_l
     assert!(after(0) < until + SLACK);
     drop(held);
     assert_eq!(scratch.0.held().0, posted[0], "it is still in flight");
-    scratch
-        .0
-        .update(after(1000), |state| state.keep(vec![json!({"n": 2})]));
+    scratch.keep(&[2]);
     scratch.0.post_by(after(2000), |batch, _| {
         posted.push(batch.to_vec());
         Some(Untaken::default())
@@ -104,7 +114,7 @@ fn a_batch_whose_acceptance_was_never_saved_is_posted_again_unchanged_and_then_l
 
 #[test]
 fn a_batch_with_no_whole_receipt_is_posted_again_unchanged_before_what_came_since() {
-    let home = Home::at(std::env::temp_dir().join("grok-post-no-home"));
+    let home = Home::at(std::env::temp_dir().join("hook-post-no-home"));
     for receipt in [
         None,
         Some(&b""[..]),
@@ -120,8 +130,7 @@ fn a_batch_with_no_whole_receipt_is_posted_again_unchanged_before_what_came_sinc
             posted.push(batch.to_vec());
             receipt.and_then(|receipt| receipt::untaken(&home, batch, receipt))
         });
-        let since = |state: &mut State| state.keep(vec![json!({"n": 2})]);
-        scratch.0.update(after(1000), since);
+        scratch.keep(&[2]);
         scratch.0.post_by(after(2000), |batch, _| {
             posted.push(batch.to_vec());
             Some(Untaken::default())
@@ -136,8 +145,7 @@ fn a_batch_with_no_whole_receipt_is_posted_again_unchanged_before_what_came_sinc
 #[test]
 fn what_the_page_server_may_yet_take_is_left_to_the_next_hook_ahead_of_what_came_since() {
     let scratch = Scratch::new();
-    let more = |state: &mut State| state.keep(vec![json!({"n": 2}), json!({"n": 3})]);
-    scratch.0.update(after(1000), more);
+    scratch.keep(&[2, 3]);
     let mut posted = Vec::new();
     scratch.0.post_by(after(2000), |batch, _| {
         posted.push(batch.to_vec());

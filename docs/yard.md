@@ -666,13 +666,14 @@ can share a branch without sharing an agent's state, even where two sessions hav
 
 ### GitHub Copilot
 
-`loft yard hook --provider github-copilot` gives a local Copilot session its Yard context. It serves the
+`loft yard hook --provider github-copilot` gives a local Copilot session its Yard context, judges its tool
+calls by the guards and tells Yard of its turns and calls. It serves the
 standalone Copilot CLI and the Copilot target of a local VS Code workspace, which run the same runtime
 and share the Yard host `github-copilot`. It doesn't serve VS Code's deprecated Local target, or remote
 and cloud sessions.
 
 Loft has no Copilot plugin yet and installs nothing for it. To try the hook, register it yourself, once,
-under the `PascalCase` names of its two events, such as in `~/.copilot/hooks/loft.json`:
+under the `PascalCase` names of its events, such as in `~/.copilot/hooks/loft.json`:
 
 ```json
 {
@@ -683,14 +684,33 @@ under the `PascalCase` names of its two events, such as in `~/.copilot/hooks/lof
     ],
     "UserPromptSubmit": [
       { "type": "command", "command": "loft yard hook --provider github-copilot" }
+    ],
+    "PreToolUse": [
+      { "type": "command", "command": "loft yard hook --provider github-copilot" }
+    ],
+    "PostToolUse": [
+      { "type": "command", "command": "loft yard hook --provider github-copilot" }
+    ],
+    "PostToolUseFailure": [
+      { "type": "command", "command": "loft yard hook --provider github-copilot" }
+    ],
+    "Stop": [
+      { "type": "command", "command": "loft yard hook --provider github-copilot" }
+    ],
+    "SessionEnd": [
+      { "type": "command", "command": "loft yard hook --provider github-copilot" }
     ]
   }
 }
 ```
 
-The names matter: for `sessionStart` and `userPromptSubmitted` Copilot sends an object that names no
-event, which the hook refuses. Copilot runs the hooks of every place it reads, so registering it in a
-second one gives the agent its context twice.
+This is a preview: Loft doesn't install, update or remove that file. Remove it to turn the hook off. Without
+`PreToolUse` nothing is guarded.
+
+The names matter: for `sessionStart`, `preToolUse` and the like Copilot sends an object that names no
+event, which the hook refuses, and a refused `preToolUse` blocks every tool call. Copilot runs the hooks of
+every place it reads, so registering it in a second one gives the agent its context twice. Each turn and tool
+call is still kept once.
 
 - **Start.** A session that starts, or that you resume, gets the briefing of the branch checked out where
   it works, as `additionalContext`, with the arguments that name it to `loft yard`:
@@ -718,13 +738,56 @@ second one gives the agent its context twice.
 - **What is refused.** A hook with no valid `hook_event_name` or `session_id`, with a second name for
   either that disagrees, with a start of an unknown `source`, with a prompt that isn't text, or with a
   `cwd` that isn't an existing absolute directory exits 1 and changes nothing. So does one whose `cwd` lies
-  outside the `COPILOT_PROJECT_DIR` Copilot sets. A subagent's hook, any other event, and a session in a
+  outside the `COPILOT_PROJECT_DIR` Copilot sets, and one whose tool call is given two different names, ids,
+  inputs or results. A subagent's hook, any other event, and a session in a
   tree that doesn't use Loft get `{}`.
 
-The hook doesn't guard tool calls, record activity or present questions and plans yet.
+**Guards.** The guards judge the command of a `Bash` call and the file of an `Edit` or a `Write`, as they judge
+any other agent's, in the branch and the directory the session works in as it makes the call. No start needs
+to have been heard. A refused call is answered with `permissionDecision: deny` and the reason in
+`permissionDecisionReason`, which Copilot gives the agent. Every other call is answered with `{}`, so Copilot asks
+for its own permissions as ever; a breach that `loft.guards` only warns of or records shows on the page, and
+the agent isn't told. Two refusals hold at every level. While an Assembly is paused, each tool call of an agent
+that works in it is denied, but for a command that only reads Yard Log or resumes the Assembly. A `loft yard`
+command that would act for another agent of the same session is denied too. Stops aren't held open, so the rules
+on how a turn ends don't apply, nor do those of a plan mode.
+
+- A refusal holds only where Copilot runs the hook to its end. A hook that exits with an error blocks the
+  call. One that runs out of time doesn't: Copilot goes on to its own permission checks, so leave the hook
+  the time Copilot gives it by default. Loft waits at most two seconds to save and post activity, and a
+  failure of either lifts no refusal.
+- Another hook can refuse a call that Loft lets through. A call that Loft refused stays refused if Copilot
+  tells of it again in the same turn, whatever changed meanwhile.
+- A call whose command or path is missing isn't judged by what it might have been. If a shell command the
+  guards couldn't read then commits `spec/` together with other files, the commit is recorded once the
+  call's result comes.
+- Only those three tools are known to change files. An edit by any other tool, such as one an MCP server
+  adds, isn't judged before it's made, but a paused Assembly holds every tool.
+
+**Activity.** The page shows the main agent's turns and tool calls. A prompt starts a turn and `Stop` ends it.
+Copilot runs no hook for a turn you interrupt, so the next prompt or the session's end closes it. The end of the
+session returns its active tasks to open. A tool that fails is shown as failed. A shell command that fails isn't,
+because Copilot reports it as a success. Copilot reports no token usage to the hook, and its own question
+dialogs, plans and to-do lists aren't mirrored. Events that the page server hasn't confirmed wait for the
+session's next hook. The hook keeps no prompt, answer, tool input or result, and opens no transcript.
+
+**Declared checks.** A run of a check that the agent's stage declares starts with its permitted `Bash` call. It ends
+only if the result of that very call holds an exit code in a field of its own. Neither tested version gives one:
+they say it in the text for the model alone, which Loft never reads as evidence. So a run shows as running until
+the session stops or the Assembly is paused, then as interrupted, and never as passed or failed. A check that a
+gate needs passed has to be run by an agent of another host.
+
+**Questions and plans.** The agent sends them to the page with `loft yard write --send` and collects the
+answer with `loft yard wait --heartbeat`, run again after each `pending` result. No process keeps running for a
+session between its hooks. Another main agent can take up a question once its session hasn't been heard
+for 60 seconds and no wait holds it, as with Grok Build.
+
+If the directory a session works in is gone when it ends, such as a worktree that was removed, the hook
+exits 1 and changes nothing: the turn stays open and its tasks stay active until someone reassigns them.
 
 The fields and the delivery of the context were observed on macOS in Copilot CLI 1.0.129 and in the
-runtime that VS Code 1.151.1 bundles. GitHub documents `additionalContext` for a start alone, and says
+runtime that VS Code 1.151.1 bundles, with a denial of each of the three tools, a hook that ran out of time and
+a command that failed. `PostToolUseFailure` wasn't seen: its fields are those of the runtime's own types. GitHub documents `additionalContext` for a start alone, and says
 that what a command prints for a prompt is dropped. Both of those versions gave it to the model, and one
 that doesn't leaves the agent of a session that asked without its briefing until the session starts
 again. Other versions and platforms, and hooks installed from the VS Code window, weren't tried.
@@ -732,7 +795,8 @@ again. Other versions and platforms, and hooks installed from the VS Code window
 #### The JSON form
 
 With `--format json`, `loft yard hook` prints its reply as `hookOutput` in a `loft-yard-hook/2` document,
-for Grok Build too. Version 2 adds Copilot's `additionalContext` reply to those of version 1, which are
+for Grok Build too. Version 2 adds Copilot's two replies to those of version 1, `additionalContext` and
+`permissionDecision` with `permissionDecisionReason`. The others are
 unchanged, and takes no reply that mixes the two hosts' fields. A reader that checks for
 `loft-yard-hook/1` must accept version 2. What the hook prints without `--format json` is the native
 reply, as before.

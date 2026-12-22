@@ -9,6 +9,9 @@ use std::path::PathBuf;
 use serde_json::Value;
 use yardlog::actor::identity::is_session_id;
 
+use super::call;
+use crate::yard::hosts::native::fields::one;
+use crate::yard::hosts::native::report::{Event, Moved, Report};
 use crate::yard::hosts::native::{self, Fields, Result, UNPLACED};
 
 /// The sources a session starts from, as the runtime gives them.
@@ -31,19 +34,15 @@ const OTHER_AGENTS: [&str; 8] = [
     "parentAgentId",
 ];
 
-/// What a hook of an event the provider serves reports.
-pub enum Event {
-    /// The session started or was resumed. The prompt that may have opened it asks for nothing: the
-    /// runtime gives that prompt in a hook of its own.
-    Start,
-    /// The person's prompt.
-    Prompt,
-    /// The person's prompt that asks for Yard. Nothing else of a prompt is read.
-    Asks,
-}
+/// The most characters of the time a hook gives.
+const TIME: usize = 40;
 
+/// A hook of an event the provider serves.
 pub struct Hook<'a> {
-    pub event: Event,
+    pub report: Report<'a>,
+    /// Whether it is the person's prompt that asks for Yard. Nothing else of a prompt is read, and the
+    /// one a start gives, which the runtime tells of in a hook of its own, asks for nothing.
+    pub asks: bool,
     pub session: &'a str,
     /// Where the session works, by its real path.
     pub dir: String,
@@ -63,15 +62,19 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
     let name = name.filter(|name| native::is_event_name(name));
     let event = match name.ok_or("the hook names no valid event")? {
         "SessionStart" if text("source").is_some_and(|source| SOURCES.contains(&source)) => {
-            Event::Start
+            Event::SessionStart
         }
         "SessionStart" => return Err("the hook names no source of a session's start"),
-        "UserPromptSubmit" => match text("prompt").ok_or("the hook gives no prompt")? {
-            prompt if native::asks(prompt) => Event::Asks,
-            _ => Event::Prompt,
-        },
+        "UserPromptSubmit" => Event::Prompt,
+        "Stop" => Event::Stop,
+        "SessionEnd" => Event::SessionEnd,
+        "PreToolUse" => Event::Tool(Moved::Begins),
+        "PostToolUse" => Event::Tool(Moved::Ran),
+        "PostToolUseFailure" => Event::Tool(Moved::Failed),
         _ => return Ok(None),
     };
+    let prompts = event == Event::Prompt;
+    let asks = prompts && native::asks(text("prompt").ok_or("the hook gives no prompt")?);
     let session = named(
         hook,
         ["session_id", "sessionId"],
@@ -81,12 +84,32 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
     let session = session.ok_or("the hook names no valid session")?;
     let main = !OTHER_AGENTS.iter().any(|field| hook.contains_key(*field));
     let dir = place(hook)?;
+    let call = match event {
+        Event::Tool(moved) => Some(call::read(hook, &dir, moved)?),
+        _ => None,
+    };
     Ok(Some(Hook {
-        event,
+        report: Report {
+            event,
+            turn: text("timestamp").filter(|at| prompts && is_time(at)),
+            call,
+            repairs: prompts,
+        },
+        asks,
         session,
         dir,
         main,
     }))
+}
+
+/// Whether `at` can be the time the runtime gives a hook. The runtime names no turn, so the time of its
+/// prompt does: every hook of the one prompt gives the same.
+fn is_time(at: &str) -> bool {
+    let digits = at.starts_with(|first: char| first.is_ascii_digit());
+    let mut bytes = at.bytes();
+    digits
+        && at.len() <= TIME
+        && bytes.all(|byte| byte.is_ascii_digit() || b"-:.TZ+".contains(&byte))
 }
 
 /// The text `hook` gives under `name`, refused as `two` where it gives another value under `alias`,
@@ -96,7 +119,7 @@ fn named<'a>(
     [name, alias]: [&str; 2],
     two: &'static str,
 ) -> Result<Option<&'a str>> {
-    native::one(hook, [name, alias], two)?;
+    one(hook, [name, alias], two)?;
     Ok(hook.get(name).and_then(Value::as_str))
 }
 

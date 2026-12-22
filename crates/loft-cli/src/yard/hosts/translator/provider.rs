@@ -14,6 +14,8 @@ use crate::yard::session::event::agent_event;
 pub struct Provider {
     /// The host identifier every agent, event and briefing of the provider is recorded under.
     pub host: &'static str,
+    /// What a person calls the host.
+    pub name: &'static str,
     /// The variable in which its shell calls find their session's id, where the host sets one.
     pub session_variable: Option<&'static str>,
     /// The kinds of events its hooks let the translator make.
@@ -26,6 +28,18 @@ pub struct Provider {
     pub native_plans: bool,
     /// Whether the host's tasks become tasks of Yard Log.
     pub task_mirroring: bool,
+    /// What a call's id says of the hooks of its turn that give it.
+    pub call_ids: CallIds,
+}
+
+/// What it says of two hooks of one turn that they give one id for their call.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CallIds {
+    /// They tell of one call, however often and in whatever order the host's hooks tell of it, so
+    /// that a call that begins again is no other.
+    OneCall,
+    /// The host tells of each start once, and may give the id of a call to another after it.
+    MayRecur,
 }
 
 /// The tokens of one model request, each counter only where the host reports it.

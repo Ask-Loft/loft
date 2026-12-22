@@ -3,7 +3,7 @@
 //! the Agents Window and the Terminal UI each send them, aliases included.
 
 pub mod activity;
-mod answers;
+pub mod answers;
 pub mod callers;
 #[cfg(target_os = "macos")]
 mod contract;
@@ -12,7 +12,7 @@ pub mod guards;
 #[cfg(unix)]
 mod guide;
 pub mod native;
-mod privacy;
+pub mod privacy;
 #[cfg(unix)]
 mod skill;
 mod startup;
@@ -23,6 +23,7 @@ mod workspace;
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::Write as _;
+use std::net::TcpListener;
 use std::path::PathBuf;
 #[cfg(unix)]
 use std::process::Command;
@@ -188,7 +189,7 @@ pub fn begun(client: native::Client) -> Yard {
 /// A file of the specification, one of the code, and the commit of both that the guards refuse.
 pub const SPEC: &str = "spec/shelf.yaml";
 pub const CODE: &str = "src/lib.rs";
-const COMMIT: &str = "git commit -m both";
+pub const COMMIT: &str = "git commit -m both";
 
 /// `yard` with a next commit that holds `spec/` and code, which a guard refuses.
 pub fn refusing(mut yard: Yard) -> Yard {
@@ -199,11 +200,57 @@ pub fn refusing(mut yard: Yard) -> Yard {
 /// A repository at the guards' `level` whose next commit holds `spec/` and code, with the working
 /// stage of `client`'s session `s2`, which has started, whose person stopped the page server.
 fn staged(client: native::Client, level: &str) -> Yard {
-    let mut yard = refusing(begun(client));
+    staged_in(begun(client), client.host(), level)
+}
+
+/// `yard` at the guards' `level` with a next commit that holds `spec/` and code, and the working stage
+/// of session `s2` of `host`.
+pub fn staged_in(yard: Yard, host: &str, level: &str) -> Yard {
+    let mut yard = refusing(yard);
     yard.git = yard.git.with_config("loft.guards", level);
-    let written = yard.write("s2", ASK, &["--host", client.host()]);
+    let written = yard.write("s2", ASK, &["--host", host]);
     assert_eq!(written["outcome"], "written", "{written}");
     yard
+}
+
+/// Names `yard` a page server that takes a connection and says nothing, for as long as what this gives
+/// is held.
+pub fn silent_server(yard: &Yard) -> (TcpListener, lock::Locked) {
+    let silent = TcpListener::bind("127.0.0.1:0").unwrap();
+    name_server(yard, silent.local_addr().unwrap().port());
+    let home = yard.scratch.home().join(".yard");
+    let mut server = yard.home_file("server.json");
+    server["instance"] = json!("an-instance");
+    fs::write(home.join("server.json"), server.to_string()).unwrap();
+    fs::write(home.join("token"), "a-token").unwrap();
+    let held = lock::lock(&home.join("server.lock")).unwrap();
+    (silent, held)
+}
+
+/// Runs the hook of any provider, which the arguments `command` run, on each of `hooks` at once, and
+/// gives what each run printed, every one having succeeded.
+pub fn together(command: &[&str], yard: &Yard, hooks: &[Value]) -> Vec<Output> {
+    // Each command installs the git simulator again, which the page server reads as it takes an event:
+    // every one is made ready before the first runs.
+    let ready: Vec<_> = (hooks.iter().enumerate())
+        .map(|(at, hook)| {
+            let path = yard.scratch.home().join(format!("hook-{at}.json"));
+            fs::write(&path, hook.to_string()).unwrap();
+            let mut ready = yard.scratch.command(Some(&yard.git), &yard.clock);
+            ready.arg("yard").args(command).arg("--input").arg(path);
+            ready.stdout(Stdio::piped()).stderr(Stdio::piped());
+            ready
+        })
+        .collect();
+    let running: Vec<_> = (ready.into_iter())
+        .map(|mut command| command.spawn().unwrap())
+        .collect();
+    let ended = running.into_iter().map(|child| {
+        let output = child.wait_with_output().unwrap();
+        assert!(output.status.success(), "{}", stderr(&output));
+        output
+    });
+    ended.collect()
 }
 
 /// Runs `hook` while another write holds Yard Log, whose lock it gives beside the running hook.
@@ -219,6 +266,16 @@ pub fn together_beside_a_write<const N: usize>(
     branch: &str,
     hooks: [&Value; N],
 ) -> (lock::Locked, [Child; N]) {
+    together_beside_a_write_by(&HOOK, yard, branch, hooks)
+}
+
+/// [`together_beside_a_write`] for any provider, whose hook the arguments `command` run.
+pub fn together_beside_a_write_by<const N: usize>(
+    command: &[&str],
+    yard: &Yard,
+    branch: &str,
+    hooks: [&Value; N],
+) -> (lock::Locked, [Child; N]) {
     let locks = yard.scratch.0.join(".git/yard");
     let log = locks.join(format!("{}.lock", branch.replace('/', "%2F")));
     assert!(log.exists(), "{:?}", snapshot(&locks).keys());
@@ -228,7 +285,7 @@ pub fn together_beside_a_write<const N: usize>(
         number += 1;
         let path = yard.scratch.home().join(format!("hook-{number}.json"));
         fs::write(&path, hook.to_string()).unwrap();
-        yard.spawn(&[&HOOK[..], &["--input", path.to_str().unwrap()]].concat())
+        yard.spawn(&[command, &["--input", path.to_str().unwrap()]].concat())
     });
     (held, running)
 }
@@ -244,7 +301,7 @@ pub fn state(yard: &Yard, host: &str, session: &str) -> Value {
         .map_or(Value::Null, |bytes| serde_json::from_slice(&bytes).unwrap())
 }
 
-fn state_path(yard: &Yard, host: &str, session: &str) -> PathBuf {
+pub fn state_path(yard: &Yard, host: &str, session: &str) -> PathBuf {
     let home = yard.scratch.home().join(".yard");
     home.join(host).join(session).join("state.json")
 }
@@ -286,6 +343,16 @@ pub fn kept(yard: &Yard) -> [BTreeMap<String, Vec<u8>>; 2] {
         BTreeMap::new()
     };
     [machine, snapshot(&yard.scratch.0)]
+}
+
+/// Asserts that nothing Yard keeps holds any of the `private` words.
+pub fn keeps_none_of(yard: &Yard, private: &[&str]) {
+    for (path, held) in kept(yard).into_iter().flatten() {
+        let held = String::from_utf8_lossy(&held);
+        for private in private {
+            assert!(!held.contains(private), "{path}: {held}");
+        }
+    }
 }
 
 /// Runs `check` on a repository with Yard Log open and a page server named, where a read of Yard

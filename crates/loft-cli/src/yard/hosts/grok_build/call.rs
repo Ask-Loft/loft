@@ -7,23 +7,13 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use super::fields::{Fields, Result, id, one, text};
-use crate::yard::hosts::translator::{Code, Ended, Files, Tool, Work};
+use crate::yard::hosts::native::fields::{Fields, Result, text};
+use crate::yard::hosts::native::report::{Call, Moved, input, tool};
+use crate::yard::hosts::translator::{Code, Ended, Files, Work};
 use crate::yard::working_tree::real;
-
-/// The most characters of a tool's name.
-const NAME: usize = 128;
 
 /// How the Terminal UI ends the text it cuts out of a tool's input.
 const CUT: &str = "[truncated]";
-
-/// How far an event has moved its call.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Moved {
-    Begins,
-    Ran,
-    Failed,
-}
 
 /// What a tool of either client does, of those a guard judges or whose reads are classified.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -43,50 +33,33 @@ fn kind(name: &str) -> Option<Kind> {
     }
 }
 
-pub struct Call<'a> {
-    pub tool: Tool<'a>,
-    pub work: Work,
-    pub ended: Ended,
-}
-
-impl<'a> Call<'a> {
-    /// The call `hook` names, which `moved` tells of, `from` its workspace's root and the
-    /// directory the session works in, where they are certain.
-    pub fn read(hook: &'a Fields, from: Option<(&Path, &Path)>, moved: Moved) -> Result<Self> {
-        let name = one(hook, ["tool_name", "toolName"], "the hook names two tools")?;
-        let name = text(name, "the hook names no valid tool")?.filter(|name| is_name(name));
-        let call = one(
-            hook,
-            ["tool_use_id", "toolUseId"],
-            "the hook names two calls",
-        )?;
-        text(call, "the hook names no valid call")?;
-        let input = one(
-            hook,
-            ["tool_input", "toolInput"],
-            "the hook gives two inputs",
-        )?;
-        let input = Input {
-            fields: input.and_then(Value::as_object),
-            cut: hook.get("toolInputTruncated") == Some(&Value::Bool(true)),
-        };
-        let kind = name.and_then(kind);
-        let work = match kind {
-            Some(kind) => work(kind, &input, &directory(hook, kind, &input, from)?)?,
-            None => Work::Other,
-        };
-        let shell = kind == Some(Kind::Shell);
-        let code = code(hook, shell);
-        Ok(Self {
-            tool: Tool::new(name, call.and_then(id)),
-            work,
-            ended: Ended {
-                failed: failed(hook, code, moved),
-                shell,
-                exit: exit(code, moved).filter(|_| !in_background(&input)),
-            },
-        })
-    }
+/// The call `hook` names, which `moved` tells of, `from` its workspace's root and the directory the
+/// session works in, where they are certain.
+pub fn read<'a>(hook: &'a Fields, from: Option<(&Path, &Path)>, moved: Moved) -> Result<Call<'a>> {
+    let tool = tool(hook)?;
+    let input = input(hook)?;
+    let input = Input {
+        fields: input.and_then(Value::as_object),
+        cut: hook.get("toolInputTruncated") == Some(&Value::Bool(true)),
+    };
+    let kind = tool.name().and_then(kind);
+    let work = match kind {
+        Some(kind) => work(kind, &input, &directory(hook, kind, &input, from)?)?,
+        None => Work::Other,
+    };
+    let shell = kind == Some(Kind::Shell);
+    let code = code(hook, shell);
+    // The Agents Window supplies no code of a command that failed.
+    let exit = moved.exit(code).filter(|_| !in_background(&input));
+    Ok(Call {
+        tool,
+        work,
+        ended: Ended {
+            failed: failed(hook, code, moved),
+            shell,
+            exit,
+        },
+    })
 }
 
 /// A tool's input, as far as the hook gives it.
@@ -106,11 +79,6 @@ impl<'a> Input<'a> {
         let text = value.as_str().filter(|text| !text.trim().is_empty())?;
         (!self.cut || !text.ends_with(CUT)).then_some(text)
     }
-}
-
-/// Whether `name` can name a tool, as `MCP:search` does: an activity keeps it as it is.
-fn is_name(name: &str) -> bool {
-    !name.is_empty() && name.len() <= NAME && name.bytes().all(|byte| byte.is_ascii_graphic())
 }
 
 /// The directory a call runs in, by its real path as far as it exists: the one the hook gives
@@ -194,18 +162,6 @@ fn failed(hook: &Fields, code: Code, moved: Moved) -> Option<bool> {
         // The Agents Window tells of a call that failed by another event.
         Code::Unsaid => hook.contains_key("tool_output").then_some(false),
     }
-}
-
-/// The exit code a shell call that is over ended with, where its `code` is clear: not a 0 of a call
-/// that failed. The Agents Window supplies none of a command that failed.
-fn exit(code: Code, moved: Moved) -> Option<i64> {
-    let code = code.plain()?;
-    let fits = match moved {
-        Moved::Begins => false,
-        Moved::Ran => true,
-        Moved::Failed => code != 0,
-    };
-    fits.then_some(code)
 }
 
 /// The exit code that a hook of a `shell` call holds, the one thing read of its results, some of

@@ -7,14 +7,14 @@ use serde_json::{Value, json};
 use software_plant::GitScenario;
 
 use super::{
-    HOST, SHELL_SESSION, but, context, context_at, open, prompt, reply, root, run_under, start,
-    stopped,
+    HOST, SHELL_SESSION, but, context, context_at, kept_beside_activity, open, prompt, reply, root,
+    run_under, start, stopped,
 };
 use crate::common::served::free_port;
 use crate::common::stderr;
 use crate::common::yard::{ASK, BRANCH, Yard, block, document};
 use crate::yard::grok_build::delivery::Started;
-use crate::yard::grok_build::{kept, readers};
+use crate::yard::grok_build::readers;
 
 /// The start of `session` from `source`.
 fn from(yard: &Yard, session: &str, source: &str) -> Value {
@@ -135,10 +135,10 @@ fn a_briefing_that_cannot_be_had_is_a_fixed_notice_with_nothing_of_why() {
 }
 
 #[test]
-fn an_ordinary_prompt_of_a_served_session_is_answered_with_nothing_and_changes_nothing() {
+fn an_ordinary_prompt_of_a_served_session_is_answered_with_nothing_and_marks_nothing_read() {
     let yard = open();
     context(&yard, &start(&yard, "s2"));
-    let before = kept(&yard);
+    let before = kept_beside_activity(&yard);
     for words in ["Go on", "", "Tell me about it.\nUse Yard"] {
         assert_eq!(
             reply(&yard, &prompt(&yard, "s2", words)),
@@ -146,7 +146,7 @@ fn an_ordinary_prompt_of_a_served_session_is_answered_with_nothing_and_changes_n
             "{words:?}"
         );
     }
-    assert_eq!(kept(&yard), before);
+    assert_eq!(kept_beside_activity(&yard), before);
 }
 
 #[test]

@@ -112,8 +112,8 @@ fn no_native_or_json_output_and_no_record_holds_the_hook_s_transcript_prompt_too
 /// a reader opens it, so that not even a read whose text is thrown away goes unseen, and a reader
 /// it lets through gets a line and then the end of the file, so that none is left waiting.
 #[cfg(unix)]
-struct Watched {
-    path: PathBuf,
+pub struct Watched {
+    pub path: PathBuf,
     done: Arc<AtomicBool>,
     writer: JoinHandle<bool>,
 }
@@ -134,7 +134,7 @@ fn feed(path: &Path, done: &AtomicBool) -> bool {
 
 #[cfg(unix)]
 impl Watched {
-    fn at(path: PathBuf) -> Self {
+    pub fn at(path: PathBuf) -> Self {
         let made = std::process::Command::new("mkfifo").arg(&path).status();
         assert!(made.unwrap().success());
         let done = Arc::new(AtomicBool::new(false));
@@ -144,7 +144,7 @@ impl Watched {
     }
 
     /// Whether the pipe was opened to read before now.
-    fn was_read(self) -> bool {
+    pub fn was_read(self) -> bool {
         self.done.store(true, Ordering::SeqCst);
         // Opened both ways, a pipe waits for no other end and lets its writer go.
         let mut both = fs::OpenOptions::new();

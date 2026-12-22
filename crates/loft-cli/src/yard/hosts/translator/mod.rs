@@ -26,7 +26,7 @@ pub use judgment::{Prepared, Translated, prepare};
 pub use observation::{
     Actor, Ended, Files, Invalid, Moment, Observation, Scene, Service, Tool, Work,
 };
-pub use provider::{Counters, Provider, event};
+pub use provider::{CallIds, Counters, Provider, event};
 
 use std::path::Path;
 
