@@ -29420,7 +29420,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/project/skill/yard.rs"
         name: "the_embedded_yard_source_lists_every_file_of_the_source_and_composes_for_each_host"
-        body: 282aa582dbd58be47855bf69b1b1dbd011f287c71d79ccdf5822c31812aa8465
+        body: 37376c52e49a365d22e57c23f7eaf80b10687ebd9fff5e03bf63fb5c1e3a9598
       - file: "crates/loft-cli/src/project/skill/yard.rs"
         name: "a_yard_skill_md_is_the_shared_workflow_a_blank_line_and_its_host_adaptation"
         body: 343634ba36b4600dd3e263352d585291ed2fbafcb8446dc565374e0ba816d08e
@@ -54752,7 +54752,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
         name: "the_assembly_skill_lists_for_each_gate_s_block_its_gate_its_text_and_what_stands_before_it_is_sent"
-        body: f8b47a2bb094367ae905168e2589aafb0aa4eee2c2a74bf9077477f63fe5e58b
+        body: af8d0dae4043f0ef8ec7b45febe5d248c1bb5c69ad1604a47c70db193bbca9cf
   - node: 01a278f2-4c35-7293-b39e-09c3058dc09c
     reviewed: 66faac45111adc2f73e0caf4bf3e7b952d497626fce204d9c97a6a618ac3290f
     tests:
@@ -54894,6 +54894,150 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_s_description_names_a_repository_that_uses_loft"
         body: 34c455bba06d7f31c35439ec922d63975ae39316b9ad84a68628be635c31322a
+  - node: 01a298c6-b80d-72be-b5a4-7a1cc5336084
+    reviewed: 85a29032db2596d3bd93c57db1794f19a8226a740b58ac7cec995c4c71598ead
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_tells_the_agent_to_size_the_work_at_order_from_the_reach_it_estimates"
+        body: 530a1ae0581fb746e9f75ba817f558252cf594e0ba3155a605f4e2cdc3dc0504
+  - node: 01a298c6-b80d-72be-b5a4-7a1d5b006218
+    reviewed: cc55da0410537a1a9f356dbc3023fdb056ff46b20fdd6ef1f12f14815dc96fa5
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_says_the_person_approves_or_changes_the_split_with_the_intent"
+        body: 7df7031dcf7f1c6ae409416354342629bc68828e084b3f17f30e5a93bede8fd3
+  - node: 01a298c6-b80d-72be-b5a4-7a1e091c6d38
+    reviewed: 5f32dccf574b892c22f9addb6b8e7663c025639d028ee5ab4c6bcdeef3ebd420
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_tells_the_agent_to_split_work_of_any_size_where_the_person_asks"
+        body: 8ab465bf8c184ac0646b4a18310549e9adb7d380093586204bfd64cadd384f02
+  - node: 01a298d5-86f0-75c5-89ca-82a13977d867
+    reviewed: cc66c388a804ecee0ec40d36e00d2ae36386b7588fac6a3a357bfd403714473e
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_says_a_sub_assembly_is_not_split_again"
+        body: 777f7c0d480c06083922d6d66ef0f7e82c46c01b742ccb91031e8d11bcfc283d
+  - node: 01a29923-4181-7464-a0ee-fb29bfef8419
+    reviewed: c5c33ba2a816de9de2690f95511ba89caff0e14ad4c467ca3fb2959bb2e3c394
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_tells_the_agent_to_give_each_sub_assembly_aims_its_own_tests_prove"
+        body: 7a92849da86d629c28e0bf9d8f5deaa442dddfb2c2f6613bdfa28d40438330e4
+  - node: 01a29923-4181-7464-a0ee-fb2a9d9ab4d3
+    reviewed: c9ba1324e6b7bfdac2e2a1e00a61b60ad4b40fd37961922f4474294a76e596cf
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_tells_the_agent_to_split_by_what_the_feature_does_and_not_by_layers"
+        body: a5363968cd4c1500d4236e594bade6fa0b66087640c1ee6848e0e7f58227321a
+  - node: 01a29923-4181-7464-a0ee-fb2b8c7c90aa
+    reviewed: be0495bce0ae334b5ba7f7089eef6daa3bd9b90a92742e2d28c29a8500a1d7ad
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_tells_the_agent_to_state_in_hidden_by_how_each_part_is_kept_from_the_users"
+        body: fa3c4e1efa0fc6183a0e3b46e106054582ea6f5e76c0ef491b1fb76d6a36502b
+  - node: 01a29923-4181-7464-a0ee-fb2c692f21cb
+    reviewed: b439387ea194a20d446186485ed4b82641d8b5bcd68806a9f83156c15193487e
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_tells_the_agent_to_prove_a_part_is_kept_from_the_users_and_reach_it_as_they_will"
+        body: 36d827db81524ec3c2767ae5cf587f536ff6b81c48571c5b3f03a7ab327f9b94
+  - node: 01a29923-4181-7464-a0ee-fb2d47a885b2
+    reviewed: 6493b966e4129087c7800ecae8f502dbaa0743dd3c8f807896d762882d452929
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_tells_the_agent_to_plan_the_main_s_own_task_that_makes_the_feature_available_last"
+        body: f1691399d972c6e37c104a92e0026cda232d7a58d0feb96f83abe7b640c437ae
+  - node: 01a298c6-b80d-72be-b5a4-7a206909dd25
+    reviewed: e7501cc1d67cf015d5eb0af93d098348dd70ff9d8bb97797e06c3fb83198d1f1
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_tells_the_agent_to_cut_a_sub_assembly_s_branch_from_the_main_s_base"
+        body: b40e865ed7e1f0de45683e44de7564802746b99b166e5798c326d17a25053153
+  - node: 01a298c6-b80d-72be-b5a4-7a218eea12a1
+    reviewed: 5c6a88bc4b42b1edcf178cf77ebf8a8ccea9d1114d57738f28eb6dc57bccbc68
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_tells_the_agent_to_start_a_sub_assembly_naming_the_main_s_branch_and_task"
+        body: c4f9435d920754c4f7f06e16c45caa483be457505de5da1b4245006864a1e731
+  - node: 01a298c6-b80d-72be-b5a4-7a225ae9643a
+    reviewed: 574728d224be429de0168380c511b4f34637e154a1601a5fe805bf1bee6ffed2
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_tells_the_agent_to_hand_each_sub_assembly_to_a_session_or_name_its_worktree"
+        body: 5db4c3c31601485bbb58c9817fc469af40b3b08fbacdcebd1cc96f66d26024a6
+  - node: 01a298c6-b80d-72be-b5a4-7a23344fcfa5
+    reviewed: 7869105b567d0bd2fdf67220f6abae9f34ef843a42d0534a72b546b672338b07
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_tells_the_main_s_agent_to_check_each_pull_request_and_record_a_merge_left_unrecorded"
+        body: b065b3a8127b088e6913776f266bb94f3c6a637ef7c516f0b8487033fac8202f
+  - node: 01a298d5-86f0-75c5-89ca-82a351aef4d0
+    reviewed: 124cd6b34bcf950a26d746c80955a52a4c24f050920876d7ec3aea8ca0f7ecff
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_says_qa_s_proof_of_a_main_covers_its_whole_approved_spec_diff"
+        body: 0fbadd2b22e1e3b01e78a9edd513a4ee3f50f226e118e91f124ecedc2f7ba4f8
+  - node: 01a29923-4181-7464-a0ee-fb2e30ecdd0b
+    reviewed: b7e321d0406f2948674d5e2c5659d4826f019d36b7d0de6ff80736ba45e747cf
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_says_the_main_s_qa_proves_the_feature_as_the_users_meet_it"
+        body: f8d4c238ed18cd0c9e0ee229fd348b0c39e92a85094369a232747fd0326a2400
+  - node: 01a298c6-b80d-72be-b5a4-7a25f022b5ae
+    reviewed: 4965de2b7f51206a5339f2e17707dca195c6d30701f3a92697d92879c3a1c3f0
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_says_a_sub_assembly_s_intent_is_the_main_s_with_its_aims"
+        body: 6ad841b98a24415d492a94bdbe7ca3f86c8ab9cfa2f9a0be97ab5893f6e80cda
+  - node: 01a298c6-b80d-72be-b5a4-7a2635336312
+    reviewed: 2c7a4c716a2788b0595714ab4a6501a4a1c702c3c5ec7cdc13f087dfed488507
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_tells_a_sub_assembly_to_take_its_part_from_the_brief_and_send_no_approval"
+        body: 6ee5e022b051c3b22e8dcc03a6320208a9e633f6df4ab04898da8461f5b34b13
+  - node: 01a298c6-b80d-72be-b5a4-7a27a52dea30
+    reviewed: b43624a36807af05478e4bc8254e8c62345e1e56a62487196a3a69e0f78b28f5
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_says_a_part_that_needs_a_change_goes_through_the_main_s_specify"
+        body: 4397d956981017a05e7004188df9aeb4a0549af31080db16d44c4a2323931ab0
+  - node: 01a298d5-86f0-75c5-89ca-82a4909d3121
+    reviewed: b0635415025303811bff61899829b4ae829a027d36d224073955005f7e8da25c
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/base.rs"
+        name: "the_assembly_skill_tells_the_agent_to_fetch_the_base_as_each_station_starts_and_each_task_ends"
+        body: aa43105b2e691908478fffceb9a730e5e5f91da2ba824e45b6b2353b04ed5979
+  - node: 01a298d5-86f0-75c5-89ca-82a5ecb27952
+    reviewed: bb3b0e609898f536543f483594ef1d0968ac5a8cc5a845e46116ebd3ce697910
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/base.rs"
+        name: "the_assembly_skill_tells_the_agent_to_rebase_onto_a_moved_base_at_order_before_the_intent"
+        body: 65f19cc998706888927b0571cdf5d2e73666ef67b4ab695efad834a298891ae3
+  - node: 01a298c6-b80d-72be-b5a4-7a29d051deb5
+    reviewed: f663116112f058f11b3b2ba4d1e95359662b56fa9182335e5f4a0ea162ec59ac
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/base.rs"
+        name: "the_assembly_skill_tells_the_agent_never_to_rebase_while_a_task_is_active"
+        body: d733fcd6275f046ae8b86455fa396dfded1ccb2d8b74a9e57c5411b6f03f55df
+  - node: 01a298c6-b80d-72be-b5a4-7a2adcb030ca
+    reviewed: c9c846aab2e731962b1a900d51f51515fa9cae9969ae055e5760d9d3f0cae120
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/base.rs"
+        name: "the_assembly_skill_tells_the_agent_to_ask_at_specify_qa_and_ship_where_the_move_touches_the_assembly"
+        body: 84aaffd4e3790405f4756e609223cba80d8eedce0345dddb8fc06e062b0bbe28
+  - node: 01a298c6-b80d-72be-b5a4-7a2be44b40f6
+    reviewed: 7adf5991e09cafcb4ef786f286125679a5c768ef9522a5cc696e283717d52d24
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/base.rs"
+        name: "the_assembly_skill_tells_the_agent_to_ask_where_a_rebase_changes_what_was_agreed"
+        body: a3acd48a78926ddf878bd56e07dc916e3236d38266378f7b24c3987d4ef9ff66
+  - node: 01a298c6-b80d-72be-b5a4-7a2d4188ff6f
+    reviewed: d46f7c350ac225111eeca5d67a9e2f77c9040b2303f15eff0bcee1af0aac952e
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_tells_the_agent_to_ship_a_main_by_pull_request_where_its_branch_holds_a_commit"
+        body: bf73e0e3fb7680bfbe7b566e1c31dc33244156252f90498ce039b5c526fff690
   - node: 01a1646f-546d-7042-befd-ea352a11cc41
     reviewed: dfff3712569ee5acbd91eb8568e09a5d008e81f0cc1694a7c5838530827e3236
     tests:
@@ -58954,8 +59098,8 @@ links:
     reviewed: a09e027ea7b1cb42a9acf969e0fae9f9d48ab946b079d4729db61e7f70bd54dc
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
-        name: "the_assembly_skill_is_one_skill_md_of_at_most_500_lines_holding_its_name_and_description"
-        body: d7086331bba45482f7c16d477c1996bbee04856461223f463f349ad158aec527
+        name: "the_assembly_skill_is_one_skill_md_of_at_most_500_lines_beside_the_references_it_links"
+        body: 433a3576265a578eedb9f1cf1ee12f73a0bcab5a77a5ab8d024381d10252acbd
   - node: 01a13a90-3554-7631-bb13-097fbc9045c0
     reviewed: d19c4c4c65c66c63aa3f6842f3814dcf78f6005a4c629d83662b923612d96f62
     tests:
