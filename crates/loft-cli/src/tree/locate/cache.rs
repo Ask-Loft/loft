@@ -76,9 +76,10 @@ fn prefetch(
         results
     };
     thread::scope(|scope| {
-        let starts = (1..workers).map(|_| {
+        let starts = (1..workers).map(|n| {
             // Canonical token traversal and script modifier chains recurse with syntax depth.
             thread::Builder::new()
+                .name(format!("locate-{n}"))
                 .stack_size(8 * 1024 * 1024)
                 .spawn_scoped(scope, work)
         });
