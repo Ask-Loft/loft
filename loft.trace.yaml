@@ -45266,7 +45266,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
         name: "a_second_recorder_records_once_the_one_holding_the_lock_frees_it"
-        body: d873d64ed2dd6f634cd954844b80688aa35fa598b2940365818e903e59235882
+        body: 9d9f29a50d3ef65c7f820f9a9068cb211c709eab8f23f282afe724ad70b4b670
   - node: 01a23c23-d4bd-71f3-b382-479c8f7a5364
     reviewed: 1c4a2c93d56ff60f9310f6d2e41ecc9af52d10de1256148eaea65751f6bf26f1
     tests:
@@ -45290,10 +45290,10 @@ links:
         body: 241983f3856c4650b967112c0076f58ccb275454b1d627dbb9872fe7e09155bb
       - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
         name: "a_recorder_waits_when_nothing_listens_on_a_legacy_servers_port"
-        body: 6ba0cab7504f13c081bfa71edcd745d35815133f854757e705bdb9073249a146
+        body: 5a3e5959cb567664bd6ee1ca1fa4c85774107312990f1a90df61d495bfccd3b0
       - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
         name: "a_recorder_waits_out_the_lock_after_the_page_server_stops_listening"
-        body: 2e5331e67f2521acb2d8c8664980d93aa967839a9c6f35a30e18761f4842e691
+        body: ecec80ea5024b9435ca9dfe2961fca0c1b9d3b1e87128628c481b9ae2333ae94
   - node: 01a23c06-5aae-7458-92c1-3c0285523597
     reviewed: 2ac09f39a3b663e6b1518a6658ea4e46d6fe11e370b7d09ff7b488c5ff348a60
     tests:

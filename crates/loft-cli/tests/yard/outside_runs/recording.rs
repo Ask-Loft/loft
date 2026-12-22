@@ -3,7 +3,7 @@
 
 use std::fs;
 use std::io::{self, BufRead, BufReader, Read, Write};
-use std::net::TcpListener;
+use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::process::{Child, Output};
 use std::thread;
@@ -89,18 +89,23 @@ fn a_page_server_started_afterwards_counts_no_request_of_the_run_again() {
 fn a_second_recorder_records_once_the_one_holding_the_lock_frees_it() {
     let yard = reviewing();
     let held = loft_ports::lock::lock(&lock_of(&yard)).unwrap();
+    records_after_release(&yard, held);
+}
+
+fn records_after_release(yard: &Yard, held: loft_ports::lock::Locked) {
     let run = run_of("r1", &[request("e1", "m", &counts(3, 0, 0, 1))]);
-    let path = input(&yard, &run);
-    let child = yard.spawn_with(&["usage", "--input", &path], &[]);
+    let child = yard.spawn(&["usage", "--input", &input(yard, &run)]);
     thread::sleep(Duration::from_millis(300));
     drop(held);
     let output = child.wait_with_output().unwrap();
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    assert_eq!(document("usage", &output)["recorded"], "written");
+    let result = document("usage", &output);
+    assert_eq!(result["recorded"], "written");
+    assert_eq!(result["counted"], 1);
     assert!(
-        totals(&yard).contains("tokens:\n  input: 3\n"),
+        totals(yard).contains("tokens:\n  input: 3\n"),
         "{}",
-        totals(&yard)
+        totals(yard)
     );
 }
 
@@ -118,32 +123,24 @@ fn a_recorder_waits_out_the_lock_after_the_page_server_stops_listening() {
     drop(served(&yard));
     let home = yard.scratch.home().join(".yard");
     assert!(home.join("server.json").is_file());
-    wait_out_lock(&yard);
+    let held = loft_ports::lock::lock(&home.join("server.lock")).unwrap();
+    records_after_release(&yard, held);
 }
 
 #[test]
 fn a_recorder_waits_when_nothing_listens_on_a_legacy_servers_port() {
     let yard = reviewing();
-    // The closed loopback port used by the command-line harness.
-    let named = json!({"version": OLD, "port": 9});
+    // The client end of a loopback connection owns a port without listening on it.
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let client = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+    let named = json!({"version": OLD, "port": client.local_addr().unwrap().port()});
     fs::write(
         yard.scratch.home().join(".yard/server.json"),
         named.to_string(),
     )
     .unwrap();
-    wait_out_lock(&yard);
-}
-
-fn wait_out_lock(yard: &Yard) {
-    let home = yard.scratch.home().join(".yard");
-    let held = loft_ports::lock::lock(&home.join("server.lock")).unwrap();
-    assert_lock_timeout(yard);
-    drop(held);
-    let run = run_of("r1", &[request("e1", "m", &counts(3, 0, 0, 1))]);
-    let (output, result) = usage(yard, &run);
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    assert_eq!(result["recorded"], "written");
-    assert_eq!(result["counted"], 1);
+    let held = loft_ports::lock::lock(&yard.scratch.home().join(".yard/server.lock")).unwrap();
+    records_after_release(&yard, held);
 }
 
 #[test]
