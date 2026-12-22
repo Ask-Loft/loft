@@ -1,0 +1,90 @@
+key: 01a2377e-15ef-72f6-a525-6ccd0179c396
+slug: ship-an-assembly
+name: "Ship an Assembly"
+body: |
+  The agent sends the ship request as the `approval` that serves the gate ship approved. It names what approving it does: the agent pushes the branch and opens a pull request into the base branch, with the commits it holds. Yard Client pushes nothing and merges nothing, and `loft` reaches no forge: the agent does the git work and reads the pull request with the forge's own command line, such as `gh`. The merge happens wherever the repository merges, through its own review.
+
+  An Assembly is shipped once its pull request is merged. Yard Client learns of the merge in one of two ways. The base branch holds its Yard Log, which works where `.yard/` is committed, after a squash merge too. Or the agent records the merge, which covers a repository that ignores `.yard/`. A publish of the specification is recorded when it happens, often later and at a release, and its absence does not hold the Assembly back.
+tags:
+  - yard-command
+  - needs-repository
+  - git
+realizes:
+  - 01a12ff0-f5e5-7095-8fa8-24b80bc83d86
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71b305365c69
+requirements:
+  - key: 01a23be9-04b6-7011-83c3-f7fdf3a3550f
+    statement:
+      form: event_driven
+      when: "an agent records the pull request of an Assembly's ship request"
+      system: "`loft yard assembly pr`"
+      shall: "keep with the ship request the pull request's address, its number, its state, which is `open`, `closed` or `merged`, and the commit pushed."
+    criteria:
+      - key: 01a278f2-4c35-7293-b39e-09a28797f0a8
+        name: "A state given in capitals, as a forge's command line prints it, is kept in lower case and means the same."
+      - key: 01a278f2-4c35-7293-b39e-09a3755aa165
+        name: "A pull request recorded with any other state is refused, naming the three."
+      - key: 01a23be9-04b6-7011-83c3-f7feb2a00941
+        name: "A read of the Assembly gives its pull request's address, number and state."
+      - key: 01a23be9-04b6-7011-83c3-f7ffcd1c9c48
+        name: "A later record of the same pull request replaces its state, and the earlier states stay in Yard Log's history."
+      - key: 01a23be9-04b6-7011-83c3-f800c6a66e8c
+        name: "A pull request recorded for an Assembly whose gate ship approved has not passed is refused."
+  - key: 01a278f2-4c35-7293-b39e-09a4521326af
+    statement:
+      form: unwanted
+      if: "an agent records a pull request without what its state needs"
+      system: "`loft yard assembly pr`"
+      shall: "refuse the record and name what is missing."
+    criteria:
+      - key: 01a278f2-4c35-7293-b39e-09a55bd50b3b
+        name: "A pull request with a blank address is refused."
+      - key: 01a278f2-4c35-7293-b39e-09a61b35492c
+        name: "A pull request with the number 0 is refused."
+      - key: 01a278f2-4c35-7293-b39e-09a71e2ea997
+        name: "An open pull request with no pushed commit is refused."
+      - key: 01a278f2-4c35-7293-b39e-09a86c85f4b1
+        name: "A merged pull request with no merge commit is refused."
+      - key: 01a278f2-4c35-7293-b39e-09a9ad1d96a2
+        name: "No file is changed."
+  - key: 01a23be9-04b6-7011-83c3-f8015660a50e
+    statement:
+      form: state_driven
+      while: "the base branch holds Yard Log of an Assembly that is not dropped"
+      system: "Yard Client"
+      shall: "read the Assembly as shipped."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f802f6a06cc8
+        name: "An Assembly whose Yard Log the tip of the base branch holds reads as shipped, whether or not a publish was recorded."
+      - key: 01a23be9-04b6-7011-83c3-f80377f91001
+        name: "An Assembly whose Yard Log the base branch does not hold, and whose merge is not recorded, stays at its station, whatever its pull request's state."
+  - key: 01a23be9-04b6-7011-83c3-f80412c41d99
+    statement:
+      form: event_driven
+      when: "an agent records an Assembly's pull request as merged, with the merge commit"
+      system: "`loft yard assembly pr`"
+      shall: "record the merge and close the Assembly's Yard Log as shipped."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f805b66efc02
+        name: "The merge records its commit, when it was merged, and that the agent learned of it from the forge."
+      - key: 01a23be9-04b6-7011-83c3-f80677d3afb4
+        name: "A shipped Assembly is at no station, and every gate of it reads as passed."
+  - key: 01a23be9-04b6-7011-83c3-f80756d43460
+    statement:
+      form: event_driven
+      when: "a publish after the merge is recorded in a shipped Assembly's Yard Log"
+      system: "Yard Client"
+      shall: "read the Assembly as shipped and published, with the labels the publish gave."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f8083b760476
+        name: "A shipped Assembly with no recorded publish reads as shipped and not yet published."
+  - key: 01a23be9-04b6-7011-83c3-f8098fcf5638
+    statement:
+      form: unwanted
+      if: "an agent writes to a shipped Assembly anything but the record of its merge or of its publish"
+      system: "`loft yard write`"
+      shall: "refuse the batch and say that the Assembly is shipped."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f80a281fd3e4
+        name: "No file is changed."

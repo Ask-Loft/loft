@@ -1,0 +1,50 @@
+key: 01a23be9-04b6-7011-83c3-f7ddd15ca8f9
+slug: record-who-took-each-decision
+name: "Record who took each decision"
+body: "A decision of an Assembly says who took it. A person takes a decision by answering a question, on the page or in the chat. The agent takes one alone when it chooses without asking, such as between two designs or two libraries, or how a test is shaped. The page and the sums keep the two apart, so an Assembly shows how much the agent decided alone. Like a task, a decision names the spec nodes it bears on."
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71a94f0aa021
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+requirements:
+  - key: 01a23be9-04b6-7011-83c3-f7dee9c9e601
+    statement:
+      form: ubiquitous
+      system: "A `decision` block of an Assembly"
+      shall: "hold who took it: `person`, with the person, or `agent`, with the agent and the model it ran on."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f7df0d91426b
+        name: "A decision that names the question it settles was taken by the person who answered the question."
+      - key: 01a23be9-04b6-7011-83c3-f7e03370cfe0
+        name: "A decision written as the agent's records the agent that wrote it and the model its session's events last gave for that agent."
+      - key: 01a23be9-04b6-7011-83c3-f7e14d64f82a
+        name: "A decision written as a person's that names no question records the person behind the writing session, by git's `user.name` and `user.email`."
+      - key: 01a23be9-04b6-7011-83c3-f7e20690d489
+        name: "A decision of an Assembly written without saying who took it is refused."
+      - key: 01a23be9-04b6-7011-83c3-f7e31e92f629
+        name: "A decision of a plain Yard Log may say who took it, and reads as before where it does not."
+  - key: 01a23be9-04b6-7011-83c3-f7e4372dd2dd
+    statement:
+      form: ubiquitous
+      system: "A `decision` block of an Assembly"
+      shall: "hold, in `bearsOn`, the spec nodes it bears on, by their keys."
+    body: "A person's decision shows with the question it settles. One the agent took alone has no question, so the nodes it bears on are what leads a reader to it. At Order there is no spec diff yet to name a node of."
+    criteria:
+      - key: 01a278f2-4c35-7293-b39e-09ab39f0a71b
+        name: "A new decision that the agent took alone at a station after Order and that names no node is refused, naming the decision."
+      - key: 01a278f2-4c35-7293-b39e-09acb17dad33
+        name: "A decision that a person took may name no node."
+      - key: 01a278f2-4c35-7293-b39e-09adf3550851
+        name: "A decision of a stage of Order may name no node, whoever took it."
+      - key: 01a278f2-4c35-7293-b39e-09ae0de56490
+        name: "A decision rewritten without `bearsOn` keeps the nodes it named."
+      - key: 01a23be9-04b6-7011-83c3-f7e5e52b3b1d
+        name: "A decision that names a node that neither the tree nor the base revision holds is refused, naming the key."
+  - key: 01a23be9-04b6-7011-83c3-f7e6987fb647
+    statement:
+      form: ubiquitous
+      system: "Yard Client"
+      shall: "count an Assembly's decisions by who took them, for each cycle, for each station and in all."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f7e79e394c52
+        name: "The decisions the agent took alone are counted apart from those a person took."
