@@ -7,6 +7,7 @@
 
 pub mod assembly;
 pub mod markdown;
+mod sub_assemblies;
 pub mod token_sums;
 
 use std::path::{Path, PathBuf};
@@ -149,9 +150,10 @@ fn inherited(place: &Place, branch: &str, beyond: Beyond) -> Result<Value, Failu
 
 /// Yard Log as a read with every version renders it, recording nothing, with its Markdown
 /// rendered, every submission it sent, the spec nodes an Assembly's tasks and decisions name with
-/// those around them, the merges of sub-assemblies that moved the base of the tree's own
-/// Assembly, the activity its sessions keep, the sums of their token totals and of their
-/// consultation files, and whether it is `inherited` from the branch the tree's was cut from.
+/// those around them, where the tree's own Assembly's branch stands against its base and the
+/// merges of sub-assemblies that moved that base, a main's sub-assemblies, the activity its
+/// sessions keep, the sums of their token totals and of their consultation files, and whether it
+/// is `inherited` from the branch the tree's was cut from.
 fn shown_with_versions(branch: &Branch, held: Held, inherited: bool) -> Result<Value, Failure> {
     let selection = Selection {
         since: None,
@@ -168,13 +170,17 @@ fn shown_with_versions(branch: &Branch, held: Held, inherited: bool) -> Result<V
     let nodes = named_nodes(&held)
         .and_then(|keys| render_spec_diff::around(log_of(&held)?, branch.tree(), &keys));
     // Only the tree's own branch stands against its base where the tree's HEAD is.
-    let following = (!inherited).then(|| Following::of(branch, &held, false));
+    let following = (!inherited).then(|| Following::of(branch, &held, true));
+    let subs = sub_assemblies::of(branch, &held);
     let mut fields = shown(branch, held, &selection, &continuations)?.0;
     if let Some(nodes) = nodes {
         fields["yardLog"]["assembly"]["nodes"] = nodes;
     }
     if let Some(following) = following {
         following.put(&mut fields);
+    }
+    if let Some(subs) = subs {
+        fields["yardLog"]["assembly"]["subAssemblies"] = subs;
     }
     markdown::render_document(&mut fields);
     let activity = session_files::read(&branch.store, SessionFile::Activity);

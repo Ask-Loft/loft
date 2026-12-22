@@ -7,6 +7,7 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 use yardlog::codec::ROOT;
+use yardlog::record::body::SubAssemblyLog;
 use yardlog::write::Facts;
 use yardlog::{Actor, Time, YardLog};
 use yardlog_store::git::YardGit;
@@ -135,6 +136,41 @@ impl Branch {
                 "the main Assembly's Yard Log, {key}, cannot be read: {error}"
             )),
         }
+    }
+
+    /// The branch of the sub-assembly that runs at `started`, beside this main's branch, with its
+    /// Yard Log, whole, as the worktree on its branch holds it (the Features "Accept a
+    /// sub-assembly's part in its main" and "See a split feature"); or why there is none.
+    ///
+    /// # Errors
+    ///
+    /// No worktree on its branch holds its Yard Log, the one there is another's, or it does not
+    /// read.
+    pub fn sub_assembly(&self, started: &SubAssemblyLog) -> Result<(Self, YardLog), String> {
+        let (on, key) = (&started.branch, started.key);
+        let (place, log) = match self.store.log_on(&self.git, on) {
+            Ok(Some((place, Held::Log(log)))) if log.root.key == key => (place, *log),
+            Ok(Some((_, Held::Log(log)))) => {
+                return Err(format!(
+                    "the worktree on `{on}` holds the Yard Log {}, and not the sub-assembly's, {key}",
+                    log.root.key
+                ));
+            }
+            Ok(Some((_, Held::Newer(format)))) => {
+                return Err(format!(
+                    "Yard Log of `{on}` is `{format}`, newer than this `loft` reads"
+                ));
+            }
+            Ok(Some((_, Held::Absent)) | None) => {
+                return Err(format!(
+                    "no worktree on `{on}` holds the sub-assembly's Yard Log, {key}"
+                ));
+            }
+            Err(error) => return Err(format!("Yard Log of `{on}` cannot be read: {error}")),
+        };
+        let branch = Self::at(YardGit::default(), place, self.beyond.clone())
+            .map_err(|failure| failure.said())?;
+        Ok((branch, log))
     }
 
     /// Whether the tip of the base branch `log`'s root records holds Yard Log's root, so that

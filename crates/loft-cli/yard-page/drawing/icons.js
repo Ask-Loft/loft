@@ -36,6 +36,8 @@ const ICONS = {
   description: ['M3 4.5h10', 'M3 8h10', 'M3 11.5h6'],
   changes: ['M8 2.75v6.5', 'M4.75 6h6.5', 'M4.75 12.75h6.5'],
   cross: ['M5 5l6 6', 'M11 5l-6 6'],
+  size: ['M1.75 5.25h12.5v5.5H1.75z', 'M4.75 5.25v2.5M8 5.25v3M11.25 5.25v2.5'],
+  behind: ['M4.5 2.25v11.5', 'M11.5 3a1.75 1.75 0 1 0 0 3.5a1.75 1.75 0 1 0 0-3.5z', 'M11.5 6.5c0 3.5-3 5-7 5'],
 };
 
 /** @typedef {keyof typeof ICONS} IconName */

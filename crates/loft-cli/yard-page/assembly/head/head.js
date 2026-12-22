@@ -1,19 +1,27 @@
 // The head of an Assembly's view: the path of its repository and its label, or the short form of
-// its key until it has one; its name; and when it started and shipped with the figures of the whole
-// Assembly, each after an icon of its own. Pointing at the path, or giving it the focus, shows the tree, the branch and the branch it
-// was cut from, and the start who started it. Beneath them stand, once dropped or paused, when and
-// why, and the controls that pause, resume or send it back. The controls and the tabs of the views
-// follow it, as on a plain Yard Log.
+// its key until it has one, and for a sub-assembly the link to its main; its name; and when it
+// started and shipped, its size, how far its branch is behind its base and the figures of the
+// whole Assembly, each after an icon of its own. Pointing at the path, or giving it the focus,
+// shows the tree, the branch and the branch it was cut from, and the start who started it.
+// Beneath them stand, once dropped or paused, when and why, and the controls that pause, resume or
+// send it back. The controls and the tabs of the views follow it, as on a plain Yard Log.
 
 import { h } from '../../dom.js';
 import { base, dated, when } from '../../format.js';
 import { actor } from '../../agents.js';
 import { icon } from '../../drawing/icons.js';
 import { headTools } from '../../activity/log.js';
+import { format } from '../../route.js';
+import { mainName } from '../../shell/repositories.js';
 import { assemblyControls } from './controls.js';
 import { figuresOf, startFigure, telling, totals } from './figures.js';
+import { behindFigure, sizeFigure } from './measures.js';
 
-/** @typedef {import('../../activity/log.js').LogContext & { onCosts?: (cycle?: string) => void }} HeadContext */
+/**
+ * @typedef {import('../../activity/log.js').LogContext & { onCosts?: (cycle?: string) => void,
+ *   main?: { key: string, name: string, label?: string } | null }} HeadContext
+ * `main` is a sub-assembly's main as the list of Yard Logs names it.
+ */
 
 /**
  * The path that leads to the Assembly's name: its repository, then its label or short key.
@@ -37,9 +45,27 @@ function path(log, assembly, context) {
 }
 
 /**
+ * The link of a sub-assembly, whose Yard Log is `log`, to its main Assembly, named as the list
+ * names it; none for any other Assembly.
+ * @param {any} log
+ * @param {HeadContext} context
+ */
+function mainLink(log, context) {
+  const parent = log.yardLog?.parent;
+  if (!parent?.task) return null;
+  const main = context.main?.key === parent.key ? context.main : null;
+  return h(
+    'a',
+    { class: 'assembly-main', href: format({ assembly: parent.key }) },
+    icon('assembly'),
+    h('span', {}, 'Sub-assembly of ', h('strong', {}, main ? mainName(main) : 'its main Assembly')),
+  );
+}
+
+/**
  * When the Assembly started, its first cycle's start or else the opening of its Yard Log, and
- * beside it when it shipped, once it has, and the figures of the whole Assembly, whose tokens open
- * its costs.
+ * beside it when it shipped, once it has, its size and how far its branch is behind its base, and
+ * the figures of the whole Assembly, whose tokens open its costs.
  * @param {any} log
  * @param {any} assembly
  * @param {HeadContext} context
@@ -60,6 +86,8 @@ function times(log, assembly, context) {
           shipped ? h('time', { datetime: shipped }, dated(shipped, started?.at)) : null,
         )
       : null,
+    sizeFigure(log, assembly),
+    behindFigure(assembly),
     figuresOf('assembly', totals(assembly.cycles ?? []), log.tokenSums?.counted ? log.tokenSums.all : undefined, () => context.onCosts?.()),
   );
 }
@@ -99,7 +127,7 @@ function endings(assembly) {
     return h('p', { class: 'assembly-ending is-paused' }, 'Paused by an interruption since ', h('time', { datetime: assembly.interrupted }, when(assembly.interrupted)));
   }
   if (!pause) return null;
-  const by = pause.cause === 'interruption' ? 'an interruption' : actor(pause.paused.act.by);
+  const by = pause.cause === 'interruption' ? 'an interruption' : pause.cause === 'main' ? "its main Assembly's return" : actor(pause.paused.act.by);
   const since = pause.since ?? pause.paused.act.at;
   return h(
     'p',
@@ -123,7 +151,7 @@ export function assemblyHead(log, assembly, context) {
     h(
       'div',
       { class: 'head-text assembly-head', parts: true },
-      h('p', { class: 'assembly-kicker' }, path(log, assembly, context)),
+      h('p', { class: 'assembly-kicker' }, path(log, assembly, context), mainLink(log, context)),
       h('h1', { id: 'log-title' }, assembly.name),
       times(log, assembly, context),
       endings(assembly),

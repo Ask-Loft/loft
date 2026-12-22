@@ -19,8 +19,6 @@ use yardlog::assembly::parts::{Contents, Pinned, Revised};
 use yardlog::assembly::reach::{self, AtWork, Reach};
 use yardlog::write::reached::{self as taken, Approved};
 use yardlog::{Actor, Time, YardLog};
-use yardlog_store::Held;
-use yardlog_store::git::YardGit;
 
 use crate::yard::branch::{Branch, Unapplied};
 use crate::yard::page::views::part;
@@ -54,8 +52,8 @@ impl Reaching {
                 "branch": sub.started.branch,
                 "number": sub.number,
             });
-            let took = sub_branch(branch, sub)
-                .map_or_else(|why| unreached(&why), |there| self.taken(&there, sub));
+            let took = (branch.sub_assembly(&sub.started))
+                .map_or_else(|why| unreached(&why), |(there, _)| self.taken(&there, sub));
             if let (Some(given), Value::Object(took)) = (given.as_object_mut(), took) {
                 given.extend(took);
             }
@@ -170,31 +168,4 @@ fn contents(tree: &Path, pinned: &Pinned<'_>) -> Contents {
     }
     part::changed_between(tree, (then, now), &pinned.keys)
         .map_err(|why| format!("{why}, {BY_REPORTS}"))
-}
-
-/// The branch of the sub-assembly `sub`, beside the main's branch `branch`, whose Yard Log the
-/// worktree on its branch holds; or why there is none.
-fn sub_branch(branch: &Branch, sub: &AtWork) -> Result<Branch, String> {
-    let (on, key) = (&sub.started.branch, sub.started.key);
-    let place = match branch.store.log_on(&branch.git, on) {
-        Ok(Some((place, Held::Log(log)))) if log.root.key == key => place,
-        Ok(Some((_, Held::Log(log)))) => {
-            return Err(format!(
-                "the worktree on `{on}` holds the Yard Log {}, and not the sub-assembly's, {key}",
-                log.root.key
-            ));
-        }
-        Ok(Some((_, Held::Newer(format)))) => {
-            return Err(format!(
-                "Yard Log of `{on}` is `{format}`, newer than this `loft` reads"
-            ));
-        }
-        Ok(Some((_, Held::Absent)) | None) => {
-            return Err(format!(
-                "no worktree on `{on}` holds the sub-assembly's Yard Log, {key}"
-            ));
-        }
-        Err(error) => return Err(format!("Yard Log of `{on}` cannot be read: {error}")),
-    };
-    Branch::at(YardGit::default(), place, branch.beyond.clone()).map_err(|failure| failure.said())
 }

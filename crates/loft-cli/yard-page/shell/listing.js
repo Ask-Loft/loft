@@ -2,17 +2,39 @@
 // its trees and the Yard Logs of each tree.
 
 /**
+ * The Assembly whose key is `key`, with the tree it opens in, where the listing holds it.
+ * @param {any} listing
+ * @param {string} key
+ * @returns {{ tree: string, entry: any } | null}
+ */
+function listed(listing, key) {
+  for (const repository of listing?.repositories ?? []) {
+    const found = assembliesOf(repository).find(({ entry }) => entry.key === key);
+    if (found) return found;
+  }
+  return null;
+}
+
+/**
  * Where the listing holds the Assembly whose key is `key`: the tree it opens in, and its branch.
  * @param {any} listing
  * @param {string} key
  * @returns {{ tree: string, branch: string } | null}
  */
 export function listedAssembly(listing, key) {
-  for (const repository of listing?.repositories ?? []) {
-    const found = assembliesOf(repository).find(({ entry }) => entry.key === key);
-    if (found) return { tree: found.tree, branch: found.entry.branch };
-  }
-  return null;
+  const found = listed(listing, key);
+  return found ? { tree: found.tree, branch: found.entry.branch } : null;
+}
+
+/**
+ * The main of the sub-assembly whose key is `key`, as the listing names it; none where the
+ * listing holds no such sub-assembly.
+ * @param {any} listing
+ * @param {string} key
+ * @returns {{ key: string, name: string, short: string, label?: string } | null}
+ */
+export function listedMain(listing, key) {
+  return listed(listing, key)?.entry.assembly?.main ?? null;
 }
 
 /**

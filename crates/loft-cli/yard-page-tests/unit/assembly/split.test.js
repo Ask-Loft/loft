@@ -1,0 +1,282 @@
+// A split feature on the page: a sub-assembly's head links to its main, every Assembly's head
+// gives its size and how far its branch is behind its base, and a main's view lists each
+// sub-assembly of its split with where it stands.
+
+import { forget } from '../dom.js';
+
+import assert from 'node:assert/strict';
+import { beforeEach, test } from 'node:test';
+
+import * as kept from '../../../yard-page/drawing/kept.js';
+import * as prefs from '../../../yard-page/prefs.js';
+import { parse } from '../../../yard-page/route.js';
+import { assemblyHead } from '../../../yard-page/assembly/head/head.js';
+import { assemblyView } from '../../../yard-page/assembly/record.js';
+import { MAIN, block, log, stage } from '../fixtures.js';
+
+beforeEach(() => {
+  forget();
+  kept.reset();
+  prefs.set('view', 'timeline');
+});
+
+const LINE = {
+  name: 'greenfield',
+  stations: [
+    { id: 'order', title: 'Order', ends: 'intent-agreed', roles: [] },
+    { id: 'specify', title: 'Specify', ends: 'spec-approved', roles: [] },
+    { id: 'build', title: 'Build', opens: 'plan-approved', roles: [] },
+    { id: 'qa', title: 'QA', roles: [] },
+    { id: 'ship', title: 'Ship', opens: 'ship-approved', roles: [] },
+  ],
+};
+
+/** The key of the main Assembly of the split. */
+const MAIN_KEY = '00000000-0000-7000-8000-00000000aaaaaa';
+
+/** An Assembly at work at Build, as the page server gives it, with `more`. */
+function atBuild(more = {}) {
+  return {
+    key: '00000000-0000-7000-8000-00000000bbbbbb',
+    short: 'bbbbbb',
+    name: 'Keep a shelf',
+    line: LINE,
+    station: 'build',
+    cycle: 'c1',
+    state: 'at work',
+    waiting: 0,
+    gates: [],
+    cycles: [{ key: 'c1', station: 'build', started: { at: '2026-01-01T10:00:00Z', revision: 1, by: MAIN } }],
+    pauses: [],
+    returns: [],
+    pins: [],
+    pulls: [],
+    ...more,
+  };
+}
+
+/** The agreed intent of an Assembly, which holds `size` where one is given. */
+function intent(size) {
+  return block('approval', 'intent', { title: 'Intent', gate: 'intent-agreed', markdown: 'Books lie on the floor.', html: '<p>Books lie on the floor.</p>', ...(size ? { size } : {}) });
+}
+
+/**
+ * The Yard Log of `assembly`, whose `order` stage holds `blocks`, with `parent` as its root's.
+ * @param {any} assembly
+ * @param {{ blocks?: any[], parent?: any }} [options]
+ */
+function logOf(assembly, { blocks = [], parent } = {}) {
+  const order = stage('order', 'Order', 'done', blocks);
+  order.version.body.station = 'order';
+  const build = stage('build', 'Build', 'active', []);
+  build.version.body.station = 'build';
+  const shown = log([order, build]);
+  shown.yardLog = { ...shown.yardLog, base: 'develop', branch: 'feat/keep-a-shelf', assembly, ...(parent ? { parent } : {}) };
+  return shown;
+}
+
+/** The context an Assembly is drawn in, with `more`. */
+function context(more = {}) {
+  return {
+    tree: '/work/shelf-two',
+    branch: 'feat/keep-a-shelf',
+    last: null,
+    now: Date.parse('2026-01-01T12:00:00Z'),
+    width: 960,
+    refresh: () => {},
+    notify: () => {},
+    onView: () => {},
+    onPick: () => {},
+    onStation: () => {},
+    onCycle: () => {},
+    place: { repository: '/work/shelf', main: false },
+    ...more,
+  };
+}
+
+/** What the head of the Assembly of `shown` shows, but for its controls. */
+function headOf(shown, more = {}) {
+  return /** @type {HTMLElement} */ (assemblyHead(shown, shown.yardLog.assembly, context(more))[0]);
+}
+
+/**
+ * The words a part of the head gives while the person points at it or it has the focus, which a
+ * reader is given as its description.
+ * @param {HTMLElement} head
+ * @param {string} part
+ */
+function given(head, part) {
+  const at = head.querySelector(part);
+  assert.equal(at.getAttribute('tabindex'), '0', `${part} takes the focus`);
+  const tip = at.querySelector('[role="tooltip"]');
+  assert.equal(at.getAttribute('aria-describedby'), tip.id);
+  return [...tip.children].map((line) => line.textContent);
+}
+
+/** The words `part` of `head` shows before it is pointed at, those for a reader alone among them. */
+function shownIn(head, part) {
+  const copy = head.querySelector(part).cloneNode(true);
+  copy.querySelector('[role="tooltip"]')?.remove();
+  return copy.textContent;
+}
+
+test("a sub-assembly's head links to its main, named as the list names it, and picking the link shows the main", () => {
+  const shown = logOf(atBuild(), { parent: { key: MAIN_KEY, openedBy: 'v1', task: 't1' } });
+  const head = headOf(shown, { main: { key: MAIN_KEY, short: 'aaaaaa', name: 'Reading List', label: 'A-2' } });
+  const link = head.querySelector('.assembly-kicker a.assembly-main');
+  assert.equal(link.textContent, 'Sub-assembly of A-2 Reading List');
+  assert.equal(parse(link.getAttribute('href'))?.assembly, MAIN_KEY);
+  const unlisted = headOf(shown, { main: null });
+  assert.equal(unlisted.querySelector('.assembly-main').textContent, 'Sub-assembly of its main Assembly');
+  assert.ok(!headOf(logOf(atBuild())).querySelector('.assembly-main'), 'an Assembly that is no sub-assembly links to no main');
+  const wave = logOf(atBuild(), { parent: { key: MAIN_KEY, openedBy: 'v1' } });
+  assert.ok(!headOf(wave).querySelector('.assembly-main'), "a wave's parent is no main Assembly");
+});
+
+test("a sub-assembly its main's return paused says so in its head, with the return's reason", () => {
+  const pause = { key: 'z1', cause: 'main', paused: { act: { at: '2026-01-01T11:40:00Z', revision: 4, by: MAIN }, channel: 'page' }, reason: 'The spec misses the import.', main: MAIN_KEY, return: 'r1' };
+  const shown = logOf(atBuild({ state: 'paused', pauses: [pause] }), { parent: { key: MAIN_KEY, openedBy: 'v1', task: 't1' } });
+  const ending = headOf(shown).querySelector('.assembly-ending').textContent;
+  assert.match(ending, /^Paused by its main Assembly's return since /);
+  assert.match(ending, /The spec misses the import\./);
+});
+
+test('the head shows the size the intent holds, giving where it came from and the reach the agent estimated when pointed at or focused', () => {
+  const sized = intent({ size: 'M', source: 'history', reach: { features: 2, requirements: 5, parts: 3, tasks: 1 } });
+  const shown = logOf(atBuild({ intent: { block: sized.key, version: sized.version.key } }), { blocks: [sized] });
+  const head = headOf(shown);
+  assert.equal(shownIn(head, '.assembly-size'), 'Size M');
+  assert.equal(head.querySelector('.assembly-size .figure').textContent, 'M');
+  assert.deepEqual(given(head, '.assembly-size'), [
+    'Size M',
+    'Sized by what earlier Assemblies of the repository took',
+    'Reach estimated: 2 Features, 5 Requirements, 3 parts of the code, 1 task',
+  ]);
+  const byReach = intent({ size: 'S', source: 'reach', reach: { features: 1, requirements: 1, parts: 1, tasks: 2 } });
+  assert.equal(given(headOf(logOf(atBuild(), { blocks: [byReach] })), '.assembly-size')[1], 'Sized by its reach alone');
+  const bySplit = intent({ size: 'L', source: 'split' });
+  assert.deepEqual(given(headOf(logOf(atBuild(), { blocks: [bySplit] })), '.assembly-size'), ['Size L', "Sized by its main Assembly's split"]);
+});
+
+test('an Assembly whose intent holds no size shows none in its head', () => {
+  assert.ok(!headOf(logOf(atBuild(), { blocks: [intent(null)] })).querySelector('.assembly-size'));
+  assert.ok(!headOf(logOf(atBuild())).querySelector('.assembly-size'), 'nor one with no intent yet');
+});
+
+/** Where a branch stands against its base, `count` commits behind it, as the page server gives it. */
+function behindBy(count, more = {}) {
+  const commits = Array.from({ length: count }, (_, index) => ({ hash: `c${index}`, subject: `Commit ${index}` }));
+  return { base: 'refs/remotes/origin/develop', tip: 't', mergeBase: 'm', level: !count, commits, files: [], nodes: [], touches: false, ...more };
+}
+
+test('the head shows how many commits the branch is behind its base only where there are more than zero', () => {
+  const head = headOf(logOf(atBuild({ behind: behindBy(3) })));
+  assert.equal(shownIn(head, '.assembly-behind'), 'Behind its base by 3 commits');
+  assert.equal(head.querySelector('.assembly-behind .figure').textContent, '3');
+  assert.deepEqual(given(head, '.assembly-behind'), ['Behind origin/develop by 3 commits']);
+  assert.ok(!head.querySelector('.assembly-behind.is-touching'), 'a move that touches nothing is not marked');
+  assert.ok(!headOf(logOf(atBuild({ behind: behindBy(0) }))).querySelector('.assembly-behind'), 'level with its base, it shows none');
+  assert.ok(!headOf(logOf(atBuild())).querySelector('.assembly-behind'), 'nor where the page server gives no position');
+});
+
+test('a number of commits behind that the move touches the Assembly with is marked as touching, and gives the files and spec nodes it touches when pointed at or focused', () => {
+  const behind = behindBy(1, {
+    touches: true,
+    files: [{ path: 'src/shelf.rs', touches: true }, { path: 'src/lend.rs', touches: false }],
+    nodes: [
+      { key: 'n1', kind: 'criterion', name: 'A book added appears on the shelf.', change: 'changed', touches: true },
+      { key: 'n2', kind: 'feature', name: 'Lend a book', change: 'added', touches: false },
+    ],
+  });
+  const head = headOf(logOf(atBuild({ behind })));
+  const figure = head.querySelector('.assembly-behind');
+  assert.ok(figure.classList.contains('is-touching'));
+  assert.ok(figure.querySelector('.touch-mark .icon'), 'a mark the eye sees');
+  assert.equal(shownIn(head, '.assembly-behind'), 'Behind its base by 1 commit, touching this Assembly');
+  assert.deepEqual(given(head, '.assembly-behind'), [
+    'Behind origin/develop by 1 commit',
+    'The move touches this Assembly:',
+    'File src/shelf.rs',
+    'Criterion A book added appears on the shelf.',
+  ]);
+});
+
+/** The sub-assemblies of a main split in four, as the page server gives them. */
+function split() {
+  return [
+    { number: 1, name: 'Keep a shelf', key: 'k-shelf', short: 'kshelf', branch: 'feat/keep-a-shelf', found: true, state: 'shipped', pull: { number: 8, state: 'merged', url: 'https://forge.example/shelf/pull/8' }, merged: { commit: '3e3e3e3e3e3e3e3e3e3e' } },
+    { number: 2, name: 'Share it', key: 'k-share', short: 'kshare', branch: 'feat/share-it', found: true, state: 'paused', station: 'build', stationTitle: 'Build', pausedBy: 'main', pull: { number: 9, state: 'open', url: 'https://forge.example/shelf/pull/9' }, behind: 2 },
+    { number: 3, name: 'Lend it', key: 'k-lend', short: 'klend', branch: 'feat/lend-it', found: true, state: 'waits on you', station: 'specify', stationTitle: 'Specify' },
+    { number: 4, name: 'Give it away' },
+  ];
+}
+
+/** The sub-assemblies' rows of the view of a main whose split holds `subs`. */
+function rowsOf(subs) {
+  const assembly = atBuild({ name: 'Reading List', subAssemblies: subs });
+  const view = assemblyView(logOf(assembly), assembly, context());
+  return { view, rows: [...view.querySelectorAll('.sub-assemblies > ol > li.sub-assembly')] };
+}
+
+test("a main's view lists each sub-assembly of its split by its name between the spec diff and the record, one not yet started as not started", () => {
+  const { view, rows } = rowsOf(split());
+  const section = view.querySelector('.sub-assemblies');
+  assert.equal(section.querySelector('h2').textContent, 'Sub-assemblies');
+  assert.equal(section.getAttribute('aria-labelledby'), section.querySelector('h2').id);
+  assert.ok(view.querySelector('.document.intent').compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.ok(section.compareDocumentPosition(view.querySelector('.station-record')) & Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.deepEqual(rows.map((row) => row.querySelector('.sub-name').textContent), ['Keep a shelf', 'Share it', 'Lend it', 'Give it away']);
+  const unstarted = rows[3];
+  assert.ok(unstarted.classList.contains('state--not-started'));
+  assert.equal(unstarted.querySelector('.standing').textContent, 'not started');
+  assert.ok(!unstarted.querySelector('a'), 'one not started leads nowhere');
+  const plain = atBuild();
+  assert.ok(!assemblyView(logOf(plain), plain, context()).querySelector('.sub-assemblies'), 'an Assembly with no split lists none');
+});
+
+test("each started sub-assembly in a main's view reads where it stands as the list reads an Assembly, and picking it shows it", () => {
+  const { rows } = rowsOf(split());
+  assert.deepEqual(
+    rows.slice(1, 3).map((row) => row.querySelector('.standing').textContent),
+    ["paused by its main Assembly's return at Build", 'waits on you at Specify'],
+  );
+  assert.ok(rows[2].classList.contains('state--waits-on-you'));
+  assert.deepEqual(
+    rows.slice(0, 3).map((row) => parse(row.querySelector('a.sub-name').getAttribute('href'))?.assembly),
+    ['k-shelf', 'k-share', 'k-lend'],
+  );
+});
+
+test("a sub-assembly's pull request in a main's view gives its number and its state and links to its address", () => {
+  const { rows } = rowsOf(split());
+  const pull = rows[1].querySelector('.sub-pull');
+  assert.equal(pull.textContent, 'Pull request #9 open');
+  const link = pull.querySelector('a');
+  assert.equal(link.getAttribute('href'), 'https://forge.example/shelf/pull/9');
+  assert.equal(link.getAttribute('target'), '_blank');
+  assert.ok(!rows[2].querySelector('.sub-pull'), 'one with no pull request gives none');
+});
+
+test("a shipped sub-assembly in a main's view reads as shipped with its merge commit", () => {
+  const { rows } = rowsOf(split());
+  assert.ok(rows[0].classList.contains('state--shipped'));
+  assert.equal(rows[0].querySelector('.standing').textContent, 'shipped, merged as 3e3e3e3e3e');
+  assert.equal(rows[0].querySelector('.standing code').textContent, '3e3e3e3e3e');
+});
+
+test("a sub-assembly in a main's view gives the number of commits its branch is behind its base where there are any", () => {
+  const { rows } = rowsOf(split());
+  assert.equal(rows[1].querySelector('.sub-behind').textContent, '2 commits behind its base');
+  assert.ok(!rows[2].querySelector('.sub-behind'), 'one level with its base gives none');
+  const [one] = rowsOf([{ ...split()[2], behind: 1 }]).rows;
+  assert.equal(one.querySelector('.sub-behind').textContent, '1 commit behind its base');
+});
+
+test("a sub-assembly in a main's view that no worktree here holds says so, and one the main dropped reads as dropped with its reason", () => {
+  const { rows } = rowsOf([
+    { number: 1, name: 'Keep a shelf', key: 'k-shelf', branch: 'feat/keep-a-shelf', found: false, why: 'no worktree on `feat/keep-a-shelf` holds it' },
+    { number: 2, name: 'Share it', key: 'k-share', branch: 'feat/share-it', found: true, state: 'dropped', dropped: { reason: 'Sharing waits.' } },
+  ]);
+  assert.equal(rows[0].querySelector('.standing').textContent, 'not found here: no worktree on `feat/keep-a-shelf` holds it');
+  assert.equal(rows[1].querySelector('.standing').textContent, 'dropped: Sharing waits.');
+});

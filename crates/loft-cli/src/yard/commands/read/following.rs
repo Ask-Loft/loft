@@ -1,7 +1,7 @@
 //! What a read gives of an Assembly following its base (the Feature "Follow the base"): where its
-//! branch stands against its base ([`super::behind`]), which the agent's read gives, and that the
-//! base moved by each recorded merge of a sub-assembly of its main, which the page's read gives
-//! too. A main Assembly's Yard Log records each such merge; a sub-assembly at work reads them from
+//! branch stands against its base ([`super::behind`]), and that the base moved by each recorded
+//! merge of a sub-assembly of its main; the agent's read and the page's read of the tree's own
+//! branch give both (the Feature "See a split feature"). A main Assembly's Yard Log records each such merge; a sub-assembly at work reads them from
 //! its main's Yard Log, in the worktree on the main's branch, and passes over its own. Each merge
 //! is given until the branch's merge base with its base, as git last fetched it, holds its commit,
 //! whether or not git has fetched the merge. Nothing is fetched.

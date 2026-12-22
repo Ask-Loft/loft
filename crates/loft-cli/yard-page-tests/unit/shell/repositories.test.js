@@ -8,6 +8,7 @@ import { beforeEach, test } from 'node:test';
 
 import { repaint } from '../../../yard-page/drawing/repaint.js';
 import * as prefs from '../../../yard-page/prefs.js';
+import { parse } from '../../../yard-page/route.js';
 import { repositoryList, tick } from '../../../yard-page/shell/repositories.js';
 
 const NOW = Date.parse('2026-01-05T12:00:00Z');
@@ -184,4 +185,31 @@ test('a Yard Log that does not read is listed without a time', () => {
   assert.equal(list.querySelector('.item-name')?.textContent, 'broken');
   assert.equal(list.querySelector('.tag--danger')?.textContent, 'does not read');
   assert.ok(!list.querySelector('.total'));
+});
+
+test('a sub-assembly is listed as an Assembly of its own in the order of the list, marked beneath its row with a link of its own that names its main and leads to it', () => {
+  const main = { key: 'key-main', short: 'mmm111', name: 'Reading List', label: 'A-2' };
+  const sub = assembly('shelf', at(3), { name: 'Keep a shelf', main });
+  const unlisted = assembly('share', at(2), { name: 'Share it', main: { key: 'key-gone', short: 'ggg222', name: 'ggg222' } });
+  const list = listOf([repository('/work/shelf', [assembly('reading', at(1), { name: 'Reading List' }), sub, unlisted], [plain('rest', at(4))])]);
+  assert.deepEqual(names(list), ['rest', 'Keep a shelf abc123', 'Share it abc123', 'Reading List abc123']);
+  const items = [...list.querySelectorAll('.logs > .assembly-item')];
+  const row = items[0];
+  assert.equal(parse(row.querySelector(':scope > a:not(.sub-mark)').getAttribute('href'))?.assembly, 'key-shelf', 'its row leads to it');
+  const mark = row.querySelector(':scope > a.sub-mark');
+  assert.ok(mark, 'the mark is a link beside the row, not within it');
+  assert.ok(!row.querySelector(':scope > a:not(.sub-mark) a'), 'no link lies within the row');
+  assert.equal(mark.textContent, 'Sub-assembly of A-2 Reading List');
+  assert.equal(parse(mark.getAttribute('href'))?.assembly, 'key-main');
+  assert.equal(items[1].querySelector('.sub-mark').textContent, 'Sub-assembly of ggg222', 'a main the list does not hold is named by the short form of its key');
+  assert.ok(!items[2].querySelector('.sub-mark'), 'a main is marked as no sub-assembly');
+});
+
+test('a paused Assembly of the list says what paused it: the person, an interruption or its main Assembly’s return', () => {
+  const paused = (/** @type {string} */ branch, /** @type {string} */ by, /** @type {number} */ day) => assembly(branch, at(day), { state: 'paused', pausedBy: by });
+  const list = listOf([repository('/work/shelf', [paused('held', 'person', 3), paused('quiet', 'interruption', 2), paused('returned', 'main', 1)], [])]);
+  assert.deepEqual(
+    [...list.querySelectorAll('.assembly-item .standing')].map((each) => each.textContent),
+    ['paused by you', 'paused by an interruption', "paused by its main Assembly's return"],
+  );
 });

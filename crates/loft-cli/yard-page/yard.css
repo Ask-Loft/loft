@@ -437,6 +437,15 @@ button { font: inherit; }
 .assembly-item.state--waits-on-you > a { box-shadow: inset 3px 0 0 var(--wait); }
 .assembly-item.state--shipped > a { box-shadow: inset 3px 0 0 var(--done); }
 .assembly-item.state--dropped .item-name { color: var(--muted); text-decoration: line-through; }
+/* A sub-assembly's mark beneath its row: a link of its own to its main, on the row's rail. */
+.assembly-item:has(> .sub-mark) > a { padding-bottom: 2px; }
+.assembly-item > .sub-mark { display: block; padding: 0 6px 7px 12px; color: var(--muted); font-size: 12px; line-height: 18px; text-decoration: none; box-shadow: inset 3px 0 0 var(--rail); }
+.assembly-item.state--at-work > .sub-mark { box-shadow: inset 3px 0 0 var(--signal); }
+.assembly-item.state--waits-on-you > .sub-mark { box-shadow: inset 3px 0 0 var(--wait); }
+.assembly-item.state--shipped > .sub-mark { box-shadow: inset 3px 0 0 var(--done); }
+.assembly-item.is-current > .sub-mark { background: var(--mist); }
+.assembly-item > .sub-mark:hover .sub-main { color: var(--signal); text-decoration: underline; text-underline-offset: 3px; }
+.sub-main { color: var(--ink); font-weight: 600; }
 .item-text { display: grid; align-content: start; min-width: 0; }
 .item-text .standing, .item-text .branch:not(.item-name) { color: var(--muted); font-size: 12px; line-height: 18px; }
 .is-inherited .item-name { color: var(--muted); }
@@ -485,6 +494,14 @@ button { font: inherit; }
 .path-part { display: inline-flex; align-items: center; gap: 6px; }
 .path-code { font-family: var(--mono); font-size: 13px; font-weight: 500; }
 .path-step { color: var(--rail); }
+/* A sub-assembly's link to its main, after the path. */
+.assembly-main { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; color: var(--body); text-decoration: none; }
+.assembly-main strong { color: var(--ink); font-weight: 600; }
+.assembly-main:hover strong { color: var(--signal); text-decoration: underline; text-underline-offset: 3px; }
+/* A branch behind its base by a move that touches the Assembly is marked as touching it. */
+.assembly-behind.is-touching { color: var(--wait); }
+.assembly-behind.is-touching .icon { color: var(--wait); }
+.touch-mark { display: inline-flex; align-items: center; }
 /* Figures in a row, as in the Assembly's head and beside a station's title: an icon and its number. */
 .figures { display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 14px; line-height: 20px; color: var(--body); font-variant-numeric: tabular-nums; }
 .figures > * { display: inline-flex; align-items: center; gap: 6px; }
@@ -874,6 +891,22 @@ textarea:focus { border-color: var(--signal); }
 .document-body { display: grid; gap: 8px; min-width: 0; padding: 14px 16px; }
 .document.is-unwritten > .document-body { margin: 0; padding-top: 0; color: var(--muted); font-size: 14px; }
 .document-name { margin: 0; font-size: 19px; }
+/* A main Assembly's sub-assemblies, each a row: its number and name, where it stands, its pull
+   request and how far it is behind its base. */
+.sub-assemblies { display: grid; gap: 8px; min-width: 0; max-width: 100ch; }
+.sub-assemblies-title { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); }
+.sub-assembly-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.sub-assembly { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 7px 12px; border: 1px solid var(--line); border-left: 3px solid var(--rail); background: var(--surface); font-size: 14px; line-height: 20px; }
+.sub-assembly.state--at-work { border-left-color: var(--signal); }
+.sub-assembly.state--waits-on-you { border-left-color: var(--wait); }
+.sub-assembly.state--shipped { border-left-color: var(--done); }
+.sub-assembly.state--dropped .sub-name { color: var(--muted); text-decoration: line-through; }
+.sub-assembly.state--not-started { border-style: dashed; border-left: 3px solid var(--rail); }
+.sub-number { color: var(--muted); font-variant-numeric: tabular-nums; }
+.sub-name { color: var(--ink); font-weight: 600; }
+a.sub-name:hover { color: var(--signal); text-underline-offset: 3px; }
+.sub-assembly .standing, .sub-pull, .sub-behind { color: var(--body); font-size: 13px; }
+.sub-behind { color: var(--wait); }
 .document-whole { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
 .document:not(.is-whole) .document-whole { max-height: 2.2em; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000, transparent); mask-image: linear-gradient(to bottom, #000, transparent); }
 .document.spec-diff:not(.is-whole) :is(.document-whole, .document-more) { display: none; }

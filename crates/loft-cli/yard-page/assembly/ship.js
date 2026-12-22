@@ -31,6 +31,14 @@ function request(log, context) {
 }
 
 /**
+ * A pull request by its number, linked to its address, which opens apart from the page.
+ * @param {{ url: string, number: number }} pull
+ */
+export function pullLink(pull) {
+  return h('a', { href: pull.url, target: '_blank', rel: 'noopener' }, `#${pull.number}`);
+}
+
+/**
  * The pull request's last record: its address, number and state, and the commit pushed.
  * @param {any} pull
  */
@@ -39,7 +47,7 @@ function pullLine(pull) {
     'p',
     { class: 'pull' },
     'Pull request ',
-    h('a', { href: pull.url, target: '_blank', rel: 'noopener' }, `#${pull.number}`),
+    pullLink(pull),
     ` ${pull.state}`,
     pull.commit ? [', the commit pushed ', h('code', {}, String(pull.commit).slice(0, 10))] : null,
     ', recorded ',

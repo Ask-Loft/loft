@@ -36285,6 +36285,12 @@ links:
       - file: "crates/yardlog/tests/assembly/documents/main_returns.rs"
         name: "each_tool_call_of_a_sub_assembly_its_main_s_return_paused_is_refused_saying_how_it_resumes"
         body: e57d00d5db37643ef66ea03c7a8bd5ea788d648d2d291988484b15cdc3e6ed23
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "a sub-assembly its main's return paused says so in its head, with the return's reason"
+        body: 2b58ff25c071d741709471f42d8c9a97e79072af9fc5e978c51407fe405443b8
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repositories.test.js"
+        name: "a paused Assembly of the list says what paused it: the person, an interruption or its main Assembly’s return"
+        body: cfc7b28df7152fcd0a64deb2ce598db8fd16742780a403aba03398a719b3e756
   - node: 01a298c6-b80d-72be-b5a4-7a468668ddcc
     reviewed: 91762639e1fc18f2c114afe054b1d4b34dfd2d26bb81cd0c524a06468317e76e
     tests:
@@ -37374,6 +37380,9 @@ links:
       - file: "crates/yardlog/tests/assembly/documents/sub_assembly_start.rs"
         name: "its_cycle_at_order_ends_as_accepted_in_the_main_and_the_next_starts_at_specify"
         body: 5d7d5aa0b173c385de0c2544998a620f476c3e56b566de163350590b71c3531b
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
+        name: "a sub-assembly's cycle that its acceptance in its main ended says so, with who agreed the main's intent"
+        body: 5ddf6b0aff52b9d8dfee61271a7c8d018f4cb47479ba2edbe3264858d80d7340
   - node: 01a298c6-b80d-72be-b5a4-7ac234d4f221
     reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
     tests:
@@ -48081,6 +48090,132 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
         name: "the key to the graph is folded until the person opens it, and stays as they left it in this browser"
         body: fb3eaa496c7a82ddd29ea78db1e92b19d657445ecc323434e20eb69f7afa5164
+  - node: 01a298c6-b80e-71ca-aca9-dd56f6e9ad1f
+    reviewed: 91e84a2127da0fdd21ec37f1dcbed003e2e2b77607d1343e67099d5f743df4a5
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repositories.test.js"
+        name: "a sub-assembly is listed as an Assembly of its own in the order of the list, marked beneath its row with a link of its own that names its main and leads to it"
+        body: a29e44cdbcc5c99cfbec106ce88560ce035d603c309bcbb0e1921fc8084f115c
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page.rs"
+        name: "the_list_marks_a_sub_assembly_with_its_main_by_the_main_s_name_where_it_lists_the_main_and_else_by_its_short_key"
+        body: 0ffaa6586089625e5336af9f979ad886361fb8765256b153f407debf491532d8
+  - node: 01a298c6-b80e-71ca-aca9-dd57ac98440c
+    reviewed: 05c10e67f91ff1cea20d5b0539f6261602fa07ec87cf3f94536bb5aad2d2f322
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repositories.test.js"
+        name: "a sub-assembly is listed as an Assembly of its own in the order of the list, marked beneath its row with a link of its own that names its main and leads to it"
+        body: a29e44cdbcc5c99cfbec106ce88560ce035d603c309bcbb0e1921fc8084f115c
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page.rs"
+        name: "the_list_marks_a_sub_assembly_with_its_main_by_the_main_s_name_where_it_lists_the_main_and_else_by_its_short_key"
+        body: 0ffaa6586089625e5336af9f979ad886361fb8765256b153f407debf491532d8
+  - node: 01a298c6-b80e-71ca-aca9-dd5831352d49
+    reviewed: 684914f345daa0d4ec571c319873342d01c49a8786313442613d31e5d53a05b1
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repositories.test.js"
+        name: "a sub-assembly is listed as an Assembly of its own in the order of the list, marked beneath its row with a link of its own that names its main and leads to it"
+        body: a29e44cdbcc5c99cfbec106ce88560ce035d603c309bcbb0e1921fc8084f115c
+  - node: 01a298c6-b80e-71ca-aca9-dd5a6f680f84
+    reviewed: 1933c5610a0a4e65955c8a87b4d134d136c5afdf146229dfe312b633516eb534
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "each started sub-assembly in a main's view reads where it stands as the list reads an Assembly, and picking it shows it"
+        body: c253d26cf94200af2e5afab8403cc2207c34b36f545cf4ea0bb90aa7ed528101
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "a sub-assembly in a main's view that no worktree here holds says so, and one the main dropped reads as dropped with its reason"
+        body: 80aebb1113074d4ea7c9817d954c36a7e6bdead1c7516e68a61f4cacea842d03
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page.rs"
+        name: "the_page_reads_in_a_main_each_sub_assembly_of_its_split_by_its_name_where_it_stands_and_how_far_it_is_behind_its_base"
+        body: 0bf7bb057b2d04f594a65cbf4ad701857d72dccaa46c47ecadb08e5bb8ef78de
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page.rs"
+        name: "a_started_sub_assembly_no_worktree_holds_reads_in_its_main_with_why"
+        body: 3684210145ebba920b4f0846257eee84df4b79e1a2b61a852a3612bb83f3bf23
+  - node: 01a298c6-b80e-71ca-aca9-dd5bdcd70526
+    reviewed: 79aa715199f8d034b3c1433781c347f87758e63e5f823426501d3cf1f1a8fe6d
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "a main's view lists each sub-assembly of its split by its name between the spec diff and the record, one not yet started as not started"
+        body: 76b2cb4a7ab510be3a2601aa9ad47b799e8905c71148c1cb2f5440b1d1417c8a
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page.rs"
+        name: "the_page_reads_in_a_main_each_sub_assembly_of_its_split_by_its_name_where_it_stands_and_how_far_it_is_behind_its_base"
+        body: 0bf7bb057b2d04f594a65cbf4ad701857d72dccaa46c47ecadb08e5bb8ef78de
+  - node: 01a298c6-b80e-71ca-aca9-dd5cec43eedd
+    reviewed: d7fd14c529caf1f01229b57ccd032123e6ab8c8a1aa125c79adb96a24032f4d7
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "a sub-assembly's pull request in a main's view gives its number and its state and links to its address"
+        body: 235f4d15a2bf8343f6098df6b0509162bbc814396c9d5888b48b7417d359783a
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page.rs"
+        name: "a_shipped_sub_assembly_reads_in_its_main_as_shipped_with_its_pull_request_and_its_merge_commit"
+        body: 18ed525f1adc5305004a6cc7b970f3c48fe9eae08dae04c3cd55b71c4c98099a
+  - node: 01a298c6-b80e-71ca-aca9-dd5d2c35dd60
+    reviewed: e2fab672738abe3f05b0d6af6397136a71f6d8b1b59e890ade87a6574511a8ea
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "a shipped sub-assembly in a main's view reads as shipped with its merge commit"
+        body: d2f15f001df55e1c091cb562f4062875e454a03baf290c532a7432c77806b56b
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page.rs"
+        name: "a_shipped_sub_assembly_reads_in_its_main_as_shipped_with_its_pull_request_and_its_merge_commit"
+        body: 18ed525f1adc5305004a6cc7b970f3c48fe9eae08dae04c3cd55b71c4c98099a
+  - node: 01a298c6-b80e-71ca-aca9-dd5e72c22c99
+    reviewed: 19780a75278210553240605f34b0a744c2829c6f3a96b23bdc9b9bf8c0451a94
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page.rs"
+        name: "the_page_reads_in_a_main_each_sub_assembly_of_its_split_by_its_name_where_it_stands_and_how_far_it_is_behind_its_base"
+        body: 0bf7bb057b2d04f594a65cbf4ad701857d72dccaa46c47ecadb08e5bb8ef78de
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "a sub-assembly in a main's view gives the number of commits its branch is behind its base where there are any"
+        body: 8bf223f95c690a59187f7a12b05ad86f45a641c756dc72ae678ff1ad207fd6d5
+  - node: 01a298c6-b80e-71ca-aca9-dd5f9fc1870f
+    reviewed: b5030158d2fcea678ebec7e3787ed47c506072595b4c33e992afd71d61353fc3
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "each started sub-assembly in a main's view reads where it stands as the list reads an Assembly, and picking it shows it"
+        body: c253d26cf94200af2e5afab8403cc2207c34b36f545cf4ea0bb90aa7ed528101
+  - node: 01a298c6-b80e-71ca-aca9-dd617598bc67
+    reviewed: cc88e07dbec6be75f05decffe03c5e0acf1e54499f48405a9699dcfa069b84e5
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "a sub-assembly's head links to its main, named as the list names it, and picking the link shows the main"
+        body: a8315156e23952c33f50d7d1240661f2b93f21efc1cde5326dd4c76e92f66819
+  - node: 01a298c6-b80e-71ca-aca9-dd62c33d32c1
+    reviewed: 684914f345daa0d4ec571c319873342d01c49a8786313442613d31e5d53a05b1
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "a sub-assembly's head links to its main, named as the list names it, and picking the link shows the main"
+        body: a8315156e23952c33f50d7d1240661f2b93f21efc1cde5326dd4c76e92f66819
+  - node: 01a298c6-b80e-71ca-aca9-dd646614f6a0
+    reviewed: 77c2cea283c7bb90926dd1ef6503a591e54d32f6e848ca21118ecc73dfdd5f75
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "the head shows the size the intent holds, giving where it came from and the reach the agent estimated when pointed at or focused"
+        body: 06f33338b57ed912ca36f5c54a17cac30ab28b42fd67e29173b9c61089847cac
+  - node: 01a298d5-86f0-75c5-89ca-82de24da74eb
+    reviewed: a0cb43aae6f5dd8483e6af7a8b315b570c3a733352e2a141f17af24523b5a480
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "an Assembly whose intent holds no size shows none in its head"
+        body: b6f0b5d728ffea44542fa8bc7e0578b5d65f22a8821b4c1fb5bd0996812f78d2
+  - node: 01a298c6-b80e-71ca-aca9-dd657fb39a6b
+    reviewed: 2fe1dc76ac7404fb974712d08d897d6a3ec7ba794fa426b4bfcc0df89836e9b7
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "the head shows how many commits the branch is behind its base only where there are more than zero"
+        body: ea8d127321031171c8630863aecf07764c06845fe06d99db529ab0ccee6dab4a
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page.rs"
+        name: "the_page_reads_where_the_tree_s_own_assembly_stands_against_its_base_as_the_agent_s_read_does"
+        body: 9520b7ae453e1f53fafabeb76f2fe98a1920edc86017ebc26b8efbf5d1471d65
+  - node: 01a298c6-b80e-71ca-aca9-dd6621846fdd
+    reviewed: b5c9c174bf3cd156ca90e6dea849f0390ce2f015e54a88d225b1dd643ef29080
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "a number of commits behind that the move touches the Assembly with is marked as touching, and gives the files and spec nodes it touches when pointed at or focused"
+        body: 357a2db6233cf7228ce0f6f65ec16433c8566d5e3772e19be0549c8400a51a19
+  - node: 01a298c6-b80e-71ca-aca9-dd6785b591fa
+    reviewed: 2f4f85c0651289979792557b3f8b75078a63c4e1460ae26a120f402fa4f75555
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "a number of commits behind that the move touches the Assembly with is marked as touching, and gives the files and spec nodes it touches when pointed at or focused"
+        body: 357a2db6233cf7228ce0f6f65ec16433c8566d5e3772e19be0549c8400a51a19
   - node: 01a1646f-546d-7042-befd-eaa32ea3a711
     reviewed: ef0fbe1d2d9aad2e1a3034ca3160a8f0acee76a1050b28e0d23fd43c958ab0ba
     tests:

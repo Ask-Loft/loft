@@ -3,12 +3,13 @@
 //! main's branch: the start, the starts it refuses, which write no file in either worktree, what a
 //! sub-assembly is refused once started, its part of the main's approved spec diff, which a
 //! `spec-change` view of its own tree holds or not, the main's returns reaching it, the split
-//! feature shipped, and each of them following the base.
+//! feature shipped, each of them following the base, and the split feature on the page.
 
 mod accepted;
 mod differs;
 mod following;
 mod main_returns;
+mod on_page;
 mod refused;
 mod returns;
 mod shipping;

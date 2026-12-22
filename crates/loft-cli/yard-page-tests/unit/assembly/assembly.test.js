@@ -318,6 +318,14 @@ test('a cycle picked is shown with how it ended, and a station not reached says 
   assert.equal(qa.querySelector('.unreached').textContent, 'Not reached yet.');
 });
 
+test("a sub-assembly's cycle that its acceptance in its main ended says so, with who agreed the main's intent", () => {
+  const assembly = sentBack();
+  const accepted = { how: 'accepted', main: 'm1', block: 'b1', approval: 'a1', approved: by('09:30'), channel: 'page', act: by('10:30', MAIN), commits: [] };
+  assembly.cycles[0] = { ...assembly.cycles[0], end: accepted };
+  const record = assemblyView(logOf(assembly), assembly, context({ station: 'order', cycle: 'c1' })).querySelector('.station-record');
+  assert.match(record.querySelector('.cycle-facts').textContent, /Ended as accepted in the main Assembly, whose intent Ada Reader agreed, /);
+});
+
 /**
  * What the head of `assembly` shows, but for its controls.
  * @param {any} assembly

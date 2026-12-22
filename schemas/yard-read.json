@@ -2726,8 +2726,112 @@
           }
         },
         "behind": {
-          "description": "The agent's read only, for an Assembly at work whose base shares history with its branch: where its branch stands against its base as git last fetched it, which the read does not fetch",
+          "description": "The agent's read and the page server's read of the tree's own branch, for an Assembly at work whose base shares history with its branch: where its branch stands against its base as git last fetched it, which the read does not fetch",
           "$ref": "#/$defs/behind"
+        },
+        "subAssemblies": {
+          "description": "The page server's only, for a main Assembly whose agreed intent holds a split: each sub-assembly of the split, in its order, by its number and the name the split gives it; once started, its key and branch and, read from its Yard Log and git in the worktree on its branch, where it stands as the list of Yard Logs reads an Assembly, its last pull request and, while it is at work, the number of commits its branch is behind its base as git last fetched it, or why no worktree gave them; and, from the main's records, its merge commit once its merge is recorded, and the reason the main dropped its task",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "number",
+              "name"
+            ],
+            "properties": {
+              "number": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "name": {
+                "type": "string"
+              },
+              "key": {
+                "description": "Its Yard Log's key, once it has started",
+                "type": "string"
+              },
+              "short": {
+                "type": "string"
+              },
+              "branch": {
+                "type": "string"
+              },
+              "found": {
+                "description": "Whether the worktree on its branch holds its Yard Log, once it has started",
+                "type": "boolean"
+              },
+              "why": {
+                "description": "Why no worktree gave its Yard Log",
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
+              "station": {
+                "type": "string"
+              },
+              "stationTitle": {
+                "type": "string"
+              },
+              "pausedBy": {
+                "enum": [
+                  "person",
+                  "interruption",
+                  "main"
+                ]
+              },
+              "pull": {
+                "description": "Its last pull request: its number, its state as the forge gave it, and its address",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "number",
+                  "state",
+                  "url"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                }
+              },
+              "behind": {
+                "description": "The number of commits its base, as git last fetched it, holds that its branch lacks",
+                "type": "integer",
+                "minimum": 0
+              },
+              "merged": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "commit"
+                ],
+                "properties": {
+                  "commit": {
+                    "description": "The merge commit",
+                    "type": "string"
+                  }
+                }
+              },
+              "dropped": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
         },
         "baseMoved": {
           "description": "For a main Assembly, each recorded merge of a sub-assembly that moved its base and that its merge base with its base does not hold yet, where there is any; for a sub-assembly at work, the same of its main's other sub-assemblies, read from its main's Yard Log in the worktree on the main's branch, with whether that worktree holds it",
