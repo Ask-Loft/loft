@@ -6373,8 +6373,8 @@ links:
         name: "a_backtick_in_the_info_string_leaves_the_line_as_paragraph_text"
         body: e30f09338098ec3a70fdcea215624bc3e02dcc4ab2888c0b632171abd3763086
       - file: "crates/loftspec/tests/model/prose.rs"
-        name: "heading_lines_outside_fences_keep_their_line_based_rules"
-        body: 434eaf6584e57103ada127fd5732a95463da71dd5342a68a9d422000c12efff4
+        name: "a_setext_underline_after_a_fence_cannot_turn_the_closer_into_a_heading"
+        body: 3221db65362eb730959acbd382b1f1798a5ddd2dd3f1aee42500b0cca6d4cb16
       - file: "crates/loftspec/tests/check/lint/mod.rs"
         name: "each_heading_line_in_a_body_is_v2_001_naming_the_line"
         body: b8208d4241bb9be9491e9ddf02a62e434bff78498e1664fc6459a637f107c2d2

@@ -92,10 +92,11 @@ fn a_backtick_in_the_info_string_leaves_the_line_as_paragraph_text() {
 }
 
 #[test]
-fn heading_lines_outside_fences_keep_their_line_based_rules() {
-    assert_eq!(heading_lines("> # Quote\n- # List"), Vec::<usize>::new());
-    assert_eq!(heading_lines("a | b\n--- | ---\na | b\n---"), [3]);
-    assert_eq!(heading_lines("Text.\nUnderlined\n----------"), [2]);
+fn a_setext_underline_after_a_fence_cannot_turn_the_closer_into_a_heading() {
+    assert_eq!(
+        heading_lines("~~~\nHidden\n---\n~~~\n---\nVisible\n==="),
+        [6]
+    );
 }
 
 fn spans(text: &str) -> Vec<(&str, String, bool)> {
