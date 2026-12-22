@@ -19,7 +19,7 @@ mod readers;
 mod words;
 
 pub use acting::{ActsFor, acts_for};
-pub use brings::{Brings, Brought, brings};
+pub use brings::{Brings, Brought, Prior, brings};
 pub use checks::runs_check;
 pub use commits::{Commit, git_commit};
 pub use patch::patched;

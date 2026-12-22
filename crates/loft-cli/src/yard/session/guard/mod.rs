@@ -127,7 +127,9 @@ fn holds_yard(dir: &Path) -> bool {
 /// The breach that `call` of `subject`'s agent, made in `dir`, makes, judged in the agent's
 /// working tree, or for a commit, a rebase, a merge or a pull in the tree it runs in; none where
 /// Yard Log there is not open. A rebase, a merge or a pull that brings an Assembly's base is
-/// judged first, and where it breaks no rule, the call's commit, or else the call itself.
+/// judged first, and where it breaks no rule, the call's commit, or else the call itself. A commit
+/// whose action cannot be read, or that no rule over `spec/` holds, is judged as any tool call
+/// is, so that a pause holds it all the same.
 pub fn judge_call(subject: Subject, dir: &Path, call: Call) -> Option<Judged> {
     judge_after(subject, dir, call, Vec::new())
 }
@@ -147,13 +149,14 @@ fn judge_after(subject: Subject, dir: &Path, call: Call, mut seen: Vec<Seen>) ->
             let files = paths.iter().map(|path| file_at(&root, path)).collect();
             (log, root, Action::Edit(files))
         }
+        // A commit that no rule over `spec/` can judge is still a tool call, which a pause holds.
         Call::Commit(commit) => {
             // A pause where the agent works holds a commit it would make in another tree, too.
             if let Some(paused) = paused(subject, home.as_ref(), dir, &mut seen) {
                 return Some(paused);
             }
             let (log, root) = committed_in(agent, &mut seen, &commit)?;
-            let action = commit_action(&root, &commit)?;
+            let action = commit_action(&root, &commit).unwrap_or(Action::ToolCall);
             (log, root, action)
         }
         Call::Concludes(commit) => {
@@ -161,7 +164,7 @@ fn judge_after(subject: Subject, dir: &Path, call: Call, mut seen: Vec<Seen>) ->
                 return Some(paused);
             }
             let (log, root) = committed_in(agent, &mut seen, &commit)?;
-            let action = stop::concluded(&log, &root, &commit)?;
+            let action = stop::concluded(&log, &root, &commit).unwrap_or(Action::ToolCall);
             (log, root, action)
         }
         Call::TurnEnd { kept_going } => {
@@ -284,7 +287,7 @@ fn judge_each(
     }
     let read = facts::Read::of(actions, replayed.mode, viewed);
     let plans = facts::plans(log, subject.agent, replayed.warned_in_stage);
-    let stopped = stop::stopped(log, root, actions);
+    let stopped = stop::stopped(log, root, actions, replayed.mode == Mode::Spec);
     let judged_with = |mode, read| {
         let mut gate = facts::gate(log, root, read);
         gate.view_at_root |= viewed;
@@ -303,12 +306,15 @@ fn judge_each(
     let mut mode = replayed.mode;
     let mut breaches = judged_with(mode, read);
     // Spec ends once `spec/` is clean, though no event said so, as for edits heard before the
-    // hooks answered, and does not hold an Assembly's agent at any station while it resolves a
-    // stopped rebase or merge of its base. Git is asked only where `spec` breaks a rule: every
-    // rule `build` holds an action to, `spec` holds it to as well.
+    // hooks answered, and does not hold an Assembly's agent outside Specify while it resolves a
+    // stopped rebase or merge of its base; at Specify, `spec` is the agent's own, and the stop
+    // lifts only its rule over the files git holds as unmerged. Git is asked only where `spec`
+    // breaks a rule: every rule `build` holds an action to, `spec` holds it to as well.
     let of_mode =
         |breaches: &[(usize, Breach)]| (breaches.iter()).any(|(at, _)| reads_mode(&actions[*at]));
-    if mode == Mode::Spec && of_mode(&breaches) && (stop::resolving(log, root) || spec_clean(root))
+    if mode == Mode::Spec
+        && of_mode(&breaches)
+        && (stop::resolving(log, root, stopped.as_ref()) || spec_clean(root))
     {
         mode = Mode::Build;
         breaches = judged_with(mode, read);

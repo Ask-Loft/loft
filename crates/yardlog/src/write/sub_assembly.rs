@@ -7,7 +7,8 @@
 //! with only the aims the split gives it, the size the split gives it and no split, and its next
 //! cycle starts at Specify. The main's task records, in a write of its own made before the
 //! sub-assembly's Yard Log is saved, the sub-assembly's Yard Log and branch, and stays open; where
-//! that Yard Log then cannot be saved, the record is taken back.
+//! that Yard Log then cannot be saved, or a start cut short never saved it, the record is taken
+//! back.
 
 use crate::actor::act::{Actor, Agent, Time};
 use crate::assembly::{answered, ended, gates};
@@ -290,9 +291,22 @@ pub fn record_started(
     Ok(main.root.revision)
 }
 
+/// The task of `main` named `named`, by its id or its key, with the Yard Log it records as the
+/// sub-assembly that started for it, where it records one: a start cut short records one it never
+/// saved, which only the caller can look for.
+#[must_use]
+pub fn recorded_start<'a>(
+    main: &'a YardLog,
+    named: &str,
+) -> Option<(BlockKey, &'a SubAssemblyLog)> {
+    let (block, task) = task_named(main, named)?;
+    Some((block.key, task.sub_assembly.as_ref()?.started.as_ref()?))
+}
+
 /// Takes back from `main` the start that [`record_started`] recorded in its task `task` for the
-/// Yard Log `key`, where that Yard Log could not be saved, by `agent` at `at`: a new version of
-/// the task that names its sub-assembly as not started, so that a start can be made again. Gives
+/// Yard Log `key`, where that Yard Log could not be saved or a start cut short never saved it, by
+/// `agent` at `at`: a new version of the task that names its sub-assembly as not started, so that
+/// a start can be made again. Gives
 /// `main`'s revision; none, and nothing changed, where the task records no start of `key`.
 pub fn release_started(
     main: &mut YardLog,

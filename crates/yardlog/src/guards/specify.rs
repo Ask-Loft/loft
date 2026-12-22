@@ -2,9 +2,10 @@
 //! or a commit that changes `spec/` at any other station is refused, naming the station, whatever
 //! the repository's level. While a rebase or a merge that brings the Assembly's base is stopped in
 //! the tree (the Feature "Follow the base"), at any station, it lets through an edit of files under
-//! `spec/` that git holds as unmerged; and a commit that holds under `spec/` only the paths the stop
-//! may bring continues the rebase or the merge, which no rule over a commit of `spec/` holds. A stop
-//! that brings no base lifts nothing.
+//! `spec/` that git holds as unmerged, and the rule of `spec` an edit of files elsewhere that git
+//! holds as unmerged; and a commit that holds under `spec/` only the paths the stop may bring
+//! continues the rebase or the merge, which no rule over a commit of `spec/` holds. A stop that
+//! brings no base lifts nothing.
 
 use super::{Breach, Facts, File, Place, Rule};
 use crate::modes::Mode;
@@ -36,6 +37,16 @@ pub(super) fn edit(mode: Mode, files: &[File], facts: Facts) -> Option<Breach> {
         return None;
     }
     outside_specify(mode, facts)
+}
+
+/// Whether git holds each file of `files` that lies elsewhere in the tree as unmerged, while a
+/// rebase or a merge of the Assembly's base is stopped there: an agent in `spec`, at Specify as at
+/// any station, resolves the stop in them, which the rule of `spec` over such files does not hold.
+pub(super) fn unmerged_elsewhere(files: &[File], facts: Facts) -> bool {
+    facts.stopped.is_some_and(|stop| {
+        (files.iter().filter(|file| file.place() == Place::Elsewhere))
+            .all(|file| (file.path.as_ref()).is_some_and(|path| stop.unmerged.contains(path)))
+    })
 }
 
 /// Whether a commit whose paths under `spec/` are `spec` continues a rebase or a merge of the base

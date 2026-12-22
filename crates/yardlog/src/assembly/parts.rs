@@ -361,16 +361,21 @@ pub struct Revisions {
 /// the revised part holds otherwise than the earlier one held it, by its kind, its name or what
 /// the spec diff does to it, or holds alone, or whose own content `contents` finds changed between
 /// the two pinned commits, then each node that left the part. A sub-assembly whose part is
-/// unchanged gives none. None where the main approved its spec diff once only, or the one
-/// approved last answers an intent with no split; `contents` is asked only otherwise.
+/// unchanged gives none. A spec diff that answers an intent with no split gives no sub-assembly a
+/// part, so that, approved last, each node of each earlier part left it. None where the main
+/// approved its spec diff once only, or neither of the two answers an intent with a split;
+/// `contents` is asked only otherwise.
 pub fn revised(log: &YardLog, contents: impl FnOnce(&Pinned<'_>) -> Contents) -> Option<Revisions> {
     let pins = gates::pins(log);
     let [.., before, last] = pins[..] else {
         return None;
     };
-    let now = Approved::at(log, last)?.parts();
+    let now = Approved::at(log, last).map(|approved| approved.parts());
     let then = Approved::at(log, before).map(|approved| approved.parts());
-    let subs = || (now.subs.iter()).chain(then.iter().flat_map(|parts| &parts.subs));
+    if now.is_none() && then.is_none() {
+        return None;
+    }
+    let subs = || (now.iter().chain(then.iter())).flat_map(|parts| &parts.subs);
     let asked = Pinned {
         before: pinned_at(before),
         last: pinned_at(last),
@@ -384,7 +389,7 @@ pub fn revised(log: &YardLog, contents: impl FnOnce(&Pinned<'_>) -> Contents) ->
     };
     let numbers: BTreeSet<u32> = subs().map(|part| part.number).collect();
     let changed = |number: u32| {
-        let (was, is) = (nodes(then.as_ref(), number), nodes(Some(&now), number));
+        let (was, is) = (nodes(then.as_ref(), number), nodes(now.as_ref(), number));
         let entered = (is.iter())
             .filter(|node| !was.contains(node) || differing.contains(&node.key))
             .map(|node| {

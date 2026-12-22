@@ -1,9 +1,10 @@
 //! What a guard reads of a rebase or a merge stopped in an Assembly's tree (the Feature "Follow the
 //! base"). One that brings the Assembly's base, as git last fetched it, lifts at any station the
-//! Assembly's rule from an edit of the files under `spec/` git holds as unmerged, and every rule
-//! over a commit of `spec/` from a commit that holds under `spec/` only the paths the stop may
-//! bring, which continues it: those git holds as unmerged and, for a rebase, those of the commit it
-//! replays, which git holds as merged once their resolution is staged. It brings the base where the
+//! Assembly's rule from an edit of the files under `spec/` git holds as unmerged, the rule of
+//! `spec` from an edit of the files elsewhere git holds as unmerged, and every rule over a commit
+//! of `spec/` from a commit that holds under `spec/` only the paths the stop may bring, which
+//! continues it: those git holds as unmerged and, for a rebase, those of the commit it replays,
+//! which git holds as merged once their resolution is staged. It brings the base where the
 //! commit it brings, the one a merge merges or the one a rebase replays the branch onto, is held by
 //! the base and was not by the branch before it. A stop that brings no base, a merge of another
 //! branch, a cherry-pick or a revert, lifts nothing, and the commit that concludes it is held to
@@ -73,15 +74,26 @@ fn of_the_base(root: &Root, tree: &Path, stop: Bringing, commits: bool) -> Optio
 }
 
 /// The rebase or the merge of the base stopped in the worktree whose top is `root`, of the
-/// Assembly Yard Log `log` holds, where one of `actions` changes `spec/`. None otherwise.
-pub(super) fn stopped(log: &YardLog, root: &Path, actions: &[Action]) -> Option<BaseStop> {
-    let changes_spec = actions.iter().any(|action| match action {
-        Action::Edit(files) | Action::Commit { files, .. } => {
-            files.iter().any(|file| file.place() == Place::Spec)
-        }
+/// Assembly Yard Log `log` holds, where one of `actions` changes `spec/`, or, for an agent in
+/// `spec`, as `spec` says, edits a file elsewhere in the tree, which the stop may hold as unmerged.
+/// None otherwise.
+pub(super) fn stopped(
+    log: &YardLog,
+    root: &Path,
+    actions: &[Action],
+    spec: bool,
+) -> Option<BaseStop> {
+    let read = |file: &File, edit: bool| match file.place() {
+        Place::Spec => true,
+        Place::Elsewhere => edit && spec,
+        Place::Neither | Place::Outside => false,
+    };
+    let asks = actions.iter().any(|action| match action {
+        Action::Edit(files) => files.iter().any(|file| read(file, true)),
+        Action::Commit { files, .. } => files.iter().any(|file| read(file, false)),
         _ => false,
     });
-    if !changes_spec {
+    if !asks {
         return None;
     }
     let commits = (actions.iter()).any(|action| matches!(action, Action::Commit { .. }));
@@ -89,12 +101,15 @@ pub(super) fn stopped(log: &YardLog, root: &Path, actions: &[Action]) -> Option<
 }
 
 /// Whether a rebase or a merge of the base is stopped in the worktree whose top is `root`, of the
-/// Assembly Yard Log `log` holds, at any station. There the guards let through no edit under
-/// `spec/` past Specify but of a file git holds as unmerged, so that an agent whose events leave it
-/// in `spec` is in it by resolving the stop alone, which holds none of its other edits and keeps
-/// none of its turns going.
-pub(super) fn resolving(log: &YardLog, root: &Path) -> bool {
-    base_stop(&log.root, root, false).is_some()
+/// Assembly Yard Log `log` holds, at a station other than Specify; `stopped` where the caller read
+/// it already. There the guards let through no edit under `spec/` but of a file git holds as
+/// unmerged, so that an agent whose events leave it in `spec` is in it by resolving the stop alone,
+/// which holds none of its other edits and keeps none of its turns going. At Specify, where `spec`
+/// is the agent's own work, the stop lifts only the rule of `spec` over the files elsewhere git
+/// holds as unmerged.
+pub(super) fn resolving(log: &YardLog, root: &Path, stopped: Option<&BaseStop>) -> bool {
+    guards::past_specify(log.assembly()).is_some()
+        && (stopped.is_some() || base_stop(&log.root, root, false).is_some())
 }
 
 /// The paths a commit made in the worktree at `dir` may hold under `spec/` while a rebase or a
@@ -111,7 +126,8 @@ pub(super) fn continued_at(dir: &Path) -> Option<Vec<String>> {
 /// the agent did not split, so only the Assembly's rule over `spec/` past Specify holds it, and not
 /// where it continues a rebase or a merge of the base. It holds the files git would commit, or,
 /// where they cannot be read before it runs, `spec/` itself wherever `spec/` holds a change or git
-/// cannot tell, so that the rule holds it. None where no rule can.
+/// cannot tell, so that the rule holds it. None where no rule over `spec/` can, and the caller then
+/// judges the commit as any tool call, which only a pause holds.
 pub(super) fn concluded(log: &YardLog, root: &Path, commit: &Commit) -> Option<Action> {
     guards::past_specify(log.assembly())?;
     if base_stop(&log.root, root, false).is_some() {

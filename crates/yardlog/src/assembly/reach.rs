@@ -100,8 +100,8 @@ pub fn reached(
         return None;
     }
     // The gate passed again resumes each sub-assembly its return paused, whether or not the parts
-    // can be compared: where the spec diff answers an intent with no split, no part is known to
-    // have changed, so none is sent back.
+    // can be compared: where neither spec diff answers an intent with a split, no sub-assembly had
+    // a part to change, so none is sent back.
     let revised = parts::revised(main, contents).unwrap_or_default();
     let (_, response) = gates::passing(main, &gate)?;
     let Actor::Person { name, email } = &response.act.actor else {

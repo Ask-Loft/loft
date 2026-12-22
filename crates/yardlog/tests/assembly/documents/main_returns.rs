@@ -38,7 +38,7 @@ use crate::common::{at, context, handle, main_agent, person};
 const DOOR_BRANCH: &str = "feat/the-door";
 
 /// Why the person sends the main back.
-const REASON: &str = "The shelf holds no more than it fits.";
+pub(super) const REASON: &str = "The shelf holds no more than it fits.";
 
 fn ada() -> Actor {
     Actor::Person {
@@ -80,7 +80,7 @@ fn building(main: &YardLog, mut sub: YardLog) -> YardLog {
 
 /// The main of [`main_planned`], its sub-assemblies of the shelf and the door started, each at
 /// Build, and recorded in its tasks: the main, the shelf's and the door's.
-fn split() -> (YardLog, YardLog, YardLog) {
+pub(super) fn split() -> (YardLog, YardLog, YardLog) {
     let mut main = main_planned();
     let (shelf, door) = (started_sub(&main), door_started(&main));
     for (task, sub, branch) in [("shelf", &shelf, SUB), ("door", &door, DOOR_BRANCH)] {
@@ -112,7 +112,7 @@ fn sent_back(main: &mut YardLog) -> MainHold {
 }
 
 /// A comparison of the two pinned commits that finds no node's content changed.
-fn unchanged() -> impl FnOnce(&Pinned<'_>) -> Contents {
+pub(super) fn unchanged() -> impl FnOnce(&Pinned<'_>) -> Contents {
     |_| Ok(BTreeSet::new())
 }
 

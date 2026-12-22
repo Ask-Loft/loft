@@ -8,9 +8,9 @@ use serde_json::{Value, json};
 
 use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
-use crate::common::yard::claude::{denied, guards, hook, input};
+use crate::common::yard::claude::{denied, guards, hook, input, running};
 use crate::common::yard::{Yard, document};
-use crate::yard::assembly::started_with;
+use crate::yard::assembly::{planned, specifying, started_with};
 use crate::yard::codex;
 
 /// A `PreToolUse` of session `s1`'s main agent that calls `tool` with `tool_input`.
@@ -127,6 +127,47 @@ fn an_agent_whose_working_tree_holds_another_yard_log_is_not_held_by_the_pause()
         let document = hook(&other, &call, None);
         assert_eq!(denied(&document), None, "{call}: {document}");
     }
+}
+
+/// A commit of another branch, which a merge or a cherry-pick stopped in the tree brings in.
+const OTHER: &str = "f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0";
+
+#[test]
+fn a_commit_that_concludes_a_stopped_merge_or_cherry_pick_is_denied_while_the_assembly_is_paused() {
+    // At Specify, a merge stopped; at Build, a cherry-pick stopped with `spec/` clean, its
+    // resolution staged in the same call.
+    let cases = [
+        (specifying(Yard::with_spec()), "git commit --no-edit", true),
+        (
+            planned(Yard::with_spec()),
+            "git add -A && git commit --no-edit",
+            false,
+        ),
+    ];
+    let mut let_through = Vec::new();
+    for (mut yard, command, merge) in cases {
+        let _served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
+        let output = yard.run(&["assembly", "pause", "--session", "s1", "--reason", "Wait."]);
+        assert_eq!(document("assembly-pause", &output)["outcome"], "paused");
+        let unstopped = denied(&hook(&yard, &running(&yard, command), None)).map(str::to_owned);
+        assert!(
+            (unstopped.as_deref()).is_some_and(|reason| reason.contains("`assembly-paused`")),
+            "with nothing stopped: {command}: {unstopped:?}"
+        );
+        yard.git = if merge {
+            yard.git.clone().merging(OTHER)
+        } else {
+            yard.git.clone().picking(OTHER)
+        };
+        let reason = denied(&hook(&yard, &running(&yard, command), None)).map(str::to_owned);
+        if !(reason.as_deref()).is_some_and(|reason| reason.contains("`assembly-paused`")) {
+            let_through.push((command, merge, reason));
+        }
+    }
+    assert!(
+        let_through.is_empty(),
+        "the commit that concludes the stop goes through the pause: {let_through:?}"
+    );
 }
 
 #[test]

@@ -18,7 +18,7 @@ mod specify;
 #[cfg(test)]
 mod tests;
 
-pub use following::{Follow, Integration, active_tasks, follow_rule};
+pub use following::{Follow, Integration, Unseen, active_tasks, follow_rule};
 pub use specify::past_specify;
 
 /// Where a file lies, for the guards.
@@ -392,7 +392,7 @@ fn edit(mode: Mode, files: &[File], facts: Facts) -> Option<Breach> {
         ));
     }
     match mode {
-        Mode::Spec if elsewhere => Some(breach(
+        Mode::Spec if elsewhere && !specify::unmerged_elsewhere(files, facts) => Some(breach(
             Rule::CodeInSpec,
             "a file outside `spec/` is edited before the specification passes its gate.",
             gate(facts.gate, true),

@@ -13,7 +13,7 @@ use yardlog::YardLog;
 use yardlog::actor::act::Channel;
 use yardlog::assembly::base_move::{Asked, BaseFacts, answered, rebase_chosen};
 use yardlog::guards::{
-    Action, Breach, Facts, File, Follow, Integration, Rule, Stop, active_tasks, judge,
+    Action, Breach, Facts, File, Follow, Integration, Rule, Stop, Unseen, active_tasks, judge,
 };
 use yardlog::log::Given;
 use yardlog::modes::Mode;
@@ -214,6 +214,7 @@ fn follow(by: Integration, chosen: bool, active: &[String]) -> Action {
         base: "origin/develop".to_owned(),
         chosen,
         active: active.to_vec(),
+        unseen: None,
     })
 }
 
@@ -288,6 +289,40 @@ fn a_rebase_of_the_base_at_specify_qa_or_ship_is_refused_unless_the_person_chose
         let chosen = follow(Integration::Rebase, true, &[]);
         assert_eq!(rule(log, Mode::Build, &chosen), None, "{station}");
     }
+}
+
+#[test]
+fn a_refused_rebase_of_the_base_that_cannot_be_seen_before_it_runs_says_how_a_chosen_one_is_seen() {
+    let mut log = planned();
+    move_to(&mut log, "build", "qa", 9);
+    let refused = |unseen: Option<Unseen>| {
+        let action = Action::FollowBase(Follow {
+            by: Integration::Rebase,
+            base: "origin/develop".to_owned(),
+            chosen: false,
+            active: Vec::new(),
+            unseen,
+        });
+        judged(&log, Mode::Build, &action).unwrap().message()
+    };
+    let word = "$(git rev-parse origin/develop)";
+    let expanded = refused(Some(Unseen::Unread(word.to_owned())));
+    let literally = format!("name the base or the commit literally rather than as `{word}`");
+    assert!(expanded.contains(&literally), "{expanded}");
+    let fetched = refused(Some(Unseen::Fetched));
+    assert!(
+        fetched.contains("fetch the base in a call of its own and rebase in the next"),
+        "{fetched}"
+    );
+    // Both still say to ask the person, who may not have chosen a rebase yet.
+    for message in [&expanded, &fetched] {
+        assert!(message.contains("base-move question"), "{message}");
+    }
+    let seen = refused(None);
+    assert!(
+        !seen.contains("literally") && !seen.contains("call of its own"),
+        "{seen}"
+    );
 }
 
 #[test]

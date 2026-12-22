@@ -4,7 +4,8 @@
 //! repository that commits `.yard/`. A sub-assembly's main is read whole, and only from the
 //! worktree on its branch: by that branch as the sub-assembly starts, and by its key once the
 //! sub-assembly's root names it; a main's sub-assembly is read the same way, by its branch. Where
-//! either is not found, the lookup says why.
+//! either is not found, the lookup says why. Whether a sub-assembly a main records as started was
+//! ever saved is read under its lock, in the worktree on its branch.
 
 use std::fmt;
 
@@ -99,6 +100,30 @@ impl YardStore {
             return Err(Unfound::Other { on, held, key });
         }
         Ok((store, log))
+    }
+
+    /// The Yard Log of `branch` as the worktree on that branch holds it, read under its lock, which
+    /// finishes a save whose journal committed and waits for one under way, so that a sub-assembly
+    /// whose start was cut short before its save is told from one still saving (the Feature
+    /// "Start a sub-assembly"): this store's own where `branch` is its own, and absent where no
+    /// worktree on `branch` is on disk.
+    ///
+    /// # Errors
+    ///
+    /// git fails or cannot be run, `branch` names no folder of Yard Log, the worktree on it cannot
+    /// be located, or a file of its Yard Log does not read.
+    pub fn held_on(&self, git: &YardGit, branch: &str) -> Result<Held, YardStoreError> {
+        if branch == self.branch {
+            return self.read();
+        }
+        let worktrees = git.worktrees(&self.place.tree)?;
+        let on_branch = (worktrees.iter())
+            .find(|worktree| worktree.branch.as_deref() == Some(branch))
+            .filter(|worktree| worktree.tree.is_dir());
+        match on_branch {
+            Some(worktree) => Self::new(Place::locate(git, &worktree.tree)?.on(branch))?.read(),
+            None => Ok(Held::Absent),
+        }
     }
 
     /// The Yard Log whose key is `key`, a sub-assembly's main's (the Feature "Accept a

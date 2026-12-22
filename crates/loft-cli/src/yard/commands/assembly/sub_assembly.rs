@@ -13,8 +13,10 @@
 //! under the main's lock, the task records that key and the branch, checked again as the main
 //! then is, and stays open; only then is the sub-assembly's Yard Log saved. A start whose claim
 //! is refused saves nothing. Where the sub-assembly's Yard Log then cannot be saved, the main's
-//! task takes its claim back. The sub-assembly's lock is the one taken first: no write takes a
-//! sub-assembly's lock while it holds its main's.
+//! task takes its claim back. A start cut short between the two saves leaves the task naming a Yard
+//! Log that the worktree on its branch never held: a new start of the task takes that claim back,
+//! in a write of the main's own, and starts again. The sub-assembly's lock is the one taken first:
+//! no write takes a sub-assembly's lock while it holds its main's.
 
 use serde_json::{Value, json};
 use yardlog::record::keys::BlockKey;
@@ -42,6 +44,7 @@ pub(super) fn start(
 ) -> Result<Value, Failure> {
     let refuse = |message: String| branch.refused(&Held::Absent, vec![refusal(&message)]);
     let (main_branch, main) = main_of(branch, named).map_err(refuse)?;
+    let main = taken_back(branch, (&main_branch, main), named, (agent, at)).map_err(refuse)?;
     let from =
         sub_assembly::from_main(&main, &named.task).map_err(|why| refuse(why.to_string()))?;
     let name = branch.store.branch().to_owned();
@@ -106,6 +109,47 @@ fn main_of(branch: &Branch, named: &MainArg) -> Result<(Branch, YardLog), String
         ));
     }
     Ok((at, log))
+}
+
+/// The main's Yard Log `main`, on `main_branch`, once its task `named` took back, as `agent` at
+/// `at`, a start cut short: one the task records as started whose Yard Log the worktree on the
+/// branch it records does not hold, read under that Yard Log's lock, so that a start still saving
+/// it is waited for, and where no worktree on that branch is on disk. `main` as it is where the
+/// task would refuse a start for any other reason, or the Yard Log it records was saved, or cannot
+/// be read: the start is then refused as ever. Where the main's task took the claim back, the main
+/// as that write left it.
+fn taken_back(
+    branch: &Branch,
+    (main_branch, main): (&Branch, YardLog),
+    named: &MainArg,
+    (agent, at): (&Agent, Time),
+) -> Result<YardLog, String> {
+    if !matches!(
+        sub_assembly::from_main(&main, &named.task),
+        Err(Unsplit::Started { .. })
+    ) {
+        return Ok(main);
+    }
+    let Some((task, started)) = sub_assembly::recorded_start(&main, &named.task) else {
+        return Ok(main);
+    };
+    let held = branch.store.held_on(&branch.git, &started.branch);
+    if !matches!(held, Ok(Held::Absent)) {
+        return Ok(main);
+    }
+    let key = started.key;
+    let applied = main_branch.write_beside("it holds no Yard Log", |log| {
+        sub_assembly::release_started(log, task, key, (agent, at)).ok_or(Unapplied::Refused(()))?;
+        Ok(log.clone())
+    });
+    match applied? {
+        Ok(released) => {
+            wrote(agent, main_branch.tree(), at);
+            Ok(released)
+        }
+        // Another write changed the task since it was read: the start reads it again.
+        Err(()) => main_of(branch, named).map(|(_, main)| main),
+    }
 }
 
 /// Records in the main's Yard Log, under its lock, that the sub-assembly its task names started

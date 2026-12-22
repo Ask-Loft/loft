@@ -168,10 +168,15 @@ fn starts_from_one_task_at_once_leave_no_yard_log_in_the_worktree_of_each_start_
     let subs: Vec<(Scratch, String)> = (0..4)
         .map(|at| (Scratch::empty(), format!("feat/shelf-{at}")))
         .collect();
-    // Each start runs in a worktree of its own, with git as that worktree sees it, all at once.
+    // Each start runs in a worktree of its own, with git as that worktree sees it, all at once:
+    // git lists every worktree of the repository from each.
     let running: Vec<Child> = (subs.iter())
         .map(|(sub, branch)| {
-            let git = seen_from(&yard, (sub, branch), true, &[]);
+            let others: Vec<(&Scratch, &str)> = (subs.iter())
+                .filter(|(_, other)| other != branch)
+                .map(|(other, on)| (other, on.as_str()))
+                .collect();
+            let git = seen_from(&yard, (sub, branch), true, &others);
             let mut command = yard.scratch.command(None, &yard.clock);
             let plant = sub.plant();
             fs::create_dir_all(&plant).unwrap();

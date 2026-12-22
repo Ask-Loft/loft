@@ -1,8 +1,11 @@
 //! The `git rebase`, `git merge` and `git pull` a shell command runs (the Feature "Follow the
 //! base"): what each brings into the branch, the revisions it names or, naming none, the branch's
 //! upstream, and the directory it runs in, as `cd`, subshells and `-C` move it, so that a guard
-//! can tell whether it brings an Assembly's base. Continuing, skipping or aborting a stopped rebase
-//! or merge brings nothing, nor does a rebase that keeps its merge base, or one from the root that
+//! can tell whether it brings an Assembly's base; and what the commands the call runs before it
+//! move of what those revisions name, which a guard reads before the call runs: a fetch moves the
+//! remote-tracking branches and `FETCH_HEAD`, and a checkout or a switch the branch checked out
+//! before, which `-` names as `@{-1}` does. Continuing, skipping or aborting a stopped rebase or
+//! merge brings nothing, nor does a rebase that keeps its merge base, or one from the root that
 //! names no new base. git's aliases are not read.
 
 use yardlog::guards::Integration;
@@ -22,14 +25,55 @@ pub enum Brought {
     Pulled(Vec<String>),
 }
 
-/// A rebase, a merge or a pull a shell command runs, and what it brings into the branch checked
-/// out in `dir`.
+/// A rebase, a merge or a pull a shell command runs, what it brings into the branch checked out in
+/// `dir`, and what the commands the call runs before it moved.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Brings {
     pub by: Integration,
     pub brought: Brought,
     pub dir: String,
+    pub prior: Prior,
 }
+
+/// What the commands a shell call runs before a rebase, a merge or a pull move of what its
+/// revisions name, in any repository.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Prior {
+    /// What a fetch or a pull fetched, which moves the remote-tracking branches and `FETCH_HEAD`:
+    /// the branches its refspecs name, as [`Brought::Pulled`], or, naming none or fetching from
+    /// several repositories, those their configuration names, as [`Brought::Upstream`]; none where
+    /// none ran.
+    pub fetched: Option<Brought>,
+    /// Whether a checkout or a switch ran, which moves the branch `@{-1}` names.
+    pub switched: bool,
+}
+
+impl Prior {
+    /// What it is once the git subcommand `subcommand`, given `rest`, ran too.
+    fn then(&mut self, subcommand: &str, rest: &[&str]) {
+        let fetched = match subcommand {
+            "fetch" => fetched(rest),
+            "pull" => pulled(rest),
+            "remote" if rest.first() == Some(&"update") => Brought::Upstream,
+            "checkout" | "switch" => {
+                self.switched = true;
+                return;
+            }
+            _ => return,
+        };
+        self.fetched = Some(match (self.fetched.take(), fetched) {
+            (None, fetched) => fetched,
+            (Some(Brought::Pulled(mut named)), Brought::Pulled(more)) => {
+                named.extend(more);
+                Brought::Pulled(named)
+            }
+            _ => Brought::Upstream,
+        });
+    }
+}
+
+/// The revision git reads `-` as where a rebase or a merge names it: the branch checked out before.
+const PREVIOUS: &str = "@{-1}";
 
 /// How a git subcommand takes its options' values: the long options that take the next word
 /// unless given one after `=`, and the short ones that take the rest of their cluster, else the
@@ -95,26 +139,40 @@ const REBASE_STOPPED: [&str; 6] = [
 const MERGE_STOPPED: [&str; 3] = ["--continue", "--abort", "--quit"];
 
 /// Each rebase, merge or pull the simple commands run from `dir` run that brings anything into
-/// the branch.
+/// the branch, with what the commands before it moved.
 pub fn brings(commands: &[Vec<Word>], dir: &str) -> Vec<Brings> {
     let mut here = Here::new(dir);
-    (commands.iter())
-        .filter_map(|all| {
-            let Simple { program, args, .. } = simple(all)?;
-            if here.moves(program, &args) || program != "git" {
-                return None;
-            }
-            let (subcommand, rest, dir) = subcommand(&args, &here.dir)?;
-            let rest: Vec<&str> = rest.collect();
-            let (by, brought) = match subcommand {
-                "rebase" => (Integration::Rebase, rebased(&rest)?),
-                "merge" => (Integration::Merge, merged(&rest)?),
-                "pull" => (Integration::Pull, pulled(&rest)),
-                _ => return None,
-            };
-            Some(Brings { by, brought, dir })
-        })
-        .collect()
+    let mut prior = Prior::default();
+    let mut found = Vec::new();
+    for all in commands {
+        let Some(Simple { program, args, .. }) = simple(all) else {
+            continue;
+        };
+        if here.moves(program, &args) || program != "git" {
+            continue;
+        }
+        let Some((subcommand, rest, dir)) = subcommand(&args, &here.dir) else {
+            continue;
+        };
+        let rest: Vec<&str> = rest.collect();
+        let brought = match subcommand {
+            "rebase" => rebased(&rest).map(|brought| (Integration::Rebase, brought)),
+            "merge" => merged(&rest).map(|brought| (Integration::Merge, brought)),
+            "pull" => Some((Integration::Pull, pulled(&rest))),
+            _ => None,
+        };
+        if let Some((by, brought)) = brought {
+            let prior = prior.clone();
+            found.push(Brings {
+                by,
+                brought,
+                dir,
+                prior,
+            });
+        }
+        prior.then(subcommand, &rest);
+    }
+    found
 }
 
 /// What `git rebase` given `rest` brings: the new base `--onto` names, else the upstream it names,
@@ -166,17 +224,29 @@ fn pulled(rest: &[&str]) -> Brought {
     }
 }
 
+/// What `git fetch` given `rest` fetches: as a pull fetches, but for one that fetches from several
+/// repositories, which fetches what their configuration names.
+fn fetched(rest: &[&str]) -> Brought {
+    let (_, long) = read(rest, &PULL);
+    if (long.iter()).any(|(option, _)| ["--all", "--multiple"].contains(option)) {
+        return Brought::Upstream;
+    }
+    pulled(rest)
+}
+
 /// A long option, with the value it was given.
 type Long<'a> = (&'a str, Option<&'a str>);
 
-/// The operands of a git subcommand's words `rest`, and its long options, each with the value it
-/// takes as `takes` says, each short option's value passed over.
+/// The operands of a git subcommand's words `rest`, `-` read as the branch checked out before, and
+/// its long options, each with the value it takes as `takes` says, each short option's value
+/// passed over.
 fn read<'a>(rest: &[&'a str], takes: &Takes) -> (Vec<&'a str>, Vec<Long<'a>>) {
     let (mut operands, mut long) = (Vec::new(), Vec::new());
     let mut words = rest.iter().copied();
+    let operand = |word: &'a str| if word == "-" { PREVIOUS } else { word };
     while let Some(word) = words.next() {
         match word {
-            "--" => operands.extend(words.by_ref()),
+            "--" => operands.extend(words.by_ref().map(operand)),
             option if option.starts_with("--") => long.push(match option.split_once('=') {
                 Some((name, value)) => (name, Some(value)),
                 None if takes.long.contains(&option) => (option, words.next()),
@@ -190,7 +260,7 @@ fn read<'a>(rest: &[&'a str], takes: &Takes) -> (Vec<&'a str>, Vec<Long<'a>>) {
                     words.next();
                 }
             }
-            operand => operands.push(operand),
+            word => operands.push(operand(word)),
         }
     }
     (operands, long)
@@ -200,7 +270,7 @@ fn read<'a>(rest: &[&'a str], takes: &Takes) -> (Vec<&'a str>, Vec<Long<'a>>) {
 mod tests {
     use yardlog::guards::Integration;
 
-    use super::{Brings, Brought, brings};
+    use super::{Brings, Brought, Prior, brings};
     use crate::yard::session::consult::commands_of;
 
     fn brought(command: &str) -> Vec<(Integration, Brought)> {
@@ -304,6 +374,10 @@ mod tests {
             &commands_of("git fetch && cd sub && git merge feature; git -C /else rebase develop"),
             "/work/tree",
         );
+        let fetched = Prior {
+            fetched: Some(Brought::Upstream),
+            switched: false,
+        };
         assert_eq!(
             found,
             vec![
@@ -311,13 +385,79 @@ mod tests {
                     by: Integration::Merge,
                     brought: revisions(&["feature"]),
                     dir: "/work/tree/sub".to_owned(),
+                    prior: fetched.clone(),
                 },
                 Brings {
                     by: Integration::Rebase,
                     brought: revisions(&["develop"]),
                     dir: "/else".to_owned(),
+                    prior: fetched,
                 },
             ]
         );
+    }
+
+    #[test]
+    fn a_dash_names_the_branch_checked_out_before_for_a_rebase_and_a_merge() {
+        assert_eq!(
+            brought("git merge -"),
+            vec![(Integration::Merge, revisions(&["@{-1}"]))]
+        );
+        assert_eq!(
+            brought("git rebase -i -"),
+            vec![(Integration::Rebase, revisions(&["@{-1}"]))]
+        );
+        assert_eq!(
+            brought("git merge --no-ff -- -"),
+            vec![(Integration::Merge, revisions(&["@{-1}"]))]
+        );
+    }
+
+    #[test]
+    fn each_fetch_pull_checkout_or_switch_before_a_rebase_or_merge_is_what_moved_its_revisions() {
+        let prior = |command: &str| {
+            let found = brings(&commands_of(command), "/work/tree");
+            found.last().map(|brings| brings.prior.clone())
+        };
+        let fetched = |fetched: Brought| {
+            Some(Prior {
+                fetched: Some(fetched),
+                switched: false,
+            })
+        };
+        let pulled = |names: &[&str]| {
+            fetched(Brought::Pulled(
+                names.iter().map(|&name| name.to_owned()).collect(),
+            ))
+        };
+        assert_eq!(prior("git merge FETCH_HEAD"), Some(Prior::default()));
+        assert_eq!(
+            prior("git merge FETCH_HEAD; git fetch"),
+            Some(Prior::default())
+        );
+        assert_eq!(
+            prior("git fetch origin develop && git merge FETCH_HEAD"),
+            pulled(&["develop"])
+        );
+        assert_eq!(
+            prior("git fetch origin develop; git pull origin main && git merge FETCH_HEAD"),
+            pulled(&["develop", "main"])
+        );
+        for command in [
+            "git fetch origin && git rebase origin/develop",
+            "git fetch --multiple origin upstream && git merge FETCH_HEAD",
+            "git fetch --all && git rebase origin/develop",
+            "git remote update && git rebase origin/develop",
+            "git fetch origin develop && git fetch && git merge FETCH_HEAD",
+        ] {
+            assert_eq!(prior(command), fetched(Brought::Upstream), "{command}");
+        }
+        for command in [
+            "git checkout develop && git pull && git checkout - && git merge -",
+            "git switch develop; git switch feat/shelf; git merge -",
+        ] {
+            let moved = prior(command).unwrap();
+            assert!(moved.switched, "{command}");
+        }
     }
 }

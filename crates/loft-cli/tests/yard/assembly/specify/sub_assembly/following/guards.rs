@@ -390,6 +390,49 @@ fn a_rebase_or_merge_of_the_base_named_by_a_commit_or_fetch_head_mid_task_is_den
 }
 
 #[test]
+fn a_rebase_or_merge_of_the_base_after_a_fetch_in_the_same_call_mid_task_is_denied_though_the_branch_held_what_it_named_before()
+ {
+    let mut yard = at_build();
+    let _served = served(&yard);
+    working(&yard);
+    // The branch holds the base as last fetched, and what `FETCH_HEAD` named after the last
+    // fetch: the fetch the call runs first moves both on before the rebase or the merge reads them.
+    yard.git = (yard.git.clone().ancestry(BASE, "HEAD", true))
+        .ancestry("develop", "HEAD", true)
+        .ancestry("FETCH_HEAD", FETCHED, true)
+        .ancestry("FETCH_HEAD", "HEAD", true);
+    let let_through: Vec<&str> = [
+        "git fetch origin develop && git merge FETCH_HEAD",
+        "git fetch origin && git rebase origin/develop",
+    ]
+    .into_iter()
+    .filter(|command| {
+        let named = ["`follow-base-mid-task`", "the task `work` (\"Build it\")"];
+        !denial(&yard, command).is_some_and(|reason| says(&reason, &named))
+    })
+    .collect();
+    assert!(
+        let_through.is_empty(),
+        "brings the newly fetched base mid-task: {let_through:?}"
+    );
+}
+
+#[test]
+fn at_specify_while_a_rebase_of_the_base_is_stopped_a_code_file_git_holds_as_merged_is_denied_in_spec()
+ {
+    let mut yard = specifying(Yard::with_spec());
+    // The rebase stopped on a conflict in the spec file alone.
+    yard.git = conflicted(rebasing_base(tracking(yard.git.clone()), &[PRODUCT]));
+    let served = served(&yard);
+    spec_edit_heard(&yard, &served, "e1");
+    let code = edit_denial(&yard, "src/lend.rs");
+    assert!(
+        (code.as_deref()).is_some_and(|code| code.contains("`code-in-spec`")),
+        "a code file the rebase does not hold as unmerged is edited in `spec`: {code:?}"
+    );
+}
+
+#[test]
 fn while_a_merge_of_the_base_is_stopped_at_qa_an_unmerged_spec_file_is_edited_and_the_merge_continued()
  {
     let mut yard = at_qa();

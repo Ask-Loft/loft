@@ -43,11 +43,24 @@ pub struct Follow {
     pub base: String,
     /// Whether an answer of the person to a base-move question chose a rebase for what it brings
     /// or a later commit of the base; never for a pull, which fetches before what it brings can
-    /// be seen.
+    /// be seen, nor where it is [`Follow::unseen`].
     pub chosen: bool,
     /// The tasks of the Assembly's Yard Log that are active, by any agent, as [`active_tasks`]
     /// names them.
     pub active: Vec<String>,
+    /// Why what it brings cannot be seen before it runs, where it cannot, a pull's own fetch apart.
+    pub unseen: Option<Unseen>,
+}
+
+/// Why what a rebase or a merge brings cannot be seen before it runs, so that no answer of the
+/// person can be seen to choose it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Unseen {
+    /// A fetch the same call runs first moves the base before the rebase or the merge reads it.
+    Fetched,
+    /// It names its revision by this word, which the guard cannot read: one the shell expands, or
+    /// a branch checked out before once a checkout of the same call moved it.
+    Unread(String),
 }
 
 /// Each task of `log` that is active, by any agent, as a refusal names it: by its id and its title.
@@ -105,7 +118,7 @@ pub(super) fn follow(mode: Mode, follow: &Follow, assembly: Option<&Assembly>) -
                 "{brings} at `{station}`, where a rebase would undo an approval or QA's proof, \
                  and the person has not chosen a rebase for it."
             );
-            (Rule::FollowBaseUnasked, what, unasked(follow.by))
+            (Rule::FollowBaseUnasked, what, unasked(follow))
         }
         _ => return None,
     };
@@ -125,9 +138,11 @@ fn tasks(active: &[String]) -> String {
     }
 }
 
-/// The steps that let a rebase of the base through at Specify, QA or Ship: the person's answer to
-/// a base-move question, and, for a pull, a fetch and a rebase in its place.
-fn unasked(by: Integration) -> Vec<String> {
+/// The steps that let `follow`, a rebase of the base, through at Specify, QA or Ship: the person's
+/// answer to a base-move question; for a pull, a fetch and a rebase in its place; and, where what it
+/// brings cannot be seen before it runs, the call that lets an answer already given be seen to
+/// choose it.
+fn unasked(follow: &Follow) -> Vec<String> {
     let mut steps = vec![
         "Ask the person with a base-move question, a `question` whose `baseMove` names the commit \
          of the base it would bring, and go on as they answer."
@@ -137,12 +152,26 @@ fn unasked(by: Integration) -> Vec<String> {
              commit or a later one."
         ),
     ];
-    if by == Integration::Pull {
+    if follow.by == Integration::Pull {
         steps.push(
             "Fetch the base and rebase onto it as fetched, rather than pull: a pull fetches \
              first, so no answer can be seen to choose what it brings."
                 .to_owned(),
         );
+    }
+    match &follow.unseen {
+        Some(Unseen::Fetched) => steps.push(
+            "Where the person already chose a rebase, fetch the base in a call of its own and \
+             rebase in the next: a fetch in the same call moves the base first, so no answer can \
+             be seen to choose what the rebase brings."
+                .to_owned(),
+        ),
+        Some(Unseen::Unread(word)) => steps.push(format!(
+            "Where the person already chose a rebase, name the base or the commit literally \
+             rather than as `{word}`, which the guard cannot read, so that their answer can be \
+             seen to choose what the rebase brings."
+        )),
+        None => {}
     }
     steps
 }

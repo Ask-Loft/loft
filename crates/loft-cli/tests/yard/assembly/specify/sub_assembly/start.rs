@@ -119,3 +119,21 @@ fn the_main_s_task_in_the_worktree_on_its_branch_stays_open_naming_the_sub_assem
     let tree = path(&sub);
     assert_eq!(started["tree"], tree);
 }
+
+#[test]
+fn a_start_cut_short_before_the_sub_assembly_s_yard_log_was_saved_can_be_made_again() {
+    let yard = main_planned();
+    let sub = Scratch::empty();
+    let git = seen_from(&yard, (&sub, SUB), true, &[]);
+    let (code, started) = start(&yard, &git, (&sub, "shelf"), &[]);
+    assert_eq!(code, Some(0), "{started}");
+    // The process ended after the main's task recorded the start and before the sub-assembly's
+    // Yard Log was saved: the main names a Yard Log that no worktree holds.
+    fs::remove_dir_all(sub.0.join(".yard").join(SUB)).unwrap();
+    let (code, again) = start(&yard, &git, (&sub, "shelf"), &[]);
+    assert_eq!(
+        code,
+        Some(0),
+        "the task holds its claim on a Yard Log never saved: {again}"
+    );
+}
