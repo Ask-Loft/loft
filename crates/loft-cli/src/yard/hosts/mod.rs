@@ -28,6 +28,15 @@ pub fn admit(host: &str, session: &str) -> Result<(), Failure> {
     }
 }
 
+/// Whether a session of `host` may be recorded as continuing `session`, or why it is refused: one of
+/// the Agents Window where its end is known, and one of any other host as it is named.
+pub fn admit_continued(host: &str, session: &str) -> Result<(), Failure> {
+    match host {
+        grok_build::DESKTOP => grok_build::admit_continued(session),
+        _ => Ok(()),
+    }
+}
+
 /// The events the adapter of `agent`'s host still holds of its session, for a command's guards:
 /// the Codex adapter and Grok Build's provider keep those they have yet to post, and Claude
 /// Code's command hooks the edits under `spec/` that its mod posts in the background. A command

@@ -14,7 +14,10 @@ struct Scratch(Session);
 impl Scratch {
     fn new() -> Self {
         let dir = std::env::temp_dir().join(format!("grok-post-{}", uuid::Uuid::new_v4()));
-        let session = Session { dir: Some(dir) };
+        let session = Session {
+            id: None,
+            dir: Some(dir),
+        };
         session.update(after(1000), |state| state.keep(vec![json!({"n": 1})]));
         Self(session)
     }

@@ -6,7 +6,7 @@ use std::fs;
 use serde_json::{Value, json};
 use software_plant::GitScenario;
 
-use super::native::{Client, Tool};
+use super::native::{Client, Tool, merged};
 use super::{
     TERMINAL, WINDOW, begun, context, open, queued, reply, run, state, state_path, stopped,
 };
@@ -255,21 +255,30 @@ fn a_state_that_cannot_be_opened_is_reported_and_left_whole_where_it_could_be_re
     assert_eq!(fs::read(&path).unwrap(), before);
 }
 
-/// A start of the conversation that is not, or not certainly, its main agent's.
-pub(super) fn restarts(yard: &Yard) -> [Value; 3] {
-    let start = window(yard, "s2");
-    let background = |said| with(start.clone(), &[("is_background_agent", said)]);
+/// How many [`restarts`] there are.
+const RESTARTS: usize = 9;
+
+/// A start of the conversation that says it is a background agent's, or leaves open whose it is: by
+/// what it leaves out, by an agent it does not name, or by another conversation it is part of.
+pub(super) fn restarts(yard: &Yard) -> [Value; RESTARTS] {
+    let more = |more: Value| merged(window(yard, "s2"), &more);
     [
-        background(Some(json!(true))),
-        background(None),
-        with(start.clone(), &[("subagent_id", Some(json!("w1")))]),
+        more(json!({"is_background_agent": true})),
+        with(window(yard, "s2"), &[("is_background_agent", None)]),
+        more(json!({"subagent_id": "w1", "is_background_agent": true})),
+        more(json!({"subagent_id": null})),
+        more(json!({"subagent_id": " "})),
+        more(json!({"agent_id": 7})),
+        more(json!({"subagent_type": "explorer"})),
+        more(json!({"subagent_id": "w1", "parent_conversation_id": "another"})),
+        more(json!({"subagent_id": "s2"})),
     ]
 }
 
 #[test]
 fn a_restart_by_another_agent_ends_the_main_agent_s_trust_though_its_state_is_held() {
     let client = Client::Window;
-    for at in 0..3 {
+    for at in 0..RESTARTS {
         let yard = refusing();
         let path = state_path(&yard, WINDOW, "s2");
         reply(&yard, &client.start(&yard, "s2"));
@@ -318,7 +327,7 @@ fn a_restart_by_another_agent_ends_the_main_agent_s_trust_though_its_state_is_he
 fn a_restart_that_cannot_end_the_main_agent_s_trust_fails_and_says_so() {
     use std::os::unix::fs::PermissionsExt as _;
     let client = Client::Window;
-    for at in 0..3 {
+    for at in 0..RESTARTS {
         let yard = refusing();
         let path = state_path(&yard, WINDOW, "s2");
         reply(&yard, &client.start(&yard, "s2"));

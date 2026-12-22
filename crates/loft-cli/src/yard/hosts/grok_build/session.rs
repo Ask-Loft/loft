@@ -14,6 +14,7 @@ use yardlog::Agent;
 use yardlog::actor::identity::is_session_id;
 use yardlog_store::home::Home;
 
+use super::DESKTOP;
 use super::deadline::{left, taken, within};
 use super::hook::{Event, Hook};
 use crate::yard::commands::task;
@@ -51,8 +52,21 @@ const REVOKED: &str = "revoked";
 /// What the file holds where the conversation ended, rather than nothing.
 const ENDED: &[u8] = b"ended";
 
+/// What is recorded of an Agents Window session that started in the foreground.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Lifetime {
+    /// Its main agent works on.
+    Runs,
+    /// Its conversation ended.
+    Ended,
+    /// Its conversation is another agent's now, or left for a tree that does not use Loft.
+    Left,
+}
+
 /// The files of one session of a client's host.
 pub struct Session {
+    /// The session's id in the Agents Window, whose record names it; none in the Terminal UI.
+    id: Option<String>,
     /// None where the machine has no home or the id is no session's, and nothing can be kept.
     dir: Option<PathBuf>,
 }
@@ -63,8 +77,22 @@ impl Session {
         // An id no session can have would lead to another's files, or out of the home.
         let home = home.filter(|_| is_session_id(session));
         Self {
+            id: (host == DESKTOP).then(|| session.to_owned()),
             dir: home.map(|home| home.dir().join(host).join(session)),
         }
+    }
+
+    /// What came of the session since it started in the foreground; none where no such start of this
+    /// very session is recorded.
+    pub fn lifetime(&self) -> Option<Lifetime> {
+        let state = self.stored().ok()?;
+        state.dir().and(state.foreground())?;
+        // Read after the state, so that an end meanwhile is seen.
+        Some(match self.is_revoked() {
+            false => Lifetime::Runs,
+            true if self.is_ended() => Lifetime::Ended,
+            true => Lifetime::Left,
+        })
     }
 
     /// The state as it is now, or an empty one where there is none to read. It is replaced whole,
@@ -91,15 +119,24 @@ impl Session {
         dir.is_none_or(|dir| self.stored().is_err() && !dir.join(REVOKED).exists())
     }
 
-    /// The state as it is stored.
+    /// The state as it is stored, or an empty one where it is another session's.
     fn stored(&self) -> Result<State, String> {
         let dir = self.dir.as_deref();
-        dir.map_or_else(|| Ok(State::default()), adapter_state::read)
+        let state = dir.map_or_else(|| Ok(State::default()), adapter_state::read)?;
+        let foreign = self.is_foreign(&state);
+        Ok(if foreign { State::default() } else { state })
+    }
+
+    /// Whether `state`, found where this session's lies, is one of another id: the file system
+    /// takes the two for one name.
+    fn is_foreign(&self, state: &State) -> bool {
+        let foreground = state.foreground();
+        foreground.is_some() && foreground != self.id.as_deref()
     }
 
     /// Changes the state under its lock, had by `until`, and saves it where it changed: gives what
     /// the change came to, none where the state cannot be locked or read, and whether it is saved.
-    /// State that does not read as one is left as it is.
+    /// State that does not read as one is left as it is, and so is another session's.
     fn update<R>(
         &self,
         until: Duration,
@@ -120,7 +157,8 @@ impl Session {
         let locked = self.dir.as_deref().and_then(|dir| {
             let locked = taken(&dir.join(LOCK), until)?;
             let (state, whole) = read(dir).ok()?;
-            Some((dir, locked, state, whole))
+            let own = !self.is_foreign(&state);
+            own.then_some((dir, locked, state, whole))
         });
         let Some((dir, _locked, mut state, whole)) = locked else {
             return (None, false);
@@ -136,10 +174,12 @@ impl Session {
     /// gives whether later hooks will find it there. A malformed state is replaced by what of it
     /// still reads, so that no event that waits is lost with the rest.
     pub fn place(&self, dir: &str) -> bool {
-        let works = |state: &mut State| state.works_in(Some(dir));
-        self.update_read(adapter_state::recovered, within(STATE_WITHIN), works);
+        let id = self.id.as_deref();
+        let starts = |state: &mut State| state.starts_in(dir, id);
+        self.update_read(adapter_state::recovered, within(STATE_WITHIN), starts);
         self.restore(dir);
-        self.read().dir() == Some(dir)
+        let state = self.read();
+        state.dir() == Some(dir) && state.foreground() == id
     }
 
     /// Takes the state at its word again once it names `dir`, where the main agent said anew that
@@ -166,18 +206,21 @@ impl Session {
         self.mark(b"")
     }
 
-    /// [`Self::revoke`] where the conversation ended, which may still have work to settle.
+    /// [`Self::revoke`] where the main agent's conversation ended, which may still have work to settle.
     pub fn end(&self) -> bool {
         self.mark(ENDED)
     }
 
     /// Where the main agent of a conversation that ended had worked.
     pub fn ended_in(&self) -> Option<String> {
-        let mark = fs::read(self.dir.as_ref()?.join(REVOKED)).ok()?;
-        if mark != ENDED {
-            return None;
-        }
-        self.stored().ok()?.dir().map(str::to_owned)
+        let ended = self.is_ended().then(|| self.stored().ok())??;
+        ended.dir().map(str::to_owned)
+    }
+
+    /// Whether the session is marked as ended.
+    fn is_ended(&self) -> bool {
+        let mark = self.dir.as_ref().map(|dir| fs::read(dir.join(REVOKED)));
+        mark.is_some_and(|mark| mark.is_ok_and(|mark| mark == ENDED))
     }
 
     /// Marks the session, by the first of its reasons `why`.

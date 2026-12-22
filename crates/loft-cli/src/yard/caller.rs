@@ -13,6 +13,9 @@ use super::args;
 use super::failure::Failure;
 use super::home_json;
 
+/// Whether a command admits a session, by its host and id, or why it is refused.
+pub type Admit = fn(&str, &str) -> Result<(), Failure>;
+
 /// The agent that runs a command, where it names one.
 pub struct Caller {
     pub agent: Option<Agent>,
@@ -101,12 +104,22 @@ impl Continuations {
         Ok(Self(Lineage::read(bytes.as_deref())))
     }
 
+    /// The continuations of the machine this command runs on.
+    pub fn from_env() -> Result<Self, Failure> {
+        Self::read(Home::from_env().as_ref())
+    }
+
     pub fn identity(&self, agent: &Agent) -> Identity {
         Identity {
             host: agent.host.clone(),
             session: self.0.first(&agent.host, &agent.session),
             subagent: agent.subagent.as_ref().map(|sub| sub.id.clone()),
         }
+    }
+
+    /// The sessions that the host's `session` continues, the latest first.
+    pub fn chain(&self, host: &str, session: &str) -> Vec<String> {
+        self.0.chain(host, session)
     }
 
     /// The session that continues `session`, where one does.

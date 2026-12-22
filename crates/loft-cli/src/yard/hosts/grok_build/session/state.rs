@@ -1,6 +1,8 @@
 //! What the provider keeps of a session, and how a hook of its main agent changes it: the turn under
 //! way, the calls that are over, where the agent works and the events yet to be posted.
 
+use std::path::Path;
+
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use yardlog::guards::Response;
@@ -29,6 +31,10 @@ pub struct State {
     /// prompt gave it. The Agents Window tells its main agent apart only as a conversation
     /// starts: this is what is known of it afterwards.
     dir: Option<String>,
+    /// The Agents Window session whose start in the foreground wrote `dir`, by its very id: a file
+    /// system may take another spelling of an id for the same file. None in the Terminal UI, and
+    /// where an earlier `loft` wrote the state.
+    foreground: Option<String>,
     turn: Option<Turn>,
     /// The calls that ended, oldest first, so that what a client tells of one again adds nothing.
     over: Vec<Over>,
@@ -66,7 +72,19 @@ pub fn observed<'a>(
 impl State {
     /// Where the session's main agent is known to work.
     pub fn dir(&self) -> Option<&str> {
-        self.dir.as_deref()
+        let dir = self.dir.as_deref();
+        dir.filter(|dir| Path::new(dir).is_absolute())
+    }
+
+    /// The session whose start in the foreground is recorded.
+    pub fn foreground(&self) -> Option<&str> {
+        self.foreground.as_deref()
+    }
+
+    /// Takes in a start of the main agent in `dir`, of the session `foreground` in the Agents Window.
+    pub fn starts_in(&mut self, dir: &str, foreground: Option<&str>) {
+        self.works_in(Some(dir));
+        self.foreground = foreground.map(str::to_owned);
     }
 
     pub fn works_in(&mut self, dir: Option<&str>) {

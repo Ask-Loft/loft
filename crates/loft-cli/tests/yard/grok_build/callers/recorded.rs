@@ -20,7 +20,7 @@ use crate::common::{Scratch, stderr, stdout};
 const CLIENT: Client = Client::Window;
 
 /// Runs `loft yard` with `args`, `input` standing for the path of a file that holds a batch.
-fn command(yard: &Yard, args: &[&str], host: &str, session: &str) -> Output {
+pub(super) fn command(yard: &Yard, args: &[&str], host: &str, session: &str) -> Output {
     let session = format!("--session={session}");
     let caller = ["--host", host, &session];
     let args = [args, &caller].concat();
@@ -81,18 +81,24 @@ fn commands(submission: &str) -> Vec<Vec<&str>> {
 
 /// Asserts that `output` is the refusal of `args` for want of a recorded start: the command's own
 /// error document, which says what to do and names no way around it.
-fn assert_refused(args: &[&str], output: &Output) {
+pub(super) fn assert_refused(args: &[&str], output: &Output) {
+    let words = [
+        "no recorded start",
+        "Do not run another Yard command or try another ID",
+        "new conversation in the Agents Window",
+    ];
+    assert_refused_with(args, output, &words);
+}
+
+/// Asserts that `output` is the command's own error document for `args`, and says each of `words`.
+pub(super) fn assert_refused_with(args: &[&str], output: &Output, words: &[&str]) {
     assert_eq!(output.status.code(), Some(1), "{args:?}: {output:?}");
     let refused = document(args[0], output);
     assert_eq!(refused["outcome"], "error", "{args:?}: {refused}");
     let errors = refused["errors"].as_array().unwrap();
     assert_eq!(errors.len(), 1, "{args:?}: {refused}");
     let message = errors[0]["message"].as_str().unwrap();
-    for said in [
-        "no recorded start",
-        "Do not run another Yard command or try another ID",
-        "new conversation in the Agents Window",
-    ] {
+    for said in words {
         assert!(message.contains(said), "{args:?}: {message}");
     }
     assert!(stderr(output).contains(message), "{args:?}");
@@ -302,14 +308,20 @@ fn a_start_is_recorded_in_the_selected_yard_home_alone() {
 /// A caller of the Agents Window, `s2`, with the working stage `own` and the active task `step`.
 pub(super) fn working() -> Yard {
     let yard = begun(CLIENT);
+    works(&yard, &[]);
+    yard
+}
+
+/// Gives the caller `s2` that stage and that task, with `extra` arguments.
+pub(super) fn works(yard: &Yard, extra: &[&str]) {
     let batch = json!([
         {"id": "own", "kind": "stage", "title": "Own", "status": "active"},
         {"id": "step", "kind": "task", "stage": "own", "title": "Step", "state": "active",
          "assignee": {"host": WINDOW, "session": "s2"}},
     ]);
-    let written = yard.write("s2", &batch.to_string(), &["--host", WINDOW]);
+    let extra = [&["--host", WINDOW], extra].concat();
+    let written = yard.write("s2", &batch.to_string(), &extra);
     assert_eq!(written["outcome"], "written", "{written}");
-    yard
 }
 
 #[test]
@@ -332,7 +344,6 @@ fn a_started_caller_s_commands_run_in_its_own_tree_and_in_another_worktree() {
     assert!(output.status.success(), "{}", stderr(&output));
     for args in [
         &["protocol"][..],
-        &["continue", "--from", "s0"],
         &["task", "step", "--state", "done", "--tree", "."],
         &["close", "--tree", &tree],
     ] {

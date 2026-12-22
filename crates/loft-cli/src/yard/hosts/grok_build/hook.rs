@@ -28,20 +28,33 @@ const ABORTED: &str = "aborted";
 /// The fields by which a hook names another agent than its session's main one. The Terminal UI
 /// gives a subagent's session its type in each of its hooks, and the Agents Window gives a call a
 /// subagent makes the call that runs the subagent.
-const OTHER_AGENTS: [&str; 12] = [
-    "agent_id",
-    "agent_type",
-    "subagent_id",
-    "subagent_type",
-    "subagentId",
-    "subagentType",
-    "parent_conversation_id",
-    "parent_session_id",
-    "parentSessionId",
-    "parent_tool_call_id",
-    "parentToolCallId",
-    "child_conversation_id",
+const OTHER_AGENTS: [(&str, Tells); 12] = [
+    ("agent_id", Tells::Agent),
+    ("agent_type", Tells::Detail),
+    ("subagent_id", Tells::Agent),
+    ("subagent_type", Tells::Detail),
+    ("subagentId", Tells::Agent),
+    ("subagentType", Tells::Detail),
+    ("parent_conversation_id", Tells::Parent),
+    ("parent_session_id", Tells::Parent),
+    ("parentSessionId", Tells::Parent),
+    ("parent_tool_call_id", Tells::Detail),
+    ("parentToolCallId", Tells::Detail),
+    ("child_conversation_id", Tells::Child),
 ];
+
+/// What a field of [`OTHER_AGENTS`] tells of the other agent.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Tells {
+    /// Its own id.
+    Agent,
+    /// The session it is part of.
+    Parent,
+    /// The session of its own.
+    Child,
+    /// Something else.
+    Detail,
+}
 
 /// A local client of Grok Build.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -73,6 +86,9 @@ pub enum Named {
     Another,
     /// A background agent, whose own the whole conversation is.
     Background,
+    /// An agent the Agents Window names in fields that do not tell which, so that the conversation
+    /// may be its own.
+    Unclear,
     /// No one: the Agents Window says whether a conversation is a background agent's only as it
     /// starts and ends.
     NoOne,
@@ -100,7 +116,8 @@ pub struct Hook<'a> {
     pub event: Event,
     pub session: &'a str,
     pub named: Named,
-    /// None where the Agents Window names no workspace root or several.
+    /// None where the Agents Window names no workspace root or several, or ends a conversation, whose
+    /// workspace may be gone.
     pub place: Option<Place>,
     /// The turn's id, where the hook gives it.
     pub turn: Option<&'a str>,
@@ -135,7 +152,7 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
     };
     let session = client.session(hook)?;
     let place = client.place(hook, event)?;
-    let named = client.named(hook, event)?;
+    let named = client.named(hook, session, event)?;
     let from = place.as_ref().map(|place| (&*place.root, &*place.dir));
     let call = match event {
         Event::Tool(moved) => Some(Call::read(hook, from, moved)?),
@@ -263,6 +280,9 @@ impl Client {
                 let [root] = roots[..] else {
                     return Ok(None);
                 };
+                if event == Event::SessionEnd {
+                    return Ok(None);
+                }
                 let root = real(root)?;
                 let dir = root.clone();
                 Ok(Some(Place { root, dir }))
@@ -284,20 +304,54 @@ impl Client {
     }
 
     /// Whom `hook` of `event` names. What the client leaves unsaid is not taken for a no.
-    fn named(self, hook: &Fields, event: Event) -> Result<Named> {
+    fn named(self, hook: &Fields, session: &str, event: Event) -> Result<Named> {
         let background = match hook.get("is_background_agent") {
             Some(said) => Some(said.as_bool().ok_or("the hook names no valid agent")?),
             None => None,
         };
-        let another = OTHER_AGENTS.iter().any(|field| hook.contains_key(*field));
+        let another = OTHER_AGENTS
+            .iter()
+            .any(|(field, _)| hook.contains_key(*field));
         Ok(match (self, background) {
-            _ if another => Named::Another,
+            (Self::Terminal, _) if another => Named::Another,
+            _ if another => other(hook, session, event, background),
             (_, Some(true)) => Named::Background,
             (Self::AgentsWindow, Some(false)) if event == Event::SessionStart => Named::Main,
             (Self::AgentsWindow, _) => Named::NoOne,
             // Every hook of a subagent's session names the subagent.
             (Self::Terminal, _) => Named::Main,
         })
+    }
+}
+
+/// Whom `hook` of the Agents Window's `session` names by a field of [`OTHER_AGENTS`]: a subagent of the
+/// session, where each such field reads. A start could also be that of a conversation another agent
+/// owns, so it must name the subagent, as one of this session and in no background agent's.
+fn other(hook: &Fields, session: &str, event: Event, background: Option<bool>) -> Named {
+    let given = OTHER_AGENTS.iter();
+    let given = given.filter_map(|(field, tells)| Some((*tells, id(hook.get(*field)?))));
+    let given: Vec<(Tells, Option<&str>)> = given.collect();
+    if given.iter().any(|(_, value)| value.is_none()) {
+        return Named::Unclear;
+    }
+    if event != Event::SessionStart {
+        return Named::Another;
+    }
+    let told = |what: Tells| {
+        let told = given.iter().filter(move |(tells, _)| *tells == what);
+        told.map(|(_, value)| *value)
+    };
+    let own = Some(session);
+    let mut agents = told(Tells::Agent);
+    let named = agents
+        .next()
+        .is_some_and(|first| first != own && agents.all(|agent| agent == first));
+    let part = told(Tells::Parent).all(|parent| parent == own)
+        && told(Tells::Child).all(|child| child != own);
+    if named && part && background != Some(true) {
+        Named::Another
+    } else {
+        Named::Unclear
     }
 }
 

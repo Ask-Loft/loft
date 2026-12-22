@@ -283,7 +283,11 @@ fn the_provider_reaches_a_tree_and_yard_log_only_through_the_yard_translator() {
     // What a call names is read by the words every provider shares; only the session's own file
     // and its way to the page server lie beyond the translator, in a module of their own.
     for (name, admitted) in [
-        ("mod.rs", &["hosts::translator::", "failure::Failure;"][..]),
+        ("mod.rs", &["hosts::translator::"][..]),
+        (
+            "admission.rs",
+            &["caller::Continuations;", "failure::Failure;"],
+        ),
         ("hook.rs", &["hosts::translator::"]),
         ("fields.rs", &[]),
         (

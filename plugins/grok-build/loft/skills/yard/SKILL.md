@@ -254,13 +254,15 @@ Tell the person that this conversation has no Yard caller, and how to get one:
 1. Check that `~/.cursor/hooks.json` holds Loft's hooks, and that `sessionStart` ran and succeeded
    in the client's Execution Log. Leave installing or changing hooks to the person.
 2. Then open a new local conversation in the Agents Window. The editor's sidebar can leave the start
-   out, and a conversation that began before the hooks were installed had none.
+   out, and a conversation that began before the hooks were installed had none. One that began before
+   `loft` was updated can need the same.
 
 Go on with work that needs no Yard, if the person wants it. Use Yard only if a briefing with that
 line reaches this conversation after all.
 
 `loft` refuses a caller whose start no hook recorded, or whose conversation has ended or gone to
-the background. If it says `no recorded start`, stop using Yard and tell the person the same.
+the background, also while a command waits. If it says `no recorded start`, stop using Yard and tell
+the person the same. The start of a subagent leaves your caller as it is.
 
 - "Yard is unavailable." above the line means that the briefing failed: read Yard Log with your
   caller, and run `loft yard doctor` where that fails too.

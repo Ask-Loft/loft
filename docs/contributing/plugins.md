@@ -43,7 +43,9 @@ Build's Agents Window leaves out a skill whose frontmatter does not parse.
   `.grok/` file to the repository, and no Grok Build step to `loft init` or `loft skill install`.
 - `loft yard` acts for a caller of the Agents Window only after its `sessionStart` was recorded, and until
   its `sessionEnd`. A test that runs a command as `--host grok-build` therefore starts the session through
-  the hook first, as `begun` in `crates/loft-cli/tests/yard/grok_build/mod.rs` does.
+  the hook first, as `begun` in `crates/loft-cli/tests/yard/grok_build/mod.rs` does. The session's state
+  names the exact id in `foreground`, which only such a start writes: a state without it, as an earlier
+  `loft` wrote, admits no one.
 - `user-hooks.py` edits the file's text and never writes the whole document anew, which would change the
   spelling of numbers and strings that aren't Loft's. It touches only the entries whose command is the
   one in `user-hooks.json`. If that command changes, have the tool still remove the old one, or people
