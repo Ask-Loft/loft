@@ -22,11 +22,12 @@ mod tests;
 pub use acting::acts_for_another;
 pub use activity::{Activity, WATCHED};
 pub use exit::Code;
-pub use judgment::{Prepared, Translated, prepare};
+pub use judgment::{Prepared, Translated, judge, prepare};
 pub use observation::{
     Actor, Ended, Files, Invalid, Moment, Observation, Scene, Service, Tool, Work,
 };
 pub use provider::{CallIds, Counters, Provider, event};
+pub use runs::{Keep, Started};
 
 use std::path::Path;
 

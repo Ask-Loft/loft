@@ -67,7 +67,7 @@ pub fn pending(agent: &Agent) -> (Vec<Value>, Vec<Value>) {
 }
 
 fn session(session: &str) -> Session<Kept> {
-    Session::of(HOST, session)
+    Session::exact(HOST, session)
 }
 
 /// The native reply to the hook object `native`: an empty object where the runtime has nothing to do
@@ -97,7 +97,7 @@ pub fn answer(native: &Fields, port: u16) -> Result<Value> {
     }
     let briefing = (asked == Some(true)).then(|| briefed(&scene, port));
     let until = deadline();
-    let taken = session.record(hook.report, &scene, None, until);
+    let taken = session.record(hook.report, &scene, session.read(), until);
     let refused = session.finish(taken, &scene, until, port)?;
     let refused = refused
         .map(|words| json!({ "permissionDecision": "deny", "permissionDecisionReason": words }));

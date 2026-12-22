@@ -18,13 +18,14 @@ mod wire;
 mod workspace;
 
 use std::collections::BTreeMap;
-use std::process::Output;
+use std::process::{Child, Output};
+use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use crate::common::stderr;
 use crate::common::yard::events::{dir as root, posted_log};
 use crate::common::yard::{Yard, document};
+use crate::common::{stderr, within};
 use crate::yard::grok_build::{assert_refused, kept, open, stopped, untouched_until, with};
 
 /// The arguments that run the hook.
@@ -79,6 +80,23 @@ fn answered(output: &Output) -> Value {
 /// The native reply to `hook`.
 pub fn reply(yard: &Yard, hook: &Value) -> Value {
     answered(&run_under(yard, hook, &[]))
+}
+
+/// The native reply to `hook`, which has to come within `time`.
+pub fn reply_within(yard: &Yard, hook: &Value, time: Duration) -> Value {
+    let path = yard.scratch.home().join("hook.json");
+    std::fs::write(&path, hook.to_string()).unwrap();
+    let running = yard.spawn(&[&HOOK[..], &["--input", path.to_str().unwrap()]].concat());
+    answered_within(running, time)
+}
+
+/// The native reply of the hook that is `running`, which has to come within `time`.
+pub fn answered_within(mut running: Child, time: Duration) -> Value {
+    if !within(time, || running.try_wait().unwrap().is_some()) {
+        running.kill().unwrap();
+        panic!("the hook still waits after {time:?}");
+    }
+    answered(&running.wait_with_output().unwrap())
 }
 
 /// The events of `session` that the page server took.

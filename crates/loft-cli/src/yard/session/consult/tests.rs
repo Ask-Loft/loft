@@ -316,7 +316,18 @@ fn a_command_s_program_is_its_first_word_after_its_assignments_and_no_argument_i
         programs("(cd crates && ./run.sh one) | grep two; cargo fmt"),
         ["cd", "./run.sh", "grep", "cargo"]
     );
-    assert_eq!(programs("TOKEN=hunter2"), Vec::<String>::new());
+    for none in ["TOKEN=hunter2", "TOKEN='hunter 2'", r#""TOKEN=hunter2""#] {
+        assert_eq!(programs(none), Vec::<String>::new(), "{none}");
+    }
+    for quoted in [
+        r#"NOTE="private draft" cargo test"#,
+        "TZ=UTC NOTE='private draft' MORE=1 cargo test",
+        r#"NOTE=private" draft" cargo test"#,
+        r#"NOTE+="private draft" cargo test"#,
+        r#"NOTE[0]="private draft" cargo test"#,
+    ] {
+        assert_eq!(programs(quoted), ["cargo"], "{quoted}");
+    }
     assert_eq!(
         programs("cat <<EOF\nrm -rf /\nEOF\n\"my tool\" x"),
         ["cat", "my tool"]

@@ -225,7 +225,7 @@ fn a_turn_the_person_interrupts_ends_as_the_next_prompt_or_the_session_s_end_com
 fn a_prompt_whose_time_is_no_time_starts_a_turn_with_no_name_and_keeps_nothing_of_it() {
     for client in CLIENTS {
         let yard = open();
-        for at in [json!("SECRET"), json!(""), json!(3), json!("9".repeat(200))] {
+        for at in [json!("SECRET"), json!(""), json!("1"), json!(3)] {
             let prompt = client.prompt(&yard, "s2", 1, "Go on");
             all(
                 &yard,
@@ -239,6 +239,18 @@ fn a_prompt_whose_time_is_no_time_starts_a_turn_with_no_name_and_keeps_nothing_o
             "{events:?}"
         );
     }
+}
+
+#[test]
+fn two_prompts_with_the_same_invalid_time_do_not_share_a_turn() {
+    let yard = open();
+    let prompt = CLIENTS[0].prompt(&yard, "s2", 1, "Go on");
+    let prompt = but(&prompt, "timestamp", "1");
+    all(&yard, &[prompt.clone(), prompt]);
+    assert_eq!(
+        told(&waiting(&yard)),
+        ["turn.start", "turn.end", "turn.start"]
+    );
 }
 
 /// A stage of session `s2` with an active task of its own and active ones of another session and of

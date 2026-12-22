@@ -58,10 +58,15 @@ fn paused_at(level: &str, starts: impl FnOnce(&Yard)) -> Yard {
     yard.git = yard.git.with_config("loft.guards", level);
     stopped(&yard);
     starts(&yard);
+    pause(&yard);
+    yard
+}
+
+/// The person pauses the Assembly of `yard`.
+fn pause(yard: &Yard) {
     let pause = ["assembly", "pause", "--session", "s1", "--reason", LUNCH];
     let paused = document("assembly-pause", &yard.run(&pause));
     assert_eq!(paused["outcome"], "paused", "{paused}");
-    yard
 }
 
 /// Asserts that `words`, which refuse a call, say that the Assembly is paused, why and how that ends.

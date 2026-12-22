@@ -178,7 +178,7 @@ impl Session {
     ) -> native::Result<Option<String>> {
         let places = report.repairs;
         let until = deadline();
-        let taken = self.files.record(report, scene, Some(seen), until);
+        let taken = self.files.record(report, scene, seen, until);
         if places {
             self.restore(scene.dir());
         }

@@ -109,13 +109,6 @@ impl<'a> Report<'a> {
         self.event == Event::Tool(Moved::Begins)
     }
 
-    /// The shell call that the hook comes before, by its id, which may start runs of checks.
-    pub(super) fn starts_shell(&self) -> Option<&'a str> {
-        let call = self.call.as_ref().filter(|_| self.begins())?;
-        let shell = matches!(call.work, Work::Shell { .. });
-        call.tool.call().filter(|_| shell)
-    }
-
     /// Whether the hook comes after its call.
     pub(super) fn ends_call(&self) -> bool {
         matches!(self.event, Event::Tool(Moved::Ran | Moved::Failed))
@@ -125,7 +118,7 @@ impl<'a> Report<'a> {
     /// act for another agent of the session than its main one, which runs it in `scene`.
     pub(super) fn acts_for_another(&self, scene: &Scene) -> Option<String> {
         let call = self.call.as_ref().filter(|_| self.begins())?;
-        let other = acts_for_another(&call.work, scene)?;
+        let other = acts_for_another(&call.work, scene).next()?;
         Some(format!(
             "`loft yard {}` would act for another agent of this session than the main agent, which \
              runs it. Leave `--agent` and `--agent-type` out: in {} only the main agent keeps \

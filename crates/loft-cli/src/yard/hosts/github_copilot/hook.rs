@@ -7,6 +7,7 @@
 use std::path::PathBuf;
 
 use serde_json::Value;
+use yardlog::Time;
 use yardlog::actor::identity::is_session_id;
 
 use super::call;
@@ -33,9 +34,6 @@ const OTHER_AGENTS: [&str; 8] = [
     "parent_agent_id",
     "parentAgentId",
 ];
-
-/// The most characters of the time a hook gives.
-const TIME: usize = 40;
 
 /// A hook of an event the provider serves.
 pub struct Hook<'a> {
@@ -102,14 +100,16 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
     }))
 }
 
-/// Whether `at` can be the time the runtime gives a hook. The runtime names no turn, so the time of its
-/// prompt does: every hook of the one prompt gives the same.
+/// Whether `at` is a time as the runtime gives a hook its own: UTC to the millisecond, such as
+/// `2026-01-01T00:00:00.000Z`. The runtime names no turn, so the time of its prompt does: every hook of
+/// the one prompt gives the same, and a text that is no time could be that of many.
 fn is_time(at: &str) -> bool {
-    let digits = at.starts_with(|first: char| first.is_ascii_digit());
-    let mut bytes = at.bytes();
-    digits
-        && at.len() <= TIME
-        && bytes.all(|byte| byte.is_ascii_digit() || b"-:.TZ+".contains(&byte))
+    let parts = at.strip_suffix('Z').and_then(|at| at.split_once('.'));
+    parts.is_some_and(|(second, millis)| {
+        millis.len() == 3
+            && millis.bytes().all(|byte| byte.is_ascii_digit())
+            && format!("{second}Z").parse::<Time>().is_ok()
+    })
 }
 
 /// The text `hook` gives under `name`, refused as `two` where it gives another value under `alias`,
@@ -135,4 +135,28 @@ fn place(hook: &Fields) -> Result<String> {
         }
     }
     Ok(dir.display().to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_time;
+
+    #[test]
+    fn a_time_is_one_to_the_millisecond_as_the_runtime_writes_it() {
+        assert!(is_time("2026-01-01T00:00:01.000Z"));
+        for none in [
+            "1",
+            "2026-01-01",
+            "2026-01-01T00:00:01Z",
+            "2026-01-01T00:00:01.000",
+            "2026-01-01T00:00:01.00Z",
+            "2026-01-01T00:00:01.0000Z",
+            "2026-01-01T00:00:01.+00Z",
+            "2026-13-01T00:00:01.000Z",
+            "2026-02-30T00:00:01.000Z",
+            "2026-01-01T24:00:01.000Z",
+        ] {
+            assert!(!is_time(none), "{none}");
+        }
+    }
 }

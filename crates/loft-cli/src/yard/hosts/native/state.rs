@@ -10,10 +10,12 @@ use crate::yard::failure::Failure;
 use crate::yard::hosts::outbox::Outbox;
 use crate::yard::hosts::receipt::Untaken;
 use crate::yard::hosts::translator::{
-    self, Activity, CallIds, Judged, Moment, Observation, Prepared, Scene, Tool, Translated,
+    self, Activity, CallIds, Judged, Keep, Moment, Observation, Prepared, Scene, Started,
+    Translated,
 };
 
-/// The most calls a session remembers as begun, and as over.
+/// The most calls a session remembers as over, of a host that may give an id again: one that names one
+/// call by an id has every call of the turn remembered, and none after it.
 const CALLS: usize = 64;
 
 /// Why a call that a guard refused stays refused where a hook tells of it again, though nothing
@@ -51,7 +53,8 @@ pub struct Kept {
     turn: Option<Turn>,
     /// The calls that ended, oldest first, so that what a client tells of one again adds nothing.
     over: Vec<Over>,
-    /// The calls that began in the latest turn, oldest first, where the host names one call by an id.
+    /// The calls of the latest turn that began and are not over, where the host names one call by an
+    /// id.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     begun: Vec<String>,
 }
@@ -81,6 +84,21 @@ struct Over {
     refused: bool,
 }
 
+/// What a session remembers of a call by its id.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Known {
+    Begun,
+    Ended,
+    Refused,
+}
+
+impl Known {
+    /// Why the call, which a hook tells of again, stays refused, where it was.
+    pub(super) fn refusal(self) -> Option<String> {
+        (self == Self::Refused).then(|| REFUSED.to_owned())
+    }
+}
+
 /// What a hook of the main agent came to.
 #[derive(Default)]
 pub struct Taken {
@@ -108,13 +126,31 @@ impl Kept {
     }
 
     /// Reads the facts of `observation` against what the session keeps and has yet to post, and
-    /// records in Yard Log what it ends there.
+    /// records in Yard Log the runs of checks it starts, once `keep` has kept them, and those it ends.
+    /// With no `keep` it starts none. A refusal records nothing, since Yard Log may be waited for: an
+    /// end that waits there is left to the next hook.
     pub(super) fn prepare<'a>(
         &self,
         observation: &'a Observation<'a>,
         held: &dyn Fn() -> (Vec<Value>, Vec<Value>),
+        keep: Option<Keep>,
     ) -> Prepared<'a> {
-        translator::prepare(observation, &self.activity, held).settling(&self.activity)
+        let judged = translator::judge(observation, &self.activity, held);
+        if judged.refuses() {
+            return judged;
+        }
+        let started = match keep {
+            Some(_) => judged.starting(&self.activity, keep),
+            None => judged,
+        };
+        started.settling(&self.activity)
+    }
+
+    /// Keeps the `runs` of checks that `call` is about to start, of a host whose ids say `ids`, and
+    /// gives whether they are to start: not where another hook of the call was here first.
+    pub(super) fn starts(&mut self, call: &str, runs: &Started, ids: CallIds) -> bool {
+        let told = ids == CallIds::OneCall && self.known(call).is_some();
+        !told && self.activity.keep_runs(call, runs)
     }
 
     /// The turn under way, by its id.
@@ -138,26 +174,37 @@ impl Kept {
         self.outbox.keep(events);
     }
 
-    /// Whether the call `call` is over, and then whether it was refused.
-    fn over(&self, call: Option<&str>) -> Option<bool> {
-        let over = self.over.iter().find(|over| Some(&*over.call) == call);
-        over.map(|over| over.refused)
-    }
-
-    /// Whether `report` ends a call that is over, of which nothing more is taken in.
-    pub(super) fn is_told(&self, report: &Report) -> bool {
-        report.ends_call() && self.over(report.call_id()).is_some()
-    }
-
-    /// Gives `report` of a call that begins, of a host that names one call by its id, what its turn
-    /// knows of the call. One that was refused stays refused, for the reason this gives, and starts no
-    /// run of a check. One that ended is judged with no name, so that it is no activity a second time.
-    pub(super) fn recall(&self, report: &mut Report) -> Option<String> {
-        let refused = self.over(report.call_id())?;
-        if !refused && let Some(call) = &mut report.call {
-            call.tool = Tool::new(call.tool.name(), None);
+    /// What the session remembers of the call `call`.
+    fn known(&self, call: &str) -> Option<Known> {
+        if let Some(over) = self.over.iter().find(|over| over.call == call) {
+            let known = if over.refused {
+                Known::Refused
+            } else {
+                Known::Ended
+            };
+            return Some(known);
         }
-        refused.then(|| REFUSED.to_owned())
+        let begun = self.begun.iter().any(|begun| begun == call);
+        begun.then_some(Known::Begun)
+    }
+
+    /// Whether `report` ends a call of which nothing more is taken in: one that is over, or, where the
+    /// host's `ids` name one call each, one the turn never saw begin, whose end comes late from another.
+    pub(super) fn is_told(&self, report: &Report, ids: CallIds) -> bool {
+        let named = report.call_id().filter(|_| report.ends_call());
+        named.is_some_and(|call| match self.known(call) {
+            Some(Known::Begun) => false,
+            Some(_) => true,
+            None => ids == CallIds::OneCall,
+        })
+    }
+
+    /// What the turn knows of the call that `report` begins again, where the host's `ids` name one call
+    /// each.
+    pub(super) fn begun_before(&self, report: &Report, ids: CallIds) -> Option<Known> {
+        let begins = ids == CallIds::OneCall && report.begins();
+        let call = report.call_id().filter(|_| begins)?;
+        self.known(call)
     }
 
     /// Ends the turn under way, where one is.
@@ -229,7 +276,7 @@ impl Kept {
         scene: &Scene,
         prepared: Prepared,
     ) -> Result<Taken, Failure> {
-        let one_by_id = scene.provider.call_ids == CallIds::OneCall;
+        let ids = scene.provider.call_ids;
         match report.event {
             Event::Stop | Event::Interrupted => return self.take_stop(report, scene),
             Event::Prompt => {
@@ -239,63 +286,65 @@ impl Kept {
                 // A prompt sent while a turn runs replaces the turn, which no hook then ends.
                 self.end_turn(scene)?;
                 self.begins(report.turn);
-                if one_by_id {
+                if ids == CallIds::OneCall {
                     // The next turn's ids are its own.
                     self.over.clear();
                     self.begun.clear();
+                    self.activity.forget_calls();
                 }
             }
             Event::SessionEnd => self.end_turn(scene)?,
-            Event::Tool(_) if self.is_told(report) => return Ok(Taken::default()),
+            Event::Tool(_) if self.is_told(report, ids) => return Ok(Taken::default()),
             _ => {}
         }
+        let known = self.begun_before(report, ids);
+        let prepared = match known {
+            Some(known) => prepared.again(known == Known::Ended),
+            None => prepared,
+        };
         let translated = prepared.translate(&mut self.activity)?;
         Ok(Taken {
-            refused: self.take_events(report, one_by_id, translated),
+            refused: self.take_events(report, known, translated, ids),
             ended: report.event == Event::SessionEnd,
         })
     }
 
-    /// Keeps the events of `report` as `translated`, each call's start and end once, also where a call
-    /// may begin again as it is named `one_by_id`, and gives why the call is refused, where it is.
+    /// Keeps the events of `report` as `translated`, and what became of its call, of which the turn
+    /// `known` something where it begins again, by a host whose ids say `ids`. Gives why the call is
+    /// refused, where it is.
     fn take_events(
         &mut self,
         report: &Report,
-        one_by_id: bool,
+        known: Option<Known>,
         translated: Translated,
+        ids: CallIds,
     ) -> Option<String> {
         let call = report.call_id();
-        let over = self.over(call);
         let judged = translated.judged.filter(Judged::refuses);
         let refused = translated
             .refused
             .or_else(|| judged.map(|judged| judged.breach.message()));
-        let mut events = translated.events;
-        if one_by_id && report.begins() {
-            if let Some(was_refused) = over {
-                return refused.or_else(|| was_refused.then(|| REFUSED.to_owned()));
-            }
-            let begun = call.is_some_and(|call| self.begun.iter().any(|begun| begun == call));
-            if !begun {
-                self.begun.extend(call.map(str::to_owned));
-                let more = self.begun.len().saturating_sub(CALLS);
-                self.begun.drain(..more);
-            } else if refused.is_some() {
-                events.retain(|event| event["kind"] != "tool.start");
-            } else {
-                events.clear();
-            }
+        match known {
+            Some(Known::Refused) => return refused.or_else(|| Known::Refused.refusal()),
+            Some(_) if refused.is_none() => return None,
+            _ => {}
         }
-        if refused.is_none() || over != Some(true) {
-            self.keep(events);
+        let was = call.and_then(|call| self.known(call));
+        if refused.is_none() || was != Some(Known::Refused) {
+            self.keep(translated.events);
         }
         if let Some(call) = call {
             self.over.retain(|over| over.call != call);
+            self.begun.retain(|begun| begun != call);
             if refused.is_some() || !report.begins() {
                 self.over.push(Over {
                     call: call.to_owned(),
                     refused: refused.is_some(),
                 });
+            } else if ids == CallIds::OneCall {
+                self.begun.push(call.to_owned());
+            }
+            if ids == CallIds::MayRecur {
                 let more = self.over.len().saturating_sub(CALLS);
                 self.over.drain(..more);
             }

@@ -8,7 +8,7 @@ use loft_ports::lock;
 use serde_json::json;
 use yardlog_store::home::Home;
 
-use super::session::{POSTING, Session};
+use super::session::{POSTING, Session, folded};
 use super::{Kept, within};
 use crate::yard::hosts::receipt::{self, Untaken};
 use crate::yard::session::adapter_state::LOCK;
@@ -158,4 +158,25 @@ fn what_the_page_server_may_yet_take_is_left_to_the_next_hook_ahead_of_what_came
     let sent = &posted[0];
     let left = vec![sent[0].clone(), sent[2].clone()];
     assert_eq!(scratch.0.held(), (left, Vec::new()));
+}
+
+#[test]
+fn no_two_session_ids_have_one_name_on_a_disk_that_takes_capitals_for_small_letters() {
+    let longest = ["a".repeat(127), "A".to_owned()].concat();
+    let ids = [
+        "s2",
+        "S2",
+        "sessionabc",
+        "SessionABC",
+        "sessionABC",
+        "SESSIONABC",
+        "s-2.X",
+        &longest,
+    ];
+    let names = ids.map(|id| folded(id).to_lowercase());
+    for (at, name) in names.iter().enumerate() {
+        assert!(!names[..at].contains(name), "{name}");
+        assert!(name.len() <= 255, "a file system takes it: {name}");
+    }
+    assert_eq!(folded("s2"), "s2");
 }

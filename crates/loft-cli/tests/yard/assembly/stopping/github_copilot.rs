@@ -4,18 +4,24 @@
 
 use std::time::Duration;
 
+use loft_ports::lock;
 use serde_json::{Value, json};
 
-use super::{checking, paused_at, resume, runs, says_paused, state};
+use super::{checking, pause, paused_at, resume, runs, says_paused, state};
 use crate::common::yard::Yard;
 use crate::common::yard::events::{breaches, merged};
 use crate::yard::assembly::CHECK;
-use crate::yard::github_copilot::native::{CLIENTS, Client, LEVELS, all, refusal, waiting};
-use crate::yard::github_copilot::{HOOK, HOST, reply};
+use crate::yard::github_copilot::native::{CLIENTS, COMMIT, Client, LEVELS, all, refusal, waiting};
+use crate::yard::github_copilot::{HOOK, HOST, answered_within, reply, reply_within};
 use crate::yard::grok_build::native::Tool;
-use crate::yard::grok_build::{CODE, SECRET, SPEC, together_beside_a_write_by, with};
+use crate::yard::grok_build::{
+    CODE, SECRET, SPEC, keeps_none_of, refusing, state_path, together_beside_a_write_by, told, with,
+};
 
 const RUNS: Tool = Tool::Runs(CHECK);
+
+/// Well within the time a client gives a hook, and longer than a hook may take to save and to post.
+const SOON: Duration = Duration::from_secs(4);
 
 /// An Assembly at Build in which `client`'s session `s2` works, with no hook heard of it.
 fn building() -> Yard {
@@ -224,4 +230,153 @@ fn a_refused_call_one_that_names_no_id_and_one_refused_before_start_no_run() {
         refusal(&reply(&yard, &commit));
         assert_eq!(runs(&yard), [], "{client:?}");
     }
+}
+
+#[test]
+fn a_quoted_environment_assignment_never_reaches_an_assembly_as_a_program() {
+    let yard = building();
+    let lines = [
+        r#"NOTE="private draft" cargo --version"#,
+        "NOTE+='private draft' cargo --version",
+        r#"NOTE="private draft""#,
+    ];
+    for (at, line) in lines.iter().enumerate() {
+        let begins = CLIENTS[0].begins(&yard, "s2", &format!("call-{at}"), Tool::Runs(line));
+        all(&yard, &[begins]);
+    }
+    let events = waiting(&yard);
+    let shells = events.iter().filter(|event| event["kind"] == "shell");
+    let programs: Vec<&Value> = shells.map(|event| &event["programs"]).collect();
+    assert_eq!(
+        programs,
+        [&json!(["cargo"]), &json!(["cargo"]), &json!([])],
+        "{events:?}"
+    );
+    keeps_none_of(&yard, &["private draft"]);
+}
+
+#[test]
+fn a_reused_call_id_in_a_new_turn_cannot_pass_an_unfinished_check() {
+    let client = CLIENTS[0];
+    let other = Tool::Runs("echo hello");
+    let passes = json!({"exitCode": 0});
+    for late in [false, true] {
+        let yard = building();
+        all(
+            &yard,
+            &[
+                client.prompt(&yard, "s2", 1, "Check"),
+                client.begins(&yard, "s2", "one", RUNS),
+                client.prompt(&yard, "s2", 2, "Next"),
+            ],
+        );
+        if late {
+            // What the runtime tells of the last turn's call now is no result of this turn's.
+            let ran = client.ran(&yard, "s2", ("one", RUNS), &passes);
+            all(&yard, &[ran]);
+        }
+        all(
+            &yard,
+            &[
+                client.begins(&yard, "s2", "one", other),
+                client.ran(&yard, "s2", ("one", other), &passes),
+                client.begins(&yard, "s2", "two", RUNS),
+                client.ran(&yard, "s2", ("two", RUNS), &passes),
+            ],
+        );
+        assert_eq!(runs(&yard), [running(), state("passed", json!(0))]);
+        let events = told(&waiting(&yard));
+        let turn = events.iter().rposition(|event| event == "turn.start");
+        let calls = events[turn.unwrap() + 1..].iter();
+        let calls: Vec<&String> = calls.filter(|event| event.starts_with("tool")).collect();
+        let whole = [
+            "tool.start one",
+            "tool.end one",
+            "tool.start two",
+            "tool.end two",
+        ];
+        assert_eq!(calls, whole, "late: {late}");
+    }
+}
+
+#[test]
+fn a_check_reported_twice_with_unwritable_session_state_starts_at_most_once() {
+    let yard = building();
+    let client = CLIENTS[0];
+    all(&yard, &[client.prompt(&yard, "s2", 1, "Check")]);
+    let lock = state_path(&yard, HOST, "s2").with_extension("lock");
+    std::fs::remove_file(&lock).unwrap();
+    std::fs::create_dir(&lock).unwrap();
+    let begins = client.begins(&yard, "s2", "one", RUNS);
+    all(&yard, &[begins.clone(), begins.clone()]);
+    // A run whose end could never be told is not started.
+    assert_eq!(runs(&yard), []);
+    std::fs::remove_dir(&lock).unwrap();
+    all(&yard, &[begins.clone(), begins]);
+    assert_eq!(runs(&yard), [running()]);
+    let ran = client.ran(&yard, "s2", ("one", RUNS), &json!({"exitCode": 0}));
+    all(&yard, &[ran]);
+    assert_eq!(runs(&yard), [state("passed", json!(0))]);
+}
+
+#[test]
+fn a_refusal_on_a_duplicate_of_a_finished_call_still_holds_after_resume() {
+    let yard = building();
+    let client = CLIENTS[0];
+    let tool = Tool::Runs("echo hello");
+    let begins = client.begins(&yard, "s2", "one", tool);
+    let ran = client.ran(&yard, "s2", ("one", tool), &json!({}));
+    all(&yard, &[begins.clone(), ran.clone()]);
+    let before = told(&waiting(&yard));
+    pause(&yard);
+    says_paused(&refusal(&reply(&yard, &begins)));
+    resume(&yard);
+    refusal(&reply(&yard, &begins));
+    all(&yard, &[ran]);
+    refusal(&reply(&yard, &begins));
+    // The call has ended once already: of its refusal only the breach is new.
+    let whole = [&before[..], &["guard".to_owned()]].concat();
+    assert_eq!(told(&waiting(&yard)), whole);
+}
+
+#[test]
+fn no_lock_of_the_session_holds_back_a_refusal_and_no_lock_of_yard_log_a_repeated_one() {
+    let client = CLIENTS[0];
+    let mut yard = refusing(building());
+    yard.git = yard.git.with_config("loft.guards", "enforce");
+    let [told, new] = ["told", "new"].map(|call| client.begins(&yard, "s2", call, COMMIT));
+    refusal(&reply(&yard, &told));
+    // The end of a run that its Yard Log could not take waits for a later hook.
+    all(&yard, &[client.begins(&yard, "s2", "one", RUNS)]);
+    let log = yard.folder("feature");
+    let away = yard.scratch.home().join("aside");
+    std::fs::rename(&log, &away).unwrap();
+    let ran = client.ran(&yard, "s2", ("one", RUNS), &json!({"exitCode": 0}));
+    all(&yard, &[ran]);
+    std::fs::rename(&away, &log).unwrap();
+    assert_eq!(runs(&yard), [running()]);
+    let another = own("task --release --agent a --agent-type b");
+    let another = client.begins(&yard, "s2", "another", Tool::Runs(&another));
+    let both = [&told, &another];
+    let (writing, hooks) = together_beside_a_write_by(&HOOK, &yard, "feature", both);
+    for hook in hooks {
+        refusal(&answered_within(hook, SOON));
+    }
+    drop(writing);
+    assert_eq!(runs(&yard), [running()], "a refusal leaves it to wait");
+    let session = state_path(&yard, HOST, "s2");
+    let locks = ["state.lock", "posting.lock"]
+        .map(str::to_owned)
+        .into_iter();
+    // An earlier build judged each shell call under one of these.
+    let locks = locks.chain((0..16).map(|at| format!("starting-{at}.lock")));
+    let locks: Vec<_> = locks
+        .map(|name| lock::lock(&session.with_file_name(name)).unwrap())
+        .collect();
+    for hook in [&told, &new] {
+        refusal(&reply_within(&yard, hook, SOON));
+    }
+    drop(locks);
+    all(&yard, &[client.stop(&yard, "s2")]);
+    assert_eq!(runs(&yard), [state("passed", json!(0))]);
 }

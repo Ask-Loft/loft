@@ -16,7 +16,7 @@ use crate::common::yard::{ASK, Yard, document, on_head};
 use crate::yard::agents::on_request;
 use crate::yard::grok_build::native::Tool;
 use crate::yard::grok_build::{
-    CODE, SPEC, kept, refusing, silent_server, staged_in, state_path, told,
+    CODE, SPEC, kept, refusing, silent_server, staged_in, state, state_path, told,
 };
 
 const MIXED: &str = "spec-and-code-in-one-commit";
@@ -316,4 +316,75 @@ fn a_start_heard_or_not_leaves_the_same_judgment() {
         let missed = refusal(&reply(&yard, &commit("s4")));
         assert_eq!(heard, missed, "{client:?}");
     }
+}
+
+#[test]
+fn a_main_agent_cannot_mark_a_read_for_another_agent_of_its_session() {
+    for (client, level) in LEVELS {
+        let mut yard = open();
+        yard.git = yard.git.with_config("loft.guards", level);
+        let read = format!("loft yard read --host {HOST} --session=s2");
+        let another = "--agent w1 --agent-type worker";
+        let begins = |call, line: &str| client.begins(&yard, "s2", call, Tool::Runs(line));
+        for line in [
+            format!("{read} --mark-read {another}"),
+            format!("{read} {another} --context --mark-read --format json"),
+            format!("HOW='--mark-read {another}'; {read} $HOW"),
+        ] {
+            let words = refusal(&reply(&yard, &begins("marks", &line)));
+            assert!(words.contains("`loft yard read` would act for"), "{words}");
+        }
+        // To read as another agent changes nothing, and to mark its own read is the agent's to do.
+        for (call, line) in [
+            ("reads", format!("{read} {another}")),
+            ("own", format!("{read} --mark-read")),
+        ] {
+            all(&yard, &[begins(call, &line)]);
+        }
+    }
+}
+
+#[test]
+fn sessions_whose_ids_differ_only_in_capitals_share_no_refusal_and_no_waiting_event() {
+    let mut yard = staged("enforce");
+    let client = CLIENTS[0];
+    let commit = |yard: &Yard, session| client.begins(yard, session, "one", COMMIT);
+    let edit = client.begins(&yard, "s2", "two", Tool::Writes(SPEC));
+    refusal(&reply(&yard, &commit(&yard, "s2")));
+    all(&yard, &[edit]);
+    let own = waiting(&yard);
+    // The commands of the session whose edit waits are held by it, and the other's are not.
+    let next = r#"[{"id": "next", "kind": "stage", "title": "Next", "status": "active"}]"#;
+    let write = |session| yard.write(session, next, &["--host", HOST]);
+    assert_eq!(write("s2")["errors"][0]["kind"], "guard");
+    assert_eq!(write("S2")["outcome"], "written");
+    yard.git = on_head("feat/clean");
+    assert_eq!(reply(&yard, &commit(&yard, "S2")), json!({}));
+    refusal(&reply(&yard, &commit(&yard, "s2")));
+    assert_eq!(waiting(&yard), own);
+}
+
+#[test]
+fn a_long_turn_keeps_every_refusal_and_every_call_that_ended() {
+    let mut yard = staged("enforce");
+    let client = CLIENTS[0];
+    let list = Tool::Runs("ls");
+    let first = client.begins(&yard, "s2", "first", COMMIT);
+    let ended = [
+        client.begins(&yard, "s2", "ended", list),
+        client.ran(&yard, "s2", ("ended", list), &json!({})),
+    ];
+    refusal(&reply(&yard, &first));
+    all(&yard, &ended);
+    // As many more calls as a session of a host that gives an id again keeps in all.
+    let mut kept = state(&yard, HOST, "s2");
+    let more = (0..64).map(|at| json!({"call": format!("call-{at}"), "refused": true}));
+    kept["over"].as_array_mut().unwrap().extend(more);
+    fs::write(state_path(&yard, HOST, "s2"), kept.to_string()).unwrap();
+    refusal(&reply(&yard, &client.begins(&yard, "s2", "last", COMMIT)));
+    let events = waiting(&yard);
+    yard.git = on_head("feat/clean");
+    refusal(&reply(&yard, &first));
+    all(&yard, &ended);
+    assert_eq!(waiting(&yard), events);
 }

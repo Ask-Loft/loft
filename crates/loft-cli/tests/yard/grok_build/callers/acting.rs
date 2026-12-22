@@ -19,6 +19,7 @@ fn a_command_that_would_act_for_another_agent_of_the_session_is_refused_at_every
                 format!("loft yard task work --state active --host {host} {another}"),
                 format!("ls; loft yard write --input - --host {host} {another}"),
                 format!("WHO='{another}'; loft yard assembly pause --host {host} $WHO"),
+                format!("loft yard read --mark-read --host {host} {another}"),
             ];
             for line in &refused {
                 let words = client.refusal(&reply(&yard, &begins("one", line)));

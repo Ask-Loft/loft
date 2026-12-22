@@ -3,23 +3,21 @@
 //! what waits before it ends, within a second. What a hook is answered never hangs on either: a state
 //! that cannot be saved and a page server that does not answer leave a refusal standing.
 
-use std::hash::{DefaultHasher, Hash as _, Hasher as _};
 use std::marker::PhantomData;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use loft_ports::lock;
 use serde_json::{Value, json};
 use yardlog::actor::identity::is_session_id;
 use yardlog_store::home::Home;
 
 use super::deadline::{left, taken, within};
 use super::report::{Event, Report};
-use super::state::{Keeps, Taken};
+use super::state::{Keeps, Known, Taken};
 use crate::yard::commands::task;
 use crate::yard::failure::Failure;
 use crate::yard::hosts::receipt::{self, Untaken};
-use crate::yard::hosts::translator::{CallIds, Scene};
+use crate::yard::hosts::translator::{CallIds, Keep, Scene, Started};
 use crate::yard::page::{self, post};
 use crate::yard::session::adapter_state::{self, LOCK};
 
@@ -33,17 +31,18 @@ const HOOK_WITHIN: Duration = Duration::from_secs(2);
 /// The lock under which one hook of the session at a time posts, in the session's directory.
 pub(super) const POSTING: &str = "posting.lock";
 
-/// How many locks the shell calls of a session share, so that two calls seldom wait for each other.
-const STARTING: u64 = 16;
-
-/// The lock, in the session's directory, under which the shell call `call` is judged and its runs of
-/// declared checks start. A client may tell two hooks of one call at once: the second finds what the
-/// first kept. It is taken before Yard Log's lock and the state's, never under either, and waited for
-/// as long as Yard Log is, since whoever holds it waits for that alone.
-fn starting_lock(call: &str) -> String {
-    let mut hasher = DefaultHasher::new();
-    call.hash(&mut hasher);
-    format!("starting-{}.lock", hasher.finish() % STARTING)
+/// The session id `session` as a name that is no other id's, whatever the file system makes of
+/// capitals: in small letters, followed by where its capitals stand, where it has any. No id holds
+/// the `~` between the two.
+pub(super) fn folded(session: &str) -> String {
+    // An id has at most 128 characters.
+    let places = session.bytes().rev().fold(0_u128, |places, byte| {
+        places << 1 | u128::from(byte.is_ascii_uppercase())
+    });
+    if places == 0 {
+        return session.to_owned();
+    }
+    format!("{}~{places:x}", session.to_ascii_lowercase())
 }
 
 /// The files of one session of a host, whose state is an `S`.
@@ -63,6 +62,14 @@ impl<S: Keeps> Session<S> {
             session,
             home.map(|home| home.dir().join(host).join(session)),
         )
+    }
+
+    /// The files of `session` of a host none of whose sessions shares its files with one whose id is
+    /// the same but for capitals, also where the file system takes the two for one name.
+    pub fn exact(host: &str, session: &str) -> Self {
+        let mut files = Self::of(host, session);
+        files.dir = files.dir.map(|dir| dir.with_file_name(folded(session)));
+        files
     }
 
     /// The files of `session` in `dir`.
@@ -134,8 +141,10 @@ impl<S: Keeps> Session<S> {
     }
 
     /// Records `report` of the main agent in `scene` by `until`, and gives what it came to, by the
-    /// state as the provider has `seen` it, or as it is read here, where it can be neither changed nor
-    /// saved. A call that would act for another agent is refused before the guards judge it.
+    /// state as it was `seen` where it can be neither changed nor saved. A call that would act for
+    /// another agent is refused before the guards judge it. Two hooks may tell of one call at once: the
+    /// first to keep a run of a declared check starts it, and nothing here waits for another hook of the
+    /// session for longer than `until`.
     ///
     /// # Errors
     ///
@@ -144,24 +153,21 @@ impl<S: Keeps> Session<S> {
         &self,
         mut report: Report,
         scene: &Scene,
-        seen: Option<S>,
+        mut seen: S,
         until: Duration,
     ) -> Result<Taken, Failure> {
-        let starting = report.starts_shell().zip(self.dir());
-        let starting =
-            starting.and_then(|(call, dir)| lock::lock(&dir.join(starting_lock(call))).ok());
-        // Another hook of the very call may have started its runs before this one had the lock.
-        let seen = seen.filter(|_| starting.is_none());
-        let mut seen = seen.unwrap_or_else(|| self.read());
-        let mut refused = report.acts_for_another(scene);
-        if scene.provider.call_ids == CallIds::OneCall {
-            if seen.kept().is_told(&report) {
-                return Ok(Taken::default());
-            }
-            if report.begins() {
-                let recalled = seen.kept().recall(&mut report);
-                refused = refused.or(recalled);
-            }
+        let ids = scene.provider.call_ids;
+        if ids == CallIds::OneCall && seen.kept().is_told(&report, ids) {
+            return Ok(Taken::default());
+        }
+        let refused = report.acts_for_another(scene);
+        let known = seen.kept().begun_before(&report, ids);
+        if let Some(still) = known.and_then(Known::refusal) {
+            // All of it is kept already.
+            return Ok(Taken {
+                refused: refused.or(Some(still)),
+                ended: false,
+            });
         }
         // A host may name a turn as it starts and ends alone.
         let under_way = seen.kept().under_way();
@@ -169,7 +175,12 @@ impl<S: Keeps> Session<S> {
         let turn = report.turn.or(under_way).map(str::to_owned);
         let observation = report.observed(scene, turn.as_deref(), refused);
         let held = || self.held();
-        let mut prepared = Some(seen.kept().prepare(&observation, &held));
+        let keep = |call: &str, runs: &Started| {
+            let starts = |state: &mut S| state.kept_mut().starts(call, runs, ids);
+            self.update(false, until, starts) == (Some(true), true)
+        };
+        let keep: Option<Keep> = known.is_none().then_some(&keep);
+        let mut prepared = Some(seen.kept().prepare(&observation, &held, keep));
         let mut take = |state: &mut S| {
             let prepared = prepared.take().expect("a hook is recorded once");
             state.heard(scene, state.kept().is_begun_by(&report));
