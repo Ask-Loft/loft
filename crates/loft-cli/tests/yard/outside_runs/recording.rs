@@ -222,7 +222,10 @@ impl Listener<'_> {
         fs::write(home.join("server.json"), named.to_string()).unwrap();
         fs::write(home.join("token"), TOKEN).unwrap();
         let run = run_of("r1", &[request("e1", "m", &counts(3, 0, 0, 1))]);
-        let mut child = yard.spawn(&["usage", "--input", &input(yard, &run)]);
+        let mut child = yard.spawn_with(
+            &["usage", "--input", &input(yard, &run)],
+            &[("LOFT_CLOCK", "passing")],
+        );
         self.probe(&socket, &mut child, || {});
         if registered != self.version || instance != self.instance {
             self.probe(&socket, &mut child, || drop(held));
