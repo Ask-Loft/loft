@@ -48,8 +48,8 @@ macro_rules! asset {
     };
 }
 
-/// Every file of the page.
-pub const ASSETS: &[Asset] = &[
+/// Every file of the page. A `const` can duplicate the embedded files at each use.
+pub static ASSETS: &[Asset] = &[
     asset!("index.html", HTML),
     asset!("yard.css", CSS),
     asset!("app.js", JS),
