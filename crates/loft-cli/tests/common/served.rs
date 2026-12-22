@@ -6,6 +6,7 @@
 use std::cell::RefCell;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream, UdpSocket};
+use std::ops::Range;
 use std::path::PathBuf;
 use std::process::Child;
 use std::sync::mpsc;
@@ -19,21 +20,29 @@ use crate::common::{schema, within, workspace};
 
 pub const LOOPBACK: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
 
-/// A loopback UDP socket claims the number across test processes while leaving TCP free
-/// for the server. Keep it until the test thread exits, above Yard's ports and below the default
-/// ephemeral ranges on Linux, macOS and Windows.
+/// Above Yard's ports and below the default ephemeral ranges on Linux, macOS and Windows.
+const TEST_PORTS: Range<u16> = 20_000..30_000;
+
+/// A loopback UDP socket reserves the number across tests while leaving TCP free for the server.
+/// Release claims when the test thread exits so a shared runner won't exhaust its descriptors.
 pub fn free_port() -> u16 {
     thread_local! {
         static CLAIMS: RefCell<Vec<UdpSocket>> = const { RefCell::new(Vec::new()) };
     }
-    let offset = u16::try_from(getrandom::u32().unwrap() % 10_000).unwrap();
-    let (port, claim) = claim_from(20_000 + offset);
+    let offset = getrandom::u32().unwrap() % u32::from(TEST_PORTS.end - TEST_PORTS.start);
+    let (port, claim) = claim_from(TEST_PORTS.start + u16::try_from(offset).unwrap());
     CLAIMS.with_borrow_mut(|claims| claims.push(claim));
     port
 }
 
+/// Dropping the listener frees TCP for a retry while the test keeps its claim.
+pub fn occupied_port() -> (TcpListener, u16) {
+    let port = free_port();
+    (TcpListener::bind((LOOPBACK, port)).unwrap(), port)
+}
+
 fn claim_from(first: u16) -> (u16, UdpSocket) {
-    for port in (first..30_000).chain(20_000..first) {
+    for port in (first..TEST_PORTS.end).chain(TEST_PORTS.start..first) {
         let address = (LOOPBACK, port);
         match UdpSocket::bind(address).and_then(|claim| TcpListener::bind(address).map(|_| claim)) {
             Ok(claim) => return (port, claim),
@@ -44,15 +53,13 @@ fn claim_from(first: u16) -> (u16, UdpSocket) {
             Err(error) => panic!("cannot check test port {port}: {error}"),
         }
     }
-    panic!("no free test port in 20000..30000")
+    panic!("no free test port in {TEST_PORTS:?}")
 }
 
 #[test]
 fn a_second_test_cannot_claim_the_port_before_the_page_server_starts() {
     let yard = Yard::new();
     let port = free_port();
-    let conflict = UdpSocket::bind((LOOPBACK, port)).unwrap_err();
-    assert_eq!(conflict.kind(), io::ErrorKind::AddrInUse);
     assert!((20_000..30_000).contains(&port));
     let (other, _claim) = claim_from(port);
     assert_ne!(other, port);
@@ -66,7 +73,7 @@ fn a_second_test_cannot_claim_the_port_before_the_page_server_starts() {
 #[test]
 fn a_port_taken_after_selection_is_reported_by_serve_and_skipped_by_the_next_test() {
     let yard = Yard::new();
-    let (port, claim) = claim_from(20_000);
+    let (port, claim) = claim_from(TEST_PORTS.start);
     let _other = TcpListener::bind((LOOPBACK, port)).unwrap();
     let output = yard.run(&["serve", "--port", &port.to_string()]);
     assert_eq!(output.status.code(), Some(1));

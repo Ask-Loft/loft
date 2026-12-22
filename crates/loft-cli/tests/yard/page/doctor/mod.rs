@@ -177,8 +177,7 @@ fn unsafe_saved_addresses_and_corrupt_evidence_do_not_hide_independent_checks() 
 #[test]
 fn doctor_reports_a_current_failure_and_the_recovery_that_clears_it() {
     let yard = Yard::new();
-    let busy = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let port = busy.local_addr().unwrap().port();
+    let (busy, port) = crate::common::served::occupied_port();
     let args = ["start", "--port", &port.to_string()];
     assert!(!yard.run(&args).status.success());
     drop(busy);

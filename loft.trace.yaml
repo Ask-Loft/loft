@@ -36995,13 +36995,13 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "repeated_automatic_failures_back_off_and_explicit_recovery_resets_the_delay"
-        body: 0aaa0611f0a1757c1d5122f189770927be4add7254bf5790361cc8af28155458
+        body: ae87c9d90ecc794f5bae2768dcfe23802be5a4812d843e829ca6f47f3bff4a25
       - file: "crates/loft-cli/src/yard/serve/lifecycle/history.rs"
         name: "consecutive_failures_double_the_delay_up_to_one_minute"
         body: c31e9e11f70c01aa8603f808cbcb162be75d8e553504e996e3ae072ce7231e23
       - file: "crates/loft-cli/tests/yard/page/lifecycle.rs"
         name: "automatic_retry_expires_even_when_the_build_timestamp_is_fixed"
-        body: a1196047ad09cba340373ce8b03f8a6ced8b76c18ac9768354157b1e0f59a16f
+        body: 797393ea947b486368a4352feb942761759b41157c6404ae1dc0db675f47f4e2
       - file: "crates/loft-cli/src/yard/serve/lifecycle/launch.rs"
         name: "a_denied_launch_names_the_port_and_the_external_start_command_without_process_output"
         body: dd3f73fdbd1cbcc2c17d08717e9f92ecdaa631c136dc28c68a4d814d3f3dbf23
@@ -37013,7 +37013,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "repeated_automatic_failures_back_off_and_explicit_recovery_resets_the_delay"
-        body: 0aaa0611f0a1757c1d5122f189770927be4add7254bf5790361cc8af28155458
+        body: ae87c9d90ecc794f5bae2768dcfe23802be5a4812d843e829ca6f47f3bff4a25
   - node: 01a286de-a1e3-7298-b17a-ce203c5b6670
     reviewed: be3213b0eecf6365b43f7afb69699a161ca92e15e40346dcc1ecd9d3e520c33e
     tests:
@@ -37127,7 +37127,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "repeated_automatic_failures_back_off_and_explicit_recovery_resets_the_delay"
-        body: 0aaa0611f0a1757c1d5122f189770927be4add7254bf5790361cc8af28155458
+        body: ae87c9d90ecc794f5bae2768dcfe23802be5a4812d843e829ca6f47f3bff4a25
   - node: 01a286de-a1e3-7298-b17a-ce2ff286a793
     reviewed: fd3f549c15347b5bf2dc7837e17af82c55926cccafe28a5d4e6f2abdf7620916
     tests:
@@ -41507,7 +41507,7 @@ links:
         body: 406fa51a6c5f17aae4828dbe3c1d4daab7d6afaa88c6960d6b08874ce4300a87
       - file: "crates/loft-cli/tests/common/served.rs"
         name: "a_second_test_cannot_claim_the_port_before_the_page_server_starts"
-        body: 03d5361c175dbe4a4712ef49dc21b3f50e1ef86f7034910322856b0e06c7d5e6
+        body: cead8772dd5ce2ec6a956c131aa761af0d0cd6b261d4862888da4ec432853bc3
   - node: 01a1eeea-3ba6-7330-8a73-2eb6cf9d9691
     reviewed: f974369971a03e5e8d5339222eb9580b265912ee51ee354a0f994528641adccd
     tests:
@@ -41768,7 +41768,7 @@ links:
         body: e3c750ce11589b48ea08f29b8e7ec823a0c40ccd11b8584d88461b2c98f18e63
       - file: "crates/loft-cli/tests/common/served.rs"
         name: "a_port_taken_after_selection_is_reported_by_serve_and_skipped_by_the_next_test"
-        body: 5f7f8d9664f7cb9598c164eed196034ca772d3606b4204e6122c798e3b1d1cff
+        body: 26e0c666f18cf145b67f640db6799fbce9ad03ee6600dd52b54f922fb05ab269
   - node: 01a286de-a1e3-7298-b17a-ce32ab19549c
     reviewed: 74375a0834ea603cb15b998c3f82e98383b53f64cf2d3f458afae198ad650a76
     tests:
@@ -51926,7 +51926,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/page/doctor/mod.rs"
         name: "doctor_reports_a_current_failure_and_the_recovery_that_clears_it"
-        body: 83766c2f6013e2c202ef883d815e923cc9671bebdb24ab8abb96f9319331dee5
+        body: 285ccfd36fbf96c2f6e5e54a65469b568a60bf50a0d9c9ac70f44fdf4a1dfac0
   - node: 01a286de-a1e3-7298-b17a-cdecf188ca8e
     reviewed: 2ea25b44db1957d67c1cebd697e59c4bc755cee83da75285406e9c979b55c734
     tests:
@@ -52016,7 +52016,7 @@ links:
         body: b308f0145a825da32c64d704757f600a6b1343f49b2c149e661971503f06c9be
       - file: "crates/loft-cli/tests/yard/page/doctor/mod.rs"
         name: "doctor_reports_a_current_failure_and_the_recovery_that_clears_it"
-        body: 83766c2f6013e2c202ef883d815e923cc9671bebdb24ab8abb96f9319331dee5
+        body: 285ccfd36fbf96c2f6e5e54a65469b568a60bf50a0d9c9ac70f44fdf4a1dfac0
       - file: "crates/loft-cli/tests/yard/page/doctor/mod.rs"
         name: "modified_hooks_are_reported_by_source_even_when_no_hook_or_worker_ran"
         body: 67d8080c9d3ff0b839c21580e304de3440f7fd097c1f9b742220b5706730f410
@@ -52067,7 +52067,7 @@ links:
         body: 507bd04f90257d46b2b77699e8cd0ae733d9e4dd73a7e7be3a82a42328b45d09
       - file: "crates/loft-cli/tests/yard/page/doctor/mod.rs"
         name: "doctor_reports_a_current_failure_and_the_recovery_that_clears_it"
-        body: 83766c2f6013e2c202ef883d815e923cc9671bebdb24ab8abb96f9319331dee5
+        body: 285ccfd36fbf96c2f6e5e54a65469b568a60bf50a0d9c9ac70f44fdf4a1dfac0
       - file: "crates/loft-cli/tests/yard/page/doctor/mod.rs"
         name: "modified_hooks_are_reported_by_source_even_when_no_hook_or_worker_ran"
         body: 67d8080c9d3ff0b839c21580e304de3440f7fd097c1f9b742220b5706730f410
@@ -52229,7 +52229,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "repeated_automatic_failures_back_off_and_explicit_recovery_resets_the_delay"
-        body: 0aaa0611f0a1757c1d5122f189770927be4add7254bf5790361cc8af28155458
+        body: ae87c9d90ecc794f5bae2768dcfe23802be5a4812d843e829ca6f47f3bff4a25
   - node: 01a286de-a1e3-7298-b17a-ce0a44240983
     reviewed: cf13679a73a19d8882fa6e4ea75f93e5f480a09756182394c27eb84a3c49bd3c
     tests:
