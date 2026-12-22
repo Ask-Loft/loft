@@ -35,6 +35,8 @@ use tree::{check, find, fmt, import, reconcile, render, review, status, terms, v
 // Parallel parsers contend for musl's allocator lock. The C override covers
 // tree-sitter, which makes most of the allocations during parsing.
 #[cfg(target_env = "musl")]
+use libmimalloc_sys as _;
+#[cfg(target_env = "musl")]
 #[global_allocator]
 static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 

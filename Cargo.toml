@@ -41,7 +41,11 @@ getrandom = "0.4"
 hmac = "0.12"
 # The page server reads each request it is sent with it; it is already in the lock through ureq.
 httparse = "1.10"
-mimalloc = { version = "=0.1.52", features = ["override"] }
+# Pinned: the wrapper allows newer native releases. Keep the C allocator and its symbol
+# overrides at the version checked in the Linux builds, even for an unlocked install.
+libmimalloc-sys = { version = "=0.1.49", default-features = false, features = ["override"] }
+# Pinned: use the Rust allocator wrapper tested with that native release.
+mimalloc = "=0.1.52"
 # Pinned: the language rules read a body's text as this Markdown parser yields it, so a version
 # change can change a finding.
 pulldown-cmark = { version = "=0.13.4", default-features = false }

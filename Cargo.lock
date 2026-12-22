@@ -612,6 +612,7 @@ dependencies = [
  "getrandom 0.4.3",
  "hmac",
  "httparse",
+ "libmimalloc-sys",
  "loft-ports",
  "loftspec",
  "loftspec-store",
