@@ -384,10 +384,12 @@ grep -rls --include='*.json' --include='*.toml' 'loft yard' ~/.cursor/hooks.json
 - **Agents Window.** The plugin is listed in Customize with its two skills. Start a new conversation in a
   project that uses Loft and ask the agent for its Yard caller: it answers from a line that starts
   `Yard caller: --host grok-build`. A conversation that began before the hooks were installed has none.
-  If a new one has none either, look at `sessionStart` in the client's Execution Log. Where its output holds
-  the caller, the agent was given it and overlooked it: start another conversation. Where it's missing or
-  failed, look for an error in `~/.cursor/hooks.json`, and for `loft` on the client's search path. An agent
-  that knows of no caller leaves Yard alone, though the guards still judge its calls.
+  If the agent cannot report its caller, find `sessionStart` in the client's Execution Log.
+  If the output includes the caller, Loft returned the briefing. The log cannot tell you whether
+  the model received it. Start a new conversation and ask again. If the hook failed or the caller
+  is missing from its output, check `~/.cursor/hooks.json` and make sure the client can find `loft`
+  on its search path. An agent that knows of no caller leaves Yard alone, though the guards still
+  judge its calls.
 - **Terminal UI.** `grok inspect` lists `loft-grok-build-tui` as enabled and, under its hooks, no plugin
   but that one for Loft. The session shows on the Yard page once you send a prompt.
 
