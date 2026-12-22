@@ -176,18 +176,10 @@ fn probe(report: &mut Report, home: &Home, running: &page::Running) {
     let port = running.port;
     let legacy = running.instance.is_none();
     let result = if legacy {
-        let version = safe_version(&running.version);
-        let result = LocalServer::check_legacy_version(port, version);
+        let result = LocalServer::check_legacy_version(port, safe_version(&running.version));
         // A replacement may have registered on the same port during the probe.
         if page::running(home).ok().flatten().as_ref() != Some(running) {
             return unknown_health(report, port);
-        }
-        if version.is_none() && matches!(result, Err(ProbeFailure::Unknown)) {
-            return report.note(
-                "server",
-                "unknown",
-                format!("Cannot read the registered version for port {port}. Check server.json in the selected Yard home."),
-            );
         }
         result
     } else {
@@ -205,6 +197,11 @@ fn probe(report: &mut Report, home: &Home, running: &page::Running) {
             format!("Verified Yard over HTTP on port {port}."),
         ),
         Err(ProbeFailure::TokenUnavailable | ProbeFailure::Unknown) => unknown_health(report, port),
+        Err(ProbeFailure::VersionUnavailable) => report.note(
+            "server",
+            "unknown",
+            format!("Cannot read the registered version for port {port}. Check server.json in the selected Yard home."),
+        ),
         Err(ProbeFailure::Mismatch) => {
             let message = format!(
                 "The listener on port {port} did not match the registered Yard instance. Check the home and port before retrying."

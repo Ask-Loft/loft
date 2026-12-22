@@ -18,6 +18,7 @@ pub fn yard_proof(token: &str, instance: &str, challenge: &str) -> String {
 
 pub enum ProbeFailure {
     TokenUnavailable,
+    VersionUnavailable,
     Unknown,
     Unresponsive,
     Mismatch,
@@ -80,7 +81,7 @@ impl LocalServer {
             .filter(|_| value["protocol"].is_number())
             .ok_or(ProbeFailure::Mismatch)?;
         match registered {
-            None => Err(ProbeFailure::Unknown),
+            None => Err(ProbeFailure::VersionUnavailable),
             Some(version) if version == reported => Ok(()),
             Some(_) => Err(ProbeFailure::Mismatch),
         }

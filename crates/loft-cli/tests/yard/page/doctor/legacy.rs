@@ -118,15 +118,23 @@ fn a_legacy_probe_distinguishes_unavailable_evidence_from_an_unrelated_response(
     let scratch = Scratch::empty();
     let home = scratch.home().join(".yard");
     let _held = lock::lock(&home.join("server.lock")).unwrap();
-    for (status, state, fault) in [(503, "unknown", false), (200, "occupied", true)] {
+    for (status, registered, state, fault) in [
+        (503, "2.2.0", "unknown", false),
+        (503, "PRIVATE", "unknown", false),
+        (200, "2.2.0", "occupied", true),
+    ] {
         let (_server, port) = listener(Always(Response::json(status, &json!({}))));
         fs::write(
             home.join("server.json"),
-            json!({"port":port,"version":"2.2.0"}).to_string(),
+            json!({"port":port,"version":registered}).to_string(),
         )
         .unwrap();
         let doc = report(doctor(&scratch, port), fault);
-        assert_eq!(check(&doc, "server")["state"], state);
+        let row = check(&doc, "server");
+        assert_eq!(row["state"], state);
+        if status == 503 {
+            assert!(row["detail"].as_str().unwrap().contains("Retry"), "{row}");
+        }
     }
 }
 
