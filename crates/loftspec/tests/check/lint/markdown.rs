@@ -107,6 +107,35 @@ fn a_heading_after_the_blank_line_ending_an_html_block_is_reported() {
 }
 
 #[test]
+fn headings_after_a_fence_closed_with_a_tab_are_reported() {
+    let document = with_body("~~~\ncode\n~~~\t\n\n# Real\n\nMore\n===");
+    let all = findings(&document);
+    let headings: Vec<_> = of(&all, RuleId::V2001)
+        .into_iter()
+        .map(|finding| finding.body_line)
+        .collect();
+    assert_eq!(headings, [Some(5), Some(7)]);
+}
+
+#[test]
+fn a_tab_after_a_list_fence_keeps_later_findings_on_their_lines() {
+    let body = "- ```sh\r\n  # hidden\r\n  ``` \t\t \r\n  # Real\r\n  > Quoted\r\n";
+    let all = findings(&with_body(body));
+    for (rule, line) in [(RuleId::V2001, 4), (RuleId::V2009, 5)] {
+        let found = of(&all, rule);
+        assert_eq!(found.len(), 1, "{rule:?}");
+        assert_eq!(keys(found[0]), [key(3)]);
+        assert_eq!(found[0].body_line, Some(line));
+    }
+}
+
+#[test]
+fn a_tab_after_a_closing_fence_does_not_hide_a_thematic_break() {
+    let document = with_body("~~~\n***\n~~~\t\n***");
+    assert_eq!(lines(&document), [Some(4)]);
+}
+
+#[test]
 fn only_the_heading_after_nested_fences_is_reported() {
     let all = findings(&with_body(NESTED_FENCES));
     let headings: Vec<_> = of(&all, RuleId::V2001)

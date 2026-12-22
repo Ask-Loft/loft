@@ -1,6 +1,7 @@
 //! What the Format reads in prose: the label references a name or body makes (RQ-53,
 //! RQ-102) and the Markdown heading lines in a body (RQ-54, RQ-100).
 
+use std::borrow::Cow;
 use std::ops::Range;
 
 use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag};
@@ -161,12 +162,36 @@ pub fn heading_lines(body: &str) -> Vec<usize> {
 /// Heading detection and subset linting read `CommonMark` with GitHub tables, footnotes,
 /// strikethrough and task lists. Leave math and superscript off so that `$` and `^` in
 /// ordinary prose stay text.
-pub(crate) fn body_markdown(body: &str) -> Parser<'_> {
+pub(crate) fn body_markdown(body: &str, mut visit: impl FnMut(Event<'_>, Range<usize>)) {
     let options = Options::ENABLE_TABLES
         | Options::ENABLE_FOOTNOTES
         | Options::ENABLE_STRIKETHROUGH
         | Options::ENABLE_TASKLISTS;
-    Parser::new_ext(body, options)
+    let input = normalize_fence_tabs(body);
+    for (event, range) in Parser::new_ext(&input, options).into_offset_iter() {
+        visit(event, range);
+    }
+}
+
+/// The parser accepts only spaces after a closing fence. Replace each trailing tab
+/// with one space so the parser's byte offsets still refer to the original body.
+fn normalize_fence_tabs(body: &str) -> Cow<'_, str> {
+    let mut input = Cow::Borrowed(body);
+    if !body.contains('\t') {
+        return input;
+    }
+    let mut offset = 0;
+    for line in body.split_inclusive(['\r', '\n']) {
+        let trimmed = line.trim_end_matches([' ', '\t', '\r', '\n']);
+        if trimmed.ends_with("```") || trimmed.ends_with("~~~") {
+            for (index, _) in line[trimmed.len()..].match_indices('\t') {
+                let at = offset + trimmed.len() + index;
+                input.to_mut().replace_range(at..=at, " ");
+            }
+        }
+        offset += line.len();
+    }
+    input
 }
 
 /// Mark the lines overlapping a fenced code or HTML block, including its delimiters.
@@ -178,9 +203,9 @@ fn masked_lines(body: &str) -> Vec<bool> {
     }
     let mut lines = body.split_inclusive('\n');
     let mut end = 0;
-    for (event, range) in body_markdown(body).into_offset_iter() {
+    body_markdown(body, |event, range| {
         let Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(_)) | Tag::HtmlBlock) = event else {
-            continue;
+            return;
         };
         while end < range.end
             && let Some(line) = lines.next()
@@ -188,7 +213,7 @@ fn masked_lines(body: &str) -> Vec<bool> {
             end += line.len();
             mask.push(end > range.start);
         }
-    }
+    });
     mask
 }
 

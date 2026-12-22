@@ -15,10 +15,13 @@ pub(super) fn outside_subset(body: &str) -> Vec<(usize, &'static str)> {
         .chain(body.match_indices('\n').map(|(at, _)| at + 1))
         .collect();
     let line_of = |offset: usize| line_starts.partition_point(|start| *start <= offset);
-    body_markdown(body)
-        .into_offset_iter()
-        .filter_map(|(event, range)| construct(&event).map(|what| (line_of(range.start), what)))
-        .collect()
+    let mut constructs = Vec::new();
+    body_markdown(body, |event, range| {
+        if let Some(what) = construct(&event) {
+            constructs.push((line_of(range.start), what));
+        }
+    });
+    constructs
 }
 
 /// What an event starts, where it starts a construct outside the subset.
