@@ -9,7 +9,8 @@ import { base, when } from '../format.js';
 import { actor } from '../agents.js';
 import { format } from '../route.js';
 import { repaint } from '../drawing/repaint.js';
-import { loading, repositoriesOf, repositoryList, tick } from './repositories.js';
+import { tick } from '../drawing/total.js';
+import { loading, repositoriesOf, repositoryList } from './repositories.js';
 
 /**
  * Every open submission of every Yard Log served, oldest first.

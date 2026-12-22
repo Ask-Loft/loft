@@ -58,6 +58,7 @@ pub const ASSETS: &[Asset] = &[
     asset!("drawing/icons.js", JS),
     asset!("drawing/kept.js", JS),
     asset!("drawing/repaint.js", JS),
+    asset!("drawing/total.js", JS),
     asset!("route.js", JS),
     asset!("format.js", JS),
     asset!("agents.js", JS),

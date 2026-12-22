@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
 import * as prefs from '../../../yard-page/prefs.js';
-import { repositoryList, tick } from '../../../yard-page/shell/repositories.js';
+import { repositoryList } from '../../../yard-page/shell/repositories.js';
+import { tick } from '../../../yard-page/drawing/total.js';
 
 const NOW = Date.parse('2026-01-05T12:00:00Z');
 

@@ -38940,6 +38940,9 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/shell/repositories.test.js"
         name: "the time of a running Yard Log that holds no text is told all the same as time passes"
         body: 7f06f2be0692b0a734a4d42332fac1d98653eec04422ff05b514c45c6b8e0e8d
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repaint.test.js"
+        name: "a running Yard Log carried from another branch stays in its fold as the fold is read again, and its time is brought up to now"
+        body: 7dcfafc5bedf99d785daa95c1f7b44174fe9c8867be4eb8cbac0649a5177574d
   - node: 01a27981-1093-74cb-9895-9392e9377e91
     reviewed: 4557381042d5bb721374eeb375b8b93ac01dd9bb1bb515682bf8621685105416
     tests:
@@ -39503,7 +39506,7 @@ links:
         body: 3c77ef5b828d9f487b3ae79f60f5de2e8fd178447e803ee0f17b28ab0249ae28
       - file: "crates/loft-cli/yard-page-tests/unit/shell/repaint.test.js"
         name: "in the sidebar, only the Yard Log that changed is drawn anew, and the carried ones read since show in the fold that stayed"
-        body: 2f101b5653fcd253bbe426a15bb3e1b79f6addddeb9bb12cfb6801a99427c9c1
+        body: 93eef13928e1caa4fb018d547d9a438fa6703518339ff94ce8e8b502c2c39bd6
       - file: "crates/loft-cli/yard-page-tests/unit/shell/repaint.test.js"
         name: "in the sidebar, a running Yard Log whose time alone has grown stays in place as another one changes, and its time grows on where it stands"
         body: 5104544134e3efc4deb659c7f1887dc0f3f3f789aff31bd24803fe36366d6b20

@@ -17,7 +17,7 @@ import { assemblyHead } from './assembly/head/head.js';
 import { assemblyView } from './assembly/record.js';
 import { settle } from './activity/gantt.js';
 import { failedLog, logHead, logView } from './activity/log.js';
-import { tick } from './shell/repositories.js';
+import { tick } from './drawing/total.js';
 import { drawSidebar, title, welcome } from './shell/trees.js';
 import { openWaiting, waitingModal } from './activity/waiting.js';
 
