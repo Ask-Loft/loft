@@ -2,13 +2,17 @@ key: 01a29670-1e73-77dd-8509-2d5fca3bfcb4
 slug: the-yard-provider-hook
 name: "The Yard provider hook"
 body: |
-  `loft yard hook --provider grok-build` takes one native hook object on standard input or from the file named by `--input`. The provider knows the two local clients of Grok Build. The Agents Window can add context to a new conversation. The Terminal UI ignores the output of a session start hook, but its shell can tell the agent which session it belongs to.
+  `loft yard hook` takes one native hook object on standard input or from the file named by `--input`. The command selects a provider with `--provider`.
 
-  A session keeps its native identifier. Its Yard host is `grok-build` in the Agents Window and `grok-build-tui` in the Terminal UI. The host and the session together name the caller of every Yard command. An agent that lacks its own caller cannot borrow one from another session in the same directory.
+  The `github-copilot` provider serves the Copilot target in local VS Code workspaces and the standalone Copilot CLI. Both use the same runtime and session identifiers. Registering the PascalCase event names gives the command an explicit event name in the input. The deprecated Local target in VS Code has a different contract. Remote and cloud sessions are outside this scope.
 
-  A desktop conversation can send prompts and tool calls without a session start. Only the start tells Loft that the main agent is in the foreground. Checking the recorded start catches a mistaken caller, such as a stage key. It cannot authenticate the process that supplied a known session identifier.
+  The `grok-build` provider knows the two local clients of Grok Build. The Agents Window can add context to a new conversation. The Terminal UI ignores the output of a session start hook, but its shell can tell the agent which session it belongs to.
 
-  The local clients run short hooks. Joining the page server and posting events tell Yard when it last heard a session. Neither client supplies a continuous heartbeat. The agent sends questions and plans to the Yard page and runs `loft yard wait --heartbeat` on each submission, repeating the wait after a pending result. After 60 seconds without a sign of life the usual rule for taking up a submission applies.
+  A session keeps its native identifier. Its Yard host is `github-copilot` in both Copilot clients, `grok-build` in the Agents Window and `grok-build-tui` in the Terminal UI. The host and the session together name the caller of every Yard command. An agent that lacks its own caller cannot borrow one from another session in the same directory.
+
+  A Grok Build desktop conversation can send prompts and tool calls without a session start. Only the start tells Loft that the main agent is in the foreground. Checking the recorded start catches a mistaken caller, such as a stage key. It cannot authenticate the process that supplied a known session identifier.
+
+  The Grok Build clients run short hooks. Joining the page server and posting events tell Yard when it last heard a session. Neither client supplies a continuous heartbeat. The agent sends questions and plans to the Yard page and runs `loft yard wait --heartbeat` on each submission, repeating the wait after a pending result. After 60 seconds without a sign of life the usual rule for taking up a submission applies.
 
   A guard can refuse a call only when the client runs its permission hook and acts on the reply. The Agents Window blocks a malformed permission reply. The Terminal UI allows malformed JSON by default. Both allow a crash or timeout by default and can be set to block on failure with `failClosed`. The Terminal UI can treat plain text as a successful reply even then.
 tags:
@@ -17,6 +21,8 @@ realizes:
   - 01a294cf-2b71-7299-b697-36b75679758e
   - 01a2966f-85f5-73a0-b093-3781102bf634
   - 01a2966f-85f5-73a0-b093-37837f418f6d
+  - 01a29e97-3378-70c6-847f-a736d790893b
+  - 01a29e97-3378-70c6-847f-a73885deaec3
 requirements:
   - key: 01a29670-1e73-77dd-8509-2d604fe08480
     statement:
@@ -29,11 +35,13 @@ requirements:
       - key: 01a29670-1e73-77dd-8509-2d62939f1f7f
         name: "The default output is the native reply alone, an empty object where the client has nothing to do."
       - key: 01a29670-1e73-77dd-8509-2d6300e96da7
-        name: "With `--format json`, a successful call returns the same object as `hookOutput` in a `loft-yard-hook/1` document with outcome `handled`."
+        name: "With `--format json`, a successful call returns the same object as `hookOutput` in a `loft-yard-hook/2` document with outcome `handled`."
       - key: 01a29670-1e73-77dd-8509-2d641708478d
         name: "Malformed input exits 1 with no native reply, and its JSON error document contains no hook payload."
       - key: 01a29670-1e73-77dd-8509-2d655892f984
         name: "An unsupported event with a valid name yields an empty reply without reading Yard Log or recording activity."
+      - key: 01a29e97-3379-7093-8417-d0cf2ee1101a
+        name: "The JSON schema admits the Copilot context reply and every existing Grok Build reply but rejects a mixture of their fields."
   - key: 01a29670-1e73-77dd-8509-2d66e0ec05e1
     statement:
       form: event_driven
@@ -259,3 +267,87 @@ requirements:
         name: "A repeated end closes an open turn only once, and session end releases the session's tasks in surviving worktrees."
       - key: 01a29cdc-1bf3-76a4-9122-31ad9f8875d7
         name: "A missing directory admits no relative path, path outside the workspace, unknown caller or subagent acting as the main agent."
+  - key: 01a29e97-3379-7093-8417-d0bf741ddb7a
+    statement:
+      form: event_driven
+      when: "`loft yard hook --provider github-copilot` receives a session start or prompt"
+      system: "the GitHub Copilot Yard provider"
+      shall: "identify the caller and its working tree from the native hook before requesting context."
+    criteria:
+      - key: 01a29e97-3379-7093-8417-d0c0f0d84613
+        name: "Both clients identify the event by `hook_event_name` as `SessionStart` or `UserPromptSubmit`."
+      - key: 01a29e97-3379-7093-8417-d0c1f2280cdf
+        name: "The provider pairs the exact `session_id` with host `github-copilot` regardless of any host field in the input."
+      - key: 01a29e97-3379-7093-8417-d0c25b5fc37b
+        name: "An absent or invalid `session_id` causes refusal before any Yard read or write."
+      - key: 01a29e97-8445-77bc-80e3-81cf87842658
+        name: "A missing `hook_event_name` causes refusal before any Yard read or write."
+      - key: 01a29e97-cae0-7772-9727-17c94ffef95b
+        name: "Conflicting aliases for the event or session cause refusal before any Yard read or write."
+      - key: 01a29e97-8445-77bc-80e3-81d07635a44b
+        name: "A start without a recognized source or a prompt event without a string prompt causes refusal before any Yard read or write."
+      - key: 01a29e97-3379-7093-8417-d0c319df6ddf
+        name: "An absent, relative or unresolvable `cwd` causes refusal before any Yard read or write."
+      - key: 01a29e97-3379-7093-8417-d0c499c8022f
+        name: "The translator checks the real directory of `cwd` within its own worktree even when `loft` runs elsewhere."
+      - key: 01a29e97-3379-7093-8417-d0c5c6d08df1
+        name: "A supplied `COPILOT_PROJECT_DIR` is refused unless it is an absolute directory whose real path is the real `cwd` or an ancestor of it."
+      - key: 01a29e97-3379-7093-8417-d0c64f5aa240
+        name: "A subagent or an ambiguous actor receives no main agent context and makes no request for the main agent."
+      - key: 01a29e97-3379-7093-8417-d0c777f699f1
+        name: "A session in a tree that does not use Loft gets an empty reply with no Yard file, page server or activity created."
+      - key: 01a29e97-3379-7093-8417-d0c8444ac71a
+        name: "No prompt, transcript content or unrecognized input field appears in a reply, diagnostic or Yard record."
+  - key: 01a29e97-3379-7093-8417-d0c9cb54025b
+    statement:
+      form: event_driven
+      when: "a main agent starts or resumes a Copilot session that Yard Client serves"
+      system: "the GitHub Copilot Yard provider"
+      shall: "return the Yard translator's briefing for that caller in the native `additionalContext` field."
+    criteria:
+      - key: 01a29e97-3379-7093-8417-d0ca190480f2
+        name: "A `SessionStart` with source `new`, `startup` or `resume` gives the same context as a Yard context read for the current branch and caller."
+      - key: 01a29e97-3379-7093-8417-d0cb15a7bd4d
+        name: "The briefing names `--host github-copilot` and the session identifier supplied to the agent's shell as `COPILOT_AGENT_SESSION_ID`."
+      - key: 01a29e97-3379-7093-8417-d0cce7cfbb08
+        name: "The read marks the reported revision for that caller alone, even with another session in the same directory or the same identifier under another host."
+      - key: 01a29e97-3379-7093-8417-d0cda6bc8a90
+        name: "A resumed session keeps its own read history across a change of directory on the same branch."
+      - key: 01a29e97-3379-7093-8417-d0cea41d0d9d
+        name: "A failed briefing returns a fixed notice that Yard is unavailable without disclosing the underlying error."
+      - key: 01a29e97-8445-77bc-80e3-81d1b5b92bb9
+        name: "An ordinary prompt in a session already served returns an empty reply without repeating the startup briefing."
+  - key: 01a29e97-3379-7093-8417-d0d0201acb15
+    statement:
+      form: state_driven
+      while: "Yard Client waits for a request in a Copilot session"
+      system: "the GitHub Copilot Yard provider"
+      shall: "serve the session on the person's first explicit request regardless of the order of the start and prompt hooks."
+    criteria:
+      - key: 01a29e97-3379-7093-8417-d0d18acf00f7
+        name: "A waiting start returns only the instruction to ask for Yard with `Use Yard` in `additionalContext`."
+      - key: 01a29e97-3379-7093-8417-d0d2a3ff6c2f
+        name: "Waiting marks no revision read, starts no page server and records no activity."
+      - key: 01a29e97-3379-7093-8417-d0d32b149a1c
+        name: "A `UserPromptSubmit` whose first line is exactly `Use Yard` asks for Yard in that session alone."
+      - key: 01a29e97-3379-7093-8417-d0d4a8faf621
+        name: "A mention later in a prompt, a longer first line or the initial prompt field of a start alone leaves the session waiting."
+      - key: 01a29e97-3379-7093-8417-d0d525712055
+        name: "The requesting prompt returns the briefing in `additionalContext` even if the session start is missing or late."
+      - key: 01a29e97-3379-7093-8417-d0d6de4f04be
+        name: "A later start for a session that asked gives the normal briefing."
+      - key: 01a29e97-3379-7093-8417-d0d7295c6789
+        name: "A session that wrote Yard Log or works on a branch with an Assembly under way receives its briefing without asking."
+  - key: 01a29e97-3379-7093-8417-d0d8f72751db
+    statement:
+      form: event_driven
+      when: "a Yard command acts for a `github-copilot` caller in a Copilot shell"
+      system: "the Yard command"
+      shall: "check that the caller names the shell's own session before acting."
+    criteria:
+      - key: 01a29e97-3379-7093-8417-d0d99a6fce54
+        name: "An exact match between `--session` and `COPILOT_AGENT_SESSION_ID` permits the caller check to pass without a prior start hook."
+      - key: 01a29e97-3379-7093-8417-d0dae8ac6184
+        name: "A different or invalid shell session identifier causes refusal before reading or changing Yard Log, even if the named session is active."
+      - key: 01a29e97-3379-7093-8417-d0db86bdb5e7
+        name: "The check leaves callers under other hosts and commands outside a Copilot shell unchanged."
