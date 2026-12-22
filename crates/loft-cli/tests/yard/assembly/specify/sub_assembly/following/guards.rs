@@ -329,6 +329,25 @@ fn a_commit_of_spec_while_a_merge_of_a_branch_other_than_the_base_is_stopped_is_
 }
 
 #[test]
+fn a_commit_that_concludes_a_stopped_cherry_pick_and_changes_spec_at_build_is_refused() {
+    let mut yard = at_build();
+    yard.git = yard.git.clone().with("M ", PRODUCT);
+    let _served = served(&yard);
+    // With nothing stopped, a commit staged in the same call is judged once it is made.
+    let staged = "git add spec/ && git commit --no-edit";
+    assert_eq!(denial(&yard, staged), None, "with nothing stopped");
+    yard.git = yard.git.clone().picking(FEATURE_HEAD);
+    for command in ["git commit --no-edit", staged] {
+        let reason = denial(&yard, command);
+        assert!(
+            (reason.as_deref()).is_some_and(|reason| reason.contains("`spec-outside-specify`")),
+            "the commit that concludes a cherry-pick changes `spec/` at `build`: {command}: \
+             {reason:?}"
+        );
+    }
+}
+
+#[test]
 fn a_commit_that_continues_a_stopped_rebase_of_the_base_at_specify_is_not_refused_as_one_that_changes_spec()
  {
     let mut yard = specifying(Yard::with_spec());

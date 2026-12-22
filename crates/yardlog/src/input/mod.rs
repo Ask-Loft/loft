@@ -75,6 +75,9 @@ pub enum Request {
         task: Task,
         /// The issue it closes, by the question's id.
         closes: Option<Handle>,
+        /// Whether `subAssembly` is given as `null`, so that the task names no sub-assembly; one
+        /// written again without it keeps the one it names.
+        clears_sub_assembly: bool,
     },
     Plan(Plan),
     Loft(LoftRequest),
@@ -247,6 +250,7 @@ fn request(kind: Kind, fields: &mut Fields<'_>) -> Request {
                 }),
             },
             closes: fields.handle("closes"),
+            clears_sub_assembly: fields.nulled("subAssembly"),
         },
         Kind::Plan => Request::Plan(Plan {
             title: fields.text("title"),

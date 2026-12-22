@@ -88,6 +88,13 @@ impl<'a> Fields<'a> {
         self.take(name).is_some()
     }
 
+    /// Whether the field `name` is given as `null`, which asks a block written again to hold it
+    /// no longer, where a field left out keeps what it held.
+    pub(super) fn nulled(&mut self, name: &'static str) -> bool {
+        self.read.push(name);
+        self.map.get(name).is_some_and(Value::is_null)
+    }
+
     /// A text that must be given and not be blank.
     pub(super) fn text(&mut self, name: &'static str) -> String {
         match self.take(name) {

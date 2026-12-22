@@ -272,6 +272,45 @@ fn a_task_whose_sub_assembly_started_written_for_another_is_refused_naming_it_an
 }
 
 #[test]
+fn a_task_whose_sub_assembly_started_written_with_none_is_refused_and_one_not_started_is_the_main_s()
+ {
+    let mut log = building();
+    let tasks = json!([
+        worked("shelf", Some(1), &[HOLD]),
+        worked("door", Some(2), &[OPENS])
+    ]);
+    write(&mut log, &tasks, &context(&main_agent(), 7));
+    let block = log.find(&handle("shelf")).unwrap().key;
+    let key = YardLogKey::mint();
+    yardlog::write::sub_assembly::record_started(
+        &mut log,
+        block,
+        (key, "feat/shelf-part"),
+        (&main_agent(), crate::common::at(8)),
+    )
+    .unwrap();
+    // `null` asks that the task name no sub-assembly; a task that leaves the field out keeps it.
+    let none = |id: &str, serves: &[&str]| {
+        let mut task = worked(id, None, serves);
+        task["subAssembly"] = Value::Null;
+        task
+    };
+    let found = refused_later(&log, &json!([none("shelf", &[HOLD])]));
+    assert_eq!(found.len(), 1, "{found:?}");
+    let started = format!(
+        "is written for the sub-assembly 1 (\"The shelf\"), which started on `feat/shelf-part` \
+         as {key}"
+    );
+    assert!(says(&found, "subAssembly", &started), "{found:?}");
+    write(
+        &mut log,
+        &json!([none("door", &[OPENS])]),
+        &context(&main_agent(), 11),
+    );
+    assert_eq!(task(&log, "door").sub_assembly, None, "the main's own work");
+}
+
+#[test]
 fn a_task_that_leaves_a_node_of_its_sub_assembly_s_part_out_of_what_it_serves_is_refused() {
     let log = building();
     let found = refused(&log, &json!([worked("shelf", Some(1), &[HOLDS])]));

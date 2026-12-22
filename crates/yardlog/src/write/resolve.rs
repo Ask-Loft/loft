@@ -61,7 +61,14 @@ pub(super) fn body(
                 issue, base_move, ..
             },
         ) => Body::Question(asked(log, keys, question, (issue, base_move), facts)),
-        (Body::Task(mut task), Request::Task { closes, .. }) => {
+        (
+            Body::Task(mut task),
+            Request::Task {
+                closes,
+                clears_sub_assembly,
+                ..
+            },
+        ) => {
             task.closes = closes.as_ref().map(|id| keys[id]).or(task.closes);
             let held = match before {
                 Some(Body::Task(held)) => Some(held),
@@ -69,6 +76,10 @@ pub(super) fn body(
             };
             let commit = facts.head.as_ref().filter(|_| log.assembly().is_some());
             complete(&mut task, held, commit);
+            // A rule refuses the batch where the sub-assembly the task names has started.
+            if *clears_sub_assembly {
+                task.sub_assembly = None;
+            }
             Body::Task(task)
         }
         (Body::Decision(mut decision), Request::Decision { taken_by, .. }) => {
