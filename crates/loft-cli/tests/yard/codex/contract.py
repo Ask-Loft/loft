@@ -5,18 +5,11 @@ import os
 from pathlib import Path
 import queue
 import shutil
-import socket
 import subprocess
 import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-
-
-def free_port():
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return sock.getsockname()[1]
 
 
 class Provider(BaseHTTPRequestHandler):
@@ -88,13 +81,12 @@ def install_plugin(home, work, env, plugin, hook_file=None, hooks=None):
                        check=True, capture_output=True, timeout=20)
 
 
-def run(loft, work, home, expected):
+def run(loft, work, home, expected, port):
     version = subprocess.check_output(["codex", "--version"], text=True)
     assert version.strip() == f"codex-cli {expected}", f"Review the Codex contract pin: {version}"
     codex_home = home / "codex-contract"
     codex_home.mkdir()
     (codex_home / "config.toml").write_text("[features]\nhooks = true\nplugins = true\n")
-    port = free_port()
     # Only this isolated fixture bypasses trust review; installation never does.
     plugin = Path(__file__).resolve().parents[5] / "plugins/codex/loft"
     manifest = json.loads((plugin / "plugin.json").read_text())
@@ -183,4 +175,5 @@ def run(loft, work, home, expected):
 
 
 if __name__ == "__main__":
-    run(str(Path(sys.argv[1]).resolve()), Path(sys.argv[2]).resolve(), Path(sys.argv[3]).resolve(), sys.argv[4])
+    run(str(Path(sys.argv[1]).resolve()), Path(sys.argv[2]).resolve(),
+        Path(sys.argv[3]).resolve(), sys.argv[4], int(sys.argv[5]))

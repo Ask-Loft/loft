@@ -12,7 +12,11 @@ requirements:
       shall: "report a heading inside a body as `V2-001`."
     criteria:
       - key: bafdd3ca-8bac-44c2-bb6a-1973d4db3575
-        name: "Each Markdown heading line in a body yields one `V2-001` finding naming the node and the line."
+        name: "Each distinct body line identified as a Markdown heading line yields one `V2-001` finding naming the node and the line."
+      - key: 01a29d91-2376-7518-a6a7-31223574f845
+        name: "At any nesting depth, the heading line is the ATX marker line or the last text line above a setext underline."
+      - key: 01a29d98-1930-7791-84ca-44cfd9e54f0f
+        name: "A lone carriage return ends a Markdown line, but only a line feed advances the reported body line number."
       - key: 0dd1b0e1-e89c-4e17-8e01-e8efe4ab56f8
         name: "A body without a heading yields no `V2-001` finding."
       - key: a10cd4b9-faba-4ccf-be00-46834ba0b4f9

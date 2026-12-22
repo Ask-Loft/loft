@@ -7,8 +7,8 @@
 
 use std::collections::BTreeSet;
 
-use super::markdown::outside_subset;
-use crate::base::content::prose::{LabelSpan, heading_lines, label_spans};
+use super::markdown;
+use crate::base::content::prose::{LabelSpan, label_spans};
 use crate::base::content::statement::Statement;
 use crate::base::text::token_ranges;
 use crate::identity::{Key, Label};
@@ -32,26 +32,7 @@ pub(super) fn check(context: &Context<'_>, out: &mut Vec<Raw>) {
     for item in context.items() {
         let key = item.id.key();
         let body = item.body().unwrap_or_default();
-        for line in heading_lines(body) {
-            out.push(
-                Raw::new(
-                    RuleId::V2001,
-                    vec![key],
-                    "The body holds a heading; use a Section.",
-                )
-                .line(Some(line)),
-            );
-        }
-        for (line, construct) in outside_subset(body) {
-            out.push(
-                Raw::new(
-                    RuleId::V2009,
-                    vec![key],
-                    format!("The body holds {construct}, outside the Markdown subset."),
-                )
-                .line(Some(line)),
-            );
-        }
+        markdown::check(body, key, out);
         if let Node::Requirement(requirement) = item.node
             && let Statement::Text(text) = &requirement.statement
         {
