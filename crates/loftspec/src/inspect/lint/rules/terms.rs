@@ -20,6 +20,9 @@ pub(super) fn check(context: &Context<'_>, out: &mut Vec<Raw>) {
         .map(|(term, alias)| (term, alias, Name::read(alias)))
         .filter(|(.., name)| !name.is_empty())
         .collect();
+    if aliases.is_empty() {
+        return;
+    }
     for item in context.items() {
         aliases_in(item, &aliases, out);
     }

@@ -34,6 +34,26 @@ pub(super) fn command(yard: &Yard, args: &[&str], host: &str, session: &str) -> 
 const NOTE: &str = r#"[{"id": "n1", "kind": "note", "stage": "shape", "markdown": "x"},
     {"id": "step", "kind": "task", "stage": "shape", "title": "Step", "state": "active"}]"#;
 
+/// Each command of an Assembly that takes a caller: `assembly check` alone takes none.
+const ASSEMBLY: [&[&str]; 7] = [
+    &["assembly", "start"],
+    &["assembly", "back", "--to", "order", "--reason", "Why"],
+    &["assembly", "pause"],
+    &["assembly", "resume"],
+    &["assembly", "run", "--command", "cargo test"],
+    &[
+        "assembly",
+        "pr",
+        "--url",
+        "https://example.com/pull/7",
+        "--number",
+        "7",
+        "--state",
+        "open",
+    ],
+    &["assembly", "brief"],
+];
+
 /// Each command that takes a caller, in each way that would read, record or start something for
 /// it, with `submission` for the one it waits on.
 fn commands(submission: &str) -> Vec<Vec<&str>> {
@@ -67,12 +87,14 @@ fn commands(submission: &str) -> Vec<Vec<&str>> {
         &["serve", "--background", "--tree", "."],
         &["serve", "--join", "--background"],
     ];
-    let mut commands: Vec<Vec<&str>> = whole.iter().map(|args| args.to_vec()).collect();
+    let whole = whole.iter().chain(&ASSEMBLY);
+    let mut commands: Vec<Vec<&str>> = whole.map(|args| args.to_vec()).collect();
     // A subagent is one of its session, and no way around it.
     for args in [
         &["read", "--mark-read"][..],
         &["write"],
         &["task", "--release"],
+        &["assembly", "pause"],
     ] {
         commands.push([args, &child].concat());
     }
@@ -93,7 +115,11 @@ pub(super) fn assert_refused(args: &[&str], output: &Output) {
 /// Asserts that `output` is the command's own error document for `args`, and says each of `words`.
 pub(super) fn assert_refused_with(args: &[&str], output: &Output, words: &[&str]) {
     assert_eq!(output.status.code(), Some(1), "{args:?}: {output:?}");
-    let refused = document(args[0], output);
+    let name = match args {
+        ["assembly", action, ..] => format!("assembly-{action}"),
+        _ => args[0].to_owned(),
+    };
+    let refused = document(&name, output);
     assert_eq!(refused["outcome"], "error", "{args:?}: {refused}");
     let errors = refused["errors"].as_array().unwrap();
     assert_eq!(errors.len(), 1, "{args:?}: {refused}");
@@ -105,7 +131,7 @@ pub(super) fn assert_refused_with(args: &[&str], output: &Output, words: &[&str]
 }
 
 /// Whether `session` of the Agents Window is taken for a caller, by a marked read.
-pub(super) fn taken(yard: &Yard, session: &str) -> bool {
+pub fn taken(yard: &Yard, session: &str) -> bool {
     let args = ["read", "--mark-read"];
     let output = command(yard, &args, WINDOW, session);
     if !output.status.success() {
@@ -308,18 +334,18 @@ fn a_start_is_recorded_in_the_selected_yard_home_alone() {
 /// A caller of the Agents Window, `s2`, with the working stage `own` and the active task `step`.
 pub(super) fn working() -> Yard {
     let yard = begun(CLIENT);
-    works(&yard, &[]);
+    works(&yard, CLIENT, &[]);
     yard
 }
 
-/// Gives the caller `s2` that stage and that task, with `extra` arguments.
-pub(super) fn works(yard: &Yard, extra: &[&str]) {
+/// Gives the caller `s2` of `client` that stage and that task, with `extra` arguments.
+pub(super) fn works(yard: &Yard, client: Client, extra: &[&str]) {
     let batch = json!([
         {"id": "own", "kind": "stage", "title": "Own", "status": "active"},
         {"id": "step", "kind": "task", "stage": "own", "title": "Step", "state": "active",
-         "assignee": {"host": WINDOW, "session": "s2"}},
+         "assignee": {"host": client.host(), "session": "s2"}},
     ]);
-    let extra = [&["--host", WINDOW], extra].concat();
+    let extra = [&["--host", client.host()], extra].concat();
     let written = yard.write("s2", &batch.to_string(), &extra);
     assert_eq!(written["outcome"], "written", "{written}");
 }

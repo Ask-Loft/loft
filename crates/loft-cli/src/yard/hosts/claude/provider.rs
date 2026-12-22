@@ -6,7 +6,6 @@ use serde_json::Value;
 use yardlog::actor::act::CLAUDE_CODE;
 
 use crate::yard::hosts::translator::{Actor, Files, Provider, Work};
-use crate::yard::session::consult::commands_of;
 
 /// Claude Code as a provider: every normalized event and counter, its own question dialogs,
 /// plans and tasks answered through Yard Log.
@@ -21,6 +20,11 @@ pub static PROVIDER: Provider = Provider {
 
 /// The tool that runs shell commands.
 pub const SHELL: &str = "Bash";
+
+/// The calls of Yard's tools a pause lets through, as the Loft mod names them: the read, and
+/// `yard_assembly` with the action `resume`.
+const YARD_READ: &str = "mcp__loft__yard_read";
+const YARD_ASSEMBLY: &str = "mcp__loft__yard_assembly";
 
 /// The type a subagent goes by where its hook names none, as the Loft mod names it.
 const SUBAGENT: &str = "subagent";
@@ -65,8 +69,8 @@ pub fn telling(tool: &str) -> Vec<&'static str> {
 }
 
 /// What a call of `tool` with `input` sets out to do, from the real directory `dir`: the file
-/// an edit names, the shell commands a `Bash` call runs, or the file or directory a reading tool
-/// reads.
+/// an edit names, the shell commands a `Bash` call runs, the file or directory a reading tool
+/// reads, or Yard Log, which a tool of Yard's reads, or by which it resumes an Assembly.
 pub fn work(tool: Option<&str>, input: &Value, dir: &str) -> Work {
     let Some(tool) = tool else {
         return Work::Other;
@@ -80,12 +84,10 @@ pub fn work(tool: Option<&str>, input: &Value, dir: &str) -> Work {
         });
     }
     if tool == SHELL {
-        let commands = text("command").map(commands_of).unwrap_or_default();
-        return Work::Shell {
-            commands,
-            from: None,
-            patch: None,
-        };
+        return Work::shell(text("command"), None);
+    }
+    if tool == YARD_READ || (tool == YARD_ASSEMBLY && input["action"] == "resume") {
+        return Work::Yard;
     }
     let Some((_, field, otherwise)) = READS.iter().find(|(name, ..)| *name == tool) else {
         return Work::Other;

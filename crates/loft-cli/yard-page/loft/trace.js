@@ -4,7 +4,7 @@
 
 import { h } from '../dom.js';
 import { count } from '../format.js';
-import * as kept from '../kept.js';
+import * as kept from '../drawing/kept.js';
 import { chip } from './index.js';
 import { STATES, coverage, featureFold } from './trace-list.js';
 

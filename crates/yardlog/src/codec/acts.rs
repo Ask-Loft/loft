@@ -17,6 +17,32 @@ pub(super) fn token<T: std::fmt::Display + ?Sized>(value: &T) -> Out {
     Out::Token(value.to_string())
 }
 
+/// The list of keys `name`, where it holds any.
+pub(super) fn keys<T: std::fmt::Display>(
+    fields: &mut Vec<Field>,
+    name: &'static str,
+    values: &[T],
+) {
+    if !values.is_empty() {
+        fields.push((name, Out::Sequence(values.iter().map(token).collect())));
+    }
+}
+
+/// The list of texts `name`, where it holds any.
+pub(super) fn texts(fields: &mut Vec<Field>, name: &'static str, values: &[String]) {
+    if !values.is_empty() {
+        let items = values.iter().map(|value| text(value)).collect();
+        fields.push((name, Out::Sequence(items)));
+    }
+}
+
+/// The text field `name`, where it has a value.
+pub(super) fn optional(fields: &mut Vec<Field>, name: &'static str, value: Option<&String>) {
+    if let Some(value) = value {
+        fields.push((name, text(value)));
+    }
+}
+
 /// The fields of an Act, then the arrival mark, as a record lists them.
 pub(super) fn write_act(act: &Act, arrived: Option<Arrival>) -> Vec<Field> {
     let mut fields = vec![

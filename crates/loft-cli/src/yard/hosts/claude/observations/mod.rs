@@ -155,7 +155,7 @@ fn shares<'a>(store: &Store, items: &'a [Item]) -> Vec<Share<'a>> {
                 admitted = admitted
                     || *using
                         .entry(item.caller())
-                        .or_insert_with(|| item.uses_loft());
+                        .or_insert_with(|| item.is_served());
                 admitted || seen.knows(item)
             })
             .collect();

@@ -8,8 +8,12 @@ use serde_json::Value;
 use yardlog::actor::identity::is_session_id;
 
 use super::provider::{self, PROVIDER, SHELL};
+use super::{acting, runs};
 use crate::yard::args::Runner;
 use crate::yard::hosts::translator::{Ended, Invalid, Moment, Observation, Scene, Tool};
+
+/// The session start sources that give the context: every one but a compaction's.
+const BRIEFED: [&str; 4] = ["startup", "resume", "clear", "fork"];
 
 /// The events whose permission mode tells the main agent's plan mode.
 const CARRY: [&str; 3] = ["UserPromptSubmit", "PostToolUse", "Stop"];
@@ -98,6 +102,13 @@ impl Hook {
         self.scene.caller()
     }
 
+    /// Whether the hook is a session start that gives the context: one of every source but a
+    /// compaction's.
+    pub fn briefs(&self) -> bool {
+        let source = self.field("source").unwrap_or_default();
+        self.event() == "SessionStart" && BRIEFED.contains(&source)
+    }
+
     /// Whether the session ends or starts, anew or again under its id, rather than goes on: a
     /// compaction starts it only for Claude Code.
     pub fn renews(&self) -> bool {
@@ -120,7 +131,9 @@ impl Hook {
         let ended = |failed| Ended {
             failed: Some(failed),
             shell: tool.name() == Some(SHELL),
+            exit: runs::exit(&self.raw, failed),
         };
+        let mut refused = None;
         let moment = match self.event() {
             "SessionStart" => Moment::SessionStart,
             "SessionEnd" if self.is_subagent() => Moment::SubagentEnd,
@@ -132,6 +145,7 @@ impl Hook {
             "PreToolUse" => {
                 let work =
                     provider::work(tool.name(), &self.raw["tool_input"], &self.scene.real_dir());
+                refused = acting::refusal(&work, &self.agent());
                 Moment::ToolStart(tool, work)
             }
             "PostToolUse" => Moment::ToolEnd(tool, ended(false)),
@@ -149,6 +163,7 @@ impl Hook {
         Some(Observation {
             planning,
             kept_going,
+            refused,
             // The mod tells what a call reads: nothing the command hooks post does.
             reads: false,
             ..Observation::new(&self.scene, moment)

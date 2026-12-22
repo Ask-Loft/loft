@@ -10,6 +10,7 @@ use std::process::{Output, Stdio};
 
 use serde_json::{Value, json};
 
+use super::native::{Client, merged};
 use super::{
     TERMINAL, TERMINAL_VERSION, WINDOW_VERSION, agent_shell, kept, open, readers, reply, shell,
     stopped, terminal,
@@ -17,6 +18,7 @@ use super::{
 use crate::common::skill::disclosure::single_spaced;
 use crate::common::yard::{ASK, Yard, document};
 use crate::common::{stderr, stdout, workspace};
+use crate::yard::agents::on_request::on_request;
 
 /// The `loft` under test.
 const LOFT: &str = env!("CARGO_BIN_EXE_loft");
@@ -50,7 +52,8 @@ pub(super) fn documented() -> [String; 2] {
 /// Whether the agent that ran the guide's first command goes on to its second.
 pub(super) fn goes_on(asked: &Output) -> bool {
     let report = serde_json::from_slice::<Value>(&asked.stdout).unwrap_or_default();
-    asked.status.success() && report["workingTree"]["usesLoft"] == json!(true)
+    let tree = &report["workingTree"];
+    asked.status.success() && tree["usesLoft"] == json!(true) && tree.get("onRequest").is_none()
 }
 
 /// What the guide's first command gives, and its second where the agent, which reads the first
@@ -407,4 +410,24 @@ fn the_guide_names_the_versions_tried_the_hooks_limits_and_what_is_unverified() 
         "both clients let the call go on by default",
         "The Agents Window sends a conversation's first prompt before its start",
     ]);
+}
+
+#[test]
+fn where_yard_client_waits_the_guide_s_agent_reads_nothing_until_the_person_asks() {
+    let yard = on_request(open());
+    let client = Client::Terminal;
+    reply(&yard, &client.start(&yard, "s2"));
+    let before = kept(&yard);
+    let (asked, read) = follow(&yard, LOFT, Some("s2"));
+    assert!(asked.status.success(), "{}", stderr(&asked));
+    assert!(read.is_none(), "it read before the person asked");
+    assert_eq!(kept(&yard), before);
+    let asking = json!({ "prompt": "Use Yard" });
+    reply(
+        &yard,
+        &merged(client.prompt(&yard, "s2", "turn-one"), &asking),
+    );
+    assert!(briefed(&yard, "s2").contains("Yard Log is open"));
+    // Another session of the client waits on.
+    assert!(follow(&yard, LOFT, Some("s3")).1.is_none());
 }

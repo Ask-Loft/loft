@@ -13,7 +13,7 @@ use crate::common::served::Served;
 use crate::common::yard::events::{event, log, post, request, session_file};
 use crate::common::yard::{ASK, BRANCH, Yard};
 
-const FORMAT: &str = "format: yardtokens/2\n";
+const FORMAT: &str = "format: yardtokens/3\n";
 
 /// A Codex request as an adapter that did not classify cache writes posted it, under `id`, with
 /// `account` as its source's account where it gives one and `write` cache writes.

@@ -59,6 +59,10 @@ VPN connects, becomes available within seconds.
 - **What waits on you** comes first, across every branch. Inside a branch's Yard Log it opens in
   a panel along the bottom, over a page that stays live, so you can read the log while you
   consider a plan or a question.
+- **The list of sessions** lies beneath it, folded by repository. Each repository says how many of
+  its sessions run and how many answers it waits for; open it to see them, the running ones first,
+  each with its total time and an Assembly with its station. The browser tab is named after the one
+  you have open.
 - **A branch's Yard Log** is drawn as a timeline of its stages, from the work done through the
   stage in hand to the stages still planned. Every earlier version of a block is kept and can be
   opened.
@@ -153,6 +157,14 @@ in every repository. `loft yard protocol` says whether the directory it runs in 
 names the file that shows it, such as a `.yard/` an earlier plugin left behind. The Codex plugin
 follows the same rule.
 
+To keep Yard Client for the work you choose, set `git config loft.yard request` in a repository.
+Each session then runs without it until you type `/loft:assembly` or `/loft:yard`, or ask for an
+Assembly in your own words; in Codex, name `$loft:yard` in a prompt; in either Grok Build client,
+send a prompt whose first line is exactly `Use Yard`. From then on that session has
+its briefing, its tools and its page, and so has the one that continues it after `/clear`. A
+session that kept Yard Log before, and any session on a branch whose Assembly is under way, need
+not ask. `git config --unset loft.yard` goes back to the rule above.
+
 A session's work can lie in another worktree. Where a session already keeps its working stage in a
 worktree that uses Loft, as after a resume, Yard Client acts for it wherever it started: the
 Claude Code mod asks `loft yard protocol --session` for it, as the command hooks decide. While
@@ -169,13 +181,14 @@ mode and compactions, and takes the page's decision of a plan through command ho
 
 Those hooks judge edits, commits and turn ends through the same translator as Codex, by the same
 rules at each guard level. Where `loft yard protocol` reports protocol 5 or later and
-`claudeObservations: 1` (in `loft-yard-protocol/4`), the mod sends what it observes to
+`claudeObservations: 1` (in `loft-yard-protocol/5`), the mod sends what it observes to
 `loft yard claude hook --observations` in the background, in batches of observation format 1.
 A tool call carries its tool's name, its call id and one field of its input: the `file_path` or
 `notebook_path` an edit or a read names, the `path` a `Grep` or `Glob` searches with a `Glob`'s
 `pattern`, or a `Bash` call's `command`. A request carries its model, the tools it asked for and
-its token counts, and a turn's end the turn's token counts, which its requests already count in
-the totals. No observation holds a prompt, an answer, a result, a `Grep` pattern or any other
+its token counts, with Claude Code's version and the provider you sign in through, and a turn's end the
+turn's token counts, which its requests already count in the totals. Where the mod had to drop some,
+the next says how many, and how many of them were requests. No observation holds a prompt, an answer, a result, a `Grep` pattern or any other
 field of an input. `loft` makes the session's events of them, and reports a batch done only once
 the page server has recorded or skipped every event; the mod sends a batch it did not take again.
 `loft` refuses a batch whole where an observation of it is invalid, naming each such observation
@@ -504,7 +517,8 @@ hook object from standard input, or from the file `--input` names, and prints th
   loft yard protocol --host grok-build-tui --session="${GROK_SESSION_ID:?}" --format json
   ```
 
-  Only if that succeeds and `workingTree.usesLoft` in its result is `true` does it read:
+  Only if that succeeds, `workingTree.usesLoft` in its result is `true` and `workingTree.onRequest` is
+  absent does it read:
 
   ```sh
   loft yard read --host grok-build-tui --session="${GROK_SESSION_ID:?}" \
@@ -512,17 +526,34 @@ hook object from standard input, or from the file `--input` names, and prints th
   ```
 
   Otherwise the agent leaves Yard alone, since a read can write files in a repository that does
-  not use Loft. The briefing is `context.text` in the read's result.
+  not use Loft, and where `onRequest` is `true` you have yet to ask for Yard. The briefing is `context.text` in the read's result.
 
   Grok Build sets `GROK_SESSION_ID` in the shell of each session, and the `:?` stops a command
   before `loft` runs where the variable is missing or empty. Keep that check in every `loft yard`
   command the agent runs: without its own id an agent has no Yard caller, and must not borrow one
   from another session, the directory or the latest start.
 
+**On request.** Where `loft.yard` is `request`, both clients wait until you send a prompt whose first line
+is exactly `Use Yard`, with nothing before or after it on that line. Until then the hooks give no
+briefing, read nothing, judge nothing, start no page server and tell it nothing. The rest of the prompt
+can be your task. It asks for that session alone, and Loft keeps the session's id and the time, never the
+prompt. The words further down a prompt, a tool call or loading the skill ask for nothing. A session that
+wrote Yard Log, and any session on a branch whose Assembly is under way, need not ask.
+
+In the Agents Window a start that finds Yard waiting still records where the conversation works, and
+gives the agent its `Yard caller` line with how you ask. After you ask, the agent reads Yard Log as that
+caller. The client sends a new conversation's first prompt before its start, so a first prompt that asks
+gets the briefing with the start. The prompt alone gives no caller: a conversation that had no start still
+needs a new one. In the Terminal UI the hook says nothing, and the agent learns from `loft yard protocol`
+that Yard waits.
+
 **Guards.** The guards judge each client's shell commands and edits as they judge any other agent's.
 A refused call is denied with the reason: `permission: deny` in the Agents Window, `decision: deny` in
 the Terminal UI. A breach that `loft.guards` only warns of or records lets the call go on and shows on
-the page; the agent isn't told. Neither client's stop is held open, so the rules on how a turn ends
+the page; the agent isn't told. Two refusals hold at every level. While an Assembly is paused, each tool
+call of an agent that works in it is denied, but for a command that only reads Yard Log or resumes the
+Assembly. A `loft yard` command that would act for another agent of the same session is denied too.
+Neither client's stop is held open, so the rules on how a turn ends
 don't apply, nor do those of a plan mode, which neither client reports.
 
 A refusal holds only where the client runs the hook and acts on its reply:
@@ -544,6 +575,13 @@ A refusal holds only where the client runs the hook and acts on its reply:
   treated the same way.
 - Saving or posting activity can fail without lifting a refusal: the hook waits at most two seconds
   for both. An event it can't save by then is lost, and one it can't post waits for the next hook.
+
+**Declared checks.** A run of a check that the agent's stage declares starts with its permitted shell
+call, and ends with the exit code the client reports of that call. Without a code the run has no end: it
+shows as running until the session stops or the Assembly is paused, then as interrupted, and never as
+passed. The Agents Window 3.35.11 reports a command that fails without its exit code, so a failed check
+has no end there. The Terminal UI reports the code either way. A command moved to the background is finished for the client before it ends,
+so its run has no end either.
 
 **What was tried.**
 
@@ -589,6 +627,12 @@ return to open and stay assigned to it. A turn that finishes or fails leaves the
 Agents Window an interrupted turn is a `stop` with the status `aborted`; the Terminal UI has an event
 of its own for it, the last in the table above. An interruption that names no turn may be a late one
 of an earlier turn, so it leaves a turn that has a name, and its tasks, as they are.
+
+If the workspace or the directory a Terminal UI session works in is gone when a turn or the session ends,
+such as a worktree that was removed or renamed, the hook settles the session where its start or last
+prompt was: it closes the open turn once, posts what waits, and, as the session ends or you interrupt,
+returns its tasks to open in each worktree it wrote Yard Log in that's still there. The paths must still
+be absolute, and the directory must have been in the workspace.
 
 A hook whose session, event, directory or tool call is invalid, that says two different things or that
 gives a field twice, in its tool input too, exits 1 and changes nothing.

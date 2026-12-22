@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "loft-yard-close-1.json",
-  "title": "The result of `loft yard close --format json`, version 1: Yard Log closed, or why it was refused",
+  "$id": "loft-yard-close-2.json",
+  "title": "The result of `loft yard close --format json`, version 2: Yard Log closed, the Assembly dropped with `--drop`, or why it was refused",
   "oneOf": [
     {
       "type": "object",
@@ -34,10 +34,34 @@
           "$ref": "#/$defs/page"
         },
         "schema": {
-          "const": "loft-yard-close/1"
+          "const": "loft-yard-close/2"
         },
         "outcome": {
-          "const": "closed"
+          "description": "`closed`, or `dropped` where `--drop` dropped the branch's Assembly and closed its Yard Log",
+          "enum": [
+            "closed",
+            "dropped"
+          ]
+        },
+        "dropped": {
+          "description": "The drop, where the outcome is `dropped`: the person's reason, the station the Assembly was at, and the branch's head commit",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reason",
+            "station"
+          ],
+          "properties": {
+            "reason": {
+              "type": "string"
+            },
+            "station": {
+              "type": "string"
+            },
+            "head": {
+              "type": "string"
+            }
+          }
         },
         "errors": {
           "type": "array",
@@ -78,7 +102,7 @@
           "$ref": "#/$defs/page"
         },
         "schema": {
-          "const": "loft-yard-close/1"
+          "const": "loft-yard-close/2"
         },
         "outcome": {
           "const": "refused"
@@ -101,7 +125,7 @@
       ],
       "properties": {
         "schema": {
-          "const": "loft-yard-close/1"
+          "const": "loft-yard-close/2"
         },
         "outcome": {
           "const": "error"
@@ -168,7 +192,9 @@
             "invalid",
             "no-submission",
             "not-open",
-            "not-main"
+            "not-main",
+            "plain",
+            "reason"
           ]
         },
         "message": {

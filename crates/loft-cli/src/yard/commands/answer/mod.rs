@@ -116,7 +116,9 @@ pub fn record(branch: &Branch, named: &[Named], channel: Channel) -> Result<Reco
     let applied = branch.update(|current| {
         let mut log = current.ok_or(Unapplied::Refused(branch::absent()))?;
         let replies = replies(&log, named).map_err(Unapplied::Refused)?;
-        let answered = yardlog::write::respond::answer(&mut log, &replies, &who)
+        // An approval that passes a gate ends the cycle with the commits made in it.
+        let facts = branch.facts(Some(&log), None).map_err(Unapplied::Failed)?;
+        let answered = yardlog::write::respond::answer_with(&mut log, &replies, &who, &facts)
             .map_err(|refused| Unapplied::Refused(refusal(&refused)))?;
         let (fields, errors) = answered_fields(&log, &answered);
         let plan_ends = plan_end::events(

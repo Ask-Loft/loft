@@ -194,7 +194,7 @@ fn an_end_whose_workspace_was_renamed_since_ends_the_caller_and_settles_the_work
     let there = json!({ "workspace_roots": [start] });
     context(&yard, &merged(window(&yard, "s2"), &there));
     // Its working stage lies in another worktree, which stays.
-    works(&yard, &["--tree", "."]);
+    works(&yard, CLIENT, &["--tree", "."]);
     let end = merged(CLIENT.session_end(&yard, "s2"), &there);
     // A path that is none is still refused, and ends nothing.
     for wrong in [json!(["relative"]), json!([7]), json!("text")] {

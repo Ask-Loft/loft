@@ -191,7 +191,8 @@ fn a_session_is_served_from_its_first_observation_where_loft_is_used_until_it_en
     let batch = [outside("r1"), inside("r2"), outside("r3")];
     assert!(relay(&yard, &batch).status.success());
     assert_eq!(heard(), plain_dir);
-    assert_eq!(log(&yard, "s8").len(), 1, "no Yard Log keeps the others");
+    // The Yard Log that kept the one made there keeps what the session does elsewhere after it.
+    assert_eq!(log(&yard, "s8").len(), 2);
     let known = || fs::read_to_string(&kept).unwrap();
     assert!(!known().contains("\"r1\"") && known().contains("\"r3\""));
     for (event, source) in [("SessionEnd", "other"), ("SessionStart", "resume")] {

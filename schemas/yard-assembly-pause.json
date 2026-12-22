@@ -1,0 +1,268 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loft-yard-assembly-pause-1.json",
+  "title": "The result of `loft yard assembly pause --format json`, version 1: the pause recorded for the person, or why it was refused",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "outcome",
+        "tree",
+        "branch",
+        "commonDir",
+        "revision",
+        "page",
+        "assembly",
+        "pause",
+        "errors"
+      ],
+      "properties": {
+        "tree": {
+          "type": "string"
+        },
+        "branch": {
+          "type": "string"
+        },
+        "commonDir": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "page": {
+          "$ref": "#/$defs/page"
+        },
+        "assembly": {
+          "$ref": "#/$defs/assembly"
+        },
+        "pause": {
+          "$ref": "#/$defs/pause"
+        },
+        "schema": {
+          "const": "loft-yard-assembly-pause/1"
+        },
+        "outcome": {
+          "const": "paused"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/error"
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "outcome",
+        "tree",
+        "branch",
+        "commonDir",
+        "revision",
+        "page",
+        "errors"
+      ],
+      "properties": {
+        "tree": {
+          "type": "string"
+        },
+        "branch": {
+          "type": "string"
+        },
+        "commonDir": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "page": {
+          "$ref": "#/$defs/page"
+        },
+        "schema": {
+          "const": "loft-yard-assembly-pause/1"
+        },
+        "outcome": {
+          "const": "refused"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/error"
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "outcome",
+        "errors"
+      ],
+      "properties": {
+        "schema": {
+          "const": "loft-yard-assembly-pause/1"
+        },
+        "outcome": {
+          "const": "error"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/error"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "byte": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "message",
+        "sites"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "repository",
+            "detached",
+            "branch",
+            "unreadable",
+            "newer",
+            "git",
+            "store",
+            "home",
+            "clock",
+            "person",
+            "closed",
+            "absent",
+            "plain",
+            "ended",
+            "paused"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "byte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sites": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/site"
+          }
+        }
+      }
+    },
+    "page": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "available",
+        "port"
+      ],
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "url": {
+          "type": "string"
+        }
+      }
+    },
+    "assembly": {
+      "description": "The Assembly paused: its key, which is Yard Log's, the short form of it, and the station it stays at",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "short",
+        "station"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "short": {
+          "description": "The last six characters of the key",
+          "type": "string"
+        },
+        "station": {
+          "type": "string"
+        }
+      }
+    },
+    "pause": {
+      "description": "The pause recorded: its key, the person's reason where they gave one, and the branch's head commit at the pause where the branch has one",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "head": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

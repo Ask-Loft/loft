@@ -28,6 +28,8 @@ pub enum Tool<'a> {
     Replaces(&'a str),
     Deletes(&'a str),
     Reads(&'a str),
+    /// A search of the web, which no guard but the pause of an Assembly judges.
+    Searches(&'a str),
 }
 
 impl Client {
@@ -134,6 +136,8 @@ impl Client {
             (Self::Window, Tool::Writes(path)) => ("Write", file(path)),
             (Self::Window, Tool::Replaces(path)) => ("StrReplace", file(path)),
             (Self::Window, Tool::Reads(path)) => ("Read", json!({ "file_path": path })),
+            (Self::Window, Tool::Searches(words)) => ("WebSearch", json!({ "query": words })),
+            (Self::Terminal, Tool::Searches(words)) => ("web_search", json!({ "query": words })),
             (_, Tool::Deletes(path)) => ("Delete", json!({ "file_path": path })),
             (Self::Terminal, Tool::Runs(line)) => (
                 "run_terminal_command",

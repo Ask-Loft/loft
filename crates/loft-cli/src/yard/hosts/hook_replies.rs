@@ -4,7 +4,7 @@
 //! fields. The commands that take a native hook all end one way too ([`handled`]).
 
 use serde_json::{Value, json};
-use yardlog::guards::Response;
+use yardlog::strictness::Response;
 
 use crate::finish::Finished;
 use crate::json;
@@ -27,16 +27,21 @@ pub fn context(event: &str, text: &str) -> Value {
     json!({"hookSpecificOutput": {"hookEventName": event, "additionalContext": text}})
 }
 
+/// The output of a hook before a tool call that denies the call for `reason`.
+pub fn denial(reason: &str) -> Value {
+    json!({"hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "deny",
+        "permissionDecisionReason": reason,
+    }})
+}
+
 /// The output of a hook before a tool call: a denial with the breach's words, or the words as
 /// context; none where the breach is only kept.
 pub fn before_tool(judged: &Judged) -> Option<Value> {
     let message = judged.breach.message();
     match judged.response() {
-        Response::Refuse => Some(json!({"hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "deny",
-            "permissionDecisionReason": message,
-        }})),
+        Response::Refuse => Some(denial(&message)),
         Response::Tell => Some(context("PreToolUse", &message)),
         Response::Record => None,
     }
@@ -45,6 +50,7 @@ pub fn before_tool(judged: &Judged) -> Option<Value> {
 /// The output of a hook as a turn would end: the turn kept going with the breach's words where
 /// the guard refuses its end. Each adapter gives its host's words for a breach it only tells of.
 pub fn before_stop(judged: &Judged) -> Option<Value> {
-    (judged.response() == Response::Refuse)
+    judged
+        .refuses()
         .then(|| json!({"decision": "block", "reason": judged.breach.message()}))
 }

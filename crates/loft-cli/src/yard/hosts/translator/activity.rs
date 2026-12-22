@@ -5,11 +5,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
-use yardlog::guards::Response;
+use yardlog::strictness::Response;
 use yardlog::{Agent, Time};
 
-use super::observation::{Actor, Moment, Observation, Scene, Tool};
+use super::observation::{Actor, Ended, Moment, Observation, Scene, Tool, Work};
 use super::provider::event;
+use super::runs::{self, Begun, Runs};
 use crate::yard::session::event::names_spec;
 use crate::yard::session::guard::{Before, Judged};
 use crate::yard::session::spec_state;
@@ -55,6 +56,8 @@ pub struct Activity {
     told: Vec<String>,
     /// What was kept before each watched shell call, by the call, oldest first.
     heads: Vec<(String, Before)>,
+    /// The runs of declared checks that are under way.
+    runs: Runs,
 }
 
 impl Activity {
@@ -102,6 +105,7 @@ impl Activity {
                 self.untyped.clear();
                 self.unnamed_edits.clear();
                 self.spec_edited.clear();
+                self.runs.clear();
             }
             _ => {}
         }
@@ -287,6 +291,35 @@ impl Activity {
         }
     }
 
+    /// Records the start of the runs that a shell call of `agent`, which nothing refuses, makes.
+    pub(super) fn starts_runs(
+        &self,
+        observation: &Observation,
+        agent: &Agent,
+        call: (Tool, &Work),
+    ) -> Option<Begun> {
+        runs::start(observation, agent, call, &self.runs)
+    }
+
+    /// Records the end of the runs that a call of `agent` made.
+    pub(super) fn ends_runs(&self, agent: &Agent, call: (Tool, &Ended)) {
+        runs::end(agent, call, &self.runs);
+    }
+
+    /// Keeps the runs the shell call that starts as `moment` has `begun`, and forgets them as it
+    /// ends: gives the event of a call that runs no declared check of its Assembly.
+    pub(super) fn run(&mut self, moment: &Moment, begun: Option<Begun>) -> Option<Value> {
+        match (moment, begun) {
+            (_, Some(Begun::Unchecked(shell))) => return Some(shell),
+            (Moment::ToolStart(tool, _), Some(Begun::Runs(started))) => {
+                self.runs.keep(tool.call()?, started);
+            }
+            (Moment::ToolEnd(tool, _), _) => self.runs.forget(tool.call()?),
+            _ => {}
+        }
+        None
+    }
+
     /// The breaches told of since the last prompt, each opening a line, forgotten once retold.
     pub(super) fn retell(&mut self) -> String {
         let told = self.told.drain(..);
@@ -345,7 +378,7 @@ fn kind(moment: &Moment, agent: &Agent) -> Option<&'static str> {
 
 /// `event` with what `observation` adds to it: a tool call's tool and id and, for a start, what
 /// it `consulted` or, for an end, whether it failed, none for a call the host does not name
-/// whole; a request's tools and tokens; the usage reported of a turn as it ends, which its
+/// whole; a request's tools, tokens and service; the usage reported of a turn as it ends, which its
 /// requests already count; and the model a subagent's start or a request names.
 fn detailed(
     mut event: Value,
@@ -370,8 +403,20 @@ fn detailed(
                 event["failed"] = json!(failed);
             }
         }
-        Moment::Request { tools, counters } => {
+        Moment::Request {
+            tools,
+            counters,
+            service,
+        } => {
             event["tools"] = json!(tools);
+            for (name, said) in [
+                ("hostVersion", service.host_version),
+                ("provider", service.provider),
+            ] {
+                if let Some(said) = said {
+                    event[name] = json!(said);
+                }
+            }
             event["tokens"] = observation.scene.provider.tokens(counters);
         }
         Moment::TurnEnd => {

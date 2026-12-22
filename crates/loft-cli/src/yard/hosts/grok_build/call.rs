@@ -9,7 +9,6 @@ use serde_json::Value;
 
 use super::fields::{Fields, Result, id, one, text};
 use crate::yard::hosts::translator::{Ended, Files, Tool, Work};
-use crate::yard::session::consult::commands_of;
 use crate::yard::working_tree::real;
 
 /// The most characters of a tool's name.
@@ -83,6 +82,7 @@ impl<'a> Call<'a> {
             ended: Ended {
                 failed: failed(hook, shell, moved),
                 shell,
+                exit: exit(hook, shell, moved).filter(|_| !in_background(&input)),
             },
         })
     }
@@ -149,11 +149,7 @@ fn work(kind: Kind, input: &Input, dir: &Path) -> Result<Work> {
     if kind == Kind::Shell {
         let command = input.get("command").and_then(|value| input.whole(value));
         // One cut short names no command, and is watched where it runs all the same.
-        return Ok(Work::Shell {
-            commands: command.map(commands_of).unwrap_or_default(),
-            from: Some(from),
-            patch: None,
-        });
+        return Ok(Work::shell(command, Some(from)));
     }
     let paths = path(input, dir)?.map(str::to_owned).into_iter().collect();
     let files = Files { paths, from };
@@ -186,12 +182,37 @@ fn path<'a>(input: &Input<'a>, dir: &Path) -> Result<Option<&'a str>> {
 }
 
 /// Whether the call failed, where the hook says so: by its event, or by the exit code of a shell
-/// command that ran, the one thing read of a result. The Terminal UI tells of any other failure
-/// only in prose.
+/// command that ran. The Terminal UI tells of any other failure only in prose.
 fn failed(hook: &Fields, shell: bool, moved: Moved) -> Option<bool> {
     if moved != Moved::Ran {
         return Some(moved == Moved::Failed);
     }
+    match codes(hook, shell).first() {
+        Some(code) => Some(*code != 0),
+        // The Agents Window tells of a call that failed by another event.
+        None => hook.contains_key("tool_output").then_some(false),
+    }
+}
+
+/// The exit code a shell call that is over ended with, where the hook supplies one: not one that
+/// two of its results tell differently, nor a 0 of a call that failed. The Agents Window supplies
+/// none of a command that failed.
+fn exit(hook: &Fields, shell: bool, moved: Moved) -> Option<i64> {
+    let codes = codes(hook, shell);
+    let code = *codes.first()?;
+    let agreed = codes.iter().all(|other| *other == code);
+    let fits = match moved {
+        Moved::Begins => false,
+        Moved::Ran => true,
+        Moved::Failed => code != 0,
+    };
+    (agreed && fits).then_some(code)
+}
+
+/// The exit codes that a hook of a `shell` call holds, the one thing read of its results.
+fn codes(hook: &Fields, shell: bool) -> Vec<i64> {
+    let results = ["tool_output", "toolResult", "tool_response"];
+    let results = results.into_iter().filter(|_| shell);
     let code = |field: &str| {
         let result = hook.get(field)?;
         let read = result
@@ -202,11 +223,13 @@ fn failed(hook: &Fields, shell: bool, moved: Moved) -> Option<bool> {
             .iter()
             .find_map(|name| result.get(name)?.as_i64())
     };
-    let results = ["tool_output", "toolResult", "tool_response"];
-    let code = results.into_iter().filter(|_| shell).find_map(code);
-    match code {
-        Some(code) => Some(code != 0),
-        // The Agents Window tells of a call that failed by another event.
-        None => hook.contains_key("tool_output").then_some(false),
-    }
+    results.filter_map(code).collect()
+}
+
+/// Whether a shell call's `input` sends the command to the background, so that the call's end tells
+/// of its start alone.
+fn in_background(input: &Input) -> bool {
+    ["background", "is_background", "run_in_background"]
+        .iter()
+        .any(|name| input.get(name) == Some(&Value::Bool(true)))
 }

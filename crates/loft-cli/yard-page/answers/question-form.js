@@ -1,0 +1,186 @@
+// A question as the person answers it, in the panel of what waits and in an Assembly's station
+// record alike: its head, whose control beside the state clears the choice; its options as cards
+// to choose; and beneath them, on a line of its own as wide as they are, the field of the person's
+// own words, faint until the person points at it, types in it or has chosen what it holds. What
+// the person chooses and types is kept in this browser until it is sent, and every form drawn of
+// the same submission shows it at once.
+
+import { h, html, markdown } from '../dom.js';
+import { getJson, setJson } from '../prefs.js';
+import { icon } from '../drawing/icons.js';
+import { chosenState, optionCard, optionGrid, questionHead, stateMark } from './question-card.js';
+import { answerOf, choose, chooseOwnWords, clear, isAnswered, say } from './answers.js';
+
+/**
+ * Where a form is drawn: in the panel of what waits, or in the record the page shows.
+ * @typedef {'panel' | 'here'} Scope
+ */
+
+/** The prefix of the ids of what a form drawn in `scope` holds, unique on the page. @param {Scope} scope */
+export function prefixOf(scope) {
+  return scope === 'here' ? 'here-' : '';
+}
+
+/**
+ * The draft of the submission `key`, as this browser keeps it.
+ * @param {string} key
+ * @returns {import('./answers.js').Draft}
+ */
+export function draftOf(key) {
+  return getJson(`draft.${key}`, {});
+}
+
+/**
+ * Keeps `draft` as the submission `key`'s, or forgets it where it is empty.
+ * @param {string} key
+ * @param {object} draft
+ */
+export function keep(key, draft) {
+  setJson(`draft.${key}`, Object.keys(draft).length ? draft : null);
+}
+
+/** What each form drawn in a scope shows of its submission's draft, while the form is on the page. */
+const followers = /** @type {Record<Scope, { form: Node, key: string, sync: () => void }[]>} */ ({ panel: [], here: [] });
+
+/**
+ * Forgets the forms drawn in `scope` before that left the page, as it is drawn again; one that
+ * stays in place goes on showing the draft.
+ * @param {Scope} scope
+ */
+export function begin(scope) {
+  followers[scope] = followers[scope].filter(({ form }) => form.isConnected);
+}
+
+/**
+ * Has `sync` show the draft of the submission `key` in `form` whenever it changes.
+ * @param {Scope} scope
+ * @param {Node} form
+ * @param {string} key
+ * @param {() => void} sync
+ */
+export function follow(scope, form, key, sync) {
+  followers[scope].push({ form, key, sync });
+}
+
+/**
+ * Keeps `draft` as the submission `key`'s and shows it in every form drawn of the submission.
+ * @param {string} key
+ * @param {object} draft
+ */
+export function change(key, draft) {
+  keep(key, draft);
+  for (const follower of [...followers.panel, ...followers.here]) if (follower.key === key) follower.sync();
+}
+
+/**
+ * How many of a question's choices the answer chooses: its options and its own words.
+ * @param {any} body
+ * @param {import('./answers.js').Answer} answer
+ */
+function chosenCount(body, answer) {
+  return body.options.filter((/** @type {any} */ option) => answer.labels.includes(option.label)).length + (answer.ownWordsSelected ? 1 : 0);
+}
+
+/**
+ * A question as the person answers it: its head with the control that clears its choice, its
+ * options as cards to choose, and its own words beneath them.
+ * @param {import('../activity/yard-log.js').Block} block
+ * @param {string} key the submission's key
+ * @param {Scope} scope
+ */
+export function questionForm(block, key, scope) {
+  const body = block.version.body;
+  const prefix = prefixOf(scope);
+  const answer = answerOf(draftOf(key), block.key);
+  const type = body.multiple ? 'checkbox' : 'radio';
+  const name = `${prefix}answer-${block.id}`;
+  const edit = (/** @type {(draft: any) => any} */ next) => change(key, next(draftOf(key)));
+  const chosen = chosenCount(body, answer);
+  const clearing = /** @type {HTMLButtonElement} */ (
+    h(
+      'button',
+      { type: 'button', class: 'clear-choice', title: 'Clear the choice', disabled: !chosen, onclick: () => edit((draft) => clear(draft, block)) },
+      icon('cross'),
+      h('span', { class: 'sr-only' }, 'Clear'),
+    )
+  );
+  const head = questionHead(body, { id: `${prefix}prompt-${block.id}`, state: chosenState(chosen, body.multiple), tone: chosen ? 'chosen' : undefined, after: clearing });
+  const state = /** @type {HTMLElement} */ (head.querySelector('.question-state'));
+  const cards = body.options.map((/** @type {any} */ option, /** @type {number} */ index) =>
+    optionCard('label', { class: 'choice', for: `${name}-${index}` }, {
+      index,
+      recommended: option.recommended,
+      before: h('input', {
+        type,
+        name,
+        id: `${name}-${index}`,
+        class: 'option-input',
+        value: option.label,
+        checked: answer.labels.includes(option.label),
+        onchange: () => edit((draft) => choose(draft, block, option.label)),
+      }),
+      label: h('span', { class: 'choice-label' }, option.label),
+      after: [markdown(option.detailHtml, option.detail, 'choice-detail')],
+    }),
+  );
+  const own = ownWords(block, prefix, edit);
+  const fieldset = h(
+    'fieldset',
+    {
+      class: ['question-form', isAnswered(draftOf(key), block) ? 'is-answered' : null],
+      dataset: { key: block.key, submission: key, ...(scope === 'here' ? { here: 'true' } : {}) },
+      'aria-labelledby': `${prefix}prompt-${block.id}`,
+    },
+    body.contextHtml ? html(body.contextHtml, 'prose context') : null,
+    optionGrid(cards),
+    own.node,
+  );
+  const sync = () => {
+    const draft = draftOf(key);
+    const now = answerOf(draft, block.key);
+    body.options.forEach((/** @type {any} */ option, /** @type {number} */ index) => {
+      /** @type {HTMLInputElement} */ (fieldset.querySelector(`#${name}-${index}`)).checked = now.labels.includes(option.label);
+    });
+    const count = chosenCount(body, now);
+    const words = chosenState(count, body.multiple);
+    state.title = words;
+    state.replaceChildren(...stateMark(words, count ? 'chosen' : undefined));
+    state.classList.toggle('question-state--chosen', count > 0);
+    clearing.disabled = !count;
+    own.sync(now);
+    fieldset.classList.toggle('is-answered', isAnswered(draft, block));
+  };
+  own.sync(answer);
+  follow(scope, fieldset, key, sync);
+  return h('div', { class: 'question-card' }, head, fieldset);
+}
+
+/**
+ * The field of the person's own words beneath a question's options. Typing in it chooses them, and
+ * so does a press on the words it kept while an option was chosen; with no text it chooses nothing.
+ * @param {import('../activity/yard-log.js').Block} block
+ * @param {string} prefix
+ * @param {(next: (draft: any) => any) => void} edit
+ */
+function ownWords(block, prefix, edit) {
+  const words = /** @type {HTMLTextAreaElement} */ (
+    h('textarea', {
+      id: `${prefix}words-${block.id}`,
+      class: 'own-words',
+      rows: 1,
+      placeholder: 'Answer in your own words',
+      'aria-label': 'Answer in your own words',
+      oninput: (/** @type {any} */ event) => edit((draft) => say(draft, block, event.target.value)),
+      onclick: () => {
+        if (words.value.trim() && !words.classList.contains('is-chosen')) edit((draft) => chooseOwnWords(draft, block));
+      },
+    })
+  );
+  /** @param {import('./answers.js').Answer} answer */
+  const sync = (answer) => {
+    // The text the person is typing is theirs; only a change made elsewhere is written over it.
+    if (words.value !== (answer.words ?? '')) words.value = answer.words ?? '';
+    words.classList.toggle('is-chosen', answer.ownWordsSelected === true);
+  };
+  return { node: words, sync };
+}

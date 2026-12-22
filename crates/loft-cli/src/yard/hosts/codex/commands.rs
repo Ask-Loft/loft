@@ -5,7 +5,7 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 
 use serde_json::Value;
-use yardlog::write::Context;
+use yardlog::write::{Context, Facts};
 use yardlog::{Agent, YardLog};
 
 use crate::json;
@@ -135,7 +135,7 @@ pub fn change_tasks<T>(
     dir: &str,
     caller: &Caller,
     port: u16,
-    change: impl FnOnce(&mut YardLog, &Context) -> Change<T>,
+    change: impl FnOnce(&mut YardLog, &Context, &Facts) -> Change<T>,
 ) -> Result<Option<T>> {
     let agent = caller.agent();
     let changed = target(Path::new(dir), None, Some(&agent), Follows::Work)

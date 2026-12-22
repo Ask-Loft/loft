@@ -12,6 +12,16 @@ The briefing at the start of the conversation ends with the line that names you:
 those arguments to every operation below. The briefing is also your first marked read, whose
 revision it states.
 
+Where Yard Client waits to be asked, the start gives the line below a notice that says so, with no
+briefing. Work as you would without Yard, and keep no Yard Log. Your loading this skill asks for
+nothing: only the person asks, with a prompt whose first line is exactly `Use Yard`, for this
+conversation alone. If they want Yard, tell them so. Once they sent one, read your briefing as the
+caller that the line names, which is `context.text` in the result:
+
+```sh
+loft yard read --host grok-build --session=SESSION --context --mark-read --format json
+```
+
 Without that line, leave Yard alone: run no `loft yard` command, even where this skill was loaded by
 hand. Nothing replaces the line, so don't look for a substitute: open no file under `.yard/` or
 `~/.yard/` to find an id, and never take a session id from another conversation, a file, the
@@ -46,6 +56,10 @@ the person the same. The start of a subagent leaves your caller as it is.
 | Withdraw | `loft yard withdraw --host grok-build --session=SESSION --submission KEY --format json` |
 | Close | `loft yard close --host grok-build --session=SESSION --format json` |
 | Record a publish | `loft yard published --host grok-build --session=SESSION --branch BRANCH --format json` |
+
+Yard records the runs of the checks that your stage declares from your shell calls, by the exit code
+the client reports of each. The Agents Window reports none for a command that fails, so that run has no
+end: it shows as running or interrupted, never as failed. Say in your task what failed.
 
 The client gives a command it moved to the background a shell ID and an output file. The file
 starts with the command's `pid`, by which it can be stopped, and ends with its `exit_code` once

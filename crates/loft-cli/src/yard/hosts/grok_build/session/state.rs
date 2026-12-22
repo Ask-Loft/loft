@@ -5,14 +5,16 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use yardlog::guards::Response;
 
 use super::super::call::Moved;
-use super::super::hook::{Event, Hook};
+use super::super::event::Event;
+use super::super::hook::Hook;
 use crate::yard::failure::Failure;
 use crate::yard::hosts::outbox::Outbox;
 use crate::yard::hosts::receipt::Untaken;
-use crate::yard::hosts::translator::{self, Activity, Moment, Observation, Prepared, Scene, Work};
+use crate::yard::hosts::translator::{
+    self, Activity, Judged, Moment, Observation, Prepared, Scene, Work, acts_for_another,
+};
 
 /// The most calls a session remembers as over.
 const OVER: usize = 64;
@@ -35,6 +37,9 @@ pub struct State {
     /// system may take another spelling of an id for the same file. None in the Terminal UI, and
     /// where an earlier `loft` wrote the state.
     foreground: Option<String>,
+    /// Whether Yard Client waited to be asked as the agent said where it works, and has served
+    /// nothing of the session since.
+    waits: bool,
     turn: Option<Turn>,
     /// The calls that ended, oldest first, so that what a client tells of one again adds nothing.
     over: Vec<Over>,
@@ -55,16 +60,29 @@ struct Over {
 }
 
 /// An observation of the session's main agent in `scene`, during `turn`. The guards judge its tool
-/// calls; neither client's hooks are asked to hold a turn open.
+/// calls; neither client's hooks are asked to hold a turn open. A shell call that would act for
+/// another agent is refused before they do.
 pub fn observed<'a>(
     scene: &'a Scene,
     turn: Option<&'a str>,
     moment: Moment<'a>,
 ) -> Observation<'a> {
     let guarded = matches!(moment, Moment::ToolStart(..) | Moment::ToolEnd(..));
+    let refused = match &moment {
+        Moment::ToolStart(_, work) => acts_for_another(work, &scene.caller()),
+        _ => None,
+    };
     Observation {
         turn,
         guarded,
+        refused: refused.map(|other| {
+            format!(
+                "`loft yard {}` would act for another agent of this session than the main agent, \
+                 which runs it. Leave `--agent` and `--agent-type` out: in Grok Build only the \
+                 main agent keeps Yard Log.",
+                other.command
+            )
+        }),
         ..Observation::new(scene, moment)
     }
 }
@@ -81,10 +99,17 @@ impl State {
         self.foreground.as_deref()
     }
 
-    /// Takes in a start of the main agent in `dir`, of the session `foreground` in the Agents Window.
-    pub fn starts_in(&mut self, dir: &str, foreground: Option<&str>) {
+    /// Takes in a start of the main agent in `dir`, of the session `foreground` in the Agents Window,
+    /// in which Yard Client `waits` to be asked or not.
+    pub fn starts_in(&mut self, dir: &str, foreground: Option<&str>, waits: bool) {
         self.works_in(Some(dir));
         self.foreground = foreground.map(str::to_owned);
+        self.waits = waits;
+    }
+
+    /// Whether Yard Client waited to be asked when it last heard of the session.
+    pub const fn waits(&self) -> bool {
+        self.waits
     }
 
     pub fn works_in(&mut self, dir: Option<&str>) {
@@ -177,6 +202,7 @@ impl State {
         scene: &Scene,
         prepared: Prepared,
     ) -> Result<Taken, Failure> {
+        self.waits = false;
         let call = hook.call.as_ref().and_then(|call| call.tool.call());
         let over = self.over.iter().find(|over| Some(&*over.call) == call);
         let over = over.map(|over| over.refused);
@@ -214,16 +240,17 @@ impl State {
             _ => {}
         }
         let translated = prepared.translate(&mut self.activity)?;
+        let judged = translated.judged.filter(Judged::refuses);
         let refused = translated
-            .judged
-            .filter(|judged| judged.response() == Response::Refuse);
+            .refused
+            .or_else(|| judged.map(|judged| judged.breach.message()));
         if refused.is_none() || over != Some(true) {
             self.keep(translated.events);
         }
         if let Some(call) = call {
             self.over.retain(|over| over.call != call);
-            if refused.is_some() || hook.event != Event::Tool(Moved::Begins) {
-                let refused = refused.is_some();
+            let refused = refused.is_some();
+            if refused || hook.event != Event::Tool(Moved::Begins) {
                 let call = call.to_owned();
                 self.over.push(Over { call, refused });
                 let more = self.over.len().saturating_sub(OVER);
@@ -231,7 +258,7 @@ impl State {
             }
         }
         Ok(Taken {
-            refused: refused.map(|judged| judged.breach.message()),
+            refused,
             ended: hook.event == Event::SessionEnd,
         })
     }
@@ -240,7 +267,7 @@ impl State {
 /// What a hook of the main agent came to.
 #[derive(Default)]
 pub struct Taken {
-    /// The words of a guard's refusal of its call.
+    /// Why its call is refused, in words.
     pub refused: Option<String>,
     /// Whether it ended the agent's work: its session, or the turn under way by an interruption.
     pub ended: bool,

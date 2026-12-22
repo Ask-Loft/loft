@@ -2,16 +2,16 @@
 //! of Grok Build's two local clients: a session's start and end, its turns and its tool calls, as
 //! the Agents Window and the Terminal UI each send them, aliases included.
 
-mod activity;
+pub mod activity;
 mod answers;
-mod callers;
+pub mod callers;
 #[cfg(target_os = "macos")]
 mod contract;
-mod delivery;
-mod guards;
+pub mod delivery;
+pub mod guards;
 #[cfg(unix)]
 mod guide;
-mod native;
+pub mod native;
 mod privacy;
 #[cfg(unix)]
 mod skill;
@@ -40,8 +40,8 @@ use crate::common::{stderr, stdout};
 const HOOK: [&str; 3] = ["hook", "--provider", "grok-build"];
 
 /// The Yard hosts of the Agents Window and of the Terminal UI.
-const WINDOW: &str = "grok-build";
-const TERMINAL: &str = "grok-build-tui";
+pub const WINDOW: &str = "grok-build";
+pub const TERMINAL: &str = "grok-build-tui";
 
 /// The versions of the Terminal UI and of the Agents Window the contracts were last read against.
 #[cfg(unix)]
@@ -50,7 +50,7 @@ const TERMINAL_VERSION: &str = "2.0.25";
 const WINDOW_VERSION: &str = "3.35.11";
 
 /// What no reply, diagnostic or record may hold.
-const SECRET: &str = "SECRET";
+pub const SECRET: &str = "SECRET";
 
 /// The callers whose reads of the one Yard Log are recorded, each with its revision.
 fn readers(yard: &Yard) -> Value {
@@ -61,7 +61,7 @@ fn readers(yard: &Yard) -> Value {
 }
 
 /// The Agents Window's object for a new conversation in the scratch tree.
-fn window(yard: &Yard, session: &str) -> Value {
+pub fn window(yard: &Yard, session: &str) -> Value {
     json!({
         "hook_event_name": "sessionStart",
         "conversation_id": session,
@@ -73,7 +73,7 @@ fn window(yard: &Yard, session: &str) -> Value {
 
 /// The Terminal UI's object for a new session in the scratch tree, with both aliases it sends, as
 /// the contract with the real client finds it.
-fn terminal(yard: &Yard, session: &str) -> Value {
+pub fn terminal(yard: &Yard, session: &str) -> Value {
     json!({
         "hookEventName": "session_start",
         "sessionId": session,
@@ -89,7 +89,7 @@ fn terminal(yard: &Yard, session: &str) -> Value {
 }
 
 /// `hook` with each of `fields` set, or removed where it is given none.
-fn with(mut hook: Value, fields: &[(&str, Option<Value>)]) -> Value {
+pub fn with(mut hook: Value, fields: &[(&str, Option<Value>)]) -> Value {
     let object = hook.as_object_mut().unwrap();
     for (name, value) in fields {
         match value {
@@ -154,14 +154,14 @@ fn shell(yard: &Yard, loft: &str, line: &str, session: Option<&str>) -> Output {
 }
 
 /// The native reply to `hook`, from its document, held to its schema.
-fn reply(yard: &Yard, hook: &Value) -> Value {
+pub fn reply(yard: &Yard, hook: &Value) -> Value {
     let output = run(yard, hook);
     assert!(output.status.success(), "{hook}: {}", stderr(&output));
     document("hook", &output)["hookOutput"].clone()
 }
 
 /// The context the Agents Window's `hook` gives its agent.
-fn context(yard: &Yard, hook: &Value) -> String {
+pub fn context(yard: &Yard, hook: &Value) -> String {
     let reply = reply(yard, hook);
     let context = reply["additional_context"].as_str();
     context.unwrap_or_else(|| panic!("{reply}")).to_owned()
@@ -178,7 +178,7 @@ fn open() -> Yard {
 
 /// A repository that uses Loft, in which `client`'s session `s2` has started, whose person stopped
 /// the page server.
-fn begun(client: native::Client) -> Yard {
+pub fn begun(client: native::Client) -> Yard {
     let yard = Yard::opted_in();
     stopped(&yard);
     reply(&yard, &client.start(&yard, "s2"));
@@ -186,12 +186,12 @@ fn begun(client: native::Client) -> Yard {
 }
 
 /// A file of the specification, one of the code, and the commit of both that the guards refuse.
-const SPEC: &str = "spec/shelf.yaml";
-const CODE: &str = "src/lib.rs";
+pub const SPEC: &str = "spec/shelf.yaml";
+pub const CODE: &str = "src/lib.rs";
 const COMMIT: &str = "git commit -m both";
 
 /// `yard` with a next commit that holds `spec/` and code, which a guard refuses.
-fn refusing(mut yard: Yard) -> Yard {
+pub fn refusing(mut yard: Yard) -> Yard {
     yard.git = yard.git.with("M ", SPEC).with("M ", CODE);
     yard
 }
@@ -218,13 +218,13 @@ fn beside_a_write(yard: &Yard, hook: &Value) -> (lock::Locked, Child) {
     (held, yard.spawn(&[&HOOK[..], &input].concat()))
 }
 
-fn stopped(yard: &Yard) {
+pub fn stopped(yard: &Yard) {
     let output = yard.run(&["stop"]);
     assert!(output.status.success(), "{}", stderr(&output));
 }
 
 /// What the adapter keeps of `session` of `host`; null where it keeps nothing.
-fn state(yard: &Yard, host: &str, session: &str) -> Value {
+pub fn state(yard: &Yard, host: &str, session: &str) -> Value {
     fs::read(state_path(yard, host, session))
         .map_or(Value::Null, |bytes| serde_json::from_slice(&bytes).unwrap())
 }
@@ -235,14 +235,14 @@ fn state_path(yard: &Yard, host: &str, session: &str) -> PathBuf {
 }
 
 /// The events of `session` of `host` that wait for a page server.
-fn queued(yard: &Yard, host: &str, session: &str) -> Vec<Value> {
+pub fn queued(yard: &Yard, host: &str, session: &str) -> Vec<Value> {
     let state = state(yard, host, session);
     let of = |field: &str| state[field].as_array().cloned().unwrap_or_default();
     [of("in_flight"), of("events")].concat()
 }
 
 /// The kind of each of `events`, with the call it names, where it names one.
-fn told(events: &[Value]) -> Vec<String> {
+pub fn told(events: &[Value]) -> Vec<String> {
     let told = events.iter().map(|event| {
         let kind = event["kind"].as_str().unwrap();
         let call = event["call"].as_str();
@@ -263,7 +263,7 @@ fn turns(yard: &Yard, client: native::Client) -> Vec<String> {
 }
 
 /// Everything Yard keeps: the machine's files and the tree.
-fn kept(yard: &Yard) -> [BTreeMap<String, Vec<u8>>; 2] {
+pub fn kept(yard: &Yard) -> [BTreeMap<String, Vec<u8>>; 2] {
     let machine = yard.scratch.home().join(".yard");
     let machine = if machine.exists() {
         snapshot(&machine)
@@ -301,7 +301,7 @@ fn untouched(check: impl FnOnce(&Yard)) {
 }
 
 /// Asserts that `hook` is refused with an error document and nothing of what it held.
-fn refused(yard: &Yard, hook: &Value) {
+pub fn refused(yard: &Yard, hook: &Value) {
     let output = run(yard, hook);
     assert_eq!(output.status.code(), Some(1), "{hook}: {}", stdout(&output));
     let document = document("hook", &output);

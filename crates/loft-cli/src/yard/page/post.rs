@@ -44,13 +44,13 @@ pub fn probe(
         .read(HomeFile::Token)
         .ok()
         .flatten()
-        .ok_or(ProbeFailure::Unknown)?;
+        .ok_or(ProbeFailure::TokenUnavailable)?;
     let connection = LocalServer::verify(
         running.port,
         &running.version,
         running.instance.as_deref().ok_or(ProbeFailure::Unknown)?,
         std::str::from_utf8(&token)
-            .map_err(|_| ProbeFailure::Unknown)?
+            .map_err(|_| ProbeFailure::TokenUnavailable)?
             .trim(),
         left,
     )?;

@@ -1,0 +1,90 @@
+//! For whom the commands of `loft yard` in a client's shell call act: one that would act for another
+//! agent of the session's own is refused, however strictly the repository has the guards act, and
+//! before any guard judges the call.
+
+use super::super::guards::breaches;
+use super::super::native::{BOTH, Tool};
+use super::super::{CODE, COMMIT, SECRET, SPEC, begun, queued, reply, staged, told};
+
+#[test]
+fn a_command_that_would_act_for_another_agent_of_the_session_is_refused_at_every_level() {
+    for client in BOTH {
+        for level in ["enforce", "warn", "record"] {
+            let mut yard = begun(client);
+            yard.git = yard.git.clone().with_config("loft.guards", level);
+            let host = client.host();
+            let begins = |call, line: &str| client.begins(&yard, "s2", call, Tool::Runs(line));
+            let another = format!("--session=s2 --agent {SECRET} --agent-type {SECRET}");
+            let refused = [
+                format!("loft yard task work --state active --host {host} {another}"),
+                format!("ls; loft yard write --input - --host {host} {another}"),
+                format!("WHO='{another}'; loft yard assembly pause --host {host} $WHO"),
+            ];
+            for line in &refused {
+                let words = client.refusal(&reply(&yard, &begins("one", line)));
+                assert!(words.contains("would act for another agent"), "{words}");
+                assert!(!words.contains(SECRET), "{words}");
+            }
+            // It is no breach of a rule, and the call that never ran is not left under way.
+            assert_eq!(breaches(&yard, client), [], "{client:?} at {level}");
+            let events = queued(&yard, host, "s2");
+            assert_eq!(
+                told(&events)[..2],
+                ["tool.start one", "tool.end one"],
+                "{client:?}"
+            );
+            assert_eq!(events[1]["failed"], true);
+            for (call, line) in [
+                (
+                    "own",
+                    format!("loft yard task --release --host {host} --session=s2"),
+                ),
+                ("reads", format!("loft yard read --host {host} {another}")),
+                (
+                    "other",
+                    format!(
+                        "loft yard task --release --host {host} --session=s3 --agent a --agent-type b"
+                    ),
+                ),
+                (
+                    "host",
+                    format!("loft yard task --release --host codex {another}"),
+                ),
+                // A command that names no host acts for a session of Claude Code's.
+                ("none", format!("loft yard task --release {another}")),
+                (
+                    "untold",
+                    format!("loft yard task --release --host {host} --session=s2 $WHO"),
+                ),
+            ] {
+                assert_eq!(
+                    reply(&yard, &begins(call, &line)),
+                    client.allowed(),
+                    "{line}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn a_refusal_for_whom_a_command_acts_comes_before_the_guards_and_stops_what_they_would_let_through()
+{
+    for client in BOTH {
+        let mut yard = staged(client, "warn");
+        let line = format!(
+            "{COMMIT} && loft yard task --release --host {} --session=s2 --agent a --agent-type b",
+            client.host()
+        );
+        let both = client.begins(&yard, "s2", "one", Tool::Runs(&line));
+        let words = client.refusal(&reply(&yard, &both));
+        assert!(words.contains("would act for another agent"), "{words}");
+        // The commit of the refused call was never made, so none is looked for after it.
+        yard.git = yard.git.clone().committed("c1", &[SPEC, CODE]);
+        reply(
+            &yard,
+            &client.ends(&yard, "s2", "one", Tool::Runs(&line), true),
+        );
+        assert_eq!(breaches(&yard, client), [], "{client:?}");
+    }
+}

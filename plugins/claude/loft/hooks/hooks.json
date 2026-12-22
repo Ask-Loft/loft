@@ -46,7 +46,6 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Edit|MultiEdit|Write|NotebookEdit|Bash",
         "hooks": [
           {
             "type": "command",
@@ -103,7 +102,6 @@
     ],
     "PermissionRequest": [
       {
-        "matcher": "ExitPlanMode",
         "hooks": [
           {
             "type": "command",

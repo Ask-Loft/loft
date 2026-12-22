@@ -3,19 +3,20 @@
 //! agent's turn would end, a breach is judged and kept as a `guard` event of the agent. A turn
 //! the guards hold open is held once, which the session's activity remembers by the turn. Before
 //! a shell call that runs no commit the guard reads whole, the commit checked out is kept by the
-//! call, and after it a commit made since that holds `spec/` and other files is recorded. What a
-//! host is told of a breach is the provider's to encode.
+//! call, and after it a commit made since that holds `spec/` and other files is recorded. Every
+//! other call is judged too, since the pause of an Assembly holds each but those that read Yard
+//! Log or resume it. What a host is told of a breach is the provider's to encode.
 
 use std::path::Path;
 
 use serde_json::{Map, Value, json};
-use yardlog::guards::Response;
 use yardlog::{Agent, Time};
 
 use super::activity::{Activity, named};
 use super::consulted;
 use super::observation::{Actor, Moment, Observation, Tool, Work};
 use super::provider::event;
+use super::runs::Begun;
 use crate::yard::failure::Failure;
 use crate::yard::now;
 use crate::yard::session::consult::git_commit;
@@ -33,14 +34,18 @@ pub struct Prepared<'a> {
     judged: Option<Judged>,
     before: Option<Before>,
     made: Vec<Judged>,
+    begun: Option<Begun>,
 }
 
-/// What an observation comes to: the same for every provider, in no host's words.
+/// What an observation comes to: the same for every provider, in no host's words but those its adapter
+/// refused the call in.
 pub struct Translated {
     /// The events to post, in order.
     pub events: Vec<Value>,
     /// The breach that stands, which the provider tells its host as its response asks.
     pub judged: Option<Judged>,
+    /// Why the adapter refused the call, in the words it gave.
+    pub refused: Option<String>,
     /// Whether the guards keep the turn going, so that nothing of it has ended.
     pub kept_going: bool,
     /// As a turn starts, the breaches told of since the last, each on a line of its own after
@@ -50,7 +55,8 @@ pub struct Translated {
 
 /// Reads the facts of `observation` and judges it, against the session's activity as `seen` and
 /// the events `held` gives, those its adapter has yet to post. An observation the guards do not
-/// judge has only what its call consults read.
+/// judge has only what its call consults read, and one its adapter refuses is not judged. The runs
+/// of declared checks that a call starts or ends are recorded here, once nothing refuses it.
 pub fn prepare<'a>(
     observation: &'a Observation<'a>,
     seen: &Activity,
@@ -68,18 +74,24 @@ pub fn prepare<'a>(
         judged: None,
         before: None,
         made: Vec::new(),
+        begun: None,
     };
     match &observation.moment {
         Moment::ToolStart(tool, work) => {
             let at = scene.real_dir();
             prepared.consulted = consulted::fields(work, &at, observation.reads);
-            if let Some(subject) = subject.filter(|_| observation.guarded) {
+            let judges = observation.guarded && observation.refused.is_none();
+            if let Some(subject) = subject.filter(|_| judges) {
                 let (call, watched) = call(work, &at);
                 prepared.judged = call.and_then(|call| guard::judge_call(subject, dir, call));
                 // The commit is kept by the call, so a call without an id has none to keep.
                 let watched = watched.filter(|_| tool.call().is_some());
                 prepared.before =
                     watched.and_then(|watched| guard::before(prepared.judged.as_ref(), &watched));
+                if !prepared.judged.as_ref().is_some_and(Judged::refuses) {
+                    let starts = (*tool, work);
+                    prepared.begun = seen.starts_runs(observation, subject.agent, starts);
+                }
             }
         }
         Moment::ToolEnd(tool, ended) if observation.guarded => {
@@ -92,9 +104,13 @@ pub fn prepare<'a>(
             // edit that names no file, says nothing of what that call did.
             let before = tool.call().filter(|_| ended.shell);
             let before = before.and_then(|call| seen.head(call));
-            if let (Some(subject), Some(before)) = (subject, before) {
-                prepared.made = guard::after(subject, before);
+            if let Some(subject) = subject {
+                prepared.made =
+                    before.map_or_else(Vec::new, |before| guard::after(subject, before));
             }
+            // Its very id says whose call it is, though the hook that ends it leaves that open.
+            let agent = agent.unwrap_or_else(|| scene.main());
+            seen.ends_runs(&agent, (*tool, ended));
         }
         Moment::TurnEnd if observation.guarded => {
             let kept_going = observation.kept_going == Some(true);
@@ -128,7 +144,7 @@ impl Prepared<'_> {
         let agent = self.agent(activity);
         if agent.is_none() && matches!(observation.scene.actor(), Actor::Unstated) {
             // The facts were read and judged as an agent the hook may not be.
-            (self.judged, self.before) = (None, None);
+            (self.judged, self.before, self.begun) = (None, None, None);
             self.made.clear();
         }
         // The answer was read in the tree of the agent known then, which is another's tree where
@@ -140,9 +156,7 @@ impl Prepared<'_> {
             .judged
             .take()
             .filter(|judged| activity.stands(observation, judged));
-        let refused = judged
-            .as_ref()
-            .is_some_and(|judged| judged.response() == Response::Refuse);
+        let refused = observation.refused.is_some() || judged.as_ref().is_some_and(Judged::refuses);
         let kept_going = refused && matches!(observation.moment, Moment::TurnEnd);
         let mut breaches = self.breaches(judged.as_ref(), at);
         if let (Moment::ToolStart(tool, _), Some(agent)) = (&observation.moment, &agent) {
@@ -152,10 +166,11 @@ impl Prepared<'_> {
                 breaches.extend(refused_end(observation, agent, *tool, at));
             }
         }
-        let happened = agent.as_ref().map_or_else(Vec::new, |agent| {
+        let mut happened = agent.as_ref().map_or_else(Vec::new, |agent| {
             let seen = (observation, agent, at);
             activity.events(seen, &self.consulted, spec, kept_going)
         });
+        happened.extend(activity.run(&observation.moment, self.begun.take()));
         activity.watch(&observation.moment, self.before);
         let told = match observation.moment {
             Moment::TurnStart => activity.retell(),
@@ -171,6 +186,7 @@ impl Prepared<'_> {
         Ok(Translated {
             events,
             judged,
+            refused: observation.refused.clone(),
             kept_going,
             told,
         })
@@ -191,7 +207,7 @@ impl Prepared<'_> {
     }
 }
 
-/// The failed end of a tool call a guard refuses: a host runs no hook after a call denied before
+/// The failed end of a tool call that is refused: a host runs no hook after a call denied before
 /// it ran, which would leave it under way and its edit's move to `spec` standing.
 fn refused_end(observation: &Observation, agent: &Agent, tool: Tool, at: Time) -> Option<Value> {
     let dir = observation.scene.dir();
@@ -202,18 +218,23 @@ fn refused_end(observation: &Observation, agent: &Agent, tool: Tool, at: Time) -
 }
 
 /// What a tool call's `work` starts, in a session that works in the real directory `dir`, for the
-/// guards: an edit of the files it names, or a `git commit` it runs; and for a shell call that
-/// edits none, the directory to watch, that of its commit or the one it runs from.
+/// guards: an edit of the files it names, a `git commit` it runs, or any other call but one that
+/// only reads Yard Log or resumes the Assembly; and for a shell call that edits no file, the
+/// directory to watch, that of its commit or the one it runs from.
 fn call(work: &Work, dir: &str) -> (Option<Call>, Option<Watched>) {
     if let Some(edit) = work.edit() {
         let from = Path::new(&edit.from);
         let paths = edit.paths.iter().map(|path| from.join(path)).collect();
         return (Some(Call::Edit(paths)), None);
     }
-    let Work::Shell { commands, .. } = work else {
-        return (None, None);
-    };
-    let from = work.runs_from(dir);
-    let (call, watched) = guard::shell_call(git_commit(commands, from), Path::new(from));
-    (call, Some(watched))
+    match work {
+        Work::Shell { commands, .. } => {
+            let from = work.runs_from(dir);
+            let commit = git_commit(commands, from);
+            let (call, watched) = guard::shell_call(commit, commands, Path::new(from));
+            (call, Some(watched))
+        }
+        Work::Yard => (None, None),
+        Work::Edit(_) | Work::Read(_) | Work::Other => (Some(Call::Tool), None),
+    }
 }

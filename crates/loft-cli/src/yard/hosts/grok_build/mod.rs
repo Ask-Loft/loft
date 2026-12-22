@@ -12,14 +12,21 @@
 //! is never held back. Neither client's stop is held open, and a breach only told of or recorded
 //! is kept and not said.
 //!
+//! Where Yard Client waits to be asked, a session's start keeps only where its main agent works, by
+//! which the Agents Window's caller is known, and nothing else is recorded or judged until the
+//! person's prompt asks ([`hook::ASKED_BY`]), the session writes Yard Log or its branch holds an
+//! Assembly under way. A prompt that asks is recorded for its session alone, and makes no caller.
+//!
 //! The commands of `loft yard` act for a conversation of the Agents Window from its start in the
 //! foreground until it ends or starts again as another agent's.
 
 mod admission;
 mod call;
 mod deadline;
+mod event;
 mod fields;
 mod hook;
+mod place;
 mod session;
 #[cfg(test)]
 mod tests;
@@ -29,10 +36,12 @@ use std::path::Path;
 use serde_json::{Map, Value, json};
 use yardlog::Agent;
 
-use super::translator::{self, Actor, Provider, Scene};
+use super::translator::{self, Actor, Acts, Provider, Scene};
 pub use admission::{admit, admit_continued};
 use call::Moved;
-use hook::{Client, Event, Hook, Named};
+use event::Event;
+use hook::{Client, Hook, Named};
+use place::Where;
 use session::{Session, State};
 
 /// A client as a provider: its hooks tell of turns and tool calls, and of nothing else.
@@ -91,6 +100,7 @@ pub fn answer(native: &Map<String, Value>, port: u16) -> Result<Value, &'static 
 /// The reply to `hook` of `session`, as it was `seen` before, once the hook is taken in.
 fn settled(hook: Hook, session: &Session, seen: State, port: u16) -> Result<Value, &'static str> {
     let passed = passed(&hook);
+    let asked = asks(&hook);
     let Some(dir) = main_dir(&hook, &seen, session) else {
         // A conversation that starts again as another agent's is the main agent's no longer, and
         // a subagent's start in it leaves it the main agent's. Each other start of the Terminal UI
@@ -108,15 +118,36 @@ fn settled(hook: Hook, session: &Session, seen: State, port: u16) -> Result<Valu
     };
     let scene = Scene::new(hook.client.provider(), hook.session, &dir, Actor::Main)
         .map_err(|_| "the hook names no valid caller")?;
-    if !scene.uses_loft() {
-        // The session works there from now on: a tool of it is no longer the tree's it was in.
-        if hook.places_main_agent() {
-            session.revoke();
+    // A directory that is gone as its turn or session ends tells nothing of what Yard Client does
+    // there: it does as it did when the session was last heard.
+    let gone = hook.ends() && !Path::new(&dir).is_dir();
+    match (!gone).then(|| scene.acts()) {
+        None if seen.waits() && !scene.chose() => return Ok(passed),
+        None | Some(Acts::On(_)) => {}
+        Some(Acts::Off) => {
+            // The session works there from now on: a tool of it is no longer the tree's it was in.
+            if hook.places_main_agent() {
+                session.revoke();
+            }
+            return Ok(passed);
         }
-        return Ok(passed);
+        Some(Acts::Waits(_)) if hook.places_main_agent() => {
+            let known = session.place(scene.dir(), true);
+            let tells = (hook.client, hook.event) == (Client::AgentsWindow, Event::SessionStart);
+            return Ok(if tells {
+                json!({ "additional_context": waiting(&scene.caller(), known) })
+            } else {
+                passed
+            });
+        }
+        Some(Acts::Waits(_)) => return Ok(passed),
     }
     if hook.event == Event::SessionStart {
         return Ok(started(&hook, &scene, session, port));
+    }
+    if asked {
+        // Its start, where Yard Client still waited, joined no page server.
+        session::join(&scene.caller(), scene.dir(), port);
     }
     let client = hook.client;
     let until = session::deadline();
@@ -131,9 +162,25 @@ fn settled(hook: Hook, session: &Session, seen: State, port: u16) -> Result<Valu
     Ok(refused.map_or(passed, |words| refusal(client, &words)))
 }
 
+/// Records that the session of `hook` asks for Yard, where it is a prompt by which one in which Yard
+/// Client waits does; whether it did. The Agents Window does not say in a prompt that it is the
+/// main agent's, so what is recorded makes no caller: that takes a start in the foreground.
+fn asks(hook: &Hook) -> bool {
+    if !hook.asks || !matches!(hook.named, Named::Main | Named::NoOne) {
+        return false;
+    }
+    let ask = || {
+        let dir = hook.place.at()?.dir.to_str()?;
+        let scene = Scene::new(hook.client.provider(), hook.session, dir, Actor::Main).ok()?;
+        matches!(scene.acts(), Acts::Waits(_)).then(|| scene.ask().is_ok())
+    };
+    ask() == Some(true)
+}
+
 /// The directory the session's main agent works in, where `hook` is that agent's beyond doubt.
 /// The end of a conversation is its main agent's where the conversation is, and settles the work
-/// where its start was recorded, whatever has become of the workspace since.
+/// where its start was recorded, whatever has become of the workspace since; and so is the end of a
+/// turn or a session that the Terminal UI tells of once its workspace or directory is gone.
 /// The Agents Window's is by what the conversation's start said, of the same workspace; the
 /// Terminal UI's is where its start or last prompt was given, wherever a tool of it runs. Where
 /// neither was heard, a tool tells of no tree: its workspace may use Loft around a repository
@@ -142,10 +189,11 @@ fn settled(hook: Hook, session: &Session, seen: State, port: u16) -> Result<Valu
 /// in that worktree, which is known apart from its state, unless it runs in another repository
 /// within it.
 fn main_dir(hook: &Hook, seen: &State, session: &Session) -> Option<String> {
-    if hook.ends_conversation() && hook.named == Named::NoOne {
+    let ends = hook.ends_conversation() && hook.named == Named::NoOne;
+    if ends || (matches!(hook.place, Where::Gone) && hook.named == Named::Main) {
         return seen.dir().map(str::to_owned);
     }
-    let place = hook.place.as_ref()?;
+    let place = hook.place.at()?;
     let calls = matches!(hook.event, Event::Tool(_));
     let known = seen.dir();
     let dir = place.dir.to_str()?;
@@ -191,7 +239,7 @@ fn refusal(client: Client, words: &str) -> Value {
 /// the session left, and gives the client's reply: what the Agents Window's agent is told.
 fn started(hook: &Hook, scene: &Scene, session: &Session, port: u16) -> Value {
     let agent = scene.caller();
-    let guarded = session.place(scene.dir());
+    let guarded = session.place(scene.dir(), false);
     session::join(&agent, scene.dir(), port);
     session.post(session::deadline());
     match hook.client {
@@ -212,14 +260,31 @@ const UNAVAILABLE: &str = "Yard is unavailable.";
 const UNGUARDED: &str = "Yard's guards are unavailable in this conversation, and `loft yard` can \
     refuse its caller.";
 
+/// How the person asks for Yard where Yard Client waits, as the agent is told it.
+const ASKING: &str = "Once such a prompt comes, load the `yard` skill and read Yard Log as the \
+    caller below.";
+
+/// What the Agents Window's agent `agent` is told as it starts while Yard Client waits to be asked:
+/// that it does, how the person asks and its caller, whose start is `known` or not.
+fn waiting(agent: &Agent, known: bool) -> String {
+    let asked_by = format!("a prompt whose first line is exactly `{}`", hook::ASKED_BY);
+    let text = format!("{}\n{ASKING}", translator::waiting(&asked_by));
+    named(agent, text, known)
+}
+
 /// The briefing of `agent`, which starts in `scene`, with a notice where its hooks will not be
-/// `guarded`, followed by the arguments that name it to
-/// `loft yard`, the session joined to its option, since an id may begin with a dash as an option
-/// does. An agent whose briefing cannot be had is given its arguments all the same, since nothing
-/// else tells it who it is.
+/// `guarded`, followed by the arguments that name it to `loft yard`. An agent whose briefing cannot
+/// be had is given its arguments all the same, since nothing else tells it who it is.
 fn context(agent: &Agent, scene: &Scene, guarded: bool, port: u16) -> String {
     let briefing = translator::briefing(agent, scene.dir(), port);
-    let mut text = briefing.unwrap_or_else(|_| UNAVAILABLE.to_owned());
+    let text = briefing.unwrap_or_else(|_| UNAVAILABLE.to_owned());
+    named(agent, text, guarded)
+}
+
+/// `text` followed by the arguments that name `agent` to `loft yard`, the session joined to its
+/// option, since an id may begin with a dash as an option does, after a notice where its hooks
+/// will not be `guarded`.
+fn named(agent: &Agent, mut text: String, guarded: bool) -> String {
     if !guarded {
         text = format!("{text}\n{UNGUARDED}");
     }

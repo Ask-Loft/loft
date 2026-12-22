@@ -289,6 +289,7 @@ fn the_provider_reaches_a_tree_and_yard_log_only_through_the_yard_translator() {
             &["caller::Continuations;", "failure::Failure;"],
         ),
         ("hook.rs", &["hosts::translator::"]),
+        ("place.rs", &["hosts::translator::"]),
         ("fields.rs", &[]),
         (
             "call.rs",
@@ -315,9 +316,10 @@ fn the_provider_reaches_a_tree_and_yard_log_only_through_the_yard_translator() {
             assert!(!text.contains(other), "{name}: {other}");
         }
         reached += text.matches("translator::briefing(").count();
-        reached += text.matches(".uses_loft()").count();
+        reached += text.matches(".acts()").count();
     }
-    assert_eq!(reached, 2, "one check of the tree and one briefing");
+    // What Yard Client does is asked where a prompt asks for it, and where the agent works.
+    assert_eq!(reached, 3, "two checks of the tree and one briefing");
     let session = read("session.rs");
     for other in [
         "yardlog::log",

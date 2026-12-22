@@ -3,6 +3,7 @@
 //! running, as it would count them; and the run as one turn of its session's main agent.
 
 mod counting;
+mod listener;
 mod recording;
 mod refusals;
 mod turns;
@@ -85,8 +86,14 @@ fn totals(yard: &Yard) -> String {
 /// Asserts that `run` is refused with an error of `kind` that says `words`, and that nothing of
 /// the run's session was written.
 fn refused(yard: &Yard, run: &Value, kind: &str, words: &str) {
-    let (output, result) = usage(yard, run);
-    assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
+    let path = input(yard, run);
+    let output = yard.run(&["usage", "--input", &path]);
+    assert_refusal(yard, &output, kind, words);
+}
+
+fn assert_refusal(yard: &Yard, output: &Output, kind: &str, words: &str) {
+    let result = document("usage", output);
+    assert_eq!(output.status.code(), Some(1), "{}", stderr(output));
     assert_eq!(result["outcome"], "refused");
     assert_eq!(result["errors"][0]["kind"], kind, "{result}");
     assert!(result["errors"].to_string().contains(words), "{result}");

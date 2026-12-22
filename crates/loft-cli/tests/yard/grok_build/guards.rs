@@ -18,7 +18,7 @@ use crate::common::served::Served;
 use crate::common::yard::{Yard, document, events, name_server};
 
 /// The rule and the response of each breach `client`'s session `s2` keeps.
-fn breaches(yard: &Yard, client: Client) -> Vec<(String, String)> {
+pub fn breaches(yard: &Yard, client: Client) -> Vec<(String, String)> {
     events::breaches(&queued(yard, client.host(), "s2"))
 }
 

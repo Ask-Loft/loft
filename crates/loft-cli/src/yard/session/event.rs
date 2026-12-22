@@ -9,6 +9,7 @@ use serde_json::Value;
 use yardlog::Time;
 use yardlog::actor::identity::is_session_id;
 
+use super::consult::{Word, programs};
 use super::event_ids::Receipt;
 use crate::yard::home_json::strings;
 
@@ -65,6 +66,15 @@ pub fn agent_event(
     if let Some(sub) = &agent.subagent {
         event["agent"] = serde_json::json!({"id": sub.id, "type": sub.kind});
     }
+    event
+}
+
+/// The `shell` event of `agent` in `dir` at `at`, for a shell command of an Assembly that runs
+/// no declared check (the Feature "Record an Assembly's checks"): the programs `commands` run,
+/// and nothing else of them.
+pub fn shell_event(agent: &yardlog::Agent, dir: &str, commands: &[Vec<Word>], at: Time) -> Value {
+    let mut event = agent_event(agent, dir, "shell", at);
+    event["programs"] = serde_json::json!(programs(commands));
     event
 }
 
@@ -186,6 +196,11 @@ impl Event {
     /// The names of the `loft` subcommands a shell command's start runs.
     pub fn loft(&self) -> Vec<String> {
         strings(&self.posted["loft"])
+    }
+
+    /// The programs a `shell` event's command runs.
+    pub fn programs(&self) -> Vec<String> {
+        strings(&self.posted["programs"])
     }
 
     /// Whether a file edit's start edits a file under the tree's `spec/`: none for any other

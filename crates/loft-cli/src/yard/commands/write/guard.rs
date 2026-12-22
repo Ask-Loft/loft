@@ -6,8 +6,9 @@
 
 use std::path::Path;
 
-use yardlog::guards::{Action, Response};
+use yardlog::guards::Action;
 use yardlog::input::{Input, Request};
+use yardlog::strictness::Response;
 use yardlog::{Agent, Time, YardLog};
 
 use super::{Branch, Failure, Held, activates, failure, log_of, revision_of};
@@ -78,10 +79,7 @@ pub fn screen(
     if refusals.is_empty() {
         return Ok(judged);
     }
-    let refused: Vec<Judged> = judged
-        .into_iter()
-        .filter(|judged| judged.response() == Response::Refuse)
-        .collect();
+    let refused: Vec<Judged> = judged.into_iter().filter(Judged::refuses).collect();
     post(&refused, agent, branch.tree(), at);
     let errors = refusals
         .iter()

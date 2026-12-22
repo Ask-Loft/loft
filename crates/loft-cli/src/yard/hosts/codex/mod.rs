@@ -7,6 +7,7 @@ mod hook;
 mod notification_state;
 mod observed;
 mod reply;
+mod runs;
 mod state;
 mod tasks;
 mod usage;
@@ -27,18 +28,22 @@ use crate::stop::Stop;
 use crate::yard::failure::Failure;
 use crate::yard::session::adapter_state::{STATE, held_in};
 use crate::yard::session::guard::Judged;
+use crate::yard::session::request;
 use commands::Caller;
 use delivery::notification_hooks::Disposition;
 use hook::{Hook, HookKind};
 use state::State;
 
 use super::hook_replies;
-use super::translator::{self, Prepared};
+use super::translator::{self, Acts, Prepared};
 
 type Result<T> = std::result::Result<T, String>;
 
 /// The host the adapter records its agents under.
 pub const HOST: &str = "codex";
+
+/// The skill by whose name the person asks for Yard, as Codex names it.
+const ASKED_BY: &str = "$loft:yard";
 
 #[derive(Subcommand)]
 pub enum Action {
@@ -95,22 +100,43 @@ pub(super) fn answered(
 }
 
 /// Serves `hook` as the watch, where `watching`, or as the hook. A working tree that does not use
-/// Loft gets nothing: no context, no adapter state, no worker and no page server.
+/// Loft gets nothing: no context, no adapter state, no worker and no page server. Neither does a
+/// session in which Yard Client waits to be asked, but for the line that says so as it starts.
 fn serve(hook: &Hook, watching: bool, port: u16, socket: Option<&PathBuf>) -> Result<Value> {
+    // A session's start is observed before its working tree is checked, so that a later stop wins.
     let startup = (hook.kind() == HookKind::SessionStart
         && hook.0["source"] == "startup"
         && !hook.is_subagent())
     .then(crate::yard::serve::Startup::observe)
     .flatten();
-    if !hook.scene().uses_loft() {
-        if !watching {
-            end_served(hook)?;
+    let acts = hook.scene().acts();
+    let waits = matches!(acts, Acts::Waits(_));
+    let asked = waits && asks(hook);
+    if asked || matches!(acts, Acts::On(_)) {
+        if let Some(startup) = startup {
+            let _ = startup.admit(HOST, hook.session());
         }
+        return served(hook, asked, watching, port, socket);
+    }
+    if watching {
         return Ok(json!({}));
     }
-    if let Some(startup) = startup {
-        let _ = startup.admit(HOST, hook.session());
+    end_served(hook)?;
+    if waits && hook.kind() == HookKind::SessionStart {
+        return Ok(reply::waiting(hook, ASKED_BY));
     }
+    Ok(json!({}))
+}
+
+/// Serves `hook`, whose session Yard Client serves or which `asks` for it: as the watch, where
+/// `watching`, or as the hook, which records that the session asked.
+fn served(
+    hook: &Hook,
+    asks: bool,
+    watching: bool,
+    port: u16,
+    socket: Option<&PathBuf>,
+) -> Result<Value> {
     if hook.kind() == HookKind::PostModelRequest {
         // Diagnostic hooks must never consume the next user-facing warning.
         return state::Files::of_session(hook.session())?.update(|state| {
@@ -119,23 +145,34 @@ fn serve(hook: &Hook, watching: bool, port: u16, socket: Option<&PathBuf>) -> Re
         });
     }
     if watching {
-        watch::run(hook, port, socket)
-    } else {
-        let mut output = handle(hook, port)?;
-        if hook.kind() != HookKind::Other
-            && output.get("systemMessage").is_none()
-            && let Ok(files) = state::Files::of_session(hook.session())
-            && let Ok(Some(message)) = files.update(|state| Ok(state.page_warning.take()))
-        {
-            output["systemMessage"] = json!(message);
-        }
-        Ok(output)
+        // Codex runs the watch and the hook of one prompt at once, and the hook alone records
+        // that the session asked, so that each of them hears the prompt as the one that asks.
+        return watch::run(hook, port, socket);
     }
+    if asks {
+        hook.scene().ask().map_err(Failure::message)?;
+    }
+    let mut output = handle(hook, port, asks)?;
+    if hook.kind() != HookKind::Other
+        && output.get("systemMessage").is_none()
+        && let Ok(files) = state::Files::of_session(hook.session())
+        && let Ok(Some(message)) = files.update(|state| Ok(state.page_warning.take()))
+    {
+        output["systemMessage"] = json!(message);
+    }
+    Ok(output)
 }
 
-/// Records the end of a session whose adapter state is kept, where its working tree no longer
-/// uses Loft, so that the worker it started where it did stops; nothing for any other hook, or a
-/// session that has no state.
+/// Whether `hook` is the person's prompt that names the `yard` skill, by which a session in which
+/// Yard Client waits asks for it.
+fn asks(hook: &Hook) -> bool {
+    hook.kind() == HookKind::UserPromptSubmit
+        && (hook.0["prompt"].as_str()).is_some_and(|prompt| request::names(prompt, ASKED_BY))
+}
+
+/// Records the end of a session whose adapter state is kept, where Yard Client no longer acts in
+/// its working tree, so that the worker it started where it did stops; nothing for any other
+/// hook, or a session that has no state.
 fn end_served(hook: &Hook) -> Result<()> {
     if !matches!(
         hook.kind(),
@@ -181,7 +218,9 @@ struct Recorded {
     told: String,
 }
 
-fn handle(hook: &Hook, port: u16) -> Result<Value> {
+/// Handles a `hook` Yard Client serves; one that `asks` for Yard, in a session that had no
+/// context as it started, is given what a session start gives.
+fn handle(hook: &Hook, port: u16, asks: bool) -> Result<Value> {
     let Some(observation) = observed::observation(hook) else {
         return Ok(json!({}));
     };
@@ -197,21 +236,13 @@ fn handle(hook: &Hook, port: u16) -> Result<Value> {
             json!({"decision":"block","reason":"This Yard notification was canceled after native interruption or session end."}),
         );
     }
-    // Yard Log takes the task changes under its own lock. A change Yard cannot take leaves the
-    // hook answered as it would be without Yard: the native call already ran and its events are
-    // kept.
-    // Every end of an agent's work releases: an agent with no active assigned task writes nothing.
     if let Some(caller) = &recorded.caller {
-        if releases(hook, Some(caller)) {
-            let _ = tasks::task_writes::release(hook, caller, port);
-        } else if !recorded.ended {
-            let _ = tasks::mirror(hook, caller, port);
-        }
+        write_tasks(hook, caller, recorded.ended, port);
     }
     if recorded.disposition != Disposition::Notification {
         usage::observer::readiness(&files, hook);
     }
-    Ok(reply_to(hook, &recorded, port))
+    Ok(reply_to(hook, &recorded, asks, port))
 }
 
 /// Records what `prepared` translates to in the session's `state`, with the hook's part in
@@ -260,8 +291,9 @@ fn record(hook: &Hook, prepared: Prepared, state: &mut State) -> Result<Recorded
     Ok(recorded)
 }
 
-/// Codex's native answer to `hook`: a guard's, or the context of a start or a prompt.
-fn reply_to(hook: &Hook, recorded: &Recorded, port: u16) -> Value {
+/// Codex's native answer to `hook`: a guard's, or the context of a start or a prompt, one that
+/// `asks` for Yard given that of a start.
+fn reply_to(hook: &Hook, recorded: &Recorded, asks: bool, port: u16) -> Value {
     let judged = recorded.judged.as_ref();
     if let Some(guarded) = judged.and_then(|judged| reply::guarded(hook, judged)) {
         return guarded;
@@ -269,12 +301,14 @@ fn reply_to(hook: &Hook, recorded: &Recorded, port: u16) -> Value {
     let Some(caller) = &recorded.caller else {
         return json!({});
     };
+    let start = || {
+        let briefing = translator::briefing(&caller.agent(), hook.dir(), port)
+            .map_err(|failure| format!("Yard command failed: {}", failure.message()));
+        reply::start(hook, caller, &briefing)
+    };
     match hook.kind() {
-        HookKind::SessionStart | HookKind::SubagentStart => {
-            let briefing = translator::briefing(&caller.agent(), hook.dir(), port)
-                .map_err(|failure| format!("Yard command failed: {}", failure.message()));
-            reply::start(hook, caller, &briefing)
-        }
+        HookKind::SessionStart | HookKind::SubagentStart => start(),
+        HookKind::UserPromptSubmit if asks => start(),
         HookKind::UserPromptSubmit => reply::prompt(hook, caller, &recorded.told),
         _ => json!({}),
     }
@@ -313,6 +347,18 @@ fn main_of(hook: &Hook) -> Caller {
     Caller {
         session: hook.session().to_owned(),
         agent: None,
+    }
+}
+
+/// Writes the task changes `hook` makes for `caller`, whose task has `ended` or not, to Yard Log,
+/// which takes them under its own lock. A change Yard cannot take leaves the hook answered as it
+/// would be without Yard: the native call already ran and its events are kept.
+fn write_tasks(hook: &Hook, caller: &Caller, ended: bool, port: u16) {
+    // Every end of an agent's work releases: an agent with no active assigned task writes nothing.
+    if releases(hook, Some(caller)) {
+        let _ = tasks::task_writes::release(hook, caller, port);
+    } else if !ended {
+        let _ = tasks::mirror(hook, caller, port);
     }
 }
 

@@ -9,6 +9,7 @@
 
 use std::collections::HashSet;
 use std::fs;
+use std::mem;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -42,6 +43,8 @@ pub struct Kept {
     latest: usize,
     /// The observations dropped before ones that came to no event, which the next event says.
     dropped: u64,
+    /// The model requests among them.
+    dropped_requests: u64,
 }
 
 /// The events an observation came to.
@@ -102,7 +105,9 @@ impl Kept {
             .translate(&mut self.activity)
             .map_err(crate::yard::failure::Failure::message)?;
         let mut events = translated.events;
-        self.dropped = self.dropped.saturating_add(item.dropped());
+        let (dropped, requests) = item.dropped();
+        self.dropped = self.dropped.saturating_add(dropped);
+        self.dropped_requests = self.dropped_requests.saturating_add(requests);
         for (place, event) in events.iter_mut().enumerate() {
             event["eventId"] = json!(if place == 0 {
                 item.id().to_owned()
@@ -111,8 +116,8 @@ impl Kept {
             });
         }
         if let Some(first) = events.first_mut().filter(|_| self.dropped > 0) {
-            first["dropped"] = json!(self.dropped);
-            self.dropped = 0;
+            first["dropped"] = json!(mem::take(&mut self.dropped));
+            first["droppedRequests"] = json!(mem::take(&mut self.dropped_requests));
         }
         self.translated.push(Translation {
             id: item.id().to_owned(),

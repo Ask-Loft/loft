@@ -2,6 +2,7 @@
 //! commit`, and as a main agent's turn would end, through the shipped binary with simulated git
 //! and a running page server that keeps the session's event log.
 
+mod acting;
 mod after;
 mod commits;
 mod delayed;

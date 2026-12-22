@@ -16,7 +16,8 @@ use yardlog_store::home::Home;
 
 use super::DESKTOP;
 use super::deadline::{left, taken, within};
-use super::hook::{Event, Hook};
+use super::event::Event;
+use super::hook::Hook;
 use crate::yard::commands::task;
 use crate::yard::failure::Failure;
 use crate::yard::hosts::receipt::{self, Untaken};
@@ -172,10 +173,11 @@ impl Session {
 
     /// Keeps `dir` as where the main agent works, as the session's start says beyond doubt, and
     /// gives whether later hooks will find it there. A malformed state is replaced by what of it
-    /// still reads, so that no event that waits is lost with the rest.
-    pub fn place(&self, dir: &str) -> bool {
+    /// still reads, so that no event that waits is lost with the rest. Nothing else is kept of a
+    /// session in which Yard Client `waits` to be asked.
+    pub fn place(&self, dir: &str, waits: bool) -> bool {
         let id = self.id.as_deref();
-        let starts = |state: &mut State| state.starts_in(dir, id);
+        let starts = |state: &mut State| state.starts_in(dir, id, waits);
         self.update_read(adapter_state::recovered, within(STATE_WITHIN), starts);
         self.restore(dir);
         let state = self.read();
@@ -339,10 +341,11 @@ pub fn join(agent: &Agent, dir: &str, port: u16) {
     let _ = serve::join(agent, Path::new(dir), port, JOIN_WITHIN);
 }
 
-/// Returns the active tasks of `agent`, whose work in `dir` ended, to open. Its Yard Log takes it
-/// or not, and the hook is answered all the same.
+/// Returns the active tasks of `agent`, whose work in `dir` ended, to open, in each worktree it
+/// worked in that is still there. Its Yard Logs take it or not, and the hook is answered all the
+/// same.
 pub fn release(agent: &Agent, dir: &str, port: u16) {
-    let _ = task::release(agent, Path::new(dir), port);
+    task::release(agent, Path::new(dir), port);
 }
 
 /// By when a hook that starts to record now has saved and posted what it will.

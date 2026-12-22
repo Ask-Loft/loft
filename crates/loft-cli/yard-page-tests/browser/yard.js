@@ -1,6 +1,6 @@
-// What the browser suite does besides the browser: it writes to Yard Log as an agent does and
-// answers in the terminal as the person does, each through the same `loft` the Rust test built
-// and in front of the same git simulator, and it reaches the page server as the mod does.
+// What the files of the browser suite share, most of it besides the browser: they write to Yard Log
+// as an agent does and answer in the terminal as the person does, each through the same `loft` the
+// Rust test built and in front of the same git simulator, and reach the page server as the mod does.
 
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -128,6 +128,11 @@ export function address(block) {
   const query = new URLSearchParams({ tree: setup.tree, branch: setup.branch });
   if (block) query.set('block', block);
   return `${setup.url}#${query}`;
+}
+
+/** The fold of the repository whose main worktree is `tree` in the list of the sidebar of `page`. */
+export function repositoryOf(page, tree) {
+  return page.locator(`.repository:has(> summary[title="${tree}"])`);
 }
 
 /** The ISO time `seconds` from now, as Yard Log writes times. */

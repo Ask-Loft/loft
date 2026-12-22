@@ -7,7 +7,9 @@
 //! diff gives the words of every added, changed and removed node and decision, before and after,
 //! and the subjects each decision gained and lost.
 
+mod around;
 mod edges;
+mod impact;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -19,14 +21,16 @@ use loftspec::ids::ElementId;
 use loftspec::kind::NodeKind;
 use loftspec::model::bindings::Bindings;
 use loftspec::model::copy::Copy as Pinned;
-use loftspec::model::decision::NodeRef;
+use loftspec::model::decision::{DecisionState, NodeRef};
 use loftspec::model::document::Document;
 use loftspec::model::node::Node;
 use serde_json::{Value, json};
 
 use super::graph_copies::{Copies, gained_interfaces, other_documents};
 use super::words;
+pub use around::around;
 use edges::edges;
+pub use impact::impact;
 
 /// One keyed node of a document: what a box or a tree line shows of it, and the node above it.
 #[derive(Debug, Clone)]
@@ -177,8 +181,8 @@ pub fn report(base: &Document, document: &Document) -> Value {
     })
 }
 
-/// The label and name of each node and decision of `document` whose key is one of `keys`, by its
-/// key, for a view to name them as the specification does.
+/// The kind, label and name of each node and decision of `document` whose key is one of `keys`, by
+/// its key, for a view to name them as the specification does.
 pub fn named(document: &Document, keys: &BTreeSet<Key>) -> Value {
     let walked = Walked::of(document);
     let mut named = serde_json::Map::new();
@@ -186,7 +190,7 @@ pub fn named(document: &Document, keys: &BTreeSet<Key>) -> Value {
         if keys.contains(key) {
             named.insert(
                 key.to_string(),
-                json!({ "label": entry.label, "name": entry.name }),
+                json!({ "kind": entry.kind.as_str(), "label": entry.label, "name": entry.name }),
             );
         }
     }
@@ -199,7 +203,7 @@ pub fn named(document: &Document, keys: &BTreeSet<Key>) -> Value {
                 .map(|l| l.to_string());
             named.insert(
                 key.to_string(),
-                json!({ "label": label, "name": decision.title }),
+                json!({ "kind": "decision", "label": label, "name": decision.title }),
             );
         }
     }
@@ -366,10 +370,12 @@ fn decisions(changes: &DecisionChanges, documents: &Documents<'_>) -> Vec<Decide
                 was.map(words::of_decision).as_deref(),
                 is.map(words::of_decision).as_deref(),
             );
+            let mut entry = decision_json(key, label.as_deref(), &decision.title, change, &words);
+            states(&mut entry, was.map(|was| &was.state), &decision.state);
             Some(Decided {
                 key,
                 removed: is.is_none(),
-                entry: decision_json(key, label.as_deref(), &decision.title, change, &words),
+                entry,
                 subjects: changes
                     .subjects
                     .get(&decision.id)
@@ -377,6 +383,19 @@ fn decisions(changes: &DecisionChanges, documents: &Documents<'_>) -> Vec<Decide
             })
         })
         .collect()
+}
+
+/// Gives a decision's entry its state, as the tree holds it or, removed, as the base did; its
+/// state in the base, where the base held it; and the decision that supersedes it, where one does:
+/// what an Assembly's blast radius reads of the decisions a spec diff supersedes or retires.
+fn states(entry: &mut Value, was: Option<&DecisionState>, is: &DecisionState) {
+    entry["state"] = json!(is.kind().as_str());
+    if let Some(was) = was {
+        entry["stateWas"] = json!(was.kind().as_str());
+    }
+    if let DecisionState::Superseded { successor, .. } = is {
+        entry["successor"] = json!(successor.key().to_string());
+    }
 }
 
 fn decision_json(key: Key, label: Option<&str>, title: &str, change: &str, words: &Value) -> Value {

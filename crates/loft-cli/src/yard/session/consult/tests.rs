@@ -3,7 +3,7 @@
 
 use serde_json::Value;
 
-use super::{Class, class_of, commands_of, loft_names, ordered, patched, read_paths};
+use super::{Class, class_of, commands_of, loft_names, ordered, patched, programs, read_paths};
 
 /// The classes of what a shell command's reading programs read, run from `dir`.
 fn shell_reads(command: &str, dir: &str, trees: &[String]) -> Vec<Class> {
@@ -303,4 +303,22 @@ fn a_path_no_windows_volume_holds_keeps_its_plain_meaning() {
     let trees = ["/work/tree".to_owned()];
     let class = super::class_in("//work/tree/spec/a.yaml", "/", &trees);
     assert_eq!(class, Some(Class::Spec));
+}
+
+#[test]
+fn a_command_s_program_is_its_first_word_after_its_assignments_and_no_argument_is_kept() {
+    let programs = |command: &str| programs(&commands_of(command));
+    assert_eq!(
+        programs("SECRET=hunter2 TZ=UTC cargo build --release && git status --short"),
+        ["cargo", "git"]
+    );
+    assert_eq!(
+        programs("(cd crates && ./run.sh one) | grep two; cargo fmt"),
+        ["cd", "./run.sh", "grep", "cargo"]
+    );
+    assert_eq!(programs("TOKEN=hunter2"), Vec::<String>::new());
+    assert_eq!(
+        programs("cat <<EOF\nrm -rf /\nEOF\n\"my tool\" x"),
+        ["cat", "my tool"]
+    );
 }

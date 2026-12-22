@@ -6,10 +6,14 @@ use std::path::Path;
 
 use yardlog::actor::identity::is_session_id;
 use yardlog::{Agent, Time};
+use yardlog_store::home::Home;
 
 use super::provider::{Counters, Provider};
-use crate::yard::session::consult::Word;
-use crate::yard::session::uses_loft;
+use crate::yard::failure::Failure;
+use crate::yard::now;
+use crate::yard::session::consult::{Word, commands_of};
+use crate::yard::session::request;
+use crate::yard::session::uses_loft::{self, Acts};
 use crate::yard::working_tree;
 
 /// The type a subagent goes by where its host names none and its start was not heard.
@@ -91,10 +95,26 @@ impl Scene {
             .map_or_else(|_| self.dir.clone(), |dir| dir.display().to_string())
     }
 
-    /// Whether the actor's working tree uses Loft. Where it does not, an adapter gives no
-    /// context, records nothing and judges nothing.
-    pub fn uses_loft(&self) -> bool {
-        uses_loft::of_agent(Path::new(&self.dir), &self.caller()).is_some()
+    /// What Yard Client does for the actor. Unless it serves it, an adapter gives no context,
+    /// records nothing and judges nothing.
+    pub fn acts(&self) -> Acts {
+        uses_loft::of(Path::new(&self.dir), Some(&self.caller()))
+    }
+
+    /// Records that the actor's session asks for Yard, by which Yard Client serves it from now on
+    /// where it waited.
+    ///
+    /// # Errors
+    ///
+    /// The time cannot be read, or the request cannot be kept.
+    pub fn ask(&self) -> Result<(), Failure> {
+        let home = Home::from_env().ok_or_else(Failure::no_home)?;
+        request::record(&home, &self.caller(), now()?)
+    }
+
+    /// Whether the actor's session asked for Yard or wrote Yard Log, wherever it works.
+    pub fn chose(&self) -> bool {
+        request::chose(&self.caller())
     }
 
     /// Whether the actor wrote Yard Log in the worktree the scene lies in: that it works there is
@@ -145,6 +165,9 @@ pub struct Observation<'a> {
     /// Whether the guards judge it. A host's report of activity whose calls its own guard hooks
     /// judge is not judged a second time.
     pub guarded: bool,
+    /// Why the adapter refuses the tool call that starts, whatever the guards would say of it and
+    /// however strictly the repository has them act, in its host's words.
+    pub refused: Option<String>,
     /// Whether its events tell what a call reads. A host that posts its calls' starts by another
     /// path leaves it to that one, and the hook the call waits for asks git nothing for it.
     pub reads: bool,
@@ -167,6 +190,7 @@ impl<'a> Observation<'a> {
             at: None,
             kept_going: None,
             guarded: true,
+            refused: None,
             reads: true,
             model: None,
             usage: None,
@@ -192,11 +216,22 @@ pub enum Moment<'a> {
     Compaction,
     ToolStart(Tool<'a>, Work),
     ToolEnd(Tool<'a>, Ended),
-    /// A model request ended, asking for the tools it names, with the tokens the host reported.
+    /// A model request ended, asking for the tools it names, with the tokens the host reported and
+    /// what it says of how the request was served.
     Request {
         tools: Vec<&'a str>,
         counters: Counters,
+        service: Service<'a>,
     },
+}
+
+/// How a model request was served, each where the host says.
+#[derive(Clone, Copy, Default)]
+pub struct Service<'a> {
+    /// The version of the host that made it.
+    pub host_version: Option<&'a str>,
+    /// The provider that served the model.
+    pub provider: Option<&'a str>,
 }
 
 /// How a tool call ended.
@@ -206,6 +241,9 @@ pub struct Ended {
     pub failed: Option<bool>,
     /// Whether it ran shell commands, the only calls whose commits are looked for.
     pub shell: bool,
+    /// The exit code its shell commands ended with, where the host supplies it: never one it
+    /// leaves out, however the call went.
+    pub exit: Option<i64>,
 }
 
 /// A tool call by the host's name for the tool and its id for the call. A call that lacks either
@@ -236,18 +274,22 @@ impl<'a> Tool<'a> {
 
 /// What a tool call sets out to do, as far as Yard judges and classifies it.
 pub enum Work {
-    /// Shell commands, the directory they run from, where the host gives them another than the
-    /// session's own, and the files a patch among them edits.
+    /// Shell commands, as the one line the host gives whole and as they are read from it, the
+    /// directory they run from, where the host gives them another than the session's own, and the
+    /// files a patch among them edits.
     Shell {
+        line: Option<String>,
         commands: Vec<Vec<Word>>,
         from: Option<String>,
         patch: Option<Files>,
     },
     /// Files edited.
     Edit(Files),
-    /// Files read or directories searched, which no guard judges.
+    /// Files read or directories searched, which only the pause of an Assembly holds.
     Read(Files),
-    /// Anything else: no guard judges it.
+    /// Yard Log read or an Assembly resumed by a tool of Yard's own, which no guard judges.
+    Yard,
+    /// Anything else, which only the pause of an Assembly holds.
     Other,
 }
 
@@ -258,6 +300,25 @@ pub struct Files {
 }
 
 impl Work {
+    /// The shell call of the command `line`, none where the host does not give it whole, run
+    /// from the directory `from`.
+    pub fn shell(line: Option<&str>, from: Option<String>) -> Self {
+        Self::Shell {
+            line: line.map(str::to_owned),
+            commands: line.map(commands_of).unwrap_or_default(),
+            from,
+            patch: None,
+        }
+    }
+
+    /// The command line of a shell call, where the host gives it whole.
+    pub(super) fn command_line(&self) -> Option<&str> {
+        match self {
+            Self::Shell { line, .. } => line.as_deref(),
+            _ => None,
+        }
+    }
+
     /// The shell commands the call runs.
     pub(super) fn commands(&self) -> &[Vec<Word>] {
         match self {
@@ -279,7 +340,7 @@ impl Work {
         match self {
             Self::Shell { patch, .. } => patch.as_ref(),
             Self::Edit(edit) => Some(edit),
-            Self::Read(_) | Self::Other => None,
+            Self::Read(_) | Self::Yard | Self::Other => None,
         }
         .filter(|edit| !edit.paths.is_empty())
     }

@@ -18,7 +18,8 @@ pub const HANDOFFS: &str = "handoffs.json";
 /// The directory of what the Yard translator keeps of each session between the command hooks:
 /// one file for each session, named by its id, which the session's end removes. It holds the
 /// session's plan mode, each agent's last answer to whether `spec/` holds a change, the commits
-/// checked out before its watched shell calls and its edits under `spec/`.
+/// checked out before its watched shell calls, the runs of declared checks they started and its edits
+/// under `spec/`.
 pub const ACTIVITY: &str = "activity";
 
 /// The directory of what the translator keeps of each session's observations from the Loft
@@ -34,9 +35,9 @@ impl Store {
         Home::from_env().map(|home| Self(home.dir().join("claude")))
     }
 
-    /// The path of `name` in the directory.
-    pub fn path(&self, name: &str) -> PathBuf {
-        self.0.join(name)
+    /// The path of `file` in the directory.
+    pub fn path(&self, file: &str) -> PathBuf {
+        self.0.join(file)
     }
 
     /// Whether `file` is there.

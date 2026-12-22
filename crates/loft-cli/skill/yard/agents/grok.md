@@ -60,5 +60,7 @@ again.
 - Yard shows no token counts for your sessions: Grok Build reports none.
 - The page shows your turns and tool calls once a hook has posted them, and hears of you only
   through a hook or a wait.
+- While the person has the Assembly you work in paused, every tool call is denied except a command
+  that only reads Yard Log or that resumes the Assembly as the person asked.
 - A guard's refusal denies the call with its reason. A breach that is only warned of or recorded
   shows on the page, and you are not told.

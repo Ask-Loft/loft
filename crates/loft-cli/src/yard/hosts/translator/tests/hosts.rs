@@ -12,14 +12,14 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use yardlog::Agent;
-use yardlog::guards::Response;
+use yardlog::strictness::Response;
 use yardlog_store::home::Home;
 
 use crate::yard::hosts::translator::{
     self, Activity, Actor, Counters, Ended, Files, Moment, Observation, Provider, Scene, Tool, Work,
 };
-use crate::yard::session::consult::commands_of;
 use crate::yard::session::guard::Pending;
+use crate::yard::session::uses_loft::Acts;
 
 /// A host whose adapter is under test.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -237,7 +237,8 @@ fn parley(at: At, happens: Happens) -> Value {
         ),
         Happens::Ends(call, failed, gave) => (
             "ends",
-            json!({"act": "console", "ref": call, "broke": failed, "gave": gave}),
+            json!({"act": "console", "ref": call, "broke": failed, "gave": gave,
+                "code": failed.map(i32::from)}),
         ),
         Happens::Edited(call) => (
             "ends",
@@ -319,7 +320,7 @@ pub fn raced(mut hook: Value, other: Value) -> Value {
 fn answered(hook: &Value) -> Result<Value, String> {
     let verb = hook["verb"].as_str().unwrap_or_default();
     let scene = scene(hook, verb)?;
-    if !scene.uses_loft() {
+    if !matches!(scene.acts(), Acts::On(_)) {
         return Ok(json!({"go": true}));
     }
     let path = Host::Parley.state(Home::from_env().unwrap().dir(), scene.session());
@@ -404,6 +405,7 @@ fn moment<'a>(hook: &'a Value, verb: &str, scene: &Scene) -> Moment<'a> {
             let ended = Ended {
                 failed: hook["broke"].as_bool(),
                 shell: hook["act"] == "console",
+                exit: hook["code"].as_i64(),
             };
             Moment::ToolEnd(tool, ended)
         }
@@ -413,11 +415,7 @@ fn moment<'a>(hook: &'a Value, verb: &str, scene: &Scene) -> Moment<'a> {
 
 fn work(hook: &Value, scene: &Scene) -> Work {
     if let Some(line) = hook["line"].as_str() {
-        return Work::Shell {
-            commands: commands_of(line),
-            from: None,
-            patch: None,
-        };
+        return Work::shell(Some(line), None);
     }
     let files = hook["files"].as_array().into_iter().flatten();
     Work::Edit(Files {
