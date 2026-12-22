@@ -17,6 +17,7 @@ pub fn yard_proof(token: &str, instance: &str, challenge: &str) -> String {
 }
 
 pub enum ProbeFailure {
+    TokenUnavailable,
     Unknown,
     Unresponsive,
     Mismatch,
@@ -71,12 +72,26 @@ impl LocalServer {
 
     /// Legacy servers cannot authenticate. Their public version response is evidence
     /// only for refusing incompatible writes, never permission to post.
-    pub fn answers_version(port: u16) -> Result<(), ProbeFailure> {
+    pub fn reported_version(port: u16) -> Result<String, ProbeFailure> {
         let value = Self::connect(port, "", Duration::from_secs(1))?
             .fetch("/api/version", "Connection: close")?;
-        (value["loft"].is_string() && value["protocol"].is_number())
-            .then_some(())
+        value["loft"]
+            .as_str()
+            .filter(|_| value["protocol"].is_number())
+            .map(str::to_owned)
             .ok_or(ProbeFailure::Mismatch)
+    }
+
+    /// A public answer can justify refusing an older server. Without a proof
+    /// it cannot authorize a post, so this never returns the connection.
+    pub fn reports(port: u16, version: &str, instance: Option<&str>) -> bool {
+        let Some(instance) = instance else {
+            return Self::reported_version(port).is_ok_and(|reported| reported == version);
+        };
+        !instance.is_empty()
+            && Self::connect(port, "", Duration::from_secs(1))
+                .and_then(|mut server| server.fetch("/api/health", "Connection: close"))
+                .is_ok_and(|value| value["instance"] == instance && value["version"] == version)
     }
 
     pub fn verify(
@@ -86,7 +101,10 @@ impl LocalServer {
         token: &str,
         left: Duration,
     ) -> Result<Self, ProbeFailure> {
-        if token.is_empty() || token.contains(['\n', '\r']) || instance.is_empty() {
+        if token.is_empty() || token.contains(['\n', '\r']) {
+            return Err(ProbeFailure::TokenUnavailable);
+        }
+        if instance.is_empty() {
             return Err(ProbeFailure::Unknown);
         }
         let budget = left.min(Duration::from_secs(1));
