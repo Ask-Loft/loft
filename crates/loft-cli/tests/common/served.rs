@@ -3,11 +3,11 @@
 //! machine. The client lives in the tests, not in `loft`, which opens no connection of its own but
 //! through its network client.
 
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream, UdpSocket};
 use std::path::PathBuf;
 use std::process::Child;
-use std::sync::mpsc;
+use std::sync::{Mutex, mpsc};
 use std::time::Duration;
 use std::{fs, thread};
 
@@ -16,16 +16,68 @@ use serde_json::Value;
 use crate::common::yard::Yard;
 use crate::common::{schema, within, workspace};
 
-/// A port on the loopback interface that nothing listens on now.
+pub const LOOPBACK: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
+
+/// A loopback UDP socket claims the number across test processes while leaving TCP free
+/// for the server. Keep it until process exit, above Yard's ports and below the default
+/// ephemeral ranges on Linux, macOS and Windows.
 pub fn free_port() -> u16 {
-    TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
+    static CLAIMS: Mutex<Vec<UdpSocket>> = Mutex::new(Vec::new());
+    let offset = u16::try_from(getrandom::u32().unwrap() % 10_000).unwrap();
+    let (port, claim) = claim_from(20_000 + offset);
+    CLAIMS.lock().unwrap().push(claim);
+    port
 }
 
-pub const LOOPBACK: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
+fn claim_from(first: u16) -> (u16, UdpSocket) {
+    for port in (first..30_000).chain(20_000..first) {
+        let address = (LOOPBACK, port);
+        match UdpSocket::bind(address).and_then(|claim| TcpListener::bind(address).map(|_| claim)) {
+            Ok(claim) => return (port, claim),
+            Err(error) if error.kind() == io::ErrorKind::AddrInUse => {}
+            Err(error) => panic!("cannot check test port {port}: {error}"),
+        }
+    }
+    panic!("no free test port in 20000..30000")
+}
+
+#[test]
+fn a_second_test_cannot_claim_the_port_before_the_page_server_starts() {
+    let yard = Yard::new();
+    let port = free_port();
+    let conflict = UdpSocket::bind((LOOPBACK, port)).unwrap_err();
+    assert_eq!(conflict.kind(), io::ErrorKind::AddrInUse);
+    assert!((20_000..30_000).contains(&port));
+    let (other, _claim) = claim_from(port);
+    assert_ne!(other, port);
+    let server = Served::start_on(&yard, port, &[]);
+    let second = Yard::new();
+    let another = Served::start_on(&second, other, &[]);
+    assert_eq!(server.get("/").status, 200);
+    assert_eq!(another.get("/").status, 200);
+}
+
+#[test]
+fn a_port_taken_after_selection_is_reported_by_serve_and_skipped_by_the_next_test() {
+    let yard = Yard::new();
+    let (port, claim) = claim_from(20_000);
+    let _other = TcpListener::bind((LOOPBACK, port)).unwrap();
+    let output = yard.run(&["serve", "--port", &port.to_string()]);
+    assert_eq!(output.status.code(), Some(1));
+    let failed = crate::common::yard::document("serve", &output);
+    let error = &failed["errors"][0];
+    assert_eq!(error["kind"], "port");
+    assert!(
+        error["message"]
+            .as_str()
+            .unwrap()
+            .contains(&format!("port {port} is held by another program"))
+    );
+
+    drop(claim);
+    let (next, _claim) = claim_from(port);
+    assert_ne!(next, port);
+}
 
 /// A UDP socket's `connect` only picks the route, so no packet leaves the machine to learn the
 /// address it would use.
