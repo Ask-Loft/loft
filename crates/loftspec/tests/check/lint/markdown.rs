@@ -107,6 +107,27 @@ fn a_heading_after_the_blank_line_ending_an_html_block_is_reported() {
 }
 
 #[test]
+fn mixed_case_html_end_tags_leave_later_headings_and_breaks_visible() {
+    for tag in ["PRE", "sTyLe", "Script", "textAREA"] {
+        let open = tag.to_ascii_lowercase();
+        let body = format!("<{open}>\n# Hidden\n</{tag}>\n# Real\n***");
+        let all = findings(&with_body(&body));
+        let locations = |rule| {
+            of(&all, rule)
+                .into_iter()
+                .map(|finding| (keys(finding), finding.body_line))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(locations(RuleId::V2001), [(vec![key(3)], Some(4))], "{tag}");
+        assert_eq!(
+            locations(RuleId::V2009),
+            [(vec![key(3)], Some(1)), (vec![key(3)], Some(5))],
+            "{tag}"
+        );
+    }
+}
+
+#[test]
 fn headings_after_a_fence_closed_with_a_tab_are_reported() {
     let document = with_body("~~~\ncode\n~~~\t\n\n# Real\n\nMore\n===");
     let all = findings(&document);

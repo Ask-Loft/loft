@@ -6364,6 +6364,9 @@ links:
     reviewed: 98e008d0721bec926d5c5793c0260a5489f8182b3622f9e7af9c1b8091bc0586
     tests:
       - file: "crates/loftspec/tests/check/lint/markdown.rs"
+        name: "mixed_case_html_end_tags_leave_later_headings_and_breaks_visible"
+        body: f740c368686dfdc70c59f11ccf777edda595d92f31fe46188f2ce79ea984fde9
+      - file: "crates/loftspec/tests/check/lint/markdown.rs"
         name: "headings_after_a_fence_closed_with_a_tab_are_reported"
         body: 12603da40eaba4dab7fd4b58292f014b20c1ec141ff497db018e1d2287ce8743
       - file: "crates/loftspec/tests/check/lint/markdown.rs"
@@ -6714,6 +6717,9 @@ links:
   - node: 01a13a11-78db-72eb-a831-e9d136e5ebb5
     reviewed: c51f43f0698829695915c0f4500e9bb0c001f2cdf5b79299cbe298e27a197de9
     tests:
+      - file: "crates/loftspec/tests/check/lint/markdown.rs"
+        name: "mixed_case_html_end_tags_leave_later_headings_and_breaks_visible"
+        body: f740c368686dfdc70c59f11ccf777edda595d92f31fe46188f2ce79ea984fde9
       - file: "crates/loftspec/tests/check/lint/markdown.rs"
         name: "a_tab_after_a_list_fence_keeps_later_findings_on_their_lines"
         body: 7675ae9d491d3f331934650c550eba21cbb3c41994830c97782388614aa406e1

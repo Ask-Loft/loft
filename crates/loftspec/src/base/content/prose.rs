@@ -167,10 +167,29 @@ pub(crate) fn body_markdown(body: &str, mut visit: impl FnMut(Event<'_>, Range<u
         | Options::ENABLE_FOOTNOTES
         | Options::ENABLE_STRIKETHROUGH
         | Options::ENABLE_TASKLISTS;
-    let input = normalize_fence_tabs(body);
+    let input = parser_input(body);
     for (event, range) in Parser::new_ext(&input, options).into_offset_iter() {
         visit(event, range);
     }
+}
+
+/// The parser matches raw HTML openers case-insensitively but looks for literal
+/// lowercase end tags. Keep all byte offsets intact for both callers.
+fn parser_input(body: &str) -> Cow<'_, str> {
+    let mut input = normalize_fence_tabs(body);
+    for (start, _) in body.match_indices("</") {
+        for tag in ["</pre>", "</style>", "</script>", "</textarea>"] {
+            let range = start..start + tag.len();
+            if let Some(text) = body.get(range.clone())
+                && text != tag
+                && text.eq_ignore_ascii_case(tag)
+            {
+                input.to_mut()[range].make_ascii_lowercase();
+                break;
+            }
+        }
+    }
+    input
 }
 
 /// The parser accepts only spaces after a closing fence. Replace each trailing tab
