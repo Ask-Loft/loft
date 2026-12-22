@@ -32,6 +32,12 @@ use out::format::Format;
 use project::{import_openspec, init, merge_driver, skill};
 use tree::{check, find, fmt, import, reconcile, render, review, status, terms, verify};
 
+// Parallel parsers contend for musl's allocator lock. The C override covers
+// tree-sitter, which makes most of the allocations during parsing.
+#[cfg(target_env = "musl")]
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 fn main() -> ExitCode {
     let args: Vec<std::ffi::OsString> = std::env::args_os().collect();
     let matches = cli::help::command(&args, Path::new(".")).get_matches_from(args);

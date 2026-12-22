@@ -229,7 +229,9 @@ fn the_github_release_carries_an_archive_of_each_platform_s_binary() {
         "merge-multiple: true",
         "for dir in binaries/*/; do",
         "(cd \"$dir\" && zip -q \"$OLDPWD/release/archives/loft-$version-$platform.zip\" loft.exe)",
-        "tar -czf \"release/archives/loft-$version-$platform.tar.gz\" -C \"$dir\" loft",
+        "if [[ $platform == linux-* ]]; then",
+        "notice=(NOTICE)",
+        r#"tar -czf "release/archives/loft-$version-$platform.tar.gz" "${notice[@]}" -C "$dir" loft"#,
         "name: release",
         "path: release",
     ] {

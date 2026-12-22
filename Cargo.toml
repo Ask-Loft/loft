@@ -41,6 +41,7 @@ getrandom = "0.4"
 hmac = "0.12"
 # The page server reads each request it is sent with it; it is already in the lock through ureq.
 httparse = "1.10"
+mimalloc = { version = "=0.1.52", features = ["override"] }
 # Pinned: the language rules read a body's text as this Markdown parser yields it, so a version
 # change can change a finding.
 pulldown-cmark = { version = "=0.13.4", default-features = false }
