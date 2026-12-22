@@ -177,6 +177,18 @@ pub fn reconcile(
     }
 }
 
+impl Trace {
+    /// Each path the reconciler asks [`TestFiles`] to read, once, in first-use order.
+    pub fn test_paths(&self) -> impl Iterator<Item = &str> {
+        let mut seen = HashSet::new();
+        self.links
+            .iter()
+            .flat_map(tests)
+            .map(|test| test.file.as_str())
+            .filter(move |&path| seen.insert(path) && super::found::inside(path))
+    }
+}
+
 /// The tests a link names; none for a link with `unverified`.
 fn tests(link: &Link) -> &[Test] {
     match &link.evidence {

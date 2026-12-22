@@ -11041,6 +11041,9 @@ links:
     reviewed: b74a57600b5862f2d32d3e1d45f1e6fbdc439fc2d62043cad211d3e4bc82daf6
     tests:
       - file: "crates/loftspec/tests/check/trace/located.rs"
+        name: "the_trace_lists_exactly_the_paths_the_reconciler_reads"
+        body: 1ef31431bbeae0cb040ad0c7a9f5482538b60c2b681a63a32814d10c75fc58bc
+      - file: "crates/loftspec/tests/check/trace/located.rs"
         name: "a_path_that_steps_up_and_back_inside_the_project_is_inside_it"
         body: 483990679abb233f31e6ef31b6a600f53e4db0ec16d5298a361c734b9e0c9c4b
       - file: "crates/loftspec/tests/check/trace/findings.rs"

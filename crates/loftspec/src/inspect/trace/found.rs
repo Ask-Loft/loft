@@ -291,7 +291,7 @@ fn cut_short<'a>(parsed: &'a ParsedFile, test: &LocatedTest) -> Option<&'a Parse
 
 /// Whether `path` names a file under the directory that holds `spec/`: relative, and never
 /// stepping up out of it, though it may step up and back down inside it.
-fn inside(path: &str) -> bool {
+pub(super) fn inside(path: &str) -> bool {
     let mut depth = 0_usize;
     Path::new(path).components().all(|part| match part {
         Component::Normal(_) => {
