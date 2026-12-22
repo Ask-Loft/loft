@@ -16,7 +16,7 @@ import { assemblyHead } from '../../../yard-page/assembly/head/head.js';
 import { change } from '../../../yard-page/answers/question-form.js';
 import { logView } from '../../../yard-page/activity/log.js';
 import { repaint } from '../../../yard-page/drawing/repaint.js';
-import { sidebar } from '../../../yard-page/shell/trees.js';
+import { drawSidebar, sidebar } from '../../../yard-page/shell/trees.js';
 import { tick } from '../../../yard-page/shell/repositories.js';
 import { NODES, T, atQa, delivered, drawing, view } from '../assembly/delivered.js';
 import { block, log, open, stage } from '../fixtures.js';
@@ -292,22 +292,33 @@ test('in the sidebar, only the Yard Log that changed is drawn anew, and the carr
   assert.match(part('.inherited-logs').textContent, /Old work, renamed/);
 });
 
+/** When the running Yard Log of `showRunning` was started. */
+const START = Date.parse('2026-01-05T12:00:00Z');
+
+/** Draws the sidebar of `listing(waiting)` with its first Yard Log running. */
+function showRunning(waiting) {
+  const shown = listing(waiting);
+  Object.assign(shown.repositories[0].trees[0].logs[0], { running: true, openedAt: new Date(START).toISOString() });
+  drawSidebar(page, shown, null, false, { onToggle() {} });
+}
+
 test('in the sidebar, a running Yard Log whose time alone has grown stays in place as another one changes, and its time grows on where it stands', (t) => {
-  const start = Date.parse('2026-01-05T12:00:00Z');
-  let now = start + 12_000;
+  let now = START + 12_000;
   t.mock.method(Date, 'now', () => now);
-  const show = (/** @type {number} */ waiting) => {
-    const shown = listing(waiting);
-    Object.assign(shown.repositories[0].trees[0].logs[0], { running: true, openedAt: new Date(start).toISOString() });
-    repaint(page, ...sidebar(shown, null, false, { onToggle() {} }));
-  };
-  show(0);
-  const time = () => part('.is-running .total');
-  const words = time().firstChild;
-  assert.equal(time().textContent, '12 s');
+  showRunning(0);
+  const time = part('.is-running [data-start]');
+  const words = time.firstChild;
+  assert.equal(time.textContent, '12 s');
   now += 1000;
-  assert.deepEqual(stays(at({ running: '.logs > .is-running', changed: '.logs > li:not(.is-running)' }), () => show(2)), { running: true, changed: false });
-  tick(page, now);
-  assert.equal(time().textContent, '13 s');
-  assert.ok(time().firstChild === words, 'the time is told in the very text it was');
+  assert.deepEqual(stays(at({ running: '.logs > .is-running', changed: '.logs > li:not(.is-running)' }), () => showRunning(2)), { running: true, changed: false });
+  assert.equal(time.textContent, '13 s', 'the change brings the time up to now');
+  tick(page, now + 1000);
+  assert.equal(time.textContent, '14 s');
+  assert.ok(time.firstChild === words, 'the time is told in the very text it was');
+});
+
+test('in the sidebar, a running Yard Log is drawn anew once its total says something else than the time that passed', () => {
+  showRunning(0);
+  part('.is-running .total').title = 'As it was said before';
+  assert.deepEqual(stays(at({ running: '.logs > .is-running' }), () => showRunning(0)), { running: false });
 });

@@ -38936,7 +38936,10 @@ links:
         body: 02159a21f5c6991d125365fa3bcb4f6398a1d9c36509ce524858e79fc806cb2f
       - file: "crates/loft-cli/yard-page-tests/unit/shell/repaint.test.js"
         name: "in the sidebar, a running Yard Log whose time alone has grown stays in place as another one changes, and its time grows on where it stands"
-        body: 1501157c50feb204194b1271c2599a14242aeee4fc2680e9e0e0a42de014077c
+        body: 5104544134e3efc4deb659c7f1887dc0f3f3f789aff31bd24803fe36366d6b20
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repositories.test.js"
+        name: "the time of a running Yard Log that holds no text is told all the same as time passes"
+        body: 7f06f2be0692b0a734a4d42332fac1d98653eec04422ff05b514c45c6b8e0e8d
   - node: 01a27981-1093-74cb-9895-9392e9377e91
     reviewed: 4557381042d5bb721374eeb375b8b93ac01dd9bb1bb515682bf8621685105416
     tests:
@@ -39503,7 +39506,10 @@ links:
         body: 2f101b5653fcd253bbe426a15bb3e1b79f6addddeb9bb12cfb6801a99427c9c1
       - file: "crates/loft-cli/yard-page-tests/unit/shell/repaint.test.js"
         name: "in the sidebar, a running Yard Log whose time alone has grown stays in place as another one changes, and its time grows on where it stands"
-        body: 1501157c50feb204194b1271c2599a14242aeee4fc2680e9e0e0a42de014077c
+        body: 5104544134e3efc4deb659c7f1887dc0f3f3f789aff31bd24803fe36366d6b20
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repaint.test.js"
+        name: "in the sidebar, a running Yard Log is drawn anew once its total says something else than the time that passed"
+        body: c1dc93f60cc2247d8b525619ca19db1485550ae012c4cb731cf56813a66b0e10
   - node: 01a27d9e-cdc2-7008-a801-bac1bdda787d
     reviewed: e9fdad34c7b873c9e3852eaaf740d6cf0168cb9e75942eabb7cfaf6054ed4137
     tests:

@@ -120,6 +120,13 @@ test('the time of a running Yard Log grows to now where it stands, and that of o
   assert.deepEqual([...list.querySelectorAll('.total')], times, 'the times stand where they did');
 });
 
+test('the time of a running Yard Log that holds no text is told all the same as time passes', () => {
+  const list = listOf([repository('/work/shelf', [], [plain('run', at(5, 11), { running: true })])]);
+  list.querySelector('.total [data-start]').replaceChildren();
+  tick(list, NOW);
+  assert.equal(list.querySelector('.total').textContent, '1 h');
+});
+
 test('a total time of a day or more is given in days and hours', () => {
   const list = listOf([
     repository('/work/shelf', [], [
