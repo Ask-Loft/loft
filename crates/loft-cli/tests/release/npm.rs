@@ -57,6 +57,21 @@ fn each_platform_package_declares_its_platform_and_holds_its_binary() {
 }
 
 #[test]
+fn every_package_holds_the_license_and_the_notices() {
+    let scratch = Scratch::empty();
+    let out = assembled();
+    let platforms = PLATFORMS.map(|platform| format!("loft-{platform}"));
+    for name in platforms.iter().map(String::as_str).chain(["loft"]) {
+        let dir = unpacked(&scratch, &out, name);
+        for file in ["LICENSE", "NOTICE"] {
+            let packed = fs::read_to_string(dir.join(file)).unwrap_or_default();
+            let ours = fs::read_to_string(workspace().join(file)).unwrap();
+            assert!(!ours.is_empty() && packed == ours, "{name}: {file}");
+        }
+    }
+}
+
+#[test]
 fn the_launcher_runs_the_binary_with_its_arguments_streams_and_exit_code() {
     let scratch = Scratch::empty();
     let project = project(&scratch, true);
