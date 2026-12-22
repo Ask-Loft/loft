@@ -56,9 +56,8 @@ fn prefetch(
     workers: usize,
     locate: &(impl Fn(&str, &str) -> Option<ParsedFile> + Sync),
 ) -> HashMap<String, Cached> {
-    let mut cache = HashMap::new();
     if workers <= 1 {
-        return cache;
+        return HashMap::new();
     }
     let next = AtomicUsize::new(0);
     let work = || {
@@ -77,24 +76,32 @@ fn prefetch(
         results
     };
     thread::scope(|scope| {
-        let mut handles = Vec::new();
-        for _ in 1..workers {
+        let starts = (1..workers).map(|_| {
             // Canonical token traversal and script modifier chains recurse with syntax depth.
-            let builder = thread::Builder::new().stack_size(8 * 1024 * 1024);
-            let Ok(handle) = builder.spawn_scoped(scope, work) else {
-                break; // The caller and any workers already started drain the same queue.
-            };
-            handles.push(handle);
-        }
-        cache.extend(work());
-        for handle in handles {
-            cache.extend(
-                handle
-                    .join()
-                    .unwrap_or_else(|panic| std::panic::resume_unwind(panic)),
-            );
-        }
-    });
+            thread::Builder::new()
+                .stack_size(8 * 1024 * 1024)
+                .spawn_scoped(scope, work)
+        });
+        collect(starts, work)
+    })
+}
+
+type Batch = Vec<(String, Cached)>;
+
+fn collect<'scope>(
+    starts: impl Iterator<Item = std::io::Result<thread::ScopedJoinHandle<'scope, Batch>>>,
+    work: impl FnOnce() -> Batch,
+) -> HashMap<String, Cached> {
+    // On a failed start the caller and any workers already started drain the same queue.
+    let handles: Vec<_> = starts.map_while(Result::ok).collect();
+    let mut cache = HashMap::from_iter(work());
+    for handle in handles {
+        cache.extend(
+            handle
+                .join()
+                .unwrap_or_else(|panic| std::panic::resume_unwind(panic)),
+        );
+    }
     cache
 }
 
@@ -113,5 +120,36 @@ impl<F: TestFiles, L: Fn(&str, &str) -> Option<ParsedFile>> TestFiles for Parsed
             cache.insert(path.to_owned(), Cached { source, parsed });
         }
         cache[path].parsed.clone()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_failed_start_leaves_the_rust_file_to_the_caller() {
+        let starts = std::iter::once(Err(std::io::Error::other("no thread available")));
+        let cache = collect(starts, || {
+            let text = "fn first() {}";
+            let entry = Cached {
+                source: Sha256::digest(text).into(),
+                parsed: locate("suite.rs", text),
+            };
+            vec![("suite.rs".to_owned(), entry)]
+        });
+        assert_eq!(
+            cache["suite.rs"].parsed.as_ref().unwrap().tests[0].name,
+            "first"
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "locator panicked")]
+    fn a_worker_panic_reaches_the_caller() {
+        thread::scope(|scope| {
+            let worker = scope.spawn(|| panic!("locator panicked"));
+            collect(std::iter::once(Ok(worker)), Vec::new);
+        });
     }
 }

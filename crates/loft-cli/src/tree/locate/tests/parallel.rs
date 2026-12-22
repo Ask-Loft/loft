@@ -119,6 +119,22 @@ fn parallel_parsing_keeps_findings_in_order_and_parses_each_source_once() {
 }
 
 #[test]
+fn a_single_rust_file_is_parsed_only_when_asked_for() {
+    struct NoPrefetch;
+    impl TestFiles for NoPrefetch {
+        fn read(&self, path: &str) -> TestFile {
+            panic!("unexpected prefetch of {path}");
+        }
+    }
+
+    let mut trace = mixed();
+    trace.links.remove(0);
+    let files = with_workers(NoPrefetch, &trace, 4, locate);
+    let parsed = files.tests("suite.rs", "fn first() {}").unwrap();
+    assert_eq!(parsed.tests[0].name, "first");
+}
+
+#[test]
 fn a_rust_file_changed_after_parsing_is_located_from_its_new_text() {
     let files = with_workers(Files, &mixed(), 2, locate);
     let source = "fn changed() {}";
