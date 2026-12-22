@@ -168,15 +168,10 @@ pub(crate) fn body_markdown(body: &str, mut visit: impl FnMut(Event<'_>, usize))
 /// tags.
 fn parser_input(body: &str) -> Cow<'_, str> {
     let mut input = normalize_fence_tabs(body);
-    for (at, control) in body.match_indices(['\r', '\x0b', '\x0c']) {
-        let replacement = match control {
-            "\r" if body.as_bytes().get(at + 1) == Some(&b'\n') => continue,
-            "\r" => "\n",
-            // The parser accepts vertical tab and form feed as spaces in heading
-            // markers. Use a nonspace control so the line can still be paragraph text.
-            _ => "\x01",
-        };
-        input.to_mut().replace_range(at..=at, replacement);
+    for (at, _) in body.match_indices('\r') {
+        if body.as_bytes().get(at + 1) != Some(&b'\n') {
+            input.to_mut().replace_range(at..=at, "\n");
+        }
     }
     for (start, _) in body.match_indices("</") {
         for tag in ["</pre>", "</style>", "</script>", "</textarea>"] {
