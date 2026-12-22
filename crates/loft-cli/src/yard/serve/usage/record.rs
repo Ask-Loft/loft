@@ -102,13 +102,16 @@ pub fn record(
     }
 }
 
-/// An old server can be recognized without sending a control token.
+/// Verify every registered instance, even one running an older release. A legacy
+/// server can only report its public version. Another listener of that same old
+/// version can cause a restart refusal until the lock is free, but receives no data.
 fn answers(home: &Home, running: &Running) -> bool {
-    if super::super::discovery::against_ours(&running.version).is_lt() {
-        crate::machine::yard_connection::LocalServer::answers_version(running.port).is_ok()
-    } else {
-        post::healthy(home, running, Duration::from_secs(1))
+    if running.instance.is_some() {
+        return post::healthy(home, running, Duration::from_secs(1));
     }
+    super::super::discovery::against_ours(&running.version).is_lt()
+        && crate::machine::yard_connection::LocalServer::reported_version(running.port)
+            .is_ok_and(|version| version == running.version)
 }
 
 /// The answer of the page server that runs to `events`; none where the post never reached it.

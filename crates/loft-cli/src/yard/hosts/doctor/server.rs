@@ -176,7 +176,7 @@ fn probe(report: &mut Report, home: &Home, running: &page::Running) {
     let port = running.port;
     let legacy = running.instance.is_none();
     let result = if legacy {
-        LocalServer::answers_version(port)
+        LocalServer::reported_version(port).map(drop)
     } else {
         page::post::probe(home, running, PROBE).map(drop)
     };

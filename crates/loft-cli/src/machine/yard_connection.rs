@@ -71,11 +71,13 @@ impl LocalServer {
 
     /// Legacy servers cannot authenticate. Their public version response is evidence
     /// only for refusing incompatible writes, never permission to post.
-    pub fn answers_version(port: u16) -> Result<(), ProbeFailure> {
+    pub fn reported_version(port: u16) -> Result<String, ProbeFailure> {
         let value = Self::connect(port, "", Duration::from_secs(1))?
             .fetch("/api/version", "Connection: close")?;
-        (value["loft"].is_string() && value["protocol"].is_number())
-            .then_some(())
+        value["loft"]
+            .as_str()
+            .filter(|_| value["protocol"].is_number())
+            .map(str::to_owned)
             .ok_or(ProbeFailure::Mismatch)
     }
 
