@@ -7,7 +7,7 @@ use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::process::{Child, Output};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use hmac::{Hmac, Mac};
 use serde_json::{Value, json};
@@ -124,6 +124,7 @@ fn a_recorder_waits_out_the_lock_after_the_page_server_stops_listening() {
     let home = yard.scratch.home().join(".yard");
     assert!(home.join("server.json").is_file());
     let held = loft_ports::lock::lock(&home.join("server.lock")).unwrap();
+    assert!(!assert_lock_timeout(&yard).contains("loft yard serve"));
     records_after_release(&yard, held);
 }
 
@@ -140,6 +141,7 @@ fn a_recorder_waits_when_nothing_listens_on_a_legacy_servers_port() {
     )
     .unwrap();
     let held = loft_ports::lock::lock(&yard.scratch.home().join(".yard/server.lock")).unwrap();
+    assert!(assert_lock_timeout(&yard).contains("loft yard serve"));
     records_after_release(&yard, held);
 }
 
@@ -262,17 +264,25 @@ impl Listener<'_> {
         fs::write(home.join("server.json"), named.to_string()).unwrap();
         fs::write(home.join("token"), TOKEN).unwrap();
         let run = run_of("r1", &[request("e1", "m", &counts(3, 0, 0, 1))]);
+        let started = Instant::now();
         let mut child = yard.spawn_with(
             &["usage", "--input", &input(yard, &run)],
             &[("LOFT_CLOCK", "passing")],
         );
         assert!(self.probe(&socket, &mut child, || {}));
-        if registered != self.version || instance != self.instance {
+        let matches = registered == self.version && instance == self.instance;
+        if !matches {
             assert!(self.probe(&socket, &mut child, || drop(held)));
         }
-        // A probe that expired while this test was descheduled can have a retry
-        // queued already. Inspect every connection, including after child exit.
-        while self.probe(&socket, &mut child, || {}) {}
+        // The first valid answer must suffice unless the probe could have
+        // expired while the fixture was descheduled. Inspect queued retries too.
+        let could_expire = started.elapsed() >= Duration::from_secs(1);
+        while self.probe(&socket, &mut child, || {}) {
+            assert!(
+                !matches || could_expire,
+                "probed a verified older server again"
+            );
+        }
         child.wait_with_output().unwrap()
     }
 
