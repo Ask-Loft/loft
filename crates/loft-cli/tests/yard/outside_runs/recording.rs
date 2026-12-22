@@ -146,15 +146,40 @@ fn wait_out_lock(yard: &Yard) {
     assert_eq!(result["counted"], 1);
 }
 
-fn assert_lock_timeout(yard: &Yard) {
+#[test]
+fn a_timeout_without_a_token_suggests_a_restart_only_for_an_older_registration() {
+    for version in [CURRENT, OLD] {
+        let yard = reviewing();
+        let home = yard.scratch.home().join(".yard");
+        let held = loft_ports::lock::lock(&home.join("server.lock")).unwrap();
+        let other = TcpListener::bind("127.0.0.1:0").unwrap();
+        other.set_nonblocking(true).unwrap();
+        let port = other.local_addr().unwrap().port();
+        let named = json!({"port": port, "version": version, "instance": "registered"});
+        fs::write(home.join("server.json"), named.to_string()).unwrap();
+        assert!(!home.join("token").exists());
+        let message = assert_lock_timeout(&yard);
+        assert_eq!(
+            message.contains("loft yard serve"),
+            version == OLD,
+            "{message}"
+        );
+        assert_eq!(
+            other.accept().unwrap_err().kind(),
+            io::ErrorKind::WouldBlock
+        );
+        drop(held);
+    }
+}
+
+fn assert_lock_timeout(yard: &Yard) -> String {
     let run = run_of("r1", &[request("e1", "m", &counts(3, 0, 0, 1))]);
     let (output, result) = usage_under(yard, &run, &[("LOFT_CLOCK", "passing")]);
     assert_eq!(output.status.code(), Some(1), "{result}");
     assert_eq!(result["errors"][0]["kind"], "page-server", "{result}");
-    assert!(
-        result["errors"].to_string().contains("lock is held"),
-        "{result}"
-    );
+    let message = result["errors"][0]["message"].as_str().unwrap();
+    assert!(message.contains("lock is held"), "{result}");
+    message.to_owned()
 }
 
 /// Records `e1` with one count, then `e1` again with another, which the page server rejects

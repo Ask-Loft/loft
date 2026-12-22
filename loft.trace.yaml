@@ -45273,6 +45273,9 @@ links:
       - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
         name: "a_recorder_that_cannot_take_the_lock_within_ten_seconds_says_it_is_held"
         body: 332df42c8eae4912bc78052d7e34204c1812d8c80d7583f946f0f9e965c486c5
+      - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
+        name: "a_timeout_without_a_token_suggests_a_restart_only_for_an_older_registration"
+        body: bf12dc3714fc2a9a2fabdbdcdad38b99a24c48f13d56e0aa393559b28b088e30
   - node: 01a23c7a-c87a-73c9-8025-1f0d64396c7d
     reviewed: 293a3279a155cd3ec71b1a79606fca3514e4f629261b00eee993c77fdd465b20
     tests:

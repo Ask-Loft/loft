@@ -9,6 +9,8 @@ use loft_ports::clock::Clock as _;
 use serde_json::{Value, json};
 use yardlog_store::home::Home;
 
+use super::super::discovery::against_ours;
+use super::RESTART;
 use super::document::Run;
 use crate::yard::failure::{self, Failure};
 use crate::yard::page::post::{self, Delivery};
@@ -92,14 +94,28 @@ pub fn record(
             Err(_) => {}
         }
         if clock.elapsed().saturating_sub(began) >= WAIT {
-            return Err(Failure::one(
-                "page-server",
-                "the page server's lock is held, and no page server took the requests within \
-                 ten seconds",
-            ));
+            return Err(lock_timeout(home));
         }
         clock.wait(STEP);
     }
+}
+
+fn lock_timeout(home: &Home) -> Failure {
+    let message = "the page server's lock is held, and no page server took the requests within \
+                   ten seconds";
+    // The registration may have changed during the last probe. It can suggest
+    // a remedy even when the server could not prove its identity.
+    if page::running(home)
+        .ok()
+        .flatten()
+        .is_some_and(|server| against_ours(&server.version).is_lt())
+    {
+        return Failure::one(
+            "page-server",
+            format!("{message}. If the older page server is still running, {RESTART}"),
+        );
+    }
+    Failure::one("page-server", message)
 }
 
 /// Verify every registered instance, even one running an older release. A legacy
@@ -109,7 +125,7 @@ fn answers(home: &Home, running: &Running) -> bool {
     if running.instance.is_some() {
         return post::healthy(home, running, Duration::from_secs(1));
     }
-    super::super::discovery::against_ours(&running.version).is_lt()
+    against_ours(&running.version).is_lt()
         && crate::machine::yard_connection::LocalServer::reported_version(running.port)
             .is_ok_and(|version| version == running.version)
 }
@@ -154,7 +170,7 @@ pub struct Kept {
 pub fn kept(answer: &Value, events: &[Value]) -> Result<Kept, Value> {
     let unusable = |problem: &str| {
         let message = format!(
-            "the page server's answer {problem}: restart it with this `loft` (`loft yard serve`) \
+            "the page server's answer {problem}: {RESTART} \
              and run the command again, which counts nothing twice"
         );
         failure::error("page-server", &message)
