@@ -64,7 +64,7 @@ pub fn run(root: &Path, options: &Options<'_>, as_json: bool) -> Finished {
         Ok(read) => read,
         Err(stop) => return stop.exit(SCHEMA, as_json),
     };
-    let files = parsed(opened.store.test_files(), &read.trace);
+    let files = read.parsed_files();
     let Accepted {
         keys: accepted,
         recorded,
@@ -139,7 +139,11 @@ impl<'a> Read<'a> {
 
     /// The trace file reconciled with the tree and the files that hold the tests.
     pub fn reconciled(&self) -> Reconciled {
-        self.reconciled_with(&parsed(self.store.test_files(), &self.trace))
+        self.reconciled_with(&self.parsed_files())
+    }
+
+    fn parsed_files(&self) -> impl TestFiles + use<> {
+        parsed(self.store.test_files(), &self.trace)
     }
 
     /// The trace file reconciled with the tree and the tests `files` hold.
