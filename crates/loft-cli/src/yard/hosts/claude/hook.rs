@@ -145,7 +145,7 @@ impl Hook {
             "PreToolUse" => {
                 let work =
                     provider::work(tool.name(), &self.raw["tool_input"], &self.scene.real_dir());
-                refused = acting::refusal(&work, &self.agent());
+                refused = acting::refusal(&work, &self.scene);
                 Moment::ToolStart(tool, work)
             }
             "PostToolUse" => Moment::ToolEnd(tool, ended(false)),

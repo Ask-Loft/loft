@@ -5,9 +5,11 @@
 //! leave a refusal standing.
 
 use std::fs;
+use std::hash::{DefaultHasher, Hash as _, Hasher as _};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use loft_ports::lock;
 use loft_ports::sync::{create_if_absent, remove_if_present, replace_synced};
 use serde_json::{Value, json};
 use yardlog::Agent;
@@ -44,6 +46,19 @@ const JOIN_WITHIN: Duration = Duration::from_secs(3);
 
 /// The lock under which one hook of the session at a time posts, in the session's directory.
 const POSTING: &str = "posting.lock";
+
+/// How many locks the shell calls of a session share, so that two calls seldom wait for each other.
+const STARTING: u64 = 16;
+
+/// The lock, in the session's directory, under which the shell call `call` is judged and its runs of
+/// declared checks start. A client may tell two hooks of one call at once: the second finds what the
+/// first kept. It is taken before Yard Log's lock and the state's, never under either, and waited for
+/// as long as Yard Log is, since whoever holds it waits for that alone.
+fn starting_lock(call: &str) -> String {
+    let mut hasher = DefaultHasher::new();
+    call.hash(&mut hasher);
+    format!("starting-{}.lock", hasher.finish() % STARTING)
+}
 
 /// The file that says, in a session's directory, that its main agent no longer works where the
 /// state names: its conversation ended or is another agent's now, or it left for a tree that does
@@ -251,6 +266,13 @@ impl Session {
         mut seen: State,
         until: Duration,
     ) -> Result<Taken, Failure> {
+        let starting = hook.starts_shell().zip(self.dir.as_ref());
+        let starting =
+            starting.and_then(|(call, dir)| lock::lock(&dir.join(starting_lock(call))).ok());
+        if starting.is_some() {
+            // Another hook of the very call may have started its runs meanwhile.
+            seen = self.read();
+        }
         // The Terminal UI names a turn as it starts and ends alone.
         let under_way = seen.under_way().filter(|_| hook.event != Event::Prompt);
         let turn = hook.turn.or(under_way).map(str::to_owned);

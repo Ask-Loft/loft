@@ -5,19 +5,17 @@
 //! hook is told which agent runs the call, so it refuses the command and gives the arguments that
 //! name that agent, however strictly the repository has the guards act.
 
-use yardlog::Agent;
+use crate::yard::hosts::translator::{Scene, Work, acts_for_another};
 
-use crate::yard::hosts::translator::{Work, acts_for_another};
-
-/// Why the call of `runner` that sets out to do `work` is refused, where a `loft yard` command of it
-/// acts for another agent of the session than `runner`.
-pub fn refusal(work: &Work, runner: &Agent) -> Option<String> {
-    let other = acts_for_another(work, runner)?;
+/// Why the call that sets out to do `work` in `scene` is refused, where a `loft yard` command of it
+/// acts for another agent of the session than the one that runs it.
+pub fn refusal(work: &Work, scene: &Scene) -> Option<String> {
+    let other = acts_for_another(work, scene)?;
     let whom = match &other.agent {
         Some(id) => format!("the agent `{id}`"),
         None => "the session's main agent".to_owned(),
     };
-    let remedy = match &runner.subagent {
+    let remedy = match &scene.caller().subagent {
         Some(sub) => format!(
             "Run it again with `--agent {} --agent-type {}`, which name you as Claude Code does: Yard Log counts your tokens toward a task by that id.",
             sub.id,

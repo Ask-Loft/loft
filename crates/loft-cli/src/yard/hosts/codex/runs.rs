@@ -5,11 +5,11 @@
 
 use serde_json::Value;
 
-use crate::yard::hosts::translator::Ended;
+use crate::yard::hosts::translator::{Code, Ended};
 
 /// How a call ended that Codex answers with `response`, a `shell` call or another.
 pub fn ended(response: &Value, shell: bool) -> Ended {
-    let exit = response["exit_code"].as_i64();
+    let exit = Code::of(response).plain();
     Ended {
         failed: exit
             .map(|code| code != 0)

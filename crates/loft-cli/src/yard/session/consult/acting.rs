@@ -1,6 +1,6 @@
 //! Whom the `loft yard` commands of a shell call act for: the host, the session and the subagent
 //! that each names as the agent that runs it, with the program and the arguments it takes from
-//! shell variables set earlier in the same call. Where the words do not tell, the command is left
+//! shell variables that its host sets or that are set earlier in the same call. Where the words do not tell, the command is left
 //! out: nothing is guessed. Pure: no command is run and no file is read.
 
 use std::collections::HashMap;
@@ -52,31 +52,40 @@ pub struct ActsFor {
 }
 
 /// Whom each of the simple commands that runs a writing `loft yard` command acts for, in the
-/// order they run.
-pub fn acts_for(commands: &[Vec<Word>]) -> Vec<ActsFor> {
-    let mut variables = HashMap::new();
+/// order they run, in a shell whose host `set` a variable, by its name and value, or none.
+pub fn acts_for(commands: &[Vec<Word>], set: Option<(&str, &str)>) -> Vec<ActsFor> {
+    let set = set.map(|(name, value)| (name.to_owned(), value.to_owned()));
+    let mut variables: HashMap<_, _> = set.into_iter().collect();
     let mut found = Vec::new();
     for words in commands {
-        match set(words) {
-            Some(values) => variables.extend(values),
-            None => found.extend(read(&told(words, &variables))),
+        if let Some(values) = assigned(words, &variables) {
+            variables.extend(values);
+            continue;
+        }
+        match &words[..] {
+            [first, unset @ ..] if first.text == "unset" => {
+                variables.retain(|name, _| unset.iter().all(|word| word.text != *name));
+            }
+            words => found.extend(read(&told(words, &variables))),
         }
     }
     found
 }
 
 /// The variables a simple command sets, where it does nothing else: `NAME=value`, quoted or not,
-/// and `export NAME=value`.
-fn set(words: &[Word]) -> Option<Vec<(String, String)>> {
+/// and `export NAME=value`. One set to another variable alone takes what that one holds.
+fn assigned(words: &[Word], variables: &HashMap<String, String>) -> Option<Vec<(String, String)>> {
     let words = match words.split_first() {
         Some((first, rest)) if first.text == "export" => rest,
         _ => words,
     };
-    words
-        .iter()
-        .map(|word| assignment(&word.text))
-        .map(|set| set.map(|(name, value)| (name.to_owned(), value.to_owned())))
-        .collect()
+    let set = words.iter().map(|word| {
+        let (name, value) = assignment(&word.text)?;
+        let named = variable(value).filter(|_| !word.literal);
+        let held = named.and_then(|named| named.held(variables));
+        Some((name.to_owned(), held.unwrap_or(value).to_owned()))
+    });
+    set.collect()
 }
 
 /// The program and the arguments of a simple command, past the shell's own words and the
@@ -87,39 +96,67 @@ fn told(words: &[Word], variables: &HashMap<String, String>) -> Vec<Told> {
         .skip_while(|word| BEFORE_COMMANDS.contains(&word.text.as_str()))
         .skip_while(|word| assignment(&word.text).is_some())
         .enumerate()
-        .flat_map(|(at, word)| put_in(&word.text, at == 0, variables))
+        .flat_map(|(at, word)| put_in(word, at == 0, variables))
         .collect()
 }
 
-/// The words that `text` stands for. A variable that holds the program or options is split at its
+/// The words that `word` stands for. A variable that holds the program or options is split at its
 /// spaces, as a shell splits it; any other is one value.
-fn put_in(text: &str, program: bool, variables: &HashMap<String, String>) -> Vec<Told> {
-    let held = |name: &str| variables.get(name).filter(|value| is_plain(value));
-    if let Some(name) = variable(text) {
-        return match held(name) {
+fn put_in(word: &Word, program: bool, variables: &HashMap<String, String>) -> Vec<Told> {
+    let text = word.text.as_str();
+    if word.literal {
+        return vec![None];
+    }
+    if let Some(named) = variable(text) {
+        return match named.held(variables) {
             Some(value) if program || value.starts_with('-') => value
                 .split_whitespace()
                 .map(|part| Some(part.to_owned()))
                 .collect(),
-            value => vec![value.cloned()],
+            value => vec![value.map(str::to_owned)],
         };
     }
     if let Some((option, value)) = text.split_once('=')
         && option.starts_with("--")
-        && let Some(name) = variable(value)
+        && let Some(named) = variable(value)
     {
-        return vec![held(name).map(|value| format!("{option}={value}"))];
+        let value = named.held(variables);
+        return vec![value.map(|value| format!("{option}={value}"))];
     }
     vec![is_plain(text).then(|| text.to_owned())]
 }
 
-/// The name of the variable that `word` is alone: `$NAME`, `${NAME}`, or zsh's `${=NAME}`, which
-/// splits its value.
-fn variable(word: &str) -> Option<&str> {
-    variable_name(word).or_else(|| {
-        let name = word.strip_prefix("${=")?.strip_suffix('}')?;
-        is_name(name).then_some(name)
-    })
+/// A variable that a word is alone.
+struct Named<'a> {
+    name: &'a str,
+    /// Whether the shell puts in what it holds only where it holds something, as `${NAME:?}`.
+    checked: bool,
+}
+
+impl Named<'_> {
+    /// What the variable holds, where `variables` tells it and the shell puts it in.
+    fn held<'a>(&self, variables: &'a HashMap<String, String>) -> Option<&'a str> {
+        let value = variables.get(self.name)?;
+        (is_plain(value) && !(self.checked && value.is_empty())).then_some(value)
+    }
+}
+
+/// The variable that `word` is alone: `$NAME`, `${NAME}`, zsh's `${=NAME}`, which splits its value,
+/// or one the shell stops at where it is not set, `${NAME:?}` or `${NAME?}`, with a message or none.
+fn variable(word: &str) -> Option<Named<'_>> {
+    if let Some(name) = variable_name(word) {
+        let checked = false;
+        return Some(Named { name, checked });
+    }
+    let braced = word.strip_prefix("${")?.strip_suffix('}')?;
+    let (name, checked) = match (braced.strip_prefix('='), braced.split_once('?')) {
+        (Some(name), _) => (name, false),
+        (None, Some((name, message))) if !message.contains('}') => {
+            (name.strip_suffix(':').unwrap_or(name), true)
+        }
+        _ => return None,
+    };
+    is_name(name).then_some(Named { name, checked })
 }
 
 /// Whether a shell takes `text` as it stands, with nothing to put in.

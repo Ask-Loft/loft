@@ -13,7 +13,7 @@ use super::event::Event;
 use super::fields::{Fields, Result, id};
 use super::place::{self, Where};
 use super::{AGENTS_WINDOW, TERMINAL};
-use crate::yard::hosts::translator::Provider;
+use crate::yard::hosts::translator::{Provider, Work};
 
 /// The most characters an event's name holds.
 const NAME: usize = 64;
@@ -105,6 +105,14 @@ impl Hook<'_> {
     pub fn places_main_agent(&self) -> bool {
         let moves = matches!(self.event, Event::SessionStart | Event::Prompt);
         moves && self.named == Named::Main
+    }
+
+    /// The shell call that the hook comes before, by its id, which may start runs of checks.
+    pub fn starts_shell(&self) -> Option<&str> {
+        let call = self.call.as_ref()?;
+        let begins = self.event == Event::Tool(Moved::Begins);
+        let shell = begins && matches!(call.work, Work::Shell { .. });
+        call.tool.call().filter(|_| shell)
     }
 
     /// Whether the hook tells of the end of a turn or a session of the main agent.

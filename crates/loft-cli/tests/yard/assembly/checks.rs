@@ -10,7 +10,7 @@ use super::building as at_build;
 use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::claude::{hook, input};
-use crate::common::yard::events::{described, log, post};
+use crate::common::yard::events::{described, log, merged, post};
 use crate::common::yard::{EPOCH_TEXT, Yard, block, document};
 use crate::yard::codex;
 
@@ -18,7 +18,7 @@ use crate::yard::codex;
 const CHECK: &str = "cargo nextest run";
 
 /// An Assembly at Build, its stage `build` active for session `s1` and declaring [`CHECK`].
-fn building() -> Yard {
+pub fn building() -> Yard {
     let yard = at_build(Yard::with_spec());
     let declared = json!([{"id": "build", "kind": "stage", "title": "build", "status": "active",
                            "checks": [CHECK]}]);
@@ -58,7 +58,7 @@ fn heard_now(yard: &Yard) {
 }
 
 /// The runs of the stage `build`, as session `s1`'s read gives them.
-fn runs(yard: &Yard) -> Vec<Value> {
+pub fn runs(yard: &Yard) -> Vec<Value> {
     block(&yard.read("s1", &[]), "build")["runs"]
         .as_array()
         .cloned()
@@ -189,12 +189,20 @@ fn ending_a_run_that_ended_already_is_refused_and_changes_nothing() {
 
 /// A Claude Code hook `event` of session `s1`'s main agent for its shell call `call` running
 /// `command`.
-fn shell_call(yard: &Yard, event: &str, call: &str, command: &str) -> Value {
+pub fn shell_call(yard: &Yard, event: &str, call: &str, command: &str) -> Value {
     let mut hooked = input(yard, event, "s1");
     hooked["tool_name"] = json!("Bash");
     hooked["tool_use_id"] = json!(call);
     hooked["tool_input"] = json!({"command": command});
+    if event == "PostToolUse" {
+        hooked["tool_response"] = clean();
+    }
     hooked
+}
+
+/// Claude Code's result of a shell command that ran to its end with no error.
+fn clean() -> Value {
+    json!({"stdout": "", "stderr": "", "interrupted": false, "isImage": false})
 }
 
 #[test]
@@ -247,12 +255,64 @@ fn a_run_claude_code_goes_on_with_in_the_background_has_no_end_as_its_call_ends(
     // The person sent this one to the background while it ran.
     hook(&yard, &shell_call(&yard, "PreToolUse", "c2", CHECK), None);
     let mut sent = shell_call(&yard, "PostToolUse", "c2", CHECK);
-    sent["tool_response"] = json!({"stdout": "", "backgroundTaskId": "b1"});
+    sent["tool_response"]["backgroundTaskId"] = json!("b1");
     hook(&yard, &sent, None);
     let states: Vec<Value> = (runs(&yard).iter())
         .map(|run| run["state"].clone())
         .collect();
     assert_eq!(states, ["running", "running"]);
+}
+
+#[test]
+fn a_claude_code_call_that_does_not_say_how_its_command_exited_leaves_its_run_with_no_end() {
+    let yard = building();
+    heard_now(&yard);
+    let ran = "PostToolUse";
+    let failed = "PostToolUseFailure";
+    let exits: Vec<Value> = [
+        // It takes an exit code of 1 that a command such as `diff` means something by for no error.
+        (ran, json!({"returnCodeInterpretation": "Files differ"})),
+        (ran, json!({"interrupted": true})),
+        (ran, json!({"backgroundedByUser": true})),
+        (ran, json!({"exitCode": 0, "exit_code": 1})),
+        (ran, json!({"exitCode": "0"})),
+        (ran, json!(null)),
+        (ran, json!("done")),
+        (failed, json!({"error": "Exit code 0"})),
+        (
+            failed,
+            json!({"error": "Exit code 137", "is_interrupt": true}),
+        ),
+        // What it says plainly stands.
+        (ran, json!({"exitCode": 5})),
+        (ran, json!({"returnCodeInterpretation": "", "exit_code": 0})),
+        (
+            failed,
+            json!({"error": "Exit code 9", "is_interrupt": false}),
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(at, (event, said))| {
+        let call = format!("c{at}");
+        hook(&yard, &shell_call(&yard, "PreToolUse", &call, CHECK), None);
+        let mut ended = shell_call(&yard, event, &call, CHECK);
+        let told = if event == ran {
+            &mut ended["tool_response"]
+        } else {
+            &mut ended
+        };
+        *told = if said.is_object() {
+            merged(told.take(), &said)
+        } else {
+            said
+        };
+        hook(&yard, &ended, None);
+        runs(&yard)[at]["exit"].clone()
+    })
+    .collect();
+    let none = vec![Value::Null; 9];
+    assert_eq!(exits, [none, vec![json!(5), json!(0), json!(9)]].concat());
 }
 
 #[test]

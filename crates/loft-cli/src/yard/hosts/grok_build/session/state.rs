@@ -69,7 +69,7 @@ pub fn observed<'a>(
 ) -> Observation<'a> {
     let guarded = matches!(moment, Moment::ToolStart(..) | Moment::ToolEnd(..));
     let refused = match &moment {
-        Moment::ToolStart(_, work) => acts_for_another(work, &scene.caller()),
+        Moment::ToolStart(_, work) => acts_for_another(work, scene),
         _ => None,
     };
     Observation {
@@ -132,13 +132,14 @@ impl State {
         !self.outbox.events.is_empty()
     }
 
-    /// Reads the facts of `observation` against what the session keeps and has yet to post.
+    /// Reads the facts of `observation` against what the session keeps and has yet to post, and
+    /// records in Yard Log what it ends there.
     pub fn prepare<'a>(
         &self,
         observation: &'a Observation<'a>,
         held: &dyn Fn() -> (Vec<Value>, Vec<Value>),
     ) -> Prepared<'a> {
-        translator::prepare(observation, &self.activity, held)
+        translator::prepare(observation, &self.activity, held).settling(&self.activity)
     }
 
     /// The turn under way, by its id.
@@ -165,7 +166,8 @@ impl State {
         let id = turn.id.clone();
         let ending = observed(scene, id.as_deref(), Moment::TurnEnd);
         let nothing = || (Vec::new(), Vec::new());
-        let ended = self.prepare(&ending, &nothing);
+        // Its session's lock is held, under which Yard Log is not waited for.
+        let ended = translator::prepare(&ending, &self.activity, &nothing);
         let ended = ended.translate(&mut self.activity)?;
         self.keep(ended.events);
         Ok(())

@@ -11,6 +11,7 @@ use crate::yard::hosts::translator::{Actor, Files, Provider, Work};
 /// plans and tasks answered through Yard Log.
 pub static PROVIDER: Provider = Provider {
     host: CLAUDE_CODE,
+    session_variable: None,
     events: yardlog::session::adapter::EVENTS,
     usage: &yardlog::session::usage::COUNTERS,
     native_questions: true,

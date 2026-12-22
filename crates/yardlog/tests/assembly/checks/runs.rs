@@ -10,7 +10,7 @@ use yardlog::input::split_summaries;
 use yardlog::log::{Run, RunEnd};
 use yardlog::record::keys::RunKey;
 use yardlog::write::pause::{Hold, pause};
-use yardlog::write::runs::{Unrun, end, start, summarize};
+use yardlog::write::runs::{Settled, Unrun, end, settle, start, summarize};
 use yardlog::{Actor, Channel};
 
 use crate::assembly::{CHECK, begun, facts, move_to, pass, started, write};
@@ -151,6 +151,30 @@ fn a_run_ended_twice_or_unknown_is_refused_and_nothing_changes() {
     let unknown = RunKey::mint();
     let found = end(&mut log, &[open, unknown], (&main_agent(), at(13)), 1);
     assert_eq!(found, Err(Unrun::Unknown(unknown)));
+    assert_eq!(log, before);
+}
+
+#[test]
+fn the_end_a_host_tells_is_the_act_of_the_agent_that_started_the_runs_and_of_those_with_none_alone()
+{
+    let mut log = building();
+    let sub = subagent();
+    let begun = start(&mut log, &sub, |_| true, at(10)).unwrap();
+    let keys: Vec<RunKey> = begun.runs.iter().map(|(key, _)| *key).collect();
+    end(&mut log, &keys[..1], (&main_agent(), at(11)), 3).unwrap();
+    let before = log.clone();
+    let unknown = [RunKey::mint()];
+    assert_eq!(settle(&mut log, &unknown, at(12), 0), Settled::NotHeld);
+    assert_eq!(log, before);
+    assert_eq!(settle(&mut log, &keys, at(12), 0), Settled::Ended);
+    let last = log.root.acts.last().unwrap();
+    assert_eq!((last.at, &last.actor), (at(12), &Actor::Agent(sub)));
+    let exits = runs_of(&log, "build")
+        .iter()
+        .map(|run| run.end.as_ref().unwrap().exit);
+    assert_eq!(exits.collect::<Vec<_>>(), [3, 0]);
+    let before = log.clone();
+    assert_eq!(settle(&mut log, &keys, at(13), 1), Settled::Over);
     assert_eq!(log, before);
 }
 

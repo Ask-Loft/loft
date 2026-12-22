@@ -227,7 +227,7 @@ fn handle(hook: &Hook, port: u16, asks: bool) -> Result<Value> {
     let files = state::Files::of_session(hook.session())?;
     let seen = files.peek(|state| state.activity)?;
     let held = || held_in(&files.0);
-    let prepared = translator::prepare(&observation, &seen, &held);
+    let prepared = translator::prepare(&observation, &seen, &held).settling(&seen);
     // Serializes hooks and task mirrors for this session; the worker never holds this lock
     // while posting, so an unavailable page cannot delay a native tool.
     let recorded = files.update(|state| record(hook, prepared, state))?;

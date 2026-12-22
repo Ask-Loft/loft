@@ -1,8 +1,8 @@
 //! Where a hook of either Grok Build client happened, by real paths: the Agents Window's one
-//! workspace root, and the Terminal UI's `cwd`, which lies in its workspace. The Terminal UI may
-//! tell of the end of a turn or of a session once either directory is gone: such an end says
-//! where it happened no longer, and is held all the same to an absolute workspace that its `cwd`
-//! lay in, through every link that is left.
+//! workspace root, and the Terminal UI's `cwd`, which lies in its workspace. Either client may
+//! tell of the end of a turn, and the Terminal UI of a session's, once that directory is gone: such
+//! an end says only where it lay, through every link that is left, and the Terminal UI's `cwd` is
+//! held all the same to have lain in an absolute workspace.
 
 use std::path::{Path, PathBuf};
 
@@ -25,8 +25,8 @@ pub const LINKS: u8 = 40;
 pub enum Where {
     /// By real paths, so that a link changed since leads nowhere else.
     At(Place),
-    /// In a workspace or a directory of the Terminal UI that is gone as a turn or its session ends.
-    Gone,
+    /// In a workspace or a directory that is gone as a turn or its session ends, which lay here.
+    Gone(PathBuf),
     /// The Agents Window names no workspace root or several, or ends a conversation, whose
     /// workspace may be gone.
     Unsaid,
@@ -36,7 +36,7 @@ impl Where {
     pub const fn at(&self) -> Option<&Place> {
         match self {
             Self::At(place) => Some(place),
-            Self::Gone | Self::Unsaid => None,
+            Self::Gone(_) | Self::Unsaid => None,
         }
     }
 }
@@ -70,6 +70,9 @@ pub fn window(hook: &Fields, event: Event) -> Result<Where> {
     if event == Event::SessionEnd {
         return Ok(Where::Unsaid);
     }
+    if event.ends() && !root.is_dir() {
+        return reached(root, LINKS).map(Where::Gone).ok_or(UNPLACED);
+    }
     let root = real(root)?;
     let dir = root.clone();
     Ok(Where::At(Place { root, dir }))
@@ -83,8 +86,8 @@ pub fn terminal(hook: &Fields, event: Event) -> Result<Where> {
     let (cwd, root) = (named("cwd")?, named("workspaceRoot")?);
     if event.ends() && !(cwd.is_dir() && root.is_dir()) {
         let lay = reached(cwd, LINKS).zip(reached(root, LINKS));
-        let within = lay.is_some_and(|(cwd, root)| cwd.starts_with(root));
-        return within.then_some(Where::Gone).ok_or(OUTSIDE);
+        let lay = lay.filter(|(cwd, root)| cwd.starts_with(root));
+        return lay.map(|(cwd, _)| Where::Gone(cwd)).ok_or(OUTSIDE);
     }
     let root = real(root)?;
     let dir = real(cwd).and_then(|dir| {

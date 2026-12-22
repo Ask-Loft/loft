@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 use super::fields::{Fields, Result, id, one, text};
-use crate::yard::hosts::translator::{Ended, Files, Tool, Work};
+use crate::yard::hosts::translator::{Code, Ended, Files, Tool, Work};
 use crate::yard::working_tree::real;
 
 /// The most characters of a tool's name.
@@ -76,13 +76,14 @@ impl<'a> Call<'a> {
             None => Work::Other,
         };
         let shell = kind == Some(Kind::Shell);
+        let code = code(hook, shell);
         Ok(Self {
             tool: Tool::new(name, call.and_then(id)),
             work,
             ended: Ended {
-                failed: failed(hook, shell, moved),
+                failed: failed(hook, code, moved),
                 shell,
-                exit: exit(hook, shell, moved).filter(|_| !in_background(&input)),
+                exit: exit(code, moved).filter(|_| !in_background(&input)),
             },
         })
     }
@@ -181,49 +182,44 @@ fn path<'a>(input: &Input<'a>, dir: &Path) -> Result<Option<&'a str>> {
     Ok(path)
 }
 
-/// Whether the call failed, where the hook says so: by its event, or by the exit code of a shell
+/// Whether the call failed, where the hook says so: by its event, or by the exit `code` of a shell
 /// command that ran. The Terminal UI tells of any other failure only in prose.
-fn failed(hook: &Fields, shell: bool, moved: Moved) -> Option<bool> {
+fn failed(hook: &Fields, code: Code, moved: Moved) -> Option<bool> {
     if moved != Moved::Ran {
         return Some(moved == Moved::Failed);
     }
-    match codes(hook, shell).first() {
-        Some(code) => Some(*code != 0),
+    match code {
+        Code::Is(code) => Some(code != 0),
+        Code::Unclear => None,
         // The Agents Window tells of a call that failed by another event.
-        None => hook.contains_key("tool_output").then_some(false),
+        Code::Unsaid => hook.contains_key("tool_output").then_some(false),
     }
 }
 
-/// The exit code a shell call that is over ended with, where the hook supplies one: not one that
-/// two of its results tell differently, nor a 0 of a call that failed. The Agents Window supplies
-/// none of a command that failed.
-fn exit(hook: &Fields, shell: bool, moved: Moved) -> Option<i64> {
-    let codes = codes(hook, shell);
-    let code = *codes.first()?;
-    let agreed = codes.iter().all(|other| *other == code);
+/// The exit code a shell call that is over ended with, where its `code` is clear: not a 0 of a call
+/// that failed. The Agents Window supplies none of a command that failed.
+fn exit(code: Code, moved: Moved) -> Option<i64> {
+    let code = code.plain()?;
     let fits = match moved {
         Moved::Begins => false,
         Moved::Ran => true,
         Moved::Failed => code != 0,
     };
-    (agreed && fits).then_some(code)
+    fits.then_some(code)
 }
 
-/// The exit codes that a hook of a `shell` call holds, the one thing read of its results.
-fn codes(hook: &Fields, shell: bool) -> Vec<i64> {
+/// The exit code that a hook of a `shell` call holds, the one thing read of its results, some of
+/// which are JSON in a text.
+fn code(hook: &Fields, shell: bool) -> Code {
     let results = ["tool_output", "toolResult", "tool_response"];
     let results = results.into_iter().filter(|_| shell);
-    let code = |field: &str| {
+    let codes = results.filter_map(|field| {
         let result = hook.get(field)?;
-        let read = result
-            .as_str()
-            .and_then(|text| serde_json::from_str(text).ok());
-        let result: &Value = read.as_ref().unwrap_or(result);
-        ["exitCode", "exit_code"]
-            .iter()
-            .find_map(|name| result.get(name)?.as_i64())
-    };
-    results.filter_map(code).collect()
+        let text = result.as_str();
+        let read = text.and_then(|text| serde_json::from_str(text).ok());
+        Some(Code::of(read.as_ref().unwrap_or(result)))
+    });
+    codes.fold(Code::Unsaid, Code::and)
 }
 
 /// Whether a shell call's `input` sends the command to the background, so that the call's end tells

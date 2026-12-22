@@ -7,4 +7,5 @@ mod gone;
 mod identity;
 mod lifetime;
 pub mod recorded;
+mod removed;
 mod revoked;

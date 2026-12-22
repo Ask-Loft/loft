@@ -45,9 +45,10 @@ use place::Where;
 use session::{Session, State};
 
 /// A client as a provider: its hooks tell of turns and tool calls, and of nothing else.
-const fn provider(host: &'static str) -> Provider {
+const fn provider(host: &'static str, session_variable: Option<&'static str>) -> Provider {
     Provider {
         host,
+        session_variable,
         events: &["turn.start", "turn.end", "tool.start", "tool.end"],
         usage: &[],
         native_questions: false,
@@ -59,8 +60,8 @@ const fn provider(host: &'static str) -> Provider {
 /// The host of the Agents Window's sessions.
 pub const DESKTOP: &str = "grok-build";
 
-static AGENTS_WINDOW: Provider = provider(DESKTOP);
-static TERMINAL: Provider = provider("grok-build-tui");
+static AGENTS_WINDOW: Provider = provider(DESKTOP, None);
+static TERMINAL: Provider = provider("grok-build-tui", Some("GROK_SESSION_ID"));
 
 /// The events the provider still holds of `agent`'s session, for a command's guards; none where
 /// its host is neither client.
@@ -180,8 +181,11 @@ fn asks(hook: &Hook) -> bool {
 /// The directory the session's main agent works in, where `hook` is that agent's beyond doubt.
 /// The end of a conversation is its main agent's where the conversation is, and settles the work
 /// where its start was recorded, whatever has become of the workspace since; and so is the end of a
-/// turn or a session that the Terminal UI tells of once its workspace or directory is gone.
-/// The Agents Window's is by what the conversation's start said, of the same workspace; the
+/// turn or a session that the Terminal UI tells of once its workspace or directory is gone. So is the
+/// end of a turn that the Agents Window tells of then, where the root that is gone is the very one the
+/// conversation's start recorded.
+///
+/// Any other hook of the Agents Window is by what the conversation's start said, of the same workspace; the
 /// Terminal UI's is where its start or last prompt was given, wherever a tool of it runs. Where
 /// neither was heard, a tool tells of no tree: its workspace may use Loft around a repository
 /// where the session started, which does not. Where what was heard cannot be read, a refusal is
@@ -190,7 +194,12 @@ fn asks(hook: &Hook) -> bool {
 /// within it.
 fn main_dir(hook: &Hook, seen: &State, session: &Session) -> Option<String> {
     let ends = hook.ends_conversation() && hook.named == Named::NoOne;
-    if ends || (matches!(hook.place, Where::Gone) && hook.named == Named::Main) {
+    let gone = match (&hook.place, hook.named) {
+        (Where::Gone(_), Named::Main) => true,
+        (Where::Gone(lay), Named::NoOne) => seen.dir().is_some_and(|known| Path::new(known) == lay),
+        _ => false,
+    };
+    if ends || gone {
         return seen.dir().map(str::to_owned);
     }
     let place = hook.place.at()?;

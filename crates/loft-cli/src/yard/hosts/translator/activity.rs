@@ -8,9 +8,9 @@ use serde_json::{Map, Value, json};
 use yardlog::strictness::Response;
 use yardlog::{Agent, Time};
 
-use super::observation::{Actor, Ended, Moment, Observation, Scene, Tool, Work};
+use super::observation::{Actor, Moment, Observation, Scene, Tool, Work};
 use super::provider::event;
-use super::runs::{self, Begun, Runs};
+use super::runs::{self, Begun, Runs, Settled};
 use crate::yard::session::event::names_spec;
 use crate::yard::session::guard::{Before, Judged};
 use crate::yard::session::spec_state;
@@ -301,20 +301,34 @@ impl Activity {
         runs::start(observation, agent, call, &self.runs)
     }
 
-    /// Records the end of the runs that a call of `agent` made.
-    pub(super) fn ends_runs(&self, agent: &Agent, call: (Tool, &Ended)) {
-        runs::end(agent, call, &self.runs);
+    /// Records the end of the runs whose call `observation` ends, and of those whose end waits.
+    pub fn settle_runs(&self, observation: &Observation) -> Settled {
+        let scene = observation.scene;
+        // Which runs an end is of, and so whose, its call says, though the hook leaves its agent
+        // open.
+        let agent = self.agent(scene).unwrap_or_else(|| scene.main());
+        runs::settle(observation, &agent, &self.runs)
     }
 
-    /// Keeps the runs the shell call that starts as `moment` has `begun`, and forgets them as it
-    /// ends: gives the event of a call that runs no declared check of its Assembly.
-    pub(super) fn run(&mut self, moment: &Moment, begun: Option<Begun>) -> Option<Value> {
-        match (moment, begun) {
-            (_, Some(Begun::Unchecked(shell))) => return Some(shell),
-            (Moment::ToolStart(tool, _), Some(Begun::Runs(started))) => {
+    /// Keeps the runs of the shell call `call` that an earlier `loft` kept, by their keys.
+    pub fn adopt_runs(&mut self, call: &str, runs: Vec<String>) {
+        self.runs.adopt(call, runs);
+    }
+
+    /// Keeps the runs the shell call that starts as `moment` has `begun`, and what others `settled`
+    /// to: gives the event of a call that runs no declared check of its Assembly.
+    pub(super) fn run(
+        &mut self,
+        moment: &Moment,
+        begun: Option<Begun>,
+        settled: Settled,
+    ) -> Option<Value> {
+        self.runs.settle(settled);
+        match (moment, begun?) {
+            (_, Begun::Unchecked(shell)) => return Some(shell),
+            (Moment::ToolStart(tool, _), Begun::Runs(started)) => {
                 self.runs.keep(tool.call()?, started);
             }
-            (Moment::ToolEnd(tool, _), _) => self.runs.forget(tool.call()?),
             _ => {}
         }
         None

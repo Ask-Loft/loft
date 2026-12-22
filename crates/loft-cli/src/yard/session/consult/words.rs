@@ -35,6 +35,8 @@ const LOFT_SUBCOMMANDS: &[&str] = &[
 pub struct Word {
     pub text: String,
     pub quoted: bool,
+    /// Whether single quotes keep the shell from putting in what a `$` of it names.
+    pub literal: bool,
 }
 
 /// The command with every heredoc's body left out.
@@ -168,6 +170,7 @@ impl Reading {
         self.word.get_or_insert_with(|| Word {
             text: String::new(),
             quoted: false,
+            literal: false,
         })
     }
 
@@ -208,6 +211,7 @@ pub fn pieces_of(command: &str) -> Vec<Piece> {
                 let inner: String = source[i + 1..close].iter().collect();
                 let word = reading.word();
                 word.quoted |= !(c == '"' && variable_name(&inner).is_some());
+                word.literal |= c == '\'' && inner.contains('$');
                 word.text.push_str(&inner);
                 read = close + 1 - i;
             }

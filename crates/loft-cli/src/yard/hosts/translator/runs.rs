@@ -9,15 +9,19 @@
 //! told to be its own.
 //!
 //! Yard Log takes a run's start and end under its own lock, so both are recorded before the
-//! session's lock is taken.
+//! session's lock is taken. The end goes to the Yard Log that holds the start, whichever branch its
+//! worktree is on by then, as the act of the agent that started the run, whomever the host names. An
+//! end that Yard Log cannot take yet, as while a checkout has put its folder away, waits in the
+//! session's activity for the next hook, until the session ends.
 
 use std::path::Path;
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
-use yardlog::Agent;
+use yardlog::{Agent, Time};
 
-use super::observation::{Ended, Observation, Tool, Work};
+use super::observation::{Moment, Observation, Tool, Work};
+use crate::yard::branch::Branch;
 use crate::yard::commands::assembly::run::{Shell, branch_of, ended, run_key, started};
 use crate::yard::now;
 use crate::yard::session::event::shell_event;
@@ -33,17 +37,80 @@ pub enum Begun {
     Unchecked(Value),
 }
 
-/// The runs a call started, in the worktree whose Yard Log holds them, which stays theirs wherever the
-/// agent works by the call's end.
+/// The runs a call started.
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 pub struct Started {
-    tree: String,
+    /// The Yard Log that holds them, which stays theirs wherever the agent works and whatever is
+    /// checked out by the call's end. An earlier `loft` kept none: it is then the one the agent
+    /// works on as the call ends.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    log: Option<Log>,
     runs: Vec<String>,
+    /// The call's end, where Yard Log has yet to take it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    end: Option<End>,
 }
 
-/// The runs of declared checks that are under way, by the call that started them, oldest first.
-#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+/// A Yard Log, by the top of its worktree and its branch.
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+struct Log {
+    tree: String,
+    branch: String,
+}
+
+/// How a call ended: when, in seconds of Unix time, and with which exit code.
+#[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
+struct End {
+    at: u64,
+    exit: i64,
+}
+
+impl Started {
+    /// Records in Yard Log that the runs ended as `end` says, and gives whether nothing of it is
+    /// left to record. The Yard Log of runs kept with none is the one `agent` works on from `dir`.
+    fn ends(&self, end: End, (agent, dir): (&Agent, &str)) -> bool {
+        let runs: Vec<_> = self.runs.iter().filter_map(|run| run_key(run)).collect();
+        let at = Time::from_unix_seconds(end.at).ok();
+        let Some(at) = at.filter(|_| !runs.is_empty()) else {
+            return true;
+        };
+        let branch = match &self.log {
+            Some(log) => Branch::on(Path::new(&log.tree), &log.branch),
+            None => branch_of(Path::new(dir), agent),
+        };
+        branch.is_some_and(|branch| ended(&branch, &runs, (at, end.exit)))
+    }
+}
+
+/// The runs of declared checks that are under way, or whose end Yard Log has yet to take, by the
+/// call that started them, oldest first.
+#[derive(Clone, Default, PartialEq, Serialize)]
 pub struct Runs(Vec<(String, Started)>);
+
+impl<'de> Deserialize<'de> for Runs {
+    /// Reads each call with its runs, or, as an earlier `loft` kept them for Codex, each run's key
+    /// apart with the call that started it.
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(untagged)]
+        enum Kept {
+            Call(Started),
+            Run(String),
+        }
+        let mut runs = Self::default();
+        for (call, kept) in Vec::<(String, Kept)>::deserialize(deserializer)? {
+            match kept {
+                Kept::Call(started) => runs.0.push((call, started)),
+                Kept::Run(run) => runs.adopt(&call, vec![run]),
+            }
+        }
+        Ok(runs)
+    }
+}
+
+/// What the runs of calls came to as a hook was read, by the call: what is still kept of them, if
+/// anything.
+pub type Settled = Vec<(String, Option<Started>)>;
 
 impl Runs {
     fn of(&self, call: &str) -> Option<&Started> {
@@ -59,9 +126,31 @@ impl Runs {
         self.0.drain(..over);
     }
 
-    /// Forgets the runs of `call`, which is over.
-    pub fn forget(&mut self, call: &str) {
-        self.0.retain(|(kept, _)| kept != call);
+    /// Keeps `runs`, by their keys, beside those `call` started, as an earlier `loft` kept them.
+    pub fn adopt(&mut self, call: &str, runs: Vec<String>) {
+        if let Some((_, started)) = self.0.iter_mut().find(|(kept, _)| kept == call) {
+            started.runs.extend(runs);
+            return;
+        }
+        let started = Started {
+            log: None,
+            runs,
+            end: None,
+        };
+        self.keep(call, started);
+    }
+
+    /// Keeps of each call what it `settled` to, unless another hook settled it meanwhile.
+    pub fn settle(&mut self, settled: Settled) {
+        for (call, left) in settled {
+            let Some(at) = self.0.iter().position(|(kept, _)| *kept == call) else {
+                continue;
+            };
+            match left {
+                Some(left) => self.0[at].1 = left,
+                None => drop(self.0.remove(at)),
+            }
+        }
     }
 
     pub fn clear(&mut self) {
@@ -87,8 +176,12 @@ pub fn start(
         Shell::Runs(started) => {
             let runs = started.runs.iter().map(|(run, _)| run.to_string());
             Some(Begun::Runs(Started {
-                tree: branch.tree().display().to_string(),
+                log: Some(Log {
+                    tree: branch.tree().display().to_string(),
+                    branch: branch.store.branch().to_owned(),
+                }),
                 runs: runs.collect(),
+                end: None,
             }))
         }
         Shell::Unchecked => {
@@ -100,19 +193,33 @@ pub fn start(
     }
 }
 
-/// Records the end of the runs `under_way` that the call `tool` of `agent` made, where the host supplied
-/// the exit code the call `finished` with. Nothing is read for a call that made none.
-pub fn end(agent: &Agent, (tool, finished): (Tool, &Ended), under_way: &Runs) {
-    let started = tool.call().and_then(|call| under_way.of(call));
-    if let (Some(started), Some(exit)) = (started, finished.exit) {
-        let runs = started.runs.iter().filter_map(|run| run_key(run));
-        ended(
-            Path::new(&started.tree),
-            agent,
-            &runs.collect::<Vec<_>>(),
-            exit,
-        );
+/// Records the end of the runs `under_way` that the call which `observation` ends made, where the host
+/// supplied the exit code it finished with, and each end that Yard Log could not take before: what
+/// each of those calls comes to. `agent` is who acts, as far as the session knows.
+pub fn settle(observation: &Observation, agent: &Agent, under_way: &Runs) -> Settled {
+    let (over, exit) = match &observation.moment {
+        Moment::ToolEnd(tool, ended) => (tool.call(), ended.exit),
+        _ => (None, None),
+    };
+    let working = (agent, observation.scene.dir());
+    let mut settled = Settled::new();
+    for (call, started) in &under_way.0 {
+        let is_over = over == Some(call);
+        let end = started.end.or_else(|| {
+            let exit = exit.filter(|_| is_over)?;
+            let at = observation.at.or_else(|| now().ok())?.unix_seconds();
+            Some(End { at, exit })
+        });
+        if is_over || end.is_some() {
+            let waits = end.filter(|end| !started.ends(*end, working));
+            let left = waits.map(|end| Started {
+                end: Some(end),
+                ..started.clone()
+            });
+            settled.push((call.clone(), left));
+        }
     }
+    settled
 }
 
 #[cfg(test)]
@@ -121,8 +228,9 @@ mod tests {
 
     fn started(run: &str) -> Started {
         Started {
-            tree: "/tree".to_owned(),
+            log: None,
             runs: vec![run.to_owned()],
+            end: None,
         }
     }
 
@@ -137,7 +245,7 @@ mod tests {
         runs.keep("other", started("second"));
         assert_eq!(of(&runs, "one"), Some("first"));
         assert_eq!(of(&runs, "on"), None);
-        runs.forget("one");
+        runs.settle(vec![("one".to_owned(), None)]);
         assert_eq!(of(&runs, "one"), None);
         assert_eq!(of(&runs, "other"), Some("second"));
     }

@@ -215,10 +215,15 @@ fn posts(event: &Value) -> bool {
     unnamed || POSTED.iter().any(|kind| event["kind"] == *kind)
 }
 
-/// Forgets what the translator kept of the session as it ends.
+/// Forgets what the translator kept of the session as it ends, once the end of each run that Yard
+/// Log could not take before is told it a last time.
 fn forget(hook: &Hook) {
     if let Some(store) = Store::of_home() {
-        let _ = fs::remove_file(store.of_session(ACTIVITY, hook.session()));
+        let path = store.of_session(ACTIVITY, hook.session());
+        if let Some(observation) = hook.observation() {
+            Store::peek_at::<Session>(&path).settle(&observation);
+        }
+        let _ = fs::remove_file(path);
         legacy::forget(&store, hook.session());
     }
 }

@@ -269,6 +269,7 @@ pub fn merged(mut hook: Value, more: Value) -> Value {
 
 static PARLEY: Provider = Provider {
     host: "parley",
+    session_variable: None,
     events: &[
         "turn.start",
         "turn.end",

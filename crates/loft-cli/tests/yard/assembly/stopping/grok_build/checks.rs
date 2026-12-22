@@ -2,13 +2,17 @@
 //! nothing refuses its call, and ends only as the client supplies the exit code of that very call.
 //! Whatever else the client says of the call, or leaves out, the run has no end and never passes.
 
+use std::time::Duration;
+
 use serde_json::{Value, json};
 
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{EPOCH_TEXT, Yard, block};
 use crate::yard::assembly::{CHECK, building};
 use crate::yard::grok_build::native::{BOTH, Client, Tool, merged};
-use crate::yard::grok_build::{CODE, SECRET, SPEC, begun, queued, reply, stopped, with};
+use crate::yard::grok_build::{
+    CODE, SECRET, SPEC, begun, queued, reply, stopped, together_beside_a_write, with,
+};
 
 /// An Assembly at Build, whose stage `build` `client`'s session `s2` works in and which declares
 /// [`CHECK`], every session of it heard now.
@@ -100,6 +104,51 @@ fn a_run_starts_before_its_permitted_call_and_ends_with_the_exit_code_of_that_ca
 }
 
 #[test]
+fn a_call_told_of_twice_at_once_starts_one_run_which_its_end_settles() {
+    for client in BOTH {
+        let yard = checking(client);
+        let begins = client.begins(&yard, "s2", "one", Tool::Runs(CHECK));
+        // Both have read what the session keeps before either can write Yard Log.
+        let (write, running) = together_beside_a_write(&yard, "feature", [&begins, &begins]);
+        std::thread::sleep(Duration::from_secs(1));
+        drop(write);
+        for hook in running {
+            let output = hook.wait_with_output().unwrap();
+            assert!(output.status.success(), "{client:?}: {output:?}");
+        }
+        assert_eq!(runs(&yard), [state("running", Value::Null)], "{client:?}");
+        let ends = client.ends(&yard, "s2", "one", Tool::Runs(CHECK), false);
+        reply(&yard, &ends);
+        assert_eq!(runs(&yard), [state("passed", json!(0))], "{client:?}");
+    }
+}
+
+#[test]
+fn an_exit_code_yard_log_cannot_take_yet_is_taken_as_the_turn_or_the_session_ends() {
+    for client in BOTH {
+        for session in [false, true] {
+            let yard = checking(client);
+            reply(&yard, &client.prompt(&yard, "s2", "turn-one"));
+            reply(&yard, &client.begins(&yard, "s2", "one", Tool::Runs(CHECK)));
+            let folder = yard.folder("feature");
+            let aside = yard.scratch.home().join("aside");
+            std::fs::rename(&folder, &aside).unwrap();
+            let ends = client.ends(&yard, "s2", "one", Tool::Runs(CHECK), false);
+            reply(&yard, &ends);
+            std::fs::rename(&aside, &folder).unwrap();
+            assert_eq!(runs(&yard)[0].1, Value::Null, "{client:?}");
+            let over = if session {
+                client.session_end(&yard, "s2")
+            } else {
+                client.stop(&yard, "s2", "turn-one")
+            };
+            reply(&yard, &over);
+            assert_eq!(runs(&yard)[0].1, 0, "{client:?}, the session: {session}");
+        }
+    }
+}
+
+#[test]
 fn a_run_whose_call_ends_with_no_exit_code_never_passes() {
     for client in BOTH {
         let yard = checking(client);
@@ -129,6 +178,21 @@ fn a_run_whose_call_ends_with_no_exit_code_never_passes() {
                 json!({"tool_output": "{\"exitCode\": 0}", "tool_response": {"exit_code": 1}}),
             ),
             (
+                "two codes of one result",
+                json!({"tool_output": "{\"exitCode\": 0, \"exit_code\": 1}",
+                       "tool_response": {"exitCode": 0, "exit_code": 1}}),
+            ),
+            (
+                "a code and a word",
+                json!({"tool_output": "{\"exitCode\": 0, \"exit_code\": \"1\"}",
+                       "tool_response": {"exitCode": 0, "exit_code": "1"}}),
+            ),
+            (
+                "a result with a code beside one with two",
+                json!({"tool_output": {"exitCode": 0},
+                       "tool_response": {"exitCode": 1, "exit_code": 0}}),
+            ),
+            (
                 "a failure that gives 0",
                 json!({"tool_response": {"exitCode": 0}}),
             ),
@@ -152,7 +216,7 @@ fn a_run_whose_call_ends_with_no_exit_code_never_passes() {
             let last = runs(&yard).pop().unwrap();
             assert_eq!(last, state("running", Value::Null), "{client:?}: {case}");
         }
-        assert_eq!(runs(&yard).len(), 7, "{client:?}");
+        assert_eq!(runs(&yard).len(), 10, "{client:?}");
     }
 }
 

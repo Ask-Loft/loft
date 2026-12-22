@@ -577,11 +577,14 @@ A refusal holds only where the client runs the hook and acts on its reply:
   for both. An event it can't save by then is lost, and one it can't post waits for the next hook.
 
 **Declared checks.** A run of a check that the agent's stage declares starts with its permitted shell
-call, and ends with the exit code the client reports of that call. Without a code the run has no end: it
-shows as running until the session stops or the Assembly is paused, then as interrupted, and never as
-passed. The Agents Window 3.35.11 reports a command that fails without its exit code, so a failed check
-has no end there. The Terminal UI reports the code either way. A command moved to the background is finished for the client before it ends,
-so its run has no end either.
+call, and ends with the exit code the client reports of that call. Without a code, or with two that
+differ, the run has no end: it shows as running until the session stops or the Assembly is paused, then as
+interrupted, and never as passed. The Agents Window 3.35.11 reports a command that fails without its exit
+code, so a failed check has no end there. The Terminal UI reports the code either way. A command moved to
+the background is finished for the client before it ends, so its run has no end either.
+
+The end goes to the Yard Log that holds the start, even if another branch is checked out by then. If that
+Yard Log can't take it yet, a later hook of the session tries again, until the session ends.
 
 **What was tried.**
 
@@ -628,11 +631,12 @@ Agents Window an interrupted turn is a `stop` with the status `aborted`; the Ter
 of its own for it, the last in the table above. An interruption that names no turn may be a late one
 of an earlier turn, so it leaves a turn that has a name, and its tasks, as they are.
 
-If the workspace or the directory a Terminal UI session works in is gone when a turn or the session ends,
-such as a worktree that was removed or renamed, the hook settles the session where its start or last
-prompt was: it closes the open turn once, posts what waits, and, as the session ends or you interrupt,
-returns its tasks to open in each worktree it wrote Yard Log in that's still there. The paths must still
-be absolute, and the directory must have been in the workspace.
+If the workspace or the directory a session works in is gone when a turn or the session ends, such as a
+worktree that was removed or renamed, the hook settles the session where its start or last prompt was.
+It closes the open turn once, posts what waits and, as the session ends or you interrupt, returns its tasks
+to open in each worktree it wrote Yard Log in that's still there. The paths must still be absolute. In the
+Terminal UI the directory must have been in the workspace. In the Agents Window a turn's end must name one
+root, the very one where the conversation started; one that names another changes nothing.
 
 A hook whose session, event, directory or tool call is invalid, that says two different things or that
 gives a field twice, in its tool input too, exits 1 and changes nothing.

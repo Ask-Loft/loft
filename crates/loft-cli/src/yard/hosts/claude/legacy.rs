@@ -1,8 +1,9 @@
 //! What a `loft` before the Yard translator kept of each Claude Code session, carried on into
 //! the session's activity the first time a command hook of it is translated: its plan mode in
 //! `~/.yard/claude/modes.json`, each agent's last answer to whether `spec/` holds a change in
-//! `spec.json`, by `<session>/<agent id or main>`, and the commit checked out before each of its
-//! watched shell calls in `heads/<session>/<call>`. Only the session's own entries are taken, and
+//! `spec.json`, by `<session>/<agent id or main>`, the commit checked out before each of its
+//! watched shell calls in `heads/<session>/<call>`, and the runs of declared checks each shell call
+//! started in `runs/<session>/<call>`, a key on each line. Only the session's own entries are taken, and
 //! only once its activity is saved, so that a session that ends or comes back under its id finds
 //! nothing of them and one whose activity cannot be saved loses nothing.
 
@@ -12,6 +13,7 @@ use std::path::Path;
 use serde_json::{Map, Value, json};
 
 use super::store::Store;
+use crate::yard::commands::assembly::run::run_key;
 use crate::yard::hosts::translator::WATCHED;
 use crate::yard::session::guard::Before;
 
@@ -24,9 +26,34 @@ const SPEC: &str = "spec.json";
 /// The folder of the commits before each session's watched shell calls.
 const HEADS: &str = "heads";
 
-/// The field of the session's activity that holds the commits taken from [`HEADS`], by the names of
-/// their files.
-const MIGRATED: &str = "migrated";
+/// The folder of the runs each session's shell calls started.
+const RUNS: &str = "runs";
+
+/// A folder of a file for each call.
+struct Folder {
+    name: &'static str,
+    /// The field of the session's activity that holds what is taken from it, by its files' names.
+    field: &'static str,
+    /// What a file of it keeps of its call, as the activity holds it; none where it holds nothing.
+    read: fn(&[u8]) -> Option<Value>,
+}
+
+const FOLDERS: [Folder; 2] = [
+    Folder {
+        name: HEADS,
+        field: "migrated",
+        read: |file| Some(json!(serde_json::from_slice::<Before>(file).ok()?)),
+    },
+    Folder {
+        name: RUNS,
+        field: "migrated_runs",
+        read: |file| {
+            let runs = std::str::from_utf8(file).ok()?.lines();
+            let runs: Vec<&str> = runs.filter(|run| run_key(run).is_some()).collect();
+            (!runs.is_empty()).then(|| json!(runs))
+        },
+    },
+];
 
 /// Carries what was kept of `session` before into its activity file `path`, where it has none
 /// yet: under one lock, read whole, then saved, and only once it is saved taken from the files
@@ -60,7 +87,8 @@ pub fn forget(store: &Store, session: &str) {
 
 /// Whether anything an earlier `loft` kept is left.
 fn kept(store: &Store) -> bool {
-    store.holds(MODES) || store.holds(SPEC) || store.path(HEADS).is_dir()
+    let folder = |folder: &Folder| store.path(folder.name).is_dir();
+    store.holds(MODES) || store.holds(SPEC) || FOLDERS.iter().any(folder)
 }
 
 /// What was kept of `session`, as its activity holds it; none where nothing was.
@@ -82,21 +110,26 @@ fn read(store: &Store, session: &str) -> Option<Value> {
     if !spec.is_empty() {
         activity.insert("spec".to_owned(), Value::Object(spec));
     }
-    let heads = heads(store, session);
-    if !heads.is_empty() {
-        activity.insert(MIGRATED.to_owned(), json!(heads));
+    for folder in &FOLDERS {
+        let calls = calls(store, session, folder);
+        if !calls.is_empty() {
+            activity.insert(folder.field.to_owned(), json!(calls));
+        }
     }
     (!activity.is_empty()).then_some(Value::Object(activity))
 }
 
 /// Takes what was kept of `session` from the files that kept it: its entries, a file left with
-/// none, and its folder of commits. Run under the store's lock.
+/// none, and its own folders. Run under the store's lock.
 fn clear(store: &Store, session: &str) {
     let prefix = format!("{session}/");
     remove(store, MODES, |key| key == session);
     remove(store, SPEC, |key| key.starts_with(&prefix));
-    let _ = fs::remove_dir_all(store.path(HEADS).join(file_name(session)));
-    let _ = fs::remove_dir(store.path(HEADS));
+    for folder in FOLDERS.map(|folder| folder.name) {
+        let _ = fs::remove_dir_all(store.path(folder).join(file_name(session)));
+        // One that holds another session's stays.
+        let _ = fs::remove_dir(store.path(folder));
+    }
 }
 
 /// Removes the entries of `file` whose keys `mine` picks, and the file once it keeps nothing.
@@ -114,10 +147,11 @@ fn remove(store: &Store, file: &str, mine: impl Fn(&str) -> bool) {
     }
 }
 
-/// The commits checked out before the session's watched shell calls, by the names of their files,
-/// which are the calls' ids as [`file_name`] writes them, oldest first and at most [`WATCHED`]; a file that holds no commit is passed over.
-fn heads(store: &Store, session: &str) -> Vec<(String, Before)> {
-    let dir = store.path(HEADS).join(file_name(session));
+/// What `folder` keeps of the session's shell calls, by the names of their files, which are the
+/// calls' ids as [`file_name`] writes them, oldest first and at most [`WATCHED`]; a file that holds
+/// nothing of a call is passed over.
+fn calls(store: &Store, session: &str, folder: &Folder) -> Vec<(String, Value)> {
+    let dir = store.path(folder.name).join(file_name(session));
     let Ok(entries) = fs::read_dir(&dir) else {
         return Vec::new();
     };
@@ -125,8 +159,8 @@ fn heads(store: &Store, session: &str) -> Vec<(String, Before)> {
         .flatten()
         .filter_map(|entry| {
             let written = entry.metadata().ok()?.modified().ok()?;
-            let before = serde_json::from_slice::<Before>(&fs::read(entry.path()).ok()?).ok()?;
-            Some((written, entry.file_name().into_string().ok()?, before))
+            let call = (folder.read)(&fs::read(entry.path()).ok()?)?;
+            Some((written, entry.file_name().into_string().ok()?, call))
         })
         .collect();
     // The files are ordered by when they were written, which tells no time of its own.
@@ -134,7 +168,7 @@ fn heads(store: &Store, session: &str) -> Vec<(String, Before)> {
     let over = kept.len().saturating_sub(WATCHED);
     kept.into_iter()
         .skip(over)
-        .map(|(_, name, before)| (name, before))
+        .map(|(_, name, call)| (name, call))
         .collect()
 }
 

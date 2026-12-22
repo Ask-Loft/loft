@@ -11,10 +11,10 @@ use std::path::Path;
 
 use clap::Args;
 use serde_json::{Value, json};
-use yardlog::Agent;
 use yardlog::assembly::checks::declared;
 use yardlog::record::keys::RunKey;
-use yardlog::write::runs::{Started, Unrun, end, start};
+use yardlog::write::runs::{Settled, Started, Unrun, end, settle, start};
+use yardlog::{Agent, Time};
 
 use crate::finish::Finished;
 use crate::out::format::Output;
@@ -219,10 +219,17 @@ pub fn started(branch: &Branch, agent: &Agent, command: &str) -> Shell {
     shell
 }
 
-/// Records, for an adapter's hook, the end of the runs `keys` of `agent`, which the Yard Log of the
-/// worktree `tree` holds, with the exit code `exit` of the shell command that made them.
-pub fn ended(tree: &Path, agent: &Agent, keys: &[RunKey], exit: i64) {
-    if let Ok(branch) = Branch::locate(tree, Beyond { port: DEFAULT_PORT }) {
-        let _ = record_end(&branch, agent, keys, exit);
-    }
+/// Records, for an adapter's hook, that the runs `keys`, which one shell command made, ended at `at`
+/// with its exit code `exit`, in the Yard Log of `branch`, as the act of the agent that started
+/// them. Gives whether nothing of it is left to record: a Yard Log that cannot be read, or does not
+/// hold them now, may take it yet.
+pub fn ended(branch: &Branch, keys: &[RunKey], (at, exit): (Time, i64)) -> bool {
+    let taken = branch.update(|current| {
+        let mut log = current.ok_or(Unapplied::Refused(Settled::NotHeld))?;
+        match settle(&mut log, keys, at, exit) {
+            Settled::Ended => Ok((log, ())),
+            left => Err(Unapplied::Refused(left)),
+        }
+    });
+    matches!(taken, Ok(Ok(()) | Err(Settled::Over)))
 }

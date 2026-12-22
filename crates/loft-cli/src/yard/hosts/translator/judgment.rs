@@ -16,7 +16,7 @@ use super::activity::{Activity, named};
 use super::consulted;
 use super::observation::{Actor, Moment, Observation, Tool, Work};
 use super::provider::event;
-use super::runs::Begun;
+use super::runs::{Begun, Settled};
 use crate::yard::failure::Failure;
 use crate::yard::now;
 use crate::yard::session::consult::git_commit;
@@ -35,6 +35,8 @@ pub struct Prepared<'a> {
     before: Option<Before>,
     made: Vec<Judged>,
     begun: Option<Begun>,
+    /// What the runs of the session's calls that are over came to in Yard Log.
+    settled: Settled,
 }
 
 /// What an observation comes to: the same for every provider, in no host's words but those its adapter
@@ -56,7 +58,7 @@ pub struct Translated {
 /// Reads the facts of `observation` and judges it, against the session's activity as `seen` and
 /// the events `held` gives, those its adapter has yet to post. An observation the guards do not
 /// judge has only what its call consults read, and one its adapter refuses is not judged. The runs
-/// of declared checks that a call starts or ends are recorded here, once nothing refuses it.
+/// of declared checks that a call starts are recorded here, once nothing refuses it.
 pub fn prepare<'a>(
     observation: &'a Observation<'a>,
     seen: &Activity,
@@ -75,6 +77,7 @@ pub fn prepare<'a>(
         before: None,
         made: Vec::new(),
         begun: None,
+        settled: Settled::new(),
     };
     match &observation.moment {
         Moment::ToolStart(tool, work) => {
@@ -108,9 +111,6 @@ pub fn prepare<'a>(
                 prepared.made =
                     before.map_or_else(Vec::new, |before| guard::after(subject, before));
             }
-            // Its very id says whose call it is, though the hook that ends it leaves that open.
-            let agent = agent.unwrap_or_else(|| scene.main());
-            seen.ends_runs(&agent, (*tool, ended));
         }
         Moment::TurnEnd if observation.guarded => {
             let kept_going = observation.kept_going == Some(true);
@@ -124,6 +124,14 @@ pub fn prepare<'a>(
 }
 
 impl Prepared<'_> {
+    /// Records too, as the session's activity was `seen`, the end of the runs whose call the
+    /// observation ends, and each end that Yard Log could not take before. It may wait for Yard
+    /// Log, so an adapter asks for it under no lock of its session.
+    pub fn settling(mut self, seen: &Activity) -> Self {
+        self.settled = seen.settle_runs(self.observation);
+        self
+    }
+
     /// The agent whose activity the observation is, by the session's `activity` under the
     /// adapter's lock. The agents that run may have changed since the facts were read, so a hook
     /// that names none is the main agent's only where it was the main agent's then as well.
@@ -170,7 +178,7 @@ impl Prepared<'_> {
             let seen = (observation, agent, at);
             activity.events(seen, &self.consulted, spec, kept_going)
         });
-        happened.extend(activity.run(&observation.moment, self.begun.take()));
+        happened.extend(activity.run(&observation.moment, self.begun.take(), self.settled));
         activity.watch(&observation.moment, self.before);
         let told = match observation.moment {
             Moment::TurnStart => activity.retell(),

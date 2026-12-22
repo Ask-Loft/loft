@@ -208,14 +208,29 @@ fn staged(client: native::Client, level: &str) -> Yard {
 
 /// Runs `hook` while another write holds Yard Log, whose lock it gives beside the running hook.
 fn beside_a_write(yard: &Yard, hook: &Value) -> (lock::Locked, Child) {
-    let path = yard.scratch.home().join("hook.json");
-    fs::write(&path, hook.to_string()).unwrap();
+    let (held, [running]) = together_beside_a_write(yard, BRANCH, [hook]);
+    (held, running)
+}
+
+/// Runs `hooks` at once while another write holds the Yard Log of `branch`, whose lock it gives
+/// beside the running hooks.
+pub fn together_beside_a_write<const N: usize>(
+    yard: &Yard,
+    branch: &str,
+    hooks: [&Value; N],
+) -> (lock::Locked, [Child; N]) {
     let locks = yard.scratch.0.join(".git/yard");
-    let log = locks.join(format!("{}.lock", BRANCH.replace('/', "%2F")));
+    let log = locks.join(format!("{}.lock", branch.replace('/', "%2F")));
     assert!(log.exists(), "{:?}", snapshot(&locks).keys());
     let held = lock::lock(&log).unwrap();
-    let input = ["--input", path.to_str().unwrap()];
-    (held, yard.spawn(&[&HOOK[..], &input].concat()))
+    let mut number = 0;
+    let running = hooks.map(|hook| {
+        number += 1;
+        let path = yard.scratch.home().join(format!("hook-{number}.json"));
+        fs::write(&path, hook.to_string()).unwrap();
+        yard.spawn(&[&HOOK[..], &["--input", path.to_str().unwrap()]].concat())
+    });
+    (held, running)
 }
 
 pub fn stopped(yard: &Yard) {

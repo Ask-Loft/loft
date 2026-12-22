@@ -205,9 +205,9 @@ fn an_end_whose_workspace_was_renamed_since_ends_the_caller_and_settles_the_work
     }
     fs::rename(&start, start.with_file_name("renamed")).unwrap();
     assert!(taken(&yard, "s2"), "until its end");
-    // Every other hook that names it is refused as before.
-    let stop = merged(CLIENT.stop(&yard, "s2", "turn-one"), &there);
-    refused(&yard, &stop);
+    // A hook that ends nothing and names it is refused as before.
+    let prompt = merged(CLIENT.prompt(&yard, "s2", "turn-one"), &there);
+    refused(&yard, &prompt);
     assert_eq!(reply(&yard, &end), json!({}));
     assert!(!taken(&yard, "s2"));
     assert_eq!(step(&yard), "open");

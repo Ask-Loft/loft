@@ -14,6 +14,8 @@ use crate::yard::session::event::agent_event;
 pub struct Provider {
     /// The host identifier every agent, event and briefing of the provider is recorded under.
     pub host: &'static str,
+    /// The variable in which its shell calls find their session's id, where the host sets one.
+    pub session_variable: Option<&'static str>,
     /// The kinds of events its hooks let the translator make.
     pub events: &'static [&'static str],
     /// The usage counters its host reports.

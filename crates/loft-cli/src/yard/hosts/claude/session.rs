@@ -31,6 +31,10 @@ pub struct Session {
     /// id as that `loft` named a file by it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     migrated: Vec<(String, Before)>,
+    /// The runs an earlier `loft` kept of the shell calls that started them, by their keys, each by its
+    /// call's id as that `loft` named a file by it.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    migrated_runs: Vec<(String, Vec<String>)>,
 }
 
 impl Session {
@@ -43,27 +47,39 @@ impl Session {
     pub fn prepare<'a>(&mut self, observation: &'a Observation<'a>) -> Prepared<'a> {
         self.meet(&observation.moment);
         let held = || (Vec::new(), self.held());
-        translator::prepare(observation, &self.activity, &held)
+        translator::prepare(observation, &self.activity, &held).settling(&self.activity)
     }
 
-    /// Gives a shell call that ends as `moment` the commit an earlier `loft` kept before it. A
-    /// call that starts now is none that `loft` watched, whatever file name its id would have.
+    /// Tells Yard Log a last time of the end of each run that it could not take before, as
+    /// `observation` ends the session.
+    pub fn settle(&self, observation: &Observation) {
+        self.activity.settle_runs(observation);
+    }
+
+    /// Gives a shell call that ends as `moment` the commit an earlier `loft` kept before it and the
+    /// runs it kept of it. A call that starts now is none that `loft` heard, whatever file name its
+    /// id would have.
     fn meet(&mut self, moment: &Moment) {
         let (call, ends) = match moment {
             Moment::ToolStart(tool, _) => (tool.call(), false),
             Moment::ToolEnd(tool, _) => (tool.call(), true),
             _ => return,
         };
-        let Some(call) = call.filter(|_| !self.migrated.is_empty()) else {
+        let carried = !(self.migrated.is_empty() && self.migrated_runs.is_empty());
+        let Some(call) = call.filter(|_| carried) else {
             return;
         };
         let name = legacy::file_name(call);
-        let Some(at) = self.migrated.iter().position(|(kept, _)| *kept == name) else {
+        let before = taken(&mut self.migrated, &name);
+        let runs = taken(&mut self.migrated_runs, &name);
+        if !ends {
             return;
-        };
-        let (_, before) = self.migrated.remove(at);
-        if ends {
+        }
+        if let Some(before) = before {
             self.activity.adopt(call, before);
+        }
+        if let Some(runs) = runs {
+            self.activity.adopt_runs(call, runs);
         }
     }
 
@@ -112,4 +128,10 @@ impl Session {
             .position(|kept| kept["call"] == call)?;
         Some(self.spec_edits.remove(at))
     }
+}
+
+/// Takes out what `kept` holds by `name`.
+fn taken<T>(kept: &mut Vec<(String, T)>, name: &str) -> Option<T> {
+    let at = kept.iter().position(|(kept, _)| kept == name)?;
+    Some(kept.remove(at).1)
 }

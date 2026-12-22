@@ -32402,7 +32402,10 @@ links:
         body: 66c03da2b0093f60879a2e8ab74cc3f73e9743d614562df0642eb008337d8718
       - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
         name: "an_end_whose_workspace_was_renamed_since_ends_the_caller_and_settles_the_work_elsewhere"
-        body: b9f77407be47293833425e9caafcfede867e128eeea2d4ecddd195306c2cbc4b
+        body: 0d14759b52c673c6a7a0bee6b560df65d9c6e8f0840ada81c23d001a30eac516
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/removed.rs"
+        name: "a_turn_that_ends_once_its_workspace_is_removed_is_closed_and_only_an_interruption_frees_its_task"
+        body: 8c9756cc70b63e06cf2f6dc7720737cc5322c7eaaf83f881e319a5f524d62613
   - node: 01a29bdf-b00f-7116-9aac-a0f3894ea03d
     reviewed: 9250d74b85fc01e59c1b5a70ad58347794e2aa01828b1fa430482dae430f2ca3
     tests:
@@ -32625,6 +32628,9 @@ links:
       - file: "crates/loft-cli/tests/yard/grok_build/callers/acting.rs"
         name: "a_refusal_for_whom_a_command_acts_comes_before_the_guards_and_stops_what_they_would_let_through"
         body: da2a84343307991109a20274b553fed8fe28f086f75089804df4262f4003600f
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/acting.rs"
+        name: "a_command_that_takes_its_session_from_the_terminal_ui_s_shell_is_refused_as_one_that_writes_it"
+        body: 2a546c373f1de69a33e0ac3512291600f583a12843d62bcf3ea2a909d884f4ef
   - node: 01a29cdc-1bf3-76a4-9122-31a37fe638d4
     reviewed: 6b928f08b5429a0577507dda3ee8a5744ba95924b51b747feacb3b5a80cbf36e
     tests:
@@ -32633,7 +32639,7 @@ links:
         body: 295c3e9d7773c7653d8cd69572b9cd7914564da5c8b6daf58f78c1e2996a9bd7
       - file: "crates/loft-cli/tests/yard/assembly/stopping/grok_build/checks.rs"
         name: "a_run_whose_call_ends_with_no_exit_code_never_passes"
-        body: f1e12bd81178456574b6ae489d4475740e8c7204aa0d4fbfbd3044783e94251a
+        body: ab9934e87a265056697d7331efc33cf46c51e773d6fbcedab5fbc03b56e5c6a2
       - file: "crates/loft-cli/tests/yard/assembly/stopping/grok_build/checks.rs"
         name: "the_agents_window_supplies_no_exit_code_of_a_check_that_failed_so_its_run_has_no_end"
         body: d1a061661680b7b44c131d3681ff80c05c281975400ce2ac18debee1841126b0
@@ -32643,6 +32649,15 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/stopping/grok_build/checks.rs"
         name: "a_command_that_runs_no_declared_check_is_told_by_its_programs_alone_in_an_assembly_only"
         body: 5229ad0f40a90c6e6089f20e1257f7378aaa00fe2dad845b5e923a5725f4b6f2
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/grok_build/checks.rs"
+        name: "a_call_told_of_twice_at_once_starts_one_run_which_its_end_settles"
+        body: 43894ebf4e5c29389a70859cf6c0edc2337391212584f48621fd7bf83de9f0b6
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/grok_build/checks.rs"
+        name: "an_exit_code_yard_log_cannot_take_yet_is_taken_as_the_turn_or_the_session_ends"
+        body: 3cee0ebfa211a05873268fbe108c1bcc0a8435416cd956650ecca1371cc8cfda
+      - file: "crates/loft-cli/src/yard/hosts/translator/exit.rs"
+        name: "a_code_counts_only_where_every_place_that_holds_one_agrees"
+        body: 9b2a42eeeb2ac11d24b36d0b3b044ce185226cc75cfb732c820f9bbc570ff6bf
   - node: 01a29cdc-1bf3-76a4-9122-31a5cd705a94
     reviewed: 6851d0ffc162e9728694af3236d8560ec0975acd2bcbd1e46e23fc9be880bae2
     tests:
@@ -32730,6 +32745,9 @@ links:
       - file: "crates/loft-cli/tests/yard/grok_build/activity.rs"
         name: "a_conversation_whose_first_prompt_comes_before_its_start_is_guarded_from_its_start_on"
         body: aafedb1406f260e33912b8f4469ca5cedddb95890a34a42447368916ad23767c
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/removed.rs"
+        name: "a_turn_that_ends_once_its_workspace_is_removed_is_closed_and_only_an_interruption_frees_its_task"
+        body: 8c9756cc70b63e06cf2f6dc7720737cc5322c7eaaf83f881e319a5f524d62613
   - node: 01a2982e-91d0-7570-8539-99371ead521e
     reviewed: a03a59dcaee93cd60348f8d1d1c21a87d05bd9ecd5666ffa49fe21010a52c4d4
     tests:
@@ -32787,6 +32805,9 @@ links:
       - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
         name: "an_end_no_main_agent_is_known_to_have_sent_ends_the_caller_and_settles_nothing_of_it"
         body: 04c1ba28169e0be2693c1c94e01a31f645a52befd18bc60da8e0f5eb849b8026
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/removed.rs"
+        name: "a_turn_s_end_settles_nothing_by_a_root_that_is_not_the_one_its_conversation_started_in"
+        body: b023480d5c7a15b3a125f20a803efb96bd94ee2303871eebd550fca08d0a2c02
   - node: 01a2975c-ccae-7180-a631-42dc49e1bc61
     reviewed: 8516a3d659607388f7cbc21f310f3c20a7f0bb77ee1e90cda155a9ff2c68e3c4
     tests:
@@ -35426,7 +35447,10 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/checks.rs"
         name: "a_run_claude_code_goes_on_with_in_the_background_has_no_end_as_its_call_ends"
-        body: ad358288eba9ccc93e3a35ab0b66fd39c701f60a94dcaa703403b6d13b84792f
+        body: 27e123b0935ba71094fc0abf03b34be94be342d79ea1f1e512121568830f3ebd
+      - file: "crates/loft-cli/tests/yard/assembly/checks.rs"
+        name: "a_claude_code_call_that_does_not_say_how_its_command_exited_leaves_its_run_with_no_end"
+        body: 52b05cb3287b98467524b8fa4096328f16d2469663f6aed3d607a7d00c21cae7
   - node: 01a23be9-04b6-7011-83c3-f7d57abc5218
     reviewed: 1800ad58793345a9da3ba91f8ec739e90a4ae49b441c8493c07c572e517c1282
     tests:
@@ -35448,6 +35472,30 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/checks.rs"
         name: "a_run_ends_with_its_own_call_s_exit_code_though_a_subagent_runs_and_the_agent_s_stage_moved"
         body: 651821dc0bd24403705c9f71c96e9deeeedbfbc7e133eff3fe57a662586de77b
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/settled.rs"
+        name: "the_runs_an_earlier_loft_kept_of_a_codex_call_leave_its_queue_whole_and_end_with_their_call"
+        body: 3f84f6410e7bc7c39148ad823d5c81418a1af368585296101196d28855907b02
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/settled.rs"
+        name: "a_run_a_subagent_started_ends_as_that_subagent_s_act_though_the_end_names_no_agent"
+        body: 33b412c08753c294b1bae6689fa73fb424369485763af1c64920daf386329895
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/settled.rs"
+        name: "a_run_ends_in_the_yard_log_that_holds_it_though_its_worktree_is_on_another_branch_by_then"
+        body: 1df2df97fd77a6a450bc6fa98fd5820d22857a658017f883b51df6ab788a6c51
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/settled.rs"
+        name: "an_exit_code_its_yard_log_cannot_take_yet_waits_and_is_taken_by_a_later_hook_with_its_own_time"
+        body: 795f761ebf39af36f11f218904e2aa99de786da5da444d82216ee3e18ef8afbc
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/settled.rs"
+        name: "an_exit_code_that_waits_is_told_a_last_time_as_the_session_ends"
+        body: 482efcbc5e85dff577a554b911a7e6b2fa0a33d353d22612aab449bb3252e5b9
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/settled.rs"
+        name: "an_end_leaves_a_run_that_has_one_as_it_is_and_waits_for_no_yard_log_that_is_closed"
+        body: 45854ef949c50486aac4b5cae81a18ca9b4ec5dbec40f36164dd5116ebeb3ba4
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/settled.rs"
+        name: "a_run_claude_code_started_before_the_upgrade_ends_with_its_call_and_its_file_goes"
+        body: ff7762ad8c692f908a35ccf0e9e83887c5339247dc4890498ff7b73cd24f7003
+      - file: "crates/yardlog/tests/assembly/checks/runs.rs"
+        name: "the_end_a_host_tells_is_the_act_of_the_agent_that_started_the_runs_and_of_those_with_none_alone"
+        body: fd1e23772834bb2cda8a33ebb38a0ae15d9f0e2169e6018c7f859072d844917b
   - node: 01a23be9-04b6-7011-83c3-f7d64aa8d7c4
     reviewed: 61a52376ca1fd625cfafee94bf9f3214f082b95e83752988fe82e1453e890db4
     tests:
@@ -35457,6 +35505,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/checks.rs"
         name: "a_run_of_a_declared_check_is_recorded_from_start_to_end_and_read_failed_by_its_exit_code"
         body: 980b5fc3c7526cbdbe44785dc5a4c34b6baf26ed792853d66c941998e6bb9634
+      - file: "crates/loft-cli/tests/yard/assembly/checks.rs"
+        name: "a_claude_code_call_that_does_not_say_how_its_command_exited_leaves_its_run_with_no_end"
+        body: 52b05cb3287b98467524b8fa4096328f16d2469663f6aed3d607a7d00c21cae7
   - node: 01a23be9-04b6-7011-83c3-f7d7af3d53f4
     reviewed: a2408e6acdbd53cf5b5c7beffac73f8030d64e3532a2ba9dcd43b9f1925452f7
     tests:
@@ -39458,7 +39509,7 @@ links:
         body: 66c03da2b0093f60879a2e8ab74cc3f73e9743d614562df0642eb008337d8718
       - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
         name: "an_end_whose_workspace_was_renamed_since_ends_the_caller_and_settles_the_work_elsewhere"
-        body: b9f77407be47293833425e9caafcfede867e128eeea2d4ecddd195306c2cbc4b
+        body: 0d14759b52c673c6a7a0bee6b560df65d9c6e8f0840ada81c23d001a30eac516
   - node: 01a18475-9e95-77ed-8ed1-562dbc7e6ba4
     reviewed: caa4274c2d9e23d73153fb7ecba5670dfa77556cd0ff11c722216e8360ed28bf
     tests:
@@ -41361,6 +41412,12 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/shell/repaint.test.js"
         name: "in the sidebar, only the Yard Log that changed is drawn anew, and the carried ones read since show in the fold that stayed"
         body: 2f101b5653fcd253bbe426a15bb3e1b79f6addddeb9bb12cfb6801a99427c9c1
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repositories.test.js"
+        name: "a list drawn again once a running time reads otherwise leaves each unchanged row in place, before the time ticks on and after"
+        body: 5d6205ed736f2d641ef58b08947d7ef4f1591c7ea34a42a2fc6bab68c7096dcf
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repositories.test.js"
+        name: "a time ticks on in the text it stands in, so that no part is added to the page"
+        body: 74248d3aa9a8a62af6dbd6207835d11dced10e6816039668bb31749eff4d0221
   - node: 01a27d9e-cdc2-7008-a801-bac1bdda787d
     reviewed: e9fdad34c7b873c9e3852eaaf740d6cf0168cb9e75942eabb7cfaf6054ed4137
     tests:
