@@ -25,7 +25,7 @@ use loftspec::model::hash::DocumentHashes;
 use loftspec_store::FileStore;
 use serde_json::{Map, Value, json};
 
-use super::locate::Parsed;
+use super::locate::parsed;
 use super::opened::Opened;
 use crate::finish::Finished;
 use crate::json;
@@ -64,7 +64,7 @@ pub fn run(root: &Path, options: &Options<'_>, as_json: bool) -> Finished {
         Ok(read) => read,
         Err(stop) => return stop.exit(SCHEMA, as_json),
     };
-    let files = Parsed::new(opened.store.test_files());
+    let files = read.parsed_files();
     let Accepted {
         keys: accepted,
         recorded,
@@ -139,7 +139,11 @@ impl<'a> Read<'a> {
 
     /// The trace file reconciled with the tree and the files that hold the tests.
     pub fn reconciled(&self) -> Reconciled {
-        self.reconciled_with(&Parsed::new(self.store.test_files()))
+        self.reconciled_with(&self.parsed_files())
+    }
+
+    fn parsed_files(&self) -> impl TestFiles + use<> {
+        parsed(self.store.test_files(), &self.trace)
     }
 
     /// The trace file reconciled with the tree and the tests `files` hold.
