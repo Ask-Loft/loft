@@ -57,7 +57,9 @@ export function argvOf(settings: Settings, args: readonly string[], beyond: bool
   // A write and an Assembly's start may open Yard Log, which records its base branch.
   const opens = args[0] === 'write' || (args[0] === 'assembly' && args[1] === 'start')
   const base = opens ? ['--default-base', settings.base] : []
-  const where = beyond ? [...base, '--port', String(settings.port)] : []
+  // The size of a piece of work names no page, and its command takes no port.
+  const pageless = args[0] === 'assembly' && args[1] === 'size'
+  const where = beyond && !pageless ? [...base, '--port', String(settings.port)] : []
   const host = (settings.protocol ?? 1) >= 2 && args.includes('--session') ? ['--host', HOST] : []
   return loftArgv(settings, ['yard', ...args, ...host, ...where])
 }

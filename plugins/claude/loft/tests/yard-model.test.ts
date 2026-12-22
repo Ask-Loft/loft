@@ -237,6 +237,7 @@ test("each of Yard's seven tools has a JSON schema of its input", () => {
   expect(Object.keys(schema('yard_assembly').properties)).toEqual([
     'action',
     'name',
+    'parent',
     'to',
     'reason',
     'url',
@@ -245,6 +246,11 @@ test("each of Yard's seven tools has a JSON schema of its input", () => {
     'commit',
     'mergeCommit',
     'mergedAt',
+    'task',
+    'features',
+    'requirements',
+    'parts',
+    'tasks',
     'tree',
   ])
   expect(schema('yard_assembly').required).toEqual(['action'])
@@ -299,10 +305,10 @@ test('yard_assembly pr runs loft yard assembly pr with the pull request as the f
 test('yard_assembly takes an action, and start runs loft yard assembly start with the name it is given', () => {
   const main = { session: 's1' }
   const action = (specOf('yard_assembly').inputSchema as { properties: { action: { enum: string[] } } }).properties.action
-  expect(action.enum).toEqual(['start', 'back', 'pause', 'resume', 'pr'])
+  expect(action.enum).toEqual(['start', 'back', 'pause', 'resume', 'pr', 'size', 'ship'])
   expect(argumentsOf('yard_assembly', { action: 'start', name: 'Shelf' })).toEqual({ args: { action: 'start', name: 'Shelf' } })
   expect(argumentsOf('yard_assembly', { action: 'launch' })).toEqual({
-    fault: '`yard_assembly`: the field `action` must be one of `start`, `back`, `pause`, `resume`, `pr`.',
+    fault: '`yard_assembly`: the field `action` must be one of `start`, `back`, `pause`, `resume`, `pr`, `size`, `ship`.',
   })
   expect(argumentsOf('yard_assembly', {})).toEqual({ fault: '`yard_assembly`: the field `action` is required.' })
   expect(commandOf('yard_assembly', { action: 'start', name: 'Shelf' }, main).args).toEqual(['assembly', 'start', '--name', 'Shelf', '--session', 's1'])
@@ -335,6 +341,84 @@ test('yard_assembly pause and resume run loft yard assembly pause, with the reas
   expect(commandOf('yard_assembly', { action: 'resume' }, main).args).toEqual(['assembly', 'resume', '--session', 's1'])
 })
 
+test("yard_assembly start takes a parent, `<branch>:<task id>`, naming the main's branch and its task, and runs loft yard assembly start --parent", () => {
+  const args = { action: 'start', parent: 'feat/shelf:shelf-north', tree: '/work/north' }
+  expect(argumentsOf('yard_assembly', args)).toEqual({ args })
+  expect(argumentsOf('yard_assembly', { action: 'start', parent: 7 })).toEqual({ fault: '`yard_assembly`: the field `parent` must be a string.' })
+  expect(commandOf('yard_assembly', args, { session: 's1', tree: '/work/north' }).args).toEqual([
+    'assembly',
+    'start',
+    '--parent',
+    'feat/shelf:shelf-north',
+    '--session',
+    's1',
+    '--tree',
+    '/work/north',
+  ])
+})
+
+test('yard_assembly pr with a task records, from the main, the merge of the sub-assembly the task names', () => {
+  const merged = { action: 'pr', url: 'https://forge.example/pull/9', number: 9, state: 'merged', mergeCommit: 'm9', task: 'shelf-north' }
+  expect(argumentsOf('yard_assembly', merged)).toEqual({ args: merged })
+  expect(argumentsOf('yard_assembly', { ...merged, task: 3 })).toEqual({ fault: '`yard_assembly`: the field `task` must be a string.' })
+  expect(commandOf('yard_assembly', merged, { session: 's1' }).args).toEqual([
+    'assembly',
+    'pr',
+    '--url',
+    'https://forge.example/pull/9',
+    '--number',
+    '9',
+    '--state',
+    'merged',
+    '--merge-commit',
+    'm9',
+    '--task',
+    'shelf-north',
+    '--session',
+    's1',
+  ])
+})
+
+/** A `yard_assembly` size call with the reach an agent estimates. */
+const REACH = { action: 'size', features: 2, requirements: 9, parts: 3, tasks: 7 }
+const FIGURES = ['features', 'requirements', 'parts', 'tasks']
+
+test('yard_assembly size runs loft yard assembly size with the Features, Requirements, parts and tasks the agent estimates', () => {
+  expect(argumentsOf('yard_assembly', REACH)).toEqual({ args: REACH })
+  expect(commandOf('yard_assembly', REACH, { session: 's1' }).args).toEqual([
+    'assembly',
+    'size',
+    '--features',
+    '2',
+    '--requirements',
+    '9',
+    '--parts',
+    '3',
+    '--tasks',
+    '7',
+    '--session',
+    's1',
+  ])
+  const schema = specOf('yard_assembly').inputSchema as { properties: Record<string, { type: string }> }
+  for (const figure of FIGURES) expect(schema.properties[figure]?.type).toBe('integer')
+})
+
+test('a yard_assembly size that leaves out one of its four figures, or gives one that is no whole number, is refused naming it', () => {
+  for (const figure of FIGURES) {
+    expect(argumentsOf('yard_assembly', { ...REACH, [figure]: undefined })).toEqual({
+      fault: `\`yard_assembly\`: the field \`${figure}\` is required with the action \`size\`.`,
+    })
+    expect(argumentsOf('yard_assembly', { ...REACH, [figure]: 1.5 })).toEqual({
+      fault: `\`yard_assembly\`: the field \`${figure}\` must be a whole number of 0 or more.`,
+    })
+  }
+})
+
+test('yard_assembly ship runs loft yard assembly ship, which takes no field beside the action', () => {
+  expect(argumentsOf('yard_assembly', { action: 'ship' })).toEqual({ args: { action: 'ship' } })
+  expect(commandOf('yard_assembly', { action: 'ship' }, { session: 's1' }).args).toEqual(['assembly', 'ship', '--session', 's1'])
+})
+
 test('a yard_assembly call that leaves out a field its action needs is refused, naming the field and the action', () => {
   const fault = (args: Record<string, unknown>) => {
     const checked = argumentsOf('yard_assembly', args)
@@ -347,7 +431,7 @@ test('a yard_assembly call that leaves out a field its action needs is refused, 
   for (const field of ['url', 'number', 'state']) {
     expect(fault({ ...pull, [field]: undefined })).toBe(`\`yard_assembly\`: the field \`${field}\` is required with the action \`pr\`.`)
   }
-  for (const action of ['start', 'pause', 'resume']) expect(fault({ action })).toBeUndefined()
+  for (const action of ['start', 'pause', 'resume', 'ship']) expect(fault({ action })).toBeUndefined()
 })
 
 test('a pull request is recorded open with the commit pushed to it and merged with its merge commit, its state taken in any case', () => {
@@ -370,6 +454,9 @@ test("a started Assembly's page is the address its start gives, where a page ser
   expect(startedPage({ outcome: 'started', page: { available: false, port: 7411 } })).toBeUndefined()
   expect(startedPage({ outcome: 'refused', page: { available: true, port: 7411, url } })).toBeUndefined()
   expect(startedPage(undefined)).toBeUndefined()
+  // A sub-assembly's start gives its page as any Assembly's does.
+  const parent = { key: 'yard-log-main', branch: 'feat/shelf', task: 'k-shelf-north' }
+  expect(startedPage({ outcome: 'started', parent, page: { available: true, port: 7411, url } })).toBe(url)
 })
 
 test('an input that does not match its schema names the field at fault', () => {

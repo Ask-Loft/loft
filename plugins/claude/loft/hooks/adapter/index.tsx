@@ -300,7 +300,8 @@ async function callTool($: EngineInterface, name: ToolName, e: Record<string, un
     ? await waitOn($, ready.cwd, ready.caller, String(checked.args.submission), signal)
     : ready.ran
   if (!succeeded(ran)) return { deny: failureOf(ran) }
-  // A started Assembly is shown on the page, as the page is shown beside the session.
+  // A started Assembly is shown on the page, as the page is shown beside the session; a
+  // sub-assembly started from its main's session is not (`startedPage`).
   const page = name === 'yard_assembly' ? startedPage(ran.doc) : undefined
   if (page !== undefined) showBeside($, page)
   return { result: JSON.stringify(ran.doc) }

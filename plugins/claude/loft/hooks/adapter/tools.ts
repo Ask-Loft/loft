@@ -13,7 +13,7 @@ export type ToolName = 'yard_read' | 'yard_write' | 'yard_wait' | 'yard_withdraw
 type Field = { type: 'integer' | 'boolean' | 'string' | 'array'; description: string; isRequired?: boolean; oneOf?: readonly string[] }
 
 /** The actions `yard_assembly` takes, each running `loft yard assembly` with it. */
-const ASSEMBLY_ACTIONS = ['start', 'back', 'pause', 'resume', 'pr'] as const
+const ASSEMBLY_ACTIONS = ['start', 'back', 'pause', 'resume', 'pr', 'size', 'ship'] as const
 
 /** The states of a pull request, which a forge's command line gives in letters of any case. */
 const PULL_STATES = ['open', 'closed', 'merged'] as const
@@ -68,11 +68,16 @@ const FIELDS: Record<ToolName, Record<string, Field>> = {
     action: {
       type: 'string',
       description:
-        "What to do: `start` starts an Assembly on the branch you are on, which you cut for it first, and opens the branch's Yard Log as the Assembly's; `back` sends it back to an earlier station, `pause` stops it where it stands and `resume` lifts the person's pause, each only as the person asked in the chat, recorded for them; `pr` records the pull request of the approved ship request as the forge's own command line gave it.",
+        "What to do: `size` gives the size of a piece of work, S to XL, from what you estimate it reaches, at Order before you write the intent; `start` starts an Assembly on the branch you are on, which you cut for it first, and opens the branch's Yard Log as the Assembly's, and with `parent` starts a sub-assembly for a main Assembly's task; `back` sends it back to an earlier station, `pause` stops it where it stands and `resume` lifts the person's pause, each only as the person asked in the chat, recorded for them; `pr` records the pull request of the approved ship request as the forge's own command line gave it, and with `task` records in a main Assembly the merge of the sub-assembly its task names; `ship` ships a main Assembly that has nothing left to merge on its sub-assemblies' merges, with no pull request of its own, once the person approved its ship request.",
       isRequired: true,
       oneOf: ASSEMBLY_ACTIONS,
     },
-    name: { type: 'string', description: "With `start`, the Assembly's name; the branch's name where none is given." },
+    name: { type: 'string', description: "With `start`, the Assembly's name; the branch's name where none is given. A sub-assembly takes the split's, so give none with `parent`." },
+    parent: {
+      type: 'string',
+      description:
+        "With `start`, to start a sub-assembly from its main Assembly: the main's branch and the id of its open task that names the sub-assembly, as `<branch>:<task id>`. Start it in the sub-assembly's worktree, on a branch you cut from the main's base branch; it takes the main's base branch.",
+    },
     to: { type: 'string', description: 'Required with `back`: the id of the station the person sends the Assembly back to, one before its own.' },
     reason: { type: 'string', description: "Required with `back`: the person's reason, in their words; with `pause`, their reason where they gave one." },
     url: { type: 'string', description: "Required with `pr`: the pull request's address, as the forge gives it." },
@@ -81,6 +86,19 @@ const FIELDS: Record<ToolName, Record<string, Field>> = {
     commit: { type: 'string', description: 'Required with `pr` and the state `open`: the commit you pushed to it.' },
     mergeCommit: { type: 'string', description: 'Required with `pr` and the state `merged`: the merge commit, which ships the Assembly.' },
     mergedAt: { type: 'string', description: 'With `pr` and the state `merged`, when the forge merged it, in RFC 3339.' },
+    task: {
+      type: 'string',
+      description:
+        "With `pr` and the state `merged`, from a main Assembly: the id of its task that names the sub-assembly whose pull request merged, to record that merge where the sub-assembly has not.",
+    },
+    features: { type: 'integer', description: 'Required with `size`: the Features the work would add, change or remove, as you estimate them from the specification.' },
+    requirements: { type: 'integer', description: 'Required with `size`: the Requirements the work would add, change or remove.' },
+    parts: {
+      type: 'integer',
+      description:
+        'Required with `size`: the parts of the code the work would touch, each the first two segments of a path, such as `crates/loft-cli`, or a file at the top, leaving out `spec/` and `.yard/`.',
+    },
+    tasks: { type: 'integer', description: 'Required with `size`: the tasks the work would take.' },
     tree: TREE,
   },
 }
@@ -97,7 +115,7 @@ const DESCRIPTIONS: Record<ToolName, string> = {
     "Close the branch's Yard Log once its work is done; it then takes no more writes. It closes your own directory's Yard Log unless `tree` names another. With `drop` and the person's reason, it drops the branch's Assembly.",
   yard_published: 'On the base branch, once `loft publish` is committed, record the publish in the Yard Log the merge brought in.',
   yard_assembly:
-    "Act on the branch's Assembly: `start` starts one and gives its key and the short form of it, its name, its stages and the page's address; `back` sends it back to an earlier station with the person's reason; `pause` and `resume` stop it and carry it on, as the person asked; `pr` records its pull request, and once merged, ships it.",
+    "Act on the branch's Assembly: `size` gives the size of the work from the reach you estimate, before the intent; `start` starts one and gives its key and the short form of it, its name, its stages and the page's address, or with `parent` starts a sub-assembly for a main's task; `back` sends it back to an earlier station with the person's reason; `pause` and `resume` stop it and carry it on, as the person asked; `pr` records its pull request, and once merged, ships it, or with `task` records a sub-assembly's merge in its main; `ship` ships a main with nothing left to merge on its sub-assemblies' merges.",
 }
 
 export const TOOL_NAMES = Object.keys(FIELDS) as ToolName[]
@@ -143,7 +161,11 @@ const fits = (type: Field['type'], value: unknown) =>
       : typeof value === type
 
 /** The fields each action of `yard_assembly` needs beside it, and those a pull request's state needs. */
-const NEEDED: Record<string, readonly string[]> = { back: ['to', 'reason'], pr: ['url', 'number', 'state'] }
+const NEEDED: Record<string, readonly string[]> = {
+  back: ['to', 'reason'],
+  pr: ['url', 'number', 'state'],
+  size: ['features', 'requirements', 'parts', 'tasks'],
+}
 const NEEDED_IN: Record<string, string> = { open: 'commit', merged: 'mergeCommit' }
 
 /** The fault of a `yard_assembly` call that leaves out a field its action needs, if it does. */
@@ -234,6 +256,7 @@ export function commandOf(name: Exclude<ToolName, 'yard_wait'>, args: Record<str
 /** The options of `loft yard assembly` a `yard_assembly` call gives, each where it is given. */
 const ASSEMBLY_FLAGS = [
   ['name', '--name'],
+  ['parent', '--parent'],
   ['to', '--to'],
   ['reason', '--reason'],
   ['url', '--url'],
@@ -242,13 +265,21 @@ const ASSEMBLY_FLAGS = [
   ['commit', '--commit'],
   ['mergeCommit', '--merge-commit'],
   ['mergedAt', '--merged-at'],
+  ['task', '--task'],
+  ['features', '--features'],
+  ['requirements', '--requirements'],
+  ['parts', '--parts'],
+  ['tasks', '--tasks'],
 ] as const
 
 function assemblyArgs(args: Record<string, unknown>): string[] {
   return ASSEMBLY_FLAGS.flatMap(([field, flag]) => (args[field] !== undefined ? [flag, String(args[field])] : []))
 }
 
-/** The page's address a started Assembly's document gives, where a page server serves it. */
+/**
+ * The page's address a started Assembly's document gives, where a page server serves it, a
+ * sub-assembly's as any Assembly's: the page shown on it links back to its main.
+ */
 export function startedPage(doc: unknown): string | undefined {
   if (!isObject(doc) || doc.outcome !== 'started') return undefined
   return pageOf(doc) || undefined

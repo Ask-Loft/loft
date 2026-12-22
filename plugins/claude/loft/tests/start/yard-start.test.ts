@@ -572,6 +572,57 @@ test('a refused start shows no page and returns the refusal as the tool error', 
   expect(w.state.browser.calls).toEqual([])
 })
 
+test("a sub-assembly started from its main's session runs loft yard assembly start --parent in its worktree, and shows the sub-assembly's page as any start does", async ($, on) => {
+  const w = world(on, { protocol: 6 })
+  w.state.surfaces = ['desktop']
+  const page = { available: true, port: 7411, url: 'http://127.0.0.1:7411/#tree=%2Fwork%2Fnorth&branch=feat%2Fshelf-north' }
+  const parent = { key: 'yard-log-1', branch: 'feat/shelf', task: 'k-shelf-north' }
+  const started = { schema: 'loft-yard-assembly-start/1', outcome: 'started', errors: [], revision: 1, base: 'develop', parent, assembly: { key: 'k2', short: 'bcdefa', name: 'North shelf' }, page }
+  w.state.answers.assembly = { doc: started }
+  await start($)
+  const answered = await $.tool.call({ tool: 'mcp__loft__yard_assembly', action: 'start', parent: 'feat/shelf:shelf-north', tree: '/work/north' } as never)
+  await w.clock.settle()
+  expect(JSON.parse(String((answered as { result?: unknown }).result))).toEqual(started)
+  const ran = w.state.runs.find(run => run.argv.includes('assembly'))!
+  expect(flagOf(ran.argv, '--parent')).toBe('feat/shelf:shelf-north')
+  expect(flagOf(ran.argv, '--tree')).toBe('/work/north')
+  // The start takes the main's base branch for a sub-assembly, whatever `--default-base` names.
+  expect(flagOf(ran.argv, '--default-base')).toBeDefined()
+  expect(w.state.browser.calls.map(call => call.tool)).toEqual(['tabs_context', 'preview_start'])
+  expect(w.state.browser.calls[1]!.args.url).toBe(page.url)
+})
+
+test("yard_assembly's size runs loft yard assembly size with its four figures, and no page server port, which the command does not take", async ($, on) => {
+  const w = world(on, { protocol: 6 })
+  const reach = { features: 2, requirements: 9, parts: 3, tasks: 7 }
+  const sized = { schema: 'loft-yard-assembly-size/1', outcome: 'sized', errors: [], tree: TREE, commonDir: `${TREE}/.git`, size: 'M', source: 'reach', reach, reachSize: 'M', compared: [], bounds: [] }
+  w.state.answers.assembly = { doc: sized }
+  await start($)
+  const answered = await $.tool.call({ tool: 'mcp__loft__yard_assembly', action: 'size', ...reach } as never)
+  expect(JSON.parse(String((answered as { result?: unknown }).result))).toEqual(sized)
+  const ran = w.state.runs.find(run => run.argv.includes('assembly'))!
+  expect(ran.argv).toEqual([
+    'loft',
+    'yard',
+    'assembly',
+    'size',
+    '--features',
+    '2',
+    '--requirements',
+    '9',
+    '--parts',
+    '3',
+    '--tasks',
+    '7',
+    '--session',
+    SESSION,
+    '--host',
+    'claude-code',
+    '--format',
+    'json',
+  ])
+})
+
 test('a registration whose answer names no top is posted again at the next beat', async ($, on) => {
   const w = world(on)
   w.state.answersBeat = true
