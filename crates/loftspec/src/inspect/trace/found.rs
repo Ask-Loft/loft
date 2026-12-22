@@ -2,8 +2,8 @@
 //! tree, with the lines of each location and the digest of its canonical texts; the test that a
 //! part of its file that the grammar does not parse may cut short; the test found only as a whole
 //! word; or the test not found. The reconciler parses no file: the port [`TestFiles`] reads each
-//! file and gives the tests it holds and the parts its grammar does not parse, and each file is
-//! read and parsed once.
+//! file and gives the tests it holds and the parts its grammar does not parse. Each pass asks
+//! the port to read and parse each file at most once.
 
 use std::collections::HashMap;
 use std::fmt;
