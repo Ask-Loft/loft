@@ -21,7 +21,7 @@ fn the_result_gives_yard_log_s_key_and_its_current_revision() {
     let read = yard.read("s1", &[]);
     assert_eq!(read["revision"], 2);
     assert!(read["yardLog"]["key"].as_str().is_some());
-    assert_eq!(read["yardLog"]["format"], "yardlog/2");
+    assert_eq!(read["yardLog"]["format"], "yardlog/3");
 }
 
 #[test]

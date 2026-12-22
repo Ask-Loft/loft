@@ -1,6 +1,7 @@
 // What the Yard hooks read in the documents `loft yard` prints: the stages, the stage active for
-// an agent, the blocks of a submission and which of them still wait on the person. Pure, so that
-// each rule is tested on its own.
+// an agent and its working stage, the station of an Assembly's current cycle, the blocks of a
+// submission and which of them still wait on the person. Pure, so that each rule is tested on its
+// own.
 
 import type { Doc } from '../loft'
 import { isObject, records } from '../model'
@@ -35,6 +36,11 @@ export function statusOf(block: Block): string | undefined {
   return typeof status === 'string' ? status : undefined
 }
 
+/** The station a record names: a stage's body or a stage to write its own, an Assembly its current cycle's. */
+export function stationOf(body: Record<string, unknown> | undefined): string | undefined {
+  return typeof body?.station === 'string' ? body.station : undefined
+}
+
 /** Whether a record's actor is the asking agent. */
 export function isAsker(actor: Actor | null | undefined, asker: Asker): boolean {
   if (!actor?.session || !asker.sessions.includes(actor.session)) return false
@@ -45,6 +51,24 @@ export function isAsker(actor: Actor | null | undefined, asker: Asker): boolean 
 /** The stage `active` for the asking agent, if it has one. */
 export function activeStage(doc: Doc, asker: Asker): Stage | undefined {
   return stagesOf(doc).find(stage => statusOf(stage) === 'active' && isAsker(stage.owner, asker))
+}
+
+/**
+ * The agent's working stage, as the briefing of a `loft yard read --context` names it, and whether
+ * the agent owns it: Yard Log's one rule of the stage an agent works in.
+ */
+export function workingStage(doc: Doc, asker: Asker): { id: string; owned: boolean } | undefined {
+  const context = isObject(doc.context) ? doc.context : undefined
+  const stage = isObject(context?.stage) ? context.stage : undefined
+  if (typeof stage?.id !== 'string') return undefined
+  const owner = stagesOf(doc).find(each => each.id === stage.id)?.owner
+  return { id: stage.id, owned: isAsker(owner, asker) }
+}
+
+/** The station of the current cycle of the Assembly a `loft yard read` document holds, if it holds one. */
+export function assemblyStation(doc: Doc): string | undefined {
+  const log = isObject(doc.yardLog) ? doc.yardLog : undefined
+  return stationOf(isObject(log?.assembly) ? log.assembly : undefined)
 }
 
 /** The last stage that is no longer `planned`: a stage the mod opens goes after it. */

@@ -13,7 +13,7 @@ requirements:
   - key: 01a182b6-3c58-7235-ad04-39177c0e4cba
     statement:
       form: event_driven
-      when: "an agent runs `loft yard task` with a task's id and any of `--state`, `--title`, `--detail` and `--type`"
+      when: "an agent runs `loft yard task` with a task's id and any of `--state`, `--reason`, `--title`, `--detail` and `--type`"
       system: "`loft yard task`"
       shall: "write a new version of that task that holds its current version with the fields given changed."
     criteria:

@@ -53,15 +53,20 @@ pub const ASSETS: &[Asset] = &[
     asset!("index.html", HTML),
     asset!("yard.css", CSS),
     asset!("app.js", JS),
+    asset!("leads.js", JS),
     asset!("dom.js", JS),
+    asset!("drawing/icons.js", JS),
+    asset!("drawing/kept.js", JS),
+    asset!("drawing/repaint.js", JS),
     asset!("route.js", JS),
     asset!("format.js", JS),
+    asset!("agents.js", JS),
     asset!("prefs.js", JS),
-    asset!("kept.js", JS),
     asset!("activity/blocks.js", JS),
     asset!("activity/consult-line.js", JS),
     asset!("activity/consultation.js", JS),
     asset!("activity/consulted.js", JS),
+    asset!("activity/decision-bar.js", JS),
     asset!("activity/gantt.js", JS),
     asset!("activity/lanes.js", JS),
     asset!("activity/log.js", JS),
@@ -76,6 +81,42 @@ pub const ASSETS: &[Asset] = &[
     asset!("answers/api.js", JS),
     asset!("answers/inherited.js", JS),
     asset!("answers/question-card.js", JS),
+    asset!("answers/question-form.js", JS),
+    asset!("assembly/assembly.js", JS),
+    asset!("assembly/build/answered.js", JS),
+    asset!("assembly/build/bar.js", JS),
+    asset!("assembly/build/build.js", JS),
+    asset!("assembly/build/change.js", JS),
+    asset!("assembly/build/criteria.js", JS),
+    asset!("assembly/build/groups.js", JS),
+    asset!("assembly/build/impact.js", JS),
+    asset!("assembly/build/opening.js", JS),
+    asset!("assembly/build/points.js", JS),
+    asset!("assembly/build/steps.js", JS),
+    asset!("assembly/build/touched.js", JS),
+    asset!("assembly/column.js", JS),
+    asset!("assembly/costs.js", JS),
+    asset!("assembly/cycle.js", JS),
+    asset!("assembly/documents.js", JS),
+    asset!("assembly/graph/draw.js", JS),
+    asset!("assembly/graph/graph.js", JS),
+    asset!("assembly/graph/key.js", JS),
+    asset!("assembly/graph/layout.js", JS),
+    asset!("assembly/graph/model.js", JS),
+    asset!("assembly/graph/replay.js", JS),
+    asset!("assembly/graph/scene.js", JS),
+    asset!("assembly/graph/subagents.js", JS),
+    asset!("assembly/graph/text.js", JS),
+    asset!("assembly/graph/tips.js", JS),
+    asset!("assembly/head/controls.js", JS),
+    asset!("assembly/head/figures.js", JS),
+    asset!("assembly/head/head.js", JS),
+    asset!("assembly/line.js", JS),
+    asset!("assembly/marks.js", JS),
+    asset!("assembly/qa.js", JS),
+    asset!("assembly/record.js", JS),
+    asset!("assembly/records.js", JS),
+    asset!("assembly/ship.js", JS),
     asset!("diagrams/diagrams.js", JS),
     asset!("diagrams/emphasis.js", JS),
     asset!("diagrams/flowchart-svg.js", JS),
@@ -97,7 +138,9 @@ pub const ASSETS: &[Asset] = &[
     asset!("shell/change.js", JS),
     asset!("shell/dock.js", JS),
     asset!("shell/latest.js", JS),
+    asset!("shell/listing.js", JS),
     asset!("shell/modal.js", JS),
+    asset!("shell/repositories.js", JS),
     asset!("shell/separator.js", JS),
     asset!("shell/side-width.js", JS),
     asset!("shell/trees.js", JS),
@@ -134,6 +177,19 @@ impl Asset {
             .expect("an asset is one of the page's files");
         &tags[at]
     }
+}
+
+/// A digest of every file of the page, worked out once: the same for every build of `loft` that
+/// holds the same files at the same paths, whatever its version.
+pub fn digest() -> &'static str {
+    static DIGEST: OnceLock<String> = OnceLock::new();
+    DIGEST.get_or_init(|| {
+        let mut hasher = DefaultHasher::new();
+        for asset in ASSETS {
+            (asset.path, asset.tag()).hash(&mut hasher);
+        }
+        format!("{:016x}", hasher.finish())
+    })
 }
 
 /// The file of the page served at `path`, `/` naming the page itself.

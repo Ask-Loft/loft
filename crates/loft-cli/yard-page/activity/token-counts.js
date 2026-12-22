@@ -1,13 +1,18 @@
 // The tokens Yard Log took, as the page server sums them over every session's totals file: in
-// all, by stage and within each stage by type of subagent, by session, by agent and model, and
-// by submission. The page sums no counts itself.
+// all, by stage and within each stage by subagent, by session, by agent and model, each agent
+// apart, and by submission; apart from them all, what the sessions spent before Yard Log kept
+// their first event; and the number of requests not counted. The page sums no counts itself.
 
 /**
  * @typedef {{ input?: number, cacheRead?: number, cacheWrite?: number, output?: number, partial?: string[] }} Counts
+ * @typedef {{ host?: string, agent: string, type?: string, session?: string, model: string, provider?: string, tokens: Counts }} AgentApart
  * @typedef {{ all: Counts, noStage: Counts,
- *   stages: { stage: string, tokens: Counts, agents: { type: string, tokens: Counts }[] }[],
+ *   stages: { stage: string, tokens: Counts, agents: { session: string, agent: string, type: string, tokens: Counts }[] }[],
  *   submissions: { submission: string, tokens: Counts }[],
  *   agents: { who: string, model: string, tokens: Counts }[],
+ *   agentsApart: AgentApart[],
+ *   before: AgentApart[],
+ *   notCounted: number,
  *   sessions: { host: string, session: string, firstEnded?: string, lastEnded?: string, tokens: Counts }[],
  *   partial: boolean, counted: boolean }} TokenSums
  */
@@ -16,13 +21,27 @@
 export const COUNTERS = ['input', 'cacheRead', 'cacheWrite', 'output'];
 
 /** @type {TokenSums} */
-const NONE = { all: {}, noStage: {}, stages: [], submissions: [], agents: [], sessions: [], partial: false, counted: false };
+const NONE = {
+  all: {},
+  noStage: {},
+  stages: [],
+  submissions: [],
+  agents: [],
+  agentsApart: [],
+  before: [],
+  notCounted: 0,
+  sessions: [],
+  partial: false,
+  counted: false,
+};
 
 /**
- * The page server's sums of a Yard Log, each breakdown keyed for the view to look up.
- * @param {TokenSums | undefined} sums
+ * The page server's sums of a Yard Log, each breakdown keyed for the view to look up, and each one
+ * they leave out empty.
+ * @param {Partial<TokenSums> | undefined} given
  */
-export function summary(sums = NONE) {
+export function summary(given = NONE) {
+  const sums = { ...NONE, ...given };
   return {
     ...sums,
     stages: new Map(sums.stages.map((stage) => [stage.stage, stage])),

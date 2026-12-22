@@ -1,7 +1,7 @@
 //! The stream of server-sent events an open page listens to: first `hello`, with the page
-//! server's version and formats, by which a page served by another version knows to reload its
-//! files; then `change` each time the files of a Yard Log served change; and a comment now and
-//! then, so that a page gone away is noticed.
+//! server's version and formats and a digest of the page files it serves, by which a page that
+//! another page server served knows to reload its files; then `change` each time the files of a
+//! Yard Log served change; and a comment now and then, so that a page gone away is noticed.
 
 use std::io::Write;
 use std::sync::atomic::Ordering;
@@ -10,6 +10,7 @@ use loft_ports::clock::Clock as _;
 use serde_json::{Value, json};
 
 use super::Server;
+use super::assets;
 use super::http::write_event_stream_head;
 use super::listener::Connection;
 use super::live::{Area, TICK};
@@ -24,7 +25,8 @@ pub fn stream(server: &Server, mut connection: Connection) {
     if write_event_stream_head(&mut connection).is_err() {
         return;
     }
-    let hello = json!(protocol::report());
+    let mut hello = protocol::report();
+    hello["page"] = json!(assets::digest());
     if send(&mut connection, "hello", &hello.to_string()).is_err() {
         return;
     }

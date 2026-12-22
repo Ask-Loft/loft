@@ -1,11 +1,24 @@
-// What a change the page server streams asks the page to load again.
+// What the page server's stream asks the page to load again: its own files, and what changed.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { wantedBy } from '../../../yard-page/shell/change.js';
+import { servesOtherFiles, wantedBy } from '../../../yard-page/shell/change.js';
 
 const shown = { tree: '/work/shelf', branch: 'feat/a' };
+
+test('a page server of another version, or with another digest of its page files, serves other files than the one the page first met', () => {
+  const first = { loft: '2.4.4', page: 'a1' };
+  assert.equal(servesOtherFiles(first, { loft: '2.4.5', page: 'a1' }), true);
+  assert.equal(servesOtherFiles(first, { loft: '2.4.4', page: 'b2' }), true);
+  assert.equal(servesOtherFiles(first, { loft: '2.4.4' }), true);
+  assert.equal(servesOtherFiles(first, { loft: '2.4.4', page: 'a1' }), false);
+});
+
+test('the first page server a page meets, and one whose words could not be read, ask for no reload', () => {
+  assert.equal(servesOtherFiles(null, { loft: '2.4.4', page: 'a1' }), false);
+  assert.equal(servesOtherFiles({ loft: '2.4.4', page: 'a1' }, {}), false);
+});
 
 test('a change the page server no longer details loads the listing and the Yard Log shown', () => {
   assert.deepEqual(wantedBy({ all: true }, shown), { listing: true, log: true });

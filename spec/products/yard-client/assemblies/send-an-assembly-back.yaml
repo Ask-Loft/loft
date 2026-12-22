@@ -1,0 +1,113 @@
+key: 01a2377e-15ef-72f6-a525-6cbb72c010ae
+slug: send-an-assembly-back
+name: "Send an Assembly back"
+body: |
+  At any time, from any station, the person can send the Assembly back to any earlier station, Order included, with a reason, on the page or in the chat; the person does not wait for a gate. A rejection at a gate offers the same choice: the Assembly stays at the station of the rejected block and the agent revises the block, or it goes back to an earlier station. For example, a plan rejected because the spec is wrong goes back to Specify.
+
+  Going back is a return: the same Assembly in a new cycle, never a new Assembly. Nothing is deleted. The branch keeps its commits, every version of every block is kept, and the earlier cycles stay, so the root cause of the return can be found.
+
+  A return's reason is the person's prompt for the stage it goes back to: the agent reads it with the return and works from it at that station.
+
+  A return is the person's answer, as a rejection is: the work goes on from where it stands, with the return's reason added to what the agent knows, and does not start again. So the guards read an approval given before a return that unpassed its gate as a rejection.
+tags:
+  - yard-command
+  - needs-repository
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+  - 01a16469-559e-73c4-85f2-71a94f0aa021
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+requirements:
+  - key: 01a23be9-04b6-7011-83c3-f7e8edb82ab1
+    statement:
+      form: event_driven
+      when: "the person sends an Assembly back to an earlier station with a reason"
+      system: "Yard Client"
+      shall: "end the Assembly's cycle as sent back, start a cycle at that station, and unpass every gate that ends or opens that station or a station after it."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f7e91cf5b5bd
+        name: "Any station before the Assembly's station may be named, Order included."
+      - key: 01a23be9-04b6-7011-83c3-f7ea19ce981e
+        name: "An Assembly sent back to Order reads every gate as not passed until its block is approved again."
+      - key: 01a23be9-04b6-7011-83c3-f7eb353671ae
+        name: "An Assembly sent back to Build reads the gates plan approved and ship approved as not passed, and intent agreed and spec approved as passed."
+      - key: 01a23be9-04b6-7011-83c3-f7ec3219bd13
+        name: "The approvals that had passed the unpassed gates keep their outcomes in Yard Log's history."
+      - key: 01a259c3-4470-7165-9e8d-bf2d25e1a80c
+        name: "An approval given together with the answers that send the Assembly back passes no gate the return unpasses: the Assembly stays at the station the return went to, whatever order the person gave them in, and the approval pins no spec diff."
+      - key: 01a23be9-04b6-7011-83c3-f7ed17110278
+        name: "The return records the person, the time, the channel, the station it left, the station it went to and the reason."
+      - key: 01a23be9-04b6-7011-83c3-f7eeee6be6e5
+        name: "The agent's next read gives the station the Assembly was sent back to and the reason."
+  - key: 01a23be9-04b6-7011-83c3-f7ef8daf706f
+    statement:
+      form: event_driven
+      when: "the person sends an Assembly back in the chat"
+      system: "`loft yard assembly back`"
+      shall: "record the return for the person, by git's `user.name` and `user.email`, with the agent that recorded it and the channel `terminal`."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f7f0ab7216d4
+        name: "The return takes effect as one made on the page does."
+  - key: 01a23be9-04b6-7011-83c3-f7f19d9bbc43
+    statement:
+      form: event_driven
+      when: "the person rejects a block that serves a gate"
+      system: "Yard Client"
+      shall: "record with the rejection where the Assembly goes: it stays at the block's station, or goes back to an earlier station."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f7f215b5d3f1
+        name: "A rejection that names no station, as one given in the terminal may, is recorded naming the Assembly's current station, whatever the station of the rejected block: the Assembly stays there, and the agent's next version is a revision."
+      - key: 01a23be9-04b6-7011-83c3-f7f37f25d41c
+        name: "A rejection that names an earlier station sends the Assembly back there, as a return with the rejection's reason."
+      - key: 01a25990-2854-75ac-9854-cbea0dd1e013
+        name: "Rejections given together, each naming an earlier station, send the Assembly back once, to the earliest station they name: the return records every one of them, and its reason gives each rejection's reason in the order the person gave them."
+      - key: 01a25990-2854-75ac-9854-cbebd7750382
+        name: "A return that an earlier `loft` recorded with its one rejection reads as recording that rejection."
+      - key: 01a259c3-4471-73ca-8c43-32d85093f949
+        name: "A rejection that names the Assembly's own station, given together with answers that send it back, is recorded by the return with its reason among the return's, and reaches the brief of that station's next cycle."
+      - key: 01a23be9-04b6-7011-83c3-f7f4eb58b4bc
+        name: "The page's rejection offers the station of the block and each station before it, Order included, with the station of the block chosen."
+      - key: 01a23be9-04b6-7011-83c3-f7f5908fb090
+        name: "A rejection in the terminal names its station the same way."
+  - key: 01a259f2-ea83-7264-a41c-e46dd8279514
+    statement:
+      form: state_driven
+      while: "a return made since the person approved a block has unpassed the gate the block serves"
+      system: "the guards"
+      shall: "read the approval as a rejection, so that the agent goes on from its work with the return's reason, as after a rejection."
+    criteria:
+      - key: 01a259f2-ea83-7264-a41c-e46e992d83b7
+        name: "A commit of `spec/` after the Assembly is sent back to Specify is refused while the approval of the latest `spec-change` view was given before the return, naming the steps that follow a rejection."
+      - key: 01a259f2-ea83-7264-a41c-e46fcf913245
+        name: "A build plan approved before a return that unpassed plan approved pre-approves no edit of the specification."
+      - key: 01a259f2-ea83-7264-a41c-e47092ada974
+        name: "A plan approved together with answers that send the Assembly back to Build or an earlier station moves no agent out of `plan`."
+  - key: 01a23be9-04b6-7011-83c3-f7f604c3947b
+    statement:
+      form: unwanted
+      if: "a return names a station that is not before the Assembly's station"
+      system: "Yard Client"
+      shall: "refuse the return and name the stations it may send the Assembly to."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f7f7e67afe68
+        name: "Nothing is recorded."
+  - key: 01a23be9-04b6-7011-83c3-f7f8b89d49b0
+    statement:
+      form: unwanted
+      if: "a return gives no reason"
+      system: "Yard Client"
+      shall: "refuse the return and ask for the reason."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f7f9fdbe9588
+        name: "Nothing is recorded."
+  - key: 01a23be9-04b6-7011-83c3-f7fae846846e
+    statement:
+      form: state_driven
+      while: "the pull request of an Assembly is open"
+      system: "Yard Client"
+      shall: "let the person send the Assembly back to an earlier station with a reason."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f7fb8d790aaf
+        name: "Sending it back unpasses the gate ship approved."
+      - key: 01a23be9-04b6-7011-83c3-f7fc90c97e88
+        name: "The pull request stays recorded with the ship request, and the next ship request names it again."

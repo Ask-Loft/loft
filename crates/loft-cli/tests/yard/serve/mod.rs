@@ -3,6 +3,7 @@
 
 mod access;
 mod consult;
+mod costs;
 mod delegation;
 mod events;
 mod lifetime;
@@ -14,4 +15,3 @@ mod recovery;
 mod spelling;
 mod subagents;
 mod trees;
-mod usage;
