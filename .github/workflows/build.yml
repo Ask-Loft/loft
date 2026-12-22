@@ -28,7 +28,7 @@ jobs:
     env:
       CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
       CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
-      # The C code for Linux, the TLS library's and the test locator's grammars, is compiled by
+      # The C code for Linux (TLS, tree-sitter, its grammars and mimalloc) is compiled by
       # musl's compiler against musl's headers, on a runner of the target's architecture.
       CC_x86_64_unknown_linux_musl: musl-gcc
       CC_aarch64_unknown_linux_musl: musl-gcc
@@ -39,12 +39,30 @@ jobs:
       - run: rustup toolchain install
       - run: rustup target add ${{ matrix.target }}
       - run: cargo build --release --locked -p loft-cli --target ${{ matrix.target }}
+      - name: Check that tree-sitter allocates through mimalloc
+        if: runner.os == 'Linux'
+        run: |
+          nm --defined-only "target/${{ matrix.target }}/release/loft" | awk '
+            $2 == "T" { address[$3] = "0x" $1 }
+            END {
+              split("malloc calloc realloc free", names)
+              for (i in names) {
+                name = names[i]
+                if (!(name in address) || address[name] != address["mi_" name]) {
+                  print name " does not resolve to mi_" name
+                  exit 1
+                }
+              }
+            }'
       - shell: bash
         run: |
           executable=loft
           [ "$RUNNER_OS" = Windows ] && executable=loft.exe
           mkdir -p "binaries/${{ matrix.platform }}"
           cp "target/${{ matrix.target }}/release/$executable" "binaries/${{ matrix.platform }}/"
+          if [ "$RUNNER_OS" = Linux ]; then
+            cp NOTICE "binaries/${{ matrix.platform }}/"
+          fi
       - uses: actions/upload-artifact@v7
         with:
           name: binary-${{ matrix.platform }}

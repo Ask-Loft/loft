@@ -26,7 +26,7 @@ pub fn tables(markdown: &str) -> Vec<Table> {
         }
         let delimiter = lines.next().unwrap_or_default();
         assert!(
-            delimiter.starts_with("|---"),
+            delimiter.replace(' ', "").starts_with("|---"),
             "a table without a delimiter: {line}"
         );
         let mut rows = Vec::new();

@@ -1,6 +1,6 @@
 //! Worker ownership and session heartbeats answer different questions.
 use super::Report;
-use crate::yard::{now, page::sessions, session::codex_files};
+use crate::yard::{hosts::codex, now, page::sessions};
 use loft_ports::lock;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -11,7 +11,7 @@ use yardlog_store::home::{Home, HomeFile};
 
 pub(super) fn inspect(report: &mut Report, home: &Home, mut roots: BTreeSet<PathBuf>) {
     roots.insert(home.dir().join("codex"));
-    let selected = codex_files::session_dir("");
+    let selected = codex::session_dir("");
     let mut incomplete = selected.is_err();
     roots.extend(selected);
     let mut held = 0;

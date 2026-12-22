@@ -16,6 +16,7 @@ use loftspec::model::hash::{hash_document, hash_indexed_with_views};
 use loftspec::model::index::Indexed;
 use serde_json::json;
 
+use crate::common::NESTED_FENCES;
 use crate::common::convert::v1::{convert_value, full_export, hash, key, uuid};
 
 fn edges(conversion: &Conversion) -> &[Edge] {
@@ -313,6 +314,36 @@ fn a_body_is_kept_byte_for_byte_and_a_heading_in_it_is_a_finding() {
         node: NodeId::Feature(FeatureId::new(key(3))),
         line: 3,
     }));
+}
+
+#[test]
+fn conversion_distinguishes_a_break_after_a_list_from_a_nested_heading() {
+    assert_only_heading("- item\n---\n\n> First\n> Last\n> ---", 5);
+}
+
+#[test]
+fn conversion_reports_only_the_heading_after_nested_fences() {
+    assert_only_heading(NESTED_FENCES, 11);
+}
+
+fn assert_only_heading(body: &str, line: usize) {
+    let mut value = full_export();
+    value["nodes"][2]["body"] = json!(body);
+    let conversion = convert_value(&value).unwrap();
+    let feature = &conversion.document.products[0].feature_groups[0].features[0];
+    assert_eq!(feature.details.body.as_deref(), Some(body));
+    let headings: Vec<_> = conversion
+        .findings
+        .into_iter()
+        .filter(|finding| matches!(finding, Finding::HeadingInBody { .. }))
+        .collect();
+    assert_eq!(
+        headings,
+        [Finding::HeadingInBody {
+            node: NodeId::Feature(FeatureId::new(key(3))),
+            line,
+        }]
+    );
 }
 
 /// The full export with each listed Component's v1 scope replaced.

@@ -6,6 +6,7 @@ use loft_ports::lock;
 use software_plant::real_git;
 
 use crate::common::repo::Repo;
+use crate::common::served::free_port;
 use crate::common::{isolate, stderr, stdout, workspace};
 
 #[test]
@@ -32,6 +33,7 @@ fn run(version: &str) {
         .arg(&repo.0.0)
         .arg(repo.0.home())
         .arg(version)
+        .arg(free_port().to_string())
         .output()
         .unwrap();
     let server = repo.0.home().join(".yard/server.lock");

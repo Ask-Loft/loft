@@ -56,9 +56,28 @@ pub fn replace_synced(path: &Path, bytes: &[u8], private: bool) -> Result<(), Po
         let _ = fs::remove_file(&temporary);
     }
     written?;
+    sync_folder_of(path)
+}
+
+/// Syncs the folder `path` names, where it names one.
+fn sync_folder_of(path: &Path) -> Result<(), PortError> {
     match path.parent() {
         Some(dir) if !dir.as_os_str().is_empty() => sync_dir(dir),
         _ => Ok(()),
+    }
+}
+
+/// Creates the empty file `path`, readable only by its owner, and syncs its folder, which must be
+/// there. What is there already stays as it is, however late it came.
+///
+/// # Errors
+///
+/// Nothing is there, and the file cannot be created.
+pub fn create_if_absent(path: &Path) -> Result<(), PortError> {
+    match write_new(path, b"", true) {
+        Err(error) if !path.exists() => Err(error),
+        Err(_) => Ok(()),
+        Ok(()) => sync_folder_of(path),
     }
 }
 

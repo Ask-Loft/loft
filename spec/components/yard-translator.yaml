@@ -1,0 +1,9 @@
+key: 01a294cf-2b71-7299-b697-36b75679758e
+slug: yard-translator
+name: "Yard translator"
+body: "The part of loft that turns observations from providers into Yard activity and guard judgments."
+scopedTo:
+  - 01a16469-55a3-716f-a42c-3a3548428b77
+constraints:
+  - key: 01a294cf-2b71-7299-b697-36b895c83b26
+    name: "The Yard translator shall apply the same rules to every provider without branching on a host name or a native field name."

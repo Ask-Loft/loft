@@ -81,7 +81,7 @@ impl Observer {
         now: Duration,
     ) -> Result<bool> {
         let at = crate::yard::now()
-            .map_err(crate::yard::hosts::codex::message)?
+            .map_err(crate::yard::failure::Failure::message)?
             .to_string();
         let attempted = self.attempt(thread, turn, path, now);
         let polled = self.connections.get_mut(thread).map(|(_, c)| c.poll());
@@ -194,8 +194,8 @@ const READINESS_POLL: Duration = Duration::from_millis(50);
 const READINESS_BOUND: Duration = Duration::from_millis(500);
 
 /// The prompt hook never waits for delivery, and never waits while holding the state lock.
-pub fn readiness(files: &Files, hook: &crate::yard::hosts::codex::translate::Hook) {
-    if hook.kind() != crate::yard::hosts::codex::translate::HookKind::UserPromptSubmit {
+pub fn readiness(files: &Files, hook: &crate::yard::hosts::codex::hook::Hook) {
+    if hook.kind() != crate::yard::hosts::codex::hook::HookKind::UserPromptSubmit {
         return;
     }
     let thread = hook.thread();
@@ -231,7 +231,7 @@ mod tests {
 
     #[test]
     fn a_subscription_racing_a_completed_request_keeps_the_first_source() {
-        use crate::yard::hosts::codex::translate::Hook;
+        use crate::yard::hosts::codex::hook::Hook;
         for hook_first in [true, false] {
             let mut observer = Observer::default();
             let mut state = State::default();
@@ -314,7 +314,7 @@ mod tests {
         let request = json!({"cwd":std::env::temp_dir(),"session_id":"main","turn_id":"turn",
             "hook_event_name":"PostModelRequest","request_id":"one","status":"completed",
             "token_usage":{"input_tokens":10,"cached_input_tokens":1,"output_tokens":2}});
-        let hook = crate::yard::hosts::codex::translate::Hook::read(request).unwrap();
+        let hook = crate::yard::hosts::codex::hook::Hook::read(request).unwrap();
         usage::native(&hook, &mut hooks, "hook");
         assert_eq!(hooks.events.len(), 1);
         assert_eq!(hooks.events[0]["tokens"]["input"], 9);
@@ -332,7 +332,7 @@ mod tests {
 
     #[test]
     fn session_end_allows_the_final_socket_poll_to_settle() {
-        use crate::yard::hosts::codex::translate::Hook;
+        use crate::yard::hosts::codex::hook::Hook;
         for selected in [true, false] {
             let mut state = State::default();
             let mut input = json!({"session_id":"main","turn_id":"turn","cwd":std::env::temp_dir(),"hook_event_name":"UserPromptSubmit"});

@@ -164,8 +164,8 @@ fn canceling_an_upgrade_requester_does_not_cancel_its_successor() {
 #[test]
 fn repeated_automatic_failures_back_off_and_explicit_recovery_resets_the_delay() {
     let fixture = Independent(Yard::new());
-    let other = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let port = other.local_addr().unwrap().port().to_string();
+    let (other, port) = crate::common::served::occupied_port();
+    let port = port.to_string();
     let args = [
         "serve",
         "--background",

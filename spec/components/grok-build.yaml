@@ -1,0 +1,7 @@
+key: 01a2966f-85f5-73a0-b093-37837f418f6d
+slug: grok-build
+name: "Grok Build"
+body: "The Agents Window and Terminal UI that call the Yard hook for local agent sessions. Each supplies its own form of the hook request. Loft never calls either client."
+boundary: external
+scopedTo:
+  - 01a16469-55a3-716f-a42c-3a3548428b77

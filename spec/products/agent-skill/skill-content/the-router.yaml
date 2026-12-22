@@ -26,7 +26,7 @@ requirements:
       shall: "tell the agent to check that `loft` is available before the first command."
     criteria:
       - key: 01a13654-6e12-74a1-ad7f-e84e8e9b7685
-        name: "The router tells the agent to run `loft --version` and to expect version 2."
+        name: "The router tells the agent to run `loft --version` and to expect the major version of the `loft` that ships the skill."
       - key: 01a13654-6e12-74a1-ad7f-e84fbde2cc56
         name: "The router tells the agent to stop and say how to install `loft` when it is missing."
       - key: 01a13654-6e12-74a1-ad7f-e850bd329c00

@@ -126,10 +126,9 @@ a commit that changes them beside other files.
   `--format json`. Codex owns the background worker's lifetime. Test it with the focused
   `yard::codex` suites; the ignored `real_codex_hooks` contract uses Codex 0.164.0, Python 3 and
   a loopback model fixture, never a paid API. Its skill is composed beside `loft-spec` too.
-  `loft yard doctor` checks `hooks/list` on an existing local app server independently of hook
-  execution. Keep diagnosis read-only and preserve the person's trust choices.
-  Its root manifest uses Codex's native fields without `$schema`: Codex 0.164.0 ignores hooks
-  in schema-declared Agent Plugins manifests. The installed-plugin contract verifies activation.
+- `plugins/grok-build/loft/` and `plugins/grok-build-tui/loft/` are Grok Build's plugins, one for each
+  local client; the first holds skills alone, and `plugins/grok-build/user-hooks.py` installs its
+  client's hooks. Read `docs/contributing/plugins.md` before you change a Grok Build or Codex plugin.
 - `crates/loft-cli/yard-page/` is the Yard page, browser-native modules and CSS with no build
   step, which `loft yard serve` embeds and serves; each file is also listed in `ASSETS` in
   `crates/loft-cli/src/yard/serve/assets.rs`. Mermaid is vendored there as
@@ -146,9 +145,10 @@ a commit that changes them beside other files.
   history, served trees and control token. It also keeps events, heartbeats, read revisions,
   continuations, the sessions that asked for Yard where `loft.yard` is `request`, each session's
   worktrees and main agent directory so work follows a stage to another worktree. Under `claude/`
-  it stores handoffs, permission modes and each agent's last answer to whether `spec/` holds a
-  change. In connected mode it holds the outbox, `outbox/` with `outbox/dead/`, and the flush's
-  `flush.json` and `flush.lock`.
+  it stores handoffs, permission modes, each session's translator activity and the events the
+  mod's observations came to. Under `grok-build*/` it stores each session's unposted events. In
+  connected mode it holds the outbox, `outbox/` with `outbox/dead/`, and the flush's `flush.json`
+  and `flush.lock`.
 - `scripts/yard-dogfood.sh` runs this worktree's `loft` and plugins beside the installed ones:
   `claude` and `codex` start a session on them, and `desktop <project>` (`--undo` to reverse)
   switches one project's Claude Code sessions, Claude Desktop's included, through

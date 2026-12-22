@@ -22,7 +22,7 @@ import { isObject } from '../model'
 import { isAskable } from './asking/answers'
 import { askQuestions, ownDialog, presentPlan, waitOn } from './asking/asking'
 import { capture, checkCapture } from './asking/capture'
-import { descriptor, INDEPENDENT, LISTENS } from './contract'
+import { descriptor, INDEPENDENT, LISTENS, OBSERVATIONS } from './contract'
 import { registerEvents } from './events/events'
 import { flushAtBeat, startFlush } from './flushing'
 import { flush } from './outbox'
@@ -36,7 +36,7 @@ import { endAssigned } from './events/task-writes'
 import { argumentsOf, commandOf, specOf, startedPage, toolsOf, type ToolName } from './tools'
 
 /** The plugin's version: the same as the `loft` it is released with (`tests/project/plugins/mod.rs`). */
-export const PLUGIN_VERSION = '3.0.0-alpha.2'
+export const PLUGIN_VERSION = '3.0.0-alpha.3'
 /** The oldest and the newest yard protocol this mod speaks. */
 export const PROTOCOLS = { oldest: 1, newest: 7 } as const
 
@@ -143,6 +143,9 @@ async function turnOn($: EngineInterface, cwd: string, doc: Doc, protocol: numbe
   await registerTools($, toolsOf(protocol))
   if (protocol >= INDEPENDENT) state.box.relay = state.settings
   else state.box.tokenPath = await tokenPathOf($, doc.home)
+  // Where `loft` translates the observation format this mod writes, it is sent observations;
+  // any other `loft` gets the events its protocol has.
+  if (protocol >= INDEPENDENT && doc.claudeObservations === OBSERVATIONS) state.box.observations = OBSERVATIONS
   // Claude Code refuses the command where the person has one of that name; Yard's tools serve
   // without it.
   await registerCommand($).catch(() => {})

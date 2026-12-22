@@ -264,10 +264,8 @@ pub fn judge(mode: Mode, action: &Action, facts: Facts) -> Option<Breach> {
         what: what.into(),
         steps,
     };
-    if matches!(
-        action,
-        Action::Edit(_) | Action::Commit { .. } | Action::ToolCall
-    ) && let Some(breach) = paused::paused(mode, facts.assembly)
+    if action.held_by_pause()
+        && let Some(breach) = paused::paused(mode, facts.assembly)
     {
         return Some(breach);
     }

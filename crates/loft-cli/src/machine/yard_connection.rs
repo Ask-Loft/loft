@@ -17,6 +17,8 @@ pub fn yard_proof(token: &str, instance: &str, challenge: &str) -> String {
 }
 
 pub enum ProbeFailure {
+    TokenUnavailable,
+    VersionUnavailable,
     Unknown,
     Unresponsive,
     Mismatch,
@@ -69,14 +71,32 @@ impl LocalServer {
         serde_json::from_slice(&bytes).map_err(|_| ProbeFailure::Mismatch)
     }
 
-    /// Legacy servers cannot authenticate. Their public version response is evidence
-    /// only for refusing incompatible writes, never permission to post.
-    pub fn answers_version(port: u16) -> Result<(), ProbeFailure> {
+    /// A legacy listener can contradict the registration but cannot prove its identity.
+    /// An unreadable registration leaves a well-formed response inconclusive.
+    pub fn check_legacy_version(port: u16, registered: Option<&str>) -> Result<(), ProbeFailure> {
         let value = Self::connect(port, "", Duration::from_secs(1))?
             .fetch("/api/version", "Connection: close")?;
-        (value["loft"].is_string() && value["protocol"].is_number())
-            .then_some(())
-            .ok_or(ProbeFailure::Mismatch)
+        let reported = value["loft"]
+            .as_str()
+            .filter(|_| value["protocol"].is_number())
+            .ok_or(ProbeFailure::Mismatch)?;
+        match registered {
+            None => Err(ProbeFailure::VersionUnavailable),
+            Some(version) if version == reported => Ok(()),
+            Some(_) => Err(ProbeFailure::Mismatch),
+        }
+    }
+
+    /// A public answer can justify refusing an older server. Without a proof
+    /// it cannot authorize a post, so this never returns the connection.
+    pub fn reports(port: u16, version: &str, instance: Option<&str>) -> bool {
+        let Some(instance) = instance else {
+            return Self::check_legacy_version(port, Some(version)).is_ok();
+        };
+        !instance.is_empty()
+            && Self::connect(port, "", Duration::from_secs(1))
+                .and_then(|mut server| server.fetch("/api/health", "Connection: close"))
+                .is_ok_and(|value| value["instance"] == instance && value["version"] == version)
     }
 
     pub fn verify(
@@ -86,7 +106,10 @@ impl LocalServer {
         token: &str,
         left: Duration,
     ) -> Result<Self, ProbeFailure> {
-        if token.is_empty() || token.contains(['\n', '\r']) || instance.is_empty() {
+        if token.is_empty() || token.contains(['\n', '\r']) {
+            return Err(ProbeFailure::TokenUnavailable);
+        }
+        if instance.is_empty() {
             return Err(ProbeFailure::Unknown);
         }
         let budget = left.min(Duration::from_secs(1));

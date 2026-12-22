@@ -23,7 +23,7 @@ use crate::yard::commands::read::page_line;
 use crate::yard::failure::{self, Failure};
 use crate::yard::working_tree::{Follows, target, wrote};
 
-const SCHEMA: &str = "loft-yard-assembly-start/1";
+pub const SCHEMA: &str = "loft-yard-assembly-start/1";
 const OUTCOME: &str = "started";
 
 #[derive(Args)]

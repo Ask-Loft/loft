@@ -8,7 +8,6 @@ import os
 from pathlib import Path
 import shutil
 import signal
-import socket
 import subprocess
 import sys
 import tempfile
@@ -22,12 +21,6 @@ from server_test import server
 SETUP = json.loads(Path(sys.argv[1]).read_text())
 sys.argv = sys.argv[:1]
 WORKSPACE = Path(__file__).resolve().parents[5]
-
-
-def free_port():
-    with socket.socket() as port:
-        port.bind(("127.0.0.1", 0))
-        return port.getsockname()[1]
 
 
 def without_yard_home(env):
@@ -66,7 +59,7 @@ class ContractTests(unittest.TestCase):
                         LOFT_YARD_HOME=str(self.home / ".yard-dogfood"))
         self.runtime = server.Runtime(self.home / ".yard-dogfood")
         self.runtime.env = self.env
-        self.port = free_port()
+        self.port = SETUP["port"]
         self.children = []
         self.addCleanup(self.stop_servers)
 
@@ -176,7 +169,7 @@ class ContractTests(unittest.TestCase):
     def test_the_page_server_kept_in_the_default_home_keeps_running_through_a_restart(self):
         installed = server.Runtime(self.home / ".yard")
         installed.env = without_yard_home(self.env)
-        stable = self.initial_server(installed, free_port())
+        stable = self.initial_server(installed, SETUP["installedPort"])
         before = installed.running()
         self.initial_server()
         self.finished(self.helper())

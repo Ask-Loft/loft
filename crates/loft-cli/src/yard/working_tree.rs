@@ -81,11 +81,23 @@ pub struct Written {
     pub last: Last,
 }
 
+/// Who `agent` counts as, and the worktrees each session is recorded as having written in.
+fn recorded(home: &Home, agent: &Agent) -> Result<(Identity, Map<String, Value>), Failure> {
+    let identity = Continuations::read(Some(home))?.identity(agent);
+    let all = home_json::object(home.read(HomeFile::SessionTrees)?.as_deref());
+    Ok((identity, all))
+}
+
+/// Whether `dir` is the top of a worktree: it holds `.git`, a directory in a repository and a
+/// file in a linked worktree or a submodule.
+pub fn is_top(dir: &Path) -> bool {
+    dir.join(".git").symlink_metadata().is_ok()
+}
+
 /// The open Yard Logs of the worktrees `agent`'s session wrote in, each where it still exists
 /// and is on a branch.
 pub fn written(home: &Home, agent: &Agent) -> Result<Vec<Written>, Failure> {
-    let identity = Continuations::read(Some(home))?.identity(agent);
-    let all = home_json::object(home.read(HomeFile::SessionTrees)?.as_deref());
+    let (identity, all) = recorded(home, agent)?;
     let Some(trees) = all.get(&identity.session_key()).and_then(Value::as_object) else {
         return Ok(Vec::new());
     };
@@ -93,6 +105,22 @@ pub fn written(home: &Home, agent: &Agent) -> Result<Vec<Written>, Failure> {
         .iter()
         .filter_map(|(tree, writers)| open(Path::new(tree), writers, &identity))
         .collect())
+}
+
+/// Whether `agent` itself is recorded as having written Yard Log in the worktree that holds `dir`,
+/// a real path. Only its writes say so: the directory a command of it ran in proves nothing, and
+/// where the record cannot be read, nothing does.
+pub fn wrote_around(agent: &Agent, dir: &Path) -> bool {
+    let Some(home) = Home::from_env() else {
+        return false;
+    };
+    let Ok((identity, all)) = recorded(&home, agent) else {
+        return false;
+    };
+    let trees = &all.get(&identity.session_key()).unwrap_or(&Value::Null);
+    let wrote = |tree: &Path| !trees[tree.display().to_string()][identity.within()].is_null();
+    let holds = dir.ancestors().find(|each| wrote(each) || is_top(each));
+    holds.is_some_and(wrote)
 }
 
 /// The worktree `tree`'s open Yard Log, as `writers` record the writes there.
@@ -272,6 +300,17 @@ pub fn holding(
             .filter(|each| holds(&each.log))
             .map(|each| (each.tree, each.last)),
     ))
+}
+
+/// `path` with its nearest part that exists resolved on disk, and the rest kept as written.
+pub fn real(path: &Path) -> PathBuf {
+    for base in path.ancestors() {
+        if let Ok(resolved) = base.canonicalize() {
+            let rest = path.strip_prefix(base).unwrap_or(Path::new(""));
+            return resolved.join(rest);
+        }
+    }
+    path.to_owned()
 }
 
 #[cfg(test)]

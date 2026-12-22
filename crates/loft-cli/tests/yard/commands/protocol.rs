@@ -13,6 +13,7 @@ use super::schema_fields;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{Yard, document};
 use crate::common::{EPOCH, Scratch, workspace};
+use crate::yard::agents::on_request::on_request;
 
 fn protocol(scratch: &Scratch, git: Option<&GitScenario>) -> Value {
     protocol_with(scratch, git, &[])
@@ -201,6 +202,23 @@ fn the_report_gives_protocol_7_under_which_flush_and_status_exist() {
     for command in ["flush", "status"] {
         assert!(said.contains(&format!("  {command} ")), "{said}");
     }
+}
+
+#[test]
+fn the_report_names_the_claude_observation_format_one_beside_protocol_seven() {
+    let report = protocol(&Scratch::empty(), None);
+    assert_eq!(report["protocol"], 7);
+    assert_eq!(report["claudeObservations"], 1);
+}
+
+#[test]
+fn one_report_holds_both_the_observation_format_and_that_yard_client_waits() {
+    let yard = on_request(Yard::with_spec());
+    let report = document("protocol", &yard.run(&["protocol"]));
+    assert_eq!(report["schema"], "loft-yard-protocol/5");
+    assert_eq!(report["protocol"], 7);
+    assert_eq!(report["claudeObservations"], 1);
+    assert_eq!(report["workingTree"]["onRequest"], true);
 }
 
 /// A Yard whose session `s1` keeps its working stage in another worktree, which it returns.

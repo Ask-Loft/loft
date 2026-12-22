@@ -3,23 +3,29 @@
 
 use crate::inspect::lint::context::{Context, Item};
 use crate::inspect::lint::text::{Body, without_code_spans, words};
-use crate::inspect::lint::{Raw, RuleId};
+use crate::inspect::lint::{LintConfig, Raw, RuleId};
 use crate::model::document::TermEntry;
 
 use super::names::Name;
 
-pub(super) fn check(context: &Context<'_>, out: &mut Vec<Raw>) {
+pub(super) fn check(context: &Context<'_>, config: &LintConfig, out: &mut Vec<Raw>) {
     let terms = &context.document().terms;
     if terms.is_empty() {
         return;
     }
     shared_names(terms, out);
+    if !config.enabled(RuleId::Lq010) {
+        return;
+    }
     let aliases: Vec<(&TermEntry, &str, Name)> = terms
         .iter()
         .flat_map(|term| term.aliases.iter().map(move |alias| (term, alias.as_str())))
         .map(|(term, alias)| (term, alias, Name::read(alias)))
         .filter(|(.., name)| !name.is_empty())
         .collect();
+    if aliases.is_empty() {
+        return;
+    }
     for item in context.items() {
         aliases_in(item, &aliases, out);
     }

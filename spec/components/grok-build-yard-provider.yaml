@@ -1,0 +1,9 @@
+key: 01a2966f-85f5-73a0-b093-3781102bf634
+slug: grok-build-yard-provider
+name: "Grok Build Yard provider"
+body: "The part of loft that reads the native hooks of both Grok Build clients and encodes the Yard translator's answer for each client."
+scopedTo:
+  - 01a16469-55a3-716f-a42c-3a3548428b77
+constraints:
+  - key: 01a2966f-85f5-73a0-b093-3782273fc5db
+    name: "The Grok Build Yard provider shall leave repository detection and the reading of Yard Log to the Yard translator."

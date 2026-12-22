@@ -64,6 +64,8 @@ jobs:
   package:
     needs: [build, check]
     runs-on: ubuntu-latest
+    outputs:
+      archives: ${{ steps.archives.outputs.digests }}
     env:
       CHANNEL: ${{ needs.check.outputs.channel }}
     steps:
@@ -79,19 +81,11 @@ jobs:
       - run: scripts/npm-packages.sh binaries release/npm
       - run: scripts/npm-smoke.sh release/npm
       - run: scripts/publish-npm.sh release/npm --tag "$CHANNEL" --dry-run
-      # An archive of each binary for the GitHub release.
-      - run: |
-          version=${GITHUB_REF_NAME#v}
-          mkdir -p release/archives
-          for dir in binaries/*/; do
-            platform=$(basename "$dir")
-            if [ -f "$dir/loft.exe" ]; then
-              (cd "$dir" && zip -q "$OLDPWD/release/archives/loft-$version-$platform.zip" loft.exe)
-            else
-              chmod +x "$dir/loft"
-              tar -czf "release/archives/loft-$version-$platform.tar.gz" -C "$dir" loft
-            fi
-          done
+      # An archive of each binary, with LICENSE and NOTICE, for the GitHub release. The digests of
+      # the archives go to the publish job as an output of this one, apart from the artifact that
+      # carries the archives.
+      - run: scripts/release-archives.sh pack binaries release/archives "${GITHUB_REF_NAME#v}"
+        id: archives
       - uses: actions/upload-artifact@v7
         with:
           name: release
@@ -107,6 +101,7 @@ jobs:
       id-token: write
     env:
       CHANNEL: ${{ needs.check.outputs.channel }}
+      ARCHIVES: ${{ needs.package.outputs.archives }}
     steps:
       - uses: actions/checkout@v7
       - run: rustup toolchain install
@@ -115,6 +110,8 @@ jobs:
         with:
           name: release
           path: release
+      # The archives are the ones the package job packed and checked, or nothing is published.
+      - run: scripts/release-archives.sh check release/archives "$ARCHIVES"
       # npm's Trusted Publishing needs npm 11.5.1 or later.
       - uses: actions/setup-node@v7
         with:
@@ -136,7 +133,9 @@ jobs:
       # channel: `latest` for a release, leaving `latest` as it was for a prerelease.
       - run: scripts/publish-npm.sh release/npm --tag "$CHANNEL"
       # The release notes are the version's entry in the changelog; the binaries are attached. A
-      # prerelease is marked one, and is not the repository's latest release.
+      # prerelease is marked one, and is not the repository's latest release. Other programs have
+      # run in this job since the archives were compared, so they are compared again: before the
+      # release is created, so that changed archives leave no empty one, and before the upload.
       - name: GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -146,7 +145,9 @@ jobs:
             CHANGELOG.md | sed '/./,$!d' > notes.md
           kind=
           [ "$CHANNEL" = latest ] || kind="--prerelease --latest=false"
+          scripts/release-archives.sh check release/archives "$ARCHIVES"
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
             gh release create "$GITHUB_REF_NAME" --verify-tag --title "Loft $version" \
               --notes-file notes.md $kind
+          scripts/release-archives.sh check release/archives "$ARCHIVES"
           gh release upload "$GITHUB_REF_NAME" release/archives/* --clobber

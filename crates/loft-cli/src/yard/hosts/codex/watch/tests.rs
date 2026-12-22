@@ -130,8 +130,8 @@ fn an_identified_in_flight_payload_and_drop_report_survive_failure_and_restart_u
 #[test]
 fn a_background_handler_for_a_canceled_nudge_cannot_resume_an_ended_session() {
     use crate::yard::hosts::codex::commands::Caller;
+    use crate::yard::hosts::codex::hook::Hook;
     use crate::yard::hosts::codex::notification_state::{Lifecycle, Resolution, Route};
-    use crate::yard::hosts::codex::translate::Hook;
 
     let root = std::env::temp_dir().join(format!("codex-ended-nudge-{}", uuid::Uuid::new_v4()));
     let files = Files(root.clone());

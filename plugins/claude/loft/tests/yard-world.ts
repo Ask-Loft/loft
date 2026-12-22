@@ -149,6 +149,8 @@ export function world(
     env?: Record<string, string>
     workingTree?: WorkingTree
     sessionTree?: WorkingTree
+    /** The version of the Claude observation format `loft yard protocol` reports, where it reports one. */
+    observations?: unknown
   } = {},
 ) {
   const clock = mock.clock(on, { now: Date.UTC(2026, 9, 22, 9, 30, 0) })
@@ -170,6 +172,12 @@ export function world(
     /** What a run that names `--session` reports of the session's working tree; by default the directory's. */
     sessionTree: options.sessionTree as WorkingTree | undefined,
     serve: options.serve ?? 'running',
+    /** The version of the Claude observation format `loft yard protocol` reports, if any. */
+    observations: options.observations,
+    /** What `loft yard claude hook --observations` answers each batch with: posted, or a failure. */
+    relaying: 'posted' as 'posted' | 'refused' | 'hangs',
+    /** Each batch of observations relayed, as `loft yard claude hook --observations` read it. */
+    relayed: [] as Doc[],
     read: readDoc(),
     /** What each command answers, over the defaults, by subcommand. */
     answers: {} as Record<string, { doc?: Doc; exitCode?: number }>,
@@ -400,14 +408,21 @@ export function world(
     if (raw) return { value: { exitCode: 0, stdout: raw.stdout, stderr: raw.stderr ?? '', isStdoutTruncated: raw.truncated ?? false, isStderrTruncated: false } }
     const given = sub ? state.answers[sub] : undefined
     if (given) return out(given.doc, given.exitCode ?? 0)
+    if (e.argv.includes('--observations')) {
+      state.relayed.push(JSON.parse(e.init?.stdin ?? '{}') as Doc)
+      if (state.relaying === 'hangs') return new Promise<never>(() => {})
+      if (state.relaying === 'refused') return out({ outcome: 'error', errors: [{ kind: 'claude-hook', message: 'The verified Yard server did not accept the post.', sites: [] }] }, 1)
+      return out({ schema: 'loft-yard-claude-hook/4', outcome: 'posted', answer: {}, errors: [] })
+    }
     switch (sub) {
       case 'serve':
         return out({ outcome: state.serve, port: state.reportedPort, errors: [] })
       case 'protocol': {
         const reported = e.argv.includes('--session') ? (state.sessionTree ?? state.workingTree) : state.workingTree
         const tree = reported === 'unreported' ? {} : { workingTree: reported }
-        const schema = reported === 'unreported' ? 'loft-yard-protocol/2' : 'loft-yard-protocol/4'
-        return out({ schema, outcome: 'ok', errors: [], protocol: state.protocol, loft: '2.2.1', formats: {}, ...(state.home === undefined ? {} : { home: state.home }), ...tree })
+        const schema = reported === 'unreported' ? 'loft-yard-protocol/2' : state.observations === undefined ? 'loft-yard-protocol/4' : 'loft-yard-protocol/5'
+        const observing = state.observations === undefined ? {} : { claudeObservations: state.observations }
+        return out({ schema, outcome: 'ok', errors: [], protocol: state.protocol, loft: '2.2.1', formats: {}, ...observing, ...(state.home === undefined ? {} : { home: state.home }), ...tree })
       }
       case 'read':
         await state.reading
@@ -464,7 +479,8 @@ export function world(
 
   on('tool.call', async ($, e) => {
     state.calls.push(e as Doc)
-    const answer = state.terminal[String(e.tool)]
+    const tool = String(e.tool)
+    const answer = Object.prototype.hasOwnProperty.call(state.terminal, tool) ? state.terminal[tool] : undefined
     if (!answer) return { result: { success: true }, text: 'ok' }
     return answer(e as Doc) as never
   })

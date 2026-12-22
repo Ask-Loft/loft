@@ -12,7 +12,7 @@ use yardlog::{Actor, Time, YardLog};
 use yardlog_store::git::YardGit;
 use yardlog_store::{Held, Place, YARD, YardStore, YardStoreError};
 
-use super::args::{Beyond, DEFAULT_BASE};
+use super::args::{Beyond, DEFAULT_BASE, DEFAULT_PORT};
 use super::failure::{self, Failure};
 use super::page;
 use crate::out::errln;
@@ -36,6 +36,17 @@ impl Branch {
     pub fn at(git: YardGit, place: Place, beyond: Beyond) -> Result<Self, Failure> {
         let store = YardStore::new(place)?.with_outbox(super::connected::flush::outbox());
         Ok(Self { git, store, beyond })
+    }
+
+    /// The Yard Log of `branch` in the worktree whose top is `tree`, whichever branch that worktree is
+    /// on now: none where its folder is not there. One that is gone is not read, so that its lock is
+    /// not made in a worktree that no longer holds it.
+    pub fn on(tree: &Path, branch: &str) -> Option<Self> {
+        let git = YardGit::default();
+        let beyond = Beyond { port: DEFAULT_PORT };
+        let place = Place::locate(&git, tree).ok()?.on(branch);
+        let found = Self::at(git, place, beyond).ok()?;
+        found.store.folder().is_dir().then_some(found)
     }
 
     /// The top of the worktree whose branch's Yard Log this is.

@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "type": "command",
+        "command": "loft yard hook --provider grok-build",
+        "timeout": 10
+      }
+    ],
+    "sessionEnd": [
+      {
+        "type": "command",
+        "command": "loft yard hook --provider grok-build",
+        "timeout": 10
+      }
+    ],
+    "beforeSubmitPrompt": [
+      {
+        "type": "command",
+        "command": "loft yard hook --provider grok-build",
+        "timeout": 10
+      }
+    ],
+    "stop": [
+      {
+        "type": "command",
+        "command": "loft yard hook --provider grok-build",
+        "timeout": 10
+      }
+    ],
+    "preToolUse": [
+      {
+        "type": "command",
+        "command": "loft yard hook --provider grok-build",
+        "timeout": 10
+      }
+    ],
+    "postToolUse": [
+      {
+        "type": "command",
+        "command": "loft yard hook --provider grok-build",
+        "timeout": 10
+      }
+    ],
+    "postToolUseFailure": [
+      {
+        "type": "command",
+        "command": "loft yard hook --provider grok-build",
+        "timeout": 10
+      }
+    ]
+  }
+}

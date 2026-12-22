@@ -82,8 +82,8 @@ fn each_yard_command_prints_one_document_its_own_schema_holds() {
             format!(
                 "loft-{schema}/{}",
                 match command.as_str() {
-                    "read" => 5,
-                    "protocol" | "claude-hook" | "write" => 4,
+                    "read" | "protocol" => 5,
+                    "claude-hook" | "write" => 4,
                     "wait" | "codex-hook" | "serve" | "page" | "close" => 2,
                     _ => 1,
                 }
@@ -167,7 +167,7 @@ fn each_yard_command_but_serve_protocol_and_continue_lists_needs_repository() {
     let needing = tagged("needs-repository");
     for (slug, args, ..) in yard_entries() {
         let needs = ![
-            "serve", "start", "stop", "doctor", "protocol", "continue", "flush", "status",
+            "serve", "start", "stop", "doctor", "protocol", "continue", "hook", "flush", "status",
             "claude", "codex",
         ]
         .contains(&args[1]);

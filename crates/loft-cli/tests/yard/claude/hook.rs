@@ -135,6 +135,19 @@ fn the_session_after_clear_is_briefed_as_continuing_the_one_that_ended() {
 }
 
 #[test]
+fn the_session_after_clear_continues_the_ended_one_before_its_briefing_is_read() {
+    let yard = Yard::new();
+    sent(&yard, "s1");
+    // `/clear` ends `s1` and starts `s2` in the same Claude Code process: `s2` is briefed on the
+    // stage `s1` works in only where the continuation was recorded first.
+    hook(&yard, &end(&yard, "s1", "clear"), Some("4242"));
+    let answered = hook(&yard, &start(&yard, "s2", "clear"), Some("4242"));
+    let text = context(&answered).unwrap();
+    assert!(text.contains("Your working stage: `build`"), "{text}");
+    assert_eq!(yard.read("s2", &[])["lastRead"], 2);
+}
+
+#[test]
 fn a_hand_off_is_taken_once_and_only_in_the_process_that_left_it() {
     let yard = Yard::new();
     sent(&yard, "s1");

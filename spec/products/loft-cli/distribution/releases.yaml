@@ -86,6 +86,42 @@ requirements:
         name: "The GitHub release's notes are the version's entry in `CHANGELOG.md`."
       - key: 01a136db-1a3c-76b9-8641-d0aff368382c
         name: "Each registry authenticates the workflow by its trusted-publishing identity."
+  - key: 01a29cc5-97b0-73b7-bd4a-c6eb2fef811a
+    statement:
+      form: ubiquitous
+      system: "The release workflow"
+      shall: "give the license and the notices of `loft` with every binary it publishes."
+    body: "The Apache License 2.0 asks that whoever receives `loft` also receives its license and the notices of `NOTICE`, and the MIT License asks that its text go with each copy of Mermaid. A person who downloads an archive or installs a package has no copy of the repository, so a path into it gives them neither."
+    criteria:
+      - key: 01a29cc5-97b0-73b7-bd4a-c6ecc9f0edb7
+        name: "The GitHub release's archive for each supported platform holds the files `LICENSE` and `NOTICE` beside the binary."
+      - key: 01a29cc5-97b0-73b7-bd4a-c6ed1dbb7d2a
+        name: "Each npm package holds the files `LICENSE` and `NOTICE`."
+      - key: 01a29cc5-97b0-73b7-bd4a-c6eecf3fe8e0
+        name: "`NOTICE` holds the whole text of the license of Mermaid, which the binary embeds."
+      - key: 01a29cc5-97b0-73b7-bd4a-c6ef2885d7ef
+        name: "The release stops before the approval when `LICENSE` or `NOTICE` is missing."
+  - key: 01a29ce1-949c-742c-bf30-8a8a68755acc
+    statement:
+      form: ubiquitous
+      system: "The release workflow"
+      shall: "attach to the GitHub release only the archives it packed and checked before the approval."
+    body: "A check of an archive's contents says nothing about the file published later unless both are the same file. So each archive is known by the SHA-256 it had when it was packed, and that digest travels apart from the archives, where a change to them cannot reach it. An archive is compressed, so a small file can unpack to any size; the sizes of the packed files bound what a check reads."
+    criteria:
+      - key: 01a29ce1-949c-742c-bf30-8a8b884ff6c4
+        name: "The SHA-256 of each archive is taken as the archive is packed."
+      - key: 01a29ce1-949c-742c-bf30-8a8cd29f99cf
+        name: "The contents of an archive are read only once its SHA-256 is found to be the one taken as it was packed."
+      - key: 01a29ce1-949c-742c-bf30-8a8d407b1ffa
+        name: "An archive that unpacks to more than the files packed into it is refused without being read to its end."
+      - key: 01a29ce1-949c-742c-bf30-8a8ebea32788
+        name: "The publishing job receives the SHA-256 of each archive apart from the archives."
+      - key: 01a29ce1-949c-742c-bf30-8a8fee6b1ec4
+        name: "The publishing job stops before it publishes anything when an archive is missing, added or changed since it was packed."
+      - key: 01a29ce1-949c-742c-bf30-8a90fa0ad680
+        name: "The publishing job compares the archives with their SHA-256 again right before it uploads them."
+      - key: 01a29d91-de4c-7500-ad5f-711c813f1d4d
+        name: "Packing that fails leaves no archive."
   - key: 01a183e8-7f64-7529-8822-36a3bc402a5d
     statement:
       form: optional

@@ -30,6 +30,7 @@ use loft_ports::clock::{Clock as _, SystemClock};
 use yardlog::Time;
 
 use crate::finish::Finished;
+use crate::out::format::Output;
 use commands::{
     answer, assembly, close, consultation, continuation, protocol, published, read, task, wait,
     withdraw, write,
@@ -54,6 +55,8 @@ pub enum YardAction {
         #[command(subcommand)]
         action: codex::Action,
     },
+    /// Answer one native hook of the agent host `--provider` names.
+    Hook(hosts::provider_hook::HookArgs),
     /// Check the local installation, hooks, workers and page server without changing them.
     Doctor(hosts::doctor::DoctorArgs),
     /// Read the branch's Yard Log: all of it, or what changed since a revision.
@@ -114,22 +117,97 @@ pub enum YardAction {
     Serve(serve::ServeArgs),
 }
 
-/// Runs a `loft yard` command in `root`.
+/// The caller a command names, by the host and the session it gives, and how the command reports an
+/// error.
+struct NamedCaller<'a> {
+    host: &'a str,
+    session: &'a str,
+    schema: &'static str,
+    output: &'a Output,
+}
+
+/// The host and the session, where a command names one, of the agent that runs it.
+type By<'a> = (&'a str, Option<&'a String>);
+
+/// The host and the session `writer` names.
+fn by(writer: &args::Writer) -> By<'_> {
+    (&writer.host, Some(&writer.session))
+}
+
+impl YardAction {
+    /// The caller the command names; none where it names none, or takes none. The host and the
+    /// session `loft yard usage` reads are of a run that no hook saw, and are no caller of it.
+    fn caller(&self) -> Option<NamedCaller<'_>> {
+        let ((host, session), schema, output) = match self {
+            Self::Read(args) => {
+                let agent = (&*args.agent.host, args.agent.session.as_ref());
+                (agent, read::SCHEMA, &args.output)
+            }
+            Self::Protocol(args) => {
+                let main = (&*args.host, args.session.as_ref());
+                (main, protocol::SCHEMA, &args.output)
+            }
+            Self::Serve(args) => {
+                let main = (&*args.host, args.session.as_ref());
+                (main, serve::SCHEMA, &args.output)
+            }
+            Self::Continue(args) => {
+                let main = (&*args.host, Some(&args.session));
+                (main, continuation::SCHEMA, &args.output)
+            }
+            Self::Write(args) => (by(&args.writer), write::SCHEMA, &args.output),
+            Self::Withdraw(args) => (by(&args.writer), withdraw::SCHEMA, &args.output),
+            Self::Task(args) => (by(&args.writer), task::SCHEMA, &args.output),
+            Self::Wait(args) => (by(&args.writer), wait::SCHEMA, &args.output),
+            Self::Close(args) => (by(&args.writer), close::SCHEMA, &args.output),
+            Self::Published(args) => (by(&args.writer), published::SCHEMA, &args.output),
+            Self::Answer(args) => (by(&args.writer), answer::SCHEMA, &args.output),
+            Self::Assembly { action } => action.caller()?,
+            Self::Claude { .. }
+            | Self::Codex { .. }
+            | Self::Hook(_)
+            | Self::Doctor(_)
+            | Self::Usage(_)
+            | Self::Upgrade(_)
+            | Self::Flush(_)
+            | Self::Status(_)
+            | Self::Consultation(_)
+            | Self::Page(_)
+            | Self::Start(_)
+            | Self::Stop(_) => return None,
+        };
+        Some(NamedCaller {
+            host,
+            session: session?,
+            schema,
+            output,
+        })
+    }
+}
+
+/// Runs a `loft yard` command in `root`. A caller its host does not know is refused here, before
+/// any command reads or changes a thing for it.
 pub fn run(root: &Path, action: YardAction) -> Finished {
+    if let Some(caller) = action.caller()
+        && let Err(refused) = hosts::admit(caller.host, caller.session)
+    {
+        return refused.finish(caller.schema, caller.output.json());
+    }
     match action {
         YardAction::Claude { action } => claude::run(action),
         YardAction::Codex { action } => codex::run(action),
+        YardAction::Hook(args) => hosts::provider_hook::run(&args),
         YardAction::Read(args) => read::run(root, args),
-        YardAction::Write(args) => write::run(root, args),
+        YardAction::Write(args) => write::run(root, args, hosts::pending),
         YardAction::Withdraw(args) => withdraw::run(root, args),
         YardAction::Task(args) => task::run(root, args),
         YardAction::Usage(args) => serve::usage::run(root, &args),
-        YardAction::Wait(args) => wait::run(root, args),
+        YardAction::Wait(args) => wait::run(root, args, hosts::admit),
         YardAction::Close(args) => close::run(root, args),
         YardAction::Published(args) => published::run(root, args),
         YardAction::Answer(args) => answer::run(root, args),
         YardAction::Assembly { action } => assembly::run(root, action),
-        YardAction::Continue(args) => continuation::run(&args),
+        YardAction::Continue(args) => continuation::run(&args, hosts::admit_continued),
         YardAction::Protocol(args) => protocol::run(root, &args),
         YardAction::Upgrade(args) => upgrade::run(root, &args),
         YardAction::Flush(args) => flush::run(&args),

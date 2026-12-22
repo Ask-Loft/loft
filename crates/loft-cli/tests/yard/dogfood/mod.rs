@@ -6,6 +6,7 @@ use std::process::Command;
 use serde_json::{Value, json};
 use software_plant::Clock;
 
+use crate::common::served::free_port;
 use crate::common::yard::Yard;
 use crate::common::{EPOCH, workspace};
 
@@ -63,6 +64,8 @@ fn the_dogfood_restart_contract_replaces_one_server_and_preserves_recorded_state
             "program": driver.get_program().to_string_lossy(),
             "cwd": yard.scratch.0.canonicalize().unwrap(),
             "env": env,
+            "port": free_port(),
+            "installedPort": free_port(),
         })
         .to_string(),
     )

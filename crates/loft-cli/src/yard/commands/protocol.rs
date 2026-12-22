@@ -18,7 +18,7 @@ use crate::out::outln;
 use crate::yard::args::ProtocolArgs;
 use crate::yard::session::uses_loft::{self, Acts, Shown};
 
-const SCHEMA: &str = "loft-yard-protocol/4";
+pub const SCHEMA: &str = "loft-yard-protocol/5";
 const OUTCOME: &str = "reported";
 
 /// The protocol's version, raised with each release that changes the input or the output of a
@@ -30,6 +30,10 @@ const OUTCOME: &str = "reported";
 /// `back`, which an earlier `loft` does not have, and protocol 7 brings `loft yard flush` and
 /// `loft yard status`, which a host runs only where `loft` speaks it.
 pub const PROTOCOL: u32 = 7;
+
+/// The version of the batch of observations the Loft mod sends `loft yard claude hook
+/// --observations`, which the command reports as `claudeObservations`.
+pub const OBSERVATIONS: u32 = 1;
 
 /// Every format this `loft` reads, oldest first: each up to the one it writes.
 fn reads() -> Vec<String> {
@@ -50,9 +54,11 @@ pub fn report() -> Value {
 }
 
 /// The command's own report: [`report`], which the page server sends to every page too, and what
-/// only the command reports: the directory that holds what belongs to the machine, and what Yard
-/// Client does in the working tree.
+/// only the command reports: the directory that holds what belongs to the machine, what Yard Client
+/// does in the working tree, and the version of the Claude observation format that
+/// `loft yard claude hook` takes, which a mod that does not know the field passes over.
 fn own(mut fields: Value, acts: &Acts) -> Value {
+    fields["claudeObservations"] = json!(OBSERVATIONS);
     if let Some(home) = Home::from_env() {
         fields["home"] = json!(home.dir().to_string_lossy());
     }
@@ -78,7 +84,7 @@ fn working_tree_line(acts: &Acts) -> String {
             "This working tree does not use Loft, so Yard Client stays off in it; in a git repository, `git config {setting} true` turns it on."
         ),
         Acts::Waits(shown) => format!(
-            "This working tree uses Loft: {}. Yard Client waits in it until a session asks, since `{setting}` is `request`: with `/loft:assembly` or `/loft:yard` in Claude Code, and with `$loft:yard` in Codex.",
+            "This working tree uses Loft: {}. Yard Client waits in it until a session asks, since `{setting}` is `request`: with `/loft:assembly` or `/loft:yard` in Claude Code, with `$loft:yard` in Codex, and with a prompt whose first line is exactly `Use Yard` in Grok Build.",
             shown_by(shown)
         ),
         Acts::On(shown) => format!("This working tree uses Loft: {}.", shown_by(shown)),

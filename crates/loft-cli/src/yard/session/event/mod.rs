@@ -3,10 +3,13 @@
 //! its id and type) and its kind, with what that kind carries: names, ids, times and counts, and
 //! never what was said.
 
+use std::fmt::Display;
+
 use serde_json::Value;
 use yardlog::Time;
 use yardlog::actor::identity::is_session_id;
 
+use super::consult::{Word, programs};
 use super::event_ids::Receipt;
 use crate::yard::home_json::strings;
 
@@ -27,7 +30,13 @@ fn who(value: &Value) -> Who {
 
 /// An event of `kind` of the main agent of `host`'s session `session` at `at`, in the directory
 /// `dir`, as the page server takes it: no agent, and nothing of the host's words.
-pub fn main_event(host: &str, session: &str, dir: &str, kind: &str, at: Time) -> Value {
+pub fn main_event(
+    host: &str,
+    session: &str,
+    dir: &str,
+    kind: &str,
+    at: impl Display + Copy,
+) -> Value {
     serde_json::json!({
         "session": session,
         "dir": dir,
@@ -47,7 +56,12 @@ pub fn agent_of(host: &str, session: &str, who: &Who) -> yardlog::Agent {
 
 /// An event of `kind` of `agent` at `at`: its session's main agent's, or one that names the
 /// subagent by its id and type.
-pub fn agent_event(agent: &yardlog::Agent, dir: &str, kind: &str, at: Time) -> Value {
+pub fn agent_event(
+    agent: &yardlog::Agent,
+    dir: &str,
+    kind: &str,
+    at: impl Display + Copy,
+) -> Value {
     let mut event = main_event(&agent.host, &agent.session, dir, kind, at);
     if let Some(sub) = &agent.subagent {
         event["agent"] = serde_json::json!({"id": sub.id, "type": sub.kind});
@@ -56,12 +70,11 @@ pub fn agent_event(agent: &yardlog::Agent, dir: &str, kind: &str, at: Time) -> V
 }
 
 /// The `shell` event of `agent` in `dir` at `at`, for a shell command of an Assembly that runs
-/// no declared check (the Feature "Record an Assembly's checks"): the programs `command` runs,
-/// and nothing else of it.
-pub fn shell_event(agent: &yardlog::Agent, dir: &str, command: &str, at: Time) -> Value {
+/// no declared check (the Feature "Record an Assembly's checks"): the programs `commands` run,
+/// and nothing else of them.
+pub fn shell_event(agent: &yardlog::Agent, dir: &str, commands: &[Vec<Word>], at: Time) -> Value {
     let mut event = agent_event(agent, dir, "shell", at);
-    let programs = super::consult::programs(&super::consult::commands_of(command));
-    event["programs"] = serde_json::json!(programs);
+    event["programs"] = serde_json::json!(programs(commands));
     event
 }
 
@@ -105,6 +118,12 @@ pub fn time(text: &str) -> Option<Time> {
         _ => text.to_owned(),
     };
     whole.parse().ok()
+}
+
+/// Whether `edits`, the classes of what a tool call edits, hold the specification.
+pub fn names_spec(edits: &Value) -> bool {
+    let classes = edits.as_array();
+    classes.is_some_and(|classes| classes.iter().any(|class| class == "spec"))
 }
 
 impl Event {
@@ -198,10 +217,7 @@ impl Event {
     /// Whether a tool call's start edits a file under the tree's `spec/`: a Claude Code edit that
     /// says so, or a call whose edited classes hold `spec`, as a Codex patch's do.
     pub fn edits_spec(&self) -> bool {
-        self.spec() == Some(true)
-            || self.posted["edits"]
-                .as_array()
-                .is_some_and(|classes| classes.iter().any(|class| class == "spec"))
+        self.spec() == Some(true) || names_spec(&self.posted["edits"])
     }
 
     /// Whether the session's agent made the event where it works: neither the person, as an

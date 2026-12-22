@@ -20,14 +20,17 @@ use crate::yard::caller::Caller;
 use crate::yard::failure::{self, Failure};
 use crate::yard::page::render;
 use crate::yard::page::views::Views;
+use crate::yard::session::guard::Pending;
 use crate::yard::working_tree::{Follows, target, wrote};
 
-const SCHEMA: &str = "loft-yard-write/4";
+pub const SCHEMA: &str = "loft-yard-write/4";
 const OUTCOME: &str = "written";
 
-pub fn run(root: &Path, args: WriteArgs) -> Finished {
+/// Runs `loft yard write`, whose guards hear what `pending` gives of the events the writer's
+/// adapter has yet to post.
+pub fn run(root: &Path, args: WriteArgs, pending: Pending) -> Finished {
     let as_json = args.output.json();
-    let written = attempt(root, args).map(|fields| (OUTCOME, fields));
+    let written = attempt(root, args, pending).map(|fields| (OUTCOME, fields));
     failure::end(SCHEMA, as_json, written, |_, fields| {
         let mut text = format!(
             "Yard Log of {} at revision {}; {}",
@@ -52,7 +55,7 @@ struct Applied {
     at: Time,
 }
 
-fn attempt(dir: &Path, args: WriteArgs) -> Result<Value, Failure> {
+fn attempt(dir: &Path, args: WriteArgs, pending: Pending) -> Result<Value, Failure> {
     let caller = Caller::new(&args.writer.clone().into());
     let dir = &target(
         dir,
@@ -72,7 +75,7 @@ fn attempt(dir: &Path, args: WriteArgs) -> Result<Value, Failure> {
     if !unknown.is_empty() {
         return Err(branch.refused(&held, unknown.iter().map(fault).collect()));
     }
-    let judged = guard::screen(&branch, &held, &agent, (&inputs, args.send), at)?;
+    let judged = guard::screen(&branch, &held, (&agent, pending), (&inputs, args.send), at)?;
     let context = Context {
         at,
         agent: agent.clone(),

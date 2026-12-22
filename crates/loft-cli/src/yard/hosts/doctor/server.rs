@@ -18,7 +18,7 @@ pub(super) fn inspect(report: &mut Report, home: &Home, port: u16) {
         report.note(
             "pause",
             "stopped",
-            "Automatic starts are paused. Run loft yard start to resume.",
+            "Automatic starts are paused. Resolve any port conflict before running loft yard start to resume.",
         );
     }
     let state = server(report, home, port, paused == Some(true));
@@ -176,7 +176,12 @@ fn probe(report: &mut Report, home: &Home, running: &page::Running) {
     let port = running.port;
     let legacy = running.instance.is_none();
     let result = if legacy {
-        LocalServer::answers_version(port)
+        let result = LocalServer::check_legacy_version(port, safe_version(&running.version));
+        // A replacement may have registered on the same port during the probe.
+        if page::running(home).ok().flatten().as_ref() != Some(running) {
+            return unknown_health(report, port);
+        }
+        result
     } else {
         page::post::probe(home, running, PROBE).map(drop)
     };
@@ -191,7 +196,12 @@ fn probe(report: &mut Report, home: &Home, running: &page::Running) {
             "healthy",
             format!("Verified Yard over HTTP on port {port}."),
         ),
-        Err(ProbeFailure::Unknown) => unknown_health(report, port),
+        Err(ProbeFailure::TokenUnavailable | ProbeFailure::Unknown) => unknown_health(report, port),
+        Err(ProbeFailure::VersionUnavailable) => report.note(
+            "server",
+            "unknown",
+            format!("Cannot read the registered version for port {port}. Check server.json in the selected Yard home."),
+        ),
         Err(ProbeFailure::Mismatch) => {
             let message = format!(
                 "The listener on port {port} did not match the registered Yard instance. Check the home and port before retrying."

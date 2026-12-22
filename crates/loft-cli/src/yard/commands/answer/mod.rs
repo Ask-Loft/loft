@@ -26,7 +26,7 @@ use crate::yard::session::plan_end;
 use crate::yard::working_tree::{Follows, sent_to, target};
 use answer_input::Named;
 
-const SCHEMA: &str = "loft-yard-answer/1";
+pub const SCHEMA: &str = "loft-yard-answer/1";
 pub const OUTCOME: &str = "answered";
 /// Some answers were recorded, and others refused as answered elsewhere first.
 pub const PARTLY: &str = "answered elsewhere";

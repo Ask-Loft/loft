@@ -86,8 +86,8 @@ fn an_explicit_start_has_one_deadline_for_both_locks() {
 #[test]
 fn automatic_retry_expires_even_when_the_build_timestamp_is_fixed() {
     let yard = Yard::new();
-    let busy = TcpListener::bind("127.0.0.1:0").unwrap();
-    let port = busy.local_addr().unwrap().port().to_string();
+    let (busy, port) = crate::common::served::occupied_port();
+    let port = port.to_string();
     let args = [
         "serve",
         "--background",

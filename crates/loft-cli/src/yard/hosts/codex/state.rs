@@ -1,57 +1,46 @@
 //! Machine-local adapter state, atomically replaced under a per-session lock.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs;
+use std::ops::{Deref, DerefMut};
 use std::path::PathBuf;
 
 use loft_ports::lock::Locked;
-use loft_ports::sync::replace_synced;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use yardlog_store::home::Home;
 
 use super::Result;
-use crate::yard::session::codex_files::{self, STATE};
+use crate::yard::hosts::outbox::Outbox;
+use crate::yard::hosts::translator::Activity;
+use crate::yard::session::adapter_state;
 
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct State {
-    pub events: Vec<Value>,
-    pub dropped: u64,
-    pub in_flight: Vec<Value>,
-    pub in_flight_dropped: u64,
-    pub planning: Option<bool>,
+    /// The events yet to be posted, their fields beside the adapter's own.
+    #[serde(flatten)]
+    pub outbox: Outbox,
+    /// What the Yard translator keeps of the session, its fields beside the adapter's own.
+    #[serde(flatten)]
+    pub activity: Activity,
     pub stopped: bool,
     pub page_warning: Option<String>,
     pub warned_port: Option<u16>,
-    pub subagents: BTreeMap<String, String>,
-    /// Each agent's last answer, by its agent id or `main`: whether `spec/` held a change.
-    pub spec: BTreeMap<String, bool>,
     pub ended_tasks: BTreeSet<String>,
-    /// Whether an event of the session carried the adapter's descriptor yet.
-    pub described: bool,
     pub usage: Usage,
-    /// The turn the guards kept going once, so that its next end goes through.
-    pub kept_turn: Option<String>,
-    /// The breaches the guards told of as a turn ended, which Codex's `Stop` output cannot hand
-    /// to the model, kept for the context of the next prompt.
-    pub told: Vec<String>,
-    /// What was kept before each watched shell call, by the call, oldest first.
-    pub heads: Vec<(String, crate::yard::session::guard::Before)>,
-    /// The key of each run of a declared check, by the shell call that started it, oldest first.
-    pub runs: Vec<(String, String)>,
     pub notifications: super::notification_state::Ledger,
 }
 
-impl State {
-    pub fn keep(&mut self, events: Vec<Value>) {
-        self.events.extend(events);
-        self.trim();
-    }
+impl Deref for State {
+    type Target = Outbox;
 
-    pub fn trim(&mut self) {
-        let over = self.events.len().saturating_sub(1000);
-        self.events.drain(..over);
-        self.dropped += over as u64;
+    fn deref(&self) -> &Outbox {
+        &self.outbox
+    }
+}
+
+impl DerefMut for State {
+    fn deref_mut(&mut self) -> &mut Outbox {
+        &mut self.outbox
     }
 }
 
@@ -123,20 +112,38 @@ impl Source {
     }
 }
 
+/// The directory of the Codex session `session`: under `PLUGIN_DATA`, or else `codex/` in the
+/// machine's home.
+///
+/// # Errors
+///
+/// There is no machine home, or `PLUGIN_DATA` is not an absolute directory.
+pub fn session_dir(session: &str) -> Result<PathBuf> {
+    let root = std::env::var_os("PLUGIN_DATA")
+        .filter(|path| !path.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| Home::from_env().map(|home| home.dir().join(super::HOST)))
+        .ok_or("no machine home for the Codex adapter")?;
+    if !root.is_absolute() {
+        return Err("PLUGIN_DATA must be an absolute directory".to_owned());
+    }
+    Ok(root.join(session))
+}
+
 pub struct Files(pub PathBuf);
 
 impl Files {
     /// The state files of the Codex session `session`.
     pub fn of_session(session: &str) -> Result<Self> {
-        codex_files::session_dir(session).map(Self)
+        session_dir(session).map(Self)
     }
 
     pub fn lock(&self) -> Result<Locked> {
-        codex_files::lock(&self.0)
+        adapter_state::lock(&self.0)
     }
 
     pub fn read(&self) -> Result<State> {
-        codex_files::read(&self.0)
+        adapter_state::read(&self.0)
     }
 
     /// Looks at the state under the session lock.
@@ -159,9 +166,7 @@ impl Files {
     }
 
     pub fn write(&self, state: &State) -> Result<()> {
-        fs::create_dir_all(&self.0).map_err(|e| e.to_string())?;
-        let bytes = serde_json::to_vec(state).map_err(|e| e.to_string())?;
-        replace_synced(&self.0.join(STATE), &bytes, true).map_err(|e| e.to_string())
+        adapter_state::write(&self.0, state)
     }
 }
 
@@ -200,7 +205,7 @@ mod tests {
             })
             .unwrap();
         assert_eq!(
-            crate::yard::session::codex_files::held_in(&root),
+            crate::yard::session::adapter_state::held_in(&root),
             (
                 vec![json!({"n": 1})],
                 vec![json!({"n": 2}), json!({"n": 3})]

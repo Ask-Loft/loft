@@ -38,14 +38,23 @@ impl Lineage {
     /// The first session of the chain the host's `session` belongs to.
     #[must_use]
     pub fn first(&self, host: &str, session: &str) -> String {
-        let mut current = session.to_owned();
-        for _ in 0..LONGEST_CHAIN {
-            match self.0.get(&session_key(host, &current)) {
-                Some(earlier) if earlier != session => earlier.clone_into(&mut current),
+        let first = self.chain(host, session).pop();
+        first.unwrap_or_else(|| session.to_owned())
+    }
+
+    /// The sessions that the host's `session` continues, the latest first: none where it continues
+    /// none.
+    #[must_use]
+    pub fn chain(&self, host: &str, session: &str) -> Vec<String> {
+        let mut chain: Vec<String> = Vec::new();
+        while chain.len() < LONGEST_CHAIN {
+            let current = chain.last().map_or(session, String::as_str);
+            match self.0.get(&session_key(host, current)) {
+                Some(earlier) if earlier != session => chain.push(earlier.clone()),
                 _ => break,
             }
         }
-        current
+        chain
     }
 
     /// The session that continues the host's `session`, where one does.

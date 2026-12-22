@@ -10,7 +10,7 @@ mod delegation;
 mod hosts;
 mod live_sessions;
 mod nested;
-mod on_request;
+pub mod on_request;
 mod plan_approval;
 mod preapproval;
 mod skill;

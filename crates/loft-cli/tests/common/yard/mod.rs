@@ -5,6 +5,7 @@
 
 pub mod claude;
 pub mod events;
+pub mod grok_build;
 pub mod records;
 
 use std::fs;

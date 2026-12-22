@@ -22,19 +22,33 @@ pub fn dir(yard: &Yard) -> String {
     yard.scratch.0.canonicalize().unwrap().display().to_string()
 }
 
+/// `object` with each field of `more`.
+pub fn merged(mut object: Value, more: &Value) -> Value {
+    for (name, value) in more.as_object().unwrap() {
+        object[name] = value.clone();
+    }
+    object
+}
+
+/// The rule and the response of each breach among `events`.
+pub fn breaches(events: &[Value]) -> Vec<(String, String)> {
+    let breaches = events.iter().filter(|event| event["kind"] == "guard");
+    let text = |event: &Value, field: &str| event[field].as_str().unwrap().to_owned();
+    breaches
+        .map(|event| (text(event, "rule"), text(event, "response")))
+        .collect()
+}
+
 /// An event of `kind` of session `s1`'s main agent in `yard`'s tree at second `second` of
 /// 10:00, with `more` fields.
 pub fn event(yard: &Yard, kind: &str, second: u32, more: &Value) -> Value {
-    let mut event = json!({
+    let event = json!({
         "session": "s1",
         "dir": dir(yard),
         "at": format!("2026-01-01T10:00:{second:02}.250Z"),
         "kind": kind,
     });
-    for (name, value) in more.as_object().unwrap() {
-        event[name] = value.clone();
-    }
-    event
+    merged(event, more)
 }
 
 pub fn tokens(input: u64, read: u64, write: u64, output: u64) -> Value {
@@ -102,10 +116,7 @@ pub fn described(yard: &Yard, consults: bool) -> Value {
 
 /// A tool call's start at `second`, with `more` fields.
 pub fn started(yard: &Yard, call: &str, second: u32, more: &Value) -> Value {
-    let mut fields = json!({ "call": call, "tool": "Read" });
-    for (name, value) in more.as_object().unwrap() {
-        fields[name] = value.clone();
-    }
+    let fields = merged(json!({ "call": call, "tool": "Read" }), more);
     event(yard, "tool.start", second, &fields)
 }
 

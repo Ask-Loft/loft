@@ -16,7 +16,7 @@ use yardlog::{Agent, Handle, YardLog, query, stages};
 
 use super::Result;
 use super::commands::{self, Caller};
-use super::translate::{Hook, HookKind};
+use super::hook::{Hook, HookKind};
 use task_bindings::Reference;
 use task_writes::wrote;
 

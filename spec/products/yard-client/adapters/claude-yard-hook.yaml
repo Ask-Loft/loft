@@ -191,3 +191,24 @@ requirements:
         name: "A PostCompact hook with no page server running exits 0, and its event is dropped."
       - key: 01a183e9-dfd2-74b1-a45a-14bdd3725970
         name: "A hook of an event that the command does not serve exits 0 with no output and posts nothing."
+  - key: 01a29597-9282-7275-90d0-99a4bf5413e9
+    statement:
+      form: event_driven
+      when: "the Loft mod submits a batch of observations to `loft yard claude hook`"
+      system: "the Claude Yard hook"
+      shall: "validate the version and the observations before relaying translated events to the verified Yard page server."
+    criteria:
+      - key: 01a29597-9282-7275-90d0-99a520e0fbe7
+        name: "An unsupported version or invalid observation rejects the whole batch before any event is posted."
+      - key: 01a2982e-91cf-71a0-8b1e-8042cabe4e75
+        name: "A repeated field in any object of the observation batch, even under an equivalent JSON escape, invalidates the batch before any observation is saved."
+      - key: 01a29597-9282-7275-90d0-99a685add1b2
+        name: "Each observation uses the host `claude-code` and a valid caller and absolute working directory."
+      - key: 01a29597-9282-7275-90d0-99a7ac52c26f
+        name: "The relay sends only translated events and reports success only after the server accepts the batch."
+      - key: 01a29597-9282-7275-90d0-99a82456cbbf
+        name: "A failed post without a complete receipt leaves the batch available for retry without a second attempt through a different protocol."
+      - key: 01a29cbb-4255-72de-b9c4-ea407612deac
+        name: "A complete receipt that permanently rejects an unreadable event or a conflicting event identifier marks only the corresponding observations invalid."
+      - key: 01a29cbb-4255-72de-b9c4-ea41702ea3c1
+        name: "The mod drops permanently rejected observations without blocking the delivery of later observations or the retry of temporary failures."

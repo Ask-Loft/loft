@@ -1,0 +1,39 @@
+key: 01a294cf-2b71-7299-b697-36b9efd5f3a5
+slug: one-yard-translator-for-host-providers
+title: "One Yard translator for host providers"
+context: "Two adapters can receive the same edit under different tool names. If each interprets the edit independently, a guard correction in one can leave the other accepting the edit."
+state:
+  kind: accepted
+  selectedOption: 01a294cf-2b71-7299-b697-36bbe87d60b9
+  outcome: "Host providers map hooks to typed observations and encode the resulting replies. A shared Rust translator in loft applies Yard's rules to those observations. Native integration stays in each adapter."
+drivers:
+  - key: 01a294cf-2b71-7299-b697-36ba6d330964
+    kind: local
+    label: "Consistent behavior"
+    statement: "A correction to a shared rule reaches each host that reports the relevant facts."
+options:
+  - key: 01a294cf-2b71-7299-b697-36bbe87d60b9
+    title: "Translate once in loft"
+    description: "Share the translation between native decoding and reply encoding."
+  - key: 01a294cf-2b71-7299-b697-36bc83880ddc
+    title: "Translate separately in each adapter"
+    description: "Share the event format and let each adapter derive its own events and judgments."
+assessments:
+  - option: 01a294cf-2b71-7299-b697-36bbe87d60b9
+    driver: 01a294cf-2b71-7299-b697-36ba6d330964
+    rating: supports
+    rationale: "One implementation interprets the same observations for each provider."
+  - option: 01a294cf-2b71-7299-b697-36bc83880ddc
+    driver: 01a294cf-2b71-7299-b697-36ba6d330964
+    rating: conflicts
+    rationale: "Two events can have valid fields yet disagree on whether a turn ended."
+consequences:
+  - key: 01a294cf-2b71-7299-b697-36bd550c8ec5
+    kind: obligation
+    statement: "Each provider runs the common conformance scenarios for the capabilities it declares and tests its own native replies."
+  - key: 01a294cf-2b71-7299-b697-36be5e77013c
+    kind: cost
+    statement: "A host that exposes an operation the observations cannot express needs an extension to the shared contract."
+subjects:
+  - role: outcome
+    node: 01a294cf-2b72-747a-8dce-227ab6ff2c0c

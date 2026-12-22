@@ -8,15 +8,16 @@ use yardlog_store::home::Home;
 
 use crate::finish::Finished;
 use crate::yard::args::ContinueArgs;
-use crate::yard::caller::record_continuation;
+use crate::yard::caller::{Admit, record_continuation};
 use crate::yard::failure::{self, Failure};
 
-const SCHEMA: &str = "loft-yard-continue/1";
+pub const SCHEMA: &str = "loft-yard-continue/1";
 const OUTCOME: &str = "recorded";
 
-pub fn run(args: &ContinueArgs) -> Finished {
-    let recorded = Home::from_env()
-        .ok_or_else(Failure::no_home)
+/// Records the continuation where `admit` takes the session that is continued.
+pub fn run(args: &ContinueArgs, admit: Admit) -> Finished {
+    let recorded = admit(&args.host, &args.from)
+        .and_then(|()| Home::from_env().ok_or_else(Failure::no_home))
         .and_then(|home| record_continuation(&home, &args.host, &args.session, &args.from))
         .map(|changed| {
             let fields = json!({

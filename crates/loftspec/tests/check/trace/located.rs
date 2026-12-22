@@ -325,3 +325,45 @@ fn a_path_that_steps_up_and_back_inside_the_project_is_inside_it() {
         [TraceRule::Tr004, TraceRule::Tr008]
     );
 }
+
+#[test]
+fn the_trace_lists_exactly_the_paths_the_reconciler_reads() {
+    use loftspec::inspect::trace::{Test, TestFiles, reconcile};
+    use std::cell::RefCell;
+
+    #[derive(Default)]
+    struct Reads(RefCell<Vec<String>>);
+
+    impl TestFiles for Reads {
+        fn read(&self, path: &str) -> TestFile {
+            self.0.borrow_mut().push(path.to_owned());
+            TestFile::Missing
+        }
+    }
+
+    let document = small_document();
+    let mut link = tested(5, "five");
+    for path in ["../a.rs", "/a.rs", "tests/../../a.rs", "tests/../b.rs"] {
+        tests_of(&mut link).push(Test::new(path, "five"));
+    }
+    let mut unverified = tested(7, "seven");
+    unverified.evidence = Evidence::Unverified("Manual check".to_owned());
+    let mut absent = tested(99, "absent");
+    tests_of(&mut absent).push(Test::new("other.txt", "absent"));
+    let trace = Trace {
+        links: vec![link, unverified, absent],
+    };
+    let reads = Reads::default();
+    let result = reconcile(&document, &hashes(&document), &trace, &reads);
+    let paths = trace.test_paths().collect::<Vec<_>>();
+    assert_eq!(paths, ["tests/a.rs", "tests/../b.rs", "other.txt"]);
+    assert_eq!(paths, reads.0.into_inner());
+    assert_eq!(
+        result
+            .findings
+            .iter()
+            .filter(|finding| finding.message.contains("lies outside"))
+            .count(),
+        3
+    );
+}

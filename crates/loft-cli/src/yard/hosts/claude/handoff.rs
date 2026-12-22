@@ -89,6 +89,6 @@ pub fn take(hook: &Hook, pid: u32, at: Time) -> Result<bool, String> {
         hook.session(),
         &ended,
     )
-    .map_err(crate::yard::hosts::codex::message)?;
+    .map_err(crate::yard::failure::Failure::message)?;
     Ok(true)
 }

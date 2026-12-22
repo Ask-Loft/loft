@@ -1,7 +1,10 @@
 //! What the Format reads in prose: the label references a name or body makes (RQ-53,
 //! RQ-102) and the Markdown heading lines in a body (RQ-54, RQ-100).
 
+use std::borrow::Cow;
 use std::ops::Range;
+
+use pulldown_cmark::{Event, Options, Parser, Tag};
 
 use crate::identity::Label;
 use crate::slug::Slug;
@@ -126,51 +129,82 @@ fn label_at(text: &str, start: usize) -> Option<(Label, usize)> {
         .map(|label| (label, end))
 }
 
-/// The 1-based numbers of the lines that open a Markdown heading in `body`, outside fenced code
-/// blocks: an ATX heading (up to three spaces, one to six `#`, then a space, a tab or the end of
-/// the line) or the text line of a setext heading (a paragraph line underlined by `=` or `-`).
+/// The distinct 1-based body lines of Markdown headings, including nested headings.
 #[must_use]
 pub fn heading_lines(body: &str) -> Vec<usize> {
+    body_markdown(body, |_, _| {})
+}
+
+/// Return the heading lines and let the linter inspect events and their starting
+/// lines in the same pass. Read `CommonMark` with GitHub tables, footnotes,
+/// strikethrough and task lists. Leave math and superscript off so that `$` and `^` in
+/// ordinary prose stay text.
+pub(crate) fn body_markdown(body: &str, mut visit: impl FnMut(Event<'_>, usize)) -> Vec<usize> {
+    let options = Options::ENABLE_TABLES
+        | Options::ENABLE_FOOTNOTES
+        | Options::ENABLE_STRIKETHROUGH
+        | Options::ENABLE_TASKLISTS;
+    // `parser_input` turns a lone CR into LF, but only an LF of `body` advances its line number.
+    let breaks: Vec<_> = body.match_indices('\n').map(|(at, _)| at).collect();
+    let line_of = |offset| 1 + breaks.partition_point(|at| *at < offset);
     let mut headings = Vec::new();
-    let mut fence: Option<&str> = None;
-    let mut previous_is_text = false;
-    for (index, line) in body.lines().enumerate() {
-        let trimmed = line.trim_start_matches(' ');
-        let indent = line.len() - trimmed.len();
-        if let Some(marker) = fence {
-            if indent < 4 && trimmed.starts_with(marker) {
-                fence = None;
-            }
-            previous_is_text = false;
-            continue;
+    let input = parser_input(body);
+    for (event, range) in Parser::new_ext(&input, options).into_offset_iter() {
+        if let Event::Start(Tag::Heading { .. }) = event {
+            // An ATX heading spans one Markdown line. A setext heading ends with its underline,
+            // so report the end of the text line above it.
+            let above = input[range.clone()].trim_end().rfind('\n').unwrap_or(0);
+            headings.push(line_of(range.start + above));
         }
-        if indent < 4 && (trimmed.starts_with("```") || trimmed.starts_with("~~~")) {
-            fence = Some(&trimmed[..3]);
-            previous_is_text = false;
-            continue;
-        }
-        if indent < 4 && is_atx_heading(trimmed) {
-            headings.push(index + 1);
-            previous_is_text = false;
-            continue;
-        }
-        if previous_is_text && indent < 4 && is_setext_underline(trimmed) {
-            headings.push(index);
-            previous_is_text = false;
-            continue;
-        }
-        previous_is_text = !line.trim().is_empty() && indent < 4;
+        visit(event, line_of(range.start));
     }
+    headings.dedup();
     headings
 }
 
-fn is_atx_heading(line: &str) -> bool {
-    let hashes = line.bytes().take_while(|byte| *byte == b'#').count();
-    (1..=6).contains(&hashes) && matches!(line.as_bytes().get(hashes), None | Some(b' ' | b'\t'))
+/// `body` as the parser must read it, with every byte offset unchanged so that event
+/// ranges still refer to `body`. The parser can read past a lone CR in indented code,
+/// and matches raw HTML openers case-insensitively but looks for literal lowercase end
+/// tags.
+fn parser_input(body: &str) -> Cow<'_, str> {
+    let mut input = normalize_fence_tabs(body);
+    for (at, _) in body.match_indices('\r') {
+        if body.as_bytes().get(at + 1) != Some(&b'\n') {
+            input.to_mut().replace_range(at..=at, "\n");
+        }
+    }
+    for (start, _) in body.match_indices("</") {
+        for tag in ["</pre>", "</style>", "</script>", "</textarea>"] {
+            let range = start..start + tag.len();
+            if let Some(text) = body.get(range.clone())
+                && text != tag
+                && text.eq_ignore_ascii_case(tag)
+            {
+                input.to_mut()[range].make_ascii_lowercase();
+                break;
+            }
+        }
+    }
+    input
 }
 
-fn is_setext_underline(line: &str) -> bool {
-    let line = line.trim_end();
-    !line.is_empty()
-        && (line.bytes().all(|byte| byte == b'=') || line.bytes().all(|byte| byte == b'-'))
+/// The parser accepts only spaces after a closing fence. Replace each trailing tab
+/// with one space so the parser's byte offsets still refer to the original body.
+fn normalize_fence_tabs(body: &str) -> Cow<'_, str> {
+    let mut input = Cow::Borrowed(body);
+    if !body.contains('\t') {
+        return input;
+    }
+    let mut offset = 0;
+    for line in body.split_inclusive(['\r', '\n']) {
+        let trimmed = line.trim_end_matches([' ', '\t', '\r', '\n']);
+        if trimmed.ends_with("```") || trimmed.ends_with("~~~") {
+            for (index, _) in line[trimmed.len()..].match_indices('\t') {
+                let at = offset + trimmed.len() + index;
+                input.to_mut().replace_range(at..=at, " ");
+            }
+        }
+        offset += line.len();
+    }
+    input
 }
