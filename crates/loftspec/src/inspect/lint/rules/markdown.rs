@@ -1,10 +1,7 @@
 //! The Markdown constructs of a body outside the Format's subset (`V2-009`). The subset is
 //! paragraphs, bullet and numbered lists, code spans, fenced code blocks, emphasis (strong
 //! included) and links, with the line breaks between them; a heading is `V2-001`'s. The body is
-//! read as `CommonMark` with the GitHub extensions a renderer shows as something other than
-//! text: tables, footnotes, strikethrough and task lists. Extensions that would read ordinary
-//! prose as a construct, such as `$` as math or `^` as superscript, are left off, so that text
-//! stays text.
+//! read in the dialect of `body_markdown`.
 
 use pulldown_cmark::{CodeBlockKind, Event, Tag};
 

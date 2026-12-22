@@ -158,7 +158,9 @@ pub fn heading_lines(body: &str) -> Vec<usize> {
     headings
 }
 
-/// The Markdown dialect shared by body heading detection and subset linting.
+/// Heading detection and subset linting read `CommonMark` with GitHub tables, footnotes,
+/// strikethrough and task lists. Leave math and superscript off so that `$` and `^` in
+/// ordinary prose stay text.
 pub(crate) fn body_markdown(body: &str) -> Parser<'_> {
     let options = Options::ENABLE_TABLES
         | Options::ENABLE_FOOTNOTES
