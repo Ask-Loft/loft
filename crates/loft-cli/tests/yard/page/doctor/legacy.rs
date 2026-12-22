@@ -3,11 +3,12 @@ use super::{check, doctor, report};
 use crate::common::{Scratch, remote::Always, stdout};
 use loft_ports::lock;
 use serde_json::json;
-use software_plant::http::{Response, Server};
+use software_plant::http::{Answer, Request, Responder, Response, Server};
 use std::fs;
+use std::path::PathBuf;
 
-fn listener(reply: Response) -> (Server, u16) {
-    let server = Server::start(Always(reply));
+fn listener(reply: impl Responder) -> (Server, u16) {
+    let server = Server::start(reply);
     let port = server.url().rsplit_once(':').unwrap().1.parse().unwrap();
     (server, port)
 }
@@ -19,7 +20,7 @@ fn version(version: &str) -> Response {
 #[test]
 fn a_different_version_on_a_legacy_port_identifies_an_unrelated_listener() {
     let scratch = Scratch::empty();
-    let (server, port) = listener(version("2.3.0"));
+    let (server, port) = listener(Always(version("2.3.0")));
     let home = scratch.home().join(".yard");
     let _held = lock::lock(&home.join("server.lock")).unwrap();
     let record = json!({"port":port,"version":"2.2.0"}).to_string();
@@ -65,7 +66,7 @@ fn a_different_version_on_a_legacy_port_identifies_an_unrelated_listener() {
 #[test]
 fn a_matching_version_leaves_a_legacy_listener_unverified() {
     let scratch = Scratch::empty();
-    let (_server, port) = listener(version("2.2.0"));
+    let (_server, port) = listener(Always(version("2.2.0")));
     let home = scratch.home().join(".yard");
     let _held = lock::lock(&home.join("server.lock")).unwrap();
     fs::write(
@@ -87,7 +88,7 @@ fn a_matching_version_leaves_a_legacy_listener_unverified() {
 #[test]
 fn unreadable_legacy_versions_do_not_establish_a_mismatch() {
     let scratch = Scratch::empty();
-    let (server, port) = listener(version("2.3.0"));
+    let (server, port) = listener(Always(version("2.3.0")));
     let home = scratch.home().join(".yard");
     let _held = lock::lock(&home.join("server.lock")).unwrap();
     for (record, state) in [
@@ -99,6 +100,14 @@ fn unreadable_legacy_versions_do_not_establish_a_mismatch() {
         let doc = report(doctor(&scratch, port), false);
         assert_eq!(check(&doc, "registration")["state"], "unknown");
         assert_eq!(check(&doc, "server")["state"], state);
+        if state == "unknown" {
+            assert!(
+                check(&doc, "server")["detail"]
+                    .as_str()
+                    .unwrap()
+                    .contains("registered version")
+            );
+        }
         assert!(!doc.to_string().contains("PRIVATE"));
     }
     assert_eq!(server.requests().len(), 1);
@@ -110,7 +119,7 @@ fn a_legacy_probe_distinguishes_unavailable_evidence_from_an_unrelated_response(
     let home = scratch.home().join(".yard");
     let _held = lock::lock(&home.join("server.lock")).unwrap();
     for (status, state, fault) in [(503, "unknown", false), (200, "occupied", true)] {
-        let (_server, port) = listener(Response::json(status, &json!({})));
+        let (_server, port) = listener(Always(Response::json(status, &json!({}))));
         fs::write(
             home.join("server.json"),
             json!({"port":port,"version":"2.2.0"}).to_string(),
@@ -119,4 +128,29 @@ fn a_legacy_probe_distinguishes_unavailable_evidence_from_an_unrelated_response(
         let doc = report(doctor(&scratch, port), fault);
         assert_eq!(check(&doc, "server")["state"], state);
     }
+}
+
+#[test]
+fn a_registration_change_during_a_legacy_probe_leaves_the_listener_unknown() {
+    struct Replacement(PathBuf);
+    impl Responder for Replacement {
+        fn answer(&mut self, _: &Request) -> Answer {
+            let mut record: serde_json::Value =
+                serde_json::from_slice(&fs::read(&self.0).unwrap()).unwrap();
+            record["version"] = json!("2.3.0");
+            record["instance"] = json!("replacement");
+            fs::write(&self.0, record.to_string()).unwrap();
+            version("2.3.0").into()
+        }
+    }
+
+    let scratch = Scratch::empty();
+    let home = scratch.home().join(".yard");
+    let _held = lock::lock(&home.join("server.lock")).unwrap();
+    let path = home.join("server.json");
+    let (server, port) = listener(Replacement(path.clone()));
+    fs::write(path, json!({"port":port,"version":"2.2.0"}).to_string()).unwrap();
+    let doc = report(doctor(&scratch, port), false);
+    assert_eq!(server.requests().len(), 1);
+    assert_eq!(check(&doc, "server")["state"], "unknown");
 }

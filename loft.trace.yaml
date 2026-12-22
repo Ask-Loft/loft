@@ -51917,19 +51917,19 @@ links:
         body: 552de761cf9ca7de45832ee61a083f5de52b871297bfe74f413cfd2935793844
       - file: "crates/loft-cli/tests/yard/page/doctor/legacy.rs"
         name: "a_legacy_probe_distinguishes_unavailable_evidence_from_an_unrelated_response"
-        body: 78e0ef71d2e72c20f7a60a821adcf28d6dfd58f8d0aaddb672cfcc13076bb246
+        body: 9946bab4d3051d5063f885ef56f4d103f11356e2887e6b3a98d8167e120da277
   - node: 01a29da8-12b7-71b1-8ad2-07d230041719
     reviewed: 0a4187ee7ade968c5b10a1064e7a6dd7bdab6dc8011c0c331832d93c2a96160d
     tests:
       - file: "crates/loft-cli/tests/yard/page/doctor/legacy.rs"
         name: "a_different_version_on_a_legacy_port_identifies_an_unrelated_listener"
-        body: ae637f81e4dc5d3d70667a3dde2fab3b9dba4e9d518339878f504d8100716368
+        body: 136e07abb0df068938c6ddae702c3198cccc219befff9a10d963d092898ac20f
   - node: 01a29da8-12b7-71b1-8ad2-07d310f366e4
     reviewed: 696083d26f67d7a36e808426c5276ab017e52e9ca05bd2c5031219c315676f24
     tests:
       - file: "crates/loft-cli/tests/yard/page/doctor/legacy.rs"
         name: "a_matching_version_leaves_a_legacy_listener_unverified"
-        body: 55b50dbd18835b8c4caa0bed45b9400b045c70d9944d8d866dacc52e04365456
+        body: 27ddee7a2bbd06f7892e0ee7b5919036da5323641e1aedaee42cc8eb1a7319bb
   - node: 01a286de-a1e3-7298-b17a-cdeb8b220639
     reviewed: 57190c14d5939d3276ac10fb6b2ff3054d94be5ece8332fa1ee787f13f0c7ba3
     tests:
@@ -51980,7 +51980,10 @@ links:
         body: f5be22c2f7e86c1c768f4f961d3a2f492898665d73d7f64893fd3a72ac7b4c07
       - file: "crates/loft-cli/tests/yard/page/doctor/legacy.rs"
         name: "unreadable_legacy_versions_do_not_establish_a_mismatch"
-        body: b553c3c9c2fb151277283c42e320df646519316603814382e782a42fa7cc80a5
+        body: bec04154610e1cc40529814dbb7051ea2e1f6f97d943807b443d622d4db5bb9d
+      - file: "crates/loft-cli/tests/yard/page/doctor/legacy.rs"
+        name: "a_registration_change_during_a_legacy_probe_leaves_the_listener_unknown"
+        body: f6809a8d58b4010d16aa6caed2280eeb2476958881fa8e4bcc575200b3b646ee
   - node: 01a286de-a1e3-7298-b17a-cded11212f35
     reviewed: c711f64cdb12a90854419df1797fa9e0120cec607b19c9f401721c441a16d2ac
     tests:
