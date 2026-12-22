@@ -21,11 +21,30 @@ requirements:
       - key: 01a29fa2-e389-76eb-af81-3ed23cabfeea
         name: "Installing Loft for Copilot leaves Claude Code's hooks intact and adds no second registration through a project hook or a Claude compatibility path."
       - key: 01a29fa2-e389-76eb-af81-3ed39d74fc50
-        name: "Neither `loft init` nor `loft skill install` installs the Copilot plugin, registers a Copilot hook or grants trust."
+        name: "Neither `loft init` nor `loft skill install` writes Copilot settings, installs the Copilot plugin directly or grants trust."
+      - key: 01a29fd3-4b55-7642-99db-fcc9d3ede534
+        name: "In a trusted project a local Loft marketplace enabled through Claude Code settings alone can supply the plugin to both clients."
+      - key: 01a29fd3-4b55-7642-99db-fccabe977a01
+        name: "Disabling `loft@ask-loft` in the project's local Copilot settings leaves both clients without the plugin's hooks and skills even where Claude Code settings enable it."
+      - key: 01a29fd3-4b55-7642-99db-fccbd6a856fd
+        name: "A local Copilot marketplace override can select the checkout for both clients without changing the project's Claude Code marketplace pin."
+  - key: 01a29fd3-4b55-7642-99db-fcccb5ea8591
+    statement:
+      form: unwanted
+      if: "the plugin cannot find an executable `loft` or the command rejects the provider as a usage error"
+      system: "The Copilot plugin"
+      shall: "leave tool permissions to Copilot and tell the agent at session start that Yard is unavailable."
+    criteria:
+      - key: 01a29fd3-4b55-7642-99db-fccd7fd56a15
+        name: "With no executable, a session start gives a recovery notice and a tool hook succeeds without a permission decision."
+      - key: 01a29fd3-4b55-7642-99db-fcceefe68fbb
+        name: "An older command that rejects the invocation with exit code 2 gives the same behavior as a missing executable."
+      - key: 01a29fd3-4b55-7642-99db-fccf39a2fad7
+        name: "An available provider's refusal or execution failure reaches Copilot unchanged."
   - key: 01a29fa2-e389-76eb-af81-3ed42f8fc61a
     statement:
       form: event_driven
-      when: "a fresh session starts with the plugin enabled in a trusted local project with an open Yard Log"
+      when: "a fresh session starts with the plugin enabled and a compatible command in a trusted local project with an open Yard Log that serves the session without a request"
       system: "The installed plugin"
       shall: "deliver one Yard briefing to the model through the client's native hook."
     criteria:
@@ -51,6 +70,8 @@ requirements:
       system: "The Copilot installation guide"
       shall: "explain how to enable, verify and remove the plugin for local sessions."
     criteria:
+      - key: 01a29fd3-4b55-7642-99db-fcd0178e744e
+        name: "The guide explains project activation through shared Claude Code settings, the local override for a marketplace pin and the waiting notice in request mode."
       - key: 01a29fa2-e389-76eb-af81-3eda0d25e878
         name: "The guide covers prerequisites, discovery, trust, coexistence with Claude hooks, duplicate registrations, activation checks, disablement and removal."
       - key: 01a29fa2-e389-76eb-af81-3edb4654af85
