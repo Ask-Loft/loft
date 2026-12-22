@@ -9,7 +9,9 @@ use std::process::{self, Command};
 use software_plant::clock::{EPOCH_ENV, PASSING_ENV};
 use software_plant::git::SCENARIO_ENV;
 use software_plant::toolchain::{self, ToolReply, ToolchainScenario};
-use software_plant::{Clock, GitScenario};
+use software_plant::{AnalyzerScenario, Clock, GitScenario, analyzer};
+
+use crate::toolchain::scratch;
 
 /// The names of the environment variables `command` sets or removes.
 fn environment(command: &Command) -> Vec<&str> {
@@ -55,6 +57,16 @@ fn the_toolchain_simulator_sets_only_the_search_path_and_its_scenario() {
     expected.sort_unstable();
     assert_eq!(environment(&command), expected);
     fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn the_rust_analyzer_simulator_sets_only_the_search_path_and_its_scenario() {
+    let dir = scratch("reach-analyzer");
+    let installed = AnalyzerScenario::missing().install(&dir);
+    let mut command = Command::new("loft");
+    installed.apply(&mut command);
+    assert_reaches_only_by_environment(&command);
+    assert_eq!(environment(&command), ["PATH", analyzer::SCENARIO_ENV]);
 }
 
 #[test]

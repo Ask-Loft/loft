@@ -46,3 +46,12 @@ requirements:
         name: "A simulator reaches the binary under test only through its search path or its environment."
       - key: 01a12ff0-f5e5-7095-8fa8-24f638d01948
         name: "The binary under test is the one that ships."
+  - key: 01a297b0-2056-7174-9cf4-5ec81ed9a0af
+    statement:
+      form: ubiquitous
+      system: "The Software Plant"
+      shall: "install a simulator that a test places on a search path, on macOS, as a file of that test's own."
+    body: "macOS assesses a new executable at its first launch by one of the paths that name it, and kills the process when the path is gone by then. A file linked into each test's directory has a path there that the test removes as it ends, so a simulator launched by one test could be assessed by the removed path of another test and killed with no output."
+    criteria:
+      - key: 01a297b0-2056-7174-9cf4-5ec9c77dd927
+        name: "On macOS, a simulator placed for a test is a file that no other path names."

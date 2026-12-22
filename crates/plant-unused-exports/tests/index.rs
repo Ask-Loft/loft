@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 
 use plant_unused_exports::{Finding, findings};
+use protobuf::Message;
 use scip::types::symbol_information::Kind;
 use scip::types::{Document, Index, Occurrence, Signature, SymbolInformation, SymbolRole};
 
@@ -108,6 +109,11 @@ impl Written {
     /// The findings over the index written and its files, with `exempt` left out.
     pub fn findings(self, exempt: &[&str]) -> Vec<Finding> {
         findings_across(vec![self], exempt)
+    }
+
+    /// The index written, in the bytes of the file rust-analyzer writes.
+    pub fn bytes(&self) -> Vec<u8> {
+        self.index.write_to_bytes().unwrap()
     }
 
     /// The document of `path`, added if it is new.

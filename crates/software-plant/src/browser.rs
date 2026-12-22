@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
-use crate::install::browser_executable;
+use crate::install::{browser_executable, record, recorded};
 
 /// The variable that names the scenario's directory to the simulator.
 pub const SCENARIO_ENV: &str = "SOFTWARE_PLANT_BROWSER";
@@ -70,15 +70,7 @@ impl InstalledBrowser {
     /// A run's record is not a JSON array of strings.
     #[must_use]
     pub fn arguments(&self) -> Vec<Vec<String>> {
-        fs::read_to_string(self.dir.join(ARGUMENTS_FILE))
-            .map(|text| {
-                text.lines()
-                    .map(|line| {
-                        serde_json::from_str(line).expect("each run's arguments are a JSON array")
-                    })
-                    .collect()
-            })
-            .unwrap_or_default()
+        recorded(&self.dir.join(ARGUMENTS_FILE))
     }
 
     /// Every address the browser was given, in order: the argument of each run with one.
@@ -96,13 +88,7 @@ impl InstalledBrowser {
 /// 2 for other than one argument, the address.
 #[must_use]
 pub fn run(dir: &Path, arguments: &[String]) -> u8 {
-    let runs = fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(dir.join(ARGUMENTS_FILE));
-    if let Ok(mut runs) = runs {
-        let _ = writeln!(runs, "{}", serde_json::json!(arguments));
-    }
+    let _ = record(&dir.join(ARGUMENTS_FILE), &arguments);
     let [address] = arguments else {
         return 2;
     };

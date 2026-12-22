@@ -39,3 +39,4 @@ page lists each simulator, what a test scripts with it and where its harness lie
 - **the developer's toolchain**: `software_plant::ToolchainScenario` scripts the answer of each
   program the quality gate runs by the longest matching start of its arguments, records each
   call, and exits 2 on an unscripted one. The gate's tests run the unchanged gate in front of it.
+- **rust-analyzer**: `AnalyzerScenario`, before the unused-exports check.

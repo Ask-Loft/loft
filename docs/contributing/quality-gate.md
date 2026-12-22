@@ -17,6 +17,7 @@ cargo run -q -p plant-unused-exports
 scripts/deslop.sh
 scripts/shear.sh
 cargo nextest run --workspace
+cargo nextest run --workspace --profile unused-exports-contract --run-ignored only
 cargo doc --workspace --no-deps --document-private-items
 python3 -m unittest discover -s scripts/agent-review
 cargo run -q -p loft-cli -- fmt --check
