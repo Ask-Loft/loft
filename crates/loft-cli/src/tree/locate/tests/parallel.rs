@@ -1,7 +1,8 @@
 //! Reconciliation with a fixed worker count, independent of the machine running the test.
 
 use std::collections::BTreeMap;
-use std::sync::Mutex;
+use std::sync::{Condvar, Mutex};
+use std::time::Duration;
 
 use loftspec::inspect::trace::{
     self, Evidence, Found, Link, Test, TestFile, TestFiles, Trace, accept_stale, reconcile,
@@ -72,8 +73,21 @@ fn parallel_parsing_keeps_findings_in_order_and_parses_each_source_once() {
     let run = |workers| {
         let mut trace = mixed();
         let calls = Mutex::new(BTreeMap::new());
+        let started = Condvar::new();
         let files = with_workers(Files, &trace, workers, |path, text| {
-            *calls.lock().unwrap().entry(path.to_owned()).or_insert(0) += 1;
+            let mut counts = calls.lock().unwrap();
+            *counts.entry(path.to_owned()).or_insert(0) += 1;
+            if workers > 1 {
+                // Both calls must be in flight. The timeout only prevents a serial regression
+                // from blocking the suite forever.
+                started.notify_all();
+                let (counts, _) = started
+                    .wait_timeout_while(counts, Duration::from_secs(10), |counts| counts.len() < 2)
+                    .unwrap();
+                assert_eq!(counts.len(), 2, "only one locator call started");
+            } else {
+                drop(counts);
+            }
             locate(path, text)
         });
         if workers > 1 {

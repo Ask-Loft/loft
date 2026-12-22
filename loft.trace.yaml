@@ -11267,7 +11267,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/tree/locate/tests/parallel.rs"
         name: "parallel_parsing_keeps_findings_in_order_and_parses_each_source_once"
-        body: 402e42bbc652c30cbf0f3d9cc94132db3819cf78e48f405b7c42902eb98ef98c
+        body: f6958fc97f467a40fc500fe8918fc3028618153e59af981733fd8b0b6cbb33d4
       - file: "crates/loftspec/tests/check/trace/findings.rs"
         name: "two_missing_tests_of_one_link_are_reported_in_the_link_s_order"
         body: c54fec34d40dc3b68cd297be6b042039a5b5151cfd201f8b5610a570f6460ec8
