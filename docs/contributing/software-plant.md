@@ -6,8 +6,9 @@ page lists each simulator, what a test scripts with it and where its harness lie
 - **git**: `software_plant::GitScenario` scripts a repository: its prefix, its branch or a
   detached HEAD, its porcelain status, its local configuration (a `config` call sets it for the
   calls after it), a merge or rebase stopped on a conflict with the commit it merges or replays,
-  the lock each revision holds and the unmerged index entries, and the version each launcher
-  command prints when git runs it through the shell. It also scripts the failures Loft
+  the commit a rebase replays the branch onto and the one the branch stood at, the lock each
+  revision holds and the unmerged index entries, the commit each revision names, and the
+  version each launcher command prints when git runs it through the shell. It also scripts the failures Loft
   anticipates: outside a repository, and a scripted git error. `install` writes the scenario into
   the scratch directory, and `Installed::apply` gives a `Command` a search path whose only `git`
   is the simulator. Any call the simulator does not answer exits 2 naming the call, so Loft

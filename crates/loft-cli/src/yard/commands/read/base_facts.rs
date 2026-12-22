@@ -5,8 +5,9 @@
 //! of the merge base the Assembly keeps, a rebase, with the spec nodes it brought a change to that
 //! the Assembly holds to; and, for each commit a base-move question names, whether the base and
 //! the branch hold it, whether it is the move's tip or the rebase's new merge base or a later
-//! commit, and, for a question the batch writes, what the move up to it touches. Nothing is
-//! fetched; where git fails, nothing is learned of what it would have said.
+//! commit, and, for a question the batch writes, the full id of the commit its name resolves to
+//! and what the move up to it touches. Nothing is fetched; where git fails, nothing is learned of
+//! what it would have said.
 
 use std::collections::BTreeSet;
 
@@ -192,13 +193,21 @@ impl At<'_> {
         })
     }
 
-    /// What git says of `commit`, which a base-move question of the batch names.
-    fn asked(&self, commit: &str) -> Asked {
-        let held = self.holds(commit, "HEAD");
+    /// What git says of the commit `named` names now, which a base-move question of the batch
+    /// names: resolved to its full id first, so that the question keeps that commit whatever the
+    /// name names later; nothing held by any base where git resolves it to no commit.
+    fn asked(&self, named: &str) -> Asked {
+        let branch = self.against.branch();
+        let resolved = branch.git.commit_of(branch.tree(), named);
+        let Some(commit) = resolved.ok().flatten() else {
+            return Asked::default();
+        };
+        let held = self.holds(&commit, "HEAD");
         Asked {
-            on_base: self.holds(commit, &self.base),
+            on_base: self.holds(&commit, &self.base),
             held,
-            touched: self.touched_to(commit, held),
+            touched: self.touched_to(&commit, held),
+            commit: Some(commit),
         }
     }
 

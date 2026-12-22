@@ -16,12 +16,14 @@ use crate::fs::{SPEC, hidden};
 
 mod base;
 mod commit;
+mod stop;
 
 pub use base::{BATCH, LIST_TREE, LOCK_HISTORY, LOCK_WRITTEN, MERGE_BASE, MergeBase};
 pub use commit::{
     CHANGED, COMMIT_FILES, Committing, HEAD, Held, IGNORED, Logged, REFLOG, REFLOG_OF, STAGED,
     UNSTAGED,
 };
+pub use stop::{Bringing, REBASE_DIRS};
 
 /// The working directory's path from the repository's top level.
 pub const SHOW_PREFIX: [&str; 2] = ["rev-parse", "--show-prefix"];
@@ -212,33 +214,6 @@ impl GitCommand {
     pub fn config_set(&self, root: &Path, name: &str, value: &str) -> Result<(), StoreError> {
         let call: Vec<&str> = CONFIG_SET.into_iter().chain([name, value]).collect();
         succeeded(&call, self.run(root, &call)?).map(drop)
-    }
-
-    /// The paths git holds as unmerged, from the top level, where a merge or a rebase is stopped
-    /// in the repository that holds `root`: none where neither is.
-    ///
-    /// # Errors
-    ///
-    /// git fails or cannot be run.
-    pub fn stopped_unmerged(&self, root: &Path) -> Result<Option<Vec<String>>, StoreError> {
-        if self.stopping(root)?.is_none() {
-            return Ok(None);
-        }
-        self.unmerged(root, "").map(Some)
-    }
-
-    /// What [`Self::stopped_unmerged`] gives where git said already that no merge is stopped in
-    /// the repository that holds `root`, as [`Self::concluding`] answering no says: the paths git
-    /// holds as unmerged where a rebase is stopped there, and none where none is.
-    ///
-    /// # Errors
-    ///
-    /// git fails or cannot be run.
-    pub fn rebase_unmerged(&self, root: &Path) -> Result<Option<Vec<String>>, StoreError> {
-        if !self.verified(root, &REBASE_HEAD)? {
-            return Ok(None);
-        }
-        self.unmerged(root, "").map(Some)
     }
 }
 

@@ -2,7 +2,8 @@
 //! them: the top of the worktree, the repository's common directory, whether git ignores a
 //! path, a name of git's configuration, whether a revision holds a path, a branch's reflog,
 //! whether a branch is local, the branch it tracks, the repository's worktrees, the commits of the
-//! branch checked out that added a path, and whether one commit holds another.
+//! branch checked out that added a path, whether one commit holds another, and the commit a
+//! revision names.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -42,7 +43,12 @@ pub enum YardCall {
     Added,
     /// `git merge-base --is-ancestor <commit> <of>`
     IsAncestor,
+    /// `git rev-parse -q --verify <revision>^{commit}`
+    CommitOf,
 }
+
+/// What a revision ends with where a call asks for the commit it names.
+const PEELED: &str = "^{commit}";
 
 /// A worktree of the repository, as `git worktree list` names it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -90,6 +96,10 @@ pub struct Yard {
     /// the scenario does not give names a commit git does not hold.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub ancestry: BTreeMap<String, bool>,
+    /// The full id of the commit each revision names, by the revision; a full commit id that an
+    /// [`Self::ancestry`] pair names names itself, and any other revision no commit.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub revisions: BTreeMap<String, String>,
 }
 
 impl Yard {
@@ -197,6 +207,14 @@ impl GitScenario {
         self
     }
 
+    /// The same repository, in which the revision `revision`, such as a branch, a tag or an
+    /// abbreviated id, names the commit whose full id is `commit`.
+    #[must_use]
+    pub fn naming(mut self, revision: &str, commit: &str) -> Self {
+        (self.repository_mut().yard.revisions).insert(revision.to_owned(), commit.to_owned());
+        self
+    }
+
     /// The same repository, in which `revision` holds `path` as the object `object`.
     #[must_use]
     pub fn holding(mut self, revision: &str, path: &str, object: &str) -> Self {
@@ -225,6 +243,9 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(YardCall, Vec<&'a str>)> {
         ["config", "--type=bool", "--get", name] => Some((YardCall::Flag, vec![*name])),
         ["rev-parse", "-q", "--verify", object] if object.contains(':') => {
             Some((YardCall::ObjectAt, vec![*object]))
+        }
+        ["rev-parse", "-q", "--verify", peeled] => {
+            Some((YardCall::CommitOf, vec![peeled.strip_suffix(PEELED)?]))
         }
         ["reflog", "show", "--format=%gs", reference, "--"] => {
             Some((YardCall::Reflog, vec![*reference]))
@@ -353,7 +374,25 @@ pub(super) fn answer(
                 ),
             }
         }
+        YardCall::CommitOf => match commit_of(&repository.yard, operands[0]) {
+            Some(commit) => Reply::ok(format!("{commit}\n")),
+            None => Reply::fail(1, ""),
+        },
     }
+}
+
+/// The full id of the commit `revision` names in `yard`: the one it scripts for it, or the
+/// revision itself where it is a full commit id that an ancestry pair names.
+fn commit_of(yard: &Yard, revision: &str) -> Option<String> {
+    if let Some(commit) = yard.revisions.get(revision) {
+        return Some(commit.clone());
+    }
+    let full = revision.len() == 40
+        && revision
+            .bytes()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
+    let named = (yard.ancestry.keys()).any(|pair| pair.split(' ').any(|each| each == revision));
+    (full && named).then(|| revision.to_owned())
 }
 
 /// The local branch `refs/heads/<branch>` names: the one checked out or one the scenario holds

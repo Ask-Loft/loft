@@ -8,8 +8,12 @@
 use serde_json::{Value, json};
 
 use super::super::{at_once, main_planned, read, sub_started, viewed, write_in};
-use super::{TIP, answered_with, asking, at_qa, moved_by, refused, says, touching};
-use crate::common::yard::{Yard, document};
+use super::{
+    ABSENT_PATH, FETCHED, TIP, absent_changed, answered_with, asking, at_qa, made, moved_base,
+    moved_by, refused, says, touching,
+};
+use crate::common::Scratch;
+use crate::common::yard::{Yard, block, document};
 use crate::yard::assembly::endings::approved_to_ship;
 use crate::yard::assembly::{answering, approve, assembly, gated, prove, specified, specifying};
 
@@ -69,6 +73,61 @@ fn a_move_the_person_answered_holds_back_nothing_whatever_they_chose() {
         let sent = yard.write("s1", &ship_request(), &["--send"]);
         assert!(is_written(&sent), "{label}: {sent}");
     }
+}
+
+/// The base as an agent names it by its branch, as git last fetched it.
+const BASE_BY_NAME: &str = "origin/develop";
+/// The base's tip once it moved on past [`TIP`], changing `src/shelf.rs` again.
+const LATER: &str = "b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3";
+
+#[test]
+fn an_answer_to_a_question_naming_the_base_by_its_branch_settles_no_later_move() {
+    let mut yard = at_qa();
+    prove(&yard);
+    let before = yard.git.clone();
+    // The base moved to TIP; the agent names the move by the base's branch, which git resolves to
+    // TIP now, and a name git resolves to no commit is refused, changing no file.
+    yard.git = touching(before.clone(), false)
+        .naming(BASE_BY_NAME, TIP)
+        .ancestry(BASE_BY_NAME, FETCHED, true)
+        .ancestry(BASE_BY_NAME, "HEAD", false);
+    let nowhere = asking("nowhere", "qa", "origin/nowhere").to_string();
+    let args = ["write", "--session", "s1", "--send"];
+    let messages = refused(&yard, ("write", &args), Some(&nowhere));
+    assert!(
+        says(&messages, &["`baseMove`", "`origin/nowhere`"]),
+        "{messages:?}"
+    );
+    let asked = yard.write(
+        "s1",
+        &asking("moved", "qa", BASE_BY_NAME).to_string(),
+        &["--send"],
+    );
+    assert!(is_written(&asked), "{asked}");
+    let read = yard.read("s1", &[]);
+    let kept = &block(&read, "moved")["version"]["body"]["baseMove"]["commit"];
+    assert_eq!(kept, TIP, "the question keeps the commit its name named");
+    answered_with(&yard, "moved", "Go on");
+    // The base moves on to LATER, which touches the Assembly too; the base's branch now names
+    // LATER.
+    let (based, tipped) = (Scratch::with_reading_list(), Scratch::with_reading_list());
+    absent_changed(&tipped);
+    let moves = [
+        made(TIP, "Lend books", &["src/shelf.rs", ABSENT_PATH]),
+        made(LATER, "Lend more books", &["src/shelf.rs"]),
+    ];
+    yard.git = moved_base(before, &moves, (&based, &tipped))
+        .naming(BASE_BY_NAME, LATER)
+        .ancestry(LATER, FETCHED, true)
+        .ancestry(LATER, "HEAD", false)
+        .ancestry(LATER, LATER, true)
+        .ancestry(LATER, TIP, false)
+        .ancestry(LATER, BASE_BY_NAME, true);
+    let messages = refused_ship(&yard);
+    assert!(
+        says(&messages, &["`gate`", LATER, "base-move question"]),
+        "{messages:?}"
+    );
 }
 
 #[test]

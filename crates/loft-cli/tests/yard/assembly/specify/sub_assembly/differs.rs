@@ -7,8 +7,8 @@
 use serde_json::{Value, json};
 
 use super::{
-    ADD_A_BOOK_FILE, ADDED, IN_ORDER, SERVED, TWICE, UNTITLED, added_ending, at_once, keep_a_shelf,
-    main_three_ways, read, share_it, sub_started, untitled_gone, viewed, write_in,
+    ADD_A_BOOK_FILE, ADDED, IN_ORDER, SERVED, TWICE, UNTITLED, added_ending, at_once, holding,
+    keep_a_shelf, main_three_ways, read, share_it, sub_started, untitled_gone, viewed, write_in,
 };
 use crate::common::Scratch;
 use crate::common::snapshot::snapshot;
@@ -93,6 +93,22 @@ fn a_node_outside_the_part_that_the_view_changes_is_named_and_a_read_gives_it_on
     let gate = &given["yardLog"]["assembly"]["gates"][1];
     assert_eq!(gate["id"], "spec-approved");
     assert_eq!(gate["part"], part, "{gate}");
+}
+
+#[test]
+fn a_node_outside_the_part_is_named_whatever_base_the_view_names() {
+    let yard = main_three_ways();
+    let (sub, git) = sub_started(&yard, |_| {});
+    keep_a_shelf(&sub);
+    share_it(&sub);
+    // The commit checked out holds the tree as it is, the node outside the part with it, and the
+    // view names it as its base.
+    let git = holding(git, ("HEAD", &sub), 0x5000);
+    let view = json!([{"id": "view", "kind": "loft", "stage": "specify", "view": "spec-change",
+                       "base": "HEAD"}]);
+    let (code, written) = write_in(&yard, &git, &sub, &view, &[]);
+    assert_eq!(code, Some(0), "{written}");
+    assert_eq!(written["part"]["holds"], false, "{written}");
 }
 
 #[test]

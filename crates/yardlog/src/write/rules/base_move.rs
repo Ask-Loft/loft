@@ -1,8 +1,9 @@
 //! The rules a batch is held to by an Assembly's base (the Feature "Follow the base"): a base-move
-//! question is an Assembly's and names a commit its base holds; while a move the branch lacks
-//! touches an Assembly at Specify, QA or Ship and waits on the person, no block that serves a gate
-//! is sent; and while a rebase that brought a change to a spec node the Assembly holds to waits on
-//! them, no block that serves a gate is sent and no task is made active.
+//! question is an Assembly's and names a commit its base holds, by any name git resolves to that
+//! commit, which the question keeps by its full id; while a move the branch lacks touches an
+//! Assembly at Specify, QA or Ship and waits on the person, no block that serves a gate is sent;
+//! and while a rebase that brought a change to a spec node the Assembly holds to waits on them, no
+//! block that serves a gate is sent and no task is made active.
 
 use crate::assembly::Facts;
 use crate::assembly::base_move::{move_waits, rebase_waits};
@@ -35,8 +36,8 @@ pub(super) fn asked(log: &YardLog, input: &Input, facts: &Facts) -> Option<Fault
             input,
             "baseMove",
             format!(
-                "names the commit `{commit}`, which the base `{}` does not hold as git last \
-                 fetched it: name the commit of the base whose move the question asks about",
+                "names `{commit}`, which git resolves to no commit that the base `{}` holds as git \
+                 last fetched it: name the commit of the base whose move the question asks about",
                 log.root.base
             ),
         )

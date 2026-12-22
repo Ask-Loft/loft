@@ -76,6 +76,14 @@ pub(crate) fn started_sub(main: &YardLog) -> YardLog {
     sub_assembly::start(&starting(), &from).unwrap().0
 }
 
+/// [`started_sub`], its start recorded in `main`'s task `shelf`, through which it takes its part.
+pub(crate) fn recorded_sub(main: &mut YardLog) -> YardLog {
+    let sub = started_sub(main);
+    let task = main.find(&handle("shelf")).unwrap().key;
+    record_started(main, task, (sub.root.key, SUB), (&main_agent(), at(21))).unwrap();
+    sub
+}
+
 fn intent_agreed() -> GateId {
     GateId::parse("intent-agreed").unwrap()
 }
@@ -234,6 +242,36 @@ fn the_main_s_task_records_the_sub_assembly_s_key_and_branch_and_stays_open() {
         refused.to_string(),
         format!("the task `shelf` names a sub-assembly that started already, on `{SUB}`")
     );
+}
+
+#[test]
+fn a_start_whose_yard_log_was_not_saved_is_taken_back_from_the_main_s_task_alone() {
+    let mut main = main_planned();
+    let sub = started_sub(&main);
+    let task = main.find(&handle("shelf")).unwrap().key;
+    let agent = main_agent();
+    record_started(&mut main, task, (sub.root.key, SUB), (&agent, at(21))).unwrap();
+    let before = main.clone();
+    let other = started_sub(&main_planned()).root.key;
+    let release = sub_assembly::release_started;
+    assert_eq!(release(&mut main, task, other, (&agent, at(22))), None);
+    assert_eq!(
+        main, before,
+        "the start of another Yard Log is left as it is"
+    );
+    let revision = release(&mut main, task, sub.root.key, (&agent, at(22)));
+    assert_eq!(revision, Some(before.root.revision + 1));
+    let Body::Task(held) = &main.find(&handle("shelf")).unwrap().current().body else {
+        panic!("not a task");
+    };
+    assert_eq!(held.state, TaskState::Open);
+    let named = held.sub_assembly.as_ref().unwrap();
+    assert_eq!((named.number, named.started.as_ref()), (1, None));
+    assert_eq!(read_back(&main), main);
+    // The task takes a start again.
+    let again = from_main(&main, "shelf").unwrap();
+    assert_eq!(again.task, handle("shelf"));
+    record_started(&mut main, task, (other, SUB), (&agent, at(23))).unwrap();
 }
 
 #[test]

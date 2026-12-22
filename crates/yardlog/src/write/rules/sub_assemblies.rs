@@ -1,8 +1,8 @@
 //! The rules the split of a main Assembly holds a batch to (the Feature "Split the work into
 //! sub-assemblies"): a task names in `subAssembly` a sub-assembly of the split that no other task
-//! names, and serves each node of its part once the spec diff is approved; the approval of the
-//! spec diff gives each sub-assembly a part its own tests can measure; and the plan names each
-//! sub-assembly in a task of Build.
+//! names, keeps naming it once it has started, and serves each node of its part once the spec
+//! diff is approved; the approval of the spec diff gives each sub-assembly a part its own tests
+//! can measure; and the plan names each sub-assembly in a task of Build.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -26,8 +26,10 @@ fn naming(block: &Block) -> Option<(&Task, &SubAssembly)> {
 }
 
 /// The id of the task that names each sub-assembly first, as a batch leaves Yard Log `next` from
-/// `before`: a task Yard Log held before the batch comes before one the batch adds, and one the
-/// batch adds before those it adds after it.
+/// `before`. A task that named it before the batch, and names it still, comes first, whatever
+/// the place of the others; then a task Yard Log held before the batch comes before one the batch
+/// adds, and one the batch adds before those it adds after it. So a task written again to name a
+/// sub-assembly another task names is the second, wherever it stands.
 fn first_named<'a>(
     before: &YardLog,
     next: &'a YardLog,
@@ -38,28 +40,66 @@ fn first_named<'a>(
     let added = (inputs.iter())
         .filter(|input| !was_held.contains(&input.id))
         .filter_map(|input| next.find(&input.id));
+    let named_before = |block: &Block, number: u32| {
+        (before.find(&block.id).and_then(naming)).is_some_and(|(_, sub)| sub.number == number)
+    };
+    let (kept, newly): (Vec<_>, Vec<_>) = (held.chain(added))
+        .filter_map(|block| Some((block, naming(block)?.1.number)))
+        .partition(|(block, number)| named_before(block, *number));
     let mut first = BTreeMap::new();
-    for (block, sub) in held.chain(added).filter_map(|b| Some((b, naming(b)?.1))) {
-        first.entry(sub.number).or_insert(&block.id);
+    for (block, number) in kept.into_iter().chain(newly) {
+        first.entry(number).or_insert(&block.id);
     }
     first
 }
 
+/// The fault of the task `input` writes where the sub-assembly it named has started and the task
+/// no longer names it, as the batch leaves Yard Log `next` from `before`: a task keeps the
+/// sub-assembly that started for it, since that sub-assembly's Yard Log names the task.
+fn restarted(before: &YardLog, next: &YardLog, input: &Input) -> Option<Fault> {
+    let (_, held) = before.find(&input.id).and_then(naming)?;
+    let started = held.started.as_ref()?;
+    let now = next
+        .find(&input.id)
+        .and_then(naming)
+        .map(|(_, sub)| sub.number);
+    if now == Some(held.number) {
+        return None;
+    }
+    let planned = gates::agreed(before).and_then(|intent| answered::sub(intent, held.number));
+    let who = planned.map_or_else(
+        || format!("the sub-assembly {}", held.number),
+        |planned| named(held.number, planned),
+    );
+    Some(Fault::at(
+        input,
+        "subAssembly",
+        format!(
+            "is written for {who}, which started on `{}` as {}: a task keeps the sub-assembly \
+             that started for it, whose Yard Log names the task, so `subAssembly` stays {}",
+            started.branch, started.key, held.number
+        ),
+    ))
+}
+
 /// The faults of each task a batch writes that names a sub-assembly, as the batch leaves Yard
-/// Log `next` from `before`: one of an Assembly that is not split, one naming no sub-assembly of
-/// the split or one another task names first, and an open or active one that leaves a node of
-/// its sub-assembly's part out of what it serves.
+/// Log `next` from `before`: one whose sub-assembly started and that names another or none, one
+/// of an Assembly that is not split, one naming no sub-assembly of the split or one another task
+/// names first, and an open or active one that leaves a node of its sub-assembly's part out of
+/// what it serves.
 pub(super) fn tasks(before: &YardLog, next: &YardLog, inputs: &[Input]) -> Vec<Fault> {
-    let written: Vec<_> = (inputs.iter())
-        .filter(|input| matches!(input.request, Request::Task { .. }))
+    let tasks = (inputs.iter()).filter(|input| matches!(input.request, Request::Task { .. }));
+    let mut faults: Vec<Fault> = (tasks.clone())
+        .filter_map(|input| restarted(before, next, input))
+        .collect();
+    let written: Vec<_> = tasks
         .filter_map(|input| Some((input, naming(next.find(&input.id)?)?)))
         .collect();
     if written.is_empty() {
-        return Vec::new();
+        return faults;
     }
     let agreed = gates::agreed(next);
     let first = first_named(before, next, inputs);
-    let mut faults = Vec::new();
     for (input, (task, sub)) in written {
         let number = sub.number;
         let Some(planned) = agreed.and_then(|intent| answered::sub(intent, number)) else {

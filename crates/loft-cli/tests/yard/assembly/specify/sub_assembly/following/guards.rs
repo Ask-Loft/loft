@@ -17,7 +17,7 @@ use crate::common::served::Served;
 use crate::common::yard::claude::{PRODUCT, denied, guards, hook, input, running};
 use crate::common::yard::events::{dir, post};
 use crate::common::yard::{EPOCH_TEXT, Yard};
-use crate::yard::assembly::{planned, started_with, work};
+use crate::yard::assembly::{planned, specifying, started_with, work};
 use crate::yard::codex;
 
 /// The base as git last fetched it, as an agent names it.
@@ -177,11 +177,28 @@ fn conflicted(git: GitScenario) -> GitScenario {
     git.with("UU", PRODUCT).unmerged("100644", BLOB, 2, PRODUCT)
 }
 
+/// `git` stopped in a rebase of the branch onto [`TIP`], which the base as last fetched holds and
+/// the branch, at [`OWN`], did not: it replays [`OWN`], which changes `replays`.
+fn rebasing_base(git: GitScenario, replays: &[&str]) -> GitScenario {
+    (git.rebasing(OWN, "refs/heads/feat/shelf").onto(TIP, OWN))
+        .ancestry(TIP, FETCHED, true)
+        .ancestry(TIP, OWN, false)
+        .changing(OWN, replays)
+}
+
+/// [`tracking`] `git` stopped in a merge of [`TIP`], which the base as last fetched holds and the
+/// branch does not.
+fn merging_base(git: GitScenario) -> GitScenario {
+    (tracking(git).merging(TIP))
+        .ancestry(TIP, FETCHED, true)
+        .ancestry(TIP, "HEAD", false)
+}
+
 #[test]
 fn while_a_rebase_of_the_base_is_stopped_an_unmerged_spec_file_is_edited_staged_and_the_rebase_continued()
  {
     let mut yard = at_build();
-    yard.git = conflicted(yard.git.clone().rebasing(OWN, "refs/heads/feat/shelf"));
+    yard.git = conflicted(rebasing_base(yard.git.clone(), &["src/shelf.rs"]));
     let _served = served(&yard);
     assert_eq!(edit_denial(&yard, PRODUCT), None);
     let merged = edit_denial(&yard, ABSENT_PATH).expect("a file git holds as merged is denied");
@@ -210,7 +227,7 @@ fn a_stopped_rebase_of_the_base_is_resolved_in_spec_then_in_code_staged_and_cont
  {
     let mut yard = at_build();
     let checked_out = yard.git.clone().committed("c0", &["src/shelf.rs"]);
-    yard.git = conflicted(checked_out.clone().rebasing(OWN, "refs/heads/feat/shelf"))
+    yard.git = conflicted(rebasing_base(checked_out.clone(), &["src/shelf.rs"]))
         .with("UU", "src/shelf.rs")
         .unmerged("100644", BLOB, 2, "src/shelf.rs");
     let served = served(&yard);
@@ -240,6 +257,25 @@ fn a_stopped_rebase_of_the_base_is_resolved_in_spec_then_in_code_staged_and_cont
 }
 
 #[test]
+fn a_commit_made_while_a_rebase_of_the_base_is_stopped_that_holds_a_spec_path_it_does_not_bring_is_kept()
+ {
+    let mut yard = at_build();
+    let checked_out = yard.git.clone().committed("c0", &["src/shelf.rs"]);
+    yard.git = conflicted(rebasing_base(checked_out.clone(), &["src/shelf.rs"]));
+    let _served = served(&yard);
+    let mut start = running(&yard, "git add spec/ && git commit --no-edit");
+    start["tool_use_id"] = json!("t1");
+    assert_eq!(denied(&hook(&yard, &start, None)), None);
+    // The commit holds a file under `spec/` beside the unmerged one, changed through the shell.
+    yard.git = checked_out.moved("c1", "commit: Shelve books", &[PRODUCT, ABSENT_PATH]);
+    let mut finished = start;
+    finished["hook_event_name"] = json!("PostToolUse");
+    hook(&yard, &finished, None);
+    let kept = ("spec-outside-specify".to_owned(), "recorded".to_owned());
+    assert_eq!(guards(&yard), vec![kept]);
+}
+
+#[test]
 fn a_commit_that_continues_a_stopped_rebase_of_the_base_is_not_refused_as_one_that_changes_spec() {
     let mut yard = at_build();
     yard.git = yard.git.clone().with("M ", PRODUCT);
@@ -247,15 +283,117 @@ fn a_commit_that_continues_a_stopped_rebase_of_the_base_is_not_refused_as_one_th
     let commit = "git commit --no-edit";
     let reason = denial(&yard, commit).expect("with nothing stopped, the commit is denied");
     assert!(reason.contains("`spec-outside-specify`"), "{reason}");
-    yard.git = yard.git.clone().rebasing(OWN, "refs/heads/feat/shelf");
+    let unstopped = yard.git.clone();
+    // The commit holds the resolution of the commit the rebase replays, staged before.
+    yard.git = rebasing_base(unstopped.clone(), &[PRODUCT]);
     assert_eq!(denial(&yard, commit), None);
+    // A path under `spec/` the rebase does not bring is held as with nothing stopped.
+    yard.git = rebasing_base(unstopped.clone(), &["src/shelf.rs"]);
+    let reason = denial(&yard, commit).expect("a path the rebase does not bring is denied");
+    assert!(reason.contains("`spec-outside-specify`"), "{reason}");
+    // A rebase onto a commit the branch held already, as of its own commits, brings no base.
+    yard.git = rebasing_base(unstopped, &[PRODUCT]).ancestry(TIP, OWN, true);
+    let reason = denial(&yard, commit).expect("a rebase that brings no base lifts nothing");
+    assert!(reason.contains("`spec-outside-specify`"), "{reason}");
+}
+
+/// A commit of another branch than the base, which a merge brings into the branch.
+const FEATURE_HEAD: &str = "f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0";
+
+#[test]
+fn a_commit_of_spec_while_a_merge_of_a_branch_other_than_the_base_is_stopped_is_refused_as_before()
+{
+    let mut yard = at_build();
+    // `git merge feat/lend` brings no base, so no rule of following the base holds it; it stops
+    // on a conflict, and `spec/` is changed and staged through the shell.
+    yard.git = (yard.git.clone().with("M ", PRODUCT))
+        .merging(FEATURE_HEAD)
+        .ancestry(FEATURE_HEAD, FETCHED, false)
+        .ancestry(FEATURE_HEAD, "develop", false);
+    let _served = served(&yard);
+    // Staged in the same call, what the commit holds cannot be read before it runs.
+    for command in [
+        "git commit --no-edit",
+        "git add spec/ && git commit --no-edit",
+    ] {
+        let reason = denial(&yard, command);
+        assert!(
+            (reason.as_deref()).is_some_and(|reason| reason.contains("`spec-outside-specify`")),
+            "the commit that concludes a merge of another branch changes `spec/` at `build`: \
+             {command}: {reason:?}"
+        );
+    }
+    // A merge of the base, stopped, is concluded with no refusal.
+    yard.git = merging_base(yard.git.clone());
+    assert_eq!(denial(&yard, "git add spec/ && git commit --no-edit"), None);
+}
+
+#[test]
+fn a_commit_that_continues_a_stopped_rebase_of_the_base_at_specify_is_not_refused_as_one_that_changes_spec()
+ {
+    let mut yard = specifying(Yard::with_spec());
+    yard.git = tracking(yard.git.clone()).with("M ", PRODUCT);
+    let served = served(&yard);
+    let commit = "git commit --no-edit";
+    let unstopped = denial(&yard, commit);
+    spec_edit_heard(&yard, &served, "e1");
+    let code = edit_denial(&yard, "src/shelf.rs");
+    assert!(
+        code.as_deref()
+            .is_some_and(|code| code.contains("`code-in-spec`")),
+        "with nothing stopped, a code edit in `spec` is denied: {code:?}"
+    );
+    yard.git = rebasing_base(yard.git.clone(), &[PRODUCT, "src/shelf.rs"]);
+    let reason = denial(&yard, commit);
+    assert_eq!(
+        reason, None,
+        "a commit while the rebase is stopped continues it, at any station (with nothing \
+         stopped: {unstopped:?})"
+    );
+    // The rebase stops on a conflict in a code file too, which the agent resolves in `spec`.
+    yard.git =
+        (yard.git.clone().with("UU", "src/shelf.rs")).unmerged("100644", BLOB, 2, "src/shelf.rs");
+    assert_eq!(edit_denial(&yard, "src/shelf.rs"), None);
+}
+
+#[test]
+fn a_rebase_or_merge_of_the_base_named_by_a_commit_or_fetch_head_mid_task_is_denied() {
+    let mut yard = at_build();
+    let _served = served(&yard);
+    working(&yard);
+    // The fetched base's tip, named by its id or as git's FETCH_HEAD after `git fetch origin
+    // develop`, which the branch lacks.
+    yard.git = (yard.git.clone().ancestry(TIP, FETCHED, true))
+        .ancestry(TIP, "HEAD", false)
+        .ancestry("FETCH_HEAD", FETCHED, true)
+        .ancestry("FETCH_HEAD", "HEAD", false);
+    // A revision the shell expands cannot be read, so it counts as the base.
+    let brought = [
+        format!("git rebase {TIP}"),
+        "git fetch origin develop && git merge FETCH_HEAD".to_owned(),
+        "git rebase $(git rev-parse origin/develop)".to_owned(),
+        "git merge \"$BASE\"".to_owned(),
+    ];
+    let let_through: Vec<&String> = (brought.iter())
+        .filter(|command| {
+            let reason = denial(&yard, command);
+            let named = ["`follow-base-mid-task`", "the task `work` (\"Build it\")"];
+            !reason.is_some_and(|reason| says(&reason, &named))
+        })
+        .collect();
+    assert!(
+        let_through.is_empty(),
+        "brings the base mid-task: {let_through:?}"
+    );
+    // A commit the base does not hold brings none.
+    assert_eq!(denial(&yard, "git rebase -i HEAD~2"), None);
 }
 
 #[test]
 fn while_a_merge_of_the_base_is_stopped_at_qa_an_unmerged_spec_file_is_edited_and_the_merge_continued()
  {
     let mut yard = at_qa();
-    yard.git = conflicted(yard.git.clone().merging(TIP));
+    yard.git = conflicted(merging_base(yard.git.clone()));
     let _served = served(&yard);
     assert_eq!(edit_denial(&yard, PRODUCT), None);
     let merged = edit_denial(&yard, ABSENT_PATH).expect("a file git holds as merged is denied");

@@ -64,11 +64,14 @@ pub struct Rebased {
     pub settled_by: BTreeSet<String>,
 }
 
-/// A commit a base-move question of a batch names, as git answers for it: whether the base, as
-/// git last fetched it, holds it, whether the branch holds it, and what of the Assembly the move up
-/// to it touches, which the question keeps.
+/// A commit a base-move question of a batch names, as git answers for it: the full id of the
+/// commit the name resolves to now, which the question keeps in its place, so that a name that
+/// moves on, such as a branch's, settles no later move; whether the base, as git last fetched it,
+/// holds that commit, whether the branch holds it, and what of the Assembly the move up to it
+/// touches, which the question keeps. A name git resolves to no commit is held by no base.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Asked {
+    pub commit: Option<String>,
     pub on_base: bool,
     pub held: bool,
     pub touched: Touched,

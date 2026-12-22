@@ -150,8 +150,9 @@ pub fn pinned_at(yard: &Yard) -> String {
 }
 
 /// git as the sub-assembly's worktree `sub` sees it beside `yard`'s main: its HEAD is
-/// [`SUB_HEAD`], its base `develop` holds `spec/` as `based` now holds it, and the commit at which
-/// the main pinned its approved spec diff holds the main's `spec/` as it now is.
+/// [`SUB_HEAD`], its base `develop`, which tracks no remote and so is the base as git last fetched
+/// it, holds `spec/` as `based` now holds it, and the commit at which the main pinned its approved
+/// spec diff holds the main's `spec/` as it now is.
 pub fn sub_git(yard: &Yard, sub: &Scratch, based: &Scratch) -> GitScenario {
     sub_git_on(yard, (sub, SUB), based)
 }
@@ -162,6 +163,7 @@ pub fn sub_git_on(yard: &Yard, (sub, branch): (&Scratch, &str), based: &Scratch)
     let git = seen_from(yard, (sub, branch), true, &[])
         .base("HEAD", SUB_HEAD)
         .base("develop", COMMIT)
+        .base("refs/heads/develop", COMMIT)
         .base("pinned", &pinned);
     let git = holding(git, ("develop", based), 0x1000);
     holding(git, ("pinned", &yard.scratch), 0x2000)

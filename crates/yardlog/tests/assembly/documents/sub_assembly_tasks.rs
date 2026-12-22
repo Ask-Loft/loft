@@ -36,6 +36,16 @@ fn task(log: &YardLog, id: &str) -> Task {
     }
 }
 
+/// The faults of `batch` written to `log` at 10 seconds, after its tasks were last written, which
+/// is left as it was.
+fn refused_later(log: &YardLog, batch: &Value) -> Vec<(String, String)> {
+    let mut written = log.clone();
+    let context = context(&main_agent(), 10);
+    let refusal = crate::assembly::try_write(&mut written, batch, &context).unwrap_err();
+    assert_eq!(&written, log, "a refused batch changed Yard Log");
+    crate::assembly::faults(&refusal)
+}
+
 /// The sub-assembly `number`, which has not started.
 const fn worked_by(number: u32) -> SubAssembly {
     SubAssembly {
@@ -178,6 +188,87 @@ fn a_second_task_that_names_one_sub_assembly_is_refused_naming_the_first() {
         worked("door", Some(2), &[OPENS])
     ]);
     write(&mut log, &rewritten, &context(&main_agent(), 8));
+}
+
+#[test]
+fn a_task_written_again_to_name_a_sub_assembly_another_task_names_is_refused_even_listed_first() {
+    let mut log = building();
+    let tasks = [
+        worked("shelf", Some(1), &[HOLD]),
+        worked("door", Some(2), &[OPENS]),
+    ];
+    send(&mut log, &plan(&tasks), 7);
+    decide(&mut log, "plan", Verdict::Approved, 8, &facts());
+    let shelf = log.find(&handle("shelf")).unwrap().key;
+    let started = (YardLogKey::mint(), "feat/shelf-part");
+    yardlog::write::sub_assembly::record_started(
+        &mut log,
+        shelf,
+        started,
+        (&main_agent(), crate::common::at(9)),
+    )
+    .unwrap();
+    // The task `shelf`, listed before `door`, is written again naming the door's sub-assembly.
+    let mut written = log.clone();
+    let batch = json!([worked("shelf", Some(2), &[OPENS])]);
+    let result = crate::assembly::try_write(&mut written, &batch, &context(&main_agent(), 10));
+    let number = |id: &str| task(&written, id).sub_assembly.map(|sub| sub.number);
+    let naming_two = ["shelf", "door"]
+        .into_iter()
+        .filter(|id| number(id) == Some(2))
+        .count();
+    assert!(
+        result.is_err(),
+        "written: {naming_two} tasks now name the sub-assembly 2, and the shelf's started \
+         sub-assembly is {:?}",
+        task(&written, "shelf").sub_assembly
+    );
+}
+
+#[test]
+fn a_task_written_again_to_name_the_sub_assembly_of_a_task_listed_after_it_is_refused_naming_that_task()
+ {
+    let mut log = building();
+    let tasks = [
+        worked("shelf", Some(1), &[HOLD]),
+        worked("door", Some(2), &[OPENS]),
+    ];
+    send(&mut log, &plan(&tasks), 7);
+    decide(&mut log, "plan", Verdict::Approved, 8, &facts());
+    let found = refused_later(&log, &json!([worked("shelf", Some(2), &[OPENS])]));
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        says(
+            &found,
+            "subAssembly",
+            "names the sub-assembly 2 (\"The door\"), which the task `door` names already"
+        ),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn a_task_whose_sub_assembly_started_written_for_another_is_refused_naming_it_and_its_branch() {
+    let mut log = building();
+    let shelf = json!([worked("shelf", Some(1), &[HOLD])]);
+    write(&mut log, &shelf, &context(&main_agent(), 7));
+    let block = log.find(&handle("shelf")).unwrap().key;
+    let key = YardLogKey::mint();
+    yardlog::write::sub_assembly::record_started(
+        &mut log,
+        block,
+        (key, "feat/shelf-part"),
+        (&main_agent(), crate::common::at(8)),
+    )
+    .unwrap();
+    // No other task names the sub-assembly 2, so only the start holds the task to its own.
+    let found = refused_later(&log, &json!([worked("shelf", Some(2), &[OPENS])]));
+    assert_eq!(found.len(), 1, "{found:?}");
+    let started = format!(
+        "is written for the sub-assembly 1 (\"The shelf\"), which started on `feat/shelf-part` \
+         as {key}"
+    );
+    assert!(says(&found, "subAssembly", &started), "{found:?}");
 }
 
 #[test]

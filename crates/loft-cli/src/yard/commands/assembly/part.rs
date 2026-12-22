@@ -80,7 +80,7 @@ pub fn check(
 }
 
 /// A comparison that could not be made, saying why.
-fn unchecked(why: &str) -> Checked {
+pub fn unchecked(why: &str) -> Checked {
     Checked {
         said: json!({
             "holds": false,

@@ -2,14 +2,15 @@
 //! base"), from what [`crate::git`] answers: the base read from the remote-tracking branch that
 //! the local base branch tracks, else from the local base branch; where the head left it; the
 //! commits the head made since; the commits that base holds since, which the head lacks, or only
-//! how many they are; and the commits between two of its commits. Nothing is fetched.
+//! how many they are; the commits between two of its commits; and the commit a revision names
+//! now. Nothing is fetched.
 
 use std::path::Path;
 
 use yardlog::record::assembly::Commit;
 
 use crate::YardStoreError;
-use crate::git::{COUNT, YardGit};
+use crate::git::{COUNT, VERIFY, YardGit};
 
 /// Where the head stands against a base branch as git last fetched it: that base by its full
 /// reference name, the commit it names, the commit where the head left it, and the commits the
@@ -32,13 +33,51 @@ impl YardGit {
     ///
     /// git fails or cannot be run.
     pub fn fetched_base(&self, dir: &Path, base: &str) -> Result<String, YardStoreError> {
-        if let Some(upstream) = self.upstream(dir, base)?
-            && let Some((remote, _)) = upstream.split_once('/')
-            && self.is_remote(dir, remote)?
-        {
-            return Ok(format!("refs/remotes/{upstream}"));
+        Ok(match self.tracked_remote(dir, base)? {
+            Some((remote, branch)) => format!("refs/remotes/{remote}/{branch}"),
+            None => format!("refs/heads/{base}"),
+        })
+    }
+
+    /// The remote, and its branch, that the local branch `base` tracks, where it tracks a branch of
+    /// a remote git's configuration names: its upstream split after the longest start that names
+    /// such a remote, since git lets a remote's name hold `/`, as `team/origin` does.
+    ///
+    /// # Errors
+    ///
+    /// git fails or cannot be run.
+    pub fn tracked_remote(
+        &self,
+        dir: &Path,
+        base: &str,
+    ) -> Result<Option<(String, String)>, YardStoreError> {
+        let Some(upstream) = self.upstream(dir, base)? else {
+            return Ok(None);
+        };
+        for (at, _) in upstream.rmatch_indices('/') {
+            let (remote, branch) = (&upstream[..at], &upstream[at + 1..]);
+            if !remote.is_empty() && !branch.is_empty() && self.is_remote(dir, remote)? {
+                return Ok(Some((remote.to_owned(), branch.to_owned())));
+            }
         }
-        Ok(format!("refs/heads/{base}"))
+        Ok(None)
+    }
+
+    /// The full id of the commit the revision `revision` names now, such as a branch, a tag, an
+    /// abbreviated id or `FETCH_HEAD`, so that what it named is kept as it is when the revision
+    /// moves on: none where it names no commit git holds, names a tree or a blob, or would read as
+    /// an option.
+    ///
+    /// # Errors
+    ///
+    /// git fails or cannot be run.
+    pub fn commit_of(&self, dir: &Path, revision: &str) -> Result<Option<String>, YardStoreError> {
+        if revision.is_empty() || revision.starts_with('-') {
+            return Ok(None);
+        }
+        let peeled = format!("{revision}^{{commit}}");
+        let call: Vec<&str> = VERIFY.into_iter().chain([peeled.as_str()]).collect();
+        self.found(dir, &call)
     }
 
     /// The base branch `base` as git last fetched it, by its full reference name, with the commit

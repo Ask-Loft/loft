@@ -151,9 +151,19 @@ pub struct Facts<'a> {
     pub plans: Plans,
     /// The Assembly whose Yard Log holds the action; none where Yard Log is plain.
     pub assembly: Option<&'a Assembly>,
-    /// The paths of the tree git holds as unmerged, where a rebase or a merge is stopped in it;
-    /// none where neither is, or where no rule asks.
-    pub stopped: Option<&'a [String]>,
+    /// A rebase or a merge that brings the Assembly's base into its branch, stopped in the tree;
+    /// none where neither is, where the one stopped brings no base, or where no rule asks.
+    pub stopped: Option<Stop<'a>>,
+}
+
+/// A rebase or a merge of an Assembly's base stopped in its tree, as the guards read it: the paths
+/// git holds as unmerged, which an edit under `spec/` may change, and the paths a commit that
+/// continues it may hold under `spec/`: those, and the paths of the commit a rebase replays, which
+/// git holds as merged once their resolution is staged.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Stop<'a> {
+    pub unmerged: &'a [String],
+    pub continued: &'a [String],
 }
 
 /// Where the specification stands on its way through the spec gate.
@@ -433,7 +443,7 @@ fn commit(
         .filter(|file| file.place() == Place::Spec)
         .filter_map(|file| file.path.as_deref())
         .collect();
-    if spec.is_empty() || specify::continues(facts) {
+    if spec.is_empty() || specify::continues(&spec, facts) {
         return None;
     }
     if let Some(breach) = specify::outside_specify(mode, facts) {

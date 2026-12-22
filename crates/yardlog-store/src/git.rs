@@ -128,6 +128,15 @@ impl YardGit {
         Ok(first_line(&succeeded(call, self.run(dir, call)?)?))
     }
 
+    /// The first line a call printed, none where it exits 1, finding nothing.
+    pub(crate) fn found(
+        &self,
+        dir: &Path,
+        call: &[&str],
+    ) -> Result<Option<String>, YardStoreError> {
+        Ok(if_found(call, self.run(dir, call)?)?.map(|out| first_line(&out)))
+    }
+
     /// Whether a call that answers with its exit code alone says yes (0) or no (1).
     fn yes(&self, dir: &Path, call: &[&str]) -> Result<bool, YardStoreError> {
         Ok(yes_or_no(call, self.run(dir, call)?)?)
@@ -259,8 +268,7 @@ impl YardGit {
     ///
     /// `dir` is in no repository, or git fails or cannot be run.
     pub fn head(&self, dir: &Path) -> Result<Option<String>, YardStoreError> {
-        let output = self.run(dir, &HEAD_COMMIT)?;
-        Ok(if_found(&HEAD_COMMIT, output)?.map(|out| first_line(&out)))
+        self.found(dir, &HEAD_COMMIT)
     }
 
     /// The commits the head reaches that `from` does not, oldest first, or every commit it

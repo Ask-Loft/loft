@@ -148,6 +148,35 @@ fn a_task_naming_no_sub_assembly_or_one_not_started_is_refused_naming_it_and_cha
 }
 
 #[test]
+fn a_merge_recorded_for_a_task_with_an_address_that_is_no_web_address_is_refused_in_both_yard_logs()
+{
+    let yard = main_planned();
+    let (sub, _) = sub_at_ship(&yard);
+    let git = main_git(&yard, &[(&sub, SUB)]);
+    let before = (snapshot(&yard.scratch.0), snapshot(&sub.0));
+    let tree = path(&yard.scratch);
+    let named = ["assembly", "pr", "--session", "s1", "--tree", &tree];
+    let pull = [
+        "--task",
+        "shelf",
+        "--url",
+        "javascript:alert(document.domain)",
+        "--number",
+        "8",
+        "--state",
+        "merged",
+        "--merge-commit",
+        MERGE,
+    ];
+    let output = run(&yard, &git, &[&named[..], &pull].concat());
+    let refused = document("assembly-pr", &output);
+    assert_eq!(output.status.code(), Some(1), "{refused}");
+    assert_eq!(refused["errors"][0]["kind"], "url", "{refused}");
+    let after = (snapshot(&yard.scratch.0), snapshot(&sub.0));
+    assert!(after == before, "a file changed");
+}
+
+#[test]
 fn a_task_named_for_a_pull_request_not_merged_is_a_usage_error_and_changes_nothing() {
     let yard = main_planned();
     let git = main_git(&yard, &[]);

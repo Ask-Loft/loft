@@ -1,7 +1,10 @@
 //! A sub-assembly's `spec-change` view compared with its part of the main Assembly's approved
 //! spec diff (the Feature "Accept a sub-assembly's part in its main"), before Yard Log's lock is
 //! taken, as the views are: the last such view a batch records at Specify, whose report then
-//! records the comparison under `part`.
+//! records the comparison under `part`. Every node outside the part is held to the base as git
+//! last fetched it (the Feature "Follow the base"), at the branch's merge base with it, whatever
+//! base the view names, so that neither the view nor a local base branch left behind by a fetch
+//! moves what counts as outside the part.
 
 use yardlog::input::{Input, Request};
 use yardlog::record::body::View;
@@ -26,16 +29,21 @@ pub(super) fn checked(
     if !log.is_sub_assembly() || cycle.station.as_str() != SPECIFY {
         return None;
     }
-    let (input, request) = inputs.iter().rev().find_map(|input| match &input.request {
-        Request::Loft(request) if request.view == View::SpecChange => Some((input, request)),
-        _ => None,
+    let input = inputs.iter().rev().find(|input| {
+        matches!(&input.request, Request::Loft(request) if request.view == View::SpecChange)
     })?;
     let Some(Ok((_, Datum::Map(fields)))) = reports.get_mut(&input.id) else {
         return None;
     };
-    let base = request.base.as_deref().unwrap_or(views.base);
     let main = against.main()?;
-    let checked = part::check(main, log, (views.tree, base), &input.id);
+    let branch = against.branch();
+    let checked = match branch.git.fetched_base(views.tree, &log.root.base) {
+        Ok(fetched) => part::check(main, log, (views.tree, &fetched), &input.id),
+        Err(error) => part::unchecked(&format!(
+            "the base `{}` as git last fetched it cannot be read: {error}",
+            log.root.base
+        )),
+    };
     fields.push(("part".to_owned(), Datum::from(&checked.said)));
     Some(checked)
 }

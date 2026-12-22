@@ -1,0 +1,135 @@
+//! What a guard reads of a rebase or a merge stopped in an Assembly's tree (the Feature "Follow the
+//! base"). One that brings the Assembly's base, as git last fetched it, lifts at any station the
+//! Assembly's rule from an edit of the files under `spec/` git holds as unmerged, and every rule
+//! over a commit of `spec/` from a commit that holds under `spec/` only the paths the stop may
+//! bring, which continues it: those git holds as unmerged and, for a rebase, those of the commit it
+//! replays, which git holds as merged once their resolution is staged. It brings the base where the
+//! commit it brings, the one a merge merges or the one a rebase replays the branch onto, is held by
+//! the base and was not by the branch before it. A stop that brings no base, a merge of another
+//! branch, a cherry-pick or a revert, lifts nothing, and the commit that concludes it is held to
+//! the Assembly's rule over `spec/` past Specify.
+
+use std::path::Path;
+
+use loftspec_store::repository::{Bringing, GitCommand};
+use yardlog::YardLog;
+use yardlog::guards::{self, Action, File, Place, Stop};
+use yardlog::log::Root;
+use yardlog_store::git::YardGit;
+
+use super::root_at;
+use crate::yard::session::consult::Commit;
+
+/// A rebase or a merge that brings an Assembly's base into its branch, stopped in its tree.
+pub(super) struct BaseStop {
+    unmerged: Vec<String>,
+    continued: Vec<String>,
+}
+
+impl BaseStop {
+    /// The stop as the guards' facts give it.
+    pub(super) fn facts(&self) -> Stop<'_> {
+        Stop {
+            unmerged: &self.unmerged,
+            continued: &self.continued,
+        }
+    }
+}
+
+/// The rebase or the merge that brings the base into the branch of the Assembly whose Yard Log's
+/// root is `root`, stopped in its worktree whose top is `tree`, at any station: with the paths of
+/// the commit a rebase replays where `commits` says a commit is judged. None for a plain Yard Log
+/// or a shipped Assembly, where nothing is stopped, where the stop brings no base, or where git
+/// cannot tell.
+fn base_stop(root: &Root, tree: &Path, commits: bool) -> Option<BaseStop> {
+    let stop = GitCommand::default()
+        .stopped_bringing(tree)
+        .ok()
+        .flatten()?;
+    of_the_base(root, tree, stop, commits)
+}
+
+/// `stop`, stopped in the worktree whose top is `tree`, where it brings the base of the Assembly
+/// whose Yard Log's root is `root`: the commit it brings is held by the base as git last fetched
+/// it, and was not by the branch before it.
+fn of_the_base(root: &Root, tree: &Path, stop: Bringing, commits: bool) -> Option<BaseStop> {
+    (root.assembly.as_deref()).filter(|assembly| !assembly.merge_recorded())?;
+    let git = YardGit::default();
+    let fetched = git.fetched_base(tree, &root.base).ok()?;
+    let holds = |of: &str| git.holds_commit(tree, &stop.brings, of).ok();
+    if !holds(&fetched)? || holds(&stop.from)? {
+        return None;
+    }
+    // Where git cannot give the paths of the commit a rebase replays, the unmerged ones alone are.
+    let mut continued = stop.unmerged.clone();
+    if commits && let Some(replays) = &stop.replays {
+        let replayed = GitCommand::default().commit_files(tree, replays);
+        continued.extend(replayed.unwrap_or_default());
+    }
+    Some(BaseStop {
+        unmerged: stop.unmerged,
+        continued,
+    })
+}
+
+/// The rebase or the merge of the base stopped in the worktree whose top is `root`, of the
+/// Assembly Yard Log `log` holds, where one of `actions` changes `spec/`. None otherwise.
+pub(super) fn stopped(log: &YardLog, root: &Path, actions: &[Action]) -> Option<BaseStop> {
+    let changes_spec = actions.iter().any(|action| match action {
+        Action::Edit(files) | Action::Commit { files, .. } => {
+            files.iter().any(|file| file.place() == Place::Spec)
+        }
+        _ => false,
+    });
+    if !changes_spec {
+        return None;
+    }
+    let commits = (actions.iter()).any(|action| matches!(action, Action::Commit { .. }));
+    base_stop(&log.root, root, commits)
+}
+
+/// Whether a rebase or a merge of the base is stopped in the worktree whose top is `root`, of the
+/// Assembly Yard Log `log` holds, at any station. There the guards let through no edit under
+/// `spec/` past Specify but of a file git holds as unmerged, so that an agent whose events leave it
+/// in `spec` is in it by resolving the stop alone, which holds none of its other edits and keeps
+/// none of its turns going.
+pub(super) fn resolving(log: &YardLog, root: &Path) -> bool {
+    base_stop(&log.root, root, false).is_some()
+}
+
+/// The paths a commit made in the worktree at `dir` may hold under `spec/` while a rebase or a
+/// merge of its Assembly's base stays stopped there, which continues it; none where none is. git
+/// is asked first whether anything is stopped, and the worktree is located only where it is.
+pub(super) fn continued_at(dir: &Path) -> Option<Vec<String>> {
+    let stop = GitCommand::default().stopped_bringing(dir).ok().flatten()?;
+    let (branch, root) = root_at(dir)?;
+    of_the_base(&root, branch.tree(), stop, true).map(|stop| stop.continued)
+}
+
+/// The action of `commit`, which concludes a merge, a cherry-pick or a revert stopped in the
+/// worktree whose top is `root`, of the Assembly Yard Log `log` holds: such a commit carries work
+/// the agent did not split, so only the Assembly's rule over `spec/` past Specify holds it, and not
+/// where it continues a rebase or a merge of the base. It holds the files git would commit, or,
+/// where they cannot be read before it runs, `spec/` itself wherever `spec/` holds a change or git
+/// cannot tell, so that the rule holds it. None where no rule can.
+pub(super) fn concluded(log: &YardLog, root: &Path, commit: &Commit) -> Option<Action> {
+    guards::past_specify(log.assembly())?;
+    if base_stop(&log.root, root, false).is_some() {
+        return None;
+    }
+    let dir = Path::new(&commit.dir);
+    let files = if commit.unread {
+        if super::spec_clean(root) {
+            return None;
+        }
+        vec![File::relative("spec/")]
+    } else {
+        let held = GitCommand::default().held(dir, &commit.committing).ok()?;
+        held.paths.iter().map(|path| File::relative(path)).collect()
+    };
+    Some(Action::Commit {
+        files,
+        left_behind: Vec::new(),
+        ignored: Vec::new(),
+    })
+}

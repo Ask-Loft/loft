@@ -10,9 +10,9 @@ use std::fs;
 use serde_json::{Value, json};
 
 use super::{
-    ADD_A_BOOK_FILE, ADDED, SERVED, SUB_HEAD, TWICE, at_once, document, main_planned,
-    main_three_ways, main_with, path, pinned_at, read, run, sub_started, untitled_gone, viewed,
-    write_in,
+    ADD_A_BOOK_FILE, ADDED, SERVED, SUB_HEAD, TWICE, at_once, document, holding, keep_a_shelf,
+    main_planned, main_three_ways, main_with, path, pinned_at, read, run, share_it, sub_started,
+    untitled_gone, viewed, write_in,
 };
 use crate::common::Scratch;
 use crate::common::yard::{Yard, block};
@@ -188,6 +188,30 @@ fn a_node_of_the_part_the_base_already_holds_as_approved_is_left_out_of_the_comp
         assembly["specDiff"]["counts"],
         json!([{"kind": "criterion", "added": 1, "changed": 0, "removed": 0}])
     );
+}
+
+/// The tip of `origin/develop` once Share it merged into it.
+const FETCHED_TIP: &str = "4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f";
+
+#[test]
+fn a_sibling_s_part_the_base_holds_as_git_last_fetched_it_is_not_named_while_the_local_base_lags() {
+    let yard = main_three_ways();
+    let (sub, git) = sub_started(&yard, |_| {});
+    // Share it merged into `origin/develop`, which `develop` tracks; the sub-assembly fetched it
+    // and rebased onto it, so its tree holds Share it's part, while `develop` lags behind.
+    let fetched = Scratch::with_reading_list();
+    share_it(&fetched);
+    let git = (git.with_config("remote.origin.url", "https://forge.example/shelf.git"))
+        .tracking("develop", "origin/develop")
+        .base("refs/remotes/origin/develop", FETCHED_TIP)
+        .base("origin/develop", FETCHED_TIP);
+    let git = holding(git, ("refs/remotes/origin/develop", &fetched), 0x3000);
+    let git = holding(git, ("origin/develop", &fetched), 0x3800);
+    keep_a_shelf(&sub);
+    share_it(&sub);
+    let (code, written) = write_in(&yard, &git, &sub, &viewed("view"), &[]);
+    assert_eq!(code, Some(0), "{written}");
+    assert_eq!(written["part"], json!({"holds": true}), "{written}");
 }
 
 #[test]

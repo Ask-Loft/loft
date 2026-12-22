@@ -31,11 +31,27 @@ function request(log, context) {
 }
 
 /**
- * A pull request by its number, linked to its address, which opens apart from the page.
+ * A pull request by its number, linked to its address, which opens apart from the page. Only a
+ * web address is linked: a record written by an older `loft`, or by hand, may hold any other, such
+ * as a script's, which a link would run in the page, so the number is then given alone.
  * @param {{ url: string, number: number }} pull
  */
 export function pullLink(pull) {
-  return h('a', { href: pull.url, target: '_blank', rel: 'noopener' }, `#${pull.number}`);
+  const address = webAddress(pull.url);
+  if (!address) return h('span', { class: 'pull-number' }, `#${pull.number}`);
+  return h('a', { href: address, target: '_blank', rel: 'noopener' }, `#${pull.number}`);
+}
+
+/**
+ * `url` where it is an absolute `http` or `https` address, as the browser reads it; null for any
+ * other address and anything else.
+ * @param {unknown} url
+ * @returns {string | null}
+ */
+function webAddress(url) {
+  if (typeof url !== 'string' || !/^https?:\/\//i.test(url) || !URL.canParse(url)) return null;
+  const parsed = new URL(url);
+  return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : null;
 }
 
 /**

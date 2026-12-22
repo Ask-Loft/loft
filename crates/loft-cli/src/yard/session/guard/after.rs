@@ -5,15 +5,16 @@
 //! the call leaves it, did not let through, is kept as a breach that names the commit, recorded
 //! whatever the repository's level, since it is already made. A checkout, a merge or a reset
 //! moves `HEAD` and makes none, and a commit that concludes a merge, a cherry-pick or a revert
-//! carries work the agent did not split, so it is neither judged nor kept. In an Assembly past
-//! Specify (the Feature "Follow the base"), a commit made while a rebase or a merge stopped before
-//! the call was still stopped continues it, which no rule over a commit of `spec/` holds.
+//! carries work the agent did not split, so it is neither judged nor kept. In an Assembly, at any
+//! station (the Feature "Follow the base"), a commit made while a rebase or a merge of its base
+//! stopped before the call was still stopped, holding under `spec/` only the paths that stop may
+//! bring, continues it, which no rule over a commit of `spec/` holds.
 
 use std::path::{Path, PathBuf};
 
 use loftspec_store::repository::{GitCommand, Logged};
 use serde::{Deserialize, Serialize};
-use yardlog::guards::{self, Action, File};
+use yardlog::guards::{Action, File, Place};
 
 use super::{Call, Judged, Subject, judge_each, open_log};
 use crate::yard::session::consult::{Commit, Word, brings};
@@ -27,8 +28,8 @@ const ENDS_STOP: [&str; 3] = ["rebase (finish)", "rebase (abort)", "commit (merg
 /// What a hook keeps before a shell call: the directory it watches, whether a commit was checked
 /// out there, the newest reflog entry, by its commit, selector and subject, whether the guard
 /// already told of the breach of the call's first commit, whether that commit concludes a
-/// merge, a cherry-pick or a revert, and, where a rebase or a merge was stopped there, the paths
-/// git held as unmerged.
+/// merge, a cherry-pick or a revert, and, where a rebase or a merge of an Assembly's base was
+/// stopped there, the paths a commit that continues it may hold under `spec/`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Before {
     pub dir: String,
@@ -84,13 +85,20 @@ pub fn shell_call(
         dir: watched,
         concluding,
     };
-    let commit = commit.filter(|commit| !commit.unread && !watched.concludes());
+    // A commit that concludes a stop is judged whatever it holds, even where that cannot be read.
+    let commit = if watched.concludes() {
+        commit.map(Call::Concludes)
+    } else {
+        commit.filter(|commit| !commit.unread).map(Call::Commit)
+    };
     let brought = brings(commands, &dir.display().to_string());
     let call = if brought.is_empty() {
-        (commit.map(Call::Commit))
-            .or_else(|| (!super::reads_or_resumes(commands)).then_some(Call::Tool))
+        commit.or_else(|| (!super::reads_or_resumes(commands)).then_some(Call::Tool))
     } else {
-        Some(Call::Follow(brought, commit))
+        Some(Call::Follow(
+            brought,
+            Box::new(commit.unwrap_or(Call::Tool)),
+        ))
     };
     (call, watched)
 }
@@ -98,8 +106,7 @@ pub fn shell_call(
 /// What `before` keeps of the commits checked out in `watched` before a shell call that no
 /// breach stopped; none where the guard refused the call, where no tree at or above `watched`
 /// holds a specification, or outside a repository. A stopped rebase or merge is looked for only
-/// where the worktree holds `.yard/`, since only an Assembly's Yard Log reads it after the call,
-/// and a merge not where git said already that none is stopped.
+/// where the worktree holds `.yard/`, since only an Assembly's Yard Log reads it after the call.
 pub fn before(judged: Option<&Judged>, watched: &Watched) -> Option<Before> {
     if judged.is_some_and(Judged::refuses) {
         return None;
@@ -114,15 +121,7 @@ pub fn before(judged: Option<&Judged>, watched: &Watched) -> Option<Before> {
         None
     };
     let stopped = (born && super::holds_yard(dir))
-        .then(|| {
-            // A commit that concludes nothing was read with no merge stopped.
-            let unmerged = if watched.concluding == Some(false) {
-                git.rebase_unmerged(dir)
-            } else {
-                git.stopped_unmerged(dir)
-            };
-            unmerged.ok().flatten()
-        })
+        .then(|| super::stop::continued_at(dir))
         .flatten();
     Some(Before {
         dir: dir.display().to_string(),
@@ -194,8 +193,8 @@ fn concludes(entry: &Logged) -> bool {
 /// The breaches of the commits a call of `subject`'s agent made since `before`, oldest first,
 /// each naming its commit, in a tree whose Yard Log is open: one for each that holds files under
 /// `spec/` and files elsewhere, and one for each of `spec/` alone that the spec gate did not let
-/// through; none for one an Assembly's agent past Specify made while a stopped rebase or merge
-/// held.
+/// through; none for one an Assembly's agent made while a stopped rebase or merge of its base
+/// held, which holds under `spec/` only the paths that stop may bring.
 pub fn after(subject: Subject, before: &Before) -> Vec<Judged> {
     let git = GitCommand::default();
     let dir = Path::new(&before.dir);
@@ -219,9 +218,16 @@ pub fn after(subject: Subject, before: &Before) -> Vec<Judged> {
     let Some((log, root)) = open_log(None, subject.agent, dir) else {
         return Vec::new();
     };
-    let continues = guards::past_specify(log.assembly()).is_some();
+    let brought = before.stopped.as_deref().unwrap_or_default();
+    let continues = |action: &Action| {
+        let Action::Commit { files, .. } = action else {
+            return false;
+        };
+        (files.iter().filter(|file| file.place() == Place::Spec))
+            .all(|file| (file.path.as_ref()).is_some_and(|path| brought.contains(path)))
+    };
     let (commits, actions): (Vec<String>, Vec<Action>) = (made.into_iter())
-        .filter(|(_, stopped, _)| !(continues && *stopped))
+        .filter(|(_, stopped, action)| !(*stopped && continues(action)))
         .map(|(commit, _, action)| (commit, action))
         .unzip();
     judge_each(subject, (&log, &root), &actions, false)

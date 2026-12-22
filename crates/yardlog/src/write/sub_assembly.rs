@@ -5,8 +5,9 @@
 //! name the split gives it. The person agreed its intent when they agreed the main's: its cycle at
 //! Order ends at once as accepted in the main, its `order` stage holding the main's agreed intent
 //! with only the aims the split gives it, the size the split gives it and no split, and its next
-//! cycle starts at Specify. The main's task then records, in a write of its own, the
-//! sub-assembly's Yard Log and branch, and stays open.
+//! cycle starts at Specify. The main's task records, in a write of its own made before the
+//! sub-assembly's Yard Log is saved, the sub-assembly's Yard Log and branch, and stays open; where
+//! that Yard Log then cannot be saved, the record is taken back.
 
 use crate::actor::act::{Actor, Agent, Time};
 use crate::assembly::{answered, ended, gates};
@@ -287,4 +288,32 @@ pub fn record_started(
     let act = super::act(main, at, Actor::Agent(agent.clone()));
     super::push_task(main, task, started, &act);
     Ok(main.root.revision)
+}
+
+/// Takes back from `main` the start that [`record_started`] recorded in its task `task` for the
+/// Yard Log `key`, where that Yard Log could not be saved, by `agent` at `at`: a new version of
+/// the task that names its sub-assembly as not started, so that a start can be made again. Gives
+/// `main`'s revision; none, and nothing changed, where the task records no start of `key`.
+pub fn release_started(
+    main: &mut YardLog,
+    task: BlockKey,
+    key: YardLogKey,
+    (agent, at): (&Agent, Time),
+) -> Option<u64> {
+    let (_, block) = main.block(task)?;
+    let Body::Task(held) = &block.current().body else {
+        return None;
+    };
+    let named = held.sub_assembly.as_ref()?;
+    named
+        .started
+        .as_ref()
+        .filter(|started| started.key == key)?;
+    let mut released = held.clone();
+    if let Some(sub) = &mut released.sub_assembly {
+        sub.started = None;
+    }
+    let act = super::act(main, at, Actor::Agent(agent.clone()));
+    super::push_task(main, task, released, &act);
+    Some(main.root.revision)
 }

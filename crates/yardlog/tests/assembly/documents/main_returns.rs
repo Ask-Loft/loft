@@ -82,13 +82,13 @@ fn building(main: &YardLog, mut sub: YardLog) -> YardLog {
 /// Build, and recorded in its tasks: the main, the shelf's and the door's.
 fn split() -> (YardLog, YardLog, YardLog) {
     let mut main = main_planned();
-    let shelf = building(&main, started_sub(&main));
-    let door = building(&main, door_started(&main));
+    let (shelf, door) = (started_sub(&main), door_started(&main));
     for (task, sub, branch) in [("shelf", &shelf, SUB), ("door", &door, DOOR_BRANCH)] {
         let key = main.find(&handle(task)).unwrap().key;
         let started = (sub.root.key, branch);
         record_started(&mut main, key, started, (&main_agent(), at(24))).unwrap();
     }
+    let (shelf, door) = (building(&main, shelf), building(&main, door));
     (main, shelf, door)
 }
 
@@ -441,4 +441,52 @@ fn a_shipped_or_dropped_sub_assembly_is_left_as_it_is() {
         assert_eq!(refused, Err(Unheld::Ended(ended)));
         assert_eq!((paused, resumed), (log.clone(), log), "left as it is");
     }
+}
+
+#[test]
+fn the_main_s_spec_diff_approved_again_over_an_intent_written_with_no_split_still_resumes_its_sub_assemblies()
+ {
+    let (mut main, _, _) = split();
+    // The person sends the main back to Order, which pauses the sub-assemblies at work, which
+    // the person cannot resume by hand.
+    let since = main.root.revision;
+    let asked = Back {
+        to: "order".to_owned(),
+        reason: REASON.to_owned(),
+        at: at(30),
+        person: ("Ada".to_owned(), "ada@example.com".to_owned()),
+        channel: Channel::Terminal,
+        recorder: Some(main_agent()),
+    };
+    back(&mut main, &asked, &facts()).unwrap();
+    let held = reached(&main, since, unchanged());
+    assert!(matches!(held, Some(Reach::Hold(_))), "{held:?}");
+    // The intent is written again with no split and agreed, and the spec diff approved again.
+    let reopened = json!([
+        {"id": "build", "kind": "stage", "title": "build", "status": "planned"},
+        {"id": "order", "kind": "stage", "title": "order", "status": "active"}
+    ]);
+    write(&mut main, &reopened, &context(&main_agent(), 31));
+    let mut intent = super::parts::split_intent();
+    intent["split"] = json!([]);
+    send(&mut main, &json!([intent]), 31);
+    decide(&mut main, "intent", Verdict::Approved, 32, &facts());
+    move_to(&mut main, "order", "specify", 33);
+    let revised = report(&[(HOLDS, Touch::Changed), (OPENS, Touch::Changed)], &[]);
+    let named: [(u32, &[&str]); 2] = [(1, &[SHELF]), (2, &[DOOR])];
+    send_spec(&mut main, ("again", "spec-2"), &revised, &named, 34).unwrap();
+    let since = main.root.revision;
+    decide(&mut main, "spec-2", Verdict::Approved, 35, &facts());
+    let gate = yardlog::record::line::GateId::parse("spec-approved").unwrap();
+    assert_eq!(
+        yardlog::assembly::gates::state(&main, &gate),
+        yardlog::assembly::gates::GateState::Passed,
+        "the main's spec diff passes its gate again"
+    );
+    // The approval reaches the paused sub-assemblies, which resume by it alone.
+    let asked = reached(&main, since, unchanged());
+    assert!(
+        matches!(asked, Some(Reach::Approved { .. })),
+        "the approval asks nothing of the paused sub-assemblies: {asked:?}"
+    );
 }

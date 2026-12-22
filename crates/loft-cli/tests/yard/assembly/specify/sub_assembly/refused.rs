@@ -5,6 +5,7 @@
 //! `--name` is a usage error.
 
 use std::fs;
+use std::process::{Child, Output, Stdio};
 
 use serde_json::json;
 use software_plant::GitScenario;
@@ -158,6 +159,66 @@ fn a_task_not_open_naming_no_sub_assembly_or_one_started_is_refused_naming_the_t
         message.contains("the task `share` is `active`"),
         "{message}"
     );
+}
+
+#[test]
+fn starts_from_one_task_at_once_leave_no_yard_log_in_the_worktree_of_each_start_refused() {
+    let yard = main_planned();
+    let parent = format!("{MAIN}:shelf");
+    let subs: Vec<(Scratch, String)> = (0..4)
+        .map(|at| (Scratch::empty(), format!("feat/shelf-{at}")))
+        .collect();
+    // Each start runs in a worktree of its own, with git as that worktree sees it, all at once.
+    let running: Vec<Child> = (subs.iter())
+        .map(|(sub, branch)| {
+            let git = seen_from(&yard, (sub, branch), true, &[]);
+            let mut command = yard.scratch.command(None, &yard.clock);
+            let plant = sub.plant();
+            fs::create_dir_all(&plant).unwrap();
+            git.install(&plant).apply(&mut command);
+            let tree = path(sub);
+            let args = [
+                "yard",
+                "assembly",
+                "start",
+                "--session",
+                "s1",
+                "--parent",
+                &parent,
+                "--tree",
+                &tree,
+                "--format",
+                "json",
+            ];
+            (command
+                .args(args)
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped()))
+            .spawn()
+            .unwrap()
+        })
+        .collect();
+    let ended: Vec<Output> = (running.into_iter())
+        .map(|child| child.wait_with_output().unwrap())
+        .collect();
+    let started = ended
+        .iter()
+        .filter(|output| output.status.success())
+        .count();
+    let orphaned: Vec<(&str, String)> = (subs.iter().zip(&ended))
+        .filter(|((sub, branch), output)| {
+            !output.status.success() && sub.0.join(".yard").join(branch).exists()
+        })
+        .map(|((_, branch), output)| {
+            let said = document("assembly-start", output);
+            (branch.as_str(), said["errors"][0]["message"].to_string())
+        })
+        .collect();
+    assert!(
+        orphaned.is_empty(),
+        "{started} started; a refused start left its Yard Log: {orphaned:#?}"
+    );
+    assert_eq!(started, 1, "one start of the task goes through");
 }
 
 #[test]

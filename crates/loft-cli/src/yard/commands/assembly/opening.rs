@@ -11,19 +11,19 @@ use yardlog::{YardLog, YardLogKey};
 use crate::yard::branch::{Branch, Unapplied};
 use crate::yard::failure::{self, Failure};
 
-/// Opens the Yard Log of `branch`, which has none, as `open` makes it, under the branch's lock.
-/// Gives the result's fields at the revision written, with Yard Log's key.
+/// Opens the Yard Log of `branch`, which has none, as `open` makes it, under the branch's lock,
+/// and saves it unless `open` refuses with an error or fails. Gives the result's fields at the
+/// revision written, with Yard Log's key.
 pub(super) fn first_write(
     branch: &Branch,
-    open: impl FnOnce() -> Result<(YardLog, Written), Refusal>,
+    open: impl FnOnce() -> Result<(YardLog, Written), Unapplied<Value>>,
 ) -> Result<(Value, YardLogKey), Failure> {
     let name = branch.store.branch().to_owned();
     let applied = branch.update(|current| {
         if current.is_some() {
             return Err(Unapplied::Refused(has_log(&name)));
         }
-        let (log, written) = open()
-            .map_err(|refusal| Unapplied::Failed(Failure::one("invalid", refusal.to_string())))?;
+        let (log, written) = open()?;
         let (fields, key) = (assembly(&log, &written), log.root.key);
         Ok((log, ((written.revision, fields), key)))
     })?;
@@ -31,6 +31,12 @@ pub(super) fn first_write(
         Ok((written, key)) => Ok((branch.answer(Ok(written))?, key)),
         Err(refused) => Err(branch.refused(&branch.store.read()?, vec![refused])),
     }
+}
+
+/// The failure of a first write that `loft` refused to make, which a well-formed opening never
+/// causes.
+pub(super) fn invalid(refusal: &Refusal) -> Unapplied<Value> {
+    Unapplied::Failed(Failure::one("invalid", refusal.to_string()))
 }
 
 /// The Assembly the start opened, at the station its current cycle is at, and each stage it

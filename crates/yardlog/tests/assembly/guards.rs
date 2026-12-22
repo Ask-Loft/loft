@@ -1,9 +1,10 @@
 //! The guard that keeps an Assembly's `spec/` to Specify: an edit or a commit of `spec/` at any
 //! other station is refused whatever level the repository chose, and at Specify or on a plain
-//! Yard Log only the rules of the agent's mode hold. While a rebase or a merge is stopped, an edit
-//! of files under `spec/` git holds as unmerged, and a commit, go through at any station. And the
-//! guards that hold a rebase, a merge or a pull of the base: at Build while a task is active,
-//! naming it, and at Specify, QA and Ship unless the person chose a rebase for it.
+//! Yard Log only the rules of the agent's mode hold. While a rebase or a merge of the base is
+//! stopped, an edit of files under `spec/` git holds as unmerged, and a commit of the paths it
+//! brings, go through at any station. And the guards that hold a rebase, a merge or a pull of the
+//! base: at Build while a task is active, naming it, and at Specify, QA and Ship unless the person
+//! chose a rebase for it.
 
 use std::collections::BTreeMap;
 
@@ -12,7 +13,7 @@ use yardlog::YardLog;
 use yardlog::actor::act::Channel;
 use yardlog::assembly::base_move::{Asked, BaseFacts, answered, rebase_chosen};
 use yardlog::guards::{
-    Action, Breach, Facts, File, Follow, Integration, Rule, active_tasks, judge,
+    Action, Breach, Facts, File, Follow, Integration, Rule, Stop, active_tasks, judge,
 };
 use yardlog::log::Given;
 use yardlog::modes::Mode;
@@ -134,11 +135,15 @@ fn the_rule_refuses_whatever_level_the_repository_chose_where_a_soft_rule_does_n
     assert_eq!(Level::Record.respond(&hard), Response::Record);
 }
 
-/// The facts of `log` while a rebase or a merge is stopped, git holding `unmerged` as unmerged.
-fn stopped<'a>(log: &'a YardLog, unmerged: &'a [String]) -> Facts<'a> {
+/// The facts of `log` while a rebase or a merge of its base is stopped, git holding `unmerged` as
+/// unmerged, and a commit that continues it holding under `spec/` any of `continued`.
+fn stopped<'a>(log: &'a YardLog, (unmerged, continued): (&'a [String], &'a [String])) -> Facts<'a> {
     Facts {
         assembly: log.assembly(),
-        stopped: Some(unmerged),
+        stopped: Some(Stop {
+            unmerged,
+            continued,
+        }),
         ..Facts::default()
     }
 }
@@ -150,7 +155,7 @@ fn while_a_rebase_or_a_merge_is_stopped_an_edit_of_unmerged_spec_files_goes_thro
         "spec/products/shelf.yaml".to_owned(),
         "src/shelf.rs".to_owned(),
     ];
-    let facts = stopped(&log, &unmerged);
+    let facts = stopped(&log, (&unmerged, &unmerged));
     assert_eq!(judge(Mode::Build, &spec_edit(), facts), None);
     let merged = File::relative("spec/products/lend.yaml");
     for files in [
@@ -168,15 +173,36 @@ fn while_a_rebase_or_a_merge_is_stopped_an_edit_of_unmerged_spec_files_goes_thro
 }
 
 #[test]
-fn while_a_rebase_or_a_merge_is_stopped_a_commit_of_spec_continues_it_past_specify() {
+fn while_a_rebase_or_a_merge_is_stopped_a_commit_of_the_spec_paths_it_brings_continues_it_at_any_station()
+ {
+    let brought = ["spec/products/shelf.yaml".to_owned()];
+    let spec = commit(&["spec/products/shelf.yaml", "src/shelf.rs"]);
+    let more = commit(&["spec/products/shelf.yaml", "spec/products/lend.yaml"]);
     let log = planned();
-    let facts = stopped(&log, &[]);
-    let spec = commit(&["spec/products/shelf.yaml"]);
+    let facts = stopped(&log, (&[], &brought));
     assert_eq!(judge(Mode::Build, &spec, facts), None);
+    let judged = judge(Mode::Build, &more, facts).map(|breach| breach.rule);
+    assert_eq!(
+        judged,
+        Some(Rule::SpecOutsideSpecify),
+        "a path it does not bring"
+    );
     assert_eq!(
         rule(&log, Mode::Build, &spec),
         Some(Rule::SpecOutsideSpecify),
         "with nothing stopped"
+    );
+    // At Specify, the rules of the spec gate hold no commit that continues it either.
+    let mut log = started();
+    pass(&mut log, "order", "intent-agreed", 1);
+    move_to(&mut log, "order", "specify", 3);
+    let facts = stopped(&log, (&[], &brought));
+    assert_eq!(judge(Mode::Spec, &spec, facts), None);
+    let judged = judge(Mode::Spec, &more, facts).map(|breach| breach.rule);
+    assert_eq!(
+        judged,
+        Some(Rule::SpecCommitBeforeGate),
+        "a path it does not bring"
     );
 }
 

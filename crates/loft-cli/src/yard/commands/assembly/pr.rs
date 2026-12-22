@@ -34,7 +34,7 @@ pub const SCHEMA: &str = "loft-yard-assembly-pr/1";
 
 #[derive(Args)]
 pub struct PrArgs {
-    /// The pull request's address, as the forge gives it.
+    /// The pull request's address, as the forge gives it: an absolute `http` or `https` address.
     #[arg(long, value_name = "URL")]
     pub url: String,
     /// The pull request's number, as the forge gives it.
@@ -192,7 +192,7 @@ fn refusal(unshipped: &Unshipped) -> Value {
         Unshipped::Unapproved => "gate",
         Unshipped::NoMergeCommit => "merge-commit",
         Unshipped::NoCommit => "commit",
-        Unshipped::NoAddress => "url",
+        Unshipped::NoAddress | Unshipped::NotWeb => "url",
         Unshipped::NoNumber => "number",
         Unshipped::BaseMoved(_) => "base-moved",
     };

@@ -248,8 +248,8 @@ pub enum Untaken {
 ///
 /// # Errors
 ///
-/// `main` holds no task that names the sub-assembly, the gate spec approved of `main` does not
-/// stand passed, or its spec diff gives the sub-assembly no part.
+/// `main` holds no task that records the sub-assembly as started, the gate spec approved of
+/// `main` does not stand passed, or its spec diff gives the sub-assembly no part.
 pub fn taken<'a>(main: &'a YardLog, sub: &YardLog) -> Result<Taken<'a>, Untaken> {
     let branch = || main.root.branch.clone();
     let number = number_of(main, sub).ok_or_else(|| Untaken::Untasked { branch: branch() })?;
@@ -272,13 +272,17 @@ pub fn taken<'a>(main: &'a YardLog, sub: &YardLog) -> Result<Taken<'a>, Untaken>
 }
 
 /// The number in the split of the sub-assembly whose Yard Log is `sub`, as the task of its main
-/// Assembly, whose Yard Log is `main`, that its root names gives it.
+/// Assembly, whose Yard Log is `main`, that its root names gives it, where that task records this
+/// sub-assembly as the one that started for it: a Yard Log whose start the task never recorded,
+/// or one the task no longer names, takes no part.
 fn number_of(main: &YardLog, sub: &YardLog) -> Option<u32> {
     let (_, task) = main.block(sub.main_ref()?.task)?;
-    match &task.current().body {
-        Body::Task(task) => task.sub_assembly.as_ref().map(|started| started.number),
-        _ => None,
-    }
+    let Body::Task(task) = &task.current().body else {
+        return None;
+    };
+    let named = task.sub_assembly.as_ref()?;
+    let started = named.started.as_ref()?;
+    (started.key == sub.root.key).then_some(named.number)
 }
 
 /// The nodes that the answer approved with the last approved spec diff of the main Assembly whose
@@ -341,8 +345,9 @@ pub struct Pinned<'a> {
 /// caller compared what each node says itself, its children left out; or why it could not.
 pub type Contents = Result<BTreeSet<Key>, String>;
 
-/// What the main Assembly's revised spec diff changed in each sub-assembly's part.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// What the main Assembly's revised spec diff changed in each sub-assembly's part; by default, no
+/// part known to have changed.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Revisions {
     /// Each sub-assembly's changed nodes, by its number; none for one whose part is unchanged.
     pub parts: BTreeMap<u32, Vec<Revised>>,

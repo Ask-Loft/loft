@@ -102,7 +102,8 @@ pub(super) fn body(
 
 /// Completes `question`, written to `log` with the issue it raises or the commit of the base whose
 /// move it asks about, as the batch names them: an issue's question names its view by key, a
-/// base-move question keeps what git says of its move, and either holds the options `loft` gives.
+/// base-move question keeps the full id of the commit its name resolved to and what git says of
+/// its move, and either holds the options `loft` gives.
 fn asked(
     log: &YardLog,
     keys: &BTreeMap<Handle, BlockKey>,
@@ -119,10 +120,10 @@ fn asked(
         },
         IssueInput::Review(words) => Issue::Review(words.clone()),
     });
-    question.base_move = base_move.as_ref().map(|commit| {
-        let asked = facts.base.asked.get(commit).cloned().unwrap_or_default();
+    question.base_move = base_move.as_ref().map(|named| {
+        let asked = facts.base.asked.get(named).cloned().unwrap_or_default();
         BaseMove {
-            commit: commit.clone(),
+            commit: asked.commit.unwrap_or_else(|| named.clone()),
             held: asked.held,
             touched: asked.touched,
         }

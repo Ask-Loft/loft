@@ -67,8 +67,9 @@ pub enum Reach {
 /// What the write that brought the main Assembly's Yard Log `main` on from the revision `since`
 /// asks of its sub-assemblies at work: a return it made to Order or Specify, or the gate spec
 /// approved it passed again once a spec diff was approved before, its parts compared as
-/// `parts::revised` compares them, with the content of their nodes as `contents` finds it. None
-/// for any other write, and for a Yard Log that is no main Assembly's.
+/// `parts::revised` compares them, with the content of their nodes as `contents` finds it, and no
+/// part changed where they cannot be compared. None for any other write, and for a Yard Log that
+/// is no main Assembly's.
 pub fn reached(
     main: &YardLog,
     since: u64,
@@ -94,8 +95,14 @@ pub fn reached(
             reason: back.reason.clone(),
         }));
     }
-    (assembly.pins.iter()).find(|pin| pin.act.revision > since)?;
-    let revised = parts::revised(main, contents)?;
+    let pins = gates::pins(main);
+    if pins.len() < 2 || !pins.iter().any(|pin| pin.act.revision > since) {
+        return None;
+    }
+    // The gate passed again resumes each sub-assembly its return paused, whether or not the parts
+    // can be compared: where the spec diff answers an intent with no split, no part is known to
+    // have changed, so none is sent back.
+    let revised = parts::revised(main, contents).unwrap_or_default();
     let (_, response) = gates::passing(main, &gate)?;
     let Actor::Person { name, email } = &response.act.actor else {
         return None;

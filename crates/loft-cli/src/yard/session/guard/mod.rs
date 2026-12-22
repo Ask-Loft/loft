@@ -11,6 +11,7 @@ mod after;
 mod facts;
 mod following;
 mod replay;
+mod stop;
 
 use std::path::{Path, PathBuf};
 
@@ -76,13 +77,15 @@ impl Judged {
 }
 
 /// What a hook sees an agent start, before any fact is read: an edit of files by their paths, a
-/// `git commit`, a shell call that runs a rebase, a merge or a pull, with the `git commit` it runs
-/// where the guard reads one, the end of a main agent's turn, or any other tool call, which only
-/// the pause of an Assembly holds.
+/// `git commit`, a `git commit` that concludes a merge, a cherry-pick or a revert stopped in its
+/// tree, a shell call that runs a rebase, a merge or a pull, with the rest of the call judged after
+/// it, the end of a main agent's turn, or any other tool call, which only the pause of an Assembly
+/// holds.
 pub enum Call {
     Edit(Vec<PathBuf>),
     Commit(Commit),
-    Follow(Vec<Brings>, Option<Commit>),
+    Concludes(Commit),
+    Follow(Vec<Brings>, Box<Self>),
     TurnEnd { kept_going: bool },
     Tool,
 }
@@ -149,22 +152,25 @@ fn judge_after(subject: Subject, dir: &Path, call: Call, mut seen: Vec<Seen>) ->
             if let Some(paused) = paused(subject, home.as_ref(), dir, &mut seen) {
                 return Some(paused);
             }
-            let at = Path::new(&commit.dir);
-            let (log, root) = match Seen::find(&mut seen, at) {
-                Some(found) => found.into_open(),
-                None => open_log(None, agent, at),
-            }?;
+            let (log, root) = committed_in(agent, &mut seen, &commit)?;
             let action = commit_action(&root, &commit)?;
+            (log, root, action)
+        }
+        Call::Concludes(commit) => {
+            if let Some(paused) = paused(subject, home.as_ref(), dir, &mut seen) {
+                return Some(paused);
+            }
+            let (log, root) = committed_in(agent, &mut seen, &commit)?;
+            let action = stop::concluded(&log, &root, &commit)?;
             (log, root, action)
         }
         Call::TurnEnd { kept_going } => {
             let (log, root) = open_log(home.as_ref(), agent, dir)?;
             (log, root, Action::TurnEnd { kept_going })
         }
-        Call::Follow(brought, commit) => {
+        Call::Follow(brought, rest) => {
             let (judged, seen) = following::judged(subject, &brought);
-            let rest = commit.map_or(Call::Tool, Call::Commit);
-            return judged.or_else(|| judge_after(subject, dir, rest, seen));
+            return judged.or_else(|| judge_after(subject, dir, *rest, seen));
         }
     };
     judge(subject, (&log, &root), &[action], false).pop()
@@ -189,6 +195,20 @@ fn paused(
     let (log, root) = at.into_open()?;
     log.assembly()?.open_pause()?;
     judge(subject, (&log, &root), &[Action::ToolCall], false).pop()
+}
+
+/// The open Yard Log of the tree `commit` commits in, and its top: one of `seen`, which an earlier
+/// judge of the same shell call located, or else located.
+fn committed_in(
+    agent: &Agent,
+    seen: &mut Vec<Seen>,
+    commit: &Commit,
+) -> Option<(YardLog, PathBuf)> {
+    let at = Path::new(&commit.dir);
+    match Seen::find(seen, at) {
+        Some(found) => found.into_open(),
+        None => open_log(None, agent, at),
+    }
 }
 
 /// The commit `commit` makes in the worktree whose top is `root`: the files it would hold and,
@@ -264,7 +284,7 @@ fn judge_each(
     }
     let read = facts::Read::of(actions, replayed.mode, viewed);
     let plans = facts::plans(log, subject.agent, replayed.warned_in_stage);
-    let stopped = following::stopped(log, root, actions);
+    let stopped = stop::stopped(log, root, actions);
     let judged_with = |mode, read| {
         let mut gate = facts::gate(log, root, read);
         gate.view_at_root |= viewed;
@@ -272,7 +292,7 @@ fn judge_each(
             gate,
             plans,
             assembly: log.assembly(),
-            stopped: stopped.as_deref(),
+            stopped: stopped.as_ref().map(stop::BaseStop::facts),
         };
         actions
             .iter()
@@ -283,14 +303,12 @@ fn judge_each(
     let mut mode = replayed.mode;
     let mut breaches = judged_with(mode, read);
     // Spec ends once `spec/` is clean, though no event said so, as for edits heard before the
-    // hooks answered, and does not hold an Assembly's agent past Specify while it resolves a
-    // stopped rebase or merge. Git is asked only where `spec` breaks a rule: every rule `build`
-    // holds an action to, `spec` holds it to as well.
+    // hooks answered, and does not hold an Assembly's agent at any station while it resolves a
+    // stopped rebase or merge of its base. Git is asked only where `spec` breaks a rule: every
+    // rule `build` holds an action to, `spec` holds it to as well.
     let of_mode =
         |breaches: &[(usize, Breach)]| (breaches.iter()).any(|(at, _)| reads_mode(&actions[*at]));
-    if mode == Mode::Spec
-        && of_mode(&breaches)
-        && (following::resolving(log, root) || spec_clean(root))
+    if mode == Mode::Spec && of_mode(&breaches) && (stop::resolving(log, root) || spec_clean(root))
     {
         mode = Mode::Build;
         breaches = judged_with(mode, read);

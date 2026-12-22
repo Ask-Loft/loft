@@ -257,6 +257,15 @@ test("a sub-assembly's pull request in a main's view gives its number and its st
   assert.ok(!rows[2].querySelector('.sub-pull'), 'one with no pull request gives none');
 });
 
+test("a sub-assembly's pull request whose address is no web address in a main's view links to no script", () => {
+  const subs = split();
+  subs[1].pull.url = 'javascript:alert(document.domain)';
+  const { rows } = rowsOf(subs);
+  const link = rows[1].querySelector('.sub-pull a');
+  const href = link?.getAttribute('href') ?? '';
+  assert.ok(!link || /^https?:\/\//i.test(href), `the pull request links to ${href}`);
+});
+
 test("a shipped sub-assembly in a main's view reads as shipped with its merge commit", () => {
   const { rows } = rowsOf(split());
   assert.ok(rows[0].classList.contains('state--shipped'));

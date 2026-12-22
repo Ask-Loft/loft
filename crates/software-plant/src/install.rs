@@ -251,18 +251,23 @@ impl GitScenario {
         let Some(repository) = scenario.repository.as_mut() else {
             return scenario;
         };
-        let Some(head_name) = repository
-            .stopped
-            .as_ref()
-            .and_then(|s| s.head_name.clone())
-        else {
+        let Some(stopped) = repository.stopped.as_ref() else {
+            return scenario;
+        };
+        let Some(head_name) = stopped.head_name.clone() else {
             return scenario;
         };
         let git_dir = dir.join("git-dir");
         let rebase = git_dir.join("rebase-merge");
         fs::create_dir_all(&rebase).expect("the git directory is created");
-        fs::write(rebase.join("head-name"), format!("{head_name}\n"))
-            .expect("the rebased branch is written");
+        let mut files = vec![("head-name", head_name)];
+        if let Some([onto, orig_head]) = stopped.sides.clone() {
+            files.extend([("onto", onto), ("orig-head", orig_head)]);
+        }
+        for (name, held) in files {
+            fs::write(rebase.join(name), format!("{held}\n"))
+                .expect("a file of the rebase is written");
+        }
         repository.git_dir = Some(git_dir.to_string_lossy().into_owned());
         scenario
     }

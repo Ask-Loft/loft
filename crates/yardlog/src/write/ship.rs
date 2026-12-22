@@ -77,6 +77,11 @@ pub enum Unshipped {
     NoCommit,
     #[error("a pull request gives its address, and this one is blank")]
     NoAddress,
+    #[error(
+        "a pull request's address is an absolute `http` or `https` address, as the forge gives \
+         it, with no blank in it, and this one is not"
+    )]
+    NotWeb,
     #[error("a pull request gives its number, which is 1 or more")]
     NoNumber,
     /// A move of the base waits on the person (the Feature "Follow the base"), as the message
@@ -155,15 +160,18 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
 
 impl Pull {
     /// Checks that the record holds what its state needs, and gives its merge where it is merged:
-    /// every pull request its address and its number, an open one the commit pushed and a merged
-    /// one the merge commit. A commit of blanks alone counts as none.
+    /// every pull request its address, a web address, and its number, an open one the commit
+    /// pushed and a merged one the merge commit. A commit of blanks alone counts as none.
     ///
     /// # Errors
     ///
-    /// The record leaves out what its state needs.
+    /// The record leaves out what its state needs, or its address is no web address.
     pub fn checked(&self) -> Result<Option<Merge>, Unshipped> {
         if self.url.trim().is_empty() {
             return Err(Unshipped::NoAddress);
+        }
+        if !is_web_address(&self.url) {
+            return Err(Unshipped::NotWeb);
         }
         if self.number == 0 {
             return Err(Unshipped::NoNumber);
@@ -180,6 +188,22 @@ impl Pull {
             PullState::Open | PullState::Closed => Ok(None),
         }
     }
+}
+
+/// Whether `url` is an absolute `http` or `https` address, as a forge gives a pull request's: the
+/// scheme, in any case, then `//` and a host, with no blank or control character anywhere. Every
+/// other address is none, whatever its scheme, so that no page that links a pull request by its
+/// address can be made to run a script or open a file.
+fn is_web_address(url: &str) -> bool {
+    let Some((scheme, rest)) = url.split_once("://") else {
+        return false;
+    };
+    let host = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    ["http", "https"]
+        .iter()
+        .any(|web| scheme.eq_ignore_ascii_case(web))
+        && !host.is_empty()
+        && !url.chars().any(|c| c.is_whitespace() || c.is_control())
 }
 
 /// The ship request a pull request numbered `number` serves: the one an earlier record of it

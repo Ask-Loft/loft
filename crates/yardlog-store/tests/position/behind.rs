@@ -215,3 +215,94 @@ fn the_store_learns_the_same_move_of_a_base_as_last_fetched_from_the_simulator_a
     assert_eq!(nope, None);
     assert_eq!(holds, [true, false, false]);
 }
+
+#[test]
+fn the_store_resolves_each_name_of_a_commit_to_the_same_full_id_from_the_simulator_and_real_git() {
+    let repository = Scratch::new();
+    let repo = moved_history(&repository);
+    git(&repo, &["tag", "shelved", "main"]);
+    let (start, fetched, tip) = (
+        rev(&repo, "main"),
+        rev(&repo, "feature~1"),
+        rev(&repo, "origin/main"),
+    );
+    let short = &fetched[..12];
+    let scenario = moved_scripted(&repo)
+        .naming("origin/main", &tip)
+        .naming("main", &start)
+        .naming("shelved", &start)
+        .naming(short, &fetched);
+    let names = [
+        "origin/main",
+        "main",
+        "shelved",
+        short,
+        tip.as_str(),
+        "nope",
+        UNFETCHED,
+    ];
+    let plant = Scratch::new();
+    let simulator = scenario.install(&plant.0);
+    for name in names {
+        let peeled = format!("{name}^{{commit}}");
+        let call = ["rev-parse", "-q", "--verify", peeled.as_str()];
+        let run = |command: &mut Command| command.arg("-C").arg(&repo).args(call).output();
+        let real = run(&mut real_git()).unwrap();
+        let simulated = run(simulator.apply(&mut Command::new("git"))).unwrap();
+        assert_eq!(reply(&simulated), reply(&real), "git {call:?}");
+    }
+    // A tree names no commit, and a word git would read as an option is not asked of it.
+    let resolved = |git: &YardGit| -> Vec<Option<String>> {
+        (names.into_iter().chain(["HEAD^{tree}", "--all"]))
+            .map(|name| git.commit_of(&repo, name).unwrap())
+            .collect()
+    };
+    let real = resolved(&YardGit::from_command(real_git));
+    assert_eq!(resolved(&simulated(&scenario, &plant.0)), real);
+    let (tip, start, fetched) = (Some(tip.clone()), Some(start), Some(fetched.clone()));
+    let commits = [
+        tip.clone(),
+        start.clone(),
+        start,
+        fetched,
+        tip,
+        None,
+        None,
+        None,
+        None,
+    ];
+    assert_eq!(real, commits);
+}
+
+/// A history in `dir/repo` whose `main` tracks `team/origin/main`, a branch of the remote
+/// `team/origin`, whose name holds a slash as git lets it.
+fn slashed_history(dir: &Scratch) -> PathBuf {
+    let repo = dir.0.join("repo");
+    dir.put("repo/README.md", "start\n");
+    git(&repo, &["init", "--quiet", "-b", "main"]);
+    git(&repo, &["add", "."]);
+    commit(&repo, 1_700_000_000, "start");
+    let url = "https://forge.example/shelf.git";
+    git(&repo, &["remote", "add", "team/origin", url]);
+    git(
+        &repo,
+        &["update-ref", "refs/remotes/team/origin/main", "HEAD"],
+    );
+    let upstream = "--set-upstream-to=team/origin/main";
+    git(&repo, &["branch", "--quiet", upstream, "main"]);
+    repo
+}
+
+#[test]
+fn a_base_that_tracks_a_branch_of_a_remote_whose_name_holds_a_slash_is_read_as_last_fetched() {
+    let repository = Scratch::new();
+    let repo = slashed_history(&repository);
+    let real = YardGit::from_command(real_git).fetched_base(&repo, "main");
+    assert_eq!(real.unwrap(), "refs/remotes/team/origin/main");
+    let scripted = GitScenario::clean_on("main")
+        .with_config("remote.team/origin.url", "https://forge.example/shelf.git")
+        .tracking("main", "team/origin/main");
+    let plant = Scratch::new();
+    let simulated = simulated(&scripted, &plant.0).fetched_base(&repo, "main");
+    assert_eq!(simulated.unwrap(), "refs/remotes/team/origin/main");
+}

@@ -127,6 +127,18 @@ impl GitScenario {
         self
     }
 
+    /// The same repository in which `commit`, checked out or not, such as one a stopped rebase
+    /// replays, changes `files`.
+    #[must_use]
+    pub fn changing(mut self, commit: &str, files: &[&str]) -> Self {
+        let files = files.iter().map(|file| (*file).to_owned()).collect();
+        self.repository_mut()
+            .head
+            .files
+            .insert(commit.to_owned(), files);
+        self
+    }
+
     /// The same repository with `commit`, changing `files`, committed on top of it.
     #[must_use]
     pub fn committed(self, commit: &str, files: &[&str]) -> Self {

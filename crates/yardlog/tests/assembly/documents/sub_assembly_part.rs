@@ -12,7 +12,7 @@ use yardlog::assembly::{Facts, HeldPart, parts};
 use yardlog::record::assembly::{Ending, Pin};
 use yardlog::record::line::GateId;
 
-use super::sub_assembly_start::{main_planned, started_sub};
+use super::sub_assembly_start::{main_planned, recorded_sub, started_sub};
 use crate::assembly::refusals::{refused_sent, says};
 use crate::assembly::{STATE_ROOT, facts, try_write_given, view};
 use crate::common::{at, context, handle, main_agent};
@@ -27,8 +27,8 @@ fn spec_approved() -> GateId {
 
 #[test]
 fn a_view_holding_the_part_at_the_state_root_passes_spec_approved_by_the_main_s_approval() {
-    let main = main_planned();
-    let sub = started_sub(&main);
+    let mut main = main_planned();
+    let sub = recorded_sub(&mut main);
     let accepted = parts::taken(&main, &sub).unwrap().accepted;
     let held = |view: &str| HeldPart {
         view: handle(view),
@@ -76,6 +76,26 @@ fn a_view_holding_the_part_at_the_state_root_passes_spec_approved_by_the_main_s_
     };
     assert_eq!(assembly.pins, [expected]);
     assert_eq!(assembly.pins[0].act.at, at(32));
+}
+
+#[test]
+fn a_sub_assembly_whose_start_its_main_s_task_does_not_record_takes_no_part() {
+    let mut main = main_planned();
+    // Its root names the task, as a start refused by the main's task would have left it.
+    let unrecorded = started_sub(&main);
+    let untasked = |main: &YardLog, sub: &YardLog| {
+        let taken = parts::taken(main, sub);
+        matches!(taken, Err(parts::Untaken::Untasked { .. }))
+            && parts::named_for(main, sub).is_empty()
+    };
+    assert!(untasked(&main, &unrecorded), "the task records no start");
+    let recorded = recorded_sub(&mut main);
+    assert!(parts::taken(&main, &recorded).is_ok());
+    assert!(!parts::named_for(&main, &recorded).is_empty());
+    assert!(
+        untasked(&main, &unrecorded),
+        "the task records the start of another"
+    );
 }
 
 #[test]

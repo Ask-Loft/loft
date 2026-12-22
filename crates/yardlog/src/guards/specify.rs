@@ -1,8 +1,10 @@
 //! The rule that keeps an Assembly's `spec/` to Specify (the Feature "Specify the intent"): an edit
 //! or a commit that changes `spec/` at any other station is refused, naming the station, whatever
-//! the repository's level. While a rebase or a merge is stopped in the tree (the Feature "Follow the
-//! base"), it lets through an edit of files under `spec/` that git holds as unmerged; a commit then
-//! continues the rebase or the merge, which no rule over a commit of `spec/` holds.
+//! the repository's level. While a rebase or a merge that brings the Assembly's base is stopped in
+//! the tree (the Feature "Follow the base"), at any station, it lets through an edit of files under
+//! `spec/` that git holds as unmerged; and a commit that holds under `spec/` only the paths the stop
+//! may bring continues the rebase or the merge, which no rule over a commit of `spec/` holds. A stop
+//! that brings no base lifts nothing.
 
 use super::{Breach, Facts, File, Place, Rule};
 use crate::modes::Mode;
@@ -23,12 +25,12 @@ pub fn past_specify(assembly: Option<&Assembly>) -> Option<&StationId> {
 }
 
 /// The breach of an edit of `files`, which change `spec/`, by an agent in `mode`, where the
-/// Assembly stands past Specify; none where a rebase or a merge is stopped and git holds each of
-/// its files under `spec/` as unmerged.
+/// Assembly stands past Specify; none where a rebase or a merge of its base is stopped and git
+/// holds each of its files under `spec/` as unmerged.
 pub(super) fn edit(mode: Mode, files: &[File], facts: Facts) -> Option<Breach> {
-    let resolving = facts.stopped.is_some_and(|unmerged| {
+    let resolving = facts.stopped.is_some_and(|stop| {
         (files.iter().filter(|file| file.place() == Place::Spec))
-            .all(|file| (file.path.as_ref()).is_some_and(|path| unmerged.contains(path)))
+            .all(|file| (file.path.as_ref()).is_some_and(|path| stop.unmerged.contains(path)))
     });
     if resolving {
         return None;
@@ -36,10 +38,14 @@ pub(super) fn edit(mode: Mode, files: &[File], facts: Facts) -> Option<Breach> {
     outside_specify(mode, facts)
 }
 
-/// Whether a commit continues a rebase or a merge stopped in the tree of an Assembly that stands
-/// past Specify, which no rule over a commit of `spec/` holds.
-pub(super) fn continues(facts: Facts) -> bool {
-    facts.stopped.is_some() && past_specify(facts.assembly).is_some()
+/// Whether a commit whose paths under `spec/` are `spec` continues a rebase or a merge of the base
+/// stopped in an Assembly's tree, at any station: each is a path the stop may bring. No rule over
+/// a commit of `spec/` holds it.
+pub(super) fn continues(spec: &[&str], facts: Facts) -> bool {
+    facts.assembly.is_some()
+        && facts.stopped.is_some_and(|stop| {
+            (spec.iter()).all(|path| stop.continued.iter().any(|carried| carried == path))
+        })
 }
 
 /// The breach of a change of `spec/` by an agent in `mode`, where the Assembly stands past

@@ -12,7 +12,7 @@ use yardlog::record::line::{Line, StationId};
 use yardlog::write::back::{Back, Unreturned, back, back_by_yard};
 use yardlog::write::respond::{self, Refused};
 
-use crate::assembly::documents::sub_assembly_start::{main_planned, started_sub};
+use crate::assembly::documents::sub_assembly_start::{main_planned, recorded_sub, started_sub};
 use crate::assembly::{facts, gated, move_to, rejection, send, try_write_given, view, work};
 use crate::common::{at, context, handle, main_agent, person};
 
@@ -39,8 +39,8 @@ fn at_station(log: &YardLog) -> &str {
 /// A sub-assembly at Build: its view at Specify held its part of its main's approved spec diff,
 /// which passed its gate spec approved by the person's approval of the main's spec diff.
 fn building() -> YardLog {
-    let main = main_planned();
-    let mut sub = started_sub(&main);
+    let mut main = main_planned();
+    let mut sub = recorded_sub(&mut main);
     let held = HeldPart {
         view: handle("view"),
         accepted: parts::taken(&main, &sub).unwrap().accepted,

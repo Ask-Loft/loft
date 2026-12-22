@@ -113,7 +113,8 @@ fn attempt(dir: &Path, args: StartArgs) -> Result<Value, Failure> {
         agent,
         head: commit,
     };
-    let (mut fields, _) = opening::first_write(&branch, || yardlog::write::start::start(&opening))?;
+    let open = || yardlog::write::start::start(&opening).map_err(|why| opening::invalid(&why));
+    let (mut fields, _) = opening::first_write(&branch, open)?;
     wrote(caller.agent(), branch.tree(), at);
     fields["base"] = json!(base);
     Ok(fields)

@@ -1044,6 +1044,16 @@ test('the shipping shows the commit pushed, the pull request, the merge with its
   assert.deepEqual([...shipping.querySelectorAll('.labeled-nodes .label')].map((label) => label.textContent), ['F-9', 'AC-40']);
 });
 
+test("the shipping's pull request whose address is no web address gives its number and links to nothing", () => {
+  const made = delivered();
+  for (const url of ['javascript:alert(document.domain)', ' javascript:alert(1)', 'JAVASCRIPT:alert(1)', 'data:text/html,x', '//forge.example/shelf/pull/12', 'forge.example/shelf/pull/12']) {
+    for (const pull of made.assembly.pulls) pull.url = url;
+    const pull = view(made, 'ship', 'c9').shown.querySelector('.shipping .pull');
+    assert.equal(pull.querySelector('a'), null, url);
+    assert.match(pull.textContent, /^Pull request #12 merged/, url);
+  }
+});
+
 test("a dropped Assembly's Ship record shows whether its pull request was closed", () => {
   const made = delivered();
   const dropped = (pulls, pullClosed) => {

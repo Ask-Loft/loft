@@ -5,14 +5,22 @@
 //! written: no worktree there holding a readable Yard Log, a main that is a sub-assembly or is not
 //! at Build with its plan approved, and a task that is not open, names no sub-assembly of the
 //! split or names one that has started, are each refused. The sub-assembly opens on the main's
-//! base branch, whatever git's reflog or `--default-base` says, under the split's name; then, in a
-//! write of its own under the main's lock, the main's task records the sub-assembly's key and
-//! branch, and stays open.
+//! base branch, whatever git's reflog or `--default-base` says, under the split's name.
+//!
+//! The main's task claims the sub-assembly before its Yard Log is saved, so that a refused start
+//! writes no file in either worktree, however many starts of one task run at once. Under the
+//! sub-assembly's lock, its Yard Log is made with its key; then, in a write of the main's own
+//! under the main's lock, the task records that key and the branch, checked again as the main
+//! then is, and stays open; only then is the sub-assembly's Yard Log saved. A start whose claim
+//! is refused saves nothing. Where the sub-assembly's Yard Log then cannot be saved, the main's
+//! task takes its claim back. The sub-assembly's lock is the one taken first: no write takes a
+//! sub-assembly's lock while it holds its main's.
 
 use serde_json::{Value, json};
+use yardlog::record::keys::BlockKey;
 use yardlog::write::start::Start;
 use yardlog::write::sub_assembly::{self, FromMain, Unsplit};
-use yardlog::{Agent, Time, YardLog};
+use yardlog::{Agent, Time, YardLog, YardLogKey};
 use yardlog_store::Held;
 
 use super::opening::{self, own_base};
@@ -48,15 +56,27 @@ pub(super) fn start(
         agent: agent.clone(),
         head,
     };
-    let (mut fields, key) = opening::first_write(branch, || sub_assembly::start(&opening, &from))?;
-    record(&main_branch, &from, (key, &name), (agent, at)).map_err(|why| {
-        let message = format!(
-            "the sub-assembly started on `{name}` as {key}, and Yard Log of `{}` did not record it \
-             in its task `{}`: {why}",
-            named.branch, from.task
-        );
-        Failure::one(KIND, message)
-    })?;
+    let mut claimed = None;
+    let opened = opening::first_write(branch, || {
+        let made = sub_assembly::start(&opening, &from);
+        let (log, written) = made.map_err(|why| opening::invalid(&why))?;
+        claim(&main_branch, &from, (log.root.key, &name), (agent, at))?;
+        claimed = Some(log.root.key);
+        Ok((log, written))
+    });
+    let (mut fields, _) = match (opened, claimed) {
+        (Ok(opened), _) => opened,
+        (Err(unsaved), Some(key)) => {
+            return Err(released(
+                &main_branch,
+                (from.main.task, key),
+                unsaved,
+                (agent, at),
+            ));
+        }
+        (Err(failure), None) => return Err(failure),
+    };
+    wrote(agent, main_branch.tree(), at);
     fields["base"] = json!(from.base);
     fields["parent"] = json!({
         "key": main.root.key.to_string(),
@@ -89,21 +109,60 @@ fn main_of(branch: &Branch, named: &MainArg) -> Result<(Branch, YardLog), String
 }
 
 /// Records in the main's Yard Log, under its lock, that the sub-assembly its task names started
-/// as the Yard Log `key` on `branch`; or why it did not.
-fn record(
+/// as the Yard Log `key` on `branch`, before that Yard Log is saved: the refusal, where the task
+/// as the main now is takes no start, or the failure, where the main's Yard Log was not written.
+fn claim(
     main: &Branch,
     from: &FromMain,
-    (key, branch): (yardlog::YardLogKey, &str),
+    (key, branch): (YardLogKey, &str),
     (agent, at): (&Agent, Time),
-) -> Result<(), String> {
+) -> Result<(), Unapplied<Value>> {
     let task = from.main.task;
     let applied = main.write_beside("it holds no Yard Log", |log| {
         sub_assembly::record_started(log, task, (key, branch), (agent, at))
             .map_err(Unapplied::Refused)
+    });
+    let applied = applied.map_err(|why| {
+        let message = format!(
+            "Yard Log of `{}` did not record the sub-assembly in its task `{}`, so it did not \
+             start: {why}",
+            main.store.branch(),
+            from.task
+        );
+        Unapplied::Failed(Failure::one(KIND, message))
     })?;
-    applied.map_err(|why: Unsplit| why.to_string())?;
-    wrote(agent, main.tree(), at);
+    applied.map_err(|why: Unsplit| Unapplied::Refused(refusal(&why.to_string())))?;
     Ok(())
+}
+
+/// The failure of a start whose Yard Log was not saved, `unsaved`, once the main's task `task`
+/// took back its claim on the Yard Log `key`, as `agent` at `at`; where it could not, the failure
+/// says so too.
+fn released(
+    main: &Branch,
+    (task, key): (BlockKey, YardLogKey),
+    unsaved: Failure,
+    (agent, at): (&Agent, Time),
+) -> Failure {
+    let applied = main.write_beside("it holds no Yard Log", |log| {
+        sub_assembly::release_started(log, task, key, (agent, at)).ok_or(Unapplied::Refused(()))
+    });
+    match applied {
+        Ok(Ok(_)) => {
+            wrote(agent, main.tree(), at);
+            unsaved
+        }
+        Ok(Err(())) => unsaved,
+        Err(why) => Failure::one(
+            KIND,
+            format!(
+                "the sub-assembly's Yard Log {key} was not saved: {}; and Yard Log of `{}` still \
+                 records it as started in its task: {why}",
+                unsaved.said(),
+                main.store.branch()
+            ),
+        ),
+    }
 }
 
 fn refusal(message: &str) -> Value {
