@@ -11601,12 +11601,6 @@ links:
   - node: 01a145e9-aa7f-769e-a7f5-f21f06bd5ce3
     reviewed: a3bef1f0885c276aea19b1614c02ccaf81f713de8dbdda82499d7c705f67e662
     tests:
-      - file: "crates/loft-cli/src/tree/locate/cache.rs"
-        name: "a_failed_start_leaves_the_rust_file_to_the_caller"
-        body: 20ef119259f3dcbfe39f566abe96535f0b6b92c17b4e6b6176dd256a921f7dc1
-      - file: "crates/loft-cli/src/tree/locate/tests/parallel.rs"
-        name: "a_single_rust_file_is_parsed_only_when_asked_for"
-        body: 1992af2ae75ad825a9e965c49f5175d71fb610dcda78c93f98feb3ff8b2d9037
       - file: "crates/loft-cli/src/tree/locate/tests/parallel.rs"
         name: "a_rust_file_changed_after_parsing_is_located_from_its_new_text"
         body: 176d48e560069bcefc8439653896c465295f82b8cdd2328bddd2bac5a9c62ffe
