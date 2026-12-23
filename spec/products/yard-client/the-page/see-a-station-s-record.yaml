@@ -308,18 +308,42 @@ requirements:
       system: "The page"
       shall: "show in QA's record its proof, its checks, its findings and its issues."
     criteria:
-      - key: 01a2377e-15f0-72f6-894d-85ccc9eff0e0
-        name: "The proof shows the number of the spec diff's criteria that have a passing test, out of the number it adds and changes."
       - key: 01a2a35a-3a50-7625-bc32-41d7dc824e38
         name: "The checks stand first in QA's record, before the proof."
-      - key: 01a2377e-d8d0-7713-8cfb-a40f83a1324d
-        name: "The proof lists each criterion of the spec diff with the tests linked to it."
       - key: 01a2377e-15f0-72f6-894d-85cd27916cdd
         name: "The checks show each check declared at QA with its last run in the last cycle of QA, passed, failed, interrupted or not yet run there, and its earlier runs beneath it."
       - key: 01a2377e-15f0-72f6-894d-85ce816f0330
         name: "The findings show QA's last `findings` view, and the issues show the number closed out of the number raised."
       - key: 01a2377e-d8d0-7713-8cfb-a410e0ae01e3
         name: "Each issue shows what it stands on, the station the person sent it to, and the run, view or commit that closed it."
+  - key: 01a2a369-20ae-71c9-8ef8-d7d51cc26276
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show QA's proof in a fold for each Feature, with what is not proven before what is."
+    criteria:
+      - key: 01a2377e-15f0-72f6-894d-85ccc9eff0e0
+        name: "The proof shows the number of the spec diff's criteria that have a passing test, out of the number it adds and changes."
+      - key: 01a2a369-20ae-71c9-8ef8-d7d68f4ee52a
+        name: "A bar beneath the proof's head shows how many of its criteria are proven, how many have a test and are not proven, and how many have no test, each number given in words beside its color."
+      - key: 01a2a369-20ae-71c9-8ef8-d7d741d00b86
+        name: "The fold of a Feature is headed by the Feature's label and name, the number of its criteria that are proven out of those the proof holds, and a bar of them."
+      - key: 01a2a369-20ae-71c9-8ef8-d7d85b6954d0
+        name: "The fold of a Feature is closed until the person opens it, unless the proof holds one Feature alone."
+      - key: 01a2a369-20ae-71c9-8ef8-d7d92f6fbf8f
+        name: "The Features with a criterion that is not proven stand before the others."
+      - key: 01a2a369-20ae-71c9-8ef8-d7daadd2173e
+        name: "The criteria of a Feature that are not proven stand first in its fold, and those proven beneath them, folded to their number where any is not."
+      - key: 01a2a369-20ae-71c9-8ef8-d7db3c920fa9
+        name: "An icon before each criterion gives whether it is proven, has a test and is not proven, or has no test, in words while the person points at it, and to a screen reader."
+      - key: 01a2a369-20ae-71c9-8ef8-d7dc44d40a52
+        name: "A criterion that is not proven gives the reason beneath its name: no test is linked to it, it is unverified for the reason its link gives, or what each rule reported of its link says."
+      - key: 01a2a369-20ae-71c9-8ef8-d7ddbf2fb09b
+        name: "Where a check declared at QA has not passed in its last cycle, the proof says once, beneath its bar, that no criterion is proven until it does."
+      - key: 01a2377e-d8d0-7713-8cfb-a40f83a1324d
+        name: "The proof lists each criterion of the spec diff, and the tests linked to it open beneath its name, under the files that hold them."
+      - key: 01a2a369-20ae-71c9-8ef8-d7de2552c7d6
+        name: "The names of the proof's Features and criteria are drawn as Markdown rendered by `loft`."
   - key: 01a2377e-15f0-72f6-894d-85cfd5053ba5
     statement:
       form: ubiquitous
