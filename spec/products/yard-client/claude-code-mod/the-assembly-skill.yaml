@@ -300,7 +300,9 @@ requirements:
       shall: "tell the agent to size the work at Order with `yard_assembly`, from its estimate of the work's reach, and to give the intent its size."
     criteria:
       - key: 01a298c6-b80d-72be-b5a4-7a1cc5336084
-        name: "The skill says to estimate from the specification and the code the Features and Requirements the work changes, the parts of the code it touches and the tasks it takes."
+        name: "The skill says to estimate from the specification and the code the Features, Requirements and criteria the work changes, the parts of the code it touches and the tasks it takes."
+      - key: 01a2a224-f1a7-77ee-b72d-4994572d49c9
+        name: "The skill says that a part of the code is the first two segments of a changed file's path, the folder at the top of the tree for a file directly in one, and the top of the tree for a file there, leaving out `spec/` and `.yard/`."
   - key: 01a298d5-86f0-75c5-89ca-82a0e39cf3c3
     statement:
       form: ubiquitous

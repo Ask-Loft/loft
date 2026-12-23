@@ -116,6 +116,42 @@ requirements:
         name: "On a page too narrow for both, each point stands above the nodes that meet it."
       - key: 01a280cd-0241-713d-a3ae-cdcdae3e62aa
         name: "A spec diff with no answer shows no such panel."
+  - key: 01a2a224-f1a9-733f-b5f4-5bed7e747a86
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show in the Impact of the spec diff's card the size the spec diff measures beside the size the intent holds."
+    criteria:
+      - key: 01a2a224-f1a9-733f-b5f4-5beec2f667d1
+        name: "The measure gives the numbers of Features, Requirements and criteria it came from."
+      - key: 01a2a224-f1a9-733f-b5f4-5bf0705aa5c5
+        name: "Where the intent holds no size, the measure stands alone."
+      - key: 01a2a23a-d607-7465-9365-4fda1d52b3fc
+        name: "The Impact of a view recorded without what the change reaches gives the measure too."
+  - key: 01a2a23a-d607-7465-9365-4fdb525452ec
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show in the Impact of a main Assembly's spec diff the size that each of its parts measures."
+    criteria:
+      - key: 01a2a224-f1a9-733f-b5f4-5befdf562672
+        name: "Each sub-assembly stands by its number and its name, with its part's measure beside the size the split gives it."
+      - key: 01a2a23a-d607-7465-9365-4fdc1a811838
+        name: "The main's own part stands after the sub-assemblies, with its measure."
+      - key: 01a2a23a-d607-7465-9365-4fdd99d99745
+        name: "Each part's measure gives the numbers of Features, Requirements and criteria it came from."
+  - key: 01a2a224-f1a9-733f-b5f4-5bf1a458c8cb
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "say in the header of a flagged spec diff's card what its flag calls for."
+    criteria:
+      - key: 01a2a224-f1a9-733f-b5f4-5bf228ed6d38
+        name: "The header of a flagged spec diff with no split says that its measure calls for a split, with the size it measures."
+      - key: 01a2a23a-d607-7465-9365-4fde492a9f86
+        name: "The header of a flagged main Assembly's spec diff says that its split calls for a change, naming each part that measures L or XL with the size it measures."
+      - key: 01a2a224-f1a9-733f-b5f4-5bf33a6363aa
+        name: "The header of a spec diff that is not flagged says nothing of its size."
   - key: 01a23bef-c2ad-71e0-9353-cd48ce3c5cbb
     statement:
       form: ubiquitous

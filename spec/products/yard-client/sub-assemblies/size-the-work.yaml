@@ -4,9 +4,11 @@ name: "Size the work"
 body: |
   A feature of a week or more merges late, into a base that moved under it. Its size, known before any work on a branch, tells whether to split it into sub-assemblies that merge one by one. Every Assembly is sized at Order, from S to XL, and its intent carries the size.
 
-  The size comes first from history: what earlier Assemblies of the same repository, of a like reach, took from their start to their merge. Where fewer than three of them are known, it comes from the work's reach alone: the Features and Requirements it would change, the parts of the code it would touch and the tasks it would take, as the agent estimates them from the specification and the code. Each size has bounds of reach and of days, set by hand for now and open to correction as Assemblies ship; XL is all that lies beyond L. A main Assembly's own figures would count its sub-assemblies twice, so history counts the sub-assemblies alone.
+  The size comes first from history: what earlier Assemblies of the same repository, of a like reach, took from their start to their merge. Where fewer than three of them are known, it comes from the work's reach alone: the Features, Requirements and criteria it would change, the parts of the code it would touch and the tasks it would take, as the agent estimates them from the specification and the code. Criteria are what the tests prove, so they follow the work's size more closely than Requirements alone. Each size has bounds of reach and of days, set by hand for now and open to correction as Assemblies ship; XL is all that lies beyond L. A main Assembly's own figures would count its sub-assemblies twice, so history counts the sub-assemblies alone.
 
-  A part of the code is the first two segments of a changed file's path, such as `crates/loft-cli`, or the first segment of a file that lies at the top, with `spec/` and `.yard/` left out. A repository that ignores `.yard/` holds no shipped Assembly on its base branch, so Yard Client keeps in its home what each Assembly that ships on the machine took.
+  An estimate made before any spec diff exists can miss what the spec diff then holds, and a split agreed before the parts exist can leave one part holding most of the feature. So once Specify writes the spec diff, Yard Client measures it by its own nodes, and measures each part of a main Assembly's spec diff, each sub-assembly's and the main's own, by the nodes of the part. The measure leaves out the parts of the code and the tasks, which no spec diff shows. Where the measure calls for a split the work does not hold, or for a change of the split it holds, the spec diff is flagged, and the person who decides it keeps the work as it is or sends it back to Order. A sub-assembly's own spec diff is neither measured nor flagged: its part was measured in the main's spec diff, which the person decided.
+
+  A part of the code is where a changed file lies: the first two segments of its path where it lies two folders deep or more, such as `crates/loft-cli`; the folder at the top of the tree where it lies directly in one, such as `schemas`; and the top of the tree itself for every file that lies there. `spec/` and `.yard/` hold no part. Files that nearly every change touches, such as a trace file at the top or the schemas of one folder, count once together, not each as a part. A repository that ignores `.yard/` holds no shipped Assembly on its base branch, so Yard Client keeps in its home what each Assembly that ships on the machine took.
 tags:
   - yard-command
   - needs-repository
@@ -19,16 +21,20 @@ requirements:
   - key: 01a298c6-b80d-72be-b5a4-7a7a9f250666
     statement:
       form: event_driven
-      when: "an agent asks for the size of a piece of work, giving the Features, Requirements, parts of the code and tasks it estimates the work reaches"
+      when: "an agent asks for the size of a piece of work, giving the Features, Requirements, criteria, parts of the code and tasks it estimates the work reaches"
       system: "`loft yard assembly size`"
       shall: "give the work's size, S, M, L or XL, with whether it came from history or from the reach, and the figures it came from."
     criteria:
       - key: 01a298c6-b80d-72be-b5a4-7a7b368aee4a
         name: "The bounds are, in Features, Requirements, parts, tasks and days from start to merge, at most 1, 4, 1, 4 and 1 for S, at most 3, 12, 2, 10 and 3 for M, and at most 6, 30, 4, 20 and 7 for L."
+      - key: 01a2a224-f1a9-733f-b5f4-5bd28653a3b6
+        name: "The bounds in criteria are at most 18 for S, 54 for M and 135 for L."
       - key: 01a298c6-b80d-72be-b5a4-7a7cfc337c7a
         name: "Where at least three shipped Assemblies of the repository have, by their reach, the same size as the work's reach gives, the size is the one their median days from start to merge fall in."
+      - key: 01a2a224-f1a9-733f-b5f4-5bd3fbf42d87
+        name: "A shipped Assembly whose record holds no criteria is compared as one whose reach holds none."
       - key: 01a298c6-b80d-72be-b5a4-7a7db6dd4bdd
-        name: "Where fewer than three such Assemblies are known, the size is the smallest whose bounds hold each of the four figures."
+        name: "Where fewer than three such Assemblies are known, the size is the smallest whose bounds hold each of the five figures."
       - key: 01a298c6-b80d-72be-b5a4-7a7e0d153600
         name: "The result names each shipped Assembly it compared, with its name, its reach and its days from start to merge."
       - key: 01a298c6-b80d-72be-b5a4-7a7f36dede1c
@@ -37,6 +43,8 @@ requirements:
         name: "Days from start to merge are the calendar days from the start's Act to the merge, rounded up."
       - key: 01a298c6-b80d-72be-b5a4-7a816f70a52c
         name: "A figure that is not a whole number of 0 or more is refused as a usage error."
+      - key: 01a2a224-f1a9-733f-b5f4-5bd4c72d1925
+        name: "A figure left out is refused as a usage error."
       - key: 01a298c6-b80d-72be-b5a4-7a8278f6ec4c
         name: "The command writes no file."
   - key: 01a298c6-b80d-72be-b5a4-7a83b75294d6
@@ -65,7 +73,7 @@ requirements:
       - key: 01a298c6-b80d-72be-b5a4-7a882da33fc2
         name: "The record holds the Assembly's key, its name, its size, its reach, its days from start to merge, its time at work, its cycles and its tokens."
       - key: 01a298c6-b80d-72be-b5a4-7a898fa5138d
-        name: "The Features and Requirements of the reach are those the Assembly's approved spec diff adds, changes or removes."
+        name: "The Features, Requirements and criteria of the reach are those the Assembly's approved spec diff adds, changes or removes."
       - key: 01a298c6-b80d-72be-b5a4-7a8a51f7127a
         name: "The parts of the reach are those that the commits of its cycles changed."
       - key: 01a298c6-b80d-72be-b5a4-7a8bf702be12
@@ -84,16 +92,100 @@ requirements:
         name: "A read of the Assembly gives its size, where it came from and the reach estimated."
       - key: 01a298c6-b80d-72be-b5a4-7a906730d20c
         name: "An intent written again without a size keeps the size it held."
+      - key: 01a2a224-f1a9-733f-b5f4-5bd5194d52cd
+        name: "A reach that an earlier `loft` recorded without criteria reads without them."
   - key: 01a298c6-b80d-72be-b5a4-7a914ffd5c02
     statement:
       form: unwanted
-      if: "an agent sends an intent with no size, or with a size other than S, M, L or XL"
+      if: "an agent sends an intent with no size, with a size other than S, M, L or XL, or with a reach that leaves out one of its five figures"
       system: "`loft yard write`"
       shall: "refuse the batch and say to size the work with `loft yard assembly size`."
     criteria:
       - key: 01a298c6-b80d-72be-b5a4-7a92694fa3ea
         name: "A size other than the four is refused, naming the four."
+      - key: 01a2a224-f1a9-733f-b5f4-5bd6201768ba
+        name: "A reach that leaves out a figure is refused, naming the figure."
+      - key: 01a2a23a-d607-7465-9365-4fd4137e3b26
+        name: "A size kept from an earlier version of the intent, as one written again without a size keeps it, is not refused for a reach that holds no criteria."
       - key: 01a298c6-b80d-72be-b5a4-7a93086b6113
         name: "A draft of an intent may be written without its size."
       - key: 01a298c6-b80d-72be-b5a4-7a94659e97cb
         name: "No file is changed."
+  - key: 01a2a224-f1a9-733f-b5f4-5bd7ad4e7bb0
+    statement:
+      form: ubiquitous
+      system: "Yard Client"
+      shall: "place each file that an Assembly's commits change in one part of the code, by the folders that hold it."
+    criteria:
+      - key: 01a2a224-f1a9-733f-b5f4-5bd83527c816
+        name: "A file two or more folders deep lies in the part its path's first two segments name, such as `crates/loft-cli`."
+      - key: 01a2a224-f1a9-733f-b5f4-5bd9e989e97d
+        name: "Every file that lies directly in one folder at the top of the tree lies in one part, named by that folder, such as `schemas`."
+      - key: 01a2a224-f1a9-733f-b5f4-5bda1e941005
+        name: "Every file at the top of the tree lies in one part together."
+      - key: 01a2a224-f1a9-733f-b5f4-5bdbe961912d
+        name: "A file under `spec/` or `.yard/` lies in no part."
+  - key: 01a2a224-f1a9-733f-b5f4-5bdc61524f34
+    statement:
+      form: ubiquitous
+      system: "Yard Client"
+      shall: "give for the spec diff of an Assembly that is not a sub-assembly the size its nodes measure: the smallest whose bounds hold the Features, Requirements and criteria it adds, changes or removes, else XL."
+    criteria:
+      - key: 01a2a23a-d607-7465-9365-4fd5177b040e
+        name: "A sub-assembly's spec diff is given no measure."
+      - key: 01a2a224-f1a9-733f-b5f4-5bdd59b7829d
+        name: "Each node the spec diff adds, changes or removes counts once, whatever the change."
+      - key: 01a2a224-f1a9-733f-b5f4-5bdeb3499abc
+        name: "Each Requirement and criterion of a Feature that the spec diff adds or removes counts by its own kind."
+      - key: 01a2a224-f1a9-733f-b5f4-5bdfd16f03f6
+        name: "Decisions, Components, Constraints, Quality Attributes and nodes of every other kind count toward no figure."
+      - key: 01a2a224-f1a9-733f-b5f4-5be0c3051833
+        name: "Each spec diff sent for approval is measured from the `spec-change` view it follows."
+      - key: 01a2a224-f1a9-733f-b5f4-5be122bec5f6
+        name: "A read of the Assembly gives the measure, the numbers of Features, Requirements and criteria it came from, and the size the intent holds."
+  - key: 01a2a224-f1a9-733f-b5f4-5be2c3b9d121
+    statement:
+      form: ubiquitous
+      system: "Yard Client"
+      shall: "give for a main Assembly's spec diff the size that each of its parts measures, from the Features, Requirements and criteria of the part that the spec diff adds, changes or removes."
+    criteria:
+      - key: 01a2a23b-2fa4-75ae-9119-1ae3be56a232
+        name: "The parts measured are the part of each sub-assembly of the split and the main's own part."
+      - key: 01a2a23a-d607-7465-9365-4fd61b813550
+        name: "Each part is taken from the answer of the spec diff as sent, by the rule that gives each sub-assembly its part of the approved spec diff."
+      - key: 01a2a23a-d607-7465-9365-4fd7d8ba273f
+        name: "A node of a part that the spec diff leaves as it is counts toward no figure."
+      - key: 01a2a224-f1a9-733f-b5f4-5be35e2741a3
+        name: "A node in the parts of two sub-assemblies counts in the measure of each."
+      - key: 01a2a224-f1a9-733f-b5f4-5be4371cacd4
+        name: "A read of the main Assembly gives each sub-assembly's measure, with the numbers it came from, beside the size the split gives the sub-assembly."
+      - key: 01a2a23a-d607-7465-9365-4fd898920087
+        name: "A read of the main Assembly gives the measure of the main's own part, with the numbers it came from."
+      - key: 01a2a224-f1a9-733f-b5f4-5be5990aa961
+        name: "A dropped sub-assembly is given no measure."
+  - key: 01a2a224-f1a9-733f-b5f4-5be654b2337d
+    statement:
+      form: unwanted
+      if: "the spec diff of an Assembly that is neither split nor a sub-assembly measures L or XL"
+      system: "Yard Client"
+      shall: "flag the spec diff as calling for a split, with the size it measures."
+    criteria:
+      - key: 01a2a224-f1a9-733f-b5f4-5be7d26bee19
+        name: "The spec diff of an Assembly with no split that measures S or M is not flagged."
+      - key: 01a2a224-f1a9-733f-b5f4-5bebf8d0d7ec
+        name: "A flagged spec diff, flagged for its own measure or for a part's, is sent, approved and rejected as any other."
+      - key: 01a2a224-f1a9-733f-b5f4-5bec64a35724
+        name: "A read of the Assembly gives the flag with the size that raised it."
+  - key: 01a2a225-987c-770e-96a3-cc45da2737cc
+    statement:
+      form: unwanted
+      if: "a part of a main Assembly's spec diff measures L or XL"
+      system: "Yard Client"
+      shall: "flag the main's spec diff as calling for a change of its split, naming each such part with the size it measures."
+    criteria:
+      - key: 01a2a224-f1a9-733f-b5f4-5be8c7f0639a
+        name: "A main Assembly's spec diff that measures L or XL is not flagged while none of its parts measures L or XL."
+      - key: 01a2a23a-d607-7465-9365-4fd922fc343b
+        name: "The flag names a sub-assembly's part by the sub-assembly's number and name, and the main's own part as the main's."
+      - key: 01a2a225-987c-770e-96a3-cc48e3ab2eb2
+        name: "A read of the main Assembly gives the flag with each part that raised it."
