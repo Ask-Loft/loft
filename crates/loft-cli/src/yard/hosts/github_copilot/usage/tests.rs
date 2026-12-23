@@ -1,5 +1,6 @@
 //! What is read of a database that nobody has open is taken only where it is the same once it was read:
-//! each change comes while the query runs, which stands for a runtime that starts just then.
+//! each change comes while the query runs, which stands for a runtime that starts just then. One that a
+//! program writes to is read as it was when its table was looked at.
 
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
@@ -7,7 +8,7 @@ use std::time::Duration;
 
 use rusqlite::Connection;
 
-use super::{STORE, Store};
+use super::{STORE, Store, known};
 
 /// A Copilot home of its own, removed with it, whose database holds one row and is closed.
 struct Home(PathBuf);
@@ -91,4 +92,38 @@ fn a_closed_database_that_is_opened_while_it_is_read_is_not_taken() {
 fn a_closed_database_that_goes_while_it_is_read_is_not_taken() {
     let goes = |path: &Path| fs::rename(path, path.with_extension("old")).unwrap();
     assert_eq!(Home::new().reads(goes), None);
+}
+
+#[test]
+fn a_table_that_changes_once_it_was_looked_at_is_read_as_it_was_then() {
+    let home = Home::new();
+    let table = |model: &str| {
+        format!(
+            "DROP TABLE IF EXISTS assistant_usage_events;
+             CREATE TABLE assistant_usage_events (id INTEGER PRIMARY KEY, session_id, turn_index,
+                agent_id, parent_tool_call_id, created_at, event_id, input_tokens, output_tokens,
+                cache_read_tokens, cache_write_tokens, {model});"
+        )
+    };
+    let writer = Connection::open(home.0.join(STORE)).unwrap();
+    writer.execute_batch("PRAGMA journal_mode = WAL;").unwrap();
+    writer
+        .execute_batch(&table("model TEXT DEFAULT 'one'"))
+        .unwrap();
+    let add = "INSERT INTO assistant_usage_events (session_id) VALUES ('s2');";
+    writer.execute_batch(add).unwrap();
+    let computed = "words TEXT DEFAULT 'SECRET', model TEXT GENERATED ALWAYS AS (words)";
+    let read = |reader: &Connection| {
+        let Some(state) = known(reader)? else {
+            return Ok(None);
+        };
+        writer.execute_batch(&table(computed))?;
+        writer.execute_batch(add)?;
+        let model = "SELECT model FROM main.assistant_usage_events";
+        state.query_row(model, [], |row| row.get(0)).map(Some)
+    };
+    let store = || Store::of(&home.0).unwrap();
+    assert!(store().in_use);
+    assert_eq!(store().read(read), Some(Some("one".to_owned())));
+    assert_eq!(store().read(read), Some(None), "the model is computed now");
 }

@@ -263,6 +263,7 @@ impl Observed {
                 },
             ),
             Kind::Request => Moment::Request {
+                id: None,
                 tools: Some(self.tools.iter().flatten().map(String::as_str).collect()),
                 counters: self.counters().unwrap_or_default(),
                 service: Service {

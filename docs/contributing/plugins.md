@@ -146,8 +146,11 @@ Build's Agents Window leaves out a skill whose frontmatter does not parse.
   `assistant_usage_events` table some runtimes fill. Its layout is no contract of Copilot's:
   `crates/loft-cli/src/yard/hosts/github_copilot/usage.rs` takes what it can't read as no counts and tells no
   one why, so only the contracts in `contract/usage.rs` notice that a newer client changed it. Never read
-  another table or a column with words in it there, never write to it, and fail no hook over it. The tests of
-  `activity/usage/` make their own database, and none may read a person's.
+  another table or a column with words in it there, never write to it, and fail no hook over it. The runtime
+  numbers its turns and tells no hook the number, so `turns.rs` beside it says which turn a request is of, and
+  leaves one out where it could be an interrupted turn's. How long a request took (`duration_ms`) only ever
+  rules one out, a table may lack it, and no contract notices if a client stops keeping it. The tests of `activity/usage/` make their own
+  database, and none may read a person's.
 - The contract of a pinned project uses the settings `loft skill install` writes and local ones that name the
   checkout. None fetches a marketplace from GitHub, so claim nothing about that.
 - The versions are pinned in `plugin/mod.rs` beside the contracts, which take no other build: the first line

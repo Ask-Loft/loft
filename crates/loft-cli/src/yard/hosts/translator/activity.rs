@@ -398,7 +398,7 @@ fn kind(moment: &Moment, agent: &Agent) -> Option<&'static str> {
 
 /// `event` with what `observation` adds to it: a tool call's tool and id and, for a start, what
 /// it `consulted` or, for an end, whether it failed, none for a call the host does not name
-/// whole; a request's tools, tokens and service; the usage reported of a turn as it ends, which its
+/// whole; a request's id, tools, tokens and service; the usage reported of a turn as it ends, which its
 /// requests already count; and the model a subagent's start or a request names.
 fn detailed(
     mut event: Value,
@@ -424,19 +424,19 @@ fn detailed(
             }
         }
         Moment::Request {
+            id,
             tools,
             counters,
             service,
         } => {
-            if let Some(tools) = tools {
-                event["tools"] = json!(tools);
-            }
             for (name, said) in [
-                ("hostVersion", service.host_version),
-                ("provider", service.provider),
+                ("eventId", id.map(|id| json!(id))),
+                ("tools", tools.as_ref().map(|tools| json!(tools))),
+                ("hostVersion", service.host_version.map(|said| json!(said))),
+                ("provider", service.provider.map(|said| json!(said))),
             ] {
                 if let Some(said) = said {
-                    event[name] = json!(said);
+                    event[name] = said;
                 }
             }
             event["tokens"] = observation.scene.provider.tokens(counters);

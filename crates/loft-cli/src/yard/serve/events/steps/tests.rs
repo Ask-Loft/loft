@@ -127,6 +127,94 @@ fn a_task_is_study_until_an_edit_begins_a_step_of_changes_and_a_check_a_step_of_
     assert_eq!(task["work"][1]["total"], 8, "{task}");
 }
 
+/// A request told with no list of its tools.
+fn unlisted() -> Value {
+    let mut request = asking(&[]);
+    request.as_object_mut().unwrap().remove("tools");
+    request
+}
+
+#[test]
+fn a_request_without_a_tool_list_starts_the_step_of_the_work_that_follows_it() {
+    let mut session = Session::new();
+    let request = unlisted();
+    session
+        .at(0, "turn.start", &json!({}))
+        .at(2, "request", &request)
+        .runs((2, 3), "Edit", &json!({ "edits": ["source"] }))
+        .at(5, "request", &request)
+        .runs((5, 6), "Bash", &json!({}))
+        .at(5, "shell", &json!({ "programs": ["cargo"] }))
+        .at(8, "request", &request);
+    assert_eq!(session.kinds(), steps(&[("change", 1), ("check", 2)]));
+}
+
+#[test]
+fn a_turn_that_begins_with_a_tool_gives_each_request_without_a_tool_list_the_work_before_it() {
+    let mut session = Session::new();
+    let request = unlisted();
+    session
+        .at(0, "turn.start", &json!({}))
+        .runs((2, 3), "Read", &json!({}))
+        .at(3, "request", &request)
+        .runs((5, 6), "Edit", &json!({ "edits": ["source"] }))
+        .at(6, "request", &request)
+        .at(8, "shell", &json!({ "programs": ["cargo"] }))
+        .at(9, "request", &request);
+    let kinds = steps(&[("study", 1), ("change", 1), ("check", 1)]);
+    assert_eq!(session.kinds(), kinds);
+}
+
+#[test]
+fn a_turn_that_begins_with_a_request_gives_it_every_tool_until_the_next_is_told_of() {
+    let mut session = Session::new();
+    session
+        .at(0, "turn.start", &json!({}))
+        .at(1, "request", &unlisted())
+        .runs((1, 2), "Read", &json!({}))
+        // Which of the two asked for it nothing says.
+        .at(
+            4,
+            "tool.start",
+            &json!({ "tool": "Edit", "call": "e1", "edits": ["source"] }),
+        )
+        .at(5, "request", &unlisted());
+    assert_eq!(session.kinds(), steps(&[("change", 2)]));
+}
+
+#[test]
+fn work_no_request_was_given_in_its_turn_is_no_later_turn_s_unless_a_request_names_it() {
+    let turns = |request: &Value| {
+        let mut session = Session::new();
+        session
+            .at(0, "turn.start", &json!({}))
+            .runs((2, 3), "Edit", &json!({ "edits": ["source"] }))
+            .at(3, "shell", &json!({ "programs": ["cargo"] }))
+            .at(4, "turn.end", &json!({}))
+            .at(5, "turn.start", &json!({}))
+            .at(6, "request", request);
+        session.kinds()
+    };
+    for request in [unlisted(), asking(&[]), asking(&["Read"])] {
+        assert_eq!(turns(&request), steps(&[("study", 1)]), "{request}");
+    }
+    assert_eq!(turns(&asking(&["Edit"])), steps(&[("change", 1)]));
+    assert_eq!(turns(&asking(&["Bash"])), steps(&[("check", 1)]));
+}
+
+#[test]
+fn a_tool_that_starts_a_turn_is_not_the_work_of_the_last_request_of_the_turn_before() {
+    let mut session = Session::new();
+    session
+        .at(0, "turn.start", &json!({}))
+        .at(1, "request", &unlisted())
+        .at(2, "turn.end", &json!({}))
+        .at(5, "turn.start", &json!({}))
+        .runs((6, 7), "Edit", &json!({ "edits": ["source"] }))
+        .at(8, "request", &unlisted());
+    assert_eq!(session.kinds(), steps(&[("study", 1), ("change", 1)]));
+}
+
 #[test]
 fn a_request_that_neither_edits_nor_checks_belongs_to_the_step_its_agent_is_in() {
     let mut session = Session::new();

@@ -907,12 +907,28 @@ prompt, answer, tool input or result, and opens no transcript.
 it, keeps the counts of each model request in a database, `session-store.db` in Copilot's home, which is
 `COPILOT_HOME` or else `~/.copilot`. Each hook of a turn looks there for the requests the main agent has made
 in it, and the page counts each once, by stage and by model: fresh input, cache reads, cache writes and
-output, which includes reasoning. Loft reads the ids, times, models and counts of those requests, without
-your prompts, the answers or anything else in that file, and changes nothing in it. It leaves out the requests
-of subagents, of earlier turns and from before Yard Client served the session. The tested runtime of Visual
-Studio Code keeps no such file, so the page shows no tokens for its sessions, and never a zero in their place.
+output, which includes reasoning. Loft reads the ids, times, durations, models and counts of those requests,
+without your prompts, the answers or anything else in that file, and changes nothing in it. It leaves out the
+requests of subagents, of earlier turns and from before Yard Client served the session, as far as it can tell.
+The tested runtime of Visual Studio Code keeps no such file, so the page shows no tokens for its sessions, and
+never a zero in their place.
 A count the model's provider didn't give is left out as well. Another version may keep its counts in another
 way, and then has none on the page. The guards and the rest of the activity work the same without them.
+
+Some tokens can be missing, or counted in the next turn, and the page doesn't say so:
+
+- If you interrupt a turn before Copilot's first answer, that answer's counts may still arrive in the next turn.
+  Loft can't always tell whose they are, so the page may show no tokens for the turn after it, or for more than
+  one after several such interruptions.
+- Loft keeps nothing of a session before it serves it. If you interrupt a turn that way just before the prompt
+  that asks for Yard, Loft leaves its late counts out only if Copilot recorded how long the request took and that
+  shows it began before your prompt. Otherwise they may count toward the first served turn, in place of its own.
+- A hook reads the database for at most a tenth of a second and never waits for it to be free. If it runs out of
+  time or finds the database locked, it counts nothing, and the turn's next hook tries again.
+- A hook takes up to 900 requests, and the turn's next hook takes the rest. The turn's last hook has none after
+  it, so what it couldn't read, or found beyond 900, is never counted.
+- At most 1,000 events wait for a page server that doesn't run. Beyond that the oldest are dropped, requests
+  included.
 
 **Declared checks.** A run of a check that the agent's stage declares starts with its permitted `Bash` call, unless
 Loft can't save the session's state: the end of such a run could never be told. It ends

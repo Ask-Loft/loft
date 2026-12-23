@@ -10,8 +10,8 @@ use rusqlite::Connection;
 use serde_json::{Value, json};
 
 use super::super::super::native::{COMMIT, all, moment, refusal, waiting};
-use super::super::super::reply_within;
-use super::store::{Store, TABLE, file, home};
+use super::super::super::{answered, reply_within, run_under};
+use super::store::{Store, TABLE, but_for, file, home};
 use super::{CLI, LIST, begun, requests, sent, spent, stops, tokens, told};
 use crate::common::snapshot::snapshot;
 use crate::common::yard::Yard;
@@ -52,12 +52,6 @@ fn goes_on_without<T>(case: &str, prepare: impl FnOnce(&Path) -> T) {
     assert_eq!(told, whole, "{case}");
     keeps_none_of(&yard, &[SECRET]);
     drop(held);
-}
-
-/// The table's layout with `one` in place of `other`.
-fn but_for(other: &str, one: &str) -> String {
-    assert!(TABLE.contains(other), "{other}");
-    TABLE.replace(other, one)
 }
 
 /// The statement that keeps a request in `table`.
@@ -125,6 +119,63 @@ fn a_store_of_another_layout_changes_nothing_but_the_requests() {
 }
 
 #[test]
+fn a_table_that_computes_a_column_it_is_read_by_tells_of_no_request() {
+    let columns = [
+        ("session_id", "TEXT NOT NULL", "'s2'"),
+        ("turn_index", "INTEGER", "0"),
+        ("agent_id", "TEXT", "NULL"),
+        ("parent_tool_call_id", "TEXT", "NULL"),
+        ("model", "TEXT NOT NULL", "'SECRET'"),
+        ("input_tokens", "INTEGER", "107"),
+        ("output_tokens", "INTEGER", "19"),
+        ("cache_read_tokens", "INTEGER", "33"),
+        ("cache_write_tokens", "INTEGER", "0"),
+        ("created_at", "TEXT", "'2026-01-01T00:00:01.500Z'"),
+        ("event_id", "TEXT", "'01234567-89ab-4def-8123-456789abcdef'"),
+        ("duration_ms", "INTEGER", "500"),
+    ];
+    // Each table gives the same row: `one` of its columns as `kept` has it, the others by default.
+    let table = |one: &str, kept: &dyn Fn(&str, &str, &str) -> String| {
+        let columns = columns.map(|(name, kind, value)| {
+            if name == one {
+                kept(name, kind, value)
+            } else {
+                format!("{name} {kind} DEFAULT {value}")
+            }
+        });
+        format!(
+            "CREATE TABLE assistant_usage_events (id INTEGER PRIMARY KEY, {});
+             INSERT INTO assistant_usage_events DEFAULT VALUES;",
+            columns.join(", ")
+        )
+    };
+    let yard = begun();
+    let looks = |case: &str, schema: &str| {
+        let home = yard.scratch.home().join(case);
+        let store = Store::holding(&home, schema);
+        let hook = sent(&CLI.begins(&yard, "s2", case, LIST), 2, 0);
+        let output = run_under(&yard, &hook, &[("COPILOT_HOME", home.to_str().unwrap())]);
+        assert_eq!(answered(&output), json!({}));
+        drop(store);
+    };
+    for (name, ..) in columns {
+        for how in ["VIRTUAL", "STORED"] {
+            let computed = |name: &str, kind: &str, value: &str| {
+                format!(
+                    "words_{name} DEFAULT {value},
+                     {name} {kind} GENERATED ALWAYS AS (words_{name}) {how}"
+                )
+            };
+            looks(&format!("{name}-{how}"), &table(name, &computed));
+            assert_eq!(tokens(&yard), Vec::<Value>::new(), "{name} {how}");
+        }
+    }
+    keeps_none_of(&yard, &[SECRET]);
+    looks("whole", &table("none", &|_, _, _| String::new()));
+    assert_eq!(tokens(&yard), [spent(74, 33, 0, 19)]);
+}
+
+#[test]
 fn a_store_another_holds_for_itself_is_not_waited_for() {
     for mode in ["WAL", "DELETE"] {
         goes_on_without(mode, |home| {
@@ -177,6 +228,11 @@ fn a_store_that_is_a_link_a_pipe_or_not_the_person_s_to_read_is_not_opened() {
         let database = laid_out(home, TABLE);
         let none = fs::Permissions::from_mode(0o000);
         fs::set_permissions(file(home), none).unwrap();
+        // Whoever may read every file, as root does, reads this one too.
+        if fs::File::open(file(home)).is_ok() {
+            let deletes = "DELETE FROM assistant_usage_events";
+            database.execute(deletes, []).unwrap();
+        }
         database
     });
 }

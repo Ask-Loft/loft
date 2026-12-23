@@ -25,7 +25,7 @@ use crate::yard::serve;
 
 pub use deadline::{left, within};
 pub use fields::{Fields, Result};
-pub use state::{Keeps, Kept, Request};
+pub use state::{Keeps, Kept, Request, request_id};
 
 /// Why a hook whose directory cannot be told is refused.
 pub const UNPLACED: &str = "the hook names no absolute working directory that exists";

@@ -2,15 +2,19 @@
 //! `session-store.db` in Copilot's home: each request of a served turn reaches Yard once, before what it
 //! led to and before the turn ends, and nothing else of that database does.
 
+mod batches;
 mod counts;
+mod recovery;
 mod refused;
 mod scope;
 mod store;
+mod turns;
 
 use serde_json::{Value, json};
 
 use super::super::native::{CLIENTS, Client, all, moment, waiting};
 use super::super::{HOOK, HOST, but, context, log, open};
+use crate::common::Scratch;
 use crate::common::served::{Served, log_of};
 use crate::common::yard::events::tokens as spent;
 use crate::common::yard::{BRANCH, Yard};
@@ -52,6 +56,42 @@ fn begun() -> Yard {
 /// Ends the turn of session `s2` at the second `at`.
 fn stops(yard: &Yard, at: u8) {
     all(yard, &[sent(&CLI.stop(yard, "s2"), at, 0)]);
+}
+
+/// Has a hook of session `s2`'s turn look for its requests at the second `at`.
+fn looks(yard: &Yard, at: u8) {
+    let call = format!("call-{at}");
+    all(yard, &[sent(&CLI.begins(yard, "s2", &call, LIST), at, 0)]);
+}
+
+/// Sends `hook` as from a folder that Yard Client does not serve.
+fn elsewhere(yard: &Yard, hook: &Value) {
+    let outside = Scratch::empty();
+    let outside = json!(outside.0.canonicalize().unwrap());
+    all(yard, &[but(hook, "cwd", outside)]);
+}
+
+/// Has `yard`, whose page server the person stopped, served by one from now on.
+fn serves(yard: &Yard) -> Served {
+    std::fs::remove_file(yard.scratch.home().join(".yard/paused.json")).unwrap();
+    let served = Served::start(yard, &[]);
+    context(yard, &CLI.start(yard, "s2"));
+    served
+}
+
+/// Has session `s2` forget its turns and the requests it told of, as an earlier `loft` never kept them.
+fn forgets(yard: &Yard) {
+    let mut kept = state(yard, HOST, "s2");
+    assert!(kept.as_object_mut().unwrap().remove("usage").is_some());
+    std::fs::write(state_path(yard, HOST, "s2"), kept.to_string()).unwrap();
+}
+
+/// What each request among `events` put out.
+fn outputs(events: &[Value]) -> Vec<i64> {
+    let requests = requests(events).into_iter();
+    requests
+        .map(|request| request["tokens"]["output"].as_i64().unwrap())
+        .collect()
 }
 
 #[test]
@@ -186,9 +226,7 @@ fn a_request_whose_receipt_was_lost_is_posted_again_as_it_was_and_kept_once() {
     store.made(0, &moment(2, 0), [107, 33, 0, 19]);
     all(&yard, &[sent(&CLI.begins(&yard, "s2", "one", LIST), 2, 2)]);
     let kept = state(&yard, HOST, "s2");
-    std::fs::remove_file(yard.scratch.home().join(".yard/paused.json")).unwrap();
-    let _served = Served::start(&yard, &[]);
-    context(&yard, &CLI.start(&yard, "s2"));
+    let _served = serves(&yard);
     let first = log(&yard, "s2");
     assert_eq!(told(&first), ["turn.start", "request", "tool.start one"]);
     let mut lost = state(&yard, HOST, "s2");
@@ -202,31 +240,9 @@ fn a_request_whose_receipt_was_lost_is_posted_again_as_it_was_and_kept_once() {
 }
 
 #[test]
-fn more_requests_than_one_hook_reads_are_all_told_of_by_the_hooks_after_it() {
-    let yard = begun();
-    let store = Store::new(&yard);
-    store.database.execute_batch("BEGIN").unwrap();
-    for output in 1..=600 {
-        store.made(0, &moment(2, 0), [1000, 0, 0, output]);
-    }
-    store.database.execute_batch("COMMIT").unwrap();
-    all(&yard, &[sent(&CLI.begins(&yard, "s2", "one", LIST), 3, 0)]);
-    assert!(tokens(&yard).len() < 600, "one hook read them all");
-    all(
-        &yard,
-        &[sent(&CLI.ran(&yard, "s2", ("one", LIST), &json!({})), 4, 0)],
-    );
-    stops(&yard, 5);
-    let told: Vec<Value> = (1..=600).map(|output| spent(1000, 0, 0, output)).collect();
-    assert_eq!(tokens(&yard), told);
-}
-
-#[test]
 fn a_session_an_earlier_loft_kept_goes_on_with_the_requests_of_its_turn() {
     let yard = begun();
-    let mut before = state(&yard, HOST, "s2");
-    before.as_object_mut().unwrap().remove("usage");
-    std::fs::write(state_path(&yard, HOST, "s2"), before.to_string()).unwrap();
+    forgets(&yard);
     Store::new(&yard).made(0, &moment(2, 0), [107, 33, 0, 19]);
     stops(&yard, 3);
     assert_eq!(tokens(&yard), [spent(74, 33, 0, 19)]);

@@ -235,6 +235,8 @@ pub enum Moment<'a> {
     /// A model request ended, asking for the tools it names, where the host says, with the tokens the
     /// host reported and what it says of how the request was served.
     Request {
+        /// The id of its event, where the provider gives one, by which it counts once.
+        id: Option<&'a str>,
         tools: Option<Vec<&'a str>>,
         counters: Counters,
         service: Service<'a>,

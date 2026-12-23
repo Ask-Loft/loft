@@ -33530,7 +33530,7 @@ links:
         body: b2f342ad39e3d30476553c3055c6f8ae9fe878f0aa1599053d8ca053fc6168f6
       - file: "crates/loft-cli/tests/yard/github_copilot/wire.rs"
         name: "the_provider_reaches_a_tree_and_yard_log_only_through_the_yard_translator"
-        body: 841abc7b157885c7c53d2e45a778c5cedc0d4b56a8f40cad3cc70c1be631b38e
+        body: fa55a090cee9f91d5f9c5151913ba22ab9fd22a82055863bb5c9f9301b610d40
   - node: 01a29e97-3379-7093-8417-d0ca190480f2
     reviewed: b05020ba5253e30334a8298803d2f95b393b195c292d8f7713e54c056df886e2
     tests:
@@ -34034,7 +34034,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/github_copilot/wire.rs"
         name: "the_provider_asks_the_runtime_s_database_for_one_table_and_no_words_and_writes_none"
-        body: d40072e4eb3ab8898ee25474891dceeb0d155a5be53edf42d313a53bcf7af713
+        body: f88de17485a8641a4cbbb61e1761af1ccf4e680defa44e5e8cf07d8fa656da25
       - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/scope.rs"
         name: "only_the_home_the_runtime_names_or_else_the_person_s_own_is_read"
         body: a70b659a80ad1d60f3b75d019b3af7260896212f8c7c569d0575d10cfdf8c107
@@ -34047,6 +34047,12 @@ links:
       - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/mod.rs"
         name: "each_request_of_a_turn_is_told_of_once_before_the_call_it_asked_for_and_before_the_turn_ends"
         body: 860ff5a6a3527fbe0a86ea21d7235f40f21653f5e5cf225fd270ddca303796f9
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/refused.rs"
+        name: "a_table_that_computes_a_column_it_is_read_by_tells_of_no_request"
+        body: 3ef8acd2284336c77050234aae7a5b913d5469e2f85a998389c300eee17509f4
+      - file: "crates/loft-cli/src/yard/hosts/github_copilot/usage/tests.rs"
+        name: "a_table_that_changes_once_it_was_looked_at_is_read_as_it_was_then"
+        body: fac8dc100c048f0e14297c30b851b89a98c9c6c9ee438be42c27a9d44d45c059
   - node: 01a2a072-239d-7023-8883-8985e4256cc3
     reviewed: 5d2bc7fa88bab69c087ce096133dca439597f12b4dd2aa7dc03aa95fbff1f9b2
     tests:
@@ -34058,10 +34064,37 @@ links:
         body: b1fe87a839cd624a52ff61e46e2c747357f75b49272fc6f7797b6e245b6d35ab
       - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/scope.rs"
         name: "a_prompt_yard_client_did_not_serve_brings_no_requests_to_the_turn_before_it"
-        body: 736107b7e279b7bc73ab911ca13a184cca7aa30d710214e41606a48e20554401
+        body: 9d431f72b9babbc2fcdf671888208f0a83208e8af2b4683a6f1c3bbb5c307b90
       - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/scope.rs"
         name: "a_session_that_asks_for_yard_is_told_of_its_requests_from_then_on_alone"
         body: cfd047bc12231b19287c3208fc142e00ad817da1e4649dae2c2e9ae85ef05f75
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/turns.rs"
+        name: "the_late_first_request_of_an_interrupted_turn_is_not_the_next_turn_s_which_has_its_own_once_it_comes"
+        body: 529e063efb1e89835c150be5b0a8a30097875117cad7fd9e2c68765c1f579f4c
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/turns.rs"
+        name: "a_turn_whose_prompt_yard_client_did_not_serve_may_be_the_interrupted_one"
+        body: e8c254b8da884e39f399581da1fa3a5568144e37f1e061b0fbff0420c5d60101
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/turns.rs"
+        name: "a_prompt_that_gives_no_time_may_have_begun_the_interrupted_turn"
+        body: 658026bbfdd6160db7a7d39b8436d9eab102ffc306d779819fe5e7a5ff3dbe6e
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/turns.rs"
+        name: "a_prompt_not_served_that_gives_no_time_brings_no_requests_to_the_turn_before_it"
+        body: 1e78bf456618e6b0f35531104a6271f868469c75a2c8071009433ed8a2cf108a
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/turns.rs"
+        name: "requests_kept_only_once_their_turn_had_ended_are_not_the_next_turn_s"
+        body: 39f6cd864ff46fa914cd315cf2815aa873d6562ab5f04088e1da67b32c5ec42f
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/turns.rs"
+        name: "a_request_that_began_before_the_first_prompt_served_is_not_its_turn_s_which_has_its_own"
+        body: 0b9bd8220a94ecbd17f7da9edcf88932cdc65bc7599e5784ffa7dc59e0981510
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/turns.rs"
+        name: "only_a_whole_time_a_request_took_tells_that_it_began_before_its_turn_s_prompt"
+        body: 7e0a6d539793527f39ed3f44b48f914c8bd8baf0068f240b0d0125c6b521e9d6
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/turns.rs"
+        name: "a_turn_whose_known_request_is_followed_by_an_earlier_one_adds_only_its_own"
+        body: 973ef9968867ab77e4fcf6acc0e2f99cbb7bb85f61c1fd88ff6509b689dbbd1d
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/turns.rs"
+        name: "a_subagent_at_work_since_before_the_prompt_hides_none_of_its_turn_s_requests"
+        body: 77946f6bae5b6212e34910ebaaf7817c81ab67b25db82f6bbc8c139c76b67182
   - node: 01a2a072-239d-7023-8883-8986ba26fd2d
     reviewed: 91def381b64e3327680f2c9de865666455d79b4a12be394ea2c8cd3a085c7790
     tests:
@@ -34074,6 +34107,30 @@ links:
       - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/scope.rs"
         name: "a_hook_tells_of_no_request_made_after_it_which_a_later_one_tells_of"
         body: e09f61c76c56de427d95ee626fe8bdd188b0cb63a5213fdf32b13e2e55bc8b1a
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/turns.rs"
+        name: "a_turn_that_may_be_the_interrupted_one_adds_nothing_and_the_turn_after_its_end_is_told_of"
+        body: 8cfa3eadf6949f999f465c860664be38bb57390cf68e0fefb4099da2607b034d
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/turns.rs"
+        name: "as_many_turns_as_were_interrupted_are_seen_before_the_latest_is_told"
+        body: 9b802178ecaa27850bee1d59abd72a5f66d49110633553d7ffe7a8090fa51501
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/turns.rs"
+        name: "more_turns_than_prompts_were_heard_tell_of_none"
+        body: 279587d695299765ceb0e4a00318914a86454d668f1642aafa3e9645ec73c1f9
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/turns.rs"
+        name: "a_session_that_ended_leaves_no_request_to_come_of_the_turn_it_interrupted"
+        body: 304e0c65d4786d24c4effa9f12ed8723c09797aa5d14325a85413c3610a7f708
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/batches.rs"
+        name: "a_second_turn_is_seen_behind_however_many_requests_of_the_first_and_none_is_told_of"
+        body: 0501fa24b3312edcd0b4f940197ef3ea7f9d460988643c53ebb90664cbe7ec64
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/batches.rs"
+        name: "rows_that_tell_of_no_request_hide_none_after_them"
+        body: 48fd8238c5f911aaf40def6053b3ab72ee29f0ac8c0e0a0346516b3886c7c677
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/turns.rs"
+        name: "a_turn_that_began_before_yard_client_served_is_none_of_those_an_interrupted_one_is_told_from"
+        body: c687727c85ee563de2cae759a279ee92c784ba595718431a10a3bc9629b1c923
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/turns.rs"
+        name: "as_many_turns_as_prompts_tell_of_none_where_the_last_began_before_the_latest_prompt"
+        body: 15a218d59f64f02c0c86ecdbad64da314d1202683cc1031a853ec293a285af22
   - node: 01a2a072-239d-7023-8883-898799fb4e02
     reviewed: 46e24230d84af63cd434412829583a76cd8d2c65270d23c37687c4092a75e60e
     tests:
@@ -34088,7 +34145,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/counts.rs"
         name: "a_count_the_runtime_leaves_out_is_left_out_and_so_is_the_fresh_input_it_would_have_told_of"
-        body: dd08a8445ae6d165e805f5b16a47ad5bb986ecf45fedc0c02a73cdfcb5770977
+        body: 0857f0f3f93d27e5ab1c783c0e3495da4424fea71827bb6a8b59e2931af210fb
       - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/counts.rs"
         name: "a_request_with_a_count_that_cannot_be_one_adds_nothing"
         body: 28c3cdbd707f07069b0d07f2a92b91ddf8ba5e255f51f7c7a615eab00f453796
@@ -34109,13 +34166,31 @@ links:
         body: 6fb484beaa1dd7e737925b41633346b0239e3bd6fd972ca4db42b7e459f30b88
       - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/mod.rs"
         name: "a_request_whose_receipt_was_lost_is_posted_again_as_it_was_and_kept_once"
-        body: a8653486c042449f466a063f07ccab5f05a95c1b41ccb810d07954e2e2505093
-      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/mod.rs"
-        name: "more_requests_than_one_hook_reads_are_all_told_of_by_the_hooks_after_it"
-        body: 818e57ddc7f7fc697efeba3ecee381402da5cdf563c4e0bd10bc9c89caaea1ae
+        body: a16360b2f306e6e0e6242143a4aa07e1054a2c5e66d28bbc7c0e78e0562a8bb9
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/batches.rs"
+        name: "more_requests_than_one_hook_takes_in_are_all_told_of_by_the_hooks_after_it"
+        body: 7338f9592e1c41bd91f869489687635fad2322ceae0daf12fb6b46467411f2a5
       - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/mod.rs"
         name: "a_session_an_earlier_loft_kept_goes_on_with_the_requests_of_its_turn"
-        body: f3a6000ef71b23a73949f364ac391d606c06c71368fc1256bc1cd5c6db84e933
+        body: 9fcc088e59a6c8b54397fff47b42b154ea5a66d3779a6da85b0b2a7ea0a9afe5
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/batches.rs"
+        name: "one_id_names_one_request_whether_its_letters_are_small_or_capitals"
+        body: aeb43e5df657e1e4092e594a8d8ce34c08a9242538d4bc85a36954c7a7f00f38
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/recovery.rs"
+        name: "a_session_that_forgot_which_requests_it_told_of_has_each_counted_once"
+        body: d2a82875ffb3666d526e4af8ffeae234f4b0689217d27f980f6c9ffc3ca474c5
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/recovery.rs"
+        name: "a_request_s_event_goes_by_one_id_that_is_its_session_s_alone_and_does_not_give_the_runtime_s"
+        body: abbf101eacf7cee7a330f5ed051c224f1343aead4938b3d83ef482759fc5fed5
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/recovery.rs"
+        name: "a_database_begun_anew_has_the_requests_of_the_turns_after_it_counted"
+        body: a979826d822613f742d338896c36ea00f237dad689082bd86f945e77167c6bfd
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/recovery.rs"
+        name: "a_database_that_holds_the_same_requests_in_other_rows_has_none_counted_again"
+        body: cf346939e0cdeee05e0148ec59459ca65204425bb0dec44fdcc8c2a40abafbbc
+      - file: "crates/loft-cli/src/yard/hosts/github_copilot/state.rs"
+        name: "a_hook_that_looked_before_another_told_the_turn_does_not_tell_it_otherwise"
+        body: bca2c18a8db9ec675a5ef493706ffd1645c6aad3eca6ea31887c2a72cf3c5973
   - node: 01a2a072-239d-7023-8883-898af5f06e7d
     reviewed: 14c2a12eacd6221e5b9e221a437820fa0b77345ced363a8a2ea8a8178473997e
     tests:
@@ -34130,13 +34205,19 @@ links:
         body: 37c83ceebc6238af683db6e1c7266ecd839f7cd8d9f76bf08edccf82d4f1f57d
       - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/scope.rs"
         name: "a_call_made_outside_the_trees_that_use_loft_leaves_its_turn_the_requests_that_follow"
-        body: b4790611e8a584f447227ac685077840a5f47d06e51640e2e87c621a2e3b9867
+        body: c9991e5c196b756275f7a1a910e34ead4352699a27b2691c407e3458fa544729
       - file: "crates/loft-cli/tests/yard/github_copilot/plugin/contract/usage.rs"
         name: "the_real_cli_has_each_model_request_counted_once_before_the_call_it_asked_for"
         body: 8fedaa21b7507dd6cfd888695f4c3e5c48378059131ecf222769021e5ee74cee
       - file: "crates/loft-cli/tests/yard/github_copilot/plugin/desktop_contract.rs"
         name: "the_real_cli_under_the_app_s_sdk_has_each_model_request_counted_once_before_the_call_it_asked_for"
         body: 47a6e03331e81e95c96ed2b1c9705f281a57f2fcdaa66ad5b944c11ffb4b5c0e
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/batches.rs"
+        name: "every_request_a_turn_s_end_finds_is_told_of_however_many_no_hook_told_of_before"
+        body: 23f592cfe2d5434899fb94e63291c77cd4d4d700ac3f35639761dbcba2744304
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/batches.rs"
+        name: "a_long_session_s_new_requests_are_found_in_time"
+        body: 6cb458eb9fd49415339356e54dac4dfabba33556da362bcae5152035b2ad745e
   - node: 01a2a072-239d-7023-8883-898b1137a12f
     reviewed: d1a71ec70ae299034cd2fc719b828f5bff793f6880f27cb325759678c7bd5807
     tests:
@@ -34169,7 +34250,7 @@ links:
         body: 65818107c1c0e4ca4e75c50a6f819f903b1b07f349a98b7c33f48518f4577e05
       - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/refused.rs"
         name: "a_store_that_is_a_link_a_pipe_or_not_the_person_s_to_read_is_not_opened"
-        body: 912f8c317067d27c4a47636d74d816b25568d1cd681d45b3b5dcf15ccf8c7029
+        body: fa368d55a0629ad73cf41f4c3dc3c510c081f2b1468f08e3a783cf0444c7f70f
       - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/refused.rs"
         name: "a_row_the_runtime_has_yet_to_commit_is_told_of_once_it_is"
         body: 229a6c0440679b8cac7fc11dd3b11d759de1fb947736fafb6030ac1f2eaea678
@@ -34179,6 +34260,9 @@ links:
       - file: "crates/loft-cli/tests/yard/github_copilot/plugin/contract/usage.rs"
         name: "the_real_bundled_runtime_keeps_no_counts_and_has_none_made_up"
         body: 7832f5b207e769e9685345b50d7a2fbae96c89719b96a575cfd504355329ca77
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/turns.rs"
+        name: "a_store_that_keeps_no_time_a_request_took_goes_by_when_it_was_kept"
+        body: 16333315137e01edd8a0ce3ca26fad15054e5561371f733d2a68f49c6c04aed7
   - node: 01a2a072-239d-7023-8883-898c821a3ef1
     reviewed: cd3cd8733a7de6ebd0b8379b4f1f42fd0d7a46733ac4fc2893bf3c6edde6c7a3
     tests:
@@ -46794,6 +46878,21 @@ links:
       - file: "crates/loft-cli/src/yard/serve/events/steps/tests.rs"
         name: "a_task_is_study_until_an_edit_begins_a_step_of_changes_and_a_check_a_step_of_checks"
         body: 91edb9e7741dbd5b4a567714f820530418ff441b6a8e284bb1926ba5a068992f
+      - file: "crates/loft-cli/src/yard/serve/events/steps/tests.rs"
+        name: "a_request_without_a_tool_list_starts_the_step_of_the_work_that_follows_it"
+        body: 2be634b409f4aac9cfc696b4131810616991fab1b1a4c3e20d9512bc717870d7
+      - file: "crates/loft-cli/src/yard/serve/events/steps/tests.rs"
+        name: "a_turn_that_begins_with_a_tool_gives_each_request_without_a_tool_list_the_work_before_it"
+        body: 6b7ebaa171d5807c2852caac7588b028703b8d020a8f414434cf893c46d787e8
+      - file: "crates/loft-cli/src/yard/serve/events/steps/tests.rs"
+        name: "a_turn_that_begins_with_a_request_gives_it_every_tool_until_the_next_is_told_of"
+        body: d703bcdfdc3c317c87bdd175b6bddcad536b4334db42958216953eefe3183ba6
+      - file: "crates/loft-cli/src/yard/serve/events/steps/tests.rs"
+        name: "work_no_request_was_given_in_its_turn_is_no_later_turn_s_unless_a_request_names_it"
+        body: 1ef40854d1bb4405c27e869f22199a95b0f98db7bf27908578019a9baff6978d
+      - file: "crates/loft-cli/src/yard/serve/events/steps/tests.rs"
+        name: "a_tool_that_starts_a_turn_is_not_the_work_of_the_last_request_of_the_turn_before"
+        body: f591cb5331ea64b7becfad20f2a01068462a947c0975529feeb30c98a99adcc7
   - node: 01a27844-0bbd-71d0-ac13-34b0be3e7d47
     reviewed: b4fea8fc9e76ff57f9621d1be243e8ef69f63df7f039276c893d94f8aedc31df
     tests:

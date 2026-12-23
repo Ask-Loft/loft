@@ -58,8 +58,13 @@ fn a_count_the_runtime_leaves_out_is_left_out_and_so_is_the_fresh_input_it_would
         [count(107), none(), none(), count(19)],
         [count(107), count(33), count(0), none()],
         [none(), count(33), count(0), count(19)],
+        // The cache's count is one by itself.
+        [none(), count(33), none(), none()],
+        [none(), none(), count(20), none()],
+        [none(), count(33), count(0), none()],
         // A model that reports no usage leaves a row with no more than a zero in it.
         [none(), none(), count(0), none()],
+        [none(), count(0), count(0), none()],
         [none(), none(), none(), none()],
     ]);
     let whole = [
@@ -68,6 +73,9 @@ fn a_count_the_runtime_leaves_out_is_left_out_and_so_is_the_fresh_input_it_would
         json!({"output": 19}),
         json!({"input": 74, "cacheRead": 33, "cacheWrite": 0}),
         json!({"cacheRead": 33, "cacheWrite": 0, "output": 19}),
+        json!({"cacheRead": 33}),
+        json!({"cacheWrite": 20}),
+        json!({"cacheRead": 33, "cacheWrite": 0}),
     ];
     assert_eq!(told, whole);
 }

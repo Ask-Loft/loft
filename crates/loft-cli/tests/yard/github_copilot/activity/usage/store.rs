@@ -28,6 +28,12 @@ pub const TABLE: &str = "
     );
     CREATE INDEX of_session ON assistant_usage_events(session_id, id);";
 
+/// The table's layout with `one` in place of `other`.
+pub fn but_for(other: &str, one: &str) -> String {
+    assert!(TABLE.contains(other), "{other}");
+    TABLE.replace(other, one)
+}
+
 /// The index by which a session holds an event's id once.
 const ONCE: &str = "CREATE UNIQUE INDEX once ON assistant_usage_events(session_id, event_id);";
 
@@ -40,6 +46,9 @@ const OTHERS: &str = "
 
 /// The model of a request, unless a test names another.
 pub const MODEL: &str = "fixture-model";
+
+/// An id the runtime gives a request, whose letters may be written small or as capitals.
+pub const ID: &str = "abcdef01-89ab-4def-8123-456789abcdef";
 
 /// The database, held open to be written as the runtime holds it while it works.
 pub struct Store {

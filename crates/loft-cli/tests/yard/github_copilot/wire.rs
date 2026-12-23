@@ -1,7 +1,7 @@
 //! What the command takes from the Copilot runtime and prints for it: the objects both clients send,
 //! the native and the versioned reply, and the inputs that are no hook of the runtime.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Value, json};
 
@@ -174,7 +174,9 @@ fn the_provider_reaches_a_tree_and_yard_log_only_through_the_yard_translator() {
     own.remove("usage/tests.rs").unwrap();
     let names: Vec<&String> = own.keys().collect();
     // A new file is to be held to this too.
-    let known = ["call.rs", "hook.rs", "mod.rs", "state.rs", "usage.rs"];
+    let known = [
+        "call.rs", "hook.rs", "mod.rs", "state.rs", "turns.rs", "usage.rs",
+    ];
     assert_eq!(names, known);
     let text = own.into_values().collect::<Vec<_>>().concat();
     for part in text.split("crate::yard::").skip(1) {
@@ -207,13 +209,18 @@ fn the_provider_reaches_a_tree_and_yard_log_only_through_the_yard_translator() {
 #[test]
 fn the_provider_asks_the_runtime_s_database_for_one_table_and_no_words_and_writes_none() {
     let asks = &sources("github_copilot")["usage.rs"];
-    let tables = asks.split("FROM main.").skip(1);
-    let tables: Vec<&str> = tables
-        .map(|from| from.split(|end: char| end.is_whitespace()).next().unwrap())
+    let tables = asks.split("FROM ").skip(1);
+    let tables: BTreeSet<&str> = tables
+        .map(|from| from.split([' ', '\n', '(']).next().unwrap())
         .collect();
-    let known = |table: &&str| ["sqlite_schema", "assistant_usage_events"].contains(table);
-    assert!(tables.len() > 1 && tables.iter().all(known), "{tables:?}");
-    assert_eq!(asks.matches("FROM ").count(), tables.len());
+    // `timed` stands for rows of the one table, by the names of their columns.
+    let known = [
+        "main.assistant_usage_events",
+        "main.sqlite_schema",
+        "pragma_table_xinfo",
+        "timed",
+    ];
+    assert_eq!(tables, BTreeSet::from(known));
     for other in [
         "SELECT *",
         "user_message",

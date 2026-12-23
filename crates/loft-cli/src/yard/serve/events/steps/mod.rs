@@ -4,10 +4,8 @@
 //! rebuilds the session. Each model request made for a task is kept as a [`Turn`] with what it
 //! did: the tools it called, whether one edited a file and the checks it ran. `told` then joins
 //! each agent's turns into steps as a page asks for them.
-//!
-//! A host tells of a tool call's start and of a shell command's programs just before or just
-//! after the request that asked for them, so each is matched with the tools a request names.
 
+mod pace;
 mod told;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -17,6 +15,7 @@ use yardlog::session::usage::Counts;
 
 use crate::yard::home_json::strings;
 use crate::yard::session::event::{Event, Who};
+use pace::{Kept, Pace};
 
 pub use told::{Asked, Told};
 
@@ -69,14 +68,6 @@ const CHECKERS: &[&str] = &[
 
 /// The `loft` subcommands that check the specification.
 const LOFT_CHECKS: &[&str] = &["check", "verify"];
-
-/// The tools that hold a request until the person answers.
-const WAITING: &[&str] = &["AskUserQuestion", "ExitPlanMode", "request_user_input"];
-
-/// Whether the tool named `tool` waits for the person.
-fn waits(tool: &str) -> bool {
-    WAITING.contains(&tool) || tool.ends_with("yard_wait")
-}
 
 /// The program `program` runs, where it is one that checks: a path's last part.
 fn checker(program: &str) -> Option<&str> {
@@ -142,38 +133,11 @@ struct Turn {
     did: Did,
 }
 
-/// Where a turn is kept: its task and its place among that task's.
-type Kept = (String, usize);
-
-/// What an agent's next events are matched with.
-#[derive(Debug, Default)]
-struct Pace {
-    /// Its last request, where it was made for a task.
-    last: Option<Kept>,
-    /// The tools its last request named whose start has not come.
-    asked: Vec<String>,
-    /// The shell commands its last request asked for whose programs have not come.
-    shells: usize,
-    /// The calls that started before the request that asked for them, by their tools.
-    early: Vec<(String, Did)>,
-    /// The programs told before the request that asked for their command.
-    early_shells: Vec<Did>,
-    /// The calls under way that wait for the person, by their ids.
-    waiting: BTreeSet<String>,
-    /// Since when the agent works on what comes next.
-    free: Option<Time>,
-}
-
 /// The turns a session's agents made for each task, by the task's key, and where each agent is.
 #[derive(Debug, Default)]
 pub struct Steps {
     turns: BTreeMap<String, Vec<Turn>>,
     paces: HashMap<Who, Pace>,
-}
-
-/// The name of the tool a shell command is called through.
-fn is_shell(tool: &str) -> bool {
-    matches!(tool, "Bash" | "shell" | "exec_command" | "local_shell")
 }
 
 impl Steps {
@@ -182,11 +146,11 @@ impl Steps {
         match event.kind.as_str() {
             "turn.start" | "subagent.start" => {
                 let pace = self.paces.entry(event.who.clone()).or_default();
-                pace.free = Some(event.at);
+                pace.begins(event.at);
             }
             "turn.end" => {
                 if let Some(pace) = self.paces.get_mut(&event.who) {
-                    pace.free = None;
+                    pace.ends();
                 }
             }
             "subagent.end" => {
@@ -206,89 +170,57 @@ impl Steps {
         self.turns.get(task).map_or(&[], Vec::as_slice)
     }
 
-    /// Adds `did` to the turn kept at `at`, where it was made for a task.
-    fn add(&mut self, at: Option<&Kept>, did: Did) {
-        if let Some(turn) = at.and_then(|(task, place)| self.turns.get_mut(task)?.get_mut(*place)) {
+    /// The turn kept at `place`.
+    fn turn(&mut self, (task, place): &Kept) -> Option<&mut Turn> {
+        self.turns.get_mut(task)?.get_mut(*place)
+    }
+
+    /// Adds what a tool did to the turn whose request asked for it, where one is `given`.
+    fn add(&mut self, given: Option<(Kept, Did)>) {
+        if let Some((place, did)) = given
+            && let Some(turn) = self.turn(&place)
+        {
             turn.did.add(did);
         }
     }
 
     fn started(&mut self, event: &Event) {
         let tool = event.posted["tool"].as_str().unwrap_or_default();
-        let did = Did::started(event);
         let pace = self.paces.entry(event.who.clone()).or_default();
-        if let (true, Some(call)) = (waits(tool), event.call()) {
-            pace.waiting.insert(call.to_owned());
-        }
-        if let Some(place) = pace.asked.iter().position(|asked| asked == tool) {
-            pace.asked.swap_remove(place);
-            let last = pace.last.clone();
-            self.add(last.as_ref(), did);
-        } else {
-            pace.early.push((tool.to_owned(), did));
-        }
+        let given = pace.starts(tool, event.call(), Did::started(event));
+        self.add(given);
     }
 
     fn ran(&mut self, event: &Event) {
-        let did = Did::ran(event);
         let pace = self.paces.entry(event.who.clone()).or_default();
-        if pace.shells > 0 {
-            pace.shells -= 1;
-            let last = pace.last.clone();
-            self.add(last.as_ref(), did);
-        } else {
-            pace.early_shells.push(did);
-        }
+        let given = pace.runs(Did::ran(event));
+        self.add(given);
     }
 
     fn ended(&mut self, event: &Event) {
-        let Some(pace) = self.paces.get_mut(&event.who) else {
-            return;
-        };
-        pace.free = Some(event.at);
-        if event.call().is_some_and(|call| pace.waiting.remove(call)) {
-            return;
-        }
-        let last = pace.last.clone();
-        let turn = last.and_then(|(task, place)| self.turns.get_mut(&task)?.get_mut(place));
-        if let Some(turn) = turn {
+        let pace = self.paces.get_mut(&event.who);
+        let last = pace.and_then(|pace| pace.ended(event.call(), event.at));
+        if let Some(turn) = last.and_then(|last| self.turn(&last)) {
             turn.until = turn.until.max(event.at);
         }
     }
 
     fn requested(&mut self, event: &Event, task: Option<&str>) {
         let tools = strings(&event.posted["tools"]);
+        let unlisted = event.posted.get("tools").is_none();
+        let own = task.map(|task| (task.to_owned(), self.made_for(task).len()));
         let pace = self.paces.entry(event.who.clone()).or_default();
-        let mut did = Did::default();
-        let mut asked = tools.clone();
-        for (tool, early) in std::mem::take(&mut pace.early) {
-            if let Some(place) = asked.iter().position(|each| *each == tool) {
-                asked.swap_remove(place);
-            }
-            did.add(early);
-        }
-        let told = std::mem::take(&mut pace.early_shells);
-        pace.shells =
-            (tools.iter().filter(|tool| is_shell(tool)).count()).saturating_sub(told.len());
-        for early in told {
-            did.add(early);
-        }
-        pace.asked = asked;
-        let from = pace.free.unwrap_or(event.at).min(event.at);
-        pace.free = Some(event.at);
-        pace.last = task.map(|task| {
-            let turns = self.turns.entry(task.to_owned()).or_default();
-            turns.push(Turn {
-                who: event.who.clone(),
-                from,
-                at: event.at,
-                until: event.at,
-                tokens: event.tokens().unwrap_or_else(Counts::unreported),
-                compaction: false,
-                tools,
-                did,
-            });
-            (task.to_owned(), turns.len() - 1)
+        let (from, did) = pace.requested((event.at, own), &tools, unlisted);
+        let Some(task) = task else { return };
+        self.turns.entry(task.to_owned()).or_default().push(Turn {
+            who: event.who.clone(),
+            from,
+            at: event.at,
+            until: event.at,
+            tokens: event.tokens().unwrap_or_else(Counts::unreported),
+            compaction: false,
+            tools,
+            did,
         });
     }
 

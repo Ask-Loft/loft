@@ -7,8 +7,7 @@ use serde_json::{Value, json};
 use super::super::super::native::{CLIENTS, all, moment, waiting};
 use super::super::super::{answered, but, reply, run_under};
 use super::store::{MODEL, Store, TABLE, home, text};
-use super::{CLI, LIST, begun, requests, sent, spent, stops, tokens, told};
-use crate::common::Scratch;
+use super::{CLI, LIST, begun, elsewhere, requests, sent, spent, stops, tokens, told};
 use crate::common::yard::Yard;
 use crate::yard::agents::on_request::on_request;
 use crate::yard::grok_build::{SECRET, keeps_none_of, open};
@@ -19,7 +18,7 @@ fn counted() -> Value {
 }
 
 /// The turns the requests that wait are told of in, with what each put out.
-fn turns(yard: &Yard) -> Vec<(Value, Value)> {
+pub fn turns(yard: &Yard) -> Vec<(Value, Value)> {
     let waiting = waiting(yard);
     let requests = requests(&waiting).into_iter();
     requests
@@ -28,7 +27,7 @@ fn turns(yard: &Yard) -> Vec<(Value, Value)> {
 }
 
 /// The request that put out `output`, in the turn the prompt at the second `at` began.
-fn turn(at: u8, output: u8) -> (Value, Value) {
+pub fn turn(at: u8, output: u8) -> (Value, Value) {
     (json!(moment(at, 0)), json!(output))
 }
 
@@ -161,10 +160,7 @@ fn an_interrupted_turn_s_requests_are_told_of_in_it_as_the_next_prompt_or_the_se
 fn a_prompt_yard_client_did_not_serve_brings_no_requests_to_the_turn_before_it() {
     let yard = begun();
     let store = Store::new(&yard);
-    let outside = Scratch::empty();
-    let outside = json!(outside.0.canonicalize().unwrap());
-    let elsewhere = but(&CLI.prompt(&yard, "s2", 2, "Go on"), "cwd", outside);
-    all(&yard, &[elsewhere]);
+    elsewhere(&yard, &CLI.prompt(&yard, "s2", 2, "Go on"));
     store.made(1, &moment(3, 0), [100, 0, 0, 1]);
     // The agent came back to the tree that uses Loft.
     all(&yard, &[sent(&CLI.begins(&yard, "s2", "one", LIST), 4, 0)]);
@@ -188,10 +184,8 @@ fn a_prompt_yard_client_did_not_serve_brings_no_requests_to_the_turn_before_it()
 fn a_call_made_outside_the_trees_that_use_loft_leaves_its_turn_the_requests_that_follow() {
     let yard = begun();
     let store = Store::new(&yard);
-    let outside = Scratch::empty();
-    let outside = json!(outside.0.canonicalize().unwrap());
     let begins = CLI.begins(&yard, "s2", "one", LIST);
-    all(&yard, &[sent(&but(&begins, "cwd", outside), 2, 0)]);
+    elsewhere(&yard, &sent(&begins, 2, 0));
     store.made(0, &moment(3, 0), [107, 33, 0, 19]);
     stops(&yard, 4);
     assert_eq!(tokens(&yard), [counted()]);

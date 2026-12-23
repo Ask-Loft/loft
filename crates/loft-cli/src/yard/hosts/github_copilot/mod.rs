@@ -23,6 +23,7 @@
 mod call;
 mod hook;
 mod state;
+mod turns;
 mod usage;
 
 use serde_json::{Value, json};
@@ -102,8 +103,9 @@ pub fn answer(native: &Fields, port: u16) -> Result<Value> {
         Acts::On(_) => {}
         Acts::Waits(_) if starts => return Ok(context(&native::waiting())),
         _ => {
-            if prompts && session.read().wants().is_some() {
-                session.update(false, deadline(), State::leaves);
+            if prompts && session.read().is_known() {
+                let leaves = |state: &mut State| state.prompted(hook.at, false);
+                session.update(false, deadline(), leaves);
             }
             return Ok(json!({}));
         }
@@ -119,11 +121,13 @@ pub fn answer(native: &Fields, port: u16) -> Result<Value> {
     // The runtime's database is read under no lock of the session's. What another hook takes in
     // meanwhile is left out as the rows are kept, and what is not kept is there for the next hook.
     let wanted = seen.wants().zip(hook.at);
-    let made = wanted.map(|(wanted, at)| (usage::read(hook.session, &wanted, at), wanted.since));
+    let made = wanted.map(|(wanted, at)| (usage::read(hook.session, &wanted, at), wanted));
+    let event = hook.report.event;
     let first = |state: &mut State| {
-        if let Some((rows, since)) = made {
-            state.take(&scene, &since, rows);
+        if let Some((found, wanted)) = made {
+            state.take(&scene, &wanted, found);
         }
+        state.moved(event, hook.at);
     };
     let taken = session.record(hook.report, &scene, seen, first, until);
     let refused = session.finish(taken, &scene, until, port)?;
