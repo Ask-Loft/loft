@@ -2,8 +2,8 @@
 //! agent's turns, each subagent's run, each stretch of each agent's plan mode and spec mode, as
 //! the mode machine (`yardlog::modes`) gives them, and each shell command that runs `loft`, with
 //! when it started and when it ended. Of a session whose main agent is a T3 delegate it names the
-//! launcher, and keeps each turn with the stage it worked for. The page server keeps it in `activity/<session id>.yaml` in
-//! Yard Log's folder.
+//! launcher, and keeps each turn with the stage it worked for. The page server keeps it in
+//! `activity/<session id>.yaml` in Yard Log's folder.
 
 use std::collections::BTreeMap;
 
@@ -196,9 +196,10 @@ impl Activity {
             return false;
         };
         turn.unlinked = false;
-        if turn.stage.is_none() {
-            turn.stage = stage.map(ToOwned::to_owned);
+        if turn.stage.is_some() {
+            return false;
         }
+        turn.stage = stage.map(ToOwned::to_owned);
         turn.stage.is_some()
     }
 

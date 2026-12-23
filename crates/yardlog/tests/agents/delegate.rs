@@ -279,3 +279,17 @@ fn the_calls_of_a_t3_delegate_are_summed_under_its_role_and_never_under_the_main
     let apart = [("Explore", 4), ("delegate", 1), ("main", 1), ("review", 2)];
     assert_eq!(reads, apart);
 }
+
+#[test]
+fn a_subagent_of_a_session_that_is_no_delegate_s_has_no_stage_from_its_main_agent_s_task() {
+    let mut log = launched();
+    let assigned = json!([{
+        "id": "read", "kind": "task", "stage": "review", "title": "read", "state": "active",
+        "assignee": {"host": "claude-code", "session": "worker"}
+    }]);
+    write(&mut log, &assigned, &context(&Agent::main("worker"), 2));
+    let main = Agent::main("worker");
+    assert_eq!(working(&log, &main), Some(key(&log, "review")));
+    let sub = Agent::sub("worker", "a1", "Explore");
+    assert_eq!(working(&log, &sub), None);
+}

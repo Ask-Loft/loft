@@ -39690,6 +39690,9 @@ links:
       - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
         name: "an_end_whose_workspace_was_renamed_since_ends_the_caller_and_settles_the_work_elsewhere"
         body: 0d14759b52c673c6a7a0bee6b560df65d9c6e8f0840ada81c23d001a30eac516
+      - file: "crates/loft-cli/tests/yard/agents/delegates/placed.rs"
+        name: "a_task_a_delegate_holds_in_its_launcher_s_worktree_opens_again_as_its_session_ends"
+        body: 0c4fde3f0392388bac702cb81505f1e1e247fd85be5ef313a31dbdd57ac9f664
   - node: 01a18475-9e95-77ed-8ed1-562dbc7e6ba4
     reviewed: caa4274c2d9e23d73153fb7ecba5670dfa77556cd0ff11c722216e8360ed28bf
     tests:
@@ -39849,6 +39852,9 @@ links:
       - file: "crates/yardlog/tests/agents/delegate.rs"
         name: "a_delegate_s_subagent_works_in_the_launcher_s_stage_where_neither_has_one"
         body: 43e9c85d07db70b28eb9262c5ad3920d55b688def76a24055bc8c701290bbbb3
+      - file: "crates/yardlog/tests/agents/delegate.rs"
+        name: "a_subagent_of_a_session_that_is_no_delegate_s_has_no_stage_from_its_main_agent_s_task"
+        body: 2dc64cac3c7a4272fc4692a1698e802cf4874d495b7248e2d940d34e690c5d7b
   - node: 01a2a09d-95db-7348-8ff0-c8e1fe0b2776
     reviewed: 3ca229ef7d442a3029fb04d7994bd344b5346457284b247fe8900612e01d60f9
     tests:

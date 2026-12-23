@@ -9,6 +9,8 @@ use crate::common::served::Served;
 use crate::common::yard::events::{dir, event, merged, open, post, posted_log, tokens};
 use crate::common::yard::{Yard, block, document};
 use crate::yard::codex::{event as codex_event, hook as codex_hook, plan_update};
+use crate::yard::grok_build::native::Client;
+use crate::yard::grok_build::stopped;
 
 const THERE: &str = r#"[{"id": "there", "kind": "stage", "title": "There", "status": "active"}]"#;
 const OWN: &str = r#"[{"id": "own", "kind": "stage", "title": "Own", "status": "active"}]"#;
@@ -188,4 +190,42 @@ fn the_briefing_of_a_delegate_names_its_launcher_s_working_stage() {
     let told = brief();
     assert!(!alone.contains("working stage is `there`"), "{alone}");
     assert!(told.contains("`there`") && told != alone, "{told}");
+}
+
+#[test]
+fn a_task_a_delegate_holds_in_its_launcher_s_worktree_opens_again_as_its_session_ends() {
+    for client in [Client::Window, Client::Terminal] {
+        let yard = Yard::new();
+        let there = Scratch::empty();
+        yard.write("s0", OWN, &[]);
+        stopped(&yard);
+        yard.write("s1", THERE, &["--tree", &top(&there)]);
+        let host = Host::Grok(client);
+        host.begins(&yard, "child", "Read it.");
+        linked(
+            &yard,
+            (host, "child"),
+            &Host::Claude.main("s1"),
+            &dir(&yard),
+        );
+        let task = json!([{"id": "read", "kind": "task", "stage": "there", "title": "Read",
+            "state": "active", "assignee": host.main("child")}]);
+        yard.write("s1", &task.to_string(), &["--tree", &top(&there)]);
+        host.hears(&yard, &client.session_end(&yard, "child"));
+        let read = yard.read("s1", &["--tree", &top(&there)]);
+        let state = &block(&read, "read")["version"]["body"]["state"];
+        assert_eq!(state, "open", "{client:?}");
+    }
+}
+
+#[test]
+fn a_damaged_record_of_a_worktree_a_session_wrote_in_leads_no_agent_there() {
+    let yard = Yard::new();
+    let there = Scratch::empty();
+    yard.write("s1", THERE, &["--tree", &top(&there)]);
+    let read = || yard.read("s1", &[])["tree"].clone();
+    assert_eq!(read(), top(&there).as_str());
+    let kept = yard.scratch.home().join(".yard/session-trees.json");
+    std::fs::write(kept, json!({"s1": {top(&there): 5}}).to_string()).unwrap();
+    assert_eq!(read(), dir(&yard).as_str());
 }

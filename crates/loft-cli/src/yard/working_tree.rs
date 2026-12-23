@@ -1,9 +1,9 @@
 //! An agent's working tree (the Feature "Follow the work into another worktree"): the worktree
 //! whose Yard Log holds the agent's working stage, among the worktrees its session wrote Yard
-//! Log in, and for a T3 delegate, its launcher's session, else the agent's own directory. Each write of an agent records its worktree in
-//! `~/.yard/session-trees.json`, under the first session of its chain, with the time of the
-//! write and its place in the order of the machine's writes, which says which was last where
-//! two fall in one second.
+//! Log in, and for a T3 delegate, its launcher's session, else the agent's own directory. Each
+//! write of an agent records its worktree in `~/.yard/session-trees.json`, under the first session
+//! of its chain, with the time of the write and its place in the order of the machine's writes,
+//! which says which was last where two fall in one second.
 
 use std::path::{Path, PathBuf};
 
@@ -151,6 +151,7 @@ fn open(tree: &Path, writers: &Value, identity: &Identity) -> Option<Written> {
     if log.is_closed() {
         return None;
     }
+    writers.as_object()?;
     Some(Written {
         tree: top,
         log: *log,
@@ -251,6 +252,12 @@ fn reach(home: &Home, agent: &Agent, dir: &Path) -> Result<(Vec<Written>, usize)
         dir = from;
     }
     Ok((trees, followed))
+}
+
+/// The worktrees whose Yard Log may hold a task of `agent`, in `dir`: those its session wrote in,
+/// and for a T3 delegate, those its launchers' sessions did.
+pub fn searched(home: &Home, agent: &Agent, dir: &Path) -> Result<Vec<Written>, Failure> {
+    reach(home, agent, dir).map(|(trees, _)| trees)
 }
 
 /// The agent's working tree: the worktree its session wrote in whose Yard Log holds its working
