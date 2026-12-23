@@ -11,10 +11,14 @@ requirements:
       form: ubiquitous
       system: "A `task` block of an Assembly"
       shall: "hold, in `serves`, the spec nodes it serves, by their keys."
-    body: "A task of Build that names no node maps its work, and the tokens with it, onto nothing. A task of another station, such as a step that the project's delivery asks for, may serve none."
+    body: "A task of Build that names no node maps its work, and the tokens with it, onto nothing. A task of another station, such as a step that the project's delivery asks for, may serve none. So may a task of the type `review` at Build: a review reads the whole change, so a list of nodes would say nothing that the plan's tasks do not say."
     criteria:
       - key: 01a278f2-4c35-7293-b39e-09af29a506e0
-        name: "A new task of a stage of Build that names no node is refused, naming the task."
+        name: "A new task of a stage of Build, of another type than `review`, that names no node is refused, naming the task."
+      - key: 01a2a441-4935-7002-aaa0-9393a976a1cb
+        name: "A task of the type `review` is written with no node, at any station."
+      - key: 01a2a441-4935-7002-aaa0-93942616eb6b
+        name: "A task of a stage of Build that names no node is refused where a write changes its type from `review` to another."
       - key: 01a278f2-4c35-7293-b39e-09b0b402a980
         name: "A task of a stage of another station may name no node."
       - key: 01a278f2-4c35-7293-b39e-09b1d3bbe6c2

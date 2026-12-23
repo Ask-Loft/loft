@@ -173,6 +173,8 @@ requirements:
         name: "The skill says to review with the skills, subagents and rules that bear on the project: those the session offers, those of the agent's configuration folder, `CLAUDE_CONFIG_DIR` or `~/.claude` where it is unset, and those the repository and its settings hold."
       - key: 01a27439-f153-762e-8648-554891528811
         name: "The skill says to run the `code-review` skill on the branch's changes where none of them reviews the change."
+      - key: 01a2a441-4935-7002-aaa0-93950c1f3967
+        name: "The skill says to record each review as a task of the type `review`, which names no spec node, assigned to the agent that makes the review."
       - key: 01a27439-f153-762e-8648-55493ea20827
         name: "The skill says to fix each finding of the review and keep it with its fix in the stage's note of issues, and to record a finding the agent judges wrong as a decision it takes alone, with its reason."
   - key: 01a23bef-c2ac-7592-a205-ee99f84cb559

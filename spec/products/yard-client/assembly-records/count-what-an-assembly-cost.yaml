@@ -16,12 +16,17 @@ requirements:
       form: event_driven
       when: "the page server counts a request of an agent whose working stage lies in an Assembly's Yard Log"
       system: "the page server"
-      shall: "also count the request toward the Assembly's cycle, toward the task its agent has active, and toward the open round of the gate of the cycle's station."
+      shall: "also count the request toward the Assembly's cycle, toward the task it was made for, and toward the open round of the gate of the cycle's station."
+    body: "A request was made for the task its event names, where that task is assigned to its agent, and else for the task its agent has active. An outside run's requests are recorded once the run has ended, often after its task is done, so only the name says which task they were made for."
     criteria:
       - key: 01a23be9-04b6-7011-83c3-f78a5999bc0f
         name: "The totals file holds the four counts by cycle, by the cycle's key."
       - key: 01a23be9-04b6-7011-83c3-f78b69cf6174
-        name: "The totals file holds the four counts by task, by the task's key, and of the requests made with no task active under no task."
+        name: "The totals file holds the four counts by task, by the task's key, and of the requests made for no task under no task."
+      - key: 01a2a441-4935-7002-aaa0-9391bb504966
+        name: "A request whose event names a task assigned to its agent counts toward that task, though the task is done."
+      - key: 01a2a441-4935-7002-aaa0-9392d4e7f1a5
+        name: "A request whose event names a task that is not assigned to its agent counts toward the task its agent has active."
       - key: 01a23be9-04b6-7011-83c3-f78c662c3105
         name: "A gate's round stays open until the agent sends a version of its block, which closes the round as that version's."
       - key: 01a23be9-04b6-7011-83c3-f78d12e11282
