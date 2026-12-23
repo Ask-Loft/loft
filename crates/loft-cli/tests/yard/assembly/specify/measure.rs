@@ -7,6 +7,8 @@
 
 use serde_json::{Value, json};
 
+use super::SHARE;
+use super::flag::{REMOVE_A_BOOK_FILE, grown};
 use super::parts::{main_building, main_specifying, spec_diff};
 use super::sub_assembly::{at_once, main_planned, read, share_it, sub_started, viewed, write_in};
 use crate::common::yard::Yard;
@@ -80,6 +82,41 @@ fn a_main_s_parts_are_measured_from_the_answer_of_the_approval_that_follows_its_
     let mut whole = criteria(2);
     whole["intentSize"] = json!("L");
     assert_eq!(measure(&yard), whole);
+}
+
+#[test]
+fn a_main_s_parts_are_never_measured_from_a_rejected_answer_against_a_view_it_did_not_follow() {
+    let yard = main_specifying();
+    share_it(&yard.scratch);
+    at_once(&yard.scratch);
+    let sent = yard.write("s1", &spec_diff("view"), &["--send"]);
+    assert_eq!(sent["outcome"], "written", "{sent}");
+    let followed = measure(&yard)["parts"].clone();
+    let mut own = criteria(0);
+    own["main"] = json!(true);
+    assert_eq!(followed[2], own, "{followed}");
+    let answers = json!([{"block": "spec", "verdict": "rejected", "reason": "Say more."}]);
+    let answered = yard.answer("s1", &answers.to_string());
+    assert_eq!(answered["outcome"], "answered", "{answered}");
+    // A later view placed between the view and the rejected approval, so that the approval stands
+    // after it: Share a list's criterion as it was, and a criterion added to Remove a book, which
+    // the rejected answer names under no aim.
+    yard.scratch.edit(
+        SHARE,
+        "An edit made through the link is refused, and the link says so.",
+        "An edit made through the link is refused.",
+    );
+    grown(&yard, REMOVE_A_BOOK_FILE, 0x300, 1);
+    let mut placed = viewed("again");
+    placed[0]["after"] = json!("view");
+    let again = yard.write("s1", &placed.to_string(), &[]);
+    assert_eq!(again["outcome"], "written", "{again}");
+    let measured = measure(&yard);
+    let parts = measured.get("parts");
+    assert!(
+        parts.is_none() || parts == Some(&followed),
+        "the parts of a rejected answer against a view it did not follow: {measured}"
+    );
 }
 
 #[test]

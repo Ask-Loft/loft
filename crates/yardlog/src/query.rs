@@ -5,7 +5,7 @@
 
 use crate::actor::act::{Act, Actor, Agent, Time};
 use crate::actor::lineage::Lineage;
-use crate::log::{Block, Happened, Response, Submission, YardLog, order};
+use crate::log::{Block, Happened, Response, Submission, Version, YardLog, order};
 use crate::record::body::{Body, Recorded, Status, TaskState, View};
 use crate::record::keys::{BlockKey, Key, SubmissionKey};
 
@@ -126,6 +126,34 @@ pub fn spec_view(log: &YardLog, approval: BlockKey) -> Option<(&Block, &Recorded
             Body::Loft(loft) if loft.view == View::SpecChange => Some((block, &loft.recorded)),
             _ => None,
         })
+}
+
+/// The `spec-change` view that the version `version` of the block `approval` followed when it was
+/// written, as the write rule held it to the view placed right before it, with the one version
+/// that view keeps: the `loft` block of that view placed last before `approval` in its stage among
+/// those recorded by then, in the same batch or before it. A view placed before `approval` since
+/// is not the one it followed, though [`spec_view`], which reads the stage as it now stands, gives
+/// it.
+#[must_use]
+pub fn followed_view<'a>(
+    log: &'a YardLog,
+    approval: &Block,
+    version: &Version,
+) -> Option<(&'a Block, &'a Version)> {
+    let (file, _) = log.block(approval.key)?;
+    let place = file
+        .blocks
+        .iter()
+        .position(|block| block.key == approval.key)?;
+    let by = order(&version.act, version.key.key());
+    file.blocks[..place].iter().rev().find_map(|block| {
+        let view = block.current();
+        let recorded = view.act == version.act || order(&view.act, view.key.key()) < by;
+        match &view.body {
+            Body::Loft(loft) if recorded && loft.view == View::SpecChange => Some((block, view)),
+            _ => None,
+        }
+    })
 }
 
 /// The send of the latest submission that holds `block`.

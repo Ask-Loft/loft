@@ -109,7 +109,7 @@ fn reasoned(things: &[Reasoned]) -> Vec<Value> {
 pub(super) fn of(log: &YardLog, sent: Option<(&Block, &Version)>) -> Option<Value> {
     let (block, version) = sent?;
     let answer = answer(version)?;
-    let mut fields = json!({ "beyond": beyond(log, block, answer) });
+    let mut fields = json!({ "beyond": beyond(log, (block, version), answer) });
     if let Some((intent, agreed)) = gates::intent_at(log, version) {
         fields["intent"] =
             json!({ "block": intent.key.to_string(), "version": agreed.key.to_string() });
@@ -120,7 +120,7 @@ pub(super) fn of(log: &YardLog, sent: Option<(&Block, &Version)>) -> Option<Valu
 /// The keys of the nodes beyond the intent of the spec diff of `log`.
 pub fn beyond_the_intent(log: &YardLog) -> Vec<Key> {
     let found = sent(log).and_then(|(block, version)| {
-        let report = report(log, block)?;
+        let report = report(log, block, version)?;
         Some(answered::beyond(log, answer(version)?, report))
     });
     (found.into_iter().flatten())
@@ -137,28 +137,28 @@ pub fn answer_names(log: &YardLog) -> BTreeSet<Key> {
     .collect()
 }
 
-/// The version of the spec diff's `approval`, `sent` as [`sent`] gives it, where it follows the
-/// `spec-change` view `view`.
+/// The version of the spec diff's `approval`, `sent` as [`sent`] gives it, where it followed the
+/// `spec-change` view `view` when it was written ([`query::followed_view`]); never where it
+/// followed another view, though a view placed before it since stands between them.
 pub(super) fn following<'a>(
     log: &YardLog,
     sent: Option<(&Block, &'a Version)>,
     view: &Block,
 ) -> Option<&'a Version> {
     let (block, version) = sent?;
-    let (followed, _) = query::spec_view(log, block.key)?;
+    let (followed, _) = query::followed_view(log, block, version)?;
     (followed.key == view.key).then_some(version)
 }
 
-/// The `spec-change` view the `approval` serving spec approved follows and its version, while
-/// that approval waits on the person.
+/// The `spec-change` view the `approval` serving spec approved followed when it was written, and
+/// the one version it keeps, while that approval waits on the person.
 pub(super) fn waiting_view(log: &YardLog) -> Option<(&Block, &Version)> {
-    let (block, _) = sent(log)?;
+    let (block, version) = sent(log)?;
     let waiting =
         query::open_holder(log, block.key).is_some() && query::counted(log, block).is_none();
-    let (view, _) = waiting
-        .then(|| query::spec_view(log, block.key))
-        .flatten()?;
-    Some((view, view.current()))
+    waiting
+        .then(|| query::followed_view(log, block, version))
+        .flatten()
 }
 
 /// The `approval` that serves spec approved and its version: the one the person approved, while
@@ -183,14 +183,15 @@ fn answer(version: &Version) -> Option<&Answer> {
     }
 }
 
-/// The report of the `spec-change` view the block `approval` follows.
-fn report<'a>(log: &'a YardLog, approval: &Block) -> Option<&'a Datum> {
-    let (view, _) = query::spec_view(log, approval.key)?;
-    loft(view.current()).map(|loft| &loft.report)
+/// The report of the `spec-change` view that the version `version` of the block `approval`
+/// followed when it was written.
+fn report<'a>(log: &'a YardLog, approval: &Block, version: &Version) -> Option<&'a Datum> {
+    let (_, view) = query::followed_view(log, approval, version)?;
+    loft(view).map(|loft| &loft.report)
 }
 
-fn beyond(log: &YardLog, approval: &Block, answer: &Answer) -> Value {
-    let Some(report) = report(log, approval) else {
+fn beyond(log: &YardLog, (approval, version): (&Block, &Version), answer: &Answer) -> Value {
+    let Some(report) = report(log, approval, version) else {
         return json!([]);
     };
     let entries: Vec<Value> = lists(&Value::from(report)).into_iter().flatten().collect();

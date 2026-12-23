@@ -37293,6 +37293,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/flag.rs"
         name: "a_main_sent_back_to_order_is_never_flagged_as_calling_for_a_split_and_keeps_its_parts"
         body: 91de68e10a2a9d40026f36b936d06b53e1b70e0771de0af31ae8816712e93990
+      - file: "crates/loft-cli/tests/yard/assembly/specify/measure.rs"
+        name: "a_main_s_parts_are_never_measured_from_a_rejected_answer_against_a_view_it_did_not_follow"
+        body: 2b7c9442d0c20477003692afb3f78b0074f8d041545de0f28976d392dd75c5e1
   - node: 01a2a23a-d607-7465-9365-4fd7d8ba273f
     reviewed: 6f253d0ece59c2b3f3b3f4b7e0759d95f29fb22ce60a5dab5a3f63bea469e0fa
     tests:

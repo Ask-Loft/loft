@@ -13,10 +13,10 @@ use crate::yard::assembly::{answering, approve, assembly, gate_states, specified
 
 /// The Feature Remove a book, which neither aim of [`main_specifying`]'s intent names.
 const REMOVE_A_BOOK: &str = "00000000-0000-4000-8000-00000000001f";
-const REMOVE_A_BOOK_FILE: &str = "products/reading-list/shelf/remove-a-book.yaml";
+pub(super) const REMOVE_A_BOOK_FILE: &str = "products/reading-list/shelf/remove-a-book.yaml";
 
 /// Adds `count` criteria to the last Requirement of the Feature in `file`, keyed from `from` on.
-fn grown(yard: &Yard, file: &str, from: usize, count: usize) {
+pub(super) fn grown(yard: &Yard, file: &str, from: usize, count: usize) {
     let criteria: Vec<String> = (from..from + count)
         .map(|at| {
             let key = format!("00000000-0000-4000-8000-{at:012x}");
