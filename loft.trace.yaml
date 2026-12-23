@@ -48029,7 +48029,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/serve/events/tests.rs"
         name: "a_session_whose_requests_no_yard_log_kept_yet_stays_however_many_others_are_heard_of"
-        body: a348d4cc1dd484dbf52502ed3d18f6203d7f4386533ff3b498974ad48b0f514d
+        body: 3fd6fdbe0e5340e4500b51e84c1750d99b7b3c5ffc1319c975988edeab597bd4
   - node: 01a26574-dc02-7532-b4d2-b9a1062f9666
     reviewed: d596b3f992e7ba1ac585b8b6b5091dd8cbbcc8926f5e3afbbc5bb20efbe16549
     tests:
