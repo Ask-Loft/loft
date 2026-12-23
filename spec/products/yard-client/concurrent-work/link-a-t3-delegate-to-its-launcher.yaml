@@ -46,6 +46,7 @@ requirements:
       when: "a session's first prompt from an agent holds the task of a kept launch"
       system: "the Yard adapter"
       shall: "link the session's main agent, as a T3 delegate, to the launcher of that launch."
+    body: "Yard Client keeps no record of the prompts of a session in which it waits, or of one in a working tree that does not use Loft, so there it cannot tell the first prompt from a later one. In such a session a later prompt that holds the task of a kept launch links the session as its first prompt would."
     criteria:
       - key: 01a2a096-72bc-753d-aa7f-e1d3c81ceb52
         name: "A Claude Code session is linked."
@@ -68,7 +69,7 @@ requirements:
       - key: 01a2a09d-95db-7348-8ff0-c8e80f2c3b2e
         name: "A first prompt with no sender line links nothing, unless the task it holds opens with a command, before which T3 Code writes no such line."
       - key: 01a2a096-72bc-753d-aa7f-e1db893eda72
-        name: "A task that a later prompt of a session holds links nothing."
+        name: "In a session that Yard Client serves, a task that a later prompt holds links nothing."
       - key: 01a2a096-72bc-753d-aa7f-e1dc2ba415e8
         name: "The link stays through every later prompt of the session, whoever sends it."
       - key: 01a2a096-72bc-753d-aa7f-e1dd91af0fa0
@@ -88,7 +89,7 @@ requirements:
       - key: 01a2a096-72bc-753d-aa7f-e1e1edbebb67
         name: "A sender line that only a later prompt carries leaves the session's main agent as it was."
       - key: 01a2a09d-95db-7348-8ff0-c8e92e5008a4
-        name: "A session in which Yard Client waits is kept as no T3 delegate, and nothing is written to `~/.yard/` for it."
+        name: "Such a first prompt in a session in which Yard Client waits keeps no T3 delegate and leaves `~/.yard/delegates.json` as it was."
   - key: 01a2a09d-95db-7348-8ff0-c8ea458bc929
     statement:
       form: unwanted

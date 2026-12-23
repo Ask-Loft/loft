@@ -101,6 +101,9 @@ consequences:
   - key: 01a2a09d-95da-722c-9f77-bdfcb20587d6
     kind: risk
     statement: "A child whose task opens with a command, and whose launch was not kept, is taken for a main agent, since T3 Code then writes no sender line."
+  - key: 01a2a2df-ae03-76fc-88a2-39d1ec36da4a
+    kind: risk
+    statement: "In a session that Yard Client does not serve, a later prompt that holds the task of a launch no session has taken up links the session to that launch."
 subjects:
   - role: affected
     node: 01a1646f-546d-7042-befd-eafb39a1e099

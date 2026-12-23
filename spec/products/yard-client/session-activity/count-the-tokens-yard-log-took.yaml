@@ -6,7 +6,7 @@ body: |
 
   A request's tokens are four counts, as Claude Code reports them: input tokens read fresh, input tokens read from the prompt cache, input tokens written to the prompt cache, and output tokens, thinking included.
 
-  A reliable delegated-task context counts a request toward that task's recorded stage. Otherwise a request counts toward the stage active for its agent, or for its session's main agent where a subagent has none, or for its launcher where a T3 delegate has none. An ambiguous delegated-task context stays without a stage. Each stage's counts say which agents spent them.
+  A reliable delegated-task context counts a request toward that task's recorded stage. Otherwise a request counts toward the stage active for its agent, or for its session's main agent where a subagent has none, or, where that main agent is a T3 delegate with none, toward the stage its launcher works in. An ambiguous delegated-task context stays without a stage. Each stage's counts say which agents spent them.
 
   A request counts in the Yard Log that keeps its event (the Feature "Record a session's events"), so that an agent that steps onto a branch with no Yard Log, or a subagent in a worktree of its own, still counts toward the work it does. What a session spent before any Yard Log kept one of its events is counted apart, once one does, so that a reader sees it without its adding to what the work took; the page server holds those counts in memory until then, and a page server that restarts in between forgets them. A model request that the mod dropped is counted only by its number, since its tokens never reached the page server.
 
@@ -31,7 +31,7 @@ requirements:
       - key: 01a16995-313c-7343-8413-b54f3d6c820f
         name: "A request of a subagent with no delegated-task context that has a stage of its own active counts toward that stage."
       - key: 01a16995-313c-7343-8413-b550557e1ea2
-        name: "A request of a subagent with no delegated-task context and no active stage of its own counts toward its session's main agent's working stage as the request ends, or toward none where the main agent has none."
+        name: "A request of a subagent with no delegated-task context and no active stage of its own counts, as the request ends, toward its session's main agent's active stage, else, where that main agent is a T3 delegate, toward the delegate's working stage, else toward none."
       - key: 01a2a096-72bc-753d-aa7f-e1e8c0b011f6
         name: "A request of a T3 delegate with no delegated-task context and no active stage of its own counts toward its launcher's working stage as the request ends, or toward none where the launcher has none."
       - key: 01a16995-313c-7343-8413-b551e284ad7e
