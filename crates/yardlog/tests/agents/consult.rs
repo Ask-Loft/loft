@@ -146,7 +146,10 @@ fn a_call_whose_reads_hold_two_classes_adds_one_to_the_reads_of_each() {
 
 #[test]
 fn a_loft_read_adds_one_loft_read_and_other_loft_subcommands_add_none() {
-    assert!(reads_spec(["find", "check"]));
+    for read in "check find terms reconcile verify status review render".split(' ') {
+        assert!(reads_spec([read]), "{read}");
+        assert!(reads_spec(["fmt", read]), "{read}");
+    }
     assert!(!reads_spec(["publish", "fmt", "yard"]));
     let mut consultation = Session::new("s1", "claude-code");
     let mut loft = call(&MAIN, "c1", 1, &[], &[]);

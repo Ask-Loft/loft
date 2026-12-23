@@ -48980,7 +48980,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/agents/consult.rs"
         name: "a_loft_read_adds_one_loft_read_and_other_loft_subcommands_add_none"
-        body: 1699053cf2465e30d2d6bb7b7055e3a87b63cc5bdd1e09d7987be5ae92bfb2e6
+        body: 435bf60d2e8e134c3b7174d2093a557878341603ff58d3cb4ba6ca92506588a3
       - file: "crates/loft-cli/tests/yard/serve/consult.rs"
         name: "a_session_s_calls_are_counted_in_all_by_stage_and_by_agent_and_change_no_revision"
         body: 12ec0995020efd6367106aebb027faa4f276f9fb438d638fd834ce236990fbc0
@@ -48992,7 +48992,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/agents/consult.rs"
         name: "a_loft_read_adds_one_loft_read_and_other_loft_subcommands_add_none"
-        body: 1699053cf2465e30d2d6bb7b7055e3a87b63cc5bdd1e09d7987be5ae92bfb2e6
+        body: 435bf60d2e8e134c3b7174d2093a557878341603ff58d3cb4ba6ca92506588a3
       - file: "crates/loft-cli/tests/yard/serve/consult.rs"
         name: "a_session_that_made_no_counted_call_writes_no_consultation_file"
         body: 3b0495e7918478d2f76003e9c07b31ae52fe12951f2be93534cfae58314161d7
@@ -49173,6 +49173,9 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/consult.rs"
         name: "the_estimate_goes_on_from_the_event_log_after_the_page_server_is_replaced"
         body: 2e548358b1ce317de724903ebc0d8ed1008419e02fcd524dcacacc56c332dd63
+      - file: "crates/loft-cli/tests/yard/serve/consult.rs"
+        name: "reads_of_other_files_have_an_estimate_of_their_own_under_the_stage_and_agent_of_the_later_request"
+        body: 85746ce46fc09eca7d97f8dd370583755a9c12568452109f95ff75549b315b87
   - node: 01a1c32b-8dbe-7792-8bde-87e8be888064
     reviewed: edf2d0803bc508ce0c750a0e4f47a986fff95358d2f2e1699a4926e76105e82b
     tests:
