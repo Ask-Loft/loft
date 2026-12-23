@@ -2,7 +2,7 @@ key: 01a29fa2-e389-76eb-af81-3ecdf347d923
 slug: the-github-copilot-plugin
 name: "The GitHub Copilot plugin"
 body: |
-  Copilot CLI and the local Copilot agent in Visual Studio Code share a plugin. A listing proves discovery alone. Hook execution, a successful reply and context delivery to the model are separate observations.
+  Copilot CLI and the local Copilot agent in Visual Studio Code share a plugin. Its Yard hooks run on Unix. On Windows a trusted project can enable the plugin, but its hooks leave Copilot in control. A listing proves discovery alone. Hook execution, a successful reply and context delivery to the model are separate observations.
 realizes:
   - 01a13653-3ec0-76e7-bf76-fc7478b3d9fd
 requirements:
@@ -17,7 +17,9 @@ requirements:
       - key: 01a29fa2-e389-76eb-af81-3ed04ab98f56
         name: "The plugin carries the shared `loft-spec` router and references unchanged and the composed GitHub Copilot `yard` skill, without another host's files."
       - key: 01a29fa2-e389-76eb-af81-3ed114f68c1b
-        name: "The plugin's `com.github.copilot/hooks/hooks.json` invokes `loft yard hook --provider github-copilot` on standard input once each for `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `Stop` and `SessionEnd`."
+        name: "On Unix the plugin's `com.github.copilot/hooks/hooks.json` invokes `loft yard hook --provider github-copilot` on standard input once each for `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `Stop` and `SessionEnd`."
+      - key: 01a2a392-ea67-7645-a7b3-226f077e397c
+        name: "On Windows each registered event has an explicit PowerShell command that consumes its input and succeeds without running Loft or issuing a permission decision."
       - key: 01a29fa2-e389-76eb-af81-3ed23cabfeea
         name: "Installing Loft for Copilot leaves Claude Code's hooks intact and adds no second registration through a project hook or a Claude compatibility path."
       - key: 01a29fa2-e389-76eb-af81-3ed39d74fc50
@@ -31,7 +33,7 @@ requirements:
   - key: 01a29fd3-4b55-7642-99db-fcccb5ea8591
     statement:
       form: unwanted
-      if: "the plugin cannot find an executable `loft` or the command rejects the provider as a usage error"
+      if: "the Unix launcher cannot find an executable `loft` or the command rejects the provider as a usage error"
       system: "The Copilot plugin"
       shall: "leave tool permissions to Copilot and tell the agent at session start that Yard is unavailable."
     criteria:
@@ -44,7 +46,7 @@ requirements:
   - key: 01a29fa2-e389-76eb-af81-3ed42f8fc61a
     statement:
       form: event_driven
-      when: "a fresh session starts with the plugin enabled and a compatible command in a trusted local project with an open Yard Log that serves the session without a request"
+      when: "a fresh session starts on Unix with the plugin enabled and a compatible command in a trusted local project with an open Yard Log that serves the session without a request"
       system: "The installed plugin"
       shall: "deliver one Yard briefing to the model through the client's native hook."
     criteria:

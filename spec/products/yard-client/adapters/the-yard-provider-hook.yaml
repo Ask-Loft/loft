@@ -407,11 +407,11 @@ requirements:
       shall: "return the Yard translator's guard judgment in the native reply to `PreToolUse`."
     criteria:
       - key: 01a29f15-ad54-7685-8195-73efcec41bd1
-        name: "Each tool hook applies the startup checks to its current caller and working directory."
+        name: "Each main agent tool hook applies the startup checks to its current caller and working directory before determining whether the tree uses Loft."
       - key: 01a29f15-f4fe-753e-99e9-63be5ce60ae0
         name: "The guards apply without a start and follow the current branch after a change of branch or directory."
       - key: 01a29f15-ad54-7685-8195-73f00a2f8f83
-        name: "A hook of a subagent or an ambiguous actor makes no guard judgment or activity record for the main agent."
+        name: "A tool hook with a valid event and session that identifies a subagent or an ambiguous actor returns an empty reply before checking the directory and makes no guard judgment or activity record for the main agent."
       - key: 01a29f15-ad54-7685-8195-73f1b88df5dc
         name: "A tool in a tree that does not use Loft or a session still waiting for a request gets an empty reply without a guard judgment or activity."
       - key: 01a29f15-ad54-7685-8195-73f2d747c1be
@@ -421,7 +421,9 @@ requirements:
       - key: 01a29f15-ad54-7685-8195-73f462eef2e4
         name: "Both clients give the shared guard judgments for specification edits and commits at record, warn and enforce, including an edit whose activity awaits delivery."
       - key: 01a29f15-ad54-7685-8195-73f5790a74ff
-        name: "The guards detect a mixed commit made by a shell call they could not read in full when a matching result arrives."
+        name: "The guards detect a mixed commit made by a shell call they could not read in full when a matching result arrives before the next prompt starts a turn."
+      - key: 01a2a392-ea67-7645-a7b3-227076ece488
+        name: "A new turn discards unfinished commit observations from the previous turn so that a late result cannot attribute an earlier commit to the new turn."
       - key: 01a29f15-ad54-7685-8195-73f6762d6f5c
         name: "At every strictness a paused Assembly blocks every tool, including an unknown tool, except a call to read Yard Log or resume that Assembly."
       - key: 01a29f15-ad54-7685-8195-73f7c394ce67
@@ -440,7 +442,9 @@ requirements:
       - key: 01a29f15-ad54-7685-8195-73fb3b715484
         name: "A start, resume or request that gives the briefing joins the page server as the session's own caller unless the person stopped it."
       - key: 01a29f15-ad54-7685-8195-73fcaf127a9c
-        name: "A prompt starts a turn, a Stop ends it and a SessionEnd settles the session's remaining activity and releases its active tasks."
+        name: "A prompt starts a turn, a Stop ends it and a SessionEnd with a valid working directory settles the session's remaining activity and releases its active tasks."
+      - key: 01a2a392-ea67-7645-a7b3-22714c917178
+        name: "If the working directory no longer exists, SessionEnd fails without settling any session or releasing any task."
       - key: 01a29f15-ad54-7685-8195-73fdd6c86dce
         name: "The adapter describes its supported events and token counters without claiming native questions, native plans or task mirroring."
       - key: 01a29f15-ad54-7685-8195-73fe9398e6cd
