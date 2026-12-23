@@ -80,11 +80,15 @@ requirements:
   - key: 01a2a3de-149c-706f-b91d-7f4e138ad6cd
     statement:
       form: unwanted
-      if: "Yard Server refuses, with `401` and the code `unauthenticated`, the access token that a kept sign-in gave"
+      if: "Yard Server refuses the access token with `401` and the code `unauthenticated`"
       system: "the sending"
-      shall: "end the run for the address as `failed`, with an error that says how to sign in again."
+      shall: "end the run for the address as `failed` with no further request."
     criteria:
       - key: 01a2a3de-149c-706f-b91d-7f4f8f217a2b
-        name: "The error names the status, the remote and `loft remote login`, which signs in to it again."
+        name: "Where a kept sign-in gave the token, the error names the status, the remote and `loft remote login`, which signs in to it again."
       - key: 01a2a3de-149c-706f-b91d-7f5084ca10e6
         name: "Where the refused token is the one `LOFT_YARD_SERVER_TOKEN` names, the error names the status and no sign-in."
+      - key: 01a2a417-0f06-7499-915c-85e9ea199199
+        name: "The run ends so whichever request the refusal answers: a batch, a probe or a part of a batch."
+      - key: 01a2a417-0f06-7499-915c-85ea4a44d4b3
+        name: "Every entry that the run has not settled stays in the outbox, and none is marked `later` for the refusal."

@@ -2,7 +2,7 @@ key: 01a2a2b6-fe3e-73b6-a15f-223e2fe5ed0c
 slug: get-past-a-version-that-does-not-go
 name: "Get past a version that does not go"
 body: |
-  A batch does not go where Yard Server gives no answer in time, an answer that does not read, a `400` or a `413` without its own code, or a status that "Send versions to Yard Server" settles in no other way. The cause may be Yard Server or the way to it, and then no version would go. It may also be one version of the batch, which something on the way refuses or cannot carry in time, and then every other version would go but waits behind it.
+  A batch does not go where Yard Server gives no answer in time, an answer that does not read, a `400` or a `413` without its own code, or a status that "Send versions to Yard Server" settles in no other way. The cause may be Yard Server or the way to it, and then no version would go. It may also be one version of the batch, which something on the way refuses or cannot carry in time, and then every other version would go but waits behind it. A token that Yard Server refuses is no such case: it says nothing of a version, and it ends the run at once, as "Send with the person's sign-in" states.
 
   The sending tells the two apart with a probe: one other version, sent alone. Where the probe does not go either, Yard Server takes nothing now, and the run ends with every version where it was. Where the probe goes, the sending sends the rest of the batch in halves, and halves of halves, until each part goes or holds a single version. A version that does not go alone is put off for an hour, as one that Yard Server will take later is, and the run goes on with the next batch. So one version never holds up the others, and a refused token or a server that is down puts nothing off.
 
@@ -15,6 +15,7 @@ realizes:
 mentions:
   - 01a20dc8-c58a-758b-b099-8a0a2a0b43e3
   - 01a20dc8-c593-7357-875c-81d1ad8af92a
+  - 01a2a2b9-2d1e-703f-8a67-597f3c49ff7c
 requirements:
   - key: 01a2a2b6-fe3e-73b6-a15f-223fd92d5413
     statement:
@@ -78,8 +79,6 @@ requirements:
       system: "the sending"
       shall: "end the run as `failed` with every entry of the batch and the probe in the outbox."
     criteria:
-      - key: 01a2a2b6-fe3e-73b6-a15f-2252cbf0e261
-        name: "Where Yard Server refuses the token, the run makes two requests and marks no version `later`."
       - key: 01a2a2b6-fe3e-73b6-a15f-2253ef55abaf
         name: "Where no server listens at the address, no version is marked `later`."
       - key: 01a2a2b6-fe3e-73b6-a15f-22548b3d3c18

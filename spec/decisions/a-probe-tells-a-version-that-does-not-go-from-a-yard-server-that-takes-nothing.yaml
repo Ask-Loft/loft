@@ -1,7 +1,7 @@
 key: 01a2a2bd-67ec-7632-9549-8b6de10bd2d8
 slug: a-probe-tells-a-version-that-does-not-go-from-a-yard-server-that-takes-nothing
 title: "A probe tells a version that does not go from a Yard Server that takes nothing"
-context: "The sending takes the oldest versions first, and a batch that does not go stays in the outbox and is sent again. One version may be the cause: a filter on the way refuses its text, a proxy refuses its size, or a slow link does not carry it within the time limit. Yard Server may be the cause as well: it refuses the token, or it is down. Both look the same to the sending, a status without a code that says which, or no answer. With the version at fault among the oldest, no other version goes."
+context: "The sending takes the oldest versions first, and a batch that does not go stays in the outbox and is sent again. One version may be the cause: a filter on the way refuses its text, a proxy refuses its size, or a slow link does not carry it within the time limit. Yard Server may be the cause as well: it is down, or something before it refuses every batch. Both look the same to the sending, a status without a code that says which, or no answer. With the version at fault among the oldest, no other version goes."
 state:
   kind: accepted
   selectedOption: 01a2a2bd-67ed-730e-9496-01b2f03a9558
