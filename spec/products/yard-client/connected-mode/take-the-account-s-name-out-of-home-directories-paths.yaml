@@ -35,13 +35,13 @@ requirements:
       shall: "replace the account's name with `user` in each home directory's path that starts in the text."
     criteria:
       - key: 01a2a2b7-9c6f-7413-b407-b443ac5b5fd5
-        name: "`/Users/<name>`, `/home/<name>` and `/var/home/<name>` become `/Users/user`, `/home/user` and `/var/home/user`."
+        name: "`/Users/<name>`, `/home/<name>`, `/var/home/<name>` and `/System/Volumes/Data/Users/<name>` become `/Users/user`, `/home/user`, `/var/home/user` and `/System/Volumes/Data/Users/user`."
       - key: 01a2a2b7-9c6f-7413-b407-b4446cac6ca5
         name: "`C:\\Users\\<name>` becomes `C:\\Users\\user`, for the letter of any drive, for `Users` in any case, and with `\\`, `\\\\` or `/` between the folders."
       - key: 01a2a2b7-9c6f-7413-b407-b445517ee58a
         name: "`/c/Users/<name>` and `/mnt/c/Users/<name>` become `/c/Users/user` and `/mnt/c/Users/user`, for the letter of any drive."
       - key: 01a2a2b7-9c6f-7413-b407-b4465cdd88ff
-        name: "After a separator, a folder's name made from a whole path, `-Users-<name>-<folders>`, `-home-<name>-<folders>` or `C--Users-<name>-<folders>`, becomes `-Users-user`, `-home-user` or `C--Users-user`."
+        name: "After a separator, a folder's name made from a whole path in any form above, with a `-` for each separator and colon, such as `-Users-<name>-<folders>`, `-mnt-c-Users-<name>-<folders>` or `C--Users-<name>-<folders>`, becomes `-Users-user`, `-mnt-c-Users-user` or `C--Users-user`."
       - key: 01a2a2b7-9c6f-7413-b407-b4475d9fb2b7
         name: "A path whose separators are written `%2F`, `%5C` and `%3A`, as in the address of the Yard page, is cleaned as the path it stands for."
       - key: 01a2a2b7-9c6f-7413-b407-b448165bf581
