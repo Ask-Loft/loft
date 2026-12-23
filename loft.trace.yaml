@@ -45582,6 +45582,9 @@ links:
       - file: "crates/loft-cli/src/yard/serve/logs/markdown.rs"
         name: "the_summary_of_a_run_is_given_as_html_beside_its_text"
         body: 36384e15669dee3e3ffbd059f19643d2ec491c5077bced7c9ca6f33d3283a066
+      - file: "crates/loft-cli/tests/yard/serve/page_data.rs"
+        name: "a_run_s_summary_reaches_the_page_as_html_beside_its_text"
+        body: b65aa2cdd5213aff5052dfca42b4a0822714d831a94433b2c1b8bc4ee11d3dde
   - node: 01a2a35a-3a4f-73a8-8459-a8647efb6084
     reviewed: d44df8ba1f5689572ac853a7ee3e5f3d6767bb51295a1d2a2f2e25b6bb8ab578
     tests:

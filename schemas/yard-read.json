@@ -2457,6 +2457,10 @@
               "summary": {
                 "description": "What the run found, in Markdown, as the agent summed it up",
                 "type": "string"
+              },
+              "summaryHtml": {
+                "description": "The page server's only: the summary as HTML, with raw HTML shown as text",
+                "type": "string"
               }
             }
           }

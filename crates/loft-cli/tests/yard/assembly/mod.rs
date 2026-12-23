@@ -1,7 +1,7 @@
 //! An Assembly through the `loft yard assembly` commands: started on a branch of its own, and read
 //! back with where it stands.
 
-mod checks;
+pub mod checks;
 pub mod endings;
 mod gates;
 mod guidance;
