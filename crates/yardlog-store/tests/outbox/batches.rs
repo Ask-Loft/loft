@@ -119,6 +119,29 @@ fn an_entry_whose_record_holds_no_version_key_is_moved_into_dead_and_the_others_
 }
 
 #[test]
+fn an_entry_whose_version_s_key_is_not_canonical_is_moved_into_dead_and_the_others_are_taken() {
+    for damaged in [
+        "00000000-0000-7000-8000-00000000000A",
+        "00000000000070008000000000000002",
+        "00000000-0000-7000-8000-00000000000",
+        "not-a-key",
+    ] {
+        let scratch = Scratch::new();
+        put(&scratch, ENDPOINT, 1, 10);
+        let record = format!(r#"{{"record":"version","version":{{"key":"{damaged}"}}}}"#);
+        let file = format!("{damaged}.json");
+        scratch.put(
+            &format!(".yard/outbox/{file}"),
+            &yardlog::codec::connected::entry::write(ENDPOINT, &record),
+        );
+        put(&scratch, ENDPOINT, 3, 10);
+        assert_eq!(taken(&scratch), [key(1), key(3)], "{damaged}");
+        assert!(scratch.0.join(".yard/outbox/dead").join(&file).is_file());
+        assert_eq!(reason(&scratch, &file).as_deref(), Some("not-an-entry\n"));
+    }
+}
+
+#[test]
 fn an_entry_named_by_another_key_than_its_version_s_is_moved_into_dead_and_the_others_are_taken() {
     let scratch = Scratch::new();
     put(&scratch, ENDPOINT, 1, 10);

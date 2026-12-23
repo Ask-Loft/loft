@@ -1,11 +1,15 @@
 //! An outbox entry, `yardlog-outbox/1`: the copy of one version that waits on the machine until
 //! Yard Server has taken it. It holds its format, the address of the Yard Server it is for as
 //! `to.endpoint`, which never leaves the machine, and the version's record of a batch of
-//! versions as `record`, which is read back as the text it is, so its fields keep their order.
+//! versions as `record`, which is read back as the text it is, so its fields keep their order. The
+//! record gives its version's key as a [`Key`], a UUID in lowercase, hyphenated form: a file whose
+//! record gives anything else is not an entry.
 
 use std::collections::BTreeMap;
 
 use serde_json::value::RawValue;
+
+use crate::record::keys::Key;
 
 /// The format an outbox entry names.
 pub const FORMAT: &str = "yardlog-outbox/1";
@@ -37,7 +41,7 @@ pub enum Read<'a> {
     /// An entry of a newer version of the format, for a newer `loft` to send.
     Newer,
     /// Not an entry: not JSON, another format, or an entry without its address, or without a record
-    /// that holds its version's key.
+    /// that gives its version's key as a UUID in lowercase, hyphenated form.
     Foreign,
 }
 
@@ -71,11 +75,12 @@ pub fn read(bytes: &[u8]) -> Read<'_> {
     }
 }
 
-/// The version's key that `record` holds, as each record of a batch must: Yard Server refuses a
-/// whole batch where one record's key does not read.
+/// The version's key that `record` gives, where it is a [`Key`], as each record of a batch must:
+/// Yard Server refuses a whole batch where one record's key does not read.
 fn version_key(record: &str) -> Option<String> {
     let key = field_of(field_of(record, "version")?, "key")?;
-    serde_json::from_str(key).ok()
+    let key: Key = serde_json::from_str(key).ok()?;
+    Some(key.to_string())
 }
 
 /// The text of the field `name` of the JSON object `text`, read without reading its values.

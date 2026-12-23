@@ -2,7 +2,8 @@
 //! Server holds leaves the outbox, a version it will never take is moved into `dead/` with the
 //! reason, a version it will take later stays, and an answer the flush cannot read settles
 //! nothing. A `400` or `413` without Yard Server's own code settles nothing either, and a `413`
-//! splits a batch of several versions in halves.
+//! splits a batch of several versions in halves. A file that is not an entry is in no batch: it
+//! is moved into `dead/` alone.
 
 use std::fs;
 
@@ -198,6 +199,42 @@ fn after_a_413_the_batch_s_one_entry_is_in_dead_with_the_status_and_code() {
             "413 payload_too_large".to_owned()
         )]
     );
+}
+
+#[test]
+fn a_file_with_a_damaged_key_is_in_dead_alone_and_the_entries_around_it_are_sent() {
+    let yard = Yard::new();
+    let server = YardServer::accepting();
+    let put = waiting(&yard, &server.url(), 5);
+    // One digit is lost from the key of the entry in the middle, in its name and in its record.
+    let damaged = put[2][..put[2].len() - 1].to_owned();
+    let dir = outbox(&yard);
+    let whole = dir.join(format!("{}.json", put[2]));
+    let text = fs::read_to_string(&whole).unwrap();
+    fs::remove_file(&whole).unwrap();
+    fs::write(
+        dir.join(format!("{damaged}.json")),
+        text.replace(&put[2], &damaged),
+    )
+    .unwrap();
+    assert_eq!(keys(&yard)[2], damaged);
+    let (code, flushed) = flush(&yard, &connected(&server.url()));
+    assert_eq!((code, &flushed["outcome"]), (Some(0), &json!("sent")));
+    assert_eq!((&flushed["sent"], &flushed["dead"]), (&json!(4), &json!(1)));
+    let sent: Vec<Value> = records_sent(&server)
+        .concat()
+        .iter()
+        .map(|record| record["version"]["key"].clone())
+        .collect();
+    assert_eq!(
+        sent,
+        [&put[0], &put[1], &put[3], &put[4]].map(|key| json!(key))
+    );
+    assert_eq!(
+        dead(&yard),
+        [(format!("{damaged}.json"), "not-an-entry".to_owned())]
+    );
+    assert_eq!(keys(&yard), Vec::<String>::new());
 }
 
 /// The number of records each request to `server` carried, in the order sent.

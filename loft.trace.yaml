@@ -55596,6 +55596,21 @@ links:
       - file: "crates/yardlog-store/tests/outbox/mod.rs"
         name: "a_broken_file_and_a_foreign_json_file_are_moved_to_dead_and_the_rest_are_taken"
         body: 137a916211723a8ee56797c0bb534c9b235a24e75b01aa1b234c78fcefae9ae2
+  - node: 01a2a2b7-9c6e-73ee-bd66-73e76ac66b45
+    reviewed: c71ca6f7438160992088f8ea3faf506ec5622a3a2971f7a3a2cfcc2782ac797b
+    tests:
+      - file: "crates/yardlog/tests/connected/entry.rs"
+        name: "a_record_whose_version_s_key_is_anything_else_reads_as_no_entry"
+        body: f730aee0a41e3c48a8f9b8496af621f049116d7b95e7519a7c31dbcda3ae1acd
+      - file: "crates/yardlog/tests/connected/entry.rs"
+        name: "a_record_whose_version_s_key_is_a_lowercase_hyphenated_uuid_reads_as_an_entry"
+        body: cef2f89a254da6f7fff7d86b2bda6251fc994b7773360e73c7f609691a37c466
+      - file: "crates/yardlog-store/tests/outbox/batches.rs"
+        name: "an_entry_whose_version_s_key_is_not_canonical_is_moved_into_dead_and_the_others_are_taken"
+        body: 4de6f1bcd4dfc3cbca3f7edde92d6bf7b038e39aae34249401d118741625663d
+      - file: "crates/loft-cli/tests/yard/connected/flush/outcomes.rs"
+        name: "a_file_with_a_damaged_key_is_in_dead_alone_and_the_entries_around_it_are_sent"
+        body: bc6fc005f8d377bec4c4d79ebf753a342683a6b553bc035e2126cc0023928292
   - node: 01a20dc8-c593-7357-875c-81bcccf755b5
     reviewed: 7e066cd484ebd51910efb2b60a5df4fe9309ed268ef86b6636f9a783982fd7e6
     tests:
@@ -55770,6 +55785,36 @@ links:
       - file: "crates/yardlog-store/tests/home.rs"
         name: "a_file_that_cannot_be_renamed_into_place_leaves_no_temporary_file_and_the_old_file_as_it_was"
         body: db584449999ea4c0a842d0b25344851dc486eeda045949795c6f8a37cf55d7f1
+  - node: 01a27ee2-e30a-76ff-9674-d270a0ad0a8e
+    reviewed: 687f6ce2af6350d843e76d86590280a71d562524e7e510b5b72c06444aee1fa2
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/sessions.rs"
+        name: "a_session_file_too_large_for_a_batch_of_its_own_puts_no_entry_and_names_it"
+        body: bc1a30711cd7a758a5e045fefba42ffac01b2cbffefbc6fb89fbd54a18867bae
+  - node: 01a27ee2-e30a-76ff-9674-d2717aaf372d
+    reviewed: 8407f87d781b6198d7c6f23e6bcf69493f69d7c4fd20277f9beda429cc5f079f
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/sessions.rs"
+        name: "a_write_that_leaves_a_session_file_out_for_its_size_puts_its_other_versions_and_is_kept"
+        body: 14772fa42ce35d20b47217ef9813a9474f15903c325ba7d8b8cd078ddb2f993e
+  - node: 01a27ee2-e30a-76ff-9674-d27253bee03e
+    reviewed: d50d966df018dab622202af66a858d1e3ebf7f5c2671a3a1bd81884148b6e081
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/sessions.rs"
+        name: "a_session_file_too_large_for_a_batch_of_its_own_puts_no_entry_and_names_it"
+        body: bc1a30711cd7a758a5e045fefba42ffac01b2cbffefbc6fb89fbd54a18867bae
+  - node: 01a27ee2-e30a-76ff-9674-d273171646b2
+    reviewed: 19aefcfc01b5ccf9c1c546a27dd8278a2125411d45c2299e774d19463231f0ba
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/sessions.rs"
+        name: "a_version_whose_batch_of_one_is_exactly_one_mib_is_put"
+        body: ce6e6c6526b161d87468a0f38d35278acf11f2b523f5fee1e841c4d71fbacac9
+  - node: 01a27ee2-e30a-76ff-9674-d2744d9c89c3
+    reviewed: 05a688dbc51ccf09265451b28c40e7a299104aa607783138723e9ab3bd6e515a
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/sessions.rs"
+        name: "a_write_that_leaves_a_session_file_out_for_its_size_puts_its_other_versions_and_is_kept"
+        body: 14772fa42ce35d20b47217ef9813a9474f15903c325ba7d8b8cd078ddb2f993e
   - node: 01a20dc8-c593-7357-875c-81c681815faa
     reviewed: b8ab70373ac993cf364dd3ecda0a0e3d10c06da33289d256fb9f811d3e510bb6
     tests:
@@ -56211,12 +56256,6 @@ links:
       - file: "crates/loft-cli/tests/yard/connected/flush/runs.rs"
         name: "an_entry_put_while_a_batch_is_on_its_way_goes_in_a_later_batch_of_the_same_run"
         body: 8efb175074057fa0df30211116c39bfe36062fb83fc9511bd0f8bd8e611aefbc
-  - node: 01a21406-1007-7756-963c-232a3844f2a0
-    reviewed: 0553b0b74ccbfc5c1a31ebaaf483809c10876adb5735c992419ae84984b3628d
-    tests:
-      - file: "crates/loft-cli/tests/yard/connected/flush/outcomes.rs"
-        name: "after_an_answer_of_200_that_is_not_json_every_entry_stays_and_the_flush_fails"
-        body: be2a324db148c69f0dbf42a5c26d310db4f1a203b6cba2448c663312a8aa2400
   - node: 01a21406-1007-7756-963c-232b090998a7
     reviewed: 275e66f425ddd121254750f2e095ef972d8455e98ed3331113acc01aac9b9de6
     tests:
@@ -56412,12 +56451,12 @@ links:
       - file: "crates/loft-cli/tests/yard/connected/flush/mod.rs"
         name: "a_flush_to_an_address_where_no_server_listens_fails_and_the_entries_stay"
         body: b18aea0d02c6ac569dad159e034644f1f1ceaadda1e4c1f93d0e141a1113edce
-  - node: 01a20dc8-c593-7357-875c-81efcf58f20d
-    reviewed: cbeb4c3ae81ae81c3c10451fe03c449292a079df99ca55d2a6314cd8efc5d4d0
+  - node: 01a21406-1007-7756-963c-232a3844f2a0
+    reviewed: 0553b0b74ccbfc5c1a31ebaaf483809c10876adb5735c992419ae84984b3628d
     tests:
-      - file: "crates/loft-cli/tests/yard/connected/flush/mod.rs"
-        name: "a_batch_that_does_not_go_ends_the_run_with_no_further_request"
-        body: 36e473d10106939896e3596d141c6b7e3030387ee266c39ce679e95847ba1379
+      - file: "crates/loft-cli/tests/yard/connected/flush/outcomes.rs"
+        name: "after_an_answer_of_200_that_is_not_json_every_entry_stays_and_the_flush_fails"
+        body: be2a324db148c69f0dbf42a5c26d310db4f1a203b6cba2448c663312a8aa2400
   - node: 01a21dc4-1383-72e5-acab-a9b110a04816
     reviewed: f0c7fbf81a509262e743a54e547474a4d2ff7f8616dac0bd9de09dbe510b2ddb
     tests:
@@ -57198,36 +57237,6 @@ links:
       - file: "crates/yardlog-store/tests/outbox/sessions.rs"
         name: "a_rewrite_whose_yard_log_s_root_does_not_read_is_saved_and_warns_and_puts_no_entry"
         body: 112dadd340998ead0d84caf919a2cd0c03c313330e878eff2fd7dceba8d56837
-  - node: 01a27ee2-e30a-76ff-9674-d270a0ad0a8e
-    reviewed: 687f6ce2af6350d843e76d86590280a71d562524e7e510b5b72c06444aee1fa2
-    tests:
-      - file: "crates/yardlog-store/tests/outbox/sessions.rs"
-        name: "a_session_file_too_large_for_a_batch_of_its_own_puts_no_entry_and_names_it"
-        body: bc1a30711cd7a758a5e045fefba42ffac01b2cbffefbc6fb89fbd54a18867bae
-  - node: 01a27ee2-e30a-76ff-9674-d2717aaf372d
-    reviewed: 8407f87d781b6198d7c6f23e6bcf69493f69d7c4fd20277f9beda429cc5f079f
-    tests:
-      - file: "crates/yardlog-store/tests/outbox/sessions.rs"
-        name: "a_write_that_leaves_a_session_file_out_for_its_size_puts_its_other_versions_and_is_kept"
-        body: 14772fa42ce35d20b47217ef9813a9474f15903c325ba7d8b8cd078ddb2f993e
-  - node: 01a27ee2-e30a-76ff-9674-d27253bee03e
-    reviewed: d50d966df018dab622202af66a858d1e3ebf7f5c2671a3a1bd81884148b6e081
-    tests:
-      - file: "crates/yardlog-store/tests/outbox/sessions.rs"
-        name: "a_session_file_too_large_for_a_batch_of_its_own_puts_no_entry_and_names_it"
-        body: bc1a30711cd7a758a5e045fefba42ffac01b2cbffefbc6fb89fbd54a18867bae
-  - node: 01a27ee2-e30a-76ff-9674-d273171646b2
-    reviewed: 19aefcfc01b5ccf9c1c546a27dd8278a2125411d45c2299e774d19463231f0ba
-    tests:
-      - file: "crates/yardlog-store/tests/outbox/sessions.rs"
-        name: "a_version_whose_batch_of_one_is_exactly_one_mib_is_put"
-        body: ce6e6c6526b161d87468a0f38d35278acf11f2b523f5fee1e841c4d71fbacac9
-  - node: 01a27ee2-e30a-76ff-9674-d2744d9c89c3
-    reviewed: 05a688dbc51ccf09265451b28c40e7a299104aa607783138723e9ab3bd6e515a
-    tests:
-      - file: "crates/yardlog-store/tests/outbox/sessions.rs"
-        name: "a_write_that_leaves_a_session_file_out_for_its_size_puts_its_other_versions_and_is_kept"
-        body: 14772fa42ce35d20b47217ef9813a9474f15903c325ba7d8b8cd078ddb2f993e
   - node: 01a27faa-6a6e-7389-ae81-dcbb4efddf4b
     reviewed: d2be0c7b04e0a6812f23a3de240b72b843930ab574a3ba5ac4aa1ef5b71ed894
     tests:
@@ -57819,3 +57828,9 @@ links:
       - file: "crates/yardlog/tests/boundaries.rs"
         name: "yardlog_does_not_depend_on_the_format_s_crate"
         body: 26a9a7316580af9f689a05df68f6d2fd0a292280e03e504ef4d478d535eee9fb
+  - node: 01a20dc8-c593-7357-875c-81efcf58f20d
+    reviewed: cbeb4c3ae81ae81c3c10451fe03c449292a079df99ca55d2a6314cd8efc5d4d0
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/flush/mod.rs"
+        name: "a_batch_that_does_not_go_ends_the_run_with_no_further_request"
+        body: 36e473d10106939896e3596d141c6b7e3030387ee266c39ce679e95847ba1379
