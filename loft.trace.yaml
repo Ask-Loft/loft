@@ -58416,6 +58416,21 @@ links:
       - file: "crates/loft-cli/src/yard/connected/flush/backoff.rs"
         name: "a_run_that_got_no_token_counts_as_one_whose_batch_did_not_go"
         body: 1cf5bf430598e71719349834d362259ac9b297c615fbc324243b8547d0d90ea8
+  - node: 01a2a3de-149c-706f-b91d-7f4f8f217a2b
+    reviewed: 20030e5e94f6925bcb89299a20310bc08b9d69bb2682066cb80792c2bf0dc41d
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/sign_in/unsigned.rs"
+        name: "a_sign_in_whose_token_yard_server_refuses_loses_no_version_and_is_named_with_its_login"
+        body: 6d1685adcf20a817733654ab5d64df9f316bc3d9b0d154d6e21d8eb1470142e2
+      - file: "crates/loft-cli/tests/yard/connected/sign_in/unsigned.rs"
+        name: "of_two_sign_ins_over_one_yard_server_the_one_that_gave_the_refused_token_is_named"
+        body: 065a6d152e201da49dcb2cbd74fc2751b6e3beeafa6a909f80ee68d1de30f6d1
+  - node: 01a2a3de-149c-706f-b91d-7f5084ca10e6
+    reviewed: 65c8b55cdd53f8047a5068f7320afd0454bbf9ee14eb27670f6d382cf3b97ada
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/sign_in/unsigned.rs"
+        name: "a_refused_token_of_the_variable_is_told_without_the_sign_in_that_covers_the_same_address"
+        body: 99c758a40ec56dc3dbdb2789eb34b25c1ba3975f3b86f06f04633a647e0522e6
   - node: 01a2a2b9-e3c0-7386-a038-acac0a8d1cff
     reviewed: 315b57559d084cae64fcb0926011ba3ce77d5cd7730fdaa26df8813855cf7889
     tests:

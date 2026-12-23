@@ -32,16 +32,16 @@ pub(super) enum Credential {
 }
 
 impl Credential {
-    /// The token to send with: of the sign-ins, that of the first to give one, each refresh
-    /// waiting for its answer as a batch does. After one that gave none, the next is asked only
-    /// while the run has time.
+    /// The token to send with, and the remote of the sign-in that gave it, where one did: of the
+    /// sign-ins, that of the first to give one, each refresh waiting for its answer as a batch
+    /// does. After one that gave none, the next is asked only while the run has time.
     ///
     /// # Errors
     ///
     /// No sign-in gave one: why each asked did not.
-    pub(super) fn token(&self, limits: &Limits<'_>) -> Result<String, String> {
+    pub(super) fn token(&self, limits: &Limits<'_>) -> Result<(String, Option<&str>), String> {
         let (file, covering) = match self {
-            Self::Token(token) => return Ok(token.clone()),
+            Self::Token(token) => return Ok((token.clone(), None)),
             Self::SignIns { file, covering } => (file, covering),
         };
         let mut whys: Vec<String> = Vec::new();
@@ -50,7 +50,7 @@ impl Credential {
                 break;
             }
             match signins::access_token(file, remote, Some(resource), limits.wait()) {
-                Ok(token) => return Ok(token),
+                Ok(token) => return Ok((token, Some(remote))),
                 Err(error) => whys.push(said(&error)),
             }
         }

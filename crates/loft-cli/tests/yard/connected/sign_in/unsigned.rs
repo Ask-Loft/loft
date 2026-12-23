@@ -1,21 +1,25 @@
-//! A run that no kept sign-in gives a token: it sends nothing, leaves every entry in the outbox,
-//! says what mends it, and keeps away from the address as after a batch that did not go.
+//! A run that no kept sign-in gives a token, or that Yard Server refuses the token of one: no
+//! version goes, every entry stays in the outbox, the error says what mends it, and the flush keeps
+//! away from the address as after a batch that did not go.
 
 use std::fs;
 use std::time::{Duration, Instant};
 
-use serde_json::json;
-use software_plant::remote::{Remote, RemoteScenario};
+use serde_json::{Value, json};
+use software_plant::remote::{Remote, RemoteScenario, document_address};
 use software_plant::yard_server::Behavior;
 
-use super::{batches, before, companion, covered, lapse, set, sign_in, token_requests, waiting};
+use super::{
+    batches, before, companion, covered, kept, lapse, set, sign_in, token_requests, waiting,
+};
 use crate::common::remote::oauth::KEY;
-use crate::common::remote::signed_in::real_now;
+use crate::common::remote::signed_in::{granted_over, keep, real_now};
 use crate::common::yard::Yard;
 use crate::yard::connected::mode::{
-    STAGE_BATCH, come_back_after, entries, flush, flush_record, keys, notes, outbox, seconds_of,
-    version_keys, write,
+    STAGE_BATCH, come_back_after, connected, entries, flush, flush_record, keys, notes, outbox,
+    seconds_of, version_keys, write,
 };
+use crate::yard::connected::status::{line, status};
 
 /// A remote under `scenario` with a Yard Server that takes every version.
 fn under(scenario: RemoteScenario) -> Remote {
@@ -108,4 +112,97 @@ fn a_run_that_got_no_token_keeps_away_longer_after_each_as_after_a_batch_that_di
         come_back_after(&yard, &endpoint, real_now() - 1);
     }
     assert!(!fs::exists(outbox(&yard).join("dead")).unwrap());
+}
+
+/// `sign_in` with an access token for its Yard Server that no Yard Server takes, though it has not
+/// expired.
+fn withdrawn(mut sign_in: Value) -> Value {
+    sign_in["resources"][0]["accessToken"] = json!("one-yard-server-refuses");
+    sign_in
+}
+
+/// The message of the one error of a flush of `yard` under `variables`, which fails.
+fn failure(yard: &Yard, variables: &[(&'static str, String)]) -> String {
+    let (code, failed) = flush(yard, variables);
+    assert_eq!((code, &failed["outcome"]), (Some(1), &json!("failed")));
+    assert_eq!(failed["errors"].as_array().unwrap().len(), 1);
+    assert_eq!(failed["errors"][0]["kind"], "yard-server");
+    failed["errors"][0]["message"].as_str().unwrap().to_owned()
+}
+
+#[test]
+fn a_sign_in_whose_token_yard_server_refuses_loses_no_version_and_is_named_with_its_login() {
+    let remote = before(Behavior::Accepting);
+    let yard = Yard::new();
+    write(&yard, "[]", &[]);
+    sign_in(&yard, &remote, &["yard"]);
+    let yard = set(yard, "true");
+    covered(&yard, &[&remote], 3600);
+    write(&yard, STAGE_BATCH, &[]);
+    write(&yard, &notes(1), &[]);
+    let put = keys(&yard);
+    assert_eq!(put.len(), 2);
+    let refused = withdrawn(kept(&yard, &remote));
+    keep(&yard.scratch, &json!({ remote.address(): refused }));
+
+    let message = failure(&yard, &[]);
+    let address = remote.address();
+    for named in ["401", address.as_str(), "`loft remote login`"] {
+        assert!(message.contains(named), "{named}: {message}");
+    }
+    assert_eq!((token_requests(&remote), batches(&remote)), (0, 2));
+    assert_eq!(keys(&yard), put);
+    let endpoint = remote.companion("yard");
+    assert_eq!(flush_record(&yard, &endpoint)["later"], json!({}));
+    assert!(!outbox(&yard).join("dead").exists());
+    let last = line(&status(&yard, &[]).0, "last attempt");
+    assert!(last.contains(&format!(" failed: {message}; ")), "{last}");
+
+    covered(&yard, &[&remote], 3600);
+    come_back_after(&yard, &endpoint, real_now() - 1);
+    let (code, sent) = flush(&yard, &[]);
+    assert_eq!((code, &sent["sent"]), (Some(0), &json!(2)));
+    assert_eq!(version_keys(&remote.records("yard")), put);
+}
+
+#[test]
+fn of_two_sign_ins_over_one_yard_server_the_one_that_gave_the_refused_token_is_named() {
+    let (yard, remote) = (Yard::new(), before(Behavior::Accepting));
+    let [first, second] = ["a", "b"].map(|key| document_address(remote.origin(), key));
+    let mut lapsed = granted_over(&remote, &["yard"], 0);
+    lapsed["refreshToken"] = json!("one-the-remote-revoked");
+    let refused = withdrawn(granted_over(&remote, &["yard"], 3600));
+    keep(&yard.scratch, &json!({ &first: lapsed, &second: refused }));
+    waiting(&yard, &remote, 1);
+    let message = failure(&yard, &[]);
+    assert!(message.contains(&second), "{message}");
+    assert!(!message.contains(&first), "{message}");
+}
+
+#[test]
+fn a_refused_token_of_the_variable_is_told_without_the_sign_in_that_covers_the_same_address() {
+    let (yard, remote) = (Yard::new(), before(Behavior::Accepting));
+    covered(&yard, &[&remote], 3600);
+    waiting(&yard, &remote, 1);
+    let mut variables = connected(&remote.companion("yard"));
+    variables[1].1 = "not-the-token".to_owned();
+    let message = failure(&yard, &variables);
+    assert!(message.contains("401"), "{message}");
+    for unsaid in ["login", "sign-in"] {
+        assert!(!message.contains(unsaid), "{unsaid}: {message}");
+    }
+}
+
+#[test]
+fn a_401_that_is_not_yard_server_s_own_advises_no_sign_in() {
+    let body = "<html>401 Authorization Required</html>".to_owned();
+    let (yard, remote) = (
+        Yard::new(),
+        before(Behavior::Answering { status: 401, body }),
+    );
+    covered(&yard, &[&remote], 3600);
+    waiting(&yard, &remote, 1);
+    let message = failure(&yard, &[]);
+    assert!(message.contains("401"), "{message}");
+    assert!(!message.contains("login"), "{message}");
 }

@@ -30,6 +30,9 @@ const BATCHES: &str = "batches";
 /// The longest a `Retry-After` keeps the sending away, in seconds.
 const MOST_PAUSE: u64 = 60 * 60;
 
+/// The code of Yard Server's refusal of a token, answered with `401`.
+const UNAUTHENTICATED: &str = "unauthenticated";
+
 /// The code of Yard Server's own refusal of a batch with `status`, where it refuses one for good.
 fn own_code(status: u16) -> &'static str {
     if status == 413 {
@@ -164,6 +167,8 @@ pub(super) fn refused(outbox: &Outbox) -> Option<String> {
 pub(super) struct Sender<'a> {
     pub outbox: &'a Outbox,
     pub token: String,
+    /// The remote of the kept sign-in that gave the token, where one did.
+    pub remote: Option<&'a str>,
     pub limits: &'a Limits<'a>,
 }
 
@@ -213,7 +218,21 @@ impl Sender<'_> {
                 Some(time) => Sent::ComeBack(time),
                 None => Stayed::answered(status, body, refusal(status, body)),
             },
+            401 => Stayed::answered(status, body, self.refused_token(body)),
             _ => Stayed::answered(status, body, refusal(status, body)),
+        }
+    }
+
+    /// What the error of a batch answered `401` with `body` says: where Yard Server itself refused
+    /// the token of a kept sign-in, what signs in again.
+    fn refused_token(&self, body: &[u8]) -> String {
+        match self.remote {
+            Some(remote) if code(body).as_deref() == Some(UNAUTHENTICATED) => format!(
+                "Yard Server refused the sign-in to {} with 401 `{UNAUTHENTICATED}`: `loft remote \
+                 login` signs in to it again",
+                Escaped(remote)
+            ),
+            _ => refusal(401, body),
         }
     }
 
