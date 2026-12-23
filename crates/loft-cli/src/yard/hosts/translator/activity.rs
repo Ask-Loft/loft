@@ -8,7 +8,7 @@ use serde_json::{Map, Value, json};
 use yardlog::strictness::Response;
 use yardlog::{Agent, Time};
 
-use super::observation::{Actor, Moment, Observation, Scene, Tool};
+use super::observation::{Actor, Group, Moment, Observation, Scene, Tool};
 use super::provider::event;
 use super::runs::{self, Begun, Runs, Settled, Started};
 use crate::yard::session::event::names_spec;
@@ -391,7 +391,7 @@ fn kind(moment: &Moment, agent: &Agent) -> Option<&'static str> {
         Moment::Compaction => "compaction",
         Moment::ToolStart(..) => "tool.start",
         Moment::ToolEnd(..) => "tool.end",
-        Moment::Request { .. } => "request",
+        Moment::Request(_) => "request",
         _ => return None,
     })
 }
@@ -406,7 +406,7 @@ fn detailed(
     consulted: &Map<String, Value>,
 ) -> Option<Value> {
     let moment = &observation.moment;
-    let modeled = matches!(moment, Moment::SubagentStart | Moment::Request { .. });
+    let modeled = matches!(moment, Moment::SubagentStart | Moment::Request(_));
     if let (true, Some(model)) = (modeled, observation.model) {
         event["model"] = json!(model);
     }
@@ -423,23 +423,22 @@ fn detailed(
                 event["failed"] = json!(failed);
             }
         }
-        Moment::Request {
-            id,
-            tools,
-            counters,
-            service,
-        } => {
+        Moment::Request(made) => {
             for (name, said) in [
-                ("eventId", id.map(|id| json!(id))),
-                ("tools", tools.as_ref().map(|tools| json!(tools))),
-                ("hostVersion", service.host_version.map(|said| json!(said))),
-                ("provider", service.provider.map(|said| json!(said))),
+                ("eventId", made.id.map(|id| json!(id))),
+                ("tools", made.tools.as_ref().map(|tools| json!(tools))),
+                ("group", made.group.map(Group::event)),
+                (
+                    "hostVersion",
+                    made.service.host_version.map(|said| json!(said)),
+                ),
+                ("provider", made.service.provider.map(|said| json!(said))),
             ] {
                 if let Some(said) = said {
                     event[name] = said;
                 }
             }
-            event["tokens"] = observation.scene.provider.tokens(counters);
+            event["tokens"] = observation.scene.provider.tokens(&made.counters);
         }
         Moment::TurnEnd => {
             if let Some(usage) = &observation.usage {

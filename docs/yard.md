@@ -551,9 +551,9 @@ wrote Yard Log, and any session on a branch whose Assembly is under way, need no
 
 In the Agents Window a start that finds Yard waiting still records where the conversation works, and
 gives the agent its `Yard caller` line with how you ask. After you ask, the agent reads Yard Log as that
-caller. The client sends a new conversation's first prompt before its start, so a first prompt that asks
-gets the briefing with the start. The prompt alone gives no caller: a conversation that had no start still
-needs a new one. In the Terminal UI the hook says nothing, and the agent learns from `loft yard protocol`
+caller. The client can send a new conversation's first prompt before its start or after it. Where it comes
+first and asks, the start brings the briefing. The prompt alone gives no caller: a conversation that had no
+start still needs a new one. In the Terminal UI the hook says nothing, and the agent learns from `loft yard protocol`
 that Yard waits.
 
 **Guards.** The guards judge each client's shell commands and edits as they judge any other agent's.
@@ -599,7 +599,7 @@ Yard Log can't take it yet, a later hook of the session tries again, until the s
 
 | | Agents Window 3.35.11 | Terminal UI 2.0.25 |
 | --- | --- | --- |
-| Tests of the real client, on macOS | The hook executor of its agent host runs each hook of `~/.cursor/hooks.json` once and no plugin's, returns the briefing with its caller, branch and revision, lets a status check go on, answers a mixed commit with a denial, and runs nothing once the hooks are removed. Its loader takes the plugin's skills, passes over a link, and leaves Claude Code's plugin out once the setting is off. Both are read from the installed application, which isn't started | The client installs, trusts, turns off and removes the plugin, runs each hook once, beside the Agents Window's file too, and keeps a denied command from running |
+| Tests of the real client, on macOS | The hook executor of its agent host runs each hook of `~/.cursor/hooks.json` once and no plugin's, returns the briefing with its caller, branch and revision, lets a status check go on, answers a mixed commit with a denial, and runs nothing once the hooks are removed. Its loader takes the plugin's skills, passes over a link, and leaves Claude Code's plugin out once the setting is off. Both are read from the installed application, which isn't started | The client installs, trusts, turns off and removes the plugin, runs each hook once, beside the Agents Window's file too, keeps a denied command from running, and runs `StopFailure` where a model's answer fails |
 | Tried by hand, on macOS | Three new conversations in a live window, with Claude Code's Loft plugin installed and third-party imports on | A hook that times out, prints broken JSON or prints plain text |
 
 In the live window each conversation had a session of its own. Two reported their caller and the revision
@@ -608,18 +608,51 @@ the client's Execution Log showed that the hook had given it. The client let `gi
 `git commit` of `spec/` with other files, which left `HEAD` and the index as they were. Both calls
 were recorded as the session's activity.
 
-Not verified: the hooks in the editor's sidebar; delivery of `StopFailure` and `PostToolUseFailure` by a
-live Terminal UI; and either client on Windows and Linux. Other versions of either client may differ.
+Not verified: the hooks in the editor's sidebar; delivery of `PostToolUseFailure` by a live Terminal UI;
+and either client on Windows and Linux. Other versions of either client may differ.
 
-**Activity.** The page shows the session's turns and tool calls. Grok Build reports no token usage to
-the hook, and its own question dialogs, plans and to-do lists aren't mirrored. Events that the page
-server hasn't confirmed wait for the session's next hook. One that it can never take is dropped, and
-the next event says how many were. The hook keeps no prompt, answer, tool input or result,
-and opens no transcript.
+**Activity.** The page shows the session's turns and tool calls. Grok Build's own question dialogs, plans
+and to-do lists aren't mirrored. Events that the page server hasn't confirmed wait for the session's next
+hook. One that it can never take is dropped, and the next event says how many were. The hook keeps no
+prompt, answer, tool input or result, and opens no transcript.
 
-The Agents Window sends a conversation's first prompt before its start. Until the start nothing says whose
-the conversation is, so that prompt is neither kept nor taken for the main agent's: the page shows the
-first turn's calls and its end, but no start. Later turns have both.
+The Agents Window can send a conversation's first prompt before its start or after it. Until the start
+nothing says whose the conversation is, so a prompt that comes before it is neither kept nor taken for the main
+agent's: the page then shows the first turn's calls and its end, but no start. Every other turn has both.
+
+**Tokens.** Each client says what a whole turn of the main agent took, and only once it ends. The page counts
+that once, toward the stage and the task that are active for the agent at that moment: fresh input, cache
+reads, cache writes and output. A task the agent finished earlier in the turn has none of the turn's tokens.
+
+| | Agents Window | Terminal UI |
+| --- | --- | --- |
+| Where the counts come from | The `stop` hook itself | `agent-host/sessions/SESSION/usage.json` in Grok's home, which is `GROK_HOME` or else `~/.grok` |
+| Models | One for the turn, the one the hook names | Each model with its own share |
+| Number of requests | Not given | Given for each model |
+
+Neither client tells of a single request, so the page never shows when each was made, and where the number is
+unknown it says so. In an Assembly a turn is one step of its task: a turn that edited a file is shown as
+changes, whatever else it did. Its time at work includes any `loft yard wait` in it. What the agent consulted
+is counted, but not how much context that brought in.
+
+Loft reads the Terminal UI's file as a turn ends, takes the one turn the hook names and changes nothing in the
+file. It never opens the transcript beside it. The page shows a count as unavailable, or a turn has none at
+all, where:
+
+- Yard Client didn't serve the turn from its prompt on. That is so for a turn under way as you installed the
+  hooks or asked for Yard, and for the first turn of a conversation in the Agents Window where its prompt
+  comes before its start.
+- The turn failed or was interrupted before the model's first answer, or it ended without the client's hook.
+- The counts came after the turn's end. Loft never adds them later, nor those of a turn before.
+- The client leaves a count out. Without both cache counts nothing says how much of the input was fresh, so
+  that is left out too.
+- A count is no whole number of tokens, or contradicts another. Of a Terminal UI turn nothing is taken then.
+- The file is missing, larger than 4 MiB, reached through a link below Grok's home, or not laid out as in the
+  version above.
+- The client names no model, only `auto` for example. The tokens then count under an unknown model.
+
+A subagent's tokens are never counted by themselves. None of this changes what a guard answers, and the
+rest of the activity is the same without it.
 
 Only the main agent's hooks count. The Agents Window says whether a conversation is a background
 agent's only as it starts, so a conversation that started before the hooks were installed, or before the

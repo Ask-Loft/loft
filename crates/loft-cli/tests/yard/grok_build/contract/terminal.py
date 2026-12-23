@@ -3,8 +3,9 @@
 The client runs the committed plugin, which plugin.py installs, turns off and removes as a person does.
 The fixture plays the agent the guide in docs/yard.md speaks to: it runs the guide's first command
 in the client's shell, reads the JSON that comes back, and runs the second only where the tree uses
-Loft. One more session tries a commit the guards refuse, then a command they let through. The client
-runs in a sandbox that reaches the fixture's port and no other address, writes only
+Loft. One more session tries a commit the guards refuse, then a command they let through, and the model
+fails two others. Every answer says how many tokens it took, which the client adds up in its home for the hook
+that ends the turn. The client runs in a sandbox that reaches the fixture's port and no other address, writes only
 in the test's own directories and reads nothing of the person's home but the client itself.
 """
 
@@ -26,6 +27,10 @@ from plugin import GUIDE, HOOK, TIMEOUT, WORKSPACE, Plugin, event_of, files, rec
 
 HOST = "grok-build-tui"
 SHELLS = ("bash", "shell", "run_terminal_cmd", "run_shell_command")
+# What each answer of the model says it took, and that by Yard's names: the input holds what was cached.
+USAGE = {"prompt_tokens": 107, "completion_tokens": 19, "total_tokens": 126,
+         "prompt_tokens_details": {"cached_tokens": 33}}
+TOOK = {"input": 74, "cacheRead": 33, "cacheWrite": 0, "output": 19}
 # What the session whose first command a guard refuses runs, one after the other.
 TRIED = ("git commit -m both", "git status --short")
 
@@ -67,8 +72,8 @@ class Model(BaseHTTPRequestHandler):
     def log_message(self, *_args):
         pass
 
-    def answer(self, body, kind):
-        self.send_response(200)
+    def answer(self, body, kind, status=200):
+        self.send_response(status)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -79,24 +84,29 @@ class Model(BaseHTTPRequestHandler):
 
     def do_POST(self):
         request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        call = self.next_call(request)
+        text = json.dumps(request.get("messages", []))
+        session = next((kept for word, kept in Model.sessions.items() if word in text), None)
+        shell = shell_of(request)
+        call = None
+        if session is not None and shell is not None:
+            answered = session.setdefault("answered", 0)
+            if session.get("fails") == answered:
+                self.answer(b'{"error":{"message":"fixture"}}', "application/json", 400)
+                return
+            session["answered"] += 1
+            call = self.next_call(request, text, session, shell)
         delta, finish = {"role": "assistant", "content": "done"}, "stop"
         if call:
             delta, finish = {"role": "assistant", "tool_calls": [call]}, "tool_calls"
         chunks = [{"id": "fixture", "object": "chat.completion.chunk", "created": 0,
                    "model": "fixture", "choices": [{"index": 0, "delta": part, "finish_reason": end}]}
                   for part, end in ((delta, None), ({}, finish))]
+        chunks[-1]["usage"] = USAGE
         lines = [json.dumps(chunk) for chunk in chunks] + ["[DONE]"]
         self.answer("".join(f"data: {line}\n\n" for line in lines).encode(), "text/event-stream")
 
-    def next_call(self, request):
-        """The shell call the agent makes next, or None where it is done."""
-        names = [tool.get("function", {}).get("name", "") for tool in request.get("tools", [])]
-        shell = next((name for name in names if name.lower() in SHELLS), None)
-        text = json.dumps(request.get("messages", []))
-        session = next((kept for word, kept in Model.sessions.items() if word in text), None)
-        if shell is None or session is None:
-            return None
+    def next_call(self, request, text, session, shell):
+        """The call of the tool `shell` the agent of `session` makes next, or None where it is done."""
         results = [m for m in request["messages"] if m.get("role") == "tool"]
         if "tried" in session:
             session["tried"] = [json.dumps(result["content"]) for result in results]
@@ -109,6 +119,12 @@ class Model(BaseHTTPRequestHandler):
         if len(results) > 1 or (results and uses != [True]):
             return None
         return shell_call(shell, len(results), f"sh {Model.scripts[len(results)]}")
+
+
+def shell_of(request):
+    """The name of the shell tool `request` offers, which only the agent's own requests do, or None."""
+    names = [tool.get("function", {}).get("name", "") for tool in request.get("tools", [])]
+    return next((name for name in names if name.lower() in SHELLS), None)
 
 
 def shell_call(shell, number, command):
@@ -215,6 +231,27 @@ def check_hook(plugin, session, directory):
     assert said == ["0", "{}", ""], said
 
 
+def activity(home, session):
+    """What Yard keeps of the activity of `session`, whose page server the person stopped."""
+    return json.loads((home / ".yard" / HOST / session / "state.json").read_text())["events"]
+
+
+def check_usage(home, word, session):
+    """That the turn's tokens are told of once, ahead of its end, as one group of the agent's requests the
+    model answered, and not at all where it answered none."""
+    events = activity(home, session)
+    groups = [event for event in events if event["kind"] == "request"]
+    answered = Model.sessions[word]["answered"]
+    expected = [{"tokens": {name: answered * count for name, count in TOOK.items()},
+                 "group": {"calls": answered}, "model": "fixture"}] if answered else []
+    told = [{name: group.get(name) for name in ("tokens", "group", "model")} for group in groups]
+    assert told == expected, (word, answered, told)
+    kinds = [event["kind"] for event in events]
+    assert kinds[-1] == "turn.end" and kinds.count("turn.end") == 1, (word, kinds)
+    assert not groups or kinds[-2] == "request", (word, kinds)
+    assert all(group["turn"] == events[-1]["turn"] for group in groups), (word, events)
+
+
 def check_denial(plugin, home, work, session):
     """That the guards' refusal kept the commit from running and reached the agent with its reason."""
     before = {hook["toolUseId"]: (hook, said) for hook, said in heard(plugin, session, "pre_tool_use")}
@@ -236,15 +273,14 @@ def check_denial(plugin, home, work, session):
              for hook, _ in heard(plugin, session, event)]
     assert after == sorted(before)[1:], after
     assert git(work, "rev-list", "--count", "HEAD") == Model.sessions["deniedfixture"]["commits"]
-    state = json.loads((home / ".yard" / HOST / session / "state.json").read_text())
-    told = [(event["kind"], event.get("call"), event.get("failed")) for event in state["events"]]
+    told = [(event["kind"], event.get("call"), event.get("failed")) for event in activity(home, session)]
     first, second = sorted(before)
     assert told == [
         ("turn.start", None, None),
         ("tool.start", first, None), ("guard", None, None), ("tool.end", first, True),
         ("tool.start", second, None), ("tool.end", second, False),
         # What the staged file under spec/ comes to once a call has run.
-        ("spec.state", None, None), ("turn.end", None, None)], told
+        ("spec.state", None, None), ("request", None, None), ("turn.end", None, None)], told
 
 
 def git(tree, *args):
@@ -294,12 +330,13 @@ def contract(loft, work, home, grok_home, grok, expected):
         git(work, "add", path)
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
-    def alone(word, directory, turns="4"):
-        """A session of its own, run to its end: each command its hooks ran, with its event."""
+    def alone(word, directory, turns="4", ends=True):
+        """A session of its own, run to its end, a clean one where it `ends` so: each command its hooks
+        ran, with its event."""
         session = str(uuid.uuid4())
         process = start(client, env, word, session, directory, turns)
         said = finish(process)
-        assert turns == "1" or not process.returncode, (word, said)
+        assert turns == "1" or not ends or not process.returncode, (word, said)
         return session, sorted((command.split(" --host-pid")[0], event_of(hook))
                                for command, hook, _ in plugin.ran(session))
 
@@ -328,6 +365,9 @@ def contract(loft, work, home, grok_home, grok, expected):
             assert Model.sessions[word].get("told") is False, (word, Model.sessions[word], said[word])
     check_single(plugin, ids)
     check_denial(plugin, home, work, ids["deniedfixture"])
+    for word in ("alphafixture", "bravofixture", "deniedfixture"):
+        assert Model.sessions[word]["answered"] == 3, (word, Model.sessions[word])
+        check_usage(home, word, ids[word])
     results = {word: session.get("results") for word, session in Model.sessions.items()}
     stages = [results[word][1]["context"]["stage"] for word in ("alphafixture", "bravofixture")]
     assert [stage and stage["id"] for stage in stages] == ["own", None], results
@@ -349,6 +389,15 @@ def contract(loft, work, home, grok_home, grok, expected):
     _, cut = alone("cutfixture", work, "1")
     ends = [event for _, event in cut if event.startswith("stop_")]
     assert len(ends) == 1 and ends != ["stop_failure"], cut
+    # A turn whose model fails counts what was answered before, and nothing where nothing was.
+    for word, fails in (("laterfixture", 1), ("neverfixture", 0)):
+        Model.sessions[word] = {"fails": fails}
+        session, ran = alone(word, work, ends=False)
+        events = [event for _, event in ran]
+        assert "stop_failure" in events and ("pre_tool_use" in events) == bool(fails), (word, ran)
+        # No count at all says that no request of the agent came.
+        assert Model.sessions[word].get("answered") == fails, (word, Model.sessions[word])
+        check_usage(home, word, session)
     log = files(work / ".yard")
 
     def silent():
@@ -364,8 +413,9 @@ def contract(loft, work, home, grok_home, grok, expected):
     assert files(work / ".yard") == log and log
     server.shutdown()
     print(f"Terminal UI {expected}: the plugin installed once trusted, ran each hook once, and once"
-          " off or removed ran none. Five sessions started through the hook; two read as their own"
-          " callers, the two in plain repositories did not read and one was denied a commit.")
+          " off or removed ran none. Sessions side by side read as their own callers, those in plain"
+          " repositories did not read and one was denied a commit. The tokens of finished and failed turns"
+          " were told of once, as many as the model's answers to the agent took.")
 
 
 if __name__ == "__main__":

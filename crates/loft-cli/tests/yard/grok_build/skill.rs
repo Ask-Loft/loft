@@ -395,20 +395,37 @@ fn a_second_wait_beside_one_in_the_background_is_refused_until_the_first_has_end
     }
 }
 
-// What the hook itself declares of its sessions is held in `activity.rs`.
+// What the hook itself declares of its sessions is held in `activity/mod.rs`.
 #[test]
-fn no_grok_build_yard_skill_promises_notifications_mirrored_tasks_or_token_counts() {
+fn no_grok_build_yard_skill_promises_notifications_or_mirrored_tasks() {
     both_say(
         &[
             "Nothing tells you that the person has decided",
             "Your to-do list is not mirrored",
             "write each `task` block yourself",
-            "Yard shows no token counts for your sessions",
         ],
         &[
             "When decision notifications are available",
             "mirrors successful",
             "end your turn after sending",
+        ],
+    );
+}
+
+#[test]
+fn each_grok_build_yard_skill_says_when_a_turn_s_tokens_count_and_that_missing_ones_are_unknown() {
+    both_say(
+        &[
+            "Yard counts your tokens once for a whole turn, as it ends",
+            "a task you finished earlier in the turn has none of them",
+            "those of a turn that Yard didn't serve from its prompt on",
+            "Where the page shows none they are unknown, not zero",
+            "Look for them in none of the client's own files",
+        ],
+        &[
+            "Grok Build reports none",
+            "agent-host/sessions",
+            "usage.json",
         ],
     );
 }

@@ -13,7 +13,7 @@ use super::DESKTOP;
 use super::state::State;
 use crate::yard::hosts::native::report::Report;
 use crate::yard::hosts::native::session::deadline;
-use crate::yard::hosts::native::{self, within};
+use crate::yard::hosts::native::{self, Request, within};
 use crate::yard::hosts::translator::Scene;
 
 /// The longest a session start waits for the session's state.
@@ -168,17 +168,19 @@ impl Session {
 
     /// Records `report` of the main agent in `scene`, by the state as it was `seen` where it can be
     /// neither changed nor saved, and gives why its call is refused, where it is. A prompt that names
-    /// the main agent says where it works, as a start does.
+    /// the main agent says where it works, as a start does. What the turn it ends `took` is told of ahead
+    /// of that end. It is saved and posted by `until`.
     pub fn tell(
         &self,
-        report: Report,
+        (report, took): (Report, Vec<Request>),
         scene: &Scene,
         seen: State,
-        port: u16,
+        (until, port): (Duration, u16),
     ) -> native::Result<Option<String>> {
         let places = report.repairs;
-        let until = deadline();
-        let taken = self.files.record(report, scene, seen, |_| {}, until);
+        let turn = report.turn;
+        let usage = |state: &mut State| state.take_usage(scene, turn, &took);
+        let taken = self.files.record(report, scene, seen, usage, until);
         if places {
             self.restore(scene.dir());
         }

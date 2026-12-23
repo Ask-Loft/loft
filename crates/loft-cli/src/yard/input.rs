@@ -37,6 +37,12 @@ pub fn raw(input: &Path) -> Result<(Value, bool), Failure> {
     Ok((given.value, given.twice))
 }
 
+/// The JSON `text` is, where none of its objects gives a field twice.
+pub fn once(text: &[u8]) -> Option<Value> {
+    let given: Given = serde_json::from_slice(text).ok()?;
+    (!given.twice).then_some(given.value)
+}
+
 fn parsed<T: for<'de> Deserialize<'de>>(text: &str) -> Result<T, Failure> {
     serde_json::from_str(text)
         .map_err(|error| Failure::Usage(format!("--input: not JSON: {error}")))

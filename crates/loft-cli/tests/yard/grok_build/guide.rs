@@ -391,11 +391,37 @@ fn the_guide_names_the_versions_tried_the_hooks_limits_and_what_is_unverified() 
         "refused a `git commit` of `spec/` with other files, which left `HEAD` and the index as they were",
         "Not verified:",
         "the hooks in the editor's sidebar",
-        "`StopFailure` and `PostToolUseFailure`",
+        "runs `StopFailure` where a model's answer fails",
+        "delivery of `PostToolUseFailure` by a live Terminal UI",
         "Windows and Linux",
         "Cloud agents aren't supported",
         "both clients let the call go on by default",
-        "The Agents Window sends a conversation's first prompt before its start",
+        // Either was seen, and what the page shows of the first turn goes by it.
+        "The Agents Window can send a conversation's first prompt before its start or after it",
+        "Where it comes first and asks, the start brings the briefing",
+        "a prompt that comes before it is neither kept nor taken for the main agent's",
+        "Every other turn has both",
+    ]);
+}
+
+#[test]
+fn the_guide_says_where_each_client_s_counts_come_from_and_why_some_are_missing() {
+    says(&[
+        "Each client says what a whole turn of the main agent took, and only once it ends",
+        "The `stop` hook itself",
+        "`agent-host/sessions/SESSION/usage.json` in Grok's home, which is `GROK_HOME` or else `~/.grok`",
+        "Neither client tells of a single request",
+        "A task the agent finished earlier in the turn has none of the turn's tokens",
+        "It never opens the transcript beside it",
+        "Yard Client didn't serve the turn from its prompt on",
+        "the first turn of a conversation in the Agents Window where its prompt comes before its start",
+        "failed or was interrupted before the model's first answer",
+        "Loft never adds them later",
+        "The client leaves a count out",
+        "or contradicts another",
+        "larger than 4 MiB",
+        "The tokens then count under an unknown model",
+        "A subagent's tokens are never counted by themselves",
     ]);
 }
 

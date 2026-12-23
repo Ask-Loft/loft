@@ -43,7 +43,7 @@ pub enum CallIds {
 }
 
 /// The tokens of one model request, each counter only where the host reports it.
-#[derive(Default)]
+#[derive(Clone, Copy, Default)]
 pub struct Counters {
     pub input: Option<u64>,
     pub cache_read: Option<u64>,

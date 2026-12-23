@@ -5,7 +5,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::yard::hosts::native::{Keeps, Kept};
+use crate::yard::hosts::native::{Keeps, Kept, Request};
 use crate::yard::hosts::translator::Scene;
 
 /// What the provider keeps of a session.
@@ -71,6 +71,22 @@ impl State {
     /// Whether Yard Client waited to be asked when it last heard of the session.
     pub const fn waits(&self) -> bool {
         self.waits
+    }
+
+    /// Whether `turn` is under way since a prompt that Yard Client served.
+    pub fn is_serving(&self, turn: Option<&str>) -> bool {
+        turn.is_some() && self.kept.under_way() == turn
+    }
+
+    /// Takes in the groups of requests that `turn` took, as it ends in `scene`: none of a turn that another
+    /// hook ended meanwhile.
+    pub fn take_usage(&mut self, scene: &Scene, turn: Option<&str>, took: &[Request]) {
+        if self.is_serving(turn) {
+            for group in took {
+                // Only a clock that does not read fails it, and that fails the turn's end after it too.
+                let _ = self.kept.requested(scene, group);
+            }
+        }
     }
 
     pub fn works_in(&mut self, dir: Option<&str>) {

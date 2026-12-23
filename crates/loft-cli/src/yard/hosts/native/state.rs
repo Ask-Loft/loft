@@ -4,17 +4,16 @@
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use yardlog::Time;
 
 use super::report::{Event, Report};
+use super::request::Request;
 use crate::yard::failure::Failure;
 use crate::yard::hosts::outbox::Outbox;
 use crate::yard::hosts::receipt::Untaken;
 use crate::yard::hosts::translator::{
-    self, Activity, CallIds, Counters, Judged, Keep, Moment, Observation, Prepared, Scene, Service,
+    self, Activity, CallIds, Judged, Keep, Moment, Observation, Prepared, Requested, Scene,
     Started, Translated,
 };
-use crate::yard::session::digest::json_hex;
 
 /// The most calls a session remembers as over, of a host that may give an id again: one that names one
 /// call by an id has every call of the turn remembered, and none after it.
@@ -101,21 +100,6 @@ impl Known {
     }
 }
 
-/// A model request of the main agent, as its host counts it.
-pub struct Request {
-    /// The id of its event ([`request_id`]), by which the page server keeps it once however often it is told of.
-    pub id: String,
-    pub at: Time,
-    pub model: String,
-    pub counters: Counters,
-}
-
-/// The id of the event that tells of the request a host's runtime calls `id` in `session`: the same however
-/// often the request is told of, and one from which `id` cannot be read.
-pub fn request_id(host: &str, session: &str, id: &str) -> String {
-    format!("{host}-request-{}", json_hex(&json!([session, id])))
-}
-
 /// What a hook of the main agent came to.
 #[derive(Default)]
 pub struct Taken {
@@ -176,9 +160,11 @@ impl Kept {
         turn.id.as_deref()
     }
 
-    /// Whether `report` is the prompt of a turn that is not under way yet.
+    /// Whether `report` is the prompt of another turn than the latest, which its own prompt told of again
+    /// neither begins nor opens again.
     pub(super) fn is_begun_by(&self, report: &Report) -> bool {
-        let again = report.turn.is_some() && self.under_way() == report.turn;
+        let latest = self.turn.as_ref().and_then(|turn| turn.id.as_deref());
+        let again = report.turn.is_some() && latest == report.turn;
         report.event == Event::Prompt && !again
     }
 
@@ -238,24 +224,24 @@ impl Kept {
         })
     }
 
-    /// Takes in that the main agent in `scene` made `request` in the turn under way.
+    /// Takes in that the main agent in `scene` made `request`, or a group of them, in the turn under way.
     ///
     /// # Errors
     ///
     /// The clock cannot be read.
-    pub fn requested(&mut self, scene: &Scene, request: Request) -> Result<(), Failure> {
+    pub fn requested(&mut self, scene: &Scene, request: &Request) -> Result<(), Failure> {
         let turn = self.under_way().map(str::to_owned);
-        let made = Moment::Request {
+        let made = Moment::Request(Requested {
             id: Some(&request.id),
-            tools: None,
             counters: request.counters,
-            service: Service::default(),
-        };
+            group: request.group,
+            ..Requested::default()
+        });
         self.happened(&Observation {
             turn: turn.as_deref(),
             guarded: false,
-            at: Some(request.at),
-            model: Some(&request.model),
+            at: request.at,
+            model: request.model.as_deref(),
             ..Observation::new(scene, made)
         })
     }

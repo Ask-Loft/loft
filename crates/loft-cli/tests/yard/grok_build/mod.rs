@@ -305,6 +305,12 @@ pub fn queued(yard: &Yard, host: &str, session: &str) -> Vec<Value> {
     queued_in(&yard.scratch, host, session)
 }
 
+/// The model requests, or groups of them, among `events`.
+pub fn requests(events: &[Value]) -> Vec<&Value> {
+    let requests = events.iter().filter(|event| event["kind"] == "request");
+    requests.collect()
+}
+
 /// [`queued`], in a repository that is no [`Yard`].
 pub fn queued_in(scratch: &Scratch, host: &str, session: &str) -> Vec<Value> {
     let state = state_in(scratch, host, session);

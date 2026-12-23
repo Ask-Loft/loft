@@ -24,7 +24,7 @@ pub use activity::{Activity, WATCHED};
 pub use exit::Code;
 pub use judgment::{Prepared, Translated, judge, prepare};
 pub use observation::{
-    Actor, Ended, Files, Invalid, Moment, Observation, Scene, Service, Tool, Work,
+    Actor, Ended, Files, Group, Invalid, Moment, Observation, Requested, Scene, Service, Tool, Work,
 };
 pub use provider::{CallIds, Counters, Provider, event};
 pub use runs::{Keep, Started};

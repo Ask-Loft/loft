@@ -27,6 +27,8 @@ pub type Kept = (String, usize);
 pub struct Pace {
     /// Its last request, where it was made for a task.
     last: Option<Kept>,
+    /// Whether that request is of the turn under way.
+    current: bool,
     /// The tools its last request named whose start has not come.
     asked: Vec<String>,
     /// The shell commands its last request asked for whose programs have not come.
@@ -38,8 +40,26 @@ pub struct Pace {
     order: Order,
     /// The calls under way that wait for the person, by their ids.
     waiting: BTreeSet<String>,
+    /// Since when one of them is.
+    waits: Option<Time>,
     /// Since when the agent works on what comes next.
     free: Option<Time>,
+    /// Since when no request was told of in the turn, and how many seconds of that the agent waited for the
+    /// person: what a group of requests took, which is told of as the turn ends.
+    untold: Option<Time>,
+    waited: u64,
+}
+
+/// When an agent worked on a request, or on a group of them, that ended.
+#[derive(Debug, Clone, Copy)]
+pub struct Span {
+    /// Since when: the end of what the agent did before, or its turn's start.
+    pub from: Time,
+    /// Since when its tools may have run: the request's end, or a group's own start.
+    pub tools_from: Time,
+    /// How many seconds of it the agent waited for the person, told only of a group: a request ends before
+    /// its tools run.
+    pub waited: u64,
 }
 
 /// The tools told of that no request was given yet.
@@ -64,9 +84,14 @@ enum Order {
 }
 
 impl Pace {
-    /// Begins a turn at `at`: what no request was given yet is not the turn's own.
+    /// Begins a turn at `at`: what no request was given yet is not the turn's own, nor is a wait that the
+    /// turn before never saw the end of.
     pub fn begins(&mut self, at: Time) {
         self.free = Some(at);
+        self.waiting.clear();
+        self.waits = None;
+        self.told(at);
+        self.current = false;
         self.order = Order::Unseen;
         self.past = std::mem::take(&mut self.early);
     }
@@ -76,11 +101,32 @@ impl Pace {
         self.free = None;
     }
 
-    /// Takes in the start of the tool `tool` by its id `call`, which `did` something, and gives the
-    /// request it is added to, where one was told of that asked for it.
-    pub fn starts(&mut self, tool: &str, call: Option<&str>, did: Did) -> Option<(Kept, Did)> {
+    /// Counts what comes next from `at` on toward the next group of requests.
+    fn told(&mut self, at: Time) {
+        self.untold = Some(at);
+        self.waited = 0;
+        self.waits = self.waits.map(|since| since.max(at));
+    }
+
+    /// The seconds the agent waited for the person by `at`, of those no request was told of yet.
+    fn waited(&self, at: Time) -> u64 {
+        let waits = self.waits.map_or(0, |since| {
+            at.unix_seconds().saturating_sub(since.unix_seconds())
+        });
+        self.waited + waits
+    }
+
+    /// Takes in the start of the `tool`, by its name and its id, at `at`, which `did` something, and gives
+    /// the request it is added to, where one was told of that asked for it.
+    pub fn starts(
+        &mut self,
+        (tool, call): (&str, Option<&str>),
+        at: Time,
+        did: Did,
+    ) -> Option<(Kept, Did)> {
         if let Some(call) = call.filter(|_| waits(tool)) {
             self.waiting.insert(call.to_owned());
+            self.waits.get_or_insert(at);
         }
         if self.take_unlisted() || self.take_asked(tool) {
             return Some((self.last.clone()?, did));
@@ -100,26 +146,48 @@ impl Pace {
     }
 
     /// Takes in that the call `call` ended at `at`, and gives the request it kept at work: none where it
-    /// waited for the person.
+    /// waited for the person, or where no request of its turn was told of yet.
     pub fn ended(&mut self, call: Option<&str>, at: Time) -> Option<Kept> {
         self.free = Some(at);
         let waited = call.is_some_and(|call| self.waiting.remove(call));
-        self.last.clone().filter(|_| !waited)
+        if waited && self.waiting.is_empty() {
+            self.waited = self.waited(at);
+            self.waits = None;
+        }
+        self.last.clone().filter(|_| self.current && !waited)
     }
 
     /// Takes in a request that ended at `at`, is kept at `place` where it was made for a task, and asked
-    /// for `tools`, or was told with no list of them. Gives since when the agent worked on it, and what
-    /// the tools did that were told of before it.
+    /// for `tools`, or was told with no list of them. Gives when the agent worked on it, and what the tools
+    /// did that were told of before it. A `group` of requests took all since the last one was told of, or
+    /// since its turn began.
     pub fn requested(
         &mut self,
         (at, place): (Time, Option<Kept>),
         tools: &[String],
         unlisted: bool,
-    ) -> (Time, Did) {
-        let from = self.free.unwrap_or(at).min(at);
+        group: bool,
+    ) -> (Span, Did) {
+        let since = |since: Option<Time>| since.unwrap_or(at).min(at);
+        let span = if group {
+            let from = since(self.untold);
+            Span {
+                from,
+                tools_from: from,
+                waited: self.waited(at),
+            }
+        } else {
+            Span {
+                from: since(self.free),
+                tools_from: at,
+                waited: 0,
+            }
+        };
         self.free = Some(at);
+        self.told(at);
         self.last = place;
-        (from, self.asks(tools, unlisted))
+        self.current = true;
+        (span, self.asks(tools, unlisted))
     }
 
     /// Takes in a request that asked for `tools`, or that was told with no list of them, and gives what

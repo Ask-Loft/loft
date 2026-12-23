@@ -1,7 +1,7 @@
 //! What a session's agents consulted, as the page server counts it from its events (the Feature
 //! "Count what the agents consulted"): a tool call's start adds its classes and its `loft` reads,
 //! its end readies its result for the agent's next request, and a model request attributes the
-//! growth of its prompt to the calls that ended before it. The estimate's state is the session's,
+//! growth of its prompt to the calls that ended before it, which a group of requests does not. The estimate's state is the session's,
 //! whichever Yard Log keeps its events, and a subagent's is let go as its run ends. A `shell`
 //! event, which a hook posts for an Assembly's shell command that runs no declared check, adds
 //! one for each program it names. Only a session whose adapter's descriptor declares `consults`
@@ -60,6 +60,11 @@ pub fn count(
             false
         }
         "shell" => consultation.ran(&event.who, event.at, &event.programs(), stage),
+        // What the prompts of several requests hold together is no measure of how one grew.
+        "request" if event.is_group() => {
+            live.skipped(&event.who);
+            false
+        }
         "request" => {
             let attributed = live.requested(&event.who, event.tokens());
             consultation.request(&event.who, event.at, attributed, stage)
@@ -79,10 +84,55 @@ mod tests {
     use yardlog::session::totals::Who;
     use yardlog::session::usage::Counts;
 
+    use super::{Descriptor, Event};
     use crate::yard::session::session_files::as_read;
 
     fn at(second: u32) -> Time {
         format!("2026-01-01T10:00:{second:02}Z").parse().unwrap()
+    }
+
+    /// The consultation of a session whose events are `kinds`, each with its fields.
+    fn consulted(events: &[(&str, serde_json::Value)]) -> String {
+        let adapter = serde_json::json!({"format": "yard-adapter/1", "version": "1.0.0",
+            "capabilities": {"consults": true}});
+        let adapter = Descriptor::read(&adapter).unwrap();
+        let (mut consultation, mut live) = (Consultation::new("s1", "host"), Live::default());
+        for (second, (kind, more)) in events.iter().enumerate() {
+            let mut posted = serde_json::json!({"session": "s1", "dir": "/work", "kind": kind,
+                "at": format!("2026-01-01T10:00:{second:02}Z")});
+            for (name, value) in more.as_object().unwrap() {
+                posted[name] = value.clone();
+            }
+            let event = Event::read(&posted).unwrap();
+            super::count(&mut consultation, &mut live, &event, None, Some(&adapter));
+        }
+        consultation.text()
+    }
+
+    #[test]
+    fn a_group_of_requests_is_no_measure_of_what_a_call_brought_into_the_context() {
+        let read = [
+            (
+                "tool.start",
+                serde_json::json!({"tool": "Read", "call": "c1", "reads": ["spec"]}),
+            ),
+            ("tool.end", serde_json::json!({"call": "c1"})),
+        ];
+        let request = |input: u64, group: bool| {
+            let mut request = serde_json::json!({"model": "m",
+                "tokens": {"input": input, "cacheRead": 0, "cacheWrite": 0, "output": 1}});
+            if group {
+                request["group"] = serde_json::json!({"calls": 2});
+            }
+            ("request", request)
+        };
+        let of = |group: bool| {
+            let calls = [&[request(100, group)], &read[..], &[request(900, group)]].concat();
+            consulted(&calls)
+        };
+        let calls_alone = consulted(&read).replace("10:00:00", "10:00:01");
+        assert!(of(false).contains("estimate"), "{}", of(false));
+        assert_eq!(of(true), calls_alone);
     }
 
     #[test]

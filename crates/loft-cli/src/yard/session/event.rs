@@ -188,6 +188,20 @@ impl Event {
             .to_owned()
     }
 
+    /// Whether a request's event tells of a group of requests, whose tokens their host counts together
+    /// and none of which it tells of by itself.
+    pub fn is_group(&self) -> bool {
+        self.posted["group"].is_object()
+    }
+
+    /// How many model requests a request's event tells of: none where a group's host does not say.
+    pub fn requests(&self) -> Option<u64> {
+        if self.is_group() {
+            return self.posted["group"]["calls"].as_u64();
+        }
+        Some(1)
+    }
+
     /// The tool call's id a tool call's start or end names.
     pub fn call(&self) -> Option<&str> {
         self.posted["call"].as_str()
