@@ -1,7 +1,7 @@
 // Build's record: the spec diff it works from; the plan, drawn while it waits on the person as a
 // card that ends in the bar that approves or rejects it in place; the list of the tasks, headed by
-// how many of the plan's are done, the plan its first row once decided; and the runs of its
-// checks. A row of the list shows its state by an icon, its title, folded to it unless an agent is
+// how many of the plan's are done, the plan its first row once decided; and its checks.
+// A row of the list shows its state by an icon, its title, folded to it unless an agent is
 // at work on it, and at its right how long it took, when it started or that it waits on the
 // person. Opened, a task shows what it does, dropped, why, and paused by a question, the question it
 // waits on, then the spec nodes it serves by their labels, each leading to its row of the spec
@@ -12,47 +12,17 @@ import { h, markdown } from '../../dom.js';
 import { assignee, count, length, ms, when, worker } from '../../format.js';
 import { actor } from '../../agents.js';
 import * as kept from '../../drawing/kept.js';
-import { gatedBlock, nodesOf, runsAtBuild, sentOf, standingOf, tasksOf, waitedOn } from '../records.js';
+import { checksAtBuild, gatedBlock, nodesOf, sentOf, standingOf, tasksOf, waitedOn } from '../records.js';
 import { dropReason } from '../../activity/blocks.js';
 import { icon } from '../../drawing/icons.js';
+import { stripHead } from '../../drawing/strip.js';
 import { countWords, totalOf } from '../head/figures.js';
 import { decisionBar } from '../../activity/decision-bar.js';
+import { checksPart } from '../checks.js';
 import { TASK_ICONS } from './criteria.js';
 import { taskSteps, tokensOf } from './steps.js';
 
 /** @typedef {import('./criteria.js').Links} Links */
-
-/** A run's state in words. @type {Record<string, string>} */
-const RUN_STATES = { passed: 'Passed', failed: 'Failed', interrupted: 'Interrupted', running: 'Running', 'not yet run': 'Not yet run' };
-
-/**
- * A run of a check: its command, whether it passed, failed or was interrupted, its exit code, how
- * long it ran and the agent's summary of it.
- * @param {any} run
- */
-export function runItem(run) {
-  return h(
-    'li',
-    { class: ['run', `run--${run.state}`], dataset: { key: run.key } },
-    h('span', { class: ['run-state', `state--${run.state}`] }, RUN_STATES[run.state] ?? run.state),
-    ' ',
-    h('code', { class: 'run-check' }, run.check),
-    run.exit === undefined ? null : h('span', { class: 'run-exit' }, ` exit ${run.exit}`),
-    run.seconds === undefined ? null : h('span', { class: 'run-length' }, `, ${length(run.seconds * 1000)}`),
-    ', started ',
-    h('time', { datetime: run.started.at }, when(run.started.at)),
-    run.summary ? h('div', { class: 'run-summary' }, run.summary) : null,
-  );
-}
-
-/**
- * The head of a list of a station's record: its name in small capitals and its count.
- * @param {string} label
- * @param {string} counted
- */
-export function stripHead(label, counted) {
-  return h('p', { class: 'strip-head' }, h('span', { class: 'strip-label' }, label), counted ? h('span', { class: 'strip-count' }, counted) : null);
-}
 
 /** Why a task that ended can have no tokens, which its agent's own requests alone give it. */
 const UNCOUNTED = 'No request was counted of the agent that made this task active, under the id it gave Yard Log';
@@ -328,7 +298,7 @@ function tasksList(log, assembly, waiting, links, plan) {
 }
 
 /**
- * Build's record: the spec diff it works from, the plan, the tasks and the runs of its checks.
+ * Build's record: the spec diff it works from, the plan, the tasks and its checks.
  * @param {any} log
  * @param {any} assembly
  * @param {Set<string>} waiting
@@ -337,7 +307,6 @@ function tasksList(log, assembly, waiting, links, plan) {
  */
 export function buildRecord(log, assembly, waiting, links, where) {
   const diff = assembly.specDiff;
-  const runs = runsAtBuild(log);
   const plan = gatedBlock(log, 'plan-approved');
   const card = plan && standingOf(log, plan) === 'waiting';
   return h(
@@ -353,8 +322,6 @@ export function buildRecord(log, assembly, waiting, links, where) {
     plan ? null : h('p', { class: 'empty' }, 'No plan is written yet.'),
     card ? planCard(log, plan, tasksOf(log).planned, links, where) : null,
     tasksList(log, assembly, waiting, links, card ? null : plan),
-    runs.length
-      ? h('section', { class: 'build-runs strip', parts: true }, stripHead('Checks', `${runs.length} ${runs.length === 1 ? 'run' : 'runs'}`), h('ul', { class: 'runs', parts: true }, runs.map(runItem)))
-      : null,
+    checksPart(log, 'build', checksAtBuild(log)),
   );
 }

@@ -11,7 +11,7 @@ import { blocksByKey } from '../activity/yard-log.js';
 import { h } from '../dom.js';
 import { count, hostName, when } from '../format.js';
 import { actor } from '../agents.js';
-import { icon } from '../drawing/icons.js';
+import { marked } from '../drawing/icons.js';
 import * as kept from '../drawing/kept.js';
 import { stationTitles } from './assembly.js';
 import { figuresOf, startFigure } from './head/figures.js';
@@ -39,12 +39,8 @@ function returnStarting(assembly, cycle) {
 /** Words a reader hears where the page shows an icon or nothing. @param {string} words */
 const unseen = (words) => h('span', { class: 'sr-only' }, words);
 
-/**
- * An icon that gives `words` while the person points at it, and to a reader.
- * @param {import('../drawing/icons.js').IconName} name
- * @param {string} words
- */
-const marked = (name, words) => h('span', { class: ['cycle-mark', `cycle-mark--${name}`], title: words }, icon(name), unseen(`${words} `));
+/** @param {import('../drawing/icons.js').IconName} name @param {string} words */
+const mark = (name, words) => marked(name, words, ['cycle-mark', `cycle-mark--${name}`]);
 
 /** @param {string} at */
 const timed = (at) => h('time', { datetime: at }, when(at));
@@ -67,10 +63,10 @@ const doneBy = (by) => [unseen(' by '), actor(by), unseen(', ')];
  */
 function sentBack(cycle, back, titles) {
   return event(
-    marked('returned', 'Sent back from'),
+    mark('returned', 'Sent back from'),
     h('strong', {}, titles.get(back.from) ?? back.from),
     doneBy(back.returned?.act.by ?? cycle.started.by),
-    marked('start', 'Started'),
+    mark('start', 'Started'),
     timed(cycle.started.at),
   );
 }
@@ -138,24 +134,24 @@ function returnReason(log, cycle, back) {
  */
 function ending(cycle, assembly, titles) {
   const end = cycle.end;
-  const at = [marked('shipped', 'Ended'), timed(end.act.at)];
+  const at = [mark('shipped', 'Ended'), timed(end.act.at)];
   switch (end.how) {
     case 'gate':
-      return event(marked('gate', 'Passed the gate'), h('strong', { class: 'gate-name' }, end.gate?.replaceAll('-', ' ') ?? 'its gate'), doneBy(end.act.by), at);
+      return event(mark('gate', 'Passed the gate'), h('strong', { class: 'gate-name' }, end.gate?.replaceAll('-', ' ') ?? 'its gate'), doneBy(end.act.by), at);
     case 'returned': {
       const back = (assembly.returns ?? []).find((/** @type {any} */ each) => each.key === end.return);
       const to = titles.get(back?.to) ?? back?.to ?? 'an earlier station';
-      return event(marked('returned', 'Sent back to'), h('strong', {}, to), doneBy(back?.returned.act.by ?? end.act.by), at, back?.reason ? h('q', {}, back.reason) : null);
+      return event(mark('returned', 'Sent back to'), h('strong', {}, to), doneBy(back?.returned.act.by ?? end.act.by), at, back?.reason ? h('q', {}, back.reason) : null);
     }
     case 'stage': {
       const stations = [...titles.keys()];
       const next = titles.get(stations[stations.indexOf(cycle.station) + 1] ?? '') ?? 'the next station';
-      return event(marked('next', 'Went on to'), h('strong', {}, next), at);
+      return event(mark('next', 'Went on to'), h('strong', {}, next), at);
     }
     case 'dropped':
-      return event(marked('cross', 'Ended with'), h('strong', {}, 'the drop'), at);
+      return event(mark('cross', 'Ended with'), h('strong', {}, 'the drop'), at);
     default:
-      return event(marked('next', 'Ended with'), h('strong', {}, 'the merge'), at);
+      return event(mark('next', 'Ended with'), h('strong', {}, 'the merge'), at);
   }
 }
 
@@ -186,12 +182,12 @@ function pauses(assembly, cycle) {
         'li',
         {},
         event(
-          marked('pause', 'Paused'),
+          mark('pause', 'Paused'),
           pause.cause === 'interruption' ? [unseen('by '), h('strong', {}, 'an interruption'), unseen(', ')] : doneBy(pause.paused.act.by),
           timed(since),
           pause.reason ? h('q', {}, pause.reason) : null,
         ),
-        pause.resumed ? event(marked('start', 'Resumed'), timed(pause.resumed.act.at), resumedIn(pause.resumed)) : event('not resumed yet'),
+        pause.resumed ? event(mark('start', 'Resumed'), timed(pause.resumed.act.at), resumedIn(pause.resumed)) : event('not resumed yet'),
       );
     }),
   );

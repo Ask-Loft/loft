@@ -45021,12 +45021,6 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a task paused by a question shows the question it waits on"
         body: 56e635f0331881de807bebd992f1f3c3c16a023165222d2c8087859f4255d311
-  - node: 01a23bef-c2ad-71e0-9353-cd516d9429b8
-    reviewed: 26d8d6c95d44c78bb7c1aabf95e70c1011c92587fba4e3ff535a58e4f1728d08
-    tests:
-      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
-        name: "each run of a check shows its command, whether it passed, failed or was interrupted, its exit code, how long it ran and its summary"
-        body: 64232c69f9a858549577506a3dfbb9a8011e35501b90692cbb10f9234667f108
   - node: 01a2a341-cc03-76c6-bf25-27b36e874357
     reviewed: e7686e23fadc676c0f5957c4a01aaf14efcfea099064d834237000ce15576858
     tests:
@@ -45063,12 +45057,96 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "an opened task gives what it does, the nodes it serves, its facts and its steps each as a part of its own"
         body: f4513e8eb2256b91682080fea92d2480d7e057b0d34bd5aca553a8539c1478f8
+  - node: 01a2a35a-3a4f-73a8-8459-a863ee76875f
+    reviewed: 85a4434e878a513a6c0e62386bf8a49858dd655f6e8135bbd8aeb90f63f0adf3
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a check of Build and one of QA take one form: its command after an icon of how it stands, and its latest run"
+        body: fdaf8f0d93ad0c0e79f1c7cc0d4953d4dc4f72e20d1330b5b940454c6abb2f87
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "each way a check stands has an icon of its own"
+        body: 441fb85581168eed7d85623052bf8960eba52f5fd2b7e19dc672a21f14d37cdf
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a check declared at Build that has not run there shows as not yet run"
+        body: f45ead682ca4d47207e771f771ebe625ff281e150bd97afa21979d3fcb98c07e
+  - node: 01a23bef-c2ad-71e0-9353-cd516d9429b8
+    reviewed: 2df1096403ad89a6d112b2305e77cee9d3eb73e13475494f77a4b3174b909cc3
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a check of Build and one of QA take one form: its command after an icon of how it stands, and its latest run"
+        body: fdaf8f0d93ad0c0e79f1c7cc0d4953d4dc4f72e20d1330b5b940454c6abb2f87
+  - node: 01a2a35a-728d-750c-8fef-8604e8c98ddc
+    reviewed: 6eb348753ddf920821b248ea1f77b14c4ab85625c21073546329da70ca405aeb
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a check of Build and one of QA take one form: its command after an icon of how it stands, and its latest run"
+        body: fdaf8f0d93ad0c0e79f1c7cc0d4953d4dc4f72e20d1330b5b940454c6abb2f87
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "the summary of a run is drawn from the HTML loft gives of its Markdown"
+        body: 499aa1dc5ecd394f23ecb1b9e1bca93e374b8b0a28d5086ed9fc4988383f4b84
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown.rs"
+        name: "the_summary_of_a_run_is_given_as_html_beside_its_text"
+        body: 36384e15669dee3e3ffbd059f19643d2ec491c5077bced7c9ca6f33d3283a066
+  - node: 01a2a35a-3a4f-73a8-8459-a8647efb6084
+    reviewed: d44df8ba1f5689572ac853a7ee3e5f3d6767bb51295a1d2a2f2e25b6bb8ab578
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "the exit code of a run is given only where it failed"
+        body: d4daa6b877474fc18580f066983111bb7146d7dfe9f40d71c9b684950d5cb729
+  - node: 01a2a35a-3a4f-73a8-8459-a86631ba7841
+    reviewed: ac8a1b2b11843a32cf0317c9f59a5a4fa7fd2139fd8421056df137078288665b
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a check's earlier runs are folded, the latest first, beneath their number and how many ended in each way"
+        body: 7f52cda555f180809314d0d771d66d2e2a4208827ef8e479de5689400d4d1bf1
+  - node: 01a2a35a-3a50-7625-bc32-41d2ede47988
+    reviewed: 0d6db507fe020eb38f62c1e3bd4e4209f71520b4eeb1ae5cc4bdf76c9daedff6
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a check's earlier runs are folded, the latest first, beneath their number and how many ended in each way"
+        body: 7f52cda555f180809314d0d771d66d2e2a4208827ef8e479de5689400d4d1bf1
+  - node: 01a2a35a-3a50-7625-bc32-41d3c79aa55e
+    reviewed: a36890758f243f40998ad98e5369bd9c0584caf5cdaf13d695e25ae08e2e668f
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a check's earlier runs are folded, the latest first, beneath their number and how many ended in each way"
+        body: 7f52cda555f180809314d0d771d66d2e2a4208827ef8e479de5689400d4d1bf1
+  - node: 01a2a35a-3a50-7625-bc32-41d4e6e7ffd2
+    reviewed: cfdbec8d61cb5a264e0dfb7c9b3557ad891661234f79194bf7ed4b94e3914c5c
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a check declared at Build that has not run there shows as not yet run"
+        body: f45ead682ca4d47207e771f771ebe625ff281e150bd97afa21979d3fcb98c07e
+  - node: 01a2a35a-3a50-7625-bc32-41d538463c95
+    reviewed: 45438c38bf12c64c93f51ab4212909bfb5c05097d8ef99bba645b8d9b1cfb2e1
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a check of Build and one of QA take one form: its command after an icon of how it stands, and its latest run"
+        body: fdaf8f0d93ad0c0e79f1c7cc0d4953d4dc4f72e20d1330b5b940454c6abb2f87
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a check declared at Build that has not run there shows as not yet run"
+        body: f45ead682ca4d47207e771f771ebe625ff281e150bd97afa21979d3fcb98c07e
+  - node: 01a2a35a-3a50-7625-bc32-41d6860a7803
+    reviewed: 5d7592d514f140841bcea5d8962f7c22c4c9a5db2e46bae97fc1926beddae7d7
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a check of Build and one of QA take one form: its command after an icon of how it stands, and its latest run"
+        body: fdaf8f0d93ad0c0e79f1c7cc0d4953d4dc4f72e20d1330b5b940454c6abb2f87
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "each way a check stands has an icon of its own"
+        body: 441fb85581168eed7d85623052bf8960eba52f5fd2b7e19dc672a21f14d37cdf
   - node: 01a2377e-15f0-72f6-894d-85ccc9eff0e0
     reviewed: c18e0a151f54ef76f6d83518a49e328504b46400bb1feb5515f295d80040593b
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "QA's proof counts the criteria with a passing test of those the spec diff adds and changes, and lists each with its tests"
         body: 89f3e4d836ac5ef8e13585d3e2f2d97beb471630bdb340f1bfd862cd83735e52
+  - node: 01a2a35a-3a50-7625-bc32-41d7dc824e38
+    reviewed: 26f2df9c297a3710711f3cadc466d442176d0ecc7979c3c5c3c6045fcc7008c2
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "the checks show each check declared at QA with its last run and its earlier runs beneath it, before the proof"
+        body: 4652e5b9bfcb04c0a98e577e896386485481efaf834f62334c453aef12e622d1
   - node: 01a2377e-d8d0-7713-8cfb-a40f83a1324d
     reviewed: 0dad97020dd49daeaf328fe55e42f94b3028b2f085ee45f6c86ba91ea38d6038
     tests:
@@ -45079,11 +45157,11 @@ links:
     reviewed: 85395a9817290114284a74b67c5cb3ad452ba9e0d93b5f8b6e3cb07b85e374c1
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
-        name: "the checks show each check declared at QA with its last run and its earlier runs beneath it"
-        body: 9f593c43fc75d90a81a5ae7d6217f0a5a1ac54c87c86a967af51b0ef5956100f
+        name: "the checks show each check declared at QA with its last run and its earlier runs beneath it, before the proof"
+        body: 4652e5b9bfcb04c0a98e577e896386485481efaf834f62334c453aef12e622d1
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a check that last ran in an earlier cycle of QA shows as not yet run, with each of its runs among the earlier ones"
-        body: 8ebf76851d76f13a901523269b4d3e2c6a11d677a586c52f5511d9de510b87dd
+        body: c2a5c3036bfed631419f73e331f8a8bf05000803c565d164770ed0645dfc644f
   - node: 01a2377e-15f0-72f6-894d-85ce816f0330
     reviewed: bd92e39ef736eba486fa2a7230bc5909ec497fb1af7a563bded6c8b89427cbdd
     tests:

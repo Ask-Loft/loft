@@ -993,17 +993,81 @@ test('a task paused by a question shows the question it waits on', () => {
   assert.ok(!rows[0].querySelector('.task-waits'), 'a done task waits on nothing');
 });
 
-test('each run of a check shows its command, whether it passed, failed or was interrupted, its exit code, how long it ran and its summary', () => {
+/** The row of the only check of `station`, drawn in `cycle`. */
+const checkAt = (made, station, cycle) => view(made, station, cycle).shown.querySelector(`.${station}-checks li.check`);
+
+/** The words each icon of `part` gives while the person points at it. */
+const told = (part) => [...part.querySelectorAll('.told-icon')].map((mark) => {
+  assert.equal(mark.querySelector('.sr-only').textContent.trim(), mark.title, 'and to a reader');
+  return mark.title;
+});
+
+test('a check of Build and one of QA take one form: its command after an icon of how it stands, and its latest run', () => {
   const made = delivered();
-  const run = view(made, 'build', 'c5').shown.querySelector('.build-runs li.run');
-  assert.equal(run.querySelector('.run-state').textContent, 'Passed');
-  assert.equal(run.querySelector('.run-check').textContent, 'cargo clippy');
-  assert.equal(run.querySelector('.run-exit').textContent, ' exit 0');
-  assert.equal(run.querySelector('.run-length').textContent, ', 1 min');
-  assert.equal(run.querySelector('.run-summary').textContent, 'Clean.');
-  const failed = view(made, 'qa', 'c8').shown.querySelector('.qa-checks .earlier-runs li.run');
-  assert.match(failed.textContent, /^Failed cargo nextest run exit 101, 5 min, started /);
-  assert.equal(failed.querySelector('.run-summary').textContent, 'Two tests fail.');
+  for (const [station, cycle, command, took, summary] of [['build', 'c5', 'cargo clippy', '1 min', 'Clean.'], ['qa', 'c8', 'cargo nextest run', '4 min', 'Every test passes.']]) {
+    const check = checkAt(made, station, cycle);
+    assert.deepEqual([...check.children].map((part) => part.classList.contains('check-icon') || part.className), [true, 'check-body']);
+    assert.ok(check.querySelector(':scope > .check-icon > .icon--check'), station);
+    assert.equal(check.querySelector('.check-name').textContent, command);
+    assert.deepEqual(told(check).slice(0, 3), ['Passed', 'Started', 'Ran for']);
+    assert.equal(check.querySelector('.check-line .run-took').textContent, took);
+    assert.ok(check.querySelector('.check-line time').getAttribute('datetime'));
+    assert.equal(check.querySelector('.check-body > .run-summary').textContent, summary);
+    const head = check.closest('.checks-part').querySelector('.strip-head');
+    assert.deepEqual([...head.children].map((part) => part.textContent), ['Checks', '1 of 1 passed']);
+  }
+});
+
+test('each way a check stands has an icon of its own', () => {
+  const made = delivered();
+  const [run] = made.stages.build.runs;
+  const stands = ['passed', 'failed', 'interrupted', 'running'].map((state) => {
+    run.state = state;
+    const mark = checkAt(made, 'build', 'c5').querySelector(':scope > .check-icon');
+    return [mark.title, mark.querySelector('.icon').getAttribute('class').split('--')[1]];
+  });
+  assert.deepEqual(stands, [['Passed', 'check'], ['Failed', 'cross'], ['Interrupted', 'pause'], ['Running', 'working']]);
+});
+
+test('the exit code of a run is given only where it failed', () => {
+  const made = delivered();
+  const [run] = made.stages.build.runs;
+  const exit = () => checkAt(made, 'build', 'c5').querySelector('.check-line .run-exit')?.textContent;
+  assert.equal(exit(), undefined);
+  Object.assign(run, { state: 'failed', exit: 101 });
+  assert.equal(exit(), 'exit 101');
+});
+
+test('the summary of a run is drawn from the HTML loft gives of its Markdown', () => {
+  const made = delivered();
+  made.stages.build.runs[0].summaryHtml = '<p>Clean on <code>5555555</code>.</p>';
+  assert.equal(checkAt(made, 'build', 'c5').querySelector('.run-summary code').textContent, '5555555');
+});
+
+test('a check declared at Build that has not run there shows as not yet run', () => {
+  const made = delivered();
+  made.stages.build.version.body.checks = ['cargo clippy', 'cargo doc'];
+  const part = view(made, 'build', 'c5').shown.querySelector('.build-checks');
+  const rows = [...part.querySelectorAll('li.check')].map((row) => [row.querySelector('.check-name').textContent, row.querySelector('.check-icon').title]);
+  assert.deepEqual(rows, [['cargo clippy', 'Passed'], ['cargo doc', 'Not yet run']]);
+  assert.equal(part.querySelector('.strip-count').textContent, '1 of 2 passed');
+});
+
+test("a check's earlier runs are folded, the latest first, beneath their number and how many ended in each way", () => {
+  const made = delivered();
+  const [first] = made.stages.build.runs;
+  const before = (key, at, state, exit) => ({ ...first, key, state, exit, summary: `Run ${key}.`, started: { ...first.started, at: T(at) } });
+  made.stages.build.runs = [before('r1', '12:01', 'failed', 1), before('r2', '12:02', 'passed', 0), before('r3', '12:03', 'passed', 0), first];
+  const fold = checkAt(made, 'build', 'c5').querySelector('.check-body > details.earlier-runs');
+  assert.equal(fold.open, false);
+  assert.equal(fold.querySelector('.earlier-count').textContent, '3 earlier');
+  assert.deepEqual([...fold.querySelectorAll('.run-count')].map((counted) => counted.textContent), ['Passed 2', 'Failed 1']);
+  const runs = [...fold.querySelectorAll('li.run')];
+  assert.deepEqual(runs.map((run) => run.dataset.key), ['r3', 'r2', 'r1']);
+  assert.deepEqual(told(runs[2]), ['Failed', 'Started', 'Ran for']);
+  assert.equal(runs[2].querySelector('.run-exit').textContent, 'exit 1');
+  assert.equal(runs[2].querySelector('.run-summary').textContent, 'Run r1.');
+  assert.ok(!fold.querySelector('.check-name'), 'the command is not repeated');
 });
 
 test("a station's record leaves out the goals of its stages", () => {
@@ -1025,31 +1089,27 @@ test("QA's proof counts the criteria with a passing test of those the spec diff 
   assert.equal(fails.querySelector('.proof-none').textContent, 'Unverified: Checked by hand.');
 });
 
-test('the checks show each check declared at QA with its last run and its earlier runs beneath it', () => {
+test('the checks show each check declared at QA with its last run and its earlier runs beneath it, before the proof', () => {
   const made = delivered();
-  const check = view(made, 'qa', 'c8').shown.querySelector('.qa-checks li.check');
-  assert.equal(check.querySelector('code').textContent, 'cargo nextest run');
-  assert.equal(check.querySelector('.check-state').textContent, 'passed');
-  assert.match(check.querySelector(':scope > .runs li').textContent, /^Passed cargo nextest run exit 0/);
-  assert.equal(check.querySelector('.earlier-runs summary').textContent, '1 earlier');
+  assert.ok(view(made, 'qa', 'c8').shown.querySelector('.qa-record').firstElementChild.matches('.qa-checks'));
+  const check = checkAt(made, 'qa', 'c8');
+  assert.equal(check.querySelector('.earlier-count').textContent, '1 earlier');
   made.stages.check.runs = [];
   made.assembly.qa.checks = [{ check: 'cargo nextest run', passed: false }];
-  const unrun = view(made, 'qa', 'c8').shown.querySelector('.qa-checks li.check');
-  assert.equal(unrun.querySelector('.check-state').textContent, 'not yet run');
-  assert.ok(!unrun.querySelector('.runs'), 'a check that never ran shows no run');
+  const unrun = checkAt(made, 'qa', 'c8');
+  assert.equal(unrun.querySelector('.check-icon').title, 'Not yet run');
+  assert.ok(!unrun.querySelector('.row-meta, .run-summary, .runs'), 'a check that never ran shows no run');
 });
 
 test("a check that last ran in an earlier cycle of QA shows as not yet run, with each of its runs among the earlier ones", () => {
   const made = delivered();
   // The read names no run of QA's last cycle, though the check passed before it.
   made.assembly.qa.checks = [{ check: 'cargo nextest run', passed: false }];
-  const check = view(made, 'qa', 'c8').shown.querySelector('.qa-checks li.check');
-  assert.equal(check.querySelector('.check-state').textContent, 'not yet run');
-  assert.ok(check.classList.contains('state--not-yet-run'));
-  assert.ok(!check.querySelector(':scope > .runs'), 'no run stands as its last one');
-  assert.equal(check.querySelector('.earlier-runs summary').textContent, '2 earlier');
-  const states = [...check.querySelectorAll('.earlier-runs li.run .run-state')].map((run) => run.textContent);
-  assert.deepEqual(states, ['Passed', 'Failed']);
+  const check = checkAt(made, 'qa', 'c8');
+  assert.equal(check.querySelector(':scope > .check-icon').title, 'Not yet run');
+  assert.ok(!check.querySelector('.check-line > .row-meta'), 'no run stands as its last one');
+  assert.equal(check.querySelector('.earlier-count').textContent, '2 earlier');
+  assert.deepEqual([...check.querySelectorAll('li.run > .check-icon')].map((mark) => mark.title), ['Passed', 'Failed']);
 });
 
 test("the findings show QA's last findings view, and the issues the number closed of those raised", () => {

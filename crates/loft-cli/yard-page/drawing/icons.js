@@ -1,6 +1,6 @@
 // The page's small icons, each a drawing in light strokes beside or in place of words.
 
-import { svg } from '../dom.js';
+import { h, svg } from '../dom.js';
 
 /**
  * Small icons drawn in light strokes on a square of 16: a check, a person, an agent as the head of a
@@ -51,4 +51,14 @@ const ICONS = {
  */
 export function icon(name) {
   return svg('svg', { class: ['icon', `icon--${name}`].join(' '), viewBox: '0 0 16 16', width: 14, height: 14, 'aria-hidden': 'true' }, ICONS[name].map((d) => svg('path', { d })));
+}
+
+/**
+ * An icon that gives `words` while the person points at it, and to a reader.
+ * @param {IconName} name
+ * @param {string} words
+ * @param {any} [kind] the classes it takes beside its own
+ */
+export function marked(name, words, kind) {
+  return h('span', { class: ['told-icon', kind].flat(), title: words }, icon(name), h('span', { class: 'sr-only' }, `${words} `));
 }
