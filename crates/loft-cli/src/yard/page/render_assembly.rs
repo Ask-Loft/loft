@@ -1,8 +1,8 @@
 //! An Assembly as a read gives it: where it stands, its line, and every record of its section.
 
 use serde_json::{Map, Value, json};
-use yardlog::assembly::gates;
 use yardlog::assembly::standing::State;
+use yardlog::assembly::{gates, titles};
 use yardlog::record::assembly::{
     Assembly, Commit, Cycle, CycleEnd, Deed, Ending, Pause, PullRequest, Return,
 };
@@ -115,7 +115,7 @@ fn line(line: &Line) -> Value {
         .map(|station| {
             let mut fields = Map::new();
             fields.insert("id".to_owned(), json!(station.id.as_str()));
-            fields.insert("title".to_owned(), json!(station.shown()));
+            fields.insert("title".to_owned(), json!(titles::of_station(station)));
             match &station.gate {
                 Some(StationGate::Ends(gate)) => {
                     fields.insert("ends".to_owned(), json!(gate.as_str()));

@@ -18,6 +18,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use serde_json::{Value, json};
 use yardlog::assembly::standing::standing;
+use yardlog::assembly::titles;
 use yardlog::codec::ROOT;
 use yardlog::codec::labels::LABELS;
 use yardlog::log::{Block, Submission};
@@ -435,7 +436,7 @@ fn assembly_entry(log: &YardLog, on_base: bool) -> Option<Value> {
     });
     if let Some((_, station)) = standing.station.and_then(|id| assembly.line.station(id)) {
         entry["station"] = json!(station.id.as_str());
-        entry["stationTitle"] = json!(station.shown());
+        entry["stationTitle"] = json!(titles::of_station(station));
     }
     if let Some(pause) = assembly.open_pause() {
         entry["pausedBy"] = json!(pause.cause.as_str());

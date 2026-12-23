@@ -20,6 +20,7 @@ use std::path::Path;
 use clap::Args;
 use serde_json::{Value, json};
 use yardlog::assembly::standing::{State, standing};
+use yardlog::assembly::titles;
 use yardlog::record::assembly::{Assembly, Cycle};
 use yardlog::record::line::Station;
 use yardlog::{Actor, Agent, YardLog};
@@ -139,12 +140,12 @@ fn briefed(
         "short": log.root.key.short(),
         "name": assembly.name,
     });
-    fields["station"] = json!({ "id": station.id.as_str(), "title": station.shown() });
+    fields["station"] = json!({ "id": station.id.as_str(), "title": titles::of_station(station) });
     fields["cycle"] = json!({ "key": cycle.key.to_string(), "number": number });
     let mut text = vec![
         format!(
             "# {}, cycle {number}, of the Assembly {} ({})",
-            station.shown(),
+            titles::of_station(station),
             assembly.name,
             log.root.key.short()
         ),
@@ -152,7 +153,7 @@ fn briefed(
             "You start {} from this brief: what it takes from the stations before it. Yard Log \
              keeps the rest. Read Yard Log for your working stage before you work, and read \
              earlier stations there only where your work needs them.",
-            station.shown()
+            titles::of_station(station)
         ),
     ];
     text.extend(returned::sections(log, assembly, (cycle, station), fields));

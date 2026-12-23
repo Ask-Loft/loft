@@ -47,12 +47,10 @@ line_ids! {
 pub const GREENFIELD: &str = "greenfield";
 
 /// The station of Intent, which the gate intent agreed ends. Its id is the one Yard Logs hold since
-/// the station was titled [`ORDER_ONCE_TITLED`].
+/// the station was titled Order.
 pub const ORDER: &str = "order";
-/// The title a line started before [`ORDER`] was titled Intent keeps for it.
-const ORDER_ONCE_TITLED: &str = "Order";
 /// The title of [`ORDER`].
-const ORDER_TITLE: &str = "Intent";
+pub const ORDER_TITLE: &str = "Intent";
 /// The station of Specify, which the gate spec approved ends.
 pub const SPECIFY: &str = "specify";
 /// The station of Build, which the gate plan approved opens.
@@ -104,25 +102,6 @@ impl StationGate {
         match self {
             Self::Ends(id) | Self::Opens(id) => id,
         }
-    }
-}
-
-/// `title` as it is shown for the station `id`, or for a stage of it: the title a Yard Log keeps,
-/// save that [`ORDER`] is shown by its present title where the Yard Log keeps its former one.
-#[must_use]
-pub fn shown_title<'a>(id: &StationId, title: &'a str) -> &'a str {
-    if id.as_str() == ORDER && title == ORDER_ONCE_TITLED {
-        ORDER_TITLE
-    } else {
-        title
-    }
-}
-
-impl Station {
-    /// The station's title as it is shown ([`shown_title`]); `title` is the one Yard Log keeps.
-    #[must_use]
-    pub fn shown(&self) -> &str {
-        shown_title(&self.id, &self.title)
     }
 }
 

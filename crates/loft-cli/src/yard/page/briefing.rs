@@ -4,6 +4,7 @@
 //! what is particular to its host.
 
 use serde_json::{Value, json};
+use yardlog::assembly::titles;
 use yardlog::log::{Block, Given, reached};
 use yardlog::query::{self, State};
 use yardlog::record::body::{Body, TaskState};
@@ -136,7 +137,7 @@ fn responded(log: &YardLog, since: u64) -> Value {
 /// A block's title, or a question's prompt, or its id.
 fn title(block: &Block) -> String {
     match &block.current().body {
-        Body::Stage(stage) => stage.shown().to_owned(),
+        Body::Stage(stage) => titles::of_stage(stage).to_owned(),
         Body::Task(task) => task.title.clone(),
         Body::Question(question) => question.prompt.clone(),
         Body::Approval(approval) => approval.title.clone(),
