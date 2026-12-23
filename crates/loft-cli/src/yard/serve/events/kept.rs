@@ -3,13 +3,11 @@
 
 use std::collections::BTreeMap;
 
-use yardlog::Delegate;
-use yardlog::session::adapter::Descriptor;
 use yardlog::session::consult::{Consultation, Live};
 use yardlog::session::totals::{Totals, Toward};
 use yardlog_store::session::SessionFile;
 
-use super::activity::Activity;
+use super::activity::{Activity, Known};
 use super::consulted;
 use crate::yard::session::event::Event;
 use crate::yard::session::totals::{self, BEFORE};
@@ -27,14 +25,6 @@ pub(super) struct Kept {
 /// map's leaf holds eleven slots, mostly empty for the one Yard Log a session usually keeps in.
 pub(super) type ByLog = BTreeMap<(String, String), Box<Kept>>;
 
-/// What is known of a session as an event of it is kept: the last descriptor it posted, and the
-/// launch of its main agent, where that is a T3 delegate.
-#[derive(Clone, Copy, Default)]
-pub(super) struct Known<'a> {
-    pub(super) adapter: Option<&'a Descriptor>,
-    pub(super) delegate: Option<&'a Delegate>,
-}
-
 impl Kept {
     /// Keeps what `event` adds, with what is `known` of its session and its session's estimate state
     /// `live`; gives the files whose text changed. Their text is left to
@@ -51,8 +41,11 @@ impl Kept {
         let totals = self
             .totals
             .get_or_insert_with(|| Totals::new(&event.session));
-        let named = known.delegate.is_some_and(|known| totals.launched(known));
-        if totals::count(totals, event, toward) || named {
+        let toward = Toward {
+            delegate: known.delegate,
+            ..toward
+        };
+        if totals::count(totals, event, toward) {
             changed.push(SessionFile::Tokens);
         }
         // What the session spent before is counted, and is no event of its activity or

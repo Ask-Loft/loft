@@ -35,6 +35,7 @@ impl Arrival {
             stage: self.stage.as_deref(),
             open: &self.open,
             placed: self.placed.as_ref(),
+            delegate: None,
         }
     }
 }

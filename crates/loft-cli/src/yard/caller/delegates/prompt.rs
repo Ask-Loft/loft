@@ -3,6 +3,8 @@
 //! `general`, and the launcher's task word for word. Grok Build is given it within T3 Code's own
 //! instructions, in tags. Before a task that opens with a command T3 Code writes no sender line.
 
+use yardlog::Delegate;
+
 /// How the sender line opens and ends, around the id of the thread that sent the prompt and the
 /// environment of one on another machine.
 const SENDER: (&str, &str) = (
@@ -47,14 +49,14 @@ impl<'a> Prompt<'a> {
         })
     }
 
-    /// Whether T3 Code's sender line says that an agent sent the prompt.
-    pub const fn names_a_sender(&self) -> bool {
-        self.sent
-    }
-
-    /// The role the role line gives.
-    pub const fn role(&self) -> Option<&'a str> {
-        self.role
+    /// The delegate the prompt starts where no launch holds its task: one whose launcher is not
+    /// known, in the role the role line gives; none without the sender line, which alone then says
+    /// that an agent sent it.
+    pub fn unknown(&self) -> Option<Delegate> {
+        self.sent.then(|| Delegate {
+            launcher: None,
+            role: self.role.map(ToOwned::to_owned),
+        })
     }
 
     /// The texts of `length` bytes that may be the prompt's whole task: with nothing after them but

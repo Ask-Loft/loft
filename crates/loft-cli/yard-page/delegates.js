@@ -4,7 +4,7 @@
 // Yard Log: a subagent whose id is its session's, whose type is the role it was launched in, and
 // which names its launcher.
 
-import { agentKey, hostName } from '../format.js';
+import { agentKey, hostName } from './format.js';
 
 /**
  * @typedef {{ host: string, session: string, agent?: string, agentType?: string }} Agent

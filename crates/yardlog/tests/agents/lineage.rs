@@ -16,9 +16,8 @@ fn continuing() -> Agent {
 }
 
 fn chain() -> Lineage {
-    Lineage::read(Some(
-        br#"{"session-b": "session-a", "session-c": "session-b"}"#,
-    ))
+    let continued = br#"{"session-b": "session-a", "session-c": "session-b"}"#;
+    Lineage::read(Some(continued), None)
 }
 
 fn worker(id: &str) -> Agent {
@@ -68,7 +67,7 @@ fn a_chain_names_each_session_it_continues_the_latest_first_and_ends_in_a_cycle(
     assert_eq!(of("session-c"), ["session-b", "session-a"]);
     assert_eq!(of("session-a"), Vec::<String>::new());
     assert_eq!(lineage.chain("codex", "session-c"), Vec::<String>::new());
-    let cycle = Lineage::read(Some(br#"{"a": "b", "b": "a", "c": "b"}"#));
+    let cycle = Lineage::read(Some(br#"{"a": "b", "b": "a", "c": "b"}"#), None);
     assert_eq!(cycle.chain("claude-code", "a"), ["b"]);
     assert_eq!(cycle.chain("claude-code", "c").len(), 64);
 }
@@ -87,12 +86,13 @@ fn a_chain_of_continuations_reaches_back_to_its_first_session() {
 
 #[test]
 fn a_cycle_in_the_continuations_ends_the_chain_and_bytes_that_are_not_an_object_hold_none() {
-    let cycle = Lineage::read(Some(
-        br#"{"session-b": "session-a", "session-a": "session-b", "x": 1}"#,
-    ));
+    let cycle = Lineage::read(
+        Some(br#"{"session-b": "session-a", "session-a": "session-b", "x": 1}"#),
+        None,
+    );
     assert_eq!(cycle.first("claude-code", "session-b"), "session-a");
-    assert_eq!(Lineage::read(Some(b"[1, 2]")), Lineage::default());
-    assert_eq!(Lineage::read(None), Lineage::default());
+    assert_eq!(Lineage::read(Some(b"[1, 2]"), None), Lineage::default());
+    assert_eq!(Lineage::read(None, None), Lineage::default());
 }
 
 #[test]

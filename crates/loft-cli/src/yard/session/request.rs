@@ -11,9 +11,8 @@ use serde_json::{Value, json};
 use yardlog::{Agent, Time};
 use yardlog_store::home::{Home, HomeFile};
 
-use super::delegates;
 use super::guard::root_at;
-use crate::yard::caller::Continuations;
+use crate::yard::caller::{Continuations, delegates};
 use crate::yard::failure::Failure;
 use crate::yard::home_json;
 
@@ -61,7 +60,7 @@ pub fn chose(agent: &Agent) -> bool {
             home.read(file)
                 .is_ok_and(|held| home_json::object(held.as_deref()).contains_key(&session))
         })
-        || delegates::is_launched(&home, agent)
+        || delegates::launcher(&home, agent).is_some()
 }
 
 /// What an agent is told as its session starts while Yard Client waits: that it does, until the

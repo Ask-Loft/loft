@@ -6,8 +6,8 @@ use yardlog::Agent;
 use yardlog_store::home::Home;
 
 use super::observation::{Actor, Moment, Observation, Scene};
+use crate::yard::caller::delegates;
 use crate::yard::now;
-use crate::yard::session::delegates::{self, Prompt};
 use crate::yard::session::uses_loft::Acts;
 
 impl Scene {
@@ -17,12 +17,14 @@ impl Scene {
     /// prompt of the session.
     pub fn heard(&self, prompt: Option<&str>, prompted: impl FnOnce() -> bool) -> (Acts, bool) {
         let acts = self.acts();
-        let prompt = prompt.filter(|_| matches!(self.actor(), Actor::Main));
-        let Some(prompt) = prompt.and_then(Prompt::read) else {
+        let Some(prompt) = prompt.filter(|_| matches!(self.actor(), Actor::Main)) else {
             return (acts, false);
         };
         let served = matches!(acts, Acts::On(_));
-        self.link(&prompt, served, prompted());
+        // A link that cannot be kept leaves the session as it was.
+        if let Some((home, at)) = Home::from_env().zip(now().ok()) {
+            let _ = delegates::link(&home, &self.main(), (prompt, at), (served, prompted));
+        }
         if served {
             return (acts, false);
         }
@@ -30,13 +32,6 @@ impl Scene {
         let acts = self.acts();
         let begins = matches!(acts, Acts::On(_));
         (acts, begins)
-    }
-
-    /// Links the session by `prompt`, where it does. A link that cannot be kept leaves it as it was.
-    fn link(&self, prompt: &Prompt, served: bool, prompted: bool) {
-        if let Some((home, at)) = Home::from_env().zip(now().ok()) {
-            let _ = delegates::link(&home, &self.main(), (prompt, at), (served, prompted));
-        }
     }
 }
 
@@ -58,9 +53,7 @@ pub(super) fn follow(observation: &Observation, agent: Option<&Agent>, refused: 
             }
         }
         Moment::ToolEnd(tool, ended) if ended.failed == Some(true) => {
-            if tool.name().is_some_and(delegates::launches)
-                && let Some(call) = tool.call()
-            {
+            if let Some(call) = tool.name().zip(tool.call()) {
                 let _ = delegates::forget(&home, &agent(), call);
             }
         }

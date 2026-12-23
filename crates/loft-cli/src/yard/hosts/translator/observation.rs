@@ -9,10 +9,10 @@ use yardlog::{Agent, Time};
 use yardlog_store::home::Home;
 
 use super::provider::{Counters, Provider};
+use crate::yard::caller::delegates::Launch;
 use crate::yard::failure::Failure;
 use crate::yard::now;
 use crate::yard::session::consult::{Word, commands_of};
-use crate::yard::session::delegates::Launch;
 use crate::yard::session::request;
 use crate::yard::session::uses_loft::{self, Acts};
 use crate::yard::working_tree;

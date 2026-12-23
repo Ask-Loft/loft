@@ -1,7 +1,7 @@
 // The page server, as the page reaches it: every request goes to the server that served the
 // page, which takes the page's own `Origin` for what changes something.
 
-import { withDelegates } from '../activity/delegates.js';
+import { withDelegates } from '../delegates.js';
 
 /**
  * @typedef {{ status: number, body: any }} Reply

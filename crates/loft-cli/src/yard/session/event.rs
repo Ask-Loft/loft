@@ -84,7 +84,7 @@ pub fn host_in(value: &Value) -> Result<&str, &'static str> {
         None => Some(yardlog::actor::act::CLAUDE_CODE),
         Some(host) => host.as_str(),
     };
-    host.filter(|host| yardlog::actor::identity::is_host_id(host))
+    host.filter(|host| yardlog::actor::identity::SessionKey::names_host(host))
         .ok_or("the request names no valid host identifier")
 }
 

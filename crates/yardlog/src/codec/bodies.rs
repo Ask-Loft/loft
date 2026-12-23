@@ -288,7 +288,7 @@ pub(super) fn read_body(kind: Kind, fields: &mut Fields<'_>) -> Read<Body> {
                 .get("assignee")
                 .map(|node| match super::acts::read_actor(node)? {
                     crate::Actor::Agent(agent)
-                        if crate::actor::identity::is_host_id(&agent.host)
+                        if crate::actor::identity::SessionKey::names_host(&agent.host)
                             && crate::actor::identity::is_session_id(&agent.session)
                             && agent.subagent.as_ref().is_none_or(|sub| {
                                 crate::actor::identity::is_session_id(&sub.id)

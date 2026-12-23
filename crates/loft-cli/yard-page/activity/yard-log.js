@@ -15,7 +15,7 @@ import { agentKey, hostName, ms } from '../format.js';
  *   executions?: { started: string, ended?: string, assignee?: Actor, by?: Actor }[],
  *   reached: number, blocks?: Block[] }} Block
  * @typedef {{ key: string, state: string, blocks: string[], sent: Act, sentReached?: number, agent?: Actor }} Submission
- * @typedef {{ agent: string, host?: string, subagent?: string, type?: string, launcher?: import('./delegates.js').Launcher }} StretchAgent
+ * @typedef {{ agent: string, host?: string, subagent?: string, type?: string, launcher?: import('../delegates.js').Launcher }} StretchAgent
  * @typedef {StretchAgent & { mode: 'plan' | 'spec', started: string, ended?: string }} Stretch
  * @typedef {StretchAgent & { at: string, rule: string, response: 'refused' | 'told' | 'recorded', stage?: string, commit?: string }} GuardMark
  * @typedef {{ block: Block } | { guard: GuardMark }
@@ -332,7 +332,7 @@ function itemAt(item) {
 /**
  * The agent of a stretch, from the agent an act or an activity names: its page identity, its
  * host and, for a subagent, its id, its type where one is given and a T3 delegate's launcher.
- * @param {{ host?: string, session?: string, agent?: string, agentType?: string, launcher?: import('./delegates.js').Launcher }} by
+ * @param {{ host?: string, session?: string, agent?: string, agentType?: string, launcher?: import('../delegates.js').Launcher }} by
  * @returns {StretchAgent}
  */
 function stretchAgent(by) {

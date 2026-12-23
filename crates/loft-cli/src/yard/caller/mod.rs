@@ -5,6 +5,8 @@
 //! machine's, kept in `~/.yard/`; the chain rule is `yardlog`'s `Lineage`, which also names the
 //! launcher of a T3 delegate.
 
+pub mod delegates;
+
 use serde_json::{Map, Value, json};
 use yardlog::actor::identity::{SessionKey, session_key};
 use yardlog::{Actor, Agent, Delegate, Lineage, YardLogKey};
@@ -101,9 +103,12 @@ impl Continuations {
         let Some(home) = home else {
             return Ok(Self(Lineage::default()));
         };
-        let continued = Lineage::read(home.read(HomeFile::Continuations)?.as_deref());
+        let continued = home.read(HomeFile::Continuations)?;
         let delegates = home.read(HomeFile::Delegates)?;
-        Ok(Self(continued.with_delegates(delegates.as_deref())))
+        Ok(Self(Lineage::read(
+            continued.as_deref(),
+            delegates.as_deref(),
+        )))
     }
 
     /// The continuations of the machine this command runs on.

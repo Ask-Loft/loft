@@ -11,7 +11,6 @@ use loftspec::base::yaml::{Out, write};
 use yardlog::modes::{Mode, Modes, Stretch};
 use yardlog::{Delegate, Time};
 
-use super::kept::Known;
 use crate::yard::session::event::{Event, Who};
 
 /// A stretch of time, still going on where it has not ended.
@@ -77,6 +76,14 @@ struct LoftRun {
     span: Span,
     failed: Option<bool>,
     stage: Option<String>,
+}
+
+/// What is known of a session as an event of it is kept: the last descriptor it posted, and the
+/// launch of its main agent, where that is a T3 delegate.
+#[derive(Clone, Copy, Default)]
+pub(super) struct Known<'a> {
+    pub(super) adapter: Option<&'a yardlog::session::adapter::Descriptor>,
+    pub(super) delegate: Option<&'a Delegate>,
 }
 
 /// A session's activity in one branch's Yard Log.

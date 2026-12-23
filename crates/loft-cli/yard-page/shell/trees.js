@@ -7,7 +7,7 @@
 import { h, svg } from '../dom.js';
 import { base, when } from '../format.js';
 import { actor } from '../agents.js';
-import { asSubagent } from '../activity/delegates.js';
+import { asSubagent } from '../delegates.js';
 import { format } from '../route.js';
 import { loading, repositoriesOf, repositoryList } from './repositories.js';
 

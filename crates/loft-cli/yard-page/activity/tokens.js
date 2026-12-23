@@ -7,8 +7,8 @@
 
 import { add, h } from '../dom.js';
 import { tokens as amount, count as counted, when } from '../format.js';
-import { agentRows, launchedName, sessionRows } from '../agents.js';
-import { COUNTERS as KEYS, NOT_REPORTED, any, summary as keyed } from './token-counts.js';
+import { NOT_REPORTED, agentRows, launchedName, sessionRows } from '../agents.js';
+import { COUNTERS as KEYS, any, summary as keyed } from './token-counts.js';
 
 /**
  * A row of a breakdown: its name, its counts, none where it spans them all, its kind, as the

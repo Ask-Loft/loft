@@ -14,7 +14,7 @@ import { segmentBar, segmentKey } from './bar.js';
 /**
  * @typedef {import('../../activity/token-counts.js').Counts} Counts
  * @typedef {{ tokens: Counts, total: number, seconds: number, requests: number }} Took
- * @typedef {Took & { kind: string, host: string, session: string, agent?: { id: string, type: string, launcher?: import('../../activity/delegates.js').Launcher },
+ * @typedef {Took & { kind: string, host: string, session: string, agent?: { id: string, type: string, launcher?: import('../../delegates.js').Launcher },
  *   started: string, ended: string, tools: { tool: string, calls: number }[], programs: string[] }} Step
  * @typedef {Took & { task: string, work: (Took & { kind: string })[], steps: Step[] }} TaskSteps
  */

@@ -6,10 +6,12 @@
 
 import { h, svg } from './dom.js';
 import { hostName, who } from './format.js';
-import { kindOf, launchedWords, launcherWords, launches, sessionKey, workedOn } from './activity/delegates.js';
-import { NOT_REPORTED } from './activity/token-counts.js';
+import { kindOf, launchedWords, launcherWords, launches, sessionKey, workedOn } from './delegates.js';
 
-/** @typedef {import('./activity/delegates.js').Launcher} Launcher */
+/** @typedef {import('./delegates.js').Launcher} Launcher */
+
+/** The counts of an agent whose host reports no tokens. @type {import('./activity/token-counts.js').Counts} */
+export const NOT_REPORTED = Object.freeze({});
 
 /** What the mark of a subagent says to a reader, and while the pointer rests on it. */
 const SUBAGENT = 'A subagent, which the main agent started';
@@ -85,7 +87,7 @@ const [LISTED, AWAY, UNKNOWN] = [0, 1, 2];
  * `entries` holds from then on where it has no row of its own.
  * @param {any} log
  * @param {Map<string, Entry>} entries
- * @param {(launcher: import('./activity/delegates.js').Agent) => { id: string, entry: () => Entry }} itself
+ * @param {(launcher: import('./delegates.js').Agent) => { id: string, entry: () => Entry }} itself
  * @returns {(launcher: Launcher) => string}
  */
 function launchersOf(log, entries, itself) {

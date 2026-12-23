@@ -159,12 +159,15 @@ impl Request<'_> {
 }
 
 /// What a request counts toward beside its session and agent: the stage, the submissions open
-/// when it ended, and where it lies on an Assembly's line, where it was made for one.
+/// when it ended, where it lies on an Assembly's line, where it was made for one, and the launch
+/// that its session's file names.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Toward<'a> {
     pub stage: Option<&'a str>,
     pub open: &'a [String],
     pub placed: Option<&'a Placed>,
+    /// What is known of the launch of its session's main agent, where that is a T3 delegate.
+    pub delegate: Option<&'a Delegate>,
 }
 
 impl<'a> Toward<'a> {
@@ -227,12 +230,6 @@ impl Totals {
         self.last_ended.is_some()
     }
 
-    /// Names the launch of the session's main agent, a T3 delegate; says whether it changed what
-    /// is known of it.
-    pub fn launched(&mut self, delegate: &Delegate) -> bool {
-        self.delegate.replace(delegate.clone()).as_ref() != Some(delegate)
-    }
-
     /// Counts `request` toward what `toward` names; says whether it counted.
     pub fn apply(&mut self, request: &Request<'_>, toward: Toward<'_>) -> bool {
         // A request that reports no tokens leaves the totals partial; a compaction that reports
@@ -245,6 +242,9 @@ impl Totals {
         }
         if let Some(version) = request.host_version {
             self.host_version = Some(version.to_owned());
+        }
+        if toward.delegate.is_some() {
+            self.delegate = toward.delegate.cloned();
         }
         if tokens.measured() || self.counted() {
             let at = request.at;
@@ -285,15 +285,14 @@ impl Totals {
         true
     }
 
-    /// Counts what the session spent before a Yard Log kept its first event, apart from every
-    /// other count.
-    pub fn add_before(&mut self, before: &Before) {
-        self.before.add(before);
-    }
-
-    /// Adds `requests` model requests that were not counted, as the host's mod dropped them.
-    pub fn drop_requests(&mut self, requests: u64) {
-        self.not_counted = self.not_counted.saturating_add(requests);
+    /// Sets apart from every other count what the session spent `before` a Yard Log kept its first
+    /// event, and the number of model requests that were not counted, as the host's mod `dropped`
+    /// them.
+    pub fn set_apart(&mut self, before: Option<&Before>, dropped: u64) {
+        if let Some(before) = before {
+            self.before.add(before);
+        }
+        self.not_counted = self.not_counted.saturating_add(dropped);
     }
 
     /// Makes each of the counts these totals hold what `map` makes of it: in all, by stage and

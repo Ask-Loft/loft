@@ -8,7 +8,7 @@ import { h } from '../dom.js';
 import { newMark, noteFold } from '../activity/blocks.js';
 import { icon } from '../drawing/icons.js';
 import { count, hostName, length, ms, when } from '../format.js';
-import { launchedWords } from '../activity/delegates.js';
+import { launchedWords } from '../delegates.js';
 import { stationTitles } from './assembly.js';
 import { nodesOf } from './records.js';
 

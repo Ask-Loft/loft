@@ -39,7 +39,7 @@ fn links(launched_by: &Agent) -> Vec<u8> {
 }
 
 fn linked(log: &mut YardLog, launched_by: &Agent) {
-    log.lineage = Lineage::read(None).with_delegates(Some(&links(launched_by)));
+    log.lineage = Lineage::read(None, Some(&links(launched_by)));
 }
 
 fn stage(id: &str, status: &str) -> Value {
@@ -182,8 +182,10 @@ fn launchers_that_name_each_other_end_with_no_stage() {
 #[test]
 fn a_session_that_continues_a_delegate_s_is_a_delegate_of_the_same_launcher() {
     let mut log = launched();
-    log.lineage = Lineage::read(Some(br#"{"child-2": "child", "session-a2": "session-a"}"#))
-        .with_delegates(Some(&links(&main_agent())));
+    log.lineage = Lineage::read(
+        Some(br#"{"child-2": "child", "session-a2": "session-a"}"#),
+        Some(&links(&main_agent())),
+    );
     let continuing = Agent::main("child-2");
     let found = log.lineage.delegate(&continuing).unwrap();
     assert_eq!(found.launcher, Some(main_agent()));
@@ -222,9 +224,10 @@ fn a_delegate_reads_back_as_it_was_written() {
 
 #[test]
 fn what_is_no_link_is_passed_over() {
-    let kept = Lineage::read(None).with_delegates(Some(
-        br#"{"links": {"a": 1, "b": {"launcher": {"host": "codex"}}, "c": {}}}"#,
-    ));
+    let kept = Lineage::read(
+        None,
+        Some(br#"{"links": {"a": 1, "b": {"launcher": {"host": "codex"}}, "c": {}}}"#),
+    );
     for session in ["a", "b", "c"] {
         assert_eq!(
             kept.delegate(&Agent::main(session)),
@@ -232,7 +235,7 @@ fn what_is_no_link_is_passed_over() {
             "session {session}"
         );
     }
-    let broken = Lineage::read(None).with_delegates(Some(b"[]"));
+    let broken = Lineage::read(None, Some(b"[]"));
     assert_eq!(broken, Lineage::default());
 }
 

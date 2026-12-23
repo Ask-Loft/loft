@@ -294,8 +294,12 @@ impl YardStore {
         let Some(home) = &self.home else {
             return Ok(Lineage::default());
         };
-        let continued = Lineage::read(home.read(HomeFile::Continuations)?.as_deref());
-        Ok(continued.with_delegates(home.read(HomeFile::Delegates)?.as_deref()))
+        let continuations = home.read(HomeFile::Continuations)?;
+        let delegates = home.read(HomeFile::Delegates)?;
+        Ok(Lineage::read(
+            continuations.as_deref(),
+            delegates.as_deref(),
+        ))
     }
 
     /// Runs `reading` over the folder's files, keeping the bytes of each it reads; a file that

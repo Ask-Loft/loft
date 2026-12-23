@@ -25,29 +25,21 @@ pub struct Lineage {
 }
 
 impl Lineage {
-    /// The lineage `~/.yard/continuations.json` holds: a JSON object of each continuing session's
-    /// key and the session it continues. Bytes that hold no such object hold no continuation,
-    /// and an entry whose value is not text is passed over.
+    /// The lineage that `~/.yard/continuations.json`, a JSON object of each continuing session's
+    /// key and the session it continues, and `~/.yard/delegates.json` hold. Bytes that hold no
+    /// such object hold no continuation, and an entry whose value is not text is passed over.
     #[must_use]
-    pub fn read(bytes: Option<&[u8]>) -> Self {
-        let Some(Value::Object(links)) = bytes.and_then(|bytes| serde_json::from_slice(bytes).ok())
-        else {
-            return Self::default();
-        };
+    pub fn read(continuations: Option<&[u8]>, delegates: Option<&[u8]>) -> Self {
+        let links = continuations.and_then(|bytes| serde_json::from_slice::<Value>(bytes).ok());
+        let links = links.as_ref().and_then(Value::as_object);
         Self {
             continued: links
                 .into_iter()
-                .filter_map(|(next, ended)| Some((next, ended.as_str()?.to_owned())))
+                .flatten()
+                .filter_map(|(next, ended)| Some((next.clone(), ended.as_str()?.to_owned())))
                 .collect(),
-            delegates: BTreeMap::new(),
+            delegates: delegate::linked(delegates),
         }
-    }
-
-    /// The lineage with the T3 delegates `~/.yard/delegates.json` links.
-    #[must_use]
-    pub fn with_delegates(mut self, bytes: Option<&[u8]>) -> Self {
-        self.delegates = delegate::linked(bytes);
-        self
     }
 
     /// What is known of the launch of `agent`'s session's main agent, where that is a T3 delegate:

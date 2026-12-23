@@ -192,7 +192,7 @@ function submissionSpans(log, now) {
  * @param {ReturnType<typeof submissionSpans>} waits
  */
 function laneList(log, cap, sessions, turns, waits) {
-  /** @type {Map<string, { key: string, label: string, main: boolean, launcher?: import('./delegates.js').Launcher, stages: any[] }>} */
+  /** @type {Map<string, { key: string, label: string, main: boolean, launcher?: import('../delegates.js').Launcher, stages: any[] }>} */
   const lanes = new Map();
   for (const stage of log?.stages ?? []) {
     const started = stage.times?.started;

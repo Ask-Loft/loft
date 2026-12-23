@@ -8,7 +8,7 @@ import { beforeEach, test } from 'node:test';
 
 import * as kept from '../../../yard-page/drawing/kept.js';
 import * as prefs from '../../../yard-page/prefs.js';
-import { withDelegates } from '../../../yard-page/activity/delegates.js';
+import { withDelegates } from '../../../yard-page/delegates.js';
 import { chart } from '../../../yard-page/activity/lanes.js';
 import { gantt } from '../../../yard-page/activity/gantt.js';
 import { runsAt } from '../../../yard-page/assembly/graph/subagents.js';

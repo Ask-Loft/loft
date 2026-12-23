@@ -55,9 +55,9 @@ pub fn dropped_requests(event: &Event) -> u64 {
 /// the model requests the mod dropped before it by their number; says whether it counted.
 pub fn count(totals: &mut Totals, event: &Event, toward: Toward<'_>) -> bool {
     let dropped = dropped_requests(event);
-    totals.drop_requests(dropped);
-    let counted = if event.kind == BEFORE {
-        totals.add_before(&Before::read(&event.posted[BEFORE]));
+    let before = (event.kind == BEFORE).then(|| Before::read(&event.posted[BEFORE]));
+    totals.set_apart(before.as_ref(), dropped);
+    let counted = if before.is_some() {
         true
     } else {
         as_request(event, |request| totals.apply(request, toward)).unwrap_or(false)
@@ -134,6 +134,7 @@ impl Logged<'_> {
             stage: self.stage,
             open: self.open,
             placed: self.placed.as_ref(),
+            delegate: self.delegate.as_ref(),
         }
     }
 }
@@ -208,9 +209,6 @@ pub fn replayed(home: &Home, key: &str) -> BTreeMap<(String, String), Totals> {
             .entry(place)
             .or_insert_with(|| Totals::new(&logged.event.session));
         count(totals, &logged.event, logged.toward());
-        if let Some(delegate) = &logged.delegate {
-            totals.launched(delegate);
-        }
     });
     by_log
 }

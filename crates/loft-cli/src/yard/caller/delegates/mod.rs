@@ -12,10 +12,10 @@ use yardlog::actor::identity::session_key;
 use yardlog::{Agent, Delegate, Time};
 use yardlog_store::home::{Home, HomeFile};
 
-use crate::yard::caller::Continuations;
+use super::Continuations;
 use crate::yard::failure::Failure;
 use crate::yard::home_json;
-pub use prompt::Prompt;
+use prompt::Prompt;
 
 /// The tool by which an agent has T3 Code launch another, whatever name its host gives the tool's
 /// server.
@@ -29,7 +29,7 @@ const KEPT: u64 = 90 * 24 * 60 * 60;
 
 /// Whether the tool a host calls `name` is `delegate_task`, by the last part of the name, as in
 /// `mcp__t3-code__delegate_task` and `MCP:delegate_task`.
-pub fn launches(name: &str) -> bool {
+fn launches(name: &str) -> bool {
     let server = name.strip_suffix(DELEGATE_TASK);
     server.is_some_and(|server| {
         server.is_empty() || server.ends_with(|end: char| !end.is_alphanumeric())
@@ -101,8 +101,12 @@ pub fn keep(
     })
 }
 
-/// Forgets the launch that the call `call` of `launcher`'s session made, since it launched nothing.
-pub fn forget(home: &Home, launcher: &Agent, call: &str) -> Result<(), Failure> {
+/// Forgets the launch that the call `call` of the tool `name` in `launcher`'s session made, since it
+/// failed and launched nothing; a call of another tool made none.
+pub fn forget(home: &Home, launcher: &Agent, (name, call): (&str, &str)) -> Result<(), Failure> {
+    if !launches(name) {
+        return Ok(());
+    }
     change(home, |file| {
         let waiting = file.launches();
         let before = waiting.len();
@@ -114,21 +118,24 @@ pub fn forget(home: &Home, launcher: &Agent, call: &str) -> Result<(), Failure> 
 /// Links `agent`, the main agent of a session whose `prompt` starts at `at`, to the launcher of the
 /// earliest launch that holds the prompt's task, or where none does and the session is `served`, to
 /// one that is not known; whether it is linked by this prompt. A prompt no agent sent links nothing,
-/// and neither does one that is not the session's first, as `prompted` and the session's record
-/// say.
+/// and neither does one that is not the session's first, as `prompted`, whether the adapter heard an
+/// earlier one, and the session's record say.
 pub fn link(
     home: &Home,
     agent: &Agent,
-    (prompt, at): (&Prompt, Time),
-    (served, prompted): (bool, bool),
+    (prompt, at): (&str, Time),
+    (served, prompted): (bool, impl FnOnce() -> bool),
 ) -> Result<bool, Failure> {
-    if prompted || !is_first(home, agent)? {
+    let Some(prompt) = Prompt::read(prompt) else {
+        return Ok(false);
+    };
+    if prompted() || !is_first(home, agent)? {
         return Ok(false);
     }
     let launched = |file: &mut File| {
         let mut launches = file.launches().iter();
         launches.position(|held| {
-            is_within(held, WAITS, at) && Delegate::read(held).is_some() && holds(prompt, held)
+            is_within(held, WAITS, at) && Delegate::read(held).is_some() && holds(&prompt, held)
         })
     };
     // Looked at first, since a change makes the directory it is kept in.
@@ -149,12 +156,10 @@ pub fn link(
                 link["dir"] = launch["dir"].clone();
                 link
             }
-            None if served && prompt.names_a_sender() => Delegate {
-                launcher: None,
-                role: prompt.role().map(ToOwned::to_owned),
-            }
-            .json(),
-            None => return false,
+            None => match prompt.unknown().filter(|_| served) {
+                Some(unknown) => unknown.json(),
+                None => return false,
+            },
         };
         linked = true;
         file.links().retain(|_, held| is_within(held, KEPT, at));
@@ -164,14 +169,8 @@ pub fn link(
     Ok(linked)
 }
 
-/// Whether the session of `agent`, or one it continues, is linked to a launcher that is known, whose
-/// session was served as it made the launch.
-pub fn is_launched(home: &Home, agent: &Agent) -> bool {
-    launcher(home, agent).is_some()
-}
-
 /// The launcher of `agent`'s session's main agent, where that is a T3 delegate and its launcher is
-/// known, with the real directory it made the launch in.
+/// known, with the real directory it made the launch in. Its session was served as it did.
 pub fn launcher(home: &Home, agent: &Agent) -> Option<(Agent, String)> {
     let links = home.read(HomeFile::Delegates).ok()??;
     let links = home_json::object(Some(&links));

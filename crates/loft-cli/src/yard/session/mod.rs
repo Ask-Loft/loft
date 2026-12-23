@@ -6,7 +6,6 @@
 pub mod adapter_state;
 pub mod carry_on;
 pub mod consult;
-pub mod delegates;
 pub mod digest;
 pub mod event;
 pub mod event_ids;
