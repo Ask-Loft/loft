@@ -34682,7 +34682,22 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_it_passes"
-        body: 7427048b337062b93bdbec83555ab8b870a300b995adf5dd5a4f5f1d9ebe2b6d
+        body: 5d5b91536552228d5f5bf2f023237231991ff01c12bae7e1f04d7911f1e3767e
+  - node: 01a2a379-8b57-70aa-9a51-b75f4f2f3cd5
+    reviewed: 5adf350f874321fa5760f4a05e66d65ba09fc634a3c5f95e8578680844edbdab
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+        name: "qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_it_passes"
+        body: 5d5b91536552228d5f5bf2f023237231991ff01c12bae7e1f04d7911f1e3767e
+      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+        name: "a_literal_no_test_holds_is_given_of_a_criterion_that_passes_and_any_other_rule_holds_it_back"
+        body: 97bdccd43c2411cd3c038653589fb19e5c90f7ff9cf92c4257f237f137d95cef
+  - node: 01a2a379-8b57-70aa-9a51-b760cec93acc
+    reviewed: 742ad2f2bbaa8f92e6a69c287e15e8aacd9b10d73d62743138887705f636d476
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+        name: "a_literal_no_test_holds_is_given_of_a_criterion_that_passes_and_any_other_rule_holds_it_back"
+        body: 97bdccd43c2411cd3c038653589fb19e5c90f7ff9cf92c4257f237f137d95cef
   - node: 01a23be9-04b6-7011-83c3-f7718bd69988
     reviewed: 727619417367fe90a03500f94f5cf3108d8cbb57418905720310e70b0d3c30aa
     tests:
@@ -34691,7 +34706,7 @@ links:
         body: f800fe811816027d25c034ba59af9da9d34a46f24602ff7b60f17319ac5c1fb5
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_it_passes"
-        body: 7427048b337062b93bdbec83555ab8b870a300b995adf5dd5a4f5f1d9ebe2b6d
+        body: 5d5b91536552228d5f5bf2f023237231991ff01c12bae7e1f04d7911f1e3767e
   - node: 01a23be9-04b6-7011-83c3-f7ac68612962
     reviewed: c9672ec499a235b1ba84afafe109d194ea78dea0d94b24abdc522f427588fd78
     tests:
@@ -45169,7 +45184,7 @@ links:
         name: "QA's proof counts the criteria proven of those the spec diff adds and changes, and shows them as a bar with its numbers in words"
         body: 96ffe18c8aa4ab3e33d83ec7ec7813fece3c62b8ea36601a765411da26517d22
   - node: 01a2a369-20ae-71c9-8ef8-d7d68f4ee52a
-    reviewed: a452f36743ce056b0ae54f31a6bdf07185cba665073d41b837afe310cae630cc
+    reviewed: 3cbf41af9b18d3fefb7c497289db28c0cfc53884f1594e3b0f07efdde2925795
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
         name: "QA's proof counts the criteria proven of those the spec diff adds and changes, and shows them as a bar with its numbers in words"
@@ -45200,7 +45215,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
         name: "what is not proven stands first in its Feature, and what is folded beneath it, or as it is where nothing else is"
-        body: 7da9ca725bced4f05b82ad1ef97f1716bd9f5d419e78ac4806b4917d7730cf35
+        body: c75e35c91607cd2af66164db2c368653b488abd99ad77fc7875a27c8cb4d3d1f
   - node: 01a2a369-20ae-71c9-8ef8-d7db3c920fa9
     reviewed: e6b4ae7f6aa128bda653acf249bed9f8f99f53a56c66cd3f6388e47d126e5f1b
     tests:
@@ -45213,6 +45228,24 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
         name: "a criterion not proven gives its reason: no test, the reason it is unverified, or each rule reported of its link"
         body: ab436e22dd993f9ec4693d09c3105c5e267c270d15da7f37ec588f6f67a5fdf5
+  - node: 01a2a379-8b59-75cf-855c-ee4cb9950f57
+    reviewed: e8c902acd6a48ec0995aed4c3dd76e9c53d824fa66aaeb51ab0c6fc66659f3f4
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "a criterion proven though a literal of its name is in none of its tests gives that as a note, after an icon"
+        body: b05838384ec359e480f9ed9fbb1c64e25b6d9fcf513f6ed2cea5b99b15f784a8
+  - node: 01a2a379-8b59-75cf-855c-ee4d8877774b
+    reviewed: ca9c02f465685e91b01e9c4ec8efed052ef5f6465a0e2831b30ce7dd4e072a73
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "the proof counts the criteria proven with a note, beneath its bar and where a Feature folds what is proven"
+        body: 500c8c93b2d09bf8b3d6ad8bf40139f9caa26635500a0a24399e6869ed87b120
+  - node: 01a2a379-8b59-75cf-855c-ee4e8df438ee
+    reviewed: 147cfea74c48827fc2aa7052b78fad8dcc1447a7d2ec54c349b6ccf5c888c9a1
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "the criteria proven with a note stand before the others a Feature proves"
+        body: 46e69162d2867b0da07991e4493c307eaf6b079c236b92e8d05e6ae3e4044878
   - node: 01a2a369-20ae-71c9-8ef8-d7ddbf2fb09b
     reviewed: 78a6c6906a3a32219d47350918d3b34b94ec4be385f7d60f848942fea19dc43f
     tests:

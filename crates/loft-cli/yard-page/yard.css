@@ -1259,6 +1259,11 @@ button.replaced-by:hover { text-decoration: underline; text-underline-offset: 3p
 .qa-proof .criteria-group-body { padding-left: var(--record-edge, 52px); }
 .criteria-list .is-tested > .criterion-state { color: var(--wait); }
 .proof-reason { color: var(--body); font-size: 12.5px; }
+.proof-key { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; }
+.proof-noted { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.proof-proven > summary > .proof-noted { margin-left: 12px; vertical-align: -2px; }
+.proof-note { display: grid; grid-template-columns: 14px minmax(0, 1fr); align-items: start; gap: 6px; color: var(--muted); font-size: 12.5px; }
+.proof-note > .told-icon { padding-top: 2px; }
 .proof-rule { color: var(--muted); font: 11.5px var(--mono); }
 .proof-proven > summary { width: fit-content; color: var(--muted); font-size: 13px; }
 .proof-proven > .criteria { margin-top: 10px; }

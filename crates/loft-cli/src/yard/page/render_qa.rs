@@ -2,9 +2,10 @@
 //! once the Assembly reached QA, each check declared there with its last run in QA's last cycle,
 //! the issues still open and QA's proof. The proof is the last `trace` view of that cycle: each
 //! criterion it holds with the tests linked to it, the rules reported of it and whether it
-//! passes, which it does where tests are linked to it, no rule is reported of it and every check
-//! declared at QA passed on its last run in that cycle; the view keeps no test's outcome, so the
-//! checks' runs stand for it. A cycle of QA with no `trace` view gives no proof, and says so.
+//! passes, which it does where tests are linked to it, no rule but [`NOTED`] is reported of it and
+//! every check declared at QA passed on its last run in that cycle; the view keeps no test's
+//! outcome, so the checks' runs stand for it. A cycle of QA with no `trace` view gives no proof,
+//! and says so.
 
 use serde_json::{Map, Value, json};
 use yardlog::YardLog;
@@ -12,6 +13,10 @@ use yardlog::assembly::qa::{self, Closure};
 use yardlog::log::Block;
 use yardlog::record::assembly::Cycle;
 use yardlog::record::body::Body;
+
+/// The rule that holds no criterion back: a literal of its name that none of its tests holds, which
+/// a test may give by a helper or a constant.
+const NOTED: &str = "TR-008";
 
 /// What closed the issue `block` raises, where it is one and reads as closed.
 pub fn closure(log: &YardLog, block: &Block) -> Option<Value> {
@@ -95,7 +100,8 @@ fn proof(log: &YardLog, cycle: &Cycle, checked: bool) -> Value {
 fn entry(feature: &Value, criterion: &Value, checked: bool) -> Value {
     let list = |name: &str| criterion[name].as_array().cloned().unwrap_or_default();
     let (tests, rules) = (list("tests"), list("rules"));
-    let passes = checked && !tests.is_empty() && rules.is_empty();
+    let held = rules.iter().any(|rule| rule != NOTED);
+    let passes = checked && !tests.is_empty() && !held;
     let mut fields = json!({
         "key": criterion["key"],
         "label": criterion["label"],

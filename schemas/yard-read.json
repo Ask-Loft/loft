@@ -2219,7 +2219,7 @@
                         "type": "string"
                       },
                       "passes": {
-                        "description": "Whether tests are linked to it, no rule is reported of it, and every check declared at QA passed on its last run in QA's last cycle",
+                        "description": "Whether tests are linked to it, no rule but TR-008 is reported of it, and every check declared at QA passed on its last run in QA's last cycle",
                         "type": "boolean"
                       }
                     }

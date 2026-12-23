@@ -13,6 +13,9 @@ use crate::common::yard::{Yard, block, document};
 /// The Feature file that holds [`CRITERION`], which the branch changes.
 const SHARE: &str = "products/reading-list/sharing/share-a-list.yaml";
 
+/// A test that [`linked`] links to [`CRITERION`].
+const TEST: &str = "#[test]\nfn an_edit_through_the_link_is_refused() {\n    assert!(true);\n}\n";
+
 /// An Assembly at QA, its stage `qa` active for session `s1` and declaring [`CHECK`].
 fn at_qa() -> Yard {
     let yard = planned(Yard::with_spec());
@@ -202,6 +205,46 @@ fn a_check_that_passed_in_an_earlier_visit_to_qa_holds_the_ship_request_back_unt
     assert_eq!(sent["outcome"], "written", "{sent}");
 }
 
+/// Changes [`CRITERION`]'s name to `name` and links it to a test, reviewed against it.
+fn linked(yard: &Yard, name: &str) {
+    (yard.scratch).edit(SHARE, "An edit made through the link is refused.", name);
+    let trace = format!(
+        "format: loft-trace/2\nlinks:\n  - node: {CRITERION}\n    tests:\n      - file: \
+         \"tests/share.rs\"\n        name: \"an_edit_through_the_link_is_refused\"\n"
+    );
+    std::fs::write(yard.scratch.0.join("loft.trace.yaml"), trace).unwrap();
+    std::fs::create_dir_all(yard.scratch.0.join("tests")).unwrap();
+    std::fs::write(yard.scratch.0.join("tests/share.rs"), TEST).unwrap();
+    let accepted = yard.loft(&["reconcile", "--accept", CRITERION]);
+    assert_eq!(accepted["accepted"], json!([CRITERION]), "{accepted}");
+}
+
+/// The rules reported of [`CRITERION`] in QA's proof, and whether it passes.
+fn judged(yard: &Yard) -> Value {
+    let proof = &assembly(yard)["qa"]["proof"];
+    let criteria = proof["criteria"].as_array().unwrap();
+    let held = (criteria.iter()).find(|criterion| criterion["key"] == CRITERION);
+    let held = held.unwrap_or_else(|| panic!("{proof}"));
+    json!([held["rules"], held["passes"]])
+}
+
+#[test]
+fn a_literal_no_test_holds_is_given_of_a_criterion_that_passes_and_any_other_rule_holds_it_back() {
+    let yard = at_qa();
+    linked(
+        &yard,
+        "An edit made through the link is refused with `403`.",
+    );
+    check(&yard, "0");
+    proved(&yard, "proof");
+    assert_eq!(judged(&yard), json!([["TR-008"], true]));
+    // The test changes after its review.
+    let changed = TEST.replace("true", "1 == 1");
+    std::fs::write(yard.scratch.0.join("tests/share.rs"), changed).unwrap();
+    proved(&yard, "changed");
+    assert_eq!(judged(&yard), json!([["TR-006", "TR-008"], false]));
+}
+
 #[test]
 fn qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_it_passes() {
     let yard = at_qa();
@@ -211,21 +254,10 @@ fn qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_
         proof["note"].as_str().unwrap().contains("no `trace` view"),
         "{proof}"
     );
-    yard.scratch.edit(
-        SHARE,
-        "An edit made through the link is refused.",
+    linked(
+        &yard,
         "An edit made through the link is refused, and the link says so.",
     );
-    let trace = format!(
-        "format: loft-trace/2\nlinks:\n  - node: {CRITERION}\n    tests:\n      - file: \
-         \"tests/share.rs\"\n        name: \"an_edit_through_the_link_is_refused\"\n"
-    );
-    std::fs::write(yard.scratch.0.join("loft.trace.yaml"), trace).unwrap();
-    std::fs::create_dir_all(yard.scratch.0.join("tests")).unwrap();
-    let test = "#[test]\nfn an_edit_through_the_link_is_refused() {\n    assert!(true);\n}\n";
-    std::fs::write(yard.scratch.0.join("tests/share.rs"), test).unwrap();
-    let accepted = yard.loft(&["reconcile", "--accept", CRITERION]);
-    assert_eq!(accepted["accepted"], json!([CRITERION]), "{accepted}");
     check(&yard, "0");
     proved(&yard, "proof");
     let read = yard.read("s1", &[]);

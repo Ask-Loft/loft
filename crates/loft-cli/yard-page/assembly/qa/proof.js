@@ -1,7 +1,8 @@
 // QA's proof: how many of the spec diff's criteria are proven, with a bar of how far they are; and a
 // fold for each Feature, those with something not proven first, that holds what is not proven with
-// the reason and, folded beneath it, what is. The tests of a criterion open beneath its name, under
-// the files that hold them, with the tasks that build it.
+// the reason and, folded beneath it, what is, with a note where a literal of its name is in none of
+// its tests. The tests of a criterion open beneath its name, under the files that hold them, with
+// the tasks that build it.
 
 import { h } from '../../dom.js';
 import { count } from '../../format.js';
@@ -38,6 +39,12 @@ const RULES = {
   'TR-009': 'A test linked to it can no longer be located.',
   'TR-010': 'A test linked to it stands in a file that does not parse there.',
 };
+
+/** The rule that holds no criterion back, and stands as a note of one that is proven. */
+const NOTED = 'TR-008';
+
+/** Whether `criterion` is proven with a note. @param {any} criterion */
+const noted = ({ passes, rules }) => Boolean(passes && rules?.includes(NOTED));
 
 /** @param {any} criterion @returns {Standing} */
 function standingOf(criterion) {
@@ -78,12 +85,20 @@ function counted(criteria) {
 /** How many of `criteria` are proven, in words. @param {any[]} criteria */
 const provenOf = (criteria) => `${criteria.filter(({ standing }) => standing === 'proven').length} of ${criteria.length}`;
 
+/** How many of `criteria` are proven with a note, after an icon, and then `words`; none where none is. @param {any[]} criteria @param {string} [words] */
+function notes(criteria, words = '') {
+  const amount = criteria.filter(noted).length;
+  return amount ? h('span', { class: 'proof-noted' }, marked('flagged', 'Note'), `${amount}${words}`) : null;
+}
+
 /**
- * Why a criterion is not proven; nothing of one that waits on the checks alone, of which the proof
- * says so once.
+ * Why a criterion is not proven, or the note of one that is; nothing of one that waits on the
+ * checks alone, of which the proof says so once.
  * @param {any} criterion
  */
-function reasons({ standing, unverified, rules = [] }) {
+function reasons(criterion) {
+  const { standing, unverified, rules = [] } = criterion;
+  if (noted(criterion)) return h('p', { class: 'proof-note' }, marked('flagged', 'Note'), h('span', {}, RULES[NOTED], ' ', h('span', { class: 'proof-rule' }, NOTED)));
   if (standing === 'proven') return null;
   const reported = rules.filter((/** @type {string} */ rule) => rule !== 'TR-001');
   return [
@@ -153,7 +168,7 @@ export function proof(log, assembly, links) {
 
   /** @param {Feature} feature */
   const fold = ({ key, node, criteria }) => {
-    const proven = criteria.filter(({ standing }) => standing === 'proven');
+    const proven = criteria.filter(({ standing }) => standing === 'proven').sort((a, b) => Number(noted(b)) - Number(noted(a)));
     const left = criteria.filter(({ standing }) => standing !== 'proven');
     return kept.details(
       { path: root && `${root}/${key}`, open: features.length === 1 },
@@ -164,7 +179,7 @@ export function proof(log, assembly, links) {
         { class: 'criteria-group-body', parts: true },
         left.length ? rows(left) : null,
         left.length && proven.length
-          ? kept.details({ path: root && `${root}/${key}/proven`, open: false }, { class: 'fold proof-proven', parts: true }, h('summary', {}, `${proven.length} proven`), rows(proven))
+          ? kept.details({ path: root && `${root}/${key}/proven`, open: false }, { class: 'fold proof-proven', parts: true }, h('summary', {}, `${proven.length} proven `, notes(proven)), rows(proven))
           : null,
         left.length ? null : rows(proven),
       ),
@@ -175,7 +190,7 @@ export function proof(log, assembly, links) {
     'section',
     { class: 'qa-proof strip', parts: true },
     stripHead('Proof', words),
-    h('div', { class: 'proof-whole' }, segmentBar(counts, words), segmentKey(counts.map(({ kind, words, amount }) => ({ kind, words: `${amount} ${words}` }))), unchecked(assembly.qa.checks ?? [])),
+    h('div', { class: 'proof-whole' }, segmentBar(counts, words), h('div', { class: 'proof-key' }, segmentKey(counts.map(({ kind, words, amount }) => ({ kind, words: `${amount} ${words}` }))), notes(all, ' proven with a note')), unchecked(assembly.qa.checks ?? [])),
     h('div', { class: 'criteria-list', parts: true }, features.map(fold)),
   );
 }

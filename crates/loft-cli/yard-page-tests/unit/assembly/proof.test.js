@@ -80,7 +80,7 @@ test('what is not proven stands first in its Feature, and what is folded beneath
   const [left, done] = proofOf(proving(MIXED)).querySelectorAll('.criteria-group-body');
   assert.deepEqual(keysOf(left.querySelector(':scope > .criteria')), ['c', 'd']);
   const proven = left.querySelector(':scope > details.proof-proven');
-  assert.deepEqual([proven.open, proven.querySelector('summary').textContent, keysOf(proven.querySelector('.criteria'))], [false, '1 proven', ['b']]);
+  assert.deepEqual([proven.open, proven.querySelector('summary').textContent.trim(), keysOf(proven.querySelector('.criteria'))], [false, '1 proven', ['b']]);
   assert.deepEqual(keysOf(done.querySelector(':scope > .criteria')), ['a']);
   assert.ok(!done.querySelector('.proof-proven'));
 });
@@ -102,6 +102,36 @@ test('a criterion not proven gives its reason: no test, the reason it is unverif
   assert.deepEqual(reasons({ rules: ['TR-003', 'TR-008'] }), ['It changed after its tests were reviewed. TR-003', 'Its text writes a term as code that none of its tests holds. TR-008']);
   assert.deepEqual(reasons({ rules: ['TR-099'] }), ['loft reconcile reports a rule of its link. TR-099']);
   assert.deepEqual(reasons({ passes: true }), []);
+});
+
+const NOTED = [
+  criterion('a', 'left'),
+  criterion('b', 'left', { rules: ['TR-008'] }),
+  criterion('c', 'left', { passes: false, rules: ['TR-003'] }),
+  criterion('d', 'left', { passes: false, rules: ['TR-003', 'TR-008'] }),
+];
+
+test('a criterion proven though a literal of its name is in none of its tests gives that as a note, after an icon', () => {
+  const proof = proofOf(proving(NOTED));
+  const row = proof.querySelector('li[data-key="b"]');
+  assert.equal(row.querySelector('.criterion-state').title, 'Proven');
+  const note = row.querySelector('.proof-note');
+  assert.equal(note.querySelector('.told-icon').title, 'Note');
+  assert.equal(note.textContent.replace(/\s+/g, ' ').trim(), 'Note Its text writes a term as code that none of its tests holds. TR-008');
+  assert.ok(!row.querySelector('.proof-reason'));
+  assert.deepEqual([...proof.querySelectorAll('.proof-note')].map((each) => each.closest('li').dataset.key), ['b'], 'one not proven gives it among its reasons');
+});
+
+test('the proof counts the criteria proven with a note, beneath its bar and where a Feature folds what is proven', () => {
+  const proof = proofOf(proving(NOTED));
+  assert.equal(proof.querySelector('.proof-whole .proof-noted').textContent, 'Note 1 proven with a note');
+  assert.equal(proof.querySelector('.proof-proven > summary').textContent, '2 proven Note 1');
+  assert.ok(!proofOf(proving(MIXED)).querySelector('.proof-noted'), 'nothing where none has one');
+});
+
+test('the criteria proven with a note stand before the others a Feature proves', () => {
+  assert.deepEqual(keysOf(proofOf(proving(NOTED)).querySelector('.proof-proven .criteria')), ['b', 'a']);
+  assert.deepEqual(keysOf(proofOf(proving(NOTED.slice(0, 2))).querySelector('.criteria-group-body > .criteria')), ['b', 'a']);
 });
 
 test('a proof whose checks have not passed says so once, and not at each criterion', () => {
