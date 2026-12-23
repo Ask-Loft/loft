@@ -144,10 +144,12 @@ At Order you learn what the work is and why, and write the intent. Change nothin
   reasons in one `question`, its `context` a table of each aim, and each thing left out, beside the
   reason you propose, so that the person takes them all or corrects any.
 - Size the work before you send the intent. Estimate from the specification and the code the
-  Features and Requirements the work changes, the parts of the code it touches and the tasks it
-  takes. A part is the first two segments of a changed file's path, such as `src/billing`, leaving
-  out `spec/` and `.yard/`. Size the work by that reach with the operation the host adaptation
-  below names, and give the intent the size as it comes, in its `size`.
+  Features, Requirements and criteria the work changes, the parts of the code it touches and the
+  tasks it takes. A part is the first two segments of a changed file's path, such as
+  `src/billing`; the folder at the top of the tree for a file directly in one, such as `docs`; and
+  the top of the tree, once, for the files that lie there; leaving out `spec/` and `.yard/`. Size
+  the work by that reach with the operation the host adaptation below names, and give the intent
+  the size as it comes, in its `size`.
 - Where the size is L or XL, propose in the intent a split into sub-assemblies, each with the aims
   it meets and its own size, as [`references/split-features.md`](references/split-features.md)
   says. Split work of any size where the person asks for it. The person approves or changes the

@@ -9,8 +9,8 @@ the page on the Assembly beside the session. Where `yard_assembly` is not offere
 the plugin runs is older than Assemblies: tell the person to bring `loft` up to date.
 
 Size the work with `mcp__loft__yard_assembly`, the `action` `size`, and the reach you estimate as
-`features`, `requirements`, `parts` and `tasks`. Give the intent's `size` the `size`, the `source`
-and the `reach` it gives, as it gives them.
+`features`, `requirements`, `criteria`, `parts` and `tasks`. Give the intent's `size` the `size`,
+the `source` and the `reach` it gives, as it gives them.
 
 Send the Assembly back with `mcp__loft__yard_assembly`, the `action` `back`, the station's id as
 `to` and the person's reason as `reason`. It records the return as the person's, made in the chat

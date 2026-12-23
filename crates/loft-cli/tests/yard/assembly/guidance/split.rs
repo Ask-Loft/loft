@@ -8,11 +8,20 @@ use super::super::skill::teaches;
 fn the_assembly_skill_tells_the_agent_to_size_the_work_at_order_from_the_reach_it_estimates() {
     teaches(&[
         "Size the work before you send the intent.",
-        "Estimate from the specification and the code the Features and Requirements the work \
-         changes, the parts of the code it touches and the tasks it takes.",
+        "Estimate from the specification and the code the Features, Requirements and criteria the \
+         work changes, the parts of the code it touches and the tasks it takes.",
         "give the intent the size as it comes, in its `size`",
         "Size the work with `mcp__loft__yard_assembly`, the `action` `size`, and the reach you \
-         estimate as `features`, `requirements`, `parts` and `tasks`.",
+         estimate as `features`, `requirements`, `criteria`, `parts` and `tasks`.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_says_a_part_is_two_segments_a_top_folder_or_the_top_of_the_tree() {
+    teaches(&[
+        "A part is the first two segments of a changed file's path, such as `src/billing`; the \
+         folder at the top of the tree for a file directly in one, such as `docs`; and the top of \
+         the tree, once, for the files that lie there; leaving out `spec/` and `.yard/`.",
     ]);
 }
 

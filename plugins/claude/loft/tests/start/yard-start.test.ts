@@ -592,9 +592,9 @@ test("a sub-assembly started from its main's session runs loft yard assembly sta
   expect(w.state.browser.calls[1]!.args.url).toBe(page.url)
 })
 
-test("yard_assembly's size runs loft yard assembly size with its four figures, and no page server port, which the command does not take", async ($, on) => {
+test("yard_assembly's size runs loft yard assembly size with its five figures, and no page server port, which the command does not take", async ($, on) => {
   const w = world(on, { protocol: 6 })
-  const reach = { features: 2, requirements: 9, parts: 3, tasks: 7 }
+  const reach = { features: 2, requirements: 9, criteria: 30, parts: 3, tasks: 7 }
   const sized = { schema: 'loft-yard-assembly-size/1', outcome: 'sized', errors: [], tree: TREE, commonDir: `${TREE}/.git`, size: 'M', source: 'reach', reach, reachSize: 'M', compared: [], bounds: [] }
   w.state.answers.assembly = { doc: sized }
   await start($)
@@ -610,6 +610,8 @@ test("yard_assembly's size runs loft yard assembly size with its four figures, a
     '2',
     '--requirements',
     '9',
+    '--criteria',
+    '30',
     '--parts',
     '3',
     '--tasks',

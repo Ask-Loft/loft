@@ -93,10 +93,11 @@ const FIELDS: Record<ToolName, Record<string, Field>> = {
     },
     features: { type: 'integer', description: 'Required with `size`: the Features the work would add, change or remove, as you estimate them from the specification.' },
     requirements: { type: 'integer', description: 'Required with `size`: the Requirements the work would add, change or remove.' },
+    criteria: { type: 'integer', description: 'Required with `size`: the criteria the work would add, change or remove.' },
     parts: {
       type: 'integer',
       description:
-        'Required with `size`: the parts of the code the work would touch, each the first two segments of a path, such as `crates/loft-cli`, or a file at the top, leaving out `spec/` and `.yard/`.',
+        'Required with `size`: the parts of the code the work would touch: the first two segments of a path, such as `crates/loft-cli`; the folder at the top for a file directly in one, such as `schemas`; and the top of the tree, once, for the files there; leaving out `spec/` and `.yard/`.',
     },
     tasks: { type: 'integer', description: 'Required with `size`: the tasks the work would take.' },
     tree: TREE,
@@ -164,7 +165,7 @@ const fits = (type: Field['type'], value: unknown) =>
 const NEEDED: Record<string, readonly string[]> = {
   back: ['to', 'reason'],
   pr: ['url', 'number', 'state'],
-  size: ['features', 'requirements', 'parts', 'tasks'],
+  size: ['features', 'requirements', 'criteria', 'parts', 'tasks'],
 }
 const NEEDED_IN: Record<string, string> = { open: 'commit', merged: 'mergeCommit' }
 
@@ -268,6 +269,7 @@ const ASSEMBLY_FLAGS = [
   ['task', '--task'],
   ['features', '--features'],
   ['requirements', '--requirements'],
+  ['criteria', '--criteria'],
   ['parts', '--parts'],
   ['tasks', '--tasks'],
 ] as const

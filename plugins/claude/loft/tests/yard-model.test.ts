@@ -249,6 +249,7 @@ test("each of Yard's seven tools has a JSON schema of its input", () => {
     'task',
     'features',
     'requirements',
+    'criteria',
     'parts',
     'tasks',
     'tree',
@@ -380,10 +381,10 @@ test('yard_assembly pr with a task records, from the main, the merge of the sub-
 })
 
 /** A `yard_assembly` size call with the reach an agent estimates. */
-const REACH = { action: 'size', features: 2, requirements: 9, parts: 3, tasks: 7 }
-const FIGURES = ['features', 'requirements', 'parts', 'tasks']
+const REACH = { action: 'size', features: 2, requirements: 9, criteria: 30, parts: 3, tasks: 7 }
+const FIGURES = ['features', 'requirements', 'criteria', 'parts', 'tasks']
 
-test('yard_assembly size runs loft yard assembly size with the Features, Requirements, parts and tasks the agent estimates', () => {
+test('yard_assembly size runs loft yard assembly size with the Features, Requirements, criteria, parts and tasks the agent estimates', () => {
   expect(argumentsOf('yard_assembly', REACH)).toEqual({ args: REACH })
   expect(commandOf('yard_assembly', REACH, { session: 's1' }).args).toEqual([
     'assembly',
@@ -392,6 +393,8 @@ test('yard_assembly size runs loft yard assembly size with the Features, Require
     '2',
     '--requirements',
     '9',
+    '--criteria',
+    '30',
     '--parts',
     '3',
     '--tasks',
@@ -403,7 +406,7 @@ test('yard_assembly size runs loft yard assembly size with the Features, Require
   for (const figure of FIGURES) expect(schema.properties[figure]?.type).toBe('integer')
 })
 
-test('a yard_assembly size that leaves out one of its four figures, or gives one that is no whole number, is refused naming it', () => {
+test('a yard_assembly size that leaves out one of its five figures, or gives one that is no whole number, is refused naming it', () => {
   for (const figure of FIGURES) {
     expect(argumentsOf('yard_assembly', { ...REACH, [figure]: undefined })).toEqual({
       fault: `\`yard_assembly\`: the field \`${figure}\` is required with the action \`size\`.`,

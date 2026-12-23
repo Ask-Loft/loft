@@ -54161,7 +54161,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's seven tools has a JSON schema of its input"
-        body: 0cf931a0dc04be705deb73c4fe0c5039752b04a8afb08f048b64f521c8e5ca72
+        body: 26a235d6c3c671dc6284bc181f55ed4783428df58faaf1ff55e89aa58fb0c587
   - node: 01a18a50-2ff6-715f-af9c-707b4b2bc130
     reviewed: 91cea80385feff867aa6abced683ded21497f6f2362d83f931d9e4962281e767
     tests:
@@ -54170,7 +54170,7 @@ links:
         body: 3388639b1973b134570de8459d3e864eeb0e96cc554e417b3c957855740a3450
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's seven tools has a JSON schema of its input"
-        body: 0cf931a0dc04be705deb73c4fe0c5039752b04a8afb08f048b64f521c8e5ca72
+        body: 26a235d6c3c671dc6284bc181f55ed4783428df58faaf1ff55e89aa58fb0c587
   - node: 01a1646f-546c-7521-9643-bcaa2981e408
     reviewed: 48568ba6401cdd5202b8b050189fe6e74d613d02357ead89c19b781cebf1a194
     tests:
@@ -54179,7 +54179,7 @@ links:
         body: bb88b6334f259578f6435e6c8e10d54fd4ffae0ad2739fffda7881b453628c5d
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's seven tools has a JSON schema of its input"
-        body: 0cf931a0dc04be705deb73c4fe0c5039752b04a8afb08f048b64f521c8e5ca72
+        body: 26a235d6c3c671dc6284bc181f55ed4783428df58faaf1ff55e89aa58fb0c587
   - node: 01a16621-e7bc-7707-b123-2162855d3a0d
     reviewed: 7d1a5e233b90acb3194dd59b9719f4afc4ba0494446ba1f5e4f6c5792484096d
     tests:
@@ -54200,7 +54200,7 @@ links:
         body: bb88b6334f259578f6435e6c8e10d54fd4ffae0ad2739fffda7881b453628c5d
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's seven tools has a JSON schema of its input"
-        body: 0cf931a0dc04be705deb73c4fe0c5039752b04a8afb08f048b64f521c8e5ca72
+        body: 26a235d6c3c671dc6284bc181f55ed4783428df58faaf1ff55e89aa58fb0c587
   - node: 01a288ff-9939-705b-aa7c-fa56dbb85a66
     reviewed: eaff2d8274aaa006406da0720743facdf78ea2269118ef710bbab0910483ff7e
     tests:
@@ -54212,13 +54212,13 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's seven tools has a JSON schema of its input"
-        body: 0cf931a0dc04be705deb73c4fe0c5039752b04a8afb08f048b64f521c8e5ca72
+        body: 26a235d6c3c671dc6284bc181f55ed4783428df58faaf1ff55e89aa58fb0c587
   - node: 01a1646f-546c-7521-9643-bcad38f2c75b
     reviewed: c1261dd8a60f9d3f7d9139f7ddf5783da41a8c97dd17775ded854a941b1afc87
     tests:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's seven tools has a JSON schema of its input"
-        body: 0cf931a0dc04be705deb73c4fe0c5039752b04a8afb08f048b64f521c8e5ca72
+        body: 26a235d6c3c671dc6284bc181f55ed4783428df58faaf1ff55e89aa58fb0c587
   - node: 01a1647b-208c-755d-8b1a-5885062d9589
     reviewed: 406175991e4f59cdfc005e8a1746863e90a3bb2e8cce243980491a8ac620087b
     tests:
@@ -54227,7 +54227,7 @@ links:
         body: d9f321cf2c817b3baa734329f18c358c2702ddf4fa3890310e83b5fd44624477
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's seven tools has a JSON schema of its input"
-        body: 0cf931a0dc04be705deb73c4fe0c5039752b04a8afb08f048b64f521c8e5ca72
+        body: 26a235d6c3c671dc6284bc181f55ed4783428df58faaf1ff55e89aa58fb0c587
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "yard_close takes an optional drop, which runs loft yard close --drop with the person's reason"
         body: 22b3e374e5842944fba9eb4da1dc233f06e28f222d8f2a421b10ec227aa2efbb
@@ -54239,7 +54239,7 @@ links:
         body: bb88b6334f259578f6435e6c8e10d54fd4ffae0ad2739fffda7881b453628c5d
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's seven tools has a JSON schema of its input"
-        body: 0cf931a0dc04be705deb73c4fe0c5039752b04a8afb08f048b64f521c8e5ca72
+        body: 26a235d6c3c671dc6284bc181f55ed4783428df58faaf1ff55e89aa58fb0c587
   - node: 01a2377e-15ef-72f6-a525-6d046e4fc4ed
     reviewed: ca83e2fdc0f3af3e2edd62f89c4c1f78bcbbaca73bf8b8b13fb8d962f2b912b8
     tests:
@@ -54256,8 +54256,8 @@ links:
         name: "yard_assembly pause and resume run loft yard assembly pause, with the reason the person gave, and resume"
         body: 307a875de22f8566c5f044a680e1a47536b1c60bdf444916643cd47fe8956993
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
-        name: "yard_assembly size runs loft yard assembly size with the Features, Requirements, parts and tasks the agent estimates"
-        body: 9ef6347f8785b66dc2a47e644555a301d2e4fb1acb0b94894f03d2237af5ec12
+        name: "yard_assembly size runs loft yard assembly size with the Features, Requirements, criteria, parts and tasks the agent estimates"
+        body: c23753bff7f6bfb17d7ddf78e3608dc2ed582e2a2b3dc394f4c1bf9162641891
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "yard_assembly ship runs loft yard assembly ship, which takes no field beside the action"
         body: 04264e163afc24a7f5960dd254f6a216d9edcb42b8ccd76960782008cc868898
@@ -54271,17 +54271,17 @@ links:
         name: "a sub-assembly started from its main's session runs loft yard assembly start --parent in its worktree, and shows the sub-assembly's page as any start does"
         body: 3e48d31cd7fb7337f596385f607e049ab41b6cbd38a383156201c788c0de0c63
   - node: 01a298d5-86f0-75c5-89ca-82a68a2307e1
-    reviewed: 625527ff4afe89029c9064e2f05c76c29a2bc7f77eaf252591b75c42f10d683e
+    reviewed: dc3469a0337a5a7ee54b81d418c88fe2692eb804c7ed254c6d69b086db3e2b0f
     tests:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
-        name: "yard_assembly size runs loft yard assembly size with the Features, Requirements, parts and tasks the agent estimates"
-        body: 9ef6347f8785b66dc2a47e644555a301d2e4fb1acb0b94894f03d2237af5ec12
+        name: "yard_assembly size runs loft yard assembly size with the Features, Requirements, criteria, parts and tasks the agent estimates"
+        body: c23753bff7f6bfb17d7ddf78e3608dc2ed582e2a2b3dc394f4c1bf9162641891
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
-        name: "a yard_assembly size that leaves out one of its four figures, or gives one that is no whole number, is refused naming it"
-        body: dd53d301ce93dd7fe63c7e648f2a375efe2553c1c6158c886362468bcadecf96
+        name: "a yard_assembly size that leaves out one of its five figures, or gives one that is no whole number, is refused naming it"
+        body: 206a4f9632ed99a376882ad538b16a53823d932768e29638dd15f6bcf5cdcfba
       - file: "plugins/claude/loft/tests/start/yard-start.test.ts"
-        name: "yard_assembly's size runs loft yard assembly size with its four figures, and no page server port, which the command does not take"
-        body: 488aa30a04b8e0433b776fe300eebf959d2029b25776268550569e833e5a2b46
+        name: "yard_assembly's size runs loft yard assembly size with its five figures, and no page server port, which the command does not take"
+        body: 4780e5aa949b68fd1287ccca929d27e1d16620c9c5e023b35e712226d6a10f60
   - node: 01a298d5-86f0-75c5-89ca-82a718119e68
     reviewed: ad45977b52917b38b0bb8c7b47f1ad63fdea491b16bc76b162d20a18912255b5
     tests:
@@ -55291,11 +55291,17 @@ links:
         name: "the_assembly_skill_s_description_names_a_repository_that_uses_loft"
         body: 34c455bba06d7f31c35439ec922d63975ae39316b9ad84a68628be635c31322a
   - node: 01a298c6-b80d-72be-b5a4-7a1cc5336084
-    reviewed: 85a29032db2596d3bd93c57db1794f19a8226a740b58ac7cec995c4c71598ead
+    reviewed: 94b895db8d50475a049430cc173938341ad583bba0497f3dc1950380e22b2ab5
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
         name: "the_assembly_skill_tells_the_agent_to_size_the_work_at_order_from_the_reach_it_estimates"
-        body: 530a1ae0581fb746e9f75ba817f558252cf594e0ba3155a605f4e2cdc3dc0504
+        body: 3164be403b38ade2189728892e39a37045a6285e5ca4dabbceee1ad9c6deaeb9
+  - node: 01a2a224-f1a7-77ee-b72d-4994572d49c9
+    reviewed: 656c769e2dad64d4d44daec198e194cd385ae01cfba8f4571800edd30b085be0
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_says_a_part_is_two_segments_a_top_folder_or_the_top_of_the_tree"
+        body: 099c98d8e7dca2cc009f560a3cee83759a2a08a8f8a25ef8a99c19d9e9a65e1e
   - node: 01a298c6-b80d-72be-b5a4-7a1d5b006218
     reviewed: cc55da0410537a1a9f356dbc3023fdb056ff46b20fdd6ef1f12f14815dc96fa5
     tests:
