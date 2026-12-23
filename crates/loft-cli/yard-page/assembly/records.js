@@ -207,14 +207,15 @@ export function waitedOn(task, stage, waiting) {
  */
 
 /**
- * The runs of the checks of `station`, the latest first.
+ * The runs of the checks of `station`, the latest first; of two that started in one second, the one
+ * recorded later.
  * @param {any} log
  * @param {string} station
  */
 function runsAt(log, station) {
   return stagesAt(log, station)
     .flatMap((stage) => stage.runs ?? [])
-    .sort((a, b) => ms(b.started.at) - ms(a.started.at));
+    .sort((a, b) => ms(b.started.at) - ms(a.started.at) || b.started.revision - a.started.revision);
 }
 
 /**
@@ -242,14 +243,13 @@ export function checksAtQa(log, assembly) {
 }
 
 /**
- * Each check of Build by its latest run: those its stages declare, then any that ran there and is
- * declared no more.
+ * Each check Build's stages declare, by its latest run.
  * @param {any} log
  */
 export function checksAtBuild(log) {
   const runs = runsAt(log, 'build');
   const declared = stagesAt(log, 'build').flatMap((stage) => stage.version.body.checks ?? []);
-  return [...new Set([...declared, ...runs.map((run) => run.check)])].map((check) => checkOf(check, runs, () => true));
+  return [...new Set(declared)].map((check) => checkOf(check, runs, () => true));
 }
 
 /**

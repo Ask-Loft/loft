@@ -17,6 +17,7 @@ import { begin } from '../../../yard-page/answers/question-form.js';
 import { waitingModal } from '../../../yard-page/activity/waiting.js';
 import * as modal from '../../../yard-page/shell/modal.js';
 import { assemblyHead } from '../../../yard-page/assembly/head/head.js';
+import { checksAtBuild } from '../../../yard-page/assembly/records.js';
 import { NODES, T, atQa, delivered, drawing, heard, returnFold, view } from './delivered.js';
 import { EXPLORE, MAIN, open } from '../fixtures.js';
 
@@ -1206,4 +1207,22 @@ test('a cycle that ended by the next station, the drop or the merge names who en
     const event = [...view(made, 'build', 'c5').shown.querySelectorAll('.cycle-event')].find((each) => heard(each).startsWith(words));
     assert.equal(event?.querySelector('.actor--person .who')?.textContent, 'Bea Binder', words);
   }
+});
+
+/** A log whose Build declares the checks `declared` and ran each of `runs`, its key, its check, how it stands and the revision it started at, all in one second. */
+const ranAtBuild = (declared, runs) => ({
+  stages: [{
+    version: { body: { station: 'build', checks: declared } },
+    runs: runs.map(([key, check, state, revision]) => ({ key, check, state, started: { at: T('12:30'), revision } })),
+  }],
+});
+
+test('a check that ran at Build and is declared there no more has no row and is not counted', () => {
+  const log = ranAtBuild(['clippy'], [['r1', 'old', 'failed', 5], ['r2', 'clippy', 'passed', 6]]);
+  assert.deepEqual(checksAtBuild(log).map(({ check, state }) => [check, state]), [['clippy', 'passed']]);
+});
+
+test('of two runs of a check that started in one second the one recorded later is its latest', () => {
+  const [check] = checksAtBuild(ranAtBuild(['clippy'], [['r1', 'clippy', 'failed', 5], ['r2', 'clippy', 'passed', 6]]));
+  assert.deepEqual([check.last.key, check.earlier.map(({ key }) => key)], ['r2', ['r1']]);
 });

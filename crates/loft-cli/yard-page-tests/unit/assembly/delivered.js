@@ -233,6 +233,7 @@ export function delivered() {
   const build = stageAt('build', 'Build', 'build', [made.plan, made.store, made.importing, made.asked, made.sync], {
     runs: [run('cargo clippy', '12:30', 38, 'passed', 0, 60, 'Clean.')],
   });
+  build.version.body.checks = ['cargo clippy'];
   const check = stageAt('qa', 'QA', 'qa', [qa.failing, qa.review, qa.findings], { runs: [qa.failed, qa.passed] });
   check.version.body.checks = ['cargo nextest run'];
   const ship = versioned('approval', 'ship', [['13:58', 55, { title: 'Ship the shelf', gate: 'ship-approved', html: '<p>Ready.</p>' }]], [verdict('approved', '14:00', 56)]);

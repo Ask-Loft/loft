@@ -45156,6 +45156,9 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a check's earlier runs are folded, the latest first, beneath their number and how many ended in each way"
         body: 7f52cda555f180809314d0d771d66d2e2a4208827ef8e479de5689400d4d1bf1
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "of two runs of a check that started in one second the one recorded later is its latest"
+        body: 6b759c42153be0c88c440ddad4fa776060c4d6b8b7ec6d9ccef00837869f1b33
   - node: 01a2a35a-3a50-7625-bc32-41d2ede47988
     reviewed: 0d6db507fe020eb38f62c1e3bd4e4209f71520b4eeb1ae5cc4bdf76c9daedff6
     tests:
@@ -45174,6 +45177,12 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a check declared at Build that has not run there shows as not yet run"
         body: f45ead682ca4d47207e771f771ebe625ff281e150bd97afa21979d3fcb98c07e
+  - node: 01a2a3c5-1128-74aa-bb31-160969cd3273
+    reviewed: 6ed0bd080840e7526564b0e4020e5085b7fcbe6c5bd814d95447a37edf789848
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a check that ran at Build and is declared there no more has no row and is not counted"
+        body: ba3ce426eeef47398e19c6985d305617f61fa20c1192f400c0205c021bde68d3
   - node: 01a2a35a-3a50-7625-bc32-41d538463c95
     reviewed: 45438c38bf12c64c93f51ab4212909bfb5c05097d8ef99bba645b8d9b1cfb2e1
     tests:
