@@ -93,20 +93,22 @@ fn is_known() -> String {
     )
 }
 
-/// `query` over the rows of a session that tell their turn and their time, by the name `timed`, which has
-/// [`COLUMNS`] and, as `began`, when each request [`BEGAN`], where the table tells how long it `took`. A
-/// length is asked for before what may be long is read, and an id is compared to the letter however the
-/// table would compare it.
+/// `query` over the rows of a session, by the name `timed`, which has [`COLUMNS`] and beside them, as
+/// `began`, when each request [`BEGAN`], where the table tells how long it `took`, and, as `tells`, whether
+/// the row tells its turn and its time. No other row may count, and a long session holds many that a turn
+/// or a time rules out for far less: a query asks for `tells` once it asked for those, and SQLite, which may
+/// ask for a term of its own choice first, takes one `CASE` whole. A length is asked for before what may be
+/// long is read, and an id is compared to the letter however the table would compare it.
 fn of_session(query: &str, took: bool) -> String {
     let columns = COLUMNS.join(", ");
     let began = if took { BEGAN } else { "created_at" };
     format!(
         "WITH timed AS NOT MATERIALIZED (
-            SELECT {columns}, {began} AS began FROM main.assistant_usage_events
-            WHERE session_id = :session COLLATE BINARY
-                AND typeof(id) = 'integer' AND typeof(turn_index) = 'integer'
-                AND typeof(created_at) = 'text' AND octet_length(created_at) = 24
-                AND created_at GLOB '{TIME}'
+            SELECT {columns}, {began} AS began,
+                CASE WHEN typeof(id) = 'integer' AND typeof(turn_index) = 'integer'
+                    AND typeof(created_at) = 'text' AND octet_length(created_at) = 24
+                    AND created_at GLOB '{TIME}' THEN 1 END AS tells
+            FROM main.assistant_usage_events WHERE session_id = :session COLLATE BINARY
         ) {query}"
     )
 }
@@ -115,17 +117,18 @@ fn of_session(query: &str, took: bool) -> String {
 const TIME: &str = "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\
     T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z";
 
-/// The runtime's turns in which the main agent made its first request after `:from` and by `:until`, the
-/// latest first, each with whether it made one before `:since`. A request was made before a time where it
-/// was kept by then or is known to have begun before. That it began later proves nothing: the runtime may
+/// The runtime's turns in which the main agent made a request after `:from` and by `:until`, the latest
+/// first, each with whether it made one before `:since`. A request was made before a time where it was
+/// kept by then or is known to have begun before. That it began later proves nothing: the runtime may
 /// count from its answer's start.
 const TURNS: &str = "SELECT turn_index, max(created_at <= :since OR began < :since) FROM timed
-    WHERE agent_id IS NULL AND parent_tool_call_id IS NULL
-        AND created_at > :from AND created_at <= :until AND turn_index > (
-            SELECT coalesce(max(turn_index), -1) FROM timed
-            WHERE created_at <= :from OR began < :from
-        )
+    WHERE octet_length(created_at) = 24 AND created_at > :from AND created_at <= :until
+        AND agent_id IS NULL AND parent_tool_call_id IS NULL AND tells AND turn_index >= 0
     GROUP BY turn_index ORDER BY turn_index DESC LIMIT :most";
+
+/// The latest of the runtime's turns from `:least` on in which any agent made a request before `:from`.
+const BEFORE: &str = "SELECT max(turn_index) FROM timed
+    WHERE turn_index >= :least AND tells AND (created_at <= :from OR began < :from)";
 
 /// The requests of the main agent in the runtime's turn `:turn` made after `:since`, in the order they
 /// were kept. An id that a row before it gave names that row's request, also where it is written in
@@ -133,8 +136,8 @@ const TURNS: &str = "SELECT turn_index, max(created_at <= :since OR began < :sin
 const REQUESTS: &str = "SELECT id, created_at, model, event_id,
         input_tokens, cache_read_tokens, cache_write_tokens, output_tokens
     FROM timed AS made
-    WHERE agent_id IS NULL AND parent_tool_call_id IS NULL
-        AND id > :after AND turn_index = :turn
+    WHERE id > :after AND turn_index = :turn AND tells
+        AND agent_id IS NULL AND parent_tool_call_id IS NULL
         AND NOT (created_at <= :since OR began < :since)
         AND typeof(model) = 'text' AND octet_length(model) BETWEEN 1 AND 128
         AND typeof(event_id) = 'text' AND octet_length(event_id) = 36
@@ -273,7 +276,7 @@ fn found(
     let known = turns.turn().filter(|_| holds);
     let made = match known {
         Some(_) => Vec::new(),
-        None => made(&mut ask(TURNS)?, session, turns, until)?,
+        None => made(&mut ask(TURNS)?, &mut ask(BEFORE)?, session, turns, until)?,
     };
     let turn = known.or_else(|| turns.latest(&made));
     let after = if holds { wanted.after.row } else { 0 };
@@ -309,10 +312,12 @@ fn holds(database: &Connection, session: &str, place: &Cursor) -> rusqlite::Resu
     Ok(id.optional()?.flatten().map(|id| event(session, id)) == Some(place.event.clone()))
 }
 
-/// The turns of `session` the latest of `turns` may be, as the `statement` of [`TURNS`] gives them, and
-/// one more where there are more.
+/// The turns of `session` the latest of `turns` may be, and one more where there are more, as the statement
+/// `later` of [`TURNS`] gives them: those after each that the one `before` of [`BEFORE`] knows of, which
+/// made their first request since.
 fn made(
-    statement: &mut Statement,
+    later: &mut Statement,
+    before: &mut Statement,
     session: &str,
     turns: &Turns,
     until: &str,
@@ -321,8 +326,16 @@ fn made(
         ":session": session, ":from": turns.from(), ":since": turns.since(), ":until": until,
         ":most": i64::from(turns.among()) + 1,
     };
-    let made = statement.query_map(values, |row| Ok((row.get(0)?, row.get(1)?)))?;
-    made.collect()
+    let made = later.query_map(values, |row| Ok((row.get(0)?, row.get(1)?)))?;
+    let mut made: Vec<(i64, bool)> = made.collect::<Result<_, _>>()?;
+    if let Some((least, _)) = made.last() {
+        let values = named_params! {
+            ":session": session, ":from": turns.from(), ":least": least,
+        };
+        let before: Option<i64> = before.query_row(values, |row| row.get(0))?;
+        made.retain(|(turn, _)| Some(*turn) > before);
+    }
+    Ok(made)
 }
 
 /// The requests of `session` in the runtime's turn `turn` that lie after the row `after` and were made

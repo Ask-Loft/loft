@@ -81,6 +81,41 @@ fn a_long_session_s_new_requests_are_found_in_time() {
 }
 
 #[test]
+fn an_earlier_turn_is_known_by_its_requests_in_whatever_order_they_were_kept() {
+    let turn = |turn: i64| ("turn_index", Sql::Integer(turn));
+    let before = || ("created_at", text("2025-12-31T00:00:00.000Z"));
+    let agent = ("agent_id", text("agent-1"));
+    let unread = ("created_at", text("2025-12-31 00:00:00.0000"));
+    let cases = [
+        ("an earlier turn", vec![turn(4), before()], vec![1]),
+        ("the same turn", vec![turn(5), before()], vec![]),
+        ("a later turn", vec![turn(6), before()], vec![]),
+        ("a subagent's", vec![turn(5), before(), agent], vec![]),
+        ("no time", vec![turn(6), unread], vec![1]),
+        (
+            "no turn",
+            vec![("turn_index", text("x")), before()],
+            vec![1],
+        ),
+    ];
+    for (case, row, told) in cases {
+        for kept_first in [true, false] {
+            let yard = begun();
+            let store = Store::new(&yard);
+            if kept_first {
+                store.row(&row);
+            }
+            store.made(5, &moment(2, 0), [100, 0, 0, 1]);
+            if !kept_first {
+                store.row(&row);
+            }
+            stops(&yard, 3);
+            assert_eq!(waits(&yard), told, "{case}, kept first: {kept_first}");
+        }
+    }
+}
+
+#[test]
 fn rows_that_tell_of_no_request_hide_none_after_them() {
     // Text that is none, as a damaged row may hold.
     let broken = |yard: &Yard, column: &str, length: usize| {

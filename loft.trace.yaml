@@ -34370,10 +34370,13 @@ links:
         body: 3ef8acd2284336c77050234aae7a5b913d5469e2f85a998389c300eee17509f4
       - file: "crates/loft-cli/src/yard/hosts/github_copilot/usage/tests.rs"
         name: "a_table_that_changes_once_it_was_looked_at_is_read_as_it_was_then"
-        body: fac8dc100c048f0e14297c30b851b89a98c9c6c9ee438be42c27a9d44d45c059
+        body: 80a852089fdb5153ae24b5afbf9583d5b702c87f017a0cc525e3d8786946c268
   - node: 01a2a072-239d-7023-8883-8985e4256cc3
     reviewed: 5d2bc7fa88bab69c087ce096133dca439597f12b4dd2aa7dc03aa95fbff1f9b2
     tests:
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/batches.rs"
+        name: "an_earlier_turn_is_known_by_its_requests_in_whatever_order_they_were_kept"
+        body: 7f40bd7eb6118cb60582553234e46b7bc82007aa79e6c121a0e33ba3a83d10d3
       - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/scope.rs"
         name: "no_request_of_another_session_of_a_subagent_or_of_an_earlier_turn_is_told_of"
         body: 5150a449d1711dd012fca3fb20e5f6a250cfdb1b1c0bc4e775e804d5bfe627c3
@@ -34512,6 +34515,9 @@ links:
   - node: 01a2a072-239d-7023-8883-898af5f06e7d
     reviewed: 14c2a12eacd6221e5b9e221a437820fa0b77345ced363a8a2ea8a8178473997e
     tests:
+      - file: "crates/loft-cli/src/yard/hosts/github_copilot/usage/tests.rs"
+        name: "the_requests_of_earlier_turns_cost_a_read_few_steps_each"
+        body: e45a5c1cc655b78de7adbedacf3bd3fc276849a342f3a2c80e2b757dfe5b8241
       - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/mod.rs"
         name: "each_request_of_a_turn_is_told_of_once_before_the_call_it_asked_for_and_before_the_turn_ends"
         body: 860ff5a6a3527fbe0a86ea21d7235f40f21653f5e5cf225fd270ddca303796f9

@@ -1,14 +1,17 @@
 //! What is read of a database that nobody has open is taken only where it is the same once it was read:
 //! each change comes while the query runs, which stands for a runtime that starts just then. One that a
-//! program writes to is read as it was when its table was looked at.
+//! program writes to is read as it was when its table was looked at. What a session holds from before costs
+//! each read little, counted in SQLite's own steps: a clock would count the machine's speed.
 
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use rusqlite::Connection;
 
-use super::{STORE, Store, known};
+use super::{Cursor, STORE, Store, Turns, Wanted, found, known};
 
 /// A Copilot home of its own, removed with it, whose database holds one row and is closed.
 struct Home(PathBuf);
@@ -94,17 +97,19 @@ fn a_closed_database_that_goes_while_it_is_read_is_not_taken() {
     assert_eq!(Home::new().reads(goes), None);
 }
 
+/// Makes the table of requests anew, whose model and what other columns it has are `model`.
+fn table(model: &str) -> String {
+    format!(
+        "DROP TABLE IF EXISTS assistant_usage_events;
+         CREATE TABLE assistant_usage_events (id INTEGER PRIMARY KEY, session_id, turn_index,
+            agent_id, parent_tool_call_id, created_at, event_id, input_tokens, output_tokens,
+            cache_read_tokens, cache_write_tokens, {model});"
+    )
+}
+
 #[test]
 fn a_table_that_changes_once_it_was_looked_at_is_read_as_it_was_then() {
     let home = Home::new();
-    let table = |model: &str| {
-        format!(
-            "DROP TABLE IF EXISTS assistant_usage_events;
-             CREATE TABLE assistant_usage_events (id INTEGER PRIMARY KEY, session_id, turn_index,
-                agent_id, parent_tool_call_id, created_at, event_id, input_tokens, output_tokens,
-                cache_read_tokens, cache_write_tokens, {model});"
-        )
-    };
     let writer = Connection::open(home.0.join(STORE)).unwrap();
     writer.execute_batch("PRAGMA journal_mode = WAL;").unwrap();
     writer
@@ -126,4 +131,47 @@ fn a_table_that_changes_once_it_was_looked_at_is_read_as_it_was_then() {
     assert!(store().in_use);
     assert_eq!(store().read(read), Some(Some("one".to_owned())));
     assert_eq!(store().read(read), Some(None), "the model is computed now");
+}
+
+/// How many requests of earlier turns the session holds, twenty in each turn.
+const OLD: u64 = 20_000;
+
+/// The most steps SQLite may take over each of them, in all that a read asks of them together. To ask of
+/// each how its time is written, or whether its values are of the kinds they should be, takes more.
+const STEPS_EACH: u64 = 24;
+
+#[test]
+fn the_requests_of_earlier_turns_cost_a_read_few_steps_each() {
+    let mut database = Connection::open_in_memory().unwrap();
+    let made = table("model, duration_ms");
+    database.execute_batch(&made).unwrap();
+    let keeps = format!(
+        "CREATE INDEX of_session ON assistant_usage_events (session_id, id);
+         CREATE UNIQUE INDEX once ON assistant_usage_events (session_id, event_id);
+         WITH RECURSIVE each(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM each WHERE n < {OLD})
+         INSERT INTO assistant_usage_events (session_id, turn_index, model, input_tokens, output_tokens,
+            duration_ms, created_at, event_id)
+         SELECT 's2', n / 20, 'fixture-model', 100, 1, 500,
+            iif(n < {OLD}, '2025-12-31T00:00:00.000Z', '2026-01-01T00:00:02.000Z'),
+            printf('%08x-89ab-4def-8123-456789abcdef', n) FROM each;"
+    );
+    database.execute_batch(&keeps).unwrap();
+    let steps = Arc::new(AtomicU64::new(0));
+    let taken = Arc::clone(&steps);
+    let counts = move || {
+        taken.fetch_add(1, Ordering::Relaxed);
+        false
+    };
+    database.progress_handler(1, Some(counts)).unwrap();
+    // No request of the turn is known, so its number has to be found among those of all the others.
+    let wanted = Wanted {
+        turns: Turns::first("2026-01-01T00:00:00.000Z", true),
+        after: Cursor::default(),
+    };
+    let found = found(&database, "s2", &wanted, "2026-01-01T00:00:03.000Z").unwrap();
+    assert_eq!(found.turn, i64::try_from(OLD / 20).ok());
+    assert_eq!(found.rows.len(), 1);
+    let steps = steps.load(Ordering::Relaxed);
+    assert!(steps > 0, "none was counted");
+    assert!(steps <= STEPS_EACH * OLD, "{steps}");
 }
