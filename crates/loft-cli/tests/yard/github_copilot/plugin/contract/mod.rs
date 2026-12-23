@@ -1,8 +1,8 @@
 //! The committed plugin in the real local Copilot clients, run on demand against the `loft` under test:
 //! the Copilot CLI, and the Copilot runtime that Visual Studio Code bundles, driven through the SDK
 //! beside it. Visual Studio Code itself isn't started. Each session has a home of its own, a model on
-//! the loopback interface and no account. The GitHub Copilot app's runtime is held to the same claims in
-//! `desktop_contract`, a suite of its own that needs that app. Run these with
+//! the loopback interface and no account. The CLI as the GitHub Copilot app's SDK starts it is held to
+//! the same claims in `desktop_contract`, a suite of its own that needs that app. Run these with
 //!
 //! ```sh
 //! LOFT_COPILOT_CONTRACT_BINARY=/path/to/copilot \
@@ -19,6 +19,7 @@ pub mod availability;
 pub mod client;
 mod recorder;
 pub mod settings;
+mod versions;
 
 use std::fs;
 

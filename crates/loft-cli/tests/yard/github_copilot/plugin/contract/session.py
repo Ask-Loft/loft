@@ -177,8 +177,8 @@ class Code:
 
 
 class Desktop:
-    """The GitHub Copilot app, whose SDK runs the CLI it is given. The app doesn't hold that CLI: its SDK
-    declares the version it is made for."""
+    """The SDK in the GitHub Copilot app, which starts the CLI it is given and declares the version it is
+    made for. The app itself has no part in it."""
 
     def __init__(self, path, cli):
         self.contents, self.runtime = path / "Contents", cli
@@ -187,7 +187,7 @@ class Desktop:
     def versions(self):
         about = plistlib.loads((self.contents / "Info.plist").read_bytes())
         declared = (self.sdk / "copilot-sdk/cliVersion.d.ts").read_text()
-        [runtime] = re.findall(r'COPILOT_CLI_VERSION = "([^"]+)"', declared)
+        [runtime] = re.findall(r'^export declare const COPILOT_CLI_VERSION = "([^"]+)";$', declared, re.M)
         return {"application": about["CFBundleShortVersionString"], "runtime": runtime}
 
 
@@ -233,7 +233,7 @@ class Client:
         return self.run([*self.cli, "plugin", *args])
 
     def versions(self):
-        found = {"cli": self.run([*self.cli, "--version"]).strip()}
+        found = {"cli": self.run([*self.cli, "--version"])}
         return {**found, **self.application.versions()} if self.application else found
 
     def session(self, address):

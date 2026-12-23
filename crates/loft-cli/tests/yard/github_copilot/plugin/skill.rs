@@ -66,8 +66,10 @@ fn the_copilot_yard_skill_is_the_shared_workflow_then_its_own_and_names_no_other
     );
     says(
         &[
-            "local sessions of the Copilot CLI, of the Copilot harness in Visual Studio Code and of \
-             the GitHub Copilot app",
+            "They run in local sessions of the Copilot CLI and of the Copilot harness in Visual \
+             Studio Code",
+            "Anywhere else, the GitHub Copilot app included, assume that none runs until this session \
+             has its briefing",
         ],
         &["Claude", "Codex", "Grok", "mcp__", "yard_write", "$loft:"],
     );

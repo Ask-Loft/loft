@@ -667,11 +667,11 @@ can share a branch without sharing an agent's state, even where two sessions hav
 ### GitHub Copilot
 
 The `loft` plugin for GitHub Copilot brings the `loft-spec` and `yard` skills and Yard's hooks to local
-sessions of the standalone Copilot CLI, of the Copilot harness in Visual Studio Code and of the GitHub Copilot
-app, which is [turned on in another way](#use-the-github-copilot-app). All run the same runtime and share the
-Yard host `github-copilot`. The plugin doesn't serve Visual Studio Code's deprecated Local harness, or remote
-and cloud sessions. Loft neither installs the plugin nor answers a trust question for you, but a project you
-trust [can turn it on](#keep-one-set-of-copilot-hooks).
+sessions of the standalone Copilot CLI and of the Copilot harness in Visual Studio Code. Both run the same
+runtime and share the Yard host `github-copilot`. The plugin doesn't serve Visual Studio Code's deprecated
+Local harness, or remote and cloud sessions. Loft neither installs the plugin nor answers a trust question
+for you, but a project you trust [can turn it on](#keep-one-set-of-copilot-hooks). The GitHub Copilot app is
+[for you to try](#try-the-github-copilot-app).
 
 #### Install the Copilot plugin
 
@@ -724,11 +724,11 @@ nothing installed in your home, and where you installed it from the same checkou
 once.
 
 The project's entry for the marketplace counts before your own, and `loft init` pins it there to a release on
-GitHub. Without access to GitHub the CLI and Visual Studio Code then ran no Loft plugin at all, though it was
-installed. What they do with GitHub in reach wasn't tried, nor was a release from before this plugin, whose
-marketplace holds Claude Code's alone. To be sure of what runs, say so for yourself in the project's
-`.github/copilot/settings.local.json`, which counts before both. It changes nothing for anyone else, and leaves
-the project's pin as Claude Code reads it. If you have that file already, add these entries to what it holds.
+GitHub. Without access to GitHub both clients then ran no Loft plugin at all, though it was installed. What
+they do with GitHub in reach wasn't tried, nor was a release from before this plugin, whose marketplace holds
+Claude Code's alone. To be sure of what runs, say so for yourself in the project's
+`.github/copilot/settings.local.json`, which counts before both. It changes nothing for anyone else, and
+leaves the project's pin as Claude Code reads it. If you have that file already, add these entries to what it holds.
 Keep it out of your commits.
 
 - To run the plugin from your checkout in that project, install it as above, then give the checkout's
@@ -758,28 +758,6 @@ one: it turns off Yard's as well.
 **A project's own skill.** Copilot takes a project's own skill before a plugin's of the same name, so in a
 project that holds `loft-spec`, as `loft init` writes it, the agent reads that copy.
 
-#### Use the GitHub Copilot app
-
-The app keeps a Copilot CLI of its own for its local sessions, so the plugin needs no `copilot` command here.
-Turn it on for one project in that project's own settings, with nothing installed. If you also installed it as
-above from the same checkout, its hooks still run once. GitHub Desktop is another application, which this
-section isn't about.
-
-1. Have `loft` where an application opened from the Dock finds it, as for the install above, and a checkout of
-   this repository at the version `loft --version` prints. Read the plugin's hooks there first: these settings
-   are your consent to them in that project.
-2. Put the first entries above in the project's `.github/copilot/settings.local.json`, with your checkout's
-   absolute path, and keep that file out of your commits.
-3. In the app, start a new session on that folder. If the app doesn't know the folder yet, connect it with
-   **Open local folder**. Choose **This computer** and **Current checkout**. A new worktree doesn't hold that
-   file, since git doesn't track it. A session that was open before has none of the plugin's hooks.
-4. Trust the folder if the app asks. Loft doesn't answer for you.
-5. Then go by the check below from its second step; its first needs the standalone CLI.
-
-To leave the plugin out again, use the second entries above and start another session. The names of the app's
-controls come from GitHub's own guide, not from a trial of the window, so its menus and questions can differ
-from these words.
-
 #### Check that Copilot runs the plugin
 
 1. `copilot plugin list` names `loft@ask-loft` and doesn't call it disabled. That shows only that Copilot
@@ -798,9 +776,31 @@ from these words.
 2. Send a prompt whose first line is exactly `Use Yard`.
 3. Resume the session, or start a new one. A session that began before the install has none of its hooks.
 
+#### Try the GitHub Copilot app
+
+The plugin isn't known to work in the GitHub Copilot app. On macOS the SDK in that app started the Copilot CLI
+with it, and the app itself was never opened. The test told the SDK to read the project's settings, to run its
+hooks, to trust the folder and to sign in to no account. What the app chooses for each of these isn't known.
+GitHub Desktop is another application.
+
+To try it in a local folder you trust:
+
+1. Have `loft` where an application opened from the Dock finds it, as for the install above, and a checkout of
+   this repository at the version `loft --version` prints. Read the plugin's hooks there first.
+2. Put the first of the [settings for one project](#keep-one-set-of-copilot-hooks) in its
+   `.github/copilot/settings.local.json`, with your checkout's absolute path.
+3. In the app, connect the folder with **Open local folder**, choose **This computer** and **Current checkout**,
+   and start a new session. These names are those of GitHub's own guide. Whether to trust the folder, if the
+   app asks, is yours to decide.
+4. In a branch that has a Yard Log, ask the agent for its Yard caller, as in the second step of the check
+   above. Until it gives you one, take it that Yard doesn't run there, and nothing as guarded or recorded.
+
+Start a new session after each change to these settings. To ask for the project without the plugin, use the
+second of them.
+
 #### Turn off, update and remove the Copilot plugin
 
-Turn the plugin off, in the CLI and in Visual Studio Code. `copilot plugin enable loft` turns it on again:
+Turn the plugin off, in both clients. `copilot plugin enable loft` turns it on again:
 
 ```sh
 copilot plugin disable loft
@@ -930,25 +930,24 @@ plugin by themselves, that your local settings leave it out or take it from your
 `loft` writes, that the agent is told of a missing or old `loft` and goes on, and that it is told where Yard
 Client waits.
 
-A contract of its own runs the plugin in the runtime of the GitHub Copilot app 1.8.0: the SDK in the app, over
-the Copilot CLI 1.0.126-4 that SDK is made for, without the app itself. There the project's
-`settings.local.json` turns the plugin on with nothing installed. It looks for the same things but the
-`copilot plugin` commands, an old `loft` and a project whose shared settings alone bring the plugin. It also
-looks for an edit and a new file that were let through and one that was refused, for one briefing once
-`Use Yard` was sent, for the turn and the calls that Yard keeps of the session with none of their words, and
-for a question that was answered on the page while the agent waited in its shell.
+Another contract runs Copilot CLI 1.0.126-4 as a separate process, started by the SDK in the macOS GitHub
+Copilot app 1.8.0, which declares that version. It takes the plugin from the project's `settings.local.json`
+and looks for the same things, but for the `copilot plugin` commands, an old `loft` and shared settings alone.
+An install made with that same CLI added no second set. It also looks for an edit and a new file that were let
+through and one that was refused, for one briefing once `Use Yard` was sent, for the turn and the calls that
+Yard keeps with none of their words, and for a question answered on the page while the agent waited in its
+shell.
 [Changing a plugin](contributing/plugins.md#github-copilot) says how to run both.
 
-A denial of an edit and of a new file, a hook that ran out of time and a command that failed were seen in the
-CLI and in Visual Studio Code's runtime before there was a plugin. `PostToolUseFailure` wasn't seen: its fields
-are those of the runtime's own types. GitHub documents `additionalContext` for a start alone, and says that what
-a command prints for a prompt is dropped. The tested versions gave it to the model, and one that doesn't leaves
-the agent of a session that asked without its briefing until the session starts again.
+A denial of an edit and of a new file, a hook that ran out of time and a command that failed were seen in
+Copilot CLI 1.0.129 and in Visual Studio Code's runtime before there was a plugin. `PostToolUseFailure` wasn't
+seen: its fields are those of the runtime's own types. GitHub documents `additionalContext` for a start alone,
+and says that what a command prints for a prompt is dropped. The tested versions gave it to the model, and one
+that doesn't leaves the agent of a session that asked without its briefing until the session starts again.
 
 Not tried: the Visual Studio Code window, with its list of plugins and its trust question; its deprecated Local
-harness; remote and cloud sessions; the GitHub Copilot app's window, sign-in and trust question, and its
-worktree, cloud and remote sessions; other versions; Windows and Linux; a folder you don't trust; and a
-marketplace or a pinned release fetched from GitHub.
+harness; remote and cloud sessions; the GitHub Copilot app itself, in any kind of session; other versions;
+Windows and Linux; a folder you don't trust; and a marketplace or a pinned release fetched from GitHub.
 
 #### The JSON form
 

@@ -1,6 +1,6 @@
-//! The guide's section on GitHub Copilot: how a person installs the plugin for the Copilot CLI and Visual
-//! Studio Code or turns it on for the GitHub Copilot app, keeps one set of its hooks, checks it, and
-//! turns it off or removes it, which versions the contracts ran, and what the hooks cannot do.
+//! The guide's section on GitHub Copilot: how a person installs the plugin for both local clients,
+//! keeps one set of its hooks, checks it, and turns it off or removes it, how to try it in the GitHub
+//! Copilot app, which versions the contracts ran, and what the hooks cannot do.
 
 use std::fs;
 
@@ -70,8 +70,7 @@ fn the_guide_tells_what_a_project_s_shared_settings_turn_on_and_how_your_own_the
         "that file alone can bring Loft's plugin, with nothing installed in your home",
         "The project's entry for the marketplace counts before your own",
         "`loft init` pins it there to a release on GitHub",
-        "Without access to GitHub the CLI and Visual Studio Code then ran no Loft plugin at all, \
-         though it was installed",
+        "Without access to GitHub both clients then ran no Loft plugin at all, though it was installed",
         "What they do with GitHub in reach wasn't tried",
         &format!("in the project's `{LOCAL}`"),
         "It changes nothing for anyone else",
@@ -92,20 +91,26 @@ fn the_guide_tells_what_a_project_s_shared_settings_turn_on_and_how_your_own_the
 }
 
 #[test]
-fn the_guide_turns_the_plugin_on_for_the_app_by_local_settings_and_has_a_fresh_session_check_it() {
+fn the_guide_has_the_person_try_the_app_and_promises_nothing_of_it() {
     says(&[
-        "Turn it on for one project in that project's own settings, with nothing installed",
-        &format!("the first entries above in the project's `{LOCAL}`"),
+        // What stands behind it, and what doesn't.
+        "local sessions of the standalone Copilot CLI and of the Copilot harness in Visual Studio Code",
+        "The plugin isn't known to work in the GitHub Copilot app",
+        "the SDK in that app started the Copilot CLI with it, and the app itself was never opened",
+        "told the SDK to read the project's settings, to run its hooks, to trust the folder",
+        "What the app chooses for each of these isn't known",
+        "GitHub Desktop is another application",
+        // How to try it.
+        &format!(
+            "the first of the [settings for one project](#keep-one-set-of-copilot-hooks) in its `{LOCAL}`"
+        ),
         "an application opened from the Dock",
         "**Open local folder**",
         "**This computer** and **Current checkout**",
-        "A new worktree doesn't hold that file, since git doesn't track it",
-        "Trust the folder if the app asks",
-        "A session that was open before has none of the plugin's hooks",
-        "Then go by the check below from its second step",
-        "To leave the plugin out again, use the second entries above",
-        "its menus and questions can differ from these words",
-        "GitHub Desktop is another application",
+        "Whether to trust the folder, if the app asks, is yours to decide",
+        "Start a new session after each change to these settings",
+        "ask the agent for its Yard caller",
+        "Until it gives you one, take it that Yard doesn't run there",
     ]);
 }
 
@@ -192,8 +197,9 @@ fn the_guide_turns_the_plugin_off_updates_it_and_removes_it_with_its_marketplace
 fn the_guide_names_the_versions_and_interfaces_the_contracts_ran_and_what_was_not_tried() {
     says(&[CLI_VERSION, CODE_VERSION, RUNTIME_VERSION]);
     says(&[
-        &format!("the GitHub Copilot app {DESKTOP_VERSION}"),
-        &format!("the Copilot CLI {DESKTOP_CLI_VERSION} that SDK is made for"),
+        &format!("Copilot CLI {DESKTOP_CLI_VERSION} as a separate process"),
+        &format!("the SDK in the macOS GitHub Copilot app {DESKTOP_VERSION}"),
+        "An install made with that same CLI added no second set",
     ]);
     says(&[
         "driven through the SDK beside it, not through the window",
@@ -201,8 +207,7 @@ fn the_guide_names_the_versions_and_interfaces_the_contracts_ran_and_what_was_no
         "the Visual Studio Code window",
         "its deprecated Local harness",
         "remote and cloud sessions",
-        "the GitHub Copilot app's window, sign-in and trust question, and its worktree, cloud and \
-         remote sessions",
+        "the GitHub Copilot app itself, in any kind of session",
         "Windows and Linux",
         "a folder you don't trust",
         "a marketplace or a pinned release fetched from GitHub",

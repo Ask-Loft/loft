@@ -1,9 +1,10 @@
-//! The committed plugin in the runtime of the GitHub Copilot app, run on demand against the `loft` under
-//! test: the SDK in the app, over the Copilot CLI that SDK is made for. The app itself isn't started, so
-//! nothing here speaks for its window, its sign-in, or its worktree, cloud and remote sessions. The project
-//! is a trusted local folder whose own `.github/copilot/settings.local.json` alone turns the plugin on, and
-//! each session is isolated as those of `contract` are, whose harness and checks this suite shares. It
-//! stands apart so that neither suite needs the other's clients. Run it with
+//! The committed plugin in the Copilot CLI as the SDK in the macOS GitHub Copilot app starts it, in a
+//! process of its own, run on demand against the `loft` under test. `runtime.mjs` tells that SDK to read
+//! the project's settings, run its hooks, trust the folder and sign in to no account. The app itself is
+//! never started and what it chooses isn't known, so nothing here speaks for it. The project's own
+//! `.github/copilot/settings.local.json` alone turns the plugin on, and each session is isolated as those of
+//! `contract` are, whose harness and checks this suite shares. It stands apart so that neither suite needs
+//! the other's clients. Run it with
 //!
 //! ```sh
 //! LOFT_COPILOT_CONTRACT_DESKTOP_APP="/Applications/GitHub Copilot.app" \
@@ -44,7 +45,7 @@ use crate::common::yard::github_copilot::PLUGIN;
 use crate::common::yard::{block, holder_at};
 use crate::yard::grok_build::{COMMIT, SECRET, holds_none_of, queued_in, told};
 
-const APP: Client = Client::Desktop;
+const SDK: Client = Client::Desktop;
 
 /// The call that creates the file `path` of `repo`, or replaces `before` in it, with [`SECRET`] words.
 fn writes(repo: &Repo, path: &str, before: Option<&str>) -> Value {
@@ -63,37 +64,37 @@ fn text(session: &Session, path: &str) -> String {
 
 #[test]
 #[ignore = "requires the GitHub Copilot app for macOS named by LOFT_COPILOT_CONTRACT_DESKTOP_APP, the Copilot CLI of its SDK named by LOFT_COPILOT_CONTRACT_DESKTOP_CLI, Node.js and Python 3; uses a loopback model fixture"]
-fn the_real_app_runtime_lists_both_skills_in_the_model_s_input() {
-    lists_both_skills_in_the_model_s_input(APP);
+fn the_real_cli_under_the_app_s_sdk_lists_both_skills_in_the_model_s_input() {
+    lists_both_skills_in_the_model_s_input(SDK);
 }
 
 #[test]
 #[ignore = "requires the GitHub Copilot app for macOS named by LOFT_COPILOT_CONTRACT_DESKTOP_APP, the Copilot CLI of its SDK named by LOFT_COPILOT_CONTRACT_DESKTOP_CLI, Node.js and Python 3; uses a loopback model fixture"]
-fn the_real_app_runtime_runs_the_start_hook_once_with_a_successful_reply() {
-    runs_the_start_hook_with_a_successful_reply(APP);
+fn the_real_cli_under_the_app_s_sdk_runs_the_start_hook_once_with_a_successful_reply() {
+    runs_the_start_hook_with_a_successful_reply(SDK);
 }
 
 #[test]
 #[ignore = "requires the GitHub Copilot app for macOS named by LOFT_COPILOT_CONTRACT_DESKTOP_APP, the Copilot CLI of its SDK named by LOFT_COPILOT_CONTRACT_DESKTOP_CLI, Node.js and Python 3; uses a loopback model fixture"]
-fn the_real_app_runtime_gives_the_model_one_briefing() {
-    APP.session().check_the_model_was_briefed_once();
+fn the_real_cli_under_the_app_s_sdk_gives_the_model_one_briefing() {
+    SDK.session().check_the_model_was_briefed_once();
 }
 
 #[test]
 #[ignore = "requires the GitHub Copilot app for macOS named by LOFT_COPILOT_CONTRACT_DESKTOP_APP, the Copilot CLI of its SDK named by LOFT_COPILOT_CONTRACT_DESKTOP_CLI, Node.js and Python 3; uses a loopback model fixture"]
-fn the_real_app_runtime_names_the_briefed_session_to_the_agent_s_shell() {
-    check_the_caller_is_the_shell_s_session(&APP.session());
+fn the_real_cli_under_the_app_s_sdk_names_the_briefed_session_to_the_agent_s_shell() {
+    check_the_caller_is_the_shell_s_session(&SDK.session());
 }
 
 #[test]
 #[ignore = "requires the GitHub Copilot app for macOS named by LOFT_COPILOT_CONTRACT_DESKTOP_APP, the Copilot CLI of its SDK named by LOFT_COPILOT_CONTRACT_DESKTOP_CLI, Node.js and Python 3; uses a loopback model fixture"]
-fn the_real_app_runtime_does_not_make_a_commit_the_guards_refuse() {
-    obeys_a_refusal_of_a_mixed_commit(APP);
+fn the_real_cli_under_the_app_s_sdk_does_not_make_a_commit_the_guards_refuse() {
+    obeys_a_refusal_of_a_mixed_commit(SDK);
 }
 
 #[test]
 #[ignore = "requires the GitHub Copilot app for macOS named by LOFT_COPILOT_CONTRACT_DESKTOP_APP, the Copilot CLI of its SDK named by LOFT_COPILOT_CONTRACT_DESKTOP_CLI, Node.js and Python 3; uses a loopback model fixture"]
-fn the_real_app_runtime_edits_and_creates_files_until_the_guards_refuse_one() {
+fn the_real_cli_under_the_app_s_sdk_edits_and_creates_files_until_the_guards_refuse_one() {
     let repo = project();
     fs::write(repo.0.0.join("src/shelf.rs"), "before").unwrap();
     let calls = vec![
@@ -104,9 +105,9 @@ fn the_real_app_runtime_edits_and_creates_files_until_the_guards_refuse_one() {
         writes(&repo, "src/late.rs", None),
         runs(NAMES_ITSELF),
     ];
-    let session = APP.session_of(Setup {
+    let session = SDK.session_of(Setup {
         calls,
-        ..APP.setup(repo)
+        ..SDK.setup(repo)
     });
     for path in ["src/shelf.rs", "src/new.rs", "spec/new.md"] {
         assert_eq!(text(&session, path), SECRET, "{path}");
@@ -125,60 +126,62 @@ fn the_real_app_runtime_edits_and_creates_files_until_the_guards_refuse_one() {
 
 #[test]
 #[ignore = "requires the GitHub Copilot app for macOS named by LOFT_COPILOT_CONTRACT_DESKTOP_APP, the Copilot CLI of its SDK named by LOFT_COPILOT_CONTRACT_DESKTOP_CLI, Node.js and Python 3; uses a loopback model fixture"]
-fn the_real_app_runtime_runs_the_plugin_that_local_settings_alone_turn_on() {
-    let setup = APP.setup(project());
+fn the_real_cli_under_the_app_s_sdk_runs_the_plugin_that_local_settings_alone_turn_on() {
+    let setup = SDK.setup(project());
     let from = from_its_checkout(&setup.repo);
     assert!(!setup.installed && setup.settings.len() == 1);
-    let session = APP.session_of(setup);
+    let session = SDK.session_of(setup);
     check_the_plugin_ran_once(&session);
     assert_eq!(session.settings(LOCAL), from);
 }
 
 #[test]
 #[ignore = "requires the GitHub Copilot app for macOS named by LOFT_COPILOT_CONTRACT_DESKTOP_APP, the Copilot CLI of its SDK named by LOFT_COPILOT_CONTRACT_DESKTOP_CLI, Node.js and Python 3; uses a loopback model fixture"]
-fn the_real_app_runtime_runs_the_checkout_that_local_settings_name_beside_the_project_s_pinned_release()
+fn the_real_cli_under_the_app_s_sdk_runs_the_checkout_that_local_settings_name_beside_the_project_s_pinned_release()
  {
-    comes_from_the_checkout_beside_a_pin(APP);
+    comes_from_the_checkout_beside_a_pin(SDK);
 }
 
 #[test]
 #[ignore = "requires the GitHub Copilot app for macOS named by LOFT_COPILOT_CONTRACT_DESKTOP_APP, the Copilot CLI of its SDK named by LOFT_COPILOT_CONTRACT_DESKTOP_CLI, Node.js and Python 3; uses a loopback model fixture"]
-fn the_real_app_runtime_leaves_out_a_plugin_that_local_settings_turn_off_in_the_project() {
-    stays_out_where_the_person_says_so(APP);
+fn the_real_cli_under_the_app_s_sdk_leaves_out_a_plugin_that_local_settings_turn_off_in_the_project()
+ {
+    stays_out_where_the_person_says_so(SDK);
 }
 
 #[test]
 #[ignore = "requires the GitHub Copilot app for macOS named by LOFT_COPILOT_CONTRACT_DESKTOP_APP, the Copilot CLI of its SDK named by LOFT_COPILOT_CONTRACT_DESKTOP_CLI, Node.js and Python 3; uses a loopback model fixture"]
-fn the_real_app_runtime_runs_one_set_of_hooks_beside_claude_code_s_settings() {
-    runs_once_beside_claude_code(APP, false);
+fn the_real_cli_under_the_app_s_sdk_runs_one_set_of_hooks_beside_claude_code_s_settings() {
+    runs_once_beside_claude_code(SDK, false);
 }
 
 #[test]
 #[ignore = "requires the GitHub Copilot app for macOS named by LOFT_COPILOT_CONTRACT_DESKTOP_APP, the Copilot CLI of its SDK named by LOFT_COPILOT_CONTRACT_DESKTOP_CLI, Node.js and Python 3; uses a loopback model fixture"]
-fn the_real_app_runtime_runs_one_set_of_hooks_beside_claude_code_s_settings_and_an_install() {
-    runs_once_beside_claude_code(APP, true);
+fn the_real_cli_under_the_app_s_sdk_runs_one_set_of_hooks_beside_claude_code_s_settings_and_its_own_install()
+ {
+    runs_once_beside_claude_code(SDK, true);
 }
 
 #[test]
 #[ignore = "requires the GitHub Copilot app for macOS named by LOFT_COPILOT_CONTRACT_DESKTOP_APP, the Copilot CLI of its SDK named by LOFT_COPILOT_CONTRACT_DESKTOP_CLI, Node.js and Python 3; uses a loopback model fixture"]
-fn the_real_app_runtime_goes_on_with_a_notice_where_there_is_no_loft() {
-    goes_on_without_a_loft(APP);
+fn the_real_cli_under_the_app_s_sdk_goes_on_with_a_notice_where_there_is_no_loft() {
+    goes_on_without_a_loft(SDK);
 }
 
 #[test]
 #[ignore = "requires the GitHub Copilot app for macOS named by LOFT_COPILOT_CONTRACT_DESKTOP_APP, the Copilot CLI of its SDK named by LOFT_COPILOT_CONTRACT_DESKTOP_CLI, Node.js and Python 3; uses a loopback model fixture"]
-fn the_real_app_runtime_tells_the_agent_that_yard_waits_where_it_is_kept_on_request() {
-    waits_until_it_is_asked(APP);
+fn the_real_cli_under_the_app_s_sdk_tells_the_agent_that_yard_waits_where_it_is_kept_on_request() {
+    waits_until_it_is_asked(SDK);
 }
 
 #[test]
 #[ignore = "requires the GitHub Copilot app for macOS named by LOFT_COPILOT_CONTRACT_DESKTOP_APP, the Copilot CLI of its SDK named by LOFT_COPILOT_CONTRACT_DESKTOP_CLI, Node.js and Python 3; uses a loopback model fixture"]
-fn the_real_app_runtime_gives_one_briefing_once_the_person_asks_for_yard() {
+fn the_real_cli_under_the_app_s_sdk_gives_one_briefing_once_the_person_asks_for_yard() {
     let repo = project();
     repo.git_ok(&["config", "loft.yard", "request"]);
-    let session = APP.session_of(Setup {
+    let session = SDK.session_of(Setup {
         prompt: "Use Yard",
-        ..APP.setup(repo)
+        ..SDK.setup(repo)
     });
     let told = context_of(&session.hook("SessionStart")["reply"]);
     assert!(told.starts_with("Yard Client waits"), "{told}");
@@ -190,16 +193,17 @@ fn the_real_app_runtime_gives_one_briefing_once_the_person_asks_for_yard() {
 
 #[test]
 #[ignore = "requires the GitHub Copilot app for macOS named by LOFT_COPILOT_CONTRACT_DESKTOP_APP, the Copilot CLI of its SDK named by LOFT_COPILOT_CONTRACT_DESKTOP_CLI, Node.js and Python 3; uses a loopback model fixture"]
-fn the_real_app_runtime_leaves_its_caller_s_turn_and_calls_and_nothing_of_their_words() {
+fn the_real_cli_under_the_app_s_sdk_leaves_its_caller_s_turn_and_calls_and_nothing_of_their_words()
+{
     let repo = project();
     let calls = vec![
         runs(COMMIT),
         writes(&repo, "src/new.rs", None),
         runs(NAMES_ITSELF),
     ];
-    let session = APP.session_of(Setup {
+    let session = SDK.session_of(Setup {
         calls,
-        ..APP.setup(repo)
+        ..SDK.setup(repo)
     });
     // They wait for a page server, since the project's person stopped it.
     let events = queued_in(&session.repo.0, HOST, session.id());
@@ -290,7 +294,8 @@ fn answers_the_second_wait(served: &Served, tree: &str) {
 
 #[test]
 #[ignore = "requires the GitHub Copilot app for macOS named by LOFT_COPILOT_CONTRACT_DESKTOP_APP, the Copilot CLI of its SDK named by LOFT_COPILOT_CONTRACT_DESKTOP_CLI, Node.js and Python 3; uses a loopback model fixture"]
-fn the_real_app_runtime_s_agent_waits_in_its_shell_for_the_answer_the_person_gives_on_the_page() {
+fn the_real_cli_under_the_app_s_sdk_s_agent_waits_in_its_shell_for_the_answer_the_person_gives_on_the_page()
+ {
     let repo = project();
     fs::write(repo.0.0.join("asks.json"), ASKS).unwrap();
     // The page takes an answer from the person git names.
@@ -311,11 +316,11 @@ fn the_real_app_runtime_s_agent_waits_in_its_shell_for_the_answer_the_person_giv
             waits("--timeout 0"),
             waits("--timeout 20"),
         ],
-        ..APP.setup(repo)
+        ..SDK.setup(repo)
     };
     let session = thread::scope(|scope| {
         scope.spawn(|| answers_the_second_wait(&served, &tree));
-        APP.session_of(setup)
+        SDK.session_of(setup)
     });
     let results = session.results();
     let [asked, pending, settled] = &results[..] else {

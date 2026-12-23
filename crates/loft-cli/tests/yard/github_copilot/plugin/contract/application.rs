@@ -40,9 +40,14 @@ fn the_app_s_own_sdk_is_run_over_the_cli_that_is_named_and_each_tells_its_versio
     let list = r#"<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>
         <key>CFBundleShortVersionString</key><string>1.2.3</string></dict></plist>"#;
     fs::write(contents.join("Info.plist"), list).unwrap();
-    let declared = "export declare const COPILOT_CLI_VERSION = \"4.5.6-7\";\n";
+    // Another version stands beside the one of the CLI.
+    let declared = "export declare const OLD_COPILOT_CLI_VERSION = \"1.1.1\";\n\
+        export declare const COPILOT_CLI_VERSION = \"4.5.6-7\";\n";
     fs::write(sdk.join("cliVersion.d.ts"), declared).unwrap();
-    stand_in(&home.join("copilot"), "echo 'GitHub Copilot CLI 4.5.6-7.'");
+    stand_in(
+        &home.join("copilot"),
+        "echo 'GitHub Copilot CLI 4.5.6-7.'; echo 'Run it again.'",
+    );
     let given = r#"printf '%s\n' "$1" "$CONTRACT_SDK" "$CONTRACT_RUNTIME" "$CONTRACT_MODEL" \
         "$CONTRACT_PROMPT" "$CONTRACT_CALLS" > "$HOME/given""#;
     stand_in(&home.join("bin/node"), given);
@@ -54,8 +59,9 @@ fn the_app_s_own_sdk_is_run_over_the_cli_that_is_named_and_each_tells_its_versio
         .unwrap();
     assert!(output.status.success(), "{}", stderr(&output));
     let versions: Value = serde_json::from_slice(&output.stdout).unwrap();
-    let whole =
-        json!({"cli": "GitHub Copilot CLI 4.5.6-7.", "application": "1.2.3", "runtime": "4.5.6-7"});
+    // What the CLI said is told as it said it, for the tests to judge.
+    let said = "GitHub Copilot CLI 4.5.6-7.\nRun it again.\n";
+    let whole = json!({"cli": said, "application": "1.2.3", "runtime": "4.5.6-7"});
     assert_eq!(versions, whole);
     let given = fs::read_to_string(home.join("given")).unwrap();
     let runner = python_dir().join("runtime.mjs").canonicalize().unwrap();

@@ -80,11 +80,10 @@ Build's Agents Window leaves out a skill whose frontmatter does not parse.
 
 ## GitHub Copilot
 
-- One plugin, `plugins/github-copilot/loft/`, serves the Copilot CLI, the Copilot runtime that Visual Studio
-  Code bundles and the GitHub Copilot app, whose SDK runs a Copilot CLI of its own. Its manifest is an Agent
-  Plugins 1.0 `plugin.json` at the root, told by its `$schema`. That format defines no hooks and no path fields,
-  so the hooks lie in Copilot's own namespace, `com.github.copilot/hooks/hooks.json`, and the manifest doesn't
-  name them.
+- One plugin, `plugins/github-copilot/loft/`, serves the Copilot CLI and the Copilot runtime that Visual
+  Studio Code bundles. Its manifest is an Agent Plugins 1.0 `plugin.json` at the root, told by its
+  `$schema`. That format defines no hooks and no path fields, so the hooks lie in Copilot's own namespace,
+  `com.github.copilot/hooks/hooks.json`, and the manifest doesn't name them.
 - Copilot looks for a marketplace in `marketplace.json`, `.plugin/`, `.github/plugin/` and `.claude-plugin/`,
   in that order, and takes the first. Keep `.github/plugin/marketplace.json`, or Copilot takes Claude Code's
   plugin, and add none of the earlier two.
@@ -120,9 +119,9 @@ Build's Agents Window leaves out a skill whose frontmatter does not parse.
   the loopback interface, signs in to no account and gives the client no token. On macOS the client runs in
   a sandbox that reaches no other address and can't read the person's own Copilot, Claude Code, Yard or git
   settings. Visual Studio Code itself isn't started: `runtime.mjs` drives its runtime through the SDK.
-- The contract of the GitHub Copilot app is a suite of its own, `desktop_contract.rs` beside that folder, so
-  that neither command needs the other's clients. It needs macOS, Node.js, Python 3 and git, and shares the
-  sandbox, the model and the checks above:
+- `desktop_contract.rs`, beside that folder, runs the Copilot CLI as the SDK in the macOS GitHub Copilot app
+  starts it, in a process of its own. It is a suite of its own, so that neither command needs the other's
+  clients, and shares the sandbox, the model and the checks above. It needs macOS, Node.js, Python 3 and git:
 
   ```sh
   LOFT_COPILOT_CONTRACT_DESKTOP_APP="/Applications/GitHub Copilot.app" \
@@ -133,12 +132,10 @@ Build's Agents Window leaves out a skill whose frontmatter does not parse.
 
   To run both suites, set all four variables and give the filter
   `test(/yard::github_copilot::plugin::(desktop_)?contract::/)`.
-- The app's SDK declares the CLI it is made for in `Contents/Resources/copilot-sdk/cliVersion.d.ts`, and the
-  app keeps that CLI under `~/Library/Caches/copilot-sdk/cli/`, in a folder named by the version. Name that
-  one: the suite downloads nothing, and fails where the CLI, the SDK's declaration and the pinned version
-  differ. It drives the SDK over that CLI and never starts the app, so take it as no proof of the app's
-  window, sign-in, trust question, or worktree, cloud and remote sessions. Try the window by hand, in a
-  project made for it, as [the guide](../yard.md#use-the-github-copilot-app) says.
+- That SDK declares the CLI it is made for in `Contents/Resources/copilot-sdk/cliVersion.d.ts`. Name a CLI of
+  that very version, such as one under `~/Library/Caches/copilot-sdk/cli/`: the suite downloads nothing. The
+  app itself is never opened, so claim no support for it. Its window is tried by hand, as
+  [the guide](../yard.md#try-the-github-copilot-app) says.
 - `session.py` reports what it saw and judges nothing; `mod.rs` and `desktop_contract.rs` hold each claim to a
   session of its own. Take a listed skill, a hook that answered and a briefing in the model's input for three
   facts, none proof of another. Where the plugin is off or removed the same commit has to succeed, which shows
@@ -147,5 +144,6 @@ Build's Agents Window leaves out a skill whose frontmatter does not parse.
   without one takes ten seconds longer. `recorder.rs` tests that without a client.
 - The contract of a pinned project uses the settings `loft skill install` writes and local ones that name the
   checkout. None fetches a marketplace from GitHub, so claim nothing about that.
-- The versions are pinned in `plugin/mod.rs` beside the contracts. The guide's test holds `docs/yard.md` to
-  the same ones.
+- The versions are pinned in `plugin/mod.rs` beside the contracts, which take no other build: the first line
+  of `copilot --version` and the versions an application declares have to match whole. The guide's test holds
+  `docs/yard.md` to the same ones.

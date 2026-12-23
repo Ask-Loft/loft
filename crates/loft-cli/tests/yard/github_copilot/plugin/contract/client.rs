@@ -35,7 +35,7 @@ pub enum Client {
     Cli,
     /// The Copilot runtime bundled with Visual Studio Code.
     Code,
-    /// The GitHub Copilot app's SDK over the Copilot CLI it is made for.
+    /// The Copilot CLI that the SDK in the GitHub Copilot app is made for, as that SDK starts it.
     Desktop,
 }
 
@@ -173,8 +173,8 @@ pub fn python_dir() -> PathBuf {
 }
 
 impl Client {
-    /// The project `repo` of a person who turned the plugin on as the guide has this client's: the
-    /// app's in the project's local settings, with nothing installed, and the others' by its install.
+    /// The project `repo` with the plugin on: by the project's local settings alone where the app's SDK
+    /// starts the CLI, and for the others by the person's install.
     pub fn setup(self, repo: Repo) -> Setup {
         if self != Self::Desktop {
             return Setup::of(repo);
@@ -250,23 +250,22 @@ impl Client {
         let output = running.wait_with_output().unwrap();
         assert!(output.status.success(), "{self:?}: {}", stderr(&output));
         let seen: Value = serde_json::from_slice(&output.stdout).unwrap();
-        self.check_versions(&seen["versions"]);
+        let versions = &seen["versions"];
+        assert!(self.is_pinned_to(versions), "{self:?}: {versions}");
         Session { repo, seen, before }
     }
 
-    /// That the clients are those the guide names; a newer one calls for a review of both.
-    fn check_versions(self, versions: &Value) {
-        let cli = versions["cli"].as_str().unwrap();
-        let mut words = cli.split(|c: char| !(c.is_ascii_alphanumeric() || ".-".contains(c)));
+    /// Whether `versions`, as `session.py` read them, are those the guide names. Another build calls for
+    /// a review of both.
+    pub fn is_pinned_to(self, versions: &Value) -> bool {
         let (_, cli_version, application) = self.parts();
-        assert!(
-            words.any(|word| word.trim_end_matches('.') == cli_version),
-            "{cli}"
-        );
-        if let Some(application) = application {
-            assert_eq!(versions["application"], application.version);
-            assert_eq!(versions["runtime"], application.runtime);
-        }
+        // The lines after the first are not about this build.
+        let cli = versions["cli"].as_str().unwrap().lines().next();
+        cli == Some(&format!("GitHub Copilot CLI {cli_version}."))
+            && application.is_none_or(|application| {
+                versions["application"] == application.version
+                    && versions["runtime"] == application.runtime
+            })
     }
 }
 
