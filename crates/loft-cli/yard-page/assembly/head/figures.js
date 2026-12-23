@@ -5,8 +5,7 @@
 
 import { h } from '../../dom.js';
 import { icon } from '../../drawing/icons.js';
-import { actor } from '../../agents.js';
-import { length, tokens as amount } from '../../format.js';
+import { length, tokens as amount, who } from '../../format.js';
 
 /**
  * @typedef {{ atWork?: number, waiting?: number, paused?: number, revisions?: number,
@@ -62,7 +61,7 @@ export function telling(name, lines, children, onPress) {
  * @param {string} words
  */
 export function startFigure(scope, started, words) {
-  return telling(`${scope}-start`, [['Started by ', actor(started.by)]], [
+  return telling(`${scope}-start`, [`Started by ${who(started.by)}`], [
     icon('start'),
     h('span', { class: 'sr-only' }, 'Started '),
     h('time', { datetime: started.at }, words),

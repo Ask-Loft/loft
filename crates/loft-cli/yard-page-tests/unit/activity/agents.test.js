@@ -63,7 +63,7 @@ test('a subagent’s name stands in the subagents’ color after a mark that say
   const task = taskOf(EXPLORE, [{ id: 'a1', type: 'Explore' }, undefined]);
   const places = {
     owner: drawn.querySelector('.stage-pane .owner'),
-    writer: drawn.querySelector('.block-meta .who'),
+    writer: drawn.querySelector('.block-meta'),
     'agent of a task': task.querySelector('.task-agent'),
     'agent of a step': task.querySelector('.step-agent'),
     'sender, in the sidebar': sentBy(EXPLORE)[0],
@@ -80,6 +80,18 @@ test('a subagent’s name stands in the subagents’ color after a mark that say
     assert.equal(name.getAttribute('title'), 'A subagent, which the main agent started', `${place}: what the pointer shows`);
   }
   assert.match(css, /\.subagent \{[^}]*color: var\(--series-subagent\)/);
+});
+
+test('who acted is a badge of an icon and a name, a person’s on a filled ground, an agent’s in an outline and a subagent’s with its mark', () => {
+  const badges = [[PERSON, 'person', 'Ada Reader'], [MAIN, 'agent', 'main agent'], [EXPLORE, 'subagent', 'Explore']].map(([writer, kind, name]) => {
+    const badge = stageOf(MAIN, writer).querySelector('.block-meta > .actor');
+    assert.equal(badge.className.split(' ')[1], `actor--${kind}`);
+    assert.equal(badge.querySelector('.who').textContent, name);
+    return badge.firstElementChild.getAttribute('class');
+  });
+  assert.deepEqual(badges, ['icon icon--person', 'icon icon--agent', 'subagent-mark']);
+  assert.match(css, /\.actor--person \{[^}]*background: var\(--person\)/);
+  assert.doesNotMatch(css.match(/\.actor(?:--agent|--subagent)? \{[^}]*\}/g).join(''), /background/);
 });
 
 test('the names of a main agent and of a person carry no mark of a subagent', () => {

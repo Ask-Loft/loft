@@ -398,7 +398,7 @@ test("a dropped Assembly's head says who dropped it, when and why, and whether i
   });
   const [text] = assemblyHead(logOf(assembly), assembly, context());
   const ending = text.querySelector('.assembly-ending').textContent;
-  assert.match(ending, /^Dropped by Ada Reader, /);
+  assert.match(ending, /^Dropped by Ada Reader /);
   assert.match(ending, /The shelves move to a database\./);
   assert.match(ending, /Its pull request was closed\.$/);
 });

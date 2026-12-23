@@ -114,6 +114,8 @@
   --float: 3px 3px 0 var(--shadow);
   /* Between two spec nodes of a list, wherever one is drawn: each may wrap over several lines. */
   --node-gap: 10px;
+  /* The ground of a person's badge. */
+  --person: color-mix(in srgb, var(--signal) 10%, var(--canvas));
   --font: "Inter", "Inter Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
   color-scheme: light;
@@ -564,6 +566,7 @@ button { font: inherit; }
 .line-gate.gate--opens .gate-label { left: 50%; transform: translateX(-8px); }
 .line-gate .gate-id { font-family: inherit; color: var(--ink); }
 .line-gate .gate-state { display: grid; justify-items: center; color: var(--muted); font-size: 12px; }
+.line-gate .gate-who { margin-top: 3px; }
 .line-gate .gate-when { color: var(--ink); font-size: 13px; font-weight: 600; }
 .line-gate.gate--passed .gate-label { border-color: var(--body); }
 .line-gate.gate--waits-on-you .gate-label { border-color: var(--wait); background: var(--wait-soft); }
@@ -659,6 +662,15 @@ body:has(.modal--docked[open]) :is(.main:not(:has(> .view--timeline)), .stage-li
 .pane-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 14px; color: var(--body); }
 .stage > .stage-head .stage-title { font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -0.015em; }
 .owner, .count { color: var(--muted); font-size: 13px; }
+/* Who acted, wherever the page says so, as a badge of an icon and a name: a person's on a filled
+   ground, an agent's in an outline, and a subagent's in its outline and the subagents' color. */
+.actor { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 0 9px 0 7px; border: 1px solid var(--rail); border-radius: 11px; color: var(--body); font-size: 12.5px; font-weight: 500; line-height: 20px; white-space: nowrap; vertical-align: middle; }
+.actor .who { overflow: hidden; text-overflow: ellipsis; }
+.actor :is(.icon, .subagent-mark) { flex: none; width: 13px; height: 13px; margin: 0; }
+.actor--person { border-color: var(--person); background: var(--person); color: var(--ink); }
+.actor--person .icon { color: var(--signal); }
+.actor--agent .icon { color: var(--muted); }
+.actor--subagent { border-color: color-mix(in srgb, var(--series-subagent) 55%, transparent); color: var(--series-subagent); }
 /* A subagent's name, wherever the page gives one: in the subagents' color, after its mark. */
 .subagent { color: var(--series-subagent); }
 .subagent-mark { margin-right: 4px; vertical-align: -1px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -820,7 +832,6 @@ textarea.own-words.is-chosen { border: 1px solid var(--signal); background: var(
 .answer-notes { font-size: 14px; color: var(--body); max-width: 75ch; }
 .byline { color: var(--muted); font-size: 13px; }
 .answer .byline { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 4px; }
-.answer .byline .icon { align-self: center; }
 .icon { flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .waits { color: var(--wait); font-weight: 600; font-size: 14px; }
 .link { border: 0; background: none; padding: 0; color: var(--signal); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; cursor: pointer; }
@@ -871,8 +882,6 @@ textarea:focus { border-color: var(--signal); }
 .document-title { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); }
 .document-state { margin: 0; font-size: 13px; color: var(--muted); display: inline-flex; flex-wrap: wrap; gap: 4px 14px; }
 .document-state .is-waiting { color: var(--ink); font-weight: 600; }
-.document-who { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--muted); }
-.document-who .icon { width: 13px; height: 13px; }
 .document-body { display: grid; gap: 8px; min-width: 0; padding: 14px 16px; }
 .document.is-unwritten > .document-body { margin: 0; padding-top: 0; color: var(--muted); font-size: 14px; }
 .document-name { margin: 0; font-size: 19px; }
@@ -1017,14 +1026,12 @@ button.replaced-by { cursor: pointer; }
 button.replaced-by:hover { text-decoration: underline; text-underline-offset: 3px; }
 .title-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 12px; }
 .settled-by { display: flex; flex: none; align-items: baseline; gap: 6px; color: var(--muted); font-size: 13.5px; white-space: nowrap; }
-.settled-by .dot { color: var(--rail); }
-.settled-by .byline { display: inline-flex; align-items: baseline; gap: 4px; }
-.settled-by .icon { align-self: center; }
+.settled-by { align-items: center; }
+.settled-by .byline { display: inline-flex; }
 .is-settled .answer-prompt { margin-right: 4px; }
 .is-settled > .fold > summary .answer-text { display: inline; font-size: inherit; }
 .is-settled > .fold > summary .answer-text .icon { display: inline-block; margin-right: 5px; vertical-align: -2px; }
 .is-settled .byline { color: var(--body); font-size: inherit; }
-.is-settled .byline .icon { width: 14px; height: 14px; color: var(--muted); }
 .is-settled .bears-on { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: var(--node-gap); }
 /* A name that wraps goes on under its label, with the square alone in the margin. */
 :is(.bears-on > li, .node-list > li, .task-nodes > li:not(.is-unknown), .served-criteria li, .touched-head, .criteria-part > h4, .criteria-list .criterion-words) { padding-left: 12px; }
@@ -1065,7 +1072,6 @@ button.replaced-by:hover { text-decoration: underline; text-underline-offset: 3p
 .task-item.state--dropped .row-title { color: var(--muted); text-decoration: line-through; }
 .row-meta { display: inline-flex; flex: none; align-items: center; gap: 6px; margin-left: auto; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .row-meta.is-waiting { color: var(--signal); font-weight: 600; }
-.row-meta .who { color: var(--body); }
 .row-body { display: grid; gap: 6px; padding: 2px 0 10px 0.9em; max-width: 75ch; }
 .row-body p { margin: 0; }
 .row-body .plan-words, .plan-card-body .plan-words { max-width: none; }

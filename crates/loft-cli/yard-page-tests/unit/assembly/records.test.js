@@ -73,7 +73,7 @@ test('an agreed intent reads as agreed, with when and who agreed it, and opens t
   const head = intent.querySelector('.document-head');
   assert.match(head.querySelector('.document-state').textContent, /^Agreed /);
   assert.equal(head.querySelector('.document-state time').getAttribute('datetime'), T('10:30'));
-  assert.equal(head.querySelector('.document-who').textContent, 'Ada Reader');
+  assert.equal(head.querySelector('.actor--person').textContent, 'Ada Reader');
   const body = intent.querySelector('.document-body');
   assert.deepEqual(
     [...body.children].map((part) => part.className),
@@ -91,7 +91,7 @@ test('each earlier version of the intent is offered after it, with its outcome, 
   const earlier = view(made).shown.querySelector('.document.intent details.earlier-versions');
   assert.equal(earlier.querySelector('summary').textContent, '1 earlier version of the intent');
   const [first] = earlier.querySelectorAll('li');
-  assert.match(first.textContent, /^Version 1, sent .*: Rejected by Ada Reader, .*: Say who shares it\.$/);
+  assert.match(first.textContent, /^Version 1, sent .*: Rejected by Ada Reader .*: Say who shares it\.$/);
   assert.equal(first.querySelector('.verdict time').getAttribute('datetime'), T('10:10'));
 });
 
@@ -144,7 +144,7 @@ test('a decided intent or spec diff shows a header line of its title, its state,
   for (const card of [intent, diff]) {
     assert.deepEqual([...card.children].map((part) => part.className), ['document-head', 'document-body']);
     const head = card.querySelector('.document-head');
-    assert.deepEqual([...head.children].map((part) => part.className), ['document-title', 'document-state', 'document-who', 'document-toggle']);
+    assert.deepEqual([...head.children].map((part) => part.className), ['document-title', 'document-state', 'actor actor--person', 'document-toggle']);
     assert.ok(card.querySelector('.document-whole').hasAttribute('inert'));
   }
   assert.match(intent.querySelector('.document-head').textContent, /^The intentAgreed .*Ada Reader/);
@@ -278,7 +278,7 @@ test('an approved spec diff names the state root and the commit that pin it', ()
 test('each earlier version of the spec diff is offered with its outcome, and one approved after the first shows the nodes it holds that the first did not', () => {
   const made = delivered();
   const diff = view(made).shown.querySelector('.document.spec-diff');
-  assert.match(diff.querySelector('details.earlier-versions li').textContent, /^Version 1, sent .*: Approved by Ada Reader, /);
+  assert.match(diff.querySelector('details.earlier-versions li').textContent, /^Version 1, sent .*: Approved by Ada Reader /);
   const grew = diff.querySelector('.spec-growth > li');
   assert.match(grew.textContent, /^Approved again at f00dfeed01, holding 1 node the first did not/);
   assert.equal(grew.querySelector('li .label-slot').textContent, 'AC', 'with the slot for its label');
@@ -300,7 +300,7 @@ test('a spec diff rejected and sent again as another block stays among the earli
   const earlier = view(made).shown.querySelector('.document.spec-diff details.earlier-versions');
   assert.equal(earlier.querySelector('summary').textContent, '2 earlier versions of the specification');
   const [last, first] = earlier.querySelectorAll('li');
-  assert.match(last.textContent, /^Version 2, sent .*: Rejected by Ada Reader, /);
+  assert.match(last.textContent, /^Version 2, sent .*: Rejected by Ada Reader /);
   assert.equal(last.querySelector('q').textContent, reason);
   assert.match(first.textContent, /^Version 1, sent .*: Approved by /);
 });
@@ -449,7 +449,7 @@ test('each commit of a cycle shows its hash, subject, author, time and the lines
   assert.equal(commit.querySelector('code').textContent, '5555555555');
   assert.equal(commit.querySelector('code').getAttribute('title'), '5555555555eeeeee');
   assert.equal(commit.querySelector('.subject').textContent, 'Store the shelf');
-  assert.match(commit.textContent, / by Ada Reader, /);
+  assert.match(commit.textContent, / by Ada Reader /);
   assert.equal(commit.querySelector('time').getAttribute('datetime'), T('12:20'));
   assert.equal(commit.querySelector('ins').textContent, '+52');
   assert.equal(commit.querySelector('del').textContent, '−3');
@@ -614,7 +614,7 @@ test('an answered question is the decision it became, after its title who decide
   const { prompt } = made.blocks.storage.version.body;
   assert.equal(line.querySelector('.who').textContent, 'Ada Reader');
   assert.equal(line.querySelector('.byline').title, 'Decided by Ada Reader');
-  assert.ok(line.querySelector('.byline > .icon--person'));
+  assert.ok(line.querySelector('.byline .actor--person > .icon--person'));
   assert.equal(line.lastElementChild.getAttribute('datetime'), T('10:40'));
   assert.match(line.lastElementChild.title, /^Answered by Ada Reader (on the page|in the terminal)$/, 'the channel is given on hover');
   const fold = card.querySelector(':scope > .fold');
@@ -788,7 +788,7 @@ test('a decision that settles no question is drawn as one that does, who decided
   assert.deepEqual([...card().children].map((part) => part.classList[0]), ['decision-line']);
   assert.ok(card().classList.contains('is-settled'));
   const by = card().querySelector('.title-row > .settled-by > .byline');
-  assert.ok(by.querySelector(':scope > .icon--agent'));
+  assert.ok(by.querySelector('.actor--subagent > .subagent-mark'));
   assert.equal(by.querySelector('.who').textContent, 'Plan');
   assert.equal(by.title, 'Decided by the Plan subagent in Claude Code on claude-opus-5-5');
   assert.equal(by.querySelector('.sr-only').textContent, by.title, 'and to a reader');
@@ -796,9 +796,10 @@ test('a decision that settles no question is drawn as one that does, who decided
   assert.equal(time.getAttribute('datetime'), format.version.act.at);
   assert.match(time.title, /^Version 1, written by /);
   format.version.body.takenBy = { host: 'claude-code', model: 'claude-opus-5-5' };
+  assert.ok(card().querySelector('.byline .actor--agent > .icon--agent'));
   assert.deepEqual([card().querySelector('.who').textContent, card().querySelector('.byline').title], ['agent', 'Decided by the main agent in Claude Code on claude-opus-5-5']);
   format.version.body.takenBy = { name: 'Grace Writer' };
-  assert.ok(card().querySelector('.byline > .icon--person'), 'a person, where one took it');
+  assert.ok(card().querySelector('.byline .actor--person > .icon--person'), 'a person, where one took it');
   format.versions = [format.version, { ...format.version, key: 'v-again', number: 2 }];
   format.version = format.versions[1];
   assert.equal(card().querySelector(':scope > .versions > summary').textContent, '1 earlier version');
@@ -811,7 +812,7 @@ test('each version of a block sent for approval shows who approved or rejected i
   delete made.blocks.intent.version.body.gate;
   const card = view(made, 'order', 'c1').shown.querySelector(`article[data-key="${made.blocks.intent.key}"]`);
   const verdict = card.querySelector('.versions .version-verdict');
-  assert.match(verdict.textContent, /^Rejected by Ada Reader, .*: Say who shares it\.$/);
+  assert.match(verdict.textContent, /^Rejected by Ada Reader .*: Say who shares it\.$/);
   assert.equal(verdict.querySelector('time').getAttribute('datetime'), T('10:10'));
 });
 

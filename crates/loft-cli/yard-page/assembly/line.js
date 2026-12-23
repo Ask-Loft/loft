@@ -5,8 +5,9 @@
 // marked as the current one; picking a station shows its record below the line.
 
 import { h } from '../dom.js';
+import { actor } from '../agents.js';
 import { icon } from '../drawing/icons.js';
-import { count, length, when, who } from '../format.js';
+import { count, length, when } from '../format.js';
 
 /**
  * @typedef {import('./assembly.js').Station} Station
@@ -61,7 +62,7 @@ function gateState(gate) {
       'span',
       { class: 'gate-state' },
       h('time', { class: 'gate-when', datetime: gate.passed.act.at }, when(gate.passed.act.at)),
-      h('span', { class: 'gate-who' }, `by ${who(gate.passed.act.by)}`),
+      h('span', { class: 'gate-who' }, h('span', { class: 'sr-only' }, 'by '), actor(gate.passed.act.by)),
     );
   }
   return h('span', { class: 'gate-state' }, gate.state);

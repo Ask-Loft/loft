@@ -9,7 +9,7 @@
 // on; dropped, why.
 
 import { h, markdown } from '../../dom.js';
-import { assignee, length, ms, when, who, worker } from '../../format.js';
+import { assignee, length, ms, when, worker } from '../../format.js';
 import { actor } from '../../agents.js';
 import * as kept from '../../drawing/kept.js';
 import { gatedBlock, nodesOf, runsAtBuild, sentOf, standingOf, tasksOf, waitedOn } from '../records.js';
@@ -195,8 +195,7 @@ function planItem(plan, links) {
     ? h(
         'span',
         { class: 'row-meta' },
-        icon('person'),
-        h('span', { class: 'who' }, who(outcome.act.by)),
+        actor(outcome.act.by),
         h('span', { class: ['verdict', `verdict--${outcome.verdict}`] }, outcome.verdict === 'approved' ? 'Approved' : 'Rejected'),
         h('time', { datetime: outcome.act.at }, when(outcome.act.at)),
       )
