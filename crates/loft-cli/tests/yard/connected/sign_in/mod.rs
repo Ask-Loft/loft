@@ -2,7 +2,7 @@
 //! configuration, a manifest that names a remote, and a kept sign-in to that remote that covers
 //! the Yard Server beside it. The remote and the Yard Server are the Software Plant's.
 
-mod commands;
+pub mod commands;
 mod flush;
 mod git_contract;
 mod off;

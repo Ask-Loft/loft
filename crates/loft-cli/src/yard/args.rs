@@ -319,6 +319,12 @@ pub struct FlushArgs {
 }
 
 #[derive(Args)]
+pub struct BackfillArgs {
+    #[command(flatten)]
+    pub output: Output,
+}
+
+#[derive(Args)]
 pub struct StatusArgs {
     #[command(flatten)]
     pub output: Output,

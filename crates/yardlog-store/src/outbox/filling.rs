@@ -5,10 +5,10 @@ use std::fs;
 
 use loft_ports::io_error;
 use loft_ports::sync::{read_if_present, replace_all_synced};
-use yardlog::codec::connected::entry::{self, Read};
+use yardlog::codec::connected::entry::Read;
 use yardlog::record::keys::VersionKey;
 
-use super::{Outbox, file_of, read};
+use super::{Outbox, read};
 use crate::YardStoreError;
 
 /// What a version is of, by what a person knows it by.
@@ -61,7 +61,7 @@ impl Outbox {
         fs::create_dir_all(&self.dir).map_err(io_error(&self.dir))?;
         let mut left_out = Vec::new();
         let files = versions.iter().filter_map(|version| {
-            let name = file_of(&version.key.to_string());
+            let (name, bytes) = self.file(version.key, &version.record);
             match self.under(&name, version) {
                 Ok(Under::Same) => None,
                 Ok(Under::Kept(reason)) => {
@@ -69,10 +69,7 @@ impl Outbox {
                     left_out.push(LeftOut { of, reason });
                     None
                 }
-                Ok(Under::Free) => {
-                    let text = entry::write(&self.endpoint, &version.record);
-                    Some(Ok((name, text.into_bytes())))
-                }
+                Ok(Under::Free) => Some(Ok((name, bytes))),
                 Err(error) => Some(Err(error)),
             }
         });

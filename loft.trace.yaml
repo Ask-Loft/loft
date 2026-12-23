@@ -58434,18 +58434,48 @@ links:
       - file: "crates/yardlog-store/tests/outbox/history.rs"
         name: "the_folder_s_copy_of_a_session_file_goes_and_not_the_live_one_ahead_of_it"
         body: 70bcbdfca36539bddd2c5be4585b4b708155148d37d8fe5ab3cdfa609d2f9645
+  - node: 01a2a2b9-e3c0-7386-a038-acae6c7b2ad5
+    reviewed: 4d3cfce2804ba914fcf730394f493375fe17f3104bf7bdc955f982a4b1783338
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/mod.rs"
+        name: "a_backfill_puts_each_branch_s_yard_log_the_closed_one_too_and_leaves_every_file"
+        body: bc2377b8027f2c97ae3411b3a9c1d6ab0f50ec56585b7c60370d85f1b57a3cbb
   - node: 01a2a2b9-e3c0-7386-a038-acafc3312b3d
     reviewed: 845dac7796909c0d5eba7b9c22adfa70519b69168579a2d26ead806e908543f6
     tests:
       - file: "crates/yardlog-store/tests/outbox/history.rs"
         name: "a_copy_a_merge_left_unsettled_gives_every_version_as_written_and_no_file_changes"
         body: f9bcee4b8feee1672f2e632ac13f619a6702c3ff10bc8b9e05ee0655f2649a65
+  - node: 01a2a2b9-e3c0-7386-a038-acb0768c49d9
+    reviewed: dd27ca1267c18fe69c50bc7cba40676e643a1e9a0ecba1e4c83c8862119f4d2e
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/mod.rs"
+        name: "what_was_written_with_connected_mode_off_reaches_yard_server_once_through_a_backfill"
+        body: 267be6eb5e462dd54c056129f728c35eda2c8365b325e13f2e18ee57bf845867
+      - file: "crates/loft-cli/tests/yard/connected/backfill/mod.rs"
+        name: "a_backfill_puts_entries_for_the_yard_server_the_kept_sign_in_covers_and_asks_it_nothing"
+        body: e51f0f4b1347f64085f4917d7bb22d5abbac5714015010bb6b8d083c7f1736b7
+  - node: 01a2a2b9-e3c0-7386-a038-acb135e573da
+    reviewed: b117befca04efb1afeacda95d5ae0547eac6fb84760266224e0758aafd41ed8d
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/mod.rs"
+        name: "a_second_backfill_puts_the_same_entries"
+        body: 7d7dbb8dd883cb822a300f3e69f9260e3e03f5e1693e205a65e98b86d48d9089
+      - file: "crates/loft-cli/tests/yard/connected/backfill/mod.rs"
+        name: "what_was_written_with_connected_mode_off_reaches_yard_server_once_through_a_backfill"
+        body: 267be6eb5e462dd54c056129f728c35eda2c8365b325e13f2e18ee57bf845867
   - node: 01a2a2b9-e3c0-7386-a038-acb2509a0e94
     reviewed: cf401ce3343502505f14bea9811f4881f94c3b5fed83c7413ff36f2e2706409c
     tests:
       - file: "crates/yardlog-store/tests/outbox/history.rs"
         name: "a_copy_a_merge_left_unsettled_gives_every_version_as_written_and_no_file_changes"
         body: f9bcee4b8feee1672f2e632ac13f619a6702c3ff10bc8b9e05ee0655f2649a65
+  - node: 01a2a2b9-e3c0-7386-a038-acb3478a5b88
+    reviewed: 7384f96b8e707e63a066b71c3188c86b9ecabd242092f7c2d680eee148ff1692
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/mod.rs"
+        name: "what_was_written_with_connected_mode_off_reaches_yard_server_once_through_a_backfill"
+        body: 267be6eb5e462dd54c056129f728c35eda2c8365b325e13f2e18ee57bf845867
   - node: 01a2a2b9-e3c0-7386-a038-acb558f209bd
     reviewed: 3595b62fd4867c97466b6ffa77960271b3597be27fd706041b493cdc4c6f882c
     tests:
@@ -58536,6 +58566,45 @@ links:
       - file: "crates/yardlog-store/tests/outbox/history.rs"
         name: "the_history_holds_what_its_writes_put_and_a_write_s_key_of_a_state_is_no_smaller"
         body: 895ce633cb145f9b61fa09ff3213355f80f8dcdbf9834af3ded4bace4f03e6d9
+  - node: 01a2a2b9-e3c0-7386-a038-acbc1a3f3a74
+    reviewed: 50843762e8caf8065c74c37df9074e6da58a5728411afbd8ae7098100c0a1481
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/off.rs"
+        name: "a_backfill_says_of_a_manifest_that_names_no_remote_what_status_says"
+        body: 5758660866077162be59f6fb2dae5654c552aa8aa911aad26ccdda85cfe13a9b
+      - file: "crates/loft-cli/tests/yard/connected/backfill/off.rs"
+        name: "a_backfill_says_of_a_sign_in_that_covers_no_yard_server_what_status_says"
+        body: b4303e26a06ecc1754bf99f9d7acf5a5df1681ba125dfc31d9ffdb9cf4cd4074
+      - file: "crates/loft-cli/tests/yard/connected/backfill/off.rs"
+        name: "a_backfill_says_of_the_setting_and_the_variables_what_status_says"
+        body: 91415e15cd84378f2711a8cc958facca8cfe103c0ee6dd2ef0084bfcae016e07
+      - file: "crates/loft-cli/tests/yard/connected/backfill/off.rs"
+        name: "with_the_setting_unset_or_false_a_backfill_names_the_command_that_sets_it"
+        body: d862a491f682ba71534a0a44e2eaae4c03bfaa33a1205cf72554deaca0310c8b
+  - node: 01a2a2b9-e3c0-7386-a038-acbd1a36bf1d
+    reviewed: ef7a9f8992538bf4567320408335ff6258e12001fb6ddae5fdf9130855ee6fa9
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/off.rs"
+        name: "a_backfill_says_of_a_manifest_that_names_no_remote_what_status_says"
+        body: 5758660866077162be59f6fb2dae5654c552aa8aa911aad26ccdda85cfe13a9b
+      - file: "crates/loft-cli/tests/yard/connected/backfill/off.rs"
+        name: "a_backfill_says_of_a_sign_in_that_covers_no_yard_server_what_status_says"
+        body: b4303e26a06ecc1754bf99f9d7acf5a5df1681ba125dfc31d9ffdb9cf4cd4074
+      - file: "crates/loft-cli/tests/yard/connected/backfill/off.rs"
+        name: "a_backfill_says_of_the_setting_and_the_variables_what_status_says"
+        body: 91415e15cd84378f2711a8cc958facca8cfe103c0ee6dd2ef0084bfcae016e07
+  - node: 01a2a2b9-e3c0-7386-a038-acbe6fba08f1
+    reviewed: 92401300c9c485b0fac92eba5a746e25d5c9ce3c5d8c7cde100c5c5ee045fbc9
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/off.rs"
+        name: "with_the_setting_unset_or_false_a_backfill_names_the_command_that_sets_it"
+        body: d862a491f682ba71534a0a44e2eaae4c03bfaa33a1205cf72554deaca0310c8b
+  - node: 01a2a2b9-e3c0-7386-a038-acc051100a18
+    reviewed: 9fcc46a275a457c2aab1c7e8cdcc5523aa47434d295f1955b056f0eb50afe949
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/left_out.rs"
+        name: "a_yard_log_that_does_not_read_or_is_of_a_newer_format_is_left_out_whole_and_the_others_put"
+        body: 3ea4e5a7c9bca866683a980c8b8aa75a81c8824639b7f0bc9a3d96361218af73
   - node: 01a2a2b9-e3c0-7386-a038-acc19e299d11
     reviewed: 7365efb6d9e65ff765445392bf7f13511ca5c867ce8933846d5dec1e33e9aa86
     tests:
@@ -58560,9 +58629,90 @@ links:
       - file: "crates/yardlog-store/tests/outbox/filling.rs"
         name: "an_entry_for_another_address_stays_and_its_version_is_left_out_with_that_address"
         body: 17bf9416a05cb355bf9cbb3e247ce546a521048d0f5b1544f21f4948e0bcac34
+  - node: 01a2a2b9-e3c0-7386-a038-acc47662ba92
+    reviewed: 3378e3e03b38b49359efbfc03acf357ea3616de8283c0cabd728406865627dd7
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/left_out.rs"
+        name: "a_yard_log_that_does_not_read_or_is_of_a_newer_format_is_left_out_whole_and_the_others_put"
+        body: 3ea4e5a7c9bca866683a980c8b8aa75a81c8824639b7f0bc9a3d96361218af73
+      - file: "crates/loft-cli/tests/yard/connected/backfill/left_out.rs"
+        name: "a_block_s_version_and_a_file_left_out_are_named_with_the_reason_and_the_rest_is_put"
+        body: ad3f47134c75a68ffcfa6bd64cd663e7196a58016ec68c643aba30087051998c
+      - file: "crates/loft-cli/tests/yard/connected/backfill/left_out.rs"
+        name: "a_version_whose_entry_waits_for_another_address_is_left_out_and_the_entry_stays"
+        body: b05ac6dab370130d694da5643467d27930c7b76954da96f58dfdcc8a89a0e4f0
+  - node: 01a2a2b9-e3c0-7386-a038-acc6a480c941
+    reviewed: fd6a193a22fafe6cc06209b1e41e868dc0fab51593b47562af1e0dfa4705f69a
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/unwritten.rs"
+        name: "an_entry_that_cannot_be_written_stops_a_backfill_and_a_later_run_puts_the_rest"
+        body: 6998f448d1a4a323ba12fc063568d591983e8da0f85dd90bea2e7273f2199f93
+  - node: 01a2a2b9-e3c0-7386-a038-acc7b5135853
+    reviewed: 67893763655139657a48e90599e8ebc8f922df97e756b9e4a78ee67e191c4ea0
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/unwritten.rs"
+        name: "an_entry_that_cannot_be_written_stops_a_backfill_and_a_later_run_puts_the_rest"
+        body: 6998f448d1a4a323ba12fc063568d591983e8da0f85dd90bea2e7273f2199f93
+  - node: 01a2a2b9-e3c0-7386-a038-acc9aece43ca
+    reviewed: 8b55390d957459249a666115b96ffae6563f648a6d2567cdaa1d226323ff87e6
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/mod.rs"
+        name: "what_was_written_with_connected_mode_off_reaches_yard_server_once_through_a_backfill"
+        body: 267be6eb5e462dd54c056129f728c35eda2c8365b325e13f2e18ee57bf845867
+      - file: "crates/loft-cli/tests/yard/connected/backfill/left_out.rs"
+        name: "a_yard_log_that_does_not_read_or_is_of_a_newer_format_is_left_out_whole_and_the_others_put"
+        body: 3ea4e5a7c9bca866683a980c8b8aa75a81c8824639b7f0bc9a3d96361218af73
+  - node: 01a2a2b9-e3c0-7386-a038-acca9e778453
+    reviewed: 04a2609a20bf2668220cdff8ee57df0cde6c38986a1dbf3ed27c961fd6e44092
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/mod.rs"
+        name: "what_was_written_with_connected_mode_off_reaches_yard_server_once_through_a_backfill"
+        body: 267be6eb5e462dd54c056129f728c35eda2c8365b325e13f2e18ee57bf845867
+      - file: "crates/loft-cli/tests/yard/connected/backfill/mod.rs"
+        name: "a_backfill_puts_entries_for_the_yard_server_the_kept_sign_in_covers_and_asks_it_nothing"
+        body: e51f0f4b1347f64085f4917d7bb22d5abbac5714015010bb6b8d083c7f1736b7
+  - node: 01a2a2b9-e3c0-7386-a038-accb99e995d0
+    reviewed: f91a0397af0fb3960330b5d55bdc9dea3e561d62c8e38e0f5b5a2b9b4ed09122
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/mod.rs"
+        name: "what_was_written_with_connected_mode_off_reaches_yard_server_once_through_a_backfill"
+        body: 267be6eb5e462dd54c056129f728c35eda2c8365b325e13f2e18ee57bf845867
+      - file: "crates/loft-cli/tests/yard/connected/backfill/mod.rs"
+        name: "a_backfill_puts_each_branch_s_yard_log_the_closed_one_too_and_leaves_every_file"
+        body: bc2377b8027f2c97ae3411b3a9c1d6ab0f50ec56585b7c60370d85f1b57a3cbb
+      - file: "crates/loft-cli/tests/yard/connected/backfill/left_out.rs"
+        name: "a_yard_log_that_does_not_read_or_is_of_a_newer_format_is_left_out_whole_and_the_others_put"
+        body: 3ea4e5a7c9bca866683a980c8b8aa75a81c8824639b7f0bc9a3d96361218af73
+  - node: 01a2a2c0-4255-707a-b2d8-3a270ae2c443
+    reviewed: d637badbfa0a086dd5c908c49b5ca8e6926d51473e0ba1384ce96433c246ea44
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/mod.rs"
+        name: "with_no_yard_log_a_backfill_puts_nothing_and_says_so"
+        body: 03f5b6b5574e98e377a1b23496efc5d9cd7322c4beb1a97e13290aa9d3c5efd6
+  - node: 01a2a2b9-e3c0-7386-a038-accc5388f76e
+    reviewed: ad3f1bdd032d95a63693b5b3ddec239822d79220119dd6c2feacdadf6f917dc2
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/left_out.rs"
+        name: "a_yard_log_that_does_not_read_or_is_of_a_newer_format_is_left_out_whole_and_the_others_put"
+        body: 3ea4e5a7c9bca866683a980c8b8aa75a81c8824639b7f0bc9a3d96361218af73
+      - file: "crates/loft-cli/tests/yard/connected/backfill/left_out.rs"
+        name: "a_block_s_version_and_a_file_left_out_are_named_with_the_reason_and_the_rest_is_put"
+        body: ad3f47134c75a68ffcfa6bd64cd663e7196a58016ec68c643aba30087051998c
+      - file: "crates/loft-cli/tests/yard/connected/backfill/left_out.rs"
+        name: "a_version_whose_entry_waits_for_another_address_is_left_out_and_the_entry_stays"
+        body: b05ac6dab370130d694da5643467d27930c7b76954da96f58dfdcc8a89a0e4f0
+      - file: "crates/loft-cli/tests/yard/connected/backfill/left_out.rs"
+        name: "a_person_reads_a_line_for_each_thing_left_out_and_no_control_character_from_a_name"
+        body: e7e893f1a90e5326aee64a07b64c61697cb0ae633d90c90ab7776117d724755c
   - node: 01a2a2b9-e3c0-7386-a038-accdb2791623
     reviewed: 5d50bd12da0cd2ba31c9b9601a88cc5c9b7794951e5f98d39bf267a140c1fe91
     unverified: "Read from the code: Outbox::put_all writes its entries with loft_ports::sync::replace_all_synced, which hands each one's bytes to the disk and syncs the outbox's folder after the last, also where every entry was there already, and gives its count only then; what a power loss leaves cannot be seen from a test."
+  - node: 01a2a2b9-e3c0-7386-a038-acce3115ff0b
+    reviewed: e9acc46cf03121619f3c64101ab082553da36b905cf876209565ca9861343ec2
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/mod.rs"
+        name: "a_backfill_tells_a_person_what_it_put_for_which_address_and_that_a_flush_sends_it"
+        body: 49b4508cfdd9c9414dd214933a13996381ddb1df39d6e23c8e6fac41214a118d
   - node: 01a1d600-053c-73ed-b18e-e5a0c1114446
     reviewed: 9053d55a1c2bb4d36c39e44ae7192c5f2555f7b328a282a3c8fa0547644c5b8c
     tests:

@@ -1,11 +1,11 @@
 //! `loft yard` (the `loft yard` commands Feature): Yard Client's one way in. Each command acts
 //! on the Yard Log of the branch that the worktree holding its directory is on, or the agent's
 //! working tree or `--tree` names in its place (`working_tree`), but `protocol`,
-//! which needs no repository, `upgrade`, which acts on every branch's under the tree, `flush`
-//! and `status`, which read the outbox alone, and `serve`, the page server, which serves every tree registered
-//! with it. None sends a command event or asks for an update; in connected mode, `write`, `task`
-//! and `published` only put the versions they wrote into the outbox, and `flush` alone sends them
-//! to Yard Server.
+//! which needs no repository, `upgrade` and `backfill`, which act on every branch's under the
+//! tree, `flush` and `status`, which read the outbox alone, and `serve`, the page server, which
+//! serves every tree registered with it. None sends a command event or asks for an update; in
+//! connected mode, `write`, `task` and `published` only put the versions they wrote into the
+//! outbox, `backfill` those Yard Log held before, and `flush` alone sends them to Yard Server.
 
 pub mod args;
 mod branch;
@@ -35,7 +35,7 @@ use commands::{
     answer, assembly, close, consultation, continuation, protocol, published, read, task, wait,
     withdraw, write,
 };
-use connected::{flush, status};
+use connected::{backfill, flush, status};
 use failure::Failure;
 use hosts::{claude, codex, upgrade};
 
@@ -98,6 +98,9 @@ pub enum YardAction {
     /// In connected mode, send the outbox's versions to Yard Server, batch after batch, unless
     /// another flush is sending or Yard Server asked to come back later.
     Flush(args::FlushArgs),
+    /// In connected mode, put into the outbox every version the Yard Logs under the tree's `.yard/`
+    /// hold, as those written before it was turned on; `loft yard flush` sends them.
+    Backfill(args::BackfillArgs),
     /// Say whether the versions agents write leave the machine for Yard Server, and where they
     /// do not, why: what waits in the outbox, the last flush and the files moved into `dead/`.
     Status(args::StatusArgs),
@@ -170,6 +173,7 @@ impl YardAction {
             | Self::Usage(_)
             | Self::Upgrade(_)
             | Self::Flush(_)
+            | Self::Backfill(_)
             | Self::Status(_)
             | Self::Consultation(_)
             | Self::Page(_)
@@ -211,6 +215,7 @@ pub fn run(root: &Path, action: YardAction) -> Finished {
         YardAction::Protocol(args) => protocol::run(root, &args),
         YardAction::Upgrade(args) => upgrade::run(root, &args),
         YardAction::Flush(args) => flush::run(&args),
+        YardAction::Backfill(args) => backfill::run(root, &args),
         YardAction::Status(args) => status::run(&args),
         YardAction::Consultation(args) => consultation::run(root, &args),
         YardAction::Page(args) => serve::page_command::run(root, &args),

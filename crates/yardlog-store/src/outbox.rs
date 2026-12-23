@@ -94,12 +94,14 @@ impl Outbox {
     /// The outbox or the entry cannot be written.
     pub fn put(&self, key: VersionKey, record: &str) -> Result<(), YardStoreError> {
         fs::create_dir_all(&self.dir).map_err(io_error(&self.dir))?;
+        let (name, bytes) = self.file(key, record);
+        Ok(replace_synced(&self.dir.join(name), &bytes, false)?)
+    }
+
+    /// The name and the bytes of the file of the entry for `key`, holding `record`.
+    fn file(&self, key: VersionKey, record: &str) -> (String, Vec<u8>) {
         let text = entry::write(&self.endpoint, record);
-        Ok(replace_synced(
-            &self.dir.join(file_of(&key.to_string())),
-            text.as_bytes(),
-            false,
-        )?)
+        (file_of(&key.to_string()), text.into_bytes())
     }
 
     /// The oldest entries for this outbox's address, in the order of their version keys, at
