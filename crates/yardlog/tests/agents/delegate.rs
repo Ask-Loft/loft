@@ -198,6 +198,18 @@ fn a_session_that_continues_a_delegate_s_is_a_delegate_of_the_same_launcher() {
 }
 
 #[test]
+fn a_role_that_names_no_kind_of_child_is_read_as_none() {
+    for (role, kind) in [
+        ("main", "delegate"),
+        (" ", "delegate"),
+        (" review ", "review"),
+    ] {
+        let read = Delegate::read(&json!({"launcher": "unknown", "role": role})).unwrap();
+        assert_eq!(read.kind(), kind, "{role:?}");
+    }
+}
+
+#[test]
 fn a_delegate_reads_back_as_it_was_written() {
     let sub = Agent::sub_in("codex", "s1", "a1", "worker");
     let known = Delegate {

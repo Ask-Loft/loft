@@ -5,8 +5,6 @@
 
 use yardlog::Delegate;
 
-use super::kept_role;
-
 /// How the sender line opens and ends, around the id of the thread that sent the prompt and the
 /// environment of one on another machine.
 const SENDER: (&str, &str) = (
@@ -57,7 +55,7 @@ impl<'a> Prompt<'a> {
     pub fn unknown(&self) -> Option<Delegate> {
         self.sent.then(|| Delegate {
             launcher: None,
-            role: self.role.and_then(kept_role),
+            role: self.role.and_then(Delegate::kept_role),
         })
     }
 

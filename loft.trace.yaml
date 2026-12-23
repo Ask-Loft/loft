@@ -40190,13 +40190,13 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
         name: "the_tool_is_known_by_the_last_part_of_its_name_whatever_its_server_is_called"
-        body: 2f5d1ed08cd80893ec0d604e84c1872247fe89a6af8c3ad2ad180230e959a0de
+        body: 9a4fc1ce7985474bc97f762cc8575dbe2431f791aa2370c5192e5c6ba80db1e1
   - node: 01a2a35e-e8f9-7011-a6be-e40fbab03dda
     reviewed: a0464663e60a914b907c72865c2ff800c87178d8b65ffe5764edfa0ebeaba1e9
     tests:
       - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
         name: "the_tool_is_known_by_the_last_part_of_its_name_whatever_its_server_is_called"
-        body: 2f5d1ed08cd80893ec0d604e84c1872247fe89a6af8c3ad2ad180230e959a0de
+        body: 9a4fc1ce7985474bc97f762cc8575dbe2431f791aa2370c5192e5c6ba80db1e1
   - node: 01a2a09d-95db-7348-8ff0-c8e5622f559a
     reviewed: ca1667dde38092013f3102448919207daa70a33921d0c38e61d1aad83622eb62
     tests:
@@ -46590,6 +46590,12 @@ links:
       - file: "crates/loft-cli/src/yard/serve/logs/token_sums/subagent.rs"
         name: "a_delegate_with_no_role_goes_by_that_name_and_says_where_its_launcher_is_not_known"
         body: 888f67bef6d72d424cfcbe805e76b9cc5ac87551716cbc134107a392ccfee1c1
+      - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
+        name: "a_role_line_that_names_no_role_gives_none"
+        body: 1d784e09099be7d84c52d1d8442b4db2c09c725bffbb2d715c7735ff148771ef
+      - file: "crates/yardlog/tests/agents/delegate.rs"
+        name: "a_role_that_names_no_kind_of_child_is_read_as_none"
+        body: fdf014fdd2d71d424aaf0c143bb6ffe627b55e816aba4dfb473fc91a9acf5cba
   - node: 01a2a096-72bc-753d-aa7f-e1f1103f9076
     reviewed: 242fee5d4707b6830db9227cb6ca26c7e94a5739b28e2986c6d58b630fe6b0c1
     tests:
@@ -49569,6 +49575,9 @@ links:
       - file: "crates/yardlog/tests/agents/delegate.rs"
         name: "the_calls_of_a_t3_delegate_are_summed_under_its_role_and_never_under_the_main_agent"
         body: ca1229c20a5a00a9523a130397e111f4d9d00e69dbbf7af3d6d4c0ec1eca1385
+      - file: "crates/yardlog/tests/agents/delegate.rs"
+        name: "a_role_that_names_no_kind_of_child_is_read_as_none"
+        body: fdf014fdd2d71d424aaf0c143bb6ffe627b55e816aba4dfb473fc91a9acf5cba
   - node: 01a1c32b-8dbe-7792-8bde-87eb9bc2fb13
     reviewed: 19bd513b4173555c4612d8bacf3f075645e86c5fd9987d2fc437c379e532e0c0
     tests:

@@ -13,6 +13,9 @@ use crate::actor::identity;
 /// What stands for a launcher that is not known.
 const UNKNOWN: &str = "unknown";
 
+/// The role that names no kind of child, since Yard Log names a main agent by it.
+const MAIN: &str = "main";
+
 /// What is known of a T3 delegate's launch.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Delegate {
@@ -32,6 +35,13 @@ fn agent_fields(agent: &Agent) -> Vec<(&'static str, &str)> {
 }
 
 impl Delegate {
+    /// The role kept of a delegate that is given `role`: none where that names no kind of child.
+    #[must_use]
+    pub fn kept_role(role: &str) -> Option<String> {
+        let role = role.trim();
+        (!role.is_empty() && role != MAIN).then(|| role.to_owned())
+    }
+
     /// Reads what [`Self::json`] or [`Self::yaml`] wrote; none where `value` names no launcher
     /// and does not say that it is not known.
     #[must_use]
@@ -42,7 +52,7 @@ impl Delegate {
         };
         Some(Self {
             launcher,
-            role: value["role"].as_str().map(ToOwned::to_owned),
+            role: value["role"].as_str().and_then(Self::kept_role),
         })
     }
 

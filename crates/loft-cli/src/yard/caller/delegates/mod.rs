@@ -32,23 +32,17 @@ const WAITS: u64 = 24 * 60 * 60;
 /// what the machine keeps.
 const PATIENCE: Duration = Duration::from_secs(1);
 
-/// The role that names no kind of child, since Yard Log names a main agent by it.
-const MAIN: &str = "main";
-
 /// Whether the tool a host calls `name` is `delegate_task`, by the last part of the name, as in
 /// `mcp__t3-code__delegate_task` and `MCP:delegate_task`. A single `_` or `-` before it is of a
-/// longer name, as in `spawn_delegate_task`.
+/// longer name, as in `spawn_delegate_task`, and so is `__` where a `:` or a `/` ends the server's.
 fn launches(name: &str) -> bool {
     let server = name.strip_suffix(DELEGATE_TASK);
     server.is_some_and(|server| {
         let ends = |end: char| !end.is_alphanumeric() && !matches!(end, '_' | '-');
-        server.is_empty() || server.ends_with("__") || server.ends_with(ends)
+        server.is_empty()
+            || server.ends_with(ends)
+            || (server.ends_with("__") && !server.contains([':', '/']))
     })
-}
-
-/// The role kept of a child that its launch or its prompt gives `role`.
-fn kept_role(role: &str) -> Option<String> {
-    (role != MAIN).then(|| role.to_owned())
 }
 
 /// What a call of `delegate_task` asks for: the task, and the role it gives the child.
@@ -79,14 +73,11 @@ impl Launch {
             let read: Value = serde_json::from_str(text).ok()?;
             return read.is_object().then(|| Self::of(&read))?;
         }
-        let said = |field: &str| {
-            let text = input[field].as_str().map(str::trim);
-            text.filter(|text| !text.is_empty()).map(ToOwned::to_owned)
-        };
-        match said("task") {
+        let task = input["task"].as_str().map(str::trim);
+        match task.filter(|task| !task.is_empty()) {
             Some(task) => Some(Self {
-                task,
-                role: said("role").and_then(|role| kept_role(&role)),
+                task: task.to_owned(),
+                role: input["role"].as_str().and_then(Delegate::kept_role),
             }),
             None => Self::of(input.get("arguments")?),
         }

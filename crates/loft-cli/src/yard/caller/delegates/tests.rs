@@ -113,6 +113,7 @@ fn the_tool_is_known_by_the_last_part_of_its_name_whatever_its_server_is_called(
         "MCP:delegate_task",
         "t3-code/delegate_task",
         "t3-code.delegate_task",
+        "mcp__t3.code__delegate_task",
     ] {
         assert!(launches(name), "{name}");
     }
@@ -121,6 +122,8 @@ fn the_tool_is_known_by_the_last_part_of_its_name_whatever_its_server_is_called(
         "spawn_delegate_task",
         "mcp__agents__spawn_delegate_task",
         "MCP:pre-delegate_task",
+        "MCP:spawn__delegate_task",
+        "agents/spawn__delegate_task",
         "_delegate_task",
         "delegate_task_status",
         "task",
@@ -173,6 +176,15 @@ fn a_role_of_main_is_kept_as_none_from_a_call_and_from_a_role_line() {
         assert_eq!(linked["launcher"], "unknown");
         assert_eq!(linked["role"], kept, "{role}");
     }
+}
+
+#[test]
+fn a_role_line_that_names_no_role_gives_none() {
+    let machine = Machine::new();
+    let prompt = format!("{SENDER}Act as the  sub-agent for this task.\n\n{TASK}");
+    assert!(machine.links(&child("c1"), &prompt, 5));
+    assert_eq!(machine.linked("c1")["launcher"], "unknown");
+    assert_eq!(machine.linked("c1")["role"], Value::Null);
 }
 
 #[test]
