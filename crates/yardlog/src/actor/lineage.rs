@@ -20,8 +20,9 @@ const LONGEST_CHAIN: usize = 64;
 pub struct Lineage {
     /// Each continuing session, by its session key, and the session it continues.
     continued: BTreeMap<String, String>,
-    /// The T3 delegate each linked session's main agent is, by its session key.
-    delegates: BTreeMap<String, Delegate>,
+    /// The T3 delegate each linked session's main agent is, with the directory it was launched
+    /// from, by its session key.
+    delegates: BTreeMap<String, (Delegate, String)>,
 }
 
 impl Lineage {
@@ -46,6 +47,30 @@ impl Lineage {
     /// of its session, or of the one it continues.
     #[must_use]
     pub fn delegate(&self, agent: &Agent) -> Option<&Delegate> {
+        self.link(agent).map(|(delegate, _)| delegate)
+    }
+
+    /// The launchers up the chain of `agent`'s session, the nearest first, each with the directory
+    /// it made the launch in. The chain ends before a session that is in it already, as only a
+    /// file edited by hand holds one.
+    #[must_use]
+    pub fn launchers(&self, agent: &Agent) -> Vec<(&Agent, &str)> {
+        let mut launchers: Vec<(&Agent, &str)> = Vec::new();
+        let mut launched = agent;
+        while let Some((delegate, dir)) = self.link(launched)
+            && let Some(launcher) = &delegate.launcher
+        {
+            let is_its = |met: &Agent| met.host == launcher.host && met.session == launcher.session;
+            if is_its(agent) || launchers.iter().any(|(met, _)| is_its(met)) {
+                break;
+            }
+            launchers.push((launcher, dir));
+            launched = launcher;
+        }
+        launchers
+    }
+
+    fn link(&self, agent: &Agent) -> Option<&(Delegate, String)> {
         let of = |session: &str| self.delegates.get(&session_key(&agent.host, session));
         of(&agent.session).or_else(|| {
             let chain = self.chain(&agent.host, &agent.session);
@@ -87,24 +112,21 @@ impl Lineage {
     }
 
     /// Whether `left` and `right` are one agent: of one host, of sessions of one chain, and the
-    /// same subagent or both the main agent, whatever type either names.
+    /// same subagent or both the main agent, whatever type either names; or are both none.
     #[must_use]
-    pub fn same(&self, left: &Agent, right: &Agent) -> bool {
+    pub fn same<'a>(
+        &self,
+        left: impl Into<Option<&'a Agent>>,
+        right: impl Into<Option<&'a Agent>>,
+    ) -> bool {
+        let (left, right) = match (left.into(), right.into()) {
+            (Some(left), Some(right)) => (left, right),
+            (left, right) => return left == right,
+        };
         left.host == right.host
             && left.subagent.as_ref().map(|sub| &sub.id)
                 == right.subagent.as_ref().map(|sub| &sub.id)
             && (left.session == right.session
                 || self.first(&left.host, &left.session) == self.first(&right.host, &right.session))
-    }
-
-    /// Whether `left` and `right` are the same agent, as [`Self::same`] reads it, or are both
-    /// none.
-    #[must_use]
-    pub fn same_or_none(&self, left: Option<&Agent>, right: Option<&Agent>) -> bool {
-        match (left, right) {
-            (Some(left), Some(right)) => self.same(left, right),
-            (None, None) => true,
-            _ => false,
-        }
     }
 }

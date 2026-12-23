@@ -7,18 +7,14 @@
 
 use std::path::Path;
 
-use serde_json::{Value, json};
+use serde_json::json;
 use yardlog::{Agent, Time};
 use yardlog_store::home::{Home, HomeFile};
 
 use super::guard::root_at;
-use crate::yard::caller::{Continuations, delegates};
+use crate::yard::caller::Continuations;
 use crate::yard::failure::Failure;
 use crate::yard::home_json;
-
-/// How long a session that asked is kept, in seconds: 90 days, after which the next session that
-/// asks drops it.
-const KEPT: u64 = 90 * 24 * 60 * 60;
 
 /// Records that the session of `agent` asked for Yard at `at`, where it is not recorded yet.
 pub fn record(home: &Home, agent: &Agent, at: Time) -> Result<(), Failure> {
@@ -30,18 +26,11 @@ pub fn record(home: &Home, agent: &Agent, at: Time) -> Result<(), Failure> {
         if asked.contains_key(&session) {
             return None;
         }
-        asked.retain(|_, since| is_kept(since, at));
+        asked.retain(|_, since| home_json::is_within(since, home_json::KEPT, at));
         asked.insert(session, json!(at.to_string()));
         Some(home_json::ordered(&asked))
     })?;
     Ok(())
-}
-
-/// Whether a session that asked at `since` is still kept at `now`; one whose time does not read
-/// is not.
-fn is_kept(since: &Value, now: Time) -> bool {
-    home_json::time(since)
-        .is_some_and(|since| now.unix_seconds().saturating_sub(since.unix_seconds()) <= KEPT)
 }
 
 /// Whether the session of `agent`, or one it continues, asked for Yard, wrote Yard Log or is linked
@@ -60,7 +49,7 @@ pub fn chose(agent: &Agent) -> bool {
             home.read(file)
                 .is_ok_and(|held| home_json::object(held.as_deref()).contains_key(&session))
         })
-        || delegates::launcher(&home, agent).is_some()
+        || !continuations.launchers(agent).is_empty()
 }
 
 /// What an agent is told as its session starts while Yard Client waits: that it does, until the

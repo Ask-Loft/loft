@@ -9,6 +9,8 @@ use std::collections::BTreeMap;
 
 use loftspec::base::yaml::{Out, write};
 use yardlog::modes::{Mode, Modes, Stretch};
+use yardlog::session::adapter::Descriptor;
+use yardlog::session::totals::Toward;
 use yardlog::{Delegate, Time};
 
 use crate::yard::session::event::{Event, Who};
@@ -78,20 +80,12 @@ struct LoftRun {
     stage: Option<String>,
 }
 
-/// What is known of a session as an event of it is kept: the last descriptor it posted, and the
-/// launch of its main agent, where that is a T3 delegate.
-#[derive(Clone, Copy, Default)]
-pub(super) struct Known<'a> {
-    pub(super) adapter: Option<&'a yardlog::session::adapter::Descriptor>,
-    pub(super) delegate: Option<&'a Delegate>,
-}
-
 /// A session's activity in one branch's Yard Log.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Activity {
     session: String,
     host: String,
-    adapter: Option<yardlog::session::adapter::Descriptor>,
+    adapter: Option<Descriptor>,
     delegate: Option<Delegate>,
     last_ended: Option<Time>,
     turns: Vec<Turn>,
@@ -119,14 +113,20 @@ impl Activity {
         }
     }
 
-    /// Keeps what `event` starts or ends, `stage` the stage it counts toward, with what is `known` of
-    /// its session; says whether it changed anything.
-    pub(super) fn apply(&mut self, event: &Event, stage: Option<&str>, known: Known<'_>) -> bool {
+    /// Keeps what `event` starts or ends `toward` its stage, with the last descriptor its session
+    /// posted, `adapter`; says whether it changed anything.
+    pub(super) fn apply(
+        &mut self,
+        event: &Event,
+        toward: Toward<'_>,
+        adapter: Option<&Descriptor>,
+    ) -> bool {
+        let stage = toward.stage;
         let mut metadata_changed = false;
-        if let Some(adapter) = known.adapter {
+        if let Some(adapter) = adapter {
             metadata_changed = self.adapter.replace(adapter.clone()).as_ref() != Some(adapter);
         }
-        if let Some(delegate) = known.delegate {
+        if let Some(delegate) = toward.delegate {
             metadata_changed |= self.delegate.replace(delegate.clone()).as_ref() != Some(delegate);
         }
         self.host.clone_from(&event.host);

@@ -94,14 +94,17 @@ impl Delegate {
     }
 }
 
-/// The delegate of each session `~/.yard/delegates.json` links, by its session key; an entry
-/// that is no delegate is passed over.
-pub(super) fn linked(bytes: Option<&[u8]>) -> BTreeMap<String, Delegate> {
+/// The delegate of each session `~/.yard/delegates.json` links, with the directory it was launched
+/// from, by its session key; an entry that is no delegate is passed over.
+pub(super) fn linked(bytes: Option<&[u8]>) -> BTreeMap<String, (Delegate, String)> {
     let file: Option<Value> = bytes.and_then(|bytes| serde_json::from_slice(bytes).ok());
     let links = file.as_ref().and_then(|file| file["links"].as_object());
     links
         .into_iter()
         .flatten()
-        .filter_map(|(session, link)| Some((session.clone(), Delegate::read(link)?)))
+        .filter_map(|(session, link)| {
+            let dir = link["dir"].as_str().unwrap_or_default().to_owned();
+            Some((session.clone(), (Delegate::read(link)?, dir)))
+        })
         .collect()
 }

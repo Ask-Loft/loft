@@ -8,9 +8,6 @@ use super::arrival::{AgentAt, Launchers};
 use crate::yard::caller::Continuations;
 use crate::yard::session::event::{Event, Who};
 
-/// The longest chain of launchers followed, against a cycle in a file edited by hand.
-const LONGEST_CHAIN: usize = 64;
-
 /// What the machine records of its sessions, none where it cannot be read.
 pub(super) struct Links(Option<Continuations>);
 
@@ -22,8 +19,12 @@ impl Links {
     /// The launchers up the chain of each of `events`' sessions that has one.
     pub(super) fn launchers(&self, events: &[Event]) -> Launchers {
         let mut launchers = Launchers::new();
+        let Some(known) = &self.0 else {
+            return launchers;
+        };
         for event in events {
-            let of = || self.chain(&event.agent());
+            let up = || known.launchers(&event.agent()).into_iter();
+            let of = || up().map(|(launcher, _)| at(launcher)).collect();
             launchers.entry(event.session_key()).or_insert_with(of);
         }
         launchers.retain(|_, chain| !chain.is_empty());
@@ -33,18 +34,6 @@ impl Links {
     /// What is known of the launch of `agent`'s session's main agent, where that is a T3 delegate.
     pub(super) fn delegate(&self, agent: &Agent) -> Option<&Delegate> {
         self.0.as_ref()?.delegate(agent)
-    }
-
-    /// The launchers up the chain of `agent`'s session, the nearest first.
-    fn chain(&self, agent: &Agent) -> Vec<AgentAt> {
-        let next = |agent: &&Agent| self.delegate(agent)?.launcher.as_ref();
-        let first = self
-            .delegate(agent)
-            .and_then(|known| known.launcher.as_ref());
-        std::iter::successors(first, next)
-            .take(LONGEST_CHAIN)
-            .map(at)
-            .collect()
     }
 }
 

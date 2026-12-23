@@ -40217,7 +40217,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
         name: "a_child_s_first_prompt_links_it_to_its_launcher_whatever_t3_code_writes_around_the_task"
-        body: c9f955663cc93682e1cf2bfb38f0c7682d50dc4a8bb5b9527defbf85f61a2c23
+        body: f6417a4b394049a4189b1cf089fdd1b0c15aa975f7594bcd8f645eb2b96688dc
   - node: 01a2a096-72bc-753d-aa7f-e1d756734154
     reviewed: a0f32448551e0b082e1e34e5a64daaed9061197db1e9709dc6afe9170d45b205
     tests:
@@ -40289,7 +40289,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
         name: "a_sender_line_with_a_task_no_launch_holds_leaves_the_launcher_unknown_where_yard_serves"
-        body: 25a0db7c0b1880d7e7db40cf45bd4cf1ecb6390a64208d62965676eef49697ee
+        body: 96d9295dc2daf7936fc66c7198a3160242657354a84f1ee5a73571174687c5ff
   - node: 01a2a096-72bc-753d-aa7f-e1e1edbebb67
     reviewed: fe44ef84014fab0da0d82dd26904a91275f6327f5cae90018ba4e2c364ecf806
     tests:

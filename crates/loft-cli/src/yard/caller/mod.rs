@@ -139,6 +139,12 @@ impl Continuations {
         self.0.delegate(agent)
     }
 
+    /// The launchers up the chain of `agent`'s session, the nearest first, each with the real
+    /// directory it made the launch in. The session of each was served as it did.
+    pub fn launchers(&self, agent: &Agent) -> Vec<(&Agent, &str)> {
+        self.0.launchers(agent)
+    }
+
     /// Who an Act's actor counts as, where an agent made it.
     pub fn identity_of(&self, actor: &Actor) -> Option<Identity> {
         actor.agent().map(|agent| self.identity(agent))

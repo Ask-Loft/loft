@@ -14,7 +14,7 @@ use yardlog_store::home::{Home, HomeFile};
 
 use super::Continuations;
 use crate::yard::failure::Failure;
-use crate::yard::home_json;
+use crate::yard::home_json::{self, KEPT};
 use prompt::Prompt;
 
 /// The tool by which an agent has T3 Code launch another, whatever name its host gives the tool's
@@ -23,9 +23,6 @@ const DELEGATE_TASK: &str = "delegate_task";
 
 /// How long a launch waits for its session, in seconds: 24 hours.
 const WAITS: u64 = 24 * 60 * 60;
-
-/// How long a link is kept, in seconds: 90 days, after which the next link drops it.
-const KEPT: u64 = 90 * 24 * 60 * 60;
 
 /// Whether the tool a host calls `name` is `delegate_task`, by the last part of the name, as in
 /// `mcp__t3-code__delegate_task` and `MCP:delegate_task`.
@@ -95,7 +92,7 @@ pub fn keep(
         let waiting = file.launches();
         // A host may tell of one call twice.
         waiting.retain(|held| !(call.is_some() && is_call(held, launcher, call)));
-        waiting.retain(|held| is_within(held, WAITS, at));
+        waiting.retain(|held| home_json::is_within(&held["at"], WAITS, at));
         waiting.push(kept);
         true
     })
@@ -117,31 +114,33 @@ pub fn forget(home: &Home, launcher: &Agent, (name, call): (&str, &str)) -> Resu
 
 /// Links `agent`, the main agent of a session whose `prompt` starts at `at`, to the launcher of the
 /// earliest launch that holds the prompt's task, or where none does and the session is `served`, to
-/// one that is not known; whether it is linked by this prompt. A prompt no agent sent links nothing,
-/// and neither does one that is not the session's first, as `prompted`, whether the adapter heard an
+/// one that is not known; whether it is linked by this prompt. A prompt no agent can have sent links
+/// nothing and gives none, and neither does one that is not the session's first, as `prompted`, whether the adapter heard an
 /// earlier one, and the session's record say.
 pub fn link(
     home: &Home,
     agent: &Agent,
     (prompt, at): (&str, Time),
     (served, prompted): (bool, impl FnOnce() -> bool),
-) -> Result<bool, Failure> {
+) -> Result<Option<bool>, Failure> {
     let Some(prompt) = Prompt::read(prompt) else {
-        return Ok(false);
+        return Ok(None);
     };
     if prompted() || !is_first(home, agent)? {
-        return Ok(false);
+        return Ok(Some(false));
     }
     let launched = |file: &mut File| {
         let mut launches = file.launches().iter();
         launches.position(|held| {
-            is_within(held, WAITS, at) && Delegate::read(held).is_some() && holds(&prompt, held)
+            home_json::is_within(&held["at"], WAITS, at)
+                && Delegate::read(held).is_some()
+                && holds(&prompt, held)
         })
     };
     // Looked at first, since a change makes the directory it is kept in.
     let mut kept = File::read(home.read(HomeFile::Delegates)?.as_deref());
     if !served && launched(&mut kept).is_none() {
-        return Ok(false);
+        return Ok(Some(false));
     }
     let session = session_key(&agent.host, &agent.session);
     let mut linked = false;
@@ -162,28 +161,12 @@ pub fn link(
             },
         };
         linked = true;
-        file.links().retain(|_, held| is_within(held, KEPT, at));
+        file.links()
+            .retain(|_, held| home_json::is_within(&held["at"], KEPT, at));
         file.links().insert(session, with_time(link, at));
         true
     })?;
-    Ok(linked)
-}
-
-/// The launcher of `agent`'s session's main agent, where that is a T3 delegate and its launcher is
-/// known, with the real directory it made the launch in. Its session was served as it did.
-pub fn launcher(home: &Home, agent: &Agent) -> Option<(Agent, String)> {
-    let links = home.read(HomeFile::Delegates).ok()??;
-    let links = home_json::object(Some(&links));
-    let continuations = Continuations::read(Some(home)).ok()?;
-    let earlier = continuations.chain(&agent.host, &agent.session);
-    let link = std::iter::once(&agent.session)
-        .chain(&earlier)
-        .find_map(|session| {
-            let key = session_key(&agent.host, session);
-            links.get("links")?.get(&key)
-        })?;
-    let dir = link["dir"].as_str().unwrap_or_default().to_owned();
-    Some((Delegate::read(link)?.launcher?, dir))
+    Ok(Some(linked))
 }
 
 /// Whether the prompt that starts now is the first of `agent`'s session: it continues no other, and
@@ -229,12 +212,6 @@ fn is_call(held: &Value, launcher: &Agent, call: Option<&str>) -> bool {
     held["call"].as_str() == call
         && made["host"] == launcher.host.as_str()
         && made["session"] == launcher.session.as_str()
-}
-
-/// Whether `held` was kept no more than `seconds` before `now`; not where its time does not read.
-fn is_within(held: &Value, seconds: u64, now: Time) -> bool {
-    home_json::time(&held["at"])
-        .is_some_and(|at| now.unix_seconds().saturating_sub(at.unix_seconds()) <= seconds)
 }
 
 fn with_time(mut link: Value, at: Time) -> Value {

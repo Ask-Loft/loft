@@ -22,10 +22,10 @@ impl Scene {
         };
         let served = matches!(acts, Acts::On(_));
         // A link that cannot be kept leaves the session as it was.
-        if let Some((home, at)) = Home::from_env().zip(now().ok()) {
-            let _ = delegates::link(&home, &self.main(), (prompt, at), (served, prompted));
-        }
-        if served {
+        let linked = Home::from_env().zip(now().ok()).and_then(|(home, at)| {
+            delegates::link(&home, &self.main(), (prompt, at), (served, prompted)).ok()?
+        });
+        if served || linked.is_none() {
             return (acts, false);
         }
         // Asked again whoever linked it: a host may run two hooks of one prompt at once.

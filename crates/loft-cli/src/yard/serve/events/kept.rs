@@ -3,11 +3,12 @@
 
 use std::collections::BTreeMap;
 
+use yardlog::session::adapter::Descriptor;
 use yardlog::session::consult::{Consultation, Live};
 use yardlog::session::totals::{Totals, Toward};
 use yardlog_store::session::SessionFile;
 
-use super::activity::{Activity, Known};
+use super::activity::Activity;
 use super::consulted;
 use crate::yard::session::event::Event;
 use crate::yard::session::totals::{self, BEFORE};
@@ -26,14 +27,14 @@ pub(super) struct Kept {
 pub(super) type ByLog = BTreeMap<(String, String), Box<Kept>>;
 
 impl Kept {
-    /// Keeps what `event` adds, with what is `known` of its session and its session's estimate state
-    /// `live`; gives the files whose text changed. Their text is left to
+    /// Keeps what `event` adds `toward` what it counts toward, with the last descriptor its session
+    /// posted, `adapter`, and its session's estimate state `live`; gives the files whose text changed. Their text is left to
     /// [`Kept::texts`], so that a replay renders none.
     pub(super) fn apply(
         &mut self,
         event: &Event,
         toward: Toward<'_>,
-        known: Known<'_>,
+        adapter: Option<&Descriptor>,
         live: &mut Live,
     ) -> Vec<SessionFile> {
         let stage = toward.stage;
@@ -41,10 +42,6 @@ impl Kept {
         let totals = self
             .totals
             .get_or_insert_with(|| Totals::new(&event.session));
-        let toward = Toward {
-            delegate: known.delegate,
-            ..toward
-        };
         if totals::count(totals, event, toward) {
             changed.push(SessionFile::Tokens);
         }
@@ -56,17 +53,17 @@ impl Kept {
         let activity = self
             .activity
             .get_or_insert_with(|| Activity::new(&event.session));
-        if activity.apply(event, stage, known) {
+        if activity.apply(event, toward, adapter) {
             self.activity_written = true;
             changed.push(SessionFile::Activity);
         }
         let consultation = self
             .consultation
             .get_or_insert_with(|| Consultation::new(&event.session, &event.host));
-        let named = known
+        let named = toward
             .delegate
             .is_some_and(|known| consultation.launched(known));
-        if consulted::count(consultation, live, event, stage, known.adapter) || named {
+        if consulted::count(consultation, live, event, stage, adapter) || named {
             changed.push(SessionFile::Consultation);
         }
         changed

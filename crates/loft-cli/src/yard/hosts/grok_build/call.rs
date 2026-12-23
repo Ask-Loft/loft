@@ -47,7 +47,7 @@ pub struct Call<'a> {
     pub tool: Tool<'a>,
     pub work: Work,
     pub ended: Ended,
-    /// The agent that the call has T3 Code launch, where it begins one.
+    /// The agent that the call has T3 Code launch, where it does.
     pub launch: Option<Launch>,
 }
 
@@ -68,8 +68,7 @@ impl<'a> Call<'a> {
             ["tool_input", "toolInput"],
             "the hook gives two inputs",
         )?;
-        let begins = name.filter(|_| moved == Moved::Begins);
-        let launch = input.and_then(|input| Launch::read(begins, input));
+        let launch = input.and_then(|input| Launch::read(name, input));
         let input = Input {
             fields: input.and_then(Value::as_object),
             cut: hook.get("toolInputTruncated") == Some(&Value::Bool(true)),

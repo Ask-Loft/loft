@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use yardlog::{Agent, Time};
 use yardlog_store::home::{Home, HomeFile};
 
-use super::{KEPT, Launch, WAITS, forget, keep, launcher, launches, link};
+use super::{KEPT, Launch, WAITS, forget, keep, launches, link};
 
 const TASK: &str = "Read the parser and say what it does.\n\nChange nothing. Answer in two lines.";
 const SENDER: &str =
@@ -46,11 +46,21 @@ impl Machine {
 
     fn link(&self, agent: &Agent, (prompt, seconds): (&str, u64), how: (bool, bool)) -> bool {
         let how = (how.0, || how.1);
-        link(&self.0, agent, (prompt, at(seconds)), how).unwrap_or_else(|_| panic!("no link"))
+        link(&self.0, agent, (prompt, at(seconds)), how)
+            .unwrap_or_else(|_| panic!("no link"))
+            .unwrap_or(false)
     }
 
     fn launcher(&self, agent: &Agent) -> Option<Agent> {
-        launcher(&self.0, agent).map(|(launcher, _)| launcher)
+        self.launched_from(agent).map(|(launcher, _)| launcher)
+    }
+
+    fn launched_from(&self, agent: &Agent) -> Option<(Agent, String)> {
+        let known = crate::yard::caller::Continuations::read(Some(&self.0))
+            .ok()
+            .unwrap();
+        let nearest = known.launchers(agent).first().copied();
+        nearest.map(|(launcher, dir)| (launcher.clone(), dir.to_owned()))
     }
 
     /// What is linked of the Claude Code session `session`.
@@ -171,7 +181,7 @@ fn a_child_s_first_prompt_links_it_to_its_launcher_whatever_t3_code_writes_aroun
         let machine = Machine::new();
         machine.launch(&codex(), "call-1", 0);
         assert!(machine.links(&child("c1"), &prompt, 5), "{prompt}");
-        let (launcher, dir) = launcher(&machine.0, &child("c1")).unwrap();
+        let (launcher, dir) = machine.launched_from(&child("c1")).unwrap();
         assert_eq!((launcher, dir.as_str()), (codex(), "/w"));
         assert_eq!(machine.linked("c1")["role"], "review");
     }
@@ -257,7 +267,7 @@ fn a_sender_line_with_a_task_no_launch_holds_leaves_the_launcher_unknown_where_y
     assert_eq!(machine.linked("c1")["launcher"], "unknown");
     assert_eq!(machine.linked("c1").get("role"), None);
     assert_eq!(machine.linked("c2")["role"], "review");
-    assert!(launcher(&machine.0, &child("c1")).is_none());
+    assert!(machine.launcher(&child("c1")).is_none());
 }
 
 #[test]
@@ -269,7 +279,7 @@ fn a_waiting_session_is_linked_where_a_launch_holds_its_task() {
         (&format!("{SENDER}{TASK}"), 5),
         (false, false)
     ));
-    assert!(launcher(&machine.0, &child("c1")).is_some());
+    assert!(machine.launcher(&child("c1")).is_some());
 }
 
 #[test]

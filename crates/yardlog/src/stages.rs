@@ -55,8 +55,8 @@ pub fn delegation_context(log: &YardLog, agent: &Agent) -> StageContext {
 /// The agent's working stage: the stage of the task `task` names among those assigned to
 /// it, else the one stage its active assigned tasks lie in, else its own active stage, else
 /// its session's main agent's working stage: that agent's active stage, else its assigned
-/// tasks', else, where it is a T3 delegate, its launcher's working stage. A named task that is not assigned to the agent,
-/// or active assigned tasks in more than one stage, leave it none.
+/// tasks', else, where it is a T3 delegate, its launcher's working stage. A named task that is not
+/// assigned to the agent, or active assigned tasks in more than one stage, leave it none.
 #[must_use]
 pub fn working_stage(log: &YardLog, agent: &Agent, task: Option<&str>) -> Option<StageKey> {
     working(log, agent, task, (true, usize::MAX))
@@ -94,28 +94,17 @@ fn working(
     task: Option<&str>,
     (own, launchers): (bool, usize),
 ) -> Option<StageKey> {
-    let mut mine = mine(log, agent, task, own);
-    let mut agent = agent;
-    // Launchers that name each other, in a file edited by hand, would never end.
-    let mut seen: Vec<&Agent> = Vec::new();
-    loop {
-        match mine {
-            StageContext::Stage(stage) => return Some(stage),
-            StageContext::Ambiguous => return None,
-            StageContext::None => {}
-        }
-        match of_main(log, agent) {
-            StageContext::Stage(stage) => return Some(stage),
-            StageContext::Ambiguous => return None,
-            StageContext::None => {}
-        }
-        let launcher = log.lineage.delegate(agent)?.launcher.as_ref()?;
-        if seen.len() == launchers || seen.contains(&launcher) {
-            return None;
-        }
-        seen.push(launcher);
-        agent = launcher;
-        mine = self::mine(log, agent, None, true);
+    let said = |agent: &Agent, task, own| match mine(log, agent, task, own) {
+        StageContext::None => of_main(log, agent),
+        said => said,
+    };
+    let up = log.lineage.launchers(agent).into_iter().take(launchers);
+    let said = std::iter::once_with(|| said(agent, task, own))
+        .chain(up.map(|(launcher, _)| said(launcher, None, true)))
+        .find(|said| *said != StageContext::None)?;
+    match said {
+        StageContext::Stage(stage) => Some(stage),
+        StageContext::Ambiguous | StageContext::None => None,
     }
 }
 

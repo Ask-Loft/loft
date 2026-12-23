@@ -13,7 +13,6 @@ use yardlog_store::git::YardGit;
 use yardlog_store::home::{Home, HomeFile};
 use yardlog_store::{Held, Place, YardStore};
 
-use super::caller::delegates;
 use super::caller::{Continuations, Identity};
 use super::failure::Failure;
 use super::home_json;
@@ -82,11 +81,11 @@ pub struct Written {
     pub last: Last,
 }
 
-/// Who `agent` counts as, and the worktrees each session is recorded as having written in.
-fn recorded(home: &Home, agent: &Agent) -> Result<(Identity, Map<String, Value>), Failure> {
-    let identity = Continuations::read(Some(home))?.identity(agent);
-    let all = home_json::object(home.read(HomeFile::SessionTrees)?.as_deref());
-    Ok((identity, all))
+/// The worktrees each session is recorded as having written in, by the first session of its chain.
+fn recorded(home: &Home) -> Result<Map<String, Value>, Failure> {
+    Ok(home_json::object(
+        home.read(HomeFile::SessionTrees)?.as_deref(),
+    ))
 }
 
 /// Whether `dir` is the top of a worktree: it holds `.git`, a directory in a repository and a
@@ -98,14 +97,21 @@ pub fn is_top(dir: &Path) -> bool {
 /// The open Yard Logs of the worktrees `agent`'s session wrote in, each where it still exists
 /// and is on a branch.
 pub fn written(home: &Home, agent: &Agent) -> Result<Vec<Written>, Failure> {
-    let (identity, all) = recorded(home, agent)?;
-    let Some(trees) = all.get(&identity.session_key()).and_then(Value::as_object) else {
-        return Ok(Vec::new());
-    };
+    let identity = Continuations::read(Some(home))?.identity(agent);
+    let all = recorded(home)?;
+    let trees = writers_of(&all, &identity);
     Ok(trees
-        .iter()
         .filter_map(|(tree, writers)| open(Path::new(tree), writers, &identity))
         .collect())
+}
+
+/// Each worktree the session of `identity` is recorded in `all` as having written in, with who wrote.
+fn writers_of<'a>(
+    all: &'a Map<String, Value>,
+    identity: &Identity,
+) -> impl Iterator<Item = (&'a String, &'a Value)> + use<'a> {
+    let trees = all.get(&identity.session_key()).and_then(Value::as_object);
+    trees.into_iter().flatten()
 }
 
 /// Whether `agent` itself is recorded as having written Yard Log in the worktree that holds `dir`,
@@ -115,9 +121,10 @@ pub fn wrote_around(agent: &Agent, dir: &Path) -> bool {
     let Some(home) = Home::from_env() else {
         return false;
     };
-    let Ok((identity, all)) = recorded(&home, agent) else {
+    let (Ok(known), Ok(all)) = (Continuations::read(Some(&home)), recorded(&home)) else {
         return false;
     };
+    let identity = known.identity(agent);
     let trees = &all.get(&identity.session_key()).unwrap_or(&Value::Null);
     let wrote = |tree: &Path| !trees[tree.display().to_string()][identity.within()].is_null();
     let holds = dir.ancestors().find(|each| wrote(each) || is_top(each));
@@ -144,16 +151,22 @@ fn open(tree: &Path, writers: &Value, identity: &Identity) -> Option<Written> {
     if log.is_closed() {
         return None;
     }
-    let order = |write: &Value| write["order"].as_u64();
-    let writers = writers.as_object()?;
     Some(Written {
         tree: top,
         log: *log,
         last: Last {
-            agent: writers.get(identity.within()).and_then(order),
-            session: writers.values().filter_map(order).max().unwrap_or(0),
+            agent: writers[identity.within()]["order"].as_u64(),
+            session: last_of(writers),
         },
     })
+}
+
+/// The latest place in the order of writes of those `writers` made in one worktree, 0 for none.
+fn last_of(writers: &Value) -> u64 {
+    let each = writers.as_object().into_iter().flat_map(Map::values);
+    each.filter_map(|write| write["order"].as_u64())
+        .max()
+        .unwrap_or(0)
 }
 
 /// The worktree among `candidates` that the agent wrote in last, or, where it wrote in none of
@@ -195,9 +208,8 @@ fn in_own_worktree(home: &Home, agent: &Agent, dir: &Path) -> Result<bool, Failu
 /// Whether two directories lie in two worktrees; not where either lies in none that can be told.
 fn are_apart(one: &Path, other: &Path) -> bool {
     let top = |dir: &Path| {
-        Place::locate(&YardGit::default(), dir)
-            .ok()
-            .map(|place| place.tree)
+        let dir = dir.canonicalize().unwrap_or_else(|_| dir.to_owned());
+        YardGit::default().locate(&dir).ok().map(|(top, ..)| top)
     };
     // One directory lies in one worktree, whatever git would say.
     one != other
@@ -212,27 +224,31 @@ fn are_apart(one: &Path, other: &Path) -> bool {
 /// ones that launched the next in the worktree it works in. A launcher's worktree beyond them is
 /// searched for a task assigned to the agent alone.
 fn reach(home: &Home, agent: &Agent, dir: &Path) -> Result<(Vec<Written>, usize), Failure> {
-    let mut trees = written(home, agent)?;
-    let mut followed = 0;
-    let mut met = vec![Agent::main_in(&agent.host, &agent.session)];
-    let (mut agent, mut dir) = (agent.clone(), dir.to_owned());
-    while let Some((launcher, from)) = delegates::launcher(home, &agent) {
-        let main = Agent::main_in(&launcher.host, &launcher.session);
-        if met.contains(&main) {
-            break;
+    let known = Continuations::read(Some(home))?;
+    let all = recorded(home)?;
+    let identity = known.identity(agent);
+    let mut trees: Vec<Written> = writers_of(&all, &identity)
+        .filter_map(|(tree, writers)| open(Path::new(tree), writers, &identity))
+        .collect();
+    let (mut followed, mut dir) = (0, dir);
+    for (launcher, from) in known.launchers(agent) {
+        let identity = known.identity(launcher);
+        for (tree, writers) in writers_of(&all, &identity) {
+            // Read once, though several of the sessions wrote there.
+            if let Some(held) = trees.iter_mut().find(|held| held.tree == Path::new(tree)) {
+                held.last.session = held.last.session.max(last_of(writers));
+            } else if let Some(mut each) = open(Path::new(tree), writers, &identity) {
+                // What the launcher itself wrote there is no write of the agent's.
+                each.last.agent = None;
+                trees.push(each);
+            }
         }
-        met.push(main);
-        for mut each in written(home, &launcher)? {
-            // What the launcher itself wrote there is no write of the agent's.
-            each.last.agent = None;
-            trees.push(each);
-        }
-        let from = PathBuf::from(from);
-        if are_apart(&dir, &from) {
+        let from = Path::new(from);
+        if are_apart(dir, from) {
             break;
         }
         followed += 1;
-        (agent, dir) = (launcher, from);
+        dir = from;
     }
     Ok((trees, followed))
 }

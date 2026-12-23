@@ -35,9 +35,8 @@ pub fn observation(hook: &Hook) -> Option<Observation<'_>> {
         }
         HookKind::PostModelRequest | HookKind::Other => return None,
     };
-    let starts = matches!(moment, Moment::ToolStart(..));
     Some(Observation {
-        launch: Launch::read(tool.name().filter(|_| starts), &raw["tool_input"]),
+        launch: Launch::read(tool.name(), &raw["tool_input"]),
         turn: raw["turn_id"].as_str(),
         planning: raw["permission_mode"].as_str().map(|mode| mode == "plan"),
         ..Observation::new(hook.scene(), moment)

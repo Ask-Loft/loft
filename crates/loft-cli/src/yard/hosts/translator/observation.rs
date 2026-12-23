@@ -170,7 +170,7 @@ pub struct Observation<'a> {
     /// Why the adapter refuses the tool call that starts, whatever the guards would say of it and
     /// however strictly the repository has them act, in its host's words.
     pub refused: Option<String>,
-    /// The agent that the tool call that starts has T3 Code launch, where it does.
+    /// The agent that the tool call has T3 Code launch, where it does: once, as the call starts.
     pub launch: Option<Launch>,
     /// Whether its events tell what a call reads. A host that posts its calls' starts by another
     /// path leaves it to that one, and the hook the call waits for asks git nothing for it.

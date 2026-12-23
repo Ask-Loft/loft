@@ -42,7 +42,6 @@ use crate::yard::session::event::{Event, Who};
 use crate::yard::session::event_ids::Receipts;
 use crate::yard::session::totals::{BEFORE, Held};
 use crate::yard::session::{session_files, totals};
-use activity::Known;
 use arrival::{Arrival, Finding, Lasts, Launchers, LogAt, arrivals, open_at, open_on, working_dir};
 use kept::ByLog;
 use launched::Links;
@@ -120,10 +119,7 @@ fn replay(home: &Home, session: &str) -> SessionKept {
         kept.logs.entry(at).or_default().apply(
             &logged.event,
             logged.toward(),
-            Known {
-                adapter: kept.adapter.as_ref(),
-                delegate: kept.delegate.as_ref(),
-            },
+            kept.adapter.as_ref(),
             &mut kept.live,
         );
     });
@@ -379,12 +375,11 @@ fn keep(
         append(home, event, &line)?;
         let spent = Event::read(&line)?;
         let kept = session.logs.entry(place_key.clone()).or_default();
-        let toward = Toward::default();
-        let known = Known {
-            adapter: None,
+        let toward = Toward {
             delegate: session.delegate.as_ref(),
+            ..Toward::default()
         };
-        changed = kept.apply(&spent, toward, known, &mut session.live);
+        changed = kept.apply(&spent, toward, None, &mut session.live);
     }
     let mut line = event.posted.clone();
     if let Some(receipt) = &event.receipt {
@@ -406,11 +401,11 @@ fn keep(
     let kept = session.logs.entry(place_key).or_default();
     let more = kept.apply(
         event,
-        arrival.toward(),
-        Known {
-            adapter: session.adapter.as_ref(),
+        Toward {
             delegate: session.delegate.as_ref(),
+            ..arrival.toward()
         },
+        session.adapter.as_ref(),
         &mut session.live,
     );
     for file in more {
