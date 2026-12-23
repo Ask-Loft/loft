@@ -4,7 +4,10 @@
 //! Assembly's spec diff is measured part by part too, each sub-assembly's and the main's own,
 //! each part taken from the answer of the spec diff as sent by the rule that gives each
 //! sub-assembly its part ([`parts::of`]). A sub-assembly's own spec diff is given no measure: its
-//! part was measured in its main's spec diff, which the person decided.
+//! part was measured in its main's spec diff, which the person decided. A measure of L or XL flags
+//! the spec diff, as calling for a split where the work holds none and for a change of the split
+//! where a part of a main's measures it; the flag refuses nothing, and the person who decides the
+//! spec diff keeps the work as it is or sends it back to Order.
 
 use std::collections::BTreeSet;
 
@@ -72,8 +75,21 @@ pub struct PartMeasure<'a> {
     pub measure: Option<Measure>,
 }
 
-/// The measure of an Assembly's spec diff, the size its agreed intent holds, and the measure of
-/// each part of a main Assembly's spec diff.
+/// What the measure of a spec diff calls for, where it or a part of it measures L or XL.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Flag<'a> {
+    /// A split of an Assembly that holds none, by the size its spec diff measures.
+    Split(Size),
+    /// A change of a main Assembly's split, by each part that measures L or XL, with that size,
+    /// in the order of the parts.
+    ChangeOfSplit(Vec<(Whose<'a>, Size)>),
+}
+
+/// The smallest size that calls for a split.
+const SPLIT_AT: Size = Size::Large;
+
+/// The measure of an Assembly's spec diff, the size its agreed intent holds, the measure of each
+/// part of a main Assembly's spec diff, and what they call for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Measured<'a> {
     pub whole: Measure,
@@ -82,6 +98,9 @@ pub struct Measured<'a> {
     /// Each sub-assembly's part in the order of the split, then the main's own; none where the
     /// agreed intent holds no split, or no answer follows the spec diff.
     pub parts: Option<Vec<PartMeasure<'a>>>,
+    /// A split, where the agreed intent holds none and the whole measures L or XL; a change of
+    /// the split, where a part measures L or XL; else none, whatever a main's whole measures.
+    pub flag: Option<Flag<'a>>,
 }
 
 /// The measure of the spec diff whose `spec-change` view recorded `report`, of the Assembly whose
@@ -89,44 +108,61 @@ pub struct Measured<'a> {
 /// view where one does, names the nodes that meet each aim. None for a sub-assembly. A read does
 /// not know what the base holds, so a dropped sub-assembly's part is measured as the main's.
 #[must_use]
-pub fn of<'a>(
-    log: &'a YardLog,
-    report: &'a Datum,
-    answer: Option<&Answer>,
-) -> Option<Measured<'a>> {
+pub fn of<'a>(log: &'a YardLog, report: &Datum, answer: Option<&Answer>) -> Option<Measured<'a>> {
     if log.is_sub_assembly() {
         return None;
     }
     let intent = gates::agreed(log);
     let split = intent.map_or(&[][..], |intent| &intent.split[..]);
-    let parts = (answer.filter(|_| !split.is_empty())).map(|answer| {
-        let given = parts::of(
-            report,
-            answer,
-            split,
-            &parts::dropped(log),
-            &BTreeSet::new(),
-        );
-        let subs =
-            (given.subs.iter().zip(split)).map(|(part, planned): (_, &SubPlan)| PartMeasure {
-                whose: Whose::Sub {
-                    number: part.number,
-                    name: part.name,
-                    planned: planned.size,
-                },
-                measure: (!part.dropped).then(|| Measure::of(&part.nodes)),
-            });
-        let main = PartMeasure {
-            whose: Whose::Main,
-            measure: Some(Measure::of(&given.main)),
-        };
-        subs.chain([main]).collect()
-    });
+    let whole = Measure::of(&answered::touched(report));
+    let parts =
+        (answer.filter(|_| !split.is_empty())).map(|answer| each_part(log, report, answer, split));
     Some(Measured {
-        whole: Measure::of(&answered::touched(report)),
-        intent: intent
-            .and_then(|intent| intent.size.as_ref())
-            .map(|sizing| sizing.size),
+        whole,
+        intent: (intent.and_then(|intent| intent.size.as_ref())).map(|sizing| sizing.size),
+        flag: flag(whole, split, parts.as_deref()),
         parts,
     })
+}
+
+/// Each part of the spec diff `report` of the main Assembly whose Yard Log is `log`, split as
+/// `split` says, as `answer` gives them, with its measure.
+fn each_part<'a>(
+    log: &YardLog,
+    report: &Datum,
+    answer: &Answer,
+    split: &'a [SubPlan],
+) -> Vec<PartMeasure<'a>> {
+    let dropped = parts::dropped(log);
+    let given = parts::of(report, answer, split, &dropped, &BTreeSet::new());
+    let subs = (given.subs.iter().zip(split)).map(|(part, planned)| PartMeasure {
+        whose: Whose::Sub {
+            number: part.number,
+            name: planned.name.as_deref(),
+            planned: planned.size,
+        },
+        measure: (!part.dropped).then(|| Measure::of(&part.nodes)),
+    });
+    let main = PartMeasure {
+        whose: Whose::Main,
+        measure: Some(Measure::of(&given.main)),
+    };
+    subs.chain([main]).collect()
+}
+
+/// What the measure `whole` of a spec diff whose intent is split as `split` says, and the measures
+/// of its `parts` where they are known, call for.
+fn flag<'a>(
+    whole: Measure,
+    split: &[SubPlan],
+    parts: Option<&[PartMeasure<'a>]>,
+) -> Option<Flag<'a>> {
+    if split.is_empty() {
+        return (whole.size >= SPLIT_AT).then_some(Flag::Split(whole.size));
+    }
+    let raised: Vec<(Whose<'a>, Size)> = (parts.into_iter().flatten())
+        .filter_map(|part| Some((part.whose, part.measure?.size)))
+        .filter(|(_, size)| *size >= SPLIT_AT)
+        .collect();
+    (!raised.is_empty()).then_some(Flag::ChangeOfSplit(raised))
 }

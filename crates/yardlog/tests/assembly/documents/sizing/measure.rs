@@ -46,13 +46,13 @@ const fn measured(size: Size, figures: [u32; 3]) -> Measure {
 }
 
 /// The key of the node numbered `at`, past those of the parts' nodes.
-fn numbered(at: usize) -> String {
+pub(super) fn numbered(at: usize) -> String {
     format!("01a1646f-0000-7000-8000-{:012x}", 0x1000 + at)
 }
 
 /// The report of a `spec-change` view whose change touches, for each entry, as many nodes of its
 /// kind as it says, each a node of its own, as the entry says.
-fn spec_diff(touched: &[(&str, u32, Touch)]) -> Datum {
+pub(super) fn spec_diff(touched: &[(&str, u32, Touch)]) -> Datum {
     let mut lists: [Vec<Value>; 3] = Default::default();
     let each =
         (touched.iter()).flat_map(|(kind, count, touch)| (0..*count).map(move |_| (*kind, *touch)));
@@ -81,7 +81,7 @@ fn whole(log: &YardLog, report: &Datum) -> Measure {
 }
 
 /// The answer that names, for each point, the nodes given with it.
-fn answer(named: &[(u32, &[&str])]) -> Answer {
+pub(super) fn answer(named: &[(u32, &[&str])]) -> Answer {
     let met = |(to, keys): &(u32, &[&str])| Met {
         to: *to,
         met_by: keys.iter().map(|text| Key::parse(text).unwrap()).collect(),

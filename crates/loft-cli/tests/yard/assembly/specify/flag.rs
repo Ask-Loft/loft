@@ -1,0 +1,150 @@
+//! The flag a spec diff's measure raises, through the commands: a read gives the flag of a spec
+//! diff with no split that measures L or XL, with that size, and of a main Assembly's spec diff a
+//! part of which measures L or XL, with each such part; and a flagged spec diff is sent, approved
+//! and rejected as any other.
+
+use serde_json::{Value, json};
+
+use super::SHARE;
+use super::parts::{ADD_A_BOOK, ADD_A_BOOK_FILE, SHARE_A_LIST, main_specifying};
+use crate::common::yard::Yard;
+use crate::yard::assembly::{answering, approve, assembly, gate_states, specified, specifying};
+
+/// The Feature Remove a book, which neither aim of [`main_specifying`]'s intent names.
+const REMOVE_A_BOOK: &str = "00000000-0000-4000-8000-00000000001f";
+const REMOVE_A_BOOK_FILE: &str = "products/reading-list/shelf/remove-a-book.yaml";
+
+/// Adds `count` criteria to the last Requirement of the Feature in `file`, keyed from `from` on.
+fn grown(yard: &Yard, file: &str, from: usize, count: usize) {
+    let criteria: Vec<String> = (from..from + count)
+        .map(|at| {
+            let key = format!("00000000-0000-4000-8000-{at:012x}");
+            let name = format!("The shelf keeps the book numbered {at}.");
+            format!("      - key: {key}\n        name: \"{name}\"\n")
+        })
+        .collect();
+    yard.scratch.append(file, &criteria.concat());
+}
+
+/// The spec diff, as session `s1`'s read gives it.
+fn spec_diff(yard: &Yard) -> Value {
+    assembly(yard)["specDiff"].clone()
+}
+
+/// Writes `batch` as session `s1`, sending it, and says it was written.
+fn sent(yard: &Yard, batch: &str) {
+    let written = yard.write("s1", batch, &["--send"]);
+    assert_eq!(written["outcome"], "written", "{written}");
+    assert_eq!(written["errors"], json!([]), "{written}");
+}
+
+/// The person answers the block `block` with `verdict` in the terminal.
+fn decided(yard: &Yard, block: &str, verdict: &str) {
+    let answers = json!([{"block": block, "verdict": verdict, "reason": "As it stands."}]);
+    let answered = yard.answer("s1", &answers.to_string());
+    assert_eq!(answered["outcome"], "answered", "{answered}");
+}
+
+/// Where the gate spec approved stands.
+fn spec_approved(yard: &Yard) -> String {
+    let states = gate_states(&assembly(yard));
+    let (_, state) = (states.into_iter())
+        .find(|(gate, _)| gate == "spec-approved")
+        .unwrap();
+    state
+}
+
+/// The batch that records the view `view` of a main's spec diff and sends after it the approval
+/// `spec`, which names Add a book under the first aim and Share a list under the second, with the
+/// agent's decision that bears on Remove a book.
+fn main_spec_diff(view: &str) -> String {
+    json!([
+        {"id": "removing", "kind": "decision", "stage": "specify", "title": "Removing keeps books",
+         "consequence": "A removed book is kept.", "takenBy": "agent",
+         "bearsOn": [REMOVE_A_BOOK]},
+        {"id": view, "kind": "loft", "stage": "specify", "view": "spec-change"},
+        {"id": "spec", "kind": "approval", "stage": "specify", "title": "spec",
+         "gate": "spec-approved",
+         "answers": [{"to": 1, "metBy": [ADD_A_BOOK]}, {"to": 2, "metBy": [SHARE_A_LIST]}]}
+    ])
+    .to_string()
+}
+
+/// [`main_specifying`], whose spec diff changes the criterion of Add a book, adds `share` criteria
+/// to Share a list and `own` to Remove a book, and is sent.
+fn main_sent(share: usize, own: usize) -> Yard {
+    let yard = main_specifying();
+    yard.scratch.edit(
+        ADD_A_BOOK_FILE,
+        "appears on the shelf.",
+        "appears on the shelf at once.",
+    );
+    grown(&yard, SHARE, 0x200, share);
+    grown(&yard, REMOVE_A_BOOK_FILE, 0x300, own);
+    sent(&yard, &main_spec_diff("view"));
+    yard
+}
+
+#[test]
+fn a_read_gives_the_flag_of_a_spec_diff_with_no_split_with_the_size_that_raised_it() {
+    let yard = specifying(Yard::with_spec());
+    grown(&yard, SHARE, 0x200, 54);
+    sent(&yard, &specified("view", "spec"));
+    let diff = spec_diff(&yard);
+    assert_eq!(diff["measure"]["size"], "M", "{diff}");
+    assert_eq!(
+        diff.get("flag"),
+        None,
+        "a spec diff that measures M: {diff}"
+    );
+    decided(&yard, "spec", "rejected");
+    grown(&yard, SHARE, 0x200 + 54, 1);
+    let view = json!({"id": "again", "kind": "loft", "stage": "specify", "view": "spec-change"});
+    sent(&yard, &json!([view, answering("spec-2")]).to_string());
+    let diff = spec_diff(&yard);
+    assert_eq!(diff["measure"]["criteria"], 55, "{diff}");
+    assert_eq!(diff["flag"], json!({"calls": "split", "size": "L"}));
+}
+
+#[test]
+fn a_flagged_spec_diff_is_sent_approved_and_rejected_as_any_other() {
+    let yard = specifying(Yard::with_spec());
+    grown(&yard, SHARE, 0x200, 136);
+    sent(&yard, &specified("view", "spec"));
+    assert_eq!(spec_diff(&yard)["flag"]["size"], "XL");
+    decided(&yard, "spec", "rejected");
+    assert_ne!(spec_approved(&yard), "passed");
+    let view = json!({"id": "again", "kind": "loft", "stage": "specify", "view": "spec-change"});
+    sent(&yard, &json!([view, answering("spec-2")]).to_string());
+    approve(&yard, "spec-2");
+    assert_eq!(spec_approved(&yard), "passed");
+    let diff = spec_diff(&yard);
+    assert_eq!(diff["pinned"], true, "{diff}");
+    assert_eq!(diff["flag"], json!({"calls": "split", "size": "XL"}));
+
+    // A main Assembly's spec diff flagged for a part's measure.
+    let main = main_sent(55, 0);
+    assert_eq!(spec_diff(&main)["flag"]["calls"], "change of split");
+    approve(&main, "spec");
+    assert_eq!(spec_approved(&main), "passed");
+}
+
+#[test]
+fn a_read_of_a_main_gives_the_flag_naming_each_part_that_raised_it_with_its_size() {
+    let yard = main_sent(55, 136);
+    let diff = spec_diff(&yard);
+    let sizes: Vec<&Value> = (diff["measure"]["parts"].as_array().unwrap().iter())
+        .map(|part| &part["size"])
+        .collect();
+    assert_eq!(sizes, ["S", "L", "XL"], "{diff}");
+    let parts = json!([{"subAssembly": 2, "name": "Share it", "size": "L"},
+                       {"main": true, "size": "XL"}]);
+    assert_eq!(
+        diff["flag"],
+        json!({"calls": "change of split", "parts": parts})
+    );
+    let unflagged = main_sent(54, 0);
+    let diff = spec_diff(&unflagged);
+    assert_eq!(diff["measure"]["size"], "L", "{diff}");
+    assert_eq!(diff.get("flag"), None, "{diff}");
+}

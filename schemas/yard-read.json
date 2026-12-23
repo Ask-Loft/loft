@@ -2093,6 +2093,96 @@
                 }
               }
             },
+            "flag": {
+              "description": "What the measure calls for, where it calls for anything: a split, where the Assembly holds none and its spec diff measures L or XL; a change of the split, where a part of a main Assembly's spec diff measures L or XL. Absent otherwise, and for a sub-assembly's spec diff; nothing refuses a flagged spec diff",
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "calls",
+                    "size"
+                  ],
+                  "properties": {
+                    "calls": {
+                      "const": "split"
+                    },
+                    "size": {
+                      "description": "The size the spec diff measures",
+                      "enum": [
+                        "L",
+                        "XL"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "calls",
+                    "parts"
+                  ],
+                  "properties": {
+                    "calls": {
+                      "const": "change of split"
+                    },
+                    "parts": {
+                      "description": "Each part that measures L or XL, in the order of the parts, with the size it measures: a sub-assembly's by its number and its name, the main's own as the main's",
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "subAssembly",
+                              "size"
+                            ],
+                            "properties": {
+                              "subAssembly": {
+                                "description": "The sub-assembly's number, counted from 1",
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "size": {
+                                "enum": [
+                                  "L",
+                                  "XL"
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "main",
+                              "size"
+                            ],
+                            "properties": {
+                              "main": {
+                                "const": true
+                              },
+                              "size": {
+                                "enum": [
+                                  "L",
+                                  "XL"
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              ]
+            },
             "blastRadius": {
               "description": "What the spec diff does to what the base revision holds, apart from what it adds",
               "type": "object",

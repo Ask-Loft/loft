@@ -4,6 +4,7 @@
 //! its blast radius.
 
 mod answer;
+mod flag;
 mod measure;
 mod parts;
 mod sub_assembly;
