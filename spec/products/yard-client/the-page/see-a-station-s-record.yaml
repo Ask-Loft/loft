@@ -239,6 +239,8 @@ requirements:
         name: "Where Build has had more than one cycle, the record of the cycle under way shows the plan as it stands now, beneath the plan the cycle started from."
       - key: 01a2a3a2-32ce-761a-a49e-34b067c09c39
         name: "A cycle of Build that ended with the plan it started from shows that plan once."
+      - key: 01a2a3b8-2e1f-70d1-9d71-67b3e590aa99
+        name: "Where Build's last cycle has ended, its record also shows the plan as it stands now, where that is not the version the cycle ended with."
       - key: 01a2a3a2-32ce-761a-a49e-34b12cafb578
         name: "Where Build has had more than one cycle, its record lists only the runs of its checks that started in the cycle shown, and a run started while Build was not under way stands in Build's next cycle, or in its last where none followed."
       - key: 01a23bef-c2ad-71e0-9353-cd506aafa773
