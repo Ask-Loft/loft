@@ -46950,6 +46950,60 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
         name: "a spec diff with an answer opens to its title and what it is compared with, and one with words has no such panel"
         body: 92a19c98a7f5f7eba21edb8c5377f4fdc31d5cc4b277bd4eb93c53520a2be63e
+  - node: 01a2a224-f1a9-733f-b5f4-5beec2f667d1
+    reviewed: 1e58311bb43cff7f92aeac71652c436b15398a038cedfc9d6f37f5d6254321b7
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
+        name: "the Impact first gives the size the spec diff measures, from its numbers of Features, Requirements and criteria, beside the size the intent holds"
+        body: 95d828b5ca3bab4e435e416fdc05d5d2186f7c67e87195e55a9256fd4b1496ff
+  - node: 01a2a224-f1a9-733f-b5f4-5bf0705aa5c5
+    reviewed: b316cdc689744cd3aefe4f78272e502c16e2d79454358e43a965aab52b9925ee
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
+        name: "where the intent holds no size, the measure stands alone"
+        body: 4d490084895a48d5ac0704514f8cfeba1350b43f2c7a5b0e40965468e62962e8
+  - node: 01a2a23a-d607-7465-9365-4fda1d52b3fc
+    reviewed: d6db5aac6e39d35fc47a8e95223da80b24db95b078cf947ee96dc95c3c57afb8
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
+        name: "the Impact of a view recorded without what the change reaches gives the measure too"
+        body: 0597a09b8b14533fefb637a9e697cdebbaa136c59e1321979d24648cabe4731a
+  - node: 01a2a224-f1a9-733f-b5f4-5befdf562672
+    reviewed: 7b9262a6622e7a0c7de751120562f93431765ead1505d96b899a62430229a6e8
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
+        name: "a main Assembly's Impact gives each sub-assembly by its number and name with its part's measure beside the size the split gives it, then the main's own part with its measure"
+        body: e3e195397644aed610d03936b4e2485739f4ef1409ee7536e5f50fad74735461
+  - node: 01a2a23a-d607-7465-9365-4fdc1a811838
+    reviewed: ff96d1ed1b0b3045f1b3d0b645c28b719559ba240a69be71f32dcd38f5c26644
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
+        name: "a main Assembly's Impact gives each sub-assembly by its number and name with its part's measure beside the size the split gives it, then the main's own part with its measure"
+        body: e3e195397644aed610d03936b4e2485739f4ef1409ee7536e5f50fad74735461
+  - node: 01a2a23a-d607-7465-9365-4fdd99d99745
+    reviewed: 464988b9fdf2a63ff8d29b2298863a58fac99c7079e817064cb4e53dc13d4dc2
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
+        name: "a main Assembly's Impact gives each sub-assembly by its number and name with its part's measure beside the size the split gives it, then the main's own part with its measure"
+        body: e3e195397644aed610d03936b4e2485739f4ef1409ee7536e5f50fad74735461
+  - node: 01a2a224-f1a9-733f-b5f4-5bf228ed6d38
+    reviewed: 226cc524c2cd7c53f374f2ca17a6c13284937be8d40b4715c429f5bb699b151f
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
+        name: "the header of a flagged spec diff with no split says that its measure calls for a split, with the size it measures, beside the card's state"
+        body: d9d83c4a8ed7fca171737db1a3197636038ff4485845b72cdd5c98f6e94102b6
+  - node: 01a2a23a-d607-7465-9365-4fde492a9f86
+    reviewed: 9139da48b8d1cce26751e3a3784c1c9f93085a8728dc086f141c5a1b7fb6c609
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
+        name: "the header of a flagged main Assembly's spec diff says that its split calls for a change, naming each part that measures L or XL with the size it measures"
+        body: 2e54910d70ac6fb7c0f647577370eb85c7fd9006f05de5e5b5f2c8c9068b0c19
+  - node: 01a2a224-f1a9-733f-b5f4-5bf33a6363aa
+    reviewed: 72962c4d20053e0eb6b9c06f4095a0341b5011b54149e320d7a6c75a026e9ccd
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
+        name: "the header of a spec diff that is not flagged says nothing of its size"
+        body: 9ee9b3d4e86f6cfbb79bbf53696a76ea817bdd52e10acb972a2e6fa0a8ed0f79
   - node: 01a23bef-c2ad-71e0-9353-cd49b07b1475
     reviewed: a443c05c2b2e1c8db02343caa2fb743557666f966445da499382a4d0192991a7
     tests:
@@ -48585,6 +48639,9 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
         name: "the head shows the size the intent holds, giving where it came from and the reach the agent estimated when pointed at or focused"
         body: 06f33338b57ed912ca36f5c54a17cac30ab28b42fd67e29173b9c61089847cac
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "the reach the agent estimated gives its criteria where it holds them, and leaves them out where an earlier loft recorded none"
+        body: d7894ee8adaca7b5392f670feb3f545974d41b303c6c8218b70a657b4ba6cd88
   - node: 01a298d5-86f0-75c5-89ca-82de24da74eb
     reviewed: a0cb43aae6f5dd8483e6af7a8b315b570c3a733352e2a141f17af24523b5a480
     tests:

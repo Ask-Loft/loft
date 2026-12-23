@@ -1,5 +1,7 @@
 // What the spec diff's card tells from what `loft` recorded with the view: how far the change
-// reaches and how much it adds, and the Components, decisions and tests it concerns.
+// reaches and how much it adds, and the Components, decisions and tests it concerns; and from what
+// a read measures of it: the size it measures, each part's of a main Assembly, and in the card's
+// header what a flagged spec diff calls for.
 
 import { forget } from '../dom.js';
 
@@ -116,4 +118,88 @@ test('a spec diff recorded before its impact was shows what it touches and no fi
   const none = reaching({ ...IMPACT, products: [{ ...IMPACT.products[1] }], components: [], decisions: [], tests: [] });
   none.assembly.specDiff.blastRadius = { changed: [], removed: [], superseded: [], retired: [] };
   assert.equal(words(panelOf(none)), 'ImpactIt changes nothing that is already approved.');
+});
+
+/** The size a read measures of the spec diff, beside the size the intent holds. */
+const MEASURE = { size: 'M', features: 1, requirements: 10, criteria: 46, intentSize: 'XL' };
+
+/** Each part of a main Assembly's spec diff with its measure: three sub-assemblies, one dropped and one the split names not, then the main's own. */
+const PARTS = [
+  { subAssembly: 1, name: 'Import shelves', size: 'S', features: 1, requirements: 3, criteria: 12, splitSize: 'M' },
+  { subAssembly: 2, name: 'Share shelves', dropped: true },
+  { subAssembly: 3, size: 'XL', features: 7, requirements: 31, criteria: 140 },
+  { main: true, size: 'L', features: 4, requirements: 20, criteria: 60 },
+];
+
+/** An Assembly whose spec diff a read gives `measure` and, where given, `flag`. */
+function measured(measure = MEASURE, flag = undefined) {
+  const made = reaching();
+  made.assembly.specDiff.measure = measure;
+  if (flag) made.assembly.specDiff.flag = flag;
+  return made;
+}
+
+/** The words of each part of `element`, apart. */
+const partsOf = (element) => [...element.children].map(words);
+
+test('the Impact first gives the size the spec diff measures, from its numbers of Features, Requirements and criteria, beside the size the intent holds', () => {
+  const panel = panelOf(measured());
+  const measure = panel.querySelector(':scope > header + .impact-measure');
+  assert.deepEqual(partsOf(measure.querySelector('.measure-whole')), ['Measures M', 'from 1 Feature, 10 Requirements and 46 criteria', 'The intent holds XL']);
+  assert.ok(!measure.querySelector('.measure-parts'), 'an Assembly with no split gives no parts');
+  assert.ok(panel.querySelector('.impact-figures'), 'the figures follow');
+  assert.ok(!panelOf(reaching()).querySelector('.impact-measure'), "a spec diff that a read gives no measure, as a sub-assembly's, shows none");
+});
+
+test('where the intent holds no size, the measure stands alone', () => {
+  const alone = { ...MEASURE };
+  delete alone.intentSize;
+  const whole = panelOf(measured(alone)).querySelector('.impact-measure .measure-whole');
+  assert.deepEqual(partsOf(whole), ['Measures M', 'from 1 Feature, 10 Requirements and 46 criteria']);
+});
+
+test('the Impact of a view recorded without what the change reaches gives the measure too', () => {
+  const made = measured();
+  for (const version of made.blocks.view.versions) delete version.body.report.impact;
+  const panel = panelOf(made);
+  assert.ok(!panel.querySelector('.impact-figures, .impact-strip'));
+  assert.deepEqual(partsOf(panel.querySelector('.impact-measure .measure-whole')), ['Measures M', 'from 1 Feature, 10 Requirements and 46 criteria', 'The intent holds XL']);
+  assert.ok(panel.querySelector('[data-key="c-old"]'), 'beside what it touches');
+});
+
+test("a main Assembly's Impact gives each sub-assembly by its number and name with its part's measure beside the size the split gives it, then the main's own part with its measure", () => {
+  const measure = panelOf(measured({ ...MEASURE, size: 'XL', parts: PARTS })).querySelector('.impact-measure');
+  assert.deepEqual(partsOf(measure.querySelector('.measure-whole')), ['Measures XL', 'from 1 Feature, 10 Requirements and 46 criteria', 'The intent holds XL']);
+  const rows = [...measure.querySelectorAll('.measure-parts > li')];
+  assert.deepEqual(rows.map(partsOf), [
+    ['1.', 'Import shelves', 'Measures S', 'from 1 Feature, 3 Requirements and 12 criteria', 'The split gives M'],
+    ['2.', 'Share shelves', 'Dropped, so not measured'],
+    ['3.', 'Measures XL', 'from 7 Features, 31 Requirements and 140 criteria'],
+    ["The main's own part", 'Measures L', 'from 4 Features, 20 Requirements and 60 criteria'],
+  ]);
+  assert.deepEqual(
+    rows.map((row) => row.className),
+    ['measure-part', 'measure-part is-dropped', 'measure-part', 'measure-part is-main'],
+  );
+});
+
+test("the header of a flagged spec diff with no split says that its measure calls for a split, with the size it measures, beside the card's state", () => {
+  const head = cardOf(measured({ ...MEASURE, size: 'L' }, { calls: 'split', size: 'L' })).querySelector('.document-head');
+  assert.deepEqual([...head.children].map((part) => part.className), ['document-title', 'document-state', 'document-who', 'document-flag', 'document-toggle']);
+  assert.equal(words(head.querySelector('.document-flag')), 'Measures L, which calls for a split');
+  assert.ok(head.querySelector('.document-flag .icon--size'));
+});
+
+test("the header of a flagged main Assembly's spec diff says that its split calls for a change, naming each part that measures L or XL with the size it measures", () => {
+  const flag = { calls: 'change of split', parts: [{ subAssembly: 1, name: 'Import shelves', size: 'L' }, { subAssembly: 3, size: 'XL' }, { main: true, size: 'L' }] };
+  const head = cardOf(measured({ ...MEASURE, parts: PARTS }, flag)).querySelector('.document-head');
+  assert.equal(words(head.querySelector('.document-flag')), "Its split calls for a change: 1. Import shelves measures L, sub-assembly 3 measures XL, the main's own part measures L");
+});
+
+test('the header of a spec diff that is not flagged says nothing of its size', () => {
+  for (const made of [measured(), measured({ ...MEASURE, parts: PARTS }), reaching()]) {
+    const head = cardOf(made).querySelector('.document-head');
+    assert.deepEqual([...head.children].map((part) => part.className), ['document-title', 'document-state', 'document-who', 'document-toggle']);
+    assert.doesNotMatch(words(head), /Measures|split|\b(S|M|L|XL)\b/);
+  }
 });

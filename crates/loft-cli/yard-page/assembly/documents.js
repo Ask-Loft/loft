@@ -2,7 +2,8 @@
 // Assembly's intent, in the state it has reached, and once the agent has sent it, the spec diff
 // that serves the gate spec approved, with its answer to the intent, its impact and its scope, the
 // state root and the commit that pin it, and each earlier version with its outcome. Each is a card
-// headed by a line of its title, its state, and when and who decided it. A document waiting on the
+// headed by a line of its title, its state, and when and who decided it, the spec diff's also by
+// what its flag calls for where its measure flags it. A document waiting on the
 // person is shown whole, the bar that approves or rejects it in place at its foot; the page starts
 // no work. A decided one shows its opening until the person shows the whole of it by the chevron at
 // the end of its header, which the page keeps until the next station picked.
@@ -11,6 +12,7 @@ import { h, html, markdown } from '../dom.js';
 import { count, when, who } from '../format.js';
 import * as kept from '../drawing/kept.js';
 import { decisionBar } from '../activity/decision-bar.js';
+import { flagLine } from './build/measure.js';
 import { aims, keepsAndLeaves } from './build/points.js';
 import { icon } from '../drawing/icons.js';
 import { gatedBlock, sentOf, specDiffShown, specDiffVersion, standingOf, versionsFor } from './records.js';
@@ -78,6 +80,7 @@ function documentFold(log, name) {
  *   standing: string,
  *   state: any[],
  *   decided?: any,
+ *   flag?: HTMLElement | null,
  *   words: any[],
  *   whole?: any[],
  *   bar?: HTMLElement | null,
@@ -85,19 +88,21 @@ function documentFold(log, name) {
  */
 
 /**
- * A document as a card: a header line of its title, its state, and when and who decided it; its
- * opening, `words`; and the rest of it, `whole`. While it waits it is whole with its bar at its
- * foot; once decided its header ends in the control that shows the whole of it or only its opening.
+ * A document as a card: a header line of its title, its state, when and who decided it, and what
+ * its flag calls for where it is flagged; its opening, `words`; and the rest of it, `whole`. While
+ * it waits it is whole with its bar at its foot; once decided its header ends in the control that
+ * shows the whole of it or only its opening.
  * @param {any} log
  * @param {Card} card
  */
-function documentCard(log, { name, title, what, standing, state, decided, words, whole = [], bar = null }) {
+function documentCard(log, { name, title, what, standing, state, decided, flag = null, words, whole = [], bar = null }) {
   const head = h(
     'header',
     { class: 'document-head' },
     h('h2', { class: 'document-title' }, title),
     h('span', { class: 'document-state' }, state),
     decided ? h('span', { class: 'document-who' }, icon('person'), who(decided.act.by)) : null,
+    flag,
   );
   const body = h('div', { class: 'document-body', id: `document-${name}`, parts: true }, words, h('div', { class: 'document-whole', parts: true }, whole));
   const section = h('section', { class: ['document', name, `is-${standing}`], id: name, parts: true }, head, body);
@@ -381,6 +386,7 @@ export function specDiffPanel(log, assembly, context) {
     standing,
     state: decided ? decidedState(decided, 'Approved') : waitingState(log, approval),
     decided,
+    flag: flagLine(diff.flag),
     words: [rejectedFor(decided), ...sentWith(approval.version.body, version?.body), standing === 'approved' && diff.pinned ? pinned(diff) : null, diff.unchanged ? h('p', { class: 'clean' }, 'It adds, changes and removes nothing.') : null],
     whole: [
       links.answered(),

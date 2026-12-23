@@ -1,11 +1,13 @@
-// The impact of a spec diff, as `loft` computed it when the view was recorded: how far it reaches
-// and how much it adds, in numbers and as a strip of each Product it touches; what it touches of
-// what is approved already; and beside that the Components, the decisions and the tests it
-// concerns. A report recorded before `loft` computed it shows only what the diff touches.
+// The impact of a spec diff, as `loft` computed it when the view was recorded: first the size it
+// measures, where a read measures it; how far it reaches and how much it adds, in numbers and as a
+// strip of each Product it touches; what it touches of what is approved already; and beside that
+// the Components, the decisions and the tests it concerns. A report recorded before `loft`
+// computed it shows only its measure and what the diff touches.
 
 import { h } from '../../dom.js';
 import { count } from '../../format.js';
 import { segmentBar, segmentKey } from './bar.js';
+import { measureSection } from './measure.js';
 import { opened, opener } from './opening.js';
 import { touchedList } from './touched.js';
 
@@ -118,18 +120,18 @@ function section(title, rows, aside = null) {
 
 /**
  * The impact of the spec diff that touches `radius`, with what `loft` computed of it, `impact`, where
- * its report holds it. `name` names a node, and `path` is where its folds are kept.
+ * its report holds it, and the size it measures, `measure`, where a read gives one. `name` names a
+ * node, and `path` is where its folds are kept.
  * @param {any} radius
  * @param {Impact | undefined} impact
- * @param {{ nodes: Map<string, Node>, name: (node: any, mark?: HTMLElement | null) => any, detail: (node: Node) => any, toggle: (node: Node) => any, path: string | null }} context
+ * @param {{ nodes: Map<string, Node>, name: (node: any, mark?: HTMLElement | null) => any, detail: (node: Node) => any, toggle: (node: Node) => any, path: string | null, measure?: import('./measure.js').Measure }} context
  */
-export function impactPanel(radius, impact, { path, ...context }) {
+export function impactPanel(radius, impact, { path, measure, ...context }) {
   const { name } = context;
   const head = h('header', {}, h('h3', {}, 'Impact'));
-  const panel = (/** @type {any[]} */ ...parts) => h('section', { class: 'card-panel touched' }, head, ...parts);
+  const panel = (/** @type {any[]} */ ...parts) => h('section', { class: 'card-panel touched' }, head, measureSection(measure), ...parts);
   // A report of no change reaches nothing, and says so alone.
-  if (!impact?.products.some((product) => product.features) && !impact?.components.length) return panel(touchedList(radius, [], context));
-  const features = impact.products.flatMap((product) => product.features ?? []);
+  if (!impact?.products.some((product) => product.features) && !impact?.components.length) return panel(touchedList(radius, [], context));  const features = impact.products.flatMap((product) => product.features ?? []);
   const most = Math.max(...features.map(({ criteria }) => criteria.held + criteria.added), 1);
   const beside = (/** @type {Feature} */ { criteria }) => [h('span', { class: 'criteria-count' }, criteriaWords(criteria)), criteriaBar(criteria, most)];
   const approved = features.filter((feature) => feature.touched && feature.change !== 'added');

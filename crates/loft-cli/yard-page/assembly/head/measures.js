@@ -32,12 +32,14 @@ function sizing(log, assembly) {
 }
 
 /**
- * The reach the agent estimated, in words.
+ * The reach the agent estimated, in words: its criteria only where it holds them, as the reach an
+ * earlier `loft` recorded does not.
  * @param {Record<string, number>} reach
  */
 function reachWords(reach) {
-  const parts = [count(reach.features, 'Feature'), count(reach.requirements, 'Requirement'), `${count(reach.parts, 'part')} of the code`, count(reach.tasks, 'task')];
-  return `Reach estimated: ${parts.join(', ')}`;
+  const criteria = reach.criteria === undefined ? null : count(reach.criteria, 'criterion', 'criteria');
+  const parts = [count(reach.features, 'Feature'), count(reach.requirements, 'Requirement'), criteria, `${count(reach.parts, 'part')} of the code`, count(reach.tasks, 'task')];
+  return `Reach estimated: ${parts.filter(Boolean).join(', ')}`;
 }
 
 /**

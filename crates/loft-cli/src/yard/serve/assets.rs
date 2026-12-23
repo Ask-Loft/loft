@@ -90,6 +90,7 @@ pub static ASSETS: &[Asset] = &[
     asset!("assembly/build/criteria.js", JS),
     asset!("assembly/build/groups.js", JS),
     asset!("assembly/build/impact.js", JS),
+    asset!("assembly/build/measure.js", JS),
     asset!("assembly/build/opening.js", JS),
     asset!("assembly/build/points.js", JS),
     asset!("assembly/build/steps.js", JS),

@@ -979,6 +979,18 @@ a.sub-name:hover { color: var(--signal); text-underline-offset: 3px; }
 .impact-opened > .node-list { gap: 2px; color: var(--muted); }
 .impact-tests { display: grid; gap: 2px; margin: 0; padding-left: 14px; font-size: 12.5px; color: var(--body); overflow-wrap: anywhere; }
 .impact-tests code { color: var(--muted); }
+/* The size the spec diff measures, at the head of its Impact, beside the size the intent holds,
+   and beneath it each part of a main Assembly's by its number and name; and in the card's header,
+   in the waiting color, what a flagged spec diff calls for. */
+.impact-measure { display: grid; gap: 6px; min-width: 0; color: var(--body); font-size: 13px; }
+.measure-whole, .measure-part { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 0; }
+.measure-size strong { color: var(--ink); font-size: 15px; }
+.measure-whole .measure-size strong { font-size: 21px; line-height: 1.25; }
+.measure-from, .measure-beside { color: var(--muted); }
+.measure-parts { list-style: none; display: grid; gap: 4px; margin: 0; padding: 0 0 0 18px; }
+.measure-part.is-dropped .sub-name { color: var(--muted); text-decoration: line-through; }
+.document-flag { display: inline-flex; align-items: center; gap: 5px; color: var(--wait); font-size: 13px; font-weight: 600; }
+.document-flag .icon { flex: none; width: 13px; height: 13px; }
 /* The head of a cycle: how it started and ended, its figures, pauses, commits and tokens. */
 .cycle-head { display: grid; gap: 8px; min-width: 0; }
 .cycle-head p { margin: 0; }

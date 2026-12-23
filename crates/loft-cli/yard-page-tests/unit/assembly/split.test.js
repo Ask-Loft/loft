@@ -158,6 +158,18 @@ test('the head shows the size the intent holds, giving where it came from and th
   assert.deepEqual(given(headOf(logOf(atBuild(), { blocks: [bySplit] })), '.assembly-size'), ['Size L', "Sized by its main Assembly's split"]);
 });
 
+test('the reach the agent estimated gives its criteria where it holds them, and leaves them out where an earlier loft recorded none', () => {
+  const reach = { features: 2, requirements: 5, criteria: 18, parts: 3, tasks: 1 };
+  const sized = intent({ size: 'M', source: 'reach', reach });
+  assert.equal(given(headOf(logOf(atBuild(), { blocks: [sized] })), '.assembly-size')[2], 'Reach estimated: 2 Features, 5 Requirements, 18 criteria, 3 parts of the code, 1 task');
+  const one = intent({ size: 'S', source: 'reach', reach: { ...reach, criteria: 1 } });
+  assert.equal(given(headOf(logOf(atBuild(), { blocks: [one] })), '.assembly-size')[2], 'Reach estimated: 2 Features, 5 Requirements, 1 criterion, 3 parts of the code, 1 task');
+  const earlier = { ...reach };
+  delete earlier.criteria;
+  const older = intent({ size: 'M', source: 'reach', reach: earlier });
+  assert.equal(given(headOf(logOf(atBuild(), { blocks: [older] })), '.assembly-size')[2], 'Reach estimated: 2 Features, 5 Requirements, 3 parts of the code, 1 task');
+});
+
 test('an Assembly whose intent holds no size shows none in its head', () => {
   assert.ok(!headOf(logOf(atBuild(), { blocks: [intent(null)] })).querySelector('.assembly-size'));
   assert.ok(!headOf(logOf(atBuild())).querySelector('.assembly-size'), 'nor one with no intent yet');
