@@ -48,7 +48,7 @@ pub fn of(log: &YardLog) -> Option<Value> {
     );
     fields.insert("counts".to_owned(), counts(&lists));
     let sent = answered::sent(log);
-    let following = || answered::following(log, sent, block);
+    let following = answered::following(log, sent, block);
     measure::onto(&mut fields, log, &loft.report, following);
     fields.insert("blastRadius".to_owned(), blast_radius(&lists, &report));
     if let Some(answered) = answered::of(log, sent) {

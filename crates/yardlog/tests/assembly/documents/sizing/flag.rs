@@ -5,23 +5,23 @@
 
 use yardlog::YardLog;
 use yardlog::assembly::answered::Touch;
-use yardlog::assembly::sizing::measure::{self, Flag, Whose};
+use yardlog::assembly::sizing::measure::{Flag, Whose};
 use yardlog::record::datum::Datum;
 use yardlog::record::intent::Size;
 
-use super::measure::{numbered, spec_diff};
+use super::measure::{answering, numbered, spec_diff};
 use crate::assembly::documents::parts::{answer, main_at_specify};
 use crate::assembly::{pass, started};
 
-/// The flag the spec diff `report` of the Assembly whose Yard Log is `log` raises, the answer
-/// `named` following it where one is given.
+/// The flag the spec diff `report` of the Assembly whose Yard Log is `log` raises, by its agreed
+/// intent, the answer `named` following it where one is given.
 fn flag<'a>(
     log: &'a YardLog,
     report: &Datum,
     named: Option<&[(u32, &[&str])]>,
 ) -> Option<Flag<'a>> {
     let named = named.map(answer);
-    measure::of(log, report, || named.as_ref()).unwrap().flag
+    answering(log, report, named.as_ref()).unwrap().flag
 }
 
 /// The flag that the spec diff of the main Assembly whose Yard Log is `log`, [`main_at_specify`]'s,
@@ -45,26 +45,27 @@ const SHELF: Whose<'static> = Whose::Sub {
 
 #[test]
 fn a_spec_diff_with_no_split_is_flagged_as_calling_for_a_split_where_it_measures_l_or_xl_only() {
-    let mut agreed = started();
-    pass(&mut agreed, "order", "intent-agreed", 1);
-    for log in [started(), agreed] {
-        let cases = [
-            (("feature", 1), None),
-            (("feature", 3), None),
-            (("criterion", 54), None),
-            (("feature", 4), Some(Flag::Split(Size::Large))),
-            (("criterion", 55), Some(Flag::Split(Size::Large))),
-            (("requirement", 31), Some(Flag::Split(Size::ExtraLarge))),
-            (("feature", 7), Some(Flag::Split(Size::ExtraLarge))),
-        ];
-        for ((kind, count), expected) in cases {
-            let report = spec_diff(&[(kind, count, Touch::Added)]);
-            assert_eq!(flag(&log, &report, None), expected, "{count} of {kind}");
-            let named: [(u32, &[&str]); 1] = [(1, &[])];
-            let followed = flag(&log, &report, Some(&named));
-            assert_eq!(followed, expected, "{count} of {kind}, an answer following");
-        }
+    let mut log = started();
+    pass(&mut log, "order", "intent-agreed", 1);
+    let cases = [
+        (("feature", 1), None),
+        (("feature", 3), None),
+        (("criterion", 54), None),
+        (("feature", 4), Some(Flag::Split(Size::Large))),
+        (("criterion", 55), Some(Flag::Split(Size::Large))),
+        (("requirement", 31), Some(Flag::Split(Size::ExtraLarge))),
+        (("feature", 7), Some(Flag::Split(Size::ExtraLarge))),
+    ];
+    for ((kind, count), expected) in cases {
+        let report = spec_diff(&[(kind, count, Touch::Added)]);
+        assert_eq!(flag(&log, &report, None), expected, "{count} of {kind}");
+        let named: [(u32, &[&str]); 1] = [(1, &[])];
+        let followed = flag(&log, &report, Some(&named));
+        assert_eq!(followed, expected, "{count} of {kind}, an answer following");
     }
+    // With no intent known, as once a return to Order unpassed the intent, it calls for nothing.
+    let report = spec_diff(&[("feature", 7, Touch::Added)]);
+    assert_eq!(flag(&started(), &report, None), None, "no intent is known");
 }
 
 #[test]

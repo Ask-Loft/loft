@@ -37232,7 +37232,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/documents/sizing/measure.rs"
         name: "a_sub_assembly_s_spec_diff_is_given_no_measure"
-        body: 064fa657c7e52f2e26bd73058352ce268aecc2c2b4da4e746105928b0898abb5
+        body: 8f2203be8510b7dec389f17aad7d7f702d5b33699aa69cf82ab92e7bdc93fc41
       - file: "crates/loft-cli/tests/yard/assembly/specify/measure.rs"
         name: "a_sub_assembly_s_spec_diff_is_given_no_measure"
         body: cb91e52a248f7df0380661e8c0d290e5f6b7ee4c365d759edcb84705affd33b4
@@ -37271,7 +37271,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/documents/sizing/measure.rs"
         name: "a_main_assembly_s_spec_diff_measures_each_sub_assembly_s_part_and_the_main_s_own_last"
-        body: 61cb98858ef1b2ae1077f46e08ebe9e027ece4d66cb2baf9661a5f4e8934572f
+        body: 284d90fd6d5f7de66d02badeb9da8f55adb0fc84f62ce55e135fe98188b6898c
       - file: "crates/loft-cli/tests/yard/assembly/specify/measure.rs"
         name: "a_read_of_a_main_gives_each_part_s_measure_beside_the_split_s_size_and_the_main_s_own_last"
         body: 7b95c5503fb6c297393d4029447a4625231dbea787f439acaee604dc4ecd9d7f
@@ -37284,6 +37284,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/measure.rs"
         name: "a_main_s_parts_are_measured_from_the_answer_of_the_approval_that_follows_its_view"
         body: 33d35b8eb5b31aa1b97ec06fa0f1870444b6f279fbae9197c9048806cdd579d6
+      - file: "crates/loft-cli/tests/yard/assembly/specify/flag.rs"
+        name: "a_main_sent_back_to_order_is_never_flagged_as_calling_for_a_split_and_keeps_its_parts"
+        body: 91de68e10a2a9d40026f36b936d06b53e1b70e0771de0af31ae8816712e93990
   - node: 01a2a23a-d607-7465-9365-4fd7d8ba273f
     reviewed: 6f253d0ece59c2b3f3b3f4b7e0759d95f29fb22ce60a5dab5a3f63bea469e0fa
     tests:
@@ -37322,7 +37325,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/documents/sizing/flag.rs"
         name: "a_spec_diff_with_no_split_is_flagged_as_calling_for_a_split_where_it_measures_l_or_xl_only"
-        body: 9e903e2fa4574f465652127ec26c0ae02d008f587fa33e73d4c9b5180185926a
+        body: 680327ce23bf396886fb5e1cb6b4e633c80c3480faf50b9d6915bfc4bd6b670d
       - file: "crates/loft-cli/tests/yard/assembly/specify/flag.rs"
         name: "a_read_gives_the_flag_of_a_spec_diff_with_no_split_with_the_size_that_raised_it"
         body: ee84dbfb27e8e128bae39afd1653e48a5144d0c6e9b616aa4ce670965adce835

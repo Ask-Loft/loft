@@ -14,10 +14,11 @@ use std::collections::BTreeSet;
 use super::of_spec;
 use crate::assembly::answered::{self, Change, Touched};
 use crate::assembly::{gates, parts};
-use crate::log::YardLog;
+use crate::log::{Version, YardLog};
 use crate::record::answer::Answer;
+use crate::record::body::{Approval, Body};
 use crate::record::datum::Datum;
-use crate::record::intent::{Size, SubPlan};
+use crate::record::intent::{Intent, Size, SubPlan};
 
 /// The Features, Requirements and criteria that a spec diff, or a part of it, adds, changes or
 /// removes, and the size they measure.
@@ -86,50 +87,78 @@ pub enum Flag<'a> {
 /// The smallest size that calls for a split.
 const SPLIT_AT: Size = Size::Large;
 
-/// The measure of an Assembly's spec diff, the size its agreed intent holds, the measure of each
-/// part of a main Assembly's spec diff, and what they call for.
+/// The measure of an Assembly's spec diff, the size the intent it answers holds, the measure of
+/// each part of a main Assembly's spec diff, and what they call for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Measured<'a> {
     pub whole: Measure,
-    /// The size the agreed intent holds, where it holds one.
+    /// The size the intent holds, where it holds one.
     pub intent: Option<Size>,
     /// Each sub-assembly's part in the order of the split, then the main's own; none where the
-    /// agreed intent holds no split, or no answer follows the spec diff.
+    /// intent holds no split, or no answer follows the spec diff.
     pub parts: Option<Vec<PartMeasure<'a>>>,
-    /// A split, where the agreed intent holds none and the whole measures L or XL; a change of
-    /// the split, where a part measures L or XL; else none, whatever a main's whole measures.
+    /// A split, where the intent holds none and the whole measures L or XL; a change of the split,
+    /// where a part measures L or XL; else none, whatever a main's whole measures, and none where
+    /// no intent is known.
     pub flag: Option<Flag<'a>>,
 }
 
 /// The measure of the spec diff whose `spec-change` view recorded `report`, of the Assembly whose
-/// Yard Log is `log`, with its parts as `answer` gives the answer of the approval that follows that
-/// view where one does, naming the nodes that meet each aim; `answer` is asked only where the
-/// agreed intent holds a split. None for a sub-assembly. A read does not know what the base holds,
-/// so a dropped sub-assembly's part is measured as the main's.
+/// Yard Log is `log`, as [`answering`] gives it. Where `approval`, the version of the approval that
+/// follows that view, is given, the spec diff answers the intent that approval answers, though a
+/// return to Order has unpassed the gate intent agreed since, and its answer gives the parts; else
+/// it answers the agreed intent, with no parts.
 #[must_use]
-pub fn of<'a, 'b>(
+pub fn of<'a>(
     log: &'a YardLog,
     report: &Datum,
-    answer: impl FnOnce() -> Option<&'b Answer>,
+    approval: Option<&Version>,
+) -> Option<Measured<'a>> {
+    let Some((version, sent)) = approval.and_then(|version| Some((version, approved(version)?)))
+    else {
+        return answering(log, report, gates::agreed(log), None);
+    };
+    let intent = (gates::intent_at(log, version).and_then(|(_, agreed)| approved(agreed)))
+        .map(|agreed| &agreed.intent);
+    let answer = Some(&sent.answer).filter(|answer| !answer.answers.is_empty());
+    answering(log, report, intent, answer)
+}
+
+/// The measure of the spec diff whose `spec-change` view recorded `report`, of the Assembly whose
+/// Yard Log is `log`, which answers `intent` where that is known, with its parts as `answer`, the
+/// answer that follows that view, names the nodes that meet each aim, where the intent holds a
+/// split. None for a sub-assembly. With no intent known, the spec diff calls for nothing: an
+/// Assembly sent back to Order is not taken for one that holds no split. A read does not know what
+/// the base holds, so a dropped sub-assembly's part is measured as the main's.
+#[must_use]
+pub fn answering<'a>(
+    log: &YardLog,
+    report: &Datum,
+    intent: Option<&'a Intent>,
+    answer: Option<&Answer>,
 ) -> Option<Measured<'a>> {
     if log.is_sub_assembly() {
         return None;
     }
-    let intent = gates::agreed(log);
     let split = intent.map_or(&[][..], |intent| &intent.split[..]);
     let change = Change::of(report);
     let whole = Measure::of_figures(change.spec_reach());
-    let parts = if split.is_empty() {
-        None
-    } else {
-        answer().map(|answer| each_part(log, &change, answer, split))
-    };
+    let parts =
+        (answer.filter(|_| !split.is_empty())).map(|answer| each_part(log, &change, answer, split));
     Some(Measured {
         whole,
         intent: (intent.and_then(|intent| intent.size.as_ref())).map(|sizing| sizing.size),
-        flag: flag(whole, split, parts.as_deref()),
+        flag: intent.and_then(|_| flag(whole, split, parts.as_deref())),
         parts,
     })
+}
+
+/// The approval a version of an `approval` block holds, where it is one.
+const fn approved(version: &Version) -> Option<&Approval> {
+    match &version.body {
+        Body::Approval(approval) => Some(approval),
+        _ => None,
+    }
 }
 
 /// Each part of the spec diff whose report gave `change`, of the main Assembly whose Yard Log is
@@ -162,8 +191,8 @@ fn each_part<'a>(
     subs.chain([main]).collect()
 }
 
-/// What the measure `whole` of a spec diff whose intent is split as `split` says, and the measures
-/// of its `parts` where they are known, call for.
+/// What the measure `whole` of a spec diff whose known intent is split as `split` says, and the
+/// measures of its `parts` where they are known, call for.
 fn flag<'a>(
     whole: Measure,
     split: &[SubPlan],

@@ -141,3 +141,18 @@ fn a_read_of_a_main_gives_the_flag_naming_each_part_that_raised_it_with_its_size
     assert_eq!(diff["measure"]["size"], "L", "{diff}");
     assert_eq!(diff.get("flag"), None, "{diff}");
 }
+
+#[test]
+fn a_main_sent_back_to_order_is_never_flagged_as_calling_for_a_split_and_keeps_its_parts() {
+    let yard = main_sent(55, 0);
+    let diff = spec_diff(&yard);
+    assert_eq!(diff["flag"]["calls"], "change of split", "{diff}");
+    decided(&yard, "spec", "rejected");
+    let back = ["assembly", "back", "--session", "s1", "--to", "order"];
+    let returned = yard.run(&[&back[..], &["--reason", "Split it again."]].concat());
+    assert!(returned.status.success(), "{returned:?}");
+    let diff = spec_diff(&yard);
+    let measure = &diff["measure"];
+    assert_ne!(diff["flag"]["calls"], "split", "{measure}");
+    assert!(measure["parts"].is_array(), "{measure}");
+}

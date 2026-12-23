@@ -9,8 +9,9 @@ use std::collections::BTreeSet;
 use serde_json::{Value, json};
 use yardlog::YardLog;
 use yardlog::assembly::answered::Touch;
-use yardlog::assembly::sizing::measure::{self, Measure, PartMeasure, Whose};
+use yardlog::assembly::sizing::measure::{self, Measure, Measured, PartMeasure, Whose};
 use yardlog::assembly::{gates, parts};
+use yardlog::record::answer::Answer;
 use yardlog::record::body::Verdict;
 use yardlog::record::datum::Datum;
 use yardlog::record::intent::Size;
@@ -72,18 +73,23 @@ pub(super) fn spec_diff(touched: &[(&str, u32, Touch)]) -> Datum {
 /// The measure of the whole spec diff `report` of the Assembly whose Yard Log is `log`, which no
 /// approval follows yet.
 fn whole(log: &YardLog, report: &Datum) -> Measure {
-    measure::of(log, report, || None).unwrap().whole
+    measure::of(log, report, None).unwrap().whole
+}
+
+/// The measure of the spec diff `report` of the Assembly whose Yard Log is `log`, which answers the
+/// agreed intent, with `answer` following it where one does.
+pub(super) fn answering<'a>(
+    log: &'a YardLog,
+    report: &Datum,
+    answer: Option<&Answer>,
+) -> Option<Measured<'a>> {
+    measure::answering(log, report, gates::agreed(log), answer)
 }
 
 /// Each part of the spec diff `report` of the main Assembly whose Yard Log is `log`, as `named`
 /// answers its intent, with its measure.
-fn parted<'a>(
-    log: &'a YardLog,
-    report: &'a Datum,
-    named: &[(u32, &[&str])],
-) -> Vec<PartMeasure<'a>> {
-    let given = answer(named);
-    let parts = measure::of(log, report, || Some(&given)).unwrap().parts;
+fn parted<'a>(log: &'a YardLog, report: &Datum, named: &[(u32, &[&str])]) -> Vec<PartMeasure<'a>> {
+    let parts = answering(log, report, Some(&answer(named))).unwrap().parts;
     parts.expect("a main Assembly's spec diff that an answer follows has parts")
 }
 
@@ -202,9 +208,9 @@ fn a_sub_assembly_s_spec_diff_is_given_no_measure() {
     let sub = recorded_sub(&mut main);
     let change = report(&[(HOLD, C), (HOLDS, C)], &[]);
     let named = answer(&[(1, &[SHELF])]);
-    assert_eq!(measure::of(&sub, &change, || None), None);
-    assert_eq!(measure::of(&sub, &change, || Some(&named)), None);
-    assert!(measure::of(&main, &change, || Some(&named)).is_some());
+    assert_eq!(measure::of(&sub, &change, None), None);
+    assert_eq!(answering(&sub, &change, Some(&named)), None);
+    assert!(answering(&main, &change, Some(&named)).is_some());
 }
 
 #[test]
@@ -216,7 +222,7 @@ fn a_main_assembly_s_spec_diff_measures_each_sub_assembly_s_part_and_the_main_s_
     );
     let named: [(u32, &[&str]); 3] = [(1, &[HOLDS]), (2, &[DOOR]), (3, &[OAK])];
     let answered = answer(&named);
-    let found = measure::of(&log, &change, || Some(&answered)).unwrap();
+    let found = answering(&log, &change, Some(&answered)).unwrap();
     assert_eq!(found.whole, measured(S, [0, 1, 3]));
     assert_eq!(found.intent, Some(L), "the size the agreed intent holds");
     assert_eq!(
@@ -227,10 +233,10 @@ fn a_main_assembly_s_spec_diff_measures_each_sub_assembly_s_part_and_the_main_s_
             main_s(measured(S, [0, 0, 1])),
         ]
     );
-    assert_eq!(measure::of(&log, &change, || None).unwrap().parts, None);
+    assert_eq!(measure::of(&log, &change, None).unwrap().parts, None);
     let mut unsplit = started();
     pass(&mut unsplit, "order", "intent-agreed", 1);
-    let alone = measure::of(&unsplit, &change, || Some(&answered)).unwrap();
+    let alone = answering(&unsplit, &change, Some(&answered)).unwrap();
     assert_eq!((alone.parts, alone.intent), (None, Some(L)));
 }
 

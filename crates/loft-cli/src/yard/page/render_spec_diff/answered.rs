@@ -137,19 +137,16 @@ pub fn answer_names(log: &YardLog) -> BTreeSet<Key> {
     .collect()
 }
 
-/// The answer of the spec diff's `approval`, `sent` as [`sent`] gives it, where it follows the
+/// The version of the spec diff's `approval`, `sent` as [`sent`] gives it, where it follows the
 /// `spec-change` view `view`.
 pub(super) fn following<'a>(
-    log: &'a YardLog,
-    sent: Option<(&'a Block, &'a Version)>,
+    log: &YardLog,
+    sent: Option<(&Block, &'a Version)>,
     view: &Block,
-) -> Option<&'a Answer> {
+) -> Option<&'a Version> {
     let (block, version) = sent?;
     let (followed, _) = query::spec_view(log, block.key)?;
-    if followed.key != view.key {
-        return None;
-    }
-    answer(version)
+    (followed.key == view.key).then_some(version)
 }
 
 /// The `approval` that serves spec approved and its version: the one the person approved, while

@@ -7,23 +7,23 @@
 use serde_json::{Map, Value, json};
 use yardlog::YardLog;
 use yardlog::assembly::sizing::measure::{self, Flag, Measure, PartMeasure, Whose};
-use yardlog::record::answer::Answer;
+use yardlog::log::Version;
 use yardlog::record::datum::Datum;
 
 use crate::yard::page::put;
 
 /// Adds to `fields` the measure of the spec diff whose `spec-change` view recorded `report`, of
-/// the Assembly whose Yard Log is `log`, with its parts as `answer` gives the answer of the
-/// approval that follows that view where one does, as `measure`, and what it calls for as `flag`
-/// where it calls for anything; neither for a sub-assembly's spec diff. `answer` is asked only
-/// where the parts are measured.
-pub(super) fn onto<'b>(
+/// the Assembly whose Yard Log is `log`, by the intent that `approval`, the version of the approval
+/// that follows that view where one does, answers, with its parts as its answer gives them, as
+/// `measure`, and what it calls for as `flag` where it calls for anything; neither for a
+/// sub-assembly's spec diff.
+pub(super) fn onto(
     fields: &mut Map<String, Value>,
     log: &YardLog,
     report: &Datum,
-    answer: impl FnOnce() -> Option<&'b Answer>,
+    approval: Option<&Version>,
 ) {
-    let Some(measured) = measure::of(log, report, answer) else {
+    let Some(measured) = measure::of(log, report, approval) else {
         return;
     };
     let mut measure = figures(measured.whole);
