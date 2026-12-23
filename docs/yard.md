@@ -688,6 +688,9 @@ launcher on its mark. It says `launcher not known` where Yard didn't hear the la
 agent whose host runs no Yard adapter, a child on another machine or a thread that an agent opened by
 itself.
 
+Codex doesn't always say which of its agents made a call while subagents run. Yard then takes the main
+agent for the launcher, so a child that a Codex subagent started can stand under its main agent.
+
 To link the two, Yard keeps a digest of the task on your machine as the launcher makes the call, never
 its words, and matches it with the first prompt of the child. It forgets a launch that no child took up
 after 24 hours.

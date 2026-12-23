@@ -40245,6 +40245,21 @@ links:
       - file: "crates/loft-cli/tests/yard/agents/delegates/launches.rs"
         name: "a_call_in_a_waiting_session_or_a_tree_that_uses_no_loft_keeps_no_launch"
         body: 1e10e30e65e17ac538b8ba693bdd5e01e983742081f093f5cf966d2dd25e842e
+  - node: 01a2a361-1def-71d3-a5e5-c4b5f5ce475e
+    reviewed: 2a713abaa110f5766b41d029179dd191f350516bd544e40beab11680a47f97a5
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/delegates/summed.rs"
+        name: "the_child_of_a_codex_call_that_names_no_agent_works_for_the_main_agent_while_a_subagent_runs"
+        body: 4ca64de23bf55b1d22a9a46e25758caa793c50c44639db217468976e94da544c
+  - node: 01a2a361-1def-71d3-a5e5-c4b623d8158e
+    reviewed: a09b9234c340b5ad6a776b3191d5db5e3f56183d802ce00c66f49c6a217ff180
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/delegates/summed.rs"
+        name: "the_child_of_a_codex_call_that_names_no_agent_works_for_the_main_agent_while_a_subagent_runs"
+        body: 4ca64de23bf55b1d22a9a46e25758caa793c50c44639db217468976e94da544c
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/delegates.test.js"
+        name: "the rows of a T3 delegate stand beneath its launcher’s, whatever their hosts, with its own subagents and delegates a step further in"
+        body: 512ccfaf29a712c2e8dad30b42db125b5054c127271aa5e8988df3be2c6dc81e
   - node: 01a2a096-72bc-753d-aa7f-e1d3c81ceb52
     reviewed: 90d5e241710e70f62b021051b2964327e62ae2fe20075f72a25b8e0f52b55668
     tests:

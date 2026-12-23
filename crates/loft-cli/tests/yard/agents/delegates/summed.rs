@@ -3,10 +3,12 @@
 
 use serde_json::{Value, json};
 
-use super::{Host, linked};
-use crate::common::served::log_of;
+use super::{Host, TASK, linked, sent};
+use crate::common::served::{Served, log_of};
 use crate::common::yard::events::{consulting_descriptor, dir, event, merged, open, post, tokens};
-use crate::common::yard::{BRANCH, Yard, document};
+use crate::common::yard::{BRANCH, Yard, block, document};
+use crate::yard::codex::event as codex_event;
+use crate::yard::grok_build::stopped;
 
 /// A turn of the Claude Code session `session` that reads the specification and spends `input`.
 fn turn(yard: &Yard, session: &str, input: u64) -> Vec<Value> {
@@ -65,6 +67,39 @@ fn the_page_reads_a_delegate_with_its_launch_and_never_within_a_main_agent_s_cou
     assert_eq!(of(consulted, "type", "review")["counts"]["specReads"], 1);
     let report = document("consultation", &yard.run(&["consultation"]));
     assert_eq!(&report["agents"], consulted);
+}
+
+#[test]
+fn the_child_of_a_codex_call_that_names_no_agent_works_for_the_main_agent_while_a_subagent_runs() {
+    let yard = Yard::new();
+    let stage = |id: &str| json!([{"id": id, "kind": "stage", "title": id, "status": "active"}]);
+    let codex = ["--host", "codex"];
+    let sub = ["--host", "codex", "--agent", "a1", "--agent-type", "worker"];
+    yard.write("codex-session", &stage("main-s").to_string(), &codex);
+    yard.write("codex-session", &stage("sub-s").to_string(), &sub);
+    stopped(&yard);
+    let started = json!({"agent_id": "a1", "agent_type": "worker"});
+    Host::Codex.hears(
+        &yard,
+        &merged(codex_event(&yard, "SubagentStart"), &started),
+    );
+    let call = Host::Codex.launches(&yard, "codex-session", "call-1", TASK);
+    Host::Codex.hears(&yard, &call);
+    Host::Claude.begins(&yard, "child", &sent(TASK));
+    let served = Served::start(&yard, &["--tree", &dir(&yard)]);
+    post(&served, &turn(&yard, "child", 100));
+    let log = log_of(&yard, &served, BRANCH);
+    let key = |id: &str| block(&yard.read("codex-session", &codex), id)["key"].clone();
+    let sums = &log["tokenSums"];
+    let spent = of(&sums["stages"], "stage", key("main-s").as_str().unwrap());
+    assert_eq!(spent["tokens"]["input"], 100);
+    let activity = of(&log["activity"], "session", "child");
+    assert_eq!(activity["turns"][0]["stage"], key("main-s"));
+    let own = of(&sums["agentsApart"], "agent", "child");
+    assert_eq!(
+        own["delegate"]["launcher"],
+        Host::Codex.main("codex-session")
+    );
 }
 
 #[test]
