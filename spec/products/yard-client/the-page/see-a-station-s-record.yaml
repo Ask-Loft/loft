@@ -230,7 +230,7 @@ requirements:
       - key: 01a2a2fa-701b-746b-b082-402c242e3e6c
         name: "The record of a cycle of Build in which no task stands says so."
       - key: 01a2a342-2876-77a7-a1dd-c5c0016e7c31
-        name: "While the plan waits on the person, its card gives the number of tasks that stand in Build's latest cycle, whichever cycle is shown."
+        name: "While the plan waits on the person, its card gives the number of Build's tasks that are neither done nor dropped, whichever cycle is shown."
       - key: 01a23bef-c2ad-71e0-9353-cd506aafa773
         name: "Each task shows its state, the agent that worked on it, the spec nodes it serves, the commit that completed it and the tokens it took."
       - key: 01a279d0-ccee-7337-8d92-2133c5a234f0
