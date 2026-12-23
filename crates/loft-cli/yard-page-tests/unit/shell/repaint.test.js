@@ -197,13 +197,13 @@ test('a document shown whole stays in place, and its control folds it once the c
   assert.equal(intent().querySelector('.document-whole').hasAttribute('inert'), true);
 });
 
-/** The Assembly with its plan waiting on the person, drawn at Build. */
+/** The Assembly with its plan waiting on the person, drawn at Build's cycle where its tasks stand. */
 function planWaits() {
   const made = delivered();
   delete made.blocks.plan.outcome;
   made.blocks.plan.responses = [];
   made.log.submissions = [open([made.blocks.plan], T('11:58'))];
-  drawAt(made, 'build');
+  drawAt(made, 'build', 'c5');
   return made;
 }
 
@@ -221,7 +221,7 @@ test('the bar that decides a plan keeps the station picked, the reason typed and
   part(`#here-send-rejection-${plan.id}`).click();
   await settled();
   store.version.body.title = 'Renamed';
-  const same = stays(at({ bar: '.decision-bar', station: `#here-station-${plan.id}` }), () => drawAt(made, 'build'));
+  const same = stays(at({ bar: '.decision-bar', station: `#here-station-${plan.id}` }), () => drawAt(made, 'build', 'c5'));
   assert.deepEqual(same, { bar: true, station: true });
   assert.equal(station.value, 'specify');
   assert.ok(document.activeElement === reason, 'the focus stays where the person types');

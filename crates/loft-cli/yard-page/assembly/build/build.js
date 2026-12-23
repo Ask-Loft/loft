@@ -1,6 +1,7 @@
 // Build's record: the spec diff it works from; the plan, drawn while it waits on the person as a
-// card that ends in the bar that approves or rejects it in place; the list of the tasks, headed by
-// how many of the plan's are done, the plan its first row once decided; and the runs of its
+// card that ends in the bar that approves or rejects it in place; the list of the tasks that stand
+// in the cycle shown, headed by how many of them are done, the plan its first row once decided,
+// or where no task stands there, that none does; and the runs of its
 // checks. A row of the list shows its state by an icon, its title, folded to it unless an agent is
 // at work on it, and at its right how long it took, when it started or that it waits on the
 // person. Opened, a task shows what it does, the spec nodes it serves by their labels, each
@@ -20,7 +21,11 @@ import { decisionBar } from '../../activity/decision-bar.js';
 import { TASK_ICONS } from './criteria.js';
 import { taskSteps, tokensOf } from './steps.js';
 
-/** @typedef {import('./criteria.js').Links} Links */
+/**
+ * @typedef {import('./criteria.js').Links} Links
+ * @typedef {{ station?: import('../assembly.js').Station, cycle?: import('../assembly.js').Cycle }} Shown
+ * The station whose record is drawn and its cycle shown, whose tasks alone the record lists.
+ */
 
 /** A run's state in words. @type {Record<string, string>} */
 const RUN_STATES = { passed: 'Passed', failed: 'Failed', interrupted: 'Interrupted', running: 'Running', 'not yet run': 'Not yet run' };
@@ -242,16 +247,26 @@ function planCard(log, plan, planned, links, where) {
 }
 
 /**
- * The list of the tasks, headed by how many of the plan's are done, the plan its first row unless
- * the card above shows it.
+ * What a list of no task says: that no task stands in the cycle shown, where Build has had more
+ * than one, else that the plan holds none yet.
+ * @param {Shown} shown
+ */
+function noTask(shown) {
+  return h('p', { class: 'empty' }, (shown.station?.cycles.length ?? 0) > 1 ? 'No task stands in this cycle.' : 'The plan holds no task yet.');
+}
+
+/**
+ * The list of the tasks that stand in the cycle shown, headed by how many of them are done, the
+ * plan its first row unless the card above shows it.
  * @param {any} log
  * @param {any} assembly
  * @param {Set<string>} waiting
  * @param {Links} links
  * @param {any} plan the plan where the list shows it
+ * @param {Shown} shown
  */
-function tasksList(log, assembly, waiting, links, plan) {
-  const { tasks, done, planned } = tasksOf(log);
+function tasksList(log, assembly, waiting, links, plan, shown) {
+  const { tasks, done, planned } = tasksOf(log, shown.station, shown.cycle);
   if (!tasks.length && !plan) return null;
   const spec = { nodes: nodesOf(assembly), links };
   const stageOf = new Map((log.stages ?? []).flatMap((/** @type {any} */ stage) => (stage.blocks ?? []).map((/** @type {any} */ block) => [block.key, stage])));
@@ -265,19 +280,21 @@ function tasksList(log, assembly, waiting, links, plan) {
       plan ? planItem(plan, links) : null,
       tasks.map((/** @type {any} */ task) => taskItem(log, task, spec, waitedOn(task, stageOf.get(task.key), waiting))),
     ),
-    tasks.length ? null : h('p', { class: 'empty' }, 'The plan holds no task yet.'),
+    tasks.length ? null : noTask(shown),
   );
 }
 
 /**
- * Build's record: the spec diff it works from, the plan, the tasks and the runs of its checks.
+ * Build's record for the cycle shown: the spec diff it works from, the plan, the tasks that stand
+ * in that cycle and the runs of its checks.
  * @param {any} log
  * @param {any} assembly
  * @param {Set<string>} waiting
  * @param {Links} links
  * @param {import('../../answers/answering.js').Where} where
+ * @param {Shown} [shown]
  */
-export function buildRecord(log, assembly, waiting, links, where) {
+export function buildRecord(log, assembly, waiting, links, where, shown = {}) {
   const diff = assembly.specDiff;
   const runs = runsAtBuild(log);
   const plan = gatedBlock(log, 'plan-approved');
@@ -293,8 +310,8 @@ export function buildRecord(log, assembly, waiting, links, where) {
         : 'No specification is pinned yet.',
     ),
     plan ? null : h('p', { class: 'empty' }, 'No plan is written yet.'),
-    card ? planCard(log, plan, tasksOf(log).planned, links, where) : null,
-    tasksList(log, assembly, waiting, links, card ? null : plan),
+    card ? planCard(log, plan, tasksOf(log, shown.station, shown.cycle).planned, links, where) : null,
+    tasksList(log, assembly, waiting, links, card ? null : plan, shown),
     runs.length
       ? h('section', { class: 'build-runs strip', parts: true }, stripHead('Checks', `${runs.length} ${runs.length === 1 ? 'run' : 'runs'}`), h('ul', { class: 'runs', parts: true }, runs.map(runItem)))
       : null,
