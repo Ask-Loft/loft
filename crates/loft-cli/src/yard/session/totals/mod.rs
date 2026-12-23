@@ -80,11 +80,16 @@ impl Held {
         as_request(event, |request| self.before.count(request));
     }
 
+    /// Whether nothing is held.
+    pub fn is_empty(&self) -> bool {
+        self.before.is_empty() && self.dropped == 0
+    }
+
     /// The line of the session's event log that carries what is held, to be kept in the Yard Log
     /// that keeps `event`, the session's first, before it; none where nothing is held. What is
     /// held is let go.
     pub fn line(&mut self, event: &Event) -> Option<Value> {
-        if self.before.is_empty() && self.dropped == 0 {
+        if self.is_empty() {
             return None;
         }
         let held = std::mem::take(self);

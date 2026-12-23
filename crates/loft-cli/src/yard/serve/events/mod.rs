@@ -313,19 +313,25 @@ fn hold(home: &Home, kept: &mut HashMap<String, SessionKept>, event: &Event) {
 }
 
 /// How many sessions the page server keeps in memory; a session it lets go is rebuilt from its
-/// event log the next time it is heard of.
+/// event log the next time it is heard of. One that holds what no Yard Log kept yet, which no
+/// event log tells, is kept beyond that number.
 const SESSIONS_KEPT: usize = 256;
 
 /// Session `key` as the page server keeps it, rebuilt from its event log where it is not kept in
-/// memory; another session is let go where as many as it keeps are kept.
+/// memory; others are let go, of those it may, until fewer than it keeps are left.
 fn loaded<'a>(
     kept: &'a mut HashMap<String, SessionKept>,
     home: &Home,
     key: &str,
 ) -> &'a mut SessionKept {
-    if !kept.contains_key(key) && kept.len() >= SESSIONS_KEPT {
-        let gone = kept.keys().next().cloned();
-        gone.map(|gone| kept.remove(&gone));
+    if !kept.contains_key(key) {
+        while kept.len() >= SESSIONS_KEPT {
+            let mut told = kept.iter().filter(|(_, session)| session.held.is_empty());
+            let Some(gone) = told.next().map(|(gone, _)| gone.clone()) else {
+                break;
+            };
+            kept.remove(&gone);
+        }
     }
     kept.entry(key.to_owned())
         .or_insert_with(|| replay(home, key))

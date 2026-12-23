@@ -1,9 +1,10 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use serde_json::{Value, json};
 
 use super::arrival::{Finding, Lasts, Launchers, LogAt, kept_at};
-use super::{ByLog, Event, Who, arrivals};
+use super::{ByLog, Event, SESSIONS_KEPT, Who, arrivals, hold, loaded};
+use yardlog_store::home::Home;
 
 fn event(session: &str, dir: &str) -> Event {
     let posted = json!({
@@ -197,4 +198,37 @@ fn value_size<K, V>(_: &BTreeMap<K, V>) -> usize {
 #[test]
 fn a_log_s_slot_in_a_session_s_map_stays_pointer_sized() {
     assert!(value_size(&ByLog::new()) <= size_of::<usize>());
+}
+
+#[test]
+fn a_session_whose_requests_no_yard_log_kept_yet_stays_however_many_others_are_heard_of() {
+    let home = Home::at(std::env::temp_dir().join(format!("loft-held-{}", uuid::Uuid::new_v4())));
+    let request = |session: &str| {
+        let posted = json!({
+            "session": session, "dir": "/work/a", "at": "2026-10-22T09:30:00Z", "kind": "request",
+            "model": "opus",
+            "tokens": { "input": 50, "cacheRead": 1, "cacheWrite": 1, "output": 1 }
+        });
+        Event::read(&posted).unwrap()
+    };
+    let mut kept = HashMap::new();
+    // More than it keeps, so that it cannot make room by letting go of one of them.
+    let holding = SESSIONS_KEPT + 10;
+    for session in 0..holding {
+        hold(&home, &mut kept, &request(&format!("s{session}")));
+    }
+    for other in 0..4 * SESSIONS_KEPT {
+        loaded(&mut kept, &home, &format!("other-{other}"));
+    }
+    for session in 0..holding {
+        let session = format!("s{session}");
+        let line = loaded(&mut kept, &home, &session)
+            .held
+            .line(&request(&session));
+        let spent = &line.unwrap_or_else(|| panic!("{session} lost its request"))["before"];
+        assert_eq!(spent[0]["input"], 50, "{session}: {spent}");
+    }
+    // What holds nothing is let go, down to as many as it keeps.
+    loaded(&mut kept, &home, "last");
+    assert_eq!(kept.len(), SESSIONS_KEPT);
 }

@@ -48000,6 +48000,12 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/costs/usage.rs"
         name: "a_request_posted_again_with_its_event_id_before_any_yard_log_keeps_its_session_counts_once"
         body: 2b7b2b6fe82653b7a6855d19d3d2121d269e275d845eb24bb6bf12997d644d76
+  - node: 01a2a361-1def-71d3-a5e5-c4b78d7feef3
+    reviewed: 29c320b9cfaea5c2bf34ce7a6a8a72eb97877ad10a15c4bf4d393e559b0d5de4
+    tests:
+      - file: "crates/loft-cli/src/yard/serve/events/tests.rs"
+        name: "a_session_whose_requests_no_yard_log_kept_yet_stays_however_many_others_are_heard_of"
+        body: a348d4cc1dd484dbf52502ed3d18f6203d7f4386533ff3b498974ad48b0f514d
   - node: 01a26574-dc02-7532-b4d2-b9a1062f9666
     reviewed: d596b3f992e7ba1ac585b8b6b5091dd8cbbcc8926f5e3afbbc5bb20efbe16549
     tests:
