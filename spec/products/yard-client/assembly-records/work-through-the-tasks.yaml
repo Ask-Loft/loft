@@ -1,7 +1,7 @@
 key: 01a23be9-04b6-7011-83c3-f8270a106486
 slug: work-through-the-tasks
 name: "Work through the tasks"
-body: "The approved plan becomes tasks, and the agent works through them one at a time: each is open, then active, then done, or dropped. Every request an agent makes while its task is active counts toward that task, so each task shows what it took. Each task names the spec nodes it serves, so that the agent's work, and the tokens with it, is mapped onto the specification. Other stations may have tasks too, such as the fix that QA sends back."
+body: "The approved plan becomes tasks, and the agent works through them one at a time: each is open, then active, then done, or dropped. Every request an agent makes while its task is active counts toward that task, unless the request's event names another of its tasks, so each task shows what it took. Each task names the spec nodes it serves, so that the agent's work, and the tokens with it, is mapped onto the specification. Other stations may have tasks too, such as the fix that QA sends back."
 realizes:
   - 01a16469-559e-73c4-85f2-71a7729da1ec
   - 01a16469-559e-73c4-85f2-71b98f3a0df7
@@ -88,6 +88,6 @@ requirements:
       - key: 01a278f2-4c35-7293-b39e-09bb31c82490
         name: "A task made done by `loft yard task`, or by an adapter that mirrors the agent's own list, records that commit as one made done by `loft yard write` does."
       - key: 01a23be9-04b6-7011-83c3-f8305efd67eb
-        name: "A task's tokens are those of the requests its agent made while the task was active."
+        name: "A task's tokens are those of its agent's requests whose events name the task, or name none and were made while the task was active."
       - key: 01a27d4d-a8b0-754c-a82e-f1238a61077a
         name: "An active task with no assignee is worked by the agent that made it active, whichever agent writes it again while it is active: that agent's requests count toward it, and that agent alone is held to it as its one active task."
