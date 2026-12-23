@@ -36782,7 +36782,7 @@ links:
         body: a6343a65db09abeedee6d31d375a2b4ecf00b65c3b429f9a239c42cc9d531c3a
       - file: "crates/loft-cli/tests/yard/assembly/records/reviews.rs"
         name: "a_review_of_build_is_written_with_no_node_and_neither_command_makes_it_other_work"
-        body: c2577c9afdbc01bdfe3f0f9c08e019a8dedd6ef521f5a206debb0842daaaf6ab
+        body: 07e2156243e68aeea5a758976477c5adeac89712eb5f26ac55ef9f2da3efad27
   - node: 01a2a441-4935-7002-aaa0-93942616eb6b
     reviewed: 6a11fc10c621ddd9a300707a02c180e767fa324d374565aa1ab85a6e06d6a801
     tests:
@@ -36794,7 +36794,7 @@ links:
         body: 72dab73b242833e502628ed59e2c7eeb80de0ad32d8b680782dfd93c656cb540
       - file: "crates/loft-cli/tests/yard/assembly/records/reviews.rs"
         name: "a_review_of_build_is_written_with_no_node_and_neither_command_makes_it_other_work"
-        body: c2577c9afdbc01bdfe3f0f9c08e019a8dedd6ef521f5a206debb0842daaaf6ab
+        body: 07e2156243e68aeea5a758976477c5adeac89712eb5f26ac55ef9f2da3efad27
   - node: 01a278f2-4c35-7293-b39e-09b0b402a980
     reviewed: 80c770052434133ff3476903950ee5d08a091b1e33a64abf54f56aabc5a5c96d
     tests:
@@ -55863,6 +55863,9 @@ links:
   - node: 01a182b6-3c58-7235-ad04-3918a33b8514
     reviewed: 0676bf94426ed7746485bd87e02ef190addf0a7798e9044361dc7d71301114be
     tests:
+      - file: "crates/loft-cli/tests/yard/assembly/records/reviews.rs"
+        name: "a_task_of_an_assembly_is_made_a_review_by_its_id"
+        body: e4c8e98fd6f8e871315a00cfb2bcb5fb319411c12f3ec0c6d16109086d33c1af
       - file: "crates/yardlog/tests/task_change.rs"
         name: "a_changed_task_keeps_its_stage_assignee_and_every_field_not_given"
         body: 982a158ae2566a9dffbd24d9f9f624af3c71f30638198a03ef036ce444a3f56b

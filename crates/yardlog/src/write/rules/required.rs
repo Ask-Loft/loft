@@ -20,8 +20,8 @@ pub(super) fn faults(log: &YardLog, inputs: &[Input], input: &Input, facts: &Fac
     let line = log.assembly().map(|assembly| &assembly.line);
     if let Request::Task { task, .. } = &input.request {
         return match line {
-            Some(_) if !facts.mirrored => work(log, inputs, input, task),
-            _ => misplaced_reason(input, task).into_iter().collect(),
+            Some(_) => work(log, inputs, input, task, facts.mirrored),
+            None => misplaced_reason(input, task).into_iter().collect(),
         };
     }
     let Some(line) = line else {
@@ -116,8 +116,8 @@ fn taken(
 
 /// A task of an Assembly: a new one of Build names the spec nodes it serves, unless it is a review,
 /// and one that is dropped says why. A review that names none is held to it as it takes another
-/// type, so that the type is no way around the nodes.
-fn work(log: &YardLog, inputs: &[Input], input: &Input, task: &Task) -> Vec<Fault> {
+/// type, `mirrored` or not, so that the type is no way around the nodes.
+fn work(log: &YardLog, inputs: &[Input], input: &Input, task: &Task, mirrored: bool) -> Vec<Fault> {
     let held = log
         .find(&input.id)
         .and_then(|block| match &block.current().body {
@@ -127,8 +127,9 @@ fn work(log: &YardLog, inputs: &[Input], input: &Input, task: &Task) -> Vec<Faul
     let at_build =
         || station_of_input(log, inputs, input).is_some_and(|station| station.as_str() == BUILD);
     let mut faults: Vec<Fault> = misplaced_reason(input, task).into_iter().collect();
-    let owes_nodes =
-        held.is_none_or(|held| held.kind == TaskType::Review && held.serves.is_empty());
+    let owes_nodes = held.map_or(!mirrored, |held| {
+        held.kind == TaskType::Review && held.serves.is_empty()
+    });
     if owes_nodes && task.kind != TaskType::Review && task.serves.is_empty() && at_build() {
         faults.push(Fault::at(
             input,
@@ -141,7 +142,8 @@ fn work(log: &YardLog, inputs: &[Input], input: &Input, task: &Task) -> Vec<Faul
         ));
     }
     let was_dropped = held.is_some_and(|held| held.state == TaskState::Dropped);
-    if task.state == TaskState::Dropped && task.reason.is_none() && !was_dropped {
+    let owes_reason = !mirrored && !was_dropped;
+    if task.state == TaskState::Dropped && task.reason.is_none() && owes_reason {
         faults.push(Fault::at(
             input,
             "reason",

@@ -28,6 +28,8 @@ fn a_review_of_build_is_written_with_no_node_and_neither_command_makes_it_other_
     for (command, args, batch) in [
         ("write", &[][..], Some(regular.as_str())),
         ("task", &["read", "--type", "regular"], None),
+        ("write", &["--mirror"], Some(regular.as_str())),
+        ("task", &["read", "--type", "fix", "--mirror"], None),
     ] {
         let messages = refused(&yard, command, args, batch);
         assert!(
@@ -45,5 +47,7 @@ fn a_task_of_an_assembly_is_made_a_review_by_its_id() {
     let output = yard.run(&["task", "read", "--type", "review", "--session", "s1"]);
     assert!(output.status.success(), "{}", stderr(&output));
     let read = yard.read("s1", &[]);
-    assert_eq!(block(&read, "read")["version"]["body"]["type"], "review");
+    let body = &block(&read, "read")["version"]["body"];
+    assert_eq!(body["type"], "review", "{body}");
+    assert_eq!(body["title"], "Read it", "{body}");
 }
