@@ -24,7 +24,7 @@ requirements:
       - key: 01a2a09d-95db-7348-8ff0-c8f0aca0e8ad
         name: "The mark of a T3 delegate names its launcher, to a reader and while the pointer rests on it."
       - key: 01a2a096-72bc-753d-aa7f-e1f06a6e1af1
-        name: "A T3 delegate is named by the role its launcher gave it, or `delegate` where Yard Client knows of none."
+        name: "A T3 delegate is named by the role Yard Client keeps for it, or `delegate` where it keeps none."
       - key: 01a2a096-72bc-753d-aa7f-e1f1103f9076
         name: "A T3 delegate shows its session's id where a subagent shows its agent id."
       - key: 01a2a096-72bc-753d-aa7f-e1f2cd611aac

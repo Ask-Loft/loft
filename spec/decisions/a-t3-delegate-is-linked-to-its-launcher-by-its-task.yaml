@@ -49,7 +49,7 @@ assessments:
   - option: 01a2a096-72bc-753d-aa7f-e1bb8b9ec569
     driver: 01a2a096-72bc-753d-aa7f-e1bac7ce2580
     rating: conflicts
-    rationale: "two agents that launch the same words at the same time could be taken for each other"
+    rationale: "two agents that launch the same words at the same time could be taken for each other, and Codex does not always say which agent of a session made the call"
   - option: 01a2a096-72bc-753d-aa7f-e1bc42b1d362
     driver: 01a2a096-72bb-71db-b7fa-5c0f751f9716
     rating: conflicts
@@ -104,6 +104,9 @@ consequences:
   - key: 01a2a2df-ae03-76fc-88a2-39d1ec36da4a
     kind: risk
     statement: "In a session that Yard Client does not serve, a later prompt that holds the task of a launch no session has taken up links the session to that launch."
+  - key: 01a2a35e-e8f8-7605-b170-b4284001c780
+    kind: risk
+    statement: "A child that a Codex subagent launched is linked to its session's main agent where Codex does not say which agent made the call."
 subjects:
   - role: affected
     node: 01a1646f-546d-7042-befd-eafb39a1e099

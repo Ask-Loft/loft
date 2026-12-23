@@ -75,6 +75,8 @@ requirements:
         name: "A session's counts under `before` are rebuilt from its event log on this machine as its other counts are."
       - key: 01a26574-dc02-7532-b4d2-b99fc93bc65d
         name: "A request posted again with its event id while no Yard Log keeps its session's events is counted under `before` once."
+      - key: 01a2a361-1def-71d3-a5e5-c4b78d7feef3
+        name: "No other session that the page server hears of before a session's first event is kept takes a request of that session from the count under `before`."
   - key: 01a26574-dc02-7532-b4d2-b9a0f44885f2
     statement:
       form: event_driven

@@ -30,16 +30,32 @@ requirements:
         name: "A call made in Grok Build is kept as a launch."
       - key: 01a2a096-72bc-753d-aa7f-e1cd6c91bf45
         name: "The call is recognized under whatever name the host gives T3 Code's tool server."
+      - key: 01a2a35e-e8f9-7011-a6be-e40fbab03dda
+        name: "A call of a tool whose own name, without its server's, only ends in `delegate_task`, such as `spawn_delegate_task`, keeps no launch."
       - key: 01a2a09d-95db-7348-8ff0-c8e5622f559a
         name: "A call that waits for its child to end is kept as a launch before the child starts."
       - key: 01a2a096-72bc-753d-aa7f-e1ce77bc2046
         name: "The launch names the launcher's host, its session and the directory it made the call in, with the agent id and type of a launcher that is a subagent."
       - key: 01a2a096-72bc-753d-aa7f-e1cf39e74e1d
-        name: "The launch holds the role that the call gives the child, where it gives one."
+        name: "The launch holds the role that the call gives the child, where it gives one other than `main`."
+      - key: 01a2a35e-e8f9-7011-a6be-e4113585a93f
+        name: "The launch of a call that gives the child the role `main`, by which Yard Log names a main agent, holds no role."
       - key: 01a2a096-72bc-753d-aa7f-e1d0172ff6dd
         name: "The launch holds a digest of the task and none of the task's words."
       - key: 01a2a09d-95db-7348-8ff0-c8e6bdfa57d6
         name: "A call made in a session in which Yard Client waits, or in a working tree that does not use Loft, keeps no launch."
+  - key: 01a2a361-1def-71d3-a5e5-c4b453cce7fd
+    statement:
+      form: unwanted
+      if: "Codex does not say which agent of a session calls `delegate_task` while subagents of the session run"
+      system: "the Codex Yard adapter"
+      shall: "keep the launch with the session's main agent as its launcher."
+    body: "A launch that was not kept would leave the child counted toward no stage. The event of such a call is still omitted (the Feature \"Codex Yard hook\")."
+    criteria:
+      - key: 01a2a361-1def-71d3-a5e5-c4b5f5ce475e
+        name: "The child of such a call counts toward the main agent's working stage while it has none of its own."
+      - key: 01a2a361-1def-71d3-a5e5-c4b623d8158e
+        name: "The page lists the child of such a call under the session's main agent."
   - key: 01a2a096-72bc-753d-aa7f-e1d2ebc289b2
     statement:
       form: event_driven
@@ -62,6 +78,8 @@ requirements:
         name: "A session that starts in plan mode is linked as any other is."
       - key: 01a2a096-72bc-753d-aa7f-e1d9f16511d7
         name: "A session is linked though neither its task nor its launcher tells it of Yard."
+      - key: 01a2a35e-e8f9-7011-a6be-e4122759fe25
+        name: "In a working tree that does not use Loft, a session is linked only to a launch made in the same git worktree or in the same directory."
       - key: 01a2a096-72bc-753d-aa7f-e1da5b9c2e49
         name: "Of two launches with the same task, the first session to start is linked to the earlier launch and the second to the later."
       - key: 01a2a09d-95db-7348-8ff0-c8e75b0bb856
@@ -86,6 +104,8 @@ requirements:
         name: "A session whose launcher's host runs no Yard adapter has a T3 delegate whose launcher is not known."
       - key: 01a2a096-72bc-753d-aa7f-e1e08dcf71bd
         name: "A child with no role line is kept as such a T3 delegate as one with a role line is."
+      - key: 01a2a35e-e8f9-7011-a6be-e414cc32e6a7
+        name: "A child whose role line gives the role `main` is kept as such a T3 delegate with no role."
       - key: 01a2a096-72bc-753d-aa7f-e1e1edbebb67
         name: "A sender line that only a later prompt carries leaves the session's main agent as it was."
       - key: 01a2a09d-95db-7348-8ff0-c8e92e5008a4
