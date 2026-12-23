@@ -1,7 +1,8 @@
 //! What Yard Client keeps of an Assembly that ships, and the size later work takes by it: a merged
 //! pull request keeps in the home the record of what the Assembly took, for the repository it
 //! shipped in; `loft yard assembly size` sizes work by the shipped Assemblies the home records
-//! and the tree's `.yard/` holds, each once, or by its reach, and writes no file.
+//! and the tree's `.yard/` holds, each once, or by its reach, and writes no file; its help names
+//! each of the reach's five figures.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -14,6 +15,7 @@ use yardlog::record::intent::{Reach, Size};
 use yardlog_store::home::Home;
 
 use super::{approved_to_ship, merged_into_base, pr};
+use crate::common::help::help;
 use crate::common::snapshot::snapshot;
 use crate::common::stderr;
 use crate::common::yard::{EPOCH_TEXT, Yard, document};
@@ -365,4 +367,13 @@ fn the_size_command_writes_no_file() {
         snapshot(&yard.scratch.home()) == machine,
         "a file of the home changed"
     );
+}
+
+#[test]
+fn the_size_command_s_help_names_each_of_the_five_figures_the_work_is_sized_from() {
+    let help = help(&["yard", "assembly", "size"]);
+    let about = help.lines().next().unwrap_or_default();
+    let figures =
+        "from the Features, Requirements, criteria, parts of the code and tasks it reaches";
+    assert!(about.contains(figures), "{about}");
 }

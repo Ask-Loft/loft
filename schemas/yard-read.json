@@ -881,12 +881,7 @@
               ],
               "properties": {
                 "size": {
-                  "enum": [
-                    "S",
-                    "M",
-                    "L",
-                    "XL"
-                  ]
+                  "$ref": "#/$defs/size"
                 },
                 "source": {
                   "description": "Whether the size came from what earlier Assemblies of the repository took, from the reach alone, or, for a sub-assembly, from its main Assembly's split",
@@ -958,12 +953,7 @@
                     }
                   },
                   "size": {
-                    "enum": [
-                      "S",
-                      "M",
-                      "L",
-                      "XL"
-                    ]
+                    "$ref": "#/$defs/size"
                   },
                   "hiddenBy": {
                     "description": "How its part is kept from the system's users until the main Assembly ships",

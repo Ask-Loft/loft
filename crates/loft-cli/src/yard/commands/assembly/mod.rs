@@ -55,9 +55,9 @@ pub enum Action {
     /// Give the brief of the station the Assembly stands at: what it takes from the stations
     /// before it, for the cycle it is in, and nothing else of them. Writes nothing.
     Brief(brief::BriefArgs),
-    /// Give the size of a piece of work, S, M, L or XL, from the Features, Requirements, parts
-    /// of the code and tasks it reaches: from what the repository's shipped Assemblies of a like
-    /// reach took, where at least three are known, else from the reach. Writes nothing.
+    /// Give the size of a piece of work, S, M, L or XL, from the Features, Requirements, criteria,
+    /// parts of the code and tasks it reaches: from what the repository's shipped Assemblies of a
+    /// like reach took, where at least three are known, else from the reach. Writes nothing.
     Size(size::SizeArgs),
 }
 

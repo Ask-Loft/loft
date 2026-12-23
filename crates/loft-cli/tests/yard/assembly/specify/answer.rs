@@ -197,6 +197,46 @@ fn a_read_gives_the_size_of_the_work_and_each_sub_assembly_of_its_split_by_its_n
 }
 
 #[test]
+fn the_read_s_schema_states_the_four_sizes_once_and_each_size_refers_to_them() {
+    let schema: Value = serde_json::from_str(crate::schema_json!("yard-read")).unwrap();
+    let mut stated = Vec::new();
+    stating(&schema, "", &mut stated);
+    assert_eq!(stated, ["/$defs/size"]);
+    let body = &schema["$defs"]["body"]["oneOf"][3]["properties"];
+    assert_eq!(
+        body["size"]["properties"]["size"],
+        json!({"$ref": "#/$defs/size"})
+    );
+    assert_eq!(
+        body["split"]["items"]["properties"]["size"],
+        json!({"$ref": "#/$defs/size"})
+    );
+}
+
+/// Adds to `stated` the JSON pointer of each schema within `schema`, at `at`, that states the four
+/// sizes as its own `enum`.
+fn stating(schema: &Value, at: &str, stated: &mut Vec<String>) {
+    let inner: Vec<(String, &Value)> = match schema {
+        Value::Object(fields) => {
+            if fields.get("enum") == Some(&json!(["S", "M", "L", "XL"])) {
+                stated.push(at.to_owned());
+            }
+            fields
+                .iter()
+                .map(|(name, value)| (name.clone(), value))
+                .collect()
+        }
+        Value::Array(items) => (items.iter().enumerate())
+            .map(|(place, value)| (place.to_string(), value))
+            .collect(),
+        _ => Vec::new(),
+    };
+    for (name, value) in inner {
+        stating(value, &format!("{at}/{name}"), stated);
+    }
+}
+
+#[test]
 fn a_read_of_a_reach_an_earlier_loft_recorded_without_criteria_gives_none() {
     let yard = started_with(Yard::new());
     let intent = json!([{"id": "intent", "kind": "approval", "stage": "order", "title": "Intent",
