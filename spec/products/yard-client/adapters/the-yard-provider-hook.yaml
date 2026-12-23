@@ -12,6 +12,8 @@ body: |
 
   The `grok-build` provider knows the two local clients of Grok Build. The Agents Window can add context to a new conversation. The Terminal UI ignores the output of a session start hook, but its shell can tell the agent which session it belongs to.
 
+  Grok Build can report the tokens of a whole turn. The Agents Window sends them with `stop`. The Terminal UI can save them by model in `agent-host/sessions/<session>/usage.json` under its local home. Neither source identifies the individual requests that made up a turn. Yard counts each reported group of requests together when the turn ends.
+
   A session keeps its native identifier. Its Yard host is `github-copilot` in both Copilot clients, `grok-build` in the Agents Window and `grok-build-tui` in the Terminal UI. The host and the session together name the caller of every Yard command. An agent that lacks its own caller cannot borrow one from another session in the same directory.
 
   A Grok Build desktop conversation can send prompts and tool calls without a session start. Only the start tells Loft that the main agent is in the foreground. Checking the recorded start catches a mistaken caller, such as a stage key. It cannot authenticate the process that supplied a known session identifier.
@@ -239,7 +241,7 @@ requirements:
       - key: 01a2975c-ccae-7180-a631-42db34638e08
         name: "A background agent or ambiguous subagent supplies no main agent activity or guard judgment."
       - key: 01a2975c-ccae-7180-a631-42dc49e1bc61
-        name: "The first event and each turn start describe only supported capabilities, with no usage counters, native questions, native plans or task mirroring."
+        name: "The first event and each turn start describe the usage counters the client can supply, with no native questions, native plans or task mirroring."
       - key: 01a2975c-ccae-7180-a631-42dd789bfa46
         name: "No activity reads a transcript or retains a tool's arguments or result."
       - key: 01a2975c-ccae-7180-a631-42de8be5daa8
@@ -258,6 +260,35 @@ requirements:
         name: "A page server receipt that rejects part of a batch leaves each event that can be retried available for the next post."
       - key: 01a2975c-ccae-7180-a631-42df927a52cf
         name: "A question and a plan sent by either client can each be settled on the page and collected by an explicit wait."
+  - key: 01a2a2e0-7a9c-74e0-bcab-fa03feda147f
+    statement:
+      form: event_driven
+      when: "a local Grok Build client reports token counts at the end of a main agent turn that Yard Client served from its start"
+      system: "the Grok Build Yard provider"
+      shall: "report the turn's usage once through the Yard translator for the session and turn that spent it."
+    criteria:
+      - key: 01a2a2e0-7a9c-74e0-bcab-fa04b0e5b643
+        name: "The Agents Window supplies counts only with a stop that names the served generation, even for a turn without tools."
+      - key: 01a2a2e0-7a9c-74e0-bcab-fa0572d8ade5
+        name: "The Terminal UI supplies counts only from the unique turn matching the prompt in the matching session's local usage file, never from session totals."
+      - key: 01a2a2e0-7a9c-74e0-bcab-fa06ddf691cf
+        name: "Reading usage leaves the file unchanged, follows no path supplied in a hook and reads no transcript."
+      - key: 01a2a2e0-7a9c-74e0-bcab-fa0765eab5dd
+        name: "No usage comes from another caller, a subagent, an unserved prompt or a turn already closed, including after a session resumes."
+      - key: 01a2a2e0-7a9c-74e0-bcab-fa08b5e813f3
+        name: "Repeated or concurrent stops, conflicting later reports and retried delivery add no second copy of a turn's usage."
+      - key: 01a2a2e0-7a9c-74e0-bcab-fa09609d801c
+        name: "Fresh input excludes the cache reads and writes included in input, each cache count is reported separately and output counts reasoning at most once."
+      - key: 01a2a2e0-7a9c-74e0-bcab-fa0a2c30c548
+        name: "An unavailable count stays unavailable, and negative, nonintegral, overflowing or contradictory counts never increase totals."
+      - key: 01a2a2e0-7a9c-74e0-bcab-fa0b783671bc
+        name: "The page counts each model's share once toward the session, stage and task to which the usage belongs at turn end, without also adding the turn total."
+      - key: 01a2a2e0-7a9c-74e0-bcab-fa0c99c80485
+        name: "A group of requests keeps the reported number of calls where known, without inventing calls, their individual times or a model the client did not identify."
+      - key: 01a2a2e0-7a9c-74e0-bcab-fa0dee5d0795
+        name: "Missing, late, unsafe or incompatible usage leaves the hook's reply, guard judgment and other activity intact within the hook's time limit."
+      - key: 01a2a2e0-7a9c-74e0-bcab-fa0e2c77bd65
+        name: "The guide and skill explain when each client supplies turn totals and why counts can be unavailable."
   - key: 01a29cdc-4d85-757e-9526-c416249f94a4
     statement:
       form: event_driven
