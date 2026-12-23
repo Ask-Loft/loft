@@ -4,7 +4,7 @@ name: "`loft yard flush`"
 body: |
   `loft yard flush` flushes the outbox to Yard Server: it runs the sending that "Send versions to Yard Server" states, and writes nothing of Yard Log. The session of an agent host runs it in the background, and the person may run it by hand. It is called flush, not send, since sending in Yard means putting questions to the person. It reads the outbox and the kept sign-ins and asks no repository, so it runs anywhere, inside one or not, and takes no `--session`.
 
-  Its outcome says what happened: `off` where it has no address to send to, `empty` where the outbox holds no entry that it may send now, `sent` where it got past every batch it took, `failed` where nothing goes to an address or the run could not settle an entry, `busy` where another sending runs, and `paused` where Yard Server asked it to come back later or the sending keeps away after batches that did not go. Beside it, the result counts the versions sent, the entries left, the entries passed over and the files moved into `~/.yard/outbox/dead/`, and gives the time before which no run makes a request, so that whoever started it starts no process before then. A run that sends to several Yard Servers, as "Send with the person's sign-in" states, gives one result for all of them.
+  Its outcome says what happened: `off` where it has no address to send to, `empty` where the outbox holds no entry that it may send now, `sent` where it got past every batch it took, `failed` where nothing goes to an address, Yard Server refuses the token or the run could not settle an entry, `busy` where another sending runs, and `paused` where Yard Server asked it to come back later or the sending keeps away after batches that did not go. Beside it, the result counts the versions sent, the entries left, the entries passed over and the files moved into `~/.yard/outbox/dead/`, and gives the time before which no run makes a request, so that whoever started it starts no process before then. A run that sends to several Yard Servers, as "Send with the person's sign-in" states, gives one result for all of them.
 tags:
   - yard-command
 realizes:
@@ -56,7 +56,7 @@ requirements:
       - key: 01a213cb-9c28-769e-b7c8-43dff553df00
         name: "A `failed` result whose cause is the outbox on the machine names it as an error of the kind `outbox`, not `yard-server`."
       - key: 01a2a2c0-4255-707a-b2d8-3a281c9c0c68
-        name: "A `failed` result whose cause is that no kept sign-in gives a token names it as an error of the kind `sign-in`, not `yard-server`."
+        name: "A `failed` result whose cause is that no kept sign-in gives a token, or that Yard Server refuses the token a kept sign-in gave, names it as an error of the kind `sign-in`, not `yard-server`."
       - key: 01a213cb-9c28-769e-b7c8-43e03efc5022
         name: "Where another sending holds `~/.yard/flush.lock` the outcome is `busy`, no request is made and the command exits 0."
       - key: 01a213cb-9c28-769e-b7c8-43e186d8f806
