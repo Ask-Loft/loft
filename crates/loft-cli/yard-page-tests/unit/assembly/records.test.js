@@ -1000,6 +1000,80 @@ test("while the plan waits on the person, its card gives the number of Build's t
   assert.deepEqual(counted('c7'), ['0 tasks'], 'none left, which the card says too');
 });
 
+/**
+ * Has the plan of `made` revised in the cycle c7: its second version written at 13:12 and, unless
+ * `approved` is false, approved at 13:20.
+ */
+function revisePlan(made, approved = true) {
+  const { plan } = made.blocks;
+  const second = { ...plan.version, key: `${plan.key}-2`, number: 2, act: { ...plan.version.act, at: T('13:12'), revision: 100 }, body: { ...plan.version.body, title: 'Build the shelf again' } };
+  plan.versions = [...plan.versions, second];
+  plan.version = second;
+  plan.versionCount = 2;
+  if (!approved) {
+    delete plan.outcome;
+    return;
+  }
+  const verdict = { ...plan.outcome, key: `${plan.key}-verdict-2`, act: { ...plan.outcome.act, at: T('13:20'), revision: 101 } };
+  plan.responses = [...plan.responses, verdict];
+  plan.outcome = verdict;
+}
+
+/** The plan rows of Build's record in `cycle`: each row's title, the version's title, its verdict and when it was given. */
+function planRowsIn(made, cycle) {
+  return [...view(made, 'build', cycle).shown.querySelectorAll('.task-list > .plan-item')].map((row) => [
+    row.querySelector('.row-title').textContent,
+    row.querySelector('h3').textContent,
+    row.querySelector('.row-meta .verdict')?.textContent ?? row.querySelector('.row-meta').textContent,
+    row.querySelector('.row-meta time')?.getAttribute('datetime') ?? null,
+  ]);
+}
+
+test('where Build has had more than one cycle, its record shows the plan the cycle shown started from, the version approved last before the cycle began, with who approved it and when', () => {
+  const made = delivered();
+  revisePlan(made);
+  assert.deepEqual(planRowsIn(made, 'c7'), [
+    ['The plan it started from', 'Build the shelf', 'Approved', T('12:00')],
+    ['The plan it ended with', 'Build the shelf again', 'Approved', T('13:20')],
+  ]);
+  const started = view(made, 'build', 'c7').shown.querySelector('.task-list > .plan-item');
+  assert.equal(started.querySelector('.row-meta .who').textContent, 'Ada Reader');
+});
+
+test('where Build has had more than one cycle, the record of a cycle that has ended shows the plan it ended with, the version approved last by its end, with who approved it and when', () => {
+  const made = delivered();
+  revisePlan(made);
+  assert.deepEqual(planRowsIn(made, 'c5'), [['The plan', 'Build the shelf', 'Approved', T('12:00')]], 'the revision of a later cycle leaves it as it ended');
+  assert.deepEqual(planRowsIn(made, 'c3'), [], 'a cycle that ended before any plan was approved');
+});
+
+test('where Build has had more than one cycle, the record of the cycle under way shows the plan as it stands now, beneath the plan the cycle started from', () => {
+  const made = delivered();
+  made.assembly.cycles = made.assembly.cycles.slice(0, 7);
+  delete made.assembly.cycles.at(-1).end;
+  revisePlan(made, false);
+  assert.deepEqual(planRowsIn(made, 'c7'), [
+    ['The plan it started from', 'Build the shelf', 'Approved', T('12:00')],
+    ['The plan now', 'Build the shelf again', 'Not sent yet', null],
+  ]);
+});
+
+test('a cycle of Build that ended with the plan it started from shows that plan once', () => {
+  const made = delivered();
+  assert.deepEqual(planRowsIn(made, 'c7'), [['The plan', 'Build the shelf', 'Approved', T('12:00')]]);
+});
+
+test("where Build has had more than one cycle, its record lists only the runs of its checks that started in the cycle shown, and a run started while Build was not under way stands in Build's next cycle, or in its last where none followed", () => {
+  const made = delivered();
+  const ran = (key, hhmm) => ({ key, check: 'cargo nextest run', started: { at: T(hhmm), revision: 46, by: MAIN }, state: 'passed', ended: T(hhmm), exit: 0, seconds: 60, summary: 'Every test passes.' });
+  const [clippy] = made.stages.build.runs;
+  made.stages.build.runs.push(ran('run-in-c7', '13:15'), ran('run-at-qa', '12:50'), ran('run-after', '13:45'));
+  const runsIn = (cycle) => [...view(made, 'build', cycle).shown.querySelectorAll('.build-runs li.run')].map((run) => run.dataset.key);
+  assert.deepEqual(runsIn('c5'), [clippy.key]);
+  assert.deepEqual(runsIn('c7'), ['run-after', 'run-in-c7', 'run-at-qa'], 'its own, one run at QA between cycles, and one after the last');
+  assert.ok(!view(made, 'build', 'c3').shown.querySelector('.build-runs'), 'none ran in c3');
+});
+
 test('each run of a check shows its command, whether it passed, failed or was interrupted, its exit code, how long it ran and its summary', () => {
   const made = delivered();
   const run = view(made, 'build', 'c5').shown.querySelector('.build-runs li.run');

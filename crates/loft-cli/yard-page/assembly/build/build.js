@@ -13,7 +13,7 @@ import { h, markdown } from '../../dom.js';
 import { assignee, length, ms, when, who, worker } from '../../format.js';
 import { actor } from '../../agents.js';
 import * as kept from '../../drawing/kept.js';
-import { buildTasks, gatedBlock, nodesOf, runsAtBuild, sentOf, standingOf, tasksOf, unfinishedTasks, waitedOn } from '../records.js';
+import { approvedBy, buildTasks, gatedBlock, nodesOf, planNow, runsIn, sentOf, standingOf, tasksOf, unfinishedTasks, waitedOn } from '../records.js';
 import { dropReason } from '../../activity/blocks.js';
 import { icon } from '../../drawing/icons.js';
 import { countWords } from '../head/figures.js';
@@ -178,45 +178,72 @@ function taskItem(log, task, { nodes, links }, waitsOn) {
 }
 
 /**
- * The plan's title, how many of the spec diff's criteria its tasks build, and its words, each
- * label of a node the spec diff's card lists leading there.
- * @param {any} plan
+ * A version of the plan: its title, how many of the spec diff's criteria its tasks build, and its
+ * words, each label of a node the spec diff's card lists leading there.
+ * @param {any} version
  * @param {Links} links
  */
-function planWords(plan, links) {
+function planWords(version, links) {
   const covered = links.covered();
-  return [h('h3', {}, plan.version.body.title), covered ? h('p', { class: 'plan-covers' }, `${covered}.`) : null, links.words(markdown(plan.version.body.html, undefined, 'plan-words'))];
+  return [h('h3', {}, version.body.title), covered ? h('p', { class: 'plan-covers' }, `${covered}.`) : null, links.words(markdown(version.body.html, undefined, 'plan-words'))];
 }
 
 /**
- * The plan as the first row of the list once the person decided it or before it is sent: folded
- * to its name, with who decided it and when.
- * @param {any} plan
+ * A version of the plan as a row of the list, titled `title`, once the person decided it or before
+ * it is sent: folded to its name, with who decided it and when. The row of its block's current
+ * version alone holds the block's anchor.
+ * @param {import('../records.js').PlanVersion} shown
+ * @param {string} title
  * @param {Links} links
  */
-function planItem(plan, links) {
-  const outcome = plan.outcome;
-  const meta = outcome
+function planRow({ block, version, decided }, title, links) {
+  const meta = decided
     ? h(
         'span',
         { class: 'row-meta' },
         icon('person'),
-        h('span', { class: 'who' }, who(outcome.act.by)),
-        h('span', { class: ['verdict', `verdict--${outcome.verdict}`] }, outcome.verdict === 'approved' ? 'Approved' : 'Rejected'),
-        h('time', { datetime: outcome.act.at }, when(outcome.act.at)),
+        h('span', { class: 'who' }, who(decided.act.by)),
+        h('span', { class: ['verdict', `verdict--${decided.verdict}`] }, decided.verdict === 'approved' ? 'Approved' : 'Rejected'),
+        h('time', { datetime: decided.act.at }, when(decided.act.at)),
       )
     : h('span', { class: 'row-meta' }, 'Not sent yet');
+  const current = version.key === block.version.key;
   return h(
     'li',
-    { class: ['task-item', 'plan-item', 'build-plan'], id: `block-${plan.id}`, dataset: { key: plan.key, kind: 'plan' } },
+    { class: ['task-item', 'plan-item', 'build-plan'], id: current ? `block-${block.id}` : null, dataset: { key: block.key, kind: 'plan', version: version.key } },
     h('span', { class: 'row-icon' }, icon('document')),
     kept.details(
-      { path: `${plan.key}/plan`, open: false },
+      { path: current ? `${block.key}/plan` : `${version.key}/plan`, open: false },
       { class: 'row-fold' },
-      h('summary', {}, h('span', { class: 'row-title' }, 'The plan'), meta),
-      h('div', { class: 'row-body' }, planWords(plan, links)),
+      h('summary', {}, h('span', { class: 'row-title' }, title), meta),
+      h('div', { class: 'row-body' }, planWords(version, links)),
     ),
   );
+}
+
+/**
+ * The rows of the plan in the list of `cycle` of Build, the station `station`. Where Build has had
+ * more than one cycle: the plan the cycle started from, the version approved last before it began,
+ * and the plan it ended with, the version approved last by its end, or for the cycle under way the
+ * plan as it stands now, which its card stands for while it waits; one row where the two are one
+ * version. Else the plan as it stands now, unless its card stands above.
+ * @param {any} log
+ * @param {import('../assembly.js').Station} station
+ * @param {import('../assembly.js').Cycle | undefined} cycle
+ * @param {boolean} card whether the card of the plan that waits stands above
+ * @param {Links} links
+ */
+function planRows(log, station, cycle, card, links) {
+  const now = planNow(log);
+  if (!now) return [];
+  if (station.cycles.length < 2 || !cycle) return card ? [] : [planRow(now, 'The plan', links)];
+  const start = approvedBy(log, cycle.started.at);
+  const last = cycle.end ? approvedBy(log, cycle.end.act.at) : card ? undefined : now;
+  if (start && last && start.version.key === last.version.key) return [planRow(start, 'The plan', links)];
+  return [
+    start ? planRow(start, last || card ? 'The plan it started from' : 'The plan', links) : null,
+    last ? planRow(last, start ? (cycle.end ? 'The plan it ended with' : 'The plan now') : 'The plan', links) : null,
+  ];
 }
 
 /**
@@ -241,25 +268,25 @@ function planCard(log, plan, planned, links, where) {
       sent ? h('span', { class: 'plan-card-fact' }, 'Sent at ', h('time', { datetime: sent.at }, when(sent.at))) : null,
       h('span', { class: 'plan-card-fact' }, `${planned} ${planned === 1 ? 'task' : 'tasks'}`),
     ),
-    h('div', { class: 'plan-card-body', parts: true }, planWords(plan, links)),
+    h('div', { class: 'plan-card-body', parts: true }, planWords(plan.version, links)),
     decisionBar(log, plan, where),
   );
 }
 
 /**
  * The list of the tasks that stand in the cycle shown, headed by how many of them are done, the
- * plan its first row unless the card above shows it: none where Build has neither a plan nor a
- * task in any cycle. Where no task stands in the cycle shown, the list says so: that no task stands
- * in this cycle where Build has had more than one, else that the plan holds none yet.
+ * rows of the plan first: none where Build has neither a plan nor a task in any cycle. Where no
+ * task stands in the cycle shown, the list says so: that no task stands in this cycle where Build
+ * has had more than one, else that the plan holds none yet.
  * @param {any} log
  * @param {any} assembly
  * @param {Set<string>} waiting
  * @param {Links} links
- * @param {{ plan: any, card: boolean, any: boolean }} written the plan, where one is written, whether its card stands above, and whether Build has a task in any cycle
+ * @param {{ plan: any, rows: (HTMLElement | null)[], any: boolean }} written the plan, where one is written, its rows in the list, and whether Build has a task in any cycle
  * @param {ReturnType<typeof tasksOf>} listed the tasks of the cycle shown
  * @param {boolean} several whether Build has had more than one cycle
  */
-function tasksList(log, assembly, waiting, links, { plan, card, any }, { tasks, done, planned }, several) {
+function tasksList(log, assembly, waiting, links, { plan, rows, any }, { tasks, done, planned }, several) {
   if (!tasks.length && !plan && !any) return null;
   const spec = { nodes: nodesOf(assembly), links };
   const stageOf = new Map((log.stages ?? []).flatMap((/** @type {any} */ stage) => (stage.blocks ?? []).map((/** @type {any} */ block) => [block.key, stage])));
@@ -270,7 +297,7 @@ function tasksList(log, assembly, waiting, links, { plan, card, any }, { tasks, 
     h(
       'ul',
       { class: 'task-list', parts: true },
-      plan && !card ? planItem(plan, links) : null,
+      rows,
       tasks.map((/** @type {any} */ task) => taskItem(log, task, spec, waitedOn(task, stageOf.get(task.key), waiting))),
     ),
     tasks.length ? null : h('p', { class: 'empty' }, several ? 'No task stands in this cycle.' : 'The plan holds no task yet.'),
@@ -278,9 +305,10 @@ function tasksList(log, assembly, waiting, links, { plan, card, any }, { tasks, 
 }
 
 /**
- * Build's record for the cycle shown: the spec diff it works from, the plan, the tasks that stand
- * in that cycle and the runs of its checks. The card of a plan that waits on the person counts
- * Build's tasks that are neither done nor dropped, whichever cycle is shown.
+ * Build's record for the cycle shown: the spec diff it works from, the plan the cycle started from
+ * and ended with, the tasks that stand in that cycle and the runs of its checks that started in it.
+ * The card of a plan that waits on the person counts Build's tasks that are neither done nor
+ * dropped, whichever cycle is shown.
  * @param {any} log
  * @param {any} assembly
  * @param {Set<string>} waiting
@@ -290,9 +318,10 @@ function tasksList(log, assembly, waiting, links, { plan, card, any }, { tasks, 
  */
 export function buildRecord(log, assembly, waiting, links, where, { station, cycle }) {
   const diff = assembly.specDiff;
-  const runs = runsAtBuild(log);
+  const runs = runsIn(log, station, cycle);
   const plan = gatedBlock(log, 'plan-approved');
   const card = Boolean(plan) && standingOf(log, plan) === 'waiting';
+  const rows = planRows(log, station, cycle, card, links);
   return h(
     'section',
     { class: 'station-part build-record', parts: true },
@@ -305,7 +334,7 @@ export function buildRecord(log, assembly, waiting, links, where, { station, cyc
     ),
     plan ? null : h('p', { class: 'empty' }, 'No plan is written yet.'),
     card ? planCard(log, plan, unfinishedTasks(log), links, where) : null,
-    tasksList(log, assembly, waiting, links, { plan, card, any: buildTasks(log).length > 0 }, tasksOf(log, station, cycle), station.cycles.length > 1),
+    tasksList(log, assembly, waiting, links, { plan, rows, any: buildTasks(log).length > 0 }, tasksOf(log, station, cycle), station.cycles.length > 1),
     runs.length
       ? h('section', { class: 'build-runs strip', parts: true }, stripHead('Checks', `${runs.length} ${runs.length === 1 ? 'run' : 'runs'}`), h('ul', { class: 'runs', parts: true }, runs.map(runItem)))
       : null,

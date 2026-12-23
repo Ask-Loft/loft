@@ -175,19 +175,28 @@ export function nodesOf(assembly) {
 }
 
 /**
+ * The cycle of `station` that what was done at `at` stands in: the first cycle not yet ended by
+ * then, else the last, so that what was done while the station was not under way stands in its
+ * next cycle, or in its last where none followed.
+ * @param {import('./assembly.js').Station} station
+ * @param {number} at
+ * @returns {import('./assembly.js').Cycle | undefined}
+ */
+function cycleAt(station, at) {
+  return station.cycles.find((cycle) => !cycle.end || ms(cycle.end.act.at) >= at) ?? station.cycles.at(-1);
+}
+
+/**
  * The cycle of `station` that `task`, a task of one of its stages, stands in: the one in which its
- * last execution began, or where it has none, the one in which it was written. A task started or
- * written while the station was not under way stands in its next cycle, or in its last where none
- * followed: the first cycle not yet ended by then, else the last. When it was written is its
- * listing, which the page server gives every task, else its first version, else the one it has.
+ * last execution began, or where it has none, the one in which it was written. When it was written
+ * is its listing, which the page server gives every task, else its first version, else the one it
+ * has.
  * @param {Block} task
  * @param {import('./assembly.js').Station} station
- * @returns {import('./assembly.js').Cycle | undefined}
  */
 export function taskCycle(task, station) {
   const written = task.times?.listed ?? (task.versions?.[0] ?? task.version).act.at;
-  const at = ms(task.executions?.at(-1)?.started ?? written);
-  return station.cycles.find((cycle) => !cycle.end || ms(cycle.end.act.at) >= at) ?? station.cycles.at(-1);
+  return cycleAt(station, ms(task.executions?.at(-1)?.started ?? written));
 }
 
 /**
@@ -256,13 +265,59 @@ export function checksAtQa(log, assembly) {
 }
 
 /**
- * The runs of the checks of Build, the latest first.
+ * The runs of the checks of Build that started in `cycle` of Build, the station `station`, the
+ * latest first; every one where Build has no cycle yet.
  * @param {any} log
+ * @param {import('./assembly.js').Station} station
+ * @param {import('./assembly.js').Cycle | undefined} cycle
  */
-export function runsAtBuild(log) {
+export function runsIn(log, station, cycle) {
   return stagesAt(log, 'build')
     .flatMap((stage) => stage.runs ?? [])
+    .filter((run) => cycleAt(station, ms(run.started.at)) === cycle)
     .sort((a, b) => ms(b.started.at) - ms(a.started.at));
+}
+
+/**
+ * @typedef {{ block: Block, version: any, decided?: any }} PlanVersion
+ * A version of the plan, with the block it is a version of and the verdict that decided it.
+ */
+
+/**
+ * Each version of the blocks that serve the gate plan approved, with its block and the verdict
+ * that decided it, in the order they were written.
+ * @param {any} log
+ * @returns {PlanVersion[]}
+ */
+function planVersions(log) {
+  return [...blocksByKey(log).values()]
+    .filter((block) => block.version?.body?.gate === 'plan-approved')
+    .flatMap((block) => decidedVersions(block).map((each) => ({ block, ...each })))
+    .sort((a, b) => ms(a.version.act?.at) - ms(b.version.act?.at));
+}
+
+/**
+ * The version of the plan the person approved last by `at`, where they approved one by then.
+ * @param {any} log
+ * @param {string} at
+ * @returns {PlanVersion | undefined}
+ */
+export function approvedBy(log, at) {
+  return planVersions(log)
+    .filter(({ decided }) => decided?.verdict === 'approved' && ms(decided.act.at) <= ms(at))
+    .sort((a, b) => ms(a.decided.act.at) - ms(b.decided.act.at))
+    .at(-1);
+}
+
+/**
+ * The plan as it stands now: the latest version of the block that serves the gate plan approved,
+ * the latest written where several do, with the verdict on it; none before a plan is written.
+ * @param {any} log
+ * @returns {PlanVersion | undefined}
+ */
+export function planNow(log) {
+  const block = gatedBlock(log, 'plan-approved');
+  return block ? { block, ...decidedVersions(block)[0] } : undefined;
 }
 
 /**

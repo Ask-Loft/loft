@@ -44895,6 +44895,36 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "while the plan waits on the person, its card gives the number of Build's tasks that are neither done nor dropped, whichever cycle is shown"
         body: 93b7ccc20e408784d9d592e3ff948dd992a397d5e45d98072da88693e8364097
+  - node: 01a2a3a2-32ce-761a-a49e-34ad853bdd2a
+    reviewed: 3f2c4308e6bd6cd6b8b2c6227f0cbfa4a0221a8e2582f2694619b689e92e6c58
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "where Build has had more than one cycle, its record shows the plan the cycle shown started from, the version approved last before the cycle began, with who approved it and when"
+        body: 9da8a66c2e7d482fc4ccaf318713eb346d27e6fe66cff950ea4acd877f2099e5
+  - node: 01a2a3a2-32ce-761a-a49e-34aeee87aec8
+    reviewed: be7c21dd1a10c22f0ad4d65c982ae1bcfe4737e51d5d72d8bda3b9de6535920a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "where Build has had more than one cycle, the record of a cycle that has ended shows the plan it ended with, the version approved last by its end, with who approved it and when"
+        body: ee8cd0dd21e0ca7eed527386edcb6dbdacd1f41b3826914e65505987d5c20ebc
+  - node: 01a2a3a2-32ce-761a-a49e-34afe80a0b86
+    reviewed: 6e8f79913c5a5a7a12d8c09e62d228a0a12f7c8ff439e1c28e408a3dd75a9b4c
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "where Build has had more than one cycle, the record of the cycle under way shows the plan as it stands now, beneath the plan the cycle started from"
+        body: 01c1dc3efa0889a49ccf8ede98eb44d33f4ea56c6b746e4ff35d7776fc1770c8
+  - node: 01a2a3a2-32ce-761a-a49e-34b067c09c39
+    reviewed: d665eebe57cb4162b979c067eeebf3043a95c57ff6d4f82560a04ecdae4604da
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a cycle of Build that ended with the plan it started from shows that plan once"
+        body: 5eb610142c60b81b5da2de9123abcf83c39ac536213a4f0a8699304b437eab93
+  - node: 01a2a3a2-32ce-761a-a49e-34b12cafb578
+    reviewed: 6dfbfe0f10cad933370a30caaa2edef8d4379187914b6816263ea30d341ca85c
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "where Build has had more than one cycle, its record lists only the runs of its checks that started in the cycle shown, and a run started while Build was not under way stands in Build's next cycle, or in its last where none followed"
+        body: 79c1c14f9ae066db9de573fdcbe34d407296f0c8411eb3757846b35603534c07
   - node: 01a23bef-c2ad-71e0-9353-cd506aafa773
     reviewed: cc8e7a69372da715ab2cd663007179a46a9bb447bf579af5cd6d34b4c2849a19
     tests:
