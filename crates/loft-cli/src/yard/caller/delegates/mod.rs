@@ -6,6 +6,9 @@
 
 mod prompt;
 
+use std::time::Duration;
+
+use loft_ports::clock::Clock as _;
 use serde_json::{Map, Value, json};
 use sha2::{Digest as _, Sha256};
 use yardlog::actor::identity::session_key;
@@ -15,6 +18,7 @@ use yardlog_store::home::{Home, HomeFile};
 use super::Continuations;
 use crate::yard::failure::Failure;
 use crate::yard::home_json::{self, KEPT};
+use crate::yard::session::uses_loft::Acts;
 use prompt::Prompt;
 
 /// The tool by which an agent has T3 Code launch another, whatever name its host gives the tool's
@@ -23,6 +27,10 @@ const DELEGATE_TASK: &str = "delegate_task";
 
 /// How long a launch waits for its session, in seconds: 24 hours.
 const WAITS: u64 = 24 * 60 * 60;
+
+/// The longest that a host's call waits to keep a launch or a link while another process changes
+/// what the machine keeps.
+const PATIENCE: Duration = Duration::from_secs(1);
 
 /// Whether the tool a host calls `name` is `delegate_task`, by the last part of the name, as in
 /// `mcp__t3-code__delegate_task` and `MCP:delegate_task`.
@@ -47,6 +55,13 @@ impl Launch {
     pub fn read(name: Option<&str>, input: &Value) -> Option<Self> {
         name.filter(|name| launches(name))?;
         Self::of(input)
+    }
+
+    /// The launch, where its host may have cut text short and then ends it with `mark`: none where
+    /// the task is cut, since no child's prompt holds it so, and without a role that is.
+    pub fn uncut(mut self, mark: &str) -> Option<Self> {
+        self.role = self.role.filter(|role| !role.ends_with(mark));
+        (!self.task.ends_with(mark)).then_some(self)
     }
 
     fn of(input: &Value) -> Option<Self> {
@@ -89,8 +104,16 @@ pub fn keep(
         kept["call"] = json!(call);
     }
     change(home, |file| {
+        // A host may tell of one call twice, even once its child is linked.
+        if call.is_some()
+            && file
+                .links()
+                .values()
+                .any(|held| is_call(held, launcher, call))
+        {
+            return false;
+        }
         let waiting = file.launches();
-        // A host may tell of one call twice.
         waiting.retain(|held| !(call.is_some() && is_call(held, launcher, call)));
         waiting.retain(|held| home_json::is_within(&held["at"], WAITS, at));
         waiting.push(kept);
@@ -112,48 +135,59 @@ pub fn forget(home: &Home, launcher: &Agent, (name, call): (&str, &str)) -> Resu
     })
 }
 
-/// Links `agent`, the main agent of a session whose `prompt` starts at `at`, to the launcher of the
-/// earliest launch that holds the prompt's task, or where none does and the session is `served`, to
-/// one that is not known; whether it is linked by this prompt. A prompt no agent can have sent links
-/// nothing and gives none, and neither does one that is not the session's first, as `prompted`, whether the adapter heard an
-/// earlier one, and the session's record say.
+/// Links `agent`, the main agent of a session whose `prompt` starts at `at` in the real directory
+/// `dir`, to the launcher of the earliest launch that holds the prompt's task, or where none does
+/// and Yard Client serves the session, as it `acts`, to one that is not known; whether it is linked
+/// by this prompt, which two hooks may hear. A session whose directory uses no Loft is linked only
+/// to a launch made there, by which alone it could be served.
+///
+/// A prompt no agent can have sent links nothing, and neither does one that is not the session's
+/// first, as `prompted`, whether the adapter heard an earlier one, and the session's record say.
 pub fn link(
     home: &Home,
-    agent: &Agent,
+    (agent, dir): (&Agent, &str),
     (prompt, at): (&str, Time),
-    (served, prompted): (bool, impl FnOnce() -> bool),
-) -> Result<Option<bool>, Failure> {
+    (acts, prompted): (&Acts, impl FnOnce() -> bool),
+) -> Result<bool, Failure> {
     let Some(prompt) = Prompt::read(prompt) else {
-        return Ok(None);
+        return Ok(false);
     };
     if prompted() || !is_first(home, agent)? {
-        return Ok(Some(false));
+        return Ok(false);
     }
     let launched = |file: &mut File| {
         let mut launches = file.launches().iter();
         launches.position(|held| {
             home_json::is_within(&held["at"], WAITS, at)
+                && (*acts != Acts::Off || held["dir"] == dir)
                 && Delegate::read(held).is_some()
                 && holds(&prompt, held)
         })
     };
     // Looked at first, since a change makes the directory it is kept in.
     let mut kept = File::read(home.read(HomeFile::Delegates)?.as_deref());
-    if !served && launched(&mut kept).is_none() {
-        return Ok(Some(false));
-    }
     let session = session_key(&agent.host, &agent.session);
+    if kept.links().contains_key(&session) {
+        return Ok(true);
+    }
+    let served = matches!(acts, Acts::On(_));
+    if !served && launched(&mut kept).is_none() {
+        return Ok(false);
+    }
     let mut linked = false;
     change(home, |file| {
         if file.links().contains_key(&session) {
+            linked = true;
             return false;
         }
         let launch = launched(file).map(|found| file.launches().remove(found));
         let link = match launch {
-            Some(launch) => {
-                let mut link = Delegate::read(&launch).map_or(Value::Null, |known| known.json());
-                link["dir"] = launch["dir"].clone();
-                link
+            Some(mut launch) => {
+                // The digest of the task serves no longer.
+                if let Some(held) = launch.as_object_mut() {
+                    held.retain(|name, _| !matches!(name.as_str(), "length" | "digest"));
+                }
+                launch
             }
             None => match prompt.unknown().filter(|_| served) {
                 Some(unknown) => unknown.json(),
@@ -166,7 +200,7 @@ pub fn link(
         file.links().insert(session, with_time(link, at));
         true
     })?;
-    Ok(Some(linked))
+    Ok(linked)
 }
 
 /// Whether the prompt that starts now is the first of `agent`'s session: it continues no other, and
@@ -244,13 +278,14 @@ impl File {
     }
 }
 
-/// Changes what `delegates.json` holds, and writes it where `change` says that it did.
+/// Changes what `delegates.json` holds, and writes it where `change` says that it did. Fails where
+/// another process keeps the machine's files locked past [`PATIENCE`], since a host's call waits.
 fn change(home: &Home, change: impl FnOnce(&mut File) -> bool) -> Result<(), Failure> {
-    home.update(HomeFile::Delegates, |held| {
+    let until = crate::yard::clock().elapsed() + PATIENCE;
+    home_json::update(home, HomeFile::Delegates, Some(until), |held| {
         let mut file = File::read(held.as_deref());
         change(&mut file).then(|| home_json::ordered(&file.0))
-    })?;
-    Ok(())
+    })
 }
 
 #[cfg(test)]

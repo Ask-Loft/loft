@@ -2,7 +2,7 @@
 
 use serde_json::json;
 
-use super::{HOSTS, Host, TASK, delegates, launches, link, sent};
+use super::{HOSTS, Host, TASK, delegates, launches, link, linked, sent};
 use crate::common::yard::claude::context;
 use crate::common::yard::events::{dir, open, post};
 use crate::common::yard::{ASK, Yard, document};
@@ -152,4 +152,38 @@ fn a_session_resumed_under_its_own_id_is_not_heard_as_a_new_one() {
     post(&served, &[turn("turn.start", 1), turn("turn.end", 2)]);
     Host::Claude.begins(&yard, "old", &sent(TASK));
     assert_eq!(link(&yard, Host::Claude, "old"), json!(null));
+}
+
+#[test]
+fn a_codex_child_that_waited_is_given_the_briefing_though_its_watch_hears_the_prompt_first() {
+    let yard = on_request(Yard::new());
+    stopped(&yard);
+    asks(&yard, "s1");
+    Host::Claude.hears(&yard, &Host::Claude.launches(&yard, "s1", "call-1", TASK));
+    Host::Codex.hears(&yard, &Host::Codex.starts(&yard, "child"));
+    // The watch links the session, and its worker goes on, before the hook is heard.
+    let task = Host::Claude.main("s1");
+    linked(&yard, (Host::Codex, "child"), &task, &dir(&yard));
+    let prompt = Host::Codex.prompts(&yard, "child", "t1", &sent(TASK));
+    let told = Host::Codex.hears(&yard, &prompt);
+    let started = Host::Codex.hears(&yard, &Host::Codex.starts(&yard, "child"));
+    assert!(context(&started).is_some(), "{started}");
+    assert_eq!(context(&told), context(&started));
+}
+
+#[test]
+fn a_prompt_in_a_tree_that_does_not_use_loft_is_written_of_nowhere() {
+    let elsewhere = crate::common::Scratch::empty();
+    for host in [Host::Claude, Host::Codex] {
+        let yard = launched(Host::Codex);
+        let before = delegates(&yard);
+        for mut hook in [
+            host.starts(&yard, "child"),
+            host.prompts(&yard, "child", "t1", &sent(TASK)),
+        ] {
+            hook["cwd"] = json!(elsewhere.0.canonicalize().unwrap());
+            host.hears(&yard, &hook);
+        }
+        assert_eq!(delegates(&yard), before, "{host:?}");
+    }
 }

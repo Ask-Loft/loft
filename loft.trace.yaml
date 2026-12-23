@@ -31701,6 +31701,12 @@ links:
       - file: "crates/loft-cli/tests/yard/grok_build/workspace.rs"
         name: "a_session_in_a_tree_that_does_not_use_loft_leaves_no_file_no_server_and_no_activity"
         body: df513014c58468d22bd534170b6b679a04951c97c7e290546ea52834498f81eb
+      - file: "crates/loft-cli/tests/yard/agents/delegates/links.rs"
+        name: "a_prompt_in_a_tree_that_does_not_use_loft_is_written_of_nowhere"
+        body: b84bfdb77043b549aa635743ff968c7f1c54426f12fd19f42b6a550c02d7cecd
+      - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
+        name: "a_session_whose_directory_uses_no_loft_is_linked_only_to_a_launch_made_there"
+        body: 5ffd217cc0da3ca252bacfaca061fcde003514840c1204d37a5d13ad4e476026
   - node: 01a21c37-045d-7584-a2b8-579f1baa8495
     reviewed: 11bd0e262a521bab899e48d1655c989700475c53c647dba95563f4d9e737109d
     tests:
@@ -33144,6 +33150,9 @@ links:
       - file: "crates/loft-cli/tests/yard/agents/delegates/links.rs"
         name: "a_claude_child_that_waited_is_given_the_briefing_with_its_first_prompt"
         body: 49247bfdd50d11c9730298f747e7d857114bbeee9f848e85032fc821495d9c57
+      - file: "crates/loft-cli/tests/yard/agents/delegates/links.rs"
+        name: "a_codex_child_that_waited_is_given_the_briefing_though_its_watch_hears_the_prompt_first"
+        body: 8345167d837778c56be43be9d7526c083c4aedd5a1cc47854aeed7aa1c7a7c96
   - node: 01a279c3-333e-73b2-8d78-5e3045685d45
     reviewed: ff1a2652a41247127ec62fe0c96c3cd62af7209f9ca1d9942d64d91c7b94ed5f
     tests:
@@ -40158,6 +40167,9 @@ links:
       - file: "crates/loft-cli/tests/yard/agents/delegates/launches.rs"
         name: "a_grok_build_call_is_read_though_its_arguments_stand_within_its_input"
         body: 09950ff2d5911a811673d008d019aff7e31317ed1c7fd963fb1e90debad565db
+      - file: "crates/loft-cli/tests/yard/agents/delegates/launches.rs"
+        name: "a_task_that_grok_build_cut_short_is_kept_as_no_launch"
+        body: 95264efed16372b3b2815bb2fdf7c35c212050df425c071b1c2c9df4326179b9
   - node: 01a2a096-72bc-753d-aa7f-e1cd6c91bf45
     reviewed: 7d92a8d259c987d1ca2eff3fcde36481dc1b18dd5efc3ff6a8d8cd11a8119c8e
     tests:
@@ -40224,6 +40236,9 @@ links:
       - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
         name: "a_child_s_first_prompt_links_it_to_its_launcher_whatever_t3_code_writes_around_the_task"
         body: f6417a4b394049a4189b1cf089fdd1b0c15aa975f7594bcd8f645eb2b96688dc
+      - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
+        name: "a_tag_that_nothing_opened_does_not_end_the_task"
+        body: d900cc1a55bf71f0b0831db893e65f9d4b6b1903f8202ea1bd6cab97d7dab536
   - node: 01a2a096-72bc-753d-aa7f-e1d756734154
     reviewed: a0f32448551e0b082e1e34e5a64daaed9061197db1e9709dc6afe9170d45b205
     tests:
@@ -40257,6 +40272,9 @@ links:
       - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
         name: "of_two_launches_with_one_task_the_earlier_links_first_and_each_links_once"
         body: 524b949ce68c189acb5fcf1855dd412bfe5b260d94bf87f3eee811235893df47
+      - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
+        name: "a_call_told_of_again_once_its_child_is_linked_is_no_second_launch"
+        body: 41d5de79929237b075fdf55aa3527ade97607c83413f24542322f78d5e481f8c
   - node: 01a2a09d-95db-7348-8ff0-c8e80f2c3b2e
     reviewed: 30130253ebf127f5ec2e032f8112cd3b61cf4b11e3d4d9a2151a6d7c2e17d23a
     tests:
@@ -40268,7 +40286,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
         name: "a_later_prompt_links_nothing_and_leaves_a_link_as_it_is"
-        body: 260e31da729f514e2e5b802322919b9f90860c41f5c8b54b90e129836bf58776
+        body: 4484bbcd475d3e108ca94affbd8fb77ea3f97b64389d9432052b6c9dcf469214
   - node: 01a2a096-72bc-753d-aa7f-e1dc2ba415e8
     reviewed: 761cac411ab500451f0ad5d5d26d7fd3b77e8277be1b4b68d63a89882717c826
     tests:

@@ -2,13 +2,15 @@
 //! its launcher"): a call of `delegate_task` that nothing refuses keeps a launch, one that failed
 //! forgets it, and the first prompt of the session it starts links that session to the launcher.
 
+use std::path::Path;
+
 use yardlog::Agent;
 use yardlog_store::home::Home;
 
 use super::observation::{Actor, Moment, Observation, Scene};
 use crate::yard::caller::delegates;
 use crate::yard::now;
-use crate::yard::session::uses_loft::Acts;
+use crate::yard::session::uses_loft::{self, Acts};
 
 impl Scene {
     /// What Yard Client does for the actor once its `prompt`, which starts a turn, is heard, and
@@ -20,15 +22,23 @@ impl Scene {
         let Some(prompt) = prompt.filter(|_| matches!(self.actor(), Actor::Main)) else {
             return (acts, false);
         };
-        let served = matches!(acts, Acts::On(_));
         // A link that cannot be kept leaves the session as it was.
-        let linked = Home::from_env().zip(now().ok()).and_then(|(home, at)| {
-            delegates::link(&home, &self.main(), (prompt, at), (served, prompted)).ok()?
+        let linked = Home::from_env().zip(now().ok()).is_some_and(|(home, at)| {
+            let session = (&self.main(), &*self.real_dir());
+            matches!(
+                delegates::link(&home, session, (prompt, at), (&acts, prompted)),
+                Ok(true)
+            )
         });
-        if served || linked.is_none() {
+        if !linked {
             return (acts, false);
         }
-        // Asked again whoever linked it: a host may run two hooks of one prompt at once.
+        // A host may run two hooks of one prompt at once, so that the other linked the session
+        // before this one asked: it waited until then where its tree alone would have it wait.
+        if matches!(acts, Acts::On(_)) {
+            let waited = matches!(uses_loft::of(Path::new(self.dir()), None), Acts::Waits(_));
+            return (acts, waited);
+        }
         let acts = self.acts();
         let begins = matches!(acts, Acts::On(_));
         (acts, begins)

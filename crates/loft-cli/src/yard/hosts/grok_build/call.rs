@@ -69,9 +69,11 @@ impl<'a> Call<'a> {
             "the hook gives two inputs",
         )?;
         let launch = input.and_then(|input| Launch::read(name, input));
+        let cut = hook.get("toolInputTruncated") == Some(&Value::Bool(true));
+        let launch = launch.and_then(|launch| if cut { launch.uncut(CUT) } else { Some(launch) });
         let input = Input {
             fields: input.and_then(Value::as_object),
-            cut: hook.get("toolInputTruncated") == Some(&Value::Bool(true)),
+            cut,
         };
         let kind = name.and_then(kind);
         let work = match kind {

@@ -160,3 +160,17 @@ fn a_grok_build_call_is_read_though_its_arguments_stand_within_its_input() {
     );
     assert_eq!(launches(&yard).len(), 1);
 }
+
+#[test]
+fn a_task_that_grok_build_cut_short_is_kept_as_no_launch() {
+    for client in [Client::Window, Client::Terminal] {
+        let (yard, host) = (Yard::new(), Host::Grok(client));
+        yard.write("s0", ASK, &[]);
+        stopped(&yard);
+        host.hears(&yard, &host.starts(&yard, "s1"));
+        let mut cut = host.launches(&yard, "s1", "call-1", "Read the shelf [truncated]");
+        cut["toolInputTruncated"] = json!(true);
+        host.hears(&yard, &cut);
+        assert!(launches(&yard).is_empty(), "{client:?}");
+    }
+}

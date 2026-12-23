@@ -5,6 +5,8 @@ use serde_json::{Value, json};
 use yardlog::{Agent, Time};
 use yardlog_store::home::{Home, HomeFile};
 
+use crate::yard::session::uses_loft::{Acts, Shown};
+
 use super::{KEPT, Launch, WAITS, forget, keep, launches, link};
 
 const TASK: &str = "Read the parser and say what it does.\n\nChange nothing. Answer in two lines.";
@@ -45,10 +47,24 @@ impl Machine {
     }
 
     fn link(&self, agent: &Agent, (prompt, seconds): (&str, u64), how: (bool, bool)) -> bool {
-        let how = (how.0, || how.1);
-        link(&self.0, agent, (prompt, at(seconds)), how)
+        let acts = if how.0 {
+            Acts::On(Shown::Config)
+        } else {
+            Acts::Waits(Shown::Config)
+        };
+        self.link_in("/w", agent, (prompt, seconds), (acts, how.1))
+    }
+
+    fn link_in(
+        &self,
+        dir: &str,
+        agent: &Agent,
+        (prompt, seconds): (&str, u64),
+        (acts, prompted): (Acts, bool),
+    ) -> bool {
+        let how = (&acts, || prompted);
+        link(&self.0, (agent, dir), (prompt, at(seconds)), how)
             .unwrap_or_else(|_| panic!("no link"))
-            .unwrap_or(false)
     }
 
     fn launcher(&self, agent: &Agent) -> Option<Agent> {
@@ -301,8 +317,12 @@ fn a_later_prompt_links_nothing_and_leaves_a_link_as_it_is() {
     // The host may have told of the turn that starts now already.
     log("c4", &["turn.start"]);
     assert!(machine.links(&child("c4"), &prompt, 5));
+    // So may a second hook of the same prompt, which spends no other launch.
     machine.launch(&Agent::main("s2"), "call-2", 6);
-    assert!(!machine.links(&child("c4"), &prompt, 7));
+    assert!(machine.links(&child("c4"), &prompt, 7));
+    assert_eq!(machine.held()["launches"].as_array().unwrap().len(), 1);
+    log("c4", &["turn.end"]);
+    assert!(!machine.links(&child("c4"), &prompt, 8));
     assert_eq!(machine.launcher(&child("c4")), Some(codex()));
 }
 
@@ -347,4 +367,50 @@ fn a_launch_waits_24_hours_for_its_session_and_a_link_is_kept_90_days() {
     assert!(machine.links(&child("c3"), &prompt, WAITS + KEPT + 1));
     assert_eq!(machine.linked("c1"), Value::Null);
     assert_ne!(machine.linked("c2"), Value::Null);
+}
+
+#[test]
+fn a_tag_that_nothing_opened_does_not_end_the_task() {
+    let machine = Machine::new();
+    machine.launch(&codex(), "call-1", 0);
+    let longer = format!("{SENDER}{TASK}</user_request> and review the tests");
+    assert!(machine.links(&child("c1"), &longer, 5));
+    assert_eq!(machine.launcher(&child("c1")), None);
+}
+
+#[test]
+fn a_call_told_of_again_once_its_child_is_linked_is_no_second_launch() {
+    let machine = Machine::new();
+    let prompt = format!("{SENDER}{TASK}");
+    machine.launch(&codex(), "call-1", 0);
+    assert!(machine.links(&child("c1"), &prompt, 5));
+    machine.launch(&codex(), "call-1", 6);
+    assert!(machine.links(&child("c2"), &prompt, 7));
+    assert_eq!(machine.launcher(&child("c2")), None);
+}
+
+#[test]
+fn a_session_whose_directory_uses_no_loft_is_linked_only_to_a_launch_made_there() {
+    let machine = Machine::new();
+    let prompt = format!("{SENDER}{TASK}");
+    machine.launch(&codex(), "call-1", 0);
+    let before = machine.held();
+    let hears = |dir| machine.link_in(dir, &child("c1"), (&prompt, 5), (Acts::Off, false));
+    assert!(!hears("/other"));
+    assert_eq!(machine.held(), before);
+    assert!(hears("/w"));
+    assert_eq!(machine.launcher(&child("c1")), Some(codex()));
+}
+
+#[test]
+fn a_launch_is_let_go_where_another_process_keeps_the_machine_s_files_locked() {
+    let machine = Machine::new();
+    machine.launch(&codex(), "call-1", 0);
+    let before = machine.held();
+    let locked = loft_ports::lock::lock(&machine.0.dir().join("lock")).unwrap();
+    let input = json!({"task": "Another."});
+    let launch = Launch::read(Some("delegate_task"), &input).unwrap();
+    assert!(keep(&machine.0, (&codex(), "/w", Some("call-2")), launch, at(1)).is_err());
+    drop(locked);
+    assert_eq!(machine.held(), before);
 }
