@@ -293,3 +293,23 @@ fn a_subagent_of_a_session_that_is_no_delegate_s_has_no_stage_from_its_main_agen
     let sub = Agent::sub("worker", "a1", "Explore");
     assert_eq!(working(&log, &sub), None);
 }
+
+#[test]
+fn a_delegate_s_subagent_works_in_its_active_stage_before_that_of_its_task_and_in_neither_of_two() {
+    let mut log = launched();
+    let sub = Agent::sub("child", "worker-1", "worker");
+    let task = |id: &str, stage: &str| {
+        json!({"id": id, "kind": "task", "stage": stage, "title": id, "state": "active",
+            "assignee": {"host": "claude-code", "session": "child"}})
+    };
+    let first = json!([task("read", "review")]);
+    write(&mut log, &first, &context(&delegate(), 2));
+    assert_eq!(working(&log, &sub), Some(key(&log, "review")));
+    let second = json!([task("fix", "build")]);
+    write(&mut log, &second, &context(&delegate(), 3));
+    // Its launcher works in `build`, but nothing says which of its two tasks the subagent serves.
+    assert_eq!(working(&log, &sub), None);
+    let own = json!([stage("own", "active")]);
+    write(&mut log, &own, &context(&delegate(), 4));
+    assert_eq!(working(&log, &sub), Some(key(&log, "own")));
+}

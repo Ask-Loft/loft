@@ -39853,7 +39853,7 @@ links:
         name: "a_delegate_with_no_stage_of_its_own_works_in_the_stage_its_launcher_works_in_now"
         body: 390ea53a368a20b351a41918ec82ab0eb2428b34daa365a0ea0c5c4886ceb1e4
   - node: 01a2a096-72bc-753d-aa7f-e1c251faeaa5
-    reviewed: 6a6c3536bdb721e6838b553bcd903c04cf2fd407c2142d2e325c72fb1fbb6319
+    reviewed: 7192f936020a7e9d81e4771d4aeea292483d8f733afb8c7e7dce84f6d84ccfc4
     tests:
       - file: "crates/yardlog/tests/agents/delegate.rs"
         name: "a_delegate_with_no_stage_of_its_own_works_in_the_stage_its_launcher_works_in_now"
@@ -39862,14 +39862,20 @@ links:
         name: "the_briefing_of_a_delegate_names_its_launcher_s_working_stage"
         body: cdc362756c42a161d6bc9f074278207e2f19bd7dcf96e09f7ba94d5395f44416
   - node: 01a2a096-72bc-753d-aa7f-e1c3f95420a3
-    reviewed: c4f9aa2dc5a56fe72a0f1fd63347e3b6ce4292343e4f92ac5b7e87f261203ae5
+    reviewed: e5d0b289194ecf8f2ec36cb7a4bb47a02bccddb74e4c22b55687fced6cc436a1
     tests:
       - file: "crates/yardlog/tests/agents/delegate.rs"
         name: "a_delegate_s_subagent_works_in_the_launcher_s_stage_where_neither_has_one"
         body: 43e9c85d07db70b28eb9262c5ad3920d55b688def76a24055bc8c701290bbbb3
       - file: "crates/yardlog/tests/agents/delegate.rs"
-        name: "a_subagent_of_a_session_that_is_no_delegate_s_has_no_stage_from_its_main_agent_s_task"
-        body: 2dc64cac3c7a4272fc4692a1698e802cf4874d495b7248e2d940d34e690c5d7b
+        name: "a_delegate_s_subagent_works_in_its_active_stage_before_that_of_its_task_and_in_neither_of_two"
+        body: be2f5ad36bb028c5a5547f01cce181eee2f36e9379e4660bbe577c82721d0e56
+  - node: 01a2a2df-ae04-7281-9d05-dad5628f4b4e
+    reviewed: 106c54d9b36053f4ccd087ffb89ada209c2c5c3e995d5b35371a1c4f086d4c91
+    tests:
+      - file: "crates/yardlog/tests/agents/delegate.rs"
+        name: "a_delegate_s_subagent_works_in_its_active_stage_before_that_of_its_task_and_in_neither_of_two"
+        body: be2f5ad36bb028c5a5547f01cce181eee2f36e9379e4660bbe577c82721d0e56
   - node: 01a2a09d-95db-7348-8ff0-c8e1fe0b2776
     reviewed: 3ca229ef7d442a3029fb04d7994bd344b5346457284b247fe8900612e01d60f9
     tests:
@@ -39877,7 +39883,7 @@ links:
         name: "a_native_task_of_a_delegate_is_mirrored_into_its_launcher_s_stage_as_its_own"
         body: 49d9f8713c0bbe5a67ad72560548b22ddb44fed4db6f2fd69381f521669597b5
   - node: 01a2a096-72bc-753d-aa7f-e1c4a0a8a816
-    reviewed: 8f761bb63e3b3d0cbc88899eac79e40cdc5dc38f08211052fca4aed3bbb70027
+    reviewed: b3dcd2692a5b4dcbf201c46aa2f5418a69f118cbf30251b1d1fc0e13496f753e
     tests:
       - file: "crates/yardlog/tests/agents/delegate.rs"
         name: "a_delegate_of_a_delegate_works_for_the_first_launcher_up_the_chain_that_has_a_stage"
@@ -39895,7 +39901,7 @@ links:
         name: "a_request_of_a_delegate_with_a_stage_of_its_own_counts_toward_that_stage"
         body: 82630890795c8e17d580e4a2344af9b6a6a88c96fad31b7ce23f4c651390448c
   - node: 01a2a096-72bc-753d-aa7f-e1c64dfcca43
-    reviewed: 032af70549b43c41f5cc19fc0d25ac489d8d4f0200a38d7473b7b782b722ef05
+    reviewed: 7d4a25d9d56a0ebf3f52cf1f10dda2d8fc5492732b0512486b093e27b08e79eb
     tests:
       - file: "crates/yardlog/tests/agents/delegate.rs"
         name: "a_delegate_whose_launcher_is_not_known_has_only_a_stage_of_its_own"
@@ -47809,7 +47815,7 @@ links:
         name: "once_a_subagent_opens_a_stage_of_its_own_its_requests_count_toward_that_stage_alone"
         body: c1e34b351b3b3d97d568c1e1894d4e94d0d38d389edea0050269b32a27b5b0b2
   - node: 01a16995-313c-7343-8413-b550557e1ea2
-    reviewed: 4c8c4ee37fa6680c1c3acd0ce7aa2eab740bdae697f5102179007d87f710f001
+    reviewed: 35eef6d6cdb2aaaabc49d48b221ce42210f77c291e0860f12388f04fe8ead3df
     tests:
       - file: "crates/loft-cli/tests/yard/serve/subagents.rs"
         name: "a_stageless_subagent_s_request_counts_toward_the_stage_active_for_its_session_s_main_agent"
@@ -47820,6 +47826,15 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/events.rs"
         name: "a_request_s_tokens_are_counted_in_all_by_stage_by_agent_and_model_and_by_open_submission"
         body: 2fa3b847f25daccb2dd69d5c0d27fdd50a2154c88062b39d8a66dcf11c2157ef
+      - file: "crates/loft-cli/tests/yard/serve/subagents.rs"
+        name: "a_task_assigned_to_a_main_agent_with_no_active_stage_gives_its_subagent_no_stage"
+        body: 8b7035718984fd7c241fc6cd3e27e08c8887af9ee0a71b6edc38553663809aec
+      - file: "crates/loft-cli/tests/yard/agents/delegates/placed.rs"
+        name: "the_tokens_and_the_run_of_a_delegate_s_subagent_count_toward_the_launcher_s_stage"
+        body: 999813d6eb1f43d4f0e6588d7f333e49806b1d2b3996c92b089542ddac184195
+      - file: "crates/yardlog/tests/agents/delegate.rs"
+        name: "a_subagent_of_a_session_that_is_no_delegate_s_has_no_stage_from_its_main_agent_s_task"
+        body: 2dc64cac3c7a4272fc4692a1698e802cf4874d495b7248e2d940d34e690c5d7b
   - node: 01a2a096-72bc-753d-aa7f-e1e8c0b011f6
     reviewed: 69d6246b29dcb9bc4e9f49c99db7922e3047a367422829769f84d954dee1689d
     tests:
@@ -48091,7 +48106,7 @@ links:
         name: "turns_runs_plan_and_spec_mode_and_loft_runs_are_kept_with_when_they_started_and_ended"
         body: b09173021bd3bac0c6c75d56cc71e80088572f76ed820a1c2dca584f0b3d5d43
   - node: 01a16995-313c-7343-8413-b55299748fdd
-    reviewed: dc65967a3763fcad1f7bb19928325fca9732da9fa18e9838fbb90ce12d069e08
+    reviewed: 44adacd5d656c76b2a33dee17d88711cefe28d3c1b29cdb86111d73f56f65363
     tests:
       - file: "crates/loft-cli/tests/yard/serve/subagents.rs"
         name: "a_subagent_s_run_is_kept_with_the_stage_its_session_s_main_agent_had_active_as_it_started"
@@ -48099,6 +48114,12 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/events.rs"
         name: "turns_runs_plan_and_spec_mode_and_loft_runs_are_kept_with_when_they_started_and_ended"
         body: b09173021bd3bac0c6c75d56cc71e80088572f76ed820a1c2dca584f0b3d5d43
+      - file: "crates/loft-cli/tests/yard/serve/subagents.rs"
+        name: "a_task_assigned_to_a_main_agent_with_no_active_stage_gives_its_subagent_no_stage"
+        body: 8b7035718984fd7c241fc6cd3e27e08c8887af9ee0a71b6edc38553663809aec
+      - file: "crates/loft-cli/tests/yard/agents/delegates/placed.rs"
+        name: "the_tokens_and_the_run_of_a_delegate_s_subagent_count_toward_the_launcher_s_stage"
+        body: 999813d6eb1f43d4f0e6588d7f333e49806b1d2b3996c92b089542ddac184195
   - node: 01a2a096-72bc-753d-aa7f-e1e96311f728
     reviewed: 2639371d3740c077ee89e5bd55df3212e8b35f7dae14241e99019aca0a2180be
     tests:

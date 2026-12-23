@@ -6,7 +6,9 @@ use serde_json::{Value, json};
 use super::{Host, linked};
 use crate::common::Scratch;
 use crate::common::served::Served;
-use crate::common::yard::events::{dir, event, merged, open, post, posted_log, tokens};
+use crate::common::yard::events::{
+    dir, event, merged, open, post, posted_log, session_file, tokens,
+};
 use crate::common::yard::{Yard, block, document};
 use crate::yard::codex::{event as codex_event, hook as codex_hook, plan_update};
 use crate::yard::grok_build::native::Client;
@@ -235,5 +237,24 @@ fn a_damaged_record_of_a_worktree_a_session_wrote_in_leads_no_agent_there() {
         let record = json!({"s1": {top(&there): damaged}}).to_string();
         std::fs::write(&kept, &record).unwrap();
         assert_eq!(read(), dir(&yard).as_str(), "{record}");
+    }
+}
+
+#[test]
+fn the_tokens_and_the_run_of_a_delegate_s_subagent_count_toward_the_launcher_s_stage() {
+    let (yard, served) = served();
+    let sub = json!({"session": "child", "agent": {"id": "a1", "type": "Explore"}});
+    let spent = merged(request(&yard, "child", &dir(&yard)), &sub);
+    let begins = event(&yard, "subagent.start", 1, &sub);
+    post(&served, &[begins, spent]);
+    let shape = stage(&yard, "shape");
+    assert_eq!(last(&yard)["stage"], shape);
+    let shape = format!("stage: {}", shape.as_str().unwrap());
+    for folder in ["tokens", "activity"] {
+        let text = session_file(&yard, folder, "child").unwrap();
+        assert!(
+            text.contains("agent: a1") && text.contains(&shape),
+            "{text}"
+        );
     }
 }
