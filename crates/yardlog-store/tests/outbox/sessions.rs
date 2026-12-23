@@ -1,6 +1,6 @@
 //! The versions of session files in the outbox: each write of Yard Log in connected mode that
 //! saves a session's activity file or totals file into Yard Log's folder puts a version of it,
-//! the file as the write saved it.
+//! the file as the write saved it, with its texts cleaned.
 
 use serde_json::{Value, json};
 use yardlog::codec::connected::batch::{MOST_BYTES, batch, session_record};
@@ -337,4 +337,35 @@ fn a_rewrite_whose_yard_log_s_root_does_not_read_is_saved_and_warns_and_puts_no_
     );
     assert_eq!(session_records(&tree), Vec::<Value>::new());
     assert!(warning.contains("tokens/s1.yaml"), "{warning}");
+}
+
+#[test]
+fn no_entry_holds_a_session_s_consultation_file_or_an_event() {
+    let tree = Tree::new();
+    let store = opened(&tree);
+    tree.scratch.put(
+        ".yard/events/s1.jsonl",
+        "{\"name\":\"an-event\",\"session\":\"s1\"}\n",
+    );
+    live(&store, SessionFile::Activity, "s1", ACTIVITY);
+    live(&store, SessionFile::Tokens, "s1", TOTALS);
+    live(
+        &store,
+        SessionFile::Consultation,
+        "s1",
+        b"session: s1\nconsulted: a-consulted-label\n",
+    );
+    note(&store, "n1");
+    let held: Vec<Value> = entries(&tree.scratch)
+        .into_iter()
+        .map(|(_, entry)| entry["record"].clone())
+        .collect();
+    assert_eq!(held.len(), 4, "the stage, the note and two session files");
+    for record in held {
+        assert_ne!(record["kind"], "consultation");
+        let text = record.to_string();
+        for absent in ["an-event", "a-consulted-label"] {
+            assert!(!text.contains(absent), "{absent} in {text}");
+        }
+    }
 }

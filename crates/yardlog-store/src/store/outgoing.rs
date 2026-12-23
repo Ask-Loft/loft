@@ -1,13 +1,15 @@
 //! What a write of Yard Log puts into the outbox in connected mode: an entry for each version of a
 //! block it adds, for a new version of each activity file and totals file it saves, and for the
 //! version of `git.yaml` it saves, and for the version of Yard Log's passport it changes, through
-//! the outbox's own `put`; and the warning that names each version the outbox could not take.
+//! the outbox's own `put`; and the warning that names each version the outbox could not take. An
+//! entry holds a version's record, not the file's own text: `yardlog` writes it without the names
+//! of accounts in home directories' paths.
 
 use std::collections::BTreeSet;
 
 use yardlog::YardLog;
 use yardlog::codec::connected::batch::{
-    fits_alone, git_record, record, root_record, session_record,
+    Passport, fits_alone, git_record, record, root_record, session_record,
 };
 use yardlog::record::keys::{VersionKey, YardLogKey};
 
@@ -21,10 +23,10 @@ pub(crate) struct SavedPosition {
 }
 
 /// A version of Yard Log's passport a write changed, to put into the outbox: its key and the
-/// passport as JSON text.
+/// passport.
 pub(crate) struct SavedRoot {
     pub(crate) key: VersionKey,
-    pub(crate) passport: String,
+    pub(crate) passport: Passport,
 }
 
 /// Puts into `outbox` an entry for each version of `log` whose key `before` does not hold and

@@ -74,7 +74,9 @@ tree-sitter-rust = "=0.24.2"
 tree-sitter-typescript = "=0.23.2"
 tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 # Pinned: the tokenizer the Format publishes splits on these Unicode tables, so a version change
-# can change a finding or a parsed statement.
+# can change a finding or a parsed statement. The cleaning of the texts Yard Client sends reads an
+# account's name by the general categories, so a version change can give a version sent before
+# other contents, which Yard Server takes for a conflict.
 unicode-properties = { version = "=0.1.4", default-features = false, features = ["general-category"] }
 unicode-segmentation = "=1.13.3"
 # HTTPS through rustls with ring and the bundled root certificates, for the command event and the

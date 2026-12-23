@@ -272,7 +272,7 @@ impl YardStore {
             .map(|(key, bytes)| outgoing::SavedPosition { key, bytes });
         saved.root = root_key.and_then(|key| {
             let after = batch::passport(&next.root);
-            (passport_before.as_deref() != Some(after.as_str())).then_some(outgoing::SavedRoot {
+            (passport_before.as_ref() != Some(&after)).then_some(outgoing::SavedRoot {
                 key,
                 passport: after,
             })

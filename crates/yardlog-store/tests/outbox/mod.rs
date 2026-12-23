@@ -1,8 +1,9 @@
-//! The outbox, `~/.yard/outbox/`: the write that seals a version puts a copy of it there, ready
-//! to be sent as it is, for the address of one Yard Server, and the copies are taken for that
+//! The outbox, `~/.yard/outbox/`: the write that seals a version puts its record there, ready
+//! to be sent as it is, for the address of one Yard Server, and the records are taken for that
 //! address alone, oldest first, with what cannot be sent moved aside or passed over.
 
 mod batches;
+mod cleaning;
 mod sessions;
 
 use std::fs;

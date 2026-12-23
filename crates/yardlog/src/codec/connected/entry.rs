@@ -1,4 +1,4 @@
-//! An outbox entry, `yardlog-outbox/1`: the copy of one version that waits on the machine until
+//! An outbox entry, `yardlog-outbox/1`: the record of one version that waits on the machine until
 //! Yard Server has taken it. It holds its format, the address of the Yard Server it is for as
 //! `to.endpoint`, which never leaves the machine, and the version's record of a batch of
 //! versions as `record`, which is read back as the text it is, so its fields keep their order. The

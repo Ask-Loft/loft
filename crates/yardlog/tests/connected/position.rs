@@ -188,3 +188,17 @@ fn a_file_that_does_not_read_gives_no_record() {
         None
     );
 }
+
+#[test]
+fn each_text_of_git_yaml_is_cleaned() {
+    let written = Position {
+        branch: "/home/ada/x".to_owned(),
+        base: "/Users/ada".to_owned(),
+        ..position(None)
+    };
+    let (record, ..) = record_of(&position::write(&written, at(0)));
+    let contents = &record["version"]["contents"];
+    assert_eq!(contents["branch"], "/home/user/x");
+    assert_eq!(contents["base"], "/Users/user");
+    assert_eq!(contents["head"], HEAD);
+}

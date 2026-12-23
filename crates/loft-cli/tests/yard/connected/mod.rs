@@ -1,6 +1,7 @@
-//! Connected mode: the outbox, `loft yard flush` and its runs, `loft yard status`, the Codex
-//! worker's flush and Yard Server's simulator against its contract.
+//! Connected mode: the outbox, the cleaning of what it holds, `loft yard flush` and its runs,
+//! `loft yard status`, the Codex worker's flush and Yard Server's simulator against its contract.
 
+mod cleaning;
 mod codex_flush;
 mod flush;
 pub mod mode;

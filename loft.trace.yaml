@@ -55375,11 +55375,14 @@ links:
         name: "a_note_and_an_approval_with_the_same_fields_differ_only_in_kind_and_placing"
         body: 81b7dc9495d2d0641a973628ef705c567bb05c15ab1918b5893248b8445ee1f9
   - node: 01a20dc8-c593-7357-875c-81935ad74e7c
-    reviewed: c7b228fd28ce979318263f67b18d4f75dd01ea62bfc975b1a6b9120a44e18275
+    reviewed: 0cc8480d4448859d8958ab9eea0d5f214884b7720fff26528dae4fb9a56bdff9
     tests:
       - file: "crates/yardlog/tests/connected/batch.rs"
         name: "a_record_names_its_version_its_yard_log_stage_and_block_and_the_block_s_kind_and_id"
         body: 92eb09e22d63181b19dab64972397b2331d3f7f1a14ea19640662a68738394d8
+      - file: "crates/yardlog/tests/merge/records.rs"
+        name: "a_record_s_id_is_the_id_its_block_has_as_the_record_is_written"
+        body: 44220371c21f58c1a0e2ff5cbfdca326551cbd60285ebd4c05a1afa1b1b3153c
   - node: 01a20dc8-c593-7357-875c-8194db5b41ff
     reviewed: 9acc5dc39a4cfcbe4032b1f371c3a994fd92135cd232c9d0d80cbc46c266d352
     tests:
@@ -55425,6 +55428,21 @@ links:
       - file: "crates/yardlog/tests/connected/batch.rs"
         name: "writing_records_changes_no_byte_of_yard_log_s_files"
         body: 0260fdf40112f6482bc8c2332c3e578b0d09b9dce79b5f1d2847bd63536849f7
+  - node: 01a2a2b7-9c6e-73ee-bd66-73e6e5183070
+    reviewed: 908016a554c6b6a7b48fb238eda8f5f6fec3b8858468426f4bff05c329333329
+    tests:
+      - file: "crates/yardlog/tests/merge/records.rs"
+        name: "a_version_that_a_merge_brought_gives_the_same_version_pending_and_settled_as_where_it_was_written"
+        body: 76b1820833732489a36699fd53cf0e84742869e01f08c7dea910fa4e3384dcc8
+  - node: 01a27e7b-9a7d-7220-99b6-b552a7352086
+    reviewed: 9301eb56fe12bd5043221a09fb70e0e802553185fe0d903deb81a57094b6f296
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/sessions.rs"
+        name: "no_entry_holds_a_session_s_consultation_file_or_an_event"
+        body: e82296c1718f6c2771eef9d032b3cf316d6b3559370b35fe5c08a0afcbaff7db
+      - file: "crates/yardlog-store/tests/outbox/sessions.rs"
+        name: "a_consultation_file_that_a_write_saves_puts_no_entry"
+        body: d3ae6f1ae93356facfb79b2423b35bc0ff59e285d70f755cf411a500de687285
   - node: 01a20dc8-c593-7357-875c-819dc40f121e
     reviewed: ca3d1047efa8708c1bb80e3b08906d36deb745fde76be66a02f470e979b9e3d3
     tests:
@@ -57139,7 +57157,7 @@ links:
         name: "a_session_file_that_a_merge_brings_into_the_folder_puts_no_entry"
         body: 6a6a64d7a68378c7cf5bf85f349b3e142d7d449f7b8e7af03d4af7753ab7982b
   - node: 01a27e7b-9a7d-7220-99b6-b56090737e0a
-    reviewed: a77ff6f6274893eac48bcc4568d9397fc12d7dee0a8868c209c401f8d10b69ae
+    reviewed: 8e44a65c3ea82189992203bf7e028082c43ea4ae6fef7d96172c4f96501e4d77
     tests:
       - file: "crates/yardlog/tests/connected/session_records.rs"
         name: "the_contents_keep_the_file_s_fields_in_their_order"
@@ -57147,6 +57165,9 @@ links:
       - file: "crates/loft-cli/tests/yard/connected/sessions.rs"
         name: "a_stretch_of_plan_mode_reaches_yard_server_with_the_next_write_as_the_folder_holds_it"
         body: 5c1162d20799638b7fd430a4f0eb186cf1a09362049a653b7bfe51cc65dca306
+      - file: "crates/yardlog/tests/connected/session_records.rs"
+        name: "each_text_of_a_session_file_is_cleaned_plain_or_quoted_and_the_rest_stays"
+        body: 5218876665313f7c8bdbefb13ecdc6ba2363ac9aec28588c255dc80245f2862f
   - node: 01a27e7b-9a7d-7220-99b6-b5612d8464aa
     reviewed: 00eed1af28c18c80b982fd7f46e6d1f4ce7c35e9fbf249c4972d04aa19da640b
     tests:
@@ -57322,7 +57343,7 @@ links:
         name: "a_record_of_git_yaml_holds_its_kind_its_yard_log_and_the_version_s_key_and_contents"
         body: e2e1de7199844484b171e0a8910d3ca3d32c9c0ac1300f93230168817c3c70e4
   - node: 01a27faa-6a6e-7389-ae81-dcc2c78b246c
-    reviewed: f57514d8ac55d59fb8c9b26139e259f61dae9c373e4010dc4ef2dd6b34355e3c
+    reviewed: 8e44a65c3ea82189992203bf7e028082c43ea4ae6fef7d96172c4f96501e4d77
     tests:
       - file: "crates/yardlog/tests/connected/position.rs"
         name: "the_contents_are_the_file_field_for_field_in_the_same_order"
@@ -57330,6 +57351,9 @@ links:
       - file: "crates/yardlog/tests/connected/position.rs"
         name: "a_commit_id_of_digits_alone_stays_text_in_the_file_and_in_its_record"
         body: 1d7d63ed8cebed35d136e1b3e9758bb63d34fb92572ce56ecb7ae853a46b7678
+      - file: "crates/yardlog/tests/connected/position.rs"
+        name: "each_text_of_git_yaml_is_cleaned"
+        body: 0c7578ead4b76b42926fa3aae940ca4c8ed28c4e1ae62e724374d1d80211a5ff
   - node: 01a27faa-6a6e-7389-ae81-dcc3a8ae68f8
     reviewed: c338263960094679e3b5c8e99aa7ef6a2838f0146e590562e851c0ff1488eb6d
     tests:
@@ -57448,11 +57472,14 @@ links:
         name: "the_passport_holds_its_seven_fields_in_order"
         body: dfd230431c976462ace75d86dd3f7f4d1b0ef2fbadcf1db28bdbf205e4fdedfa
   - node: 01a28a4f-4848-7027-850e-7c0059c24603
-    reviewed: 1349ac20b694ac54c7dec424d063efed5c660ad2f78355c2dcd51a9d6e4a57d4
+    reviewed: 409f8384f6ed3aa914672c95f76827b023c46cbdb2536d4ec51529d119ec1ee8
     tests:
       - file: "crates/yardlog/tests/connected/passport.rs"
         name: "branch_base_and_title_are_strings_as_the_root_holds_them"
         body: 554a169f37f4905a81d35f31bdcf34c6515543ecd8e8572cd3c458183a29d186
+      - file: "crates/yardlog/tests/connected/passport.rs"
+        name: "the_texts_of_the_passport_are_cleaned_in_its_record"
+        body: af926b2f35f292dbec58f9282b1ff4eda4e165b0581a8f912f3c71466e853758
   - node: 01a28a33-bcf1-757d-aad9-e07845f1b3ad
     reviewed: 88926b172e011a7d7977e76dfad51a50854489f983c187932a6ad69c5492117f
     tests:
@@ -57675,6 +57702,159 @@ links:
       - file: "crates/loft-cli/src/yard/connected/flush/tests/time.rs"
         name: "once_the_5_minutes_have_passed_no_probe_is_sent_and_the_batch_that_did_not_go_fails_the_run"
         body: e47cd4055e2d51d4af7e4cf148e9c6c093a21f81fdfd3a08ddfa327cc96c8ca2
+  - node: 01a2a2b7-9c6f-7413-b407-b43ecc65405a
+    reviewed: d1feb85a85a7d2d7ed0c5cd8d588e7f6e5e7835ef935818d5182b8e41073def4
+    tests:
+      - file: "crates/yardlog/tests/connected/batch.rs"
+        name: "each_text_of_a_version_is_cleaned"
+        body: 705707361ff5ada8764fc1b62cd63221c5e62c6a56ff094b532a943ed42b8089
+      - file: "crates/yardlog/tests/connected/session_records.rs"
+        name: "each_text_of_a_session_file_is_cleaned_plain_or_quoted_and_the_rest_stays"
+        body: 5218876665313f7c8bdbefb13ecdc6ba2363ac9aec28588c255dc80245f2862f
+      - file: "crates/yardlog/tests/connected/position.rs"
+        name: "each_text_of_git_yaml_is_cleaned"
+        body: 0c7578ead4b76b42926fa3aae940ca4c8ed28c4e1ae62e724374d1d80211a5ff
+      - file: "crates/yardlog/tests/connected/passport.rs"
+        name: "the_texts_of_the_passport_are_cleaned_in_its_record"
+        body: af926b2f35f292dbec58f9282b1ff4eda4e165b0581a8f912f3c71466e853758
+  - node: 01a2a2b7-9c6f-7413-b407-b43f63797734
+    reviewed: 51642172f3ce379e49da7c2f5bc071f3eee4688ece5613cfb77203b8c1af9ab6
+    tests:
+      - file: "crates/yardlog/tests/connected/batch.rs"
+        name: "each_string_of_a_loft_block_s_report_is_cleaned_at_any_depth_and_no_name_of_a_member"
+        body: 5e5b0fd50974f98a4e9359331406fd3ac3a113f2992fd65f447680dd6ffebd9c
+  - node: 01a2a2b7-9c6f-7413-b407-b44051b29869
+    reviewed: f2ef3006fec6e2bb2dfc3e8d670eccfd39e79ed98965e4df6d6fc1d4d1907cf8
+    tests:
+      - file: "crates/yardlog/tests/connected/batch.rs"
+        name: "each_string_of_a_loft_block_s_report_is_cleaned_at_any_depth_and_no_name_of_a_member"
+        body: 5e5b0fd50974f98a4e9359331406fd3ac3a113f2992fd65f447680dd6ffebd9c
+      - file: "crates/yardlog/tests/connected/session_records.rs"
+        name: "the_session_s_id_beside_a_version_stays_even_where_it_looks_like_a_path"
+        body: c2ce7f18e59bbaa41136dc1f3d0b79e298161bf7375a49a636b08b6281db13ba
+  - node: 01a2a2b7-9c6f-7413-b407-b441a7fd5b1a
+    reviewed: 1c5427a9006bdcc5ab88709565c3bae99cd5d08270768c16077faa47362f418e
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/cleaning.rs"
+        name: "yard_log_s_file_keeps_the_path_as_written_and_the_entry_holds_it_cleaned"
+        body: 57b677d2915f9c749e4a3ed45ab5b03c05fa16bfb3a6f37ccf50ad37b0b56ae8
+  - node: 01a2a2b7-9c6f-7413-b407-b443ac5b5fd5
+    reviewed: 36e9186ae23354dba6feb62e1492ad5ba8b9648f8dd1eea750dcf3b0bcc6713e
+    tests:
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "the_name_under_users_home_and_var_home_becomes_user"
+        body: a0e5cd1de9ec86cc106f1305c74d3c27e9b5fb1f2981a9aac65fafeef60367c5
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "the_name_is_in_no_text_whose_path_is_a_home_directory_s"
+        body: b612ecbe65886720a61c5d04d2b3fe8e4c9d125a24be1fbe47c69fc2cecc8836
+  - node: 01a2a2b7-9c6f-7413-b407-b4446cac6ca5
+    reviewed: 7f485aa1dc0e6b919d68606132566c4f425bf93a34674345fccbe9f37c9c9f70
+    tests:
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "the_name_under_users_on_a_windows_drive_becomes_user"
+        body: 174c103aa8bf669154ee6afd9addc039742d6935350ff61cf7e3b871e6b173dd
+  - node: 01a2a2b7-9c6f-7413-b407-b445517ee58a
+    reviewed: 913b528c31723be6218dc64a35e13d3166180bb3ef7fce901e55a89cdf016351
+    tests:
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "the_name_under_a_drive_s_folder_becomes_user"
+        body: 59af7d72fe0e5b79480197c54f9afac10d2c31c4f646c82b59c4fc2b1543398a
+  - node: 01a2a2b7-9c6f-7413-b407-b4465cdd88ff
+    reviewed: 24369bce3bb3911881f68e2604810b796684eb7335fa3fb6c170af7879ac9c8d
+    tests:
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "a_folder_s_name_made_from_a_whole_path_keeps_its_start_alone"
+        body: 1f49b9bdd923c8836e3663555b67583afa2f9e186939a668624ada30688f93b3
+  - node: 01a2a2b7-9c6f-7413-b407-b4475d9fb2b7
+    reviewed: 12412941ae6136805e1059707ba27ec31beeba83bb1ee50970388d1c7e92b442
+    tests:
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "a_path_whose_separators_are_percent_encoded_is_cleaned_as_the_path_it_stands_for"
+        body: 9b6e1b8ad702e6a1d27351de67b524772c1dad3b4fbc92f86d62bdde045939b6
+  - node: 01a2a2b7-9c6f-7413-b407-b448165bf581
+    reviewed: 0747df1a00dce4105cabee8189d23c5c623bf4015f41bb63a7f9db34013675bb
+    tests:
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "in_an_address_of_another_scheme_than_http_the_path_starts_after_the_host"
+        body: db4ce4fcdccbe8429324a22c98a00cf355c6cef6441594d70b6101d524009bcd
+  - node: 01a2a30b-cc14-7697-b763-0f736e88a8be
+    reviewed: ce8d6a4ea997bcb3e90b742a0b22e03f9135d27048a5efa0e231f6ee9a82e147
+    tests:
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "a_path_starts_after_a_line_break_or_a_tab_written_out"
+        body: e16c6d49cf7f02c04d47fee29b656bb816af4a6309754947518869c2bc419793
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "a_drive_s_path_ends_at_a_line_break_written_out_before_the_next_path"
+        body: 53773798e93fb4de3048d6d3461cfdb9dc9b01f19650380517a087121cdd2c0a
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "an_address_starts_after_a_line_break_written_out_with_its_own_scheme"
+        body: 155e644290f49e77393e77c7e7e7c819c5a215d788efd0c6eed7bff17d9aba04
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "a_folder_whose_name_starts_as_a_line_break_or_a_tab_is_written_out_is_read_as_a_folder"
+        body: 7b03c0319280fa280f21daa8fd4ede8f20373f523f4ac82760f7975a75104d13
+  - node: 01a2a2b7-9c6f-7413-b407-b449ac009ad6
+    reviewed: 4fb482623fd76f6fbcea333a5fdac852fbb37b57d43ff6252d40648a2df5221a
+    tests:
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "what_follows_the_name_in_a_path_stays_as_it_is"
+        body: 11abc6c90cc8d3f852698dee9fbef6f2373f61689ac2160b6bd4584b6fcf3c08
+  - node: 01a2a2b7-9c6f-7413-b407-b44a82003072
+    reviewed: 13de95430c504268e2f1dae9e3868adc30074697904d53ec3b50019bc894694e
+    tests:
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "a_name_is_its_letters_digits_and_marks_without_the_full_stop_that_closes_it"
+        body: 7364f7f8c03b701cfd057bc7d95503cebe609d43b42a32c8a9705e0c733d91db
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "a_name_goes_whole_where_its_letters_are_written_with_marks_in_any_script"
+        body: 71ef4bc631dca3759be2c1af3c02741ae8c6618eb004d0eebde03c78bb08cd75
+  - node: 01a2a2b7-9c6f-7413-b407-b44b4d00ef75
+    reviewed: 39a163e738acf01f99499f5b3590f3ade2d17604b4569a211ce4daf6dd352bc9
+    tests:
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "a_name_on_a_windows_drive_holds_spaces_where_a_separator_follows"
+        body: 0dcc69fa3fb2f5ba8a45a730ccda1a51fd9b21b64b8325886ecac2aa300a8af1
+  - node: 01a2a2b7-9c6f-7413-b407-b44d06efc205
+    reviewed: 5d3e702c721df5af3be224e547d17829145b9f2821ad604de6ea023cc6cf46d6
+    tests:
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "no_path_starts_at_a_separator_that_goes_on_what_stands_before_it"
+        body: 5170941eddb20d0d2268d537f40bd3791b3c6c5e50cc4a4e6090d70a32e227d0
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "no_path_starts_at_a_separator_that_follows_a_letter_written_with_a_mark"
+        body: d0c66ac30ddd3f58fd742651216d67b62edc45b56bfcb5278485f4139b53b4b8
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "a_path_starts_after_a_mark_that_stands_on_no_letter_as_after_an_emoji"
+        body: eef13f9a775ef7af51ceb26b1a3a335de6cb6ffe4959cc7202b5dc3822fc391d
+  - node: 01a2a2c0-4255-707a-b2d8-3a2a1bd55259
+    reviewed: 113ddd5a671e7d07ab2b77636498e411781ef8a19d3eadbeab5c1ab98ac61644
+    tests:
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "no_path_starts_at_a_drive_s_letter_that_follows_a_letter_or_a_digit"
+        body: 57fc5ccaa3bd72ff1c37ef3efe7cd0b32ef68bee7a70af7e65b8ad299c42ba14
+  - node: 01a2a2b7-9c6f-7413-b407-b44e9c45d777
+    reviewed: bbc340b34591843962da43abaf59b31188d273be19fceaa95244fd703bf5af4a
+    tests:
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "the_path_of_an_http_or_https_address_stays_as_it_is"
+        body: 3add046b510c3dd7164e7563015f54c0731d5bcb241e8a5290530fcf5629d387
+  - node: 01a2a2b7-9c6f-7413-b407-b44fa0fff87f
+    reviewed: 0f7569f44cf314688e2b4dae0f738f4d6c76dddc1cee901b6337e00333355644
+    tests:
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "users_and_home_without_a_name_after_them_stay_as_they_are"
+        body: bf692a78d0a3cecd800efa0477eed1f0800d9ead4bd147a35ccd60540cd53dca
+  - node: 01a2a2b7-9c6f-7413-b407-b4510da9983f
+    reviewed: 56279f01d7db7516856f7e5d2b9481c72ef2d9e3523c1621a26740bcd57f1bb4
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/cleaning.rs"
+        name: "a_version_put_under_one_account_gives_the_record_that_another_account_builds"
+        body: facef6f97e4fe5013273adc5ada5056b74935fc37d61678852778c49aab10a83
+  - node: 01a2a2b7-9c6f-7413-b407-b452ad357107
+    reviewed: f938440f0623d6b258f4ea016935336d5997ac9ae0d35bbfaadfb5ebd983e37b
+    tests:
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "cleaning_a_cleaned_text_changes_nothing_whatever_stands_around_the_path"
+        body: 9ac75dc935840b6ec77ce1d1e8d2a4e42e76bef871ef6505956e453b603dae1e
   - node: 01a1d600-053c-73ed-b18e-e5a0c1114446
     reviewed: 9053d55a1c2bb4d36c39e44ae7192c5f2555f7b328a282a3c8fa0547644c5b8c
     tests:

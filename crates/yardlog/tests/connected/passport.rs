@@ -137,3 +137,25 @@ fn the_record_holds_no_act_no_person_no_path_and_no_branch_outside_contents() {
         assert!(!outside.contains(absent), "{absent} in {outside}");
     }
 }
+
+#[test]
+fn the_texts_of_the_passport_are_cleaned_in_its_record() {
+    let mut log = opened();
+    log.root.title = "Move /Users/ada/shelf".to_owned();
+    log.root.branch = "/home/ada".to_owned();
+    log.root.base = r"C:\Users\ada".to_owned();
+    let (_, record) = record_of(&log);
+    let contents = &record["version"]["contents"];
+    assert_eq!(contents["title"], "Move /Users/user/shelf");
+    assert_eq!(contents["branch"], "/home/user");
+    assert_eq!(contents["base"], r"C:\Users\user");
+}
+
+#[test]
+fn passports_that_differ_in_an_account_s_name_alone_are_not_equal() {
+    let mut log = opened();
+    log.root.title = "/Users/ada".to_owned();
+    let before = passport(&log.root);
+    log.root.title = "/Users/grace".to_owned();
+    assert_ne!(passport(&log.root), before);
+}

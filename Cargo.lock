@@ -1750,6 +1750,7 @@ dependencies = [
  "pulldown-cmark",
  "serde_json",
  "thiserror 2.0.21",
+ "unicode-properties",
 ]
 
 [[package]]

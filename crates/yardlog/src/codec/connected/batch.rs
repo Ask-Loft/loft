@@ -3,18 +3,26 @@
 //! as the YAML and in the same order, so the file and the batch cannot drift apart; beside it,
 //! not inside it, go the keys that place it and its block's kind and id. A `loft` block's report,
 //! which the file holds as JSON text, goes as the JSON it holds. A version of a session's
-//! activity file or totals file goes as the JSON form of the file as it stands, beside the keys of
-//! its Yard Log, its session and the file's kind; a version of the branch's position, `git.yaml`,
+//! activity file or totals file goes as the JSON form of the file, beside the keys of its Yard
+//! Log, its session and the file's kind; a version of the branch's position, `git.yaml`,
 //! likewise, beside the key of its Yard Log; and a version of Yard Log's passport, seven fields of
 //! its root, beside the key of its Yard Log.
+//!
+//! A record differs from what Yard Log's files hold in two things, so that every copy of Yard Log
+//! gives the same contents of a version: it leaves out the mark `arrived`, which tells of the copy
+//! and not of the version, and each string among its values goes as [`clean`] gives it, without
+//! the names of accounts in home directories' paths. The names of members, the keys and the ids
+//! beside a version go as they are.
 //!
 //! The records are written as JSON text rather than as `serde_json` values, whose objects keep
 //! no order of their members.
 
+use std::borrow::Cow;
 use std::fmt::Write as _;
 
 use loft_common::yaml::{Out, Scalar, Style, Value};
 
+use super::cleaning::clean;
 use crate::actor::act::Act;
 use crate::codec::write_version;
 use crate::log::{Block, Root, Version};
@@ -49,12 +57,17 @@ pub fn record(yard_log: YardLogKey, stage: StageKey, block: &Block, version: &Ve
     let Out::Mapping(fields) = write_version(version) else {
         unreachable!("a version is written as a mapping of fields")
     };
-    let members = fields.iter().map(|(name, value)| (*name, value));
+    let members = fields
+        .iter()
+        .filter(|(name, _)| *name != "arrived")
+        .map(|(name, value)| (*name, value));
     separated(&mut text, ('{', '}'), members, |text, (name, value)| {
         member(text, name);
         match (&version.body, name) {
             (Body::Loft(loft), "report") => {
-                text.push_str(&serde_json::Value::from(&loft.report).to_string());
+                let mut report = serde_json::Value::from(&loft.report);
+                clean_strings(&mut report);
+                text.push_str(&report.to_string());
             }
             _ => json(value, text),
         }
@@ -89,12 +102,15 @@ pub fn git_record(yard_log: YardLogKey, key: VersionKey, file: &[u8]) -> Option<
     file_record("git", &[("yardLog", yard_log.to_string())], key, file)
 }
 
-/// Yard Log's passport as JSON text: of `root`, its branch, base branch and title, the times of
+/// Yard Log's passport, as its root holds it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Passport(Out);
+
+/// Yard Log's passport: of `root`, its branch, base branch and title, the times of
 /// the Acts that opened and closed it, its parent and the keys of the Yard Logs merged into it,
-/// in that order, with `null` for a close or a parent it does not hold. Two roots whose passports
-/// are equal give the same text.
+/// in that order, with `null` for a close or a parent it does not hold.
 #[must_use]
-pub fn passport(root: &Root) -> String {
+pub fn passport(root: &Root) -> Passport {
     let time = |act: &Act| Out::Token(act.at.to_string());
     let parent = root.parent.map_or(Out::Null, |parent| {
         Out::Mapping(vec![
@@ -103,7 +119,7 @@ pub fn passport(root: &Root) -> String {
         ])
     });
     let merged = root.merged.iter().map(|key| Out::Token(key.to_string()));
-    let fields = Out::Mapping(vec![
+    Passport(Out::Mapping(vec![
         ("branch", Out::Text(root.branch.clone())),
         ("base", Out::Text(root.base.clone())),
         ("title", Out::Text(root.title.clone())),
@@ -111,17 +127,16 @@ pub fn passport(root: &Root) -> String {
         ("closed", root.closed.as_ref().map_or(Out::Null, time)),
         ("parent", parent),
         ("merged", Out::Sequence(merged.collect())),
-    ]);
-    let mut text = String::new();
-    json(&fields, &mut text);
-    text
+    ]))
 }
 
-/// The record of the version `key` of `passport`, the passport of the Yard Log `yard_log` as
-/// [`passport`] writes it, as JSON text.
+/// The record of the version `key` of `passport`, the passport of the Yard Log `yard_log`, as
+/// JSON text.
 #[must_use]
-pub fn root_record(yard_log: YardLogKey, key: VersionKey, passport: &str) -> String {
-    envelope("root", &[("yardLog", yard_log.to_string())], key, passport)
+pub fn root_record(yard_log: YardLogKey, key: VersionKey, passport: &Passport) -> String {
+    let mut contents = String::new();
+    json(&passport.0, &mut contents);
+    envelope("root", &[("yardLog", yard_log.to_string())], key, &contents)
 }
 
 /// The record of the kind `record` of the version `key` of a file whose bytes are `file`, beside
@@ -168,7 +183,7 @@ fn read_json(value: &Value, text: &mut String) {
             style: Style::Plain,
             text: value,
         }) => plain(value, text),
-        Value::Scalar(scalar) => text.push_str(&string(&scalar.text)),
+        Value::Scalar(scalar) => text.push_str(&cleaned(&scalar.text)),
         Value::Empty => text.push_str("null"),
     }
 }
@@ -203,7 +218,7 @@ fn json(value: &Out, text: &mut String) {
         Out::Sequence(items) => separated(text, ('[', ']'), items.iter(), |text, item| {
             json(item, text);
         }),
-        Out::Token(value) | Out::Text(value) => text.push_str(&string(value)),
+        Out::Token(value) | Out::Text(value) => text.push_str(&cleaned(value)),
         Out::Integer(value) => {
             let _ = write!(text, "{value}");
         }
@@ -223,7 +238,7 @@ fn plain(value: &str, text: &mut String) {
         ) => {
             text.push_str(&scalar.to_string());
         }
-        _ => text.push_str(&string(value)),
+        _ => text.push_str(&cleaned(value)),
     }
 }
 
@@ -260,4 +275,23 @@ fn member(text: &mut String, name: &str) {
 /// `value` as a JSON string.
 fn string(value: &str) -> String {
     serde_json::to_string(value).expect("a string always writes as JSON")
+}
+
+/// `value`, a string among a record's values, cleaned, as a JSON string.
+fn cleaned(value: &str) -> String {
+    string(&clean(value))
+}
+
+/// Cleans each string of `value`, at any depth, and no name of a member.
+fn clean_strings(value: &mut serde_json::Value) {
+    match value {
+        serde_json::Value::String(text) => {
+            if let Cow::Owned(cleaned) = clean(text) {
+                *text = cleaned;
+            }
+        }
+        serde_json::Value::Array(items) => items.iter_mut().for_each(clean_strings),
+        serde_json::Value::Object(members) => members.values_mut().for_each(clean_strings),
+        serde_json::Value::Null | serde_json::Value::Bool(_) | serde_json::Value::Number(_) => {}
+    }
 }
