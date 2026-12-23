@@ -322,6 +322,24 @@ test('an earlier version the agent withdrew before the person decided it says so
 /** The words of `part` as a reader hears them, each run of spaces as one. @param {Element} part */
 const heard = (part) => part.textContent.replace(/\s+/g, ' ').trim();
 
+test('a person who acted is the same badge on a gate, in a document, on a decision, on a cycle and on the plan, and plain words in a tip', () => {
+  const made = delivered();
+  made.assembly.gates = [{ id: 'intent-agreed', station: 'order', state: 'passed', passed: { act: made.blocks.intent.outcome.act } }];
+  const [specify, build] = [view(made, 'specify', 'c2').shown, view(made, 'build', 'c5').shown];
+  const places = [
+    specify.querySelector('.gate-who .actor'),
+    specify.querySelector('.document-head > .actor'),
+    specify.querySelector('.settled-by .actor'),
+    specify.querySelector('.cycle-event > .actor'),
+    build.querySelector('.plan-item .actor'),
+  ];
+  for (const badge of places) assert.equal(badge?.outerHTML, places[0].outerHTML);
+  assert.ok(places[0].matches('.actor--person'));
+  const tips = [...specify.querySelectorAll('.head-tip')];
+  assert.ok(tips.some((tip) => /^Started by \S/.test(tip.textContent)));
+  assert.ok(tips.every((tip) => !tip.querySelector('.actor')));
+});
+
 test('how a cycle started and ended is told by icons, each giving its words while pointed at and to a reader', () => {
   const made = delivered();
   /** @param {string} station @param {string} cycle */
@@ -471,6 +489,7 @@ test('each commit of a cycle shows its hash, subject, author, time and the lines
   assert.equal(commit.querySelector('code').getAttribute('title'), '5555555555eeeeee');
   assert.equal(commit.querySelector('.subject').textContent, 'Store the shelf');
   assert.match(commit.textContent, / by Ada Reader /);
+  assert.equal(commit.querySelector('.actor--person > .who').textContent, 'Ada Reader');
   assert.equal(commit.querySelector('time').getAttribute('datetime'), T('12:20'));
   assert.equal(commit.querySelector('ins').textContent, '+52');
   assert.equal(commit.querySelector('del').textContent, '−3');
@@ -864,12 +883,50 @@ test('each task shows its state, the agent that worked on it, the spec nodes it 
     [false, 'Sync shelves'],
   ]);
   assert.equal(rows[0].querySelector('.row-meta').textContent, '15 min', 'how long it was worked on');
-  assert.equal(rows[0].querySelector('.task-agent').textContent, 'main agent');
-  assert.equal(rows[0].querySelector('.task-agent').title, 'claude-code / s1 / main', 'its whole identity on hover');
+  assert.equal(rows[0].querySelector('.task-agent .who').textContent, 'main agent');
+  assert.equal(rows[0].querySelector('.task-agent').title, 'Agent: claude-code / s1 / main', 'its whole identity on hover');
   assert.deepEqual([...rows[0].querySelectorAll('.task-nodes > li > .node-link')].map((node) => node.textContent.trim()), ['F-9 Keep a shelf', 'ACCriterion, no label yet An import keeps empty shelves.']);
-  assert.equal(rows[0].querySelector('.task-commit').textContent, 'commit 1111111111');
-  assert.equal(rows[0].querySelector('.task-tokens').textContent, '1.2k input, 5.0k cache read, 400 cache write, 600 output');
+  assert.equal(rows[0].querySelector('.task-commit code').textContent, '1111111111');
+  assert.match(rows[0].querySelector('.task-commit').title, /^Commit: 1111111111/);
+  assert.match(rows[0].querySelector('.task-tokens').textContent, /^Tokens 7\.2k/);
   assert.ok(!view(made, 'build', 'c5').shown.querySelector('.station-column article[data-kind="task"]'), 'each task is drawn once, in the list');
+});
+
+test('an opened task gives what it does, the nodes it serves, its facts and its steps each as a part of its own', () => {
+  const made = delivered();
+  const body = taskRows(made)[0].querySelector('.task-body');
+  assert.deepEqual([...body.children].map((part) => part.classList[0]), ['task-about', 'task-facts']);
+  const serves = body.querySelector('.task-about > .task-serves');
+  assert.equal(serves.previousElementSibling, body.querySelector('.task-detail'));
+  assert.deepEqual([...serves.querySelectorAll('.strip-head > span')].map((part) => part.textContent), ['Serves', '2 nodes']);
+  made.log.taskSteps = [{ task: made.blocks.store.key, tokens: { input: 1 }, total: 1, seconds: 60, requests: 1, work: [], steps: [{ kind: 'study', host: 'claude-code', session: 's1', started: T('12:05'), ended: T('12:06'), tools: [], programs: [], tokens: { input: 1 }, total: 1, seconds: 60, requests: 1 }] }];
+  const last = taskRows(made)[0].querySelector('.task-body').lastElementChild;
+  assert.ok(last.matches('.task-took'));
+  assert.equal(last.querySelector('.strip-label').textContent, 'Steps');
+  assert.ok(last.querySelector('.task-steps'));
+  assert.match(css, /\.task-body \{ grid-template-columns: minmax\(0, 1fr\) 176px;/);
+  assert.match(css, /\.task-took \{ grid-column: 1 \/ -1;/);
+  assert.match(css, /@media \(max-width: 860px\) \{\n  \.task-body \{ grid-template-columns: minmax\(0, 1fr\);[^}]*\}\n  \.task-facts \{ order: -1;/);
+});
+
+test('each fact of a task stands on a line of its own after an icon, and gives its name while pointed at and to a reader', () => {
+  const made = delivered();
+  const facts = [...taskRows(made)[0].querySelectorAll('.task-facts > li')];
+  assert.deepEqual(facts.map((fact) => [fact.querySelector('.icon').getAttribute('class').split('--')[1], fact.querySelector('.sr-only').textContent.trim()]), [
+    ['agent', 'Agent'], ['start', 'Started'], ['shipped', 'Ended'], ['commit', 'Commit'], ['tokens', 'Tokens'],
+  ]);
+  for (const fact of facts) assert.ok(fact.title.startsWith(fact.querySelector('.sr-only').textContent.trim()), fact.title);
+  const { executions } = made.blocks.store;
+  assert.deepEqual(facts.slice(1, 3).map((fact) => fact.querySelector('time').getAttribute('datetime')), [executions[0].started, executions.at(-1).ended]);
+  const active = [...taskRows(made)[1].querySelectorAll('.task-facts > li')].map((fact) => fact.classList[1]);
+  assert.ok(!active.includes('task-ended') && !active.includes('task-commit'), 'nothing of an end not reached');
+});
+
+test('the tokens of a task are one number, and give each of the four counts while pointed at and to a reader', () => {
+  const tokens = taskRows(delivered())[0].querySelector('.task-tokens');
+  const words = '1.2k input, 5.0k cache read, 400 cache write, 600 output';
+  assert.equal(tokens.title, `Tokens: ${words}`);
+  assert.equal(tokens.textContent, `Tokens 7.2k: ${words}`);
 });
 
 test('a task is folded to its title unless it is active', () => {
@@ -886,28 +943,29 @@ test('the agent that worked on a task is its assignee, or where it has none the 
   const made = delivered();
   const { importing } = made.blocks;
   const agent = () => taskRows(made)[1].querySelector('.task-agent');
+  const name = () => agent().querySelector('.who').textContent;
   importing.version.body.state = 'done';
   importing.executions = [{ started: T('12:10'), ended: T('12:12'), by: MAIN }, { started: T('12:21'), ended: T('12:25'), by: EXPLORE }];
-  assert.equal(agent().textContent, 'Explore a1', 'the last that made it active, though the main agent wrote its last version');
-  assert.equal(agent().title, 'claude-code / s1 / a1 (Explore)');
+  assert.equal(name(), 'Explore a1', 'the last that made it active, though the main agent wrote its last version');
+  assert.equal(agent().title, 'Agent: claude-code / s1 / a1 (Explore)');
   importing.version.body.assignee = MAIN;
-  assert.equal(agent().textContent, 'main agent');
+  assert.equal(name(), 'main agent');
   delete importing.version.body.assignee;
   importing.executions = [];
-  assert.equal(agent().textContent, 'main agent', 'a task done that was never active is the work of the agent that says so');
+  assert.equal(name(), 'main agent', 'a task done that was never active is the work of the agent that says so');
 });
 
 test('a task with no assignee that no agent has started says that no agent works on it yet', () => {
   const made = delivered();
   made.blocks.importing.executions = [];
   const agent = taskRows(made)[1].querySelector('.task-agent');
-  assert.equal(agent.textContent, 'no agent yet');
-  assert.ok(!agent.title);
+  assert.equal(agent.textContent, 'Agent no agent yet');
+  assert.equal(agent.title, 'Agent');
 });
 
 test('a task that ended with no counted request says that no tokens were counted, and one that has not that none were counted yet', () => {
   const made = delivered();
-  const tokens = () => taskRows(made)[1].querySelector('.task-tokens').textContent;
+  const tokens = () => taskRows(made)[1].querySelector('.task-tokens').textContent.replace('Tokens ', '');
   for (const [state, words] of [['open', 'no tokens counted yet'], ['active', 'no tokens counted yet'], ['done', 'no tokens counted'], ['dropped', 'no tokens counted']]) {
     made.blocks.importing.version.body.state = state;
     assert.equal(tokens(), words, state);

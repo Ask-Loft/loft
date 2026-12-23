@@ -37,6 +37,9 @@ export function countWords(sums) {
   return sums ? countLines(sums).join(', ') : 'no tokens counted yet';
 }
 
+/** The sum of the four counts of `sums`, as the page shows an amount. @param {Counts} sums */
+export const totalOf = (sums) => amount(COUNTS.reduce((all, [key]) => all + (sums[key] ?? 0), 0));
+
 /**
  * A part that gives `lines` beneath it while the person points at it or it has the focus, and
  * gives them to a reader as its description: a button where a press of it does something.
@@ -95,7 +98,7 @@ export function figuresOf(scope, figures, sums, onCosts) {
       ? telling(
           `${scope}-tokens`,
           ['Tokens', ...countLines(sums)],
-          [icon('tokens'), h('span', { class: 'sr-only' }, 'Tokens '), h('span', { class: 'figure' }, amount(COUNTS.reduce((all, [key]) => all + (sums[key] ?? 0), 0)))],
+          [icon('tokens'), h('span', { class: 'sr-only' }, 'Tokens '), h('span', { class: 'figure' }, totalOf(sums))],
           onCosts,
         )
       : null,

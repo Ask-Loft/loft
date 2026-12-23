@@ -3,19 +3,19 @@
 // how many of the plan's are done, the plan its first row once decided; and the runs of its
 // checks. A row of the list shows its state by an icon, its title, folded to it unless an agent is
 // at work on it, and at its right how long it took, when it started or that it waits on the
-// person. Opened, a task shows what it does, the spec nodes it serves by their labels, each
-// leading to its row of the spec diff, the agent that worked on it, the commit that completed it,
-// the tokens it took with the steps they went to and, paused by a question, the question it waits
-// on; dropped, why.
+// person. Opened, a task shows what it does, dropped, why, and paused by a question, the question it
+// waits on, then the spec nodes it serves by their labels, each leading to its row of the spec
+// diff; beside them its facts, the agent that worked on it, when it started and ended, the commit
+// that completed it and the tokens it took; and beneath both the steps those tokens went to.
 
 import { h, markdown } from '../../dom.js';
-import { assignee, length, ms, when, worker } from '../../format.js';
+import { assignee, count, length, ms, when, worker } from '../../format.js';
 import { actor } from '../../agents.js';
 import * as kept from '../../drawing/kept.js';
 import { gatedBlock, nodesOf, runsAtBuild, sentOf, standingOf, tasksOf, waitedOn } from '../records.js';
 import { dropReason } from '../../activity/blocks.js';
 import { icon } from '../../drawing/icons.js';
-import { countWords } from '../head/figures.js';
+import { countWords, totalOf } from '../head/figures.js';
 import { decisionBar } from '../../activity/decision-bar.js';
 import { TASK_ICONS } from './criteria.js';
 import { taskSteps, tokensOf } from './steps.js';
@@ -61,6 +61,25 @@ const UNCOUNTED = 'No request was counted of the agent that made this task activ
 const ended = (task) => ['done', 'dropped'].includes(task.version.body.state);
 
 /**
+ * A fact of a task on a line of its own: its icon and `value`, giving `name` and `more` while the
+ * person points at it, and to a reader.
+ * @param {string} part
+ * @param {import('../../drawing/icons.js').IconName | null} mark none where the value holds its own
+ * @param {string} name
+ * @param {any} value
+ * @param {string} [more]
+ */
+function fact(part, mark, name, value, more) {
+  return h(
+    'li',
+    { class: ['task-fact', part], title: more ? `${name}: ${more}` : name },
+    mark ? icon(mark) : null,
+    h('span', { class: 'sr-only' }, `${name} `),
+    value,
+  );
+}
+
+/**
  * The tokens a task took, as the page server summed them; of one that ended with none counted,
  * that none were, since none will be.
  * @param {any} log
@@ -68,7 +87,8 @@ const ended = (task) => ['done', 'dropped'].includes(task.version.body.state);
  */
 function taskTokens(log, task) {
   const sums = tokensOf(log, task.key);
-  return !sums && ended(task) ? h('span', { class: 'task-tokens', title: UNCOUNTED }, 'no tokens counted') : h('span', { class: 'task-tokens' }, countWords(sums));
+  if (sums) return fact('task-tokens', 'tokens', 'Tokens', [totalOf(sums), h('span', { class: 'sr-only' }, `: ${countWords(sums)}`)], countWords(sums));
+  return ended(task) ? fact('task-tokens', 'tokens', 'Tokens', 'no tokens counted', UNCOUNTED) : fact('task-tokens', 'tokens', 'Tokens', countWords(undefined));
 }
 
 /**
@@ -79,7 +99,29 @@ function taskTokens(log, task) {
 function taskAgent(task) {
   const { body, act } = task.version;
   const by = body.assignee ?? task.executions?.at(-1)?.by ?? (body.state === 'done' ? act.by : undefined);
-  return by ? h('span', { class: 'task-agent', title: assignee(by) }, actor(by, worker(by))) : h('span', { class: 'task-agent' }, 'no agent yet');
+  return by ? fact('task-agent', null, 'Agent', actor(by, worker(by)), assignee(by)) : fact('task-agent', 'agent', 'Agent', 'no agent yet');
+}
+
+/**
+ * The facts of a task, each on a line of its own: its agent, when its work started and ended, the
+ * commit that completed it and its tokens.
+ * @param {any} log
+ * @param {any} task
+ */
+function taskFacts(log, task) {
+  const { commit } = task.version.body;
+  const started = task.executions?.[0]?.started ?? task.times?.started;
+  const done = ended(task) ? task.times?.ended ?? task.executions?.at(-1)?.ended : null;
+  const time = (/** @type {string} */ at) => h('time', { datetime: at }, when(at));
+  return h(
+    'ul',
+    { class: 'task-facts', 'aria-label': 'Facts' },
+    taskAgent(task),
+    started ? fact('task-started', 'start', 'Started', time(started)) : null,
+    done ? fact('task-ended', 'shipped', 'Ended', time(done)) : null,
+    commit ? fact('task-commit', 'commit', 'Commit', h('code', {}, String(commit).slice(0, 10)), commit) : null,
+    taskTokens(log, task),
+  );
 }
 
 /**
@@ -125,12 +167,44 @@ function servedNodes(task, nodes, links) {
   const unknown = keys.filter((key) => !nodes.has(key));
   if (!keys.length) return null;
   return h(
-    'ul',
-    { class: 'task-nodes' },
-    known.map((key) => h('li', {}, links.node(nodes.get(key)), links.under(key, `${task.key}/serves/${key}`))),
-    unknown.length
-      ? h('li', { class: 'is-unknown', title: unknown.join('\n') }, `${unknown.length} ${unknown.length === 1 ? 'node' : 'nodes'} the tree's specification does not hold`)
-      : null,
+    'section',
+    { class: 'task-part task-serves' },
+    stripHead('Serves', count(keys.length, 'node')),
+    h(
+      'ul',
+      { class: 'task-nodes', 'aria-label': 'Serves' },
+      known.map((key) => h('li', {}, links.node(nodes.get(key)), links.under(key, `${task.key}/serves/${key}`))),
+      unknown.length
+        ? h('li', { class: 'is-unknown', title: unknown.join('\n') }, `${unknown.length} ${unknown.length === 1 ? 'node' : 'nodes'} the tree's specification does not hold`)
+        : null,
+    ),
+  );
+}
+
+/**
+ * What a task opens to, each a part of its own: what it does with the nodes it serves, its facts
+ * beside them, and its steps beneath both.
+ * @param {any} log
+ * @param {any} task
+ * @param {{ nodes: Map<string, any>, links: Links }} spec
+ * @param {any} waitsOn the question it waits on, where one does
+ */
+function taskBody(log, task, { nodes, links }, waitsOn) {
+  const body = task.version.body;
+  const steps = taskSteps(log, task.key, { name: 'steps', open: true });
+  return h(
+    'div',
+    { class: 'row-body task-body', parts: true },
+    h(
+      'div',
+      { class: 'task-about', parts: true },
+      dropReason(body),
+      links.words(markdown(body.detailHtml, body.detail, 'task-detail')),
+      waitsOn ? h('p', { class: 'task-waits' }, 'Waits on the question ', h('strong', {}, waitsOn.version.body.header ?? waitsOn.version.body.prompt)) : null,
+      servedNodes(task, nodes, links),
+    ),
+    taskFacts(log, task),
+    steps ? h('div', { class: 'task-part task-took', parts: true }, stripHead('Steps', ''), steps) : null,
   );
 }
 
@@ -142,7 +216,7 @@ function servedNodes(task, nodes, links) {
  * @param {{ nodes: Map<string, any>, links: Links }} spec
  * @param {any} waitsOn the question it waits on, where one does
  */
-function taskItem(log, task, { nodes, links }, waitsOn) {
+function taskItem(log, task, spec, waitsOn) {
   const body = task.version.body;
   return h(
     'li',
@@ -152,22 +226,7 @@ function taskItem(log, task, { nodes, links }, waitsOn) {
       { path: `${task.key}/row`, open: body.state === 'active', yields: true },
       { class: 'row-fold', parts: true },
       h('summary', {}, h('span', { class: 'row-title' }, body.title), taskMeta(task, waitsOn)),
-      h(
-        'div',
-        { class: 'row-body', parts: true },
-        dropReason(body),
-        links.words(markdown(body.detailHtml, body.detail, 'task-detail')),
-        waitsOn ? h('p', { class: 'task-waits' }, 'Waits on the question ', h('strong', {}, waitsOn.version.body.header ?? waitsOn.version.body.prompt)) : null,
-        servedNodes(task, nodes, links),
-        h(
-          'p',
-          { class: 'task-facts' },
-          taskAgent(task),
-          body.commit ? h('span', { class: 'task-commit', title: body.commit }, 'commit ', h('code', {}, String(body.commit).slice(0, 10))) : null,
-          taskTokens(log, task),
-        ),
-        taskSteps(log, task.key, { name: 'steps', open: true }),
-      ),
+      taskBody(log, task, spec, waitsOn),
     ),
   );
 }
