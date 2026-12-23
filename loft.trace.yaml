@@ -37263,6 +37263,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/flag.rs"
         name: "a_view_recorded_after_a_waiting_approval_leaves_the_measure_and_flag_of_the_view_it_follows"
         body: ab80bff87aaa33d5f3f2b8d0f342999d8ca7b954d328fa0830b75206c25070c5
+      - file: "crates/loft-cli/tests/yard/assembly/specify/flag.rs"
+        name: "a_waiting_spec_diff_is_the_view_it_measures_though_a_later_view_changes_its_nodes"
+        body: f717a538ec1f1a9d3d4f9b13b6a2c51e4569df0bdf9336e4cbebb65ab7f5dc21
   - node: 01a2a224-f1a9-733f-b5f4-5be122bec5f6
     reviewed: dc36224cefae922dcaf8d5d7b17fef5004e6404499e88b8905f82a3e80df9fd9
     tests:

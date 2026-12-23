@@ -137,25 +137,28 @@ pub fn answer_names(log: &YardLog) -> BTreeSet<Key> {
     .collect()
 }
 
-/// The report of the `spec-change` view the spec diff is measured from, with the version of the
-/// spec diff's `approval`, `sent` as [`sent`] gives it, where it follows that view: the view that
-/// approval follows while it waits on the person, though a later view was recorded since; else
-/// the view `view`, which recorded `report`.
-pub(super) fn measured<'a>(
-    log: &'a YardLog,
+/// The version of the spec diff's `approval`, `sent` as [`sent`] gives it, where it follows the
+/// `spec-change` view `view`.
+pub(super) fn following<'a>(
+    log: &YardLog,
     sent: Option<(&Block, &'a Version)>,
-    (view, report): (&Block, &'a Datum),
-) -> (&'a Datum, Option<&'a Version>) {
-    let followed = sent.and_then(|(block, version)| {
-        let (followed, _) = query::spec_view(log, block.key)?;
-        let waiting =
-            query::open_holder(log, block.key).is_some() && query::counted(log, block).is_none();
-        (followed.key == view.key || waiting).then_some((followed, version))
-    });
-    let Some((followed, version)) = followed else {
-        return (report, None);
-    };
-    loft(followed.current()).map_or((report, None), |loft| (&loft.report, Some(version)))
+    view: &Block,
+) -> Option<&'a Version> {
+    let (block, version) = sent?;
+    let (followed, _) = query::spec_view(log, block.key)?;
+    (followed.key == view.key).then_some(version)
+}
+
+/// The `spec-change` view the `approval` serving spec approved follows and its version, while
+/// that approval waits on the person.
+pub(super) fn waiting_view(log: &YardLog) -> Option<(&Block, &Version)> {
+    let (block, _) = sent(log)?;
+    let waiting =
+        query::open_holder(log, block.key).is_some() && query::counted(log, block).is_none();
+    let (view, _) = waiting
+        .then(|| query::spec_view(log, block.key))
+        .flatten()?;
+    Some((view, view.current()))
 }
 
 /// The `approval` that serves spec approved and its version: the one the person approved, while

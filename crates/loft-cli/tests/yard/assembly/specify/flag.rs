@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use super::SHARE;
 use super::parts::{self, main_specifying};
 use super::sub_assembly::at_once;
-use crate::common::yard::Yard;
+use crate::common::yard::{Yard, block};
 use crate::yard::assembly::{answering, approve, assembly, gate_states, specified, specifying};
 
 /// The Feature Remove a book, which neither aim of [`main_specifying`]'s intent names.
@@ -173,3 +173,26 @@ fn a_view_recorded_after_a_waiting_approval_leaves_the_measure_and_flag_of_the_v
     assert_eq!(diff["flag"], flag, "{diff}");
     assert!(diff["measure"]["parts"].is_array(), "{diff}");
 }
+
+#[test]
+fn a_waiting_spec_diff_is_the_view_it_measures_though_a_later_view_changes_its_nodes() {
+    let yard = main_sent(55, 0);
+    grown(&yard, REMOVE_A_BOOK_FILE, 0x300, 3);
+    let later = json!([{"id": "later", "kind": "loft", "stage": "specify",
+                        "view": "spec-change"}]);
+    let written = yard.write("s1", &later.to_string(), &[]);
+    assert_eq!(written["outcome"], "written", "{written}");
+    assert_ne!(spec_approved(&yard), "passed");
+    let read = yard.read("s1", &[]);
+    let followed = &block(&read, "view")["key"];
+    let diff = &read["yardLog"]["assembly"]["specDiff"];
+    let counted: u64 = (diff["counts"].as_array().unwrap().iter())
+        .filter(|count| count["kind"] == "criterion")
+        .flat_map(|count| ["added", "changed", "removed"].map(|list| count[list].as_u64()))
+        .map(Option::unwrap)
+        .sum();
+    assert_eq!(
+        (&diff["view"], &diff["measure"]["criteria"]),
+        (followed, &json!(counted)),
+        "{diff}"
+    );

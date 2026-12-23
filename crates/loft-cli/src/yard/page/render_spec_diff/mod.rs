@@ -1,11 +1,13 @@
 //! An Assembly's spec diff as a read gives it (the Feature "Specify the intent"): the
 //! `spec-change` view the person's approval of spec approved followed, or a sub-assembly's view
-//! that held its part, pinned when the gate passed, or while the gate is not passed the latest
-//! such view recorded at Specify, with its comparison with the sub-assembly's part; never the
-//! agent's account of it. With it come its counts of nodes by kind, the size it measures with the
-//! flag a measure of L or XL raises, measured beside an approval that waits on the person from the
-//! view that approval follows, and its blast radius apart from what it adds: each node of the base
-//! revision it changes or removes, and each decision it supersedes or retires.
+//! that held its part, pinned when the gate passed; while the gate is not passed, the view the
+//! approval serving it follows while that approval waits on the person, though a later view was
+//! recorded since, else the latest such view recorded at Specify, with its comparison with the
+//! sub-assembly's part; never the agent's account of it. Everything it gives is of that one view:
+//! its counts of nodes by kind, the size it measures with the flag a measure of L or XL raises, how
+//! the approval that follows it answers the intent, and its blast radius apart from what it adds:
+//! each node of the base revision it changes or removes, and each decision it supersedes or
+//! retires.
 
 mod answered;
 mod measure;
@@ -49,8 +51,8 @@ pub fn of(log: &YardLog) -> Option<Value> {
     );
     fields.insert("counts".to_owned(), counts(&lists));
     let sent = answered::sent(log);
-    let (measured, following) = answered::measured(log, sent, (block, &loft.report));
-    measure::onto(&mut fields, log, measured, following);
+    let following = answered::following(log, sent, block);
+    measure::onto(&mut fields, log, &loft.report, following);
     fields.insert("blastRadius".to_owned(), blast_radius(&lists, &report));
     if let Some(answered) = answered::of(log, sent) {
         fields.insert("answered".to_owned(), answered);
@@ -88,8 +90,9 @@ pub fn part(log: &YardLog) -> Option<Value> {
 
 /// The view of the spec diff and its version: the one pinned as spec approved passed, while the
 /// gate stands passed, by the person's approval or, for a sub-assembly, by their approval of its
-/// main's spec diff; else the latest at Specify, where a return has the person decide it again;
-/// with whether it is pinned.
+/// main's spec diff; else the one the approval serving the gate follows while it waits on the
+/// person, which they decide, though a later view was recorded since; else the latest at Specify,
+/// where a return has the person decide it again; with whether it is pinned.
 fn chosen(log: &YardLog) -> Option<(&Block, &Version, bool)> {
     let gate = GateId::parse(SPEC_APPROVED).ok()?;
     let pin = (gates::passed(log, &gate))
@@ -99,7 +102,7 @@ fn chosen(log: &YardLog) -> Option<(&Block, &Version, bool)> {
         let (block, version) = gates::pinned_view(log, pin)?;
         Some((block, version, true))
     } else {
-        let (block, version) = latest_at_specify(log)?;
+        let (block, version) = answered::waiting_view(log).or_else(|| latest_at_specify(log))?;
         Some((block, version, false))
     }
 }
