@@ -260,6 +260,9 @@ adds:
   define them: the host adaptation below names where to look, and the review the host offers by
   default where none of them reviews the change. Hold the change to each rule that bears on it,
   and use each review skill or subagent that bears on its languages and parts.
+- Record each review as a task of the `build` stage with `type: review`, assigned to the agent that
+  makes it, and `active` while it runs, so that its tokens count toward it. It names no spec node in
+  `serves`, since it reads the whole change.
 - Fix each finding of the review, with a commit, and keep it with its fix in the stage's note of
   issues, as the `yard` skill says. Record a finding you judge wrong as a decision you take alone,
   with your reason in its `consequence`.

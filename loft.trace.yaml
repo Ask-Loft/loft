@@ -55173,6 +55173,12 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_run_the_code_review_skill_where_nothing_it_found_reviews_the_change"
         body: b66297d6931f8c82d75d2391ba15765f8cb36fa9627b435159a081285167d8bb
+  - node: 01a2a441-4935-7002-aaa0-93950c1f3967
+    reviewed: 92c0a670b401d21fa099030b639490b72018ac7a018ba0fdc59d63590c43d5ab
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
+        name: "the_assembly_skill_tells_the_agent_to_record_each_review_as_a_review_task_of_the_agent_that_makes_it"
+        body: cf5cc15ecbf69c4553d9ec5bb5c87b15edd23d1397ec4ab490de21e7e2ea70e1
   - node: 01a27439-f153-762e-8648-55493ea20827
     reviewed: a4958ad10c1ee7a2e828662e0652b492af57a7ad59b016b5c9453e8dfcbee4ce
     tests:
