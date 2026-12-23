@@ -221,6 +221,14 @@ requirements:
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85c928491fda
         name: "The tasks show the number of them done out of the number in the plan."
+      - key: 01a2a2fa-701b-746b-b082-4029ad9fdaf5
+        name: "Where Build has had more than one cycle, its record lists only the tasks that stand in the cycle shown, and counts only those."
+      - key: 01a2a2fa-701b-746b-b082-402a3b3e5093
+        name: "A task stands in the cycle of Build in which its last execution began, or, where it has none, in the cycle in which it was written."
+      - key: 01a2a2fa-701b-746b-b082-402b1d70ff44
+        name: "A task whose last execution began, or that was written, while Build was not under way stands in Build's next cycle, or in its last where none followed."
+      - key: 01a2a2fa-701b-746b-b082-402c242e3e6c
+        name: "The record of a cycle of Build in which no task stands says so."
       - key: 01a23bef-c2ad-71e0-9353-cd506aafa773
         name: "Each task shows its state, the agent that worked on it, the spec nodes it serves, the commit that completed it and the tokens it took."
       - key: 01a279d0-ccee-7337-8d92-2133c5a234f0

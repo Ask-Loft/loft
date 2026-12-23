@@ -75,5 +75,7 @@ requirements:
         name: "A criterion that more than one task builds leads to one of those that serve it itself, else of those that serve its Requirement, else of those that serve its Feature: the last of them done, else the one active, else the first planned."
       - key: 01a2785e-cbad-7738-8b15-c6c81c1c074e
         name: "Each task the list shows is picked by itself, and leads to its own row of Build's record."
+      - key: 01a2a2fa-701b-746b-b082-4028a2404af0
+        name: "Where Build has had more than one cycle, Build's record is shown at the cycle in which the task stands."
       - key: 01a27844-0bbd-71d0-ac13-34ac56a668d8
         name: "Each criterion of the list and each criterion of QA's proof lead to the same tasks, those that serve it itself before those of its Requirement and of its Feature."
