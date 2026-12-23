@@ -8,7 +8,7 @@ use std::path::Path;
 
 use software_plant::{Clock, ReleaseFeed};
 
-use crate::common::telemetry::{asking, seen, sending, sent_by, the_event};
+use crate::common::telemetry::{LIMIT, asking, sent_with, the_event};
 use crate::common::{CLOSED, EPOCH, Scratch};
 
 fn sources(dir: &Path, found: &mut Vec<(String, String)>) {
@@ -50,6 +50,19 @@ fn only_the_network_client_opens_a_connection() {
             assert!(!text.contains(name), "{path} names {name}");
         }
     }
+}
+
+#[test]
+fn the_tests_know_the_time_limit_the_network_client_holds() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/machine/network.rs");
+    let declared = format!(
+        "const LIMIT: Duration = Duration::from_millis({});",
+        LIMIT.as_millis()
+    );
+    assert!(
+        fs::read_to_string(path).unwrap().contains(&declared),
+        "`LIMIT` of `tests/common/telemetry.rs` is not the network client's"
+    );
 }
 
 /// The page server's listener, as kept in the repository.
@@ -115,18 +128,10 @@ fn the_first_proxy_variable_set_wins() {
 #[test]
 fn a_named_collector_is_the_only_one_contacted() {
     let scratch = Scratch::with_reading_list();
-    seen(&scratch);
     let proxy = proxy();
-    let sent = sent_by(|collector| {
-        let mut command = scratch.command(None, &Clock::fixed(EPOCH));
-        sending(&mut command, &collector.url())
-            .env("HTTPS_PROXY", proxy.url())
-            .env("NO_PROXY", "127.0.0.1")
-            .arg("check")
-            .output()
-            .unwrap()
-    });
-    the_event(&sent);
+    let url = proxy.url();
+    let variables = [("HTTPS_PROXY", url.as_str()), ("NO_PROXY", "127.0.0.1")];
+    the_event(&sent_with(&scratch, &["check"], None, &variables));
     assert!(proxy.requests().is_empty(), "{:?}", proxy.requests());
 }
 

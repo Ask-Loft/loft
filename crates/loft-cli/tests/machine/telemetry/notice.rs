@@ -6,7 +6,7 @@ use std::process::Output;
 
 use software_plant::{Clock, Collector};
 
-use crate::common::telemetry::{command, events, sent_by, the_event, until_received};
+use crate::common::telemetry::{command, events, received_by, sent_by, the_event};
 use crate::common::{EPOCH, Scratch, stderr, stdout};
 
 /// Runs `loft check` in `scratch`, sending to `collector`.
@@ -20,14 +20,11 @@ fn check(scratch: &Scratch, collector: &Collector) -> Output {
 #[test]
 fn the_first_run_prints_the_notice_on_standard_error_and_still_sends() {
     // Only the first run of a user prints the notice, so each run has a user of its own.
-    let (scratch, collector, first) = until_received(
-        || {
-            let (scratch, collector) = (Scratch::with_reading_list(), Collector::accepting());
-            let first = check(&scratch, &collector);
-            (scratch, collector, first)
-        },
-        |(_, collector, _)| !collector.requests().is_empty(),
-    );
+    let ((scratch, first), collector) = received_by(Collector::accepting, |collector| {
+        let scratch = Scratch::with_reading_list();
+        let first = check(&scratch, collector);
+        (scratch, first)
+    });
     let notice = stderr(&first);
     for needed in [
         collector.url().as_str(),
@@ -62,9 +59,8 @@ fn the_first_run_prints_the_notice_on_standard_error_and_still_sends() {
 #[test]
 fn a_later_run_prints_no_notice() {
     let scratch = Scratch::with_reading_list();
-    let run = || sent_by(|collector| check(&scratch, collector));
-    the_event(&run());
-    let second = run();
+    check(&scratch, &Collector::accepting());
+    let second = sent_by(|collector| check(&scratch, collector));
     the_event(&second);
     assert_eq!(stderr(&second.output), "");
 }

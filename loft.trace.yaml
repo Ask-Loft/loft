@@ -20198,7 +20198,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/order.rs"
         name: "the_event_is_sent_after_the_command_has_written_its_output"
-        body: 763ad3b352175be805c45be4ef2651a7869798c4883cbf2178727cc93d5e3b1b
+        body: 5fc190edbaac0ae64aca684894b05f1fd97d3c5987009c4827dd5b13ff72ac89
   - node: 01a13a90-3556-7106-a68c-264d8215ca2b
     reviewed: 83be8b9cdef46a7c8a1b8441f4c590e73734da60934fd292f609ae91f5215d41
     tests:
@@ -20249,13 +20249,13 @@ links:
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/failures.rs"
         name: "a_failed_event_is_neither_sent_again_nor_kept_for_a_later_run"
-        body: e4dd004b81e70620083de4319d2fb9990f903396c1d9c3f21ff43e992680b5f8
+        body: ef37eb610a40f5d5835cc5e3f23201ee65caefd1559887e466f79e5e360e3ab0
   - node: 01a13a90-3556-7106-a68c-2656bc2a3e6a
     reviewed: 3591fe1ca10297919ef119902e559821e6bf8c11d2c032512e6ec326ba0a8518
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/failures.rs"
         name: "a_failed_event_is_neither_sent_again_nor_kept_for_a_later_run"
-        body: e4dd004b81e70620083de4319d2fb9990f903396c1d9c3f21ff43e992680b5f8
+        body: ef37eb610a40f5d5835cc5e3f23201ee65caefd1559887e466f79e5e360e3ab0
   - node: 01a13a91-33a9-72de-95bb-48db26458eb2
     reviewed: d626dade04e5aa113a3000b8233874cf10cced4a555be371fb189090ed490d74
     tests:
@@ -20267,7 +20267,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/guards/network_client.rs"
         name: "a_named_collector_is_the_only_one_contacted"
-        body: b0683b007c15895843db8f81c5ae923d03120bdd045841a6e189a4bade8abcfe
+        body: 451a852905f5376888a9dea8bf676e11bdb2bdb38a4b3c4edaca99c8b9977533
   - node: 01a13a91-33a9-72de-95bb-48dd312bb711
     reviewed: 4f18a00f6c671ca074ad3097741868532bb6089b0c7152057dfa91f6f7047716
     tests:
@@ -20294,7 +20294,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/notice.rs"
         name: "the_first_run_prints_the_notice_on_standard_error_and_still_sends"
-        body: 4ea67d237c2558a82bafe1e057c3eccc9323eccfc1fe49ce34d5e4102b3f91e3
+        body: 3313003f38bcf02fff54667ee97ebe3ad21ae89d63c53a7a3abb0e32b363f5d3
   - node: 01a13a90-3556-7106-a68c-265928699022
     reviewed: 0a48aeba88b769226c6f9105f88f746bcf8935600d4d0df097cd84e3b0e96058
     tests:
@@ -20675,31 +20675,31 @@ links:
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/order.rs"
         name: "the_notice_is_printed_before_the_event_is_sent"
-        body: 5fc221ca5ab59d004dc559c2971f75f990bbef43e36e22df6393db092737fd12
+        body: 54130056f256ff4396950cfdf71f8fdd7772de8f326dccbcef613d2df86f7c9f
   - node: 01a13a90-3556-7106-a68c-2698015b285f
     reviewed: 0d41cda45df44b73603dab78294eefba1c687074aa0019e64419404ccfaea20b
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/notice.rs"
         name: "the_first_run_prints_the_notice_on_standard_error_and_still_sends"
-        body: 4ea67d237c2558a82bafe1e057c3eccc9323eccfc1fe49ce34d5e4102b3f91e3
+        body: 3313003f38bcf02fff54667ee97ebe3ad21ae89d63c53a7a3abb0e32b363f5d3
   - node: 01a13a90-3556-7106-a68c-2699a18c1bc2
     reviewed: 6455d9c5c6cbe8fdd1c2b69d4fb81543531d61f3d02fcf21c1b77759738d5d54
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/notice.rs"
         name: "the_first_run_prints_the_notice_on_standard_error_and_still_sends"
-        body: 4ea67d237c2558a82bafe1e057c3eccc9323eccfc1fe49ce34d5e4102b3f91e3
+        body: 3313003f38bcf02fff54667ee97ebe3ad21ae89d63c53a7a3abb0e32b363f5d3
   - node: 01a13a90-3556-7106-a68c-269a7be8d6fa
     reviewed: d0140a7a1498292c9c4f725c8a5d98355a3990845e501203eeaff40858d248e5
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/notice.rs"
         name: "the_first_run_prints_the_notice_on_standard_error_and_still_sends"
-        body: 4ea67d237c2558a82bafe1e057c3eccc9323eccfc1fe49ce34d5e4102b3f91e3
+        body: 3313003f38bcf02fff54667ee97ebe3ad21ae89d63c53a7a3abb0e32b363f5d3
   - node: 01a13a90-3556-7106-a68c-269b80c240d4
     reviewed: cc9dff59028746d77dad4515226b6b3f312da7ba6f9a426277dcc2c18ecd7b23
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/notice.rs"
         name: "a_later_run_prints_no_notice"
-        body: de39bcae8a53b76bab76ef3ec8010f5f0b957aaec434a86c451b2d4420fe40ac
+        body: 4f277d8f33c58e30649c1375558a98b871860d1c66f99ddb36c437e29e7d6c76
   - node: 01a13a90-3556-7106-a68c-269d9057bec8
     reviewed: 808162523a64becc920ba9b78c3ac363cf0d686c9d702df4af0c4e2cd91b0667
     tests:
@@ -20711,7 +20711,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/notice.rs"
         name: "the_first_run_prints_the_notice_on_standard_error_and_still_sends"
-        body: 4ea67d237c2558a82bafe1e057c3eccc9323eccfc1fe49ce34d5e4102b3f91e3
+        body: 3313003f38bcf02fff54667ee97ebe3ad21ae89d63c53a7a3abb0e32b363f5d3
       - file: "crates/loft-cli/src/machine/telemetry/notice.rs"
         name: "the_notice_names_the_address_both_switches_and_the_retention"
         body: 8f9b95624b1cb7ba1c4d7a0c0f0e017b7a20289e76566ac476199fc39a783689
@@ -20720,19 +20720,19 @@ links:
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/notice.rs"
         name: "the_first_run_prints_the_notice_on_standard_error_and_still_sends"
-        body: 4ea67d237c2558a82bafe1e057c3eccc9323eccfc1fe49ce34d5e4102b3f91e3
+        body: 3313003f38bcf02fff54667ee97ebe3ad21ae89d63c53a7a3abb0e32b363f5d3
   - node: 01a13a90-3556-7106-a68c-26a02a9f270e
     reviewed: d8b494f1fa73aa575b91743f7bbb47035c034e34136e1b5538681ff374c5b97c
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/notice.rs"
         name: "the_first_run_prints_the_notice_on_standard_error_and_still_sends"
-        body: 4ea67d237c2558a82bafe1e057c3eccc9323eccfc1fe49ce34d5e4102b3f91e3
+        body: 3313003f38bcf02fff54667ee97ebe3ad21ae89d63c53a7a3abb0e32b363f5d3
   - node: 01a13a90-3556-7106-a68c-26a1fe9a3566
     reviewed: 6924a89ea26be66dcde45f8861b539c210625946aa312223e3bbc189dc5a0bfa
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/notice.rs"
         name: "the_first_run_prints_the_notice_on_standard_error_and_still_sends"
-        body: 4ea67d237c2558a82bafe1e057c3eccc9323eccfc1fe49ce34d5e4102b3f91e3
+        body: 3313003f38bcf02fff54667ee97ebe3ad21ae89d63c53a7a3abb0e32b363f5d3
       - file: "crates/loft-cli/src/machine/telemetry/notice.rs"
         name: "the_notice_names_the_address_both_switches_and_the_retention"
         body: 8f9b95624b1cb7ba1c4d7a0c0f0e017b7a20289e76566ac476199fc39a783689
@@ -20741,13 +20741,13 @@ links:
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/notice.rs"
         name: "the_first_run_prints_the_notice_on_standard_error_and_still_sends"
-        body: 4ea67d237c2558a82bafe1e057c3eccc9323eccfc1fe49ce34d5e4102b3f91e3
+        body: 3313003f38bcf02fff54667ee97ebe3ad21ae89d63c53a7a3abb0e32b363f5d3
   - node: 01a13a90-3556-7106-a68c-26a3d900e6a6
     reviewed: 31e6ceed9a9c09595c463172424a5bf405a37c435f8e5efd124122a338096f54
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/notice.rs"
         name: "the_first_run_prints_the_notice_on_standard_error_and_still_sends"
-        body: 4ea67d237c2558a82bafe1e057c3eccc9323eccfc1fe49ce34d5e4102b3f91e3
+        body: 3313003f38bcf02fff54667ee97ebe3ad21ae89d63c53a7a3abb0e32b363f5d3
       - file: "crates/loft-cli/src/machine/telemetry/notice.rs"
         name: "the_notice_names_the_address_both_switches_and_the_retention"
         body: 8f9b95624b1cb7ba1c4d7a0c0f0e017b7a20289e76566ac476199fc39a783689
@@ -22187,13 +22187,13 @@ links:
     tests:
       - file: "crates/loft-cli/tests/connect/remote/reach.rs"
         name: "the_command_event_of_a_connected_publish_holds_no_token_and_not_the_address"
-        body: c1a3cf75f0c9e1365b21c894e53f776493a0181bb24ba9136204aa158b45e9f7
+        body: 4cec12b079dd265e21ee2eda8a388b99b6ac2c9cfeb7a4777c9d708df596349d
   - node: 01a156aa-d531-70a7-88e0-0c09b9011e9a
     reviewed: 36486bfbfb80a39bab462a3f8f973524ed2bef61b85c2c4d4e427656a87fbccd
     tests:
       - file: "crates/loft-cli/tests/connect/remote/reach.rs"
         name: "the_command_event_of_a_connected_publish_holds_no_token_and_not_the_address"
-        body: c1a3cf75f0c9e1365b21c894e53f776493a0181bb24ba9136204aa158b45e9f7
+        body: 4cec12b079dd265e21ee2eda8a388b99b6ac2c9cfeb7a4777c9d708df596349d
   - node: 01a156aa-d531-70a7-88e0-0c0b11c55446
     reviewed: 45496dd2a7bec895e7bf7c798b29af9279cf04050f39e72a6664b7511d120cd9
     tests:
@@ -23993,7 +23993,7 @@ links:
         body: f1e13533612ca933cad164d97937a4da5a6f597f5ac5a52e8d1d22cda1e1e29e
       - file: "crates/loft-cli/tests/connect/remote/reach.rs"
         name: "the_command_event_of_a_connected_publish_holds_no_token_and_not_the_address"
-        body: c1a3cf75f0c9e1365b21c894e53f776493a0181bb24ba9136204aa158b45e9f7
+        body: 4cec12b079dd265e21ee2eda8a388b99b6ac2c9cfeb7a4777c9d708df596349d
   - node: 01a1d600-053a-74d6-95d2-62f7d2f5efff
     reviewed: 869b0d979a573e825e09dc3053252e56dcbe2b16bee12048b2f69d770fc91846
     tests:
