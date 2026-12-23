@@ -6,7 +6,7 @@ use std::fs;
 use serde_json::{Value, json};
 use software_plant::GitScenario;
 
-use crate::common::telemetry::{Sent, sent, the_event};
+use crate::common::telemetry::{Sent, first_check, sent, the_event};
 use crate::common::{Scratch, stderr};
 
 fn check(scratch: &Scratch, git: Option<&GitScenario>) -> Value {
@@ -15,8 +15,8 @@ fn check(scratch: &Scratch, git: Option<&GitScenario>) -> Value {
 
 #[test]
 fn the_installation_token_is_kept_and_carried_by_every_later_event() {
-    let scratch = Scratch::with_reading_list();
-    let first = check(&scratch, None)["installation"].clone();
+    let (scratch, sent, _) = first_check(None);
+    let first = the_event(&sent)["installation"].clone();
     let second = check(&scratch, None)["installation"].clone();
     assert_eq!(first, second);
     assert_eq!(scratch.setting("telemetry.json")["installation"], first);
@@ -24,8 +24,8 @@ fn the_installation_token_is_kept_and_carried_by_every_later_event() {
 
 #[test]
 fn the_project_token_is_kept_beside_spec_where_git_never_sees_it() {
-    let scratch = Scratch::with_reading_list();
-    let first = check(&scratch, None)["project"].clone();
+    let (scratch, sent, _) = first_check(None);
+    let first = the_event(&sent)["project"].clone();
     assert_eq!(check(&scratch, None)["project"], first);
     let kept: Value =
         serde_json::from_slice(&fs::read(scratch.0.join(".loft/telemetry.json")).unwrap()).unwrap();
@@ -65,8 +65,8 @@ fn a_directory_without_spec_carries_no_project_and_no_branch() {
 
 #[test]
 fn one_branch_keeps_its_token_and_two_branches_differ() {
-    let scratch = Scratch::with_reading_list();
-    let main = check(&scratch, Some(&GitScenario::clean_on("main")))["branch"].clone();
+    let (scratch, sent, _) = first_check(Some(&GitScenario::clean_on("main")));
+    let main = the_event(&sent)["branch"].clone();
     let branch = main.as_str().unwrap();
     assert!(
         branch.len() == 16 && branch.bytes().all(|b| b.is_ascii_hexdigit()),

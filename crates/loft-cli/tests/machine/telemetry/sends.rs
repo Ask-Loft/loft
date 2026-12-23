@@ -2,12 +2,14 @@
 //! the tag `sends-telemetry` sends exactly one event that follows the event schema and names the
 //! command, every other command sends none, and the schema names exactly the tagged commands.
 
+use std::process::Output;
+
 use serde_json::Value;
 use software_plant::{Collector, GitScenario};
 
 use crate::common::commands::{COMMANDS, Fixture, fixture, tagged_commands};
 use crate::common::schema;
-use crate::common::telemetry::{EVENT_SCHEMA, asking, command, seen};
+use crate::common::telemetry::{EVENT_SCHEMA, asking, command, seen, sent_by};
 
 const TAG: &str = "sends-telemetry";
 
@@ -22,17 +24,15 @@ fn event_name(args: &[&str]) -> String {
     args[..words].join(" ")
 }
 
-/// The requests a run of `args` made of an accepting collector, in a clean repository.
-fn requests(kind: Fixture, args: &[&str]) -> Vec<software_plant::http::Request> {
+/// Runs `args` in a clean repository of its own, sending to `collector`.
+fn run(kind: Fixture, args: &[&str], collector: &Collector) -> Output {
     let scratch = fixture(kind);
     seen(&scratch);
-    let collector = Collector::accepting();
     let git = GitScenario::clean_on("main");
-    command(&scratch, Some(&git), &collector)
+    command(&scratch, Some(&git), collector)
         .args(args)
         .output()
-        .unwrap();
-    collector.requests()
+        .unwrap()
 }
 
 #[test]
@@ -40,12 +40,15 @@ fn a_command_sends_one_valid_event_exactly_when_its_feature_lists_sends_telemetr
     let tagged = tagged_commands(TAG);
     assert!(!tagged.is_empty(), "no Feature lists `{TAG}`");
     for (slug, args, kind, _) in COMMANDS {
-        let requests = requests(kind, args);
         if tagged.iter().any(|(name, ..)| *name == slug) {
+            let requests = sent_by(|collector| run(kind, args, collector)).requests;
             assert_eq!(requests.len(), 1, "{slug}");
             let event = schema::conforming(&requests[0].body, EVENT_SCHEMA);
             assert_eq!(event["command"], event_name(args).as_str(), "{slug}");
         } else {
+            let collector = Collector::accepting();
+            run(kind, args, &collector);
+            let requests = collector.requests();
             assert!(requests.is_empty(), "{slug} sends without `{TAG}`");
         }
     }
