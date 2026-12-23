@@ -92,21 +92,21 @@ pub(in crate::yard) fn under_lock<T>(
 }
 
 /// Returns the active tasks of `agent`, whose work in `dir` ended, to `open`, as `loft yard task
-/// --release` does: in the Yard Log of each worktree its session wrote in and of the one that holds
-/// `dir`, as far as each is still there and holds an open one with such a task, and with nothing
-/// locked or served of a tree that does not. A worktree whose Yard Log does not take it keeps no
-/// other from its release.
+/// --release` does: in the Yard Log of each worktree its session wrote in, or a T3 delegate's
+/// launchers did, and of the one that holds `dir`, as far as each is still there and holds an open
+/// one with such a task, and with nothing locked or served of a tree that does not. A worktree
+/// whose Yard Log does not take it keeps no other from its release.
 pub(in crate::yard) fn release(agent: &Agent, dir: &Path, port: u16) {
     let home = Home::from_env();
-    let written = home.and_then(|home| working_tree::written(&home, agent).ok());
-    let written = written.unwrap_or_default();
+    let searched = home.and_then(|home| working_tree::searched(&home, agent, dir).ok());
+    let searched = searched.unwrap_or_default();
     let locate = |dir: &Path| Branch::locate(dir, Beyond { port }).ok();
     let own = locate(dir).filter(|own| {
         let held = own.store.read();
         let holds = |held: &Held| branch::log_of(held).is_some_and(|log| works_on(log, agent));
-        !written.iter().any(|each| each.tree == own.tree()) && held.is_ok_and(|held| holds(&held))
+        !searched.iter().any(|each| each.tree == own.tree()) && held.is_ok_and(|held| holds(&held))
     });
-    let others = written.iter().filter(|each| works_on(&each.log, agent));
+    let others = searched.iter().filter(|each| works_on(&each.log, agent));
     for branch in others.filter_map(|each| locate(&each.tree)).chain(own) {
         let _ = release_in(&branch, agent);
     }

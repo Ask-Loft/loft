@@ -21,7 +21,7 @@ pub struct YardLog {
     /// Each stage's file, in the order of [`Root::stages`].
     pub stages: Vec<StageFile>,
     /// The machine's chains of continuations, by which every comparison of agents counts a
-    /// session as the first of its chain. It is the machine's, not the branch's: no file of
+    /// session as the first of its chain, and its T3 delegates' launchers. It is the machine's, not the branch's: no file of
     /// Yard Log holds it, and a log read without one compares sessions as they are.
     pub lineage: Lineage,
 }

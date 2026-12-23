@@ -4,7 +4,7 @@ name: "Keep a session's activity"
 body: |
   Beside its token totals, each session keeps in Yard Log's folder when its agents' turns ran, when each of its agents was in `plan` or `spec` mode, as "Keep each agent's mode" gives them, and when the shell ran `loft`, so that the page can tell the time agents worked from the time nobody did, on any machine that reads the branch. The page server keeps the file's live copy in git's directory for the worktree as the session's events arrive, each write of Yard Log saves it into Yard Log's folder, and the agent commits it with its work.
 
-  A subagent's run is kept with the stage it worked for: the stage active for its session's main agent as the run started. A shell command that runs `loft` is kept with the stage it counted toward, as a request is counted (the Feature "Count the tokens Yard Log took").
+  A subagent's run is kept with the stage it worked for: the stage active for its session's main agent as the run started, or, where that main agent is a T3 delegate with no active stage, the stage the delegate worked in. Each turn of a T3 delegate is kept in the same way, with the stage it worked for. A shell command that runs `loft` is kept with the stage it counted toward, as a request is counted (the Feature "Count the tokens Yard Log took").
 
   ```text
   .yard/<branch>/activity/<session id>.yaml
@@ -31,7 +31,11 @@ requirements:
       - key: 01a1646f-546d-7042-befd-eaf39c9c8fa0
         name: "Each subagent's run is kept with its agent id, its type, the time it started and the time it ended."
       - key: 01a16995-313c-7343-8413-b55299748fdd
-        name: "Each subagent's run is kept with its unambiguous delegated-task stage context as the run started, or with its session's main agent's active stage where no delegated-task context exists."
+        name: "Each subagent's run is kept with its unambiguous delegated-task stage context as the run started, or, where no delegated-task context exists, with its session's main agent's active stage, else, where that main agent is a T3 delegate, with the delegate's working stage."
+      - key: 01a2a096-72bc-753d-aa7f-e1e96311f728
+        name: "Each turn of a T3 delegate is kept with the delegate's working stage as the turn started."
+      - key: 01a2a096-72bc-753d-aa7f-e1ea409b0425
+        name: "A T3 delegate's first turn is kept with that stage though its start reaches the page server before the link to its launcher does."
       - key: 01a1646f-546d-7042-befd-eaf4217a481b
         name: "A turn already under way when Yard Log opened is kept from the session's first recorded event."
       - key: 01a1646f-546d-7042-befd-eaf5bc56ffef

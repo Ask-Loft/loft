@@ -90,9 +90,11 @@ pub struct Hook<'a> {
     pub session: &'a str,
     pub named: Named,
     pub place: Where,
-    /// Whether it is a prompt by which a session in which Yard Client waits asks for it. Nothing
-    /// else of a prompt is read.
+    /// Whether it is a prompt by which a session in which Yard Client waits asks for it.
     pub asks: bool,
+    /// The text of a prompt, of which only the lines T3 Code wrote and a digest are read, and
+    /// nothing is kept.
+    pub prompt: Option<&'a str>,
     /// The turn's id, where the hook gives it.
     pub turn: Option<&'a str>,
     /// The tool call of a [`Event::Tool`].
@@ -148,6 +150,8 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
         Event::Tool(moved) => Some(Call::read(hook, from, moved)?),
         _ => None,
     };
+    let prompt = hook.get("prompt").and_then(Value::as_str);
+    let prompt = prompt.filter(|_| event == Event::Prompt);
     let turn = match client {
         Client::AgentsWindow => "generation_id",
         Client::Terminal => "promptId",
@@ -158,16 +162,16 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
         session,
         named,
         place,
-        asks: event == Event::Prompt && asks(hook),
+        asks: prompt.is_some_and(asks),
+        prompt,
         turn: hook.get(turn).and_then(id),
         call,
     }))
 }
 
-/// Whether the first line of the prompt that `hook` holds is exactly the words that ask for Yard.
-fn asks(hook: &Fields) -> bool {
-    let prompt = hook.get("prompt").and_then(Value::as_str);
-    prompt.and_then(|prompt| prompt.lines().next()) == Some(ASKED_BY)
+/// Whether the first line of `prompt` is exactly the words that ask for Yard.
+fn asks(prompt: &str) -> bool {
+    prompt.lines().next() == Some(ASKED_BY)
 }
 
 impl Client {

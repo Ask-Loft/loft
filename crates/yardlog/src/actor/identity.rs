@@ -27,7 +27,7 @@ pub fn agent(value: &serde_json::Value) -> Result<crate::Agent, String> {
     }
     let host = value["host"]
         .as_str()
-        .filter(|host| is_host_id(host))
+        .filter(|host| SessionKey::names_host(host))
         .ok_or("assignee needs a valid host")?;
     let session = value["session"]
         .as_str()
@@ -48,17 +48,6 @@ pub fn agent(value: &serde_json::Value) -> Result<crate::Agent, String> {
         }
         _ => Err("assignee needs both agent and agentType for a subagent".to_owned()),
     }
-}
-
-/// Whether a host can name an adapter and its session-file namespace.
-#[must_use]
-pub fn is_host_id(host: &str) -> bool {
-    !host.is_empty()
-        && host.len() <= 64
-        && host.as_bytes()[0].is_ascii_lowercase()
-        && host
-            .bytes()
-            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
 }
 
 /// The storage identity of a host's session. The original session stays in each record.
@@ -84,6 +73,17 @@ impl SessionKey {
         }
     }
 
+    /// Whether a host can name an adapter and its session-file namespace.
+    #[must_use]
+    pub fn names_host(host: &str) -> bool {
+        !host.is_empty()
+            && host.len() <= 64
+            && host.as_bytes()[0].is_ascii_lowercase()
+            && host
+                .bytes()
+                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+    }
+
     /// Reads a stored key: what precedes the first `~` is its host, and a key without one is
     /// Claude Code's.
     #[must_use]
@@ -107,7 +107,7 @@ impl SessionKey {
     /// Whether the key can name a file: a valid host and a valid session id.
     #[must_use]
     pub fn is_valid(&self) -> bool {
-        is_host_id(&self.host) && is_session_id(&self.session)
+        Self::names_host(&self.host) && is_session_id(&self.session)
     }
 }
 

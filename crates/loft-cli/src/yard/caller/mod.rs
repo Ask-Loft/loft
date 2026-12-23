@@ -2,11 +2,14 @@
 //! another, as after `/clear`, counts as the first session of its chain for the submissions it
 //! sent, the revision it last read, the stages it owns and the tasks assigned to it, while every
 //! Act keeps the session id that made it. The continuations and the revisions last read are the
-//! machine's, kept in `~/.yard/`; the chain rule is `yardlog`'s `Lineage`.
+//! machine's, kept in `~/.yard/`; the chain rule is `yardlog`'s `Lineage`, which also names the
+//! launcher of a T3 delegate.
+
+pub mod delegates;
 
 use serde_json::{Map, Value, json};
 use yardlog::actor::identity::{SessionKey, session_key};
-use yardlog::{Actor, Agent, Lineage, YardLogKey};
+use yardlog::{Actor, Agent, Delegate, Lineage, YardLogKey};
 use yardlog_store::home::{Home, HomeFile};
 
 use super::args;
@@ -92,16 +95,20 @@ impl Identity {
     }
 }
 
-/// The continuations this machine records, read once for a command.
+/// The continuations and the T3 delegates this machine records, read once for a command.
 pub struct Continuations(Lineage);
 
 impl Continuations {
     pub fn read(home: Option<&Home>) -> Result<Self, Failure> {
-        let bytes = match home {
-            Some(home) => home.read(HomeFile::Continuations)?,
-            None => None,
+        let Some(home) = home else {
+            return Ok(Self(Lineage::default()));
         };
-        Ok(Self(Lineage::read(bytes.as_deref())))
+        let continued = home.read(HomeFile::Continuations)?;
+        let delegates = home.read(HomeFile::Delegates)?;
+        Ok(Self(Lineage::read(
+            continued.as_deref(),
+            delegates.as_deref(),
+        )))
     }
 
     /// The continuations of the machine this command runs on.
@@ -125,6 +132,17 @@ impl Continuations {
     /// The session that continues `session`, where one does.
     pub fn continued_by(&self, host: &str, session: &str) -> Option<String> {
         self.0.continued_by(host, session)
+    }
+
+    /// What is known of the launch of `agent`'s session's main agent, where that is a T3 delegate.
+    pub fn delegate(&self, agent: &Agent) -> Option<&Delegate> {
+        self.0.delegate(agent)
+    }
+
+    /// The launchers up the chain of `agent`'s session, the nearest first, each with the real
+    /// directory it made the launch in. The session of each was served as it did.
+    pub fn launchers(&self, agent: &Agent) -> Vec<(&Agent, &str)> {
+        self.0.launchers(agent)
     }
 
     /// Who an Act's actor counts as, where an agent made it.

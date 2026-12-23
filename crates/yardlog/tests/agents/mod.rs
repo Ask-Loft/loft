@@ -3,6 +3,7 @@
 
 mod adapter;
 mod consult;
+mod delegate;
 mod delegation;
 mod identity;
 mod lineage;

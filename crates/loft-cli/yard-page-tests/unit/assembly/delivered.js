@@ -209,8 +209,8 @@ function tokenSums(made, sent) {
       { node: NODES.criterion.key, tokens: c(1200, 5000, 400, 600) },
     ],
     agents: [
-      { who: 'main agent', model: 'claude-opus-5-5', provider: 'anthropic', tokens: c(8000, 36000, 2700, 4000) },
-      { who: 'Explore', model: 'claude-haiku-5-5', provider: 'anthropic', tokens: c(1000, 4000, 300, 500) },
+      { who: 'main agent', host: 'claude-code', model: 'claude-opus-5-5', provider: 'anthropic', tokens: c(8000, 36000, 2700, 4000) },
+      { who: 'Explore', host: 'claude-code', type: 'Explore', model: 'claude-haiku-5-5', provider: 'anthropic', tokens: c(1000, 4000, 300, 500) },
     ],
     agentsApart: [
       { host: 'claude-code', agent: 'main', model: 'claude-opus-5-5', provider: 'anthropic', tokens: c(8000, 36000, 2700, 4000) },

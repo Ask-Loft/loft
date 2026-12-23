@@ -119,7 +119,7 @@ fn moved_on(
     let authorized = owner || assigned || claim;
     let mut faults = vec![];
     if !authorized
-        && !log.lineage.same_or_none(
+        && !log.lineage.same(
             before.and_then(|task| task.assignee.as_ref()),
             next.assignee.as_ref(),
         )

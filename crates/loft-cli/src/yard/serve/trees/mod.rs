@@ -399,7 +399,8 @@ fn read(
         count += blocks.len();
         let asked: Vec<Value> = blocks.iter().map(|block| asking(block)).collect();
         let ids: Vec<&str> = blocks.iter().map(|block| block.id.as_str()).collect();
-        summary.waits.push(json!({
+        let sender = query::sender(submission);
+        let mut wait = json!({
             "asked": asked,
             "repository": repository,
             "tree": place.tree.display().to_string(),
@@ -409,9 +410,14 @@ fn read(
             "submission": submission.key.to_string(),
             "sent": act(query::sending(submission)),
             "sentReached": crate::yard::page::render_log::sent_reached(submission),
-            "agent": actor(query::sender(submission)),
+            "agent": actor(sender),
             "blocks": ids,
-        }));
+        });
+        let launch = sender.agent().and_then(|agent| log.lineage.delegate(agent));
+        if let Some(delegate) = launch {
+            wait["delegate"] = delegate.json();
+        }
+        summary.waits.push(wait);
     }
     fields["waiting"] = json!(count);
 }

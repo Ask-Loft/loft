@@ -317,8 +317,10 @@ fn the_provider_reaches_a_tree_and_yard_log_only_through_the_yard_translator() {
         }
         reached += text.matches("translator::briefing(").count();
         reached += text.matches(".acts()").count();
+        reached += text.matches(".heard(").count();
     }
-    // What Yard Client does is asked where a prompt asks for it, and where the agent works.
+    // What Yard Client does is asked where a prompt asks for it, and where the agent works,
+    // with what its prompt links.
     assert_eq!(reached, 3, "two checks of the tree and one briefing");
     let session = read("session.rs");
     for other in [

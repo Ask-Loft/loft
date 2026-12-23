@@ -22,6 +22,7 @@ fn toward<'a>(stage: Option<&'a str>, open: &'a [String]) -> Toward<'a> {
         stage,
         open,
         placed: None,
+        delegate: None,
     }
 }
 
