@@ -8,7 +8,7 @@ use yardlog::Agent;
 use yardlog_store::home::Home;
 
 use super::observation::{Actor, Moment, Observation, Scene};
-use crate::yard::caller::delegates;
+use crate::yard::caller::delegates::{self, Takes};
 use crate::yard::now;
 use crate::yard::session::uses_loft::{self, Acts};
 
@@ -24,11 +24,15 @@ impl Scene {
         };
         // A link that cannot be kept leaves the session as it was.
         let linked = Home::from_env().zip(now().ok()).is_some_and(|(home, at)| {
-            let session = (&self.main(), &*self.real_dir());
-            matches!(
-                delegates::link(&home, session, (prompt, at), (&acts, prompted)),
-                Ok(true)
-            )
+            let dir = self.real_dir();
+            let takes = match &acts {
+                Acts::On(_) => Takes::Any,
+                Acts::Waits(_) => Takes::Launch,
+                // Only its launcher's work, followed from there, can have such a session served.
+                Acts::Off => Takes::LaunchIn(&dir),
+            };
+            let linked = delegates::link(&home, &self.main(), (prompt, at), (takes, prompted));
+            matches!(linked, Ok(true))
         });
         if !linked {
             return (acts, false);

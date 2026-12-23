@@ -31706,7 +31706,7 @@ links:
         body: b84bfdb77043b549aa635743ff968c7f1c54426f12fd19f42b6a550c02d7cecd
       - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
         name: "a_session_whose_directory_uses_no_loft_is_linked_only_to_a_launch_made_there"
-        body: 5ffd217cc0da3ca252bacfaca061fcde003514840c1204d37a5d13ad4e476026
+        body: 8e61224098822b7c6cee903cb72c252aa96d7a0e4ce096dc22b04cd518b80b89
   - node: 01a21c37-045d-7584-a2b8-579f1baa8495
     reviewed: 11bd0e262a521bab899e48d1655c989700475c53c647dba95563f4d9e737109d
     tests:

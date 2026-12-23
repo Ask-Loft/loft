@@ -5,9 +5,7 @@ use serde_json::{Value, json};
 use yardlog::{Agent, Time};
 use yardlog_store::home::{Home, HomeFile};
 
-use crate::yard::session::uses_loft::{Acts, Shown};
-
-use super::{KEPT, Launch, WAITS, forget, keep, launches, link};
+use super::{KEPT, Launch, Takes, WAITS, forget, keep, launches, link};
 
 const TASK: &str = "Read the parser and say what it does.\n\nChange nothing. Answer in two lines.";
 const SENDER: &str =
@@ -47,24 +45,18 @@ impl Machine {
     }
 
     fn link(&self, agent: &Agent, (prompt, seconds): (&str, u64), how: (bool, bool)) -> bool {
-        let acts = if how.0 {
-            Acts::On(Shown::Config)
-        } else {
-            Acts::Waits(Shown::Config)
-        };
-        self.link_in("/w", agent, (prompt, seconds), (acts, how.1))
+        let takes = if how.0 { Takes::Any } else { Takes::Launch };
+        self.takes(agent, (prompt, seconds), (takes, how.1))
     }
 
-    fn link_in(
+    fn takes(
         &self,
-        dir: &str,
         agent: &Agent,
         (prompt, seconds): (&str, u64),
-        (acts, prompted): (Acts, bool),
+        (takes, prompted): (Takes, bool),
     ) -> bool {
-        let how = (&acts, || prompted);
-        link(&self.0, (agent, dir), (prompt, at(seconds)), how)
-            .unwrap_or_else(|_| panic!("no link"))
+        let how = (takes, || prompted);
+        link(&self.0, agent, (prompt, at(seconds)), how).unwrap_or_else(|_| panic!("no link"))
     }
 
     fn launcher(&self, agent: &Agent) -> Option<Agent> {
@@ -395,7 +387,7 @@ fn a_session_whose_directory_uses_no_loft_is_linked_only_to_a_launch_made_there(
     let prompt = format!("{SENDER}{TASK}");
     machine.launch(&codex(), "call-1", 0);
     let before = machine.held();
-    let hears = |dir| machine.link_in(dir, &child("c1"), (&prompt, 5), (Acts::Off, false));
+    let hears = |dir| machine.takes(&child("c1"), (&prompt, 5), (Takes::LaunchIn(dir), false));
     assert!(!hears("/other"));
     assert_eq!(machine.held(), before);
     assert!(hears("/w"));

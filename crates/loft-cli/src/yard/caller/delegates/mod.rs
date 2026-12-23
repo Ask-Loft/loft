@@ -18,7 +18,6 @@ use yardlog_store::home::{Home, HomeFile};
 use super::Continuations;
 use crate::yard::failure::Failure;
 use crate::yard::home_json::{self, KEPT};
-use crate::yard::session::uses_loft::Acts;
 use prompt::Prompt;
 
 /// The tool by which an agent has T3 Code launch another, whatever name its host gives the tool's
@@ -135,19 +134,28 @@ pub fn forget(home: &Home, launcher: &Agent, (name, call): (&str, &str)) -> Resu
     })
 }
 
-/// Links `agent`, the main agent of a session whose `prompt` starts at `at` in the real directory
-/// `dir`, to the launcher of the earliest launch that holds the prompt's task, or where none does
-/// and Yard Client serves the session, as it `acts`, to one that is not known; whether it is linked
-/// by this prompt, which two hooks may hear. A session whose directory uses no Loft is linked only
-/// to a launch made there, by which alone it could be served.
+/// What a session's first prompt may link its main agent to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Takes<'a> {
+    /// The launcher of a launch, or one that is not known.
+    Any,
+    /// The launcher of a launch alone.
+    Launch,
+    /// The launcher of a launch made in this real directory alone.
+    LaunchIn(&'a str),
+}
+
+/// Links `agent`, the main agent of a session whose `prompt` starts at `at`, to the launcher of the
+/// earliest launch it `takes` that holds the prompt's task, or where none does, to one that is not
+/// known, where it takes any; whether it is linked by this prompt, which two hooks may hear.
 ///
 /// A prompt no agent can have sent links nothing, and neither does one that is not the session's
 /// first, as `prompted`, whether the adapter heard an earlier one, and the session's record say.
 pub fn link(
     home: &Home,
-    (agent, dir): (&Agent, &str),
+    agent: &Agent,
     (prompt, at): (&str, Time),
-    (acts, prompted): (&Acts, impl FnOnce() -> bool),
+    (takes, prompted): (Takes, impl FnOnce() -> bool),
 ) -> Result<bool, Failure> {
     let Some(prompt) = Prompt::read(prompt) else {
         return Ok(false);
@@ -159,7 +167,7 @@ pub fn link(
         let mut launches = file.launches().iter();
         launches.position(|held| {
             home_json::is_within(&held["at"], WAITS, at)
-                && (*acts != Acts::Off || held["dir"] == dir)
+                && !matches!(takes, Takes::LaunchIn(dir) if held["dir"] != dir)
                 && Delegate::read(held).is_some()
                 && holds(&prompt, held)
         })
@@ -170,8 +178,7 @@ pub fn link(
     if kept.links().contains_key(&session) {
         return Ok(true);
     }
-    let served = matches!(acts, Acts::On(_));
-    if !served && launched(&mut kept).is_none() {
+    if takes != Takes::Any && launched(&mut kept).is_none() {
         return Ok(false);
     }
     let mut linked = false;
@@ -189,7 +196,7 @@ pub fn link(
                 }
                 launch
             }
-            None => match prompt.unknown().filter(|_| served) {
+            None => match prompt.unknown().filter(|_| takes == Takes::Any) {
                 Some(unknown) => unknown.json(),
                 None => return false,
             },
