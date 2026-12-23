@@ -8,6 +8,8 @@ body: |
 
   Copilot runs short hooks. A refusal of `PreToolUse` blocks the tool. A hook that exits with an error also blocks it, but a timeout leaves the decision to Copilot's normal permission checks. Another hook can still refuse a call that Loft lets through. A shell tool can report success when its command failed. The text shown to the model is no evidence of an exit code.
 
+  Copilot reports no tokens in a command hook. Some local runtimes record each model request in the `assistant_usage_events` table of `session-store.db` in Copilot's home. The standalone CLI and the CLI started by the GitHub Copilot app's SDK can supply these records. A runtime without them still reports turns and tool calls. The store is optional and its layout can change.
+
   The `grok-build` provider knows the two local clients of Grok Build. The Agents Window can add context to a new conversation. The Terminal UI ignores the output of a session start hook, but its shell can tell the agent which session it belongs to.
 
   A session keeps its native identifier. Its Yard host is `github-copilot` in both Copilot clients, `grok-build` in the Agents Window and `grok-build-tui` in the Terminal UI. The host and the session together name the caller of every Yard command. An agent that lacks its own caller cannot borrow one from another session in the same directory.
@@ -409,7 +411,7 @@ requirements:
       - key: 01a29f15-ad54-7685-8195-73fcaf127a9c
         name: "A prompt starts a turn, a Stop ends it and a SessionEnd settles the session's remaining activity and releases its active tasks."
       - key: 01a29f15-ad54-7685-8195-73fdd6c86dce
-        name: "An event describes only the capabilities the client supplies, with no usage counters, native questions, native plans or task mirroring."
+        name: "The adapter describes its supported events and token counters without claiming native questions, native plans or task mirroring."
       - key: 01a29f15-ad54-7685-8195-73fe9398e6cd
         name: "A tool start and its result share the native `tool_use_id` and a denied call ends as failed even without a later hook."
       - key: 01a29f15-ad54-7685-8195-73ffd9790237
@@ -428,3 +430,28 @@ requirements:
         name: "A question and a plan sent by either client can each be settled on the page and collected by an explicit wait, repeated after a pending result."
       - key: 01a29f15-ad54-7685-8195-74063ee3e595
         name: "A wait with `--heartbeat` keeps another session from taking up the submission while its caller is heard."
+  - key: 01a2a072-239d-7023-8883-8983c188dc4c
+    statement:
+      form: event_driven
+      when: "a local Copilot runtime makes a model request's usage available during a turn of the main agent that Yard Client serves"
+      system: "the GitHub Copilot Yard provider"
+      shall: "report the request once through the Yard translator for that session, turn and model."
+    criteria:
+      - key: 01a2a072-239d-7023-8883-8984a3f43d2c
+        name: "Only the local Copilot home's usage table supplies counts, read without changing the database or selecting conversation text, transcript data or tool content."
+      - key: 01a2a072-239d-7023-8883-8985e4256cc3
+        name: "No usage comes from another session, a subagent, a previous turn or a request made before Yard began serving the caller."
+      - key: 01a2a072-239d-7023-8883-8986ba26fd2d
+        name: "A request without a reliable identity, model or turn association adds nothing."
+      - key: 01a2a072-239d-7023-8883-898799fb4e02
+        name: "Each request reports fresh input after subtracting cache reads and writes from total input, both cache counts separately where available, and output without adding reasoning tokens again."
+      - key: 01a2a072-239d-7023-8883-89883e32b558
+        name: "Missing counters stay unavailable and negative, nonintegral or inconsistent counts never increase totals."
+      - key: 01a2a072-239d-7023-8883-89891951cdfd
+        name: "Repeated or concurrent hooks and retried delivery count the same request only once, including after a restart."
+      - key: 01a2a072-239d-7023-8883-898af5f06e7d
+        name: "Requests observed by the end of the turn reach the page as request events before the turn ends and count toward the session's stage and model."
+      - key: 01a2a072-239d-7023-8883-898b1137a12f
+        name: "An absent, busy, unreadable or incompatible store leaves the hook's reply, guard judgment and other activity intact within the hook's time limit."
+      - key: 01a2a072-239d-7023-8883-898c821a3ef1
+        name: "The guide and skill distinguish clients with local usage records from those where counts are unavailable."
