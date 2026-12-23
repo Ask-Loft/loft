@@ -112,14 +112,15 @@ test('each turn of a T3 delegate for a stage it does not own is a subagent run i
   assert.equal(told(drawn.querySelector('.lane--sub .lane-label')), LAUNCHED);
 });
 
-test('a T3 delegate’s stretch of plan mode is drawn across its own work alone', () => {
-  const model = chart(withDelegates(worked()), NOW);
+test('a T3 delegate’s stretches of plan and spec mode are drawn across its own work alone', () => {
+  const spec = { spec: [{ started: at(32), ended: at(36) }] };
+  const model = chart(withDelegates(worked(REVIEW, spec)), NOW);
   assert.deepEqual(model.bands, [], 'none across the chart');
   const [run] = model.lanes[0].rows[0].subagents;
-  assert.deepEqual(run.bands.map((band) => [band.mode, (band.from - T0) / 1000, (band.to - T0) / 1000]), [['plan', 20, 30]]);
-  const plain = worked();
+  assert.deepEqual(run.bands.map((band) => [band.mode, (band.from - T0) / 1000, (band.to - T0) / 1000]), [['plan', 20, 30], ['spec', 32, 36]]);
+  const plain = worked(REVIEW, spec);
   delete plain.activity[1].delegate;
-  assert.equal(chart(withDelegates(plain), NOW).bands.length, 1, 'a main agent’s is drawn across the chart');
+  assert.equal(chart(withDelegates(plain), NOW).bands.length, 2, 'a main agent’s are drawn across the chart');
 });
 
 test('an Assembly’s graph and the study of a station hold a T3 delegate’s runs among the subagents’', () => {
