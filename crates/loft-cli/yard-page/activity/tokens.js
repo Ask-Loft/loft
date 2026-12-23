@@ -7,13 +7,13 @@
 
 import { add, h } from '../dom.js';
 import { tokens as amount, count as counted, when } from '../format.js';
-import { agentRows, subagentName } from '../agents.js';
-import { COUNTERS as KEYS, any, summary as keyed } from './token-counts.js';
+import { agentRows, launchedName, sessionRows } from '../agents.js';
+import { COUNTERS as KEYS, NOT_REPORTED, any, summary as keyed } from './token-counts.js';
 
 /**
- * A row of a breakdown: its name, its counts, none where it spans them all, and its kind, as the
- * classes it is drawn with.
- * @typedef {[any, import('./token-counts.js').Counts | null, string?]} Row
+ * A row of a breakdown: its name, its counts, none where it spans them all, its kind, as the
+ * classes it is drawn with, and how many steps in it stands where that is more than one.
+ * @typedef {[any, import('./token-counts.js').Counts | null, string?, number?]} Row
  */
 
 /** @type {Record<string, string>} */
@@ -44,6 +44,17 @@ function cell(count, all, word, partial = false) {
 }
 
 /**
+ * The cells of a row's counts: one across them all where the agent's host reports none.
+ * @param {import('./token-counts.js').Counts} counts
+ * @param {import('./token-counts.js').Counts} all
+ * @param {boolean} marked
+ */
+function countsOf(counts, all, marked) {
+  if (counts === NOT_REPORTED) return h('td', { class: 'number', colspan: String(COUNTS.length) }, 'Not reported');
+  return COUNTS.map(([key, word]) => cell(counts[key], all[key], word, marked && Boolean(counts.partial?.includes(key))));
+}
+
+/**
  * Every breakdown in one table, whose columns are the four counts: a group of rows for each, a row
  * with no counts across them all. With `marked`, each count a request with that count unreported
  * counts toward is marked partial.
@@ -64,12 +75,12 @@ export function breakdowns(groups, all, { marked = false } = {}) {
           'tbody',
           { id: `by-${by}`, dataset: { by }, parts: true },
           h('tr', { class: 'group' }, h('th', { scope: 'rowgroup', colspan: String(COUNTS.length + 1) }, title)),
-          rows.map(([name, counts, kind]) =>
+          rows.map(([name, counts, kind, depth = 0]) =>
             h(
               'tr',
-              kind ? { class: kind } : {},
+              { ...(kind ? { class: depth > 1 ? `${kind} is-deeper` : kind } : {}), ...(depth > 1 ? { style: `--steps: ${depth}` } : {}) },
               counts
-                ? [h('th', { scope: 'row' }, name), COUNTS.map(([key, word]) => cell(counts[key], all[key], word, marked && Boolean(counts.partial?.includes(key))))]
+                ? [h('th', { scope: 'row' }, name), countsOf(counts, all, marked)]
                 : h('td', { colspan: String(COUNTS.length + 1) }, name),
             ),
           ),
@@ -87,7 +98,7 @@ export function sessionName(session) {
   return [
     session.host ? h('span', { class: 'host' }, `${session.host} · `) : null,
     h('code', { title: session.session }, String(session.session).slice(0, 8)),
-    h('span', { class: 'span' }, `${when(session.firstEnded)} – ${when(session.lastEnded)}`),
+    session.firstEnded ? h('span', { class: 'span' }, `${when(session.firstEnded)} – ${when(session.lastEnded)}`) : null,
   ];
 }
 
@@ -124,12 +135,13 @@ export function totals(all, notCounted = 0) {
 /**
  * What the sessions spent before Yard Log kept their first event, apart beneath the table, under
  * `heading`: for each agent and model, with no share of any subtotal, since it adds to none.
+ * @param {any} log
  * @param {import('./token-counts.js').AgentApart[]} before
  * @param {string} heading
  */
-export function spentBefore(before, heading) {
+export function spentBefore(log, before, heading) {
   if (!before.length) return null;
-  return h('div', { class: 'tokens-before' }, breakdowns([{ by: 'before', title: heading, rows: agentRows(before) }], {}));
+  return h('div', { class: 'tokens-before' }, breakdowns([{ by: 'before', title: heading, rows: agentRows(before, log) }], {}));
 }
 
 /**
@@ -156,7 +168,7 @@ export function tokensView(log) {
     return [
       [stage.version.body.title, sums?.tokens ?? zeroFor(summary.sessions, stage.owner)],
       // Each subagent that worked for the stage, its counts within the stage's.
-      ...(sums?.agents ?? []).map(({ type, agent, tokens }) => [subagentName(`${type} `, h('code', {}, agent)), tokens, 'within is-subagent']),
+      ...(sums?.agents ?? []).map(({ type, agent, delegate, tokens }) => [launchedName(delegate?.launcher, `${type} `, h('code', {}, agent)), tokens, 'within is-subagent']),
     ];
   });
   if (any(summary.noStage)) stages.push([h('span', { class: 'no-stage' }, 'Under no stage'), summary.noStage]);
@@ -168,15 +180,15 @@ export function tokensView(log) {
     });
   const groups = [
     { by: 'stage', title: 'By stage', rows: stages },
-    { by: 'session', title: 'By session', rows: summary.sessions.map((session) => [sessionName(session), session.tokens]) },
-    { by: 'agent', title: 'By agent and model', rows: agentRows(summary.agentsApart) },
+    { by: 'session', title: 'By session', rows: sessionRows(summary.sessions, log, sessionName) },
+    { by: 'agent', title: 'By agent and model', rows: agentRows(summary.agentsApart, log) },
     { by: 'submission', title: 'While a submission was open', rows: submissions },
   ].filter((group) => group.rows.length);
   add(
     section,
     totals(summary.all, summary.notCounted),
     breakdowns(groups, summary.all),
-    spentBefore(summary.before, 'Before Yard Log was opened, in none of the counts above'),
+    spentBefore(log, summary.before, 'Before Yard Log was opened, in none of the counts above'),
     reporting,
     note,
   );

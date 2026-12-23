@@ -1,6 +1,8 @@
 // The page server, as the page reaches it: every request goes to the server that served the
 // page, which takes the page's own `Origin` for what changes something.
 
+import { withDelegates } from '../activity/delegates.js';
+
 /**
  * @typedef {{ status: number, body: any }} Reply
  */
@@ -60,13 +62,14 @@ export function inherited(repository, filter, from) {
 }
 
 /**
- * A branch's Yard Log in a tree.
+ * A branch's Yard Log in a tree, each T3 delegate in it a subagent of its launcher.
  * @param {string} tree
  * @param {string} branch
  */
-export function log(tree, branch) {
+export async function log(tree, branch) {
   const query = new URLSearchParams({ tree, branch });
-  return get(`/api/log?${query}`);
+  const reply = await get(`/api/log?${query}`);
+  return { ...reply, body: withDelegates(reply.body) };
 }
 
 /**

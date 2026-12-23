@@ -6,7 +6,7 @@
 
 import { h } from '../../dom.js';
 import { count, length, tokens as amount, when } from '../../format.js';
-import { subagentName } from '../../agents.js';
+import { launchedName } from '../../agents.js';
 import * as kept from '../../drawing/kept.js';
 import { COUNTERS } from '../../activity/token-counts.js';
 import { segmentBar, segmentKey } from './bar.js';
@@ -14,7 +14,7 @@ import { segmentBar, segmentKey } from './bar.js';
 /**
  * @typedef {import('../../activity/token-counts.js').Counts} Counts
  * @typedef {{ tokens: Counts, total: number, seconds: number, requests: number }} Took
- * @typedef {Took & { kind: string, host: string, session: string, agent?: { id: string, type: string },
+ * @typedef {Took & { kind: string, host: string, session: string, agent?: { id: string, type: string, launcher?: import('../../activity/delegates.js').Launcher },
  *   started: string, ended: string, tools: { tool: string, calls: number }[], programs: string[] }} Step
  * @typedef {Took & { task: string, work: (Took & { kind: string })[], steps: Step[] }} TaskSteps
  */
@@ -93,7 +93,7 @@ function did(step) {
  * @param {boolean} several
  */
 function stepRow(step, all, several) {
-  const who = step.agent ? subagentName(`${step.agent.type || 'Subagent'} `, h('code', {}, step.agent.id)) : 'Main agent';
+  const who = step.agent ? launchedName(step.agent.launcher, `${step.agent.type || 'Subagent'} `, h('code', {}, step.agent.id)) : 'Main agent';
   return h(
     'tr',
     { class: 'step', dataset: { kind: step.kind } },

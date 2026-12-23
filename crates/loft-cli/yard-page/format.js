@@ -104,11 +104,12 @@ export function worker(by) {
   return by.agent ? `${by.agentType ?? 'subagent'} ${by.agent.slice(0, 8)}` : 'main agent';
 }
 
-/** The full execution identity, kept separate from a stage's owner and version author.
+/** The full execution identity, kept separate from a stage's owner and version author. A T3
+ * delegate's agent id is its session's, which is given once.
  * @param {Actor} by
  */
 export function assignee(by) {
-  const identity = [by.host, by.session, by.agent ?? 'main'].join(' / ');
+  const identity = [...new Set([by.host, by.session, by.agent ?? 'main'])].join(' / ');
   return by.agentType ? `${identity} (${by.agentType})` : identity;
 }
 

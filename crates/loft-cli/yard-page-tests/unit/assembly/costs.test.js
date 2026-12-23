@@ -86,6 +86,39 @@ test('by model and provider, each type of subagent stands indented beneath the m
   assert.deepEqual(marked(view, 'model'), [false, true]);
 });
 
+test('by model and provider, the main agent of another host than Claude Code is no subagent', () => {
+  const made = onTwoHosts();
+  made.log.tokenSums.agents.push(
+    { who: 'codex Review', model: 'fixture', provider: 'anthropic', tokens: counts(20, 0, 0, 0) },
+    { who: 'codex main agent', model: 'fixture', provider: 'anthropic', tokens: counts(30, 0, 0, 0) },
+  );
+  assert.deepEqual(rows(costs(made), 'model').map(([name, , kind]) => [name.split(' ·')[0], kind]), [
+    ['main agent', ''],
+    ['Explore', 'within is-subagent'],
+    ['codex main agent', ''],
+    ['codex Review', 'within is-subagent'],
+  ]);
+});
+
+test('a T3 delegate of another host stands beneath its launcher by agent and by session, spent before the Assembly started too, and in no main agent’s row', () => {
+  const made = delivered();
+  const launcher = { host: 'claude-code', session: 's1' };
+  const delegate = { launcher, role: 'review' };
+  const sums = made.log.tokenSums;
+  const its = { host: 'codex', session: 'd1', agent: 'd1', type: 'review', delegate, model: 'fixture', provider: 'openai', tokens: counts(70, 0, 0, 0) };
+  sums.agentsApart = [its, ...sums.agentsApart];
+  sums.before = [its, { ...launcher, agent: 'main', model: 'opus', provider: 'anthropic', tokens: counts(5, 0, 0, 0) }];
+  sums.sessions = [{ host: 'codex', session: 'd1', delegate, tokens: counts(70, 0, 0, 0) }, ...sums.sessions];
+  const view = costs(made);
+  for (const by of ['agent', 'before']) {
+    const [main, ...beneath] = rows(view, by);
+    assert.match(main[0], /^Main agent Claude Code/, by);
+    assert.ok(beneath.some(([name, count, kind]) => /^review d1 Codex · openai · fixture/.test(name) && count === '70' && kind === 'within is-subagent'), by);
+  }
+  const sessions = rows(view, 'session').map(([name, , kind]) => [name.split(' · ')[0], kind]);
+  assert.deepEqual(sessions.slice(0, 2), [['claude-code', ''], ['review codex', 'within is-subagent']]);
+});
+
 test("the breakdown by station gives each cycle of a station apart, beneath the station's sum", () => {
   const view = costs(delivered());
   const names = rows(view, 'station').map(([name, , kind]) => (kind ? `  ${name.replace(/, from .*/, '')}` : name));

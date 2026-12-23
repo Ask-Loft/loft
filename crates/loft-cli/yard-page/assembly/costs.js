@@ -14,7 +14,7 @@ import { stationTitles } from './assembly.js';
 import { blocksByKey } from '../activity/yard-log.js';
 import { gatedBlock, nodesOf, versionsSent } from './records.js';
 import { COUNTERS, any } from '../activity/token-counts.js';
-import { agentRows, subagentName } from '../agents.js';
+import { agentRows, sessionRows, subagentName } from '../agents.js';
 import { breakdowns, sessionName, spentBefore, totals } from '../activity/tokens.js';
 import { elsewhere, taskSteps } from './build/steps.js';
 
@@ -109,13 +109,18 @@ function byTask(log, sums) {
 }
 
 /**
- * By model and provider, the main agents' rows with those of each type of subagent beneath them.
+ * By model and provider, each host's main agent's rows with those of each type of its subagents
+ * beneath them. An agent of another host than Claude Code is named after its host.
  * @param {any} sums
  */
 function byModel(sums) {
+  const hosts = (sums.agentsApart ?? []).map((/** @type {any} */ each) => each.host);
   /** @type {any[]} */
-  const agents = (sums.agents ?? []).map((/** @type {any} */ each) => ({ ...each, agent: each.who === 'main agent' ? 'main' : each.who }));
-  return agentRows(agents, ({ agent, who, model, provider }) => [agent === 'main' ? who : subagentName(who), ` · ${model} · ${provider}`]);
+  const agents = (sums.agents ?? []).map((/** @type {any} */ each) => {
+    const host = hosts.find((/** @type {string} */ host) => each.who.startsWith(`${host} `));
+    return { ...each, host, agent: each.who === (host ? `${host} main agent` : 'main agent') ? 'main' : each.who };
+  });
+  return agentRows(agents, null, ({ agent, who, model, provider }) => [agent === 'main' ? who : subagentName(who), ` · ${model} · ${provider}`]);
 }
 
 /**
@@ -194,9 +199,9 @@ export function costsView(log, assembly, { picked, links }) {
       title: "By spec node: a node's tokens are shared with the other nodes its tasks serve, so the nodes' sums are not added up",
       rows: (sums.nodes ?? []).map((/** @type {any} */ node) => [links.node(nodes.get(node.node) ?? { key: node.node, label: null, name: node.node }), node.tokens]),
     },
-    { by: 'agent', title: 'By agent', rows: agentRows(sums.agentsApart ?? []) },
+    { by: 'agent', title: 'By agent', rows: agentRows(sums.agentsApart ?? [], log) },
     { by: 'model', title: 'By model and provider', rows: byModel(sums) },
-    { by: 'session', title: 'By session', rows: (sums.sessions ?? []).map((/** @type {any} */ session) => [sessionName(session), session.tokens]) },
+    { by: 'session', title: 'By session', rows: sessionRows(sums.sessions ?? [], log, sessionName) },
     { by: 'waiting', title: 'While waiting on you', rows: submissions },
   ].filter((group) => group.rows.length);
   section.append(
@@ -204,7 +209,7 @@ export function costsView(log, assembly, { picked, links }) {
     totals(sums.all ?? {}, sums.notCounted),
     breakdowns(groups, sums.all ?? {}, { marked: true }),
     elsewhere(log) ?? '',
-    spentBefore(sums.before ?? [], 'Before the Assembly started, in none of the sums above') ?? '',
+    spentBefore(log, sums.before ?? [], 'Before the Assembly started, in none of the sums above') ?? '',
     otherCounts(sums.others),
     leftOut,
   );

@@ -5,9 +5,9 @@
 
 /**
  * @typedef {{ input?: number, cacheRead?: number, cacheWrite?: number, output?: number, partial?: string[] }} Counts
- * @typedef {{ host?: string, agent: string, type?: string, session?: string, model: string, provider?: string, tokens: Counts }} AgentApart
+ * @typedef {{ host?: string, agent: string, type?: string, session?: string, model: string, provider?: string, delegate?: import('./delegates.js').Delegate, tokens: Counts }} AgentApart
  * @typedef {{ all: Counts, noStage: Counts,
- *   stages: { stage: string, tokens: Counts, agents: { session: string, agent: string, type: string, tokens: Counts }[] }[],
+ *   stages: { stage: string, tokens: Counts, agents: { session: string, agent: string, type: string, delegate?: import('./delegates.js').Delegate, tokens: Counts }[] }[],
  *   submissions: { submission: string, tokens: Counts }[],
  *   agents: { who: string, model: string, tokens: Counts }[],
  *   agentsApart: AgentApart[],
@@ -19,6 +19,9 @@
 
 /** The counters, in display order. */
 export const COUNTERS = ['input', 'cacheRead', 'cacheWrite', 'output'];
+
+/** The counts of an agent whose host reports no tokens. @type {Counts} */
+export const NOT_REPORTED = Object.freeze({});
 
 /** @type {TokenSums} */
 const NONE = {

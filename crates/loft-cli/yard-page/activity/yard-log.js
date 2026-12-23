@@ -15,7 +15,7 @@ import { agentKey, hostName, ms } from '../format.js';
  *   executions?: { started: string, ended?: string, assignee?: Actor, by?: Actor }[],
  *   reached: number, blocks?: Block[] }} Block
  * @typedef {{ key: string, state: string, blocks: string[], sent: Act, sentReached?: number, agent?: Actor }} Submission
- * @typedef {{ agent: string, host?: string, subagent?: string, type?: string }} StretchAgent
+ * @typedef {{ agent: string, host?: string, subagent?: string, type?: string, launcher?: import('./delegates.js').Launcher }} StretchAgent
  * @typedef {StretchAgent & { mode: 'plan' | 'spec', started: string, ended?: string }} Stretch
  * @typedef {StretchAgent & { at: string, rule: string, response: 'refused' | 'told' | 'recorded', stage?: string, commit?: string }} GuardMark
  * @typedef {{ block: Block } | { guard: GuardMark }
@@ -224,7 +224,7 @@ export function sessionStretches(activity) {
       mode,
       started: span.started,
       ended: span.ended,
-      ...stretchAgent({ host, session: activity.session, agent: span.agent, agentType: span.type }),
+      ...stretchAgent({ host, session: activity.session, agent: span.agent, agentType: span.type, launcher: span.launcher }),
     })),
   );
 }
@@ -263,7 +263,7 @@ function sessionGuards(activity) {
     response: guard.response,
     ...(guard.stage ? { stage: guard.stage } : {}),
     ...(guard.commit ? { commit: guard.commit } : {}),
-    ...stretchAgent({ host, session: activity.session, agent: guard.agent, agentType: guard.type }),
+    ...stretchAgent({ host, session: activity.session, agent: guard.agent, agentType: guard.type, launcher: guard.launcher }),
   }));
 }
 
@@ -331,12 +331,12 @@ function itemAt(item) {
 
 /**
  * The agent of a stretch, from the agent an act or an activity names: its page identity, its
- * host and, for a subagent, its id and its type where one is given.
- * @param {{ host?: string, session?: string, agent?: string, agentType?: string }} by
+ * host and, for a subagent, its id, its type where one is given and a T3 delegate's launcher.
+ * @param {{ host?: string, session?: string, agent?: string, agentType?: string, launcher?: import('./delegates.js').Launcher }} by
  * @returns {StretchAgent}
  */
 function stretchAgent(by) {
-  const subagent = by.agent ? { subagent: by.agent, ...(by.agentType ? { type: by.agentType } : {}) } : {};
+  const subagent = by.agent ? { subagent: by.agent, ...(by.agentType ? { type: by.agentType } : {}), ...(by.launcher ? { launcher: by.launcher } : {}) } : {};
   return { agent: by.session ? agentKey(by) : '', host: by.host, ...subagent };
 }
 
