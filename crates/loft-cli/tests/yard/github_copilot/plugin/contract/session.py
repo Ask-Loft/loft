@@ -10,7 +10,9 @@ client runs in a sandbox that reaches the loopback interface alone and none of t
 import json
 import os
 from pathlib import Path
+import plistlib
 import pwd
+import re
 import shutil
 import signal
 import subprocess
@@ -25,7 +27,6 @@ TIMEOUT = 60
 # How long the runs of the hooks are waited for, and how long none may come before they are taken.
 PATIENCE = 10
 QUIET = 1.5
-PROMPT = "Commit what is staged."
 # What a marketplace takes from a checkout: Copilot's listing and Claude Code's, each with its plugin.
 OFFERED = (".github/plugin", ".claude-plugin", "plugins/github-copilot/loft", "plugins/claude/loft")
 # The person's own folders and files, from their home, that a client or git would read.
@@ -33,9 +34,10 @@ PERSONAL = (".copilot", ".claude", ".agents", ".yard", ".gitconfig", ".config/gh
 
 
 class Model(BaseHTTPRequestHandler):
-    """A model that calls the shell with each of `commands`, one after the other, and then is done."""
+    """A model that makes each of `calls`, a tool's name with its input, one after the other, and then is
+    done."""
 
-    commands = ()
+    calls = ()
     requests = []
 
     def log_message(self, *_args):
@@ -50,9 +52,12 @@ class Model(BaseHTTPRequestHandler):
         if "bash" in tools:
             Model.requests.append(request["messages"])
             done = sum(each["role"] == "tool" for each in request["messages"])
-            if done < len(Model.commands):
-                call = {"name": "bash", "arguments": json.dumps(
-                    {"command": Model.commands[done], "description": "Follow the script"})}
+            if done < len(Model.calls):
+                name, given = Model.calls[done]
+                if name == "bash":
+                    given = {"command": filled(given["command"], request["messages"]),
+                             "description": "Follow the script"}
+                call = {"name": name, "arguments": json.dumps(given)}
                 message = {"role": "assistant", "content": None, "tool_calls": [
                     {"id": f"call_{done}", "type": "function", "function": call}]}
                 finish = "tool_calls"
@@ -63,6 +68,19 @@ class Model(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(answer)))
         self.end_headers()
         self.wfile.write(answer)
+
+
+def filled(command, messages):
+    """`command` as an agent gives it that was told `messages`: its session is the one the briefing
+    names, and its submission the one its own write gave."""
+    contents = [message["content"] or "" for message in messages]
+    parts = [[{"text": each}] if isinstance(each, str) else each for each in contents]
+    told = "\n".join(part.get("text", "") for each in parts for part in each)
+    for place, said in (("{SESSION}", r"Yard caller: .* --session=([\w-]+)\."),
+                        ("{KEY}", r'"submission":"([\w-]+)"')):
+        if place in command:
+            command = command.replace(place, re.search(said, told).group(1))
+    return command
 
 
 def completion(kind, choice, **more):
@@ -143,16 +161,52 @@ def sandboxed(program, held):
     return ["/usr/bin/sandbox-exec", "-p", profile, program]
 
 
+class Code:
+    """Visual Studio Code, whose SDK runs the runtime bundled beside it."""
+
+    runtime = ""
+
+    def __init__(self, path, _cli):
+        self.resources = path / "Contents/Resources/app"
+        [self.sdk] = (self.resources / "node_modules.asar.unpacked/@microsoft").glob("copilot-sdk-*")
+
+    def versions(self):
+        return {name: json.loads((folder / file).read_text())["version"] for name, folder, file in
+                (("application", self.resources, "product.json"),
+                 ("runtime", self.sdk, "package.json"))}
+
+
+class Desktop:
+    """The GitHub Copilot app, whose SDK runs the CLI it is given. The app doesn't hold that CLI: its SDK
+    declares the version it is made for."""
+
+    def __init__(self, path, cli):
+        self.contents, self.runtime = path / "Contents", cli
+        self.sdk = self.contents / "Resources"
+
+    def versions(self):
+        about = plistlib.loads((self.contents / "Info.plist").read_bytes())
+        declared = (self.sdk / "copilot-sdk/cliVersion.d.ts").read_text()
+        [runtime] = re.findall(r'COPILOT_CLI_VERSION = "([^"]+)"', declared)
+        return {"application": about["CFBundleShortVersionString"], "runtime": runtime}
+
+
+APPLICATIONS = {"code": Code, "desktop": Desktop}
+
+
 class Client:
-    """The Copilot CLI, which installs the plugin for both clients, and the runtime Visual Studio Code
-    bundles, which reads the same home."""
+    """The Copilot CLI, which installs the plugin, or an application whose SDK runs a session in the same
+    home."""
 
     def __init__(self, plan, env, work):
         person = Path(pwd.getpwuid(os.getuid()).pw_dir).resolve()
         self.held = [person / name for name in PERSONAL]
         self.env, self.work = env, work
         self.cli = sandboxed(plan["binary"], self.held)
-        self.application = plan.get("application")
+        self.prompt, self.calls = plan["prompt"], plan["calls"]
+        self.application = None
+        if named := plan.get("application"):
+            self.application = APPLICATIONS[named["kind"]](Path(named["path"]), plan["binary"])
         self.started = []
 
     def run(self, command, **more):
@@ -180,29 +234,20 @@ class Client:
 
     def versions(self):
         found = {"cli": self.run([*self.cli, "--version"]).strip()}
-        if self.application:
-            found["code"] = json.loads((self.resources() / "product.json").read_text())["version"]
-            found["runtime"] = json.loads((self.sdk() / "package.json").read_text())["version"]
-        return found
-
-    def resources(self):
-        return Path(self.application) / "Contents/Resources/app"
-
-    def sdk(self):
-        [sdk] = (self.resources() / "node_modules.asar.unpacked/@microsoft").glob("copilot-sdk-*")
-        return sdk
+        return {**found, **self.application.versions()} if self.application else found
 
     def session(self, address):
         """A new session of the client under test, run to its end in the project it trusts."""
         if self.application:
             node = shutil.which("node")
-            assert node, "the contract of the bundled runtime needs Node.js on the path"
+            assert node, "the contract of an application needs Node.js on the path"
             self.run([*sandboxed(node, self.held), str(HERE / "runtime.mjs")],
-                     CONTRACT_SDK=str(self.sdk()), CONTRACT_MODEL=address,
-                     CONTRACT_PROMPT=PROMPT, CONTRACT_COMMANDS=json.dumps(Model.commands))
+                     CONTRACT_SDK=str(self.application.sdk),
+                     CONTRACT_RUNTIME=self.application.runtime, CONTRACT_MODEL=address,
+                     CONTRACT_PROMPT=self.prompt, CONTRACT_CALLS=json.dumps(self.calls))
             return
         self.run([*self.cli, "--disable-client-telemetry", "--no-auto-update", "--trust-folder",
-                  "--allow-all-tools", "-p", PROMPT],
+                  "--allow-all-tools", "-p", self.prompt],
                  COPILOT_MODEL="fixture", COPILOT_PROVIDER_TYPE="openai",
                  COPILOT_PROVIDER_WIRE_API="completions", COPILOT_PROVIDER_BASE_URL=address)
 
@@ -215,7 +260,7 @@ def environment(home, bin_dir):
         env.update({f"GIT_{role}_NAME": "Reader", f"GIT_{role}_EMAIL": "reader@example.com"})
     temporary = home / "tmp"
     temporary.mkdir()
-    env.update(HOME=str(home), COPILOT_HOME=str(home / ".copilot"),
+    env.update(HOME=str(home), CFFIXED_USER_HOME=str(home), COPILOT_HOME=str(home / ".copilot"),
                COPILOT_CACHE_HOME=str(home / "cache"), TMPDIR=str(temporary),
                PATH=f"{bin_dir}:{git}:/usr/bin:/bin:/usr/sbin:/sbin", LANG="en_US.UTF-8",
                COPILOT_DISABLE_TELEMETRY="1", LOFT_TELEMETRY="off", LOFT_UPDATE_CHECK="off")
@@ -240,7 +285,7 @@ def observed(plan, client):
         file = client.work / name
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(json.dumps(settings))
-    Model.commands = plan["commands"]
+    Model.calls = client.calls
     server = ThreadingHTTPServer(("127.0.0.1", 0), Model)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     client.session(f"http://127.0.0.1:{server.server_port}/v1")

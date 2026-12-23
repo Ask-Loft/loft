@@ -1,7 +1,8 @@
-//! The plugin that both local Copilot clients share, `plugins/github-copilot/loft`: what its `yard`
+//! The plugin that the local Copilot clients share, `plugins/github-copilot/loft`: what its `yard`
 //! skill teaches the agent, what the guide tells the person, and what the real clients do with it.
 
 mod contract;
+mod desktop_contract;
 mod guide;
 mod skill;
 
@@ -12,6 +13,11 @@ use serde_json::{Value, json};
 const CLI_VERSION: &str = "1.0.129";
 const CODE_VERSION: &str = "1.151.1";
 const RUNTIME_VERSION: &str = "2.0.12-unstable.49385676310.g5d55d6d";
+
+/// The versions of the GitHub Copilot app that its contract runs and the guide names, and of the Copilot
+/// CLI its SDK is made for.
+const DESKTOP_VERSION: &str = "1.8.0";
+const DESKTOP_CLI_VERSION: &str = "1.0.126-4";
 
 /// The commands by which the guide has the person turn the plugin off, and remove it, which the
 /// contracts run.

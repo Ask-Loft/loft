@@ -227,16 +227,23 @@ impl Scratch {
     /// Runs `loft` at the time `clock` gives under real git, kept from the user's
     /// configuration, as a contract suite runs it.
     pub fn loft_under_real_git_at(&self, args: &[&str], clock: &Clock) -> Output {
+        let mut command = self.command_under_real_git(clock);
+        command.args(args).output().unwrap()
+    }
+
+    /// The `loft` command in the scratch tree at the time `clock` gives, under real git, kept from
+    /// the user's configuration.
+    pub fn command_under_real_git(&self, clock: &Clock) -> Command {
         let mut command = self.bare(clock);
-        real_git::isolate(&mut command).args(args).output().unwrap()
+        real_git::isolate(&mut command);
+        command
     }
 
     /// Runs `loft` at [`EPOCH`] under real git, as [`Self::loft_under_real_git`] does, with
     /// `first` ahead of the search path it would have.
     #[cfg(unix)]
     pub fn loft_under_real_git_with_path_first(&self, args: &[&str], first: &[PathBuf]) -> Output {
-        let mut command = self.bare(&Clock::fixed(EPOCH));
-        real_git::isolate(&mut command);
+        let mut command = self.command_under_real_git(&Clock::fixed(EPOCH));
         let path = command
             .get_envs()
             .find(|(name, _)| *name == "PATH")

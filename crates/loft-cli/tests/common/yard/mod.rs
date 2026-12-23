@@ -333,8 +333,11 @@ pub fn closed(yard: &mut Yard, git: GitScenario, session: &str, extra: &[&str]) 
 
 /// The file in git's own directory that names the wait holding a submission's lease.
 pub fn holder(yard: &Yard, submission: &str) -> PathBuf {
-    yard.scratch
-        .0
-        .join(".git/yard/leases")
-        .join(format!("{submission}.holder"))
+    holder_at(&yard.scratch.0, submission)
+}
+
+/// [`holder`], in the worktree whose top is `tree`.
+pub fn holder_at(tree: &std::path::Path, submission: &str) -> PathBuf {
+    let leases = tree.join(".git/yard/leases");
+    leases.join(format!("{submission}.holder"))
 }

@@ -3,8 +3,8 @@
 
 use serde_json::Value;
 
-use super::super::{LOCAL, SHARED, from_checkout, opted_out};
-use super::client::{Client, Setup, checkout, project};
+use super::super::{LOCAL, SHARED, opted_out};
+use super::client::{Client, Setup, from_its_checkout, project};
 use super::{check_no_skill_and_no_hook, check_the_plugin_ran_once};
 use crate::common::{Scratch, stderr};
 
@@ -24,7 +24,7 @@ fn pinned() -> Value {
 /// A person's setup in a project, and the settings that take the plugin from their checkout.
 fn beside_a_checkout() -> (Setup, Value) {
     let setup = Setup::of(project());
-    let from = from_checkout(&checkout(&setup.repo).display().to_string());
+    let from = from_its_checkout(&setup.repo);
     (setup, from)
 }
 
@@ -37,7 +37,7 @@ fn comes_with_the_project(client: Client) {
     check_the_plugin_ran_once(&session);
 }
 
-fn stays_out_where_the_person_says_so(client: Client) {
+pub fn stays_out_where_the_person_says_so(client: Client) {
     for installed in [true, false] {
         let (setup, from) = beside_a_checkout();
         let session = client.session_of(Setup {
@@ -49,10 +49,10 @@ fn stays_out_where_the_person_says_so(client: Client) {
     }
 }
 
-fn comes_from_the_checkout_beside_a_pin(client: Client) {
+pub fn comes_from_the_checkout_beside_a_pin(client: Client) {
     let pin = pinned();
-    let (setup, from) = beside_a_checkout();
-    let setup = setup.holding(SHARED, pin.clone());
+    let setup = client.setup(project()).holding(SHARED, pin.clone());
+    let from = from_its_checkout(&setup.repo);
     let session = client.session_of(setup.holding(LOCAL, from.clone()));
     check_the_plugin_ran_once(&session);
     assert_eq!(session.settings(SHARED), pin);

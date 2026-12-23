@@ -35,7 +35,7 @@ use serde_json::{Value, json};
 use crate::common::snapshot::snapshot;
 use crate::common::yard::events::dir as root;
 use crate::common::yard::{ASK, BRANCH, Yard, document, name_server};
-use crate::common::{stderr, stdout};
+use crate::common::{Scratch, stderr, stdout};
 
 /// The arguments that run the hook.
 const HOOK: [&str; 3] = ["hook", "--provider", "grok-build"];
@@ -283,18 +283,31 @@ pub fn stopped(yard: &Yard) {
 
 /// What the adapter keeps of `session` of `host`; null where it keeps nothing.
 pub fn state(yard: &Yard, host: &str, session: &str) -> Value {
-    fs::read(state_path(yard, host, session))
+    state_in(&yard.scratch, host, session)
+}
+
+fn state_in(scratch: &Scratch, host: &str, session: &str) -> Value {
+    fs::read(state_path_in(scratch, host, session))
         .map_or(Value::Null, |bytes| serde_json::from_slice(&bytes).unwrap())
 }
 
 pub fn state_path(yard: &Yard, host: &str, session: &str) -> PathBuf {
-    let home = yard.scratch.home().join(".yard");
+    state_path_in(&yard.scratch, host, session)
+}
+
+fn state_path_in(scratch: &Scratch, host: &str, session: &str) -> PathBuf {
+    let home = scratch.home().join(".yard");
     home.join(host).join(session).join("state.json")
 }
 
 /// The events of `session` of `host` that wait for a page server.
 pub fn queued(yard: &Yard, host: &str, session: &str) -> Vec<Value> {
-    let state = state(yard, host, session);
+    queued_in(&yard.scratch, host, session)
+}
+
+/// [`queued`], in a repository that is no [`Yard`].
+pub fn queued_in(scratch: &Scratch, host: &str, session: &str) -> Vec<Value> {
+    let state = state_in(scratch, host, session);
     let of = |field: &str| state[field].as_array().cloned().unwrap_or_default();
     [of("in_flight"), of("events")].concat()
 }
@@ -333,7 +346,12 @@ pub fn kept(yard: &Yard) -> [BTreeMap<String, Vec<u8>>; 2] {
 
 /// Asserts that nothing Yard keeps holds any of the `private` words.
 pub fn keeps_none_of(yard: &Yard, private: &[&str]) {
-    for (path, held) in kept(yard).into_iter().flatten() {
+    holds_none_of(kept(yard).into_iter().flatten(), private);
+}
+
+/// Asserts that none of `files`, each by its path, holds any of the `private` words.
+pub fn holds_none_of(files: impl Iterator<Item = (String, Vec<u8>)>, private: &[&str]) {
+    for (path, held) in files {
         let held = String::from_utf8_lossy(&held);
         for private in private {
             assert!(!held.contains(private), "{path}: {held}");
