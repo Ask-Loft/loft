@@ -15,6 +15,8 @@ mod refresh;
 #[cfg(test)]
 mod tests;
 
+use std::fs;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -49,10 +51,21 @@ pub fn file() -> Result<PathBuf, RemoteError> {
 /// does not read. An entry this `loft` does not read is kept as it is when the file is written
 /// again.
 fn entries(file: &Path) -> Map<String, Value> {
-    settings::read_at(file)["remotes"]
-        .as_object()
-        .cloned()
-        .unwrap_or_default()
+    readable(file).unwrap_or_default()
+}
+
+/// The entries of `file`, as [`entries`] gives them, none of them for a missing file; nothing for
+/// a file that is there and does not read as a JSON object whose `remotes` is one.
+fn readable(file: &Path) -> Option<Map<String, Value>> {
+    let bytes = match fs::read(file) {
+        Err(error) if error.kind() == ErrorKind::NotFound => return Some(Map::new()),
+        read => read.ok()?,
+    };
+    let mut kept: Value = serde_json::from_slice(&bytes).ok()?;
+    match kept.get_mut("remotes")?.take() {
+        Value::Object(entries) => Some(entries),
+        _ => None,
+    }
 }
 
 /// Writes `sign_ins` as the whole of `file`, with permission for its owner alone, through a file
@@ -131,6 +144,29 @@ pub fn access_token(
         timeout,
     };
     refresh::refreshed(&run, resource)
+}
+
+/// Why the kept sign-ins name no companion resource of a kind.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Uncovered {
+    /// The file is there and does not read.
+    Unreadable,
+    /// The file holds no sign-in that `loft` could use for the address.
+    NoSignIn,
+    /// The sign-in covers no companion resource of the kind on the address's origin.
+    NotListed,
+}
+
+/// The companion resource of `kind` that the sign-in `file` keeps for `address` covers. It takes
+/// no lock, refreshes no token and makes no request.
+///
+/// # Errors
+///
+/// The file does not read, holds no sign-in for `address`, or one that covers no such resource.
+pub fn companion(file: &Path, address: &str, kind: &str) -> Result<String, Uncovered> {
+    let entries = readable(file).ok_or(Uncovered::Unreadable)?;
+    let held = Kept::find(&entries, address).map_err(|_| Uncovered::NoSignIn)?;
+    held.of_kind(address, kind).ok_or(Uncovered::NotListed)
 }
 
 /// The access token for the remote's own protected resource of the sign-in that the person's

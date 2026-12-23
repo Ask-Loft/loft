@@ -1,6 +1,7 @@
-//! Connected mode (the Connected mode Feature Group): with `LOFT_YARD_SERVER_ENDPOINT` and
-//! `LOFT_YARD_SERVER_TOKEN` both set, each version an agent writes is copied into the outbox, and
-//! `loft yard flush` sends it to Yard Server from there. The writing commands, the hooks and the
+//! Connected mode (the Connected mode Feature Group): where it is on for a tree, as `mode` finds,
+//! each version an agent writes there is copied into the outbox, and with
+//! `LOFT_YARD_SERVER_ENDPOINT` and `LOFT_YARD_SERVER_TOKEN` both set, `loft yard flush` sends the
+//! versions for that address to Yard Server from there. The writing commands, the hooks and the
 //! page server never send; the session of an agent host runs the flush in the background.
 //!
 //! One flush sends at a time for each home of Yard, under the lock `~/.yard/flush.lock`, taken
@@ -24,6 +25,7 @@ use yardlog::Time;
 use yardlog_store::home::{Home, HomeFile};
 use yardlog_store::outbox::{self, Outbox};
 
+use super::mode::{self, ENDPOINT, TOKEN};
 use crate::finish::Finished;
 use crate::json;
 use crate::machine::environment;
@@ -35,12 +37,6 @@ use sending::Flushed;
 use settle::Failed;
 
 const SCHEMA: &str = "loft-yard-flush/1";
-
-/// The variable that names Yard Server's base address.
-pub const ENDPOINT: &str = "LOFT_YARD_SERVER_ENDPOINT";
-
-/// The variable that names the token Yard Server admits the person by.
-pub const TOKEN: &str = "LOFT_YARD_SERVER_TOKEN";
 
 /// The variable that names how many seconds a flush waits for Yard Server's answer to a batch.
 pub const TIMEOUT: &str = "LOFT_YARD_SERVER_TIMEOUT";
@@ -62,7 +58,7 @@ pub(in crate::yard) struct Connection {
     token: String,
 }
 
-/// Whether connected mode is on, as the environment says.
+/// Whether a flush sends, as the two variables say.
 pub(in crate::yard) enum Mode {
     /// A variable is unset or empty: each that is.
     Off(Vec<&'static str>),
@@ -72,13 +68,9 @@ pub(in crate::yard) enum Mode {
 }
 
 pub(in crate::yard) fn mode() -> Mode {
-    let (Some(endpoint), Some(token)) = (environment::text(ENDPOINT), environment::text(TOKEN))
-    else {
-        let missing = [ENDPOINT, TOKEN]
-            .into_iter()
-            .filter(|name| environment::text(name).is_none())
-            .collect();
-        return Mode::Off(missing);
+    let (endpoint, token) = match mode::variables() {
+        Ok(named) => named,
+        Err(missing) => return Mode::Off(missing),
     };
     let Some(home) = Home::from_env() else {
         return Mode::Homeless;
@@ -89,14 +81,6 @@ pub(in crate::yard) fn mode() -> Mode {
         outbox,
         token,
     })
-}
-
-/// The outbox each new version is copied into, where connected mode is on.
-pub fn outbox() -> Option<Outbox> {
-    match mode() {
-        Mode::On(connection) => Some(connection.outbox),
-        Mode::Off(_) | Mode::Homeless => None,
-    }
 }
 
 /// Whether a flush has work it may do at `now`, in seconds since the Unix epoch: connected mode

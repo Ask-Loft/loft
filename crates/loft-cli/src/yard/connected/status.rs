@@ -13,7 +13,8 @@ use yardlog_store::home::Home;
 use yardlog_store::outbox::{self, Survey};
 
 use super::flush::record::{self, Record};
-use super::flush::{self, ENDPOINT, Mode, TOKEN};
+use super::flush::{self, Mode};
+use super::mode::{ENDPOINT, TOKEN};
 use crate::finish::Finished;
 use crate::json;
 use crate::machine::network;

@@ -1,8 +1,8 @@
 //! Connected mode: with `LOFT_YARD_SERVER_ENDPOINT` and `LOFT_YARD_SERVER_TOKEN` set, each
 //! version an agent writes is copied into the outbox, and `loft yard flush` sends it to Yard
-//! Server from there; the writing command itself makes no request. Without them, Yard Client
-//! keeps Yard Log on the machine alone. Each test points `loft` at the Software Plant's Yard
-//! Server simulator.
+//! Server from there; the writing command itself makes no request. Without them, and with no
+//! sign-in that turns it on (`sign_in`), Yard Client keeps Yard Log on the machine alone. Each test
+//! points `loft` at the Software Plant's Yard Server simulator.
 
 use std::fs;
 use std::path::PathBuf;

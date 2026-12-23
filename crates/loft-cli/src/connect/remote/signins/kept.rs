@@ -181,6 +181,17 @@ impl Kept {
         }
     }
 
+    /// The identifier of the first companion resource of `kind` that the sign-in lists on the
+    /// origin of `address`, if it lists one: elsewhere, no token would be sent to it.
+    pub(super) fn of_kind(&self, address: &str, kind: &str) -> Option<String> {
+        let mut listed = self.sign_in.resources.iter();
+        listed
+            .find(|covered| {
+                covered.kind == kind && network::same_origin(&covered.resource, address)
+            })
+            .map(|covered| covered.resource.clone())
+    }
+
     /// The companion resource of the identifier `resource` that the sign-in lists, if it lists
     /// one.
     fn companion(&self, resource: &str) -> Option<&Covered> {

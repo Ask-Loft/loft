@@ -34,7 +34,7 @@ impl Branch {
 
     /// The Yard Log of the branch `place` is on.
     pub fn at(git: YardGit, place: Place, beyond: Beyond) -> Result<Self, Failure> {
-        let store = YardStore::new(place)?.with_outbox(super::connected::flush::outbox());
+        let store = YardStore::new(place)?.finding_outbox(super::connected::mode::outbox);
         Ok(Self { git, store, beyond })
     }
 
