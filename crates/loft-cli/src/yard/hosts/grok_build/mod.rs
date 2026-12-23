@@ -122,7 +122,10 @@ fn settled(hook: Hook, session: &Session, seen: State, port: u16) -> Result<Valu
     // A directory that is gone as its turn or session ends tells nothing of what Yard Client does
     // there: it does as it did when the session was last heard.
     let gone = hook.ends() && !Path::new(&dir).is_dir();
-    match (!gone).then(|| scene.acts()) {
+    // A prompt an agent sent through T3 Code links the session to its launcher.
+    let heard = (!gone).then(|| scene.heard(hook.prompt, || seen.prompted()));
+    let (acts, linked) = heard.unzip();
+    match acts {
         None if seen.waits() && !scene.chose() => return Ok(passed),
         None | Some(Acts::On(_)) => {}
         Some(Acts::Off) => {
@@ -146,7 +149,7 @@ fn settled(hook: Hook, session: &Session, seen: State, port: u16) -> Result<Valu
     if hook.event == Event::SessionStart {
         return Ok(started(&hook, &scene, session, port));
     }
-    if asked {
+    if asked || linked == Some(true) {
         // Its start, where Yard Client still waited, joined no page server.
         session::join(&scene.caller(), scene.dir(), port);
     }

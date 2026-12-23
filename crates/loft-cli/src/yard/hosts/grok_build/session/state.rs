@@ -107,6 +107,11 @@ impl State {
         self.waits = waits;
     }
 
+    /// Whether a prompt of the session's main agent was heard already.
+    pub fn prompted(&self) -> bool {
+        self.activity.prompted()
+    }
+
     /// Whether Yard Client waited to be asked when it last heard of the session.
     pub const fn waits(&self) -> bool {
         self.waits

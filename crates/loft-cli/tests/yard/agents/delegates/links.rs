@@ -1,0 +1,155 @@
+//! The session of a T3 delegate, linked by its first prompt to the agent that launched it.
+
+use serde_json::json;
+
+use super::{HOSTS, Host, TASK, delegates, launches, link, sent};
+use crate::common::yard::claude::context;
+use crate::common::yard::events::{dir, open, post};
+use crate::common::yard::{ASK, Yard, document};
+use crate::yard::agents::on_request::{asks, on_request, start, waits};
+use crate::yard::grok_build::stopped;
+
+/// A repository in which `host`'s session `s1` launched a child with [`TASK`].
+fn launched(host: Host) -> Yard {
+    let yard = Yard::new();
+    yard.write("s0", ASK, &[]);
+    stopped(&yard);
+    host.hears(&yard, &host.starts(&yard, "s1"));
+    host.hears(&yard, &host.launches(&yard, "s1", "call-1", TASK));
+    yard
+}
+
+#[test]
+fn a_child_in_any_host_is_linked_to_its_launcher_in_any_host() {
+    for launcher in HOSTS {
+        for child in HOSTS {
+            let yard = launched(launcher);
+            child.begins(&yard, "child", &sent(TASK));
+            let linked = link(&yard, child, "child");
+            assert_eq!(
+                linked["launcher"],
+                launcher.main("s1"),
+                "{launcher:?} {child:?}"
+            );
+            assert_eq!(linked["role"], "review");
+            assert_eq!(linked["dir"], dir(&yard));
+            assert!(launches(&yard).is_empty(), "the launch links another");
+        }
+    }
+}
+
+#[test]
+fn a_child_that_starts_in_plan_mode_is_linked_as_any_other() {
+    let yard = launched(Host::Codex);
+    for child in [Host::Claude, Host::Codex] {
+        Host::Codex.hears(&yard, &Host::Codex.launches(&yard, "s1", "call-2", TASK));
+        for mut hook in [
+            child.starts(&yard, "child"),
+            child.prompts(&yard, "child", "t1", &sent(TASK)),
+        ] {
+            hook["permission_mode"] = json!("plan");
+            child.hears(&yard, &hook);
+        }
+        assert_eq!(
+            link(&yard, child, "child")["launcher"],
+            Host::Codex.main("s1")
+        );
+    }
+}
+
+#[test]
+fn a_later_prompt_with_a_sender_line_leaves_a_session_a_person_opened_as_it_was() {
+    for host in HOSTS {
+        let yard = launched(Host::Codex);
+        host.begins(&yard, "child", "Fix the shelf.");
+        host.hears(&yard, &host.prompts(&yard, "child", "t2", &sent(TASK)));
+        assert_eq!(link(&yard, host, "child"), json!(null), "{host:?}");
+        assert_eq!(launches(&yard).len(), 1, "{host:?}");
+    }
+}
+
+#[test]
+fn a_link_stays_through_later_prompts_whoever_sends_them() {
+    for host in HOSTS {
+        let yard = launched(Host::Codex);
+        host.begins(&yard, "child", &sent(TASK));
+        let linked = link(&yard, host, "child");
+        let other = Host::Claude.launches(&yard, "s9", "call-9", "Go on.");
+        Host::Claude.hears(&yard, &other);
+        for (turn, text) in [("t2", "Thanks."), ("t3", &sent("Go on."))] {
+            host.hears(&yard, &host.prompts(&yard, "child", turn, text));
+            assert_eq!(link(&yard, host, "child"), linked, "{host:?}");
+        }
+    }
+}
+
+#[test]
+fn a_child_whose_launch_no_adapter_heard_has_a_launcher_that_is_not_known() {
+    for host in HOSTS {
+        let yard = Yard::new();
+        yard.write("s1", ASK, &[]);
+        stopped(&yard);
+        host.begins(&yard, "child", &sent(TASK));
+        let linked = link(&yard, host, "child");
+        assert_eq!(linked["launcher"], "unknown", "{host:?}");
+        assert_eq!(linked["role"], "review", "{host:?}");
+        host.begins(&yard, "typed", TASK);
+        assert_eq!(link(&yard, host, "typed"), json!(null), "{host:?}");
+    }
+}
+
+#[test]
+fn a_child_of_a_served_session_is_served_from_its_first_prompt_where_yard_client_waits() {
+    for host in HOSTS {
+        let yard = on_request(Yard::new());
+        stopped(&yard);
+        asks(&yard, "s1");
+        Host::Claude.hears(&yard, &Host::Claude.launches(&yard, "s1", "call-1", TASK));
+        host.begins(&yard, "child", &sent(TASK));
+        assert_eq!(
+            link(&yard, host, "child")["launcher"],
+            Host::Claude.main("s1")
+        );
+        let args = ["protocol", "--host", host.name(), "--session", "child"];
+        let told = document("protocol", &yard.run(&args));
+        let working = &told["workingTree"];
+        assert_eq!(working.get("onRequest"), None, "{host:?}: {working}");
+        assert!(waits(&yard, "other"), "every other session waits on");
+    }
+}
+
+#[test]
+fn a_claude_child_that_waited_is_given_the_briefing_with_its_first_prompt() {
+    let yard = on_request(Yard::new());
+    stopped(&yard);
+    asks(&yard, "s1");
+    Host::Claude.hears(&yard, &Host::Claude.launches(&yard, "s1", "call-1", TASK));
+    assert!(waits(&yard, "child"));
+    let prompt = Host::Claude.prompts(&yard, "child", "t1", &sent(TASK));
+    let told = json!({ "hookOutput": Host::Claude.hears(&yard, &prompt) });
+    assert!(context(&told).is_some(), "{told}");
+    let started = json!({ "hookOutput": Host::Claude.hears(&yard, &start(&yard, "child")) });
+    assert_eq!(context(&told), context(&started));
+}
+
+#[test]
+fn a_waiting_session_with_a_sender_line_and_no_launch_is_written_of_nowhere() {
+    for host in HOSTS {
+        let yard = on_request(Yard::new());
+        stopped(&yard);
+        host.begins(&yard, "child", &sent(TASK));
+        assert_eq!(delegates(&yard), json!(null), "{host:?}");
+    }
+}
+
+#[test]
+fn a_session_resumed_under_its_own_id_is_not_heard_as_a_new_one() {
+    let (yard, served) = open();
+    let turn = |kind: &str, second: u32| {
+        json!({"session": "old", "dir": dir(&yard), "host": "claude-code", "kind": kind,
+            "at": format!("2026-01-01T10:00:{second:02}Z")})
+    };
+    post(&served, &[turn("turn.start", 1), turn("turn.end", 2)]);
+    Host::Claude.begins(&yard, "old", &sent(TASK));
+    assert_eq!(link(&yard, Host::Claude, "old"), json!(null));
+}

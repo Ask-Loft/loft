@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use super::hook::{Hook, HookKind};
 use super::runs;
-use crate::yard::hosts::translator::{Files, Moment, Observation, Tool, Work};
+use crate::yard::hosts::translator::{Files, Launch, Moment, Observation, Tool, Work};
 use crate::yard::session::consult::{commands_of, patched, runs_in};
 
 /// The tool that runs shell commands.
@@ -35,7 +35,9 @@ pub fn observation(hook: &Hook) -> Option<Observation<'_>> {
         }
         HookKind::PostModelRequest | HookKind::Other => return None,
     };
+    let starts = matches!(moment, Moment::ToolStart(..));
     Some(Observation {
+        launch: Launch::read(tool.name().filter(|_| starts), &raw["tool_input"]),
         turn: raw["turn_id"].as_str(),
         planning: raw["permission_mode"].as_str().map(|mode| mode == "plan"),
         ..Observation::new(hook.scene(), moment)

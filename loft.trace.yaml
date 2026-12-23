@@ -39450,7 +39450,7 @@ links:
       - file: "crates/yardlog/tests/agents/delegation.rs"
         name: "the_agent_that_worked_in_an_execution_is_its_assignee_or_the_one_that_made_the_task_active"
         body: 69d343101ef118170a69779b614882d31b3114e0cc6b555d0e879e974c1764b4
-      - file: "crates/loft-cli/tests/yard/agents/delegation.rs"
+      - file: "crates/loft-cli/tests/yard/agents/delegates/assigned.rs"
         name: "a_read_gives_each_execution_the_agent_that_worked_in_it_though_the_task_has_no_assignee"
         body: c0b9510e4d1e30c5399d03299081b8aa8a5a9575fd12275626373dffbebd28b4
   - node: 01a18053-9e08-72a7-ab94-f3bc9471690c

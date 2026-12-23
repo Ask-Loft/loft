@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 use super::fields::{Fields, Result, id, one, text};
-use crate::yard::hosts::translator::{Code, Ended, Files, Tool, Work};
+use crate::yard::hosts::translator::{Code, Ended, Files, Launch, Tool, Work};
 use crate::yard::working_tree::real;
 
 /// The most characters of a tool's name.
@@ -47,6 +47,8 @@ pub struct Call<'a> {
     pub tool: Tool<'a>,
     pub work: Work,
     pub ended: Ended,
+    /// The agent that the call has T3 Code launch, where it begins one.
+    pub launch: Option<Launch>,
 }
 
 impl<'a> Call<'a> {
@@ -66,6 +68,8 @@ impl<'a> Call<'a> {
             ["tool_input", "toolInput"],
             "the hook gives two inputs",
         )?;
+        let begins = name.filter(|_| moved == Moved::Begins);
+        let launch = input.and_then(|input| Launch::read(begins, input));
         let input = Input {
             fields: input.and_then(Value::as_object),
             cut: hook.get("toolInputTruncated") == Some(&Value::Bool(true)),
@@ -85,6 +89,7 @@ impl<'a> Call<'a> {
                 shell,
                 exit: exit(code, moved).filter(|_| !in_background(&input)),
             },
+            launch,
         })
     }
 }

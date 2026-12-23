@@ -10,7 +10,7 @@ use yardlog::actor::identity::is_session_id;
 use super::provider::{self, PROVIDER, SHELL};
 use super::{acting, runs};
 use crate::yard::args::Runner;
-use crate::yard::hosts::translator::{Ended, Invalid, Moment, Observation, Scene, Tool};
+use crate::yard::hosts::translator::{Ended, Invalid, Launch, Moment, Observation, Scene, Tool};
 
 /// The session start sources that give the context: every one but a compaction's.
 const BRIEFED: [&str; 4] = ["startup", "resume", "clear", "fork"];
@@ -133,7 +133,7 @@ impl Hook {
             shell: tool.name() == Some(SHELL),
             exit: runs::exit(&self.raw, failed),
         };
-        let mut refused = None;
+        let (mut refused, mut launch) = (None, None);
         let moment = match self.event() {
             "SessionStart" => Moment::SessionStart,
             "SessionEnd" if self.is_subagent() => Moment::SubagentEnd,
@@ -146,6 +146,7 @@ impl Hook {
                 let work =
                     provider::work(tool.name(), &self.raw["tool_input"], &self.scene.real_dir());
                 refused = acting::refusal(&work, &self.scene);
+                launch = Launch::read(tool.name(), &self.raw["tool_input"]);
                 Moment::ToolStart(tool, work)
             }
             "PostToolUse" => Moment::ToolEnd(tool, ended(false)),
@@ -164,6 +165,7 @@ impl Hook {
             planning,
             kept_going,
             refused,
+            launch,
             // The mod tells what a call reads: nothing the command hooks post does.
             reads: false,
             ..Observation::new(&self.scene, moment)

@@ -1,7 +1,8 @@
 //! What ends the waiting of a session where `loft.yard` is `request` (the Feature "Wait until a
 //! session asks for Yard"): that it asked, kept in `~/.yard/asked.json` by the first session of
 //! its chain, so that the session that continues it after `/clear` or a resume is served too;
-//! that it wrote Yard Log, in any worktree; or that its branch holds an Assembly under way. And
+//! that it wrote Yard Log, in any worktree; that an agent of a session that is served launched it
+//! through T3 Code; or that its branch holds an Assembly under way. And
 //! how the words of a prompt name what asks.
 
 use std::path::Path;
@@ -10,6 +11,7 @@ use serde_json::{Value, json};
 use yardlog::{Agent, Time};
 use yardlog_store::home::{Home, HomeFile};
 
+use super::delegates;
 use super::guard::root_at;
 use crate::yard::caller::Continuations;
 use crate::yard::failure::Failure;
@@ -43,8 +45,8 @@ fn is_kept(since: &Value, now: Time) -> bool {
         .is_some_and(|since| now.unix_seconds().saturating_sub(since.unix_seconds()) <= KEPT)
 }
 
-/// Whether the session of `agent`, or one it continues, asked for Yard or wrote Yard Log; read
-/// from `~/.yard/` alone.
+/// Whether the session of `agent`, or one it continues, asked for Yard, wrote Yard Log or is linked
+/// to a launcher; read from `~/.yard/` alone.
 pub fn chose(agent: &Agent) -> bool {
     let Some(home) = Home::from_env() else {
         return false;
@@ -59,6 +61,7 @@ pub fn chose(agent: &Agent) -> bool {
             home.read(file)
                 .is_ok_and(|held| home_json::object(held.as_deref()).contains_key(&session))
         })
+        || delegates::is_launched(&home, agent)
 }
 
 /// What an agent is told as its session starts while Yard Client waits: that it does, until the
