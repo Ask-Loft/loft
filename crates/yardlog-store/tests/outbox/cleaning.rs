@@ -16,17 +16,18 @@ fn yard_log_s_file_keeps_the_path_as_written_and_the_entry_holds_it_cleaned() {
         &store,
         &json!([
             {"id": "s1", "kind": "stage", "title": "S"},
-            {"id": "n1", "kind": "note", "stage": "s1", "markdown": "In /Users/ada/shelf."}
+            {"id": "n1", "kind": "note", "stage": "s1", "markdown": "In /Users/nina/shelf."}
         ]),
     );
     let held = snapshot(&store.folder())
         .into_values()
-        .any(|file| String::from_utf8_lossy(&file).contains("In /Users/ada/shelf."));
+        .any(|file| String::from_utf8_lossy(&file).contains("In /Users/nina/shelf."));
     assert!(held, "a file of Yard Log holds the text as written");
     let records = records(&tree.scratch, "version");
     assert_eq!(records[1]["version"]["markdown"], "In /Users/user/shelf.");
     for file in fs::read_dir(tree.scratch.0.join(".yard/outbox")).unwrap() {
         let entry = fs::read_to_string(file.unwrap().path()).unwrap();
-        assert!(!entry.contains("ada"), "{entry}");
+        // Unlike `ada`, `nina` is no hexadecimal text, so no key of the entry can hold it.
+        assert!(!entry.contains("nina"), "{entry}");
     }
 }

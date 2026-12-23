@@ -58184,7 +58184,7 @@ links:
     tests:
       - file: "crates/yardlog-store/tests/outbox/cleaning.rs"
         name: "yard_log_s_file_keeps_the_path_as_written_and_the_entry_holds_it_cleaned"
-        body: 57b677d2915f9c749e4a3ed45ab5b03c05fa16bfb3a6f37ccf50ad37b0b56ae8
+        body: c1b91c03ee5bd21335d8fe283f03cf80aa2b2055f0e6f8c5bc6e12498ba12d08
   - node: 01a2a2b7-9c6f-7413-b407-b443ac5b5fd5
     reviewed: 36e9186ae23354dba6feb62e1492ad5ba8b9648f8dd1eea750dcf3b0bcc6713e
     tests:
