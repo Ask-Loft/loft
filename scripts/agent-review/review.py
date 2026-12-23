@@ -251,6 +251,13 @@ def moved(target: Target) -> tuple[str, str]:
     return "", ""
 
 
+def known(run: Run, target: Target, yard: Yard) -> None:
+    """Record a run as active once its session is known, unless another branch is checked out by
+    then, whose Yard Log would take the task."""
+    if moved(target)[0] not in ELSEWHERE:
+        yard.record([run], "active")
+
+
 def finish(run: Run, target: Target, yard: Yard) -> bool:
     """Check the tree again once a run ended, since the reviewer read its files all along, and
     record the run's end and then its tokens; whether Yard Log took them. A run during which the
@@ -337,7 +344,7 @@ def main() -> int:
     def review(run: Run) -> bool:
         # Each run records its own end as soon as it ends, whatever the other one does. One whose
         # session its output names is active from then on.
-        run.execute(prompts[run.name], lambda run: yard.record([run], "active"))
+        run.execute(prompts[run.name], lambda run: known(run, target, yard))
         return finish(run, target, yard)
 
     with ThreadPoolExecutor(len(runs)) as pool:

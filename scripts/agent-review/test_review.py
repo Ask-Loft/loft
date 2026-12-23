@@ -522,6 +522,14 @@ class FinishTests(Fixture):
         self.assertIn("the tree moved during the run", run.error)
         yard.record.assert_called_once_with([run])
 
+    def test_a_run_whose_session_is_known_is_active_only_on_the_branch_it_began_on(self) -> None:
+        for git, writes in ((stub_git(), 1), (stub_git(head="c" * 40), 1),
+                            (stub_git(branch="other"), 0)):
+            run, yard = CodexRun(TARGET, self.out, "high"), mock.Mock()
+            with self.subTest(writes=writes), mock.patch("review.git", git):
+                review.known(run, TARGET, yard)
+                self.assertEqual(yard.record.mock_calls, [mock.call([run], "active")] * writes)
+
     def test_a_run_that_ended_elsewhere_writes_nothing(self) -> None:
         def unreadable(*args: str) -> str:
             raise subprocess.CalledProcessError(128, "git", stderr="not a repository")
