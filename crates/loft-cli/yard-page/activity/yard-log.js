@@ -341,13 +341,13 @@ function stretchAgent(by) {
 }
 
 /**
- * The time a block counts as written for a stretch: a task's listing, else its current
- * version's.
+ * The time a block counts as written: a task's listing, which the page server gives every task,
+ * else its first version's; any other block's current version's.
  * @param {Block} block
  */
 export function writtenAt(block) {
-  if (block.kind === 'task' && block.times?.listed) return block.times.listed;
-  return block.version.act.at;
+  if (block.kind !== 'task') return block.version.act.at;
+  return block.times?.listed ?? (block.versions?.[0] ?? block.version).act.at;
 }
 
 /**

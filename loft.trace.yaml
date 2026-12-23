@@ -44876,7 +44876,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a task stands in the cycle of Build in which its last execution began, or, where it has none, in the cycle in which it was written"
-        body: c10e7575d79d999bdf38bc0eee6426f4c12ae5040b6a57a8e404a71b2cd8f567
+        body: 0ed52da4ee1441d762450501d49eeace2f7bfdb89a6dfd99586fbefca133ad20
   - node: 01a2a2fa-701b-746b-b082-402b1d70ff44
     reviewed: 0f96b67754bcaffb7462adc1cbb38eade6d34bce5be46538f04e1eb5845fccc3
     tests:
@@ -44888,13 +44888,13 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the record of a cycle of Build in which no task stands says so"
-        body: d1c8cb9776cb677926c1b0be385d9b16f7bd26b1f2481afafcc310919a5222e4
+        body: 0ac54bb8d501f9db4a496eda7d40c9311dda79e39c361d5ad70808a45f0e6249
   - node: 01a2a342-2876-77a7-a1dd-c5c0016e7c31
-    reviewed: d1de35ba016b263482816cd0d252d6a64d70da622075b9bd99a16f1c1fe2d390
+    reviewed: 11a6cc46b66b2d5961b20973a8a7428fc431cda13c671c4be795d137bdd8ed65
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
-        name: "while the plan waits on the person, its card gives the number of tasks that stand in Build's latest cycle, whichever cycle is shown"
-        body: e022ec95d4eb79a806a0365cab4a7b8a9668fbc170ebd01fb6805061a802748b
+        name: "while the plan waits on the person, its card gives the number of Build's tasks that are neither done nor dropped, whichever cycle is shown"
+        body: c9b46ccba4801a164e810559df41b79c42789ad0d4ff499e45481e116a0abac4
   - node: 01a23bef-c2ad-71e0-9353-cd506aafa773
     reviewed: cc8e7a69372da715ab2cd663007179a46a9bb447bf579af5cd6d34b4c2849a19
     tests:
