@@ -45790,7 +45790,7 @@ links:
     reviewed: 8cafc631d79ea5f3e5d2a30ea42d28bcff00a220dffffcd1dc24868ef4d3bd67
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/steps.test.js"
-        name: "the Assembly's costs show the same steps beneath the task's sum, folded, and say how many tasks have theirs on another machine"
+        name: "the Assembly's costs show the same steps beneath the task's sum, folded"
         body: 979cafd192cceb9bbc0b5c36735bdbf2b95b1203170f318f35afeba9486ba7db
   - node: 01a27844-0bbd-71d0-ac13-34bd90bc79ff
     reviewed: dbbe356c8bac2ca8767ac93786db241108a456162810a7ff13f004473047d0b9

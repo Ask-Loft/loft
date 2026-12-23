@@ -16,7 +16,7 @@ import { gatedBlock, nodesOf, versionsSent } from './records.js';
 import { COUNTERS, any } from '../activity/token-counts.js';
 import { agentRows, subagentName } from '../agents.js';
 import { breakdowns, sessionName, spentBefore, totals } from '../activity/tokens.js';
-import { elsewhere, taskSteps } from './build/steps.js';
+import { taskSteps } from './build/steps.js';
 
 /** The counters a host may report beside the four counts, with their words. */
 const OTHERS = [
@@ -203,7 +203,6 @@ export function costsView(log, assembly, { picked, links }) {
     partialNote(log, sums) ?? '',
     totals(sums.all ?? {}, sums.notCounted),
     breakdowns(groups, sums.all ?? {}, { marked: true }),
-    elsewhere(log) ?? '',
     spentBefore(sums.before ?? [], 'Before the Assembly started, in none of the sums above') ?? '',
     otherCounts(sums.others),
     leftOut,

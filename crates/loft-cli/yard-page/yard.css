@@ -1199,7 +1199,6 @@ button.replaced-by:hover { text-decoration: underline; text-underline-offset: 3p
 .step-share { margin-left: 8px; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
 .step-agent { margin-left: 8px; color: var(--muted); font-weight: 400; }
 .step-tools { margin: 2px 0 0 16px; color: var(--muted); font-size: 12px; font-weight: 400; overflow-wrap: anywhere; }
-.steps-elsewhere { margin: 0; color: var(--muted); font-size: 12px; }
 /* What a station asks of the person, above its own part. */
 .station-asks { border-bottom: 1px solid var(--line); }
 /* The rule beneath the title of the record stands for that of a block right below it. */

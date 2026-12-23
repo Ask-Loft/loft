@@ -83,23 +83,20 @@ test('a count the host did not report of a step reads as not reported', () => {
   assert.equal(shownSteps(made).querySelector('tbody tr').cells[6].textContent, 'Not reported');
 });
 
-test('a task whose tokens were counted on another machine, all or some of them, says that its steps are kept only on the machine its agent worked on', () => {
+test('a task whose steps another machine keeps shows none, and says nothing of them', () => {
   const made = storing();
-  assert.ok(!shownSteps(made).querySelector('.steps-elsewhere'), 'its steps are all here');
-  made.log.taskSteps[0].tokens = counts(1000, 4000, 400, 500);
-  assert.equal(
-    shownSteps(made).querySelector('.steps-elsewhere').textContent,
-    'The steps of a task are kept only on the machine its agent worked on, and some of its tokens were counted on another.',
-  );
   made.log.taskSteps = [];
   const row = view(made, 'build', 'c5').shown.querySelector(`#block-${made.blocks.store.id}`);
-  assert.equal(row.querySelector('.steps-elsewhere').textContent, 'The steps of a task are kept only on the machine its agent worked on.');
   assert.ok(!row.querySelector('.task-steps'));
-  made.log.tokenSums.tasks = [];
-  assert.ok(!view(made, 'build', 'c5').shown.querySelector('.steps-elsewhere'), 'a task with no tokens counted has no steps to keep');
+  assert.doesNotMatch(row.textContent, /machine/);
+  prefs.set('view', 'tokens');
+  const costs = view(made).shown.querySelector('#costs');
+  assert.ok(!costs.querySelector('.task-steps'));
+  assert.doesNotMatch(costs.textContent, /machine/);
+  prefs.set('view', 'timeline');
 });
 
-test("the Assembly's costs show the same steps beneath the task's sum, folded, and say how many tasks have theirs on another machine", () => {
+test("the Assembly's costs show the same steps beneath the task's sum, folded", () => {
   prefs.set('view', 'tokens');
   const made = storing();
   const costs = () => view(made).shown.querySelector('#costs');
@@ -108,10 +105,6 @@ test("the Assembly's costs show the same steps beneath the task's sum, folded, a
   assert.equal(beneath.cells[0].getAttribute('colspan'), '5');
   const fold = beneath.querySelector('.task-steps > details.steps-fold');
   assert.deepEqual([fold.open, fold.querySelectorAll('tbody tr').length], [false, 3]);
-  assert.ok(!costs().querySelector('.steps-elsewhere'));
-  made.log.taskSteps = [];
-  assert.ok(!costs().querySelector('.task-steps'));
-  assert.equal(costs().querySelector('.steps-elsewhere').textContent, 'The steps of a task are kept only on the machine its agent worked on: 1 task above shows none.');
 });
 
 test('the steps and the shares are drawn from the sums the page server gives, and none is worked out again', () => {
