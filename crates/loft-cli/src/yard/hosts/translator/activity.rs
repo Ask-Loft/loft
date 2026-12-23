@@ -428,7 +428,9 @@ fn detailed(
             counters,
             service,
         } => {
-            event["tools"] = json!(tools);
+            if let Some(tools) = tools {
+                event["tools"] = json!(tools);
+            }
             for (name, said) in [
                 ("hostVersion", service.host_version),
                 ("provider", service.provider),

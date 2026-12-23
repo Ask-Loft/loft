@@ -1,6 +1,9 @@
 //! What a session of each client leaves of its activity: its turns and its tool calls, each once
 //! however often the runtime tells of it, and nothing of what was said, asked or given.
 
+mod delivery;
+mod usage;
+
 use serde_json::{Value, json};
 
 use super::native::{CLIENTS, COMMIT, Client, all, refusal, time, waiting};
@@ -86,7 +89,8 @@ fn the_first_event_and_each_turn_s_start_declare_only_what_the_runtime_tells() {
         for at in [0, 2, 4] {
             assert_eq!(
                 events[at]["adapter"]["capabilities"],
-                json!({"events": ["turn.start", "turn.end", "tool.start", "tool.end"], "usage": [],
+                json!({"events": ["turn.start", "turn.end", "request", "tool.start", "tool.end"],
+                    "usage": ["input", "cacheRead", "cacheWrite", "output"],
                     "nativeQuestions": false, "nativePlans": false, "taskMirroring": false,
                     "consults": true})
             );

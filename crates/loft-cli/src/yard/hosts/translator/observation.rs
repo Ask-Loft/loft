@@ -232,10 +232,10 @@ pub enum Moment<'a> {
     Compaction,
     ToolStart(Tool<'a>, Work),
     ToolEnd(Tool<'a>, Ended),
-    /// A model request ended, asking for the tools it names, with the tokens the host reported and
-    /// what it says of how the request was served.
+    /// A model request ended, asking for the tools it names, where the host says, with the tokens the
+    /// host reported and what it says of how the request was served.
     Request {
-        tools: Vec<&'a str>,
+        tools: Option<Vec<&'a str>>,
         counters: Counters,
         service: Service<'a>,
     },

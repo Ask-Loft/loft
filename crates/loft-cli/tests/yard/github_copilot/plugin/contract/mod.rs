@@ -19,6 +19,7 @@ pub mod availability;
 pub mod client;
 mod recorder;
 pub mod settings;
+pub mod usage;
 mod versions;
 
 use std::fs;

@@ -35,9 +35,10 @@ PERSONAL = (".copilot", ".claude", ".agents", ".yard", ".gitconfig", ".config/gh
 
 class Model(BaseHTTPRequestHandler):
     """A model that makes each of `calls`, a tool's name with its input, one after the other, and then is
-    done."""
+    done. Each of its answers says the tokens its request took as `usage` gives them, where it does."""
 
     calls = ()
+    usage = None
     requests = []
 
     def log_message(self, *_args):
@@ -83,9 +84,10 @@ def filled(command, messages):
     return command
 
 
-def completion(kind, choice, **more):
+def completion(kind, choice):
+    usage = {"usage": Model.usage} if Model.usage else {}
     return json.dumps({"id": "fixture", "object": kind, "created": 1, "model": "fixture",
-                       "choices": [{"index": 0, **choice}], **more})
+                       "choices": [{"index": 0, **choice}], **usage})
 
 
 def chunks(message, finish):
@@ -97,9 +99,7 @@ def chunks(message, finish):
 
 
 def whole(message, finish):
-    usage = {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}
-    return completion("chat.completion", {"message": message, "finish_reason": finish},
-                      usage=usage).encode()
+    return completion("chat.completion", {"message": message, "finish_reason": finish}).encode()
 
 
 def recorder(path, loft, records):
@@ -285,7 +285,7 @@ def observed(plan, client):
         file = client.work / name
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(json.dumps(settings))
-    Model.calls = client.calls
+    Model.calls, Model.usage = client.calls, plan["usage"]
     server = ThreadingHTTPServer(("127.0.0.1", 0), Model)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     client.session(f"http://127.0.0.1:{server.server_port}/v1")

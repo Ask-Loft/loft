@@ -312,7 +312,9 @@ fn the_copilot_skill_states_what_the_guards_miss_and_that_a_check_s_run_gets_no_
             "shows as running and then as interrupted, never as passed or failed",
             "Say in your task what the check gave",
             "a gate needs passed has to be run by an agent of another host",
-            "Yard shows no token counts for your sessions",
+            "Yard counts your tokens only where your client keeps each request's counts on this machine",
+            "the tested Copilot CLI does and the tested harness in Visual Studio Code doesn't",
+            "Where the page shows none they are unknown, not zero",
         ],
         &[],
     );

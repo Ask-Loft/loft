@@ -163,6 +163,7 @@ impl World {
             "PLUGIN_DATA",
             "LOFT_YARD_HOME",
             "CODEX_HOME",
+            "COPILOT_HOME",
             "COPILOT_PROJECT_DIR",
         ] {
             command.env_remove(name);

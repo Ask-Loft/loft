@@ -142,6 +142,12 @@ Build's Agents Window leaves out a skill whose frontmatter does not parse.
   that the plugin's guard, and no missing permission, refused it before.
 - A session's end can run its hook after the client is gone, so `session.py` waits for it, and a session
   without one takes ten seconds longer. `recorder.rs` tests that without a client.
+- Copilot tells no hook of a model request, so the provider reads `session-store.db` in Copilot's home, whose
+  `assistant_usage_events` table some runtimes fill. Its layout is no contract of Copilot's:
+  `crates/loft-cli/src/yard/hosts/github_copilot/usage.rs` takes what it can't read as no counts and tells no
+  one why, so only the contracts in `contract/usage.rs` notice that a newer client changed it. Never read
+  another table or a column with words in it there, never write to it, and fail no hook over it. The tests of
+  `activity/usage/` make their own database, and none may read a person's.
 - The contract of a pinned project uses the settings `loft skill install` writes and local ones that name the
   checkout. None fetches a marketplace from GitHub, so claim nothing about that.
 - The versions are pinned in `plugin/mod.rs` beside the contracts, which take no other build: the first line

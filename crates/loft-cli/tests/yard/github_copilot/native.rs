@@ -118,7 +118,12 @@ impl Client {
 
 /// The time at the second `at`, as the runtime writes it.
 pub fn time(at: u8) -> String {
-    format!("2026-01-01T00:00:{at:02}.000Z")
+    moment(at, 0)
+}
+
+/// The time `millis` after the second `at`, as the runtime writes it.
+pub fn moment(at: u8, millis: u16) -> String {
+    format!("2026-01-01T00:00:{at:02}.{millis:03}Z")
 }
 
 /// The events of session `s2` that wait for a page server.

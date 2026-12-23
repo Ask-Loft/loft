@@ -82,8 +82,8 @@ pub fn input(hook: &Fields) -> Result<Option<&Value>> {
     one(hook, names, "the hook gives two inputs")
 }
 
-/// Whether `name` can name a tool, as `MCP:search` does: an activity keeps it as it is.
-fn is_name(name: &str) -> bool {
+/// Whether `name` can name a tool, as `MCP:search` does, or a model: an activity keeps it as it is.
+pub fn is_name(name: &str) -> bool {
     !name.is_empty() && name.len() <= NAME && name.bytes().all(|byte| byte.is_ascii_graphic())
 }
 

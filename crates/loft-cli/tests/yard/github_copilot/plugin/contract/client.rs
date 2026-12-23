@@ -125,6 +125,8 @@ pub struct Setup {
     pub prompt: &'static str,
     /// The calls the agent makes, each a tool with its input.
     pub calls: Vec<Value>,
+    /// The tokens the model says each of its requests took, where it says.
+    pub usage: Option<Value>,
 }
 
 /// The call that runs `command` in the agent's shell. The model puts its session, as the briefing names
@@ -144,6 +146,7 @@ impl Setup {
             loft: Loft::Tested,
             prompt: PROMPT,
             calls: vec![runs(COMMIT), runs(NAMES_ITSELF)],
+            usage: None,
         }
     }
 
@@ -234,6 +237,7 @@ impl Client {
             "application": application.map(|app| json!({"kind": app.kind, "path": named(app.variable)})),
             "installed": setup.installed, "then": then.collect::<Vec<_>>(),
             "settings": setup.settings, "prompt": setup.prompt, "calls": setup.calls,
+            "usage": setup.usage,
         });
         let mut command = python(&repo.0.home());
         real_git::isolate(&mut command);

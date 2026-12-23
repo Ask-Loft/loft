@@ -5,8 +5,8 @@ use std::fs;
 
 use serde_json::{Value, json};
 
-use super::native::{CLIENTS, all, waiting};
-use super::{HOOK, HOST, context, log, open, prompt, start};
+use super::super::native::{CLIENTS, all, waiting};
+use super::super::{HOOK, HOST, but, context, log, open, prompt, root, start};
 use crate::common::served::Served;
 use crate::common::yard::EPOCH_TEXT;
 use crate::common::yard::events::posted_log;
@@ -28,7 +28,7 @@ fn ids(events: &[Value]) -> Vec<String> {
 fn a_start_a_resume_and_a_request_that_is_briefed_join_the_page_server_as_the_session_s_own_caller()
 {
     let (yard, _served) = served();
-    let resumed = super::but(&start(&yard, "s3"), "source", "resume");
+    let resumed = but(&start(&yard, "s3"), "source", "resume");
     for hook in [start(&yard, "s2"), resumed, prompt(&yard, "s4", "Use Yard")] {
         let key = format!("{HOST}~{}", hook["session_id"].as_str().unwrap());
         assert!(
@@ -103,7 +103,7 @@ fn a_receipt_that_rejects_part_of_a_batch_leaves_the_rest_for_the_next_hook_unde
         .join(format!(".yard/events/{blocked}.jsonl"));
     fs::create_dir(&path).unwrap();
     let of = |session: &str, call: &str| {
-        json!({"host": HOST, "session": session, "dir": super::root(&yard), "at": EPOCH_TEXT,
+        json!({"host": HOST, "session": session, "dir": root(&yard), "at": EPOCH_TEXT,
             "kind": "tool.start", "tool": "Bash", "call": call, "eventId": format!("id-{call}")})
     };
     let batch = [of("s2", "one"), of("blocked", "two"), of("s2", "three")];

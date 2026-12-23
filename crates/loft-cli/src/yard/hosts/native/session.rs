@@ -144,7 +144,8 @@ impl<S: Keeps> Session<S> {
     /// state as it was `seen` where it can be neither changed nor saved. A call that would act for
     /// another agent is refused before the guards judge it. Two hooks may tell of one call at once: the
     /// first to keep a run of a declared check starts it, and nothing here waits for another hook of the
-    /// session for longer than `until`.
+    /// session for longer than `until`. What the provider learned beside the hook, `first` keeps in the same
+    /// change of the state, ahead of what the hook reports: a hook that adds nothing leaves it out.
     ///
     /// # Errors
     ///
@@ -154,6 +155,7 @@ impl<S: Keeps> Session<S> {
         mut report: Report,
         scene: &Scene,
         mut seen: S,
+        first: impl FnOnce(&mut S),
         until: Duration,
     ) -> Result<Taken, Failure> {
         let ids = scene.provider.call_ids;
@@ -180,9 +182,11 @@ impl<S: Keeps> Session<S> {
             self.update(false, until, starts) == (Some(true), true)
         };
         let keep: Option<Keep> = known.is_none().then_some(&keep);
+        let mut first = Some(first);
         let mut prepared = Some(seen.kept().prepare(&observation, &held, keep));
         let mut take = |state: &mut S| {
             let prepared = prepared.take().expect("a hook is recorded once");
+            first.take().expect("a hook is recorded once")(state);
             state.heard(scene, state.kept().is_begun_by(&report));
             state.kept_mut().take(&report, scene, prepared)
         };
