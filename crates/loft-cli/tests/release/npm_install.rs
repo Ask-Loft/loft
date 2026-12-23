@@ -7,8 +7,10 @@ use std::path::Path;
 use std::process::{Command, Output};
 
 use serde_json::{Value, json};
+use software_plant::{Collector, ReleaseFeed};
 
 use crate::common::npm::{assembled, host, launch, launcher, manifest, project, unpacked};
+use crate::common::telemetry::until_received;
 use crate::common::{PLATFORMS, Scratch, config_under, isolate, stderr, stdout};
 
 /// The install script of `@ask-loft/loft` run in `project` for a user whose home is `home`.
@@ -112,35 +114,49 @@ fn an_install_whose_script_never_ran_runs_every_command_as_one_whose_script_did(
 fn the_launcher_honors_both_switches() {
     let scratch = Scratch::empty();
     let project = project(&scratch, true);
-    let home = scratch.home();
-    let collector = software_plant::Collector::accepting();
-    let feed = software_plant::ReleaseFeed::listing(vec![]);
-    let run = |value: Option<&str>| {
-        let mut node = launcher(&project, &home, None);
-        node.env("LOFT_TELEMETRY_ENDPOINT", collector.url())
-            .env("LOFT_UPDATE_ENDPOINT", feed.url());
-        for name in ["LOFT_TELEMETRY", "LOFT_UPDATE_CHECK"] {
-            match value {
-                Some(value) => node.env(name, value),
-                None => node.env_remove(name),
-            };
-        }
-        node.arg("check").output().unwrap();
-    };
-    run(Some("off"));
-    assert!(collector.requests().is_empty());
-    assert!(feed.requests().is_empty());
-    run(None);
+    let services = || (Collector::accepting(), ReleaseFeed::listing(vec![]));
+    let run =
+        |user: &Scratch, value: Option<&str>, (collector, feed): &(Collector, ReleaseFeed)| {
+            let mut node = launcher(&project, &user.home(), None);
+            node.env("LOFT_TELEMETRY_ENDPOINT", collector.url())
+                .env("LOFT_UPDATE_ENDPOINT", feed.url());
+            for name in ["LOFT_TELEMETRY", "LOFT_UPDATE_CHECK"] {
+                match value {
+                    Some(value) => node.env(name, value),
+                    None => node.env_remove(name),
+                };
+            }
+            node.arg("check").output().unwrap();
+        };
+    let off = services();
+    run(&scratch, Some("off"), &off);
+    assert!(off.0.requests().is_empty());
+    assert!(off.1.requests().is_empty());
+    assert!(
+        !scratch.config().exists(),
+        "a run with both switched off keeps nothing"
+    );
+    // GitHub is asked once a day for a user, so each run has a user of its own.
+    let (user, on) = until_received(
+        || {
+            let (user, on) = (Scratch::empty(), services());
+            run(&user, None, &on);
+            (user, on)
+        },
+        |(_, (collector, feed))| !collector.requests().is_empty() && !feed.requests().is_empty(),
+    );
+    let (collector, feed) = &on;
+    assert_eq!(collector.requests().len(), 1);
     assert_eq!(collector.events().len(), 1);
     assert_eq!(feed.requests().len(), 1);
     for concern in ["telemetry", "update-check"] {
-        let recorded = launcher(&project, &home, None)
+        let recorded = launcher(&project, &user.home(), None)
             .args([concern, "off"])
             .output()
             .unwrap();
         assert_eq!(recorded.status.code(), Some(0), "{concern}");
     }
-    run(None);
-    assert_eq!(collector.events().len(), 1);
+    run(&user, None, &on);
+    assert_eq!(collector.requests().len(), 1);
     assert_eq!(feed.requests().len(), 1);
 }
