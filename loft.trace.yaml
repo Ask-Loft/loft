@@ -37260,6 +37260,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/measure.rs"
         name: "each_spec_diff_sent_for_approval_is_measured_from_the_spec_change_view_it_follows"
         body: b1b8aa0cdc20610b2f9596f91d45904e03688bd7642f0035db8c4cccc6dd5a14
+      - file: "crates/loft-cli/tests/yard/assembly/specify/flag.rs"
+        name: "a_view_recorded_after_a_waiting_approval_leaves_the_measure_and_flag_of_the_view_it_follows"
+        body: ab80bff87aaa33d5f3f2b8d0f342999d8ca7b954d328fa0830b75206c25070c5
   - node: 01a2a224-f1a9-733f-b5f4-5be122bec5f6
     reviewed: dc36224cefae922dcaf8d5d7b17fef5004e6404499e88b8905f82a3e80df9fd9
     tests:
@@ -37283,7 +37286,7 @@ links:
         body: b82e6ed36f46f5afd53e62a09ac996678ad9503185256bda5abb3a43c0b4f99c
       - file: "crates/loft-cli/tests/yard/assembly/specify/measure.rs"
         name: "a_main_s_parts_are_measured_from_the_answer_of_the_approval_that_follows_its_view"
-        body: 33d35b8eb5b31aa1b97ec06fa0f1870444b6f279fbae9197c9048806cdd579d6
+        body: 3b92d9e90c5c678f9331f335d25725ed7e7a03472bb4a0e35644371e7ef5b201
       - file: "crates/loft-cli/tests/yard/assembly/specify/flag.rs"
         name: "a_main_sent_back_to_order_is_never_flagged_as_calling_for_a_split_and_keeps_its_parts"
         body: 91de68e10a2a9d40026f36b936d06b53e1b70e0771de0af31ae8816712e93990

@@ -156,3 +156,20 @@ fn a_main_sent_back_to_order_is_never_flagged_as_calling_for_a_split_and_keeps_i
     assert_ne!(diff["flag"]["calls"], "split", "{measure}");
     assert!(measure["parts"].is_array(), "{measure}");
 }
+
+#[test]
+fn a_view_recorded_after_a_waiting_approval_leaves_the_measure_and_flag_of_the_view_it_follows() {
+    let yard = main_sent(55, 0);
+    let diff = spec_diff(&yard);
+    let flag = json!({"calls": "change of split",
+                      "parts": [{"subAssembly": 2, "name": "Share it", "size": "L"}]});
+    assert_eq!(diff["flag"], flag, "{diff}");
+    let later = json!([{"id": "later", "kind": "loft", "stage": "specify",
+                        "view": "spec-change"}]);
+    let written = yard.write("s1", &later.to_string(), &[]);
+    assert_eq!(written["outcome"], "written", "{written}");
+    assert_ne!(spec_approved(&yard), "passed");
+    let diff = spec_diff(&yard);
+    assert_eq!(diff["flag"], flag, "{diff}");
+    assert!(diff["measure"]["parts"].is_array(), "{diff}");
+}

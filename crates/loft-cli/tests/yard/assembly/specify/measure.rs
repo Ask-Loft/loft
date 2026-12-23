@@ -1,8 +1,9 @@
 //! The measure of an Assembly's spec diff through the commands: a read gives the size its nodes
 //! measure, with the numbers it came from, beside the size the intent holds, from the
-//! `spec-change` view it follows; for a main Assembly, each part's measure from the answer of the
-//! approval that follows that view, each sub-assembly's beside the size the split gives it and
-//! the main's own last. A dropped sub-assembly, and a sub-assembly's own spec diff, is given none.
+//! `spec-change` view it follows, though a later view is recorded while its approval waits; for a
+//! main Assembly, each part's measure from the answer of the approval that follows that view, each
+//! sub-assembly's beside the size the split gives it and the main's own last. A dropped
+//! sub-assembly, and a sub-assembly's own spec diff, is given none.
 
 use serde_json::{Value, json};
 
@@ -65,11 +66,17 @@ fn a_main_s_parts_are_measured_from_the_answer_of_the_approval_that_follows_its_
     at_once(&yard.scratch);
     let sent = yard.write("s1", &spec_diff("view"), &["--send"]);
     assert_eq!(sent["outcome"], "written", "{sent}");
-    let parts = measure(&yard)["parts"].clone();
+    let measured = measure(&yard);
+    let parts = &measured["parts"];
     assert_eq!(parts.as_array().map(Vec::len), Some(3), "{parts}");
-    // A view recorded after the approval is one no approval follows yet: it is measured whole.
+    // A view recorded after the approval while it waits leaves the measure of the view it follows.
     let later = yard.write("s1", &viewed("later").to_string(), &[]);
     assert_eq!(later["outcome"], "written", "{later}");
+    assert_eq!(measure(&yard), measured);
+    // Once the person rejects it, no approval follows the later view: it is measured whole.
+    let answers = json!([{"block": "spec", "verdict": "rejected", "reason": "Say more."}]);
+    let answered = yard.answer("s1", &answers.to_string());
+    assert_eq!(answered["outcome"], "answered", "{answered}");
     let mut whole = criteria(2);
     whole["intentSize"] = json!("L");
     assert_eq!(measure(&yard), whole);

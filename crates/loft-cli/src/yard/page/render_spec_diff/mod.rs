@@ -3,8 +3,9 @@
 //! that held its part, pinned when the gate passed, or while the gate is not passed the latest
 //! such view recorded at Specify, with its comparison with the sub-assembly's part; never the
 //! agent's account of it. With it come its counts of nodes by kind, the size it measures with the
-//! flag a measure of L or XL raises, and its blast radius apart from what it adds: each node of the
-//! base revision it changes or removes, and each decision it supersedes or retires.
+//! flag a measure of L or XL raises, measured beside an approval that waits on the person from the
+//! view that approval follows, and its blast radius apart from what it adds: each node of the base
+//! revision it changes or removes, and each decision it supersedes or retires.
 
 mod answered;
 mod measure;
@@ -48,8 +49,8 @@ pub fn of(log: &YardLog) -> Option<Value> {
     );
     fields.insert("counts".to_owned(), counts(&lists));
     let sent = answered::sent(log);
-    let following = answered::following(log, sent, block);
-    measure::onto(&mut fields, log, &loft.report, following);
+    let (measured, following) = answered::measured(log, sent, (block, &loft.report));
+    measure::onto(&mut fields, log, measured, following);
     fields.insert("blastRadius".to_owned(), blast_radius(&lists, &report));
     if let Some(answered) = answered::of(log, sent) {
         fields.insert("answered".to_owned(), answered);
