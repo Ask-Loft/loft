@@ -12,7 +12,7 @@ use crate::session::placed::{Placed, Round};
 use crate::{Agent, query, stages};
 
 /// Where a request `agent` made counts on the line of the Assembly `log` holds, `named` the task its
-/// event names, by its id; none for a plain Yard Log.
+/// event names, by its id; none for a plain Yard Log, or where that task is not assigned to `agent`.
 #[must_use]
 pub fn place(log: &YardLog, agent: &Agent, named: Option<&str>) -> Option<Placed> {
     let assembly = log.assembly()?;
@@ -22,12 +22,13 @@ pub fn place(log: &YardLog, agent: &Agent, named: Option<&str>) -> Option<Placed
         .station(&cycle.station)
         .and_then(|(_, station)| station.gate.as_ref())
         .map(StationGate::id);
+    let task = match named {
+        Some(id) => Some(stages::named(log, agent, id)?.1.key.to_string()),
+        None => active_task(log, agent),
+    };
     Some(Placed {
         cycle: cycle.key.to_string(),
-        task: match named {
-            Some(id) => stages::named(log, agent, id).map(|(_, block, _)| block.key.to_string()),
-            None => active_task(log, agent),
-        },
+        task,
         round: gate.and_then(|gate| open_round(log, gate)),
     })
 }

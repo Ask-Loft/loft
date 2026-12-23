@@ -36924,6 +36924,15 @@ links:
       - file: "crates/loft-cli/tests/yard/codex/tasks.rs"
         name: "a_codex_plan_on_an_assembly_is_mirrored_with_no_spec_node_and_dropped_with_no_reason"
         body: 5d14ed950752091491c4ec6f209d7dfc3c18bf5b40a71d8187e6c26f1d4ef67d
+  - node: 01a23be9-04b6-7011-83c3-f8305efd67eb
+    reviewed: c09bb3e303a47969951be4331b3004cec875336bbb3dbbc931c7818e44f4ebcd
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/costs/placed.rs"
+        name: "a_request_counts_toward_the_task_its_agent_has_active_and_one_made_with_none_under_no_task"
+        body: e37f9a45e95bc1986849a249342e89f8cb7794f3b4eb43f33ea68e8abfc85c2f
+      - file: "crates/loft-cli/tests/yard/serve/costs/placed.rs"
+        name: "a_request_that_names_a_done_task_of_its_agent_counts_toward_it_and_another_agent_s_toward_none"
+        body: 9c61e5021b49cccba78307e4d924efe9c37a39ae8466e7819955b5b132b92842
   - node: 01a27d4d-a8b0-754c-a82e-f1238a61077a
     reviewed: 475383ed3957e5e04b24da0f50a346f758564ef3357a75c31ef55f357a27eb2f
     tests:
@@ -37352,7 +37361,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/tasks.rs"
         name: "a_request_lies_in_the_task_it_names_though_done_and_in_its_agent_s_active_one_where_it_names_none"
-        body: af38588a9d15f060202ba3d0fce79ac73d8b30011a31748924f7ad49103d3c92
+        body: 25f080f0659f075731ff75f875dd4e9c1f0b64fa9dcca64d5d7ca9dcdda1b274
       - file: "crates/loft-cli/tests/yard/serve/costs/placed.rs"
         name: "a_request_that_names_a_done_task_of_its_agent_counts_toward_it_and_another_agent_s_toward_none"
         body: 9c61e5021b49cccba78307e4d924efe9c37a39ae8466e7819955b5b132b92842

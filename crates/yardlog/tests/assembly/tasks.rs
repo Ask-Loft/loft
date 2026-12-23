@@ -148,6 +148,8 @@ fn a_request_lies_in_the_task_it_names_though_done_and_in_its_agent_s_active_one
     let key = |id: &str| Some(log.find(&handle(id)).unwrap().key.to_string());
     assert_eq!(lies(Some("read")), key("read"));
     assert_eq!(lies(None), key("next"));
+    let theirs = place(&log, &main_agent(), Some("read"));
+    assert_eq!(theirs, None, "another agent's task gives it no place");
 }
 
 /// Changes the plan's task `work` by `patch`, with the facts a write to the Assembly is given.
