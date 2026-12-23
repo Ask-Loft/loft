@@ -169,6 +169,33 @@ pub fn companion(file: &Path, address: &str, kind: &str) -> Result<String, Uncov
     held.of_kind(address, kind).ok_or(Uncovered::NotListed)
 }
 
+/// A companion resource that a kept sign-in covers, as the sign-in names it, and the address of
+/// the remote it is kept for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Companion {
+    pub remote: String,
+    pub resource: String,
+}
+
+/// The companion resource of `kind` that each sign-in `file` keeps covers, where it covers one, in
+/// the order of their remotes' addresses. As [`companion`], it only reads the file; one that does
+/// not read holds none.
+pub fn companions(file: &Path, kind: &str) -> Vec<Companion> {
+    let entries = entries(file);
+    let mut covered: Vec<Companion> = entries
+        .keys()
+        .filter_map(|remote| {
+            let resource = Kept::find(&entries, remote).ok()?.of_kind(remote, kind)?;
+            Some(Companion {
+                remote: remote.clone(),
+                resource,
+            })
+        })
+        .collect();
+    covered.sort_unstable_by(|one, other| one.remote.cmp(&other.remote));
+    covered
+}
+
 /// The access token for the remote's own protected resource of the sign-in that the person's
 /// `loft/remotes.json` keeps for `address`, as [`access_token`] gives it: none where there is no
 /// configuration directory to hold the file, so that a read finds no sign-in where a write still

@@ -12,6 +12,9 @@ use crate::machine::network;
 pub enum Remedy<'a> {
     /// The document's own remote.
     Own,
+    /// The remote of a sign-in this machine keeps, whichever document it was made for: a call
+    /// that uses the kept sign-ins alone, and no token from the environment.
+    Kept,
     /// Another document's remote, under `handle`; `listed` where `documents` lists it, so that
     /// `loft interface login` can sign in to it.
     Other { handle: &'a str, listed: bool },
@@ -21,7 +24,7 @@ impl Remedy<'_> {
     /// The command that signs the person in to the remote, where one can.
     fn login(self) -> Option<String> {
         match self {
-            Self::Own => Some("`loft remote login`".to_owned()),
+            Self::Own | Self::Kept => Some("`loft remote login`".to_owned()),
             Self::Other {
                 handle,
                 listed: true,
@@ -33,7 +36,7 @@ impl Remedy<'_> {
     /// Where the sign-in is kept, said after the address it is kept under.
     fn kept(self) -> String {
         match self {
-            Self::Own => "in loft/remotes.json".to_owned(),
+            Self::Own | Self::Kept => "in loft/remotes.json".to_owned(),
             Self::Other { handle, .. } => format!("for {handle} in loft/remotes.json"),
         }
     }
@@ -123,7 +126,7 @@ fn elsewhere(address: &str, resource: &str, remedy: Remedy<'_>) -> String {
     let (address, origin) = (Escaped(address), Escaped(&origin));
     let resource = Escaped(resource);
     let readdress = match remedy {
-        Remedy::Own => format!(
+        Remedy::Own | Remedy::Kept => format!(
             "`loft remote set <address>` with an address on {origin} names the remote by it and \
              signs in to it"
         ),
@@ -299,7 +302,11 @@ mod tests {
         };
         for error in errors() {
             let mut said = vec![error.to_string()];
-            said.extend(error.said(other));
+            said.extend(
+                [other, Remedy::Kept]
+                    .iter()
+                    .filter_map(|remedy| error.said(*remedy)),
+            );
             for said in said {
                 assert!(shown(&said), "{error:?}: {said:?}");
                 assert!(said.contains(ESCAPED), "{error:?}: {said}");

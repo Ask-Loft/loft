@@ -1,13 +1,13 @@
 //! The 5 minutes of a run that pass between a batch that does not go, its probe and its parts.
 
 use std::cell::Cell;
-use std::collections::BTreeSet;
 use std::time::Duration;
 
 use software_plant::YardServer;
 
-use super::super::sending::{Flushed, MOST_TIME, drain};
-use super::{Stepping, WAIT, filled};
+use super::super::limits::MOST_TIME;
+use super::super::sending::Flushed;
+use super::{Stepping, drained, filled};
 
 /// The key of the oldest entry of an outbox that [`filled`] fills.
 const OLDEST: &str = "00000000-0000-7000-8000-000000000000";
@@ -23,8 +23,7 @@ fn cut_short(count: usize, requests: u32) -> (usize, Flushed) {
         step: MOST_TIME / (requests + 1) + Duration::from_secs(1),
         passed: Cell::new(Duration::ZERO),
     };
-    let token = software_plant::yard_server::TOKEN;
-    let flushed = drain(&outbox, token, WAIT, &clock, BTreeSet::new(), 0);
+    let flushed = drained(&outbox, &clock);
     (server.requests().len(), flushed)
 }
 

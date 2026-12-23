@@ -24,7 +24,7 @@ pub const TOKEN: &str = "LOFT_YARD_SERVER_TOKEN";
 const SETTING: &str = "loft.yardServer";
 
 /// The kind of the companion resource that is a Yard Server.
-const KIND: &str = "yard";
+pub(super) const KIND: &str = "yard";
 
 /// Whether connected mode is on for a tree.
 #[derive(Debug, PartialEq, Eq)]

@@ -76,12 +76,6 @@ pub struct Run<'a> {
     pub failures: u32,
 }
 
-/// The record `home` holds for `endpoint`, where it holds one that reads.
-#[must_use]
-pub fn read(home: &Home, endpoint: &str) -> Option<Record> {
-    read_all(home).remove(endpoint)
-}
-
 /// The records `home` holds that read, by address.
 #[must_use]
 pub fn read_all(home: &Home) -> BTreeMap<String, Record> {

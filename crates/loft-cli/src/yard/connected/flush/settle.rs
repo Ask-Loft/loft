@@ -13,15 +13,15 @@
 
 use std::collections::BTreeMap;
 use std::slice;
-use std::time::Duration;
 
-use loft_ports::clock::Clock;
 use serde_json::Value;
 use yardlog::Time;
 use yardlog::codec::connected::answer::{self as batch_answer, Outcome};
 use yardlog::codec::connected::batch::batch;
 use yardlog_store::outbox::{Entry, Outbox};
 
+use super::limits::Limits;
+use crate::escaped::Escaped;
 use crate::machine::network;
 
 /// The path that takes a batch of versions, under Yard Server's address.
@@ -39,24 +39,62 @@ fn own_code(status: u16) -> &'static str {
     }
 }
 
-/// Why a run ends `failed`: the kind of its error, `yard-server` or `outbox`, and what it says.
+/// What a failure is about.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Kind {
+    /// Yard Server, or the way to it.
+    YardServer,
+    /// The kept sign-ins, none of which gave a token.
+    SignIn,
+    /// The outbox on the machine.
+    Outbox,
+}
+
+impl Kind {
+    /// The kind as an error of the result names it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::YardServer => "yard-server",
+            Self::SignIn => "sign-in",
+            Self::Outbox => "outbox",
+        }
+    }
+
+    /// Whether a run that failed so counts among the runs in a row after which the flush keeps
+    /// away from its address: one whose batch did not go, and one that got no token to send with.
+    pub fn keeps_away(self) -> bool {
+        match self {
+            Self::YardServer | Self::SignIn => true,
+            Self::Outbox => false,
+        }
+    }
+}
+
+/// Why a run ends `failed`: what the failure is about, and what its error says.
 #[derive(Debug)]
 pub(super) struct Failed {
-    pub kind: &'static str,
+    pub kind: Kind,
     pub why: String,
 }
 
 impl Failed {
     pub fn yard_server(why: String) -> Self {
         Self {
-            kind: "yard-server",
+            kind: Kind::YardServer,
+            why,
+        }
+    }
+
+    pub fn sign_in(why: String) -> Self {
+        Self {
+            kind: Kind::SignIn,
             why,
         }
     }
 
     pub fn outbox(why: String) -> Self {
         Self {
-            kind: "outbox",
+            kind: Kind::Outbox,
             why,
         }
     }
@@ -115,20 +153,18 @@ pub(super) fn refused(outbox: &Outbox) -> Option<String> {
     network::allowed(&url).is_none().then(|| {
         format!(
             "the address {} is refused: {}",
-            outbox.endpoint(),
+            Escaped(outbox.endpoint()),
             network::CONTACTED
         )
     })
 }
 
 /// What sends the batches of one run to the address of `outbox`, which the network client
-/// accepts, with `credential`.
+/// accepts, with `token`.
 pub(super) struct Sender<'a> {
     pub outbox: &'a Outbox,
-    pub credential: &'a str,
-    /// The most it waits for each answer.
-    pub wait: Duration,
-    pub clock: &'a dyn Clock,
+    pub token: String,
+    pub limits: &'a Limits<'a>,
 }
 
 impl Sender<'_> {
@@ -138,12 +174,18 @@ impl Sender<'_> {
         let records: Vec<&str> = entries.iter().map(|entry| entry.record.as_str()).collect();
         let body = batch(&records);
         let url = format!("{}/{BATCHES}", self.outbox.endpoint());
-        let bearer = format!("Bearer {}", self.credential);
+        let bearer = format!("Bearer {}", self.token);
         let headers = [
             ("Authorization", bearer.as_str()),
             ("Content-Type", "application/json"),
         ];
-        match network::call("POST", &url, &headers, Some(body.as_bytes()), self.wait) {
+        match network::call(
+            "POST",
+            &url,
+            &headers,
+            Some(body.as_bytes()),
+            self.limits.wait(),
+        ) {
             Ok(reply) => self.answered(entries, &reply),
             Err(error) => Sent::Stayed(Stayed {
                 why: format!("Yard Server did not answer: {error}"),
@@ -197,7 +239,7 @@ impl Sender<'_> {
     /// The time the `Retry-After` `value` names, at most [`MOST_PAUSE`] away, where it reads as one
     /// that can be dated.
     fn time_of(&self, value: &str) -> Option<u64> {
-        let now = self.clock.now().unwrap_or_default();
+        let now = self.limits.now();
         let seconds = crate::connect::remote::retry_after(value, now)?.min(MOST_PAUSE);
         Some(now.saturating_add(seconds)).filter(|time| Time::from_unix_seconds(*time).is_ok())
     }

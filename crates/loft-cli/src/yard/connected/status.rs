@@ -13,8 +13,7 @@ use yardlog_store::home::Home;
 use yardlog_store::outbox::{self, Survey};
 
 use super::flush::record::{self, Record};
-use super::flush::{self, Mode};
-use super::mode::{ENDPOINT, TOKEN};
+use super::mode::{self, ENDPOINT, TOKEN};
 use crate::finish::Finished;
 use crate::json;
 use crate::machine::network;
@@ -76,11 +75,11 @@ fn report() -> Report {
     let now = crate::connect::remote::now().unwrap_or_default();
     let home = Home::from_env();
     let records = home.as_ref().map(record::read_all).unwrap_or_default();
-    let (connected, last) = match flush::mode() {
-        Mode::Off(missing) => (Connected::Off(missing), None),
-        Mode::Homeless => (Connected::Homeless, None),
-        Mode::On(connection) => {
-            let endpoint = connection.outbox.endpoint().to_owned();
+    let (connected, last) = match (mode::variables(), &home) {
+        (Err(missing), _) => (Connected::Off(missing), None),
+        (Ok(_), None) => (Connected::Homeless, None),
+        (Ok((endpoint, _)), Some(home)) => {
+            let endpoint = home.outbox(&endpoint).endpoint().to_owned();
             let last = records.get(&endpoint).cloned();
             let refused = network::allowed(&endpoint).is_none();
             (Connected::On { endpoint, refused }, last)

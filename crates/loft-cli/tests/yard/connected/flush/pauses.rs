@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 use software_plant::YardServer;
 use software_plant::yard_server::TOKEN;
 
+use super::outcomes::waiting;
 use crate::common::remote::signed_in::real_now;
 use crate::common::yard::{Yard, document};
 use crate::yard::connected::mode::{
@@ -47,6 +48,18 @@ fn a_429_with_a_retry_after_in_seconds_pauses_the_flush_until_the_time_it_names(
     come_back_after(&yard, &server.url(), real_now() - 1);
     flush(&yard, &variables);
     assert_eq!(server.requests().len(), 2);
+}
+
+#[test]
+fn a_run_paused_at_its_first_batch_leaves_the_entries_it_has_not_taken() {
+    let yard = Yard::new();
+    let server = YardServer::coming_back(429, "120");
+    let put = waiting(&yard, &server.url(), 17);
+    let (code, paused) = flush(&yard, &connected(&server.url()));
+    assert_eq!((code, &paused["outcome"]), (Some(0), &json!("paused")));
+    assert_eq!(server.requests().len(), 1);
+    assert_eq!(paused["remaining"], 17);
+    assert_eq!(keys(&yard), put);
 }
 
 /// `seconds` since the Unix epoch as an IMF-fixdate, as `Retry-After` may give a time.

@@ -1,42 +1,40 @@
 //! Connected mode (the Connected mode Feature Group): where it is on for a tree, as `mode` finds,
-//! each version an agent writes there is copied into the outbox, and with
-//! `LOFT_YARD_SERVER_ENDPOINT` and `LOFT_YARD_SERVER_TOKEN` both set, `loft yard flush` sends the
-//! versions for that address to Yard Server from there. The writing commands, the hooks and the
-//! page server never send; the session of an agent host runs the flush in the background.
+//! each version an agent writes there is copied into the outbox, and `loft yard flush` sends the
+//! versions to Yard Server from there: to the address the two variables name, or, with neither
+//! set, to each that a kept sign-in covers. The writing commands, the hooks and the page server
+//! never send; the session of an agent host runs the flush in the background.
 //!
 //! One flush sends at a time for each home of Yard, under the lock `~/.yard/flush.lock`, taken
 //! without waiting: a flush that finds it held ends at once as `busy`. A write never takes it.
-//! Holding it, a flush first keeps away from an address Yard Server asked it to come back to
-//! later, as `~/.yard/flush.json` records, and records each run it makes there.
+//! Holding it, a flush keeps away from an address Yard Server asked it to come back to later, as
+//! `~/.yard/flush.json` records, and goes on with the next; it records each run it makes at one.
 
+pub(in crate::yard) mod addresses;
 mod backoff;
+mod limits;
 pub(super) mod record;
 mod sending;
 mod settle;
 #[cfg(test)]
 mod tests;
+mod whole;
 
 use std::time::Duration;
 
-use loft_ports::clock::{Clock as _, SystemClock};
+use loft_ports::clock::{Clock, SystemClock};
 use loft_ports::lock;
-use serde_json::{Value, json};
-use yardlog::Time;
 use yardlog_store::home::{Home, HomeFile};
 use yardlog_store::outbox::{self, Outbox};
 
-use super::mode::{self, ENDPOINT, TOKEN};
 use crate::finish::Finished;
-use crate::json;
 use crate::machine::environment;
-use crate::out::{errln, outln};
 use crate::yard::args::FlushArgs;
-use crate::yard::failure;
+use addresses::Address;
+use limits::Limits;
 use record::Record;
 use sending::Flushed;
 use settle::Failed;
-
-const SCHEMA: &str = "loft-yard-flush/1";
+use whole::Whole;
 
 /// The variable that names how many seconds a flush waits for Yard Server's answer to a batch.
 pub const TIMEOUT: &str = "LOFT_YARD_SERVER_TIMEOUT";
@@ -51,52 +49,17 @@ const WAIT: Duration = Duration::from_secs(10);
 /// before whoever started it stops it, 6 minutes after it began.
 const MOST_WAIT: u64 = 60;
 
-/// Where connected mode sends: the home of Yard, the outbox of the address and the token.
-pub(in crate::yard) struct Connection {
-    pub home: Home,
-    pub outbox: Outbox,
-    token: String,
-}
-
-/// Whether a flush sends, as the two variables say.
-pub(in crate::yard) enum Mode {
-    /// A variable is unset or empty: each that is.
-    Off(Vec<&'static str>),
-    /// Both variables are set, and no home directory is known to keep the outbox in.
-    Homeless,
-    On(Connection),
-}
-
-pub(in crate::yard) fn mode() -> Mode {
-    let (endpoint, token) = match mode::variables() {
-        Ok(named) => named,
-        Err(missing) => return Mode::Off(missing),
-    };
-    let Some(home) = Home::from_env() else {
-        return Mode::Homeless;
-    };
-    let outbox = home.outbox(&endpoint);
-    Mode::On(Connection {
-        home,
-        outbox,
-        token,
+/// Whether a flush has work it may do at `now`, in seconds since the Unix epoch: for one of
+/// `addresses`, no time before which no run makes a request has not come, and the outbox holds an
+/// entry that `~/.yard/flush.json` does not mark `later`. It reads the outbox only until it finds
+/// one, and passes over those marked by their names alone.
+pub(in crate::yard) fn due(home: &Home, addresses: &[Address], now: u64) -> bool {
+    let mut records = record::read_all(home);
+    addresses.iter().any(|address| {
+        let last = records.remove(&address.endpoint).unwrap_or_default();
+        let outbox = home.outbox(&address.endpoint);
+        last.paused(now).is_none() && outbox.holds_one_after(&last.later_keys()).unwrap_or(false)
     })
-}
-
-/// Whether a flush has work it may do at `now`, in seconds since the Unix epoch: connected mode
-/// is on, no time before which no run makes a request has not come, and the outbox holds an entry
-/// for its address that `~/.yard/flush.json` does not mark `later`. It reads the outbox only until
-/// it finds one, and passes over those marked by their names alone.
-pub(in crate::yard) fn due(mode: &Mode, now: u64) -> bool {
-    let Mode::On(connection) = mode else {
-        return false;
-    };
-    let last = record::read(&connection.home, connection.outbox.endpoint()).unwrap_or_default();
-    last.paused(now).is_none()
-        && connection
-            .outbox
-            .holds_one_after(&last.later_keys())
-            .unwrap_or(false)
 }
 
 /// How long a flush waits for an answer: `seconds` where [`TIMEOUT`] gives them, else 10 seconds.
@@ -118,114 +81,127 @@ fn wait() -> Result<Duration, String> {
     }
 }
 
-/// `loft yard flush`: sends the outbox's entries for its address to Yard Server, batch after
-/// batch, under the lock of the flush. It needs no repository, takes no session and writes
-/// nothing of Yard Log.
+/// `loft yard flush`: sends the outbox's entries for each address there is a token for to its Yard
+/// Server, batch after batch, under the lock of the flush. It asks no repository, takes no session
+/// and writes nothing of Yard Log.
 pub fn run(args: &FlushArgs) -> Finished {
-    let as_json = args.output.json();
-    let connection = match mode() {
-        Mode::Off(_) => return report(as_json, &Flushed::quiet("off"), "Connected mode is off."),
-        Mode::Homeless => {
-            let why = format!(
-                "{ENDPOINT} and {TOKEN} are set, but no home directory is known to keep the outbox in"
-            );
-            let line = format!("failed: {why}.");
-            return report(as_json, &Flushed::failed(Failed::outbox(why)), &line);
-        }
-        Mode::On(connection) => connection,
-    };
-    let endpoint = connection.outbox.endpoint().to_owned();
-    let unlocked = |flushed| {
-        let last = record::read(&connection.home, &endpoint);
-        let now = crate::connect::remote::now().unwrap_or_default();
-        let not_before = last.as_ref().and_then(|last| last.paused(now));
-        aside(
-            Flushed {
-                not_before,
-                ..flushed
-            },
-            &connection.outbox,
-            last,
-        )
-    };
-    let flushed = match lock::try_lock(&connection.home.dir().join(LOCK)) {
-        Ok(Some(_held)) => locked(&connection),
-        Ok(None) => {
-            let busy = unlocked(Flushed::quiet("busy"));
-            let line = format!(
-                "busy: another flush sends to Yard Server at {endpoint}; {} remaining.",
-                busy.remaining()
-            );
-            return report(as_json, &busy, &line);
-        }
-        Err(error) => unlocked(Flushed::failed(Failed::outbox(format!(
-            "the lock of the flush cannot be taken: {error}"
-        )))),
-    };
-    let mut line = format!(
-        "{} to Yard Server at {endpoint}: {} sent, {} remaining, {} later, {} skipped, {} moved into dead/.",
-        flushed.outcome,
-        flushed.sent,
-        flushed.remaining(),
-        flushed.later(),
-        flushed.skipped,
-        flushed.dead
-    );
-    if let Some(time) = flushed
-        .not_before
-        .and_then(|time| Time::from_unix_seconds(time).ok())
-    {
-        line = format!("{line} No request before {time}.");
-    }
-    for failed in &flushed.failed {
-        line = format!("{line} {}.", failed.why);
-    }
-    report(as_json, &flushed, &line)
+    whole(addresses::given()).report(args.output.json())
 }
 
-/// The run of a flush that holds the lock: none where a time before which no run makes a request
-/// has not come, else the sending, recorded in `~/.yard/flush.json` with the pause it leaves.
-fn locked(connection: &Connection) -> Flushed {
-    // The system's clock, which `SOURCE_DATE_EPOCH` does not pin, as `crate::connect::remote::now` reads
-    // it, so that a pause Yard Server asks for ends in real time.
-    let clock = &SystemClock::default();
-    let endpoint = connection.outbox.endpoint();
+fn whole(addresses: Vec<Address>) -> Whole {
+    if addresses.is_empty() {
+        return Whole::nowhere("off", None);
+    }
+    let Some(home) = Home::from_env() else {
+        let why = "there is a Yard Server to send to, but no home directory is known to keep the \
+                   outbox in";
+        return Whole::nowhere("failed", Some(Failed::outbox(why.to_owned())));
+    };
+    match lock::try_lock(&home.dir().join(LOCK)) {
+        Ok(Some(_held)) => {
+            // The system's clock, which `SOURCE_DATE_EPOCH` does not pin, as
+            // `crate::connect::remote::now` reads it, so that a pause Yard Server asks for ends in
+            // real time.
+            sweep(&home, addresses, &SystemClock::default(), wait())
+        }
+        Ok(None) => unlocked(&home, addresses, "busy"),
+        Err(error) => unlocked(&home, addresses, "failed").failing(Failed::outbox(format!(
+            "the lock of the flush cannot be taken: {error}"
+        ))),
+    }
+}
+
+/// The result of a run that did not get the lock, with the pause and the versions marked `later`
+/// of each address as `~/.yard/flush.json` records them.
+fn unlocked(home: &Home, addresses: Vec<Address>, outcome: &'static str) -> Whole {
+    let mut records = record::read_all(home);
+    let now = crate::connect::remote::now().unwrap_or_default();
+    let each = addresses.into_iter().map(|Address { endpoint, .. }| {
+        let last = records.remove(&endpoint).unwrap_or_default();
+        let quiet = Flushed {
+            not_before: last.paused(now),
+            ..Flushed::quiet(outcome)
+        };
+        let flushed = aside(quiet, &home.outbox(&endpoint), last);
+        (endpoint, flushed)
+    });
+    Whole::of(each.collect())
+}
+
+/// The run that holds the lock: it sends to one address after another, first to one with no run
+/// recorded, then to the one whose last run ended the longest ago, whatever became of the one
+/// before. It waits for each answer as `wait` says, or makes no request where that says why not.
+fn sweep(
+    home: &Home,
+    mut addresses: Vec<Address>,
+    clock: &dyn Clock,
+    wait: Result<Duration, String>,
+) -> Whole {
+    let mut records = record::read_all(home);
+    addresses.sort_by_key(|address| records.get(&address.endpoint).map(|last| last.ended));
+    let limits = wait.map(|wait| Limits::new(clock, wait));
+    let each = addresses.into_iter().map(|address| {
+        let last = records.remove(&address.endpoint).unwrap_or_default();
+        let flushed = send(home, &address, last, clock, &limits);
+        (address.endpoint, flushed)
+    });
+    Whole::of(each.collect())
+}
+
+/// The sending of a run to `address`, after `last`, the record of its last run: none where a time
+/// before which no run makes a request has not come, or the time of the run has passed, else
+/// recorded in `~/.yard/flush.json` with the pause it leaves.
+fn send(
+    home: &Home,
+    address: &Address,
+    last: Record,
+    clock: &dyn Clock,
+    limits: &Result<Limits<'_>, String>,
+) -> Flushed {
+    let outbox = home.outbox(&address.endpoint);
     let now = clock.now().unwrap_or_default();
-    let recorded = record::read(&connection.home, endpoint).unwrap_or_default();
-    if let Some(time) = recorded.paused(now) {
+    if let Some(time) = last.paused(now) {
         let paused = Flushed {
             not_before: Some(time),
             ..Flushed::quiet("paused")
         };
-        return aside(paused, &connection.outbox, Some(recorded));
+        return aside(paused, &outbox, last);
     }
-    // A run that makes no request, for an address the network client refuses or a wait it
-    // cannot take, adds no pause.
-    let started = settle::refused(&connection.outbox).map_or_else(wait, Err);
-    let (mut flushed, sent) = match started {
-        Ok(wait) => {
-            let deferred = recorded.deferred(now);
-            let flushed = sending::drain(
-                &connection.outbox,
-                &connection.token,
-                wait,
-                clock,
-                deferred,
-                recorded.failures,
-            );
-            (flushed, true)
+    let limits = match settle::refused(&outbox) {
+        Some(why) => Err(why),
+        None => limits.as_ref().map_err(Clone::clone),
+    };
+    match limits {
+        // Not recorded, so that the next run sends first to the address this one had no time for.
+        Ok(limits) if !limits.has_time() => aside(Flushed::quiet("empty"), &outbox, last),
+        Ok(limits) => {
+            let flushed = sending::drain(&outbox, &address.credential, limits, &last);
+            let ended = clock.now().unwrap_or(now);
+            let pause = backoff::after(last.failures, &flushed, ended, backoff::draw());
+            recorded(home, outbox.endpoint(), last, flushed, ended, pause)
         }
+        // A run that makes no request, for an address the network client refuses or a wait it
+        // cannot take, adds no pause.
         Err(why) => {
-            let failed = Flushed::failed(Failed::yard_server(why));
-            (left(failed, &connection.outbox), false)
+            let failed = left(Flushed::failed(Failed::yard_server(why)), &outbox);
+            let pause = (last.failures, None);
+            recorded(home, outbox.endpoint(), last, failed, now, pause)
         }
-    };
-    let ended = clock.now().unwrap_or(now);
-    let (failures, not_before) = if sent {
-        backoff::after(recorded.failures, &flushed, ended, backoff::draw())
-    } else {
-        (recorded.failures, None)
-    };
+    }
+}
+
+/// `flushed`, the run for `endpoint` that ended at `ended`, once `~/.yard/flush.json` records it
+/// in place of `last`, with `pause`: the failed runs in a row, and the time before which no run
+/// makes a request.
+fn recorded(
+    home: &Home,
+    endpoint: &str,
+    last: Record,
+    mut flushed: Flushed,
+    ended: u64,
+    pause: (u32, Option<u64>),
+) -> Flushed {
+    let (failures, not_before) = pause;
     let run = record::Run {
         ended,
         outcome: flushed.outcome,
@@ -235,7 +211,7 @@ fn locked(connection: &Connection) -> Flushed {
         later_at: flushed.later_at,
         failures,
     };
-    match record::replace(&connection.home, endpoint, &run, &flushed.waiting) {
+    match record::replace(home, endpoint, &run, &flushed.waiting) {
         Ok(written) => {
             flushed.not_before = written.paused(ended);
             flushed.held = written.later_keys();
@@ -243,12 +219,11 @@ fn locked(connection: &Connection) -> Flushed {
         Err(error) => {
             // The pause still holds for whoever started the run, though no later run sees it.
             flushed.not_before = not_before.filter(|time| *time > ended);
-            flushed.held = recorded.later_keys();
-            flushed.failed.push(Failed::outbox(format!(
+            flushed.held = last.later_keys();
+            flushed.fail(Failed::outbox(format!(
                 "{} cannot be written: {error}",
-                connection.home.path(HomeFile::Flush).display()
+                home.path(HomeFile::Flush).display()
             )));
-            flushed.outcome = "failed";
         }
     }
     flushed
@@ -266,42 +241,9 @@ fn left(flushed: Flushed, outbox: &Outbox) -> Flushed {
     }
 }
 
-/// `flushed`, of a run that sent nothing, with what is left in `outbox` and the keys `last`, the
-/// record of the address's last run, marks `later`.
-fn aside(flushed: Flushed, outbox: &Outbox, last: Option<Record>) -> Flushed {
-    let held = last.map(Record::later_keys).unwrap_or_default();
+/// `flushed`, of a run that sent nothing, with what is left in `outbox` and the keys that `last`,
+/// the record of the address's last run, marks `later`.
+fn aside(flushed: Flushed, outbox: &Outbox, last: Record) -> Flushed {
+    let held = last.later_keys();
     left(Flushed { held, ..flushed }, outbox)
-}
-
-fn report(as_json: bool, flushed: &Flushed, line: &str) -> Finished {
-    let fields = json!({
-        "sent": flushed.sent,
-        "remaining": flushed.remaining(),
-        "later": flushed.later(),
-        "skipped": flushed.skipped,
-        "dead": flushed.dead,
-        "notBefore": flushed
-            .not_before
-            .and_then(|time| Time::from_unix_seconds(time).ok())
-            .map(|time| time.to_string()),
-    });
-    let errors: Vec<Value> = flushed
-        .failed
-        .iter()
-        .map(|failed| failure::error(failed.kind, &failed.why))
-        .collect();
-    let outcome = flushed.outcome;
-    let finished = if errors.is_empty() {
-        Finished::success(outcome)
-    } else {
-        Finished::with(std::process::ExitCode::FAILURE, outcome, &errors)
-    };
-    if as_json {
-        json::print(&json::result(SCHEMA, outcome, fields, errors));
-    } else if finished.code == std::process::ExitCode::SUCCESS {
-        outln!("{line}");
-    } else {
-        errln!("{line}");
-    }
-    finished
 }
