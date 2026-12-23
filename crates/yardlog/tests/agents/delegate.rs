@@ -3,6 +3,8 @@
 
 use loft_common::yaml::{Out, write as yaml};
 use serde_json::{Value, json};
+use yardlog::session::consult::{Call, Class, Consultation, Sums};
+use yardlog::session::totals::Who;
 use yardlog::{Agent, Delegate, Lineage, StageKey, YardLog, stages};
 
 use crate::common::{context, main_agent, opened, write};
@@ -232,4 +234,45 @@ fn what_is_no_link_is_passed_over() {
     }
     let broken = Lineage::read(None).with_delegates(Some(b"[]"));
     assert_eq!(broken, Lineage::default());
+}
+
+#[test]
+fn the_calls_of_a_t3_delegate_are_summed_under_its_role_and_never_under_the_main_agent() {
+    let delegate = |role: Option<&str>| Delegate {
+        launcher: Some(Agent::main("s9")),
+        role: role.map(str::to_owned),
+    };
+    let explore = Who::Sub {
+        id: "a1".to_owned(),
+        kind: "Explore".to_owned(),
+    };
+    let mut summed = Sums::default();
+    for (session, launch) in [
+        ("s1", None),
+        ("s2", Some(delegate(Some("review")))),
+        ("s3", Some(delegate(Some("review")))),
+        ("s4", Some(delegate(None))),
+    ] {
+        let mut consultation = Consultation::new(session, "claude-code");
+        consultation.delegate = launch;
+        for (who, id) in [(&Who::Main, "c1"), (&explore, "c2")] {
+            let call = Call {
+                at: "2026-01-01T10:00:00Z".parse().unwrap(),
+                who,
+                id,
+                reads: &[Class::Spec],
+                edits: &[],
+                loft_read: false,
+            };
+            consultation.start(&call, None);
+        }
+        summed.add(&consultation);
+    }
+    let reads: Vec<(&str, u64)> = summed
+        .agents
+        .iter()
+        .map(|(kind, agent)| (kind.as_str(), agent.counts.spec_reads))
+        .collect();
+    let apart = [("Explore", 4), ("delegate", 1), ("main", 1), ("review", 2)];
+    assert_eq!(reads, apart);
 }

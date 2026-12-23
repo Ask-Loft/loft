@@ -3,10 +3,10 @@
 //! of code, the estimated tokens each class brought in, the file's text, and the sums of files.
 
 use serde_json::{Value, json};
+use yardlog::Time;
 use yardlog::session::consult::{Call, Class, Consultation, Estimate, Live, Sums, reads_spec};
 use yardlog::session::totals::Who;
 use yardlog::session::usage::Counts;
-use yardlog::{Agent, Delegate, Time};
 
 const MAIN: Who = Who::Main;
 
@@ -412,34 +412,6 @@ fn the_sums_by_agent_type_take_each_subagent_of_a_type_together() {
     assert_eq!(summed.agents.keys().collect::<Vec<_>>(), ["Explore"]);
     assert_eq!(summed.agents["Explore"].counts.spec_reads, 2);
     assert!(!Sums::default().measured());
-}
-
-#[test]
-fn the_calls_of_a_t3_delegate_are_summed_under_its_role_and_never_under_the_main_agent() {
-    let delegate = |role: Option<&str>| Delegate {
-        launcher: Some(Agent::main("s9")),
-        role: role.map(str::to_owned),
-    };
-    let mut summed = Sums::default();
-    for (session, launch) in [
-        ("s1", None),
-        ("s2", Some(delegate(Some("review")))),
-        ("s3", Some(delegate(Some("review")))),
-        ("s4", Some(delegate(None))),
-    ] {
-        let mut consultation = Session::new(session, "claude-code");
-        consultation.delegate = launch;
-        consultation.start(&call(&MAIN, "c1", 1, &[Class::Spec], &[]), Some("shape"));
-        consultation.start(&call(&explore(), "c2", 2, &[Class::Code], &[]), None);
-        summed.add(&consultation);
-    }
-    let reads = |kind: &str| summed.agents[kind].counts.spec_reads;
-    let kinds = ["Explore", "delegate", "main", "review"];
-    assert_eq!(summed.agents.keys().collect::<Vec<_>>(), kinds);
-    assert_eq!(
-        [reads("main"), reads("review"), reads("delegate")],
-        [1, 2, 1]
-    );
 }
 
 #[test]
