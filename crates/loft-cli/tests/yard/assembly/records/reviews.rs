@@ -3,8 +3,9 @@
 use serde_json::json;
 
 use super::refused;
+use crate::common::stderr;
 use crate::common::yard::{Yard, block};
-use crate::yard::assembly::building;
+use crate::yard::assembly::{building, started};
 
 #[test]
 fn a_review_of_build_is_written_with_no_node_and_neither_command_makes_it_other_work() {
@@ -34,4 +35,15 @@ fn a_review_of_build_is_written_with_no_node_and_neither_command_makes_it_other_
             "{command}: {messages:?}"
         );
     }
+}
+
+#[test]
+fn a_task_of_an_assembly_is_made_a_review_by_its_id() {
+    let yard = started();
+    let task = json!([{"id": "read", "kind": "task", "stage": "order", "title": "Read it"}]);
+    yard.write("s1", &task.to_string(), &[]);
+    let output = yard.run(&["task", "read", "--type", "review", "--session", "s1"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let read = yard.read("s1", &[]);
+    assert_eq!(block(&read, "read")["version"]["body"]["type"], "review");
 }
