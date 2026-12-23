@@ -118,21 +118,25 @@ mod tests {
             ),
             ("tool.end", serde_json::json!({"call": "c1"})),
         ];
-        let request = |input: u64, group: bool| {
+        let request = |input: u64, group: Option<&serde_json::Value>| {
             let mut request = serde_json::json!({"model": "m",
                 "tokens": {"input": input, "cacheRead": 0, "cacheWrite": 0, "output": 1}});
-            if group {
-                request["group"] = serde_json::json!({"calls": 2});
+            if let Some(group) = group {
+                request["group"] = group.clone();
             }
             ("request", request)
         };
-        let of = |group: bool| {
+        let of = |group: Option<&serde_json::Value>| {
             let calls = [&[request(100, group)], &read[..], &[request(900, group)]].concat();
             consulted(&calls)
         };
         let calls_alone = consulted(&read).replace("10:00:00", "10:00:01");
-        assert!(of(false).contains("estimate"), "{}", of(false));
-        assert_eq!(of(true), calls_alone);
+        assert!(of(None).contains("estimate"), "{}", of(None));
+        // One that is there and describes no group is no single request either.
+        let groups = serde_json::json!([{ "calls": 2 }, {}, [], null, 7, "two"]);
+        for group in groups.as_array().unwrap() {
+            assert_eq!(of(Some(group)), calls_alone, "{group}");
+        }
     }
 
     #[test]

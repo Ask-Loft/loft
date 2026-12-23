@@ -24,7 +24,7 @@ use super::turns::Turns;
 use crate::machine::environment::directory;
 use crate::percent;
 use crate::yard::hosts::native::report::is_name;
-use crate::yard::hosts::native::{self, MOST, Request, left, request_id, within};
+use crate::yard::hosts::native::{MOST, Request, left, request_id, within};
 use crate::yard::hosts::translator::Counters;
 
 /// The variable that names Copilot's home, and that home in the person's own where it names none.
@@ -388,7 +388,7 @@ fn told(row: &rusqlite::Row, at: Time, place: Cursor) -> Option<Row> {
 }
 
 /// A request's counters by what the runtime counted, whose output holds its reasoning. None where one is no
-/// count, where they contradict each other ([`native::counters`]) or where nothing was counted: the runtime
+/// count, where they contradict each other ([`Counters::uncached`]) or where nothing was counted: the runtime
 /// writes a zero for the cache of a request whose model counted none.
 fn counters(row: &rusqlite::Row) -> Option<Counters> {
     // A column with no count in it says so, and one that holds anything but a count is no column to read.
@@ -408,7 +408,7 @@ fn counters(row: &rusqlite::Row) -> Option<Counters> {
     let cached = [counted.cache_read, counted.cache_write];
     let nothing = counted.input.or(counted.output).is_none()
         && cached.iter().flatten().all(|count| *count == 0);
-    native::counters(counted).filter(|_| !nothing)
+    counted.uncached().filter(|_| !nothing)
 }
 
 #[cfg(test)]

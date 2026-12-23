@@ -67,6 +67,11 @@ Build's Agents Window leaves out a skill whose frontmatter does not parse.
 - What a turn took is posted as a `request` event with a `group`, which holds the number of `calls` where the
   client gives it. Don't split one into requests, and never make up a count, a time or a model the client
   doesn't give. The tests of `activity/usage/` write their own `usage.json`; none may read a person's.
+- The page server counts such a group toward the stage and the task that were active as the turn ended, which it
+  reads from Yard Log's own records by the event's time, to the second. Where they can't tell, across a merge for
+  one, the group counts as it arrives. Never have an event name a stage or a task.
+- A prompt told of again begins no turn: Grok's provider keeps the id of every turn of the session but a
+  placeholder's, which can come again for another turn.
 - Both clients also load Claude Code's plugin `loft`, so neither plugin takes that name. The Terminal UI
   also reads `~/.cursor/hooks.json`, and runs its entries only where the person turned them on.
 - Both carry the shared `loft-spec` as it is. Their `yard` skill is the shared one, then the client's

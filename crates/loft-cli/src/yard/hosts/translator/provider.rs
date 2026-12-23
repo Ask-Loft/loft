@@ -51,6 +51,23 @@ pub struct Counters {
     pub output: Option<u64>,
 }
 
+impl Counters {
+    /// The counters of requests by what their host counted: its `input` whole, what of that was read from
+    /// the cache and written to it, and its output. The input that is told of is what no cache held, which
+    /// only all three tell. None where more of the input was cached than there was.
+    pub fn uncached(self) -> Option<Self> {
+        let (read, write) = (self.cache_read, self.cache_write);
+        let fresh = match self.input {
+            Some(input) => Some(input.checked_sub(read.unwrap_or(0) + write.unwrap_or(0))?),
+            None => None,
+        };
+        Some(Self {
+            input: fresh.filter(|_| read.is_some() && write.is_some()),
+            ..self
+        })
+    }
+}
+
 impl Provider {
     /// The adapter's descriptor. What a call consults is classified here, for every provider.
     pub fn descriptor(&self) -> Value {

@@ -53,6 +53,7 @@ yardlog-store.workspace = true
 tungstenite.workspace = true
 
 [target.'cfg(unix)'.dependencies]
+rustix.workspace = true
 socket2.workspace = true
 
 [target.'cfg(target_env = "musl")'.dependencies]

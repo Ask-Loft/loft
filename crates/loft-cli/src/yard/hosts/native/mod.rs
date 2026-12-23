@@ -26,7 +26,7 @@ use crate::yard::serve;
 
 pub use deadline::{left, within};
 pub use fields::{Fields, Result};
-pub use request::{MOST, Request, counters, request_id};
+pub use request::{MOST, Request, request_id};
 pub use state::{Keeps, Kept};
 
 /// Why a hook whose directory cannot be told is refused.

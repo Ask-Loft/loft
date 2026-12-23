@@ -189,17 +189,22 @@ impl Event {
     }
 
     /// Whether a request's event tells of a group of requests, whose tokens their host counts together
-    /// and none of which it tells of by itself.
+    /// and none of which it tells of by itself: one that names a `group` it does not describe does too.
     pub fn is_group(&self) -> bool {
+        self.posted.get("group").is_some()
+    }
+
+    /// Whether it describes the group it tells of, as an adapter does that tells of a whole turn.
+    pub fn describes_group(&self) -> bool {
         self.posted["group"].is_object()
     }
 
     /// How many model requests a request's event tells of: none where a group's host does not say.
     pub fn requests(&self) -> Option<u64> {
-        if self.is_group() {
-            return self.posted["group"]["calls"].as_u64();
+        match self.posted.get("group") {
+            Some(group) => group["calls"].as_u64().filter(|calls| *calls > 0),
+            None => Some(1),
         }
-        Some(1)
     }
 
     /// The tool call's id a tool call's start or end names.

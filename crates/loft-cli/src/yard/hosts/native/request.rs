@@ -28,18 +28,3 @@ pub struct Request {
 pub fn request_id(host: &str, session: &str, id: &str) -> String {
     format!("{host}-request-{}", json_hex(&json!([session, id])))
 }
-
-/// The counters of requests by what a host `counted`: its `input` whole, what of that was read from the
-/// cache and written to it, and its output. The input that is told of is what no cache held, which only
-/// all three tell. None where more of the input was cached than there was.
-pub fn counters(counted: Counters) -> Option<Counters> {
-    let (read, write) = (counted.cache_read, counted.cache_write);
-    let fresh = match counted.input {
-        Some(input) => Some(input.checked_sub(read.unwrap_or(0) + write.unwrap_or(0))?),
-        None => None,
-    };
-    Some(Counters {
-        input: fresh.filter(|_| read.is_some() && write.is_some()),
-        ..counted
-    })
-}

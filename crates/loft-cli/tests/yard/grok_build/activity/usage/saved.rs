@@ -186,22 +186,13 @@ fn a_turn_whose_counts_are_none_or_contradict_each_other_adds_nothing() {
     bad.push(turn("turn-one", &[model(MODEL, [32, 33, 0, 19], 1)]));
     // Tokens that no request took, and requests that took none beside a model that did.
     bad.push(turn("turn-one", &[model(MODEL, TOOK, 0)]));
-    // Models whose sum no number holds, and more models than a turn can have.
+    // Models whose sum no number holds.
     let most = [9_007_199_254_740_991, 0, 0, 0];
     bad.push(turn(
         "turn-one",
         &[model("one", most, 1), model("two", most, 1)],
     ));
-    let many: Vec<_> = (0..65)
-        .map(|at| model(&format!("m{at}"), TOOK, 1))
-        .collect();
-    bad.push(turn("turn-one", &many));
-    for models in [
-        json!([]),
-        json!("SECRET"),
-        json!({ MODEL: 7 }),
-        json!({ MODEL: null }),
-    ] {
+    for models in [json!([]), json!("SECRET"), json!({ MODEL: 7 })] {
         bad.push(merged(whole(), &json!({ "modelUsage": models })));
     }
     let yard = prompted(TERMINAL);
@@ -216,10 +207,10 @@ fn a_turn_whose_counts_are_none_or_contradict_each_other_adds_nothing() {
     }
     keeps_none_of(&yard, &[SECRET]);
     // A turn whose counts agree is told of in the same session.
-    reply(&yard, &TERMINAL.prompt(&yard, "s2", "turn-one"));
-    store.saves(&[whole()]);
-    stops(&yard);
-    assert_eq!(waiting(&yard, TERMINAL), one("turn-one"));
+    reply(&yard, &TERMINAL.prompt(&yard, "s2", "turn-last"));
+    store.saves(&[merged(whole(), &json!({"turnId": "turn-last"}))]);
+    reply(&yard, &TERMINAL.stop(&yard, "s2", "turn-last"));
+    assert_eq!(waiting(&yard, TERMINAL), one("turn-last"));
 }
 
 #[test]

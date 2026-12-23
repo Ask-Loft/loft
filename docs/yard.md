@@ -624,6 +624,12 @@ agent's: the page then shows the first turn's calls and its end, but no start. E
 that once, toward the stage and the task that are active for the agent at that moment: fresh input, cache
 reads, cache writes and output. A task the agent finished earlier in the turn has none of the turn's tokens.
 
+A page server that was down hears of the turn only later. It then finds that stage and task by the times in Yard
+Log, which are exact to the second: a change made in the very second the turn ended counts as made before it.
+Yard Log can't tell what was active then if Yard Log was opened or a merge was settled in between, and the turn
+counts toward what is active as the page server hears of it. If the agent works in another Yard Log by then, the
+turn counts in that one.
+
 | | Agents Window | Terminal UI |
 | --- | --- | --- |
 | Where the counts come from | The `stop` hook itself | `agent-host/sessions/SESSION/usage.json` in Grok's home, which is `GROK_HOME` or else `~/.grok` |
@@ -643,10 +649,14 @@ all, where:
   hooks or asked for Yard, and for the first turn of a conversation in the Agents Window where its prompt
   comes before its start.
 - The turn failed or was interrupted before the model's first answer, or it ended without the client's hook.
+  A turn that you interrupt counts only where the client gives its counts under the turn's own id. In a test the
+  Terminal UI 2.0.25 kept an interrupted turn as `unfinished:` instead, which doesn't count.
 - The counts came after the turn's end. Loft never adds them later, nor those of a turn before.
 - The client leaves a count out. Without both cache counts nothing says how much of the input was fresh, so
   that is left out too.
 - A count is no whole number of tokens, or contradicts another. Of a Terminal UI turn nothing is taken then.
+- The Terminal UI gives less for its models than for the whole turn. The turn's own counts are taken then, under
+  an unknown model.
 - The file is missing, larger than 4 MiB, reached through a link below Grok's home, or not laid out as in the
   version above.
 - The client names no model, only `auto` for example. The tokens then count under an unknown model.

@@ -461,3 +461,25 @@ fn a_request_made_for_no_task_is_in_no_step_and_its_tools_are_not_the_next_task_
         .asks(5, &["Read"]);
     assert_eq!(session.kinds(), steps(&[("study", 1)]));
 }
+
+#[test]
+fn a_malformed_group_never_asserts_a_single_call() {
+    for group in [
+        json!([]),
+        json!(null),
+        json!(2),
+        json!("two"),
+        json!({ "calls": -1 }),
+        json!({ "calls": "2" }),
+        json!({ "calls": 0 }),
+    ] {
+        let mut session = Session::new();
+        session
+            .at(0, "turn.start", &json!({}))
+            .at(1, "request", &grouping(&group));
+        let task = session.task();
+        assert_eq!(task["requests"], 0, "{group} {task}");
+        assert_eq!(task["requestsPartial"], true, "{group} {task}");
+        assert_eq!(task["total"], 40, "{group} {task}");
+    }
+}

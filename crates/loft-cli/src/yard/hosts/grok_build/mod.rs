@@ -22,6 +22,7 @@
 
 mod admission;
 mod call;
+mod folder;
 mod hook;
 mod place;
 mod session;

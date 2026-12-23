@@ -4,6 +4,7 @@
 
 mod page;
 mod saved;
+mod shares;
 mod store;
 mod window;
 
@@ -13,11 +14,10 @@ use serde_json::{Value, json};
 
 use super::super::native::{BOTH, Client, Tool, merged};
 use super::super::{
-    COMMIT, HOOK, SECRET, begun, keeps_none_of, open, queued, reply, requests, staged, state,
-    state_path, together, told, with,
+    COMMIT, HOOK, SECRET, begun, keeps_none_of, open, queued, reply, requests, serves, staged,
+    state, state_path, together, told, with,
 };
 use super::{all, log};
-use crate::common::served::Served;
 use crate::common::yard::Yard;
 use crate::common::yard::events::tokens as spent;
 use crate::yard::agents::on_request::on_request;
@@ -305,8 +305,7 @@ fn a_group_whose_receipt_was_lost_is_posted_again_as_it_was_and_kept_once() {
         reply(&yard, &client.prompt(&yard, "s2", "turn-one"));
         reply(&yard, &ends(client, &yard, "s2", "turn-one", TOOK));
         let kept = state(&yard, client.host(), "s2");
-        fs::remove_file(yard.scratch.home().join(".yard/paused.json")).unwrap();
-        let _served = Served::start(&yard, &[]);
+        let _served = serves(&yard);
         reply(&yard, &client.start(&yard, "s2"));
         let first = log(&yard, client);
         assert_eq!(told(&first), ["turn.start", "request", "turn.end"]);
@@ -317,4 +316,59 @@ fn a_group_whose_receipt_was_lost_is_posted_again_as_it_was_and_kept_once() {
         assert_eq!(log(&yard, client), first, "{client:?}");
         assert_eq!(queued(&yard, client.host(), "s2"), Vec::<Value>::new());
     }
+}
+
+#[test]
+fn an_older_prompt_cannot_replace_the_turn_under_way_or_charge_another_model() {
+    for client in BOTH {
+        let yard = prompted(client);
+        reply(&yard, &ends(client, &yard, "s2", "turn-one", TOOK));
+        reply(&yard, &client.prompt(&yard, "s2", "turn-two"));
+        reply(&yard, &client.prompt(&yard, "s2", "turn-one"));
+        let changed = [model("another", [200, 50, 20, 6], 1)];
+        reply(&yard, &ends_on(client, &yard, "s2", "turn-one", &changed));
+        reply(&yard, &ends(client, &yard, "s2", "turn-two", TOOK));
+        assert_eq!(
+            waiting(&yard, client),
+            [one("turn-one"), one("turn-two")].concat(),
+            "{client:?}"
+        );
+    }
+}
+
+#[test]
+fn a_prompt_of_a_turn_long_past_is_known_for_one_however_many_came_after_it() {
+    for client in BOTH {
+        let yard = prompted(client);
+        reply(&yard, &ends(client, &yard, "s2", "turn-one", TOOK));
+        reply(&yard, &client.prompt(&yard, "s2", "turn-two"));
+        // A thousand turns more than the hooks of a test can tell of.
+        let mut long = state(&yard, client.host(), "s2");
+        let past = long["past"].as_array_mut().unwrap();
+        assert_eq!(past[..], [json!("turn-one")], "{client:?}");
+        past.extend((0..1000).map(|at| json!(format!("a-turn-{at}"))));
+        fs::write(state_path(&yard, client.host(), "s2"), long.to_string()).unwrap();
+        for turn in ["turn-three", "turn-four", "turn-one"] {
+            reply(&yard, &client.prompt(&yard, "s2", turn));
+        }
+        let changed = [model("another", [200, 50, 20, 6], 1)];
+        reply(&yard, &ends_on(client, &yard, "s2", "turn-one", &changed));
+        reply(&yard, &ends(client, &yard, "s2", "turn-four", TOOK));
+        let whole = [one("turn-one"), one("turn-four")].concat();
+        assert_eq!(waiting(&yard, client), whole, "{client:?}");
+    }
+}
+
+#[test]
+fn a_reused_placeholder_keeps_both_turns_without_importing_usage() {
+    let client = Client::Terminal;
+    let yard = begun(client);
+    for _ in 0..2 {
+        reply(&yard, &client.prompt(&yard, "s2", "unfinished:1"));
+        reply(&yard, &ends(client, &yard, "s2", "unfinished:1", TOOK));
+    }
+    assert_eq!(
+        told(&queued(&yard, client.host(), "s2")),
+        ["turn.start", "turn.end", "turn.start", "turn.end"]
+    );
 }

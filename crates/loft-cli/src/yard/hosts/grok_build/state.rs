@@ -1,10 +1,12 @@
 //! What the provider keeps of a session of either client: beside what every provider keeps, where its
 //! main agent works, whose start said so and whether Yard Client waited then.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
+use super::usage::names_one;
 use crate::yard::hosts::native::{Keeps, Kept, Request};
 use crate::yard::hosts::translator::Scene;
 
@@ -25,6 +27,9 @@ pub struct State {
     /// Whether Yard Client waited to be asked as the agent said where it works, and has served
     /// nothing of the session since.
     waits: bool,
+    /// Every turn before the latest: however old a prompt that is told of again is, it is known for one.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    past: BTreeSet<String>,
 }
 
 impl Keeps for State {
@@ -40,10 +45,23 @@ impl Keeps for State {
         self.foreground().is_none_or(|own| own == session)
     }
 
+    /// A prompt told of again, however late, begins no turn: not the latest one once more, which has
+    /// ended, nor one before it, which would end the turn under way and could count its usage again. Only
+    /// a placeholder may name another turn each time.
+    fn has_begun(&self, turn: &str) -> bool {
+        if names_one(turn) {
+            self.kept.latest() == Some(turn) || self.past.contains(turn)
+        } else {
+            self.kept.under_way() == Some(turn)
+        }
+    }
+
     fn heard(&mut self, scene: &Scene, begins: bool) {
         self.waits = false;
         if begins {
             self.works_in(Some(scene.dir()));
+            let before = self.kept.latest().filter(|turn| names_one(turn));
+            self.past.extend(before.map(str::to_owned));
         }
     }
 }

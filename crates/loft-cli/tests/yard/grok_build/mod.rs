@@ -32,6 +32,7 @@ use std::process::{Child, Output, Stdio};
 use loft_ports::lock;
 use serde_json::{Value, json};
 
+use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::events::dir as root;
 use crate::common::yard::{ASK, BRANCH, Yard, document, name_server};
@@ -279,6 +280,12 @@ pub fn together_beside_a_write_by<const N: usize>(
 pub fn stopped(yard: &Yard) {
     let output = yard.run(&["stop"]);
     assert!(output.status.success(), "{}", stderr(&output));
+}
+
+/// Starts the page server of `yard` again, which its person had [`stopped`].
+pub fn serves(yard: &Yard) -> Served {
+    fs::remove_file(yard.scratch.home().join(".yard/paused.json")).unwrap();
+    Served::start(yard, &[])
 }
 
 /// What the adapter keeps of `session` of `host`; null where it keeps nothing.
