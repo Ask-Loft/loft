@@ -10,7 +10,7 @@ use yardlog::actor::identity::is_session_id;
 use super::provider::{self, PROVIDER, SHELL};
 use super::{acting, runs};
 use crate::yard::args::Runner;
-use crate::yard::hosts::translator::{Ended, Invalid, Moment, Observation, Scene, Tool};
+use crate::yard::hosts::translator::{Ended, Invalid, Launch, Moment, Observation, Scene, Tool};
 
 /// The session start sources that give the context: every one but a compaction's.
 const BRIEFED: [&str; 4] = ["startup", "resume", "clear", "fork"];
@@ -164,6 +164,7 @@ impl Hook {
             planning,
             kept_going,
             refused,
+            launch: Launch::read(tool.name(), &self.raw["tool_input"]),
             // The mod tells what a call reads: nothing the command hooks post does.
             reads: false,
             ..Observation::new(&self.scene, moment)

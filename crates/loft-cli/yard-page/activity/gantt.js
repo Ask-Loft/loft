@@ -9,7 +9,7 @@
 
 import { h } from '../dom.js';
 import { assignee, hostName, length, ms, when } from '../format.js';
-import { named, subagentName } from '../agents.js';
+import { launchedName, named } from '../agents.js';
 import * as kept from '../drawing/kept.js';
 import * as prefs from '../prefs.js';
 import { separator } from '../shell/separator.js';
@@ -273,7 +273,7 @@ function laneBlock(model, lane, index, marks, draw) {
     h(
       'div',
       { class: 'gantt-row lane-head' },
-      h('div', { class: 'name-cell' }, h('span', { class: 'lane-label', title: lane.label }, lane.main ? lane.label : subagentName(lane.label))),
+      h('div', { class: 'name-cell' }, h('span', { class: 'lane-label', title: lane.label }, lane.main ? lane.label : launchedName(lane.launcher, lane.label))),
       h(
         'div',
         { class: 'track-cell' },

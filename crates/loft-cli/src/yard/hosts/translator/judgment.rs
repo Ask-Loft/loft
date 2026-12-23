@@ -12,11 +12,12 @@ use std::path::Path;
 use serde_json::{Map, Value, json};
 use yardlog::{Agent, Time};
 
-use super::activity::{Activity, named};
-use super::consulted;
+use super::activity::Activity;
+use super::happened::named;
 use super::observation::{Actor, Moment, Observation, Tool, Work};
 use super::provider::event;
 use super::runs::{Begun, Settled};
+use super::{consulted, delegated};
 use crate::yard::failure::Failure;
 use crate::yard::now;
 use crate::yard::session::consult::git_commit;
@@ -58,7 +59,8 @@ pub struct Translated {
 /// Reads the facts of `observation` and judges it, against the session's activity as `seen` and
 /// the events `held` gives, those its adapter has yet to post. An observation the guards do not
 /// judge has only what its call consults read, and one its adapter refuses is not judged. The runs
-/// of declared checks that a call starts are recorded here, once nothing refuses it.
+/// of declared checks that a call starts are recorded here, and so is the T3 delegate it launches,
+/// once nothing refuses it.
 pub fn prepare<'a>(
     observation: &'a Observation<'a>,
     seen: &Activity,
@@ -120,6 +122,9 @@ pub fn prepare<'a>(
         }
         _ => {}
     }
+    let refused =
+        observation.refused.is_some() || prepared.judged.as_ref().is_some_and(Judged::refuses);
+    delegated::follow(observation, agent.as_ref(), refused);
     prepared
 }
 

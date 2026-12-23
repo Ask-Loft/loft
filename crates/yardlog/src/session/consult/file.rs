@@ -9,8 +9,8 @@ use loft_common::yaml::{Out, write};
 use serde_json::Value;
 
 use super::{Consultation, Estimate, Order, Scope, Six, Stage};
-use crate::Time;
 use crate::session::totals::Who;
+use crate::{Delegate, Time};
 
 /// The format a consultation file names.
 const FORMAT: &str = "yardconsult/2";
@@ -196,6 +196,7 @@ impl Consultation {
         Some(Self {
             session: file["session"].as_str().unwrap_or_default().to_owned(),
             host: file["host"].as_str().unwrap_or_default().to_owned(),
+            delegate: Delegate::read(&file["delegate"]),
             first_started: time(file, "firstStarted"),
             last_started: time(file, "lastStarted"),
             last_ended: time(file, "lastEnded"),
@@ -215,6 +216,9 @@ impl Consultation {
             ("session", Out::Token(self.session.clone())),
             ("host", Out::Token(self.host.clone())),
         ];
+        if let Some(delegate) = &self.delegate {
+            fields.push(("delegate", delegate.yaml()));
+        }
         let times = [
             ("firstStarted", self.first_started),
             ("lastStarted", self.last_started),

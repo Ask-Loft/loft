@@ -30,7 +30,7 @@ use crate::yard::page::render_spec_diff;
 use crate::yard::session::{session_files, totals};
 use crate::yard::working_tree::{Follows, target};
 
-pub const SCHEMA: &str = "loft-yard-read/5";
+pub const SCHEMA: &str = "loft-yard-read/6";
 const OUTCOME: &str = "read";
 
 /// What a read read, as `--mark-read` records it: Yard Log's key and the revision.

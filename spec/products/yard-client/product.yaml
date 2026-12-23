@@ -99,6 +99,7 @@ featureGroups:
       - 01a16621-e7bc-7707-b123-216501e46cf7
       - 01a18053-9e08-72a7-ab94-f3ac99efc18e
       - 01a18a50-2ff6-715f-af9c-707de180a6b5
+      - 01a2a096-72bc-753d-aa7f-e1c8203ceeec
   - key: 01a16469-55a3-716f-a42c-3a3a30aba3c5
     slug: upgrades
     name: "Upgrades"
@@ -128,6 +129,7 @@ featureGroups:
       - 01a27844-0bbd-71d0-ac13-349c48ca7192
       - 01a27844-0bbd-71d0-ac13-34ad728c8b4f
       - 01a2791c-ce6b-77d3-855a-60e5012d5966
+      - 01a2a096-72bc-753d-aa7f-e1eda5a956e2
   - key: 01a16469-55a3-716f-a42c-3a3c608676eb
     slug: loft-work
     name: "Loft work"

@@ -11,7 +11,9 @@
 mod acting;
 mod activity;
 mod consulted;
+mod delegated;
 mod exit;
+mod happened;
 mod judgment;
 mod observation;
 mod provider;
@@ -33,6 +35,7 @@ use std::path::Path;
 use yardlog::Agent;
 
 use crate::yard::args::Runner;
+pub use crate::yard::caller::delegates::Launch;
 use crate::yard::commands::read::briefing_of;
 use crate::yard::failure::Failure;
 pub use crate::yard::session::guard::Judged;

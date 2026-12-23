@@ -23,7 +23,7 @@ use super::hook::Hook;
 use crate::yard::commands::task;
 use crate::yard::failure::Failure;
 use crate::yard::hosts::receipt::{self, Untaken};
-use crate::yard::hosts::translator::Scene;
+use crate::yard::hosts::translator::{Observation, Scene};
 use crate::yard::page::{self, post};
 use crate::yard::serve;
 use crate::yard::session::adapter_state::{self, LOCK};
@@ -276,8 +276,12 @@ impl Session {
         // The Terminal UI names a turn as it starts and ends alone.
         let under_way = seen.under_way().filter(|_| hook.event != Event::Prompt);
         let turn = hook.turn.or(under_way).map(str::to_owned);
+        let launch = hook.call.as_mut().and_then(|call| call.launch.take());
         let moment = moment(&mut hook);
-        let observation = observed(scene, turn.as_deref(), moment);
+        let observation = Observation {
+            launch,
+            ..observed(scene, turn.as_deref(), moment)
+        };
         let held = || self.held();
         let mut prepared = Some(seen.prepare(&observation, &held));
         let mut take = |state: &mut State| {

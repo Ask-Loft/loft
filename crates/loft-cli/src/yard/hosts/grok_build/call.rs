@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 use super::fields::{Fields, Result, id, one, text};
-use crate::yard::hosts::translator::{Code, Ended, Files, Tool, Work};
+use crate::yard::hosts::translator::{Code, Ended, Files, Launch, Tool, Work};
 use crate::yard::working_tree::real;
 
 /// The most characters of a tool's name.
@@ -47,6 +47,8 @@ pub struct Call<'a> {
     pub tool: Tool<'a>,
     pub work: Work,
     pub ended: Ended,
+    /// The agent that the call has T3 Code launch, where it does.
+    pub launch: Option<Launch>,
 }
 
 impl<'a> Call<'a> {
@@ -66,10 +68,12 @@ impl<'a> Call<'a> {
             ["tool_input", "toolInput"],
             "the hook gives two inputs",
         )?;
+        let launch = input.and_then(|input| Launch::read(name, input));
         let input = Input {
             fields: input.and_then(Value::as_object),
             cut: hook.get("toolInputTruncated") == Some(&Value::Bool(true)),
         };
+        let launch = launch.and_then(|launch| launch.uncut(|text| input.is_whole(text)));
         let kind = name.and_then(kind);
         let work = match kind {
             Some(kind) => work(kind, &input, &directory(hook, kind, &input, from)?)?,
@@ -85,6 +89,7 @@ impl<'a> Call<'a> {
                 shell,
                 exit: exit(code, moved).filter(|_| !in_background(&input)),
             },
+            launch,
         })
     }
 }
@@ -104,7 +109,12 @@ impl<'a> Input<'a> {
     /// The text of `value` where it is some and the client gave it whole.
     fn whole(&self, value: &'a Value) -> Option<&'a str> {
         let text = value.as_str().filter(|text| !text.trim().is_empty())?;
-        (!self.cut || !text.ends_with(CUT)).then_some(text)
+        self.is_whole(text).then_some(text)
+    }
+
+    /// Whether the client gave `text`, of the input, whole.
+    fn is_whole(&self, text: &str) -> bool {
+        !self.cut || !text.ends_with(CUT)
     }
 }
 
