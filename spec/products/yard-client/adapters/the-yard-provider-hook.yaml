@@ -278,7 +278,7 @@ requirements:
       - key: 01a2a2e0-7a9c-74e0-bcab-fa08b5e813f3
         name: "Repeated or concurrent stops, conflicting later reports and retried delivery add no second copy of a turn's usage."
       - key: 01a2a2e0-7a9c-74e0-bcab-fa09609d801c
-        name: "Fresh input excludes the cache reads and writes included in input, each cache count is reported separately and output counts reasoning at most once."
+        name: "Fresh input excludes cache reads and writes, each cache count is reported separately and output never counts the same reasoning tokens twice."
       - key: 01a2a2e0-7a9c-74e0-bcab-fa0a2c30c548
         name: "An unavailable count stays unavailable, and negative, nonintegral, overflowing or contradictory counts never increase totals."
       - key: 01a2a2e0-7a9c-74e0-bcab-fa0b783671bc
