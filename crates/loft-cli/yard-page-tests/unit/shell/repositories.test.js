@@ -8,7 +8,8 @@ import { beforeEach, test } from 'node:test';
 
 import { repaint } from '../../../yard-page/drawing/repaint.js';
 import * as prefs from '../../../yard-page/prefs.js';
-import { repositoryList, tick } from '../../../yard-page/shell/repositories.js';
+import { repositoryList } from '../../../yard-page/shell/repositories.js';
+import { tick } from '../../../yard-page/drawing/total.js';
 
 const NOW = Date.parse('2026-01-05T12:00:00Z');
 
@@ -121,6 +122,13 @@ test('the time of a running Yard Log grows to now where it stands, and that of o
   assert.deepEqual([...list.querySelectorAll('.total')], times, 'the times stand where they did');
 });
 
+test('the time of a running Yard Log that holds no text is told all the same as time passes', () => {
+  const list = listOf([repository('/work/shelf', [], [plain('run', at(5, 11), { running: true })])]);
+  list.querySelector('.total [data-start]').replaceChildren();
+  tick(list, NOW);
+  assert.equal(list.querySelector('.total').textContent, '1 h');
+});
+
 test('a list drawn again once a running time reads otherwise leaves each unchanged row in place, before the time ticks on and after', () => {
   prefs.setJson('repositories', { '/work/shelf': true });
   const page = root();
@@ -159,7 +167,7 @@ test('a list drawn again once a running time reads otherwise leaves each unchang
 
 test('a time ticks on in the text it stands in, so that no part is added to the page', () => {
   const list = listOf([repository('/work/shelf', [], [plain('run', at(5, 11), { running: true, lastAt: undefined })])]);
-  const time = /** @type {HTMLElement} */ (list.querySelector('.total'));
+  const time = /** @type {HTMLElement} */ (list.querySelector('.total [data-start]'));
   const text = time.firstChild;
   for (const [after, shown] of [[0, '1 h'], [60_000, '1 h 1 min'], [120_000, '1 h 2 min']]) {
     tick(list, NOW + Number(after));

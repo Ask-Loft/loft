@@ -17,8 +17,8 @@ import { assemblyHead } from './assembly/head/head.js';
 import { assemblyView } from './assembly/record.js';
 import { settle } from './activity/gantt.js';
 import { failedLog, logHead, logView } from './activity/log.js';
-import { tick } from './shell/repositories.js';
-import { sidebar, title, welcome } from './shell/trees.js';
+import { tick } from './drawing/total.js';
+import { drawSidebar, title, welcome } from './shell/trees.js';
 import { openWaiting, waitingModal } from './activity/waiting.js';
 
 const state = {
@@ -127,15 +127,12 @@ function render() {
   const drawn = JSON.stringify([state.listing, chosen, prefs.folded()]);
   if (drawn !== drawnSide) {
     drawnSide = drawn;
-    repaint(
-      side,
-      sidebar(state.listing, chosen, prefs.folded(), {
-        onToggle: (folded) => {
-          prefs.set('list', folded ? 'folded' : 'open');
-          render();
-        },
-      }),
-    );
+    drawSidebar(side, state.listing, chosen, prefs.folded(), {
+      onToggle: (folded) => {
+        prefs.set('list', folded ? 'folded' : 'open');
+        render();
+      },
+    });
   }
   document.body.classList.toggle('is-folded', prefs.folded());
   if (route && chosen && state.logStatus === 200) {
