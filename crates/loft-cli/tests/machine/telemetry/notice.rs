@@ -6,7 +6,7 @@ use std::process::Output;
 
 use software_plant::{Clock, Collector};
 
-use crate::common::telemetry::{Sent, command, received_by, sent_by, the_event};
+use crate::common::telemetry::{command, first_check, sent_by, the_event};
 use crate::common::{EPOCH, Scratch, stderr, stdout};
 
 /// Runs `loft check` in `scratch`, sending to `collector`.
@@ -19,13 +19,7 @@ fn check(scratch: &Scratch, collector: &Collector) -> Output {
 
 #[test]
 fn the_first_run_prints_the_notice_on_standard_error_and_still_sends() {
-    // Only the first run of a user prints the notice, so each run has a user of its own.
-    let ((scratch, first), collector) = received_by(Collector::accepting, |collector| {
-        let scratch = Scratch::with_reading_list();
-        let first = check(&scratch, collector);
-        (scratch, first)
-    });
-    let first = Sent::of(first, &collector);
+    let (scratch, first, collector) = first_check(None);
     the_event(&first);
     let notice = stderr(&first.output);
     for needed in [

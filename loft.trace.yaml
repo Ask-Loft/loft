@@ -20063,13 +20063,13 @@ links:
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/tokens.rs"
         name: "the_installation_token_is_kept_and_carried_by_every_later_event"
-        body: a2cd9015da7fff202d983ca9e6d94ccbf7a6333621fb4e004256f8ff5cdfb76c
+        body: ca0c68a696f6a81e9fef213536dabbc53c00eaaf24e82f6753ba728076fcde8e
   - node: 01a13a90-3556-7106-a68c-2632d9117d07
     reviewed: 02c4f7e35f10c56a766cd462496bb00fcf0e0051911a071c6f05b6d6dec16cfc
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/tokens.rs"
         name: "the_installation_token_is_kept_and_carried_by_every_later_event"
-        body: a2cd9015da7fff202d983ca9e6d94ccbf7a6333621fb4e004256f8ff5cdfb76c
+        body: ca0c68a696f6a81e9fef213536dabbc53c00eaaf24e82f6753ba728076fcde8e
   - node: 01a13a90-3556-7106-a68c-26347eac0bf1
     reviewed: 5c08fb5cbacfd817dcc95fd89f1efffd4ac92cb416e5605043934eb47b90e9d9
     tests:
@@ -20084,7 +20084,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/tokens.rs"
         name: "the_project_token_is_kept_beside_spec_where_git_never_sees_it"
-        body: 550dcd38b5af4554b4ded95dd4cfc1124d3e1f67645bd701200c0e8f8e19501f
+        body: 7999672718d3407c7e0f8036459e96f8cf603b98f4e5e561a9ff2a98921e8125
   - node: 01a13a90-3556-7106-a68c-26361dd644a7
     reviewed: 4258af7ba9e5bbffa53efcbca50db917e459b911d4e8d3082f06acff82137bdc
     tests:
@@ -20102,7 +20102,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/tokens.rs"
         name: "the_project_token_is_kept_beside_spec_where_git_never_sees_it"
-        body: 550dcd38b5af4554b4ded95dd4cfc1124d3e1f67645bd701200c0e8f8e19501f
+        body: 7999672718d3407c7e0f8036459e96f8cf603b98f4e5e561a9ff2a98921e8125
   - node: 01a13a90-3556-7106-a68c-2639c4534d5b
     reviewed: c47a587876ccd26588b4e0005193e1c529f140479b2e6e0f87cdd72e2ce0a894
     tests:
@@ -20114,13 +20114,13 @@ links:
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/tokens.rs"
         name: "one_branch_keeps_its_token_and_two_branches_differ"
-        body: 42264faa8a8653d601aadfc8d7d29b446054217985fca40400c780c909ea4325
+        body: 84859ccdcbb26e985813f30a2858d1bf3ff93f616746d1dd713271731f88788f
   - node: 01a13a90-3556-7106-a68c-263c42886cfc
     reviewed: 246bb18e3e2056aba67eee436cc694e2a2b12b3ab55c5978035814312661a9e2
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/tokens.rs"
         name: "one_branch_keeps_its_token_and_two_branches_differ"
-        body: 42264faa8a8653d601aadfc8d7d29b446054217985fca40400c780c909ea4325
+        body: 84859ccdcbb26e985813f30a2858d1bf3ff93f616746d1dd713271731f88788f
       - file: "crates/loft-cli/src/machine/telemetry/tokens.rs"
         name: "a_branch_token_is_16_hex_digits_that_depend_on_the_secret_and_the_name"
         body: 467910a0f79ad9ee11cf6072d8bda97c1e33657482b2ae8e95fd4bcad8c9b4cd
@@ -20249,13 +20249,13 @@ links:
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/failures.rs"
         name: "a_failed_event_is_neither_sent_again_nor_kept_for_a_later_run"
-        body: fe468dc1d85b3c7842ef7a75eaa3482cbffd772aa13e8af8257c63c99a3e8e71
+        body: 449ef59b74b7a36219248e62994ec19c56adc85ac3ee93cba61d58526af95e06
   - node: 01a13a90-3556-7106-a68c-2656bc2a3e6a
     reviewed: 3591fe1ca10297919ef119902e559821e6bf8c11d2c032512e6ec326ba0a8518
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/failures.rs"
         name: "a_failed_event_is_neither_sent_again_nor_kept_for_a_later_run"
-        body: fe468dc1d85b3c7842ef7a75eaa3482cbffd772aa13e8af8257c63c99a3e8e71
+        body: 449ef59b74b7a36219248e62994ec19c56adc85ac3ee93cba61d58526af95e06
   - node: 01a13a91-33a9-72de-95bb-48db26458eb2
     reviewed: d626dade04e5aa113a3000b8233874cf10cced4a555be371fb189090ed490d74
     tests:
@@ -20294,7 +20294,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/notice.rs"
         name: "the_first_run_prints_the_notice_on_standard_error_and_still_sends"
-        body: 57f9407bc0358b9421d45b819dd095a90963acdb3c4f45cd3227ad83359a1023
+        body: 7f35d2b75671d797d32de24ff2f8e6200d1e9288c1e1478766b744a4d09d92e0
   - node: 01a13a90-3556-7106-a68c-265928699022
     reviewed: 0a48aeba88b769226c6f9105f88f746bcf8935600d4d0df097cd84e3b0e96058
     tests:
@@ -20681,19 +20681,19 @@ links:
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/notice.rs"
         name: "the_first_run_prints_the_notice_on_standard_error_and_still_sends"
-        body: 57f9407bc0358b9421d45b819dd095a90963acdb3c4f45cd3227ad83359a1023
+        body: 7f35d2b75671d797d32de24ff2f8e6200d1e9288c1e1478766b744a4d09d92e0
   - node: 01a13a90-3556-7106-a68c-2699a18c1bc2
     reviewed: 6455d9c5c6cbe8fdd1c2b69d4fb81543531d61f3d02fcf21c1b77759738d5d54
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/notice.rs"
         name: "the_first_run_prints_the_notice_on_standard_error_and_still_sends"
-        body: 57f9407bc0358b9421d45b819dd095a90963acdb3c4f45cd3227ad83359a1023
+        body: 7f35d2b75671d797d32de24ff2f8e6200d1e9288c1e1478766b744a4d09d92e0
   - node: 01a13a90-3556-7106-a68c-269a7be8d6fa
     reviewed: d0140a7a1498292c9c4f725c8a5d98355a3990845e501203eeaff40858d248e5
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/notice.rs"
         name: "the_first_run_prints_the_notice_on_standard_error_and_still_sends"
-        body: 57f9407bc0358b9421d45b819dd095a90963acdb3c4f45cd3227ad83359a1023
+        body: 7f35d2b75671d797d32de24ff2f8e6200d1e9288c1e1478766b744a4d09d92e0
   - node: 01a13a90-3556-7106-a68c-269b80c240d4
     reviewed: cc9dff59028746d77dad4515226b6b3f312da7ba6f9a426277dcc2c18ecd7b23
     tests:
@@ -20711,7 +20711,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/notice.rs"
         name: "the_first_run_prints_the_notice_on_standard_error_and_still_sends"
-        body: 57f9407bc0358b9421d45b819dd095a90963acdb3c4f45cd3227ad83359a1023
+        body: 7f35d2b75671d797d32de24ff2f8e6200d1e9288c1e1478766b744a4d09d92e0
       - file: "crates/loft-cli/src/machine/telemetry/notice.rs"
         name: "the_notice_names_the_address_both_switches_and_the_retention"
         body: 8f9b95624b1cb7ba1c4d7a0c0f0e017b7a20289e76566ac476199fc39a783689
@@ -20720,19 +20720,19 @@ links:
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/notice.rs"
         name: "the_first_run_prints_the_notice_on_standard_error_and_still_sends"
-        body: 57f9407bc0358b9421d45b819dd095a90963acdb3c4f45cd3227ad83359a1023
+        body: 7f35d2b75671d797d32de24ff2f8e6200d1e9288c1e1478766b744a4d09d92e0
   - node: 01a13a90-3556-7106-a68c-26a02a9f270e
     reviewed: d8b494f1fa73aa575b91743f7bbb47035c034e34136e1b5538681ff374c5b97c
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/notice.rs"
         name: "the_first_run_prints_the_notice_on_standard_error_and_still_sends"
-        body: 57f9407bc0358b9421d45b819dd095a90963acdb3c4f45cd3227ad83359a1023
+        body: 7f35d2b75671d797d32de24ff2f8e6200d1e9288c1e1478766b744a4d09d92e0
   - node: 01a13a90-3556-7106-a68c-26a1fe9a3566
     reviewed: 6924a89ea26be66dcde45f8861b539c210625946aa312223e3bbc189dc5a0bfa
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/notice.rs"
         name: "the_first_run_prints_the_notice_on_standard_error_and_still_sends"
-        body: 57f9407bc0358b9421d45b819dd095a90963acdb3c4f45cd3227ad83359a1023
+        body: 7f35d2b75671d797d32de24ff2f8e6200d1e9288c1e1478766b744a4d09d92e0
       - file: "crates/loft-cli/src/machine/telemetry/notice.rs"
         name: "the_notice_names_the_address_both_switches_and_the_retention"
         body: 8f9b95624b1cb7ba1c4d7a0c0f0e017b7a20289e76566ac476199fc39a783689
@@ -20741,13 +20741,13 @@ links:
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/notice.rs"
         name: "the_first_run_prints_the_notice_on_standard_error_and_still_sends"
-        body: 57f9407bc0358b9421d45b819dd095a90963acdb3c4f45cd3227ad83359a1023
+        body: 7f35d2b75671d797d32de24ff2f8e6200d1e9288c1e1478766b744a4d09d92e0
   - node: 01a13a90-3556-7106-a68c-26a3d900e6a6
     reviewed: 31e6ceed9a9c09595c463172424a5bf405a37c435f8e5efd124122a338096f54
     tests:
       - file: "crates/loft-cli/tests/machine/telemetry/notice.rs"
         name: "the_first_run_prints_the_notice_on_standard_error_and_still_sends"
-        body: 57f9407bc0358b9421d45b819dd095a90963acdb3c4f45cd3227ad83359a1023
+        body: 7f35d2b75671d797d32de24ff2f8e6200d1e9288c1e1478766b744a4d09d92e0
       - file: "crates/loft-cli/src/machine/telemetry/notice.rs"
         name: "the_notice_names_the_address_both_switches_and_the_retention"
         body: 8f9b95624b1cb7ba1c4d7a0c0f0e017b7a20289e76566ac476199fc39a783689

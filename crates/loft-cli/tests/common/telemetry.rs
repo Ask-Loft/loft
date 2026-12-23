@@ -169,6 +169,22 @@ pub fn command(scratch: &Scratch, git: Option<&GitScenario>, collector: &Collect
     command
 }
 
+/// The first run of `loft check` of a user and in a checkout, the one that prints the notice and
+/// draws the tokens, with its directory and its collector. A run made again has a user and a
+/// checkout of its own, since a second run would find what the first had kept.
+pub fn first_check(git: Option<&GitScenario>) -> (Scratch, Sent, Collector) {
+    let ((scratch, output), collector) = received_by(Collector::accepting, |collector| {
+        let scratch = Scratch::with_reading_list();
+        let output = command(&scratch, git, collector)
+            .arg("check")
+            .output()
+            .unwrap();
+        (scratch, output)
+    });
+    let sent = Sent::of(output, &collector);
+    (scratch, sent, collector)
+}
+
 /// Runs `loft <args>`, a command that sends an event, with telemetry on and the notice already
 /// printed, and gives what an accepting collector received, as [`sent_by`] does.
 pub fn sent(scratch: &Scratch, args: &[&str], git: Option<&GitScenario>) -> Sent {

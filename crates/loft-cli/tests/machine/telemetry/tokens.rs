@@ -4,35 +4,19 @@
 use std::fs;
 
 use serde_json::{Value, json};
-use software_plant::{Collector, GitScenario};
+use software_plant::GitScenario;
 
-use crate::common::telemetry::{Sent, command, received_by, sent, the_event};
+use crate::common::telemetry::{Sent, first_check, sent, the_event};
 use crate::common::{Scratch, stderr};
 
 fn check(scratch: &Scratch, git: Option<&GitScenario>) -> Value {
     the_event(&sent(scratch, &["check"], git)).clone()
 }
 
-/// The event of the first run in a scratch directory, the one that draws its tokens, with that
-/// directory. A run made again has a directory of its own, since a second run in one would send
-/// the tokens the first had kept.
-fn first_check(git: Option<&GitScenario>) -> (Scratch, Value) {
-    let ((scratch, output), collector) = received_by(Collector::accepting, |collector| {
-        let scratch = Scratch::with_reading_list();
-        let output = command(&scratch, git, collector)
-            .arg("check")
-            .output()
-            .unwrap();
-        (scratch, output)
-    });
-    let event = the_event(&Sent::of(output, &collector)).clone();
-    (scratch, event)
-}
-
 #[test]
 fn the_installation_token_is_kept_and_carried_by_every_later_event() {
-    let (scratch, event) = first_check(None);
-    let first = event["installation"].clone();
+    let (scratch, sent, _) = first_check(None);
+    let first = the_event(&sent)["installation"].clone();
     let second = check(&scratch, None)["installation"].clone();
     assert_eq!(first, second);
     assert_eq!(scratch.setting("telemetry.json")["installation"], first);
@@ -40,8 +24,8 @@ fn the_installation_token_is_kept_and_carried_by_every_later_event() {
 
 #[test]
 fn the_project_token_is_kept_beside_spec_where_git_never_sees_it() {
-    let (scratch, event) = first_check(None);
-    let first = event["project"].clone();
+    let (scratch, sent, _) = first_check(None);
+    let first = the_event(&sent)["project"].clone();
     assert_eq!(check(&scratch, None)["project"], first);
     let kept: Value =
         serde_json::from_slice(&fs::read(scratch.0.join(".loft/telemetry.json")).unwrap()).unwrap();
@@ -81,8 +65,8 @@ fn a_directory_without_spec_carries_no_project_and_no_branch() {
 
 #[test]
 fn one_branch_keeps_its_token_and_two_branches_differ() {
-    let (scratch, event) = first_check(Some(&GitScenario::clean_on("main")));
-    let main = event["branch"].clone();
+    let (scratch, sent, _) = first_check(Some(&GitScenario::clean_on("main")));
+    let main = the_event(&sent)["branch"].clone();
     let branch = main.as_str().unwrap();
     assert!(
         branch.len() == 16 && branch.bytes().all(|b| b.is_ascii_hexdigit()),

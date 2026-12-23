@@ -21,7 +21,9 @@ page lists each simulator, what a test scripts with it and where its harness lie
   on a loopback port (accepting, failing with a status, silent, or a refused port) and records
   the requests and the events it accepted. A busy machine can hold a run past the network client's
   time limit, and `loft` then drops its event, so a test that expects one runs `loft` through
-  `sent_by` or `until_received` of `tests/common/telemetry.rs`, which make such a run again.
+  `sent_by` or `until_received` of `tests/common/telemetry.rs`, which make such a run again. A run
+  made again finds what the dropped one kept, so a test of a first run, or of what one run leaves
+  for the next, makes each in a scratch directory of its own, as `first_check` there does.
 - **GitHub's releases**: `software_plant::ReleaseFeed` answers the latest-release request on a
   loopback port with a release, a draft, a prerelease, an error, a rate limit or silence, and
   counts the requests.

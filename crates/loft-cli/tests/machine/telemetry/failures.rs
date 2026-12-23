@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use serde_json::Value;
 use software_plant::{Clock, Collector};
 
-use crate::common::telemetry::{asking, received_by, seen, sending, sent_by, the_event};
+use crate::common::telemetry::{asking, seen, sending, until_received};
 use crate::common::{EPOCH, Scratch, stderr, stdout};
 
 /// Runs `loft check --fail-on hint` in the Reading List, sending to `address`.
@@ -42,17 +42,26 @@ fn a_collector_that_refuses_fails_or_stays_silent_changes_nothing_a_person_sees(
 
 #[test]
 fn a_failed_event_is_neither_sent_again_nor_kept_for_a_later_run() {
-    let scratch = Scratch::with_reading_list();
-    seen(&scratch);
-    let (_, failing) = received_by(
-        || Collector::failing(500),
-        |failing| run(&scratch, &failing.url()),
+    // An event a dropped run kept would be taken for a later run's own, so both runs are made
+    // again together, in a directory of their own.
+    let (failing, later) = until_received(
+        || {
+            let scratch = Scratch::with_reading_list();
+            seen(&scratch);
+            let (failing, later) = (Collector::failing(500), Collector::accepting());
+            run(&scratch, &failing.url());
+            run(&scratch, &later.url());
+            (failing, later)
+        },
+        |(failing, later)| !failing.requests().is_empty() && !later.requests().is_empty(),
     );
-    let failed = failing.requests();
-    assert_eq!(failed.len(), 1);
-    let failed: Value = serde_json::from_slice(&failed[0].body).unwrap();
-    let later = sent_by(|accepting| run(&scratch, &accepting.url()).0);
-    assert_ne!(the_event(&later)["eventId"], failed["eventId"]);
+    let [failed, own] = [failing, later].map(|collector| {
+        let requests = collector.requests();
+        assert_eq!(requests.len(), 1);
+        let event: Value = serde_json::from_slice(&requests[0].body).unwrap();
+        event["eventId"].clone()
+    });
+    assert_ne!(own, failed);
 }
 
 #[test]
