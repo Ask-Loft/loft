@@ -19,6 +19,21 @@ export type PaneBlock = {
 /** A stage as the Yard pane keeps it: its own block, the agent that owns it and its blocks, in order. */
 export type PaneStage = PaneBlock & { owner: PaneActor | null; blocks: PaneBlock[] }
 
+/**
+ * The size an Assembly's spec diff measures, with the numbers of Features, Requirements and criteria
+ * it came from, and the size the intent holds where it holds one, as `loft yard read` gives them.
+ */
+export type PaneMeasure = { size: string; features: number; requirements: number; criteria: number; intentSize?: string }
+
+/** A part of a main Assembly's spec diff that a flag names with its size: a sub-assembly's by its number and name, or the main's own. */
+export type PaneFlaggedPart = { subAssembly?: number; name?: string; main?: true; size: string }
+
+/** What a flagged spec diff calls for: a split, with the size it measures, or a change of the split, with each part that raised it. */
+export type PaneFlag = { calls: 'split'; size: string } | { calls: 'change of split'; parts: PaneFlaggedPart[] }
+
+/** The measure of an Assembly's spec diff and its flag, where it is flagged; the pane measures nothing itself. */
+export type PaneSpecDiff = { measure: PaneMeasure; flag: PaneFlag | null }
+
 /** What the Yard pane shows: which Yard Log, at which revision, and its stages. */
 export type PaneView = {
   tree: string
@@ -36,6 +51,8 @@ export type PaneView = {
   sent: string[]
   /** The name of each spec node an Assembly names, by its key. */
   names: Record<string, string>
+  /** The measure of the Assembly's spec diff and its flag; none where the read gives no measure, as for a sub-assembly's spec diff. */
+  specDiff: PaneSpecDiff | null
 }
 
 /**

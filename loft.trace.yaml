@@ -54813,6 +54813,30 @@ links:
       - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "the approval of a spec diff shows each point of the intent with the names of the nodes that meet it"
         body: 11e71c7467ad2ac1cb2efe83829a526bf0aee29dc758c1ae4c4b6e5150a18bff
+  - node: 01a2a224-f1a7-77ee-b72d-49929bf66cf7
+    reviewed: 4b95c0031879894891f0f9d13003cff5637fa1d02b478b36ab3ea0c849f06007
+    tests:
+      - file: "plugins/claude/loft/tests/pane/yard-pane-measure.test.tsx"
+        name: "the approval of a spec diff shows the size it measures, with the figures it came from, beside the size the intent holds"
+        body: eb40a72d3bc0bb4cac4d099f08ade2b5b04e374b4d18d21a264e4ec1214488f1
+      - file: "plugins/claude/loft/tests/pane/yard-pane-measure.test.tsx"
+        name: "the approval of a spec diff whose intent holds no size shows the size it measures alone"
+        body: 42d72e6c270a31329f19492e46706ef7e727d2001bf4ab616aba2fbf354be8b2
+      - file: "plugins/claude/loft/tests/pane/yard-pane-measure.test.tsx"
+        name: "a read since the revision shown carries the spec diff's measure and flag into the view"
+        body: fbfb2f4d879caeb4e11e8926cdc7801406c45c4d38be95d17fab76be30d66425
+  - node: 01a2a224-f1a7-77ee-b72d-499335e41ef2
+    reviewed: 43d219ace8c76476f587a8a77a29f4688728de0fb3171d29900467c52a5729fd
+    tests:
+      - file: "plugins/claude/loft/tests/pane/yard-pane-measure.test.tsx"
+        name: "the approval of a flagged spec diff with no split says first that its measure calls for a split, with the size it measures"
+        body: ae6965f3e7cede128cdfc1588a4502c0ea3a07341c77eabb3002235efae5072c
+  - node: 01a2a23a-d605-71db-986d-07382f8590e3
+    reviewed: 295092cf00755d747fef7d0a06d6eda8bfc470167e101efc9f7751733a5b9f19
+    tests:
+      - file: "plugins/claude/loft/tests/pane/yard-pane-measure.test.tsx"
+        name: "the approval of a flagged main Assembly's spec diff says first that its split calls for a change, naming each part that measures L or XL with its size"
+        body: e847fa82f2c4803d1fc074414a4d45c4e99bdead79c99ab04812c2b21cb85540
   - node: 01a1d06f-b09f-73ae-a356-c4c150ee429d
     reviewed: 7bd51936a8f27fda987e87516bb9cd0ff1ae9f24630109643ba5016738080e60
     tests:
