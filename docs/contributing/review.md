@@ -102,23 +102,28 @@ Codex reviewer answers.
 
 ## Recording a round
 
-**In Yard Log.** With `--stage`, the script records each run as a task of that stage, written as
-the author's session, which `--host` and `--session` name. They default to the host the script
-runs under and its session; when both hosts' variables are set, as in one host started from the
-other, name the host. The stage must be the author's own, since a task assigned to a reviewer is
-written by its stage's owner alone; a session that continues the owner's, as after `/clear`, owns
-it too, as loft's briefing of the author says. The script refuses before any run a stage that is missing or
+**In Yard Log.** Name the author's stage with `--stage` wherever the branch has an open Yard Log:
+the reviewers write nothing to it, so without `--stage` neither the round nor its tokens are
+recorded, as the script warns before it runs. With it, the script records each run as a task of that
+stage, written as the author's session, which `--host` and `--session` name. They default to the
+host the script runs under and its session; when both hosts' variables are set, as in one host
+started from the other, name the host. The stage must be the author's own, since a task assigned to
+a reviewer is written by its stage's owner alone; a session that continues the owner's, as after
+`/clear`, owns it too, as loft's briefing of the author says. The task has the type `review`, which
+names no spec node, so that Build of an Assembly takes it. A `loft` that knows no such type,
+3.0.0-alpha.3 or older, is given the task without it, and refuses it at Build of an Assembly: run
+the round there with a newer `loft`. The script refuses before any run a stage that is missing or
 someone else's, an empty `--stage`, and `--stage` beside `--probe` or `--dry-run`, which record
-nothing. It exits 1 when Yard Log refuses a task or `loft yard usage` does not count a run's
-tokens. A run that ends with another branch checked
-out, or a tree git cannot read, writes nothing, so its task stays `active`: mark it `open` by
-hand with the reason. Each task's detail gives its run's tokens, and a failure's reason names no
-directory of the machine. The reviewers run without the Loft plugin, so no hook sees their
-tokens. Each task is assigned to its reviewer's session: Claude's from the start, Codex's once
-its thread is known. Once a run's end is recorded, the script counts the run's requests, one per model, toward the stage with `loft yard usage`, which
-also shows the run as the reviewer session's turn, from its start to its end. A failed run's
-tokens are counted too. A `loft` without that command leaves the tokens in the task's detail
-alone and says so.
+nothing. It exits 1 when Yard Log refuses a task or `loft yard usage` does not count a run's tokens.
+A run that ends with another branch checked out, or a tree git cannot read, writes nothing, so its
+task stays `active`: mark it `open` by hand with the reason. Each task's detail gives its run's
+tokens, and a failure's reason names no directory of the machine. The reviewers run without the Loft
+plugin, so no hook sees their tokens. Each task is assigned to its reviewer's session: Claude's from
+the start, Codex's once its output names its thread, until when the task is `open`, since an active
+task with no assignee is the author's own work. Once a run's end is recorded, the script counts the
+run's requests, one per model, toward the stage with `loft yard usage`, which also shows the run as
+the reviewer session's turn, from its start to its end. A failed run's tokens are counted too. A
+`loft` without that command leaves the tokens in the task's detail alone and says so.
 
 The author keeps the round's findings in the stage's note of issues, whose table gives how each
 was found (`Src`), its verdict and evidence, and its fix:

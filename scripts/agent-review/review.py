@@ -7,7 +7,8 @@ run, in parallel, with the models reviewers.py pins, the one place that pins the
 be clean at the commit reviewed, since the reviewers read its files. Each review is saved under
 --out, outside the tree, with names of its own invocation. With --stage, each run is also a task
 of that stage of the branch's Yard Log, written when it starts and again when it ends, and
-its tokens count toward that stage through `loft yard usage`.
+its tokens count toward that stage through `loft yard usage`. Without --stage, it warns where
+the branch has an open Yard Log, since nothing counts the tokens there.
 
 --probe checks the setup instead (probe.py).
 
@@ -35,6 +36,8 @@ SESSIONS = {"claude-code": "CLAUDE_CODE_SESSION_ID", "codex": "CODEX_THREAD_ID"}
 # How loft exits on a usage error, and what it says of a command it does not know, as an older
 # loft says of `yard usage`.
 USAGE_ERROR, UNKNOWN_COMMAND = 2, "unrecognized subcommand"
+# What loft names in refusing a task's type, as a loft older than the type `review` does.
+TYPE_FIELD = "field `type`"
 
 
 def stage_refusal(read: dict, stage: str, host: str, session: str) -> str:
@@ -59,6 +62,8 @@ class Yard:
 
     def __init__(self, stage: str | None, session: str | None, host: str | None) -> None:
         self.stage, self.session, self.host = stage, session, host
+        # Whether loft takes a task of the type `review`, as far as is known.
+        self.takes_reviews = True
 
     def refusal(self) -> str:
         """Why the runs cannot be recorded in the stage, before any run starts; nothing when
@@ -79,14 +84,26 @@ class Yard:
         if not self.stage:
             return True
         batch = [run.task(self.stage, state or ("open" if run.error else "done")) for run in runs]
-        done = subprocess.run(
+        done = self.write(batch)
+        if done.returncode != 0 and self.takes_reviews and TYPE_FIELD in done.stdout:
+            self.takes_reviews = False
+            print("this loft knows no task of the type `review`, so the runs' tasks have no type; "
+                  "at Build of an Assembly it refuses them, and a newer loft takes them",
+                  file=sys.stderr)
+            done = self.write(batch)
+        if done.returncode != 0:
+            print(f"Yard Log refused the tasks: {done.stdout or done.stderr}", file=sys.stderr)
+        return done.returncode == 0
+
+    def write(self, batch: list[dict]) -> subprocess.CompletedProcess:
+        """Write the tasks, without their type where loft is known not to take it."""
+        if not self.takes_reviews:
+            batch = [{key: value for key, value in task.items() if key != "type"} for task in batch]
+        return subprocess.run(
             ["loft", "yard", "write", "--input", "-", "--session", str(self.session),
              "--host", str(self.host), "--tree", str(ROOT), "--format", "json"],
             input=json.dumps(batch), capture_output=True, text=True,
         )
-        if done.returncode != 0:
-            print(f"Yard Log refused the tasks: {done.stdout or done.stderr}", file=sys.stderr)
-        return done.returncode == 0
 
     def record_usage(self, run: Run) -> bool:
         """Count the run's tokens toward its task's stage with `loft yard usage`; whether loft
@@ -110,6 +127,27 @@ class Yard:
             print(f"loft did not count {run.label}'s tokens: {done.stdout or done.stderr}",
                   file=sys.stderr)
         return done.returncode == 0
+
+
+def unrecorded(branch: str) -> str:
+    """What to warn of before a run that names no stage: that its tokens are counted nowhere,
+    where the branch has an open Yard Log. Nothing where it has none or loft cannot say."""
+    if shutil.which("loft") is None:
+        return ""
+    done = subprocess.run(
+        ["loft", "yard", "read", "--tree", str(ROOT), "--format", "json"],
+        capture_output=True, text=True,
+    )
+    try:
+        read = json.loads(done.stdout) if done.returncode == 0 else {}
+    except json.JSONDecodeError:
+        return ""
+    if not isinstance(read, dict) or not read.get("revision"):
+        return ""
+    if (read.get("yardLog") or {}).get("closedBy") != "open":
+        return ""
+    return (f"warning: {branch} has an open Yard Log, and without --stage neither the reviews nor "
+            "their tokens are recorded in it: name the author's active stage with --stage")
 
 
 def git(*args: str) -> str:
@@ -291,12 +329,15 @@ def main() -> int:
     refusal = yard.refusal()
     if refusal:
         usage_error(refusal)
+    if not args.stage and (warning := unrecorded(target.branch)):
+        print(warning, file=sys.stderr)
     if not yard.record(runs, "active"):
         return 1
 
     def review(run: Run) -> bool:
-        # Each run records its own end as soon as it ends, whatever the other one does.
-        run.execute(prompts[run.name])
+        # Each run records its own end as soon as it ends, whatever the other one does. One whose
+        # session its output names is active from then on.
+        run.execute(prompts[run.name], lambda run: yard.record([run], "active"))
         return finish(run, target, yard)
 
     with ThreadPoolExecutor(len(runs)) as pool:

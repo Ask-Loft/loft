@@ -12,7 +12,9 @@ import os
 import secrets
 import shlex
 import subprocess
+import tempfile
 import uuid
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -150,27 +152,50 @@ class Run:
     def command(self, prompt: str) -> list[str]:
         raise NotImplementedError
 
-    def stdin(self, prompt: str) -> dict:
+    def stdin(self, prompt: str) -> str:
+        """What the reviewer reads on standard input, which ends there."""
         raise NotImplementedError
 
     def read(self, stdout: str) -> None:
         raise NotImplementedError
 
-    def execute(self, prompt: str) -> None:
-        """Run the reviewer to its end and keep what it left; a failure is kept, never raised."""
+    def identify(self, line: str) -> None:
+        """Take the run's session from a line of its output, where the reviewer names it there."""
+
+    def execute(self, prompt: str, known: Callable[[Run], None] | None = None) -> None:
+        """Run the reviewer to its end and keep what it left; a failure is kept, never raised.
+        `known` is told of the run once its output names a session not known before, while the
+        reviewer goes on."""
         self.started = utc_now()
         try:
-            done = subprocess.run(
-                self.command(prompt), cwd=ROOT, capture_output=True, text=True,
-                **self.stdin(prompt),
-            )
-            self.raw_path.write_text(done.stdout)
-            self.read(done.stdout)
-            self.judge(done.returncode, done.stderr)
+            returncode, stdout, stderr = self.stream(prompt, known)
+            self.raw_path.write_text(stdout)
+            self.read(stdout)
+            self.judge(returncode, stderr)
         except Exception as error:  # A run's failure is its task's reason, not a traceback.
             self.error = self.error or f"{type(error).__name__}: {error}"
         self.ended = utc_now()
         self.set_aside()
+
+    def stream(self, prompt: str, known: Callable[[Run], None] | None) -> tuple[int, str, str]:
+        """Run the reviewer, reading its output as it comes: its exit code and both its outputs.
+        Its input and its errors are files, so that no full pipe holds it or this script up."""
+        with tempfile.TemporaryFile("w+") as given, tempfile.TemporaryFile("w+") as errors:
+            given.write(self.stdin(prompt))
+            given.seek(0)
+            output = []
+            with subprocess.Popen(
+                self.command(prompt), cwd=ROOT, stdin=given, stdout=subprocess.PIPE,
+                stderr=errors, text=True,
+            ) as process:
+                for line in process.stdout:
+                    output.append(line)
+                    if not self.ident:
+                        self.identify(line)
+                        if self.ident and known:
+                            known(self)
+            errors.seek(0)
+            return process.returncode, "".join(output), errors.read()
 
     def fail(self, reason: str) -> None:
         """Fail a run after it ended, as when the tree moved under it."""
@@ -196,7 +221,9 @@ class Run:
             self.error = f"{NO_DIFF} ({self.target.diff})"
 
     def task(self, stage: str, state: str) -> dict:
-        """The run's Yard task, in the state given."""
+        """The run's Yard task, in the state given, but `open` for `active` while the reviewer's
+        session is not known: an active task with no assignee is the work of the agent that wrote
+        it, so the author's own tokens would count toward it."""
         head = f"{self.label} {self.model}, effort {self.effort}"
         where = f"{self.target.short} against {self.target.base}"
         detail = {
@@ -207,9 +234,9 @@ class Run:
                     + (f"; tokens: {self.tokens}" if self.tokens else ""),
         }[state]
         task = {
-            "id": self.task_id, "kind": "task", "stage": stage,
-            "title": f"{self.label} review of {self.target.short}", "state": state,
-            "detail": detail,
+            "id": self.task_id, "kind": "task", "stage": stage, "type": "review",
+            "title": f"{self.label} review of {self.target.short}",
+            "state": state if self.ident or state != "active" else "open", "detail": detail,
         }
         if self.ident:
             # Assigned to the reviewer's session once it is known, so that the run's tokens
@@ -258,9 +285,9 @@ class ClaudeRun(Run):
             "--settings", str(SETTINGS), *told,
         ]
 
-    def stdin(self, prompt: str) -> dict:
+    def stdin(self, prompt: str) -> str:
         # The prompt is an argument; the session must not wait on a terminal.
-        return {"stdin": subprocess.DEVNULL}
+        return ""
 
     def read(self, stdout: str) -> None:
         self.events = json_lines(stdout)
@@ -329,17 +356,21 @@ class CodexRun(Run):
             "-o", str(self.review_path), "-",
         ]
 
-    def stdin(self, prompt: str) -> dict:
-        return {"input": prompt}
+    def stdin(self, prompt: str) -> str:
+        return prompt
+
+    def identify(self, line: str) -> None:
+        for event in json_lines(line):
+            if event.get("type") == "thread.started":
+                self.ident = event.get("thread_id", "")
 
     def read(self, stdout: str) -> None:
+        self.identify(stdout)
         self.events = json_lines(stdout)
         completed, errors = False, []
         for event in self.events:
             kind = event.get("type")
-            if kind == "thread.started":
-                self.ident = event.get("thread_id", "")
-            elif kind == "turn.completed":
+            if kind == "turn.completed":
                 completed = True
                 usage = event.get("usage") or {}
                 self.tokens = codex_tokens(usage)
