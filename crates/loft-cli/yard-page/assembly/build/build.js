@@ -13,7 +13,7 @@ import { h, markdown } from '../../dom.js';
 import { assignee, length, ms, when, who, worker } from '../../format.js';
 import { actor } from '../../agents.js';
 import * as kept from '../../drawing/kept.js';
-import { gatedBlock, nodesOf, runsAtBuild, sentOf, standingOf, tasksOf, unfinishedTasks, waitedOn } from '../records.js';
+import { buildTasks, gatedBlock, nodesOf, runsAtBuild, sentOf, standingOf, tasksOf, unfinishedTasks, waitedOn } from '../records.js';
 import { dropReason } from '../../activity/blocks.js';
 import { icon } from '../../drawing/icons.js';
 import { countWords } from '../head/figures.js';
@@ -239,7 +239,7 @@ function planCard(log, plan, planned, links, where) {
       h('span', { class: 'plan-card-name' }, 'The build plan'),
       h('span', { class: 'plan-card-state' }, 'Waits on your approval'),
       sent ? h('span', { class: 'plan-card-fact' }, 'Sent at ', h('time', { datetime: sent.at }, when(sent.at))) : null,
-      planned ? h('span', { class: 'plan-card-fact' }, `${planned} ${planned === 1 ? 'task' : 'tasks'}`) : null,
+      h('span', { class: 'plan-card-fact' }, `${planned} ${planned === 1 ? 'task' : 'tasks'}`),
     ),
     h('div', { class: 'plan-card-body', parts: true }, planWords(plan, links)),
     decisionBar(log, plan, where),
@@ -248,19 +248,19 @@ function planCard(log, plan, planned, links, where) {
 
 /**
  * The list of the tasks that stand in the cycle shown, headed by how many of them are done, the
- * plan its first row unless the card above shows it: none where no task stands there and no plan
- * is written. Where a plan is written and no task stands in the cycle, the list says so: that no
- * task stands in this cycle where Build has had more than one, else that the plan holds none yet.
+ * plan its first row unless the card above shows it: none where Build has neither a plan nor a
+ * task in any cycle. Where no task stands in the cycle shown, the list says so: that no task stands
+ * in this cycle where Build has had more than one, else that the plan holds none yet.
  * @param {any} log
  * @param {any} assembly
  * @param {Set<string>} waiting
  * @param {Links} links
- * @param {{ plan: any, card: boolean }} written the plan, where one is written, and whether its card stands above
+ * @param {{ plan: any, card: boolean, any: boolean }} written the plan, where one is written, whether its card stands above, and whether Build has a task in any cycle
  * @param {ReturnType<typeof tasksOf>} listed the tasks of the cycle shown
  * @param {boolean} several whether Build has had more than one cycle
  */
-function tasksList(log, assembly, waiting, links, { plan, card }, { tasks, done, planned }, several) {
-  if (!tasks.length && !plan) return null;
+function tasksList(log, assembly, waiting, links, { plan, card, any }, { tasks, done, planned }, several) {
+  if (!tasks.length && !plan && !any) return null;
   const spec = { nodes: nodesOf(assembly), links };
   const stageOf = new Map((log.stages ?? []).flatMap((/** @type {any} */ stage) => (stage.blocks ?? []).map((/** @type {any} */ block) => [block.key, stage])));
   return h(
@@ -305,7 +305,7 @@ export function buildRecord(log, assembly, waiting, links, where, { station, cyc
     ),
     plan ? null : h('p', { class: 'empty' }, 'No plan is written yet.'),
     card ? planCard(log, plan, unfinishedTasks(log), links, where) : null,
-    tasksList(log, assembly, waiting, links, { plan, card }, tasksOf(log, station, cycle), station.cycles.length > 1),
+    tasksList(log, assembly, waiting, links, { plan, card, any: buildTasks(log).length > 0 }, tasksOf(log, station, cycle), station.cycles.length > 1),
     runs.length
       ? h('section', { class: 'build-runs strip', parts: true }, stripHead('Checks', `${runs.length} ${runs.length === 1 ? 'run' : 'runs'}`), h('ul', { class: 'runs', parts: true }, runs.map(runItem)))
       : null,

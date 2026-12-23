@@ -6,7 +6,7 @@
 
 import { ms } from '../format.js';
 import { stagesAt } from './assembly.js';
-import { blocksByKey, decidedVersions, openSubmissions, writtenAt } from '../activity/yard-log.js';
+import { blocksByKey, decidedVersions, openSubmissions } from '../activity/yard-log.js';
 
 /**
  * @typedef {import('../activity/yard-log.js').Block} Block
@@ -178,13 +178,15 @@ export function nodesOf(assembly) {
  * The cycle of `station` that `task`, a task of one of its stages, stands in: the one in which its
  * last execution began, or where it has none, the one in which it was written. A task started or
  * written while the station was not under way stands in its next cycle, or in its last where none
- * followed: the first cycle not yet ended by then, else the last.
+ * followed: the first cycle not yet ended by then, else the last. When it was written is its
+ * listing, which the page server gives every task, else its first version, else the one it has.
  * @param {Block} task
  * @param {import('./assembly.js').Station} station
  * @returns {import('./assembly.js').Cycle | undefined}
  */
 export function taskCycle(task, station) {
-  const at = ms(task.executions?.at(-1)?.started ?? writtenAt(task));
+  const written = task.times?.listed ?? (task.versions?.[0] ?? task.version).act.at;
+  const at = ms(task.executions?.at(-1)?.started ?? written);
   return station.cycles.find((cycle) => !cycle.end || ms(cycle.end.act.at) >= at) ?? station.cycles.at(-1);
 }
 
@@ -193,7 +195,7 @@ export function taskCycle(task, station) {
  * @param {any} log
  * @returns {Block[]}
  */
-function buildTasks(log) {
+export function buildTasks(log) {
   return stagesAt(log, 'build').flatMap((stage) => (stage.blocks ?? []).filter((/** @type {Block} */ block) => block.kind === 'task'));
 }
 

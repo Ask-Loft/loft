@@ -982,7 +982,9 @@ test('the record of a cycle of Build in which no task stands says so', () => {
   assert.equal(tasksIn(made, 'c5')?.querySelector('.empty')?.textContent, 'The plan holds no task yet.', 'the only cycle of Build, its plan waiting on the person');
   const unplanned = delivered();
   unplanned.stages.build.blocks = unplanned.stages.build.blocks.filter((block) => block.kind !== 'plan');
-  assert.ok(!tasksIn(unplanned, 'c3'), 'no plan written, which the record says in its place');
+  assert.equal(tasksIn(unplanned, 'c3')?.querySelector('.empty')?.textContent, 'No task stands in this cycle.', 'no plan written, its tasks in another cycle');
+  unplanned.stages.build.blocks = unplanned.stages.build.blocks.filter((block) => block.kind !== 'task');
+  assert.ok(!tasksIn(unplanned, 'c3'), 'neither a plan nor a task written, which the record says in its place');
 });
 
 test("while the plan waits on the person, its card gives the number of Build's tasks that are neither done nor dropped, whichever cycle is shown", () => {
@@ -994,6 +996,8 @@ test("while the plan waits on the person, its card gives the number of Build's t
   waitOn(made, plan, T('13:12'));
   const counted = (cycle) => [...view(made, 'build', cycle).shown.querySelectorAll('.plan-card .plan-card-fact')].map((fact) => fact.textContent).filter((text) => /task/.test(text));
   for (const cycle of ['c3', 'c5', 'c7']) assert.deepEqual(counted(cycle), ['3 tasks'], `${cycle}: two open in c5, the reopened one among them, and one in c7`);
+  for (const task of [store, importing, sync]) task.version.body.state = 'done';
+  assert.deepEqual(counted('c7'), ['0 tasks'], 'none left, which the card says too');
 });
 
 test('each run of a check shows its command, whether it passed, failed or was interrupted, its exit code, how long it ran and its summary', () => {
