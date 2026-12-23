@@ -22,14 +22,14 @@ fn check_told_once_and_left_alone(session: &Session, said: &str) {
 fn goes_on_without(client: Client, loft: Loft) -> Session {
     let session = client.session_of(Setup {
         loft,
-        ..Setup::of(project())
+        ..client.setup(project())
     });
     check_told_once_and_left_alone(&session, NOTICE);
     assert_ne!(commits(&session.repo), session.before, "a call was blocked");
     session
 }
 
-fn goes_on_without_a_loft(client: Client) {
+pub fn goes_on_without_a_loft(client: Client) {
     let session = goes_on_without(client, Loft::Missing);
     assert!(session.hooks().is_empty(), "{:?}", session.hooks());
 }
@@ -40,10 +40,10 @@ fn goes_on_beside_an_old_loft(client: Client) {
     assert!(session.hooks().iter().all(|run| run["status"] == 2));
 }
 
-fn waits_until_it_is_asked(client: Client) {
+pub fn waits_until_it_is_asked(client: Client) {
     let repo = project();
     repo.git_ok(&["config", "loft.yard", "request"]);
-    let session = client.session_of(Setup::of(repo));
+    let session = client.session_of(client.setup(repo));
     let start = session.hook("SessionStart");
     let told = context_of(&start["reply"]);
     assert!(told.starts_with("Yard Client waits"), "{told}");

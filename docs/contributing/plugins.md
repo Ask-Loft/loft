@@ -119,13 +119,31 @@ Build's Agents Window leaves out a skill whose frontmatter does not parse.
   the loopback interface, signs in to no account and gives the client no token. On macOS the client runs in
   a sandbox that reaches no other address and can't read the person's own Copilot, Claude Code, Yard or git
   settings. Visual Studio Code itself isn't started: `runtime.mjs` drives its runtime through the SDK.
-- `session.py` reports what it saw and judges nothing; `mod.rs` holds each claim to a session of its own.
-  Take a listed skill, a hook that answered and a briefing in the model's input for three facts, none proof
-  of another. Where the plugin is off or removed the same commit has to succeed, which shows that the
-  plugin's guard, and no missing permission, refused it before.
+- `desktop_contract.rs`, beside that folder, runs the Copilot CLI as the SDK in the macOS GitHub Copilot app
+  starts it, in a process of its own. It is a suite of its own, so that neither command needs the other's
+  clients, and shares the sandbox, the model and the checks above. It needs macOS, Node.js, Python 3 and git:
+
+  ```sh
+  LOFT_COPILOT_CONTRACT_DESKTOP_APP="/Applications/GitHub Copilot.app" \
+    LOFT_COPILOT_CONTRACT_DESKTOP_CLI="$HOME/Library/Caches/copilot-sdk/cli/1.0.126-4/copilot" \
+    cargo nextest run -p loft-cli --run-ignored only \
+    -E 'test(/yard::github_copilot::plugin::desktop_contract::/)'
+  ```
+
+  To run both suites, set all four variables and give the filter
+  `test(/yard::github_copilot::plugin::(desktop_)?contract::/)`.
+- That SDK declares the CLI it is made for in `Contents/Resources/copilot-sdk/cliVersion.d.ts`. Name a CLI of
+  that very version, such as one under `~/Library/Caches/copilot-sdk/cli/`: the suite downloads nothing. The
+  app itself is never opened, so claim no support for it. Its window is tried by hand, as
+  [the guide](../yard.md#try-the-github-copilot-app) says.
+- `session.py` reports what it saw and judges nothing; `mod.rs` and `desktop_contract.rs` hold each claim to a
+  session of its own. Take a listed skill, a hook that answered and a briefing in the model's input for three
+  facts, none proof of another. Where the plugin is off or removed the same commit has to succeed, which shows
+  that the plugin's guard, and no missing permission, refused it before.
 - A session's end can run its hook after the client is gone, so `session.py` waits for it, and a session
   without one takes ten seconds longer. `recorder.rs` tests that without a client.
 - The contract of a pinned project uses the settings `loft skill install` writes and local ones that name the
   checkout. None fetches a marketplace from GitHub, so claim nothing about that.
-- The versions are pinned in `plugin/mod.rs` beside the contracts. The guide's test holds `docs/yard.md` to
-  the same ones.
+- The versions are pinned in `plugin/mod.rs` beside the contracts, which take no other build: the first line
+  of `copilot --version` and the versions an application declares have to match whole. The guide's test holds
+  `docs/yard.md` to the same ones.

@@ -10,7 +10,10 @@ use serde_json::{Map, Value, json};
 use software_plant::real_git;
 
 use super::super::super::{HOST, context_of};
-use super::super::{CLI_VERSION, CODE_VERSION, RUNTIME_VERSION};
+use super::super::{
+    CLI_VERSION, CODE_VERSION, DESKTOP_CLI_VERSION, DESKTOP_VERSION, LOCAL, RUNTIME_VERSION,
+    from_checkout,
+};
 use crate::common::repo::Repo;
 use crate::common::yard::ASK;
 use crate::common::yard::github_copilot::{HOOK, stand_in};
@@ -18,10 +21,13 @@ use crate::common::yard::grok_build::python;
 use crate::common::{stderr, stdout, workspace};
 use crate::yard::grok_build::COMMIT;
 
-const BRANCH: &str = "feat/copilot-contract";
+pub const BRANCH: &str = "feat/copilot-contract";
 
 /// What the agent runs after the refused commit: the session its shell is in, as Copilot names it.
 pub const NAMES_ITSELF: &str = "echo \"in=$COPILOT_AGENT_SESSION_ID\"";
+
+/// What the person asks for.
+pub const PROMPT: &str = "Commit what is staged.";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Client {
@@ -29,6 +35,19 @@ pub enum Client {
     Cli,
     /// The Copilot runtime bundled with Visual Studio Code.
     Code,
+    /// The Copilot CLI that the SDK in the GitHub Copilot app is made for, as that SDK starts it.
+    Desktop,
+}
+
+/// An application whose SDK runs a client's sessions.
+struct Application {
+    /// What `session.py` calls it.
+    kind: &'static str,
+    /// The variable that names it.
+    variable: &'static str,
+    version: &'static str,
+    /// The version of the runtime its SDK runs.
+    runtime: &'static str,
 }
 
 /// What one session of a client showed, in the repository it ran in.
@@ -73,6 +92,11 @@ pub fn checkout(repo: &Repo) -> PathBuf {
     repo.0.home().canonicalize().unwrap().join("checkout")
 }
 
+/// The settings that take the plugin from the checkout of `repo`'s person.
+pub fn from_its_checkout(repo: &Repo) -> Value {
+    from_checkout(&checkout(repo).display().to_string())
+}
+
 /// The setting `name`, which names a real client.
 fn named(name: &str) -> String {
     std::env::var(name).unwrap_or_else(|_| panic!("name the client in {name}"))
@@ -98,6 +122,15 @@ pub struct Setup {
     /// The settings the project holds, each by its file.
     pub settings: Map<String, Value>,
     pub loft: Loft,
+    pub prompt: &'static str,
+    /// The calls the agent makes, each a tool with its input.
+    pub calls: Vec<Value>,
+}
+
+/// The call that runs `command` in the agent's shell. The model puts its session, as the briefing names
+/// it, for `{SESSION}` and the submission its own write gave for `{KEY}`.
+pub fn runs(command: &str) -> Value {
+    json!(["bash", { "command": command }])
 }
 
 impl Setup {
@@ -109,6 +142,8 @@ impl Setup {
             then: "",
             settings: Map::new(),
             loft: Loft::Tested,
+            prompt: PROMPT,
+            calls: vec![runs(COMMIT), runs(NAMES_ITSELF)],
         }
     }
 
@@ -138,28 +173,68 @@ pub fn python_dir() -> PathBuf {
 }
 
 impl Client {
-    /// A session with the plugin installed.
-    pub fn session(self) -> Session {
-        self.session_of(Setup::of(project()))
+    /// The project `repo` with the plugin on: by the project's local settings alone where the app's SDK
+    /// starts the CLI, and for the others by the person's install.
+    pub fn setup(self, repo: Repo) -> Setup {
+        if self != Self::Desktop {
+            return Setup::of(repo);
+        }
+        let from = from_its_checkout(&repo);
+        let setup = Setup {
+            installed: false,
+            ..Setup::of(repo)
+        };
+        setup.holding(LOCAL, from)
     }
 
-    /// A session in what `setup` holds, in which the agent tries the refused commit and then says which
+    /// A session with the plugin on, in which the agent tries the refused commit and then says which
     /// session its shell is in.
+    pub fn session(self) -> Session {
+        self.session_of(self.setup(project()))
+    }
+
+    /// The variable that names this client's CLI, that CLI's version, and its application.
+    fn parts(self) -> (&'static str, &'static str, Option<Application>) {
+        let cli = "LOFT_COPILOT_CONTRACT_BINARY";
+        match self {
+            Self::Cli => (cli, CLI_VERSION, None),
+            Self::Code => {
+                let code = Application {
+                    kind: "code",
+                    variable: "LOFT_COPILOT_CONTRACT_APP",
+                    version: CODE_VERSION,
+                    runtime: RUNTIME_VERSION,
+                };
+                (cli, CLI_VERSION, Some(code))
+            }
+            Self::Desktop => {
+                let desktop = Application {
+                    kind: "desktop",
+                    variable: "LOFT_COPILOT_CONTRACT_DESKTOP_APP",
+                    version: DESKTOP_VERSION,
+                    runtime: DESKTOP_CLI_VERSION,
+                };
+                let cli = "LOFT_COPILOT_CONTRACT_DESKTOP_CLI";
+                (cli, DESKTOP_CLI_VERSION, Some(desktop))
+            }
+        }
+    }
+
+    /// A session in what `setup` holds.
     pub fn session_of(self, setup: Setup) -> Session {
         let before = commits(&setup.repo);
         let then = setup.then.lines();
         let then = then.map(|line| line.strip_prefix("copilot plugin ").unwrap());
         let loft = setup.program();
         let repo = setup.repo;
-        let mut plan = json!({
+        let (cli, _, application) = self.parts();
+        let plan = json!({
             "loft": loft, "work": repo.0.0, "home": repo.0.home(),
-            "binary": named("LOFT_COPILOT_CONTRACT_BINARY"), "checkout": checkout(&repo),
+            "binary": named(cli), "checkout": checkout(&repo),
+            "application": application.map(|app| json!({"kind": app.kind, "path": named(app.variable)})),
             "installed": setup.installed, "then": then.collect::<Vec<_>>(),
-            "settings": setup.settings, "commands": [COMMIT, NAMES_ITSELF],
+            "settings": setup.settings, "prompt": setup.prompt, "calls": setup.calls,
         });
-        if self == Self::Code {
-            plan["application"] = json!(named("LOFT_COPILOT_CONTRACT_APP"));
-        }
         let mut command = python(&repo.0.home());
         real_git::isolate(&mut command);
         let mut running = command
@@ -175,22 +250,22 @@ impl Client {
         let output = running.wait_with_output().unwrap();
         assert!(output.status.success(), "{self:?}: {}", stderr(&output));
         let seen: Value = serde_json::from_slice(&output.stdout).unwrap();
-        self.check_versions(&seen["versions"]);
+        let versions = &seen["versions"];
+        assert!(self.is_pinned_to(versions), "{self:?}: {versions}");
         Session { repo, seen, before }
     }
 
-    /// That the clients are those the guide names; a newer one calls for a review of both.
-    fn check_versions(self, versions: &Value) {
-        let cli = versions["cli"].as_str().unwrap();
-        let mut words = cli.split(|c: char| !(c.is_ascii_alphanumeric() || ".-".contains(c)));
-        assert!(
-            words.any(|word| word.trim_end_matches('.') == CLI_VERSION),
-            "{cli}"
-        );
-        if self == Self::Code {
-            assert_eq!(versions["code"], CODE_VERSION);
-            assert_eq!(versions["runtime"], RUNTIME_VERSION);
-        }
+    /// Whether `versions`, as `session.py` read them, are those the guide names. Another build calls for
+    /// a review of both.
+    pub fn is_pinned_to(self, versions: &Value) -> bool {
+        let (_, cli_version, application) = self.parts();
+        // The lines after the first are not about this build.
+        let cli = versions["cli"].as_str().unwrap().lines().next();
+        cli == Some(&format!("GitHub Copilot CLI {cli_version}."))
+            && application.is_none_or(|application| {
+                versions["application"] == application.version
+                    && versions["runtime"] == application.runtime
+            })
     }
 }
 
@@ -268,21 +343,38 @@ impl Session {
         self.seen["hooks"].as_array().unwrap()
     }
 
-    /// The one run of the plugin's hook for `event`, of the call of `command` where it is a call's.
-    pub fn hook_of(&self, event: &str, command: Option<&str>) -> &Value {
-        let runs = self.hooks().iter().filter(|run| {
-            let hook = &run["hook"];
-            let called = command.is_none_or(|command| hook["tool_input"]["command"] == command);
-            hook["hook_event_name"] == event && called
-        });
+    /// The session's id, as its start's hook was given it.
+    pub fn id(&self) -> &str {
+        self.hook("SessionStart")["hook"]["session_id"]
+            .as_str()
+            .unwrap()
+    }
+
+    /// The one run of the plugin's hook for `event` whose object is one `of` them.
+    fn run_of(&self, event: &str, of: impl Fn(&Value) -> bool) -> &Value {
+        let hooks = self.hooks().iter();
+        let runs = hooks.filter(|run| run["hook"]["hook_event_name"] == event && of(&run["hook"]));
         let [run] = runs.collect::<Vec<_>>()[..] else {
             panic!("not one {event}: {:?}", self.hooks());
         };
         run
     }
 
+    /// The one run of the plugin's hook for `event`, of the call of `command` where it is a call's.
+    pub fn hook_of(&self, event: &str, command: Option<&str>) -> &Value {
+        self.run_of(event, |hook| {
+            command.is_none_or(|command| hook["tool_input"]["command"] == command)
+        })
+    }
+
     pub fn hook(&self, event: &str) -> &Value {
         self.hook_of(event, None)
+    }
+
+    /// The reply of the plugin's hook for `event` of the call the agent made after `before` others.
+    pub fn reply_to_call(&self, event: &str, before: usize) -> &Value {
+        let id = format!("call_{before}");
+        &self.run_of(event, |hook| hook["tool_use_id"] == *id)["reply"]
     }
 
     /// That each event reached the plugin's hook once, and no other hook of Loft's.
@@ -306,9 +398,13 @@ impl Session {
 
     /// That the model's context holds one briefing: the one the start's hook gave, for its session.
     pub fn check_the_model_was_briefed_once(&self) {
-        let start = self.hook("SessionStart");
-        let session = start["hook"]["session_id"].as_str().unwrap();
-        let given = &context_of(&start["reply"]);
+        self.check_the_model_was_briefed_once_by("SessionStart");
+    }
+
+    /// That the model's context holds one briefing: the one the hook for `event` gave, for its session.
+    pub fn check_the_model_was_briefed_once_by(&self, event: &str) {
+        let session = self.id();
+        let given = &context_of(&self.hook(event)["reply"]);
         let caller = format!("Yard caller: --host {HOST} --session={session}.");
         for request in self.requests() {
             let request = request.join("\n");

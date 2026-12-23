@@ -1,14 +1,14 @@
 //! The guide's section on GitHub Copilot: how a person installs the plugin for both local clients,
-//! keeps one set of its hooks, checks it, and turns it off or removes it, which versions the contracts
-//! ran, and what the hooks cannot do.
+//! keeps one set of its hooks, checks it, and turns it off or removes it, how to try it in the GitHub
+//! Copilot app, which versions the contracts ran, and what the hooks cannot do.
 
 use std::fs;
 
 use serde_json::{Value, json};
 
 use super::{
-    CLI_VERSION, CODE_VERSION, LOCAL, REMOVE, RUNTIME_VERSION, SHARED, TURN_OFF, from_checkout,
-    opted_out,
+    CLI_VERSION, CODE_VERSION, DESKTOP_CLI_VERSION, DESKTOP_VERSION, LOCAL, REMOVE,
+    RUNTIME_VERSION, SHARED, TURN_OFF, from_checkout, opted_out,
 };
 use crate::common::skill::disclosure::single_spaced;
 use crate::common::skill::markdown::{blocks, shell_blocks};
@@ -88,6 +88,30 @@ fn the_guide_tells_what_a_project_s_shared_settings_turn_on_and_how_your_own_the
         settings,
         [from_checkout("/absolute/path/to/loft"), opted_out()]
     );
+}
+
+#[test]
+fn the_guide_has_the_person_try_the_app_and_promises_nothing_of_it() {
+    says(&[
+        // What stands behind it, and what doesn't.
+        "local sessions of the standalone Copilot CLI and of the Copilot harness in Visual Studio Code",
+        "The plugin isn't known to work in the GitHub Copilot app",
+        "the SDK in that app started the Copilot CLI with it, and the app itself was never opened",
+        "told the SDK to read the project's settings, to run its hooks, to trust the folder",
+        "What the app chooses for each of these isn't known",
+        "GitHub Desktop is another application",
+        // How to try it.
+        &format!(
+            "the first of the [settings for one project](#keep-one-set-of-copilot-hooks) in its `{LOCAL}`"
+        ),
+        "an application opened from the Dock",
+        "**Open local folder**",
+        "**This computer** and **Current checkout**",
+        "Whether to trust the folder, if the app asks, is yours to decide",
+        "Start a new session after each change to these settings",
+        "ask the agent for its Yard caller",
+        "Until it gives you one, take it that Yard doesn't run there",
+    ]);
 }
 
 #[test]
@@ -173,12 +197,17 @@ fn the_guide_turns_the_plugin_off_updates_it_and_removes_it_with_its_marketplace
 fn the_guide_names_the_versions_and_interfaces_the_contracts_ran_and_what_was_not_tried() {
     says(&[CLI_VERSION, CODE_VERSION, RUNTIME_VERSION]);
     says(&[
+        &format!("Copilot CLI {DESKTOP_CLI_VERSION} as a separate process"),
+        &format!("the SDK in the macOS GitHub Copilot app {DESKTOP_VERSION}"),
+        "An install made with that same CLI added no second set",
+    ]);
+    says(&[
         "driven through the SDK beside it, not through the window",
         "Not tried:",
         "the Visual Studio Code window",
         "its deprecated Local harness",
         "remote and cloud sessions",
-        "the GitHub Copilot app",
+        "the GitHub Copilot app itself, in any kind of session",
         "Windows and Linux",
         "a folder you don't trust",
         "a marketplace or a pinned release fetched from GitHub",

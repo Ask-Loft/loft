@@ -27,6 +27,15 @@ pub fn command(root: &str, operation: &str) -> String {
         .to_owned()
 }
 
+/// [`command`] with each of `values` in place of its name, which the command has to hold.
+pub fn command_with(root: &str, operation: &str, values: &[(&str, &str)]) -> String {
+    let given = command(root, operation);
+    values.iter().fold(given, |line, (name, value)| {
+        assert!(line.contains(name), "{line} lacks {name}");
+        line.replace(name, value)
+    })
+}
+
 /// Asserts that the skill at `root`, with its references, says each of `phrases`.
 pub fn says(root: &str, phrases: &[&str]) {
     let text = package(root);

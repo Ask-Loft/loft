@@ -670,7 +670,8 @@ The `loft` plugin for GitHub Copilot brings the `loft-spec` and `yard` skills an
 sessions of the standalone Copilot CLI and of the Copilot harness in Visual Studio Code. Both run the same
 runtime and share the Yard host `github-copilot`. The plugin doesn't serve Visual Studio Code's deprecated
 Local harness, or remote and cloud sessions. Loft neither installs the plugin nor answers a trust question
-for you, but a project you trust [can turn it on](#keep-one-set-of-copilot-hooks).
+for you, but a project you trust [can turn it on](#keep-one-set-of-copilot-hooks). The GitHub Copilot app is
+[for you to try](#try-the-github-copilot-app).
 
 #### Install the Copilot plugin
 
@@ -775,6 +776,28 @@ project that holds `loft-spec`, as `loft init` writes it, the agent reads that c
 2. Send a prompt whose first line is exactly `Use Yard`.
 3. Resume the session, or start a new one. A session that began before the install has none of its hooks.
 
+#### Try the GitHub Copilot app
+
+The plugin isn't known to work in the GitHub Copilot app. On macOS the SDK in that app started the Copilot CLI
+with it, and the app itself was never opened. The test told the SDK to read the project's settings, to run its
+hooks, to trust the folder and to sign in to no account. What the app chooses for each of these isn't known.
+GitHub Desktop is another application.
+
+To try it in a local folder you trust:
+
+1. Have `loft` where an application opened from the Dock finds it, as for the install above, and a checkout of
+   this repository at the version `loft --version` prints. Read the plugin's hooks there first.
+2. Put the first of the [settings for one project](#keep-one-set-of-copilot-hooks) in its
+   `.github/copilot/settings.local.json`, with your checkout's absolute path.
+3. In the app, connect the folder with **Open local folder**, choose **This computer** and **Current checkout**,
+   and start a new session. These names are those of GitHub's own guide. Whether to trust the folder, if the
+   app asks, is yours to decide.
+4. In a branch that has a Yard Log, ask the agent for its Yard caller, as in the second step of the check
+   above. Until it gives you one, take it that Yard doesn't run there, and nothing as guarded or recorded.
+
+Start a new session after each change to these settings. To ask for the project without the plugin, use the
+second of them.
+
 #### Turn off, update and remove the Copilot plugin
 
 Turn the plugin off, in both clients. `copilot plugin enable loft` turns it on again:
@@ -868,7 +891,7 @@ Stops aren't held open, so the rules on how a turn ends don't apply, nor do thos
 - A call whose command or path is missing isn't judged by what it might have been. If a shell command the
   guards couldn't read then commits `spec/` together with other files, the commit is recorded once the
   call's result comes.
-- Loft reads the names the two tested versions send: `Bash` with `command`, and `Edit` and `Write` with `path`.
+- Loft reads the names the tested versions send: `Bash` with `command`, and `Edit` and `Write` with `path`.
   If another version calls a tool or a field something else, such as `file_path`, the edit isn't judged, and
   nothing says so. Nor is an edit by any other tool, such as one an MCP server adds. A paused Assembly holds
   every tool of the main agent, whatever its name.
@@ -882,7 +905,7 @@ session's next hook. The hook keeps no prompt, answer, tool input or result, and
 
 **Declared checks.** A run of a check that the agent's stage declares starts with its permitted `Bash` call, unless
 Loft can't save the session's state: the end of such a run could never be told. It ends
-only if the result of that very call holds an exit code in a field of its own. Neither tested version gives one:
+only if the result of that very call holds an exit code in a field of its own. No tested version gives one:
 they say it in the text for the model alone, which Loft never reads as evidence. So a run shows as running until
 the session stops or the Assembly is paused, then as interrupted, and never as passed or failed. A result that comes
 once the next prompt has begun a turn isn't counted, since Copilot can give its id to another call. A check that a
@@ -906,17 +929,25 @@ nor hook, that a project set up for Claude Code adds no second set, that a proje
 plugin by themselves, that your local settings leave it out or take it from your checkout beside the pin
 `loft` writes, that the agent is told of a missing or old `loft` and goes on, and that it is told where Yard
 Client waits.
-[Changing a plugin](contributing/plugins.md#github-copilot) says how to run them.
 
-A denial of an edit and of a new file, a hook that ran out of time and a command that failed were seen in both
-before there was a plugin. `PostToolUseFailure` wasn't seen: its fields are those of the runtime's own types.
-GitHub documents `additionalContext` for a start alone, and says that what a command prints for a prompt is
-dropped. Both of those versions gave it to the model, and one that doesn't leaves the agent of a session that
-asked without its briefing until the session starts again.
+Another contract runs Copilot CLI 1.0.126-4 as a separate process, started by the SDK in the macOS GitHub
+Copilot app 1.8.0, which declares that version. It takes the plugin from the project's `settings.local.json`
+and looks for the same things, but for the `copilot plugin` commands, an old `loft` and shared settings alone.
+An install made with that same CLI added no second set. It also looks for an edit and a new file that were let
+through and one that was refused, for one briefing once `Use Yard` was sent, for the turn and the calls that
+Yard keeps with none of their words, and for a question answered on the page while the agent waited in its
+shell.
+[Changing a plugin](contributing/plugins.md#github-copilot) says how to run both.
+
+A denial of an edit and of a new file, a hook that ran out of time and a command that failed were seen in
+Copilot CLI 1.0.129 and in Visual Studio Code's runtime before there was a plugin. `PostToolUseFailure` wasn't
+seen: its fields are those of the runtime's own types. GitHub documents `additionalContext` for a start alone,
+and says that what a command prints for a prompt is dropped. The tested versions gave it to the model, and one
+that doesn't leaves the agent of a session that asked without its briefing until the session starts again.
 
 Not tried: the Visual Studio Code window, with its list of plugins and its trust question; its deprecated Local
-harness; remote and cloud sessions; the GitHub Copilot app; other versions; Windows and Linux; a folder you
-don't trust; and a marketplace or a pinned release fetched from GitHub.
+harness; remote and cloud sessions; the GitHub Copilot app itself, in any kind of session; other versions;
+Windows and Linux; a folder you don't trust; and a marketplace or a pinned release fetched from GitHub.
 
 #### The JSON form
 

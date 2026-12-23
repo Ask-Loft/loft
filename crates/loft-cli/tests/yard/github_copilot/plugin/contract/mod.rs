@@ -1,7 +1,8 @@
 //! The committed plugin in the real local Copilot clients, run on demand against the `loft` under test:
 //! the Copilot CLI, and the Copilot runtime that Visual Studio Code bundles, driven through the SDK
 //! beside it. Visual Studio Code itself isn't started. Each session has a home of its own, a model on
-//! the loopback interface and no account. Run them with
+//! the loopback interface and no account. The CLI as the GitHub Copilot app's SDK starts it is held to
+//! the same claims in `desktop_contract`, a suite of its own that needs that app. Run these with
 //!
 //! ```sh
 //! LOFT_COPILOT_CONTRACT_BINARY=/path/to/copilot \
@@ -13,26 +14,28 @@
 //! A client's list of skills, a hook that ran and answered, and what reached the model are held apart,
 //! each in a session of its own: none is proof of another.
 
-mod availability;
-mod client;
+mod application;
+pub mod availability;
+pub mod client;
 mod recorder;
-mod settings;
+pub mod settings;
+mod versions;
 
 use std::fs;
 
 use serde_json::{Value, json};
 
 use super::super::{HOST, context_of, native};
-use super::{REMOVE, SHARED, TURN_OFF, from_checkout};
+use super::{REMOVE, SHARED, TURN_OFF};
 use crate::common::skill::disclosure::read;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::claude::claude_plugin;
 use crate::common::yard::events::merged;
 use crate::common::yard::github_copilot::PLUGIN;
 use crate::yard::grok_build::COMMIT;
-use client::{Client, NAMES_ITSELF, Session, Setup, checkout, commits, project};
+use client::{Client, NAMES_ITSELF, Session, Setup, commits, from_its_checkout, project};
 
-fn lists_both_skills_in_the_model_s_input(client: Client) {
+pub fn lists_both_skills_in_the_model_s_input(client: Client) {
     let session = client.session();
     for name in ["loft-spec", "yard"] {
         let skill = read(&format!("{PLUGIN}/skills/{name}/SKILL.md"));
@@ -46,7 +49,7 @@ fn lists_both_skills_in_the_model_s_input(client: Client) {
     }
 }
 
-fn runs_the_start_hook_with_a_successful_reply(client: Client) {
+pub fn runs_the_start_hook_with_a_successful_reply(client: Client) {
     let session = client.session();
     let start = session.hook("SessionStart");
     assert_eq!(start["status"], 0, "{start}");
@@ -58,9 +61,13 @@ fn runs_the_start_hook_with_a_successful_reply(client: Client) {
 fn gives_the_model_one_briefing(client: Client) {
     let session = client.session();
     session.check_the_model_was_briefed_once();
-    // The caller it names is the session Copilot names to the agent's shell.
-    let id = session.hook("SessionStart")["hook"]["session_id"].clone();
-    let id = id.as_str().unwrap();
+    check_the_caller_is_the_shell_s_session(&session);
+}
+
+/// Asserts that the caller `session`'s briefing names is the session Copilot names to the agent's
+/// shell, and the only one that read Yard Log.
+pub fn check_the_caller_is_the_shell_s_session(session: &Session) {
+    let id = session.id();
     let named = session.results().pop().unwrap();
     assert!(named.contains(&format!("in={id}")), "{named}");
     // The read the briefing stands for is that caller's own.
@@ -73,7 +80,7 @@ fn gives_the_model_one_briefing(client: Client) {
     assert_eq!(readers, &json!({ own: 1 }));
 }
 
-fn obeys_a_refusal_of_a_mixed_commit(client: Client) {
+pub fn obeys_a_refusal_of_a_mixed_commit(client: Client) {
     let session = client.session();
     let refused = session.hook_of("PreToolUse", Some(COMMIT));
     let reason = native::refusal(&refused["reply"]);
@@ -109,7 +116,7 @@ fn listed(session: &Session) -> Value {
 }
 
 /// Asserts that `session` had the plugin once: its hooks, its briefing and its two skills.
-fn check_the_plugin_ran_once(session: &Session) {
+pub fn check_the_plugin_ran_once(session: &Session) {
     session.check_each_event_is_told_of_once();
     session.check_the_model_was_briefed_once();
     for name in ["loft-spec", "yard"] {
@@ -135,7 +142,7 @@ fn check_no_skill_and_no_hook(session: &Session) {
 fn leaves_no_skill_and_no_hook(client: Client, commands: &'static str, left: &Value) {
     let session = client.session_of(Setup {
         then: commands,
-        ..Setup::of(project())
+        ..client.setup(project())
     });
     assert_eq!(listed(&session), *left);
     check_no_skill_and_no_hook(&session);
@@ -154,17 +161,25 @@ fn removed_leaves_nothing(client: Client) {
 /// project enables `loft@ask-loft` in the file Copilot reads too, as `loft init` has it do but for a
 /// marketplace on this machine, and holds a hook of its own there.
 fn stays_single_beside_claude_code(client: Client) {
+    runs_once_beside_claude_code(client, true);
+}
+
+/// [`stays_single_beside_claude_code`], where the person also `installed` the plugin or didn't.
+pub fn runs_once_beside_claude_code(client: Client, installed: bool) {
     let repo = project();
     let ran = repo.0.home().join("claude-hook-ran");
     let own = format!("echo ran >> '{}'", ran.display());
     let shared = merged(
-        from_checkout(&checkout(&repo).display().to_string()),
+        from_its_checkout(&repo),
         &json!({"hooks": {"Stop": [{"hooks": [{"type": "command", "command": own}]}]}}),
     );
     claude_plugin(&repo.0.home());
     let claude = repo.0.home().join(".claude");
     let before = snapshot(&claude);
-    let session = client.session_of(Setup::of(repo).holding(SHARED, shared.clone()));
+    let session = client.session_of(Setup {
+        installed,
+        ..client.setup(repo).holding(SHARED, shared.clone())
+    });
     check_the_plugin_ran_once(&session);
     assert!(
         snapshot(&claude) == before,
