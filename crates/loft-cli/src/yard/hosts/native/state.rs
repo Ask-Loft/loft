@@ -4,17 +4,16 @@
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use yardlog::Time;
 
 use super::report::{Event, Report};
+use super::request::Request;
 use crate::yard::failure::Failure;
 use crate::yard::hosts::outbox::Outbox;
 use crate::yard::hosts::receipt::Untaken;
 use crate::yard::hosts::translator::{
-    self, Activity, CallIds, Counters, Judged, Keep, Moment, Observation, Prepared, Scene, Service,
+    self, Activity, CallIds, Judged, Keep, Moment, Observation, Prepared, Requested, Scene,
     Started, Translated,
 };
-use crate::yard::session::digest::json_hex;
 
 /// The most calls a session remembers as over, of a host that may give an id again: one that names one
 /// call by an id has every call of the turn remembered, and none after it.
@@ -38,7 +37,13 @@ pub trait Keeps: Clone + Default + PartialEq + Serialize + DeserializeOwned {
         true
     }
 
-    /// Keeps what is the provider's own of a hook in `scene`, by which a turn `begins` or not.
+    /// Whether the prompt of `turn` was told of before and begins none now: it is the turn under way.
+    fn has_begun(&self, turn: &str) -> bool {
+        self.kept().under_way() == Some(turn)
+    }
+
+    /// Keeps what is the provider's own of a hook in `scene`, by which a turn `begins` or not, before the
+    /// rest of the hook is taken in.
     fn heard(&mut self, _scene: &Scene, _begins: bool) {}
 }
 
@@ -101,21 +106,6 @@ impl Known {
     }
 }
 
-/// A model request of the main agent, as its host counts it.
-pub struct Request {
-    /// The id of its event ([`request_id`]), by which the page server keeps it once however often it is told of.
-    pub id: String,
-    pub at: Time,
-    pub model: String,
-    pub counters: Counters,
-}
-
-/// The id of the event that tells of the request a host's runtime calls `id` in `session`: the same however
-/// often the request is told of, and one from which `id` cannot be read.
-pub fn request_id(host: &str, session: &str, id: &str) -> String {
-    format!("{host}-request-{}", json_hex(&json!([session, id])))
-}
-
 /// What a hook of the main agent came to.
 #[derive(Default)]
 pub struct Taken {
@@ -176,10 +166,9 @@ impl Kept {
         turn.id.as_deref()
     }
 
-    /// Whether `report` is the prompt of a turn that is not under way yet.
-    pub(super) fn is_begun_by(&self, report: &Report) -> bool {
-        let again = report.turn.is_some() && self.under_way() == report.turn;
-        report.event == Event::Prompt && !again
+    /// The latest turn, by its id, whether or not it is under way.
+    pub fn latest(&self) -> Option<&str> {
+        self.turn.as_ref()?.id.as_deref()
     }
 
     /// Queues `events`, each under the id it has or one of its own, by which the page server keeps one
@@ -238,24 +227,24 @@ impl Kept {
         })
     }
 
-    /// Takes in that the main agent in `scene` made `request` in the turn under way.
+    /// Takes in that the main agent in `scene` made `request`, or a group of them, in the turn under way.
     ///
     /// # Errors
     ///
     /// The clock cannot be read.
-    pub fn requested(&mut self, scene: &Scene, request: Request) -> Result<(), Failure> {
+    pub fn requested(&mut self, scene: &Scene, request: &Request) -> Result<(), Failure> {
         let turn = self.under_way().map(str::to_owned);
-        let made = Moment::Request {
+        let made = Moment::Request(Requested {
             id: Some(&request.id),
-            tools: None,
             counters: request.counters,
-            service: Service::default(),
-        };
+            group: request.group,
+            ..Requested::default()
+        });
         self.happened(&Observation {
             turn: turn.as_deref(),
             guarded: false,
-            at: Some(request.at),
-            model: Some(&request.model),
+            at: request.at,
+            model: request.model.as_deref(),
             ..Observation::new(scene, made)
         })
     }
@@ -311,21 +300,20 @@ impl Kept {
         })
     }
 
-    /// Takes in `report` as `prepared`, and gives what it came to. The main agent's work ends as its
-    /// session does, or where the person interrupted it.
+    /// Takes in `report`, a prompt that `begins` a turn or not, as `prepared`, and gives what it came to.
+    /// The main agent's work ends as its session does, or where the person interrupted it.
     pub(super) fn take(
         &mut self,
         report: &Report,
+        begins: bool,
         scene: &Scene,
         prepared: Prepared,
     ) -> Result<Taken, Failure> {
         let ids = scene.provider.call_ids;
         match report.event {
             Event::Stop | Event::Interrupted => return self.take_stop(report, scene),
+            Event::Prompt if !begins => return Ok(Taken::default()),
             Event::Prompt => {
-                if !self.is_begun_by(report) {
-                    return Ok(Taken::default());
-                }
                 // A prompt sent while a turn runs replaces the turn, which no hook then ends.
                 self.end_turn(scene)?;
                 self.begins(report.turn);

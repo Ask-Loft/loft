@@ -187,8 +187,10 @@ impl<S: Keeps> Session<S> {
         let mut take = |state: &mut S| {
             let prepared = prepared.take().expect("a hook is recorded once");
             first.take().expect("a hook is recorded once")(state);
-            state.heard(scene, state.kept().is_begun_by(&report));
-            state.kept_mut().take(&report, scene, prepared)
+            let again = report.turn.is_some_and(|turn| state.has_begun(turn));
+            let begins = report.event == Event::Prompt && !again;
+            state.heard(scene, begins);
+            state.kept_mut().take(&report, begins, scene, prepared)
         };
         let (recorded, _) = self.update(report.repairs, until, &mut take);
         recorded.unwrap_or_else(|| take(&mut seen))

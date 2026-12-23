@@ -86,7 +86,7 @@ impl State {
             rows.by_ref().find(|row| row.place == now.after);
         }
         for row in rows {
-            let kept = (row.request).map(|request| self.kept.requested(scene, request));
+            let kept = (row.request).map(|request| self.kept.requested(scene, &request));
             if kept.is_some_and(|kept| kept.is_err()) {
                 return;
             }

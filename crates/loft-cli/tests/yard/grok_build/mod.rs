@@ -32,6 +32,7 @@ use std::process::{Child, Output, Stdio};
 use loft_ports::lock;
 use serde_json::{Value, json};
 
+use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::events::dir as root;
 use crate::common::yard::{ASK, BRANCH, Yard, document, name_server};
@@ -281,6 +282,12 @@ pub fn stopped(yard: &Yard) {
     assert!(output.status.success(), "{}", stderr(&output));
 }
 
+/// Starts the page server of `yard` again, which its person had [`stopped`].
+pub fn serves(yard: &Yard) -> Served {
+    fs::remove_file(yard.scratch.home().join(".yard/paused.json")).unwrap();
+    Served::start(yard, &[])
+}
+
 /// What the adapter keeps of `session` of `host`; null where it keeps nothing.
 pub fn state(yard: &Yard, host: &str, session: &str) -> Value {
     state_in(&yard.scratch, host, session)
@@ -303,6 +310,12 @@ fn state_path_in(scratch: &Scratch, host: &str, session: &str) -> PathBuf {
 /// The events of `session` of `host` that wait for a page server.
 pub fn queued(yard: &Yard, host: &str, session: &str) -> Vec<Value> {
     queued_in(&yard.scratch, host, session)
+}
+
+/// The model requests, or groups of them, among `events`.
+pub fn requests(events: &[Value]) -> Vec<&Value> {
+    let requests = events.iter().filter(|event| event["kind"] == "request");
+    requests.collect()
 }
 
 /// [`queued`], in a repository that is no [`Yard`].

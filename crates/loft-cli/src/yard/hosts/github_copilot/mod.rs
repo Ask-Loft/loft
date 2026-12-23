@@ -46,14 +46,6 @@ const SHELL_SESSION: &str = "COPILOT_AGENT_SESSION_ID";
 /// The runtime as a provider. It names a call by one id through its turn: a hook that is registered
 /// in two places tells of each call twice, and the two may run at once.
 static COPILOT: Provider = Provider {
-    events: &[
-        "turn.start",
-        "turn.end",
-        "request",
-        "tool.start",
-        "tool.end",
-    ],
-    usage: &["input", "cacheRead", "cacheWrite", "output"],
     call_ids: CallIds::OneCall,
     ..native::provider(HOST, "GitHub Copilot", Some(SHELL_SESSION))
 };

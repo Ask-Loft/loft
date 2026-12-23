@@ -22,20 +22,23 @@
 
 mod admission;
 mod call;
+mod folder;
 mod hook;
 mod place;
 mod session;
 mod state;
 #[cfg(test)]
 mod tests;
+mod usage;
 
 use std::path::Path;
 
 use serde_json::{Map, Value, json};
 use yardlog::Agent;
 
-use super::native;
 use super::native::report::{Event, Moved};
+use super::native::session::deadline;
+use super::native::{self, Request};
 use super::translator::{self, Actor, Acts, Provider, Scene};
 pub use admission::{admit, admit_continued};
 use hook::{Client, Hook, Named};
@@ -141,8 +144,25 @@ fn settled(hook: Hook, session: &Session, seen: State, port: u16) -> Result<Valu
         native::join(&scene.caller(), scene.dir(), port);
     }
     let client = hook.client;
-    let refused = session.tell(hook.report, &scene, seen, port)?;
+    let until = deadline();
+    let took = took(&hook, &seen);
+    let refused = session.tell((hook.report, took), &scene, seen, (until, port))?;
     Ok(refused.map_or(passed, |words| refusal(client, &words)))
+}
+
+/// What the turn that `hook` ends took, as its client says, by the state as it was `seen`: the Terminal UI's
+/// file is read under no lock of the session's, and only for a turn that was served.
+fn took(hook: &Hook, seen: &State) -> Vec<Request> {
+    let turn = hook.report.turn;
+    let (Event::Stop | Event::Interrupted, Some(turn), true) =
+        (hook.report.event, turn, seen.is_serving(turn))
+    else {
+        return Vec::new();
+    };
+    match hook.client {
+        Client::AgentsWindow => usage::stopped(hook.fields, hook.session, turn),
+        Client::Terminal => usage::saved(hook.session, turn),
+    }
 }
 
 /// Records that the session of `hook` asks for Yard, where it is a prompt by which one in which Yard

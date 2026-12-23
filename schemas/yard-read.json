@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "loft-yard-read-5.json",
-  "title": "The result of `loft yard read --format json`, version 5: the branch's Yard Log, an Assembly's where it is one, or what changed since a revision",
+  "$id": "loft-yard-read-6.json",
+  "title": "The result of `loft yard read --format json`, version 6: the branch's Yard Log, an Assembly's where it is one, or what changed since a revision",
   "oneOf": [
     {
       "type": "object",
@@ -254,7 +254,7 @@
           }
         },
         "schema": {
-          "const": "loft-yard-read/5"
+          "const": "loft-yard-read/6"
         },
         "outcome": {
           "const": "read"
@@ -292,7 +292,7 @@
       ],
       "properties": {
         "schema": {
-          "const": "loft-yard-read/5"
+          "const": "loft-yard-read/6"
         },
         "outcome": {
           "const": "error"
@@ -2856,6 +2856,10 @@
           "type": "integer",
           "minimum": 0
         },
+        "requestsPartial": {
+          "description": "Where `requests` leaves some out: a host counted a group of them together and did not say how many",
+          "const": true
+        },
         "work": {
           "type": "array",
           "items": {
@@ -2886,6 +2890,10 @@
               "requests": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "requestsPartial": {
+                "description": "Where `requests` leaves some out: a host counted a group of them together and did not say how many",
+                "const": true
               }
             }
           }
@@ -2955,6 +2963,10 @@
               "requests": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "requestsPartial": {
+                "description": "Where `requests` leaves some out: a host counted a group of them together and did not say how many",
+                "const": true
               },
               "tools": {
                 "description": "Each tool the step called, with the number of its calls",

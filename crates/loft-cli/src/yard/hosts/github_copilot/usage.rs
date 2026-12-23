@@ -24,7 +24,7 @@ use super::turns::Turns;
 use crate::machine::environment::directory;
 use crate::percent;
 use crate::yard::hosts::native::report::is_name;
-use crate::yard::hosts::native::{Request, left, request_id, within};
+use crate::yard::hosts::native::{MOST, Request, left, request_id, within};
 use crate::yard::hosts::translator::Counters;
 
 /// The variable that names Copilot's home, and that home in the person's own where it names none.
@@ -44,9 +44,6 @@ const STEPS: i32 = 1000;
 /// of which more would push out. The rest wait for the turn's next hook, and those that not even its last
 /// one reached are never told of.
 const AT_ONCE: usize = 900;
-
-/// The most a count can be: the page counts in numbers that hold no more exactly.
-const MOST: u64 = (1 << 53) - 1;
 
 /// The columns that are read, beside [`TOOK`].
 const COLUMNS: [&str; 12] = [
@@ -382,18 +379,17 @@ fn told(row: &rusqlite::Row, at: Time, place: Cursor) -> Option<Row> {
     let model = text(row, "model").filter(|model| is_name(model))?;
     let request = counters(row).map(|counters| Request {
         id: place.event.clone(),
-        at,
-        model: model.to_owned(),
+        at: Some(at),
+        model: Some(model.to_owned()),
         counters,
+        group: None,
     });
     Some(Row { place, request })
 }
 
-/// A request's counters by what the runtime counted: its whole input, what of that was read from the
-/// cache and written to it, and its output, which holds its reasoning. The input that is told of is
-/// what no cache held, which only all three tell. None where one is no count, where more of the input was
-/// cached than there was, or where nothing was counted: the runtime writes a zero for the cache of a request
-/// whose model counted none.
+/// A request's counters by what the runtime counted, whose output holds its reasoning. None where one is no
+/// count, where they contradict each other ([`Counters::uncached`]) or where nothing was counted: the runtime
+/// writes a zero for the cache of a request whose model counted none.
 fn counters(row: &rusqlite::Row) -> Option<Counters> {
     // A column with no count in it says so, and one that holds anything but a count is no column to read.
     let count = |name: &str| match row.get::<_, Option<i64>>(name).ok()? {
@@ -403,20 +399,16 @@ fn counters(row: &rusqlite::Row) -> Option<Counters> {
             .map(Some),
         None => Some(None),
     };
-    let (input, output) = (count("input_tokens")?, count("output_tokens")?);
-    let (cache_read, cache_write) = (count("cache_read_tokens")?, count("cache_write_tokens")?);
-    let cached = cache_read.unwrap_or(0) + cache_write.unwrap_or(0);
-    if input.or(output).is_none() && cached == 0 {
-        return None;
-    }
-    let known = cache_read.is_some() && cache_write.is_some();
-    let fresh = input.map(|input| input.checked_sub(cached).ok_or(()));
-    Some(Counters {
-        input: fresh.transpose().ok()?.filter(|_| known),
-        cache_read,
-        cache_write,
-        output,
-    })
+    let counted = Counters {
+        input: count("input_tokens")?,
+        cache_read: count("cache_read_tokens")?,
+        cache_write: count("cache_write_tokens")?,
+        output: count("output_tokens")?,
+    };
+    let cached = [counted.cache_read, counted.cache_write];
+    let nothing = counted.input.or(counted.output).is_none()
+        && cached.iter().flatten().all(|count| *count == 0);
+    counted.uncached().filter(|_| !nothing)
 }
 
 #[cfg(test)]

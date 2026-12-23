@@ -88,6 +88,8 @@ pub struct Hook<'a> {
     /// Whether it is a prompt by which a session in which Yard Client waits asks for it. Nothing
     /// else of a prompt is read.
     pub asks: bool,
+    /// The whole object, of which its end of a turn may say what that took.
+    pub fields: &'a Fields,
 }
 
 impl Hook<'_> {
@@ -149,6 +151,7 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
         place,
         asks: event == Event::Prompt
             && (hook.get("prompt").and_then(Value::as_str)).is_some_and(native::asks),
+        fields: hook,
     }))
 }
 

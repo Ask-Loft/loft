@@ -43,12 +43,29 @@ pub enum CallIds {
 }
 
 /// The tokens of one model request, each counter only where the host reports it.
-#[derive(Default)]
+#[derive(Clone, Copy, Default)]
 pub struct Counters {
     pub input: Option<u64>,
     pub cache_read: Option<u64>,
     pub cache_write: Option<u64>,
     pub output: Option<u64>,
+}
+
+impl Counters {
+    /// The counters of requests by what their host counted: its `input` whole, what of that was read from
+    /// the cache and written to it, and its output. The input that is told of is what no cache held, which
+    /// only all three tell. None where more of the input was cached than there was.
+    pub fn uncached(self) -> Option<Self> {
+        let (read, write) = (self.cache_read, self.cache_write);
+        let fresh = match self.input {
+            Some(input) => Some(input.checked_sub(read.unwrap_or(0) + write.unwrap_or(0))?),
+            None => None,
+        };
+        Some(Self {
+            input: fresh.filter(|_| read.is_some() && write.is_some()),
+            ..self
+        })
+    }
 }
 
 impl Provider {

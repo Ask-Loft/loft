@@ -2,7 +2,8 @@
 //! its first change, each stretch of changes and each stretch of checks, worked out from a
 //! session's events as its totals are counted, and again from its event log as the page server
 //! rebuilds the session. Each model request made for a task is kept as a [`Turn`] with what it
-//! did: the tools it called, whether one edited a file and the checks it ran. `told` then joins
+//! did: the tools it called, whether one edited a file and the checks it ran. A group of requests that a
+//! host counts together is one turn, with everything done since its agent's turn began. `told` then joins
 //! each agent's turns into steps as a page asks for them.
 
 mod pace;
@@ -15,7 +16,7 @@ use yardlog::session::usage::Counts;
 
 use crate::yard::home_json::strings;
 use crate::yard::session::event::{Event, Who};
-use pace::{Kept, Pace};
+use pace::{Kept, Pace, Span};
 
 pub use told::{Asked, Told};
 
@@ -117,18 +118,16 @@ impl Did {
     }
 }
 
-/// One model request, or a compaction, made for a task, with what its tools did.
+/// One model request, a group of them or a compaction, made for a task, with what its tools did.
 #[derive(Debug, Clone)]
 struct Turn {
     who: Who,
-    /// Since when its agent worked on it: the end of what it did before, or its turn's start.
-    from: Time,
-    /// When the request ended.
-    at: Time,
+    span: Span,
     /// When the last of the tools it called ended, or the request where it called none.
     until: Time,
     tokens: Counts,
-    compaction: bool,
+    /// How many model requests it is: none where a group's host does not say.
+    requests: Option<u64>,
     tools: Vec<String>,
     did: Did,
 }
@@ -187,7 +186,7 @@ impl Steps {
     fn started(&mut self, event: &Event) {
         let tool = event.posted["tool"].as_str().unwrap_or_default();
         let pace = self.paces.entry(event.who.clone()).or_default();
-        let given = pace.starts(tool, event.call(), Did::started(event));
+        let given = pace.starts((tool, event.call()), event.at, Did::started(event));
         self.add(given);
     }
 
@@ -210,15 +209,14 @@ impl Steps {
         let unlisted = event.posted.get("tools").is_none();
         let own = task.map(|task| (task.to_owned(), self.made_for(task).len()));
         let pace = self.paces.entry(event.who.clone()).or_default();
-        let (from, did) = pace.requested((event.at, own), &tools, unlisted);
+        let (span, did) = pace.requested((event.at, own), &tools, unlisted, event.is_group());
         let Some(task) = task else { return };
         self.turns.entry(task.to_owned()).or_default().push(Turn {
             who: event.who.clone(),
-            from,
-            at: event.at,
+            span,
             until: event.at,
             tokens: event.tokens().unwrap_or_else(Counts::unreported),
-            compaction: false,
+            requests: event.requests(),
             tools,
             did,
         });
@@ -232,11 +230,14 @@ impl Steps {
         };
         self.turns.entry(task.to_owned()).or_default().push(Turn {
             who: Who::Main,
-            from: event.at,
-            at: event.at,
+            span: Span {
+                from: event.at,
+                tools_from: event.at,
+                waited: 0,
+            },
             until: event.at,
             tokens,
-            compaction: true,
+            requests: Some(0),
             tools: Vec::new(),
             did: Did::default(),
         });

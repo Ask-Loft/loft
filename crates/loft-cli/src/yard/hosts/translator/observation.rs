@@ -4,6 +4,7 @@
 
 use std::path::Path;
 
+use serde_json::{Value, json};
 use yardlog::actor::identity::is_session_id;
 use yardlog::{Agent, Time};
 use yardlog_store::home::Home;
@@ -232,15 +233,36 @@ pub enum Moment<'a> {
     Compaction,
     ToolStart(Tool<'a>, Work),
     ToolEnd(Tool<'a>, Ended),
-    /// A model request ended, asking for the tools it names, where the host says, with the tokens the
-    /// host reported and what it says of how the request was served.
-    Request {
-        /// The id of its event, where the provider gives one, by which it counts once.
-        id: Option<&'a str>,
-        tools: Option<Vec<&'a str>>,
-        counters: Counters,
-        service: Service<'a>,
-    },
+    /// A model request ended, or a group of them that the host counts together.
+    Request(Requested<'a>),
+}
+
+/// A model request that ended, with the tokens the host reported.
+#[derive(Default)]
+pub struct Requested<'a> {
+    /// The id of its event, where the provider gives one, by which it counts once.
+    pub id: Option<&'a str>,
+    /// The tools it asked for, where the host says.
+    pub tools: Option<Vec<&'a str>>,
+    pub counters: Counters,
+    /// What the host says of the group, where it tells of several requests as one.
+    pub group: Option<Group>,
+    pub service: Service<'a>,
+}
+
+/// Several model requests that a host counts together, telling of none by itself.
+#[derive(Clone, Copy)]
+pub struct Group {
+    /// How many there were, where the host says.
+    pub calls: Option<u64>,
+}
+
+impl Group {
+    /// What the event of the group says of it.
+    pub(super) fn event(self) -> Value {
+        self.calls
+            .map_or_else(|| json!({}), |calls| json!({ "calls": calls }))
+    }
 }
 
 /// How a model request was served, each where the host says.

@@ -1,11 +1,13 @@
 //! What the provider keeps of a session of either client: beside what every provider keeps, where its
 //! main agent works, whose start said so and whether Yard Client waited then.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::yard::hosts::native::{Keeps, Kept};
+use super::usage::names_one;
+use crate::yard::hosts::native::{Keeps, Kept, Request};
 use crate::yard::hosts::translator::Scene;
 
 /// What the provider keeps of a session.
@@ -25,6 +27,9 @@ pub struct State {
     /// Whether Yard Client waited to be asked as the agent said where it works, and has served
     /// nothing of the session since.
     waits: bool,
+    /// Every turn before the latest: however old a prompt that is told of again is, it is known for one.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    past: BTreeSet<String>,
 }
 
 impl Keeps for State {
@@ -40,10 +45,23 @@ impl Keeps for State {
         self.foreground().is_none_or(|own| own == session)
     }
 
+    /// A prompt told of again, however late, begins no turn: not the latest one once more, which has
+    /// ended, nor one before it, which would end the turn under way and could count its usage again. Only
+    /// a placeholder may name another turn each time.
+    fn has_begun(&self, turn: &str) -> bool {
+        if names_one(turn) {
+            self.kept.latest() == Some(turn) || self.past.contains(turn)
+        } else {
+            self.kept.under_way() == Some(turn)
+        }
+    }
+
     fn heard(&mut self, scene: &Scene, begins: bool) {
         self.waits = false;
         if begins {
             self.works_in(Some(scene.dir()));
+            let before = self.kept.latest().filter(|turn| names_one(turn));
+            self.past.extend(before.map(str::to_owned));
         }
     }
 }
@@ -71,6 +89,22 @@ impl State {
     /// Whether Yard Client waited to be asked when it last heard of the session.
     pub const fn waits(&self) -> bool {
         self.waits
+    }
+
+    /// Whether `turn` is under way since a prompt that Yard Client served.
+    pub fn is_serving(&self, turn: Option<&str>) -> bool {
+        turn.is_some() && self.kept.under_way() == turn
+    }
+
+    /// Takes in the groups of requests that `turn` took, as it ends in `scene`: none of a turn that another
+    /// hook ended meanwhile.
+    pub fn take_usage(&mut self, scene: &Scene, turn: Option<&str>, took: &[Request]) {
+        if self.is_serving(turn) {
+            for group in took {
+                // Only a clock that does not read fails it, and that fails the turn's end after it too.
+                let _ = self.kept.requested(scene, group);
+            }
+        }
     }
 
     pub fn works_in(&mut self, dir: Option<&str>) {

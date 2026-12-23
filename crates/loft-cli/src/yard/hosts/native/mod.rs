@@ -9,6 +9,7 @@
 mod deadline;
 pub mod fields;
 pub mod report;
+mod request;
 pub mod session;
 mod state;
 #[cfg(test)]
@@ -25,7 +26,8 @@ use crate::yard::serve;
 
 pub use deadline::{left, within};
 pub use fields::{Fields, Result};
-pub use state::{Keeps, Kept, Request, request_id};
+pub use request::{MOST, Request, request_id};
+pub use state::{Keeps, Kept};
 
 /// Why a hook whose directory cannot be told is refused.
 pub const UNPLACED: &str = "the hook names no absolute working directory that exists";
@@ -45,7 +47,8 @@ const NAME: usize = 64;
 const JOIN_WITHIN: Duration = Duration::from_secs(3);
 
 /// The provider of `host`, which a person calls `name` and whose shell calls find their session in
-/// `session_variable`: its hooks tell of turns and tool calls ([`report::Event`]), and of nothing else.
+/// `session_variable`: its hooks tell of turns and tool calls ([`report::Event`]), and what else it keeps lets
+/// the provider tell of model requests ([`Request`]).
 pub const fn provider(
     host: &'static str,
     name: &'static str,
@@ -55,8 +58,14 @@ pub const fn provider(
         host,
         name,
         session_variable,
-        events: &["turn.start", "turn.end", "tool.start", "tool.end"],
-        usage: &[],
+        events: &[
+            "turn.start",
+            "turn.end",
+            "request",
+            "tool.start",
+            "tool.end",
+        ],
+        usage: &["input", "cacheRead", "cacheWrite", "output"],
         native_questions: false,
         native_plans: false,
         task_mirroring: false,
