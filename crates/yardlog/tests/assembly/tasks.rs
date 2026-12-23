@@ -104,7 +104,7 @@ fn an_active_task_with_no_assignee_stays_the_work_of_the_agent_that_made_it_acti
     // The main agent writes the subagent's task again as it takes up one of its own.
     let batch = [task("t1", "active"), task("t2", "active")];
     write_by(&mut log, &main_agent(), &batch, 6);
-    let works = |log: &YardLog, agent: &Agent| place(log, agent).unwrap().task;
+    let works = |log: &YardLog, agent: &Agent| place(log, agent, None).unwrap().task;
     let key = |log: &YardLog, id: &str| Some(log.find(&handle(id)).unwrap().key.to_string());
     assert_eq!(works(&log, &subagent()), key(&log, "t1"));
     assert_eq!(works(&log, &main_agent()), key(&log, "t2"));
@@ -130,6 +130,27 @@ fn a_task_assigned_to_a_subagent_is_the_subagent_s_to_work() {
         "host": who.host, "session": who.session, "agent": sub.id, "agentType": sub.kind
     });
     write(&mut log, &json!([delegated]), &context(&main_agent(), 6));
+}
+
+#[test]
+fn a_request_lies_in_the_task_it_names_though_done_and_in_its_agent_s_active_one_where_it_names_none()
+ {
+    let mut log = started();
+    let assigned = |id: &str, state: &str| {
+        let who = subagent();
+        let sub = who.subagent.unwrap();
+        let mut task = task(id, state);
+        task["assignee"] = json!({
+            "host": who.host, "session": who.session, "agent": sub.id, "agentType": sub.kind
+        });
+        task
+    };
+    let batch = json!([assigned("read", "done"), assigned("next", "active")]);
+    write(&mut log, &batch, &context(&main_agent(), 5));
+    let lies = |named: Option<&str>| place(&log, &subagent(), named).unwrap().task;
+    let key = |id: &str| Some(log.find(&handle(id)).unwrap().key.to_string());
+    assert_eq!(lies(Some("read")), key("read"));
+    assert_eq!(lies(None), key("next"));
 }
 
 /// Changes the plan's task `work` by `patch`, with the facts a write to the Assembly is given.

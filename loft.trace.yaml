@@ -36929,7 +36929,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/tasks.rs"
         name: "an_active_task_with_no_assignee_stays_the_work_of_the_agent_that_made_it_active"
-        body: 9a7b3d8bbd3b947ecb6295464c36ab24c98a3ff69e6bd79b0c8985905e904b83
+        body: a4d5f904d29308470aa5ec35fbf29a8c3bb03ae4f898d5752cfc3d0c1c080df3
   - node: 01a23be9-04b6-7011-83c3-f7df0d91426b
     reviewed: aabcdc2f88656e7b6562fce8c338f49bea75093715649b314387456fe3b39446
     tests:
@@ -37342,11 +37342,20 @@ links:
         name: "a_totals_file_read_back_is_written_as_the_same_text"
         body: f71757b79b6bed75c11a7e30615758b5177506bd8f7c292dc7848acfa51b571e
   - node: 01a23be9-04b6-7011-83c3-f78b69cf6174
-    reviewed: fa62355ed5af29cd17b4037abb6e99f7f89537812526d29c60ea35948d1cf890
+    reviewed: 476adadbf49eeed2e17238ae8b0a031b10f22b0be0f6aa97d8b69ec83e67dcde
     tests:
       - file: "crates/loft-cli/tests/yard/serve/costs/placed.rs"
         name: "a_request_counts_toward_the_task_its_agent_has_active_and_one_made_with_none_under_no_task"
         body: e37f9a45e95bc1986849a249342e89f8cb7794f3b4eb43f33ea68e8abfc85c2f
+  - node: 01a2a441-4935-7002-aaa0-9391bb504966
+    reviewed: 1fd2a4d42c17a05672c92c960036ba559f59b1d1e7923048b224a15c3e745988
+    tests:
+      - file: "crates/yardlog/tests/assembly/tasks.rs"
+        name: "a_request_lies_in_the_task_it_names_though_done_and_in_its_agent_s_active_one_where_it_names_none"
+        body: 28e2dd72055b1e35356ca0e59fb86934335e2405a121e9dc51a445be1f063b47
+      - file: "crates/loft-cli/tests/yard/serve/costs/placed.rs"
+        name: "a_request_that_names_a_done_task_of_its_agent_counts_toward_it_and_another_agent_s_toward_none"
+        body: 9c61e5021b49cccba78307e4d924efe9c37a39ae8466e7819955b5b132b92842
   - node: 01a23be9-04b6-7011-83c3-f78c662c3105
     reviewed: 72a523e3568cc2c66b4c8299e4d1d526b1754d1f737cc35595a1089d79d04690
     tests:
@@ -56148,6 +56157,12 @@ links:
       - file: "crates/loft-cli/tests/yard/outside_runs/counting.rs"
         name: "a_run_counts_toward_its_tasks_stage_as_its_sessions_main_agent_by_model"
         body: 16b06fa8a76e7dd193db52910ec19019b122f8b7b1ba621d70ac93619ffe7b28
+  - node: 01a2a441-4935-7002-aaa0-9396b3761045
+    reviewed: 3de9ecd95c7ce1c5b6d167fb60009608685d3bf8a2a1481ae7bfad42ac2e8cd2
+    tests:
+      - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
+        name: "a_review_of_an_assembly_s_build_counts_toward_its_own_task_though_done_with_or_without_a_page_server"
+        body: 82f56e3bf593945f2b5fdbc7bfb57021473f254f33496e476bd39e0b59e56ecc
   - node: 01a23c06-5aae-7458-92c1-3bf6318b705c
     reviewed: b5270eb17ba0da6f04b9aedd9d688b053877aed837ce3e7554900fef23e71aa7
     tests:
