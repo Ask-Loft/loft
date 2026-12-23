@@ -207,16 +207,26 @@ fn in_own_worktree(home: &Home, agent: &Agent, dir: &Path) -> Result<bool, Failu
 
 /// Whether two directories lie in two worktrees; not where either lies in none that can be told.
 pub fn are_apart(one: &Path, other: &Path) -> bool {
+    share_worktree(one, other) == Some(false)
+}
+
+/// Whether two directories are one or lie in one worktree; not where either lies in none that can
+/// be told.
+pub fn are_together(one: &Path, other: &Path) -> bool {
+    share_worktree(one, other) == Some(true)
+}
+
+/// Whether two directories lie in one worktree: none where either lies in none that can be told,
+/// unless they are one, which lies in one worktree whatever git would say.
+fn share_worktree(one: &Path, other: &Path) -> Option<bool> {
     let top = |dir: &Path| {
         let dir = dir.canonicalize().unwrap_or_else(|_| dir.to_owned());
         YardGit::default().locate(&dir).ok().map(|(top, ..)| top)
     };
-    // One directory lies in one worktree, whatever git would say.
-    one != other
-        && match (top(one), top(other)) {
-            (Some(one), Some(other)) => one != other,
-            _ => false,
-        }
+    if one == other {
+        return Some(true);
+    }
+    Some(top(one)? == top(other)?)
 }
 
 /// Where the work of `agent`, in `dir`, may lead it: the worktrees its session wrote in, and those

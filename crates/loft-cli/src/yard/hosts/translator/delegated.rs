@@ -24,13 +24,14 @@ impl Scene {
             return (acts, false);
         };
         // A link that cannot be kept leaves the session as it was.
+        let real = self.real_dir();
         let linked = Home::from_env().zip(now().ok()).is_some_and(|(home, at)| {
-            let near = |from: &Path| !working_tree::are_apart(Path::new(self.dir()), from);
+            let near = |from: &Path| working_tree::are_together(Path::new(&real), from);
             let takes = match &acts {
                 Acts::On(_) => Takes::Any,
                 Acts::Waits(_) => Takes::Launch,
-                // Only its launcher's work can have such a session served, and it is followed in
-                // the worktree of the launch alone.
+                // Only its launcher's work can have such a session served, and only where the
+                // launch was made: in one worktree with it, or in the same directory.
                 Acts::Off => Takes::LaunchFrom(&near),
             };
             let linked = delegates::link(&home, &self.main(), (prompt, at), (takes, prompted));

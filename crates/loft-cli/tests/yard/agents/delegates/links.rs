@@ -1,6 +1,7 @@
 //! The session of a T3 delegate, linked by its first prompt to the agent that launched it.
 
 use serde_json::{Value, json};
+use software_plant::GitScenario;
 
 use super::{HOSTS, Host, TASK, delegates, launches, link, linked, sent};
 use crate::common::Scratch;
@@ -215,5 +216,34 @@ fn a_child_in_a_worktree_that_uses_no_loft_is_linked_wherever_in_it_its_launcher
     yard.git = yard.git.below("docs/");
     hears(&yard, prompt, "docs");
     let linked = link(&yard, Host::Claude, "child");
+    assert_eq!(linked["launcher"], Host::Claude.main("s1"));
+}
+
+#[test]
+fn a_child_in_no_git_worktree_is_linked_from_the_directory_its_launcher_was_in_alone() {
+    let mut yard = Yard::new();
+    let there = Scratch::empty();
+    let own = there.0.canonicalize().unwrap();
+    for name in ["scratch", "other"] {
+        std::fs::create_dir(own.join(name)).unwrap();
+    }
+    yard.write("s1", ASK, &[]);
+    stopped(&yard);
+    let mut launch = Host::Claude.launches(&yard, "s1", "call-1", TASK);
+    launch["cwd"] = json!(own.join("scratch"));
+    Host::Claude.hears(&yard, &launch);
+    assert_eq!(launches(&yard)[0]["dir"], json!(own.join("scratch")));
+    // git now places neither the launch nor the child in a worktree.
+    yard.git = GitScenario::outside_repository();
+    let hears = |host: Host, name: &str| {
+        let mut prompt = host.prompts(&yard, "child", "t1", &sent(TASK));
+        prompt["cwd"] = json!(own.join(name));
+        host.hears(&yard, &prompt);
+        link(&yard, host, "child")
+    };
+    for host in [Host::Claude, Host::Codex] {
+        assert_eq!(hears(host, "other"), json!(null), "{host:?}");
+    }
+    let linked = hears(Host::Codex, "scratch");
     assert_eq!(linked["launcher"], Host::Claude.main("s1"));
 }

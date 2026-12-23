@@ -40299,6 +40299,15 @@ links:
       - file: "crates/loft-cli/tests/yard/agents/delegates/links.rs"
         name: "a_child_in_any_host_is_linked_to_its_launcher_in_any_host"
         body: 4b8311ac4c472c85701d73aa174d9076c036222a83653c85975da5b68896d0d2
+  - node: 01a2a35e-e8f9-7011-a6be-e4122759fe25
+    reviewed: b40267f87bcfe1d533275eec412504bce74d919809c96b87316561ef010718b1
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/delegates/links.rs"
+        name: "a_child_in_no_git_worktree_is_linked_from_the_directory_its_launcher_was_in_alone"
+        body: b09ce81c08221b4305344f9de65ef56c65db87399bfd9a115b49c6c99f833a2a
+      - file: "crates/loft-cli/tests/yard/agents/delegates/links.rs"
+        name: "a_child_in_a_worktree_that_uses_no_loft_is_linked_wherever_in_it_its_launcher_was"
+        body: 1ffdac668399ef5c798167001b86b2fd4f5651233cc054f996f67340ad9855dd
   - node: 01a2a096-72bc-753d-aa7f-e1da5b9c2e49
     reviewed: eba36489ccd41622ff3348b8e2585fe91b788545b27d3a9e7446ceaaf9ab4473
     tests:
