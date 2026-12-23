@@ -319,11 +319,31 @@ test('an earlier version the agent withdrew before the person decided it says so
   assert.match(words(), /: not decided$/);
 });
 
+/** The words of `part` as a reader hears them, each run of spaces as one. @param {Element} part */
+const heard = (part) => part.textContent.replace(/\s+/g, ' ').trim();
+
+test('how a cycle started and ended is told by icons, each giving its words while pointed at and to a reader', () => {
+  const made = delivered();
+  /** @param {string} station @param {string} cycle */
+  const marks = (station, cycle) =>
+    [...view(made, station, cycle).shown.querySelectorAll('.cycle-facts > .cycle-event')].map((event) => [...event.querySelectorAll('.cycle-mark')].map((mark) => {
+      assert.equal(mark.querySelector('.sr-only').textContent.trim(), mark.title);
+      return [mark.querySelector('.icon').getAttribute('class').split('--')[1], mark.title];
+    }));
+  const [from, to] = [[['returned', 'Sent back from'], ['start', 'Started']], [['returned', 'Sent back to'], ['shipped', 'Ended']]];
+  assert.deepEqual(marks('specify', 'c2'), [[['gate', 'Passed the gate'], ['shipped', 'Ended']]]);
+  assert.deepEqual(marks('build', 'c3'), [to]);
+  assert.deepEqual(marks('build', 'c7')[0], from);
+  assert.deepEqual(marks('build', 'c5').at(-1), [['next', 'Went on to'], ['shipped', 'Ended']]);
+  assert.equal(view(made, 'build', 'c5').shown.querySelector('.cycle-facts > .cycle-event:last-child > strong').textContent, 'QA');
+});
+
 test('a cycle that ended by a gate names the gate, who passed it and when', () => {
   const made = delivered();
   const head = view(made, 'specify', 'c2').shown.querySelector('.cycle-head');
-  assert.match(head.querySelector('.cycle-facts').textContent, /Ended as spec-approved passed by Ada Reader, /);
-  assert.equal(head.querySelector('.cycle-facts .gate-id').textContent, 'spec-approved');
+  const facts = head.querySelector('.cycle-facts');
+  assert.match(heard(facts), /^Passed the gate spec approved by Ada Reader, Ended /);
+  assert.equal(facts.querySelector('strong').textContent, 'spec approved');
   assert.equal(head.querySelector('.cycle-facts time').getAttribute('datetime'), T('11:00'));
 });
 
@@ -406,7 +426,7 @@ test("picking the tokens in the Assembly's head opens its costs at no cycle", ()
 test('a cycle that ended by a return names the station it went to, who sent it back and why', () => {
   const made = delivered();
   const facts = view(made, 'build', 'c3').shown.querySelector('.cycle-facts');
-  assert.match(facts.textContent, /Sent back to Specify by Ada Reader, .*: The spec misses the import\.\.$/);
+  assert.match(heard(facts), /^Sent back to Specify by Ada Reader, Ended .* ?The spec misses the import\.$/);
   assert.equal(facts.querySelector('strong').textContent, 'Specify');
 });
 
@@ -416,7 +436,7 @@ test("a cycle that a return started names the station it was sent back from and 
   kept.begin(made.log);
   const shown = view(made, 'build', 'c7').shown;
   root().replaceChildren(shown);
-  assert.match(shown.querySelector('.cycle-facts').textContent, /^Sent back from QA by Ada Reader, /);
+  assert.match(heard(shown.querySelector('.cycle-facts')), /^Sent back from QA by Ada Reader, Started /);
   const fold = returnFold(shown);
   assert.equal(fold?.open, true);
   assert.equal(fold.querySelector(':scope > summary').textContent, 'Prompt for the stage');
@@ -428,17 +448,18 @@ test("a cycle that a return started names the station it was sent back from and 
   assert.equal(returnFold(view(made, 'specify', 'c4').shown)?.querySelector('.return-reason').textContent, 'The spec misses the import.');
   const opened = view(made, 'specify', 'c2').shown;
   assert.equal(returnFold(opened), null, 'a cycle its gate started shows no return');
-  assert.match(opened.querySelector('.cycle-facts').textContent, /^Ended as /);
+  assert.match(heard(opened.querySelector('.cycle-facts')), /^Passed the gate /);
 });
 
 test('each pause of a cycle shows who or what paused it, when and why, and when it resumed, in which session, on which host and model', () => {
   const made = delivered();
   const pause = view(made, 'build', 'c5').shown.querySelector('.cycle-pauses li');
-  assert.match(pause.textContent, /^Paused by Ada Reader, .*: Lunch\.; resumed .* in session s2resume, Claude Code, claude-opus-5-5$/);
+  assert.match(heard(pause), /^Paused by Ada Reader, .*Lunch\. ?Resumed .* ?in session s2resume, Claude Code, claude-opus-5-5$/);
+  assert.deepEqual([...pause.querySelectorAll('.icon')].map((mark) => mark.getAttribute('class').split('--')[1]), ['pause', 'person', 'start']);
   assert.deepEqual([...pause.querySelectorAll('time')].map((time) => time.getAttribute('datetime')), [T('12:10'), T('12:15')]);
   made.assembly.pauses[0].cause = 'interruption';
   delete made.assembly.pauses[0].resumed;
-  assert.match(view(made, 'build', 'c5').shown.querySelector('.cycle-pauses li').textContent, /^Paused by an interruption, .*; not resumed yet$/);
+  assert.match(heard(view(made, 'build', 'c5').shown.querySelector('.cycle-pauses li')), /^Paused by an interruption, .* ?not resumed yet$/);
 });
 
 test('each commit of a cycle shows its hash, subject, author, time and the lines it added and removed', () => {

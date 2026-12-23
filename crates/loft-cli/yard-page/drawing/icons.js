@@ -8,7 +8,8 @@ import { svg } from '../dom.js';
  * dashed circle of what no task builds yet, two bars of a pause, a start in a circle, a ship as a
  * check in a circle, a clock, the hash of the tokens, the arc of a spinner, the arc on its ring of
  * work under way, a star of what is new, two arrows of what was replaced, a chevron of what opens
- * beneath it, the flag of a decision's outcome, the waves of what it affects, the
+ * beneath it, an arrow that turns back to an earlier station, an arrow on to the next, the diamond
+ * of a gate, a commit as a ring on a line, the flag of a decision's outcome, the waves of what it affects, the
  * lines of a description, the plus over a minus of what changed and a cross.
  */
 const ICONS = {
@@ -31,6 +32,10 @@ const ICONS = {
   new: ['M8 2l1.65 4.35L14 8l-4.35 1.65L8 14l-1.65-4.35L2 8l4.35-1.65z'],
   replaced: ['M3 5.5h9.5M10 3l2.5 2.5L10 8', 'M13 10.5H3.5M6 8l-2.5 2.5L6 13'],
   chevron: ['M3.5 6l4.5 4.5L12.5 6'],
+  returned: ['M6.25 3.5L3 6.75L6.25 10', 'M3 6.75h6.75a3 3 0 0 1 0 6H7.5'],
+  next: ['M3 8h10', 'M9.25 4.25L13 8l-3.75 3.75'],
+  gate: ['M8 3L13 8L8 13L3 8z'],
+  commit: ['M8 5.25a2.75 2.75 0 1 0 0 5.5a2.75 2.75 0 1 0 0-5.5z', 'M1.5 8h3.75M10.75 8h3.75'],
   outcome: ['M4 14V2.75h8.5l-2.25 3.1 2.25 3.1H4'],
   affects: ['M8 7a1 1 0 1 0 0 2a1 1 0 1 0 0-2z', 'M5.2 5.2a4 4 0 0 0 0 5.6M10.8 5.2a4 4 0 0 1 0 5.6', 'M3.1 3.1a6.9 6.9 0 0 0 0 9.8M12.9 3.1a6.9 6.9 0 0 1 0 9.8'],
   description: ['M3 4.5h10', 'M3 8h10', 'M3 11.5h6'],

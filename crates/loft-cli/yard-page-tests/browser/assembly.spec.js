@@ -76,7 +76,7 @@ test('the intent stands agreed above the record with its rejected version, and t
 
 test("a station's record says how its cycle ended, and the cycle's tokens open the costs at that cycle, marked in view through a reload", async ({ page }) => {
   await page.goto(at('order'));
-  await expect(page.locator('.cycle-head .cycle-facts')).toContainText('Ended as intent-agreed passed by ');
+  await expect(page.locator('.cycle-head .cycle-facts')).toContainText(/Passed the gate\s+intent agreed by /);
   const tokens = page.locator('.cycle-tokens');
   await expect(tokens.locator('.figure')).toHaveText('4');
   await tokens.hover();

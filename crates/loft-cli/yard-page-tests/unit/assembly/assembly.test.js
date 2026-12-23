@@ -313,7 +313,7 @@ test('a cycle picked is shown with how it ended, and a station not reached says 
     [...earlier.querySelectorAll('.cycle-pick')].map((cycle) => cycle.getAttribute('aria-pressed')),
     ['true', 'false'],
   );
-  assert.match(earlier.querySelector('.cycle-facts').textContent, /Ended as spec-approved passed by Ada Reader/);
+  assert.match(earlier.querySelector('.cycle-facts').textContent, /Passed the gate\s+spec approved by Ada Reader/);
   const qa = assemblyView(logOf(assembly), assembly, context({ station: 'qa' })).querySelector('.station-record');
   assert.equal(qa.querySelector('.unreached').textContent, 'Not reached yet.');
 });

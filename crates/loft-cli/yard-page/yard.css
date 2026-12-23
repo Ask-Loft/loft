@@ -582,7 +582,18 @@ button { font: inherit; }
 .cycle-pick { padding: 4px 10px; border: 1px solid var(--rail); background: var(--canvas); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
 .cycle-pick:hover { background: var(--mist); }
 .cycle-pick[aria-pressed="true"] { border-color: var(--signal); color: var(--signal); font-weight: 600; }
-.cycle-facts { font-size: 13px; color: var(--body); }
+/* What happened to a cycle, each on its own: an icon of what it was, the station or gate it names,
+   the badge of who did it, and the time after its icon. */
+:is(.cycle-facts, .cycle-pauses > li) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 28px; font-size: 13px; color: var(--body); }
+.cycle-event { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.cycle-event strong { color: var(--ink); font-weight: 600; }
+.cycle-event time { font-variant-numeric: tabular-nums; }
+.cycle-event .actor { margin-right: 4px; }
+.cycle-mark { display: inline-flex; color: var(--muted); }
+.cycle-mark:is(.cycle-mark--start, .cycle-mark--shipped) { margin-right: -3px; }
+.cycle-mark--returned { color: var(--wait); }
+.cycle-mark--gate { color: var(--ink); }
+.cycle-mark--gate .icon { fill: currentColor; }
 .unreached { color: var(--muted); }
 .banners { display: grid; gap: 8px; }
 .banner { padding: 10px 14px; border-left: 3px solid var(--rail); background: var(--surface-2); max-width: 75ch; font-size: 14px; }
@@ -960,7 +971,8 @@ textarea:focus { border-color: var(--signal); }
 /* The head of a cycle: how it started and ended, its figures, pauses, commits and tokens. */
 .cycle-head { display: grid; gap: 8px; min-width: 0; }
 .cycle-head p { margin: 0; }
-.cycle-pauses { margin: 0; padding-left: 18px; font-size: 13px; color: var(--wait); }
+.cycle-pauses { list-style: none; display: grid; gap: 6px; margin: 0; padding: 0; }
+.cycle-pauses .cycle-mark--pause { color: var(--wait); }
 .cycle-commits > summary { cursor: pointer; font-size: 13px; color: var(--signal); }
 .cycle-return > summary { font-size: 13px; font-weight: 600; color: var(--ink); }
 .cycle-return .return-reason, .return-issue { padding: 10px 14px; border-left: 3px solid var(--wait); background: var(--surface-2); font-size: 14px; overflow-wrap: anywhere; }
