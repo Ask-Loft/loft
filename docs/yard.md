@@ -692,9 +692,10 @@ To link the two, Yard keeps a digest of the task on your machine as the launcher
 its words, and matches it with the first prompt of the child. It forgets a launch that no child took up
 after 24 hours.
 
-Where `loft.yard` is `request`, Yard keeps nothing of a session that waits, so it can't tell the
-session's first prompt from a later one. A later prompt that repeats the exact task of a launch no
-child has taken up yet, such as `/review`, is taken for the child's.
+Yard keeps no prompts of a session that waits, where `loft.yard` is `request`, or of one in a
+repository that doesn't use Loft, so it can't tell such a session's first prompt from a later one. A
+later prompt that repeats the exact task of a launch no child has taken up yet, such as `/review`, is
+taken for the child's.
 
 ## Where Yard Log lives
 

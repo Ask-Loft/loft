@@ -40309,7 +40309,7 @@ links:
         name: "a_prompt_with_no_sender_line_links_only_by_a_task_that_opens_with_a_command"
         body: da598e3be36db7093f0aaa713a8fbdc60cbd81af9b5bebd83a49fb3312fdf21a
   - node: 01a2a096-72bc-753d-aa7f-e1db893eda72
-    reviewed: 9f0038207806e74589687b34c9049cd1c5acd697c9d4524c51cb00c8d25c1b7c
+    reviewed: 776eccc6520316d92c9e89d75004b6b8b8a308d9bef5404b2c425f32eae0a412
     tests:
       - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
         name: "a_later_prompt_links_nothing_and_leaves_a_link_as_it_is"
@@ -40351,7 +40351,7 @@ links:
         name: "a_later_prompt_with_a_sender_line_leaves_a_session_a_person_opened_as_it_was"
         body: 8a2d2f404958cb37db3a17971afa592eca2ea74e0800660961959031bfcb60b5
   - node: 01a2a09d-95db-7348-8ff0-c8e92e5008a4
-    reviewed: 683c3f605debe8e3bfefc66558eaf13dbec92ea4958eceb55e7800ef0504bba5
+    reviewed: 4c821f8a4e862a0375562ed55f502f9ddd7e5f2af66ff44c359d908b016294ca
     tests:
       - file: "crates/loft-cli/tests/yard/agents/delegates/links.rs"
         name: "a_waiting_session_with_a_sender_line_and_no_launch_is_written_of_nowhere"
