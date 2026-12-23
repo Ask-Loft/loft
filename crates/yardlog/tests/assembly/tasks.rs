@@ -18,6 +18,17 @@ fn task(id: &str, state: &str) -> Value {
     json!({"id": id, "kind": "task", "stage": "order", "title": id, "state": state})
 }
 
+/// [`task`], assigned to the subagent.
+fn assigned(id: &str, state: &str) -> Value {
+    let who = subagent();
+    let sub = who.subagent.unwrap();
+    let mut task = task(id, state);
+    task["assignee"] = json!({
+        "host": who.host, "session": who.session, "agent": sub.id, "agentType": sub.kind
+    });
+    task
+}
+
 #[test]
 fn an_agent_making_a_second_task_active_is_refused_naming_its_active_task() {
     let mut log = started();
@@ -123,28 +134,14 @@ fn a_task_assigned_to_a_subagent_is_the_subagent_s_to_work() {
         &json!([task("t1", "active")]),
         &context(&main_agent(), 5),
     );
-    let who = subagent();
-    let sub = who.subagent.clone().unwrap();
-    let mut delegated = task("t2", "active");
-    delegated["assignee"] = json!({
-        "host": who.host, "session": who.session, "agent": sub.id, "agentType": sub.kind
-    });
-    write(&mut log, &json!([delegated]), &context(&main_agent(), 6));
+    let delegated = json!([assigned("t2", "active")]);
+    write(&mut log, &delegated, &context(&main_agent(), 6));
 }
 
 #[test]
 fn a_request_lies_in_the_task_it_names_though_done_and_in_its_agent_s_active_one_where_it_names_none()
  {
     let mut log = started();
-    let assigned = |id: &str, state: &str| {
-        let who = subagent();
-        let sub = who.subagent.unwrap();
-        let mut task = task(id, state);
-        task["assignee"] = json!({
-            "host": who.host, "session": who.session, "agent": sub.id, "agentType": sub.kind
-        });
-        task
-    };
     let batch = json!([assigned("read", "done"), assigned("next", "active")]);
     write(&mut log, &batch, &context(&main_agent(), 5));
     let lies = |named: Option<&str>| place(&log, &subagent(), named).unwrap().task;

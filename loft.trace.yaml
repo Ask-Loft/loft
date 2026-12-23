@@ -36902,7 +36902,7 @@ links:
         body: 765893afc3d8e98275fc36022795105c07e43552fddc90ae098872530390d725
       - file: "crates/yardlog/tests/assembly/tasks.rs"
         name: "a_task_assigned_to_a_subagent_is_the_subagent_s_to_work"
-        body: 40bcc3b85f7d90548add2f5e2c8f3138401e0299ac6c129e13d810f8e1f75ee0
+        body: 8bebab9ea593bd9e4c83a0f93ba2e7e9f59d6105b726b39a5546a335de1c0a94
       - file: "crates/loft-cli/tests/yard/assembly/records/mod.rs"
         name: "a_subagent_s_active_task_does_not_hold_back_its_main_agent"
         body: 74a679aad8cf9461eb4399b06a99ff3ef80df207b24ba964db4aa96c564e300c
@@ -37352,7 +37352,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/tasks.rs"
         name: "a_request_lies_in_the_task_it_names_though_done_and_in_its_agent_s_active_one_where_it_names_none"
-        body: 28e2dd72055b1e35356ca0e59fb86934335e2405a121e9dc51a445be1f063b47
+        body: af38588a9d15f060202ba3d0fce79ac73d8b30011a31748924f7ad49103d3c92
       - file: "crates/loft-cli/tests/yard/serve/costs/placed.rs"
         name: "a_request_that_names_a_done_task_of_its_agent_counts_toward_it_and_another_agent_s_toward_none"
         body: 9c61e5021b49cccba78307e4d924efe9c37a39ae8466e7819955b5b132b92842
@@ -56168,7 +56168,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
         name: "a_review_of_an_assembly_s_build_counts_toward_its_own_task_though_done_with_or_without_a_page_server"
-        body: 82f56e3bf593945f2b5fdbc7bfb57021473f254f33496e476bd39e0b59e56ecc
+        body: 3e41200e2067280f7d8ff8a154198703cd3517bcbc33f0199840095ad06bbafb
   - node: 01a23c06-5aae-7458-92c1-3bf6318b705c
     reviewed: b5270eb17ba0da6f04b9aedd9d688b053877aed837ce3e7554900fef23e71aa7
     tests:

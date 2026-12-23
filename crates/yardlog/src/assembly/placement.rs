@@ -25,19 +25,11 @@ pub fn place(log: &YardLog, agent: &Agent, named: Option<&str>) -> Option<Placed
     Some(Placed {
         cycle: cycle.key.to_string(),
         task: match named {
-            Some(id) => named_task(log, agent, id),
+            Some(id) => stages::named(log, agent, id).map(|(_, block, _)| block.key.to_string()),
             None => active_task(log, agent),
         },
         round: gate.and_then(|gate| open_round(log, gate)),
     })
-}
-
-/// The key of the task `id`, where it is assigned to `agent`, in whatever state it is: a run
-/// recorded once it has ended is told of after its task is done.
-fn named_task(log: &YardLog, agent: &Agent, id: &str) -> Option<String> {
-    let (_, block, _) =
-        stages::assigned_to(log, agent).find(|(_, block, _)| block.id.as_str() == id)?;
-    Some(block.key.to_string())
 }
 
 /// The key of the active task `agent` works.
