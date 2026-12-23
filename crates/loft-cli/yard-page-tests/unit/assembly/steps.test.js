@@ -83,11 +83,12 @@ test('a count the host did not report of a step reads as not reported', () => {
   assert.equal(shownSteps(made).querySelector('tbody tr').cells[6].textContent, 'Not reported');
 });
 
-test('a task whose steps another machine keeps shows none, and says nothing of them', () => {
+test('a task whose steps another machine keeps shows its token counts and no steps, and says nothing of them', () => {
   const made = storing();
   made.log.taskSteps = [];
   const row = view(made, 'build', 'c5').shown.querySelector(`#block-${made.blocks.store.id}`);
   assert.ok(!row.querySelector('.task-steps'));
+  assert.match(row.querySelector('.task-tokens').textContent, /1\.2k input/);
   assert.doesNotMatch(row.textContent, /machine/);
   prefs.set('view', 'tokens');
   const costs = view(made).shown.querySelector('#costs');

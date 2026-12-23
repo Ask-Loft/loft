@@ -46134,6 +46134,15 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/steps.test.js"
         name: "the Assembly's costs show the same steps beneath the task's sum, folded"
         body: 2d25304ddd2d7cc22edef96a45077d62a36971d205c3bb18d6ebf4d81b43b5b9
+  - node: 01a2a3c5-1128-74aa-bb31-160a3df47a6c
+    reviewed: de786b82443c2d84cb4ee970c720260074653a0db6feb7f5af8dabbb5812172d
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/costs/steps.rs"
+        name: "a_task_whose_session_s_event_log_is_not_on_the_machine_has_counts_and_no_steps"
+        body: 9c333e3d0d355f2885c2d47082979762a15e7fdf6ce6424d402c27cc6fd192b0
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/steps.test.js"
+        name: "a task whose steps another machine keeps shows its token counts and no steps, and says nothing of them"
+        body: 7784d334b5f7a43b41e518c0581dcacf5362c074cfaca00125a3a0233c89c23b
   - node: 01a27844-0bbd-71d0-ac13-34bd90bc79ff
     reviewed: dbbe356c8bac2ca8767ac93786db241108a456162810a7ff13f004473047d0b9
     tests:
