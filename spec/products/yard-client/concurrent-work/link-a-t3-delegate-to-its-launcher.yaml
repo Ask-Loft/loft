@@ -62,14 +62,14 @@ requirements:
       when: "a session's first prompt from an agent holds the task of a kept launch"
       system: "the Yard adapter"
       shall: "link the session's main agent, as a T3 delegate, to the launcher of that launch."
-    body: "Yard Client keeps no record of the prompts of a session in which it waits, or of one in a working tree that does not use Loft, so there it cannot tell the first prompt from a later one. In such a session a later prompt that holds the task of a kept launch links the session as its first prompt would."
+    body: "Yard Client keeps no record of the prompts of a session in which it waits, or of one in a working tree that does not use Loft, so there it cannot tell the first prompt from a later one. In such a session a later prompt that holds the task of a kept launch links the session as its first prompt would. In a working tree that does not use Loft, Yard Client also keeps nothing of the start of a session in the Agents Window of Grok Build, whose prompts do not say which agent they are for, so such a session is not linked there."
     criteria:
       - key: 01a2a096-72bc-753d-aa7f-e1d3c81ceb52
         name: "A Claude Code session is linked."
       - key: 01a2a096-72bc-753d-aa7f-e1d48a7c3744
         name: "A Codex session is linked."
       - key: 01a2a096-72bc-753d-aa7f-e1d5ea1e3ce5
-        name: "A Grok Build session is linked."
+        name: "A Grok Build session is linked, unless it runs in the Agents Window in a working tree that does not use Loft."
       - key: 01a2a096-72bc-753d-aa7f-e1d6c65862e4
         name: "The task is matched though T3 Code's sender line, its role line and its orchestration instructions stand around it."
       - key: 01a2a096-72bc-753d-aa7f-e1d756734154
