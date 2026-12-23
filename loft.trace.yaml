@@ -44785,11 +44785,11 @@ links:
         name: "how a cycle started and ended is told by icons, each giving its words while pointed at and to a reader"
         body: 6d5892876a66438b419b44a61e80a7950ab1fbaf78444922caefe22b87b4b76c
   - node: 01a2a3c5-1128-74aa-bb31-16080b77babe
-    reviewed: c2b4e7927e796c77f0c5d2d0dc8453ef6ff41c7ebcff19ff98cce1bb797819b9
+    reviewed: 418acb9e84486fe96bb2d46f5294158ddd058bef35d571b071a06793d9cf02ba
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
-        name: "a cycle that ended by the next station, the drop or the merge names who ended it"
-        body: 81b787d52cc28d529c214a38715e51018521771a414ee67df6fa3511e07a834a
+        name: "a cycle that ended by the next station or the drop names who ended it, and one that ended with the merge names nobody"
+        body: 714e3c79fa147218b80fe007ec9f880398549f4451c4b8f518d6e1adcfd441a4
   - node: 01a2a341-cc03-76c6-bf25-27af87efa553
     reviewed: 480d79cc7bf51a0e2acd14add8df2264b1e0ac7e0d9d64f2da0d93a3e5637808
     tests:

@@ -1199,13 +1199,14 @@ test("a dropped Assembly's Ship record shows whether its pull request was closed
   assert.equal(dropped([], false), 'Dropped with no pull request.');
 });
 
-test('a cycle that ended by the next station, the drop or the merge names who ended it', () => {
-  for (const [how, words] of [['stage', 'Went on to QA'], ['dropped', 'Ended with the drop'], ['merged', 'Ended with the merge']]) {
+test('a cycle that ended by the next station or the drop names who ended it, and one that ended with the merge names nobody', () => {
+  for (const [how, words, by] of [['stage', 'Went on to QA', 'Bea Binder'], ['dropped', 'Ended with the drop', 'Bea Binder'], ['merged', 'Ended with the merge', undefined]]) {
     const made = delivered();
     const cycle = made.assembly.cycles.find(({ key }) => key === 'c5');
     cycle.end = { how, act: { at: T('15:00'), by: { name: 'Bea Binder' } } };
     const event = [...view(made, 'build', 'c5').shown.querySelectorAll('.cycle-event')].find((each) => heard(each).startsWith(words));
-    assert.equal(event?.querySelector('.actor--person .who')?.textContent, 'Bea Binder', words);
+    assert.ok(event, words);
+    assert.equal(event.querySelector('.actor .who')?.textContent, by, words);
   }
 });
 

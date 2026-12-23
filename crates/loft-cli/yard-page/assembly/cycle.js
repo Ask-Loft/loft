@@ -126,7 +126,7 @@ function returnReason(log, cycle, back) {
 /**
  * How the cycle, which has ended, ended: the gate that ended it and who passed it, the return that
  * sent the Assembly back, with its reason, the next station, the drop or the merge, each with who
- * ended it.
+ * ended it but the merge, whose act is that of the agent that learned of it from the forge.
  * @param {any} cycle
  * @param {any} assembly
  * @param {Map<string, string>} titles
@@ -150,7 +150,7 @@ function ending(cycle, assembly, titles) {
     case 'dropped':
       return event(mark('cross', 'Ended with'), h('strong', {}, 'the drop'), doneBy(end.act.by), at);
     default:
-      return event(mark('next', 'Ended with'), h('strong', {}, 'the merge'), doneBy(end.act.by), at);
+      return event(mark('next', 'Ended with'), h('strong', {}, 'the merge'), at);
   }
 }
 
