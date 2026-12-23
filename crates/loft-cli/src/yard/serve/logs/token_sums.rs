@@ -4,10 +4,12 @@
 //! reported; and for an Assembly by station and cycle, task, gate and gate round, spec node, and
 //! each agent apart. What the sessions spent before Yard Log kept their first event is summed
 //! apart, for each agent, and added to no other sum; the requests not counted are summed by their
-//! number. Each totals file is summed as it gives its counts, whatever its host; one of a newer
+//! number. A T3 delegate, the main agent of its own totals file, is summed as a subagent. Each
+//! totals file is summed as it gives its counts, whatever its host; one of a newer
 //! totals format is left out, and makes the sums partial, as requests not counted do.
 
 mod apart;
+mod delegates;
 pub mod placing;
 
 use std::cmp::Reverse;
@@ -26,7 +28,7 @@ pub fn sums(files: &[Value], activities: &[Value]) -> Value {
     let mut sums = Sums::default();
     for file in files {
         if TotalsFormat::of(file).is_some_and(TotalsFormat::is_known) {
-            sums.add(file);
+            sums.add(&delegates::as_subagent(file));
         } else {
             sums.all.get_or_insert_default().add(Counts::unreported());
         }
@@ -40,7 +42,9 @@ pub fn sums(files: &[Value], activities: &[Value]) -> Value {
             sums.all.get_or_insert_default().add(Counts::unreported());
         }
     }
-    sums.json()
+    let mut sums = sums.json();
+    delegates::name(&mut sums, files);
+    sums
 }
 
 #[derive(Default)]

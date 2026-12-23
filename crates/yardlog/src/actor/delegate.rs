@@ -46,6 +46,12 @@ impl Delegate {
         })
     }
 
+    /// What the delegate goes by as a type of subagent: its role, or `delegate` where none is known.
+    #[must_use]
+    pub fn kind(&self) -> &str {
+        self.role.as_deref().unwrap_or("delegate")
+    }
+
     #[must_use]
     pub fn json(&self) -> Value {
         let launcher = self.launcher.as_ref().map(agent_fields).map(|fields| {

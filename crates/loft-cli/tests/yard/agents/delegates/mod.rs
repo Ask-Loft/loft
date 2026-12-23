@@ -6,6 +6,7 @@ mod files;
 mod launches;
 mod links;
 mod placed;
+mod summed;
 
 use serde_json::{Value, json};
 
