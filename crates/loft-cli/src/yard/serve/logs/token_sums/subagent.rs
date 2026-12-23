@@ -1,62 +1,64 @@
-//! T3 delegates in the token sums (the Features "See the tokens Yard Log took" and "Count what an
-//! Assembly cost"). A delegate is the main agent of its session's totals file and a subagent of its
-//! launcher to the work, so the sums take it for a subagent whose id is its session's: it is added
-//! to no main agent's row, and each row of it names its launch.
+//! Who a totals file's entry is of (the Features "See the tokens Yard Log took" and "Count what an
+//! Assembly cost"): its session's main agent or a subagent. A T3 delegate is the main agent of its
+//! session's totals file and a subagent of its launcher to the work, so the sums take it for a
+//! subagent whose id is its session's: it is added to no main agent's row, and each row of it names
+//! its launch.
 
 use serde_json::{Value, json};
 use yardlog::Delegate;
 
-/// The totals file `file` with its session's main agent as a subagent, where that is a T3 delegate.
-pub fn as_subagent(file: &Value) -> Value {
-    let mut file = file.clone();
-    let Some(delegate) = Delegate::read(&file["delegate"]) else {
-        return file;
-    };
-    let session = file["session"].clone();
-    let rename = |agents: &mut Value| {
-        for agent in agents.as_array_mut().into_iter().flatten() {
-            // An entry of what was spent before names no agent where it is the main one's.
-            if agent.get("agent").is_none_or(|agent| agent == "main") {
-                agent["agent"] = session.clone();
-                agent["type"] = json!(delegate.kind());
-            }
-        }
-    };
-    for field in ["agents", "before"] {
-        rename(&mut file[field]);
-    }
-    for stage in file["stages"].as_array_mut().into_iter().flatten() {
-        rename(&mut stage["agents"]);
-    }
-    file
+/// A subagent, by its session, its id and its type, with its launch where it is a T3 delegate.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Subagent {
+    session: String,
+    id: String,
+    kind: String,
+    launch: Option<Value>,
 }
 
-/// Names in `sums` the launch of each T3 delegate among `files`, in each row that is its own or its
-/// session's.
-pub fn name(sums: &mut Value, files: &[Value]) {
-    let launches: Vec<(&Value, Value)> = files
-        .iter()
-        .filter_map(|file| Some((&file["session"], Delegate::read(&file["delegate"])?.json())))
-        .collect();
-    if launches.is_empty() {
-        return;
-    }
-    let named = |rows: &mut Value, own: fn(&Value) -> bool| {
-        for row in rows.as_array_mut().into_iter().flatten() {
-            let launch = launches
-                .iter()
-                .find(|(session, _)| **session == row["session"]);
-            if let Some((_, launch)) = launch.filter(|_| own(row)) {
-                row["delegate"] = launch.clone();
-            }
+/// The launch that the totals file `file` names, where its session's main agent is a T3 delegate.
+pub fn launch(file: &Value) -> Option<Value> {
+    Delegate::read(&file["delegate"]).map(|delegate| delegate.json())
+}
+
+impl Subagent {
+    /// The subagent that `entry` of the totals file `file` counts; none where that is a main agent.
+    pub fn of(file: &Value, entry: &Value) -> Option<Self> {
+        let session = file["session"].as_str().unwrap_or_default();
+        match entry["agent"].as_str() {
+            None | Some("main") => Delegate::read(&file["delegate"]).map(|delegate| Self {
+                session: session.to_owned(),
+                id: session.to_owned(),
+                kind: delegate.kind().to_owned(),
+                launch: Some(delegate.json()),
+            }),
+            Some(id) => Some(Self {
+                session: session.to_owned(),
+                id: id.to_owned(),
+                kind: entry["type"].as_str().unwrap_or("subagent").to_owned(),
+                launch: None,
+            }),
         }
-    };
-    let itself = |row: &Value| row["agent"] == row["session"];
-    named(&mut sums["agentsApart"], itself);
-    named(&mut sums["before"], itself);
-    named(&mut sums["sessions"], |_| true);
-    for stage in sums["stages"].as_array_mut().into_iter().flatten() {
-        named(&mut stage["agents"], itself);
+    }
+
+    /// The type of subagent it is.
+    pub fn kind(&self) -> &str {
+        &self.kind
+    }
+
+    /// What its rows are ordered by: its session, its id and its type.
+    pub fn order(&self) -> (&str, &str, &str) {
+        (&self.session, &self.id, &self.kind)
+    }
+
+    /// Names it in `row`.
+    pub fn name(&self, row: &mut Value) {
+        row["session"] = json!(self.session);
+        row["agent"] = json!(self.id);
+        row["type"] = json!(self.kind);
+        if let Some(launch) = &self.launch {
+            row["delegate"] = launch.clone();
+        }
     }
 }
 

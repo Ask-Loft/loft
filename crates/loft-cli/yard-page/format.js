@@ -123,6 +123,11 @@ export function agentKey(by) {
   return by.agent ? `${session}/${by.agent}` : session;
 }
 
+/** The session of an agent, a subagent's included, as one key. @param {{ host?: string, session?: string }} by */
+export function sessionKey(by) {
+  return agentKey({ host: by.host ?? 'claude-code', session: by.session });
+}
+
 /** The names of the hosts Yard knows, by the name its records give each. */
 const HOSTS = new Map([
   ['claude-code', 'Claude Code'],

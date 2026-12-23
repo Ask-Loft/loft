@@ -114,13 +114,8 @@ function byTask(log, sums) {
  * @param {any} sums
  */
 function byModel(sums) {
-  const hosts = (sums.agentsApart ?? []).map((/** @type {any} */ each) => each.host);
-  /** @type {any[]} */
-  const agents = (sums.agents ?? []).map((/** @type {any} */ each) => {
-    const host = hosts.find((/** @type {string} */ host) => each.who.startsWith(`${host} `));
-    return { ...each, host, agent: each.who === (host ? `${host} main agent` : 'main agent') ? 'main' : each.who };
-  });
-  return agentRows(agents, null, ({ agent, who, model, provider }) => [agent === 'main' ? who : subagentName(who), ` · ${model} · ${provider}`]);
+  const agents = (sums.agents ?? []).map((/** @type {any} */ each) => ({ ...each, agent: each.type ?? 'main' }));
+  return agentRows(agents, null, (/** @type {any} */ { type, who, model, provider }) => [type ? subagentName(who) : who, ` · ${model} · ${provider}`]);
 }
 
 /**

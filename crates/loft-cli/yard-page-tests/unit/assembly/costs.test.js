@@ -53,8 +53,8 @@ function onTwoHosts() {
   const each = (host, agent, type, model, input) => ({ host, agent, ...(type ? { type } : {}), model, provider: 'anthropic', tokens: counts(input, 0, 0, 0) });
   made.log.tokenSums.agentsApart = [each('claude-code', 'a1', 'Explore', 'haiku', 10), each('codex', 'c1', 'Review', 'fixture', 20), each('codex', 'main', null, 'fixture', 30), each('claude-code', 'main', null, 'opus', 40)];
   made.log.tokenSums.agents = [
-    { who: 'Explore', model: 'haiku', provider: 'anthropic', tokens: counts(10, 0, 0, 0) },
-    { who: 'main agent', model: 'opus', provider: 'anthropic', tokens: counts(40, 0, 0, 0) },
+    { who: 'Explore', host: 'claude-code', type: 'Explore', model: 'haiku', provider: 'anthropic', tokens: counts(10, 0, 0, 0) },
+    { who: 'main agent', host: 'claude-code', model: 'opus', provider: 'anthropic', tokens: counts(40, 0, 0, 0) },
   ];
   return made;
 }
@@ -89,8 +89,8 @@ test('by model and provider, each type of subagent stands indented beneath the m
 test('by model and provider, the main agent of another host than Claude Code is no subagent', () => {
   const made = onTwoHosts();
   made.log.tokenSums.agents.push(
-    { who: 'codex Review', model: 'fixture', provider: 'anthropic', tokens: counts(20, 0, 0, 0) },
-    { who: 'codex main agent', model: 'fixture', provider: 'anthropic', tokens: counts(30, 0, 0, 0) },
+    { who: 'codex Review', host: 'codex', type: 'Review', model: 'fixture', provider: 'anthropic', tokens: counts(20, 0, 0, 0) },
+    { who: 'codex main agent', host: 'codex', model: 'fixture', provider: 'anthropic', tokens: counts(30, 0, 0, 0) },
   );
   assert.deepEqual(rows(costs(made), 'model').map(([name, , kind]) => [name.split(' ·')[0], kind]), [
     ['main agent', ''],

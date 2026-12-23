@@ -3272,6 +3272,7 @@
             "additionalProperties": false,
             "required": [
               "who",
+              "host",
               "model",
               "provider",
               "tokens",
@@ -3279,6 +3280,13 @@
             ],
             "properties": {
               "who": {
+                "type": "string"
+              },
+              "host": {
+                "type": "string"
+              },
+              "type": {
+                "description": "The type its subagents share; absent for a main agent",
                 "type": "string"
               },
               "model": {

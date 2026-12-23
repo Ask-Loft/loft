@@ -35865,7 +35865,7 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/costs/sums.rs"
         name: "each_agent_is_summed_apart_and_a_subagent_by_its_session_id_and_type_for_each_model"
         body: 63a40e17bddb9dc97214e68d5de1c66b8209f8acda8505d8c576f4084404d53b
-      - file: "crates/loft-cli/src/yard/serve/logs/token_sums/delegates.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/token_sums/subagent.rs"
         name: "a_t3_delegate_is_summed_apart_by_its_session_and_launcher_and_never_as_a_main_agent"
         body: de1bf5f4284d8cf7918663227ba2f72f07ad75347df313dc8431343820a44685
   - node: 01a1646f-546e-76cb-8b4f-f2273651a416
@@ -48690,7 +48690,7 @@ links:
   - node: 01a2a09d-95db-7348-8ff0-c8ef17536638
     reviewed: b2dce0e3508421d9090050dd0a09eba7ff34a977c9b0d3a8a12ea8ce27ec21a3
     tests:
-      - file: "crates/loft-cli/src/yard/serve/logs/token_sums/delegates.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/token_sums/subagent.rs"
         name: "a_t3_delegate_is_summed_apart_by_its_session_and_launcher_and_never_as_a_main_agent"
         body: de1bf5f4284d8cf7918663227ba2f72f07ad75347df313dc8431343820a44685
       - file: "crates/loft-cli/tests/yard/agents/delegates/summed.rs"

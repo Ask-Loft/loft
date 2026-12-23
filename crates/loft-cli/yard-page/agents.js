@@ -5,8 +5,8 @@
 // delegate's beneath its launcher's.
 
 import { h, svg } from './dom.js';
-import { hostName, who } from './format.js';
-import { kindOf, launchedWords, launcherWords, launches, sessionKey, workedOn } from './delegates.js';
+import { hostName, sessionKey, who } from './format.js';
+import { kindOf, launchedWords, launcherWords, launches, workedOn } from './delegates.js';
 
 /** @typedef {import('./delegates.js').Launcher} Launcher */
 
@@ -73,80 +73,64 @@ function agentName(agent) {
   return [name, h('span', { class: 'model' }, ` ${hostName(agent.host)}${provider}${model}`)];
 }
 
-/**
- * What the rows of a breakdown are nested by: each agent or session once, with its rows, whether it
- * is a subagent, and the id of what it stands beneath.
- * @typedef {{ rows: [any, import('./activity/token-counts.js').Counts | null][], subagent: boolean, parent: string | null, after: number }} Entry
- */
-
 /** The ways an entry stands after the others: beneath a launcher that did not work on the Yard Log, and beneath none known. */
 const [LISTED, AWAY, UNKNOWN] = [0, 1, 2];
 
 /**
- * Where the launchers of a Yard Log's delegates stand in a breakdown: the id of each, which
- * `entries` holds from then on where it has no row of its own.
- * @param {any} log
- * @param {Map<string, Entry>} entries
- * @param {(launcher: import('./delegates.js').Agent) => { id: string, entry: () => Entry }} itself
- * @returns {(launcher: Launcher) => string}
+ * An agent or a session of a breakdown: its rows, whether it is a subagent, and what it stands
+ * beneath, by its id or as the launcher of a T3 delegate.
+ * @typedef {{ rows: [any, import('./activity/token-counts.js').Counts | null][], subagent?: boolean, parent?: string, launcher?: Launcher, after?: number }} Entry
  */
-function launchersOf(log, entries, itself) {
-  const worked = workedOn(log);
-  /** @param {string} id @param {number} after @param {any} words */
-  const heading = (id, after, words) => {
-    if (!entries.has(id)) entries.set(id, { rows: [[words, null]], subagent: false, parent: null, after });
-    return id;
-  };
-  return (launcher) => {
-    if (launcher === 'unknown') return heading('launcher not known', UNKNOWN, h('span', { class: 'no-stage' }, launcherWords(launcher)));
-    if (!worked.has(sessionKey(launcher))) {
-      const words = launcherWords(launcher);
-      return heading(`away ${words}`, AWAY, h('span', { class: 'no-stage', title: launcher.session }, `Launched by ${words}, which did not work on this Yard Log`));
-    }
-    const { id, entry } = itself(launcher);
-    // Held before it is made: two delegates that name each other as launcher come to an end.
-    if (!entries.has(id)) {
-      entries.set(id, { rows: [], subagent: false, parent: null, after: LISTED });
-      entries.set(id, entry());
-    }
-    return id;
-  };
+
+/**
+ * The launcher of a T3 delegate where it has no row of its own: a heading, for one that did not
+ * work on the Yard Log or is not known.
+ * @param {Launcher} launcher
+ * @returns {[string, Entry]}
+ */
+function heading(launcher) {
+  const words = launcherWords(launcher);
+  if (launcher === 'unknown') return [words, { rows: [[h('span', { class: 'no-stage' }, words), null]], after: UNKNOWN }];
+  const told = h('span', { class: 'no-stage', title: launcher.session }, `Launched by ${words}, which did not work on this Yard Log`);
+  return [`away ${words}`, { rows: [[told, null]], after: AWAY }];
 }
 
 /**
- * The rows of `entries`, each beneath the one it names, a step further in, and those that stand
- * beneath none in their order, with the launchers that did not work on the Yard Log last.
+ * The rows of `entries`, each beneath what it stands beneath, a step further in, and those that
+ * stand beneath none in their order. A launcher that `entries` does not hold joins them: as
+ * `missing` gives it, by its id, where it worked on the Yard Log `log`, and else as a heading, last.
+ * @param {any} log
  * @param {Map<string, Entry>} entries
+ * @param {(launcher: import('./delegates.js').Agent) => [string, Entry]} missing
  * @returns {import('./activity/tokens.js').Row[]}
  */
-function nested(entries) {
-  /** The top of `id`, or `id` itself where what it stands beneath leads back to it. @param {string} id */
-  const top = (id) => {
-    const seen = new Set([id]);
-    for (let at = id; ; ) {
-      const parent = entries.get(at)?.parent;
-      if (!parent || !entries.has(parent) || seen.has(parent)) return at;
-      seen.add(parent);
-      at = parent;
-    }
-  };
+function nested(log, entries, missing) {
+  const worked = workedOn(log);
+  // A launcher that joins the entries is met in turn, so its own launcher joins them too.
+  for (const entry of entries.values()) {
+    const { launcher } = entry;
+    if (!launcher) continue;
+    const [id, itself] = launcher !== 'unknown' && worked.has(sessionKey(launcher)) ? missing(launcher) : heading(launcher);
+    entry.parent = id;
+    if (!entries.has(id)) entries.set(id, itself);
+  }
   /** @type {Set<string>} */
   const drawn = new Set();
-  /** @param {string} id @param {number} depth @returns {import('./activity/tokens.js').Row[]} */
-  const draw = (id, depth) => {
-    const entry = entries.get(id);
-    if (!entry || drawn.has(id)) return [];
+  /** @param {[string, Entry]} entry @param {number} [depth] @returns {import('./activity/tokens.js').Row[]} */
+  const draw = ([id, { rows, subagent }], depth = 0) => {
+    if (drawn.has(id)) return [];
     drawn.add(id);
-    const kind = [depth ? 'within' : '', entry.subagent ? 'is-subagent' : ''].filter(Boolean).join(' ');
-    const beneath = [...entries].filter(([, each]) => each.parent === id).map(([key]) => key);
+    const kind = [depth ? 'within' : '', subagent ? 'is-subagent' : ''].filter(Boolean).join(' ');
+    const beneath = [...entries].filter(([, each]) => each.parent === id);
     return [
-      ...entry.rows.map(([name, counts]) => /** @type {import('./activity/tokens.js').Row} */ ([name, counts, kind, depth])),
-      ...beneath.flatMap((key) => draw(key, depth + 1)),
+      ...rows.map(([name, counts]) => /** @type {import('./activity/tokens.js').Row} */ ([name, counts, kind, depth])),
+      ...beneath.flatMap((each) => draw(each, depth + 1)),
     ];
   };
-  const tops = [...new Set([...entries.keys()].map(top))];
-  const after = (/** @type {string} */ id) => entries.get(id)?.after ?? LISTED;
-  return tops.sort((a, b) => after(a) - after(b)).flatMap((id) => draw(id, 0));
+  const tops = [...entries].filter(([, { parent }]) => !parent || !entries.has(parent));
+  tops.sort(([, a], [, b]) => (a.after ?? LISTED) - (b.after ?? LISTED));
+  // Delegates that name each other as launcher stand beneath no top: the first is drawn as one.
+  return [...tops, ...entries].flatMap((each) => draw(each));
 }
 
 /**
@@ -161,41 +145,34 @@ function nested(entries) {
  */
 export function agentRows(agents, log = null, name = /** @type {(agent: any) => any} */ (agentName)) {
   const delegates = launches(log);
+  /** @typedef {{ host?: string, session?: string, agent: string }} By */
+  /** The id of an agent's entry. @param {By} by */
+  const idOf = (by) => (by.agent === 'main' ? `main ${by.host}` : `${by.host} ${by.session} ${by.agent}`);
+  /** @param {By} by @param {Entry['rows']} rows @returns {Entry} */
+  const entryOf = (by, rows) => {
+    if (by.agent === 'main') return { rows };
+    const delegate = delegates.get(sessionKey(by));
+    if (delegate && by.agent === by.session) return { rows, subagent: true, launcher: delegate.launcher };
+    return { rows, subagent: true, parent: idOf({ ...by, agent: delegate && by.session ? by.session : 'main' }) };
+  };
   /** @type {Map<string, Entry>} */
   const entries = new Map();
-  /** The id of an agent's entry. @param {{ host?: string, session?: string, agent?: string }} by */
-  const idOf = (by) => (!by.agent || by.agent === 'main' ? `main ${by.host}` : `${by.host} ${by.session} ${by.agent}`);
-  /** The id of what a subagent stands beneath. @param {{ host?: string, session?: string, agent?: string }} by */
-  const above = (by) => {
-    const delegate = delegates.get(sessionKey(by));
-    if (!delegate) return idOf({ host: by.host });
-    return by.agent === by.session ? launcherId(delegate.launcher) : idOf({ ...by, agent: by.session });
-  };
-  const launcherId = launchersOf(log, entries, (launcher) => {
-    const delegate = launcher.agent ? undefined : delegates.get(sessionKey(launcher));
-    const by = delegate ? { ...launcher, agent: launcher.session, type: kindOf(delegate), delegate } : { ...launcher, type: launcher.agentType };
-    const main = !by.agent;
-    return {
-      id: idOf(by),
-      entry: () => ({ rows: [[agentName(main ? { ...by, agent: 'main' } : by), NOT_REPORTED]], subagent: !main, parent: main ? null : above(by), after: LISTED }),
-    };
-  });
   const hosts = [...new Set(agents.map((agent) => agent.host))];
-  const own = hosts.flatMap((host) => {
+  for (const host of hosts) {
     const its = agents.filter((agent) => agent.host === host);
-    return [...its.filter((agent) => agent.agent === 'main'), ...its.filter((agent) => agent.agent !== 'main')];
+    for (const agent of [...its.filter((agent) => agent.agent === 'main'), ...its.filter((agent) => agent.agent !== 'main')]) {
+      const entry = entries.get(idOf(agent)) ?? entryOf(agent, []);
+      entry.rows.push([name(agent), agent.tokens]);
+      entries.set(idOf(agent), entry);
+    }
+  }
+  return nested(log, entries, (launcher) => {
+    const delegate = launcher.agent ? undefined : delegates.get(sessionKey(launcher));
+    const by = delegate
+      ? { ...launcher, agent: launcher.session, type: kindOf(delegate), delegate }
+      : { ...launcher, agent: launcher.agent ?? 'main', type: launcher.agentType };
+    return [idOf(by), entryOf(by, [[agentName(by), NOT_REPORTED]])];
   });
-  // Every agent that has rows is held before a launcher is looked for among them.
-  for (const agent of own) {
-    const entry = entries.get(idOf(agent)) ?? { rows: [], subagent: agent.agent !== 'main', parent: null, after: LISTED };
-    entry.rows.push([name(agent), agent.tokens]);
-    entries.set(idOf(agent), entry);
-  }
-  for (const agent of own) {
-    const entry = entries.get(idOf(agent));
-    if (entry?.subagent) entry.parent = above(agent);
-  }
-  return nested(entries);
 }
 
 /**
@@ -208,26 +185,12 @@ export function agentRows(agents, log = null, name = /** @type {(agent: any) => 
  */
 export function sessionRows(sessions, log, name) {
   const delegates = launches(log);
-  /** @type {Map<string, Entry>} */
-  const entries = new Map();
-  /** @param {any} session @param {import('./activity/token-counts.js').Counts} counts @returns {Entry} */
+  /** @param {any} session @param {import('./activity/token-counts.js').Counts} counts @returns {[string, Entry]} */
   const entryOf = (session, counts) => {
     const delegate = delegates.get(sessionKey(session));
     const named = delegate ? launchedName(delegate.launcher, `${kindOf(delegate)} `, name(session)) : name(session);
-    return { rows: [[named, counts]], subagent: Boolean(delegate), parent: null, after: LISTED };
+    return [sessionKey(session), { rows: [[named, counts]], subagent: Boolean(delegate), launcher: delegate?.launcher }];
   };
-  const above = (/** @type {any} */ session) => {
-    const delegate = delegates.get(sessionKey(session));
-    return delegate ? launcherId(delegate.launcher) : null;
-  };
-  const launcherId = launchersOf(log, entries, ({ host, session }) => ({
-    id: sessionKey({ host, session }),
-    entry: () => ({ ...entryOf({ host, session }, NOT_REPORTED), parent: above({ host, session }) }),
-  }));
-  for (const session of sessions) entries.set(sessionKey(session), entryOf(session, session.tokens));
-  for (const session of sessions) {
-    const entry = entries.get(sessionKey(session));
-    if (entry) entry.parent = above(session);
-  }
-  return nested(entries);
+  const entries = new Map(sessions.map((session) => entryOf(session, session.tokens)));
+  return nested(log, entries, ({ host, session }) => entryOf({ host, session }, NOT_REPORTED));
 }

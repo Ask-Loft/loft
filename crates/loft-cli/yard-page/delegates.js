@@ -4,7 +4,7 @@
 // Yard Log: a subagent whose id is its session's, whose type is the role it was launched in, and
 // which names its launcher.
 
-import { agentKey, hostName } from './format.js';
+import { hostName, sessionKey, worker } from './format.js';
 
 /**
  * @typedef {{ host: string, session: string, agent?: string, agentType?: string }} Agent
@@ -18,11 +18,6 @@ const APART = new Set(['activity', 'tokenSums', 'consultationSums', 'taskSteps']
 /** The fields of an actor that is a session's main agent. */
 const MAIN = new Set(['host', 'session', 'agentType', 'model']);
 
-/** The session of an agent, as one key. @param {{ host?: string, session?: string }} by */
-export function sessionKey(by) {
-  return agentKey({ host: by.host ?? 'claude-code', session: by.session });
-}
-
 /** The type of subagent a delegate is: the role it was launched in, where one is known. @param {Delegate} delegate */
 export function kindOf(delegate) {
   return delegate.role ?? 'delegate';
@@ -32,7 +27,7 @@ export function kindOf(delegate) {
 export function launcherWords(launcher) {
   if (launcher === 'unknown') return 'launcher not known';
   const session = `${hostName(launcher.host)} session ${launcher.session.slice(0, 8)}`;
-  return launcher.agent ? `${launcher.agentType ?? 'subagent'} ${launcher.agent.slice(0, 8)} in ${session}` : session;
+  return launcher.agent ? `${worker(launcher)} in ${session}` : session;
 }
 
 /** What says who launched a delegate. @param {Launcher} launcher */
