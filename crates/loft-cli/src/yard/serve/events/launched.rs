@@ -31,7 +31,7 @@ impl Links {
     }
 
     /// What is known of the launch of `agent`'s session's main agent, where that is a T3 delegate.
-    fn delegate(&self, agent: &Agent) -> Option<&Delegate> {
+    pub(super) fn delegate(&self, agent: &Agent) -> Option<&Delegate> {
         self.0.as_ref()?.delegate(agent)
     }
 

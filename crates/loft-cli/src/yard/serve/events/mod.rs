@@ -18,6 +18,7 @@
 pub mod activity;
 mod arrival;
 pub mod consulted;
+mod kept;
 mod launched;
 pub mod newest;
 mod steps;
@@ -27,37 +28,25 @@ use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard};
 
 use serde_json::{Value, json};
+use yardlog::Delegate;
 use yardlog::session::adapter::Descriptor;
 use yardlog_store::YardStore;
 use yardlog_store::home::Home;
 use yardlog_store::session::SessionFile;
 
-use yardlog::session::consult::{Consultation, Live};
-use yardlog::session::totals::{Totals, Toward};
+use yardlog::session::consult::Live;
+use yardlog::session::totals::Toward;
 
 use super::http::Response;
 use crate::yard::session::event::{Event, Who};
 use crate::yard::session::event_ids::Receipts;
 use crate::yard::session::totals::{BEFORE, Held};
 use crate::yard::session::{session_files, totals};
-use activity::Activity;
 use arrival::{Arrival, Finding, Lasts, Launchers, LogAt, arrivals, open_at, open_on, working_dir};
+use kept::{ByLog, Known};
 use launched::Links;
 use newest::Newest;
 use steps::{Asked, Steps, Told};
-
-/// What one session keeps in one branch's Yard Log.
-#[derive(Default)]
-struct Kept {
-    activity: Option<Activity>,
-    activity_written: bool,
-    totals: Option<Totals>,
-    consultation: Option<Consultation>,
-}
-
-/// What one session keeps, by the tree and branch of each Yard Log it keeps it in. Boxed: a
-/// map's leaf holds eleven slots, mostly empty for the one Yard Log a session usually keeps in.
-type ByLog = BTreeMap<(String, String), Box<Kept>>;
 
 #[derive(Default)]
 struct SessionKept {
@@ -65,6 +54,8 @@ struct SessionKept {
     receipts: Receipts,
     /// The last descriptor the session posted, which each event that carries none is kept under.
     adapter: Option<Descriptor>,
+    /// What is known of the launch of the session's main agent, where that is a T3 delegate.
+    delegate: Option<Delegate>,
     /// What the session's consultation estimate needs between its events, whichever Yard Log
     /// keeps them.
     live: Live,
@@ -84,6 +75,20 @@ impl SessionKept {
         }
     }
 
+    /// Gives `line`, an event's line in the event log, the tree and branch of the Yard Log `at` that
+    /// keeps it, and what is known of the launch of the session's main agent, whatever the event
+    /// itself says of either.
+    fn place(&self, line: &mut Value, (tree, branch): &LogAt) {
+        line["tree"] = json!(tree);
+        line["branch"] = json!(branch);
+        if let Some(fields) = line.as_object_mut() {
+            fields.remove("delegate");
+        }
+        if let Some(delegate) = &self.delegate {
+            line["delegate"] = delegate.json();
+        }
+    }
+
     /// Notes that the Yard Log `at` kept `event`, as its agent's last; the line that carries what
     /// the session spent before is no agent's event.
     fn kept_at(&mut self, event: &Event, at: &LogAt) {
@@ -100,84 +105,24 @@ pub struct Sessions {
     written: Newest,
 }
 
-impl Kept {
-    /// Keeps what `event` adds, under its session's last descriptor `adapter` and with its
-    /// session's estimate state `live`; gives the files whose text changed. Their text is left to
-    /// [`Kept::texts`], so that a replay renders none.
-    fn apply(
-        &mut self,
-        event: &Event,
-        toward: Toward<'_>,
-        adapter: Option<&Descriptor>,
-        live: &mut Live,
-    ) -> Vec<SessionFile> {
-        let stage = toward.stage;
-        let mut changed = Vec::new();
-        let totals = self
-            .totals
-            .get_or_insert_with(|| Totals::new(&event.session));
-        if totals::count(totals, event, toward) {
-            changed.push(SessionFile::Tokens);
-        }
-        // What the session spent before is counted, and is no event of its activity or
-        // consultation.
-        if event.kind == BEFORE {
-            return changed;
-        }
-        let activity = self
-            .activity
-            .get_or_insert_with(|| Activity::new(&event.session));
-        if activity.apply(event, stage, adapter) {
-            self.activity_written = true;
-            changed.push(SessionFile::Activity);
-        }
-        let consultation = self
-            .consultation
-            .get_or_insert_with(|| Consultation::new(&event.session, &event.host));
-        if consulted::count(consultation, live, event, stage, adapter) {
-            changed.push(SessionFile::Consultation);
-        }
-        changed
-    }
-
-    /// The text of each of `files` that is written.
-    fn texts(&self, files: impl IntoIterator<Item = SessionFile>) -> Vec<(SessionFile, String)> {
-        let text = |file| match file {
-            SessionFile::Activity => self
-                .activity
-                .as_ref()
-                .filter(|_| self.activity_written)
-                .map(Activity::text),
-            SessionFile::Tokens => self
-                .totals
-                .as_ref()
-                .filter(|totals| totals.counted())
-                .map(Totals::text),
-            SessionFile::Consultation => self
-                .consultation
-                .as_ref()
-                .filter(|consultation| consultation.counted())
-                .map(Consultation::text),
-        };
-        files
-            .into_iter()
-            .filter_map(|file| Some((file, text(file)?)))
-            .collect()
-    }
-}
-
 /// What a session kept before the page server heard of it, rebuilt from its event log.
 fn replay(home: &Home, session: &str) -> SessionKept {
     let mut kept = SessionKept::default();
     kept.receipts = totals::replay(home, session, |logged| {
         kept.describe(&logged.event);
+        if logged.delegate.is_some() {
+            kept.delegate.clone_from(&logged.delegate);
+        }
         let at = (logged.tree.to_owned(), logged.branch.to_owned());
         kept.kept_at(&logged.event, &at);
         kept.steps.take(&logged.event, logged.toward().task());
         kept.logs.entry(at).or_default().apply(
             &logged.event,
             logged.toward(),
-            kept.adapter.as_ref(),
+            Known {
+                adapter: kept.adapter.as_ref(),
+                delegate: kept.delegate.as_ref(),
+            },
             &mut kept.live,
         );
     });
@@ -227,7 +172,8 @@ impl Sessions {
         hints::note_main_dirs(home, &events);
         // git and Yard Log are read before the sessions are locked, so that one session's batch
         // does not hold another's posts while it reads them.
-        let launchers = Links::of(home).launchers(&events);
+        let links = Links::of(home);
+        let launchers = links.launchers(&events);
         let finding = Finding {
             working: |event: &Event| working_dir(home, event),
             open: open_at,
@@ -245,7 +191,12 @@ impl Sessions {
                 hold(home, &mut kept, event);
                 continue;
             };
-            match keep(home, &mut kept, event, &arrival) {
+            match keep(
+                home,
+                &mut kept,
+                (event, links.delegate(&event.agent())),
+                &arrival,
+            ) {
                 Ok(Keeping {
                     before,
                     stage,
@@ -392,17 +343,19 @@ struct Keeping {
     files: Vec<(SessionFile, String)>,
 }
 
-/// Appends `event` to its session's log and keeps what it adds.
+/// Appends `event` to its session's log, with the launch of its session's main agent, a T3
+/// delegate, where the machine links it as `delegate`, and keeps what it adds.
 fn keep(
     home: &Home,
     kept: &mut HashMap<String, SessionKept>,
-    event: &Event,
+    (event, delegate): (&Event, Option<&Delegate>),
     arrival: &Arrival,
 ) -> Result<Keeping, String> {
-    let tree = arrival.store.tree().display().to_string();
-    let branch = arrival.store.branch().to_owned();
+    let place_key = (
+        arrival.store.tree().display().to_string(),
+        arrival.store.branch().to_owned(),
+    );
     let session = loaded(kept, home, &event.session_key());
-    let place_key = (tree.clone(), branch.clone());
     if session.receipts.contains(event.receipt.as_ref())? {
         let files = session
             .logs
@@ -415,23 +368,28 @@ fn keep(
             files,
         });
     }
+    if let Some(delegate) = delegate {
+        session.delegate = Some(delegate.clone());
+    }
     let mut changed = Vec::new();
     // What the session spent before any Yard Log kept one of its events is kept first, apart.
     if let Some(mut line) = session.held.line(event) {
-        line["tree"] = json!(tree);
-        line["branch"] = json!(branch);
+        session.place(&mut line, &place_key);
         append(home, event, &line)?;
         let spent = Event::read(&line)?;
         let kept = session.logs.entry(place_key.clone()).or_default();
         let toward = Toward::default();
-        changed = kept.apply(&spent, toward, None, &mut session.live);
+        let known = Known {
+            adapter: None,
+            delegate: session.delegate.as_ref(),
+        };
+        changed = kept.apply(&spent, toward, known, &mut session.live);
     }
     let mut line = event.posted.clone();
     if let Some(receipt) = &event.receipt {
         receipt.annotate(&mut line);
     }
-    line["tree"] = json!(tree);
-    line["branch"] = json!(branch);
+    session.place(&mut line, &place_key);
     line["stage"] = json!(arrival.stage);
     line["submissions"] = json!(arrival.open);
     if let Some(placed) = &arrival.placed {
@@ -448,7 +406,10 @@ fn keep(
     let more = kept.apply(
         event,
         arrival.toward(),
-        session.adapter.as_ref(),
+        Known {
+            adapter: session.adapter.as_ref(),
+            delegate: session.delegate.as_ref(),
+        },
         &mut session.live,
     );
     for file in more {

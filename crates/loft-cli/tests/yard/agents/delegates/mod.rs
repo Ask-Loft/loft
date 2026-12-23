@@ -2,6 +2,7 @@
 //! T3 Code starts for an agent of any of the three hosts, in any of them.
 
 mod assigned;
+mod files;
 mod launches;
 mod links;
 mod placed;

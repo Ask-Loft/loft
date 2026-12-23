@@ -10,6 +10,7 @@ use yardlog::session::others::Others;
 use yardlog::session::totals::before::Before;
 use yardlog::session::totals::{Request, Totals, TotalsFormat, Toward, Who};
 use yardlog::session::usage::Counts;
+use yardlog::{Agent, Delegate};
 
 #[test]
 fn every_totals_file_is_written_naming_the_current_totals_format() {
@@ -277,4 +278,26 @@ fn a_zero_cache_write_count_is_made_unavailable_and_every_other_count_kept() {
     let positive = Counts::read(&json!({"input":1,"cacheRead":0,"cacheWrite":3,"output":0}));
     assert_eq!(positive.without_zero_write(), positive);
     assert_eq!(unavailable.without_zero_write(), unavailable);
+}
+
+#[test]
+fn the_launch_of_a_t3_delegate_is_named_in_its_totals_file_and_read_back_from_it() {
+    let delegate = Delegate {
+        launcher: Some(Agent::main_in("codex", "s9")),
+        role: Some("review".to_owned()),
+    };
+    let mut totals = Totals::new("s1");
+    assert!(totals.launched(&delegate));
+    assert!(
+        !totals.launched(&delegate),
+        "the same launch changes nothing"
+    );
+    let text = totals.text();
+    let named =
+        "delegate:\n  launcher:\n    host: codex\n    session: \"s9\"\n  role: \"review\"\n";
+    assert!(text.contains(named), "{text}");
+    let file = json!({ "format": "yardtokens/3", "session": "s1", "delegate": delegate.json() });
+    assert_eq!(Totals::read(&file), totals);
+    let plain = json!({ "format": "yardtokens/3", "session": "s1" });
+    assert_eq!(Totals::read(&plain), Totals::new("s1"));
 }

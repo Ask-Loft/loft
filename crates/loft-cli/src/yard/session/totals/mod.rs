@@ -6,11 +6,11 @@
 use std::collections::BTreeMap;
 
 use serde_json::Value;
-use yardlog::Agent;
 use yardlog::session::others::Others;
 use yardlog::session::placed::Placed;
 use yardlog::session::totals::before::Before;
 use yardlog::session::totals::{Request, Totals, TotalsFormat, Toward};
+use yardlog::{Agent, Delegate};
 use yardlog_store::home::Home;
 
 use super::event::{Event, main_event};
@@ -123,6 +123,8 @@ pub struct Logged<'a> {
     pub stage: Option<&'a str>,
     pub open: &'a [String],
     pub placed: Option<Placed>,
+    /// What was known of the launch of the session's main agent, where that is a T3 delegate.
+    pub delegate: Option<Delegate>,
 }
 
 impl Logged<'_> {
@@ -174,6 +176,7 @@ pub fn replay(home: &Home, key: &str, mut each: impl FnMut(Logged<'_>)) -> Recei
             stage: line["stage"].as_str(),
             open: &open,
             placed: line.get("placed").and_then(Placed::read),
+            delegate: line.get("delegate").and_then(Delegate::read),
         });
     }
     receipts
@@ -205,6 +208,9 @@ pub fn replayed(home: &Home, key: &str) -> BTreeMap<(String, String), Totals> {
             .entry(place)
             .or_insert_with(|| Totals::new(&logged.event.session));
         count(totals, &logged.event, logged.toward());
+        if let Some(delegate) = &logged.delegate {
+            totals.launched(delegate);
+        }
     });
     by_log
 }

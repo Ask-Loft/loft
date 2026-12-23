@@ -6,7 +6,8 @@
 //! each agent's provider, every other count the host reports, and, for a request made for an
 //! Assembly, the counts by cycle, task and gate round. What the session spent before a Yard Log
 //! kept its first event it holds apart, under `before`, and the model requests the host's mod
-//! dropped by their number, under `notCounted`.
+//! dropped by their number, under `notCounted`. The file of a session whose main agent is a T3
+//! delegate names its launcher, under `delegate`.
 
 pub mod before;
 pub mod placing;
@@ -17,10 +18,10 @@ use std::fmt;
 use loft_common::yaml::{Out, write};
 use serde_json::Value;
 
-use crate::Time;
 use crate::session::others::Others;
 use crate::session::placed::Placed;
 use crate::session::usage::Counts;
+use crate::{Delegate, Time};
 use before::Before;
 use placing::Placing;
 
@@ -197,6 +198,7 @@ pub struct Totals {
     session: String,
     host: String,
     host_version: Option<String>,
+    delegate: Option<Delegate>,
     first_ended: Option<Time>,
     last_ended: Option<Time>,
     all: Counts,
@@ -223,6 +225,12 @@ impl Totals {
     #[must_use]
     pub const fn counted(&self) -> bool {
         self.last_ended.is_some()
+    }
+
+    /// Names the launch of the session's main agent, a T3 delegate; says whether it changed what
+    /// is known of it.
+    pub fn launched(&mut self, delegate: &Delegate) -> bool {
+        self.delegate.replace(delegate.clone()).as_ref() != Some(delegate)
     }
 
     /// Counts `request` toward what `toward` names; says whether it counted.
@@ -345,6 +353,7 @@ impl Totals {
             session: file["session"].as_str().unwrap_or_default().to_owned(),
             host: file["host"].as_str().unwrap_or_default().to_owned(),
             host_version: file["hostVersion"].as_str().map(str::to_owned),
+            delegate: Delegate::read(&file["delegate"]),
             first_ended: time("firstEnded"),
             last_ended: time("lastEnded"),
             all: file
@@ -374,6 +383,9 @@ impl Totals {
         ];
         if let Some(version) = &self.host_version {
             fields.push(("hostVersion", Out::Token(version.clone())));
+        }
+        if let Some(delegate) = &self.delegate {
+            fields.push(("delegate", delegate.yaml()));
         }
         if let Some(at) = self.first_ended {
             fields.push(("firstEnded", Out::Token(at.to_string())));

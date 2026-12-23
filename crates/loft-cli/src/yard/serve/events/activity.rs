@@ -1,15 +1,17 @@
 //! A session's activity in one branch's Yard Log, as its events build it: each of the main
 //! agent's turns, each subagent's run, each stretch of each agent's plan mode and spec mode, as
 //! the mode machine (`yardlog::modes`) gives them, and each shell command that runs `loft`, with
-//! when it started and when it ended. The page server keeps it in `activity/<session id>.yaml` in
+//! when it started and when it ended. Of a session whose main agent is a T3 delegate it names the
+//! launcher, and keeps each turn with the stage it worked for. The page server keeps it in `activity/<session id>.yaml` in
 //! Yard Log's folder.
 
 use std::collections::BTreeMap;
 
 use loftspec::base::yaml::{Out, write};
-use yardlog::Time;
 use yardlog::modes::{Mode, Modes, Stretch};
+use yardlog::{Delegate, Time};
 
+use super::kept::Known;
 use crate::yard::session::event::{Event, Who};
 
 /// A stretch of time, still going on where it has not ended.
@@ -34,6 +36,16 @@ impl Span {
         }
         fields
     }
+}
+
+/// A turn of the main agent, with the stage the agent worked for as it started.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Turn {
+    span: Span,
+    stage: Option<String>,
+    /// Whether it started before the agent was known for a T3 delegate, so that its stage may be
+    /// its launcher's all the same.
+    unlinked: bool,
 }
 
 /// A subagent's run, with the stage it worked for.
@@ -73,8 +85,9 @@ pub struct Activity {
     session: String,
     host: String,
     adapter: Option<yardlog::session::adapter::Descriptor>,
+    delegate: Option<Delegate>,
     last_ended: Option<Time>,
-    turns: Vec<Span>,
+    turns: Vec<Turn>,
     runs: Vec<Run>,
     /// Each agent's mode, and its stretches of plan and spec mode.
     modes: Modes,
@@ -91,26 +104,6 @@ fn time(at: Time) -> Out {
     Out::Token(at.to_string())
 }
 
-/// Ends the last span of `spans` at `at`, where it is still going on.
-fn end(spans: &mut [Span], at: Time) -> bool {
-    match spans.last_mut() {
-        Some(span) if span.ended.is_none() => {
-            span.ended = Some(at);
-            true
-        }
-        _ => false,
-    }
-}
-
-/// Starts a span at `at`, unless one is still going on.
-fn start(spans: &mut Vec<Span>, at: Time) -> bool {
-    if spans.last().is_some_and(|span| span.ended.is_none()) {
-        return false;
-    }
-    spans.push(Span::from(at));
-    true
-}
-
 impl Activity {
     pub fn new(session: &str) -> Self {
         Self {
@@ -119,18 +112,15 @@ impl Activity {
         }
     }
 
-    /// Keeps what `event` starts or ends, `stage` the stage it counts toward, under `adapter`,
-    /// the last descriptor its session posted; says whether it changed anything.
-    pub fn apply(
-        &mut self,
-        event: &Event,
-        stage: Option<&str>,
-        adapter: Option<&yardlog::session::adapter::Descriptor>,
-    ) -> bool {
-        let metadata_changed =
-            adapter.is_some_and(|adapter| self.adapter.as_ref() != Some(adapter));
-        if let Some(adapter) = adapter {
-            self.adapter = Some(adapter.clone());
+    /// Keeps what `event` starts or ends, `stage` the stage it counts toward, with what is `known` of
+    /// its session; says whether it changed anything.
+    pub(super) fn apply(&mut self, event: &Event, stage: Option<&str>, known: Known<'_>) -> bool {
+        let mut metadata_changed = false;
+        if let Some(adapter) = known.adapter {
+            metadata_changed = self.adapter.replace(adapter.clone()).as_ref() != Some(adapter);
+        }
+        if let Some(delegate) = known.delegate {
+            metadata_changed |= self.delegate.replace(delegate.clone()).as_ref() != Some(delegate);
         }
         self.host.clone_from(&event.host);
         let at = event.at;
@@ -142,15 +132,15 @@ impl Activity {
             // an event the person made, such as an approval's, is not one of the session's own,
             // and one a write of Yard Log made is no sign of a turn.
             if main && event.kind != "turn.start" {
-                changed |= start(&mut self.turns, at);
+                changed |= self.turn_started(at, stage);
             }
         }
         if let Some(input) = crate::yard::session::modes::input(event) {
             changed |= self.modes.apply(&event.agent(), input, at);
         }
         changed |= match event.kind.as_str() {
-            "turn.start" if main => start(&mut self.turns, at),
-            "turn.end" if main => end(&mut self.turns, at),
+            "turn.start" if main => self.turn_started(at, stage),
+            "turn.end" if main => self.turn_ended(at),
             "subagent.start" => self.run_started(event, stage),
             "subagent.end" => self.run_ended(event),
             "tool.start" => self.tool_started(event, stage),
@@ -158,10 +148,51 @@ impl Activity {
             "guard" => self.guarded(event, stage),
             _ => false,
         };
+        if main && self.delegate.is_some() {
+            changed |= self.place_turn(stage);
+        }
         if changed {
             self.last_ended = Some(at);
         }
         changed
+    }
+
+    /// Starts a turn at `at`, which works for `stage`, unless one is still going on.
+    fn turn_started(&mut self, at: Time, stage: Option<&str>) -> bool {
+        let last = self.turns.last();
+        if last.is_some_and(|turn| turn.span.ended.is_none()) {
+            return false;
+        }
+        self.turns.push(Turn {
+            span: Span::from(at),
+            stage: stage.map(ToOwned::to_owned),
+            unlinked: self.delegate.is_none(),
+        });
+        true
+    }
+
+    /// Ends the last turn at `at`, where it is still going on.
+    fn turn_ended(&mut self, at: Time) -> bool {
+        let last = self.turns.last_mut();
+        last.filter(|turn| turn.span.ended.is_none())
+            .is_some_and(|turn| {
+                turn.span.ended = Some(at);
+                true
+            })
+    }
+
+    /// Gives the last turn, where it started before the link of the T3 delegate to its launcher was
+    /// known, the stage an event of the delegate made after it counts toward: that of its launcher.
+    fn place_turn(&mut self, stage: Option<&str>) -> bool {
+        let last = self.turns.last_mut();
+        let Some(turn) = last.filter(|turn| turn.unlinked) else {
+            return false;
+        };
+        turn.unlinked = false;
+        if turn.stage.is_none() {
+            turn.stage = stage.map(ToOwned::to_owned);
+        }
+        turn.stage.is_some()
     }
 
     fn guarded(&mut self, event: &Event, stage: Option<&str>) -> bool {
@@ -245,19 +276,16 @@ impl Activity {
         if let Some(adapter) = &self.adapter {
             fields.push(("adapter", adapter.yaml()));
         }
+        if let Some(delegate) = &self.delegate {
+            fields.push(("delegate", delegate.yaml()));
+        }
         if let Some(at) = self.last_ended {
             fields.push(("lastEnded", time(at)));
         }
-        let spans = |spans: &[Span]| {
-            Out::Sequence(
-                spans
-                    .iter()
-                    .map(|span| Out::Mapping(span.fields()))
-                    .collect(),
-            )
-        };
         if !self.turns.is_empty() {
-            fields.push(("turns", spans(&self.turns)));
+            let delegated = self.delegate.is_some();
+            let turns = self.turns.iter().map(|turn| turn_fields(turn, delegated));
+            fields.push(("turns", Out::Sequence(turns.collect())));
         }
         if !self.runs.is_empty() {
             let runs = self.runs.iter().map(subagent_run);
@@ -279,6 +307,16 @@ impl Activity {
         }
         write(&Out::Mapping(fields))
     }
+}
+
+/// A turn as the activity file writes it: when it started and ended, and for a T3 delegate's, where
+/// `delegated`, the stage it worked for.
+fn turn_fields(turn: &Turn, delegated: bool) -> Out {
+    let mut fields = turn.span.fields();
+    if let Some(stage) = turn.stage.as_ref().filter(|_| delegated) {
+        fields.push(("stage", Out::Token(stage.clone())));
+    }
+    Out::Mapping(fields)
 }
 
 /// A stretch of plan or spec mode as the activity file writes it: when it started and ended,
