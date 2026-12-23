@@ -46,8 +46,11 @@ line_ids! {
 /// The name of the one line Yard Client runs.
 pub const GREENFIELD: &str = "greenfield";
 
-/// The station of Order, which the gate intent agreed ends.
+/// The station of Intent, which the gate intent agreed ends. Its id is the one Yard Logs hold since
+/// the station was titled Order.
 pub const ORDER: &str = "order";
+/// The title of [`ORDER`].
+pub const ORDER_TITLE: &str = "Intent";
 /// The station of Specify, which the gate spec approved ends.
 pub const SPECIFY: &str = "specify";
 /// The station of Build, which the gate plan approved opens.
@@ -57,7 +60,7 @@ pub const QA: &str = "qa";
 /// The station of Ship, which the gate ship approved opens.
 pub const SHIP: &str = "ship";
 
-/// The gate that ends Order, whose approved block is the Assembly's intent.
+/// The gate that ends Intent, whose approved block is the Assembly's intent.
 pub const INTENT_AGREED: &str = "intent-agreed";
 /// The gate that ends Specify: its approved block follows the `spec-change` view that is the
 /// Assembly's spec diff, and `spec/` changes only at the station it ends.
@@ -116,7 +119,7 @@ fn gate(id: &str) -> GateId {
 }
 
 impl Line {
-    /// The line `greenfield`: Order ends with intent agreed, Specify with spec approved, Build
+    /// The line `greenfield`: Intent ends with intent agreed, Specify with spec approved, Build
     /// opens with plan approved, QA has no gate, and Ship opens with ship approved.
     #[must_use]
     pub fn greenfield() -> Self {
@@ -125,7 +128,7 @@ impl Line {
             stations: vec![
                 station(
                     ORDER,
-                    "Order",
+                    ORDER_TITLE,
                     Some(StationGate::Ends(gate(INTENT_AGREED))),
                     &["analyst"],
                 ),

@@ -23,7 +23,7 @@ import { intentPanel, showSpecDiff, specDiffPanel } from './documents.js';
 import { graphView } from './graph/graph.js';
 import { assemblyLine, stationState } from './line.js';
 import { marksOf, study } from './marks.js';
-import { qaRecord } from './qa.js';
+import { qaRecord } from './qa/qa.js';
 import { shipRecord } from './ship.js';
 
 /**

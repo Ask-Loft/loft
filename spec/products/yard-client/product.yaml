@@ -31,7 +31,7 @@ featureGroups:
     slug: assemblies
     name: "Assemblies"
     body: |
-      An Assembly is the record of one piece of work's delivery, carried on one branch from the product intent that the person and the agent agree on to the pull request that ships it. It runs along a line of stations. The one line there is so far, `greenfield`, is a straight run of five: Order, Specify, Build, QA and Ship. The Assembly waits for the person at four gates, intent agreed, spec approved, plan approved and ship approved, and at every question; between them the agent works as it does in any Yard Log.
+      An Assembly is the record of one piece of work's delivery, carried on one branch from the product intent that the person and the agent agree on to the pull request that ships it. It runs along a line of stations. The one line there is so far, `greenfield`, is a straight run of five: Intent, Specify, Build, QA and Ship. The Assembly waits for the person at four gates, intent agreed, spec approved, plan approved and ship approved, and at every question; between them the agent works as it does in any Yard Log.
 
       An Assembly is a kind of Yard Log: its branch's Yard Log carries the Assembly's name, its line and what happens to it, and each of its stages names its station. The Assembly maps the agent's work onto the specification: the tasks it did, the decisions taken with the person and those the agent took alone, and the tokens each took. It tracks everything that can be tracked, on the client and through git, with no server. A branch whose work is not started as an Assembly keeps a plain Yard Log, read and written as before.
     features:

@@ -75,7 +75,7 @@ consequences:
     statement: "`loft` can tell that a node is named under a point, not that it meets it, so the person still judges each one."
   - key: 01a280cd-0238-76f8-b566-63a7847adae4
     kind: cost
-    statement: "The agent writes the intent as points with reasons, which takes more questions at Order."
+    statement: "The agent writes the intent as points with reasons, which takes more questions at Intent."
 subjects:
   - role: affected
     node: 01a2377e-15ef-72f6-a525-6cef6b15240b

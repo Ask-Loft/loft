@@ -1,5 +1,5 @@
 //! A station's brief through `loft yard assembly brief`: what the station the Assembly stands at
-//! takes from the stations before it, for the cycle it is in, and nothing else of them. Order
+//! takes from the stations before it, for the cycle it is in, and nothing else of them. Intent
 //! takes the Assembly's name, Specify the intent the person agreed, Build the spec diff they
 //! approved, QA that spec diff with Build's done tasks and the checks declared, and Ship QA's
 //! proof with its checks' last runs; a cycle a return started adds the person's prompt for the
@@ -52,7 +52,7 @@ pub(super) fn text_at(yard: &Yard, station: &str) -> String {
         .to_owned()
 }
 
-/// The intent `markdown` at Order, serving intent agreed.
+/// The intent `markdown` at Intent, serving intent agreed.
 fn intent(markdown: &str) -> String {
     json!([{"id": "intent", "kind": "approval", "stage": "order", "title": "Intent",
             "markdown": markdown, "gate": "intent-agreed", "aims": aims()}])
@@ -126,16 +126,19 @@ pub(super) fn check(yard: &Yard, exit: &str) {
     super::checks::check(yard, CHECK, exit);
 }
 
+/// The test that [`linked`] links to [`CRITERION`].
+pub(super) const TEST: &str =
+    "#[test]\nfn an_edit_through_the_link_is_refused() {\n    assert!(true);\n}\n";
+
 /// Links [`CRITERION`] to a test and accepts the link, as QA's proof reads it.
-fn linked(yard: &Yard) {
+pub(super) fn linked(yard: &Yard) {
     let trace = format!(
         "format: loft-trace/2\nlinks:\n  - node: {CRITERION}\n    tests:\n      - file: \
          \"tests/share.rs\"\n        name: \"an_edit_through_the_link_is_refused\"\n"
     );
     std::fs::write(yard.scratch.0.join("loft.trace.yaml"), trace).unwrap();
     std::fs::create_dir_all(yard.scratch.0.join("tests")).unwrap();
-    let test = "#[test]\nfn an_edit_through_the_link_is_refused() {\n    assert!(true);\n}\n";
-    std::fs::write(yard.scratch.0.join("tests/share.rs"), test).unwrap();
+    std::fs::write(yard.scratch.0.join("tests/share.rs"), TEST).unwrap();
     let accepted = yard.loft(&["reconcile", "--accept", CRITERION]);
     assert_eq!(accepted["accepted"], json!([CRITERION]), "{accepted}");
 }
@@ -151,7 +154,7 @@ fn at_order_the_brief_names_the_assembly_its_station_and_cycle_and_sends_the_age
     assert_eq!(briefed["cycle"]["number"], 1);
     let text = briefed["text"].as_str().unwrap();
     assert!(text.contains(read["name"].as_str().unwrap()), "{text}");
-    assert!(text.contains("Order"), "{text}");
+    assert!(text.contains("Intent"), "{text}");
     assert!(text.contains("working stage"), "{text}");
     assert!(text.contains("earlier stations"), "{text}");
 }

@@ -1,14 +1,17 @@
-// How the page names who acted, so that a subagent is never taken for the main agent that started
-// it: a main agent and a person by their names alone, and a subagent in the subagents' color after
-// an arrow that says what it is, a T3 delegate's naming its launcher. Where agents or sessions are
-// listed with what each took, a subagent's row stands indented beneath its main agent's, and a T3
-// delegate's beneath its launcher's.
+// How the page names who acted, so that a person is told from an agent, and a subagent from the main
+// agent that started it: each a badge of an icon and a name, a person's on a filled ground, an
+// agent's in an outline, and a subagent's in the subagents' color with an arrow that says what it
+// is, a T3 delegate's naming its launcher. Where agents or sessions are listed with what each took,
+// a subagent is named after its arrow with no badge, and its row stands indented beneath its main
+// agent's, a T3 delegate's beneath its launcher's.
 
 import { h, svg } from './dom.js';
+import { icon } from './drawing/icons.js';
 import { agentKey, hostName, sessionKey, who } from './format.js';
 import { kindOf, launchedWords, launcherWords, launches, workedOn } from './delegates.js';
 
 /** @typedef {import('./delegates.js').Launcher} Launcher */
+/** @typedef {import('./format.js').Actor & { launcher?: Launcher }} Actor who acted, a T3 delegate with its launcher */
 
 /** The counts of an agent whose host reports no tokens. @type {import('./activity/token-counts.js').Counts} */
 export const NOT_REPORTED = Object.freeze({});
@@ -19,27 +22,12 @@ const SUBAGENT = 'A subagent, which the main agent started';
 /** An arrow from above to the right, on a square of 16: from the main agent to its subagent. */
 const ARROW = 'M4 2.5v5.75h7.5M8.75 5.25l3 3-3 3';
 
-/**
- * `words`, which name a subagent, after a mark that says `told`.
- * @param {string} told
- * @param {import('./dom.js').Child[]} words
- */
-function marked(told, words) {
-  return h(
-    'span',
-    { class: 'subagent', title: told },
-    svg('svg', { class: 'subagent-mark', viewBox: '0 0 16 16', width: 12, height: 12, role: 'img', 'aria-label': told }, svg('path', { d: ARROW })),
-    ...words,
-  );
-}
+/** What the mark of a subagent that `launcher` started says; one without a launcher is its host's own. @param {Launcher | undefined} launcher */
+const toldOf = (launcher) => (launcher ? `A subagent, ${launchedWords(launcher)}` : SUBAGENT);
 
-/**
- * `words`, which name a subagent, after the mark of one.
- * @param {...import('./dom.js').Child} words
- */
-export function subagentName(...words) {
-  return marked(SUBAGENT, words);
-}
+/** The mark of a subagent, which says `told`. @param {string} told */
+const subagentMark = (told) =>
+  svg('svg', { class: 'subagent-mark', viewBox: '0 0 16 16', width: 12, height: 12, role: 'img', 'aria-label': told }, svg('path', { d: ARROW }));
 
 /**
  * `words`, which name a subagent, after its mark, which names the launcher of a T3 delegate: a
@@ -48,17 +36,45 @@ export function subagentName(...words) {
  * @param {...import('./dom.js').Child} words
  */
 export function launchedName(launcher, ...words) {
-  if (!launcher) return subagentName(...words);
-  return marked(`A subagent, ${launchedWords(launcher)}`, words);
+  const told = toldOf(launcher);
+  return h('span', { class: 'subagent', title: told }, subagentMark(told), ...words);
 }
 
 /**
- * Who acted, as `words` name them: a subagent after its mark, anyone else plain.
- * @param {(import('./format.js').Actor & { launcher?: Launcher }) | undefined} by
+ * `words`, which name a subagent, after the mark of one.
+ * @param {...import('./dom.js').Child} words
+ */
+export function subagentName(...words) {
+  return launchedName(undefined, ...words);
+}
+
+/**
+ * An agent something is assigned to or listed by, as `words` name it: a subagent after its mark, a
+ * main agent plain.
+ * @param {Actor | undefined} by
+ * @param {string} words
+ */
+export function named(by, words) {
+  return by?.agent ? launchedName(by.launcher, words) : words;
+}
+
+/**
+ * Who acted, as a badge of an icon and `words`, which name them: the one way the page draws a
+ * person, an agent or a subagent that did something.
+ * @param {Actor | undefined} by
  * @param {string} [words]
  */
 export function actor(by, words = who(by)) {
-  return by?.agent ? launchedName(by.launcher, words) : words;
+  const name = h('span', { class: 'who' }, words);
+  if (!by) return name;
+  // A decision may name the subagent that took it by its type alone.
+  if (by.agent || by.agentType) {
+    const told = toldOf(by.launcher);
+    return h('span', { class: 'actor actor--subagent subagent', title: told }, subagentMark(told), name);
+  }
+  return by.name
+    ? h('span', { class: 'actor actor--person' }, icon('person'), name)
+    : h('span', { class: 'actor actor--agent' }, icon('agent'), name);
 }
 
 /**

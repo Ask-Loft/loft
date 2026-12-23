@@ -91,7 +91,7 @@ test('with the graph chosen, an Assembly’s view draws no line, station record,
 test('the graph gives a screen reader each station’s name and where it stands', () => {
   const canvas = page(stopAt(busy(), 'build', 'c5', 'waits on you')).part('canvas');
   assert.equal(canvas.getAttribute('role'), 'img');
-  assert.match(canvas.getAttribute('aria-label') ?? '', /^Order: done in 30 min; Specify: done in .+ · 2 cycles; Build: waits on you · 2 cycles; QA: not reached; Ship: not reached$/);
+  assert.match(canvas.getAttribute('aria-label') ?? '', /^Intent: done in 30 min; Specify: done in .+ · 2 cycles; Build: waits on you · 2 cycles; QA: not reached; Ship: not reached$/);
 });
 
 test('resting the pointer on the graph says beside it what it rests on, and nothing once it leaves', () => {
@@ -151,13 +151,13 @@ test('picking a station’s head narrows the graph to that station, named above 
   assert.equal(scope.hidden, false);
   assert.match(scope.textContent ?? '', /^Build alone\./);
   let words = wordsOn(ctx);
-  assert.ok(words.includes('Build') && !words.includes('Order') && !words.includes('Ship'), words.join(' | '));
+  assert.ok(words.includes('Build') && !words.includes('Intent') && !words.includes('Ship'), words.join(' | '));
   assert.ok(!words.includes('sent back'), 'a return reaches a column that is not drawn');
   point(drawn, 'click', middle(drawn.model, head('build'), 'build'));
   shown.run();
   assert.equal(scope.hidden, true);
   words = wordsOn(ctx);
-  assert.ok(words.includes('Order') && words.includes('Ship'));
+  assert.ok(words.includes('Intent') && words.includes('Ship'));
 });
 
 test('narrowing the graph leaves the station whose record the timeline shows as it was', () => {

@@ -35087,12 +35087,12 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/start.rs"
         name: "a_started_assembly_holds_its_name_and_the_line_greenfield_with_its_stations_in_order"
-        body: b3f1860023b80aadb47f9b2b40008b92bea57d70e87b6d20f785f3bed4ff94e5
+        body: 4e620a032ad974b64d327eaf0c3e147c5d5e8200e5d603f54dcd6770ba8f4677
       - file: "crates/yardlog/tests/assembly/start.rs"
         name: "the_line_greenfield_gives_each_station_its_gate_and_its_default_roles"
         body: 0b657946b514e1dd96861eaa2d153939bbe08bd9e0b8878cd2ef5069f047c58b
   - node: 01a23be7-429d-77c1-ae82-1474abbd2429
-    reviewed: 2cc502168a2bd35e89cd63271cbc140df1548c43f2edf2d631f2b93a89ddcd1a
+    reviewed: dff9243834fcf50efbf2d9f689ee97cda034bf7e93ee57ac76d6340301c1d630
     tests:
       - file: "crates/yardlog/tests/assembly/start.rs"
         name: "the_line_greenfield_gives_each_station_its_gate_and_its_default_roles"
@@ -35109,8 +35109,29 @@ links:
       - file: "crates/yardlog/tests/assembly/files.rs"
         name: "an_assembly_section_whose_line_is_not_greenfield_is_refused_naming_the_line"
         body: f50cdc29d57cca7fc00fd94dae10e3626d3874f47cda96c97f1a19b2c41b55dd
+  - node: 01a2a336-7f17-72a1-a6ae-6db27f3eb54f
+    reviewed: 86338ee2a9e6af49ef2afa889bf479ec2c501c632deb9cfb2fa2f3d633485332
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/start.rs"
+        name: "a_line_started_with_the_former_title_of_its_first_station_reads_with_the_present_one"
+        body: db85063b7e4799f752ec7d57b9cfcdc5558508962eeb8f4aa096f69d402903ae
+  - node: 01a2a336-7f17-72a1-a6ae-6db3e6cefc7d
+    reviewed: eee4027d16524a0d3432d7f8ff09882c08f53151f04642f1a9250c1052db339a
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/start.rs"
+        name: "a_line_started_with_the_former_title_of_its_first_station_reads_with_the_present_one"
+        body: db85063b7e4799f752ec7d57b9cfcdc5558508962eeb8f4aa096f69d402903ae
+  - node: 01a2a336-7f17-72a1-a6ae-6db42da8ae14
+    reviewed: 707e90fd9696e93f52fcc6bc7e2667c0fe5dcb891f4b4fc13ceedd7af600e83d
+    tests:
+      - file: "crates/yardlog/tests/assembly/checks/qa.rs"
+        name: "an_issue_answered_with_the_former_title_of_the_first_station_sends_the_assembly_there"
+        body: acd2fcc599dc6fc578ecb8224b6def3e782275915cdd5fb6abfcb7041364208f
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "an issue answered while the first station was titled Order shows that it was sent to Intent"
+        body: db8714504caa146521f9eca71d5e1b1bae0062d819dbb56f225694791ba62e86
   - node: 01a23be7-429d-77c1-ae82-1479df581b60
-    reviewed: 890f982fe198cfc1f082e417c1e055fc66f65540b8cdbc2990d669ebb9507c5e
+    reviewed: 3ebd2f1347984fd7728962c8d90fde9c555739825cac905cae09f000c2adf97c
     tests:
       - file: "crates/yardlog/tests/assembly/start.rs"
         name: "the_line_greenfield_gives_each_station_its_gate_and_its_default_roles"
@@ -35152,7 +35173,7 @@ links:
         name: "a_batch_that_writes_an_assembly_section_is_refused_naming_the_command_that_starts_one"
         body: e2aad7b8db062e3f6d53d9ab4342f9579a3c44a8d8eac5c67cd978ff0102d6e6
   - node: 01a278f2-4c35-7293-b39e-0994f5308a10
-    reviewed: bc622f746ea285638dc88ac28a6051cb87b42c68e37590ab26545216ec915544
+    reviewed: 6103537c497c38b905e0dc5a84493a3fa746d9155e2ee47385100855f3b4fd7d
     tests:
       - file: "crates/yardlog/tests/assembly/refusals/required.rs"
         name: "an_approval_or_a_plan_of_a_station_that_keeps_a_gate_for_it_is_refused_without_the_gate"
@@ -35206,13 +35227,13 @@ links:
         name: "a_block_the_person_decides_a_gate_by_is_refused_without_its_gate_or_its_text"
         body: 6dd4d687e058d7a01fb891f0e21639c72d2e0e24c60a875ef306c8c5b33dc624
   - node: 01a278f2-4c35-7293-b39e-099c946931fa
-    reviewed: c7bebcadeaf672d9212060aa33615a2133be07c81a02ac1662e8b5170778cdce
+    reviewed: 355cef39e17e99ffcfaf0c72dae642c2d660fa714573e58157e4d5f486885d5d
     tests:
       - file: "crates/yardlog/tests/assembly/refusals/order.rs"
         name: "a_gate_s_block_is_not_sent_before_the_assembly_comes_to_the_gate"
         body: ef5a6bc18dc37d4ae399bd27440d0cf357d280ec26a8172f201c1d09d96a48eb
   - node: 01a278f2-4c35-7293-b39e-099d3a7666c3
-    reviewed: 053c32d900f6a706da063f6078af06b13d9a168037f080c311320607a9fa4a61
+    reviewed: ccdaaf68d37dad74a7b5604aec52f50db966dfd4895a3b5fda34b70c2c9a822d
     tests:
       - file: "crates/yardlog/tests/assembly/refusals/order.rs"
         name: "a_gate_s_block_is_not_sent_before_the_assembly_comes_to_the_gate"
@@ -35296,7 +35317,7 @@ links:
         name: "a_gate_whose_block_is_withdrawn_reads_as_not_reached_again"
         body: 9d68335f1af02b99202a376fc9ced9bfe7c7196ba4f52cad9fe6bb4b7a706af9
   - node: 01a23be9-04b6-7011-83c3-f7e91cf5b5bd
-    reviewed: 6b7ca286ba19b22c8857cf2522c17e3fe480a9612cc579aba336c9bb2d9902ef
+    reviewed: 161f1a4394c664c714d2466bf88911d863037b85cc79e7d97d133bd6762b5deb
     tests:
       - file: "crates/yardlog/tests/assembly/endings/back.rs"
         name: "any_station_before_the_assembly_s_own_may_be_named_order_included"
@@ -35305,7 +35326,7 @@ links:
         name: "a_return_ends_the_cycle_as_sent_back_and_starts_one_at_the_station_it_names"
         body: b343bbb670f2f1d3ce815cbbd2e975fe4edf0941ec483db0dc08fc6f01727cf9
   - node: 01a23be9-04b6-7011-83c3-f7ea19ce981e
-    reviewed: dae0090e2ba3db37f96ce94d6d0a2f0cb2b1851dc7459bc4505fc5b0f448bd60
+    reviewed: 5c11ef1b18a90dbf715b94ad92b6e75bd567e4113cfaf7d36a6a4401f6baabe3
     tests:
       - file: "crates/yardlog/tests/assembly/endings/back.rs"
         name: "an_assembly_sent_back_to_order_reads_every_gate_as_not_passed_until_approved_again"
@@ -35383,11 +35404,11 @@ links:
         name: "a_rejection_naming_qa_given_with_an_issue_sent_back_goes_with_the_return_to_qa_s_next_cycle"
         body: 57731fe6afb37ad0c9301a30a996023a4c1cbff0ae9c39a9bc76f945878240dc
   - node: 01a23be9-04b6-7011-83c3-f7f4eb58b4bc
-    reviewed: 45ac8fa655d4be282e701ae2f6d209880177976b065b6d35b69fea3e71c21f6d
+    reviewed: 11a9c7ea4bf044287030d67e3fe585c07d03f3a467b07a00be3e23d600476efc
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/answers/answers.test.js"
         name: "the page's rejection offers the stations with the block's own chosen, and sends the one picked"
-        body: 739f098e05bc74a1a0195071c0268fdaa5f20d563671193563d1c28afc763036
+        body: 91196182032f9a600f22e24e91e333970ccc037e5b9910a35269bb0239ebb0be
   - node: 01a23be9-04b6-7011-83c3-f7f5908fb090
     reviewed: 4a30bc97f1ff8cba42bdfdb1c8de4e985b9e0d4574aaecd72f21e0b1d1731364
     tests:
@@ -35597,7 +35618,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/start.rs"
         name: "a_start_opens_the_branch_s_yard_log_with_a_stage_for_each_station_and_order_active"
-        body: 2f8af6b42600f86c6820b89d5a0321acc22488cad7afb4e77545003646465870
+        body: d1dc7e1c2140b6e630785cb10cb7a731aa623a0eb4ae302a513af7a0715597d0
       - file: "crates/loft-cli/tests/yard/assembly/start.rs"
         name: "an_assembly_reads_with_its_key_its_name_its_line_and_its_first_cycle_at_order"
         body: 6a9a82e036d2fc97eb579ee07305b665651bc7458bb345cba0ab684a05720772
@@ -35623,19 +35644,19 @@ links:
         name: "an_assembly_reads_with_its_key_its_name_its_line_and_its_first_cycle_at_order"
         body: 6a9a82e036d2fc97eb579ee07305b665651bc7458bb345cba0ab684a05720772
   - node: 01a23be7-429e-70cb-86c3-8b24f579a766
-    reviewed: 0efe5e345cd20b05ab926842e1e5cb9718cfea8b0328bbaea924bef31701a820
+    reviewed: aa1d951665e0c8f0da8191e314f8a32d8e0af3a256ce778a343b7718a429412c
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/start.rs"
         name: "a_start_opens_the_branch_s_yard_log_with_a_stage_for_each_station_and_order_active"
-        body: 2f8af6b42600f86c6820b89d5a0321acc22488cad7afb4e77545003646465870
+        body: d1dc7e1c2140b6e630785cb10cb7a731aa623a0eb4ae302a513af7a0715597d0
   - node: 01a23be7-429e-70cb-86c3-8b2576c9e7cf
     reviewed: d8d1eed848089e70a3f8ea5ecf0b2ebc4c70361c851ee69879b35a2021f0488a
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/start.rs"
         name: "a_start_opens_the_branch_s_yard_log_with_a_stage_for_each_station_and_order_active"
-        body: 2f8af6b42600f86c6820b89d5a0321acc22488cad7afb4e77545003646465870
+        body: d1dc7e1c2140b6e630785cb10cb7a731aa623a0eb4ae302a513af7a0715597d0
   - node: 01a23be7-429e-70cb-86c3-8b2614091262
-    reviewed: 0d0a66becdf2f9708483366af10b57bd97dddec1b3429c6231bc6609db29dc2d
+    reviewed: 3fad83a6468d61cfd4e02308415d0f52e945492bc2e0b6f479a824f215a164e9
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/start.rs"
         name: "an_assembly_reads_with_its_key_its_name_its_line_and_its_first_cycle_at_order"
@@ -35662,7 +35683,7 @@ links:
         name: "a_write_interrupted_after_its_commit_is_finished_by_the_next_write"
         body: 9fba98abb0cd3141d2180a00a8d31a55d861ebb380d45522beed693c5991bc5b
   - node: 01a23be7-429e-70cb-86c3-8b2bef4b9fd0
-    reviewed: da41be2d60f948f4ad1497c5a043619277a444142030f91afa3c52fbe3ae67a8
+    reviewed: aa0d719f6fee50c790a3211c5171b164f666f3c97b9d5c3227f857de77d23d74
     tests:
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "yard_assembly's start runs loft yard assembly start, opening Yard Log on the default base, and shows the Assembly's page in Desktop's browser pane once"
@@ -35792,13 +35813,13 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/gates.rs"
         name: "rewriting_an_agreed_intent_while_the_assembly_is_past_order_is_refused_and_changes_nothing"
-        body: d26df704aec9e1b47b2cb5e64d6b8435d039099d4b34e95f97bc9d66e3bc36b8
+        body: 17d7e9efd95488123784b81f5268c55c1f423fc2e2b520571bc1f39f6d82e8cf
   - node: 01a280cd-0240-77bd-b875-4b0b57a95589
     reviewed: 3c1deb6a103d4902b4575f84f4712fc5db217a6e2af9776cfebe8b0f7c4be459
     tests:
       - file: "crates/yardlog/tests/assembly/documents/intent.rs"
         name: "an_agreed_intent_is_rewritten_past_order_in_none_of_its_parts"
-        body: bf4b715e09a71af54b1b1df7434862b5a0f45c78286fbcd88d4fbe7c06c7b12b
+        body: 480a24d0ff18ea9022cadb7da66319af39e18c92bdc12fe5e7475e86f2e6b762
   - node: 01a23be7-429d-77c1-ae82-148b4af12931
     reviewed: 053bb272d691aafad6d4e0a24daf45508b656cfecaf519aec564f8a7b4fcaff9
     tests:
@@ -35980,7 +36001,7 @@ links:
         name: "a_spec_diff_with_no_answer_gives_no_nodes_beyond_the_intent"
         body: 9260597d4f398066e4f37768c162a2c2030b5fa3042675a54e025d91aab2b18f
   - node: 01a23be7-429d-77c1-ae82-1494dc3fea5f
-    reviewed: d6e69fbe84aa7162cdb9d58aa2ab3ab2408a6aaff92248c8c36b9f7bf8853511
+    reviewed: 6971e74e89f4d035717f899200bd595462d858b118d0b58622437079148d2f56
     tests:
       - file: "crates/yardlog/tests/assembly/guards.rs"
         name: "an_edit_under_spec_at_order_is_refused_naming_the_station_and_the_way_back_to_specify"
@@ -36043,7 +36064,7 @@ links:
         name: "a_cycle_of_specify_sent_back_to_ends_with_a_new_spec_diff_approved_and_pinned_in_its_turn"
         body: 54a2804d98e944d895903890b2928aa7dcc33224e86a1cc8ac28899d5ee460c4
   - node: 01a27d4d-a8b0-754c-a82e-f11aeb992003
-    reviewed: c497c486ef2ad1db7294760077427c73f9e73e430b404e09e12bd45bd9cc2db8
+    reviewed: b31fb69a6213478675e63367fb02da2ab4e0425990d77f8fa038c73fd4d0a9f9
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/back.rs"
         name: "after_a_return_to_specify_the_spec_diff_is_the_latest_view_there_until_the_spec_is_approved_again"
@@ -36053,10 +36074,10 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/checks/qa.rs"
         name: "an_issue_s_options_are_qa_and_each_station_before_it_which_loft_gives"
-        body: eac3c6ff29c19709419c4561bab9a1a7c34af7fc467c51c633105f1c7abc914a
+        body: b1057be9e08bdb750474ea2f276302eddb9198e1ef40ddfdf2cb407f4b18aa58
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "an_issue_is_read_with_qa_and_each_station_before_it_and_its_answer_sends_the_assembly_there"
-        body: f0d38d7665c2e0288dc3efa3515c1d93147a03e5003aeaea4ddea761776d2ef8
+        body: 1f8ec979a8619cd515b0c1884fb8f826257a9b667cf1ab6570845c9b7f9ecf95
   - node: 01a23be9-04b6-7011-83c3-f768ba6a190a
     reviewed: a2fbf5da405c65ec6641320b6b77a5e8f831c396440d48f2573bbef70340aab4
     tests:
@@ -36071,7 +36092,7 @@ links:
         body: 3ba9043fd5b04a4957002728d1ed5b7a18f8fab18d427379657ecbc3da56203c
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "an_issue_is_read_with_qa_and_each_station_before_it_and_its_answer_sends_the_assembly_there"
-        body: f0d38d7665c2e0288dc3efa3515c1d93147a03e5003aeaea4ddea761776d2ef8
+        body: 1f8ec979a8619cd515b0c1884fb8f826257a9b667cf1ab6570845c9b7f9ecf95
   - node: 01a2557d-8669-729e-8a32-a982f5df5db5
     reviewed: 154e2e478fe2b9bdac64a827b6c2f8a7a74db249328df5271af4ac59b520198b
     tests:
@@ -36188,7 +36209,43 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_it_passes"
-        body: 7427048b337062b93bdbec83555ab8b870a300b995adf5dd5a4f5f1d9ebe2b6d
+        body: e46002d9750b18f6c763affb81c59132b352f50f7776fcc93220bf13c62adbff
+  - node: 01a2a3c5-1127-779b-bc45-72c8412f8804
+    reviewed: a96058b0a1d2392f678b0ec0d06505a5752f106dfcc1c7bd145896c242a164e2
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+        name: "qa_s_proof_leaves_out_each_criterion_of_a_changed_feature_that_the_branch_did_not_change"
+        body: e9e2cf106f3d95bac5a4c12bde5b726929c22a99de8a661fdcf4f060e5e0e6c6
+  - node: 01a2a3c5-1127-779b-bc45-72c9d1c47cc6
+    reviewed: 336b8ee00f46a3f7037d615798491bc2d60c251ec011fbdaf0a2e380ea9a2c30
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+        name: "the_proof_of_a_view_that_records_no_change_of_its_criteria_gives_each_of_them"
+        body: 6d10cf8211b56b6c363acc017281e1dddce2a5e9dc21dc13955ebb91d3c6a30f
+  - node: 01a2a3c5-1127-779b-bc45-72ca86d2c512
+    reviewed: f96dd4e0ae9934ab2883248eadc2ce99082737cf9e96d728b0d9e1c76d8ef237
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+        name: "the_proof_of_a_branch_that_adds_and_changes_no_criterion_says_so"
+        body: 8ee946778250a45207236a5286891054cc0fec0253d6fc02239cb1f43da66cbe
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "a proof of a branch that adds and changes no criterion gives the words of the read in place of a bar"
+        body: 54408628f49f481692ce794b32dd2e443e13b2d3c9736d44b980edd0ec49994e
+  - node: 01a2a379-8b57-70aa-9a51-b75f4f2f3cd5
+    reviewed: 5adf350f874321fa5760f4a05e66d65ba09fc634a3c5f95e8578680844edbdab
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+        name: "qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_it_passes"
+        body: e46002d9750b18f6c763affb81c59132b352f50f7776fcc93220bf13c62adbff
+      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+        name: "a_literal_no_test_holds_is_given_of_a_criterion_that_passes_and_any_other_rule_holds_it_back"
+        body: 9023a94b829c37470317b97790aa72be724959db8cd97f6b8b55b47a269709dc
+  - node: 01a2a379-8b57-70aa-9a51-b760cec93acc
+    reviewed: 742ad2f2bbaa8f92e6a69c287e15e8aacd9b10d73d62743138887705f636d476
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+        name: "a_literal_no_test_holds_is_given_of_a_criterion_that_passes_and_any_other_rule_holds_it_back"
+        body: 9023a94b829c37470317b97790aa72be724959db8cd97f6b8b55b47a269709dc
   - node: 01a23be9-04b6-7011-83c3-f7718bd69988
     reviewed: 727619417367fe90a03500f94f5cf3108d8cbb57418905720310e70b0d3c30aa
     tests:
@@ -36197,7 +36254,7 @@ links:
         body: f800fe811816027d25c034ba59af9da9d34a46f24602ff7b60f17319ac5c1fb5
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_it_passes"
-        body: 7427048b337062b93bdbec83555ab8b870a300b995adf5dd5a4f5f1d9ebe2b6d
+        body: e46002d9750b18f6c763affb81c59132b352f50f7776fcc93220bf13c62adbff
   - node: 01a23be9-04b6-7011-83c3-f7ac68612962
     reviewed: c9672ec499a235b1ba84afafe109d194ea78dea0d94b24abdc522f427588fd78
     tests:
@@ -36508,11 +36565,11 @@ links:
         name: "a_task_left_active_at_the_pause_is_still_active_once_resumed"
         body: 293fac9d68b2a6a6e52c6751202f4a22d2b55248e8f45137fb4a44faf0074ed9
   - node: 01a24043-6b89-71c6-bc34-9e4a5ed23a2b
-    reviewed: c290351d7abeb5f2c6e7bd534f90abc7199caa1384e70f35ce293736fd143664
+    reviewed: 2fc81b3d258e86b3b6505fadfff1b0fa95390cbde5b942de1cf8ac0261a49cfa
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "at_order_the_brief_names_the_assembly_its_station_and_cycle_and_sends_the_agent_to_yard_log"
-        body: f25c2228c28d53a72ec070d1aa7926340e932b765cfe6f90862ddc1c77a8d32a
+        body: 607fbabb3bcec52b357ebff881998e1d06649bd19abfcfbcc9610cd539c809f8
   - node: 01a24043-6b89-71c6-bc34-9e4b60274fb7
     reviewed: c7a6644bfabc9c10d7579fe2016523422f03ce1f6418a7cfcfe671b74bb450cf
     tests:
@@ -36611,7 +36668,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "at_order_the_brief_names_the_assembly_its_station_and_cycle_and_sends_the_agent_to_yard_log"
-        body: f25c2228c28d53a72ec070d1aa7926340e932b765cfe6f90862ddc1c77a8d32a
+        body: 607fbabb3bcec52b357ebff881998e1d06649bd19abfcfbcc9610cd539c809f8
   - node: 01a24043-6b89-71c6-bc34-9e51f2de216d
     reviewed: c9e4b7ccd1e8225abc2e71a24077efca22231af40d1233826b8859593e760253
     tests:
@@ -36664,7 +36721,7 @@ links:
         name: "a conversation that has worked in no cycle of the Assembly takes the one it stands in, and starts no compaction"
         body: 434b08fdb37fa1aae85346ee0a9feadf3ac105d59c3ee724c7896ce81cbc33c5
   - node: 01a24069-2eb7-7002-a4d1-b970679af390
-    reviewed: 06257c8af4817ab1d8255ed7ef8e62380cc57400a18401d3c5ebffaddc408d25
+    reviewed: 06129d9c6fde255e755f5d3f9ff13e8ec2efcce342824ca43283e86600762ce7
     tests:
       - file: "plugins/claude/loft/tests/yard-stations.test.ts"
         name: "a conversation that keeps no cycle yet and whose session worked before the cycle began compacts and submits the brief"
@@ -36674,7 +36731,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-stations.test.ts"
         name: "the cycle the conversation last worked in is written to come back with the conversation"
-        body: f4718c9c5c1a261e60bcb59c8bb01283d6c0fab81554b956a0270f35e7a12b15
+        body: a9dfbc22342e573c10f9bcf57ac825bffaf7aa0ee280e71b13d624eeafa25057
   - node: 01a24043-6b89-71c6-bc34-9e5aa354e25a
     reviewed: 82d0992c57e4a76e558ddd83e626af5b0af5d0b8ffad4a70edc9cd37fab6e18d
     tests:
@@ -36695,7 +36752,7 @@ links:
         body: 178b6578dcfb4191119dcb977ca9ef0ad79a3b3831eb29ef1e0d61fc668d8e56
       - file: "plugins/claude/loft/tests/yard-stations.test.ts"
         name: "in a session a program drives, a compaction a hook vetoes still submits no brief"
-        body: 4de5a020aa8fe04cdc6935a1efcbc500cd674d2d17cd8e44d4063d6e58ed1837
+        body: 8ad9d45c15ee830e956837471ae81822377b333a8dc563662d7871a8e739e34c
   - node: 01a27d4d-a8b0-754c-a82e-f11bcf81a293
     reviewed: 19d19a3fb1ae1f0ad1643834f396821d9963ac4e2bf3d5d26fddb4b323335aa3
     tests:
@@ -36707,7 +36764,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-stations.test.ts"
         name: "in a session a program drives, which cannot compact, the brief is submitted without compacting"
-        body: 79bb5766ccdaa9e1cbb3101e7de63c803887e09c53334aa6e81789063946a9a8
+        body: 522223e96891b152adc0b713f889f574eec9955e6ca37adebef981c39ec059fd
   - node: 01a278f2-4c35-7293-b39e-09af29a506e0
     reviewed: 58ac2c2cf91d36c8217006961aa41036ac12f7257eca46d810423441fb348315
     tests:
@@ -36886,7 +36943,7 @@ links:
         name: "a_decision_of_a_plain_yard_log_may_leave_out_who_took_it"
         body: ced1d256e358488f64ae1c354b04dd85981d67b1fa53ad5df1d097bf32c3777e
   - node: 01a278f2-4c35-7293-b39e-09ab39f0a71b
-    reviewed: e69b96ecaa3ba2d33e617227a480e9269696360dcb4cde8164d79e13cf7b3538
+    reviewed: 85f53b93293cb394dcd43214b46b00247e7c50150474529288125a3844b8f950
     tests:
       - file: "crates/yardlog/tests/assembly/refusals/required.rs"
         name: "a_decision_the_agent_takes_past_order_is_refused_without_the_spec_nodes_it_bears_on"
@@ -36901,7 +36958,7 @@ links:
         name: "a_decision_the_agent_takes_past_order_is_refused_without_the_spec_nodes_it_bears_on"
         body: a963fbbf0199d99cb0c71268f5092f30d3a7683e3f422f8c5194cdd773d6aab1
   - node: 01a278f2-4c35-7293-b39e-09adf3550851
-    reviewed: 42183a99e44d7f6d54d5ee9ae462e0dae0f244d9820dbaad48da53c2e21833a3
+    reviewed: 07b9f932262a2fb9754c4b4b7d7409ff21ef2ceadb91e92d66d4989106754894
     tests:
       - file: "crates/yardlog/tests/assembly/refusals/required.rs"
         name: "a_decision_the_agent_takes_past_order_is_refused_without_the_spec_nodes_it_bears_on"
@@ -37061,7 +37118,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/refusals/mod.rs"
         name: "a_stage_of_a_station_other_than_build_and_qa_written_with_checks_is_refused"
-        body: 40789fe182272bb47c90a871ed2c949fbbc5878ba50271bf77d47c0b56b20df6
+        body: 1085274374cf49fe9c62046516378f1d87f64c88979abc26610ad18d8ee4d161
   - node: 01a2404f-f96e-71bf-aa67-4860bd5effa4
     reviewed: 6eff7f15b1b29aaba84393f73ea3a1ee0676012ae41289ede6a235b486ec5a18
     tests:
@@ -38000,7 +38057,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/refusals/mod.rs"
         name: "a_stage_written_again_with_another_station_is_refused"
-        body: 5c5593253c199c9f0e4a13520cd9a0fd081f4d3e0c232de35780116f0d03bbc6
+        body: 48319a81f5b6b947f8e810a7b4680c3c3921235c11de8308300adac5ca037c66
   - node: 01a1646f-546e-76cb-8b4f-f26b9f5ff21b
     reviewed: f38e826b52053c4dd2f2380d473ea28db5b50cee518d85193eed9a55d0ff1740
     tests:
@@ -43004,7 +43061,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "the Assemblies a repository holds are listed with its plain Yard Logs, each by its name, its state and its station"
-        body: 8c62ad5b1628974856c30c4fa5cd31eb4822bec5635d48a968c6b40502008884
+        body: 349619e9d9fbe3dbf94c576f4cba83f5e61b0c45787cd1dbfdc02b65f5d66b32
   - node: 01a27981-1093-74cb-9895-9396db7a7b93
     reviewed: 15b31985252d4ddfca31d9f50c845051ee470a30bb1504ff3abee9338252c32d
     tests:
@@ -43346,7 +43403,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/agents.test.js"
         name: "a subagent’s name stands in the subagents’ color after a mark that says the main agent started it, as a stage’s owner, a block’s writer, a task’s or a step’s agent, and the sender of what waits"
-        body: 3b99a5a9118bfa80d12749eb0044f992beb55b644fa84f5eb271d9b65dfdf367
+        body: 402b72e6ae7f454526fd552677191a676dbcbeaf5d1b50f32182f6e481ffec97
   - node: 01a27d77-3d82-7709-b302-5d3ecbb4d322
     reviewed: b181030eff2520824d71c0476ff092ad1e071249ea735f4b48cbb7bad9f70373
     tests:
@@ -44331,6 +44388,45 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
         name: "each kind of node has a square of its own color before its label"
         body: 7dd692238942db212273946defff08ad16714e357c81db7218725db8139734aa
+  - node: 01a2a341-cc03-76c6-bf25-27a8d8ceebf0
+    reviewed: 382e3ba9a74827593f1be968d3f55b20304e0025b23019d4fa0efe2539503f1d
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a person who acted is the same badge on a gate, in a document, on a decision, on a cycle and on the plan, and plain words in a tip"
+        body: 536469a4206b9e43a6180d87a118e102c2e06bc65912b1084d47a420cd28e866
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/agents.test.js"
+        name: "who acted is a badge of an icon and a name, a person’s on a filled ground, an agent’s in an outline and a subagent’s with its mark"
+        body: 8a8ee4f928a190c0cacf6acd73a14aacc87154e8bdc80a0e67dce30db4ad6aef
+  - node: 01a2a341-cc03-76c6-bf25-27a9375ea792
+    reviewed: 4a30b027b3807e1f440cf44ffcd618f0c1627f344a387aa217a4c587c4a2afaf
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "each commit of a cycle shows its hash, subject, author, time and the lines it added and removed"
+        body: 1b9bd02c18834aab4468077ca427df05a832cbabd52c2ff897e85ef540212dc7
+  - node: 01a2a345-28a4-7724-9a2c-a3824bac5077
+    reviewed: 4db78698ad4fb11fc63c2be9ec2bccdcdb44ab312342e3d869781fb49fe857d1
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/agents.test.js"
+        name: "who acted is a badge of an icon and a name, a person’s on a filled ground, an agent’s in an outline and a subagent’s with its mark"
+        body: 8a8ee4f928a190c0cacf6acd73a14aacc87154e8bdc80a0e67dce30db4ad6aef
+  - node: 01a2a341-cc03-76c6-bf25-27aaebee218e
+    reviewed: 84ffb8a9915ced7f8da2c6ce414613398a05483efbd79d1a11147600c1045d80
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/agents.test.js"
+        name: "who acted is a badge of an icon and a name, a person’s on a filled ground, an agent’s in an outline and a subagent’s with its mark"
+        body: 8a8ee4f928a190c0cacf6acd73a14aacc87154e8bdc80a0e67dce30db4ad6aef
+  - node: 01a2a345-28a4-7724-9a2c-a383337bea26
+    reviewed: f70c5816e84057d13035a1e283c78c17e2fe75f6a7fc429f0f784cc8107d4bf9
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/agents.test.js"
+        name: "who acted is a badge of an icon and a name, a person’s on a filled ground, an agent’s in an outline and a subagent’s with its mark"
+        body: 8a8ee4f928a190c0cacf6acd73a14aacc87154e8bdc80a0e67dce30db4ad6aef
+  - node: 01a2a341-cc03-76c6-bf25-27ab3e48ed7d
+    reviewed: 4daeab6c880d79a74aef26b07543b9c129e2c3850d445bdbeb193dabd9261ae5
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a person who acted is the same badge on a gate, in a document, on a decision, on a cycle and on the plan, and plain words in a tip"
+        body: 536469a4206b9e43a6180d87a118e102c2e06bc65912b1084d47a420cd28e866
   - node: 01a1686f-4733-773b-b571-50bf0ed7f7e5
     reviewed: 115c659563fac2f096e0f94a680462873da74b7dcd7bc82f8e3e0b67784b46fa
     tests:
@@ -45548,7 +45644,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/gantt.test.js"
         name: "with the Gantt chart chosen, an Assembly’s view draws the stages of every station that has one in one chart, whichever station is picked"
-        body: a60cabf0dcee2882566d3daa10175970e80843732ebc8b1848f828e01def7596
+        body: 5d592ea5bc023b7def90a934275c9311a232351c61e1f56f6d02bf08f029c67c
   - node: 01a25566-9f8b-7584-9812-a603b4cf42c5
     reviewed: c6b97b3e57357aa09b90d43f317a75998ffad1d43313b31df2344d288eaee61f
     tests:
@@ -46322,7 +46418,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "an agreed intent reads as agreed, with when and who agreed it, and opens to its title and its first part, the part after it fading out"
-        body: d92d6ad103daac54d1ce943053fdaa624c76e7f77b9b86e683e4182a4768b534
+        body: 079f94d9ac6a003388a2dafd3a6d94d7f7dfd41d5f0b17d4c22134d27f8c18c3
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the intent and the spec diff stand above every station's record"
         body: 6e4782606773443595ddcb832d641d55f1ea39263927215127a14b9e93bda2df
@@ -46346,7 +46442,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "each earlier version of the intent is offered after it, with its outcome, who decided it and when"
-        body: 64828d4c6808162e87ceab11e9b78ec5f6dc796d233409396a29fdda08739e87
+        body: 222d811be15b8b20a8766030877eed0fdec6b2518ac594acc4525ec57baeccab
   - node: 01a273c2-c8a8-77df-a664-cb8fe784d1e6
     reviewed: baff2b7a9e9ae2fac8420cba0d586d31587a6450946faccafa200b2147bada9d
     tests:
@@ -46466,7 +46562,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a decided intent or spec diff shows a header line of its title, its state, when and who decided it, then the control that shows the whole of it, above its opening alone, fading out"
-        body: 6b44149713db33c8dad6505b5de5ccd95ec9351c96a235c7e52131505ac2b6f5
+        body: 5100d44752de06b08afd3a72aee15457a148334ddf6bfe65111c479b36034652
   - node: 01a28015-a9f5-7433-8dbe-df6a4c7e4e55
     reviewed: 88bbba14bfdfc79e099935cdfe17768248a984169ed77b9eb4938b2e7b743f9a
     tests:
@@ -46499,10 +46595,10 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "each earlier version of the spec diff is offered with its outcome, and one approved after the first shows the nodes it holds that the first did not"
-        body: 3da8a946bb48a063dab295e9fbab8feb9184bd0e626fb8b1778bc2ad40ccfb40
+        body: 31d520c13c7b8dfd047d28d32eecedd3df7dd476a46c998a1c745823cc497517
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a spec diff rejected and sent again as another block stays among the earlier versions, with the reason it was rejected for"
-        body: 3c4bc581b82bb134108caf45a48c1e8dcaabfe961b142d0bb56c477a625268f1
+        body: ba32e25421ea051d94779fd1e48c9cb092b3a85490a6283e488045911e751cfa
   - node: 01a27ff4-b3bf-7250-a1d6-8b23272d3a80
     reviewed: f5d3d94fcafdae79be617dc7fb5b2491417607263d7d863b16f30978778ad44e
     tests:
@@ -46607,19 +46703,19 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a cycle that ended by a gate names the gate, who passed it and when"
-        body: 53884faaae879af9775923cfe5eed5461de0d68d89d105ee2b9649e9c765bc9c
+        body: f3bf93d19feba2b0ec47071471e4ee21a72c3340c42c4525fe0698e85bceef63
   - node: 01a23bef-c2ad-71e0-9353-cd4a5ccfc2b0
     reviewed: 7aa0aa0996c87146af8af127958f373d9e0a965a9dd365840581fa1dd3f16381
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a cycle that ended by a return names the station it went to, who sent it back and why"
-        body: 5a8071eb802bcd2f1f092086231362a4ae68a25e4129f461768a312d4e391c91
+        body: 84967c2ace0bfe5711eaa5f35f2977389a1f32050ab60d2a06c634781dbc93b3
   - node: 01a24023-de45-755c-a7ec-6901fbb34fe2
     reviewed: 0a075b8f7672222fe74706a6e686edeed5f86f162a7e3bc1016b1045d43ca716
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a cycle that a return started names the station it was sent back from and who sent it back, and shows the return's reason in a fold that is open until the person closes it"
-        body: 17e3ede77f3b8b907a410946b303734a1c9c7c15310049811930739d7d5e9553
+        body: 69dddfb0b2b86cf43a7cae4370c8c371fd6c33c8891fb4c7e6cffb3acc5908fb
   - node: 01a255c7-2475-778d-8ebf-bb7dffb1f3bf
     reviewed: e7764938afc0ab7bb040cf2a060ffc54072cdf7aeb4853f7ed52934bbb764e9a
     tests:
@@ -46634,13 +46730,58 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "each pause of a cycle shows who or what paused it, when and why, and when it resumed, in which session, on which host and model"
-        body: fe722fa5e74f39d6d5f8b00b74e76cdd02648edbf99d21bf0bd524e541021926
+        body: d1eb0f712bce92471ea267c0302e5117dce4312afa64bb8c555c0b9b1dcaa253
   - node: 01a23bef-c2ad-71e0-9353-cd4c0828902e
     reviewed: dedea0cedc83bc630b3f0f13385dc2731d2bd9d6d2cbdc9f33dee3c3e9a7477d
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "each commit of a cycle shows its hash, subject, author, time and the lines it added and removed"
-        body: 58091c97f23c72c15fbc9c0d0d89c7aef9577756eb605c3f895946ae36fe20dc
+        body: 1b9bd02c18834aab4468077ca427df05a832cbabd52c2ff897e85ef540212dc7
+  - node: 01a2a341-cc03-76c6-bf25-27addc01f7f7
+    reviewed: 24f5064d9d22b14d90c354c0f583a7c0709a34612c5aaed257db548e26b8fc0f
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "how a cycle started and ended is told by icons, each giving its words while pointed at and to a reader"
+        body: 6d5892876a66438b419b44a61e80a7950ab1fbaf78444922caefe22b87b4b76c
+  - node: 01a2a342-01e1-74b0-ba51-d4eed9f6a832
+    reviewed: b34ca3e3164fce50f4e154ada049fbf874ab3bcec28cb1a8e7815986913bc2ca
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "how a cycle started and ended is told by icons, each giving its words while pointed at and to a reader"
+        body: 6d5892876a66438b419b44a61e80a7950ab1fbaf78444922caefe22b87b4b76c
+  - node: 01a2a341-cc03-76c6-bf25-27aea11ef5a3
+    reviewed: 47fee43569b48daea625b7a7af9cd2c4156f71d4989721577d43464f061cdc71
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "how a cycle started and ended is told by icons, each giving its words while pointed at and to a reader"
+        body: 6d5892876a66438b419b44a61e80a7950ab1fbaf78444922caefe22b87b4b76c
+  - node: 01a2a3c5-1128-74aa-bb31-16080b77babe
+    reviewed: 418acb9e84486fe96bb2d46f5294158ddd058bef35d571b071a06793d9cf02ba
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a cycle that ended by the next station or the drop names who ended it, and one that ended with the merge names nobody"
+        body: 714e3c79fa147218b80fe007ec9f880398549f4451c4b8f518d6e1adcfd441a4
+  - node: 01a2a341-cc03-76c6-bf25-27af87efa553
+    reviewed: 480d79cc7bf51a0e2acd14add8df2264b1e0ac7e0d9d64f2da0d93a3e5637808
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "how a cycle started and ended is told by icons, each giving its words while pointed at and to a reader"
+        body: 6d5892876a66438b419b44a61e80a7950ab1fbaf78444922caefe22b87b4b76c
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "each pause of a cycle shows who or what paused it, when and why, and when it resumed, in which session, on which host and model"
+        body: d1eb0f712bce92471ea267c0302e5117dce4312afa64bb8c555c0b9b1dcaa253
+  - node: 01a2a341-cc03-76c6-bf25-27b0f13bd499
+    reviewed: 9dfc8bf63dbd202548073d1aee291efe378bbeff389dacd4854f35cbbd71246e
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "how a cycle started and ended is told by icons, each giving its words while pointed at and to a reader"
+        body: 6d5892876a66438b419b44a61e80a7950ab1fbaf78444922caefe22b87b4b76c
+  - node: 01a2a341-cc03-76c6-bf25-27b1d87ac6e6
+    reviewed: ae782caad4497b1e79fcd16e034abf4526d296f4704ff1f932588f68551c81c2
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "how a cycle started and ended is told by icons, each giving its words while pointed at and to a reader"
+        body: 6d5892876a66438b419b44a61e80a7950ab1fbaf78444922caefe22b87b4b76c
   - node: 01a27f37-c9f8-7676-a85d-f754b2557bdb
     reviewed: 6bf687ffb83893d26481b2e234d8538ae79a7b27503360faabdfcb201e47168a
     tests:
@@ -46757,7 +46898,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "each version of a block sent for approval shows who approved or rejected it, when, and a rejection’s reason"
-        body: e6d2c5ac93913b4750038afbfed3b43b7f5b4164f11f4255b13e34247a8c7541
+        body: c170c46dcc122ac24337f5522a6bd93a1e9d1eec06e41e98ada20e7833030a9c
   - node: 01a27d4d-a8b1-761d-bf3f-c364e9bff4d1
     reviewed: d8f64fb178bef17e7d63b067294d4938d833f00f9968219a5c06190cbdd62830
     tests:
@@ -46776,6 +46917,12 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "what was written in spec mode stands in the record as any other block, with no band"
         body: 3f49b749034cfcc8d6763bbfbabde5c33aac23bcbc3cb02293f9427f03134276
+  - node: 01a2a35a-3a4f-73a8-8459-a861597fa558
+    reviewed: 7e6abda42e326299f791fa8bd66050cc5c2a3cd464e27201b04a4196f92b52e0
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a station's record leaves out the goals of its stages"
+        body: 5a9479bc52bb2d695071664423513b71adeb37e130c41430400b3baf3bb62e9f
   - node: 01a27fdd-c9f3-76bc-9609-7211fb8c8c65
     reviewed: c7b73f24f90387f5a9a3211c010369f3a6bded384de10a50dbd04c64d2b0e978
     tests:
@@ -46787,10 +46934,10 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "an answered question is the decision it became, after its title who decided it and when, and a fold headed by its prompt and its answer with the rest"
-        body: 69a3eb28b98b9494a3a3e4911cf56f86850b4f7698d816d9e7f989fc6659a6eb
+        body: a17144cfe31ebf636a34e1e22a8ab5ef628831e0bf4550004d63e5f7ebd56de1
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a decision that settles no question is drawn as one that does, who decided it and when after its title, with the rest on hover"
-        body: 61b74747f87570b7fe3011c20bf30d7bb9a9ff67c68cf279f4a0d8e519b217ec
+        body: b9fda6b5310a7606e42a8b487536992e88eef1cb811b1c91065aad7e86558bc5
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a decision lists the spec nodes it bears on, a row for each after its label or a slot that holds its kind’s prefix, and names who took it where another gave the answer it is drawn with"
         body: d04f9d44421af603b35532ae67b234c032165ab7c93560946537cd8b324a86a5
@@ -46799,10 +46946,10 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "an answered question is the decision it became, after its title who decided it and when, and a fold headed by its prompt and its answer with the rest"
-        body: 69a3eb28b98b9494a3a3e4911cf56f86850b4f7698d816d9e7f989fc6659a6eb
+        body: a17144cfe31ebf636a34e1e22a8ab5ef628831e0bf4550004d63e5f7ebd56de1
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a decision that settles no question is drawn as one that does, who decided it and when after its title, with the rest on hover"
-        body: 61b74747f87570b7fe3011c20bf30d7bb9a9ff67c68cf279f4a0d8e519b217ec
+        body: b9fda6b5310a7606e42a8b487536992e88eef1cb811b1c91065aad7e86558bc5
   - node: 01a27fdd-c9f3-76bc-9609-7214b9284278
     reviewed: 05df369fd3f56d045a309486242efc5acc3c45f5e15d6fa94f74079a329465cc
     tests:
@@ -46817,7 +46964,7 @@ links:
         body: d04f9d44421af603b35532ae67b234c032165ab7c93560946537cd8b324a86a5
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "each task shows its state, the agent that worked on it, the spec nodes it serves, the commit that completed it and its tokens"
-        body: 38117c3bf373cd2c56b81673c79c6fb387c0ceb96b515d2290e1efa91fbfba47
+        body: 0dd20c7d19f3cf9d0e1c6f38341a385b935ca1484a089b9c7580e5b763682c27
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/criteria.test.js"
         name: "each node of the list with no label yet stands after the slot for one, its kind’s prefix: a Feature, a Requirement and a criterion"
         body: 892c66b820573107756817ffc6f71d5a099af9b7fc2e9394665a55f02492b941
@@ -46826,13 +46973,13 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "an answered question is the decision it became, after its title who decided it and when, and a fold headed by its prompt and its answer with the rest"
-        body: 69a3eb28b98b9494a3a3e4911cf56f86850b4f7698d816d9e7f989fc6659a6eb
+        body: a17144cfe31ebf636a34e1e22a8ab5ef628831e0bf4550004d63e5f7ebd56de1
   - node: 01a27fdd-c9f3-76bc-9609-7216057b19df
     reviewed: e2f5abdae2815c72c03d7f279a5d4a040e7eebe67fc71b00ae40061a3ab33884
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "an answered question is the decision it became, after its title who decided it and when, and a fold headed by its prompt and its answer with the rest"
-        body: 69a3eb28b98b9494a3a3e4911cf56f86850b4f7698d816d9e7f989fc6659a6eb
+        body: a17144cfe31ebf636a34e1e22a8ab5ef628831e0bf4550004d63e5f7ebd56de1
   - node: 01a27fdd-c9f3-76bc-9609-72172f31bbda
     reviewed: 6d6f99e0a9f2fdacd588ab7681d44decf533438767ea469660c8d02b6f1338c0
     tests:
@@ -46856,7 +47003,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "each task shows its state, the agent that worked on it, the spec nodes it serves, the commit that completed it and its tokens"
-        body: 38117c3bf373cd2c56b81673c79c6fb387c0ceb96b515d2290e1efa91fbfba47
+        body: 0dd20c7d19f3cf9d0e1c6f38341a385b935ca1484a089b9c7580e5b763682c27
   - node: 01a279d0-ccee-7337-8d92-2133c5a234f0
     reviewed: e40f1722e43f33edd6487f175f74045df65a0ce835073975061e4241f7ae7d7d
     tests:
@@ -46868,19 +47015,19 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the agent that worked on a task is its assignee, or where it has none the agent that made it active"
-        body: e39a1fe0e7f46b07f92be2ab1fb20b784f8084f98d67e626b9e1389c5d5bd0ce
+        body: af2b16de93fe68598644b63cade114b11e4803c075becb56e2789db80e6ea465
   - node: 01a279d1-3791-74ef-8c2b-e94632924cdc
     reviewed: eeeefc5938541b0ca158d0d14c174f5a55151a3cd38b9090be7c846e2f7e864c
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a task with no assignee that no agent has started says that no agent works on it yet"
-        body: dd97dbc4ef01f1fe5027f60ec1ee7c408659bef17142ccee74a35cf4e248b4b6
+        body: 94174d285fd44d1ff475bce448c6ec791ea2790ff04f309df2394935dc6139af
   - node: 01a279d0-ccee-7337-8d92-2135b907f81b
     reviewed: 2f2c128697d5f939f30c7a6f3942c865b4e9cd51f93ff4dc3e4371651994c899
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a task that ended with no counted request says that no tokens were counted, and one that has not that none were counted yet"
-        body: 8fa24d9b036d0e85ce3cb8f7367b04a7a15db55cae060ab0e10f310aefd78623
+        body: 2e4ab929032b098ffc93559f3ba7b91e4635e20f57992a0e257f541ade84048d
   - node: 01a278f2-4c37-71a2-8035-abaa063a1544
     reviewed: cb72e12dfdcf01dc8dac2e37e759b3d1f11558ca3b6c81634ace7eade4692ac9
     tests:
@@ -46902,33 +47049,147 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a task paused by a question shows the question it waits on"
         body: 56e635f0331881de807bebd992f1f3c3c16a023165222d2c8087859f4255d311
+  - node: 01a2a341-cc03-76c6-bf25-27b36e874357
+    reviewed: e7686e23fadc676c0f5957c4a01aaf14efcfea099064d834237000ce15576858
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "an opened task gives what it does, the nodes it serves, its facts and its steps each as a part of its own"
+        body: f4513e8eb2256b91682080fea92d2480d7e057b0d34bd5aca553a8539c1478f8
+  - node: 01a2a341-cc03-76c6-bf25-27b4d2678e0f
+    reviewed: 67b8497266dbf3179d85b69b12587b061cd56108984429c01406c7251b7831b5
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "each fact of a task stands on a line of its own after an icon, and gives its name while pointed at and to a reader"
+        body: 3af2e128e5e740cd34be6011af5dfe0ef54b517eb1100c441dd23975a01df58b
+  - node: 01a2a341-cc03-76c6-bf25-27b56f4ef2c8
+    reviewed: ef1dd3b9026f82e7210ed203cba5300fe5d92e593597029cb9ea8e220112c25f
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "each fact of a task stands on a line of its own after an icon, and gives its name while pointed at and to a reader"
+        body: 3af2e128e5e740cd34be6011af5dfe0ef54b517eb1100c441dd23975a01df58b
+  - node: 01a2a341-cc03-76c6-bf25-27b633e7f54b
+    reviewed: 1807e37a3f51116a76f9a4d5c13d17e894cc05a76f2db19e60d929f0fa07cc95
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "the tokens of a task are one number, and give each of the four counts while pointed at and to a reader"
+        body: ae0b5811b462354e4bccf972646b42318a84b871a95a36516631c2473bcb097a
+  - node: 01a2a341-cc03-76c6-bf25-27b789399534
+    reviewed: b72ad7f426cf2f5e339b1b8f032329a3db2509bcabe01551b80d4629b9dd1c4c
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "an opened task gives what it does, the nodes it serves, its facts and its steps each as a part of its own"
+        body: f4513e8eb2256b91682080fea92d2480d7e057b0d34bd5aca553a8539c1478f8
+  - node: 01a2a341-cc03-76c6-bf25-27b81fb09dbb
+    reviewed: c83f1b472252a6e3986f4b4468b09cf0d06b51ab091a5782c50c4895542b5861
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "an opened task gives what it does, the nodes it serves, its facts and its steps each as a part of its own"
+        body: f4513e8eb2256b91682080fea92d2480d7e057b0d34bd5aca553a8539c1478f8
+  - node: 01a2a35a-3a4f-73a8-8459-a863ee76875f
+    reviewed: 85a4434e878a513a6c0e62386bf8a49858dd655f6e8135bbd8aeb90f63f0adf3
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a check of Build and one of QA take one form: its command after an icon of how it stands, and its latest run"
+        body: fdaf8f0d93ad0c0e79f1c7cc0d4953d4dc4f72e20d1330b5b940454c6abb2f87
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "each way a check stands has an icon of its own"
+        body: 441fb85581168eed7d85623052bf8960eba52f5fd2b7e19dc672a21f14d37cdf
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a check declared at Build that has not run there shows as not yet run"
+        body: f45ead682ca4d47207e771f771ebe625ff281e150bd97afa21979d3fcb98c07e
   - node: 01a23bef-c2ad-71e0-9353-cd516d9429b8
-    reviewed: 26d8d6c95d44c78bb7c1aabf95e70c1011c92587fba4e3ff535a58e4f1728d08
+    reviewed: 2df1096403ad89a6d112b2305e77cee9d3eb73e13475494f77a4b3174b909cc3
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
-        name: "each run of a check shows its command, whether it passed, failed or was interrupted, its exit code, how long it ran and its summary"
-        body: 64232c69f9a858549577506a3dfbb9a8011e35501b90692cbb10f9234667f108
-  - node: 01a2377e-15f0-72f6-894d-85ccc9eff0e0
-    reviewed: c18e0a151f54ef76f6d83518a49e328504b46400bb1feb5515f295d80040593b
+        name: "a check of Build and one of QA take one form: its command after an icon of how it stands, and its latest run"
+        body: fdaf8f0d93ad0c0e79f1c7cc0d4953d4dc4f72e20d1330b5b940454c6abb2f87
+  - node: 01a2a35a-728d-750c-8fef-8604e8c98ddc
+    reviewed: 6eb348753ddf920821b248ea1f77b14c4ab85625c21073546329da70ca405aeb
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
-        name: "QA's proof counts the criteria with a passing test of those the spec diff adds and changes, and lists each with its tests"
-        body: 89f3e4d836ac5ef8e13585d3e2f2d97beb471630bdb340f1bfd862cd83735e52
-  - node: 01a2377e-d8d0-7713-8cfb-a40f83a1324d
-    reviewed: 0dad97020dd49daeaf328fe55e42f94b3028b2f085ee45f6c86ba91ea38d6038
+        name: "a check of Build and one of QA take one form: its command after an icon of how it stands, and its latest run"
+        body: fdaf8f0d93ad0c0e79f1c7cc0d4953d4dc4f72e20d1330b5b940454c6abb2f87
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "the summary of a run is drawn from the HTML loft gives of its Markdown"
+        body: 499aa1dc5ecd394f23ecb1b9e1bca93e374b8b0a28d5086ed9fc4988383f4b84
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown.rs"
+        name: "the_summary_of_a_run_is_given_as_html_beside_its_text"
+        body: 36384e15669dee3e3ffbd059f19643d2ec491c5077bced7c9ca6f33d3283a066
+      - file: "crates/loft-cli/tests/yard/serve/page_data.rs"
+        name: "a_run_s_summary_reaches_the_page_as_html_beside_its_text"
+        body: b65aa2cdd5213aff5052dfca42b4a0822714d831a94433b2c1b8bc4ee11d3dde
+  - node: 01a2a35a-3a4f-73a8-8459-a8647efb6084
+    reviewed: d44df8ba1f5689572ac853a7ee3e5f3d6767bb51295a1d2a2f2e25b6bb8ab578
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
-        name: "QA's proof counts the criteria with a passing test of those the spec diff adds and changes, and lists each with its tests"
-        body: 89f3e4d836ac5ef8e13585d3e2f2d97beb471630bdb340f1bfd862cd83735e52
+        name: "the exit code of a run is given only where it failed"
+        body: d4daa6b877474fc18580f066983111bb7146d7dfe9f40d71c9b684950d5cb729
+  - node: 01a2a35a-3a4f-73a8-8459-a86631ba7841
+    reviewed: ac8a1b2b11843a32cf0317c9f59a5a4fa7fd2139fd8421056df137078288665b
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a check's earlier runs are folded, the latest first, beneath their number and how many ended in each way"
+        body: 7f52cda555f180809314d0d771d66d2e2a4208827ef8e479de5689400d4d1bf1
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "the latest run of a check is the one recorded last, whatever the clock said"
+        body: e4806c494590a2ccfde3ffdf3eeb2689bc07e70cd1aef51b69a9a328a6a170f9
+  - node: 01a2a35a-3a50-7625-bc32-41d2ede47988
+    reviewed: 0d6db507fe020eb38f62c1e3bd4e4209f71520b4eeb1ae5cc4bdf76c9daedff6
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a check's earlier runs are folded, the latest first, beneath their number and how many ended in each way"
+        body: 7f52cda555f180809314d0d771d66d2e2a4208827ef8e479de5689400d4d1bf1
+  - node: 01a2a35a-3a50-7625-bc32-41d3c79aa55e
+    reviewed: a36890758f243f40998ad98e5369bd9c0584caf5cdaf13d695e25ae08e2e668f
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a check's earlier runs are folded, the latest first, beneath their number and how many ended in each way"
+        body: 7f52cda555f180809314d0d771d66d2e2a4208827ef8e479de5689400d4d1bf1
+  - node: 01a2a35a-3a50-7625-bc32-41d4e6e7ffd2
+    reviewed: cfdbec8d61cb5a264e0dfb7c9b3557ad891661234f79194bf7ed4b94e3914c5c
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a check declared at Build that has not run there shows as not yet run"
+        body: f45ead682ca4d47207e771f771ebe625ff281e150bd97afa21979d3fcb98c07e
+  - node: 01a2a3c5-1128-74aa-bb31-160969cd3273
+    reviewed: 6ed0bd080840e7526564b0e4020e5085b7fcbe6c5bd814d95447a37edf789848
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a check that ran at Build and is declared there no more has no row and is not counted"
+        body: ba3ce426eeef47398e19c6985d305617f61fa20c1192f400c0205c021bde68d3
+  - node: 01a2a35a-3a50-7625-bc32-41d538463c95
+    reviewed: 45438c38bf12c64c93f51ab4212909bfb5c05097d8ef99bba645b8d9b1cfb2e1
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a check of Build and one of QA take one form: its command after an icon of how it stands, and its latest run"
+        body: fdaf8f0d93ad0c0e79f1c7cc0d4953d4dc4f72e20d1330b5b940454c6abb2f87
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a check declared at Build that has not run there shows as not yet run"
+        body: f45ead682ca4d47207e771f771ebe625ff281e150bd97afa21979d3fcb98c07e
+  - node: 01a2a35a-3a50-7625-bc32-41d6860a7803
+    reviewed: 5d7592d514f140841bcea5d8962f7c22c4c9a5db2e46bae97fc1926beddae7d7
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a check of Build and one of QA take one form: its command after an icon of how it stands, and its latest run"
+        body: fdaf8f0d93ad0c0e79f1c7cc0d4953d4dc4f72e20d1330b5b940454c6abb2f87
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "each way a check stands has an icon of its own"
+        body: 441fb85581168eed7d85623052bf8960eba52f5fd2b7e19dc672a21f14d37cdf
+  - node: 01a2a35a-3a50-7625-bc32-41d7dc824e38
+    reviewed: 26f2df9c297a3710711f3cadc466d442176d0ecc7979c3c5c3c6045fcc7008c2
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "the checks show each check declared at QA with its last run and its earlier runs beneath it, before the proof"
+        body: 4652e5b9bfcb04c0a98e577e896386485481efaf834f62334c453aef12e622d1
   - node: 01a2377e-15f0-72f6-894d-85cd27916cdd
     reviewed: 85395a9817290114284a74b67c5cb3ad452ba9e0d93b5f8b6e3cb07b85e374c1
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
-        name: "the checks show each check declared at QA with its last run and its earlier runs beneath it"
-        body: 9f593c43fc75d90a81a5ae7d6217f0a5a1ac54c87c86a967af51b0ef5956100f
+        name: "the checks show each check declared at QA with its last run and its earlier runs beneath it, before the proof"
+        body: 4652e5b9bfcb04c0a98e577e896386485481efaf834f62334c453aef12e622d1
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a check that last ran in an earlier cycle of QA shows as not yet run, with each of its runs among the earlier ones"
-        body: 8ebf76851d76f13a901523269b4d3e2c6a11d677a586c52f5511d9de510b87dd
+        body: c2a5c3036bfed631419f73e331f8a8bf05000803c565d164770ed0645dfc644f
   - node: 01a2377e-15f0-72f6-894d-85ce816f0330
     reviewed: bd92e39ef736eba486fa2a7230bc5909ec497fb1af7a563bded6c8b89427cbdd
     tests:
@@ -46941,6 +47202,96 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "each issue shows what it stands on, the station the person sent it to, and the run, view or commit that closed it"
         body: 211a1bbd616af8908bfc1fab31027e937b53f3d6277c737a51db6014968e4b72
+  - node: 01a2377e-15f0-72f6-894d-85ccc9eff0e0
+    reviewed: c18e0a151f54ef76f6d83518a49e328504b46400bb1feb5515f295d80040593b
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "QA's proof counts the criteria proven of those the spec diff adds and changes, and shows them as a bar with its numbers in words"
+        body: 96ffe18c8aa4ab3e33d83ec7ec7813fece3c62b8ea36601a765411da26517d22
+  - node: 01a2a369-20ae-71c9-8ef8-d7d68f4ee52a
+    reviewed: 3cbf41af9b18d3fefb7c497289db28c0cfc53884f1594e3b0f07efdde2925795
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "QA's proof counts the criteria proven of those the spec diff adds and changes, and shows them as a bar with its numbers in words"
+        body: 96ffe18c8aa4ab3e33d83ec7ec7813fece3c62b8ea36601a765411da26517d22
+  - node: 01a2a369-20ae-71c9-8ef8-d7d741d00b86
+    reviewed: 86a3f6b2c30629d204c7915729d142786cac78cdbfd777293d0ec5168f9eaff0
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "each Feature of the proof is a closed fold headed by its label, its name, its count and a bar, those with something not proven first"
+        body: 494141070932e5aab502354606d59963e17367218215a1ddaf85c9ca05dfda58
+  - node: 01a2a369-20ae-71c9-8ef8-d7d85b6954d0
+    reviewed: 9aadf3bb0995e984e7d58b0536b662150040a08dfbbb5099298962fb722129f6
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "each Feature of the proof is a closed fold headed by its label, its name, its count and a bar, those with something not proven first"
+        body: 494141070932e5aab502354606d59963e17367218215a1ddaf85c9ca05dfda58
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "the proof of one Feature alone is drawn open"
+        body: 34848666e3b188dc15cc29521a0561ed5a16bf3959189b27b2caac06a260970b
+  - node: 01a2a369-20ae-71c9-8ef8-d7d92f6fbf8f
+    reviewed: da6bc72d7e57ba143e2f128e08ece6805aa5bc22f71d7b0c9bf5d08ab3a510cd
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "each Feature of the proof is a closed fold headed by its label, its name, its count and a bar, those with something not proven first"
+        body: 494141070932e5aab502354606d59963e17367218215a1ddaf85c9ca05dfda58
+  - node: 01a2a369-20ae-71c9-8ef8-d7daadd2173e
+    reviewed: 207df2c4d63c870c0ab2672271bf9ddd2cc95073c257b59f4c6e9155856672b3
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "what is not proven stands first in its Feature, and what is folded beneath it, or as it is where nothing else is"
+        body: c75e35c91607cd2af66164db2c368653b488abd99ad77fc7875a27c8cb4d3d1f
+  - node: 01a2a369-20ae-71c9-8ef8-d7db3c920fa9
+    reviewed: e6b4ae7f6aa128bda653acf249bed9f8f99f53a56c66cd3f6388e47d126e5f1b
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "an icon of its own gives whether a criterion is proven, tested or without a test"
+        body: e84c10a7bf572804e09e86fcc881997bad1b89ef9325f1a1eb351827310b73de
+  - node: 01a2a369-20ae-71c9-8ef8-d7dc44d40a52
+    reviewed: 3499c89cfdb5ca53d781f16e6b8193b7ddd0af79dd2525cd7cc98890de8210bc
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "a criterion not proven gives its reason: no test, the reason it is unverified, or each rule reported of its link"
+        body: 3b4b754ba46fb02bcbc5751edd9442c01ae6fa993e7e4ec6fd6a9f812dc5ab55
+  - node: 01a2a379-8b59-75cf-855c-ee4cb9950f57
+    reviewed: e8ddf9d4b57bf1c6ef86f0995dc7c7605c738017bb5f561bffdada5f7959786a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "a criterion with a literal of its name in none of its tests, proven or not, gives that as a note, after an icon"
+        body: 2aef32cb33e94b899251bdfbfc7796a86fe19b8615b3eca6921a8480eaf46605
+  - node: 01a2a379-8b59-75cf-855c-ee4d8877774b
+    reviewed: ca9c02f465685e91b01e9c4ec8efed052ef5f6465a0e2831b30ce7dd4e072a73
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "the proof counts the criteria proven with a note, beneath its bar and where a Feature folds what is proven"
+        body: 500c8c93b2d09bf8b3d6ad8bf40139f9caa26635500a0a24399e6869ed87b120
+  - node: 01a2a379-8b59-75cf-855c-ee4e8df438ee
+    reviewed: 147cfea74c48827fc2aa7052b78fad8dcc1447a7d2ec54c349b6ccf5c888c9a1
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "the criteria proven with a note stand before the others a Feature proves"
+        body: 46e69162d2867b0da07991e4493c307eaf6b079c236b92e8d05e6ae3e4044878
+  - node: 01a2a369-20ae-71c9-8ef8-d7ddbf2fb09b
+    reviewed: 78a6c6906a3a32219d47350918d3b34b94ec4be385f7d60f848942fea19dc43f
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "a proof whose checks have not passed says so once, and not at each criterion"
+        body: 493ef1c0377ba585178f87b746db4fb23538add4ac1550b5db9f398b73feb5f1
+  - node: 01a2377e-d8d0-7713-8cfb-a40f83a1324d
+    reviewed: b6f3f5c1d893ee478f957323c8dcacba5344498b3b57005cf765ed6e23573c83
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "a criterion's tests open beneath its name, under the files that hold them"
+        body: 0454827d781192435bbe08a86c84f5134a379a0463ff2ceb2bac206b36479f85
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "a proof whose view is no longer held still lists its criteria by their names"
+        body: 964ba14936b58afb12549442f5c451a53fd5f9f0f658f5f62dba774fd58ca3c5
+  - node: 01a2a369-20ae-71c9-8ef8-d7de2552c7d6
+    reviewed: e252a0b17b157547b08b9034ab5679f83ff634c71995cc3632072abda1e51773
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "the names of the proof's Features and criteria are drawn from the HTML loft gives of their Markdown"
+        body: b5ff2917b71f16f9b19a17914a796b20b957fbfe4af2484a096290b6b4fcf510
   - node: 01a2377e-15f0-72f6-894d-85d0d2fb95c3
     reviewed: b0373f56f4fb39531e4678f65cb4370efd90941a0f394fb8cc6a7f78681a5663
     tests:
@@ -46973,7 +47324,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/deciding.test.js"
         name: "rejecting puts the station, the reason and the controls that send and cancel it in place of the bar, and Cancel puts the bar back with the reason kept"
-        body: 0b20810a51b6a742783165384366ed65d06a6bff36c5cfecb923dc3ce5db3182
+        body: c788b45b9dbecaa09d4cfa23b9c7683e35eb764b3ae615a0f23d097b9dc18381
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/deciding.test.js"
         name: "an opened rejection stays open while the page draws again"
         body: b4997eb2afb143efc7b125e394de431e040629e379a01582fe25b9f4a462423e
@@ -46985,7 +47336,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/deciding.test.js"
         name: "rejecting puts the station, the reason and the controls that send and cancel it in place of the bar, and Cancel puts the bar back with the reason kept"
-        body: 0b20810a51b6a742783165384366ed65d06a6bff36c5cfecb923dc3ce5db3182
+        body: c788b45b9dbecaa09d4cfa23b9c7683e35eb764b3ae615a0f23d097b9dc18381
       - file: "crates/loft-cli/yard-page-tests/browser/assembly.spec.js"
         name: "the intent stands agreed above the record with its rejected version, and the spec diff waits whole with the bar that approves it in place, in no panel"
         body: a25391918dc08a5f933a81e250e20df38d5b442876a7af288575576e9329ce86
@@ -47051,7 +47402,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a decided intent or spec diff shows a header line of its title, its state, when and who decided it, then the control that shows the whole of it, above its opening alone, fading out"
-        body: 6b44149713db33c8dad6505b5de5ccd95ec9351c96a235c7e52131505ac2b6f5
+        body: 5100d44752de06b08afd3a72aee15457a148334ddf6bfe65111c479b36034652
   - node: 01a23fe0-e125-71dd-b745-a67d81702475
     reviewed: b8ab1cba20f54e26c29e3f9949ddb2fbf52e7157bf4513853de5a6f92f8e369b
     tests:
@@ -47072,7 +47423,7 @@ links:
         body: 318e57aa359f288d6dd204b430240ae48c94829c299169e6c8853cc63f40978e
       - file: "crates/loft-cli/yard-page-tests/browser/assembly.spec.js"
         name: "picking a station folds the intent and the spec diff to their openings, and picking it again folds the one the person showed whole"
-        body: 053d80b340df8b29c787bd02c0cbef28aeb03a5a1efcf607435556e862f8e6a1
+        body: 7b5f924b1320112434838beff5dff22137870dfaaa4afd4e2140675a9495e6da
   - node: 01a23fe0-e126-7681-bbe8-59ae65cefe05
     reviewed: 2920d7aecee0b3b382b1c0f6fa4889b53fca8b3c81fb63feef8673ba771f3368
     tests:
@@ -47096,10 +47447,10 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/listed.rs"
         name: "an_assembly_at_work_is_listed_with_its_tree_by_its_name_and_its_station_apart_from_the_plain_logs"
-        body: 504ff02e33f119b447503e83cf0b53b30b451e40ed95452b28eb3e4d6dda815b
+        body: 127b112d19402cd66b2577617842a200866ecea665c1aa2ddfeb734ab374356a
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "the Assemblies a repository holds are listed with its plain Yard Logs, each by its name, its state and its station"
-        body: 8c62ad5b1628974856c30c4fa5cd31eb4822bec5635d48a968c6b40502008884
+        body: 349619e9d9fbe3dbf94c576f4cba83f5e61b0c45787cd1dbfdc02b65f5d66b32
   - node: 01a2377e-15f0-72f6-894d-85d8c8bdbd70
     reviewed: 8b8eb83c4fb1a572a241a3d5da381c4aea88f3c3b6943afe45b1d8b265f99e0e
     tests:
@@ -47108,19 +47459,19 @@ links:
         body: ff01dcd796a4b5d376b7f7f9da8bbe844346eba91c649184f2f5291ba9e3fd9b
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "the Assemblies a repository holds are listed with its plain Yard Logs, each by its name, its state and its station"
-        body: 8c62ad5b1628974856c30c4fa5cd31eb4822bec5635d48a968c6b40502008884
+        body: 349619e9d9fbe3dbf94c576f4cba83f5e61b0c45787cd1dbfdc02b65f5d66b32
   - node: 01a24f98-deb6-741d-a518-b19e13a980c9
     reviewed: 941a3b035765ff386773acba7ff4b7f92b67b34d04eb8aac528c35b5f0e5b621
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "an Assembly whose branch its tree is not on reads as where it stands on that branch, with no number of answers"
-        body: 824954143102d2efe5e3e091f6ca7b2286813c2a80603cf8a35325fcb0d91bfd
+        body: 6449e2e916dec0a73a85fba6736f78a029ad6529e5366734a9d81bede388d360
   - node: 01a23bef-c2ad-71e0-9353-cd53ca1f5f2e
     reviewed: 07c89f805e6093f538ff7ade54d4ea990945d09638fdaf126f1c6cd61aa64af8
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "the Assemblies a repository holds are listed with its plain Yard Logs, each by its name, its state and its station"
-        body: 8c62ad5b1628974856c30c4fa5cd31eb4822bec5635d48a968c6b40502008884
+        body: 349619e9d9fbe3dbf94c576f4cba83f5e61b0c45787cd1dbfdc02b65f5d66b32
       - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
         name: "the_page_lists_an_assembly_whose_agents_all_went_unheard_as_paused_by_an_interruption"
         body: e64e49489cdd3ce9e747d1370c36643cae43c789d7cfe0808904d83f20c7ff85
@@ -47129,7 +47480,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "the Assemblies a repository holds are listed with its plain Yard Logs, each by its name, its state and its station"
-        body: 8c62ad5b1628974856c30c4fa5cd31eb4822bec5635d48a968c6b40502008884
+        body: 349619e9d9fbe3dbf94c576f4cba83f5e61b0c45787cd1dbfdc02b65f5d66b32
   - node: 01a27d4d-a8b1-761d-bf3f-c368c4a00fc4
     reviewed: fe84dfd6b302e39204277f23e7d99077ec0306d4177909f131fb2579c8abfd43
     tests:
@@ -47159,10 +47510,10 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/listed.rs"
         name: "an_assembly_at_work_is_listed_with_its_tree_by_its_name_and_its_station_apart_from_the_plain_logs"
-        body: 504ff02e33f119b447503e83cf0b53b30b451e40ed95452b28eb3e4d6dda815b
+        body: 127b112d19402cd66b2577617842a200866ecea665c1aa2ddfeb734ab374356a
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "the Assemblies a repository holds are listed with its plain Yard Logs, each by its name, its state and its station"
-        body: 8c62ad5b1628974856c30c4fa5cd31eb4822bec5635d48a968c6b40502008884
+        body: 349619e9d9fbe3dbf94c576f4cba83f5e61b0c45787cd1dbfdc02b65f5d66b32
   - node: 01a2377e-15f0-72f6-894d-85dd23cb07ac
     reviewed: 93db4daa23b2cf0ca06d1294f94af98fe3e5f2171d17a41a08641f46aa3eff3c
     tests:
@@ -47207,7 +47558,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "a dropped Assembly's head says who dropped it, when and why, and whether its pull request was closed"
-        body: 221cf796021f313e1817358ff8c762607a6bdc49dc1182cfebbba60b25ffa408
+        body: 619287ed3079da9793748c7a1ff8ebd60b05652fe8d8b7f42362cd122b92d9d7
   - node: 01a23bef-c2ad-71e0-9353-cd66e6109c4f
     reviewed: 60fff50f04c1ee22ae2e0e681adf51eedd2f80b3688c5734228158df75ae2ee9
     tests:
@@ -47252,7 +47603,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "the line draws each station with where it stands, its cycles and the returns to it, and each gate where it stands"
-        body: 337d72f99b0214de1ecc560963c49f2a1c919c4bdab278fa377d16718e5916e5
+        body: e15194d21b3697109578385bf34f0c48388f060bf571d6f7e70bb938c58d7ab9
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "the Assembly's own station reads as waiting on the person or paused, and a gate that waits reads so"
         body: 07ff4541ecb3654acdb998ab4ef4f09c688146ee46a0a84baaf29e5609523dca
@@ -47279,7 +47630,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "the line draws each station with where it stands, its cycles and the returns to it, and each gate where it stands"
-        body: 337d72f99b0214de1ecc560963c49f2a1c919c4bdab278fa377d16718e5916e5
+        body: e15194d21b3697109578385bf34f0c48388f060bf571d6f7e70bb938c58d7ab9
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "the Assembly's own station reads as waiting on the person or paused, and a gate that waits reads so"
         body: 07ff4541ecb3654acdb998ab4ef4f09c688146ee46a0a84baaf29e5609523dca
@@ -47288,19 +47639,19 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "the line draws each station with where it stands, its cycles and the returns to it, and each gate where it stands"
-        body: 337d72f99b0214de1ecc560963c49f2a1c919c4bdab278fa377d16718e5916e5
+        body: e15194d21b3697109578385bf34f0c48388f060bf571d6f7e70bb938c58d7ab9
   - node: 01a23bef-c2ad-71e0-9353-cd67e73cd994
     reviewed: bf8f3faee7bd6f220814427fc8bed8acd37ae85503e7f7ba3b2cbbf6b417deab
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "the line draws each station with where it stands, its cycles and the returns to it, and each gate where it stands"
-        body: 337d72f99b0214de1ecc560963c49f2a1c919c4bdab278fa377d16718e5916e5
+        body: e15194d21b3697109578385bf34f0c48388f060bf571d6f7e70bb938c58d7ab9
   - node: 01a2377e-15f0-72f6-894d-85e6e8f2a5b0
     reviewed: 052da76260f2199892de90d5f80782a8c66c52e9e17143e7774a795019d63968
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "the line draws each station with where it stands, its cycles and the returns to it, and each gate where it stands"
-        body: 337d72f99b0214de1ecc560963c49f2a1c919c4bdab278fa377d16718e5916e5
+        body: e15194d21b3697109578385bf34f0c48388f060bf571d6f7e70bb938c58d7ab9
   - node: 01a2377e-15f0-72f6-894d-85e80407e263
     reviewed: 615e89b3f66d8e9c1a38f8e6f67cffba2c1e2c4d3345d7aad19c0a199451faf9
     tests:
@@ -47312,7 +47663,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "a cycle picked is shown with how it ended, and a station not reached says so"
-        body: 27fe35d3efd80f47decda66cbd2c7d5b8aa3d95d76e7ac93242c584300d9bd3c
+        body: 0feb3c8f8e2a7d2906688f4a072875ed2a6061332dbe48003a49f66a044a71b1
   - node: 01a23bef-c2ad-71e0-9353-cd684429bf0b
     reviewed: 654eee7fd93b5edecae1f912941b5cc8ce2c5175c3e8bb84919d9b6d123f76c4
     tests:
@@ -47321,7 +47672,7 @@ links:
         body: 8ffcbc372155c4e0a70fa2a99284334713f7e67de9be68109decd3f10c46f377
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "a cycle picked is shown with how it ended, and a station not reached says so"
-        body: 27fe35d3efd80f47decda66cbd2c7d5b8aa3d95d76e7ac93242c584300d9bd3c
+        body: 0feb3c8f8e2a7d2906688f4a072875ed2a6061332dbe48003a49f66a044a71b1
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "picking a station calls back with its id, and the station shown is marked as pressed"
         body: de2fe019b9fa76f75fa3bedb77ca72c3c20acc4d969c7853723cf3a75873736a
@@ -47332,7 +47683,7 @@ links:
         name: "the controls send the pause with its reason, the resume, and a return only with its station and reason"
         body: c2057ff729c736d1c58dccb3b825f9e3f70677fa6fb887638962365fc96217f0
   - node: 01a23bef-c2ad-71e0-9353-cd6b41954c85
-    reviewed: 2cc3346dc646743446396c7e2a56ca5600b17553b3600fa3f43d49dffa655cf4
+    reviewed: 79a3f000b108d794088e593768f60b9247635d368bf1b7c2244579f9c5843ab2
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "the head offers to pause an Assembly at work or waiting on the person, and to send it back to a station before its own"
@@ -47390,7 +47741,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/costs.test.js"
         name: "the breakdown by station gives each cycle of a station apart, beneath the station's sum"
-        body: 63041e63028053d9faa1d069090900a7ff01adf6852059e483beed4ab4c04a5d
+        body: 9cab18af0b5f5c2f4095ae1fef18b5d2658defb63c0346b88aa0cecefc2c8934
   - node: 01a27d4d-a8b1-761d-bf3f-c369702cfcfb
     reviewed: c8bea1aec04b7675b683f9d608cc5ea31d22b3bf9a923005507f357c18604fe1
     tests:
@@ -47471,7 +47822,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/costs.test.js"
         name: "a sum a request with unreported tokens counts toward is marked partial, and the page says which requests made it so"
-        body: 508e19b754cfa8a27c944e7d1c9c54555ee9e693c27888e61225a6b1dc000efd
+        body: dfff3f6eec6334b6ec5a67c6c43937278a5c8c1de25ba4c7983d2d283d27b2ce
   - node: 01a23bef-c2ad-71e0-9353-cd6134932f78
     reviewed: 31a3464dab71f39a43ed7b0b83cca6d5bfa939f41702067fc5b88e9c1db0a84a
     tests:
@@ -47588,7 +47939,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/criteria.test.js"
         name: "how far a criterion is stands as an icon of its own, its word given on hover and to a reader"
-        body: 9fa71597f911c8a62fb69ebbabaac011581d67ca09d8c971047bcd53d9320ef6
+        body: a4f4c71ae7d0493a5afb99dcbd7425edb3e52ff6e6192677208ef3acc6a99d5e
   - node: 01a27844-0bbd-71d0-ac13-34a1ce7b401b
     reviewed: 98e9042dbf8de729d9b7e85da8df1f958dfaf05ad08704bae1296ffa9dbee33d
     tests:
@@ -47776,20 +48127,17 @@ links:
     reviewed: 8cafc631d79ea5f3e5d2a30ea42d28bcff00a220dffffcd1dc24868ef4d3bd67
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/steps.test.js"
-        name: "the Assembly's costs show the same steps beneath the task's sum, folded, and say how many tasks have theirs on another machine"
-        body: 979cafd192cceb9bbc0b5c36735bdbf2b95b1203170f318f35afeba9486ba7db
-  - node: 01a27844-0bbd-71d0-ac13-34bcebfed89d
-    reviewed: 4d7b178460d8210422b110f93963ec58cb0441a8f1494191efc95fb0ad9044fc
+        name: "the Assembly's costs show the same steps beneath the task's sum, folded"
+        body: 2d25304ddd2d7cc22edef96a45077d62a36971d205c3bb18d6ebf4d81b43b5b9
+  - node: 01a2a3c5-1128-74aa-bb31-160a3df47a6c
+    reviewed: de786b82443c2d84cb4ee970c720260074653a0db6feb7f5af8dabbb5812172d
     tests:
-      - file: "crates/loft-cli/yard-page-tests/unit/assembly/steps.test.js"
-        name: "a task whose tokens were counted on another machine, all or some of them, says that its steps are kept only on the machine its agent worked on"
-        body: 26e389076195ca42ffe321033065c2698a9aa2943ad3e394b8b6c2fd88d15d9c
-      - file: "crates/loft-cli/yard-page-tests/unit/assembly/steps.test.js"
-        name: "the Assembly's costs show the same steps beneath the task's sum, folded, and say how many tasks have theirs on another machine"
-        body: 979cafd192cceb9bbc0b5c36735bdbf2b95b1203170f318f35afeba9486ba7db
       - file: "crates/loft-cli/tests/yard/serve/costs/steps.rs"
         name: "a_task_whose_session_s_event_log_is_not_on_the_machine_has_counts_and_no_steps"
         body: 9c333e3d0d355f2885c2d47082979762a15e7fdf6ce6424d402c27cc6fd192b0
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/steps.test.js"
+        name: "a task whose steps another machine keeps shows its token counts and no steps, and says nothing of them"
+        body: 7784d334b5f7a43b41e518c0581dcacf5362c074cfaca00125a3a0233c89c23b
   - node: 01a27844-0bbd-71d0-ac13-34bd90bc79ff
     reviewed: dbbe356c8bac2ca8767ac93786db241108a456162810a7ff13f004473047d0b9
     tests:
@@ -47825,7 +48173,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/draw.test.js"
         name: "each column of the graph is headed by its station’s name, where it stands as the line says it, and its cycles where it took more than one"
-        body: 538b54479f8828e74406ebbf002d7d0940cee35d1f38dccf9bc99bd2855a944d
+        body: 37e9bbad9fd61bf4ccffe0b2ed5c0ba54134820011d13bba10c67ba27e95b3d7
   - node: 01a2791c-ce6b-77d3-855a-60ed74ffe077
     reviewed: 1c7588453a66f4124d6d3d4d0d571cd75acf01aa1f369209f0d40c5723ffe8d2
     tests:
@@ -47855,7 +48203,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
         name: "the graph gives a screen reader each station’s name and where it stands"
-        body: 1d3465ed9889c2e7298074f6f9058c7b19ca91c5c5d67603538c4b2d3c9d7f50
+        body: 254070f5d6170a879629fd33b3c2fd1ad78bbecdc5347f1885c3d5db497fc524
   - node: 01a2791c-ce6c-7742-8101-89c215f91ba0
     reviewed: b6af0c1d7c84ba801354f59e3a03808a6e5374e95d8440b509e9a0cbd047756c
     tests:
@@ -47864,7 +48212,7 @@ links:
         body: b772c9b5df66fad41b2c059e871ef1f08e6340bedbb8bf82ef42d0af33d80b24
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/draw.test.js"
         name: "a stage of the graph is drawn with its title, how long it ran and a bar of each part of its time, as wide as its share"
-        body: 95c249387ad3ff33a4988f224dc87b5617fe99904235d7b008ac831d82e4a7c4
+        body: 2c3d4b6a6ff4bfcf68c796c079f6b082e6099ae8da31fecb673470e5b29c2d41
   - node: 01a2791c-ce6c-7742-8101-89c3c75c9538
     reviewed: 8ab6ec9074161b55b58207ee78786d65a8b873858560bfd6ab0508ebc3147451
     tests:
@@ -47978,13 +48326,13 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/tips.test.js"
         name: "resting on the card of a wait gives how long the person was waited on, or is waited on so far"
-        body: dee751c48f7d90a5c149c3fafef2d2abdcee1150251cea27103c2e3491f09330
+        body: 9003315a6c69e7803474620c86994c9564301713fb794dc48838d5c375c28466
   - node: 01a2791c-ce6c-7742-8101-89d400e88352
     reviewed: fa7565213e7aecb544d38479594d56ff751e31ce16c3c7dd1c14a65f0222de47
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/tips.test.js"
         name: "resting on a stage’s title gives the length and the share of each part of its bar"
-        body: bdf1abd3aa2c41503036259815427c0aa8fcffb5cb46858b988008827753b61b
+        body: 562465e495690fcdb614cd95453ccefdbdef6273663ef8df32f8b0ab2c44d0aa
   - node: 01a2791c-ce6c-7742-8101-89d59326bfb5
     reviewed: 94d7571c96e56619a6ec48aee1886711c9e852fed0bd29aeaabe11680949c151
     tests:
@@ -48038,13 +48386,13 @@ links:
         body: ae83cd61c67162ca19aa73cf1d71e7e2c0e1b0da3f1025884d8fe69b16885967
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
         name: "picking a station’s head narrows the graph to that station, named above it, and picking it again draws every station"
-        body: 593d64b9929539f90340debbc65d6880c7d03a5b87d67b04749ab52053202072
+        body: bb43dc3dcb252d2e90491fb20b5c0e131530189f5da71fa8bba8a8efdefef224
   - node: 01a2791c-ce6c-7742-8101-89dfab10a040
     reviewed: b92650a514b041948fed6f1ddd5185bd0fa6e48b791b7965cc34f95f0981b59f
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
         name: "picking a station’s head narrows the graph to that station, named above it, and picking it again draws every station"
-        body: 593d64b9929539f90340debbc65d6880c7d03a5b87d67b04749ab52053202072
+        body: bb43dc3dcb252d2e90491fb20b5c0e131530189f5da71fa8bba8a8efdefef224
   - node: 01a2791c-ce6c-7742-8101-89e016c3120f
     reviewed: 59e9ecde8431435c94cc83d7cad71a08a32ec155c7d177884c512d5d21e2bcc0
     tests:
@@ -48128,13 +48476,13 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/browser/assembly.spec.js"
         name: "the graph is drawn in the colors of the scheme the browser asks for, and again in the other’s when it asks for that"
-        body: 4a0d75392b8989525f07c7e4d99fd8fd2ef75c5a206158bdc6505677cfe865ba
+        body: c59486645516fa82984a04326a8fb8abb4fdabfc529be5155549db4d043424d5
   - node: 01a2791d-2d8f-72b1-ad96-bee0c991a4e0
     reviewed: 019096743fbf09bde9d3ca668d211abe966059f89e5f689a000a6356b2b98b4d
     tests:
       - file: "crates/loft-cli/yard-page-tests/browser/assembly.spec.js"
         name: "the graph is drawn in the colors of the scheme the browser asks for, and again in the other’s when it asks for that"
-        body: 4a0d75392b8989525f07c7e4d99fd8fd2ef75c5a206158bdc6505677cfe865ba
+        body: c59486645516fa82984a04326a8fb8abb4fdabfc529be5155549db4d043424d5
   - node: 01a2791c-ce6c-7742-8101-89edb1f74cd2
     reviewed: 4a0f90fd8e8aec1cb249b8806f6fd7feb1f8e705c126d1853cd618863ed043b9
     tests:
@@ -48156,6 +48504,9 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/delegates.test.js"
         name: "a launcher that is a subagent is named by its type and its id"
         body: 17ea862fd6641ca0de2518e220365748f09014bc3a1694cbafded93e29e509e3
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/delegates.test.js"
+        name: "the agent a task is assigned to names a T3 delegate’s launcher in its mark"
+        body: 29ddcaca42bbf111681d5ae46f95a6f7e131fdb104e26523fb9f9858844d94aa
   - node: 01a2a096-72bc-753d-aa7f-e1f06a6e1af1
     reviewed: 5fe1e1312e78d121179e2dc3483a061294ab227f71b57a787cef0886d4ec2888
     tests:
@@ -49386,6 +49737,12 @@ links:
       - file: "crates/loft-cli/tests/yard/views/reports.rs"
         name: "a_trace_view_records_each_criterion_with_its_own_tests_and_the_rules_reconcile_reported_of_it"
         body: 2d7d10ec527a34e5f60925464bd158ba5eb59ed7215870a0574ec125b2b75f80
+  - node: 01a2a3c5-1128-74aa-bb31-1607f7e5eb3a
+    reviewed: 9507deec63fcef2c84851ad242fc2503602b93d4d84819db37c665409d25b519
+    tests:
+      - file: "crates/loft-cli/tests/yard/views/mod.rs"
+        name: "a_trace_view_records_whether_the_branch_added_or_changed_each_criterion_or_did_neither"
+        body: 284b18d38abead258c44fe6dd0d2e2508f4d556c7dde34e4200d12a97999a038
   - node: 01a1687f-d753-7252-8187-6ec93313cb0c
     reviewed: 09e0dbc08b33eee80d5b685f474755e0c7662107ddb5280429a70cc1cd727aaf
     tests:
@@ -50951,7 +51308,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/agents/consult.rs"
         name: "a_loft_read_adds_one_loft_read_and_other_loft_subcommands_add_none"
-        body: 1699053cf2465e30d2d6bb7b7055e3a87b63cc5bdd1e09d7987be5ae92bfb2e6
+        body: 435bf60d2e8e134c3b7174d2093a557878341603ff58d3cb4ba6ca92506588a3
       - file: "crates/loft-cli/tests/yard/serve/consult.rs"
         name: "a_session_s_calls_are_counted_in_all_by_stage_and_by_agent_and_change_no_revision"
         body: 12ec0995020efd6367106aebb027faa4f276f9fb438d638fd834ce236990fbc0
@@ -50963,7 +51320,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/agents/consult.rs"
         name: "a_loft_read_adds_one_loft_read_and_other_loft_subcommands_add_none"
-        body: 1699053cf2465e30d2d6bb7b7055e3a87b63cc5bdd1e09d7987be5ae92bfb2e6
+        body: 435bf60d2e8e134c3b7174d2093a557878341603ff58d3cb4ba6ca92506588a3
       - file: "crates/loft-cli/tests/yard/serve/consult.rs"
         name: "a_session_that_made_no_counted_call_writes_no_consultation_file"
         body: 3b0495e7918478d2f76003e9c07b31ae52fe12951f2be93534cfae58314161d7
@@ -51144,6 +51501,9 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/consult.rs"
         name: "the_estimate_goes_on_from_the_event_log_after_the_page_server_is_replaced"
         body: 2e548358b1ce317de724903ebc0d8ed1008419e02fcd524dcacacc56c332dd63
+      - file: "crates/loft-cli/tests/yard/serve/consult.rs"
+        name: "reads_of_other_files_have_an_estimate_of_their_own_under_the_stage_and_agent_of_the_later_request"
+        body: 85746ce46fc09eca7d97f8dd370583755a9c12568452109f95ff75549b315b87
   - node: 01a1c32b-8dbe-7792-8bde-87e8be888064
     reviewed: edf2d0803bc508ce0c750a0e4f47a986fff95358d2f2e1699a4926e76105e82b
     tests:
@@ -54514,11 +54874,11 @@ links:
         name: "the_assembly_skill_tells_the_agent_to_give_the_person_the_name_the_short_key_and_the_page"
         body: 3fb92bc735853a4f8cea11c7f71c260d29dc8996ecedd48fe612b958393f7714
   - node: 01a23bef-c2ac-7592-a205-ee8de97c1e95
-    reviewed: 9ccdd09476aa56aabf2700924fa03908df331c3bff242e613b47c8d383eff7c2
+    reviewed: 3290c8b007f131d7448a953b51e5d4112d907f2e8c9e1cd147dfc0afb13818ec
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_study_first_and_ask_each_order_question_in_its_stage"
-        body: 5cc2a9864c98d99f0658ba2bb2ee9e6797a7f7eddac5561c8377175af9aefb34
+        body: 27bbaa3f32943f6335e9ba6ba12ba2656576c256c1eb23c50fe4f5de2a4d5993
   - node: 01a280cd-0240-77bd-b875-4b25e0085a3b
     reviewed: d2f9c3e2795fd68e7243a1a8d0d71ce5306cf27475822eb7e359274c8235fe62
     tests:
@@ -54562,11 +54922,11 @@ links:
         name: "the_assembly_skill_says_to_write_the_intent_and_its_answer_for_a_reader_who_was_not_there"
         body: e2ca38a6c5a609f33f89aaf954739c76c5e531cb13346f8035374faa956f8120
   - node: 01a23bef-c2ac-7592-a205-ee8fe6df7918
-    reviewed: a74c19018b08d7db4acba3b5858ca214a4bdfdc7a4752c8cb81d650ab76cf225
+    reviewed: d23d6ae79aeb43bb5b1099fdd5afdfc4c83f35d8eedf02f2851786f61a2939d4
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_says_an_agreed_intent_changes_only_once_sent_back_to_order"
-        body: 4a5fc7e0f248b731e96f4ffd395fa4319d93a5d3a06f3f9e3d16510ceb8eaaba
+        body: 60e1e9eeb4baead26ef5467774c559320678907383a64245c705a8cac446ec8f
   - node: 01a27844-0bbc-74b9-a480-18bbd8ddcfc7
     reviewed: e294b0dfb73cf7969a734c1d75516ad5b45fa14dc298470371e8004f095fd64a
     tests:
@@ -54851,7 +55211,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
         name: "the_assembly_skill_names_the_fields_a_task_a_decision_and_a_pull_request_hold_and_where_each_may_be_left_out"
-        body: b0ba2873ea3642df90823cd3d4565938349f6ccbb16d332bd93db3d526904b11
+        body: 9c56474dda4f01ad54b77759a14ae83f9e89752892517b2731f24ac8dbfd28f9
       - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
         name: "the_assembly_skill_tells_a_claude_code_agent_that_its_own_list_is_no_plan_and_its_plan_mode_serves_the_gate"
         body: b1b2a9e5a5d0abf962ad97d89f02855f70748f3064c1f09bce94322ec9dc6fae

@@ -12,6 +12,7 @@ pub mod placement;
 pub mod qa;
 pub mod returns;
 pub mod standing;
+pub mod titles;
 
 use crate::record::assembly::Commit;
 

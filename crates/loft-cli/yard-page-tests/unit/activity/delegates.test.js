@@ -84,6 +84,13 @@ test('a T3 delegate’s name carries the mark of a subagent, which names its lau
   assert.equal(withDelegates(worked({ launcher: LAUNCHER })).stages[1].owner.agentType, 'delegate', 'a delegate of no known role');
 });
 
+test('the agent a task is assigned to names a T3 delegate’s launcher in its mark', () => {
+  const made = worked();
+  made.stages[0].blocks = [block('task', 'read', { title: 'Read it', state: 'active', type: 'regular', assignee: { ...CHILD } })];
+  const drawn = gantt(withDelegates(made), { width: 900, now: NOW, onPick: () => {} });
+  assert.equal(told(drawn.querySelector('.task-assignee')), LAUNCHED);
+});
+
 test('the mark of a T3 delegate whose launcher is not known says so', () => {
   const [, own] = withDelegates(worked({ launcher: 'unknown' })).stages;
   assert.equal(own.owner.launcher, 'unknown');

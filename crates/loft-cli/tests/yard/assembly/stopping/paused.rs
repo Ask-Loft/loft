@@ -54,7 +54,7 @@ fn let_through(yard: &Yard) -> Vec<Value> {
     ]
 }
 
-/// An Assembly at Order the person paused with `reason`, its page server running, in a
+/// An Assembly at Intent the person paused with `reason`, its page server running, in a
 /// repository whose guards only record.
 fn paused(reason: &str) -> (Yard, Served) {
     let mut yard = started_with(Yard::new());

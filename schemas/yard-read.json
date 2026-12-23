@@ -2145,7 +2145,7 @@
               }
             },
             "proof": {
-              "description": "The last `trace` view of QA's last cycle, each criterion with its tests and whether it passes; with no such view, a note that says so",
+              "description": "The last `trace` view of QA's last cycle, each criterion the branch adds or changes with its tests and whether it passes; with no such view, or no such criterion, a note that says so",
               "type": "object",
               "additionalProperties": false,
               "required": [
@@ -2164,7 +2164,7 @@
                   "type": "string"
                 },
                 "passes": {
-                  "description": "Whether every criterion of the proof passes",
+                  "description": "Whether every criterion of the proof passes, where it holds any",
                   "type": "boolean"
                 },
                 "criteria": {
@@ -2219,7 +2219,7 @@
                         "type": "string"
                       },
                       "passes": {
-                        "description": "Whether tests are linked to it, no rule is reported of it, and every check declared at QA passed on its last run in QA's last cycle",
+                        "description": "Whether tests are linked to it, no rule but TR-008 is reported of it, and every check declared at QA passed on its last run in QA's last cycle",
                         "type": "boolean"
                       }
                     }
@@ -2456,6 +2456,10 @@
               },
               "summary": {
                 "description": "What the run found, in Markdown, as the agent summed it up",
+                "type": "string"
+              },
+              "summaryHtml": {
+                "description": "The page server's only: the summary as HTML, with raw HTML shown as text",
                 "type": "string"
               }
             }

@@ -20,7 +20,7 @@ fn the_assembly_skill_names_the_fields_a_task_a_decision_and_a_pull_request_hold
  {
     says(&[
         "| A `task` of `build` | `serves`, the keys of the spec nodes it serves. A task of another station may leave it out. |",
-        "| A `decision` | `takenBy`, and `bearsOn`, the keys of the spec nodes it bears on. One the person took, and any decision at Order, may leave `bearsOn` out. |",
+        "| A `decision` | `takenBy`, and `bearsOn`, the keys of the spec nodes it bears on. One the person took, and any decision at Intent, may leave `bearsOn` out. |",
         "| The pull request | Its address, its number and its state, `open`, `closed` or `merged`; while it is open the commit you pushed, and once merged its merge commit. |",
     ]);
 }

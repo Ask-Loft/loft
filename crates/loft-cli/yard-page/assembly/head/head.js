@@ -86,7 +86,7 @@ function endings(assembly) {
       { class: 'assembly-ending is-dropped' },
       'Dropped by ',
       actor(act.by),
-      ', ',
+      ' ',
       h('time', { datetime: act.at }, when(act.at)),
       ': ',
       h('q', {}, reason),

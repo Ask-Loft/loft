@@ -6,6 +6,7 @@
 use serde_json::{Value, json};
 
 use super::checks::ran;
+use super::station_briefs::{TEST, linked};
 use super::{CHECK, SERVED as CRITERION, approve, assembly, gated, moving, planned, proved, work};
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{Yard, block, document};
@@ -62,7 +63,7 @@ fn an_issue_is_read_with_qa_and_each_station_before_it_and_its_answer_sends_the_
     let labels: Vec<&Value> = (sag["version"]["body"]["options"].as_array().unwrap().iter())
         .map(|option| &option["label"])
         .collect();
-    assert_eq!(labels, ["QA", "Build", "Specify", "Order"]);
+    assert_eq!(labels, ["QA", "Build", "Specify", "Intent"]);
     let answers = json!([{"block": "sag", "labels": ["Build"]}]).to_string();
     let answered = yard.answer("s1", &answers);
     assert_eq!(answered["outcome"], "answered", "{answered}");
@@ -202,6 +203,38 @@ fn a_check_that_passed_in_an_earlier_visit_to_qa_holds_the_ship_request_back_unt
     assert_eq!(sent["outcome"], "written", "{sent}");
 }
 
+/// Changes [`CRITERION`]'s name to `name` and links it to a test, reviewed against it.
+fn renamed(yard: &Yard, name: &str) {
+    (yard.scratch).edit(SHARE, "An edit made through the link is refused.", name);
+    linked(yard);
+}
+
+/// The rules reported of [`CRITERION`] in QA's proof, and whether it passes.
+fn judged(yard: &Yard) -> Value {
+    let proof = &assembly(yard)["qa"]["proof"];
+    let criteria = proof["criteria"].as_array().unwrap();
+    let held = (criteria.iter()).find(|criterion| criterion["key"] == CRITERION);
+    let held = held.unwrap_or_else(|| panic!("{proof}"));
+    json!([held["rules"], held["passes"]])
+}
+
+#[test]
+fn a_literal_no_test_holds_is_given_of_a_criterion_that_passes_and_any_other_rule_holds_it_back() {
+    let yard = at_qa();
+    renamed(
+        &yard,
+        "An edit made through the link is refused with `403`.",
+    );
+    check(&yard, "0");
+    proved(&yard, "proof");
+    assert_eq!(judged(&yard), json!([["TR-008"], true]));
+    // The test changes after its review.
+    let changed = TEST.replace("true", "1 == 1");
+    std::fs::write(yard.scratch.0.join("tests/share.rs"), changed).unwrap();
+    proved(&yard, "changed");
+    assert_eq!(judged(&yard), json!([["TR-006", "TR-008"], false]));
+}
+
 #[test]
 fn qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_it_passes() {
     let yard = at_qa();
@@ -211,21 +244,10 @@ fn qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_
         proof["note"].as_str().unwrap().contains("no `trace` view"),
         "{proof}"
     );
-    yard.scratch.edit(
-        SHARE,
-        "An edit made through the link is refused.",
+    renamed(
+        &yard,
         "An edit made through the link is refused, and the link says so.",
     );
-    let trace = format!(
-        "format: loft-trace/2\nlinks:\n  - node: {CRITERION}\n    tests:\n      - file: \
-         \"tests/share.rs\"\n        name: \"an_edit_through_the_link_is_refused\"\n"
-    );
-    std::fs::write(yard.scratch.0.join("loft.trace.yaml"), trace).unwrap();
-    std::fs::create_dir_all(yard.scratch.0.join("tests")).unwrap();
-    let test = "#[test]\nfn an_edit_through_the_link_is_refused() {\n    assert!(true);\n}\n";
-    std::fs::write(yard.scratch.0.join("tests/share.rs"), test).unwrap();
-    let accepted = yard.loft(&["reconcile", "--accept", CRITERION]);
-    assert_eq!(accepted["accepted"], json!([CRITERION]), "{accepted}");
     check(&yard, "0");
     proved(&yard, "proof");
     let read = yard.read("s1", &[]);
@@ -241,12 +263,14 @@ fn qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_
     );
     assert_eq!(linked["rules"], json!([]), "{linked}");
     assert_eq!(linked["passes"], true, "{linked}");
-    for criterion in criteria {
-        if criterion["tests"].as_array().unwrap().is_empty() {
-            assert_eq!(criterion["passes"], false, "{criterion}");
-        }
-    }
-    // A criterion of the Feature with no test linked keeps the proof from passing.
+    assert_eq!(proof["passes"], true, "{proof}");
+    // A criterion the branch adds with no test linked keeps the proof from passing.
+    let last = "        name: \"The link opens the list read-only, as RQ-99 once required.\"\n";
+    let added = "      - key: 00000000-0000-4000-8000-0000000000a1\n        name: \"The link names the shelf.\"\n";
+    (yard.scratch).edit(SHARE, last, &format!("{last}{added}"));
+    proved(&yard, "untested");
+    let proof = &assembly(&yard)["qa"]["proof"];
+    assert_eq!(proof["criteria"].as_array().unwrap().len(), 2, "{proof}");
     assert_eq!(proof["passes"], false, "{proof}");
     check(&yard, "1");
     let proof = &assembly(&yard)["qa"]["proof"];
@@ -254,4 +278,54 @@ fn qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_
         (proof["criteria"].as_array().unwrap().iter()).all(|c| c["passes"] == false),
         "{proof}"
     );
+}
+
+/// The keys of the criteria QA's proof gives.
+fn held(yard: &Yard) -> Vec<Value> {
+    let proof = &assembly(yard)["qa"]["proof"];
+    let criteria = proof["criteria"].as_array().unwrap();
+    (criteria.iter().map(|criterion| criterion["key"].clone())).collect()
+}
+
+#[test]
+fn qa_s_proof_leaves_out_each_criterion_of_a_changed_feature_that_the_branch_did_not_change() {
+    let yard = at_qa();
+    renamed(&yard, "An edit made through the link is refused at once.");
+    proved(&yard, "proof");
+    let read = yard.read("s1", &["--reports"]);
+    let report = &block(&read, "proof")["version"]["body"]["report"];
+    let recorded = report["features"][0]["criteria"].as_array().unwrap();
+    assert!(recorded.len() > 1, "{report}");
+    assert_eq!(held(&yard), [json!(CRITERION)]);
+}
+
+#[test]
+fn the_proof_of_a_view_that_records_no_change_of_its_criteria_gives_each_of_them() {
+    let yard = at_qa();
+    renamed(&yard, "An edit made through the link is refused at once.");
+    proved(&yard, "proof");
+    let stage = block(&yard.read("s1", &[]), "qa")["key"].clone();
+    let name = format!("{}.yaml", stage.as_str().unwrap());
+    let path = (snapshot(&yard.scratch.0).into_keys()).find(|path| path.ends_with(&name));
+    let file = yard.scratch.0.join(path.unwrap());
+    let text = std::fs::read_to_string(&file).unwrap();
+    let criteria = text.matches("\"change\":").count();
+    assert!(criteria > 1, "{text}");
+    // An earlier `loft` recorded no such field.
+    std::fs::write(&file, text.replace("\"change\":", "\"unknown\":")).unwrap();
+    assert_eq!(held(&yard).len(), criteria);
+}
+
+#[test]
+fn the_proof_of_a_branch_that_adds_and_changes_no_criterion_says_so() {
+    let yard = at_qa();
+    proved(&yard, "proof");
+    let proof = &assembly(&yard)["qa"]["proof"];
+    assert_eq!(proof["criteria"], json!([]), "{proof}");
+    let note = proof["note"].as_str().unwrap();
+    assert!(
+        note.contains("adds and changes no criterion of a Feature against `develop`"),
+        "{note}"
+    );
+    assert!(proof.get("passes").is_none(), "{proof}");
 }

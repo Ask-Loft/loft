@@ -25,7 +25,7 @@ function plain(branch, openedAt, more = {}) {
 
 /** An Assembly of the list, on the branch `branch`, started at `startedAt`. */
 function assembly(branch, startedAt, more = {}, entry = {}) {
-  return plain(branch, startedAt, { assembly: { name: branch, short: 'abc123', state: 'at work', stationTitle: 'Order', waiting: 0, startedAt, ...more }, ...entry });
+  return plain(branch, startedAt, { assembly: { name: branch, short: 'abc123', state: 'at work', stationTitle: 'Intent', waiting: 0, startedAt, ...more }, ...entry });
 }
 
 /** A repository whose main worktree holds `assemblies` and one worktree for each of `logs`. */

@@ -1,6 +1,6 @@
 //! The rules an Assembly's intent is held to: only the block that serves intent agreed holds its
 //! aims, what it keeps and what it leaves out; sent, it holds an aim, and a reason for each aim
-//! and each thing left out; and agreed, it changes only once the Assembly is sent back to Order.
+//! and each thing left out; and agreed, it changes only once the Assembly is sent back to Intent.
 
 use crate::assembly::gates::served;
 use crate::input::{ApprovalInput, Fault, Input};
@@ -62,7 +62,7 @@ fn rewritten(input: &Input, held: &Approval, approval: &ApprovalInput) -> Vec<Fa
         Fault::at(
             input,
             field,
-            "an agreed intent changes only once the Assembly is sent back to Order",
+            "an agreed intent changes only once the Assembly is sent back to Intent",
         )
     })
     .collect()

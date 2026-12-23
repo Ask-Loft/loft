@@ -23,14 +23,14 @@ const RQ_2: &str = "00000000-0000-4000-8000-00000000002b";
 /// A key no node or decision of the Reading List carries.
 const NOWHERE: &str = "01a2fc00-0000-7000-8000-000000000001";
 
-/// The task `id` at Order in the state `state`, serving `serves`.
+/// The task `id` at Intent in the state `state`, serving `serves`.
 fn task(id: &str, state: &str, serves: &[&str]) -> String {
     json!([{"id": id, "kind": "task", "stage": "order", "title": id, "state": state,
             "serves": serves}])
     .to_string()
 }
 
-/// The decision `id` at Order taken by `taker`, with `more` fields.
+/// The decision `id` at Intent taken by `taker`, with `more` fields.
 fn decision(id: &str, taker: &str, more: &Value) -> String {
     let mut decision = json!({"id": id, "kind": "decision", "stage": "order", "title": id,
                               "consequence": "So it is.", "takenBy": taker});

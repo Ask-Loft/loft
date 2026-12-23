@@ -9,7 +9,7 @@
 
 import { h } from '../dom.js';
 import { assignee, hostName, length, ms, when } from '../format.js';
-import { actor, launchedName } from '../agents.js';
+import { launchedName, named } from '../agents.js';
 import * as kept from '../drawing/kept.js';
 import * as prefs from '../prefs.js';
 import { separator } from '../shell/separator.js';
@@ -370,7 +370,7 @@ function stageRows(row, draw) {
         { class: ['gantt-row', 'task-row', task.fix ? 'task-row--fix' : null, task.assignee ? 'task-row--assigned' : null] },
         h('div', { class: 'name-cell' },
           h('button', { type: 'button', class: 'task-name', title: task.title, ...draw.pick(task.id) }, task.title),
-          task.assignee ? h('small', { class: 'task-assignee', title: `Assigned to ${assignee(task.assignee)}` }, 'Assigned to ', actor(task.assignee, assignee(task.assignee))) : null,
+          task.assignee ? h('small', { class: 'task-assignee', title: `Assigned to ${assignee(task.assignee)}` }, 'Assigned to ', named(task.assignee, assignee(task.assignee))) : null,
         ),
         h(
           'div',

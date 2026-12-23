@@ -7,7 +7,7 @@
 
 import { h, html, markdown } from '../dom.js';
 import { assignee, count, hostName, when, who } from '../format.js';
-import { actor } from '../agents.js';
+import { actor, named } from '../agents.js';
 import * as kept from '../drawing/kept.js';
 import { PLAN_APPROVAL } from '../answers/answers.js';
 import { loftView } from '../loft/index.js';
@@ -42,17 +42,15 @@ const KINDS = {
 const CHANNELS = { page: 'on the page', terminal: 'in the terminal' };
 
 /**
- * Who acted, when and where, after `sign` where one is given.
+ * Who acted, when and where.
  * @param {any} response
- * @param {Node | null} [sign]
  */
-export function byline(response, sign = null) {
+export function byline(response) {
   const channel = CHANNELS[response.channel] ?? response.channel ?? '';
   return h(
     'span',
     { class: 'byline' },
-    sign,
-    h('span', { class: 'who' }, actor(response.act?.by)),
+    actor(response.act?.by),
     ' ',
     h('time', { datetime: response.act?.at }, when(response.act?.at)),
     channel ? ` ${channel}` : null,
@@ -231,9 +229,9 @@ function takenWords(taken) {
 }
 
 /**
- * Who settled something and when, as it stands after its title in an Assembly's record: an
- * icon and the person's name, `agent` or the subagent's type, what they did and what is known of
- * the time given while each is pointed at and to a reader.
+ * Who settled something and when, as it stands after its title in an Assembly's record: the badge
+ * of the person, or of the agent as `agent` or the subagent's type, what they did and what is known
+ * of the time given while each is pointed at and to a reader.
  * @param {any} by
  * @param {{ told: string, at: string, when: string | null }} words
  */
@@ -241,8 +239,7 @@ function settledBy(by, { told, at, when: known }) {
   return h(
     'p',
     { class: 'settled-by' },
-    h('span', { class: 'byline', title: told }, icon(by?.name ? 'person' : 'agent'), h('span', { class: 'who', 'aria-hidden': 'true' }, by?.name ?? by?.agentType ?? (by?.agent ? 'subagent' : 'agent')), h('span', { class: 'sr-only' }, told)),
-    h('span', { class: 'dot', 'aria-hidden': 'true' }, '·'),
+    h('span', { class: 'byline', title: told }, h('span', { 'aria-hidden': 'true' }, actor(by, by?.name ?? by?.agentType ?? (by?.agent ? 'subagent' : 'agent'))), h('span', { class: 'sr-only' }, told)),
     h('time', { datetime: at, title: known }, when(at)),
   );
 }
@@ -300,7 +297,7 @@ function answerLine(body, answer, decided) {
     decided ? [h('span', { class: 'answer-prompt' }, body.prompt), dot()] : null,
     h('span', { class: 'answer-text' }, icon('check'), answerText(answer)),
     dot(),
-    byline(answer, icon('person')),
+    byline(answer),
   );
 }
 
@@ -498,7 +495,7 @@ function task(block, context) {
       body.type === 'fix' ? h('span', { class: ['task-type', 'task-type--fix'], title: 'A fix the person asked for' }, 'Fix') : null,
       h('h4', {}, body.title),
     ),
-    body.assignee ? h('p', { class: 'task-assignee' }, 'Assigned to ', actor(body.assignee, assignee(body.assignee))) : null,
+    body.assignee ? h('p', { class: 'task-assignee' }, 'Assigned to ', named(body.assignee, assignee(body.assignee))) : null,
     dropReason(body),
     foldedRest(block, context, 'What it does', markdown(body.detailHtml, body.detail, 'detail')),
   ];
@@ -536,7 +533,7 @@ function meta(block) {
   return h(
     'footer',
     { class: 'block-meta' },
-    h('span', { class: 'who' }, actor(version.act.by)),
+    actor(version.act.by),
     h('span', {}, `version ${version.number}`),
     h('span', {}, 'Created ', first ? h('time', { datetime: first.act.at }, when(first.act.at)) : 'unavailable'),
     version.number > 1
@@ -568,7 +565,7 @@ function earlierOf(block) {
         h(
           'li',
           {},
-          h('span', { class: 'version-head' }, `Version ${each.number}, by `, actor(each.act.by), `, ${when(each.act.at)}`),
+          h('span', { class: 'version-head' }, `Version ${each.number}, by `, actor(each.act.by), ` ${when(each.act.at)}`),
           verdicts.has(each.key) ? versionVerdict(verdicts.get(each.key)) : null,
           earlierBody(each.body),
         ),
@@ -587,7 +584,9 @@ function versionVerdict(decided) {
   return h(
     'p',
     { class: ['version-verdict', `verdict--${decided.verdict}`] },
-    `${decided.verdict === 'approved' ? 'Approved' : 'Rejected'} by ${who(decided.act.by)}, `,
+    `${decided.verdict === 'approved' ? 'Approved' : 'Rejected'} by `,
+    actor(decided.act.by),
+    ' ',
     h('time', { datetime: decided.act.at }, when(decided.act.at)),
     decided.reason ? `: ${decided.reason}` : null,
   );

@@ -12,7 +12,7 @@ use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{BRANCH, Yard, document};
 
-/// A commit made at Order.
+/// A commit made at Intent.
 const SKETCHED: &str = "c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1";
 /// A commit made at Specify.
 const SPECIFIED: &str = "c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2";

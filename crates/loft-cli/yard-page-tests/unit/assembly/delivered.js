@@ -10,7 +10,7 @@ import { EXPLORE, MAIN, PERSON, key, log, stage } from '../fixtures.js';
 export const LINE = {
   name: 'greenfield',
   stations: [
-    { id: 'order', title: 'Order', ends: 'intent-agreed', roles: [] },
+    { id: 'order', title: 'Intent', ends: 'intent-agreed', roles: [] },
     { id: 'specify', title: 'Specify', ends: 'spec-approved', roles: [] },
     { id: 'build', title: 'Build', opens: 'plan-approved', roles: [] },
     { id: 'qa', title: 'QA', roles: [] },
@@ -228,11 +228,12 @@ function tokenSums(made, sent) {
 export function delivered() {
   const made = blocks();
   const qa = qaBlocks();
-  const order = stageAt('order', 'Order', 'order', [made.intent]);
+  const order = stageAt('order', 'Intent', 'order', [made.intent]);
   const specify = stageAt('specify', 'Specify', 'specify', [made.storage, made.local, made.format, made.why, made.view, made.spec]);
   const build = stageAt('build', 'Build', 'build', [made.plan, made.store, made.importing, made.asked, made.sync], {
     runs: [run('cargo clippy', '12:30', 38, 'passed', 0, 60, 'Clean.')],
   });
+  build.version.body.checks = ['cargo clippy'];
   const check = stageAt('qa', 'QA', 'qa', [qa.failing, qa.review, qa.findings], { runs: [qa.failed, qa.passed] });
   check.version.body.checks = ['cargo nextest run'];
   const ship = versioned('approval', 'ship', [['13:58', 55, { title: 'Ship the shelf', gate: 'ship-approved', html: '<p>Ready.</p>' }]], [verdict('approved', '14:00', 56)]);
@@ -392,3 +393,6 @@ export function view(made, station, cycle, more = {}) {
 export function returnFold(shown) {
   return shown.querySelector('.cycle-head details.cycle-return');
 }
+
+/** The words of `part` as a reader hears them, each run of spaces as one. @param {Element} part */
+export const heard = (part) => part.textContent.replace(/\s+/g, ' ').trim();
