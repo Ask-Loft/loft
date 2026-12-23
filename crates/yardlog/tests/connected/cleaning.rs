@@ -24,12 +24,16 @@ fn stay(texts: &[&str]) {
 }
 
 #[test]
-fn the_name_under_users_home_and_var_home_becomes_user() {
+fn the_name_under_each_folder_that_holds_home_directories_becomes_user() {
     holds(&[
         ("/Users/ada", "/Users/user"),
         ("/Users/ada/x", "/Users/user/x"),
         ("/home/ada/x", "/home/user/x"),
         ("/var/home/ada/x", "/var/home/user/x"),
+        (
+            "/System/Volumes/Data/Users/ada/x",
+            "/System/Volumes/Data/Users/user/x",
+        ),
         ("`/Users/ada`", "`/Users/user`"),
         ("**/Users/ada/x**", "**/Users/user/x**"),
         ("+/Users/ada/x", "+/Users/user/x"),
@@ -81,8 +85,45 @@ fn a_folder_s_name_made_from_a_whole_path_keeps_its_start_alone() {
             r"projects\C--Users-user\a",
         ),
         ("projects/d--Users-ada", "projects/d--Users-user"),
+        ("projects/C--users-ada-shelf", "projects/C--users-user"),
+        ("projects/C--USERS-ada-shelf", "projects/C--USERS-user"),
+        (
+            "projects/-var-home-ada-shelf/a",
+            "projects/-var-home-user/a",
+        ),
+        (
+            "projects/-System-Volumes-Data-Users-ada-shelf/a",
+            "projects/-System-Volumes-Data-Users-user/a",
+        ),
+        ("projects/-c-Users-ada-shelf/a", "projects/-c-Users-user/a"),
+        ("projects/-D-Users-ada", "projects/-D-Users-user"),
+        (
+            "projects/-mnt-c-Users-ada-shelf/a",
+            "projects/-mnt-c-Users-user/a",
+        ),
+        (r"projects\-mnt-d-Users-ada", r"projects\-mnt-d-Users-user"),
     ]);
-    stay(&["fix-home-order-spec", "--home-dir", "x -Users-ada-shelf"]);
+    stay(&[
+        "fix-home-order-spec/a",
+        "--home-dir/a",
+        "x -Users-ada-shelf/a",
+        "x -var-home-ada-shelf/a",
+        "x -System-Volumes-Data-Users-ada-shelf/a",
+        "x -mnt-c-Users-ada-shelf/a",
+        "x C--Users-ada-shelf/a",
+    ]);
+}
+
+#[test]
+fn a_folder_s_name_made_from_a_path_on_a_drive_holds_no_spaces() {
+    holds(&[
+        ("/tmp/-c-Users-ada reads/x", "/tmp/-c-Users-user reads/x"),
+        (
+            "/tmp/-mnt-c-Users-ada reads/x",
+            "/tmp/-mnt-c-Users-user reads/x",
+        ),
+        ("/tmp/C--Users-ada reads/x", "/tmp/C--Users-user reads/x"),
+    ]);
 }
 
 #[test]
@@ -97,6 +138,10 @@ fn a_path_whose_separators_are_percent_encoded_is_cleaned_as_the_path_it_stands_
             "[page](http://127.0.0.1:7411/#tree=%2FUsers%2Fuser)",
         ),
         ("tree=%2fhome%2fada", "tree=%2fhome%2fuser"),
+        (
+            "tree=%2FSystem%2FVolumes%2FData%2FUsers%2Fada%2Fx",
+            "tree=%2FSystem%2FVolumes%2FData%2FUsers%2Fuser%2Fx",
+        ),
         (
             "tree=C%3A%5CUsers%5CAda%20Reader%5Cx",
             "tree=C%3A%5CUsers%5Cuser%5Cx",
@@ -120,6 +165,10 @@ fn in_an_address_of_another_scheme_than_http_the_path_starts_after_the_host() {
         ("file:///Users/ada/x", "file:///Users/user/x"),
         ("file:///home/ada", "file:///home/user"),
         ("FILE:///home/ada", "FILE:///home/user"),
+        (
+            "file:///System/Volumes/Data/Users/ada/x",
+            "file:///System/Volumes/Data/Users/user/x",
+        ),
         ("vscode://file/Users/ada/x", "vscode://file/Users/user/x"),
         ("ssh://git@host/home/ada/x", "ssh://git@host/home/user/x"),
         ("file:///C:/Users/Ada%20Reader/x", "file:///C:/Users/user/x"),
@@ -289,6 +338,17 @@ fn no_path_starts_at_a_drive_s_letter_that_follows_a_letter_or_a_digit() {
 }
 
 #[test]
+fn a_digit_names_no_drive() {
+    stay(&[
+        "/1/Users/ada/x",
+        "/mnt/1/Users/ada/x",
+        r"1:\Users\ada\x",
+        "/tmp/-1-Users-ada/x",
+        "/tmp/1--Users-ada/x",
+    ]);
+}
+
+#[test]
 fn the_path_of_an_http_or_https_address_stays_as_it_is() {
     stay(&[
         "https://example.com/home/feed",
@@ -328,9 +388,15 @@ fn users_and_home_without_a_name_after_them_stay_as_they_are() {
         "/UsersX/ada",
         "/users/42",
         r"C:\Users\",
+        "/System/Volumes/Data",
         "home-line.ts",
         "ada@example.com",
     ]);
+    for home in HOMES {
+        for after in ["", "<name>", "/x"] {
+            stay(&[&format!("{home}{after}")]);
+        }
+    }
 }
 
 /// The characters after which a path starts, none among them.
@@ -351,10 +417,11 @@ const GOES_ON: [&str; 8] = [
 ];
 
 /// A home directory's path up to the name, in each form.
-const HOMES: [&str; 13] = [
+const HOMES: [&str; 20] = [
     "/Users/",
     "/home/",
     "/var/home/",
+    "/System/Volumes/Data/Users/",
     "/c/Users/",
     "/mnt/c/Users/",
     r"C:\Users\",
@@ -362,9 +429,15 @@ const HOMES: [&str; 13] = [
     "c:/users/",
     "%2FUsers%2F",
     "C%3A%5CUsers%5C",
+    "%2FSystem%2FVolumes%2FData%2FUsers%2F",
     "file:///home/",
     "/-Users-",
+    "/-var-home-",
+    "/-System-Volumes-Data-Users-",
+    r"\-c-Users-",
+    "/-mnt-c-Users-",
     r"\C--Users-",
+    "/c--users-",
 ];
 
 const NAMES: [&str; 6] = ["ada", "Ada.R", "ada_", "ada-", "Ada Reader", "http"];

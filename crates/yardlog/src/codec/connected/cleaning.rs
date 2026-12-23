@@ -13,14 +13,25 @@ use unicode_properties::{GeneralCategoryGroup, UnicodeGeneralCategory};
 const USER: &str = "user";
 
 /// The starts of a home directory's path from the root of the file system, up to the account's
-/// name.
-const HOMES: [&str; 3] = ["/Users/", "/home/", "/var/home/"];
+/// name, with `?` for the letter of a Windows drive.
+const HOMES: [&str; 6] = [
+    "/Users/",
+    "/home/",
+    "/var/home/",
+    "/System/Volumes/Data/Users/",
+    "/?/Users/",
+    "/mnt/?/Users/",
+];
+
+/// The start of a home directory's path on a Windows drive, as [`HOMES`] writes one.
+const HOME_ON_A_DRIVE: &str = "?:/users/";
 
 /// `text` with the name of the account in each home directory's path that starts in it replaced by
 /// `user`. A text it changes nothing in is borrowed. Cleaning a cleaned text changes nothing.
 #[must_use]
 pub fn clean(text: &str) -> Cow<'_, str> {
-    if !may_name_a_home(text) {
+    // Each form of a path holds a separator, as it is or percent-encoded.
+    if !text.contains(['/', '\\', '%']) {
         return Cow::Borrowed(text);
     }
     let names = Reader::new(text).names();
@@ -36,16 +47,6 @@ pub fn clean(text: &str) -> Cow<'_, str> {
     }
     cleaned.push_str(&text[kept..]);
     Cow::Owned(cleaned)
-}
-
-/// Whether `text` holds `users` or `home` in any case, or a `%`, which may write a letter of them:
-/// no other text names a home directory.
-fn may_name_a_home(text: &str) -> bool {
-    let holds = |word: &[u8]| {
-        let mut windows = text.as_bytes().windows(word.len());
-        windows.any(|part| part.eq_ignore_ascii_case(word))
-    };
-    holds(b"users") || holds(b"home") || holds(b"%")
 }
 
 /// One character as a path reads it, with its place in the text: a percent-encoded ASCII byte is
@@ -150,8 +151,8 @@ impl Reader {
             self.at(at).filter(char::is_ascii_alphabetic)?;
             self.after_exactly(self.end_of(at, in_scheme), "://")
         };
-        self.home_from_the_root(at).is_some()
-            || self.after_drive(at).is_some()
+        self.home_from_the_root(at, in_a_path).is_some()
+            || self.after(at, "?:/", on_a_drive).is_some()
             || scheme().is_some()
     }
 
@@ -241,7 +242,7 @@ impl Reader {
     /// The account's name of the home directory's path that starts at `at`, where one does.
     fn name_from(&self, at: usize) -> Option<Range<usize>> {
         let start = self
-            .home_from_the_root(at)
+            .home_from_the_root(at, in_a_path)
             .filter(|_| self.path_may_start(at))
             .or_else(|| self.home_on_a_drive(at))
             .or_else(|| self.home_in_a_folder_s_name(at))?;
@@ -249,21 +250,17 @@ impl Reader {
         (end > start.name).then_some(start.name..end)
     }
 
-    /// The start of the name in `/Users/<name>`, `/home/<name>`, `/var/home/<name>`,
-    /// `/c/Users/<name>` or `/mnt/c/Users/<name>`.
-    fn home_from_the_root(&self, at: usize) -> Option<Start> {
-        self.at(at).filter(|c| *c == '/')?;
-        let home = HOMES.iter().find_map(|home| self.after_exactly(at, home));
-        if let Some(name) = home {
-            return Some(Start {
-                name,
-                spaces: false,
-            });
-        }
-        let drive = self.after_exactly(at, "/mnt/").unwrap_or(at + 1);
-        self.drive_letter(drive)?;
-        let name = self.after_exactly(drive + 1, "/Users/")?;
-        Some(Start { name, spaces: true })
+    /// The start of the name in a path from the root, one of [`HOMES`], whose characters `stands`
+    /// compares with the text's.
+    fn home_from_the_root(&self, at: usize, stands: fn(char, char) -> bool) -> Option<Start> {
+        // This runs at every character of a text, and few of them start a path.
+        self.at(at).filter(|c| stands(*c, '/'))?;
+        HOMES.iter().find_map(|home| {
+            Some(Start {
+                name: self.after(at, home, stands)?,
+                spaces: home.contains('?'),
+            })
+        })
     }
 
     /// Whether nothing before the separator at `at` says that it goes on a path.
@@ -274,46 +271,27 @@ impl Reader {
 
     /// The start of the name in `C:\Users\<name>`.
     fn home_on_a_drive(&self, at: usize) -> Option<Start> {
-        let folder = self.after_drive(at)?;
-        if self.stands_before(at).is_some_and(is_letter) {
-            return None;
-        }
-        let end = self.after(folder, "users", |a, b| a.eq_ignore_ascii_case(&b))?;
-        self.at(end).filter(|c| is_separator(*c))?;
-        Some(Start {
-            name: end + 1,
-            spaces: true,
-        })
+        let name = self.after(at, HOME_ON_A_DRIVE, on_a_drive)?;
+        let starts = !self.stands_before(at).is_some_and(is_letter);
+        starts.then_some(Start { name, spaces: true })
     }
 
-    /// The start of the name in `-Users-<name>-<folders>`, `-home-<name>-<folders>` or
-    /// `C--Users-<name>-<folders>`, a folder's name made from a whole path. The name and the
-    /// folders cannot be told apart there, so all of them go as the name.
+    /// The start of the name in a folder's name made from a whole path, such as
+    /// `-Users-<name>-<folders>` or `C--Users-<name>-<folders>`, in each form a path has. The name
+    /// and the folders cannot be told apart there, so all of them go as the name, which holds no
+    /// spaces.
     fn home_in_a_folder_s_name(&self, at: usize) -> Option<Start> {
         self.before(at).filter(|c| is_separator(*c))?;
-        let name = self
-            .after_exactly(at, "-Users-")
-            .or_else(|| self.after_exactly(at, "-home-"))
-            .or_else(|| {
-                self.drive_letter(at)?;
-                self.after_exactly(at + 1, "--Users-")
-            })?;
+        let from_the_root = self.home_from_the_root(at, in_a_folder_s_name);
+        let name = from_the_root.map(|start| start.name).or_else(|| {
+            self.after(at, HOME_ON_A_DRIVE, |c, of| {
+                in_a_folder_s_name(c.to_ascii_lowercase(), of)
+            })
+        })?;
         Some(Start {
             name,
             spaces: false,
         })
-    }
-
-    /// The place after a drive's letter, its colon and a separator, where they stand at `at`.
-    fn after_drive(&self, at: usize) -> Option<usize> {
-        self.drive_letter(at)?;
-        let separator = self.after_exactly(at + 1, ":")?;
-        self.at(separator).filter(|c| is_separator(*c))?;
-        Some(separator + 1)
-    }
-
-    fn drive_letter(&self, at: usize) -> Option<char> {
-        self.at(at).filter(char::is_ascii_alphabetic)
     }
 
     /// Where the account's name that `start` begins ends, without the full stops that close it:
@@ -330,6 +308,30 @@ impl Reader {
             end -= 1;
         }
         end
+    }
+}
+
+/// Whether `c` stands for `of`, a character of a form, in a path from the root.
+fn in_a_path(c: char, of: char) -> bool {
+    match of {
+        '?' => c.is_ascii_alphabetic(),
+        _ => c == of,
+    }
+}
+
+/// Whether `c` stands for `of` in a path on a drive, which writes `Users` in any case.
+fn on_a_drive(c: char, of: char) -> bool {
+    match of {
+        '/' => is_separator(c),
+        _ => in_a_path(c.to_ascii_lowercase(), of),
+    }
+}
+
+/// Whether `c` stands for `of` in a folder's name made from a whole path.
+fn in_a_folder_s_name(c: char, of: char) -> bool {
+    match of {
+        '/' | ':' => c == '-',
+        _ => in_a_path(c, of),
     }
 }
 

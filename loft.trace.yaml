@@ -58177,11 +58177,11 @@ links:
         name: "yard_log_s_file_keeps_the_path_as_written_and_the_entry_holds_it_cleaned"
         body: c1b91c03ee5bd21335d8fe283f03cf80aa2b2055f0e6f8c5bc6e12498ba12d08
   - node: 01a2a2b7-9c6f-7413-b407-b443ac5b5fd5
-    reviewed: 36e9186ae23354dba6feb62e1492ad5ba8b9648f8dd1eea750dcf3b0bcc6713e
+    reviewed: 4fddb0b5a524b0700b36bda2dbbab3a630e0669b47b48da9b6b183c9cedb7cff
     tests:
       - file: "crates/yardlog/tests/connected/cleaning.rs"
-        name: "the_name_under_users_home_and_var_home_becomes_user"
-        body: a0e5cd1de9ec86cc106f1305c74d3c27e9b5fb1f2981a9aac65fafeef60367c5
+        name: "the_name_under_each_folder_that_holds_home_directories_becomes_user"
+        body: 933e9d15ddfd66589ce438fa34e20a633d223ad210f28ce7f79a599761c28f07
       - file: "crates/yardlog/tests/connected/cleaning.rs"
         name: "the_name_is_in_no_text_whose_path_is_a_home_directory_s"
         body: b612ecbe65886720a61c5d04d2b3fe8e4c9d125a24be1fbe47c69fc2cecc8836
@@ -58191,30 +58191,42 @@ links:
       - file: "crates/yardlog/tests/connected/cleaning.rs"
         name: "the_name_under_users_on_a_windows_drive_becomes_user"
         body: 174c103aa8bf669154ee6afd9addc039742d6935350ff61cf7e3b871e6b173dd
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "a_digit_names_no_drive"
+        body: b03fa530f426e300fcbc7532da08e28be1f0d83728509e1e87145c1b7bb5d512
   - node: 01a2a2b7-9c6f-7413-b407-b445517ee58a
     reviewed: 913b528c31723be6218dc64a35e13d3166180bb3ef7fce901e55a89cdf016351
     tests:
       - file: "crates/yardlog/tests/connected/cleaning.rs"
         name: "the_name_under_a_drive_s_folder_becomes_user"
         body: 59af7d72fe0e5b79480197c54f9afac10d2c31c4f646c82b59c4fc2b1543398a
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "a_digit_names_no_drive"
+        body: b03fa530f426e300fcbc7532da08e28be1f0d83728509e1e87145c1b7bb5d512
   - node: 01a2a2b7-9c6f-7413-b407-b4465cdd88ff
-    reviewed: 24369bce3bb3911881f68e2604810b796684eb7335fa3fb6c170af7879ac9c8d
+    reviewed: 3efe80b39fdeb921860214560b0e7d898d4ca30598c04115327f958d9f3287a6
     tests:
       - file: "crates/yardlog/tests/connected/cleaning.rs"
         name: "a_folder_s_name_made_from_a_whole_path_keeps_its_start_alone"
-        body: 1f49b9bdd923c8836e3663555b67583afa2f9e186939a668624ada30688f93b3
+        body: 3d94018353da901e10a5c4b8a95e6b2e4f90adaae5188835ce4adaa957e7955d
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "a_folder_s_name_made_from_a_path_on_a_drive_holds_no_spaces"
+        body: 0fc01f46fcbdffee2ede769fb994539c00763028413e03bbc6decb56a398db63
+      - file: "crates/yardlog/tests/connected/cleaning.rs"
+        name: "a_digit_names_no_drive"
+        body: b03fa530f426e300fcbc7532da08e28be1f0d83728509e1e87145c1b7bb5d512
   - node: 01a2a2b7-9c6f-7413-b407-b4475d9fb2b7
     reviewed: 12412941ae6136805e1059707ba27ec31beeba83bb1ee50970388d1c7e92b442
     tests:
       - file: "crates/yardlog/tests/connected/cleaning.rs"
         name: "a_path_whose_separators_are_percent_encoded_is_cleaned_as_the_path_it_stands_for"
-        body: e704c5385773823842843145e631a6d606ac4504d6948e4230d6c77286110a26
+        body: d6e93b35146a90bfb6ee21bc4fb2109dd15fbe8b0c2f3003dad228bff79f9f88
   - node: 01a2a2b7-9c6f-7413-b407-b448165bf581
     reviewed: 0747df1a00dce4105cabee8189d23c5c623bf4015f41bb63a7f9db34013675bb
     tests:
       - file: "crates/yardlog/tests/connected/cleaning.rs"
         name: "in_an_address_of_another_scheme_than_http_the_path_starts_after_the_host"
-        body: db4ce4fcdccbe8429324a22c98a00cf355c6cef6441594d70b6101d524009bcd
+        body: 8125050a306e521e9720a33f1a8ae4e1cae705e30f7f3755d4c072176bbd7017
   - node: 01a2a30b-cc14-7697-b763-0f736e88a8be
     reviewed: ce8d6a4ea997bcb3e90b742a0b22e03f9135d27048a5efa0e231f6ee9a82e147
     tests:
@@ -58280,7 +58292,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/connected/cleaning.rs"
         name: "users_and_home_without_a_name_after_them_stay_as_they_are"
-        body: bf692a78d0a3cecd800efa0477eed1f0800d9ead4bd147a35ccd60540cd53dca
+        body: 4723cff8cb629051f0c2bc543fe6e5cb8cdcfd16bf19f7fc4ab90520eab63f36
   - node: 01a2a2b7-9c6f-7413-b407-b4510da9983f
     reviewed: 56279f01d7db7516856f7e5d2b9481c72ef2d9e3523c1621a26740bcd57f1bb4
     tests:
