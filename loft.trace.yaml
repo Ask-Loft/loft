@@ -34682,22 +34682,22 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_it_passes"
-        body: 5d5b91536552228d5f5bf2f023237231991ff01c12bae7e1f04d7911f1e3767e
+        body: 898d4eceb5d182abbf06db235bb0b77ef161621b8e175c262f4b46794ee5b10b
   - node: 01a2a379-8b57-70aa-9a51-b75f4f2f3cd5
     reviewed: 5adf350f874321fa5760f4a05e66d65ba09fc634a3c5f95e8578680844edbdab
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_it_passes"
-        body: 5d5b91536552228d5f5bf2f023237231991ff01c12bae7e1f04d7911f1e3767e
+        body: 898d4eceb5d182abbf06db235bb0b77ef161621b8e175c262f4b46794ee5b10b
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "a_literal_no_test_holds_is_given_of_a_criterion_that_passes_and_any_other_rule_holds_it_back"
-        body: 97bdccd43c2411cd3c038653589fb19e5c90f7ff9cf92c4257f237f137d95cef
+        body: 9023a94b829c37470317b97790aa72be724959db8cd97f6b8b55b47a269709dc
   - node: 01a2a379-8b57-70aa-9a51-b760cec93acc
     reviewed: 742ad2f2bbaa8f92e6a69c287e15e8aacd9b10d73d62743138887705f636d476
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "a_literal_no_test_holds_is_given_of_a_criterion_that_passes_and_any_other_rule_holds_it_back"
-        body: 97bdccd43c2411cd3c038653589fb19e5c90f7ff9cf92c4257f237f137d95cef
+        body: 9023a94b829c37470317b97790aa72be724959db8cd97f6b8b55b47a269709dc
   - node: 01a23be9-04b6-7011-83c3-f7718bd69988
     reviewed: 727619417367fe90a03500f94f5cf3108d8cbb57418905720310e70b0d3c30aa
     tests:
@@ -34706,7 +34706,7 @@ links:
         body: f800fe811816027d25c034ba59af9da9d34a46f24602ff7b60f17319ac5c1fb5
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_it_passes"
-        body: 5d5b91536552228d5f5bf2f023237231991ff01c12bae7e1f04d7911f1e3767e
+        body: 898d4eceb5d182abbf06db235bb0b77ef161621b8e175c262f4b46794ee5b10b
   - node: 01a23be9-04b6-7011-83c3-f7ac68612962
     reviewed: c9672ec499a235b1ba84afafe109d194ea78dea0d94b24abdc522f427588fd78
     tests:
@@ -45248,7 +45248,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
         name: "a criterion proven though a literal of its name is in none of its tests gives that as a note, after an icon"
-        body: b05838384ec359e480f9ed9fbb1c64e25b6d9fcf513f6ed2cea5b99b15f784a8
+        body: d702376590ff7c3b8c1ebaedff2ef1f7f542bb24d96d9c4d4c81da869a8e76c3
   - node: 01a2a379-8b59-75cf-855c-ee4d8877774b
     reviewed: ca9c02f465685e91b01e9c4ec8efed052ef5f6465a0e2831b30ce7dd4e072a73
     tests:
@@ -45272,7 +45272,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
         name: "a criterion's tests open beneath its name, under the files that hold them"
-        body: f63af31f4425e4f5b11443c5ec4139aa64c0044ce559de3757f9d935a2be15ba
+        body: 0454827d781192435bbe08a86c84f5134a379a0463ff2ceb2bac206b36479f85
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
         name: "a proof whose view is no longer held still lists its criteria by their names"
         body: 964ba14936b58afb12549442f5c451a53fd5f9f0f658f5f62dba774fd58ca3c5
@@ -45929,7 +45929,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/criteria.test.js"
         name: "how far a criterion is stands as an icon of its own, its word given on hover and to a reader"
-        body: 9fa71597f911c8a62fb69ebbabaac011581d67ca09d8c971047bcd53d9320ef6
+        body: a4f4c71ae7d0493a5afb99dcbd7425edb3e52ff6e6192677208ef3acc6a99d5e
   - node: 01a27844-0bbd-71d0-ac13-34a1ce7b401b
     reviewed: 98e9042dbf8de729d9b7e85da8df1f958dfaf05ad08704bae1296ffa9dbee33d
     tests:

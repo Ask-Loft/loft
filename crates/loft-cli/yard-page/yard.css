@@ -534,9 +534,9 @@ button { font: inherit; }
 .station-state { position: relative; display: block; color: var(--muted); font-weight: 600; letter-spacing: 0; }
 .station-state:has(> .icon) { display: inline-flex; align-items: center; align-self: center; gap: 6px; }
 .station-state .icon { width: 16px; height: 16px; }
-:is(.station-state, .run-length, .check-icon) .icon--working { stroke-width: 1.75; transform-origin: center; }
-:is(.station-state, .run-length, .check-icon) .icon--working path:first-child { opacity: 0.22; }
-:is(.station-state, .run-length, .check-icon).is-turning .icon--working { animation: spin 1.2s linear infinite; }
+.icon--working { stroke-width: 1.75; transform-origin: center; }
+.icon--working path:first-child { opacity: 0.22; }
+.is-turning > .icon--working { animation: spin 1.2s linear infinite; }
 .station-state::first-letter { text-transform: uppercase; }
 .station-state.state--done { color: var(--body); }
 .station-state:is(.state--at-work, .state--waits-on-you) { color: var(--signal); }
@@ -683,7 +683,7 @@ body:has(.modal--docked[open]) :is(.main:not(:has(> .view--timeline)), .stage-li
 .actor--person { border-color: var(--person); background: var(--person); color: var(--ink); }
 .actor--person .icon { color: var(--signal); }
 .actor--agent .icon { color: var(--muted); }
-.actor--subagent { border-color: color-mix(in srgb, var(--series-subagent) 55%, transparent); color: var(--series-subagent); }
+.actor--subagent { border-color: color-mix(in srgb, var(--series-subagent) 55%, transparent); }
 /* A subagent's name, wherever the page gives one: in the subagents' color, after its mark. */
 .subagent { color: var(--series-subagent); }
 .subagent-mark { margin-right: 4px; vertical-align: -1px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -932,7 +932,7 @@ textarea:focus { border-color: var(--signal); }
 .rejection-actions { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; }
 .decision-bar .send-message:empty { display: none; }
 .block .decision-bar { margin-top: 6px; }
-.earlier-versions > summary, .earlier-runs > summary { color: var(--signal); cursor: pointer; font-size: 13px; }
+.earlier-versions > summary { color: var(--signal); cursor: pointer; font-size: 13px; }
 .earlier-versions ol { list-style: none; margin: 6px 0 0; padding-left: 14px; display: grid; gap: 4px; font-size: 13px; }
 .verdict--approved { color: var(--done); }
 .verdict--rejected { color: var(--danger); }
@@ -1038,8 +1038,7 @@ textarea:focus { border-color: var(--signal); }
 button.replaced-by { cursor: pointer; }
 button.replaced-by:hover { text-decoration: underline; text-underline-offset: 3px; }
 .title-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 12px; }
-.settled-by { display: flex; flex: none; align-items: baseline; gap: 6px; color: var(--muted); font-size: 13.5px; white-space: nowrap; }
-.settled-by { align-items: center; }
+.settled-by { display: flex; flex: none; align-items: center; gap: 6px; color: var(--muted); font-size: 13.5px; white-space: nowrap; }
 .settled-by .byline { display: inline-flex; }
 .is-settled .answer-prompt { margin-right: 4px; }
 .is-settled > .fold > summary .answer-text { display: inline; font-size: inherit; }
@@ -1072,7 +1071,7 @@ button.replaced-by:hover { text-decoration: underline; text-underline-offset: 3p
 .strip-count { font-size: 13px; color: var(--muted); }
 .strip > .empty { padding-left: var(--record-edge, 52px); }
 .task-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.task-item { display: grid; grid-template-columns: var(--record-edge, 52px) minmax(0, 1fr); align-items: start; }
+.task-item, .check { display: grid; grid-template-columns: var(--record-edge, 52px) minmax(0, 1fr); align-items: start; }
 .row-icon { display: grid; place-items: center start; height: 24px; padding-left: 4px; color: var(--muted); }
 .task-item.state--done .row-icon, .task-item.plan-item .row-icon { color: var(--ink); }
 .task-item.state--active .row-icon, .task-item.is-waiting .row-icon { color: var(--signal); }
@@ -1110,7 +1109,7 @@ button.replaced-by:hover { text-decoration: underline; text-underline-offset: 3p
 .task-dropped { margin: 4px 0 0; color: var(--body); overflow-wrap: anywhere; }
 .icon--spinner { animation: spin 1.1s linear infinite; transform-origin: center; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .icon--spinner, :is(.station-state, .run-length, .check-icon).is-turning .icon--working { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .icon--spinner, .is-turning > .icon--working { animation: none; } }
 /* The plan while it waits on the person: a card in the band of what waits, ending in its bar. */
 .plan-card { display: grid; min-width: 0; border-left: 3px solid var(--signal); background: var(--surface-2); }
 .plan-card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 12px 16px; background: var(--signal-soft); }
@@ -1226,23 +1225,20 @@ button.replaced-by:hover { text-decoration: underline; text-underline-offset: 3p
 /* The checks of Build and QA: a row for each as the list of tasks has one, its icon in the record's
    left edge, then its command with what is known of its latest run at the right. */
 .checks-part > .checks { gap: 14px; }
-.check { display: grid; grid-template-columns: var(--record-edge, 52px) minmax(0, 1fr); align-items: start; }
 .told-icon { display: inline-flex; }
 .check-icon { align-items: center; height: 24px; }
 .check > .check-icon { padding-left: 4px; }
 .check-icon, .run-count { color: var(--muted); }
-:is(.check-icon, .run-count).check--passed { color: var(--done); }
-:is(.check-icon, .run-count).check--failed { color: var(--danger); }
-:is(.check-icon, .run-count).check--interrupted { color: var(--wait); }
-:is(.check-icon, .run-count).check--running { color: var(--signal); }
+.check--passed { color: var(--done); }
+.check--failed { color: var(--danger); }
+.check--interrupted { color: var(--wait); }
+.check--running { color: var(--signal); }
 .check-body { display: grid; gap: 4px; min-width: 0; }
 .check-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; min-height: 24px; }
 .check-name { color: var(--ink); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
 .run-fact { display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; }
 .run-exit { padding: 0 6px; border: 1px solid currentColor; color: var(--danger); font: 12px/18px var(--mono); }
-.run-summary, .run-summary.prose { max-width: 84ch; color: var(--body); font-size: 13.5px; line-height: 21px; }
-.run-summary.prose > :first-child { margin-top: 0; }
-.run-summary.prose > :last-child { margin-bottom: 0; }
+.run-summary { max-width: 84ch; color: var(--body); font-size: 13.5px; line-height: 21px; }
 .run-summary.is-none { color: var(--muted); }
 .earlier-runs > summary { width: fit-content; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .run-count { display: inline-flex; align-items: center; gap: 3px; margin-left: 12px; vertical-align: -2px; }
@@ -1839,8 +1835,8 @@ svg[id^="diagram-"] .label { display: revert; gap: normal; color: inherit; font-
 .point-words > * { margin: 0; }
 .point-reason { color: var(--muted); font-size: 13px; }
 .point-words .point-reason { margin-top: 2px; }
-:is(.point-said, .point-reason).prose > :first-child { margin-top: 0; }
-:is(.point-said, .point-reason).prose > :last-child { margin-bottom: 0; }
+:is(.point-said, .point-reason, .run-summary).prose > :first-child { margin-top: 0; }
+:is(.point-said, .point-reason, .run-summary).prose > :last-child { margin-bottom: 0; }
 .intent-points > h4 { margin: 4px 0 6px; font-size: 14px; }
 .intent-points > :is(ol, ul) { display: grid; gap: 8px; max-width: 90ch; margin: 0; padding-left: 20px; font-size: 14px; }
 .intent-points li::marker { color: var(--muted); }

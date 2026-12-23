@@ -8,6 +8,21 @@ import { h } from '../../dom.js';
  */
 
 /**
+ * How many of `items` are of each of `kinds`, given with its word, in their order: the kind, the
+ * number and both in words, as a bar and its key take them. A kind that none is of is left out.
+ * @template T
+ * @param {T[]} items
+ * @param {string[][]} kinds
+ * @param {(item: T) => string} kindOf
+ */
+export function tally(items, kinds, kindOf) {
+  return kinds
+    .map(([kind, word]) => ({ kind, word, amount: items.filter((item) => kindOf(item) === kind).length }))
+    .filter(({ amount }) => amount)
+    .map((each) => ({ ...each, words: `${each.amount} ${each.word.toLowerCase()}` }));
+}
+
+/**
  * A bar with a segment for each of `segments` in order, named `label` for a reader; none where
  * they amount to nothing.
  * @param {Segment[]} segments

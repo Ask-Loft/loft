@@ -6,15 +6,13 @@
 use serde_json::{Value, json};
 
 use super::checks::ran;
+use super::station_briefs::{TEST, linked};
 use super::{CHECK, SERVED as CRITERION, approve, assembly, gated, moving, planned, proved, work};
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{Yard, block, document};
 
 /// The Feature file that holds [`CRITERION`], which the branch changes.
 const SHARE: &str = "products/reading-list/sharing/share-a-list.yaml";
-
-/// A test that [`linked`] links to [`CRITERION`].
-const TEST: &str = "#[test]\nfn an_edit_through_the_link_is_refused() {\n    assert!(true);\n}\n";
 
 /// An Assembly at QA, its stage `qa` active for session `s1` and declaring [`CHECK`].
 fn at_qa() -> Yard {
@@ -206,17 +204,9 @@ fn a_check_that_passed_in_an_earlier_visit_to_qa_holds_the_ship_request_back_unt
 }
 
 /// Changes [`CRITERION`]'s name to `name` and links it to a test, reviewed against it.
-fn linked(yard: &Yard, name: &str) {
+fn renamed(yard: &Yard, name: &str) {
     (yard.scratch).edit(SHARE, "An edit made through the link is refused.", name);
-    let trace = format!(
-        "format: loft-trace/2\nlinks:\n  - node: {CRITERION}\n    tests:\n      - file: \
-         \"tests/share.rs\"\n        name: \"an_edit_through_the_link_is_refused\"\n"
-    );
-    std::fs::write(yard.scratch.0.join("loft.trace.yaml"), trace).unwrap();
-    std::fs::create_dir_all(yard.scratch.0.join("tests")).unwrap();
-    std::fs::write(yard.scratch.0.join("tests/share.rs"), TEST).unwrap();
-    let accepted = yard.loft(&["reconcile", "--accept", CRITERION]);
-    assert_eq!(accepted["accepted"], json!([CRITERION]), "{accepted}");
+    linked(yard);
 }
 
 /// The rules reported of [`CRITERION`] in QA's proof, and whether it passes.
@@ -231,7 +221,7 @@ fn judged(yard: &Yard) -> Value {
 #[test]
 fn a_literal_no_test_holds_is_given_of_a_criterion_that_passes_and_any_other_rule_holds_it_back() {
     let yard = at_qa();
-    linked(
+    renamed(
         &yard,
         "An edit made through the link is refused with `403`.",
     );
@@ -254,7 +244,7 @@ fn qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_
         proof["note"].as_str().unwrap().contains("no `trace` view"),
         "{proof}"
     );
-    linked(
+    renamed(
         &yard,
         "An edit made through the link is refused, and the link says so.",
     );

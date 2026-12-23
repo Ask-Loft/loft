@@ -12,6 +12,7 @@ import { h } from '../dom.js';
 import { count, hostName, when } from '../format.js';
 import { actor } from '../agents.js';
 import { marked } from '../drawing/icons.js';
+import { timed } from '../drawing/time.js';
 import * as kept from '../drawing/kept.js';
 import { stationTitles } from './assembly.js';
 import { figuresOf, startFigure } from './head/figures.js';
@@ -41,9 +42,6 @@ const unseen = (words) => h('span', { class: 'sr-only' }, words);
 
 /** @param {import('../drawing/icons.js').IconName} name @param {string} words */
 const mark = (name, words) => marked(name, words, ['cycle-mark', `cycle-mark--${name}`]);
-
-/** @param {string} at */
-const timed = (at) => h('time', { datetime: at }, when(at));
 
 /**
  * Something that happened to a cycle, each part after the last: an icon of what it was with the
@@ -137,7 +135,7 @@ function ending(cycle, assembly, titles) {
   const at = [mark('shipped', 'Ended'), timed(end.act.at)];
   switch (end.how) {
     case 'gate':
-      return event(mark('gate', 'Passed the gate'), h('strong', { class: 'gate-name' }, end.gate?.replaceAll('-', ' ') ?? 'its gate'), doneBy(end.act.by), at);
+      return event(mark('gate', 'Passed the gate'), h('strong', {}, end.gate?.replaceAll('-', ' ') ?? 'its gate'), doneBy(end.act.by), at);
     case 'returned': {
       const back = (assembly.returns ?? []).find((/** @type {any} */ each) => each.key === end.return);
       const to = titles.get(back?.to) ?? back?.to ?? 'an earlier station';
@@ -162,7 +160,7 @@ function ending(cycle, assembly, titles) {
 function resumedIn(resumed) {
   const agent = resumed.recordedBy ?? resumed.act.by;
   const parts = [agent?.session ? `session ${String(agent.session).slice(0, 8)}` : null, agent?.host ? hostName(agent.host) : null, resumed.model ?? null].filter(Boolean);
-  return parts.length ? h('span', { class: 'resumed-in' }, `in ${parts.join(', ')}`) : null;
+  return parts.length ? h('span', {}, `in ${parts.join(', ')}`) : null;
 }
 
 /**
@@ -219,10 +217,10 @@ function commits(log, cycle) {
           h('code', { title: commit.hash }, String(commit.hash).slice(0, 10)),
           ' ',
           h('span', { class: 'subject' }, commit.subject),
-          h('span', { class: 'sr-only' }, ' by '),
+          unseen(' by '),
           actor({ name: commit.author }),
           ' ',
-          h('time', { datetime: commit.at }, when(commit.at)),
+          timed(commit.at),
           ' ',
           h('span', { class: 'lines' }, h('ins', {}, `+${added}`), ' ', h('del', {}, `−${removed}`)),
         );

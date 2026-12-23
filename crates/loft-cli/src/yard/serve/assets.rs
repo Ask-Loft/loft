@@ -59,6 +59,7 @@ pub static ASSETS: &[Asset] = &[
     asset!("drawing/kept.js", JS),
     asset!("drawing/repaint.js", JS),
     asset!("drawing/strip.js", JS),
+    asset!("drawing/time.js", JS),
     asset!("drawing/total.js", JS),
     asset!("route.js", JS),
     asset!("format.js", JS),

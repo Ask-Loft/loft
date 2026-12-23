@@ -11,12 +11,12 @@ import { marked } from '../../drawing/icons.js';
 import { stripHead } from '../../drawing/strip.js';
 import { nameOf, slotted } from '../../loft/index.js';
 import { blocksByKey } from '../../activity/yard-log.js';
-import { segmentBar, segmentKey } from '../build/bar.js';
+import { segmentBar, segmentKey, tally } from '../build/bar.js';
 import { opened, opener } from '../build/opening.js';
 
 /**
  * @typedef {'proven' | 'tested' | 'none'} Standing
- * @typedef {{ key: string, node: any, criteria: any[] }} Feature its criteria each with its standing
+ * @typedef {{ key: string, node: any, proven: any[], left: any[] }} Feature its criteria each with its standing, those proven with a note first
  */
 
 /** How far a criterion is, the furthest first: its icon, its words, and those that follow a number of them. @type {Record<Standing, [import('../../drawing/icons.js').IconName, string, string]>} */
@@ -40,11 +40,11 @@ const RULES = {
   'TR-010': 'A test linked to it stands in a file that does not parse there.',
 };
 
-/** The rule that holds no criterion back, and stands as a note of one that is proven. */
-const NOTED = 'TR-008';
+/** Whether `criterion` is proven with a note, as one is that passes though a rule is reported of it. @param {any} criterion */
+const noted = ({ passes, rules }) => Boolean(passes && rules?.length);
 
-/** Whether `criterion` is proven with a note. @param {any} criterion */
-const noted = ({ passes, rules }) => Boolean(passes && rules?.includes(NOTED));
+/** What `rule` says of a criterion's link, and its name. @param {string} rule */
+const told = (rule) => [RULES[rule] ?? 'loft reconcile reports a rule of its link.', ' ', h('span', { class: 'proof-rule' }, rule)];
 
 /** @param {any} criterion @returns {Standing} */
 function standingOf(criterion) {
@@ -63,7 +63,7 @@ function featuresOf(log, held) {
   const report = blocksByKey(log).get(held.view)?.version.body.report;
   /** @type {Map<string, any>} */
   const named = new Map((report?.features ?? []).flatMap((/** @type {any} */ feature) => [feature, ...(feature.criteria ?? [])].map((node) => [node.key, node])));
-  /** @type {Map<string, Feature>} */
+  /** @type {Map<string, { key: string, node: any, criteria: any[] }>} */
   const features = new Map();
   for (const criterion of held.criteria ?? []) {
     const key = criterion.feature ?? '';
@@ -71,19 +71,17 @@ function featuresOf(log, held) {
     features.set(key, feature);
     feature.criteria.push({ ...criterion, kind: 'criterion', nameHtml: named.get(criterion.key)?.nameHtml, standing: standingOf(criterion) });
   }
-  const proven = (/** @type {Feature} */ feature) => Number(feature.criteria.every(({ standing }) => standing === 'proven'));
-  return [...features.values()].sort((a, b) => proven(a) - proven(b));
+  return [...features.values()]
+    .map(({ criteria, ...feature }) => ({
+      ...feature,
+      proven: criteria.filter(({ passes }) => passes).sort((a, b) => Number(noted(b)) - Number(noted(a))),
+      left: criteria.filter(({ passes }) => !passes),
+    }))
+    .sort((a, b) => Number(!a.left.length) - Number(!b.left.length));
 }
 
 /** How many of `criteria` are at each standing, those with none left out. @param {any[]} criteria */
-function counted(criteria) {
-  return Object.entries(STANDINGS)
-    .map(([kind, [, , words]]) => ({ kind, words, amount: criteria.filter(({ standing }) => standing === kind).length }))
-    .filter(({ amount }) => amount);
-}
-
-/** How many of `criteria` are proven, in words. @param {any[]} criteria */
-const provenOf = (criteria) => `${criteria.filter(({ standing }) => standing === 'proven').length} of ${criteria.length}`;
+const counted = (criteria) => tally(criteria, Object.entries(STANDINGS).map(([kind, [, , words]]) => [kind, words]), ({ standing }) => standing);
 
 /** How many of `criteria` are proven with a note, after an icon, and then `words`; none where none is. @param {any[]} criteria @param {string} [words] */
 function notes(criteria, words = '') {
@@ -98,13 +96,13 @@ function notes(criteria, words = '') {
  */
 function reasons(criterion) {
   const { standing, unverified, rules = [] } = criterion;
-  if (noted(criterion)) return h('p', { class: 'proof-note' }, marked('flagged', 'Note'), h('span', {}, RULES[NOTED], ' ', h('span', { class: 'proof-rule' }, NOTED)));
+  if (noted(criterion)) return rules.map((/** @type {string} */ rule) => h('p', { class: 'proof-note' }, marked('flagged', 'Note'), h('span', {}, told(rule))));
   if (standing === 'proven') return null;
   const reported = rules.filter((/** @type {string} */ rule) => rule !== 'TR-001');
   return [
     unverified ? h('p', { class: 'proof-reason' }, `Unverified: ${unverified}`) : null,
     standing === 'none' && !unverified ? h('p', { class: 'proof-reason' }, RULES['TR-001']) : null,
-    reported.map((/** @type {string} */ rule) => h('p', { class: 'proof-reason' }, RULES[rule] ?? 'loft reconcile reports a rule of its link.', ' ', h('span', { class: 'proof-rule' }, rule))),
+    reported.map((/** @type {string} */ rule) => h('p', { class: 'proof-reason' }, told(rule))),
   ];
 }
 
@@ -115,15 +113,12 @@ function reasons(criterion) {
 function testsByFile(tests) {
   /** @type {Map<string, any[]>} */
   const files = new Map();
-  for (const test of tests) {
-    const each = typeof test === 'string' ? { name: test } : test;
-    files.set(each.file ?? '', [...(files.get(each.file ?? '') ?? []), each]);
-  }
+  for (const test of tests) files.set(test.file, [...(files.get(test.file) ?? []), test]);
   return [...files].map(([file, its]) =>
     h(
       'div',
       { class: 'proof-file' },
-      file ? h('p', { class: 'proof-path' }, file) : null,
+      h('p', { class: 'proof-path' }, file),
       h('ul', { class: 'proof-tests' }, its.map(({ name, locations }) => h('li', {}, h('code', {}, name), locations?.[0]?.firstLine ? h('span', { class: 'proof-line' }, `line ${locations[0].firstLine}`) : null))),
     ),
   );
@@ -140,9 +135,10 @@ export function proof(log, assembly, links) {
   if (!held?.view) return h('section', { class: 'qa-proof strip' }, stripHead('Proof', ''), h('p', { class: 'empty' }, held ? held.note ?? 'No trace view is recorded yet.' : 'QA has not begun.'));
   const root = log.yardLog?.key ? `${log.yardLog.key}/proof` : null;
   const features = featuresOf(log, held);
-  const all = features.flatMap(({ criteria }) => criteria);
+  const proven = features.flatMap((feature) => feature.proven);
+  const all = [...proven, ...features.flatMap(({ left }) => left)];
   const counts = counted(all);
-  const words = `${provenOf(all)} criteria proven`;
+  const words = `${proven.length} of ${all.length} criteria proven`;
 
   /** @param {any} criterion */
   const row = (criterion) => {
@@ -167,13 +163,12 @@ export function proof(log, assembly, links) {
   const rows = (criteria) => h('ul', { class: 'criteria', parts: true }, criteria.map(row));
 
   /** @param {Feature} feature */
-  const fold = ({ key, node, criteria }) => {
-    const proven = criteria.filter(({ standing }) => standing === 'proven').sort((a, b) => Number(noted(b)) - Number(noted(a)));
-    const left = criteria.filter(({ standing }) => standing !== 'proven');
+  const fold = ({ key, node, proven, left }) => {
+    const amount = `${proven.length} of ${proven.length + left.length}`;
     return kept.details(
       { path: root && `${root}/${key}`, open: features.length === 1 },
       { class: 'fold criteria-group', dataset: { key }, parts: true },
-      h('summary', {}, h('span', { class: 'criteria-group-name' }, node.key ? slotted({ ...node, kind: 'feature' }) : nameOf(node)), h('span', { class: 'criteria-count' }, provenOf(criteria)), segmentBar(counted(criteria), `${provenOf(criteria)} criteria proven`)),
+      h('summary', {}, h('span', { class: 'criteria-group-name' }, node.key ? slotted({ ...node, kind: 'feature' }) : nameOf(node)), h('span', { class: 'criteria-count' }, amount), segmentBar(counted([...proven, ...left]), `${amount} criteria proven`)),
       h(
         'div',
         { class: 'criteria-group-body', parts: true },
@@ -190,7 +185,7 @@ export function proof(log, assembly, links) {
     'section',
     { class: 'qa-proof strip', parts: true },
     stripHead('Proof', words),
-    h('div', { class: 'proof-whole' }, segmentBar(counts, words), h('div', { class: 'proof-key' }, segmentKey(counts.map(({ kind, words, amount }) => ({ kind, words: `${amount} ${words}` }))), notes(all, ' proven with a note')), unchecked(assembly.qa.checks ?? [])),
+    h('div', { class: 'proof-whole' }, segmentBar(counts, words), h('div', { class: 'proof-key' }, segmentKey(counts), notes(proven, ' proven with a note')), unchecked(assembly.qa.checks ?? [])),
     h('div', { class: 'criteria-list', parts: true }, features.map(fold)),
   );
 }

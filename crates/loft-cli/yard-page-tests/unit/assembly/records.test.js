@@ -17,7 +17,7 @@ import { begin } from '../../../yard-page/answers/question-form.js';
 import { waitingModal } from '../../../yard-page/activity/waiting.js';
 import * as modal from '../../../yard-page/shell/modal.js';
 import { assemblyHead } from '../../../yard-page/assembly/head/head.js';
-import { NODES, T, atQa, delivered, drawing, returnFold, view } from './delivered.js';
+import { NODES, T, atQa, delivered, drawing, heard, returnFold, view } from './delivered.js';
 import { EXPLORE, MAIN, open } from '../fixtures.js';
 
 const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
@@ -318,9 +318,6 @@ test('an earlier version the agent withdrew before the person decided it says so
   made.log.sent.splice(made.log.sent.indexOf(sent) + 1, 0, { ...sent, key: 'sent-again', changes: [{ what: 'sent', act: { ...sent.changes[0].act, revision: 12 } }] });
   assert.match(words(), /: not decided$/);
 });
-
-/** The words of `part` as a reader hears them, each run of spaces as one. @param {Element} part */
-const heard = (part) => part.textContent.replace(/\s+/g, ' ').trim();
 
 test('a person who acted is the same badge on a gate, in a document, on a decision, on a cycle and on the plan, and plain words in a tip', () => {
   const made = delivered();

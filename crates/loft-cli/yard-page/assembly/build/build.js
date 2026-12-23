@@ -16,6 +16,7 @@ import { checksAtBuild, gatedBlock, nodesOf, sentOf, standingOf, tasksOf, waited
 import { dropReason } from '../../activity/blocks.js';
 import { icon } from '../../drawing/icons.js';
 import { stripHead } from '../../drawing/strip.js';
+import { timed } from '../../drawing/time.js';
 import { countWords, totalOf } from '../head/figures.js';
 import { decisionBar } from '../../activity/decision-bar.js';
 import { checksPart } from '../checks.js';
@@ -82,13 +83,12 @@ function taskFacts(log, task) {
   const { commit } = task.version.body;
   const started = task.executions?.[0]?.started ?? task.times?.started;
   const done = ended(task) ? task.times?.ended ?? task.executions?.at(-1)?.ended : null;
-  const time = (/** @type {string} */ at) => h('time', { datetime: at }, when(at));
   return h(
     'ul',
     { class: 'task-facts', 'aria-label': 'Facts' },
     taskAgent(task),
-    started ? fact('task-started', 'start', 'Started', time(started)) : null,
-    done ? fact('task-ended', 'shipped', 'Ended', time(done)) : null,
+    started ? fact('task-started', 'start', 'Started', timed(started)) : null,
+    done ? fact('task-ended', 'shipped', 'Ended', timed(done)) : null,
     commit ? fact('task-commit', 'commit', 'Commit', h('code', {}, String(commit).slice(0, 10)), commit) : null,
     taskTokens(log, task),
   );
@@ -145,7 +145,7 @@ function servedNodes(task, nodes, links) {
       { class: 'task-nodes', 'aria-label': 'Serves' },
       known.map((key) => h('li', {}, links.node(nodes.get(key)), links.under(key, `${task.key}/serves/${key}`))),
       unknown.length
-        ? h('li', { class: 'is-unknown', title: unknown.join('\n') }, `${unknown.length} ${unknown.length === 1 ? 'node' : 'nodes'} the tree's specification does not hold`)
+        ? h('li', { class: 'is-unknown', title: unknown.join('\n') }, `${count(unknown.length, 'node')} the tree's specification does not hold`)
         : null,
     ),
   );

@@ -4,11 +4,9 @@
 import { forget } from '../dom.js';
 import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import * as kept from '../../../yard-page/drawing/kept.js';
-import { NODES, delivered, view } from './delivered.js';
-
-const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
+import { NODES, delivered, heard, view } from './delivered.js';
+import { declared } from '../stylesheet.js';
 
 beforeEach(() => {
   forget();
@@ -117,7 +115,7 @@ test('a criterion proven though a literal of its name is in none of its tests gi
   assert.equal(row.querySelector('.criterion-state').title, 'Proven');
   const note = row.querySelector('.proof-note');
   assert.equal(note.querySelector('.told-icon').title, 'Note');
-  assert.equal(note.textContent.replace(/\s+/g, ' ').trim(), 'Note Its text writes a term as code that none of its tests holds. TR-008');
+  assert.equal(heard(note), 'Note Its text writes a term as code that none of its tests holds. TR-008');
   assert.ok(!row.querySelector('.proof-reason'));
   assert.deepEqual([...proof.querySelectorAll('.proof-note')].map((each) => each.closest('li').dataset.key), ['b'], 'one not proven gives it among its reasons');
 });
@@ -149,7 +147,7 @@ test("a criterion's tests open beneath its name, under the files that hold them"
   const row = proofOf(proving([criterion('a', 'left', { tests: TESTS })])).querySelector('li[data-key="a"]');
   const [control, tests] = [row.querySelector('.opener'), row.querySelector('.proof-opened')];
   assert.deepEqual([control.textContent, tests.hidden], ['3 tests', true]);
-  assert.match(css, /\.proof-opened:not\(\[hidden\]\) \{ display: grid/, 'the style leaves what is closed hidden');
+  assert.equal(declared('.proof-opened:not([hidden])', 'display'), 'grid', 'the style leaves what is closed hidden');
   document.body.replaceChildren(row);
   control.click();
   assert.equal(tests.hidden, false);

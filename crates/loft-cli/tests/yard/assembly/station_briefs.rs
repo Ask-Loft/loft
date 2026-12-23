@@ -126,16 +126,19 @@ pub(super) fn check(yard: &Yard, exit: &str) {
     super::checks::check(yard, CHECK, exit);
 }
 
+/// The test that [`linked`] links to [`CRITERION`].
+pub(super) const TEST: &str =
+    "#[test]\nfn an_edit_through_the_link_is_refused() {\n    assert!(true);\n}\n";
+
 /// Links [`CRITERION`] to a test and accepts the link, as QA's proof reads it.
-fn linked(yard: &Yard) {
+pub(super) fn linked(yard: &Yard) {
     let trace = format!(
         "format: loft-trace/2\nlinks:\n  - node: {CRITERION}\n    tests:\n      - file: \
          \"tests/share.rs\"\n        name: \"an_edit_through_the_link_is_refused\"\n"
     );
     std::fs::write(yard.scratch.0.join("loft.trace.yaml"), trace).unwrap();
     std::fs::create_dir_all(yard.scratch.0.join("tests")).unwrap();
-    let test = "#[test]\nfn an_edit_through_the_link_is_refused() {\n    assert!(true);\n}\n";
-    std::fs::write(yard.scratch.0.join("tests/share.rs"), test).unwrap();
+    std::fs::write(yard.scratch.0.join("tests/share.rs"), TEST).unwrap();
     let accepted = yard.loft(&["reconcile", "--accept", CRITERION]);
     assert_eq!(accepted["accepted"], json!([CRITERION]), "{accepted}");
 }

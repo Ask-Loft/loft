@@ -392,3 +392,6 @@ export function view(made, station, cycle, more = {}) {
 export function returnFold(shown) {
   return shown.querySelector('.cycle-head details.cycle-return');
 }
+
+/** The words of `part` as a reader hears them, each run of spaces as one. @param {Element} part */
+export const heard = (part) => part.textContent.replace(/\s+/g, ' ').trim();

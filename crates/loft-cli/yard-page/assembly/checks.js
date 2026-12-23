@@ -5,10 +5,11 @@
 // failed and were interrupted.
 
 import { h, markdown } from '../dom.js';
-import { length, when } from '../format.js';
+import { length } from '../format.js';
 import * as kept from '../drawing/kept.js';
 import { marked } from '../drawing/icons.js';
 import { stripHead } from '../drawing/strip.js';
+import { timed } from '../drawing/time.js';
 
 /** @typedef {import('./records.js').Check} Check */
 
@@ -42,7 +43,7 @@ function runMeta(run) {
     'span',
     { class: 'row-meta' },
     run.state === 'failed' && run.exit !== undefined ? h('span', { class: 'run-exit' }, `exit ${run.exit}`) : null,
-    h('span', { class: 'run-fact' }, marked('start', 'Started'), h('time', { datetime: run.started.at }, when(run.started.at))),
+    h('span', { class: 'run-fact' }, marked('start', 'Started'), timed(run.started.at)),
     run.seconds === undefined ? null : h('span', { class: 'run-fact' }, marked('clock', 'Ran for'), h('span', { class: 'run-took' }, length(run.seconds * 1000))),
   );
 }
@@ -98,7 +99,7 @@ export function checksPart(log, station, checks) {
       checks.map(({ check, state, last, earlier }) =>
         h(
           'li',
-          { class: ['check', colored(state)], dataset: { check } },
+          { class: 'check', dataset: { check } },
           stateIcon(state),
           h(
             'div',
