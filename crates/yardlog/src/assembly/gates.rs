@@ -217,7 +217,21 @@ pub fn agreed(log: &YardLog) -> Option<&Intent> {
 /// unpassed the gate since; for a sub-assembly, the intent its start took from its main.
 #[must_use]
 pub fn intent_at<'a>(log: &'a YardLog, version: &Version) -> Option<(&'a Block, &'a Version)> {
-    let by = order(&version.act, version.key.key());
+    approved_intent(log, Some(order(&version.act, version.key.key())))
+}
+
+/// The intent the person agreed last: the block serving the gate intent agreed and the version of
+/// it they approved last, though a return has unpassed the gate since; for a sub-assembly, the
+/// intent its start took from its main. None where no intent was ever agreed.
+#[must_use]
+pub fn last_agreed(log: &YardLog) -> Option<(&Block, &Version)> {
+    approved_intent(log, None)
+}
+
+/// The block serving the gate intent agreed and the version of it the person had approved last
+/// before `by`, where it is given, else at all; for a sub-assembly, the intent its start took from
+/// its main.
+fn approved_intent(log: &YardLog, by: Option<(Time, Key)>) -> Option<(&Block, &Version)> {
     let approvals = (log.blocks())
         .filter(|block| served(block).is_some_and(|gate| gate.as_str() == INTENT_AGREED))
         .flat_map(|block| {
@@ -228,7 +242,7 @@ pub fn intent_at<'a>(log: &'a YardLog, version: &Version) -> Option<(&'a Block, 
         });
     let found = approvals
         .filter(|(_, response)| approves(response))
-        .filter(|(_, response)| order(&response.act, response.key.key()) < by)
+        .filter(|(_, response)| by.is_none_or(|by| order(&response.act, response.key.key()) < by))
         .max_by_key(|(_, response)| order(&response.act, response.key.key()));
     let Some((block, response)) = found else {
         return intent(log).filter(|_| log.is_sub_assembly());

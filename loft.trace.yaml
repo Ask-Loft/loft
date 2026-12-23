@@ -37292,7 +37292,7 @@ links:
         body: 3b92d9e90c5c678f9331f335d25725ed7e7a03472bb4a0e35644371e7ef5b201
       - file: "crates/loft-cli/tests/yard/assembly/specify/flag.rs"
         name: "a_main_sent_back_to_order_is_never_flagged_as_calling_for_a_split_and_keeps_its_parts"
-        body: 91de68e10a2a9d40026f36b936d06b53e1b70e0771de0af31ae8816712e93990
+        body: 1bebd41a9e175e1d9ab7f02280b96ed8c007cd304d9575ae71bb69bb29d91c87
       - file: "crates/loft-cli/tests/yard/assembly/specify/measure.rs"
         name: "a_main_s_parts_are_never_measured_from_a_rejected_answer_against_a_view_it_did_not_follow"
         body: 2b7c9442d0c20477003692afb3f78b0074f8d041545de0f28976d392dd75c5e1
@@ -37350,6 +37350,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/flag.rs"
         name: "a_read_gives_the_flag_of_a_spec_diff_with_no_split_with_the_size_that_raised_it"
         body: ee84dbfb27e8e128bae39afd1653e48a5144d0c6e9b616aa4ce670965adce835
+      - file: "crates/loft-cli/tests/yard/assembly/specify/flag.rs"
+        name: "a_spec_diff_with_no_split_sent_back_to_order_is_flagged_by_the_intent_last_agreed"
+        body: b133962674cf68f67ee7867af439b4814dd8508e996591e8468e8c20634a2b7e
   - node: 01a2a224-f1a9-733f-b5f4-5be8c7f0639a
     reviewed: 7ee87d439d7cfb30655d1fdd13ac5978e1505721ecf9ed0638d8a58f26198762
     tests:
