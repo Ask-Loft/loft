@@ -1,58 +1,13 @@
-// QA's record: each check declared at QA by its last run in QA's last cycle; its proof, how many of
-// the spec diff's criteria have a passing test with each criterion, the tests linked to it and the
-// tasks that build it; its last `findings` view; and its issues, how many are closed, each with what
-// it stands on, the station the person sent it to and what closed it.
+// QA's record: each check declared at QA by its last run in QA's last cycle; its proof; its last
+// `findings` view; and its issues, how many are closed, each with what it stands on, the station the
+// person sent it to and what closed it.
 
-import { h } from '../dom.js';
-import { issuesOf, checksAtQa, lastFindings, runsByKey } from './records.js';
-import { stripHead } from '../drawing/strip.js';
-import { loftView } from '../loft/index.js';
-import { checksPart } from './checks.js';
-
-/**
- * A test as the trace view recorded it, by its name and its file.
- * @param {any} test
- */
-function testName(test) {
-  if (typeof test === 'string') return test;
-  return [test.name, test.file ? ` in ${test.file}` : ''].join('');
-}
-
-/**
- * QA's proof: the count of criteria with a passing test, out of those the spec diff adds and
- * changes, and each criterion with its tests and the tasks that build it, to which it leads.
- * @param {any} assembly
- * @param {import('./build/criteria.js').Links} links
- */
-function proof(assembly, links) {
-  const held = assembly.qa?.proof;
-  if (!held) return h('p', { class: 'empty' }, 'QA has not begun.');
-  const criteria = held.criteria ?? [];
-  if (!held.view) return h('section', { class: 'qa-proof' }, h('h3', {}, 'Proof'), h('p', { class: 'empty' }, held.note ?? 'No trace view is recorded yet.'));
-  const passing = criteria.filter((/** @type {any} */ criterion) => criterion.passes).length;
-  return h(
-    'section',
-    { class: 'qa-proof', parts: true },
-    h('h3', {}, `Proof: ${passing} of ${criteria.length} criteria have a passing test`),
-    h(
-      'ul',
-      { class: 'proof-criteria', parts: true },
-      criteria.map((/** @type {any} */ criterion) =>
-        h(
-          'li',
-          { class: criterion.passes ? 'passes' : 'fails', dataset: { key: criterion.key ?? '' } },
-          h('span', { class: 'proof-mark' }, criterion.passes ? 'Passes' : 'Not yet'),
-          ' ',
-          links.criterion({ key: criterion.key ?? '', label: criterion.label, name: criterion.name ?? '' }),
-          criterion.tests?.length
-            ? h('ul', { class: 'proof-tests' }, criterion.tests.map((/** @type {any} */ test) => h('li', {}, h('code', {}, testName(test)))))
-            : h('p', { class: 'proof-none' }, criterion.unverified ? `Unverified: ${criterion.unverified}` : 'No test is linked.'),
-          links.built(criterion.key),
-        ),
-      ),
-    ),
-  );
-}
+import { h } from '../../dom.js';
+import { issuesOf, checksAtQa, lastFindings, runsByKey } from '../records.js';
+import { stripHead } from '../../drawing/strip.js';
+import { loftView } from '../../loft/index.js';
+import { checksPart } from '../checks.js';
+import { proof } from './proof.js';
 
 /**
  * What an issue stands on, in words: a run, a finding of a view, or a review's finding.
@@ -129,7 +84,7 @@ function issues(log, assembly) {
  * QA's record.
  * @param {any} log
  * @param {any} assembly
- * @param {import('./build/criteria.js').Links} links
+ * @param {import('../build/criteria.js').Links} links
  */
 export function qaRecord(log, assembly, links) {
   const findings = lastFindings(log);
@@ -138,7 +93,7 @@ export function qaRecord(log, assembly, links) {
     'section',
     { class: 'station-part qa-record', parts: true },
     checks ?? h('section', { class: 'qa-checks strip' }, stripHead('Checks', ''), h('p', { class: 'empty' }, 'No check is declared at QA.')),
-    proof(assembly, links),
+    proof(log, assembly, links),
     h('section', { class: 'qa-findings', parts: true }, h('h3', {}, 'Findings'), findings ? loftView(findings.version.body, { branch: log.yardLog?.branch, key: findings.key }) : h('p', { class: 'empty' }, 'No findings view is recorded at QA.')),
     issues(log, assembly),
   );

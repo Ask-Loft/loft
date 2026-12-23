@@ -10,7 +10,8 @@ import { h, svg } from '../dom.js';
  * work under way, a star of what is new, two arrows of what was replaced, a chevron of what opens
  * beneath it, an arrow that turns back to an earlier station, an arrow on to the next, the diamond
  * of a gate, a commit as a ring on a line, the flag of a decision's outcome, the waves of what it affects, the
- * lines of a description, the plus over a minus of what changed and a cross.
+ * lines of a description, the plus over a minus of what changed, a cross and the mark of what is
+ * held back.
  */
 const ICONS = {
   check: ['M3.5 8.5l3 3 6-7'],
@@ -41,6 +42,7 @@ const ICONS = {
   description: ['M3 4.5h10', 'M3 8h10', 'M3 11.5h6'],
   changes: ['M8 2.75v6.5', 'M4.75 6h6.5', 'M4.75 12.75h6.5'],
   cross: ['M5 5l6 6', 'M11 5l-6 6'],
+  flagged: ['M8 1.75a6.25 6.25 0 1 0 0 12.5a6.25 6.25 0 0 0 0-12.5z', 'M8 4.75v4', 'M8 11v.25'],
 };
 
 /** @typedef {keyof typeof ICONS} IconName */

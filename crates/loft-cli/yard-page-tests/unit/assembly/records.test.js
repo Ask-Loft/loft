@@ -1078,17 +1078,6 @@ test("a station's record leaves out the goals of its stages", () => {
   }
 });
 
-test("QA's proof counts the criteria with a passing test of those the spec diff adds and changes, and lists each with its tests", () => {
-  const made = delivered();
-  const proof = view(made, 'qa', 'c8').shown.querySelector('.qa-proof');
-  assert.equal(proof.querySelector('h3').textContent, 'Proof: 1 of 2 criteria have a passing test');
-  const [passes, fails] = proof.querySelectorAll('.proof-criteria > li');
-  assert.equal(passes.querySelector('.proof-mark').textContent, 'Passes');
-  assert.equal(passes.querySelector('.proof-tests code').textContent, 'an_import_keeps_empty_shelves in crates/shelf/tests/import.rs');
-  assert.equal(fails.querySelector('.proof-mark').textContent, 'Not yet');
-  assert.equal(fails.querySelector('.proof-none').textContent, 'Unverified: Checked by hand.');
-});
-
 test('the checks show each check declared at QA with its last run and its earlier runs beneath it, before the proof', () => {
   const made = delivered();
   assert.ok(view(made, 'qa', 'c8').shown.querySelector('.qa-record').firstElementChild.matches('.qa-checks'));

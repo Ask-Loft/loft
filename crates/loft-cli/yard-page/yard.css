@@ -1132,6 +1132,7 @@ button.replaced-by:hover { text-decoration: underline; text-underline-offset: 3p
 .segment--built { --segment: var(--series-loft); }
 .segment--work { --segment: var(--bar); }
 .segment--planned { --segment: var(--series-task-pale); }
+.segment--tested { --segment: var(--wait); }
 .segment--none, .segment--left { --segment: var(--line); }
 .segment--changed { --segment: var(--change-changed); }
 .segment--removed { --segment: var(--change-removed); }
@@ -1220,8 +1221,8 @@ button.replaced-by:hover { text-decoration: underline; text-underline-offset: 3p
 .station-record-head + .station-column > .column-stage:first-child > .blocks:first-child > .block:first-child { border-top: 0; }
 /* What a block of a station's record holds beyond its head and its short words, folded. */
 .block-rest > summary { font-size: 13px; }
-.runs, .checks, .issues, .proof-criteria, .labeled-nodes, .return-issues { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
-:is(.proof-criteria, .labeled-nodes) { gap: var(--node-gap); }
+.runs, .checks, .issues, .labeled-nodes, .return-issues { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.labeled-nodes { gap: var(--node-gap); }
 /* The checks of Build and QA: a row for each as the list of tasks has one, its icon in the record's
    left edge, then its command with what is known of its latest run at the right. */
 .checks-part > .checks { gap: 14px; }
@@ -1249,10 +1250,23 @@ button.replaced-by:hover { text-decoration: underline; text-underline-offset: 3p
 .run { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: start; gap: 0 4px; padding: 7px 0; border-top: 1px solid var(--line); }
 .run > .run-summary { padding-top: 1px; }
 .run > .row-meta { min-height: 24px; }
-.proof-criteria > li.passes .proof-mark { color: var(--done); font-weight: 600; }
-.proof-criteria > li.fails .proof-mark { color: var(--wait); font-weight: 600; }
-.proof-tests { margin: 2px 0 0; padding-left: 18px; }
-.proof-none { margin: 2px 0 0; color: var(--muted); }
+/* QA's proof: the whole of it as a bar, then a fold for each Feature as Scope has, its mark in the
+   record's left edge. */
+.proof-whole { display: grid; gap: 6px; margin: 2px 0 8px; padding-left: var(--record-edge, 52px); }
+.proof-waits { color: var(--wait); font-size: 13px; }
+.qa-proof .criteria-group > summary { grid-template-columns: calc(var(--record-edge, 52px) - 10px) minmax(0, 1fr) auto minmax(60px, 140px); }
+.qa-proof .criteria-group > summary::before { justify-self: center; }
+.qa-proof .criteria-group-body { padding-left: var(--record-edge, 52px); }
+.criteria-list .is-tested > .criterion-state { color: var(--wait); }
+.proof-reason { color: var(--body); font-size: 12.5px; }
+.proof-rule { color: var(--muted); font: 11.5px var(--mono); }
+.proof-proven > summary { width: fit-content; color: var(--muted); font-size: 13px; }
+.proof-proven > .criteria { margin-top: 10px; }
+.proof-opened:not([hidden]) { display: grid; gap: 8px; margin: 2px 0 6px; padding-left: 12px; border-left: 2px solid var(--line); }
+.proof-path { color: var(--muted); font: 12px/18px var(--mono); overflow-wrap: anywhere; }
+.proof-tests { list-style: none; display: grid; gap: 3px; margin: 2px 0 0; padding: 0; }
+.proof-tests code { overflow-wrap: anywhere; }
+.proof-line { margin-left: 8px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .issue.is-open { padding-left: 10px; border-left: 3px solid var(--wait); }
 .issue.is-closed { padding-left: 10px; border-left: 3px solid var(--done); }
 .issue-facts { color: var(--body); }
@@ -1732,7 +1746,7 @@ svg[id^="diagram-"] .label { display: revert; gap: normal; color: inherit; font-
   .criteria-table .criterion-name { min-width: 0; }
   .criteria-table .criterion-state, .criteria-table .criterion-tests { grid-column: 2; }
   .coverage--small { flex-basis: 80px; }
-  .criteria-group > summary { grid-template-columns: auto minmax(0, 1fr); }
+  :is(.criteria-group, .qa-proof .criteria-group) > summary { grid-template-columns: auto minmax(0, 1fr); }
   .criteria-group > summary > :is(.criteria-count, .segments) { grid-column: 2; }
   .criteria-group-body { padding-left: 0; }
   .token-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }

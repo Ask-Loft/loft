@@ -45135,24 +45135,12 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "each way a check stands has an icon of its own"
         body: 441fb85581168eed7d85623052bf8960eba52f5fd2b7e19dc672a21f14d37cdf
-  - node: 01a2377e-15f0-72f6-894d-85ccc9eff0e0
-    reviewed: c18e0a151f54ef76f6d83518a49e328504b46400bb1feb5515f295d80040593b
-    tests:
-      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
-        name: "QA's proof counts the criteria with a passing test of those the spec diff adds and changes, and lists each with its tests"
-        body: 89f3e4d836ac5ef8e13585d3e2f2d97beb471630bdb340f1bfd862cd83735e52
   - node: 01a2a35a-3a50-7625-bc32-41d7dc824e38
     reviewed: 26f2df9c297a3710711f3cadc466d442176d0ecc7979c3c5c3c6045fcc7008c2
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the checks show each check declared at QA with its last run and its earlier runs beneath it, before the proof"
         body: 4652e5b9bfcb04c0a98e577e896386485481efaf834f62334c453aef12e622d1
-  - node: 01a2377e-d8d0-7713-8cfb-a40f83a1324d
-    reviewed: 0dad97020dd49daeaf328fe55e42f94b3028b2f085ee45f6c86ba91ea38d6038
-    tests:
-      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
-        name: "QA's proof counts the criteria with a passing test of those the spec diff adds and changes, and lists each with its tests"
-        body: 89f3e4d836ac5ef8e13585d3e2f2d97beb471630bdb340f1bfd862cd83735e52
   - node: 01a2377e-15f0-72f6-894d-85cd27916cdd
     reviewed: 85395a9817290114284a74b67c5cb3ad452ba9e0d93b5f8b6e3cb07b85e374c1
     tests:
@@ -45174,6 +45162,78 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "each issue shows what it stands on, the station the person sent it to, and the run, view or commit that closed it"
         body: 211a1bbd616af8908bfc1fab31027e937b53f3d6277c737a51db6014968e4b72
+  - node: 01a2377e-15f0-72f6-894d-85ccc9eff0e0
+    reviewed: c18e0a151f54ef76f6d83518a49e328504b46400bb1feb5515f295d80040593b
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "QA's proof counts the criteria proven of those the spec diff adds and changes, and shows them as a bar with its numbers in words"
+        body: 96ffe18c8aa4ab3e33d83ec7ec7813fece3c62b8ea36601a765411da26517d22
+  - node: 01a2a369-20ae-71c9-8ef8-d7d68f4ee52a
+    reviewed: a452f36743ce056b0ae54f31a6bdf07185cba665073d41b837afe310cae630cc
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "QA's proof counts the criteria proven of those the spec diff adds and changes, and shows them as a bar with its numbers in words"
+        body: 96ffe18c8aa4ab3e33d83ec7ec7813fece3c62b8ea36601a765411da26517d22
+  - node: 01a2a369-20ae-71c9-8ef8-d7d741d00b86
+    reviewed: 86a3f6b2c30629d204c7915729d142786cac78cdbfd777293d0ec5168f9eaff0
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "each Feature of the proof is a closed fold headed by its label, its name, its count and a bar, those with something not proven first"
+        body: 494141070932e5aab502354606d59963e17367218215a1ddaf85c9ca05dfda58
+  - node: 01a2a369-20ae-71c9-8ef8-d7d85b6954d0
+    reviewed: 9aadf3bb0995e984e7d58b0536b662150040a08dfbbb5099298962fb722129f6
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "each Feature of the proof is a closed fold headed by its label, its name, its count and a bar, those with something not proven first"
+        body: 494141070932e5aab502354606d59963e17367218215a1ddaf85c9ca05dfda58
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "the proof of one Feature alone is drawn open"
+        body: 34848666e3b188dc15cc29521a0561ed5a16bf3959189b27b2caac06a260970b
+  - node: 01a2a369-20ae-71c9-8ef8-d7d92f6fbf8f
+    reviewed: da6bc72d7e57ba143e2f128e08ece6805aa5bc22f71d7b0c9bf5d08ab3a510cd
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "each Feature of the proof is a closed fold headed by its label, its name, its count and a bar, those with something not proven first"
+        body: 494141070932e5aab502354606d59963e17367218215a1ddaf85c9ca05dfda58
+  - node: 01a2a369-20ae-71c9-8ef8-d7daadd2173e
+    reviewed: 207df2c4d63c870c0ab2672271bf9ddd2cc95073c257b59f4c6e9155856672b3
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "what is not proven stands first in its Feature, and what is folded beneath it, or as it is where nothing else is"
+        body: 7da9ca725bced4f05b82ad1ef97f1716bd9f5d419e78ac4806b4917d7730cf35
+  - node: 01a2a369-20ae-71c9-8ef8-d7db3c920fa9
+    reviewed: e6b4ae7f6aa128bda653acf249bed9f8f99f53a56c66cd3f6388e47d126e5f1b
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "an icon of its own gives whether a criterion is proven, tested or without a test"
+        body: e84c10a7bf572804e09e86fcc881997bad1b89ef9325f1a1eb351827310b73de
+  - node: 01a2a369-20ae-71c9-8ef8-d7dc44d40a52
+    reviewed: 55709c137f2036278d33492f8e3f733d79ffc5eb06816b9e9465b5a0e752e545
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "a criterion not proven gives its reason: no test, the reason it is unverified, or each rule reported of its link"
+        body: ab436e22dd993f9ec4693d09c3105c5e267c270d15da7f37ec588f6f67a5fdf5
+  - node: 01a2a369-20ae-71c9-8ef8-d7ddbf2fb09b
+    reviewed: 78a6c6906a3a32219d47350918d3b34b94ec4be385f7d60f848942fea19dc43f
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "a proof whose checks have not passed says so once, and not at each criterion"
+        body: 493ef1c0377ba585178f87b746db4fb23538add4ac1550b5db9f398b73feb5f1
+  - node: 01a2377e-d8d0-7713-8cfb-a40f83a1324d
+    reviewed: b6f3f5c1d893ee478f957323c8dcacba5344498b3b57005cf765ed6e23573c83
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "a criterion's tests open beneath its name, under the files that hold them"
+        body: f63af31f4425e4f5b11443c5ec4139aa64c0044ce559de3757f9d935a2be15ba
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "a proof whose view is no longer held still lists its criteria by their names"
+        body: 964ba14936b58afb12549442f5c451a53fd5f9f0f658f5f62dba774fd58ca3c5
+  - node: 01a2a369-20ae-71c9-8ef8-d7de2552c7d6
+    reviewed: e252a0b17b157547b08b9034ab5679f83ff634c71995cc3632072abda1e51773
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "the names of the proof's Features and criteria are drawn from the HTML loft gives of their Markdown"
+        body: b5ff2917b71f16f9b19a17914a796b20b957fbfe4af2484a096290b6b4fcf510
   - node: 01a2377e-15f0-72f6-894d-85d0d2fb95c3
     reviewed: b0373f56f4fb39531e4678f65cb4370efd90941a0f394fb8cc6a7f78681a5663
     tests:
