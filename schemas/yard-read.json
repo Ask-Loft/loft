@@ -2875,6 +2875,10 @@
           "type": "integer",
           "minimum": 0
         },
+        "requestsPartial": {
+          "description": "Where `requests` leaves some out: a host counted a group of them together and did not say how many",
+          "const": true
+        },
         "work": {
           "type": "array",
           "items": {
@@ -2905,6 +2909,10 @@
               "requests": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "requestsPartial": {
+                "description": "Where `requests` leaves some out: a host counted a group of them together and did not say how many",
+                "const": true
               }
             }
           }
@@ -2974,6 +2982,10 @@
               "requests": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "requestsPartial": {
+                "description": "Where `requests` leaves some out: a host counted a group of them together and did not say how many",
+                "const": true
               },
               "tools": {
                 "description": "Each tool the step called, with the number of its calls",

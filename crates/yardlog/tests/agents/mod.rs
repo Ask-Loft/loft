@@ -7,5 +7,6 @@ mod delegate;
 mod delegation;
 mod identity;
 mod lineage;
+mod past;
 mod programs;
 mod working_stage;

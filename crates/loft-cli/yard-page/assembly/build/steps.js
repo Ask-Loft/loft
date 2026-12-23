@@ -13,7 +13,7 @@ import { segmentBar, segmentKey } from './bar.js';
 
 /**
  * @typedef {import('../../activity/token-counts.js').Counts} Counts
- * @typedef {{ tokens: Counts, total: number, seconds: number, requests: number }} Took
+ * @typedef {{ tokens: Counts, total: number, seconds: number, requests: number, requestsPartial?: true }} Took
  * @typedef {Took & { kind: string, host: string, session: string, agent?: { id: string, type: string, launcher?: import('../../delegates.js').Launcher },
  *   started: string, ended: string, tools: { tool: string, calls: number }[], programs: string[] }} Step
  * @typedef {Took & { task: string, work: (Took & { kind: string })[], steps: Step[] }} TaskSteps
@@ -68,6 +68,18 @@ function share(part, all) {
   return percent > 0 && percent < 1 ? 'under 1%' : `${Math.round(percent)}%`;
 }
 
+/**
+ * The number of model requests in `took`, as `words` say it: no more than a lower bound, or none at all,
+ * where a host counted a group of them together and did not say how many.
+ * @param {Took} took
+ * @param {(number: number) => string} words
+ * @param {string} none
+ */
+function requestsOf({ requests, requestsPartial }, words, none) {
+  if (!requestsPartial) return words(requests);
+  return requests ? `at least ${words(requests)}` : none;
+}
+
 /** @param {number} seconds */
 const atWork = (seconds) => length(seconds * 1000);
 
@@ -108,7 +120,7 @@ function stepRow(step, all, several) {
     ),
     h('td', {}, h('time', { datetime: step.started }, when(step.started))),
     h('td', { class: 'number' }, atWork(step.seconds)),
-    h('td', { class: 'number' }, String(step.requests)),
+    h('td', { class: 'number' }, requestsOf(step, String, 'Not reported')),
     COUNTERS.map((key) => {
       const counted = /** @type {Record<string, any>} */ (step.tokens)[key];
       return h('td', { class: 'number', title: counted === undefined ? 'Not reported' : counted.toLocaleString() }, counted === undefined ? 'Not reported' : amount(counted));
@@ -139,7 +151,7 @@ function stepsTable(taken) {
  * @param {TaskSteps} taken
  */
 function summed(taken) {
-  return `${count(taken.steps.length, 'step')}, ${atWork(taken.seconds)} at work, ${count(taken.requests, 'request')}`;
+  return `${count(taken.steps.length, 'step')}, ${atWork(taken.seconds)} at work, ${requestsOf(taken, (number) => count(number, 'request'), 'requests not reported')}`;
 }
 
 /**

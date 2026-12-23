@@ -26,6 +26,10 @@ use prompt::Prompt;
 /// server.
 const DELEGATE_TASK: &str = "delegate_task";
 
+/// What stands before the tool's name where a host joins it to its server's by a single `-`: T3 Code
+/// keeps the name `t3-code` for its own server.
+const HYPHENATED: &str = "t3-code-";
+
 /// How long a launch waits for its session, in seconds: 24 hours.
 const WAITS: u64 = 24 * 60 * 60;
 
@@ -35,12 +39,14 @@ const PATIENCE: Duration = Duration::from_secs(1);
 
 /// Whether the tool a host calls `name` is `delegate_task`, by the last part of the name, as in
 /// `mcp__t3-code__delegate_task` and `MCP:delegate_task`. A single `_` or `-` before it is of a
-/// longer name, as in `spawn_delegate_task`, and so is `__` where a `:` or a `/` ends the server's.
+/// longer name, as in `spawn_delegate_task`, and so is `__` where a `:` or a `/` ends the server's. A
+/// single `-` does not show where the server's name ends, so only [`HYPHENATED`] is taken for one.
 fn launches(name: &str) -> bool {
     let server = name.strip_suffix(DELEGATE_TASK);
     server.is_some_and(|server| {
         let ends = |end: char| !end.is_alphanumeric() && !matches!(end, '_' | '-');
         server.is_empty()
+            || server == HYPHENATED
             || server.ends_with(ends)
             || (server.ends_with("__") && !server.contains([':', '/']))
     })

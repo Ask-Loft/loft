@@ -8,9 +8,10 @@
 use crate::yard::hosts::translator::{Scene, Work, acts_for_another};
 
 /// Why the call that sets out to do `work` in `scene` is refused, where a `loft yard` command of it
-/// acts for another agent of the session than the one that runs it.
+/// acts for another agent of the session than the one that runs it. What the hook refuses is the
+/// commands that write, which its Feature lists: one that only marks Yard Log read is let through.
 pub fn refusal(work: &Work, scene: &Scene) -> Option<String> {
-    let other = acts_for_another(work, scene)?;
+    let other = acts_for_another(work, scene).find(|other| other.command != "read")?;
     let whom = match &other.agent {
         Some(id) => format!("the agent `{id}`"),
         None => "the session's main agent".to_owned(),

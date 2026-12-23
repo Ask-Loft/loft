@@ -8,18 +8,13 @@
 use serde_json::Value;
 use yardlog::actor::identity::is_session_id;
 
-use super::call::{Call, Moved};
-use super::event::Event;
-use super::fields::{Fields, Result, id};
+use super::call;
 use super::place::{self, Where};
 use super::{AGENTS_WINDOW, TERMINAL};
-use crate::yard::hosts::translator::{Provider, Work};
-
-/// The most characters an event's name holds.
-const NAME: usize = 64;
-
-/// The first line of the prompt by which the person asks for Yard, in either client.
-pub const ASKED_BY: &str = "Use Yard";
+use crate::yard::hosts::native::fields::id;
+use crate::yard::hosts::native::report::{Event, Moved, Report};
+use crate::yard::hosts::native::{self, Fields, Result};
+use crate::yard::hosts::translator::Provider;
 
 /// The Terminal UI's name for the end of a turn the person interrupted.
 const INTERRUPTED: &str = "stop_cancelled";
@@ -86,7 +81,7 @@ pub enum Named {
 /// A hook of an event the provider serves, by its client.
 pub struct Hook<'a> {
     pub client: Client,
-    pub event: Event,
+    pub report: Report<'a>,
     pub session: &'a str,
     pub named: Named,
     pub place: Where,
@@ -95,37 +90,26 @@ pub struct Hook<'a> {
     /// The text of a prompt, of which only the lines T3 Code wrote and a digest are read, and
     /// nothing is kept.
     pub prompt: Option<&'a str>,
-    /// The turn's id, where the hook gives it.
-    pub turn: Option<&'a str>,
-    /// The tool call of a [`Event::Tool`].
-    pub call: Option<Call<'a>>,
+    /// The whole object, of which its end of a turn may say what that took.
+    pub fields: &'a Fields,
 }
 
 impl Hook<'_> {
     /// Whether the hook says where the session's main agent works from now on: a start or a
     /// prompt that names it.
-    pub fn places_main_agent(&self) -> bool {
-        let moves = matches!(self.event, Event::SessionStart | Event::Prompt);
-        moves && self.named == Named::Main
-    }
-
-    /// The shell call that the hook comes before, by its id, which may start runs of checks.
-    pub fn starts_shell(&self) -> Option<&str> {
-        let call = self.call.as_ref()?;
-        let begins = self.event == Event::Tool(Moved::Begins);
-        let shell = begins && matches!(call.work, Work::Shell { .. });
-        call.tool.call().filter(|_| shell)
+    pub const fn places_main_agent(&self) -> bool {
+        self.report.repairs
     }
 
     /// Whether the hook tells of the end of a turn or a session of the main agent.
     pub fn ends(&self) -> bool {
-        self.event.ends() && matches!(self.named, Named::Main | Named::NoOne)
+        self.report.event.ends() && matches!(self.named, Named::Main | Named::NoOne)
     }
 
     /// Whether the hook ends a conversation of the Agents Window, whoever's it was: not where it
     /// names a subagent, whose end is not the conversation's.
     pub fn ends_conversation(&self) -> bool {
-        let ends = self.client == Client::AgentsWindow && self.event == Event::SessionEnd;
+        let ends = self.client == Client::AgentsWindow && self.report.event == Event::SessionEnd;
         ends && self.named != Named::Another
     }
 }
@@ -147,7 +131,7 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
     let named = client.named(hook, session, event)?;
     let from = place.at().map(|place| (&*place.root, &*place.dir));
     let call = match event {
-        Event::Tool(moved) => Some(Call::read(hook, from, moved)?),
+        Event::Tool(moved) => Some(call::read(hook, from, moved)?),
         _ => None,
     };
     let prompt = hook.get("prompt").and_then(Value::as_str);
@@ -156,22 +140,23 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
         Client::AgentsWindow => "generation_id",
         Client::Terminal => "promptId",
     };
+    // A start or a prompt that names the main agent says where it works, and repairs the state.
+    let moves = matches!(event, Event::SessionStart | Event::Prompt);
     Ok(Some(Hook {
         client,
-        event,
+        report: Report {
+            event,
+            turn: hook.get(turn).and_then(id),
+            call,
+            repairs: moves && named == Named::Main,
+        },
         session,
         named,
         place,
-        asks: prompt.is_some_and(asks),
+        asks: prompt.is_some_and(native::asks),
         prompt,
-        turn: hook.get(turn).and_then(id),
-        call,
+        fields: hook,
     }))
-}
-
-/// Whether the first line of `prompt` is exactly the words that ask for Yard.
-fn asks(prompt: &str) -> bool {
-    prompt.lines().next() == Some(ASKED_BY)
 }
 
 impl Client {
@@ -191,7 +176,7 @@ impl Client {
             ),
         };
         let event = hook.get(event).and_then(Value::as_str);
-        let event = event.filter(|event| is_event_name(event));
+        let event = event.filter(|event| native::is_event_name(event));
         let event = event.ok_or("the hook names no valid event")?;
         if foreign.iter().any(|field| hook.contains_key(*field)) {
             return Err("the hook holds the fields of both Grok Build clients");
@@ -316,15 +301,6 @@ fn other(hook: &Fields, session: &str, event: Event, background: Option<bool>) -
     } else {
         Named::Unclear
     }
-}
-
-/// Whether `name` can name an event: a letter, then letters, digits, hyphens and underscores.
-fn is_event_name(name: &str) -> bool {
-    name.len() <= NAME
-        && name.starts_with(|first: char| first.is_ascii_alphabetic())
-        && name
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || b"_-".contains(&byte))
 }
 
 /// Whether `alias` names the Terminal UI's `event`: in the same words, or as it writes the alias,

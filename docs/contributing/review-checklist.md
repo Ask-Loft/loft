@@ -83,7 +83,9 @@ form.
 Entries are added as [review.md](review.md#review-comments-that-state-a-general-rule) describes:
 each links the guidance that owns its rule and says what breaking it costs.
 
-None yet.
+- [State what a hook does on every platform its client runs on](plugins.md#github-copilot). A command only Unix
+  can run fails on Windows, where Copilot then blocks every tool call, even for someone who never installed the
+  plugin.
 
 ## Each finding
 
