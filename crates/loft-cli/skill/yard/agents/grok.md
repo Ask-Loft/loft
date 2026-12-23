@@ -1,18 +1,3 @@
-### Read, then write on what you read
-
-- Pass a write's JSON batch on standard input, or name a file in place of `-`. Add `--send` to open
-  a submission of its questions, approvals and plans.
-- Give `--based-on` the revision of your last read with `--mark-read`. A write is refused only where
-  a block it writes again changed after that revision, by your own write included, so read again
-  before you write such a block again.
-- On a stale refusal, read again with `--mark-read` and rebuild the write from what Yard Log now
-  says. `--since REVISION` returns only what changed after that revision, and `--reports` a Loft
-  report in full where you need it.
-- Run the commands in your own directory. `--tree DIR` names another worktree in its place. A read
-  also says whether git ignores `.yard/`; where it does, leave `.yard/` out of commits.
-- `loft` writes under `.yard/` and in the Yard home. Where the client's sandbox or permissions stop
-  it, tell the person what it needs; never work around them.
-
 Only the main agent keeps Yard Log. Your caller is yours alone: a subagent or a background agent
 runs no `loft yard` command, since it has no caller of its own and nothing judges or records its
 calls.
@@ -57,7 +42,11 @@ again.
 
 ### Limits
 
-- Yard shows no token counts for your sessions: Grok Build reports none.
+- Yard counts your tokens once for a whole turn, as it ends, toward the stage and the task that are active for
+  you then: a task you finished earlier in the turn has none of them. Mark it `done` as its work ends all the
+  same. The counts come from the client, and some can be missing, as those of a turn that Yard didn't serve from
+  its prompt on. Where the page shows none they are unknown, not zero: tell the person so and give no estimate.
+  Look for them in none of the client's own files.
 - The page shows your turns and tool calls once a hook has posted them, and hears of you only
   through a hook or a wait.
 - While the person has the Assembly you work in paused, every tool call is denied except a command

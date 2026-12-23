@@ -20,11 +20,14 @@ use std::process::Stdio;
 
 use serde_json::{Value, json};
 
-use super::super::native::Client;
+use super::super::activity::usage::{TOOK, counts};
+use super::super::native::{Client, merged};
 use super::super::{
-    COMMIT, HOOK, WINDOW, WINDOW_VERSION, agent_shell, kept, open, queued, refusing, told,
+    COMMIT, HOOK, WINDOW, WINDOW_VERSION, agent_shell, keeps_none_of, kept, open, queued, refusing,
+    requests, told,
 };
 use super::application;
+use crate::common::yard::events::tokens;
 use crate::common::yard::grok_build::{
     claude_settings, earlier_hooks, hooks_files, three_plugins, user_hooks,
 };
@@ -142,7 +145,10 @@ fn conversation(background: bool) -> Vec<(&'static str, Value)> {
         ("postToolUseFailure", request(read)),
         (
             "stop",
-            request(json!({"status": "completed", "loop_count": 0})),
+            request(merged(
+                json!({"status": "completed", "loop_count": 0}),
+                &counts(TOOK),
+            )),
         ),
         (
             "sessionEnd",
@@ -235,6 +241,7 @@ fn the_real_agents_window_executor_runs_each_user_hook_once_briefs_the_agent_and
             "guard",
             "tool.end commit",
             "tool.end read",
+            "request",
             "turn.end"
         ]
     );
@@ -342,7 +349,7 @@ fn the_real_agents_window_executor_briefs_and_guards_a_conversation_whose_prompt
     let yard = committing("enforce");
     setup(&yard, "install");
     let mut steps = conversation(false);
-    // A live window sends the first prompt of a conversation, then its start.
+    // A live window may send the first prompt of a conversation, then its start.
     steps.swap(0, 1);
     let made = executed(&yard, &bin(&yard), &steps);
     assert_each_ran_once(&made, &steps);
@@ -352,6 +359,35 @@ fn the_real_agents_window_executor_briefs_and_guards_a_conversation_whose_prompt
     let kept = told(&queued(&yard, WINDOW, "s2"));
     assert_eq!(kept.first().unwrap(), "tool.start status", "{kept:?}");
     assert_eq!(kept.last().unwrap(), "turn.end", "{kept:?}");
+    // Its first turn wasn't served from its prompt on.
+    assert!(!kept.contains(&"request".to_owned()), "{kept:?}");
+}
+
+#[test]
+#[ignore = "requires Grok Build's application 3.35.11, named by LOFT_GROK_CONTRACT_APP or in /Applications, and Node; reads it and never starts it"]
+fn the_real_agents_window_executor_hands_on_the_counts_of_a_stop_which_are_told_of_once_and_not_the_answer_s()
+ {
+    let yard = committing("enforce");
+    let bin = bin(&yard);
+    setup(&yard, "install");
+    let mut steps = conversation(false);
+    // The client counts the turn as its answer ends too, for which the person's file has no hook.
+    let at = steps.iter().position(|(step, _)| *step == "stop").unwrap();
+    let answer = merged(
+        steps[at].1.clone(),
+        &json!({"text": "SECRET", "status": null}),
+    );
+    let without = steps.clone();
+    steps.insert(at, ("afterAgentResponse", answer));
+    let made = executed(&yard, &bin, &steps);
+    assert_each_ran_once(&made, &without);
+    let events = queued(&yard, WINDOW, "s2");
+    let groups: Vec<_> = (requests(&events).into_iter())
+        .map(|group| (&group["tokens"], &group["group"], &group["model"]))
+        .collect();
+    let (tokens, unsaid) = (tokens(74, 33, 0, 19), json!({}));
+    assert_eq!(groups, [(&tokens, &unsaid, &json!("a-model"))]);
+    keeps_none_of(&yard, &["SECRET"]);
 }
 
 #[test]

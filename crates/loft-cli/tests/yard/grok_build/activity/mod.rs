@@ -1,6 +1,8 @@
 //! What a session of each client leaves of its activity: its turns and tool calls, and nothing of
 //! an agent that is not beyond doubt the session's main one.
 
+pub mod usage;
+
 use std::collections::BTreeMap;
 use std::fs;
 
@@ -120,7 +122,8 @@ fn the_first_event_and_each_turn_s_start_declare_only_what_the_client_supports()
         for event in [&events[0], &events[2], &events[4]] {
             assert_eq!(
                 event["adapter"]["capabilities"],
-                json!({"events": ["turn.start", "turn.end", "tool.start", "tool.end"], "usage": [],
+                json!({"events": ["turn.start", "turn.end", "request", "tool.start", "tool.end"],
+                    "usage": ["input", "cacheRead", "cacheWrite", "output"],
                     "nativeQuestions": false, "nativePlans": false, "taskMirroring": false,
                     "consults": true})
             );
@@ -385,7 +388,7 @@ fn a_whole_session_in_a_tree_that_does_not_use_loft_leaves_nothing_and_is_never_
 fn a_conversation_whose_first_prompt_comes_before_its_start_is_guarded_from_its_start_on() {
     let client = Client::Window;
     let yard = refusing(open());
-    // As a live window sends them. Nothing yet says whose the conversation is, so nothing is kept.
+    // As a live window may send them. Nothing yet says whose the conversation is, so nothing is kept.
     let first = client.prompt(&yard, "s2", "turn-one");
     assert_eq!(reply(&yard, &first), passed(client, &first));
     assert_eq!(queued(&yard, client.host(), "s2"), Vec::<Value>::new());

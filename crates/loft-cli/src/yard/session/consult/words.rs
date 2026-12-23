@@ -303,13 +303,22 @@ pub fn loft_args(words: &[Word]) -> Option<&[Word]> {
     (!first.quoted && is_loft(&first.text)).then(|| &words[n + 1..])
 }
 
+/// Whether `word` reads as setting a shell variable, however it is quoted: `NAME=value`, and
+/// `NAME+=value` and `NAME[at]=value`, whose value may be private.
+fn sets_variable(word: &str) -> bool {
+    word.split_once('=').is_some_and(|(set, _)| {
+        let set = set.strip_suffix('+').unwrap_or(set);
+        is_name(set.split_once('[').map_or(set, |(name, _)| name))
+    })
+}
+
 /// The programs the simple commands run, each named once, in the order they run: each one's
-/// first word after any environment assignments, and none of the words after it. A command that
-/// only assigns variables, and a subshell's `(` and `)`, run none.
+/// first word after any environment assignments, and none of the words after it, nor any value
+/// assigned. A command that only assigns variables, and a subshell's `(` and `)`, run none.
 pub fn programs(commands: &[Vec<Word>]) -> Vec<String> {
     let mut programs: Vec<String> = Vec::new();
     for words in commands {
-        let Some(first) = words.get(assignments(words)) else {
+        let Some(first) = words.iter().find(|word| !sets_variable(&word.text)) else {
             continue;
         };
         let subshell = !first.quoted && (first.text == "(" || first.text == ")");

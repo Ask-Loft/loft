@@ -13,7 +13,7 @@ A release happens only with the maintainer's approval, and in this order:
    dependencies, in every plugin manifest under `plugins/` and in `PLUGIN_VERSION` of the Claude Code plugin's
    `hooks/adapter/index.tsx`. Where the major version changes, also set the one the `loft-spec`
    skill expects, under "Check availability" in `crates/loft-cli/skill/loft-spec/SKILL.md`, and run
-   `scripts/package-skill.sh`, which carries it into all four plugins. `tests/project/plugins/mod.rs`
+   `scripts/package-skill.sh`, which carries it into every plugin. `tests/project/plugins/mod.rs`
    fails until they all agree. Then run `scripts/changelog.sh X.Y.Z`, which writes the version's
    dated entry in `CHANGELOG.md` from the change files under `changes/`, above the entries of that
    version's prereleases, which stay as they are, and removes the files. Read the entry it wrote

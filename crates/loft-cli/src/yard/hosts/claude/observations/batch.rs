@@ -20,7 +20,7 @@ use super::super::provider::{PROVIDER, SHELL, actor, telling, work};
 use super::refusal::Refused;
 use crate::yard::commands::protocol::OBSERVATIONS;
 use crate::yard::hosts::translator::{
-    Acts, Counters, Ended, Invalid, Moment, Observation, Scene, Service, Tool,
+    Acts, Counters, Ended, Invalid, Moment, Observation, Requested, Scene, Service, Tool,
 };
 use crate::yard::session::digest;
 
@@ -262,14 +262,15 @@ impl Observed {
                     exit: None,
                 },
             ),
-            Kind::Request => Moment::Request {
-                tools: self.tools.iter().flatten().map(String::as_str).collect(),
+            Kind::Request => Moment::Request(Requested {
+                tools: Some(self.tools.iter().flatten().map(String::as_str).collect()),
                 counters: self.counters().unwrap_or_default(),
                 service: Service {
                     host_version: self.host_version.as_deref(),
                     provider: self.provider.as_deref(),
                 },
-            },
+                ..Requested::default()
+            }),
         }
     }
 }

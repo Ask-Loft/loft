@@ -2,13 +2,12 @@
 //! what waits, and what could not be posted reaches it later, in order and once.
 
 use std::fs;
-use std::process::Stdio;
 
 use serde_json::{Value, json};
 
 use super::activity::{all, key, log, served};
 use super::native::{BOTH, Client, Tool};
-use super::{HOOK, open, queued, reply, root, state, state_path, stopped, told};
+use super::{HOOK, open, queued, reply, root, state, state_path, stopped, together, told};
 use crate::common::served::{Served, free_port};
 use crate::common::yard::events::posted_log;
 use crate::common::yard::{ASK, EPOCH_TEXT, Yard, document};
@@ -109,33 +108,13 @@ fn hooks_that_run_at_once_keep_every_event_once() {
     for client in BOTH {
         let (yard, _served) = served();
         reply(&yard, &client.start(&yard, "s2"));
-        let files: Vec<_> = (0..8)
-            .map(|at| {
-                let call = format!("call-{at}");
-                let hook = client.begins(&yard, "s2", &call, Tool::Reads(CODE));
-                let path = yard.scratch.home().join(format!("{call}.json"));
-                fs::write(&path, hook.to_string()).unwrap();
-                path
-            })
-            .collect();
-        // Each command installs the git simulator again, which the page server reads as it takes an
-        // event: every one is made ready before the first runs.
-        let ready: Vec<_> = files
-            .iter()
-            .map(|path| {
-                let mut command = yard.scratch.command(Some(&yard.git), &yard.clock);
-                command.arg("yard").args(HOOK).arg("--input").arg(path);
-                command.args(["--format", "json"]).stdout(Stdio::piped());
-                command.stderr(Stdio::piped());
-                command
-            })
-            .collect();
-        let running: Vec<_> = (ready.into_iter())
-            .map(|mut command| command.spawn().unwrap())
-            .collect();
-        for child in running {
-            let output = child.wait_with_output().unwrap();
-            assert!(output.status.success(), "{}", stderr(&output));
+        let begins = |at| {
+            let call = format!("call-{at}");
+            client.begins(&yard, "s2", &call, Tool::Reads(CODE))
+        };
+        let hooks: Vec<Value> = (0..8).map(begins).collect();
+        let command = [&HOOK[..], &["--format", "json"]].concat();
+        for output in together(&command, &yard, &hooks) {
             assert!(stdout(&output).contains("handled"));
         }
         reply(&yard, &client.stop(&yard, "s2", "turn-one"));

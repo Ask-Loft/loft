@@ -128,7 +128,9 @@ a commit that changes them beside other files.
   a loopback model fixture, never a paid API. Its skill is composed beside `loft-spec` too.
 - `plugins/grok-build/loft/` and `plugins/grok-build-tui/loft/` are Grok Build's plugins, one for each
   local client; the first holds skills alone, and `plugins/grok-build/user-hooks.py` installs its
-  client's hooks. Read `docs/contributing/plugins.md` before you change a Grok Build or Codex plugin.
+  client's hooks. `plugins/github-copilot/loft/` is GitHub Copilot's, for the Copilot CLI and the
+  runtime in VS Code, listed in `.github/plugin/marketplace.json`. Read
+  `docs/contributing/plugins.md` before you change a Grok Build, Codex or GitHub Copilot plugin.
 - `crates/loft-cli/yard-page/` is the Yard page, browser-native modules and CSS with no build
   step, which `loft yard serve` embeds and serves; each file is also listed in `ASSETS` in
   `crates/loft-cli/src/yard/serve/assets.rs`. Mermaid is vendored there as
@@ -148,7 +150,8 @@ a commit that changes them beside other files.
   session's worktrees and main agent directory so work follows a stage to another worktree. Under
   `claude/` it stores handoffs, permission modes, each session's translator activity and the
   events the mod's observations came to. Under `grok-build*/` it stores each session's unposted
-  events.
+  events, and under `github-copilot/` each session's unposted events, turns, call IDs and
+  usage cursor.
 - `scripts/yard-dogfood.sh` runs this worktree's `loft` and plugins beside the installed ones:
   `claude` and `codex` start a session on them, and `desktop <project>` (`--undo` to reverse)
   switches one project's Claude Code sessions, Claude Desktop's included, through

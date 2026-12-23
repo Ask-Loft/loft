@@ -2,12 +2,14 @@
 //! cycle it was made in, in the task its agent had active or under no task, and in the open round
 //! of the gate of the cycle's station; and the sums of the tasks counted toward each spec node.
 
-use serde_json::json;
+use serde_json::{Value, json};
+use software_plant::Clock;
 
 use super::{branch, key_of, request, served, totals};
+use crate::common::EPOCH;
 use crate::common::served::log_of;
 use crate::common::yard::Yard;
-use crate::common::yard::events::post;
+use crate::common::yard::events::{event, log, merged, post, tokens};
 use crate::yard::assembly::{
     approve, assembly, gated, moving, specified, specifying, started, started_with,
 };
@@ -147,4 +149,79 @@ fn a_task_s_counts_count_toward_each_spec_node_it_serves_and_the_nodes_sums_over
     assert_eq!(input_of(OTHER_NODE), 1, "{sums}");
     assert_eq!(sums["all"]["input"], 2, "the nodes' sums overlap {sums}");
     assert_eq!(sums["tasks"].as_array().unwrap().len(), 2, "{sums}");
+}
+
+#[test]
+fn only_a_turn_s_group_of_requests_of_the_main_agent_counts_where_that_stood_as_the_turn_ended() {
+    let mut yard = started();
+    let served = served(&yard);
+    yard.write("s1", &task("earlier", "active", &[]), &[]);
+    let earlier = key_of(&yard, "earlier");
+    // Ten seconds past ten, after what the events tell of and before they come.
+    yard.clock = Clock::fixed(EPOCH + 36_010);
+    yard.write("s1", &task("earlier", "done", &[]), &[]);
+    yard.write("s1", &task("later", "active", &[]), &[]);
+    let asks = json!([{"id": "ask", "kind": "question", "stage": "order", "prompt": "Which?",
+        "header": "Which", "options": [{"label": "A", "detail": "a"}, {"label": "B", "detail": "b"}]}]);
+    let sent = yard.write("s1", &asks.to_string(), &["--send"]);
+    assert_eq!(sent["outcome"], "written", "{sent}");
+    let later = key_of(&yard, "later");
+    let toward = |second: u32, kind: &str, more: &Value| {
+        let told = post(&served, &[event(&yard, kind, second, more)]);
+        assert_eq!(told["recorded"], 1, "{told}");
+        let line = log(&yard, "s1").pop().unwrap();
+        assert_eq!(line["kind"], kind, "{line}");
+        let task = line["placed"]["task"].clone();
+        // The submission sent since was not open while the turn ran.
+        let open = line["submissions"].as_array().unwrap().len();
+        assert_eq!(open, usize::from(task != earlier), "{line}");
+        task
+    };
+    let group = json!({"model": "m", "tokens": tokens(1, 0, 0, 0), "group": {"calls": 2}});
+    assert_eq!(toward(1, "request", &group), earlier);
+    // One of the very second of the change is as the change left it, and a later one as things stand.
+    for second in [10, 20] {
+        assert_eq!(toward(second, "request", &group), later, "{second}");
+    }
+    // What it says of a stage, a task or a place is not asked: Yard Log alone says it.
+    let place = json!({"cycle": "another", "task": later});
+    let forged = json!({"stage": later, "placed": place, "whereabouts": {"placed": place}});
+    assert_eq!(
+        toward(2, "request", &merged(group.clone(), &forged)),
+        earlier
+    );
+    let mut forged = json!({"stage": earlier, "placed": {"cycle": "another", "task": earlier}});
+    forged["model"] = json!("m");
+    assert_eq!(toward(3, "request", &forged), later, "no group");
+    // Whatever else is told of late counts as it arrives, as it always did.
+    let mut malformed = group.clone();
+    for value in [json!([]), json!(null), json!("two"), json!(2)] {
+        malformed["group"] = value;
+        assert_eq!(toward(4, "request", &malformed), later, "{malformed}");
+    }
+    let call = json!({"tool": "Read", "call": "c1"});
+    for (kind, more) in [
+        ("tool.start", &call),
+        ("tool.end", &call),
+        ("guard", &json!({"rule": "a-rule"})),
+        ("turn.end", &json!({})),
+        ("compaction", &json!({})),
+    ] {
+        let more = merged(group.clone(), more);
+        assert_eq!(toward(5, kind, &more), later, "{kind}");
+    }
+    // A subagent's is none of the main agent's turn, and has no task of its own.
+    let subagent = json!({"agent": {"id": "a1", "type": "Explore"}});
+    assert_eq!(
+        toward(6, "request", &merged(group.clone(), &subagent)),
+        Value::Null
+    );
+    // Neither has the same session of another host, whatever the time it names.
+    let other = merged(
+        event(&yard, "request", 1, &group),
+        &json!({"host": "codex"}),
+    );
+    post(&served, &[other]);
+    let line = log(&yard, "codex~s1").pop().unwrap();
+    assert_eq!(line["placed"]["task"], Value::Null, "{line}");
 }

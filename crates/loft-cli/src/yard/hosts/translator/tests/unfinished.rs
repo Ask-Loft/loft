@@ -8,7 +8,7 @@ use super::identities::{identified, next_stage};
 use super::world::World;
 use super::{BOTH, SESSION, SPEC, at, kinds};
 
-/// Every host whose turns end in hooks of their own.
+/// Every host whose turns end in hooks of their own that name them.
 const TURNING: [Host; 4] = [
     Host::Codex,
     Host::Parley,
@@ -24,7 +24,7 @@ fn unnamed(host: Host, at: At, happens: Happens) -> Value {
 /// `hooks` with no turn named in any of them.
 fn turnless(mut hooks: Vec<Value>) -> Vec<Value> {
     for hook in &mut hooks {
-        for field in ["turn_id", "round", "generation_id", "promptId"] {
+        for field in ["turn_id", "round", "generation_id", "promptId", "timestamp"] {
             hook.as_object_mut().unwrap().remove(field);
         }
     }
@@ -55,7 +55,7 @@ fn an_edit_of_spec_left_unfinished_as_its_turn_ends_makes_no_later_call_an_edit(
         // A host may tell of an interrupted turn only by the prompt after it.
         ("the next prompt", &[]),
     ];
-    for host in TURNING {
+    for host in TURNING.into_iter().chain([Host::Copilot]) {
         for (bound, ends) in bounds {
             for named in [true, false] {
                 let case = format!("{host:?}: {bound}, with turns named: {named}");

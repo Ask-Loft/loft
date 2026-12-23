@@ -158,6 +158,11 @@ impl Host {
     }
 }
 
+/// Has the Claude Code session `s1` launch a child with [`TASK`] by its call `call`.
+pub fn claude_launches(yard: &Yard, call: &str) {
+    Host::Claude.hears(yard, &Host::Claude.launches(yard, "s1", call, TASK));
+}
+
 /// The launches the machine keeps, none where it holds no such file.
 pub fn launches(yard: &Yard) -> Vec<Value> {
     let kept = delegates(yard)["launches"].clone();

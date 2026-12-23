@@ -83,6 +83,20 @@ test('a count the host did not report of a step reads as not reported', () => {
   assert.equal(shownSteps(made).querySelector('tbody tr').cells[6].textContent, 'Not reported');
 });
 
+test('a step whose host did not say how many requests it counted together shows at least those known, or that none were reported', () => {
+  const made = storing();
+  const [taken] = made.log.taskSteps;
+  for (const each of [taken, taken.steps[0], taken.steps[2]]) each.requestsPartial = true;
+  taken.steps[2].requests = 0;
+  const shown = () => {
+    const steps = shownSteps(made);
+    return [steps.querySelector('.steps-fold > summary').textContent, ...[...steps.querySelectorAll('tbody tr')].map((row) => row.cells[3].textContent)];
+  };
+  assert.deepEqual(shown(), ['3 steps, 8 min at work, at least 11 requests', 'at least 4', '5', 'Not reported']);
+  taken.requests = 0;
+  assert.equal(shown()[0], '3 steps, 8 min at work, requests not reported');
+});
+
 test('a task whose steps another machine keeps shows its token counts and no steps, and says nothing of them', () => {
   const made = storing();
   made.log.taskSteps = [];
