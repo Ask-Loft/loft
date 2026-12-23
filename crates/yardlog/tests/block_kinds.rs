@@ -107,12 +107,15 @@ fn a_task_written_with_no_type_is_regular_and_one_written_as_a_fix_is_a_fix() {
 }
 
 #[test]
-fn a_task_of_a_type_other_than_regular_or_fix_is_refused() {
+fn a_task_of_a_type_other_than_regular_fix_or_review_is_refused() {
     let found = faults(&json!([
         {"id": "t", "kind": "task", "stage": "s", "title": "T", "type": "chore"}
     ]));
     assert_eq!(fields(&found), [("t", "type")]);
-    assert!(found[0].message.contains("`regular`, `fix`"), "{found:?}");
+    assert!(
+        found[0].message.contains("`regular`, `fix`, `review`"),
+        "{found:?}"
+    );
 }
 
 #[test]

@@ -2,16 +2,16 @@
 //! to go on from: a block of a station that keeps a gate for its kind names that gate and says
 //! what the person decides, a new task of Build names the spec nodes it serves, a decision says
 //! who took it and, where the agent took it alone past Intent, the spec nodes it bears on, and a
-//! task that is dropped says why. A task mirrored from an agent's own list, which knows no spec
-//! node and gives no reason, is asked for neither. A plain Yard Log is held to one rule alone: a
-//! reason belongs to a dropped task.
+//! task that is dropped says why. A review, which reads the whole change, is asked for no node. A
+//! task mirrored from an agent's own list, which knows no spec node and gives no reason, is asked
+//! for neither. A plain Yard Log is held to one rule alone: a reason belongs to a dropped task.
 
 use super::stations::{holder, station_of_input};
 use crate::assembly::Facts;
 use crate::assembly::gates::served;
 use crate::input::{Fault, Input, Request, Taker};
 use crate::log::YardLog;
-use crate::record::body::{Body, Task, TaskState};
+use crate::record::body::{Body, Task, TaskState, TaskType};
 use crate::record::keys::Key;
 use crate::record::line::{BUILD, GateId, Line, StationGate};
 
@@ -114,8 +114,9 @@ fn taken(
     })
 }
 
-/// A task of an Assembly: a new one of Build names the spec nodes it serves, and one that is
-/// dropped says why.
+/// A task of an Assembly: a new one of Build names the spec nodes it serves, unless it is a review,
+/// and one that is dropped says why. A review that names none is held to it as it takes another
+/// type, so that the type is no way around the nodes.
 fn work(log: &YardLog, inputs: &[Input], input: &Input, task: &Task) -> Vec<Fault> {
     let held = log
         .find(&input.id)
@@ -126,13 +127,16 @@ fn work(log: &YardLog, inputs: &[Input], input: &Input, task: &Task) -> Vec<Faul
     let at_build =
         || station_of_input(log, inputs, input).is_some_and(|station| station.as_str() == BUILD);
     let mut faults: Vec<Fault> = misplaced_reason(input, task).into_iter().collect();
-    if held.is_none() && task.serves.is_empty() && at_build() {
+    let owes_nodes =
+        held.is_none_or(|held| held.kind == TaskType::Review && held.serves.is_empty());
+    if owes_nodes && task.kind != TaskType::Review && task.serves.is_empty() && at_build() {
         faults.push(Fault::at(
             input,
             "serves",
             format!(
                 "is required: a task of `{BUILD}` names the spec nodes it serves, by their keys, \
-                 so that its work is mapped onto the specification"
+                 so that its work is mapped onto the specification; only a task of the type \
+                 `review` may name none"
             ),
         ));
     }
