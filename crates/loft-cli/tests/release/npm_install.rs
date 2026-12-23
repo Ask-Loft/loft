@@ -7,8 +7,10 @@ use std::path::Path;
 use std::process::{Command, Output};
 
 use serde_json::{Value, json};
+use software_plant::{Collector, ReleaseFeed};
 
 use crate::common::npm::{assembled, host, launch, launcher, manifest, project, unpacked};
+use crate::common::telemetry::until_received;
 use crate::common::{PLATFORMS, Scratch, config_under, isolate, stderr, stdout};
 
 /// The install script of `@ask-loft/loft` run in `project` for a user whose home is `home`.
@@ -113,9 +115,8 @@ fn the_launcher_honors_both_switches() {
     let scratch = Scratch::empty();
     let project = project(&scratch, true);
     let home = scratch.home();
-    let collector = software_plant::Collector::accepting();
-    let feed = software_plant::ReleaseFeed::listing(vec![]);
-    let run = |value: Option<&str>| {
+    let services = || (Collector::accepting(), ReleaseFeed::listing(vec![]));
+    let run = |value: Option<&str>, (collector, feed): &(Collector, ReleaseFeed)| {
         let mut node = launcher(&project, &home, None);
         node.env("LOFT_TELEMETRY_ENDPOINT", collector.url())
             .env("LOFT_UPDATE_ENDPOINT", feed.url());
@@ -127,10 +128,22 @@ fn the_launcher_honors_both_switches() {
         }
         node.arg("check").output().unwrap();
     };
-    run(Some("off"));
-    assert!(collector.requests().is_empty());
-    assert!(feed.requests().is_empty());
-    run(None);
+    let off = services();
+    run(Some("off"), &off);
+    assert!(off.0.requests().is_empty());
+    assert!(off.1.requests().is_empty());
+    // GitHub is asked once a day, so each run starts with no settings kept.
+    let on = until_received(
+        || {
+            let _ = fs::remove_dir_all(scratch.config());
+            let on = services();
+            run(None, &on);
+            on
+        },
+        |(collector, feed)| !collector.requests().is_empty() && !feed.requests().is_empty(),
+    );
+    let (collector, feed) = &on;
+    assert_eq!(collector.requests().len(), 1);
     assert_eq!(collector.events().len(), 1);
     assert_eq!(feed.requests().len(), 1);
     for concern in ["telemetry", "update-check"] {
@@ -140,7 +153,7 @@ fn the_launcher_honors_both_switches() {
             .unwrap();
         assert_eq!(recorded.status.code(), Some(0), "{concern}");
     }
-    run(None);
-    assert_eq!(collector.events().len(), 1);
+    run(None, &on);
+    assert_eq!(collector.requests().len(), 1);
     assert_eq!(feed.requests().len(), 1);
 }

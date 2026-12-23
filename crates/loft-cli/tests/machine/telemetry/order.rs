@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use software_plant::{Clock, Collector, ReleaseFeed};
 
-use crate::common::telemetry::{asking, seen, sending};
+use crate::common::telemetry::{asking, seen, sending, until_received};
 use crate::common::{EPOCH, Scratch};
 
 /// What a run had written when a service first counted its request, and all it wrote.
@@ -42,16 +42,19 @@ fn text(buffer: &Mutex<Vec<u8>>) -> String {
 }
 
 /// Runs `command`, whose services never answer, and gives what it had written when `asked`
-/// first counted a request. A silent service holds the run until the network client's time
-/// limit, so the readers are given a moment to take what the run wrote before it asked; what it
-/// writes in that moment would be counted as written before.
-fn observe(mut command: Command, asked: impl Fn() -> usize) -> Observed {
+/// first counted a request, or nothing where it ended without one. A silent service holds the
+/// run until the network client's time limit, so the readers are given a moment to take what the
+/// run wrote before it asked; what it writes in that moment would be counted as written before.
+fn observe(command: &mut Command, asked: impl Fn() -> usize) -> Option<Observed> {
     command.stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut child = command.spawn().unwrap();
     let (stdout, out_reader) = collect(child.stdout.take().unwrap());
     let (stderr, err_reader) = collect(child.stderr.take().unwrap());
     let started = Instant::now();
     while asked() == 0 {
+        if child.try_wait().unwrap().is_some() {
+            return None;
+        }
         assert!(
             started.elapsed() < Duration::from_secs(10),
             "no request came"
@@ -63,32 +66,42 @@ fn observe(mut command: Command, asked: impl Fn() -> usize) -> Observed {
     child.wait().unwrap();
     out_reader.join().unwrap();
     err_reader.join().unwrap();
-    Observed {
+    Some(Observed {
         stdout_then,
         stderr_then,
         stdout: text(&stdout),
-    }
+    })
+}
+
+/// What `run` observes of a run that asked a service, made again as [`until_received`] says.
+fn observed(run: impl Fn() -> Option<Observed>) -> Observed {
+    until_received(run, Option::is_some).expect("no request came")
 }
 
 #[test]
 fn the_event_is_sent_after_the_command_has_written_its_output() {
     let scratch = Scratch::with_reading_list();
     seen(&scratch);
-    let collector = Collector::silent();
-    let mut command = scratch.command(None, &Clock::fixed(EPOCH));
-    sending(&mut command, &collector.url()).args(["find", "shelf"]);
-    let observed = observe(command, || collector.requests().len());
+    let observed = observed(|| {
+        let collector = Collector::silent();
+        let mut command = scratch.command(None, &Clock::fixed(EPOCH));
+        sending(&mut command, &collector.url()).args(["find", "shelf"]);
+        observe(&mut command, || collector.requests().len())
+    });
     assert_ne!(observed.stdout, "");
     assert_eq!(observed.stdout_then, observed.stdout);
 }
 
 #[test]
 fn the_notice_is_printed_before_the_event_is_sent() {
-    let scratch = Scratch::with_reading_list();
-    let collector = Collector::silent();
-    let mut command = scratch.command(None, &Clock::fixed(EPOCH));
-    sending(&mut command, &collector.url()).arg("check");
-    let observed = observe(command, || collector.requests().len());
+    // Only the first run of a user prints the notice, so each run has a user of its own.
+    let observed = observed(|| {
+        let scratch = Scratch::with_reading_list();
+        let collector = Collector::silent();
+        let mut command = scratch.command(None, &Clock::fixed(EPOCH));
+        sending(&mut command, &collector.url()).arg("check");
+        observe(&mut command, || collector.requests().len())
+    });
     assert!(
         observed.stderr_then.contains("telemetry is on"),
         "{}",
@@ -99,10 +112,12 @@ fn the_notice_is_printed_before_the_event_is_sent() {
 #[test]
 fn github_is_asked_after_the_command_has_written_its_output() {
     let scratch = Scratch::with_reading_list();
-    let feed = ReleaseFeed::silent();
-    let mut command = scratch.command(None, &Clock::fixed(EPOCH));
-    asking(&mut command, &feed.url()).args(["find", "shelf"]);
-    let observed = observe(command, || feed.requests().len());
+    let observed = observed(|| {
+        let feed = ReleaseFeed::silent();
+        let mut command = scratch.command(None, &Clock::fixed(EPOCH));
+        asking(&mut command, &feed.url()).args(["find", "shelf"]);
+        observe(&mut command, || feed.requests().len())
+    });
     assert_ne!(observed.stdout, "");
     assert_eq!(observed.stdout_then, observed.stdout);
 }

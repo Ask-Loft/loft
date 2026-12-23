@@ -3,8 +3,10 @@
 
 use std::fs;
 use std::process::{Command, Output};
+use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
+use software_plant::http::Request;
 use software_plant::{Clock, Collector, GitScenario};
 
 use crate::common::{EPOCH, Scratch, schema};
@@ -17,15 +19,58 @@ pub const EVENT_SCHEMA: &str = crate::schema_json!("telemetry-event");
 pub fn client() -> ureq::Agent {
     ureq::Agent::config_builder()
         .http_status_as_error(false)
-        .timeout_global(Some(std::time::Duration::from_secs(10)))
+        .timeout_global(Some(Duration::from_secs(10)))
         .build()
         .into()
 }
 
-/// A run and the events the collector received from it.
+/// The time the network client gives a run's requests, after which it drops them without a word:
+/// `LIMIT` in `src/machine/network.rs`.
+pub const LIMIT: Duration = Duration::from_millis(500);
+
+/// The most runs a test makes to see one request arrive.
+pub const RUNS: usize = 5;
+
+/// Makes `run` until `received` finds in what it gives that a request arrived, at most [`RUNS`]
+/// times, and gives the last. A busy machine can hold a run past [`LIMIT`], and `loft` then
+/// drops its request, so only a run that lasted that long is made again: one that ended sooner
+/// had the time to send and did not. `run` starts a service of its own each time, so what one
+/// run sent is never counted with another's.
+pub fn until_received<T>(run: impl Fn() -> T, received: impl Fn(&T) -> bool) -> T {
+    let mut made = 0;
+    loop {
+        let started = Instant::now();
+        let given = run();
+        made += 1;
+        if made == RUNS || received(&given) || started.elapsed() < LIMIT {
+            return given;
+        }
+    }
+}
+
+/// A run and what the collector received from it.
 pub struct Sent {
     pub output: Output,
+    /// Every request, whether or not it held an event the collector accepted.
+    pub requests: Vec<Request>,
     pub events: Vec<Value>,
+}
+
+/// The run `run` makes, sending to the accepting collector it is given, made again as
+/// [`until_received`] says while that collector received nothing.
+pub fn sent_by(run: impl Fn(&Collector) -> Output) -> Sent {
+    until_received(
+        || {
+            let collector = Collector::accepting();
+            let output = run(&collector);
+            Sent {
+                output,
+                requests: collector.requests(),
+                events: events(&collector),
+            }
+        },
+        |sent| !sent.requests.is_empty(),
+    )
 }
 
 /// Switches telemetry on for `command`, as when `LOFT_TELEMETRY` is unset, and points it at
@@ -109,8 +154,8 @@ pub fn command(scratch: &Scratch, git: Option<&GitScenario>, collector: &Collect
     command
 }
 
-/// Runs `loft <args>` with telemetry on, with the notice already printed, and gives the events
-/// an accepting collector received.
+/// Runs `loft <args>`, a command that sends an event, with telemetry on and the notice already
+/// printed, and gives what an accepting collector received, as [`sent_by`] does.
 pub fn sent(scratch: &Scratch, args: &[&str], git: Option<&GitScenario>) -> Sent {
     sent_with(scratch, args, git, &[])
 }
@@ -123,14 +168,13 @@ pub fn sent_with(
     variables: &[(&str, &str)],
 ) -> Sent {
     seen(scratch);
-    let collector = Collector::accepting();
-    let mut command = command(scratch, git, &collector);
-    command.envs(variables.iter().copied());
-    let output = command.args(args).output().unwrap();
-    Sent {
-        output,
-        events: events(&collector),
-    }
+    sent_by(|collector| {
+        command(scratch, git, collector)
+            .envs(variables.iter().copied())
+            .args(args)
+            .output()
+            .unwrap()
+    })
 }
 
 /// The events `collector` accepted, each parsed.
@@ -142,8 +186,9 @@ pub fn events(collector: &Collector) -> Vec<Value> {
         .collect()
 }
 
-/// The one event of a run.
+/// The one event of a run, which made no other request.
 pub fn the_event(sent: &Sent) -> &Value {
+    assert_eq!(sent.requests.len(), 1, "{:?}", sent.output);
     assert_eq!(sent.events.len(), 1, "{:?}", sent.output);
     &sent.events[0]
 }

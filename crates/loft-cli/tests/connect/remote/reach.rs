@@ -14,7 +14,7 @@ use crate::common::EPOCH;
 use crate::common::remote::connected::{Connected, connected};
 use crate::common::remote::signed_in;
 use crate::common::remote::signed_in::{granted, keep, sign_ins};
-use crate::common::telemetry::{seen, sending};
+use crate::common::telemetry::{seen, sending, until_received};
 
 #[test]
 fn loft_reaches_the_address_as_it_is_given_changing_no_part_of_it() {
@@ -57,18 +57,26 @@ fn a_redirect_from_the_remote_is_not_followed() {
 
 #[test]
 fn the_command_event_of_a_connected_publish_holds_no_token_and_not_the_address() {
-    let run = connected(1, 1, RemoteScenario::accepting);
-    let kept = granted(&run.remote, 60);
-    keep(&run.scratch, &json!({ run.remote.address(): kept }));
-    seen(&run.scratch);
-    let collector = Collector::accepting();
-    run.change();
-    let output = run.publish_by(|command| {
-        sending(command, &collector.url());
-    });
+    // A change is published once, so each run has a document of its own.
+    let (run, kept, collector, output) = until_received(
+        || {
+            let run = connected(1, 1, RemoteScenario::accepting);
+            let kept = granted(&run.remote, 60);
+            keep(&run.scratch, &json!({ run.remote.address(): kept }));
+            seen(&run.scratch);
+            let collector = Collector::accepting();
+            run.change();
+            let output = run.publish_by(|command| {
+                sending(command, &collector.url());
+            });
+            (run, kept, collector, output)
+        },
+        |(_, _, collector, _)| !collector.requests().is_empty(),
+    );
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert_eq!(run.remote.refreshes(), 1, "the sign-in was refreshed");
     let now = &sign_ins(&run.scratch)[run.remote.address()];
+    assert_eq!(collector.requests().len(), 1);
     let events = collector.events();
     assert_eq!(events.len(), 1);
     let event = String::from_utf8_lossy(&events[0]);

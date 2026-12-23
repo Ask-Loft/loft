@@ -2,20 +2,32 @@
 //! once, and again while it cannot be recorded.
 
 use std::fs;
+use std::process::Output;
 
 use software_plant::{Clock, Collector};
 
-use crate::common::telemetry::{command, events};
+use crate::common::telemetry::{command, events, sent_by, the_event, until_received};
 use crate::common::{EPOCH, Scratch, stderr, stdout};
+
+/// Runs `loft check` in `scratch`, sending to `collector`.
+fn check(scratch: &Scratch, collector: &Collector) -> Output {
+    command(scratch, None, collector)
+        .arg("check")
+        .output()
+        .unwrap()
+}
 
 #[test]
 fn the_first_run_prints_the_notice_on_standard_error_and_still_sends() {
-    let scratch = Scratch::with_reading_list();
-    let collector = Collector::accepting();
-    let first = command(&scratch, None, &collector)
-        .arg("check")
-        .output()
-        .unwrap();
+    // Only the first run of a user prints the notice, so each run has a user of its own.
+    let (scratch, collector, first) = until_received(
+        || {
+            let (scratch, collector) = (Scratch::with_reading_list(), Collector::accepting());
+            let first = check(&scratch, &collector);
+            (scratch, collector, first)
+        },
+        |(_, collector, _)| !collector.requests().is_empty(),
+    );
     let notice = stderr(&first);
     for needed in [
         collector.url().as_str(),
@@ -37,6 +49,7 @@ fn the_first_run_prints_the_notice_on_standard_error_and_still_sends() {
     ] {
         assert!(prose.contains(sentence), "{sentence} in {prose}");
     }
+    assert_eq!(collector.requests().len(), 1);
     assert_eq!(events(&collector).len(), 1);
     let off = scratch
         .command(None, &Clock::fixed(EPOCH))
@@ -49,17 +62,11 @@ fn the_first_run_prints_the_notice_on_standard_error_and_still_sends() {
 #[test]
 fn a_later_run_prints_no_notice() {
     let scratch = Scratch::with_reading_list();
-    let collector = Collector::accepting();
-    command(&scratch, None, &collector)
-        .arg("check")
-        .output()
-        .unwrap();
-    let second = command(&scratch, None, &collector)
-        .arg("check")
-        .output()
-        .unwrap();
-    assert_eq!(stderr(&second), "");
-    assert_eq!(events(&collector).len(), 2);
+    let run = || sent_by(|collector| check(&scratch, collector));
+    the_event(&run());
+    let second = run();
+    the_event(&second);
+    assert_eq!(stderr(&second.output), "");
 }
 
 #[test]
@@ -67,22 +74,24 @@ fn a_notice_that_cannot_be_recorded_is_printed_again_and_the_event_still_sent() 
     let scratch = Scratch::with_reading_list();
     let blocked = scratch.0.join("not-a-directory");
     fs::write(&blocked, "").unwrap();
-    let collector = Collector::accepting();
     for _ in 0..2 {
-        let output = command(&scratch, None, &collector)
-            .env("HOME", &blocked)
-            .env("APPDATA", &blocked)
-            .arg("check")
-            .output()
-            .unwrap();
+        let sent = sent_by(|collector| {
+            command(&scratch, None, collector)
+                .env("HOME", &blocked)
+                .env("APPDATA", &blocked)
+                .arg("check")
+                .output()
+                .unwrap()
+        });
+        the_event(&sent);
+        let output = &sent.output;
         assert!(
-            stderr(&output).contains("telemetry is on"),
+            stderr(output).contains("telemetry is on"),
             "{}",
-            stderr(&output)
+            stderr(output)
         );
         assert_eq!(output.status.code(), Some(0));
     }
-    assert_eq!(events(&collector).len(), 2);
 }
 
 #[test]
@@ -91,11 +100,7 @@ fn the_notice_names_every_field_of_the_event() {
         serde_json::from_str(crate::common::telemetry::EVENT_SCHEMA).unwrap();
     let scratch = Scratch::with_reading_list();
     let collector = Collector::accepting();
-    let output = command(&scratch, None, &collector)
-        .arg("check")
-        .output()
-        .unwrap();
-    let notice = stderr(&output)
+    let notice = stderr(&check(&scratch, &collector))
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ");

@@ -19,7 +19,9 @@ page lists each simulator, what a test scripts with it and where its harness lie
   waits minutes ends in milliseconds; every other scenario clears it.
 - **the telemetry collector**: `software_plant::Collector` serves the collector's wire contract
   on a loopback port (accepting, failing with a status, silent, or a refused port) and records
-  the requests and the events it accepted.
+  the requests and the events it accepted. A busy machine can hold a run past the network client's
+  time limit, and `loft` then drops its event, so a test that expects one runs `loft` through
+  `sent_by` or `until_received` of `tests/common/telemetry.rs`, which make such a run again.
 - **GitHub's releases**: `software_plant::ReleaseFeed` answers the latest-release request on a
   loopback port with a release, a draft, a prerelease, an error, a rate limit or silence, and
   counts the requests.

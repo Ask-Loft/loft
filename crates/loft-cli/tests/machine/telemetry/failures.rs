@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use software_plant::{Clock, Collector};
 
-use crate::common::telemetry::{asking, seen, sending};
+use crate::common::telemetry::{asking, seen, sending, sent_by, until_received};
 use crate::common::{EPOCH, Scratch, stderr, stdout};
 
 /// Runs `loft check --fail-on hint` in the Reading List, sending to `address`.
@@ -43,12 +43,17 @@ fn a_collector_that_refuses_fails_or_stays_silent_changes_nothing_a_person_sees(
 fn a_failed_event_is_neither_sent_again_nor_kept_for_a_later_run() {
     let scratch = Scratch::with_reading_list();
     seen(&scratch);
-    let failing = Collector::failing(500);
-    run(&scratch, &failing.url());
+    let failing = until_received(
+        || {
+            let failing = Collector::failing(500);
+            run(&scratch, &failing.url());
+            failing
+        },
+        |failing| !failing.requests().is_empty(),
+    );
     assert_eq!(failing.requests().len(), 1);
-    let accepting = Collector::accepting();
-    run(&scratch, &accepting.url());
-    assert_eq!(accepting.requests().len(), 1);
+    let later = sent_by(|accepting| run(&scratch, &accepting.url()).0);
+    assert_eq!(later.requests.len(), 1);
 }
 
 #[test]
