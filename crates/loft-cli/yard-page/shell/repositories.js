@@ -6,10 +6,11 @@
 // right; the Yard Logs carried from other branches lie in a fold of their own (`inherited.js`).
 
 import { h } from '../dom.js';
-import { base, ms, span } from '../format.js';
+import { base } from '../format.js';
 import * as prefs from '../prefs.js';
 import { format } from '../route.js';
 import { inheritedFold } from '../answers/inherited.js';
+import { startOf, total } from '../drawing/total.js';
 import { assembliesOf } from './listing.js';
 
 /**
@@ -46,11 +47,6 @@ export function stateWords(assembly) {
   return `paused by ${assembly.pausedBy === 'interruption' ? 'an interruption' : 'you'}`;
 }
 
-/** When the work of `entry` was started. @param {any} entry */
-function startOf(entry) {
-  return ms(entry.assembly?.startedAt ?? entry.openedAt);
-}
-
 /** How many of `entry`'s blocks wait on an answer the page can take. @param {any} entry */
 function waitingOf(entry) {
   return entry.inherited ? 0 : entry.assembly?.waiting ?? entry.waiting ?? 0;
@@ -74,34 +70,6 @@ export function repositoriesOf(listing) {
   return (listing?.repositories ?? []).filter(
     (/** @type {any} */ repository) => repository.inherited || (repository.trees ?? []).some((/** @type {any} */ { logs, assemblies }) => logs?.length || assemblies?.length),
   );
-}
-
-/**
- * The total time of a Yard Log since it was started: to now while a session of it runs, when it
- * keeps its start, which `tick` takes it on from and which alone it is drawn from, and else to when
- * its work ended.
- * @param {any} entry
- * @param {number} now
- */
-function total(entry, now) {
-  const start = startOf(entry);
-  const end = entry.running ? now : ms(entry.lastAt);
-  if (Number.isNaN(start) || Number.isNaN(end)) return null;
-  const running = entry.running ? { dataset: { start }, from: start } : {};
-  return h('span', { class: 'total', title: 'Total time since it was started', ...running }, span(end - start));
-}
-
-/**
- * Takes the times of the running Yard Logs in `list` on to `now`, in the text each stands in.
- * @param {ParentNode} list
- * @param {number} now
- */
-export function tick(list, now) {
-  for (const time of list.querySelectorAll('.total[data-start]')) {
-    const text = /** @type {ChildNode} */ (time.firstChild);
-    const shown = span(now - Number(/** @type {HTMLElement} */ (time).dataset.start));
-    if (text.nodeValue !== shown) text.nodeValue = shown;
-  }
 }
 
 /** A dot that says a session runs. */
