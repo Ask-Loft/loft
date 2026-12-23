@@ -5,7 +5,7 @@
 // delegate's beneath its launcher's.
 
 import { h, svg } from './dom.js';
-import { hostName, sessionKey, who } from './format.js';
+import { agentKey, hostName, sessionKey, who } from './format.js';
 import { kindOf, launchedWords, launcherWords, launches, workedOn } from './delegates.js';
 
 /** @typedef {import('./delegates.js').Launcher} Launcher */
@@ -92,7 +92,8 @@ function heading(launcher) {
   const words = launcherWords(launcher);
   if (launcher === 'unknown') return [words, { rows: [[h('span', { class: 'no-stage' }, words), null]], after: UNKNOWN }];
   const told = h('span', { class: 'no-stage', title: launcher.session }, `Launched by ${words}, which did not work on this Yard Log`);
-  return [`away ${words}`, { rows: [[told, null]], after: AWAY }];
+  // Ids made within a minute may open alike, so the words alone would join two launchers.
+  return [`away ${agentKey(launcher)}`, { rows: [[told, null]], after: AWAY }];
 }
 
 /**
@@ -166,12 +167,15 @@ export function agentRows(agents, log = null, name = /** @type {(agent: any) => 
       entries.set(idOf(agent), entry);
     }
   }
+  const reporting = new Set((log?.tokenSums?.sessions ?? []).map(sessionKey));
   return nested(log, entries, (launcher) => {
+    // One whose session reports tokens spent none of these, and has no counts to give.
+    const counts = reporting.has(sessionKey(launcher)) ? null : NOT_REPORTED;
     const delegate = launcher.agent ? undefined : delegates.get(sessionKey(launcher));
     const by = delegate
       ? { ...launcher, agent: launcher.session, type: kindOf(delegate), delegate }
       : { ...launcher, agent: launcher.agent ?? 'main', type: launcher.agentType };
-    return [idOf(by), entryOf(by, [[agentName(by), NOT_REPORTED]])];
+    return [idOf(by), entryOf(by, [[agentName(by), counts]])];
   });
 }
 

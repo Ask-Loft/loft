@@ -40377,6 +40377,9 @@ links:
       - file: "crates/yardlog/tests/files/totals.rs"
         name: "the_launch_of_a_t3_delegate_is_named_in_its_totals_file_and_read_back_from_it"
         body: f313c9d0032f89bfc0a8f57a59900e44bb2e9c98b94efd0126876985af73d30c
+      - file: "crates/loft-cli/tests/yard/agents/delegates/files.rs"
+        name: "a_file_whose_launcher_does_not_read_is_read_as_that_of_no_delegate"
+        body: 0b61a85804c697d61607514b1380976098a18b3987354603b5422247286f2aae
   - node: 01a2a096-72bc-753d-aa7f-e1e7a9a432c0
     reviewed: f124cb1eb0b1e6317bcbce4ce9c6e21fef786be18dcc494f600ccc4fc54dbe65
     tests:
@@ -46602,12 +46605,18 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/delegates.test.js"
         name: "a launcher whose host reports no tokens has a row that says so, with its T3 delegates’ beneath it"
         body: 95e4f8892a1f86cb818c7c19cecc08bfec21503c48df1b9c7c6b0069b42a2081
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/delegates.test.js"
+        name: "a launcher whose host reports tokens, and which spent none before, has a row that gives no counts"
+        body: 837181429f4b2b7a4664646d518750bd1b5d5136a610f4b0cc5f925216aab926
   - node: 01a2a096-72bc-753d-aa7f-e1fd423345e1
     reviewed: 0e54c30dc4dc9a1024d359f0ea80e4301960fbcd1b66f27fbbff5a159c844234
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/delegates.test.js"
         name: "a T3 delegate whose launcher did not work on the Yard Log stands after the other rows, beneath its launcher’s host and session, and one whose launcher is not known after those"
         body: 4f88db8da0e77d31a2c5fee4a360e18dbe374339622937690aa371e9ce6ecf0e
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/delegates.test.js"
+        name: "two absent launchers whose sessions’ ids open alike stand apart, each over its own T3 delegates"
+        body: f582820af3cb8c96dbce48fa18ab3bbf058637ca8d26526c464c39ef3cd7a9f6
   - node: 01a2a096-72bc-753d-aa7f-e1ff16412f00
     reviewed: 30ad4a299389c704a0197c9a16ed1207944068bf645a09ddaa2a2c7034056cd1
     tests:

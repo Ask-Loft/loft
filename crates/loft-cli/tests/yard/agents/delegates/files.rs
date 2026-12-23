@@ -4,11 +4,11 @@
 use serde_json::{Value, json};
 
 use super::{Host, linked};
-use crate::common::served::Served;
+use crate::common::served::{Served, log_of};
 use crate::common::yard::events::{
     consulting_descriptor, dir, event, merged, open, post, posted_log, session_file, tokens,
 };
-use crate::common::yard::{Yard, block};
+use crate::common::yard::{BRANCH, Yard, block};
 
 const FOLDERS: [&str; 3] = ["tokens", "activity", "consultation"];
 
@@ -153,4 +153,27 @@ fn a_page_server_started_again_writes_the_same_files_though_the_link_is_gone() {
     }
     assert!(texts()[1].contains("    stage: "), "{}", texts()[1]);
     assert!(texts().iter().all(|text| text.contains("session: \"s1\"")));
+}
+
+#[test]
+fn a_file_whose_launcher_does_not_read_is_read_as_that_of_no_delegate() {
+    let (yard, served) = open();
+    links(&yard, &json!("unknown"));
+    post(&served, &[begins(&yard, 1)]);
+    let note = r#"[{"id": "n", "kind": "note", "stage": "shape", "markdown": "n"}]"#;
+    yard.write("s1", note, &[]);
+    drop(served);
+    let folder = yard.scratch.0.join(".yard").join(BRANCH).join("activity");
+    // Of a session that ran on another machine, so that the page server keeps none of its own.
+    let text = std::fs::read_to_string(folder.join("child.yaml")).unwrap();
+    let text = text.replace("session: child", "session: other");
+    let broken = text.replace("launcher: unknown", "launcher:\n    host: codex");
+    assert_ne!(text, broken);
+    std::fs::write(folder.join("other.yaml"), broken).unwrap();
+    let served = Served::start(&yard, &["--tree", &dir(&yard)]);
+    let log = log_of(&yard, &served, BRANCH);
+    let files = log["activity"].as_array().unwrap();
+    let mut files = files.iter();
+    let other = files.find(|file| file["session"] == "other").unwrap();
+    assert_eq!(other.get("delegate"), None, "{other}");
 }

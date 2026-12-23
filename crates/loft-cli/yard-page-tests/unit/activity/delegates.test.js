@@ -270,3 +270,18 @@ test('two T3 delegates that name each other as launcher are each listed once', (
   assert.deepEqual(rows(view, 'agent').map(([, , count]) => count).sort(), ['1', '2']);
   assert.equal(rows(view, 'session').length, 2);
 });
+
+test('two absent launchers whose sessions’ ids open alike stand apart, each over its own T3 delegates', () => {
+  const [one, two] = ['01a2a0f6-aaaa', '01a2a0f6-bbbb'].map((session) => ({ host: 'codex', session }));
+  const view = tokens(
+    [[CHILD, { launcher: one }], [GRAND, { launcher: two }]],
+    [apart(CHILD, CHILD.session, 1, { type: 'delegate' }), apart(GRAND, GRAND.session, 2, { type: 'delegate' })],
+  );
+  assert.deepEqual(rows(view, 'agent').map(([, deep]) => deep), [0, 1, 0, 1]);
+});
+
+test('a launcher whose host reports tokens, and which spent none before, has a row that gives no counts', () => {
+  const before = [apart(CHILD, CHILD.session, 20, { type: 'review', delegate: REVIEW })];
+  const view = tokens([[CHILD, REVIEW], [LAUNCHER]], [apart(LAUNCHER, 'main', 50)], { before });
+  assert.deepEqual(rows(view, 'before'), [['Main agent Codex', 0, undefined], ['review delegate-session Claude Code · m', 1, '20']]);
+});
