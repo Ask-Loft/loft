@@ -104,9 +104,9 @@ fn count(items: usize) -> u32 {
     u32::try_from(items).unwrap_or(u32::MAX)
 }
 
-/// The reach of the Assembly whose Yard Log is `log`: the Features and Requirements its approved
-/// spec diff adds, changes or removes, the parts of the code the commits of its cycles changed,
-/// and the tasks of Build that were done.
+/// The reach of the Assembly whose Yard Log is `log`: the Features, Requirements and criteria its
+/// approved spec diff adds, changes or removes, the parts of the code the commits of its cycles
+/// changed, and the tasks of Build that were done.
 fn reach(log: &YardLog, assembly: &Assembly) -> Reach {
     let report = gates::latest_pin(log)
         .and_then(|pin| gates::pinned_view(log, pin))
@@ -133,6 +133,7 @@ fn reach(log: &YardLog, assembly: &Assembly) -> Reach {
     Reach {
         features: of_kind("feature"),
         requirements: of_kind("requirement"),
+        criteria: Some(of_kind("criterion")),
         parts: count(parts.len()),
         tasks: count(tasks),
     }
@@ -192,22 +193,32 @@ impl Shipped {
     }
 }
 
-/// `reach` as JSON: its Features, Requirements, parts and tasks.
+/// `reach` as JSON: its Features, Requirements, criteria where it holds them, parts and tasks.
 #[must_use]
 pub fn reach_json(reach: Reach) -> Value {
-    json!({
+    let mut given = json!({
         "features": reach.features,
         "requirements": reach.requirements,
         "parts": reach.parts,
         "tasks": reach.tasks,
-    })
+    });
+    if let Some(criteria) = reach.criteria {
+        given["criteria"] = json!(criteria);
+    }
+    given
 }
 
+/// A reach [`reach_json`] wrote, whose criteria a record an earlier `loft` kept leaves out.
 fn read_reach(reach: &Value) -> Option<Reach> {
     let figure = |name: &str| u32::try_from(reach[name].as_u64()?).ok();
+    let criteria = match reach.get("criteria") {
+        None => None,
+        Some(_) => Some(figure("criteria")?),
+    };
     Some(Reach {
         features: figure("features")?,
         requirements: figure("requirements")?,
+        criteria,
         parts: figure("parts")?,
         tasks: figure("tasks")?,
     })

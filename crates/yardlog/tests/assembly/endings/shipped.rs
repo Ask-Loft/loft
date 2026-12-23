@@ -1,7 +1,8 @@
 //! What a shipped Assembly took, as Yard Client keeps a record of it: its key, name and size, its
-//! reach (the Features and Requirements its approved spec diff touches, the parts of the code its
-//! cycles' commits changed and its tasks of Build done), its days from start to merge, its time at
-//! work, its cycles and its tokens. A dropped Assembly, and one with no recorded merge, has none.
+//! reach (the Features, Requirements and criteria its approved spec diff touches, the parts of the
+//! code its cycles' commits changed and its tasks of Build done), its days from start to merge, its
+//! time at work, its cycles and its tokens. A dropped Assembly, and one with no recorded merge, has
+//! none.
 
 use serde_json::{Value, json};
 use yardlog::YardLog;
@@ -187,6 +188,7 @@ fn a_shipped_assembly_s_record_holds_its_key_name_size_reach_days_time_at_work_c
             reach: Reach {
                 features: 1,
                 requirements: 2,
+                criteria: Some(1),
                 parts: 4,
                 tasks: 2,
             },
@@ -232,10 +234,27 @@ fn a_record_reads_back_as_it_was_written_with_the_repository_it_names() {
 }
 
 #[test]
-fn the_features_and_requirements_of_the_reach_are_those_its_approved_spec_diff_touches() {
+fn a_record_an_earlier_loft_kept_without_criteria_reads_as_a_reach_that_holds_none() {
+    let record = shipped(&merged(&intent(), None, 90), 7).unwrap();
+    let mut kept: Value = serde_json::from_slice(&record.record("/work/shelf/.git")).unwrap();
+    assert_eq!(kept["reach"]["criteria"], 1, "{kept}");
+    kept["reach"].as_object_mut().unwrap().remove("criteria");
+    let (read, _) = Shipped::read_record(&serde_json::to_vec(&kept).unwrap()).unwrap();
+    let none = Reach {
+        criteria: None,
+        ..record.reach
+    };
+    assert_eq!(read.reach, none);
+    let again: Value = serde_json::from_slice(&read.record("/work/shelf/.git")).unwrap();
+    assert_eq!(again["reach"].get("criteria"), None, "{again}");
+}
+
+#[test]
+fn the_features_requirements_and_criteria_of_the_reach_are_those_its_approved_spec_diff_touches() {
     let reach = shipped(&merged(&intent(), None, 90), 0).unwrap().reach;
-    // The Feature added; one Requirement changed and one removed; the criterion is neither.
-    assert_eq!((reach.features, reach.requirements), (1, 2));
+    // The Feature and the criterion added; one Requirement changed and one removed.
+    let touched = (reach.features, reach.requirements, reach.criteria);
+    assert_eq!(touched, (1, 2, Some(1)));
     // An Assembly whose spec diff the person approved over an empty report touches none.
     let mut log = approved();
     pull(
@@ -248,7 +267,8 @@ fn the_features_and_requirements_of_the_reach_are_those_its_approved_spec_diff_t
     )
     .unwrap();
     let reach = shipped(&log, 0).unwrap().reach;
-    assert_eq!((reach.features, reach.requirements), (0, 0));
+    let touched = (reach.features, reach.requirements, reach.criteria);
+    assert_eq!(touched, (0, 0, Some(0)));
 }
 
 #[test]

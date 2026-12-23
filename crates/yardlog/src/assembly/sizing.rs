@@ -1,8 +1,8 @@
 //! The size of a piece of work (the Feature "Size the work"): the bounds of each size, set by
-//! hand, in the Features, Requirements, parts of the code and tasks a work reaches and in the days
-//! from its start to its merge; the size a reach gives and the size a number of days falls in; and
-//! the size of the work, which comes from history where at least [`HISTORY`] shipped Assemblies
-//! of a like reach are known, and from its reach where fewer are.
+//! hand, in the Features, Requirements, criteria, parts of the code and tasks a work reaches and in
+//! the days from its start to its merge; the size a reach gives and the size a number of days falls
+//! in; and the size of the work, which comes from history where at least [`HISTORY`] shipped
+//! Assemblies of a like reach are known, and from its reach where fewer are.
 
 use crate::assembly::shipped::Shipped;
 use crate::record::intent::{Reach, Size, SizeSource};
@@ -18,23 +18,24 @@ pub struct Bounds {
 
 /// The bounds of each size but the last, from the smallest: XL is all that lies beyond L.
 pub const BOUNDS: [Bounds; 3] = [
-    bounds(Size::Small, [1, 4, 1, 4], 1),
-    bounds(Size::Medium, [3, 12, 2, 10], 3),
-    bounds(Size::Large, [6, 30, 4, 20], 7),
+    bounds(Size::Small, [1, 4, 18, 1, 4], 1),
+    bounds(Size::Medium, [3, 12, 54, 2, 10], 3),
+    bounds(Size::Large, [6, 30, 135, 4, 20], 7),
 ];
 
 /// The fewest shipped Assemblies of a like reach whose days give the work's size.
 pub const HISTORY: usize = 3;
 
-/// The bounds of `size`: at most the Features, Requirements, parts and tasks `figures` gives, in
-/// that order, and at most `days`.
-const fn bounds(size: Size, figures: [u32; 4], days: u64) -> Bounds {
-    let [features, requirements, parts, tasks] = figures;
+/// The bounds of `size`: at most the Features, Requirements, criteria, parts and tasks `figures`
+/// gives, in that order, and at most `days`.
+const fn bounds(size: Size, figures: [u32; 5], days: u64) -> Bounds {
+    let [features, requirements, criteria, parts, tasks] = figures;
     Bounds {
         size,
         reach: Reach {
             features,
             requirements,
+            criteria: Some(criteria),
             parts,
             tasks,
         },
@@ -42,12 +43,23 @@ const fn bounds(size: Size, figures: [u32; 4], days: u64) -> Bounds {
     }
 }
 
+/// The criteria `reach` counts: none where it holds none, as a reach an earlier `loft` recorded
+/// without them.
+const fn criteria(reach: Reach) -> u32 {
+    match reach.criteria {
+        Some(criteria) => criteria,
+        None => 0,
+    }
+}
+
 impl Bounds {
-    /// Whether these bounds hold each of the four figures of `reach`.
+    /// Whether these bounds hold each of the five figures of `reach`, a reach that holds no
+    /// criteria held as one of none.
     #[must_use]
     pub const fn holds(&self, reach: Reach) -> bool {
         reach.features <= self.reach.features
             && reach.requirements <= self.reach.requirements
+            && criteria(reach) <= criteria(self.reach)
             && reach.parts <= self.reach.parts
             && reach.tasks <= self.reach.tasks
     }
@@ -61,7 +73,7 @@ fn smallest(fits: impl Fn(&Bounds) -> bool) -> Size {
         .map_or(Size::ExtraLarge, |bounds| bounds.size)
 }
 
-/// The size `reach` gives: the smallest whose bounds hold each of its four figures, else XL.
+/// The size `reach` gives: the smallest whose bounds hold each of its five figures, else XL.
 #[must_use]
 pub fn of_reach(reach: Reach) -> Size {
     smallest(|bounds| bounds.holds(reach))

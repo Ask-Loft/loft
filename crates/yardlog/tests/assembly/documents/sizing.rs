@@ -9,12 +9,14 @@ use yardlog::record::intent::{Reach, Size, SizeSource};
 
 use crate::common::at;
 
-/// A reach of the four figures `figures` gives, in order.
-fn reach(figures: [u32; 4]) -> Reach {
-    let [features, requirements, parts, tasks] = figures;
+/// A reach of the five figures `figures` gives, in order: its Features, Requirements, criteria,
+/// parts and tasks.
+fn reach(figures: [u32; 5]) -> Reach {
+    let [features, requirements, criteria, parts, tasks] = figures;
     Reach {
         features,
         requirements,
+        criteria: Some(criteria),
         parts,
         tasks,
     }
@@ -22,7 +24,7 @@ fn reach(figures: [u32; 4]) -> Reach {
 
 /// A shipped Assembly of reach `figures` that took `days` from its start to its merge, a main one
 /// where `main`.
-fn shipped(figures: [u32; 4], days: u64, main: bool) -> Shipped {
+fn shipped(figures: [u32; 5], days: u64, main: bool) -> Shipped {
     Shipped {
         key: YardLogKey::mint(),
         name: format!("{days} days"),
@@ -39,7 +41,10 @@ fn shipped(figures: [u32; 4], days: u64, main: bool) -> Shipped {
 }
 
 /// A reach of size M by its bounds.
-const MEDIUM: [u32; 4] = [2, 6, 2, 5];
+const MEDIUM: [u32; 5] = [2, 6, 20, 2, 5];
+
+/// The reach at the bounds of S, in each of its five figures.
+const SMALL: [u32; 5] = [1, 4, 18, 1, 4];
 
 /// The shipped Assemblies of reach M that took each of `days`.
 fn medium(days: &[u64]) -> Vec<Shipped> {
@@ -66,19 +71,19 @@ fn the_bounds_of_s_m_and_l_hold_their_features_requirements_parts_tasks_and_days
         ]
     );
     for (figures, expected) in [
-        ([0, 0, 0, 0], Size::Small),
-        ([1, 4, 1, 4], Size::Small),
-        ([2, 4, 1, 4], Size::Medium),
-        ([1, 5, 1, 4], Size::Medium),
-        ([1, 4, 2, 4], Size::Medium),
-        ([1, 4, 1, 5], Size::Medium),
-        ([3, 12, 2, 10], Size::Medium),
-        ([3, 12, 3, 10], Size::Large),
-        ([6, 30, 4, 20], Size::Large),
-        ([7, 0, 0, 0], Size::ExtraLarge),
-        ([0, 31, 0, 0], Size::ExtraLarge),
-        ([0, 0, 5, 0], Size::ExtraLarge),
-        ([0, 0, 0, 21], Size::ExtraLarge),
+        ([0, 0, 0, 0, 0], Size::Small),
+        ([1, 4, 0, 1, 4], Size::Small),
+        ([2, 4, 0, 1, 4], Size::Medium),
+        ([1, 5, 0, 1, 4], Size::Medium),
+        ([1, 4, 0, 2, 4], Size::Medium),
+        ([1, 4, 0, 1, 5], Size::Medium),
+        ([3, 12, 0, 2, 10], Size::Medium),
+        ([3, 12, 0, 3, 10], Size::Large),
+        ([6, 30, 0, 4, 20], Size::Large),
+        ([7, 0, 0, 0, 0], Size::ExtraLarge),
+        ([0, 31, 0, 0, 0], Size::ExtraLarge),
+        ([0, 0, 0, 5, 0], Size::ExtraLarge),
+        ([0, 0, 0, 0, 21], Size::ExtraLarge),
     ] {
         assert_eq!(of_reach(reach(figures)), expected, "{figures:?}");
     }
@@ -96,11 +101,41 @@ fn the_bounds_of_s_m_and_l_hold_their_features_requirements_parts_tasks_and_days
 }
 
 #[test]
+fn the_bounds_of_s_m_and_l_hold_at_most_18_54_and_135_criteria() {
+    let criteria: Vec<_> = (BOUNDS.iter())
+        .map(|bounds| (bounds.size, bounds.reach.criteria))
+        .collect();
+    assert_eq!(
+        criteria,
+        [
+            (Size::Small, Some(18)),
+            (Size::Medium, Some(54)),
+            (Size::Large, Some(135)),
+        ]
+    );
+    for (criteria, expected) in [
+        (0, Size::Small),
+        (18, Size::Small),
+        (19, Size::Medium),
+        (54, Size::Medium),
+        (55, Size::Large),
+        (135, Size::Large),
+        (136, Size::ExtraLarge),
+    ] {
+        assert_eq!(
+            of_reach(reach([0, 0, criteria, 0, 0])),
+            expected,
+            "{criteria}"
+        );
+    }
+}
+
+#[test]
 fn where_three_shipped_assemblies_of_a_like_reach_are_known_the_size_is_where_their_median_falls() {
     assert_eq!(HISTORY, 3);
     let mut known = medium(&[1, 5, 9]);
     // Of another reach, and so not compared: its days would move the median.
-    known.push(shipped([1, 1, 1, 1], 1, false));
+    known.push(shipped([1, 1, 1, 1, 1], 1, false));
     let estimate = size(reach(MEDIUM), &known);
     assert_eq!(
         (estimate.size, estimate.source, estimate.reach_size),
@@ -131,12 +166,45 @@ fn where_fewer_than_three_are_known_the_size_is_the_smallest_whose_bounds_hold_e
         (Size::Medium, SizeSource::Reach, Size::Medium)
     );
     assert_eq!(estimate.compared.len(), 2, "each one known is still named");
-    let estimate = size(reach([7, 0, 0, 0]), &[]);
+    let estimate = size(reach([7, 0, 0, 0, 0]), &[]);
     assert_eq!(
         (estimate.size, estimate.source),
         (Size::ExtraLarge, SizeSource::Reach)
     );
     assert_eq!(estimate.compared.len(), 0);
+    assert_eq!(size(reach(SMALL), &[]).size, Size::Small);
+    // Each of the five figures alone, one past the bounds of S, makes the work an M.
+    for figure in 0..SMALL.len() {
+        let mut figures = SMALL;
+        figures[figure] += 1;
+        let estimate = size(reach(figures), &[]);
+        assert_eq!(
+            (estimate.size, estimate.source),
+            (Size::Medium, SizeSource::Reach),
+            "{figures:?}"
+        );
+    }
+}
+
+#[test]
+fn a_shipped_assembly_whose_record_holds_no_criteria_is_compared_as_one_whose_reach_holds_none() {
+    // Kept by an earlier `loft`, with no criteria, and of S by their other figures.
+    let unrecorded = |days| {
+        let mut assembly = shipped(SMALL, days, false);
+        assembly.reach.criteria = None;
+        assembly
+    };
+    let known = [unrecorded(1), unrecorded(1), unrecorded(5)];
+    let estimate = size(reach(SMALL), &known);
+    assert_eq!(
+        (estimate.size, estimate.source, estimate.reach_size),
+        (Size::Small, SizeSource::History, Size::Small)
+    );
+    assert_eq!(estimate.compared.len(), 3);
+    // A work whose criteria pass the bounds of S is of another size than they are.
+    let mut more = SMALL;
+    more[2] += 1;
+    assert_eq!(size(reach(more), &known).compared.len(), 0);
 }
 
 #[test]

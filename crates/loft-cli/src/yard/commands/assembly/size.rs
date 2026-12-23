@@ -1,6 +1,6 @@
 //! `loft yard assembly size` (the Feature "Size the work"): the size of a piece of work, S, M, L
-//! or XL, from the Features, Requirements, parts of the code and tasks the agent estimates it
-//! reaches. The repository's shipped Assemblies are those Yard Client's home keeps a record of for
+//! or XL, from the Features, Requirements, criteria, parts of the code and tasks the agent
+//! estimates it reaches. The repository's shipped Assemblies are those Yard Client's home keeps a record of for
 //! it and those whose Yard Logs the tree's `.yard/` holds as shipped, each once. Where at least
 //! three of them have, by their reach, the size the work's reach gives, the size is the one their
 //! median days from start to merge fall in; else it is the size the reach gives. The result gives
@@ -37,6 +37,9 @@ pub struct SizeArgs {
     /// The Requirements the work would add, change or remove.
     #[arg(long, value_name = "N")]
     pub requirements: u32,
+    /// The criteria the work would add, change or remove.
+    #[arg(long, value_name = "N")]
+    pub criteria: u32,
     /// The parts of the code the work would touch: the first two segments of each file's path,
     /// such as `crates/loft-cli`, or a file at the top, with `spec/` and `.yard/` left out.
     #[arg(long, value_name = "N")]
@@ -72,6 +75,7 @@ fn attempt(dir: &Path, args: &SizeArgs) -> Result<(&'static str, Value), Failure
     let reach = Reach {
         features: args.features,
         requirements: args.requirements,
+        criteria: Some(args.criteria),
         parts: args.parts,
         tasks: args.tasks,
     };

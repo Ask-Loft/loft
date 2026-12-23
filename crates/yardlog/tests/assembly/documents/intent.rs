@@ -185,7 +185,8 @@ fn an_agreed_intent_is_rewritten_past_order_in_none_of_its_parts() {
         (
             "size",
             json!({"size": "XL", "source": "history",
-                   "reach": {"features": 6, "requirements": 20, "parts": 3, "tasks": 12}}),
+                   "reach": {"features": 6, "requirements": 20, "criteria": 40, "parts": 3,
+                             "tasks": 12}}),
         ),
         (
             "split",

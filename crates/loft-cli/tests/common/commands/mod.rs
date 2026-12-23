@@ -370,6 +370,8 @@ pub const COMMANDS: [Entry; 56] = [
             "1",
             "--requirements",
             "3",
+            "--criteria",
+            "9",
             "--parts",
             "1",
             "--tasks",

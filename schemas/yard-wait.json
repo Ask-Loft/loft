@@ -734,7 +734,7 @@
                   ]
                 },
                 "reach": {
-                  "description": "The Features and Requirements the work changes, the parts of the code it touches and the tasks it takes, as the agent estimated them",
+                  "description": "The Features, Requirements and criteria the work changes, the parts of the code it touches and the tasks it takes, as the agent estimated them; a reach an earlier `loft` recorded holds no criteria",
                   "type": "object",
                   "additionalProperties": false,
                   "required": [
@@ -749,6 +749,10 @@
                       "minimum": 0
                     },
                     "requirements": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "criteria": {
                       "type": "integer",
                       "minimum": 0
                     },

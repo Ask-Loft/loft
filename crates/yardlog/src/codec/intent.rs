@@ -76,13 +76,14 @@ fn write_sizing(sizing: &Sizing) -> Out {
     ];
     if let Some(reach) = &sizing.reach {
         let figures = [
-            ("features", reach.features),
-            ("requirements", reach.requirements),
-            ("parts", reach.parts),
-            ("tasks", reach.tasks),
+            ("features", Some(reach.features)),
+            ("requirements", Some(reach.requirements)),
+            ("criteria", reach.criteria),
+            ("parts", Some(reach.parts)),
+            ("tasks", Some(reach.tasks)),
         ];
         let figures = (figures.into_iter())
-            .map(|(name, figure)| (name, Out::Integer(u64::from(figure))))
+            .filter_map(|(name, figure)| Some((name, Out::Integer(u64::from(figure?)))))
             .collect();
         fields.push(("reach", Out::Mapping(figures)));
     }
@@ -107,11 +108,13 @@ fn read_sizing(node: &Node) -> Read<Sizing> {
     })
 }
 
+/// A reach, whose criteria a reach an earlier `loft` recorded leaves out.
 fn read_reach(node: &Node) -> Read<Reach> {
     let mut figures = Fields::of(node)?;
     let reach = Reach {
         features: figure(&mut figures, "features")?,
         requirements: figure(&mut figures, "requirements")?,
+        criteria: optional_figure(&mut figures, "criteria")?,
         parts: figure(&mut figures, "parts")?,
         tasks: figure(&mut figures, "tasks")?,
     };
@@ -124,6 +127,14 @@ fn figure(fields: &mut Fields<'_>, name: &'static str) -> Read<u32> {
     let position = fields.position;
     let figure = fields.integer(name)?;
     u32::try_from(figure).map_err(|_| at(position, format!("`{name}` is too large")))
+}
+
+/// The whole number `name` of a reach, where the reach holds it.
+fn optional_figure(fields: &mut Fields<'_>, name: &'static str) -> Read<Option<u32>> {
+    let position = fields.position;
+    let figure = fields.optional_integer(name)?;
+    let too_large = |_| at(position, format!("`{name}` is too large"));
+    figure.map(u32::try_from).transpose().map_err(too_large)
 }
 
 fn write_sub_plan(planned: &SubPlan) -> Out {

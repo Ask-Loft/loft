@@ -34568,7 +34568,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/documents/intent.rs"
         name: "an_agreed_intent_is_rewritten_past_order_in_none_of_its_parts"
-        body: 651294bb516ee8541491d166b0e4f94b3ec571f80020df952955aac8ae152f48
+        body: e91b20879ce96670920f6acc7f40f72c2c66201bffe92474d3f37d0e91bd0e61
   - node: 01a23be7-429d-77c1-ae82-148b4af12931
     reviewed: 053bb272d691aafad6d4e0a24daf45508b656cfecaf519aec564f8a7b4fcaff9
     tests:
@@ -36962,43 +36962,64 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/documents/sizing.rs"
         name: "the_bounds_of_s_m_and_l_hold_their_features_requirements_parts_tasks_and_days"
-        body: 5d43664f80bbae45f5fcbcc46cfe425decd04ce08f484f6ca990118d9e16dc42
+        body: 3b48a52e8f59ff2db9f54f212f714e987ed5c3fd1aa0372cbe9bd0aa5ab86951
       - file: "crates/loft-cli/tests/yard/assembly/endings/shipped.rs"
         name: "with_no_shipped_assembly_the_work_is_sized_from_its_reach_beside_the_bounds_of_each_size"
-        body: 62f7c3e2cc0f96322293dc70674ddd73381b43dbce352a204c15246824dcf082
+        body: 70ff90451e654ddb1b9df317b457a5adf17491893782ece0635d3c4db7a3b8b2
+  - node: 01a2a224-f1a9-733f-b5f4-5bd28653a3b6
+    reviewed: 302a19b35db95e63a0e3261814cf9a025e941afa8265fffd6b5f228379e243ea
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/sizing.rs"
+        name: "the_bounds_of_s_m_and_l_hold_at_most_18_54_and_135_criteria"
+        body: 030c455e3c80fc10497aaf86ea6d2a46923b6d2fdb572af73a4441f521e0f85d
+      - file: "crates/loft-cli/tests/yard/assembly/endings/shipped.rs"
+        name: "with_no_shipped_assembly_the_work_is_sized_from_its_reach_beside_the_bounds_of_each_size"
+        body: 70ff90451e654ddb1b9df317b457a5adf17491893782ece0635d3c4db7a3b8b2
   - node: 01a298c6-b80d-72be-b5a4-7a7cfc337c7a
     reviewed: a7ae40a2250310338f4496dd262168efadc61fab53311667b60a0fc58b227734
     tests:
       - file: "crates/yardlog/tests/assembly/documents/sizing.rs"
         name: "where_three_shipped_assemblies_of_a_like_reach_are_known_the_size_is_where_their_median_falls"
-        body: b37c01703365da4e52dc1d32f4e564c8d727538fd48c1a8c140d6936fe59cedf
+        body: 1061da06cdbaf2a6b5ec2e62b75d7a097b03d49970d1b145275b3f26ac1b9a62
       - file: "crates/loft-cli/tests/yard/assembly/endings/shipped.rs"
         name: "the_work_is_sized_by_the_shipped_assemblies_the_home_records_for_the_repository"
-        body: 4a6c7ad0777982b82271d14745263e0629661980b24917ec317e8a23a3885d68
+        body: e825d35689fdfeea6fbda7ec2356b6b9e11ada3a1b8135bacf0a96e80d08c7b3
+  - node: 01a2a224-f1a9-733f-b5f4-5bd3fbf42d87
+    reviewed: 68752606ef9577776ea39c7b9a8ef65e71fa3756cd803b2d8483d3b5c4816474
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/sizing.rs"
+        name: "a_shipped_assembly_whose_record_holds_no_criteria_is_compared_as_one_whose_reach_holds_none"
+        body: 1ef50c152df01c9460a30e4aaee3ef867de3f1b69ccc9aaf20e8ffc3a2e68e99
+      - file: "crates/yardlog/tests/assembly/endings/shipped.rs"
+        name: "a_record_an_earlier_loft_kept_without_criteria_reads_as_a_reach_that_holds_none"
+        body: bc6491b77653a1f248a125bef2b3d0fafa7a92fa12c44a5aa64f1a39cf650c99
+      - file: "crates/loft-cli/tests/yard/assembly/endings/shipped.rs"
+        name: "a_shipped_assembly_whose_record_holds_no_criteria_is_compared_as_one_whose_reach_holds_none"
+        body: b142030bb8fb7c7498dd61fe179c492a2fe214ed533d43163e0ae591965e77f6
   - node: 01a298c6-b80d-72be-b5a4-7a7db6dd4bdd
-    reviewed: 18f465b50e9a80ec2c487bcfa47a5900f69664af85340948edd0210b1e8e61ad
+    reviewed: 3580cc0cef20d0f08d13ce15c9491b6224cac32e362c12135e0b2baabf3a8769
     tests:
       - file: "crates/yardlog/tests/assembly/documents/sizing.rs"
         name: "where_fewer_than_three_are_known_the_size_is_the_smallest_whose_bounds_hold_each_figure"
-        body: 87680efec67ba3f15ec61009cf92393ae2e807122da60c5e7661f47904010450
+        body: fa09f976f2a5496f13fd43b3f44bbc6cbc7d3900a91e7bbeabfcf2d16ee21fea
       - file: "crates/loft-cli/tests/yard/assembly/endings/shipped.rs"
         name: "with_no_shipped_assembly_the_work_is_sized_from_its_reach_beside_the_bounds_of_each_size"
-        body: 62f7c3e2cc0f96322293dc70674ddd73381b43dbce352a204c15246824dcf082
+        body: 70ff90451e654ddb1b9df317b457a5adf17491893782ece0635d3c4db7a3b8b2
   - node: 01a298c6-b80d-72be-b5a4-7a7e0d153600
     reviewed: c4c7ae91141fe582531df8c90cdd6684b70de56c05fba714eb4fe23a7e4301b9
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/shipped.rs"
         name: "the_work_is_sized_by_the_shipped_assemblies_the_home_records_for_the_repository"
-        body: 4a6c7ad0777982b82271d14745263e0629661980b24917ec317e8a23a3885d68
+        body: e825d35689fdfeea6fbda7ec2356b6b9e11ada3a1b8135bacf0a96e80d08c7b3
   - node: 01a298c6-b80d-72be-b5a4-7a7f36dede1c
     reviewed: 61703a1a9a49980a517da451e36c2c0f1b0076e8d13748ee81e306c814dac763
     tests:
       - file: "crates/yardlog/tests/assembly/documents/sizing.rs"
         name: "where_three_shipped_assemblies_of_a_like_reach_are_known_the_size_is_where_their_median_falls"
-        body: b37c01703365da4e52dc1d32f4e564c8d727538fd48c1a8c140d6936fe59cedf
+        body: 1061da06cdbaf2a6b5ec2e62b75d7a097b03d49970d1b145275b3f26ac1b9a62
       - file: "crates/loft-cli/tests/yard/assembly/endings/shipped.rs"
         name: "the_work_is_sized_by_the_shipped_assemblies_the_home_records_for_the_repository"
-        body: 4a6c7ad0777982b82271d14745263e0629661980b24917ec317e8a23a3885d68
+        body: e825d35689fdfeea6fbda7ec2356b6b9e11ada3a1b8135bacf0a96e80d08c7b3
   - node: 01a298c6-b80d-72be-b5a4-7a80ac34bce7
     reviewed: 91330952306d1eefa2eac106eb034661b7e7678c74b65b032aa925707f596320
     tests:
@@ -37007,25 +37028,31 @@ links:
         body: 2938600098aa85ca1daabec60d488d6568881c25cc760b260713358b42f428b2
       - file: "crates/loft-cli/tests/yard/assembly/endings/shipped.rs"
         name: "a_merged_pull_request_keeps_in_the_home_the_record_of_what_the_assembly_took"
-        body: 5537f349bffb1d035fed347dad2495737fdfdc9e404c1953b10e0d367e1bd0ac
+        body: 301eea202fa7a2430bcfaa410995b71593e3fb50a43509a620011429b34698df
   - node: 01a298c6-b80d-72be-b5a4-7a816f70a52c
     reviewed: 61219a2ae5e3b9981a59f25789d1519e652ec3783d9eba44fb30ca5b37ad8088
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/shipped.rs"
         name: "a_figure_that_is_not_a_whole_number_of_0_or_more_is_refused_as_a_usage_error"
-        body: 7c2653390d5e1630313d4c8a62c33be519f9cf439f279416472e08ac9ca8e108
+        body: 427f845a0ea0ad95981d9efb8cb9e8b8927e1712da784bc31ff11100c0023134
+  - node: 01a2a224-f1a9-733f-b5f4-5bd4c72d1925
+    reviewed: 2db61b05034cce9a4173c3a6d683746ae8f3543ac21bb3a608e726d0ba4e1c7b
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/shipped.rs"
+        name: "a_figure_left_out_is_refused_as_a_usage_error"
+        body: 808c41ce004593fde87715b8707fbcdfb164d8afa8df43c1a25cf84f43da435a
   - node: 01a298c6-b80d-72be-b5a4-7a8278f6ec4c
     reviewed: f38aa989e83baed8b31c88eeea77a269af0759dc91256693ac10d48aee909d5f
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/shipped.rs"
         name: "the_size_command_writes_no_file"
-        body: 92c50b3aeefd6e54a6862a73fae418ccd0b97a594f9896079a1093c7effa8015
+        body: d2277d5ef4117013e7a5f05e170b81e4ced4ec33a0255cdb965cdf6e43121c83
   - node: 01a298c6-b80d-72be-b5a4-7a8407c1c54d
     reviewed: dc04ecfbb08d0899c7c1750769db63df5108cc04bfc17847d2769c31deffe2e2
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/shipped.rs"
         name: "an_assembly_the_home_records_and_the_tree_holds_is_counted_once"
-        body: a7973209adce2608d97a6abf3406e35205aa7b0c0bc308d7da531e8ac1bea35a
+        body: 13eb1af06affe390f8a27d21991138003c15334ff41d7ca03b1611c680d12258
   - node: 01a298c6-b80d-72be-b5a4-7a85f14bed4f
     reviewed: 351ef8179a2d7c70f5794d855db3b1041472e93de026e5af9b01423fac37ddcb
     tests:
@@ -37034,7 +37061,7 @@ links:
         body: 3a288abc0e5a0ec4baa0f6fd5cad90644167630a2a951d69dd188a450e4ac317
       - file: "crates/loft-cli/tests/yard/assembly/endings/shipped.rs"
         name: "the_work_is_sized_by_the_shipped_assemblies_the_home_records_for_the_repository"
-        body: 4a6c7ad0777982b82271d14745263e0629661980b24917ec317e8a23a3885d68
+        body: e825d35689fdfeea6fbda7ec2356b6b9e11ada3a1b8135bacf0a96e80d08c7b3
   - node: 01a298c6-b80d-72be-b5a4-7a86c0a59832
     reviewed: 53e19eab1f8a9c117060ac4066de62a4f938d344b26fa9ece5703ec6ed00b321
     tests:
@@ -37052,7 +37079,7 @@ links:
         body: 65e591296a1eb94a7bd7f9a1fc839373dbf60aae3abf07f8043d0ba685ab7362
       - file: "crates/loft-cli/tests/yard/assembly/endings/shipped.rs"
         name: "the_work_is_sized_by_the_shipped_assemblies_the_home_records_for_the_repository"
-        body: 4a6c7ad0777982b82271d14745263e0629661980b24917ec317e8a23a3885d68
+        body: e825d35689fdfeea6fbda7ec2356b6b9e11ada3a1b8135bacf0a96e80d08c7b3
   - node: 01a298d5-86f0-75c5-89ca-82d2d114ec49
     reviewed: 356da278754c44ae2e0474c7ca4464e7202a4641118562b4f189cc51589107b9
     tests:
@@ -37061,28 +37088,28 @@ links:
         body: 202d8069cb20a352575c0407334de72cc9a610e98b381f43274f7cfdf9c3c1b2
       - file: "crates/loft-cli/tests/yard/assembly/endings/shipped.rs"
         name: "an_assembly_read_as_shipped_with_no_recorded_merge_is_not_counted"
-        body: 4a75d7797316234ebf5ecb515c4b3f4d0fe422c9ba8fb59cc2dae36edba49c47
+        body: a9077e4bb73445cd5af9515982bebf375e7be71608523237cd8664ac37c48c8b
   - node: 01a298c6-b80d-72be-b5a4-7a882da33fc2
     reviewed: 66d91ddbd6a91d996472118b71435f31cdb624f6517021b11a2d6b9f6c84d7e2
     tests:
       - file: "crates/yardlog/tests/assembly/endings/shipped.rs"
         name: "a_shipped_assembly_s_record_holds_its_key_name_size_reach_days_time_at_work_cycles_and_tokens"
-        body: 2432e516601e74900d4ab76338613dad98c059dcdcb8aa336c6f18b5796eddca
+        body: bc15a70c842d5630c66849b3406f72ce784611f37443312ec7d79f8784e622f1
       - file: "crates/yardlog/tests/assembly/endings/shipped.rs"
         name: "a_record_reads_back_as_it_was_written_with_the_repository_it_names"
         body: 15c14c3b9d43f7d6447083fdea70064d95d57e1cda5248ae38367c1d45c85b10
       - file: "crates/yardlog-store/tests/home.rs"
         name: "a_shipped_assembly_s_record_lies_under_shipped_by_its_key_naming_its_repository"
-        body: f44423a146ed14ce95e00f36e0ee3a569ec9f5bf89ea51ae4fe09c46a2f9da2e
+        body: d8d892bc590b22a4df06efe358116dd4701014fa5e538e4d82a6328e5a0cafa9
       - file: "crates/loft-cli/tests/yard/assembly/endings/shipped.rs"
         name: "a_merged_pull_request_keeps_in_the_home_the_record_of_what_the_assembly_took"
-        body: 5537f349bffb1d035fed347dad2495737fdfdc9e404c1953b10e0d367e1bd0ac
+        body: 301eea202fa7a2430bcfaa410995b71593e3fb50a43509a620011429b34698df
   - node: 01a298c6-b80d-72be-b5a4-7a898fa5138d
-    reviewed: 7ea64883b69c22c06e210873cb48e9c49f63172b385e0c4904b6516dc61a0e3b
+    reviewed: 918b07531aaef2e5b1f6a8f006dd3a1a8f211286dc10d4e5a626a80147a8260b
     tests:
       - file: "crates/yardlog/tests/assembly/endings/shipped.rs"
-        name: "the_features_and_requirements_of_the_reach_are_those_its_approved_spec_diff_touches"
-        body: 6594348f5c9c411ea72bfed246291c192bb7d322dbd8cc037cf79ca64fd48afd
+        name: "the_features_requirements_and_criteria_of_the_reach_are_those_its_approved_spec_diff_touches"
+        body: ffd98e9bfe705805005fbd27043e58573c4de168ebc78e151e4a4b2b1707e8c8
   - node: 01a298c6-b80d-72be-b5a4-7a8a51f7127a
     reviewed: e9e8010023f06a6b5e1433b462cbfe98e67f2d6e00d27f0fbb83155eb8e1345a
     tests:
@@ -37097,16 +37124,16 @@ links:
         body: 8199cf450a93b565cee04eb2480d0dcf59bd9dd669c8545297669542e1607d7d
       - file: "crates/loft-cli/tests/yard/assembly/endings/shipped.rs"
         name: "a_merged_pull_request_keeps_in_the_home_the_record_of_what_the_assembly_took"
-        body: 5537f349bffb1d035fed347dad2495737fdfdc9e404c1953b10e0d367e1bd0ac
+        body: 301eea202fa7a2430bcfaa410995b71593e3fb50a43509a620011429b34698df
   - node: 01a298c6-b80d-72be-b5a4-7a8ce80bbfe7
     reviewed: b3d4077e6d2a725b4f81167a39c83dedf6c88b52ba0331ea8969346d6d99c3d4
     tests:
       - file: "crates/yardlog-store/tests/home.rs"
         name: "a_shipped_assembly_s_record_lies_under_shipped_by_its_key_naming_its_repository"
-        body: f44423a146ed14ce95e00f36e0ee3a569ec9f5bf89ea51ae4fe09c46a2f9da2e
+        body: d8d892bc590b22a4df06efe358116dd4701014fa5e538e4d82a6328e5a0cafa9
       - file: "crates/loft-cli/tests/yard/assembly/endings/shipped.rs"
         name: "a_merged_pull_request_keeps_in_the_home_the_record_of_what_the_assembly_took"
-        body: 5537f349bffb1d035fed347dad2495737fdfdc9e404c1953b10e0d367e1bd0ac
+        body: 301eea202fa7a2430bcfaa410995b71593e3fb50a43509a620011429b34698df
   - node: 01a298c6-b80d-72be-b5a4-7a8d1931cef4
     reviewed: 7e8f333218e45d0581fcab1839e3759cbcb2f591ffa466e4e8a6e341b8939c98
     tests:
@@ -37118,16 +37145,25 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/answer.rs"
         name: "a_read_gives_the_size_of_the_work_and_each_sub_assembly_of_its_split_by_its_number"
-        body: 97e09cfc34207cb3e329da6dc224654983a4669f984fbb4cc10c0c13740cba79
+        body: 8621a7bd14f6a55604419a5918e19b87d8868ea25b0734a402c68a42210434e6
       - file: "crates/yardlog/tests/assembly/documents/size.rs"
         name: "an_intent_holds_its_size_where_it_came_from_and_the_reach_it_was_sized_by"
-        body: ef8bdadcdb8ab13e2a69d69f1890ccfe8595aa874416affe536d12b1b4ce93df
+        body: 0da920c93701c484cd5aa26a52c41f90b225a5f29d925528f857ef1f77451a80
   - node: 01a298c6-b80d-72be-b5a4-7a906730d20c
     reviewed: 05c9fd2d723e30c0e9fc21c07934ea7041417bbb15b9a4a56d4193ec04b40d69
     tests:
       - file: "crates/yardlog/tests/assembly/documents/size.rs"
         name: "an_intent_written_again_without_a_size_keeps_the_size_it_held"
         body: 9f16532314f58125b9381b74fea2d0adcab82303a44bfc92b0517b47d88fc6a7
+  - node: 01a2a224-f1a9-733f-b5f4-5bd5194d52cd
+    reviewed: f32a672ee5e777fd46f4863aca155d9070d5324a113631071ffcd875082882b1
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/size.rs"
+        name: "a_reach_an_earlier_loft_recorded_without_criteria_reads_without_them"
+        body: 71a5e434c96fc57b2bcf817406af81bd04be7d8ad68e8f0eb032f95f17945170
+      - file: "crates/loft-cli/tests/yard/assembly/specify/answer.rs"
+        name: "a_read_of_a_reach_an_earlier_loft_recorded_without_criteria_gives_none"
+        body: 9e01c329ebcb800c4c0670d0586c9782184e8feec82cacec96a41f2638f997e0
   - node: 01a298c6-b80d-72be-b5a4-7a92694fa3ea
     reviewed: bac004c7d4727ea43ebee6722d24848e6cc21f4eb5817ffeb5d785fe64f3df62
     tests:
@@ -37137,6 +37173,18 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/gates.rs"
         name: "an_intent_sent_with_no_size_or_a_faulty_split_is_refused_naming_each_fault_and_no_file_changes"
         body: 7dcff2a88be99ee3ffbf48a1c52ed3370eb4edfa6efbfb899da16da41c22c05d
+  - node: 01a2a224-f1a9-733f-b5f4-5bd6201768ba
+    reviewed: f3bcc35883da85d27da00124e4464958f7951e9abbc04c070ce458c08c7c4c3b
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/size.rs"
+        name: "a_reach_that_leaves_out_a_figure_is_refused_naming_the_figure_and_saying_to_size_the_work"
+        body: a89cf0cc79f68d3bfadb57cb7dcf5ca212ef60a8651702a6c18d9e58773ad6a5
+  - node: 01a2a23a-d607-7465-9365-4fd4137e3b26
+    reviewed: d42128fb5285b477d1d414666940b15bd3275a1148a38ff13850d1a7ec8ff629
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/size.rs"
+        name: "a_size_kept_from_an_earlier_version_is_not_refused_for_a_reach_that_holds_no_criteria"
+        body: f7772c4f40a99e01b35dd0c54ef950f94c0c922d6044fd98c3aa201e4b189ac1
   - node: 01a298c6-b80d-72be-b5a4-7a93086b6113
     reviewed: 38eff5b622edf1ae4ff1cc81009ac6c245e0d697c1324a498cba00aa44240da5
     tests:
@@ -37157,7 +37205,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/answer.rs"
         name: "a_read_gives_the_size_of_the_work_and_each_sub_assembly_of_its_split_by_its_number"
-        body: 97e09cfc34207cb3e329da6dc224654983a4669f984fbb4cc10c0c13740cba79
+        body: 8621a7bd14f6a55604419a5918e19b87d8868ea25b0734a402c68a42210434e6
       - file: "crates/yardlog/tests/assembly/documents/split.rs"
         name: "an_intent_holds_its_split_in_order_each_sub_assembly_with_its_aims_size_and_hidden_by"
         body: 65f781fbbdb684a966a87cd93f127a78507c771177c773db1f59484daf065484

@@ -137,33 +137,44 @@ impl Fields<'_> {
         parsed
     }
 
-    /// The reach a size was given by: four whole numbers, each 0 or more.
+    /// The reach a size was given by: five whole numbers, each 0 or more.
     fn reach(&mut self) -> Option<Reach> {
         let Some(given) = self.raw("reach") else {
             self.fault(
                 "reach",
-                "is required: the Features, Requirements, parts and tasks the work reaches",
+                "is required: the Features, Requirements, criteria, parts and tasks the work \
+                 reaches",
             );
             return None;
         };
         let Value::Object(map) = given else {
             self.fault(
                 "reach",
-                "is not a mapping of `features`, `requirements`, `parts` and `tasks`",
+                "is not a mapping of `features`, `requirements`, `criteria`, `parts` and `tasks`",
             );
             return None;
         };
         let mut fields = Fields::new(map, self.block.clone());
         let reach = Reach {
-            features: fields.count("features"),
-            requirements: fields.count("requirements"),
-            parts: fields.count("parts"),
-            tasks: fields.count("tasks"),
+            features: fields.figure("features"),
+            requirements: fields.figure("requirements"),
+            criteria: Some(fields.figure("criteria")),
+            parts: fields.figure("parts"),
+            tasks: fields.figure("tasks"),
         };
         let faults = fields.finish();
         let clean = faults.is_empty();
         self.adopt("reach", faults);
         clean.then_some(reach)
+    }
+
+    /// The figure `name` of a reach: a whole number of 0 or more, which the reach must give.
+    fn figure(&mut self, name: &'static str) -> u32 {
+        if self.raw(name).is_none() {
+            self.fault(name, format!("is required: {SIZE_THE_WORK}"));
+            return 0;
+        }
+        self.count(name)
     }
 
     /// The sub-assemblies of the split, in order; `None` where the field is left out. A draft

@@ -144,7 +144,8 @@ pub fn rejection(block: BlockKey, to: Option<&str>, reason: Option<&str>) -> Rep
 /// The size of an intent's work, `L`, as its reach gives it.
 pub fn sized() -> Value {
     json!({"size": "L", "source": "reach",
-           "reach": {"features": 6, "requirements": 20, "parts": 3, "tasks": 12}})
+           "reach": {"features": 6, "requirements": 20, "criteria": 40, "parts": 3,
+                     "tasks": 12}})
 }
 
 /// The approval `id` of the stage `stage`, serving `gate`, its Markdown `markdown`; an intent has

@@ -131,6 +131,7 @@ fn shipped(seconds: u64, tokens: u64) -> Shipped {
         reach: Reach {
             features: 2,
             requirements: 7,
+            criteria: Some(20),
             parts: 2,
             tasks: 6,
         },
@@ -164,7 +165,7 @@ fn a_shipped_assembly_s_record_lies_under_shipped_by_its_key_naming_its_reposito
         ("size", json!("M")),
         (
             "reach",
-            json!({"features": 2, "requirements": 7, "parts": 2, "tasks": 6}),
+            json!({"features": 2, "requirements": 7, "criteria": 20, "parts": 2, "tasks": 6}),
         ),
         ("days", json!(3)),
         ("atWork", json!(3_600)),

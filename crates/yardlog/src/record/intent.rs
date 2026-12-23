@@ -44,6 +44,9 @@ pub struct Reach {
     pub features: u32,
     /// The Requirements it adds, changes or removes.
     pub requirements: u32,
+    /// The criteria it adds, changes or removes; none where an earlier `loft` recorded the reach
+    /// without them, which holds as one of no criteria.
+    pub criteria: Option<u32>,
     /// The parts of the code it touches.
     pub parts: u32,
     /// The tasks it takes.

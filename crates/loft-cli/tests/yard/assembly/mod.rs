@@ -91,7 +91,8 @@ pub fn aims() -> Value {
 /// The size of an intent's work, `L`, as its reach gives it.
 pub fn sized() -> Value {
     json!({"size": "L", "source": "reach",
-           "reach": {"features": 6, "requirements": 20, "parts": 3, "tasks": 12}})
+           "reach": {"features": 6, "requirements": 20, "criteria": 40, "parts": 3,
+                     "tasks": 12}})
 }
 
 /// The batch that writes the block serving `gate` at `stage` with the id `id`, and the plan's

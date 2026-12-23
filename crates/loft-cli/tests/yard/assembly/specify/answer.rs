@@ -2,6 +2,8 @@
 //! checked against the tree and the base revision, and a node of the change that neither a point
 //! of the intent nor a decision accounts for is refused, each refusal changing no file.
 
+use std::path::Path;
+
 use serde_json::{Value, json};
 
 use super::{SHARE, STORE_A_SHELF_KEY};
@@ -177,7 +179,8 @@ fn a_read_gives_the_size_of_the_work_and_each_sub_assembly_of_its_split_by_its_n
     assert_eq!(
         body["size"],
         json!({"size": "L", "source": "reach",
-               "reach": {"features": 6, "requirements": 20, "parts": 3, "tasks": 12}})
+               "reach": {"features": 6, "requirements": 20, "criteria": 40, "parts": 3,
+                         "tasks": 12}})
     );
     assert_eq!(
         body["split"],
@@ -191,6 +194,48 @@ fn a_read_gives_the_size_of_the_work_and_each_sub_assembly_of_its_split_by_its_n
     let body = &block(&page, "intent")["version"]["body"];
     assert_eq!(body["split"][1]["name"], "Share it", "{body}");
     assert_eq!(body["size"]["size"], "L", "{body}");
+}
+
+#[test]
+fn a_read_of_a_reach_an_earlier_loft_recorded_without_criteria_gives_none() {
+    let yard = started_with(Yard::new());
+    let intent = json!([{"id": "intent", "kind": "approval", "stage": "order", "title": "Intent",
+                         "markdown": "Books lie on the floor.", "gate": "intent-agreed",
+                         "aims": aims(), "size": sized()}]);
+    let written = yard.write("s1", &intent.to_string(), &[]);
+    assert_eq!(written["outcome"], "written", "{written}");
+    let branch = yard.read("s1", &[])["branch"].as_str().unwrap().to_owned();
+    let stripped = without_criteria(&yard.folder(&branch));
+    assert_eq!(stripped, 1, "one reach held criteria");
+    let read = yard.read("s1", &[]);
+    assert_eq!(read["outcome"], "read", "{read}");
+    let body = &block(&read, "intent")["version"]["body"];
+    assert_eq!(
+        body["size"]["reach"],
+        json!({"features": 6, "requirements": 20, "parts": 3, "tasks": 12}),
+        "{body}"
+    );
+}
+
+/// Takes the criteria out of each reach the files under `folder` hold, as an earlier `loft`
+/// wrote them, and gives how many it took out.
+fn without_criteria(folder: &Path) -> usize {
+    let mut taken = 0;
+    for entry in std::fs::read_dir(folder).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            taken += without_criteria(&path);
+            continue;
+        }
+        let text = std::fs::read_to_string(&path).unwrap();
+        let (left, kept): (Vec<&str>, Vec<&str>) = (text.split_inclusive('\n'))
+            .partition(|line| line.trim_start().starts_with("criteria:"));
+        if !left.is_empty() {
+            std::fs::write(&path, kept.concat()).unwrap();
+            taken += left.len();
+        }
+    }
+    taken
 }
 
 #[test]

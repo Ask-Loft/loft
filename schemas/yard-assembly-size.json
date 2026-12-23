@@ -44,7 +44,7 @@
           "$ref": "#/$defs/reach"
         },
         "reachSize": {
-          "description": "The size the reach alone gives: the smallest whose bounds hold each of its four figures, else XL",
+          "description": "The size the reach alone gives: the smallest whose bounds hold each of its five figures, else XL",
           "$ref": "#/$defs/size"
         },
         "compared": {
@@ -83,7 +83,7 @@
           }
         },
         "bounds": {
-          "description": "The bounds of S, M and L, from the smallest: at most these Features, Requirements, parts, tasks and days from start to merge; XL is all that lies beyond L",
+          "description": "The bounds of S, M and L, from the smallest: at most these Features, Requirements, criteria, parts, tasks and days from start to merge; XL is all that lies beyond L",
           "type": "array",
           "items": {
             "type": "object",
@@ -92,6 +92,7 @@
               "size",
               "features",
               "requirements",
+              "criteria",
               "parts",
               "tasks",
               "days"
@@ -105,6 +106,10 @@
                 "minimum": 0
               },
               "requirements": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "criteria": {
                 "type": "integer",
                 "minimum": 0
               },
@@ -186,6 +191,11 @@
         },
         "requirements": {
           "description": "The Requirements added, changed or removed",
+          "type": "integer",
+          "minimum": 0
+        },
+        "criteria": {
+          "description": "The criteria added, changed or removed; a shipped Assembly whose record an earlier `loft` kept without them has none, and is compared as one of no criteria",
           "type": "integer",
           "minimum": 0
         },

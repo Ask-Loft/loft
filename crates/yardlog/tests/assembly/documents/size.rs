@@ -1,7 +1,11 @@
 //! The size of an Assembly's work, which its intent holds: S, M, L or XL, whether it came from
 //! history or from the reach, and the reach the agent estimated.
 
+use std::collections::BTreeMap;
+
 use serde_json::{Value, json};
+use yardlog::YardLog;
+use yardlog::codec::ROOT;
 use yardlog::input::read_batch;
 use yardlog::record::intent::{Reach, Size, SizeSource, Sizing};
 
@@ -10,12 +14,31 @@ use crate::assembly::refusals::{refused_sent, says};
 use crate::assembly::{read_back, send, started, write};
 use crate::common::{context, main_agent};
 
-/// The size `size` from history, with the reach `figures` gives.
-fn sizing(size: &str, figures: [u32; 4]) -> Value {
-    let [features, requirements, parts, tasks] = figures;
-    json!({"size": size, "source": "history",
-           "reach": {"features": features, "requirements": requirements, "parts": parts,
-                     "tasks": tasks}})
+/// The five figures of a reach, as an intent names them.
+const FIGURES: [&str; 5] = ["features", "requirements", "criteria", "parts", "tasks"];
+
+/// The size `size` from history, with the reach `figures` gives, in the order of [`FIGURES`].
+fn sizing(size: &str, figures: [u32; 5]) -> Value {
+    let reach: serde_json::Map<String, Value> = (FIGURES.into_iter().zip(figures))
+        .map(|(name, figure)| (name.to_owned(), json!(figure)))
+        .collect();
+    json!({"size": size, "source": "history", "reach": reach})
+}
+
+/// `log` as an earlier `loft` wrote it, which recorded no criteria in a reach.
+fn without_criteria(log: &YardLog) -> YardLog {
+    let files: BTreeMap<String, String> = (log.files().into_iter())
+        .map(|(name, text)| {
+            let kept = (text.split_inclusive('\n'))
+                .filter(|line| !line.trim_start().starts_with("criteria:"))
+                .collect();
+            (name, kept)
+        })
+        .collect();
+    YardLog::read(files[ROOT].as_bytes(), |name| {
+        files.get(name).map(|text| text.clone().into_bytes())
+    })
+    .unwrap()
 }
 
 /// The faults by which reading `batch` refuses it, each as its field and its message.
@@ -35,6 +58,7 @@ fn an_intent_holds_its_size_where_it_came_from_and_the_reach_it_was_sized_by() {
         reach: Some(Reach {
             features: 6,
             requirements: 20,
+            criteria: Some(40),
             parts: 3,
             tasks: 12,
         }),
@@ -42,12 +66,75 @@ fn an_intent_holds_its_size_where_it_came_from_and_the_reach_it_was_sized_by() {
     assert_eq!(held(&log).size, Some(expected));
     assert_eq!(read_back(&log), log);
     let mut batch = whole();
-    batch["size"] = sizing("S", [0, 1, 0, 2]);
+    batch["size"] = sizing("S", [0, 1, 3, 0, 2]);
     send(&mut log, &json!([batch]), 2);
     let size = held(&log).size.unwrap();
     assert_eq!((size.size, size.source), (Size::Small, SizeSource::History));
-    assert_eq!(size.reach.map(|reach| reach.requirements), Some(1));
+    let figures = size.reach.map(|reach| (reach.requirements, reach.criteria));
+    assert_eq!(figures, Some((1, Some(3))));
     assert_eq!(read_back(&log), log);
+}
+
+#[test]
+fn a_reach_an_earlier_loft_recorded_without_criteria_reads_without_them() {
+    let mut log = started();
+    write(&mut log, &json!([whole()]), &context(&main_agent(), 1));
+    let files = log.files();
+    assert!(
+        files.iter().any(|(_, text)| text.contains("criteria: 40")),
+        "{files:?}"
+    );
+    let earlier = without_criteria(&log);
+    let reach = held(&earlier).size.and_then(|sizing| sizing.reach);
+    let recorded = held(&log).size.and_then(|sizing| sizing.reach).unwrap();
+    assert_eq!(
+        reach,
+        Some(Reach {
+            criteria: None,
+            ..recorded
+        })
+    );
+    let files = earlier.files();
+    assert!(
+        files.iter().all(|(_, text)| !text.contains("criteria")),
+        "written again, it holds none: {files:?}"
+    );
+    assert_eq!(read_back(&earlier), earlier);
+}
+
+#[test]
+fn a_size_kept_from_an_earlier_version_is_not_refused_for_a_reach_that_holds_no_criteria() {
+    let mut log = started();
+    write(&mut log, &json!([whole()]), &context(&main_agent(), 1));
+    let mut log = without_criteria(&log);
+    let before = held(&log).size;
+    assert_eq!(before.and_then(|sizing| sizing.reach?.criteria), None);
+    let mut again = whole();
+    again.as_object_mut().unwrap().remove("size");
+    again["markdown"] = json!("Books lie on the wet floor.");
+    send(&mut log, &json!([again]), 2);
+    assert_eq!(held(&log).size, before);
+}
+
+#[test]
+fn a_reach_that_leaves_out_a_figure_is_refused_naming_the_figure_and_saying_to_size_the_work() {
+    for figure in FIGURES {
+        let mut batch = whole();
+        let reach = batch["size"]["reach"].as_object_mut().unwrap();
+        assert!(reach.remove(figure).is_some(), "{figure}");
+        let found = unread(&json!([batch]));
+        let field = format!("size.reach.{figure}");
+        assert!(says(&found, &field, "is required"), "{figure}: {found:?}");
+        assert!(
+            says(
+                &found,
+                &field,
+                "size the work with `loft yard assembly size`"
+            ),
+            "{figure}: {found:?}"
+        );
+        assert_eq!(found.len(), 1, "{figure}: {found:?}");
+    }
 }
 
 #[test]
