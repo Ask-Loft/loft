@@ -37515,6 +37515,9 @@ links:
       - file: "crates/yardlog-store/tests/home.rs"
         name: "each_file_of_the_machine_has_its_name_in_the_home_directory"
         body: f252b804100091c1ff44fbf7c4a601506a0e7f1e79f84076e188b656fe4b3193
+      - file: "crates/yardlog/tests/agents/delegate.rs"
+        name: "what_is_no_link_is_passed_over"
+        body: a167fe9f18f1c9f57b8a82b62396ea703117167f89084ed4b3a933ebda31b7cb
   - node: 01a18a50-2ff6-715f-af9c-709b7df9f011
     reviewed: 6f313cba37a423be4f015816eaae45df4e13951c7c0bf4494c9326a2863a5a82
     tests:
@@ -39876,6 +39879,9 @@ links:
       - file: "crates/yardlog/tests/agents/delegate.rs"
         name: "a_delegate_of_a_delegate_works_for_the_first_launcher_up_the_chain_that_has_a_stage"
         body: 91c1574227a472f984834b35068030b92700ac3db7be239799a285ff25da9d30
+      - file: "crates/yardlog/tests/agents/delegate.rs"
+        name: "launchers_that_name_each_other_end_with_no_stage"
+        body: b89fb256a4778854e1ebb3fc981044bff4235f27473505c458e9e1ce20b8f287
   - node: 01a2a096-72bc-753d-aa7f-e1c5fac924de
     reviewed: cb4bcb64c28ca6fadd812437d9396bc21a6cbc703983a40e501c3c18f07a270c
     tests:
@@ -40191,6 +40197,9 @@ links:
       - file: "crates/loft-cli/tests/yard/agents/delegates/launches.rs"
         name: "a_launch_of_a_subagent_names_the_subagent"
         body: bd790a3e4ee55f48d2d13c454b58613f258583b90ace7087ae4a3fec4abbf934
+      - file: "crates/loft-cli/tests/yard/agents/delegates/launches.rs"
+        name: "a_codex_call_that_names_no_agent_while_a_subagent_runs_is_its_main_agent_s_launch"
+        body: 90b647a2f58bcd9a4cf01249f5d49d9cdbfbcbae06cee80aea76b8833bd05f9b
   - node: 01a2a096-72bc-753d-aa7f-e1cf39e74e1d
     reviewed: dddaa2ce8d2b3b20566cf4a4b3d0a0383e62e4dccb576dfb63c17c6e0403cfd7
     tests:
@@ -40239,6 +40248,9 @@ links:
       - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
         name: "a_tag_that_nothing_opened_does_not_end_the_task"
         body: d900cc1a55bf71f0b0831db893e65f9d4b6b1903f8202ea1bd6cab97d7dab536
+      - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
+        name: "a_task_that_opens_with_the_words_of_a_role_line_is_matched_whole"
+        body: cf4b296c7237933462edf29827ac01527096ce5ebacf4bd0dbc71d398c869a02
   - node: 01a2a096-72bc-753d-aa7f-e1d756734154
     reviewed: a0f32448551e0b082e1e34e5a64daaed9061197db1e9709dc6afe9170d45b205
     tests:
@@ -40275,6 +40287,9 @@ links:
       - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
         name: "a_call_told_of_again_once_its_child_is_linked_is_no_second_launch"
         body: 41d5de79929237b075fdf55aa3527ade97607c83413f24542322f78d5e481f8c
+      - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
+        name: "a_call_a_host_tells_of_twice_is_one_launch"
+        body: 242ff87c4a63bd92ddc9d28d589fe957e99467e5b22c01e0e33d9b131700686d
   - node: 01a2a09d-95db-7348-8ff0-c8e80f2c3b2e
     reviewed: 30130253ebf127f5ec2e032f8112cd3b61cf4b11e3d4d9a2151a6d7c2e17d23a
     tests:
@@ -40287,6 +40302,9 @@ links:
       - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
         name: "a_later_prompt_links_nothing_and_leaves_a_link_as_it_is"
         body: 4484bbcd475d3e108ca94affbd8fb77ea3f97b64389d9432052b6c9dcf469214
+      - file: "crates/loft-cli/tests/yard/agents/delegates/links.rs"
+        name: "a_session_resumed_under_its_own_id_is_not_heard_as_a_new_one"
+        body: 42a52ef8e2a99bc90f685c29f87b9ed2062f8076680c40ac14149ef818c552f8
   - node: 01a2a096-72bc-753d-aa7f-e1dc2ba415e8
     reviewed: 761cac411ab500451f0ad5d5d26d7fd3b77e8277be1b4b68d63a89882717c826
     tests:
@@ -46512,6 +46530,9 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/delegates.test.js"
         name: "a T3 delegate’s name carries the mark of a subagent, which names its launcher, and is its role"
         body: f7ec6c820604d60984f4e0c7c721e204581fa6bbfa8e286470185aa7a6d92d2c
+      - file: "crates/loft-cli/src/yard/serve/logs/token_sums/subagent.rs"
+        name: "a_delegate_with_no_role_goes_by_that_name_and_says_where_its_launcher_is_not_known"
+        body: 888f67bef6d72d424cfcbe805e76b9cc5ac87551716cbc134107a392ccfee1c1
   - node: 01a2a096-72bc-753d-aa7f-e1f1103f9076
     reviewed: 242fee5d4707b6830db9227cb6ca26c7e94a5739b28e2986c6d58b630fe6b0c1
     tests:

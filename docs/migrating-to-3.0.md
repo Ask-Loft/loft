@@ -40,7 +40,10 @@ follows.
   `starting_stage`, `own_stage`, `assigned_to` and `delegation_context` take the log, beside
   `StageContext`; a task's `executions` and `Execution` are in `yardlog::query`.
 - `yardlog`: `TaskState::is_unfinished` tells a task still to do or under way, and
-  `Lineage::same_or_none` compares two optional agents.
+  `Lineage::same` compares two agents, or two optional ones.
+- `yardlog`: `Lineage::read` takes the bytes of `delegates.json` beside those of
+  `continuations.json`, each `None` where there is no such file, and `is_host_id` is
+  `SessionKey::names_host`.
 - Three accessors that no code used are gone: `loft-ports`' `Journal::root` (keep the root a
   journal is made with, `Journal::new(root, dir)`), and `yardlog`'s `Datum::field` (match
   `Datum::Map` and find the field) and `StageKey::key` (`StageKey::block().key()`).
