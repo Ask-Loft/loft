@@ -55,12 +55,12 @@ requirements:
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "draw in the Gantt chart one lane for the main agent, holding the stages of every session, and a lane for each subagent that owned a stage, in the order the subagents first started work."
+      shall: "draw in the Gantt chart one lane for the main agent, holding the stages that the main agent of every session owned but a T3 delegate's, and a lane for each subagent and each T3 delegate that owned a stage, in the order they first started work."
     criteria:
       - key: 01a1646f-546d-7042-befd-eb6eb970ce29
-        name: "The main agent's lane comes first and holds the stages the main agent of each session owned."
+        name: "The main agent's lane comes first and holds the stages the main agent of each session owned, but for a T3 delegate's."
       - key: 01a168a8-bdad-700b-811b-6839e7980afb
-        name: "Where each session's main agent first started work, its lane is marked by a rule across it, named by the session's number and the time it started."
+        name: "Where each session's main agent, but a T3 delegate, first started work, its lane is marked by a rule across it, named by the session's number and the time it started."
       - key: 01a168a8-bdad-700b-811b-683a104ee942
         name: "A session's rule gives the session's id on hover."
       - key: 01a1646f-546d-7042-befd-eb6f76ba9323
@@ -166,7 +166,7 @@ requirements:
       form: optional
       where: "the activity of Yard Log's sessions holds stretches of an agent's `plan` mode"
       system: "the page"
-      shall: "mark each main agent's stretch of plan mode in a track of modes above the lanes of the Gantt chart and faintly across every lane, and each subagent's faintly across its own work."
+      shall: "mark each main agent's stretch of plan mode in a track of modes above the lanes of the Gantt chart and faintly across every lane, and each subagent's, a T3 delegate's included, faintly across its own work."
     criteria:
       - key: 01a1646f-546d-7042-befd-eb7c8d9f3725
         name: "Each stretch of plan mode is drawn in the track of modes from the time it started to the time it ended, or to now where it has not ended."
@@ -183,7 +183,7 @@ requirements:
       form: optional
       where: "the activity of Yard Log's sessions holds stretches of an agent's `spec` mode"
       system: "the page"
-      shall: "mark each main agent's stretch of spec mode in the track of modes and faintly across every lane, and each subagent's faintly across its own work, apart from plan mode by its color and its hatching."
+      shall: "mark each main agent's stretch of spec mode in the track of modes and faintly across every lane, and each subagent's, a T3 delegate's included, faintly across its own work, apart from plan mode by its color and its hatching."
     criteria:
       - key: 01a1646f-546d-7042-befd-eb7fd8a33165
         name: "Each stretch of spec mode is drawn hatched in the track of modes, from the time it started to the time it ended, or to now where it has not ended."

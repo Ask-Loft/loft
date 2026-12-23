@@ -197,9 +197,9 @@ fn the_main_agent_and_each_type_of_subagent_have_their_counts_for_each_model() {
     assert_eq!(
         sums["agents"],
         json!([
-            { "who": "main agent", "model": "opus", "provider": "unknown",
+            { "who": "main agent", "host": "claude-code", "model": "opus", "provider": "unknown",
               "tokens": counts(71, 902, 13, 44), "others": {} },
-            { "who": "Explore", "model": "haiku", "provider": "unknown",
+            { "who": "Explore", "host": "claude-code", "type": "Explore", "model": "haiku", "provider": "unknown",
               "tokens": counts(30, 100, 0, 10), "others": {} },
         ])
     );
@@ -211,9 +211,15 @@ fn an_agent_of_another_host_is_named_with_its_host() {
         other("one", &counts(1, 1, 1, 1)),
         json!({ "agents": [with(counts(1, 1, 1, 1), json!({ "agent": "main", "model": "m" }))] }),
     );
+    let sums = sums(&[file], &[]);
+    let row = &sums["agents"][0];
     assert_eq!(
-        sums(&[file], &[])["agents"][0]["who"],
-        "other-agent main agent"
+        (&row["who"], &row["host"], row.get("type")),
+        (
+            &json!("other-agent main agent"),
+            &json!("other-agent"),
+            None
+        )
     );
 }
 

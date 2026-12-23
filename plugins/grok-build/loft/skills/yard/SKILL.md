@@ -372,7 +372,11 @@ again.
 
 ### Limits
 
-- Yard shows no token counts for your sessions: Grok Build reports none.
+- Yard counts your tokens once for a whole turn, as it ends, toward the stage and the task that are active for
+  you then: a task you finished earlier in the turn has none of them. Mark it `done` as its work ends all the
+  same. The counts come from the client, and some can be missing, as those of a turn that Yard didn't serve from
+  its prompt on. Where the page shows none they are unknown, not zero: tell the person so and give no estimate.
+  Look for them in none of the client's own files.
 - The page shows your turns and tool calls once a hook has posted them, and hears of you only
   through a hook or a wait.
 - While the person has the Assembly you work in paused, every tool call is denied except a command

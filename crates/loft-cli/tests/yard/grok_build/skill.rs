@@ -7,11 +7,12 @@ use std::process::{Child, Output, Stdio};
 
 use serde_json::{Value, json};
 
-use super::guide::{documented, goes_on, shell_blocks};
+use super::guide::{documented, goes_on};
 use super::native::{Client, merged};
 use super::{TERMINAL, WINDOW, agent_shell, context, kept, open, readers, reply, shell, window};
-use crate::common::skill::disclosure::{disclosed, names, read, single_spaced};
-use crate::common::skill::markdown::{spans, table};
+use crate::common::skill::disclosure::{names, read, single_spaced};
+use crate::common::skill::markdown::shell_blocks;
+use crate::common::skill::operations::{ASKS, OPERATIONS, command, package, says, takes_up};
 use crate::common::yard::grok_build::{TERMINAL_PLUGIN, WINDOW_PLUGIN};
 use crate::common::yard::{Yard, block, document, holder, until_leased};
 use crate::common::{stderr, stdout};
@@ -28,37 +29,6 @@ const CLIENTS: [(Client, &str, &str); 2] = [
     (Client::Terminal, TERMINAL_PLUGIN, "grok-build-tui.md"),
 ];
 
-/// The operations a caller runs on Yard Log.
-const OPERATIONS: [&str; 6] = ["read", "write", "wait", "withdraw", "close", "published"];
-
-/// A plugin's `yard` skill with its references, each run of white space one space.
-fn package(root: &str) -> String {
-    disclosed(
-        &format!("{root}/skills/yard/SKILL.md"),
-        &format!("{root}/skills/yard/references"),
-    )
-}
-
-/// The `loft yard` command the skill at `root` gives for `operation`, from its table.
-fn command(root: &str, operation: &str) -> String {
-    let skill = read(&format!("{root}/skills/yard/SKILL.md"));
-    let start = format!("loft yard {operation} ");
-    let rows = table(&skill, "Operation").rows;
-    let mut commands = rows.iter().map(|row| spans(&row[1])[0]);
-    let given = commands.find(|command| command.starts_with(&start));
-    given
-        .unwrap_or_else(|| panic!("{root} gives no `{operation}`"))
-        .to_owned()
-}
-
-/// Asserts that the skill at `root`, with its references, says each of `phrases`.
-fn says(root: &str, phrases: &[&str]) {
-    let text = package(root);
-    for phrase in phrases {
-        assert!(text.contains(phrase), "{root} omits: {phrase}");
-    }
-}
-
 /// Asserts that both clients' skills say each of `phrases` and none of `wrong`.
 fn both_say(phrases: &[&str], wrong: &[&str]) {
     for (_, root, _) in CLIENTS {
@@ -73,11 +43,16 @@ fn both_say(phrases: &[&str], wrong: &[&str]) {
 #[test]
 fn each_grok_build_yard_skill_is_the_shared_workflow_then_its_client_then_what_both_share() {
     let shared = read(&format!("{SOURCE}/SKILL.md"));
+    let revisions = read(&format!("{SOURCE}/agents/revisions.md"));
     let both = read(&format!("{SOURCE}/agents/grok.md"));
     for (_, root, own) in CLIENTS {
         let own = read(&format!("{SOURCE}/agents/{own}"));
         let skill = read(&format!("{root}/skills/yard/SKILL.md"));
-        assert_eq!(skill, format!("{shared}\n{own}\n{both}"), "{root}");
+        assert_eq!(
+            skill,
+            format!("{shared}\n{own}\n{revisions}\n{both}"),
+            "{root}"
+        );
         assert!(skill.lines().count() <= 500, "{root}");
         assert_eq!(
             names(&format!("{root}/skills/yard/references")),
@@ -141,14 +116,6 @@ fn said(yard: &Yard, root: &str, operation: &str, values: &[(&str, &str)], input
     document(operation, &output)
 }
 
-/// A stage of the agent's own, with a task and a question for the person.
-const ASKS: &str = r#"[
-    {"id": "work", "kind": "stage", "title": "Work", "status": "active"},
-    {"id": "step", "kind": "task", "stage": "work", "title": "Step", "state": "open"},
-    {"id": "which", "kind": "question", "stage": "work", "prompt": "Which?", "header": "Which",
-     "options": [{"label": "One"}, {"label": "Two"}]}
-]"#;
-
 #[test]
 fn the_commands_each_skill_gives_read_write_ask_wait_withdraw_and_close_as_the_client_s_caller() {
     for (client, root, _) in CLIENTS {
@@ -192,16 +159,6 @@ fn the_commands_each_skill_gives_read_write_ask_wait_withdraw_and_close_as_the_c
         assert_eq!(step["title"], "Step", "{host}");
         assert_eq!(said(&yard, root, "close", &[], "")["outcome"], "closed");
     }
-}
-
-/// The command by which the skill at `root` takes up a task.
-fn takes_up(root: &str) -> String {
-    let skill = read(&format!("{root}/skills/yard/SKILL.md"));
-    let blocks = shell_blocks(&skill);
-    let given = blocks.into_iter().find(|block| block.contains("assignee"));
-    given
-        .unwrap_or_else(|| panic!("{root} shows no task taken up"))
-        .to_owned()
 }
 
 #[test]
@@ -438,20 +395,37 @@ fn a_second_wait_beside_one_in_the_background_is_refused_until_the_first_has_end
     }
 }
 
-// What the hook itself declares of its sessions is held in `activity.rs`.
+// What the hook itself declares of its sessions is held in `activity/mod.rs`.
 #[test]
-fn no_grok_build_yard_skill_promises_notifications_mirrored_tasks_or_token_counts() {
+fn no_grok_build_yard_skill_promises_notifications_or_mirrored_tasks() {
     both_say(
         &[
             "Nothing tells you that the person has decided",
             "Your to-do list is not mirrored",
             "write each `task` block yourself",
-            "Yard shows no token counts for your sessions",
         ],
         &[
             "When decision notifications are available",
             "mirrors successful",
             "end your turn after sending",
+        ],
+    );
+}
+
+#[test]
+fn each_grok_build_yard_skill_says_when_a_turn_s_tokens_count_and_that_missing_ones_are_unknown() {
+    both_say(
+        &[
+            "Yard counts your tokens once for a whole turn, as it ends",
+            "a task you finished earlier in the turn has none of them",
+            "those of a turn that Yard didn't serve from its prompt on",
+            "Where the page shows none they are unknown, not zero",
+            "Look for them in none of the client's own files",
+        ],
+        &[
+            "Grok Build reports none",
+            "agent-host/sessions",
+            "usage.json",
         ],
     );
 }

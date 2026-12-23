@@ -8,18 +8,18 @@
 use serde_json::{Value, json};
 use yardlog::session::usage::Counts;
 
+use super::subagent::Subagent;
 use super::{UNKNOWN, array};
 
 /// The agents' rows, in the order they were met.
 #[derive(Default)]
 pub struct Apart(Vec<Row>);
 
-/// One agent on one model and provider: a main agent by its host alone, a subagent also by its
-/// session, its id and its type.
+/// One agent on one model and provider: a main agent by its host alone.
 #[derive(PartialEq, Eq)]
 struct Who {
     host: String,
-    subagent: Option<(String, String, String)>,
+    subagent: Option<Subagent>,
     model: String,
     provider: String,
 }
@@ -34,14 +34,9 @@ impl Apart {
     pub fn add(&mut self, file: &Value, field: &str) {
         let text = |value: &Value| value.as_str().unwrap_or(UNKNOWN).to_owned();
         for agent in array(file, field) {
-            let id = agent["agent"].as_str().unwrap_or("main");
-            let subagent = (id != "main").then(|| {
-                let kind = agent["type"].as_str().unwrap_or("subagent").to_owned();
-                (text(&file["session"]), id.to_owned(), kind)
-            });
             let who = Who {
                 host: text(&file["host"]),
-                subagent,
+                subagent: Subagent::of(file, agent),
                 model: text(&agent["model"]),
                 provider: text(&agent["provider"]),
             };
@@ -60,14 +55,15 @@ impl Apart {
     /// model.
     pub fn json(mut self) -> Value {
         self.0.sort_by(|a, b| {
-            let key = |row: &Row| {
-                (
-                    row.who.subagent.is_some(),
-                    row.who.subagent.clone(),
-                    row.who.host.clone(),
-                    row.who.model.clone(),
-                )
-            };
+            fn key(row: &Row) -> impl Ord + use<'_> {
+                let Who {
+                    host,
+                    subagent,
+                    model,
+                    ..
+                } = &row.who;
+                (subagent.as_ref().map(Subagent::order), host, model)
+            }
             key(a).cmp(&key(b))
         });
         let rows = self.0.iter().map(|row| {
@@ -78,10 +74,8 @@ impl Apart {
                 "provider": row.who.provider,
                 "tokens": row.tokens.json(),
             });
-            if let Some((session, id, kind)) = &row.who.subagent {
-                entry["session"] = json!(session);
-                entry["agent"] = json!(id);
-                entry["type"] = json!(kind);
+            if let Some(subagent) = &row.who.subagent {
+                subagent.name(&mut entry);
             }
             entry
         });

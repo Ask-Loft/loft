@@ -2,7 +2,7 @@ key: 01a2377e-15ef-72f6-a525-6cbb72c010ae
 slug: send-an-assembly-back
 name: "Send an Assembly back"
 body: |
-  At any time, from any station, the person can send the Assembly back to any earlier station, Order included, with a reason, on the page or in the chat; the person does not wait for a gate. A rejection at a gate offers the same choice: the Assembly stays at the station of the rejected block and the agent revises the block, or it goes back to an earlier station. For example, a plan rejected because the spec is wrong goes back to Specify.
+  At any time, from any station, the person can send the Assembly back to any earlier station, Intent included, with a reason, on the page or in the chat; the person does not wait for a gate. A rejection at a gate offers the same choice: the Assembly stays at the station of the rejected block and the agent revises the block, or it goes back to an earlier station. For example, a plan rejected because the spec is wrong goes back to Specify.
 
   Going back is a return: the same Assembly in a new cycle, never a new Assembly. Nothing is deleted. The branch keeps its commits, every version of every block is kept, and the earlier cycles stay, so the root cause of the return can be found.
 
@@ -26,9 +26,9 @@ requirements:
       shall: "end the Assembly's cycle as sent back, start a cycle at that station, and unpass every gate that ends or opens that station or a station after it."
     criteria:
       - key: 01a23be9-04b6-7011-83c3-f7e91cf5b5bd
-        name: "Any station before the Assembly's station may be named, Order included."
+        name: "Any station before the Assembly's station may be named, Intent included."
       - key: 01a23be9-04b6-7011-83c3-f7ea19ce981e
-        name: "An Assembly sent back to Order reads every gate as not passed until its block is approved again."
+        name: "An Assembly sent back to Intent reads every gate as not passed until its block is approved again."
       - key: 01a23be9-04b6-7011-83c3-f7eb353671ae
         name: "An Assembly sent back to Build reads the gates plan approved and ship approved as not passed, and intent agreed and spec approved as passed."
       - key: 01a23be9-04b6-7011-83c3-f7ec3219bd13
@@ -66,7 +66,7 @@ requirements:
       - key: 01a259c3-4471-73ca-8c43-32d85093f949
         name: "A rejection that names the Assembly's own station, given together with answers that send it back, is recorded by the return with its reason among the return's, and reaches the brief of that station's next cycle."
       - key: 01a23be9-04b6-7011-83c3-f7f4eb58b4bc
-        name: "The page's rejection offers the station of the block and each station before it, Order included, with the station of the block chosen."
+        name: "The page's rejection offers the station of the block and each station before it, Intent included, with the station of the block chosen."
       - key: 01a23be9-04b6-7011-83c3-f7f5908fb090
         name: "A rejection in the terminal names its station the same way."
   - key: 01a259f2-ea83-7264-a41c-e46dd8279514

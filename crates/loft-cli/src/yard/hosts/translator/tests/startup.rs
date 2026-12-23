@@ -1,6 +1,7 @@
 //! The scenarios of a session's start, which every host is held to alike, Grok Build's Agents
-//! Window and the invented Parley among them: the same briefing of the same Yard Log, each for its
-//! own caller, nothing where the tree does not use Loft, and nothing for a caller that is none.
+//! Window, GitHub Copilot and the invented Parley among them: the same briefing of the same Yard Log,
+//! each for its own caller, nothing where the tree does not use Loft, and nothing for a caller that
+//! is none.
 
 use std::fs;
 use std::path::Path;

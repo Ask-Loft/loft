@@ -11,6 +11,7 @@ use std::ops::RangeInclusive;
 
 use serde_json::Value;
 
+use crate::assembly::titles;
 use crate::log::{Block, Given, Run, YardLog};
 use crate::record::assembly::Cycle;
 use crate::record::body::{Body, Choice, Issue, TaskState, View};
@@ -39,23 +40,24 @@ pub fn options(line: &Line) -> Vec<Choice> {
     let stations = line.stations[..=at.unwrap_or(0)].iter().rev();
     stations
         .map(|station| Choice {
-            label: station.title.clone(),
+            label: titles::of_station(station).to_owned(),
             detail: Some(if station.id.as_str() == QA {
                 "Keep the Assembly at QA.".to_owned()
             } else {
-                format!("Send the Assembly back to {}.", station.title)
+                format!("Send the Assembly back to {}.", titles::of_station(station))
             }),
             recommended: false,
         })
         .collect()
 }
 
-/// The station an issue's answer picks on `line` by the first of the labels `chosen`.
+/// The station an issue's answer picks on `line` by the first of the labels `chosen`: its title as
+/// it is shown, or as the line keeps it, which an issue raised before the station was renamed offers.
 #[must_use]
 pub fn picked<'a>(line: &'a Line, chosen: &[String]) -> Option<&'a StationId> {
     let chosen = chosen.first()?;
     (line.stations.iter())
-        .find(|station| station.title == *chosen)
+        .find(|station| titles::of_station(station) == chosen || station.title == *chosen)
         .map(|station| &station.id)
 }
 

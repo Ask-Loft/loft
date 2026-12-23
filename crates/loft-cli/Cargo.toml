@@ -33,6 +33,7 @@ httparse.workspace = true
 loft-ports.workspace = true
 loftspec.workspace = true
 loftspec-store.workspace = true
+rusqlite.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 toml_edit.workspace = true
@@ -52,6 +53,7 @@ yardlog-store.workspace = true
 tungstenite.workspace = true
 
 [target.'cfg(unix)'.dependencies]
+rustix.workspace = true
 socket2.workspace = true
 
 [target.'cfg(target_env = "musl")'.dependencies]

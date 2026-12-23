@@ -3,3 +3,5 @@
 
 pub mod disclosure;
 pub mod markdown;
+#[cfg(unix)]
+pub mod operations;

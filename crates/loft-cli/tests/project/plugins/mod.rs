@@ -1,11 +1,14 @@
-//! The plugins for Claude Code, Codex and Grok Build's two local clients: each committed package
-//! equals the composition `loft` writes for it, each marketplace, `ask-loft`, lists the plugin
-//! `loft` at its host's plugin root, and every manifest carries the version of `loft`; the Claude
-//! Code plugin also names the hooks module and the mod's type contract, and declares its settings,
-//! its mod names the version of `loft` and the yard protocol `loft` speaks, and it holds the
-//! `loft-spec` and `yard` skills; CI tests the mod under a pinned Claude Code and the Yard page in
-//! a DOM emulator.
+//! The plugins for Claude Code, Codex, Grok Build's two local clients and GitHub Copilot: each
+//! committed package equals the composition `loft` writes for it, each marketplace, `ask-loft`,
+//! lists the plugin `loft` at its host's plugin root, and every manifest carries the version of
+//! `loft`; the Claude Code plugin also names the hooks module and the mod's type contract, and
+//! declares its settings, its mod names the version of `loft` and the yard protocol `loft` speaks,
+//! and it holds the `loft-spec` and `yard` skills; CI tests the mod under a pinned Claude Code and
+//! the Yard page in a DOM emulator.
 
+#[cfg(unix)]
+mod copilot_launcher;
+mod github_copilot;
 mod grok_build;
 mod hooks;
 mod settings;
@@ -20,6 +23,7 @@ use serde_json::{Value, json};
 
 use crate::common::skill::disclosure::single_spaced;
 use crate::common::workflow::job;
+use crate::common::yard::github_copilot::PLUGIN as COPILOT_ROOT;
 use crate::common::{Scratch, isolate, schema, stderr, workspace};
 
 pub(crate) fn read(path: &str) -> Value {
@@ -31,7 +35,7 @@ pub(crate) const CLAUDE_ROOT: &str = "plugins/claude/loft";
 const CODEX_ROOT: &str = "plugins/codex/loft";
 
 /// Every package directory, in the order `loft skill package` writes them.
-pub(crate) const PACKAGES: [&str; 10] = [
+pub(crate) const PACKAGES: [&str; 12] = [
     "plugins/claude/loft/skills/loft-spec",
     "plugins/claude/loft/skills/yard",
     "plugins/claude/loft/skills/assembly",
@@ -42,6 +46,8 @@ pub(crate) const PACKAGES: [&str; 10] = [
     "plugins/grok-build/loft/skills/yard",
     "plugins/grok-build-tui/loft/skills/loft-spec",
     "plugins/grok-build-tui/loft/skills/yard",
+    "plugins/github-copilot/loft/skills/loft-spec",
+    "plugins/github-copilot/loft/skills/yard",
 ];
 
 #[test]
@@ -134,7 +140,11 @@ fn each_plugin_holds_loft_spec_and_its_adapter_s_yard_skill() {
     assert_eq!(skills(CLAUDE_ROOT), ["assembly", "loft-spec", "yard"]);
     // Codex offers a plugin no command of its own, so it also carries `yard-page`.
     assert_eq!(skills(CODEX_ROOT), ["loft-spec", "yard", "yard-page"]);
-    for root in ["plugins/grok-build/loft", "plugins/grok-build-tui/loft"] {
+    for root in [
+        "plugins/grok-build/loft",
+        "plugins/grok-build-tui/loft",
+        COPILOT_ROOT,
+    ] {
         assert_eq!(skills(root), ["loft-spec", "yard"], "{root}");
     }
 }
@@ -163,6 +173,7 @@ fn each_manifest_carries_the_version_of_loft() {
         "plugins/codex/loft/plugin.json",
         "plugins/grok-build/loft/.cursor-plugin/plugin.json",
         "plugins/grok-build-tui/loft/plugin.json",
+        "plugins/github-copilot/loft/plugin.json",
     ] {
         assert_eq!(
             read(manifest)["version"],
@@ -177,7 +188,7 @@ fn the_router_in_its_source_and_in_each_package_expects_the_major_version_of_lof
     let source = "crates/loft-cli/skill/loft-spec";
     let packages = PACKAGES.into_iter().filter(|at| at.ends_with("/loft-spec"));
     let routers: Vec<&str> = packages.chain([source]).collect();
-    assert_eq!(routers.len(), 5, "{routers:?}");
+    assert_eq!(routers.len(), 6, "{routers:?}");
     let major = env!("CARGO_PKG_VERSION_MAJOR");
     let expects =
         format!("Run `loft --version` before the first command and expect version {major}.");

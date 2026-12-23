@@ -11,11 +11,12 @@ mod links;
 use comrak::{Arena, Options};
 use serde_json::Value;
 
-/// The Markdown fields of a stage's or a block's body, each with the field its HTML is given in:
+/// The Markdown fields of a stage's or a block's body and of a run, each with the field its HTML is
+/// given in:
 /// a note's, an approval's and a plan's Markdown, a question's context, a stage's goal, a
-/// decision's consequence, a task's detail, a `loft` block's note, and an aim, a thing an intent or
-/// an answer names and its reason.
-const FIELDS: [(&str, &str); 9] = [
+/// decision's consequence, a task's detail, a `loft` block's note, an aim, a thing an intent or an
+/// answer names and its reason, and the summary of a check's run.
+const FIELDS: [(&str, &str); 10] = [
     ("markdown", "html"),
     ("context", "contextHtml"),
     ("goal", "goalHtml"),
@@ -25,6 +26,7 @@ const FIELDS: [(&str, &str); 9] = [
     ("aim", "aimHtml"),
     ("what", "whatHtml"),
     ("because", "becauseHtml"),
+    ("summary", "summaryHtml"),
 ];
 
 fn options(autolink: bool) -> Options<'static> {
@@ -65,8 +67,8 @@ pub fn to_inline_html(markdown: &str) -> Option<String> {
     (!inner.contains("</p>")).then(|| inner.to_owned())
 }
 
-/// Gives each Markdown field of every version of every block and stage in a read document its
-/// HTML beside it, and the name of each spec node its Assembly gives.
+/// Gives each Markdown field of every version of every block and stage in a read document, and of
+/// every run of a check, its HTML beside it, and the name of each spec node its Assembly gives.
 pub fn render_document(document: &mut Value) {
     if let Some(nodes) = document.pointer_mut("/yardLog/assembly/nodes") {
         render_names(nodes);
@@ -78,6 +80,9 @@ pub fn render_document(document: &mut Value) {
         render_record(stage);
         if let Some(blocks) = stage.get_mut("blocks").and_then(Value::as_array_mut) {
             blocks.iter_mut().for_each(render_record);
+        }
+        if let Some(runs) = stage.get_mut("runs").and_then(Value::as_array_mut) {
+            runs.iter_mut().for_each(render_fields);
         }
     }
 }
@@ -212,6 +217,22 @@ mod tests {
         let html = to_inline_html("A <b>bold</b> name").unwrap_or_default();
         assert!(!html.contains("<b>"), "{html}");
         assert!(html.contains("&lt;b&gt;bold&lt;/b&gt;"), "{html}");
+    }
+
+    #[test]
+    fn the_summary_of_a_run_is_given_as_html_beside_its_text() {
+        let mut document = serde_json::json!({"stages": [{"runs": [
+            {"check": "cargo test", "summary": "One test failed: `a_shelf_holds`."},
+            {"check": "cargo test"}
+        ]}]});
+        render_document(&mut document);
+        let runs = &document["stages"][0]["runs"];
+        assert_eq!(runs[0]["summary"], "One test failed: `a_shelf_holds`.");
+        assert_eq!(
+            runs[0]["summaryHtml"],
+            "<p>One test failed: <code>a_shelf_holds</code>.</p>\n"
+        );
+        assert!(runs[1].get("summaryHtml").is_none());
     }
 
     #[test]

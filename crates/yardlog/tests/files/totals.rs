@@ -10,6 +10,7 @@ use yardlog::session::others::Others;
 use yardlog::session::totals::before::Before;
 use yardlog::session::totals::{Request, Totals, TotalsFormat, Toward, Who};
 use yardlog::session::usage::Counts;
+use yardlog::{Agent, Delegate};
 
 #[test]
 fn every_totals_file_is_written_naming_the_current_totals_format() {
@@ -162,7 +163,7 @@ fn spent_before() -> Before {
 #[test]
 fn requests_made_before_the_first_kept_event_are_written_apart_and_add_to_no_other_count() {
     let mut totals = Totals::new("s1");
-    totals.add_before(&spent_before());
+    totals.set_apart(Some(&spent_before()), 0);
     let toward = Toward {
         stage: Some("build"),
         ..Toward::default()
@@ -220,8 +221,8 @@ fn requests_not_counted_are_written_as_their_number_and_add_nothing_to_the_four_
     let mut totals = Totals::new("s1");
     totals.apply(&request(&Who::Main, "opus", 7), Toward::default());
     let counted = totals.text();
-    totals.drop_requests(2);
-    totals.drop_requests(1);
+    totals.set_apart(None, 2);
+    totals.set_apart(None, 1);
     let text = totals.text();
     assert_eq!(text, format!("{counted}notCounted: 3\n"));
     let none = Totals::new("s1").text();
@@ -234,9 +235,9 @@ fn requests_not_counted_are_written_as_their_number_and_add_nothing_to_the_four_
 #[test]
 fn a_totals_file_reads_back_its_counts_before_and_its_requests_not_counted() {
     let mut totals = Totals::new("s1");
-    totals.add_before(&spent_before());
+    totals.set_apart(Some(&spent_before()), 0);
     totals.apply(&request(&Who::Main, "opus", 7), Toward::default());
-    totals.drop_requests(4);
+    totals.set_apart(None, 4);
     let text = totals.text();
     let rows = |before: &Before| before.json();
     let file = json!({
@@ -277,4 +278,27 @@ fn a_zero_cache_write_count_is_made_unavailable_and_every_other_count_kept() {
     let positive = Counts::read(&json!({"input":1,"cacheRead":0,"cacheWrite":3,"output":0}));
     assert_eq!(positive.without_zero_write(), positive);
     assert_eq!(unavailable.without_zero_write(), unavailable);
+}
+
+#[test]
+fn the_launch_of_a_t3_delegate_is_named_in_its_totals_file_and_read_back_from_it() {
+    let delegate = Delegate {
+        launcher: Some(Agent::main_in("codex", "s9")),
+        role: Some("review".to_owned()),
+    };
+    let mut totals = Totals::new("s1");
+    let toward = Toward {
+        delegate: Some(&delegate),
+        ..Toward::default()
+    };
+    totals.apply(&request(&Who::Main, "opus", 7), toward);
+    totals.apply(&request(&Who::Main, "opus", 7), Toward::default());
+    let text = totals.text();
+    let named =
+        "delegate:\n  launcher:\n    host: codex\n    session: \"s9\"\n  role: \"review\"\n";
+    assert!(text.contains(named), "{text}");
+    let file = json!({ "format": "yardtokens/3", "session": "s1", "delegate": delegate.json() });
+    assert!(Totals::read(&file).text().contains(named));
+    let plain = json!({ "format": "yardtokens/3", "session": "s1" });
+    assert_eq!(Totals::read(&plain), Totals::new("s1"));
 }

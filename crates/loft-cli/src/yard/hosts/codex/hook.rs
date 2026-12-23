@@ -7,18 +7,20 @@ use serde_json::Value;
 use super::commands::Caller;
 use super::state::State;
 use super::{HOST, Result};
-use crate::yard::hosts::translator::{Actor, Invalid, Provider, Scene};
+use crate::yard::hosts::translator::{Actor, CallIds, Invalid, Provider, Scene};
 
 /// Codex as a provider of the Yard translator, with every normalized event and every counter. A
 /// supported counter remains distinct from whether a usage source is currently available.
 pub static PROVIDER: Provider = Provider {
     host: HOST,
+    name: "Codex",
     session_variable: None,
     events: yardlog::session::adapter::EVENTS,
     usage: &yardlog::session::usage::COUNTERS,
     native_questions: false,
     native_plans: false,
     task_mirroring: true,
+    call_ids: CallIds::MayRecur,
 };
 
 /// Why a hook that names no event, session or directory is refused.

@@ -17,7 +17,8 @@ import { begin } from '../../../yard-page/answers/question-form.js';
 import { waitingModal } from '../../../yard-page/activity/waiting.js';
 import * as modal from '../../../yard-page/shell/modal.js';
 import { assemblyHead } from '../../../yard-page/assembly/head/head.js';
-import { NODES, T, atQa, delivered, drawing, returnFold, view } from './delivered.js';
+import { checksAtBuild } from '../../../yard-page/assembly/records.js';
+import { NODES, T, atQa, delivered, drawing, heard, returnFold, view } from './delivered.js';
 import { EXPLORE, MAIN, open } from '../fixtures.js';
 
 const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
@@ -73,7 +74,7 @@ test('an agreed intent reads as agreed, with when and who agreed it, and opens t
   const head = intent.querySelector('.document-head');
   assert.match(head.querySelector('.document-state').textContent, /^Agreed /);
   assert.equal(head.querySelector('.document-state time').getAttribute('datetime'), T('10:30'));
-  assert.equal(head.querySelector('.document-who').textContent, 'Ada Reader');
+  assert.equal(head.querySelector('.actor--person').textContent, 'Ada Reader');
   const body = intent.querySelector('.document-body');
   assert.deepEqual(
     [...body.children].map((part) => part.className),
@@ -91,7 +92,7 @@ test('each earlier version of the intent is offered after it, with its outcome, 
   const earlier = view(made).shown.querySelector('.document.intent details.earlier-versions');
   assert.equal(earlier.querySelector('summary').textContent, '1 earlier version of the intent');
   const [first] = earlier.querySelectorAll('li');
-  assert.match(first.textContent, /^Version 1, sent .*: Rejected by Ada Reader, .*: Say who shares it\.$/);
+  assert.match(first.textContent, /^Version 1, sent .*: Rejected by Ada Reader .*: Say who shares it\.$/);
   assert.equal(first.querySelector('.verdict time').getAttribute('datetime'), T('10:10'));
 });
 
@@ -144,7 +145,7 @@ test('a decided intent or spec diff shows a header line of its title, its state,
   for (const card of [intent, diff]) {
     assert.deepEqual([...card.children].map((part) => part.className), ['document-head', 'document-body']);
     const head = card.querySelector('.document-head');
-    assert.deepEqual([...head.children].map((part) => part.className), ['document-title', 'document-state', 'document-who', 'document-toggle']);
+    assert.deepEqual([...head.children].map((part) => part.className), ['document-title', 'document-state', 'actor actor--person', 'document-toggle']);
     assert.ok(card.querySelector('.document-whole').hasAttribute('inert'));
   }
   assert.match(intent.querySelector('.document-head').textContent, /^The intentAgreed .*Ada Reader/);
@@ -278,7 +279,7 @@ test('an approved spec diff names the state root and the commit that pin it', ()
 test('each earlier version of the spec diff is offered with its outcome, and one approved after the first shows the nodes it holds that the first did not', () => {
   const made = delivered();
   const diff = view(made).shown.querySelector('.document.spec-diff');
-  assert.match(diff.querySelector('details.earlier-versions li').textContent, /^Version 1, sent .*: Approved by Ada Reader, /);
+  assert.match(diff.querySelector('details.earlier-versions li').textContent, /^Version 1, sent .*: Approved by Ada Reader /);
   const grew = diff.querySelector('.spec-growth > li');
   assert.match(grew.textContent, /^Approved again at f00dfeed01, holding 1 node the first did not/);
   assert.equal(grew.querySelector('li .label-slot').textContent, 'AC', 'with the slot for its label');
@@ -300,7 +301,7 @@ test('a spec diff rejected and sent again as another block stays among the earli
   const earlier = view(made).shown.querySelector('.document.spec-diff details.earlier-versions');
   assert.equal(earlier.querySelector('summary').textContent, '2 earlier versions of the specification');
   const [last, first] = earlier.querySelectorAll('li');
-  assert.match(last.textContent, /^Version 2, sent .*: Rejected by Ada Reader, /);
+  assert.match(last.textContent, /^Version 2, sent .*: Rejected by Ada Reader /);
   assert.equal(last.querySelector('q').textContent, reason);
   assert.match(first.textContent, /^Version 1, sent .*: Approved by /);
 });
@@ -319,11 +320,46 @@ test('an earlier version the agent withdrew before the person decided it says so
   assert.match(words(), /: not decided$/);
 });
 
+test('a person who acted is the same badge on a gate, in a document, on a decision, on a cycle and on the plan, and plain words in a tip', () => {
+  const made = delivered();
+  made.assembly.gates = [{ id: 'intent-agreed', station: 'order', state: 'passed', passed: { act: made.blocks.intent.outcome.act } }];
+  const [specify, build] = [view(made, 'specify', 'c2').shown, view(made, 'build', 'c5').shown];
+  const places = [
+    specify.querySelector('.gate-who .actor'),
+    specify.querySelector('.document-head > .actor'),
+    specify.querySelector('.settled-by .actor'),
+    specify.querySelector('.cycle-event > .actor'),
+    build.querySelector('.plan-item .actor'),
+  ];
+  for (const badge of places) assert.equal(badge?.outerHTML, places[0].outerHTML);
+  assert.ok(places[0].matches('.actor--person'));
+  const tips = [...specify.querySelectorAll('.head-tip')];
+  assert.ok(tips.some((tip) => /^Started by \S/.test(tip.textContent)));
+  assert.ok(tips.every((tip) => !tip.querySelector('.actor')));
+});
+
+test('how a cycle started and ended is told by icons, each giving its words while pointed at and to a reader', () => {
+  const made = delivered();
+  /** @param {string} station @param {string} cycle */
+  const marks = (station, cycle) =>
+    [...view(made, station, cycle).shown.querySelectorAll('.cycle-facts > .cycle-event')].map((event) => [...event.querySelectorAll('.cycle-mark')].map((mark) => {
+      assert.equal(mark.querySelector('.sr-only').textContent.trim(), mark.title);
+      return [mark.querySelector('.icon').getAttribute('class').split('--')[1], mark.title];
+    }));
+  const [from, to] = [[['returned', 'Sent back from'], ['start', 'Started']], [['returned', 'Sent back to'], ['shipped', 'Ended']]];
+  assert.deepEqual(marks('specify', 'c2'), [[['gate', 'Passed the gate'], ['shipped', 'Ended']]]);
+  assert.deepEqual(marks('build', 'c3'), [to]);
+  assert.deepEqual(marks('build', 'c7')[0], from);
+  assert.deepEqual(marks('build', 'c5').at(-1), [['next', 'Went on to'], ['shipped', 'Ended']]);
+  assert.equal(view(made, 'build', 'c5').shown.querySelector('.cycle-facts > .cycle-event:last-child > strong').textContent, 'QA');
+});
+
 test('a cycle that ended by a gate names the gate, who passed it and when', () => {
   const made = delivered();
   const head = view(made, 'specify', 'c2').shown.querySelector('.cycle-head');
-  assert.match(head.querySelector('.cycle-facts').textContent, /Ended as spec-approved passed by Ada Reader, /);
-  assert.equal(head.querySelector('.cycle-facts .gate-id').textContent, 'spec-approved');
+  const facts = head.querySelector('.cycle-facts');
+  assert.match(heard(facts), /^Passed the gate spec approved by Ada Reader, Ended /);
+  assert.equal(facts.querySelector('strong').textContent, 'spec approved');
   assert.equal(head.querySelector('.cycle-facts time').getAttribute('datetime'), T('11:00'));
 });
 
@@ -406,7 +442,7 @@ test("picking the tokens in the Assembly's head opens its costs at no cycle", ()
 test('a cycle that ended by a return names the station it went to, who sent it back and why', () => {
   const made = delivered();
   const facts = view(made, 'build', 'c3').shown.querySelector('.cycle-facts');
-  assert.match(facts.textContent, /Sent back to Specify by Ada Reader, .*: The spec misses the import\.\.$/);
+  assert.match(heard(facts), /^Sent back to Specify by Ada Reader, Ended .* ?The spec misses the import\.$/);
   assert.equal(facts.querySelector('strong').textContent, 'Specify');
 });
 
@@ -416,7 +452,7 @@ test("a cycle that a return started names the station it was sent back from and 
   kept.begin(made.log);
   const shown = view(made, 'build', 'c7').shown;
   root().replaceChildren(shown);
-  assert.match(shown.querySelector('.cycle-facts').textContent, /^Sent back from QA by Ada Reader, /);
+  assert.match(heard(shown.querySelector('.cycle-facts')), /^Sent back from QA by Ada Reader, Started /);
   const fold = returnFold(shown);
   assert.equal(fold?.open, true);
   assert.equal(fold.querySelector(':scope > summary').textContent, 'Prompt for the stage');
@@ -428,17 +464,18 @@ test("a cycle that a return started names the station it was sent back from and 
   assert.equal(returnFold(view(made, 'specify', 'c4').shown)?.querySelector('.return-reason').textContent, 'The spec misses the import.');
   const opened = view(made, 'specify', 'c2').shown;
   assert.equal(returnFold(opened), null, 'a cycle its gate started shows no return');
-  assert.match(opened.querySelector('.cycle-facts').textContent, /^Ended as /);
+  assert.match(heard(opened.querySelector('.cycle-facts')), /^Passed the gate /);
 });
 
 test('each pause of a cycle shows who or what paused it, when and why, and when it resumed, in which session, on which host and model', () => {
   const made = delivered();
   const pause = view(made, 'build', 'c5').shown.querySelector('.cycle-pauses li');
-  assert.match(pause.textContent, /^Paused by Ada Reader, .*: Lunch\.; resumed .* in session s2resume, Claude Code, claude-opus-5-5$/);
+  assert.match(heard(pause), /^Paused by Ada Reader, .*Lunch\. ?Resumed .* ?in session s2resume, Claude Code, claude-opus-5-5$/);
+  assert.deepEqual([...pause.querySelectorAll('.icon')].map((mark) => mark.getAttribute('class').split('--')[1]), ['pause', 'person', 'start']);
   assert.deepEqual([...pause.querySelectorAll('time')].map((time) => time.getAttribute('datetime')), [T('12:10'), T('12:15')]);
   made.assembly.pauses[0].cause = 'interruption';
   delete made.assembly.pauses[0].resumed;
-  assert.match(view(made, 'build', 'c5').shown.querySelector('.cycle-pauses li').textContent, /^Paused by an interruption, .*; not resumed yet$/);
+  assert.match(heard(view(made, 'build', 'c5').shown.querySelector('.cycle-pauses li')), /^Paused by an interruption, .* ?not resumed yet$/);
 });
 
 test('each commit of a cycle shows its hash, subject, author, time and the lines it added and removed', () => {
@@ -449,7 +486,8 @@ test('each commit of a cycle shows its hash, subject, author, time and the lines
   assert.equal(commit.querySelector('code').textContent, '5555555555');
   assert.equal(commit.querySelector('code').getAttribute('title'), '5555555555eeeeee');
   assert.equal(commit.querySelector('.subject').textContent, 'Store the shelf');
-  assert.match(commit.textContent, / by Ada Reader, /);
+  assert.match(commit.textContent, / by Ada Reader /);
+  assert.equal(commit.querySelector('.actor--person > .who').textContent, 'Ada Reader');
   assert.equal(commit.querySelector('time').getAttribute('datetime'), T('12:20'));
   assert.equal(commit.querySelector('ins').textContent, '+52');
   assert.equal(commit.querySelector('del').textContent, '−3');
@@ -614,7 +652,7 @@ test('an answered question is the decision it became, after its title who decide
   const { prompt } = made.blocks.storage.version.body;
   assert.equal(line.querySelector('.who').textContent, 'Ada Reader');
   assert.equal(line.querySelector('.byline').title, 'Decided by Ada Reader');
-  assert.ok(line.querySelector('.byline > .icon--person'));
+  assert.ok(line.querySelector('.byline .actor--person > .icon--person'));
   assert.equal(line.lastElementChild.getAttribute('datetime'), T('10:40'));
   assert.match(line.lastElementChild.title, /^Answered by Ada Reader (on the page|in the terminal)$/, 'the channel is given on hover');
   const fold = card.querySelector(':scope > .fold');
@@ -788,7 +826,7 @@ test('a decision that settles no question is drawn as one that does, who decided
   assert.deepEqual([...card().children].map((part) => part.classList[0]), ['decision-line']);
   assert.ok(card().classList.contains('is-settled'));
   const by = card().querySelector('.title-row > .settled-by > .byline');
-  assert.ok(by.querySelector(':scope > .icon--agent'));
+  assert.ok(by.querySelector('.actor--subagent > .subagent-mark'));
   assert.equal(by.querySelector('.who').textContent, 'Plan');
   assert.equal(by.title, 'Decided by the Plan subagent in Claude Code on claude-opus-5-5');
   assert.equal(by.querySelector('.sr-only').textContent, by.title, 'and to a reader');
@@ -796,9 +834,10 @@ test('a decision that settles no question is drawn as one that does, who decided
   assert.equal(time.getAttribute('datetime'), format.version.act.at);
   assert.match(time.title, /^Version 1, written by /);
   format.version.body.takenBy = { host: 'claude-code', model: 'claude-opus-5-5' };
+  assert.ok(card().querySelector('.byline .actor--agent > .icon--agent'));
   assert.deepEqual([card().querySelector('.who').textContent, card().querySelector('.byline').title], ['agent', 'Decided by the main agent in Claude Code on claude-opus-5-5']);
   format.version.body.takenBy = { name: 'Grace Writer' };
-  assert.ok(card().querySelector('.byline > .icon--person'), 'a person, where one took it');
+  assert.ok(card().querySelector('.byline .actor--person > .icon--person'), 'a person, where one took it');
   format.versions = [format.version, { ...format.version, key: 'v-again', number: 2 }];
   format.version = format.versions[1];
   assert.equal(card().querySelector(':scope > .versions > summary').textContent, '1 earlier version');
@@ -811,7 +850,7 @@ test('each version of a block sent for approval shows who approved or rejected i
   delete made.blocks.intent.version.body.gate;
   const card = view(made, 'order', 'c1').shown.querySelector(`article[data-key="${made.blocks.intent.key}"]`);
   const verdict = card.querySelector('.versions .version-verdict');
-  assert.match(verdict.textContent, /^Rejected by Ada Reader, .*: Say who shares it\.$/);
+  assert.match(verdict.textContent, /^Rejected by Ada Reader .*: Say who shares it\.$/);
   assert.equal(verdict.querySelector('time').getAttribute('datetime'), T('10:10'));
 });
 
@@ -842,12 +881,50 @@ test('each task shows its state, the agent that worked on it, the spec nodes it 
     [false, 'Sync shelves'],
   ]);
   assert.equal(rows[0].querySelector('.row-meta').textContent, '15 min', 'how long it was worked on');
-  assert.equal(rows[0].querySelector('.task-agent').textContent, 'main agent');
-  assert.equal(rows[0].querySelector('.task-agent').title, 'claude-code / s1 / main', 'its whole identity on hover');
+  assert.equal(rows[0].querySelector('.task-agent .who').textContent, 'main agent');
+  assert.equal(rows[0].querySelector('.task-agent').title, 'Agent: claude-code / s1 / main', 'its whole identity on hover');
   assert.deepEqual([...rows[0].querySelectorAll('.task-nodes > li > .node-link')].map((node) => node.textContent.trim()), ['F-9 Keep a shelf', 'ACCriterion, no label yet An import keeps empty shelves.']);
-  assert.equal(rows[0].querySelector('.task-commit').textContent, 'commit 1111111111');
-  assert.equal(rows[0].querySelector('.task-tokens').textContent, '1.2k input, 5.0k cache read, 400 cache write, 600 output');
+  assert.equal(rows[0].querySelector('.task-commit code').textContent, '1111111111');
+  assert.match(rows[0].querySelector('.task-commit').title, /^Commit: 1111111111/);
+  assert.match(rows[0].querySelector('.task-tokens').textContent, /^Tokens 7\.2k/);
   assert.ok(!view(made, 'build', 'c5').shown.querySelector('.station-column article[data-kind="task"]'), 'each task is drawn once, in the list');
+});
+
+test('an opened task gives what it does, the nodes it serves, its facts and its steps each as a part of its own', () => {
+  const made = delivered();
+  const body = taskRows(made)[0].querySelector('.task-body');
+  assert.deepEqual([...body.children].map((part) => part.classList[0]), ['task-about', 'task-facts']);
+  const serves = body.querySelector('.task-about > .task-serves');
+  assert.equal(serves.previousElementSibling, body.querySelector('.task-detail'));
+  assert.deepEqual([...serves.querySelectorAll('.strip-head > span')].map((part) => part.textContent), ['Serves', '2 nodes']);
+  made.log.taskSteps = [{ task: made.blocks.store.key, tokens: { input: 1 }, total: 1, seconds: 60, requests: 1, work: [], steps: [{ kind: 'study', host: 'claude-code', session: 's1', started: T('12:05'), ended: T('12:06'), tools: [], programs: [], tokens: { input: 1 }, total: 1, seconds: 60, requests: 1 }] }];
+  const last = taskRows(made)[0].querySelector('.task-body').lastElementChild;
+  assert.ok(last.matches('.task-took'));
+  assert.equal(last.querySelector('.strip-label').textContent, 'Steps');
+  assert.ok(last.querySelector('.task-steps'));
+  assert.match(css, /\.task-body \{ grid-template-columns: minmax\(0, 1fr\) 176px;/);
+  assert.match(css, /\.task-took \{ grid-column: 1 \/ -1;/);
+  assert.match(css, /@media \(max-width: 860px\) \{\n  \.task-body \{ grid-template-columns: minmax\(0, 1fr\);[^}]*\}\n  \.task-facts \{ order: -1;/);
+});
+
+test('each fact of a task stands on a line of its own after an icon, and gives its name while pointed at and to a reader', () => {
+  const made = delivered();
+  const facts = [...taskRows(made)[0].querySelectorAll('.task-facts > li')];
+  assert.deepEqual(facts.map((fact) => [fact.querySelector('.icon').getAttribute('class').split('--')[1], fact.querySelector('.sr-only').textContent.trim()]), [
+    ['agent', 'Agent'], ['start', 'Started'], ['shipped', 'Ended'], ['commit', 'Commit'], ['tokens', 'Tokens'],
+  ]);
+  for (const fact of facts) assert.ok(fact.title.startsWith(fact.querySelector('.sr-only').textContent.trim()), fact.title);
+  const { executions } = made.blocks.store;
+  assert.deepEqual(facts.slice(1, 3).map((fact) => fact.querySelector('time').getAttribute('datetime')), [executions[0].started, executions.at(-1).ended]);
+  const active = [...taskRows(made)[1].querySelectorAll('.task-facts > li')].map((fact) => fact.classList[1]);
+  assert.ok(!active.includes('task-ended') && !active.includes('task-commit'), 'nothing of an end not reached');
+});
+
+test('the tokens of a task are one number, and give each of the four counts while pointed at and to a reader', () => {
+  const tokens = taskRows(delivered())[0].querySelector('.task-tokens');
+  const words = '1.2k input, 5.0k cache read, 400 cache write, 600 output';
+  assert.equal(tokens.title, `Tokens: ${words}`);
+  assert.equal(tokens.textContent, `Tokens 7.2k: ${words}`);
 });
 
 test('a task is folded to its title unless it is active', () => {
@@ -864,28 +941,29 @@ test('the agent that worked on a task is its assignee, or where it has none the 
   const made = delivered();
   const { importing } = made.blocks;
   const agent = () => taskRows(made)[1].querySelector('.task-agent');
+  const name = () => agent().querySelector('.who').textContent;
   importing.version.body.state = 'done';
   importing.executions = [{ started: T('12:10'), ended: T('12:12'), by: MAIN }, { started: T('12:21'), ended: T('12:25'), by: EXPLORE }];
-  assert.equal(agent().textContent, 'Explore a1', 'the last that made it active, though the main agent wrote its last version');
-  assert.equal(agent().title, 'claude-code / s1 / a1 (Explore)');
+  assert.equal(name(), 'Explore a1', 'the last that made it active, though the main agent wrote its last version');
+  assert.equal(agent().title, 'Agent: claude-code / s1 / a1 (Explore)');
   importing.version.body.assignee = MAIN;
-  assert.equal(agent().textContent, 'main agent');
+  assert.equal(name(), 'main agent');
   delete importing.version.body.assignee;
   importing.executions = [];
-  assert.equal(agent().textContent, 'main agent', 'a task done that was never active is the work of the agent that says so');
+  assert.equal(name(), 'main agent', 'a task done that was never active is the work of the agent that says so');
 });
 
 test('a task with no assignee that no agent has started says that no agent works on it yet', () => {
   const made = delivered();
   made.blocks.importing.executions = [];
   const agent = taskRows(made)[1].querySelector('.task-agent');
-  assert.equal(agent.textContent, 'no agent yet');
-  assert.ok(!agent.title);
+  assert.equal(agent.textContent, 'Agent no agent yet');
+  assert.equal(agent.title, 'Agent');
 });
 
 test('a task that ended with no counted request says that no tokens were counted, and one that has not that none were counted yet', () => {
   const made = delivered();
-  const tokens = () => taskRows(made)[1].querySelector('.task-tokens').textContent;
+  const tokens = () => taskRows(made)[1].querySelector('.task-tokens').textContent.replace('Tokens ', '');
   for (const [state, words] of [['open', 'no tokens counted yet'], ['active', 'no tokens counted yet'], ['done', 'no tokens counted'], ['dropped', 'no tokens counted']]) {
     made.blocks.importing.version.body.state = state;
     assert.equal(tokens(), words, state);
@@ -1063,66 +1141,126 @@ test('a cycle of Build that ended with the plan it started from shows that plan 
   assert.deepEqual(planRowsIn(made, 'c7'), [['The plan', 'Build the shelf', 'Approved', T('12:00')]]);
 });
 
+/** The row of the only check of `station`, drawn in `cycle`. */
+const checkAt = (made, station, cycle) => view(made, station, cycle).shown.querySelector(`.${station}-checks li.check`);
+
+/** The words each icon of `part` gives while the person points at it. */
+const told = (part) => [...part.querySelectorAll('.told-icon')].map((mark) => {
+  assert.equal(mark.querySelector('.sr-only').textContent.trim(), mark.title, 'and to a reader');
+  return mark.title;
+});
+
 test("where Build has had more than one cycle, its record lists only the runs of its checks that started in the cycle shown, and a run started while Build was not under way stands in Build's next cycle, or in its last where none followed", () => {
   const made = delivered();
-  const ran = (key, hhmm) => ({ key, check: 'cargo nextest run', started: { at: T(hhmm), revision: 46, by: MAIN }, state: 'passed', ended: T(hhmm), exit: 0, seconds: 60, summary: 'Every test passes.' });
   const [clippy] = made.stages.build.runs;
-  made.stages.build.runs.push(ran('run-in-c7', '13:15'), ran('run-at-qa', '12:50'), ran('run-after', '13:45'));
-  const runsIn = (cycle) => [...view(made, 'build', cycle).shown.querySelectorAll('.build-runs li.run')].map((run) => run.dataset.key);
-  assert.deepEqual(runsIn('c5'), [clippy.key]);
-  assert.deepEqual(runsIn('c7'), ['run-after', 'run-in-c7', 'run-at-qa'], 'its own, one run at QA between cycles, and one after the last');
-  assert.ok(!view(made, 'build', 'c3').shown.querySelector('.build-runs'), 'none ran in c3');
+  const ran = (key, hhmm, revision) => ({ ...clippy, key, summary: `Run ${key}.`, started: { ...clippy.started, at: T(hhmm), revision } });
+  made.stages.build.runs.push(ran('run-at-qa', '12:50', 44), ran('run-in-c7', '13:15', 45), ran('run-after', '13:45', 48));
+  const runsIn = (cycle) => {
+    const check = checkAt(made, 'build', cycle);
+    return [check.querySelector('.check-body > .run-summary')?.textContent ?? check.querySelector(':scope > .check-icon').title, ...[...check.querySelectorAll('li.run')].map((run) => run.dataset.key)];
+  };
+  assert.deepEqual(runsIn('c5'), ['Clean.'], 'its own run alone');
+  assert.deepEqual(runsIn('c7'), ['Run run-after.', 'run-in-c7', 'run-at-qa'], 'its own, one at QA between cycles, and one after the last, the latest standing for the check');
+  assert.deepEqual(runsIn('c3'), ['Not yet run'], 'none ran in c3');
 });
 
-test('each run of a check shows its command, whether it passed, failed or was interrupted, its exit code, how long it ran and its summary', () => {
+test('a check of Build and one of QA take one form: its command after an icon of how it stands, and its latest run', () => {
   const made = delivered();
-  const run = view(made, 'build', 'c5').shown.querySelector('.build-runs li.run');
-  assert.equal(run.querySelector('.run-state').textContent, 'Passed');
-  assert.equal(run.querySelector('.run-check').textContent, 'cargo clippy');
-  assert.equal(run.querySelector('.run-exit').textContent, ' exit 0');
-  assert.equal(run.querySelector('.run-length').textContent, ', 1 min');
-  assert.equal(run.querySelector('.run-summary').textContent, 'Clean.');
-  const failed = view(made, 'qa', 'c8').shown.querySelector('.qa-checks .earlier-runs li.run');
-  assert.match(failed.textContent, /^Failed cargo nextest run exit 101, 5 min, started /);
-  assert.equal(failed.querySelector('.run-summary').textContent, 'Two tests fail.');
+  for (const [station, cycle, command, took, summary] of [['build', 'c5', 'cargo clippy', '1 min', 'Clean.'], ['qa', 'c8', 'cargo nextest run', '4 min', 'Every test passes.']]) {
+    const check = checkAt(made, station, cycle);
+    assert.deepEqual([...check.children].map((part) => part.classList.contains('check-icon') || part.className), [true, 'check-body']);
+    assert.ok(check.querySelector(':scope > .check-icon > .icon--check'), station);
+    assert.equal(check.querySelector('.check-name').textContent, command);
+    assert.deepEqual(told(check).slice(0, 3), ['Passed', 'Started', 'Ran for']);
+    assert.equal(check.querySelector('.check-line .run-took').textContent, took);
+    assert.ok(check.querySelector('.check-line time').getAttribute('datetime'));
+    assert.equal(check.querySelector('.check-body > .run-summary').textContent, summary);
+    const head = check.closest('.checks-part').querySelector('.strip-head');
+    assert.deepEqual([...head.children].map((part) => part.textContent), ['Checks', '1 of 1 passed']);
+  }
 });
 
-test("QA's proof counts the criteria with a passing test of those the spec diff adds and changes, and lists each with its tests", () => {
+test('each way a check stands has an icon of its own', () => {
   const made = delivered();
-  const proof = view(made, 'qa', 'c8').shown.querySelector('.qa-proof');
-  assert.equal(proof.querySelector('h3').textContent, 'Proof: 1 of 2 criteria have a passing test');
-  const [passes, fails] = proof.querySelectorAll('.proof-criteria > li');
-  assert.equal(passes.querySelector('.proof-mark').textContent, 'Passes');
-  assert.equal(passes.querySelector('.proof-tests code').textContent, 'an_import_keeps_empty_shelves in crates/shelf/tests/import.rs');
-  assert.equal(fails.querySelector('.proof-mark').textContent, 'Not yet');
-  assert.equal(fails.querySelector('.proof-none').textContent, 'Unverified: Checked by hand.');
+  const [run] = made.stages.build.runs;
+  const stands = ['passed', 'failed', 'interrupted', 'running'].map((state) => {
+    run.state = state;
+    const mark = checkAt(made, 'build', 'c5').querySelector(':scope > .check-icon');
+    return [mark.title, mark.querySelector('.icon').getAttribute('class').split('--')[1]];
+  });
+  assert.deepEqual(stands, [['Passed', 'check'], ['Failed', 'cross'], ['Interrupted', 'pause'], ['Running', 'working']]);
 });
 
-test('the checks show each check declared at QA with its last run and its earlier runs beneath it', () => {
+test('the exit code of a run is given only where it failed', () => {
   const made = delivered();
-  const check = view(made, 'qa', 'c8').shown.querySelector('.qa-checks li.check');
-  assert.equal(check.querySelector('code').textContent, 'cargo nextest run');
-  assert.equal(check.querySelector('.check-state').textContent, 'passed');
-  assert.match(check.querySelector(':scope > .runs li').textContent, /^Passed cargo nextest run exit 0/);
-  assert.equal(check.querySelector('.earlier-runs summary').textContent, '1 earlier');
+  const [run] = made.stages.build.runs;
+  const exit = () => checkAt(made, 'build', 'c5').querySelector('.check-line .run-exit')?.textContent;
+  assert.equal(exit(), undefined);
+  Object.assign(run, { state: 'failed', exit: 101 });
+  assert.equal(exit(), 'exit 101');
+});
+
+test('the summary of a run is drawn from the HTML loft gives of its Markdown', () => {
+  const made = delivered();
+  made.stages.build.runs[0].summaryHtml = '<p>Clean on <code>5555555</code>.</p>';
+  assert.equal(checkAt(made, 'build', 'c5').querySelector('.run-summary code').textContent, '5555555');
+});
+
+test('a check declared at Build that has not run there shows as not yet run', () => {
+  const made = delivered();
+  made.stages.build.version.body.checks = ['cargo clippy', 'cargo doc'];
+  const part = view(made, 'build', 'c5').shown.querySelector('.build-checks');
+  const rows = [...part.querySelectorAll('li.check')].map((row) => [row.querySelector('.check-name').textContent, row.querySelector('.check-icon').title]);
+  assert.deepEqual(rows, [['cargo clippy', 'Passed'], ['cargo doc', 'Not yet run']]);
+  assert.equal(part.querySelector('.strip-count').textContent, '1 of 2 passed');
+});
+
+test("a check's earlier runs are folded, the latest first, beneath their number and how many ended in each way", () => {
+  const made = delivered();
+  const [first] = made.stages.build.runs;
+  const before = (key, at, state, exit) => ({ ...first, key, state, exit, summary: `Run ${key}.`, started: { ...first.started, at: T(at) } });
+  made.stages.build.runs = [before('r1', '12:01', 'failed', 1), before('r2', '12:02', 'passed', 0), before('r3', '12:03', 'passed', 0), first];
+  const fold = checkAt(made, 'build', 'c5').querySelector('.check-body > details.earlier-runs');
+  assert.equal(fold.open, false);
+  assert.equal(fold.querySelector('.earlier-count').textContent, '3 earlier');
+  assert.deepEqual([...fold.querySelectorAll('.run-count')].map((counted) => counted.textContent), ['Passed 2', 'Failed 1']);
+  const runs = [...fold.querySelectorAll('li.run')];
+  assert.deepEqual(runs.map((run) => run.dataset.key), ['r3', 'r2', 'r1']);
+  assert.deepEqual(told(runs[2]), ['Failed', 'Started', 'Ran for']);
+  assert.equal(runs[2].querySelector('.run-exit').textContent, 'exit 1');
+  assert.equal(runs[2].querySelector('.run-summary').textContent, 'Run r1.');
+  assert.ok(!fold.querySelector('.check-name'), 'the command is not repeated');
+});
+
+test("a station's record leaves out the goals of its stages", () => {
+  const made = delivered();
+  for (const stage of made.log.stages) stage.version.body.goal = 'The shelf holds.';
+  for (const [station, cycle] of [['order', 'c1'], ['specify', 'c2'], ['build', 'c5'], ['qa', 'c8']]) {
+    assert.doesNotMatch(view(made, station, cycle).shown.textContent, /The shelf holds\./, station);
+  }
+});
+
+test('the checks show each check declared at QA with its last run and its earlier runs beneath it, before the proof', () => {
+  const made = delivered();
+  assert.ok(view(made, 'qa', 'c8').shown.querySelector('.qa-record').firstElementChild.matches('.qa-checks'));
+  const check = checkAt(made, 'qa', 'c8');
+  assert.equal(check.querySelector('.earlier-count').textContent, '1 earlier');
   made.stages.check.runs = [];
   made.assembly.qa.checks = [{ check: 'cargo nextest run', passed: false }];
-  const unrun = view(made, 'qa', 'c8').shown.querySelector('.qa-checks li.check');
-  assert.equal(unrun.querySelector('.check-state').textContent, 'not yet run');
-  assert.ok(!unrun.querySelector('.runs'), 'a check that never ran shows no run');
+  const unrun = checkAt(made, 'qa', 'c8');
+  assert.equal(unrun.querySelector('.check-icon').title, 'Not yet run');
+  assert.ok(!unrun.querySelector('.row-meta, .run-summary, .runs'), 'a check that never ran shows no run');
 });
 
 test("a check that last ran in an earlier cycle of QA shows as not yet run, with each of its runs among the earlier ones", () => {
   const made = delivered();
   // The read names no run of QA's last cycle, though the check passed before it.
   made.assembly.qa.checks = [{ check: 'cargo nextest run', passed: false }];
-  const check = view(made, 'qa', 'c8').shown.querySelector('.qa-checks li.check');
-  assert.equal(check.querySelector('.check-state').textContent, 'not yet run');
-  assert.ok(check.classList.contains('state--not-yet-run'));
-  assert.ok(!check.querySelector(':scope > .runs'), 'no run stands as its last one');
-  assert.equal(check.querySelector('.earlier-runs summary').textContent, '2 earlier');
-  const states = [...check.querySelectorAll('.earlier-runs li.run .run-state')].map((run) => run.textContent);
-  assert.deepEqual(states, ['Passed', 'Failed']);
+  const check = checkAt(made, 'qa', 'c8');
+  assert.equal(check.querySelector(':scope > .check-icon').title, 'Not yet run');
+  assert.ok(!check.querySelector('.check-line > .row-meta'), 'no run stands as its last one');
+  assert.equal(check.querySelector('.earlier-count').textContent, '2 earlier');
+  assert.deepEqual([...check.querySelectorAll('li.run > .check-icon')].map((mark) => mark.title), ['Passed', 'Failed']);
 });
 
 test("the findings show QA's last findings view, and the issues the number closed of those raised", () => {
@@ -1150,6 +1288,13 @@ test('each issue shows what it stands on, the station the person sent it to, and
   const together = [...view(made, 'qa', 'c8').shown.querySelectorAll('.qa-issues li.issue')];
   const sent = together.map((issue) => issue.querySelector('.issue-facts').textContent.split('; ')[1]);
   assert.deepEqual(sent, ['sent to Build', 'sent to Specify']);
+});
+
+test("an issue answered while the first station was titled Order shows that it was sent to Intent", () => {
+  const made = delivered();
+  made.blocks.review.answer = { ...made.blocks.review.answer, labels: ['Order'] };
+  const [, review] = view(made, 'qa', 'c8').shown.querySelectorAll('.qa-issues li.issue');
+  assert.match(review.querySelector('.issue-facts').textContent, /; sent to Intent; /);
 });
 
 test('the ship request shows what approving it does, with the control to approve or reject it', () => {
@@ -1216,4 +1361,35 @@ test("a dropped Assembly's Ship record shows whether its pull request was closed
   assert.equal(dropped([pull], true), 'Dropped, and its pull request was closed.');
   assert.equal(dropped([{ ...pull, state: 'open' }], false), 'Dropped, and its pull request is still open.');
   assert.equal(dropped([], false), 'Dropped with no pull request.');
+});
+
+test('a cycle that ended by the next station or the drop names who ended it, and one that ended with the merge names nobody', () => {
+  for (const [how, words, by] of [['stage', 'Went on to QA', 'Bea Binder'], ['dropped', 'Ended with the drop', 'Bea Binder'], ['merged', 'Ended with the merge', undefined]]) {
+    const made = delivered();
+    const cycle = made.assembly.cycles.find(({ key }) => key === 'c5');
+    cycle.end = { how, act: { at: T('15:00'), by: { name: 'Bea Binder' } } };
+    const event = [...view(made, 'build', 'c5').shown.querySelectorAll('.cycle-event')].find((each) => heard(each).startsWith(words));
+    assert.ok(event, words);
+    assert.equal(event.querySelector('.actor .who')?.textContent, by, words);
+  }
+});
+
+/** A log whose Build declares the checks `declared` and ran each of `runs`: its key, its check, how it stands, the revision it started at and, where it is not 12:30, when. */
+const ranAtBuild = (declared, runs) => ({
+  stages: [{
+    version: { body: { station: 'build', checks: declared } },
+    runs: runs.map(([key, check, state, revision, at = '12:30']) => ({ key, check, state, started: { at: T(at), revision } })),
+  }],
+});
+
+test('a check that ran at Build and is declared there no more has no row and is not counted', () => {
+  const log = ranAtBuild(['clippy'], [['r1', 'old', 'failed', 5], ['r2', 'clippy', 'passed', 6]]);
+  assert.deepEqual(checksAtBuild(log).map(({ check, state }) => [check, state]), [['clippy', 'passed']]);
+});
+
+test('the latest run of a check is the one recorded last, whatever the clock said', () => {
+  for (const at of ['12:29', '12:30', '12:31']) {
+    const [check] = checksAtBuild(ranAtBuild(['clippy'], [['r1', 'clippy', 'passed', 5, at], ['r2', 'clippy', 'failed', 6]]));
+    assert.deepEqual([check.last.key, check.earlier.map(({ key }) => key)], ['r2', ['r1']], at);
+  }
 });

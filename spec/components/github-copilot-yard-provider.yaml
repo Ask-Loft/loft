@@ -1,0 +1,9 @@
+key: 01a29e97-3378-70c6-847f-a736d790893b
+slug: github-copilot-yard-provider
+name: "GitHub Copilot Yard provider"
+body: "The part of loft that decodes Copilot command hooks into typed observations and encodes the Yard translator's replies."
+scopedTo:
+  - 01a16469-55a3-716f-a42c-3a3548428b77
+constraints:
+  - key: 01a29e97-3378-70c6-847f-a73710118f8f
+    name: "The GitHub Copilot Yard provider shall delegate repository detection, session policy and access to Yard Log through the Yard translator."

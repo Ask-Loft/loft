@@ -8,6 +8,7 @@ import { h } from '../dom.js';
 import { newMark, noteFold } from '../activity/blocks.js';
 import { icon } from '../drawing/icons.js';
 import { count, hostName, length, ms, when } from '../format.js';
+import { launchedWords } from '../delegates.js';
 import { stationTitles } from './assembly.js';
 import { nodesOf } from './records.js';
 
@@ -73,7 +74,8 @@ function blockMarks(block, marks) {
  * @param {any} run
  */
 function runRow(run) {
-  const told = `Subagent ${run.agent} in ${hostName(run.host)}, started ${when(run.started)}`;
+  const launched = run.launcher ? `, ${launchedWords(run.launcher)}` : '';
+  const told = `Subagent ${run.agent} in ${hostName(run.host)}${launched}, started ${when(run.started)}`;
   const runs = run.stopped ? 'No end recorded' : 'Runs still';
   return h(
     'li',

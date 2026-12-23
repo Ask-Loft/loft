@@ -54,6 +54,14 @@ pub fn entries(store: &YardStore, kind: SessionFile) -> Vec<(String, Value)> {
                 let descriptor = yardlog::session::adapter::Descriptor::read(adapter).ok()?;
                 value["adapter"] = descriptor.json();
             }
+            // A launch that does not read is left out, as of a session that is no delegate's.
+            if let Some(launch) = value
+                .as_object_mut()
+                .and_then(|file| file.remove("delegate"))
+                && let Some(delegate) = yardlog::Delegate::read(&launch)
+            {
+                value["delegate"] = delegate.json();
+            }
             Some((key, value))
         })
         .collect()

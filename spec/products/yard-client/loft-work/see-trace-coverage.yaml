@@ -70,6 +70,8 @@ requirements:
         name: "A statement in an EARS form is recorded by its form and its slots, as well as its sentence."
       - key: 01a16859-7663-77ff-83f2-f13521a5b79a
         name: "Each criterion is recorded with its own tests and the rules `loft reconcile` reported of it, however long the lists of the whole report are."
+      - key: 01a2a3c5-1128-74aa-bb31-1607f7e5eb3a
+        name: "Each criterion is recorded with whether the branch added it, changed it or did neither, against the base revision."
   - key: 01a1687f-d753-7252-8187-6ec85e4823f1
     statement:
       form: event_driven
