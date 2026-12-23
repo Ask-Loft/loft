@@ -220,7 +220,7 @@ requirements:
       shall: "show in Build's record the spec diff it works from, the plan, a row for each task of the plan, and the runs of its checks."
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85c928491fda
-        name: "The tasks show the number of them done out of the number in the plan."
+        name: "The tasks show the number of them done out of the number of them planned."
       - key: 01a2a2fa-701b-746b-b082-4029ad9fdaf5
         name: "Where Build has had more than one cycle, its record lists only the tasks that stand in the cycle shown, and counts only those."
       - key: 01a2a2fa-701b-746b-b082-402a3b3e5093
@@ -229,6 +229,8 @@ requirements:
         name: "A task whose last execution began, or that was written, while Build was not under way stands in Build's next cycle, or in its last where none followed."
       - key: 01a2a2fa-701b-746b-b082-402c242e3e6c
         name: "The record of a cycle of Build in which no task stands says so."
+      - key: 01a2a342-2876-77a7-a1dd-c5c0016e7c31
+        name: "While the plan waits on the person, its card gives the number of tasks that stand in Build's latest cycle, whichever cycle is shown."
       - key: 01a23bef-c2ad-71e0-9353-cd506aafa773
         name: "Each task shows its state, the agent that worked on it, the spec nodes it serves, the commit that completed it and the tokens it took."
       - key: 01a279d0-ccee-7337-8d92-2133c5a234f0
