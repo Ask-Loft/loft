@@ -132,7 +132,7 @@ function testsByFile(tests) {
  */
 export function proof(log, assembly, links) {
   const held = assembly.qa?.proof;
-  if (!held?.view) return h('section', { class: 'qa-proof strip' }, stripHead('Proof', ''), h('p', { class: 'empty' }, held ? held.note ?? 'No trace view is recorded yet.' : 'QA has not begun.'));
+  if (!held?.criteria?.length) return h('section', { class: 'qa-proof strip' }, stripHead('Proof', ''), h('p', { class: 'empty' }, held ? held.note ?? 'No trace view is recorded yet.' : 'QA has not begun.'));
   const root = log.yardLog?.key ? `${log.yardLog.key}/proof` : null;
   const features = featuresOf(log, held);
   const proven = features.flatMap((feature) => feature.proven);

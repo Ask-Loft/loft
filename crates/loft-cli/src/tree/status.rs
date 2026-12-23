@@ -144,6 +144,19 @@ impl Report {
             .collect()
     }
 
+    /// How each node and each decision of the tree differs from the base, `added` or `changed`, by
+    /// its key, where the report compares with one.
+    pub fn changes(&self) -> BTreeMap<&str, &'static str> {
+        let Some(base) = &self.base else {
+            return BTreeMap::new();
+        };
+        let added = base.added.iter().map(|listed| (listed, "added"));
+        let changed = base.changed.iter().map(|listed| (listed, "changed"));
+        (added.chain(changed))
+            .map(|(listed, change)| (listed.key.as_str(), change))
+            .collect()
+    }
+
     /// The document `loft status --format json` prints.
     pub fn document(&self) -> Value {
         json::result(SCHEMA, OUTCOME, fields(self), Vec::new())

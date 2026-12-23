@@ -263,12 +263,14 @@ fn qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_
     );
     assert_eq!(linked["rules"], json!([]), "{linked}");
     assert_eq!(linked["passes"], true, "{linked}");
-    for criterion in criteria {
-        if criterion["tests"].as_array().unwrap().is_empty() {
-            assert_eq!(criterion["passes"], false, "{criterion}");
-        }
-    }
-    // A criterion of the Feature with no test linked keeps the proof from passing.
+    assert_eq!(proof["passes"], true, "{proof}");
+    // A criterion the branch adds with no test linked keeps the proof from passing.
+    let last = "        name: \"The link opens the list read-only, as RQ-99 once required.\"\n";
+    let added = "      - key: 00000000-0000-4000-8000-0000000000a1\n        name: \"The link names the shelf.\"\n";
+    (yard.scratch).edit(SHARE, last, &format!("{last}{added}"));
+    proved(&yard, "untested");
+    let proof = &assembly(&yard)["qa"]["proof"];
+    assert_eq!(proof["criteria"].as_array().unwrap().len(), 2, "{proof}");
     assert_eq!(proof["passes"], false, "{proof}");
     check(&yard, "1");
     let proof = &assembly(&yard)["qa"]["proof"];
@@ -276,4 +278,50 @@ fn qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_
         (proof["criteria"].as_array().unwrap().iter()).all(|c| c["passes"] == false),
         "{proof}"
     );
+}
+
+/// The keys of the criteria QA's proof gives.
+fn held(yard: &Yard) -> Vec<Value> {
+    let proof = &assembly(yard)["qa"]["proof"];
+    let criteria = proof["criteria"].as_array().unwrap();
+    (criteria.iter().map(|criterion| criterion["key"].clone())).collect()
+}
+
+#[test]
+fn qa_s_proof_leaves_out_each_criterion_of_a_changed_feature_that_the_branch_did_not_change() {
+    let yard = at_qa();
+    renamed(&yard, "An edit made through the link is refused at once.");
+    proved(&yard, "proof");
+    let read = yard.read("s1", &["--reports"]);
+    let report = &block(&read, "proof")["version"]["body"]["report"];
+    let recorded = report["features"][0]["criteria"].as_array().unwrap();
+    assert!(recorded.len() > 1, "{report}");
+    assert_eq!(held(&yard), [json!(CRITERION)]);
+}
+
+#[test]
+fn the_proof_of_a_view_that_records_no_change_of_its_criteria_gives_each_of_them() {
+    let yard = at_qa();
+    renamed(&yard, "An edit made through the link is refused at once.");
+    proved(&yard, "proof");
+    let stage = block(&yard.read("s1", &[]), "qa")["key"].clone();
+    let name = format!("{}.yaml", stage.as_str().unwrap());
+    let path = (snapshot(&yard.scratch.0).into_keys()).find(|path| path.ends_with(&name));
+    let file = yard.scratch.0.join(path.unwrap());
+    let text = std::fs::read_to_string(&file).unwrap();
+    let criteria = text.matches("\"change\":").count();
+    assert!(criteria > 1, "{text}");
+    // An earlier `loft` recorded no such field.
+    std::fs::write(&file, text.replace("\"change\":", "\"unknown\":")).unwrap();
+    assert_eq!(held(&yard).len(), criteria);
+}
+
+#[test]
+fn the_proof_of_a_branch_that_adds_and_changes_no_criterion_says_so() {
+    let yard = at_qa();
+    proved(&yard, "proof");
+    let proof = &assembly(&yard)["qa"]["proof"];
+    assert_eq!(proof["criteria"], json!([]), "{proof}");
+    let note = proof["note"].as_str().unwrap();
+    assert!(note.contains("adds and changes no criterion"), "{note}");
 }

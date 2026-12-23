@@ -34682,13 +34682,34 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_it_passes"
-        body: 898d4eceb5d182abbf06db235bb0b77ef161621b8e175c262f4b46794ee5b10b
+        body: e46002d9750b18f6c763affb81c59132b352f50f7776fcc93220bf13c62adbff
+  - node: 01a2a3c5-1127-779b-bc45-72c8412f8804
+    reviewed: a96058b0a1d2392f678b0ec0d06505a5752f106dfcc1c7bd145896c242a164e2
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+        name: "qa_s_proof_leaves_out_each_criterion_of_a_changed_feature_that_the_branch_did_not_change"
+        body: e9e2cf106f3d95bac5a4c12bde5b726929c22a99de8a661fdcf4f060e5e0e6c6
+  - node: 01a2a3c5-1127-779b-bc45-72c9d1c47cc6
+    reviewed: 336b8ee00f46a3f7037d615798491bc2d60c251ec011fbdaf0a2e380ea9a2c30
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+        name: "the_proof_of_a_view_that_records_no_change_of_its_criteria_gives_each_of_them"
+        body: 6d10cf8211b56b6c363acc017281e1dddce2a5e9dc21dc13955ebb91d3c6a30f
+  - node: 01a2a3c5-1127-779b-bc45-72ca86d2c512
+    reviewed: f96dd4e0ae9934ab2883248eadc2ce99082737cf9e96d728b0d9e1c76d8ef237
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+        name: "the_proof_of_a_branch_that_adds_and_changes_no_criterion_says_so"
+        body: a7488ea1cc4b3052ce711ce3557d19b7db3e44bfed2d9bae2d5a1babdff43743
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "a proof of a branch that adds and changes no criterion gives the words of the read in place of a bar"
+        body: 2005bfacc486fde7b50934fbba076bd490e9916267f32c397e262c329c3c202b
   - node: 01a2a379-8b57-70aa-9a51-b75f4f2f3cd5
     reviewed: 5adf350f874321fa5760f4a05e66d65ba09fc634a3c5f95e8578680844edbdab
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_it_passes"
-        body: 898d4eceb5d182abbf06db235bb0b77ef161621b8e175c262f4b46794ee5b10b
+        body: e46002d9750b18f6c763affb81c59132b352f50f7776fcc93220bf13c62adbff
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "a_literal_no_test_holds_is_given_of_a_criterion_that_passes_and_any_other_rule_holds_it_back"
         body: 9023a94b829c37470317b97790aa72be724959db8cd97f6b8b55b47a269709dc
@@ -34706,7 +34727,7 @@ links:
         body: f800fe811816027d25c034ba59af9da9d34a46f24602ff7b60f17319ac5c1fb5
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_it_passes"
-        body: 898d4eceb5d182abbf06db235bb0b77ef161621b8e175c262f4b46794ee5b10b
+        body: e46002d9750b18f6c763affb81c59132b352f50f7776fcc93220bf13c62adbff
   - node: 01a23be9-04b6-7011-83c3-f7ac68612962
     reviewed: c9672ec499a235b1ba84afafe109d194ea78dea0d94b24abdc522f427588fd78
     tests:
@@ -47547,6 +47568,12 @@ links:
       - file: "crates/loft-cli/tests/yard/views/reports.rs"
         name: "a_trace_view_records_each_criterion_with_its_own_tests_and_the_rules_reconcile_reported_of_it"
         body: 2d7d10ec527a34e5f60925464bd158ba5eb59ed7215870a0574ec125b2b75f80
+  - node: 01a2a3c5-1128-74aa-bb31-1607f7e5eb3a
+    reviewed: 9507deec63fcef2c84851ad242fc2503602b93d4d84819db37c665409d25b519
+    tests:
+      - file: "crates/loft-cli/tests/yard/views/mod.rs"
+        name: "a_trace_view_records_whether_the_branch_added_or_changed_each_criterion_or_did_neither"
+        body: 284b18d38abead258c44fe6dd0d2e2508f4d556c7dde34e4200d12a97999a038
   - node: 01a1687f-d753-7252-8187-6ec93313cb0c
     reviewed: 09e0dbc08b33eee80d5b685f474755e0c7662107ddb5280429a70cc1cd727aaf
     tests:

@@ -172,3 +172,11 @@ test('a proof whose view is no longer held still lists its criteria by their nam
   assert.equal(proof.querySelectorAll('li.criterion').length, made.assembly.qa.proof.criteria.length);
   assert.ok(proof.textContent.includes(NODES.criterion.name));
 });
+
+test('a proof of a branch that adds and changes no criterion gives the words of the read in place of a bar', () => {
+  const made = proving([]);
+  made.assembly.qa.proof.note = 'The branch adds and changes no criterion.';
+  const proof = proofOf(made);
+  assert.equal(proof.querySelector('.empty').textContent, 'The branch adds and changes no criterion.');
+  assert.ok(!proof.querySelector('.proof-whole'));
+});

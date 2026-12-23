@@ -2,8 +2,8 @@
 //! branch's criteria, those under each Feature whose file the branch added to or changed against
 //! the base revision, so that the view grows with the change and not with the specification.
 //! Each Feature gives its Requirements with their statements, and each criterion the key of its
-//! Requirement and its own tests and rules; reconcile's lists of tests and findings, which cover
-//! the whole repository, are not recorded.
+//! Requirement, how the branch changed it, and its own tests and rules; reconcile's lists of tests
+//! and findings, which cover the whole repository, are not recorded.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -45,7 +45,7 @@ pub fn report(over: &Over<'_>) -> Result<Value, Stop> {
     let changed = status.changed_paths();
     let outcome = reconcile::outcome(None, &reconciled);
     let mut reconcile = read.json(&reconciled, &[], 0, outcome);
-    let links = Links::of(read.unverified(), &reconcile);
+    let links = Links::of(read.unverified(), status.changes(), &reconcile);
     // The lists of the whole repository: each of the branch's criteria carries its own share.
     if let Some(fields) = reconcile.as_object_mut() {
         fields.remove("tests");
@@ -69,17 +69,22 @@ pub fn report(over: &Over<'_>) -> Result<Value, Stop> {
     }))
 }
 
-/// What each node's record carries of its links, by its key: the reason one linked `unverified`
-/// gives, and its tests and the rules of its findings from the whole of what `loft reconcile`
-/// reported, before the report's lists are shortened.
-struct Links {
+/// What each node's record carries beside its words, by its key: how it differs from the base, the
+/// reason one linked `unverified` gives, and its tests and the rules of its findings from the whole
+/// of what `loft reconcile` reported, before the report's lists are shortened.
+struct Links<'a> {
+    changes: BTreeMap<&'a str, &'static str>,
     unverified: BTreeMap<Key, String>,
     tests: BTreeMap<String, Vec<Value>>,
     rules: BTreeMap<String, Vec<Value>>,
 }
 
-impl Links {
-    fn of(unverified: BTreeMap<Key, String>, reconcile: &Value) -> Self {
+impl<'a> Links<'a> {
+    fn of(
+        unverified: BTreeMap<Key, String>,
+        changes: BTreeMap<&'a str, &'static str>,
+        reconcile: &Value,
+    ) -> Self {
         let mut tests: BTreeMap<String, Vec<Value>> = BTreeMap::new();
         for test in entries(reconcile, "tests") {
             let mut test = test.clone();
@@ -99,6 +104,7 @@ impl Links {
             }
         }
         Self {
+            changes,
             unverified,
             tests,
             rules,
@@ -114,7 +120,7 @@ fn entries<'a>(reconcile: &'a Value, name: &str) -> &'a [Value] {
 /// A Feature with its Requirements, each by its key, label and statement, and its criteria, each
 /// by its key, label and name, the key of its Requirement, and the reason one linked
 /// `unverified` gives, its tests and the rules reported of it.
-fn feature(document: &Document, node: Node<'_>, links: &Links) -> Value {
+fn feature(document: &Document, node: Node<'_>, links: &Links<'_>) -> Value {
     let mut requirements = Vec::new();
     let mut criteria = Vec::new();
     node.walk(&mut |below| {
@@ -150,7 +156,7 @@ fn criteria_of(
     document: &Document,
     node: Node<'_>,
     requirement: &Value,
-    links: &Links,
+    links: &Links<'_>,
 ) -> Vec<Value> {
     let mut criteria = Vec::new();
     node.walk(&mut |below| {
@@ -161,14 +167,14 @@ fn criteria_of(
     criteria
 }
 
-/// A criterion by its key, label and name, the key of its Requirement, the reason it is linked
-/// `unverified`, where it is, and its tests and the rules reported of it, each list empty where
-/// there are none.
+/// A criterion by its key, label and name, the key of its Requirement, how the branch changed it,
+/// `added`, `changed` or null where it did neither, the reason it is linked `unverified`, where it
+/// is, and its tests and the rules reported of it, each list empty where there are none.
 fn criterion_entry(
     document: &Document,
     node: Node<'_>,
     requirement: &Value,
-    links: &Links,
+    links: &Links<'_>,
 ) -> Value {
     let mut entry = named(document, node);
     if let Some(reason) = node.id().and_then(|id| links.unverified.get(&id.key())) {
@@ -176,6 +182,7 @@ fn criterion_entry(
     }
     entry["requirement"] = requirement.clone();
     let key = entry["key"].as_str().unwrap_or_default().to_owned();
+    entry["change"] = json!(links.changes.get(key.as_str()));
     entry["tests"] = Value::Array(links.tests.get(&key).cloned().unwrap_or_default());
     entry["rules"] = Value::Array(links.rules.get(&key).cloned().unwrap_or_default());
     entry
