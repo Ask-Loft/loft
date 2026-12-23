@@ -9,6 +9,8 @@ import { base, when } from '../format.js';
 import { actor } from '../agents.js';
 import { asSubagent } from '../delegates.js';
 import { format } from '../route.js';
+import { repaint } from '../drawing/repaint.js';
+import { tick } from '../drawing/total.js';
 import { loading, repositoriesOf, repositoryList } from './repositories.js';
 
 /**
@@ -100,6 +102,17 @@ export function sidebar(listing, current, folded, { onToggle }) {
     h('div', { class: 'side-head' }, button, folded ? null : mark),
     h('div', { id: 'side-lists', class: 'side-lists', hidden: folded, parts: true }, waitingList(listing), repositoryList(listing, current)),
   ];
+}
+
+/**
+ * Draws the sidebar into `side` as `sidebar` gives it, where each part that did not change stays;
+ * the running times of the rows that stay are brought up to now with it.
+ * @param {HTMLElement} side
+ * @param {Parameters<typeof sidebar>} shown
+ */
+export function drawSidebar(side, ...shown) {
+  repaint(side, sidebar(...shown));
+  tick(side, Date.now());
 }
 
 /**
