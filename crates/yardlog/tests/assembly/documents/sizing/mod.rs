@@ -1,6 +1,9 @@
 //! How the work an intent holds is sized: each size but XL has bounds of reach and of days, the
 //! reach alone gives the smallest size whose bounds hold it, and where at least three shipped
-//! Assemblies of a like reach are known, the size is the one their median days fall in.
+//! Assemblies of a like reach are known, the size is the one their median days fall in. Once
+//! Specify writes the spec diff, its own nodes measure it, and each part of a main Assembly's.
+
+mod measure;
 
 use yardlog::YardLogKey;
 use yardlog::assembly::shipped::Shipped;

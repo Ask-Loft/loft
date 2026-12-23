@@ -250,6 +250,19 @@ pub fn touched(report: &Datum) -> Vec<Touched<'_>> {
     Change::of(report).touched
 }
 
+/// The Features, Requirements and criteria among `nodes`, in that order, each node counted once by
+/// its key whatever the spec diff does to it, and a node of any other kind not at all.
+#[must_use]
+pub fn spec_reach(nodes: &[Touched<'_>]) -> [u32; 3] {
+    ["feature", "requirement", "criterion"].map(|kind| {
+        let keys: BTreeSet<Key> = (nodes.iter())
+            .filter(|node| node.kind == kind)
+            .map(|node| node.key)
+            .collect();
+        u32::try_from(keys.len()).unwrap_or(u32::MAX)
+    })
+}
+
 /// Each node `answer` names as meeting a point, once for each time it names it.
 pub fn named(answer: &Answer) -> impl Iterator<Item = Key> {
     (answer.answers.iter()).flat_map(|met| met.met_by.iter().copied())

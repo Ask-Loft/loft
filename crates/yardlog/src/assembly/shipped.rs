@@ -128,13 +128,7 @@ fn reach(log: &YardLog, assembly: &Assembly) -> Reach {
         .and_then(|pin| gates::pinned_view(log, pin))
         .and_then(|(_, version)| parts::report(version));
     let touched = report.map(answered::touched).unwrap_or_default();
-    let of_kind = |kind: &str| {
-        let keys: BTreeSet<Key> = (touched.iter())
-            .filter(|node| node.kind == kind)
-            .map(|node| node.key)
-            .collect();
-        count(keys.len())
-    };
+    let [features, requirements, criteria] = answered::spec_reach(&touched);
     let parts: BTreeSet<&str> = (assembly.cycles.iter())
         .filter_map(|cycle| cycle.end.as_ref())
         .flat_map(|end| &end.commits)
@@ -147,9 +141,9 @@ fn reach(log: &YardLog, assembly: &Assembly) -> Reach {
     };
     let tasks = log.blocks().filter(done_at_build).count();
     Reach {
-        features: of_kind("feature"),
-        requirements: of_kind("requirement"),
-        criteria: Some(of_kind("criterion")),
+        features,
+        requirements,
+        criteria: Some(criteria),
         parts: count(parts.len()),
         tasks: count(tasks),
     }

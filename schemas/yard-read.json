@@ -1462,6 +1462,39 @@
         }
       }
     },
+    "measure": {
+      "description": "The size a spec diff, or a part of it, measures, and the numbers of Features, Requirements and criteria it adds, changes or removes that it came from",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "size",
+        "features",
+        "requirements",
+        "criteria"
+      ],
+      "properties": {
+        "size": {
+          "enum": [
+            "S",
+            "M",
+            "L",
+            "XL"
+          ]
+        },
+        "features": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "requirements": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "criteria": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
     "namedSub": {
       "description": "A sub-assembly of a main Assembly as the main's records name it: its number in the split, from 1, its name, and the key of its Yard Log once it has started",
       "type": "object",
@@ -1931,6 +1964,131 @@
                   "removed": {
                     "type": "integer",
                     "minimum": 0
+                  }
+                }
+              }
+            },
+            "measure": {
+              "description": "The size the spec diff's own nodes measure: the smallest whose bounds hold the Features, Requirements and criteria it adds, changes or removes, else XL, with those numbers, beside the size the agreed intent holds; for a main Assembly, each part's measure too. Absent for a sub-assembly's spec diff",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "size",
+                "features",
+                "requirements",
+                "criteria"
+              ],
+              "properties": {
+                "size": {
+                  "$ref": "#/$defs/measure/properties/size"
+                },
+                "features": {
+                  "$ref": "#/$defs/measure/properties/features"
+                },
+                "requirements": {
+                  "$ref": "#/$defs/measure/properties/requirements"
+                },
+                "criteria": {
+                  "$ref": "#/$defs/measure/properties/criteria"
+                },
+                "intentSize": {
+                  "description": "The size the agreed intent holds; absent where it holds none",
+                  "$ref": "#/$defs/measure/properties/size"
+                },
+                "parts": {
+                  "description": "A main Assembly's parts of the spec diff, taken from the answer of the `approval` that follows its view: each sub-assembly's in the order of the split, then the main's own, each with its measure. Absent for an Assembly that is not split, and while no `approval` follows the view",
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "subAssembly",
+                          "size",
+                          "features",
+                          "requirements",
+                          "criteria"
+                        ],
+                        "properties": {
+                          "subAssembly": {
+                            "description": "The sub-assembly's number, counted from 1",
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "size": {
+                            "$ref": "#/$defs/measure/properties/size"
+                          },
+                          "features": {
+                            "$ref": "#/$defs/measure/properties/features"
+                          },
+                          "requirements": {
+                            "$ref": "#/$defs/measure/properties/requirements"
+                          },
+                          "criteria": {
+                            "$ref": "#/$defs/measure/properties/criteria"
+                          },
+                          "splitSize": {
+                            "description": "The size the split gives the sub-assembly; absent where it gives none",
+                            "$ref": "#/$defs/measure/properties/size"
+                          }
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "subAssembly",
+                          "dropped"
+                        ],
+                        "properties": {
+                          "subAssembly": {
+                            "description": "The sub-assembly's number, counted from 1",
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "dropped": {
+                            "description": "Present, and true, where the main dropped the task that names the sub-assembly, which is given no measure: its part is measured as the main's",
+                            "const": true
+                          }
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "main",
+                          "size",
+                          "features",
+                          "requirements",
+                          "criteria"
+                        ],
+                        "properties": {
+                          "main": {
+                            "description": "The main's own part: each node in no sub-assembly's part, and the part of each dropped sub-assembly",
+                            "const": true
+                          },
+                          "size": {
+                            "$ref": "#/$defs/measure/properties/size"
+                          },
+                          "features": {
+                            "$ref": "#/$defs/measure/properties/features"
+                          },
+                          "requirements": {
+                            "$ref": "#/$defs/measure/properties/requirements"
+                          },
+                          "criteria": {
+                            "$ref": "#/$defs/measure/properties/criteria"
+                          }
+                        }
+                      }
+                    ]
                   }
                 }
               }

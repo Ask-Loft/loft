@@ -2,11 +2,12 @@
 //! `spec-change` view the person's approval of spec approved followed, or a sub-assembly's view
 //! that held its part, pinned when the gate passed, or while the gate is not passed the latest
 //! such view recorded at Specify, with its comparison with the sub-assembly's part; never the
-//! agent's account of it. With it come its counts of nodes by kind, and its blast radius apart
-//! from what it adds: each node of the base revision it changes or removes, and each decision it
-//! supersedes or retires.
+//! agent's account of it. With it come its counts of nodes by kind, the size it measures, and its
+//! blast radius apart from what it adds: each node of the base revision it changes or removes, and
+//! each decision it supersedes or retires.
 
 mod answered;
+mod measure;
 mod named;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -45,6 +46,10 @@ pub fn of(log: &YardLog) -> Option<Value> {
         json!(lists.iter().all(Vec::is_empty)),
     );
     fields.insert("counts".to_owned(), counts(&lists));
+    let followed = answered::following(log, block);
+    if let Some(measure) = measure::of(log, &loft.report, followed) {
+        fields.insert("measure".to_owned(), measure);
+    }
     fields.insert("blastRadius".to_owned(), blast_radius(&lists, &report));
     if let Some(answered) = answered::of(log) {
         fields.insert("answered".to_owned(), answered);
