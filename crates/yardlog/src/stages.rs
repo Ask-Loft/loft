@@ -54,7 +54,8 @@ pub fn delegation_context(log: &YardLog, agent: &Agent) -> StageContext {
 
 /// The agent's working stage: the stage of the task `task` names among those assigned to
 /// it, else the one stage its active assigned tasks lie in, else its own active stage, else
-/// its session's main agent's active stage. A named task that is not assigned to the agent,
+/// its session's main agent's working stage: that agent's active stage, else its assigned
+/// tasks', else, where it is a T3 delegate, its launcher's working stage. A named task that is not assigned to the agent,
 /// or active assigned tasks in more than one stage, leave it none.
 #[must_use]
 pub fn working_stage(log: &YardLog, agent: &Agent, task: Option<&str>) -> Option<StageKey> {
@@ -79,15 +80,39 @@ pub fn own_stage(log: &YardLog, agent: &Agent, task: Option<&str>) -> Option<Sta
 }
 
 fn working(log: &YardLog, agent: &Agent, task: Option<&str>, own: bool) -> Option<StageKey> {
-    match mine(log, agent, task, own) {
-        StageContext::Stage(stage) => return Some(stage),
-        StageContext::Ambiguous => return None,
-        StageContext::None => {}
+    let mut mine = mine(log, agent, task, own);
+    let mut agent = agent;
+    // Launchers that name each other, in a file edited by hand, would never end.
+    let mut seen: Vec<&Agent> = Vec::new();
+    loop {
+        match mine {
+            StageContext::Stage(stage) => return Some(stage),
+            StageContext::Ambiguous => return None,
+            StageContext::None => {}
+        }
+        match of_main(log, agent) {
+            StageContext::Stage(stage) => return Some(stage),
+            StageContext::Ambiguous => return None,
+            StageContext::None => {}
+        }
+        let launcher = log.lineage.delegate(agent)?.launcher.as_ref()?;
+        if seen.contains(&launcher) {
+            return None;
+        }
+        seen.push(launcher);
+        agent = launcher;
+        mine = self::mine(log, agent, None, true);
     }
+}
+
+/// What the stages and tasks of `agent`'s session's main agent say of its stage: its active
+/// stage, else its active assigned tasks'.
+fn of_main(log: &YardLog, agent: &Agent) -> StageContext {
     let main = Agent::main_in(&agent.host, &agent.session);
-    query::active_stages_of(log, &main)
-        .next()
-        .map(|stage| stage.key.stage())
+    match query::active_stages_of(log, &main).next() {
+        Some(stage) => StageContext::Stage(stage.key.stage()),
+        None => delegation_context(log, &main),
+    }
 }
 
 /// What the agent's own tasks and stages say of its stage: a named or assigned task's stage,

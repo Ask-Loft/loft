@@ -289,14 +289,13 @@ impl YardStore {
         Ok((held, read))
     }
 
-    /// The chains of continuations the machine records.
+    /// The chains of continuations and the T3 delegates the machine records.
     fn lineage(&self) -> Result<Lineage, YardStoreError> {
         let Some(home) = &self.home else {
             return Ok(Lineage::default());
         };
-        Ok(Lineage::read(
-            home.read(HomeFile::Continuations)?.as_deref(),
-        ))
+        let continued = Lineage::read(home.read(HomeFile::Continuations)?.as_deref());
+        Ok(continued.with_delegates(home.read(HomeFile::Delegates)?.as_deref()))
     }
 
     /// Runs `reading` over the folder's files, keeping the bytes of each it reads; a file that

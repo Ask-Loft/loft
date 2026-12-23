@@ -1,10 +1,11 @@
 //! What belongs to the machine and not to a branch, in `~/.yard/` in the person's home
 //! directory: the running page server, the trees it serves, when each session was last heard,
-//! the revision each agent last read, the sessions that continue others, the worktrees each
-//! session wrote Yard Log in, the directory of each session's main agent, the sessions that asked
-//! for Yard, the control token, and each session's events. Each file is written whole to a
-//! temporary file beside it and renamed into place, so a reader never meets one half written; a
-//! change that reads a file and writes it back holds the directory's lock while it does.
+//! the revision each agent last read, the sessions that continue others, the launches of T3
+//! delegates, the worktrees each session wrote Yard Log in, the directory of each session's main
+//! agent, the sessions that asked for Yard, the control token, and each session's events. Each
+//! file is written whole to a temporary file beside it and renamed into place, so a reader never
+//! meets one half written; a change that reads a file and writes it back holds the directory's
+//! lock while it does.
 
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
@@ -34,6 +35,8 @@ pub enum HomeFile {
     LastRead,
     /// The sessions that continue others.
     Continuations,
+    /// The launches of T3 delegates and the launcher of each session that one linked.
+    Delegates,
     /// The worktrees each session wrote Yard Log in.
     SessionTrees,
     /// The directory each session's main agent last named.
@@ -59,6 +62,7 @@ impl HomeFile {
             Self::Sessions => "sessions.json",
             Self::LastRead => "last-read.json",
             Self::Continuations => "continuations.json",
+            Self::Delegates => "delegates.json",
             Self::SessionTrees => "session-trees.json",
             Self::SessionDirs => "session-dirs.json",
             Self::Asked => "asked.json",
