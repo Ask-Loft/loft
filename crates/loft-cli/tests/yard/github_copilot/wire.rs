@@ -1,7 +1,7 @@
 //! What the command takes from the Copilot runtime and prints for it: the objects both clients send,
 //! the native and the versioned reply, and the inputs that are no hook of the runtime.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Value, json};
 
@@ -146,7 +146,7 @@ fn nothing_private_a_hook_holds_reaches_a_reply_a_diagnostic_or_what_yard_keeps(
     keeps_none_of(&yard, &[SECRET]);
 }
 
-/// The code of each Rust file of the directory `dir` of the hosts' adapters, by its file's name, with
+/// The code of each Rust file of the directory `dir` of the hosts' adapters, by its path from there, with
 /// no comment.
 fn sources(dir: &str) -> BTreeMap<String, String> {
     let dir = crate::common::workspace()
@@ -161,24 +161,31 @@ fn sources(dir: &str) -> BTreeMap<String, String> {
     files
         .map(|file| {
             let text = std::fs::read_to_string(&file).unwrap();
-            let name = file.file_name().unwrap().to_str().unwrap();
-            (name.to_owned(), code(text))
+            let path = file.strip_prefix(&dir).unwrap().to_str().unwrap();
+            (path.replace('\\', "/"), code(text))
         })
         .collect()
 }
 
 #[test]
 fn the_provider_reaches_a_tree_and_yard_log_only_through_the_yard_translator() {
-    let own = sources("github_copilot");
+    let mut own = sources("github_copilot");
+    // What tests that file by itself is no part of the provider.
+    own.remove("usage/tests.rs").unwrap();
     let names: Vec<&String> = own.keys().collect();
     // A new file is to be held to this too.
-    assert_eq!(names, ["call.rs", "hook.rs", "mod.rs"]);
+    let known = [
+        "call.rs", "hook.rs", "mod.rs", "state.rs", "turns.rs", "usage.rs",
+    ];
+    assert_eq!(names, known);
     let text = own.into_values().collect::<Vec<_>>().concat();
     for part in text.split("crate::yard::").skip(1) {
         let admitted = [
             "failure::Failure;",
             "hosts::native::",
             "hosts::translator::{Code, Ended, Files, Work};",
+            "hosts::translator::Counters;",
+            "hosts::translator::Scene;",
         ];
         let admitted = admitted.iter().any(|path| part.starts_with(path));
         assert!(admitted, "{part}");
@@ -197,6 +204,39 @@ fn the_provider_reaches_a_tree_and_yard_log_only_through_the_yard_translator() {
     }
     assert_eq!(text.matches(".acts()").count(), 1);
     assert_eq!(text.matches("translator::briefing(").count(), 1);
+}
+
+#[test]
+fn the_provider_asks_the_runtime_s_database_for_one_table_and_no_words_and_writes_none() {
+    let asks = &sources("github_copilot")["usage.rs"];
+    let tables = asks.split("FROM ").skip(1);
+    let tables: BTreeSet<&str> = tables
+        .map(|from| from.split([' ', '\n', '(']).next().unwrap())
+        .collect();
+    // `timed` stands for rows of the one table, by the names of their columns.
+    let known = [
+        "main.assistant_usage_events",
+        "main.sqlite_schema",
+        "pragma_table_xinfo",
+        "timed",
+    ];
+    assert_eq!(tables, BTreeSet::from(known));
+    for other in [
+        "SELECT *",
+        "user_message",
+        "summary",
+        "finish_reason",
+        "details",
+        "transcript",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "PRAGMA",
+        "READ_WRITE",
+        "CREATE",
+    ] {
+        assert!(!asks.contains(other), "{other}");
+    }
 }
 
 #[test]

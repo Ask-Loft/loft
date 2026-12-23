@@ -350,7 +350,9 @@ make active those you take up again.
   task what the check gave. A check that a gate needs passed has to be run by an agent of another host.
 - While the person has the Assembly you work in paused, every tool call is denied except a command that
   only reads Yard Log or that resumes the Assembly as the person asked.
-- Yard shows no token counts for your sessions: Copilot reports none to the hooks.
+- Yard counts your tokens only where your client keeps each request's counts on this machine: the tested
+  Copilot CLI does and the tested harness in Visual Studio Code doesn't. Where the page shows none they are
+  unknown, not zero: tell the person so and give no estimate. Look for them in none of Copilot's own files.
 
 ### Read, then write on what you read
 

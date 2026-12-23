@@ -899,9 +899,36 @@ Stops aren't held open, so the rules on how a turn ends don't apply, nor do thos
 **Activity.** The page shows the main agent's turns and tool calls. A prompt starts a turn and `Stop` ends it.
 Copilot runs no hook for a turn you interrupt, so the next prompt or the session's end closes it. The end of the
 session returns its active tasks to open. A tool that fails is shown as failed. A shell command that fails isn't,
-because Copilot reports it as a success. Copilot reports no token usage to the hook, and its own question
-dialogs, plans and to-do lists aren't mirrored. Events that the page server hasn't confirmed wait for the
-session's next hook. The hook keeps no prompt, answer, tool input or result, and opens no transcript.
+because Copilot reports it as a success. Copilot's own question dialogs, plans and to-do lists aren't
+mirrored. Events that the page server hasn't confirmed wait for the session's next hook. The hook keeps no
+prompt, answer, tool input or result, and opens no transcript.
+
+**Tokens.** No Copilot hook gives a token count. The tested Copilot CLI, by itself or as the app's SDK starts
+it, keeps the counts of each model request in a database, `session-store.db` in Copilot's home, which is
+`COPILOT_HOME` or else `~/.copilot`. Each hook of a turn looks there for the requests the main agent has made
+in it, and the page counts each once, by stage and by model: fresh input, cache reads, cache writes and
+output, which includes reasoning. Loft reads the ids, times, durations, models and counts of those requests,
+without your prompts, the answers or anything else in that file, and changes nothing in it. It leaves out the
+requests of subagents, of earlier turns and from before Yard Client served the session, as far as it can tell.
+The tested runtime of Visual Studio Code keeps no such file, so the page shows no tokens for its sessions, and
+never a zero in their place.
+A count the model's provider didn't give is left out as well. Another version may keep its counts in another
+way, and then has none on the page. The guards and the rest of the activity work the same without them.
+
+Some tokens can be missing, or counted in the next turn, and the page doesn't say so:
+
+- If you interrupt a turn before Copilot's first answer, that answer's counts may still arrive in the next turn.
+  Loft can't always tell whose they are, so the page may show no tokens for the turn after it, or for more than
+  one after several such interruptions.
+- Loft keeps nothing of a session before it serves it. If you interrupt a turn that way just before the prompt
+  that asks for Yard, Loft leaves its late counts out only if Copilot recorded how long the request took and that
+  shows it began before your prompt. Otherwise they may count toward the first served turn, in place of its own.
+- A hook reads the database for at most a tenth of a second and never waits for it to be free. If it runs out of
+  time or finds the database locked, it counts nothing, and the turn's next hook tries again.
+- A hook takes up to 900 requests, and the turn's next hook takes the rest. The turn's last hook has none after
+  it, so what it couldn't read, or found beyond 900, is never counted.
+- At most 1,000 events wait for a page server that doesn't run. Beyond that the oldest are dropped, requests
+  included.
 
 **Declared checks.** A run of a check that the agent's stage declares starts with its permitted `Bash` call, unless
 Loft can't save the session's state: the end of such a run could never be told. It ends
@@ -927,8 +954,9 @@ listed for the model, that the start's hook ran once and succeeded, that the mod
 its own session, that a refused commit wasn't made, that a plugin turned off or removed leaves neither skill
 nor hook, that a project set up for Claude Code adds no second set, that a project's shared settings bring the
 plugin by themselves, that your local settings leave it out or take it from your checkout beside the pin
-`loft` writes, that the agent is told of a missing or old `loft` and goes on, and that it is told where Yard
-Client waits.
+`loft` writes, that the agent is told of a missing or old `loft` and goes on, that it is told where Yard
+Client waits, and that the CLI's model requests are each counted once, where Visual Studio Code's runtime has
+no counts to give.
 
 Another contract runs Copilot CLI 1.0.126-4 as a separate process, started by the SDK in the macOS GitHub
 Copilot app 1.8.0, which declares that version. It takes the plugin from the project's `settings.local.json`

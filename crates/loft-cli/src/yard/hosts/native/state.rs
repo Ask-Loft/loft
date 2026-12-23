@@ -4,15 +4,17 @@
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use yardlog::Time;
 
 use super::report::{Event, Report};
 use crate::yard::failure::Failure;
 use crate::yard::hosts::outbox::Outbox;
 use crate::yard::hosts::receipt::Untaken;
 use crate::yard::hosts::translator::{
-    self, Activity, CallIds, Judged, Keep, Moment, Observation, Prepared, Scene, Started,
-    Translated,
+    self, Activity, CallIds, Counters, Judged, Keep, Moment, Observation, Prepared, Scene, Service,
+    Started, Translated,
 };
+use crate::yard::session::digest::json_hex;
 
 /// The most calls a session remembers as over, of a host that may give an id again: one that names one
 /// call by an id has every call of the turn remembered, and none after it.
@@ -99,6 +101,21 @@ impl Known {
     }
 }
 
+/// A model request of the main agent, as its host counts it.
+pub struct Request {
+    /// The id of its event ([`request_id`]), by which the page server keeps it once however often it is told of.
+    pub id: String,
+    pub at: Time,
+    pub model: String,
+    pub counters: Counters,
+}
+
+/// The id of the event that tells of the request a host's runtime calls `id` in `session`: the same however
+/// often the request is told of, and one from which `id` cannot be read.
+pub fn request_id(host: &str, session: &str, id: &str) -> String {
+    format!("{host}-request-{}", json_hex(&json!([session, id])))
+}
+
 /// What a hook of the main agent came to.
 #[derive(Default)]
 pub struct Taken {
@@ -154,7 +171,7 @@ impl Kept {
     }
 
     /// The turn under way, by its id.
-    pub(super) fn under_way(&self) -> Option<&str> {
+    pub fn under_way(&self) -> Option<&str> {
         let turn = self.turn.as_ref().filter(|turn| turn.open)?;
         turn.id.as_deref()
     }
@@ -165,10 +182,10 @@ impl Kept {
         report.event == Event::Prompt && !again
     }
 
-    /// Queues `events`, each under an id of its own, by which the page server keeps one posted
-    /// again only once.
+    /// Queues `events`, each under the id it has or one of its own, by which the page server keeps one
+    /// posted again only once.
     pub(super) fn keep(&mut self, mut events: Vec<Value>) {
-        for event in &mut events {
+        for event in (events.iter_mut()).filter(|event| event.get("eventId").is_none()) {
             event["eventId"] = json!(uuid::Uuid::new_v4().to_string());
         }
         self.outbox.keep(events);
@@ -214,16 +231,42 @@ impl Kept {
         };
         turn.open = false;
         let id = turn.id.clone();
-        let ending = Observation {
+        self.happened(&Observation {
             turn: id.as_deref(),
             guarded: false,
             ..Observation::new(scene, Moment::TurnEnd)
+        })
+    }
+
+    /// Takes in that the main agent in `scene` made `request` in the turn under way.
+    ///
+    /// # Errors
+    ///
+    /// The clock cannot be read.
+    pub fn requested(&mut self, scene: &Scene, request: Request) -> Result<(), Failure> {
+        let turn = self.under_way().map(str::to_owned);
+        let made = Moment::Request {
+            id: Some(&request.id),
+            tools: None,
+            counters: request.counters,
+            service: Service::default(),
         };
+        self.happened(&Observation {
+            turn: turn.as_deref(),
+            guarded: false,
+            at: Some(request.at),
+            model: Some(&request.model),
+            ..Observation::new(scene, made)
+        })
+    }
+
+    /// Keeps the events of `observation`, which is not `guarded`: its session's lock is held, under which
+    /// Yard Log is not waited for.
+    fn happened(&mut self, observation: &Observation) -> Result<(), Failure> {
         let nothing = || (Vec::new(), Vec::new());
-        // Its session's lock is held, under which Yard Log is not waited for.
-        let ended = translator::prepare(&ending, &self.activity, &nothing);
-        let ended = ended.translate(&mut self.activity)?;
-        self.keep(ended.events);
+        let prepared = translator::prepare(observation, &self.activity, &nothing);
+        let translated = prepared.translate(&mut self.activity)?;
+        self.keep(translated.events);
         Ok(())
     }
 

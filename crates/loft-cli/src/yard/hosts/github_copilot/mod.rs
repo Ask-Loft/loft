@@ -14,13 +14,17 @@
 //! other judgment with nothing, which leaves the runtime's own checks of the call in force. Its turns
 //! and tool calls are the main agent's activity. The runtime runs no hook for a turn the person
 //! interrupts, so the next prompt or the session's end closes it, and only the session's end returns
-//! its tasks to open. A stop is never held.
+//! its tasks to open. A stop is never held. No hook tells of a model request: where the runtime keeps
+//! their counts by itself ([`usage`]), each hook tells of those the turn made before it.
 //!
 //! The runtime names the session to the shell of its agent, so a command run there acts for that
 //! session's caller alone ([`admit`]).
 
 mod call;
 mod hook;
+mod state;
+mod turns;
+mod usage;
 
 use serde_json::{Value, json};
 use yardlog::Agent;
@@ -28,9 +32,10 @@ use yardlog::actor::identity::is_session_id;
 
 use super::native::report::Event;
 use super::native::session::{Session, deadline};
-use super::native::{self, Fields, Kept, Result};
+use super::native::{self, Fields, Result};
 use super::translator::{self, Actor, Acts, CallIds, Provider, Scene};
 use crate::yard::failure::Failure;
+use state::State;
 
 /// The host of the sessions of both clients.
 pub const HOST: &str = "github-copilot";
@@ -41,6 +46,14 @@ const SHELL_SESSION: &str = "COPILOT_AGENT_SESSION_ID";
 /// The runtime as a provider. It names a call by one id through its turn: a hook that is registered
 /// in two places tells of each call twice, and the two may run at once.
 static COPILOT: Provider = Provider {
+    events: &[
+        "turn.start",
+        "turn.end",
+        "request",
+        "tool.start",
+        "tool.end",
+    ],
+    usage: &["input", "cacheRead", "cacheWrite", "output"],
     call_ids: CallIds::OneCall,
     ..native::provider(HOST, "GitHub Copilot", Some(SHELL_SESSION))
 };
@@ -66,7 +79,7 @@ pub fn pending(agent: &Agent) -> (Vec<Value>, Vec<Value>) {
     session(&agent.session).held()
 }
 
-fn session(session: &str) -> Session<Kept> {
+fn session(session: &str) -> Session<State> {
     Session::exact(HOST, session)
 }
 
@@ -85,10 +98,17 @@ pub fn answer(native: &Fields, port: u16) -> Result<Value> {
         return Ok(context(native::UNAVAILABLE));
     };
     let starts = hook.report.event == Event::SessionStart;
+    let prompts = hook.report.event == Event::Prompt;
     match scene.acts() {
         Acts::On(_) => {}
         Acts::Waits(_) if starts => return Ok(context(&native::waiting())),
-        _ => return Ok(json!({})),
+        _ => {
+            if prompts && session.read().is_known() {
+                let leaves = |state: &mut State| state.prompted(hook.at, false);
+                session.update(false, deadline(), leaves);
+            }
+            return Ok(json!({}));
+        }
     }
     if starts {
         let briefing = briefed(&scene, port);
@@ -97,7 +117,19 @@ pub fn answer(native: &Fields, port: u16) -> Result<Value> {
     }
     let briefing = (asked == Some(true)).then(|| briefed(&scene, port));
     let until = deadline();
-    let taken = session.record(hook.report, &scene, session.read(), until);
+    let seen = session.read();
+    // The runtime's database is read under no lock of the session's. What another hook takes in
+    // meanwhile is left out as the rows are kept, and what is not kept is there for the next hook.
+    let wanted = seen.wants().zip(hook.at);
+    let made = wanted.map(|(wanted, at)| (usage::read(hook.session, &wanted, at), wanted));
+    let event = hook.report.event;
+    let first = |state: &mut State| {
+        if let Some((found, wanted)) = made {
+            state.take(&scene, &wanted, found);
+        }
+        state.moved(event, hook.at);
+    };
+    let taken = session.record(hook.report, &scene, seen, first, until);
     let refused = session.finish(taken, &scene, until, port)?;
     let refused = refused
         .map(|words| json!({ "permissionDecision": "deny", "permissionDecisionReason": words }));

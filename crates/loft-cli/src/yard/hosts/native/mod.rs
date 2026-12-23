@@ -23,9 +23,9 @@ use yardlog::Agent;
 use super::translator::{self, CallIds, Provider};
 use crate::yard::serve;
 
-pub use deadline::within;
+pub use deadline::{left, within};
 pub use fields::{Fields, Result};
-pub use state::{Keeps, Kept};
+pub use state::{Keeps, Kept, Request, request_id};
 
 /// Why a hook whose directory cannot be told is refused.
 pub const UNPLACED: &str = "the hook names no absolute working directory that exists";

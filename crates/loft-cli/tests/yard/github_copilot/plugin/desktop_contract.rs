@@ -31,6 +31,7 @@ use super::contract::client::{
 use super::contract::settings::{
     comes_from_the_checkout_beside_a_pin, stays_out_where_the_person_says_so,
 };
+use super::contract::usage::{counts_each_request_once, makes_up_no_tokens};
 use super::contract::{
     check_the_caller_is_the_shell_s_session, check_the_plugin_ran_once,
     lists_both_skills_in_the_model_s_input, obeys_a_refusal_of_a_mixed_commit,
@@ -257,6 +258,19 @@ fn the_real_cli_under_the_app_s_sdk_leaves_its_caller_s_turn_and_calls_and_nothi
     let sessions = fs::read_dir(home.join(".yard").join(HOST)).unwrap();
     let sessions = sessions.map(|entry| entry.unwrap().file_name().into_string().unwrap());
     assert_eq!(sessions.collect::<Vec<_>>(), [id]);
+}
+
+#[test]
+#[ignore = "requires the GitHub Copilot app for macOS named by LOFT_COPILOT_CONTRACT_DESKTOP_APP, the Copilot CLI of its SDK named by LOFT_COPILOT_CONTRACT_DESKTOP_CLI, Node.js and Python 3; uses a loopback model fixture"]
+fn the_real_cli_under_the_app_s_sdk_has_each_model_request_counted_once_before_the_call_it_asked_for()
+ {
+    counts_each_request_once(SDK);
+}
+
+#[test]
+#[ignore = "requires the GitHub Copilot app for macOS named by LOFT_COPILOT_CONTRACT_DESKTOP_APP, the Copilot CLI of its SDK named by LOFT_COPILOT_CONTRACT_DESKTOP_CLI, Node.js and Python 3; uses a loopback model fixture"]
+fn the_real_cli_under_the_app_s_sdk_has_no_tokens_made_up_for_a_model_that_tells_none() {
+    makes_up_no_tokens(SDK);
 }
 
 /// A page server for the client that works in `repo`, under real git and the system's own clock.

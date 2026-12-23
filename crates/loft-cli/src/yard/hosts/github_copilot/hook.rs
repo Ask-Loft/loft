@@ -42,6 +42,8 @@ pub struct Hook<'a> {
     /// one a start gives, which the runtime tells of in a hook of its own, asks for nothing.
     pub asks: bool,
     pub session: &'a str,
+    /// When the event happened, by the runtime's clock, where the hook gives a time.
+    pub at: Option<&'a str>,
     /// Where the session works, by its real path.
     pub dir: String,
     /// Whether it is the session's main agent's beyond doubt.
@@ -82,6 +84,7 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
     let session = session.ok_or("the hook names no valid session")?;
     let main = !OTHER_AGENTS.iter().any(|field| hook.contains_key(*field));
     let dir = place(hook)?;
+    let at = text("timestamp").filter(|at| is_time(at));
     let call = match event {
         Event::Tool(moved) => Some(call::read(hook, &dir, moved)?),
         _ => None,
@@ -89,12 +92,13 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
     Ok(Some(Hook {
         report: Report {
             event,
-            turn: text("timestamp").filter(|at| prompts && is_time(at)),
+            turn: at.filter(|_| prompts),
             call,
             repairs: prompts,
         },
         asks,
         session,
+        at,
         dir,
         main,
     }))
@@ -104,12 +108,14 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
 /// `2026-01-01T00:00:00.000Z`. The runtime names no turn, so the time of its prompt does: every hook of
 /// the one prompt gives the same, and a text that is no time could be that of many.
 fn is_time(at: &str) -> bool {
-    let parts = at.strip_suffix('Z').and_then(|at| at.split_once('.'));
-    parts.is_some_and(|(second, millis)| {
-        millis.len() == 3
-            && millis.bytes().all(|byte| byte.is_ascii_digit())
-            && format!("{second}Z").parse::<Time>().is_ok()
-    })
+    second(at).is_some()
+}
+
+/// The second `at` falls in, where it [`is_time`].
+pub fn second(at: &str) -> Option<Time> {
+    let (second, millis) = at.strip_suffix('Z')?.split_once('.')?;
+    let whole = millis.len() == 3 && millis.bytes().all(|byte| byte.is_ascii_digit());
+    format!("{second}Z").parse().ok().filter(|_| whole)
 }
 
 /// The text `hook` gives under `name`, refused as `two` where it gives another value under `alias`,

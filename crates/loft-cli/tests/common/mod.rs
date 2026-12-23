@@ -388,7 +388,7 @@ impl Drop for Scratch {
 
 /// The variables that would let a test run reach the user's own settings, or tell `loft` that
 /// an agent or CI started it.
-const OUTSIDE: [&str; 34] = [
+const OUTSIDE: [&str; 35] = [
     "BROWSER",
     "LOFT_YARD_HOME",
     "CODEX_HOME",
@@ -420,6 +420,7 @@ const OUTSIDE: [&str; 34] = [
     "CODEX_SANDBOX_NETWORK_DISABLED",
     "CODEX_CI",
     "COPILOT_AGENT_SESSION_ID",
+    "COPILOT_HOME",
     "COPILOT_PROJECT_DIR",
     "AI_AGENT",
     "AGENT",

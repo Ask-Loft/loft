@@ -215,6 +215,22 @@ fn the_guide_names_the_versions_and_interfaces_the_contracts_ran_and_what_was_no
 }
 
 #[test]
+fn the_guide_tells_the_clients_whose_requests_are_counted_from_those_with_no_counts() {
+    says(&[
+        "No Copilot hook gives a token count",
+        "Copilot CLI, by itself or as the app's SDK starts it, keeps the counts of each model request",
+        "`session-store.db` in Copilot's home, which is `COPILOT_HOME` or else `~/.copilot`",
+        "The tested runtime of Visual Studio Code keeps no such file, so the page shows no tokens",
+        "never a zero in their place",
+        "without your prompts, the answers or anything else in that file",
+        "changes nothing in it",
+        "leaves out the requests of subagents, of earlier turns and from before Yard Client served the \
+         session",
+        "Another version may keep its counts in another way, and then has none on the page",
+    ]);
+}
+
+#[test]
 fn the_guide_states_the_limits_of_context_guards_timeouts_and_check_results() {
     says(&[
         // Context.
