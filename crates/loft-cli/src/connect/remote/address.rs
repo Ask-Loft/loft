@@ -100,7 +100,8 @@ pub fn contactable(address: &str) -> Result<&str, RemoteError> {
 /// address that does not read as one, what stands before it may still be a password with a
 /// `/`, a `?` or a `#` in it, or one given without a scheme: it is left out, and `…@` stands for
 /// it.
-fn without_user(address: &str) -> String {
+#[must_use]
+pub fn without_user(address: &str) -> String {
     let Some(at) = address.rfind('@') else {
         return address.to_owned();
     };

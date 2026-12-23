@@ -8,6 +8,7 @@ mod git_contract;
 mod off;
 mod on;
 mod several;
+mod status;
 mod unsigned;
 
 use std::collections::BTreeSet;

@@ -11,6 +11,8 @@ use yardlog_store::home::Home;
 use yardlog_store::outbox::Outbox;
 
 use crate::connect::remote::signins::{self, Uncovered};
+use crate::connect::remote::without_user;
+use crate::escaped::Escaped;
 use crate::machine::environment;
 use crate::tree::manifest::{self, Unread};
 
@@ -60,6 +62,37 @@ pub enum Reason {
     NoYardServer(String),
 }
 
+impl Reason {
+    /// The reason in words, with what mends it where a command does; none where nobody turned
+    /// connected mode on. The manifest's remote is whatever the manifest holds, so it is named as
+    /// an error of a remote names it: without its user information, and escaped.
+    pub fn said(&self) -> Option<String> {
+        let shown = |address: &str| Escaped(&without_user(address)).to_string();
+        Some(match self {
+            Self::Unasked => return None,
+            Self::Missing(variable) => format!("{variable} is unset or empty"),
+            Self::Homeless => "no home directory is known".to_owned(),
+            Self::NotBoolean => format!("git reads the value of `{SETTING}` as no boolean"),
+            Self::NoManifest => "there is no spec/loftspec.yaml to name a remote".to_owned(),
+            Self::UnreadManifest => "spec/loftspec.yaml does not read".to_owned(),
+            Self::NoRemote => "spec/loftspec.yaml names no remote: `loft remote set <address>` \
+                               names one"
+                .to_owned(),
+            Self::UnreadSignIns(file) => {
+                format!("the kept sign-ins in {} do not read", file.display())
+            }
+            Self::NoSignIn(address) => format!(
+                "no sign-in to {} is kept: `loft remote login` signs in to it",
+                shown(address)
+            ),
+            Self::NoYardServer(address) => format!(
+                "the sign-in to {} covers no Yard Server: `loft remote login` signs in again",
+                shown(address)
+            ),
+        })
+    }
+}
+
 /// The address and the token that the two variables name.
 ///
 /// # Errors
@@ -79,19 +112,32 @@ pub(super) fn variables() -> Result<(String, String), Vec<&'static str>> {
 /// The outbox a write of the Yard Log of `tree` copies its versions into, where connected mode is
 /// on for the tree.
 pub fn outbox(tree: &Path) -> Option<Outbox> {
-    match of(tree) {
+    match of(Some(tree)) {
         Mode::On(outbox) => Some(outbox),
         Mode::Off(_) => None,
     }
 }
 
-/// Whether connected mode is on for `tree`, the top of a worktree.
-pub fn of(tree: &Path) -> Mode {
+/// Whether connected mode is on for the tree this process runs in. Where git finds no repository
+/// there, or cannot be run, the two variables decide alone.
+pub fn here() -> Mode {
+    let dir = std::env::current_dir().and_then(|dir| dir.canonicalize());
+    let tree = dir
+        .ok()
+        .and_then(|dir| YardGit::default().top_level(&dir).ok());
+    of(tree.as_deref())
+}
+
+/// Whether connected mode is on for `tree`, the top of a worktree, or by the two variables alone
+/// where there is none.
+fn of(tree: Option<&Path>) -> Mode {
     let endpoint = match variables() {
         Ok((endpoint, _)) => Ok(endpoint),
         Err(missing) => match missing[..] {
             [one] => Err(Reason::Missing(one)),
-            _ => signed_in(&YardGit::default(), tree, signins::file().ok().as_deref()),
+            _ => tree.ok_or(Reason::Unasked).and_then(|tree| {
+                signed_in(&YardGit::default(), tree, signins::file().ok().as_deref())
+            }),
         },
     };
     match (endpoint, Home::from_env()) {

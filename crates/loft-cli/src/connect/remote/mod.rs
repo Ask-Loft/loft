@@ -30,7 +30,7 @@ use loft_ports::clock::{Clock as _, SystemClock};
 use crate::escaped::Escaped;
 use crate::machine::environment;
 
-pub use address::{checked, contactable, visible};
+pub use address::{checked, contactable, visible, without_user};
 pub use client::{Client, Refusal};
 pub use said::Remedy;
 pub use whose::Whose;

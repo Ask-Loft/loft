@@ -3,7 +3,7 @@
 //! "Send with the person's sign-in" Feature), with the sign-ins that give a token for it. It asks
 //! neither the repository nor its settings.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use super::limits::Limits;
@@ -82,6 +82,15 @@ pub(in crate::yard) fn given() -> Vec<Address> {
         Err(missing) if missing.len() == 1 => Vec::new(),
         Err(_) => signed_in(),
     }
+}
+
+/// Every address that the two variables or a kept sign-in give a token for, whichever of them the
+/// flush of this process sends to: the flush of a session without the variables sends to the
+/// others. It asks for no token.
+pub(in crate::yard) fn sendable() -> BTreeSet<String> {
+    let named = mode::variables().ok().map(|(endpoint, _)| bare(&endpoint));
+    let covered = signed_in().into_iter().map(|address| address.endpoint);
+    named.into_iter().chain(covered).collect()
 }
 
 /// The Yard Servers that the person's kept sign-ins cover.

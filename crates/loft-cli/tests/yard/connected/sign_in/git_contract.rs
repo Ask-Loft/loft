@@ -2,7 +2,8 @@
 //! counts for which worktree: a repository's own for each of its worktrees and for no other
 //! repository, the person's global one for every repository, and that of the tree a command writes,
 //! whichever directory it runs in. The git simulator answers from one configuration for every
-//! directory, so it cannot tell them apart.
+//! directory, so it cannot tell them apart. `loft yard status` speaks for the tree it runs in, and
+//! outside a repository for the two variables alone.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -14,8 +15,8 @@ use software_plant::{Clock, real_git};
 
 use super::{MANIFEST, SETTING, addresses, manifest, remote, sign_in};
 use crate::common::EPOCH;
-use crate::common::yard::{BRANCH, Yard};
-use crate::yard::connected::mode::STAGE_BATCH;
+use crate::common::yard::{BRANCH, Yard, document};
+use crate::yard::connected::mode::{STAGE_BATCH, connected, pairs};
 
 /// A repository of real git at `dir`, on `branch`, whose one commit holds a manifest that names
 /// the remote at `address`.
@@ -122,4 +123,52 @@ fn the_tree_whose_yard_log_is_written_decides_whichever_directory_the_command_ru
     let put = written_from(&yard, &off, &["--tree", &to(&on)]);
     assert_eq!(put, [remote.companion("yard")]);
     assert_eq!(written_from(&yard, &on, &["--tree", &to(&off)]), NOWHERE);
+}
+
+/// `loft yard status` under real git from `dir` on the machine of `yard`, under `variables`.
+fn status_from(yard: &Yard, dir: &Path, variables: &[(&'static str, String)]) -> Value {
+    let mut command = yard.scratch.command(None, &Clock::fixed(EPOCH));
+    let output = real_git::isolate(&mut command)
+        .env("GIT_CONFIG_GLOBAL", global(yard))
+        .envs(pairs(variables))
+        .current_dir(dir)
+        .args(["yard", "status", "--format", "json"])
+        .output()
+        .unwrap();
+    document("status", &output)
+}
+
+#[test]
+fn outside_a_repository_the_two_variables_alone_decide_what_status_says() {
+    let remote = remote();
+    let yard = machine(&remote);
+    let outside = yard.scratch.plant();
+    // The tree the machine is signed in from holds a manifest, and is no repository.
+    for value in ["true", "perhaps"] {
+        fs::write(global(&yard), format!("[loft]\n\tyardServer = {value}\n")).unwrap();
+        for dir in [&outside, &yard.scratch.0] {
+            let off = status_from(&yard, dir, &[]);
+            assert_eq!(
+                (&off["connected"], &off["why"]),
+                (&Value::from(false), &Value::Null)
+            );
+        }
+    }
+    let named = connected("http://127.0.0.1:1");
+    let on = status_from(&yard, &outside, &named);
+    assert_eq!(on["endpoint"], "http://127.0.0.1:1");
+    let one = status_from(&yard, &outside, &named[1..]);
+    assert_eq!(one["why"], "LOFT_YARD_SERVER_ENDPOINT is unset or empty");
+}
+
+#[test]
+fn status_speaks_for_the_tree_whose_subdirectory_it_runs_in_on_a_detached_head_too() {
+    let remote = remote();
+    let yard = machine(&remote);
+    let dir = yard.scratch.plant().join("main");
+    repository(&dir, &remote.address());
+    real_git::git(&dir, &["config", "--local", SETTING, "true"]);
+    real_git::git(&dir, &["checkout", "-q", "--detach"]);
+    let on = status_from(&yard, &dir.join("spec"), &[]);
+    assert_eq!(on["endpoint"], remote.companion("yard"));
 }

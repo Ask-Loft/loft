@@ -112,7 +112,7 @@ impl Reason {
 
 impl Change {
     /// Makes the change to the files of `yard`, which is signed in to `remote`.
-    fn make(self, yard: &Yard, remote: &Remote) {
+    pub fn make(self, yard: &Yard, remote: &Remote) {
         let at = yard.scratch.0.join(MANIFEST);
         let kept = sign_ins_file(&yard.scratch);
         match self {
@@ -128,7 +128,7 @@ impl Change {
 }
 
 /// What a run gave: its exit status, both streams and the files of Yard Log, with each key, which
-/// every run mints anew, left out.
+/// every run mints anew, and the seconds a wait took left out.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Gave {
     pub code: Option<i32>,
@@ -165,6 +165,18 @@ fn shortless(text: &str) -> String {
     parts.fold(first, |text, part| text + SHORT + &part[6..])
 }
 
+/// `text` without the seconds that `loft yard wait` says it waited. They count how long the command
+/// itself ran, on the machine's own clock, which the fixed [`Clock`] does not hold still: on a busy
+/// machine one run may take a second longer than another. No other field a command here prints, and
+/// nothing it writes to Yard Log, comes from that clock.
+fn waitless(text: &str) -> String {
+    const WAITED: &str = "\"waited\":";
+    let Some((before, after)) = text.split_once(WAITED) else {
+        return text.to_owned();
+    };
+    before.to_owned() + WAITED + after.trim_start_matches(|digit: char| digit.is_ascii_digit())
+}
+
 impl Gave {
     fn of(output: &Output, yard: &Yard) -> Self {
         let text = |bytes: &[u8]| keyless(&String::from_utf8_lossy(bytes));
@@ -176,7 +188,7 @@ impl Gave {
         files.sort();
         Self {
             code: output.status.code(),
-            stdout: shortless(&text(&output.stdout)),
+            stdout: waitless(&shortless(&text(&output.stdout))),
             stderr: text(&output.stderr),
             files,
         }

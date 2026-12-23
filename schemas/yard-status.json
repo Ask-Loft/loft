@@ -11,6 +11,7 @@
         "outcome",
         "connected",
         "missing",
+        "why",
         "refused",
         "homeKnown",
         "waiting",
@@ -28,7 +29,7 @@
         },
         "connected": {
           "type": "boolean",
-          "description": "Whether connected mode is on: both LOFT_YARD_SERVER_ENDPOINT and LOFT_YARD_SERVER_TOKEN set and not empty, and a home directory known."
+          "description": "Whether connected mode is on for the tree the command runs in: a home directory is known, and either LOFT_YARD_SERVER_ENDPOINT and LOFT_YARD_SERVER_TOKEN are both set and not empty or, with neither set, loft.yardServer is true in git's configuration and the kept sign-in to the remote the tree's manifest names covers a Yard Server. Outside a repository, the two variables decide alone."
         },
         "endpoint": {
           "type": "string",
@@ -42,7 +43,14 @@
               "LOFT_YARD_SERVER_TOKEN"
             ]
           },
-          "description": "Each variable that is unset or empty."
+          "description": "Each variable that is unset or empty, whatever turns connected mode on or keeps it off; why tells what keeps it off."
+        },
+        "why": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What keeps connected mode off, in words; null where it is on or nothing turns it on."
         },
         "refused": {
           "type": "boolean",
@@ -76,7 +84,7 @@
             "later": {
               "type": "integer",
               "minimum": 0,
-              "description": "Among the entries waiting for every address, those whose versions ~/.yard/flush.json records, for the address each is for, as ones Yard Server will take later: the sum of byAddress' later."
+              "description": "Among the entries waiting for every address, those whose versions ~/.yard/flush.json records, for the address each is for, as put off until later: the sum of byAddress' later."
             },
             "skipped": {
               "type": "integer",
@@ -91,7 +99,9 @@
                 "required": [
                   "address",
                   "waiting",
-                  "later"
+                  "later",
+                  "codes",
+                  "sendable"
                 ],
                 "properties": {
                   "address": {
@@ -104,11 +114,23 @@
                   "later": {
                     "type": "integer",
                     "minimum": 0,
-                    "description": "Among them, those whose versions the address's record in ~/.yard/flush.json holds as ones Yard Server will take later."
+                    "description": "Among them, those whose versions the address's record in ~/.yard/flush.json holds as put off until later: Yard Server will take them later, or they did not go alone while another version did."
+                  },
+                  "codes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "uniqueItems": true,
+                    "description": "Each code those versions are put off for, once, as ~/.yard/flush.json records it: a code Yard Server gave, or the status and code of the answer to a version that did not go alone, or no-answer. It is any text, as what answered gave it."
+                  },
+                  "sendable": {
+                    "type": "boolean",
+                    "description": "Whether the two variables or a kept sign-in give a token for the address; where neither does, nothing sends the entries."
                   }
                 }
               },
-              "description": "The entries waiting for each address, and among them those Yard Server will take later, in the order of the addresses."
+              "description": "The entries waiting for each address, and among them those put off until later, in the order of the addresses."
             }
           }
         },
