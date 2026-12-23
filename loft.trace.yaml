@@ -45259,17 +45259,17 @@ links:
         name: "an icon of its own gives whether a criterion is proven, tested or without a test"
         body: e84c10a7bf572804e09e86fcc881997bad1b89ef9325f1a1eb351827310b73de
   - node: 01a2a369-20ae-71c9-8ef8-d7dc44d40a52
-    reviewed: 55709c137f2036278d33492f8e3f733d79ffc5eb06816b9e9465b5a0e752e545
+    reviewed: 3499c89cfdb5ca53d781f16e6b8193b7ddd0af79dd2525cd7cc98890de8210bc
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
         name: "a criterion not proven gives its reason: no test, the reason it is unverified, or each rule reported of its link"
-        body: ab436e22dd993f9ec4693d09c3105c5e267c270d15da7f37ec588f6f67a5fdf5
+        body: 3b4b754ba46fb02bcbc5751edd9442c01ae6fa993e7e4ec6fd6a9f812dc5ab55
   - node: 01a2a379-8b59-75cf-855c-ee4cb9950f57
-    reviewed: e8c902acd6a48ec0995aed4c3dd76e9c53d824fa66aaeb51ab0c6fc66659f3f4
+    reviewed: e8ddf9d4b57bf1c6ef86f0995dc7c7605c738017bb5f561bffdada5f7959786a
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
-        name: "a criterion proven though a literal of its name is in none of its tests gives that as a note, after an icon"
-        body: d702376590ff7c3b8c1ebaedff2ef1f7f542bb24d96d9c4d4c81da869a8e76c3
+        name: "a criterion with a literal of its name in none of its tests, proven or not, gives that as a note, after an icon"
+        body: 2aef32cb33e94b899251bdfbfc7796a86fe19b8615b3eca6921a8480eaf46605
   - node: 01a2a379-8b59-75cf-855c-ee4d8877774b
     reviewed: ca9c02f465685e91b01e9c4ec8efed052ef5f6465a0e2831b30ce7dd4e072a73
     tests:

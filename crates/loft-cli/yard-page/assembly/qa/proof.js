@@ -40,6 +40,9 @@ const RULES = {
   'TR-010': 'A test linked to it stands in a file that does not parse there.',
 };
 
+/** The rule that holds no criterion back: what it says is a note, and never a reason. */
+const NOTED = 'TR-008';
+
 /** Whether `criterion` is proven with a note, as one is that passes though a rule is reported of it. @param {any} criterion */
 const noted = ({ passes, rules }) => Boolean(passes && rules?.length);
 
@@ -90,19 +93,20 @@ function notes(criteria, words = '') {
 }
 
 /**
- * Why a criterion is not proven, or the note of one that is; nothing of one that waits on the
- * checks alone, of which the proof says so once.
+ * Why a criterion is not proven, and the note of one, proven or not, that `NOTED` is reported of;
+ * no reason of one that waits on the checks alone, of which the proof says so once.
  * @param {any} criterion
  */
 function reasons(criterion) {
   const { standing, unverified, rules = [] } = criterion;
-  if (noted(criterion)) return rules.map((/** @type {string} */ rule) => h('p', { class: 'proof-note' }, marked('flagged', 'Note'), h('span', {}, told(rule))));
-  if (standing === 'proven') return null;
-  const reported = rules.filter((/** @type {string} */ rule) => rule !== 'TR-001');
+  const note = rules.includes(NOTED) ? h('p', { class: 'proof-note' }, marked('flagged', 'Note'), h('span', {}, told(NOTED))) : null;
+  if (standing === 'proven') return note;
+  const reported = rules.filter((/** @type {string} */ rule) => rule !== 'TR-001' && rule !== NOTED);
   return [
     unverified ? h('p', { class: 'proof-reason' }, `Unverified: ${unverified}`) : null,
     standing === 'none' && !unverified ? h('p', { class: 'proof-reason' }, RULES['TR-001']) : null,
     reported.map((/** @type {string} */ rule) => h('p', { class: 'proof-reason' }, told(rule))),
+    note,
   ];
 }
 

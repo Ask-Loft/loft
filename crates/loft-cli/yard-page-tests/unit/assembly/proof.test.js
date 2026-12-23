@@ -97,7 +97,8 @@ test('a criterion not proven gives its reason: no test, the reason it is unverif
   const reasons = (fields) => [...proofOf(proving([criterion('c', 'left', { passes: false, ...fields })])).querySelectorAll('.proof-reason')].map((each) => each.textContent);
   assert.deepEqual(reasons({ tests: [], rules: ['TR-001'] }), ['No test is linked to it.']);
   assert.deepEqual(reasons({ tests: [], unverified: 'Checked by hand.' }), ['Unverified: Checked by hand.']);
-  assert.deepEqual(reasons({ rules: ['TR-003', 'TR-008'] }), ['It changed after its tests were reviewed. TR-003', 'Its text writes a term as code that none of its tests holds. TR-008']);
+  assert.deepEqual(reasons({ rules: ['TR-003', 'TR-008'] }), ['It changed after its tests were reviewed. TR-003'], 'the rule that holds nothing back is no reason');
+  assert.deepEqual(reasons({ rules: ['TR-008'] }), []);
   assert.deepEqual(reasons({ rules: ['TR-099'] }), ['loft reconcile reports a rule of its link. TR-099']);
   assert.deepEqual(reasons({ passes: true }), []);
 });
@@ -109,7 +110,7 @@ const NOTED = [
   criterion('d', 'left', { passes: false, rules: ['TR-003', 'TR-008'] }),
 ];
 
-test('a criterion proven though a literal of its name is in none of its tests gives that as a note, after an icon', () => {
+test('a criterion with a literal of its name in none of its tests, proven or not, gives that as a note, after an icon', () => {
   const proof = proofOf(proving(NOTED));
   const row = proof.querySelector('li[data-key="b"]');
   assert.equal(row.querySelector('.criterion-state').title, 'Proven');
@@ -117,7 +118,7 @@ test('a criterion proven though a literal of its name is in none of its tests gi
   assert.equal(note.querySelector('.told-icon').title, 'Note');
   assert.equal(heard(note), 'Note Its text writes a term as code that none of its tests holds. TR-008');
   assert.ok(!row.querySelector('.proof-reason'));
-  assert.deepEqual([...proof.querySelectorAll('.proof-note')].map((each) => each.closest('li').dataset.key), ['b'], 'one not proven gives it among its reasons');
+  assert.deepEqual([...proof.querySelectorAll('.proof-note')].map((each) => each.closest('li').dataset.key), ['d', 'b']);
 });
 
 test('the proof counts the criteria proven with a note, beneath its bar and where a Feature folds what is proven', () => {
