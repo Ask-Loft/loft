@@ -206,7 +206,7 @@ fn in_own_worktree(home: &Home, agent: &Agent, dir: &Path) -> Result<bool, Failu
 }
 
 /// Whether two directories lie in two worktrees; not where either lies in none that can be told.
-pub fn are_apart(one: &Path, other: &Path) -> bool {
+fn are_apart(one: &Path, other: &Path) -> bool {
     share_worktree(one, other) == Some(false)
 }
 

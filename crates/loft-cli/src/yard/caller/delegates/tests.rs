@@ -460,3 +460,27 @@ fn a_launch_is_let_go_where_another_process_keeps_the_machine_s_files_locked() {
     drop(locked);
     assert_eq!(machine.held(), before);
 }
+
+#[test]
+fn where_a_launch_was_made_is_asked_once_and_only_of_one_that_holds_the_task() {
+    let machine = Machine::new();
+    for call in 0..50 {
+        let input = json!({"task": format!("Other {call}.")});
+        machine.launch_with(&codex(), &call.to_string(), &input, 0);
+    }
+    for call in ["call-1", "call-2"] {
+        machine.launch(&codex(), call, 0);
+    }
+    let asked = std::cell::Cell::new(0);
+    let prompt = format!("{SENDER}{TASK}");
+    for (session, there) in [("c1", false), ("c2", true)] {
+        asked.set(0);
+        let near = |_: &std::path::Path| {
+            asked.set(asked.get() + 1);
+            there
+        };
+        let how = (Takes::LaunchFrom(&near), false);
+        assert_eq!(machine.takes(&child(session), (&prompt, 5), how), there);
+        assert_eq!(asked.get(), 1, "both launches were made in one directory");
+    }
+}

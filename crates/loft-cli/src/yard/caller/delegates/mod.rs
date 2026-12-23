@@ -6,6 +6,7 @@
 
 mod prompt;
 
+use std::collections::HashMap;
 use std::path::Path;
 use std::time::Duration;
 
@@ -165,18 +166,23 @@ pub fn link(
     if prompted() || !is_first(home, agent)? {
         return Ok(false);
     }
-    let is_near = |held: &Value| match takes {
-        Takes::LaunchFrom(near) => held["dir"].as_str().is_some_and(|dir| near(Path::new(dir))),
+    // Kept by directory, since what says so asks git, and is asked again while the file is locked.
+    let mut nearness: HashMap<String, bool> = HashMap::new();
+    let mut is_near = |held: &Value| match takes {
+        Takes::LaunchFrom(near) => held["dir"].as_str().is_some_and(|dir| {
+            let known = nearness.entry(dir.to_owned());
+            *known.or_insert_with(|| near(Path::new(dir)))
+        }),
         Takes::Any | Takes::Launch => true,
     };
     let takes_any = matches!(takes, Takes::Any);
-    let launched = |file: &mut File| {
+    let mut launched = |file: &mut File| {
         let mut launches = file.launches().iter();
         launches.position(|held| {
             home_json::is_within(&held["at"], WAITS, at)
-                && is_near(held)
                 && Delegate::read(held).is_some()
                 && holds(&prompt, held)
+                && is_near(held)
         })
     };
     // Looked at first, since a change makes the directory it is kept in.
