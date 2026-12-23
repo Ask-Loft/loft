@@ -2,6 +2,7 @@
 //! Terminal UI in the session's `usage.json` in Grok's home. Each group of requests of a served turn
 //! reaches Yard once, before the turn's end, and nothing else of what either client says does.
 
+mod delegated;
 mod page;
 mod saved;
 mod shares;

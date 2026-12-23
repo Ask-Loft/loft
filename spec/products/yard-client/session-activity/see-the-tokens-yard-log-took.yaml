@@ -75,6 +75,8 @@ requirements:
     criteria:
       - key: 01a182b6-3c58-7235-ad04-392c4702ab33
         name: "The page shows the sums the page server gives, and sums no counts itself."
+      - key: 01a2a09d-95db-7348-8ff0-c8ef17536638
+        name: "The sums give each T3 delegate apart, by its session and its launcher, and never add it to a main agent's."
       - key: 01a182b6-3c58-7235-ad04-392d1d37f8f9
         name: "A counter that a contributing totals file is missing makes the sum's accounting partial, as it makes a totals file's."
       - key: 01a182b6-3c58-7235-ad04-392e5cf3c77f

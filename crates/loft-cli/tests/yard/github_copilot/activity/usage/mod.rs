@@ -8,7 +8,7 @@ mod recovery;
 mod refused;
 mod replays;
 mod scope;
-mod store;
+pub mod store;
 mod turns;
 
 use serde_json::{Value, json};

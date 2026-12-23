@@ -85,9 +85,11 @@ pub struct Hook<'a> {
     pub session: &'a str,
     pub named: Named,
     pub place: Where,
-    /// Whether it is a prompt by which a session in which Yard Client waits asks for it. Nothing
-    /// else of a prompt is read.
+    /// Whether it is a prompt by which a session in which Yard Client waits asks for it.
     pub asks: bool,
+    /// The text of a prompt, of which only the lines T3 Code wrote and a digest are read, and
+    /// nothing is kept.
+    pub prompt: Option<&'a str>,
     /// The whole object, of which its end of a turn may say what that took.
     pub fields: &'a Fields,
 }
@@ -132,6 +134,8 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
         Event::Tool(moved) => Some(call::read(hook, from, moved)?),
         _ => None,
     };
+    let prompt = hook.get("prompt").and_then(Value::as_str);
+    let prompt = prompt.filter(|_| event == Event::Prompt);
     let turn = match client {
         Client::AgentsWindow => "generation_id",
         Client::Terminal => "promptId",
@@ -149,8 +153,8 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
         session,
         named,
         place,
-        asks: event == Event::Prompt
-            && (hook.get("prompt").and_then(Value::as_str)).is_some_and(native::asks),
+        asks: prompt.is_some_and(native::asks),
+        prompt,
         fields: hook,
     }))
 }

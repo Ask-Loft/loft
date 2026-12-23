@@ -1,5 +1,6 @@
 //! The tool call a hook of the Copilot runtime names: the command of a `Bash` call and the file an
-//! `Edit` or a `Write` changes, as the hook's `tool_input` gives them. What a hook leaves out, or gives
+//! `Edit` or a `Write` changes, as the hook's `tool_input` gives them, or the task a call has T3 Code
+//! launch an agent with. What a hook leaves out, or gives
 //! as something else, names nothing: a guard is given no command and no path that the runtime did not
 //! give. The runtime calls a shell command that failed a success, so of a result only its kind and an
 //! exit code in a field of its own are read, never its words.
@@ -8,7 +9,7 @@ use serde_json::Value;
 
 use crate::yard::hosts::native::fields::{Fields, Result, one};
 use crate::yard::hosts::native::report::{Call, Moved, input, tool};
-use crate::yard::hosts::translator::{Code, Ended, Files, Work};
+use crate::yard::hosts::translator::{Code, Ended, Files, Launch, Work};
 
 /// The runtime's kind of the result of a tool that did what it was called to.
 const SUCCESS: &str = "success";
@@ -17,6 +18,7 @@ const SUCCESS: &str = "success";
 pub fn read<'a>(hook: &'a Fields, dir: &str, moved: Moved) -> Result<Call<'a>> {
     let tool = tool(hook)?;
     let input = input(hook)?;
+    let launch = input.and_then(|input| Launch::read(tool.name(), input));
     let input = |name: &str| {
         let text = input?.get(name)?.as_str();
         text.filter(|text| !text.trim().is_empty())
@@ -39,6 +41,7 @@ pub fn read<'a>(hook: &'a Fields, dir: &str, moved: Moved) -> Result<Call<'a>> {
         tool,
         work,
         ended: ended(result, shell, moved),
+        launch,
     })
 }
 

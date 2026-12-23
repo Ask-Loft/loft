@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use crate::yard::hosts::native::fields::{Fields, Result, text};
 use crate::yard::hosts::native::report::{Call, Moved, input, tool};
-use crate::yard::hosts::translator::{Code, Ended, Files, Work};
+use crate::yard::hosts::translator::{Code, Ended, Files, Launch, Work};
 use crate::yard::working_tree::real;
 
 /// How the Terminal UI ends the text it cuts out of a tool's input.
@@ -38,10 +38,12 @@ fn kind(name: &str) -> Option<Kind> {
 pub fn read<'a>(hook: &'a Fields, from: Option<(&Path, &Path)>, moved: Moved) -> Result<Call<'a>> {
     let tool = tool(hook)?;
     let input = input(hook)?;
+    let launch = input.and_then(|input| Launch::read(tool.name(), input));
     let input = Input {
         fields: input.and_then(Value::as_object),
         cut: hook.get("toolInputTruncated") == Some(&Value::Bool(true)),
     };
+    let launch = launch.and_then(|launch| launch.uncut(|text| input.is_whole(text)));
     let kind = tool.name().and_then(kind);
     let work = match kind {
         Some(kind) => work(kind, &input, &directory(hook, kind, &input, from)?)?,
@@ -59,6 +61,7 @@ pub fn read<'a>(hook: &'a Fields, from: Option<(&Path, &Path)>, moved: Moved) ->
             shell,
             exit,
         },
+        launch,
     })
 }
 
@@ -77,7 +80,12 @@ impl<'a> Input<'a> {
     /// The text of `value` where it is some and the client gave it whole.
     fn whole(&self, value: &'a Value) -> Option<&'a str> {
         let text = value.as_str().filter(|text| !text.trim().is_empty())?;
-        (!self.cut || !text.ends_with(CUT)).then_some(text)
+        self.is_whole(text).then_some(text)
+    }
+
+    /// Whether the client gave `text`, of the input, whole.
+    fn is_whole(&self, text: &str) -> bool {
+        !self.cut || !text.ends_with(CUT)
     }
 }
 

@@ -8,10 +8,10 @@ use serde_json::{Map, Value, json};
 use yardlog::strictness::Response;
 use yardlog::{Agent, Time};
 
-use super::observation::{Actor, Group, Moment, Observation, Scene, Tool};
+use super::happened::{detailed, edits_spec, kind};
+use super::observation::{Actor, Moment, Observation, Scene, Tool};
 use super::provider::event;
 use super::runs::{self, Begun, Runs, Settled, Started};
-use crate::yard::session::event::names_spec;
 use crate::yard::session::guard::{Before, Judged};
 use crate::yard::session::spec_state;
 
@@ -49,6 +49,9 @@ pub struct Activity {
     unnamed_edits: BTreeMap<String, Option<String>>,
     /// Whether an event of the session carried the adapter's descriptor yet.
     described: bool,
+    /// Whether a prompt of the session's main agent was heard; none in what an earlier `loft` kept.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    prompted: Option<bool>,
     /// The turn the guards kept going once, so that its next end goes through.
     kept_turn: Option<String>,
     /// The breaches the guards told of as a turn ended, kept for the next prompt, for a host that
@@ -75,14 +78,22 @@ impl Activity {
         }
     }
 
+    /// Whether a prompt of the session's main agent was heard already. Of a session an earlier
+    /// `loft` kept, its events tell: none is made before its first prompt.
+    pub fn prompted(&self) -> bool {
+        self.prompted.unwrap_or(self.described)
+    }
+
     /// Whether any subagent runs, so that a hook that names no agent may be its.
     pub fn runs_subagents(&self) -> bool {
         !self.subagents.is_empty() || !self.untyped.is_empty()
     }
 
-    /// Keeps which subagents run after `moment`: one that starts, with its type where its start
+    /// Keeps that a main agent's prompt was heard, and which subagents run after `moment`: one that starts, with its type where its start
     /// gives one, or fewer once one or the whole session ends.
     pub fn track(&mut self, scene: &Scene, moment: &Moment) {
+        let prompts = matches!((moment, scene.actor()), (Moment::TurnStart, Actor::Main));
+        self.prompted = Some(self.prompted() || prompts);
         match (moment, scene.actor()) {
             (Moment::SubagentStart, Actor::Sub { id, kind }) => match kind {
                 Some(kind) => {
@@ -379,87 +390,6 @@ fn within(agent: &Agent) -> String {
 /// Whether two turns may be one: neither is told apart from the other by its id.
 fn may_be_one(turn: Option<&str>, other: Option<&str>) -> bool {
     turn.zip(other).is_none_or(|(turn, other)| turn == other)
-}
-
-/// The kind of the event `moment` of `agent` makes, where it makes one.
-fn kind(moment: &Moment, agent: &Agent) -> Option<&'static str> {
-    Some(match moment {
-        Moment::TurnStart => "turn.start",
-        Moment::TurnEnd | Moment::TurnInterrupted => "turn.end",
-        Moment::SubagentStart if !agent.is_main() => "subagent.start",
-        Moment::SubagentEnd if !agent.is_main() => "subagent.end",
-        Moment::Compaction => "compaction",
-        Moment::ToolStart(..) => "tool.start",
-        Moment::ToolEnd(..) => "tool.end",
-        Moment::Request(_) => "request",
-        _ => return None,
-    })
-}
-
-/// `event` with what `observation` adds to it: a tool call's tool and id and, for a start, what
-/// it `consulted` or, for an end, whether it failed, none for a call the host does not name
-/// whole; a request's id, tools, tokens and service; the usage reported of a turn as it ends, which its
-/// requests already count; and the model a subagent's start or a request names.
-fn detailed(
-    mut event: Value,
-    observation: &Observation,
-    consulted: &Map<String, Value>,
-) -> Option<Value> {
-    let moment = &observation.moment;
-    let modeled = matches!(moment, Moment::SubagentStart | Moment::Request(_));
-    if let (true, Some(model)) = (modeled, observation.model) {
-        event["model"] = json!(model);
-    }
-    match moment {
-        Moment::ToolStart(tool, _) => {
-            named(&mut event, *tool)?;
-            for (name, value) in consulted {
-                event[name] = value.clone();
-            }
-        }
-        Moment::ToolEnd(tool, ended) => {
-            named(&mut event, *tool)?;
-            if let Some(failed) = ended.failed {
-                event["failed"] = json!(failed);
-            }
-        }
-        Moment::Request(made) => {
-            for (name, said) in [
-                ("eventId", made.id.map(|id| json!(id))),
-                ("tools", made.tools.as_ref().map(|tools| json!(tools))),
-                ("group", made.group.map(Group::event)),
-                (
-                    "hostVersion",
-                    made.service.host_version.map(|said| json!(said)),
-                ),
-                ("provider", made.service.provider.map(|said| json!(said))),
-            ] {
-                if let Some(said) = said {
-                    event[name] = said;
-                }
-            }
-            event["tokens"] = observation.scene.provider.tokens(&made.counters);
-        }
-        Moment::TurnEnd => {
-            if let Some(usage) = &observation.usage {
-                event["tokens"] = observation.scene.provider.tokens(usage);
-            }
-        }
-        _ => {}
-    }
-    Some(event)
-}
-
-/// Gives a tool call's `event` its tool and its id.
-pub(super) fn named(event: &mut Value, tool: Tool) -> Option<()> {
-    event["tool"] = json!(tool.name()?);
-    event["call"] = json!(tool.call()?);
-    Some(())
-}
-
-/// Whether what a tool call's start `consulted` names an edit under `spec/`.
-fn edits_spec(consulted: &Map<String, Value>) -> bool {
-    consulted.get("edits").is_some_and(names_spec)
 }
 
 #[cfg(test)]

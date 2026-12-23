@@ -179,13 +179,19 @@ mod tests {
         }
         let main = live.requested(&Who::Main, usage(500));
         consultation.request(&Who::Main, at(8), main, Some("build"));
+        consultation.launched(&yardlog::Delegate {
+            launcher: None,
+            role: Some("review".to_owned()),
+        });
         let lacking = live.requested(&sub, None);
         consultation.request(&sub, at(9), lacking, None);
         let text = consultation.text();
         let read = Consultation::read(&as_read(&text)).expect("a file of its own format");
         assert_eq!(read.text(), text);
         assert!(
-            text.contains("partial: true\n") && text.contains("noStage:\n"),
+            text.contains("partial: true\n")
+                && text.contains("noStage:\n")
+                && text.contains("delegate:\n  launcher: unknown\n  role: \"review\"\n"),
             "{text}"
         );
     }

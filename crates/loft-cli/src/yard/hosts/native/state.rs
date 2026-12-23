@@ -135,8 +135,8 @@ impl Kept {
 
     /// Reads the facts of `observation` against what the session keeps and has yet to post, and
     /// records in Yard Log the runs of checks it starts, once `keep` has kept them, and those it ends.
-    /// With no `keep` it starts none. A refusal records nothing, since Yard Log may be waited for: an
-    /// end that waits there is left to the next hook.
+    /// With no `keep` it starts none, and keeps or forgets no launch of a T3 delegate. A refusal records
+    /// nothing, since Yard Log may be waited for: an end that waits there is left to the next hook.
     pub(super) fn prepare<'a>(
         &self,
         observation: &'a Observation<'a>,
@@ -159,6 +159,11 @@ impl Kept {
     pub(super) fn starts(&mut self, call: &str, runs: &Started, ids: CallIds) -> bool {
         let told = ids == CallIds::OneCall && self.known(call).is_some();
         !told && self.activity.keep_runs(call, runs)
+    }
+
+    /// Whether a prompt of the session's main agent was heard already.
+    pub fn prompted(&self) -> bool {
+        self.activity.prompted()
     }
 
     /// The turn under way, by its id.

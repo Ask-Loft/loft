@@ -2674,6 +2674,9 @@
         "session": {
           "type": "string"
         },
+        "delegate": {
+          "$ref": "#/$defs/delegate"
+        },
         "lastEnded": {
           "type": "string"
         },
@@ -2684,7 +2687,23 @@
         "turns": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/span"
+            "description": "One of the main agent's turns, and for a T3 delegate's the stage it worked for as it started, where it had one",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "started"
+            ],
+            "properties": {
+              "started": {
+                "type": "string"
+              },
+              "ended": {
+                "type": "string"
+              },
+              "stage": {
+                "type": "string"
+              }
+            }
           }
         },
         "subagents": {
@@ -3082,7 +3101,7 @@
           "$ref": "#/$defs/counts"
         },
         "agentsApart": {
-          "description": "Each agent apart: each host's main agent first, then each subagent by its session, its id and its type, each for every model and provider it ran on",
+          "description": "Each agent apart: each host's main agent first, then each subagent by its session, its id and its type, each for every model and provider it ran on; a T3 delegate is a subagent whose id is its session's, with its launch",
           "type": "array",
           "items": {
             "type": "object",
@@ -3116,6 +3135,9 @@
               },
               "tokens": {
                 "$ref": "#/$defs/counts"
+              },
+              "delegate": {
+                "$ref": "#/$defs/delegate"
               }
             }
           }
@@ -3201,7 +3223,7 @@
                 "description": "Each subagent's counts within the stage's, the most tokens first",
                 "type": "array",
                 "items": {
-                  "description": "A subagent, by its session, its id and its type",
+                  "description": "A subagent, by its session, its id and its type, or a T3 delegate, whose id is its session's, with its launch",
                   "type": "object",
                   "additionalProperties": false,
                   "required": [
@@ -3223,6 +3245,9 @@
                     },
                     "tokens": {
                       "$ref": "#/$defs/counts"
+                    },
+                    "delegate": {
+                      "$ref": "#/$defs/delegate"
                     }
                   }
                 }
@@ -3259,6 +3284,7 @@
             "additionalProperties": false,
             "required": [
               "who",
+              "host",
               "model",
               "provider",
               "tokens",
@@ -3266,6 +3292,13 @@
             ],
             "properties": {
               "who": {
+                "type": "string"
+              },
+              "host": {
+                "type": "string"
+              },
+              "type": {
+                "description": "The type its subagents share; absent for a main agent",
                 "type": "string"
               },
               "model": {
@@ -3314,12 +3347,15 @@
               },
               "tokens": {
                 "$ref": "#/$defs/counts"
+              },
+              "delegate": {
+                "$ref": "#/$defs/delegate"
               }
             }
           }
         },
         "before": {
-          "description": "What the sessions spent before Yard Log kept their first event, added to no other sum: each host's main agent first, then each subagent by its session, its id and its type, each for every model it ran on",
+          "description": "What the sessions spent before Yard Log kept their first event, added to no other sum: each host's main agent first, then each subagent by its session, its id and its type, each for every model it ran on; a T3 delegate is a subagent whose id is its session's, with its launch",
           "type": "array",
           "items": {
             "type": "object",
@@ -3354,6 +3390,9 @@
               },
               "tokens": {
                 "$ref": "#/$defs/counts"
+              },
+              "delegate": {
+                "$ref": "#/$defs/delegate"
               }
             }
           }
@@ -3898,6 +3937,29 @@
           "items": {
             "$ref": "#/$defs/consultAgent"
           }
+        }
+      }
+    },
+    "delegate": {
+      "description": "The launch of a session's main agent, a T3 delegate: the agent that launched it, or `unknown`, and the role it was given, where one is known",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "launcher"
+      ],
+      "properties": {
+        "launcher": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/assignee"
+            },
+            {
+              "const": "unknown"
+            }
+          ]
+        },
+        "role": {
+          "type": "string"
         }
       }
     }

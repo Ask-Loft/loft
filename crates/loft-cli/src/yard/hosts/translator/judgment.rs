@@ -12,11 +12,12 @@ use std::path::Path;
 use serde_json::{Map, Value, json};
 use yardlog::{Agent, Time};
 
-use super::activity::{Activity, named};
-use super::consulted;
+use super::activity::Activity;
+use super::happened::named;
 use super::observation::{Actor, Moment, Observation, Tool, Work};
 use super::provider::event;
 use super::runs::{self, Begun, Keep, Settled};
+use super::{consulted, delegated};
 use crate::yard::failure::Failure;
 use crate::yard::now;
 use crate::yard::session::consult::git_commit;
@@ -61,7 +62,8 @@ pub struct Translated {
 /// Reads the facts of `observation` and judges it, against the session's activity as `seen` and
 /// the events `held` gives, those its adapter has yet to post. An observation the guards do not
 /// judge has only what its call consults read, and one its adapter refuses is not judged. The runs
-/// of declared checks that a call starts are recorded here, once nothing refuses it.
+/// of declared checks that a call starts are recorded here, and so is the T3 delegate it launches,
+/// once nothing refuses it ([`Prepared::starting`]).
 pub fn prepare<'a>(
     observation: &'a Observation<'a>,
     seen: &Activity,
@@ -141,9 +143,11 @@ impl Prepared<'_> {
     }
 
     /// Records too, as the session's activity was `seen`, the start of the runs that a shell call
-    /// makes which nothing refuses, each kept by `keep` first where the adapter gives one. It may wait
-    /// for Yard Log, as [`Self::settling`] may.
+    /// makes which nothing refuses, each kept by `keep` first where the adapter gives one. It
+    /// also keeps the launch of a T3 delegate that such a call makes, and forgets that of a call that
+    /// failed. It may wait for Yard Log, as [`Self::settling`] may.
     pub fn starting(mut self, seen: &Activity, keep: Option<Keep>) -> Self {
+        delegated::follow(self.observation, self.agent.as_ref(), self.refuses());
         let judged = self.observation.guarded && !self.refuses();
         if let (Moment::ToolStart(tool, work), Some(agent), true) =
             (&self.observation.moment, &self.agent, judged)

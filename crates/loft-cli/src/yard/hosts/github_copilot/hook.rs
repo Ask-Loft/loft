@@ -38,9 +38,12 @@ const OTHER_AGENTS: [&str; 8] = [
 /// A hook of an event the provider serves, which is the session's main agent's beyond doubt.
 pub struct Hook<'a> {
     pub report: Report<'a>,
-    /// Whether it is the person's prompt that asks for Yard. Nothing else of a prompt is read, and the
-    /// one a start gives, which the runtime tells of in a hook of its own, asks for nothing.
+    /// Whether it is the person's prompt that asks for Yard. The one a start gives, which the runtime
+    /// tells of in a hook of its own, asks for nothing.
     pub asks: bool,
+    /// The text of a prompt, of which only the lines T3 Code wrote and a digest are read, and
+    /// nothing is kept.
+    pub prompt: Option<&'a str>,
     pub session: &'a str,
     /// When the event happened, by the runtime's clock, where the hook gives a time.
     pub at: Option<&'a str>,
@@ -72,7 +75,8 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
         _ => return Ok(None),
     };
     let prompts = event == Event::Prompt;
-    let asks = prompts && native::asks(text("prompt").ok_or("the hook gives no prompt")?);
+    let prompt = prompts.then(|| text("prompt").ok_or("the hook gives no prompt"));
+    let prompt = prompt.transpose()?;
     let session = named(
         hook,
         ["session_id", "sessionId"],
@@ -99,7 +103,8 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
             call,
             repairs: prompts,
         },
-        asks,
+        asks: prompt.is_some_and(native::asks),
+        prompt,
         session,
         at,
         dir,

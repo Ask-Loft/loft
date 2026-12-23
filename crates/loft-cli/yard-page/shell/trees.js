@@ -7,6 +7,7 @@
 import { h, svg } from '../dom.js';
 import { base, when } from '../format.js';
 import { actor } from '../agents.js';
+import { asSubagent } from '../delegates.js';
 import { format } from '../route.js';
 import { repaint } from '../drawing/repaint.js';
 import { tick } from '../drawing/total.js';
@@ -50,7 +51,7 @@ export function waitingList(listing) {
               );
             }),
           ),
-          h('p', { class: 'sent' }, 'Sent by ', actor(wait.agent), ' at ', h('time', { datetime: wait.sent?.at }, when(wait.sent?.at))),
+          h('p', { class: 'sent' }, 'Sent by ', actor(asSubagent(wait.agent, wait.delegate)), ' at ', h('time', { datetime: wait.sent?.at }, when(wait.sent?.at))),
         ),
       ),
     ),

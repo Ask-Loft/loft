@@ -2,7 +2,7 @@
 //! however often the runtime tells of it, and nothing of what was said, asked or given.
 
 mod delivery;
-mod usage;
+pub mod usage;
 
 use std::fs;
 

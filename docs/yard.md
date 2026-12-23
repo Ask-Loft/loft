@@ -1063,6 +1063,35 @@ An agent's end never marks its work done. Its active tasks return to open, still
 the stage's owner to review. The page shows each task's assignee apart from the stage's owner,
 and each attempt at it as a bar of its own, without counting overlapping time twice.
 
+## Children that T3 Code starts
+
+In T3 Code, an agent can hand work to a child with the tool `delegate_task`, in the same host or in
+another. The child runs in a session of its own, and Yard treats it as a subagent of the agent that
+launched it: while it has no stage of its own, its tokens, its turns and its tasks go to its
+launcher's stage. Neither the child nor its launcher has to do anything for that, and a child in plan
+mode is no different. A child that opens a stage, or takes up a task, counts there.
+
+The page lists the child under its launcher by the role it was given, or as `delegate`, and names the
+launcher on its mark. It says `launcher not known` where Yard didn't hear the launch, as for an
+agent whose host runs no Yard adapter, a child on another machine or a thread that an agent opened by
+itself.
+
+Codex doesn't always say which of its agents made a call while subagents run. Yard then takes the main
+agent for the launcher, so a child that a Codex subagent started can stand under its main agent.
+
+To link the two, Yard keeps a digest of the task on your machine as the launcher makes the call, never
+its words, and matches it with the first prompt of the child. It forgets a launch that no child took up
+after 24 hours.
+
+Yard keeps no prompts of a session that waits, where `loft.yard` is `request`, or of one in a
+repository that doesn't use Loft, so it can't tell such a session's first prompt from a later one. A
+later prompt that repeats the exact task of a launch no child has taken up yet, such as `/review`, is
+taken for the child's.
+
+A child in a repository that doesn't use Loft is linked only where its launcher made the call in the
+same git worktree, or in the same directory. Yard doesn't link one that runs there in Grok Build's
+Agents Window, which doesn't say in a prompt which agent it is for.
+
 ## Where Yard Log lives
 
 Yard Log is YAML under `.yard/<branch>/`, committed with the work, so a reviewer can read how the
@@ -1072,6 +1101,7 @@ of a Yard Log record by record.
 
 What belongs to the machine rather than the branch lives in `~/.yard/`: the page server's
 address, the trees it serves, each session's events, the revision each agent last read, the
-sessions that continue others and the control token. `LOFT_YARD_HOME`, set to an absolute
+sessions that continue others, the T3 Code children linked to their launchers and the control
+token. `LOFT_YARD_HOME`, set to an absolute
 directory, keeps them there instead, so a `loft` under development runs a page server and
 session records of its own beside an installed one; a relative or empty value is ignored.

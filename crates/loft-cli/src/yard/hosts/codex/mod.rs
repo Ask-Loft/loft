@@ -109,14 +109,19 @@ fn serve(hook: &Hook, watching: bool, port: u16, socket: Option<&PathBuf>) -> Re
         && !hook.is_subagent())
     .then(crate::yard::serve::Startup::observe)
     .flatten();
-    let acts = hook.scene().acts();
+    let (acts, linked) = heard(hook);
     let waits = matches!(acts, Acts::Waits(_));
     let asked = waits && asks(hook);
     if asked || matches!(acts, Acts::On(_)) {
         if let Some(startup) = startup {
             let _ = startup.admit(HOST, hook.session());
         }
-        return served(hook, asked, watching, port, socket);
+        // Codex runs the watch and the hook of one prompt at once, and the hook alone records
+        // that the session asked, so that each of them hears the prompt as the one that asks.
+        if asked && !watching {
+            hook.scene().ask().map_err(Failure::message)?;
+        }
+        return served(hook, asked || linked, watching, port, socket);
     }
     if watching {
         return Ok(json!({}));
@@ -128,11 +133,27 @@ fn serve(hook: &Hook, watching: bool, port: u16, socket: Option<&PathBuf>) -> Re
     Ok(json!({}))
 }
 
-/// Serves `hook`, whose session Yard Client serves or which `asks` for it: as the watch, where
-/// `watching`, or as the hook, which records that the session asked.
+/// What Yard Client does for the agent of `hook`, and whether its prompt has it served from now on:
+/// one that an agent sent through T3 Code links the session to its launcher.
+fn heard(hook: &Hook) -> (Acts, bool) {
+    let prompt = hook.0["prompt"].as_str();
+    let prompted = || {
+        let files = state::Files::of_session(hook.session());
+        files.is_ok_and(|files| {
+            // Looked at only where there is one, so that nothing is made for a session that waits.
+            files.0.join(STATE).is_file()
+                && files.peek(|state| state.activity.prompted()) == Ok(true)
+        })
+    };
+    let prompt = prompt.filter(|_| hook.kind() == HookKind::UserPromptSubmit);
+    hook.scene().heard(prompt, prompted)
+}
+
+/// Serves `hook`, whose session Yard Client serves, from this very hook on where it `begins`: as the
+/// watch, where `watching`, or as the hook.
 fn served(
     hook: &Hook,
-    asks: bool,
+    begins: bool,
     watching: bool,
     port: u16,
     socket: Option<&PathBuf>,
@@ -145,14 +166,9 @@ fn served(
         });
     }
     if watching {
-        // Codex runs the watch and the hook of one prompt at once, and the hook alone records
-        // that the session asked, so that each of them hears the prompt as the one that asks.
         return watch::run(hook, port, socket);
     }
-    if asks {
-        hook.scene().ask().map_err(Failure::message)?;
-    }
-    let mut output = handle(hook, port, asks)?;
+    let mut output = handle(hook, port, begins)?;
     if hook.kind() != HookKind::Other
         && output.get("systemMessage").is_none()
         && let Ok(files) = state::Files::of_session(hook.session())
@@ -218,9 +234,9 @@ struct Recorded {
     told: String,
 }
 
-/// Handles a `hook` Yard Client serves; one that `asks` for Yard, in a session that had no
-/// context as it started, is given what a session start gives.
-fn handle(hook: &Hook, port: u16, asks: bool) -> Result<Value> {
+/// Handles a `hook` Yard Client serves; one from which on it does, in a session that had no
+/// context as it started and so `begins` here, is given what a session start gives.
+fn handle(hook: &Hook, port: u16, begins: bool) -> Result<Value> {
     let Some(observation) = observed::observation(hook) else {
         return Ok(json!({}));
     };
@@ -242,7 +258,7 @@ fn handle(hook: &Hook, port: u16, asks: bool) -> Result<Value> {
     if recorded.disposition != Disposition::Notification {
         usage::observer::readiness(&files, hook);
     }
-    Ok(reply_to(hook, &recorded, asks, port))
+    Ok(reply_to(hook, &recorded, begins, port))
 }
 
 /// Records what `prepared` translates to in the session's `state`, with the hook's part in
@@ -291,9 +307,9 @@ fn record(hook: &Hook, prepared: Prepared, state: &mut State) -> Result<Recorded
     Ok(recorded)
 }
 
-/// Codex's native answer to `hook`: a guard's, or the context of a start or a prompt, one that
-/// `asks` for Yard given that of a start.
-fn reply_to(hook: &Hook, recorded: &Recorded, asks: bool, port: u16) -> Value {
+/// Codex's native answer to `hook`: a guard's, or the context of a start or a prompt, one by which
+/// the session `begins` to be served given that of a start.
+fn reply_to(hook: &Hook, recorded: &Recorded, begins: bool, port: u16) -> Value {
     let judged = recorded.judged.as_ref();
     if let Some(guarded) = judged.and_then(|judged| reply::guarded(hook, judged)) {
         return guarded;
@@ -308,7 +324,7 @@ fn reply_to(hook: &Hook, recorded: &Recorded, asks: bool, port: u16) -> Value {
     };
     match hook.kind() {
         HookKind::SessionStart | HookKind::SubagentStart => start(),
-        HookKind::UserPromptSubmit if asks => start(),
+        HookKind::UserPromptSubmit if begins => start(),
         HookKind::UserPromptSubmit => reply::prompt(hook, caller, &recorded.told),
         _ => json!({}),
     }

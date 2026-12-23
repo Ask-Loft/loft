@@ -62,6 +62,7 @@ pub static ASSETS: &[Asset] = &[
     asset!("route.js", JS),
     asset!("format.js", JS),
     asset!("agents.js", JS),
+    asset!("delegates.js", JS),
     asset!("prefs.js", JS),
     asset!("activity/blocks.js", JS),
     asset!("activity/consult-line.js", JS),

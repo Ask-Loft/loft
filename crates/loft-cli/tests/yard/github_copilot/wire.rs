@@ -183,7 +183,7 @@ fn the_provider_reaches_a_tree_and_yard_log_only_through_the_yard_translator() {
         let admitted = [
             "failure::Failure;",
             "hosts::native::",
-            "hosts::translator::{Code, Ended, Files, Work};",
+            "hosts::translator::{Code, Ended, Files, Launch, Work};",
             "hosts::translator::Counters;",
             "hosts::translator::Scene;",
         ];
@@ -202,7 +202,9 @@ fn the_provider_reaches_a_tree_and_yard_log_only_through_the_yard_translator() {
     ] {
         assert!(!text.contains(other), "{other}");
     }
-    assert_eq!(text.matches(".acts()").count(), 1);
+    // What Yard Client does is asked once, with what the prompt links.
+    assert_eq!(text.matches(".heard(").count(), 1);
+    assert_eq!(text.matches(".acts()").count(), 0);
     assert_eq!(text.matches("translator::briefing(").count(), 1);
 }
 

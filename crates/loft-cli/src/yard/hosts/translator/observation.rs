@@ -10,6 +10,7 @@ use yardlog::{Agent, Time};
 use yardlog_store::home::Home;
 
 use super::provider::{Counters, Provider};
+use crate::yard::caller::delegates::Launch;
 use crate::yard::commands::read::has_read;
 use crate::yard::failure::Failure;
 use crate::yard::now;
@@ -129,7 +130,8 @@ impl Scene {
         }
     }
 
-    /// Whether the actor's session asked for Yard or wrote Yard Log, wherever it works.
+    /// Whether the actor's session asked for Yard, wrote Yard Log or was launched by an agent of a
+    /// session that is served, wherever it works.
     pub fn chose(&self) -> bool {
         request::chose(&self.caller())
     }
@@ -185,6 +187,8 @@ pub struct Observation<'a> {
     /// Why the adapter refuses the tool call that starts, whatever the guards would say of it and
     /// however strictly the repository has them act, in its host's words.
     pub refused: Option<String>,
+    /// The agent that the tool call has T3 Code launch, where it does: once, as the call starts.
+    pub launch: Option<Launch>,
     /// Whether its events tell what a call reads. A host that posts its calls' starts by another
     /// path leaves it to that one, and the hook the call waits for asks git nothing for it.
     pub reads: bool,
@@ -208,6 +212,7 @@ impl<'a> Observation<'a> {
             kept_going: None,
             guarded: true,
             refused: None,
+            launch: None,
             reads: true,
             model: None,
             usage: None,

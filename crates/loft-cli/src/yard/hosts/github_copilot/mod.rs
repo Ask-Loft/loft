@@ -6,8 +6,8 @@
 //! runtime takes for context: it passes over Grok Build's `additional_context`. Where Yard Client
 //! waits to be asked, the start says only that. A prompt that asks is answered with the briefing
 //! where the agent has yet to read the branch's Yard Log, since the runtime may run that prompt's hook
-//! before the start's or without it, and a briefing may fail. Every other prompt is answered with
-//! nothing.
+//! before the start's or without it, and a briefing may fail. So is the prompt by which T3 Code's
+//! launch of the session has it served from then on. Every other prompt is answered with nothing.
 //!
 //! The guards judge each tool call about to run, whether or not a start was heard: a hook names its
 //! session and where that works by itself. A refusal is answered in `permissionDecision`, and every
@@ -32,7 +32,7 @@ use yardlog::actor::identity::is_session_id;
 
 use super::native::report::Event;
 use super::native::session::{Session, deadline};
-use super::native::{self, Fields, Result};
+use super::native::{self, Fields, Keeps as _, Result};
 use super::translator::{self, Actor, Acts, CallIds, Provider, Scene};
 use crate::yard::failure::Failure;
 use state::State;
@@ -91,7 +91,9 @@ pub fn answer(native: &Fields, port: u16) -> Result<Value> {
     };
     let starts = hook.report.event == Event::SessionStart;
     let prompts = hook.report.event == Event::Prompt;
-    match scene.acts() {
+    // A prompt an agent sent through T3 Code links the session to its launcher.
+    let (acts, linked) = scene.heard(hook.prompt, || session.read().kept().prompted());
+    match acts {
         Acts::On(_) => {}
         Acts::Waits(_) if starts => return Ok(context(&native::waiting())),
         _ => {
@@ -107,7 +109,7 @@ pub fn answer(native: &Fields, port: u16) -> Result<Value> {
         session.post(deadline());
         return Ok(briefing);
     }
-    let briefing = (asked == Some(true)).then(|| briefed(&scene, port));
+    let briefing = (asked == Some(true) || linked).then(|| briefed(&scene, port));
     let until = deadline();
     let seen = session.read();
     // The runtime's database is read under no lock of the session's. What another hook takes in

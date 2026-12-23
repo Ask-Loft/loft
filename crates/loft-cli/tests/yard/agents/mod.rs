@@ -7,7 +7,7 @@ mod capabilities;
 mod consultation;
 mod continuation;
 mod continued_holds;
-mod delegation;
+pub mod delegates;
 mod hosts;
 mod live_sessions;
 pub mod on_request;

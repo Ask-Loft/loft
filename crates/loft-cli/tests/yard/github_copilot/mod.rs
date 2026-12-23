@@ -7,6 +7,7 @@
 mod activity;
 mod answers;
 mod context;
+mod delegates;
 mod guards;
 mod identity;
 pub mod native;

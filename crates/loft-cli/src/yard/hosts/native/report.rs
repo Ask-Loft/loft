@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use super::fields::{Fields, Result, id, one, text};
 use crate::yard::hosts::translator::{
-    Code, Ended, Moment, Observation, Scene, Tool, Work, acts_for_another,
+    Code, Ended, Launch, Moment, Observation, Scene, Tool, Work, acts_for_another,
 };
 
 /// The most characters of a tool's name.
@@ -60,6 +60,8 @@ pub struct Call<'a> {
     pub tool: Tool<'a>,
     pub work: Work,
     pub ended: Ended,
+    /// The agent that the call has T3 Code launch, where it does.
+    pub launch: Option<Launch>,
 }
 
 /// The tool a hook names with its id for the call, each under either of the two names the hosts give
@@ -127,9 +129,9 @@ impl<'a> Report<'a> {
         ))
     }
 
-    /// What the hook reports as an observation in `scene`, during `turn`, with the work of its call
-    /// taken out of it and why the call is `refused` before any guard judges it. The guards judge its tool calls alone: no host whose hooks each run and end
-    /// is asked to hold a turn open.
+    /// What the hook reports as an observation in `scene`, during `turn`, with the work and the launch of
+    /// its call taken out of it and why the call is `refused` before any guard judges it. The guards
+    /// judge its tool calls alone: no host whose hooks each run and end is asked to hold a turn open.
     pub(super) fn observed<'b>(
         &mut self,
         scene: &'b Scene,
@@ -144,6 +146,7 @@ impl<'a> Report<'a> {
             turn,
             guarded,
             refused,
+            launch: self.call.as_mut().and_then(|call| call.launch.take()),
             ..Observation::new(scene, self.moment())
         }
     }
