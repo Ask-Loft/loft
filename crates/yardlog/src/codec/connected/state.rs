@@ -25,9 +25,9 @@ impl Stated {
     /// The version whose record is `record`, of the time `at` and the number `number`, that of the
     /// file's format or the revision of Yard Log's root.
     fn new(at: Time, number: u64, record: &Unkeyed) -> Self {
-        let digest = Sha256::digest(record.text(None));
-        let first = digest.iter().take(8);
-        let first = first.fold(0, |bits: u64, byte| bits << 8 | u64::from(*byte));
+        let mut first = [0; 8];
+        first.copy_from_slice(&Sha256::digest(record.text(None))[..8]);
+        let first = u64::from_be_bytes(first);
         let number = u16::try_from(number).map_or(MOST, |number| number.min(MOST));
         let key = Key::of_parts(at.unix_seconds() * 1000, number, first >> 2);
         let key = VersionKey::new(key);
@@ -64,10 +64,9 @@ pub fn of_session(
 ///
 /// As [`position::saved_at`].
 pub fn of_git(yard_log: YardLogKey, file: &[u8]) -> Result<Stated, FileError> {
-    let saved = position::saved_at(file)?;
     let node = parse(position::FILE, file)?;
     Ok(Stated::new(
-        saved,
+        position::saved_in(&node)?,
         position::NUMBER,
         &git_fields(yard_log, &node),
     ))

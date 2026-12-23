@@ -33,7 +33,9 @@ pub(super) struct Flushed {
     pub skipped: usize,
     /// The files moved into `dead/` in the run.
     pub dead: usize,
-    /// Why neither a batch nor its probe went, or an entry could not be settled.
+    /// Why the run failed: neither a batch nor its probe went, an entry could not be settled, no
+    /// sign-in gave a token, the outbox does not read, the address or the wait is refused, or
+    /// `~/.yard/flush.json` cannot be written.
     pub failed: Vec<Failed>,
     /// The versions the run marked `later`, by key, each with its code: those Yard Server will take
     /// later, and those that did not go alone.
@@ -54,7 +56,7 @@ pub(super) struct Flushed {
 }
 
 impl Flushed {
-    /// The result of a run that did not look at the outbox.
+    /// The result `outcome` of a run that has sent and moved nothing.
     pub fn quiet(outcome: &'static str) -> Self {
         Self {
             outcome,
@@ -126,7 +128,8 @@ struct Run<'a> {
 
 /// Runs the sending of `outbox` within `limits`, with the token `credential` gives, asked for once
 /// there is an entry to send, after `last`, the record of the address's last run: it passes over
-/// the entries put off less than an hour before.
+/// the entries put off less than an hour before. What it leaves in the outbox is for its caller to
+/// add.
 pub(super) fn drain(
     outbox: &Outbox,
     credential: &Credential,
@@ -136,13 +139,13 @@ pub(super) fn drain(
     let done = last.deferred(limits.now());
     let mut flushed = Flushed::quiet("empty");
     let Some(first) = take(outbox, &done, &mut flushed) else {
-        return super::left(flushed, outbox);
+        return flushed;
     };
     let token = match credential.token(limits) {
         Ok(token) => token,
         Err(why) => {
             flushed.fail(Failed::sign_in(why));
-            return super::left(flushed, outbox);
+            return flushed;
         }
     };
     let mut run = Run {
@@ -160,7 +163,7 @@ pub(super) fn drain(
         let Some(part) = run.next() else { break };
         run.send(part);
     }
-    super::left(run.flushed, outbox)
+    run.flushed
 }
 
 /// A new batch from `outbox`, passing over the entries whose keys `done` holds, where it holds

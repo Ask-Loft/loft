@@ -3,7 +3,6 @@
 
 use std::cell::Cell;
 use std::collections::BTreeSet;
-use std::fs;
 use std::time::Duration;
 
 use serde_json::Value;
@@ -15,16 +14,13 @@ use super::super::sending::Flushed;
 use super::super::settle::Failed;
 use super::super::whole::Whole;
 use super::super::{record, sweep};
-use super::{Fresh, Stepping, WAIT, address, version};
+use super::{Fresh, Stepping, WAIT, address, entry};
 
 /// Puts `count` entries for `endpoint` into the outbox of `home`, their keys ending in `group`.
 fn put(home: &Home, endpoint: &str, group: u8, count: usize) {
-    let dir = home.outbox_dir();
-    fs::create_dir_all(&dir).unwrap();
     for n in 0..count {
         let key = format!("00000000-0000-7000-8000-{n:06}{group:06}");
-        let entry = yardlog::codec::connected::entry::write(endpoint, &version(&key));
-        fs::write(dir.join(format!("{key}.json")), entry).unwrap();
+        entry(&home.outbox_dir(), endpoint, &key);
     }
 }
 

@@ -5,22 +5,21 @@ use std::fs;
 use std::time::{Duration, Instant};
 
 use serde_json::json;
-use software_plant::remote::{Companion, Remote, RemoteScenario};
+use software_plant::remote::{Remote, RemoteScenario};
 use software_plant::yard_server::Behavior;
 
-use super::{batches, before, covered, kept, set, sign_in, token_requests, waiting};
+use super::{batches, before, companion, covered, lapse, set, sign_in, token_requests, waiting};
 use crate::common::remote::oauth::KEY;
-use crate::common::remote::signed_in::{keep, real_now};
+use crate::common::remote::signed_in::real_now;
 use crate::common::yard::Yard;
 use crate::yard::connected::mode::{
     STAGE_BATCH, come_back_after, entries, flush, flush_record, keys, notes, outbox, seconds_of,
-    write,
+    version_keys, write,
 };
 
 /// A remote under `scenario` with a Yard Server that takes every version.
 fn under(scenario: RemoteScenario) -> Remote {
-    let yard = Companion::new("yard", &["yard"]).before_yard_server(Behavior::Accepting);
-    Remote::start(scenario.accompanied_by(yard))
+    Remote::start(scenario.accompanied_by(companion(Behavior::Accepting)))
 }
 
 #[test]
@@ -29,9 +28,7 @@ fn a_sign_in_the_remote_no_longer_refreshes_loses_no_version_and_a_new_one_sends
     let yard = Yard::new();
     write(&yard, "[]", &[]);
     sign_in(&yard, &remote, &["yard"]);
-    let mut lapsed = kept(&yard, &remote);
-    lapsed["refreshToken"] = json!("one-the-remote-revoked");
-    keep(&yard.scratch, &json!({ remote.address(): lapsed }));
+    lapse(&yard, &remote);
     let yard = set(yard, "true");
     write(&yard, STAGE_BATCH, &[]);
     write(&yard, &notes(17), &[]);
@@ -60,12 +57,7 @@ fn a_sign_in_the_remote_no_longer_refreshes_loses_no_version_and_a_new_one_sends
     come_back_after(&yard, &remote.companion("yard"), real_now() - 1);
     let (code, sent) = flush(&yard, &[]);
     assert_eq!((code, &sent["sent"]), (Some(0), &json!(18)));
-    let received: Vec<String> = remote
-        .records("yard")
-        .iter()
-        .map(|record| record["version"]["key"].as_str().unwrap().to_owned())
-        .collect();
-    assert_eq!(received, put);
+    assert_eq!(version_keys(&remote.records("yard")), put);
     assert_eq!(entries(&yard).len(), 0);
 }
 

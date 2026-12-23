@@ -11,11 +11,11 @@ use yardlog_store::{YardStore, YardStoreError};
 use crate::common::{Tree, agent, at, read, write};
 use crate::outbox::{connected_store, entries, records};
 
-const TOTALS: &[u8] = b"format: yardtokens/2\nsession: s1\ntokens:\n  input: 1\n";
+pub(super) const TOTALS: &[u8] = b"format: yardtokens/2\nsession: s1\ntokens:\n  input: 1\n";
 const ACTIVITY: &[u8] = b"session: s1\nturns:\n  - started: 2026-01-01T00:00:00Z\n";
 
 /// A store of `feat/x`'s Yard Log, in connected mode, opened with a stage.
-fn opened(tree: &Tree) -> YardStore {
+pub(super) fn opened(tree: &Tree) -> YardStore {
     let store = connected_store(tree);
     stage(&store);
     store

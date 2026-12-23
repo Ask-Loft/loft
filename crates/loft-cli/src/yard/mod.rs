@@ -2,8 +2,9 @@
 //! on the Yard Log of the branch that the worktree holding its directory is on, or the agent's
 //! working tree or `--tree` names in its place (`working_tree`), but `protocol`,
 //! which needs no repository, `upgrade` and `backfill`, which act on every branch's under the
-//! tree, `flush` and `status`, which read the outbox alone, and `serve`, the page server, which
-//! serves every tree registered with it. None sends a command event or asks for an update; in
+//! tree, `flush`, which reads the outbox and the kept sign-ins alone, `status`, which reads what
+//! turns connected mode on besides, and `serve`, the page server, which serves every tree
+//! registered with it. None sends a command event or asks for an update; in
 //! connected mode, `write`, `task` and `published` only put the versions they wrote into the
 //! outbox, `backfill` those Yard Log held before, and `flush` alone sends them to Yard Server.
 
@@ -216,7 +217,7 @@ pub fn run(root: &Path, action: YardAction) -> Finished {
         YardAction::Upgrade(args) => upgrade::run(root, &args),
         YardAction::Flush(args) => flush::run(&args),
         YardAction::Backfill(args) => backfill::run(root, &args),
-        YardAction::Status(args) => status::run(&args),
+        YardAction::Status(args) => status::run(root, &args),
         YardAction::Consultation(args) => consultation::run(root, &args),
         YardAction::Page(args) => serve::page_command::run(root, &args),
         YardAction::Doctor(args) => hosts::doctor::run(root, &args),

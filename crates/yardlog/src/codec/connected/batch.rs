@@ -54,16 +54,13 @@ pub fn record(yard_log: YardLogKey, stage: StageKey, block: &Block, version: &Ve
         let _ = write!(text, ",{}:{}", string(name), string(&value));
     }
     text.push_str(",\"version\":");
-    let Out::Mapping(fields) = write_version(version) else {
+    let Out::Mapping(fields) = write_version(version, None) else {
         unreachable!("a version is written as a mapping of fields")
     };
-    let members = fields
-        .iter()
-        .filter(|(name, _)| *name != "arrived")
-        .map(|(name, value)| (*name, value));
+    let members = fields.iter();
     separated(&mut text, ('{', '}'), members, |text, (name, value)| {
         member(text, name);
-        match (&version.body, name) {
+        match (&version.body, *name) {
             (Body::Loft(loft), "report") => {
                 let mut report = serde_json::Value::from(&loft.report);
                 clean_strings(&mut report);

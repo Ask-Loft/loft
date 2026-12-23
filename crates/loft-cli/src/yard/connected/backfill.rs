@@ -15,10 +15,8 @@ use yardlog_store::{Past, Place, YardStore, YardStoreError};
 use super::mode::{self, Mode};
 use crate::escaped::Escaped;
 use crate::finish::Finished;
-use crate::json;
-use crate::out::outln;
 use crate::yard::args::BackfillArgs;
-use crate::yard::failure::Failure;
+use crate::yard::failure::{self, Failure};
 
 const SCHEMA: &str = "loft-yard-backfill/1";
 const OUTCOME: &str = "put";
@@ -42,30 +40,24 @@ struct Left {
 }
 
 pub fn run(root: &Path, args: &BackfillArgs) -> Finished {
-    let as_json = args.output.json();
-    let done = match backfill(root) {
-        Ok(done) => done,
-        Err(failure) => return failure.finish(SCHEMA, as_json),
-    };
-    if as_json {
-        json::print(&json::result(SCHEMA, OUTCOME, fields(&done), Vec::new()));
-    } else {
-        for line in lines(&done) {
-            outln!("{line}");
-        }
-    }
-    Finished::success(OUTCOME)
+    let mut said = String::new();
+    let done = backfill(root).map(|done| {
+        said = lines(&done).join("\n");
+        (OUTCOME, fields(&done))
+    });
+    failure::end(SCHEMA, args.output.json(), done, |_, _| said)
 }
 
 fn backfill(root: &Path) -> Result<Backfilled, Failure> {
     let place = Place::locate(&YardGit::default(), root)?;
-    let outbox = match mode::here() {
+    let outbox = match mode::of(Some(&place.tree)) {
         Mode::On(outbox) => outbox,
         Mode::Off(reason) => {
             let why = reason.said().unwrap_or_else(|| {
-                "`git config loft.yardServer true` turns it on for the Yard Server of the kept \
-                 sign-in"
-                    .to_owned()
+                format!(
+                    "`git config {} true` turns it on for the Yard Server of the kept sign-in",
+                    mode::SETTING
+                )
             });
             return Err(Failure::one("off", format!("connected mode is off: {why}")));
         }

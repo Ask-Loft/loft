@@ -65,15 +65,20 @@ pub struct Taken {
     pub dead: usize,
 }
 
+/// `address` as the outbox names it: a trailing `/` is no part of it, so `https://y` and
+/// `https://y/` share their entries.
+#[must_use]
+pub fn bare(address: &str) -> &str {
+    address.trim_end_matches('/')
+}
+
 impl Outbox {
     /// The outbox in `dir` of the Yard Server at `endpoint`.
     #[must_use]
     pub fn new(dir: impl Into<PathBuf>, endpoint: &str) -> Self {
         Self {
             dir: dir.into(),
-            // A trailing `/` is no part of the address, so `https://y` and `https://y/` share
-            // their entries.
-            endpoint: endpoint.trim_end_matches('/').to_owned(),
+            endpoint: bare(endpoint).to_owned(),
         }
     }
 
@@ -133,11 +138,11 @@ impl Outbox {
         Ok(self.take_listed(listed(&self.dir)?, most, most_bytes, passed))
     }
 
-    /// [`Self::take_after`] of the files a listing of the outbox named, with their sizes, some
-    /// of which may be gone since.
+    /// [`Self::take_after`] of the files a listing of the outbox named, some of which may be gone
+    /// since.
     fn take_listed(
         &self,
-        listing: Vec<(String, u64)>,
+        listing: Vec<String>,
         most: usize,
         most_bytes: u64,
         passed: &BTreeSet<String>,
@@ -149,7 +154,7 @@ impl Outbox {
             bytes: 0,
             full: false,
         };
-        for (name, size) in listing {
+        for name in listing {
             if room.is_full(taken.entries.len()) {
                 break;
             }
@@ -166,7 +171,9 @@ impl Outbox {
                     endpoint,
                     key,
                     record,
-                } if endpoint == self.endpoint => room.take(&mut taken.entries, key, record, size),
+                } if endpoint == self.endpoint => {
+                    room.take(&mut taken.entries, key, record, text.len() as u64);
+                }
                 Read::Entry { .. } | Read::Newer => {}
                 Read::Foreign => {
                     taken.dead += usize::from(self.bury_file(&name, NOT_AN_ENTRY).unwrap_or(false));
@@ -190,7 +197,7 @@ impl Outbox {
         passed: &BTreeSet<String>,
     ) -> Result<Option<Entry>, YardStoreError> {
         let mut names = Vec::new();
-        for (name, _) in listed(&self.dir)?.into_iter().rev() {
+        for name in listed(&self.dir)?.into_iter().rev() {
             if passed.contains(key_of(&name)) {
                 continue;
             }
@@ -319,11 +326,11 @@ fn read<'a>(name: &str, bytes: &'a [u8]) -> Read<'a> {
 ///
 /// The outbox cannot be listed.
 pub fn is_empty(dir: &Path) -> Result<bool, YardStoreError> {
-    Ok(listed(dir)?.is_empty())
+    Ok(names(dir, may_be_entry)?.next().is_none())
 }
 
 /// Whether the outbox in `dir` holds an entry for one of `endpoints` that this `loft` reads, other
-/// than those whose keys `passed` holds: it reads the files in the order of their names, passes
+/// than those whose keys `passed` holds: it reads the files as the directory lists them, passes
 /// over those `passed` holds by their names alone, and stops at the first such entry. It moves and
 /// writes nothing, so it needs no lock.
 ///
@@ -342,9 +349,8 @@ pub fn holds_one(
             Read::Newer | Read::Foreign => None,
         }
     };
-    Ok(listed(dir)?
-        .iter()
-        .any(|(name, _)| !passed.contains(key_of(name)) && waits(name).unwrap_or(false)))
+    Ok(names(dir, may_be_entry)?
+        .any(|name| !passed.contains(key_of(&name)) && waits(&name).unwrap_or(false)))
 }
 
 /// What waits in the outbox in `dir`, for every address, with no file moved or written.
@@ -354,7 +360,7 @@ pub fn holds_one(
 /// The outbox cannot be listed.
 pub fn survey(dir: &Path) -> Result<Survey, YardStoreError> {
     let mut survey = Survey::default();
-    for (name, _) in listed(dir)? {
+    for name in listed(dir)? {
         let Ok(Some(text)) = read_if_present(&dir.join(&name)) else {
             continue;
         };
@@ -389,7 +395,7 @@ pub fn dead(dir: &Path) -> Result<Vec<Dead>, YardStoreError> {
     let suffix = format!(".{REASON}");
     Ok(files(&dead, |name| !name.ends_with(&suffix))?
         .into_iter()
-        .map(|(file, _)| {
+        .map(|file| {
             let reason = fs::read_to_string(dead.join(format!("{file}{suffix}")))
                 .ok()
                 .and_then(|text| text.lines().next().map(str::to_owned))
@@ -409,35 +415,42 @@ fn file_of(key: &str) -> String {
     format!("{key}.json")
 }
 
-/// The files in `dir` that may be entries, in order, each with its size from the listing: those
-/// ending in `.json`, and not a temporary file, whose name starts with `.`.
-fn listed(dir: &Path) -> Result<Vec<(String, u64)>, YardStoreError> {
-    files(dir, |name| {
-        Path::new(name)
-            .extension()
-            .is_some_and(|extension| extension == "json")
-    })
+/// Whether a file of the name `name` may be an entry: one that ends in `.json`.
+fn may_be_entry(name: &str) -> bool {
+    Path::new(name)
+        .extension()
+        .is_some_and(|extension| extension == "json")
 }
 
-/// The files in `dir` whose names `keep` keeps, in the order of their names, each with its size
-/// from the listing; a temporary file, whose name starts with `.`, never; none where `dir` is not
-/// there.
-fn files(dir: &Path, keep: impl Fn(&str) -> bool) -> Result<Vec<(String, u64)>, YardStoreError> {
-    let listing = match fs::read_dir(dir) {
-        Ok(listing) => listing,
-        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(error) => return Err(io_error(dir)(error).into()),
-    };
-    let mut names: Vec<(String, u64)> = listing
-        .filter_map(Result::ok)
-        .filter_map(|entry| {
-            let metadata = entry.metadata().ok().filter(fs::Metadata::is_file)?;
-            let name = entry.file_name().into_string().ok()?;
-            (keep(&name) && !name.starts_with('.')).then_some((name, metadata.len()))
-        })
-        .collect();
+/// The files in `dir` that may be entries, in the order of their names.
+fn listed(dir: &Path) -> Result<Vec<String>, YardStoreError> {
+    files(dir, may_be_entry)
+}
+
+/// [`names`], in order.
+fn files(dir: &Path, keep: impl Fn(&str) -> bool) -> Result<Vec<String>, YardStoreError> {
+    let mut names: Vec<String> = names(dir, keep)?.collect();
     names.sort();
     Ok(names)
+}
+
+/// The names of the files in `dir` that `keep` keeps, as the directory lists them; a temporary
+/// file, whose name starts with `.`, never; none where `dir` is not there.
+fn names(
+    dir: &Path,
+    keep: impl Fn(&str) -> bool,
+) -> Result<impl Iterator<Item = String>, YardStoreError> {
+    let listing = match fs::read_dir(dir) {
+        Ok(listing) => Some(listing),
+        Err(error) if error.kind() == ErrorKind::NotFound => None,
+        Err(error) => return Err(io_error(dir)(error).into()),
+    };
+    let entries = listing.into_iter().flatten().filter_map(Result::ok);
+    Ok(entries.filter_map(move |entry| {
+        entry.file_type().ok().filter(fs::FileType::is_file)?;
+        let name = entry.file_name().into_string().ok()?;
+        (keep(&name) && !name.starts_with('.')).then_some(name)
+    }))
 }
 
 #[cfg(test)]
@@ -458,8 +471,7 @@ mod tests {
         outbox.put(keys[0], &record(keys[0])).unwrap();
         outbox.put(keys[2], &record(keys[2])).unwrap();
         // The listing named the second entry too, which another run sent before it was read.
-        let mut listed: Vec<(String, u64)> =
-            keys.iter().map(|key| (format!("{key}.json"), 64)).collect();
+        let mut listed: Vec<String> = keys.iter().map(|key| format!("{key}.json")).collect();
         listed.sort();
         let mut expected: Vec<String> =
             [keys[0], keys[2]].iter().map(ToString::to_string).collect();

@@ -10,7 +10,8 @@ use software_plant::remote::{Remote, document_address};
 use software_plant::yard_server::{Behavior, TOKEN};
 
 use super::{
-    SETTING, batches, bearers, before, covered, kept, set, sign_in, token_requests, waiting,
+    SETTING, batches, bearers, before, covered, kept, kept_token, set, sign_in, token_requests,
+    waiting,
 };
 use crate::common::Scratch;
 use crate::common::remote::signed_in::{granted_over, keep, real_now, sign_ins_file};
@@ -19,12 +20,6 @@ use crate::yard::connected::mode::{
     STAGE_BATCH, come_back_after, connected, dated, entries, flush, flush_json, held, keys, notes,
     outbox, put_off_record, write,
 };
-
-/// The access token the sign-in to `remote` keeps for its Yard Server.
-fn kept_token(yard: &Yard, remote: &Remote) -> String {
-    let token = &kept(yard, remote)["resources"][0]["accessToken"];
-    token.as_str().unwrap().to_owned()
-}
 
 #[test]
 fn a_flush_sends_with_the_token_of_the_yard_server_and_not_that_of_the_remote() {
@@ -235,9 +230,8 @@ fn with_both_variables_a_flush_sends_to_their_address_alone_with_their_token() {
     );
     sent(&yard);
     assert_eq!(held(&named), ["n1", "more"]);
-    let bearer = format!("Bearer {TOKEN}");
     for request in named.requests() {
-        assert_eq!(request.header("Authorization"), Some(bearer.as_str()));
+        assert_eq!(request.bearer(), Some(TOKEN));
     }
     assert_eq!(remote.requests().len(), 0);
     assert_eq!(entries(&yard).len(), 1);

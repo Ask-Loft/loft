@@ -14,7 +14,7 @@ use crate::common::snapshot::snapshot;
 use crate::common::yard::{BRANCH, HEAD, Yard, document, on_head};
 use crate::common::{stderr, stdout};
 use crate::yard::connected::mode::{
-    STAGE_BATCH, connected, entries, flush, notes, outbox, pairs, run, write_directly,
+    self, STAGE_BATCH, connected, entries, flush, notes, outbox, pairs, run, write_directly,
 };
 use crate::yard::connected::sign_in::{addresses, remote, set, signed_in};
 
@@ -75,8 +75,7 @@ fn waiting(yard: &Yard) -> Vec<String> {
 
 /// The key of each version among `records`, each once.
 fn version_keys(records: &[Value]) -> BTreeSet<String> {
-    let key = |record: &Value| record["version"]["key"].as_str().unwrap().to_owned();
-    records.iter().map(key).collect()
+    mode::version_keys(records).into_iter().collect()
 }
 
 #[test]

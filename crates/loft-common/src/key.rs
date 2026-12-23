@@ -58,13 +58,11 @@ impl Key {
     /// 12 bits of `middle` after the time and the low 62 bits of `last` at the end.
     #[must_use]
     pub fn of_parts(millis: u64, middle: u16, last: u64) -> Self {
-        let time = u128::from(millis & 0xffff_ffff_ffff) << 80;
-        let middle = u128::from(middle & 0xfff) << 64;
-        let last = u128::from(last & (u64::MAX >> 2));
-        // Version 7 in the four bits after the time, variant 0b10 in the two before the last 62.
-        Self(Uuid::from_u128(
-            time | (0x7 << 76) | middle | (0b10 << 62) | last,
-        ))
+        let mut after = [0; 10];
+        after[..2].copy_from_slice(&middle.to_be_bytes());
+        after[2..].copy_from_slice(&last.to_be_bytes());
+        // The builder writes the version and the variant over the high bits of the two.
+        Self(uuid::Builder::from_unix_timestamp_millis(millis, &after).into_uuid())
     }
 
     /// The UUID version the key carries.

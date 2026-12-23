@@ -7,14 +7,11 @@ use serde_json::json;
 use yardlog::record::keys::{Key, VersionKey};
 use yardlog_store::outbox::{Filled, LeftOut, Source, Version};
 
+use super::batches::key;
 use super::{ENDPOINT, entries, entry, outbox};
 use crate::common::Scratch;
 
 const OTHER: &str = "https://other.example";
-
-fn key(n: u32) -> String {
-    format!("00000000-0000-7000-8000-{n:012}")
-}
 
 /// The path of the entry of the version `n`, from the scratch directory.
 fn file(n: u32) -> String {

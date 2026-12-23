@@ -15,7 +15,7 @@ use crate::common::within;
 use crate::common::yard::Yard;
 use crate::yard::codex::{Worker, event, hook};
 use crate::yard::connected::mode::{STAGE_BATCH, connected, entries, write};
-use crate::yard::connected::sign_in::{self, batches, bearers, covered, kept};
+use crate::yard::connected::sign_in::{self, batches, bearers, covered, kept_token};
 
 /// Starts `yard codex watch` on the hook `input` against the page server at `port`, with
 /// `variables` in its environment, as Codex gives its hooks theirs.
@@ -84,8 +84,7 @@ fn a_worker_started_before_the_person_signed_in_flushes_with_the_sign_in_s_token
     assert_eq!(batches(&remote), 0);
     covered(&yard, &[&remote], 3600);
     assert!(within(Duration::from_secs(8), || batches(&remote) > 0));
-    let token = &kept(&yard, &remote)["resources"][0]["accessToken"];
-    assert_eq!(bearers(&remote), [token.as_str().unwrap()]);
+    assert_eq!(bearers(&remote), [kept_token(&yard, &remote)]);
     assert!(within(Duration::from_secs(2), || entries(&yard).is_empty()));
 }
 

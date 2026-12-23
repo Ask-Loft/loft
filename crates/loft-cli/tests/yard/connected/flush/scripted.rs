@@ -1,10 +1,45 @@
 //! A Yard Server that answers its first requests as a test scripts them, one after another, where
-//! the simulator answers every request by one rule, and what a server received, by version.
+//! the simulator answers every request by one rule; one that blocks named entries, with the entries
+//! put for it; and what a server received, by version.
 
 use std::collections::VecDeque;
 
 use serde_json::{Value, json};
+use software_plant::YardServer;
 use software_plant::http::{Answer, Request, Responder, Response, Server};
+
+use super::outcomes::waiting;
+use crate::common::yard::Yard;
+use crate::yard::connected::mode::{readdress, version_keys};
+
+/// A problem document of a filter on the way.
+pub const FORBIDDEN: &str = r#"{"title":"Forbidden","code":"forbidden"}"#;
+
+/// `count` entries for an address not known yet, oldest first.
+pub fn entries_put(yard: &Yard, count: usize) -> Vec<String> {
+    waiting(yard, "http://127.0.0.1:1", count)
+}
+
+/// A server that answers its first requests with `answers`, and the entries of `yard` for it.
+pub fn scripted(yard: &Yard, answers: Vec<Answer>) -> Server {
+    let server = answering(answers);
+    readdress(yard, &server.url());
+    server
+}
+
+/// `count` entries, oldest first, for a server that lets no batch through that holds one of those
+/// at the places `blocked`, and answers such a batch with `answer`.
+pub fn blocking(
+    yard: &Yard,
+    count: usize,
+    blocked: std::ops::Range<usize>,
+    answer: (u16, &str),
+) -> (YardServer, Vec<String>) {
+    let put = entries_put(yard, count);
+    let server = YardServer::blocking(&put[blocked], Some(answer));
+    readdress(yard, &server.url());
+    (server, put)
+}
 
 /// The version keys each of `requests` carried, in its order.
 pub fn sent(requests: &[Request]) -> Vec<Vec<String>> {
@@ -14,12 +49,7 @@ pub fn sent(requests: &[Request]) -> Vec<Vec<String>> {
 /// The version keys `request` carried.
 fn keys(request: &Request) -> Vec<String> {
     let batch: Value = serde_json::from_slice(&request.body).unwrap();
-    batch["records"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|record| record["version"]["key"].as_str().unwrap().to_owned())
-        .collect()
+    version_keys(batch["records"].as_array().unwrap())
 }
 
 struct Script(VecDeque<Answer>);

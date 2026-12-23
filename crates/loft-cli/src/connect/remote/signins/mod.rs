@@ -15,13 +15,11 @@ mod refresh;
 #[cfg(test)]
 mod tests;
 
-use std::fs;
-use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use loft_ports::lock::{self, Locked};
-use loft_ports::sync::replace_synced;
+use loft_ports::sync::{read_if_present, replace_synced};
 use serde_json::{Map, Value, json};
 
 use super::{RemoteError, oauth};
@@ -57,9 +55,8 @@ fn entries(file: &Path) -> Map<String, Value> {
 /// The entries of `file`, as [`entries`] gives them, none of them for a missing file; nothing for
 /// a file that is there and does not read as a JSON object whose `remotes` is one.
 fn readable(file: &Path) -> Option<Map<String, Value>> {
-    let bytes = match fs::read(file) {
-        Err(error) if error.kind() == ErrorKind::NotFound => return Some(Map::new()),
-        read => read.ok()?,
+    let Some(bytes) = read_if_present(file).ok()? else {
+        return Some(Map::new());
     };
     let mut kept: Value = serde_json::from_slice(&bytes).ok()?;
     match kept.get_mut("remotes")?.take() {

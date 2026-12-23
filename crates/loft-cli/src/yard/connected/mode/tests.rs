@@ -10,7 +10,7 @@ use software_plant::GitScenario;
 use software_plant::git::{Call, YardCall};
 use yardlog_store::git::YardGit;
 
-use super::{Reason, SETTING, signed_in};
+use super::{Reason, SETTING, covered, signed_in};
 
 const REMOTE: &str = "https://loft.example.com/documents/one";
 const YARD_SERVER: &str = "https://loft.example.com/yard";
@@ -159,4 +159,29 @@ fn a_known_setting_with_no_directory_for_the_sign_ins_has_no_home() {
     let git = YardGit::from_command(move || installed.git());
     let tree: &Path = &scratch.0;
     assert_eq!(signed_in(&git, tree, None), Err(Reason::Homeless));
+}
+
+#[test]
+fn a_write_asks_git_nothing_while_no_kept_sign_in_covers_a_yard_server() {
+    let scratch = Scratch::new();
+    let unasked = || YardGit::from_command(|| panic!("git is asked"));
+    let file = scratch.file();
+    for text in ["{", r#"{"remotes":{}}"#, &kept(&json!([]))] {
+        scratch.sign_ins(text);
+        assert_eq!(covered(&unasked(), &scratch.0, Some(&file)), None, "{text}");
+    }
+    fs::remove_file(&file).unwrap();
+    assert_eq!(covered(&unasked(), &scratch.0, Some(&file)), None);
+    assert_eq!(covered(&unasked(), &scratch.0, None), None);
+}
+
+#[test]
+fn a_write_asks_git_where_a_kept_sign_in_covers_a_yard_server() {
+    let scratch = Scratch::new();
+    for (value, expected) in [("true", Some(YARD_SERVER.to_owned())), ("false", None)] {
+        let installed = set(value).install(&scratch.0);
+        let git = YardGit::from_command(move || installed.git());
+        let address = covered(&git, &scratch.0, Some(&scratch.file()));
+        assert_eq!(address, expected, "{value}");
+    }
 }

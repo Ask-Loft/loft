@@ -14,7 +14,7 @@ use crate::common::remote::signed_in::real_now;
 use crate::common::yard::Yard;
 use crate::yard::connected::mode::{
     STAGE_BATCH, connected, entries, flush, keys, later_after, notes, outbox, readdress,
-    records_sent, write,
+    records_sent, version_keys, write,
 };
 
 /// The files of `dead/`, each with the reason kept beside it.
@@ -221,14 +221,9 @@ fn a_file_with_a_damaged_key_is_in_dead_alone_and_the_entries_around_it_are_sent
     let (code, flushed) = flush(&yard, &connected(&server.url()));
     assert_eq!((code, &flushed["outcome"]), (Some(0), &json!("sent")));
     assert_eq!((&flushed["sent"], &flushed["dead"]), (&json!(4), &json!(1)));
-    let sent: Vec<Value> = records_sent(&server)
-        .concat()
-        .iter()
-        .map(|record| record["version"]["key"].clone())
-        .collect();
     assert_eq!(
-        sent,
-        [&put[0], &put[1], &put[3], &put[4]].map(|key| json!(key))
+        version_keys(&records_sent(&server).concat()),
+        [&*put[0], &put[1], &put[3], &put[4]]
     );
     assert_eq!(
         dead(&yard),
@@ -314,12 +309,7 @@ fn after_a_413_to_a_batch_of_4_the_halves_go_older_first_and_none_is_moved_into_
     let (code, flushed) = flush(&yard, &connected(&server.url()));
     assert_eq!((code, &flushed["outcome"]), (Some(0), &json!("sent")));
     assert_eq!(batch_sizes(&server), [4, 2, 2]);
-    let held: Vec<Value> = server
-        .records()
-        .iter()
-        .map(|record| record["version"]["key"].clone())
-        .collect();
-    assert_eq!(held, put.iter().map(|key| json!(key)).collect::<Vec<_>>());
+    assert_eq!(version_keys(&server.records()), put);
     assert_eq!((&flushed["sent"], &flushed["dead"]), (&json!(4), &json!(0)));
     assert_eq!(dead(&yard), Vec::new());
     assert_eq!(keys(&yard), Vec::<String>::new());

@@ -333,11 +333,10 @@ impl Responder for Simulated {
                 None => problem::plain(*status),
             },
             Mode::Accepting | Mode::Refusing => {
-                // A Yard Server simulator answers with the state released, as a refresh does
-                // below, and in its own way: the remote adds nothing to its answer.
-                if let Some(reached) = state.yard_server(request, self.elsewhere) {
-                    drop(state);
-                    return reached.answer(request);
+                // A Yard Server simulator answers in its own way: the remote adds nothing to its
+                // answer. A silent or late one waits in the server, with the state released.
+                if let Some(answer) = state.yard_server(request, self.elsewhere) {
+                    return answer;
                 }
                 if self.elsewhere {
                     oauth::elsewhere(&mut state, request)

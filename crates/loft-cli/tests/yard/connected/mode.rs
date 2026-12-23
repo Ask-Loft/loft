@@ -127,6 +127,12 @@ pub fn records_sent(server: &YardServer) -> Vec<Vec<Value>> {
         .collect()
 }
 
+/// The key of the version each of `records` holds, in their order.
+pub fn version_keys(records: &[Value]) -> Vec<String> {
+    let key = |record: &Value| record["version"]["key"].as_str().unwrap().to_owned();
+    records.iter().map(key).collect()
+}
+
 /// `seconds` since the Unix epoch, as `~/.yard/flush.json` writes a time.
 pub fn dated(seconds: u64) -> String {
     Time::from_unix_seconds(seconds).unwrap().to_string()

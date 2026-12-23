@@ -13,16 +13,12 @@ use yardlog::Key;
 
 use crate::common::remote::calls::agent;
 use crate::common::yard::records::{fresh, git, one, record, session};
+use crate::yard::connected::mode::version_keys;
 use crate::yard::connected::server_contract::{Target, outcomes};
 
 /// The keys of the versions of `batch`, in its order.
 fn keys(batch: &Value) -> Vec<String> {
-    batch["records"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|record| record["version"]["key"].as_str().unwrap().to_owned())
-        .collect()
+    version_keys(batch["records"].as_array().unwrap())
 }
 
 #[test]
@@ -48,12 +44,7 @@ fn a_simulator_refusing_named_versions_refuses_them_and_stores_the_others() {
     let answer = Target::simulated(&server).post(&batch);
     assert_eq!(answer.status, 200);
     assert_eq!(outcomes(&answer), ["stored", "refused too_old", "stored"]);
-    let held: Vec<Value> = server
-        .records()
-        .iter()
-        .map(|record| record["version"]["key"].clone())
-        .collect();
-    assert_eq!(held, [json!(keys[0]), json!(keys[2])]);
+    assert_eq!(version_keys(&server.records()), [&*keys[0], &keys[2]]);
 }
 
 #[test]

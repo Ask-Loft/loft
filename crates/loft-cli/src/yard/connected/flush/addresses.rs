@@ -6,20 +6,22 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
+use yardlog_store::outbox;
+
 use super::limits::Limits;
 use crate::connect::remote::signins::{self, Companion};
 use crate::connect::remote::{Remedy, RemoteError};
 use crate::escaped::Escaped;
-use crate::yard::connected::mode;
+use crate::yard::connected::mode::{self, Variables};
 
 /// The address of a Yard Server, without a trailing `/`, and what a flush is admitted there by.
-pub(in crate::yard) struct Address {
+pub(super) struct Address {
     pub endpoint: String,
     pub credential: Credential,
 }
 
 /// What gives the token for an address.
-pub(in crate::yard) enum Credential {
+pub(super) enum Credential {
     /// The token `LOFT_YARD_SERVER_TOKEN` names.
     Token(String),
     /// The sign-ins of `file` that cover the address, in the order of their remotes' addresses.
@@ -73,24 +75,27 @@ fn said(error: &RemoteError) -> String {
 
 /// Every address there is a token for, in the order of the addresses: none with one of the two
 /// variables alone.
-pub(in crate::yard) fn given() -> Vec<Address> {
+pub(super) fn given() -> Vec<Address> {
     match mode::variables() {
-        Ok((endpoint, token)) => vec![Address {
-            endpoint: bare(&endpoint),
+        Variables::Both { endpoint, token } => vec![Address {
+            endpoint: outbox::bare(&endpoint).to_owned(),
             credential: Credential::Token(token),
         }],
-        Err(missing) if missing.len() == 1 => Vec::new(),
-        Err(_) => signed_in(),
+        Variables::Missing(_) => Vec::new(),
+        Variables::Neither => signed_in(),
     }
 }
 
 /// Every address that the two variables or a kept sign-in give a token for, whichever of them the
 /// flush of this process sends to: the flush of a session without the variables sends to the
 /// others. It asks for no token.
-pub(in crate::yard) fn sendable() -> BTreeSet<String> {
-    let named = mode::variables().ok().map(|(endpoint, _)| bare(&endpoint));
+pub(in crate::yard::connected) fn sendable() -> BTreeSet<String> {
     let covered = signed_in().into_iter().map(|address| address.endpoint);
-    named.into_iter().chain(covered).collect()
+    let mut sendable: BTreeSet<String> = covered.collect();
+    if let Variables::Both { endpoint, .. } = mode::variables() {
+        sendable.insert(outbox::bare(&endpoint).to_owned());
+    }
+    sendable
 }
 
 /// The Yard Servers that the person's kept sign-ins cover.
@@ -100,7 +105,7 @@ fn signed_in() -> Vec<Address> {
     };
     let mut by_endpoint: BTreeMap<String, Vec<Companion>> = BTreeMap::new();
     for companion in signins::companions(&file, mode::KIND) {
-        let endpoint = bare(&companion.resource);
+        let endpoint = outbox::bare(&companion.resource).to_owned();
         by_endpoint.entry(endpoint).or_default().push(companion);
     }
     by_endpoint
@@ -113,11 +118,6 @@ fn signed_in() -> Vec<Address> {
             },
         })
         .collect()
-}
-
-/// `address` as the outbox names it, for which a trailing `/` is no part of it.
-fn bare(address: &str) -> String {
-    address.trim_end_matches('/').to_owned()
 }
 
 #[cfg(test)]

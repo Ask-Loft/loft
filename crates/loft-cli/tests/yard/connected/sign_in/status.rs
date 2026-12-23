@@ -10,10 +10,10 @@ use software_plant::yard_server::Behavior;
 
 use super::commands::Change;
 use super::{
-    MANIFEST, before, covered, kept, manifest, remote, set, sign_in, signed_in, token_requests,
-    waiting,
+    MANIFEST, before, covered, kept, lapse, manifest, remote, set, sign_in, signed_in,
+    token_requests, waiting,
 };
-use crate::common::remote::signed_in::{keep, sign_ins_file};
+use crate::common::remote::signed_in::sign_ins_file;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::Yard;
 use crate::yard::connected::mode::{STAGE_BATCH, connected, flush, put_off_record, write};
@@ -207,9 +207,7 @@ fn one_more(yard: &Yard, endpoint: &str) {
 fn a_sign_in_the_remote_no_longer_refreshes_leaves_the_mode_on_and_its_words_in_last_attempt() {
     let remote = before(Behavior::Accepting);
     let yard = set(signed_in(&remote), "true");
-    let mut lapsed = kept(&yard, &remote);
-    lapsed["refreshToken"] = json!("one-the-remote-revoked");
-    keep(&yard.scratch, &json!({ remote.address(): lapsed }));
+    lapse(&yard, &remote);
     write(&yard, STAGE_BATCH, &[]);
     let (_, failed) = flush(&yard, &[]);
     let why = failed["errors"][0]["message"].as_str().unwrap();

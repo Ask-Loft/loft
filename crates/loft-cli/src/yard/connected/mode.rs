@@ -23,7 +23,7 @@ pub const ENDPOINT: &str = "LOFT_YARD_SERVER_ENDPOINT";
 pub const TOKEN: &str = "LOFT_YARD_SERVER_TOKEN";
 
 /// The name in git's configuration that turns connected mode on through a kept sign-in.
-const SETTING: &str = "loft.yardServer";
+pub(super) const SETTING: &str = "loft.yardServer";
 
 /// The kind of the companion resource that is a Yard Server.
 pub(super) const KIND: &str = "yard";
@@ -93,52 +93,70 @@ impl Reason {
     }
 }
 
-/// The address and the token that the two variables name.
-///
-/// # Errors
-///
-/// A variable is unset or empty: each that is.
-pub(super) fn variables() -> Result<(String, String), Vec<&'static str>> {
+/// What the two variables name. One that is empty counts as unset.
+pub(super) enum Variables {
+    Both {
+        endpoint: String,
+        token: String,
+    },
+    /// One is set, and this one is not.
+    Missing(&'static str),
+    Neither,
+}
+
+impl Variables {
+    /// The names of those that are not set.
+    pub fn missing(&self) -> Vec<&'static str> {
+        match self {
+            Self::Both { .. } => Vec::new(),
+            Self::Missing(name) => vec![name],
+            Self::Neither => vec![ENDPOINT, TOKEN],
+        }
+    }
+}
+
+pub(super) fn variables() -> Variables {
     match (environment::text(ENDPOINT), environment::text(TOKEN)) {
-        (Some(endpoint), Some(token)) => Ok((endpoint, token)),
-        (endpoint, token) => Err([(ENDPOINT, endpoint), (TOKEN, token)]
-            .into_iter()
-            .filter(|(_, value)| value.is_none())
-            .map(|(name, _)| name)
-            .collect()),
+        (Some(endpoint), Some(token)) => Variables::Both { endpoint, token },
+        (Some(_), None) => Variables::Missing(TOKEN),
+        (None, Some(_)) => Variables::Missing(ENDPOINT),
+        (None, None) => Variables::Neither,
     }
 }
 
 /// The outbox a write of the Yard Log of `tree` copies its versions into, where connected mode is
 /// on for the tree.
 pub fn outbox(tree: &Path) -> Option<Outbox> {
-    match of(Some(tree)) {
-        Mode::On(outbox) => Some(outbox),
-        Mode::Off(_) => None,
-    }
+    let endpoint = match variables() {
+        Variables::Both { endpoint, .. } => endpoint,
+        Variables::Missing(_) => return None,
+        Variables::Neither => covered(&YardGit::default(), tree, signins::file().ok().as_deref())?,
+    };
+    Some(Home::from_env()?.outbox(&endpoint))
 }
 
-/// Whether connected mode is on for the tree this process runs in. Where git finds no repository
-/// there, or cannot be run, the two variables decide alone.
-pub fn here() -> Mode {
-    let dir = std::env::current_dir().and_then(|dir| dir.canonicalize());
-    let tree = dir
-        .ok()
-        .and_then(|dir| YardGit::default().top_level(&dir).ok());
-    of(tree.as_deref())
+/// The address [`signed_in`] gives, for a write, which needs no reason where there is none: git,
+/// a process for each write, is asked only where a sign-in kept in `file` covers a Yard Server.
+fn covered(git: &YardGit, tree: &Path, file: Option<&Path>) -> Option<String> {
+    let file = file.filter(|file| !signins::companions(file, KIND).is_empty())?;
+    signed_in(git, tree, Some(file)).ok()
+}
+
+/// Whether connected mode is on for the tree that holds `dir`. Where git finds no repository there,
+/// or cannot be run, the two variables decide alone.
+pub fn here(dir: &Path) -> Mode {
+    of(YardGit::default().top_level(dir).ok().as_deref())
 }
 
 /// Whether connected mode is on for `tree`, the top of a worktree, or by the two variables alone
 /// where there is none.
-fn of(tree: Option<&Path>) -> Mode {
+pub(super) fn of(tree: Option<&Path>) -> Mode {
     let endpoint = match variables() {
-        Ok((endpoint, _)) => Ok(endpoint),
-        Err(missing) => match missing[..] {
-            [one] => Err(Reason::Missing(one)),
-            _ => tree.ok_or(Reason::Unasked).and_then(|tree| {
-                signed_in(&YardGit::default(), tree, signins::file().ok().as_deref())
-            }),
-        },
+        Variables::Both { endpoint, .. } => Ok(endpoint),
+        Variables::Missing(name) => Err(Reason::Missing(name)),
+        Variables::Neither => tree
+            .ok_or(Reason::Unasked)
+            .and_then(|tree| signed_in(&YardGit::default(), tree, signins::file().ok().as_deref())),
     };
     match (endpoint, Home::from_env()) {
         (Ok(endpoint), Some(home)) => Mode::On(home.outbox(&endpoint)),

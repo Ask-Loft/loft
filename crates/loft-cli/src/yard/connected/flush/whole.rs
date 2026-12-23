@@ -33,11 +33,10 @@ pub(super) struct Whole {
 }
 
 impl Whole {
-    /// The result of a run that reached no address, with `failed`, why it did not, where it failed.
-    pub fn nowhere(outcome: &'static str, failed: Option<Failed>) -> Self {
+    /// The result of a run with no address to send to.
+    pub fn off() -> Self {
         Self {
-            outcome,
-            failed: failed.into_iter().collect(),
+            outcome: "off",
             ..Self::of(Vec::new())
         }
     }
@@ -162,14 +161,7 @@ impl Whole {
 /// pauses still holds for whoever starts the next run.
 fn not_before(each: &[(String, Flushed)]) -> Option<u64> {
     let waiting = each.iter().filter(|(_, one)| one.remaining() > 0);
-    let pauses: Vec<Option<u64>> = waiting.map(|(_, one)| one.not_before).collect();
-    if pauses.is_empty() {
-        each.iter().filter_map(|(_, one)| one.not_before).min()
-    } else {
-        pauses
-            .into_iter()
-            .collect::<Option<Vec<u64>>>()?
-            .into_iter()
-            .min()
-    }
+    // `None`, no pause, is less than any time.
+    let earliest = waiting.map(|(_, one)| one.not_before).min();
+    earliest.unwrap_or_else(|| each.iter().filter_map(|(_, one)| one.not_before).min())
 }

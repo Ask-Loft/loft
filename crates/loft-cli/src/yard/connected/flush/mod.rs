@@ -9,7 +9,7 @@
 //! Holding it, a flush keeps away from an address Yard Server asked it to come back to later, as
 //! `~/.yard/flush.json` records, and goes on with the next; it records each run it makes at one.
 
-pub(in crate::yard) mod addresses;
+pub(super) mod addresses;
 mod backoff;
 mod limits;
 pub(super) mod record;
@@ -37,13 +37,14 @@ use sending::Flushed;
 use settle::Failed;
 use whole::Whole;
 
-/// The variable that names how many seconds a flush waits for Yard Server's answer to a batch.
+/// The variable that names how many seconds a flush waits for an answer: Yard Server's to a batch,
+/// or an authorization server's to the refresh of a token.
 pub const TIMEOUT: &str = "LOFT_YARD_SERVER_TIMEOUT";
 
 /// The lock a flush holds while it sends, in the home of Yard.
 pub const LOCK: &str = "flush.lock";
 
-/// The most a flush waits for Yard Server's answer to one batch, unless [`TIMEOUT`] says.
+/// The most a flush waits for one such answer, unless [`TIMEOUT`] says.
 const WAIT: Duration = Duration::from_secs(10);
 
 /// The most seconds [`TIMEOUT`] may name: a run that waits no longer for its last batch ends
@@ -51,12 +52,17 @@ const WAIT: Duration = Duration::from_secs(10);
 const MOST_WAIT: u64 = 60;
 
 /// Whether a flush has work it may do at `now`, in seconds since the Unix epoch: the outbox holds
-/// an entry for one of the addresses that `given` gives, one that no recorded time keeps a run
-/// away from yet, and `~/.yard/flush.json` does not mark its version `later`. It asks `given`, and
-/// so reads the kept sign-ins, only where the outbox holds a file that may be an entry; it reads
-/// the entries only until it finds one, and passes over those marked by their names alone. It runs
-/// no git.
-pub(in crate::yard) fn due(home: &Home, given: impl FnOnce() -> Vec<Address>, now: u64) -> bool {
+/// an entry for one of the addresses there is a token for, one that no recorded time keeps a run
+/// away from yet, and `~/.yard/flush.json` does not mark its version `later`. It reads the kept
+/// sign-ins only where the outbox holds a file that may be an entry; it reads the entries only
+/// until it finds one, and passes over those marked by their names alone. It runs no git.
+pub(in crate::yard) fn due(home: &Home, now: u64) -> bool {
+    due_for(home, addresses::given, now)
+}
+
+/// [`due`] for the addresses that `given` gives, asked only where the outbox holds a file that may
+/// be an entry.
+fn due_for(home: &Home, given: impl FnOnce() -> Vec<Address>, now: u64) -> bool {
     let dir = home.outbox_dir();
     if outbox::is_empty(&dir).unwrap_or(true) {
         return false;
@@ -103,12 +109,12 @@ pub fn run(args: &FlushArgs) -> Finished {
 
 fn whole(addresses: Vec<Address>) -> Whole {
     if addresses.is_empty() {
-        return Whole::nowhere("off", None);
+        return Whole::off();
     }
     let Some(home) = Home::from_env() else {
         let why = "there is a Yard Server to send to, but no home directory is known to keep the \
                    outbox in";
-        return Whole::nowhere("failed", Some(Failed::outbox(why.to_owned())));
+        return Whole::of(Vec::new()).failing(Failed::outbox(why.to_owned()));
     };
     match lock::try_lock(&home.dir().join(LOCK)) {
         Ok(Some(_held)) => {
@@ -117,8 +123,8 @@ fn whole(addresses: Vec<Address>) -> Whole {
             // real time.
             sweep(&home, addresses, &SystemClock::default(), wait())
         }
-        Ok(None) => unlocked(&home, addresses, "busy"),
-        Err(error) => unlocked(&home, addresses, "failed").failing(Failed::outbox(format!(
+        Ok(None) => unlocked(&home, addresses),
+        Err(error) => unlocked(&home, addresses).failing(Failed::outbox(format!(
             "the lock of the flush cannot be taken: {error}"
         ))),
     }
@@ -126,16 +132,12 @@ fn whole(addresses: Vec<Address>) -> Whole {
 
 /// The result of a run that did not get the lock, with the pause and the versions marked `later`
 /// of each address as `~/.yard/flush.json` records them.
-fn unlocked(home: &Home, addresses: Vec<Address>, outcome: &'static str) -> Whole {
+fn unlocked(home: &Home, addresses: Vec<Address>) -> Whole {
     let mut records = record::read_all(home);
     let now = crate::connect::remote::now().unwrap_or_default();
     let each = addresses.into_iter().map(|Address { endpoint, .. }| {
         let last = records.remove(&endpoint).unwrap_or_default();
-        let quiet = Flushed {
-            not_before: last.paused(now),
-            ..Flushed::quiet(outcome)
-        };
-        let flushed = aside(quiet, &home.outbox(&endpoint), last);
+        let flushed = aside("busy", &home.outbox(&endpoint), last, now);
         (endpoint, flushed)
     });
     Whole::of(each.collect())
@@ -173,12 +175,8 @@ fn send(
 ) -> Flushed {
     let outbox = home.outbox(&address.endpoint);
     let now = clock.now().unwrap_or_default();
-    if let Some(time) = last.paused(now) {
-        let paused = Flushed {
-            not_before: Some(time),
-            ..Flushed::quiet("paused")
-        };
-        return aside(paused, &outbox, last);
+    if last.paused(now).is_some() {
+        return aside("paused", &outbox, last, now);
     }
     let limits = match settle::refused(&outbox) {
         Some(why) => Err(why),
@@ -186,9 +184,10 @@ fn send(
     };
     match limits {
         // Not recorded, so that the next run sends first to the address this one had no time for.
-        Ok(limits) if !limits.has_time() => aside(Flushed::quiet("empty"), &outbox, last),
+        Ok(limits) if !limits.has_time() => aside("empty", &outbox, last, now),
         Ok(limits) => {
             let flushed = sending::drain(&outbox, &address.credential, limits, &last);
+            let flushed = left(flushed, &outbox);
             let ended = clock.now().unwrap_or(now);
             let pause = backoff::after(last.failures, &flushed, ended, backoff::draw());
             recorded(home, outbox.endpoint(), last, flushed, ended, pause)
@@ -254,9 +253,14 @@ fn left(flushed: Flushed, outbox: &Outbox) -> Flushed {
     }
 }
 
-/// `flushed`, of a run that sent nothing, with what is left in `outbox` and the keys that `last`,
-/// the record of the address's last run, marks `later`.
-fn aside(flushed: Flushed, outbox: &Outbox, last: Record) -> Flushed {
-    let held = last.later_keys();
-    left(Flushed { held, ..flushed }, outbox)
+/// The result of a run that sent nothing and came to `outcome`, with what is left in `outbox`, and
+/// the pause at `now` and the keys marked `later` that `last`, the record of the address's last
+/// run, holds.
+fn aside(outcome: &'static str, outbox: &Outbox, last: Record, now: u64) -> Flushed {
+    let quiet = Flushed {
+        not_before: last.paused(now),
+        held: last.later_keys(),
+        ..Flushed::quiet(outcome)
+    };
+    left(quiet, outbox)
 }

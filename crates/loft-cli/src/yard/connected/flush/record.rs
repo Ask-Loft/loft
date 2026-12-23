@@ -21,9 +21,10 @@ pub struct Record {
     /// When the run ended, in seconds since the Unix epoch.
     pub ended: u64,
     pub outcome: String,
-    /// Why a batch did not go, where one did not.
+    /// Why the run failed, where it did.
     pub why: Option<String>,
-    /// The time Yard Server asked the flush not to come back before, in seconds.
+    /// The time before which no run makes a request, in seconds: the one Yard Server asked for, or
+    /// the end of the pause after failed runs.
     pub not_before: Option<u64>,
     /// The versions marked `later`, by key, each with the code it was put off for.
     pub later: BTreeMap<String, String>,
@@ -38,8 +39,8 @@ pub struct Record {
 const LATER: u64 = 60 * 60;
 
 impl Record {
-    /// The time Yard Server asked the flush not to come back before, where it has not come by
-    /// `now`, in seconds since the Unix epoch.
+    /// The time before which no run makes a request, where it has not come by `now`, in seconds
+    /// since the Unix epoch.
     #[must_use]
     pub fn paused(&self, now: u64) -> Option<u64> {
         self.not_before.filter(|time| now < *time)

@@ -13,6 +13,7 @@ use serde_json::Value;
 use software_plant::remote::Remote;
 use software_plant::{Clock, real_git};
 
+use super::commands::input;
 use super::{MANIFEST, SETTING, addresses, manifest, remote, sign_in};
 use crate::common::EPOCH;
 use crate::common::yard::{BRANCH, Yard, document};
@@ -48,15 +49,12 @@ fn global(yard: &Yard) -> PathBuf {
 fn written_from(yard: &Yard, dir: &Path, extra: &[&str]) -> Vec<String> {
     // Without it, a session's later write would follow its working stage to an earlier tree.
     let _ = fs::remove_dir_all(yard.scratch.home().join(".yard"));
-    let input = yard.scratch.home().join("batch.json");
-    fs::write(&input, STAGE_BATCH).unwrap();
     let mut command = yard.scratch.command(None, &Clock::fixed(EPOCH));
     let output: Output = real_git::isolate(&mut command)
         .env("GIT_CONFIG_GLOBAL", global(yard))
         .current_dir(dir)
         .args(["yard", "write", "--session", "s1", "--format", "json"])
-        .arg("--input")
-        .arg(&input)
+        .args(["--input", &input(yard, STAGE_BATCH)])
         .args(extra)
         .output()
         .unwrap();

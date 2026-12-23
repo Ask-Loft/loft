@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use software_plant::remote::Remote;
 use software_plant::yard_server::Behavior;
 
-use super::{batches, bearers, before, covered, kept, token_requests, waiting};
+use super::{batches, bearers, before, covered, kept, kept_token, token_requests, waiting};
 use crate::common::remote::signed_in::{granted_over, keep, real_now};
 use crate::common::stderr;
 use crate::common::yard::Yard;
@@ -51,8 +51,7 @@ fn entries_for_two_yard_servers_go_in_one_run_each_to_its_own_address_under_its_
     assert_eq!((&sent["sent"], &sent["remaining"]), (&json!(2), &json!(0)));
     for (remote, record) in remotes.iter().zip(expected) {
         assert_eq!(remote.records("yard"), [record]);
-        let token = &kept(&yard, remote)["resources"][0]["accessToken"];
-        assert_eq!(json!(bearers(remote)), json!([token]));
+        assert_eq!(bearers(remote), [kept_token(&yard, remote)]);
     }
 }
 

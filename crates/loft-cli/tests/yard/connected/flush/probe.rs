@@ -6,31 +6,17 @@ use std::fs;
 
 use serde_json::{Value, json};
 use software_plant::YardServer;
-use software_plant::http::{Answer, Server};
 
 use super::outcomes::{dead, waiting};
-use super::scripted::{answering, coming_back, problem, sent, settling};
+use super::scripted::{
+    FORBIDDEN, blocking, coming_back, entries_put, problem, scripted, sent, settling,
+};
 use crate::common::remote::signed_in::real_now;
 use crate::common::yard::Yard;
 use crate::yard::connected::mode::{
     come_back_after, connected, flush, flush_json, flush_record, keys, notes, outbox, readdress,
     write,
 };
-
-/// A problem document of a filter on the way.
-const FORBIDDEN: &str = r#"{"title":"Forbidden","code":"forbidden"}"#;
-
-/// `count` entries for an address not known yet, oldest first.
-fn entries_put(yard: &Yard, count: usize) -> Vec<String> {
-    waiting(yard, "http://127.0.0.1:1", count)
-}
-
-/// A server that answers its first requests with `answers`, and the entries of `yard` for it.
-fn scripted(yard: &Yard, answers: Vec<Answer>) -> Server {
-    let server = answering(answers);
-    readdress(yard, &server.url());
-    server
-}
 
 /// Makes the file of the entry `key` so large that no other entry fits its batch.
 fn alone(yard: &Yard, key: &str) {
@@ -43,9 +29,7 @@ fn alone(yard: &Yard, key: &str) {
 fn after_a_batch_has_gone_the_probe_is_the_newest_entry_in_the_batch_or_not() {
     for count in [3, 20] {
         let yard = Yard::new();
-        let put = entries_put(&yard, count);
-        let server = YardServer::blocking(&put[..1], Some((403, FORBIDDEN)));
-        readdress(&yard, &server.url());
+        let (server, put) = blocking(&yard, count, 0..1, (403, FORBIDDEN));
         flush(&yard, &connected(&server.url()));
         assert_eq!(sent(&server.requests())[1], [put[count - 1].clone()]);
     }
@@ -91,9 +75,7 @@ fn once_a_batch_of_the_run_has_gone_the_probe_is_the_newest_again_whatever_runs_
 #[test]
 fn a_batch_of_one_that_does_not_go_is_probed_by_another_entry_and_not_sent_again() {
     let yard = Yard::new();
-    let put = entries_put(&yard, 3);
-    let server = YardServer::blocking(&put[..1], Some((403, FORBIDDEN)));
-    readdress(&yard, &server.url());
+    let (server, put) = blocking(&yard, 3, 0..1, (403, FORBIDDEN));
     alone(&yard, &put[0]);
     let (code, flushed) = flush(&yard, &connected(&server.url()));
     assert_eq!((code, &flushed["outcome"]), (Some(0), &json!("sent")));
@@ -233,9 +215,7 @@ fn where_no_server_listens_no_run_in_a_row_marks_anything_later() {
 #[test]
 fn the_only_entry_for_the_address_that_does_not_go_fails_the_run_after_one_request_unmarked() {
     let yard = Yard::new();
-    let put = entries_put(&yard, 1);
-    let server = YardServer::blocking(&put, Some((403, FORBIDDEN)));
-    readdress(&yard, &server.url());
+    let (server, put) = blocking(&yard, 1, 0..1, (403, FORBIDDEN));
     let (code, flushed) = flush(&yard, &connected(&server.url()));
     assert_eq!((code, &flushed["outcome"]), (Some(1), &json!("failed")));
     assert_eq!(server.requests().len(), 1);

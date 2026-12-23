@@ -7,7 +7,7 @@ use super::acts::{Field, read_act, read_arrival, text, token, write_act};
 use super::bodies::{read_body, write_body};
 use super::reader::{Fields, Read, at, each};
 use crate::actor::act::Channel;
-use crate::log::{Block, Given, Response, Run, RunEnd, StageFile, Version};
+use crate::log::{Arrival, Block, Given, Response, Run, RunEnd, StageFile, Version};
 use crate::record::body::{Kind, Verdict};
 use crate::record::keys::{BlockKey, ResponseKey, RunKey, VersionKey};
 use crate::record::line::StationId;
@@ -94,13 +94,15 @@ fn write_block(block: &Block) -> Out {
 }
 
 fn versions(block: &Block) -> Out {
-    Out::Sequence(block.versions.iter().map(write_version).collect())
+    let versions = block.versions.iter();
+    let written = versions.map(|version| write_version(version, version.arrived));
+    Out::Sequence(written.collect())
 }
 
-/// One version's record, as its stage's file holds it.
-pub(crate) fn write_version(version: &Version) -> Out {
+/// One version's record, as its stage's file holds it, with the mark `arrived`.
+pub(crate) fn write_version(version: &Version, arrived: Option<Arrival>) -> Out {
     let mut fields: Vec<Field> = vec![("key", token(&version.key))];
-    fields.extend(write_act(&version.act, version.arrived));
+    fields.extend(write_act(&version.act, arrived));
     fields.extend(write_body(&version.body));
     Out::Mapping(fields)
 }

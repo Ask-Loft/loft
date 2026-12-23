@@ -11,11 +11,9 @@ use yardlog_store::home::Home;
 use yardlog_store::outbox::Outbox;
 use yardlog_store::session::SessionFile;
 
+use super::sessions::TOTALS;
 use super::{ENDPOINT, entries};
 use crate::common::{Tree, read, write};
-
-/// A totals file of session `s1`.
-const TOTALS: &[u8] = b"format: yardtokens/2\nsession: s1\ntokens:\n  input: 1\n";
 
 thread_local! {
     /// Each worktree an outbox was looked up for, in order.

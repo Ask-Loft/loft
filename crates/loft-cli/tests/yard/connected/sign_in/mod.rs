@@ -36,11 +36,14 @@ pub fn remote() -> Remote {
     before(Behavior::Failing(503))
 }
 
-/// A remote with a Yard Server that behaves as `behavior` behind its companion resource of the
-/// kind `yard`.
+/// A companion resource of the kind `yard` with a Yard Server that behaves as `behavior` behind it.
+pub fn companion(behavior: Behavior) -> Companion {
+    Companion::new("yard", &["yard"]).before_yard_server(behavior)
+}
+
+/// A remote with the companion resource [`companion`] gives.
 pub fn before(behavior: Behavior) -> Remote {
-    let yard = Companion::new("yard", &["yard"]).before_yard_server(behavior);
-    Remote::start(RemoteScenario::accepting(KEY).accompanied_by(yard))
+    Remote::start(RemoteScenario::accepting(KEY).accompanied_by(companion(behavior)))
 }
 
 /// Keeps a sign-in to each of `remotes` over its Yard Server on the machine of `yard`, and no
@@ -56,6 +59,19 @@ pub fn covered(yard: &Yard, remotes: &[&Remote], seconds: u64) {
 /// The sign-in to `remote` as the machine of `yard` keeps it now.
 pub fn kept(yard: &Yard, remote: &Remote) -> Value {
     kept_sign_in(&yard.scratch.setting("remotes.json"), &remote.address()).clone()
+}
+
+/// The access token the sign-in to `remote` keeps for its Yard Server.
+pub fn kept_token(yard: &Yard, remote: &Remote) -> String {
+    let token = &kept(yard, remote)["resources"][0]["accessToken"];
+    token.as_str().unwrap().to_owned()
+}
+
+/// Keeps the sign-in to `remote`, and no other, with a refresh token that the remote refuses.
+pub fn lapse(yard: &Yard, remote: &Remote) {
+    let mut lapsed = kept(yard, remote);
+    lapsed["refreshToken"] = json!("one-the-remote-revoked");
+    keep(&yard.scratch, &json!({ remote.address(): lapsed }));
 }
 
 /// Puts `count` entries for the Yard Server of `remote` into the outbox of `yard`'s machine.

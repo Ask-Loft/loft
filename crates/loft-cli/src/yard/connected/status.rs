@@ -12,7 +12,7 @@ use std::path::Path;
 use serde_json::{Map, Value, json};
 use yardlog::Time;
 use yardlog_store::home::Home;
-use yardlog_store::outbox::{self, Survey};
+use yardlog_store::outbox::{self, Outbox, Survey};
 
 use super::flush::addresses;
 use super::flush::record::{self, Record};
@@ -26,14 +26,6 @@ use crate::yard::args::StatusArgs;
 
 const SCHEMA: &str = "loft-yard-status/1";
 const OUTCOME: &str = "reported";
-
-/// Whether connected mode is on, and where it is not, why.
-enum Connected {
-    /// Off, with what keeps it off where something is to turn it on.
-    Off(Option<String>),
-    /// On, sending to the address; whether the network client refuses it.
-    On { endpoint: String, refused: bool },
-}
 
 /// The entries waiting for one address.
 struct Entries {
@@ -60,7 +52,7 @@ struct Waiting {
 
 /// What `loft yard status` reports.
 struct Report {
-    connected: Connected,
+    mode: Mode,
     /// Each of the two variables that is unset or empty, whatever turns connected mode on.
     missing: Vec<&'static str>,
     waiting: Waiting,
@@ -73,8 +65,8 @@ struct Report {
     home_known: bool,
 }
 
-pub fn run(args: &StatusArgs) -> Finished {
-    let report = report();
+pub fn run(root: &Path, args: &StatusArgs) -> Finished {
+    let report = report(root);
     if args.output.json() {
         json::print(&json::result(SCHEMA, OUTCOME, fields(&report), Vec::new()));
     } else {
@@ -85,18 +77,14 @@ pub fn run(args: &StatusArgs) -> Finished {
     Finished::success(OUTCOME)
 }
 
-fn report() -> Report {
+fn report(root: &Path) -> Report {
     let now = crate::connect::remote::now().unwrap_or_default();
     let home = Home::from_env();
     let records = home.as_ref().map(record::read_all).unwrap_or_default();
-    let (connected, last) = match mode::here() {
-        Mode::Off(reason) => (Connected::Off(reason.said()), None),
-        Mode::On(outbox) => {
-            let endpoint = outbox.endpoint().to_owned();
-            let last = records.get(&endpoint).cloned();
-            let refused = network::allowed(&endpoint).is_none();
-            (Connected::On { endpoint, refused }, last)
-        }
+    let mode = mode::here(root);
+    let last = match &mode {
+        Mode::On(outbox) => records.get(outbox.endpoint()).cloned(),
+        Mode::Off(_) => None,
     };
     let home_known = home.is_some();
     let dir = home.map(|home| home.outbox_dir());
@@ -106,9 +94,9 @@ fn report() -> Report {
         .unwrap_or_default();
     let dead = dir.as_deref().map(dead).unwrap_or_default();
     Report {
-        waiting: waiting(&connected, &survey, &records),
-        connected,
-        missing: mode::variables().err().unwrap_or_default(),
+        waiting: waiting(&mode, &survey, &records),
+        mode,
+        missing: mode::variables().missing(),
         last,
         dead,
         now,
@@ -119,7 +107,7 @@ fn report() -> Report {
 /// What waits in the outbox, for the address where connected mode is on and for the others: an
 /// entry counts as put off where the record of the address it is for, in `records`, holds its
 /// version as `later`.
-fn waiting(connected: &Connected, survey: &Survey, records: &BTreeMap<String, Record>) -> Waiting {
+fn waiting(mode: &Mode, survey: &Survey, records: &BTreeMap<String, Record>) -> Waiting {
     let sendable = addresses::sendable();
     let by_address: BTreeMap<String, Entries> = survey
         .waiting
@@ -141,11 +129,11 @@ fn waiting(connected: &Connected, survey: &Survey, records: &BTreeMap<String, Re
         .collect();
     let all: usize = by_address.values().map(|entries| entries.count).sum();
     let all_later: usize = by_address.values().map(|entries| entries.later).sum();
-    let (ours, ours_later) = match connected {
-        Connected::On { endpoint, .. } => by_address
-            .get(endpoint)
+    let (ours, ours_later) = match mode {
+        Mode::On(outbox) => by_address
+            .get(outbox.endpoint())
             .map_or((0, 0), |entries| (entries.count, entries.later)),
-        Connected::Off(_) => (0, 0),
+        Mode::Off(_) => (0, 0),
     };
     Waiting {
         for_address: ours,
@@ -174,9 +162,9 @@ fn time(seconds: u64) -> String {
 }
 
 fn lines(report: &Report) -> Vec<String> {
-    let mut lines = vec![connected_line(&report.connected)];
-    lines.push(waiting_line(&report.connected, &report.waiting));
-    if let Connected::On { .. } = report.connected {
+    let mut lines = vec![connected_line(&report.mode)];
+    lines.push(waiting_line(&report.mode, &report.waiting));
+    if let Mode::On(_) = report.mode {
         lines.push(last_line(report.last.as_ref(), report.now));
     }
     if report.dead.is_empty() {
@@ -193,13 +181,21 @@ fn lines(report: &Report) -> Vec<String> {
     lines
 }
 
-fn connected_line(connected: &Connected) -> String {
-    match connected {
-        Connected::Off(None) => "connected mode: off".to_owned(),
-        Connected::Off(Some(why)) => format!("connected mode: off; {why}"),
-        Connected::On { endpoint, refused } => {
-            let line = format!("connected mode: on, sending to {}", Escaped(endpoint));
-            if *refused {
+/// Whether the network client refuses the address of `outbox`.
+fn refused(outbox: &Outbox) -> bool {
+    network::allowed(outbox.endpoint()).is_none()
+}
+
+fn connected_line(mode: &Mode) -> String {
+    match mode {
+        Mode::Off(reason) => match reason.said() {
+            None => "connected mode: off".to_owned(),
+            Some(why) => format!("connected mode: off; {why}"),
+        },
+        Mode::On(outbox) => {
+            let endpoint = Escaped(outbox.endpoint());
+            let line = format!("connected mode: on, sending to {endpoint}");
+            if refused(outbox) {
                 format!("{line}, which is refused: {}", network::CONTACTED)
             } else {
                 line
@@ -208,9 +204,9 @@ fn connected_line(connected: &Connected) -> String {
     }
 }
 
-fn waiting_line(connected: &Connected, waiting: &Waiting) -> String {
+fn waiting_line(mode: &Mode, waiting: &Waiting) -> String {
     let mut parts = Vec::new();
-    if let Connected::On { .. } = connected {
+    if let Mode::On(_) = mode {
         if waiting.for_address > 0 || waiting.other_addresses > 0 {
             parts.push(counted(
                 waiting.for_address,
@@ -291,11 +287,11 @@ fn last_line(last: Option<&Record>, now: u64) -> String {
 
 fn fields(report: &Report) -> Value {
     let mut fields = Map::new();
-    let (connected, why, refused) = match &report.connected {
-        Connected::Off(why) => (false, why.as_ref(), false),
-        Connected::On { endpoint, refused } => {
-            fields.insert("endpoint".to_owned(), json!(endpoint));
-            (true, None, *refused)
+    let (connected, why, refused) = match &report.mode {
+        Mode::Off(reason) => (false, reason.said(), false),
+        Mode::On(outbox) => {
+            fields.insert("endpoint".to_owned(), json!(outbox.endpoint()));
+            (true, None, refused(outbox))
         }
     };
     fields.insert("connected".to_owned(), json!(connected));

@@ -5,30 +5,13 @@
 use serde_json::{Value, json};
 use software_plant::YardServer;
 
-use super::outcomes::{dead, waiting};
-use super::scripted::{answering, problem, sent, settling};
+use super::outcomes::dead;
+use super::scripted::{FORBIDDEN, blocking, entries_put, problem, scripted, sent, settling};
 use crate::common::remote::signed_in::real_now;
 use crate::common::yard::Yard;
 use crate::yard::connected::mode::{
     come_back_after, connected, flush, flush_record, keys, readdress, seconds_of,
 };
-
-/// A problem document of a filter on the way.
-const FORBIDDEN: &str = r#"{"title":"Forbidden","code":"forbidden"}"#;
-
-/// `count` entries, oldest first, for a server that lets no batch through that holds one of those
-/// at the places `blocked`, and answers such a batch with `answer`.
-fn blocking(
-    yard: &Yard,
-    count: usize,
-    blocked: std::ops::Range<usize>,
-    answer: (u16, &str),
-) -> (YardServer, Vec<String>) {
-    let put = waiting(yard, "http://127.0.0.1:1", count);
-    let server = YardServer::blocking(&put[blocked], Some(answer));
-    readdress(yard, &server.url());
-    (server, put)
-}
 
 /// The places among `put` of the entries each request to `server` carried.
 fn places(server: &YardServer, put: &[String]) -> Vec<Vec<usize>> {
@@ -89,11 +72,10 @@ fn an_entry_that_went_as_the_probe_is_not_sent_again() {
 #[test]
 fn an_entry_of_a_half_not_sent_yet_that_went_as_the_probe_is_not_sent_with_its_half() {
     let yard = Yard::new();
-    let put = waiting(&yard, "http://127.0.0.1:1", 4);
+    let put = entries_put(&yard, 4);
     // The batch is too large, and its older half does not go.
     let answers = vec![problem(413, "too_large"), problem(403, "forbidden")];
-    let server = answering(answers);
-    readdress(&yard, &server.url());
+    let server = scripted(&yard, answers);
     let (code, flushed) = flush(&yard, &connected(&server.url()));
     assert_eq!((code, &flushed["outcome"]), (Some(0), &json!("sent")));
     assert_eq!(
@@ -167,9 +149,9 @@ fn twelve_entries_at_the_head_of_60_that_do_not_go_are_marked_in_one_run_that_se
 #[test]
 fn a_part_that_goes_is_settled_as_any_batch_is() {
     let yard = Yard::new();
-    let put = waiting(&yard, "http://127.0.0.1:1", 5);
+    let put = entries_put(&yard, 5);
     // The probe is the newest; the older half of the rest gives each entry an end of its own.
-    let server = answering(vec![
+    let answers = vec![
         problem(403, "forbidden"),
         settling(&[(&put[4], "stored")]),
         settling(&[
@@ -177,8 +159,8 @@ fn a_part_that_goes_is_settled_as_any_batch_is() {
             (&put[1], "later unknown_record"),
         ]),
         problem(400, "invalid_request"),
-    ]);
-    readdress(&yard, &server.url());
+    ];
+    let server = scripted(&yard, answers);
     let (code, flushed) = flush(&yard, &connected(&server.url()));
     assert_eq!((code, &flushed["outcome"]), (Some(0), &json!("sent")));
     assert_eq!(
@@ -241,7 +223,7 @@ fn the_mark_holds_the_status_and_its_code_or_the_status_alone() {
 #[test]
 fn the_mark_of_a_version_that_draws_no_answer_in_time_is_no_answer() {
     let yard = Yard::new();
-    let put = waiting(&yard, "http://127.0.0.1:1", 2);
+    let put = entries_put(&yard, 2);
     let server = YardServer::blocking(&put[..1], None);
     readdress(&yard, &server.url());
     let mut variables = connected(&server.url()).to_vec();

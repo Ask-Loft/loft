@@ -33,7 +33,7 @@ fn taken(scratch: &Scratch) -> Vec<String> {
         .collect()
 }
 
-fn key(n: u32) -> String {
+pub(super) fn key(n: u32) -> String {
     name(n).trim_end_matches(".json").to_owned()
 }
 

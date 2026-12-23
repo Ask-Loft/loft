@@ -11,20 +11,11 @@ use yardlog::{Handle, YardLog};
 use yardlog_store::{Updated, YardStore};
 
 use crate::common::{Failed, Tree, agent, at, read, write};
-use crate::outbox::{connected_store, records};
+use crate::outbox::records;
+use crate::outbox::sessions::opened;
 
 /// The bytes a batch carries: a version whose text alone has as many fits none.
 const MOST: usize = 1024 * 1024;
-
-/// A store of `feat/x`'s Yard Log, in connected mode, opened with the stage `s`.
-fn opened(tree: &Tree) -> YardStore {
-    let store = connected_store(tree);
-    write(
-        &store,
-        &json!([{ "id": "s", "kind": "stage", "title": "S" }]),
-    );
-    store
-}
 
 /// A note `id` whose text is `length` bytes long.
 fn note(id: &str, length: usize) -> Value {

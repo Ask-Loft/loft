@@ -13,16 +13,7 @@ use crate::common::remote::calls::call;
 use crate::common::remote::oauth::{KEY, metadata, refresh};
 use crate::common::yard::records::fresh;
 use crate::yard::connected::server_contract::{Target, outcomes, refusal, required, scenarios};
-
-/// A companion resource of the kind `yard` with a Yard Server simulator behind it.
-fn yard(behavior: Behavior) -> Companion {
-    Companion::new("yard", &["yard"]).before_yard_server(behavior)
-}
-
-/// A remote with the companion resource [`yard`] gives.
-fn remote(behavior: Behavior) -> Remote {
-    Remote::start(RemoteScenario::accepting(KEY).accompanied_by(yard(behavior)))
-}
+use crate::yard::connected::sign_in::{before as remote, companion as yard};
 
 /// The companion resource of `remote`, asked with an access token of a new sign-in over it.
 fn signed_in(remote: &Remote) -> Target {

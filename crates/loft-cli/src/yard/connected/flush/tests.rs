@@ -4,6 +4,7 @@ mod time;
 
 use std::cell::Cell;
 use std::fs;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use loft_ports::PortError;
@@ -13,6 +14,7 @@ use software_plant::YardServer;
 use yardlog_store::outbox::Outbox;
 
 use super::addresses::{Address, Credential};
+use super::left;
 use super::limits::{Limits, MOST_TIME};
 use super::record::Record;
 use super::sending::{Flushed, drain};
@@ -35,7 +37,8 @@ fn address(endpoint: &str) -> Address {
 /// What a run that starts now by `clock`, the first for the address of `outbox`, does there.
 fn drained(outbox: &Outbox, clock: &dyn Clock) -> Flushed {
     let limits = Limits::new(clock, WAIT);
-    drain(outbox, &token(), &limits, &Record::default())
+    let flushed = drain(outbox, &token(), &limits, &Record::default());
+    left(flushed, outbox)
 }
 
 /// A clock whose every reading of the elapsed time finds `step` more passed than the last.
@@ -60,7 +63,7 @@ impl Clock for Stepping {
 
 /// A fresh directory under the system's temporary one, removed when the test ends, whether it
 /// passed or failed.
-struct Fresh(std::path::PathBuf);
+struct Fresh(PathBuf);
 
 impl Fresh {
     fn new(name: &str) -> Self {
@@ -81,18 +84,21 @@ fn version(key: &str) -> String {
     )
 }
 
+/// Writes the entry of the version `key` for `endpoint` into the outbox in `dir`: its file.
+fn entry(dir: &Path, endpoint: &str, key: &str) -> PathBuf {
+    fs::create_dir_all(dir).unwrap();
+    let file = dir.join(format!("{key}.json"));
+    let text = yardlog::codec::connected::entry::write(endpoint, &version(key));
+    fs::write(&file, text).unwrap();
+    file
+}
+
 /// An outbox for `endpoint` in a fresh directory, holding `count` small entries.
 fn filled(endpoint: &str, count: usize) -> (Outbox, Fresh) {
     let fresh = Fresh::new("loft-flush");
     let dir = fresh.0.clone();
-    fs::create_dir_all(&dir).unwrap();
     for n in 0..count {
-        let key = format!("00000000-0000-7000-8000-{n:012}");
-        fs::write(
-            dir.join(format!("{key}.json")),
-            yardlog::codec::connected::entry::write(endpoint, &version(&key)),
-        )
-        .unwrap();
+        entry(&dir, endpoint, &format!("00000000-0000-7000-8000-{n:012}"));
     }
     (Outbox::new(dir, endpoint), fresh)
 }
