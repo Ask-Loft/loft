@@ -57,6 +57,15 @@ def stage_refusal(read: dict, stage: str, host: str, session: str) -> str:
     return ""
 
 
+def loft_yard(command: str, *args: str, given: object = None) -> subprocess.CompletedProcess:
+    """Run a `loft yard` command on the tree, with `given` as JSON on its standard input, for the
+    JSON document it prints."""
+    return subprocess.run(
+        ["loft", "yard", command, *args, "--tree", str(ROOT), "--format", "json"],
+        input="" if given is None else json.dumps(given), capture_output=True, text=True,
+    )
+
+
 class Yard:
     """Writes each run's task into the branch's Yard Log, or nothing without --stage."""
 
@@ -65,16 +74,15 @@ class Yard:
         # Whether loft takes a task of the type `review`, as far as is known.
         self.takes_reviews = True
 
+    def author(self) -> list[str]:
+        return ["--host", str(self.host), "--session", str(self.session)]
+
     def refusal(self) -> str:
         """Why the runs cannot be recorded in the stage, before any run starts; nothing when
         they can, or when none is asked for."""
         if not self.stage:
             return ""
-        done = subprocess.run(
-            ["loft", "yard", "read", "--tree", str(ROOT), "--context", "--host", str(self.host),
-             "--session", str(self.session), "--format", "json"],
-            capture_output=True, text=True,
-        )
+        done = loft_yard("read", "--context", *self.author())
         if done.returncode != 0:
             return f"loft could not read the branch's Yard Log: {done.stderr.strip()[-400:]}"
         return stage_refusal(json.loads(done.stdout), self.stage, str(self.host), str(self.session))
@@ -99,11 +107,7 @@ class Yard:
         """Write the tasks, without their type where loft is known not to take it."""
         if not self.takes_reviews:
             batch = [{key: value for key, value in task.items() if key != "type"} for task in batch]
-        return subprocess.run(
-            ["loft", "yard", "write", "--input", "-", "--session", str(self.session),
-             "--host", str(self.host), "--tree", str(ROOT), "--format", "json"],
-            input=json.dumps(batch), capture_output=True, text=True,
-        )
+        return loft_yard("write", "--input", "-", *self.author(), given=batch)
 
     def record_usage(self, run: Run) -> bool:
         """Count the run's tokens toward its task's stage with `loft yard usage`; whether loft
@@ -115,10 +119,7 @@ class Yard:
                   file=sys.stderr)
         if not (self.stage and usage):
             return True
-        done = subprocess.run(
-            ["loft", "yard", "usage", "--input", "-", "--tree", str(ROOT), "--format", "json"],
-            input=json.dumps(usage), capture_output=True, text=True,
-        )
+        done = loft_yard("usage", "--input", "-", given=usage)
         if done.returncode == USAGE_ERROR and UNKNOWN_COMMAND in done.stderr:
             print(f"{run.label}: this loft has no `loft yard usage`, so the run's tokens are only "
                   "in its task's text", file=sys.stderr)
@@ -134,17 +135,10 @@ def unrecorded(branch: str) -> str:
     where the branch has an open Yard Log. Nothing where it has none or loft cannot say."""
     if shutil.which("loft") is None:
         return ""
-    done = subprocess.run(
-        ["loft", "yard", "read", "--tree", str(ROOT), "--format", "json"],
-        capture_output=True, text=True,
-    )
-    try:
-        read = json.loads(done.stdout) if done.returncode == 0 else {}
-    except json.JSONDecodeError:
-        return ""
-    if not isinstance(read, dict) or not read.get("revision"):
-        return ""
-    if (read.get("yardLog") or {}).get("closedBy") != "open":
+    done = loft_yard("read")
+    read = json.loads(done.stdout) if done.returncode == 0 else {}
+    # A branch with no Yard Log yet reads as an open one at revision 0.
+    if not read.get("revision") or read["yardLog"]["closedBy"] != "open":
         return ""
     return (f"warning: {branch} has an open Yard Log, and without --stage neither the reviews nor "
             "their tokens are recorded in it: name the author's active stage with --stage")

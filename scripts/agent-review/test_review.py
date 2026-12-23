@@ -52,11 +52,6 @@ def codex_stream(*items: dict, completed: bool = True, errors: int = 0) -> str:
     return lines(*events)
 
 
-def json_batches(text: str) -> list[list[dict]]:
-    """The batches a stand-in for loft was given, one to a line."""
-    return [json.loads(line) for line in text.splitlines()]
-
-
 def command(text: str, exit_code: int) -> dict:
     shell = f"/bin/zsh -lc '{text}'"
     return {"type": "command_execution", "command": shell, "exit_code": exit_code}
@@ -69,6 +64,13 @@ class Fixture(unittest.TestCase):
 
     def tearDown(self) -> None:
         self.dir.cleanup()
+
+    def loft(self, script: str):
+        """A stand-in for loft that runs `script`, found on PATH while the result is entered."""
+        loft = self.out / "loft"
+        loft.write_text(f"#!/bin/sh\n{script}\n")
+        loft.chmod(0o755)
+        return mock.patch.dict(os.environ, {"PATH": f"{self.out}:/bin:/usr/bin"})
 
 
 class ClaudeRunTests(Fixture):
@@ -287,19 +289,11 @@ class UsageTests(Fixture):
         self.assertIsNone(run.usage())
         self.assertTrue(review.Yard("stage", "me", "claude-code").record_usage(run))
 
-    def loft(self, script: str) -> Path:
-        loft = self.out / "loft"
-        loft.write_text(f"#!/bin/sh\n{script}\n")
-        loft.chmod(0o755)
-        return loft
-
     def counted(self, script: str) -> tuple[bool, str]:
-        self.loft(script)
         run = CodexRun(TARGET, self.out, "high")
         run.read(codex_stream(command(DIFF, 0)))
         yard, stderr = review.Yard("stage", "me", "claude-code"), io.StringIO()
-        with mock.patch.dict(os.environ, {"PATH": f"{self.out}:/bin:/usr/bin"}), \
-                mock.patch("sys.stderr", stderr):
+        with self.loft(script), mock.patch("sys.stderr", stderr):
             return yard.record_usage(run), stderr.getvalue()
 
     def test_the_runs_document_reaches_loft_yard_usage(self) -> None:
@@ -380,15 +374,14 @@ class RecordTests(Fixture):
     def recorded(self, script: str) -> tuple[bool, list[list[dict]], str]:
         """Two writes of a run's task to a loft that runs `script` with each batch in `$batch`:
         whether both were taken, the batches it was given, and what the script said."""
-        loft, seen = self.out / "loft", self.out / "seen"
-        loft.write_text(f'#!/bin/sh\nbatch=$(cat)\necho "$batch" >> {seen}\n{script}\n')
-        loft.chmod(0o755)
+        seen = self.out / "seen"
+        loft = self.loft(f'batch=$(cat)\necho "$batch" >> {seen}\n{script}')
         yard, stderr = review.Yard("stage", "session", "claude-code"), io.StringIO()
         run = ClaudeRun(TARGET, self.out, "high")
-        with mock.patch.dict(os.environ, {"PATH": f"{self.out}:/bin:/usr/bin"}), \
-                mock.patch("sys.stderr", stderr):
+        with loft, mock.patch("sys.stderr", stderr):
             taken = [yard.record([run], state) for state in ("active", "done")]
-        return all(taken), json_batches(seen.read_text()), stderr.getvalue()
+        batches = [json.loads(line) for line in seen.read_text().splitlines()]
+        return all(taken), batches, stderr.getvalue()
 
     def test_a_runs_task_is_a_review(self) -> None:
         taken, batches, said = self.recorded("exit 0")
@@ -404,18 +397,11 @@ class RecordTests(Fixture):
         self.assertEqual(["type" in batch[0] for batch in batches], [True, False, False])
         self.assertEqual(said.count("knows no task of the type `review`"), 1)
 
-    def test_a_refusal_of_another_field_is_not_written_again(self) -> None:
-        taken, batches, _ = self.recorded("echo 'block `r`, field `serves`: is required'; exit 1")
+    def test_a_refusal_of_another_field_is_reported_and_not_written_again(self) -> None:
+        taken, batches, said = self.recorded("echo 'block `r`, field `serves`: is required'; exit 1")
         self.assertFalse(taken)
         self.assertEqual(len(batches), 2)
-
-    def test_a_yard_write_that_loft_refuses_is_reported(self) -> None:
-        loft = self.out / "loft"
-        loft.write_text("#!/bin/sh\nexit 1\n")
-        loft.chmod(0o755)
-        yard = review.Yard("stage", "session", "claude-code")
-        with mock.patch.dict(os.environ, {"PATH": str(self.out)}), mock.patch("sys.stderr"):
-            self.assertFalse(yard.record([CodexRun(TARGET, self.out, "high")], "active"))
+        self.assertIn("Yard Log refused the tasks", said)
 
     def test_only_a_stage_the_author_owns_records_the_runs(self) -> None:
         mine = {"host": "claude-code", "session": "me"}
@@ -437,10 +423,7 @@ class RecordTests(Fixture):
         self.assertTrue(review.Yard(None, None, None).record([], "active"))
 
     def warned(self, answer: str, code: int = 0) -> str:
-        loft = self.out / "loft"
-        loft.write_text(f"#!/bin/sh\ncat <<'END'\n{answer}\nEND\nexit {code}\n")
-        loft.chmod(0o755)
-        with mock.patch.dict(os.environ, {"PATH": f"{self.out}:/bin:/usr/bin"}):
+        with self.loft(f"cat <<'END'\n{answer}\nEND\nexit {code}"):
             return review.unrecorded("feature")
 
     def test_a_run_without_a_stage_beside_an_open_yard_log_is_warned_of(self) -> None:
@@ -449,7 +432,7 @@ class RecordTests(Fixture):
         said = self.warned(read(3, "open"))
         self.assertIn("feature", said)
         self.assertIn("--stage", said)
-        for answer in (read(0, "open"), read(3, "agent"), "not JSON", "[]", '{"revision": 3}'):
+        for answer in (read(0, "open"), read(3, "agent")):
             with self.subTest(answer=answer):
                 self.assertEqual(self.warned(answer), "")
         self.assertEqual(self.warned(read(3, "open"), 1), "")

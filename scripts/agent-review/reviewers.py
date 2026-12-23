@@ -159,8 +159,8 @@ class Run:
     def read(self, stdout: str) -> None:
         raise NotImplementedError
 
-    def identify(self, line: str) -> None:
-        """Take the run's session from a line of its output, where the reviewer names it there."""
+    def identify(self, events: list[dict]) -> None:
+        """Take the run's session from events of its output, where the reviewer names it there."""
 
     def execute(self, prompt: str, known: Callable[[Run], None] | None = None) -> None:
         """Run the reviewer to its end and keep what it left; a failure is kept, never raised.
@@ -191,7 +191,7 @@ class Run:
                 for line in process.stdout:
                     output.append(line)
                     if not self.ident:
-                        self.identify(line)
+                        self.identify(json_lines(line))
                         if self.ident and known:
                             known(self)
             errors.seek(0)
@@ -359,14 +359,14 @@ class CodexRun(Run):
     def stdin(self, prompt: str) -> str:
         return prompt
 
-    def identify(self, line: str) -> None:
-        for event in json_lines(line):
+    def identify(self, events: list[dict]) -> None:
+        for event in events:
             if event.get("type") == "thread.started":
                 self.ident = event.get("thread_id", "")
 
     def read(self, stdout: str) -> None:
-        self.identify(stdout)
         self.events = json_lines(stdout)
+        self.identify(self.events)
         completed, errors = False, []
         for event in self.events:
             kind = event.get("type")
