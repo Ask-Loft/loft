@@ -44860,7 +44860,7 @@ links:
         name: "an answered question whose decision was written again for another question is titled by the decision it had, and leads to the one that replaced it"
         body: 4249cf431ce0b36ea501abbee26cdc59aa1013349e8d696e5104c2996122450c
   - node: 01a2377e-15f0-72f6-894d-85c928491fda
-    reviewed: 2054286d95cc1ca39a5b23c5df9d9ffdd1c3b604450a413ad504f6e7195304f5
+    reviewed: 3b5d2a7bd859f437a440e9cbc9814fd57875baf99603fbdabf522e748ca7386a
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "Build's record works from the pinned spec diff and shows its plan, and its tasks how many are done of the plan's"
@@ -44876,7 +44876,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a task stands in the cycle of Build in which its last execution began, or, where it has none, in the cycle in which it was written"
-        body: b98861438bd2678049f9ee7684b6af17edc97a3357b25a6108039387f3d7a2c6
+        body: c10e7575d79d999bdf38bc0eee6426f4c12ae5040b6a57a8e404a71b2cd8f567
   - node: 01a2a2fa-701b-746b-b082-402b1d70ff44
     reviewed: 0f96b67754bcaffb7462adc1cbb38eade6d34bce5be46538f04e1eb5845fccc3
     tests:
@@ -44888,7 +44888,13 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the record of a cycle of Build in which no task stands says so"
-        body: 79c71fcfd93753cfaaca9b8822b0655cb8d70293777aa51ede580867e5278d1e
+        body: d1c8cb9776cb677926c1b0be385d9b16f7bd26b1f2481afafcc310919a5222e4
+  - node: 01a2a342-2876-77a7-a1dd-c5c0016e7c31
+    reviewed: d1de35ba016b263482816cd0d252d6a64d70da622075b9bd99a16f1c1fe2d390
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "while the plan waits on the person, its card gives the number of tasks that stand in Build's latest cycle, whichever cycle is shown"
+        body: e022ec95d4eb79a806a0365cab4a7b8a9668fbc170ebd01fb6805061a802748b
   - node: 01a23bef-c2ad-71e0-9353-cd506aafa773
     reviewed: cc8e7a69372da715ab2cd663007179a46a9bb447bf579af5cd6d34b4c2849a19
     tests:

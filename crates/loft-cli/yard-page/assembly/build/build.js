@@ -248,17 +248,19 @@ function planCard(log, plan, planned, links, where) {
 
 /**
  * The list of the tasks that stand in the cycle shown, headed by how many of them are done, the
- * plan its first row unless the card above shows it.
+ * plan its first row unless the card above shows it. Where Build has had more than one cycle, a
+ * cycle in which no task stands says so, the card above or not; else the plan says it holds no
+ * task yet, where the list shows it.
  * @param {any} log
  * @param {any} assembly
  * @param {Set<string>} waiting
  * @param {Links} links
  * @param {any} plan the plan where the list shows it
  * @param {ReturnType<typeof tasksOf>} listed the tasks of the cycle shown
- * @param {string} empty what the list says where no task stands in it
+ * @param {boolean} several whether Build has had more than one cycle
  */
-function tasksList(log, assembly, waiting, links, plan, { tasks, done, planned }, empty) {
-  if (!tasks.length && !plan) return null;
+function tasksList(log, assembly, waiting, links, plan, { tasks, done, planned }, several) {
+  if (!tasks.length && !plan && !several) return null;
   const spec = { nodes: nodesOf(assembly), links };
   const stageOf = new Map((log.stages ?? []).flatMap((/** @type {any} */ stage) => (stage.blocks ?? []).map((/** @type {any} */ block) => [block.key, stage])));
   return h(
@@ -271,14 +273,14 @@ function tasksList(log, assembly, waiting, links, plan, { tasks, done, planned }
       plan ? planItem(plan, links) : null,
       tasks.map((/** @type {any} */ task) => taskItem(log, task, spec, waitedOn(task, stageOf.get(task.key), waiting))),
     ),
-    tasks.length ? null : h('p', { class: 'empty' }, empty),
+    tasks.length ? null : h('p', { class: 'empty' }, several ? 'No task stands in this cycle.' : 'The plan holds no task yet.'),
   );
 }
 
 /**
  * Build's record for the cycle shown: the spec diff it works from, the plan, the tasks that stand
- * in that cycle and the runs of its checks. Where Build has had more than one cycle, a list of no
- * task says that none stands in the cycle shown, else that the plan holds none yet.
+ * in that cycle and the runs of its checks. The card of a plan that waits on the person counts the
+ * tasks of Build's latest cycle, the one it is for, whichever cycle is shown.
  * @param {any} log
  * @param {any} assembly
  * @param {Set<string>} waiting
@@ -292,7 +294,7 @@ export function buildRecord(log, assembly, waiting, links, where, { station, cyc
   const plan = gatedBlock(log, 'plan-approved');
   const card = plan && standingOf(log, plan) === 'waiting';
   const listed = tasksOf(log, station, cycle);
-  const empty = station.cycles.length > 1 ? 'No task stands in this cycle.' : 'The plan holds no task yet.';
+  const latest = station.cycles.at(-1);
   return h(
     'section',
     { class: 'station-part build-record', parts: true },
@@ -304,8 +306,8 @@ export function buildRecord(log, assembly, waiting, links, where, { station, cyc
         : 'No specification is pinned yet.',
     ),
     plan ? null : h('p', { class: 'empty' }, 'No plan is written yet.'),
-    card ? planCard(log, plan, listed.planned, links, where) : null,
-    tasksList(log, assembly, waiting, links, card ? null : plan, listed, empty),
+    card ? planCard(log, plan, (cycle === latest ? listed : tasksOf(log, station, latest)).planned, links, where) : null,
+    tasksList(log, assembly, waiting, links, card ? null : plan, listed, station.cycles.length > 1),
     runs.length
       ? h('section', { class: 'build-runs strip', parts: true }, stripHead('Checks', `${runs.length} ${runs.length === 1 ? 'run' : 'runs'}`), h('ul', { class: 'runs', parts: true }, runs.map(runItem)))
       : null,

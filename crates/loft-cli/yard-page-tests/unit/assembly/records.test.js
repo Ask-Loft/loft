@@ -946,6 +946,10 @@ test('a task stands in the cycle of Build in which its last execution began, or,
   store.executions.push({ started: T('13:15'), ended: T('13:20'), by: MAIN });
   assert.deepEqual(listedIn(made, 'c3'), [sync.key]);
   assert.deepEqual(listedIn(made, 'c7'), [store.key], 'its last execution began there');
+  delete sync.times;
+  sync.versions = [{ ...sync.version, key: `${sync.key}-first`, act: { ...sync.version.act, at: T('11:10') } }, { ...sync.version, act: { ...sync.version.act, at: T('13:20') } }];
+  sync.version = sync.versions[1];
+  assert.deepEqual(listedIn(made, 'c3'), [sync.key], 'with no listing, by its first version, though its latest lies in a later cycle');
 });
 
 test("a task whose last execution began, or that was written, while Build was not under way stands in Build's next cycle, or in its last where none followed", () => {
@@ -966,9 +970,20 @@ test('the record of a cycle of Build in which no task stands says so', () => {
   assert.equal(tasksIn(made, 'c3').querySelector('.empty').textContent, 'No task stands in this cycle.');
   assert.equal(tasksIn(made, 'c3').querySelector('.strip-count').textContent, '0 of 0 done');
   assert.ok(!tasksIn(made, 'c5').querySelector('.empty'), 'one in which tasks stand');
+  const waiting = delivered();
+  waitOn(waiting, waiting.blocks.plan, T('13:12'));
+  assert.equal(tasksIn(waiting, 'c3').querySelector('.empty').textContent, 'No task stands in this cycle.', 'while the plan waits on the person');
   made.assembly.cycles = made.assembly.cycles.filter((cycle) => cycle.station !== 'build' || cycle.key === 'c5');
   made.stages.build.blocks = made.stages.build.blocks.filter((block) => block.kind !== 'task');
   assert.equal(tasksIn(made, 'c5').querySelector('.empty').textContent, 'The plan holds no task yet.', 'the only cycle of Build');
+});
+
+test("while the plan waits on the person, its card gives the number of tasks that stand in Build's latest cycle, whichever cycle is shown", () => {
+  const made = delivered();
+  made.blocks.importing.executions.push({ started: T('13:15'), ended: T('13:25'), by: MAIN });
+  waitOn(made, made.blocks.plan, T('13:12'));
+  const counted = (cycle) => [...view(made, 'build', cycle).shown.querySelectorAll('.plan-card .plan-card-fact')].map((fact) => fact.textContent).filter((text) => /task/.test(text));
+  for (const cycle of ['c3', 'c5', 'c7']) assert.deepEqual(counted(cycle), ['1 task'], cycle);
 });
 
 test('each run of a check shows its command, whether it passed, failed or was interrupted, its exit code, how long it ran and its summary', () => {
