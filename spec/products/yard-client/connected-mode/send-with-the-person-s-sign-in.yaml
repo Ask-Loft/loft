@@ -77,3 +77,14 @@ requirements:
         name: "Where the authorization server gives no answer in time, the error says so and asks for no sign-in."
       - key: 01a2a2b9-2d1e-703f-8a67-59942e6f28a5
         name: "A run that asked for a token and got none keeps the sending away from the address as a run whose batch did not go does."
+  - key: 01a2a3de-149c-706f-b91d-7f4e138ad6cd
+    statement:
+      form: unwanted
+      if: "Yard Server refuses, with `401` and the code `unauthenticated`, the access token that a kept sign-in gave"
+      system: "the sending"
+      shall: "end the run for the address as `failed`, with an error that says how to sign in again."
+    criteria:
+      - key: 01a2a3de-149c-706f-b91d-7f4f8f217a2b
+        name: "The error names the status, the remote and `loft remote login`, which signs in to it again."
+      - key: 01a2a3de-149c-706f-b91d-7f5084ca10e6
+        name: "Where the refused token is the one `LOFT_YARD_SERVER_TOKEN` names, the error names the status and no sign-in."
