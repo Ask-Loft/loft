@@ -114,6 +114,10 @@ class Yard:
         counted them, or nothing was asked or there was nothing to count. A loft that has no
         such command says so and leaves the tokens in the task's text alone."""
         usage = run.usage()
+        if self.stage and run.requests and not run.ident:
+            print(f"{run.label}: the output names no {run.ident_noun}, so the run's tokens are "
+                  "counted nowhere", file=sys.stderr)
+            return False
         if self.stage and not usage and run.ident and not run.requests and run.tokens:
             print(f"{run.label}: the reviewer reported no tokens per model, so none are counted",
                   file=sys.stderr)
@@ -245,11 +249,10 @@ def moved(target: Target) -> tuple[str, str]:
     return "", ""
 
 
-def known(run: Run, target: Target, yard: Yard) -> None:
+def known(run: Run, target: Target, yard: Yard) -> bool:
     """Record a run as active once its session is known, unless another branch is checked out by
-    then, whose Yard Log would take the task."""
-    if moved(target)[0] not in ELSEWHERE:
-        yard.record([run], "active")
+    then, whose Yard Log would take the task; whether Yard Log took what was written."""
+    return moved(target)[0] in ELSEWHERE or yard.record([run], "active")
 
 
 def finish(run: Run, target: Target, yard: Yard) -> bool:
@@ -261,9 +264,18 @@ def finish(run: Run, target: Target, yard: Yard) -> bool:
     if kind:
         run.fail(f"the tree moved during the run: {how}")
     if kind in ELSEWHERE:
-        print(f"{run.label}: task {run.task('', 'open')['id']} stays active", file=sys.stderr)
+        print(f"{run.label}: task {run.task_id} stays as last written, `active` or `open`",
+              file=sys.stderr)
         return False
     return yard.record([run]) and yard.record_usage(run)
+
+
+def reviewed(run: Run, prompt: str, target: Target, yard: Yard) -> bool:
+    """Run one reviewer to its end, its task active from when its session is known; whether Yard
+    Log took each of its records."""
+    taken = []
+    run.execute(prompt, lambda run: taken.append(known(run, target, yard)))
+    return finish(run, target, yard) and all(taken)
 
 
 def target_of(base: str, to_review: bool) -> Target:
@@ -335,14 +347,9 @@ def main() -> int:
     if not yard.record(runs, "active"):
         return 1
 
-    def review(run: Run) -> bool:
-        # Each run records its own end as soon as it ends, whatever the other one does. One whose
-        # session its output names is active from then on.
-        run.execute(prompts[run.name], lambda run: known(run, target, yard))
-        return finish(run, target, yard)
-
     with ThreadPoolExecutor(len(runs)) as pool:
-        recorded = list(pool.map(review, runs))
+        # Each run records its own end as soon as it ends, whatever the other one does.
+        recorded = list(pool.map(lambda run: reviewed(run, prompts[run.name], target, yard), runs))
     for run in runs:
         print(f"{run.label}: {run.error or run.review_path}", file=sys.stderr)
     return 1 if any(run.error for run in runs) or not all(recorded) else 0

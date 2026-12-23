@@ -283,6 +283,14 @@ class UsageTests(Fixture):
             self.assertTrue(review.Yard("stage", "me", "claude-code").record_usage(run))
         self.assertIn("reported no tokens per model", said.getvalue())
 
+    def test_tokens_of_a_run_that_names_no_session_are_a_failure(self) -> None:
+        run, stderr = CodexRun(TARGET, self.out, "high"), io.StringIO()
+        run.read(codex_stream(command(DIFF, 0)).split("\n", 1)[1])
+        with mock.patch("sys.stderr", stderr):
+            self.assertFalse(review.Yard("stage", "me", "claude-code").record_usage(run))
+            self.assertTrue(review.Yard(None, None, None).record_usage(run))
+        self.assertIn("names no thread", stderr.getvalue())
+
     def test_a_run_that_made_no_request_records_none(self) -> None:
         run = CodexRun(TARGET, self.out, "high")
         run.read(codex_stream(command(DIFF, 0), completed=False))
@@ -510,8 +518,20 @@ class FinishTests(Fixture):
                             (stub_git(branch="other"), 0)):
             run, yard = CodexRun(TARGET, self.out, "high"), mock.Mock()
             with self.subTest(writes=writes), mock.patch("review.git", git):
-                review.known(run, TARGET, yard)
+                self.assertTrue(review.known(run, TARGET, yard))
                 self.assertEqual(yard.record.mock_calls, [mock.call([run], "active")] * writes)
+
+    def test_a_round_whose_start_yard_log_refused_fails_though_its_end_was_taken(self) -> None:
+        for refused, passes in ((True, False), (False, True)):
+            run, yard = CodexRun(TARGET, self.out, "high"), mock.Mock()
+            yard.record.side_effect = lambda runs, state=None, no=refused: state is None or not no
+            yard.record_usage.return_value = True
+            started = json.dumps({"type": "thread.started", "thread_id": "th1"})
+            answer = [sys.executable, "-c", f"print({started!r})"]
+            with self.subTest(refused=refused), mock.patch("review.git", stub_git()), \
+                    mock.patch.object(run, "command", return_value=answer):
+                self.assertEqual(review.reviewed(run, "prompt", TARGET, yard), passes)
+                yard.record_usage.assert_called_once_with(run)
 
     def test_a_run_that_ended_elsewhere_writes_nothing(self) -> None:
         def unreadable(*args: str) -> str:
