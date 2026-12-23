@@ -180,4 +180,7 @@ test('a proof of a branch that adds and changes no criterion gives the words of 
   const proof = proofOf(made);
   assert.equal(proof.querySelector('.empty').textContent, 'The branch adds and changes no criterion.');
   assert.ok(!proof.querySelector('.proof-whole'));
+  assert.ok(!proof.querySelector('.proof-waits'));
+  made.assembly.qa.checks = [{ check: 'cargo nextest run', passed: false }];
+  assert.match(proofOf(made).querySelector('.proof-waits').textContent, /until every check declared at QA passes/);
 });

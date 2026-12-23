@@ -2,10 +2,10 @@
 //! once the Assembly reached QA, each check declared there with its last run in QA's last cycle,
 //! the issues still open and QA's proof. The proof is the last `trace` view of that cycle: each
 //! criterion the branch adds or changes with the tests linked to it, the rules reported of it and
-//! whether it passes, which it does where tests are linked to it, no rule but [`NOTED`] is reported of it and
-//! every check declared at QA passed on its last run in that cycle; the view keeps no test's
-//! outcome, so the checks' runs stand for it. A cycle of QA with no `trace` view gives no proof,
-//! and says so.
+//! whether it passes, which it does where tests are linked to it, no rule but [`NOTED`] is reported
+//! of it and every check declared at QA passed on its last run in that cycle; the view keeps no
+//! test's outcome, so the checks' runs stand for it. A cycle of QA with no `trace` view gives no
+//! proof, and says so.
 
 use serde_json::{Map, Value, json};
 use yardlog::YardLog;
@@ -87,13 +87,18 @@ fn proof(log: &YardLog, cycle: &Cycle, checked: bool) -> Value {
                 .map(|criterion| entry(feature, criterion, checked))
         })
         .collect();
-    if criteria.is_empty() {
-        let none = "The branch adds and changes no criterion, so there is none to prove";
-        fields.insert("note".to_owned(), json!(none));
-    }
-    let passes = !criteria.is_empty() && criteria.iter().all(|c| c["passes"] == true);
     fields.insert("view".to_owned(), json!(view.key.to_string()));
-    fields.insert("passes".to_owned(), json!(passes));
+    if criteria.is_empty() {
+        let base = report["base"].as_str().unwrap_or("its base");
+        let none = format!(
+            "The branch adds and changes no criterion of a Feature against `{base}`, so there is \
+             none to prove"
+        );
+        fields.insert("note".to_owned(), json!(none));
+    } else {
+        let passes = criteria.iter().all(|criterion| criterion["passes"] == true);
+        fields.insert("passes".to_owned(), json!(passes));
+    }
     fields.insert("criteria".to_owned(), Value::Array(criteria));
     Value::Object(fields)
 }

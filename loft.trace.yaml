@@ -34700,10 +34700,10 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "the_proof_of_a_branch_that_adds_and_changes_no_criterion_says_so"
-        body: a7488ea1cc4b3052ce711ce3557d19b7db3e44bfed2d9bae2d5a1babdff43743
+        body: 8ee946778250a45207236a5286891054cc0fec0253d6fc02239cb1f43da66cbe
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
         name: "a proof of a branch that adds and changes no criterion gives the words of the read in place of a bar"
-        body: 2005bfacc486fde7b50934fbba076bd490e9916267f32c397e262c329c3c202b
+        body: 54408628f49f481692ce794b32dd2e443e13b2d3c9736d44b980edd0ec49994e
   - node: 01a2a379-8b57-70aa-9a51-b75f4f2f3cd5
     reviewed: 5adf350f874321fa5760f4a05e66d65ba09fc634a3c5f95e8578680844edbdab
     tests:

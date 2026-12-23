@@ -323,5 +323,9 @@ fn the_proof_of_a_branch_that_adds_and_changes_no_criterion_says_so() {
     let proof = &assembly(&yard)["qa"]["proof"];
     assert_eq!(proof["criteria"], json!([]), "{proof}");
     let note = proof["note"].as_str().unwrap();
-    assert!(note.contains("adds and changes no criterion"), "{note}");
+    assert!(
+        note.contains("adds and changes no criterion of a Feature against `develop`"),
+        "{note}"
+    );
+    assert!(proof.get("passes").is_none(), "{proof}");
 }

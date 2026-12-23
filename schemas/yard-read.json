@@ -2164,7 +2164,7 @@
                   "type": "string"
                 },
                 "passes": {
-                  "description": "Whether every criterion of the proof passes",
+                  "description": "Whether every criterion of the proof passes, where it holds any",
                   "type": "boolean"
                 },
                 "criteria": {

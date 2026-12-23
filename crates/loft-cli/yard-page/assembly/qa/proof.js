@@ -1,8 +1,8 @@
-// QA's proof: how many of the spec diff's criteria are proven, with a bar of how far they are; and a
-// fold for each Feature, those with something not proven first, that holds what is not proven with
-// the reason and, folded beneath it, what is, with a note where a literal of its name is in none of
-// its tests. The tests of a criterion open beneath its name, under the files that hold them, with
-// the tasks that build it.
+// QA's proof: how many of the criteria the branch adds or changes are proven, with a bar of how far
+// they are, or in words that there is none; and a fold for each Feature, those with something not
+// proven first, that holds what is not proven with the reason and, folded beneath it, what is, with
+// a note where a literal of its name is in none of its tests. The tests of a criterion open beneath
+// its name, under the files that hold them, with the tasks that build it.
 
 import { h } from '../../dom.js';
 import { count } from '../../format.js';
@@ -136,7 +136,7 @@ function testsByFile(tests) {
  */
 export function proof(log, assembly, links) {
   const held = assembly.qa?.proof;
-  if (!held?.criteria?.length) return h('section', { class: 'qa-proof strip' }, stripHead('Proof', ''), h('p', { class: 'empty' }, held ? held.note ?? 'No trace view is recorded yet.' : 'QA has not begun.'));
+  if (!held?.criteria?.length) return h('section', { class: 'qa-proof strip' }, stripHead('Proof', ''), h('p', { class: 'empty' }, held ? held.note ?? 'No trace view is recorded yet.' : 'QA has not begun.'), held?.view ? unchecked(assembly.qa.checks ?? []) : null);
   const root = log.yardLog?.key ? `${log.yardLog.key}/proof` : null;
   const features = featuresOf(log, held);
   const proven = features.flatMap((feature) => feature.proven);
