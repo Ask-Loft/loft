@@ -112,6 +112,8 @@
   --code: rgb(14 20 29 / 5%);
   --scrim: rgb(14 20 29 / 28%);
   --float: 3px 3px 0 var(--shadow);
+  /* Between two spec nodes of a list, wherever one is drawn: each may wrap over several lines. */
+  --node-gap: 10px;
   --font: "Inter", "Inter Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
   color-scheme: light;
@@ -929,7 +931,7 @@ textarea:focus { border-color: var(--signal); }
 .touched-part > .node-list { padding-left: 18px; }
 .touched-group > :is(.node-list, .node-words, .change-note) { margin-left: 18px; }
 .touched-group :is(.touched-head, .node-list) .is-context { color: var(--muted); }
-.node-list { list-style: none; display: grid; gap: 6px; margin: 0; padding: 0; font-size: 13px; }
+.node-list { list-style: none; display: grid; gap: var(--node-gap); margin: 0; padding: 0; font-size: 13px; }
 .superseded-by { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; }
 .superseded-by .icon { flex: none; width: 14px; height: 14px; color: var(--muted); }
 .superseded-by .label { margin-left: 0; }
@@ -943,7 +945,7 @@ textarea:focus { border-color: var(--signal); }
 .impact-strip > .segments > .segment { min-width: 5px; }
 .impact-bar { display: block; min-width: 0; }
 .impact-opened { margin: 2px 0 4px; }
-.impact-opened > .node-list { gap: 2px; color: var(--muted); }
+.impact-opened > .node-list { color: var(--muted); }
 .impact-tests { display: grid; gap: 2px; margin: 0; padding-left: 14px; font-size: 12.5px; color: var(--body); overflow-wrap: anywhere; }
 .impact-tests code { color: var(--muted); }
 /* The head of a cycle: how it started and ended, its figures, pauses, commits and tokens. */
@@ -1023,10 +1025,10 @@ button.replaced-by:hover { text-decoration: underline; text-underline-offset: 3p
 .is-settled > .fold > summary .answer-text .icon { display: inline-block; margin-right: 5px; vertical-align: -2px; }
 .is-settled .byline { color: var(--body); font-size: inherit; }
 .is-settled .byline .icon { width: 14px; height: 14px; color: var(--muted); }
-.is-settled .bears-on { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.is-settled .bears-on { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: var(--node-gap); }
 /* A name that wraps goes on under its label, with the square alone in the margin. */
-:is(.bears-on > li, .node-list > li, .touched-head, .criteria-part > h4, .criteria-list .criterion-words) { padding-left: 12px; }
-:is(.bears-on > li, .node-list > li, .touched-head, .criteria-part > h4, .criteria-list .criterion-words) .label { margin-left: -12px; }
+:is(.bears-on > li, .node-list > li, .task-nodes > li:not(.is-unknown), .served-criteria li, .touched-head, .criteria-part > h4, .criteria-list .criterion-words) { padding-left: 12px; }
+:is(.bears-on > li, .node-list > li, .task-nodes > li:not(.is-unknown), .served-criteria li, .touched-head, .criteria-part > h4, .criteria-list .criterion-words) .label { margin-left: -12px; }
 .is-settled > .versions { margin-top: 4px; color: var(--muted); font-size: 13.5px; }
 .is-settled .answer-notes { margin-top: 4px; }
 .is-settled > .fold { margin-top: 4px; font-size: 13.5px; }
@@ -1067,7 +1069,7 @@ button.replaced-by:hover { text-decoration: underline; text-underline-offset: 3p
 .row-body { display: grid; gap: 6px; padding: 2px 0 10px 0.9em; max-width: 75ch; }
 .row-body p { margin: 0; }
 .row-body .plan-words, .plan-card-body .plan-words { max-width: none; }
-.task-nodes { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 13px; }
+.task-nodes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--node-gap); font-size: 13px; }
 .task-nodes .is-unknown { color: var(--muted); }
 .task-facts { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--muted); font-size: 12px; }
 .task-waits { margin: 4px 0 0; color: var(--wait); font-weight: 400; }
@@ -1126,7 +1128,7 @@ button.replaced-by:hover { text-decoration: underline; text-underline-offset: 3p
 .criteria-group[open] > summary::before { transform: rotate(90deg); }
 .criteria-group-name { min-width: 0; color: var(--ink); font-weight: 600; }
 .criteria-group-body { display: grid; gap: 14px; min-width: 0; padding: 6px 0 8px 18px; }
-.criteria-part { display: grid; gap: 6px; min-width: 0; }
+.criteria-part { display: grid; gap: var(--node-gap); min-width: 0; }
 .criteria-part h4 { font-size: 13px; font-weight: 500; line-height: 1.5; color: var(--body); }
 .criteria-list .criterion { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 4px 10px; align-items: baseline; font-size: 13px; }
 .criteria-list .criterion.is-plain { grid-template-columns: minmax(0, 1fr); }
@@ -1156,7 +1158,7 @@ button.replaced-by:hover { text-decoration: underline; text-underline-offset: 3p
 .node-text { display: grid; gap: 6px; max-width: 78ch; color: var(--body); white-space: pre-line; }
 .node-text p, .node-words .diff-words p { margin: 0; }
 .node-words .diff-words p + p { margin-top: 8px; }
-.node-subjects { list-style: none; display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 2px 8px; margin: 4px 0 0; padding: 0; }
+.node-subjects { list-style: none; display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 6px 8px; margin: 4px 0 0; padding: 0; }
 .node-subjects > li { display: contents; }
 .node-role { grid-column: 1; align-self: center; display: grid; color: var(--muted); }
 .node-role .icon { width: 14px; height: 14px; }
@@ -1164,8 +1166,8 @@ button.replaced-by:hover { text-decoration: underline; text-underline-offset: 3p
 .criteria-part > :is(.node-words, .change-note) { margin-left: 12px; }
 .connects { min-width: 0; }
 .plan-covers { margin: 0; color: var(--muted); font-size: 13px; }
-.served-criteria { margin: 2px 0 4px 12px; }
-.served-criteria > ul { display: grid; gap: 2px; margin: 0; padding-left: 18px; }
+.served-criteria { margin: 6px 0 0; }
+.served-criteria > ul { list-style: none; display: grid; gap: var(--node-gap); margin: 8px 0 0; padding-left: 14px; }
 /* A task's steps: the bar, what each kind of work took, and the table of them, wider than prose. */
 .row-body:has(> .task-steps) { max-width: 110ch; }
 .row-body:has(> .task-steps) > :not(.task-steps) { max-width: 75ch; }
@@ -1188,6 +1190,7 @@ button.replaced-by:hover { text-decoration: underline; text-underline-offset: 3p
 /* What a block of a station's record holds beyond its head and its short words, folded. */
 .block-rest > summary { font-size: 13px; }
 .runs, .checks, .issues, .proof-criteria, .labeled-nodes, .return-issues { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+:is(.proof-criteria, .labeled-nodes) { gap: var(--node-gap); }
 .run { padding-left: 10px; border-left: 3px solid var(--rail); }
 .run--passed { border-color: var(--done); }
 .run--failed { border-color: var(--danger); }
@@ -1786,7 +1789,7 @@ svg[id^="diagram-"] .label { display: revert; gap: normal; color: inherit; font-
 .answer-row .point-said { color: var(--ink); font-size: inherit; }
 .answer-point { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-content: start; }
 .answer-number { color: var(--muted); font-variant-numeric: tabular-nums; }
-.answer-met { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.answer-met { display: grid; gap: var(--node-gap); align-content: start; min-width: 0; }
 .answer-met > .point-reason { padding-left: 12px; color: var(--body); }
 .answer-still { padding-left: 12px; font-size: 12.5px; color: var(--muted); }
 .answer-still > .opener { margin-left: -4px; }
