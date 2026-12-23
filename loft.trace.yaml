@@ -45157,8 +45157,8 @@ links:
         name: "a check's earlier runs are folded, the latest first, beneath their number and how many ended in each way"
         body: 7f52cda555f180809314d0d771d66d2e2a4208827ef8e479de5689400d4d1bf1
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
-        name: "of two runs of a check that started in one second the one recorded later is its latest"
-        body: 6b759c42153be0c88c440ddad4fa776060c4d6b8b7ec6d9ccef00837869f1b33
+        name: "the latest run of a check is the one recorded last, whatever the clock said"
+        body: e4806c494590a2ccfde3ffdf3eeb2689bc07e70cd1aef51b69a9a328a6a170f9
   - node: 01a2a35a-3a50-7625-bc32-41d2ede47988
     reviewed: 0d6db507fe020eb38f62c1e3bd4e4209f71520b4eeb1ae5cc4bdf76c9daedff6
     tests:

@@ -207,15 +207,15 @@ export function waitedOn(task, stage, waiting) {
  */
 
 /**
- * The runs of the checks of `station`, the latest first; of two that started in one second, the one
- * recorded later.
+ * The runs of the checks of `station`, the one recorded last first, as QA's last run is told: a
+ * clock may be set back between two runs.
  * @param {any} log
  * @param {string} station
  */
 function runsAt(log, station) {
   return stagesAt(log, station)
     .flatMap((stage) => stage.runs ?? [])
-    .sort((a, b) => ms(b.started.at) - ms(a.started.at) || b.started.revision - a.started.revision);
+    .sort((a, b) => b.started.revision - a.started.revision || ms(b.started.at) - ms(a.started.at));
 }
 
 /**

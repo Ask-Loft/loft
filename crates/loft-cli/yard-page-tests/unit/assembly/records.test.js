@@ -1210,11 +1210,11 @@ test('a cycle that ended by the next station or the drop names who ended it, and
   }
 });
 
-/** A log whose Build declares the checks `declared` and ran each of `runs`, its key, its check, how it stands and the revision it started at, all in one second. */
+/** A log whose Build declares the checks `declared` and ran each of `runs`: its key, its check, how it stands, the revision it started at and, where it is not 12:30, when. */
 const ranAtBuild = (declared, runs) => ({
   stages: [{
     version: { body: { station: 'build', checks: declared } },
-    runs: runs.map(([key, check, state, revision]) => ({ key, check, state, started: { at: T('12:30'), revision } })),
+    runs: runs.map(([key, check, state, revision, at = '12:30']) => ({ key, check, state, started: { at: T(at), revision } })),
   }],
 });
 
@@ -1223,7 +1223,9 @@ test('a check that ran at Build and is declared there no more has no row and is 
   assert.deepEqual(checksAtBuild(log).map(({ check, state }) => [check, state]), [['clippy', 'passed']]);
 });
 
-test('of two runs of a check that started in one second the one recorded later is its latest', () => {
-  const [check] = checksAtBuild(ranAtBuild(['clippy'], [['r1', 'clippy', 'failed', 5], ['r2', 'clippy', 'passed', 6]]));
-  assert.deepEqual([check.last.key, check.earlier.map(({ key }) => key)], ['r2', ['r1']]);
+test('the latest run of a check is the one recorded last, whatever the clock said', () => {
+  for (const at of ['12:29', '12:30', '12:31']) {
+    const [check] = checksAtBuild(ranAtBuild(['clippy'], [['r1', 'clippy', 'passed', 5, at], ['r2', 'clippy', 'failed', 6]]));
+    assert.deepEqual([check.last.key, check.earlier.map(({ key }) => key)], ['r2', ['r1']], at);
+  }
 });
