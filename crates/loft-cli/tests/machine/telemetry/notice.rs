@@ -6,7 +6,7 @@ use std::process::Output;
 
 use software_plant::{Clock, Collector};
 
-use crate::common::telemetry::{command, events, received_by, sent_by, the_event};
+use crate::common::telemetry::{Sent, command, received_by, sent_by, the_event};
 use crate::common::{EPOCH, Scratch, stderr, stdout};
 
 /// Runs `loft check` in `scratch`, sending to `collector`.
@@ -25,7 +25,9 @@ fn the_first_run_prints_the_notice_on_standard_error_and_still_sends() {
         let first = check(&scratch, collector);
         (scratch, first)
     });
-    let notice = stderr(&first);
+    let first = Sent::of(first, &collector);
+    the_event(&first);
+    let notice = stderr(&first.output);
     for needed in [
         collector.url().as_str(),
         "loft telemetry off",
@@ -46,14 +48,12 @@ fn the_first_run_prints_the_notice_on_standard_error_and_still_sends() {
     ] {
         assert!(prose.contains(sentence), "{sentence} in {prose}");
     }
-    assert_eq!(collector.requests().len(), 1);
-    assert_eq!(events(&collector).len(), 1);
     let off = scratch
         .command(None, &Clock::fixed(EPOCH))
         .arg("check")
         .output()
         .unwrap();
-    assert_eq!(stdout(&first), stdout(&off));
+    assert_eq!(stdout(&first.output), stdout(&off));
 }
 
 #[test]

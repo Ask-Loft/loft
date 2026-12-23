@@ -6,9 +6,10 @@
 use std::process::Output;
 use std::time::{Duration, Instant};
 
+use serde_json::Value;
 use software_plant::{Clock, Collector};
 
-use crate::common::telemetry::{asking, received_by, seen, sending, sent_by};
+use crate::common::telemetry::{asking, received_by, seen, sending, sent_by, the_event};
 use crate::common::{EPOCH, Scratch, stderr, stdout};
 
 /// Runs `loft check --fail-on hint` in the Reading List, sending to `address`.
@@ -47,9 +48,11 @@ fn a_failed_event_is_neither_sent_again_nor_kept_for_a_later_run() {
         || Collector::failing(500),
         |failing| run(&scratch, &failing.url()),
     );
-    assert_eq!(failing.requests().len(), 1);
+    let failed = failing.requests();
+    assert_eq!(failed.len(), 1);
+    let failed: Value = serde_json::from_slice(&failed[0].body).unwrap();
     let later = sent_by(|accepting| run(&scratch, &accepting.url()).0);
-    assert_eq!(later.requests.len(), 1);
+    assert_ne!(the_event(&later)["eventId"], failed["eventId"]);
 }
 
 #[test]

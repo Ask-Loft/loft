@@ -56,6 +56,17 @@ pub struct Sent {
     pub events: Vec<Value>,
 }
 
+impl Sent {
+    /// The run that gave `output`, the only one to send to `collector`.
+    pub fn of(output: Output, collector: &Collector) -> Self {
+        Self {
+            output,
+            requests: collector.requests(),
+            events: events(collector),
+        }
+    }
+}
+
 /// What `run` gives, sending to the collector `start` starts, with that collector, made again as
 /// [`until_received`] says while it received nothing.
 pub fn received_by<T>(
@@ -74,11 +85,7 @@ pub fn received_by<T>(
 /// The run `run` makes, sending to an accepting collector, as [`received_by`] makes it.
 pub fn sent_by(run: impl Fn(&Collector) -> Output) -> Sent {
     let (output, collector) = received_by(Collector::accepting, run);
-    Sent {
-        output,
-        requests: collector.requests(),
-        events: events(&collector),
-    }
+    Sent::of(output, &collector)
 }
 
 /// Switches telemetry on for `command`, as when `LOFT_TELEMETRY` is unset, and points it at

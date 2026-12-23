@@ -42,9 +42,10 @@ fn text(buffer: &Mutex<Vec<u8>>) -> String {
 }
 
 /// Runs `command`, whose services never answer, and gives what it had written when `asked`
-/// first counted a request, or nothing where it ended without one. A silent service holds the
-/// run until the network client's time limit, so the readers are given a moment to take what the
-/// run wrote before it asked; what it writes in that moment would be counted as written before.
+/// first counted a request. A silent service holds the run until the network client's time
+/// limit, so the readers are given a moment to take what the run wrote before it asked; what it
+/// writes in that moment would be counted as written before. Gives nothing where the run had
+/// ended by then, since what it wrote before it asked can no longer be told from the rest.
 fn observe(command: &mut Command, asked: impl Fn() -> usize) -> Option<Observed> {
     command.stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut child = command.spawn().unwrap();
@@ -54,11 +55,14 @@ fn observe(command: &mut Command, asked: impl Fn() -> usize) -> Option<Observed>
         eventually(|| asked() > 0 || child.try_wait().unwrap().is_some()),
         "the run neither asked nor ended"
     );
-    if asked() == 0 {
+    if child.try_wait().unwrap().is_some() {
         return None;
     }
     thread::sleep(Duration::from_millis(100));
     let (stdout_then, stderr_then) = (text(&stdout), text(&stderr));
+    if child.try_wait().unwrap().is_some() {
+        return None;
+    }
     child.wait().unwrap();
     out_reader.join().unwrap();
     err_reader.join().unwrap();
@@ -69,9 +73,9 @@ fn observe(command: &mut Command, asked: impl Fn() -> usize) -> Option<Observed>
     })
 }
 
-/// What `run` observes of a run that asked a service, made again as [`until_received`] says.
+/// What `run` observes of a run its request still held, made again as [`until_received`] says.
 fn observed(run: impl Fn() -> Option<Observed>) -> Observed {
-    until_received(run, Option::is_some).expect("no request came")
+    until_received(run, Option::is_some).expect("no run was held by its request")
 }
 
 #[test]
