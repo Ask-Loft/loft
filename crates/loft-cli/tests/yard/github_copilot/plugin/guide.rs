@@ -244,14 +244,15 @@ fn the_guide_states_the_limits_of_context_guards_timeouts_and_check_results() {
     says(&[
         // Context.
         "the agent is told only that Yard is unavailable",
-        "finds no `loft` to run, or one too old to know Copilot",
+        "finds no `loft` it can run, one too old to know Copilot, or another program named `loft`",
+        "without what Copilot sent, and goes on only if the reply is Loft's",
         "leaves every call to Copilot's own permissions",
         "nothing is guarded or recorded",
         "GitHub documents `additionalContext` for a start alone",
         // Guards.
         "Only the main agent is guarded",
         "A `PreToolUse` hook that exits with an error blocks the call",
-        "A `loft` that is missing or too old isn't such an error",
+        "A `loft` that is missing, can't run or is too old isn't such an error, nor is another program",
         "the edit isn't judged, and nothing says so",
         "This happens in a project that doesn't use Loft too",
         "A subagent's calls aren't blocked for a missing directory",

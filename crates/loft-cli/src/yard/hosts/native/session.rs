@@ -186,9 +186,10 @@ impl<S: Keeps> Session<S> {
         let mut prepared = Some(seen.kept().prepare(&observation, &held, keep));
         let mut take = |state: &mut S| {
             let prepared = prepared.take().expect("a hook is recorded once");
-            first.take().expect("a hook is recorded once")(state);
+            // Before `first` can take this very prompt for one the provider knows.
             let again = report.turn.is_some_and(|turn| state.has_begun(turn));
             let begins = report.event == Event::Prompt && !again;
+            first.take().expect("a hook is recorded once")(state);
             state.heard(scene, begins);
             state.kept_mut().take(&report, begins, scene, prepared)
         };

@@ -116,9 +116,13 @@ Build's Agents Window leaves out a skill whose frontmatter does not parse.
   with more input than a pipe holds.
 - On macOS and Linux each hook runs `loft` through `run-loft.sh` beside `hooks.json`, by the
   `COPILOT_PLUGIN_ROOT` Copilot sets. A failed `PreToolUse` blocks the call in every project, so the launcher
-  decides nothing where there is no `loft`, or where one exits 2, `loft`'s code for arguments it doesn't know. It
-  hands on every other code and reply as they are. Keep it free of policy, and never let the provider exit 2 for
-  a hook it can't serve.
+  decides nothing where there is no `loft`, or where one exits 2, `loft`'s code for arguments it doesn't know, or
+  126 or 127, a shell's codes for a program that can't be run. It hands on every other code and reply as they
+  are. Keep it free of policy, and never let the provider exit with one of those three.
+- The launcher sends the hook's input only to a `loft` whose `--version` succeeds and prints the line
+  `format loftspec/1`, since other programs have that name too. Change the launcher with that line, or it takes
+  the new `loft` for another program. A stand-in for `loft` in a test needs the line as well: `loft_that` in
+  `crates/loft-cli/tests/common/yard/github_copilot.rs` gives it.
 - Nothing else installs the hook: add no `.github/hooks/` file and no `.github/copilot/settings.json` to the
   repository, and no Copilot step to `loft init` or `loft skill install`. Your own
   `.github/copilot/settings.local.json` is ignored by git, and the plugin's tests take it as long as it holds

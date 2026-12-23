@@ -819,7 +819,7 @@ project that holds `loft-spec`, as `loft init` writes it, the agent reads that c
 
 1. Make sure that the client can find `loft`, that the plugin is on, that you trust the folder and that the
    project uses Loft. If the agent says that the plugin found no `loft` that serves Copilot, install or
-   update `loft`, or put it where the hooks look.
+   update `loft`, or put it where the hooks look, ahead of any other program named `loft`.
 2. Send a prompt whose first line is exactly `Use Yard`.
 3. Resume the session, or start a new one. A session that began before the install has none of its hooks.
 
@@ -882,11 +882,13 @@ To update, bring the checkout and `loft` to the new version together and start a
   directory of the branch. The start joins the page server or starts one, and leaves one you stopped with
   `loft yard stop` as it is. If the briefing can't be had, the agent is told only that Yard is
   unavailable.
-- **Without a `loft` that fits.** Where the plugin finds no `loft` to run, or one too old to know Copilot, the
-  start tells the agent that Yard is unavailable and what you can do, in every project, since nothing is there
-  to say which ones use Loft. Every other hook leaves every call to Copilot's own permissions, so nothing is
-  guarded or recorded. The plugin runs the first `loft` on the search path, else the one in cargo's bin, and
-  never one it would find by a relative path. A `loft` that runs and fails is another matter: see the guards.
+- **Without a `loft` that fits.** Where the plugin finds no `loft` it can run, one too old to know Copilot, or
+  another program named `loft`, the start tells the agent that Yard is unavailable and what you can do, in every
+  project, since nothing is there to say which ones use Loft. Every other hook leaves every call to Copilot's
+  own permissions, so nothing is guarded or recorded. The plugin takes the first `loft` on the search path, else
+  the one in cargo's bin, and never one it would find by a relative path. Each hook first runs it as
+  `loft --version`, without what Copilot sent, and goes on only if the reply is Loft's. If it isn't, the plugin
+  looks for no other. A `loft` that knows Copilot and fails is another matter: see the guards.
 - **On request.** Where `loft.yard` is `request`, the start says that Yard waits, how you ask, and that the
   agent works without Yard until then. Your request is recorded for that session alone: its id and the time,
   never the prompt. The session that follows a `/clear` is a new one and has to ask for itself. Copilot can
@@ -929,12 +931,12 @@ Stops aren't held open, so the rules on how a turn ends don't apply, nor do thos
   paused, and so does any call whose hook holds a field that names a subagent, empty or not. If a pause has
   to stop all work, stop the subagents in Copilot too.
 - A `PreToolUse` hook that exits with an error blocks the call, and Copilot gives the agent no reason. A `loft`
-  that is missing or too old isn't such an error, but one that fails is, and so is another program named
-  `loft`. If every call is blocked, the usual cause is that the session's directory is gone, such as a worktree
-  that was removed. This happens in a project that doesn't use Loft too. A subagent's calls aren't blocked for a
-  missing directory. Put the directory back, or start a session in one that exists. If neither helps, see whether
-  `loft --version` runs, and turn the plugin off, which also turns the guards off. If only one call is blocked,
-  `loft` can't read its input: have the agent do it another way.
+  that is missing, can't run or is too old isn't such an error, nor is another program named `loft`. One that
+  knows Copilot and fails is. If every call is blocked, the usual cause is that the session's directory is gone,
+  such as a worktree that was removed. This happens in a project that doesn't use Loft too. A subagent's calls
+  aren't blocked for a missing directory. Put the directory back, or start a session in one that exists. If
+  neither helps, turn the plugin off, which also turns the guards off. If only one call is blocked, `loft` can't
+  read its input: have the agent do it another way.
 - A refusal holds only where Copilot runs the hook to its end. If the hook runs out of time, Copilot goes on to
   its own permission checks. The plugin sets no time of its own, so each hook has the 30 seconds Copilot
   gives it. Loft waits at most two seconds to save and post activity, and a failure of either lifts no
@@ -953,6 +955,11 @@ Stops aren't held open, so the rules on how a turn ends don't apply, nor do thos
 **Activity.** The page shows the main agent's turns and tool calls. A prompt starts a turn and `Stop` ends it.
 Copilot runs no hook for a turn you interrupt, so the next prompt or the session's end closes it. The end of the
 session returns its active tasks to open.
+
+If Copilot tells of a prompt again, no turn starts or ends, even once that turn has stopped, and the calls and
+tokens of the turn at work stay its own. Loft tells a new prompt by its time, which has to be later than the
+latest prompt's. So if your machine's clock is set back, prompts start no turn until it's past that time. A
+prompt with no valid time always starts one, since nothing tells it from a new one.
 
 If the session's directory is gone when it ends, the hook exits 1 and changes nothing: the turn stays open and
 its tasks stay active. Copilot names no other directory, and Loft doesn't guess one. To close them, put the

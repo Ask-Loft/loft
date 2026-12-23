@@ -26,6 +26,16 @@ pub fn registered(event: &str) -> String {
 /// says nothing and succeeds.
 pub const INERT: &str = "[void][Console]::In.ReadToEnd(); exit 0";
 
+/// The script of a `loft` that tells its version as the one under test does, and else runs `script`.
+#[cfg(unix)]
+pub fn loft_that(script: &str) -> String {
+    let format = loftspec::FORMAT;
+    format!(
+        "if [ \"$*\" = --version ]; then\n  \
+         printf 'loft 1.0.0\\nformat {format}\\nalgorithm sha256-jcs/1\\n'\n  exit\nfi\n{script}"
+    )
+}
+
 /// Writes a stand-in for a program at `file`, which runs the shell script `script`.
 #[cfg(unix)]
 pub fn stand_in(file: &std::path::Path, script: &str) {

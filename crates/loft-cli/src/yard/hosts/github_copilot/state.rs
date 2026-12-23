@@ -36,14 +36,25 @@ impl Keeps for State {
     fn kept_mut(&mut self) -> &mut Kept {
         &mut self.kept
     }
+
+    /// The time of its prompt names a turn, by which every turn before the latest is known for one.
+    fn has_begun(&self, turn: &str) -> bool {
+        self.turns().is_some_and(|turns| turns.has_begun(turn))
+    }
 }
 
 impl State {
-    /// The session's turns as far as prompts told of them: by the turn under way alone where an earlier
+    /// The session's turns as far as prompts told of them: by the latest turn alone where an earlier
     /// `loft` kept no more, and none before the first prompt that Yard Client served.
     fn turns(&self) -> Option<Turns> {
-        let under_way = || Some(Turns::first(self.kept.under_way()?, true));
-        self.usage.turns.clone().or_else(under_way)
+        let latest = || {
+            let mut turns = Turns::first(self.kept.latest()?, true);
+            if self.kept.under_way().is_none() {
+                turns.over();
+            }
+            Some(turns)
+        };
+        self.usage.turns.clone().or_else(latest)
     }
 
     /// The same, to be changed.

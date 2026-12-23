@@ -86,8 +86,14 @@ impl Turns {
         self.turn.is_some() || (self.ended && self.made + 1 >= self.among)
     }
 
-    /// Takes in a prompt that came at the time `at`, where it gave one. One that is told of again, or that
-    /// is no later than the latest, begins no turn of the runtime.
+    /// Whether the prompt that came at the time `at` is told of again, and begins no turn: it is no later than
+    /// the latest, whether or not that one's turn has ended.
+    pub fn has_begun(&self, at: &str) -> bool {
+        at <= self.since()
+    }
+
+    /// Takes in a prompt that came at the time `at`, where it gave one, unless its turn [has
+    /// begun](Self::has_begun).
     pub fn prompted(&mut self, at: Option<&str>, served: bool) {
         let Some(at) = at else {
             // Nothing names the turn it began: no request is told of in it, and the next is told from it too.
@@ -97,7 +103,7 @@ impl Turns {
             self.served = false;
             return;
         };
-        if at <= self.since() {
+        if self.has_begun(at) {
             return;
         }
         if self.is_settled() {

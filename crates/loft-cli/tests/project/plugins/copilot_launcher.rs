@@ -1,7 +1,8 @@
 //! The launcher of the GitHub Copilot plugin's hooks, `run-loft.sh`: it runs the `loft` on the search
-//! path, else the one in cargo's bin, and hands on what that gives. Copilot blocks every tool call whose
-//! hook fails, in projects that don't use Loft too, so where no `loft` serves the provider the launcher
-//! leaves the call to Copilot and says so once, as the session starts.
+//! path, else the one in cargo's bin, once that has told by its version that it is Loft's, and hands on what
+//! it gives. Copilot blocks every tool call whose hook fails, in projects that don't use Loft too, so
+//! where no `loft` serves the provider the launcher leaves the call to Copilot and says so once, as the
+//! session starts.
 
 use std::fs;
 use std::io::Write as _;
@@ -12,7 +13,9 @@ use serde_json::{Value, json};
 
 use super::github_copilot::EVENTS;
 use crate::common::snapshot::copy_tree;
-use crate::common::yard::github_copilot::{HOOK, HOOKS, NOTICE, PLUGIN, registered, stand_in};
+use crate::common::yard::github_copilot::{
+    HOOK, HOOKS, NOTICE, PLUGIN, loft_that, registered, stand_in,
+};
 use crate::common::{Scratch, isolate, stderr, stdout, workspace};
 
 /// A client's session, whose plugin lies in a folder a shell would split and whose search path holds
@@ -48,9 +51,14 @@ impl Client {
         dir
     }
 
-    /// The client with a `loft` that runs `script` first on its search path, in a folder a shell would
-    /// split too.
+    /// The client with Loft's `loft`, which runs `script` for a hook, first on its search path.
     fn with(script: &str) -> Self {
+        Self::beside(&loft_that(script))
+    }
+
+    /// The client with whatever program `script` is, named `loft`, first on its search path, in a folder
+    /// a shell would split too.
+    fn beside(script: &str) -> Self {
         let mut client = Self::new();
         let dir = client.place("own bin", script);
         client.path = format!("{}:{}", dir.display(), client.path);
@@ -103,10 +111,13 @@ impl Client {
     }
 }
 
-/// A `loft` that says `word`.
+/// Loft's `loft`, saying `word` for a hook.
 fn says(word: &str) -> String {
-    format!("cat > /dev/null; printf {word}")
+    loft_that(&format!("cat > /dev/null; printf {word}"))
 }
+
+/// The script that runs the `loft` under test.
+const REAL: &str = concat!("exec '", env!("CARGO_BIN_EXE_loft"), "' \"$@\"");
 
 #[test]
 fn the_launcher_runs_the_provider_s_hook_on_the_object_copilot_gave_and_hands_on_its_reply() {
@@ -131,6 +142,11 @@ fn with_no_loft_a_start_says_that_yard_is_unavailable_and_no_other_hook_decides_
     fs::write(client.scratch.home().join(".cargo/bin/loft"), "").unwrap();
     client.path = format!("{}:{}", bin.display(), client.path);
     client.assert_unavailable();
+    // The launcher passes over both to one further along.
+    let locked = client.scratch.home().join(".cargo/bin");
+    let further = client.place("further", &says("further"));
+    client.path = format!("{}:{}:{}", client.path, locked.display(), further.display());
+    assert_eq!(client.ran(), "further");
 }
 
 #[test]
@@ -143,6 +159,65 @@ fn a_loft_that_rejects_the_provider_as_a_usage_error_is_as_good_as_none() {
 }
 
 #[test]
+fn a_loft_gets_the_hook_only_once_its_version_has_told_that_it_is_loft_s() {
+    // It keeps the arguments and the input of each run, then runs the one under test with no input left.
+    let kept = r#"{ printf '%s<' "$*"; cat; printf '>\n'; } >> "$HOME/runs""#;
+    let client = Client::beside(&format!("{kept}\n{REAL}"));
+    let input = json!({"hook_event_name": "PreToolUse"}).to_string();
+    assert_eq!(client.hook("PreToolUse", &input).status.code(), Some(1));
+    let runs = fs::read_to_string(client.scratch.home().join("runs")).unwrap();
+    let hook = HOOK.strip_prefix("loft ").unwrap();
+    assert_eq!(runs, format!("--version<>\n{hook}<{input}>\n"));
+}
+
+#[test]
+fn a_program_that_does_not_tell_that_it_is_loft_s_gets_no_hook_and_blocks_nothing() {
+    let version = |said: &str, code: i32| format!("printf '{said}'; echo why >&2; exit {code}");
+    let loft_s = r"loft 1.0.0\nformat loftspec/1\nalgorithm sha256-jcs/1\n";
+    for told in [
+        // Another product, whatever it makes of the argument, its name and version included.
+        version("", 0),
+        version(r"loft 1.0.0\n", 0),
+        version(r"loft 1.0.0\nreads format loftspec/1\n", 0),
+        version(r"loft 1.0.0\nformat loftspec/10\n", 0),
+        version("usage: loft FILE", 1),
+        version("", 2),
+        // One that can't run, and one that fails with Loft's own words.
+        version("", 126),
+        version("", 127),
+        version(loft_s, 1),
+        "kill -9 $$".to_owned(),
+        // One that would tell what it was given.
+        "cat".to_owned(),
+    ] {
+        let client = Client::beside(&format!(r#"echo "$*" >> "$HOME/runs"; {told}"#));
+        client.assert_unavailable();
+        let output = client.hook("PreToolUse", "format loftspec/1\n");
+        assert_eq!((stdout(&output), stderr(&output)), Default::default());
+        let runs = fs::read_to_string(client.scratch.home().join("runs")).unwrap();
+        assert!(runs.lines().all(|run| run == "--version"), "{told}: {runs}");
+    }
+}
+
+#[test]
+fn a_loft_that_cannot_be_run_is_as_good_as_none() {
+    // One whose interpreter is missing, as the npm package's is where there is no Node.js.
+    for interpreter in ["/usr/bin/env no-such-interpreter", "/no/such/interpreter"] {
+        let client = Client::beside("");
+        let loft = client.scratch.home().join("own bin/loft");
+        fs::write(&loft, format!("#!{interpreter}\n")).unwrap();
+        client.assert_unavailable();
+    }
+    // One that stops being runnable between its version and the hook.
+    for code in [126, 127] {
+        Client::with(&format!("exit {code}")).assert_unavailable();
+        // The same once it has read some of the hook, or all of it.
+        Client::with(&format!("head -c 9 > /dev/null; exit {code}")).assert_unavailable();
+        Client::with(&format!("cat > /dev/null; exit {code}")).assert_unavailable();
+    }
+}
+
+#[test]
 fn a_refusal_and_every_failure_of_an_available_loft_reach_copilot_as_they_are() {
     let refusal = json!({"permissionDecision": "deny", "permissionDecisionReason": "It's no"});
     let refusal = refusal.to_string();
@@ -150,11 +225,11 @@ fn a_refusal_and_every_failure_of_an_available_loft_reach_copilot_as_they_are() 
     let output = client.hook("PreToolUse", "{}");
     assert!(output.status.success());
     assert_eq!(stdout(&output), format!("{refusal}\n"));
-    // An error, a crash, a program its own interpreter can't start, and one that was killed.
+    // An error, a crash, a code of no meaning, and one that was killed.
     for (script, code) in [
         ("echo why >&2; exit 1", 1),
         ("echo why >&2; exit 101", 101),
-        ("echo why >&2; exit 127", 127),
+        ("echo why >&2; exit 125", 125),
         ("echo why >&2; kill -9 $$", 137),
     ] {
         let client = Client::with(script);
@@ -166,7 +241,7 @@ fn a_refusal_and_every_failure_of_an_available_loft_reach_copilot_as_they_are() 
         }
     }
     // The provider's own: a hook that names no session fails with 1, never as a usage error.
-    let client = Client::with(concat!("exec '", env!("CARGO_BIN_EXE_loft"), "' \"$@\""));
+    let client = Client::beside(REAL);
     for input in ["", "no JSON", "[]", r#"{"hook_event_name": "PreToolUse"}"#] {
         let output = client.hook("PreToolUse", input);
         assert_eq!(output.status.code(), Some(1), "{input}");
@@ -185,6 +260,10 @@ fn the_launcher_prefers_the_search_path_and_then_looks_in_the_bin_of_cargo_s_hom
     let home = elsewhere.parent().unwrap().display().to_string();
     client.cargo_home = Some(home);
     assert_eq!(client.ran(), "elsewhere");
+    // The first one counts, whatever it is: another program there hides Loft's.
+    let other = client.place("other", "echo 'loft 1.0.0'");
+    client.path = format!("{}:{}", other.display(), client.path);
+    client.assert_unavailable();
 }
 
 #[test]

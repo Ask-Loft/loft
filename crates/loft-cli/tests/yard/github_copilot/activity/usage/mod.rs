@@ -6,6 +6,7 @@ mod batches;
 mod counts;
 mod recovery;
 mod refused;
+mod replays;
 mod scope;
 mod store;
 mod turns;

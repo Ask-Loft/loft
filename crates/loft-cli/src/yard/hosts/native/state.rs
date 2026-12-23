@@ -37,7 +37,8 @@ pub trait Keeps: Clone + Default + PartialEq + Serialize + DeserializeOwned {
         true
     }
 
-    /// Whether the prompt of `turn` was told of before and begins none now: it is the turn under way.
+    /// Whether the prompt of `turn` was told of before and begins none now: it is the turn under way. It is
+    /// asked of the state as the hook finds it, before anything of the hook is kept.
     fn has_begun(&self, turn: &str) -> bool {
         self.kept().under_way() == Some(turn)
     }

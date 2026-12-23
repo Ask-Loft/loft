@@ -29138,10 +29138,10 @@ links:
     tests:
       - file: "crates/loft-cli/tests/project/plugins/copilot_launcher.rs"
         name: "with_no_loft_a_start_says_that_yard_is_unavailable_and_no_other_hook_decides_anything"
-        body: cd39245c5fbcadfdbbb0b040da6d524084a9cabce862510bc1c6490368f62da0
+        body: 8d9a8835a3c8c2881a762a68f05bd35fee865f78a2392dd69e10e132b851db53
       - file: "crates/loft-cli/tests/project/plugins/copilot_launcher.rs"
         name: "the_launcher_prefers_the_search_path_and_then_looks_in_the_bin_of_cargo_s_home"
-        body: 18af8ec3e5a39d5dfa77c9c5293f137de2515d6bd00741092bf3d4b9f6de9e55
+        body: b6293877eea77aa4534f932c9825260d330d5f191e15540a5c55bc9b85aa00f4
       - file: "crates/loft-cli/tests/project/plugins/copilot_launcher.rs"
         name: "the_launcher_runs_nothing_that_a_relative_search_path_would_take_from_the_project"
         body: 33672c031589021acd44fcc00aa8acbabdd329b68ba9e4912eabb97cb0931176
@@ -29166,12 +29166,33 @@ links:
       - file: "crates/loft-cli/tests/yard/github_copilot/plugin/contract/availability.rs"
         name: "the_real_bundled_runtime_goes_on_with_a_notice_beside_a_loft_from_before_the_provider"
         body: fdde309c0b1308076467090c6a30ab20d9e0af4c2a7193e28618fde68f65dce7
+  - node: 01a2a3ac-4322-726f-8f85-e1878e934a1d
+    reviewed: bab468d7e98f95d058a23c5ed5ec4d382fbf76afc2f2bd4491c7bddbeb82055f
+    tests:
+      - file: "crates/loft-cli/tests/project/plugins/copilot_launcher.rs"
+        name: "a_loft_gets_the_hook_only_once_its_version_has_told_that_it_is_loft_s"
+        body: 13f02572ad896cfc82290da88a5805341b3787bde0844d41ca69e5a965037b9a
+      - file: "crates/loft-cli/tests/project/plugins/copilot_launcher.rs"
+        name: "a_program_that_does_not_tell_that_it_is_loft_s_gets_no_hook_and_blocks_nothing"
+        body: 1efebf72b08940f731d205ef9fe0503ac939a901ca8393dcca0712356bc5b7cb
+  - node: 01a2a3ac-4322-726f-8f85-e18801cf3f44
+    reviewed: 5903a7c98e44d88fa0f9ed5ec9d5e5a2391f3e123f0c26ef9dcba9c237729d81
+    tests:
+      - file: "crates/loft-cli/tests/project/plugins/copilot_launcher.rs"
+        name: "a_program_that_does_not_tell_that_it_is_loft_s_gets_no_hook_and_blocks_nothing"
+        body: 1efebf72b08940f731d205ef9fe0503ac939a901ca8393dcca0712356bc5b7cb
+      - file: "crates/loft-cli/tests/project/plugins/copilot_launcher.rs"
+        name: "a_loft_that_cannot_be_run_is_as_good_as_none"
+        body: 2613acb8e5e6c4fb252b4c51f6c31f893590325f8797e0b02e9067697d2a6115
+      - file: "crates/loft-cli/tests/project/plugins/copilot_launcher.rs"
+        name: "the_launcher_prefers_the_search_path_and_then_looks_in_the_bin_of_cargo_s_home"
+        body: b6293877eea77aa4534f932c9825260d330d5f191e15540a5c55bc9b85aa00f4
   - node: 01a29fd3-4b55-7642-99db-fccf39a2fad7
-    reviewed: 2fcd84946495089df890eb015fad414c16fa89d8608dfbc19038462b5af5be27
+    reviewed: ef68283104b0305f8c561fae47aa4df43c8564fcca5e8f82176c69c919448926
     tests:
       - file: "crates/loft-cli/tests/project/plugins/copilot_launcher.rs"
         name: "a_refusal_and_every_failure_of_an_available_loft_reach_copilot_as_they_are"
-        body: 176e8d0087fd9a753ca7dd86a17b6c4af5691cc4bd4e188117afd4ac00b98d59
+        body: d15dccd7569ffc6bf262543daa9618badd68f07641a5091f23a391fc94f5a117
   - node: 01a29fa2-e389-76eb-af81-3ed53d8f7a35
     reviewed: 0048ca936ca7ae6f03c4fd05d225d230c9f68dd0a3376db3d39525aceb4ff4cd
     tests:
@@ -29300,7 +29321,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/github_copilot/plugin/guide.rs"
         name: "the_guide_states_the_limits_of_context_guards_timeouts_and_check_results"
-        body: b392ddcb5639c3b239a3e6b3e05e5607aa7da42f574cb59ff15788f64a7c39e9
+        body: e06aa5b4ab94e69b658cdd30b66c4eb8cd67e7f1ec234cd021c1a765abbae4dc
   - node: 01a1d600-0538-70e6-9ede-e298220b4973
     reviewed: 4331780d875a339e54b8fb15ca04b5028c5b70ed0f8f5b8f2b80566153b82896
     tests:
@@ -34129,7 +34150,7 @@ links:
         name: "a_prompt_that_asks_starts_the_page_server_and_the_start_that_waited_did_not"
         body: 0b630d62f33a0d68d66159fbb43b2f77c96da547d0885f7bfa72b8e5c18608bf
   - node: 01a29f15-ad54-7685-8195-73fcaf127a9c
-    reviewed: 01e3b9e5d8bbe06f36a1497a1aaeb11cdf5ca8e61077e5a1cdab450c4b71cd5a
+    reviewed: 5bd64d27831539f8012ed9baa13c8530021fc527b075c7a50333ffeb3b768baf
     tests:
       - file: "crates/loft-cli/tests/yard/github_copilot/activity/mod.rs"
         name: "two_prompts_with_the_same_invalid_time_do_not_share_a_turn"
@@ -34152,6 +34173,27 @@ links:
       - file: "crates/loft-cli/tests/yard/github_copilot/activity/mod.rs"
         name: "a_session_s_end_in_a_directory_that_is_gone_frees_nothing_until_one_that_exists_is_named"
         body: fe9b267bc7a719d5282d393d0487304f10db18ce79fb9b766b16bcb46f0e252d
+  - node: 01a2a3ac-4322-726f-8f85-e18916a7c92c
+    reviewed: 3c8aca0bde85a71cf3d1ca2c2c8a03316eafbc09df366ba6ac1265288592498b
+    tests:
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/replays.rs"
+        name: "a_prompt_no_later_than_the_latest_changes_nothing_while_its_turn_runs_and_once_it_ended"
+        body: e00d7aae70790f7b0e143f1552df0a84e4b9ed814d9a7753dd601441c41b3d14
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/replays.rs"
+        name: "a_session_kept_with_no_word_of_its_requests_knows_its_latest_prompt_all_the_same"
+        body: 5fb4ebc81e2af8b31585d0e0dd173b42ca369493764d443e6acb42b60a3cc19e
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/replays.rs"
+        name: "a_prompt_told_of_again_ends_no_turn_whose_own_prompt_gave_no_time"
+        body: 1ab002e695fec178f2414a8710f7fe28cf150e6d7fab672174d8b50c9ad9ead4
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/replays.rs"
+        name: "a_prompt_that_asks_for_yard_is_briefed_again_when_told_of_again_and_begins_one_turn"
+        body: 321d41216869b4740a59d6d19701f0abacbd6f93bf656f49be32556df89d0947
+  - node: 01a2a3ac-4322-726f-8f85-e18aad1c3a42
+    reviewed: d0c3a40b64eb73de09e327a1ec589d9c1924819b736f6e0161e08a9ccf27353b
+    tests:
+      - file: "crates/loft-cli/tests/yard/github_copilot/activity/usage/replays.rs"
+        name: "an_earlier_prompt_told_of_again_leaves_the_turn_under_way_its_calls_and_its_requests"
+        body: b23756d7ab4194301e8217db36bbce00c0ffb7ee584ca0486ba901c2d9e8765f
   - node: 01a2a392-ea67-7645-a7b3-22714c917178
     reviewed: 8ada3480c9e44275b6e14ffa0ffb3d2575228af3afd913e442301e1bade497a1
     tests:

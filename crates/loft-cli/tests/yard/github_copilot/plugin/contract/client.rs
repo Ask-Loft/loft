@@ -16,7 +16,7 @@ use super::super::{
 };
 use crate::common::repo::Repo;
 use crate::common::yard::ASK;
-use crate::common::yard::github_copilot::{HOOK, stand_in};
+use crate::common::yard::github_copilot::{HOOK, loft_that, stand_in};
 use crate::common::yard::grok_build::python;
 use crate::common::{stderr, stdout, workspace};
 use crate::yard::grok_build::COMMIT;
@@ -162,7 +162,7 @@ impl Setup {
             Loft::Tested => Some(env!("CARGO_BIN_EXE_loft").into()),
             Loft::Old => {
                 let old = self.repo.0.home().join("old-loft");
-                stand_in(&old, "echo 'invalid value' >&2; exit 2");
+                stand_in(&old, &loft_that("echo 'invalid value' >&2; exit 2"));
                 Some(old)
             }
             Loft::Missing => None,
