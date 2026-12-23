@@ -43,7 +43,7 @@ fn last_order(all: &Map<String, Value>) -> u64 {
         .flat_map(Map::values)
         .filter_map(Value::as_object)
         .flat_map(Map::values)
-        .filter_map(|write| write["order"].as_u64())
+        .filter_map(order_of)
         .max()
         .unwrap_or(0)
 }
@@ -126,7 +126,10 @@ pub fn wrote_around(agent: &Agent, dir: &Path) -> bool {
     };
     let identity = known.identity(agent);
     let trees = &all.get(&identity.session_key()).unwrap_or(&Value::Null);
-    let wrote = |tree: &Path| !trees[tree.display().to_string()][identity.within()].is_null();
+    let wrote = |tree: &Path| {
+        let write = &trees[tree.display().to_string()][identity.within()];
+        order_of(write).is_some()
+    };
     let holds = dir.ancestors().find(|each| wrote(each) || is_top(each));
     holds.is_some_and(wrote)
 }
@@ -156,7 +159,7 @@ fn open(tree: &Path, writers: &Value, identity: &Identity) -> Option<Written> {
         tree: top,
         log: *log,
         last: Last {
-            agent: writers[identity.within()]["order"].as_u64(),
+            agent: order_of(&writers[identity.within()]),
             session: last,
         },
     })
@@ -166,7 +169,12 @@ fn open(tree: &Path, writers: &Value, identity: &Identity) -> Option<Written> {
 /// where they made none, as a damaged record says.
 fn last_of(writers: &Value) -> Option<u64> {
     let each = writers.as_object().into_iter().flat_map(Map::values);
-    each.filter_map(|write| write["order"].as_u64()).max()
+    each.filter_map(order_of).max()
+}
+
+/// The place in the order of writes of the one `write` records; none where it is no such record.
+fn order_of(write: &Value) -> Option<u64> {
+    write["order"].as_u64()
 }
 
 /// The worktree among `candidates` that the agent wrote in last, or, where it wrote in none of

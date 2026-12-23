@@ -10,6 +10,7 @@ use crate::common::yard::claude::context;
 use crate::common::yard::events::{dir, open, post};
 use crate::common::yard::{ASK, Yard, document};
 use crate::yard::agents::on_request::{asks, on_request, start, waits};
+use crate::yard::grok_build::native::Client;
 use crate::yard::grok_build::stopped;
 
 /// A repository in which `host`'s session `s1` launched a child with [`TASK`].
@@ -246,4 +247,41 @@ fn a_child_in_no_git_worktree_is_linked_from_the_directory_its_launcher_was_in_a
     }
     let linked = hears(Host::Codex, "scratch");
     assert_eq!(linked["launcher"], Host::Claude.main("s1"));
+}
+
+#[test]
+fn a_grok_build_child_in_a_tree_that_uses_no_loft_is_linked_in_the_terminal_alone() {
+    let yard = Yard::new();
+    let there = Scratch::empty();
+    let own = json!(there.0.canonicalize().unwrap());
+    yard.write("s1", ASK, &[]);
+    stopped(&yard);
+    let mut launch = Host::Claude.launches(&yard, "s1", "call-1", TASK);
+    launch["cwd"] = own.clone();
+    Host::Claude.hears(&yard, &launch);
+    for client in [Client::Window, Client::Terminal] {
+        let host = Host::Grok(client);
+        for mut hook in [
+            host.starts(&yard, "child"),
+            host.prompts(&yard, "child", "t1", &sent(TASK)),
+        ] {
+            match client {
+                Client::Window => hook["workspace_roots"] = json!([own]),
+                Client::Terminal => {
+                    hook["cwd"] = own.clone();
+                    hook["workspaceRoot"] = own.clone();
+                }
+            }
+            host.hears(&yard, &hook);
+        }
+        let launcher = match client {
+            Client::Window => json!(null),
+            Client::Terminal => Host::Claude.main("s1"),
+        };
+        assert_eq!(
+            link(&yard, host, "child")["launcher"],
+            launcher,
+            "{client:?}"
+        );
+    }
 }

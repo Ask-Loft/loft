@@ -33008,7 +33008,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/grok_build/workspace.rs"
         name: "a_session_whose_state_cannot_be_read_is_judged_where_it_alone_wrote_yard_log"
-        body: 7da7addfa2ce19c77e6ccf88d20075665ab7ab14d089f89206469991bdf1eac8
+        body: c680519fdbdebdba68446f3538d401eae2e2f63a140bf3ea79fbea1601daca04
       - file: "crates/loft-cli/tests/yard/grok_build/workspace.rs"
         name: "a_prompt_whose_directory_cannot_be_saved_gives_a_session_back_no_tree_it_left"
         body: 306317c8d7a8a093e4f99cfb3baca26ef9e402cf1dfd10949567768b7897e606
@@ -40273,11 +40273,14 @@ links:
         name: "a_child_in_any_host_is_linked_to_its_launcher_in_any_host"
         body: 4b8311ac4c472c85701d73aa174d9076c036222a83653c85975da5b68896d0d2
   - node: 01a2a096-72bc-753d-aa7f-e1d5ea1e3ce5
-    reviewed: 9cd428b99c0e53e90aadac252e0b5b069eeb0db43b97981da45803d38fd237c4
+    reviewed: 005e9c67c53776005112cb5532dabef8f8f9fab828a63b8c3cd5d24a7b5f7793
     tests:
       - file: "crates/loft-cli/tests/yard/agents/delegates/links.rs"
         name: "a_child_in_any_host_is_linked_to_its_launcher_in_any_host"
         body: 4b8311ac4c472c85701d73aa174d9076c036222a83653c85975da5b68896d0d2
+      - file: "crates/loft-cli/tests/yard/agents/delegates/links.rs"
+        name: "a_grok_build_child_in_a_tree_that_uses_no_loft_is_linked_in_the_terminal_alone"
+        body: df802b881307dbe516242b935049747022a6d5633ad7e7eea28aa3c47433c455
   - node: 01a2a096-72bc-753d-aa7f-e1d6c65862e4
     reviewed: 0d174ad72544627f8c470bf71d6ea4d4d82cf35248562a021cb3cce3fcdc4343
     tests:

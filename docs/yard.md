@@ -700,6 +700,10 @@ repository that doesn't use Loft, so it can't tell such a session's first prompt
 later prompt that repeats the exact task of a launch no child has taken up yet, such as `/review`, is
 taken for the child's.
 
+A child in a repository that doesn't use Loft is linked only where its launcher made the call in the
+same git worktree, or in the same directory. Yard doesn't link one that runs there in Grok Build's
+Agents Window, which doesn't say in a prompt which agent it is for.
+
 ## Where Yard Log lives
 
 Yard Log is YAML under `.yard/<branch>/`, committed with the work, so a reviewer can read how the
