@@ -123,12 +123,13 @@ fn withdrawn(mut sign_in: Value) -> Value {
     sign_in
 }
 
-/// The message of the one error of a flush of `yard` under `variables`, which fails.
-fn failure(yard: &Yard, variables: &[(&'static str, String)]) -> String {
+/// The message of the one error, of the kind `kind`, of a flush of `yard` under `variables`, which
+/// fails.
+fn failure(yard: &Yard, variables: &[(&'static str, String)], kind: &str) -> String {
     let (code, failed) = flush(yard, variables);
     assert_eq!((code, &failed["outcome"]), (Some(1), &json!("failed")));
     assert_eq!(failed["errors"].as_array().unwrap().len(), 1);
-    assert_eq!(failed["errors"][0]["kind"], "yard-server");
+    assert_eq!(failed["errors"][0]["kind"], kind);
     failed["errors"][0]["message"].as_str().unwrap().to_owned()
 }
 
@@ -172,7 +173,7 @@ fn a_sign_in_whose_token_yard_server_refuses_loses_no_version_and_is_named_with_
     let refused = withdrawn(kept(&yard, &remote));
     keep(&yard.scratch, &json!({ remote.address(): refused }));
 
-    let message = failure(&yard, &[]);
+    let message = failure(&yard, &[], "sign-in");
     names_the_login(&message, &remote.address());
     assert_eq!((token_requests(&remote), batches(&remote)), (0, 1));
     assert_eq!(keys(&yard), put);
@@ -198,7 +199,7 @@ fn of_two_sign_ins_over_one_yard_server_the_one_that_gave_the_refused_token_is_n
     let refused = withdrawn(granted_over(&remote, &["yard"], 3600));
     keep(&yard.scratch, &json!({ &first: lapsed, &second: refused }));
     waiting(&yard, &remote, 1);
-    let message = failure(&yard, &[]);
+    let message = failure(&yard, &[], "sign-in");
     assert!(message.contains(&second), "{message}");
     assert!(!message.contains(&first), "{message}");
 }
@@ -212,7 +213,7 @@ fn a_401_that_is_not_yard_server_s_own_advises_no_sign_in() {
     );
     covered(&yard, &[&remote], 3600);
     waiting(&yard, &remote, 1);
-    let message = failure(&yard, &[]);
+    let message = failure(&yard, &[], "yard-server");
     names_no_sign_in(&message);
 }
 
@@ -242,8 +243,11 @@ fn refused_after(answered: usize, by_variables: bool) -> (String, String) {
     answers.extend((0..10).map(|_| problem(401, "unauthenticated")));
     let server = scripted(&yard, answers);
     let address = covering(&yard, &server.url());
-    let named = connected(&server.url());
-    let message = failure(&yard, if by_variables { &named } else { &[] });
+    let message = if by_variables {
+        failure(&yard, &connected(&server.url()), "yard-server")
+    } else {
+        failure(&yard, &[], "sign-in")
+    };
     assert_eq!(server.requests().len(), answered + 1, "{message}");
     failed_unmarked(&yard, &server.url());
     let left = if answered == 2 { 4 } else { 5 };

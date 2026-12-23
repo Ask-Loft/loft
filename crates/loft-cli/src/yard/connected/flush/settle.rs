@@ -46,7 +46,7 @@ fn own_code(status: u16) -> &'static str {
 pub(super) enum Kind {
     /// Yard Server, or the way to it.
     YardServer,
-    /// The kept sign-ins, none of which gave a token.
+    /// The kept sign-ins: none gave a token, or Yard Server refused the token that one gave.
     SignIn,
     /// The outbox on the machine.
     Outbox,
@@ -63,7 +63,8 @@ impl Kind {
     }
 
     /// Whether a run that failed so counts among the runs in a row after which the flush keeps
-    /// away from its address: one whose batch did not go, and one that got no token to send with.
+    /// away from its address: one whose batch did not go, one that got no token to send with, and
+    /// one whose token was refused.
     pub fn keeps_away(self) -> bool {
         match self {
             Self::YardServer | Self::SignIn => true,
@@ -112,8 +113,8 @@ pub(super) enum Sent {
     ComeBack(u64),
     /// The batch, of more than one version, was answered `413`.
     TooLarge,
-    /// Yard Server refused the token, for the reason the error of the run it ends gives.
-    TokenRefused(String),
+    /// Yard Server refused the token, which ends the run with this failure.
+    TokenRefused(Failed),
     /// The batch did not go.
     Stayed(Stayed),
 }
@@ -226,17 +227,17 @@ impl Sender<'_> {
         }
     }
 
-    /// What the error says of the token Yard Server refused with `status` and `body`: where a kept
-    /// sign-in gave it, what signs in again.
-    fn token_refused(&self, status: u16, body: &[u8]) -> String {
+    /// The failure of a run whose token Yard Server refused with `status` and `body`: where a kept
+    /// sign-in gave it, one of the sign-in, which says what signs in again.
+    fn token_refused(&self, status: u16, body: &[u8]) -> Failed {
         match self.remote {
-            Some(remote) => format!(
+            Some(remote) => Failed::sign_in(format!(
                 "Yard Server refused the sign-in to {} with {status} `{}`: `loft remote login` \
                  signs in to it again",
                 Escaped(remote),
                 own_code(status)
-            ),
-            None => refusal(status, body),
+            )),
+            None => Failed::yard_server(refusal(status, body)),
         }
     }
 

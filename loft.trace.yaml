@@ -56026,7 +56026,7 @@ links:
         name: "an_entry_that_cannot_be_removed_once_answered_stays_and_the_flush_fails_naming_it"
         body: 611e33f20155d87320eae5eec4b31b6e253aa9c19633014da858bde8ba1a743c
   - node: 01a2a2c0-4255-707a-b2d8-3a281c9c0c68
-    reviewed: 5871bfe639e974f0ffd4f12a1d09b3487430fef67e79f9fdce33be0e39979690
+    reviewed: 7436d909f391b4cebc2478359a8f8e77d2733115d719b43a7a23dc968d397523
     tests:
       - file: "crates/loft-cli/tests/yard/connected/sign_in/unsigned.rs"
         name: "a_sign_in_the_remote_no_longer_refreshes_loses_no_version_and_a_new_one_sends_them_all"
@@ -56034,6 +56034,9 @@ links:
       - file: "crates/loft-cli/tests/yard/connected/sign_in/unsigned.rs"
         name: "a_silent_authorization_server_is_waited_for_as_a_batch_is_and_asks_for_no_sign_in"
         body: 28a7597df8641704b2a5528264fb06284f23d49469c883fc7b27c63d6c91d048
+      - file: "crates/loft-cli/tests/yard/connected/sign_in/unsigned.rs"
+        name: "a_sign_in_whose_token_yard_server_refuses_loses_no_version_and_is_named_with_its_login"
+        body: 9eb16f050ca47b1c51e905e82507376ce6601c69836dd9586903a40aed6f930e
   - node: 01a213cb-9c28-769e-b7c8-43e03efc5022
     reviewed: 554915017be2f6b85a7f2b145710e628fff77d0c605629a5447e5b8d7a2ce26f
     tests:
@@ -58424,10 +58427,10 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/connected/sign_in/unsigned.rs"
         name: "a_sign_in_whose_token_yard_server_refuses_loses_no_version_and_is_named_with_its_login"
-        body: b4d2d19b497480ac497550bfde6a778ca77b786008466344406d4207aa01e0e3
+        body: 9eb16f050ca47b1c51e905e82507376ce6601c69836dd9586903a40aed6f930e
       - file: "crates/loft-cli/tests/yard/connected/sign_in/unsigned.rs"
         name: "of_two_sign_ins_over_one_yard_server_the_one_that_gave_the_refused_token_is_named"
-        body: 065a6d152e201da49dcb2cbd74fc2751b6e3beeafa6a909f80ee68d1de30f6d1
+        body: 9bc1e4361e26e6e95d29fdf05ba4ee2db20ebda9c552586392bae2212e526d74
       - file: "crates/loft-cli/tests/yard/connected/sign_in/unsigned.rs"
         name: "a_sign_in_s_refused_token_ends_the_run_and_names_its_login_whichever_request_the_refusal_answers"
         body: a707025ecd223e7be4fbe5e95e67326b62bfaaf461b16a5fc00515c1b3a27861

@@ -205,7 +205,7 @@ impl Run<'_> {
             Sent::Went(settled) => self.went(&part.entries, settled),
             Sent::ComeBack(time) => self.pause(time),
             Sent::TooLarge => self.halve(part),
-            Sent::TokenRefused(why) => self.flushed.fail(Failed::yard_server(why)),
+            Sent::TokenRefused(failed) => self.flushed.fail(failed),
             Sent::Stayed(stayed) if part.probed => match part.entries.as_slice() {
                 [entry] => self.mark(entry, stayed.mark),
                 _ => self.halve(part),
@@ -229,7 +229,7 @@ impl Run<'_> {
         match self.sender.send(slice::from_ref(&probe)) {
             Sent::Went(settled) => self.went(slice::from_ref(&probe), settled),
             Sent::ComeBack(time) => self.pause(time),
-            Sent::TokenRefused(why) => self.flushed.fail(Failed::yard_server(why)),
+            Sent::TokenRefused(failed) => self.flushed.fail(failed),
             Sent::TooLarge | Sent::Stayed(_) => self.flushed.fail(Failed::yard_server(stayed.why)),
         }
         if self.ended() {
