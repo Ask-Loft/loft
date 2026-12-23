@@ -435,7 +435,7 @@ fn assembly_entry(log: &YardLog, on_base: bool) -> Option<Value> {
     });
     if let Some((_, station)) = standing.station.and_then(|id| assembly.line.station(id)) {
         entry["station"] = json!(station.id.as_str());
-        entry["stationTitle"] = json!(station.title);
+        entry["stationTitle"] = json!(station.shown());
     }
     if let Some(pause) = assembly.open_pause() {
         entry["pausedBy"] = json!(pause.cause.as_str());

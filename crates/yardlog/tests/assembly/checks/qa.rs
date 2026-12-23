@@ -139,7 +139,7 @@ fn an_issue_s_options_are_qa_and_each_station_before_it_which_loft_gives() {
     let labels: Vec<&str> = (question.options.iter())
         .map(|option| option.label.as_str())
         .collect();
-    assert_eq!(labels, ["QA", "Build", "Specify", "Order"]);
+    assert_eq!(labels, ["QA", "Build", "Specify", "Intent"]);
     assert!(!question.multiple);
     let mut faults = Vec::new();
     for (field, value) in [
@@ -183,6 +183,26 @@ fn an_issue_answered_with_a_station_before_qa_ends_qa_s_cycle_as_sent_back_there
     let assembly = kept.assembly().unwrap();
     assert_eq!(assembly.current().unwrap().station.as_str(), "qa");
     assert_eq!(assembly.returns.len(), 0);
+}
+
+#[test]
+fn an_issue_answered_with_the_former_title_of_the_first_station_sends_the_assembly_there() {
+    let mut log = at_qa();
+    let key = raise(&mut log, "sag", &json!({"review": "The shelf sags."}), 10);
+    log.root.assembly.as_mut().unwrap().line.stations[0].title = "Order".to_owned();
+    let raised = (log.stages.iter_mut())
+        .flat_map(|file| &mut file.blocks)
+        .find(|block| block.key == key)
+        .unwrap();
+    let Body::Question(question) = &mut raised.versions[0].body else {
+        panic!("not a question");
+    };
+    question.options.last_mut().unwrap().label = "Order".to_owned();
+    pick(&mut log, key, "Order", 11);
+    let assembly = log.assembly().unwrap();
+    assert_eq!(assembly.current().unwrap().station.as_str(), "order");
+    let offered = yardlog::assembly::qa::options(&assembly.line);
+    assert_eq!(offered.last().unwrap().label, "Intent");
 }
 
 /// An Assembly at QA where three issues were raised together and the person answered them

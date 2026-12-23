@@ -70,7 +70,7 @@ pub fn body(body: &Body) -> Value {
     let mut fields = Map::new();
     match body {
         Body::Stage(stage) => {
-            fields.insert("title".to_owned(), json!(stage.title));
+            fields.insert("title".to_owned(), json!(stage.shown()));
             put(&mut fields, "goal", text(stage.goal.as_ref()));
             fields.insert("status".to_owned(), json!(stage.status.as_str()));
         }

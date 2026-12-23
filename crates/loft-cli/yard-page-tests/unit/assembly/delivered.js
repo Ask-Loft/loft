@@ -10,7 +10,7 @@ import { EXPLORE, MAIN, PERSON, key, log, stage } from '../fixtures.js';
 export const LINE = {
   name: 'greenfield',
   stations: [
-    { id: 'order', title: 'Order', ends: 'intent-agreed', roles: [] },
+    { id: 'order', title: 'Intent', ends: 'intent-agreed', roles: [] },
     { id: 'specify', title: 'Specify', ends: 'spec-approved', roles: [] },
     { id: 'build', title: 'Build', opens: 'plan-approved', roles: [] },
     { id: 'qa', title: 'QA', roles: [] },
@@ -228,7 +228,7 @@ function tokenSums(made, sent) {
 export function delivered() {
   const made = blocks();
   const qa = qaBlocks();
-  const order = stageAt('order', 'Order', 'order', [made.intent]);
+  const order = stageAt('order', 'Intent', 'order', [made.intent]);
   const specify = stageAt('specify', 'Specify', 'specify', [made.storage, made.local, made.format, made.why, made.view, made.spec]);
   const build = stageAt('build', 'Build', 'build', [made.plan, made.store, made.importing, made.asked, made.sync], {
     runs: [run('cargo clippy', '12:30', 38, 'passed', 0, 60, 'Clean.')],

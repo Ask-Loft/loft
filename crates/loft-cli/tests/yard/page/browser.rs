@@ -1,7 +1,7 @@
 //! The page in a real browser: `loft yard serve` serves two trees' Yard Logs, and the Playwright
 //! suite in `crates/loft-cli/yard-page-tests/browser/` drives a headless Chromium against it,
 //! writing to Yard Log as an agent does through the same `loft` while the page is open. A second
-//! run serves an Assembly walked from Order to Specify and drives its records and costs. It is
+//! run serves an Assembly walked from Intent to Specify and drives its records and costs. It is
 //! ignored by default, since it needs Node.js and the browser Playwright installs; run it with
 //! `npm ci` and `npx playwright install chromium` done in `yard-page-tests/`, then
 //! `cargo nextest run -p loft-cli --run-ignored only -E 'test(/yard::page::browser::/)'`.

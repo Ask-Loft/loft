@@ -89,7 +89,7 @@ test('by model and provider, each type of subagent stands indented beneath the m
 test("the breakdown by station gives each cycle of a station apart, beneath the station's sum", () => {
   const view = costs(delivered());
   const names = rows(view, 'station').map(([name, , kind]) => (kind ? `  ${name.replace(/, from .*/, '')}` : name));
-  assert.deepEqual(names, ['Order', '  Cycle 1', 'Specify', '  Cycle 1', '  Cycle 2', 'Build', '  Cycle 1', '  Cycle 2', '  Cycle 3', 'QA', '  Cycle 1', '  Cycle 2', 'Ship', '  Cycle 1']);
+  assert.deepEqual(names, ['Intent', '  Cycle 1', 'Specify', '  Cycle 1', '  Cycle 2', 'Build', '  Cycle 1', '  Cycle 2', '  Cycle 3', 'QA', '  Cycle 1', '  Cycle 2', 'Ship', '  Cycle 1']);
 });
 
 test("a cycle has in the costs the number it has in its station's record, though an earlier cycle of the station has no counted request", () => {
@@ -202,7 +202,7 @@ test('a sum a request with unreported tokens counts toward is marked partial, an
   made.log.activity.push({ host: 'codex', session: 's9-without-totals' });
   const view = costs(made);
   const order = view.querySelector('tbody[data-by="station"] tr:not(.group)');
-  assert.ok(order.cells[4].querySelector('.partial-mark'), 'the output Order counts');
+  assert.ok(order.cells[4].querySelector('.partial-mark'), 'the output Intent counts');
   assert.ok(!order.cells[1].querySelector('.partial-mark'), 'its input is whole');
   assert.equal(
     view.querySelector('.token-coverage').textContent,

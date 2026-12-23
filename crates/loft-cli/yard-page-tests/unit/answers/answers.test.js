@@ -239,7 +239,7 @@ test('a send that cannot reach the page server says so, and its button can be pr
 
 /** An Assembly's Yard Log whose Build stage holds `held`, on the line greenfield. */
 function assemblyAt(held) {
-  const titles = { order: 'Order', specify: 'Specify', build: 'Build', qa: 'QA', ship: 'Ship' };
+  const titles = { order: 'Intent', specify: 'Specify', build: 'Build', qa: 'QA', ship: 'Ship' };
   const stations = Object.entries(titles).map(([id, title]) => ({ id, title, roles: [] }));
   const built = stage('build', 'Build', 'active', [held]);
   built.version.body.station = 'build';
@@ -262,7 +262,7 @@ test('the page\'s rejection offers the stations with the block\'s own chosen, an
   const panel = submissionPanel(open, [plan], where, stations);
   root().append(panel);
   const picker = panel.querySelector('#station-plan');
-  assert.deepEqual([...picker.options].map((option) => option.textContent), ['Back to Order', 'Back to Specify', 'Stay at Build']);
+  assert.deepEqual([...picker.options].map((option) => option.textContent), ['Back to Intent', 'Back to Specify', 'Stay at Build']);
   assert.equal(picker.value, 'build');
   picker.value = 'specify';
   const reason = panel.querySelector('#reason-plan');

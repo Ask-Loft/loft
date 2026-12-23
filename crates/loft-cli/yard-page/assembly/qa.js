@@ -118,14 +118,17 @@ function closedBy(closure, runs) {
 
 /**
  * Where the person sent `issue`, in words: to the station before QA their answer picked, which
- * issues answered together reach in turn from the earliest of them, or kept at QA.
+ * issues answered together reach in turn from the earliest of them, or kept at QA. An issue raised
+ * before the station `order` was titled Intent was answered with the title it had then, Order.
  * @param {any} issue
  * @param {any} assembly
  */
 function sentTo(issue, assembly) {
   if (!issue.answer) return 'not answered yet';
   const picked = issue.answer.labels?.[0];
-  const station = (assembly.line?.stations ?? []).find((/** @type {any} */ each) => each.title === picked);
+  const station = (assembly.line?.stations ?? []).find((/** @type {any} */ each) => (
+    each.title === picked || (each.id === 'order' && picked === 'Order')
+  ));
   return station && station.id !== 'qa' ? `sent to ${station.title}` : 'kept at QA';
 }
 

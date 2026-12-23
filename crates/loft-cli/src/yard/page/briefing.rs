@@ -136,7 +136,7 @@ fn responded(log: &YardLog, since: u64) -> Value {
 /// A block's title, or a question's prompt, or its id.
 fn title(block: &Block) -> String {
     match &block.current().body {
-        Body::Stage(stage) => stage.title.clone(),
+        Body::Stage(stage) => stage.shown().to_owned(),
         Body::Task(task) => task.title.clone(),
         Body::Question(question) => question.prompt.clone(),
         Body::Approval(approval) => approval.title.clone(),

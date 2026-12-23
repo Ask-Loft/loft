@@ -17,7 +17,7 @@ const RQ_2: &str = "00000000-0000-4000-8000-00000000002b";
 /// Another node of the Reading List.
 const OTHER_NODE: &str = "00000000-0000-4000-8000-00000000002c";
 
-/// The task `id` at Order in the state `state`, serving `serves`.
+/// The task `id` at Intent in the state `state`, serving `serves`.
 fn task(id: &str, state: &str, serves: &[&str]) -> String {
     json!([{"id": id, "kind": "task", "stage": "order", "title": id, "state": state,
             "serves": serves}])

@@ -7,7 +7,7 @@
 // person. The cycle the conversation last worked in is kept with the conversation, so a resumed
 // session carries it. A conversation that keeps none yet takes the one the Assembly stands in as
 // its own, unless its session recorded work in Yard Log before that cycle began, as when the whole
-// of Order ran in its first turn: it then starts the station from its brief as well. A compaction
+// of Intent ran in its first turn: it then starts the station from its brief as well. A compaction
 // is refused while a turn runs, so it is tried again shortly; one vetoed, or refused for too long,
 // submits no brief, and the next turn's end tries again. A session a program drives (`claude -p`,
 // the SDK) cannot compact, so there a refused compaction gives way to the brief alone, and the

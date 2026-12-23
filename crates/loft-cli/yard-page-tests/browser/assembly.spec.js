@@ -1,5 +1,5 @@
 // An Assembly on the Yard page in a headless Chromium, served by `loft yard serve`: the Rust test
-// walks it from Order to Specify, its intent rejected once with a reason and agreed at its second
+// walks it from Intent to Specify, its intent rejected once with a reason and agreed at its second
 // version and its spec diff sent for approval, with a request counted in each of its cycles. The
 // tests share that Assembly and run in order: the first approves its spec diff on the page.
 
@@ -87,7 +87,7 @@ test("a station's record says how its cycle ended, and the cycle's tokens open t
   const picked = costs.locator('tr.is-picked');
   await expect(picked).toHaveCount(1);
   await expect(picked).toBeInViewport();
-  await expect(costs.locator('tbody[data-by="station"] tr:not(.group) th').first()).toHaveText('Order');
+  await expect(costs.locator('tbody[data-by="station"] tr:not(.group) th').first()).toHaveText('Intent');
   await page.reload();
   await expect(page.locator('#costs tr.is-picked')).toBeInViewport();
 });
@@ -115,7 +115,7 @@ test('picking a station folds the intent and the spec diff to their openings, an
   await diff.getByRole('button', { name: 'Show the whole specification' }).click();
   await expect(diff).toHaveClass(/is-whole/);
   await expect(diff.getByRole('button', { name: 'Show only its opening' })).toBeVisible();
-  const order = page.locator('.station-pick', { hasText: 'Order' });
+  const order = page.locator('.station-pick', { hasText: 'Intent' });
   await order.click();
   await expect(diff).not.toHaveClass(/is-whole/);
   await intent.getByRole('button', { name: 'Show the whole intent' }).click();
@@ -305,7 +305,7 @@ test('the graph fits the width of the page and the height the window leaves, is 
 });
 
 test('the graph is drawn in the colors of the scheme the browser asks for, and again in the other’s when it asks for that', async ({ page }) => {
-  /** The color of the canvas beneath the words of the head of Order, and that of the page's ground. */
+  /** The color of the canvas beneath the words of the head of Intent, and that of the page's ground. */
   const colors = (head) => page.evaluate(({ x, y }) => {
     const canvas = document.querySelector('.graph-canvas');
     const box = canvas.getBoundingClientRect();
@@ -319,7 +319,7 @@ test('the graph is drawn in the colors of the scheme the browser asks for, and a
   }, head);
   await page.emulateMedia({ colorScheme: 'light' });
   await openGraph(page);
-  const head = await drawnAt(page, 'Order');
+  const head = await drawnAt(page, 'Intent');
   await expect.poll(async () => { const { drawn, page: ground } = await colors(head); return drawn === ground; }).toBe(true);
   const light = (await colors(head)).drawn;
   await page.emulateMedia({ colorScheme: 'dark' });

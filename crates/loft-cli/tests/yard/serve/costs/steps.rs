@@ -15,7 +15,7 @@ use crate::yard::assembly::{started, started_with};
 /// The Requirement of the Reading List labeled RQ-2.
 const RQ_2: &str = "00000000-0000-4000-8000-00000000002b";
 
-/// The task `t1` at Order, active, serving `serves`.
+/// The task `t1` at Intent, active, serving `serves`.
 fn task(serves: &[&str]) -> String {
     json!([{"id": "t1", "kind": "task", "stage": "order", "title": "t1", "state": "active",
             "serves": serves}])

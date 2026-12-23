@@ -5,7 +5,7 @@ use crate::record::answer::Answer;
 use crate::record::datum::Datum;
 use crate::record::intent::Intent;
 use crate::record::keys::{BlockKey, Key, RunKey};
-use crate::record::line::{GateId, StationId};
+use crate::record::line::{GateId, StationId, shown_title};
 
 macro_rules! words {
     ($(#[$doc:meta])* $name:ident { $($variant:ident = $word:literal),* $(,)? }) => {
@@ -149,6 +149,14 @@ pub struct Stage {
     /// The check commands the agent declares for a stage of Build or QA, each as the command
     /// line that runs it.
     pub checks: Vec<String>,
+}
+
+impl Stage {
+    /// The stage's title as it is shown ([`shown_title`]); `title` is the one Yard Log keeps.
+    #[must_use]
+    pub fn shown(&self) -> &str {
+        (self.station.as_ref()).map_or(&self.title, |station| shown_title(station, &self.title))
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

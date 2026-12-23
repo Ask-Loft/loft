@@ -46,8 +46,13 @@ line_ids! {
 /// The name of the one line Yard Client runs.
 pub const GREENFIELD: &str = "greenfield";
 
-/// The station of Order, which the gate intent agreed ends.
+/// The station of Intent, which the gate intent agreed ends. Its id is the one Yard Logs hold since
+/// the station was titled [`ORDER_ONCE_TITLED`].
 pub const ORDER: &str = "order";
+/// The title a line started before [`ORDER`] was titled Intent keeps for it.
+const ORDER_ONCE_TITLED: &str = "Order";
+/// The title of [`ORDER`].
+const ORDER_TITLE: &str = "Intent";
 /// The station of Specify, which the gate spec approved ends.
 pub const SPECIFY: &str = "specify";
 /// The station of Build, which the gate plan approved opens.
@@ -57,7 +62,7 @@ pub const QA: &str = "qa";
 /// The station of Ship, which the gate ship approved opens.
 pub const SHIP: &str = "ship";
 
-/// The gate that ends Order, whose approved block is the Assembly's intent.
+/// The gate that ends Intent, whose approved block is the Assembly's intent.
 pub const INTENT_AGREED: &str = "intent-agreed";
 /// The gate that ends Specify: its approved block follows the `spec-change` view that is the
 /// Assembly's spec diff, and `spec/` changes only at the station it ends.
@@ -102,6 +107,25 @@ impl StationGate {
     }
 }
 
+/// `title` as it is shown for the station `id`, or for a stage of it: the title a Yard Log keeps,
+/// save that [`ORDER`] is shown by its present title where the Yard Log keeps its former one.
+#[must_use]
+pub fn shown_title<'a>(id: &StationId, title: &'a str) -> &'a str {
+    if id.as_str() == ORDER && title == ORDER_ONCE_TITLED {
+        ORDER_TITLE
+    } else {
+        title
+    }
+}
+
+impl Station {
+    /// The station's title as it is shown ([`shown_title`]); `title` is the one Yard Log keeps.
+    #[must_use]
+    pub fn shown(&self) -> &str {
+        shown_title(&self.id, &self.title)
+    }
+}
+
 fn station(id: &str, title: &str, gate: Option<StationGate>, roles: &[&str]) -> Station {
     Station {
         id: StationId::parse(id).expect("a station id of the line"),
@@ -116,7 +140,7 @@ fn gate(id: &str) -> GateId {
 }
 
 impl Line {
-    /// The line `greenfield`: Order ends with intent agreed, Specify with spec approved, Build
+    /// The line `greenfield`: Intent ends with intent agreed, Specify with spec approved, Build
     /// opens with plan approved, QA has no gate, and Ship opens with ship approved.
     #[must_use]
     pub fn greenfield() -> Self {
@@ -125,7 +149,7 @@ impl Line {
             stations: vec![
                 station(
                     ORDER,
-                    "Order",
+                    ORDER_TITLE,
                     Some(StationGate::Ends(gate(INTENT_AGREED))),
                     &["analyst"],
                 ),

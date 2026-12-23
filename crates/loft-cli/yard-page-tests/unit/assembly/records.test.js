@@ -991,6 +991,13 @@ test('each issue shows what it stands on, the station the person sent it to, and
   assert.deepEqual(sent, ['sent to Build', 'sent to Specify']);
 });
 
+test("an issue answered while the first station was titled Order shows that it was sent to Intent", () => {
+  const made = delivered();
+  made.blocks.review.answer = { ...made.blocks.review.answer, labels: ['Order'] };
+  const [, review] = view(made, 'qa', 'c8').shown.querySelectorAll('.qa-issues li.issue');
+  assert.match(review.querySelector('.issue-facts').textContent, /; sent to Intent; /);
+});
+
 test('the ship request shows what approving it does, with the control to approve or reject it', () => {
   const made = delivered();
   waitOn(made, made.blocks.ship, T('13:58'));

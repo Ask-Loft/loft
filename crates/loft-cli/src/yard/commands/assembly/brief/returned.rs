@@ -71,7 +71,7 @@ fn returned(
     let mut text = vec![format!(
         "## Sent back from {from}\n\nThe person sent the Assembly back to {}. Their prompt for \
          the stage:\n\n{}",
-        station.title,
+        station.shown(),
         quoted(&back.reason)
     )];
     let named = (back.issues.iter()).filter_map(|key| log.block(*key).map(|(_, block)| block));
@@ -91,7 +91,7 @@ fn left(log: &YardLog, station: &Station, back: Option<&Return>) -> Option<(Valu
     let left =
         (qa::left_for(log, &station.id).into_iter()).filter(|block| !named.contains(&block.key));
     let (issues, lines) = listed(left)?;
-    let title = &station.title;
+    let title = station.shown();
     let section = format!(
         "## The issues left for {title}\n\nThe person answered these issues with {title}, and \
          they are still open. {CLOSE}\n\n{lines}"
@@ -116,7 +116,7 @@ fn rejected(log: &YardLog, (cycle, station): (&Cycle, &Station)) -> Option<(Valu
     });
     let entries =
         (left.iter()).map(|each| format!("### `{}`\n\n{}", each.block.id, quoted(each.reason)));
-    let title = &station.title;
+    let title = station.shown();
     let section = format!(
         "## The rejections left for {title}\n\nThe person rejected these blocks naming {title}, \
          and the Assembly went back first to an earlier station. Each by the id of the block \
@@ -174,7 +174,7 @@ fn stands_on(issue: &Issue) -> String {
 fn title_of(assembly: &Assembly, back: &Return) -> String {
     assembly.line.station(&back.from).map_or_else(
         || back.from.as_str().to_owned(),
-        |(_, station)| station.title.clone(),
+        |(_, station)| station.shown().to_owned(),
     )
 }
 

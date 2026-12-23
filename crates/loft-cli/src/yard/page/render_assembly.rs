@@ -115,7 +115,7 @@ fn line(line: &Line) -> Value {
         .map(|station| {
             let mut fields = Map::new();
             fields.insert("id".to_owned(), json!(station.id.as_str()));
-            fields.insert("title".to_owned(), json!(station.title));
+            fields.insert("title".to_owned(), json!(station.shown()));
             match &station.gate {
                 Some(StationGate::Ends(gate)) => {
                     fields.insert("ends".to_owned(), json!(gate.as_str()));

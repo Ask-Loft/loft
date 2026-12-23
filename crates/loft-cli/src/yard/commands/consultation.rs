@@ -70,7 +70,7 @@ pub fn titled(held: &Held) -> Vec<(String, String)> {
         return Vec::new();
     };
     let title = |file: &StageFile| match &file.stage.current().body {
-        Body::Stage(stage) => stage.title.clone(),
+        Body::Stage(stage) => stage.shown().to_owned(),
         _ => String::new(),
     };
     log.root

@@ -1,5 +1,5 @@
 //! Starting an Assembly: Yard Log opened on the line `greenfield`, with a stage for each station
-//! and the first cycle at Order.
+//! and the first cycle at Intent.
 
 use yardlog::assembly::standing::{State, standing};
 use yardlog::record::body::{Body, Status};
@@ -24,7 +24,7 @@ fn a_started_assembly_holds_its_name_and_the_line_greenfield_with_its_stations_i
     assert_eq!(
         stations,
         [
-            ("order", "Order"),
+            ("order", "Intent"),
             ("specify", "Specify"),
             ("build", "Build"),
             ("qa", "QA"),

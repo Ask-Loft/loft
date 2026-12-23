@@ -62,7 +62,7 @@ fn an_issue_is_read_with_qa_and_each_station_before_it_and_its_answer_sends_the_
     let labels: Vec<&Value> = (sag["version"]["body"]["options"].as_array().unwrap().iter())
         .map(|option| &option["label"])
         .collect();
-    assert_eq!(labels, ["QA", "Build", "Specify", "Order"]);
+    assert_eq!(labels, ["QA", "Build", "Specify", "Intent"]);
     let answers = json!([{"block": "sag", "labels": ["Build"]}]).to_string();
     let answered = yard.answer("s1", &answers);
     assert_eq!(answered["outcome"], "answered", "{answered}");

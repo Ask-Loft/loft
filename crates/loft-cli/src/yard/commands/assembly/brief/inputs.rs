@@ -1,4 +1,4 @@
-//! The sections of a station's brief that give what it takes from the stations before it: Order
+//! The sections of a station's brief that give what it takes from the stations before it: Intent
 //! the Assembly's name, Specify the intent as the person agreed it, Build the spec diff they
 //! approved, QA that spec diff with the tasks Build did and the checks declared, and Ship QA's
 //! proof with the last run of each of its checks and the delivery steps left to take.
@@ -51,7 +51,7 @@ fn intent(log: &YardLog) -> String {
     format!(
         "## The intent the person agreed\n\n{}",
         agreed
-            .unwrap_or_else(|| "No intent was agreed: read Order's stage in Yard Log.".to_owned())
+            .unwrap_or_else(|| "No intent was agreed: read Intent's stage in Yard Log.".to_owned())
     )
 }
 
