@@ -111,11 +111,17 @@ fn the_tool_is_known_by_the_last_part_of_its_name_whatever_its_server_is_called(
         "mcp__t3-code__delegate_task",
         "mcp__t3_code_direct__delegate_task",
         "MCP:delegate_task",
+        "t3-code/delegate_task",
+        "t3-code.delegate_task",
     ] {
         assert!(launches(name), "{name}");
     }
     for name in [
         "undelegate_task",
+        "spawn_delegate_task",
+        "mcp__agents__spawn_delegate_task",
+        "MCP:pre-delegate_task",
+        "_delegate_task",
         "delegate_task_status",
         "task",
         "mcp__t3-code__task_status",
@@ -148,6 +154,25 @@ fn a_launch_is_read_of_an_input_given_as_an_object_as_its_text_or_with_its_argum
     }
     assert_eq!(Launch::read(Some("Bash"), &plain), None);
     assert_eq!(Launch::read(None, &plain), None);
+}
+
+#[test]
+fn a_role_of_main_is_kept_as_none_from_a_call_and_from_a_role_line() {
+    let machine = Machine::new();
+    for (role, kept) in [("main", Value::Null), ("maintainer", json!("maintainer"))] {
+        let input = json!({"task": format!("Work as {role}."), "role": role});
+        machine.launch_with(&codex(), role, &input, 0);
+        let held = machine.held();
+        let mut launches = held["launches"].as_array().unwrap().iter();
+        let launch = launches.find(|launch| launch["call"] == role).unwrap();
+        assert_eq!(launch["role"], kept, "{role}");
+        // No launch holds the task of this one, whose launcher is then not known.
+        let prompt = format!("{SENDER}Act as the {role} sub-agent for this task.\n\n{TASK}");
+        assert!(machine.links(&child(role), &prompt, 5));
+        let linked = machine.linked(role);
+        assert_eq!(linked["launcher"], "unknown");
+        assert_eq!(linked["role"], kept, "{role}");
+    }
 }
 
 #[test]

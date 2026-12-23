@@ -32,13 +32,23 @@ const WAITS: u64 = 24 * 60 * 60;
 /// what the machine keeps.
 const PATIENCE: Duration = Duration::from_secs(1);
 
+/// The role that names no kind of child, since Yard Log names a main agent by it.
+const MAIN: &str = "main";
+
 /// Whether the tool a host calls `name` is `delegate_task`, by the last part of the name, as in
-/// `mcp__t3-code__delegate_task` and `MCP:delegate_task`.
+/// `mcp__t3-code__delegate_task` and `MCP:delegate_task`. A single `_` or `-` before it is of a
+/// longer name, as in `spawn_delegate_task`.
 fn launches(name: &str) -> bool {
     let server = name.strip_suffix(DELEGATE_TASK);
     server.is_some_and(|server| {
-        server.is_empty() || server.ends_with(|end: char| !end.is_alphanumeric())
+        let ends = |end: char| !end.is_alphanumeric() && !matches!(end, '_' | '-');
+        server.is_empty() || server.ends_with("__") || server.ends_with(ends)
     })
+}
+
+/// The role kept of a child that its launch or its prompt gives `role`.
+fn kept_role(role: &str) -> Option<String> {
+    (role != MAIN).then(|| role.to_owned())
 }
 
 /// What a call of `delegate_task` asks for: the task, and the role it gives the child.
@@ -76,7 +86,7 @@ impl Launch {
         match said("task") {
             Some(task) => Some(Self {
                 task,
-                role: said("role"),
+                role: said("role").and_then(|role| kept_role(&role)),
             }),
             None => Self::of(input.get("arguments")?),
         }

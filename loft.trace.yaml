@@ -40190,7 +40190,13 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
         name: "the_tool_is_known_by_the_last_part_of_its_name_whatever_its_server_is_called"
-        body: d92cf13f61421a4d022de433fdb95e28055c9f418cd0cd1f4a3cf212dd9986ab
+        body: 2f5d1ed08cd80893ec0d604e84c1872247fe89a6af8c3ad2ad180230e959a0de
+  - node: 01a2a35e-e8f9-7011-a6be-e40fbab03dda
+    reviewed: a0464663e60a914b907c72865c2ff800c87178d8b65ffe5764edfa0ebeaba1e9
+    tests:
+      - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
+        name: "the_tool_is_known_by_the_last_part_of_its_name_whatever_its_server_is_called"
+        body: 2f5d1ed08cd80893ec0d604e84c1872247fe89a6af8c3ad2ad180230e959a0de
   - node: 01a2a09d-95db-7348-8ff0-c8e5622f559a
     reviewed: ca1667dde38092013f3102448919207daa70a33921d0c38e61d1aad83622eb62
     tests:
@@ -40210,7 +40216,7 @@ links:
         name: "a_codex_call_that_names_no_agent_while_a_subagent_runs_is_its_main_agent_s_launch"
         body: 90b647a2f58bcd9a4cf01249f5d49d9cdbfbcbae06cee80aea76b8833bd05f9b
   - node: 01a2a096-72bc-753d-aa7f-e1cf39e74e1d
-    reviewed: dddaa2ce8d2b3b20566cf4a4b3d0a0383e62e4dccb576dfb63c17c6e0403cfd7
+    reviewed: 3b2c2e9714a2f21e3e8ce2fb4535740f174ad4f15fd4cc22750df79ad477a589
     tests:
       - file: "crates/loft-cli/tests/yard/agents/delegates/launches.rs"
         name: "a_call_in_each_host_is_kept_as_a_launch_with_its_launcher_directory_and_role"
@@ -40218,6 +40224,15 @@ links:
       - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
         name: "a_launch_names_its_launcher_directory_and_role_and_holds_none_of_the_task_s_words"
         body: a2dc40ddf02c9e3789bf9718043ef1d16ab6fae6d3485191aca023454ad69519
+      - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
+        name: "a_role_of_main_is_kept_as_none_from_a_call_and_from_a_role_line"
+        body: 6cfd490004c7c0c9bdaf61ee71f665396ddd68d2c49d41243fa103581afedd75
+  - node: 01a2a35e-e8f9-7011-a6be-e4113585a93f
+    reviewed: 2f4d9ca409b9633bb63283a2af498a620e203ea18e815d7df2970036dd0fc91a
+    tests:
+      - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
+        name: "a_role_of_main_is_kept_as_none_from_a_call_and_from_a_role_line"
+        body: 6cfd490004c7c0c9bdaf61ee71f665396ddd68d2c49d41243fa103581afedd75
   - node: 01a2a096-72bc-753d-aa7f-e1d0172ff6dd
     reviewed: 675b7a2a051bc84af371182ea6e20b7b436db474825ceaa3204d9d22244fe612
     tests:
@@ -40344,6 +40359,12 @@ links:
       - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
         name: "a_sender_line_with_a_task_no_launch_holds_leaves_the_launcher_unknown_where_yard_serves"
         body: 96d9295dc2daf7936fc66c7198a3160242657354a84f1ee5a73571174687c5ff
+  - node: 01a2a35e-e8f9-7011-a6be-e414cc32e6a7
+    reviewed: 796149d2da81b24c1f876d833779c0a30a6a1a0cde0bdeaf110bb7de38222bff
+    tests:
+      - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
+        name: "a_role_of_main_is_kept_as_none_from_a_call_and_from_a_role_line"
+        body: 6cfd490004c7c0c9bdaf61ee71f665396ddd68d2c49d41243fa103581afedd75
   - node: 01a2a096-72bc-753d-aa7f-e1e1edbebb67
     reviewed: fe44ef84014fab0da0d82dd26904a91275f6327f5cae90018ba4e2c364ecf806
     tests:
@@ -46537,7 +46558,7 @@ links:
         name: "a launcher that is a subagent is named by its type and its id"
         body: 17ea862fd6641ca0de2518e220365748f09014bc3a1694cbafded93e29e509e3
   - node: 01a2a096-72bc-753d-aa7f-e1f06a6e1af1
-    reviewed: 2c7f3db8a20399ff6ade7b84818057fd8ed2a27e720bfb4fcd1196f10e520848
+    reviewed: 5fe1e1312e78d121179e2dc3483a061294ab227f71b57a787cef0886d4ec2888
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/delegates.test.js"
         name: "a T3 delegate’s name carries the mark of a subagent, which names its launcher, and is its role"
@@ -49513,7 +49534,7 @@ links:
         name: "the_sums_take_the_earliest_times_and_each_session_s_edits_before_the_specification"
         body: 6243fda30df8b6b19bc579539c3429ea68df0181ae0e23fd0396a151097c4604
   - node: 01a2a09d-95db-7348-8ff0-c8ee3a33af5b
-    reviewed: 2181db66f2daa298cd1a65f087a6cbc2559fa5348442ca8654725c6edce1b148
+    reviewed: 5612a994a51b7cb8458e7429d37b66113eae3d4e82b5bc05ea9cdad5fcca3176
     tests:
       - file: "crates/yardlog/tests/agents/delegate.rs"
         name: "the_calls_of_a_t3_delegate_are_summed_under_its_role_and_never_under_the_main_agent"
