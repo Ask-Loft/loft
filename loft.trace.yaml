@@ -58416,6 +58416,153 @@ links:
       - file: "crates/loft-cli/src/yard/connected/flush/backoff.rs"
         name: "a_run_that_got_no_token_counts_as_one_whose_batch_did_not_go"
         body: 1cf5bf430598e71719349834d362259ac9b297c615fbc324243b8547d0d90ea8
+  - node: 01a2a2b9-e3c0-7386-a038-acac0a8d1cff
+    reviewed: 315b57559d084cae64fcb0926011ba3ce77d5cd7730fdaa26df8813855cf7889
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/history.rs"
+        name: "the_history_holds_what_its_writes_put_and_a_write_s_key_of_a_state_is_no_smaller"
+        body: 895ce633cb145f9b61fa09ff3213355f80f8dcdbf9834af3ded4bace4f03e6d9
+  - node: 01a2a2b9-e3c0-7386-a038-acad92499c13
+    reviewed: f443eeb7f440395274e573b31f686d161d202080688b4c1920e0d6dca6acd060
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/history.rs"
+        name: "the_history_holds_what_its_writes_put_and_a_write_s_key_of_a_state_is_no_smaller"
+        body: 895ce633cb145f9b61fa09ff3213355f80f8dcdbf9834af3ded4bace4f03e6d9
+      - file: "crates/yardlog-store/tests/outbox/history.rs"
+        name: "a_totals_file_of_a_newer_format_goes_as_it_stands"
+        body: 9c35a223ba4c61fe10bba12cba721a79a35cc57b9543bb0469de898a02b8a346
+      - file: "crates/yardlog-store/tests/outbox/history.rs"
+        name: "the_folder_s_copy_of_a_session_file_goes_and_not_the_live_one_ahead_of_it"
+        body: 70bcbdfca36539bddd2c5be4585b4b708155148d37d8fe5ab3cdfa609d2f9645
+  - node: 01a2a2b9-e3c0-7386-a038-acafc3312b3d
+    reviewed: 845dac7796909c0d5eba7b9c22adfa70519b69168579a2d26ead806e908543f6
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/history.rs"
+        name: "a_copy_a_merge_left_unsettled_gives_every_version_as_written_and_no_file_changes"
+        body: f9bcee4b8feee1672f2e632ac13f619a6702c3ff10bc8b9e05ee0655f2649a65
+  - node: 01a2a2b9-e3c0-7386-a038-acb2509a0e94
+    reviewed: cf401ce3343502505f14bea9811f4881f94c3b5fed83c7413ff36f2e2706409c
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/history.rs"
+        name: "a_copy_a_merge_left_unsettled_gives_every_version_as_written_and_no_file_changes"
+        body: f9bcee4b8feee1672f2e632ac13f619a6702c3ff10bc8b9e05ee0655f2649a65
+  - node: 01a2a2b9-e3c0-7386-a038-acb558f209bd
+    reviewed: 3595b62fd4867c97466b6ffa77960271b3597be27fd706041b493cdc4c6f882c
+    tests:
+      - file: "crates/yardlog/tests/connected/states.rs"
+        name: "a_totals_file_s_key_holds_its_last_ended_its_format_and_the_digest_of_its_record"
+        body: 4009402e4676f7c1bc9c125213da4594211596817ef7bfad66e521ceed993534
+      - file: "crates/yardlog/tests/connected/states.rs"
+        name: "an_activity_file_s_key_holds_the_digest_of_the_cleaned_record"
+        body: beeab7b214fe61e8e56eb503e02421c65932f76f1f424cd8d87b38828891ca98
+      - file: "crates/yardlog/tests/connected/states.rs"
+        name: "the_key_of_git_yaml_holds_its_at_its_format_and_the_digest_of_its_record"
+        body: 5444c4600d95fd76af0ddea4e360a2cb6cfe02fedb97f8882c16f8b33be226dd
+      - file: "crates/yardlog/tests/connected/states.rs"
+        name: "the_passport_s_key_holds_the_latest_act_s_time_the_revision_and_the_digest_of_its_record"
+        body: efab83887063aa95ec96ec6f6ff906c90ed2e9e9862f78d44e0e9ec803668a55
+      - file: "crates/yardlog/tests/connected/states.rs"
+        name: "the_passport_s_key_of_a_root_that_lists_no_act_holds_the_time_it_was_opened"
+        body: 0bd9e514d4806ecbaccfda42e22a1453005487878692f799d27770e8e964d04b
+      - file: "crates/yardlog/tests/assembly/endings/acts.rs"
+        name: "the_passport_s_key_holds_the_time_of_an_assembly_s_pause_resume_return_and_pull_request"
+        body: 2b90ce7b1b929a3bd119961e19bbe8f2e9da91b81de54bd6f1ba0707ae87ed4f
+      - file: "crates/yardlog/tests/assembly/endings/acts.rs"
+        name: "the_passport_s_key_holds_the_time_of_an_assembly_s_cycle_its_return_by_a_rejection_and_its_drop"
+        body: 9c33753c95117f9a73c463967ea9a5fe20630d329ec235b98ae82848c629dcc6
+  - node: 01a2a2b9-e3c0-7386-a038-acb6e6c1fcc0
+    reviewed: 5661a00eb6cfa9db52caab9f96b7e3a13dc31a12a8e53471d896c0f6da46627e
+    tests:
+      - file: "crates/yardlog/tests/connected/states.rs"
+        name: "a_totals_file_s_key_holds_its_last_ended_its_format_and_the_digest_of_its_record"
+        body: 4009402e4676f7c1bc9c125213da4594211596817ef7bfad66e521ceed993534
+      - file: "crates/yardlog/tests/connected/states.rs"
+        name: "a_session_file_that_names_no_format_is_of_its_first"
+        body: 7d38e636bf27ec42ff38633d822ccccc280b2a90bb5a6133dc33de7c969a667d
+      - file: "crates/yardlog/tests/connected/states.rs"
+        name: "the_key_of_git_yaml_holds_its_at_its_format_and_the_digest_of_its_record"
+        body: 5444c4600d95fd76af0ddea4e360a2cb6cfe02fedb97f8882c16f8b33be226dd
+      - file: "crates/yardlog/tests/connected/states.rs"
+        name: "the_passport_s_key_holds_the_latest_act_s_time_the_revision_and_the_digest_of_its_record"
+        body: efab83887063aa95ec96ec6f6ff906c90ed2e9e9862f78d44e0e9ec803668a55
+      - file: "crates/yardlog/tests/connected/states.rs"
+        name: "a_number_of_4096_or_more_is_4095_in_the_key"
+        body: d98e8f46c0ed97ac5506a6979880451affdadd7bfb0ecabc92bc97f4d5abbd1b
+  - node: 01a2a2b9-e3c0-7386-a038-acb7336b0ab5
+    reviewed: 08069c79876e694c4dda994bce517f265d0f7410c7d9fbc76c91033783ed6770
+    tests:
+      - file: "crates/yardlog/tests/connected/states.rs"
+        name: "a_totals_file_s_key_holds_its_last_ended_its_format_and_the_digest_of_its_record"
+        body: 4009402e4676f7c1bc9c125213da4594211596817ef7bfad66e521ceed993534
+      - file: "crates/yardlog/tests/connected/states.rs"
+        name: "an_activity_file_s_key_holds_the_digest_of_the_cleaned_record"
+        body: beeab7b214fe61e8e56eb503e02421c65932f76f1f424cd8d87b38828891ca98
+      - file: "crates/yardlog/tests/connected/states.rs"
+        name: "the_key_of_git_yaml_holds_its_at_its_format_and_the_digest_of_its_record"
+        body: 5444c4600d95fd76af0ddea4e360a2cb6cfe02fedb97f8882c16f8b33be226dd
+      - file: "crates/yardlog/tests/connected/states.rs"
+        name: "the_passport_s_key_holds_the_latest_act_s_time_the_revision_and_the_digest_of_its_record"
+        body: efab83887063aa95ec96ec6f6ff906c90ed2e9e9862f78d44e0e9ec803668a55
+      - file: "crates/yardlog/tests/connected/states.rs"
+        name: "a_letter_changed_in_the_contents_changes_the_last_62_bits_alone"
+        body: 6adf80b8d7c9e669d47d1aa33019bac9044fb8b348634032b3752812b63bd401
+      - file: "crates/yardlog/tests/connected/states.rs"
+        name: "a_state_s_record_is_the_one_a_write_sends_under_that_key"
+        body: 4bc12c13d2173a7959a314f22a80d566a71456723f4ccc7f94c1cb0902c2f8e0
+  - node: 01a2a2b9-e3c0-7386-a038-acb877f9c7fc
+    reviewed: ae7ffc3e6f2f728605442e45d5f2211edcc8fc56c5a09472fa97695d6144f263
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/history.rs"
+        name: "two_folders_with_the_same_files_give_the_same_versions"
+        body: c345793fe150dc3966db6e9fe1ad80aceba4186b0fc252dbb4746fb7468281d0
+      - file: "crates/yardlog/tests/connected/states.rs"
+        name: "a_letter_changed_in_the_contents_changes_the_last_62_bits_alone"
+        body: 6adf80b8d7c9e669d47d1aa33019bac9044fb8b348634032b3752812b63bd401
+  - node: 01a2a2b9-e3c0-7386-a038-acb9b1fdbc1b
+    reviewed: 1350b6738cd4d5b06f8da62866b53841339044ea2a643b0f2d6aea48e93d5a9d
+    tests:
+      - file: "crates/yardlog/tests/connected/states.rs"
+        name: "of_two_states_the_one_with_the_later_time_has_the_greater_key"
+        body: f750cafaab03248c162549e81dd6a0d409df5952d31266f306335c9467ec7108
+      - file: "crates/yardlog/tests/connected/states.rs"
+        name: "of_two_states_of_one_time_the_one_of_the_greater_format_or_revision_has_the_greater_key"
+        body: 89b985edd0ae884ab3969ef6636541e2aec01906664dec1e45c3ace1d67b346f
+      - file: "crates/yardlog/tests/connected/states.rs"
+        name: "the_passport_s_key_grows_with_each_write_of_yard_log"
+        body: 14d00ee58e759ffe8af5ffaee48d51a2dcbabe854f70b138cd7c92d66d4b9023
+  - node: 01a2a2b9-e3c0-7386-a038-acba21edd198
+    reviewed: 5e21e0924cdc2c0afd445720587137971e6deca893c361ceb76df908b47ac735
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/history.rs"
+        name: "the_history_holds_what_its_writes_put_and_a_write_s_key_of_a_state_is_no_smaller"
+        body: 895ce633cb145f9b61fa09ff3213355f80f8dcdbf9834af3ded4bace4f03e6d9
+  - node: 01a2a2b9-e3c0-7386-a038-acc19e299d11
+    reviewed: 7365efb6d9e65ff765445392bf7f13511ca5c867ce8933846d5dec1e33e9aa86
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/history.rs"
+        name: "a_session_file_that_does_not_read_is_left_out_with_the_reason_and_the_rest_goes"
+        body: e576b1827ff70aec021d6821954d52e357d7dea36ee8b6d7136f4959e2482f48
+      - file: "crates/yardlog-store/tests/outbox/history.rs"
+        name: "a_session_file_that_cannot_be_read_at_all_is_left_out_by_its_name"
+        body: eda818eb4c84c0280c51e15c2bc0ed066692c655b534545b0a91e35d5ec8773a
+      - file: "crates/yardlog/tests/connected/states.rs"
+        name: "a_session_file_with_no_time_or_of_another_format_gives_no_version_and_says_why"
+        body: ab0846b96dac36454b32d579063f01075f5912473bdd92915b215cd4eadb1672
+  - node: 01a2a2b9-e3c0-7386-a038-acc2bf9ec75a
+    reviewed: 14fe26c41640246d9b5b4613939b99e271d903a9de1af4d317b1a545c5472cd4
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/history.rs"
+        name: "a_version_too_large_for_a_batch_is_left_out_by_its_block_s_id_and_the_rest_goes"
+        body: 4c9a9952df6d45cb0b5f84aef76158a27ce007bb07a1b8cac0f0304e6a25dd5e
+  - node: 01a2a2b9-e3c0-7386-a038-acc3dd953cc9
+    reviewed: 1036cc06dfcb27f415d32c376eb7ae13d237316c0c4d018ff4fbc78eaea016a4
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/filling.rs"
+        name: "an_entry_for_another_address_stays_and_its_version_is_left_out_with_that_address"
+        body: 17bf9416a05cb355bf9cbb3e247ce546a521048d0f5b1544f21f4948e0bcac34
+  - node: 01a2a2b9-e3c0-7386-a038-accdb2791623
+    reviewed: 5d50bd12da0cd2ba31c9b9601a88cc5c9b7794951e5f98d39bf267a140c1fe91
+    unverified: "Read from the code: Outbox::put_all writes its entries with loft_ports::sync::replace_all_synced, which hands each one's bytes to the disk and syncs the outbox's folder after the last, also where every entry was there already, and gives its count only then; what a power loss leaves cannot be seen from a test."
   - node: 01a1d600-053c-73ed-b18e-e5a0c1114446
     reviewed: 9053d55a1c2bb4d36c39e44ae7192c5f2555f7b328a282a3c8fa0547644c5b8c
     tests:

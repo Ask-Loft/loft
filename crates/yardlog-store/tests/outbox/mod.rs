@@ -4,7 +4,9 @@
 
 mod batches;
 mod cleaning;
+mod filling;
 mod found;
+mod history;
 mod sessions;
 mod sizes;
 

@@ -54,6 +54,19 @@ impl Key {
         Self(Uuid::now_v7())
     }
 
+    /// The version 7 key of the time `millis`, in milliseconds since the Unix epoch, with the low
+    /// 12 bits of `middle` after the time and the low 62 bits of `last` at the end.
+    #[must_use]
+    pub fn of_parts(millis: u64, middle: u16, last: u64) -> Self {
+        let time = u128::from(millis & 0xffff_ffff_ffff) << 80;
+        let middle = u128::from(middle & 0xfff) << 64;
+        let last = u128::from(last & (u64::MAX >> 2));
+        // Version 7 in the four bits after the time, variant 0b10 in the two before the last 62.
+        Self(Uuid::from_u128(
+            time | (0x7 << 76) | middle | (0b10 << 62) | last,
+        ))
+    }
+
     /// The UUID version the key carries.
     #[must_use]
     pub fn version(self) -> usize {

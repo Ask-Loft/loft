@@ -20,7 +20,7 @@
 use std::borrow::Cow;
 use std::fmt::Write as _;
 
-use loft_common::yaml::{Out, Scalar, Style, Value};
+use loft_common::yaml::{Node, Out, Scalar, Style, Value};
 
 use super::cleaning::clean;
 use crate::actor::act::Act;
@@ -87,19 +87,35 @@ pub fn session_record(
     key: VersionKey,
     file: &[u8],
 ) -> Option<String> {
-    let fields = [
+    let file = read_file(file)?;
+    Some(session_fields(yard_log, session, kind, &file).text(Some(key)))
+}
+
+/// The record of a session's file of the kind `kind`, read as `file`, but for its version's key.
+pub(super) fn session_fields(
+    yard_log: YardLogKey,
+    session: &str,
+    kind: &str,
+    file: &Node,
+) -> Unkeyed {
+    let fields = vec![
         ("yardLog", yard_log.to_string()),
         ("session", session.to_owned()),
         ("kind", kind.to_owned()),
     ];
-    file_record("session", &fields, key, file)
+    Unkeyed::of_file("session", fields, file)
 }
 
 /// The record of the version `key` of the branch's position, `git.yaml`, in the Yard Log
 /// `yard_log`, whose bytes are `file`, as JSON text: `None` where the file does not read.
 #[must_use]
 pub fn git_record(yard_log: YardLogKey, key: VersionKey, file: &[u8]) -> Option<String> {
-    file_record("git", &[("yardLog", yard_log.to_string())], key, file)
+    Some(git_fields(yard_log, &read_file(file)?).text(Some(key)))
+}
+
+/// The record of a `git.yaml`, read as `file`, but for its version's key.
+pub(super) fn git_fields(yard_log: YardLogKey, file: &Node) -> Unkeyed {
+    Unkeyed::of_file("git", vec![("yardLog", yard_log.to_string())], file)
 }
 
 /// Yard Log's passport, as its root holds it.
@@ -134,38 +150,61 @@ pub fn passport(root: &Root) -> Passport {
 /// JSON text.
 #[must_use]
 pub fn root_record(yard_log: YardLogKey, key: VersionKey, passport: &Passport) -> String {
+    root_fields(yard_log, passport).text(Some(key))
+}
+
+/// The record of `passport`, but for its version's key.
+pub(super) fn root_fields(yard_log: YardLogKey, passport: &Passport) -> Unkeyed {
     let mut contents = String::new();
     json(&passport.0, &mut contents);
-    envelope("root", &[("yardLog", yard_log.to_string())], key, &contents)
-}
-
-/// The record of the kind `record` of the version `key` of a file whose bytes are `file`, beside
-/// `fields`: the file goes as the JSON form of its YAML, as `contents` beside the version's key.
-fn file_record(
-    record: &str,
-    fields: &[(&str, String)],
-    key: VersionKey,
-    file: &[u8],
-) -> Option<String> {
-    let file = loft_common::yaml::read(file).ok()??;
-    let mut contents = String::new();
-    read_json(&file.value, &mut contents);
-    Some(envelope(record, fields, key, &contents))
-}
-
-/// A record of the kind `record`, `fields` beside it, and its version of the key `key` whose
-/// `contents` are the JSON text `contents`.
-fn envelope(record: &str, fields: &[(&str, String)], key: VersionKey, contents: &str) -> String {
-    let mut text = format!("{{\"record\":{}", string(record));
-    for (name, value) in fields {
-        let _ = write!(text, ",{}:{}", string(name), string(value));
+    Unkeyed {
+        record: "root",
+        fields: vec![("yardLog", yard_log.to_string())],
+        contents,
     }
-    let _ = write!(
-        text,
-        ",\"version\":{{\"key\":{},\"contents\":{contents}}}}}",
-        string(&key.to_string())
-    );
-    text
+}
+
+/// What the bytes of a file of Yard Log's folder read as, where they read.
+fn read_file(file: &[u8]) -> Option<Node> {
+    loft_common::yaml::read(file).ok()?
+}
+
+/// A record of a file or of the passport, whose version holds a key and its contents, without the
+/// key.
+pub(super) struct Unkeyed {
+    record: &'static str,
+    /// What stands beside the version.
+    fields: Vec<(&'static str, String)>,
+    /// The contents, as JSON text.
+    contents: String,
+}
+
+impl Unkeyed {
+    /// The record of the kind `record` of a file that reads as `file`, beside `fields`: the file
+    /// goes as the JSON form of its YAML.
+    fn of_file(record: &'static str, fields: Vec<(&'static str, String)>, file: &Node) -> Self {
+        let mut contents = String::new();
+        read_json(&file.value, &mut contents);
+        Self {
+            record,
+            fields,
+            contents,
+        }
+    }
+
+    /// The JSON text of the record, its version's `key` a member of the version where it is given.
+    pub(super) fn text(&self, key: Option<VersionKey>) -> String {
+        let mut text = format!("{{\"record\":{}", string(self.record));
+        for (name, value) in &self.fields {
+            let _ = write!(text, ",{}:{}", string(name), string(value));
+        }
+        text.push_str(",\"version\":{");
+        if let Some(key) = key {
+            let _ = write!(text, "\"key\":{},", string(&key.to_string()));
+        }
+        let _ = write!(text, "\"contents\":{}}}}}", self.contents);
+        text
+    }
 }
 
 /// A value read from YAML as JSON, as [`json`] writes one: a plain scalar as the JSON scalar it

@@ -7,6 +7,8 @@
 //! again, as is an entry Yard Server will never take, each beside a `.reason` file that says
 //! why; an entry of a newer format is left for a newer `loft`.
 
+mod filling;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::ErrorKind;
@@ -19,6 +21,7 @@ use yardlog::record::keys::VersionKey;
 
 use crate::YardStoreError;
 
+pub use filling::{Filled, LeftOut, Source, Version};
 pub use yardlog::codec::connected::entry::FORMAT;
 
 /// Where the files that cannot be sent are moved, inside the outbox.

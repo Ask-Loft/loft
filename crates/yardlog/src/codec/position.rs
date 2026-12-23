@@ -14,6 +14,8 @@ use crate::actor::act::Time;
 pub const FILE: &str = "git.yaml";
 /// The format the file names.
 pub const FORMAT: &str = "yardgit/1";
+/// The number [`FORMAT`] ends with, which the key of the state of a `git.yaml` holds.
+pub(super) const NUMBER: u64 = 1;
 
 /// The branch's position in git.
 #[derive(Debug, Clone, PartialEq, Eq)]

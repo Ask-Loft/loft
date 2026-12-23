@@ -3,6 +3,7 @@
 //! as it now is, and saves only the files whose bytes change, through the journal. A read takes
 //! the same lock for as long as it reads, so it never sees a write half done.
 
+mod history;
 mod labels;
 mod outgoing;
 mod parent;
@@ -25,6 +26,8 @@ use crate::home::{Home, HomeFile};
 use crate::outbox::Outbox;
 use crate::{Place, YardStoreError};
 use loft_ports::lock::{self, Locked};
+
+pub use history::{History, Past};
 
 /// Yard Log as a read finds it.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -4,7 +4,9 @@
 //! merge driver takes one whole rather than joining them; all it reads of a copy is when its last
 //! event ended.
 
-use super::reader::{Fields, time};
+use loft_common::yaml::Node;
+
+use super::reader::{Fields, Read, at, time};
 use super::{FileError, parse};
 use crate::actor::act::Time;
 use crate::session::consult::Consultation;
@@ -38,6 +40,19 @@ pub fn last_ended(name: &str, bytes: &[u8]) -> Result<Option<Time>, FileError> {
         .map(time)
         .transpose()
         .map_err(in_file)
+}
+
+/// When the last event of the session's file read as `node` ended, and the file's format: the first
+/// where it names none, as an activity file does.
+pub(super) fn state(node: &Node) -> Read<(Time, TotalsFormat)> {
+    let mut fields = Fields::of(node)?;
+    let ended = fields.time(LAST_ENDED)?;
+    let format = fields.optional_text("format")?;
+    let format = TotalsFormat::named(format.as_deref()).ok_or_else(|| {
+        let named = format.unwrap_or_default();
+        at(node.position, format!("`{named}` is not yardtokens/<n>"))
+    })?;
+    Ok((ended, format))
 }
 
 /// Whether this `loft` writes over a session's file of `folder` that holds `bytes`: not where it

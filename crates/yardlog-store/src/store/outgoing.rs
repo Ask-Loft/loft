@@ -32,7 +32,7 @@ pub(crate) struct SavedRoot {
 }
 
 /// Why a version has no entry in the outbox.
-enum LeftOut {
+pub(crate) enum LeftOut {
     /// Its file does not read.
     Unread,
     /// Its batch of one would be larger than a batch carries.
@@ -51,13 +51,19 @@ impl fmt::Display for LeftOut {
     }
 }
 
+/// `record`, unless no batch could carry it.
+pub(crate) fn carried(record: String) -> Result<String, LeftOut> {
+    if fits_alone(&record) {
+        Ok(record)
+    } else {
+        Err(LeftOut::TooLarge)
+    }
+}
+
 /// Puts into `outbox` the entry of the version `key`, whose record is `record`, `None` where its
 /// file does not read, unless no batch could carry it.
 fn put(outbox: &Outbox, key: VersionKey, record: Option<String>) -> Result<(), LeftOut> {
-    let record = record.ok_or(LeftOut::Unread)?;
-    if !fits_alone(&record) {
-        return Err(LeftOut::TooLarge);
-    }
+    let record = carried(record.ok_or(LeftOut::Unread)?)?;
     outbox.put(key, &record).map_err(LeftOut::Unwritten)
 }
 
