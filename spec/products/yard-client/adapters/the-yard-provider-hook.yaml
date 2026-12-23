@@ -442,7 +442,11 @@ requirements:
       - key: 01a29f15-ad54-7685-8195-73fb3b715484
         name: "A start, resume or request that gives the briefing joins the page server as the session's own caller unless the person stopped it."
       - key: 01a29f15-ad54-7685-8195-73fcaf127a9c
-        name: "A prompt starts a turn, a Stop ends it and a SessionEnd with a valid working directory settles the session's remaining activity and releases its active tasks."
+        name: "A new prompt starts a turn, a Stop ends it and a SessionEnd with a valid working directory settles the session's remaining activity and releases its active tasks."
+      - key: 01a2a3ac-4322-726f-8f85-e18916a7c92c
+        name: "A prompt timestamped at or before the latest prompt neither starts another turn nor ends the current one, even when the earlier turn has stopped."
+      - key: 01a2a3ac-4322-726f-8f85-e18aad1c3a42
+        name: "Replaying an earlier prompt leaves the current turn's tool calls and model requests attributed to that turn."
       - key: 01a2a392-ea67-7645-a7b3-22714c917178
         name: "If the working directory no longer exists, SessionEnd fails without settling any session or releasing any task."
       - key: 01a29f15-ad54-7685-8195-73fdd6c86dce

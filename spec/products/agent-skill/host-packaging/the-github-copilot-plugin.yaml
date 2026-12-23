@@ -33,7 +33,7 @@ requirements:
   - key: 01a29fd3-4b55-7642-99db-fcccb5ea8591
     statement:
       form: unwanted
-      if: "the Unix launcher cannot find an executable `loft` or the command rejects the provider as a usage error"
+      if: "the Unix launcher cannot identify or run the Loft command or the command rejects the provider as a usage error"
       system: "The Copilot plugin"
       shall: "leave tool permissions to Copilot and tell the agent at session start that Yard is unavailable."
     criteria:
@@ -41,8 +41,12 @@ requirements:
         name: "With no executable, a session start gives a recovery notice and a tool hook succeeds without a permission decision."
       - key: 01a29fd3-4b55-7642-99db-fcceefe68fbb
         name: "An older command that rejects the invocation with exit code 2 gives the same behavior as a missing executable."
+      - key: 01a2a3ac-4322-726f-8f85-e1878e934a1d
+        name: "Before passing hook input to an executable, the launcher checks that its successful `--version` reply identifies the Loft Specification Format without giving the probe any hook input."
+      - key: 01a2a3ac-4322-726f-8f85-e18801cf3f44
+        name: "A failed probe, another product named `loft` and an invocation that exits 126 or 127 each give the same behavior as a missing executable."
       - key: 01a29fd3-4b55-7642-99db-fccf39a2fad7
-        name: "An available provider's refusal or execution failure reaches Copilot unchanged."
+        name: "The identified provider's refusal, exit code 1 or unexpected failure other than exit codes 2, 126 and 127 reaches Copilot unchanged."
   - key: 01a29fa2-e389-76eb-af81-3ed42f8fc61a
     statement:
       form: event_driven
