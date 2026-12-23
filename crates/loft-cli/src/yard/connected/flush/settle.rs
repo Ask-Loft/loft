@@ -1,14 +1,17 @@
-//! One batch of the sending: sent as `POST <endpoint>/batches`, and each of its entries settled
-//! by Yard Server's answer. A version Yard Server stored or already held leaves the outbox; one
-//! it holds other contents for, or refused, is moved into `dead/` with the reason, as is every
-//! entry of a batch it refused whole with `400` or `413` and its own code; one it will take later
-//! stays. A `400` or `413` without that code comes from something on the way, such as a proxy,
-//! and settles nothing; a `413` to a batch of several versions splits it in halves, each sent as
-//! a batch of its own, the older first. An
-//! answer of `200` that does not read, or gives a version no outcome this `loft` knows, settles
-//! nothing of that version, and the run ends `failed`. A `429` or `503` whose `Retry-After` reads
-//! as a time that can be dated asks the run to come back later, and settles nothing.
+//! One request of the sending: a batch sent as `POST <endpoint>/batches`, and what it came to.
+//! Where the batch went, each of its entries is settled by Yard Server's answer: a version it
+//! stored or already held leaves the outbox; one it holds other contents for, or refused, is moved
+//! into `dead/` with the reason, as is every entry of a batch it refused whole with `400` or `413`
+//! and its own code; one it will take later stays. A version the answer gives no outcome this
+//! `loft` knows is settled by nothing, and fails the run.
+//!
+//! Any other answer settles nothing. A `413` to a batch of several versions says it is too large,
+//! whoever answered it. A `429` or `503` whose `Retry-After` reads as a time that can be dated asks
+//! the run to come back later. After every other answer, a `400` or `413` without Yard Server's
+//! own code among them, which comes from something on the way, such as a proxy, the batch did not
+//! go, nor did it where no answer came.
 
+use std::collections::BTreeMap;
 use std::slice;
 use std::time::Duration;
 
@@ -59,7 +62,41 @@ impl Failed {
     }
 }
 
-/// What became of one batch.
+/// What one request came to.
+pub(super) enum Sent {
+    /// The batch went: Yard Server answered it with a `200` that reads, or refused it for good
+    /// with its own code, and its entries are settled.
+    Went(Settled),
+    /// Yard Server refused the batch for now, and asked the run not to come back before this
+    /// time, in seconds since the Unix epoch.
+    ComeBack(u64),
+    /// The batch, of more than one version, was answered `413`.
+    TooLarge,
+    /// The batch did not go.
+    Stayed(Stayed),
+}
+
+/// Why a batch did not go.
+pub(super) struct Stayed {
+    /// What the error of a run it ends says.
+    pub why: String,
+    /// What its version is marked with, where it held one alone: the status of the answer with the
+    /// code it gave, or `no-answer`.
+    pub mark: String,
+}
+
+impl Stayed {
+    /// A batch answered `status` with `body`, which did not go for the reason `why`.
+    fn answered(status: u16, body: &[u8], why: String) -> Sent {
+        let mark = match code(body) {
+            Some(code) => format!("{status} {code}"),
+            None => status.to_string(),
+        };
+        Sent::Stayed(Self { why, mark })
+    }
+}
+
+/// What became of the entries of a batch that went.
 #[derive(Debug, Default)]
 pub(super) struct Settled {
     /// The versions Yard Server stored or already held.
@@ -68,16 +105,7 @@ pub(super) struct Settled {
     pub dead: usize,
     /// The keys of the entries whose versions Yard Server will take later, each with its code.
     pub later: Vec<(String, String)>,
-    /// The time Yard Server asked the run not to come back before with a `Retry-After`, in
-    /// seconds since the Unix epoch, where it refused the batch for now.
-    pub retry_after: Option<u64>,
-    /// When Yard Server last answered a version of the batch `later`, in seconds since the Unix
-    /// epoch.
-    pub later_at: Option<u64>,
-    /// Whether the batch went: Yard Server answered it with a `200` that reads, or refused it
-    /// for good with its own code.
-    pub went: bool,
-    /// Why the batch did not go, or an entry of it could not be settled.
+    /// Why an entry could not be settled.
     pub failed: Vec<Failed>,
 }
 
@@ -101,15 +129,12 @@ pub(super) struct Sender<'a> {
     /// The most it waits for each answer.
     pub wait: Duration,
     pub clock: &'a dyn Clock,
-    /// The time, as `clock` counts it, past which the halves of a batch split after a `413` are
-    /// no longer sent.
-    pub until: Duration,
 }
 
 impl Sender<'_> {
-    /// Sends `entries` as one batch and settles each entry by the answer; a `Retry-After` counts
+    /// Sends `entries` as one batch and settles each entry where it went; a `Retry-After` counts
     /// from the time the clock gives once it answered.
-    pub fn send(&self, entries: &[Entry]) -> Settled {
+    pub fn send(&self, entries: &[Entry]) -> Sent {
         let records: Vec<&str> = entries.iter().map(|entry| entry.record.as_str()).collect();
         let body = batch(&records);
         let url = format!("{}/{BATCHES}", self.outbox.endpoint());
@@ -120,109 +145,67 @@ impl Sender<'_> {
         ];
         match network::call("POST", &url, &headers, Some(body.as_bytes()), self.wait) {
             Ok(reply) => self.answered(entries, &reply),
-            Err(error) => failure(Failed::yard_server(format!(
-                "Yard Server did not answer: {error}"
-            ))),
+            Err(error) => Sent::Stayed(Stayed {
+                why: format!("Yard Server did not answer: {error}"),
+                mark: "no-answer".to_owned(),
+            }),
         }
     }
 
-    /// Sends the halves of a batch Yard Server answered `413`, the older first, each while time
-    /// is left.
-    fn split(&self, entries: &[Entry]) -> Settled {
-        let (older, newer) = entries.split_at(entries.len() / 2);
-        let mut settled = Settled::default();
-        for half in [older, newer] {
-            if !settled.failed.is_empty()
-                || settled.retry_after.is_some()
-                || self.clock.elapsed() >= self.until
-            {
-                break;
-            }
-            settled.add(self.send(half));
-        }
-        settled
-    }
-
-    /// Settles `entries` by `reply`, Yard Server's answer to their batch.
-    fn answered(&self, entries: &[Entry], reply: &network::Reply) -> Settled {
-        let (outbox, clock) = (self.outbox, self.clock);
-        match reply.status {
-            200 => {
-                let mut settled = settle(outbox, entries, &reply.body);
-                if !settled.later.is_empty() {
-                    settled.later_at = clock.now().ok();
-                }
-                settled
-            }
-            413 if entries.len() > 1 => self.split(entries),
-            400 | 413 => {
-                let expected = own_code(reply.status);
-                if code(&reply.body).as_deref() != Some(expected) {
-                    return failure(Failed::yard_server(format!(
-                        "the batch was answered {} by something that is not Yard Server: the answer \
-                     carries no code `{expected}`",
-                        reply.status
-                    )));
-                }
-                let reason = format!("{} {expected}", reply.status);
-                let mut settled = Settled {
-                    went: true,
-                    ..Settled::default()
-                };
-                for entry in entries {
-                    bury(outbox, entry, &reason, &mut settled);
-                }
-                settled
-            }
-            429 | 503 => match reply.retry_after.as_deref().and_then(|value| {
-                let now = clock.now().unwrap_or_default();
-                let seconds = crate::connect::remote::retry_after(value, now)?.min(MOST_PAUSE);
-                Some(now.saturating_add(seconds))
-                    .filter(|time| Time::from_unix_seconds(*time).is_ok())
-            }) {
-                Some(time) => Settled {
-                    retry_after: Some(time),
-                    ..Settled::default()
-                },
-                None => failure(Failed::yard_server(refusal(reply.status, &reply.body))),
+    /// What the batch of `entries` came to by `reply`, the answer to it.
+    fn answered(&self, entries: &[Entry], reply: &network::Reply) -> Sent {
+        let (status, body) = (reply.status, reply.body.as_slice());
+        match status {
+            200 => match batch_answer::read(body) {
+                Some(answer) => Sent::Went(settle(self.outbox, entries, &answer)),
+                None => Stayed::answered(
+                    status,
+                    body,
+                    "Yard Server answered the batch with 200, but its answer does not read"
+                        .to_owned(),
+                ),
             },
-            status => failure(Failed::yard_server(refusal(status, &reply.body))),
+            413 if entries.len() > 1 => Sent::TooLarge,
+            400 | 413 => self.refused_whole(entries, status, body),
+            429 | 503 => match reply.retry_after.as_deref().and_then(|v| self.time_of(v)) {
+                Some(time) => Sent::ComeBack(time),
+                None => Stayed::answered(status, body, refusal(status, body)),
+            },
+            _ => Stayed::answered(status, body, refusal(status, body)),
         }
     }
-}
 
-impl Settled {
-    /// Adds what became of a later batch of the same run, sent while no batch before it had
-    /// failed or been asked to come back later.
-    pub fn add(&mut self, other: Self) {
-        self.sent += other.sent;
-        self.dead += other.dead;
-        self.later.extend(other.later);
-        self.retry_after = other.retry_after;
-        self.later_at = other.later_at.or(self.later_at);
-        self.failed.extend(other.failed);
-        self.went |= other.went;
+    /// Moves `entries` into `dead/` where `body`, answered with `status`, is Yard Server's own
+    /// refusal of their batch for good.
+    fn refused_whole(&self, entries: &[Entry], status: u16, body: &[u8]) -> Sent {
+        let expected = own_code(status);
+        if code(body).as_deref() != Some(expected) {
+            let why = format!(
+                "the batch was answered {status} by something that is not Yard Server: the answer \
+                 carries no code `{expected}`"
+            );
+            return Stayed::answered(status, body, why);
+        }
+        let reason = format!("{status} {expected}");
+        let mut settled = Settled::default();
+        for entry in entries {
+            bury(self.outbox, entry, &reason, &mut settled);
+        }
+        Sent::Went(settled)
+    }
+
+    /// The time the `Retry-After` `value` names, at most [`MOST_PAUSE`] away, where it reads as one
+    /// that can be dated.
+    fn time_of(&self, value: &str) -> Option<u64> {
+        let now = self.clock.now().unwrap_or_default();
+        let seconds = crate::connect::remote::retry_after(value, now)?.min(MOST_PAUSE);
+        Some(now.saturating_add(seconds)).filter(|time| Time::from_unix_seconds(*time).is_ok())
     }
 }
 
-fn failure(failed: Failed) -> Settled {
-    Settled {
-        failed: vec![failed],
-        ..Settled::default()
-    }
-}
-
-/// Settles each of `entries` by the outcome the answer `body` gives its version.
-fn settle(outbox: &Outbox, entries: &[Entry], body: &[u8]) -> Settled {
-    let Some(answer) = batch_answer::read(body) else {
-        return failure(Failed::yard_server(
-            "Yard Server answered the batch with 200, but its answer does not read".to_owned(),
-        ));
-    };
-    let mut settled = Settled {
-        went: true,
-        ..Settled::default()
-    };
+/// Settles each of `entries` by the outcome `answer` gives its version.
+fn settle(outbox: &Outbox, entries: &[Entry], answer: &BTreeMap<String, Outcome>) -> Settled {
+    let mut settled = Settled::default();
     let mut unsettled = Vec::new();
     for entry in entries {
         match answer.get(&entry.key) {

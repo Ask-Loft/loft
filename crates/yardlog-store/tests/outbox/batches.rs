@@ -235,6 +235,30 @@ fn an_outbox_holds_one_entry_to_send_where_one_for_its_address_waits_past_those_
 }
 
 #[test]
+fn the_entry_some_places_before_the_newest_is_counted_on_from_the_newest_past_the_oldest() {
+    let scratch = Scratch::new();
+    for n in [1, 3, 5] {
+        put(&scratch, ENDPOINT, n, 10);
+    }
+    put(&scratch, "https://other.example", 6, 10);
+    scratch.put(&format!(".yard/outbox/{}", name(4)), "{not json");
+    scratch.put(&format!(".yard/outbox/{}", name(7)), &entry(ENDPOINT, 7, 2));
+    let before = scratch.snapshot();
+    let found = |places: usize, passed: &[u32]| {
+        let passed = passed.iter().map(|n| key(*n)).collect();
+        let entry = outbox(&scratch, ENDPOINT).before_newest(places, &passed);
+        entry.unwrap().map(|entry| entry.key)
+    };
+    for (places, n) in [(0, 5), (1, 3), (2, 1), (3, 5), (7, 3)] {
+        assert_eq!(found(places, &[]), Some(key(n)), "{places}");
+    }
+    assert_eq!(found(0, &[5]), Some(key(3)));
+    assert_eq!(found(2, &[5]), Some(key(3)));
+    assert_eq!(found(4, &[1, 3, 5]), None);
+    assert_eq!(scratch.snapshot(), before);
+}
+
+#[test]
 fn an_empty_or_missing_outbox_holds_no_entry_to_send() {
     let scratch = Scratch::new();
     let none = std::collections::BTreeSet::new();

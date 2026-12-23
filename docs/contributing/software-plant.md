@@ -39,12 +39,12 @@ page lists each simulator, what a test scripts with it and where its harness lie
 - **Yard Server**: `software_plant::YardServer` takes batches of versions at
   `POST <address>/batches` on a loopback port under one bearer token and answers each version
   with its outcome (`yardlog-answer/1`); it can also fail, ask to come back later, refuse or put
-  off the versions a test names, answer as a proxy would, limit a body's size, stay silent, refuse
-  the connection or hang up, and it records every request and record. A test turns connected mode
-  on with `LOFT_YARD_SERVER_ENDPOINT` and `LOFT_YARD_SERVER_TOKEN`; `tests/yard/connected/`
-  holds the harness, the scenarios a real server cannot be scripted with and the contract suite,
-  whose real half runs on demand against `LOFT_YARD_SERVER_CONTRACT_ADDRESS` and
-  `LOFT_YARD_SERVER_CONTRACT_TOKEN`.
+  off the versions a test names, let no batch through that holds a version a test names, answer as
+  a proxy would, limit a body's size, stay silent, refuse the connection or hang up, and it records
+  every request and record. A test turns connected mode on with `LOFT_YARD_SERVER_ENDPOINT` and
+  `LOFT_YARD_SERVER_TOKEN`; `tests/yard/connected/` holds the harness, the scenarios a real server
+  cannot be scripted with and the contract suite, whose real half runs on demand against
+  `LOFT_YARD_SERVER_CONTRACT_ADDRESS` and `LOFT_YARD_SERVER_CONTRACT_TOKEN`.
 - **the developer's toolchain**: `software_plant::ToolchainScenario` scripts the answer of each
   program the quality gate runs by the longest matching start of its arguments, records each
   call, and exits 2 on an unscripted one. The gate's tests run the unchanged gate in front of it.

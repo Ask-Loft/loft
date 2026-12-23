@@ -46,6 +46,13 @@ enum Behavior {
     ComeBack { status: u16, retry_after: String },
     /// Answers every batch it admits with this status and exactly this body, storing nothing.
     Answering { status: u16, body: String },
+    /// Answers a batch that holds one of the versions named by `keys` with this status and
+    /// exactly this body, or never where it names none, storing nothing of it, and takes every
+    /// other batch as [`Behavior::Accepting`] does.
+    Blocking {
+        keys: Vec<String>,
+        answer: Option<(u16, String)>,
+    },
     /// Accepts each connection and never answers.
     Silent,
 }
@@ -124,6 +131,18 @@ impl YardServer {
         Self::start(Batches::new(Behavior::Answering {
             status,
             body: body.to_owned(),
+        }))
+    }
+
+    /// A server that lets no batch through that holds a version whose key `keys` names, as
+    /// something on the way that refuses one version does: it answers such a batch with the
+    /// status and exactly the body of `answer`, or never where there is none, stores nothing of
+    /// it, and stores and answers every other batch as an accepting server does.
+    #[must_use]
+    pub fn blocking(keys: &[String], answer: Option<(u16, &str)>) -> Self {
+        Self::start(Batches::new(Behavior::Blocking {
+            keys: keys.to_vec(),
+            answer: answer.map(|(status, body)| (status, body.to_owned())),
         }))
     }
 
@@ -212,10 +231,14 @@ impl Responder for Batches {
             Ok(records) => records,
             Err(refusal) => return refusal.into(),
         };
-        if let Behavior::Answering { status, body } = &self.behavior {
-            let mut response = Response::json(*status, &Value::Null);
-            response.body = body.clone().into_bytes();
-            return response.into();
+        match &self.behavior {
+            Behavior::Answering { status, body } => return exactly(*status, body),
+            Behavior::Blocking { keys, answer } if holds_one(&records, keys) => {
+                return answer
+                    .as_ref()
+                    .map_or(Answer::Hold, |(status, body)| exactly(*status, body));
+            }
+            _ => {}
         }
         let outcomes: Vec<Value> = records
             .into_iter()
@@ -378,6 +401,21 @@ fn kind_of(record: &Value) -> Kind {
     } else {
         Kind::Taken
     }
+}
+
+/// Whether one of `records` is of a version whose key `keys` names.
+fn holds_one(records: &[Value], keys: &[String]) -> bool {
+    records
+        .iter()
+        .filter_map(version_key)
+        .any(|key| keys.iter().any(|named| named == key))
+}
+
+/// An answer of `status` with exactly `body`.
+fn exactly(status: u16, body: &str) -> Answer {
+    let mut response = Response::json(status, &Value::Null);
+    response.body = body.as_bytes().to_vec();
+    response.into()
 }
 
 /// The key of a record's version.

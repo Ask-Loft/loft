@@ -1,3 +1,5 @@
+mod time;
+
 use std::cell::Cell;
 use std::collections::BTreeSet;
 use std::fs;
@@ -83,6 +85,7 @@ fn a_run_that_has_sent_for_5_minutes_ends_after_the_batch_on_its_way_and_counts_
         WAIT,
         &clock,
         BTreeSet::new(),
+        0,
     );
     assert_eq!(server.requests().len(), 2);
     assert_eq!(flushed.outcome, "sent");
@@ -103,6 +106,7 @@ fn a_run_with_time_to_spare_sends_every_batch() {
         WAIT,
         &clock,
         BTreeSet::new(),
+        0,
     );
     assert_eq!(server.requests().len(), 3);
     assert_eq!((flushed.sent, flushed.remaining()), (40, 0));
@@ -148,7 +152,7 @@ fn a_run_asked_to_come_back_later_ends_paused_even_where_earlier_batches_went() 
         step: Duration::from_secs(1),
         passed: Cell::new(Duration::ZERO),
     };
-    let flushed = drain(&outbox, "token", WAIT, &clock, BTreeSet::new());
+    let flushed = drain(&outbox, "token", WAIT, &clock, BTreeSet::new(), 0);
     assert_eq!(flushed.outcome, "paused");
     assert_eq!(flushed.sent, 16);
     assert_eq!(flushed.retry_after, Some(60));
@@ -194,7 +198,7 @@ fn a_retry_after_in_seconds_counts_from_the_answer() {
     let time = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(1000));
     let server = software_plant::http::Server::start(SlowToComeBack(time.clone()));
     let (outbox, _fresh) = filled(&server.url(), 1);
-    let flushed = drain(&outbox, "token", WAIT, &Shared(time), BTreeSet::new());
+    let flushed = drain(&outbox, "token", WAIT, &Shared(time), BTreeSet::new(), 0);
     assert_eq!(flushed.retry_after, Some(1014));
 }
 
@@ -410,6 +414,7 @@ fn a_batch_split_after_a_413_sends_no_half_once_the_run_s_5_minutes_have_passed(
         WAIT,
         &clock,
         BTreeSet::new(),
+        0,
     );
     assert_eq!(server.requests().len(), 1);
     assert_eq!((flushed.outcome, flushed.remaining()), ("sent", 4));

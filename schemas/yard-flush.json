@@ -30,7 +30,7 @@
             "busy",
             "paused"
           ],
-          "description": "off: connected mode is off; empty: the outbox holds no entry for the address; sent: every batch the run took went; failed: a batch did not go, or an entry could not be settled, and errors says why; busy: another flush holds ~/.yard/flush.lock, and no request was made; paused: Yard Server asked to come back later, or the flush keeps away after runs that made a request and failed, and that time has not come."
+          "description": "off: connected mode is off; empty: the outbox holds no entry for the address that the run may send now; sent: the run got past every batch it took, though a version that did not go alone may be marked later; failed: neither a batch nor its probe, another entry sent alone, went, or an entry could not be settled, and errors says why; busy: another flush holds ~/.yard/flush.lock, and no request was made; paused: Yard Server asked to come back later, or the flush keeps away after runs that made a request and failed, and that time has not come."
         },
         "sent": {
           "type": "integer",
@@ -45,7 +45,7 @@
         "later": {
           "type": "integer",
           "minimum": 0,
-          "description": "The entries for the address whose versions Yard Server will take later; they stay in the outbox."
+          "description": "The entries for the address whose versions are marked later, as ones Yard Server will take later or ones that did not go alone; they stay in the outbox."
         },
         "skipped": {
           "type": "integer",

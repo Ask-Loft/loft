@@ -1,7 +1,10 @@
 //! The scenarios a test scripts the Yard Server simulator with, beyond Yard Server's contract:
 //! asking to come back later, refusing or putting off named versions, answering with a status
-//! and a body the test names, and refusing bodies over a size it names. A real Yard Server cannot be scripted, so these run against the
+//! and a body the test names, letting no batch through that holds a named version, and refusing
+//! bodies over a size it names. A real Yard Server cannot be scripted, so these run against the
 //! simulator alone; the contract suite holds what both must answer alike.
+
+use std::time::Duration;
 
 use serde_json::{Value, json};
 use software_plant::YardServer;
@@ -101,6 +104,43 @@ fn a_simulator_answering_with_a_named_status_and_body_answers_as_a_proxy_would()
     assert_eq!(answer.status(), 400);
     assert_eq!(answer.into_body().read_to_string().unwrap(), html);
     assert_eq!(server.records(), Vec::<Value>::new());
+}
+
+#[test]
+fn a_simulator_blocking_a_named_version_stores_nothing_of_its_batch_and_takes_the_others() {
+    let batch = fresh(3);
+    let blocked = [keys(&batch)[1].clone()];
+    let body = r#"{"title":"Forbidden","code":"forbidden"}"#;
+    let server = YardServer::blocking(&blocked, Some((403, body)));
+    let target = Target::simulated(&server);
+    let answer = target.post(&batch);
+    assert_eq!(answer.status, 403);
+    assert_eq!(answer.body, serde_json::from_str::<Value>(body).unwrap());
+    assert_eq!(server.records(), Vec::<Value>::new());
+    let other = fresh(2);
+    assert_eq!(outcomes(&target.post(&other)), ["stored", "stored"]);
+    assert_eq!(
+        server.records(),
+        other["records"].as_array().unwrap().clone()
+    );
+}
+
+#[test]
+fn a_simulator_blocking_a_named_version_with_silence_never_answers_its_batch() {
+    let batch = fresh(1);
+    let server = YardServer::blocking(&keys(&batch), None);
+    let silence = agent()
+        .post(Target::simulated(&server).batches())
+        .config()
+        .timeout_global(Some(Duration::from_millis(300)))
+        .build()
+        .header("Authorization", format!("Bearer {TOKEN}"))
+        .header("Content-Type", "application/json")
+        .send(batch.to_string());
+    assert!(silence.is_err());
+    assert_eq!(server.records(), Vec::<Value>::new());
+    let answer = Target::simulated(&server).post(&fresh(1));
+    assert_eq!(outcomes(&answer), ["stored"]);
 }
 
 #[test]

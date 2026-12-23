@@ -181,19 +181,58 @@ impl Outbox {
     /// The outbox cannot be listed.
     pub fn holds_one_after(&self, passed: &BTreeSet<String>) -> Result<bool, YardStoreError> {
         for (name, _) in listed(&self.dir)? {
-            if passed.contains(key_of(&name)) {
-                continue;
-            }
-            let Ok(Some(text)) = read_if_present(&self.dir.join(&name)) else {
-                continue;
-            };
-            if let Read::Entry { endpoint, .. } = read(&name, &text)
-                && endpoint == self.endpoint
-            {
+            if !passed.contains(key_of(&name)) && self.entry(&name).is_some() {
                 return Ok(true);
             }
         }
         Ok(false)
+    }
+
+    /// The entry `places` before the newest for this outbox's address, counted on from the newest
+    /// again once the oldest is reached, other than those whose keys `passed` holds: none where no
+    /// other waits. It reads the files from the newest back, only until it has found the entry,
+    /// and moves nothing.
+    ///
+    /// # Errors
+    ///
+    /// The outbox cannot be listed.
+    pub fn before_newest(
+        &self,
+        places: usize,
+        passed: &BTreeSet<String>,
+    ) -> Result<Option<Entry>, YardStoreError> {
+        let mut names = Vec::new();
+        for (name, _) in listed(&self.dir)?.into_iter().rev() {
+            if passed.contains(key_of(&name)) {
+                continue;
+            }
+            let Some(entry) = self.entry(&name) else {
+                continue;
+            };
+            if names.len() == places {
+                return Ok(Some(entry));
+            }
+            names.push(name);
+        }
+        Ok(places
+            .checked_rem(names.len())
+            .and_then(|place| self.entry(&names[place])))
+    }
+
+    /// The entry for this outbox's address that the file `name` holds, where it holds one.
+    fn entry(&self, name: &str) -> Option<Entry> {
+        let text = read_if_present(&self.dir.join(name)).ok()??;
+        match read(name, &text) {
+            Read::Entry {
+                endpoint,
+                key,
+                record,
+            } if endpoint == self.endpoint => Some(Entry {
+                key,
+                record: record.to_owned(),
+            }),
+            Read::Entry { .. } | Read::Newer | Read::Foreign => None,
+        }
     }
 
     /// The path of `entry`'s file.

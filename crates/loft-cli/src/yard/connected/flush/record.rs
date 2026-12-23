@@ -1,9 +1,10 @@
 //! `~/.yard/flush.json`: for each address of Yard Server, the last run of the flush that sent to
-//! it: when it ended and how, why a batch did not go, the time Yard Server asked it not to come
-//! back before, the runs in a row that made a request and failed, and the versions Yard Server
-//! will take later, each with its code, with the time before which they are not sent again. Only a run
-//! that holds `~/.yard/flush.lock` writes it, through a temporary file renamed into place; a file
-//! that does not read holds no record. It holds no token.
+//! it: when it ended and how, why it failed where it did, the time before which no run makes a
+//! request, the runs in a row that made a request and failed, and the versions marked `later`,
+//! each with the code it was put off for, with the time before which they are not sent again. A
+//! version is marked so where Yard Server will take it later, or where it did not go alone while
+//! another did. Only a run that holds `~/.yard/flush.lock` writes the file, through a temporary
+//! one renamed into place; a file that does not read holds no record. It holds no token.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -24,16 +25,16 @@ pub struct Record {
     pub why: Option<String>,
     /// The time Yard Server asked the flush not to come back before, in seconds.
     pub not_before: Option<u64>,
-    /// The versions Yard Server will take later, by key, each with its code.
+    /// The versions marked `later`, by key, each with the code it was put off for.
     pub later: BTreeMap<String, String>,
     /// The runs in a row that made a request and failed.
     pub failures: u32,
-    /// The time before which the versions Yard Server will take later are not sent again: an
-    /// hour after it last answered one of them `later`, in seconds.
+    /// The time before which the versions marked `later` are not sent again: an hour after a run
+    /// last marked one, in seconds.
     pub later_not_before: Option<u64>,
 }
 
-/// How long the versions Yard Server put off are not sent again, in seconds.
+/// How long the versions marked `later` are not sent again, in seconds.
 const LATER: u64 = 60 * 60;
 
 impl Record {
@@ -44,13 +45,13 @@ impl Record {
         self.not_before.filter(|time| now < *time)
     }
 
-    /// The keys of the versions Yard Server will take later.
+    /// The keys of the versions marked `later`.
     #[must_use]
     pub fn later_keys(self) -> BTreeSet<String> {
         self.later.into_keys().collect()
     }
 
-    /// The keys of the versions Yard Server will take later that are not sent again by `now`.
+    /// The keys of the versions marked `later` that are not sent again by `now`.
     #[must_use]
     pub fn deferred(&self, now: u64) -> BTreeSet<String> {
         if self.later_not_before.is_some_and(|time| now < time) {
@@ -67,9 +68,9 @@ pub struct Run<'a> {
     pub outcome: &'static str,
     pub why: Option<String>,
     pub not_before: Option<u64>,
-    /// The versions Yard Server answered `later` in the run, by key, with their codes.
+    /// The versions the run marked `later`, by key, with their codes.
     pub later: &'a BTreeMap<String, String>,
-    /// When Yard Server last answered a version `later` in the run.
+    /// When the run last marked a version `later`.
     pub later_at: Option<u64>,
     /// The runs in a row that made a request and failed, this one included.
     pub failures: u32,
@@ -93,9 +94,8 @@ pub fn read_all(home: &Home) -> BTreeMap<String, Record> {
 
 /// Replaces `endpoint`'s record with `run`'s, keeping from the record it replaces a time to come
 /// back after that has not passed, and the `later` key of each entry `waiting`, the keys of the
-/// entries for the address, still holds, unless Yard Server answered it in the run: the record
-/// written. An entry Yard Server stored, held or refused is no longer waiting, and one it put off
-/// again takes the code of its new answer.
+/// entries for the address, still holds: the record written. An entry Yard Server stored, held or
+/// refused is no longer waiting, and one the run marked again takes its new code.
 ///
 /// # Errors
 ///

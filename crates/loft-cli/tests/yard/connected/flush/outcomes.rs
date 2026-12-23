@@ -18,7 +18,7 @@ use crate::yard::connected::mode::{
 };
 
 /// The files of `dead/`, each with the reason kept beside it.
-fn dead(yard: &Yard) -> Vec<(String, String)> {
+pub fn dead(yard: &Yard) -> Vec<(String, String)> {
     let dir = outbox(yard).join("dead");
     let Ok(listing) = fs::read_dir(&dir) else {
         return Vec::new();
@@ -37,7 +37,7 @@ fn dead(yard: &Yard) -> Vec<(String, String)> {
 
 /// Writes the stage offline and `count` notes for `server`'s address: the keys of the notes'
 /// entries.
-fn waiting(yard: &Yard, endpoint: &str, count: usize) -> Vec<String> {
+pub fn waiting(yard: &Yard, endpoint: &str, count: usize) -> Vec<String> {
     write(yard, STAGE_BATCH, &[]);
     write(yard, &notes(count), &connected(endpoint));
     keys(yard)
@@ -295,7 +295,8 @@ fn a_413_without_its_code_splits_a_batch_of_several_versions_as_well() {
     let server = YardServer::answering_with(413, "Request Entity Too Large");
     let put = waiting(&yard, &server.url(), 2);
     let (_, flushed) = flush(&yard, &connected(&server.url()));
-    assert_eq!(batch_sizes(&server), [2, 1]);
+    // The older half does not go either, and nor does the probe that follows it.
+    assert_eq!(batch_sizes(&server), [2, 1, 1]);
     assert_eq!(flushed["outcome"], "failed");
     assert_eq!(keys(&yard), put);
 }

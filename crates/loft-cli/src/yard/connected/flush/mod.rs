@@ -101,8 +101,8 @@ pub fn outbox() -> Option<Outbox> {
 
 /// Whether a flush has work it may do at `now`, in seconds since the Unix epoch: connected mode
 /// is on, no time before which no run makes a request has not come, and the outbox holds an entry
-/// for its address that the last run did not record as one Yard Server will take later. It reads
-/// the outbox only until it finds one, and passes over those put off by their names alone.
+/// for its address that `~/.yard/flush.json` does not mark `later`. It reads the outbox only until
+/// it finds one, and passes over those marked by their names alone.
 pub(in crate::yard) fn due(mode: &Mode, now: u64) -> bool {
     let Mode::On(connection) = mode else {
         return false;
@@ -221,8 +221,14 @@ fn locked(connection: &Connection) -> Flushed {
     let (mut flushed, sent) = match started {
         Ok(wait) => {
             let deferred = recorded.deferred(now);
-            let flushed =
-                sending::drain(&connection.outbox, &connection.token, wait, clock, deferred);
+            let flushed = sending::drain(
+                &connection.outbox,
+                &connection.token,
+                wait,
+                clock,
+                deferred,
+                recorded.failures,
+            );
             (flushed, true)
         }
         Err(why) => {
@@ -277,7 +283,7 @@ fn left(flushed: Flushed, outbox: &Outbox) -> Flushed {
 }
 
 /// `flushed`, of a run that sent nothing, with what is left in `outbox` and the keys `last`, the
-/// record of the address's last run, holds as later.
+/// record of the address's last run, marks `later`.
 fn aside(flushed: Flushed, outbox: &Outbox, last: Option<Record>) -> Flushed {
     let held = last.map(Record::later_keys).unwrap_or_default();
     left(Flushed { held, ..flushed }, outbox)
