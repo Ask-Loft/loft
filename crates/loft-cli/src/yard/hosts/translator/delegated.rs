@@ -11,6 +11,7 @@ use super::observation::{Actor, Moment, Observation, Scene};
 use crate::yard::caller::delegates::{self, Takes};
 use crate::yard::now;
 use crate::yard::session::uses_loft::{self, Acts};
+use crate::yard::working_tree;
 
 impl Scene {
     /// What Yard Client does for the actor once its `prompt`, which starts a turn, is heard, and
@@ -24,12 +25,13 @@ impl Scene {
         };
         // A link that cannot be kept leaves the session as it was.
         let linked = Home::from_env().zip(now().ok()).is_some_and(|(home, at)| {
-            let dir = self.real_dir();
+            let near = |from: &Path| !working_tree::are_apart(Path::new(self.dir()), from);
             let takes = match &acts {
                 Acts::On(_) => Takes::Any,
                 Acts::Waits(_) => Takes::Launch,
-                // Only its launcher's work, followed from there, can have such a session served.
-                Acts::Off => Takes::LaunchIn(&dir),
+                // Only its launcher's work can have such a session served, and it is followed in
+                // the worktree of the launch alone.
+                Acts::Off => Takes::LaunchFrom(&near),
             };
             let linked = delegates::link(&home, &self.main(), (prompt, at), (takes, prompted));
             matches!(linked, Ok(true))
@@ -50,8 +52,8 @@ impl Scene {
 }
 
 /// Keeps the launch the call that `observation` starts makes, where nothing `refused` it, or
-/// forgets the one whose call it tells failed. The launcher is the `agent` that acts, or where the host
-/// leaves that open, the one its own words name.
+/// forgets the one whose call it tells failed. The launcher is the `agent` that acts, or where the
+/// host leaves that open, the one its own words name.
 pub(super) fn follow(observation: &Observation, agent: Option<&Agent>, refused: bool) {
     let Some(home) = Home::from_env() else {
         return;

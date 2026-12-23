@@ -226,6 +226,14 @@ fn a_damaged_record_of_a_worktree_a_session_wrote_in_leads_no_agent_there() {
     let read = || yard.read("s1", &[])["tree"].clone();
     assert_eq!(read(), top(&there).as_str());
     let kept = yard.scratch.home().join(".yard/session-trees.json");
-    std::fs::write(kept, json!({"s1": {top(&there): 5}}).to_string()).unwrap();
-    assert_eq!(read(), dir(&yard).as_str());
+    for damaged in [
+        json!(5),
+        json!({}),
+        json!({"main": null}),
+        json!({"main": 5}),
+    ] {
+        let record = json!({"s1": {top(&there): damaged}}).to_string();
+        std::fs::write(&kept, &record).unwrap();
+        assert_eq!(read(), dir(&yard).as_str(), "{record}");
+    }
 }

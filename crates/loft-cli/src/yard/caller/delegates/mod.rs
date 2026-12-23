@@ -6,6 +6,7 @@
 
 mod prompt;
 
+use std::path::Path;
 use std::time::Duration;
 
 use loft_ports::clock::Clock as _;
@@ -56,11 +57,11 @@ impl Launch {
         Self::of(input)
     }
 
-    /// The launch, where its host may have cut text short and then ends it with `mark`: none where
+    /// The launch, where its host may have cut text short, as `is_whole` says of each: none where
     /// the task is cut, since no child's prompt holds it so, and without a role that is.
-    pub fn uncut(mut self, mark: &str) -> Option<Self> {
-        self.role = self.role.filter(|role| !role.ends_with(mark));
-        (!self.task.ends_with(mark)).then_some(self)
+    pub fn uncut(mut self, is_whole: impl Fn(&str) -> bool) -> Option<Self> {
+        self.role = self.role.filter(|role| is_whole(role));
+        is_whole(&self.task).then_some(self)
     }
 
     fn of(input: &Value) -> Option<Self> {
@@ -135,14 +136,14 @@ pub fn forget(home: &Home, launcher: &Agent, (name, call): (&str, &str)) -> Resu
 }
 
 /// What a session's first prompt may link its main agent to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy)]
 pub enum Takes<'a> {
     /// The launcher of a launch, or one that is not known.
     Any,
     /// The launcher of a launch alone.
     Launch,
-    /// The launcher of a launch made in this real directory alone.
-    LaunchIn(&'a str),
+    /// The launcher of a launch alone, made in a real directory it says yes to.
+    LaunchFrom(&'a dyn Fn(&Path) -> bool),
 }
 
 /// Links `agent`, the main agent of a session whose `prompt` starts at `at`, to the launcher of the
@@ -163,11 +164,16 @@ pub fn link(
     if prompted() || !is_first(home, agent)? {
         return Ok(false);
     }
+    let is_near = |held: &Value| match takes {
+        Takes::LaunchFrom(near) => held["dir"].as_str().is_some_and(|dir| near(Path::new(dir))),
+        Takes::Any | Takes::Launch => true,
+    };
+    let takes_any = matches!(takes, Takes::Any);
     let launched = |file: &mut File| {
         let mut launches = file.launches().iter();
         launches.position(|held| {
             home_json::is_within(&held["at"], WAITS, at)
-                && !matches!(takes, Takes::LaunchIn(dir) if held["dir"] != dir)
+                && is_near(held)
                 && Delegate::read(held).is_some()
                 && holds(&prompt, held)
         })
@@ -178,7 +184,7 @@ pub fn link(
     if kept.links().contains_key(&session) {
         return Ok(true);
     }
-    if takes != Takes::Any && launched(&mut kept).is_none() {
+    if !takes_any && launched(&mut kept).is_none() {
         return Ok(false);
     }
     let mut linked = false;
@@ -196,7 +202,7 @@ pub fn link(
                 }
                 launch
             }
-            None => match prompt.unknown().filter(|_| takes == Takes::Any) {
+            None => match prompt.unknown().filter(|_| takes_any) {
                 Some(unknown) => unknown.json(),
                 None => return false,
             },

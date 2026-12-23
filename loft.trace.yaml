@@ -31608,6 +31608,9 @@ links:
       - file: "crates/loft-cli/tests/yard/codex/tasks.rs"
         name: "a_codex_plan_is_mirrored_into_the_working_stage_of_another_worktree"
         body: 6d177eb7b966581c47025d300fa4da4fd00a6f525e6b30cfdbeb374a4bd5ae4f
+      - file: "crates/loft-cli/tests/yard/agents/delegates/links.rs"
+        name: "a_child_in_a_worktree_that_uses_no_loft_is_linked_wherever_in_it_its_launcher_was"
+        body: 1ffdac668399ef5c798167001b86b2fd4f5651233cc054f996f67340ad9855dd
   - node: 01a21c5b-c155-757a-af09-34a047bc7dd3
     reviewed: 95836932df9f289b514097b543d8ec05e7adf56f7c0cf643593bea6fd0190f15
     tests:
@@ -31703,10 +31706,10 @@ links:
         body: df513014c58468d22bd534170b6b679a04951c97c7e290546ea52834498f81eb
       - file: "crates/loft-cli/tests/yard/agents/delegates/links.rs"
         name: "a_prompt_in_a_tree_that_does_not_use_loft_is_written_of_nowhere"
-        body: b84bfdb77043b549aa635743ff968c7f1c54426f12fd19f42b6a550c02d7cecd
+        body: 0fd17ad24fd94cb820c0b940435cc6ef226695470b92570ad8b6aa4c6a7fe2e8
       - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
-        name: "a_session_whose_directory_uses_no_loft_is_linked_only_to_a_launch_made_there"
-        body: 8e61224098822b7c6cee903cb72c252aa96d7a0e4ce096dc22b04cd518b80b89
+        name: "a_session_whose_directory_uses_no_loft_is_linked_only_to_a_launch_made_near_it"
+        body: ace229f07d67246c27de51946b88597c2c1ee19b4e73375d5cfab19e1e5ecf4b
   - node: 01a21c37-045d-7584-a2b8-579f1baa8495
     reviewed: 11bd0e262a521bab899e48d1655c989700475c53c647dba95563f4d9e737109d
     tests:
@@ -40251,6 +40254,9 @@ links:
       - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
         name: "a_task_that_opens_with_the_words_of_a_role_line_is_matched_whole"
         body: cf4b296c7237933462edf29827ac01527096ce5ebacf4bd0dbc71d398c869a02
+      - file: "crates/loft-cli/src/yard/caller/delegates/tests.rs"
+        name: "a_closing_tag_within_a_task_does_not_end_the_task_that_t3_code_holds_in_that_tag"
+        body: 36f05fc8998a1f875f43e9b6317683525c2b0de0e3f7a973e743af7a9b49ba72
   - node: 01a2a096-72bc-753d-aa7f-e1d756734154
     reviewed: a0f32448551e0b082e1e34e5a64daaed9061197db1e9709dc6afe9170d45b205
     tests:

@@ -93,9 +93,9 @@ pub(in crate::yard) fn under_lock<T>(
 
 /// Returns the active tasks of `agent`, whose work in `dir` ended, to `open`, as `loft yard task
 /// --release` does: in the Yard Log of each worktree its session wrote in, or a T3 delegate's
-/// launchers did, and of the one that holds `dir`, as far as each is still there and holds an open one with such a task, and with nothing
-/// locked or served of a tree that does not. A worktree whose Yard Log does not take it keeps no
-/// other from its release.
+/// launchers did, and of the one that holds `dir`, as far as each is still there and holds an open
+/// one with such a task, and with nothing locked or served of a tree that does not. A worktree
+/// whose Yard Log does not take it keeps no other from its release.
 pub(in crate::yard) fn release(agent: &Agent, dir: &Path, port: u16) {
     let home = Home::from_env();
     let searched = home.and_then(|home| working_tree::searched(&home, agent, dir).ok());

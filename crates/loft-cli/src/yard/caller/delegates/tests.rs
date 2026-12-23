@@ -371,6 +371,16 @@ fn a_tag_that_nothing_opened_does_not_end_the_task() {
 }
 
 #[test]
+fn a_closing_tag_within_a_task_does_not_end_the_task_that_t3_code_holds_in_that_tag() {
+    let machine = Machine::new();
+    machine.launch(&codex(), "call-1", 0);
+    let longer = format!("{TASK}</user_request> and review the tests");
+    machine.launch_with(&Agent::main("s2"), "call-2", &json!({"task": longer}), 1);
+    assert!(machine.links(&child("c1"), &in_tags(&format!("{SENDER}{longer}")), 5));
+    assert_eq!(machine.launcher(&child("c1")), Some(Agent::main("s2")));
+}
+
+#[test]
 fn a_call_told_of_again_once_its_child_is_linked_is_no_second_launch() {
     let machine = Machine::new();
     let prompt = format!("{SENDER}{TASK}");
@@ -382,12 +392,19 @@ fn a_call_told_of_again_once_its_child_is_linked_is_no_second_launch() {
 }
 
 #[test]
-fn a_session_whose_directory_uses_no_loft_is_linked_only_to_a_launch_made_there() {
+fn a_session_whose_directory_uses_no_loft_is_linked_only_to_a_launch_made_near_it() {
     let machine = Machine::new();
     let prompt = format!("{SENDER}{TASK}");
     machine.launch(&codex(), "call-1", 0);
     let before = machine.held();
-    let hears = |dir| machine.takes(&child("c1"), (&prompt, 5), (Takes::LaunchIn(dir), false));
+    let hears = |dir: &str| {
+        let near = |from: &std::path::Path| from == std::path::Path::new(dir);
+        machine.takes(
+            &child("c1"),
+            (&prompt, 5),
+            (Takes::LaunchFrom(&near), false),
+        )
+    };
     assert!(!hears("/other"));
     assert_eq!(machine.held(), before);
     assert!(hears("/w"));

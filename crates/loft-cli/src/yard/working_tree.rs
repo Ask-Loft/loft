@@ -133,6 +133,7 @@ pub fn wrote_around(agent: &Agent, dir: &Path) -> bool {
 
 /// The worktree `tree`'s open Yard Log, as `writers` record the writes there.
 fn open(tree: &Path, writers: &Value, identity: &Identity) -> Option<Written> {
+    let last = last_of(writers)?;
     if !tree.is_dir() {
         return None;
     }
@@ -151,23 +152,21 @@ fn open(tree: &Path, writers: &Value, identity: &Identity) -> Option<Written> {
     if log.is_closed() {
         return None;
     }
-    writers.as_object()?;
     Some(Written {
         tree: top,
         log: *log,
         last: Last {
             agent: writers[identity.within()]["order"].as_u64(),
-            session: last_of(writers),
+            session: last,
         },
     })
 }
 
-/// The latest place in the order of writes of those `writers` made in one worktree, 0 for none.
-fn last_of(writers: &Value) -> u64 {
+/// The latest place in the order of writes of those `writers` made in one worktree; none
+/// where they made none, as a damaged record says.
+fn last_of(writers: &Value) -> Option<u64> {
     let each = writers.as_object().into_iter().flat_map(Map::values);
-    each.filter_map(|write| write["order"].as_u64())
-        .max()
-        .unwrap_or(0)
+    each.filter_map(|write| write["order"].as_u64()).max()
 }
 
 /// The worktree among `candidates` that the agent wrote in last, or, where it wrote in none of
@@ -207,7 +206,7 @@ fn in_own_worktree(home: &Home, agent: &Agent, dir: &Path) -> Result<bool, Failu
 }
 
 /// Whether two directories lie in two worktrees; not where either lies in none that can be told.
-fn are_apart(one: &Path, other: &Path) -> bool {
+pub fn are_apart(one: &Path, other: &Path) -> bool {
     let top = |dir: &Path| {
         let dir = dir.canonicalize().unwrap_or_else(|_| dir.to_owned());
         YardGit::default().locate(&dir).ok().map(|(top, ..)| top)
@@ -237,7 +236,7 @@ fn reach(home: &Home, agent: &Agent, dir: &Path) -> Result<(Vec<Written>, usize)
         for (tree, writers) in writers_of(&all, &identity) {
             // Read once, though several of the sessions wrote there.
             if let Some(held) = trees.iter_mut().find(|held| held.tree == Path::new(tree)) {
-                held.last.session = held.last.session.max(last_of(writers));
+                held.last.session = held.last.session.max(last_of(writers).unwrap_or(0));
             } else if let Some(mut each) = open(Path::new(tree), writers, &identity) {
                 // What the launcher itself wrote there is no write of the agent's.
                 each.last.agent = None;

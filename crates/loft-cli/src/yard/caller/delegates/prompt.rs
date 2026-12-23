@@ -21,8 +21,6 @@ const TAGS: [&str; 2] = ["user_request", "user_query"];
 /// A prompt, as far as it tells who sent it and with what task.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Prompt<'a> {
-    /// The tag whose text T3 Code sent, where the prompt holds it in one.
-    tag: Option<&'static str>,
     /// Whether the sender line stands first.
     sent: bool,
     role: Option<&'a str>,
@@ -35,10 +33,9 @@ impl<'a> Prompt<'a> {
     /// What `text` tells: none where no agent can have sent it, since it has no sender line and
     /// does not open with a command.
     pub fn read(text: &'a str) -> Option<Self> {
-        let (tag, text) = within(text);
+        let text = within(text);
         let Some(rest) = after_sender(text) else {
             return opens_with_command(text).then(|| Self {
-                tag,
                 sent: false,
                 role: None,
                 texts: vec![text],
@@ -46,7 +43,6 @@ impl<'a> Prompt<'a> {
         };
         let (role, task) = after_role(rest).unzip();
         Some(Self {
-            tag,
             sent: true,
             role,
             texts: std::iter::once(rest).chain(task).collect(),
@@ -63,30 +59,28 @@ impl<'a> Prompt<'a> {
         })
     }
 
-    /// The texts of `length` bytes that may be the prompt's whole task: with nothing after them but
-    /// the end of the tag that holds it.
+    /// The texts of `length` bytes that may be the prompt's whole task, with nothing after them.
     pub fn tasks(&self, length: usize) -> impl Iterator<Item = &'a str> {
         self.texts.iter().filter_map(move |text| {
             let (task, rest) = text.split_at_checked(length)?;
-            let rest = rest.trim_start();
-            let ends = self.tag.map(|tag| format!("</{tag}>"));
-            let ended = ends.is_some_and(|ends| rest.starts_with(&ends));
-            (rest.is_empty() || ended).then_some(task)
+            rest.trim_start().is_empty().then_some(task)
         })
     }
 }
 
-/// The innermost tag around `text` and what it holds, or `text` itself where none opens it.
-fn within(text: &str) -> (Option<&'static str>, &str) {
+/// What the innermost tag around `text` holds, or `text` itself where none opens it. The tag ends
+/// where it is last closed, since a task may name it too.
+fn within(text: &str) -> &str {
     let text = text.trim_start();
     if !text.starts_with('<') {
-        return (None, text);
+        return text;
     }
-    let held = TAGS.into_iter().find_map(|tag| {
+    let held = TAGS.iter().find_map(|tag| {
         let (_, held) = text.split_once(&format!("<{tag}>"))?;
-        Some((Some(tag), held.trim_start()))
+        let closed = held.rsplit_once(&format!("</{tag}>"));
+        Some(closed.map_or(held, |(held, _)| held))
     });
-    held.unwrap_or((None, text))
+    held.unwrap_or(text).trim_start()
 }
 
 /// What follows the sender line that opens `text`.

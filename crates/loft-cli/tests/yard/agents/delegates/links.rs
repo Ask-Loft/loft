@@ -1,8 +1,10 @@
 //! The session of a T3 delegate, linked by its first prompt to the agent that launched it.
 
-use serde_json::json;
+use serde_json::{Value, json};
 
 use super::{HOSTS, Host, TASK, delegates, launches, link, linked, sent};
+use crate::common::Scratch;
+use crate::common::snapshot::snapshot;
 use crate::common::yard::claude::context;
 use crate::common::yard::events::{dir, open, post};
 use crate::common::yard::{ASK, Yard, document};
@@ -173,10 +175,11 @@ fn a_codex_child_that_waited_is_given_the_briefing_though_its_watch_hears_the_pr
 
 #[test]
 fn a_prompt_in_a_tree_that_does_not_use_loft_is_written_of_nowhere() {
-    let elsewhere = crate::common::Scratch::empty();
+    let elsewhere = Scratch::empty();
     for host in [Host::Claude, Host::Codex] {
         let yard = launched(Host::Codex);
-        let before = delegates(&yard);
+        let home = yard.scratch.home().join(".yard");
+        let before = snapshot(&home);
         for mut hook in [
             host.starts(&yard, "child"),
             host.prompts(&yard, "child", "t1", &sent(TASK)),
@@ -184,6 +187,33 @@ fn a_prompt_in_a_tree_that_does_not_use_loft_is_written_of_nowhere() {
             hook["cwd"] = json!(elsewhere.0.canonicalize().unwrap());
             host.hears(&yard, &hook);
         }
-        assert_eq!(delegates(&yard), before, "{host:?}");
+        assert!(snapshot(&home) == before, "{host:?}: a file changed");
     }
+}
+
+#[test]
+fn a_child_in_a_worktree_that_uses_no_loft_is_linked_wherever_in_it_its_launcher_was() {
+    let mut yard = Yard::new();
+    let there = Scratch::empty();
+    let own = there.0.canonicalize().unwrap();
+    for name in ["src", "docs"] {
+        std::fs::create_dir(own.join(name)).unwrap();
+    }
+    yard.write("s1", ASK, &[]);
+    stopped(&yard);
+    let hears = |yard: &Yard, mut hook: Value, name: &str| {
+        hook["cwd"] = json!(own.join(name));
+        Host::Claude.hears(yard, &hook);
+    };
+    // Served there by its working stage, which lies in the tree that uses Loft.
+    let launch = Host::Claude.launches(&yard, "s1", "call-1", TASK);
+    hears(&yard, launch, "src");
+    let prompt = Host::Claude.prompts(&yard, "child", "t1", &sent(TASK));
+    // Each of the two directories is the top of a worktree of its own, then both lie in one.
+    hears(&yard, prompt.clone(), "docs");
+    assert_eq!(link(&yard, Host::Claude, "child"), json!(null));
+    yard.git = yard.git.below("docs/");
+    hears(&yard, prompt, "docs");
+    let linked = link(&yard, Host::Claude, "child");
+    assert_eq!(linked["launcher"], Host::Claude.main("s1"));
 }
