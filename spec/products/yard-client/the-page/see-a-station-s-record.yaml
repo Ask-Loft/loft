@@ -207,6 +207,8 @@ requirements:
         name: "A station's first cycle shows the blocks written in the station's stages before it began, so that a delivery step written at QA stands in Ship's record before and after it is started."
       - key: 01a27fdd-c9f3-76bc-9609-7210f28f69f0
         name: "No band marks the blocks of a station's record that were written in plan or spec mode."
+      - key: 01a2a35a-3a4f-73a8-8459-a861597fa558
+        name: "A station's record leaves out the goals of its stages."
       - key: 01a27fdd-c9f3-76bc-9609-7211fb8c8c65
         name: "The blocks of a station's record leave out the view of the specification's change once the spec diff stands above the record."
   - key: 01a27fdd-c9f3-76bc-9609-721285da3197
@@ -235,7 +237,7 @@ requirements:
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "show in Build's record the spec diff it works from, the plan, a row for each task of the plan, and the runs of its checks."
+      shall: "show in Build's record the spec diff it works from, the plan, a row for each task of the plan, and its checks."
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85c928491fda
         name: "The tasks show the number of them done out of the number in the plan."
@@ -255,8 +257,6 @@ requirements:
         name: "A task that serves a Requirement or a Feature shows beneath that node, in a fold, each criterion under it that the spec diff's card lists."
       - key: 01a2377e-15f0-72f6-894d-85cad15529d9
         name: "A task paused by a question shows the question it waits on."
-      - key: 01a23bef-c2ad-71e0-9353-cd516d9429b8
-        name: "Each run of a check shows its command, whether it passed, failed or was interrupted, its exit code, how long it ran and its summary."
   - key: 01a2a341-cc03-76c6-bf25-27b2513d2547
     statement:
       form: event_driven
@@ -276,6 +276,32 @@ requirements:
         name: "The facts stand in a column at the right of what the task does and the spec nodes it serves, and above them on a page too narrow for both."
       - key: 01a2a341-cc03-76c6-bf25-27b81fb09dbb
         name: "The steps stand under Steps beneath the other parts, across the whole width of the task."
+  - key: 01a2a35a-3a4f-73a8-8459-a862203d6b4e
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show the checks of Build's record and those of QA's in one form, a row for each check declared there with its latest run, and its earlier runs folded beneath it."
+    criteria:
+      - key: 01a2a35a-3a4f-73a8-8459-a863ee76875f
+        name: "A row gives the check's command after an icon of how the check stands: passed, failed, interrupted, running or not yet run."
+      - key: 01a23bef-c2ad-71e0-9353-cd516d9429b8
+        name: "A run gives when it started and how long it ran, each after an icon, at the right of its row."
+      - key: 01a2a35a-728d-750c-8fef-8604e8c98ddc
+        name: "A run's summary stands beneath its row, drawn as Markdown rendered by `loft`."
+      - key: 01a2a35a-3a4f-73a8-8459-a8647efb6084
+        name: "The exit code of a run is given only where the run failed."
+      - key: 01a2a35a-3a4f-73a8-8459-a86631ba7841
+        name: "A check's earlier runs stand in a fold, the latest first, closed until the person opens it."
+      - key: 01a2a35a-3a50-7625-bc32-41d2ede47988
+        name: "The fold of the earlier runs is headed by their number and the numbers of them that passed, failed and were interrupted, each after its icon and only where it is more than zero."
+      - key: 01a2a35a-3a50-7625-bc32-41d3c79aa55e
+        name: "An earlier run gives what the latest one does, without the check's command."
+      - key: 01a2a35a-3a50-7625-bc32-41d4e6e7ffd2
+        name: "A check declared at Build that has not run there shows as not yet run."
+      - key: 01a2a35a-3a50-7625-bc32-41d538463c95
+        name: "The checks are headed by the number of them that stand as passed out of the number of them."
+      - key: 01a2a35a-3a50-7625-bc32-41d6860a7803
+        name: "Each icon of a check gives its words while the person points at it, and to a screen reader."
   - key: 01a2377e-15f0-72f6-894d-85cb4b39f00b
     statement:
       form: ubiquitous
@@ -284,6 +310,8 @@ requirements:
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85ccc9eff0e0
         name: "The proof shows the number of the spec diff's criteria that have a passing test, out of the number it adds and changes."
+      - key: 01a2a35a-3a50-7625-bc32-41d7dc824e38
+        name: "The checks stand first in QA's record, before the proof."
       - key: 01a2377e-d8d0-7713-8cfb-a40f83a1324d
         name: "The proof lists each criterion of the spec diff with the tests linked to it."
       - key: 01a2377e-15f0-72f6-894d-85cd27916cdd
