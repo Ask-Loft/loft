@@ -10,4 +10,5 @@ mod server_contract;
 mod server_e2e;
 mod server_scenarios;
 mod sessions;
+mod sizes;
 mod status;

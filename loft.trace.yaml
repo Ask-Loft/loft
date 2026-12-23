@@ -55821,30 +55821,54 @@ links:
       - file: "crates/yardlog-store/tests/outbox/sessions.rs"
         name: "a_session_file_too_large_for_a_batch_of_its_own_puts_no_entry_and_names_it"
         body: bc1a30711cd7a758a5e045fefba42ffac01b2cbffefbc6fb89fbd54a18867bae
+  - node: 01a2a2b7-9c6e-73ee-bd66-73e8052220ee
+    reviewed: 5b7767c6209b540171c32b4aeb6ed1dd2030ef7cffc04e90b783af9a29f2abf1
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/sizes.rs"
+        name: "a_loft_block_too_large_for_a_batch_of_its_own_puts_no_entry_and_the_write_puts_its_others"
+        body: 7d253fca6d1431d823e0e6b69b7f148d0b4c9d0716298794eb0fa5c9fe0476c2
   - node: 01a27ee2-e30a-76ff-9674-d2717aaf372d
     reviewed: 8407f87d781b6198d7c6f23e6bcf69493f69d7c4fd20277f9beda429cc5f079f
     tests:
       - file: "crates/yardlog-store/tests/outbox/sessions.rs"
         name: "a_write_that_leaves_a_session_file_out_for_its_size_puts_its_other_versions_and_is_kept"
         body: 14772fa42ce35d20b47217ef9813a9474f15903c325ba7d8b8cd078ddb2f993e
+      - file: "crates/yardlog-store/tests/outbox/sizes.rs"
+        name: "a_loft_block_too_large_for_a_batch_of_its_own_puts_no_entry_and_the_write_puts_its_others"
+        body: 7d253fca6d1431d823e0e6b69b7f148d0b4c9d0716298794eb0fa5c9fe0476c2
   - node: 01a27ee2-e30a-76ff-9674-d27253bee03e
-    reviewed: d50d966df018dab622202af66a858d1e3ebf7f5c2671a3a1bd81884148b6e081
+    reviewed: 2519557aec2aa5287cc34ffde202c23642e53e95c7a1fa402b2c6ee04df1c00c
     tests:
       - file: "crates/yardlog-store/tests/outbox/sessions.rs"
         name: "a_session_file_too_large_for_a_batch_of_its_own_puts_no_entry_and_names_it"
         body: bc1a30711cd7a758a5e045fefba42ffac01b2cbffefbc6fb89fbd54a18867bae
+      - file: "crates/yardlog-store/tests/outbox/sizes.rs"
+        name: "the_warning_names_the_outbox_and_the_id_of_the_block_left_out_for_its_size"
+        body: 7b0066618c651b85ab5e7ad0870481e26802f3e640144abe3baf17279b54eb46
+      - file: "crates/loft-cli/tests/yard/connected/sizes.rs"
+        name: "a_write_of_a_version_too_large_for_a_batch_names_its_block_on_standard_error_and_ends_as_offline"
+        body: 0ab241ba8454ddf9668c6804d4f0fade58594a9e182dd9533f0c895f644e39c4
   - node: 01a27ee2-e30a-76ff-9674-d273171646b2
     reviewed: 19aefcfc01b5ccf9c1c546a27dd8278a2125411d45c2299e774d19463231f0ba
     tests:
       - file: "crates/yardlog-store/tests/outbox/sessions.rs"
         name: "a_version_whose_batch_of_one_is_exactly_one_mib_is_put"
         body: ce6e6c6526b161d87468a0f38d35278acf11f2b523f5fee1e841c4d71fbacac9
+      - file: "crates/yardlog-store/tests/outbox/sizes.rs"
+        name: "a_block_s_version_whose_batch_of_one_is_exactly_one_mib_is_put_and_one_byte_more_is_not"
+        body: c94c3c1fc68279cedaf2d6af1a73d6bbe1215171aa74698115a3b94585cdb41c
   - node: 01a27ee2-e30a-76ff-9674-d2744d9c89c3
     reviewed: 05a688dbc51ccf09265451b28c40e7a299104aa607783138723e9ab3bd6e515a
     tests:
       - file: "crates/yardlog-store/tests/outbox/sessions.rs"
         name: "a_write_that_leaves_a_session_file_out_for_its_size_puts_its_other_versions_and_is_kept"
         body: 14772fa42ce35d20b47217ef9813a9474f15903c325ba7d8b8cd078ddb2f993e
+      - file: "crates/yardlog-store/tests/outbox/sizes.rs"
+        name: "a_loft_block_too_large_for_a_batch_of_its_own_puts_no_entry_and_the_write_puts_its_others"
+        body: 7d253fca6d1431d823e0e6b69b7f148d0b4c9d0716298794eb0fa5c9fe0476c2
+      - file: "crates/loft-cli/tests/yard/connected/sizes.rs"
+        name: "a_write_of_a_version_too_large_for_a_batch_names_its_block_on_standard_error_and_ends_as_offline"
+        body: 0ab241ba8454ddf9668c6804d4f0fade58594a9e182dd9533f0c895f644e39c4
   - node: 01a20dc8-c593-7357-875c-81c681815faa
     reviewed: b8ab70373ac993cf364dd3ecda0a0e3d10c06da33289d256fb9f811d3e510bb6
     tests:

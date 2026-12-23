@@ -1,11 +1,12 @@
 //! What a write of Yard Log puts into the outbox in connected mode: an entry for each version of a
 //! block it adds, for a new version of each activity file and totals file it saves, and for the
 //! version of `git.yaml` it saves, and for the version of Yard Log's passport it changes, through
-//! the outbox's own `put`; and the warning that names each version the outbox could not take. An
-//! entry holds a version's record, not the file's own text: `yardlog` writes it without the names
-//! of accounts in home directories' paths.
+//! the outbox's own `put`, but for a version that no batch could carry; and the warning that names
+//! each version left out. An entry holds a version's record, not the file's own text: `yardlog`
+//! writes it without the names of accounts in home directories' paths.
 
 use std::collections::BTreeSet;
+use std::fmt;
 
 use yardlog::YardLog;
 use yardlog::codec::connected::batch::{
@@ -13,6 +14,7 @@ use yardlog::codec::connected::batch::{
 };
 use yardlog::record::keys::{VersionKey, YardLogKey};
 
+use crate::YardStoreError;
 use crate::outbox::Outbox;
 use crate::session::SavedFile;
 
@@ -29,6 +31,36 @@ pub(crate) struct SavedRoot {
     pub(crate) passport: Passport,
 }
 
+/// Why a version has no entry in the outbox.
+enum LeftOut {
+    /// Its file does not read.
+    Unread,
+    /// Its batch of one would be larger than a batch carries.
+    TooLarge,
+    /// The outbox could not be written.
+    Unwritten(YardStoreError),
+}
+
+impl fmt::Display for LeftOut {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Unread => f.write_str("it does not read"),
+            Self::TooLarge => f.write_str("larger than a batch carries"),
+            Self::Unwritten(error) => error.fmt(f),
+        }
+    }
+}
+
+/// Puts into `outbox` the entry of the version `key`, whose record is `record`, `None` where its
+/// file does not read, unless no batch could carry it.
+fn put(outbox: &Outbox, key: VersionKey, record: Option<String>) -> Result<(), LeftOut> {
+    let record = record.ok_or(LeftOut::Unread)?;
+    if !fits_alone(&record) {
+        return Err(LeftOut::TooLarge);
+    }
+    outbox.put(key, &record).map_err(LeftOut::Unwritten)
+}
+
 /// Puts into `outbox` an entry for each version of `log` whose key `before` does not hold and
 /// that no merge brought in, one for a new version of each activity file and totals file of
 /// `sessions`, the session files the write saved, one for `position`, the version of `git.yaml`
@@ -43,77 +75,56 @@ pub(crate) fn put_new(
     position: Option<&SavedPosition>,
     root: Option<&SavedRoot>,
 ) -> (usize, Option<String>) {
-    let mut put = 0;
+    let mut count = 0;
     let mut left_out = Vec::new();
     let new = log
         .versions()
         .filter(|(_, _, version)| !before.contains(&version.key) && version.arrived.is_none());
     for (stage, block, version) in new {
         let record = record(log.root.key, stage, block, version);
-        match outbox.put(version.key, &record) {
-            Ok(()) => put += 1,
-            Err(error) => left_out.push(format!("{} ({error})", version.key)),
+        match put(outbox, version.key, Some(record)) {
+            Ok(()) => count += 1,
+            Err(why @ LeftOut::TooLarge) => left_out.push(format!("of {} ({why})", block.id)),
+            Err(why) => left_out.push(format!("{} ({why})", version.key)),
         }
     }
     let (sessions_put, sessions_left_out) = put_sessions(outbox, log.root.key, sessions);
     left_out.extend(sessions_left_out);
     if let Some(position) = position {
-        match put_position(outbox, log.root.key, position) {
-            Ok(()) => put += 1,
+        let record = git_record(log.root.key, position.key, &position.bytes);
+        match put(outbox, position.key, record) {
+            Ok(()) => count += 1,
             Err(why) => left_out.push(format!("{} of git.yaml ({why})", position.key)),
         }
     }
     if let Some(root) = root {
         let record = root_record(log.root.key, root.key, &root.passport);
-        match outbox.put(root.key, &record) {
-            Ok(()) => put += 1,
-            Err(error) => left_out.push(format!("{} of the passport ({error})", root.key)),
+        match put(outbox, root.key, Some(record)) {
+            Ok(()) => count += 1,
+            Err(why) => left_out.push(format!("{} of the passport ({why})", root.key)),
         }
     }
-    (put + sessions_put, warning(outbox, &left_out))
-}
-
-/// Puts an entry for the version of `git.yaml` a write saved, of the Yard Log `yard_log`: why it
-/// put none, where it did not.
-fn put_position(
-    outbox: &Outbox,
-    yard_log: YardLogKey,
-    position: &SavedPosition,
-) -> Result<(), String> {
-    let record = git_record(yard_log, position.key, &position.bytes)
-        .ok_or_else(|| "it does not read".to_owned())?;
-    outbox
-        .put(position.key, &record)
-        .map_err(|error| error.to_string())
+    (count + sessions_put, warning(outbox, &left_out))
 }
 
 /// Puts an entry for a new version of each activity file and totals file of `files`, of the Yard
-/// Log `yard_log`, unless its batch of one would be larger than a batch carries: how many it put,
-/// and each file it left out, with why.
+/// Log `yard_log`: how many it put, and each file it left out, with why.
 pub(crate) fn put_sessions(
     outbox: &Outbox,
     yard_log: YardLogKey,
     files: &[SavedFile],
 ) -> (usize, Vec<String>) {
-    let mut put = 0;
+    let mut count = 0;
     let mut left_out = Vec::new();
     for file in files.iter().filter(|file| file.kind.is_sent()) {
-        let (key, name) = (VersionKey::mint(), file.kind.name(&file.session));
-        let kind = file.kind.folder();
-        let Some(record) = session_record(yard_log, &file.session, kind, key, &file.bytes) else {
-            left_out.push(format!("of {name} (it does not read)"));
-            continue;
-        };
-        if !fits_alone(&record) {
-            left_out.push(format!("of {name} (larger than a batch carries)"));
-            continue;
-        }
-        match outbox.put(key, &record) {
-            Ok(()) => put += 1,
-            Err(error) => left_out.push(format!("of {name} ({error})")),
+        let (key, kind) = (VersionKey::mint(), file.kind.folder());
+        let record = session_record(yard_log, &file.session, kind, key, &file.bytes);
+        match put(outbox, key, record) {
+            Ok(()) => count += 1,
+            Err(why) => left_out.push(format!("of {} ({why})", file.kind.name(&file.session))),
         }
     }
-    (put, left_out)
+    (count, left_out)
 }
 
 /// The warning that names `outbox` and each version `left_out` of it, where any was.

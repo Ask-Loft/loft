@@ -5,6 +5,7 @@
 mod batches;
 mod cleaning;
 mod sessions;
+mod sizes;
 
 use std::fs;
 
