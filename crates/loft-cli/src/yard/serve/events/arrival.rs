@@ -1,6 +1,6 @@
 //! Where each event of a batch is kept: its agent's working tree, that tree's open Yard Log, else
-//! the open Yard Log that kept its agent's last event, else its session's main agent's (the
-//! Feature "Record a session's events"); the stage the event counts toward, the submissions open
+//! the open Yard Log that kept its agent's last event, else its session's main agent's, else, for
+//! a T3 delegate, its launcher's (the Feature "Record a session's events"); the stage the event counts toward, the submissions open
 //! as it arrives and where it lies on an Assembly's line, each worked out once for the batch.
 
 use std::cell::RefCell;
@@ -42,8 +42,15 @@ impl Arrival {
 /// A Yard Log, by the top of the worktree that holds it and its branch.
 pub(super) type LogAt = (String, String);
 
-/// The Yard Log that kept each agent's last event, by its session's key and the agent.
-pub(super) type Lasts = HashMap<(String, Who), LogAt>;
+/// An agent, by its session's key and who it is in it.
+pub(super) type AgentAt = (String, Who);
+
+/// The Yard Log that kept each agent's last event.
+pub(super) type Lasts = HashMap<AgentAt, LogAt>;
+
+/// The launchers up the chain of each session whose main agent is a T3 delegate, by the session's
+/// key, the nearest first.
+pub(super) type Launchers = HashMap<String, Vec<AgentAt>>;
 
 /// What the stage an event counts toward depends on: the Yard Log that keeps it, its agent,
 /// whether a subagent's run starts, and the task it names, if any, where that is text. A batch
@@ -127,21 +134,24 @@ pub(super) fn open_on((tree, branch): &LogAt) -> Option<(YardStore, YardLog)> {
 
 /// The Yard Log each of `events` is kept in, in their order: the one `own` finds open in its
 /// agent's working tree; else the first `opens` finds open of the one that kept its agent's last
-/// event and the one that kept its session's main agent's, as `lasts` holds them when the batch
-/// arrives and the batch's earlier events leave them. None where no open Yard Log keeps it.
+/// event, the one that kept its session's main agent's, and those that kept each of its `launchers`'
+/// and of that agent's main agent's, as `lasts` holds them when the batch arrives and the batch's
+/// earlier events leave them. None where no open Yard Log keeps it.
 pub(super) fn kept_at(
     events: &[Event],
     mut own: impl FnMut(usize) -> Option<LogAt>,
     mut opens: impl FnMut(&LogAt) -> bool,
-    mut lasts: Lasts,
+    (mut lasts, launchers): (Lasts, &Launchers),
 ) -> Vec<Option<LogAt>> {
     let mut found = Vec::with_capacity(events.len());
     for (index, event) in events.iter().enumerate() {
         let key = event.session_key();
         let at = own(index).or_else(|| {
-            [event.who.clone(), Who::Main]
-                .into_iter()
-                .filter_map(|who| lasts.get(&(key.clone(), who)))
+            let own = (key.clone(), event.who.clone());
+            std::iter::once(&own)
+                .chain(launchers.get(&key).into_iter().flatten())
+                .flat_map(|(session, who)| [who, &Who::Main].map(|who| (session, who)))
+                .filter_map(|(session, who)| lasts.get(&(session.clone(), who.clone())))
                 .find(|last| opens(last))
                 .cloned()
         });
@@ -177,12 +187,13 @@ fn opened((store, log): (YardStore, YardLog)) -> (YardStore, YardLog, Vec<String
 /// How a batch finds the Yard Log that keeps each event: `working` finds its agent's working
 /// tree, `open` the open Yard Log of a directory's branch, `open_on` the open Yard Log of a branch
 /// in a worktree, and `lasts` holds the Yard Log that kept each agent's last event before the
-/// batch.
+/// batch, and `launchers` the agents that launched each session's.
 pub(super) struct Finding<W, O, B> {
     pub(super) working: W,
     pub(super) open: O,
     pub(super) open_on: B,
     pub(super) lasts: Lasts,
+    pub(super) launchers: Launchers,
 }
 
 /// Where each of `events` is kept, where an open Yard Log keeps it: the working tree is found
@@ -199,6 +210,7 @@ where
         mut open,
         mut open_on,
         lasts,
+        launchers,
     } = finding;
     let mut trees: HashMap<(&str, &str, &str, &Who), String> = HashMap::new();
     let dirs: Vec<String> = events
@@ -241,7 +253,7 @@ where
                 .or_insert_with(|| open_on(at).map(opened));
             held.is_some()
         },
-        lasts,
+        (lasts, &launchers),
     );
     let logs = logs.into_inner();
     let mut stages: HashMap<StageQuery, (Option<String>, Option<Placed>)> = HashMap::new();

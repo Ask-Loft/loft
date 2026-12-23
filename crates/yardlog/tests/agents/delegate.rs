@@ -100,6 +100,17 @@ fn a_delegate_of_a_delegate_works_for_the_first_launcher_up_the_chain_that_has_a
 }
 
 #[test]
+fn a_stage_is_found_through_no_more_launchers_than_are_asked_for() {
+    let log = launched();
+    let build = Some(key(&log, "build"));
+    let through = |agent: &Agent, launchers| stages::stage_through(&log, agent, launchers);
+    assert_eq!(through(&main_agent(), 0), build);
+    assert_eq!([0, 1].map(|most| through(&delegate(), most)), [None, build]);
+    let chained = [0, 1, 2].map(|most| through(&grandchild(), most));
+    assert_eq!(chained, [None, None, build]);
+}
+
+#[test]
 fn a_delegate_s_own_stage_or_assigned_task_comes_before_its_launcher_s_stage() {
     let mut log = launched();
     let assigned = json!([{

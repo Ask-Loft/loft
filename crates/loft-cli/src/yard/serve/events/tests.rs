@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 
-use super::arrival::{Finding, Lasts, LogAt, kept_at};
+use super::arrival::{Finding, Lasts, Launchers, LogAt, kept_at};
 use super::{ByLog, Event, Who, arrivals};
 
 fn event(session: &str, dir: &str) -> Event {
@@ -35,6 +35,7 @@ fn a_batch_finds_each_agent_s_working_tree_once_and_opens_the_yard_log_there() {
         },
         open_on: |_: &LogAt| None,
         lasts: Lasts::new(),
+        launchers: Launchers::new(),
     };
     arrivals(&events, finding);
     asked.sort();
@@ -57,6 +58,7 @@ fn a_batch_opens_the_yard_log_of_each_directory_it_names_once() {
         },
         open_on: |_: &LogAt| None,
         lasts: Lasts::new(),
+        launchers: Launchers::new(),
     };
     let found = arrivals(&events, finding);
     assert_eq!(found.len(), 1000);
@@ -84,7 +86,7 @@ fn of(dir: &str, agent: Option<&str>) -> Event {
 /// every other none, with `lasts` as the batch arrives and `open` saying which Yard Logs are open.
 fn placed(events: &[Event], lasts: Lasts, open: bool) -> Vec<Option<LogAt>> {
     let own = |index: usize| (events[index].dir == "/work/a").then(work);
-    kept_at(events, own, |_| open, lasts)
+    kept_at(events, own, |_| open, (lasts, &Launchers::new()))
 }
 
 /// Session `s1`'s agent `who` last kept in [`work`].
@@ -111,7 +113,12 @@ fn a_subagent_whose_last_yard_log_is_closed_is_kept_where_its_main_agent_s_last_
     let event = of("/its-own", Some("a1"));
     let mut lasts = last_of(Who::Main);
     lasts.insert((event.session_key(), event.who.clone()), closed.clone());
-    let found = kept_at(&[event], |_| None, |at| *at != closed, lasts);
+    let found = kept_at(
+        &[event],
+        |_| None,
+        |at| *at != closed,
+        (lasts, &Launchers::new()),
+    );
     assert_eq!(found, [Some(work())]);
 }
 
@@ -139,6 +146,48 @@ fn an_event_of_another_session_is_not_kept_where_this_session_s_last_event_was()
     });
     let found = placed(&[Event::read(&other).unwrap()], last_of(Who::Main), true);
     assert_eq!(found, [None]);
+}
+
+#[test]
+fn a_delegate_s_event_that_no_yard_log_of_its_own_keeps_goes_where_a_launcher_s_last_event_was() {
+    let sub = Who::Sub {
+        id: "a1".to_owned(),
+        kind: "Plan".to_owned(),
+    };
+    let event = of("/its-own", None);
+    let own: LogAt = ("/its-own".to_owned(), "own".to_owned());
+    let up = |who: &Who| {
+        let chain = vec![
+            ("near".to_owned(), who.clone()),
+            ("far".to_owned(), Who::Main),
+        ];
+        Launchers::from([(event.session_key(), chain)])
+    };
+    let last = |session: &str, who: &Who| ((session.to_owned(), who.clone()), work());
+    let at = |lasts: Lasts, launchers: &Launchers, closed: &LogAt| {
+        let open = |at: &LogAt| at != closed;
+        kept_at(
+            std::slice::from_ref(&event),
+            |_| None,
+            open,
+            (lasts, launchers),
+        )
+        .remove(0)
+    };
+    let near = Lasts::from([last("near", &sub)]);
+    assert_eq!(at(near.clone(), &up(&sub), &own), Some(work()));
+    // A subagent's main agent, and a launcher's own launcher, come after it.
+    let main = Lasts::from([last("near", &Who::Main)]);
+    assert_eq!(at(main, &up(&sub), &own), Some(work()));
+    let far = Lasts::from([last("far", &Who::Main)]);
+    assert_eq!(at(far, &up(&sub), &own), Some(work()));
+    assert_eq!(at(near.clone(), &Launchers::new(), &own), None);
+    // Its own last Yard Log comes first while that is open.
+    let mut both = near;
+    both.insert((event.session_key(), Who::Main), own.clone());
+    let elsewhere: LogAt = ("/other".to_owned(), "x".to_owned());
+    assert_eq!(at(both.clone(), &up(&sub), &elsewhere), Some(own.clone()));
+    assert_eq!(at(both, &up(&sub), &own), Some(work()));
 }
 
 fn value_size<K, V>(_: &BTreeMap<K, V>) -> usize {

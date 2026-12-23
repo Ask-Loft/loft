@@ -1,5 +1,6 @@
 //! The events the mod posts. Each is kept, where an open Yard Log keeps it (its agent's working
-//! tree's, else the one that kept its agent's last event, else its main agent's), in the
+//! tree's, else the one that kept its agent's last event, else its main agent's, else, for a T3
+//! delegate, its launcher's), in the
 //! session's event log on this machine, `~/.yard/events/<session id>.jsonl`, with the tree and
 //! branch of that Yard Log, the stage it counts toward and the submissions open; and what it
 //! starts or ends, or counts, is kept in the session's activity, token totals and consultation in
@@ -17,6 +18,7 @@
 pub mod activity;
 mod arrival;
 pub mod consulted;
+mod launched;
 pub mod newest;
 mod steps;
 
@@ -39,7 +41,8 @@ use crate::yard::session::event_ids::Receipts;
 use crate::yard::session::totals::{BEFORE, Held};
 use crate::yard::session::{session_files, totals};
 use activity::Activity;
-use arrival::{Arrival, Finding, Lasts, LogAt, arrivals, open_at, open_on, working_dir};
+use arrival::{Arrival, Finding, Lasts, Launchers, LogAt, arrivals, open_at, open_on, working_dir};
+use launched::Links;
 use newest::Newest;
 use steps::{Asked, Steps, Told};
 
@@ -224,11 +227,13 @@ impl Sessions {
         hints::note_main_dirs(home, &events);
         // git and Yard Log are read before the sessions are locked, so that one session's batch
         // does not hold another's posts while it reads them.
+        let launchers = Links::of(home).launchers(&events);
         let finding = Finding {
             working: |event: &Event| working_dir(home, event),
             open: open_at,
             open_on,
-            lasts: self.lasts(home, &events),
+            lasts: self.lasts(home, &events, &launchers),
+            launchers,
         };
         let arrived = arrivals(&events, finding);
         // Each session's file a batch changes is written once, as the batch leaves it.
@@ -300,14 +305,14 @@ impl Sessions {
         told.json()
     }
 
-    /// The Yard Log that kept each agent's last event, for each session `events` names, as the
-    /// batch arrives.
-    fn lasts(&self, home: &Home, events: &[Event]) -> Lasts {
+    /// The Yard Log that kept each agent's last event, for each session `events` names and each of
+    /// its `launchers`', as the batch arrives.
+    fn lasts(&self, home: &Home, events: &[Event], launchers: &Launchers) -> Lasts {
         let mut kept = self.lock();
         let mut lasts = Lasts::new();
         let mut asked = std::collections::HashSet::new();
-        for event in events {
-            let key = event.session_key();
+        let up = launchers.values().flatten().map(|(session, _)| session);
+        for key in events.iter().map(Event::session_key).chain(up.cloned()) {
             if !asked.insert(key.clone()) {
                 continue;
             }

@@ -1,6 +1,6 @@
 //! An agent's working tree (the Feature "Follow the work into another worktree"): the worktree
 //! whose Yard Log holds the agent's working stage, among the worktrees its session wrote Yard
-//! Log in, else the agent's own directory. Each write of an agent records its worktree in
+//! Log in, and for a T3 delegate, its launcher's session, else the agent's own directory. Each write of an agent records its worktree in
 //! `~/.yard/session-trees.json`, under the first session of its chain, with the time of the
 //! write and its place in the order of the machine's writes, which says which was last where
 //! two fall in one second.
@@ -16,6 +16,7 @@ use yardlog_store::{Held, Place, YardStore};
 use super::caller::{Continuations, Identity};
 use super::failure::Failure;
 use super::home_json;
+use super::session::delegates;
 
 /// Records that `agent` wrote Yard Log in the worktree `tree` at `at`, dropping the worktrees
 /// that no longer exist.
@@ -188,31 +189,71 @@ fn in_own_worktree(home: &Home, agent: &Agent, dir: &Path) -> Result<bool, Failu
     let Some(main) = dirs.get(&identity.session_key()).and_then(Value::as_str) else {
         return Ok(false);
     };
+    Ok(are_apart(dir, Path::new(main)))
+}
+
+/// Whether two directories lie in two worktrees; not where either lies in none that can be told.
+fn are_apart(one: &Path, other: &Path) -> bool {
     let top = |dir: &Path| {
         Place::locate(&YardGit::default(), dir)
             .ok()
             .map(|place| place.tree)
     };
-    Ok(match (top(dir), top(Path::new(main))) {
-        (Some(own), Some(main)) => own != main,
-        _ => false,
-    })
+    // One directory lies in one worktree, whatever git would say.
+    one != other
+        && match (top(one), top(other)) {
+            (Some(one), Some(other)) => one != other,
+            _ => false,
+        }
+}
+
+/// Where the work of `agent`, in `dir`, may lead it: the worktrees its session wrote in, and those
+/// each session up its chain of launchers did; and how many of those launchers it follows, the
+/// ones that launched the next in the worktree it works in. A launcher's worktree beyond them is
+/// searched for a task assigned to the agent alone.
+fn reach(home: &Home, agent: &Agent, dir: &Path) -> Result<(Vec<Written>, usize), Failure> {
+    let mut trees = written(home, agent)?;
+    let mut followed = 0;
+    let mut met = vec![Agent::main_in(&agent.host, &agent.session)];
+    let (mut agent, mut dir) = (agent.clone(), dir.to_owned());
+    while let Some((launcher, from)) = delegates::launcher(home, &agent) {
+        let main = Agent::main_in(&launcher.host, &launcher.session);
+        if met.contains(&main) {
+            break;
+        }
+        met.push(main);
+        for mut each in written(home, &launcher)? {
+            // What the launcher itself wrote there is no write of the agent's.
+            each.last.agent = None;
+            trees.push(each);
+        }
+        let from = PathBuf::from(from);
+        if are_apart(&dir, &from) {
+            break;
+        }
+        followed += 1;
+        (agent, dir) = (launcher, from);
+    }
+    Ok((trees, followed))
 }
 
 /// The agent's working tree: the worktree its session wrote in whose Yard Log holds its working
-/// stage, else `dir`. A subagent in a worktree of its own follows only its own stage there.
+/// stage, else `dir`. A subagent in a worktree of its own follows only its own stage there, and so
+/// does a T3 delegate in another worktree than the one it was launched from, whose launcher's
+/// worktrees are searched beside its session's.
 pub fn resolve(home: Option<&Home>, agent: &Agent, dir: &Path) -> Result<PathBuf, Failure> {
     let Some(home) = home else {
         return Ok(dir.to_owned());
     };
     let own = in_own_worktree(home, agent, dir)?;
-    let holding = written(home, agent)?
+    let (trees, launchers) = reach(home, agent, dir)?;
+    let holding = trees
         .into_iter()
         .filter(|each| {
             if own {
                 stages::own_stage(&each.log, agent, None).is_some()
             } else {
-                stages::working_stage(&each.log, agent, None).is_some()
+                stages::stage_through(&each.log, agent, launchers).is_some()
             }
         })
         .map(|each| (each.tree, each.last));

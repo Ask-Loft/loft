@@ -59,14 +59,21 @@ pub fn delegation_context(log: &YardLog, agent: &Agent) -> StageContext {
 /// or active assigned tasks in more than one stage, leave it none.
 #[must_use]
 pub fn working_stage(log: &YardLog, agent: &Agent, task: Option<&str>) -> Option<StageKey> {
-    working(log, agent, task, true)
+    working(log, agent, task, (true, usize::MAX))
 }
 
 /// The stage a subagent's run starts in: as `working_stage`, without the stages it owns, so
 /// that a run with no assigned task works for its session's main agent's stage as it starts.
 #[must_use]
 pub fn starting_stage(log: &YardLog, agent: &Agent, task: Option<&str>) -> Option<StageKey> {
-    working(log, agent, task, false)
+    working(log, agent, task, (false, usize::MAX))
+}
+
+/// The agent's working stage, as `working_stage` gives it with no task named, where only the first
+/// `launchers` up its chain of launchers count: with none, a stage of its own session.
+#[must_use]
+pub fn stage_through(log: &YardLog, agent: &Agent, launchers: usize) -> Option<StageKey> {
+    working(log, agent, None, (true, launchers))
 }
 
 /// The agent's own working stage: as `working_stage`, without its session's main agent's
@@ -79,7 +86,14 @@ pub fn own_stage(log: &YardLog, agent: &Agent, task: Option<&str>) -> Option<Sta
     }
 }
 
-fn working(log: &YardLog, agent: &Agent, task: Option<&str>, own: bool) -> Option<StageKey> {
+/// The working stage of `agent`, with the stage it owns where `own`, through at most `launchers`
+/// launchers.
+fn working(
+    log: &YardLog,
+    agent: &Agent,
+    task: Option<&str>,
+    (own, launchers): (bool, usize),
+) -> Option<StageKey> {
     let mut mine = mine(log, agent, task, own);
     let mut agent = agent;
     // Launchers that name each other, in a file edited by hand, would never end.
@@ -96,7 +110,7 @@ fn working(log: &YardLog, agent: &Agent, task: Option<&str>, own: bool) -> Optio
             StageContext::None => {}
         }
         let launcher = log.lineage.delegate(agent)?.launcher.as_ref()?;
-        if seen.contains(&launcher) {
+        if seen.len() == launchers || seen.contains(&launcher) {
             return None;
         }
         seen.push(launcher);

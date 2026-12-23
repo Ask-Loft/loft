@@ -4,12 +4,13 @@
 mod assigned;
 mod launches;
 mod links;
+mod placed;
 
 use serde_json::{Value, json};
 
-use crate::common::yard::Yard;
 use crate::common::yard::claude::{hook as claude_hook, input};
 use crate::common::yard::events::merged;
+use crate::common::yard::{EPOCH_TEXT, Yard};
 use crate::yard::codex::{event as codex_event, hook as codex_hook};
 use crate::yard::grok_build::native::{Client, Tool};
 use crate::yard::grok_build::reply;
@@ -170,4 +171,18 @@ pub fn delegates(yard: &Yard) -> Value {
 /// The link of `host`'s `session`, null where it has none.
 pub fn link(yard: &Yard, host: Host, session: &str) -> Value {
     delegates(yard)["links"][host.key(session)].clone()
+}
+
+/// Links `host`'s `session` to `launcher`, `"unknown"` or an agent, which launched it from `dir`
+/// with the role `review`, as its first prompt would.
+pub fn linked(yard: &Yard, (host, session): (Host, &str), launcher: &Value, dir: &str) {
+    let mut held = delegates(yard);
+    if held.is_null() {
+        held = json!({"links": {}});
+    }
+    held["links"][host.key(session)] =
+        json!({"launcher": launcher, "role": "review", "dir": dir, "at": EPOCH_TEXT});
+    let home = yard.scratch.home().join(".yard");
+    std::fs::create_dir_all(&home).unwrap();
+    std::fs::write(home.join("delegates.json"), held.to_string()).unwrap();
 }
