@@ -200,7 +200,8 @@ fn at_station<'a>(log: &'a YardLog, station: &'a str) -> impl Iterator<Item = &'
         .map(|block| &block.current().body)
 }
 
-/// QA's proof: each criterion of its last `trace` view and whether it passes.
+/// QA's proof: each criterion the branch adds or changes, as QA's last `trace` view gives it, and
+/// whether it passes.
 fn proof(log: &YardLog) -> String {
     let proof = render_qa::of(log).map_or(Value::Null, |qa| qa["proof"].clone());
     let listed = match proof["criteria"].as_array() {
