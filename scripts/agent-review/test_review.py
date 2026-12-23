@@ -284,12 +284,15 @@ class UsageTests(Fixture):
         self.assertIn("reported no tokens per model", said.getvalue())
 
     def test_tokens_of_a_run_that_names_no_session_are_a_failure(self) -> None:
-        run, stderr = CodexRun(TARGET, self.out, "high"), io.StringIO()
-        run.read(codex_stream(command(DIFF, 0)).split("\n", 1)[1])
-        with mock.patch("sys.stderr", stderr):
-            self.assertFalse(review.Yard("stage", "me", "claude-code").record_usage(run))
-            self.assertTrue(review.Yard(None, None, None).record_usage(run))
-        self.assertIn("names no thread", stderr.getvalue())
+        whole = codex_stream(command(DIFF, 0)).split("\n", 1)[1]
+        in_part = lines({"type": "turn.completed", "usage": {"input_tokens": 100}})
+        for stream in (whole, in_part):
+            run, stderr = CodexRun(TARGET, self.out, "high"), io.StringIO()
+            run.read(stream)
+            with self.subTest(stream=stream), mock.patch("sys.stderr", stderr):
+                self.assertFalse(review.Yard("stage", "me", "claude-code").record_usage(run))
+                self.assertTrue(review.Yard(None, None, None).record_usage(run))
+                self.assertIn("names no thread", stderr.getvalue())
 
     def test_a_run_that_made_no_request_records_none(self) -> None:
         run = CodexRun(TARGET, self.out, "high")
@@ -517,8 +520,9 @@ class FinishTests(Fixture):
         for git, writes in ((stub_git(), 1), (stub_git(head="c" * 40), 1),
                             (stub_git(branch="other"), 0)):
             run, yard = CodexRun(TARGET, self.out, "high"), mock.Mock()
+            yard.record.return_value = True
             with self.subTest(writes=writes), mock.patch("review.git", git):
-                self.assertTrue(review.known(run, TARGET, yard))
+                self.assertEqual(review.known(run, TARGET, yard), writes == 1)
                 self.assertEqual(yard.record.mock_calls, [mock.call([run], "active")] * writes)
 
     def test_a_round_whose_start_yard_log_refused_fails_though_its_end_was_taken(self) -> None:

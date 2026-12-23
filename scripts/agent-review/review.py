@@ -114,7 +114,7 @@ class Yard:
         counted them, or nothing was asked or there was nothing to count. A loft that has no
         such command says so and leaves the tokens in the task's text alone."""
         usage = run.usage()
-        if self.stage and run.requests and not run.ident:
+        if self.stage and run.tokens and not run.ident:
             print(f"{run.label}: the output names no {run.ident_noun}, so the run's tokens are "
                   "counted nowhere", file=sys.stderr)
             return False
@@ -251,8 +251,8 @@ def moved(target: Target) -> tuple[str, str]:
 
 def known(run: Run, target: Target, yard: Yard) -> bool:
     """Record a run as active once its session is known, unless another branch is checked out by
-    then, whose Yard Log would take the task; whether Yard Log took what was written."""
-    return moved(target)[0] in ELSEWHERE or yard.record([run], "active")
+    then, whose Yard Log would take the task; whether its own Yard Log took it."""
+    return moved(target)[0] not in ELSEWHERE and yard.record([run], "active")
 
 
 def finish(run: Run, target: Target, yard: Yard) -> bool:
