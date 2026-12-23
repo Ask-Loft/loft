@@ -4,7 +4,7 @@ name: "Wait until a session asks for Yard"
 body: |
   A repository may use Loft and still want Yard Client only for the work the person chooses, since most of its sessions are short and gain nothing from a Yard Log, its page and its briefing. Its person sets `loft.yard` to `request` in git's configuration, which every worktree of the repository shares. Yard Client then waits in each session: it tells the agent in one line that it waits, and does nothing else until the session asks for it.
 
-  A session asks for Yard when the person types the command of the `assembly` or the `yard` skill, and when the agent loads the `assembly` skill, which it does where the person asks for an Assembly in their own words. The `yard` skill alone tells an agent to keep Yard Log in any repository that uses Loft, so a waiting session refuses it to the agent and leaves it to the person. A session that keeps Yard Log already, and one on a branch where an Assembly is under way, need not ask.
+  A session asks for Yard when the person types the command of the `assembly` or the `yard` skill, and when the agent loads the `assembly` skill, which it does where the person asks for an Assembly in their own words. The `yard` skill alone tells an agent to keep Yard Log in any repository that uses Loft, so a waiting session refuses it to the agent and leaves it to the person. A session that keeps Yard Log already, and one on a branch where an Assembly is under way, need not ask. Nor need a T3 delegate of a session that is served, since nobody types into it and its work is its launcher's.
 realizes:
   - 01a16469-559e-73c4-85f2-71afd78c6e3e
   - 01a1787c-f7fc-7749-a978-1a96e6c41c4a
@@ -15,7 +15,7 @@ requirements:
       form: optional
       where: "git's configuration sets `loft.yard` to `request`"
       system: "Yard Client"
-      shall: "wait in each session of the repository until the session asks for Yard, keeps Yard Log, or works on a branch where an Assembly is under way."
+      shall: "wait in each session of the repository until the session asks for Yard, keeps Yard Log, works on a branch where an Assembly is under way, or is linked as a T3 delegate to a session that is served."
     criteria:
       - key: 01a279ab-3c60-7602-9676-717affc0d579
         name: "`loft.yard` set to `request` in a repository's own configuration makes Yard Client wait in each worktree of the repository, whatever the worktree holds."
@@ -28,7 +28,9 @@ requirements:
       - key: 01a279ab-3c60-7602-9676-717e0252c71a
         name: "A session that continues, after `/clear` or a resume, a session that asked is served from its start."
       - key: 01a279ab-3c60-7602-9676-717f0bcb02a0
-        name: "One session that asks leaves every other session of the repository waiting."
+        name: "One session that asks leaves every other session of the repository waiting, but the T3 delegates it launches."
+      - key: 01a2a096-72bc-753d-aa7f-e1c125bad0ea
+        name: "A T3 delegate of a session that is served is served from its first prompt on."
       - key: 01a279c3-333e-73b2-8d78-5e3045685d45
         name: "A session that asks after `/clear` ended one that waited is served, and continues no session."
   - key: 01a279ab-3c60-7602-9676-71809212ba3b

@@ -187,7 +187,7 @@ requirements:
       form: state_driven
       while: "Yard Client waits for a request in a local Grok Build session"
       system: "the Grok Build Yard provider"
-      shall: "withhold the briefing, activity and guards until the session asks for Yard, writes Yard Log or works on a branch with an Assembly under way."
+      shall: "withhold the briefing, activity and guards until the session asks for Yard, writes Yard Log, works on a branch with an Assembly under way or is linked, by its first prompt, to a launcher whose session is served."
     criteria:
       - key: 01a29cdc-1bf3-76a4-9122-31a5cd705a94
         name: "A waiting foreground start in the Agents Window keeps only the evidence needed to identify the caller and tells the agent its caller and how the person can ask for Yard."

@@ -160,14 +160,28 @@ requirements:
     statement:
       form: ubiquitous
       system: "`yardlog`"
-      shall: "give each agent one working stage: the stage of the task its event names, else the one stage its active assigned tasks lie in, else its own active stage, else its session's main agent's active stage."
-    body: "Every part of Yard Client that asks which stage an agent works in asks this one rule, so that the stage its tokens count toward, the stage its activity is kept under, the stage its new native tasks are mirrored into, the stage its questions are asked in and the stage its briefing names are the same stage."
+      shall: "give each agent one working stage: the stage of the task its event names, else the one stage its active assigned tasks lie in, else its own active stage, else its session's main agent's active stage, else, where that main agent is a T3 delegate, the working stage of the delegate's launcher."
+    body: "Every part of Yard Client that asks which stage an agent works in asks this one rule, so that the stage its tokens count toward, the stage its activity is kept under, the stage its new native tasks are mirrored into, the stage its questions are asked in and the stage its briefing names are the same stage. The Feature \"Link a T3 delegate to its launcher\" says what a T3 delegate and its launcher are."
     criteria:
       - key: 01a182be-ad52-75ba-879c-8ae4391118cc
         name: "Token totals, session activity, the mirroring of unbound native tasks and the briefing each take an agent's stage from its working stage."
       - key: 01a182be-ad52-75ba-879c-8ae5f4d9e35d
         name: "An agent whose event names no task and whose active assigned tasks lie in more than one stage has no working stage."
       - key: 01a182be-ad52-75ba-879c-8ae6c6d5f339
-        name: "A main agent with no active stage of its own and no assigned task has no working stage."
+        name: "A main agent with no active stage of its own and no assigned task has no working stage, unless it is a T3 delegate."
+      - key: 01a2a096-72bc-753d-aa7f-e1c251faeaa5
+        name: "A T3 delegate with no active stage of its own and no assigned task works in the stage that its launcher works in at that moment."
+      - key: 01a2a096-72bc-753d-aa7f-e1c3f95420a3
+        name: "A T3 delegate's subagent works in the launcher's working stage where neither the subagent nor the delegate has a stage or an assigned task."
+      - key: 01a2a09d-95db-7348-8ff0-c8e1fe0b2776
+        name: "An unbound native task of a T3 delegate with no active stage of its own is mirrored into its launcher's working stage."
+      - key: 01a2a096-72bc-753d-aa7f-e1c4a0a8a816
+        name: "A T3 delegate that another T3 delegate launched works in the stage of the first launcher up the chain that has one."
+      - key: 01a2a096-72bc-753d-aa7f-e1c5fac924de
+        name: "A T3 delegate that makes a stage active, or that an active task is assigned to, works in that stage and not in its launcher's."
+      - key: 01a2a096-72bc-753d-aa7f-e1c64dfcca43
+        name: "A T3 delegate whose launcher is not known has no working stage until it has a stage or an assigned task of its own."
+      - key: 01a2a096-72bc-753d-aa7f-e1c77bd188a4
+        name: "A T3 delegate whose events another Yard Log keeps than the one that holds its launcher's working stage has no working stage from its launcher."
       - key: 01a182be-ad52-75ba-879c-8ae7128d00aa
         name: "An unbound native task mirrored into a stage the agent does not own is assigned to that agent."

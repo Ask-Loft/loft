@@ -1,0 +1,74 @@
+key: 01a2a096-72bc-753d-aa7f-e1eda5a956e2
+slug: see-a-t3-delegate-under-its-launcher
+name: "See a T3 delegate under its launcher"
+body: |
+  A T3 delegate is the main agent of a session of its own, but the person reads the page to learn who did the work and for whom. The page therefore shows a T3 delegate as what it is to the work: a subagent of the agent that launched it.
+
+  ```text
+  Main agent         Codex · gpt-6.3-astra
+    ↳ review         Claude Code · claude-fable-5-2
+      ↳ Explore      Claude Code · claude-opus-5-5
+  ```
+realizes:
+  - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+  - 01a16469-559e-73c4-85f2-71a94f0aa021
+requirements:
+  - key: 01a2a096-72bc-753d-aa7f-e1ee36b5692f
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "treat a T3 delegate as a subagent of its launcher wherever a Feature of the page tells main agents and subagents apart."
+    criteria:
+      - key: 01a2a096-72bc-753d-aa7f-e1ef95510173
+        name: "The name of a T3 delegate carries the mark and the color of a subagent."
+      - key: 01a2a09d-95db-7348-8ff0-c8f0aca0e8ad
+        name: "The mark of a T3 delegate names its launcher, to a reader and while the pointer rests on it."
+      - key: 01a2a096-72bc-753d-aa7f-e1f06a6e1af1
+        name: "A T3 delegate is named by the role its launcher gave it, or `delegate` where Yard Client knows of none."
+      - key: 01a2a096-72bc-753d-aa7f-e1f1103f9076
+        name: "A T3 delegate shows its session's id where a subagent shows its agent id."
+      - key: 01a2a096-72bc-753d-aa7f-e1f2cd611aac
+        name: "The breakdowns of the tokens and of an Assembly's costs count no T3 delegate in a main agent's row."
+      - key: 01a2a096-72bc-753d-aa7f-e1f3ecf2833b
+        name: "The consultation view counts the T3 delegates of one role as one type of subagent."
+      - key: 01a2a096-72bc-753d-aa7f-e1f42ab702e1
+        name: "Each turn of a T3 delegate that is kept with a stage the delegate does not own is drawn in the Gantt chart as a subagent run, in that stage's bar."
+      - key: 01a2a096-72bc-753d-aa7f-e1f52e7bfd41
+        name: "A T3 delegate that owned a stage has a lane of its own in the Gantt chart."
+      - key: 01a2a096-72bc-753d-aa7f-e1f6ad81e88e
+        name: "A T3 delegate's stretch of plan or spec mode is drawn across its own work alone."
+      - key: 01a2a096-72bc-753d-aa7f-e1f7b1d507ff
+        name: "An Assembly's graph shows a T3 delegate among the subagents that worked for a stage."
+      - key: 01a2a09d-95db-7348-8ff0-c8f117357a6b
+        name: "The study in a station's record lists the runs of a T3 delegate among the subagent runs."
+  - key: 01a2a096-72bc-753d-aa7f-e1f867efdf1b
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "list a T3 delegate beneath its launcher in the breakdowns by agent and by session of the tokens and of an Assembly's costs."
+    criteria:
+      - key: 01a2a096-72bc-753d-aa7f-e1f96957fb2d
+        name: "The rows of a T3 delegate stand indented beneath its launcher's, whether the two run in one host or in two."
+      - key: 01a2a096-72bc-753d-aa7f-e1fa4fb403ff
+        name: "Each row of a T3 delegate gives the delegate's own host and model."
+      - key: 01a2a096-72bc-753d-aa7f-e1fb44e3f2a1
+        name: "The rows of a T3 delegate's own subagents stand beneath the delegate's, indented one step further."
+      - key: 01a2a096-72bc-753d-aa7f-e1fcbc29210e
+        name: "The rows of a T3 delegate that another T3 delegate launched stand beneath that delegate's, indented one step further."
+      - key: 01a2a09d-95db-7348-8ff0-c8f239d4c327
+        name: "In the breakdown by session, a T3 delegate's session stands beneath its launcher's session, with the mark of a subagent."
+      - key: 01a2a09d-95db-7348-8ff0-c8f336a546ae
+        name: "A launcher that worked on the Yard Log and whose host reports no tokens has a row that gives its counts as not reported, with its T3 delegates' rows beneath it."
+      - key: 01a2a096-72bc-753d-aa7f-e1fd423345e1
+        name: "A T3 delegate whose launcher did not work on the Yard Log stands after the other rows and names its launcher's host and session."
+  - key: 01a2a096-72bc-753d-aa7f-e1fe9cc94ba4
+    statement:
+      form: unwanted
+      if: "a T3 delegate's launcher is not known"
+      system: "the page"
+      shall: "say `launcher not known` wherever it would name the launcher."
+    criteria:
+      - key: 01a2a096-72bc-753d-aa7f-e1ff16412f00
+        name: "The rows of such a T3 delegate stand after the rows of every main agent, beneath the words `launcher not known`."
+      - key: 01a2a09d-95db-7348-8ff0-c8f45dd739b3
+        name: "The mark of such a T3 delegate says `launcher not known`, to a reader and while the pointer rests on it."

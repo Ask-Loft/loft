@@ -1,0 +1,116 @@
+key: 01a2a096-72bb-71db-b7fa-5c0e9f04b362
+slug: a-t3-delegate-is-linked-to-its-launcher-by-its-task
+title: "A T3 delegate is linked to its launcher by the task it was given"
+context: "T3 Code runs a child agent as a session of its own, and no host tells Yard Client which session launched it. Of the hosts observed in December 2026, only Claude Code gives its hooks the T3 thread a session runs in: T3 Code shares one Codex server between threads and runs Grok Build within its own process. In all three hosts the child's first prompt holds the task of the launcher's `delegate_task` call word for word, and both the call and the prompt reach a hook of Yard Client's. Once linked, a child with no stage of its own works for its launcher's stage, as the decision \"A subagent with no stage of its own works for the stage of the agent that started it\" has it for a host's own subagents."
+state:
+  kind: accepted
+  selectedOption: 01a2a096-72bc-753d-aa7f-e1bb8b9ec569
+  outcome: "As an agent calls `delegate_task`, its adapter keeps the agent and a digest of the task on the machine. The session whose first prompt holds that task is linked to the agent as its launcher. A session whose first prompt T3 Code says an agent sent, with a task that no launch holds, is kept as a delegate whose launcher is not known."
+drivers:
+  - key: 01a2a096-72bb-71db-b7fa-5c0f751f9716
+    kind: local
+    label: "Every host"
+    statement: "The link holds for a launcher and a child in any of Claude Code, Codex and Grok Build."
+  - key: 01a2a096-72bc-753d-aa7f-e1b801b50901
+    kind: local
+    label: "In time"
+    statement: "The link is known before the child's first request is counted."
+  - key: 01a2a096-72bc-753d-aa7f-e1b9b76b2468
+    kind: local
+    label: "No words kept"
+    statement: "Yard Client keeps none of the person's or the agents' words."
+  - key: 01a2a096-72bc-753d-aa7f-e1bac7ce2580
+    kind: local
+    label: "Certainty"
+    statement: "A session is never linked to an agent that did not launch it."
+options:
+  - key: 01a2a096-72bc-753d-aa7f-e1bb8b9ec569
+    title: "Match the task"
+    description: "Keep a digest of the task as the launcher makes the call, and link the session whose first prompt holds that task."
+  - key: 01a2a096-72bc-753d-aa7f-e1bc42b1d362
+    title: "Match the T3 thread"
+    description: "Read the child's T3 thread id from the result of the launcher's call, and link the session whose environment names that thread."
+  - key: 01a2a096-72bc-753d-aa7f-e1bd024d96a0
+    title: "Ask T3 Code"
+    description: "Run T3 Code's command line for the child's thread, which names the thread of its parent, and map each thread to a session."
+assessments:
+  - option: 01a2a096-72bc-753d-aa7f-e1bb8b9ec569
+    driver: 01a2a096-72bb-71db-b7fa-5c0f751f9716
+    rating: supports
+    rationale: "each host's hooks give the call's input and the first prompt"
+  - option: 01a2a096-72bc-753d-aa7f-e1bb8b9ec569
+    driver: 01a2a096-72bc-753d-aa7f-e1b801b50901
+    rating: supports
+    rationale: "the call is heard before the child starts"
+  - option: 01a2a096-72bc-753d-aa7f-e1bb8b9ec569
+    driver: 01a2a096-72bc-753d-aa7f-e1b9b76b2468
+    rating: supports
+    rationale: "a digest is enough to match by"
+  - option: 01a2a096-72bc-753d-aa7f-e1bb8b9ec569
+    driver: 01a2a096-72bc-753d-aa7f-e1bac7ce2580
+    rating: conflicts
+    rationale: "two agents that launch the same words at the same time could be taken for each other"
+  - option: 01a2a096-72bc-753d-aa7f-e1bc42b1d362
+    driver: 01a2a096-72bb-71db-b7fa-5c0f751f9716
+    rating: conflicts
+    rationale: "the hooks of Codex and Grok Build are not told the thread"
+  - option: 01a2a096-72bc-753d-aa7f-e1bc42b1d362
+    driver: 01a2a096-72bc-753d-aa7f-e1b801b50901
+    rating: conflicts
+    rationale: "a call that waits for its child ends after the child's work"
+  - option: 01a2a096-72bc-753d-aa7f-e1bc42b1d362
+    driver: 01a2a096-72bc-753d-aa7f-e1b9b76b2468
+    rating: supports
+    rationale: "only ids are read"
+  - option: 01a2a096-72bc-753d-aa7f-e1bc42b1d362
+    driver: 01a2a096-72bc-753d-aa7f-e1bac7ce2580
+    rating: supports
+    rationale: "a thread id names one child"
+  - option: 01a2a096-72bc-753d-aa7f-e1bd024d96a0
+    driver: 01a2a096-72bb-71db-b7fa-5c0f751f9716
+    rating: conflicts
+    rationale: "it names threads, and the hooks of Codex and Grok Build cannot tell theirs"
+  - option: 01a2a096-72bc-753d-aa7f-e1bd024d96a0
+    driver: 01a2a096-72bc-753d-aa7f-e1b801b50901
+    rating: supports
+    rationale: "the answer is there once the child starts"
+  - option: 01a2a096-72bc-753d-aa7f-e1bd024d96a0
+    driver: 01a2a096-72bc-753d-aa7f-e1b9b76b2468
+    rating: supports
+    rationale: "only ids are kept of the answer"
+  - option: 01a2a096-72bc-753d-aa7f-e1bd024d96a0
+    driver: 01a2a096-72bc-753d-aa7f-e1bac7ce2580
+    rating: supports
+    rationale: "T3 Code names the parent itself"
+consequences:
+  - key: 01a2a096-72bc-753d-aa7f-e1be78c4ea0d
+    kind: benefit
+    statement: "A person who has any of the three hosts launch a child in any other sees whose work the child did."
+  - key: 01a2a096-72bc-753d-aa7f-e1bffa2b4437
+    kind: risk
+    statement: "A later T3 Code that no longer passes the task on word for word leaves its delegates with no known launcher until Yard Client learns the new form."
+  - key: 01a2a096-72bc-753d-aa7f-e1c0c8c78408
+    kind: cost
+    statement: "A session that ran before launches were kept can never be linked."
+  - key: 01a2a09d-95da-722c-9f77-bdfa7b93a8be
+    kind: risk
+    statement: "Two agents that launch children with the same words at the same time can have the two children swapped between them."
+  - key: 01a2a09d-95da-722c-9f77-bdfb8bbb0c79
+    kind: risk
+    statement: "A separate thread that an agent opened in T3 Code reads as a delegate whose launcher is not known, since T3 Code marks its first prompt alike."
+  - key: 01a2a09d-95da-722c-9f77-bdfcb20587d6
+    kind: risk
+    statement: "A child whose task opens with a command, and whose launch was not kept, is taken for a main agent, since T3 Code then writes no sender line."
+subjects:
+  - role: affected
+    node: 01a1646f-546d-7042-befd-eafb39a1e099
+  - role: affected
+    node: 01a18053-9e08-72a7-ab94-f3ac99efc18e
+  - role: affected
+    node: 01a18a50-2ff6-715f-af9c-707de180a6b5
+  - role: affected
+    node: 01a279ab-3c60-7602-9676-71788251b772
+  - role: affected
+    node: 01a2a096-72bc-753d-aa7f-e1eda5a956e2
+  - role: outcome
+    node: 01a2a096-72bc-753d-aa7f-e1c8203ceeec

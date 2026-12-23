@@ -126,13 +126,17 @@ requirements:
     statement:
       form: ubiquitous
       system: "The page server"
-      shall: "keep each event in the open Yard Log of its agent's working tree, else in the open Yard Log that kept its agent's last event, else in the open Yard Log that kept its session's main agent's last event."
-    body: "An agent may step off its work's branch for a while, as one that switches its worktree to another branch or works in a detached worktree does, and a subagent may work in a worktree of its own that holds no Yard Log. What it does there is still the work's, so it is kept where the work's last event was."
+      shall: "keep each event in the open Yard Log of its agent's working tree, else in the open Yard Log that kept its agent's last event, else in the open Yard Log that kept its session's main agent's last event, else, for a T3 delegate, in the open Yard Log that kept its launcher's last event."
+    body: "An agent may step off its work's branch for a while, as one that switches its worktree to another branch or works in a detached worktree does, and a subagent or a T3 delegate may work in a worktree of its own that holds no Yard Log. What it does there is still the work's, so it is kept where the work's last event was."
     criteria:
       - key: 01a26574-dc02-7532-b4d2-b9a8261f3ed4
         name: "An event made on a branch with no Yard Log, or on a detached HEAD, after its agent's last event was kept in a Yard Log that is still open, is kept in that Yard Log."
       - key: 01a26574-dc02-7532-b4d2-b9a9630fb36c
         name: "An event of a subagent, made where its working tree has no open Yard Log, is kept in the Yard Log that kept its main agent's last event, where no Yard Log kept an event of the subagent yet or the one that did is closed."
+      - key: 01a2a096-72bc-753d-aa7f-e1eb1c4ebe34
+        name: "An event of a T3 delegate, made where its working tree has no open Yard Log, is kept in the Yard Log that kept its launcher's last event, where no Yard Log kept an event of the delegate yet or the one that did is closed."
+      - key: 01a2a096-72bc-753d-aa7f-e1ec69e01619
+        name: "An event of a T3 delegate, made in a worktree other than the one its launcher launched it from, whose branch has an open Yard Log, is kept in that branch's Yard Log and not in its launcher's."
       - key: 01a26574-dc02-7532-b4d2-b9aac04bbb29
         name: "An event kept in the Yard Log that kept its agent's last event counts toward the stage that its agent works in there."
       - key: 01a26574-dc02-7532-b4d2-b9ab55ebc6bf
