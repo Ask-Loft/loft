@@ -38,13 +38,14 @@ pub fn clean(text: &str) -> Cow<'_, str> {
     Cow::Owned(cleaned)
 }
 
-/// Whether `text` holds `users` or `home` in any case: no other text names a home directory.
+/// Whether `text` holds `users` or `home` in any case, or a `%`, which may write a letter of them:
+/// no other text names a home directory.
 fn may_name_a_home(text: &str) -> bool {
     let holds = |word: &[u8]| {
         let mut windows = text.as_bytes().windows(word.len());
         windows.any(|part| part.eq_ignore_ascii_case(word))
     };
-    holds(b"users") || holds(b"home")
+    holds(b"users") || holds(b"home") || holds(b"%")
 }
 
 /// One character as a path reads it, with its place in the text: a percent-encoded ASCII byte is

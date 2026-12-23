@@ -1,6 +1,8 @@
 //! The cleaning of a text: the account's name in a home directory's path becomes `user`, and every
 //! other text stays as it is.
 
+use std::borrow::Cow;
+
 use yardlog::codec::connected::cleaning::clean;
 
 /// Holds that each text of `cases` becomes the one beside it, and that cleaning it again changes
@@ -12,10 +14,12 @@ fn holds(cases: &[(&str, &str)]) {
     }
 }
 
-/// Holds that each of `texts` stays as it is.
+/// Holds that each of `texts` stays as it is, and is borrowed.
 fn stay(texts: &[&str]) {
     for text in texts {
-        assert_eq!(clean(text), *text);
+        let cleaned = clean(text);
+        assert_eq!(cleaned, *text);
+        assert!(matches!(cleaned, Cow::Borrowed(_)), "{text}");
     }
 }
 
@@ -102,8 +106,12 @@ fn a_path_whose_separators_are_percent_encoded_is_cleaned_as_the_path_it_stands_
             "tree=C%3A%5C%5CUsers%5C%5Cuser%5C%5Cx",
         ),
         ("tree=%2FUsers%2Fzo%C3%AB%2Fx", "tree=%2FUsers%2Fuser%2Fx"),
+        ("%2F%55sers%2Fnina%2Fx", "%2F%55sers%2Fuser%2Fx"),
+        ("/%55sers/nina", "/%55sers/user"),
+        ("/h%6Fme/nina/x", "/h%6Fme/user/x"),
+        ("file:///%68ome/nina/x", "file:///%68ome/user/x"),
     ]);
-    stay(&["src%2Fpages%2Fhome%2Fhero.ts"]);
+    stay(&["src%2Fpages%2Fhome%2Fhero.ts", "80% of a%20text"]);
 }
 
 #[test]
