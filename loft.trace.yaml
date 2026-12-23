@@ -56861,7 +56861,7 @@ links:
         body: 92df2cfcee5e3a4449ef09b9e1522d1fcf8b8be52418ed4d470f76990f3dfa8a
       - file: "crates/loft-cli/src/yard/connected/mode/tests.rs"
         name: "a_missing_sign_in_is_told_apart_from_sign_ins_that_do_not_read"
-        body: 70001b1b9a5b841405c99a38e72816571dc548b7f4c8f0a609902a712ae727d6
+        body: dfe7c9c79a4e00d56f25885edd5b089adaaaae12582467ab83a114af60181038
   - node: 01a2a2b9-2d1f-70bf-a31f-3d313faa5a9e
     reviewed: 3a5575994c22f7a7c072152d145484dfe8b1ed814f2fdc86fb154948d00e5f4e
     tests:
@@ -56888,7 +56888,7 @@ links:
         body: 92df2cfcee5e3a4449ef09b9e1522d1fcf8b8be52418ed4d470f76990f3dfa8a
       - file: "crates/loft-cli/src/yard/connected/mode/tests.rs"
         name: "a_missing_sign_in_is_told_apart_from_sign_ins_that_do_not_read"
-        body: 70001b1b9a5b841405c99a38e72816571dc548b7f4c8f0a609902a712ae727d6
+        body: dfe7c9c79a4e00d56f25885edd5b089adaaaae12582467ab83a114af60181038
   - node: 01a2a2b9-2d1f-70bf-a31f-3d337d009547
     reviewed: 16bbf2a35023e7a84ca15f0e0e526378b238c36df08c0244923adf0ab57c2c85
     tests:
@@ -57029,7 +57029,7 @@ links:
         body: e2e8fa359f5788752a923d48b9687c3a5634bc8c87086218522277a6023c5c2f
       - file: "crates/loft-cli/tests/yard/connected/sign_in/status.rs"
         name: "each_reason_that_keeps_connected_mode_off_is_told_in_words_of_its_own"
-        body: e68d272bf565b8d87eb57229aed67877d22499087bb8b9f5b4028c99016264ba
+        body: efc7fc971f44883b6cf7885935685152786077bdba0ce45458cfe6203009a6f2
   - node: 01a21406-1007-7756-963c-2315e982470c
     reviewed: ccf5bcd2e2160bc8e3bcd8419b9813632f96561e613759d7368d50dc17e0791a
     tests:
@@ -57047,34 +57047,34 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/connected/sign_in/status.rs"
         name: "each_reason_that_keeps_connected_mode_off_is_told_in_words_of_its_own"
-        body: e68d272bf565b8d87eb57229aed67877d22499087bb8b9f5b4028c99016264ba
+        body: efc7fc971f44883b6cf7885935685152786077bdba0ce45458cfe6203009a6f2
       - file: "crates/loft-cli/tests/yard/connected/sign_in/status.rs"
         name: "a_remote_s_address_is_named_without_its_user_information_and_escaped"
-        body: dd04b1aa3f06e79488b74160f2dce2f33af00a7998a240492a4d0ae93a273fa0
+        body: b47c4c334ba3b396ea6dc01ea3d6da3b8800200fb32769f212c328a5d0965a07
   - node: 01a2a2b9-e3c0-7386-a038-acd0bc464d05
     reviewed: edc05122bc73298f4b0cd429fea34e5c08a4ee2b1d3dca6f98dbe6da5d539cef
     tests:
       - file: "crates/loft-cli/tests/yard/connected/sign_in/status.rs"
         name: "each_reason_that_keeps_connected_mode_off_is_told_in_words_of_its_own"
-        body: e68d272bf565b8d87eb57229aed67877d22499087bb8b9f5b4028c99016264ba
+        body: efc7fc971f44883b6cf7885935685152786077bdba0ce45458cfe6203009a6f2
   - node: 01a2a2b9-e3c0-7386-a038-acd13cf34abe
     reviewed: 1175e4455bbd1263faafff0d9f1759d4fa69850dbda7052b6160f4b7d6dc6941
     tests:
       - file: "crates/loft-cli/tests/yard/connected/sign_in/status.rs"
         name: "each_reason_that_keeps_connected_mode_off_is_told_in_words_of_its_own"
-        body: e68d272bf565b8d87eb57229aed67877d22499087bb8b9f5b4028c99016264ba
+        body: efc7fc971f44883b6cf7885935685152786077bdba0ce45458cfe6203009a6f2
   - node: 01a2a2c0-4255-707a-b2d8-3a297956f0af
     reviewed: a28967880016b71d80167392630e4a01e73a2aa650872ad9aa8323f57341dab1
     tests:
       - file: "crates/loft-cli/tests/yard/connected/sign_in/status.rs"
         name: "each_reason_that_keeps_connected_mode_off_is_told_in_words_of_its_own"
-        body: e68d272bf565b8d87eb57229aed67877d22499087bb8b9f5b4028c99016264ba
+        body: efc7fc971f44883b6cf7885935685152786077bdba0ce45458cfe6203009a6f2
   - node: 01a2a2b9-e3c0-7386-a038-acd20c9f674f
     reviewed: a8aba5bc56cf3f47882ed548ceae5c21597fabb89202c9d429035b46bd49bf43
     tests:
       - file: "crates/loft-cli/tests/yard/connected/sign_in/status.rs"
         name: "each_reason_that_keeps_connected_mode_off_is_told_in_words_of_its_own"
-        body: e68d272bf565b8d87eb57229aed67877d22499087bb8b9f5b4028c99016264ba
+        body: efc7fc971f44883b6cf7885935685152786077bdba0ce45458cfe6203009a6f2
   - node: 01a2a2b9-e3c0-7386-a038-acd367f75097
     reviewed: 22755057b5403847b8f8d82162a6ee0c28079b7db9adc8400a352b4d21cfdec8
     tests:
@@ -57227,7 +57227,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/connected/sign_in/status.rs"
         name: "each_reason_that_keeps_connected_mode_off_is_told_in_words_of_its_own"
-        body: e68d272bf565b8d87eb57229aed67877d22499087bb8b9f5b4028c99016264ba
+        body: efc7fc971f44883b6cf7885935685152786077bdba0ce45458cfe6203009a6f2
       - file: "crates/loft-cli/tests/yard/connected/sign_in/status.rs"
         name: "on_through_the_sign_in_status_names_its_yard_server_and_no_token_and_leaves_every_file"
         body: b352e3a51c4820709ad6961253716555e06b989af57813bc1d8823b0a61bfbfb

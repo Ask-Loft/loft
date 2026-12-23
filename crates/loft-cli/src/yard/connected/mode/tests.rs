@@ -125,7 +125,9 @@ fn a_missing_sign_in_is_told_apart_from_sign_ins_that_do_not_read() {
     let none = || Err(Reason::NoSignIn(REMOTE.to_owned()));
     let elsewhere = kept(&json!([])).replace(REMOTE, "https://other.example.com/one");
     let refused = json!({ "remotes": { REMOTE: "no sign-in" } }).to_string();
-    for text in [r#"{"remotes":{}}"#, &elsewhere, &refused] {
+    let unusable = kept(&json!([{ "resource": YARD_SERVER, "kind": "yard" }]))
+        .replace(r#""refreshToken""#, r#""refreshing":true,"refreshToken""#);
+    for text in [r#"{"remotes":{}}"#, &elsewhere, &refused, &unusable] {
         scratch.sign_ins(text);
         assert_eq!(scratch.decided(), none(), "{text}");
     }

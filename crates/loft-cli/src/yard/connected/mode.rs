@@ -56,7 +56,7 @@ pub enum Reason {
     NoRemote,
     /// The kept sign-ins, in this file, do not read.
     UnreadSignIns(PathBuf),
-    /// No sign-in to the remote at this address is kept.
+    /// No sign-in to the remote at this address is kept, or the one kept cannot be used.
     NoSignIn(String),
     /// The sign-in to the remote at this address covers no Yard Server.
     NoYardServer(String),
@@ -82,7 +82,7 @@ impl Reason {
                 format!("the kept sign-ins in {} do not read", file.display())
             }
             Self::NoSignIn(address) => format!(
-                "no sign-in to {} is kept: `loft remote login` signs in to it",
+                "no usable sign-in to {} is kept: `loft remote login` signs in to it",
                 shown(address)
             ),
             Self::NoYardServer(address) => format!(

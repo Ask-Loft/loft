@@ -57,7 +57,7 @@ fn each_reason_that_keeps_connected_mode_off_is_told_in_words_of_its_own() {
             "true",
             Change::NoSignIns,
             Some(format!(
-                "no sign-in to {at} is kept: `loft remote login` signs in to it"
+                "no usable sign-in to {at} is kept: `loft remote login` signs in to it"
             )),
         ),
         (
@@ -119,7 +119,8 @@ fn a_remote_s_address_is_named_without_its_user_information_and_escaped() {
     ] {
         fs::write(&at, manifest(Some(address))).unwrap();
         let (text, json) = status(&yard, &[]);
-        let why = format!("no sign-in to {shown} is kept: `loft remote login` signs in to it");
+        let why =
+            format!("no usable sign-in to {shown} is kept: `loft remote login` signs in to it");
         assert_eq!(
             line(&text, "connected mode"),
             format!("connected mode: off; {why}")
