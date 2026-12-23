@@ -6,8 +6,9 @@ use serde_json::{Value, json};
 
 use super::files::{read_tree, spec_files, wire_files};
 use super::head::{head_of, misstated};
+use crate::http::problem::refusal;
 use crate::http::{Request, Response};
-use crate::remote::problem::{conflict, invalid, refusal};
+use crate::remote::problem::{conflict, invalid};
 use crate::remote::{Call, Held, Misstating, RemoteScenario, State, StoredState, head_mark};
 
 pub(super) fn import(state: &mut State, request: &Request) -> Response {

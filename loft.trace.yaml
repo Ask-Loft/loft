@@ -26136,6 +26136,30 @@ links:
       - file: "crates/loft-cli/tests/connect/remote/contract/refreshes.rs"
         name: "a_sign_in_granted_without_a_browser_holds_an_access_token_for_each_resource_alone_and_refreshes_each"
         body: 6f39bcd10a3f8518867a429004c088e1a8b83b5958d8d9b1050c93d04689a64c
+  - node: 01a2a2bd-67f4-7353-ba17-a9d07fc60e13
+    reviewed: d9954e7247f51a2d14abd9332b386e32c8877ff904460a3544fac91cf83a086d
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/server_companion.rs"
+        name: "a_yard_server_behind_a_companion_resource_answers_each_scenario_as_the_contract_requires"
+        body: c2cc5ebe5d721a93d5f0634b27ac860d7e37fd592430e5548f4c6c450f6e4980
+  - node: 01a2a2bd-67f4-7353-ba17-a9d1f9e49e45
+    reviewed: 8019378cc34fe32a575e9fc31b70af72c14308c901530618c7d53b32650df2d0
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/server_companion.rs"
+        name: "a_yard_server_behind_a_companion_resource_refuses_every_token_not_issued_for_it"
+        body: c75e3a8f934dd87877f836a3ec68abc131a2623bde23d28121959c298298ecf4
+      - file: "crates/loft-cli/tests/yard/connected/server_companion.rs"
+        name: "a_yard_server_behind_a_companion_resource_refuses_a_token_once_it_expires"
+        body: 81759c4a00621f7fba9fe3331e6b805c12f1a608443fe86839cbdb2c011901b7
+      - file: "crates/loft-cli/tests/yard/connected/server_companion.rs"
+        name: "a_yard_server_behind_a_companion_resource_refuses_the_token_of_a_revoked_sign_in"
+        body: bbd641e209880ccfd2b7ed815111c1e10b955ae7aa256731c7b9ab094ca4f045
+  - node: 01a2a2bd-67f4-7353-ba17-a9d2b9aa10e2
+    reviewed: 0a5f8fb136009b8531bd5d7025d0587391527f811ba8f90f12f6162e0157d422
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/server_companion.rs"
+        name: "a_test_reads_the_records_and_the_requests_of_a_yard_server_behind_a_companion_resource"
+        body: a4436f6b0f40e751e854d89c07cc539a16ddf6b9ce6b83c75bd6d8daa9141645
   - node: 01a1f09b-189b-76b3-863f-c7d3c0e9a364
     reviewed: dbc8038a3735f4c10e10a5686d364a1541a92caa01507dce70e0690123470976
     tests:

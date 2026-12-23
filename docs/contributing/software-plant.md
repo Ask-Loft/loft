@@ -28,7 +28,9 @@ page lists each simulator, what a test scripts with it and where its harness lie
   create, an import or a publish, its problem documents and `Retry-After`, and silence or a
   refused port. The same server is the authorization server: its metadata, registration, an
   authorization endpoint that consents or refuses, and a token endpoint that exchanges a code
-  under PKCE and rotates, refuses or lapses a refresh. It records every request. A test reaches
+  under PKCE and rotates, refuses or lapses a refresh. A scenario can put a Yard Server simulator
+  behind a companion resource (`Companion::before_yard_server`), under the access tokens issued for
+  that resource; `Remote::records` gives what it holds. It records every request. A test reaches
   it with `LOFT_REMOTE_ENDPOINT` and `LOFT_REMOTE_TOKEN`, which bypass the sign-in, or signs in
   to it as a person would; `tests/common/remote/signed_in.rs` and
   `tests/common/remote/connected.rs` hold the harness.

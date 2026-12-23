@@ -1,13 +1,14 @@
 //! The companion resources as the simulator serves them: the identifier the document's
 //! protected resource metadata lists for each, the metadata each serves where RFC 9728 places it,
 //! faithfully or with its scenario's fault, on the simulator's origin or on the second port, and
-//! the scopes the authorization server accepts for each. A companion resource has no routes of
-//! its own.
+//! the scopes the authorization server accepts for each. What lies under a companion resource's
+//! own address is no part of this: nothing, or the Yard Server simulator that `remote::yard`
+//! serves there.
 
 use serde_json::{Value, json};
 
+use crate::http::problem::refusal;
 use crate::http::{Request, Response};
-use crate::remote::problem::refusal;
 use crate::remote::scenario::{COMPANION_RESOURCES, Served};
 use crate::remote::wire::well_known;
 use crate::remote::{Companion, State, only};
@@ -15,7 +16,7 @@ use crate::remote::{Companion, State, only};
 impl State {
     /// The identifier of `companion`: its path on the simulator's origin, or on the second port's
     /// for a resource placed there.
-    fn identifier(&self, companion: &Companion) -> String {
+    pub(crate) fn identifier(&self, companion: &Companion) -> String {
         let origin = match &self.elsewhere {
             Some(elsewhere) if companion.lies_elsewhere() => elsewhere,
             _ => &self.origin,

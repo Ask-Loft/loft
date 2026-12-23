@@ -6,6 +6,7 @@ mod codex_flush;
 mod flush;
 pub mod mode;
 mod mode_safety;
+mod server_companion;
 mod server_contract;
 mod server_e2e;
 mod server_scenarios;

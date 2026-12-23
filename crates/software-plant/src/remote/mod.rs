@@ -7,7 +7,9 @@
 //! The document lies at `<origin>/loft/t/plant/api/v2/documents/<key>/remote`, the address the
 //! binary is given, in the form a Loft server gives each document under the simulator's own
 //! organization slug, `plant`. The authorization server's issuer is `<origin>/auth`, and both metadata documents lie under
-//! `<origin>/.well-known/`, beside the metadata of each companion resource a scenario lists.
+//! `<origin>/.well-known/`, beside the metadata of each companion resource a scenario lists. A
+//! Yard Server simulator that a scenario puts behind a companion resource lies under that
+//! resource's address.
 //! What a scenario places on another origin lies on a second port of the loopback interface, and
 //! there alone; a scenario that names its protected resource on another origin names it there. A
 //! publish is published with the Format's own publisher, made as the document's remote, so its
@@ -15,10 +17,11 @@
 
 mod documents;
 mod oauth;
-pub mod problem;
+mod problem;
 mod scenario;
 mod skill;
 pub mod wire;
+mod yard;
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -27,6 +30,7 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
+use crate::http::problem::{problem, refusal};
 use crate::http::{Answer, Request, Responder, Response, Server, refusing_url};
 
 pub use documents::misstated_root;
@@ -82,6 +86,7 @@ struct State {
     held: Option<Held>,
     replies: HashMap<String, Value>,
     auth: oauth::Auth,
+    yard_servers: yard::YardServers,
     /// Whether the answer to the request being answered is lost.
     answer_lost: bool,
     /// Whether the request being answered is held open without an answer.
@@ -115,6 +120,7 @@ impl Remote {
         let placed_elsewhere = scenario.places_elsewhere();
         let state = Arc::new(Mutex::new(State {
             held: scenario.held.take(),
+            yard_servers: yard::behind(&scenario),
             scenario,
             origin: String::new(),
             elsewhere: None,
@@ -123,9 +129,9 @@ impl Remote {
             answer_lost: false,
             answer_withheld: false,
         }));
-        let (server, origin) = listen(&state, refusing, route);
+        let (server, origin) = listen(&state, refusing, false);
         let (elsewhere, elsewhere_origin) = if placed_elsewhere {
-            let (server, origin) = listen(&state, refusing, oauth::elsewhere);
+            let (server, origin) = listen(&state, refusing, true);
             (server, Some(origin))
         } else {
             (None, None)
@@ -283,7 +289,8 @@ impl Remote {
 
     /// Whether the protected resource `resource` admits the access token `token` now: a token
     /// the simulator issued for that resource, not yet expired, of a sign-in it has not revoked.
-    /// A companion resource has no routes of its own, so a test asks this in place of a request.
+    /// A companion resource with no Yard Server simulator behind it has no routes of its own, so a
+    /// test asks this in place of a request.
     #[must_use]
     pub fn admits_at(&self, resource: &str, token: &str) -> bool {
         lock(&self.state).auth.admits_at(resource, token)
@@ -294,28 +301,26 @@ fn lock(state: &Mutex<State>) -> std::sync::MutexGuard<'_, State> {
     state.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// The answer of an accepting simulator to a request on one of its ports.
-type Route = fn(&mut State, &Request) -> Response;
-
-/// A server on a free port of the loopback interface that answers from `state` by `route`, and
-/// its origin; or, for a refusing scenario, no server and a port where nothing listens.
-fn listen(state: &Arc<Mutex<State>>, refusing: bool, route: Route) -> (Option<Server>, String) {
+/// A server on a free port of the loopback interface that answers from `state`, as the port that
+/// stands for another origin if `elsewhere`, and its origin; or, for a refusing scenario, no
+/// server and a port where nothing listens.
+fn listen(state: &Arc<Mutex<State>>, refusing: bool, elsewhere: bool) -> (Option<Server>, String) {
     if refusing {
         return (None, refusing_url());
     }
     let server = Server::start(Simulated {
         state: Arc::clone(state),
-        route,
+        elsewhere,
     });
     let origin = server.url();
     (Some(server), origin)
 }
 
-/// A port of the simulator: its state, shared with the test and its other port, and how it
-/// answers a scenario that accepts.
+/// A port of the simulator: its state, shared with the test and its other port, and whether it
+/// is the second port, which stands for another origin.
 struct Simulated {
     state: Arc<Mutex<State>>,
-    route: Route,
+    elsewhere: bool,
 }
 
 impl Responder for Simulated {
@@ -324,10 +329,22 @@ impl Responder for Simulated {
         let mut response = match &state.scenario.mode {
             Mode::Silent => return Answer::Hold,
             Mode::Failing { status, code } => match code {
-                Some(code) => problem::problem(*status, code, serde_json::Map::new()),
+                Some(code) => problem(*status, code, serde_json::Map::new()),
                 None => problem::plain(*status),
             },
-            Mode::Accepting | Mode::Refusing => (self.route)(&mut state, request),
+            Mode::Accepting | Mode::Refusing => {
+                // A Yard Server simulator answers with the state released, as a refresh does
+                // below, and in its own way: the remote adds nothing to its answer.
+                if let Some(reached) = state.yard_server(request, self.elsewhere) {
+                    drop(state);
+                    return reached.answer(request);
+                }
+                if self.elsewhere {
+                    oauth::elsewhere(&mut state, request)
+                } else {
+                    route(&mut state, request)
+                }
+            }
         };
         let retry = state
             .scenario
@@ -395,7 +412,7 @@ fn route(state: &mut State, request: &Request) -> Response {
         skill::MANIFEST => only("GET", request, || skill::manifest(state)),
         _ => match skill::package(state, path) {
             Some(answer) => only("GET", request, || answer),
-            None => problem::refusal("not_found"),
+            None => refusal("not_found"),
         },
     }
 }
@@ -405,7 +422,7 @@ fn only(method: &str, request: &Request, answer: impl FnOnce() -> Response) -> R
     if request.method == method {
         answer()
     } else {
-        problem::refusal("method_not_allowed")
+        refusal("method_not_allowed")
     }
 }
 

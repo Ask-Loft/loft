@@ -2,13 +2,15 @@
 //! it places and misserves each one: on the simulator's origin or on the second port of the
 //! loopback interface that stands for another origin, with the scopes its own metadata lists and
 //! the one fault, if any, its scenario serves that metadata with. The authorization server serves
-//! them as `oauth::companions` says.
+//! them as `oauth::companions` says. A companion resource has no routes of its own, unless its
+//! scenario puts a Yard Server simulator behind it, which `remote::yard` serves.
 
 use serde_json::{Value, json};
 
 use super::{Metadata, RemoteScenario};
 use crate::remote::RESOURCE;
 use crate::remote::wire::well_known;
+use crate::yard_server::{Batches, Behavior};
 
 /// The member of a protected resource metadata document that lists the companion resources.
 pub(crate) const COMPANION_RESOURCES: &str = "companion_resources";
@@ -24,7 +26,8 @@ pub(crate) enum Served {
 
 /// A protected resource that the document's protected resource metadata lists as a companion:
 /// its kind, its path on its origin, whether that origin is another than the simulator's, the
-/// scopes its own metadata lists, and the fault its scenario serves that metadata with, if any.
+/// scopes its own metadata lists, the fault its scenario serves that metadata with, if any, and
+/// how the Yard Server simulator behind it behaves, if there is one.
 #[derive(Clone, Debug)]
 pub struct Companion {
     kind: String,
@@ -33,6 +36,7 @@ pub struct Companion {
     elsewhere: bool,
     scopes: Vec<String>,
     fault: Option<CompanionFault>,
+    yard_server: Option<Behavior>,
 }
 
 impl Companion {
@@ -46,6 +50,7 @@ impl Companion {
             elsewhere: false,
             scopes: scopes.iter().map(|scope| (*scope).to_owned()).collect(),
             fault: None,
+            yard_server: None,
         }
     }
 
@@ -80,6 +85,21 @@ impl Companion {
     pub fn faulty(mut self, fault: CompanionFault) -> Self {
         self.fault = Some(fault);
         self
+    }
+
+    /// Puts a Yard Server simulator that behaves as `behavior` behind the resource: it answers
+    /// each request under the resource's address, and admits the access tokens that the remote
+    /// issued for the resource alone.
+    #[must_use]
+    pub fn before_yard_server(mut self, behavior: Behavior) -> Self {
+        self.yard_server = Some(behavior);
+        self
+    }
+
+    /// A new Yard Server simulator to stand behind the resource, holding nothing yet, if its
+    /// scenario puts one there.
+    pub(crate) fn yard_server(&self) -> Option<Batches> {
+        self.yard_server.clone().map(Batches::new)
     }
 
     /// The resource's kind, which the document's protected resource metadata lists with it.

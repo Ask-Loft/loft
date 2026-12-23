@@ -3,7 +3,10 @@
 //! every request it reads, and stops when it is dropped. A responder that holds the connection
 //! keeps it open without a word, as a service that never answers does; one that hangs up closes
 //! it without a word, as a service whose answer is lost does; and one that answers late writes
-//! its answer only after a pause, from a thread of its own, as a slow service does.
+//! its answer only after a pause, from a thread of its own, as a slow service does. The refusals
+//! that the remote and Yard Server share lie in `problem`.
+
+pub mod problem;
 
 use std::fmt::Write as _;
 use std::io::{self, BufRead, BufReader, Read, Write};
@@ -35,6 +38,12 @@ impl Request {
             .iter()
             .find(|(header, _)| *header == name)
             .map(|(_, value)| value.as_str())
+    }
+
+    /// The bearer token the request presents, if it presents one.
+    #[must_use]
+    pub fn bearer(&self) -> Option<&str> {
+        self.header("Authorization")?.strip_prefix("Bearer ")
     }
 }
 
