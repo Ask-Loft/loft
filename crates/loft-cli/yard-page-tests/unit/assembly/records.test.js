@@ -1006,6 +1006,14 @@ test('each run of a check shows its command, whether it passed, failed or was in
   assert.equal(failed.querySelector('.run-summary').textContent, 'Two tests fail.');
 });
 
+test("a station's record leaves out the goals of its stages", () => {
+  const made = delivered();
+  for (const stage of made.log.stages) stage.version.body.goal = 'The shelf holds.';
+  for (const [station, cycle] of [['order', 'c1'], ['specify', 'c2'], ['build', 'c5'], ['qa', 'c8']]) {
+    assert.doesNotMatch(view(made, station, cycle).shown.textContent, /The shelf holds\./, station);
+  }
+});
+
 test("QA's proof counts the criteria with a passing test of those the spec diff adds and changes, and lists each with its tests", () => {
   const made = delivered();
   const proof = view(made, 'qa', 'c8').shown.querySelector('.qa-proof');

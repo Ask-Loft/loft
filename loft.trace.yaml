@@ -44889,6 +44889,12 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "what was written in spec mode stands in the record as any other block, with no band"
         body: 3f49b749034cfcc8d6763bbfbabde5c33aac23bcbc3cb02293f9427f03134276
+  - node: 01a2a35a-3a4f-73a8-8459-a861597fa558
+    reviewed: 7e6abda42e326299f791fa8bd66050cc5c2a3cd464e27201b04a4196f92b52e0
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a station's record leaves out the goals of its stages"
+        body: 5a9479bc52bb2d695071664423513b71adeb37e130c41430400b3baf3bb62e9f
   - node: 01a27fdd-c9f3-76bc-9609-7211fb8c8c65
     reviewed: c7b73f24f90387f5a9a3211c010369f3a6bded384de10a50dbd04c64d2b0e978
     tests:

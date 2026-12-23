@@ -1024,7 +1024,6 @@ textarea:focus { border-color: var(--signal); }
 .column-stage + .column-stage { margin-top: 20px; }
 .column-stage-head { display: grid; gap: 2px; }
 .column-stage-title { font-size: 16px; font-weight: 600; }
-.column-stage > .goal { color: var(--body); max-width: 75ch; }
 .station-column .block { padding-left: var(--record-edge); }
 .station-column .decision-line > .decision-number { left: calc(4px - var(--record-edge)); }
 /* An answered question of a record: a title, what follows from it, then one line and one fold. */
