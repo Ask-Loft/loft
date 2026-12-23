@@ -40,8 +40,10 @@ pub struct SizeArgs {
     /// The criteria the work would add, change or remove.
     #[arg(long, value_name = "N")]
     pub criteria: u32,
-    /// The parts of the code the work would touch: the first two segments of each file's path,
-    /// such as `crates/loft-cli`, or a file at the top, with `spec/` and `.yard/` left out.
+    /// The parts of the code the work would touch, by the folders that hold each file: the first
+    /// two segments of its path where it lies two folders deep or more, such as `crates/loft-cli`;
+    /// the folder at the top where it lies directly in one, such as `schemas`; and the top of the
+    /// tree, once, for every file that lies there. `spec/` and `.yard/` are left out.
     #[arg(long, value_name = "N")]
     pub parts: u32,
     /// The tasks the work would take.

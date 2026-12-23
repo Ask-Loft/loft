@@ -37115,7 +37115,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/endings/shipped.rs"
         name: "the_parts_of_the_reach_are_those_the_commits_of_its_cycles_changed"
-        body: 7b4e64696293d4c0abf145c48c53a1c39aaa45f4547ba6d8ef98278781733a7d
+        body: 68e1827396f9609994ff9758a41ad3169ac986a107e17111faaa1f16500f72fe
   - node: 01a298c6-b80d-72be-b5a4-7a8bf702be12
     reviewed: 8875390017be58e89ec13fb960a4fa76a5b98c49c11d1977653d790e1520de85
     tests:
@@ -37200,6 +37200,30 @@ links:
       - file: "crates/yardlog/tests/assembly/documents/size.rs"
         name: "an_intent_sent_without_a_size_is_refused_saying_to_size_the_work_and_its_draft_is_written"
         body: 6a8f183cdc11d3c2905d844aff23893128c5ac7edc5f417245a8c353e397afb1
+  - node: 01a2a224-f1a9-733f-b5f4-5bd83527c816
+    reviewed: 5fd948a9f29d107893452dedbd610d603b4cea7f3d3650bfdd99a651b5056752
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/shipped.rs"
+        name: "a_file_two_or_more_folders_deep_lies_in_the_part_its_path_s_first_two_segments_name"
+        body: b4eca6ece51b51829c9fd2999357ea063e4fd20580260171f8e7b4497c4bdf65
+  - node: 01a2a224-f1a9-733f-b5f4-5bd9e989e97d
+    reviewed: 84cef234901c9fc484f18ee9979d2ec88a6e60a8d6a71280397b4bdba5e57c7d
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/shipped.rs"
+        name: "every_file_directly_in_one_folder_at_the_top_lies_in_one_part_named_by_that_folder"
+        body: 161cef040e13b606b64d4ded91b81b557a119e3fcd8bd43264bd488df438774c
+  - node: 01a2a224-f1a9-733f-b5f4-5bda1e941005
+    reviewed: 49d98232073338c91495078c0d0b41051bd496b0f0e843298646a3d16551baf1
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/shipped.rs"
+        name: "every_file_at_the_top_of_the_tree_lies_in_one_part_together_that_no_folder_s_part_is"
+        body: 019a2f3449c89d82ca5b81e1b989a19e3bf6f41c0076e664e58e58b2a7b2c152
+  - node: 01a2a224-f1a9-733f-b5f4-5bdbe961912d
+    reviewed: 4b783dfdb5d3a57903e9ac0c30e6beb405f16f0fc8482ab0b9eacc628becb2aa
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/shipped.rs"
+        name: "a_file_under_spec_or_yard_lies_in_no_part"
+        body: eec3ff1266ad76bb74714ac7882b59c261f65c55482f2a934ad5f183d837268c
   - node: 01a298c6-b80d-72be-b5a4-7a97257af6dc
     reviewed: f02b709b177b6370af7dacf5ee5547fab3186217be00a9cae2983829b83f7cf3
     tests:

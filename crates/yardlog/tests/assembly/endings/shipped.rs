@@ -130,8 +130,10 @@ fn to_ship(intent: &Value) -> YardLog {
     let paths = [
         "crates/shelf/tests/shelf.rs",
         "Cargo.toml",
+        "Cargo.lock",
         ".yard/feat/shelf/yardlog.yaml",
         "docs/guide.md",
+        "docs/intro.md",
     ];
     written(
         &mut log,
@@ -273,21 +275,75 @@ fn the_features_requirements_and_criteria_of_the_reach_are_those_its_approved_sp
 
 #[test]
 fn the_parts_of_the_reach_are_those_the_commits_of_its_cycles_changed() {
-    for (path, expected) in [
-        ("crates/loft-cli/src/main.rs", Some("crates/loft-cli")),
-        ("crates/loft-cli", Some("crates/loft-cli")),
-        ("Cargo.toml", Some("Cargo.toml")),
-        ("docs/guide.md", Some("docs/guide.md")),
-        ("spec/products/shelf.yaml", None),
-        (".yard/feat/shelf/yardlog.yaml", None),
-        ("", None),
-    ] {
-        assert_eq!(part(path), expected, "{path}");
-    }
-    // `crates/shelf` twice, `Cargo.toml`, `docs/guide.md` and `crates/page`, through the cycles of
-    // Order, Build and Ship; `spec/` and `.yard/` are no part.
+    // `crates/shelf` twice, the top of the tree for `Cargo.toml` and `Cargo.lock`, `docs` for
+    // `docs/guide.md` and `docs/intro.md`, and `crates/page`, through the cycles of Order, Build
+    // and Ship; `spec/` and `.yard/` are no part.
     let reach = shipped(&merged(&intent(), None, 90), 0).unwrap().reach;
     assert_eq!(reach.parts, 4);
+}
+
+#[test]
+fn a_file_two_or_more_folders_deep_lies_in_the_part_its_path_s_first_two_segments_name() {
+    for path in [
+        "crates/loft-cli/Cargo.toml",
+        "crates/loft-cli/src/main.rs",
+        "crates/loft-cli/src/yard/commands/assembly/size.rs",
+    ] {
+        assert_eq!(part(path), Some("crates/loft-cli"), "{path}");
+    }
+    assert_eq!(part("crates/loftspec/src/lib.rs"), Some("crates/loftspec"));
+    assert_eq!(
+        part("docs/contributing/review.md"),
+        Some("docs/contributing")
+    );
+}
+
+#[test]
+fn every_file_directly_in_one_folder_at_the_top_lies_in_one_part_named_by_that_folder() {
+    for path in [
+        "schemas/loft-check.json",
+        "schemas/loft-yard-read.json",
+        "schemas/README.md",
+    ] {
+        assert_eq!(part(path), Some("schemas"), "{path}");
+    }
+    // A file directly in `crates` lies in `crates`, apart from the parts of the folders it holds.
+    assert_eq!(part("crates/loft-cli"), Some("crates"));
+    assert_eq!(part("docs/guide.md"), Some("docs"));
+}
+
+#[test]
+fn every_file_at_the_top_of_the_tree_lies_in_one_part_together_that_no_folder_s_part_is() {
+    for path in [
+        "Cargo.toml",
+        "Cargo.lock",
+        "loft.trace.yaml",
+        "README.md",
+        "spec",
+    ] {
+        assert_eq!(part(path), Some("/"), "{path}");
+    }
+    // No folder is named `/`, so no file in a folder lies in the top's part, not even one in a
+    // folder named as a file at the top.
+    for path in ["Cargo.toml/a.rs", "README.md/a/b.rs", "top/a.rs", "_/a.rs"] {
+        assert_ne!(part(path), Some("/"), "{path}");
+    }
+}
+
+#[test]
+fn a_file_under_spec_or_yard_lies_in_no_part() {
+    for path in [
+        "spec/loftspec.yaml",
+        "spec/products/shelf.yaml",
+        ".yard/feat/shelf/yardlog.yaml",
+        ".yard/develop/yardlog.yaml",
+        "",
+    ] {
+        assert_eq!(part(path), None, "{path}");
+    }
+    // A folder whose name only begins as theirs holds parts as any other.
+    assert_eq!(part("specs/shelf.yaml"), Some("specs"));
+    assert_eq!(part(".yardstick/feat/a.rs"), Some(".yardstick/feat"));
 }
 
 #[test]

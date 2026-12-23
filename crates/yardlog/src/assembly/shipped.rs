@@ -2,6 +2,12 @@
 //! diff, the commits of its cycles and its tasks of Build give it; its days from start to merge;
 //! its time at work; its cycles; and its tokens. Yard Client keeps a record of it in its home, for
 //! the repository it shipped in, and history sizes later work by it.
+//!
+//! The parts of the code in its reach are where the files its commits changed lie, by the folders
+//! that hold them: the first two segments of a file's path where it lies two folders deep or more,
+//! the folder at the top of the tree where it lies directly in one, and the top of the tree for
+//! every file that lies there, so that files nearly every change touches count once together. A
+//! file of `spec/` or `.yard/` lies in no part.
 
 use std::collections::BTreeSet;
 
@@ -21,6 +27,10 @@ const DAY: u64 = 86_400;
 
 /// The folders of the tree a part of the code never lies in: the specification, and Yard Log.
 const NOT_CODE: [&str; 2] = ["spec/", ".yard/"];
+
+/// The one part every file at the top of the tree lies in together: the top itself, named as no
+/// folder can be, since no segment of a path git gives is empty or holds a `/`.
+const TOP: &str = "/";
 
 /// What a shipped Assembly took.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -89,15 +99,21 @@ pub const fn days(start: Time, end: Time) -> u64 {
 }
 
 /// The part of the code a changed file whose path from the top of the tree is `path` lies in: the
-/// first two segments of its path, or the file itself where it lies at the top; none for a file
-/// of the specification or of Yard Log.
+/// first two segments of its path where it lies two folders deep or more, such as
+/// `crates/loft-cli`; the folder at the top that holds it where it lies directly in one, such as
+/// `schemas`; and `/`, the top of the tree, for every file that lies there. None for a file of
+/// the specification or of Yard Log.
 #[must_use]
 pub fn part(path: &str) -> Option<&str> {
     if path.is_empty() || NOT_CODE.iter().any(|folder| path.starts_with(folder)) {
         return None;
     }
-    let end = (path.match_indices('/').nth(1)).map_or(path.len(), |(at, _)| at);
-    Some(&path[..end])
+    let mut slashes = path.match_indices('/').map(|(at, _)| at);
+    Some(match (slashes.next(), slashes.next()) {
+        (None, _) => TOP,
+        (Some(folder), None) => &path[..folder],
+        (Some(_), Some(second)) => &path[..second],
+    })
 }
 
 fn count(items: usize) -> u32 {
