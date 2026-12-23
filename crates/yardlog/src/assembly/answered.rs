@@ -148,6 +148,12 @@ impl<'a> Change<'a> {
         }
     }
 
+    /// The Features, Requirements and criteria among the touched nodes, as [`spec_reach`] counts
+    /// them.
+    pub(crate) fn spec_reach(&self) -> [u32; 3] {
+        spec_reach(&self.touched)
+    }
+
     /// Each touched node whose key `left` does not hold, in the order the report lists them.
     pub(crate) fn but(&self, left: &BTreeSet<Key>) -> Vec<Touched<'a>> {
         (self.touched.iter().copied())
@@ -254,13 +260,17 @@ pub fn touched(report: &Datum) -> Vec<Touched<'_>> {
 /// its key whatever the spec diff does to it, and a node of any other kind not at all.
 #[must_use]
 pub fn spec_reach(nodes: &[Touched<'_>]) -> [u32; 3] {
-    ["feature", "requirement", "criterion"].map(|kind| {
-        let keys: BTreeSet<Key> = (nodes.iter())
-            .filter(|node| node.kind == kind)
-            .map(|node| node.key)
-            .collect();
-        u32::try_from(keys.len()).unwrap_or(u32::MAX)
-    })
+    let mut keys: [BTreeSet<Key>; 3] = Default::default();
+    for node in nodes {
+        let kind = match node.kind {
+            "feature" => 0,
+            "requirement" => 1,
+            "criterion" => 2,
+            _ => continue,
+        };
+        keys[kind].insert(node.key);
+    }
+    keys.map(|keys| super::count(keys.len()))
 }
 
 /// Each node `answer` names as meeting a point, once for each time it names it.

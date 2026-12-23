@@ -28,7 +28,7 @@ use std::path::Path;
 use std::sync::OnceLock;
 
 use super::home_json::strings;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use crate::percent::encode;
 use loft_ports::lock::{self, Locked};
@@ -141,4 +141,12 @@ pub fn url(port: u16, tree: &Path, branch: &str) -> String {
         encode(&tree.display().to_string()),
         encode(branch)
     )
+}
+
+/// Inserts `value` under `name` where there is one, for the renderers of Yard Log's records,
+/// which leave out a field a record does not have rather than give it as null.
+fn put(fields: &mut Map<String, Value>, name: &str, value: Option<Value>) {
+    if let Some(value) = value {
+        fields.insert(name.to_owned(), value);
+    }
 }

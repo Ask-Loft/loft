@@ -69,7 +69,18 @@ pub fn of<'a>(
     dropped: &BTreeSet<u32>,
     settled: &BTreeSet<Key>,
 ) -> Parts<'a> {
-    let change = Change::of(report);
+    of_change(&Change::of(report), answer, split, dropped, settled)
+}
+
+/// The parts of the spec diff whose report gave `change`, as [`of`] gives them, for a caller that
+/// reads the report once for more than its parts.
+pub(crate) fn of_change<'a>(
+    change: &Change<'a>,
+    answer: &Answer,
+    split: &'a [SubPlan],
+    dropped: &BTreeSet<u32>,
+    settled: &BTreeSet<Key>,
+) -> Parts<'a> {
     let subs: Vec<Part<'a>> = (1..)
         .zip(split)
         .map(|(number, planned): (u32, &SubPlan)| Part {

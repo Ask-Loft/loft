@@ -6,6 +6,7 @@ use serde_json::{Map, Value, json};
 use yardlog::assembly::answered::Touched;
 use yardlog::assembly::gates;
 use yardlog::assembly::merge;
+use yardlog::assembly::sizing::measure::Whose;
 use yardlog::assembly::standing::State;
 use yardlog::record::assembly::{
     Assembly, Cause, Commit, Cycle, CycleEnd, Deed, Ending, Move, NamedSub, Pause, PausedBy,
@@ -15,7 +16,9 @@ use yardlog::record::line::{Line, SPEC_APPROVED, StationGate};
 use yardlog::write::ship::PullState;
 use yardlog::{Actor, YardLog, query};
 
-use super::render::{act, actor, put};
+use super::put;
+use super::render::{act, actor};
+use super::render_spec_diff::whose_part;
 
 /// The Assembly whose Yard Log is `log`, where it is one; `on_base` says whether its base
 /// branch holds its Yard Log. It reads as paused by an interruption, since the last of its agents
@@ -100,17 +103,20 @@ fn parts(log: &YardLog) -> Option<Value> {
             .map(|node| json!({ "key": node.key.to_string(), "change": node.touch.as_str() }));
         Value::Array(nodes.collect())
     };
+    let entry = |whose: Whose<'_>, dropped: bool, of: &[Touched<'_>]| {
+        let mut entry = whose_part(whose, dropped);
+        entry.insert("nodes".to_owned(), nodes(of));
+        Value::Object(entry)
+    };
     let subs = parts.subs.iter().map(|part| {
-        let mut entry = json!({ "subAssembly": part.number, "nodes": nodes(&part.nodes) });
-        if let Some(name) = part.name {
-            entry["name"] = json!(name);
-        }
-        if part.dropped {
-            entry["dropped"] = json!(true);
-        }
-        entry
+        let sub = Whose::Sub {
+            number: part.number,
+            name: part.name,
+            planned: None,
+        };
+        entry(sub, part.dropped, &part.nodes)
     });
-    let main = json!({ "main": true, "nodes": nodes(&parts.main) });
+    let main = entry(Whose::Main, false, &parts.main);
     Some(Value::Array(subs.chain([main]).collect()))
 }
 

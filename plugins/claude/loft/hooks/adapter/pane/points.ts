@@ -5,7 +5,7 @@
 // session").
 
 import type { PaneBlock, PaneFlag, PaneFlaggedPart, PaneView } from '../../../types'
-import { records, textOf as text } from '../../model'
+import { counted, records, textOf as text } from '../../model'
 
 type Body = Record<string, unknown>
 
@@ -47,9 +47,6 @@ function ofAnswer(body: Body, view: PaneView): string[] {
   })
   return [...listed('The intent, answered', answers), ...listed('Left open', records(body.open).map(open => item('-', line(open.what), because(open))))]
 }
-
-/** `n` things, named `one` or `many` as `n` asks. */
-const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 /** The part a flag names, as the page names it: a sub-assembly's by its number and its name, where it has one, or the main's own. */
 function whose({ subAssembly, name, main }: PaneFlaggedPart) {

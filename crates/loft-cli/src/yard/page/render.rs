@@ -11,7 +11,7 @@ use yardlog::record::answer::Answer;
 use yardlog::record::body::{BaseMove, Body, Choice, Issue, Loft, Reason, Recorded, TakenBy};
 use yardlog::{Act, Actor, BlockKey, YardLog, query};
 
-use super::render_spec_diff;
+use super::{put, render_spec_diff};
 
 /// An actor: an agent by its host and session and, for a subagent, its id and type; or the
 /// person by name and email.
@@ -35,13 +35,6 @@ pub fn act(act: &Act) -> Value {
         "revision": act.revision,
         "by": actor(&act.actor),
     })
-}
-
-/// Inserts `value` under `name` where there is one.
-pub(super) fn put(fields: &mut Map<String, Value>, name: &str, value: Option<Value>) {
-    if let Some(value) = value {
-        fields.insert(name.to_owned(), value);
-    }
 }
 
 fn text(value: Option<&String>) -> Option<Value> {

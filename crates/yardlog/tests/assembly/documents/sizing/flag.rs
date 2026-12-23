@@ -9,8 +9,8 @@ use yardlog::assembly::sizing::measure::{self, Flag, Whose};
 use yardlog::record::datum::Datum;
 use yardlog::record::intent::Size;
 
-use super::measure::{answer, numbered, spec_diff};
-use crate::assembly::documents::parts::main_at_specify;
+use super::measure::{numbered, spec_diff};
+use crate::assembly::documents::parts::{answer, main_at_specify};
 use crate::assembly::{pass, started};
 
 /// The flag the spec diff `report` of the Assembly whose Yard Log is `log` raises, the answer
@@ -21,7 +21,7 @@ fn flag<'a>(
     named: Option<&[(u32, &[&str])]>,
 ) -> Option<Flag<'a>> {
     let named = named.map(answer);
-    measure::of(log, report, named.as_ref()).unwrap().flag
+    measure::of(log, report, || named.as_ref()).unwrap().flag
 }
 
 /// The flag that the spec diff of the main Assembly whose Yard Log is `log`, [`main_at_specify`]'s,

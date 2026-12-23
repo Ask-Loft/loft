@@ -8,8 +8,11 @@ import { h } from '../../dom.js';
 import { count } from '../../format.js';
 import { icon } from '../../drawing/icons.js';
 import { KIND_NAMES } from '../../diagrams/spec-graph.js';
+import { specWords } from '../build/measure.js';
 import { gatedBlock } from '../records.js';
 import { telling } from './figures.js';
+
+/** @typedef {{ features: number, requirements: number, criteria?: number, parts: number, tasks: number }} Reach */
 
 /** Where a size came from, in words. @type {Record<string, string>} */
 const SOURCES = {
@@ -23,7 +26,7 @@ const SOURCES = {
  * the person agreed, else in its latest; none where it holds none.
  * @param {any} log
  * @param {any} assembly
- * @returns {{ size: string, source: string, reach?: Record<string, number> } | null}
+ * @returns {{ size: string, source: string, reach?: Reach } | null}
  */
 function sizing(log, assembly) {
   const block = gatedBlock(log, 'intent-agreed');
@@ -34,11 +37,10 @@ function sizing(log, assembly) {
 /**
  * The reach the agent estimated, in words: its criteria only where it holds them, as the reach an
  * earlier `loft` recorded does not.
- * @param {Record<string, number>} reach
+ * @param {Reach} reach
  */
 function reachWords(reach) {
-  const criteria = reach.criteria === undefined ? null : count(reach.criteria, 'criterion', 'criteria');
-  const parts = [count(reach.features, 'Feature'), count(reach.requirements, 'Requirement'), criteria, `${count(reach.parts, 'part')} of the code`, count(reach.tasks, 'task')];
+  const parts = [...specWords(reach), `${count(reach.parts, 'part')} of the code`, count(reach.tasks, 'task')];
   return `Reach estimated: ${parts.filter(Boolean).join(', ')}`;
 }
 

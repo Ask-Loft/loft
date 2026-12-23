@@ -6,7 +6,8 @@
 use serde_json::{Value, json};
 
 use super::SHARE;
-use super::parts::{ADD_A_BOOK, ADD_A_BOOK_FILE, SHARE_A_LIST, main_specifying};
+use super::parts::{self, main_specifying};
+use super::sub_assembly::at_once;
 use crate::common::yard::Yard;
 use crate::yard::assembly::{answering, approve, assembly, gate_states, specified, specifying};
 
@@ -55,30 +56,22 @@ fn spec_approved(yard: &Yard) -> String {
 }
 
 /// The batch that records the view `view` of a main's spec diff and sends after it the approval
-/// `spec`, which names Add a book under the first aim and Share a list under the second, with the
-/// agent's decision that bears on Remove a book.
+/// `spec` of [`parts::spec_diff`], with, before them, the agent's decision that bears on Remove a
+/// book.
 fn main_spec_diff(view: &str) -> String {
-    json!([
-        {"id": "removing", "kind": "decision", "stage": "specify", "title": "Removing keeps books",
-         "consequence": "A removed book is kept.", "takenBy": "agent",
-         "bearsOn": [REMOVE_A_BOOK]},
-        {"id": view, "kind": "loft", "stage": "specify", "view": "spec-change"},
-        {"id": "spec", "kind": "approval", "stage": "specify", "title": "spec",
-         "gate": "spec-approved",
-         "answers": [{"to": 1, "metBy": [ADD_A_BOOK]}, {"to": 2, "metBy": [SHARE_A_LIST]}]}
-    ])
-    .to_string()
+    let removing = json!({"id": "removing", "kind": "decision", "stage": "specify",
+                          "title": "Removing keeps books", "consequence": "A removed book is kept.",
+                          "takenBy": "agent", "bearsOn": [REMOVE_A_BOOK]});
+    let mut batch: Vec<Value> = serde_json::from_str(&parts::spec_diff(view)).unwrap();
+    batch.insert(0, removing);
+    Value::Array(batch).to_string()
 }
 
 /// [`main_specifying`], whose spec diff changes the criterion of Add a book, adds `share` criteria
 /// to Share a list and `own` to Remove a book, and is sent.
 fn main_sent(share: usize, own: usize) -> Yard {
     let yard = main_specifying();
-    yard.scratch.edit(
-        ADD_A_BOOK_FILE,
-        "appears on the shelf.",
-        "appears on the shelf at once.",
-    );
+    at_once(&yard.scratch);
     grown(&yard, SHARE, 0x200, share);
     grown(&yard, REMOVE_A_BOOK_FILE, 0x300, own);
     sent(&yard, &main_spec_diff("view"));

@@ -20,9 +20,20 @@ import { icon } from '../../drawing/icons.js';
 /** The size a measure gives, in words. @param {string} size */
 const measures = (size) => h('span', { class: 'measure-size' }, 'Measures ', h('strong', {}, size));
 
+/**
+ * The Features, Requirements and criteria `figures` counts, each in words; its criteria none where
+ * it holds none, as the reach an earlier `loft` recorded does not.
+ * @param {{ features: number, requirements: number, criteria?: number }} figures
+ * @returns {[string, string, string | null]}
+ */
+export function specWords({ features, requirements, criteria }) {
+  return [count(features, 'Feature'), count(requirements, 'Requirement'), criteria === undefined ? null : count(criteria, 'criterion', 'criteria')];
+}
+
 /** The numbers a measure came from, in words. @param {Partial<Figures>} figures */
 function from({ features = 0, requirements = 0, criteria = 0 }) {
-  return h('span', { class: 'measure-from' }, `from ${count(features, 'Feature')}, ${count(requirements, 'Requirement')} and ${count(criteria, 'criterion', 'criteria')}`);
+  const [first, second, last] = specWords({ features, requirements, criteria });
+  return h('span', { class: 'measure-from' }, `from ${first}, ${second} and ${last}`);
 }
 
 /** The size another holds, beside a measure, in `words`; none where it holds none. @param {string} words @param {string | undefined} size */

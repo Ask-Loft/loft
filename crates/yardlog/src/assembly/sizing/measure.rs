@@ -11,13 +11,13 @@
 
 use std::collections::BTreeSet;
 
-use super::of_reach;
-use crate::assembly::answered::{self, Touched};
+use super::of_spec;
+use crate::assembly::answered::{self, Change, Touched};
 use crate::assembly::{gates, parts};
 use crate::log::YardLog;
 use crate::record::answer::Answer;
 use crate::record::datum::Datum;
-use crate::record::intent::{Reach, Size, SubPlan};
+use crate::record::intent::{Size, SubPlan};
 
 /// The Features, Requirements and criteria that a spec diff, or a part of it, adds, changes or
 /// removes, and the size they measure.
@@ -31,20 +31,18 @@ pub struct Measure {
 
 impl Measure {
     /// The measure of the touched nodes `nodes`: each Feature, Requirement and criterion counts
-    /// once by its own kind, a node of any other kind not at all, and the size is the smallest
-    /// whose bounds hold the three figures, else XL.
+    /// once by its own kind and its key, whatever the spec diff does to it, a node of any other
+    /// kind not at all, and the size is the smallest whose bounds hold the three figures, else XL.
     #[must_use]
     pub fn of(nodes: &[Touched<'_>]) -> Self {
-        let [features, requirements, criteria] = answered::spec_reach(nodes);
-        let reach = Reach {
-            features,
-            requirements,
-            criteria: Some(criteria),
-            parts: 0,
-            tasks: 0,
-        };
+        Self::of_figures(answered::spec_reach(nodes))
+    }
+
+    /// The measure of the Features, Requirements and criteria `figures` gives, in that order.
+    fn of_figures(figures: [u32; 3]) -> Self {
+        let [features, requirements, criteria] = figures;
         Self {
-            size: of_reach(reach),
+            size: of_spec(figures),
             features,
             requirements,
             criteria,
@@ -104,19 +102,28 @@ pub struct Measured<'a> {
 }
 
 /// The measure of the spec diff whose `spec-change` view recorded `report`, of the Assembly whose
-/// Yard Log is `log`, with its parts as `answer`, the answer of the approval that follows that
-/// view where one does, names the nodes that meet each aim. None for a sub-assembly. A read does
-/// not know what the base holds, so a dropped sub-assembly's part is measured as the main's.
+/// Yard Log is `log`, with its parts as `answer` gives the answer of the approval that follows that
+/// view where one does, naming the nodes that meet each aim; `answer` is asked only where the
+/// agreed intent holds a split. None for a sub-assembly. A read does not know what the base holds,
+/// so a dropped sub-assembly's part is measured as the main's.
 #[must_use]
-pub fn of<'a>(log: &'a YardLog, report: &Datum, answer: Option<&Answer>) -> Option<Measured<'a>> {
+pub fn of<'a, 'b>(
+    log: &'a YardLog,
+    report: &Datum,
+    answer: impl FnOnce() -> Option<&'b Answer>,
+) -> Option<Measured<'a>> {
     if log.is_sub_assembly() {
         return None;
     }
     let intent = gates::agreed(log);
     let split = intent.map_or(&[][..], |intent| &intent.split[..]);
-    let whole = Measure::of(&answered::touched(report));
-    let parts =
-        (answer.filter(|_| !split.is_empty())).map(|answer| each_part(log, report, answer, split));
+    let change = Change::of(report);
+    let whole = Measure::of_figures(change.spec_reach());
+    let parts = if split.is_empty() {
+        None
+    } else {
+        answer().map(|answer| each_part(log, &change, answer, split))
+    };
     Some(Measured {
         whole,
         intent: (intent.and_then(|intent| intent.size.as_ref())).map(|sizing| sizing.size),
@@ -125,16 +132,21 @@ pub fn of<'a>(log: &'a YardLog, report: &Datum, answer: Option<&Answer>) -> Opti
     })
 }
 
-/// Each part of the spec diff `report` of the main Assembly whose Yard Log is `log`, split as
-/// `split` says, as `answer` gives them, with its measure.
+/// Each part of the spec diff whose report gave `change`, of the main Assembly whose Yard Log is
+/// `log`, split as `split` says, as `answer` gives them, with its measure.
 fn each_part<'a>(
     log: &YardLog,
-    report: &Datum,
+    change: &Change<'_>,
     answer: &Answer,
     split: &'a [SubPlan],
 ) -> Vec<PartMeasure<'a>> {
-    let dropped = parts::dropped(log);
-    let given = parts::of(report, answer, split, &dropped, &BTreeSet::new());
+    let given = parts::of_change(
+        change,
+        answer,
+        split,
+        &parts::dropped(log),
+        &BTreeSet::new(),
+    );
     let subs = (given.subs.iter().zip(split)).map(|(part, planned)| PartMeasure {
         whose: Whose::Sub {
             number: part.number,

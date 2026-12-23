@@ -104,10 +104,10 @@ fn reasoned(things: &[Reasoned]) -> Vec<Value> {
 }
 
 /// How the spec diff of `log` answers the intent: the version of the intent it answers, and the
-/// nodes beyond it, each with the decisions that bear on it. None where its `approval` holds no
-/// answer.
-pub(super) fn of(log: &YardLog) -> Option<Value> {
-    let (block, version) = sent(log)?;
+/// nodes beyond it, each with the decisions that bear on it, by `sent`, its `approval` as [`sent`]
+/// gives it. None where that `approval` holds no answer.
+pub(super) fn of(log: &YardLog, sent: Option<(&Block, &Version)>) -> Option<Value> {
+    let (block, version) = sent?;
     let answer = answer(version)?;
     let mut fields = json!({ "beyond": beyond(log, block, answer) });
     if let Some((intent, agreed)) = gates::intent_at(log, version) {
@@ -137,19 +137,24 @@ pub fn answer_names(log: &YardLog) -> BTreeSet<Key> {
     .collect()
 }
 
-/// The answer of the spec diff's `approval` where it follows the `spec-change` view `view`: the
-/// one the person approved, while the gate stands passed; else the one written last.
-pub(super) fn following<'a>(log: &'a YardLog, view: &Block) -> Option<&'a Answer> {
-    let (block, version) = sent(log)?;
+/// The answer of the spec diff's `approval`, `sent` as [`sent`] gives it, where it follows the
+/// `spec-change` view `view`.
+pub(super) fn following<'a>(
+    log: &'a YardLog,
+    sent: Option<(&'a Block, &'a Version)>,
+    view: &Block,
+) -> Option<&'a Answer> {
+    let (block, version) = sent?;
     let (followed, _) = query::spec_view(log, block.key)?;
-    (followed.key == view.key)
-        .then(|| answer(version))
-        .flatten()
+    if followed.key != view.key {
+        return None;
+    }
+    answer(version)
 }
 
 /// The `approval` that serves spec approved and its version: the one the person approved, while
 /// the gate stands passed; else the one written last.
-fn sent(log: &YardLog) -> Option<(&Block, &Version)> {
+pub(super) fn sent(log: &YardLog) -> Option<(&Block, &Version)> {
     let latest = || {
         (log.blocks())
             .filter(|block| gates::served(block).is_some_and(|gate| gate.as_str() == SPEC_APPROVED))

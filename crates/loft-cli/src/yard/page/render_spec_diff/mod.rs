@@ -22,6 +22,7 @@ use yardlog::record::line::{GateId, SPEC_APPROVED};
 use yardlog::{Key, YardLog};
 
 pub use answered::{answer_names, beyond_the_intent, document_fields};
+pub use measure::whose_part;
 pub use named::{around, named};
 
 /// The spec diff of the Assembly whose Yard Log is `log`, where a view gives one.
@@ -46,10 +47,11 @@ pub fn of(log: &YardLog) -> Option<Value> {
         json!(lists.iter().all(Vec::is_empty)),
     );
     fields.insert("counts".to_owned(), counts(&lists));
-    let followed = answered::following(log, block);
-    measure::onto(&mut fields, log, &loft.report, followed);
+    let sent = answered::sent(log);
+    let following = || answered::following(log, sent, block);
+    measure::onto(&mut fields, log, &loft.report, following);
     fields.insert("blastRadius".to_owned(), blast_radius(&lists, &report));
-    if let Some(answered) = answered::of(log) {
+    if let Some(answered) = answered::of(log, sent) {
         fields.insert("answered".to_owned(), answered);
     }
     Some(Value::Object(fields))

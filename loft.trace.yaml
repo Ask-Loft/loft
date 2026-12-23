@@ -37232,7 +37232,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/documents/sizing/measure.rs"
         name: "a_sub_assembly_s_spec_diff_is_given_no_measure"
-        body: 481c43c74ad38b1331d7da10313a3a9c38356d1514004b840048d55124c9a696
+        body: 064fa657c7e52f2e26bd73058352ce268aecc2c2b4da4e746105928b0898abb5
       - file: "crates/loft-cli/tests/yard/assembly/specify/measure.rs"
         name: "a_sub_assembly_s_spec_diff_is_given_no_measure"
         body: cb91e52a248f7df0380661e8c0d290e5f6b7ee4c365d759edcb84705affd33b4
@@ -37259,19 +37259,19 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/measure.rs"
         name: "each_spec_diff_sent_for_approval_is_measured_from_the_spec_change_view_it_follows"
-        body: e078cf28bc4572914af5790df89a26acdc976955587618b6fd0c5d26cf5bd55a
+        body: b1b8aa0cdc20610b2f9596f91d45904e03688bd7642f0035db8c4cccc6dd5a14
   - node: 01a2a224-f1a9-733f-b5f4-5be122bec5f6
     reviewed: dc36224cefae922dcaf8d5d7b17fef5004e6404499e88b8905f82a3e80df9fd9
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/measure.rs"
         name: "a_read_gives_the_spec_diff_s_measure_and_its_numbers_beside_the_size_the_intent_holds"
-        body: 95c6d82a92684008b172c5b77faca41b8b17344dedc18d74f7e1d037774fea1d
+        body: 7b1b7f816eea16cc2ca6930e583992cf03db04864f3dd2ef8b31bd4a77448b04
   - node: 01a2a23b-2fa4-75ae-9119-1ae3be56a232
     reviewed: b0a184611505df20e1a3e32b8d7eba9fd66f73c6fa3ed0e85ebbfdca8031905a
     tests:
       - file: "crates/yardlog/tests/assembly/documents/sizing/measure.rs"
         name: "a_main_assembly_s_spec_diff_measures_each_sub_assembly_s_part_and_the_main_s_own_last"
-        body: 68edc978482383ba078dddbbefb88c21ab619746f8982c75be1789719b74249a
+        body: 61cb98858ef1b2ae1077f46e08ebe9e027ece4d66cb2baf9661a5f4e8934572f
       - file: "crates/loft-cli/tests/yard/assembly/specify/measure.rs"
         name: "a_read_of_a_main_gives_each_part_s_measure_beside_the_split_s_size_and_the_main_s_own_last"
         body: 7b95c5503fb6c297393d4029447a4625231dbea787f439acaee604dc4ecd9d7f
@@ -37283,7 +37283,7 @@ links:
         body: b82e6ed36f46f5afd53e62a09ac996678ad9503185256bda5abb3a43c0b4f99c
       - file: "crates/loft-cli/tests/yard/assembly/specify/measure.rs"
         name: "a_main_s_parts_are_measured_from_the_answer_of_the_approval_that_follows_its_view"
-        body: b1d84fb3e1b1048ec245303327768a7b8d622f8eea3df3f744c14e6db92c1d6b
+        body: 33d35b8eb5b31aa1b97ec06fa0f1870444b6f279fbae9197c9048806cdd579d6
   - node: 01a2a23a-d607-7465-9365-4fd7d8ba273f
     reviewed: 6f253d0ece59c2b3f3b3f4b7e0759d95f29fb22ce60a5dab5a3f63bea469e0fa
     tests:
@@ -37466,7 +37466,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/parts.rs"
         name: "a_read_of_a_main_assembly_gives_each_part_of_its_approved_spec_diff_by_the_keys_of_its_nodes"
-        body: 53f321ba64b00a28c8bf7cd9f8137495b36113f0108ae0bc4325287f3dcd1712
+        body: 45430f2a0a134ad7deddfd861afd0f12625e7918ceeb32d43c05bc3e46b4ec3f
       - file: "crates/yardlog/tests/assembly/documents/parts.rs"
         name: "a_main_assembly_s_parts_are_those_of_the_spec_diff_the_person_approved"
         body: 01817052aed42ebc72c0e9ab5a75b1dedc25146a1b6945cbcc4d9ef6221ec929
@@ -37493,7 +37493,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/parts.rs"
         name: "an_approval_that_leaves_a_sub_assembly_no_criterion_to_measure_is_refused_naming_it"
-        body: d3404b5f2c5942e23cdb1b0d76c6a23a4e2e0dec1c08f991ec2d2f358453f94f
+        body: 9c8054c9a77bfe867db7b40fa02052230389aa88742ca20c1c65ff1becb2959d
       - file: "crates/yardlog/tests/assembly/documents/parts.rs"
         name: "a_spec_diff_that_leaves_a_sub_assembly_no_criterion_it_adds_or_changes_is_refused_naming_it"
         body: 20ac88f48a0429a7d24fb470096b453eb9f27bd6f4f19f99af10a694d351e6f6

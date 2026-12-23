@@ -131,7 +131,8 @@ export function impactPanel(radius, impact, { path, measure, ...context }) {
   const head = h('header', {}, h('h3', {}, 'Impact'));
   const panel = (/** @type {any[]} */ ...parts) => h('section', { class: 'card-panel touched' }, head, measureSection(measure), ...parts);
   // A report of no change reaches nothing, and says so alone.
-  if (!impact?.products.some((product) => product.features) && !impact?.components.length) return panel(touchedList(radius, [], context));  const features = impact.products.flatMap((product) => product.features ?? []);
+  if (!impact?.products.some((product) => product.features) && !impact?.components.length) return panel(touchedList(radius, [], context));
+  const features = impact.products.flatMap((product) => product.features ?? []);
   const most = Math.max(...features.map(({ criteria }) => criteria.held + criteria.added), 1);
   const beside = (/** @type {Feature} */ { criteria }) => [h('span', { class: 'criteria-count' }, criteriaWords(criteria)), criteriaBar(criteria, most)];
   const approved = features.filter((feature) => feature.touched && feature.change !== 'added');

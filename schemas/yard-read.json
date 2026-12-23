@@ -1462,38 +1462,31 @@
         }
       }
     },
-    "measure": {
-      "description": "The size a spec diff, or a part of it, measures, and the numbers of Features, Requirements and criteria it adds, changes or removes that it came from",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "size",
-        "features",
-        "requirements",
-        "criteria"
-      ],
-      "properties": {
-        "size": {
-          "enum": [
-            "S",
-            "M",
-            "L",
-            "XL"
-          ]
-        },
-        "features": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "requirements": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "criteria": {
-          "type": "integer",
-          "minimum": 0
-        }
-      }
+    "size": {
+      "description": "The size of a piece of work",
+      "enum": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ]
+    },
+    "flaggedSize": {
+      "description": "A size that calls for a split: L or XL",
+      "enum": [
+        "L",
+        "XL"
+      ]
+    },
+    "count": {
+      "description": "A number of things, from none",
+      "type": "integer",
+      "minimum": 0
+    },
+    "subAssemblyNumber": {
+      "description": "The sub-assembly's number, counted from 1",
+      "type": "integer",
+      "minimum": 1
     },
     "namedSub": {
       "description": "A sub-assembly of a main Assembly as the main's records name it: its number in the split, from 1, its name, and the key of its Yard Log once it has started",
@@ -1980,20 +1973,20 @@
               ],
               "properties": {
                 "size": {
-                  "$ref": "#/$defs/measure/properties/size"
+                  "$ref": "#/$defs/size"
                 },
                 "features": {
-                  "$ref": "#/$defs/measure/properties/features"
+                  "$ref": "#/$defs/count"
                 },
                 "requirements": {
-                  "$ref": "#/$defs/measure/properties/requirements"
+                  "$ref": "#/$defs/count"
                 },
                 "criteria": {
-                  "$ref": "#/$defs/measure/properties/criteria"
+                  "$ref": "#/$defs/count"
                 },
                 "intentSize": {
                   "description": "The size the agreed intent holds; absent where it holds none",
-                  "$ref": "#/$defs/measure/properties/size"
+                  "$ref": "#/$defs/size"
                 },
                 "parts": {
                   "description": "A main Assembly's parts of the spec diff, taken from the answer of the `approval` that follows its view: each sub-assembly's in the order of the split, then the main's own, each with its measure. Absent for an Assembly that is not split, and while no `approval` follows the view",
@@ -2012,28 +2005,26 @@
                         ],
                         "properties": {
                           "subAssembly": {
-                            "description": "The sub-assembly's number, counted from 1",
-                            "type": "integer",
-                            "minimum": 1
+                            "$ref": "#/$defs/subAssemblyNumber"
                           },
                           "name": {
                             "type": "string"
                           },
                           "size": {
-                            "$ref": "#/$defs/measure/properties/size"
+                            "$ref": "#/$defs/size"
                           },
                           "features": {
-                            "$ref": "#/$defs/measure/properties/features"
+                            "$ref": "#/$defs/count"
                           },
                           "requirements": {
-                            "$ref": "#/$defs/measure/properties/requirements"
+                            "$ref": "#/$defs/count"
                           },
                           "criteria": {
-                            "$ref": "#/$defs/measure/properties/criteria"
+                            "$ref": "#/$defs/count"
                           },
                           "splitSize": {
                             "description": "The size the split gives the sub-assembly; absent where it gives none",
-                            "$ref": "#/$defs/measure/properties/size"
+                            "$ref": "#/$defs/size"
                           }
                         }
                       },
@@ -2046,9 +2037,7 @@
                         ],
                         "properties": {
                           "subAssembly": {
-                            "description": "The sub-assembly's number, counted from 1",
-                            "type": "integer",
-                            "minimum": 1
+                            "$ref": "#/$defs/subAssemblyNumber"
                           },
                           "name": {
                             "type": "string"
@@ -2075,16 +2064,16 @@
                             "const": true
                           },
                           "size": {
-                            "$ref": "#/$defs/measure/properties/size"
+                            "$ref": "#/$defs/size"
                           },
                           "features": {
-                            "$ref": "#/$defs/measure/properties/features"
+                            "$ref": "#/$defs/count"
                           },
                           "requirements": {
-                            "$ref": "#/$defs/measure/properties/requirements"
+                            "$ref": "#/$defs/count"
                           },
                           "criteria": {
-                            "$ref": "#/$defs/measure/properties/criteria"
+                            "$ref": "#/$defs/count"
                           }
                         }
                       }
@@ -2109,10 +2098,7 @@
                     },
                     "size": {
                       "description": "The size the spec diff measures",
-                      "enum": [
-                        "L",
-                        "XL"
-                      ]
+                      "$ref": "#/$defs/flaggedSize"
                     }
                   }
                 },
@@ -2142,18 +2128,13 @@
                             ],
                             "properties": {
                               "subAssembly": {
-                                "description": "The sub-assembly's number, counted from 1",
-                                "type": "integer",
-                                "minimum": 1
+                                "$ref": "#/$defs/subAssemblyNumber"
                               },
                               "name": {
                                 "type": "string"
                               },
                               "size": {
-                                "enum": [
-                                  "L",
-                                  "XL"
-                                ]
+                                "$ref": "#/$defs/flaggedSize"
                               }
                             }
                           },
@@ -2169,10 +2150,7 @@
                                 "const": true
                               },
                               "size": {
-                                "enum": [
-                                  "L",
-                                  "XL"
-                                ]
+                                "$ref": "#/$defs/flaggedSize"
                               }
                             }
                           }

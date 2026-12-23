@@ -64,10 +64,10 @@ fn changed(yard: &Yard, share: bool) {
     }
 }
 
-/// The batch that records the view of the spec diff and sends its approval, which names Add a
-/// book under the first aim and Share a list under the second.
-fn spec_diff() -> String {
-    json!([{"id": "view", "kind": "loft", "stage": "specify", "view": "spec-change"},
+/// The batch that records the view `view` of the spec diff and sends after it its approval `spec`,
+/// which names Add a book under the first aim and Share a list under the second.
+pub(super) fn spec_diff(view: &str) -> String {
+    json!([{"id": view, "kind": "loft", "stage": "specify", "view": "spec-change"},
            {"id": "spec", "kind": "approval", "stage": "specify", "title": "spec",
             "gate": "spec-approved",
             "answers": [{"to": 1, "metBy": [ADD_A_BOOK]}, {"to": 2, "metBy": [SHARE_A_LIST]}]}])
@@ -79,7 +79,7 @@ fn spec_diff() -> String {
 pub(super) fn main_building() -> Yard {
     let yard = main_specifying();
     changed(&yard, true);
-    let sent = yard.write("s1", &spec_diff(), &["--send"]);
+    let sent = yard.write("s1", &spec_diff("view"), &["--send"]);
     assert_eq!(sent["outcome"], "written", "{sent}");
     approve(&yard, "spec");
     let moved = yard.write("s1", &moving("specify", "build"), &[]);
@@ -136,7 +136,7 @@ fn says(found: &[String], words: &[&str]) {
 fn a_read_of_a_main_assembly_gives_each_part_of_its_approved_spec_diff_by_the_keys_of_its_nodes() {
     let yard = main_specifying();
     changed(&yard, true);
-    let sent = yard.write("s1", &spec_diff(), &["--send"]);
+    let sent = yard.write("s1", &spec_diff("view"), &["--send"]);
     assert_eq!(sent["outcome"], "written", "{sent}");
     let waiting = assembly(&yard);
     assert_eq!(waiting.get("parts"), None, "{waiting}");
@@ -160,7 +160,7 @@ fn a_read_of_a_main_assembly_gives_each_part_of_its_approved_spec_diff_by_the_ke
 fn an_approval_that_leaves_a_sub_assembly_no_criterion_to_measure_is_refused_naming_it() {
     let yard = main_specifying();
     changed(&yard, false);
-    let batch: Value = serde_json::from_str(&spec_diff()).unwrap();
+    let batch: Value = serde_json::from_str(&spec_diff("view")).unwrap();
     let found = refused(&yard, &batch, &["--send"]);
     assert_eq!(found.len(), 1, "{found:?}");
     says(

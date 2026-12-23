@@ -7,26 +7,21 @@
 use std::collections::BTreeSet;
 
 use serde_json::{Value, json};
+use yardlog::YardLog;
 use yardlog::assembly::answered::Touch;
 use yardlog::assembly::sizing::measure::{self, Measure, PartMeasure, Whose};
 use yardlog::assembly::{gates, parts};
-use yardlog::record::answer::{Answer, Met};
 use yardlog::record::body::Verdict;
 use yardlog::record::datum::Datum;
 use yardlog::record::intent::Size;
-use yardlog::{Key, YardLog};
 
 use crate::assembly::documents::parts::{
-    DOOR, FITS, HOLD, HOLDS, OAK, OPEN, OPENS, SHELF, main_at_build, main_at_specify, plan, report,
-    worked,
+    A, C, DOOR, FITS, HOLD, HOLDS, OAK, OPEN, OPENS, R, SHELF, answer, main_at_build,
+    main_at_specify, plan, report, worked,
 };
 use crate::assembly::documents::sub_assembly_start::{main_planned, recorded_sub};
 use crate::assembly::{decide, facts, pass, send, started, write};
 use crate::common::{context, main_agent};
-
-const A: Touch = Touch::Added;
-const C: Touch = Touch::Changed;
-const R: Touch = Touch::Removed;
 
 const S: Size = Size::Small;
 const M: Size = Size::Medium;
@@ -77,20 +72,7 @@ pub(super) fn spec_diff(touched: &[(&str, u32, Touch)]) -> Datum {
 /// The measure of the whole spec diff `report` of the Assembly whose Yard Log is `log`, which no
 /// approval follows yet.
 fn whole(log: &YardLog, report: &Datum) -> Measure {
-    measure::of(log, report, None).unwrap().whole
-}
-
-/// The answer that names, for each point, the nodes given with it.
-pub(super) fn answer(named: &[(u32, &[&str])]) -> Answer {
-    let met = |(to, keys): &(u32, &[&str])| Met {
-        to: *to,
-        met_by: keys.iter().map(|text| Key::parse(text).unwrap()).collect(),
-        because: None,
-    };
-    Answer {
-        answers: named.iter().map(met).collect(),
-        open: Vec::new(),
-    }
+    measure::of(log, report, || None).unwrap().whole
 }
 
 /// Each part of the spec diff `report` of the main Assembly whose Yard Log is `log`, as `named`
@@ -100,9 +82,8 @@ fn parted<'a>(
     report: &'a Datum,
     named: &[(u32, &[&str])],
 ) -> Vec<PartMeasure<'a>> {
-    let parts = measure::of(log, report, Some(&answer(named)))
-        .unwrap()
-        .parts;
+    let given = answer(named);
+    let parts = measure::of(log, report, || Some(&given)).unwrap().parts;
     parts.expect("a main Assembly's spec diff that an answer follows has parts")
 }
 
@@ -221,9 +202,9 @@ fn a_sub_assembly_s_spec_diff_is_given_no_measure() {
     let sub = recorded_sub(&mut main);
     let change = report(&[(HOLD, C), (HOLDS, C)], &[]);
     let named = answer(&[(1, &[SHELF])]);
-    assert_eq!(measure::of(&sub, &change, None), None);
-    assert_eq!(measure::of(&sub, &change, Some(&named)), None);
-    assert!(measure::of(&main, &change, Some(&named)).is_some());
+    assert_eq!(measure::of(&sub, &change, || None), None);
+    assert_eq!(measure::of(&sub, &change, || Some(&named)), None);
+    assert!(measure::of(&main, &change, || Some(&named)).is_some());
 }
 
 #[test]
@@ -234,7 +215,8 @@ fn a_main_assembly_s_spec_diff_measures_each_sub_assembly_s_part_and_the_main_s_
         &[],
     );
     let named: [(u32, &[&str]); 3] = [(1, &[HOLDS]), (2, &[DOOR]), (3, &[OAK])];
-    let found = measure::of(&log, &change, Some(&answer(&named))).unwrap();
+    let answered = answer(&named);
+    let found = measure::of(&log, &change, || Some(&answered)).unwrap();
     assert_eq!(found.whole, measured(S, [0, 1, 3]));
     assert_eq!(found.intent, Some(L), "the size the agreed intent holds");
     assert_eq!(
@@ -245,10 +227,10 @@ fn a_main_assembly_s_spec_diff_measures_each_sub_assembly_s_part_and_the_main_s_
             main_s(measured(S, [0, 0, 1])),
         ]
     );
-    assert_eq!(measure::of(&log, &change, None).unwrap().parts, None);
+    assert_eq!(measure::of(&log, &change, || None).unwrap().parts, None);
     let mut unsplit = started();
     pass(&mut unsplit, "order", "intent-agreed", 1);
-    let alone = measure::of(&unsplit, &change, Some(&answer(&named))).unwrap();
+    let alone = measure::of(&unsplit, &change, || Some(&answered)).unwrap();
     assert_eq!((alone.parts, alone.intent), (None, Some(L)));
 }
 

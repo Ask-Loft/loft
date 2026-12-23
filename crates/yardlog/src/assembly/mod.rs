@@ -23,6 +23,11 @@ use crate::record::assembly::{Accepted, Assembly, Commit};
 use crate::record::keys::Handle;
 use base_move::BaseFacts;
 
+/// The number of `items`, or the most a `u32` holds where they are more.
+pub(crate) fn count(items: usize) -> u32 {
+    u32::try_from(items).unwrap_or(u32::MAX)
+}
+
 /// The recorded merge of `assembly`: the Act that recorded it and when it merged, which is when
 /// the forge merged its pull request where the record of the merge says, else when the merge was
 /// recorded; for a main Assembly shipped on its sub-assemblies' merges, that ship's Act and time.

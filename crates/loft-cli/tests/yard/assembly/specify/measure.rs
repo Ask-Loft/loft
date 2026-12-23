@@ -6,29 +6,10 @@
 
 use serde_json::{Value, json};
 
-use super::SHARE;
-use super::parts::{ADD_A_BOOK, ADD_A_BOOK_FILE, SHARE_A_LIST, main_building, main_specifying};
-use super::sub_assembly::{at_once, main_planned, read, sub_started, viewed, write_in};
+use super::parts::{main_building, main_specifying, spec_diff};
+use super::sub_assembly::{at_once, main_planned, read, share_it, sub_started, viewed, write_in};
 use crate::common::yard::Yard;
 use crate::yard::assembly::{answering, approve, assembly, specified, specifying};
-
-/// Changes the criterion of Share a list.
-fn share_changed(yard: &Yard) {
-    yard.scratch.edit(
-        SHARE,
-        "An edit made through the link is refused.",
-        "An edit made through the link is refused, and the link says so.",
-    );
-}
-
-/// Changes the criterion of Add a book.
-fn book_changed(yard: &Yard) {
-    yard.scratch.edit(
-        ADD_A_BOOK_FILE,
-        "appears on the shelf.",
-        "appears on the shelf at once.",
-    );
-}
 
 /// The measure of the spec diff, as session `s1`'s read gives it.
 fn measure(yard: &Yard) -> Value {
@@ -40,27 +21,10 @@ fn criteria(criteria: u32) -> Value {
     json!({"size": "S", "features": 0, "requirements": 0, "criteria": criteria})
 }
 
-/// The batch that records the view `view` of the main's spec diff, and, where `sent` says, sends
-/// after it the approval `spec`, which names Add a book under the first aim and Share a list under
-/// the second.
-fn main_spec_diff(view: &str, sent: bool) -> String {
-    let mut batch = vec![json!({"id": view, "kind": "loft", "stage": "specify",
-                                "view": "spec-change"})];
-    if sent {
-        batch.push(
-            json!({"id": "spec", "kind": "approval", "stage": "specify", "title": "spec",
-                          "gate": "spec-approved",
-                          "answers": [{"to": 1, "metBy": [ADD_A_BOOK]},
-                                      {"to": 2, "metBy": [SHARE_A_LIST]}]}),
-        );
-    }
-    Value::Array(batch).to_string()
-}
-
 #[test]
 fn a_read_gives_the_spec_diff_s_measure_and_its_numbers_beside_the_size_the_intent_holds() {
     let yard = specifying(Yard::with_spec());
-    share_changed(&yard);
+    share_it(&yard.scratch);
     let sent = yard.write("s1", &specified("view", "spec"), &["--send"]);
     assert_eq!(sent["outcome"], "written", "{sent}");
     let mut expected = criteria(1);
@@ -75,10 +39,10 @@ fn a_read_gives_the_spec_diff_s_measure_and_its_numbers_beside_the_size_the_inte
 #[test]
 fn each_spec_diff_sent_for_approval_is_measured_from_the_spec_change_view_it_follows() {
     let yard = specifying(Yard::with_spec());
-    share_changed(&yard);
+    share_it(&yard.scratch);
     let sent = yard.write("s1", &specified("view", "spec"), &["--send"]);
     assert_eq!(sent["outcome"], "written", "{sent}");
-    book_changed(&yard);
+    at_once(&yard.scratch);
     assert_eq!(
         measure(&yard)["criteria"],
         1,
@@ -97,14 +61,14 @@ fn each_spec_diff_sent_for_approval_is_measured_from_the_spec_change_view_it_fol
 #[test]
 fn a_main_s_parts_are_measured_from_the_answer_of_the_approval_that_follows_its_view() {
     let yard = main_specifying();
-    share_changed(&yard);
-    book_changed(&yard);
-    let sent = yard.write("s1", &main_spec_diff("view", true), &["--send"]);
+    share_it(&yard.scratch);
+    at_once(&yard.scratch);
+    let sent = yard.write("s1", &spec_diff("view"), &["--send"]);
     assert_eq!(sent["outcome"], "written", "{sent}");
     let parts = measure(&yard)["parts"].clone();
     assert_eq!(parts.as_array().map(Vec::len), Some(3), "{parts}");
     // A view recorded after the approval is one no approval follows yet: it is measured whole.
-    let later = yard.write("s1", &main_spec_diff("later", false), &[]);
+    let later = yard.write("s1", &viewed("later").to_string(), &[]);
     assert_eq!(later["outcome"], "written", "{later}");
     let mut whole = criteria(2);
     whole["intentSize"] = json!("L");

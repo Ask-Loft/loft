@@ -14,7 +14,7 @@ use std::collections::BTreeSet;
 use serde_json::{Value, json};
 
 use crate::Time;
-use crate::assembly::{answered, figures, gates, merge, parts};
+use crate::assembly::{answered, count, figures, gates, merge, parts};
 use crate::log::{Block, YardLog};
 use crate::record::assembly::Assembly;
 use crate::record::body::{Body, TaskState};
@@ -114,10 +114,6 @@ pub fn part(path: &str) -> Option<&str> {
         (Some(folder), None) => &path[..folder],
         (Some(_), Some(second)) => &path[..second],
     })
-}
-
-fn count(items: usize) -> u32 {
-    u32::try_from(items).unwrap_or(u32::MAX)
 }
 
 /// The reach of the Assembly whose Yard Log is `log`: the Features, Requirements and criteria its

@@ -46,9 +46,9 @@ const NODES: [(&str, &str, &str, Option<&str>); 10] = [
     (OAK, "decision", "Use oak", None),
 ];
 
-const A: Touch = Touch::Added;
-const C: Touch = Touch::Changed;
-const R: Touch = Touch::Removed;
+pub(super) const A: Touch = Touch::Added;
+pub(super) const C: Touch = Touch::Changed;
+pub(super) const R: Touch = Touch::Removed;
 
 /// The report of a `spec-change` view whose change touches each node of `touched` as it says,
 /// and draws `edges`, each from a node to one it references.
@@ -87,7 +87,7 @@ fn key(text: &str) -> Key {
 }
 
 /// The answer that names, for each point, the nodes given with it.
-fn answer(named: &[(u32, &[&str])]) -> Answer {
+pub(super) fn answer(named: &[(u32, &[&str])]) -> Answer {
     let met = |(to, keys): &(u32, &[&str])| Met {
         to: *to,
         met_by: keys.iter().map(|text| key(text)).collect(),

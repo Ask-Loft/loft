@@ -4,8 +4,8 @@
 
 import type { PaneActor, PaneBlock, PaneFlag, PaneFlaggedPart, PaneSpecDiff, PaneStage, PaneView, YardPane } from '../../../types'
 import type { Doc } from '../../loft'
-import { isObject, records, textOf } from '../../model'
-import { openSubmissions, pageOf, stagesOf, waitingAmong, type Block, type Stage } from '../log'
+import { counted, isObject, numberOf, records, textOf } from '../../model'
+import { assemblyOf, openSubmissions, pageOf, stagesOf, waitingAmong, type Block, type Stage } from '../log'
 
 /** Of a block, only what the pane draws. */
 function kept(block: Block): PaneBlock {
@@ -46,15 +46,10 @@ function sentOf(doc: Doc): string[] {
   return openSubmissions(doc).flatMap(each => each.blocks)
 }
 
-/** The Assembly the read gives, or nothing. */
-const assemblyOf = (doc: Doc) => (isObject(doc.yardLog) && isObject(doc.yardLog.assembly) ? doc.yardLog.assembly : {})
-
 /** The name of each spec node the Assembly names, by its key. */
 function namesOf(doc: Doc): Record<string, string> {
-  return Object.fromEntries(records(assemblyOf(doc).nodes).map(node => [textOf(node.key), textOf(node.name)]))
+  return Object.fromEntries(records(assemblyOf(doc)?.nodes).map(node => [textOf(node.key), textOf(node.name)]))
 }
-
-const countOf = (value: unknown) => (typeof value === 'number' ? value : 0)
 
 /** A part a flag names with its size: a sub-assembly's by its number and its name, where it has one, or the main's own. */
 function flaggedPart(part: Record<string, unknown>): PaneFlaggedPart {
@@ -76,10 +71,10 @@ function flagOf(flag: unknown): PaneFlag | null {
 
 /** The measure of the Assembly's spec diff and its flag, as the read gives them; none where it gives no measure. */
 function specDiffOf(doc: Doc): PaneSpecDiff | null {
-  const diff = assemblyOf(doc).specDiff
+  const diff = assemblyOf(doc)?.specDiff
   if (!isObject(diff) || !isObject(diff.measure)) return null
   const { size, features, requirements, criteria, intentSize } = diff.measure
-  const measure = { size: textOf(size), features: countOf(features), requirements: countOf(requirements), criteria: countOf(criteria) }
+  const measure = { size: textOf(size), features: numberOf(features), requirements: numberOf(requirements), criteria: numberOf(criteria) }
   return { measure: typeof intentSize === 'string' ? { ...measure, intentSize } : measure, flag: flagOf(diff.flag) }
 }
 
@@ -179,7 +174,7 @@ export function summaryOf(view: PaneView): string {
   const counts = STATUSES.map(status => [status, view.stages.filter(stage => stage.version.body.status === status).length] as const)
   const tally = counts.filter(([status, n]) => n > 0 || status !== 'dropped').map(([status, n]) => `${n} ${status}`)
   const n = view.stages.length
-  return `${n} ${n === 1 ? 'stage' : 'stages'}: ${tally.join(', ')}`
+  return `${counted(n, 'stage', 'stages')}: ${tally.join(', ')}`
 }
 
 /** The agent that owns a stage, as the page names it: the main agent, or a subagent by its type. */

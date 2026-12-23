@@ -82,6 +82,17 @@ pub fn of_reach(reach: Reach) -> Size {
     smallest(|bounds| bounds.holds(reach))
 }
 
+/// The size the Features, Requirements and criteria `figures` give, in that order, by the bounds
+/// of those three alone: the smallest whose bounds hold each of them, else XL.
+fn of_spec(figures: [u32; 3]) -> Size {
+    let [features, requirements, criteria_given] = figures;
+    smallest(|bounds| {
+        features <= bounds.reach.features
+            && requirements <= bounds.reach.requirements
+            && criteria_given <= criteria(bounds.reach)
+    })
+}
+
 /// The size `days` from start to merge fall in: the smallest whose bound of days holds them,
 /// else XL.
 #[must_use]
