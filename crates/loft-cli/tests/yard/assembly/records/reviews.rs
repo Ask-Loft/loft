@@ -37,6 +37,20 @@ fn a_review_of_build_is_written_with_no_node_and_neither_command_makes_it_other_
             "{command}: {messages:?}"
         );
     }
+    let kept = yard.run(&[
+        "task",
+        "read",
+        "--title",
+        "Read it all",
+        "--mirror",
+        "--session",
+        "s1",
+    ]);
+    assert!(kept.status.success(), "{}", stderr(&kept));
+    let read = yard.read("s1", &[]);
+    let body = &block(&read, "read")["version"]["body"];
+    assert_eq!(body["title"], "Read it all", "{body}");
+    assert_eq!(body["type"], "review", "{body}");
 }
 
 #[test]

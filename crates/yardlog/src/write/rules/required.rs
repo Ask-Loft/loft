@@ -4,7 +4,8 @@
 //! who took it and, where the agent took it alone past Intent, the spec nodes it bears on, and a
 //! task that is dropped says why. A review, which reads the whole change, is asked for no node. A
 //! task mirrored from an agent's own list, which knows no spec node and gives no reason, is asked
-//! for neither. A plain Yard Log is held to one rule alone: a reason belongs to a dropped task.
+//! for neither, but for the nodes of a review it makes other work. A plain Yard Log is held to one
+//! rule alone: a reason belongs to a dropped task.
 
 use super::stations::{holder, station_of_input};
 use crate::assembly::Facts;
