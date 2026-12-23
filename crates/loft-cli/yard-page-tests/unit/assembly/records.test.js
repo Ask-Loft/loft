@@ -828,9 +828,9 @@ test("Build's record works from the pinned spec diff and shows its plan, and its
   assert.ok(!build.closest('.station-record').querySelector(`.station-column [data-key="${made.blocks.plan.key}"]`), 'the plan is drawn once');
 });
 
-/** The rows of Build's tasks, drawn in the cycle c5. */
-function taskRows(made) {
-  return [...view(made, 'build', 'c5').shown.querySelectorAll('.task-list > .task-item[data-kind="task"]')];
+/** The rows of Build's tasks, drawn in `cycle`, the cycle c5 unless another is given. */
+function taskRows(made, cycle = 'c5') {
+  return [...view(made, 'build', cycle).shown.querySelectorAll('.task-list > .task-item[data-kind="task"]')];
 }
 
 test('each task shows its state, the agent that worked on it, the spec nodes it serves, the commit that completed it and its tokens', () => {
@@ -915,13 +915,12 @@ test('a task paused by a question shows the question it waits on', () => {
 
 /** The keys of the tasks Build's record lists in `cycle`. */
 function listedIn(made, cycle) {
-  return [...view(made, 'build', cycle).shown.querySelectorAll('.task-list > .task-item[data-kind="task"]')].map((row) => row.dataset.key);
+  return taskRows(made, cycle).map((row) => row.dataset.key);
 }
 
-/** Has `task` written first at `hhmm`, as an open task, before the versions it has. */
-function writtenAt(task, hhmm) {
-  const first = { ...task.version, key: `${task.key}-first`, act: { ...task.version.act, at: T(hhmm) }, body: { ...task.version.body, state: 'open' } };
-  task.versions = [first, ...task.versions];
+/** The list of Build's tasks, drawn in `cycle`. */
+function tasksIn(made, cycle) {
+  return view(made, 'build', cycle).shown.querySelector('.build-tasks');
 }
 
 test('where Build has had more than one cycle, its record lists only the tasks that stand in the cycle shown, and counts only those', () => {
@@ -929,7 +928,7 @@ test('where Build has had more than one cycle, its record lists only the tasks t
   const { store, importing, sync } = made.blocks;
   importing.version.body.state = 'done';
   importing.executions.push({ started: T('13:15'), ended: T('13:25'), by: MAIN });
-  const count = (cycle) => view(made, 'build', cycle).shown.querySelector('.build-tasks .strip-count').textContent;
+  const count = (cycle) => tasksIn(made, cycle).querySelector('.strip-count').textContent;
   assert.deepEqual(listedIn(made, 'c5'), [store.key, sync.key]);
   assert.equal(count('c5'), '1 of 1 done', 'the task taken up again in the next cycle is not counted, nor the dropped one');
   assert.deepEqual(listedIn(made, 'c7'), [importing.key]);
@@ -939,9 +938,9 @@ test('where Build has had more than one cycle, its record lists only the tasks t
 test('a task stands in the cycle of Build in which its last execution began, or, where it has none, in the cycle in which it was written', () => {
   const made = delivered();
   const { store, importing, sync } = made.blocks;
-  writtenAt(store, '11:05');
+  store.times = { listed: T('11:05') };
   store.executions = [{ started: T('11:05'), ended: T('11:15'), by: MAIN }];
-  writtenAt(sync, '11:10');
+  sync.times = { listed: T('11:10') };
   assert.deepEqual(listedIn(made, 'c3'), [store.key, sync.key], 'each written in the first cycle, the one never started dropped in the next');
   assert.deepEqual(listedIn(made, 'c5'), [importing.key]);
   store.executions.push({ started: T('13:15'), ended: T('13:20'), by: MAIN });
@@ -953,24 +952,23 @@ test("a task whose last execution began, or that was written, while Build was no
   const made = delivered();
   const { store, importing, sync } = made.blocks;
   importing.executions.push({ started: T('12:50'), ended: T('12:55'), by: MAIN });
-  sync.versions[0].act.at = T('12:50');
+  sync.times = { listed: T('12:50') };
   assert.deepEqual(listedIn(made, 'c7'), [importing.key, sync.key], 'started and written at QA, between two cycles of Build');
   store.executions = [{ started: T('13:40'), ended: T('13:45'), by: MAIN }];
   assert.deepEqual(listedIn(made, 'c7'), [store.key, importing.key, sync.key], 'started at QA after the last cycle of Build');
   store.executions = [];
-  store.versions[0].act.at = T('10:50');
+  store.times = { listed: T('10:50') };
   assert.deepEqual(listedIn(made, 'c3'), [store.key], 'written at Specify, before the first cycle of Build');
 });
 
 test('the record of a cycle of Build in which no task stands says so', () => {
   const made = delivered();
-  const tasks = (cycle) => view(made, 'build', cycle).shown.querySelector('.build-tasks');
-  assert.equal(tasks('c3').querySelector('.empty').textContent, 'No task stands in this cycle.');
-  assert.equal(tasks('c3').querySelector('.strip-count').textContent, '0 of 0 done');
-  assert.ok(!tasks('c5').querySelector('.empty'), 'one in which tasks stand');
+  assert.equal(tasksIn(made, 'c3').querySelector('.empty').textContent, 'No task stands in this cycle.');
+  assert.equal(tasksIn(made, 'c3').querySelector('.strip-count').textContent, '0 of 0 done');
+  assert.ok(!tasksIn(made, 'c5').querySelector('.empty'), 'one in which tasks stand');
   made.assembly.cycles = made.assembly.cycles.filter((cycle) => cycle.station !== 'build' || cycle.key === 'c5');
   made.stages.build.blocks = made.stages.build.blocks.filter((block) => block.kind !== 'task');
-  assert.equal(tasks('c5').querySelector('.empty').textContent, 'The plan holds no task yet.', 'the only cycle of Build');
+  assert.equal(tasksIn(made, 'c5').querySelector('.empty').textContent, 'The plan holds no task yet.', 'the only cycle of Build');
 });
 
 test('each run of a check shows its command, whether it passed, failed or was interrupted, its exit code, how long it ran and its summary', () => {

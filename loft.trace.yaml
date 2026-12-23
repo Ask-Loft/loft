@@ -44870,25 +44870,25 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "where Build has had more than one cycle, its record lists only the tasks that stand in the cycle shown, and counts only those"
-        body: 7758af5f2af1d7bdc1af9c1b38c74d64c35adcb65a8556d534b00f7f7e7428e9
+        body: c68d7649e74ac480b48a81701b53606aa70ffee7cfbf7efd8072dba14e724cf3
   - node: 01a2a2fa-701b-746b-b082-402a3b3e5093
     reviewed: ed7e2f53e259f7cd28b3c0a7a1dbe0720d5eee137d256202bbaa193c96114792
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a task stands in the cycle of Build in which its last execution began, or, where it has none, in the cycle in which it was written"
-        body: a4bbf606e94d1e86064481737639e2d01521b20e929e782245e72e5a39a94fd8
+        body: b98861438bd2678049f9ee7684b6af17edc97a3357b25a6108039387f3d7a2c6
   - node: 01a2a2fa-701b-746b-b082-402b1d70ff44
     reviewed: 0f96b67754bcaffb7462adc1cbb38eade6d34bce5be46538f04e1eb5845fccc3
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a task whose last execution began, or that was written, while Build was not under way stands in Build's next cycle, or in its last where none followed"
-        body: ed70fc628606729b45a29ec18d5e63b82b02b0891f47a46168690024b818f113
+        body: 2717c4b2797f096cbfb0374d35b4b9622e3471987b561cfcdecd61162123b062
   - node: 01a2a2fa-701b-746b-b082-402c242e3e6c
     reviewed: c8cdd14d201e78b680fa060594eda8c871e425cfb7eff136e3183dd7d7b83e09
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the record of a cycle of Build in which no task stands says so"
-        body: eff20f79f38b1d3f79deab1b5998ae358e6295627a3bd9eb157d9102fac7bf7d
+        body: 79c71fcfd93753cfaaca9b8822b0655cb8d70293777aa51ede580867e5278d1e
   - node: 01a23bef-c2ad-71e0-9353-cd506aafa773
     reviewed: cc8e7a69372da715ab2cd663007179a46a9bb447bf579af5cd6d34b4c2849a19
     tests:

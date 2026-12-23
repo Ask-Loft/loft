@@ -6,7 +6,7 @@
 
 import { ms } from '../format.js';
 import { stagesAt } from './assembly.js';
-import { blocksByKey, decidedVersions, openSubmissions } from '../activity/yard-log.js';
+import { blocksByKey, decidedVersions, openSubmissions, writtenAt } from '../activity/yard-log.js';
 
 /**
  * @typedef {import('../activity/yard-log.js').Block} Block
@@ -184,22 +184,21 @@ export function nodesOf(assembly) {
  * @returns {import('./assembly.js').Cycle | undefined}
  */
 export function taskCycle(task, station) {
-  const written = task.times?.listed ?? (task.versions ?? [task.version])[0]?.act?.at;
-  const at = ms(task.executions?.at(-1)?.started ?? written);
+  const at = ms(task.executions?.at(-1)?.started ?? writtenAt(task));
   return station.cycles.find((cycle) => !cycle.end || ms(cycle.end.act.at) >= at) ?? station.cycles.at(-1);
 }
 
 /**
- * Build's tasks, in the order of the stages and their blocks, with how many are done: those that
- * stand in `cycle` of Build, the station `station`, where a cycle is given, else every one.
+ * Build's tasks that stand in `cycle` of Build, the station `station`, in the order of the stages
+ * and their blocks, with how many are done; every one where Build has no cycle yet.
  * @param {any} log
- * @param {import('./assembly.js').Station} [station]
- * @param {import('./assembly.js').Cycle} [cycle]
+ * @param {import('./assembly.js').Station} station
+ * @param {import('./assembly.js').Cycle | undefined} cycle
  */
 export function tasksOf(log, station, cycle) {
   const tasks = stagesAt(log, 'build')
     .flatMap((stage) => (stage.blocks ?? []).filter((/** @type {Block} */ block) => block.kind === 'task'))
-    .filter((task) => !station || !cycle || taskCycle(task, station) === cycle);
+    .filter((task) => taskCycle(task, station) === cycle);
   const counted = tasks.filter((task) => task.version.body.state !== 'dropped');
   return { tasks, done: counted.filter((task) => task.version.body.state === 'done').length, planned: counted.length };
 }

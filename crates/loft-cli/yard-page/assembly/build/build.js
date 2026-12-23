@@ -23,7 +23,7 @@ import { taskSteps, tokensOf } from './steps.js';
 
 /**
  * @typedef {import('./criteria.js').Links} Links
- * @typedef {{ station?: import('../assembly.js').Station, cycle?: import('../assembly.js').Cycle }} Shown
+ * @typedef {{ station: import('../assembly.js').Station, cycle: import('../assembly.js').Cycle | undefined }} Shown
  * The station whose record is drawn and its cycle shown, whose tasks alone the record lists.
  */
 
@@ -247,15 +247,6 @@ function planCard(log, plan, planned, links, where) {
 }
 
 /**
- * What a list of no task says: that no task stands in the cycle shown, where Build has had more
- * than one, else that the plan holds none yet.
- * @param {Shown} shown
- */
-function noTask(shown) {
-  return h('p', { class: 'empty' }, (shown.station?.cycles.length ?? 0) > 1 ? 'No task stands in this cycle.' : 'The plan holds no task yet.');
-}
-
-/**
  * The list of the tasks that stand in the cycle shown, headed by how many of them are done, the
  * plan its first row unless the card above shows it.
  * @param {any} log
@@ -263,10 +254,10 @@ function noTask(shown) {
  * @param {Set<string>} waiting
  * @param {Links} links
  * @param {any} plan the plan where the list shows it
- * @param {Shown} shown
+ * @param {ReturnType<typeof tasksOf>} listed the tasks of the cycle shown
+ * @param {string} empty what the list says where no task stands in it
  */
-function tasksList(log, assembly, waiting, links, plan, shown) {
-  const { tasks, done, planned } = tasksOf(log, shown.station, shown.cycle);
+function tasksList(log, assembly, waiting, links, plan, { tasks, done, planned }, empty) {
   if (!tasks.length && !plan) return null;
   const spec = { nodes: nodesOf(assembly), links };
   const stageOf = new Map((log.stages ?? []).flatMap((/** @type {any} */ stage) => (stage.blocks ?? []).map((/** @type {any} */ block) => [block.key, stage])));
@@ -280,25 +271,28 @@ function tasksList(log, assembly, waiting, links, plan, shown) {
       plan ? planItem(plan, links) : null,
       tasks.map((/** @type {any} */ task) => taskItem(log, task, spec, waitedOn(task, stageOf.get(task.key), waiting))),
     ),
-    tasks.length ? null : noTask(shown),
+    tasks.length ? null : h('p', { class: 'empty' }, empty),
   );
 }
 
 /**
  * Build's record for the cycle shown: the spec diff it works from, the plan, the tasks that stand
- * in that cycle and the runs of its checks.
+ * in that cycle and the runs of its checks. Where Build has had more than one cycle, a list of no
+ * task says that none stands in the cycle shown, else that the plan holds none yet.
  * @param {any} log
  * @param {any} assembly
  * @param {Set<string>} waiting
  * @param {Links} links
  * @param {import('../../answers/answering.js').Where} where
- * @param {Shown} [shown]
+ * @param {Shown} shown
  */
-export function buildRecord(log, assembly, waiting, links, where, shown = {}) {
+export function buildRecord(log, assembly, waiting, links, where, { station, cycle }) {
   const diff = assembly.specDiff;
   const runs = runsAtBuild(log);
   const plan = gatedBlock(log, 'plan-approved');
   const card = plan && standingOf(log, plan) === 'waiting';
+  const listed = tasksOf(log, station, cycle);
+  const empty = station.cycles.length > 1 ? 'No task stands in this cycle.' : 'The plan holds no task yet.';
   return h(
     'section',
     { class: 'station-part build-record', parts: true },
@@ -310,8 +304,8 @@ export function buildRecord(log, assembly, waiting, links, where, shown = {}) {
         : 'No specification is pinned yet.',
     ),
     plan ? null : h('p', { class: 'empty' }, 'No plan is written yet.'),
-    card ? planCard(log, plan, tasksOf(log, shown.station, shown.cycle).planned, links, where) : null,
-    tasksList(log, assembly, waiting, links, card ? null : plan, shown),
+    card ? planCard(log, plan, listed.planned, links, where) : null,
+    tasksList(log, assembly, waiting, links, card ? null : plan, listed, empty),
     runs.length
       ? h('section', { class: 'build-runs strip', parts: true }, stripHead('Checks', `${runs.length} ${runs.length === 1 ? 'run' : 'runs'}`), h('ul', { class: 'runs', parts: true }, runs.map(runItem)))
       : null,
