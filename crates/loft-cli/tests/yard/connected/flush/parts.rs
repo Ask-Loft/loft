@@ -205,6 +205,8 @@ fn an_entry_that_does_not_go_alone_stays_in_the_outbox_marked_for_an_hour() {
 fn the_mark_holds_the_status_and_its_code_or_the_status_alone() {
     for (status, body, mark) in [
         (403, FORBIDDEN, "403 forbidden"),
+        (401, FORBIDDEN, "401 forbidden"),
+        (401, r#"{"title":"Unauthorized"}"#, "401"),
         (413, "Request Entity Too Large", "413"),
         (502, "<html>Bad Gateway</html>", "502"),
         (200, "not json", "200"),

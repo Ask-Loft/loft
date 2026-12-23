@@ -108,6 +108,26 @@ fn a_probe_never_is_the_batch_s_one_entry_even_where_the_count_of_places_falls_o
 }
 
 #[test]
+fn a_batch_of_one_is_not_marked_later_where_the_answer_to_its_probe_ends_the_run() {
+    for (answer, outcome) in [
+        (problem(401, "unauthenticated"), "failed"),
+        (coming_back(), "paused"),
+        (problem(500, "internal_error"), "failed"),
+    ] {
+        let yard = Yard::new();
+        let put = entries_put(&yard, 3);
+        let server = scripted(&yard, vec![problem(500, "internal_error"), answer]);
+        alone(&yard, &put[0]);
+        let (_, flushed) = flush(&yard, &connected(&server.url()));
+        let one_run = [&put[0], &put[2]].map(|key| vec![key.clone()]);
+        assert_eq!(sent(&server.requests()), one_run);
+        assert_eq!(keys(&yard), put);
+        assert_eq!(flush_record(&yard, &server.url())["later"], json!({}));
+        assert_eq!(flushed["outcome"], outcome);
+    }
+}
+
+#[test]
 fn a_probe_is_settled_by_its_answer_as_any_batch_of_one_is() {
     // Each answer to the probe, with the reason it lies in `dead/` for or the code it waits with.
     for (answer, buried, later) in [
@@ -172,7 +192,7 @@ fn a_probe_with_a_400_or_413_without_yard_server_s_own_code_does_not_go() {
 }
 
 #[test]
-fn a_refused_token_draws_two_requests_a_run_and_marks_nothing_later() {
+fn a_refused_token_draws_one_request_a_run_and_marks_nothing_later() {
     let yard = Yard::new();
     let server = YardServer::accepting();
     let put = waiting(&yard, &server.url(), 20);
@@ -180,7 +200,7 @@ fn a_refused_token_draws_two_requests_a_run_and_marks_nothing_later() {
     variables[1].1 = "not-the-token".to_owned();
     let (code, flushed) = flush(&yard, &variables);
     assert_eq!((code, &flushed["outcome"]), (Some(1), &json!("failed")));
-    assert_eq!(server.requests().len(), 2);
+    assert_eq!(server.requests().len(), 1);
     assert_eq!(
         (&flushed["remaining"], &flushed["later"]),
         (&json!(20), &json!(0))

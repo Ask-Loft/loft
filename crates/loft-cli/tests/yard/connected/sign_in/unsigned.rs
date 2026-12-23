@@ -1,6 +1,7 @@
-//! A run that no kept sign-in gives a token, or that Yard Server refuses the token of one: no
-//! version goes, every entry stays in the outbox, the error says what mends it, and the flush keeps
-//! away from the address as after a batch that did not go.
+//! A run that no kept sign-in gives a token, or whose token Yard Server refuses, whichever request
+//! it answers so: the run ends there, every entry it has not settled stays in the outbox, the error
+//! says what mends a sign-in, and the flush keeps away from the address as after a batch that did
+//! not go.
 
 use std::fs;
 use std::time::{Duration, Instant};
@@ -13,8 +14,9 @@ use super::{
     batches, before, companion, covered, kept, lapse, set, sign_in, token_requests, waiting,
 };
 use crate::common::remote::oauth::KEY;
-use crate::common::remote::signed_in::{granted_over, keep, real_now};
+use crate::common::remote::signed_in::{example_address, granted_over, keep, real_now};
 use crate::common::yard::Yard;
+use crate::yard::connected::flush::scripted::{entries_put, problem, scripted, settling};
 use crate::yard::connected::mode::{
     STAGE_BATCH, come_back_after, connected, entries, flush, flush_record, keys, notes, outbox,
     seconds_of, version_keys, write,
@@ -130,6 +132,31 @@ fn failure(yard: &Yard, variables: &[(&'static str, String)]) -> String {
     failed["errors"][0]["message"].as_str().unwrap().to_owned()
 }
 
+/// Asserts that `message` names the status, the remote at `address` and what signs in to it again.
+fn names_the_login(message: &str, address: &str) {
+    for named in ["401", address, "`loft remote login`"] {
+        assert!(message.contains(named), "{named}: {message}");
+    }
+}
+
+/// Asserts that `message` names the status, and neither a sign-in nor what signs in.
+fn names_no_sign_in(message: &str) {
+    assert!(message.contains("401"), "{message}");
+    for unsaid in ["login", "sign-in"] {
+        assert!(!message.contains(unsaid), "{unsaid}: {message}");
+    }
+}
+
+/// Asserts that the last run for `endpoint` failed, the first in a row to, and marked nothing.
+fn failed_unmarked(yard: &Yard, endpoint: &str) {
+    let record = flush_record(yard, endpoint);
+    assert_eq!(
+        (&record["outcome"], &record["failures"], &record["later"]),
+        (&json!("failed"), &json!(1), &json!({})),
+        "{record}"
+    );
+}
+
 #[test]
 fn a_sign_in_whose_token_yard_server_refuses_loses_no_version_and_is_named_with_its_login() {
     let remote = before(Behavior::Accepting);
@@ -146,14 +173,11 @@ fn a_sign_in_whose_token_yard_server_refuses_loses_no_version_and_is_named_with_
     keep(&yard.scratch, &json!({ remote.address(): refused }));
 
     let message = failure(&yard, &[]);
-    let address = remote.address();
-    for named in ["401", address.as_str(), "`loft remote login`"] {
-        assert!(message.contains(named), "{named}: {message}");
-    }
-    assert_eq!((token_requests(&remote), batches(&remote)), (0, 2));
+    names_the_login(&message, &remote.address());
+    assert_eq!((token_requests(&remote), batches(&remote)), (0, 1));
     assert_eq!(keys(&yard), put);
     let endpoint = remote.companion("yard");
-    assert_eq!(flush_record(&yard, &endpoint)["later"], json!({}));
+    failed_unmarked(&yard, &endpoint);
     assert!(!outbox(&yard).join("dead").exists());
     let last = line(&status(&yard, &[]).0, "last attempt");
     assert!(last.contains(&format!(" failed: {message}; ")), "{last}");
@@ -180,20 +204,6 @@ fn of_two_sign_ins_over_one_yard_server_the_one_that_gave_the_refused_token_is_n
 }
 
 #[test]
-fn a_refused_token_of_the_variable_is_told_without_the_sign_in_that_covers_the_same_address() {
-    let (yard, remote) = (Yard::new(), before(Behavior::Accepting));
-    covered(&yard, &[&remote], 3600);
-    waiting(&yard, &remote, 1);
-    let mut variables = connected(&remote.companion("yard"));
-    variables[1].1 = "not-the-token".to_owned();
-    let message = failure(&yard, &variables);
-    assert!(message.contains("401"), "{message}");
-    for unsaid in ["login", "sign-in"] {
-        assert!(!message.contains(unsaid), "{unsaid}: {message}");
-    }
-}
-
-#[test]
 fn a_401_that_is_not_yard_server_s_own_advises_no_sign_in() {
     let body = "<html>401 Authorization Required</html>".to_owned();
     let (yard, remote) = (
@@ -203,6 +213,58 @@ fn a_401_that_is_not_yard_server_s_own_advises_no_sign_in() {
     covered(&yard, &[&remote], 3600);
     waiting(&yard, &remote, 1);
     let message = failure(&yard, &[]);
-    assert!(message.contains("401"), "{message}");
-    assert!(!message.contains("login"), "{message}");
+    names_no_sign_in(&message);
+}
+
+/// Keeps a sign-in, and no other, that covers the Yard Server at `endpoint`, and gives the address
+/// of its remote. The remote that granted it gave the tokens alone, and is asked nothing.
+fn covering(yard: &Yard, endpoint: &str) -> String {
+    let address = example_address(endpoint);
+    let mut sign_in = granted_over(&before(Behavior::Accepting), &["yard"], 3600);
+    sign_in["resource"] = json!(address);
+    sign_in["resources"][0]["resource"] = json!(endpoint);
+    keep(&yard.scratch, &json!({ &address: sign_in }));
+    address
+}
+
+/// The message of a flush of 5 entries that finds its token refused once `answered` of its requests
+/// are: the batch, which draws a `500`, and its probe, which goes. The token is the variable's
+/// where `by_variables` says, else a kept sign-in's; the address of its remote comes with it.
+fn refused_after(answered: usize, by_variables: bool) -> (String, String) {
+    let yard = Yard::new();
+    let put = entries_put(&yard, 5);
+    let mut answers = vec![
+        problem(500, "internal_error"),
+        settling(&[(&put[4], "stored")]),
+    ];
+    answers.truncate(answered);
+    // More refusals than a run could send requests.
+    answers.extend((0..10).map(|_| problem(401, "unauthenticated")));
+    let server = scripted(&yard, answers);
+    let address = covering(&yard, &server.url());
+    let named = connected(&server.url());
+    let message = failure(&yard, if by_variables { &named } else { &[] });
+    assert_eq!(server.requests().len(), answered + 1, "{message}");
+    failed_unmarked(&yard, &server.url());
+    let left = if answered == 2 { 4 } else { 5 };
+    assert_eq!(keys(&yard), put[..left]);
+    (message, address)
+}
+
+#[test]
+fn a_sign_in_s_refused_token_ends_the_run_and_names_its_login_whichever_request_the_refusal_answers()
+ {
+    for answered in 0..3 {
+        let (message, address) = refused_after(answered, false);
+        names_the_login(&message, &address);
+    }
+}
+
+#[test]
+fn the_variable_s_refused_token_ends_the_run_and_names_no_sign_in_whichever_request_the_refusal_answers()
+ {
+    for answered in 0..3 {
+        let (message, _) = refused_after(answered, true);
+        names_no_sign_in(&message);
+    }
 }

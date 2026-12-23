@@ -9,7 +9,7 @@ mod parts;
 mod pauses;
 mod probe;
 mod runs;
-mod scripted;
+pub mod scripted;
 
 use std::time::Duration;
 

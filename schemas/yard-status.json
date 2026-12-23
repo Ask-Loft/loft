@@ -162,7 +162,7 @@
                     "string",
                     "null"
                   ],
-                  "description": "Why a batch did not go, where one did not."
+                  "description": "Why the last run failed, where it did."
                 },
                 "notBefore": {
                   "type": [

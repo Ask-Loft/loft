@@ -7,9 +7,10 @@
 //!
 //! Any other answer settles nothing. A `413` to a batch of several versions says it is too large,
 //! whoever answered it. A `429` or `503` whose `Retry-After` reads as a time that can be dated asks
-//! the run to come back later. After every other answer, a `400` or `413` without Yard Server's
-//! own code among them, which comes from something on the way, such as a proxy, the batch did not
-//! go, nor did it where no answer came.
+//! the run to come back later. A `401` with Yard Server's own code says that it refuses the token,
+//! and nothing of a version: no other batch would go with it. After every other answer, a `400`,
+//! `401` or `413` without Yard Server's own code among them, which comes from something on the way,
+//! such as a proxy, the batch did not go, nor did it where no answer came.
 
 use std::collections::BTreeMap;
 use std::slice;
@@ -30,15 +31,13 @@ const BATCHES: &str = "batches";
 /// The longest a `Retry-After` keeps the sending away, in seconds.
 const MOST_PAUSE: u64 = 60 * 60;
 
-/// The code of Yard Server's refusal of a token, answered with `401`.
-const UNAUTHENTICATED: &str = "unauthenticated";
-
-/// The code of Yard Server's own refusal of a batch with `status`, where it refuses one for good.
+/// The code of Yard Server's own refusal with `status`: of the token with `401`, or of a batch for
+/// good with `413` or `400`.
 fn own_code(status: u16) -> &'static str {
-    if status == 413 {
-        "payload_too_large"
-    } else {
-        "invalid_request"
+    match status {
+        401 => "unauthenticated",
+        413 => "payload_too_large",
+        _ => "invalid_request",
     }
 }
 
@@ -113,6 +112,8 @@ pub(super) enum Sent {
     ComeBack(u64),
     /// The batch, of more than one version, was answered `413`.
     TooLarge,
+    /// Yard Server refused the token, for the reason the error of the run it ends gives.
+    TokenRefused(String),
     /// The batch did not go.
     Stayed(Stayed),
 }
@@ -218,21 +219,24 @@ impl Sender<'_> {
                 Some(time) => Sent::ComeBack(time),
                 None => Stayed::answered(status, body, refusal(status, body)),
             },
-            401 => Stayed::answered(status, body, self.refused_token(body)),
+            401 if code(body).as_deref() == Some(own_code(status)) => {
+                Sent::TokenRefused(self.token_refused(status, body))
+            }
             _ => Stayed::answered(status, body, refusal(status, body)),
         }
     }
 
-    /// What the error of a batch answered `401` with `body` says: where Yard Server itself refused
-    /// the token of a kept sign-in, what signs in again.
-    fn refused_token(&self, body: &[u8]) -> String {
+    /// What the error says of the token Yard Server refused with `status` and `body`: where a kept
+    /// sign-in gave it, what signs in again.
+    fn token_refused(&self, status: u16, body: &[u8]) -> String {
         match self.remote {
-            Some(remote) if code(body).as_deref() == Some(UNAUTHENTICATED) => format!(
-                "Yard Server refused the sign-in to {} with 401 `{UNAUTHENTICATED}`: `loft remote \
-                 login` signs in to it again",
-                Escaped(remote)
+            Some(remote) => format!(
+                "Yard Server refused the sign-in to {} with {status} `{}`: `loft remote login` \
+                 signs in to it again",
+                Escaped(remote),
+                own_code(status)
             ),
-            _ => refusal(401, body),
+            None => refusal(status, body),
         }
     }
 

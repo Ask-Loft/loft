@@ -4,7 +4,8 @@
 //! next batch, until no entry is left that it may send, or 5 minutes have passed. Entries put into
 //! the outbox while a batch is on its way go in a later batch of the same run. A batch too large
 //! for something on the way goes as two batches, its halves. Where Yard Server asks it to come
-//! back later, the run ends `paused`.
+//! back later, the run ends `paused`; where it refuses the token, the run ends `failed` at once,
+//! whichever request it answered so.
 //!
 //! After a batch that does not go (the Get past a version that does not go Feature), the run sends
 //! a probe, one other entry alone. Where the probe does not go either, or there is none, the run
@@ -34,8 +35,8 @@ pub(super) struct Flushed {
     /// The files moved into `dead/` in the run.
     pub dead: usize,
     /// Why the run failed: neither a batch nor its probe went, an entry could not be settled, no
-    /// sign-in gave a token, the outbox does not read, the address or the wait is refused, or
-    /// `~/.yard/flush.json` cannot be written.
+    /// sign-in gave a token, Yard Server refused it, the outbox does not read, the address or the
+    /// wait is refused, or `~/.yard/flush.json` cannot be written.
     pub failed: Vec<Failed>,
     /// The versions the run marked `later`, by key, each with its code: those Yard Server will take
     /// later, and those that did not go alone.
@@ -204,6 +205,7 @@ impl Run<'_> {
             Sent::Went(settled) => self.went(&part.entries, settled),
             Sent::ComeBack(time) => self.pause(time),
             Sent::TooLarge => self.halve(part),
+            Sent::TokenRefused(why) => self.flushed.fail(Failed::yard_server(why)),
             Sent::Stayed(stayed) if part.probed => match part.entries.as_slice() {
                 [entry] => self.mark(entry, stayed.mark),
                 _ => self.halve(part),
@@ -213,7 +215,8 @@ impl Run<'_> {
     }
 
     /// Finds out by a probe whether Yard Server takes anything now, once the batch `part` did not
-    /// go, as `stayed` says: where it does, the rest of the batch is left to send in halves.
+    /// go, as `stayed` says: where it does, the rest of the batch is left to send in halves; where
+    /// it refuses the token, that is what the run failed for.
     fn probe(&mut self, mut part: Part, stayed: Stayed) {
         let probe = if self.sender.limits.has_time() {
             self.other_than(&part)
@@ -225,10 +228,9 @@ impl Run<'_> {
         };
         match self.sender.send(slice::from_ref(&probe)) {
             Sent::Went(settled) => self.went(slice::from_ref(&probe), settled),
-            Sent::ComeBack(time) => return self.pause(time),
-            Sent::TooLarge | Sent::Stayed(_) => {
-                return self.flushed.fail(Failed::yard_server(stayed.why));
-            }
+            Sent::ComeBack(time) => self.pause(time),
+            Sent::TokenRefused(why) => self.flushed.fail(Failed::yard_server(why)),
+            Sent::TooLarge | Sent::Stayed(_) => self.flushed.fail(Failed::yard_server(stayed.why)),
         }
         if self.ended() {
             return;

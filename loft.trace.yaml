@@ -55924,8 +55924,8 @@ links:
         name: "a_flush_sends_what_a_write_left_and_counts_it"
         body: a60b3c3ebd2ab6b50fb395733c00d3df48ac7dcad055db5af2d6a3e80f0bbc6f
       - file: "crates/loft-cli/tests/yard/connected/flush/probe.rs"
-        name: "a_refused_token_draws_two_requests_a_run_and_marks_nothing_later"
-        body: 8849bc41aa752c18162c83b032b70237ab1feecf6a7a5f9ed957f746688cdb19
+        name: "a_refused_token_draws_one_request_a_run_and_marks_nothing_later"
+        body: c78ab67701a6960f7dd43cf44a78d753ab665265ef809e44d652c08b8ef607dc
       - file: "crates/loft-cli/tests/yard/connected/flush/pauses.rs"
         name: "a_run_paused_at_its_first_batch_leaves_the_entries_it_has_not_taken"
         body: a0455a214abb4a808f73856a348500b9ce27dd66577ed9df5d27433d0dc9d27c
@@ -55986,9 +55986,6 @@ links:
       - file: "crates/loft-cli/tests/yard/connected/flush/mod.rs"
         name: "a_flush_sends_what_a_write_left_and_counts_it"
         body: a60b3c3ebd2ab6b50fb395733c00d3df48ac7dcad055db5af2d6a3e80f0bbc6f
-      - file: "crates/loft-cli/tests/yard/connected/flush/probe.rs"
-        name: "a_refused_token_draws_two_requests_a_run_and_marks_nothing_later"
-        body: 8849bc41aa752c18162c83b032b70237ab1feecf6a7a5f9ed957f746688cdb19
       - file: "crates/loft-cli/tests/yard/connected/flush/probe.rs"
         name: "a_run_whose_probe_does_not_go_says_why_the_batch_did_not"
         body: 10f5989bc8f82fd82faa40b45c9daa7095f705a68e1b1932e4d5e70aa1e568d4
@@ -58097,7 +58094,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/connected/flush/parts.rs"
         name: "the_mark_holds_the_status_and_its_code_or_the_status_alone"
-        body: 342f3dd9e645d387772cdd7977cc7317b0454568be3a0173c7180c3d3b9c5d0d
+        body: f5b82904fe95c92594a6d87fc8ad6c4beba663cfac0ddd3e75509b627326e4ad
       - file: "crates/loft-cli/tests/yard/connected/flush/parts.rs"
         name: "the_mark_of_a_version_that_draws_no_answer_in_time_is_no_answer"
         body: c83a420e4912fed961d2fce37cc43a013df65c1662777bffef13bd8a32c20160
@@ -58119,12 +58116,6 @@ links:
       - file: "crates/loft-cli/tests/yard/connected/flush/parts.rs"
         name: "an_entry_that_does_not_go_alone_stays_in_the_outbox_marked_for_an_hour"
         body: 80070d9f6d9faf18b650aec6ff010bfb35386c3f32c053d46c86f61c8f8645c9
-  - node: 01a2a2b6-fe3e-73b6-a15f-2252cbf0e261
-    reviewed: 780142af5dc8bb9daea19e83c122a035fe5d7e6144da8b0b1dca04b50ce6d8fd
-    tests:
-      - file: "crates/loft-cli/tests/yard/connected/flush/probe.rs"
-        name: "a_refused_token_draws_two_requests_a_run_and_marks_nothing_later"
-        body: 8849bc41aa752c18162c83b032b70237ab1feecf6a7a5f9ed957f746688cdb19
   - node: 01a2a2b6-fe3e-73b6-a15f-2253ef55abaf
     reviewed: 612ceccfd6c3e0caac6ee536a2ae2b2484ace4fad2f16fda83065d1c9e6c1893
     tests:
@@ -58417,20 +58408,50 @@ links:
         name: "a_run_that_got_no_token_counts_as_one_whose_batch_did_not_go"
         body: 1cf5bf430598e71719349834d362259ac9b297c615fbc324243b8547d0d90ea8
   - node: 01a2a3de-149c-706f-b91d-7f4f8f217a2b
-    reviewed: 20030e5e94f6925bcb89299a20310bc08b9d69bb2682066cb80792c2bf0dc41d
+    reviewed: 6f7280ecb692453032b45dea175b68ae4baa30de94577839186f597795e1160e
     tests:
       - file: "crates/loft-cli/tests/yard/connected/sign_in/unsigned.rs"
         name: "a_sign_in_whose_token_yard_server_refuses_loses_no_version_and_is_named_with_its_login"
-        body: 6d1685adcf20a817733654ab5d64df9f316bc3d9b0d154d6e21d8eb1470142e2
+        body: b4d2d19b497480ac497550bfde6a778ca77b786008466344406d4207aa01e0e3
       - file: "crates/loft-cli/tests/yard/connected/sign_in/unsigned.rs"
         name: "of_two_sign_ins_over_one_yard_server_the_one_that_gave_the_refused_token_is_named"
         body: 065a6d152e201da49dcb2cbd74fc2751b6e3beeafa6a909f80ee68d1de30f6d1
+      - file: "crates/loft-cli/tests/yard/connected/sign_in/unsigned.rs"
+        name: "a_sign_in_s_refused_token_ends_the_run_and_names_its_login_whichever_request_the_refusal_answers"
+        body: a707025ecd223e7be4fbe5e95e67326b62bfaaf461b16a5fc00515c1b3a27861
   - node: 01a2a3de-149c-706f-b91d-7f5084ca10e6
     reviewed: 65c8b55cdd53f8047a5068f7320afd0454bbf9ee14eb27670f6d382cf3b97ada
     tests:
       - file: "crates/loft-cli/tests/yard/connected/sign_in/unsigned.rs"
-        name: "a_refused_token_of_the_variable_is_told_without_the_sign_in_that_covers_the_same_address"
-        body: 99c758a40ec56dc3dbdb2789eb34b25c1ba3975f3b86f06f04633a647e0522e6
+        name: "the_variable_s_refused_token_ends_the_run_and_names_no_sign_in_whichever_request_the_refusal_answers"
+        body: 0967cb293e2d1fc7cabba46baac2f4ade768894239109d29f8998c135f653bd2
+  - node: 01a2a417-0f06-7499-915c-85e9ea199199
+    reviewed: d4938d7b00a0f83a20b39c594011adb5dc7e010ff1b0fb8302eb68712410249f
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/flush/probe.rs"
+        name: "a_refused_token_draws_one_request_a_run_and_marks_nothing_later"
+        body: c78ab67701a6960f7dd43cf44a78d753ab665265ef809e44d652c08b8ef607dc
+      - file: "crates/loft-cli/tests/yard/connected/sign_in/unsigned.rs"
+        name: "a_sign_in_s_refused_token_ends_the_run_and_names_its_login_whichever_request_the_refusal_answers"
+        body: a707025ecd223e7be4fbe5e95e67326b62bfaaf461b16a5fc00515c1b3a27861
+      - file: "crates/loft-cli/tests/yard/connected/sign_in/unsigned.rs"
+        name: "the_variable_s_refused_token_ends_the_run_and_names_no_sign_in_whichever_request_the_refusal_answers"
+        body: 0967cb293e2d1fc7cabba46baac2f4ade768894239109d29f8998c135f653bd2
+  - node: 01a2a417-0f06-7499-915c-85ea4a44d4b3
+    reviewed: a53d6e317a74f56ea44c7cfcb8671fa424584b5583420050dc83f3095936a635
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/flush/probe.rs"
+        name: "a_refused_token_draws_one_request_a_run_and_marks_nothing_later"
+        body: c78ab67701a6960f7dd43cf44a78d753ab665265ef809e44d652c08b8ef607dc
+      - file: "crates/loft-cli/tests/yard/connected/flush/probe.rs"
+        name: "a_batch_of_one_is_not_marked_later_where_the_answer_to_its_probe_ends_the_run"
+        body: 1d44184eccdf7608a632c24f5ff32646d38d98fa9313ddca9f61a66f37531ba8
+      - file: "crates/loft-cli/tests/yard/connected/sign_in/unsigned.rs"
+        name: "a_sign_in_s_refused_token_ends_the_run_and_names_its_login_whichever_request_the_refusal_answers"
+        body: a707025ecd223e7be4fbe5e95e67326b62bfaaf461b16a5fc00515c1b3a27861
+      - file: "crates/loft-cli/tests/yard/connected/sign_in/unsigned.rs"
+        name: "the_variable_s_refused_token_ends_the_run_and_names_no_sign_in_whichever_request_the_refusal_answers"
+        body: 0967cb293e2d1fc7cabba46baac2f4ade768894239109d29f8998c135f653bd2
   - node: 01a2a2b9-e3c0-7386-a038-acac0a8d1cff
     reviewed: 315b57559d084cae64fcb0926011ba3ce77d5cd7730fdaa26df8813855cf7889
     tests:
