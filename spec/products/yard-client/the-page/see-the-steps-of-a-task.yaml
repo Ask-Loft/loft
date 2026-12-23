@@ -45,7 +45,5 @@ requirements:
         name: "Where more than one agent worked on a task, each of its steps names its agent."
       - key: 01a27844-0bbd-71d0-ac13-34bbb11ee479
         name: "The Assembly's costs show the same steps beneath each task's sum, in a fold."
-      - key: 01a27844-0bbd-71d0-ac13-34bcebfed89d
-        name: "A task with counted tokens that its steps here do not account for, whether it has any here or none, says that the steps of a task are kept only on the machine its agent worked on, and the costs give the number of tasks that have none here."
       - key: 01a27844-0bbd-71d0-ac13-34bd90bc79ff
         name: "The steps and the sums by kind are those the page server gives, and the page sums no counts itself."

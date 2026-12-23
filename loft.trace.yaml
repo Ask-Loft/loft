@@ -45792,18 +45792,6 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/steps.test.js"
         name: "the Assembly's costs show the same steps beneath the task's sum, folded, and say how many tasks have theirs on another machine"
         body: 979cafd192cceb9bbc0b5c36735bdbf2b95b1203170f318f35afeba9486ba7db
-  - node: 01a27844-0bbd-71d0-ac13-34bcebfed89d
-    reviewed: 4d7b178460d8210422b110f93963ec58cb0441a8f1494191efc95fb0ad9044fc
-    tests:
-      - file: "crates/loft-cli/yard-page-tests/unit/assembly/steps.test.js"
-        name: "a task whose tokens were counted on another machine, all or some of them, says that its steps are kept only on the machine its agent worked on"
-        body: 26e389076195ca42ffe321033065c2698a9aa2943ad3e394b8b6c2fd88d15d9c
-      - file: "crates/loft-cli/yard-page-tests/unit/assembly/steps.test.js"
-        name: "the Assembly's costs show the same steps beneath the task's sum, folded, and say how many tasks have theirs on another machine"
-        body: 979cafd192cceb9bbc0b5c36735bdbf2b95b1203170f318f35afeba9486ba7db
-      - file: "crates/loft-cli/tests/yard/serve/costs/steps.rs"
-        name: "a_task_whose_session_s_event_log_is_not_on_the_machine_has_counts_and_no_steps"
-        body: 9c333e3d0d355f2885c2d47082979762a15e7fdf6ce6424d402c27cc6fd192b0
   - node: 01a27844-0bbd-71d0-ac13-34bd90bc79ff
     reviewed: dbbe356c8bac2ca8767ac93786db241108a456162810a7ff13f004473047d0b9
     tests:
