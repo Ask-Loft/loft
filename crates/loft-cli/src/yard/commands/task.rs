@@ -9,18 +9,19 @@ use serde_json::{Value, json};
 use yardlog::record::body::{TaskState, TaskType};
 use yardlog::write::task_change::{TaskChange, TaskPatch};
 use yardlog::write::{Context, Facts, Refusal};
-use yardlog::{Actor, Agent, Handle, YardLog};
+use yardlog::{Actor, Agent, Handle, YardLog, stages};
 use yardlog_store::Held;
+use yardlog_store::home::Home;
 
 use crate::finish::Finished;
-use crate::yard::args::TaskArgs;
+use crate::yard::args::{Beyond, TaskArgs};
 use crate::yard::branch::{self, Branch, Unapplied};
 use crate::yard::caller::Caller;
 use crate::yard::failure::{self, Failure};
 use crate::yard::now;
 use crate::yard::working_tree::{self, Follows, wrote};
 
-const SCHEMA: &str = "loft-yard-task/1";
+pub const SCHEMA: &str = "loft-yard-task/1";
 
 /// What the command changes.
 enum Target {
@@ -88,6 +89,44 @@ pub(in crate::yard) fn under_lock<T>(
         wrote(agent, branch.tree(), now()?);
     }
     Ok((held, applied))
+}
+
+/// Returns the active tasks of `agent`, whose work in `dir` ended, to `open`, as `loft yard task
+/// --release` does: in the Yard Log of each worktree its session wrote in and of the one that holds
+/// `dir`, as far as each is still there and holds an open one with such a task, and with nothing
+/// locked or served of a tree that does not. A worktree whose Yard Log does not take it keeps no
+/// other from its release.
+pub(in crate::yard) fn release(agent: &Agent, dir: &Path, port: u16) {
+    let home = Home::from_env();
+    let written = home.and_then(|home| working_tree::written(&home, agent).ok());
+    let written = written.unwrap_or_default();
+    let locate = |dir: &Path| Branch::locate(dir, Beyond { port }).ok();
+    let own = locate(dir).filter(|own| {
+        let held = own.store.read();
+        let holds = |held: &Held| branch::log_of(held).is_some_and(|log| works_on(log, agent));
+        !written.iter().any(|each| each.tree == own.tree()) && held.is_ok_and(|held| holds(&held))
+    });
+    let others = written.iter().filter(|each| works_on(&each.log, agent));
+    for branch in others.filter_map(|each| locate(&each.tree)).chain(own) {
+        let _ = release_in(&branch, agent);
+    }
+}
+
+/// Whether a task of `log` that `agent` is assigned is active.
+fn works_on(log: &YardLog, agent: &Agent) -> bool {
+    let mut tasks = stages::assigned_to(log, agent);
+    tasks.any(|(_, _, task)| task.state == TaskState::Active)
+}
+
+/// [`release`] in the Yard Log of `branch`.
+fn release_in(branch: &Branch, agent: &Agent) -> Result<(), Failure> {
+    if !branch.merged(&branch.store.read()?)? {
+        // Reassigned or finished since it was read, a task is left as it is.
+        let (_, _done) = under_lock(branch, agent, |log, context, facts| {
+            apply(log, &Target::Release, context, facts)
+        })?;
+    }
+    Ok(())
 }
 
 pub fn run(root: &Path, args: TaskArgs) -> Finished {

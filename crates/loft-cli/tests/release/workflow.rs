@@ -236,18 +236,70 @@ fn the_github_release_carries_an_archive_of_each_platform_s_binary() {
     for line in [
         "pattern: binary-*",
         "merge-multiple: true",
-        "for dir in binaries/*/; do",
-        "(cd \"$dir\" && zip -q \"$OLDPWD/release/archives/loft-$version-$platform.zip\" loft.exe)",
-        "if [[ $platform == linux-* ]]; then",
-        "notice=(NOTICE)",
-        r#"tar -czf "release/archives/loft-$version-$platform.tar.gz" -C "$dir" loft "${notice[@]}""#,
         "name: release",
         "path: release",
     ] {
         package.position(line);
     }
+    assert!(package.position(PACK_ARCHIVES) < package.position("path: release"));
     let publish = job(&workflow, "publish");
-    publish.position("gh release upload \"$GITHUB_REF_NAME\" release/archives/* --clobber");
+    publish.position(UPLOAD_ARCHIVES);
+}
+
+/// The step that packs the archives and gives their digests as its output.
+const PACK_ARCHIVES: &str =
+    "- run: scripts/release-archives.sh pack binaries release/archives \"${GITHUB_REF_NAME#v}\"";
+
+/// The command that compares the archives with the digests taken as they were packed.
+const CHECK_ARCHIVES: &str = "scripts/release-archives.sh check release/archives \"$ARCHIVES\"";
+
+const UPLOAD_ARCHIVES: &str = "gh release upload \"$GITHUB_REF_NAME\" release/archives/* --clobber";
+
+#[test]
+fn the_archives_digests_reach_the_publishing_job_apart_from_the_archives() {
+    let workflow = release();
+    let package = before_the_approval(&workflow);
+    let outputs = package.position("outputs:");
+    assert_eq!(
+        package[outputs + 1],
+        "archives: ${{ steps.archives.outputs.digests }}"
+    );
+    assert_eq!(package[package.position(PACK_ARCHIVES) + 1], "id: archives");
+    let publish = job(&workflow, "publish");
+    publish.position("ARCHIVES: ${{ needs.package.outputs.archives }}");
+}
+
+#[test]
+fn the_publishing_job_compares_the_archives_before_it_runs_or_publishes_anything() {
+    let workflow = release();
+    let publish = job(&workflow, "publish");
+    let download = publish.position("- uses: actions/download-artifact@v8");
+    // The three lines after the download are its own.
+    assert_eq!(publish[download + 4], format!("- run: {CHECK_ARCHIVES}"));
+    let first = publish
+        .iter()
+        .position(|line| line.contains("release/") && line.starts_with("- run: "))
+        .unwrap();
+    assert_eq!(first, download + 4, "{publish:?}");
+}
+
+#[test]
+fn the_publishing_job_compares_the_archives_again_right_before_it_uploads_them() {
+    let workflow = release();
+    let publish = job(&workflow, "publish");
+    let upload = publish.position(UPLOAD_ARCHIVES);
+    assert_eq!(publish[upload - 1], CHECK_ARCHIVES);
+}
+
+#[test]
+fn the_publishing_job_creates_no_release_for_archives_that_changed() {
+    let workflow = release();
+    let publish = job(&workflow, "publish");
+    let create = publish
+        .iter()
+        .position(|line| line.starts_with("gh release view "))
+        .unwrap();
+    assert_eq!(publish[create - 1], CHECK_ARCHIVES);
 }
 
 #[test]

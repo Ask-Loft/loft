@@ -443,7 +443,7 @@ test('an event kept while a full post is under way is posted after it, and is no
   posts[1]!.answer(200)
   await flushed
   expect(posts[0]!.events).toHaveLength(MOST)
-  expect(posts[1]!.events).toEqual([{ kind: 'turn.start', turn: 'late' }])
+  expect(posts[1]!.events).toEqual([{ eventId: expect.any(String), kind: 'turn.start', turn: 'late' }])
   expect(box.queue).toEqual([])
   expect(box.dropped).toBe(0)
 })

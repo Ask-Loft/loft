@@ -95,6 +95,34 @@ pub fn end(
     Ok(act.revision)
 }
 
+/// What the end of the runs one shell command made came to, as [`settle`] took it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Settled {
+    /// It is recorded of each that had no end.
+    Ended,
+    /// None takes an end any more: each has one, or Yard Log is closed.
+    Over,
+    /// Yard Log holds none of them.
+    NotHeld,
+}
+
+/// Records at `at` the end of those of the runs `keys`, which one shell command made, that Yard Log
+/// holds with none, with its exit code `exit`: the act of the agent that started them, whoever
+/// tells of it. Nothing changes unless it gives [`Settled::Ended`].
+pub fn settle(log: &mut YardLog, keys: &[RunKey], at: Time, exit: i64) -> Settled {
+    let runs = log.stages.iter().flat_map(|file| &file.runs);
+    let held: Vec<&Run> = runs.filter(|run| keys.contains(&run.key)).collect();
+    if held.is_empty() {
+        return Settled::NotHeld;
+    }
+    let open: Vec<&&Run> = held.iter().filter(|run| run.end.is_none()).collect();
+    let Some(Actor::Agent(agent)) = open.first().map(|run| run.act.actor.clone()) else {
+        return Settled::Over;
+    };
+    let open: Vec<RunKey> = open.iter().map(|run| run.key).collect();
+    end(log, &open, (&agent, at), exit).map_or(Settled::Over, |_| Settled::Ended)
+}
+
 /// Keeps each of `summaries` with the run it names, in place of any summary it held; the run's
 /// command, times and exit code stay as they were.
 ///

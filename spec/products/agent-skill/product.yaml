@@ -33,6 +33,7 @@ featureGroups:
       - 01a13654-6e11-74fa-a359-2590f18ff9d5
       - 01a13654-6e11-74fa-a359-25996138a11d
       - 01a13654-6e11-74fa-a359-25a5e0990497
+      - 01a297f6-db68-7271-b125-347e9a87cec7
 constraints:
   - key: 01a1d600-0538-70e6-9ede-e298220b4973
     name: "The Agent Skill's specification, code, tests and documentation in this repository shall be written in American English."

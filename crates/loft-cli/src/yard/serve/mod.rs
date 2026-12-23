@@ -17,7 +17,7 @@ mod guard;
 mod http;
 mod lifecycle;
 mod listener;
-pub use lifecycle::{StartArgs, Startup, page_command, start_command, stop_command};
+pub use lifecycle::{StartArgs, Startup, join, page_command, start_command, stop_command};
 pub(in crate::yard) use lifecycle::{automatic_starts_paused, recent_history};
 pub(in crate::yard) use listener::{Exposure, exposure};
 mod live;
@@ -55,7 +55,7 @@ use crate::yard::{clock, now};
 use events::Sessions;
 use listener::{Address, Listener, parse_address};
 
-const SCHEMA: &str = "loft-yard-serve/2";
+pub const SCHEMA: &str = "loft-yard-serve/2";
 
 /// The longest a run waits for another page server to stop, or to finish starting.
 const WAITING: Duration = Duration::from_secs(10);
@@ -182,7 +182,7 @@ pub struct ServeArgs {
 /// server's lock, so that none runs meanwhile: each appended to its session's event log, with
 /// the session's files rebuilt from that log. Gives what the page server would answer: how many
 /// it recorded and skipped, and which it rejected.
-fn record_held(home: &Home, events: &[Value]) -> Value {
+pub(in crate::yard) fn record_held(home: &Home, events: &[Value]) -> Value {
     let answer = events::Sessions::default().record_events(home, events);
     serde_json::from_slice(&answer.body).unwrap_or(Value::Null)
 }
@@ -249,7 +249,10 @@ fn address(port: u16) -> String {
 }
 
 fn start(args: &ServeArgs) -> Result<Started, Failure> {
-    let budget = lifecycle::Budget::new();
+    start_by(args, lifecycle::Budget::new())
+}
+
+fn start_by(args: &ServeArgs, budget: lifecycle::Budget) -> Result<Started, Failure> {
     let home = Home::from_env().ok_or_else(Failure::no_home)?;
     if args.port == 0 {
         return Err(Failure::Usage("--port must be between 1 and 65535".into()));

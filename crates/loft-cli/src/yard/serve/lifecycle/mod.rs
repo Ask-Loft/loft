@@ -23,7 +23,9 @@ use clap::Args;
 use loft_ports::clock::Clock as _;
 use loft_ports::lock::{self, Locked};
 use serde_json::{Value, json};
+use std::path::Path;
 use std::time::Duration;
+use yardlog::Agent;
 use yardlog_store::home::{Home, HomeFile};
 
 #[derive(Args)]
@@ -78,16 +80,9 @@ fn running(server: &page::Running) -> Started {
     )
 }
 
-fn ensure(port: u16, explicit: bool, budget: &Budget) -> Result<Option<Value>, Failure> {
-    if port == 0 {
-        return Err(Failure::Usage("--port must be between 1 and 65535".into()));
-    }
-    let home = Home::from_env().ok_or_else(Failure::no_home)?;
-    if explicit {
-        let _guard = budget.acquire(&home)?;
-        home.remove(HomeFile::Paused)?;
-    }
-    let args = ServeArgs {
+/// The arguments that join the page server that runs, or start one on `port` in the background.
+fn joining(port: u16) -> ServeArgs {
+    ServeArgs {
         host: String::new(),
         session: None,
         tree: None,
@@ -101,8 +96,37 @@ fn ensure(port: u16, explicit: bool, budget: &Budget) -> Result<Option<Value>, F
         #[cfg(windows)]
         receipt: None,
         output: Output { format: None },
+    }
+}
+
+/// Joins the page server for the session of `agent`, as `loft yard serve --join --background`
+/// does for a host's adapter: the session is recorded as heard, `tree` is served, and one is
+/// started on `port` where none runs, unless the person stopped it. It takes no longer than
+/// `within`, for a hook that its host ends after a time of its own.
+///
+/// # Errors
+///
+/// The session or the tree cannot be recorded, or no page server came to serve in time.
+pub fn join(agent: &Agent, tree: &Path, port: u16, within: Duration) -> Result<(), Failure> {
+    let args = ServeArgs {
+        host: agent.host.clone(),
+        session: Some(agent.session.clone()),
+        tree: Some(tree.to_owned()),
+        ..joining(port)
     };
-    match launch(&home, &args, budget)? {
+    super::start_by(&args, Budget(clock().elapsed() + within)).map(|_| ())
+}
+
+fn ensure(port: u16, explicit: bool, budget: &Budget) -> Result<Option<Value>, Failure> {
+    if port == 0 {
+        return Err(Failure::Usage("--port must be between 1 and 65535".into()));
+    }
+    let home = Home::from_env().ok_or_else(Failure::no_home)?;
+    if explicit {
+        let _guard = budget.acquire(&home)?;
+        home.remove(HomeFile::Paused)?;
+    }
+    match launch(&home, &joining(port), budget)? {
         Started::Running(fields) => Ok(Some(fields)),
         Started::Stopped => Ok(None),
         Started::Serving(..) => unreachable!("only a successor serves"),

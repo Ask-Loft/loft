@@ -1,22 +1,29 @@
 //! One hook object of Claude Code's, as `loft yard claude hook` reads it: the session and the
-//! directory it names, checked before anything is read or written for it, and the agent it
-//! names where a subagent runs it.
+//! directory it names, checked before anything is read or written for it, the agent it names
+//! where a subagent runs it, and what it reports in the Yard translator's terms.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde_json::Value;
-use yardlog::Time;
 use yardlog::actor::identity::is_session_id;
 
+use super::provider::{self, PROVIDER, SHELL};
+use super::{acting, runs};
 use crate::yard::args::Runner;
+use crate::yard::hosts::translator::{Ended, Invalid, Moment, Observation, Scene, Tool};
 
-/// The type a subagent is named by where its hook names none, as the Loft mod names it.
-const SUBAGENT: &str = "subagent";
+/// The session start sources that give the context: every one but a compaction's.
+const BRIEFED: [&str; 4] = ["startup", "resume", "clear", "fork"];
+
+/// The events whose permission mode tells the main agent's plan mode.
+const CARRY: [&str; 3] = ["UserPromptSubmit", "PostToolUse", "Stop"];
+
+/// The tool whose end starts plan mode whatever mode the hook names.
+pub const ENTER_PLAN: &str = "EnterPlanMode";
 
 pub struct Hook {
     raw: Value,
-    session: String,
-    dir: PathBuf,
+    scene: Scene,
 }
 
 impl Hook {
@@ -26,23 +33,30 @@ impl Hook {
         if raw["hook_event_name"].as_str().is_none_or(str::is_empty) {
             return Err("the hook names no `hook_event_name`".to_owned());
         }
-        let session = raw["session_id"].as_str().unwrap_or_default().to_owned();
-        if !is_session_id(&session) {
-            return Err(format!(
-                "`session_id` is no session id: {}",
-                raw["session_id"]
-            ));
+        let text = |field: &str| raw[field].as_str().unwrap_or_default();
+        // A compaction is of the session's conversation, the main agent's, whichever agent the
+        // hook names.
+        let agent = raw["agent_id"]
+            .as_str()
+            .filter(|_| raw["hook_event_name"] != "PostCompact");
+        let actor = provider::actor(agent, raw["agent_type"].as_str());
+        let no_agent = || format!("`agent_id` is no agent id: {}", raw["agent_id"]);
+        let scene =
+            Scene::new(&PROVIDER, text("session_id"), text("cwd"), actor).map_err(|invalid| {
+                match invalid {
+                    Invalid::Session => {
+                        format!("`session_id` is no session id: {}", raw["session_id"])
+                    }
+                    Invalid::Directory => format!("`cwd` is no absolute directory: {}", raw["cwd"]),
+                    Invalid::Subagent => no_agent(),
+                }
+            })?;
+        // One that is no text, or that a compaction names, is no part of the scene.
+        let agent = raw.get("agent_id");
+        if agent.is_some_and(|id| !id.as_str().is_some_and(is_session_id)) {
+            return Err(no_agent());
         }
-        let dir = PathBuf::from(raw["cwd"].as_str().unwrap_or_default());
-        if !dir.is_absolute() {
-            return Err(format!("`cwd` is no absolute directory: {}", raw["cwd"]));
-        }
-        if raw.get("agent_id").is_some()
-            && raw["agent_id"].as_str().is_none_or(|id| !is_session_id(id))
-        {
-            return Err(format!("`agent_id` is no agent id: {}", raw["agent_id"]));
-        }
-        Ok(Self { raw, session, dir })
+        Ok(Self { raw, scene })
     }
 
     /// The hook's event, such as `SessionStart`.
@@ -60,56 +74,99 @@ impl Hook {
         &self.raw
     }
 
+    pub const fn scene(&self) -> &Scene {
+        &self.scene
+    }
+
     /// Whether a subagent runs the hook.
     pub fn is_subagent(&self) -> bool {
         self.field("agent_id").is_some()
     }
 
     pub fn session(&self) -> &str {
-        &self.session
+        self.scene.session()
     }
 
     pub fn dir(&self) -> &Path {
-        &self.dir
+        Path::new(self.scene.dir())
     }
 
     /// The agent that runs the hook, as a `loft yard` command names it.
     pub fn runner(&self) -> Runner {
-        let agent = self.field("agent_id").map(ToOwned::to_owned);
-        let agent_type = agent
-            .as_ref()
-            .map(|_| self.field("agent_type").unwrap_or(SUBAGENT).to_owned());
-        Runner {
-            host: yardlog::actor::act::CLAUDE_CODE.to_owned(),
-            session: Some(self.session.clone()),
-            agent,
-            agent_type,
-            tree: None,
-        }
+        Runner::from(&self.agent())
     }
 
     /// The agent that runs the hook, as Yard Log names it: the subagent its `agent_id` names,
     /// else the session's main agent.
     pub fn agent(&self) -> yardlog::Agent {
-        let host = yardlog::actor::act::CLAUDE_CODE;
-        match self.field("agent_id") {
-            Some(id) => {
-                let kind = self.field("agent_type").unwrap_or(SUBAGENT);
-                yardlog::Agent::sub_in(host, &self.session, id, kind)
-            }
-            None => yardlog::Agent::main_in(host, &self.session),
-        }
+        self.scene.caller()
     }
 
-    /// An event of `kind` of the session's main agent at `at`, as the page server takes it: no
-    /// agent, and nothing of the hook's words.
-    pub fn main_event(&self, kind: &str, at: Time) -> Value {
-        crate::yard::session::event::main_event(
-            yardlog::actor::act::CLAUDE_CODE,
-            &self.session,
-            &self.dir.display().to_string(),
-            kind,
-            at,
-        )
+    /// Whether the hook is a session start that gives the context: one of every source but a
+    /// compaction's.
+    pub fn briefs(&self) -> bool {
+        let source = self.field("source").unwrap_or_default();
+        self.event() == "SessionStart" && BRIEFED.contains(&source)
+    }
+
+    /// Whether the session ends or starts, anew or again under its id, rather than goes on: a
+    /// compaction starts it only for Claude Code.
+    pub fn renews(&self) -> bool {
+        let starts = self.event() == "SessionStart" && self.field("source") != Some("compact");
+        (starts || self.event() == "SessionEnd") && !self.is_subagent()
+    }
+
+    /// Whether the hook ends the main agent's `EnterPlanMode`, which starts plan mode.
+    pub fn enters_plan(&self) -> bool {
+        self.event() == "PostToolUse"
+            && self.field("tool_name") == Some(ENTER_PLAN)
+            && !self.is_subagent()
+    }
+
+    /// What the hook reports, where the translator hears it: Claude Code's events in Yard's
+    /// terms. Its command hooks give no turn's id; the main agent's plan mode is told by the
+    /// permission mode its prompts, tool ends and turn ends carry, and by `EnterPlanMode`.
+    pub fn observation(&self) -> Option<Observation<'_>> {
+        let tool = Tool::new(self.field("tool_name"), self.field("tool_use_id"));
+        let ended = |failed| Ended {
+            failed: Some(failed),
+            shell: tool.name() == Some(SHELL),
+            exit: runs::exit(&self.raw, failed),
+        };
+        let mut refused = None;
+        let moment = match self.event() {
+            "SessionStart" => Moment::SessionStart,
+            "SessionEnd" if self.is_subagent() => Moment::SubagentEnd,
+            "SessionEnd" => Moment::SessionEnd,
+            "SubagentStart" => Moment::SubagentStart,
+            "UserPromptSubmit" => Moment::TurnStart,
+            "Stop" => Moment::TurnEnd,
+            "PostCompact" => Moment::Compaction,
+            "PreToolUse" => {
+                let work =
+                    provider::work(tool.name(), &self.raw["tool_input"], &self.scene.real_dir());
+                refused = acting::refusal(&work, &self.scene);
+                Moment::ToolStart(tool, work)
+            }
+            "PostToolUse" => Moment::ToolEnd(tool, ended(false)),
+            "PostToolUseFailure" => Moment::ToolEnd(tool, ended(true)),
+            _ => return None,
+        };
+        let carried = CARRY.contains(&self.event()) && !self.is_subagent();
+        let mode = self.field("permission_mode").filter(|_| carried);
+        let planning = if self.enters_plan() {
+            Some(true)
+        } else {
+            mode.map(|mode| mode == "plan")
+        };
+        let kept_going = (self.event() == "Stop").then(|| self.raw["stop_hook_active"] == true);
+        Some(Observation {
+            planning,
+            kept_going,
+            refused,
+            // The mod tells what a call reads: nothing the command hooks post does.
+            reads: false,
+            ..Observation::new(&self.scene, moment)
+        })
     }
 }

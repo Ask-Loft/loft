@@ -1,7 +1,8 @@
 //! When each session was last heard, in `~/.yard/sessions.json`: a session is heard each time
-//! the page server hears from its mod, on the mod's beat or with an event it posts, and when its
-//! mod runs `loft yard serve`; no other command records it. A session not heard for 60 seconds
-//! has stopped, and the submissions it sent may be taken up.
+//! the page server hears from its adapter, on the adapter's beat or with an event it posts, when
+//! its adapter joins the page server as `loft yard serve` does, and when a leased `loft yard wait
+//! --heartbeat` ends pending; no other command records it. A session not heard for 60 seconds has
+//! stopped, and the submissions it sent may be taken up.
 
 use std::time::Duration;
 
@@ -25,13 +26,19 @@ pub fn heard(
     at: Time,
     deadline: Option<Duration>,
 ) -> Result<(), Failure> {
-    home_json::set_before(
-        home,
-        HomeFile::Sessions,
-        session,
-        json!(at.to_string()),
-        deadline,
-    )?;
+    heard_if(home, session, deadline, || Ok(at))
+}
+
+/// Records that `session` was heard when `at` says, asked once the lock on the times is had: where it
+/// gives an error instead, nothing is recorded.
+pub fn heard_if(
+    home: &Home,
+    session: &str,
+    deadline: Option<Duration>,
+    at: impl FnOnce() -> Result<Time, Failure>,
+) -> Result<(), Failure> {
+    let at = || Ok(json!(at()?.to_string()));
+    home_json::set_before(home, HomeFile::Sessions, session, deadline, at)?;
     Ok(())
 }
 

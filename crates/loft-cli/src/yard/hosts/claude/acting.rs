@@ -5,32 +5,23 @@
 //! hook is told which agent runs the call, so it refuses the command and gives the arguments that
 //! name that agent, however strictly the repository has the guards act.
 
-use super::hook::Hook;
-use crate::yard::session::consult::{acts_for, commands_of};
+use crate::yard::hosts::translator::{Scene, Work, acts_for_another};
 
-/// Why the shell call `hook` starts is refused, where a `loft yard` command of it acts for another
-/// agent of the hook's session than the one that runs it.
-pub fn refusal(hook: &Hook) -> Option<String> {
-    if hook.field("tool_name")? != "Bash" {
-        return None;
-    }
-    let command = hook.raw()["tool_input"]["command"].as_str()?;
-    let runner = hook.runner();
-    let other = acts_for(&commands_of(command)).into_iter().find(|named| {
-        named.session == hook.session()
-            && named.host.as_ref().is_none_or(|host| *host == runner.host)
-            && named.agent != runner.agent
-    })?;
+/// Why the call that sets out to do `work` in `scene` is refused, where a `loft yard` command of it
+/// acts for another agent of the session than the one that runs it.
+pub fn refusal(work: &Work, scene: &Scene) -> Option<String> {
+    let other = acts_for_another(work, scene)?;
     let whom = match &other.agent {
         Some(id) => format!("the agent `{id}`"),
         None => "the session's main agent".to_owned(),
     };
-    let remedy = match (&runner.agent, &runner.agent_type) {
-        (Some(id), Some(kind)) => format!(
-            "Run it again with `--agent {id} --agent-type {}`, which name you as Claude Code does: Yard Log counts your tokens toward a task by that id.",
-            argument(kind)
+    let remedy = match &scene.caller().subagent {
+        Some(sub) => format!(
+            "Run it again with `--agent {} --agent-type {}`, which name you as Claude Code does: Yard Log counts your tokens toward a task by that id.",
+            sub.id,
+            argument(&sub.kind)
         ),
-        _ => "The session's main agent runs it, so leave `--agent` and `--agent-type` out. Claude Code gives a subagent its id only as it starts, so put no id in a subagent's brief.".to_owned(),
+        None => "The session's main agent runs it, so leave `--agent` and `--agent-type` out. Claude Code gives a subagent its id only as it starts, so put no id in a subagent's brief.".to_owned(),
     };
     Some(format!(
         "`loft yard {}` would act for {whom}, which is not the agent that runs it. {remedy}",

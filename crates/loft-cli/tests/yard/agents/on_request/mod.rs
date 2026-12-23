@@ -4,6 +4,7 @@
 mod asked;
 mod claude;
 mod codex;
+mod grok_build;
 mod served;
 
 use std::fs;

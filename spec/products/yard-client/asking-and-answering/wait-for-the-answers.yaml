@@ -101,6 +101,25 @@ requirements:
         name: "The name of the wait that holds a lease is the one a second wait's refusal gives, and a wait that lets go of the lease takes its name with it."
       - key: 01a16a6e-42e3-7261-8a0f-1b88f7deddc0
         name: "Finding who holds a lease never takes it, so that looking never refuses a wait."
+  - key: 01a2975c-ccae-7180-a631-42e08c99d4df
+    statement:
+      form: event_driven
+      when: "a wait with `--heartbeat` reaches its timeout on an open submission"
+      system: "`loft yard wait`"
+      shall: "attempt to record the calling session as heard before releasing the lease and returning pending."
+    criteria:
+      - key: 01a2975c-ccae-7180-a631-42e1599a4997
+        name: "After a wait of more than 60 seconds another session cannot take up the submission until 60 seconds after the last heartbeat."
+      - key: 01a2975c-ccae-7180-a631-42e28e40de42
+        name: "The caller can immediately repeat a pending wait on its own submission."
+      - key: 01a2975c-ccae-7180-a631-42e312853991
+        name: "A refused wait, a watch without a lease and a wait without `--heartbeat` leave the time the session was heard unchanged."
+      - key: 01a2975c-ccae-7180-a631-42e4e6fbe649
+        name: "The heartbeat belongs to the calling host and session even where another host uses the same session identifier."
+      - key: 01a29cbb-4255-72de-b9c4-ea4676f22b88
+        name: "An admitted caller receives `pending` for an open submission even if the heartbeat cannot be saved."
+      - key: 01a29cbb-4255-72de-b9c4-ea47fe600de6
+        name: "Loss of the caller's eligibility while recording a heartbeat still refuses the wait."
   - key: 01a1647c-e680-7753-bf17-f171d7891636
     statement:
       form: unwanted

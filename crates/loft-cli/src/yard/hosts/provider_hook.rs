@@ -1,0 +1,76 @@
+//! `loft yard hook` (the Yard provider hook Feature): one native hook object of the provider that
+//! `--provider` names, answered in that provider's own words, which `--format json` gives as
+//! `hookOutput` in the command's document. What a provider's hook means, and what it is answered,
+//! is the provider's; the command only reads the object and prints the answer. An object that
+//! gives a field twice, itself or in any object within it, is refused before a provider sees it:
+//! readers of JSON differ on which of the two counts, so neither may name a caller or a file.
+//!
+//! Every refusal is in fixed words, which hold nothing of the input or of the file that held it.
+//! Every hook that cannot be answered exits 1, an unreadable `--input` included: a client that
+//! follows the convention of command hooks takes an exit of 2 for a refusal of what it was about
+//! to do. Only a command that names no provider exits 2, as every usage error does.
+
+use std::path::{Path, PathBuf};
+
+use clap::{Args, ValueEnum};
+use serde_json::{Map, Value};
+
+use super::{grok_build, hook_replies};
+use crate::finish::Finished;
+use crate::out::format::Output;
+use crate::stop::Stop;
+use crate::yard::args::Beyond;
+
+const SCHEMA: &str = "loft-yard-hook/1";
+
+/// A host whose native hooks the command takes.
+#[derive(Clone, Copy, ValueEnum)]
+pub enum Named {
+    /// Grok Build's Agents Window and its Terminal UI.
+    GrokBuild,
+}
+
+impl Named {
+    /// The provider's native reply to its hook object `native`, or why it is refused, in words
+    /// that hold nothing of the object.
+    fn answer(self, native: &Map<String, Value>, port: u16) -> Result<Value, &'static str> {
+        match self {
+            Self::GrokBuild => grok_build::answer(native, port),
+        }
+    }
+}
+
+#[derive(Args)]
+pub struct HookArgs {
+    /// The host whose native hook the input holds.
+    #[arg(long, value_enum)]
+    provider: Named,
+    /// The hook object, or - for standard input.
+    #[arg(long = "input", default_value = "-", value_name = "FILE")]
+    source: PathBuf,
+    #[command(flatten)]
+    beyond: Beyond,
+    #[command(flatten)]
+    output: Output,
+}
+
+pub fn run(args: &HookArgs) -> Finished {
+    let as_json = args.output.json();
+    let answered =
+        object(&args.source).and_then(|native| args.provider.answer(&native, args.beyond.port));
+    match answered {
+        Ok(reply) => hook_replies::handled(SCHEMA, &reply, as_json),
+        Err(message) => Stop::one("yard-hook", message.to_owned()).exit(SCHEMA, as_json),
+    }
+}
+
+/// The one JSON object `source` holds, each of its fields given once at every depth.
+fn object(source: &Path) -> Result<Map<String, Value>, &'static str> {
+    const UNREADABLE: &str = "the hook is no JSON object that can be read";
+    let (value, twice) = crate::yard::input::raw(source).map_err(|_| UNREADABLE)?;
+    match value {
+        Value::Object(_) if twice => Err("the hook gives a field twice"),
+        Value::Object(fields) => Ok(fields),
+        _ => Err(UNREADABLE),
+    }
+}

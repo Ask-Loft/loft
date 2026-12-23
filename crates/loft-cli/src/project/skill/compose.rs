@@ -1,11 +1,12 @@
 //! Composition for a host: the skill's host-neutral source becomes one host's package. The
 //! Claude Code package takes the frontmatter fragment, the route bullet and the host reference
 //! under `agents/claude/`, and holds no `agents/` directory; the Codex package keeps
-//! `agents/openai.yaml` alone. No package carries another host's adaptation.
+//! `agents/openai.yaml` alone; the package of a client that reads the skill as it is holds the
+//! shared files alone. No package carries another host's adaptation.
 
 use std::fmt;
 
-/// An agent host the skill is composed for.
+/// An agent host `loft skill install` writes the skill for, with an adaptation of its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Host {
     ClaudeCode,
@@ -105,16 +106,17 @@ impl fmt::Display for ComposeError {
 /// A package's files, by path, in the source's order.
 pub type Files = Vec<(String, String)>;
 
-/// The package of `host`, composed from `source`.
+/// The package of `host`, composed from `source`; with no host, the shared skill, which holds no
+/// host's adaptation.
 ///
 /// # Errors
 ///
 /// A [`ComposeError`] for a source the host's adaptation does not fit.
-pub fn compose(host: Host, source: &[(&str, &str)]) -> Result<Files, ComposeError> {
+pub fn compose(host: Option<Host>, source: &[(&str, &str)]) -> Result<Files, ComposeError> {
     let find = |path| find(source, path);
     // Every host drops `agents/`, but for the adaptation it reads in place.
     let (kept, skill_md, added) = match host {
-        Host::ClaudeCode => {
+        Some(Host::ClaudeCode) => {
             let skill_md = claude_skill_md(find("SKILL.md")?, find(FRAGMENT)?, find(ROUTE)?)?;
             let reference = (
                 COMPOSED_REFERENCE.to_owned(),
@@ -122,7 +124,8 @@ pub fn compose(host: Host, source: &[(&str, &str)]) -> Result<Files, ComposeErro
             );
             (None, Some(skill_md), Some(reference))
         }
-        Host::Codex => (Some(CODEX_ADAPTATION), None, None),
+        Some(Host::Codex) => (Some(CODEX_ADAPTATION), None, None),
+        None => (None, None, None),
     };
     let mut files: Files = source
         .iter()
@@ -239,7 +242,7 @@ mod tests {
 
     #[test]
     fn the_claude_code_package_takes_the_fragment_the_route_and_the_host_reference() {
-        let files = compose(Host::ClaudeCode, &source("# note\nwhen_to_use: w\n")).unwrap();
+        let files = compose(Some(Host::ClaudeCode), &source("# note\nwhen_to_use: w\n")).unwrap();
         let paths: Vec<&str> = files.iter().map(|(path, _)| path.as_str()).collect();
         assert_eq!(
             paths,
@@ -257,7 +260,7 @@ mod tests {
 
     #[test]
     fn the_codex_package_keeps_its_own_adaptation_alone() {
-        let files = compose(Host::Codex, &source("when_to_use: w\n")).unwrap();
+        let files = compose(Some(Host::Codex), &source("when_to_use: w\n")).unwrap();
         let paths: Vec<&str> = files.iter().map(|(path, _)| path.as_str()).collect();
         assert_eq!(
             paths,
@@ -267,10 +270,22 @@ mod tests {
     }
 
     #[test]
+    fn the_package_of_no_host_holds_the_shared_files_unchanged_and_no_adaptation() {
+        let files = compose(None, &source("when_to_use: w\n")).unwrap();
+        assert_eq!(
+            files,
+            [
+                ("SKILL.md".to_owned(), SKILL_MD.to_owned()),
+                ("references/the-loop.md".to_owned(), "loop".to_owned()),
+            ]
+        );
+    }
+
+    #[test]
     fn a_fragment_that_defines_name_or_description_is_refused() {
         for (fragment, field) in [("name: y\n", "name"), ("description: y\n", "description")] {
             assert_eq!(
-                compose(Host::ClaudeCode, &source(fragment)),
+                compose(Some(Host::ClaudeCode), &source(fragment)),
                 Err(ComposeError::Defines(field.to_owned()))
             );
         }
@@ -281,7 +296,7 @@ mod tests {
         let long = format!("when_to_use: {}\n", "w".repeat(LISTING_BUDGET));
         let long: &'static str = Box::leak(long.into());
         assert_eq!(
-            compose(Host::ClaudeCode, &source(long)),
+            compose(Some(Host::ClaudeCode), &source(long)),
             Err(ComposeError::Budget {
                 length: LISTING_BUDGET + 1,
                 limit: LISTING_BUDGET,
@@ -305,7 +320,7 @@ mod tests {
     #[test]
     fn the_refusal_of_a_defined_field_names_the_field() {
         for (fragment, field) in [("name: y\n", "name"), ("description: y\n", "description")] {
-            let error = compose(Host::ClaudeCode, &source(fragment)).unwrap_err();
+            let error = compose(Some(Host::ClaudeCode), &source(fragment)).unwrap_err();
             assert_eq!(
                 error.to_string(),
                 format!("the fragment defines `{field}`, which `SKILL.md` owns")

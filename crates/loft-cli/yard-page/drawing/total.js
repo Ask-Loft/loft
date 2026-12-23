@@ -28,13 +28,15 @@ export function total(entry, now) {
 
 /**
  * Takes the times of the running Yard Logs in `list` on to `now`, where they stand: each in the
- * text it already is, where it holds one, so that nothing is added to the page.
+ * text it already is, where it holds one, so that nothing is added to the page, and only where it
+ * reads otherwise by now.
  * @param {ParentNode} list
  * @param {number} now
  */
 export function tick(list, now) {
   for (const time of list.querySelectorAll('.total > [data-start]')) {
     const passed = span(now - Number(/** @type {HTMLElement} */ (time).dataset.start));
+    if (time.textContent === passed) continue;
     if (time.firstChild?.nodeType === 3) time.firstChild.nodeValue = passed;
     else time.textContent = passed;
   }

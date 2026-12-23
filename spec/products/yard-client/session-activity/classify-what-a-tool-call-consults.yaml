@@ -31,6 +31,8 @@ requirements:
         name: "A path that no known tree holds is `other`."
       - key: 01a1c32b-8dbe-7792-8bde-87a917ff4718
         name: "A relative path is resolved against the directory of the agent that made the call."
+      - key: 01a2982e-91d0-7570-8539-993ac208fb18
+        name: "On a Windows drive or share, a path beginning with a single slash or backslash is resolved from the root of that volume."
       - key: 01a1c32b-8dbe-7792-8bde-87aa9859e6ec
         name: "Where two known trees hold a path, the tree nearest to it decides its class."
       - key: 01a1c32b-8dbe-7792-8bde-87ab3e8dab60

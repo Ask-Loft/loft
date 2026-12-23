@@ -14,6 +14,8 @@ pub mod start;
 use clap::Subcommand;
 
 use crate::finish::Finished;
+use crate::out::format::Output;
+use crate::yard::{By, by};
 
 /// An `assembly` command and its arguments.
 #[derive(Subcommand)]
@@ -41,6 +43,26 @@ pub enum Action {
     /// Give the brief of the station the Assembly stands at: what it takes from the stations
     /// before it, for the cycle it is in, and nothing else of them. Writes nothing.
     Brief(brief::BriefArgs),
+}
+
+impl Action {
+    /// The caller the command names, its schema and its output; none where it takes no caller, as a
+    /// repository's CI runs it.
+    pub fn caller(&self) -> Option<(By<'_>, &'static str, &Output)> {
+        Some(match self {
+            Self::Start(args) => (by(&args.writer), start::SCHEMA, &args.output),
+            Self::Back(args) => (by(&args.writer), back::SCHEMA, &args.output),
+            Self::Pause(args) => (by(&args.writer), hold::Deed::Pause.schema(), &args.output),
+            Self::Resume(args) => (by(&args.writer), hold::Deed::Resume.schema(), &args.output),
+            Self::Run(args) => (by(&args.writer), run::SCHEMA, &args.output),
+            Self::Pr(args) => (by(&args.writer), pr::SCHEMA, &args.output),
+            Self::Brief(args) => {
+                let agent = (&*args.agent.host, args.agent.session.as_ref());
+                (agent, brief::SCHEMA, &args.output)
+            }
+            Self::Check(_) => return None,
+        })
+    }
 }
 
 /// Runs an `assembly` command in `root`.

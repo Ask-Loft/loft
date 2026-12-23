@@ -1,17 +1,12 @@
 //! The Codex plugin carries one composed Yard workflow and only native command hooks.
 
-use std::fs;
-
 use serde_json::Value;
 
+use crate::common::skill::disclosure::read;
 use crate::common::workspace;
 
 const SOURCE: &str = "crates/loft-cli/skill/yard";
 const PACKAGE: &str = "plugins/codex/loft/skills/yard";
-
-fn read(path: &str) -> String {
-    fs::read_to_string(workspace().join(path)).unwrap()
-}
 
 /// The Codex adaptation's text, its own references after it in the order of their names.
 fn adaptation() -> String {
