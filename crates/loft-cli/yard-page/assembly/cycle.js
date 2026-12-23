@@ -125,7 +125,8 @@ function returnReason(log, cycle, back) {
 
 /**
  * How the cycle, which has ended, ended: the gate that ended it and who passed it, the return that
- * sent the Assembly back, with its reason, the next station, the drop or the merge.
+ * sent the Assembly back, with its reason, the next station, the drop or the merge, each with who
+ * ended it.
  * @param {any} cycle
  * @param {any} assembly
  * @param {Map<string, string>} titles
@@ -144,12 +145,12 @@ function ending(cycle, assembly, titles) {
     case 'stage': {
       const stations = [...titles.keys()];
       const next = titles.get(stations[stations.indexOf(cycle.station) + 1] ?? '') ?? 'the next station';
-      return event(mark('next', 'Went on to'), h('strong', {}, next), at);
+      return event(mark('next', 'Went on to'), h('strong', {}, next), doneBy(end.act.by), at);
     }
     case 'dropped':
-      return event(mark('cross', 'Ended with'), h('strong', {}, 'the drop'), at);
+      return event(mark('cross', 'Ended with'), h('strong', {}, 'the drop'), doneBy(end.act.by), at);
     default:
-      return event(mark('next', 'Ended with'), h('strong', {}, 'the merge'), at);
+      return event(mark('next', 'Ended with'), h('strong', {}, 'the merge'), doneBy(end.act.by), at);
   }
 }
 
