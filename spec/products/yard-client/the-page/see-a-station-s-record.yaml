@@ -147,7 +147,7 @@ requirements:
       - key: 01a2a341-cc03-76c6-bf25-27aea11ef5a3
         name: "A diamond, as the line marks a gate, stands before the name of the gate that ended the cycle."
       - key: 01a2a3c5-1128-74aa-bb31-16080b77babe
-        name: "A cycle that ended by the next station, the drop or the merge names who ended it."
+        name: "A cycle that ended by the next station or the drop names who ended it, and one that ended with the merge names nobody."
       - key: 01a2a341-cc03-76c6-bf25-27af87efa553
         name: "The time a cycle started and the time a pause was resumed stand after the icon that marks the start in the Assembly's head."
       - key: 01a2a341-cc03-76c6-bf25-27b0f13bd499
