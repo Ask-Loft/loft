@@ -46,6 +46,8 @@ requirements:
         name: "A path whose separators are written `%2F`, `%5C` and `%3A`, as in the address of the Yard page, is cleaned as the path it stands for."
       - key: 01a2a2b7-9c6f-7413-b407-b448165bf581
         name: "In an address of another scheme than `http` and `https`, such as `file:///Users/<name>` or `vscode://file/Users/<name>`, the path starts after the host."
+      - key: 01a2a30b-cc14-7697-b763-0f736e88a8be
+        name: "A `\\n`, `\\r` or `\\t` written out right before a path or an address, as in JSON text, counts as the character it stands for, so the path in `cwd:\\n/Users/<name>` is cleaned."
       - key: 01a2a2b7-9c6f-7413-b407-b449ac009ad6
         name: "What follows the account's name in a path stays as it is, a folder's name made from a whole path excepted."
       - key: 01a2a2b7-9c6f-7413-b407-b44a82003072
