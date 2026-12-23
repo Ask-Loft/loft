@@ -75,7 +75,7 @@ fn open(log: &YardLog) -> Vec<(&Submission, Vec<&Block>)> {
                 .iter()
                 .filter_map(|key| log.block(*key))
                 .map(|(_, block)| block)
-                .filter(|block| query::counted(log, block).is_none())
+                .filter(|block| query::waits(log, block))
                 .collect();
             (submission, blocks)
         })

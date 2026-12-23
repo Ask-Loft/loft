@@ -140,11 +140,8 @@ pub fn state(log: &YardLog, gate: &GateId) -> GateState {
     if passed(log, gate) {
         return GateState::Passed;
     }
-    let waiting = log.blocks().any(|block| {
-        served(block) == Some(gate)
-            && query::open_holder(log, block.key).is_some()
-            && query::counted(log, block).is_none()
-    });
+    let waiting =
+        (log.blocks()).any(|block| served(block) == Some(gate) && query::waits(log, block));
     if waiting {
         GateState::Waiting
     } else {

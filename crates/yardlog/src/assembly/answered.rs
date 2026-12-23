@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::log::{Block, YardLog};
+use crate::log::{Block, Version, YardLog};
 use crate::record::answer::Answer;
 use crate::record::body::{Body, Decision, words};
 use crate::record::datum::Datum;
@@ -75,6 +75,18 @@ pub struct Beyond<'a> {
 #[must_use]
 pub fn asked(log: &YardLog) -> Option<&Intent> {
     super::gates::agreed(log).filter(|intent| !intent.aims.is_empty())
+}
+
+/// The answer to the intent that the version `version` of an `approval` holds, where it answers
+/// any point.
+#[must_use]
+pub fn answer(version: &Version) -> Option<&Answer> {
+    match &version.body {
+        Body::Approval(approval) => {
+            Some(&approval.answer).filter(|answer| !answer.answers.is_empty())
+        }
+        _ => None,
+    }
 }
 
 /// What a spec diff changes: its nodes in the order its report lists them, the node above each

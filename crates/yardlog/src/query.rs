@@ -240,15 +240,22 @@ pub fn open_submissions(log: &YardLog) -> Vec<SubmissionKey> {
         .collect()
 }
 
-/// The blocks that wait on the person: those of the open submissions that the person has not
-/// answered or decided, in the order they were sent.
+/// Whether `block` waits on the person: an open submission holds it, and the person has not
+/// answered or decided it since it was last sent.
+#[must_use]
+pub fn waits(log: &YardLog, block: &Block) -> bool {
+    open_holder(log, block.key).is_some() && counted(log, block).is_none()
+}
+
+/// The blocks that wait on the person ([`waits`]), those of the open submissions, in the order
+/// they were sent.
 #[must_use]
 pub fn waiting(log: &YardLog) -> Vec<&Block> {
     (open_submissions(log).into_iter())
         .filter_map(|key| log.submission(key))
         .flat_map(|submission| submission.blocks.iter().copied())
         .filter_map(|key| log.block(key).map(|(_, block)| block))
-        .filter(|block| counted(log, block).is_none())
+        .filter(|block| waits(log, block))
         .collect()
 }
 

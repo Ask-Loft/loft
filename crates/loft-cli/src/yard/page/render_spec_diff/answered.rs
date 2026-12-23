@@ -9,7 +9,7 @@ use yardlog::assembly::shipped::reach_json;
 use yardlog::assembly::{answered, gates};
 use yardlog::log::{Block, Version};
 use yardlog::record::answer::{Answer, Met};
-use yardlog::record::body::{Approval, Body};
+use yardlog::record::body::Approval;
 use yardlog::record::datum::Datum;
 use yardlog::record::intent::{Intent, Reasoned, Sizing};
 use yardlog::record::line::SPEC_APPROVED;
@@ -108,7 +108,7 @@ fn reasoned(things: &[Reasoned]) -> Vec<Value> {
 /// gives it. None where that `approval` holds no answer.
 pub(super) fn of(log: &YardLog, sent: Option<(&Block, &Version)>) -> Option<Value> {
     let (block, version) = sent?;
-    let answer = answer(version)?;
+    let answer = answered::answer(version)?;
     let mut fields = json!({ "beyond": beyond(log, (block, version), answer) });
     if let Some((intent, agreed)) = gates::intent_at(log, version) {
         fields["intent"] =
@@ -121,7 +121,7 @@ pub(super) fn of(log: &YardLog, sent: Option<(&Block, &Version)>) -> Option<Valu
 pub fn beyond_the_intent(log: &YardLog) -> Vec<Key> {
     let found = sent(log).and_then(|(block, version)| {
         let report = report(log, block, version)?;
-        Some(answered::beyond(log, answer(version)?, report))
+        Some(answered::beyond(log, answered::answer(version)?, report))
     });
     (found.into_iter().flatten())
         .map(|beyond| beyond.node)
@@ -131,7 +131,7 @@ pub fn beyond_the_intent(log: &YardLog) -> Vec<Key> {
 /// The keys of the nodes the spec diff of `log` names in its answer to the intent.
 pub fn answer_names(log: &YardLog) -> BTreeSet<Key> {
     (sent(log)
-        .and_then(|(_, version)| answer(version))
+        .and_then(|(_, version)| answered::answer(version))
         .into_iter())
     .flat_map(answered::named)
     .collect()
@@ -154,9 +154,7 @@ pub(super) fn following<'a>(
 /// the one version it keeps, while that approval waits on the person.
 pub(super) fn waiting_view(log: &YardLog) -> Option<(&Block, &Version)> {
     let (block, version) = sent(log)?;
-    let waiting =
-        query::open_holder(log, block.key).is_some() && query::counted(log, block).is_none();
-    waiting
+    (query::waits(log, block))
         .then(|| query::followed_view(log, block, version))
         .flatten()
 }
@@ -171,16 +169,6 @@ pub(super) fn sent(log: &YardLog) -> Option<(&Block, &Version)> {
             .max_by_key(|(_, version)| (version.act.at, version.act.revision))
     };
     gates::spec_approval(log).or_else(latest)
-}
-
-/// The answer an `approval`'s `version` holds, where it answers any point.
-fn answer(version: &Version) -> Option<&Answer> {
-    match &version.body {
-        Body::Approval(approval) => {
-            Some(&approval.answer).filter(|answer| !answer.answers.is_empty())
-        }
-        _ => None,
-    }
 }
 
 /// The report of the `spec-change` view that the version `version` of the block `approval`

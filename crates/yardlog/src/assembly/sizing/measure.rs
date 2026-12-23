@@ -118,11 +118,10 @@ pub fn of<'a>(
     let intent = |found: Option<(_, &'a Version)>| {
         (found.and_then(|(_, agreed)| approved(agreed))).map(|agreed| &agreed.intent)
     };
-    let Some((version, sent)) = approval.and_then(|version| Some((version, approved(version)?)))
-    else {
+    let Some(version) = approval.filter(|version| approved(version).is_some()) else {
         return answering(log, report, intent(gates::last_agreed(log)), None);
     };
-    let answer = Some(&sent.answer).filter(|answer| !answer.answers.is_empty());
+    let answer = answered::answer(version);
     answering(log, report, intent(gates::intent_at(log, version)), answer)
 }
 

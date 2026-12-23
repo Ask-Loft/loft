@@ -199,26 +199,46 @@ fn a_read_gives_the_size_of_the_work_and_each_sub_assembly_of_its_split_by_its_n
 #[test]
 fn the_read_s_schema_states_the_four_sizes_once_and_each_size_refers_to_them() {
     let schema: Value = serde_json::from_str(crate::schema_json!("yard-read")).unwrap();
+    let defs = &schema["$defs"];
+    assert_eq!(defs["size"]["enum"], json!(["S", "M", "L", "XL"]));
+    assert_eq!(defs["flaggedSize"]["enum"], json!(["L", "XL"]));
     let mut stated = Vec::new();
     stating(&schema, "", &mut stated);
-    assert_eq!(stated, ["/$defs/size"]);
-    let body = &schema["$defs"]["body"]["oneOf"][3]["properties"];
+    stated.sort();
+    assert_eq!(stated, ["/$defs/flaggedSize", "/$defs/size"]);
+    let bodies = defs["body"]["oneOf"].as_array().unwrap();
+    let approval = (bodies.iter())
+        .map(|body| &body["properties"])
+        .find(|fields| fields.get("size").is_some() && fields.get("split").is_some())
+        .expect("the body of an approval, which holds an intent's size and split");
     assert_eq!(
-        body["size"]["properties"]["size"],
+        approval["size"]["properties"]["size"],
         json!({"$ref": "#/$defs/size"})
     );
     assert_eq!(
-        body["split"]["items"]["properties"]["size"],
+        approval["split"]["items"]["properties"]["size"],
         json!({"$ref": "#/$defs/size"})
     );
+    let measure = &defs["assembly"]["properties"]["specDiff"]["properties"]["measure"];
+    for size in ["size", "intentSize"] {
+        assert_eq!(
+            measure["properties"][size]["$ref"], "#/$defs/size",
+            "{size}"
+        );
+    }
 }
 
-/// Adds to `stated` the JSON pointer of each schema within `schema`, at `at`, that states the four
-/// sizes as its own `enum`.
+/// Adds to `stated` the JSON pointer of each schema within `schema`, at `at`, whose own `enum`
+/// holds nothing but sizes.
 fn stating(schema: &Value, at: &str, stated: &mut Vec<String>) {
+    let sizes = [json!("S"), json!("M"), json!("L"), json!("XL")];
     let inner: Vec<(String, &Value)> = match schema {
         Value::Object(fields) => {
-            if fields.get("enum") == Some(&json!(["S", "M", "L", "XL"])) {
+            let values = fields.get("enum").and_then(Value::as_array);
+            let only_sizes = |values: &Vec<Value>| {
+                !values.is_empty() && values.iter().all(|value| sizes.contains(value))
+            };
+            if values.is_some_and(only_sizes) {
                 stated.push(at.to_owned());
             }
             fields

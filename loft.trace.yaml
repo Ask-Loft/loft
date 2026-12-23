@@ -37008,6 +37008,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/endings/shipped.rs"
         name: "with_no_shipped_assembly_the_work_is_sized_from_its_reach_beside_the_bounds_of_each_size"
         body: 70ff90451e654ddb1b9df317b457a5adf17491893782ece0635d3c4db7a3b8b2
+      - file: "crates/loft-cli/tests/yard/assembly/endings/shipped.rs"
+        name: "the_size_command_s_help_names_each_of_the_five_figures_the_work_is_sized_from"
+        body: 532e0106bace4a870c5a873abc5b842b1a07caf2a9fd3c649927841aa609decb
   - node: 01a298c6-b80d-72be-b5a4-7a7e0d153600
     reviewed: c4c7ae91141fe582531df8c90cdd6684b70de56c05fba714eb4fe23a7e4301b9
     tests:
@@ -37272,6 +37275,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/measure.rs"
         name: "a_read_gives_the_spec_diff_s_measure_and_its_numbers_beside_the_size_the_intent_holds"
         body: 7b1b7f816eea16cc2ca6930e583992cf03db04864f3dd2ef8b31bd4a77448b04
+      - file: "crates/loft-cli/tests/yard/assembly/specify/answer.rs"
+        name: "the_read_s_schema_states_the_four_sizes_once_and_each_size_refers_to_them"
+        body: ddae3de7d6d201f8629faf269d6187b401627221ec5fd301a6a223a8c97343ac
   - node: 01a2a23b-2fa4-75ae-9119-1ae3be56a232
     reviewed: b0a184611505df20e1a3e32b8d7eba9fd66f73c6fa3ed0e85ebbfdca8031905a
     tests:
