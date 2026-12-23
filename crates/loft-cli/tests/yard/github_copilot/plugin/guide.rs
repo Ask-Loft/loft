@@ -1,6 +1,6 @@
 //! The guide's section on GitHub Copilot: how a person installs the plugin for both local clients,
-//! keeps one set of its hooks, checks it, and turns it off or removes it, how to try it in the GitHub
-//! Copilot app, which versions the contracts ran, and what the hooks cannot do.
+//! keeps one set of its hooks, checks it, and turns it off or removes it, where the GitHub Copilot app ran
+//! it, which versions the contracts ran, and what the hooks cannot do, on Windows above all.
 
 use std::fs;
 
@@ -39,8 +39,11 @@ fn the_guide_installs_the_plugin_from_a_checkout_for_both_clients_and_leaves_tru
     );
     says(&[
         "Have `loft` on the search path the client gives its hooks, or in `~/.cargo/bin`",
-        "The hooks need a POSIX `sh`",
-        "don't install the plugin on Windows",
+        "On macOS and Linux the hooks need a POSIX `sh`",
+        "On Windows every hook of the plugin does nothing",
+        "Copilot keeps to its own permissions there",
+        "nothing is guarded or recorded, and the agent gets no briefing",
+        "The package still holds the two skills, but whether Copilot finds them there wasn't tried",
         "at the version `loft --version` prints",
         "Copilot loads the plugin from that checkout, so keep the folder where it is",
         "The Copilot harness in Visual Studio Code reads the same home",
@@ -91,14 +94,19 @@ fn the_guide_tells_what_a_project_s_shared_settings_turn_on_and_how_your_own_the
 }
 
 #[test]
-fn the_guide_has_the_person_try_the_app_and_promises_nothing_of_it() {
+fn the_guide_tells_where_the_app_ran_the_plugin_and_where_it_did_not() {
     says(&[
-        // What stands behind it, and what doesn't.
+        // What was seen in the app, and what the contracts of its SDK say.
         "local sessions of the standalone Copilot CLI and of the Copilot harness in Visual Studio Code",
-        "The plugin isn't known to work in the GitHub Copilot app",
-        "the SDK in that app started the Copilot CLI with it, and the app itself was never opened",
-        "told the SDK to read the project's settings, to run its hooks, to trust the folder",
-        "What the app chooses for each of these isn't known",
+        &format!(
+            "by hand in the GitHub Copilot app {DESKTOP_VERSION} for macOS, with Copilot CLI {DESKTOP_CLI_VERSION}"
+        ),
+        "on **This computer**, in the **Current checkout** of a trusted project",
+        "both skills, and one briefing with its own caller, branch and revision",
+        "The page showed its turn, its tool calls and, in a later try, its tokens",
+        "A general chat outside the repository and a session in a new worktree had neither",
+        "Nothing else in the app was tried, such as its menus for plugins",
+        "other builds of the app may differ",
         "GitHub Desktop is another application",
         // How to try it.
         &format!(
@@ -207,10 +215,11 @@ fn the_guide_names_the_versions_and_interfaces_the_contracts_ran_and_what_was_no
         "the Visual Studio Code window",
         "its deprecated Local harness",
         "remote and cloud sessions",
-        "the GitHub Copilot app itself, in any kind of session",
-        "Windows and Linux",
+        "other kinds of session in the GitHub Copilot app",
+        "Linux",
         "a folder you don't trust",
         "a marketplace or a pinned release fetched from GitHub",
+        "the hooks on Windows",
     ]);
 }
 
@@ -244,6 +253,11 @@ fn the_guide_states_the_limits_of_context_guards_timeouts_and_check_results() {
         "A `PreToolUse` hook that exits with an error blocks the call",
         "A `loft` that is missing or too old isn't such an error",
         "the edit isn't judged, and nothing says so",
+        "This happens in a project that doesn't use Loft too",
+        "A subagent's calls aren't blocked for a missing directory",
+        "Loft can't tell which turn made it",
+        // The end of a session whose directory is gone.
+        "the turn stays open and its tasks stay active",
         // Timeouts.
         "If the hook runs out of time, Copilot goes on to its own permission checks",
         "The plugin sets no time of its own, so each hook has the 30 seconds Copilot gives it",

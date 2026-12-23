@@ -1,7 +1,7 @@
 //! The committed plugin in the Copilot CLI as the SDK in the macOS GitHub Copilot app starts it, in a
 //! process of its own, run on demand against the `loft` under test. `runtime.mjs` tells that SDK to read
 //! the project's settings, run its hooks, trust the folder and sign in to no account. The app itself is
-//! never started and what it chooses isn't known, so nothing here speaks for it. The project's own
+//! never started, so nothing here speaks for its window, which was tried by hand. The project's own
 //! `.github/copilot/settings.local.json` alone turns the plugin on, and each session is isolated as those of
 //! `contract` are, whose harness and checks this suite shares. It stands apart so that neither suite needs
 //! the other's clients. Run it with

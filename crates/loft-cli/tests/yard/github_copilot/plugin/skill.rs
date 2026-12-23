@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 
 use super::super::native::{CLIENTS, all};
 use super::super::{HOST, SHELL_SESSION, context, open, start};
+use super::DESKTOP_VERSION;
 use crate::common::skill::disclosure::{names, read};
 use crate::common::skill::operations::{
     self, ASKS, OPERATIONS, command, command_with, package, takes_up,
@@ -67,9 +68,12 @@ fn the_copilot_yard_skill_is_the_shared_workflow_then_its_own_and_names_no_other
     says(
         &[
             "They run in local sessions of the Copilot CLI and of the Copilot harness in Visual \
-             Studio Code",
-            "Anywhere else, the GitHub Copilot app included, assume that none runs until this session \
-             has its briefing",
+             Studio Code, but do nothing on Windows",
+            &format!(
+                "In the GitHub Copilot app they were seen to run only in {DESKTOP_VERSION} for macOS, in \
+                 the current checkout of a trusted project"
+            ),
+            "assume that none runs until this session has its briefing",
         ],
         &["Claude", "Codex", "Grok", "mcp__", "yard_write", "$loft:"],
     );

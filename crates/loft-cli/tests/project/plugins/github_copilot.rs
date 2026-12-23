@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 use super::{CLAUDE_ROOT, read};
 use crate::common::skill::disclosure::single_spaced;
 use crate::common::snapshot::snapshot;
-use crate::common::yard::github_copilot::{HOOK, HOOKS, PLUGIN, registered};
+use crate::common::yard::github_copilot::{HOOK, HOOKS, INERT, PLUGIN, registered};
 use crate::common::{Scratch, stderr, workspace};
 
 const MARKETPLACE: &str = ".github/plugin/marketplace.json";
@@ -91,9 +91,19 @@ fn the_copilot_plugin_registers_the_provider_s_hook_once_for_each_event_it_serve
     assert_eq!(events, EVENTS);
     for (event, entries) in entries {
         // No time of its own: Copilot lets a call go on whose hook ran out of time.
-        let once = json!([{"type": "command", "command": registered(event)}]);
+        let once = json!([{"type": "command", "bash": registered(event), "powershell": INERT}]);
         assert_eq!(entries, &once, "{event}");
     }
+}
+
+#[test]
+fn on_windows_no_copilot_hook_has_a_command_to_run_but_one_that_does_nothing() {
+    for (event, entries) in hooks()["hooks"].as_object().unwrap() {
+        assert_eq!(entries[0]["powershell"], INERT, "{event}");
+        // A command for either platform would need `sh`, and a hook that fails blocks the call.
+        assert!(entries[0].get("command").is_none(), "{event}");
+    }
+    assert!(!registers(INERT), "{INERT}");
 }
 
 #[test]

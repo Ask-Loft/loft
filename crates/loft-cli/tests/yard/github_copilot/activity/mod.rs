@@ -4,10 +4,15 @@
 mod delivery;
 mod usage;
 
+use std::fs;
+
 use serde_json::{Value, json};
 
 use super::native::{CLIENTS, COMMIT, Client, all, refusal, time, waiting};
-use super::{HOST, but, context, kept_beside_activity, log, open, prompt, reply, root, start};
+use super::{
+    HOST, PROJECT_DIR, assert_refused, but, context, kept, kept_beside_activity, log, open, prompt,
+    reply, root, run_under, start,
+};
 use crate::common::yard::events::{breaches, merged};
 use crate::common::yard::{BRANCH, EPOCH_TEXT, Yard, block, document, on_head};
 use crate::common::{Scratch, stderr};
@@ -348,6 +353,40 @@ fn a_session_whose_directory_left_loft_is_served_there_only_for_the_work_it_stil
         ];
         all(&yard, &work.map(there));
         assert_eq!(state(&yard, HOST, "s4"), Value::Null);
+    }
+}
+
+#[test]
+fn a_session_s_end_in_a_directory_that_is_gone_frees_nothing_until_one_that_exists_is_named() {
+    for client in CLIENTS {
+        for returns in [true, false] {
+            let yard = open();
+            assigned(&yard);
+            let gone = yard.scratch.0.join("gone");
+            let there = |hook: Value| but(&hook, "cwd", json!(gone));
+            fs::create_dir(&gone).unwrap();
+            all(&yard, &[there(client.prompt(&yard, "s2", 1, "Go on"))]);
+            fs::remove_dir(&gone).unwrap();
+            let before = kept(&yard);
+            let end = there(client.session_end(&yard, "s2"));
+            // Neither the project it lay in nor the tree `loft` runs in stands in for it.
+            let project = root(&yard);
+            for variables in [&[][..], &[(PROJECT_DIR, project.as_str())]] {
+                assert_refused(&run_under(&yard, &end, variables), "gone");
+            }
+            assert_eq!(kept(&yard), before, "{client:?}");
+            assert_eq!(states(&yard), ["active"; 3], "{client:?}");
+            assert_eq!(told(&waiting(&yard)), ["turn.start"], "{client:?}");
+            // The directory comes back, or the session ends in another of its branch.
+            if returns {
+                fs::create_dir(&gone).unwrap();
+                all(&yard, &[end]);
+            } else {
+                all(&yard, &[client.session_end(&yard, "s2")]);
+            }
+            assert_eq!(states(&yard), ["open", "active", "active"], "{client:?}");
+            assert_eq!(told(&waiting(&yard)), ["turn.start", "turn.end"]);
+        }
     }
 }
 

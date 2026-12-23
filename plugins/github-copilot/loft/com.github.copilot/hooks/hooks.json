@@ -4,43 +4,50 @@
     "SessionStart": [
       {
         "type": "command",
-        "command": "sh \"$COPILOT_PLUGIN_ROOT/com.github.copilot/hooks/run-loft.sh\" SessionStart"
+        "bash": "sh \"$COPILOT_PLUGIN_ROOT/com.github.copilot/hooks/run-loft.sh\" SessionStart",
+        "powershell": "[void][Console]::In.ReadToEnd(); exit 0"
       }
     ],
     "UserPromptSubmit": [
       {
         "type": "command",
-        "command": "sh \"$COPILOT_PLUGIN_ROOT/com.github.copilot/hooks/run-loft.sh\" UserPromptSubmit"
+        "bash": "sh \"$COPILOT_PLUGIN_ROOT/com.github.copilot/hooks/run-loft.sh\" UserPromptSubmit",
+        "powershell": "[void][Console]::In.ReadToEnd(); exit 0"
       }
     ],
     "PreToolUse": [
       {
         "type": "command",
-        "command": "sh \"$COPILOT_PLUGIN_ROOT/com.github.copilot/hooks/run-loft.sh\" PreToolUse"
+        "bash": "sh \"$COPILOT_PLUGIN_ROOT/com.github.copilot/hooks/run-loft.sh\" PreToolUse",
+        "powershell": "[void][Console]::In.ReadToEnd(); exit 0"
       }
     ],
     "PostToolUse": [
       {
         "type": "command",
-        "command": "sh \"$COPILOT_PLUGIN_ROOT/com.github.copilot/hooks/run-loft.sh\" PostToolUse"
+        "bash": "sh \"$COPILOT_PLUGIN_ROOT/com.github.copilot/hooks/run-loft.sh\" PostToolUse",
+        "powershell": "[void][Console]::In.ReadToEnd(); exit 0"
       }
     ],
     "PostToolUseFailure": [
       {
         "type": "command",
-        "command": "sh \"$COPILOT_PLUGIN_ROOT/com.github.copilot/hooks/run-loft.sh\" PostToolUseFailure"
+        "bash": "sh \"$COPILOT_PLUGIN_ROOT/com.github.copilot/hooks/run-loft.sh\" PostToolUseFailure",
+        "powershell": "[void][Console]::In.ReadToEnd(); exit 0"
       }
     ],
     "Stop": [
       {
         "type": "command",
-        "command": "sh \"$COPILOT_PLUGIN_ROOT/com.github.copilot/hooks/run-loft.sh\" Stop"
+        "bash": "sh \"$COPILOT_PLUGIN_ROOT/com.github.copilot/hooks/run-loft.sh\" Stop",
+        "powershell": "[void][Console]::In.ReadToEnd(); exit 0"
       }
     ],
     "SessionEnd": [
       {
         "type": "command",
-        "command": "sh \"$COPILOT_PLUGIN_ROOT/com.github.copilot/hooks/run-loft.sh\" SessionEnd"
+        "bash": "sh \"$COPILOT_PLUGIN_ROOT/com.github.copilot/hooks/run-loft.sh\" SessionEnd",
+        "powershell": "[void][Console]::In.ReadToEnd(); exit 0"
       }
     ]
   }

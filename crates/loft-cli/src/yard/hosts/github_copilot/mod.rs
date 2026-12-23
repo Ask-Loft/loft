@@ -77,9 +77,9 @@ fn session(session: &str) -> Session<State> {
 
 /// The native reply to the hook object `native`: an empty object where the runtime has nothing to do
 /// with one, or why the hook is refused. A hook of an agent not known to be the main one is answered
-/// with nothing once it is checked.
+/// with nothing.
 pub fn answer(native: &Fields, port: u16) -> Result<Value> {
-    let Some(hook) = hook::read(native)?.filter(|hook| hook.main) else {
+    let Some(hook) = hook::read(native)? else {
         return Ok(json!({}));
     };
     let session = session(hook.session);

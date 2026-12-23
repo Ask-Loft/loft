@@ -1,8 +1,8 @@
-//! One native hook object of the Copilot runtime, checked whole before anything of Yard is read for
-//! it: the object of a hook registered by its `PascalCase` name, which names its event in
-//! `hook_event_name` and its session in `session_id`. A camelCase registration gives neither, so
-//! its object is refused, and so is one that names its event or its session twice and differently.
-//! Every refusal is in fixed words: what a hook held reaches no diagnostic.
+//! One native hook object of the Copilot runtime, checked before anything of Yard is read for it: the
+//! object of a hook registered by its `PascalCase` name, which names its event in `hook_event_name` and
+//! its session in `session_id`. A camelCase registration gives neither, so its object is refused, and so
+//! is one that names its event or its session twice and differently. Every refusal is in fixed words:
+//! what a hook held reaches no diagnostic.
 
 use std::path::PathBuf;
 
@@ -35,7 +35,7 @@ const OTHER_AGENTS: [&str; 8] = [
     "parentAgentId",
 ];
 
-/// A hook of an event the provider serves.
+/// A hook of an event the provider serves, which is the session's main agent's beyond doubt.
 pub struct Hook<'a> {
     pub report: Report<'a>,
     /// Whether it is the person's prompt that asks for Yard. Nothing else of a prompt is read, and the
@@ -46,12 +46,10 @@ pub struct Hook<'a> {
     pub at: Option<&'a str>,
     /// Where the session works, by its real path.
     pub dir: String,
-    /// Whether it is the session's main agent's beyond doubt.
-    pub main: bool,
 }
 
-/// The hook `hook` holds: none where it reports an event the provider does not serve, of which
-/// nothing more is asked.
+/// The hook `hook` holds: none where it reports an event the provider does not serve, of which nothing
+/// more is asked, or is not known to be the main agent's.
 pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
     let text = |field: &str| hook.get(field).and_then(Value::as_str);
     let name = named(
@@ -83,13 +81,18 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
     let session = session.filter(|session| is_session_id(session));
     let session = session.ok_or("the hook names no valid session")?;
     let main = !OTHER_AGENTS.iter().any(|field| hook.contains_key(*field));
+    // No such call is judged or recorded, and to refuse its hook would block it: where it is made and
+    // what it holds are not asked.
+    if !main && matches!(event, Event::Tool(_)) {
+        return Ok(None);
+    }
     let dir = place(hook)?;
     let at = text("timestamp").filter(|at| is_time(at));
     let call = match event {
         Event::Tool(moved) => Some(call::read(hook, &dir, moved)?),
         _ => None,
     };
-    Ok(Some(Hook {
+    Ok(main.then_some(Hook {
         report: Report {
             event,
             turn: at.filter(|_| prompts),
@@ -100,7 +103,6 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
         session,
         at,
         dir,
-        main,
     }))
 }
 

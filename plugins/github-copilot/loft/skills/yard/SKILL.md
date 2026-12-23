@@ -236,8 +236,10 @@ open.
 
 Use the `loft` command line for Yard. The hooks of the `loft` plugin, which holds this skill, give the
 session its briefing, judge its tool calls by Yard's guards and record its turns. They run in local
-sessions of the Copilot CLI and of the Copilot harness in Visual Studio Code. Anywhere else, the GitHub
-Copilot app included, assume that none runs until this session has its briefing.
+sessions of the Copilot CLI and of the Copilot harness in Visual Studio Code, but do nothing on
+Windows. In the GitHub Copilot app they were seen to run only in 1.8.0 for macOS, in the current
+checkout of a trusted project. Wherever you are, assume that none runs until this session has its
+briefing.
 
 ### Your caller
 

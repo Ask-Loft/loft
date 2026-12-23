@@ -713,16 +713,16 @@ The `loft` plugin for GitHub Copilot brings the `loft-spec` and `yard` skills an
 sessions of the standalone Copilot CLI and of the Copilot harness in Visual Studio Code. Both run the same
 runtime and share the Yard host `github-copilot`. The plugin doesn't serve Visual Studio Code's deprecated
 Local harness, or remote and cloud sessions. Loft neither installs the plugin nor answers a trust question
-for you, but a project you trust [can turn it on](#keep-one-set-of-copilot-hooks). The GitHub Copilot app is
-[for you to try](#try-the-github-copilot-app).
+for you, but a project you trust [can turn it on](#keep-one-set-of-copilot-hooks). It has also run in the
+GitHub Copilot app for macOS, in [one kind of session](#try-the-github-copilot-app).
 
 #### Install the Copilot plugin
 
 Have `loft` on the search path the client gives its hooks, or in `~/.cargo/bin`, where `cargo install` puts
 it (`$CARGO_HOME/bin` where that is set). An application opened from the Dock can have a shorter search path
-than your terminal. The hooks need a POSIX `sh`: without one they fail, and Copilot blocks every tool call, so
-don't install the plugin on Windows. Then get a checkout of this repository, beside you as `loft/`, at the
-version `loft --version` prints, and install the plugin with the Copilot CLI:
+than your terminal. On macOS and Linux the hooks need a POSIX `sh`: without one they fail, and Copilot blocks
+every tool call. Then get a checkout of this repository, beside you as `loft/`, at the version
+`loft --version` prints, and install the plugin with the Copilot CLI:
 
 ```sh
 copilot plugin marketplace add "$PWD/loft"
@@ -733,10 +733,14 @@ copilot plugin install loft@ask-loft
   effect in your next session.
 - The Copilot harness in Visual Studio Code reads the same home, `~/.copilot`, so this installs the plugin
   for both.
-- Installing it is your consent to its hooks, which run `loft` in every project you work in and do nothing
-  in one that doesn't use Loft. First read `hooks.json` and `run-loft.sh` in
-  `loft/plugins/github-copilot/loft/com.github.copilot/hooks/`: the first holds all seven hooks, and the
-  second is the script each of them runs `loft` through.
+- On Windows every hook of the plugin does nothing: it reads what Copilot gives it and succeeds, without
+  running `loft`. Copilot keeps to its own permissions there, nothing is guarded or recorded, and the agent gets
+  no briefing. The package still holds the two skills, but whether Copilot finds them there wasn't tried.
+- Installing it is your consent to its hooks. On macOS and Linux they run `loft` in every project you work in.
+  In a project that doesn't use Loft they guard and record nothing, but they still [check what Copilot gives
+  them](#what-the-copilot-hooks-do), and a tool call whose hook fails that check is blocked. First read
+  `hooks.json` and `run-loft.sh` in `loft/plugins/github-copilot/loft/com.github.copilot/hooks/`: the first holds
+  all seven hooks, and the second is the script each of them runs `loft` through.
 - Copilot asks whether you trust a folder before it takes the hooks and plugin settings the project itself
   holds. A headless run, `copilot -p`, takes them only with `--trust-folder`. So trusting such a project can
   turn the plugin on without your installing it.
@@ -771,8 +775,8 @@ GitHub. Without access to GitHub both clients then ran no Loft plugin at all, th
 they do with GitHub in reach wasn't tried, nor was a release from before this plugin, whose marketplace holds
 Claude Code's alone. To be sure of what runs, say so for yourself in the project's
 `.github/copilot/settings.local.json`, which counts before both. It changes nothing for anyone else, and
-leaves the project's pin as Claude Code reads it. If you have that file already, add these entries to what it holds.
-Keep it out of your commits.
+leaves the project's pin as Claude Code reads it. If you have that file already, add these entries to what it
+holds. Keep it out of your commits.
 
 - To run the plugin from your checkout in that project, install it as above, then give the checkout's
   absolute path:
@@ -821,25 +825,28 @@ project that holds `loft-spec`, as `loft init` writes it, the agent reads that c
 
 #### Try the GitHub Copilot app
 
-The plugin isn't known to work in the GitHub Copilot app. On macOS the SDK in that app started the Copilot CLI
-with it, and the app itself was never opened. The test told the SDK to read the project's settings, to run its
-hooks, to trust the folder and to sign in to no account. What the app chooses for each of these isn't known.
-GitHub Desktop is another application.
+The plugin was tried by hand in the GitHub Copilot app 1.8.0 for macOS, with Copilot CLI 1.0.126-4. A new session
+on **This computer**, in the **Current checkout** of a trusted project whose local settings turn the plugin on,
+got both skills, and one briefing with its own caller, branch and revision. The page showed its turn, its tool
+calls and, in a later try, its tokens.
 
-To try it in a local folder you trust:
+A general chat outside the repository and a session in a new worktree had neither: the project's local settings
+lie in the checkout alone, and so does a Yard Log that git ignores. Nothing else in the app was tried, such as its
+menus for plugins, and other builds of the app may differ. GitHub Desktop is another application.
+
+To use it in a local folder you trust:
 
 1. Have `loft` where an application opened from the Dock finds it, as for the install above, and a checkout of
    this repository at the version `loft --version` prints. Read the plugin's hooks there first.
 2. Put the first of the [settings for one project](#keep-one-set-of-copilot-hooks) in its
    `.github/copilot/settings.local.json`, with your checkout's absolute path.
 3. In the app, connect the folder with **Open local folder**, choose **This computer** and **Current checkout**,
-   and start a new session. These names are those of GitHub's own guide. Whether to trust the folder, if the
-   app asks, is yours to decide.
+   and start a new session. Whether to trust the folder, if the app asks, is yours to decide.
 4. In a branch that has a Yard Log, ask the agent for its Yard caller, as in the second step of the check
-   above. Until it gives you one, take it that Yard doesn't run there, and nothing as guarded or recorded.
+   above. Until it gives you one, take it that Yard doesn't run there, and that nothing is guarded or recorded.
 
-Start a new session after each change to these settings. To ask for the project without the plugin, use the
-second of them.
+Start a new session after each change to these settings. To leave the plugin out of the project, use the second
+of them.
 
 #### Turn off, update and remove the Copilot plugin
 
@@ -902,8 +909,11 @@ To update, bring the checkout and `loft` to the new version together and start a
   `cwd` that isn't an existing absolute directory exits 1 and changes nothing. So does one whose `cwd` lies
   outside the `COPILOT_PROJECT_DIR` Copilot sets, one whose tool call is given two different names, ids,
   inputs or results, and one that isn't JSON `loft` can read, such as a tool input nested more than 128 deep
-  or text with half a surrogate pair. A subagent's hook, any other event, and a session in a
-  tree that doesn't use Loft get `{}`.
+  or text with half a surrogate pair. These checks come before Loft looks whether the project uses it, so they
+  apply in every project.
+- **What gets `{}`.** A session in a project that doesn't use Loft, once its hook passes those checks. A
+  subagent's tool call, once its event and session are valid: its directory and its input aren't checked. Any
+  other hook of a subagent, once it passes every check. An event Yard doesn't serve.
 
 **Guards.** The guards judge the command of a `Bash` call and the file of an `Edit` or a `Write`, as they judge
 any other agent's, in the branch and the directory the session works in as it makes the call. No start needs
@@ -921,10 +931,10 @@ Stops aren't held open, so the rules on how a turn ends don't apply, nor do thos
 - A `PreToolUse` hook that exits with an error blocks the call, and Copilot gives the agent no reason. A `loft`
   that is missing or too old isn't such an error, but one that fails is, and so is another program named
   `loft`. If every call is blocked, the usual cause is that the session's directory is gone, such as a worktree
-  that was removed. Put the directory back, or start a session in one that exists. If neither helps, see
-  whether `loft --version` runs, and turn the plugin
-  off, which also turns the guards off. If only one call is blocked, its input is one that
-  `loft` can't read: have the agent do it another way.
+  that was removed. This happens in a project that doesn't use Loft too. A subagent's calls aren't blocked for a
+  missing directory. Put the directory back, or start a session in one that exists. If neither helps, see whether
+  `loft --version` runs, and turn the plugin off, which also turns the guards off. If only one call is blocked,
+  `loft` can't read its input: have the agent do it another way.
 - A refusal holds only where Copilot runs the hook to its end. If the hook runs out of time, Copilot goes on to
   its own permission checks. The plugin sets no time of its own, so each hook has the 30 seconds Copilot
   gives it. Loft waits at most two seconds to save and post activity, and a failure of either lifts no
@@ -933,7 +943,8 @@ Stops aren't held open, so the rules on how a turn ends don't apply, nor do thos
   tells of it again in the same turn, whatever changed meanwhile.
 - A call whose command or path is missing isn't judged by what it might have been. If a shell command the
   guards couldn't read then commits `spec/` together with other files, the commit is recorded once the
-  call's result comes.
+  call's result comes. If your next prompt comes first, the commit isn't recorded: Loft can't tell which turn
+  made it.
 - Loft reads the names the tested versions send: `Bash` with `command`, and `Edit` and `Write` with `path`.
   If another version calls a tool or a field something else, such as `file_path`, the edit isn't judged, and
   nothing says so. Nor is an edit by any other tool, such as one an MCP server adds. A paused Assembly holds
@@ -941,10 +952,17 @@ Stops aren't held open, so the rules on how a turn ends don't apply, nor do thos
 
 **Activity.** The page shows the main agent's turns and tool calls. A prompt starts a turn and `Stop` ends it.
 Copilot runs no hook for a turn you interrupt, so the next prompt or the session's end closes it. The end of the
-session returns its active tasks to open. A tool that fails is shown as failed. A shell command that fails isn't,
-because Copilot reports it as a success. Copilot's own question dialogs, plans and to-do lists aren't
-mirrored. Events that the page server hasn't confirmed wait for the session's next hook. The hook keeps no
-prompt, answer, tool input or result, and opens no transcript.
+session returns its active tasks to open.
+
+If the session's directory is gone when it ends, the hook exits 1 and changes nothing: the turn stays open and
+its tasks stay active. Copilot names no other directory, and Loft doesn't guess one. To close them, put the
+directory back, or resume the session in another directory of its branch, and end it there. Or have another
+agent take the tasks over.
+
+A tool that fails is shown as failed. A shell command that fails isn't, because Copilot reports it as a
+success. Copilot's own question dialogs, plans and to-do lists aren't mirrored. Events that the page server
+hasn't confirmed wait for the session's next hook. The hook keeps no prompt, answer, tool input or result, and
+opens no transcript.
 
 **Tokens.** No Copilot hook gives a token count. The tested Copilot CLI, by itself or as the app's SDK starts
 it, keeps the counts of each model request in a database, `session-store.db` in Copilot's home, which is
@@ -986,9 +1004,6 @@ answer with `loft yard wait --heartbeat`, run again after each `pending` result.
 session between its hooks. Another main agent can take up a question once its session hasn't been heard
 for 60 seconds and no wait holds it, as with Grok Build.
 
-If the directory a session works in is gone when it ends, the hook exits 1 and changes nothing: the turn
-stays open and its tasks stay active until someone reassigns them.
-
 **What was checked.** On macOS, contracts run the committed plugin in Copilot CLI 1.0.129 and in the Copilot
 runtime 2.0.12-unstable.49385676310.g5d55d6d that Visual Studio Code 1.151.1 bundles. The runtime is driven
 through the SDK beside it, not through the window. In a trusted folder, with a model on the loopback
@@ -1007,8 +1022,9 @@ and looks for the same things, but for the `copilot plugin` commands, an old `lo
 An install made with that same CLI added no second set. It also looks for an edit and a new file that were let
 through and one that was refused, for one briefing once `Use Yard` was sent, for the turn and the calls that
 Yard keeps with none of their words, and for a question answered on the page while the agent waited in its
-shell.
-[Changing a plugin](contributing/plugins.md#github-copilot) says how to run both.
+shell. These sessions ran without the app's window.
+[Changing a plugin](contributing/plugins.md#github-copilot) says how to run both. One kind of session was tried
+by hand [in the app itself](#try-the-github-copilot-app).
 
 A denial of an edit and of a new file, a hook that ran out of time and a command that failed were seen in
 Copilot CLI 1.0.129 and in Visual Studio Code's runtime before there was a plugin. `PostToolUseFailure` wasn't
@@ -1017,8 +1033,8 @@ and says that what a command prints for a prompt is dropped. The tested versions
 that doesn't leaves the agent of a session that asked without its briefing until the session starts again.
 
 Not tried: the Visual Studio Code window, with its list of plugins and its trust question; its deprecated Local
-harness; remote and cloud sessions; the GitHub Copilot app itself, in any kind of session; other versions;
-Windows and Linux; a folder you don't trust; and a marketplace or a pinned release fetched from GitHub.
+harness; remote and cloud sessions; other kinds of session in the GitHub Copilot app; other versions; Linux; the
+hooks on Windows; a folder you don't trust; and a marketplace or a pinned release fetched from GitHub.
 
 #### The JSON form
 

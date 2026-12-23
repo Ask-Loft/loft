@@ -16,11 +16,15 @@ pub const NOTICE: &str = "Yard is unavailable: the Loft plugin found no `loft` t
     update `loft`, to put it on the search path of the app that starts Copilot, and to start a new \
     session. Otherwise go on without Yard.";
 
-/// The command the plugin registers for `event`: its launcher, by the variable in which Copilot names
-/// the plugin's folder.
+/// The command the plugin registers for `event` on Unix: its launcher, by the variable in which Copilot
+/// names the plugin's folder.
 pub fn registered(event: &str) -> String {
     format!(r#"sh "$COPILOT_PLUGIN_ROOT/{HOOKS}/run-loft.sh" {event}"#)
 }
+
+/// The command it registers for every event on Windows, in `PowerShell`: it reads what Copilot gives it,
+/// says nothing and succeeds.
+pub const INERT: &str = "[void][Console]::In.ReadToEnd(); exit 0";
 
 /// Writes a stand-in for a program at `file`, which runs the shell script `script`.
 #[cfg(unix)]

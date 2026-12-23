@@ -188,6 +188,15 @@ fn a_session_outside_loft_or_one_that_waits_to_be_asked_is_neither_judged_nor_re
     }
 }
 
+/// [`staged`] with a specification in its tree, at the commit `c0` of neither.
+fn watched() -> Yard {
+    let mut yard = staged("enforce");
+    fs::create_dir(yard.scratch.0.join("spec")).unwrap();
+    fs::write(yard.scratch.0.join("spec/loftspec.yaml"), "").unwrap();
+    yard.git = yard.git.committed("c0", &["README.md"]);
+    yard
+}
+
 /// A script, and a commit whose words a call leaves out, which no guard reads whole.
 fn unread(client: Client, yard: &Yard) -> [Value; 2] {
     let script = client.begins(yard, "s2", "script", Tool::Runs("sh save.sh"));
@@ -199,10 +208,7 @@ fn unread(client: Client, yard: &Yard) -> [Value; 2] {
 fn a_mixed_commit_no_guard_could_read_is_recorded_by_the_result_of_that_very_call() {
     for client in CLIENTS {
         for at in 0..2 {
-            let mut yard = staged("enforce");
-            fs::create_dir(yard.scratch.0.join("spec")).unwrap();
-            fs::write(yard.scratch.0.join("spec/loftspec.yaml"), "").unwrap();
-            yard.git = yard.git.committed("c0", &["README.md"]);
+            let mut yard = watched();
             all(&yard, &[unread(client, &yard)[at].clone()]);
             yard.git = yard.git.committed("c1", &[SPEC, CODE]);
             let script = Tool::Runs("sh save.sh");
@@ -222,6 +228,53 @@ fn a_mixed_commit_no_guard_could_read_is_recorded_by_the_result_of_that_very_cal
             let guard = events.iter().find(|event| event["kind"] == "guard");
             assert_eq!(guard.unwrap()["commit"], "c1");
         }
+    }
+}
+
+#[test]
+fn a_result_that_comes_once_the_next_prompt_did_tells_of_no_commit_in_the_new_turn() {
+    let script = Tool::Runs("sh save.sh");
+    let recorded = |commit| (judged(MIXED, "recorded"), json!(commit));
+    for client in CLIENTS {
+        let mut yard = watched();
+        let prompt = |yard: &Yard, at| all(yard, &[client.prompt(yard, "s2", at, "Go on")]);
+        let begins = |yard: &Yard| all(yard, &[client.begins(yard, "s2", "script", script)]);
+        let ran = |yard: &Yard| {
+            all(
+                yard,
+                &[client.ran(yard, "s2", ("script", script), &json!({}))],
+            );
+        };
+        let found = |yard: &Yard| -> Vec<_> {
+            let events = waiting(yard);
+            let guards = events.iter().filter(|event| event["kind"] == "guard");
+            let commits = guards.map(|event| event["commit"].clone());
+            breaches(&events).into_iter().zip(commits).collect()
+        };
+        // In its own turn the result tells of the commit.
+        prompt(&yard, 1);
+        begins(&yard);
+        yard.git = yard.git.committed("c1", &[SPEC, CODE]);
+        ran(&yard);
+        assert_eq!(found(&yard), [recorded("c1")], "{client:?}");
+        // The next call's result comes a prompt late.
+        prompt(&yard, 2);
+        begins(&yard);
+        yard.git = yard.git.committed("c2", &[SPEC, CODE]);
+        prompt(&yard, 3);
+        let before = waiting(&yard);
+        ran(&yard);
+        assert_eq!(waiting(&yard), before, "{client:?}: a late result");
+        // Nor does a call of the new turn that has the same id take that commit for its own.
+        begins(&yard);
+        ran(&yard);
+        assert_eq!(found(&yard), [recorded("c1")], "{client:?}: the id again");
+        prompt(&yard, 4);
+        begins(&yard);
+        yard.git = yard.git.committed("c3", &[SPEC, CODE]);
+        ran(&yard);
+        let whole = [recorded("c1"), recorded("c3")];
+        assert_eq!(found(&yard), whole, "{client:?}: its own commit");
     }
 }
 

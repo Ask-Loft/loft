@@ -108,10 +108,17 @@ Build's Agents Window leaves out a skill whose frontmatter does not parse.
 - Register each event once and by its `PascalCase` name. For a camelCase one Copilot sends an object that the
   hook refuses, and a refused `preToolUse` blocks every call. Set no `timeout`: Copilot lets a call go on
   whose hook ran out of time, so a shorter one only weakens the guards.
-- Each hook runs `loft` through `run-loft.sh` beside `hooks.json`, by the `COPILOT_PLUGIN_ROOT` Copilot sets.
-  A failed `PreToolUse` blocks the call in every project, so the launcher decides nothing where there is no
-  `loft`, or where one exits 2, `loft`'s code for arguments it doesn't know. It hands on every other code and
-  reply as they are. Keep it free of policy, and never let the provider exit 2 for a hook it can't serve.
+- State what a hook does on every platform its client runs on, those the plugin doesn't serve included: a
+  project someone trusts can turn the plugin on there. On Windows Copilot runs a hook in PowerShell, and a
+  `PreToolUse` hook that fails there blocks every tool call. So each hook here has a `bash` command, and a
+  `powershell` one that reads its input, prints nothing and exits 0. It has no `command`, which Copilot would
+  run on either platform. Give a new hook both. No test runs the PowerShell command: try a change of it by hand,
+  with more input than a pipe holds.
+- On macOS and Linux each hook runs `loft` through `run-loft.sh` beside `hooks.json`, by the
+  `COPILOT_PLUGIN_ROOT` Copilot sets. A failed `PreToolUse` blocks the call in every project, so the launcher
+  decides nothing where there is no `loft`, or where one exits 2, `loft`'s code for arguments it doesn't know. It
+  hands on every other code and reply as they are. Keep it free of policy, and never let the provider exit 2 for
+  a hook it can't serve.
 - Nothing else installs the hook: add no `.github/hooks/` file and no `.github/copilot/settings.json` to the
   repository, and no Copilot step to `loft init` or `loft skill install`. Your own
   `.github/copilot/settings.local.json` is ignored by git, and the plugin's tests take it as long as it holds
@@ -148,9 +155,10 @@ Build's Agents Window leaves out a skill whose frontmatter does not parse.
   To run both suites, set all four variables and give the filter
   `test(/yard::github_copilot::plugin::(desktop_)?contract::/)`.
 - That SDK declares the CLI it is made for in `Contents/Resources/copilot-sdk/cliVersion.d.ts`. Name a CLI of
-  that very version, such as one under `~/Library/Caches/copilot-sdk/cli/`: the suite downloads nothing. The
-  app itself is never opened, so claim no support for it. Its window is tried by hand, as
-  [the guide](../yard.md#try-the-github-copilot-app) says.
+  that very version, such as one under `~/Library/Caches/copilot-sdk/cli/`: the suite downloads nothing. It
+  never opens the app, so it proves nothing of the window. What was seen there by hand, in which build and which
+  kind of session, is in [the guide](../yard.md#try-the-github-copilot-app): claim no more than that, and try the
+  window again before you name a newer build.
 - `session.py` reports what it saw and judges nothing; `mod.rs` and `desktop_contract.rs` hold each claim to a
   session of its own. Take a listed skill, a hook that answered and a briefing in the model's input for three
   facts, none proof of another. Where the plugin is off or removed the same commit has to succeed, which shows
