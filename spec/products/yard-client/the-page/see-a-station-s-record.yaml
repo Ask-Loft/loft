@@ -146,6 +146,8 @@ requirements:
         name: "The same arrow stands before the station a return that ended the cycle sent the Assembly to."
       - key: 01a2a341-cc03-76c6-bf25-27aea11ef5a3
         name: "A diamond, as the line marks a gate, stands before the name of the gate that ended the cycle."
+      - key: 01a2a3c5-1128-74aa-bb31-16080b77babe
+        name: "A cycle that ended by the next station, the drop or the merge names who ended it."
       - key: 01a2a341-cc03-76c6-bf25-27af87efa553
         name: "The time a cycle started and the time a pause was resumed stand after the icon that marks the start in the Assembly's head."
       - key: 01a2a341-cc03-76c6-bf25-27b0f13bd499
@@ -298,6 +300,8 @@ requirements:
         name: "An earlier run gives what the latest one does, without the check's command."
       - key: 01a2a35a-3a50-7625-bc32-41d4e6e7ffd2
         name: "A check declared at Build that has not run there shows as not yet run."
+      - key: 01a2a3c5-1128-74aa-bb31-160969cd3273
+        name: "A check that ran at Build and is declared there no more has no row and is not counted."
       - key: 01a2a35a-3a50-7625-bc32-41d538463c95
         name: "The checks are headed by the number of them that stand as passed out of the number of them."
       - key: 01a2a35a-3a50-7625-bc32-41d6860a7803
@@ -337,9 +341,9 @@ requirements:
       - key: 01a2a369-20ae-71c9-8ef8-d7db3c920fa9
         name: "An icon before each criterion gives whether it is proven, has a test and is not proven, or has no test, in words while the person points at it, and to a screen reader."
       - key: 01a2a369-20ae-71c9-8ef8-d7dc44d40a52
-        name: "A criterion that is not proven gives the reason beneath its name: no test is linked to it, it is unverified for the reason its link gives, or what each rule reported of its link says."
+        name: "A criterion that is not proven gives the reason beneath its name: no test is linked to it, it is unverified for the reason its link gives, or what each rule but `TR-008` reported of its link says."
       - key: 01a2a379-8b59-75cf-855c-ee4cb9950f57
-        name: "A criterion proven though `TR-008` is reported of its link gives what that rule says as a note beneath its name, after an icon."
+        name: "A criterion of whose link `TR-008` is reported, proven or not, gives what that rule says as a note beneath its name, after an icon."
       - key: 01a2a379-8b59-75cf-855c-ee4d8877774b
         name: "The number of the criteria proven with a note stands beneath the proof's bar, and beside the number of those proven that a Feature folds."
       - key: 01a2a379-8b59-75cf-855c-ee4e8df438ee
