@@ -19,6 +19,7 @@ mod settle;
 mod tests;
 mod whole;
 
+use std::collections::BTreeSet;
 use std::time::Duration;
 
 use loft_ports::clock::{Clock, SystemClock};
@@ -49,17 +50,29 @@ const WAIT: Duration = Duration::from_secs(10);
 /// before whoever started it stops it, 6 minutes after it began.
 const MOST_WAIT: u64 = 60;
 
-/// Whether a flush has work it may do at `now`, in seconds since the Unix epoch: for one of
-/// `addresses`, no time before which no run makes a request has not come, and the outbox holds an
-/// entry that `~/.yard/flush.json` does not mark `later`. It reads the outbox only until it finds
-/// one, and passes over those marked by their names alone.
-pub(in crate::yard) fn due(home: &Home, addresses: &[Address], now: u64) -> bool {
+/// Whether a flush has work it may do at `now`, in seconds since the Unix epoch: the outbox holds
+/// an entry for one of the addresses that `given` gives, one that no recorded time keeps a run
+/// away from yet, and `~/.yard/flush.json` does not mark its version `later`. It asks `given`, and
+/// so reads the kept sign-ins, only where the outbox holds a file that may be an entry; it reads
+/// the entries only until it finds one, and passes over those marked by their names alone. It runs
+/// no git.
+pub(in crate::yard) fn due(home: &Home, given: impl FnOnce() -> Vec<Address>, now: u64) -> bool {
+    let dir = home.outbox_dir();
+    if outbox::is_empty(&dir).unwrap_or(true) {
+        return false;
+    }
+    let addresses = given();
     let mut records = record::read_all(home);
-    addresses.iter().any(|address| {
-        let last = records.remove(&address.endpoint).unwrap_or_default();
-        let outbox = home.outbox(&address.endpoint);
-        last.paused(now).is_none() && outbox.holds_one_after(&last.later_keys()).unwrap_or(false)
-    })
+    let mut endpoints = BTreeSet::new();
+    let mut marked = BTreeSet::new();
+    for Address { endpoint, .. } in addresses {
+        let last = records.remove(&endpoint).unwrap_or_default();
+        if last.paused(now).is_none() {
+            endpoints.insert(endpoint);
+            marked.extend(last.later_keys());
+        }
+    }
+    !endpoints.is_empty() && outbox::holds_one(&dir, &endpoints, &marked).unwrap_or(false)
 }
 
 /// How long a flush waits for an answer: `seconds` where [`TIMEOUT`] gives them, else 10 seconds.

@@ -11,6 +11,6 @@ mod server_contract;
 mod server_e2e;
 mod server_scenarios;
 mod sessions;
-mod sign_in;
+pub mod sign_in;
 mod sizes;
 mod status;

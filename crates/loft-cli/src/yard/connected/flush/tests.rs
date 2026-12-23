@@ -1,3 +1,4 @@
+mod due;
 mod several;
 mod time;
 
@@ -9,7 +10,6 @@ use loft_ports::PortError;
 use loft_ports::clock::Clock;
 use serde_json::json;
 use software_plant::YardServer;
-use yardlog_store::home::Home;
 use yardlog_store::outbox::Outbox;
 
 use super::addresses::{Address, Credential};
@@ -292,141 +292,6 @@ fn a_record_keeps_the_later_key_of_an_entry_taken_in_a_batch_yard_server_did_not
     };
     let next = super::record::next(&previous, &run, &keys(&["k"]));
     assert_eq!(next.later, codes(&[("k", "unknown_report_version")]));
-}
-
-/// The home of Yard in a fresh directory.
-fn home() -> (Home, Fresh) {
-    let fresh = Fresh::new("loft-due");
-    (Home::at(&fresh.0), fresh)
-}
-
-/// Whether a flush for `endpoints` is due at `now`.
-fn is_due(home: &Home, endpoints: &[&str], now: u64) -> bool {
-    let addresses: Vec<Address> = endpoints.iter().map(|one| address(one)).collect();
-    super::due(home, &addresses, now)
-}
-
-/// Puts an entry of `format` for `endpoint` into the outbox of `home`, named by `key`.
-fn put(home: &Home, endpoint: &str, key: &str, format: &str) {
-    let dir = &home.outbox_dir();
-    fs::create_dir_all(dir).unwrap();
-    let record = format!(r#"{{"record":"version","version":{{"key":"{key}"}}}}"#);
-    let mut entry: serde_json::Value =
-        serde_json::from_str(&yardlog::codec::connected::entry::write(endpoint, &record)).unwrap();
-    entry["format"] = json!(format);
-    fs::write(dir.join(format!("{key}.json")), entry.to_string()).unwrap();
-}
-
-/// Writes `record` as the last run for `endpoint` in `home`.
-fn recorded(home: &Home, endpoint: &str, record: &serde_json::Value) {
-    fs::create_dir_all(home.dir()).unwrap();
-    fs::write(
-        home.dir().join("flush.json"),
-        json!({ endpoint: record }).to_string(),
-    )
-    .unwrap();
-}
-
-const ADDRESS: &str = "http://127.0.0.1:1";
-
-#[test]
-fn a_flush_is_due_once_an_entry_for_the_address_waits() {
-    let (home, _fresh) = home();
-    assert!(!is_due(&home, &[ADDRESS], 0));
-    put(
-        &home,
-        ADDRESS,
-        "00000000-0000-7000-8000-000000000001",
-        "yardlog-outbox/1",
-    );
-    assert!(is_due(&home, &[ADDRESS], 0));
-}
-
-#[test]
-fn no_flush_is_due_with_no_address_to_send_to() {
-    let (home, _fresh) = home();
-    put(
-        &home,
-        ADDRESS,
-        "00000000-0000-7000-8000-000000000001",
-        "yardlog-outbox/1",
-    );
-    assert!(!is_due(&home, &[], 0));
-}
-
-#[test]
-fn a_flush_is_due_for_any_of_its_addresses_that_is_not_paused() {
-    let other = "http://127.0.0.1:2";
-    let (home, _fresh) = home();
-    for (endpoint, key) in [(ADDRESS, 1), (other, 2)] {
-        let key = format!("00000000-0000-7000-8000-{key:012}");
-        put(&home, endpoint, &key, "yardlog-outbox/1");
-    }
-    recorded(
-        &home,
-        ADDRESS,
-        &json!({"ended": "2026-01-01T00:00:00Z", "outcome": "paused", "notBefore": "2026-01-01T00:02:00Z"}),
-    );
-    let at = 1_767_225_600;
-    assert!(!is_due(&home, &[ADDRESS], at));
-    assert!(is_due(&home, &[ADDRESS, other], at));
-}
-
-#[test]
-fn no_flush_is_due_for_entries_of_another_address_or_of_a_newer_format() {
-    let (home, _fresh) = home();
-    put(
-        &home,
-        "http://127.0.0.1:2",
-        "00000000-0000-7000-8000-000000000001",
-        "yardlog-outbox/1",
-    );
-    put(
-        &home,
-        ADDRESS,
-        "00000000-0000-7000-8000-000000000002",
-        "yardlog-outbox/9",
-    );
-    assert!(!is_due(&home, &[ADDRESS], 0));
-}
-
-#[test]
-fn no_flush_is_due_for_entries_yard_server_will_take_later_alone() {
-    let (home, _fresh) = home();
-    let key = "00000000-0000-7000-8000-000000000001";
-    put(&home, ADDRESS, key, "yardlog-outbox/1");
-    recorded(
-        &home,
-        ADDRESS,
-        &json!({"ended": "2026-01-01T00:00:00Z", "outcome": "sent", "later": {key: "unknown_report_version"}}),
-    );
-    assert!(!is_due(&home, &[ADDRESS], 0));
-    put(
-        &home,
-        ADDRESS,
-        "00000000-0000-7000-8000-000000000002",
-        "yardlog-outbox/1",
-    );
-    assert!(is_due(&home, &[ADDRESS], 0));
-}
-
-#[test]
-fn no_flush_is_due_before_the_time_yard_server_asked_to_come_back_after() {
-    let (home, _fresh) = home();
-    put(
-        &home,
-        ADDRESS,
-        "00000000-0000-7000-8000-000000000001",
-        "yardlog-outbox/1",
-    );
-    recorded(
-        &home,
-        ADDRESS,
-        &json!({"ended": "2026-01-01T00:00:00Z", "outcome": "paused", "notBefore": "2026-01-01T00:02:00Z"}),
-    );
-    let at = 1_767_225_600;
-    assert!(!is_due(&home, &[ADDRESS], at + 119));
-    assert!(is_due(&home, &[ADDRESS], at + 120));
 }
 
 #[test]

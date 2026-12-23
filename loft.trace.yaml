@@ -57364,14 +57364,20 @@ links:
         name: "a beat runs loft yard flush where the last one counted entries remaining"
         body: 5bb60e7bc3e1db3a63824ce6e00005bf9558cfd9fd31ad5260a4323af6dc9f86
       - file: "plugins/claude/loft/tests/yard-flush.test.ts"
-        name: "neither a beat nor a write runs loft yard flush before the notBefore the last flush gave, and the first beat after it runs one"
-        body: 5232db23a3ce91251661e204163398f8bb653857839fe010a74b8ff9344a743d
+        name: "no beat runs loft yard flush before the notBefore the last flush gave, and the first beat after it runs one"
+        body: 347bb1577f3bb309a07458939dbbf197aec5041080b5d9359625c9f6affcbd60
   - node: 01a21dc4-1383-72e5-acab-a991c9068973
-    reviewed: 05255134ad0e79366386edc76ff36a738e96c7add7c7d7fc6e39828fc37e4dc2
+    reviewed: 305d3eccc52890824fb2f390a4b7c9dcfe90d43e63d050f176c12c6a6be9e41c
     tests:
       - file: "plugins/claude/loft/tests/yard-flush.test.ts"
-        name: "neither a beat nor a write runs loft yard flush before the notBefore the last flush gave, and the first beat after it runs one"
-        body: 5232db23a3ce91251661e204163398f8bb653857839fe010a74b8ff9344a743d
+        name: "no beat runs loft yard flush before the notBefore the last flush gave, and the first beat after it runs one"
+        body: 347bb1577f3bb309a07458939dbbf197aec5041080b5d9359625c9f6affcbd60
+  - node: 01a2a2b9-e3c0-7386-a038-aca6bcf6c39b
+    reviewed: bce248c8559769a21c485528abaa0072656d85cbceab2436fc3591225f389e1d
+    tests:
+      - file: "plugins/claude/loft/tests/yard-flush.test.ts"
+        name: "a write runs loft yard flush whatever outcome and notBefore the last flush gave"
+        body: cee8abf9284ad4963af7fedf31ae512a28fa7eac2d4265c7dc985a3d26044a05
   - node: 01a213ce-418e-700f-b0fe-78c8c00b45f7
     reviewed: 01d45be6fecf230c8561186088734df3beae7c9184cf9bb265558bbe28fd025c
     tests:
@@ -57382,23 +57388,29 @@ links:
         name: "a beat runs no flush where the last one ended empty"
         body: 9b08e87bd7c9c25eb747ce14c7bf56ca8f7a7f50d0435a0014c1899ed1c402ad
   - node: 01a21406-1007-7756-963c-2309d5987ae6
-    reviewed: 889775a97c1b2857e4e4f4bc97c4d0567a2daf1cc2ee234ae7e79c8e99a380e0
+    reviewed: c1bf902de860c3fd08bc4272100b42fb386821a9f843bdfdcc9317a5cf5305a1
     tests:
       - file: "plugins/claude/loft/tests/yard-flush.test.ts"
-        name: "once a flush has ended off, the mod runs no flush for the rest of the session"
-        body: 01eb08e21c710c09811c073e53898ab93f3a93c1f4e99bcfbd177542c88fab35
+        name: "no beat runs a flush once one has ended off, until the flush of a write ends otherwise"
+        body: d79832e35c8c1eff83a0276791ae8f482ba325275e3c5c3ea82982d04ae9fc76
   - node: 01a213ce-418e-700f-b0fe-78c944debb80
     reviewed: 5213bcde2ffa171b92df36f8013c07698a79912f1660d623f3a14f49e8b05d3b
     tests:
       - file: "plugins/claude/loft/tests/yard-flush.test.ts"
         name: "the mod starts no flush while one it started runs, and one write made meanwhile is followed by one more flush"
         body: 2cee0a9df4c6091f330329d311015dea63b35e00d6886a70838b3b7c62a6e114
+      - file: "plugins/claude/loft/tests/yard-flush.test.ts"
+        name: "a beat that finds a flush still running is followed by no more of them"
+        body: ce0e2eddfbd3146e755c82a800259e164a358efceb335c476bdf7d2673507619
   - node: 01a21406-1007-7756-963c-230adb7104a0
     reviewed: 20d1dae5849f64ec4149b06ae7af7ca643e23c08c7a4cdbd6122bc14c0850421
     tests:
       - file: "plugins/claude/loft/tests/yard-flush.test.ts"
         name: "the mod starts no flush while one it started runs, and one write made meanwhile is followed by one more flush"
         body: 2cee0a9df4c6091f330329d311015dea63b35e00d6886a70838b3b7c62a6e114
+      - file: "plugins/claude/loft/tests/yard-flush.test.ts"
+        name: "a write made while a flush runs is followed by one more even where that flush ends off or gives a notBefore"
+        body: 8ef881e978648cc4c7351d2b7b02f8c6828762a56923ca50a8dec1542a78dc9f
   - node: 01a213ce-418e-700f-b0fe-78caebc522b9
     reviewed: cf06b852c5e8cbc895b63f48cbe77e0db833010cb6733f05f8e4869b97b17811
     tests:
@@ -57412,7 +57424,7 @@ links:
         name: "the mod runs loft yard flush only where the loft it runs speaks protocol 7 or a later one"
         body: d94bc0c18097851e0919f03aa7f211fa6c0e35e5eb089cc4d9718d627db7adea
   - node: 01a213ce-418e-700f-b0fe-78cc9c749faa
-    reviewed: 339fdef988762213f919f0f1aecdcd2c117a68ef2cae2f77ddd084f06cf51cb2
+    reviewed: d685ed16d40f21fc4d20822e3066fe81a559647f5ca76a3539d361bc3f81bf2b
     tests:
       - file: "crates/loft-cli/tests/yard/connected/codex_flush.rs"
         name: "an_entry_written_after_the_worker_started_is_flushed_at_its_next_beat"
@@ -57420,45 +57432,78 @@ links:
       - file: "crates/loft-cli/tests/yard/connected/codex_flush.rs"
         name: "the_worker_flushes_at_its_first_beat_with_the_address_and_the_token_codex_gives_it"
         body: 06da9a749f5f6c6285bd492854fd4118dd88d0953daea97bdf0c613ef1b4d55c
-  - node: 01a213ce-418e-700f-b0fe-78cd7bde2ffb
-    reviewed: e9008dae4e9a16b37831d9ce304d0468943637554d46b52f43d9d61e29011a78
+      - file: "crates/loft-cli/tests/yard/connected/codex_flush.rs"
+        name: "a_worker_started_before_the_person_signed_in_flushes_with_the_sign_in_s_token_once_it_is_kept"
+        body: 1fa7f2fa62999eaf65b051b0df11ee946c742ef8bde6edb6e0178a38ebf3534c
+  - node: 01a2a2b9-e3c0-7386-a038-aca75ae7568a
+    reviewed: dcbcb836a55e8a4bbcecd8455657b5a3aa14b0576b085af1d702f194ed0d234d
     tests:
-      - file: "crates/loft-cli/src/yard/connected/flush/tests.rs"
+      - file: "crates/loft-cli/tests/yard/connected/codex_flush.rs"
+        name: "the_worker_flushes_at_its_first_beat_with_the_address_and_the_token_codex_gives_it"
+        body: 06da9a749f5f6c6285bd492854fd4118dd88d0953daea97bdf0c613ef1b4d55c
+      - file: "crates/loft-cli/tests/yard/connected/codex_flush.rs"
+        name: "a_worker_started_before_the_person_signed_in_flushes_with_the_sign_in_s_token_once_it_is_kept"
+        body: 1fa7f2fa62999eaf65b051b0df11ee946c742ef8bde6edb6e0178a38ebf3534c
+      - file: "crates/loft-cli/src/yard/connected/flush/tests/due.rs"
+        name: "a_flush_is_due_for_any_of_its_addresses_that_is_not_paused"
+        body: b0d8fbc5885fcd1342020734cf66d33a1746e46cf99179d408b58df0e807fc6d
+  - node: 01a213ce-418e-700f-b0fe-78cd7bde2ffb
+    reviewed: 7d322a02200818ca9e9cef80c489df24831e24e852b59058db38bcdd683f742b
+    tests:
+      - file: "crates/loft-cli/src/yard/connected/flush/tests/due.rs"
         name: "a_flush_is_due_once_an_entry_for_the_address_waits"
-        body: 245b0af246720881ecd5ded3979935fb8c61c7db9849128c48029aff5681df50
+        body: 60925c7da4e6587e82f54f74703ba37a46200426a64798dd361040919a7a5ed5
       - file: "crates/loft-cli/src/yard/hosts/codex/watch/tests.rs"
         name: "the_worker_starts_a_flush_only_on_a_beat_where_one_is_due"
         body: efdeb20ac6913c5009190c88a7c1c3ccdaf496feb9d6dfdd61aeffe5a53a4dbc
+      - file: "crates/yardlog-store/tests/outbox/batches.rs"
+        name: "an_outbox_holds_one_entry_to_send_where_one_for_an_address_waits_past_those_passed_over"
+        body: 9819d0efa2efa2359971c792bf8fd24c04ecdf88c3fa4a0336f7b51fae2ceb21
   - node: 01a21406-1007-7756-963c-230cbc0e6521
     reviewed: 4b4fc423d3e0570a105efa82c00bc539b5b952c219333def7fd56ea8d5de8953
     tests:
-      - file: "crates/loft-cli/src/yard/connected/flush/tests.rs"
+      - file: "crates/loft-cli/src/yard/connected/flush/tests/due.rs"
         name: "no_flush_is_due_for_entries_of_another_address_or_of_a_newer_format"
         body: 617f77c6e31e6b9a23c81814e7604291ce8ee733bb5d507822b3c84e129d702b
   - node: 01a216fa-feab-729d-9d66-ce58f509b86b
-    reviewed: 3efba99797fac8cb9d11253e25b1ba1120ea97aa505d19964c465686609df744
+    reviewed: a6856db57bb0b89ffd01a1233be57680e38c3babb2b6d9a091b28064f168563a
     tests:
-      - file: "crates/loft-cli/src/yard/connected/flush/tests.rs"
+      - file: "crates/loft-cli/src/yard/connected/flush/tests/due.rs"
         name: "no_flush_is_due_for_entries_yard_server_will_take_later_alone"
-        body: 7d3d1c98cc756d3def401c334a48d0a1463c44c7d491ffcb8b3ebab09fb31d02
+        body: cdae9334a765324fda8eedf6a296f9e26d1fb5b80efa15bc1560fea62fab9a5e
   - node: 01a21406-1007-7756-963c-230dcfa9347f
-    reviewed: f06eed97e9b23881f54bc8b5e7cb6ae45d0c8a71256030480ba54d8ab0c781a1
+    reviewed: a311cbcccda621943ae7a5e114eb4b15aede6af0c72f4a2c82eecd08e5bf7521
     tests:
-      - file: "crates/loft-cli/src/yard/connected/flush/tests.rs"
+      - file: "crates/loft-cli/src/yard/connected/flush/tests/due.rs"
         name: "no_flush_is_due_before_the_time_yard_server_asked_to_come_back_after"
-        body: 9f5c8ef7d50f36d3bfefc23aa6b0595c470cd17e784640190ab3793571608534
+        body: ab2e65b96b331a3fbe3b2108e2526b3575999ee3e19b1c47870cfd1cf9a709ec
   - node: 01a21dc4-1383-72e5-acab-a992c156269d
     reviewed: 52389d7823fa7f38e1d0ec66c03dbd4952dc0c741be501165e160d1366f6cd43
-    unverified: "A cost, read from the code: the worker's beat asks the outbox whether it holds one entry to send, and holds_one_after returns at the first entry for its address that it reads."
+    unverified: "A cost, read from the code: the worker's beat asks the outbox whether it holds one entry to send, and outbox::holds_one returns at the first entry for one of its addresses that it reads; with no address left, none given or each one paused, due ends before it reads any."
   - node: 01a21dc4-1383-72e5-acab-a9930f582e8f
     reviewed: 8f418e480d433f5cf3918e5b10ca62a8ef8a5bfa3bf851d67f8ef505a16b574e
-    unverified: "A cost, read from the code: holds_one_after passes over a key the record holds as later before it opens the file, by the file's name alone."
+    unverified: "A cost, read from the code: outbox::holds_one passes over a key the record holds as later before it opens the file, by the file's name alone."
   - node: 01a21406-1007-7756-963c-230e4274c2ec
-    reviewed: 9fa27112d67ffbb641d0306b7fc51271e3636fa44dc928d43f017d585cb03b9e
+    reviewed: 23bb3b352c4674d82dbf6f262c6101f1a9660df286616290cd290565a72d000b
     tests:
-      - file: "crates/loft-cli/src/yard/connected/flush/tests.rs"
+      - file: "crates/loft-cli/src/yard/connected/flush/tests/due.rs"
         name: "no_flush_is_due_with_no_address_to_send_to"
-        body: 939a92ee979e9647190f350a54ab21b12db67e916951289414f888a5914d2a6d
+        body: 9c3faae88ae445b9b3393d830c1ca1f2ac27f85fc30c7fc95e921289f7cf7d36
+      - file: "crates/loft-cli/tests/yard/connected/codex_flush.rs"
+        name: "a_worker_started_before_the_person_signed_in_flushes_with_the_sign_in_s_token_once_it_is_kept"
+        body: 1fa7f2fa62999eaf65b051b0df11ee946c742ef8bde6edb6e0178a38ebf3534c
+  - node: 01a2a2b9-e3c0-7386-a038-aca8450525fb
+    reviewed: a0ee4f6df46a03ceaa899b265c788d4ce7087a54138ebd6c59bef58a14d6c6bd
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/codex_flush.rs"
+        name: "a_worker_flushes_at_a_beat_with_no_git_left_to_run"
+        body: bfb000ffaf50ecaf14e7aae9ba5cad370fc4a19918f4cda4548049511cf9b8fb
+  - node: 01a2a2b9-e3c0-7386-a038-aca9399a82bc
+    reviewed: cda3d360708b26d803f9ba695e33eae418b6c6f62330d8612994f8cbfe248bb3
+    tests:
+      - file: "crates/loft-cli/src/yard/connected/flush/tests/due.rs"
+        name: "the_addresses_are_asked_for_only_where_the_outbox_holds_an_entry"
+        body: 91751fab62533eb9f926e19a793c4aacdbd7701fbf3801a196169065cb3415ff
   - node: 01a213ce-418e-700f-b0fe-78ceec407043
     reviewed: 0d0874e15d53d0ff166fdae124e3cdd14fb22898b43790c25ab4928a48d8b217
     tests:

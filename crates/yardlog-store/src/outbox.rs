@@ -171,23 +171,6 @@ impl Outbox {
         taken
     }
 
-    /// Whether the outbox holds an entry for its address that this `loft` reads, other than those
-    /// whose keys `passed` holds: it reads the files in the order of their names, passes over
-    /// those `passed` holds by their names alone, and stops at the first such entry. It moves and
-    /// writes nothing, so it needs no lock.
-    ///
-    /// # Errors
-    ///
-    /// The outbox cannot be listed.
-    pub fn holds_one_after(&self, passed: &BTreeSet<String>) -> Result<bool, YardStoreError> {
-        for (name, _) in listed(&self.dir)? {
-            if !passed.contains(key_of(&name)) && self.entry(&name).is_some() {
-                return Ok(true);
-            }
-        }
-        Ok(false)
-    }
-
     /// The entry `places` before the newest for this outbox's address, counted on from the newest
     /// again once the oldest is reached, other than those whose keys `passed` holds: none where no
     /// other waits. It reads the files from the newest back, only until it has found the entry,
@@ -323,6 +306,40 @@ fn read<'a>(name: &str, bytes: &'a [u8]) -> Read<'a> {
         Read::Entry { key, .. } if key != key_of(name) => Read::Foreign,
         read => read,
     }
+}
+
+/// Whether the outbox in `dir` holds no file that may be an entry, by the files' names alone.
+///
+/// # Errors
+///
+/// The outbox cannot be listed.
+pub fn is_empty(dir: &Path) -> Result<bool, YardStoreError> {
+    Ok(listed(dir)?.is_empty())
+}
+
+/// Whether the outbox in `dir` holds an entry for one of `endpoints` that this `loft` reads, other
+/// than those whose keys `passed` holds: it reads the files in the order of their names, passes
+/// over those `passed` holds by their names alone, and stops at the first such entry. It moves and
+/// writes nothing, so it needs no lock.
+///
+/// # Errors
+///
+/// The outbox cannot be listed.
+pub fn holds_one(
+    dir: &Path,
+    endpoints: &BTreeSet<String>,
+    passed: &BTreeSet<String>,
+) -> Result<bool, YardStoreError> {
+    let waits = |name: &str| {
+        let text = read_if_present(&dir.join(name)).ok()??;
+        match read(name, &text) {
+            Read::Entry { endpoint, .. } => Some(endpoints.contains(&endpoint)),
+            Read::Newer | Read::Foreign => None,
+        }
+    };
+    Ok(listed(dir)?
+        .iter()
+        .any(|(name, _)| !passed.contains(key_of(name)) && waits(name).unwrap_or(false)))
 }
 
 /// What waits in the outbox in `dir`, for every address, with no file moved or written.

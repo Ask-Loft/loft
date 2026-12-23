@@ -102,15 +102,42 @@ test('a beat runs no flush where the last one ended empty', async ($, on) => {
   expect(await beatsAgain($, flushing(on), 'empty')).toBe(false)
 })
 
-test('once a flush has ended off, the mod runs no flush for the rest of the session', async ($, on) => {
+test('no beat runs a flush once one has ended off, until the flush of a write ends otherwise', async ($, on) => {
   const w = flushing(on)
   answering(w, 'off')
   await start($)
   await w.clock.settle()
-  await $.tool.call({ tool: 'mcp__loft__yard_write', ...note } as never)
   await w.clock.advance(15000)
   await w.clock.settle()
   expect(flushes(w)).toBe(1)
+  answering(w, 'failed')
+  await $.tool.call({ tool: 'mcp__loft__yard_write', ...note } as never)
+  await w.clock.settle()
+  expect(flushes(w)).toBe(2)
+  await w.clock.advance(5000)
+  await w.clock.settle()
+  expect(flushes(w)).toBe(3)
+})
+
+/** An hour after any time a test here comes to, as a flush gives a `notBefore`. */
+const LATER = timeOf(Date.UTC(2026, 9, 22, 10, 30, 0))
+
+test('a write runs loft yard flush whatever outcome and notBefore the last flush gave', async ($, on) => {
+  const w = flushing(on)
+  await start($)
+  await w.clock.settle()
+  for (const outcome of ['off', 'failed', 'busy', 'paused', 'sent', 'empty']) {
+    for (const notBefore of [null, LATER]) {
+      answering(w, outcome, 0, notBefore)
+      const before = flushes(w)
+      // The first write's flush ends so, and the second is made after it.
+      for (const count of [1, 2]) {
+        await $.tool.call({ tool: 'mcp__loft__yard_write', ...note } as never)
+        await w.clock.settle()
+        expect(flushes(w)).toBe(before + count)
+      }
+    }
+  }
 })
 
 test('the mod starts no flush while one it started runs, and one write made meanwhile is followed by one more flush', async ($, on) => {
@@ -126,6 +153,42 @@ test('the mod starts no flush while one it started runs, and one write made mean
   await w.clock.advance(5000)
   await w.clock.settle()
   expect(flushes(w)).toBe(1)
+  w.state.flushing = Promise.resolve()
+  held.resolve()
+  await w.clock.settle()
+  expect(flushes(w)).toBe(2)
+})
+
+test('a write made while a flush runs is followed by one more even where that flush ends off or gives a notBefore', async ($, on) => {
+  const w = flushing(on)
+  await start($)
+  await w.clock.settle()
+  for (const [outcome, notBefore] of [['off', null], ['paused', LATER]] as const) {
+    answering(w, outcome, 0, notBefore)
+    const held = deferred<void>()
+    w.state.flushing = held.promise
+    const before = flushes(w)
+    await $.tool.call({ tool: 'mcp__loft__yard_write', ...note } as never)
+    await $.tool.call({ tool: 'mcp__loft__yard_write', ...note } as never)
+    expect(flushes(w)).toBe(before + 1)
+    w.state.flushing = Promise.resolve()
+    held.resolve()
+    await w.clock.settle()
+    expect(flushes(w)).toBe(before + 2)
+  }
+})
+
+test('a beat that finds a flush still running is followed by no more of them', async ($, on) => {
+  const w = flushing(on)
+  answering(w, 'failed')
+  await start($)
+  await w.clock.settle()
+  answering(w, 'sent')
+  const held = deferred<void>()
+  w.state.flushing = held.promise
+  await $.tool.call({ tool: 'mcp__loft__yard_write', ...note } as never)
+  await w.clock.advance(5000)
+  await w.clock.settle()
   w.state.flushing = Promise.resolve()
   held.resolve()
   await w.clock.settle()
@@ -159,14 +222,12 @@ test('a flush the mod starts runs as every loft command does, adding only the qu
   expect(run.argv).not.toContain('--port')
 })
 
-test('neither a beat nor a write runs loft yard flush before the notBefore the last flush gave, and the first beat after it runs one', async ($, on) => {
+test('no beat runs loft yard flush before the notBefore the last flush gave, and the first beat after it runs one', async ($, on) => {
   const w = flushing(on)
   answering(w, 'failed', 0, timeOf(Date.UTC(2026, 9, 22, 9, 31, 0)))
   await start($)
   await w.clock.settle()
   expect(flushes(w)).toBe(1)
-  await $.tool.call({ tool: 'mcp__loft__yard_write', ...note } as never)
-  await w.clock.settle()
   await w.clock.advance(5000)
   await w.clock.settle()
   expect(flushes(w)).toBe(1)
