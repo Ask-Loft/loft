@@ -194,7 +194,7 @@ featureGroups:
   - key: 01a20dc8-c593-7357-875c-82048f023347
     slug: connected-mode
     name: "Connected mode"
-    body: "How Yard Client sends the versions agents write to Yard Server, once the person turns connected mode on: the outbox that keeps a copy of each version until Yard Server has taken it, the batch of versions each request carries, how the session of an agent host flushes it in the background, and how a person sees why a version has not gone."
+    body: "How Yard Client sends the versions agents write to Yard Server, once the person turns connected mode on: the outbox that keeps a copy of each version until Yard Server has taken it, the batch of versions each request carries, how the session of an agent host flushes it in the background with the person's sign-in, what keeps one version from holding up the others, how the history written before goes as well, and how a person sees why a version has not gone."
     features:
       - 01a20dc8-c592-7688-83f8-16e4062e1223
       - 01a20dc8-c593-7357-875c-81a0c59cbae3
@@ -206,6 +206,10 @@ featureGroups:
       - 01a27e7b-9a7d-7220-99b6-b5535a6eefa2
       - 01a27faa-6a6e-7389-ae81-dcb945d7f7a8
       - 01a28a33-bcf1-757d-aad9-e06e89c7d86a
+      - 01a2a2b6-fe3e-73b6-a15f-223e2fe5ed0c
+      - 01a2a2b7-9c6f-7413-b407-b43c2c1bc46e
+      - 01a2a2b9-2d1e-703f-8a67-597f3c49ff7c
+      - 01a2a2b9-e3c0-7386-a038-acaa6503dcc9
 constraints:
   - key: 01a16469-55a3-716f-a42c-3a407e6d0d19
     name: "Yard Client shall change the working tree only under `.yard/`."

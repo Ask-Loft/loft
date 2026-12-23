@@ -8,11 +8,9 @@ body: |
 
   Each version gets a key of its own when the write is saved, and keys grow with time, so the newest version of a file is the one with the greatest key. Yard Server keeps each version by its key, as it keeps a block's, and reads a session file as its newest version. The order rests on the machine's clock, as the order of the versions of blocks does.
 
-  A session file that a merge brings into Yard Log's folder is not saved by a write and waits, with the versions a merge brings in, for the history sync of a later wave. A totals file that `loft yard upgrade` rewrites, in a new format and with the counts it corrects, is changed by no write of Yard Log, so the rewrite puts its new version itself; on Yard Server it takes the place of the one before, as a later write's version does. Only the Yard Log of the branch the worktree is on sends so: another branch's Yard Log in the worktree came with a merge or a branch cut from it, its files may be older than its own worktree's, and they wait for the history sync.
+  A session file that a merge brings into Yard Log's folder is saved by no write, and `loft yard backfill` puts its version. A totals file that `loft yard upgrade` rewrites, in a new format and with the counts it corrects, is changed by no write of Yard Log, so the rewrite puts its new version itself; on Yard Server it takes the place of the one before, as a later write's version does. Only the Yard Log of the branch the worktree is on sends so: another branch's Yard Log in the worktree came with a merge or a branch cut from it, its files may be older than its own worktree's, and `loft yard backfill` puts them under keys that never place an older file after a newer one.
 
-  A batch of versions carries at most 1 MiB, and Yard Server refuses a larger one for good. A version of a session file that would not fit a batch of its own is left out of the outbox with a warning, rather than refused and moved aside at each write while the file only grows; Yard Server keeps the last version that fit.
-
-  What a session's agents consulted, its consultation file, is not sent, nor are the events of `~/.yard/events/`. The contents go as Yard Log keeps them, unredacted, as the versions of blocks do.
+  What a session's agents consulted, its consultation file, is not sent, nor are the events of `~/.yard/events/`.
 realizes:
   - 01a16469-559e-73c4-85f2-71b305365c69
   - 01a16469-559e-73c4-85f2-71b98f3a0df7
@@ -53,7 +51,7 @@ requirements:
       shall: "hold `record: session`, the key of its Yard Log as `yardLog`, the session's id as `session`, the file's kind as `kind`, and as `version` an object of the version's key as `key` and the file as `contents`."
     criteria:
       - key: 01a27e7b-9a7d-7220-99b6-b56090737e0a
-        name: "`contents` is the JSON form of the file as the write saved it into Yard Log's folder, field for field and in the same order."
+        name: "`contents` is the JSON form of the file as Yard Log's folder holds it, field for field and in the same order, but for the text that the cleaning changes."
       - key: 01a27e7b-9a7d-7220-99b6-b5612d8464aa
         name: "In `contents`, a mapping is an object and a sequence an array."
       - key: 01a27e80-bc1b-746a-9463-2a142a57d8f2
@@ -109,20 +107,3 @@ requirements:
         name: "The upgrade of the Yard Log of a branch other than the one the worktree is on to the current format puts no entry for a session file its write saves."
       - key: 01a27f0c-120e-74c3-a42e-55811d88e8e2
         name: "A rewrite whose Yard Log's root does not read is saved as it is without connected mode, puts no entry and names the file in a warning."
-  - key: 01a27ee2-e30a-76ff-9674-d26f01dc7e63
-    statement:
-      form: unwanted
-      if: "a new version of a session file would make a batch of versions larger than 1 MiB on its own"
-      system: "`yardlog-store`"
-      shall: "put no entry for it and give a warning that names the session file, which the writing command prints on standard error."
-    criteria:
-      - key: 01a27ee2-e30a-76ff-9674-d270a0ad0a8e
-        name: "A write that saves an activity file too large for a batch of its own puts no entry for that file."
-      - key: 01a27ee2-e30a-76ff-9674-d2717aaf372d
-        name: "The same write puts the entries of its other new versions."
-      - key: 01a27ee2-e30a-76ff-9674-d27253bee03e
-        name: "The warning names the outbox and the session file."
-      - key: 01a27ee2-e30a-76ff-9674-d273171646b2
-        name: "A version whose batch of one is exactly 1 MiB is put."
-      - key: 01a27ee2-e30a-76ff-9674-d2744d9c89c3
-        name: "The write is kept, and the command's outcome and exit status are those it gives without connected mode."

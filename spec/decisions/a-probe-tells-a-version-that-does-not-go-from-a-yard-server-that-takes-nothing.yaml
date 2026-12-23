@@ -1,0 +1,100 @@
+key: 01a2a2bd-67ec-7632-9549-8b6de10bd2d8
+slug: a-probe-tells-a-version-that-does-not-go-from-a-yard-server-that-takes-nothing
+title: "A probe tells a version that does not go from a Yard Server that takes nothing"
+context: "The sending takes the oldest versions first, and a batch that does not go stays in the outbox and is sent again. One version may be the cause: a filter on the way refuses its text, a proxy refuses its size, or a slow link does not carry it within the time limit. Yard Server may be the cause as well: it refuses the token, or it is down. Both look the same to the sending, a status without a code that says which, or no answer. With the version at fault among the oldest, no other version goes."
+state:
+  kind: accepted
+  selectedOption: 01a2a2bd-67ed-730e-9496-01b2f03a9558
+  outcome: "After a batch that does not go, the sending sends one other version alone. Where that version goes, the sending halves the batch until each version has gone or has failed alone, and puts one that failed alone off for an hour. Where it does not go, the run ends and nothing is put off. The Feature 'Get past a version that does not go' states it."
+drivers:
+  - key: 01a2a2bd-67ec-7632-9549-8b6ec17557cf
+    kind: local
+    label: "The others go"
+    statement: "One version that does not go keeps no other waiting."
+  - key: 01a2a2bd-67ed-730e-9496-01b0a26224d7
+    kind: local
+    label: "Nothing set aside by mistake"
+    statement: "A refused token or a Yard Server that is down moves no version aside and puts none off."
+  - key: 01a2a2bd-67ed-730e-9496-01b1a2c6e86b
+    kind: local
+    label: "Sparing with requests"
+    statement: "A run asks a Yard Server that takes nothing at most twice."
+options:
+  - key: 01a2a2bd-67ed-730e-9496-01b2f03a9558
+    title: "A probe"
+    description: "One other version goes alone, and the batch is halved where that version goes."
+  - key: 01a2a2bd-67ed-730e-9496-01b39607b602
+    title: "Halves at once"
+    description: "A batch that does not go is halved down to single versions, and each that does not go alone is put off."
+  - key: 01a2a2bd-67ed-730e-9496-01b486aa4b92
+    title: "A count of attempts"
+    description: "A version whose batch has not gone in a set number of runs is moved aside."
+  - key: 01a2a2bd-67ed-730e-9496-01b541792538
+    title: "By the status"
+    description: "`403` and `413` are taken for the fault of a version, and any other status and silence for that of Yard Server."
+assessments:
+  - option: 01a2a2bd-67ed-730e-9496-01b2f03a9558
+    driver: 01a2a2bd-67ec-7632-9549-8b6ec17557cf
+    rating: supports
+    rationale: "the halves leave out only the version at fault"
+  - option: 01a2a2bd-67ed-730e-9496-01b2f03a9558
+    driver: 01a2a2bd-67ed-730e-9496-01b0a26224d7
+    rating: supports
+    rationale: "a version is put off only in a run in which another has gone"
+  - option: 01a2a2bd-67ed-730e-9496-01b2f03a9558
+    driver: 01a2a2bd-67ed-730e-9496-01b1a2c6e86b
+    rating: supports
+    rationale: "a batch and its probe are two requests"
+  - option: 01a2a2bd-67ed-730e-9496-01b39607b602
+    driver: 01a2a2bd-67ec-7632-9549-8b6ec17557cf
+    rating: supports
+    rationale: "the halves leave out only the version at fault"
+  - option: 01a2a2bd-67ed-730e-9496-01b39607b602
+    driver: 01a2a2bd-67ed-730e-9496-01b0a26224d7
+    rating: conflicts
+    rationale: "while Yard Server is down, each version of the batch fails alone and is put off"
+  - option: 01a2a2bd-67ed-730e-9496-01b39607b602
+    driver: 01a2a2bd-67ed-730e-9496-01b1a2c6e86b
+    rating: conflicts
+    rationale: "a batch of 16 takes 31 requests before the run ends"
+  - option: 01a2a2bd-67ed-730e-9496-01b486aa4b92
+    driver: 01a2a2bd-67ec-7632-9549-8b6ec17557cf
+    rating: neutral
+    rationale: "the others go once the set number of runs has passed"
+  - option: 01a2a2bd-67ed-730e-9496-01b486aa4b92
+    driver: 01a2a2bd-67ed-730e-9496-01b0a26224d7
+    rating: conflicts
+    rationale: "a Yard Server that is down for longer has sound versions moved aside"
+  - option: 01a2a2bd-67ed-730e-9496-01b486aa4b92
+    driver: 01a2a2bd-67ed-730e-9496-01b1a2c6e86b
+    rating: supports
+    rationale: "a run makes one request"
+  - option: 01a2a2bd-67ed-730e-9496-01b541792538
+    driver: 01a2a2bd-67ec-7632-9549-8b6ec17557cf
+    rating: conflicts
+    rationale: "a version that a slow link does not carry still holds up the others"
+  - option: 01a2a2bd-67ed-730e-9496-01b541792538
+    driver: 01a2a2bd-67ed-730e-9496-01b0a26224d7
+    rating: conflicts
+    rationale: "`403` refuses a person without access as well as a version"
+  - option: 01a2a2bd-67ed-730e-9496-01b541792538
+    driver: 01a2a2bd-67ed-730e-9496-01b1a2c6e86b
+    rating: supports
+    rationale: "a run makes one request while Yard Server is down"
+consequences:
+  - key: 01a2a2bd-67ed-730e-9496-01b6b71a8223
+    kind: cost
+    statement: "A version that does not go is tried again each hour for as long as it waits, which takes up to 10 requests for a batch of 16."
+  - key: 01a2a2bd-67ed-730e-9496-01b71d5835ff
+    kind: cost
+    statement: "Of versions that do not go at the end of the queue, each takes a run that ends `failed`, and the pause after it, before a probe goes."
+  - key: 01a2a2bd-67ed-730e-9496-01b894430c76
+    kind: risk
+    statement: "Where Yard Server stops answering between a probe and the parts of a batch, up to 16 versions wait an hour longer than they need to."
+subjects:
+  - role: affected
+    node: 01a20dc8-c58a-758b-b099-8a0a2a0b43e3
+  - role: outcome
+    node: 01a2a2b6-fe3e-73b6-a15f-223e2fe5ed0c
+mentions:
+  - 01a20dc9-eaae-7491-b6c6-e7f355226276

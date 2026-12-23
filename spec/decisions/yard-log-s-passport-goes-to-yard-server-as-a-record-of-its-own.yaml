@@ -1,7 +1,7 @@
 key: 01a28a33-bce9-7290-a54c-a44c98208362
 slug: yard-log-s-passport-goes-to-yard-server-as-a-record-of-its-own
 title: "Yard Log's passport goes to Yard Server as a record of its own"
-context: "Yard Server takes the versions of blocks, the session files and the branch's `git.yaml`, and nothing of Yard Log's root, so it knows no Yard Log's title, base branch, opening or close, no wave's parent and no Yard Log merged into another; without the parent it cannot tell which waves a stage has, which the decision 'A wave's Yard Log names the parent's stage that opened it' leaves to it. The root is one file that every write rewrites: it holds the revision, an act for each write, the list of stages and the submissions, and it has no version keys. Each record that goes now goes with the write that changes what it holds, and what was written before connected mode was turned on waits for the history sync of a later wave. A later change, on a branch of its own, may reshape the root."
+context: "Yard Server takes the versions of blocks, the session files and the branch's `git.yaml`, and nothing of Yard Log's root, so it knows no Yard Log's title, base branch, opening or close, no wave's parent and no Yard Log merged into another; without the parent it cannot tell which waves a stage has, which the decision 'A wave's Yard Log names the parent's stage that opened it' leaves to it. The root is one file that every write rewrites: it holds the revision, an act for each write, the list of stages and the submissions, and it has no version keys. Each record that goes now goes with the write that changes what it holds, and what was written before connected mode was turned on goes with `loft yard backfill`. A later change, on a branch of its own, may reshape the root."
 state:
   kind: accepted
   selectedOption: 01a28a33-bce9-7290-a54c-a451bebd4054
@@ -44,7 +44,7 @@ assessments:
   - option: 01a28a33-bce9-7290-a54c-a451bebd4054
     driver: 01a28a33-bce9-7290-a54c-a44dde2981b7
     rating: neutral
-    rationale: "it knows each Yard Log opened or changed since connected mode was turned on; one opened before waits for the history sync"
+    rationale: "it knows each Yard Log opened or changed since connected mode was turned on; one opened before goes with `loft yard backfill`"
   - option: 01a28a33-bce9-7290-a54c-a451bebd4054
     driver: 01a28a33-bce9-7290-a54c-a44e60c35a2d
     rating: supports
@@ -133,7 +133,7 @@ consequences:
     statement: "A later change may reshape the passport; a field renamed or removed then goes as a record of another kind, and Yard Server keeps reading the versions it took before."
   - key: 01a28a33-bce9-7290-a54c-a457fee42971
     kind: risk
-    statement: "Yard Server learns the passport of a Yard Log opened before connected mode was turned on, and a change that a merge brings into the root, only with the history sync of a later wave, as it learns their blocks."
+    statement: "Yard Server learns the passport of a Yard Log opened before connected mode was turned on, and a change that a merge brings into the root, only with `loft yard backfill`, as it learns their blocks."
   - key: 01a28a4f-4840-7562-8f20-2bc4fde7d9fb
     kind: risk
     statement: "A Yard Log that the merge into its base branch closed keeps `closed: null` in the passport Yard Server holds."

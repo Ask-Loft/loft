@@ -21,8 +21,8 @@ drivers:
     statement: "Sending needs no process the session does not already run."
   - key: 01a213ce-4186-77e8-a1fb-b49d5ba43aa7
     kind: local
-    label: "The session's own address"
-    statement: "A version goes with the address and the token of the session that wrote it."
+    label: "To its own Yard Server"
+    statement: "A version goes to the Yard Server it was written for, with a token that the person gave for it."
 options:
   - key: 01a213ce-4186-77e8-a1fb-b49ef8e0e07c
     title: "Inside the command"

@@ -2,9 +2,13 @@ key: 01a20dc8-c593-7357-875c-81f0ef6e3543
 slug: turn-connected-mode-on
 name: "Turn connected mode on"
 body: |
-  Connected mode is off unless the person turns it on, and then Yard Client works as it always has, keeping Yard Log on the machine alone. Two variables of the environment turn it on: `LOFT_YARD_SERVER_ENDPOINT`, the base address of Yard Server, to which each request adds its own path, and of which a trailing `/` is no part, and `LOFT_YARD_SERVER_TOKEN`, the token Yard Server admits the person by. A request that the contract adds later adds its own path to the same address, with no new variable.
+  Connected mode is off unless the person turns it on, and until then Yard Client works as it always has, keeping Yard Log on the machine alone. A person who has signed in to the document's remote turns it on with a setting of git, `loft.yardServer`: `git config loft.yardServer true` for a repository, or with `--global` for every one. The address follows from the sign-in, which holds that of the Yard Server the remote lists among its companion resources. The sign-in alone sends nothing: the person made it for the document, and what agents write into Yard Log leaves the machine only once the person has said so.
 
-  In connected mode, Yard Log is still written on the machine first and committed with the work as before; the versions written are also copied into the outbox and sent to Yard Server from there, in the background. The answers of the person come in a later wave.
+  For continuous integration and for tests, two variables of the environment turn connected mode on in place of both: `LOFT_YARD_SERVER_ENDPOINT`, the base address of Yard Server, to which each request adds its own path, and of which a trailing `/` is no part, and `LOFT_YARD_SERVER_TOKEN`, the token Yard Server admits the person by. One of them alone keeps connected mode off whatever the setting, since half of the pair is a mistake to correct, not a wish. A request that the contract adds later adds its own path to the same address, with no new variable.
+
+  In connected mode, Yard Log is still written on the machine first and committed with the work as before; the versions written are also copied into the outbox and sent to Yard Server from there, in the background. Turning it off ends the copies, and what waits in the outbox still goes. What Yard Log held before goes once the person runs `loft yard backfill`. The answers of the person come in a later wave.
+
+  Where the setting is on and something else is missing, such as the sign-in, a write of Yard Log works as without connected mode and says nothing of it: `loft yard status` tells what is missing.
 realizes:
   - 01a13a90-3554-7631-bb13-097e6805bffe
   - 01a16469-559e-73c4-85f2-71a7729da1ec
@@ -26,39 +30,72 @@ requirements:
         name: "Each request for Yard Server carries the token `LOFT_YARD_SERVER_TOKEN` names as a bearer token in its `Authorization` header."
       - key: 01a21980-c4f6-7743-90bb-8eeb58974558
         name: "An address that differs from another only by a trailing `/` names the same Yard Server, so an entry written under either is sent under the other."
+      - key: 01a2a2b9-2d1f-70bf-a31f-3d270d117f99
+        name: "`loft.yardServer` and the kept sign-ins change neither the address nor the token."
+      - key: 01a2a2b9-2d1f-70bf-a31f-3d28e83b9bd9
+        name: "A flush sends the entries for the address `LOFT_YARD_SERVER_ENDPOINT` names and no others."
+  - key: 01a2a2b9-2d1f-70bf-a31f-3d29ed3bbc69
+    statement:
+      form: optional
+      where: "neither of `LOFT_YARD_SERVER_ENDPOINT` and `LOFT_YARD_SERVER_TOKEN` is set, git's configuration sets `loft.yardServer` to true, and the kept sign-in to the remote that the tree's manifest names covers a Yard Server"
+      system: "Yard Client"
+      shall: "copy each version an agent writes into the outbox for that Yard Server."
+    criteria:
+      - key: 01a2a2b9-2d1f-70bf-a31f-3d2a39fdd2cd
+        name: "The entry's `to.endpoint` is the address of the companion resource of the kind `yard` that the sign-in holds."
+      - key: 01a2a2b9-2d1f-70bf-a31f-3d2bc3862374
+        name: "`loft.yardServer` set to true in a repository's own configuration turns connected mode on in each worktree of the repository."
+      - key: 01a2a2b9-2d1f-70bf-a31f-3d2c3f87c181
+        name: "`loft.yardServer` set to true in the person's global configuration turns connected mode on in every repository whose remote has such a sign-in."
+      - key: 01a2a2b9-2d1f-70bf-a31f-3d2ddf7921e4
+        name: "The tree whose Yard Log is written decides, whichever directory the command runs in."
+      - key: 01a2a2b9-2d1f-70bf-a31f-3d2ec81c1e3e
+        name: "A write makes no request to find the address and refreshes no token."
+      - key: 01a2a2b9-2d1f-70bf-a31f-3d2fe6501850
+        name: "`LOFT_REMOTE_ENDPOINT` and `LOFT_REMOTE_TOKEN` change nothing of the address."
   - key: 01a20dc8-c593-7357-875c-81f5e3e9f4d1
     statement:
-      form: event_driven
-      when: "either of `LOFT_YARD_SERVER_ENDPOINT` and `LOFT_YARD_SERVER_TOKEN` is unset or empty"
+      form: state_driven
+      while: "neither the two variables nor `loft.yardServer` with a sign-in turns connected mode on"
       system: "Yard Client"
       shall: "keep Yard Log on the machine alone, as it does without connected mode."
     criteria:
       - key: 01a20dc8-c593-7357-875c-81f6099c291e
-        name: "With neither variable set, no write puts an entry in the outbox."
+        name: "With neither variable set and `loft.yardServer` unset or false, no write puts an entry in the outbox, whatever sign-ins are kept."
       - key: 01a20dc8-c593-7357-875c-81f708389d14
-        name: "With only one of the variables set to a non-empty value, no write puts an entry in the outbox."
+        name: "With only one of the variables set to a non-empty value, no write puts an entry in the outbox, whatever `loft.yardServer` holds."
       - key: 01a20dc8-c593-7357-875c-81f8e7dd5a80
-        name: "With either variable empty, no write puts an entry in the outbox."
+        name: "A variable set to an empty value counts as unset."
+      - key: 01a2a2b9-2d1f-70bf-a31f-3d306a846ce3
+        name: "With `loft.yardServer` true and no kept sign-in to the remote that the manifest names, no write puts an entry in the outbox."
+      - key: 01a2a2b9-2d1f-70bf-a31f-3d313faa5a9e
+        name: "With `loft.yardServer` true and a sign-in that covers no Yard Server, no write puts an entry in the outbox."
+      - key: 01a2a2b9-2d1f-70bf-a31f-3d32a0a58066
+        name: "With `loft.yardServer` true in a tree whose manifest is absent, does not read or names no remote, no write puts an entry in the outbox."
+      - key: 01a2a2c0-4255-707a-b2d8-3a2ba5cb089d
+        name: "With `loft.yardServer` true and kept sign-ins that do not read, no write puts an entry in the outbox."
+      - key: 01a2a2b9-2d1f-70bf-a31f-3d337d009547
+        name: "A value of `loft.yardServer` that git reads as no boolean turns nothing on."
       - key: 01a20dc8-c593-7357-875c-81f9a2210c2f
-        name: "No `loft yard` command makes a request to Yard Server."
+        name: "Without either variable and without a kept sign-in that covers a Yard Server, no `loft yard` command makes a request to Yard Server."
       - key: 01a20dc8-c593-7357-875c-81fae3de4b67
-        name: "Each `loft yard` command gives the same result as without connected mode."
+        name: "Each `loft yard` command that writes Yard Log gives the same result, whatever keeps connected mode off."
   - key: 01a20dc8-c593-7357-875c-81fba7223abd
     statement:
       form: ubiquitous
       system: "Yard Client"
-      shall: "send the token `LOFT_YARD_SERVER_TOKEN` names only to Yard Server, and write it to no file."
+      shall: "send a token for a Yard Server only to that Yard Server, and write it to no file of Yard."
     criteria:
       - key: 01a20dc8-c593-7357-875c-81fc7f4c29ff
         name: "No file of the outbox holds the token."
       - key: 01a20dc8-c593-7357-875c-81fdda5e8ef8
         name: "No file of Yard Log holds the token."
       - key: 01a20dc8-c593-7357-875c-81fe7288a2dd
-        name: "The token goes with no request but those for Yard Server."
+        name: "The token goes with no request but those for its own Yard Server."
   - key: 01a20dc8-c593-7357-875c-81ff56d61d80
     statement:
       form: unwanted
-      if: "`LOFT_YARD_SERVER_ENDPOINT` names neither an `https` address nor an `http` address on the loopback interface"
+      if: "the address of a Yard Server is neither an `https` address nor an `http` address on the loopback interface"
       system: "Yard Client"
       shall: "make no request to it and leave every entry of the outbox in place."
     criteria:

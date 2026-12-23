@@ -4,9 +4,9 @@ name: "Send the branch's position"
 body: |
   Beside the versions of blocks and the session files, Yard Server takes where the branch stood in git, the file `git.yaml` that "Keep the branch's position in git" describes. It goes as the file stands, a version of it, so that Yard Server reads the position as the folder and git hold it.
 
-  A version is taken when a write of Yard Log saves the file, which happens only when the position has changed, so a session that writes Yard Log many times between two commits sends one version for each commit it wrote after. A commit after the last write goes with the next write, or with the close of Yard Log. Where connected mode is turned on after the branch last moved, Yard Server learns its position from the first write after its next move.
+  A version is taken when a write of Yard Log saves the file, which happens only when the position has changed, so a session that writes Yard Log many times between two commits sends one version for each commit it wrote after. A commit after the last write goes with the next write, or with the close of Yard Log. Where connected mode is turned on after the branch last moved, Yard Server learns its position from the first write after its next move, or from `loft yard backfill`.
 
-  Each version gets a key of its own as the write begins, before the versions of its blocks, and keys grow with time, so the newest version of the file is the one with the greatest key, and Yard Server reads the position as of any version of a block by the newest version of `git.yaml` whose key is not greater. A `git.yaml` that a merge brings into another branch's Yard Log is saved by no write and waits for the history sync of a later wave.
+  Each version gets a key of its own as the write begins, before the versions of its blocks, and keys grow with time, so the newest version of the file is the one with the greatest key, and Yard Server reads the position as of any version of a block by the newest version of `git.yaml` whose key is not greater. A `git.yaml` that a merge brings into another branch's Yard Log is saved by no write, and `loft yard backfill` puts its version.
 realizes:
   - 01a16469-559e-73c4-85f2-71b305365c69
   - 01a16469-559e-73c4-85f2-71b98f3a0df7
@@ -41,7 +41,7 @@ requirements:
       - key: 01a27faa-6a6e-7389-ae81-dcc150852a12
         name: "A record is a JSON object of `record`, `yardLog` and `version`, and its `version` an object of `key` and `contents`."
       - key: 01a27faa-6a6e-7389-ae81-dcc2c78b246c
-        name: "`contents` is the JSON form of the file as the write saved it, field for field and in the same order."
+        name: "`contents` is the JSON form of the file as Yard Log's folder holds it, field for field and in the same order, but for the text that the cleaning changes."
       - key: 01a27faa-6a6e-7389-ae81-dcc3a8ae68f8
         name: "In `contents`, a value written `null` is the JSON `null`."
       - key: 01a28946-8d6c-7209-8e65-cea71fb456ff

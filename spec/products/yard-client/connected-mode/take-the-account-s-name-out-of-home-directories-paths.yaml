@@ -1,0 +1,78 @@
+key: 01a2a2b7-9c6f-7413-b407-b43c2c1bc46e
+slug: take-the-account-s-name-out-of-home-directories-paths
+name: "Take the account's name out of home directories' paths"
+body: |
+  Some of what an agent writes names a folder under the person's home directory: the path of a plan, a command's output, a link to the Yard page, which carries the path of the worktree. Such a path holds the name of the person's account on the machine. The cleaning replaces that name with `user` in each record before it enters the outbox, so that it does not leave the machine, and changes nothing else. Yard Log's own files stay as the agent wrote them.
+
+  The cleaning reads the text alone. It asks for no account and no `HOME`, so a version that several people hold gives one record on every machine, whichever of them sends it. Yard Server holds a version once by its key and takes other contents under that key for a conflict, so the forms below stay as a release has first carried them.
+
+  A home directory is told by the folder it lies in. A folder of the project may be called `home` or `Users` too, as in `test/pages/home/hero.ts`, so the folder counts only where a path starts with it. An absolute path of another kind that starts the same way, such as a site's own `/home/feed`, is changed as well, which costs a word of the copy on Yard Server and nothing on the machine.
+
+  The cleaning looks for nothing else: a token, a password or a person's name that an agent writes into Yard Log goes as it was written.
+realizes:
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+mentions:
+  - 01a20dc8-c58a-758b-b099-8a0a2a0b43e3
+requirements:
+  - key: 01a2a2b7-9c6f-7413-b407-b43dad5b69ae
+    statement:
+      form: ubiquitous
+      system: "Yard Client"
+      shall: "clean every text of a record before the record enters the outbox."
+    criteria:
+      - key: 01a2a2b7-9c6f-7413-b407-b43ecc65405a
+        name: "The text of a block's version, of a session file, of `git.yaml` and of Yard Log's passport is cleaned."
+      - key: 01a2a2b7-9c6f-7413-b407-b43f63797734
+        name: "Each string of a `loft` block's report is cleaned, at any depth."
+      - key: 01a2a2b7-9c6f-7413-b407-b44051b29869
+        name: "The names of members, the keys and the ids of a record stay as they are."
+      - key: 01a2a2b7-9c6f-7413-b407-b441a7fd5b1a
+        name: "Yard Log's files hold the text as it was before."
+  - key: 01a2a2b7-9c6f-7413-b407-b44293874d2e
+    statement:
+      form: ubiquitous
+      system: "The cleaning"
+      shall: "replace the account's name with `user` in each home directory's path that starts in the text."
+    criteria:
+      - key: 01a2a2b7-9c6f-7413-b407-b443ac5b5fd5
+        name: "`/Users/<name>`, `/home/<name>` and `/var/home/<name>` become `/Users/user`, `/home/user` and `/var/home/user`."
+      - key: 01a2a2b7-9c6f-7413-b407-b4446cac6ca5
+        name: "`C:\\Users\\<name>` becomes `C:\\Users\\user`, for the letter of any drive, for `Users` in any case, and with `\\`, `\\\\` or `/` between the folders."
+      - key: 01a2a2b7-9c6f-7413-b407-b445517ee58a
+        name: "`/c/Users/<name>` and `/mnt/c/Users/<name>` become `/c/Users/user` and `/mnt/c/Users/user`, for the letter of any drive."
+      - key: 01a2a2b7-9c6f-7413-b407-b4465cdd88ff
+        name: "After a separator, a folder's name made from a whole path, `-Users-<name>-<folders>`, `-home-<name>-<folders>` or `C--Users-<name>-<folders>`, becomes `-Users-user`, `-home-user` or `C--Users-user`."
+      - key: 01a2a2b7-9c6f-7413-b407-b4475d9fb2b7
+        name: "A path whose separators are written `%2F`, `%5C` and `%3A`, as in the address of the Yard page, is cleaned as the path it stands for."
+      - key: 01a2a2b7-9c6f-7413-b407-b448165bf581
+        name: "In an address of another scheme than `http` and `https`, such as `file:///Users/<name>` or `vscode://file/Users/<name>`, the path starts after the host."
+      - key: 01a2a2b7-9c6f-7413-b407-b449ac009ad6
+        name: "What follows the account's name in a path stays as it is, a folder's name made from a whole path excepted."
+      - key: 01a2a2b7-9c6f-7413-b407-b44a82003072
+        name: "An account's name is the letters, digits, `.`, `_`, `-`, `+`, `@` and `~` up to the next other character, without a full stop that closes it."
+      - key: 01a2a2b7-9c6f-7413-b407-b44b4d00ef75
+        name: "An account's name on a Windows drive may hold spaces where a separator follows it."
+  - key: 01a2a2b7-9c6f-7413-b407-b44caf3ea2bb
+    statement:
+      form: ubiquitous
+      system: "The cleaning"
+      shall: "leave every other text as it is."
+    criteria:
+      - key: 01a2a2b7-9c6f-7413-b407-b44d06efc205
+        name: "No path starts at a separator that follows a letter, a digit, `_`, `.`, `…`, `~`, `@`, `#`, `)`, `]`, `}` or another separator, so `test/pages/home/hero.ts`, `./home/hero.ts` and `@/home/hero.ts` stay as they are."
+      - key: 01a2a2c0-4255-707a-b2d8-3a2a1bd55259
+        name: "No path starts at a drive's letter that follows a letter or a digit."
+      - key: 01a2a2b7-9c6f-7413-b407-b44e9c45d777
+        name: "The path of an `http` or `https` address stays as it is, as in `https://example.com/home/feed`."
+      - key: 01a2a2b7-9c6f-7413-b407-b44fa0fff87f
+        name: "`/Users/` and `/home/` with no account's name after them stay as they are, as in `/Users/<name>` and `/home/$USER`."
+  - key: 01a2a2b7-9c6f-7413-b407-b45065133f98
+    statement:
+      form: ubiquitous
+      system: "The cleaning"
+      shall: "give the same result for the same text wherever and whenever it runs."
+    criteria:
+      - key: 01a2a2b7-9c6f-7413-b407-b4510da9983f
+        name: "A version put into the outbox under two accounts of different names gives one record."
+      - key: 01a2a2b7-9c6f-7413-b407-b452ad357107
+        name: "Cleaning a text that is already cleaned changes nothing."
