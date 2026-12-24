@@ -1,0 +1,230 @@
+use super::*;
+use std::sync::mpsc;
+
+fn tool(session: &str, second: u32, work: Option<&str>) -> Event {
+    let kind = if work.is_some() {
+        "tool.start"
+    } else {
+        "tool.end"
+    };
+    Event::read(
+        &json!({"kind":kind,"call":"same","session":session,"dir":std::env::temp_dir(),
+            "at":format!("2026-01-01T10:00:{second:02}Z"), "shellWork":work}),
+    )
+    .unwrap()
+}
+
+fn ended(tree: &mut Tree, work: &str) {
+    tree.hear(&tool("one", 2, Some(work)), "main", true);
+    tree.hear(&tool("one", 4, None), "main", true);
+}
+
+#[test]
+fn only_a_write_in_the_calls_inclusive_seconds_counts_when_git_answers() {
+    let mut tree = Tree::default();
+    ended(&mut tree, "write");
+    let call = &tree.queued[0];
+    let first = call.start.unix_seconds();
+    assert!(call.edited(Some(&[first])));
+    assert!(call.edited(Some(&[first + 2])));
+    assert!(!call.edited(Some(&[first - 1, first + 3])));
+    assert!(!call.edited(Some(&[])));
+    assert!(call.edited(None));
+    let mut script = Tree::default();
+    ended(&mut script, "compare");
+    assert!(!script.queued[0].edited(None));
+}
+
+#[test]
+fn overlapping_agents_leave_only_their_explicit_writes() {
+    let mut tree = Tree::default();
+    tree.hear(&tool("one", 1, Some("compare")), "main", true);
+    tree.hear(&tool("two", 2, Some("write")), "main", true);
+    tree.hear(&tool("one", 3, None), "main", true);
+    tree.hear(&tool("two", 4, None), "main", true);
+    let edits = tree.poll(Path::new("unused"), Duration::ZERO);
+    assert!(tree.running.is_none());
+    assert_eq!(edits.len(), 1);
+    assert_eq!(edits[0].agent.session, "two");
+    let mut git = Tree::default();
+    ended(&mut git, "explicit");
+    assert_eq!(git.poll(Path::new("unused"), Duration::ZERO).len(), 1);
+    assert!(git.running.is_none());
+}
+
+#[test]
+fn comparison_needs_both_ends_of_a_call_in_a_task() {
+    let mut tree = Tree::default();
+    tree.hear(&tool("one", 1, Some("write")), "main", false);
+    tree.hear(&tool("one", 2, None), "main", false);
+    tree.hear(&tool("one", 3, Some("write")), "main", true);
+    tree.hear(&tool("two", 4, None), "main", true);
+    assert!(tree.queued.is_empty());
+}
+
+#[test]
+fn a_running_status_holds_the_next_comparison_for_the_same_tree() {
+    let mut tree = Tree::default();
+    let (send, recv) = mpsc::channel();
+    tree.running = Some(Run {
+        calls: Vec::new(),
+        worker: thread::spawn(move || recv.recv().unwrap()),
+    });
+    ended(&mut tree, "compare");
+    assert!(tree.poll(Path::new("unused"), Duration::ZERO).is_empty());
+    assert_eq!(tree.queued.len(), 1);
+    send.send(Ok(vec![])).unwrap();
+    tree.running.take().unwrap().worker.join().unwrap().unwrap();
+}
+
+#[test]
+fn only_two_consecutive_timeouts_suspend_comparisons_for_ten_minutes() {
+    let mut tree = Tree::default();
+    let now = Duration::from_secs(30);
+    for overrun in [true, false, true] {
+        tree.answered(now, overrun);
+        assert_eq!(tree.resume, Duration::ZERO);
+    }
+    tree.answered(now, true);
+    assert_eq!(tree.resume, Duration::from_secs(630));
+    ended(&mut tree, "write");
+    assert_eq!(
+        tree.poll(Path::new("unused"), Duration::from_secs(629))
+            .len(),
+        1
+    );
+    assert!(tree.running.is_none());
+}
+
+#[test]
+fn an_abandoned_call_does_not_block_another_sessions_work_the_next_day() {
+    let mut tree = Tree::default();
+    let mut orphan = tool("lost", 1, Some("compare"));
+    orphan.at = "2025-12-31T10:00:01Z".parse().unwrap();
+    tree.hear(&orphan, "main", true);
+    ended(&mut tree, "compare");
+    assert_eq!(tree.queued.len(), 1);
+    assert!(tree.queued[0].compare);
+}
+
+#[test]
+fn separate_intervals_stay_separate_when_the_later_batch_arrives_first() {
+    let mut tree = Tree::default();
+    tree.hear(&tool("two", 20, Some("compare")), "main", true);
+    tree.hear(&tool("two", 21, None), "main", true);
+    ended(&mut tree, "compare");
+    assert_eq!(tree.queued.iter().filter(|call| call.compare).count(), 2);
+}
+
+#[test]
+fn an_edit_is_retried_after_a_transient_log_failure_without_repeating_git() {
+    let root = std::env::temp_dir().join(format!("loft-edit-{}", uuid::Uuid::new_v4()));
+    let home = Home::at(&root);
+    let sessions = Sessions::default();
+    let mut tree = Tree::default();
+    ended(&mut tree, "explicit");
+    sessions.shells().insert(root.clone(), tree);
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("events"), "busy").unwrap();
+    assert_eq!(
+        sessions.shell_edits(&home, Duration::ZERO),
+        Vec::<LogAt>::new()
+    );
+    std::fs::remove_file(root.join("events")).unwrap();
+    let areas = sessions.shell_edits(&home, Duration::from_secs(1));
+    std::fs::remove_dir_all(&root).unwrap();
+    assert_eq!(areas.len(), 1);
+}
+
+#[test]
+fn a_fallback_log_never_supplies_a_different_worktree_for_comparison() {
+    use yardlog::session::placed::Placed;
+    use yardlog_store::{Place, YardStore};
+    let tree = std::env::temp_dir().join("other");
+    let store = YardStore::new(Place {
+        tree: tree.clone(),
+        branch: Some("main".into()),
+        common_dir: tree.join(".git"),
+        git_yard: tree.join(".git/yard"),
+    })
+    .unwrap();
+    let arrival = Arrival {
+        store,
+        stage: None,
+        open: vec![],
+        placed: Placed::read(&json!({"cycle":"c","task":"t"})),
+    };
+    let sessions = Sessions::default();
+    let events = [tool("one", 1, Some("compare")), tool("one", 2, None)];
+    let destinations = [Some(arrival), None];
+    let at = locations(&events, &destinations);
+    let arrival = destinations[0].as_ref().unwrap();
+    for event in &events {
+        sessions.observe(event, arrival, false, &at);
+    }
+    assert!(
+        sessions
+            .shells()
+            .values()
+            .all(|tree| tree.queued.is_empty())
+    );
+}
+
+#[test]
+fn a_missing_end_still_blocks_overlapping_writers_when_the_turn_ends() {
+    let mut tree = Tree::default();
+    tree.hear(&tool("one", 1, Some("compare")), "main", true);
+    tree.hear(&tool("two", 2, Some("write")), "main", true);
+    tree.hear(&tool("one", 3, None), "main", true);
+    let mut end = tool("two", 4, None);
+    end.kind = "turn.end".into();
+    tree.hear(&end, "main", true);
+    assert!(
+        tree.queued
+            .iter()
+            .all(|call| !call.compare && !call.explicit)
+    );
+    assert!(tree.open.is_empty());
+}
+
+#[test]
+fn an_interval_older_than_retained_evidence_cannot_be_credited() {
+    let mut tree = Tree::default();
+    ended(&mut tree, "busy");
+    for _ in 0..64 {
+        tree.hear(&tool("two", 20, Some("busy")), "main", true);
+        tree.hear(&tool("two", 21, None), "main", true);
+    }
+    ended(&mut tree, "compare");
+    assert!(tree.queued.iter().all(|call| !call.compare));
+}
+
+#[test]
+fn changing_worktree_does_not_leave_the_old_call_open() {
+    let sessions = Sessions::default();
+    let other = std::env::temp_dir().join("elsewhere");
+    let store = yardlog_store::YardStore::new(yardlog_store::Place {
+        tree: other.clone(),
+        branch: Some("other".into()),
+        common_dir: other.join(".git"),
+        git_yard: other.join(".git/yard"),
+    })
+    .unwrap();
+    let arrival = Arrival {
+        store,
+        stage: None,
+        open: vec![],
+        placed: None,
+    };
+    let start = tool("one", 1, Some("compare"));
+    let mut end = tool("one", 2, None);
+    end.dir = other.display().to_string();
+    let events = [start, end];
+    let destinations = [Some(arrival), None];
+    let at = locations(&events, &destinations);
+    let arrival = destinations[0].as_ref().unwrap();
+    sessions.observe(&events[0], arrival, false, &at);
+    assert!(sessions.shells().values().any(|tree| tree.open.len() == 1));
+    sessions.observe(&events[1], arrival, false, &at);
+    assert!(sessions.shells().values().all(|tree| tree.open.is_empty()));
+}

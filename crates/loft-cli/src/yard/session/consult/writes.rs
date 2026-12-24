@@ -92,8 +92,28 @@ fn sed_files<'a>(mut args: &'a [&Word]) -> &'a [&'a Word] {
     &[]
 }
 
+/// A second operand of uniq names its output, after option arguments.
+fn uniq_output(args: &[&Word]) -> bool {
+    let mut rest = args.iter().map(|word| word.text.as_str());
+    let mut files = 0;
+    while let Some(arg) = rest.next() {
+        match arg {
+            "-f" | "-s" | "-w" => {
+                rest.next();
+            }
+            "--" => return rest.count() + files >= 2,
+            flag if flag.starts_with('-') && flag != "-" => {}
+            _ => files += 1,
+        }
+    }
+    files >= 2
+}
+
 /// A program that usually reads can instead write output or run another command.
 fn may_write(program: &str, args: &[&Word]) -> bool {
+    if program == "uniq" {
+        return uniq_output(args);
+    }
     args.iter().any(|arg| {
         let option = arg.text.as_str();
         match program {
@@ -109,7 +129,18 @@ fn may_write(program: &str, args: &[&Word]) -> bool {
                     | "-fprintf"
                     | "-fls"
             ),
-            "sort" => option.starts_with("-o") || option.starts_with("--output"),
+            "sort" => {
+                option.starts_with("--output")
+                    || option
+                        .strip_prefix('-')
+                        .is_some_and(|flags| !flags.starts_with('-') && flags.contains('o'))
+            }
+            "awk" if option.contains('>') => true,
+            "sed"
+                if option.starts_with("w ") || option.contains("/w ") || option.contains(";w ") =>
+            {
+                true
+            }
             "sed" | "yq" | "awk" => {
                 option == "--in-place"
                     || option.starts_with("--in-place=")
@@ -124,18 +155,19 @@ fn may_write(program: &str, args: &[&Word]) -> bool {
 
 /// Skip the common wrappers whose following program does the work.
 fn unwrapped<'a>(mut name: &'a str, mut args: &'a [&'a Word]) -> (&'a str, &'a [&'a Word]) {
-    while matches!(name, "timeout" | "time" | "env" | "nice" | "command") {
-        let skip = args
-            .iter()
-            .take_while(|word| {
-                word.text.starts_with('-') || (name == "env" && word.text.contains('='))
-            })
-            .count();
-        let skip = skip
-            + usize::from(
-                name == "timeout"
-                    || (name == "nice" && args.first().is_some_and(|w| w.text == "-n")),
-            );
+    while let Some(first) = args.first() {
+        let arg = first.text.as_str();
+        let skip = match name {
+            "env" if !arg.starts_with('-') => args
+                .iter()
+                .take_while(|word| super::words::assignment(&word.text).is_some())
+                .count(),
+            "timeout" if arg.starts_with(|c: char| c.is_ascii_digit()) => 1,
+            "nice" if arg == "-n" => 2,
+            "time" if arg == "-p" => 1,
+            "time" | "nice" | "command" if !arg.starts_with('-') => 0,
+            _ => break,
+        };
         let Some((program, rest)) = args.get(skip..).and_then(|words| words.split_first()) else {
             break;
         };
@@ -143,6 +175,32 @@ fn unwrapped<'a>(mut name: &'a str, mut args: &'a [&'a Word]) -> (&'a str, &'a [
         args = rest;
     }
     (name, args)
+}
+
+/// Keep the checker name under a wrapper even when an output redirection
+/// makes the call an edit candidate. No wrapper arguments are reported.
+pub fn programs(commands: &[Vec<Word>]) -> Vec<String> {
+    let mut names = super::words::programs(commands);
+    for words in commands {
+        let Some(call) = simple(words) else { continue };
+        let (program, _) = unwrapped(call.program, &call.args);
+        if program != call.program
+            && checker(program).is_some()
+            && !names.iter().any(|name| name == program)
+        {
+            names.push(program.to_owned());
+        }
+    }
+    names
+}
+
+fn git_writes<'a>(sub: &str, mut args: impl Iterator<Item = &'a str>) -> bool {
+    matches!(sub, "apply" | "format-patch")
+        || args.any(|option| {
+            option == "--output"
+                || option.starts_with("--output=")
+                || (sub == "archive" && option.starts_with("-o"))
+        })
 }
 
 /// Git operations that move HEAD or can rewrite files as a side effect.
@@ -213,12 +271,16 @@ pub fn shell_work(
             target(word, &word.text);
         }
         match name {
+            "command"
+                if args
+                    .first()
+                    .is_some_and(|arg| matches!(arg.text.as_str(), "-v" | "-V")) => {}
             "tee" => {}
             "sed" if !files.is_empty() => {}
             _ if may_write(name, args) => compare = true,
             "git" => {
-                if let Some((sub, _, _)) = subcommand(args, &here.dir) {
-                    compare |= sub == "apply";
+                if let Some((sub, rest, _)) = subcommand(args, &here.dir) {
+                    compare |= git_writes(sub, rest);
                     excluded |= rewrites_tree(sub);
                 }
             }
@@ -242,151 +304,4 @@ pub fn shell_work(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::yard::session::consult::{Class, class_of, commands_of};
-    fn work(line: &str) -> Option<&'static str> {
-        shell_work(&commands_of(line), "/tree", |path, dir| {
-            class_of(path, dir, &["/tree".to_owned()]) != Class::Other
-        })
-    }
-
-    #[test]
-    fn only_a_potential_writer_calls_for_comparison() {
-        for line in [
-            "cat a | grep b",
-            "echo hello && pwd",
-            "printf hello >&2",
-            "cd src && ls",
-            "git diff -- src",
-            "sed -n '1p' file",
-        ] {
-            assert_eq!(work(line), None, "{line}");
-        }
-        assert_eq!(work("loft check"), Some("busy"));
-        for line in ["cargo fmt", "cargo test", "npm run build"] {
-            assert_eq!(work(line), Some("check"), "{line}");
-        }
-        for line in [
-            "git apply patch",
-            "python3 - <<'PY'\nprint(2)\nPY\ncargo fmt && cargo test",
-        ] {
-            assert_eq!(work(line), Some("compare"), "{line}");
-        }
-    }
-
-    #[test]
-    fn git_operations_that_rewrite_the_tree_leave_only_explicit_writes() {
-        for op in [
-            "commit",
-            "checkout",
-            "switch",
-            "merge",
-            "rebase",
-            "reset",
-            "restore",
-            "stash",
-            "pull",
-            "cherry-pick",
-            "revert",
-            "am",
-        ] {
-            assert_eq!(
-                work(&format!("python edit.py && git -C src {op}")),
-                Some("busy")
-            );
-            assert_eq!(work(&format!("cat > file && git {op}")), Some("explicit"));
-        }
-    }
-
-    #[test]
-    fn explicit_shell_writes_require_a_literal_target_in_the_tree() {
-        for line in [
-            "sed -i 's/a/b/' src/a",
-            "sed -i '' -e 's/a/b/' a",
-            "cat | tee -a file",
-            "cat >>log",
-            "cat > 'a file' <<EOF\nx\nEOF",
-            "cd src && cat > ../x",
-        ] {
-            assert_eq!(work(line), Some("write"), "{line}");
-        }
-        for line in [
-            "cat 2>/dev/null",
-            "cat > /dev/null",
-            "cat >&2",
-            "cat 2>&1",
-            "cat '>' file",
-            r"cat \> file",
-            "cat <<EOF\nsed -i x file > file\nEOF",
-            "cat > ../out",
-            "tee /tmp/out",
-            "cd .. && cat > file",
-            "cd && echo > file",
-            "cat > /dev/null 2>&1",
-            "cat > NuL",
-            "cat 2>& 1",
-            "cat > >(head)",
-            "cat 2> >(grep error)",
-            "sed 's/-i/b/' a",
-            "cat > .yard/file",
-        ] {
-            assert_eq!(work(line), None, "{line}");
-        }
-    }
-
-    #[test]
-    fn a_redirection_can_touch_its_operand_or_the_word_before_it() {
-        for line in [
-            "printf x>out",
-            r#"printf x >"a file""#,
-            "cat>>file",
-            "cat >>'a file'",
-        ] {
-            assert_eq!(work(line), Some("write"), "{line}");
-        }
-        for line in ["printf 'x>out'", r"printf x\>out", "cat '>>a file'"] {
-            assert_eq!(work(line), None, "{line}");
-        }
-    }
-
-    #[test]
-    fn a_reader_running_another_program_or_writing_an_output_needs_comparison() {
-        for line in [
-            "find src -type f -exec python3 rewrite.py {} +",
-            "sort -o result input",
-            "find . -delete",
-            "sed -Ei s/a/b/ file",
-            "yq -i . file",
-            "awk -i inplace 1 file",
-        ] {
-            assert_eq!(work(line), Some("compare"), "{line}");
-        }
-    }
-
-    #[test]
-    fn expanding_writes_need_comparison_and_quoted_brackets_are_literal() {
-        for line in [
-            "sed -i s/a/b/ src/*.rs",
-            "tee $F",
-            "cat > \"$OUT\"",
-            "cd $HOME && cat > f",
-        ] {
-            assert_eq!(work(line), Some("compare"), "{line}");
-        }
-        assert_eq!(work("cat > 'app/[id]/page.tsx'"), Some("write"));
-    }
-
-    #[test]
-    fn setup_and_common_wrappers_do_not_make_a_checker_an_edit() {
-        for line in [
-            "set -e; cargo fmt",
-            "timeout 120 cargo fmt",
-            "env CI=1 npx prettier --write .",
-            "time cargo test",
-            "nice cargo test",
-        ] {
-            assert_eq!(work(line), Some("check"), "{line}");
-        }
-    }
-}
+mod tests;

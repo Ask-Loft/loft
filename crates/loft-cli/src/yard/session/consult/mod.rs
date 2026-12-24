@@ -23,8 +23,8 @@ pub use commits::{Commit, git_commit};
 pub use patch::patched;
 pub use paths::{Class, class_in, class_of, ordered};
 pub use readers::{read_paths, runs_in};
-pub use words::{Word, commands_of, loft_args, loft_names, programs};
-pub use writes::{checker, shell_work};
+pub use words::{Word, commands_of, loft_args, loft_names};
+pub use writes::{checker, programs, shell_work};
 
 #[cfg(test)]
 mod tests;

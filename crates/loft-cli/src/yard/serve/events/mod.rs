@@ -193,6 +193,7 @@ impl Sessions {
             launchers,
         };
         let arrived = arrivals(&events, finding);
+        let locations = shells::locations(&events, &arrived);
         // Each session's file a batch changes is written once, as the batch leaves it.
         let mut changed: BTreeMap<PathBuf, Changed> = BTreeMap::new();
         let mut kept = self.lock();
@@ -213,7 +214,7 @@ impl Sessions {
                     stage,
                     files,
                 }) => {
-                    self.observe(event, &arrival, before);
+                    self.observe(event, &arrival, before, &locations);
                     recorded += 1;
                     repeated.extend(before.then_some(index));
                     stages.push(json!({ "index": index, "stage": stage }));

@@ -48444,7 +48444,7 @@ links:
       - file: "crates/yardlog-store/src/git.rs"
         name: "status_paths_keep_even_non_utf8_names"
         body: ba8a9ea71da2c6f094e5628e93387122d9ad2170dbec8741bcfdfb9e4fae16dd
-      - file: "crates/loft-cli/src/yard/serve/events/shells.rs"
+      - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
         name: "only_a_write_in_the_calls_inclusive_seconds_counts_when_git_answers"
         body: 9b7b0b868d9a99944ac1ac2a656ecee4459cbc0c30876009c7fd5c5f787c522e
       - file: "crates/loft-cli/tests/yard/serve/costs/steps.rs"
@@ -48462,43 +48462,52 @@ links:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "status_finds_the_same_file_times_for_changed_and_untracked_files_but_skips_ignored_files"
         body: b1b2c3a52228d5f5f2c5517eada37e9120baff17fbe48c28689b53f0b5ca5916
-      - file: "crates/loft-cli/src/yard/serve/events/shells.rs"
+      - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
         name: "only_a_write_in_the_calls_inclusive_seconds_counts_when_git_answers"
         body: 9b7b0b868d9a99944ac1ac2a656ecee4459cbc0c30876009c7fd5c5f787c522e
   - node: 01a2a85e-2838-71e7-9c42-7d0b25af4009
     reviewed: c908e493d02e6ef63387f6e0d73cbc179087bf8ad6b913eafd9433b31d04df3c
     tests:
-      - file: "crates/loft-cli/src/yard/serve/events/shells.rs"
+      - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
+        name: "an_interval_older_than_retained_evidence_cannot_be_credited"
+        body: c81b2b3663f2fca33d488367b9284c623bc95e082371598d7e825606d47c1846
+      - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
+        name: "a_missing_end_still_blocks_overlapping_writers_when_the_turn_ends"
+        body: 1974c1b76013c558a8404b05c4c5acaa9070671c885f79ebb8b781b9f3f37973
+      - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
         name: "separate_intervals_stay_separate_when_the_later_batch_arrives_first"
         body: 1507379283bcedde9b822c9aa597ce406fdabc007b29c94e6be2b7de09bb713f
-      - file: "crates/loft-cli/src/yard/serve/events/shells.rs"
+      - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
         name: "an_abandoned_call_does_not_block_another_sessions_work_the_next_day"
         body: dd7321c2d62908d9d762d544e05856bc4e8fe647e683ced4d5dc3af3dce2bb39
-      - file: "crates/loft-cli/src/yard/serve/events/shells.rs"
+      - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
         name: "overlapping_agents_leave_only_their_explicit_writes"
         body: deb5a0200888b948833a73b7510e128d78bda6e552fb4838018dae1551051074
   - node: 01a2a85e-2838-71e7-9c42-7d0c583c2f98
     reviewed: 8c4f395c508dcbdfa81dbf1741fc24500c2161f076e3a153d02c90830e20d62f
     tests:
-      - file: "crates/loft-cli/src/yard/serve/events/shells.rs"
+      - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
         name: "overlapping_agents_leave_only_their_explicit_writes"
         body: deb5a0200888b948833a73b7510e128d78bda6e552fb4838018dae1551051074
-      - file: "crates/loft-cli/src/yard/serve/events/shells.rs"
+      - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
         name: "only_a_write_in_the_calls_inclusive_seconds_counts_when_git_answers"
         body: 9b7b0b868d9a99944ac1ac2a656ecee4459cbc0c30876009c7fd5c5f787c522e
   - node: 01a2a85e-2838-71e7-9c42-7d0d5c7f6397
     reviewed: 1529b11ae72df19b568aabe59a6eb31ea46d5ac6fa2d641b43cfb408dc7ce204
     tests:
-      - file: "crates/loft-cli/src/yard/serve/events/shells.rs"
+      - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
+        name: "changing_worktree_does_not_leave_the_old_call_open"
+        body: 581ec14f92bba7a8783ce650abfa23f870db9b8ef94b247a91b2cd59619f28ca
+      - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
         name: "a_fallback_log_never_supplies_a_different_worktree_for_comparison"
-        body: 8027232c6fad5c0fd5be16fafa48c4c434691a08ee6266276602d50372cdee0f
-      - file: "crates/loft-cli/src/yard/serve/events/shells.rs"
+        body: e3b64a7f12572d4f6d8452e924bf520b8a16ade583e94246c5a4884e00068772
+      - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
         name: "comparison_needs_both_ends_of_a_call_in_a_task"
         body: a218d104df95dd96578e870c2e5386bc1b1bc70addead65e37da9fd5e4e4a52a
   - node: 01a2a85e-2838-71e7-9c42-7d0ff8813034
     reviewed: f2c1a9b5f6bfcaf2a37a815ef6ba6181044f80d6c0dd6dc9fd338239a82a870e
     tests:
-      - file: "crates/loft-cli/src/yard/serve/events/shells.rs"
+      - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
         name: "a_running_status_holds_the_next_comparison_for_the_same_tree"
         body: f2cfe84022c8e4ee8e08789b0577c595fcd4d5e3f417efd11cdccdc8ec3d955e
   - node: 01a2a85e-2838-71e7-9c42-7d101c229216
@@ -48513,7 +48522,7 @@ links:
   - node: 01a2a85e-2838-71e7-9c42-7d1121f28609
     reviewed: 3c462be9c1045a92b052d74a11715c0b0443df5a1e85e37e6f56f4d1903f1cfa
     tests:
-      - file: "crates/loft-cli/src/yard/serve/events/shells.rs"
+      - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
         name: "only_two_consecutive_timeouts_suspend_comparisons_for_ten_minutes"
         body: 8e894af7e1fafe616dadf3a4b1f2e639704a65e93c3b8ee1c327fd3300a4ffea
   - node: 01a2a85e-2838-71e7-9c42-7d137732d1d7
@@ -48525,7 +48534,7 @@ links:
   - node: 01a2a85e-2838-71e7-9c42-7d14781e6e02
     reviewed: 1e9e9fa348ca4b050542d76e4c4b081720bd42a9a3e4e1dfb81ca5e152495e27
     tests:
-      - file: "crates/loft-cli/src/yard/serve/events/shells.rs"
+      - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
         name: "an_edit_is_retried_after_a_transient_log_failure_without_repeating_git"
         body: 4f0d34df5ff64246dffc34db51bf58e34cb632edee724e892cf6bcaf9485d66e
       - file: "crates/loft-cli/tests/yard/serve/costs/steps.rs"
@@ -51621,28 +51630,37 @@ links:
   - node: 01a2a85e-2838-71e7-9c42-7d0130d82184
     reviewed: 0f3979661d3d086f055d62f96a998c9dc466ffb719b277260beedd94746527e0
     tests:
+      - file: "crates/loft-cli/src/yard/session/consult/writes/tests.rs"
+        name: "script_and_git_output_modes_are_possible_writers"
+        body: 38ae733dd424e0b0b140c62837afc483c6940d1d5f1dee355a5ecae6272157de
+      - file: "crates/loft-cli/src/yard/session/consult/writes/tests.rs"
+        name: "a_positional_output_makes_uniq_a_possible_writer"
+        body: 8645fbddca243d4d179cb005b77294892afab87fc39e5d39639368c83792ab2b
+      - file: "crates/loft-cli/src/yard/session/consult/writes/tests.rs"
+        name: "a_wrapped_check_survives_an_ignored_output"
+        body: 9f6adecc44effa1c84d8dbdf9cf51750df966753a206af89c6abe7e4c8e3673b
       - file: "crates/loft-cli/src/yard/serve/events/steps/tests.rs"
         name: "a_wrapped_checker_starts_checks_without_exposing_its_arguments"
         body: cdb01a5320436bb4efb74a82f61abb24ad730ed0af61dbf794317264247e0602
-      - file: "crates/loft-cli/src/yard/session/consult/writes.rs"
+      - file: "crates/loft-cli/src/yard/session/consult/writes/tests.rs"
         name: "setup_and_common_wrappers_do_not_make_a_checker_an_edit"
         body: b6d3a0cae02c6c952871e625177db8c54e82ac0f4b4aaf01517f073c7aff7de0
-      - file: "crates/loft-cli/src/yard/session/consult/writes.rs"
+      - file: "crates/loft-cli/src/yard/session/consult/writes/tests.rs"
         name: "a_reader_running_another_program_or_writing_an_output_needs_comparison"
         body: 0af7d0e1506ae2215a304a8e8753c2699c33d607be24a7d9b62f21aae3656a6c
-      - file: "crates/loft-cli/src/yard/session/consult/writes.rs"
+      - file: "crates/loft-cli/src/yard/session/consult/writes/tests.rs"
         name: "only_a_potential_writer_calls_for_comparison"
         body: 37b6bc52f51feaaae46eeacac7ab26944b9aed9e47994a1ebff903d8ad0e4c6f
   - node: 01a2a861-57d7-7064-b807-2b3932fb34fd
     reviewed: 7f44f28852ba079927f64a4cc4756845d07979da212857d5cf7fd5e6b00f8013
     tests:
-      - file: "crates/loft-cli/src/yard/session/consult/writes.rs"
+      - file: "crates/loft-cli/src/yard/session/consult/writes/tests.rs"
         name: "only_a_potential_writer_calls_for_comparison"
         body: 37b6bc52f51feaaae46eeacac7ab26944b9aed9e47994a1ebff903d8ad0e4c6f
   - node: 01a2a85e-2838-71e7-9c42-7d027e961792
     reviewed: 6020c2d1739e8bade7c669d49de0da48255ce75d2a6ae1109bf10ac4a6efbdff
     tests:
-      - file: "crates/loft-cli/src/yard/session/consult/writes.rs"
+      - file: "crates/loft-cli/src/yard/session/consult/writes/tests.rs"
         name: "only_a_potential_writer_calls_for_comparison"
         body: 37b6bc52f51feaaae46eeacac7ab26944b9aed9e47994a1ebff903d8ad0e4c6f
       - file: "crates/loft-cli/src/yard/hosts/translator/tests/grok.rs"
@@ -51651,28 +51669,37 @@ links:
   - node: 01a2a85e-2838-71e7-9c42-7d0306931906
     reviewed: e60a75db288d84d13c7d734a602b22695c8e2893c54d5c978fc9bb61dfd8c4aa
     tests:
-      - file: "crates/loft-cli/src/yard/session/consult/writes.rs"
+      - file: "crates/loft-cli/src/yard/session/consult/writes/tests.rs"
         name: "git_operations_that_rewrite_the_tree_leave_only_explicit_writes"
         body: c1160b8371d2c13b9a0d8c63be5cde934cd698dcbbf87f263aca6c71620358cf
   - node: 01a2a85e-2838-71e7-9c42-7d04366d30ed
     reviewed: 3209b13bc9ed1f0d1cb666f5ae0f777b054d7c79972245744aab910951c2ceb0
     tests:
+      - file: "crates/loft-cli/src/yard/session/consult/writes/tests.rs"
+        name: "an_expansion_before_the_operator_leaves_a_literal_target"
+        body: 6c67900f1d22b94290af78337a045a8fa32103795b2ac9fb126a875eea920409
       - file: "crates/loft-cli/tests/yard/codex/consult.rs"
         name: "a_redirect_from_a_subdirectory_can_name_a_sibling_in_the_same_worktree"
         body: cc04a4bdf673eb9c97c44f9985fb77473b09e516d425865231f029d99922642c
-      - file: "crates/loft-cli/src/yard/session/consult/writes.rs"
+      - file: "crates/loft-cli/src/yard/session/consult/writes/tests.rs"
         name: "expanding_writes_need_comparison_and_quoted_brackets_are_literal"
         body: f4e77920873c2dbe11b0e3520461b061b899b28ea7dd22b7bc63d5ac620b2547
-      - file: "crates/loft-cli/src/yard/session/consult/writes.rs"
+      - file: "crates/loft-cli/src/yard/session/consult/writes/tests.rs"
         name: "a_redirection_can_touch_its_operand_or_the_word_before_it"
         body: 12c3beab99895527d98971ca90e45c23a8a8ca983e063ccc84f103ce6ef7fa14
-      - file: "crates/loft-cli/src/yard/session/consult/writes.rs"
+      - file: "crates/loft-cli/src/yard/session/consult/writes/tests.rs"
         name: "explicit_shell_writes_require_a_literal_target_in_the_tree"
         body: a10413deb6eb0e312aecc1add12edecc4c778151c71e23f91cca9c2a6fc0557f
   - node: 01a2a85e-2838-71e7-9c42-7d05004437f3
     reviewed: 1d3de2867a8df746fbb8e2a26112e13274befe5b5d15a0136f180e1f503b7c95
     tests:
-      - file: "crates/loft-cli/src/yard/session/consult/writes.rs"
+      - file: "crates/loft-cli/src/yard/session/consult/writes/tests.rs"
+        name: "comparison_operators_are_never_direct_writes"
+        body: 0ec297a71e855403410df2dc4d5ce8a028164aa3a1fe89625a36102b4926b83b
+      - file: "crates/loft-cli/src/yard/session/consult/writes/tests.rs"
+        name: "a_lookup_and_a_wrapper_that_changes_directory_supply_no_direct_evidence"
+        body: 08e84ea1bc20fc151279b8838a98b6fcdc8c527ec90a3d3b63d325495d8db4dc
+      - file: "crates/loft-cli/src/yard/session/consult/writes/tests.rs"
         name: "explicit_shell_writes_require_a_literal_target_in_the_tree"
         body: a10413deb6eb0e312aecc1add12edecc4c778151c71e23f91cca9c2a6fc0557f
   - node: 01a2a85e-2838-71e7-9c42-7d0624d1c024

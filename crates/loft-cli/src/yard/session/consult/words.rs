@@ -216,11 +216,21 @@ impl Reading {
 pub fn pieces_of(command: &str) -> Vec<Piece> {
     let source: Vec<char> = without_heredocs(command).chars().collect();
     let mut reading = Reading::default();
+    // In a shell condition or arithmetic expression, '>' compares values.
+    let mut comparison_end = None;
     let mut i = 0;
     while i < source.len() {
         let c = source[i];
         let next = source.get(i + 1).copied();
         let mut read = 1;
+        if next == Some(c) {
+            match c {
+                '(' if comparison_end.is_none() => comparison_end = Some(')'),
+                '[' if comparison_end.is_none() => comparison_end = Some(']'),
+                end if comparison_end == Some(end) => comparison_end = None,
+                _ => {}
+            }
+        }
         match c {
             '\'' | '"' => {
                 let close = closing_quote(&source, i);
@@ -259,8 +269,10 @@ pub fn pieces_of(command: &str) -> Vec<Piece> {
             }
             _ => {
                 let word = reading.word();
-                if c == '>' && !word.text.ends_with('\\') {
+                if c == '>' && comparison_end.is_none() && !word.text.ends_with('\\') {
                     word.output.get_or_insert(word.text.len());
+                    // Only expansion of the operand makes its destination unknown.
+                    word.expands = false;
                 }
                 word.expands |= matches!(c, '$' | '`' | '*' | '?' | '[');
                 word.text.push(c);
