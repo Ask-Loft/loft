@@ -47062,17 +47062,32 @@ links:
         name: "where Build has had more than one cycle, its record lists only the tasks that stand in the cycle shown, and counts only those"
         body: c68d7649e74ac480b48a81701b53606aa70ffee7cfbf7efd8072dba14e724cf3
   - node: 01a2a2fa-701b-746b-b082-402a3b3e5093
-    reviewed: ed7e2f53e259f7cd28b3c0a7a1dbe0720d5eee137d256202bbaa193c96114792
+    reviewed: 0173ea630252513c2c51da065ef0244bd5f044b97e91bd828ee290d1af8c7840
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
-        name: "a task stands in the cycle of Build in which its last execution began, or, where it has none, in the cycle in which it was written"
-        body: 0ed52da4ee1441d762450501d49eeace2f7bfdb89a6dfd99586fbefca133ad20
+        name: "a task stands in the cycle of Build that its latest version records"
+        body: dd86bd4177e7d54b4f166867a1604b0c6614c6983cd9742dd57b65e4f6da28f9
   - node: 01a2a2fa-701b-746b-b082-402b1d70ff44
-    reviewed: 0f96b67754bcaffb7462adc1cbb38eade6d34bce5be46538f04e1eb5845fccc3
+    reviewed: e4f026e724a2215a5a26271ab08dd1dfc354ffcb86adc118ae8f4052c5aebe8a
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
-        name: "a task whose last execution began, or that was written, while Build was not under way stands in Build's next cycle, or in its last where none followed"
-        body: 2717c4b2797f096cbfb0374d35b4b9622e3471987b561cfcdecd61162123b062
+        name: "a task whose latest version records a cycle of another station stands in Build's next cycle after it, or in Build's last where none followed"
+        body: 9444efe1736cba8c4ec8372325a4a25a9bdf236288c625b6a0fa8a53b5292ad6
+  - node: 01a2a464-623a-73fd-a5d7-72f3b3eb67ca
+    reviewed: 785d67b28fdc803f2c53db944691c41b18a45beb90154dd15d1c8e45a084b82f
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "where no version of a task records its cycle, it stands in the cycle of Build in which its last execution began, or, where it has none, in the cycle in which it was written"
+        body: 2be81f2fd978c77083f600264f24f030ebf8b81637ad78ddc4c2fe24965dff93
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "where no version of a task records its cycle, one whose last execution began, or that was written, while Build was not under way stands in Build's next cycle, or in its last where none followed"
+        body: 69f96f915d591121ea35f1e54a81f4ea5fe7a88e7a0e2de914debb88cf60999a
+  - node: 01a2a464-623a-73fd-a5d7-72f49b1d771f
+    reviewed: 3e83667f680fe004d57b742ec5a2a09e09e88f4e82ecec8c5e4413d17ecb7ae9
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a task still open or active when the Assembly is sent back to Build stands in Build's new cycle, so that a plan sent again shows its tasks in the cycle that waits on it"
+        body: 8f402017e4be54b94e317a30a34be40b1e22e39d4e790a300fdd2e3ea0428642
   - node: 01a2a2fa-701b-746b-b082-402c242e3e6c
     reviewed: c8cdd14d201e78b680fa060594eda8c871e425cfb7eff136e3183dd7d7b83e09
     tests:
@@ -47102,13 +47117,19 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "where Build has had more than one cycle, the record of the cycle under way shows the plan as it stands now, beneath the plan the cycle started from"
-        body: 01c1dc3efa0889a49ccf8ede98eb44d33f4ea56c6b746e4ff35d7776fc1770c8
+        body: 47e51c22f8cbed19c95c541b5c6e130b8ad7b568588eb233d85f94309ecee1e8
   - node: 01a2a3a2-32ce-761a-a49e-34b067c09c39
     reviewed: d665eebe57cb4162b979c067eeebf3043a95c57ff6d4f82560a04ecdae4604da
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a cycle of Build that ended with the plan it started from shows that plan once"
-        body: 5eb610142c60b81b5da2de9123abcf83c39ac536213a4f0a8699304b437eab93
+        body: 3dfbfd3c7251d8a22fef800131b85bb7dee2dfdfd05eef5d2cc42951d5158e93
+  - node: 01a2a3b8-2e1f-70d1-9d71-67b3e590aa99
+    reviewed: 3a198cf14e77431b5ec72a62f05c774bbfcbb1c3f0bdae83abef30e96a5e182e
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "where Build's last cycle has ended, its record also shows the plan as it stands now, where that is not the version the cycle ended with"
+        body: d10088abd3c541f95d8cd49524e9fd3ab9e6011f36f76f4a9c1301d8157a7244
   - node: 01a2a3a2-32ce-761a-a49e-34b12cafb578
     reviewed: 6dfbfe0f10cad933370a30caaa2edef8d4379187914b6816263ea30d341ca85c
     tests:

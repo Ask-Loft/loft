@@ -5,7 +5,7 @@
 // every sum of tokens is the page server's.
 
 import { ms } from '../format.js';
-import { stagesAt } from './assembly.js';
+import { assemblyOf, stagesAt } from './assembly.js';
 import { blocksByKey, decidedVersions, openSubmissions } from '../activity/yard-log.js';
 
 /**
@@ -187,14 +187,22 @@ function cycleAt(station, at) {
 }
 
 /**
- * The cycle of `station` that `task`, a task of one of its stages, stands in: the one in which its
- * last execution began, or where it has none, the one in which it was written. When it was written
- * is its listing, which the page server gives every task, else its first version, else the one it
- * has.
+ * The cycle of `station`, Build, that `task`, a task of one of its stages, stands in: the one its
+ * latest version records, as Yard Log records it from `yardlog/4`; where that is a cycle of another
+ * station, Build's next cycle after it, or its last where none followed. Where its latest version
+ * records no cycle, as in Yard Log written before, the one in which its last execution began, or
+ * where it has none, the one in which it was written: its listing, which the page server gives
+ * every task, else its first version, else the one it has.
  * @param {Block} task
  * @param {import('./assembly.js').Station} station
+ * @param {any} assembly the Assembly, whose cycles name every station's
  */
-export function taskCycle(task, station) {
+export function taskCycle(task, station, assembly) {
+  const recorded = task.version?.cycle;
+  const own = recorded ? station.cycles.find((cycle) => cycle.key === recorded) : undefined;
+  if (own) return own;
+  const other = recorded ? (assembly?.cycles ?? []).find((/** @type {any} */ cycle) => cycle.key === recorded) : undefined;
+  if (other) return station.cycles.find((cycle) => ms(cycle.started.at) >= ms(other.started.at)) ?? station.cycles.at(-1);
   const written = task.times?.listed ?? (task.versions?.[0] ?? task.version).act.at;
   return cycleAt(station, ms(task.executions?.at(-1)?.started ?? written));
 }
@@ -216,7 +224,8 @@ export function buildTasks(log) {
  * @param {import('./assembly.js').Cycle | undefined} cycle
  */
 export function tasksOf(log, station, cycle) {
-  const tasks = buildTasks(log).filter((task) => taskCycle(task, station) === cycle);
+  const assembly = assemblyOf(log);
+  const tasks = buildTasks(log).filter((task) => taskCycle(task, station, assembly) === cycle);
   const counted = tasks.filter((task) => task.version.body.state !== 'dropped');
   return { tasks, done: counted.filter((task) => task.version.body.state === 'done').length, planned: counted.length };
 }

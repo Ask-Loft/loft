@@ -10,7 +10,7 @@
 import { h } from '../dom.js';
 import * as kept from '../drawing/kept.js';
 import * as prefs from '../prefs.js';
-import { shownCycle, shownStation, stagesAt, stationsOf, workingOn } from './assembly.js';
+import { assemblyOf, shownCycle, shownStation, stagesAt, stationsOf, workingOn } from './assembly.js';
 import { blocksByKey, openSubmissions, replacedDecisions, waitingBlocks } from '../activity/yard-log.js';
 import { blocksInCycle, taskCycle } from './records.js';
 import { banners, logView, timelineContext } from '../activity/log.js';
@@ -159,7 +159,7 @@ function placeOf(log, stations, id) {
     if (!block) return { station: station.id };
     const cycle =
       station.id === 'build' && block.kind === 'task'
-        ? taskCycle(block, station)
+        ? taskCycle(block, station, assemblyOf(log))
         : station.cycles.findLast((each) => blocksInCycle(stage, station, each).includes(block));
     return cycle ? { station: station.id, cycle: cycle.key } : { station: station.id };
   }

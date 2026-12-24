@@ -254,7 +254,9 @@ function planRow({ block, version, decided }, title, links) {
  * more than one cycle: the plan the cycle started from, the version approved last before it began,
  * and the plan it ended with, the version approved last by its end, or for the cycle under way the
  * plan as it stands now, which its card stands for while it waits; one row where the two are one
- * version. Else the plan as it stands now, unless its card stands above.
+ * version. Build's last cycle, once ended, also shows the plan as it stands now where that is not
+ * the plan it ended with, so that it is never lost from the record. Else the plan as it stands now,
+ * unless its card stands above.
  * @param {any} log
  * @param {import('../assembly.js').Station} station
  * @param {import('../assembly.js').Cycle | undefined} cycle
@@ -267,11 +269,17 @@ function planRows(log, station, cycle, card, links) {
   if (station.cycles.length < 2 || !cycle) return card ? [] : [planRow(now, 'The plan', links)];
   const start = approvedBy(log, cycle.started.at);
   const last = cycle.end ? approvedBy(log, cycle.end.act.at) : card ? undefined : now;
-  if (start && last && start.version.key === last.version.key) return [planRow(start, 'The plan', links)];
-  return [
-    start ? planRow(start, last || card ? 'The plan it started from' : 'The plan', links) : null,
-    last ? planRow(last, start ? (cycle.end ? 'The plan it ended with' : 'The plan now') : 'The plan', links) : null,
-  ];
+  const later = cycle.end && cycle === station.cycles.at(-1) && !card && now.version.key !== last?.version.key ? now : undefined;
+  const ended = later ? 'The plan it ended with' : 'The plan';
+  const rows = [];
+  if (start && last && start.version.key === last.version.key) {
+    rows.push(planRow(start, ended, links));
+  } else {
+    if (start) rows.push(planRow(start, last || card ? 'The plan it started from' : 'The plan', links));
+    if (last) rows.push(planRow(last, start ? (cycle.end ? 'The plan it ended with' : 'The plan now') : ended, links));
+  }
+  if (later) rows.push(planRow(later, 'The plan now', links));
+  return rows;
 }
 
 /**
@@ -360,8 +368,10 @@ export function buildRecord(log, assembly, waiting, links, where, { station, cyc
         : 'No specification is pinned yet.',
     ),
     plan ? null : h('p', { class: 'empty' }, 'No plan is written yet.'),
+    // While the plan waits, its rows stand above its card, which is the plan as it stands now.
+    card && rows.length ? h('ul', { class: 'task-list plan-rows', parts: true }, rows) : null,
     card ? planCard(log, plan, unfinishedTasks(log), links, where) : null,
-    tasksList(log, assembly, waiting, links, { plan, rows, any: buildTasks(log).length > 0 }, tasksOf(log, station, cycle), station.cycles.length > 1),
+    tasksList(log, assembly, waiting, links, { plan, rows: card ? [] : rows, any: buildTasks(log).length > 0 }, tasksOf(log, station, cycle), station.cycles.length > 1),
     checksPart(log, 'build', checksAtBuild(log, station, cycle)),
   );
 }
