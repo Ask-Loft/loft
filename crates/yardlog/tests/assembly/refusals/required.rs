@@ -6,7 +6,7 @@
 use serde_json::{Value, json};
 use yardlog::YardLog;
 use yardlog::assembly::gates::{GateState, state};
-use yardlog::record::body::{Body, Task, Verdict};
+use yardlog::record::body::{Body, Task, TaskType, Verdict};
 use yardlog::record::line::GateId;
 use yardlog::write::{Facts, write_with};
 
@@ -140,6 +140,27 @@ fn a_review_of_build_with_no_spec_node_is_refused_another_type_until_it_names_on
         &typed("regular", "build", &[NODE]),
         &context(&main_agent(), 2),
     );
+}
+
+#[test]
+fn a_review_of_build_written_again_without_its_type_stays_a_review_mirrored_or_not() {
+    let mut log = started();
+    write(
+        &mut log,
+        &typed("review", "build", &[]),
+        &context(&main_agent(), 1),
+    );
+    for (at, mirrored) in [(2, false), (3, true)] {
+        let again = json!([{"id": "t", "kind": "task", "stage": "build", "title": "Read it all",
+                            "state": "done"}]);
+        let facts = Facts {
+            mirrored,
+            ..facts()
+        };
+        let wrote = context(&main_agent(), at);
+        write_with(&mut log, &inputs(&again), &wrote, &[].into(), &facts).unwrap();
+        assert_eq!(task(&log, "t").kind, TaskType::Review, "{mirrored}");
+    }
 }
 
 #[test]

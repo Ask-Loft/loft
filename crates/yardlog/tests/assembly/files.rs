@@ -217,10 +217,10 @@ fn an_assembly_s_yard_log_reads_back_from_its_files_as_it_was_written() {
 }
 
 #[test]
-fn an_assembly_s_yard_log_is_written_in_the_third_format_with_its_assembly_section() {
+fn an_assembly_s_yard_log_is_written_in_the_fourth_format_with_its_assembly_section() {
     let log = full();
     let root = &files(&log)[ROOT];
-    assert!(root.starts_with("format: yardlog/3\n"), "{root}");
+    assert!(root.starts_with("format: yardlog/4\n"), "{root}");
     assert!(
         root.contains("\nassembly:\n  name: \"A shelf for books\"\n"),
         "{root}"

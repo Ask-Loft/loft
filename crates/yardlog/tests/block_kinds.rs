@@ -107,6 +107,31 @@ fn a_task_written_with_no_type_is_regular_and_one_written_as_a_fix_is_a_fix() {
 }
 
 #[test]
+fn a_task_written_again_without_its_type_keeps_it_and_one_written_with_a_type_takes_it() {
+    let mut log = planned();
+    let steps = [
+        (Some("fix"), TaskType::Fix),
+        (None, TaskType::Fix),
+        (Some("review"), TaskType::Review),
+        (None, TaskType::Review),
+        (Some("regular"), TaskType::Regular),
+        (None, TaskType::Regular),
+    ];
+    for (at, (given, held)) in (2..).zip(steps) {
+        let mut task = json!({"id": "t", "kind": "task", "stage": "design", "title": "T"});
+        if let Some(given) = given {
+            task["type"] = json!(given);
+        }
+        write(&mut log, &json!([task]), &context(&main_agent(), at));
+        let written = log.find(&crate::common::handle("t")).unwrap();
+        assert!(
+            matches!(&written.current().body, Body::Task(task) if task.kind == held),
+            "{at}: {written:?}"
+        );
+    }
+}
+
+#[test]
 fn a_task_of_a_type_other_than_regular_fix_or_review_is_refused() {
     let found = faults(&json!([
         {"id": "t", "kind": "task", "stage": "s", "title": "T", "type": "chore"}

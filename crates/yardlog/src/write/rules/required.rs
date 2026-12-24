@@ -7,6 +7,7 @@
 //! for neither, but for the nodes of a review it makes other work. A plain Yard Log is held to one
 //! rule alone: a reason belongs to a dropped task.
 
+use super::super::resolve::task_type;
 use super::stations::{holder, station_of_input};
 use crate::assembly::Facts;
 use crate::assembly::gates::served;
@@ -19,9 +20,9 @@ use crate::record::line::{BUILD, GateId, Line, StationGate};
 /// The faults of one block of a batch for what it leaves out.
 pub(super) fn faults(log: &YardLog, inputs: &[Input], input: &Input, facts: &Facts) -> Vec<Fault> {
     let line = log.assembly().map(|assembly| &assembly.line);
-    if let Request::Task { task, .. } = &input.request {
+    if let Request::Task { task, kind, .. } = &input.request {
         return match line {
-            Some(_) => work(log, inputs, input, task, facts.mirrored),
+            Some(_) => work(log, inputs, input, task, *kind, facts.mirrored),
             None => misplaced_reason(input, task).into_iter().collect(),
         };
     }
@@ -116,9 +117,16 @@ fn taken(
 }
 
 /// A task of an Assembly: a new one of Build names the spec nodes it serves, unless it is a review,
-/// and one that is dropped says why. A review that names none is held to it as it takes another
-/// type, `mirrored` or not, so that the type is no way around the nodes.
-fn work(log: &YardLog, inputs: &[Input], input: &Input, task: &Task, mirrored: bool) -> Vec<Fault> {
+/// and one that is dropped says why. A review that names none is held to it as it is given another
+/// type, `kind`, `mirrored` or not, so that the type is no way around the nodes.
+fn work(
+    log: &YardLog,
+    inputs: &[Input],
+    input: &Input,
+    task: &Task,
+    kind: Option<TaskType>,
+    mirrored: bool,
+) -> Vec<Fault> {
     let held = log
         .find(&input.id)
         .and_then(|block| match &block.current().body {
@@ -131,7 +139,8 @@ fn work(log: &YardLog, inputs: &[Input], input: &Input, task: &Task, mirrored: b
     let owes_nodes = held.map_or(!mirrored, |held| {
         held.kind == TaskType::Review && held.serves.is_empty()
     });
-    if owes_nodes && task.kind != TaskType::Review && task.serves.is_empty() && at_build() {
+    let is_review = task_type(kind, held) == TaskType::Review;
+    if owes_nodes && !is_review && task.serves.is_empty() && at_build() {
         faults.push(Fault::at(
             input,
             "serves",
