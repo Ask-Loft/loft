@@ -369,6 +369,23 @@ fn the_assembly_skill_tells_the_agent_to_run_the_code_review_skill_where_nothing
 }
 
 #[test]
+fn the_assembly_skill_tells_the_agent_to_record_each_review_as_a_review_task_of_the_agent_that_makes_it()
+ {
+    says(&[
+        "Record each review as a task of the `build` stage with `type: review`, assigned to the agent that\n  makes it",
+        "It names no spec node in `serves`, since it reads the whole\n  change.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_says_a_subagent_s_tokens_count_toward_a_review_once_it_has_claimed_the_task()
+{
+    says(&[
+        "The tokens of a subagent count toward the review's task once the subagent has claimed it,\n  and else toward the stage alone.",
+    ]);
+}
+
+#[test]
 fn the_assembly_skill_tells_the_agent_to_fix_each_finding_of_build_s_review_or_record_why_it_is_wrong()
  {
     says(&[

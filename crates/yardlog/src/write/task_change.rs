@@ -183,6 +183,7 @@ pub fn input(id: &Handle, stage: &Handle, task: Task) -> Input {
         stage: Some(stage.clone()),
         after: None,
         request: Request::Task {
+            kind: Some(task.kind),
             task,
             closes: None,
             clears_sub_assembly: false,

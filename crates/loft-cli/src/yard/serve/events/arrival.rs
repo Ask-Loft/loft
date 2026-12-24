@@ -133,7 +133,7 @@ impl<'a> StageQuery<'a> {
         } else {
             stages::working_stage(log, &agent, task)
         };
-        let placed = stage.and_then(|_| placement::place(log, &agent));
+        let placed = stage.and_then(|_| placement::place(log, &agent, task));
         Stands {
             stage: stage.map(|stage| stage.to_string()),
             placed,
