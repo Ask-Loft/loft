@@ -3,14 +3,21 @@
 
 import type { ToolSpec } from 'claude-code'
 
-import { ASSEMBLES } from './contract'
+import { ASSEMBLES, NAMES_BRANCH } from './contract'
 import { isObject } from '../model'
 import { pageOf } from './log'
 import { callerArgs, type Caller } from './run'
 
 export type ToolName = 'yard_read' | 'yard_write' | 'yard_wait' | 'yard_withdraw' | 'yard_close' | 'yard_published' | 'yard_assembly'
 
-type Field = { type: 'integer' | 'boolean' | 'string' | 'array'; description: string; isRequired?: boolean; oneOf?: readonly string[] }
+type Field = {
+  type: 'integer' | 'boolean' | 'string' | 'array'
+  description: string
+  isRequired?: boolean
+  oneOf?: readonly string[]
+  /** The yard protocol from which the tool takes the field, where not every one does. */
+  since?: number
+}
 
 /** The actions `yard_assembly` takes, each running `loft yard assembly` with it. */
 const ASSEMBLY_ACTIONS = ['start', 'back', 'pause', 'resume', 'pr'] as const
@@ -30,6 +37,7 @@ const BRANCH: Field = {
   type: 'string',
   description:
     'The branch you mean, which the worktree this call reaches is to be on: name it beside `tree`. Where the worktree is on another branch by then, the call is refused and changes nothing.',
+  since: NAMES_BRANCH,
 }
 
 const FIELDS: Record<ToolName, Record<string, Field>> = {
@@ -54,6 +62,7 @@ const FIELDS: Record<ToolName, Record<string, Field>> = {
       type: 'string',
       description:
         "The parent of the wave whose Yard Log this writes: the parent's branch and the id of its stage for this wave, as `<branch>:<stage id>`. That branch becomes the base branch of a Yard Log the write opens; one already open takes a parent once, and only where its base branch is that branch.",
+      since: NAMES_BRANCH,
     },
     tree: TREE,
     branch: BRANCH,
@@ -118,9 +127,14 @@ export function toolsOf(protocol: number): ToolName[] {
   return TOOL_NAMES.filter(name => name !== 'yard_assembly' || protocol >= ASSEMBLES)
 }
 
-/** The tool as `$.tool.register` takes it. */
-export function specOf(name: ToolName): ToolSpec {
-  const fields = FIELDS[name]
+/** The fields a tool takes where the `loft` that runs speaks `protocol`. */
+function fieldsOf(name: ToolName, protocol: number): Record<string, Field> {
+  return Object.fromEntries(Object.entries(FIELDS[name]).filter(([, { since }]) => since === undefined || protocol >= since))
+}
+
+/** The tool as `$.tool.register` takes it, for a `loft` of `protocol`. */
+export function specOf(name: ToolName, protocol: number): ToolSpec {
+  const fields = fieldsOf(name, protocol)
   return {
     name,
     description: DESCRIPTIONS[name],
@@ -169,10 +183,10 @@ function leftOut(args: Record<string, unknown>): string | undefined {
 
 /**
  * The input's arguments, a value of a fixed list in the list's own letters, or the fault that names
- * the field at fault.
+ * the field at fault, which may be one the tool takes only from a protocol later than `protocol`.
  */
-export function argumentsOf(name: ToolName, e: Record<string, unknown>): { args: Record<string, unknown> } | { fault: string } {
-  const fields = FIELDS[name]
+export function argumentsOf(name: ToolName, e: Record<string, unknown>, protocol: number): { args: Record<string, unknown> } | { fault: string } {
+  const fields = fieldsOf(name, protocol)
   const args: Record<string, unknown> = {}
   for (const [field, value] of Object.entries(e)) {
     if (RESERVED.has(field) || value === undefined) continue

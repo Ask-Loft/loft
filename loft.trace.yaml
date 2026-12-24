@@ -52625,16 +52625,16 @@ links:
         body: 3388639b1973b134570de8459d3e864eeb0e96cc554e417b3c957855740a3450
       - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "yard_wait given a tree and a branch waits on the submission in that worktree, held to that branch"
-        body: 1f882866c87a2f907d332d00f318f3ba3f79230438b20ab1a1dbe501d0e0c462
+        body: 700412442702adf290fdbc7ea1e4b7fb3c054bfb4e5f9f5619cec6cf552d312b
   - node: 01a2a73e-8155-750c-9f25-d5a59310f7e0
     reviewed: b8c5ec22c96b804007201639ef8ef4c402b64c9887c1728cd6eff05e165cb392
     tests:
       - file: "plugins/claude/loft/tests/start/yard-start.test.ts"
         name: "a tool given a branch runs its command with --branch naming it, one given none names no branch, and yard_published names only the branch merged"
-        body: 9e247454f2f3fcbf3152f3d443cd9e8d3d5ad126a4549cfa9c736e7428b0c08c
+        body: d7235cee73710089349cfeb0eac93f08d68179f5f3666fa435bed36989adc0fb
       - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "yard_wait given a tree and a branch waits on the submission in that worktree, held to that branch"
-        body: 1f882866c87a2f907d332d00f318f3ba3f79230438b20ab1a1dbe501d0e0c462
+        body: 700412442702adf290fdbc7ea1e4b7fb3c054bfb4e5f9f5619cec6cf552d312b
   - node: 01a1646f-546c-7521-9643-bcb304796db1
     reviewed: 395a72e9740f3192d1e1a57da8f82066158a1a089b9554aad7b95c214f9c993a
     tests:
@@ -53772,6 +53772,21 @@ links:
       - file: "plugins/claude/loft/tests/start/yard-start.test.ts"
         name: "a loft of protocol 5 is offered no yard_assembly"
         body: 7a82eee93f61380bbba996e6945273ed9c3b4574f3aae25d7cfa473274ae5d33
+  - node: 01a2a84f-f024-7558-aee0-2bb4497abe04
+    reviewed: 329d58fb797aa00c3d27861ccf5ffbfac94d3675ad3a7218d26ecc7d08b55bf9
+    tests:
+      - file: "plugins/claude/loft/tests/yard-model.test.ts"
+        name: "before protocol 7 no tool offers the optional branch or parent, and yard_published still requires the branch merged"
+        body: 11b0be999110534719beb89b4332fe1a208ff5ce71125a4eaa7052825425a4ad
+      - file: "plugins/claude/loft/tests/yard-model.test.ts"
+        name: "before protocol 7 a call that names the optional branch or parent is refused naming the field, and yard_published takes its branch"
+        body: 6c103e95ca787293e98a217722d3cb6def639cc591800399e6d05cc7f431b47d
+      - file: "plugins/claude/loft/tests/start/yard-turn-start.test.ts"
+        name: "under protocol 6 the tools are registered, and registered again where Claude Code dropped them, without the optional branch and parent"
+        body: a08065b131c46cd22e0ce65201cf691c3e31746e212d8851a4e5936e5df3cf77
+      - file: "plugins/claude/loft/tests/start/yard-turn-start.test.ts"
+        name: "under protocol 7 the tools are registered, and registered again where Claude Code dropped them, with the optional branch and parent"
+        body: c3d7694d0f1702bb9fa7495a7f6ed5eb5918ad041467c26bef0b759bd87cc6aa
   - node: 01a1646f-546d-7042-befd-ea43c0bb2e34
     reviewed: f9d7ec8d86cde32fd131534ed2250c2467037800d605df6ff6d1cc7923d2b0e4
     tests:

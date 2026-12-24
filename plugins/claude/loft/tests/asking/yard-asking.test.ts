@@ -618,7 +618,7 @@ test("the agent receives Claude Code's refusal of a call the tool's schema refus
 })
 
 test('yard_wait given a tree and a branch waits on the submission in that worktree, held to that branch', async ($, on) => {
-  const w = world(on)
+  const w = world(on, { protocol: 7 })
   w.state.read = sentDoc([pick('q1', 2)])
   w.state.terminal.AskUserQuestion = () => new Promise(() => {})
   await start($)

@@ -537,8 +537,10 @@ test('a tool given a tree runs its command with --tree naming it, and a tool giv
 })
 
 test('a tool given a branch runs its command with --branch naming it, one given none names no branch, and yard_published names only the branch merged', async ($, on) => {
-  const w = world(on, { protocol: 6 })
+  const w = world(on, { protocol: 7 })
   await start($)
+  // Under protocol 7 the mod runs `loft yard flush` after a write.
+  const lastRun = () => w.state.runs.filter(run => !run.argv.includes('flush')).at(-1)!
   const calls: [string, Record<string, unknown>][] = [
     ['mcp__loft__yard_read', {}],
     ['mcp__loft__yard_write', { batch: [{ id: 'there', kind: 'stage', title: 'There', status: 'active' }] }],
@@ -548,14 +550,14 @@ test('a tool given a branch runs its command with --branch naming it, one given 
   ]
   for (const [tool, input] of calls) {
     await $.tool.call({ tool, ...input, tree: '/work/press', branch: 'feat/press' } as never)
-    const named = w.state.runs.at(-1)!
+    const named = lastRun()
     expect(flagOf(named.argv, '--tree')).toBe('/work/press')
     expect(flagOf(named.argv, '--branch')).toBe('feat/press')
     await $.tool.call({ tool, ...input } as never)
-    expect(w.state.runs.at(-1)!.argv).not.toContain('--branch')
+    expect(lastRun().argv).not.toContain('--branch')
   }
   await $.tool.call({ tool: 'mcp__loft__yard_published', branch: 'feat/shelf' } as never)
-  const published = w.state.runs.at(-1)!.argv
+  const published = lastRun().argv
   expect(published.filter(each => each === '--branch')).toEqual(['--branch'])
   expect(flagOf(published, '--branch')).toBe('feat/shelf')
 })

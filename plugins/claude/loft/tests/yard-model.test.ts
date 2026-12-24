@@ -4,8 +4,12 @@ import { askResultOf, feedbackIn, givenOf, planId, planPath, planTitle, question
 import { APPROVE, dialogOf, MORE, recordedOf, REJECT } from '../hooks/adapter/asking/dialog'
 import { activeStage, lastUnplanned, waitingOf, whoOf, type Block } from '../hooks/adapter/log'
 import { loftSubcommands } from '../hooks/adapter/events/shell'
-import { argumentsOf, commandOf, specOf, startedPage, TOOL_NAMES } from '../hooks/adapter/tools'
+import { argumentsOf as argumentsUnder, commandOf, specOf as specUnder, startedPage, TOOL_NAMES, type ToolName } from '../hooks/adapter/tools'
 import { block, readDoc, stage } from './yard-world'
+
+// A test that names no protocol means protocol 7, under which the tools take every field.
+const argumentsOf = (name: ToolName, e: Record<string, unknown>, protocol = 7) => argumentsUnder(name, e, protocol)
+const specOf = (name: ToolName, protocol = 7) => specUnder(name, protocol)
 
 const ASKED = [
   {
@@ -402,6 +406,33 @@ test('each tool but yard_published takes an optional branch, the one its worktre
   const published = specOf('yard_published').inputSchema as { properties: Record<string, { description: string }>; required: string[] }
   expect(published.properties.branch?.description).toBe('The branch whose Yard Log the merge brought into the base branch.')
   expect(published.required).toContain('branch')
+})
+
+test('before protocol 7 no tool offers the optional branch or parent, and yard_published still requires the branch merged', () => {
+  const offering = (field: string, protocol: number) =>
+    TOOL_NAMES.filter(name => field in (specOf(name, protocol).inputSchema as { properties: object }).properties)
+  for (const protocol of [1, 6]) {
+    expect(offering('branch', protocol)).toEqual(['yard_published'])
+    expect(offering('parent', protocol)).toEqual([])
+    expect(offering('tree', protocol)).toEqual(TOOL_NAMES)
+    expect(specOf('yard_published', protocol)).toEqual(specOf('yard_published', 7))
+  }
+  expect(offering('branch', 7)).toEqual(TOOL_NAMES)
+  expect(offering('parent', 7)).toEqual(['yard_write'])
+})
+
+test('before protocol 7 a call that names the optional branch or parent is refused naming the field, and yard_published takes its branch', () => {
+  const inputs: Partial<Record<ToolName, Record<string, unknown>>> = { yard_write: { batch: [] }, yard_wait: { submission: 's' }, yard_withdraw: { submission: 's' }, yard_assembly: { action: 'pause' } }
+  for (const name of TOOL_NAMES.filter(each => each !== 'yard_published')) {
+    const input = { ...inputs[name], branch: 'feat/press' }
+    expect(argumentsOf(name, input, 6)).toEqual({ fault: `\`${name}\` takes no field \`branch\`.` })
+    expect(argumentsOf(name, input, 7)).toEqual({ args: input })
+  }
+  const write = { batch: [], parent: 'feat/product:w4' }
+  expect(argumentsOf('yard_write', write, 6)).toEqual({ fault: '`yard_write` takes no field `parent`.' })
+  expect(argumentsOf('yard_write', write, 7)).toEqual({ args: write })
+  expect(argumentsOf('yard_published', { branch: 'feat/shelf' }, 6)).toEqual({ args: { branch: 'feat/shelf' } })
+  expect(argumentsOf('yard_published', {}, 6)).toEqual({ fault: '`yard_published`: the field `branch` is required.' })
 })
 
 test('a caller names the branch after the tree, and either alone', () => {
