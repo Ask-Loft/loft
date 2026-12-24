@@ -9780,6 +9780,9 @@ links:
       - file: "crates/loftspec/tests/change/merge/file.rs"
         name: "a_statement_the_merge_would_leave_in_no_form_keeps_its_base_and_conflicts_on_each_change"
         body: 78e076651417114112588ec545791ef02d7367c93cc471f0809047df3542dde8
+      - file: "crates/loftspec/tests/change/merge/decisions.rs"
+        name: "changing_an_option_to_different_driver_variants_keeps_the_merged_conflicts"
+        body: f78179c0d5b8925c8ac7e5b2d00e3615b107eda076099faad76512fde5e16974
   - node: 01a13070-322f-7493-9495-406f4193a245
     reviewed: 2c0a8883517596e101fdb513619b66e4393b6624eab5940f98fdec8601a6ce05
     tests:
@@ -9937,7 +9940,7 @@ links:
         name: "a_merged_record_that_keeps_its_base_variant_is_read_back_without_a_read_error"
         body: fc38a050d0669eefaa67aff9e016984378152928cf1da267232b2c7014a6e262
   - node: 01a2a8bc-7edf-7133-aa11-823f93b4fb4d
-    reviewed: c077e9a27d8bc0759ff89cba3a72ac714d8d8a0aa05e48e326cc4e8bc600e238
+    reviewed: ec3a98f9a4de02be211cd595426b3c1b81516e47a83d80b1ce71371a885f0045
     tests:
       - file: "crates/loftspec/tests/change/merge/conflicts.rs"
         name: "mirrored_conflicts_carried_from_either_input_keep_the_first_copy_from_ours_then_theirs"
@@ -9947,13 +9950,22 @@ links:
         body: 2f8953960b3f855c560b669bc6e4e90c509de0f7b125ea46d520efb803ce9818
       - file: "crates/loftspec/tests/change/merge/decisions.rs"
         name: "changing_an_option_to_different_driver_variants_keeps_the_merged_conflicts"
-        body: a39b5ed15f268bf0d36dbbd21d87f1b39a03fd1909826bbe351a1288b7e6ba67
+        body: f78179c0d5b8925c8ac7e5b2d00e3615b107eda076099faad76512fde5e16974
+  - node: 01a2a8e7-ca48-7037-bc55-8e5fa45d4b42
+    reviewed: a21314201c9f016bce15138fee041d3a1ab6fbad87c214daac4d1b8126adf09c
+    tests:
+      - file: "crates/loftspec/tests/change/merge/conflicts.rs"
+        name: "a_swap_on_either_or_both_sides_keeps_the_changed_conflict_id_and_settlement"
+        body: 02d6b1ab78fb40d5a75b8a8bbeb68419523b3f365a8b99d1660fbf8985d5e77c
+      - file: "crates/loftspec/tests/change/merge/conflicts.rs"
+        name: "a_carried_swap_keeps_its_place_before_another_dispute_on_the_same_field"
+        body: 41857102e88bb2197261f71309c3f9b07cbda87bf4cd90ac806acd5f04b01eaa
   - node: 01a2a8bc-7edf-7133-aa11-8240b91b4916
     reviewed: bb3ea11215bb625ff85671e133970bf802a9dd54c3ea358e25037ab0ca5e4fea
     tests:
       - file: "crates/loftspec/tests/change/merge/conflicts.rs"
         name: "removing_a_conflict_survives_a_side_swap_unless_the_field_conflicts_again"
-        body: 3a32b63fd53e2599832c029f95ee334f1410d8c2286e4d384c8f8bb372456d60
+        body: 9d1f57e114f929da189beb04f4eb9215c6b9d3d6745aa773d9f17fdf66a0ece7
   - node: 31750541-79f3-4644-98e9-6f9dbcdd0f1e
     reviewed: 9a60fac324a04046ee5d5a7d059a5f4fd809e6636afc1fbb49842ab1c26f29d1
     tests:
@@ -10792,7 +10804,7 @@ links:
         name: "a_record_no_place_can_take_is_not_kept_for_a_reference_and_the_merge_is_refused_as_unreadable"
         body: 69a79fdc752f968c1b7f9ebc7c36d08ca652b012ef82035ed74af430128c35c2
   - node: 01a15fb5-ece7-757a-9d44-fd0f688cdb8b
-    reviewed: b09a38878ce8526c209a11f4bd5a2e730504764530c98594584d16b26cb70e5f
+    reviewed: 9e258eaa60a5098cc2efea0684f485e6f22a1abe05a5618e257bc5302b9351f3
     tests:
       - file: "crates/loftspec/tests/change/merge/references.rs"
         name: "a_field_both_sides_changed_apart_whose_base_value_names_a_record_both_deleted_holds_ours"
@@ -10800,6 +10812,12 @@ links:
       - file: "crates/loftspec/tests/change/merge/references.rs"
         name: "a_rediscovered_subject_conflict_uses_current_ours_when_both_deleted_the_base_reference"
         body: 6e1099d5f362593b230625067ad4d24e25f301d0260013f378f5d9ea34436ecc
+      - file: "crates/loftspec/tests/change/merge/references.rs"
+        name: "repairing_a_subject_after_a_kind_change_never_gives_a_driver_a_consequence_kind"
+        body: ba8d815e95e2c6be358607350afd63cc32835a9fcb6fabbebdaf958d1906b5bc
+  - node: 01a2a8e7-ca48-7037-bc55-8e5ee48eba24
+    reviewed: 0e7ea7bf583b707cbd01d5829897b2963f2f2775819e2e800fcb0a605e44f38b
+    tests:
       - file: "crates/loftspec/tests/change/merge/references.rs"
         name: "repairing_a_subject_after_a_kind_change_never_gives_a_driver_a_consequence_kind"
         body: ba8d815e95e2c6be358607350afd63cc32835a9fcb6fabbebdaf958d1906b5bc

@@ -208,10 +208,35 @@ state:
         ours: \"Prior.\"
 "
     );
-    for (left, right) in [(&ours, &theirs), (&theirs, &ours)] {
-        let (text, _) = merged(&base, left, right);
+    for (left, right, local, subject) in [
+        (&ours, &theirs, "ours", "theirs"),
+        (&theirs, &ours, "theirs", "ours"),
+    ] {
+        let (text, count) = merged(&base, left, right);
+        assert_eq!(count, 6, "{text}");
+        let [actual, expected] =
+            [&text, left].map(|version| version.split_once("    conflicts:\n").unwrap().0);
+        assert_eq!(actual, expected);
         assert_eq!(text.matches("ours: \"Size\"").count(), 1, "{text}");
         assert!(!text.contains("ours: \"Time\""), "{text}");
         assert!(text.contains("ours: \"Prior.\""), "{text}");
+        let (ours_kind, theirs_kind) = if local == "ours" {
+            ("local", "subject")
+        } else {
+            ("subject", "local")
+        };
+        let found = format!(
+            "      - field: kind
+        ours: {ours_kind}
+        theirs: {theirs_kind}
+      - field: label
+        {local}: \"Cost\"
+      - field: statement
+        {local}: \"Keep costs low.\"
+      - field: subject
+        {subject}: 00000000-0000-7000-8000-000000000003
+"
+        );
+        assert!(text.ends_with(&found), "{text}");
     }
 }

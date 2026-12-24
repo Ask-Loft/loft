@@ -73,8 +73,50 @@ fn removing_a_conflict_survives_a_side_swap_unless_the_field_conflicts_again() {
         assert_eq!(merge(&base, ours, theirs), (settled.clone(), 0));
     }
     assert_eq!(merge(&base, &settled, &changed), (base.clone(), 1));
-    assert_eq!(merge(&base, &changed, &settled), (mirrored, 1));
-    assert_eq!(merge(&base, &base, &tag("Base.", REVERSE)), (base, 1));
+    assert_eq!(merge(&base, &changed, &settled), (mirrored.clone(), 1));
+    assert_eq!(merge(&base, &base, &mirrored), (mirrored, 1));
+}
+
+#[test]
+fn a_swap_on_either_or_both_sides_keeps_the_changed_conflict_id_and_settlement() {
+    use crate::common::merge::settle::{merge as merge_documents, over};
+    use crate::common::merge::tree::{edited, requirement_4};
+    use crate::common::small_document;
+    use loftspec::change::settle::{Settlement, settle};
+
+    let start = small_document();
+    let one = edited(&start, "One.");
+    let two = edited(&start, "Two.");
+    let base = merge_documents(&start, &one, &two);
+    let swapped = merge_documents(&start, &two, &one);
+    let id = over(&swapped, "body").id();
+    assert_ne!(id, over(&base, "body").id());
+    for (ours, theirs) in [(&base, &swapped), (&swapped, &base), (&swapped, &swapped)] {
+        let merged = merge_documents(&base, ours, theirs);
+        assert_eq!(over(&merged, "body").id(), id);
+        let mut settled = settle(&merged, id, &Settlement::Ours).unwrap();
+        assert_eq!(
+            requirement_4(&mut settled).details.body.as_deref(),
+            Some("Two.")
+        );
+    }
+}
+
+#[test]
+fn a_carried_swap_keeps_its_place_before_another_dispute_on_the_same_field() {
+    let other = FORWARD.replace("Base.", "Earlier.");
+    let base = tag("Base.", &format!("{FORWARD}{other}"));
+    let changed = tag("Base.", &format!("{REVERSE}{other}"));
+    let both = tag("Base.", &format!("{FORWARD}{REVERSE}{other}"));
+    for (ours, theirs) in [
+        (&base, &changed),
+        (&changed, &base),
+        (&both, &changed),
+        (&changed, &both),
+    ] {
+        assert_eq!(merge(&both, ours, theirs), (changed.clone(), 2));
+    }
+    assert_eq!(merge(&both, &both, &both), (base, 2));
 }
 
 #[test]

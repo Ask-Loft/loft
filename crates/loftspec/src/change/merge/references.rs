@@ -1,8 +1,8 @@
 //! The references the tree merger's records hold that the reader resolves (F-32): a record one
 //! side deleted and the other left as it was is kept, as the other side holds it, with a
 //! conflict over `record`, while a record the merge keeps references it; and a field both sides
-//! changed apart, whose base value names a record both sides deleted, holds ours' value beside
-//! its conflict. Either may make the merge keep a record that references another, so both run to
+//! changed apart, whose base value names a record both sides deleted, takes a compatible value
+//! from the current inputs, preferring ours. Either may keep another reference, so both run to
 //! a fixed point, after which every reference names a record the merge keeps, but one that no
 //! place can take, which leaves the result unreadable. The merge driver,
 //! which sees one file, keeps no record for a reference.
@@ -18,10 +18,10 @@ use crate::codec::schema::{self, Item, Shape, SideShape, Target, side_shape};
 use crate::codec::{ConflictRec, Rec, Val, holder_path, variant_holds};
 use crate::identity::Key;
 
-/// Keeps every record a side deleted that a record the merge keeps references, and gives ours'
-/// value to every field whose base value names a record both sides deleted. The records both
-/// deleted stay deleted, so each kept record is looked at once: those the merge keeps first, and
-/// then, pass by pass, those a pass kept, until a pass keeps none.
+/// Keeps every record a side deleted that a record the merge keeps references. For a reference
+/// to a record both sides deleted, prefer ours where the field's shape and the holder's variant
+/// allow it. Records both deleted stay deleted, so each kept record is examined once, starting
+/// with the records the merge kept and following references until no more records are kept.
 pub(super) fn keep_referenced(
     top: Option<&mut Rec>,
     records: &mut BTreeMap<Key, Rec>,

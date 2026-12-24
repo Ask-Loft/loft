@@ -44,7 +44,7 @@ pub(super) fn same_record(left: &Rec, right: &Rec) -> bool {
 }
 
 /// A change to the named sides is a change to the record, even for the same dispute.
-fn same_conflict(left: &ConflictRec, right: &ConflictRec) -> bool {
+pub(super) fn same_conflict(left: &ConflictRec, right: &ConflictRec) -> bool {
     left.field == right.field
         && left
             .sides()
@@ -62,8 +62,11 @@ pub(super) fn same_dispute(left: &ConflictRec, right: &ConflictRec) -> bool {
             && same(left.theirs.as_ref(), right.ours.as_ref()))
 }
 
-pub(super) fn holds(conflicts: &[ConflictRec], conflict: &ConflictRec) -> bool {
-    conflicts.iter().any(|held| same_dispute(held, conflict))
+pub(super) fn first_copy<'a>(
+    conflicts: &'a [ConflictRec],
+    conflict: &ConflictRec,
+) -> Option<&'a ConflictRec> {
+    conflicts.iter().find(|held| same_dispute(held, conflict))
 }
 
 /// Whether two lists hold the same items in the same order, by `same`.

@@ -5,7 +5,7 @@
 
 use super::conflict::{Host, hold};
 use super::list::merge_list;
-use super::same::{holds, same};
+use super::same::{first_copy, same, same_conflict};
 use super::three_way;
 use crate::codec::schema::{self, Field, Item, Shape};
 use crate::codec::{ConflictRec, Rec, Val, variant_holds};
@@ -35,13 +35,24 @@ pub(super) fn merge_own(base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> Rec {
 /// The conflicts the inputs already hold: one on both sides, or twice on one, is written once,
 /// one that a side removed is removed, and one that a side added is added.
 fn carried(base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> Vec<ConflictRec> {
-    let kept = |conflict: &&ConflictRec| match base {
-        Some(base) if holds(&base.conflicts, conflict) => {
-            holds(&ours.conflicts, conflict) && holds(&theirs.conflicts, conflict)
-        }
-        _ => true,
-    };
-    distinct(ours.conflicts.iter().chain(&theirs.conflicts).filter(kept))
+    let original = |conflict: &ConflictRec| base.and_then(|b| first_copy(&b.conflicts, conflict));
+    let kept = ours.conflicts.iter().filter_map(|left| {
+        let Some(before) = original(left) else {
+            return Some(left);
+        };
+        // Removal wins. If both kept the dispute, either side can have swapped it.
+        let right = first_copy(&theirs.conflicts, left)?;
+        Some(if same_conflict(left, before) {
+            right
+        } else {
+            left
+        })
+    });
+    let added = theirs
+        .conflicts
+        .iter()
+        .filter(|right| original(right).is_none());
+    distinct(kept.chain(added))
 }
 
 /// A record taken from one input still carries each dispute only once.
@@ -58,7 +69,7 @@ pub(super) fn from_one(record: &Rec) -> Rec {
 fn distinct<'a>(conflicts: impl IntoIterator<Item = &'a ConflictRec>) -> Vec<ConflictRec> {
     let mut carried = Vec::new();
     for conflict in conflicts {
-        if !holds(&carried, conflict) {
+        if first_copy(&carried, conflict).is_none() {
             carried.push(conflict.clone());
         }
     }
