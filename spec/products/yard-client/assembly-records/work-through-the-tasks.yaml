@@ -103,6 +103,8 @@ requirements:
         name: "A version of a task of a plain Yard Log records no cycle."
       - key: 01a2a464-6239-77a1-9303-ed92821af96b
         name: "A read gives each version of a task the cycle it records."
+      - key: 01a2a6c0-95e3-7270-936c-f4f99577c029
+        name: "Yard Log whose files hold a `cycle` on a version of a block other than a task is refused on read, naming the file and the line."
   - key: 01a2a684-50dc-777d-8f26-b4bf399bc487
     statement:
       form: event_driven
@@ -119,3 +121,5 @@ requirements:
         name: "A cycle that starts at another station writes no task again."
       - key: 01a2a684-50dc-777d-8f26-b4c3925997a6
         name: "An active task written again goes on with the execution it had, and no new one begins."
+      - key: 01a2a6c0-95e3-7270-936c-f4fa8aadbe21
+        name: "The version written again is the task's latest, even where a version written before it carries a later time."
