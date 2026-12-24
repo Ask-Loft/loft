@@ -67,6 +67,8 @@ requirements:
         name: "An answer or an outcome is never rewritten once it is recorded."
       - key: 01a1646f-546d-7042-befd-ebc2b4b704f4
         name: "A block's current version is the latest by its Act's time, and by key between versions of one time."
+      - key: 01a2a715-faeb-7749-bd3c-63cff8c18bcc
+        name: "A version of a task that repeats another stands next after the version it repeats, whatever the times of the two."
       - key: 01a1646f-546d-7042-befd-ebc3879c749e
         name: "A version's number is its position among the block's versions, starting at 1."
       - key: 01a1646f-546d-7042-befd-ebc49992ac21

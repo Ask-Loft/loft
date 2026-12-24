@@ -19,6 +19,7 @@ use crate::actor::act::{Act, Actor, Agent, Time};
 pub use crate::assembly::Facts;
 use crate::input::{Fault, Input, Request};
 use crate::log::{Block, Change, Happened, StageEntry, StageFile, Submission, Version, YardLog};
+use crate::record::assembly::Assembly;
 use crate::record::body::{Approval, Body, Decision, Kind, Loft, Recorded};
 use crate::record::datum::Datum;
 use crate::record::format::Format;
@@ -236,15 +237,28 @@ impl Plan {
     ) -> Result<Written, Refusal> {
         let act = act(log, context.at, Actor::Agent(context.agent.clone()));
         let revision = act.revision;
+        // The cycle under way as the batch is written, which a version of a task records: a stage of
+        // the batch that moves the Assembly on does so once every block is written.
+        let under_way = log
+            .assembly()
+            .and_then(Assembly::current)
+            .map(|cycle| cycle.key);
         let mut blocks = Vec::new();
         for input in inputs {
             let body = self.body(input, reports)?;
             let body = resolve::body(log, &self.keys, input, body, context, facts)?;
+            let cycle = if matches!(body, Body::Task(_)) {
+                under_way
+            } else {
+                None
+            };
             let version = Version {
                 key: VersionKey::mint(),
                 act: act.clone(),
                 arrived: None,
                 body,
+                cycle,
+                repeats: None,
             };
             let key = match self.existing.get(&input.id) {
                 Some(key) => {

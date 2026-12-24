@@ -36,7 +36,7 @@ use crate::yard::page::sessions;
 use crate::yard::page::standing::{Standing, standing};
 use crate::yard::working_tree::{Follows, sent_to, target};
 
-pub const SCHEMA: &str = "loft-yard-wait/2";
+pub const SCHEMA: &str = "loft-yard-wait/3";
 
 /// The longest one wait lasts, within the ten minutes a host command may run.
 pub const LONGEST: u64 = 540;

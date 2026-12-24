@@ -228,30 +228,73 @@ impl YardLog {
         Ok(log)
     }
 
-    /// Refuses a reference to a key Yard Log does not hold, at the file and line of the
-    /// reference.
+    /// Refuses a reference to a key Yard Log does not hold, a block or a cycle of its Assembly, at
+    /// the file and line of the reference, but for a cycle that a merge may have left out.
     fn references(&self, root: &Node, stages: &[(String, Node)]) -> Result<(), FileError> {
-        let held: BTreeSet<Key> = self.blocks().map(|block| block.key.key()).collect();
-        let dangling = |file: &str, found: Vec<(Position, Key)>| {
-            found
-                .into_iter()
-                .find(|(_, key)| !held.contains(key))
-                .map_or(Ok(()), |(position, key)| {
-                    Err(FileError {
-                        file: file.to_owned(),
-                        error: ReadError {
-                            position: Some(position),
-                            message: format!("the reference to {key} names no block of Yard Log"),
-                        },
+        let blocks: BTreeSet<Key> = self.blocks().map(|block| block.key.key()).collect();
+        let cycles: BTreeSet<Key> = (self.assembly().into_iter())
+            .flat_map(|assembly| assembly.cycles.iter().map(|cycle| cycle.key.key()))
+            .collect();
+        let dangling =
+            |file: &str, (held, what): (&BTreeSet<Key>, &str), found: Vec<(Position, Key)>| {
+                found
+                    .into_iter()
+                    .find(|(_, key)| !held.contains(key))
+                    .map_or(Ok(()), |(position, key)| {
+                        Err(FileError {
+                            file: file.to_owned(),
+                            error: ReadError {
+                                position: Some(position),
+                                message: format!("the reference to {key} names no {what}"),
+                            },
+                        })
                     })
-                })
-        };
-        dangling(ROOT, keys_under(root, &["submissions", "blocks"]))?;
+            };
+        let block = (&blocks, "block of Yard Log");
+        dangling(ROOT, block, keys_under(root, &["submissions", "blocks"]))?;
         for (name, node) in stages {
-            dangling(name, keys_under(node, &["blocks", "versions", "question"]))?;
-            dangling(name, keys_under(node, &["blocks", "versions", "closes"]))?;
+            dangling(
+                name,
+                block,
+                keys_under(node, &["blocks", "versions", "question"]),
+            )?;
+            dangling(
+                name,
+                block,
+                keys_under(node, &["blocks", "versions", "closes"]),
+            )?;
+            let recorded = keys_under(node, &["blocks", "versions", "cycle"]);
+            let repeated = keys_under(node, &["blocks", "versions", "repeats"]);
+            self.may_record("cycle", name, &recorded)?;
+            self.may_record("repeats", name, &repeated)?;
+            // A merge of two Yard Logs opened apart keeps the tasks of both and the Assembly of
+            // one, so a task of the other goes on recording a cycle left out with its Assembly.
+            if self.root.merged.is_empty() {
+                dangling(name, (&cycles, "cycle of the Assembly"), recorded)?;
+            }
         }
         Ok(())
+    }
+
+    /// Refuses the first of the keys that the file `name` records in the `field` of a task's
+    /// version, where Yard Log is of a format older than the one that adds that field.
+    fn may_record(
+        &self,
+        field: &str,
+        name: &str,
+        recorded: &[(Position, Key)],
+    ) -> Result<(), FileError> {
+        let (format, first) = (self.root.format, Format::WITH_CYCLES);
+        match recorded.first() {
+            Some((position, _)) if format < first => Err(FileError {
+                file: name.to_owned(),
+                error: ReadError {
+                    position: Some(*position),
+                    message: format!("`{field}` is a field of {first}, not {format}"),
+                },
+            }),
+            _ => Ok(()),
+        }
     }
 }
 
