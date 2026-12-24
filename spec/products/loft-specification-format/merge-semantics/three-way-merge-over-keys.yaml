@@ -175,6 +175,8 @@ requirements:
       - key: 01a2a8bc-7edf-7133-aa11-823ec680c40d
         name: "When the merge finds the same conflict again, the one record it writes holds `ours` and `theirs` as the current merge sees them."
       - key: 01a2a8bc-7edf-7133-aa11-823f93b4fb4d
-        name: "When the merge only carries a conflict forward, it keeps the first copy in list order from ours, or from theirs if ours holds none."
+        name: "When the merge only carries a conflict forward and base lacks it, the merge keeps the first copy in list order from ours, or from theirs if ours holds none."
+      - key: 01a2a8e7-ca48-7037-bc55-8e5fa45d4b42
+        name: "When the merge only carries a base conflict forward, it keeps the conflict in place with `ours` and `theirs` swapped from the first copy in base if either side's first copy swaps them, and unchanged otherwise."
       - key: 01a2a8bc-7edf-7133-aa11-8240b91b4916
         name: "If one side removes a conflict and the other only swaps its `ours` and `theirs`, the conflict stays removed unless the current merge finds it again."
