@@ -39,6 +39,10 @@ pub fn follow(server: &Server, failed: bool) -> ! {
         if discovery::asked_to_stop(&server.home, &server.instance) {
             stop(server, failed);
         }
+        let edits = server.sessions.shell_edits(&server.home, clock.elapsed());
+        if !edits.is_empty() {
+            server.changed(edits);
+        }
         tick += 1;
         if tick.is_multiple_of(QUICK) {
             let sweep = last.is_none() || tick.is_multiple_of(SWEEP);

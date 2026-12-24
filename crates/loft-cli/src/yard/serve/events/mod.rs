@@ -21,6 +21,7 @@ pub mod consulted;
 mod kept;
 mod launched;
 pub mod newest;
+mod shells;
 mod steps;
 
 use std::collections::{BTreeMap, HashMap};
@@ -103,12 +104,17 @@ impl SessionKept {
 pub struct Sessions {
     kept: Mutex<HashMap<String, SessionKept>>,
     written: Newest,
+    shells: Mutex<shells::Shells>,
 }
 
 /// What a session kept before the page server heard of it, rebuilt from its event log.
 fn replay(home: &Home, session: &str) -> SessionKept {
     let mut kept = SessionKept::default();
     kept.receipts = totals::replay(home, session, |logged| {
+        if logged.event.kind == "shell.edit" {
+            kept.steps.take(&logged.event, None);
+            return;
+        }
         kept.describe(&logged.event);
         if logged.delegate.is_some() {
             kept.delegate.clone_from(&logged.delegate);
@@ -199,6 +205,7 @@ impl Sessions {
                     stage,
                     files,
                 }) => {
+                    self.observe(event, &arrival, before);
                     recorded += 1;
                     repeated.extend(before.then_some(index));
                     stages.push(json!({ "index": index, "stage": stage }));

@@ -217,6 +217,10 @@ fn reader(program: &str) -> Option<&'static Reader> {
         .map(|(_, reader)| reader)
 }
 
+pub(super) fn is_reader(program: &str) -> bool {
+    reader(program).is_some() || program == "find"
+}
+
 /// git's subcommands that read, whose paths are the words after `--`.
 const GIT_READERS: &[&str] = &["diff", "show", "log", "grep"];
 
@@ -255,7 +259,7 @@ fn redirections(words: &[Word]) -> (Vec<&Word>, Vec<String>) {
 }
 
 /// The operator and attached target of a redirection word.
-fn redirection(word: &str) -> Option<(&'static str, &str)> {
+pub(super) fn redirection(word: &str) -> Option<(&'static str, &str)> {
     let rest = word
         .strip_prefix('&')
         .unwrap_or_else(|| word.trim_start_matches(|c: char| c.is_ascii_digit()));

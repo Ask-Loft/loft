@@ -24,6 +24,25 @@ what the agent does through the host's own tools.
 - **Loft's reports.** The specification change, the findings of `loft check`, the trace and the
   publish state, recorded as `loft` printed them rather than retold.
 
+## How a task counts shell edits
+
+An Assembly shows each task's Study, Changes and Checks. When a shell call could write
+files, the page server asks git in the background for changed and untracked files. A file
+last modified during the call counts as a change, even if it was already dirty. A script
+that edits and then tests in one request counts as Changes. A checker alone, including
+`cargo fmt`, stays in Checks even if it writes files.
+
+When possible writers overlap, the command also commits or rewrites the tree with git,
+or git cannot answer, Yard counts only a direct write it recognizes, such as `sed -i`,
+`tee` or `> file` inside the tree. A successful comparison leaves ignored files out.
+Two consecutive git timeouts of two seconds pause comparisons for ten minutes in that tree.
+
+These figures are estimates. Yard needs both ends of a call and measures whole seconds.
+It can count a person's or an unseen process's simultaneous edit. It can miss a deletion,
+a write that preserves the timestamp, a background write after the call, a file overwritten
+before git answers, or a script that edits and commits in one call. The event log keeps the
+result so reopening a task doesn't measure it against today's files.
+
 ## The page
 
 One independent page server serves each Yard home. It listens at <http://127.0.0.1:7411/>

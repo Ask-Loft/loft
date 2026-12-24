@@ -370,3 +370,69 @@ fn from(dir: &Path, printed: &str) -> PathBuf {
     }
     path
 }
+
+impl YardGit {
+    /// The last modification times in Unix seconds of changed and untracked files.
+    /// No path, content or previous state is needed by the page server.
+    ///
+    /// # Errors
+    ///
+    /// The worktree changed branches, the status failed or git exceeded its time budget.
+    pub fn modified(&self, tree: &Path, branch: &str) -> std::io::Result<Vec<u64>> {
+        use std::io::{Error, ErrorKind};
+        use std::time::{Duration, UNIX_EPOCH};
+
+        let call = [
+            "status",
+            "--porcelain=v2",
+            "--branch",
+            "--no-ahead-behind",
+            "-z",
+            "--no-renames",
+            "--untracked-files=all",
+            "--ignore-submodules=all",
+        ];
+        let bytes = self.git.bounded(tree, &call, Duration::from_secs(2))?;
+        let records = bytes.split(|&byte| byte == 0);
+        let head = format!("# branch.head {branch}");
+        if !records.clone().any(|line| line == head.as_bytes()) {
+            return Err(Error::other("worktree changed branches"));
+        }
+        let mut times = Vec::new();
+        for line in records {
+            let Some(name) = status_path(line) else {
+                continue;
+            };
+            let path = Path::new(name);
+            if path.starts_with(".yard")
+                || path.starts_with(".git")
+                || !path.components().all(|c| matches!(c, Component::Normal(_)))
+            {
+                continue;
+            }
+            let meta = match tree.join(path).symlink_metadata() {
+                Ok(meta) if !meta.is_dir() => meta,
+                Ok(_) => continue,
+                Err(error) if error.kind() == ErrorKind::NotFound => continue,
+                Err(error) => return Err(error),
+            };
+            if let Ok(elapsed) = meta.modified()?.duration_since(UNIX_EPOCH) {
+                times.push(elapsed.as_secs());
+            }
+        }
+        Ok(times)
+    }
+}
+
+/// With renames off, the path follows one, eight or ten space-separated fields.
+/// A removed file has no timestamp, even if a directory now stands in its place.
+fn status_path(line: &[u8]) -> Option<&str> {
+    let fields = match line.first()? {
+        b'?' => 1,
+        b'1' => 8,
+        b'u' => 10,
+        _ => return None,
+    };
+    let path = line.splitn(fields + 1, |&byte| byte == b' ').nth(fields)?;
+    std::str::from_utf8(path).ok()
+}

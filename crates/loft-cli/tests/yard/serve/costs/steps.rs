@@ -135,3 +135,81 @@ fn the_page_reads_the_nodes_a_task_serves_with_those_above_them_and_a_requiremen
         "{nodes:?}"
     );
 }
+
+/// Three shell requests. The second runs a script and a check together, and
+/// its edit may be learned after the third request has already run.
+fn shell_calls(yard: &Yard, class: Option<&str>) -> Vec<Value> {
+    let mut events = vec![event(yard, "turn.start", 0, &json!({}))];
+    for (second, program) in [(1, "cat"), (4, "cargo"), (8, "cargo")] {
+        let id = format!("shell-{second}");
+        let mut start = json!({"tool":"Bash"});
+        if second == 4
+            && let Some(class) = class
+        {
+            start["shellWork"] = json!(class);
+        }
+        events.extend([
+            request(yard, second, &json!({"tools":["Bash"]})),
+            called(yard, &id, second, &start),
+            event(yard, "shell", second, &json!({"programs":[program]})),
+            event(
+                yard,
+                "tool.end",
+                second + 1,
+                &json!({"tool":"Bash","call":id}),
+            ),
+        ]);
+    }
+    events
+}
+
+#[test]
+fn a_batched_shell_edit_credits_its_original_request_and_survives_replay() {
+    use crate::common::{eventually, yard::events::log};
+    use std::time::{Duration, UNIX_EPOCH};
+
+    let mut yard = started();
+    yard.write("s1", &task(&[]), &[]);
+    let branch = branch(&yard);
+    let name = "PRIVATE-file";
+    yard.git = yard.git.clone().with(" M", name);
+    let file = fs::File::create(yard.scratch.0.join(name)).unwrap();
+    let at = "2026-01-01T10:00:05Z".parse::<yardlog::Time>().unwrap();
+    file.set_modified(UNIX_EPOCH + Duration::new(at.unix_seconds(), 999_000_000))
+        .unwrap();
+    let first = served(&yard);
+    post(&first, &shell_calls(&yard, Some("compare")));
+    assert!(eventually(|| log(&yard, "s1")
+        .iter()
+        .any(|e| e["kind"] == "shell.edit")));
+    let events = log(&yard, "s1");
+    assert!(!format!("{events:?}").contains("PRIVATE"));
+    assert_eq!(events.last().unwrap()["call"], "shell-4");
+    let before = log_of(&yard, &first, &branch)["taskSteps"].clone();
+    let steps = &before[0]["steps"];
+    assert_eq!(steps[0]["kind"], "study", "{before}");
+    assert_eq!(steps[1]["kind"], "change", "{before}");
+    assert_eq!(steps[2]["kind"], "check", "{before}");
+    assert_eq!(before[0]["tokens"]["input"], 3);
+    drop(first);
+    file.set_modified(UNIX_EPOCH + Duration::from_secs(100_000_000))
+        .unwrap();
+    let second = served(&yard);
+    assert_eq!(log_of(&yard, &second, &branch)["taskSteps"], before);
+    assert_eq!(log(&yard, "s1"), events);
+}
+
+#[test]
+fn shell_calls_in_old_logs_keep_their_original_steps() {
+    let yard = started();
+    yard.write("s1", &task(&[]), &[]);
+    let first = served(&yard);
+    post(&first, &shell_calls(&yard, None));
+    let before = log_of(&yard, &first, &branch(&yard));
+    let steps = before["taskSteps"][0]["steps"].as_array().unwrap();
+    assert_eq!(steps.len(), 2);
+    assert_eq!(steps[0]["kind"], "study");
+    assert_eq!(steps[0]["tokens"]["input"], 1);
+    assert_eq!(steps[1]["kind"], "check");
+    assert_eq!(steps[1]["tokens"]["input"], 2);
+}

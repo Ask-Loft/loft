@@ -13,7 +13,9 @@ use yardlog_store::home::Home;
 
 use super::observation::Work;
 use crate::yard::page::served;
-use crate::yard::session::consult::{Class, class_in, class_of, loft_names, ordered, read_paths};
+use crate::yard::session::consult::{
+    Class, class_in, class_of, loft_names, ordered, read_paths, shell_work,
+};
 use crate::yard::working_tree::real;
 
 /// The trees a path may lie in, as [`look_up`] finds them, asked once for each directory by a
@@ -82,6 +84,20 @@ pub fn fields(work: &Work, dir: &str, reads: bool) -> Map<String, Value> {
         classes.map(|path| class(path, &edit.from, &trees))
     }));
     let mut fields = Map::new();
+    if work.edit().is_none() && work.command_line().is_some() {
+        // Use the hook's directory as a conservative boundary without another git query.
+        let roots = [dir.to_owned()];
+        let inside = |path: &str, from: &str| {
+            if class_of(path, from, &roots) == Class::Other {
+                return false;
+            }
+            let reached = real(&Path::new(from).join(path));
+            class_of(&reached.to_string_lossy(), dir, &roots) != Class::Other
+        };
+        if let Some(kind) = shell_work(work.commands(), work.runs_from(dir), inside) {
+            fields.insert("shellWork".to_owned(), json!(kind));
+        }
+    }
     for (name, value, empty) in [
         ("loft", json!(loft), loft.is_empty()),
         ("reads", names(&reads), reads.is_empty()),

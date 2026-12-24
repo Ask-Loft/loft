@@ -95,7 +95,8 @@ impl Asked {
             let mut taken = Vec::new();
             for turn in steps.made_for(task) {
                 let agent = agent_of(host, session, &turn.who);
-                taken.extend(self.join(&mut current, agent, turn));
+                let work = self.work_of(turn, &agent, steps.edited(turn));
+                taken.extend(Self::join(&mut current, agent, turn, work));
             }
             taken.extend(current.into_values());
             (task.as_str(), taken)
@@ -105,8 +106,8 @@ impl Asked {
 
     /// The work `turn` of `agent` begins or goes on with; none where it neither edits a file nor
     /// runs a check, and so goes on with whatever its agent is at.
-    fn work_of(&self, turn: &Turn, agent: &Agent) -> Option<Work> {
-        if turn.did.edits {
+    fn work_of(&self, turn: &Turn, agent: &Agent, edited: bool) -> Option<Work> {
+        if edited {
             return Some(Work::Change);
         }
         let checks = turn.did.checks || self.runs.iter().any(|run| run.was_in(turn, agent));
@@ -116,12 +117,11 @@ impl Asked {
     /// Joins `turn` of `agent` to the step the agent is in, as `current` holds it, or begins its
     /// next step with it, giving the step the agent leaves.
     fn join<'a>(
-        &self,
         current: &mut BTreeMap<&'a Who, Step>,
         agent: Agent,
         turn: &'a Turn,
+        work: Option<Work>,
     ) -> Option<Step> {
-        let work = self.work_of(turn, &agent);
         if let Some(step) = current.get_mut(&turn.who)
             && work.is_none_or(|work| step.work == work)
         {

@@ -116,3 +116,18 @@ fn the_codex_descriptor_declares_that_it_classifies_what_each_tool_call_consults
         true
     );
 }
+
+#[test]
+fn a_shell_write_names_only_its_class_and_leaves_consultation_alone() {
+    let yard = Yard::opted_in();
+    let start = started(
+        &yard,
+        "output",
+        "Bash",
+        &json!({"command":"cat src/file > spec/PRIVATE.yaml"}),
+    );
+    assert_eq!(start["shellWork"], "write", "{start}");
+    assert_eq!(start["reads"], json!(["code"]));
+    assert!(start.get("edits").is_none());
+    assert!(!state(&yard).to_string().contains("PRIVATE"));
+}

@@ -235,3 +235,33 @@ fn a_scripted_git_error_is_reported_with_its_call_and_message() {
         "{error}"
     );
 }
+
+#[test]
+fn status_finds_the_same_file_times_for_changed_and_untracked_files_but_skips_ignored_files() {
+    use std::fs::File;
+    use std::time::{Duration, UNIX_EPOCH};
+
+    let repo = Scratch::new();
+    let dir = committed(&repo);
+    repo.put("repo/.git/info/exclude", "ignored\n");
+    let plant = Scratch::new();
+    let scenario = GitScenario::clean_on("main")
+        .with(" M", "sub/deep/file")
+        .with("??", "new file")
+        .with("??", "ignored")
+        .ignoring("ignored");
+    let fake = simulated(&scenario, &plant.0);
+    for second in [1_800_000_000, 1_800_000_009] {
+        for (file, offset) in [("sub/deep/file", 0), ("new file", 1), ("ignored", 2)] {
+            let f = File::create(dir.join(file)).unwrap();
+            f.set_modified(UNIX_EPOCH + Duration::from_secs(second + offset))
+                .unwrap();
+        }
+        for git in [&fake, &YardGit::from_command(real_git)] {
+            let mut times = git.modified(&dir, "main").unwrap();
+            times.sort_unstable();
+            assert_eq!(times, [second, second + 1]);
+            assert!(git.modified(&dir, "other").is_err());
+        }
+    }
+}

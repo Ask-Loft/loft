@@ -92,3 +92,17 @@ fn a_call_with_input_reads_it_on_its_standard_input() {
         .unwrap();
     assert_eq!(String::from_utf8_lossy(&output.stdout), "0123 missing\n");
 }
+
+#[test]
+fn an_expired_budget_discards_the_child_and_its_output() {
+    let plant = Scratch::new();
+    let (git, _) = simulated(&GitScenario::clean_on("main"), &plant);
+    let error = git
+        .bounded(
+            &plant.0,
+            &["rev-parse", "--show-prefix"],
+            std::time::Duration::ZERO,
+        )
+        .unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::TimedOut);
+}

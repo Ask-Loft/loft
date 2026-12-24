@@ -15,6 +15,7 @@ mod patch;
 mod paths;
 mod readers;
 mod words;
+mod writes;
 
 pub use acting::{ActsFor, acts_for};
 pub use checks::runs_check;
@@ -23,6 +24,7 @@ pub use patch::patched;
 pub use paths::{Class, class_in, class_of, ordered};
 pub use readers::{read_paths, runs_in};
 pub use words::{Word, commands_of, loft_args, loft_names, programs};
+pub use writes::{checker, shell_work};
 
 #[cfg(test)]
 mod tests;

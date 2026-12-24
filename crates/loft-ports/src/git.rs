@@ -270,3 +270,68 @@ pub fn records(stdout: &[u8]) -> impl Iterator<Item = String> + '_ {
         .filter(|record| !record.is_empty())
         .map(|record| String::from_utf8_lossy(record).into_owned())
 }
+
+impl Git {
+    /// Reads stdout for a background query, draining the pipe while waiting for git.
+    ///
+    /// # Errors
+    ///
+    /// Returns a timeout after stopping and reaping an overdue child, or an I/O error
+    /// if the query fails. Discards incomplete answers.
+    pub fn bounded(
+        &self,
+        dir: &Path,
+        call: &[&str],
+        budget: std::time::Duration,
+    ) -> io::Result<Vec<u8>> {
+        use crate::clock::SystemClock;
+
+        let clock = SystemClock::from_env();
+        let mut child = self
+            .call(dir, call)
+            .stdin(Stdio::null())
+            .stderr(Stdio::null())
+            .stdout(Stdio::piped())
+            .spawn()?;
+        let mut stdout = child.stdout.take().expect("piped stdout");
+        let reader = thread::Builder::new().spawn(move || {
+            use std::io::Read as _;
+            let mut out = Vec::new();
+            stdout.read_to_end(&mut out)?;
+            Ok(out)
+        });
+        let result = reader.and_then(|reader| collect(&mut child, reader, &clock, budget));
+
+        if result.is_err() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+        result
+    }
+}
+
+fn collect(
+    child: &mut std::process::Child,
+    reader: thread::JoinHandle<io::Result<Vec<u8>>>,
+    clock: &impl crate::clock::Clock,
+    budget: std::time::Duration,
+) -> io::Result<Vec<u8>> {
+    use std::time::Duration;
+    loop {
+        let left = budget.saturating_sub(clock.elapsed());
+        if left.is_zero() {
+            return Err(io::ErrorKind::TimedOut.into());
+        }
+        if let Some(status) = child.try_wait()? {
+            if !status.success() {
+                return Err(io::Error::other("git failed"));
+            }
+            if reader.is_finished() {
+                return reader
+                    .join()
+                    .map_err(|_| io::Error::other("reading git output failed"))?;
+            }
+        }
+        clock.wait(left.min(Duration::from_millis(5)));
+    }
+}
