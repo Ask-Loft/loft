@@ -289,7 +289,9 @@ stage, in its `checks`, before running it.
   holds its finding. Close a review's finding with a task that names the issue in `closes`, made
   done once the commit that fixes it is made, so that it records that commit.
 - Once every check passes, record the proof as a `trace` view of the `qa` stage: each criterion of
-  the spec diff with the tests linked to it and whether they pass.
+  the spec diff with its linked tests and whether the criterion passes. QA needs at least one test
+  without an on-demand marker. Review the marked tests separately, even if a check includes ignored
+  tests. The view records no individual test results. A missing literal (`TR-008`) alone is a note.
 - Find how the project delivers a change before you send the ship request. Look in the places the
   host adaptation below names for what they say of delivering a feature, of how a pull request is
   named, described and reviewed, and of what must pass before and after it is opened. Run what must

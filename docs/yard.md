@@ -72,6 +72,24 @@ VPN connects, becomes available within seconds.
   working in one stage at once.
 - **Tokens** each stage took, by agent and by model, where the host reports them.
 
+### Reading QA’s proof
+
+A changed criterion is proven when it has a linked test without an on-demand marker, no link
+finding except a possible `TR-008`, and at least one declared check, with every check passing on
+its last run in this QA cycle. A literal found only in a helper can produce that note. When all
+linked tests are marked on demand, the proof explains why the criterion remains unproven. When
+only part of the list is marked, a note counts those tests. Open the list to see which ones.
+
+The recorded `trace` view marks a test when all its locations directly declare a skip. Loft
+recognizes Rust’s `#[ignore]` with or without a reason, JavaScript and TypeScript’s `.skip` and
+`.todo` modifiers, Python’s `@unittest.skip` and `@pytest.mark.skip`, and Java’s JUnit `@Ignore`
+and `@Disabled`. It matches these spellings without resolving imports. It does not infer a skip
+from a surrounding suite, a conditional marker or code inside the test, including Go’s
+`t.Skip()`. Older views keep their verdict. Record a fresh view to include the markers.
+
+QA knows each check’s exit code. Even `--run-ignored` or `--include-ignored` can be combined
+with filters. To confirm which tests ran, read the runner’s results.
+
 ## Diagnose a missing page
 
 Run `loft yard doctor` from the directory where you use Yard. It also works outside a

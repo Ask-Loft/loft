@@ -75,7 +75,13 @@ pub fn run(root: &Path, options: &Options<'_>, as_json: bool) -> Finished {
     let reconciled = read.reconciled_with(&files);
     let outcome = outcome(options.fail_on, &reconciled);
     if as_json {
-        json::print(&read.json(&reconciled, &accepted, recorded, outcome));
+        json::print(&read.report().document(
+            tests(&read.trace, &reconciled, false),
+            &reconciled,
+            &accepted,
+            recorded,
+            outcome,
+        ));
     } else {
         read.report().print(&reconciled, &accepted, recorded);
     }
@@ -151,17 +157,16 @@ impl<'a> Read<'a> {
         reconcile(self.document, &self.hashes, &self.trace, files)
     }
 
-    /// The document `loft reconcile --format json` prints, with `outcome`, having accepted the
-    /// links of `accepted` and recorded the body of `recorded` tests.
-    pub fn json(
-        &self,
-        reconciled: &Reconciled,
-        accepted: &[Key],
-        recorded: usize,
-        outcome: &str,
-    ) -> Value {
-        self.report()
-            .document(&self.trace, reconciled, accepted, recorded, outcome)
+    /// Reconcile data for a recorded trace view, including source markers omitted
+    /// from the command's public JSON.
+    pub fn for_view(&self, reconciled: &Reconciled, outcome: &str) -> Value {
+        self.report().document(
+            tests(&self.trace, reconciled, true),
+            reconciled,
+            &[],
+            0,
+            outcome,
+        )
     }
 
     fn report(&self) -> Report<'_> {
@@ -350,7 +355,7 @@ impl Report<'_> {
 
     fn document(
         &self,
-        trace: &Trace,
+        tests: Vec<Value>,
         reconciled: &Reconciled,
         accepted: &[Key],
         recorded: usize,
@@ -376,45 +381,53 @@ impl Report<'_> {
             })
             .collect();
         let accepted: Vec<String> = accepted.iter().map(ToString::to_string).collect();
-        let fields = json!({
+        let mut fields = json!({
             "findings": findings,
             "inScope": reconciled.in_scope,
             "linked": reconciled.linked,
             "accepted": accepted,
             "recorded": recorded,
-            "tests": tests(trace, reconciled),
         });
+        fields["tests"] = Value::Array(tests);
         json::result(SCHEMA, outcome, fields, Vec::new())
     }
 }
 
 /// Each test of each link, in the order of the trace file: its node, file and name, whether it
 /// was located, and the first and last line of each of its locations.
-fn tests(trace: &Trace, reconciled: &Reconciled) -> Vec<Value> {
+fn tests(trace: &Trace, reconciled: &Reconciled, for_view: bool) -> Vec<Value> {
     let mut listed = Vec::new();
     for (link, found) in trace.links.iter().zip(&reconciled.found) {
         let Evidence::Tests(tests) = &link.evidence else {
             continue;
         };
         for (test, found) in tests.iter().zip(found) {
-            let mut fields = json!({
-                "key": link.node.to_string(),
-                "file": test.file,
-                "name": test.name,
-                "located": matches!(found, Found::Located { .. }),
-            });
-            if let Found::Located { lines, .. } = found {
-                let locations: Vec<Value> = lines
-                    .iter()
-                    .map(|lines| json!({ "firstLine": lines.first, "lastLine": lines.last }))
-                    .collect();
-                fields["locations"] = json!(locations);
-            }
-            listed.push(fields);
+            listed.push(test_entry(link.node, test, found, for_view));
         }
     }
     listed
 }
+
+fn test_entry(key: Key, test: &trace::Test, found: &Found, for_view: bool) -> Value {
+    let mut fields = json!({
+        "key": key.to_string(),
+        "file": test.file,
+        "name": test.name,
+        "located": matches!(found, Found::Located { .. }),
+    });
+    if let Found::Located { lines, .. } = found {
+        if for_view && lines.iter().all(|location| location.on_demand) {
+            fields["onDemand"] = json!(true);
+        }
+        let locations: Vec<Value> = lines
+            .iter()
+            .map(|lines| json!({ "firstLine": lines.first, "lastLine": lines.last }))
+            .collect();
+        fields["locations"] = Value::Array(locations);
+    }
+    fields
+}
+
 /// The counts: nodes in scope, how many a link names, and the findings of each rule.
 fn summary(reconciled: &Reconciled) -> String {
     let counts: Vec<String> = TraceRule::ALL

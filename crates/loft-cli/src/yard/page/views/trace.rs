@@ -44,7 +44,7 @@ pub fn report(over: &Over<'_>) -> Result<Value, Stop> {
     status.compare(&based, &tree);
     let changed = status.changed_paths();
     let outcome = reconcile::outcome(None, &reconciled);
-    let mut reconcile = read.json(&reconciled, &[], 0, outcome);
+    let mut reconcile = read.for_view(&reconciled, outcome);
     let links = Links::of(read.unverified(), status.changes(), &reconcile);
     // The lists of the whole repository: each of the branch's criteria carries its own share.
     if let Some(fields) = reconcile.as_object_mut() {

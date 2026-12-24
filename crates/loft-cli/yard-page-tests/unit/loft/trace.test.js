@@ -220,3 +220,12 @@ test('a view recorded with both each criterion’s rules and reconcile’s findi
   const fold = findingsFold(drawn(traceView(both, {}, {})));
   assert.deepEqual(fold.lines, ['TR-001 AC-10: A shared list can be private again.']);
 });
+
+test('trace names an on-demand test without changing the state of its link', () => {
+  const data = report();
+  data.features[0].criteria[0].tests = [{ ...data.reconcile.tests[0], onDemand: true }];
+  const page = drawn(traceView(data, {}, {}));
+  const names = [...page.querySelectorAll('.test-name')].map((node) => node.textContent);
+  assert.ok(names.includes('an_edit_is_refused (on demand)'));
+  assert.ok(names.includes('the_link_says_so'));
+});

@@ -11,8 +11,28 @@ pub(super) fn tests(root: Node<'_>, text: &str) -> Vec<Candidate> {
         if matches!(node.kind(), "method_declaration" | "class_declaration")
             && let Some(name) = node.child_by_field_name("name")
         {
-            found.push(Candidate::spanning(text_of(name, text).to_owned(), node));
+            let mut candidate = Candidate::spanning(text_of(name, text).to_owned(), node);
+            candidate.lines.on_demand = node
+                .named_child(0)
+                .filter(|child| child.kind() == "modifiers")
+                .is_some_and(|modifiers| {
+                    modifiers
+                        .named_children(&mut modifiers.walk())
+                        .any(|annotation| skips(annotation, text))
+                });
+            found.push(candidate);
         }
     });
     found
+}
+
+fn skips(annotation: Node<'_>, text: &str) -> bool {
+    let Some(name) = annotation.child_by_field_name("name") else {
+        return false;
+    };
+    matches!(annotation.kind(), "annotation" | "marker_annotation")
+        && matches!(
+            text_of(name, text),
+            "Disabled" | "Ignore" | "org.junit.Ignore" | "org.junit.jupiter.api.Disabled"
+        )
 }

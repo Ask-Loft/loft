@@ -23,47 +23,39 @@ pub(super) fn tests(root: Node<'_>, text: &str) -> Vec<Candidate> {
     let mut found = Vec::new();
     each(root, &mut |node| {
         if node.kind() == "call_expression"
-            && let Some(name) = registered(node, text)
+            && let Some(candidate) = registered(node, text)
         {
-            found.push(Candidate::spanning(name, node));
+            found.push(candidate);
         }
     });
     outermost(found)
 }
 
-/// The name of the test that the call `node` registers.
-fn registered(node: Node<'_>, text: &str) -> Option<String> {
-    if !registers(node.child_by_field_name("function")?, text) {
-        return None;
-    }
+/// The registration and any unconditional skip along its modifier chain.
+fn registered(node: Node<'_>, text: &str) -> Option<Candidate> {
+    let on_demand = registration(node.child_by_field_name("function")?, text)?;
     let arguments = node.child_by_field_name("arguments")?;
-    strings::value(strings::first_argument(arguments)?, text)
+    let name = strings::value(strings::first_argument(arguments)?, text)?;
+    let mut candidate = Candidate::spanning(name, node);
+    candidate.lines.on_demand = on_demand;
+    Some(candidate)
 }
 
-/// Whether calling `callee` registers a test.
-fn registers(callee: Node<'_>, text: &str) -> bool {
+/// None for an unrelated call, otherwise whether its registration skips the test.
+fn registration(callee: Node<'_>, text: &str) -> Option<bool> {
     let callee = unparenthesized(callee);
-    let property = |node: Node<'_>| {
-        node.child_by_field_name("property")
-            .map(|property| text_of(property, text))
+    let (member, allowed) = match callee.kind() {
+        "identifier" => return REGISTERS.contains(&text_of(callee, text)).then_some(false),
+        "member_expression" => (callee, MODIFIERS.as_slice()),
+        "call_expression" => (callee.child_by_field_name("function")?, CALLED.as_slice()),
+        _ => return None,
     };
-    match callee.kind() {
-        "identifier" => REGISTERS.contains(&text_of(callee, text)),
-        "member_expression" => {
-            property(callee).is_some_and(|name| MODIFIERS.contains(&name))
-                && callee
-                    .child_by_field_name("object")
-                    .is_some_and(|object| registers(object, text))
-        }
-        "call_expression" => callee.child_by_field_name("function").is_some_and(|inner| {
-            inner.kind() == "member_expression"
-                && property(inner).is_some_and(|name| CALLED.contains(&name))
-                && inner
-                    .child_by_field_name("object")
-                    .is_some_and(|object| registers(object, text))
-        }),
-        _ => false,
+    let name = text_of(member.child_by_field_name("property")?, text);
+    if member.kind() != "member_expression" || !allowed.contains(&name) {
+        return None;
     }
+    let skipped = registration(member.child_by_field_name("object")?, text)?;
+    Some(skipped || matches!(name, "skip" | "todo"))
 }
 
 /// `found` without each test that lies within another test of the same name; only tests of one

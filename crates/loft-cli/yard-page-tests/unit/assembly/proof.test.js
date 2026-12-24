@@ -58,7 +58,7 @@ test("QA's proof counts the criteria proven of those the spec diff adds and chan
   assert.deepEqual([...proof.querySelector('.strip-head').children].map((part) => part.textContent), ['Proof', '2 of 4 criteria proven']);
   const whole = proof.querySelector('.proof-whole');
   assert.deepEqual([...whole.querySelectorAll('.segment')].map((part) => [part.className, part.style.flexGrow]), [['segment segment--proven', '2'], ['segment segment--tested', '1'], ['segment segment--none', '1']]);
-  assert.deepEqual([...whole.querySelectorAll('.segment-key li')].map((part) => part.textContent), ['2 proven', '1 tested, not proven', '1 with no test']);
+  assert.deepEqual([...whole.querySelectorAll('.segment-key li')].map((part) => part.textContent), ['2 proven', '1 with tests, not proven', '1 with no test']);
 });
 
 test('each Feature of the proof is a closed fold headed by its label, its name, its count and a bar, those with something not proven first', () => {
@@ -183,4 +183,23 @@ test('a proof of a branch that adds and changes no criterion gives the words of 
   assert.ok(!proof.querySelector('.proof-waits'));
   made.assembly.qa.checks = [{ check: 'cargo nextest run', passed: false }];
   assert.match(proofOf(made).querySelector('.proof-waits').textContent, /until every check declared at QA passes/);
+});
+
+test('on-demand tests explain an unproven criterion and count once beside a proven one', () => {
+  const live = { ...TESTS[0], onDemand: true };
+  const proof = proofOf(proving([
+    criterion('only', 'left', { passes: false, tests: [live] }),
+    criterion('plain', 'left'),
+    criterion('mixed', 'left', { tests: [live, TESTS[1]] }),
+    criterion('both', 'left', { tests: [live, TESTS[1]], rules: ['TR-008'] }),
+  ]));
+  assert.match(proof.querySelector('.strip-head').textContent, /3 of 4 criteria proven/);
+  const only = proof.querySelector('[data-key="only"]');
+  assert.equal(only.querySelector('.criterion-state').title, 'Has a test, not proven');
+  assert.match(only.querySelector('.proof-reason').textContent, /on demand.*no individual test results/);
+  assert.match(only.querySelector('.proof-tests').textContent, /on demand/);
+  assert.equal(proof.querySelector('.proof-whole .proof-noted').textContent, 'Note 2 proven with a note');
+  assert.deepEqual(keysOf(proof.querySelector('.proof-proven .criteria')), ['mixed', 'both', 'plain']);
+  assert.match(proof.querySelector('[data-key="mixed"] .proof-note').textContent, /1 of 2 tests marked on demand/);
+  assert.equal(proof.querySelectorAll('[data-key="both"] .proof-note').length, 2);
 });

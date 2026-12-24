@@ -22,7 +22,7 @@ import { opened, opener } from '../build/opening.js';
 /** How far a criterion is, the furthest first: its icon, its words, and those that follow a number of them. @type {Record<Standing, [import('../../drawing/icons.js').IconName, string, string]>} */
 const STANDINGS = {
   proven: ['shipped', 'Proven', 'proven'],
-  tested: ['flagged', 'Has a test, not proven', 'tested, not proven'],
+  tested: ['flagged', 'Has a test, not proven', 'with tests, not proven'],
   none: ['untasked', 'No test', 'with no test'],
 };
 
@@ -44,7 +44,7 @@ const RULES = {
 const NOTED = 'TR-008';
 
 /** Whether `criterion` is proven with a note, as one is that passes though a rule is reported of it. @param {any} criterion */
-const noted = ({ passes, rules }) => Boolean(passes && rules?.length);
+const noted = ({ passes, rules, onDemand }) => Boolean(passes && (rules?.length || onDemand));
 
 /** What `rule` says of a criterion's link, and its name. @param {string} rule */
 const told = (rule) => [RULES[rule] ?? 'loft reconcile reports a rule of its link.', ' ', h('span', { class: 'proof-rule' }, rule)];
@@ -72,7 +72,8 @@ function featuresOf(log, held) {
     const key = criterion.feature ?? '';
     const feature = features.get(key) ?? { key, node: { name: 'Other criteria', ...named.get(key) }, criteria: [] };
     features.set(key, feature);
-    feature.criteria.push({ ...criterion, kind: 'criterion', nameHtml: named.get(criterion.key)?.nameHtml, standing: standingOf(criterion) });
+    const onDemand = (criterion.tests ?? []).filter((test) => test.onDemand).length;
+    feature.criteria.push({ ...criterion, onDemand, kind: 'criterion', nameHtml: named.get(criterion.key)?.nameHtml, standing: standingOf(criterion) });
   }
   return [...features.values()]
     .map(({ criteria, ...feature }) => ({
@@ -98,15 +99,21 @@ function notes(criteria, words = '') {
  * @param {any} criterion
  */
 function reasons(criterion) {
-  const { standing, unverified, rules = [] } = criterion;
-  const note = rules.includes(NOTED) ? h('p', { class: 'proof-note' }, marked('flagged', 'Note'), h('span', {}, told(NOTED))) : null;
-  if (standing === 'proven') return note;
+  const { standing, unverified, rules = [], tests = [], onDemand } = criterion;
+  const note = (words) => h('p', { class: 'proof-note' }, marked('flagged', 'Note'), h('span', {}, words));
+  const allMarked = onDemand > 0 && onDemand === tests.length;
+  const annotations = [
+    rules.includes(NOTED) ? note(told(NOTED)) : null,
+    onDemand && !allMarked ? note(`${onDemand} of ${tests.length} tests marked on demand.`) : null,
+  ];
+  if (standing === 'proven') return annotations;
   const reported = rules.filter((/** @type {string} */ rule) => rule !== 'TR-001' && rule !== NOTED);
   return [
     unverified ? h('p', { class: 'proof-reason' }, `Unverified: ${unverified}`) : null,
     standing === 'none' && !unverified ? h('p', { class: 'proof-reason' }, RULES['TR-001']) : null,
     reported.map((/** @type {string} */ rule) => h('p', { class: 'proof-reason' }, told(rule))),
-    note,
+    allMarked ? h('p', { class: 'proof-reason' }, 'All linked tests are marked on demand. QA has no individual test results.') : null,
+    annotations,
   ];
 }
 
@@ -123,7 +130,7 @@ function testsByFile(tests) {
       'div',
       { class: 'proof-file' },
       h('p', { class: 'proof-path' }, file),
-      h('ul', { class: 'proof-tests' }, its.map(({ name, locations }) => h('li', {}, h('code', {}, name), locations?.[0]?.firstLine ? h('span', { class: 'proof-line' }, `line ${locations[0].firstLine}`) : null))),
+      h('ul', { class: 'proof-tests' }, its.map(({ name, locations, onDemand }) => h('li', {}, h('code', {}, name), onDemand ? h('span', { class: 'proof-line' }, 'on demand') : null, locations?.[0]?.firstLine ? h('span', { class: 'proof-line' }, `line ${locations[0].firstLine}`) : null))),
     ),
   );
 }

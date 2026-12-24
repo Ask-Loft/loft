@@ -14,8 +14,27 @@ pub(super) fn tests(root: Node<'_>, text: &str) -> Vec<Candidate> {
                 .parent()
                 .filter(|parent| parent.kind() == "decorated_definition");
             let whole = decorated.unwrap_or(node);
-            found.push(Candidate::spanning(text_of(name, text).to_owned(), whole));
+            let mut candidate = Candidate::spanning(text_of(name, text).to_owned(), whole);
+            candidate.lines.on_demand = decorated.is_some_and(|wrapper| {
+                wrapper
+                    .named_children(&mut wrapper.walk())
+                    .any(|child| child.kind() == "decorator" && skips(child, text))
+            });
+            found.push(candidate);
         }
     });
     found
+}
+
+fn skips(decorator: Node<'_>, text: &str) -> bool {
+    let Some(expression) = decorator.named_child(0) else {
+        return false;
+    };
+    let name = expression
+        .child_by_field_name("function")
+        .unwrap_or(expression);
+    matches!(
+        text_of(name, text),
+        "unittest.skip" | "skip" | "pytest.mark.skip" | "mark.skip"
+    )
 }

@@ -2209,7 +2209,16 @@
                       },
                       "tests": {
                         "description": "The tests linked to it, as the view recorded them",
-                        "type": "array"
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "onDemand": {
+                              "description": "Every location directly declares an unconditional skip. Earlier views omit this marker.",
+                              "const": true
+                            }
+                          }
+                        }
                       },
                       "rules": {
                         "description": "The rules reported of it",
@@ -2219,7 +2228,7 @@
                         "type": "string"
                       },
                       "passes": {
-                        "description": "Whether tests are linked to it, no rule but TR-008 is reported of it, and every check declared at QA passed on its last run in QA's last cycle",
+                        "description": "Whether at least one linked test lacks the onDemand marker, no rule but TR-008 is reported of it, and every check declared at QA passed on its last run in QA's last cycle",
                         "type": "boolean"
                       }
                     }
