@@ -10,7 +10,7 @@ use yardlog::input::read_batch;
 use yardlog::log::Version;
 use yardlog::query::executions;
 use yardlog::record::body::{Body, Task, TaskState, Verdict};
-use yardlog::record::keys::{CycleKey, VersionKey};
+use yardlog::record::keys::{CycleKey, Key, VersionKey};
 use yardlog::write::Refusal;
 use yardlog::write::back::back;
 use yardlog::write::task_change::{TaskChange, TaskPatch, change_task};
@@ -286,15 +286,13 @@ fn a_version_of_a_task_of_a_plain_yard_log_records_no_cycle() {
 #[test]
 fn a_task_written_with_a_cycle_of_its_own_is_refused_naming_the_field() {
     let log = assembled();
-    let mut own = build_task("own", "open");
-    own["cycle"] = json!(under_way(&log).to_string());
-    let faults = read_batch(&json!([own])).unwrap_err();
-    assert!(
-        faults
-            .iter()
-            .any(|fault| fault.block == "own" && fault.field == "cycle"),
-        "{faults:?}"
-    );
+    for field in ["cycle", "repeats"] {
+        let mut own = build_task("own", "open");
+        own[field] = json!(under_way(&log).to_string());
+        let faults = read_batch(&json!([own])).unwrap_err();
+        let named = |fault: &yardlog::input::Fault| fault.block == "own" && fault.field == field;
+        assert!(faults.iter().any(named), "{faults:?}");
+    }
 }
 
 /// The person approves the spec diff again at `seconds`, sent with a new view of the change.
@@ -407,32 +405,29 @@ fn a_cycle_of_build_that_a_stage_made_active_starts_writes_build_s_tasks_left_to
 #[test]
 fn the_version_written_again_is_the_task_s_latest_though_a_version_before_it_carries_a_later_time()
 {
-    let mut log = assembled();
-    more_work_then_specify(&mut log, 8);
-    // A version of `open` written at 40, as a write that took Yard Log's lock first or a copy
-    // merged in can leave one, later than the approval at 23 that starts Build's cycle.
-    let id = handle("open");
-    let mut blocks = log.stages.iter_mut().flat_map(|file| &mut file.blocks);
-    let block = blocks.find(|block| block.id == id).unwrap();
-    let mut later = block.current().clone();
-    later.key = VersionKey::mint();
-    later.act.at = at(40);
-    block.versions.push(later);
-    approve_spec_again(&mut log, 22);
-    let current = log.assembly().unwrap().current().unwrap();
-    assert_eq!(
-        current.station.as_str(),
-        "build",
-        "a cycle of Build started"
-    );
-    let open = log.find(&handle("open")).unwrap();
-    assert_eq!(
-        open.current().cycle,
-        Some(current.key),
-        "{:?}",
-        open.versions
-    );
-    assert_eq!(read_back(&log), log, "read back from its files");
+    // A version of `open` written at 40, as a machine whose clock runs ahead can leave one, later
+    // than the approval at 23 that starts Build's cycle, by a key of now and by one of later still.
+    let ahead = Key::parse("7fffffff-ffff-7000-8000-000000000000").unwrap();
+    for key in [VersionKey::mint(), VersionKey::new(ahead)] {
+        let mut log = assembled();
+        more_work_then_specify(&mut log, 8);
+        let id = handle("open");
+        let mut blocks = log.stages.iter_mut().flat_map(|file| &mut file.blocks);
+        let block = blocks.find(|block| block.id == id).unwrap();
+        let mut later = block.current().clone();
+        later.key = key;
+        later.act.at = at(40);
+        block.versions.push(later);
+        approve_spec_again(&mut log, 22);
+        let current = log.assembly().unwrap().current().unwrap();
+        assert_eq!(current.station.as_str(), "build", "a cycle started there");
+        let (cycle, act) = (current.key, current.act.clone());
+        let open = log.find(&id).unwrap();
+        let again = open.current();
+        assert_eq!(again.cycle, Some(cycle), "{:?}", open.versions);
+        assert_eq!(again.act, act, "the Act that started the cycle");
+        assert_eq!(read_back(&log), log, "read back from its files");
+    }
 }
 
 #[test]

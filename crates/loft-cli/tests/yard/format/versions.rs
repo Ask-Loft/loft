@@ -129,6 +129,19 @@ fn the_cycle_a_version_of_a_task_records_is_written_in_the_fourth_format() {
     assert!(stages.contains("cycle: "), "{stages}");
 }
 
+#[test]
+fn a_write_to_open_plain_yard_log_in_the_second_format_upgrades_it_and_leaves_it_plain() {
+    let yard = Yard::new();
+    yard.write("s1", ASK, &[]);
+    yard.reformat(BRANCH, "yardlog/2");
+    let note = r#"[{"id": "n1", "kind": "note", "stage": "shape", "markdown": "Kept."}]"#;
+    let written = yard.write("s1", note, &[]);
+    assert_eq!(written["upgradedFrom"], "yardlog/2", "{written}");
+    let folder = yard.folder(BRANCH);
+    assert!(is_current(&folder), "{}", root(&folder));
+    assert!(!root(&folder).contains("assembly:"), "{}", root(&folder));
+}
+
 /// The Reading List's tree with closed Yard Log of [`BRANCH`] in `yardlog/1`, on that branch.
 fn closed_older() -> Yard {
     let mut yard = merged();

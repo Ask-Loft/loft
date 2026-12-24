@@ -11,7 +11,7 @@ impl Format {
     /// The format this `loft` writes, and the newest it reads.
     pub const CURRENT: Self = Self(4);
 
-    /// The first format in which a version of a task records its cycle.
+    /// The first format in which a version of a task records its cycle and the version it repeats.
     pub const WITH_CYCLES: Self = Self(4);
 
     #[must_use]

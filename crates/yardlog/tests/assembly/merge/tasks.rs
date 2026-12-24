@@ -6,18 +6,20 @@
 use std::collections::BTreeMap;
 
 use serde_json::json;
-use yardlog::codec::ROOT;
-use yardlog::log::Version;
+use yardlog::codec::{ROOT, stage_file};
+use yardlog::log::{Arrival, Version};
 use yardlog::merge::merge_file;
-use yardlog::record::body::{Body, Verdict};
+use yardlog::query::executions;
+use yardlog::record::body::{Body, TaskState};
 use yardlog::record::keys::CycleKey;
 use yardlog::write::back::back;
 use yardlog::write::settle::settle;
 use yardlog::{Actor, YardLog};
 
 use crate::assembly::cycles::planned as assembled;
-use crate::assembly::{asked, decide, facts, gated, send, view, work, write};
+use crate::assembly::{asked, facts, into_build_again, work, write};
 use crate::common::{at, context, handle, main_agent, other_session, planned};
+use crate::merge::three_way::as_git_merges;
 
 fn files(log: &YardLog) -> BTreeMap<String, String> {
     log.files().into_iter().collect()
@@ -66,19 +68,27 @@ fn sent_back() -> (YardLog, YardLog) {
 
 /// [`sent_back`], whose second copy the approval of the specification took to Build again.
 fn built_again() -> (YardLog, YardLog) {
-    let (base, mut ours) = sent_back();
-    let batch = json!([
-        view("spec-view-again", "specify"),
-        gated("spec-approved", "specify", "spec-approved", "Again.")
-    ]);
-    send(&mut ours, &batch, 22);
-    decide(&mut ours, "spec-approved", Verdict::Approved, 23, &facts());
+    let base = assembled();
+    let mut ours = base.clone();
+    into_build_again(&mut ours);
     (base, ours)
 }
 
-/// Another session makes the task `work` `state` in `log` at 55 seconds.
+/// Another session makes the task `work` `state` in `log` at 55 seconds, after this copy's cycle of
+/// Build started.
 fn made(log: &mut YardLog, state: &str) {
-    write(log, &json!([work(state)]), &context(&other_session(), 55));
+    made_at(log, state, 55);
+}
+
+/// Another session makes the task `work` `state` in `log` at `seconds`.
+fn made_at(log: &mut YardLog, state: &str, seconds: u64) {
+    let context = context(&other_session(), seconds);
+    write(log, &json!([work(state)]), &context);
+}
+
+/// Whether `version` leaves its task to do.
+fn is_left(version: &Version) -> bool {
+    matches!(&version.body, Body::Task(task) if task.state.is_unfinished())
 }
 
 #[test]
@@ -160,6 +170,60 @@ fn settling_writes_no_task_again_that_is_done_or_already_records_the_cycle_under
     assert_eq!(versions(&done).len(), count + 1, "the version made done");
     let latest = done.find(&handle("work")).unwrap().current();
     assert_ne!(latest.cycle, Some(under_way(&done, "build")));
+}
+
+#[test]
+fn a_task_the_other_copy_changed_before_this_one_wrote_it_again_stands_as_that_copy_changed_it() {
+    let (theirs, ours) = built_again();
+    // Made done before this copy's cycle of Build started at 23, and in the second it did.
+    let finished = |seconds| {
+        let mut theirs = theirs.clone();
+        made_at(&mut theirs, "done", seconds);
+        [merged(&ours, &theirs), merged(&theirs, &ours)]
+    };
+    for mut log in [15, 23].into_iter().flat_map(finished) {
+        settled(&mut log, 60);
+        let work = log.find(&handle("work")).unwrap();
+        assert!(!is_left(work.current()), "made done, not left");
+        assert_ne!(work.current().cycle, Some(under_way(&log, "build")));
+        assert_eq!(executions(work).len(), 0, "written again, it never started");
+    }
+    let mut theirs = theirs;
+    made_at(&mut theirs, "active", 15);
+    let mut log = merged(&ours, &theirs);
+    settled(&mut log, 60);
+    let work = log.find(&handle("work")).unwrap();
+    assert!(matches!(&work.current().body, Body::Task(task) if task.state == TaskState::Active));
+    assert_eq!(work.current().cycle, Some(under_way(&log, "build")));
+    let begun: Vec<_> = executions(work).iter().map(|one| one.started).collect();
+    assert_eq!(begun, [at(15)], "one execution, begun in the other copy");
+}
+
+#[test]
+fn a_task_written_again_in_a_stage_s_file_git_took_whole_is_marked_as_arrived_at_the_settling() {
+    let base = {
+        let mut base = assembled();
+        let id = handle("work");
+        let mut blocks = base.stages.iter_mut().flat_map(|file| &mut file.blocks);
+        let block = blocks.find(|block| block.id == id).unwrap();
+        // Written by a machine whose clock runs ahead of the one that starts the next cycle.
+        block.versions.last_mut().unwrap().act.at = at(40);
+        base
+    };
+    let mut theirs = base.clone();
+    into_build_again(&mut theirs);
+    let mut ours = base.clone();
+    let note = json!([{"id": "n1", "kind": "note", "stage": "order", "markdown": "Ours."}]);
+    write(&mut ours, &note, &context(&main_agent(), 12));
+    let (mut log, driven) = as_git_merges(&base, &ours, &theirs);
+    let build = log.find(&handle("build")).unwrap().key;
+    let file = stage_file(build.stage());
+    assert!(!driven.contains(&file), "git took Build's file whole");
+    settled(&mut log, 60);
+    let revision = log.root.settlings.last().unwrap().act.revision;
+    let again = log.find(&handle("work")).unwrap().current();
+    assert_eq!(again.cycle, Some(under_way(&log, "build")));
+    assert_eq!(again.arrived, Some(Arrival::At(revision)));
 }
 
 #[test]

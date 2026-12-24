@@ -264,7 +264,9 @@ impl YardLog {
                 keys_under(node, &["blocks", "versions", "closes"]),
             )?;
             let recorded = keys_under(node, &["blocks", "versions", "cycle"]);
-            self.may_record_cycles(name, &recorded)?;
+            let repeated = keys_under(node, &["blocks", "versions", "repeats"]);
+            self.may_record("cycle", name, &recorded)?;
+            self.may_record("repeats", name, &repeated)?;
             // A merge of two Yard Logs opened apart keeps the tasks of both and the Assembly of
             // one, so a task of the other goes on recording a cycle left out with its Assembly.
             if self.root.merged.is_empty() {
@@ -274,19 +276,21 @@ impl YardLog {
         Ok(())
     }
 
-    /// Refuses the first of the cycles the file `name` records where Yard Log is of a format older
-    /// than the one that adds them.
-    fn may_record_cycles(&self, name: &str, recorded: &[(Position, Key)]) -> Result<(), FileError> {
-        let format = self.root.format;
+    /// Refuses the first of the keys that the file `name` records in the `field` of a task's
+    /// version, where Yard Log is of a format older than the one that adds that field.
+    fn may_record(
+        &self,
+        field: &str,
+        name: &str,
+        recorded: &[(Position, Key)],
+    ) -> Result<(), FileError> {
+        let (format, first) = (self.root.format, Format::WITH_CYCLES);
         match recorded.first() {
-            Some((position, _)) if format < Format::WITH_CYCLES => Err(FileError {
+            Some((position, _)) if format < first => Err(FileError {
                 file: name.to_owned(),
                 error: ReadError {
                     position: Some(*position),
-                    message: format!(
-                        "`cycle` is a field of {}, not {format}",
-                        Format::WITH_CYCLES
-                    ),
+                    message: format!("`{field}` is a field of {first}, not {format}"),
                 },
             }),
             _ => Ok(()),

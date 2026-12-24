@@ -13,7 +13,7 @@ import { h, markdown } from '../../dom.js';
 import { assignee, count, length, ms, when, worker } from '../../format.js';
 import { actor } from '../../agents.js';
 import * as kept from '../../drawing/kept.js';
-import { approvedBy, buildTasks, checksAtBuild, gatedBlock, nodesOf, planNow, sentOf, standingOf, tasksOf, unfinishedTasks, waitedOn } from '../records.js';
+import { approvedBy, buildTasks, checksAtBuild, gatedBlock, nodesOf, planAt, planNow, sentOf, standingOf, tasksOf, unfinishedTasks, waitedOn } from '../records.js';
 import { dropReason } from '../../activity/blocks.js';
 import { icon } from '../../drawing/icons.js';
 import { stripHead } from '../../drawing/strip.js';
@@ -26,6 +26,7 @@ import { taskSteps, tokensOf } from './steps.js';
 
 /**
  * @typedef {import('./criteria.js').Links} Links
+ * @typedef {import('../records.js').PlanVersion} PlanVersion
  * @typedef {{ station: import('../assembly.js').Station, cycle: import('../assembly.js').Cycle | undefined }} Shown
  * The station whose record is drawn and its cycle shown, whose tasks alone the record lists.
  */
@@ -207,25 +208,27 @@ function taskItem(log, task, spec, waitsOn) {
 }
 
 /**
- * A version of the plan: its title, how many of the spec diff's criteria its tasks build, and its
- * words, each label of a node the spec diff's card lists leading there.
+ * A version of the plan: its title, for the plan as it stands now how many of the spec diff's
+ * criteria its tasks build, which none tells of an earlier version, and its words, each label of a
+ * node the spec diff's card lists leading there.
  * @param {any} version
  * @param {Links} links
+ * @param {boolean} current whether this is the plan as it stands now
  */
-function planWords(version, links) {
-  const covered = links.covered();
+function planWords(version, links, current) {
+  const covered = current ? links.covered() : null;
   return [h('h3', {}, version.body.title), covered ? h('p', { class: 'plan-covers' }, `${covered}.`) : null, links.words(markdown(version.body.html, undefined, 'plan-words'))];
 }
 
 /**
- * A version of the plan as a row of the list, titled `title`, once the person decided it or before
- * it is sent: folded to its name, with who decided it and when. The row of its block's current
- * version alone holds the block's anchor.
+ * A version of the plan as a row of the list, titled `title`: folded to its name, with who decided
+ * it and when, or `undecided` where no verdict stands on it. The row of the plan as it stands now
+ * alone holds its block's anchor, unless its card does.
  * @param {import('../records.js').PlanVersion} shown
  * @param {string} title
- * @param {Links} links
+ * @param {{ now: import('../records.js').PlanVersion, card: boolean, links: Links, undecided?: string }} drawn
  */
-function planRow({ block, version, decided }, title, links) {
+function planRow({ block, version, decided }, title, { now, card, links, undecided = 'Not sent yet' }) {
   const meta = decided
     ? h(
         'span',
@@ -234,17 +237,17 @@ function planRow({ block, version, decided }, title, links) {
         h('span', { class: ['verdict', `verdict--${decided.verdict}`] }, decided.verdict === 'approved' ? 'Approved' : 'Rejected'),
         h('time', { datetime: decided.act.at }, when(decided.act.at)),
       )
-    : h('span', { class: 'row-meta' }, 'Not sent yet');
-  const current = version.key === block.version.key;
+    : h('span', { class: 'row-meta' }, undecided);
+  const current = version.key === now.version.key;
   return h(
     'li',
-    { class: ['task-item', 'plan-item', 'build-plan'], id: current ? `block-${block.id}` : null, dataset: { key: block.key, kind: 'plan', version: version.key } },
+    { class: ['task-item', 'plan-item', 'build-plan'], id: current && !card ? `block-${block.id}` : null, dataset: { key: block.key, kind: 'plan', version: version.key } },
     h('span', { class: 'row-icon' }, icon('document')),
     kept.details(
       { path: current ? `${block.key}/plan` : `${version.key}/plan`, open: false },
       { class: 'row-fold' },
       h('summary', {}, h('span', { class: 'row-title' }, title), meta),
-      h('div', { class: 'row-body' }, planWords(version, links)),
+      h('div', { class: 'row-body' }, planWords(version, links, current)),
     ),
   );
 }
@@ -254,9 +257,10 @@ function planRow({ block, version, decided }, title, links) {
  * more than one cycle: the plan the cycle started from, the version approved last before it began,
  * and the plan it ended with, the version approved last by its end, or for the cycle under way the
  * plan as it stands now, which its card stands for while it waits; one row where the two are one
- * version. Build's last cycle, once ended, also shows the plan as it stands now where that is not
- * the plan it ended with, so that it is never lost from the record. Else the plan as it stands now,
- * unless its card shows it.
+ * version. An ended cycle also shows the plan as it stood at its end where no other row shows that
+ * version, such as one the person rejected, and Build's last cycle, once ended, the plan as it
+ * stands now where that is not the plan it ended with, so that no plan is lost from the record.
+ * Else the plan as it stands now, unless its card shows it.
  * @param {any} log
  * @param {import('../assembly.js').Station} station
  * @param {import('../assembly.js').Cycle | undefined} cycle
@@ -266,20 +270,25 @@ function planRow({ block, version, decided }, title, links) {
 function planRows(log, station, cycle, card, links) {
   const now = planNow(log);
   if (!now) return [];
-  if (station.cycles.length < 2 || !cycle) return card ? [] : [planRow(now, 'The plan', links)];
+  const drawn = { now, card, links };
+  if (station.cycles.length < 2 || !cycle) return card ? [] : [planRow(now, 'The plan', drawn)];
+  const isOne = (/** @type {PlanVersion | undefined} */ one, /** @type {PlanVersion | undefined} */ other) => one?.version.key === other?.version.key;
   const start = approvedBy(log, cycle.started.at);
   const last = cycle.end ? approvedBy(log, cycle.end.act.at) : card ? undefined : now;
-  const later = cycle.end && cycle === station.cycles.at(-1) && !card && now.version.key !== last?.version.key ? now : undefined;
-  const ended = later ? 'The plan it ended with' : 'The plan';
+  const later = cycle.end && cycle === station.cycles.at(-1) && !card && !isOne(now, last) ? now : undefined;
+  const stood = cycle.end ? planAt(log, cycle.end.act.at) : undefined;
+  const apart = stood && ![start, last, later].some((shown) => isOne(shown, stood)) ? stood : undefined;
+  const ended = later || apart ? 'The plan it ended with' : 'The plan';
   const rows = [];
-  if (start && last && start.version.key === last.version.key) {
-    rows.push(planRow(start, ended, links));
+  if (start && last && isOne(start, last)) {
+    rows.push(planRow(start, ended, drawn));
   } else {
     // Where both differ, `last` stands beneath it, or the card does while the plan waits.
-    if (start) rows.push(planRow(start, 'The plan it started from', links));
-    if (last) rows.push(planRow(last, start ? (cycle.end ? 'The plan it ended with' : 'The plan now') : ended, links));
+    if (start) rows.push(planRow(start, 'The plan it started from', drawn));
+    if (last) rows.push(planRow(last, start ? (cycle.end ? 'The plan it ended with' : 'The plan now') : ended, drawn));
   }
-  if (later) rows.push(planRow(later, 'The plan now', links));
+  if (apart) rows.push(planRow(apart, 'The plan as it stood at its end', { ...drawn, undecided: 'Not decided by then' }));
+  if (later) rows.push(planRow(later, 'The plan now', drawn));
   return rows;
 }
 
@@ -305,7 +314,7 @@ function planCard(log, plan, planned, links, where) {
       sent ? h('span', { class: 'plan-card-fact' }, 'Sent at ', h('time', { datetime: sent.at }, when(sent.at))) : null,
       h('span', { class: 'plan-card-fact' }, `${planned} ${planned === 1 ? 'task' : 'tasks'}`),
     ),
-    h('div', { class: 'plan-card-body', parts: true }, planWords(plan.version, links)),
+    h('div', { class: 'plan-card-body', parts: true }, planWords(plan.version, links, true)),
     decisionBar(log, plan, where),
   );
 }

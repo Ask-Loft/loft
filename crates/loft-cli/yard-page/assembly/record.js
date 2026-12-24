@@ -12,7 +12,7 @@ import * as kept from '../drawing/kept.js';
 import * as prefs from '../prefs.js';
 import { assemblyOf, shownCycle, shownStation, stagesAt, stationsOf, workingOn } from './assembly.js';
 import { blocksByKey, openSubmissions, replacedDecisions, waitingBlocks } from '../activity/yard-log.js';
-import { blocksInCycle, taskCycle } from './records.js';
+import { blocksInCycle, planNow, taskCycle } from './records.js';
 import { banners, logView, timelineContext } from '../activity/log.js';
 import { buildRecord } from './build/build.js';
 import { linksOf } from './build/criteria.js';
@@ -143,8 +143,9 @@ function where(context) {
 
 /**
  * Where the timeline of an Assembly shows the stage or the block `id` of `log`: the station of its
- * stage and, for a block, the last cycle of that station it lies in, or for a task of Build, the
- * cycle it stands in, whose record lists it.
+ * stage and, for a block, the last cycle of that station it lies in; for a task of Build, the cycle
+ * it stands in, whose record lists it; and for the plan, Build's last cycle, whose record shows it
+ * as it stands now.
  * @param {any} log
  * @param {Station[]} stations
  * @param {string} id
@@ -157,10 +158,9 @@ function placeOf(log, stations, id) {
     const station = stations.find((each) => each.id === stage.version?.body?.station);
     if (!station) return {};
     if (!block) return { station: station.id };
-    const cycle =
-      station.id === 'build' && block.kind === 'task'
-        ? taskCycle(block, station, assemblyOf(log))
-        : station.cycles.findLast((each) => blocksInCycle(stage, station, each).includes(block));
+    const lastIn = () => station.cycles.findLast((each) => blocksInCycle(stage, station, each).includes(block));
+    const ofBuild = () => (block.kind === 'task' ? taskCycle(block, station, assemblyOf(log)) : block.key === planNow(log)?.block.key ? station.cycles.at(-1) : lastIn());
+    const cycle = station.id === 'build' ? ofBuild() : lastIn();
     return cycle ? { station: station.id, cycle: cycle.key } : { station: station.id };
   }
   return {};

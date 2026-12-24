@@ -258,6 +258,7 @@ impl Plan {
                 arrived: None,
                 body,
                 cycle,
+                repeats: None,
             };
             let key = match self.existing.get(&input.id) {
                 Some(key) => {

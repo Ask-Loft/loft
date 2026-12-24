@@ -288,6 +288,7 @@ fn refusal(name: &str) -> &'static str {
         "cycle" => {
             "is recorded by `loft` as the Assembly's cycle under way when the version is written"
         }
+        "repeats" => "is recorded by `loft` as the version it wrote again into a cycle of Build",
         _ => "is not a field of this kind",
     }
 }

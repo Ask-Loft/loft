@@ -354,7 +354,7 @@ fn a_task_and_a_note() -> (BTreeMap<String, String>, String, String) {
 }
 
 /// What reading `written` refuses: its file, its line and its message.
-fn refused(written: &BTreeMap<String, String>) -> (String, Option<usize>, String) {
+pub fn refused(written: &BTreeMap<String, String>) -> (String, Option<usize>, String) {
     let error = YardLog::read(written[ROOT].as_bytes(), |name| {
         written.get(name).map(|text| text.clone().into_bytes())
     })

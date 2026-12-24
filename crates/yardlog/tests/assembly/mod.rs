@@ -2,11 +2,11 @@
 //! `yardlog/3` adds, held to the rules of its stations, read back from its files and merged.
 
 mod checks;
-mod cycles;
+pub mod cycles;
 mod documents;
 mod endings;
 mod figures;
-mod files;
+pub mod files;
 mod gates;
 mod guards;
 mod line;
@@ -25,7 +25,7 @@ use yardlog::log::Given;
 use yardlog::record::body::Verdict;
 use yardlog::record::keys::{BlockKey, RunKey};
 use yardlog::record::line::StationId;
-use yardlog::write::back::Back;
+use yardlog::write::back::{Back, back};
 use yardlog::write::respond::{self, Reply};
 use yardlog::write::runs;
 use yardlog::write::start::{Start, start};
@@ -229,6 +229,18 @@ pub fn asked(to: &str, reason: &str, seconds: u64) -> Back {
         channel: Channel::Terminal,
         recorder: Some(main_agent()),
     }
+}
+
+/// The person sends `log`'s Assembly, at Build, back to Specify at 20 seconds, and approves the
+/// specification again at 23, which starts a cycle of Build.
+pub fn into_build_again(log: &mut YardLog) {
+    back(log, &asked("specify", "More.", 20), &facts()).unwrap();
+    let batch = json!([
+        view("spec-view-again", "specify"),
+        gated("spec-approved", "specify", "spec-approved", "Again.")
+    ]);
+    send(log, &batch, 22);
+    decide(log, "spec-approved", Verdict::Approved, 23, &facts());
 }
 
 /// The messages of a refusal's faults, each with its field.

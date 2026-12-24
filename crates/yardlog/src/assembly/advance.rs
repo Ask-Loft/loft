@@ -57,9 +57,9 @@ fn move_on(assembly: &mut Assembly, to: StationId, how: Ending, act: &Act, facts
 
 /// Writes again, as it stands, each task of Build's stages that is neither done nor dropped,
 /// where the cycle under way has just started at Build: its new version records that cycle and the
-/// Act that started it, so that an active task goes on with the execution it had. Its time is no
-/// earlier than the version it repeats, so that it is the task's latest though that version
-/// carries a later time, as a write that took Yard Log's lock first or a copy merged in can leave.
+/// Act that started it, so that an active task goes on with the execution it had. It names the
+/// version it repeats and stands next after it, so that it is the task's latest though that version
+/// carries a later time, and gives way to a change another copy made to that version.
 pub(crate) fn write_again_into_build(log: &mut YardLog) {
     if let Some((key, act)) = building(log).map(|cycle| (cycle.key, cycle.act.clone())) {
         write_again(log, key, &act, |_| true);
@@ -97,14 +97,15 @@ fn write_again(log: &mut YardLog, key: CycleKey, act: &Act, of: impl Fn(&Version
             if !left || !of(current) {
                 continue;
             }
-            let (body, at) = (current.body.clone(), current.act.at.max(act.at));
-            block.versions.push(Version {
+            let again = Version {
                 key: VersionKey::mint(),
-                act: Act { at, ..act.clone() },
+                act: act.clone(),
                 arrived: None,
-                body,
+                body: current.body.clone(),
                 cycle: Some(key),
-            });
+                repeats: Some(current.key),
+            };
+            block.versions.push(again);
         }
     }
 }

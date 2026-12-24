@@ -316,27 +316,77 @@ export function checksAtBuild(log, station, cycle) {
  */
 
 /**
- * The version of the plan the person approved last by `at`, where they approved one by then.
+ * Whether the plan's version `after` leaves the text and the pre-approval of `before` as they were,
+ * so that the person's verdict on `before` holds for it too.
+ * @param {any} before
+ * @param {any} after
+ */
+const saysTheSame = (before, after) =>
+  before.body.markdown === after.body.markdown && Boolean(before.body.preapprovesSpecEdits) === Boolean(after.body.preapprovesSpecEdits);
+
+/**
+ * Each version of the plan written by `at`, in the order they were written, with the verdict on it
+ * as it stood then: the one given on it, or on the version before it, where this one says the same
+ * and the agent had not sent the plan again since.
+ * @param {any} log
+ * @param {string} at
+ * @returns {PlanVersion[]}
+ */
+function plansBy(log, at) {
+  const by = (/** @type {any} */ act) => ms(act.at) <= ms(at);
+  const sends = (log.sent ?? []).flatMap((/** @type {any} */ submission) =>
+    (submission.changes ?? []).filter((/** @type {any} */ change) => change.what === 'sent' && by(change.act)).map((/** @type {any} */ change) => ({ blocks: submission.blocks, act: change.act })),
+  );
+  const written = versionsFor(log, 'plan-approved').reverse().filter(({ version }) => by(version.act));
+  /** @type {PlanVersion[]} */
+  const plans = [];
+  written.forEach(({ block, version, decided }, index) => {
+    const before = plans.at(-1);
+    const next = written[index + 1];
+    const until = next?.block === block ? next.version.act.revision : Infinity;
+    const sentAgain = (/** @type {any} */ given) =>
+      sends.some((/** @type {any} */ sent) => sent.blocks.includes(block.key) && sent.act.revision > given.act.revision && sent.act.revision < until);
+    const own = decided && by(decided.act) ? decided : undefined;
+    const kept = before?.block === block && before.decided && saysTheSame(before.version, version) && !sentAgain(before.decided) ? before.decided : undefined;
+    plans.push({ block, version, decided: own ?? kept });
+  });
+  return plans;
+}
+
+/**
+ * The version of the plan the person had approved last by `at`, where they approved one by then:
+ * the latest that the approval holds for.
  * @param {any} log
  * @param {string} at
  * @returns {PlanVersion | undefined}
  */
 export function approvedBy(log, at) {
-  return versionsFor(log, 'plan-approved')
-    .filter(({ decided }) => decided?.verdict === 'approved' && ms(decided.act.at) <= ms(at))
+  return plansBy(log, at)
+    .filter(({ decided }) => decided?.verdict === 'approved')
     .sort((a, b) => ms(a.decided.act.at) - ms(b.decided.act.at))
     .at(-1);
 }
 
 /**
+ * The plan as it stood at `at`: the latest version written by then, with the verdict on it by then.
+ * @param {any} log
+ * @param {string} at
+ * @returns {PlanVersion | undefined}
+ */
+export function planAt(log, at) {
+  return plansBy(log, at).at(-1);
+}
+
+/**
  * The plan as it stands now: the latest version of the block that serves the gate plan approved,
- * the latest written where several do, with the verdict on it; none before a plan is written.
+ * the latest written where several do, with the verdict that counts for it, which a rewrite that
+ * says the same keeps; none before a plan is written.
  * @param {any} log
  * @returns {PlanVersion | undefined}
  */
 export function planNow(log) {
   const block = gatedBlock(log, 'plan-approved');
-  return block ? { block, ...decidedVersions(block)[0] } : undefined;
+  return block ? { block, version: block.version, decided: block.outcome } : undefined;
 }
 
 /**

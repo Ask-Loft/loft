@@ -1,7 +1,7 @@
 //! A stage's file, `<stage key>.yaml`: the stage's key, id and versions, then its blocks in
 //! order, each with its versions and the person's answers or outcomes.
 
-use loft_common::yaml::{Node, Out};
+use loft_common::yaml::{Node, Out, Position};
 
 use super::acts::{Field, read_act, read_arrival, text, token, write_act};
 use super::bodies::{read_body, write_body};
@@ -9,7 +9,7 @@ use super::reader::{Fields, Read, at, each};
 use crate::actor::act::Channel;
 use crate::log::{Block, Given, Response, Run, RunEnd, StageFile, Version};
 use crate::record::body::{Kind, Verdict};
-use crate::record::keys::{BlockKey, CycleKey, ResponseKey, RunKey, VersionKey};
+use crate::record::keys::{BlockKey, CycleKey, Key, ResponseKey, RunKey, VersionKey};
 use crate::record::line::StationId;
 
 pub(super) fn write(file: &StageFile) -> Out {
@@ -103,6 +103,9 @@ fn versions(block: &Block) -> Out {
                 fields.extend(write_act(&version.act, version.arrived));
                 if let Some(cycle) = version.cycle {
                     fields.push(("cycle", token(&cycle)));
+                }
+                if let Some(repeats) = version.repeats {
+                    fields.push(("repeats", token(&repeats)));
                 }
                 fields.extend(write_body(&version.body));
                 Out::Mapping(fields)
@@ -203,21 +206,27 @@ fn read_block(node: &Node) -> Read<Block> {
 
 fn read_versions(kind: Kind, fields: &mut Fields<'_>) -> Read<Vec<Version>> {
     let position = fields.position;
-    let mut versions = Vec::new();
+    let mut versions: Vec<Version> = Vec::new();
+    let mut repeated = Vec::new();
     for node in fields.list("versions")? {
         let mut version = Fields::of(node)?;
+        let key = VersionKey::new(version.key("key")?);
+        // Only a task's version records a cycle or the version it repeats; on any other, `finish`
+        // refuses the field.
+        let (cycle, repeats) = match kind {
+            Kind::Task => (
+                optional_key(&mut version, "cycle")?,
+                optional_key(&mut version, "repeats")?,
+            ),
+            _ => (None, None),
+        };
+        repeated.extend(repeats.map(|(position, other)| (position, key, VersionKey::new(other))));
         versions.push(Version {
-            key: VersionKey::new(version.key("key")?),
+            key,
             act: read_act(&mut version)?,
             arrived: read_arrival(&mut version)?,
-            // Only a task's version records a cycle; on any other, `finish` refuses the field.
-            cycle: match kind {
-                Kind::Task => version
-                    .get("cycle")
-                    .map(|node| super::reader::key(node).map(CycleKey::new))
-                    .transpose()?,
-                _ => None,
-            },
+            cycle: cycle.map(|(_, cycle)| CycleKey::new(cycle)),
+            repeats: repeats.map(|(_, other)| VersionKey::new(other)),
             body: read_body(kind, &mut version)?,
         });
         version.finish()?;
@@ -225,7 +234,21 @@ fn read_versions(kind: Kind, fields: &mut Fields<'_>) -> Read<Vec<Version>> {
     if versions.is_empty() {
         return Err(at(position, "a block holds at least one version"));
     }
+    for (position, key, other) in repeated {
+        if other == key || !versions.iter().any(|version| version.key == other) {
+            let message = format!("`repeats` {other} names no other version of the task");
+            return Err(at(position, message));
+        }
+    }
     Ok(versions)
+}
+
+/// The key the field `name` holds, where it is given, with where it is.
+fn optional_key(fields: &mut Fields<'_>, name: &'static str) -> Read<Option<(Position, Key)>> {
+    let Some(node) = fields.get(name) else {
+        return Ok(None);
+    };
+    Ok(Some((node.position, super::reader::key(node)?)))
 }
 
 fn read_response(kind: Kind, node: &Node) -> Read<Response> {
