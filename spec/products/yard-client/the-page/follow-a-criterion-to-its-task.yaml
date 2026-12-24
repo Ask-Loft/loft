@@ -49,6 +49,8 @@ requirements:
         name: "Each task is listed once, at the node it serves, with its title and its state, and once done the commit that completed it."
       - key: 01a27844-0bbd-71d0-ac13-34a517cabc74
         name: "The plan shows the number of the spec diff's criteria that a task builds, out of those it adds and changes."
+      - key: 01a2a715-faea-71e9-96e4-b877b8226a7d
+        name: "An earlier version of the plan shows no such number, since the tasks and the spec diff have changed since."
   - key: 01a27844-0bbd-71d0-ac13-34a661a5a909
     statement:
       form: event_driven

@@ -129,3 +129,7 @@ requirements:
         name: "An active task written again goes on with the execution it had, and no new one begins."
       - key: 01a2a6c0-95e3-7270-936c-f4fa8aadbe21
         name: "The version written again is the task's latest, even where a version written before it carries a later time."
+      - key: 01a2a715-fae8-74ce-9264-8ab53dd2f2f2
+        name: "The version written again records, in `repeats`, the key of the version it repeats."
+      - key: 01a2a715-fae9-7110-a480-abd5f5958fdf
+        name: "Yard Log whose files hold a `repeats` on a version of a block other than a task, one that names no other version of its task, or one in a format before `yardlog/4`, is refused on read, naming the file and the line."

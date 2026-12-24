@@ -269,6 +269,12 @@ requirements:
         name: "A cycle of Build that ended with the plan it started from shows that plan once."
       - key: 01a2a3b8-2e1f-70d1-9d71-67b3e590aa99
         name: "Where Build's last cycle has ended, its record also shows the plan as it stands now, where that is not the version the cycle ended with."
+      - key: 01a2a715-faea-71e9-96e4-b87883d837b6
+        name: "Where Build has had more than one cycle, the record of a cycle that has ended also shows the plan as it stood at its end, with the verdict the person had given on it by then, where the record shows that version in no other row."
+      - key: 01a2a715-faea-71e9-96e4-b879e49b6a1f
+        name: "A pick of the plan in the graph or the Gantt chart opens the record of Build's last cycle, which shows the plan as it stands now."
+      - key: 01a2a715-faea-71e9-96e4-b87ad11b0122
+        name: "A plan written again with its text and its `preapprovesSpecEdits` unchanged shows the verdict the person gave on the version before it, until the agent sends it again."
       - key: 01a2a3a2-32ce-761a-a49e-34b12cafb578
         name: "Where Build has had more than one cycle, its record lists only the runs of its checks that started in the cycle shown, and a run started while Build was not under way stands in Build's next cycle, or in its last where none followed."
       - key: 01a23bef-c2ad-71e0-9353-cd506aafa773
