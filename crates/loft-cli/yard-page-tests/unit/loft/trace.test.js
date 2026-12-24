@@ -221,12 +221,21 @@ test('a view recorded with both each criterion’s rules and reconcile’s findi
   assert.deepEqual(fold.lines, ['TR-001 AC-10: A shared list can be private again.']);
 });
 
+test('trace names an on-demand test without changing the state of its link', () => {
+  const data = report();
+  data.features[0].criteria[0].tests = [{ ...data.reconcile.tests[0], onDemand: true }];
+  const page = drawn(traceView(data, {}, {}));
+  const names = [...page.querySelectorAll('.test-name')].map((node) => node.textContent);
+  assert.ok(names.includes('an_edit_is_refused (on demand)'));
+  assert.ok(names.includes('the_link_says_so'));
+});
+
 test('trace counts a changed Interface beside a Feature and opens it to its Requirements and tests', () => {
   const data = report();
   data.interfaces = [{
     key: 'lookup', name: 'Shelf lookup', label: 'IF-1',
     requirements: [{ key: 'lookup-r', name: 'The store shall return the book.' }],
-    criteria: [{ key: 'answer', requirement: 'lookup-r', name: 'The title matches.', rules: [], tests: [{ file: 'lookup.rs', name: 'matches' }] }],
+    criteria: [{ key: 'answer', requirement: 'lookup-r', name: 'The title matches.', rules: [], tests: [{ file: 'lookup.rs', name: 'matches', onDemand: true }] }],
   }];
   const draw = () => drawn(traceView(data, {}, { key: 'trace-lookup' }));
   const view = draw();
@@ -241,6 +250,7 @@ test('trace counts a changed Interface beside a Feature and opens it to its Requ
   assert.equal(again.open, true);
   assert.match(again.querySelector('.requirement').textContent, /return the book.*1 accepted/);
   assert.match(again.querySelector('.accepted').textContent, /The title matches.*lookup.rs/);
+  assert.equal(again.querySelector('.test-name').textContent, 'matches (on demand)');
 });
 
 test('trace shows zero Features or Interfaces when the report records both lists', () => {

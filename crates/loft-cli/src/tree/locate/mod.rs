@@ -66,8 +66,7 @@ struct Candidate {
     name: String,
     start: usize,
     end: usize,
-    first_row: usize,
-    last_row: usize,
+    lines: Lines,
 }
 
 impl Candidate {
@@ -82,8 +81,7 @@ impl Candidate {
             name,
             start: first.start_byte(),
             end: last.end_byte(),
-            first_row: first.start_position().row,
-            last_row: last.end_position().row,
+            lines: Lines::new(first.start_position().row + 1, last.end_position().row + 1),
         }
     }
 }
@@ -119,7 +117,7 @@ pub fn locate(path: &str, text: &str) -> Option<ParsedFile> {
             let bytes = candidate.start..candidate.end;
             LocatedTest::new(
                 candidate.name,
-                Lines::new(candidate.first_row + 1, candidate.last_row + 1),
+                candidate.lines,
                 bytes.clone(),
                 canonical::text(root, text, bytes.clone(), python),
                 text[bytes].to_owned(),

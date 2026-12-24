@@ -1,8 +1,7 @@
-// QA's proof: how many of the criteria the branch adds or changes are proven, with a bar of how far
-// they are, or in words that there is none; and a fold for each Feature or Interface, those with something not
-// proven first, that holds what is not proven with the reason and, folded beneath it, what is, with
-// a note where a literal of its name is in none of its tests. The tests of a criterion open beneath
-// its name, under the files that hold them, with the tasks that build it.
+// QA's proof lists Features and Interfaces with unproven criteria first. Each criterion
+// opens to show its tests and tasks. A missing literal or a mix of marked and unmarked
+// tests adds a note. When every test is marked on demand, the proof explains why the
+// criterion remains unproven.
 
 import { h } from '../../dom.js';
 import { count } from '../../format.js';
@@ -23,7 +22,7 @@ import { opened, opener } from '../build/opening.js';
 /** How far a criterion is, the furthest first: its icon, its words, and those that follow a number of them. @type {Record<Standing, [import('../../drawing/icons.js').IconName, string, string]>} */
 const STANDINGS = {
   proven: ['shipped', 'Proven', 'proven'],
-  tested: ['flagged', 'Has a test, not proven', 'tested, not proven'],
+  tested: ['flagged', 'Has a test, not proven', 'with tests, not proven'],
   none: ['untasked', 'No test', 'with no test'],
 };
 
@@ -44,8 +43,8 @@ const RULES = {
 /** The rule that holds no criterion back: what it says is a note, and never a reason. */
 const NOTED = 'TR-008';
 
-/** Whether `criterion` is proven with a note, as one is that passes though a rule is reported of it. @param {any} criterion */
-const noted = ({ passes, rules }) => Boolean(passes && rules?.length);
+/** Whether a proven criterion has a note for a reported rule or an on-demand test. @param {any} criterion */
+const noted = ({ passes, rules, onDemand }) => Boolean(passes && (rules?.length || onDemand));
 
 /** What `rule` says of a criterion's link, and its name. @param {string} rule */
 const told = (rule) => [RULES[rule] ?? 'loft reconcile reports a rule of its link.', ' ', h('span', { class: 'proof-rule' }, rule)];
@@ -73,7 +72,8 @@ function groupsOf(log, held) {
     const key = criterion.feature ?? criterion.interface ?? '';
     const group = groups.get(key) ?? { key, node: { name: 'Other criteria', ...named.get(key) }, criteria: [] };
     groups.set(key, group);
-    group.criteria.push({ ...criterion, kind: 'criterion', nameHtml: named.get(criterion.key)?.nameHtml, standing: standingOf(criterion) });
+    const onDemand = (criterion.tests ?? []).filter((test) => test.onDemand).length;
+    group.criteria.push({ ...criterion, onDemand, kind: 'criterion', nameHtml: named.get(criterion.key)?.nameHtml, standing: standingOf(criterion) });
   }
   return [...groups.values()]
     .map(({ criteria, ...group }) => ({
@@ -94,20 +94,26 @@ function notes(criteria, words = '') {
 }
 
 /**
- * Why a criterion is not proven, and the note of one, proven or not, that `NOTED` is reported of;
- * no reason of one that waits on the checks alone, of which the proof says so once.
+ * Explain what prevents proof, including when all tests are marked on demand. A mixed list
+ * and `NOTED` each add a note regardless of the verdict. The proof covers pending checks once.
  * @param {any} criterion
  */
 function reasons(criterion) {
-  const { standing, unverified, rules = [] } = criterion;
-  const note = rules.includes(NOTED) ? h('p', { class: 'proof-note' }, marked('flagged', 'Note'), h('span', {}, told(NOTED))) : null;
-  if (standing === 'proven') return note;
+  const { standing, unverified, rules = [], tests = [], onDemand } = criterion;
+  const note = (words) => h('p', { class: 'proof-note' }, marked('flagged', 'Note'), h('span', {}, words));
+  const allMarked = onDemand > 0 && onDemand === tests.length;
+  const annotations = [
+    rules.includes(NOTED) ? note(told(NOTED)) : null,
+    onDemand && !allMarked ? note(`${onDemand} of ${tests.length} tests marked on demand.`) : null,
+  ];
+  if (standing === 'proven') return annotations;
   const reported = rules.filter((/** @type {string} */ rule) => rule !== 'TR-001' && rule !== NOTED);
   return [
     unverified ? h('p', { class: 'proof-reason' }, `Unverified: ${unverified}`) : null,
     standing === 'none' && !unverified ? h('p', { class: 'proof-reason' }, RULES['TR-001']) : null,
     reported.map((/** @type {string} */ rule) => h('p', { class: 'proof-reason' }, told(rule))),
-    note,
+    allMarked ? h('p', { class: 'proof-reason' }, `All tests linked to this ${criterion.interface ? 'Interface' : 'Feature'} criterion are marked on demand. QA has no individual test results.`) : null,
+    annotations,
   ];
 }
 
@@ -124,7 +130,7 @@ function testsByFile(tests) {
       'div',
       { class: 'proof-file' },
       h('p', { class: 'proof-path' }, file),
-      h('ul', { class: 'proof-tests' }, its.map(({ name, locations }) => h('li', {}, h('code', {}, name), locations?.[0]?.firstLine ? h('span', { class: 'proof-line' }, `line ${locations[0].firstLine}`) : null))),
+      h('ul', { class: 'proof-tests' }, its.map(({ name, locations, onDemand }) => h('li', {}, h('code', {}, name), onDemand ? h('span', { class: 'proof-line' }, 'on demand') : null, locations?.[0]?.firstLine ? h('span', { class: 'proof-line' }, `line ${locations[0].firstLine}`) : null))),
     ),
   );
 }

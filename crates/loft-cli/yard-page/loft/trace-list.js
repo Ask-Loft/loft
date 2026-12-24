@@ -199,7 +199,7 @@ function row(criterion, tests) {
       { class: 'criterion-tests' },
       (criterion.tests ?? tests.get(criterion.key) ?? []).map((test) => {
         const line = test.locations?.[0]?.firstLine;
-        return h('div', { class: 'test' }, h('code', {}, line ? `${test.file}:${line}` : test.file), h('span', { class: 'test-name' }, test.name));
+        return h('div', { class: 'test' }, h('code', {}, line ? `${test.file}:${line}` : test.file), h('span', { class: 'test-name' }, test.name, test.onDemand ? ' (on demand)' : null));
       }),
     ),
   );
