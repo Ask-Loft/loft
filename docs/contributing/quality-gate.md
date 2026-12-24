@@ -55,10 +55,15 @@ branches, the pull request's run checks it, and without one nothing does. A pull
 other branch, such as one stacked on another pull request's branch, starts no run either: its
 change is checked once it reaches a pull request into `develop`, `main` or a minor line.
 
-When the pull request below a stacked one merges, GitHub moves the stacked one onto `develop`. The
-move is an edit of the pull request, which starts no run: close and reopen the pull request, or
-push to it, and CI runs with the branch check. GitHub also starts no run for a pull request that
-conflicts with its base. To run CI on a branch that gets no run, start it by hand:
+Once the pull request below a stacked one merges, GitHub moves the stacked one onto `develop` only
+when the merged branch is deleted, which this repository does not do by itself; while that branch
+is kept, change the stacked pull request's base to `develop` by hand. Either move is an edit of the
+pull request, which starts no run, and leaves its branch behind `develop`, which a pull request
+has to be up to date with to merge. Merge `develop` into the branch and push: that brings it up to
+date and starts the run, with the branch check.
+
+GitHub also starts no run for a pull request that conflicts with its base. To run CI on a branch
+that gets no run, start it by hand:
 
 ```sh
 gh workflow run ci.yml --ref <branch>
