@@ -201,11 +201,19 @@ fn hooks_that_run_at_once_and_a_session_that_goes_on_later_count_a_request_once(
         let begins = sent(&CLI.begins(&yard, "s2", call, LIST), 3, 0);
         hooks.extend([begins.clone(), begins]);
     }
-    together(&HOOK, &yard, &hooks);
-    let mut calls = told(&waiting(&yard));
-    calls.retain(|event| event.starts_with("tool.start "));
+    // Race two distinct calls and their duplicates at a time. All eight requests are
+    // present from the first race, without sixteen hooks queuing for a single lock.
+    for group in hooks.chunks(4) {
+        together(&HOOK, &yard, group);
+    }
+    let events = waiting(&yard);
+    let mut calls: Vec<_> = events
+        .iter()
+        .filter(|event| event["kind"] == "tool.start")
+        .map(|event| event["call"].as_str())
+        .collect();
     calls.sort_unstable();
-    assert_eq!(calls, names.map(|call| format!("tool.start {call}")));
+    assert_eq!(calls, names.map(Some));
     let once: Vec<Value> = (1..=8).map(|output| spent(100, 0, 0, output)).collect();
     assert_eq!(tokens(&yard), once);
     // What was counted is known to a hook of the session after it was resumed, and to its next turn.
