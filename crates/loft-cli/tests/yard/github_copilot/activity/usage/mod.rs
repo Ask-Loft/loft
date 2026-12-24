@@ -189,17 +189,23 @@ fn a_session_s_requests_count_on_the_page_toward_its_stage_and_each_model() {
 
 #[test]
 fn hooks_that_run_at_once_and_a_session_that_goes_on_later_count_a_request_once() {
-    let yard = open();
+    // These hooks contend for the session lock, so their waits must take real time.
+    let yard = super::super::open();
     let store = Store::new(&yard);
     all(&yard, &[CLI.prompt(&yard, "s2", 1, "Go on")]);
     let counts: Vec<[i64; 4]> = (1..=8).map(|output| [100, 0, 0, output]).collect();
     let mut hooks = Vec::new();
-    for (made, call) in counts.iter().zip(["a", "b", "c", "d", "e", "f", "g", "h"]) {
+    let names = ["a", "b", "c", "d", "e", "f", "g", "h"];
+    for (made, call) in counts.iter().zip(names) {
         store.made(0, &moment(2, 0), *made);
         let begins = sent(&CLI.begins(&yard, "s2", call, LIST), 3, 0);
         hooks.extend([begins.clone(), begins]);
     }
     together(&HOOK, &yard, &hooks);
+    let mut calls = told(&waiting(&yard));
+    calls.retain(|event| event.starts_with("tool.start "));
+    calls.sort_unstable();
+    assert_eq!(calls, names.map(|call| format!("tool.start {call}")));
     let once: Vec<Value> = (1..=8).map(|output| spent(100, 0, 0, output)).collect();
     assert_eq!(tokens(&yard), once);
     // What was counted is known to a hook of the session after it was resumed, and to its next turn.
