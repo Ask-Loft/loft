@@ -85,15 +85,25 @@ fn proof(log: &YardLog, cycle: &Cycle, checked: bool) -> Value {
         }
     }
     fields.insert("view".to_owned(), json!(view.key.to_string()));
+    let mut notes = Vec::new();
     if criteria.is_empty() {
         let base = report["base"].as_str().unwrap_or("its base");
         let none = format!(
-            "The `trace` view records no added or changed criterion against `{base}`, so it has none to prove"
+            "The `trace` view records no added or changed criterion against `{base}`, so it has none to prove."
         );
-        fields.insert("note".to_owned(), json!(none));
+        notes.push(none);
     } else {
         let passes = criteria.iter().all(|criterion| criterion["passes"] == true);
         fields.insert("passes".to_owned(), json!(passes));
+    }
+    if report.get("interfaces").is_none() {
+        notes.push(
+            "This view covers only Features. Record a new trace view to cover Interfaces."
+                .to_owned(),
+        );
+    }
+    if !notes.is_empty() {
+        fields.insert("note".to_owned(), json!(notes.join(" ")));
     }
     fields.insert("criteria".to_owned(), Value::Array(criteria));
     Value::Object(fields)

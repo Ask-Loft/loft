@@ -203,3 +203,12 @@ test('the proof groups an untested criterion under its Interface before a proven
   made.assembly.qa.proof.criteria = [missing];
   assert.equal(proofOf(made).querySelector('.criteria-group').open, true);
 });
+
+test('a proof recorded before Interface coverage shows its note alongside the recorded results', () => {
+  const made = proving([criterion('a', 'done')]);
+  const note = 'Record a new trace view to cover Interfaces.';
+  made.assembly.qa.proof.note = note;
+  const proof = proofOf(made);
+  assert.ok(proof.textContent.includes(note));
+  assert.equal(proof.querySelectorAll('li.criterion').length, 1);
+});

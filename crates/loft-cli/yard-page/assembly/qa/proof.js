@@ -190,6 +190,7 @@ export function proof(log, assembly, links) {
     'section',
     { class: 'qa-proof strip', parts: true },
     stripHead('Proof', words),
+    held.note ? h('p', { class: 'proof-waits' }, held.note) : null,
     h('div', { class: 'proof-whole' }, segmentBar(counts, words), h('div', { class: 'proof-key' }, segmentKey(counts), notes(proven, ' proven with a note')), unchecked(assembly.qa.checks ?? [])),
     h('div', { class: 'criteria-list', parts: true }, groups.map(fold)),
   );

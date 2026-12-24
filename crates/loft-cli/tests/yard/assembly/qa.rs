@@ -15,6 +15,9 @@ use crate::common::yard::{Yard, block, document};
 /// The Feature file that holds [`CRITERION`], which the branch changes.
 const SHARE: &str = "products/reading-list/sharing/share-a-list.yaml";
 
+/// A second criterion of the Shelf lookup Interface.
+const SECOND: &str = "      - key: 00000000-0000-4000-8000-0000000000b3\n        name: \"The book names its author.\"\n";
+
 /// An Assembly at QA, its stage `qa` active for session `s1` and declaring [`CHECK`].
 fn at_qa() -> Yard {
     let yard = planned(Yard::with_spec());
@@ -305,15 +308,10 @@ fn the_proof_of_a_view_that_records_no_change_of_its_criteria_gives_each_of_them
     let yard = at_qa();
     renamed(&yard, "An edit made through the link is refused at once.");
     proved(&yard, "proof");
-    let stage = block(&yard.read("s1", &[]), "qa")["key"].clone();
-    let name = format!("{}.yaml", stage.as_str().unwrap());
-    let path = (snapshot(&yard.scratch.0).into_keys()).find(|path| path.ends_with(&name));
-    let file = yard.scratch.0.join(path.unwrap());
-    let text = std::fs::read_to_string(&file).unwrap();
+    let (file, text) = earlier_trace(&yard);
     let criteria = text.matches("\"change\":").count();
     assert!(criteria > 1, "{text}");
     // An earlier `loft` recorded neither Interfaces nor changes.
-    let text = text.replace("\"interfaces\":", "\"absent\":");
     std::fs::write(&file, text.replace("\"change\":", "\"unknown\":")).unwrap();
     assert_eq!(held(&yard).len(), criteria);
 }
@@ -336,8 +334,7 @@ fn the_proof_of_a_branch_that_adds_and_changes_no_criterion_says_so() {
 fn qa_s_proof_holds_only_the_changed_criterion_of_an_interface_changed_alone() {
     let mut yard = at_qa();
     add_lookup(&yard.scratch);
-    let unchanged = "      - key: 00000000-0000-4000-8000-0000000000b3\n        name: \"The book names its author.\"\n";
-    yard.scratch.append(FILE, unchanged);
+    yard.scratch.append(FILE, SECOND);
     yard.rebased();
     yard.scratch.edit(
         FILE,
@@ -408,4 +405,55 @@ fn the_read_schema_requires_one_owner_and_a_result_for_each_criterion_of_the_pro
     entry.as_object_mut().unwrap().remove("feature");
     entry.as_object_mut().unwrap().remove("passes");
     assert!(!accepts(&entry));
+}
+
+#[test]
+fn trace_keeps_the_other_criteria_when_the_branch_only_removes_a_criterion_from_an_interface() {
+    let mut yard = at_qa();
+    add_lookup(&yard.scratch);
+    yard.scratch.append(FILE, SECOND);
+    yard.rebased();
+    yard.scratch.edit(FILE, SECOND, "");
+    proved(&yard, "proof");
+    let read = yard.read("s1", &["--reports"]);
+    let report = &block(&read, "proof")["version"]["body"]["report"];
+    let criteria = &report["interfaces"][0]["criteria"];
+    assert_eq!(criteria[0]["key"], ANSWER, "{report}");
+    assert_eq!(criteria[0]["change"], Value::Null);
+    assert_eq!(
+        read["yardLog"]["assembly"]["qa"]["proof"]["criteria"],
+        json!([])
+    );
+}
+
+/// A stored QA stage as if its trace predated the Interfaces list.
+fn earlier_trace(yard: &Yard) -> (std::path::PathBuf, String) {
+    let stage = block(&yard.read("s1", &[]), "qa")["key"].clone();
+    let name = format!("{}.yaml", stage.as_str().unwrap());
+    let path = (snapshot(&yard.scratch.0).into_keys()).find(|path| path.ends_with(&name));
+    let file = yard.scratch.0.join(path.unwrap());
+    let text = std::fs::read_to_string(&file).unwrap();
+    (file, text.replace("\"interfaces\":", "\"absent\":"))
+}
+
+#[test]
+fn a_proof_that_predates_interface_coverage_keeps_its_results_and_warns_through_ship() {
+    let yard = at_qa();
+    renamed(&yard, "An edit made through the link is refused at once.");
+    add_lookup(&yard.scratch);
+    check(&yard, "0");
+    proved(&yard, "proof");
+    let (file, text) = earlier_trace(&yard);
+    std::fs::write(file, text).unwrap();
+    let proof = &assembly(&yard)["qa"]["proof"];
+    assert_eq!(proof["passes"], true, "{proof}");
+    let note = proof["note"].as_str().unwrap();
+    assert!(note.contains("Interfaces"), "{note}");
+    let request = gated("ship-request", "ship", "ship-approved");
+    yard.write("s1", &request, &["--send"]);
+    approve(&yard, "ship-request");
+    yard.write("s1", &moving("qa", "ship"), &[]);
+    let brief = super::station_briefs::text_at(&yard, "ship");
+    assert!(brief.contains(note), "{brief}");
+    assert!(brief.contains(CRITERION), "{brief}");
 }

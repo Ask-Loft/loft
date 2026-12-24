@@ -36221,7 +36221,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "qa_s_proof_holds_only_the_changed_criterion_of_an_interface_changed_alone"
-        body: 54e51c47be531aaf1e61f38dbdb2c3b02d698c31a1588cf4dacda554acb3fc12
+        body: e26e9e8ca71aaad39b952f49f4ae8d9fb24b62aeba145608d8285cedbb198b39
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "qa_s_proof_leaves_out_each_criterion_of_a_changed_feature_that_the_branch_did_not_change"
         body: e9e2cf106f3d95bac5a4c12bde5b726929c22a99de8a661fdcf4f060e5e0e6c6
@@ -36230,7 +36230,16 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "the_proof_of_a_view_that_records_no_change_of_its_criteria_gives_each_of_them"
-        body: 2e05fcb28d0471fae0f9eea32e530b407a4bff2298f13f52509053b11deb415d
+        body: f2d6432f834816263ed65b4208044ef3c97b5edbc034c1e34e464bb824fbbc1f
+  - node: 01a2a83e-d16e-7628-9288-a649be1c8572
+    reviewed: d9b8e22ba259e2774915b44865c582826824423dd3fa5343e0e991b6a508e567
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "a proof recorded before Interface coverage shows its note alongside the recorded results"
+        body: 7032aef26a2ab2a880d82d9a700e5a7065d9d7a0e7614e255bb8334754d37f70
+      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+        name: "a_proof_that_predates_interface_coverage_keeps_its_results_and_warns_through_ship"
+        body: b768519797531c65419611f3c61fdf88d1880d5f59a47a947c9c41b5a80e4e7b
   - node: 01a2a3c5-1127-779b-bc45-72ca86d2c512
     reviewed: f96dd4e0ae9934ab2883248eadc2ce99082737cf9e96d728b0d9e1c76d8ef237
     tests:
@@ -49708,6 +49717,9 @@ links:
     reviewed: a27122c826f3d53e088200c640b70114efc5aa959f96be5a64c1ada662b6e0b2
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
+        name: "trace shows zero Features or Interfaces when the report records both lists"
+        body: 574108b453cf1de5c551bd0ffb282243dc9f3881f01312b99540f8e9ec4defe1
+      - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
         name: "trace counts a changed Interface beside a Feature and opens it to its Requirements and tests"
         body: b44987bc059a41c5235cba03522640ab590b260a6a140f3630fe62cd0c3ae724
       - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
@@ -49765,11 +49777,14 @@ links:
     reviewed: fae888be3092a1156a0a062c60fbf5224a03f227a5d0df8f4bf31a8af2979b4d
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+        name: "trace_keeps_the_other_criteria_when_the_branch_only_removes_a_criterion_from_an_interface"
+        body: e254f383fc643c0e99a8b99ee409868fa7c80488ff029a17daa0081bc3b36c6b
+      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "qa_s_proof_does_not_pass_when_only_the_added_interface_lacks_a_test"
         body: b00f84e82aeb73e3ec9873f38d6579328fb4c3f891b1cd140c9d1dc68598d482
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "qa_s_proof_holds_only_the_changed_criterion_of_an_interface_changed_alone"
-        body: 54e51c47be531aaf1e61f38dbdb2c3b02d698c31a1588cf4dacda554acb3fc12
+        body: e26e9e8ca71aaad39b952f49f4ae8d9fb24b62aeba145608d8285cedbb198b39
   - node: 01a16844-c9d1-72df-8cfa-5cd65a22c107
     reviewed: 83e79250fce48a6fe51b7eefa5a8ef8ea422c9a3fe536f8c98ffa0c03f5db331
     tests:

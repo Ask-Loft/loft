@@ -242,3 +242,11 @@ test('trace counts a changed Interface beside a Feature and opens it to its Requ
   assert.match(again.querySelector('.requirement').textContent, /return the book.*1 accepted/);
   assert.match(again.querySelector('.accepted').textContent, /The title matches.*lookup.rs/);
 });
+
+test('trace shows zero Features or Interfaces when the report records both lists', () => {
+  const summary = (data) => drawn(traceView(data)).querySelector('.trace-list > summary').textContent;
+  const lookup = { key: 'lookup', name: 'Shelf lookup', criteria: [{ key: 'answer', name: 'The title matches.' }] };
+  assert.equal(summary({ features: [], interfaces: [lookup] }), '1 criterion under 0 Features and 1 Interface');
+  assert.equal(summary({ ...report(), interfaces: [] }), '5 criteria under 1 Feature and 0 Interfaces');
+  assert.equal(summary(report()), '5 criteria under 1 Feature');
+});

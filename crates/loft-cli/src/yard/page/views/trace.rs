@@ -39,9 +39,9 @@ pub fn report(over: &Over<'_>) -> Result<Value, Stop> {
     let reconciled = read.reconciled();
     let state = over.state.clone();
     let mut status = status::Report::of(&over.opened.store, &tree, || Ok(state))?;
-    let based = base::read_tree(over.git, over.root, over.base)?;
+    let base = base::read(over.git, over.root, over.base)?;
+    let based = base.tree(over.base)?;
     status.compare(&based, &tree);
-    let changed = status.changed_paths();
     let outcome = reconcile::outcome(None, &reconciled);
     let mut reconcile = read.json(&reconciled, &[], 0, outcome);
     let links = Links::of(read.unverified(), status.changes(), &reconcile);
@@ -59,9 +59,10 @@ pub fn report(over: &Over<'_>) -> Result<Value, Stop> {
             _ => return,
         };
         let Some(id) = node.id() else { return };
+        // A deletion or move alone can change a file without changing any surviving criterion.
         let in_branch = sites
             .get(id.key())
-            .is_some_and(|site| changed.contains(&site.path.to_string()));
+            .is_some_and(|site| base.files.get(&site.path) != over.opened.files.get(&site.path));
         if in_branch {
             owners.push(owner(document, node, &links));
         }
