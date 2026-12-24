@@ -87,6 +87,14 @@ requirements:
         name: "Equivalent tool calls from different providers yield the same classes of reads and edits."
       - key: 01a29597-9282-7275-90d0-99b37cfbf8fe
         name: "A tool observation records activity without judging the call a second time."
+      - key: 01a2a8d3-f50e-754b-a2cc-d131af24e437
+        name: "Where `loft` reports `claudeToolDenials` as true, the mod marks a denied tool call's end with `denied` and `failed` both true."
+      - key: 01a2a8d3-f50e-754b-a2cc-d1320cdeb3cd
+        name: "Where the report lacks `claudeToolDenials`, the mod still sends the failed end without `denied`."
+      - key: 01a2a8d3-f50e-754b-a2cc-d1339d36eef7
+        name: "The translator preserves a reported denial on the end event."
+      - key: 01a2a8d4-38d5-747c-904d-55f912001560
+        name: "The translator accepts a failed end from an earlier mod that omits `denied`."
       - key: 01a29597-9282-7275-90d0-99b416400ba8
         name: "A request retains its model, tool names and reported counters, with no second count at the turn's end."
       - key: 01a29597-9282-7275-90d0-99b55133f274

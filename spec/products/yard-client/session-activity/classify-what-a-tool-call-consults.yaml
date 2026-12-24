@@ -160,11 +160,19 @@ requirements:
         name: "Applying a patch with `git apply` calls for comparison."
       - key: 01a2a85e-2838-71e7-9c42-7d027e961792
         name: "A script run alongside a check still calls for comparison."
+      - key: 01a2a8d3-f50f-7437-ad84-1ea027864e8c
+        name: "A check alone stays a check inside a shell conditional, under `!` or followed by `|| exit 1`."
       - key: 01a2a85e-2838-71e7-9c42-7d0306931906
         name: "A command that runs git's commit, checkout, switch, merge, rebase, reset, restore, stash, pull, cherry-pick, revert or am subcommand rules out comparison."
       - key: 01a2a85e-2838-71e7-9c42-7d04366d30ed
-        name: "An in-place sed edit, a tee output or an output redirection expressly writes a literal file in the working tree."
+        name: "An in-place sed edit, a tee output or an output redirection expressly writes a literal file in the worktree of the session's directory."
+      - key: 01a2a8d3-f50f-7437-ad84-1ea1cf0abab1
+        name: "A literal target reached through a symbolic link belongs to the worktree it resolves into, excluding paths through `.git` or `.yard`."
+      - key: 01a2a8d3-f50f-7437-ad84-1ea23aaf2665
+        name: "A literal target in another worktree the page server serves calls for comparison alone."
+      - key: 01a2a8d3-f50f-7437-ad84-1ea3ccdd9831
+        name: "An unquoted leading `~` in a write target or in the directory a relative write follows calls for comparison alone."
       - key: 01a2a85e-2838-71e7-9c42-7d05004437f3
-        name: "A descriptor copy, a null device, quoted or escaped operators, heredoc text and targets outside the tree supply no evidence of a write."
+        name: "A descriptor copy, a null device, quoted or escaped operators, heredoc text and targets outside all known worktrees supply no evidence of a write."
       - key: 01a2a85e-2838-71e7-9c42-7d0624d1c024
         name: "The classification adds only a class to the start event, without changing `edits` or `reads`."
