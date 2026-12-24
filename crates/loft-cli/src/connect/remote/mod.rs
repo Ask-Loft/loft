@@ -32,7 +32,7 @@ use crate::machine::environment;
 
 pub use address::{checked, contactable, visible, without_user};
 pub use client::{Client, Refusal};
-pub use said::Remedy;
+pub use said::{Lapse, Remedy};
 pub use whose::Whose;
 pub use wire::sha256_hex;
 
@@ -102,8 +102,9 @@ pub enum RemoteError {
         refusal: Refusal,
         missing: Box<RemoteError>,
     },
-    /// The authorization server refused to refresh the sign-in.
-    Lapsed { address: String, error: String },
+    /// The sign-in is refreshed no more: the authorization server refused to, or what a refresh
+    /// goes by does not read.
+    Lapsed { address: String, error: Lapse },
     /// The sign-in was made for `resource`, a protected resource that the remote no longer
     /// serves.
     FormerResource { address: String, resource: String },
@@ -123,6 +124,20 @@ impl RemoteError {
             Self::Refused { refusal, .. } if refusal.known() == Some(code) => Some(refusal),
             _ => None,
         }
+    }
+
+    /// Whether the authorization server refused to refresh the sign-in for what was asked, which
+    /// only a new sign-in mends: an answer that did not come, or does not read, refuses nothing.
+    #[must_use]
+    pub fn refuses_sign_in(&self) -> bool {
+        matches!(
+            self,
+            Self::Lapsed {
+                error: Lapse::Refused(_),
+                ..
+            } | Self::FormerResource { .. }
+                | Self::NotCovered { .. }
+        )
     }
 }
 

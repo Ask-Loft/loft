@@ -5,8 +5,8 @@ use loftspec::change::publish::PublishedAt as Time;
 use serde_json::{Map, Value, json};
 
 use super::kept::{Kept, keep_issued};
-use crate::connect::remote::RemoteError;
 use crate::connect::remote::oauth::Issued;
+use crate::connect::remote::{Lapse, RemoteError};
 
 const ADDRESS: &str = "https://remote.example/documents/one";
 const OWN: &str = "https://remote.example/documents";
@@ -165,7 +165,7 @@ fn a_sign_in_that_holds_resources_records_each_refresh_even_where_they_do_not_re
 fn a_record_that_is_not_a_string_reads_as_a_lapsed_sign_in() {
     let lapsed = Err(RemoteError::Lapsed {
         address: ADDRESS.to_owned(),
-        error: "a recorded refresh does not read".to_owned(),
+        error: Lapse::Unreadable("a recorded refresh does not read".to_owned()),
     });
     for record in [
         json!({ "resource": NOTES }),

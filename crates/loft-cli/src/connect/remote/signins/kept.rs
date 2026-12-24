@@ -13,8 +13,8 @@ use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 
 use super::MARGIN;
-use crate::connect::remote::RemoteError;
 use crate::connect::remote::oauth::Issued;
+use crate::connect::remote::{Lapse, RemoteError};
 use crate::machine::network;
 
 /// The member that records the protected resource of a refresh whose answer has not been kept.
@@ -164,7 +164,7 @@ impl Kept {
             Some(_) => {
                 return Err(RemoteError::Lapsed {
                     address: address.to_owned(),
-                    error: UNREADABLE_RECORD.to_owned(),
+                    error: Lapse::Unreadable(UNREADABLE_RECORD.to_owned()),
                 });
             }
         };

@@ -4,11 +4,12 @@
 //! neither the repository nor its settings.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use yardlog_store::outbox;
 
 use super::limits::Limits;
+use super::settle::Failed;
 use crate::connect::remote::signins::{self, Companion};
 use crate::connect::remote::{Remedy, RemoteError};
 use crate::escaped::Escaped;
@@ -32,29 +33,39 @@ pub(super) enum Credential {
 }
 
 impl Credential {
-    /// The token to send with, and the remote of the sign-in that gave it, where one did: of the
-    /// sign-ins, that of the first to give one, each refresh waiting for its answer as a batch
-    /// does. After one that gave none, the next is asked only while the run has time.
+    /// The token to send with, and the sign-in that gave it, where one did: of the sign-ins, the
+    /// first to give one, each refresh waiting for its answer as a batch does. After one that gave
+    /// none, the next is asked only while the run has time.
     ///
     /// # Errors
     ///
-    /// No sign-in gave one: why each asked did not.
-    pub(super) fn token(&self, limits: &Limits<'_>) -> Result<(String, Option<&str>), String> {
+    /// No sign-in gave one: why each asked did not, with their clients where every sign-in was
+    /// asked and refused, so that only a new one mends it.
+    pub(super) fn token(
+        &self,
+        limits: &Limits<'_>,
+    ) -> Result<(String, Option<&Companion>), Failed> {
         let (file, covering) = match self {
             Self::Token(token) => return Ok((token.clone(), None)),
             Self::SignIns { file, covering } => (file, covering),
         };
-        let mut whys: Vec<String> = Vec::new();
-        for Companion { remote, resource } in covering {
-            if !whys.is_empty() && !limits.has_time() {
+        let mut errors: Vec<RemoteError> = Vec::new();
+        for sign_in in covering {
+            if !errors.is_empty() && !limits.has_time() {
                 break;
             }
+            let (remote, resource) = (&sign_in.remote, &sign_in.resource);
             match signins::access_token(file, remote, Some(resource), limits.wait()) {
-                Ok(token) => return Ok((token, Some(remote))),
-                Err(error) => whys.push(said(&error)),
+                Ok(token) => return Ok((token, Some(sign_in))),
+                Err(error) => errors.push(error),
             }
         }
-        Err(whys.join("; "))
+        let all_refused =
+            errors.len() == covering.len() && errors.iter().all(RemoteError::refuses_sign_in);
+        let refused = covering.iter().filter(|_| all_refused);
+        let refused = refused.map(|sign_in| sign_in.client.clone()).collect();
+        let whys: Vec<String> = errors.iter().map(said).collect();
+        Err(Failed::sign_in(whys.join("; "), refused))
     }
 }
 
@@ -103,12 +114,7 @@ fn signed_in() -> Vec<Address> {
     let Ok(file) = signins::file() else {
         return Vec::new();
     };
-    let mut by_endpoint: BTreeMap<String, Vec<Companion>> = BTreeMap::new();
-    for companion in signins::companions(&file, mode::KIND) {
-        let endpoint = outbox::bare(&companion.resource).to_owned();
-        by_endpoint.entry(endpoint).or_default().push(companion);
-    }
-    by_endpoint
+    covering(&file)
         .into_iter()
         .map(|(endpoint, covering)| Address {
             endpoint,
@@ -118,6 +124,17 @@ fn signed_in() -> Vec<Address> {
             },
         })
         .collect()
+}
+
+/// The sign-ins of `file` that cover each Yard Server, by its address, each address's in the order
+/// of their remotes' addresses.
+pub(super) fn covering(file: &Path) -> BTreeMap<String, Vec<Companion>> {
+    let mut by_endpoint: BTreeMap<String, Vec<Companion>> = BTreeMap::new();
+    for companion in signins::companions(file, mode::KIND) {
+        let endpoint = outbox::bare(&companion.resource).to_owned();
+        by_endpoint.entry(endpoint).or_default().push(companion);
+    }
+    by_endpoint
 }
 
 #[cfg(test)]

@@ -84,7 +84,10 @@ mod tests {
 
     #[test]
     fn a_run_that_got_no_token_counts_as_one_whose_batch_did_not_go() {
-        let refused = run(false, vec![Failed::sign_in("lapsed".to_owned())]);
+        let refused = run(
+            false,
+            vec![Failed::sign_in("lapsed".to_owned(), Vec::new())],
+        );
         assert_eq!(after(2, &refused, 1000, 10), (3, Some(1020)));
     }
 

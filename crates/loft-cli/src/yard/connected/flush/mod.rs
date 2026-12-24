@@ -10,6 +10,7 @@
 //! `~/.yard/flush.json` records, and goes on with the next; it records each run it makes at one.
 
 pub(super) mod addresses;
+pub(in crate::yard) mod awaiting;
 mod backoff;
 mod limits;
 pub(super) mod record;
@@ -218,6 +219,11 @@ fn recorded(
         ended,
         outcome: flushed.outcome,
         why: flushed.failed.first().map(|failed| failed.why.clone()),
+        refused_clients: flushed
+            .failed
+            .iter()
+            .flat_map(|failed| failed.refused_clients.clone())
+            .collect(),
         not_before,
         later: &flushed.put_off,
         later_at: flushed.later_at,

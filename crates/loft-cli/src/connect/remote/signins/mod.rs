@@ -170,12 +170,14 @@ pub fn companion(file: &Path, address: &str, kind: &str) -> Result<String, Uncov
     held.of_kind(address, kind).ok_or(Uncovered::NotListed)
 }
 
-/// A companion resource that a kept sign-in covers, as the sign-in names it, and the address of
-/// the remote it is kept for.
+/// A companion resource that a kept sign-in covers, as the sign-in names it, with the address of
+/// the remote it is kept for and the client it was issued to. Each sign-in registers a client of
+/// its own, so the client tells the very sign-in from the remote's next one.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Companion {
     pub remote: String,
     pub resource: String,
+    pub client: String,
 }
 
 /// The companion resource of `kind` that each sign-in `file` keeps covers, where it covers one, in
@@ -186,10 +188,12 @@ pub fn companions(file: &Path, kind: &str) -> Vec<Companion> {
     let mut covered: Vec<Companion> = entries
         .keys()
         .filter_map(|remote| {
-            let resource = Kept::find(&entries, remote).ok()?.of_kind(remote, kind)?;
+            let kept = Kept::find(&entries, remote).ok()?;
+            let resource = kept.of_kind(remote, kind)?;
             Some(Companion {
                 remote: remote.clone(),
                 resource,
+                client: kept.sign_in.client_id,
             })
         })
         .collect();

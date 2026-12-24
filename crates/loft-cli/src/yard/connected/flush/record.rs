@@ -1,6 +1,7 @@
 //! `~/.yard/flush.json`: for each address of Yard Server, the last run of the flush that sent to
 //! it: when it ended and how, why it failed where it did, the time before which no run makes a
-//! request, the runs in a row that made a request and failed, and the versions marked `later`,
+//! request, the runs in a row that made a request and failed, the client of each kept sign-in
+//! that was refused, where the address waits for a new one, and the versions marked `later`,
 //! each with the code it was put off for, with the time before which they are not sent again. A
 //! version is marked so where Yard Server will take it later, or where it did not go alone while
 //! another did. Only a run that holds `~/.yard/flush.lock` writes the file, through a temporary
@@ -8,6 +9,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use serde::Deserialize as _;
 use serde_json::{Map, Value, json};
 use yardlog::Time;
 use yardlog_store::YardStoreError;
@@ -23,6 +25,9 @@ pub struct Record {
     pub outcome: String,
     /// Why the run failed, where it did.
     pub why: Option<String>,
+    /// The client of each kept sign-in refused in the run, where the address waits for a new
+    /// sign-in: none where it waits for none.
+    pub refused_clients: Vec<String>,
     /// The time before which no run makes a request, in seconds: the one Yard Server asked for, or
     /// the end of the pause after failed runs.
     pub not_before: Option<u64>,
@@ -68,6 +73,8 @@ pub struct Run<'a> {
     pub ended: u64,
     pub outcome: &'static str,
     pub why: Option<String>,
+    /// The client of each kept sign-in refused, where the address waits for a new one.
+    pub refused_clients: Vec<String>,
     pub not_before: Option<u64>,
     /// The versions the run marked `later`, by key, with their codes.
     pub later: &'a BTreeMap<String, String>,
@@ -135,6 +142,7 @@ pub(super) fn next(previous: &Record, run: &Run<'_>, waiting: &BTreeSet<String>)
         ended: run.ended,
         outcome: run.outcome.to_owned(),
         why: run.why.clone(),
+        refused_clients: run.refused_clients.clone(),
         not_before: run.not_before.max(kept),
         later,
         failures: run.failures,
@@ -160,6 +168,7 @@ fn value(record: &Record) -> Value {
         "ended": time(record.ended),
         "outcome": record.outcome,
         "why": record.why,
+        "refusedClients": record.refused_clients,
         "notBefore": record.not_before.map_or(Value::Null, time),
         "later": later,
         "failures": record.failures,
@@ -172,6 +181,10 @@ fn parse(value: &Value) -> Option<Record> {
         ended: seconds(value.get("ended")?)?,
         outcome: value.get("outcome")?.as_str()?.to_owned(),
         why: value.get("why").and_then(Value::as_str).map(str::to_owned),
+        refused_clients: value
+            .get("refusedClients")
+            .and_then(|clients| Vec::deserialize(clients).ok())
+            .unwrap_or_default(),
         not_before: value.get("notBefore").and_then(seconds),
         later: value
             .get("later")
@@ -190,4 +203,35 @@ fn parse(value: &Value) -> Option<Record> {
             .unwrap_or_default(),
         later_not_before: value.get("laterNotBefore").and_then(seconds),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::{Record, parse, value};
+
+    #[test]
+    fn a_record_without_the_refused_clients_or_with_ones_that_do_not_read_names_none() {
+        let record = Record {
+            outcome: "failed".to_owned(),
+            refused_clients: vec!["client-1".to_owned()],
+            failures: 2,
+            ..Record::default()
+        };
+        let written = value(&record);
+        assert_eq!(parse(&written), Some(record.clone()));
+        let none = Record {
+            refused_clients: Vec::new(),
+            ..record
+        };
+        let mut earlier = written.clone();
+        earlier.as_object_mut().unwrap().remove("refusedClients");
+        assert_eq!(parse(&earlier).as_ref(), Some(&none));
+        for unread in [json!("client-1"), json!(null), json!(["client-1", 3])] {
+            let mut garbled = written.clone();
+            garbled["refusedClients"] = unread;
+            assert_eq!(parse(&garbled).as_ref(), Some(&none), "{garbled}");
+        }
+    }
 }

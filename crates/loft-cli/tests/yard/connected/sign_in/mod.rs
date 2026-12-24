@@ -5,8 +5,10 @@
 pub mod commands;
 mod flush;
 mod git_contract;
+mod notice;
 mod off;
 mod on;
+mod refused;
 mod renewal;
 mod several;
 mod status;

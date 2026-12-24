@@ -142,10 +142,10 @@ pub(super) fn drain(
     let Some(first) = take(outbox, &done, &mut flushed) else {
         return flushed;
     };
-    let (token, remote) = match credential.token(limits) {
+    let (token, sign_in) = match credential.token(limits) {
         Ok(given) => given,
-        Err(why) => {
-            flushed.fail(Failed::sign_in(why));
+        Err(failed) => {
+            flushed.fail(failed);
             return flushed;
         }
     };
@@ -153,7 +153,7 @@ pub(super) fn drain(
         sender: Sender {
             outbox,
             token,
-            remote,
+            sign_in,
             limits,
         },
         failures: last.failures,

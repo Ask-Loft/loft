@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 use yardlog::Agent;
 
 use super::legacy;
+use crate::connect::remote::signins::Companion;
 use crate::yard::failure::Failure;
 use crate::yard::hosts::translator::{self, Activity, Moment, Observation, Prepared, Translated};
 use crate::yard::session::event::names_spec;
@@ -35,12 +36,33 @@ pub struct Session {
     /// call's id as that `loft` named a file by it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     migrated_runs: Vec<(String, Vec<String>)>,
+    /// The refused sign-ins that the session was told of, each by its remote's address and its
+    /// client: two authorization servers may each give a client the same name.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    refused_sign_ins: Vec<(String, String)>,
 }
 
 impl Session {
     /// The events the guards hear of the session beside its event log.
     pub fn held(&self) -> Vec<Value> {
         self.spec_edits.clone()
+    }
+
+    /// Whether the session was told that `sign_in` was refused.
+    pub fn told_of(&self, sign_in: &Companion) -> bool {
+        let mut told = self.refused_sign_ins.iter();
+        told.any(|(remote, client)| *remote == sign_in.remote && *client == sign_in.client)
+    }
+
+    /// Keeps that the session is told that `sign_in` was refused; whether it was not told of it
+    /// before.
+    pub fn tell_of(&mut self, sign_in: &Companion) -> bool {
+        let new = !self.told_of(sign_in);
+        if new {
+            let told = (sign_in.remote.clone(), sign_in.client.clone());
+            self.refused_sign_ins.push(told);
+        }
+        new
     }
 
     /// What the translator reads of `observation` as the session stands.

@@ -12,7 +12,7 @@ use software_plant::remote::RemoteScenario;
 
 use super::access_token;
 use super::fixture::{Scratch, TIMEOUT, listing_notes, over, refresh_token, sent};
-use crate::connect::remote::RemoteError;
+use crate::connect::remote::{Lapse, RemoteError};
 
 /// `entry` without its record of a refresh.
 fn unrecorded(mut entry: Value) -> Value {
@@ -20,11 +20,11 @@ fn unrecorded(mut entry: Value) -> Value {
     entry
 }
 
-/// The error of a sign-in to `address` that has lapsed with `error`.
+/// The error of a sign-in to `address` whose refresh was refused with `error`.
 fn lapsed(address: &str, error: &str) -> RemoteError {
     RemoteError::Lapsed {
         address: address.to_owned(),
-        error: error.to_owned(),
+        error: Lapse::Refused(error.to_owned()),
     }
 }
 
@@ -299,9 +299,13 @@ fn an_answer_that_does_not_read_keeps_the_record_and_the_tokens() {
     let entry = over(&remote, &["notes"], 60, true);
     let scratch = Scratch::holding(&remote, &entry);
     let refused = access_token(&scratch.file, &address, None, TIMEOUT);
+    let unread = Lapse::Unreadable("the token answer does not read".to_owned());
     assert_eq!(
         refused,
-        Err(lapsed(&address, "the token answer does not read"))
+        Err(RemoteError::Lapsed {
+            address,
+            error: unread
+        })
     );
     let now = scratch.kept(&remote);
     assert_eq!(
@@ -362,7 +366,10 @@ fn a_record_that_is_not_a_string_sends_no_refresh_and_reads_as_lapsed() {
     let before = scratch.bytes();
     for resource in [None, Some(notes.as_str())] {
         let refused = access_token(&scratch.file, &address, resource, TIMEOUT).unwrap_err();
-        let unread = lapsed(&address, "a recorded refresh does not read");
+        let unread = RemoteError::Lapsed {
+            address: address.clone(),
+            error: Lapse::Unreadable("a recorded refresh does not read".to_owned()),
+        };
         assert_eq!(refused, unread, "{resource:?}");
         let message = refused.to_string();
         let says = message.contains("has lapsed") && message.contains("loft remote login");

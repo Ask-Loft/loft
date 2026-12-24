@@ -24,7 +24,7 @@ use crate::yard::connected::mode::{
 use crate::yard::connected::status::{line, status};
 
 /// A remote under `scenario` with a Yard Server that takes every version.
-fn under(scenario: RemoteScenario) -> Remote {
+pub fn under(scenario: RemoteScenario) -> Remote {
     Remote::start(scenario.accompanied_by(companion(Behavior::Accepting)))
 }
 
@@ -118,7 +118,7 @@ fn a_run_that_got_no_token_keeps_away_longer_after_each_as_after_a_batch_that_di
 
 /// `sign_in` with an access token for its Yard Server that no Yard Server takes, though it has not
 /// expired.
-fn withdrawn(mut sign_in: Value) -> Value {
+pub fn withdrawn(mut sign_in: Value) -> Value {
     sign_in["resources"][0]["accessToken"] = json!("one-yard-server-refuses");
     sign_in
 }

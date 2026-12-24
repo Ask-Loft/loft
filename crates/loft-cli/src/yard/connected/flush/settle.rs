@@ -22,6 +22,7 @@ use yardlog::codec::connected::batch::batch;
 use yardlog_store::outbox::{Entry, Outbox};
 
 use super::limits::Limits;
+use crate::connect::remote::signins::Companion;
 use crate::escaped::Escaped;
 use crate::machine::network;
 
@@ -73,11 +74,13 @@ impl Kind {
     }
 }
 
-/// Why a run ends `failed`: what the failure is about, and what its error says.
+/// Why a run ends `failed`: what the failure is about, what its error says, and the client of each
+/// kept sign-in that was refused, where the address waits for a new one.
 #[derive(Debug)]
 pub(super) struct Failed {
     pub kind: Kind,
     pub why: String,
+    pub refused_clients: Vec<String>,
 }
 
 impl Failed {
@@ -85,13 +88,15 @@ impl Failed {
         Self {
             kind: Kind::YardServer,
             why,
+            refused_clients: Vec::new(),
         }
     }
 
-    pub fn sign_in(why: String) -> Self {
+    pub fn sign_in(why: String, refused_clients: Vec<String>) -> Self {
         Self {
             kind: Kind::SignIn,
             why,
+            refused_clients,
         }
     }
 
@@ -99,6 +104,7 @@ impl Failed {
         Self {
             kind: Kind::Outbox,
             why,
+            refused_clients: Vec::new(),
         }
     }
 }
@@ -169,8 +175,8 @@ pub(super) fn refused(outbox: &Outbox) -> Option<String> {
 pub(super) struct Sender<'a> {
     pub outbox: &'a Outbox,
     pub token: String,
-    /// The remote of the kept sign-in that gave the token, where one did.
-    pub remote: Option<&'a str>,
+    /// The kept sign-in that gave the token, where one did.
+    pub sign_in: Option<&'a Companion>,
     pub limits: &'a Limits<'a>,
 }
 
@@ -230,13 +236,16 @@ impl Sender<'_> {
     /// The failure of a run whose token Yard Server refused with `status` and `body`: where a kept
     /// sign-in gave it, one of the sign-in, which says what signs in again.
     fn token_refused(&self, status: u16, body: &[u8]) -> Failed {
-        match self.remote {
-            Some(remote) => Failed::sign_in(format!(
-                "Yard Server refused the sign-in to {} with {status} `{}`: `loft remote login` \
-                 signs in to it again",
-                Escaped(remote),
-                own_code(status)
-            )),
+        match self.sign_in {
+            Some(sign_in) => Failed::sign_in(
+                format!(
+                    "Yard Server refused the sign-in to {} with {status} `{}`: `loft remote \
+                     login` signs in to it again",
+                    Escaped(&sign_in.remote),
+                    own_code(status)
+                ),
+                vec![sign_in.client.clone()],
+            ),
             None => Failed::yard_server(refusal(status, body)),
         }
     }
