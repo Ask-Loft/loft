@@ -361,7 +361,7 @@ requirements:
       shall: "show QA's proof in a fold for each Feature or Interface, with what is not proven before what is."
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85ccc9eff0e0
-        name: "The proof shows the number of the spec diff's criteria that have a passing test, out of the number it adds and changes."
+        name: "The proof counts proven criteria out of all the Feature and Interface criteria the spec diff adds or changes."
       - key: 01a2a369-20ae-71c9-8ef8-d7d68f4ee52a
         name: "A bar beneath the proof's head shows the number of its criteria that are proven, the number that have a test and are not proven, and the number that have no test, each given in words beside its color."
       - key: 01a2a369-20ae-71c9-8ef8-d7d741d00b86
@@ -377,7 +377,7 @@ requirements:
       - key: 01a2a369-20ae-71c9-8ef8-d7dc44d40a52
         name: "A criterion that is not proven gives the reason beneath its name: no test is linked to it, it is unverified for the reason its link gives, or what each rule but `TR-008` reported of its link says."
       - key: 01a2a856-705c-7774-92a8-8bd8fa8f0ea7
-        name: "Where all linked tests are marked on demand, the reason says that QA has no individual test results."
+        name: "Where all linked tests are marked on demand, the reason says whether the criterion belongs to a Feature or an Interface and that QA has no individual test results."
       - key: 01a2a856-705c-7774-92a8-8bd969b90d1d
         name: "Where linked tests include both marked and unmarked tests, a note counts those marked on demand."
       - key: 01a2a856-705c-7774-92a8-8bda915a029e

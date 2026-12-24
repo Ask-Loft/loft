@@ -194,7 +194,7 @@ requirements:
       - key: 01a23bef-c2ac-7592-a205-ee9cd4fad5b0
         name: "The skill says to raise each failed run or finding as an issue, wait for the station the person picks, and record the commit that fixed a review's finding."
       - key: 01a2a883-e739-7140-8baa-c5e05b73cbfe
-        name: "The skill says to read the recorded proof before the ship request and raise one issue per reason, naming in `review` each criterion that does not pass and why."
+        name: "The skill says to read the recorded proof before the ship request and raise one issue per reason, naming in `review` each Feature or Interface criterion that does not pass and why."
       - key: 01a2a883-e739-7140-8baa-c5e15e02f495
         name: "The skill says to add a test that runs by default for an on-demand test issue sent back to Build and record a new `trace` view at QA after a fix."
       - key: 01a2a883-e739-7140-8baa-c5e238352eab

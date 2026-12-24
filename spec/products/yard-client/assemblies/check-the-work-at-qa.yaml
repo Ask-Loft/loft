@@ -96,7 +96,7 @@ requirements:
       - key: 01a2a379-8b57-70aa-9a51-b75f4f2f3cd5
         name: "A criterion passes where at least one linked test is not marked on demand, no rule but `TR-008` is reported of its link, and every check declared at QA passed on its last run in QA's last cycle."
       - key: 01a2a856-705c-7774-92a8-8bcd4c0b7c60
-        name: "A criterion with only tests marked on demand fails even when a passing check names an option to run ignored tests."
+        name: "A Feature or Interface criterion with only tests marked on demand remains unproven even when a passing check names an option to run ignored tests."
       - key: 01a2a856-705c-7774-92a8-8bce112942be
         name: "A test in an earlier view without an on-demand marker counts as before."
       - key: 01a2a379-8b57-70aa-9a51-b760cec93acc
