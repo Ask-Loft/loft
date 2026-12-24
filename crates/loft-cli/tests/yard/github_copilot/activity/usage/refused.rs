@@ -24,7 +24,9 @@ const SOON: Duration = Duration::from_secs(4);
 /// Asserts that a session whose Copilot home `prepare` fills is guarded and told of as one with no
 /// database, and that no request is made up for it.
 fn goes_on_without<T>(case: &str, prepare: impl FnOnce(&Path) -> T) {
-    let yard = refusing(begun());
+    // These hooks include the deliberately slow query that must run out of real time.
+    let mut yard = refusing(begun());
+    yard.clock = software_plant::Clock::fixed(crate::common::EPOCH);
     let home = home(&yard);
     fs::create_dir_all(&home).unwrap();
     let held = prepare(&home);

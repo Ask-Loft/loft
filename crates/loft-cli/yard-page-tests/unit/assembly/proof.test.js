@@ -184,3 +184,31 @@ test('a proof of a branch that adds and changes no criterion gives the words of 
   made.assembly.qa.checks = [{ check: 'cargo nextest run', passed: false }];
   assert.match(proofOf(made).querySelector('.proof-waits').textContent, /until every check declared at QA passes/);
 });
+
+test('the proof groups an untested criterion under its Interface before a proven Feature', () => {
+  const missing = criterion('answer', undefined, { interface: 'lookup', tests: [], passes: false, rules: ['TR-001'] });
+  const made = proving([criterion('a', 'done'), missing]);
+  const trace = made.stages.check.blocks.find(({ key }) => key === made.assembly.qa.proof.view);
+  trace.version.body.report.interfaces = [{
+    key: 'lookup', nameHtml: 'Shelf <code>lookup</code>',
+    criteria: [{ key: 'answer', nameHtml: 'The <code>title</code> matches.' }],
+  }];
+  const [lookup, done] = proofOf(made).querySelectorAll('.criteria-group');
+  assert.deepEqual([lookup.dataset.key, done.dataset.key], ['lookup', 'done']);
+  assert.equal(lookup.open, false);
+  assert.equal(lookup.querySelector('.label-slot').textContent, 'IF');
+  assert.equal(lookup.querySelector('summary code').textContent, 'lookup');
+  assert.equal(lookup.querySelector('.criterion-words code').textContent, 'title');
+  assert.match(lookup.querySelector('.proof-reason').textContent, /No test/);
+  made.assembly.qa.proof.criteria = [missing];
+  assert.equal(proofOf(made).querySelector('.criteria-group').open, true);
+});
+
+test('a proof recorded before Interface coverage shows its note alongside the recorded results', () => {
+  const made = proving([criterion('a', 'done')]);
+  const note = 'Record a new trace view to cover Interfaces.';
+  made.assembly.qa.proof.note = note;
+  const proof = proofOf(made);
+  assert.ok(proof.textContent.includes(note));
+  assert.equal(proof.querySelectorAll('li.criterion').length, 1);
+});
