@@ -74,11 +74,12 @@ VPN connects, becomes available within seconds.
 
 ### Reading QA’s proof
 
-A changed criterion is proven when it has a linked test without an on-demand marker, no link
-finding except a possible `TR-008`, and at least one declared check, with every check passing on
-its last run in this QA cycle. A literal found only in a helper can produce that note. When all
-linked tests are marked on demand, the proof explains why the criterion remains unproven. When
-only part of the list is marked, a note counts those tests. Open the list to see which ones.
+QA applies the same rule to a Feature or Interface criterion. It needs a linked test without
+an on-demand marker, no link finding except a possible `TR-008`, and at least one declared
+check, with every check passing on its last run in this QA cycle. A literal found only in a
+helper can produce that note. When all linked tests are marked on demand, the proof explains
+why the criterion remains unproven. When only part of the list is marked, a note counts those
+tests. Open the list to see which ones.
 
 The recorded `trace` view marks a test when all its locations directly declare a skip or mark the
 test as unfinished. Loft recognizes Rust’s `#[ignore]` with or without a reason, Python’s

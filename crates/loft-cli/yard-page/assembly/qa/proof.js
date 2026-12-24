@@ -112,7 +112,7 @@ function reasons(criterion) {
     unverified ? h('p', { class: 'proof-reason' }, `Unverified: ${unverified}`) : null,
     standing === 'none' && !unverified ? h('p', { class: 'proof-reason' }, RULES['TR-001']) : null,
     reported.map((/** @type {string} */ rule) => h('p', { class: 'proof-reason' }, told(rule))),
-    allMarked ? h('p', { class: 'proof-reason' }, 'All linked tests are marked on demand. QA has no individual test results.') : null,
+    allMarked ? h('p', { class: 'proof-reason' }, `All tests linked to this ${criterion.interface ? 'Interface' : 'Feature'} criterion are marked on demand. QA has no individual test results.`) : null,
     annotations,
   ];
 }

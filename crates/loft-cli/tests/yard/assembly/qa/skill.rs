@@ -49,6 +49,7 @@ fn the_assembly_skill_tells_the_agent_to_raise_each_failure_as_an_issue_and_clos
 #[test]
 fn the_assembly_skill_groups_unproven_criteria_by_reason_before_ship() {
     says(&[
+        "A Feature or Interface criterion needs at least one linked test without an on-demand marker.",
         "read `yardLog.assembly.qa.proof`",
         "Before the ship request, raise one issue per reason",
         "Name each criterion that does not pass and why in `review`",

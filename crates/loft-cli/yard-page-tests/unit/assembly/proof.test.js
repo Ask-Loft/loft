@@ -1,4 +1,4 @@
-// QA's proof: its head and bar, a fold for each Feature with what is not proven first, and each
+// QA's proof: its head and bar, a fold for each Feature or Interface with what is not proven first, and each
 // criterion with the reason it is not proven and its tests.
 
 import { forget } from '../dom.js';
@@ -19,8 +19,8 @@ const TESTS = [
   { file: 'crates/shelf/tests/import.rs', name: 'an_import_twice_changes_nothing', locations: [{ firstLine: 31, lastLine: 40 }] },
 ];
 
-/** A criterion of the proof as the read gives it, under the Feature `feature`. */
-const criterion = (key, feature, fields = {}) => ({ key, label: null, name: `Criterion ${key} of \`shelf\`.`, feature, tests: [TESTS[0]], rules: [], passes: true, ...fields });
+/** A criterion of the proof as the read gives it, with a Feature key or an Interface key. */
+const criterion = (key, feature, fields = {}) => ({ key, label: null, name: `Criterion ${key} of \`shelf\`.`, ...(feature ? { feature } : {}), tests: [TESTS[0]], rules: [], passes: true, ...fields });
 
 /** An Assembly whose proof holds `criteria`, its `trace` view giving the names of `features` rendered. */
 function proving(criteria, features = { done: 'Sort the shelf', left: 'Import a shelf' }) {
@@ -196,12 +196,26 @@ test('on-demand tests explain an unproven criterion and count once beside a prov
   assert.match(proof.querySelector('.strip-head').textContent, /3 of 4 criteria proven/);
   const only = proof.querySelector('[data-key="only"]');
   assert.equal(only.querySelector('.criterion-state').title, 'Has a test, not proven');
-  assert.match(only.querySelector('.proof-reason').textContent, /on demand.*no individual test results/);
+  assert.match(only.querySelector('.proof-reason').textContent, /Feature criterion.*on demand.*no individual test results/);
   assert.match(only.querySelector('.proof-tests').textContent, /on demand/);
   assert.equal(proof.querySelector('.proof-whole .proof-noted').textContent, 'Note 2 proven with a note');
   assert.deepEqual(keysOf(proof.querySelector('.proof-proven .criteria')), ['mixed', 'both', 'plain']);
   assert.match(proof.querySelector('[data-key="mixed"] .proof-note').textContent, /1 of 2 tests marked on demand/);
   assert.equal(proof.querySelectorAll('[data-key="both"] .proof-note').length, 2);
+});
+
+test('the proof explains an Interface criterion with only on-demand tests beside a proven Feature', () => {
+  const answer = criterion('answer', undefined, { interface: 'lookup', passes: false, tests: [{ ...TESTS[0], onDemand: true }] });
+  const made = proving([criterion('a', 'done'), answer]);
+  const trace = made.stages.check.blocks.find(({ key }) => key === made.assembly.qa.proof.view);
+  trace.version.body.report.interfaces = [{ key: 'lookup', name: 'Shelf lookup', criteria: [answer] }];
+  const proof = proofOf(made);
+  assert.match(proof.querySelector('.strip-head').textContent, /1 of 2 criteria proven/);
+  const lookup = proof.querySelector('.criteria-group');
+  assert.equal(lookup.dataset.key, 'lookup');
+  assert.equal(lookup.querySelector('.criteria-count').textContent, '0 of 1');
+  assert.match(lookup.querySelector('.proof-reason').textContent, /Interface criterion.*on demand.*no individual test results/);
+  assert.match(lookup.querySelector('.proof-tests').textContent, /on demand/);
 });
 
 test('the proof groups an untested criterion under its Interface before a proven Feature', () => {

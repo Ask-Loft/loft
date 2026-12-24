@@ -36271,8 +36271,11 @@ links:
         name: "a_literal_no_test_holds_is_given_of_a_criterion_that_passes_and_any_other_rule_holds_it_back"
         body: 9023a94b829c37470317b97790aa72be724959db8cd97f6b8b55b47a269709dc
   - node: 01a2a856-705c-7774-92a8-8bcd4c0b7c60
-    reviewed: 96f563600e5b8bf4e7481523afebabd52b7b29f9ebb6bc3ef4896c70e3d80e6b
+    reviewed: 37897db6e13c2b29b3262c229d2e6ce803d4c22319c6ba7ed7e73f5ed3555e55
     tests:
+      - file: "crates/loft-cli/tests/yard/assembly/qa/on_demand.rs"
+        name: "an_interface_criterion_with_only_on_demand_tests_stays_unproven"
+        body: 2c998845d7e11df56f08b44e26c4197d15a006fb1cd121128c8193655dfec93b
       - file: "crates/loft-cli/tests/yard/assembly/qa/on_demand.rs"
         name: "a_passing_check_cannot_prove_a_criterion_with_only_on_demand_tests"
         body: 172e25e4dce5ae0c50f89103e716deb3e80cbc6ac11f7cd0d2753936b6578586
@@ -47596,8 +47599,11 @@ links:
         name: "each issue shows what it stands on, the station the person sent it to, and the run, view or commit that closed it"
         body: 211a1bbd616af8908bfc1fab31027e937b53f3d6277c737a51db6014968e4b72
   - node: 01a2377e-15f0-72f6-894d-85ccc9eff0e0
-    reviewed: c18e0a151f54ef76f6d83518a49e328504b46400bb1feb5515f295d80040593b
+    reviewed: fc06801b3f81681578d945a6cc182aba1d3cdc473de556587d67175eb4d9ce4c
     tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "the proof explains an Interface criterion with only on-demand tests beside a proven Feature"
+        body: b8be87adaf4f56864af5fed73dd6e0c8b786b004837dede24ad735f1f1c3ee73
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
         name: "QA's proof counts the criteria proven of those the spec diff adds and changes, and shows them as a bar with its numbers in words"
         body: e2b62c26fe35b026fffe3eed352b6f13618453aad92fa24988c76e45365b5437
@@ -47656,23 +47662,26 @@ links:
         name: "a criterion not proven gives its reason: no test, the reason it is unverified, or each rule reported of its link"
         body: 3b4b754ba46fb02bcbc5751edd9442c01ae6fa993e7e4ec6fd6a9f812dc5ab55
   - node: 01a2a856-705c-7774-92a8-8bd8fa8f0ea7
-    reviewed: 042f0ef142eba5b01fd8c6533a5b4c42a22a73853d184aa62d856ad16585808a
+    reviewed: 9c00b767225db9c9abcdabb57b6fac6d8391670a1ed2e9cdd93813112d9d016a
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "the proof explains an Interface criterion with only on-demand tests beside a proven Feature"
+        body: b8be87adaf4f56864af5fed73dd6e0c8b786b004837dede24ad735f1f1c3ee73
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
         name: "on-demand tests explain an unproven criterion and count once beside a proven one"
-        body: c5894ab98e547c581888ae462985c01e2d8cab4f9aaafdb6f7ea4b5bdc4c0cfa
+        body: d9a1d12a805aca8e6e0cebd0650bcce0efea1836155cf9f70f33ddd9cea88b5d
   - node: 01a2a856-705c-7774-92a8-8bd969b90d1d
     reviewed: e7a7a46edae12a1b0f191de73fa00561e7c1e26db064186c80590513be7f8bc3
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
         name: "on-demand tests explain an unproven criterion and count once beside a proven one"
-        body: c5894ab98e547c581888ae462985c01e2d8cab4f9aaafdb6f7ea4b5bdc4c0cfa
+        body: d9a1d12a805aca8e6e0cebd0650bcce0efea1836155cf9f70f33ddd9cea88b5d
   - node: 01a2a856-705c-7774-92a8-8bda915a029e
     reviewed: a089eb87c2c9dc1d956e3c3c760085d0c91889fe0e85ce91cd98169e20b8f311
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
         name: "on-demand tests explain an unproven criterion and count once beside a proven one"
-        body: c5894ab98e547c581888ae462985c01e2d8cab4f9aaafdb6f7ea4b5bdc4c0cfa
+        body: d9a1d12a805aca8e6e0cebd0650bcce0efea1836155cf9f70f33ddd9cea88b5d
   - node: 01a2a379-8b59-75cf-855c-ee4cb9950f57
     reviewed: e8ddf9d4b57bf1c6ef86f0995dc7c7605c738017bb5f561bffdada5f7959786a
     tests:
@@ -50093,7 +50102,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
         name: "trace counts a changed Interface beside a Feature and opens it to its Requirements and tests"
-        body: b44987bc059a41c5235cba03522640ab590b260a6a140f3630fe62cd0c3ae724
+        body: d1f1a9511bf822ef6256f472c2a2fcead9a4654ecee547b282cf2905ee3160a0
       - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
         name: "a trace view bars the criteria linked and accepted, counts each state where there is more than one, and folds the accepted"
         body: 05408c4a9ac04f610ef674158a3c47260160b39a63408f90aaeae2af3a23752c
@@ -50114,7 +50123,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
         name: "trace counts a changed Interface beside a Feature and opens it to its Requirements and tests"
-        body: b44987bc059a41c5235cba03522640ab590b260a6a140f3630fe62cd0c3ae724
+        body: d1f1a9511bf822ef6256f472c2a2fcead9a4654ecee547b282cf2905ee3160a0
       - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
         name: "a trace view bars the criteria linked and accepted, counts each state where there is more than one, and folds the accepted"
         body: 05408c4a9ac04f610ef674158a3c47260160b39a63408f90aaeae2af3a23752c
@@ -50132,7 +50141,7 @@ links:
         body: d8d97ba5b957d1894ef918b19f393d057d6169ca9689296abf16c090b115a05c
       - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
         name: "trace counts a changed Interface beside a Feature and opens it to its Requirements and tests"
-        body: b44987bc059a41c5235cba03522640ab590b260a6a140f3630fe62cd0c3ae724
+        body: d1f1a9511bf822ef6256f472c2a2fcead9a4654ecee547b282cf2905ee3160a0
       - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
         name: "a trace view opens folded to its bar, its counts, its Features and its base"
         body: 368a2505ea8c7845e6cfeabe59e6e882a8bfb8c1cf57942b8a8476a1f3300556
@@ -50153,7 +50162,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
         name: "trace counts a changed Interface beside a Feature and opens it to its Requirements and tests"
-        body: b44987bc059a41c5235cba03522640ab590b260a6a140f3630fe62cd0c3ae724
+        body: d1f1a9511bf822ef6256f472c2a2fcead9a4654ecee547b282cf2905ee3160a0
       - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
         name: "each Feature of a trace view starts folded to its label, its name, the number of its criteria linked and a bar"
         body: c7faee83b3b73ab3b2937d1f769c1dbc9fc0f55457163286589d42aabc155144
@@ -50162,7 +50171,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
         name: "trace counts a changed Interface beside a Feature and opens it to its Requirements and tests"
-        body: b44987bc059a41c5235cba03522640ab590b260a6a140f3630fe62cd0c3ae724
+        body: d1f1a9511bf822ef6256f472c2a2fcead9a4654ecee547b282cf2905ee3160a0
       - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
         name: "a Feature the person opened stays open when the page draws it again"
         body: 87087bc869be73037cbd73f73e69ed87a80d375e366496c9dfda6d46490207a6
@@ -55732,11 +55741,11 @@ links:
         name: "the_assembly_skill_tells_the_agent_to_raise_each_failure_as_an_issue_and_close_a_review_s_with_its_commit"
         body: da52992aa01e8a3fb48d6ad374edbe1bf7d87604285ab72093540ca65b7fd46a
   - node: 01a2a883-e739-7140-8baa-c5e05b73cbfe
-    reviewed: 9cf858238011a88038dc615396a88a5463a671d081edd9295da704596f41717e
+    reviewed: 54799b252bec3312bd4a98d2c95f7bfece000ac43c8eb78fcb5c62cac4dbf069
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/qa/skill.rs"
         name: "the_assembly_skill_groups_unproven_criteria_by_reason_before_ship"
-        body: d4acd292ef5e763da8b84750efc999cc14f9969cd6bfca02af43ce1d3135e5a0
+        body: 37933521a9cce457c298b45a25c32ae6c33d776cd2dfa0d151e805f2fb76d76a
   - node: 01a2a883-e739-7140-8baa-c5e15e02f495
     reviewed: 3606f63f17240339666d7747f63f9c86dced5520b306471a979ee8282bcb05ee
     tests:

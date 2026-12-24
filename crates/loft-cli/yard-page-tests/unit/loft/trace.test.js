@@ -235,7 +235,7 @@ test('trace counts a changed Interface beside a Feature and opens it to its Requ
   data.interfaces = [{
     key: 'lookup', name: 'Shelf lookup', label: 'IF-1',
     requirements: [{ key: 'lookup-r', name: 'The store shall return the book.' }],
-    criteria: [{ key: 'answer', requirement: 'lookup-r', name: 'The title matches.', rules: [], tests: [{ file: 'lookup.rs', name: 'matches' }] }],
+    criteria: [{ key: 'answer', requirement: 'lookup-r', name: 'The title matches.', rules: [], tests: [{ file: 'lookup.rs', name: 'matches', onDemand: true }] }],
   }];
   const draw = () => drawn(traceView(data, {}, { key: 'trace-lookup' }));
   const view = draw();
@@ -250,6 +250,7 @@ test('trace counts a changed Interface beside a Feature and opens it to its Requ
   assert.equal(again.open, true);
   assert.match(again.querySelector('.requirement').textContent, /return the book.*1 accepted/);
   assert.match(again.querySelector('.accepted').textContent, /The title matches.*lookup.rs/);
+  assert.equal(again.querySelector('.test-name').textContent, 'matches (on demand)');
 });
 
 test('trace shows zero Features or Interfaces when the report records both lists', () => {

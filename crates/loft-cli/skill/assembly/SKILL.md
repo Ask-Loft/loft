@@ -293,9 +293,10 @@ stage, in its `checks`, before running it.
   holds its finding. Close a review's finding with a task that names the issue in `closes`, made
   done once the commit that fixes it is made, so that it records that commit.
 - Once every check passes, record the proof as a `trace` view of the `qa` stage: each criterion of
-  the spec diff with its linked tests and whether the criterion passes. QA needs at least one test
-  without an on-demand marker. Review the marked tests separately, even if a check includes ignored
-  tests. The view records no individual test results. A missing literal (`TR-008`) alone is a note.
+  the spec diff with its linked tests and whether the criterion passes.
+  A Feature or Interface criterion needs at least one linked test without an on-demand marker.
+  Review the marked tests separately, even if a check includes ignored tests. The view records no
+  individual test results. A missing literal (`TR-008`) alone is a note.
 - After recording the view, read `yardLog.assembly.qa.proof` with `loft yard read --format json`.
   Before the ship request, raise one issue per reason, grouping criteria that share it.
   Name each criterion that does not pass and why in `review`. Send the issue and wait as above.
