@@ -4,7 +4,7 @@ name: "Send Yard Log's passport"
 body: |
   Beside the versions of blocks, the session files and the branch's position, Yard Server takes Yard Log's passport: seven fields of its root, its branch, its base branch, its title, the time it was opened, the time it was closed, the wave's parent that "Nest a branch under a stage" describes, and the keys of the Yard Logs merged into it. The rest of the root, its revision, its acts, its list of stages and its submissions, stays on the machine, as the person's answers do.
 
-  A version of the passport is taken by a write that leaves the passport other than it was in the root as the write read it from the folder: the write that opens Yard Log, the write that closes it, and the first write after its folder moved to a renamed branch. A write that changes none of its fields takes none, so a Yard Log sends its passport a few times in its life, as the other records go with the write that changes what they hold. The passport of a Yard Log opened before connected mode was turned on, and a change that a merge brings into the root's file, such as the key of a Yard Log opened apart that the merge joins into it, are put by `loft yard backfill`, as the versions of its blocks are. A Yard Log that the merge into its base branch closed, which `loft yard close` did not, keeps `closed: null` in its passport, as in its root.
+  A version of the passport is taken by a write that leaves the passport other than it was in the root as the write read it from the folder: the write that opens Yard Log, a later write that names the wave's parent, the write that closes it, and the first write after its folder moved to a renamed branch. A write that changes none of its fields takes none, so a Yard Log sends its passport a few times in its life, as the other records go with the write that changes what they hold. The passport of a Yard Log opened before connected mode was turned on, and a change that a merge brings into the root's file, such as the key of a Yard Log opened apart that the merge joins into it, are put by `loft yard backfill`, as the versions of its blocks are. A Yard Log that the merge into its base branch closed, which `loft yard close` did not, keeps `closed: null` in its passport, as in its root.
 
   Each version gets a key of its own as the write begins, before the versions of its blocks, as a version of `git.yaml` does, so Yard Server reads the passport as of any version of a block by the newest version whose key is not greater. The passport names no person: who opened Yard Log and who closed it stays with the acts on the machine. Fields may be added to it, and Yard Server takes a field it does not know; a field renamed or removed goes as a record of another kind, which a Yard Server that does not know it takes `later`.
 realizes:
@@ -22,6 +22,8 @@ requirements:
     criteria:
       - key: 01a28a33-bcf1-757d-aad9-e0701e298248
         name: "The write that opens Yard Log puts one entry for its passport."
+      - key: 01a2a73e-8155-750c-9f25-d5c36f0590f8
+        name: "A write that names the parent of a Yard Log already open puts one entry for its passport."
       - key: 01a28a33-bcf1-757d-aad9-e07188101719
         name: "The write that closes Yard Log puts one entry for its passport."
       - key: 01a28a4f-4848-7027-850e-7bfb75e7c246

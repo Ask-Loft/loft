@@ -76,6 +76,9 @@ consequences:
   - key: 01a28946-8d6c-7209-8e65-cea07dc9973c
     kind: obligation
     statement: "A write is given either `--parent` or `--base`, never both."
+  - key: 01a2a73e-8154-75f2-9264-4039d5d4af69
+    kind: obligation
+    statement: "A later write that names the parent changes no base branch, and is refused where the base branch recorded is not the parent's branch."
 subjects:
   - role: affected
     node: 01a1647b-208d-7169-85c8-9a4c743bc0a1

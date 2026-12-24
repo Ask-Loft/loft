@@ -28,7 +28,7 @@ requirements:
       - key: 01a1646f-546c-7521-9643-bcab7a45d9c4
         name: "`yard_write` takes the batch, the revision it is based on, and whether it is to be sent."
       - key: 01a288ff-9939-705b-aa7c-fa56dbb85a66
-        name: "`yard_write` takes an optional `parent`, the branch and the id of the stage of the parent's Yard Log that the Yard Log it opens is a wave of, and runs `loft yard write --parent <branch>:<stage id>` with it."
+        name: "`yard_write` takes an optional `parent`, the branch and the id of the stage of the parent's Yard Log that the Yard Log it writes is a wave of, and runs `loft yard write --parent <branch>:<stage id>` with it."
       - key: 01a1646f-546c-7521-9643-bcac49382b64
         name: "`yard_wait` takes the submission's key."
       - key: 01a1646f-546c-7521-9643-bcad38f2c75b
