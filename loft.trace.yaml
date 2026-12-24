@@ -44028,6 +44028,12 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/timeline.test.js"
         name: "a fix shows a mark that names it a fix beside its state, and a regular task shows none"
         body: 5d4d75ad0bfef105b1daccd3c0d9651f2a9e7ff5b48f21acc1924bc940be2112
+  - node: 01a2a814-a875-7520-84c7-074377a5480f
+    reviewed: 16705df0f88ae15f2f03fdeb05fbe9c7a7b297b70342e46ac2ec08a5c9c83cdd
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/timeline.test.js"
+        name: "a review shows a mark that names it a review beside its state"
+        body: fab34309b1fc18c046ea920d7e58d1053ab60d469a9e848d1890496621679a10
   - node: 01a1646f-546d-7042-befd-eb3eba30c3b0
     reviewed: 6a633826748355ed540976ce741b6e5d9ca94d1a0853fcb9452e91ea4f2e4bd5
     tests:
@@ -54828,6 +54834,12 @@ links:
       - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "each active task of the stage in hand shows with its title, a fix marked Fix, and no other task"
         body: 59cb2f93d76104845a99e680a277f15cd203a1a80556375ec69615973af99774
+  - node: 01a2a814-a874-7561-9913-60d2bc248b34
+    reviewed: 031d8156f80d8c1d2b9a092e440226821f8c32b0d2c969ede045cc843e95e524
+    tests:
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
+        name: "an active review of the stage in hand shows marked Review, in the color of muted text"
+        body: 5898876101ceb2974aec1375d3a90c1d6ee62dcb1cf1f245b39eb008ab614893
   - node: 01a1d0cd-6916-731d-8a40-08511dccb80f
     reviewed: e786f574211c869c17878980f7fd4a7bbe7710a6f6dac59b5c9391d2e0b08273
     tests:
