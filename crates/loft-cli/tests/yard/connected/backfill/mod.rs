@@ -3,6 +3,7 @@
 
 mod left_out;
 mod off;
+mod taken_back;
 mod unwritten;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -172,6 +173,7 @@ fn with_no_yard_log_a_backfill_puts_nothing_and_says_so() {
         (&done["yardLogs"], &done["put"], &done["leftOut"]),
         (&json!(0), &json!(0), &json!([]))
     );
+    assert_eq!(done["takenBack"], 0);
     assert_eq!(said(&yard), ["No Yard Log under .yard/: nothing to put"]);
     assert!(!outbox(&yard).exists());
 }

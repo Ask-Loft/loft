@@ -6,7 +6,8 @@
 //! turns connected mode on besides, and `serve`, the page server, which serves every tree
 //! registered with it. None sends a command event or asks for an update; in
 //! connected mode, `write`, `task` and `published` only put the versions they wrote into the
-//! outbox, `backfill` those Yard Log held before, and `flush` alone sends them to Yard Server.
+//! outbox, `backfill` those Yard Log held before and those Yard Server refused, and `flush` alone
+//! sends them to Yard Server.
 
 pub mod args;
 mod branch;
@@ -100,7 +101,8 @@ pub enum YardAction {
     /// another flush is sending or Yard Server asked to come back later.
     Flush(args::FlushArgs),
     /// In connected mode, put into the outbox every version the Yard Logs under the tree's `.yard/`
-    /// hold, as those written before it was turned on; `loft yard flush` sends them.
+    /// hold, as those written before it was turned on, and take back those that Yard Server
+    /// refused; `loft yard flush` sends them.
     Backfill(args::BackfillArgs),
     /// Say whether the versions agents write leave the machine for Yard Server, and where they
     /// do not, why: what waits in the outbox, the last flush and the files moved into `dead/`.

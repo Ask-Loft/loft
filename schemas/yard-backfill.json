@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "loft-yard-backfill-1.json",
-  "title": "The result of `loft yard backfill --format json`, version 1: how many versions of the tree's Yard Logs it put into the outbox, for which address, and what it left out",
+  "title": "The result of `loft yard backfill --format json`, version 1: how many versions of the tree's Yard Logs it put into the outbox, how many that Yard Server refused it took back, for which address, and what it left out",
   "oneOf": [
     {
       "type": "object",
@@ -12,6 +12,7 @@
         "endpoint",
         "yardLogs",
         "put",
+        "takenBack",
         "leftOut",
         "errors"
       ],
@@ -36,6 +37,11 @@
           "type": "integer",
           "minimum": 0,
           "description": "How many versions of them the outbox holds an entry of, those it held already with them."
+        },
+        "takenBack": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many entries for this address it took out of ~/.yard/outbox/dead/, where those Yard Server refused lie, whichever tree they are of. A version of the tree's Yard Logs among them counts in put too."
         },
         "leftOut": {
           "type": "array",

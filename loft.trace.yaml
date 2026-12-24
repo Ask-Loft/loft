@@ -55666,7 +55666,7 @@ links:
         name: "a_file_with_a_damaged_key_is_in_dead_alone_and_the_entries_around_it_are_sent"
         body: 39a45d47e5083a534d61f61dfd7505db4099120ae0163f2059cd8b3905801029
   - node: 01a20dc8-c593-7357-875c-81bcccf755b5
-    reviewed: 7e066cd484ebd51910efb2b60a5df4fe9309ed268ef86b6636f9a783982fd7e6
+    reviewed: 71f48cb9bc0f9f5c0939d49acfee26b9ee8a0b6ef5faad923f9acaf5f3b34dff
     tests:
       - file: "crates/yardlog-store/tests/outbox/mod.rs"
         name: "a_broken_file_and_a_foreign_json_file_are_moved_to_dead_and_the_rest_are_taken"
@@ -58563,6 +58563,48 @@ links:
       - file: "crates/loft-cli/tests/yard/connected/backfill/mod.rs"
         name: "what_was_written_with_connected_mode_off_reaches_yard_server_once_through_a_backfill"
         body: 267be6eb5e462dd54c056129f728c35eda2c8365b325e13f2e18ee57bf845867
+  - node: 01a2a73e-8155-750c-9f25-d5b36f700231
+    reviewed: 8eab23cea2a15e396ba1cd03c5a8e9779bf06e32462787798d1cc4fbc89767a1
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/returned.rs"
+        name: "an_entry_taken_back_is_in_the_outbox_again_and_gone_from_dead_with_its_reason"
+        body: 9f81c2d729c6c09ae4026c8675882d6fa8e0767e40c57b2697c9166cf8862dc3
+  - node: 01a2a73e-8155-750c-9f25-d5b4ca8d0c91
+    reviewed: 21fcbbe2af2ced6c812cfe84b74fc78ad6566b7db6642c8add0b19789e2bc362
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/taken_back.rs"
+        name: "once_yard_server_holds_a_version_taken_back_status_lists_it_no_more"
+        body: c73a238276a14b2896236f6ba61f7a63c31da8f247ef4bd214904bc6eb349b2d
+  - node: 01a2a73e-8155-750c-9f25-d5b5c5368495
+    reviewed: 038d8f4e30992f8643970b1bcb94783b075715cf43af8445b497258d833110b5
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/taken_back.rs"
+        name: "a_version_taken_back_and_refused_again_is_moved_aside_with_the_new_reason"
+        body: 855f3272752f747d3e0413d0b91e4bdaf295696d66c584ed361ab52be5869c9c
+  - node: 01a2a73e-8155-750c-9f25-d5b67b82c4e5
+    reviewed: b667a14e042c587230a26d35b2d114d9bb7dd88fda0e9faaf14a906419df48d4
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/taken_back.rs"
+        name: "an_entry_of_a_yard_log_the_tree_does_not_hold_is_taken_back_too"
+        body: 5cc6ae24af1cfe9007d27bcdf8c7b73f655dc68070e821faf770ef44989a4811
+  - node: 01a2a73e-8155-750c-9f25-d5b7b57b9181
+    reviewed: c4ad26a9dc8447fd497a4289a17c604dba2a769254101921394bdf81c5d4fe6f
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/taken_back.rs"
+        name: "a_version_a_yard_log_of_the_tree_holds_goes_as_that_yard_log_gives_it"
+        body: 44c1751d1535b4618a167f3ad59e91d1eaf67ea9ff52028b48d6a8a8b8e42f74
+  - node: 01a2a73e-8155-750c-9f25-d5b8f9174e1d
+    reviewed: 094878b3c3e2bdc9f78be502f0e00a33c15723cf07d66cc8857a1164b1e2d83a
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/returned.rs"
+        name: "an_entry_for_another_address_one_of_a_newer_format_and_a_file_that_is_no_entry_stay_in_dead"
+        body: 9934ec0c34e4eddaba85c4c7e5d5dbcde17c5184fdc66bbb03a1f9268f3e57b1
+  - node: 01a2a73e-8155-750c-9f25-d5b90b8dd49a
+    reviewed: 11605a710e1b08ee5c861aec8d1c31ad6cc5f50f23d1e2e1b4bb9be007e5105a
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/returned.rs"
+        name: "an_entry_whose_version_waits_for_another_address_or_in_a_newer_format_stays_in_dead"
+        body: e6d0d606b36021a9b7a14a374fffa4b369ccc5afd3a27a432132209805cfd256
   - node: 01a2a2b9-e3c0-7386-a038-acb558f209bd
     reviewed: 3595b62fd4867c97466b6ffa77960271b3597be27fd706041b493cdc4c6f882c
     tests:
@@ -58771,11 +58813,29 @@ links:
         name: "a_yard_log_that_does_not_read_or_is_of_a_newer_format_is_left_out_whole_and_the_others_put"
         body: 3ea4e5a7c9bca866683a980c8b8aa75a81c8824639b7f0bc9a3d96361218af73
   - node: 01a2a2c0-4255-707a-b2d8-3a270ae2c443
-    reviewed: d637badbfa0a086dd5c908c49b5ca8e6926d51473e0ba1384ce96433c246ea44
+    reviewed: 360b394114f79f725c38c30fde6b865fc5e78d5c77d2420ea6180a3c59808616
     tests:
       - file: "crates/loft-cli/tests/yard/connected/backfill/mod.rs"
         name: "with_no_yard_log_a_backfill_puts_nothing_and_says_so"
-        body: 03f5b6b5574e98e377a1b23496efc5d9cd7322c4beb1a97e13290aa9d3c5efd6
+        body: d057c9eb444a727c10569f70794ab892105f802498078f0a3cd58a166e7c1036
+      - file: "crates/loft-cli/tests/yard/connected/backfill/taken_back.rs"
+        name: "with_no_yard_log_a_backfill_still_takes_back_and_says_so"
+        body: 391f05fcc7c688a165093f551d0bada054181bfb06dddd388bcd5553b3a817b2
+  - node: 01a2a73e-8155-750c-9f25-d5ba5705b2d9
+    reviewed: 3c7081562de144d69727e76936686bd56edc1bd86c0550399f0f030bde64a18b
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/taken_back.rs"
+        name: "once_yard_server_holds_a_version_taken_back_status_lists_it_no_more"
+        body: c73a238276a14b2896236f6ba61f7a63c31da8f247ef4bd214904bc6eb349b2d
+      - file: "crates/yardlog-store/tests/outbox/returned.rs"
+        name: "an_entry_that_waits_already_stays_as_it_is_and_the_refused_one_goes_and_counts"
+        body: 5a818675aa687f0c298e5bda69200cf1173ad9ad7bca5ca433823c113d0fd5ad
+  - node: 01a2a73e-8155-750c-9f25-d5bb52c5c6d2
+    reviewed: feed9fc0ab126ff1eb4756dbbef4be424f6b0903237a70d66dde606a5d7d346c
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/taken_back.rs"
+        name: "a_person_reads_how_many_entries_were_taken_back_and_no_such_line_where_none_was"
+        body: 07d98af4a07160c9aac82b2bea69f0e55c9030dfb26219921e4bec4d1c48135c
   - node: 01a2a2b9-e3c0-7386-a038-accc5388f76e
     reviewed: ad3f1bdd032d95a63693b5b3ddec239822d79220119dd6c2feacdadf6f917dc2
     tests:

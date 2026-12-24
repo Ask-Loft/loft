@@ -4,7 +4,7 @@
 
 mod backoff;
 mod later;
-mod outcomes;
+pub mod outcomes;
 mod parts;
 mod pauses;
 mod probe;

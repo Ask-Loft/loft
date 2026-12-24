@@ -4,12 +4,13 @@
 //! the address of the Yard Server it is for and the version's record of a batch of versions, ready
 //! to be sent as it is. One outbox serves every tree and every Yard Server on the machine; each is
 //! read for one address alone, oldest version first, with no git, no lock of Yard Log and no
-//! worktree. A file that is not an entry is moved into `dead/` and never read again, as is an entry
-//! Yard Server will never take, each beside a `.reason` file that says why; an entry of a newer
-//! format is left for a newer `loft`.
+//! worktree. A file that is not an entry is moved into `dead/`, as is an entry Yard Server refused,
+//! each beside a `.reason` file that says why; the sending reads neither there, and a backfill takes
+//! the refused entries back. An entry of a newer format is left for a newer `loft`.
 
 mod filling;
 mod replacing;
+mod returning;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -272,16 +273,23 @@ impl Outbox {
         }
         let reason_file = dead.join(format!("{name}.{REASON}"));
         replace_synced(&reason_file, format!("{reason}\n").as_bytes(), false)?;
-        // `dead/` lies inside the outbox, on the same file system, so a rename moves the file.
-        match fs::rename(&from, dead.join(name)).map_err(io_error(&from)) {
-            Ok(()) => Ok(true),
+        let moved = move_file(&from, &dead.join(name))?;
+        if !moved {
             // Gone since it was read, moved or removed by another run: its reason goes with it.
-            Err(_) if !from.exists() => {
-                remove_if_present(&reason_file)?;
-                Ok(false)
-            }
-            Err(error) => Err(error.into()),
+            remove_if_present(&reason_file)?;
         }
+        Ok(moved)
+    }
+}
+
+/// Moves the file `from` to `to`, between the outbox and its `dead/`, replacing what lies there:
+/// whether it was there to move. `dead/` lies inside the outbox, on the same file system, so a
+/// rename moves it.
+fn move_file(from: &Path, to: &Path) -> Result<bool, YardStoreError> {
+    match fs::rename(from, to).map_err(io_error(from)) {
+        Ok(()) => Ok(true),
+        Err(_) if !from.exists() => Ok(false),
+        Err(error) => Err(error.into()),
     }
 }
 
