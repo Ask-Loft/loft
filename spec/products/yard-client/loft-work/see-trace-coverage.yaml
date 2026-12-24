@@ -105,12 +105,12 @@ requirements:
       form: event_driven
       when: "an agent records a `trace` view"
       system: "`loft yard write`"
-      shall: "mark a linked test on demand only when every location of that test directly declares an unconditional skip."
+      shall: "mark a linked test on demand only when every location of that test directly declares an unconditional skip or marks it as unfinished."
     criteria:
       - key: 01a2a856-705c-7774-92a8-8bd2596a8934
         name: "A Rust function with the ignore attribute is marked on demand, with or without a reason."
       - key: 01a2a856-705c-7774-92a8-8bd35053c73c
-        name: "A JavaScript or TypeScript registration with the skip or todo modifier is marked on demand."
+        name: "A JavaScript or TypeScript registration is marked on demand for a skip or todo modifier or a literal skip or todo option set to true or a nonempty string without a possible override."
       - key: 01a2a856-705c-7774-92a8-8bd4eb326d69
         name: "A Python test decorated with unittest skip or pytest mark skip is marked on demand."
       - key: 01a2a856-705c-7774-92a8-8bd5fd1ccf83
