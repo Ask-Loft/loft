@@ -10,13 +10,14 @@ use super::world::World;
 use super::{CODE, SESSION, SPEC, judgments, replies, shared};
 use crate::yard::hosts::grok_build;
 
-/// Every host whose tool calls the guards judge, Grok Build's clients last.
-const JUDGED: [Host; 5] = [
+/// Every host whose tool calls the guards judge, those whose stop no guard holds last.
+const JUDGED: [Host; 6] = [
     Host::Codex,
     Host::Parley,
     Host::Claude,
     Host::GrokBuild,
     Host::GrokTerminal,
+    Host::Copilot,
 ];
 
 /// The Agents Window's words for what `happens`.
@@ -148,6 +149,10 @@ fn calls(host: Host, level: &str) -> Came {
     // nothing of whether it failed.
     for event in &mut events {
         event.as_object_mut().unwrap().remove("eventId");
+        // The one turn, by the name each host gives it.
+        if host == Host::Copilot && event["turn"] == super::copilot::time("turn-one") {
+            event["turn"] = json!("turn-one");
+        }
         if event["call"] == "call-one" {
             event.as_object_mut().unwrap().remove("failed");
         }

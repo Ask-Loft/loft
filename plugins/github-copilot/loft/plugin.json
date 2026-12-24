@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "loft",
+  "version": "3.0.0-alpha.3",
+  "description": "Author Loft specifications and keep a branch's Yard Log in local GitHub Copilot sessions with the loft command line.",
+  "author": {
+    "name": "Locap Ventures FZCO",
+    "url": "https://askloft.ai"
+  },
+  "homepage": "https://askloft.ai",
+  "repository": "https://github.com/Ask-Loft/loft",
+  "license": "Apache-2.0",
+  "keywords": [
+    "specification",
+    "requirements",
+    "ears",
+    "loft"
+  ]
+}

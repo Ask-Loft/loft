@@ -75,7 +75,7 @@ consequences:
     statement: "Until Yard Server derives a wave's status from the `parent` that Yard Log's passport carries, it shows the parent's stage for a wave as written: `planned` while the wave runs, and `done` once it is merged."
   - key: 01a28900-020a-7100-a1fd-432e0ef06005
     kind: obligation
-    statement: "Yard Log's format is `yardlog/4`, and an older `loft` writes no Yard Log of it."
+    statement: "Yard Log's format is `yardlog/5`, and an older `loft` writes no Yard Log of it."
   - key: 01a28946-8d6c-7209-8e65-cea1c07d8d2d
     kind: obligation
     statement: "The agent that merges a wave into the parent's branch writes the parent's stage for it `done`."

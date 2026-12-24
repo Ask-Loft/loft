@@ -447,7 +447,7 @@ function stretchBand(item, context, draw) {
       'p',
       { class: 'mode-head' },
       h('strong', {}, mode),
-      item.label ? [' · ', h('span', { class: 'mode-agent' }, actor({ agent: stretch.subagent }, item.label))] : null,
+      item.label ? [' · ', h('span', { class: 'mode-agent' }, actor({ agent: stretch.subagent, launcher: stretch.launcher }, item.label))] : null,
       item.continued ? ', continued' : [` from ${when(stretch.started)} `, lasted],
     ),
     item.guards?.length ? h('p', { class: 'guard-marks' }, item.guards.map(guardChip)) : null,
@@ -475,5 +475,5 @@ function guardChip(mark) {
  * @param {{ guard: import('./yard-log.js').GuardMark }} item
  */
 function guardLine(item) {
-  return h('p', { class: 'guard-line' }, guardChip(item.guard), h('span', { class: 'mode-agent' }, actor({ agent: item.guard.subagent }, agentLabel(item.guard))));
+  return h('p', { class: 'guard-line' }, guardChip(item.guard), h('span', { class: 'mode-agent' }, actor({ agent: item.guard.subagent, launcher: item.guard.launcher }, agentLabel(item.guard))));
 }

@@ -18,6 +18,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use serde_json::{Value, json};
 use yardlog::assembly::standing::standing;
+use yardlog::assembly::titles;
 use yardlog::codec::ROOT;
 use yardlog::codec::labels::LABELS;
 use yardlog::log::{Block, Submission};
@@ -399,7 +400,8 @@ fn read(
         count += blocks.len();
         let asked: Vec<Value> = blocks.iter().map(|block| asking(block)).collect();
         let ids: Vec<&str> = blocks.iter().map(|block| block.id.as_str()).collect();
-        summary.waits.push(json!({
+        let sender = query::sender(submission);
+        let mut wait = json!({
             "asked": asked,
             "repository": repository,
             "tree": place.tree.display().to_string(),
@@ -409,9 +411,14 @@ fn read(
             "submission": submission.key.to_string(),
             "sent": act(query::sending(submission)),
             "sentReached": crate::yard::page::render_log::sent_reached(submission),
-            "agent": actor(query::sender(submission)),
+            "agent": actor(sender),
             "blocks": ids,
-        }));
+        });
+        let launch = sender.agent().and_then(|agent| log.lineage.delegate(agent));
+        if let Some(delegate) = launch {
+            wait["delegate"] = delegate.json();
+        }
+        summary.waits.push(wait);
     }
     fields["waiting"] = json!(count);
 }
@@ -435,7 +442,7 @@ fn assembly_entry(log: &YardLog, on_base: bool) -> Option<Value> {
     });
     if let Some((_, station)) = standing.station.and_then(|id| assembly.line.station(id)) {
         entry["station"] = json!(station.id.as_str());
-        entry["stationTitle"] = json!(station.title);
+        entry["stationTitle"] = json!(titles::of_station(station));
     }
     if let Some(pause) = assembly.open_pause() {
         entry["pausedBy"] = json!(pause.cause.as_str());

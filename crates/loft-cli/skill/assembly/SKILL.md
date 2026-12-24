@@ -1,6 +1,6 @@
 ---
 name: assembly
-description: Start an Assembly and take it along its line, from Order through Specify, Build and QA to Ship, in a repository that uses Loft, one that holds `spec/loftspec.yaml`, `loft.lock.json` or a Yard Log under `.yard/`. Use when the person invokes this skill or asks for an Assembly in words such as "start an assembly", "new assembly", "make this an assembly" or "take this through the line", and while you work on an Assembly's branch. It does not apply in any other repository.
+description: Start an Assembly and take it along its line, from Intent through Specify, Build and QA to Ship, in a repository that uses Loft, one that holds `spec/loftspec.yaml`, `loft.lock.json` or a Yard Log under `.yard/`. Use when the person invokes this skill or asks for an Assembly in words such as "start an assembly", "new assembly", "make this an assembly" or "take this through the line", and while you work on an Assembly's branch. It does not apply in any other repository.
 ---
 
 # Assemblies
@@ -20,7 +20,7 @@ it:
    branches: follow the names of its recent branches, such as `feat/<topic>`.
 2. Start the Assembly on that branch, with the name the person gave it or a short one of your
    own. The start opens the branch's Yard Log as the Assembly's, with one stage for each station
-   and Order active.
+   and Intent active.
 3. Give the person the Assembly's name, the short form of its key and the address of the page
    opened on it.
 
@@ -33,7 +33,7 @@ The line `greenfield` has five stations, each a stage of Yard Log whose id is th
 
 | Station | What you do there | Its gate |
 | --- | --- | --- |
-| Order (`order`) | Interview the person and write the intent. | Ends with `intent-agreed`. |
+| Intent (`order`) | Interview the person and write the intent. | Ends with `intent-agreed`. |
 | Specify (`specify`) | Write the spec diff. | Ends with `spec-approved`. |
 | Build (`build`) | Plan the work as tasks, then build it. | Opens with `plan-approved`. |
 | QA (`qa`) | Run the checks and prove the work. | None. |
@@ -73,7 +73,7 @@ nothing. Write each with what it needs the first time:
 | The ship request: an `approval` of `ship` | The `gate` `ship-approved`, its `markdown`, a check declared at QA, every check passing at its last run in this visit to QA, a `trace` view recorded in this visit, and no open issue. |
 | A `task` of `build` | `serves`, the keys of the spec nodes it serves. A task of another station may leave it out. |
 | A `task` you drop | `reason`, why it is dropped. |
-| A `decision` | `takenBy`, and `bearsOn`, the keys of the spec nodes it bears on. One the person took, and any decision at Order, may leave `bearsOn` out. |
+| A `decision` | `takenBy`, and `bearsOn`, the keys of the spec nodes it bears on. One the person took, and any decision at Intent, may leave `bearsOn` out. |
 | The pull request | Its address, its number and its state, `open`, `closed` or `merged`; while it is open the commit you pushed, and once merged its merge commit. |
 
 - Take the stations in turn: a stage of a station past the next one is not made active, and a gate's
@@ -110,15 +110,15 @@ the prose it replaces. Draw whatever has one of these shapes in a `mermaid` bloc
   specification. Mark in it what is new or changed.
 - Work with none of these shapes, such as a reworded message, needs no diagram.
 
-## Order
+## Intent
 
-At Order you learn what the work is and why, and write the intent. Change nothing under `spec/`.
+At Intent you learn what the work is and why, and write the intent. Change nothing under `spec/`.
 
 - Record the person's request first, as a `note` of the `order` stage titled "The request", in
   their own words and nothing else.
 - Study the code and the specification before you ask, so that you ask only what they leave
   open.
-- Ask each question of Order as a `question` of the `order` stage.
+- Ask each question of Intent as a `question` of the `order` stage.
 - Settle why the work is wanted before how it is done. Where the person named no problem, or not
   what the problem costs the product's users, ask them, with the reasons you think likely as the
   options: each a whole reason they could take as it stands.
@@ -128,7 +128,7 @@ At Order you learn what the work is and why, and write the intent. Change nothin
   reason you propose, so that the person takes them all or corrects any.
 - Once nothing is open, send the intent as the `approval` of the `order` stage that serves the gate
   `intent-agreed`.
-- An agreed intent changes only once the person sends the Assembly back to Order.
+- An agreed intent changes only once the person sends the Assembly back to Intent.
 
 ### The intent
 
@@ -260,6 +260,10 @@ adds:
   define them: the host adaptation below names where to look, and the review the host offers by
   default where none of them reviews the change. Hold the change to each rule that bears on it,
   and use each review skill or subagent that bears on its languages and parts.
+- Record each review as a task of the `build` stage with `type: review`, assigned to the agent that
+  makes it, and `active` while it runs. It names no spec node in `serves`, since it reads the whole
+  change. The tokens of a subagent count toward the review's task once the subagent has claimed it,
+  and else toward the stage alone.
 - Fix each finding of the review, with a commit, and keep it with its fix in the stage's note of
   issues, as the `yard` skill says. Record a finding you judge wrong as a decision you take alone,
   with your reason in its `consequence`.

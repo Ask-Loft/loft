@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 
 use crate::common::served::{Served, log_of};
 use crate::common::yard::{BRANCH, Yard, block};
+use crate::yard::assembly::checks;
 use crate::yard::serve::logs::stream_until;
 
 const NOTES: &str = r#"[
@@ -348,4 +349,22 @@ fn each_session_s_activity_says_whether_the_session_has_stopped() {
     };
     assert_eq!(stopped("s1"), Some(json!(false)), "heard just now: {read}");
     assert_eq!(stopped("s2"), Some(json!(true)), "never heard: {read}");
+}
+
+#[test]
+fn a_run_s_summary_reaches_the_page_as_html_beside_its_text() {
+    let yard = checks::building();
+    let run = checks::check(&yard, "cargo nextest run", "1");
+    let summary = "One test failed: `a_shelf_opens`.";
+    let batch = json!([{"kind": "summary", "run": run, "markdown": summary}]);
+    let written = yard.write("s1", &batch.to_string(), &[]);
+    assert_eq!(written["outcome"], "written", "{written}");
+    let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
+    let read = log_of(&yard, &served, "feature");
+    let run = &block(&read, "build")["runs"][0];
+    assert_eq!(run["summary"], summary, "{run}");
+    assert_eq!(
+        run["summaryHtml"], "<p>One test failed: <code>a_shelf_opens</code>.</p>\n",
+        "{run}"
+    );
 }

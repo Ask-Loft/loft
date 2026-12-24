@@ -1,6 +1,6 @@
 //! Where a request made for an Assembly counts on its line, as the page server places it when it
 //! counts the request (the Feature "Count what an Assembly cost"): in the current cycle, in the
-//! task its agent has active, and in the open round of the gate of the cycle's station. A gate's
+//! task it was made for, and in the open round of the gate of the cycle's station. A gate's
 //! round is open until the agent sends a version of its block, which closes it as that version's;
 //! while the version waits on the person, and once the gate has passed, a request counts toward
 //! no gate.
@@ -9,12 +9,12 @@ use crate::assembly::gates::{self, GateState};
 use crate::log::YardLog;
 use crate::record::line::{GateId, StationGate};
 use crate::session::placed::{Placed, Round};
-use crate::{Agent, query};
+use crate::{Agent, query, stages};
 
-/// Where a request `agent` made counts on the line of the Assembly `log` holds; none for a plain
-/// Yard Log.
+/// Where a request `agent` made counts on the line of the Assembly `log` holds, `named` the task its
+/// event names, by its id; none for a plain Yard Log, or where that task is not assigned to `agent`.
 #[must_use]
-pub fn place(log: &YardLog, agent: &Agent) -> Option<Placed> {
+pub fn place(log: &YardLog, agent: &Agent, named: Option<&str>) -> Option<Placed> {
     let assembly = log.assembly()?;
     let cycle = assembly.current()?;
     let gate = assembly
@@ -22,9 +22,13 @@ pub fn place(log: &YardLog, agent: &Agent) -> Option<Placed> {
         .station(&cycle.station)
         .and_then(|(_, station)| station.gate.as_ref())
         .map(StationGate::id);
+    let task = match named {
+        Some(id) => Some(stages::named(log, agent, id)?.1.key.to_string()),
+        None => active_task(log, agent),
+    };
     Some(Placed {
         cycle: cycle.key.to_string(),
-        task: active_task(log, agent),
+        task,
         round: gate.and_then(|gate| open_round(log, gate)),
     })
 }

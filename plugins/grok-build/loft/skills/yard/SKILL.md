@@ -53,8 +53,9 @@ block that an open submission holds cannot change: withdraw the submission first
   Never set `planMode`: the adapter sets it on a plan presented through the host's plan mode.
 - `decision`: `title`, `consequence`, and the `question` it settles, by the question's id.
 - `task`: `title`, `state` (`open`, `active`, `done` or `dropped`), `detail` and `type`
-  (`regular`, the default, or `fix`), a `reason` only where it is dropped, and an optional
-  `assignee`: an agent's `host` and `session`, plus `agent` and `agentType` for a subagent.
+  (`regular`, the default, `fix`, or `review` for a review of the change), a `reason` only where it
+  is dropped, and an optional `assignee`: an agent's `host` and `session`, plus `agent` and
+  `agentType` for a subagent.
 - `loft`: a `view` of the branch's Loft specification (`spec-change`, `decision`, `trace`,
   `findings` or `publish`) and an optional `note`, in Markdown with no raw HTML. `loft` runs the
   view and keeps its report, as [`references/specification.md`](references/specification.md) says.
@@ -372,7 +373,11 @@ again.
 
 ### Limits
 
-- Yard shows no token counts for your sessions: Grok Build reports none.
+- Yard counts your tokens once for a whole turn, as it ends, toward the stage and the task that are active for
+  you then: a task you finished earlier in the turn has none of them. Mark it `done` as its work ends all the
+  same. The counts come from the client, and some can be missing, as those of a turn that Yard didn't serve from
+  its prompt on. Where the page shows none they are unknown, not zero: tell the person so and give no estimate.
+  Look for them in none of the client's own files.
 - The page shows your turns and tool calls once a hook has posted them, and hears of you only
   through a hook or a wait.
 - While the person has the Assembly you work in paused, every tool call is denied except a command

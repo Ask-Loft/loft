@@ -19,6 +19,7 @@ pub mod strictness;
 pub mod write;
 
 pub use actor::act::{Act, Actor, Agent, Channel, Time};
+pub use actor::delegate::Delegate;
 pub use actor::lineage::Lineage;
 pub use log::YardLog;
 pub use record::format::Format;

@@ -127,6 +127,94 @@ fn a_task_is_study_until_an_edit_begins_a_step_of_changes_and_a_check_a_step_of_
     assert_eq!(task["work"][1]["total"], 8, "{task}");
 }
 
+/// A request told with no list of its tools.
+fn unlisted() -> Value {
+    let mut request = asking(&[]);
+    request.as_object_mut().unwrap().remove("tools");
+    request
+}
+
+#[test]
+fn a_request_without_a_tool_list_starts_the_step_of_the_work_that_follows_it() {
+    let mut session = Session::new();
+    let request = unlisted();
+    session
+        .at(0, "turn.start", &json!({}))
+        .at(2, "request", &request)
+        .runs((2, 3), "Edit", &json!({ "edits": ["source"] }))
+        .at(5, "request", &request)
+        .runs((5, 6), "Bash", &json!({}))
+        .at(5, "shell", &json!({ "programs": ["cargo"] }))
+        .at(8, "request", &request);
+    assert_eq!(session.kinds(), steps(&[("change", 1), ("check", 2)]));
+}
+
+#[test]
+fn a_turn_that_begins_with_a_tool_gives_each_request_without_a_tool_list_the_work_before_it() {
+    let mut session = Session::new();
+    let request = unlisted();
+    session
+        .at(0, "turn.start", &json!({}))
+        .runs((2, 3), "Read", &json!({}))
+        .at(3, "request", &request)
+        .runs((5, 6), "Edit", &json!({ "edits": ["source"] }))
+        .at(6, "request", &request)
+        .at(8, "shell", &json!({ "programs": ["cargo"] }))
+        .at(9, "request", &request);
+    let kinds = steps(&[("study", 1), ("change", 1), ("check", 1)]);
+    assert_eq!(session.kinds(), kinds);
+}
+
+#[test]
+fn a_turn_that_begins_with_a_request_gives_it_every_tool_until_the_next_is_told_of() {
+    let mut session = Session::new();
+    session
+        .at(0, "turn.start", &json!({}))
+        .at(1, "request", &unlisted())
+        .runs((1, 2), "Read", &json!({}))
+        // Which of the two asked for it nothing says.
+        .at(
+            4,
+            "tool.start",
+            &json!({ "tool": "Edit", "call": "e1", "edits": ["source"] }),
+        )
+        .at(5, "request", &unlisted());
+    assert_eq!(session.kinds(), steps(&[("change", 2)]));
+}
+
+#[test]
+fn work_no_request_was_given_in_its_turn_is_no_later_turn_s_unless_a_request_names_it() {
+    let turns = |request: &Value| {
+        let mut session = Session::new();
+        session
+            .at(0, "turn.start", &json!({}))
+            .runs((2, 3), "Edit", &json!({ "edits": ["source"] }))
+            .at(3, "shell", &json!({ "programs": ["cargo"] }))
+            .at(4, "turn.end", &json!({}))
+            .at(5, "turn.start", &json!({}))
+            .at(6, "request", request);
+        session.kinds()
+    };
+    for request in [unlisted(), asking(&[]), asking(&["Read"])] {
+        assert_eq!(turns(&request), steps(&[("study", 1)]), "{request}");
+    }
+    assert_eq!(turns(&asking(&["Edit"])), steps(&[("change", 1)]));
+    assert_eq!(turns(&asking(&["Bash"])), steps(&[("check", 1)]));
+}
+
+#[test]
+fn a_tool_that_starts_a_turn_is_not_the_work_of_the_last_request_of_the_turn_before() {
+    let mut session = Session::new();
+    session
+        .at(0, "turn.start", &json!({}))
+        .at(1, "request", &unlisted())
+        .at(2, "turn.end", &json!({}))
+        .at(5, "turn.start", &json!({}))
+        .runs((6, 7), "Edit", &json!({ "edits": ["source"] }))
+        .at(8, "request", &unlisted());
+    assert_eq!(session.kinds(), steps(&[("study", 1), ("change", 1)]));
+}
+
 #[test]
 fn a_request_that_neither_edits_nor_checks_belongs_to_the_step_its_agent_is_in() {
     let mut session = Session::new();
@@ -269,6 +357,96 @@ fn a_compaction_s_tokens_join_the_step_its_agent_is_in_as_no_request() {
     assert_eq!(session.kinds(), steps(&[("study", 1)]));
 }
 
+/// A group of requests, of which its host says `group`, of ten tokens of each count.
+fn grouping(group: &Value) -> Value {
+    json!({
+        "model": "fixture", "group": group,
+        "tokens": { "input": 10, "cacheRead": 10, "cacheWrite": 10, "output": 10 },
+    })
+}
+
+#[test]
+fn a_group_of_requests_has_what_its_turn_did_from_its_start_and_only_the_calls_its_host_said() {
+    let mut session = Session::new();
+    session
+        .at(0, "turn.start", &json!({}))
+        .runs((10, 12), "Read", &json!({}))
+        .at(20, "request", &grouping(&json!({ "calls": 2 })))
+        .at(20, "turn.end", &json!({}))
+        .at(100, "turn.start", &json!({}))
+        .runs((110, 112), "Write", &json!({ "edits": ["source"] }))
+        // Two models answered in the turn, which is one step all the same.
+        .at(130, "request", &grouping(&json!({ "calls": 3 })))
+        .at(130, "request", &grouping(&json!({ "calls": 1 })))
+        .at(130, "turn.end", &json!({}));
+    assert_eq!(session.kinds(), steps(&[("study", 2), ("change", 4)]));
+    let task = session.task();
+    assert_eq!(task["seconds"], 50, "{task}");
+    assert_eq!(task["steps"][1]["started"], "2026-01-01T10:01:40Z");
+    assert_eq!(task["steps"][1]["total"], 80, "{task}");
+    assert!(task.get("requestsPartial").is_none(), "{task}");
+    // One whose host said no number adds none, and says so of every sum it is in.
+    session
+        .at(200, "turn.start", &json!({}))
+        .at(210, "request", &grouping(&json!({})))
+        .at(210, "turn.end", &json!({}));
+    let task = session.task();
+    assert_eq!(task["requests"], 6, "{task}");
+    for partial in [&task, &task["steps"][1], &task["work"][1]] {
+        assert_eq!(partial["requestsPartial"], true, "{partial}");
+    }
+    assert!(task["steps"][0].get("requestsPartial").is_none(), "{task}");
+}
+
+#[test]
+fn a_group_s_time_at_work_leaves_out_each_wait_for_the_person_and_none_twice() {
+    let wait = "mcp__yard__yard_wait";
+    let mut session = Session::new();
+    session
+        .at(0, "turn.start", &json!({}))
+        .runs((10, 40), wait, &json!({}))
+        .at(50, "tool.start", &json!({ "tool": wait, "call": "one" }))
+        .at(55, "tool.start", &json!({ "tool": wait, "call": "two" }))
+        .at(60, "tool.end", &json!({ "call": "one" }))
+        .at(70, "tool.end", &json!({ "call": "two" }))
+        // One that the turn's end cuts short.
+        .at(80, "tool.start", &json!({ "tool": wait, "call": "three" }))
+        .at(90, "request", &grouping(&json!({})))
+        .at(90, "turn.end", &json!({}));
+    assert_eq!(session.task()["seconds"], 30, "{}", session.task());
+    session
+        .at(200, "turn.start", &json!({}))
+        .at(215, "request", &grouping(&json!({})));
+    assert_eq!(session.task()["seconds"], 45, "{}", session.task());
+    // One that is under way as a first group is told of counts for each group by its own share.
+    session
+        .at(300, "turn.start", &json!({}))
+        .at(305, "tool.start", &json!({ "tool": wait, "call": "four" }))
+        .at(315, "request", &grouping(&json!({})))
+        .at(325, "tool.end", &json!({ "call": "four" }))
+        .at(335, "request", &grouping(&json!({})));
+    assert_eq!(session.task()["seconds"], 60, "{}", session.task());
+}
+
+#[test]
+fn a_declared_check_s_run_anywhere_in_a_group_s_turn_makes_it_a_step_of_checks() {
+    let main = json!({ "host": "claude-code", "session": "s1" });
+    for (at, kind) in [
+        ("10:00:30", "study"),
+        ("10:01:10", "check"),
+        ("10:01:50", "study"),
+    ] {
+        let mut session = Session::new();
+        session
+            .at(60, "turn.start", &json!({}))
+            .runs((70, 75), "Shell", &json!({}))
+            .at(100, "request", &grouping(&json!({ "calls": 2 })));
+        let started = json!({ "by": main, "at": format!("2026-01-01T{at}Z") });
+        session.log["stages"][0]["runs"] = json!([{ "started": started }]);
+        assert_eq!(session.kinds(), steps(&[(kind, 2)]), "{at}");
+    }
+}
+
 #[test]
 fn a_request_made_for_no_task_is_in_no_step_and_its_tools_are_not_the_next_task_s() {
     let mut session = Session::new();
@@ -282,4 +460,26 @@ fn a_request_made_for_no_task_is_in_no_step_and_its_tools_are_not_the_next_task_
         )
         .asks(5, &["Read"]);
     assert_eq!(session.kinds(), steps(&[("study", 1)]));
+}
+
+#[test]
+fn a_malformed_group_never_asserts_a_single_call() {
+    for group in [
+        json!([]),
+        json!(null),
+        json!(2),
+        json!("two"),
+        json!({ "calls": -1 }),
+        json!({ "calls": "2" }),
+        json!({ "calls": 0 }),
+    ] {
+        let mut session = Session::new();
+        session
+            .at(0, "turn.start", &json!({}))
+            .at(1, "request", &grouping(&group));
+        let task = session.task();
+        assert_eq!(task["requests"], 0, "{group} {task}");
+        assert_eq!(task["requestsPartial"], true, "{group} {task}");
+        assert_eq!(task["total"], 40, "{group} {task}");
+    }
 }

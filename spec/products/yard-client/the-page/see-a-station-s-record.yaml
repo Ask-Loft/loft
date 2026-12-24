@@ -134,6 +134,26 @@ requirements:
         name: "Each pause of the cycle shows who or what paused it, when and why, and when it resumed, in which session, on which host and model."
       - key: 01a23bef-c2ad-71e0-9353-cd4c0828902e
         name: "Each commit of the cycle shows its hash, its subject, its author, its time and the lines it added and removed."
+  - key: 01a2a341-cc03-76c6-bf25-27ac67470865
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show each of how a cycle started, how it ended and its pauses as an icon with the station or the gate it names, who did it and when."
+    criteria:
+      - key: 01a2a341-cc03-76c6-bf25-27addc01f7f7
+        name: "An arrow that turns back stands before the station a return started the cycle from."
+      - key: 01a2a342-01e1-74b0-ba51-d4eed9f6a832
+        name: "The same arrow stands before the station a return that ended the cycle sent the Assembly to."
+      - key: 01a2a341-cc03-76c6-bf25-27aea11ef5a3
+        name: "A diamond, as the line marks a gate, stands before the name of the gate that ended the cycle."
+      - key: 01a2a3c5-1128-74aa-bb31-16080b77babe
+        name: "A cycle that ended by the next station or the drop names who ended it, and one that ended with the merge names nobody."
+      - key: 01a2a341-cc03-76c6-bf25-27af87efa553
+        name: "The time a cycle started and the time a pause was resumed stand after the icon that marks the start in the Assembly's head."
+      - key: 01a2a341-cc03-76c6-bf25-27b0f13bd499
+        name: "The time a cycle ended stands after the icon that marks the ship in the Assembly's head."
+      - key: 01a2a341-cc03-76c6-bf25-27b1d87ac6e6
+        name: "Each icon gives its words while the person points at it, and to a screen reader."
   - key: 01a27f37-c9f8-7676-a85d-f753357a3be0
     statement:
       form: state_driven
@@ -189,6 +209,8 @@ requirements:
         name: "A station's first cycle shows the blocks written in the station's stages before it began, so that a delivery step written at QA stands in Ship's record before and after it is started."
       - key: 01a27fdd-c9f3-76bc-9609-7210f28f69f0
         name: "No band marks the blocks of a station's record that were written in plan or spec mode."
+      - key: 01a2a35a-3a4f-73a8-8459-a861597fa558
+        name: "A station's record leaves out the goals of its stages."
       - key: 01a27fdd-c9f3-76bc-9609-7211fb8c8c65
         name: "The blocks of a station's record leave out the view of the specification's change once the spec diff stands above the record."
   - key: 01a27fdd-c9f3-76bc-9609-721285da3197
@@ -217,10 +239,44 @@ requirements:
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "show in Build's record the spec diff it works from, the plan, a row for each task of the plan, and the runs of its checks."
+      shall: "show in Build's record the spec diff it works from, the plan, a row for each task of the plan, and its checks."
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85c928491fda
-        name: "The tasks show the number of them done out of the number in the plan."
+        name: "The tasks show the number of them done out of the number of them planned."
+      - key: 01a2a2fa-701b-746b-b082-4029ad9fdaf5
+        name: "Where Build has had more than one cycle, its record lists only the tasks that stand in the cycle shown, and counts only those."
+      - key: 01a2a2fa-701b-746b-b082-402a3b3e5093
+        name: "A task stands in the cycle of Build that its latest version records."
+      - key: 01a2a2fa-701b-746b-b082-402b1d70ff44
+        name: "A task whose latest version records a cycle of another station stands in Build's next cycle after it, or in Build's last where none followed."
+      - key: 01a2a464-623a-73fd-a5d7-72f3b3eb67ca
+        name: "Where no version of a task records its cycle, as in Yard Log written before `yardlog/4`, the task is placed by when its last execution began, or, where it has none, when it was written, as a version written then would be."
+      - key: 01a2a6eb-f758-7450-8d50-8c3a6e765374
+        name: "A task whose latest version records a cycle the Assembly does not hold, as a merge of two Yard Logs opened apart can leave, is placed by time as one that records no cycle is."
+      - key: 01a2a464-623a-73fd-a5d7-72f49b1d771f
+        name: "A task still open or active when the Assembly is sent back to Build stands in Build's new cycle, so that a plan sent again shows its tasks in the cycle that waits on it."
+      - key: 01a2a2fa-701b-746b-b082-402c242e3e6c
+        name: "The record of a cycle of Build in which no task stands says so."
+      - key: 01a2a342-2876-77a7-a1dd-c5c0016e7c31
+        name: "While the plan waits on the person, its card gives the number of Build's tasks that are neither done nor dropped, whichever cycle is shown."
+      - key: 01a2a3a2-32ce-761a-a49e-34ad853bdd2a
+        name: "Where Build has had more than one cycle, its record shows the plan the cycle shown started from, the version approved last before the cycle began, with who approved it and when."
+      - key: 01a2a3a2-32ce-761a-a49e-34aeee87aec8
+        name: "Where Build has had more than one cycle, the record of a cycle that has ended shows the plan it ended with, the version approved last by its end, with who approved it and when."
+      - key: 01a2a3a2-32ce-761a-a49e-34afe80a0b86
+        name: "Where Build has had more than one cycle, the record of the cycle under way shows the plan as it stands now, beneath the plan the cycle started from."
+      - key: 01a2a3a2-32ce-761a-a49e-34b067c09c39
+        name: "A cycle of Build that ended with the plan it started from shows that plan once."
+      - key: 01a2a3b8-2e1f-70d1-9d71-67b3e590aa99
+        name: "Where Build's last cycle has ended, its record also shows the plan as it stands now, where that is not the version the cycle ended with."
+      - key: 01a2a715-faea-71e9-96e4-b87883d837b6
+        name: "Where Build has had more than one cycle, the record of a cycle that has ended also shows the plan as it stood at its end, with the verdict the person had given on it by then, where the record shows that version in no other row."
+      - key: 01a2a715-faea-71e9-96e4-b879e49b6a1f
+        name: "A pick of the plan in the graph or the Gantt chart opens the record of Build's last cycle, which shows the plan as it stands now."
+      - key: 01a2a715-faea-71e9-96e4-b87ad11b0122
+        name: "A plan written again with its text and its `preapprovesSpecEdits` unchanged shows the verdict the person gave on the version before it, until the agent sends it again."
+      - key: 01a2a3a2-32ce-761a-a49e-34b12cafb578
+        name: "Where Build has had more than one cycle, its record lists only the runs of its checks that started in the cycle shown, and a run started while Build was not under way stands in Build's next cycle, or in its last where none followed."
       - key: 01a23bef-c2ad-71e0-9353-cd506aafa773
         name: "Each task shows its state, the agent that worked on it, the spec nodes it serves, the commit that completed it and the tokens it took."
       - key: 01a279d0-ccee-7337-8d92-2133c5a234f0
@@ -237,24 +293,101 @@ requirements:
         name: "A task that serves a Requirement or a Feature shows beneath that node, in a fold, each criterion under it that the spec diff's card lists."
       - key: 01a2377e-15f0-72f6-894d-85cad15529d9
         name: "A task paused by a question shows the question it waits on."
+  - key: 01a2a341-cc03-76c6-bf25-27b2513d2547
+    statement:
+      form: event_driven
+      when: "the person opens a task in Build's record"
+      system: "the page"
+      shall: "lay out what the task does, the spec nodes it serves, its facts and its steps each as a part of its own."
+    criteria:
+      - key: 01a2a341-cc03-76c6-bf25-27b36e874357
+        name: "The spec nodes the task serves stand under Serves, with their number beside it."
+      - key: 01a2a341-cc03-76c6-bf25-27b4d2678e0f
+        name: "The facts are the agent that worked on the task, when its work started, when it ended, the commit that completed it and the tokens it took, each on a line of its own after an icon."
+      - key: 01a2a341-cc03-76c6-bf25-27b56f4ef2c8
+        name: "Each fact gives its name while the person points at it, and to a screen reader."
+      - key: 01a2a341-cc03-76c6-bf25-27b633e7f54b
+        name: "The tokens of a task are one number, the sum of the four counts, and give each of the four while the person points at them, and to a screen reader."
+      - key: 01a2a341-cc03-76c6-bf25-27b789399534
+        name: "The facts stand in a column at the right of what the task does and the spec nodes it serves, and above them on a page too narrow for both."
+      - key: 01a2a341-cc03-76c6-bf25-27b81fb09dbb
+        name: "The steps stand under Steps beneath the other parts, across the whole width of the task."
+  - key: 01a2a35a-3a4f-73a8-8459-a862203d6b4e
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show the checks of Build's record and those of QA's in one form, a row for each check declared there with its latest run, and its earlier runs folded beneath it."
+    criteria:
+      - key: 01a2a35a-3a4f-73a8-8459-a863ee76875f
+        name: "A row gives the check's command after an icon of how the check stands: passed, failed, interrupted, running or not yet run."
       - key: 01a23bef-c2ad-71e0-9353-cd516d9429b8
-        name: "Each run of a check shows its command, whether it passed, failed or was interrupted, its exit code, how long it ran and its summary."
+        name: "A run gives when it started and how long it ran, each after an icon, at the right of its row."
+      - key: 01a2a35a-728d-750c-8fef-8604e8c98ddc
+        name: "A run's summary stands beneath its row, drawn as Markdown rendered by `loft`."
+      - key: 01a2a35a-3a4f-73a8-8459-a8647efb6084
+        name: "The exit code of a run is given only where the run failed."
+      - key: 01a2a35a-3a4f-73a8-8459-a86631ba7841
+        name: "A check's earlier runs stand in a fold, the latest first, closed until the person opens it."
+      - key: 01a2a35a-3a50-7625-bc32-41d2ede47988
+        name: "The fold of the earlier runs is headed by their number and the numbers of them that passed, failed and were interrupted, each after its icon and only where it is more than zero."
+      - key: 01a2a35a-3a50-7625-bc32-41d3c79aa55e
+        name: "An earlier run gives what the latest one does, without the check's command."
+      - key: 01a2a35a-3a50-7625-bc32-41d4e6e7ffd2
+        name: "A check declared at Build that has not run there shows as not yet run."
+      - key: 01a2a3c5-1128-74aa-bb31-160969cd3273
+        name: "A check that ran at Build and is declared there no more has no row and is not counted."
+      - key: 01a2a35a-3a50-7625-bc32-41d538463c95
+        name: "The checks are headed by the number of them that stand as passed out of the number of them."
+      - key: 01a2a35a-3a50-7625-bc32-41d6860a7803
+        name: "Each icon of a check gives its words while the person points at it, and to a screen reader."
   - key: 01a2377e-15f0-72f6-894d-85cb4b39f00b
     statement:
       form: ubiquitous
       system: "The page"
       shall: "show in QA's record its proof, its checks, its findings and its issues."
     criteria:
-      - key: 01a2377e-15f0-72f6-894d-85ccc9eff0e0
-        name: "The proof shows the number of the spec diff's criteria that have a passing test, out of the number it adds and changes."
-      - key: 01a2377e-d8d0-7713-8cfb-a40f83a1324d
-        name: "The proof lists each criterion of the spec diff with the tests linked to it."
+      - key: 01a2a35a-3a50-7625-bc32-41d7dc824e38
+        name: "The checks stand first in QA's record, before the proof."
       - key: 01a2377e-15f0-72f6-894d-85cd27916cdd
         name: "The checks show each check declared at QA with its last run in the last cycle of QA, passed, failed, interrupted or not yet run there, and its earlier runs beneath it."
       - key: 01a2377e-15f0-72f6-894d-85ce816f0330
         name: "The findings show QA's last `findings` view, and the issues show the number closed out of the number raised."
       - key: 01a2377e-d8d0-7713-8cfb-a410e0ae01e3
         name: "Each issue shows what it stands on, the station the person sent it to, and the run, view or commit that closed it."
+  - key: 01a2a369-20ae-71c9-8ef8-d7d51cc26276
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show QA's proof in a fold for each Feature, with what is not proven before what is."
+    criteria:
+      - key: 01a2377e-15f0-72f6-894d-85ccc9eff0e0
+        name: "The proof shows the number of the spec diff's criteria that have a passing test, out of the number it adds and changes."
+      - key: 01a2a369-20ae-71c9-8ef8-d7d68f4ee52a
+        name: "A bar beneath the proof's head shows the number of its criteria that are proven, the number that have a test and are not proven, and the number that have no test, each given in words beside its color."
+      - key: 01a2a369-20ae-71c9-8ef8-d7d741d00b86
+        name: "The fold of a Feature is headed by the Feature's label and name, the number of its criteria that are proven out of those the proof holds, and a bar of them."
+      - key: 01a2a369-20ae-71c9-8ef8-d7d85b6954d0
+        name: "The fold of a Feature is closed until the person opens it, unless the proof holds one Feature alone."
+      - key: 01a2a369-20ae-71c9-8ef8-d7d92f6fbf8f
+        name: "The Features with a criterion that is not proven stand before the others."
+      - key: 01a2a369-20ae-71c9-8ef8-d7daadd2173e
+        name: "The criteria of a Feature that are not proven stand first in its fold, and those proven beneath them, folded to their number where any is not."
+      - key: 01a2a369-20ae-71c9-8ef8-d7db3c920fa9
+        name: "An icon before each criterion gives whether it is proven, has a test and is not proven, or has no test, in words while the person points at it, and to a screen reader."
+      - key: 01a2a369-20ae-71c9-8ef8-d7dc44d40a52
+        name: "A criterion that is not proven gives the reason beneath its name: no test is linked to it, it is unverified for the reason its link gives, or what each rule but `TR-008` reported of its link says."
+      - key: 01a2a379-8b59-75cf-855c-ee4cb9950f57
+        name: "A criterion of whose link `TR-008` is reported, proven or not, gives what that rule says as a note beneath its name, after an icon."
+      - key: 01a2a379-8b59-75cf-855c-ee4d8877774b
+        name: "The number of the criteria proven with a note stands beneath the proof's bar, and beside the number of those proven that a Feature folds."
+      - key: 01a2a379-8b59-75cf-855c-ee4e8df438ee
+        name: "The criteria of a Feature that are proven with a note stand before the others it proves."
+      - key: 01a2a369-20ae-71c9-8ef8-d7ddbf2fb09b
+        name: "Where a check declared at QA has not passed in its last cycle, the proof says once, beneath its bar, that no criterion is proven until it does."
+      - key: 01a2377e-d8d0-7713-8cfb-a40f83a1324d
+        name: "The proof lists each criterion of the spec diff, and the tests linked to it open beneath its name, under the files that hold them."
+      - key: 01a2a369-20ae-71c9-8ef8-d7de2552c7d6
+        name: "The names of the proof's Features and criteria are drawn as Markdown rendered by `loft`."
   - key: 01a2377e-15f0-72f6-894d-85cfd5053ba5
     statement:
       form: ubiquitous

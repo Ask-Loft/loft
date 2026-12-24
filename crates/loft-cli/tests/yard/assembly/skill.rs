@@ -1,6 +1,6 @@
 //! The `assembly` skill, composed for Claude Code: one `SKILL.md` of at most 500 lines whose
 //! frontmatter holds its name and description alone, whose shared source names no host, and which
-//! teaches the start, Order, Specify, the wait at each gate and sending an Assembly back.
+//! teaches the start, Intent, Specify, the wait at each gate and sending an Assembly back.
 
 use std::fs;
 
@@ -122,7 +122,7 @@ fn the_assembly_skill_tells_the_agent_to_give_the_person_the_name_the_short_key_
 fn the_assembly_skill_tells_the_agent_to_study_first_and_ask_each_order_question_in_its_stage() {
     says(&[
         "Study the code and the specification before you ask",
-        "Ask each question of Order as a `question` of the `order` stage",
+        "Ask each question of Intent as a `question` of the `order` stage",
         "Change nothing under `spec/`",
     ]);
 }
@@ -138,7 +138,7 @@ fn the_assembly_skill_tells_the_agent_to_send_the_intent_as_the_approval_of_inte
 
 #[test]
 fn the_assembly_skill_says_an_agreed_intent_changes_only_once_sent_back_to_order() {
-    says(&["An agreed intent changes only once the person sends the Assembly back to Order"]);
+    says(&["An agreed intent changes only once the person sends the Assembly back to Intent"]);
 }
 
 #[test]
@@ -342,6 +342,23 @@ fn the_assembly_skill_tells_the_agent_to_run_the_code_review_skill_where_nothing
     says(&[
         "and the review the host offers by\n  default where none of them reviews the change",
         "Where none of them reviews the\nchange, run the `code-review` skill on the branch's changes against its base branch.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_record_each_review_as_a_review_task_of_the_agent_that_makes_it()
+ {
+    says(&[
+        "Record each review as a task of the `build` stage with `type: review`, assigned to the agent that\n  makes it",
+        "It names no spec node in `serves`, since it reads the whole\n  change.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_says_a_subagent_s_tokens_count_toward_a_review_once_it_has_claimed_the_task()
+{
+    says(&[
+        "The tokens of a subagent count toward the review's task once the subagent has claimed it,\n  and else toward the stage alone.",
     ]);
 }
 

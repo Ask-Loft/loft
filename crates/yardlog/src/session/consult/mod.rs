@@ -5,7 +5,8 @@
 //! first edited and the edits of code before that consultation; and the context tokens each
 //! class of read is estimated to have brought in; and, in an Assembly, the programs of the shell
 //! commands that ran no declared check. A session's consultation file in Yard Log's folder holds
-//! them, `consultation/<session id>.yaml`, in the format `yardconsult/2`.
+//! them, `consultation/<session id>.yaml`, in the format `yardconsult/2`, with the launcher of a
+//! session whose main agent is a T3 delegate.
 
 mod estimate;
 mod file;
@@ -14,8 +15,8 @@ mod sums;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::Time;
 use crate::session::totals::Who;
+use crate::{Delegate, Time};
 
 pub use estimate::{Attributed, Estimate, Live};
 pub use json::tallies;
@@ -233,6 +234,8 @@ pub fn reads_spec<'a>(names: impl IntoIterator<Item = &'a str>) -> bool {
 pub struct Consultation {
     pub session: String,
     pub host: String,
+    /// What is known of the launch of the session's main agent, where that is a T3 delegate.
+    pub delegate: Option<Delegate>,
     pub first_started: Option<Time>,
     pub last_started: Option<Time>,
     /// When the last event it took in happened, by which a merge takes the later copy.
@@ -253,6 +256,12 @@ impl Consultation {
             host: host.to_owned(),
             ..Self::default()
         }
+    }
+
+    /// Names the launch of the session's main agent, a T3 delegate; says whether it changed what
+    /// is known of it.
+    pub fn launched(&mut self, delegate: &Delegate) -> bool {
+        self.delegate.replace(delegate.clone()).as_ref() != Some(delegate)
     }
 
     /// Whether any call was counted, so that the file is written.

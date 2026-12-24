@@ -1,64 +1,60 @@
 // Build's record: the spec diff it works from; the plan, drawn while it waits on the person as a
-// card that ends in the bar that approves or rejects it in place; the list of the tasks, headed by
-// how many of the plan's are done, the plan its first row once decided; and the runs of its
-// checks. A row of the list shows its state by an icon, its title, folded to it unless an agent is
+// card that ends in the bar that approves or rejects it in place; the list of the tasks that stand
+// in the cycle shown, headed by how many of them are done, the plan's rows first, or where no task
+// stands there, that none does; and its checks by their runs in that cycle.
+// A row of the list shows its state by an icon, its title, folded to it unless an agent is
 // at work on it, and at its right how long it took, when it started or that it waits on the
-// person. Opened, a task shows what it does, the spec nodes it serves by their labels, each
-// leading to its row of the spec diff, the agent that worked on it, the commit that completed it,
-// the tokens it took with the steps they went to and, paused by a question, the question it waits
-// on; dropped, why.
+// person. Opened, a task shows what it does, dropped, why, and paused by a question, the question it
+// waits on, then the spec nodes it serves by their labels, each leading to its row of the spec
+// diff; beside them its facts, the agent that worked on it, when it started and ended, the commit
+// that completed it and the tokens it took; and beneath both the steps those tokens went to.
 
 import { h, markdown } from '../../dom.js';
-import { assignee, length, ms, when, who, worker } from '../../format.js';
+import { assignee, count, length, ms, when, worker } from '../../format.js';
 import { actor } from '../../agents.js';
 import * as kept from '../../drawing/kept.js';
-import { gatedBlock, nodesOf, runsAtBuild, sentOf, standingOf, tasksOf, waitedOn } from '../records.js';
+import { approvedBy, buildTasks, checksAtBuild, gatedBlock, nodesOf, planAt, planNow, sentOf, standingOf, tasksOf, unfinishedTasks, waitedOn } from '../records.js';
 import { dropReason } from '../../activity/blocks.js';
 import { icon } from '../../drawing/icons.js';
-import { countWords } from '../head/figures.js';
+import { stripHead } from '../../drawing/strip.js';
+import { timed } from '../../drawing/time.js';
+import { countWords, totalOf } from '../head/figures.js';
 import { decisionBar } from '../../activity/decision-bar.js';
+import { checksPart } from '../checks.js';
 import { TASK_ICONS } from './criteria.js';
 import { taskSteps, tokensOf } from './steps.js';
 
-/** @typedef {import('./criteria.js').Links} Links */
-
-/** A run's state in words. @type {Record<string, string>} */
-const RUN_STATES = { passed: 'Passed', failed: 'Failed', interrupted: 'Interrupted', running: 'Running', 'not yet run': 'Not yet run' };
-
 /**
- * A run of a check: its command, whether it passed, failed or was interrupted, its exit code, how
- * long it ran and the agent's summary of it.
- * @param {any} run
+ * @typedef {import('./criteria.js').Links} Links
+ * @typedef {import('../records.js').PlanVersion} PlanVersion
+ * @typedef {{ station: import('../assembly.js').Station, cycle: import('../assembly.js').Cycle | undefined }} Shown
+ * The station whose record is drawn and its cycle shown, whose tasks alone the record lists.
  */
-export function runItem(run) {
-  return h(
-    'li',
-    { class: ['run', `run--${run.state}`], dataset: { key: run.key } },
-    h('span', { class: ['run-state', `state--${run.state}`] }, RUN_STATES[run.state] ?? run.state),
-    ' ',
-    h('code', { class: 'run-check' }, run.check),
-    run.exit === undefined ? null : h('span', { class: 'run-exit' }, ` exit ${run.exit}`),
-    run.seconds === undefined ? null : h('span', { class: 'run-length' }, `, ${length(run.seconds * 1000)}`),
-    ', started ',
-    h('time', { datetime: run.started.at }, when(run.started.at)),
-    run.summary ? h('div', { class: 'run-summary' }, run.summary) : null,
-  );
-}
-
-/**
- * The head of a list of a station's record: its name in small capitals and its count.
- * @param {string} label
- * @param {string} counted
- */
-export function stripHead(label, counted) {
-  return h('p', { class: 'strip-head' }, h('span', { class: 'strip-label' }, label), counted ? h('span', { class: 'strip-count' }, counted) : null);
-}
 
 /** Why a task that ended can have no tokens, which its agent's own requests alone give it. */
 const UNCOUNTED = 'No request was counted of the agent that made this task active, under the id it gave Yard Log';
 
 /** Whether a task has ended, done or dropped. @param {any} task */
 const ended = (task) => ['done', 'dropped'].includes(task.version.body.state);
+
+/**
+ * A fact of a task on a line of its own: its icon and `value`, giving `name` and `more` while the
+ * person points at it, and to a reader.
+ * @param {string} part
+ * @param {import('../../drawing/icons.js').IconName | null} mark none where the value holds its own
+ * @param {string} name
+ * @param {any} value
+ * @param {string} [more]
+ */
+function fact(part, mark, name, value, more) {
+  return h(
+    'li',
+    { class: ['task-fact', part], title: more ? `${name}: ${more}` : name },
+    mark ? icon(mark) : null,
+    h('span', { class: 'sr-only' }, `${name} `),
+    value,
+  );
+}
 
 /**
  * The tokens a task took, as the page server summed them; of one that ended with none counted,
@@ -68,7 +64,8 @@ const ended = (task) => ['done', 'dropped'].includes(task.version.body.state);
  */
 function taskTokens(log, task) {
   const sums = tokensOf(log, task.key);
-  return !sums && ended(task) ? h('span', { class: 'task-tokens', title: UNCOUNTED }, 'no tokens counted') : h('span', { class: 'task-tokens' }, countWords(sums));
+  if (sums) return fact('task-tokens', 'tokens', 'Tokens', [totalOf(sums), h('span', { class: 'sr-only' }, `: ${countWords(sums)}`)], countWords(sums));
+  return ended(task) ? fact('task-tokens', 'tokens', 'Tokens', 'no tokens counted', UNCOUNTED) : fact('task-tokens', 'tokens', 'Tokens', countWords(undefined));
 }
 
 /**
@@ -79,7 +76,28 @@ function taskTokens(log, task) {
 function taskAgent(task) {
   const { body, act } = task.version;
   const by = body.assignee ?? task.executions?.at(-1)?.by ?? (body.state === 'done' ? act.by : undefined);
-  return by ? h('span', { class: 'task-agent', title: assignee(by) }, actor(by, worker(by))) : h('span', { class: 'task-agent' }, 'no agent yet');
+  return by ? fact('task-agent', null, 'Agent', actor(by, worker(by)), assignee(by)) : fact('task-agent', 'agent', 'Agent', 'no agent yet');
+}
+
+/**
+ * The facts of a task, each on a line of its own: its agent, when its work started and ended, the
+ * commit that completed it and its tokens.
+ * @param {any} log
+ * @param {any} task
+ */
+function taskFacts(log, task) {
+  const { commit } = task.version.body;
+  const started = task.executions?.[0]?.started ?? task.times?.started;
+  const done = ended(task) ? task.times?.ended ?? task.executions?.at(-1)?.ended : null;
+  return h(
+    'ul',
+    { class: 'task-facts', 'aria-label': 'Facts' },
+    taskAgent(task),
+    started ? fact('task-started', 'start', 'Started', timed(started)) : null,
+    done ? fact('task-ended', 'shipped', 'Ended', timed(done)) : null,
+    commit ? fact('task-commit', 'commit', 'Commit', h('code', {}, String(commit).slice(0, 10)), commit) : null,
+    taskTokens(log, task),
+  );
 }
 
 /**
@@ -125,12 +143,44 @@ function servedNodes(task, nodes, links) {
   const unknown = keys.filter((key) => !nodes.has(key));
   if (!keys.length) return null;
   return h(
-    'ul',
-    { class: 'task-nodes' },
-    known.map((key) => h('li', {}, links.node(nodes.get(key)), links.under(key, `${task.key}/serves/${key}`))),
-    unknown.length
-      ? h('li', { class: 'is-unknown', title: unknown.join('\n') }, `${unknown.length} ${unknown.length === 1 ? 'node' : 'nodes'} the tree's specification does not hold`)
-      : null,
+    'section',
+    { class: 'task-part task-serves' },
+    stripHead('Serves', count(keys.length, 'node')),
+    h(
+      'ul',
+      { class: 'task-nodes', 'aria-label': 'Serves' },
+      known.map((key) => h('li', {}, links.node(nodes.get(key)), links.under(key, `${task.key}/serves/${key}`))),
+      unknown.length
+        ? h('li', { class: 'is-unknown', title: unknown.join('\n') }, `${count(unknown.length, 'node')} the tree's specification does not hold`)
+        : null,
+    ),
+  );
+}
+
+/**
+ * What a task opens to, each a part of its own: what it does with the nodes it serves, its facts
+ * beside them, and its steps beneath both.
+ * @param {any} log
+ * @param {any} task
+ * @param {{ nodes: Map<string, any>, links: Links }} spec
+ * @param {any} waitsOn the question it waits on, where one does
+ */
+function taskBody(log, task, { nodes, links }, waitsOn) {
+  const body = task.version.body;
+  const steps = taskSteps(log, task.key, { name: 'steps', open: true });
+  return h(
+    'div',
+    { class: 'row-body task-body', parts: true },
+    h(
+      'div',
+      { class: 'task-about', parts: true },
+      dropReason(body),
+      links.words(markdown(body.detailHtml, body.detail, 'task-detail')),
+      waitsOn ? h('p', { class: 'task-waits' }, 'Waits on the question ', h('strong', {}, waitsOn.version.body.header ?? waitsOn.version.body.prompt)) : null,
+      servedNodes(task, nodes, links),
+    ),
+    taskFacts(log, task),
+    steps ? h('div', { class: 'task-part task-took', parts: true }, stripHead('Steps', ''), steps) : null,
   );
 }
 
@@ -142,7 +192,7 @@ function servedNodes(task, nodes, links) {
  * @param {{ nodes: Map<string, any>, links: Links }} spec
  * @param {any} waitsOn the question it waits on, where one does
  */
-function taskItem(log, task, { nodes, links }, waitsOn) {
+function taskItem(log, task, spec, waitsOn) {
   const body = task.version.body;
   return h(
     'li',
@@ -152,66 +202,94 @@ function taskItem(log, task, { nodes, links }, waitsOn) {
       { path: `${task.key}/row`, open: body.state === 'active', yields: true },
       { class: 'row-fold', parts: true },
       h('summary', {}, h('span', { class: 'row-title' }, body.title), taskMeta(task, waitsOn)),
-      h(
-        'div',
-        { class: 'row-body', parts: true },
-        dropReason(body),
-        links.words(markdown(body.detailHtml, body.detail, 'task-detail')),
-        waitsOn ? h('p', { class: 'task-waits' }, 'Waits on the question ', h('strong', {}, waitsOn.version.body.header ?? waitsOn.version.body.prompt)) : null,
-        servedNodes(task, nodes, links),
-        h(
-          'p',
-          { class: 'task-facts' },
-          taskAgent(task),
-          body.commit ? h('span', { class: 'task-commit', title: body.commit }, 'commit ', h('code', {}, String(body.commit).slice(0, 10))) : null,
-          taskTokens(log, task),
-        ),
-        taskSteps(log, task.key, { name: 'steps', open: true }),
-      ),
+      taskBody(log, task, spec, waitsOn),
     ),
   );
 }
 
 /**
- * The plan's title, how many of the spec diff's criteria its tasks build, and its words, each
- * label of a node the spec diff's card lists leading there.
- * @param {any} plan
+ * A version of the plan: its title, for the plan as it stands now how many of the spec diff's
+ * criteria its tasks build, which none tells of an earlier version, and its words, each label of a
+ * node the spec diff's card lists leading there.
+ * @param {any} version
  * @param {Links} links
+ * @param {boolean} current whether this is the plan as it stands now
  */
-function planWords(plan, links) {
-  const covered = links.covered();
-  return [h('h3', {}, plan.version.body.title), covered ? h('p', { class: 'plan-covers' }, `${covered}.`) : null, links.words(markdown(plan.version.body.html, undefined, 'plan-words'))];
+function planWords(version, links, current) {
+  const covered = current ? links.covered() : null;
+  return [h('h3', {}, version.body.title), covered ? h('p', { class: 'plan-covers' }, `${covered}.`) : null, links.words(markdown(version.body.html, undefined, 'plan-words'))];
 }
 
 /**
- * The plan as the first row of the list once the person decided it or before it is sent: folded
- * to its name, with who decided it and when.
- * @param {any} plan
- * @param {Links} links
+ * A version of the plan as a row of the list, titled `title`: folded to its name, with who decided
+ * it and when, or `undecided` where no verdict stands on it. The row of the plan as it stands now
+ * alone holds its block's anchor, unless its card does.
+ * @param {import('../records.js').PlanVersion} shown
+ * @param {string} title
+ * @param {{ now: import('../records.js').PlanVersion, card: boolean, links: Links, undecided?: string }} drawn
  */
-function planItem(plan, links) {
-  const outcome = plan.outcome;
-  const meta = outcome
+function planRow({ block, version, decided }, title, { now, card, links, undecided = 'Not sent yet' }) {
+  const meta = decided
     ? h(
         'span',
         { class: 'row-meta' },
-        icon('person'),
-        h('span', { class: 'who' }, who(outcome.act.by)),
-        h('span', { class: ['verdict', `verdict--${outcome.verdict}`] }, outcome.verdict === 'approved' ? 'Approved' : 'Rejected'),
-        h('time', { datetime: outcome.act.at }, when(outcome.act.at)),
+        actor(decided.act.by),
+        h('span', { class: ['verdict', `verdict--${decided.verdict}`] }, decided.verdict === 'approved' ? 'Approved' : 'Rejected'),
+        h('time', { datetime: decided.act.at }, when(decided.act.at)),
       )
-    : h('span', { class: 'row-meta' }, 'Not sent yet');
+    : h('span', { class: 'row-meta' }, undecided);
+  const current = version.key === now.version.key;
   return h(
     'li',
-    { class: ['task-item', 'plan-item', 'build-plan'], id: `block-${plan.id}`, dataset: { key: plan.key, kind: 'plan' } },
+    { class: ['task-item', 'plan-item', 'build-plan'], id: current && !card ? `block-${block.id}` : null, dataset: { key: block.key, kind: 'plan', version: version.key } },
     h('span', { class: 'row-icon' }, icon('document')),
     kept.details(
-      { path: `${plan.key}/plan`, open: false },
+      { path: current ? `${block.key}/plan` : `${version.key}/plan`, open: false },
       { class: 'row-fold' },
-      h('summary', {}, h('span', { class: 'row-title' }, 'The plan'), meta),
-      h('div', { class: 'row-body' }, planWords(plan, links)),
+      h('summary', {}, h('span', { class: 'row-title' }, title), meta),
+      h('div', { class: 'row-body' }, planWords(version, links, current)),
     ),
   );
+}
+
+/**
+ * The rows of the plan in the list of `cycle` of Build, the station `station`. Where Build has had
+ * more than one cycle: the plan the cycle started from, the version approved last before it began,
+ * and the plan it ended with, the version approved last by its end, or for the cycle under way the
+ * plan as it stands now, which its card stands for while it waits; one row where the two are one
+ * version. An ended cycle also shows the plan as it stood at its end where no other row shows that
+ * version, such as one the person rejected, and Build's last cycle, once ended, the plan as it
+ * stands now where that is not the plan it ended with, so that no plan is lost from the record.
+ * Else the plan as it stands now, unless its card shows it.
+ * @param {any} log
+ * @param {import('../assembly.js').Station} station
+ * @param {import('../assembly.js').Cycle | undefined} cycle
+ * @param {boolean} card whether the plan waits on the person, so that its card shows it as it stands now
+ * @param {Links} links
+ */
+function planRows(log, station, cycle, card, links) {
+  const now = planNow(log);
+  if (!now) return [];
+  const drawn = { now, card, links };
+  if (station.cycles.length < 2 || !cycle) return card ? [] : [planRow(now, 'The plan', drawn)];
+  const isOne = (/** @type {PlanVersion | undefined} */ one, /** @type {PlanVersion | undefined} */ other) => one?.version.key === other?.version.key;
+  const start = approvedBy(log, cycle.started.at);
+  const last = cycle.end ? approvedBy(log, cycle.end.act.at) : card ? undefined : now;
+  const later = cycle.end && cycle === station.cycles.at(-1) && !card && !isOne(now, last) ? now : undefined;
+  const stood = cycle.end ? planAt(log, cycle.end.act.at) : undefined;
+  const apart = stood && ![start, last, later].some((shown) => isOne(shown, stood)) ? stood : undefined;
+  const ended = later || apart ? 'The plan it ended with' : 'The plan';
+  const rows = [];
+  if (start && last && isOne(start, last)) {
+    rows.push(planRow(start, ended, drawn));
+  } else {
+    // Where both differ, `last` stands beneath it, or the card does while the plan waits.
+    if (start) rows.push(planRow(start, 'The plan it started from', drawn));
+    if (last) rows.push(planRow(last, start ? (cycle.end ? 'The plan it ended with' : 'The plan now') : ended, drawn));
+  }
+  if (apart) rows.push(planRow(apart, 'The plan as it stood at its end', { ...drawn, undecided: 'Not decided by then' }));
+  if (later) rows.push(planRow(later, 'The plan now', drawn));
+  return rows;
 }
 
 /**
@@ -234,25 +312,28 @@ function planCard(log, plan, planned, links, where) {
       h('span', { class: 'plan-card-name' }, 'The build plan'),
       h('span', { class: 'plan-card-state' }, 'Waits on your approval'),
       sent ? h('span', { class: 'plan-card-fact' }, 'Sent at ', h('time', { datetime: sent.at }, when(sent.at))) : null,
-      planned ? h('span', { class: 'plan-card-fact' }, `${planned} ${planned === 1 ? 'task' : 'tasks'}`) : null,
+      h('span', { class: 'plan-card-fact' }, `${planned} ${planned === 1 ? 'task' : 'tasks'}`),
     ),
-    h('div', { class: 'plan-card-body', parts: true }, planWords(plan, links)),
+    h('div', { class: 'plan-card-body', parts: true }, planWords(plan.version, links, true)),
     decisionBar(log, plan, where),
   );
 }
 
 /**
- * The list of the tasks, headed by how many of the plan's are done, the plan its first row unless
- * the card above shows it.
+ * The list of the tasks that stand in the cycle shown, headed by how many of them are done, the
+ * rows of the plan first: none where Build has neither a plan nor a task in any cycle. Where no
+ * task stands in the cycle shown, the list says so: that no task stands in this cycle where Build
+ * has had more than one, else that the plan holds none yet.
  * @param {any} log
  * @param {any} assembly
  * @param {Set<string>} waiting
  * @param {Links} links
- * @param {any} plan the plan where the list shows it
+ * @param {{ shown: boolean, rows: HTMLElement[] }} written whether Build has a plan or a task in any cycle, and the rows of the plan in the list
+ * @param {ReturnType<typeof tasksOf>} listed the tasks of the cycle shown
+ * @param {boolean} several whether Build has had more than one cycle
  */
-function tasksList(log, assembly, waiting, links, plan) {
-  const { tasks, done, planned } = tasksOf(log);
-  if (!tasks.length && !plan) return null;
+function tasksList(log, assembly, waiting, links, { shown, rows }, { tasks, done, planned }, several) {
+  if (!shown) return null;
   const spec = { nodes: nodesOf(assembly), links };
   const stageOf = new Map((log.stages ?? []).flatMap((/** @type {any} */ stage) => (stage.blocks ?? []).map((/** @type {any} */ block) => [block.key, stage])));
   return h(
@@ -262,26 +343,33 @@ function tasksList(log, assembly, waiting, links, plan) {
     h(
       'ul',
       { class: 'task-list', parts: true },
-      plan ? planItem(plan, links) : null,
+      rows,
       tasks.map((/** @type {any} */ task) => taskItem(log, task, spec, waitedOn(task, stageOf.get(task.key), waiting))),
     ),
-    tasks.length ? null : h('p', { class: 'empty' }, 'The plan holds no task yet.'),
+    tasks.length ? null : h('p', { class: 'empty' }, several ? 'No task stands in this cycle.' : 'The plan holds no task yet.'),
   );
 }
 
 /**
- * Build's record: the spec diff it works from, the plan, the tasks and the runs of its checks.
+ * Build's record for the cycle shown: the spec diff it works from, the plan the cycle started from
+ * and ended with, the tasks that stand in that cycle and its checks by their runs in it. The card
+ * of a plan that waits on the person counts Build's tasks that are neither done nor dropped,
+ * whichever cycle is shown.
  * @param {any} log
  * @param {any} assembly
  * @param {Set<string>} waiting
  * @param {Links} links
  * @param {import('../../answers/answering.js').Where} where
+ * @param {Shown} shown
  */
-export function buildRecord(log, assembly, waiting, links, where) {
+export function buildRecord(log, assembly, waiting, links, where, { station, cycle }) {
   const diff = assembly.specDiff;
-  const runs = runsAtBuild(log);
   const plan = gatedBlock(log, 'plan-approved');
-  const card = plan && standingOf(log, plan) === 'waiting';
+  const card = Boolean(plan) && standingOf(log, plan) === 'waiting';
+  const rows = planRows(log, station, cycle, card, links);
+  // While the plan waits, the rows of the cycle under way stand above its card, which is the plan
+  // as it stands now; an ended cycle's stay in its list, apart from the plan that waits.
+  const above = card && !cycle?.end;
   return h(
     'section',
     { class: 'station-part build-record', parts: true },
@@ -293,10 +381,9 @@ export function buildRecord(log, assembly, waiting, links, where) {
         : 'No specification is pinned yet.',
     ),
     plan ? null : h('p', { class: 'empty' }, 'No plan is written yet.'),
-    card ? planCard(log, plan, tasksOf(log).planned, links, where) : null,
-    tasksList(log, assembly, waiting, links, card ? null : plan),
-    runs.length
-      ? h('section', { class: 'build-runs strip', parts: true }, stripHead('Checks', `${runs.length} ${runs.length === 1 ? 'run' : 'runs'}`), h('ul', { class: 'runs', parts: true }, runs.map(runItem)))
-      : null,
+    above && rows.length ? h('ul', { class: 'task-list plan-rows', parts: true }, rows) : null,
+    card ? planCard(log, plan, unfinishedTasks(log), links, where) : null,
+    tasksList(log, assembly, waiting, links, { shown: Boolean(plan) || buildTasks(log).length > 0, rows: above ? [] : rows }, tasksOf(log, station, cycle), station.cycles.length > 1),
+    checksPart(log, 'build', checksAtBuild(log, station, cycle)),
   );
 }

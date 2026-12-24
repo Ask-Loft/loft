@@ -152,7 +152,7 @@ impl Run {
         self.host == agent.host
             && self.session == agent.session
             && self.subagent.as_ref() == subagent
-            && self.at.unix_seconds() + AHEAD >= turn.at.unix_seconds()
+            && self.at.unix_seconds() + AHEAD >= turn.span.tools_from.unix_seconds()
             && self.at <= turn.until
     }
 }
@@ -162,16 +162,20 @@ impl Run {
 struct Took {
     tokens: Option<Counts>,
     seconds: u64,
+    /// The model requests whose number is known.
     requests: u64,
+    /// Whether there were others.
+    more: bool,
 }
 
 impl Took {
     fn of(turn: &Turn) -> Self {
-        let (from, until) = (turn.from.unix_seconds(), turn.until.unix_seconds());
+        let (from, until) = (turn.span.from.unix_seconds(), turn.until.unix_seconds());
         Self {
             tokens: Some(turn.tokens),
-            seconds: until.saturating_sub(from),
-            requests: u64::from(!turn.compaction),
+            seconds: until.saturating_sub(from).saturating_sub(turn.span.waited),
+            requests: turn.requests.unwrap_or(0),
+            more: turn.requests.is_none(),
         }
     }
 
@@ -181,6 +185,7 @@ impl Took {
         }
         self.seconds = self.seconds.saturating_add(other.seconds);
         self.requests = self.requests.saturating_add(other.requests);
+        self.more |= other.more;
     }
 
     fn sum(all: impl IntoIterator<Item = Self>) -> Self {
@@ -190,13 +195,16 @@ impl Took {
     }
 
     /// Writes what they took into `fields`: the four counts, their sum, the seconds at work and
-    /// the number of model requests.
+    /// the number of model requests, marked partial where a group's host did not say its own.
     fn fill(self, fields: &mut Value) {
         let tokens = self.tokens.unwrap_or_default();
         fields["tokens"] = tokens.json();
         fields["total"] = json!(tokens.total());
         fields["seconds"] = json!(self.seconds);
         fields["requests"] = json!(self.requests);
+        if self.more {
+            fields["requestsPartial"] = json!(true);
+        }
     }
 }
 
@@ -217,7 +225,7 @@ impl Step {
         Self {
             work,
             agent,
-            started: turn.from,
+            started: turn.span.from,
             ended: turn.until,
             took: Took::default(),
             tools: BTreeMap::new(),

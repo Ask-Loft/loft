@@ -1,14 +1,19 @@
 //! What the telemetry tests share: runs of `loft` with telemetry on, sending to the Software
-//! Plant's collector simulator, and the events it received; and runs with telemetry and the update
-//! check off, as every other test's.
+//! Plant's collector simulator, and the events it received; and the switches that keep every other
+//! run from the network.
 
 use std::fs;
 use std::process::{Command, Output};
+use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
+use software_plant::http::Request;
 use software_plant::{Clock, Collector, GitScenario};
 
 use crate::common::{EPOCH, Scratch, schema};
+
+/// The schema every event follows.
+pub const EVENT_SCHEMA: &str = crate::schema_json!("telemetry-event");
 
 /// Switches telemetry and the update check off for `command` and points both services at a
 /// closed port on the loopback interface, as `.cargo/config.toml` does for every process Cargo
@@ -24,23 +29,78 @@ pub fn offline(command: &mut Command) -> &mut Command {
 /// An address on the loopback interface where nothing listens.
 pub const CLOSED: &str = "http://127.0.0.1:9";
 
-/// The schema every event follows.
-pub const EVENT_SCHEMA: &str = crate::schema_json!("telemetry-event");
-
 /// The HTTP client a contract suite sends its scenarios with: an error status is an answer, not
 /// a failure, and no scenario waits longer than ten seconds.
 pub fn client() -> ureq::Agent {
     ureq::Agent::config_builder()
         .http_status_as_error(false)
-        .timeout_global(Some(std::time::Duration::from_secs(10)))
+        .timeout_global(Some(Duration::from_secs(10)))
         .build()
         .into()
 }
 
-/// A run and the events the collector received from it.
+/// The time the network client gives a run's requests, after which it drops them without a word:
+/// `LIMIT` in `src/machine/network.rs`.
+pub const LIMIT: Duration = Duration::from_millis(500);
+
+/// The most runs a test makes to see one request arrive.
+pub const RUNS: usize = 5;
+
+/// Makes `run` until `received` finds in what it gives that a request arrived, at most [`RUNS`]
+/// times, and gives the last. A busy machine can hold a run past [`LIMIT`], and `loft` then
+/// drops its request, so only a run that lasted that long is made again: one that ended sooner
+/// had the time to send and did not. `run` starts a service of its own each time, so what one
+/// run sent is never counted with another's.
+pub fn until_received<T>(run: impl Fn() -> T, received: impl Fn(&T) -> bool) -> T {
+    let mut made = 0;
+    loop {
+        let started = Instant::now();
+        let given = run();
+        made += 1;
+        if made == RUNS || received(&given) || started.elapsed() < LIMIT {
+            return given;
+        }
+    }
+}
+
+/// A run and what the collector received from it.
 pub struct Sent {
     pub output: Output,
+    /// Every request, whether or not it held an event the collector accepted.
+    pub requests: Vec<Request>,
     pub events: Vec<Value>,
+}
+
+impl Sent {
+    /// The run that gave `output`, the only one to send to `collector`.
+    pub fn of(output: Output, collector: &Collector) -> Self {
+        Self {
+            output,
+            requests: collector.requests(),
+            events: events(collector),
+        }
+    }
+}
+
+/// What `run` gives, sending to the collector `start` starts, with that collector, made again as
+/// [`until_received`] says while it received nothing.
+pub fn received_by<T>(
+    start: impl Fn() -> Collector,
+    run: impl Fn(&Collector) -> T,
+) -> (T, Collector) {
+    until_received(
+        || {
+            let collector = start();
+            (run(&collector), collector)
+        },
+        |(_, collector)| !collector.requests().is_empty(),
+    )
+}
+
+/// The run `run` makes, sending to an accepting collector, as [`received_by`] makes it.
+pub fn sent_by(run: impl Fn(&Collector) -> Output) -> Sent {
+    let (output, collector) = received_by(Collector::accepting, run);
+    Sent::of(output, &collector)
 }
 
 /// Switches telemetry on for `command`, as when `LOFT_TELEMETRY` is unset, and points it at
@@ -124,8 +184,24 @@ pub fn command(scratch: &Scratch, git: Option<&GitScenario>, collector: &Collect
     command
 }
 
-/// Runs `loft <args>` with telemetry on, with the notice already printed, and gives the events
-/// an accepting collector received.
+/// The first run of `loft check` of a user and in a checkout, the one that prints the notice and
+/// draws the tokens, with its directory and its collector. A run made again has a user and a
+/// checkout of its own, since a second run would find what the first had kept.
+pub fn first_check(git: Option<&GitScenario>) -> (Scratch, Sent, Collector) {
+    let ((scratch, output), collector) = received_by(Collector::accepting, |collector| {
+        let scratch = Scratch::with_reading_list();
+        let output = command(&scratch, git, collector)
+            .arg("check")
+            .output()
+            .unwrap();
+        (scratch, output)
+    });
+    let sent = Sent::of(output, &collector);
+    (scratch, sent, collector)
+}
+
+/// Runs `loft <args>`, a command that sends an event, with telemetry on and the notice already
+/// printed, and gives what an accepting collector received, as [`sent_by`] does.
 pub fn sent(scratch: &Scratch, args: &[&str], git: Option<&GitScenario>) -> Sent {
     sent_with(scratch, args, git, &[])
 }
@@ -138,14 +214,13 @@ pub fn sent_with(
     variables: &[(&str, &str)],
 ) -> Sent {
     seen(scratch);
-    let collector = Collector::accepting();
-    let mut command = command(scratch, git, &collector);
-    command.envs(variables.iter().copied());
-    let output = command.args(args).output().unwrap();
-    Sent {
-        output,
-        events: events(&collector),
-    }
+    sent_by(|collector| {
+        command(scratch, git, collector)
+            .envs(variables.iter().copied())
+            .args(args)
+            .output()
+            .unwrap()
+    })
 }
 
 /// The events `collector` accepted, each parsed.
@@ -157,8 +232,9 @@ pub fn events(collector: &Collector) -> Vec<Value> {
         .collect()
 }
 
-/// The one event of a run.
+/// The one event of a run, which made no other request.
 pub fn the_event(sent: &Sent) -> &Value {
+    assert_eq!(sent.requests.len(), 1, "{:?}", sent.output);
     assert_eq!(sent.events.len(), 1, "{:?}", sent.output);
     &sent.events[0]
 }

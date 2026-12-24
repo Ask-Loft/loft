@@ -9,11 +9,11 @@
 import { h, lead } from '../../dom.js';
 import { count, ms } from '../../format.js';
 import * as kept from '../../drawing/kept.js';
-import { icon } from '../../drawing/icons.js';
+import { icon, marked } from '../../drawing/icons.js';
 import { named, slotted } from '../../loft/index.js';
 import { specDiffShown, specDiffVersion } from '../records.js';
 import { answeredPanel } from './answered.js';
-import { segmentBar, segmentKey } from './bar.js';
+import { segmentBar, segmentKey, tally } from './bar.js';
 import { changeMark, wordsToggle, subjectsOf, wordsOf } from './change.js';
 import { GROUPS, grouped, nodesAround, upward } from './groups.js';
 import { impactPanel } from './impact.js';
@@ -129,7 +129,7 @@ function gather(log, assembly) {
  * @param {Criterion[]} criteria
  */
 function progress(criteria) {
-  const counts = STANDINGS.map(([kind, word]) => ({ kind, word, amount: criteria.filter((each) => each.standing === kind).length })).filter(({ amount }) => amount);
+  const counts = tally(criteria, STANDINGS, ({ standing }) => standing);
   const built = counts.filter(({ kind }) => kind === 'proven' || kind === 'built').reduce((sum, { amount }) => sum + amount, 0);
   return { counts, built, words: `${built} of ${count(criteria.length, 'criterion', 'criteria')} built` };
 }
@@ -254,7 +254,7 @@ export function linksOf(log, assembly, { onNode, onTask }) {
     return h(
       'li',
       { class: ['criterion', `is-${standing}`], id: `node-${node.key}`, dataset: { key: node.key } },
-      h('span', { class: 'criterion-state', title: word }, icon(STANDING_ICONS[standing]), h('span', { class: 'sr-only' }, word)),
+      marked(STANDING_ICONS[standing], word ?? standing, 'criterion-state'),
       h('div', { class: 'criterion-words' }, h('span', {}, criterion(node, markOf(node)), toggle(node)), detail(node), taskLinks(own)),
     );
   };
@@ -337,7 +337,7 @@ export function linksOf(log, assembly, { onNode, onTask }) {
         { class: 'card-panel criteria-list', parts: true },
         h('header', {}, h('h3', {}, 'Scope'), held.length ? h('span', { class: 'criteria-count' }, words) : null),
         segmentBar(counts, words),
-        counts.length ? segmentKey(counts.map(({ kind, word, amount }) => ({ kind, words: `${amount} ${word.toLowerCase()}` }))) : null,
+        counts.length ? segmentKey(counts) : null,
         [...groups].map(groupFold),
       );
     },

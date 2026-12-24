@@ -818,13 +818,16 @@ yard-hook/$defs/site/properties/path
 yard-hook/oneOf/0/properties/errors
 yard-hook/oneOf/0/properties/hookOutput
 yard-hook/oneOf/0/properties/hookOutput/oneOf/0/properties/additional_context
-yard-hook/oneOf/0/properties/hookOutput/oneOf/1/properties/continue
-yard-hook/oneOf/0/properties/hookOutput/oneOf/2/properties/permission
-yard-hook/oneOf/0/properties/hookOutput/oneOf/3/properties/agent_message
-yard-hook/oneOf/0/properties/hookOutput/oneOf/3/properties/permission
-yard-hook/oneOf/0/properties/hookOutput/oneOf/3/properties/user_message
-yard-hook/oneOf/0/properties/hookOutput/oneOf/4/properties/decision
-yard-hook/oneOf/0/properties/hookOutput/oneOf/4/properties/reason
+yard-hook/oneOf/0/properties/hookOutput/oneOf/1/properties/additionalContext
+yard-hook/oneOf/0/properties/hookOutput/oneOf/2/properties/permissionDecision
+yard-hook/oneOf/0/properties/hookOutput/oneOf/2/properties/permissionDecisionReason
+yard-hook/oneOf/0/properties/hookOutput/oneOf/3/properties/continue
+yard-hook/oneOf/0/properties/hookOutput/oneOf/4/properties/permission
+yard-hook/oneOf/0/properties/hookOutput/oneOf/5/properties/agent_message
+yard-hook/oneOf/0/properties/hookOutput/oneOf/5/properties/permission
+yard-hook/oneOf/0/properties/hookOutput/oneOf/5/properties/user_message
+yard-hook/oneOf/0/properties/hookOutput/oneOf/6/properties/decision
+yard-hook/oneOf/0/properties/hookOutput/oneOf/6/properties/reason
 yard-hook/oneOf/0/properties/outcome
 yard-hook/oneOf/0/properties/schema
 yard-hook/oneOf/1/properties/errors
@@ -1016,6 +1019,7 @@ yard-read/$defs/act/properties/at
 yard-read/$defs/act/properties/by
 yard-read/$defs/act/properties/revision
 yard-read/$defs/activityFile/properties/adapter
+yard-read/$defs/activityFile/properties/delegate
 yard-read/$defs/activityFile/properties/guards
 yard-read/$defs/activityFile/properties/guards/items/properties/agent
 yard-read/$defs/activityFile/properties/guards/items/properties/at
@@ -1045,6 +1049,9 @@ yard-read/$defs/activityFile/properties/subagents/items/properties/stage
 yard-read/$defs/activityFile/properties/subagents/items/properties/started
 yard-read/$defs/activityFile/properties/subagents/items/properties/type
 yard-read/$defs/activityFile/properties/turns
+yard-read/$defs/activityFile/properties/turns/items/properties/ended
+yard-read/$defs/activityFile/properties/turns/items/properties/stage
+yard-read/$defs/activityFile/properties/turns/items/properties/started
 yard-read/$defs/actor/oneOf/0/properties/agent
 yard-read/$defs/actor/oneOf/0/properties/agentType
 yard-read/$defs/actor/oneOf/0/properties/host
@@ -1276,6 +1283,7 @@ yard-read/$defs/block/properties/runs/items/properties/seconds
 yard-read/$defs/block/properties/runs/items/properties/started
 yard-read/$defs/block/properties/runs/items/properties/state
 yard-read/$defs/block/properties/runs/items/properties/summary
+yard-read/$defs/block/properties/runs/items/properties/summaryHtml
 yard-read/$defs/block/properties/stage
 yard-read/$defs/block/properties/times
 yard-read/$defs/block/properties/version
@@ -1457,6 +1465,8 @@ yard-read/$defs/deed/properties/act
 yard-read/$defs/deed/properties/channel
 yard-read/$defs/deed/properties/model
 yard-read/$defs/deed/properties/recordedBy
+yard-read/$defs/delegate/properties/launcher
+yard-read/$defs/delegate/properties/role
 yard-read/$defs/error/properties/byte
 yard-read/$defs/error/properties/column
 yard-read/$defs/error/properties/kind
@@ -1517,6 +1527,7 @@ yard-read/$defs/stretch/properties/ended
 yard-read/$defs/stretch/properties/started
 yard-read/$defs/stretch/properties/type
 yard-read/$defs/taskSteps/properties/requests
+yard-read/$defs/taskSteps/properties/requestsPartial
 yard-read/$defs/taskSteps/properties/seconds
 yard-read/$defs/taskSteps/properties/steps
 yard-read/$defs/taskSteps/properties/steps/items/properties/agent
@@ -1527,6 +1538,7 @@ yard-read/$defs/taskSteps/properties/steps/items/properties/host
 yard-read/$defs/taskSteps/properties/steps/items/properties/kind
 yard-read/$defs/taskSteps/properties/steps/items/properties/programs
 yard-read/$defs/taskSteps/properties/steps/items/properties/requests
+yard-read/$defs/taskSteps/properties/steps/items/properties/requestsPartial
 yard-read/$defs/taskSteps/properties/steps/items/properties/seconds
 yard-read/$defs/taskSteps/properties/steps/items/properties/session
 yard-read/$defs/taskSteps/properties/steps/items/properties/started
@@ -1541,6 +1553,7 @@ yard-read/$defs/taskSteps/properties/total
 yard-read/$defs/taskSteps/properties/work
 yard-read/$defs/taskSteps/properties/work/items/properties/kind
 yard-read/$defs/taskSteps/properties/work/items/properties/requests
+yard-read/$defs/taskSteps/properties/work/items/properties/requestsPartial
 yard-read/$defs/taskSteps/properties/work/items/properties/seconds
 yard-read/$defs/taskSteps/properties/work/items/properties/tokens
 yard-read/$defs/taskSteps/properties/work/items/properties/total
@@ -1548,13 +1561,16 @@ yard-read/$defs/times/properties/ended
 yard-read/$defs/times/properties/listed
 yard-read/$defs/times/properties/started
 yard-read/$defs/tokenSums/properties/agents
+yard-read/$defs/tokenSums/properties/agents/items/properties/host
 yard-read/$defs/tokenSums/properties/agents/items/properties/model
 yard-read/$defs/tokenSums/properties/agents/items/properties/others
 yard-read/$defs/tokenSums/properties/agents/items/properties/provider
 yard-read/$defs/tokenSums/properties/agents/items/properties/tokens
+yard-read/$defs/tokenSums/properties/agents/items/properties/type
 yard-read/$defs/tokenSums/properties/agents/items/properties/who
 yard-read/$defs/tokenSums/properties/agentsApart
 yard-read/$defs/tokenSums/properties/agentsApart/items/properties/agent
+yard-read/$defs/tokenSums/properties/agentsApart/items/properties/delegate
 yard-read/$defs/tokenSums/properties/agentsApart/items/properties/host
 yard-read/$defs/tokenSums/properties/agentsApart/items/properties/model
 yard-read/$defs/tokenSums/properties/agentsApart/items/properties/provider
@@ -1564,6 +1580,7 @@ yard-read/$defs/tokenSums/properties/agentsApart/items/properties/type
 yard-read/$defs/tokenSums/properties/all
 yard-read/$defs/tokenSums/properties/before
 yard-read/$defs/tokenSums/properties/before/items/properties/agent
+yard-read/$defs/tokenSums/properties/before/items/properties/delegate
 yard-read/$defs/tokenSums/properties/before/items/properties/host
 yard-read/$defs/tokenSums/properties/before/items/properties/model
 yard-read/$defs/tokenSums/properties/before/items/properties/provider
@@ -1587,6 +1604,7 @@ yard-read/$defs/tokenSums/properties/rounds/items/properties/gate
 yard-read/$defs/tokenSums/properties/rounds/items/properties/round
 yard-read/$defs/tokenSums/properties/rounds/items/properties/tokens
 yard-read/$defs/tokenSums/properties/sessions
+yard-read/$defs/tokenSums/properties/sessions/items/properties/delegate
 yard-read/$defs/tokenSums/properties/sessions/items/properties/firstEnded
 yard-read/$defs/tokenSums/properties/sessions/items/properties/host
 yard-read/$defs/tokenSums/properties/sessions/items/properties/hostVersion
@@ -1596,6 +1614,7 @@ yard-read/$defs/tokenSums/properties/sessions/items/properties/tokens
 yard-read/$defs/tokenSums/properties/stages
 yard-read/$defs/tokenSums/properties/stages/items/properties/agents
 yard-read/$defs/tokenSums/properties/stages/items/properties/agents/items/properties/agent
+yard-read/$defs/tokenSums/properties/stages/items/properties/agents/items/properties/delegate
 yard-read/$defs/tokenSums/properties/stages/items/properties/agents/items/properties/session
 yard-read/$defs/tokenSums/properties/stages/items/properties/agents/items/properties/tokens
 yard-read/$defs/tokenSums/properties/stages/items/properties/agents/items/properties/type
@@ -1611,6 +1630,7 @@ yard-read/$defs/tokenSums/properties/tasks
 yard-read/$defs/version/properties/act
 yard-read/$defs/version/properties/arrived
 yard-read/$defs/version/properties/body
+yard-read/$defs/version/properties/cycle
 yard-read/$defs/version/properties/key
 yard-read/$defs/version/properties/number
 yard-read/oneOf/0/properties/activity
@@ -2061,6 +2081,7 @@ yard-wait/$defs/times/properties/started
 yard-wait/$defs/version/properties/act
 yard-wait/$defs/version/properties/arrived
 yard-wait/$defs/version/properties/body
+yard-wait/$defs/version/properties/cycle
 yard-wait/$defs/version/properties/key
 yard-wait/$defs/version/properties/number
 yard-wait/oneOf/0/properties/blocks
@@ -2357,6 +2378,7 @@ yard-write/$defs/times/properties/started
 yard-write/$defs/version/properties/act
 yard-write/$defs/version/properties/arrived
 yard-write/$defs/version/properties/body
+yard-write/$defs/version/properties/cycle
 yard-write/$defs/version/properties/key
 yard-write/$defs/version/properties/number
 yard-write/oneOf/0/properties/blocks

@@ -84,7 +84,7 @@ fn working_tree_line(acts: &Acts) -> String {
             "This working tree does not use Loft, so Yard Client stays off in it; in a git repository, `git config {setting} true` turns it on."
         ),
         Acts::Waits(shown) => format!(
-            "This working tree uses Loft: {}. Yard Client waits in it until a session asks, since `{setting}` is `request`: with `/loft:assembly` or `/loft:yard` in Claude Code, with `$loft:yard` in Codex, and with a prompt whose first line is exactly `Use Yard` in Grok Build.",
+            "This working tree uses Loft: {}. Yard Client waits in it until a session asks, since `{setting}` is `request`: with `/loft:assembly` or `/loft:yard` in Claude Code, with `$loft:yard` in Codex, and with a prompt whose first line is exactly `Use Yard` in Grok Build and GitHub Copilot.",
             shown_by(shown)
         ),
         Acts::On(shown) => format!("This working tree uses Loft: {}.", shown_by(shown)),

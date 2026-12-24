@@ -6,7 +6,9 @@
 
 use std::path::PathBuf;
 
+use clap::builder::PossibleValuesParser;
 use clap::{ArgGroup, Args};
+use yardlog::record::body::{TaskState, TaskType};
 
 use crate::out::format::Output;
 
@@ -227,7 +229,7 @@ pub struct TaskArgs {
     #[arg(long, requires = "id")]
     pub mirror: bool,
     /// The task's new state.
-    #[arg(long, value_name = "STATE", value_parser = ["open", "active", "done", "dropped"])]
+    #[arg(long, value_name = "STATE", value_parser = PossibleValuesParser::new(TaskState::ALL.iter().map(|state| state.as_str())))]
     pub state: Option<String>,
     /// Why the task is dropped; a task of an Assembly is not dropped without it.
     #[arg(long, value_name = "TEXT")]
@@ -239,7 +241,7 @@ pub struct TaskArgs {
     #[arg(long, value_name = "TEXT")]
     pub detail: Option<String>,
     /// The task's new type.
-    #[arg(long = "type", value_name = "TYPE", value_parser = ["regular", "fix"])]
+    #[arg(long = "type", value_name = "TYPE", value_parser = PossibleValuesParser::new(TaskType::ALL.iter().map(|kind| kind.as_str())))]
     pub kind: Option<String>,
     #[command(flatten)]
     pub writer: Writer,
@@ -384,7 +386,7 @@ fn parent(value: &str) -> Result<ParentArg, String> {
 
 /// Parses an open adapter identifier before a command can write anything.
 pub(super) fn host(value: &str) -> Result<String, String> {
-    yardlog::actor::identity::is_host_id(value)
+    yardlog::actor::identity::SessionKey::names_host(value)
         .then(|| value.to_owned())
         .ok_or_else(|| "a host starts with a lowercase letter and holds at most 64 lowercase letters, digits or hyphens".to_owned())
 }

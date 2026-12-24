@@ -520,6 +520,8 @@ requirements:
         name: "A task shows its title and its state."
       - key: 01a16a04-3f8b-71a9-baa3-95e52d75699d
         name: "A task of the type `fix` shows a mark that names it a fix beside its state, and a task of the type `regular` shows none."
+      - key: 01a2a814-a875-7520-84c7-074377a5480f
+        name: "A task of the type `review` shows a mark that names it a review beside its state."
       - key: 01a1646f-546d-7042-befd-eb3eba30c3b0
         name: "Each block offers the agent that wrote its current version, its version number and its first version's time marked Created."
       - key: 01a17f75-05dc-7361-a0cd-c027e9f5c5a1
@@ -709,6 +711,24 @@ requirements:
         name: "A label is drawn in monospace and muted text, apart from the name beside it, which keeps the page's ink."
       - key: 01a16844-c9d1-72df-8cfa-5cda23d83c08
         name: "A Product, a Feature Group, a Feature, a Requirement, a criterion, a Constraint, a Quality Attribute and a Component each have a square of their own color before their label."
+  - key: 01a2a341-cc03-76c6-bf25-27a7b4f69b0d
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "draw each person and each agent it names as having acted as a badge of an icon and a name, a person's apart from an agent's."
+    criteria:
+      - key: 01a2a341-cc03-76c6-bf25-27a8d8ceebf0
+        name: "Each kind of badge takes one form in an Assembly's head, on the gates of its line, in its documents, in a station's record and in the blocks of a plain Yard Log."
+      - key: 01a2a341-cc03-76c6-bf25-27a9375ea792
+        name: "The author of a commit is drawn as a person's badge."
+      - key: 01a2a345-28a4-7724-9a2c-a3824bac5077
+        name: "A person's badge holds an icon of a person before their name, on a filled ground."
+      - key: 01a2a341-cc03-76c6-bf25-27aaebee218e
+        name: "An agent's badge holds an icon of an agent before its name, in an outline with no ground."
+      - key: 01a2a345-28a4-7724-9a2c-a383337bea26
+        name: "A subagent's badge is an agent's in the subagents' color, with the mark of a subagent in place of the icon."
+      - key: 01a2a341-cc03-76c6-bf25-27ab3e48ed7d
+        name: "What the page gives only while the person points at something names who acted in plain words."
   - key: 01a1686f-4733-773b-b571-50bed5024ccb
     statement:
       form: optional

@@ -6,17 +6,12 @@
 
 use std::path::{Path, PathBuf};
 
-use serde_json::Value;
-
-use super::event::Event;
-use super::fields::{Fields, Result};
+use crate::yard::hosts::native::report::Event;
+use crate::yard::hosts::native::{Fields, Result, UNPLACED, absolute, real};
 use crate::yard::hosts::translator::is_top;
 
 /// Why a Terminal UI hook that happened outside its workspace is refused.
 const OUTSIDE: &str = "the hook's working directory lies outside its workspace";
-
-/// Why a hook whose directory cannot be told is refused.
-const UNPLACED: &str = "the hook names no absolute working directory that exists";
 
 /// The most links followed to where a directory that is gone was.
 pub const LINKS: u8 = 40;
@@ -99,18 +94,6 @@ pub fn terminal(hook: &Fields, event: Event) -> Result<Where> {
         _ => dir?,
     };
     Ok(Where::At(Place { root, dir }))
-}
-
-fn absolute(path: &Value) -> Result<&Path> {
-    let path = path.as_str().map(Path::new);
-    path.filter(|path| path.is_absolute()).ok_or(UNPLACED)
-}
-
-/// The directory `path` by its real path, every link and `..` in it resolved.
-fn real(path: &Path) -> Result<PathBuf> {
-    let real = path.canonicalize().ok();
-    real.filter(|real| real.is_dir() && real.to_str().is_some())
-        .ok_or(UNPLACED)
 }
 
 /// Where `path`, part of which may be gone, leads: what of it exists by its real path, and each link
