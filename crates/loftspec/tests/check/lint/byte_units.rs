@@ -130,7 +130,7 @@ fn a_quality_attribute_whose_unit_is_a_byte_unit_states_a_quantity_in_it() {
 
 /// The small document with F-1's body `body`, F-1's Quality Attribute, keyed 10, measured in
 /// `feature` and the Component's, keyed 8, in `component`.
-fn with_units(body: &str, feature: &str, component: &str) -> Document {
+pub(crate) fn with_units(body: &str, feature: &str, component: &str) -> Document {
     let mut document = with_bodies(body, "Nothing measured.");
     let features = &mut document.products[0].feature_groups[0].features;
     feature.clone_into(&mut features[0].quality_attributes[0].target.unit);
@@ -146,6 +146,8 @@ fn a_quality_attribute_whose_unit_is_a_rate_in_a_byte_unit_states_a_quantity_in_
         (nothing, "MB/s", "MiB", 10),
         (nothing, "MB/s", "MiB/s", 10),
         (nothing, "MiB/s", "MB", 8),
+        (nothing, "MBps", "MiB", 10),
+        (nothing, "MiBps", "MB", 8),
         ("A page holds 5 MB.", "MiB/s", "s", FEATURE),
     ] {
         let document = with_units(body, feature, component);

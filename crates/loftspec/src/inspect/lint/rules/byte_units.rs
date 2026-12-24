@@ -6,10 +6,11 @@
 //! text a Markdown reader shows, so that emphasis drops its marks, code states nothing and each
 //! paragraph, list item and heading stands apart. A quantity is a number followed by a unit, with
 //! nothing, one space, one no-break space or one hyphen between them; units are matched in their
-//! own case, so `Mb` is neither family. A number inside a web address, or right after a letter or
-//! one of `_ / . - = ? & #`, begins no quantity, except a range such as `4-16 MB`, where the
-//! number before the `-` ends in a digit and comes after none of those, and a decimal such as
-//! `.5 MB`, where the `.` comes after none of those.
+//! own case, so `Mb` is neither family, and a unit before `ps`, as in `MBps`, is a rate in it. A
+//! Quality Attribute's unit is read as such a text too, each unit in it a quantity. A number
+//! inside a web address, or right after a letter or one of `_ / . - = ? & #`, begins no quantity,
+//! except a range such as `4-16 MB`, where the number before the `-` ends in a digit and comes
+//! after none of those, and a decimal such as `.5 MB`, where the `.` comes after none of those.
 //!
 //! A definition of a decimal unit settles every decimal unit of its power, `kB` and `KB` alike,
 //! and no other, and only where no definition gives that power the other value: a document that
@@ -113,11 +114,15 @@ impl Use {
         }
     }
 
-    /// A Quality Attribute's unit field: each byte unit in it, as in `MB/s`, is a quantity.
+    /// A Quality Attribute's unit field, read as the text a Markdown reader shows: each byte unit
+    /// in it, as in `MB/s`, is a quantity, and a count of bytes in it defines its unit.
     fn unit(&mut self, unit: &str) {
-        for (_, unit) in units(unit) {
+        let shown = plain(unit);
+        let units = units(&shown);
+        for &(_, unit) in &units {
             self.note(unit);
         }
+        self.defines.join(definitions(&shown, &units));
     }
 
     /// A quantity in `unit`, binary or decimal.
@@ -288,13 +293,15 @@ fn symbol_power(unit: &str) -> u32 {
     }
 }
 
-/// Each unit in `text` that stands as a word of its own, with its byte offset. The text is
-/// scanned by hand, not by `crate::base::text::token_ranges`, since `512MB` is one token there.
+/// Each unit in `text` that stands as a word of its own, or before `ps` as a rate per second
+/// (`MBps`), with its byte offset. The text is scanned by hand, not by
+/// `crate::base::text::token_ranges`, since `512MB` is one token there.
 fn units(text: &str) -> Vec<(usize, &'static str)> {
     let mut found = Vec::new();
     for unit in DECIMAL.iter().chain(&BINARY) {
         for (at, _) in text.match_indices(unit) {
-            let after = text[at + unit.len()..].chars().next();
+            let rest = &text[at + unit.len()..];
+            let after = rest.strip_prefix("ps").unwrap_or(rest).chars().next();
             let before = text[..at].chars().next_back();
             if !after.is_some_and(is_word) && !before.is_some_and(char::is_alphabetic) {
                 found.push((at, *unit));
