@@ -83,6 +83,10 @@ struct Run {
 
 impl Tree {
     fn hear(&mut self, event: &Event, branch: &str, task: bool) {
+        if event.kind == "tool.start" {
+            self.start(event, branch, task, true);
+            return;
+        }
         let agent = event.agent();
         if matches!(event.kind.as_str(), "turn.end" | "subagent.end") {
             // The turn bounds an unfinished call. Its time can rule out
@@ -111,13 +115,18 @@ impl Tree {
             }
             call.end = event.at;
             self.closed(call, branch, task);
-            return;
         }
+    }
+
+    fn start(&mut self, event: &Event, branch: &str, task: bool, local: bool) {
+        let Some(id) = event.call().filter(|id| !id.is_empty()) else {
+            return;
+        };
         let class = event.posted["shellWork"].as_str();
         let edits = event.posted["edits"]
             .as_array()
             .is_some_and(|edits| !edits.is_empty());
-        if event.kind != "tool.start" || (class.is_none() && !edits) {
+        if class.is_none() && !edits {
             return;
         }
         // A crashed host may never end either its call or its turn. Limit how
@@ -133,14 +142,14 @@ impl Tree {
             self.open.remove(0);
         }
         self.open.push(Call {
-            agent,
+            agent: event.agent(),
             id: id.to_owned(),
             branch: branch.to_owned(),
             start: event.at,
             end: event.at,
             compare: task && matches!(class, Some("compare" | "write")),
             beside: BTreeSet::new(),
-            explicit: task && matches!(class, Some("write" | "explicit")),
+            explicit: task && local && matches!(class, Some("write" | "explicit")),
         });
     }
 
@@ -323,23 +332,33 @@ impl Sessions {
         if repeated {
             return;
         }
-        let tree = locations.get(event.dir.as_str());
+        let stage = arrival.store.tree();
         let branch = arrival.store.branch();
-        let task = tree.is_some_and(|tree| tree == arrival.store.tree())
-            && arrival.toward().task().is_some();
+        let task = arrival.direct && arrival.toward().task().is_some();
         match event.kind.as_str() {
             "tool.start" => {
-                if let Some(tree) = tree {
-                    self.shells()
-                        .entry(tree.clone())
+                let Some(tree) = locations.get(event.dir.as_str()) else {
+                    return;
+                };
+                let mut shells = self.shells();
+                let local = tree == stage;
+                shells
+                    .entry(tree.clone())
+                    .or_default()
+                    .start(event, branch, task && local, true);
+                // The working stage may be in a different tree. A literal target in the
+                // session's own tree cannot supply fallback credit there.
+                if !local && arrival.direct {
+                    shells
+                        .entry(stage.to_owned())
                         .or_default()
-                        .hear(event, branch, task);
+                        .start(event, branch, task, false);
                 }
             }
             "tool.end" | "turn.end" | "subagent.end" => {
                 // A command can change directory. Clear the start wherever it was seen.
                 for (root, state) in &mut *self.shells() {
-                    state.hear(event, branch, task && tree == Some(root));
+                    state.hear(event, branch, task && root == stage);
                 }
             }
             _ => {}

@@ -149,3 +149,26 @@ fn a_redirect_from_a_subdirectory_can_name_a_sibling_in_the_same_worktree() {
     let start = events.iter().find(|e| e["call"] == "subdir").unwrap();
     assert_eq!(start["shellWork"], "write");
 }
+
+#[test]
+fn a_redirect_to_another_served_tree_requests_only_comparison() {
+    let yard = Yard::opted_in();
+    let other = Yard::opted_in();
+    let tree = other.scratch.0.canonicalize().unwrap();
+    let home = yard.scratch.home().join(".yard");
+    std::fs::create_dir_all(&home).unwrap();
+    std::fs::write(home.join("trees.json"), json!({"trees":[tree]}).to_string()).unwrap();
+    let path = tree
+        .join("PRIVATE")
+        .display()
+        .to_string()
+        .replace('\\', "/");
+    let start = started(
+        &yard,
+        "other",
+        "Bash",
+        &json!({"command":format!("cat > '{path}'")}),
+    );
+    assert_eq!(start["shellWork"], "compare", "{start}");
+    assert!(!start.to_string().contains("PRIVATE"));
+}

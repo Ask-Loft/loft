@@ -136,8 +136,7 @@ fn an_edit_is_retried_after_a_transient_log_failure_without_repeating_git() {
     assert_eq!(areas.len(), 1);
 }
 
-#[test]
-fn a_fallback_log_never_supplies_a_different_worktree_for_comparison() {
+fn other_tree(direct: bool) -> (Sessions, PathBuf) {
     use yardlog::session::placed::Placed;
     use yardlog_store::{Place, YardStore};
     let tree = std::env::temp_dir().join("other");
@@ -150,6 +149,7 @@ fn a_fallback_log_never_supplies_a_different_worktree_for_comparison() {
     .unwrap();
     let arrival = Arrival {
         store,
+        direct,
         stage: None,
         open: vec![],
         placed: Placed::read(&json!({"cycle":"c","task":"t"})),
@@ -162,12 +162,29 @@ fn a_fallback_log_never_supplies_a_different_worktree_for_comparison() {
     for event in &events {
         sessions.observe(event, arrival, false, &at);
     }
+    (sessions, tree)
+}
+
+#[test]
+fn a_fallback_log_never_supplies_a_different_worktree_for_comparison() {
+    let (sessions, _) = other_tree(false);
     assert!(
         sessions
             .shells()
             .values()
             .all(|tree| tree.queued.is_empty())
     );
+}
+
+#[test]
+fn a_direct_stage_can_credit_only_its_tree_but_both_trees_see_the_writer() {
+    let (sessions, tree) = other_tree(true);
+    let all = sessions.shells();
+    let stage = all.get(&tree).expect("working stage");
+    assert_eq!(stage.queued.len(), 1);
+    let own = all.iter().find(|(root, _)| **root != tree).unwrap().1;
+    assert!(own.queued.is_empty());
+    assert_eq!(own.recent.len(), 1);
 }
 
 #[test]
@@ -212,6 +229,7 @@ fn changing_worktree_does_not_leave_the_old_call_open() {
     .unwrap();
     let arrival = Arrival {
         store,
+        direct: true,
         stage: None,
         open: vec![],
         placed: None,

@@ -14,7 +14,7 @@ use yardlog_store::home::Home;
 use super::observation::Work;
 use crate::yard::page::served;
 use crate::yard::session::consult::{
-    Class, class_in, class_of, loft_names, ordered, read_paths, shell_work,
+    Class, Target, class_in, class_of, loft_names, ordered, read_paths, shell_work,
 };
 use crate::yard::working_tree::{containing, real};
 
@@ -33,12 +33,7 @@ fn known_trees(dir: &str) -> Vec<String> {
 /// The trees a path may lie in: those the page server serves, and the worktree that holds the
 /// hook's directory, which may lie within one of them, as a linked worktree may.
 fn look_up(dir: &str) -> Vec<String> {
-    let mut known: Vec<String> = Home::from_env()
-        .and_then(|home| served::trees(&home).ok())
-        .unwrap_or_default()
-        .into_iter()
-        .map(|tree| tree.display().to_string())
-        .collect();
+    let mut known = served_trees();
     if let Ok(top) = YardGit::default().top_level(Path::new(dir)) {
         known.push(top.display().to_string());
     }
@@ -55,6 +50,15 @@ fn class(path: &str, dir: &str, trees: &[String]) -> Class {
     }
     let reached = real(&Path::new(dir).join(path)).display().to_string();
     class_in(&reached, dir, trees).unwrap_or_else(|| class_of(path, dir, trees))
+}
+
+fn served_trees() -> Vec<String> {
+    Home::from_env()
+        .and_then(|home| served::trees(&home).ok())
+        .unwrap_or_default()
+        .into_iter()
+        .map(|tree| tree.display().to_string())
+        .collect()
 }
 
 fn names(classes: &[Class]) -> Value {
@@ -90,13 +94,23 @@ pub fn fields(work: &Work, dir: &str, reads: bool) -> Map<String, Value> {
             let at = Path::new(dir);
             [containing(at).unwrap_or(at).display().to_string()]
         });
+        let served = std::cell::LazyCell::new(served_trees);
         let inside = |path: &str, from: &str| {
             let roots = &*roots;
-            if class_of(path, from, roots) == Class::Other {
-                return false;
-            }
             let reached = real(&Path::new(from).join(path));
-            class_of(&reached.to_string_lossy(), dir, roots) != Class::Other
+            let target = reached.to_string_lossy();
+            if class_of(path, from, roots) != Class::Other
+                && class_of(&target, dir, roots) != Class::Other
+                && containing(&reached).is_none_or(|tree| tree == Path::new(&roots[0]))
+            {
+                Target::Local
+            } else if class_of(path, from, &served) != Class::Other
+                && class_of(&target, dir, &served) != Class::Other
+            {
+                Target::Served
+            } else {
+                Target::Outside
+            }
         };
         if let Some(kind) = shell_work(work.commands(), work.runs_from(dir), inside) {
             fields.insert("shellWork".to_owned(), json!(kind));

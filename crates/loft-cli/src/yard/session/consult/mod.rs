@@ -24,7 +24,7 @@ pub use patch::patched;
 pub use paths::{Class, class_in, class_of, ordered};
 pub use readers::{read_paths, runs_in};
 pub use words::{Word, commands_of, loft_args, loft_names};
-pub use writes::{checker, programs, shell_work};
+pub use writes::{Target, checker, programs, shell_work};
 
 #[cfg(test)]
 mod tests;

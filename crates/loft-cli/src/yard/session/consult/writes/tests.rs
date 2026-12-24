@@ -2,7 +2,11 @@ use super::*;
 use crate::yard::session::consult::{Class, class_of, commands_of};
 fn work(line: &str) -> Option<&'static str> {
     shell_work(&commands_of(line), "/tree", |path, dir| {
-        class_of(path, dir, &["/tree".to_owned()]) != Class::Other
+        if class_of(path, dir, &["/tree".to_owned()]) == Class::Other {
+            Target::Outside
+        } else {
+            Target::Local
+        }
     })
 }
 

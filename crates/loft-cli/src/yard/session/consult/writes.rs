@@ -222,12 +222,19 @@ fn rewrites_tree(sub: &str) -> bool {
     )
 }
 
+/// What the translator can establish about a literal output.
+pub enum Target {
+    Local,
+    Served,
+    Outside,
+}
+
 /// Only a class leaves the translator. A check or git operation can interfere with another
 /// writer even when it supplies no evidence of an edit itself.
 pub fn shell_work(
     commands: &[Vec<Word>],
     dir: &str,
-    in_tree: impl Fn(&str, &str) -> bool,
+    in_tree: impl Fn(&str, &str) -> Target,
 ) -> Option<&'static str> {
     let mut here = Here::new(dir);
     let mut compare = false;
@@ -246,8 +253,12 @@ pub fn shell_work(
             }
             if word.expands() || here.expands() {
                 compare = true;
-            } else if in_tree(path, &here.dir) {
-                explicit = true;
+            } else {
+                match in_tree(path, &here.dir) {
+                    Target::Local => explicit = true,
+                    Target::Served => compare = true,
+                    Target::Outside => (),
+                }
             }
         };
         for (i, word) in words.iter().enumerate() {
