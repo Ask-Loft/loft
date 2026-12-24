@@ -326,3 +326,42 @@ fn a_rediscovered_subject_conflict_uses_current_ours_when_both_deleted_the_base_
         );
     }
 }
+
+#[test]
+fn repairing_a_subject_after_a_kind_change_never_gives_a_driver_a_consequence_kind() {
+    use loftspec::ids::DriverId;
+    use loftspec::model::decision::{Driver, DriverPayload};
+
+    let base = with_second_subject();
+    let ours = without_second(&base, None);
+    let mut theirs = without_second(&base, Some(4));
+    let decision = &mut theirs.decisions[0];
+    decision.consequences.remove(0);
+    let id = DriverId::new(key(25));
+    decision.drivers.push(Driver {
+        id,
+        payload: DriverPayload::Subject {
+            subject: RequirementId::new(key(4)).into(),
+        },
+    });
+    for (field, value) in [
+        ("kind", "local"),
+        ("label", "Cost"),
+        ("statement", "Prior."),
+    ] {
+        theirs.conflicts.push(Conflict {
+            owner: ConflictOwner::Driver(id),
+            field: FieldPath::new(field),
+            base: None,
+            ours: Some(ConflictValue::Scalar(value.to_owned())),
+            theirs: None,
+        });
+    }
+    let document = read(&merged(&base, &ours, &theirs));
+    let driver = document.decisions[0]
+        .drivers
+        .iter()
+        .find(|driver| driver.id == id)
+        .unwrap();
+    assert!(matches!(driver.payload, DriverPayload::Local { .. }));
+}

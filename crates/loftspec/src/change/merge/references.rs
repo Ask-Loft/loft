@@ -12,6 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::conflict::Side;
 use super::exist::{Fate, keep};
 use super::flat::{Flat, Parent};
+use super::kind::shaped_alike;
 use super::place::Placed;
 use crate::codec::schema::{self, Item, Shape, SideShape, Target, side_shape};
 use crate::codec::{ConflictRec, Rec, Val, holder_path, variant_holds};
@@ -153,26 +154,37 @@ const fn resolved(item: Item) -> bool {
 fn take_ours(record: &mut Rec, ours: &Rec, gone: &impl Fn(&Key) -> bool) {
     // Several merges can leave different disputes over one path. Only the current input
     // tells us what ours holds, regardless of which dispute comes last.
-    let dangling: BTreeSet<String> = record
+    // A different kind can give the same field another shape. In that case the stored
+    // side already has the shape the merged kind takes.
+    let kind = record.kind;
+    let change = |conflict: &ConflictRec| {
+        let path = &conflict.field;
+        let value = if kind == ours.kind || shaped_alike(kind, ours.kind, path) {
+            ours.at_path(path)
+        } else {
+            conflict.ours.as_ref()
+        };
+        (path.clone(), value.cloned())
+    };
+    let dangling: Vec<_> = record
         .conflicts
         .iter()
         .filter(|conflict| names_gone(record, conflict, gone))
-        .map(|conflict| conflict.field.clone())
+        .map(change)
         .collect();
-    for path in &dangling {
-        record.set_at_path(path, ours.at_path(path).cloned());
-        let holder = holder_path(path);
-        if record.holder_of(path).is_some_and(variant_holds) {
+    for (path, value) in dangling {
+        record.set_at_path(&path, value);
+        if record.holder_of(&path).is_some_and(variant_holds) {
             continue;
         }
-        let siblings: BTreeSet<String> = record
+        let siblings: Vec<_> = record
             .conflicts
             .iter()
-            .filter(|each| holder_path(&each.field) == holder)
-            .map(|each| each.field.clone())
+            .filter(|each| holder_path(&each.field) == holder_path(&path))
+            .map(change)
             .collect();
-        for sibling in &siblings {
-            record.set_at_path(sibling, ours.at_path(sibling).cloned());
+        for (sibling, value) in siblings {
+            record.set_at_path(&sibling, value);
         }
     }
 }

@@ -224,3 +224,19 @@ fn a_rediscovered_list_conflict_swaps_whole_lists_without_reordering_their_items
         );
     }
 }
+
+#[test]
+fn changing_only_the_order_within_one_list_alternative_keeps_both_conflicts() {
+    let base = tagged(&BASE_TAGS);
+    let first = tags_conflict(&BASE_TAGS, &OUR_TAGS, &THEIR_TAGS);
+    let other = tags_conflict(&BASE_TAGS, &OUR_TAGS, &["delta", "gamma", "beta", "alpha"]);
+    let (text, count) = merged(&base, &format!("{base}{first}"), &format!("{base}{other}"));
+    assert_eq!(count, 2, "{text}");
+    assert!(
+        text.ends_with(&format!(
+            "{first}{}",
+            other.trim_start_matches("conflicts:\n")
+        )),
+        "{text}"
+    );
+}

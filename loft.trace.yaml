@@ -9918,6 +9918,9 @@ links:
       - file: "crates/loftspec/tests/change/merge/moves.rs"
         name: "a_rediscovered_parent_conflict_names_the_current_parents"
         body: 93c503016ee736c67ff631bb221efd95cf16b0a032e7740600b0e4ac18004ec4
+      - file: "crates/loftspec/tests/change/merge/lists.rs"
+        name: "changing_only_the_order_within_one_list_alternative_keeps_both_conflicts"
+        body: c9ba8e9eaeb4cd0f25511783d4c794815742d5677351d7955696bf9370de3066
   - node: 01a2a8bc-7edf-7133-aa11-823ec680c40d
     reviewed: 450b76d861ae29a2c2a2ce94987a1b959cf4feec32bbe735ae7fe4cb524f734c
     tests:
@@ -9939,6 +9942,12 @@ links:
       - file: "crates/loftspec/tests/change/merge/conflicts.rs"
         name: "mirrored_conflicts_carried_from_either_input_keep_the_first_copy_from_ours_then_theirs"
         body: 20f3ccb7636256b7dae6021d57e49c305e473c8c40fd0e0b81722acfe22d7009
+      - file: "crates/loftspec/tests/change/merge/tree/mod.rs"
+        name: "a_labels_file_added_on_one_side_keeps_only_the_first_of_two_mirrored_conflicts"
+        body: 2f8953960b3f855c560b669bc6e4e90c509de0f7b125ea46d520efb803ce9818
+      - file: "crates/loftspec/tests/change/merge/decisions.rs"
+        name: "changing_an_option_to_different_driver_variants_keeps_the_merged_conflicts"
+        body: a39b5ed15f268bf0d36dbbd21d87f1b39a03fd1909826bbe351a1288b7e6ba67
   - node: 01a2a8bc-7edf-7133-aa11-8240b91b4916
     reviewed: bb3ea11215bb625ff85671e133970bf802a9dd54c3ea358e25037ab0ca5e4fea
     tests:
@@ -10791,6 +10800,9 @@ links:
       - file: "crates/loftspec/tests/change/merge/references.rs"
         name: "a_rediscovered_subject_conflict_uses_current_ours_when_both_deleted_the_base_reference"
         body: 6e1099d5f362593b230625067ad4d24e25f301d0260013f378f5d9ea34436ecc
+      - file: "crates/loftspec/tests/change/merge/references.rs"
+        name: "repairing_a_subject_after_a_kind_change_never_gives_a_driver_a_consequence_kind"
+        body: 0163f028e15b97d9aab7a74da07828588191d7cc47cc67493c560c446e1ffd83
   - node: 01a15fb5-ece7-757a-9d44-fd10c97c68aa
     reviewed: b55e9ef2582d8b08811504ea8c569b3aefa45b147e8f0d41b24c4f1b58a4efec
     tests:

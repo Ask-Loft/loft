@@ -4,6 +4,7 @@
 
 use std::collections::BTreeMap;
 
+use super::super::record::from_one;
 use super::super::{merge_content, one_value};
 use super::TreeMergeError;
 use super::sides::Trees;
@@ -55,9 +56,15 @@ fn merged(
     role: &Role,
     [base, ours, theirs]: [Option<&Content>; 3],
 ) -> Result<Merged, super::super::MergeError> {
-    let whole = |kept: Option<&Content>| kept.map(|content| (content.clone(), Vec::new()));
+    let whole = |content: &Content| {
+        let copy = match content {
+            Content::Record(record) => Content::Record(from_one(record)),
+            _ => content.clone(),
+        };
+        (copy, Vec::new())
+    };
     if role.is_bytes() {
-        return Ok(whole(one_value(&base, ours, theirs)?));
+        return Ok(one_value(&base, ours, theirs)?.map(whole));
     }
     match (ours, theirs) {
         (Some(ours), Some(theirs)) => merge_content(base, ours, theirs).map(Some),
@@ -69,6 +76,6 @@ fn merged(
             let holds = content.records().next().is_some();
             Ok(holds.then_some((content, disputed)))
         }
-        (ours, theirs) => Ok(whole(one_value(&base, ours, theirs)?)),
+        (ours, theirs) => Ok(one_value(&base, ours, theirs)?.map(whole)),
     }
 }

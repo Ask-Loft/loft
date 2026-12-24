@@ -44,10 +44,18 @@ fn carried(base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> Vec<ConflictRec> {
     distinct(ours.conflicts.iter().chain(&theirs.conflicts).filter(kept))
 }
 
-/// Keep the first copy, including when a record comes from just one side.
-pub(super) fn distinct<'a>(
-    conflicts: impl IntoIterator<Item = &'a ConflictRec>,
-) -> Vec<ConflictRec> {
+/// A record taken from one input still carries each dispute only once.
+pub(super) fn from_one(record: &Rec) -> Rec {
+    Rec {
+        kind: record.kind,
+        position: record.position,
+        fields: record.fields.clone(),
+        conflicts: distinct(&record.conflicts),
+    }
+}
+
+/// Keep the first copy in input order.
+fn distinct<'a>(conflicts: impl IntoIterator<Item = &'a ConflictRec>) -> Vec<ConflictRec> {
     let mut carried = Vec::new();
     for conflict in conflicts {
         if !holds(&carried, conflict) {
