@@ -36,6 +36,8 @@ requirements:
         name: "Where the spec diff the person approved changes nothing, the brief at Build and at QA says so and gives the answer the person approved, which names what of the specification the work builds on, or the words of an `approval` with no answer."
       - key: 01a24043-6b89-71c6-bc34-9e4e91cc9323
         name: "At Ship, the brief gives QA's proof, each criterion of it and whether it passes, and, for each check declared at QA, its last run in the last cycle of QA with its exit code."
+      - key: 01a2a856-705c-7774-92a8-8bcf79b13955
+        name: "The Ship brief counts the tests marked on demand for each criterion that has any."
       - key: 01a27844-0bbb-7733-8ca3-a17646dc6c09
         name: "At Ship, the brief lists each task of the Ship stage that is neither done nor dropped as a delivery step, with its title and its state."
       - key: 01a27844-0bbc-74b9-a480-18b82a68feb8

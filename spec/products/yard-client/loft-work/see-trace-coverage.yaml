@@ -17,6 +17,8 @@ requirements:
         name: "The number of criteria in each state is given beside the bar only where the criteria are in more than one state."
       - key: 01a1646f-546d-7042-befd-eae04a2537c0
         name: "The view names the base revision it compares with."
+      - key: 01a2a856-705c-7774-92a8-8bd02eaf0de7
+        name: "The page identifies each test marked on demand beside its name."
       - key: 01a1646f-546d-7042-befd-eae166cc8004
         name: "Each criterion is listed under its Requirement within its Feature, in a table of its label, its name, its state and each of its tests by its file and the line it starts at."
       - key: 01a1646f-546d-7042-befd-eae2b314450a
@@ -98,3 +100,22 @@ requirements:
         name: "A view recorded with the findings of `loft reconcile` and without each criterion's rules lists those findings with their rule and message."
       - key: 01a1687f-d753-7252-8187-6eccf56b7cd5
         name: "A view recorded with both each criterion's rules and the findings of `loft reconcile` lists only the rules of the branch's criteria."
+  - key: 01a2a856-705c-7774-92a8-8bd1be6b2d95
+    statement:
+      form: event_driven
+      when: "an agent records a `trace` view"
+      system: "`loft yard write`"
+      shall: "mark a linked test on demand only when every location of that test directly declares an unconditional skip."
+    criteria:
+      - key: 01a2a856-705c-7774-92a8-8bd2596a8934
+        name: "A Rust function with the ignore attribute is marked on demand, with or without a reason."
+      - key: 01a2a856-705c-7774-92a8-8bd35053c73c
+        name: "A JavaScript or TypeScript registration with the skip or todo modifier is marked on demand."
+      - key: 01a2a856-705c-7774-92a8-8bd4eb326d69
+        name: "A Python test decorated with unittest skip or pytest mark skip is marked on demand."
+      - key: 01a2a856-705c-7774-92a8-8bd5fd1ccf83
+        name: "A Java test annotated with JUnit Ignore or Disabled is marked on demand."
+      - key: 01a2a856-705c-7774-92a8-8bd6917dcaee
+        name: "A conditional skip or a skip in a test body, including a Go skip call, leaves the test unmarked."
+      - key: 01a2a856-705c-7774-92a8-8bd71686cb5a
+        name: "A link to two or more locations of the same name stays unmarked when any location lacks the declaration."

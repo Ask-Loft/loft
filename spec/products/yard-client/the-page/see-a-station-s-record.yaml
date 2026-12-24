@@ -342,6 +342,12 @@ requirements:
         name: "An icon before each criterion gives whether it is proven, has a test and is not proven, or has no test, in words while the person points at it, and to a screen reader."
       - key: 01a2a369-20ae-71c9-8ef8-d7dc44d40a52
         name: "A criterion that is not proven gives the reason beneath its name: no test is linked to it, it is unverified for the reason its link gives, or what each rule but `TR-008` reported of its link says."
+      - key: 01a2a856-705c-7774-92a8-8bd8fa8f0ea7
+        name: "Where all linked tests are marked on demand, the reason says that QA has no individual test results."
+      - key: 01a2a856-705c-7774-92a8-8bd969b90d1d
+        name: "Where linked tests include both marked and unmarked tests, a note counts those marked on demand."
+      - key: 01a2a856-705c-7774-92a8-8bda915a029e
+        name: "The list of tests beneath a criterion identifies each test marked on demand."
       - key: 01a2a379-8b59-75cf-855c-ee4cb9950f57
         name: "A criterion of whose link `TR-008` is reported, proven or not, gives what that rule says as a note beneath its name, after an icon."
       - key: 01a2a379-8b59-75cf-855c-ee4d8877774b
