@@ -10,7 +10,7 @@ drivers:
   - key: 01a2a441-492b-7725-85af-84a79b6f105f
     kind: local
     label: "Every review counted"
-    statement: "A review at Build is recorded, and its tokens count toward its stage and its task."
+    statement: "A review at Build is recorded, and its tokens count toward its stage."
   - key: 01a2a441-492b-7725-85af-84a899da5baf
     kind: local
     label: "The mapping holds"
@@ -69,13 +69,18 @@ assessments:
 consequences:
   - key: 01a2a441-492b-7725-85af-84ad569c9ac9
     kind: benefit
-    statement: "What an Assembly's reviews took is in the counts of its stage and of its tasks."
+    statement: "What an Assembly's reviews took is in the counts of its stage, and in those of a review's task where the agent the task is assigned to makes the review."
   - key: 01a2a441-492b-7725-85af-84ae30a2f599
     kind: obligation
-    statement: "An older `loft` refuses to write the word `review` as a task's type, and cannot read a Yard Log that holds it."
+    statement: "The word comes with `yardlog/4`, so that a `loft` of `yardlog/3` reads a Yard Log without its reviews and names the `loft` it needs, and writes none that a newer `loft` has written to."
+  - key: 01a2a814-a86b-76e0-b878-7f8fb7deae7e
+    kind: risk
+    statement: "Yard Log lets QA start while a review of Build is open or active, so the agent sees to it that the review has ended."
 subjects:
   - role: affected
     node: 01a1646f-546e-76cb-8b4f-f27f9dd3aad8
+  - role: affected
+    node: 01a228d7-a360-70f7-9455-a05bcaefbf0e
   - role: outcome
     node: 01a23be9-04b6-7011-83c3-f828b64bb3be
 mentions:
