@@ -251,6 +251,8 @@ requirements:
         name: "A task whose latest version records a cycle of another station stands in Build's next cycle after it, or in Build's last where none followed."
       - key: 01a2a464-623a-73fd-a5d7-72f3b3eb67ca
         name: "Where no version of a task records its cycle, as in Yard Log written before `yardlog/4`, the task is placed by when its last execution began, or, where it has none, when it was written, as a version written then would be."
+      - key: 01a2a6eb-f758-7450-8d50-8c3a6e765374
+        name: "A task whose latest version records a cycle the Assembly does not hold, as a merge of two Yard Logs opened apart can leave, is placed by time as one that records no cycle is."
       - key: 01a2a464-623a-73fd-a5d7-72f49b1d771f
         name: "A task still open or active when the Assembly is sent back to Build stands in Build's new cycle, so that a plan sent again shows its tasks in the cycle that waits on it."
       - key: 01a2a2fa-701b-746b-b082-402c242e3e6c

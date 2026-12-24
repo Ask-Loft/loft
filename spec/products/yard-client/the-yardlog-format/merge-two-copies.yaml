@@ -150,6 +150,10 @@ requirements:
         name: "A command that only reads Yard Log settles it as one that writes would."
       - key: 01a16a58-511f-777c-8166-b8c175302dfb
         name: "Yard Log removed after the command read it and before it settles is found absent, and nothing is written."
+      - key: 01a2a6eb-f758-7450-8d50-8c3bc607be02
+        name: "Where the Assembly's cycle under way is at Build, each task of Build's stages that is neither done nor dropped and whose latest version records another cycle is written again, as it stands, its new version recording the cycle under way and the settling's Act."
+      - key: 01a2a6eb-f758-7450-8d50-8c3c87268a36
+        name: "A settling writes no task again where the Assembly's cycle under way is at another station."
   - key: 01a1647b-208d-7169-85c8-9a550c2161d5
     statement:
       form: event_driven

@@ -105,6 +105,12 @@ requirements:
         name: "A read gives each version of a task the cycle it records."
       - key: 01a2a6c0-95e3-7270-936c-f4f99577c029
         name: "Yard Log whose files hold a `cycle` on a version of a block other than a task is refused on read, naming the file and the line."
+      - key: 01a2a6eb-f756-72f1-9cad-c2e7afcefc08
+        name: "Yard Log of a format before `yardlog/4` whose files hold a `cycle` on a version of a task is refused on read, naming the file and the line."
+      - key: 01a2a6eb-f756-72f1-9cad-c2e8f8e42f95
+        name: "Yard Log whose files hold a `cycle` that names no cycle of its Assembly is refused on read, naming the file and the line, where no other Yard Log was merged into it."
+      - key: 01a2a6eb-f756-72f1-9cad-c2e95243fe97
+        name: "Yard Log that another, opened apart, was merged into is read though a version of a task records a cycle its Assembly does not hold, and the version keeps the key it records."
   - key: 01a2a684-50dc-777d-8f26-b4bf399bc487
     statement:
       form: event_driven
