@@ -58905,6 +58905,9 @@ links:
       - file: "crates/yardlog-store/tests/outbox/returned.rs"
         name: "an_entry_that_cannot_be_moved_into_the_outbox_stays_in_dead_with_its_reason"
         body: 5633ff56679e4b90f1059f6866d6d15b780c898ed904f01d06f077c02c93b0ec
+      - file: "crates/loft-cli/tests/yard/connected/backfill/taken_back.rs"
+        name: "a_refused_entry_that_cannot_be_moved_stops_a_backfill_before_it_puts_a_yard_log"
+        body: cb1503a3e7632f279121a4ec5a2841c9739710ab659ecf0f73eff9de287fbc95
   - node: 01a2a73e-8155-750c-9f25-d5b4ca8d0c91
     reviewed: 21fcbbe2af2ced6c812cfe84b74fc78ad6566b7db6642c8add0b19789e2bc362
     tests:
