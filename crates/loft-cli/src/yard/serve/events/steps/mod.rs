@@ -39,11 +39,17 @@ impl Did {
         let edits = event.posted["edits"]
             .as_array()
             .is_some_and(|classes| !classes.is_empty());
-        let checks = (event.loft().iter()).any(|run| LOFT_CHECKS.contains(&run.as_str()));
+        let checks = event.posted["shellWork"] == "check"
+            || (event.loft().iter()).any(|run| LOFT_CHECKS.contains(&run.as_str()));
         Self {
             shells: event
                 .call()
-                .filter(|_| event.posted.get("shellWork").is_some())
+                .filter(|_| {
+                    matches!(
+                        event.posted["shellWork"].as_str(),
+                        Some("compare" | "write" | "explicit")
+                    )
+                })
                 .map(|id| (id.to_owned(), event.at))
                 .into_iter()
                 .collect(),

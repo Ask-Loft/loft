@@ -213,3 +213,16 @@ fn shell_calls_in_old_logs_keep_their_original_steps() {
     assert_eq!(steps[1]["kind"], "check");
     assert_eq!(steps[1]["tokens"]["input"], 2);
 }
+
+#[test]
+fn an_adapter_cannot_post_the_page_servers_edit_verdict() {
+    let yard = started();
+    yard.write("s1", &task(&[]), &[]);
+    let first = served(&yard);
+    let mut batch = shell_calls(&yard, Some("busy"));
+    batch.push(event(&yard, "shell.edit", 4, &json!({"call":"shell-4"})));
+    let result = post(&first, &batch);
+    assert_eq!(result["rejected"].as_array().unwrap().len(), 1);
+    let log = log_of(&yard, &first, &branch(&yard));
+    assert_eq!(log["taskSteps"][0]["steps"][1]["kind"], "check");
+}

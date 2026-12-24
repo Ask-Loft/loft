@@ -259,7 +259,7 @@ fn redirections(words: &[Word]) -> (Vec<&Word>, Vec<String>) {
 }
 
 /// The operator and attached target of a redirection word.
-pub(super) fn redirection(word: &str) -> Option<(&'static str, &str)> {
+fn redirection(word: &str) -> Option<(&'static str, &str)> {
     let rest = word
         .strip_prefix('&')
         .unwrap_or_else(|| word.trim_start_matches(|c: char| c.is_ascii_digit()));
@@ -344,7 +344,8 @@ fn git_paths(args: &[&Word]) -> Option<(Vec<String>, Option<String>)> {
 pub(super) struct Here {
     pub(super) dir: String,
     /// The directories to return to as each subshell ends: a `cd` within one ends with it.
-    saved: Vec<String>,
+    saved: Vec<(String, bool)>,
+    expands: bool,
 }
 
 impl Here {
@@ -352,26 +353,27 @@ impl Here {
         Self {
             dir: dir.to_owned(),
             saved: Vec::new(),
+            expands: false,
         }
     }
 
-    /// A target whose directory and file name need no shell expansion.
-    pub(super) fn literal(&self, path: &str) -> bool {
-        let expands = |text: &str| text.contains(['$', '`', '*', '?', '[']);
-        !expands(&self.dir) && !expands(path)
+    pub(super) fn expands(&self) -> bool {
+        self.expands
     }
 
     /// Takes in the simple command `program` `args`: whether it only moves the directory.
     pub(super) fn moves(&mut self, program: &str, args: &[&Word]) -> bool {
         match program {
-            "(" => self.saved.push(self.dir.clone()),
+            "(" => self.saved.push((self.dir.clone(), self.expands)),
             ")" => {
-                if let Some(dir) = self.saved.pop() {
+                if let Some((dir, expands)) = self.saved.pop() {
+                    self.expands = expands;
                     self.dir = dir;
                 }
             }
             "cd" => {
                 let to = args.first().map_or("~", |word| word.text.as_str());
+                self.expands |= args.first().is_some_and(|word| word.expands());
                 self.dir = resolve(to, &self.dir).unwrap_or_else(|| OUTSIDE.to_owned());
             }
             _ => return false,

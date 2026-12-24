@@ -293,21 +293,29 @@ impl Git {
             .stderr(Stdio::null())
             .stdout(Stdio::piped())
             .spawn()?;
-        let mut stdout = child.stdout.take().expect("piped stdout");
-        let reader = thread::Builder::new().spawn(move || {
-            use std::io::Read as _;
-            let mut out = Vec::new();
-            stdout.read_to_end(&mut out)?;
-            Ok(out)
-        });
-        let result = reader.and_then(|reader| collect(&mut child, reader, &clock, budget));
-
-        if result.is_err() {
-            let _ = child.kill();
-            let _ = child.wait();
-        }
-        result
+        bounded_output(&mut child, &clock, budget)
     }
+}
+
+fn bounded_output(
+    child: &mut std::process::Child,
+    clock: &impl crate::clock::Clock,
+    budget: std::time::Duration,
+) -> io::Result<Vec<u8>> {
+    let mut stdout = child.stdout.take().expect("piped stdout");
+    let reader = thread::Builder::new().spawn(move || {
+        use std::io::Read as _;
+        let mut out = Vec::new();
+        stdout.read_to_end(&mut out)?;
+        Ok(out)
+    });
+    let result = reader.and_then(|reader| collect(child, reader, clock, budget));
+
+    if result.is_err() {
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+    result
 }
 
 fn collect(
@@ -334,4 +342,32 @@ fn collect(
         }
         clock.wait(left.min(Duration::from_millis(5)));
     }
+}
+
+#[cfg(test)]
+#[test]
+fn an_overdue_git_waiting_for_input_is_stopped_and_reaped_before_returning() {
+    use crate::clock::SystemClock;
+    use software_plant::GitScenario;
+    use std::time::Duration;
+
+    let dir = std::env::temp_dir().join(format!("loft-git-budget-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let plant = GitScenario::clean_on("main").install(&dir);
+    let mut child = plant
+        .git()
+        .args(["cat-file", "--batch"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    // The simulator cannot finish its batch until it sees EOF. Keep the writer open.
+    let input = child.stdin.take().unwrap();
+    let result = bounded_output(&mut child, &SystemClock::default(), Duration::ZERO);
+    let status = child.try_wait().unwrap();
+    drop(input);
+    let _ = child.wait();
+    std::fs::remove_dir_all(dir).unwrap();
+    assert_eq!(result.unwrap_err().kind(), io::ErrorKind::TimedOut);
+    assert!(status.is_some_and(|exit| !exit.success()), "{status:?}");
 }

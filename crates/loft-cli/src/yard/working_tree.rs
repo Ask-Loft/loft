@@ -94,6 +94,11 @@ pub fn is_top(dir: &Path) -> bool {
     dir.join(".git").symlink_metadata().is_ok()
 }
 
+/// The nearest worktree marked by git above a real directory, without running git.
+pub fn containing(dir: &Path) -> Option<&Path> {
+    dir.ancestors().find(|ancestor| is_top(ancestor))
+}
+
 /// The open Yard Logs of the worktrees `agent`'s session wrote in, each where it still exists
 /// and is on a branch.
 pub fn written(home: &Home, agent: &Agent) -> Result<Vec<Written>, Failure> {

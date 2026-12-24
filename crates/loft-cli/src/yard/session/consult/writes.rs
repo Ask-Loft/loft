@@ -1,6 +1,6 @@
 //! A shell call's class for task steps. Explicit targets are used only if comparison is unavailable.
 use super::commits::subcommand;
-use super::readers::{Here, is_reader, redirection, simple};
+use super::readers::{Here, is_reader, simple};
 use super::words::Word;
 
 /// The build and test programs whose run is a check, by the name of their file.
@@ -56,36 +56,24 @@ pub fn checker(program: &str) -> Option<&str> {
     CHECKERS.contains(&name).then_some(name)
 }
 
-/// A literal output attached to its operator or in the next word. An escaped operator
-/// still has its backslash, and a quoted one is part of an argument.
-fn outputs(words: &[Word], inside: &impl Fn(&str) -> bool) -> bool {
-    words.iter().enumerate().any(|(i, word)| {
-        if word.quoted {
-            return false;
-        }
-        let Some((">" | ">>", tail)) = redirection(&word.text) else {
-            return false;
-        };
-        if tail.is_empty() {
-            words.get(i + 1).is_some_and(|next| inside(&next.text))
-        } else {
-            inside(tail)
-        }
-    })
-}
-
-/// The common forms of in-place sed, including BSD's separate empty suffix.
-fn in_place(args: &[&Word], inside: &impl Fn(&str) -> bool) -> bool {
+/// The operands of a common in-place sed invocation, including BSD's empty suffix.
+/// Unfamiliar options can still call for a comparison.
+fn sed_files<'a>(mut args: &'a [&Word]) -> &'a [&'a Word] {
     let mut editing = false;
     let mut script = false;
-    let mut args = args.iter().map(|arg| arg.text.as_str()).peekable();
-    while let Some(arg) = args.next() {
-        match arg {
-            "-i" => {
+    while let Some((word, rest)) = args.split_first() {
+        let name = word.text.as_str();
+        match name {
+            "-i" if rest.first().is_some_and(|w| w.text.is_empty()) => {
                 editing = true;
-                args.next_if_eq(&"");
+                args = &rest[1..];
+                continue;
             }
-            "-e" | "-f" | "--expression" | "--file" => script = args.next().is_some(),
+            "-e" | "-f" | "--expression" | "--file" if !rest.is_empty() => {
+                script = true;
+                args = &rest[1..];
+                continue;
+            }
             "-E" | "-n" | "-r" => {}
             option
                 if option.starts_with("-i")
@@ -94,12 +82,86 @@ fn in_place(args: &[&Word], inside: &impl Fn(&str) -> bool) -> bool {
             {
                 editing = true;
             }
-            option if option.starts_with('-') => return false,
+            option if option.starts_with('-') => return &[],
             _ if !script => script = true,
-            path => return editing && (inside(path) || args.any(inside)),
+            _ if editing => return args,
+            _ => return &[],
         }
+        args = rest;
     }
-    false
+    &[]
+}
+
+/// A program that usually reads can instead write output or run another command.
+fn may_write(program: &str, args: &[&Word]) -> bool {
+    args.iter().any(|arg| {
+        let option = arg.text.as_str();
+        match program {
+            "find" => matches!(
+                option,
+                "-exec"
+                    | "-execdir"
+                    | "-ok"
+                    | "-okdir"
+                    | "-delete"
+                    | "-fprint"
+                    | "-fprint0"
+                    | "-fprintf"
+                    | "-fls"
+            ),
+            "sort" => option.starts_with("-o") || option.starts_with("--output"),
+            "sed" | "yq" | "awk" => {
+                option == "--in-place"
+                    || option.starts_with("--in-place=")
+                    || option
+                        .strip_prefix('-')
+                        .is_some_and(|flags| !flags.starts_with('-') && flags.contains('i'))
+            }
+            _ => false,
+        }
+    })
+}
+
+/// Skip the common wrappers whose following program does the work.
+fn unwrapped<'a>(mut name: &'a str, mut args: &'a [&'a Word]) -> (&'a str, &'a [&'a Word]) {
+    while matches!(name, "timeout" | "time" | "env" | "nice" | "command") {
+        let skip = args
+            .iter()
+            .take_while(|word| {
+                word.text.starts_with('-') || (name == "env" && word.text.contains('='))
+            })
+            .count();
+        let skip = skip
+            + usize::from(
+                name == "timeout"
+                    || (name == "nice" && args.first().is_some_and(|w| w.text == "-n")),
+            );
+        let Some((program, rest)) = args.get(skip..).and_then(|words| words.split_first()) else {
+            break;
+        };
+        name = program.text.rsplit('/').next().unwrap_or_default();
+        args = rest;
+    }
+    (name, args)
+}
+
+/// Git operations that move HEAD or can rewrite files as a side effect.
+fn rewrites_tree(sub: &str) -> bool {
+    matches!(
+        sub,
+        "commit"
+            | "checkout"
+            | "switch"
+            | "merge"
+            | "rebase"
+            | "reset"
+            | "restore"
+            | "stash"
+            | "pull"
+            | "cherry-pick"
+            | "revert"
+            | "am"
+    )
 }
 
 /// Only a class leaves the translator. A check or git operation can interfere with another
@@ -113,48 +175,60 @@ pub fn shell_work(
     let mut compare = false;
     let mut excluded = false;
     let mut explicit = false;
-    let mut busy = false;
+    let mut passive = None;
     for words in commands {
-        let inside = |path: &str| {
-            !path.is_empty()
-                && !path.starts_with(['&', '~', '-'])
-                && !path.contains(['>', '<'])
-                && here.literal(path)
-                && path != "/dev/null"
-                && !path.eq_ignore_ascii_case("nul")
-                && in_tree(path, &here.dir)
+        let mut target = |word: &Word, path: &str| {
+            if path.is_empty()
+                || path.starts_with(['&', '-', '~'])
+                || path.contains(['>', '<'])
+                || path == "/dev/null"
+                || path.eq_ignore_ascii_case("nul")
+            {
+                return;
+            }
+            if word.expands() || here.expands() {
+                compare = true;
+            } else if in_tree(path, &here.dir) {
+                explicit = true;
+            }
         };
-        explicit |= outputs(words, &inside);
+        for (i, word) in words.iter().enumerate() {
+            let Some((_, tail)) = word.output() else {
+                continue;
+            };
+            if !tail.is_empty() {
+                target(word, tail);
+            } else if let Some(next) = words.get(i + 1) {
+                target(next, &next.text);
+            }
+        }
         let Some(call) = simple(words) else { continue };
-        let name = call.program;
-        let args = &call.args;
+        let (name, args) = unwrapped(call.program, &call.args);
+        let files = match name {
+            "tee" => args,
+            "sed" => sed_files(args),
+            _ => &[],
+        };
+        for word in files {
+            target(word, &word.text);
+        }
         match name {
-            "tee" => explicit |= args.iter().any(|arg| inside(&arg.text)),
-            "sed" => explicit |= in_place(args, &inside),
+            "tee" => {}
+            "sed" if !files.is_empty() => {}
+            _ if may_write(name, args) => compare = true,
             "git" => {
                 if let Some((sub, _, _)) = subcommand(args, &here.dir) {
                     compare |= sub == "apply";
-                    excluded |= matches!(
-                        sub,
-                        "commit"
-                            | "checkout"
-                            | "switch"
-                            | "merge"
-                            | "rebase"
-                            | "reset"
-                            | "restore"
-                            | "stash"
-                            | "pull"
-                            | "cherry-pick"
-                            | "revert"
-                            | "am"
-                    );
+                    excluded |= rewrites_tree(sub);
                 }
             }
             _ if here.moves(name, args) || is_reader(name) => {}
-            "echo" | "printf" | "pwd" | "test" | "[" | "true" | "false" | ":" => {}
-            "loft" => busy = true,
-            _ if checker(name).is_some() => busy = true,
+            "set" | "export" | "sleep" | "echo" | "printf" | "pwd" | "test" | "[" | "true"
+            | "false" | ":" => {}
+            "loft" => {
+                passive.get_or_insert("busy");
+            }
+            _ if checker(name).is_some() => passive = Some("check"),
             _ => compare = true,
         }
     }
@@ -163,7 +237,7 @@ pub fn shell_work(
         (true, false, _) => Some("busy"),
         (_, true, _) => Some("write"),
         (_, _, true) => Some("compare"),
-        _ => busy.then_some("busy"),
+        _ => passive,
     }
 }
 
@@ -189,8 +263,9 @@ mod tests {
         ] {
             assert_eq!(work(line), None, "{line}");
         }
-        for line in ["cargo fmt", "cargo test", "loft check", "npm run build"] {
-            assert_eq!(work(line), Some("busy"), "{line}");
+        assert_eq!(work("loft check"), Some("busy"));
+        for line in ["cargo fmt", "cargo test", "npm run build"] {
+            assert_eq!(work(line), Some("check"), "{line}");
         }
         for line in [
             "git apply patch",
@@ -245,10 +320,8 @@ mod tests {
             r"cat \> file",
             "cat <<EOF\nsed -i x file > file\nEOF",
             "cat > ../out",
-            "cat > $FILE",
             "tee /tmp/out",
             "cd .. && cat > file",
-            "cd $HOME && cat > file",
             "cd && echo > file",
             "cat > /dev/null 2>&1",
             "cat > NuL",
@@ -259,6 +332,61 @@ mod tests {
             "cat > .yard/file",
         ] {
             assert_eq!(work(line), None, "{line}");
+        }
+    }
+
+    #[test]
+    fn a_redirection_can_touch_its_operand_or_the_word_before_it() {
+        for line in [
+            "printf x>out",
+            r#"printf x >"a file""#,
+            "cat>>file",
+            "cat >>'a file'",
+        ] {
+            assert_eq!(work(line), Some("write"), "{line}");
+        }
+        for line in ["printf 'x>out'", r"printf x\>out", "cat '>>a file'"] {
+            assert_eq!(work(line), None, "{line}");
+        }
+    }
+
+    #[test]
+    fn a_reader_running_another_program_or_writing_an_output_needs_comparison() {
+        for line in [
+            "find src -type f -exec python3 rewrite.py {} +",
+            "sort -o result input",
+            "find . -delete",
+            "sed -Ei s/a/b/ file",
+            "yq -i . file",
+            "awk -i inplace 1 file",
+        ] {
+            assert_eq!(work(line), Some("compare"), "{line}");
+        }
+    }
+
+    #[test]
+    fn expanding_writes_need_comparison_and_quoted_brackets_are_literal() {
+        for line in [
+            "sed -i s/a/b/ src/*.rs",
+            "tee $F",
+            "cat > \"$OUT\"",
+            "cd $HOME && cat > f",
+        ] {
+            assert_eq!(work(line), Some("compare"), "{line}");
+        }
+        assert_eq!(work("cat > 'app/[id]/page.tsx'"), Some("write"));
+    }
+
+    #[test]
+    fn setup_and_common_wrappers_do_not_make_a_checker_an_edit() {
+        for line in [
+            "set -e; cargo fmt",
+            "timeout 120 cargo fmt",
+            "env CI=1 npx prettier --write .",
+            "time cargo test",
+            "nice cargo test",
+        ] {
+            assert_eq!(work(line), Some("check"), "{line}");
         }
     }
 }

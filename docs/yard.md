@@ -38,7 +38,9 @@ or git cannot answer, Yard counts only a direct write it recognizes, such as `se
 Two consecutive git timeouts of two seconds pause comparisons for ten minutes in that tree.
 
 These figures are estimates. Yard needs both ends of a call and measures whole seconds.
-It can count a person's or an unseen process's simultaneous edit. It can miss a deletion,
+It can count a person's or an unseen process's simultaneous edit, including another
+agent's when its start arrives after the result is recorded. Yard stops watching an
+unfinished call after an hour or when 64 newer calls are open. It can miss a deletion,
 a write that preserves the timestamp, a background write after the call, a file overwritten
 before git answers, or a script that edits and commits in one call. The event log keeps the
 result so reopening a task doesn't measure it against today's files.

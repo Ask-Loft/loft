@@ -1,6 +1,6 @@
 //! Attribute working tree changes to shell calls between their recorded start and end.
 //! Only the page server's live loop asks git. Replay takes the resulting events alone.
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::thread::{self, JoinHandle};
@@ -13,6 +13,7 @@ use yardlog_store::home::Home;
 
 use super::{Arrival, Event, LogAt, Sessions, append};
 use crate::yard::session::event::agent_event;
+use crate::yard::working_tree::{containing, real};
 
 pub(super) type Shells = HashMap<PathBuf, Tree>;
 
@@ -41,8 +42,9 @@ impl Call {
 #[derive(Default)]
 pub(super) struct Tree {
     open: Vec<Call>,
-    /// Last second in which another call may have written.
-    through: Option<Time>,
+    /// Recent intervals, including checks, for batches that arrive out of order.
+    recent: VecDeque<(Time, Time)>,
+    retry: Vec<Call>,
     queued: Vec<Call>,
     running: Option<Run>,
     overrun: bool,
@@ -73,15 +75,11 @@ impl Tree {
                 return;
             };
             let mut call = self.open.swap_remove(index);
-            self.through = Some(self.through.map_or(event.at, |last| last.max(event.at)));
-            if task
-                && call.branch == branch
-                && call.start <= event.at
-                && (call.compare || call.explicit)
-            {
-                call.end = event.at;
-                self.queued.push(call);
+            if call.start > event.at {
+                return;
             }
+            call.end = event.at;
+            self.closed(call, branch, task);
             return;
         }
         let class = event.posted["shellWork"].as_str();
@@ -91,27 +89,53 @@ impl Tree {
         if event.kind != "tool.start" || (class.is_none() && !edits) {
             return;
         }
-        // Even a check can change files. Disallow ambiguous seconds in both directions,
-        // including calls delivered together or while a comparison is under way.
-        for other in &mut self.open {
-            other.compare = false;
+        // A crashed host may never end either its call or its turn. Limit how
+        // long such a start can rule out evidence, and bound abandoned state.
+        self.open.retain(|call| {
+            event
+                .at
+                .unix_seconds()
+                .saturating_sub(call.start.unix_seconds())
+                < 3600
+        });
+        if self.open.len() >= 64 {
+            self.open.remove(0);
         }
-        let running = self.running.iter_mut().flat_map(|run| &mut run.calls);
-        for other in self.queued.iter_mut().chain(running) {
-            if other.end >= event.at {
-                other.compare = false;
-            }
-        }
-        let alone = self.open.is_empty() && self.through.is_none_or(|last| last < event.at);
         self.open.push(Call {
             agent,
             id: id.to_owned(),
             branch: branch.to_owned(),
             start: event.at,
             end: event.at,
-            compare: task && alone && matches!(class, Some("compare" | "write")),
+            compare: task && matches!(class, Some("compare" | "write")),
             explicit: task && matches!(class, Some("write" | "explicit")),
         });
+    }
+
+    fn pending(&mut self) -> impl Iterator<Item = &mut Call> {
+        self.queued
+            .iter_mut()
+            .chain(self.running.iter_mut().flat_map(|run| &mut run.calls))
+    }
+
+    fn closed(&mut self, mut call: Call, branch: &str, task: bool) {
+        let overlaps = |(start, end)| call.start <= end && start <= call.end;
+        if self.recent.iter().copied().any(overlaps) {
+            call.compare = false;
+        }
+        for other in self.pending() {
+            if overlaps((other.start, other.end)) {
+                other.compare = false;
+                call.compare = false;
+            }
+        }
+        if self.recent.len() >= 64 {
+            self.recent.pop_front();
+        }
+        self.recent.push_back((call.start, call.end));
+        if task && call.branch == branch && (call.compare || call.explicit) {
+            self.queued.push(call);
+        }
     }
 
     fn answered(&mut self, now: Duration, timeout: bool) {
@@ -123,7 +147,24 @@ impl Tree {
         }
     }
 
+    fn ready(&mut self, tree: &Path, now: Duration) -> impl Iterator<Item = (Call, bool)> {
+        let retries = std::mem::take(&mut self.retry)
+            .into_iter()
+            .map(|call| (call, false));
+        retries.chain(self.poll(tree, now).into_iter().map(|call| (call, true)))
+    }
+
+    fn retry(&mut self, call: Call) {
+        self.retry.push(call);
+    }
+
     fn poll(&mut self, tree: &Path, now: Duration) -> Vec<Call> {
+        // Until another writer ends its interval may cover any second from its start.
+        if let Some(first) = self.open.iter().map(|call| call.start).min() {
+            for call in self.pending() {
+                call.compare &= call.end < first;
+            }
+        }
         let mut edits = Vec::new();
         if let Some(run) = self.running.take() {
             if !run.worker.is_finished() {
@@ -166,8 +207,13 @@ impl Tree {
 }
 
 impl Sessions {
-    fn record_edit(&self, home: &Home, tree: String, call: Call) -> Option<LogAt> {
-        let mut line = agent_event(&call.agent, &tree, "shell.edit", call.start);
+    fn record_edit(&self, home: &Home, tree: &Path, call: &Call) -> Option<LogAt> {
+        let mut line = agent_event(
+            &call.agent,
+            &tree.to_string_lossy(),
+            "shell.edit",
+            call.start,
+        );
         line["call"] = json!(call.id);
         line["tree"] = json!(tree);
         line["branch"] = json!(call.branch);
@@ -177,7 +223,7 @@ impl Sessions {
         if let Some(session) = kept.get_mut(&event.session_key()) {
             session.steps.take(&event, None);
         }
-        Some((tree, call.branch))
+        Some((tree.display().to_string(), call.branch.clone()))
     }
 
     fn shells(&self) -> std::sync::MutexGuard<'_, Shells> {
@@ -193,27 +239,42 @@ impl Sessions {
                 "tool.start" | "tool.end" | "turn.end" | "subagent.end"
             )
         {
+            let dir = Path::new(&event.dir);
+            let log = arrival.store.tree();
+            let tree = if dir == log {
+                log.to_owned()
+            } else {
+                let real = real(dir);
+                containing(&real).unwrap_or(&real).to_owned()
+            };
+            let task = tree == log && arrival.toward().task().is_some();
             self.shells()
-                .entry(arrival.store.tree().to_owned())
+                .entry(tree)
                 .or_default()
-                .hear(
-                    event,
-                    arrival.store.branch(),
-                    arrival.toward().task().is_some(),
-                );
+                .hear(event, arrival.store.branch(), task);
         }
     }
 
     pub(in crate::yard::serve) fn shell_edits(&self, home: &Home, now: Duration) -> Vec<LogAt> {
         let mut done = Vec::new();
         for (tree, state) in &mut *self.shells() {
-            for call in state.poll(tree, now) {
-                done.push((tree.display().to_string(), call));
+            done.extend(
+                state
+                    .ready(tree, now)
+                    .map(|(call, retry)| (tree.clone(), call, retry)),
+            );
+        }
+        // Never hold the observation lock while appending. Allow a transient
+        // failure one more tick, without querying a later state of the tree.
+        let mut changed = Vec::new();
+        for (tree, call, retry) in done {
+            if let Some(at) = self.record_edit(home, &tree, &call) {
+                changed.push(at);
+            } else if retry {
+                self.shells().entry(tree).or_default().retry(call);
             }
         }
-        done.into_iter()
-            .filter_map(|(tree, call)| self.record_edit(home, tree, call))
-            .collect()
+        changed
     }
 }
 
@@ -315,5 +376,74 @@ mod tests {
             1
         );
         assert!(tree.running.is_none());
+    }
+
+    #[test]
+    fn an_abandoned_call_does_not_block_another_sessions_work_the_next_day() {
+        let mut tree = Tree::default();
+        let mut orphan = tool("lost", 1, Some("compare"));
+        orphan.at = "2025-12-31T10:00:01Z".parse().unwrap();
+        tree.hear(&orphan, "main", true);
+        ended(&mut tree, "compare");
+        assert_eq!(tree.queued.len(), 1);
+        assert!(tree.queued[0].compare);
+    }
+
+    #[test]
+    fn separate_intervals_stay_separate_when_the_later_batch_arrives_first() {
+        let mut tree = Tree::default();
+        tree.hear(&tool("two", 20, Some("compare")), "main", true);
+        tree.hear(&tool("two", 21, None), "main", true);
+        ended(&mut tree, "compare");
+        assert_eq!(tree.queued.iter().filter(|call| call.compare).count(), 2);
+    }
+
+    #[test]
+    fn an_edit_is_retried_after_a_transient_log_failure_without_repeating_git() {
+        let root = std::env::temp_dir().join(format!("loft-edit-{}", uuid::Uuid::new_v4()));
+        let home = Home::at(&root);
+        let sessions = Sessions::default();
+        let mut tree = Tree::default();
+        ended(&mut tree, "explicit");
+        sessions.shells().insert(root.clone(), tree);
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("events"), "busy").unwrap();
+        assert_eq!(
+            sessions.shell_edits(&home, Duration::ZERO),
+            Vec::<LogAt>::new()
+        );
+        std::fs::remove_file(root.join("events")).unwrap();
+        let areas = sessions.shell_edits(&home, Duration::from_secs(1));
+        std::fs::remove_dir_all(&root).unwrap();
+        assert_eq!(areas.len(), 1);
+    }
+
+    #[test]
+    fn a_fallback_log_never_supplies_a_different_worktree_for_comparison() {
+        use yardlog::session::placed::Placed;
+        use yardlog_store::{Place, YardStore};
+        let tree = std::env::temp_dir().join("other");
+        let store = YardStore::new(Place {
+            tree: tree.clone(),
+            branch: Some("main".into()),
+            common_dir: tree.join(".git"),
+            git_yard: tree.join(".git/yard"),
+        })
+        .unwrap();
+        let arrival = Arrival {
+            store,
+            stage: None,
+            open: vec![],
+            placed: Placed::read(&json!({"cycle":"c","task":"t"})),
+        };
+        let sessions = Sessions::default();
+        sessions.observe(&tool("one", 1, Some("compare")), &arrival, false);
+        sessions.observe(&tool("one", 2, None), &arrival, false);
+        assert!(
+            sessions
+                .shells()
+                .values()
+                .all(|tree| tree.queued.is_empty())
+        );
     }
 }

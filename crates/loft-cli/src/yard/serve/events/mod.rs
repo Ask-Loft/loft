@@ -107,6 +107,14 @@ pub struct Sessions {
     shells: Mutex<shells::Shells>,
 }
 
+/// A posted event cannot supply the page server's own judgment.
+fn advertised(posted: &Value) -> Result<Event, String> {
+    if posted["kind"] == "shell.edit" {
+        return Err("only the page server records shell edits".to_owned());
+    }
+    Event::read(posted)
+}
+
 /// What a session kept before the page server heard of it, rebuilt from its event log.
 fn replay(home: &Home, session: &str) -> SessionKept {
     let mut kept = SessionKept::default();
@@ -165,7 +173,7 @@ impl Sessions {
         let mut stages = Vec::new();
         let mut read = Vec::new();
         for (index, posted) in posted.iter().enumerate() {
-            match Event::read(posted) {
+            match advertised(posted) {
                 Ok(event) => read.push((index, event)),
                 Err(message) => rejected.push(json!({ "index": index, "message": message })),
             }

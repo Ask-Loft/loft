@@ -426,7 +426,7 @@ impl YardGit {
 
 /// With renames off, the path follows one, eight or ten space-separated fields.
 /// A removed file has no timestamp, even if a directory now stands in its place.
-fn status_path(line: &[u8]) -> Option<&str> {
+fn status_path(line: &[u8]) -> Option<&std::ffi::OsStr> {
     let fields = match line.first()? {
         b'?' => 1,
         b'1' => 8,
@@ -434,5 +434,19 @@ fn status_path(line: &[u8]) -> Option<&str> {
         _ => return None,
     };
     let path = line.splitn(fields + 1, |&byte| byte == b' ').nth(fields)?;
-    std::str::from_utf8(path).ok()
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStrExt as _;
+        Some(std::ffi::OsStr::from_bytes(path))
+    }
+    #[cfg(not(unix))]
+    std::str::from_utf8(path).ok().map(std::ffi::OsStr::new)
+}
+
+#[cfg(all(test, unix))]
+#[test]
+fn status_paths_keep_even_non_utf8_names() {
+    use std::os::unix::ffi::OsStrExt as _;
+    let path = Path::new(status_path(b"? name-\xff").unwrap());
+    assert_eq!(path.as_os_str().as_bytes(), b"name-\xff");
 }

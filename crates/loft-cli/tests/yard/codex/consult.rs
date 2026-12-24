@@ -131,3 +131,21 @@ fn a_shell_write_names_only_its_class_and_leaves_consultation_alone() {
     assert!(start.get("edits").is_none());
     assert!(!state(&yard).to_string().contains("PRIVATE"));
 }
+
+#[test]
+fn a_redirect_from_a_subdirectory_can_name_a_sibling_in_the_same_worktree() {
+    let yard = Yard::opted_in();
+    let dir = yard.scratch.0.join("src");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::create_dir_all(yard.scratch.0.join(".git")).unwrap();
+    let mut pre = event(&yard, "PreToolUse");
+    pre["cwd"] = json!(dir);
+    pre["tool_name"] = json!("Bash");
+    pre["tool_use_id"] = json!("subdir");
+    pre["tool_input"] = json!({"command":"printf x > ../README.md"});
+    hook(&yard, &pre);
+    let queued = state(&yard);
+    let events = queued["events"].as_array().unwrap();
+    let start = events.iter().find(|e| e["call"] == "subdir").unwrap();
+    assert_eq!(start["shellWork"], "write");
+}

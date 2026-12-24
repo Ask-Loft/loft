@@ -483,3 +483,14 @@ fn a_malformed_group_never_asserts_a_single_call() {
         assert_eq!(task["total"], 40, "{group} {task}");
     }
 }
+
+#[test]
+fn a_wrapped_checker_starts_checks_without_exposing_its_arguments() {
+    let mut session = Session::new();
+    session
+        .at(0, "turn.start", &json!({}))
+        .asks(1, &["Bash"])
+        .runs((1, 2), "Bash", &json!({"shellWork":"check"}))
+        .at(1, "shell", &json!({"programs":["timeout"]}));
+    assert_eq!(session.kinds(), steps(&[("check", 1)]));
+}

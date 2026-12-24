@@ -16,7 +16,7 @@ use crate::yard::page::served;
 use crate::yard::session::consult::{
     Class, class_in, class_of, loft_names, ordered, read_paths, shell_work,
 };
-use crate::yard::working_tree::real;
+use crate::yard::working_tree::{containing, real};
 
 /// The trees a path may lie in, as [`look_up`] finds them, asked once for each directory by a
 /// process: a hook's process lasts one hook, or one batch of observations, so what it serves does
@@ -85,14 +85,18 @@ pub fn fields(work: &Work, dir: &str, reads: bool) -> Map<String, Value> {
     }));
     let mut fields = Map::new();
     if work.edit().is_none() && work.command_line().is_some() {
-        // Use the hook's directory as a conservative boundary without another git query.
-        let roots = [dir.to_owned()];
+        // Only a possible direct write needs the worktree boundary.
+        let roots = std::cell::LazyCell::new(|| {
+            let at = Path::new(dir);
+            [containing(at).unwrap_or(at).display().to_string()]
+        });
         let inside = |path: &str, from: &str| {
-            if class_of(path, from, &roots) == Class::Other {
+            let roots = &*roots;
+            if class_of(path, from, roots) == Class::Other {
                 return false;
             }
             let reached = real(&Path::new(from).join(path));
-            class_of(&reached.to_string_lossy(), dir, &roots) != Class::Other
+            class_of(&reached.to_string_lossy(), dir, roots) != Class::Other
         };
         if let Some(kind) = shell_work(work.commands(), work.runs_from(dir), inside) {
             fields.insert("shellWork".to_owned(), json!(kind));
