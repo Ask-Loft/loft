@@ -14,7 +14,7 @@ import { chip, nameOf, slotted, tag } from './index.js';
 export function traceOwners(report) {
   return [
     ...(report?.features ?? []).map((owner) => ({ ...owner, kind: 'feature' })),
-    ...(report?.interfaces ?? []).map((owner) => ({ ...owner, kind: 'interface' })),
+    ...(Array.isArray(report?.interfaces) ? report.interfaces : []).map((owner) => ({ ...owner, kind: 'interface' })),
   ];
 }
 

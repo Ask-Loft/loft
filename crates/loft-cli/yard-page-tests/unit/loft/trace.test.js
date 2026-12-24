@@ -249,4 +249,5 @@ test('trace shows zero Features or Interfaces when the report records both lists
   assert.equal(summary({ features: [], interfaces: [lookup] }), '1 criterion under 0 Features and 1 Interface');
   assert.equal(summary({ ...report(), interfaces: [] }), '5 criteria under 1 Feature and 0 Interfaces');
   assert.equal(summary(report()), '5 criteria under 1 Feature');
+  assert.equal(summary({ ...report(), interfaces: {} }), '5 criteria under 1 Feature');
 });

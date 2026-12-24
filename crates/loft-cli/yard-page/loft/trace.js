@@ -48,7 +48,7 @@ export function traceView(report, _body, context = {}) {
     criteria: (owner.criteria ?? []).map((criterion) => ({ ...criterion, state: linkState(criterion, rules, tests) })),
   }));
   const features = count(report.features?.length ?? 0, 'Feature');
-  const summary = report.interfaces ? `${features} and ${count(report.interfaces.length, 'Interface')}` : features;
+  const summary = Array.isArray(report.interfaces) ? `${features} and ${count(report.interfaces.length, 'Interface')}` : features;
   const criteria = owners.flatMap((owner) => owner.criteria);
   const linked = criteria.filter((criterion) => criterion.state !== 'unlinked').length;
   const accepted = criteria.filter((criterion) => criterion.state === 'accepted').length;

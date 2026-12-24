@@ -36239,7 +36239,7 @@ links:
         body: 7032aef26a2ab2a880d82d9a700e5a7065d9d7a0e7614e255bb8334754d37f70
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "a_proof_that_predates_interface_coverage_keeps_its_results_and_warns_through_ship"
-        body: b768519797531c65419611f3c61fdf88d1880d5f59a47a947c9c41b5a80e4e7b
+        body: 81ceac343b96e141d2099a8d50848aa9163804109774e13c949648891fc5af01
   - node: 01a2a3c5-1127-779b-bc45-72ca86d2c512
     reviewed: f96dd4e0ae9934ab2883248eadc2ce99082737cf9e96d728b0d9e1c76d8ef237
     tests:
@@ -49718,7 +49718,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
         name: "trace shows zero Features or Interfaces when the report records both lists"
-        body: 574108b453cf1de5c551bd0ffb282243dc9f3881f01312b99540f8e9ec4defe1
+        body: d8d97ba5b957d1894ef918b19f393d057d6169ca9689296abf16c090b115a05c
       - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
         name: "trace counts a changed Interface beside a Feature and opens it to its Requirements and tests"
         body: b44987bc059a41c5235cba03522640ab590b260a6a140f3630fe62cd0c3ae724

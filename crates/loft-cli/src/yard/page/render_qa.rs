@@ -96,7 +96,7 @@ fn proof(log: &YardLog, cycle: &Cycle, checked: bool) -> Value {
         let passes = criteria.iter().all(|criterion| criterion["passes"] == true);
         fields.insert("passes".to_owned(), json!(passes));
     }
-    if report.get("interfaces").is_none() {
+    if !report["interfaces"].is_array() {
         notes.push(
             "This view covers only Features. Record a new trace view to cover Interfaces."
                 .to_owned(),

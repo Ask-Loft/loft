@@ -444,8 +444,13 @@ fn a_proof_that_predates_interface_coverage_keeps_its_results_and_warns_through_
     check(&yard, "0");
     proved(&yard, "proof");
     let (file, text) = earlier_trace(&yard);
+    let missing = text.replace("\"absent\": [", "\"interfaces\":null,\"absent\": [");
+    assert_ne!(missing, text);
+    std::fs::write(&file, missing).unwrap();
+    let incomplete = &assembly(&yard)["qa"]["proof"];
     std::fs::write(file, text).unwrap();
     let proof = &assembly(&yard)["qa"]["proof"];
+    assert_eq!(incomplete, proof);
     assert_eq!(proof["passes"], true, "{proof}");
     let note = proof["note"].as_str().unwrap();
     assert!(note.contains("Interfaces"), "{note}");
