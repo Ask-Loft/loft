@@ -188,8 +188,10 @@ pub fn located(git: &YardGit, dir: &Path, named: Option<&str>) -> Result<Place, 
 }
 
 /// Refuses `place` where `named`, the branch `--branch` names, is another than the one its worktree
-/// is on. It is held to the very reading of git the command then acts by, so that no switch of the
-/// worktree slips between the two.
+/// is on. It is held to the very reading of git the command then acts by, so that the command
+/// reaches the Yard Log of the branch named or none. A switch of the worktree after that reading,
+/// as while a write waits for Yard Log's lock, is not seen: the write goes to the folder of the
+/// branch named all the same.
 fn hold_to(place: &Place, named: Option<&str>) -> Result<(), Failure> {
     let Some(named) = named.filter(|named| place.checked_out.as_deref() != Some(*named)) else {
         return Ok(());
