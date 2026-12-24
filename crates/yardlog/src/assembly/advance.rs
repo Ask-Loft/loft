@@ -15,12 +15,12 @@ use super::Facts;
 use super::gates::passing;
 use crate::actor::act::{Act, Actor};
 use crate::input::{Input, Request};
-use crate::log::{Block, Given, Response, StageFile, YardLog, order};
+use crate::log::{Block, Given, Response, StageFile, Version, YardLog, order};
 use crate::query::{self, spec_view};
 use crate::record::assembly::{Assembly, Cycle, CycleEnd, Deed, Ending, Pin, Return};
 use crate::record::body::{Body, Status, Verdict};
-use crate::record::keys::{BlockKey, CycleKey, ReturnKey};
-use crate::record::line::{Line, SPEC_APPROVED, StationId};
+use crate::record::keys::{BlockKey, CycleKey, ReturnKey, VersionKey};
+use crate::record::line::{BUILD, Line, SPEC_APPROVED, StationId};
 
 /// The place in the line of the current cycle's station.
 fn at(assembly: &Assembly) -> Option<usize> {
@@ -53,6 +53,61 @@ fn move_on(assembly: &mut Assembly, to: StationId, how: Ending, act: &Act, facts
         head: facts.head.clone(),
         end: None,
     });
+}
+
+/// Writes again, as it stands, each task of Build's stages that is neither done nor dropped,
+/// where the cycle under way has just started at Build: its new version records that cycle and the
+/// Act that started it, so that an active task goes on with the execution it had. It names the
+/// version it repeats and stands next after it, so that it is the task's latest though that version
+/// carries a later time, and gives way to a change another copy made to that version.
+pub(crate) fn write_again_into_build(log: &mut YardLog) {
+    if let Some((key, act)) = building(log).map(|cycle| (cycle.key, cycle.act.clone())) {
+        write_again(log, key, &act, |_| true);
+    }
+}
+
+/// Once a merge is settled with `act`: writes again, as [`write_again_into_build`] does but with
+/// that Act, each such task whose latest version records a cycle other than the one under way at
+/// Build. The other copy can bring one in, written after this copy's cycle started or in an
+/// Assembly the merge left out.
+pub(crate) fn write_merged_into_build(log: &mut YardLog, act: &Act) {
+    if let Some(key) = building(log).map(|cycle| cycle.key) {
+        let elsewhere = |version: &Version| version.cycle.is_some_and(|cycle| cycle != key);
+        write_again(log, key, act, elsewhere);
+    }
+}
+
+/// The cycle under way, where it is at Build.
+fn building(log: &YardLog) -> Option<&Cycle> {
+    let current = log.assembly()?.current()?;
+    (current.station.as_str() == BUILD && current.end.is_none()).then_some(current)
+}
+
+/// Writes again with `act`, recording the cycle `key`, each task of Build's stages left to do
+/// whose latest version is one `of` holds for.
+fn write_again(log: &mut YardLog, key: CycleKey, act: &Act, of: impl Fn(&Version) -> bool) {
+    let at_build = |file: &StageFile| {
+        matches!(&file.stage.current().body,
+                 Body::Stage(stage) if stage.station.as_ref().is_some_and(|station| station.as_str() == BUILD))
+    };
+    for file in log.stages.iter_mut().filter(|file| at_build(file)) {
+        for block in &mut file.blocks {
+            let current = block.current();
+            let left = matches!(&current.body, Body::Task(task) if task.state.is_unfinished());
+            if !left || !of(current) {
+                continue;
+            }
+            let again = Version {
+                key: VersionKey::mint(),
+                act: act.clone(),
+                arrived: None,
+                body: current.body.clone(),
+                cycle: Some(key),
+                repeats: Some(current.key),
+            };
+            block.versions.push(again);
+        }
+    }
 }
 
 /// Sends the Assembly back as `back` records: ends the current cycle as sent back and starts
@@ -212,8 +267,10 @@ pub(crate) fn name_every_issue(assembly: &mut Assembly, stages: &[StageFile]) {
 }
 
 /// After a batch: a stage of the next station made active, where no gate ends the current
-/// station, moves the Assembly there.
+/// station, moves the Assembly there, writing Build's tasks left to do again where it moved to
+/// Build.
 pub(crate) fn after_write(log: &mut YardLog, inputs: &[Input], act: &Act, facts: &Facts) {
+    let mut moved = false;
     for input in inputs {
         let Request::Stage(stage) = &input.request else {
             continue;
@@ -238,7 +295,11 @@ pub(crate) fn after_write(log: &mut YardLog, inputs: &[Input], act: &Act, facts:
         };
         if next == current + 1 && assembly.line.ending_gate(current).is_none() {
             move_on(assembly, station, Ending::Stage(key.stage()), act, facts);
+            moved = true;
         }
+    }
+    if moved {
+        write_again_into_build(log);
     }
 }
 
@@ -259,6 +320,7 @@ pub(crate) fn settle(log: &mut YardLog, act: &Act, facts: &Facts) {
         if let Some(assembly) = log.root.assembly.as_deref_mut() {
             send_back(assembly, back, &act, facts);
         }
+        write_again_into_build(log);
         return;
     }
     let Some((next, how, pin)) = passed(log, act) else {
@@ -268,6 +330,7 @@ pub(crate) fn settle(log: &mut YardLog, act: &Act, facts: &Facts) {
         assembly.pins.extend(pin);
         move_on(assembly, next, how, act, facts);
     }
+    write_again_into_build(log);
 }
 
 /// The station after the Assembly's, where the gate that ends its station passes, with that

@@ -948,11 +948,12 @@
               "type": "string"
             },
             "type": {
-              "description": "The task's type: `regular` work, or a `fix` the person asked for",
+              "description": "The task's type: `regular` work, a `fix` the person asked for, or a `review` of the change",
               "type": "string",
               "enum": [
                 "regular",
-                "fix"
+                "fix",
+                "review"
               ]
             },
             "assignee": {
@@ -1115,6 +1116,10 @@
         "arrived": {
           "type": "integer",
           "minimum": 0
+        },
+        "cycle": {
+          "type": "string",
+          "description": "For a version of a task of an Assembly, the key of the cycle under way when it was written."
         },
         "body": {
           "$ref": "#/$defs/body"
@@ -2145,7 +2150,7 @@
               }
             },
             "proof": {
-              "description": "The last `trace` view of QA's last cycle, each criterion the branch adds or changes with its tests and whether it passes; with no such view, or no such criterion, a note that says so",
+              "description": "The last `trace` view of QA's last cycle, each criterion the branch adds or changes with its tests and whether it passes; with a note if the view predates Interface coverage, no such view exists or no criterion changed",
               "type": "object",
               "additionalProperties": false,
               "required": [
@@ -2176,10 +2181,13 @@
                       "key",
                       "label",
                       "name",
-                      "feature",
                       "tests",
                       "rules",
                       "passes"
+                    ],
+                    "oneOf": [
+                      { "required": ["feature"] },
+                      { "required": ["interface"] }
                     ],
                     "properties": {
                       "key": {
@@ -2206,6 +2214,10 @@
                           "string",
                           "null"
                         ]
+                      },
+                      "interface": {
+                        "description": "The key of its Interface",
+                        "type": "string"
                       },
                       "tests": {
                         "description": "The tests linked to it, as the view recorded them",

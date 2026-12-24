@@ -242,7 +242,41 @@ requirements:
       shall: "show in Build's record the spec diff it works from, the plan, a row for each task of the plan, and its checks."
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85c928491fda
-        name: "The tasks show the number of them done out of the number in the plan."
+        name: "The tasks show the number of them done out of the number of them planned."
+      - key: 01a2a2fa-701b-746b-b082-4029ad9fdaf5
+        name: "Where Build has had more than one cycle, its record lists only the tasks that stand in the cycle shown, and counts only those."
+      - key: 01a2a2fa-701b-746b-b082-402a3b3e5093
+        name: "A task stands in the cycle of Build that its latest version records."
+      - key: 01a2a2fa-701b-746b-b082-402b1d70ff44
+        name: "A task whose latest version records a cycle of another station stands in Build's next cycle after it, or in Build's last where none followed."
+      - key: 01a2a464-623a-73fd-a5d7-72f3b3eb67ca
+        name: "Where no version of a task records its cycle, as in Yard Log written before `yardlog/4`, the task is placed by when its last execution began, or, where it has none, when it was written, as a version written then would be."
+      - key: 01a2a6eb-f758-7450-8d50-8c3a6e765374
+        name: "A task whose latest version records a cycle the Assembly does not hold, as a merge of two Yard Logs opened apart can leave, is placed by time as one that records no cycle is."
+      - key: 01a2a464-623a-73fd-a5d7-72f49b1d771f
+        name: "A task still open or active when the Assembly is sent back to Build stands in Build's new cycle, so that a plan sent again shows its tasks in the cycle that waits on it."
+      - key: 01a2a2fa-701b-746b-b082-402c242e3e6c
+        name: "The record of a cycle of Build in which no task stands says so."
+      - key: 01a2a342-2876-77a7-a1dd-c5c0016e7c31
+        name: "While the plan waits on the person, its card gives the number of Build's tasks that are neither done nor dropped, whichever cycle is shown."
+      - key: 01a2a3a2-32ce-761a-a49e-34ad853bdd2a
+        name: "Where Build has had more than one cycle, its record shows the plan the cycle shown started from, the version approved last before the cycle began, with who approved it and when."
+      - key: 01a2a3a2-32ce-761a-a49e-34aeee87aec8
+        name: "Where Build has had more than one cycle, the record of a cycle that has ended shows the plan it ended with, the version approved last by its end, with who approved it and when."
+      - key: 01a2a3a2-32ce-761a-a49e-34afe80a0b86
+        name: "Where Build has had more than one cycle, the record of the cycle under way shows the plan as it stands now, beneath the plan the cycle started from."
+      - key: 01a2a3a2-32ce-761a-a49e-34b067c09c39
+        name: "A cycle of Build that ended with the plan it started from shows that plan once."
+      - key: 01a2a3b8-2e1f-70d1-9d71-67b3e590aa99
+        name: "Where Build's last cycle has ended, its record also shows the plan as it stands now, where that is not the version the cycle ended with."
+      - key: 01a2a715-faea-71e9-96e4-b87883d837b6
+        name: "Where Build has had more than one cycle, the record of a cycle that has ended also shows the plan as it stood at its end, with the verdict the person had given on it by then, where the record shows that version in no other row."
+      - key: 01a2a715-faea-71e9-96e4-b879e49b6a1f
+        name: "A pick of the plan in the graph or the Gantt chart opens the record of Build's last cycle, which shows the plan as it stands now."
+      - key: 01a2a715-faea-71e9-96e4-b87ad11b0122
+        name: "A plan written again with its text and its `preapprovesSpecEdits` unchanged shows the verdict the person gave on the version before it, until the agent sends it again."
+      - key: 01a2a3a2-32ce-761a-a49e-34b12cafb578
+        name: "Where Build has had more than one cycle, its record lists only the runs of its checks that started in the cycle shown, and a run started while Build was not under way stands in Build's next cycle, or in its last where none followed."
       - key: 01a23bef-c2ad-71e0-9353-cd506aafa773
         name: "Each task shows its state, the agent that worked on it, the spec nodes it serves, the commit that completed it and the tokens it took."
       - key: 01a279d0-ccee-7337-8d92-2133c5a234f0
@@ -324,20 +358,20 @@ requirements:
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "show QA's proof in a fold for each Feature, with what is not proven before what is."
+      shall: "show QA's proof in a fold for each Feature or Interface, with what is not proven before what is."
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85ccc9eff0e0
         name: "The proof shows the number of the spec diff's criteria that have a passing test, out of the number it adds and changes."
       - key: 01a2a369-20ae-71c9-8ef8-d7d68f4ee52a
         name: "A bar beneath the proof's head shows the number of its criteria that are proven, the number that have a test and are not proven, and the number that have no test, each given in words beside its color."
       - key: 01a2a369-20ae-71c9-8ef8-d7d741d00b86
-        name: "The fold of a Feature is headed by the Feature's label and name, the number of its criteria that are proven out of those the proof holds, and a bar of them."
+        name: "The fold of a Feature or Interface is headed by its label and name, the number of its criteria that are proven out of those the proof holds, and a bar of them."
       - key: 01a2a369-20ae-71c9-8ef8-d7d85b6954d0
-        name: "The fold of a Feature is closed until the person opens it, unless the proof holds one Feature alone."
+        name: "The fold of a Feature or Interface starts open only when it is the only fold of the proof."
       - key: 01a2a369-20ae-71c9-8ef8-d7d92f6fbf8f
-        name: "The Features with a criterion that is not proven stand before the others."
+        name: "The Features and Interfaces with a criterion that is not proven stand before the others."
       - key: 01a2a369-20ae-71c9-8ef8-d7daadd2173e
-        name: "The criteria of a Feature that are not proven stand first in its fold, and those proven beneath them, folded to their number where any is not."
+        name: "The criteria of a Feature or Interface that are not proven stand first in its fold, and those proven beneath them, folded to their number where any is not."
       - key: 01a2a369-20ae-71c9-8ef8-d7db3c920fa9
         name: "An icon before each criterion gives whether it is proven, has a test and is not proven, or has no test, in words while the person points at it, and to a screen reader."
       - key: 01a2a369-20ae-71c9-8ef8-d7dc44d40a52
@@ -351,15 +385,15 @@ requirements:
       - key: 01a2a379-8b59-75cf-855c-ee4cb9950f57
         name: "A criterion of whose link `TR-008` is reported, proven or not, gives what that rule says as a note beneath its name, after an icon."
       - key: 01a2a379-8b59-75cf-855c-ee4d8877774b
-        name: "The number of the criteria proven with a note stands beneath the proof's bar, and beside the number of those proven that a Feature folds."
+        name: "The number of the criteria proven with a note stands beneath the proof's bar, and beside the number of those proven that a Feature or Interface folds."
       - key: 01a2a379-8b59-75cf-855c-ee4e8df438ee
-        name: "The criteria of a Feature that are proven with a note stand before the others it proves."
+        name: "The criteria of a Feature or Interface that are proven with a note stand before the others it proves."
       - key: 01a2a369-20ae-71c9-8ef8-d7ddbf2fb09b
         name: "Where a check declared at QA has not passed in its last cycle, the proof says once, beneath its bar, that no criterion is proven until it does."
       - key: 01a2377e-d8d0-7713-8cfb-a40f83a1324d
         name: "The proof lists each criterion of the spec diff, and the tests linked to it open beneath its name, under the files that hold them."
       - key: 01a2a369-20ae-71c9-8ef8-d7de2552c7d6
-        name: "The names of the proof's Features and criteria are drawn as Markdown rendered by `loft`."
+        name: "The names of the proof's Features, Interfaces and criteria are drawn as Markdown rendered by `loft`."
   - key: 01a2377e-15f0-72f6-894d-85cfd5053ba5
     statement:
       form: ubiquitous

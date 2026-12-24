@@ -229,3 +229,34 @@ test('trace names an on-demand test without changing the state of its link', () 
   assert.ok(names.includes('an_edit_is_refused (on demand)'));
   assert.ok(names.includes('the_link_says_so'));
 });
+
+test('trace counts a changed Interface beside a Feature and opens it to its Requirements and tests', () => {
+  const data = report();
+  data.interfaces = [{
+    key: 'lookup', name: 'Shelf lookup', label: 'IF-1',
+    requirements: [{ key: 'lookup-r', name: 'The store shall return the book.' }],
+    criteria: [{ key: 'answer', requirement: 'lookup-r', name: 'The title matches.', rules: [], tests: [{ file: 'lookup.rs', name: 'matches' }] }],
+  }];
+  const draw = () => drawn(traceView(data, {}, { key: 'trace-lookup' }));
+  const view = draw();
+  assert.equal(view.querySelector('.trace-list > summary').textContent, '6 criteria under 1 Feature and 1 Interface');
+  const lookup = features(view)[1];
+  assert.equal(lookup.open, false);
+  assert.match(lookup.querySelector('summary').textContent, /IF-1 Shelf lookup.*1 of 1 linked/);
+  lookup.open = true;
+  lookup.dispatchEvent(new Event('toggle'));
+  const [feature, again] = features(draw());
+  assert.equal(feature.open, false);
+  assert.equal(again.open, true);
+  assert.match(again.querySelector('.requirement').textContent, /return the book.*1 accepted/);
+  assert.match(again.querySelector('.accepted').textContent, /The title matches.*lookup.rs/);
+});
+
+test('trace shows zero Features or Interfaces when the report records both lists', () => {
+  const summary = (data) => drawn(traceView(data)).querySelector('.trace-list > summary').textContent;
+  const lookup = { key: 'lookup', name: 'Shelf lookup', criteria: [{ key: 'answer', name: 'The title matches.' }] };
+  assert.equal(summary({ features: [], interfaces: [lookup] }), '1 criterion under 0 Features and 1 Interface');
+  assert.equal(summary({ ...report(), interfaces: [] }), '5 criteria under 1 Feature and 0 Interfaces');
+  assert.equal(summary(report()), '5 criteria under 1 Feature');
+  assert.equal(summary({ ...report(), interfaces: {} }), '5 criteria under 1 Feature');
+});

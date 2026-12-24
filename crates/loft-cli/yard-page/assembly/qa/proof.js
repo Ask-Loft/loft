@@ -1,7 +1,7 @@
-// QA's proof counts proven criteria and lists Features with unproven criteria first. Each
-// criterion opens to show its tests and tasks. A missing literal or a mix of marked and
-// unmarked tests adds a note. When every test is marked on demand, the proof explains why
-// the criterion remains unproven.
+// QA's proof lists Features and Interfaces with unproven criteria first. Each criterion
+// opens to show its tests and tasks. A missing literal or a mix of marked and unmarked
+// tests adds a note. When every test is marked on demand, the proof explains why the
+// criterion remains unproven.
 
 import { h } from '../../dom.js';
 import { count } from '../../format.js';
@@ -9,13 +9,14 @@ import * as kept from '../../drawing/kept.js';
 import { marked } from '../../drawing/icons.js';
 import { stripHead } from '../../drawing/strip.js';
 import { nameOf, slotted } from '../../loft/index.js';
+import { traceOwners } from '../../loft/trace-list.js';
 import { blocksByKey } from '../../activity/yard-log.js';
 import { segmentBar, segmentKey, tally } from '../build/bar.js';
 import { opened, opener } from '../build/opening.js';
 
 /**
  * @typedef {'proven' | 'tested' | 'none'} Standing
- * @typedef {{ key: string, node: any, proven: any[], left: any[] }} Feature its criteria each with its standing, those proven with a note first
+ * @typedef {{ key: string, node: any, proven: any[], left: any[] }} Group its criteria each with its standing, those proven with a note first
  */
 
 /** How far a criterion is, the furthest first: its icon, its words, and those that follow a number of them. @type {Record<Standing, [import('../../drawing/icons.js').IconName, string, string]>} */
@@ -55,28 +56,28 @@ function standingOf(criterion) {
 }
 
 /**
- * The proof's criteria under their Features, a Feature with one not proven before the others. The
- * view recorded gives each its name as Markdown rendered, and the Feature's name.
+ * The proof's criteria under their Features and Interfaces, those with one not proven first. The
+ * view recorded gives each its name as Markdown rendered, and its owner's name.
  * @param {any} log
  * @param {any} held
- * @returns {Feature[]}
+ * @returns {Group[]}
  */
-function featuresOf(log, held) {
+function groupsOf(log, held) {
   const report = blocksByKey(log).get(held.view)?.version.body.report;
   /** @type {Map<string, any>} */
-  const named = new Map((report?.features ?? []).flatMap((/** @type {any} */ feature) => [feature, ...(feature.criteria ?? [])].map((node) => [node.key, node])));
+  const named = new Map(traceOwners(report).flatMap((/** @type {any} */ group) => [group, ...(group.criteria ?? [])].map((node) => [node.key, node])));
   /** @type {Map<string, { key: string, node: any, criteria: any[] }>} */
-  const features = new Map();
+  const groups = new Map();
   for (const criterion of held.criteria ?? []) {
-    const key = criterion.feature ?? '';
-    const feature = features.get(key) ?? { key, node: { name: 'Other criteria', ...named.get(key) }, criteria: [] };
-    features.set(key, feature);
+    const key = criterion.feature ?? criterion.interface ?? '';
+    const group = groups.get(key) ?? { key, node: { name: 'Other criteria', ...named.get(key) }, criteria: [] };
+    groups.set(key, group);
     const onDemand = (criterion.tests ?? []).filter((test) => test.onDemand).length;
-    feature.criteria.push({ ...criterion, onDemand, kind: 'criterion', nameHtml: named.get(criterion.key)?.nameHtml, standing: standingOf(criterion) });
+    group.criteria.push({ ...criterion, onDemand, kind: 'criterion', nameHtml: named.get(criterion.key)?.nameHtml, standing: standingOf(criterion) });
   }
-  return [...features.values()]
-    .map(({ criteria, ...feature }) => ({
-      ...feature,
+  return [...groups.values()]
+    .map(({ criteria, ...group }) => ({
+      ...group,
       proven: criteria.filter(({ passes }) => passes).sort((a, b) => Number(noted(b)) - Number(noted(a))),
       left: criteria.filter(({ passes }) => !passes),
     }))
@@ -144,9 +145,9 @@ export function proof(log, assembly, links) {
   const held = assembly.qa?.proof;
   if (!held?.criteria?.length) return h('section', { class: 'qa-proof strip' }, stripHead('Proof', ''), h('p', { class: 'empty' }, held ? held.note ?? 'No trace view is recorded yet.' : 'QA has not begun.'), held?.view ? unchecked(assembly.qa.checks ?? []) : null);
   const root = log.yardLog?.key ? `${log.yardLog.key}/proof` : null;
-  const features = featuresOf(log, held);
-  const proven = features.flatMap((feature) => feature.proven);
-  const all = [...proven, ...features.flatMap(({ left }) => left)];
+  const groups = groupsOf(log, held);
+  const proven = groups.flatMap((group) => group.proven);
+  const all = [...proven, ...groups.flatMap(({ left }) => left)];
   const counts = counted(all);
   const words = `${proven.length} of ${all.length} criteria proven`;
 
@@ -172,13 +173,13 @@ export function proof(log, assembly, links) {
   /** @param {any[]} criteria */
   const rows = (criteria) => h('ul', { class: 'criteria', parts: true }, criteria.map(row));
 
-  /** @param {Feature} feature */
+  /** @param {Group} group */
   const fold = ({ key, node, proven, left }) => {
     const amount = `${proven.length} of ${proven.length + left.length}`;
     return kept.details(
-      { path: root && `${root}/${key}`, open: features.length === 1 },
+      { path: root && `${root}/${key}`, open: groups.length === 1 },
       { class: 'fold criteria-group', dataset: { key }, parts: true },
-      h('summary', {}, h('span', { class: 'criteria-group-name' }, node.key ? slotted({ ...node, kind: 'feature' }) : nameOf(node)), h('span', { class: 'criteria-count' }, amount), segmentBar(counted([...proven, ...left]), `${amount} criteria proven`)),
+      h('summary', {}, h('span', { class: 'criteria-group-name' }, node.key ? slotted(node) : nameOf(node)), h('span', { class: 'criteria-count' }, amount), segmentBar(counted([...proven, ...left]), `${amount} criteria proven`)),
       h(
         'div',
         { class: 'criteria-group-body', parts: true },
@@ -195,8 +196,9 @@ export function proof(log, assembly, links) {
     'section',
     { class: 'qa-proof strip', parts: true },
     stripHead('Proof', words),
+    held.note ? h('p', { class: 'proof-waits' }, held.note) : null,
     h('div', { class: 'proof-whole' }, segmentBar(counts, words), h('div', { class: 'proof-key' }, segmentKey(counts), notes(proven, ' proven with a note')), unchecked(assembly.qa.checks ?? [])),
-    h('div', { class: 'criteria-list', parts: true }, features.map(fold)),
+    h('div', { class: 'criteria-list', parts: true }, groups.map(fold)),
   );
 }
 

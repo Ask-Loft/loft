@@ -1,7 +1,7 @@
 key: 01a1646f-546d-7042-befd-eadce3a3a098
 slug: see-trace-coverage
 name: "See trace coverage"
-body: "A `trace` view shows how far the branch's criteria are verified by tests, as `loft reconcile` reported it when the view was recorded. The branch's criteria are those under each Feature that the branch added or changed against the base revision, so that the view grows with the change and not with the specification."
+body: "A `trace` view shows how far the branch's criteria are verified by tests, as `loft reconcile` reported it when the view was recorded. The branch's criteria are those under each Feature or Interface that the branch added or changed against the base revision, so that the view grows with the change and not with the specification."
 realizes:
   - 01a16469-559e-73c4-85f2-71a94f0aa021
 requirements:
@@ -20,11 +20,11 @@ requirements:
       - key: 01a2a856-705c-7774-92a8-8bd02eaf0de7
         name: "The page identifies each test marked on demand beside its name."
       - key: 01a1646f-546d-7042-befd-eae166cc8004
-        name: "Each criterion is listed under its Requirement within its Feature, in a table of its label, its name, its state and each of its tests by its file and the line it starts at."
+        name: "Each criterion is listed under its Requirement within its Feature or Interface, in a table of its label, its name, its state and each of its tests by its file and the line it starts at."
       - key: 01a1646f-546d-7042-befd-eae2b314450a
         name: "Each criterion not accepted is marked not yet reviewed, stale, unverified with its reason, or not linked, in a word as well as a color."
       - key: 01a1646f-546d-7042-befd-eae34b438416
-        name: "The accepted criteria of each Feature are folded into one line that counts them and opens to their list."
+        name: "The accepted criteria of each Feature or Interface are folded into one line that counts them and opens to their list."
       - key: 01a1646f-546d-7042-befd-eae4edf1b696
         name: "Each rule `loft reconcile` reported of one of the branch's criteria is listed with the criterion's label and name."
   - key: 01a16838-8fdb-7127-a23e-c554d58c6712
@@ -34,7 +34,7 @@ requirements:
       shall: "draw a `trace` view folded to its figures, and open it to its list of criteria and its findings when the person asks."
     criteria:
       - key: 01a16838-8fdb-7127-a23e-c5553392679f
-        name: "Folded, the view shows the bar, the number of the branch's criteria linked and accepted, the number in each state, the number of Features and the base revision."
+        name: "Folded, the view shows the bar, the number of the branch's criteria linked and accepted, the number in each state, the counts of Features and Interfaces and the base revision."
       - key: 01a16838-8fdb-7127-a23e-c556728ecdda
         name: "Folded, the view lists no criterion and no finding."
       - key: 01a16838-8fdb-7127-a23e-c557d7f2d37e
@@ -43,31 +43,33 @@ requirements:
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "draw each Feature of a `trace` view folded to its label, its name and the number of its criteria linked to tests, and open it to its Requirements when the person asks."
+      shall: "draw each Feature or Interface of a `trace` view folded to its label, its name and the number of its criteria linked to tests, and open it to its Requirements when the person asks."
     criteria:
       - key: 01a16844-c9d1-72df-8cfa-5ccf74c20a73
-        name: "Folded, a Feature shows the number of its criteria linked to tests out of all of them, and a bar of that share."
+        name: "Folded, a Feature or Interface shows the number of its criteria linked to tests out of all of them, and a bar of that share."
       - key: 01a16844-c9d1-72df-8cfa-5cd06cf1fed6
-        name: "A Feature the person opened stays open while the page follows Yard Log's changes."
+        name: "A Feature or Interface the person opened stays open while the page follows Yard Log's changes."
   - key: 01a16844-c9d1-72df-8cfa-5cd1164950b3
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "draw each Requirement of an opened Feature by its label and its statement, above the table of its criteria."
+      shall: "draw each Requirement of an opened Feature or Interface by its label and its statement, above the table of its criteria."
     criteria:
       - key: 01a16844-c9d1-72df-8cfa-5cd2b2f48450
         name: "A statement in an EARS form sets its keywords apart from its clauses."
       - key: 01a16844-c9d1-72df-8cfa-5cd313d3bcb9
         name: "A criterion with no label yet is marked new where its label would be."
       - key: 01a16844-c9d1-72df-8cfa-5cd4baf29db8
-        name: "A `trace` view whose report gives no Requirement lists each Feature's criteria in one table."
+        name: "A `trace` view whose report gives no Requirement lists the criteria of each Feature or Interface in one table."
   - key: 01a16844-c9d1-72df-8cfa-5cd5f57f75bc
     statement:
       form: event_driven
       when: "an agent writes a `trace` view"
       system: "`loft yard write`"
-      shall: "record with each Feature its Requirements, each by its key, its label and its statement, and with each criterion the key of its Requirement."
+      shall: "record with each Feature or Interface its Requirements, each by its key, its label and its statement, and with each criterion the key of its Requirement."
     criteria:
+      - key: 01a2a82d-6819-7743-8902-749cf2b9a9d6
+        name: "The view records the criteria of each Feature or Interface whose file the branch adds or changes against the base revision."
       - key: 01a16844-c9d1-72df-8cfa-5cd65a22c107
         name: "A statement in an EARS form is recorded by its form and its slots, as well as its sentence."
       - key: 01a16859-7663-77ff-83f2-f13521a5b79a
@@ -85,7 +87,7 @@ requirements:
       - key: 01a1687f-d753-7252-8187-6ec93313cb0c
         name: "The view records the number of criteria `loft reconcile` held in scope, the number linked and its outcome."
       - key: 01a1687f-d753-7252-8187-6ecac6e44363
-        name: "The view records no test and no finding of a node outside the branch's Features."
+        name: "The view records no test and no finding of a node outside the branch's Features and Interfaces."
   - key: 01a16859-7663-77ff-83f2-f136d787182b
     statement:
       form: ubiquitous

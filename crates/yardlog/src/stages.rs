@@ -35,6 +35,17 @@ pub fn assigned_to<'a>(
     })
 }
 
+/// The task `id` among those assigned to `agent`, in whatever state it is: the one an event of the
+/// agent's that names `id` was made for.
+#[must_use]
+pub fn named<'a>(
+    log: &'a YardLog,
+    agent: &'a Agent,
+    id: &str,
+) -> Option<(&'a StageFile, &'a Block, &'a Task)> {
+    assigned_to(log, agent).find(|(_, block, _)| block.id.as_str() == id)
+}
+
 /// A unique stage from active assignments; never guesses between distinct stages.
 #[must_use]
 pub fn delegation_context(log: &YardLog, agent: &Agent) -> StageContext {
@@ -124,11 +135,9 @@ fn of_main(log: &YardLog, agent: &Agent) -> StageContext {
 /// assigned to it does; `None` where they say nothing, and its main agent's stage decides.
 fn mine(log: &YardLog, agent: &Agent, task: Option<&str>, own: bool) -> StageContext {
     if let Some(id) = task {
-        return assigned_to(log, agent)
-            .find(|(_, block, _)| block.id.as_str() == id)
-            .map_or(StageContext::Ambiguous, |(file, _, _)| {
-                StageContext::Stage(file.stage.key.stage())
-            });
+        return named(log, agent, id).map_or(StageContext::Ambiguous, |(file, _, _)| {
+            StageContext::Stage(file.stage.key.stage())
+        });
     }
     match delegation_context(log, agent) {
         StageContext::None => {}

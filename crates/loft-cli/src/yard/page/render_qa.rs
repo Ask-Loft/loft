@@ -76,28 +76,34 @@ fn proof(log: &YardLog, cycle: &Cycle, checked: bool) -> Value {
         );
         return Value::Object(fields);
     };
-    let features = report["features"].as_array().map_or(&[][..], Vec::as_slice);
-    let criteria: Vec<Value> = features
-        .iter()
-        .flat_map(|feature| {
-            let criteria = feature["criteria"]
-                .as_array()
-                .map_or(&[][..], Vec::as_slice);
-            (criteria.iter().filter(|criterion| changed(criterion)))
-                .map(|criterion| entry(feature, criterion, checked))
-        })
-        .collect();
+    let mut criteria = Vec::new();
+    for (list, kind) in [("features", "feature"), ("interfaces", "interface")] {
+        for owner in report[list].as_array().into_iter().flatten() {
+            let recorded = owner["criteria"].as_array().into_iter().flatten();
+            let included = recorded.filter(|criterion| changed(criterion));
+            criteria.extend(included.map(|criterion| entry(kind, owner, criterion, checked)));
+        }
+    }
     fields.insert("view".to_owned(), json!(view.key.to_string()));
+    let mut notes = Vec::new();
     if criteria.is_empty() {
         let base = report["base"].as_str().unwrap_or("its base");
         let none = format!(
-            "The branch adds and changes no criterion of a Feature against `{base}`, so there is \
-             none to prove"
+            "The `trace` view records no added or changed criterion against `{base}`, so it has none to prove."
         );
-        fields.insert("note".to_owned(), json!(none));
+        notes.push(none);
     } else {
         let passes = criteria.iter().all(|criterion| criterion["passes"] == true);
         fields.insert("passes".to_owned(), json!(passes));
+    }
+    if !report["interfaces"].is_array() {
+        notes.push(
+            "This view covers only Features. Record a new trace view to cover Interfaces."
+                .to_owned(),
+        );
+    }
+    if !notes.is_empty() {
+        fields.insert("note".to_owned(), json!(notes.join(" ")));
     }
     fields.insert("criteria".to_owned(), Value::Array(criteria));
     Value::Object(fields)
@@ -109,9 +115,9 @@ fn changed(criterion: &Value) -> bool {
     criterion.get("change") != Some(&Value::Null)
 }
 
-/// A criterion of the proof: its key, label, name and Feature, its tests and rules, the reason it
-/// is linked `unverified`, where it is, and whether it passes.
-fn entry(feature: &Value, criterion: &Value, checked: bool) -> Value {
+/// A criterion of the proof: its key, label, name and Feature or Interface, its tests and rules,
+/// the reason it is linked `unverified`, where it is, and whether it passes.
+fn entry(kind: &str, owner: &Value, criterion: &Value, checked: bool) -> Value {
     let list = |name: &str| criterion[name].as_array().cloned().unwrap_or_default();
     let (tests, rules) = (list("tests"), list("rules"));
     let held = rules.iter().any(|rule| rule != NOTED);
@@ -121,7 +127,7 @@ fn entry(feature: &Value, criterion: &Value, checked: bool) -> Value {
         "key": criterion["key"],
         "label": criterion["label"],
         "name": criterion["name"],
-        "feature": feature["key"],
+        (kind): owner["key"],
         "tests": tests,
         "rules": rules,
         "passes": passes,

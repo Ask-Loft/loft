@@ -10,12 +10,10 @@ mod steps;
 mod sums;
 mod usage;
 
-use std::fs;
-
 use serde_json::{Value, json};
 
 use crate::common::served::Served;
-use crate::common::yard::events::{event, tokens};
+use crate::common::yard::events::{event, session_file_on, tokens};
 use crate::common::yard::{Yard, block};
 
 /// A page server serving `yard`'s tree.
@@ -41,10 +39,7 @@ pub fn branch(yard: &Yard) -> String {
 /// Session `s1`'s totals file in the Yard Log of the branch `yard`'s tree is on, as text: its
 /// live copy where there is one, else the copy in Yard Log's folder.
 pub fn totals(yard: &Yard) -> String {
-    let branch = branch(yard);
-    fs::read_to_string(yard.live(&branch).join("tokens/s1.yaml"))
-        .or_else(|_| fs::read_to_string(yard.folder(&branch).join("tokens/s1.yaml")))
-        .unwrap()
+    session_file_on(yard, &branch(yard), "tokens", "s1").unwrap()
 }
 
 /// The key of the block `id` as session `s1`'s read gives it.
