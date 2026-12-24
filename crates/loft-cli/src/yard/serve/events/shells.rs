@@ -110,7 +110,7 @@ impl Tree {
                 return;
             };
             let mut call = self.open.swap_remove(index);
-            if call.start > event.at {
+            if call.start > event.at || event.posted["denied"] == true {
                 return;
             }
             call.end = event.at;

@@ -246,3 +246,53 @@ fn changing_worktree_does_not_leave_the_old_call_open() {
     sessions.observe(&events[1], arrival, false, &at);
     assert!(sessions.shells().values().all(|tree| tree.open.is_empty()));
 }
+
+#[test]
+fn a_denial_disappears_but_a_write_before_a_failure_counts() {
+    for denied in [true, false] {
+        let mut tree = Tree::default();
+        tree.hear(&tool("one", 1, Some("explicit")), "main", true);
+        let mut end = tool("one", 3, None);
+        end.posted["failed"] = json!(true);
+        if denied {
+            end.posted["denied"] = json!(true);
+        }
+        tree.hear(&end, "main", true);
+        assert_eq!(tree.recent.is_empty(), denied);
+        assert_eq!(
+            tree.poll(Path::new("unused"), Duration::ZERO).is_empty(),
+            denied
+        );
+    }
+}
+
+#[test]
+fn a_denial_cannot_block_a_queued_or_running_comparison() {
+    let mut tree = Tree::default();
+    ended(&mut tree, "compare");
+    let (send, recv) = mpsc::channel();
+    let at = tree.queued[0].start.unix_seconds();
+    tree.running = Some(Run {
+        calls: std::mem::take(&mut tree.queued),
+        worker: thread::spawn(move || recv.recv().unwrap()),
+    });
+    tree.hear(&tool("two", 3, Some("write")), "main", true);
+    tree.hear(&tool("three", 6, Some("compare")), "main", true);
+    tree.hear(&tool("three", 7, None), "main", true);
+    assert!(tree.poll(Path::new("unused"), Duration::ZERO).is_empty());
+    let mut end = tool("two", 8, None);
+    end.posted["denied"] = json!(true);
+    tree.hear(&end, "main", true);
+    send.send(Ok(vec![at])).unwrap();
+    let run = tree.running.take().unwrap();
+    let times = run.worker.join().unwrap().unwrap();
+    assert!(
+        run.calls
+            .into_iter()
+            .next()
+            .unwrap()
+            .decide(&tree.open, Some(&times))
+            .is_some()
+    );
+    assert!(tree.queued[0].compare);
+}

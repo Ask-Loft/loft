@@ -111,6 +111,7 @@ struct Observed {
     call: Option<String>,
     input: Option<Input>,
     failed: Option<bool>,
+    denied: Option<bool>,
     model: Option<String>,
     tools: Option<Vec<String>>,
     tokens: Option<Tokens>,
@@ -174,6 +175,11 @@ impl Observed {
         [
             carried("tool", tool, calls),
             carried("input", self.input.is_some(), kind == Kind::ToolStart),
+            carried(
+                "denied",
+                self.denied.is_some(),
+                kind == Kind::ToolEnd && (self.denied != Some(true) || self.failed == Some(true)),
+            ),
             carried("failed", self.failed.is_some(), kind == Kind::ToolEnd),
             carried("tools", self.tools.is_some(), kind == Kind::Request),
             carried(
@@ -256,6 +262,7 @@ impl Observed {
             Kind::ToolEnd => Moment::ToolEnd(
                 tool,
                 Ended {
+                    denied: self.denied == Some(true),
                     failed: self.failed,
                     shell: tool.name() == Some(SHELL),
                     // The command hooks end the runs of the checks a call made.

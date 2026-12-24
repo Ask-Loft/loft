@@ -144,7 +144,10 @@ async function turnOn($: EngineInterface, cwd: string, doc: Doc, protocol: numbe
   else state.box.tokenPath = await tokenPathOf($, doc.home)
   // Where `loft` translates the observation format this mod writes, it is sent observations;
   // any other `loft` gets the events its protocol has.
-  if (protocol >= INDEPENDENT && doc.claudeObservations === OBSERVATIONS) state.box.observations = OBSERVATIONS
+  if (protocol >= INDEPENDENT && doc.claudeObservations === OBSERVATIONS) {
+    state.box.observations = OBSERVATIONS
+    state.box.denials = doc.claudeToolDenials === true
+  }
   // Claude Code refuses the command where the person has one of that name; Yard's tools serve
   // without it.
   await registerCommand($).catch(() => {})

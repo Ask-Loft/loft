@@ -228,3 +228,16 @@ test('below protocol 5 a loft that names the observation format still gets the e
   expect(relays(w)).toEqual([])
   expect(w.state.posts.filter(post => post.url.endsWith('/api/events')).flatMap(post => post.events)[0]).toMatchObject({ kind: 'turn.start', host: 'claude-code' })
 })
+
+test('a denied call reports the denial only to a translator that accepts it', async ($, on) => {
+  const w = world(on, { protocol: 6, observations: 1, denials: true })
+  w.state.terminal.Bash = () => ({ deny: 'a private reason' })
+  await start($)
+  await $.turn.start({ text: 'a prompt', turnId: 't1' })
+  await $.tool.call({ tool: 'Bash', command: 'cat > file', tool_use_id: 'u1' } as never)
+  await w.clock.settle()
+  const end = observed(w).find(e => e.kind === 'tool.end')
+  expect(end?.failed).toBe(true)
+  expect(end?.denied).toBe(true)
+  expect(JSON.stringify(end)).not.toContain('private')
+})

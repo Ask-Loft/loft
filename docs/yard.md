@@ -211,8 +211,10 @@ mode and compactions, and takes the page's decision of a plan through command ho
 
 Those hooks judge edits, commits and turn ends through the same translator as Codex, by the same
 rules at each guard level. Where `loft yard protocol` reports protocol 5 or later and
-`claudeObservations: 1` (in `loft-yard-protocol/5`), the mod sends what it observes to
+`claudeObservations: 1` (in `loft-yard-protocol/6`), the mod sends what it observes to
 `loft yard claude hook --observations` in the background, in batches of observation format 1.
+Where the report also sets `claudeToolDenials` to true, a denied call ends with `denied`
+and `failed` both true. An earlier mod or CLI still reports the failed end alone.
 A tool call carries its tool's name, its call id and one field of its input: the `file_path` or
 `notebook_path` an edit or a read names, the `path` a `Grep` or `Glob` searches with a `Glob`'s
 `pattern`, or a `Bash` call's `command`. A request carries its model, the tools it asked for and

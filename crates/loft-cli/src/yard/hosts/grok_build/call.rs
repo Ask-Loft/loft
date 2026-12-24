@@ -57,6 +57,7 @@ pub fn read<'a>(hook: &'a Fields, from: Option<(&Path, &Path)>, moved: Moved) ->
         tool,
         work,
         ended: Ended {
+            denied: false,
             failed: failed(hook, code, moved),
             shell,
             exit,

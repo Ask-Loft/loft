@@ -32439,6 +32439,30 @@ links:
       - file: "crates/loft-cli/src/yard/hosts/translator/tests/parity.rs"
         name: "with_the_mod_running_each_plan_change_answer_and_breach_is_recorded_once"
         body: 79e112b3e57af659f8a9b79bb887f5e013f8faefa6db83c0cd08e2e742bb46a9
+  - node: 01a2a8d3-f50e-754b-a2cc-d131af24e437
+    reviewed: b864ca97416c41140e9730fab4cb17e327df693f056f4ddd1b1e9d4c87c8fce2
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-observations.test.ts"
+        name: "a denied call reports the denial only to a translator that accepts it"
+        body: 775f5dff89a68ab05b4de086b72de8c0d69343966869d97b7ca81fe497dbde86
+  - node: 01a2a8d3-f50e-754b-a2cc-d1320cdeb3cd
+    reviewed: 754356d41ad7c44d057b130999e0dcdbfa403b44b2604f802560d4852e2e0ed3
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-observations.test.ts"
+        name: "a loft that reads Claude observations is sent what the mod observes, and no event of the mod’s own"
+        body: bb027cf27b864adbc98e833807591dcfe44b6ca257d6a01ead1e7f868f2abd7d
+  - node: 01a2a8d3-f50e-754b-a2cc-d1339d36eef7
+    reviewed: 5f59b4c3a3357fc9532ccba489803e48e85e65e2ab356ae8058951f0751dcbd5
+    tests:
+      - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
+        name: "an_observed_denial_is_distinct_from_an_older_mods_failed_end"
+        body: 521a86c7faa92c07b7e9a3d8f8aca32e4f728fbd059657f88adf09e3ca4df31a
+  - node: 01a2a8d4-38d5-747c-904d-55f912001560
+    reviewed: b046fb235ee0f4ad863f20f1935b9b84aaabcdc1c03471fad076ae0a084c3170
+    tests:
+      - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
+        name: "an_observed_denial_is_distinct_from_an_older_mods_failed_end"
+        body: 521a86c7faa92c07b7e9a3d8f8aca32e4f728fbd059657f88adf09e3ca4df31a
   - node: 01a29597-9282-7275-90d0-99b416400ba8
     reviewed: 4b091f8c0904439e832ea1fd746031937dcadd614568270041fbc4f4eb611edd
     tests:
@@ -48573,6 +48597,24 @@ links:
       - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
         name: "a_direct_stage_can_credit_only_its_tree_but_both_trees_see_the_writer"
         body: a63a5c65d71f0404d93e4ff8d994236b12b6a0c4b40cc009ee50dd3d20836c0c
+  - node: 01a2a8d3-f50f-7437-ad84-1ea88a266cbb
+    reviewed: 3d7d083e430fe4f3bb6f1cbcc7688100ba02e0a551b48d874d8c991ba6986170
+    tests:
+      - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
+        name: "a_denial_disappears_but_a_write_before_a_failure_counts"
+        body: 9d9376c9c8135c05cd47024272e3f13f91f4430668d5328d48f7b27d54ab419e
+  - node: 01a2a8d4-38d5-747c-904d-55faf8f96e54
+    reviewed: e7825099732539661d4c79f336f3ed81a7d5c21a471c125be11f61a21e5eafcf
+    tests:
+      - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
+        name: "a_denial_cannot_block_a_queued_or_running_comparison"
+        body: 78c61eebf0034a0a59183ffc1d4e53215154d3f68071ac6bf4fae95cb7b07df0
+  - node: 01a2a8d3-f50f-7437-ad84-1ea9b3b76d15
+    reviewed: bde140f018caa142c984b4188aa6cf2b55602023e4356884003d23e4643f6fbc
+    tests:
+      - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
+        name: "a_denial_disappears_but_a_write_before_a_failure_counts"
+        body: 9d9376c9c8135c05cd47024272e3f13f91f4430668d5328d48f7b27d54ab419e
   - node: 01a2a85e-2838-71e7-9c42-7d0c583c2f98
     reviewed: 8c4f395c508dcbdfa81dbf1741fc24500c2161f076e3a153d02c90830e20d62f
     tests:
@@ -56236,11 +56278,17 @@ links:
         name: "the_report_names_the_claude_observation_format_one_beside_protocol_six"
         body: 4d8763f13e134382b1fbbf627b306c17d5cf8d3e73bc0eeaabcea795e231fda0
   - node: 01a29cdc-1bf3-76a4-9122-31ae5039d6c4
-    reviewed: 78f5037466c9c6dfd5479a835229008f8f83ba950253d63498fb64e1a675a940
+    reviewed: e101b20370d232fb762195955b12128a06e82f917ee41c419bdcb73a6f415403
     tests:
       - file: "crates/loft-cli/tests/yard/commands/protocol.rs"
         name: "one_report_holds_both_the_observation_format_and_that_yard_client_waits"
-        body: 3f4d045d887fc2c98d5ec9445862f2c211bc3fe95c5d3974bcddfefa20f66a0c
+        body: fdaff57e017a95afa6afdfc415b550491f7b10b359855076a6fe1c9b403a2576
+  - node: 01a2a8d3-f50f-7437-ad84-1e9f474698aa
+    reviewed: dcebffb137ce1c62653deb24e6799a34dfc5975efa28179132e34a165c72fcf3
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/protocol.rs"
+        name: "one_report_holds_both_the_observation_format_and_that_yard_client_waits"
+        body: fdaff57e017a95afa6afdfc415b550491f7b10b359855076a6fe1c9b403a2576
   - node: 01a29597-9282-7275-90d0-99bbd8ab2eb4
     reviewed: bc4c3872dcc730c32ca2accd692a1c01133efec781bca670f040046ec7e4ff0c
     tests:

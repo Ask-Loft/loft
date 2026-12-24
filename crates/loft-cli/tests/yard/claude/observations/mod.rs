@@ -480,3 +480,20 @@ fn the_observations_the_mod_sends_of_a_turn_come_to_the_events_both_suites_name(
         }
     }
 }
+
+#[test]
+fn an_observed_denial_is_distinct_from_an_older_mods_failed_end() {
+    for denied in [false, true] {
+        let (yard, _served) = specified();
+        let mut batch = turn(&yard);
+        batch[3]["failed"] = json!(true);
+        if denied {
+            batch[3]["denied"] = json!(true);
+        }
+        let result = relay(&yard, &batch);
+        assert!(result.status.success(), "{}", stderr(&result));
+        let end = &posted(&yard)[3];
+        assert_eq!(end["failed"], true);
+        assert_eq!(end.get("denied").is_some(), denied);
+    }
+}
