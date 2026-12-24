@@ -51861,6 +51861,12 @@ links:
       - file: "crates/loft-cli/tests/yard/codex/consult.rs"
         name: "a_redirect_to_another_served_tree_requests_only_comparison"
         body: 349eb04b5f0e37e66053d188b65508ac06d3d0622eb965d1d4ecc3bc9ff9aafe
+  - node: 01a2a8d3-f50f-7437-ad84-1ea3ccdd9831
+    reviewed: 2321739586687d90843c0a731da7fb215eccdf290c848317999b2575a1a02aca
+    tests:
+      - file: "crates/loft-cli/src/yard/session/consult/writes/tests.rs"
+        name: "an_unquoted_home_directory_asks_for_comparison_without_direct_credit"
+        body: 930df1f8bc9831e962bd4bffe5a90cee303a907349dfc898ec2028292636ae60
   - node: 01a2a85e-2838-71e7-9c42-7d05004437f3
     reviewed: 18870186b7c396a3684e6b225c65ff60bd041b493deae5a1253b260d4c4a161a
     tests:

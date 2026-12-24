@@ -196,3 +196,17 @@ fn script_and_git_output_modes_are_possible_writers() {
         assert_eq!(work(line), Some("compare"), "{line}");
     }
 }
+
+#[test]
+fn an_unquoted_home_directory_asks_for_comparison_without_direct_credit() {
+    for command in [
+        "cat > ~/repo/a.rs",
+        "echo x>>~/repo/a",
+        "sed -i s/x/y/ ~/repo/a",
+        "cd ~/repo && cat > a",
+    ] {
+        assert_eq!(work(command), Some("compare"), "{command}");
+    }
+    assert_eq!(work("cat > '~/repo/a'"), None);
+    assert_eq!(work("cat > backup~"), Some("write"));
+}

@@ -274,7 +274,10 @@ pub fn pieces_of(command: &str) -> Vec<Piece> {
                     // Only expansion of the operand makes its destination unknown.
                     word.expands = false;
                 }
-                word.expands |= matches!(c, '$' | '`' | '*' | '?' | '[');
+                word.expands |= matches!(c, '$' | '`' | '*' | '?' | '[')
+                    || c == '~'
+                        && (word.text.is_empty()
+                            || word.output().is_some_and(|(_, tail)| tail.is_empty()));
                 word.text.push(c);
             }
         }

@@ -244,7 +244,7 @@ pub fn shell_work(
     for words in commands {
         let mut target = |word: &Word, path: &str| {
             if path.is_empty()
-                || path.starts_with(['&', '-', '~'])
+                || path.starts_with(['&', '-'])
                 || path.contains(['>', '<'])
                 || path == "/dev/null"
                 || path.eq_ignore_ascii_case("nul")
