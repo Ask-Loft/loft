@@ -114,14 +114,15 @@ names no spec node, so that Build of an Assembly takes it. A `loft` that knows n
 3.0.0-alpha.3 or older, is given the task without it, and refuses it at Build of an Assembly: run
 the round there with a newer `loft`. The script refuses before any run a stage that is missing or
 someone else's, an empty `--stage`, and `--stage` beside `--probe` or `--dry-run`, which record
-nothing. It exits 1 when Yard Log refuses a task, `loft yard usage` does not count a run's tokens,
-or the output that names those tokens names no session to count them for. A run that ends with
-another branch checked out, or a tree git cannot read, writes nothing, so its task stays as last
-written, `active`, or `open` where Codex's thread was not known by then: write it `open` by hand
-with the reason. Each task's detail gives its run's tokens, and a failure's reason names no
-directory of the machine. The reviewers run without the Loft plugin, so no hook sees their tokens.
-Each task is assigned to its reviewer's session: Claude's from the start, Codex's once its output
-names its thread, until when the task is `open`, since an active task with no assignee is the
+nothing. It exits 1 when Yard Log does not take a task, `loft yard usage` does not count a run's
+tokens, or the output that names those tokens names no session to count them for. It names each
+record it could not make, as where `loft` cannot be started, and keeps the review all the same. A
+run that ends with another branch checked out, or a tree git cannot read, writes nothing, so its
+task stays as last written, `active`, or `open` where Codex's thread was not known by then: write it
+`open` by hand with the reason. Each task's detail gives its run's tokens, and a failure's reason
+names no directory of the machine. The reviewers run without the Loft plugin, so no hook sees their
+tokens. Each task is assigned to its reviewer's session: Claude's from the start, Codex's once its
+output names its thread, until when the task is `open`, since an active task with no assignee is the
 author's own work. Once a run's end is recorded, the script counts the run's requests, one per
 model, toward the stage with `loft yard usage`, which also shows the run as the reviewer session's
 turn, from its start to its end. A failed run's tokens are counted too. A `loft` without that

@@ -36,6 +36,8 @@ SESSIONS = {"claude-code": "CLAUDE_CODE_SESSION_ID", "codex": "CODEX_THREAD_ID"}
 # How loft exits on a usage error, and what it says of a command it does not know, as an older
 # loft says of `yard usage`.
 USAGE_ERROR, UNKNOWN_COMMAND = 2, "unrecognized subcommand"
+# The exit code a shell gives for a command it cannot start.
+NOT_STARTED = 127
 # What loft names in refusing a task's type, as a loft older than the type `review` does.
 TYPE_FIELD = "field `type`"
 
@@ -59,11 +61,16 @@ def stage_refusal(read: dict, stage: str, host: str, session: str) -> str:
 
 def loft_yard(command: str, *args: str, given: object = None) -> subprocess.CompletedProcess:
     """Run a `loft yard` command on the tree, with `given` as JSON on its standard input, for the
-    JSON document it prints."""
-    return subprocess.run(
-        ["loft", "yard", command, *args, "--tree", str(ROOT), "--format", "json"],
-        input="" if given is None else json.dumps(given), capture_output=True, text=True,
-    )
+    JSON document it prints. A loft that cannot be started answers as one that failed, since the
+    review it would record goes on."""
+    asked = ["loft", "yard", command, *args, "--tree", str(ROOT), "--format", "json"]
+    try:
+        return subprocess.run(
+            asked, input="" if given is None else json.dumps(given), capture_output=True, text=True,
+        )
+    except OSError as error:
+        return subprocess.CompletedProcess(asked, NOT_STARTED, "",
+                                           f"loft could not be started: {error}")
 
 
 class Yard:
@@ -240,6 +247,8 @@ def moved(target: Target) -> tuple[str, str]:
         head, branch, dirty = tree()
     except subprocess.CalledProcessError as error:
         return "unreadable", f"git could not read the tree: {error.stderr.strip()}"
+    except OSError as error:
+        return "unreadable", f"git could not be started: {error}"
     if branch != target.branch:
         return "branch", f"the branch {target.branch} is no longer checked out ({branch} is)"
     if head != target.head:
@@ -251,8 +260,18 @@ def moved(target: Target) -> tuple[str, str]:
 
 def known(run: Run, target: Target, yard: Yard) -> bool:
     """Record a run as active once its session is known, unless another branch is checked out by
-    then, whose Yard Log would take the task; whether its own Yard Log took it."""
-    return moved(target)[0] not in ELSEWHERE and yard.record([run], "active")
+    then, whose Yard Log would take the task; whether its own Yard Log took it, or nothing was
+    asked. A start that is not recorded is named, and never ends the run it is of."""
+    if not yard.stage:
+        return True
+    try:
+        kind, how = moved(target)
+        if kind not in ELSEWHERE:
+            return yard.record([run], "active")
+    except Exception as error:  # The reviewer goes on, and its review is worth more than a record.
+        how = f"{type(error).__name__}: {error}"
+    print(f"{run.label}: its start was not recorded in Yard Log: {how}", file=sys.stderr)
+    return False
 
 
 def finish(run: Run, target: Target, yard: Yard) -> bool:
@@ -264,8 +283,9 @@ def finish(run: Run, target: Target, yard: Yard) -> bool:
     if kind:
         run.fail(f"the tree moved during the run: {how}")
     if kind in ELSEWHERE:
-        print(f"{run.label}: task {run.task_id} stays as last written, `active` or `open`",
-              file=sys.stderr)
+        if yard.stage:
+            print(f"{run.label}: task {run.task_id} stays as last written, `active` or `open`",
+                  file=sys.stderr)
         return False
     return yard.record([run]) and yard.record_usage(run)
 

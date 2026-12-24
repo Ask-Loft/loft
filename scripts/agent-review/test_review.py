@@ -521,7 +521,8 @@ class FinishTests(Fixture):
                             (stub_git(branch="other"), 0)):
             run, yard = CodexRun(TARGET, self.out, "high"), mock.Mock()
             yard.record.return_value = True
-            with self.subTest(writes=writes), mock.patch("review.git", git):
+            with self.subTest(writes=writes), mock.patch("review.git", git), \
+                    mock.patch("sys.stderr"):
                 self.assertEqual(review.known(run, TARGET, yard), writes == 1)
                 self.assertEqual(yard.record.mock_calls, [mock.call([run], "active")] * writes)
 
@@ -536,6 +537,50 @@ class FinishTests(Fixture):
                     mock.patch.object(run, "command", return_value=answer):
                 self.assertEqual(review.reviewed(run, "prompt", TARGET, yard), passes)
                 yard.record_usage.assert_called_once_with(run)
+
+    def without_loft(self, git, stage: str | None) -> tuple[bool, CodexRun, str]:
+        """A run to its end with `git` and no `loft` to start; whether its records were taken, and
+        what was printed."""
+        run, yard = CodexRun(TARGET, self.out, "high"), review.Yard(stage, "a", "claude-code")
+        run.review_path.write_text("No findings.")
+        answer = [sys.executable, "-c", f"print({codex_stream(command(DIFF, 0))!r})"]
+        with mock.patch.dict(os.environ, {"PATH": str(self.out)}), mock.patch("review.git", git), \
+                mock.patch.object(run, "command", return_value=answer), \
+                mock.patch("sys.stderr", io.StringIO()) as printed:
+            taken = review.reviewed(run, "prompt", TARGET, yard)
+        return taken, run, printed.getvalue()
+
+    def test_a_review_is_kept_though_loft_cannot_be_started(self) -> None:
+        taken, run, printed = self.without_loft(stub_git(), "s")
+        self.assertEqual((taken, run.error, run.text), (False, "", "No findings."))
+        self.assertIn("could not be started", printed)
+
+    def test_a_review_is_kept_though_recording_its_start_raises(self) -> None:
+        run, yard = CodexRun(TARGET, self.out, "high"), mock.Mock()
+        yard.record.side_effect = ValueError("not UTF-8")
+        with mock.patch("review.git", stub_git()), \
+                mock.patch("sys.stderr", io.StringIO()) as printed:
+            self.assertFalse(review.known(run, TARGET, yard))
+        self.assertIn("start was not recorded in Yard Log: ValueError: not UTF-8",
+                      printed.getvalue())
+
+    def test_git_that_cannot_be_started_is_a_tree_that_cannot_be_read(self) -> None:
+        with mock.patch("review.git", side_effect=FileNotFoundError("git")):
+            self.assertEqual(review.moved(TARGET)[0], "unreadable")
+
+    def test_a_skipped_start_is_named_and_not_taken_only_where_a_stage_is_given(self) -> None:
+        for stage, skipped in (("s", True), (None, False)):
+            run, yard = CodexRun(TARGET, self.out, "high"), review.Yard(stage, "a", "claude-code")
+            with self.subTest(stage=stage), mock.patch("review.git", stub_git(branch="other")), \
+                    mock.patch("sys.stderr", io.StringIO()) as printed:
+                self.assertEqual(review.known(run, TARGET, yard), not skipped)
+                self.assertEqual("start was not recorded in Yard Log: the branch feature is no "
+                                 "longer checked out" in printed.getvalue(), skipped)
+
+    def test_a_run_without_a_stage_that_ended_elsewhere_names_no_task(self) -> None:
+        _, run, printed = self.without_loft(stub_git(branch="other"), None)
+        self.assertIn("the tree moved during the run", run.error)
+        self.assertEqual(printed, "")
 
     def test_a_run_that_ended_elsewhere_writes_nothing(self) -> None:
         def unreadable(*args: str) -> str:
