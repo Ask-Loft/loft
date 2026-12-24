@@ -83,8 +83,9 @@ only part of the list is marked, a note counts those tests. Open the list to see
 The recorded `trace` view marks a test when all its locations directly declare a skip or mark the
 test as unfinished. Loft recognizes Rust’s `#[ignore]` with or without a reason, JavaScript and TypeScript’s `.skip` and
 `.todo` modifiers, Python’s `@unittest.skip` and `@pytest.mark.skip`, and Java’s JUnit `@Ignore`
-and `@Disabled`. A JavaScript or TypeScript options object also counts when `skip` or `todo`
-is `true` or a nonempty string with no possible override. A runner can execute a `todo` test
+and `@Disabled`. JavaScript and TypeScript tests can also pass an options object before or
+after the callback. A `skip` or `todo` option counts when it is `true` or a nonempty string
+with no possible override. A runner can execute a `todo` test
 without failing the check if the test fails. Loft matches names without resolving imports.
 It does not infer a skip from a surrounding suite, a conditional marker or code inside the
 test, including Go’s `t.Skip()`. Older views keep their verdict. Record a fresh view to include the markers.

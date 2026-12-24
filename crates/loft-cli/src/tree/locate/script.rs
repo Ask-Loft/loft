@@ -41,16 +41,44 @@ fn registered(node: Node<'_>, text: &str) -> Option<Candidate> {
     Some(candidate)
 }
 
+/// Parentheses and TypeScript assertions leave the value of an option unchanged.
+fn option_expression(mut node: Node<'_>) -> Node<'_> {
+    loop {
+        node = unparenthesized(node);
+        let mut cursor = node.walk();
+        let mut parts = node
+            .named_children(&mut cursor)
+            .filter(|child| child.kind() != "comment");
+        let inner = match node.kind() {
+            "as_expression" | "satisfies_expression" | "non_null_expression" => parts.next(),
+            "type_assertion" => parts.nth(1),
+            _ => return node,
+        };
+        let Some(inner) = inner else { return node };
+        node = inner;
+    }
+}
+
 /// Read only literal options. A spread or a computed key can override either flag.
 fn skipped_by_options(arguments: Node<'_>, text: &str) -> bool {
-    let Some(options) = arguments
-        .named_children(&mut arguments.walk())
+    let mut cursor = arguments.walk();
+    let mut args = arguments
+        .named_children(&mut cursor)
         .filter(|child| child.kind() != "comment")
-        .nth(1)
-        .map(unparenthesized)
-        .filter(|child| child.kind() == "object")
-    else {
-        return false;
+        .skip(1)
+        .map(option_expression);
+    let options = match args.next() {
+        Some(second) if second.kind() == "object" => second,
+        Some(second) if second.kind() != "spread_element" => {
+            let Some(last) = args.next().filter(|arg| arg.kind() == "object") else {
+                return false;
+            };
+            if args.next().is_some() {
+                return false;
+            }
+            last
+        }
+        _ => return false,
     };
     let (mut skip, mut todo) = (false, false);
     for field in options.named_children(&mut options.walk()) {
@@ -68,7 +96,7 @@ fn skipped_by_options(arguments: Node<'_>, text: &str) -> bool {
         };
         *flag = field
             .child_by_field_name("value")
-            .map(unparenthesized)
+            .map(option_expression)
             .is_some_and(|value| {
                 value.kind() == "true"
                     || strings::value(value, text).is_some_and(|reason| !reason.is_empty())
@@ -78,13 +106,16 @@ fn skipped_by_options(arguments: Node<'_>, text: &str) -> bool {
 }
 
 fn option_key(field: Node<'_>, text: &str) -> Option<String> {
-    let key = field.child_by_field_name("key").unwrap_or(field);
+    let key = field
+        .child_by_field_name("key")
+        .or_else(|| field.child_by_field_name("name"))
+        .unwrap_or(field);
     match key.kind() {
-        "property_identifier" | "shorthand_property_identifier" => {
+        "number" | "property_identifier" | "shorthand_property_identifier" => {
             Some(strings::script(text_of(key, text)))
         }
         "computed_property_name" => {
-            strings::value(unparenthesized(strings::first_argument(key)?), text)
+            strings::value(option_expression(strings::first_argument(key)?), text)
         }
         _ => strings::value(key, text),
     }

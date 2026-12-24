@@ -51,6 +51,11 @@ fn script_skip_and_todo_modifiers_can_be_chained_but_skip_if_is_conditional() {
             test("reset", { skip: true, skip: false }, fn);
             test("escaped", { skip: true, sk\u0069p: false }, fn);
             test("unrelated", { skip: true, ["timeout"]: 10 }, fn);
+            it("last", async () => {}, { skip: true });
+            test("lastIf", fn, { skip: flag });
+            test("accessor", { skip: true, get timeout() { return 100 } }, fn);
+            test("numeric", { skip: true, 0: false }, fn);
+            test("unknown", { skip: true, get skip() { return flag } }, fn);
             // test.skip("comment")
             test("ordinary", () => { test.skip(flag); return ".todo"; });
         "#;
@@ -63,9 +68,25 @@ fn script_skip_and_todo_modifiers_can_be_chained_but_skip_if_is_conditional() {
                 "disabled",
                 "live",
                 "pending",
-                "unrelated"
+                "unrelated",
+                "last",
+                "accessor",
+                "numeric"
             ]
         );
+    }
+}
+
+#[test]
+fn typescript_type_annotations_do_not_change_skip_options() {
+    for path in ["a.ts", "a.tsx"] {
+        let source = r#"
+          test("options", { skip: true } as const, fn);
+          test("value", { skip: true as const }, fn);
+          test("checked", ({ todo: "later" } satisfies Options), fn);
+          test("unknown", { skip: flag as boolean }, fn);
+        "#;
+        assert_eq!(marked(path, source), ["options", "value", "checked"]);
     }
 }
 
@@ -82,6 +103,10 @@ def other(): pass
 def spaced(): pass
 @(pytest.mark.skip)
 def grouped(): pass
+@(pytest.mark).skip(reason="live")
+def nested(): pass
+@other().mark.skip
+def unrelated(): pass
 # @unittest.skip
 @pytest.mark.skipif(flag)
 @unittest.skipUnless(flag, "off")
@@ -89,7 +114,7 @@ def ordinary(): pytest.skip("@pytest.mark.skip")
 "#;
     assert_eq!(
         marked("a.py", source),
-        ["Live", "slow", "other", "spaced", "grouped"]
+        ["Live", "slow", "other", "spaced", "grouped", "nested"]
     );
 }
 

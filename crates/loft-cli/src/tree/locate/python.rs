@@ -2,7 +2,7 @@
 
 use tree_sitter::Node;
 
-use super::{Candidate, canonical, each, text_of, unparenthesized};
+use super::{Candidate, each, text_of, unparenthesized};
 
 pub(super) fn tests(root: Node<'_>, text: &str) -> Vec<Candidate> {
     let mut found = Vec::new();
@@ -36,11 +36,22 @@ fn skips(decorator: Node<'_>, text: &str) -> bool {
             .child_by_field_name("function")
             .unwrap_or(expression),
     );
-    if !matches!(name.kind(), "identifier" | "attribute") {
-        return false;
+    if name.kind() == "identifier" {
+        return text_of(name, text) == "skip";
     }
-    matches!(
-        canonical::text(name, text, name.byte_range(), false).as_str(),
-        "unittest . skip" | "skip" | "pytest . mark . skip" | "mark . skip"
-    )
+    let Some(owner) = receiver(name, text, "skip") else {
+        return false;
+    };
+    matches!(text_of(owner, text), "unittest" | "mark")
+        || receiver(owner, text, "mark").is_some_and(|module| text_of(module, text) == "pytest")
+}
+
+/// The receiver of an attribute access, ignoring grouping at each level.
+fn receiver<'tree>(node: Node<'tree>, text: &str, attribute: &str) -> Option<Node<'tree>> {
+    if node.kind() != "attribute"
+        || text_of(node.child_by_field_name("attribute")?, text) != attribute
+    {
+        return None;
+    }
+    node.child_by_field_name("object").map(unparenthesized)
 }
