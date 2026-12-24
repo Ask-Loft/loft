@@ -34,7 +34,7 @@ fn an_assembly_at_work_is_listed_with_its_tree_by_its_name_and_its_station_apart
     assert_eq!(assembly["branch"], BRANCH, "{listing}");
     assert_eq!(assembly["assembly"]["name"], BRANCH);
     assert_eq!(assembly["assembly"]["station"], "order");
-    assert_eq!(assembly["assembly"]["stationTitle"], "Order");
+    assert_eq!(assembly["assembly"]["stationTitle"], "Intent");
     assert_eq!(assembly["assembly"]["state"], "at work");
     let key = assembly["key"].as_str().unwrap();
     assert_eq!(

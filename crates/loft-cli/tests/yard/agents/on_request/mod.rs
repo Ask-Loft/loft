@@ -14,12 +14,45 @@ use serde_json::{Value, json};
 use crate::common::yard::claude::{context, hook, input};
 use crate::common::yard::{ASK, Yard, document};
 use crate::common::{stderr, stdout};
+use crate::yard::grok_build::stopped;
 
 /// `yard`, in a repository whose own configuration sets `loft.yard` to `request`.
 pub fn on_request(mut yard: Yard) -> Yard {
     yard.git = yard.git.with_config("loft.yard", "request");
     yard
 }
+
+/// [`on_request`], whose person stopped the page server.
+pub fn waiting(yard: Yard) -> Yard {
+    let yard = on_request(yard);
+    stopped(&yard);
+    yard
+}
+
+/// The sessions kept as having asked.
+pub fn asked(yard: &Yard) -> Value {
+    let path = yard.scratch.home().join(".yard/asked.json");
+    fs::read(path).map_or(Value::Null, |held| serde_json::from_slice(&held).unwrap())
+}
+
+/// The words of a prompt that asks in a host with no command for it, with more of the prompt that
+/// nothing may keep.
+pub const ASKING: &str = "Use Yard\nSECRET plan";
+
+/// Prompts that do not ask in such a host, however near they come.
+pub const NOT_ASKING: [&str; 11] = [
+    "",
+    "Please Use Yard",
+    "use yard",
+    "Use Yard.",
+    "Use Yard ",
+    " Use Yard",
+    "Use Yard for this",
+    "\nUse Yard",
+    "Plan the shelf.\nUse Yard",
+    "/loft:yard",
+    "$loft:yard",
+];
 
 /// `yard`, in a repository whose own configuration sets `loft.yard` to true, where Yard Client
 /// does not wait.

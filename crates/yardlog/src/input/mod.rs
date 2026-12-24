@@ -71,6 +71,9 @@ pub enum Request {
     },
     Task {
         task: Task,
+        /// The type it is given, where the batch names one; a task written again without one
+        /// keeps its own.
+        kind: Option<TaskType>,
         /// The issue it closes, by the question's id.
         closes: Option<Handle>,
     },
@@ -241,13 +244,12 @@ fn request(kind: Kind, fields: &mut Fields<'_>) -> Request {
                     .word("state", TaskState::parse, &TaskState::words())
                     .unwrap_or(TaskState::Open),
                 reason: fields.optional_text("reason"),
-                kind: fields
-                    .word("type", TaskType::parse, &TaskType::words())
-                    .unwrap_or(TaskType::Regular),
+                kind: TaskType::Regular,
                 serves: fields.keys("serves"),
                 closes: None,
                 commit: None,
             },
+            kind: fields.word("type", TaskType::parse, &TaskType::words()),
             closes: fields.handle("closes"),
         },
         Kind::Plan => Request::Plan(Plan {

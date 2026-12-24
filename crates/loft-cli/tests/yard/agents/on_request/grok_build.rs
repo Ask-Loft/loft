@@ -6,7 +6,7 @@ use std::fs;
 
 use serde_json::{Value, json};
 
-use super::on_request;
+use super::{ASKING, NOT_ASKING, asked, on_request, waiting};
 use crate::common::served::{Served, free_port};
 use crate::common::snapshot::snapshot;
 use crate::common::stderr;
@@ -17,33 +17,17 @@ use crate::yard::grok_build::callers::recorded::taken;
 use crate::yard::grok_build::delivery::Started;
 use crate::yard::grok_build::native::{BOTH, Client, Tool, merged};
 use crate::yard::grok_build::{
-    CODE, SECRET, SPEC, WINDOW, context, queued, refusing, reply, state, stopped, told, with,
+    CODE, SECRET, SPEC, WINDOW, context, queued, refusing, reply, state, told, with,
 };
 
 /// The caller the Agents Window's agent of session `s2` is told it is.
 const CALLER: &str =
     "Yard caller: --host grok-build --session=s2. Use these arguments for Yard commands.";
 
-/// The words of a prompt that asks, with more of it that nothing may keep.
-const ASKING: &str = "Use Yard\nSECRET plan";
-
 /// The prompt `words` of `client`'s session `session`, which starts the turn `turn`.
 fn prompts(client: Client, yard: &Yard, session: &str, turn: &str, words: &str) -> Value {
     let hook = client.prompt(yard, session, turn);
     merged(hook, &json!({ "prompt": words }))
-}
-
-/// A repository in which Yard Client waits, whose person stopped the page server.
-fn waiting(yard: Yard) -> Yard {
-    let yard = on_request(yard);
-    stopped(&yard);
-    yard
-}
-
-/// The sessions kept as having asked.
-fn asked(yard: &Yard) -> Value {
-    let path = yard.scratch.home().join(".yard/asked.json");
-    fs::read(path).map_or(Value::Null, |held| serde_json::from_slice(&held).unwrap())
 }
 
 #[test]
@@ -156,19 +140,7 @@ fn the_words_elsewhere_in_a_prompt_a_tool_and_the_skill_ask_for_nothing() {
     for client in BOTH {
         let yard = waiting(Yard::with_spec());
         reply(&yard, &client.start(&yard, "s2"));
-        for words in [
-            "",
-            "Please Use Yard",
-            "use yard",
-            "Use Yard.",
-            "Use Yard ",
-            " Use Yard",
-            "Use Yard for this",
-            "\nUse Yard",
-            "Plan the shelf.\nUse Yard",
-            "/loft:yard",
-            "$loft:yard",
-        ] {
+        for words in NOT_ASKING {
             reply(&yard, &prompts(client, &yard, "s2", "turn-one", words));
             assert_eq!(asked(&yard), Value::Null, "{client:?} {words:?}");
         }

@@ -59,7 +59,7 @@ requirements:
       while: "an agent's working tree does not use Loft"
       system: "a Yard adapter"
       shall: "answer each of the agent's hooks as it would without Yard: with no output, no file written, no event posted and no page server started."
-    body: "A Claude Code session that the Loft mod serves is the exception: the mod keeps serving it wherever a shell `cd` or `/cd` takes it, as the Requirement on such a move states."
+    body: "Two sessions are the exception. The Loft mod keeps serving a Claude Code session wherever a shell `cd` or `/cd` takes it, as the Requirement on such a move states. A session that is linked as a T3 delegate is served as its launcher's is (the Feature \"Link a T3 delegate to its launcher\")."
     criteria:
       - key: 01a21c37-045d-7584-a2b8-579b3d103377
         name: "A Claude SessionStart or SubagentStart hook gives no context."

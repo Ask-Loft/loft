@@ -87,7 +87,7 @@ fn a_new_stage_of_an_assembly_that_names_no_station_is_refused_naming_the_statio
 fn a_stage_written_again_with_another_station_is_refused() {
     let found = refused(
         &started(),
-        &json!([{"id": "order", "kind": "stage", "title": "Order", "station": "build"}]),
+        &json!([{"id": "order", "kind": "stage", "title": "Intent", "station": "build"}]),
     );
     assert!(says(&found, "station", "keeps its station"), "{found:?}");
 }
@@ -127,7 +127,7 @@ fn a_gate_its_kind_or_its_station_does_not_hold_is_refused_naming_the_gate_and_t
 fn a_stage_of_a_station_other_than_build_and_qa_written_with_checks_is_refused() {
     let found = refused(
         &started(),
-        &json!([{"id": "order", "kind": "stage", "title": "Order", "checks": ["cargo test"]}]),
+        &json!([{"id": "order", "kind": "stage", "title": "Intent", "checks": ["cargo test"]}]),
     );
     assert!(says(&found, "checks", "`build` and `qa`"), "{found:?}");
 }

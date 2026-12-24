@@ -89,16 +89,18 @@ pub fn record(
     };
     let held = branch.open(at, || Ok(settler))?;
     branch.refuse_if_merged(&held)?;
-    let back = Back {
-        to,
-        reason: reason.unwrap_or_default(),
-        at,
-        person: (name, email),
-        channel,
-        recorder,
-    };
     let applied = branch.update(|current| {
         let mut log = current.ok_or(Unapplied::Refused(branch::absent()))?;
+        // Read under the lock, as a write's is: no version written meanwhile carries a later time
+        // than the return, which starts a cycle and may write Build's tasks again.
+        let back = Back {
+            to,
+            reason: reason.unwrap_or_default(),
+            at: crate::yard::now().map_err(Unapplied::Failed)?,
+            person: (name, email),
+            channel,
+            recorder,
+        };
         // The cycle sent back ends with the commits made in it.
         let facts = branch.facts(Some(&log), None).map_err(Unapplied::Failed)?;
         let (key, revision) = yardlog::write::back::back(&mut log, &back, &facts)

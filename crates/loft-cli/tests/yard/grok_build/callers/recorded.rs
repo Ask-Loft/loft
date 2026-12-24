@@ -21,13 +21,25 @@ const CLIENT: Client = Client::Window;
 
 /// Runs `loft yard` with `args`, `input` standing for the path of a file that holds a batch.
 pub(super) fn command(yard: &Yard, args: &[&str], host: &str, session: &str) -> Output {
+    command_under(yard, args, (host, session), &[])
+}
+
+/// [`command`] for the caller `host` and `session`, with `variables` set in its environment.
+pub fn command_under(
+    yard: &Yard,
+    args: &[&str],
+    (host, session): (&str, &str),
+    variables: &[(&str, &str)],
+) -> Output {
     let session = format!("--session={session}");
-    let caller = ["--host", host, &session];
-    let args = [args, &caller].concat();
+    let args = [args, &["--host", host, &session]].concat();
     match args[0] {
-        "write" => yard.run_with(&args, NOTE),
-        "answer" => yard.run_with(&args, r#"[{"block": "q1", "labels": ["Top"]}]"#),
-        _ => yard.run(&args),
+        "write" => yard.run_with_under(&args, NOTE, variables),
+        "answer" => {
+            let answers = r#"[{"block": "q1", "labels": ["Top"]}]"#;
+            yard.run_with_under(&args, answers, variables)
+        }
+        _ => yard.run_under(&args, variables),
     }
 }
 
@@ -56,7 +68,7 @@ const ASSEMBLY: [&[&str]; 7] = [
 
 /// Each command that takes a caller, in each way that would read, record or start something for
 /// it, with `submission` for the one it waits on.
-fn commands(submission: &str) -> Vec<Vec<&str>> {
+pub fn commands(submission: &str) -> Vec<Vec<&str>> {
     let child = ["--agent", "w1", "--agent-type", "worker"];
     let whole: [&[&str]; 20] = [
         &["protocol"],
@@ -113,7 +125,7 @@ pub(super) fn assert_refused(args: &[&str], output: &Output) {
 }
 
 /// Asserts that `output` is the command's own error document for `args`, and says each of `words`.
-pub(super) fn assert_refused_with(args: &[&str], output: &Output, words: &[&str]) {
+pub fn assert_refused_with(args: &[&str], output: &Output, words: &[&str]) {
     assert_eq!(output.status.code(), Some(1), "{args:?}: {output:?}");
     let name = match args {
         ["assembly", action, ..] => format!("assembly-{action}"),
@@ -141,7 +153,7 @@ pub fn taken(yard: &Yard, session: &str) -> bool {
 }
 
 /// The branch's Yard Log, open, with a submission of session `s1` and no page server.
-fn asked() -> (Yard, String) {
+pub fn asked() -> (Yard, String) {
     let yard = Yard::new();
     let submission = send(&yard, "s1");
     stopped(&yard);

@@ -12,11 +12,12 @@ use std::path::Path;
 use serde_json::{Map, Value, json};
 use yardlog::{Agent, Time};
 
-use super::activity::{Activity, named};
-use super::consulted;
+use super::activity::Activity;
+use super::happened::named;
 use super::observation::{Actor, Moment, Observation, Tool, Work};
 use super::provider::event;
-use super::runs::{Begun, Settled};
+use super::runs::{self, Begun, Keep, Settled};
+use super::{consulted, delegated};
 use crate::yard::failure::Failure;
 use crate::yard::now;
 use crate::yard::session::consult::git_commit;
@@ -37,6 +38,9 @@ pub struct Prepared<'a> {
     begun: Option<Begun>,
     /// What the runs of the session's calls that are over came to in Yard Log.
     settled: Settled,
+    /// Whether the start of its call was told of before ([`Prepared::again`]), and then whether the
+    /// call has ended.
+    again: Option<bool>,
 }
 
 /// What an observation comes to: the same for every provider, in no host's words but those its adapter
@@ -58,8 +62,20 @@ pub struct Translated {
 /// Reads the facts of `observation` and judges it, against the session's activity as `seen` and
 /// the events `held` gives, those its adapter has yet to post. An observation the guards do not
 /// judge has only what its call consults read, and one its adapter refuses is not judged. The runs
-/// of declared checks that a call starts are recorded here, once nothing refuses it.
+/// of declared checks that a call starts are recorded here, and so is the T3 delegate it launches,
+/// once nothing refuses it ([`Prepared::starting`]).
 pub fn prepare<'a>(
+    observation: &'a Observation<'a>,
+    seen: &Activity,
+    held: Held<'_>,
+) -> Prepared<'a> {
+    judge(observation, seen, held).starting(seen, None)
+}
+
+/// [`prepare`] with nothing recorded, so that it waits for no lock of Yard Log: an adapter that must
+/// answer a refusal in time asks for the runs a call starts once nothing refuses it
+/// ([`Prepared::starting`]).
+pub fn judge<'a>(
     observation: &'a Observation<'a>,
     seen: &Activity,
     held: Held<'_>,
@@ -78,6 +94,7 @@ pub fn prepare<'a>(
         made: Vec::new(),
         begun: None,
         settled: Settled::new(),
+        again: None,
     };
     match &observation.moment {
         Moment::ToolStart(tool, work) => {
@@ -91,10 +108,6 @@ pub fn prepare<'a>(
                 let watched = watched.filter(|_| tool.call().is_some());
                 prepared.before =
                     watched.and_then(|watched| guard::before(prepared.judged.as_ref(), &watched));
-                if !prepared.judged.as_ref().is_some_and(Judged::refuses) {
-                    let starts = (*tool, work);
-                    prepared.begun = seen.starts_runs(observation, subject.agent, starts);
-                }
             }
         }
         Moment::ToolEnd(tool, ended) if observation.guarded => {
@@ -124,6 +137,37 @@ pub fn prepare<'a>(
 }
 
 impl Prepared<'_> {
+    /// Whether the guards or the adapter refuse what is observed.
+    pub fn refuses(&self) -> bool {
+        self.observation.refused.is_some() || self.judged.as_ref().is_some_and(Judged::refuses)
+    }
+
+    /// Records too, as the session's activity was `seen`, the start of the runs that a shell call
+    /// makes which nothing refuses, each kept by `keep` first where the adapter gives one. It
+    /// also keeps the launch of a T3 delegate that such a call makes, and forgets that of a call that
+    /// failed. It may wait for Yard Log, as [`Self::settling`] may.
+    pub fn starting(mut self, seen: &Activity, keep: Option<Keep>) -> Self {
+        delegated::follow(self.observation, self.agent.as_ref(), self.refuses());
+        let judged = self.observation.guarded && !self.refuses();
+        if let (Moment::ToolStart(tool, work), Some(agent), true) =
+            (&self.observation.moment, &self.agent, judged)
+        {
+            // A call told of again while its runs are under way starts none.
+            let call = tool.call().filter(|call| !seen.runs(call));
+            self.begun =
+                call.and_then(|call| runs::start(self.observation, agent, (call, work), keep));
+        }
+        self
+    }
+
+    /// The start of a call that was told of before, and that has `ended` or not: it adds only a
+    /// refusal, where it is refused now, and the call's end with it, where that is still to come.
+    pub fn again(mut self, ended: bool) -> Self {
+        self.again = Some(ended);
+        (self.before, self.begun) = (None, None);
+        self
+    }
+
     /// Records too, as the session's activity was `seen`, the end of the runs whose call the
     /// observation ends, and each end that Yard Log could not take before. It may wait for Yard
     /// Log, so an adapter asks for it under no lock of its session.
@@ -166,15 +210,17 @@ impl Prepared<'_> {
             .filter(|judged| activity.stands(observation, judged));
         let refused = observation.refused.is_some() || judged.as_ref().is_some_and(Judged::refuses);
         let kept_going = refused && matches!(observation.moment, Moment::TurnEnd);
-        let mut breaches = self.breaches(judged.as_ref(), at);
+        let news = judged.as_ref().filter(|_| refused || self.again.is_none());
+        let mut breaches = self.breaches(news, at);
         if let (Moment::ToolStart(tool, _), Some(agent)) = (&observation.moment, &agent) {
             let started = (agent, observation.turn);
             activity.starts_unnamed(started, (*tool, &self.consulted), refused);
-            if refused {
+            if refused && self.again != Some(true) {
                 breaches.extend(refused_end(observation, agent, *tool, at));
             }
         }
-        let mut happened = agent.as_ref().map_or_else(Vec::new, |agent| {
+        let acting = agent.as_ref().filter(|_| self.again.is_none());
+        let mut happened = acting.map_or_else(Vec::new, |agent| {
             let seen = (observation, agent, at);
             activity.events(seen, &self.consulted, spec, kept_going)
         });

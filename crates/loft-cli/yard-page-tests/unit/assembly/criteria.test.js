@@ -49,7 +49,7 @@ function listOf(made, more) {
 const rowOf = (list, node) => list.querySelector(`#node-${node.key}`);
 
 /** How far the criterion `node` reads to be. */
-const standing = (list, node) => rowOf(list, node).querySelector('.criterion-state').textContent;
+const standing = (list, node) => rowOf(list, node).querySelector('.criterion-state').title;
 
 /** The titles of the tasks listed at `node` itself, and at no node under it. */
 const listedAt = (list, node) =>
@@ -114,7 +114,7 @@ test('how far a criterion is stands as an icon of its own, its word given on hov
     state(listOf(adding(building({ store: ['done', [NODES.criterion]] }), NODES.criterion, ELSEWHERE)), ELSEWHERE),
   ];
   assert.deepEqual(shown.map((each) => each.title), ['Proven', 'Built', 'In work', 'Planned', 'No task yet']);
-  assert.ok(shown.every((each) => each.querySelector('.sr-only').textContent === each.title));
+  assert.ok(shown.every((each) => each.querySelector('.sr-only').textContent.trim() === each.title));
   const icons = shown.map((each) => each.querySelector('.icon').getAttribute('class'));
   assert.equal(new Set(icons).size, 5, 'none shares its icon with another');
   assert.equal(icons[4], 'icon icon--untasked');
@@ -161,6 +161,18 @@ test("the plan shows how many of the spec diff's criteria its tasks build", () =
   made.log.submissions = [open([made.blocks.plan], T('11:58'))];
   assert.equal(plan(made), 'Its tasks build 1 of the 2 criteria the specification adds or changes.', 'while it waits as well');
   assert.equal(plan(building({ store: ['open', [NODES.criterion]] })), undefined, 'a spec diff that changes no criterion has none to count');
+});
+
+test("only the plan as it stands now shows how many of the spec diff's criteria its tasks build", () => {
+  const made = adding(building({ store: ['open', [NODES.criterion]] }), NODES.criterion, ELSEWHERE);
+  const { plan } = made.blocks;
+  const again = { ...plan.version, key: `${plan.key}-2`, number: 2, act: { ...plan.version.act, at: T('13:12'), revision: 100 }, body: { ...plan.version.body, title: 'Again', markdown: 'Again.' } };
+  plan.versions = [...plan.versions, again];
+  plan.version = again;
+  delete plan.outcome;
+  const covers = (cycle) => [...view(made, 'build', cycle).shown.querySelectorAll('.plan-item')].map((row) => [row.querySelector('h3').textContent, Boolean(row.querySelector('.plan-covers'))]);
+  assert.deepEqual(covers('c5'), [['Build the shelf', false]]);
+  assert.deepEqual(covers('c7'), [['Build the shelf', false], ['Again', true]]);
 });
 
 test('a spec node a task or a decision names leads to its row of the spec diff, shown whole with its Feature unfolded', () => {

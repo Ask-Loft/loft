@@ -1,12 +1,13 @@
 //! What ends the waiting of a session where `loft.yard` is `request` (the Feature "Wait until a
 //! session asks for Yard"): that it asked, kept in `~/.yard/asked.json` by the first session of
 //! its chain, so that the session that continues it after `/clear` or a resume is served too;
-//! that it wrote Yard Log, in any worktree; or that its branch holds an Assembly under way. And
+//! that it wrote Yard Log, in any worktree; that an agent of a session that is served launched it
+//! through T3 Code; or that its branch holds an Assembly under way. And
 //! how the words of a prompt name what asks.
 
 use std::path::Path;
 
-use serde_json::{Value, json};
+use serde_json::json;
 use yardlog::{Agent, Time};
 use yardlog_store::home::{Home, HomeFile};
 
@@ -14,10 +15,6 @@ use super::guard::root_at;
 use crate::yard::caller::Continuations;
 use crate::yard::failure::Failure;
 use crate::yard::home_json;
-
-/// How long a session that asked is kept, in seconds: 90 days, after which the next session that
-/// asks drops it.
-const KEPT: u64 = 90 * 24 * 60 * 60;
 
 /// Records that the session of `agent` asked for Yard at `at`, where it is not recorded yet.
 pub fn record(home: &Home, agent: &Agent, at: Time) -> Result<(), Failure> {
@@ -29,22 +26,15 @@ pub fn record(home: &Home, agent: &Agent, at: Time) -> Result<(), Failure> {
         if asked.contains_key(&session) {
             return None;
         }
-        asked.retain(|_, since| is_kept(since, at));
+        asked.retain(|_, since| home_json::is_within(since, home_json::KEPT, at));
         asked.insert(session, json!(at.to_string()));
         Some(home_json::ordered(&asked))
     })?;
     Ok(())
 }
 
-/// Whether a session that asked at `since` is still kept at `now`; one whose time does not read
-/// is not.
-fn is_kept(since: &Value, now: Time) -> bool {
-    home_json::time(since)
-        .is_some_and(|since| now.unix_seconds().saturating_sub(since.unix_seconds()) <= KEPT)
-}
-
-/// Whether the session of `agent`, or one it continues, asked for Yard or wrote Yard Log; read
-/// from `~/.yard/` alone.
+/// Whether the session of `agent`, or one it continues, asked for Yard, wrote Yard Log or is linked
+/// to a launcher; read from `~/.yard/` alone.
 pub fn chose(agent: &Agent) -> bool {
     let Some(home) = Home::from_env() else {
         return false;
@@ -59,6 +49,7 @@ pub fn chose(agent: &Agent) -> bool {
             home.read(file)
                 .is_ok_and(|held| home_json::object(held.as_deref()).contains_key(&session))
         })
+        || !continuations.launchers(agent).is_empty()
 }
 
 /// What an agent is told as its session starts while Yard Client waits: that it does, until the

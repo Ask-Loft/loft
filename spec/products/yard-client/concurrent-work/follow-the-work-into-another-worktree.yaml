@@ -18,12 +18,16 @@ requirements:
     statement:
       form: ubiquitous
       system: "Yard Client"
-      shall: "give each agent one working tree: the worktree whose Yard Log holds the agent's working stage, among the worktrees its session has written Yard Log in, else the agent's own directory."
+      shall: "give each agent one working tree: the worktree whose Yard Log holds the agent's working stage, among the worktrees its session or, for a T3 delegate, its launcher's session has written Yard Log in, else the agent's own directory."
     criteria:
       - key: 01a18a50-2ff6-715f-af9c-707fce7cc208
         name: "The working stage in each worktree is found by the one rule that gives each agent its working stage."
       - key: 01a18a50-2ff6-715f-af9c-70804d1b0bee
         name: "The worktrees searched are those in which any agent of the session, or of a session it continues, has written Yard Log, as `~/.yard/` records them."
+      - key: 01a2a09d-95db-7348-8ff0-c8e232df33e7
+        name: "For a T3 delegate, the worktrees in which its launcher's session has written Yard Log are searched as well."
+      - key: 01a2a09d-95db-7348-8ff0-c8e34b40d72c
+        name: "A T3 delegate in the worktree its launcher launched it from, with no task and no stage of its own, follows its launcher's working stage into another worktree."
       - key: 01a18a50-2ff6-715f-af9c-7081c74a10f5
         name: "Where more than one worktree holds a working stage of the agent, its working tree is the one the agent wrote Yard Log in last, or, where the agent wrote in none of them, the one its session wrote in last."
       - key: 01a18a50-2ff6-715f-af9c-708273219aa2
@@ -37,11 +41,13 @@ requirements:
   - key: 01a18a68-6812-7158-8a5a-72eac342b688
     statement:
       form: state_driven
-      while: "a subagent's directory lies in a worktree other than its main agent's"
+      while: "the directory of a subagent, a T3 delegate included, lies in a worktree other than that of the agent that started it"
       system: "Yard Client"
-      shall: "follow only the subagent's own working stage into another worktree, the stage of a task assigned to it or a stage it opened, and never its main agent's."
+      shall: "follow only the subagent's own working stage into another worktree, the stage of a task assigned to it or a stage it opened, and never that of the agent that started it."
     body: "Only the host knows where it started a subagent. `loft` learns it from the host's own calls: the main agent's directory is the one its latest command or event names, so that a subagent the host started in a worktree of its own is told from one that works in its main agent's directory, with no word from either adapter."
     criteria:
+      - key: 01a2a09d-95db-7348-8ff0-c8e44338cb67
+        name: "A T3 delegate in a worktree other than the one its launcher launched it from is held to this rule as a subagent of its launcher."
       - key: 01a18a68-6812-7158-8a5a-72eb63d428ea
         name: "The main agent's directory is the one its session's latest command or event without a subagent named, kept in `~/.yard/session-dirs.json`."
       - key: 01a18a68-6812-7158-8a5a-72ecc9e83cb2

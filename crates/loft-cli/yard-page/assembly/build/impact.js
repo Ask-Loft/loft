@@ -5,7 +5,7 @@
 
 import { h } from '../../dom.js';
 import { count } from '../../format.js';
-import { segmentBar, segmentKey } from './bar.js';
+import { segmentBar, segmentKey, tally } from './bar.js';
 import { opened, opener } from './opening.js';
 import { touchedList } from './touched.js';
 
@@ -100,8 +100,7 @@ function figures({ base, products }) {
  * @param {Product} product
  */
 function strip({ name, features = [] }) {
-  const of = (/** @type {string} */ standing) => features.filter((feature) => standingOf(feature) === standing).length;
-  const key = STANDINGS.filter(([kind]) => of(kind)).map(([kind, words]) => ({ kind, words: `${of(kind)} ${words}` }));
+  const key = tally(features, STANDINGS, standingOf);
   const parts = features.map((feature) => ({
     kind: standingOf(feature),
     amount: Math.max(1, feature.criteria.held + feature.criteria.added),

@@ -99,6 +99,7 @@ fn a_command_of_its_own_agent_of_another_session_or_of_an_agent_left_untold_is_n
         "loft yard task t-1 --state done $WHO",
         "loft yard task t-1 --title \"pass --agent web-work\" --session s1 --agent a7b1 --agent-type builder",
         "loft yard read --session s1",
+        "loft yard read --mark-read --session s1",
         "loft yard protocol --session s1",
         "echo loft yard task t-1 --session s1",
     ] {

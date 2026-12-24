@@ -172,7 +172,7 @@ fn rewriting_an_agreed_intent_while_the_assembly_is_past_order_is_refused_and_ch
         faults(&refusal)
             .iter()
             .any(|(field, message)| field == "markdown"
-                && message.contains("only once the Assembly is sent back to Order")),
+                && message.contains("only once the Assembly is sent back to Intent")),
         "{refusal:?}"
     );
 }

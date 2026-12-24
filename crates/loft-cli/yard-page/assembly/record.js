@@ -10,9 +10,9 @@
 import { h } from '../dom.js';
 import * as kept from '../drawing/kept.js';
 import * as prefs from '../prefs.js';
-import { shownCycle, shownStation, stagesAt, stationsOf, workingOn } from './assembly.js';
+import { assemblyOf, shownCycle, shownStation, stagesAt, stationsOf, workingOn } from './assembly.js';
 import { blocksByKey, openSubmissions, replacedDecisions, waitingBlocks } from '../activity/yard-log.js';
-import { blocksInCycle } from './records.js';
+import { blocksInCycle, planNow, taskCycle } from './records.js';
 import { banners, logView, timelineContext } from '../activity/log.js';
 import { buildRecord } from './build/build.js';
 import { linksOf } from './build/criteria.js';
@@ -23,7 +23,7 @@ import { intentPanel, showSpecDiff, specDiffPanel } from './documents.js';
 import { graphView } from './graph/graph.js';
 import { assemblyLine, stationState } from './line.js';
 import { marksOf, study } from './marks.js';
-import { qaRecord } from './qa.js';
+import { qaRecord } from './qa/qa.js';
 import { shipRecord } from './ship.js';
 
 /**
@@ -69,17 +69,18 @@ function waitingIn(log) {
 }
 
 /**
- * The part of a station's record that is its own: Build's tasks and runs, QA's proof, checks and
- * issues, Ship's request and shipping.
+ * The part of a station's record that is its own: Build's tasks of the cycle `cycle` and its runs,
+ * QA's proof, checks and issues, Ship's request and shipping.
  * @param {any} log
  * @param {any} assembly
  * @param {Station} station
+ * @param {Cycle | undefined} cycle
  * @param {AssemblyContext & { links: Links }} context
  */
-function stationPart(log, assembly, station, context) {
+function stationPart(log, assembly, station, cycle, context) {
   switch (station.id) {
     case 'build':
-      return buildRecord(log, assembly, waitingIn(log), context.links, where(context));
+      return buildRecord(log, assembly, waitingIn(log), context.links, where(context), { station, cycle });
     case 'qa':
       return qaRecord(log, assembly, context.links);
     case 'ship':
@@ -125,7 +126,7 @@ function stationRecord(log, assembly, station, cycle, context) {
     head,
     cycle ? [cyclePicker(station, cycle, context.onCycle), cycleHead(log, assembly, cycle)] : unreached,
     asks,
-    stationPart(log, assembly, station, context),
+    stationPart(log, assembly, station, cycle, context),
     column,
     study(log, stages, notes, blockContext),
   );
@@ -142,7 +143,9 @@ function where(context) {
 
 /**
  * Where the timeline of an Assembly shows the stage or the block `id` of `log`: the station of its
- * stage and, for a block, the last cycle of that station it lies in.
+ * stage and, for a block, the last cycle of that station it lies in; for a task of Build, the cycle
+ * it stands in, whose record lists it; and for the plan, Build's last cycle, whose record shows it
+ * as it stands now.
  * @param {any} log
  * @param {Station[]} stations
  * @param {string} id
@@ -155,7 +158,9 @@ function placeOf(log, stations, id) {
     const station = stations.find((each) => each.id === stage.version?.body?.station);
     if (!station) return {};
     if (!block) return { station: station.id };
-    const cycle = station.cycles.findLast((each) => blocksInCycle(stage, station, each).includes(block));
+    const lastIn = () => station.cycles.findLast((each) => blocksInCycle(stage, station, each).includes(block));
+    const ofBuild = () => (block.kind === 'task' ? taskCycle(block, station, assemblyOf(log)) : block.key === planNow(log)?.block.key ? station.cycles.at(-1) : lastIn());
+    const cycle = station.id === 'build' ? ofBuild() : lastIn();
     return cycle ? { station: station.id, cycle: cycle.key } : { station: station.id };
   }
   return {};

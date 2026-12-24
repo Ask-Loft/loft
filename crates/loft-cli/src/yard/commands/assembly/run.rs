@@ -100,7 +100,7 @@ fn attempt(dir: &Path, args: RunArgs) -> Result<(&'static str, Value), Failure> 
     let agent = caller.agent().clone();
     let at = crate::yard::now()?;
     let done = match (args.command, args.exit) {
-        (Some(command), _) => match record_start(&branch, &agent, &command)? {
+        (Some(command), _) => match record_start(&branch, &agent, &command, |_| true)? {
             Shell::Runs(started) => {
                 let mut fields = branch.fields(started.revision);
                 let stage = started.stage.as_str();
@@ -147,14 +147,20 @@ pub enum Shell {
     /// Nothing, in an Assembly: the command runs no declared check, and is counted by its
     /// programs.
     Unchecked,
-    /// Nothing: there is no Yard Log, or it is not an Assembly's.
+    /// Nothing: there is no Yard Log, it is not an Assembly's, or the runs are not to start.
     Outside,
 }
 
 /// Records the start of a run, by `agent`, of each check of its working stage that `command`
-/// runs. Yard Log is only read where the command runs no such check, so that a command that runs
-/// none waits on no lock.
-fn record_start(branch: &Branch, agent: &Agent, command: &str) -> Result<Shell, Failure> {
+/// runs, once `kept` is given the runs, each with its check, and says that they are to start. Yard Log
+/// is only read where the command runs no such check, so that a command that runs none waits on no
+/// lock.
+fn record_start(
+    branch: &Branch,
+    agent: &Agent,
+    command: &str,
+    kept: impl FnOnce(&[(RunKey, String)]) -> bool,
+) -> Result<Shell, Failure> {
     // The root alone says whether Yard Log is an Assembly's; only an Assembly's reads further.
     if !matches!(branch.store.read_root()?, Some(Ok(root)) if root.assembly.is_some()) {
         return Ok(Shell::Outside);
@@ -169,12 +175,17 @@ fn record_start(branch: &Branch, agent: &Agent, command: &str) -> Result<Shell, 
     }
     let at = crate::yard::now()?;
     let applied = branch.update(|current| {
-        let mut log = current.ok_or(Unapplied::Refused(()))?;
-        let started = start(&mut log, agent, runs, at).ok_or(Unapplied::Refused(()))?;
+        // A stage that stopped declaring the check between the read and the update runs none.
+        let mut log = current.ok_or(Unapplied::Refused(Shell::Unchecked))?;
+        let started = start(&mut log, agent, runs, at);
+        let started = started.ok_or(Unapplied::Refused(Shell::Unchecked))?;
+        // Nothing of Yard Log is saved yet.
+        if !kept(&started.runs) {
+            return Err(Unapplied::Refused(Shell::Outside));
+        }
         Ok((log, started))
     })?;
-    // A stage that stopped declaring the check between the read and the update runs none.
-    Ok(applied.map_or(Shell::Unchecked, Shell::Runs))
+    Ok(applied.map_or_else(|instead| instead, Shell::Runs))
 }
 
 /// Records the end of the runs `keys` by `agent` with the exit code `exit`; gives Yard Log's
@@ -209,10 +220,16 @@ pub fn branch_of(dir: &Path, agent: &Agent) -> Option<Branch> {
 }
 
 /// Records, for an adapter's hook, the start of a run of each declared check the shell command
-/// `command` of `agent` runs, in the Yard Log of `branch`; says what it recorded. A run that could
-/// not be recorded is outside Yard Log.
-pub fn started(branch: &Branch, agent: &Agent, command: &str) -> Shell {
-    let shell = record_start(branch, agent, command).unwrap_or(Shell::Outside);
+/// `command` of `agent` runs, in the Yard Log of `branch`; says what it recorded. Before Yard Log is
+/// saved, `kept` is given the runs and says whether they are to start. A run that could not be
+/// recorded is outside Yard Log.
+pub fn started(
+    branch: &Branch,
+    agent: &Agent,
+    command: &str,
+    kept: impl FnOnce(&[(RunKey, String)]) -> bool,
+) -> Shell {
+    let shell = record_start(branch, agent, command, kept).unwrap_or(Shell::Outside);
     if let Shell::Runs(..) = shell {
         let _ = crate::yard::now().map(|at| wrote(agent, branch.tree(), at));
     }

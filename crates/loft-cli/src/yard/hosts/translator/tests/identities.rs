@@ -51,7 +51,7 @@ fn a_subagent_named_without_its_type_runs_until_it_ends_and_then_unnamed_calls_a
 /// `hook` with its call's id, in its host's words, `id` or none at all.
 pub fn identified(host: Host, mut hook: Value, id: Option<&str>) -> Value {
     let field = match host {
-        Host::Codex | Host::GrokBuild => "tool_use_id",
+        Host::Codex | Host::GrokBuild | Host::Copilot => "tool_use_id",
         Host::GrokTerminal => "toolUseId",
         Host::Parley => "ref",
         Host::Claude => unreachable!("Claude Code names each of its calls"),
@@ -222,7 +222,12 @@ fn a_command_s_guards_hear_only_the_events_its_own_host_s_adapter_holds() {
 
 #[test]
 fn a_session_id_no_hook_takes_selects_no_pending_events_for_a_command() {
-    for host in [Host::GrokBuild, Host::GrokTerminal, Host::Codex] {
+    for host in [
+        Host::GrokBuild,
+        Host::GrokTerminal,
+        Host::Codex,
+        Host::Copilot,
+    ] {
         let world = World::new().working(host, SESSION, "build");
         let happens = [Happens::SessionStarts, Happens::Edits("one", &BOTH[..1])];
         replies(&world, host, &happens);

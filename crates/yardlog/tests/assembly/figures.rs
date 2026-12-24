@@ -22,13 +22,13 @@ fn held(seconds: u64) -> Hold {
     }
 }
 
-/// The decision `id` at Order, taken by `taker`.
+/// The decision `id` at Intent, taken by `taker`.
 fn decision(id: &str, taker: &str) -> Value {
     json!([{"id": id, "kind": "decision", "stage": "order", "title": id,
             "consequence": "So it is.", "takenBy": taker}])
 }
 
-/// An Assembly whose Order took 90 seconds: a decision of the agent's at 5; a question sent at 10
+/// An Assembly whose Intent took 90 seconds: a decision of the agent's at 5; a question sent at 10
 /// and answered at 30 while a pause lasted from 20 to 40; the intent sent at 50, rejected at 60,
 /// sent again at 70 and approved at 90; a decision of the person's at 80.
 fn ordered() -> YardLog {

@@ -3,6 +3,7 @@
 //! same activity and the same judgments. A provider joins by being one of `HOSTS`.
 
 mod claude;
+mod copilot;
 mod grok;
 mod hosts;
 mod identities;

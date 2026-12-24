@@ -4,7 +4,7 @@ name: "Follow an Assembly along the line"
 body: |
   The line `greenfield` is a straight run from an idea to its delivery. Its stations come in a fixed order, and each takes in what the one before it left:
 
-  - Order turns the business idea into the product intent and ends with the gate intent agreed.
+  - Intent turns the business idea into the product intent and ends with the gate intent agreed.
   - Specify turns the intent into a spec diff and ends with the gate spec approved.
   - Build opens with the gate plan approved and turns the approved spec diff into code that meets it.
   - QA proves with the project's own gate that the code meets the spec diff. It has no gate of its own.
@@ -22,7 +22,7 @@ requirements:
       shall: "place each Assembly at the station of its current cycle."
     criteria:
       - key: 01a23be7-429d-77c1-ae82-145dd5ae1daa
-        name: "A started Assembly is at Order."
+        name: "A started Assembly is at Intent."
       - key: 01a23be7-429d-77c1-ae82-145e539dcf54
         name: "An Assembly moves on when the gate that ends its station passes."
       - key: 01a23be7-429d-77c1-ae82-145fcaf39b28
@@ -125,6 +125,8 @@ requirements:
         name: "A task that the same batch makes done or drops holds QA back no longer."
       - key: 01a278f2-4c35-7293-b39e-09929a3a4868
         name: "A task mirrored from the agent's own list, which names no spec node, does not hold QA back."
+      - key: 01a2a814-a874-7561-9913-60d13117d8a4
+        name: "A task of the type `review` that names no spec node does not hold QA back, whatever its state."
       - key: 01a278f2-4c35-7293-b39e-0993896bc47d
         name: "No file is changed."
   - key: 01a23be7-429d-77c1-ae82-146e0b2ab4d4

@@ -175,3 +175,33 @@ fn a_stageless_subagent_s_loft_run_is_kept_with_the_main_agent_s_stage() {
     assert!(text.contains("    agent: a1\n"), "{text}");
     assert!(text.contains(&format!("    stage: {stage}\n")), "{text}");
 }
+
+#[test]
+fn a_task_assigned_to_a_main_agent_with_no_active_stage_gives_its_subagent_no_stage() {
+    let (yard, served) = open();
+    let task = r#"[{"id": "read", "kind": "task", "stage": "shape", "title": "Read",
+        "state": "active", "assignee": {"host": "claude-code", "session": "s2"}}]"#;
+    yard.write("s2", task, &[]);
+    let of_s2 = |mut event: Value| {
+        event["session"] = json!("s2");
+        event
+    };
+    let sub = json!({ "agent": { "id": "a1", "type": "Explore" } });
+    let own = json!({ "model": "opus", "tokens": tokens(7, 7, 7, 7) });
+    let batch = [
+        event(&yard, "subagent.start", 1, &sub),
+        sub_request(&yard, 2, 2),
+        event(&yard, "request", 3, &own),
+        event(&yard, "subagent.end", 4, &sub),
+    ];
+    post(&served, &batch.map(of_s2));
+    let text = session_file(&yard, "tokens", "s2").unwrap();
+    let shape = stage_key(&yard, "shape");
+    assert!(text.contains("noStage:\n  input: 2\n"), "{text}");
+    // The main agent's own request counts toward the stage of its task.
+    let counted = format!("stages:\n  - stage: {shape}\n    input: 7\n");
+    assert!(text.contains(&counted), "{text}");
+    let activity = session_file(&yard, "activity", "s2").unwrap();
+    assert!(activity.contains("agent: a1"), "{activity}");
+    assert!(!activity.contains("stage:"), "{activity}");
+}

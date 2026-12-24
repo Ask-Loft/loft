@@ -33,11 +33,11 @@ async function endTurn($: Engine, w: World, fields: Record<string, unknown> = {}
   await w.clock.advance(RETRY_MS * 40)
 }
 
-/** A session at work on the Assembly, its conversation at Order in the cycle `c1`. */
+/** A session at work on the Assembly, its conversation at Intent in the cycle `c1`. */
 async function atOrder($: Engine, on: Parameters<typeof world>[0]) {
   const w = world(on, { protocol: 6 })
   await start($)
-  standsIn(w, 'c1', 'Order')
+  standsIn(w, 'c1', 'Intent')
   await endTurn($, w)
   return w
 }
@@ -112,7 +112,7 @@ test('a conversation that has worked in no cycle of the Assembly takes the one i
 })
 
 test('a conversation that keeps no cycle yet and whose session worked before the cycle began compacts and submits the brief', async ($, on) => {
-  // The whole of Order ran in the session's first turn: the start, the answers and the gate.
+  // The whole of Intent ran in the session's first turn: the start, the answers and the gate.
   const w = world(on, { protocol: 6 })
   await start($)
   standsIn(w, 'c2', 'Specify', 'asm-1', true)
@@ -133,7 +133,7 @@ test('the cycle the conversation last worked in is written to come back with the
     return next(e)
   })
   await start($)
-  standsIn(w, 'c1', 'Order')
+  standsIn(w, 'c1', 'Intent')
   await endTurn($, w)
   expect(kept.filter(each => each.key === 'yardStation')).toEqual([{ key: 'yardStation', lasts: 'transcript' }])
 })
@@ -159,7 +159,7 @@ test('in a session a person is at, a compaction refused every time submits no br
 test('in a session a program drives, which cannot compact, the brief is submitted without compacting', async ($, on) => {
   const w = world(on, { protocol: 6 })
   await start($, TREE, false)
-  standsIn(w, 'c1', 'Order')
+  standsIn(w, 'c1', 'Intent')
   await endTurn($, w)
   w.state.compactRefusals = Infinity
   standsIn(w, 'c2')
@@ -174,7 +174,7 @@ test('in a session a program drives, which cannot compact, the brief is submitte
 test('in a session a program drives, a compaction a hook vetoes still submits no brief', async ($, on) => {
   const w = world(on, { protocol: 6 })
   await start($, TREE, false)
-  standsIn(w, 'c1', 'Order')
+  standsIn(w, 'c1', 'Intent')
   await endTurn($, w)
   w.state.compactVetoed = true
   standsIn(w, 'c2')

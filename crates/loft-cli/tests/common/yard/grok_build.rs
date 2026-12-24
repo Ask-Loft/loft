@@ -27,6 +27,7 @@ mod homes {
 
     use super::{TERMINAL_PLUGIN, WINDOW_HOOKS, WINDOW_PLUGIN};
     use crate::common::snapshot::copy_tree;
+    use crate::common::yard::claude::claude_plugin;
     use crate::common::yard::events::merged;
     use crate::common::{isolate, workspace};
 
@@ -57,18 +58,7 @@ mod homes {
         copy_tree(&workspace().join(WINDOW_PLUGIN), &own);
         let terminal = home.join(".grok/installed-plugins/loft-1");
         copy_tree(&workspace().join(TERMINAL_PLUGIN), &terminal);
-        let claude = home.join(".claude/plugins/cache/ask-loft/loft/1");
-        copy_tree(&workspace().join("plugins/claude/loft"), &claude);
-        let installed = json!({"version": 2, "plugins": {"loft@ask-loft": [
-            {"scope": "user", "installPath": claude, "version": "1"}
-        ]}});
-        let enabled = json!({"enabledPlugins": {"loft@ask-loft": true}});
-        for (file, text) in [
-            ("plugins/installed_plugins.json", installed),
-            ("settings.json", enabled),
-        ] {
-            fs::write(home.join(".claude").join(file), text.to_string()).unwrap();
-        }
+        claude_plugin(home);
         own
     }
 

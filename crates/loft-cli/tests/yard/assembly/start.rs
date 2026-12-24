@@ -1,9 +1,9 @@
 //! `loft yard assembly start`: the branch's Yard Log opened as an Assembly's, on the line
-//! `greenfield`, at Order; and the starts it refuses, which change no file.
+//! `greenfield`, at Intent; and the starts it refuses, which change no file.
 
 use serde_json::Value;
 
-use super::start;
+use super::{ASK_AT_ORDER, start, started};
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, block};
 
@@ -46,11 +46,40 @@ fn a_start_opens_the_branch_s_yard_log_with_a_stage_for_each_station_and_order_a
         .iter()
         .map(|stage| stage["version"]["body"]["title"].as_str().unwrap())
         .collect();
-    assert_eq!(titles, ["Order", "Specify", "Build", "QA", "Ship"]);
+    assert_eq!(titles, ["Intent", "Specify", "Build", "QA", "Ship"]);
     let order = block(&read, "order");
     assert_eq!(order["owner"]["session"], "s1");
     assert_eq!(read["yardLog"]["title"], BRANCH);
     assert_eq!(read["yardLog"]["opened"]["at"], EPOCH_TEXT);
+}
+
+#[test]
+fn a_line_started_with_the_former_title_of_its_first_station_reads_with_the_present_one() {
+    let yard = started();
+    let kept = || -> Vec<(String, String)> {
+        (snapshot(&yard.scratch.0).into_iter())
+            .filter(|(path, _)| path.starts_with(".yard/"))
+            .filter_map(|(path, bytes)| Some((path, String::from_utf8(bytes).ok()?)))
+            .collect()
+    };
+    let formerly = |files: &[(String, String)]| -> usize {
+        (files.iter())
+            .map(|(_, text)| text.matches("title: \"Order\"").count())
+            .sum()
+    };
+    for (path, text) in kept() {
+        let text = text.replace("title: \"Intent\"", "title: \"Order\"");
+        std::fs::write(yard.scratch.0.join(path), text).unwrap();
+    }
+    assert_eq!(formerly(&kept()), 2, "the line's title and the stage's");
+
+    let read = yard.read("s1", &[]);
+    let line = &read["yardLog"]["assembly"]["line"];
+    assert_eq!(line["stations"][0]["title"], "Intent");
+    assert_eq!(block(&read, "order")["version"]["body"]["title"], "Intent");
+
+    yard.write("s1", ASK_AT_ORDER, &[]);
+    assert_eq!(formerly(&kept()), 2, "a write keeps both titles");
 }
 
 #[test]

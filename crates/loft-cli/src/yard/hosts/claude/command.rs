@@ -91,11 +91,12 @@ pub fn answer(hook: &Hook, host_pid: Option<u32>, port: u16) -> Answered {
         // A startup continues no session.
         return serve(hook, run, None);
     }
-    match hook.scene().acts() {
-        Acts::Off => Answered::nothing(),
-        Acts::Waits(_) if waiting::asks(hook) => asked(hook, run),
-        Acts::Waits(_) => Answered::reply(waiting::answer(hook)),
-        Acts::On(_) => {
+    match heard(hook) {
+        (Acts::Off, _) => Answered::nothing(),
+        (Acts::Waits(_), _) if waiting::asks(hook) => asked(hook, run),
+        (Acts::Waits(_), _) => Answered::reply(waiting::answer(hook)),
+        (Acts::On(_), true) => briefed(hook, run),
+        (Acts::On(_), false) => {
             let answered = serve(hook, run, startup);
             match refused::notice(hook) {
                 Some(reply) => Answered { reply, ..answered },
@@ -103,6 +104,21 @@ pub fn answer(hook: &Hook, host_pid: Option<u32>, port: u16) -> Answered {
             }
         }
     }
+}
+
+/// What Yard Client does for the agent of `hook`, and whether its prompt has it served from now on:
+/// one that an agent sent through T3 Code links the session to its launcher.
+fn heard(hook: &Hook) -> (Acts, bool) {
+    let prompt = hook.field("prompt");
+    let prompted = || {
+        let store = Store::of_home();
+        store.is_some_and(|store| {
+            let kept = store.of_session(ACTIVITY, hook.session());
+            Store::peek_at::<Session>(&kept).prompted()
+        })
+    };
+    let prompt = prompt.filter(|_| hook.event() == "UserPromptSubmit");
+    hook.scene().heard(prompt, prompted)
 }
 
 /// Claude Code's answer to the `hook` by which its session asks for Yard: the session is recorded
@@ -113,6 +129,12 @@ fn asked(hook: &Hook, run: Run) -> Answered {
     if hook.scene().ask().is_err() {
         return Answered::nothing();
     }
+    briefed(hook, run)
+}
+
+/// Claude Code's answer to a `hook` from which on its session, which waited until now, is served: the
+/// one it gives any other, with the briefing a session start gives.
+fn briefed(hook: &Hook, run: Run) -> Answered {
     let mut answered = serve(hook, run, None);
     if answered.reply == json!({}) {
         answered.reply = context(hook, run.port);

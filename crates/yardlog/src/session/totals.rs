@@ -6,7 +6,8 @@
 //! each agent's provider, every other count the host reports, and, for a request made for an
 //! Assembly, the counts by cycle, task and gate round. What the session spent before a Yard Log
 //! kept its first event it holds apart, under `before`, and the model requests the host's mod
-//! dropped by their number, under `notCounted`.
+//! dropped by their number, under `notCounted`. The file of a session whose main agent is a T3
+//! delegate names its launcher, under `delegate`.
 
 pub mod before;
 pub mod placing;
@@ -17,10 +18,10 @@ use std::fmt;
 use loft_common::yaml::{Out, write};
 use serde_json::Value;
 
-use crate::Time;
 use crate::session::others::Others;
 use crate::session::placed::Placed;
 use crate::session::usage::Counts;
+use crate::{Delegate, Time};
 use before::Before;
 use placing::Placing;
 
@@ -164,12 +165,15 @@ impl Request<'_> {
 }
 
 /// What a request counts toward beside its session and agent: the stage, the submissions open
-/// when it ended, and where it lies on an Assembly's line, where it was made for one.
+/// when it ended, where it lies on an Assembly's line, where it was made for one, and the launch
+/// that its session's file names.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Toward<'a> {
     pub stage: Option<&'a str>,
     pub open: &'a [String],
     pub placed: Option<&'a Placed>,
+    /// What is known of the launch of its session's main agent, where that is a T3 delegate.
+    pub delegate: Option<&'a Delegate>,
 }
 
 impl<'a> Toward<'a> {
@@ -203,6 +207,7 @@ pub struct Totals {
     session: String,
     host: String,
     host_version: Option<String>,
+    delegate: Option<Delegate>,
     first_ended: Option<Time>,
     last_ended: Option<Time>,
     all: Counts,
@@ -244,6 +249,9 @@ impl Totals {
         if let Some(version) = request.host_version {
             self.host_version = Some(version.to_owned());
         }
+        if toward.delegate.is_some() {
+            self.delegate = toward.delegate.cloned();
+        }
         if tokens.measured() || self.counted() {
             let at = request.at;
             self.first_ended = Some(self.first_ended.map_or(at, |first| first.min(at)));
@@ -283,15 +291,14 @@ impl Totals {
         true
     }
 
-    /// Counts what the session spent before a Yard Log kept its first event, apart from every
-    /// other count.
-    pub fn add_before(&mut self, before: &Before) {
-        self.before.add(before);
-    }
-
-    /// Adds `requests` model requests that were not counted, as the host's mod dropped them.
-    pub fn drop_requests(&mut self, requests: u64) {
-        self.not_counted = self.not_counted.saturating_add(requests);
+    /// Sets apart from every other count what the session spent `before` a Yard Log kept its first
+    /// event, and the number of model requests that were not counted, as the host's mod `dropped`
+    /// them.
+    pub fn set_apart(&mut self, before: Option<&Before>, dropped: u64) {
+        if let Some(before) = before {
+            self.before.add(before);
+        }
+        self.not_counted = self.not_counted.saturating_add(dropped);
     }
 
     /// Makes each of the counts these totals hold what `map` makes of it: in all, by stage and
@@ -351,6 +358,7 @@ impl Totals {
             session: file["session"].as_str().unwrap_or_default().to_owned(),
             host: file["host"].as_str().unwrap_or_default().to_owned(),
             host_version: file["hostVersion"].as_str().map(str::to_owned),
+            delegate: Delegate::read(&file["delegate"]),
             first_ended: time("firstEnded"),
             last_ended: time("lastEnded"),
             all: file
@@ -380,6 +388,9 @@ impl Totals {
         ];
         if let Some(version) = &self.host_version {
             fields.push(("hostVersion", Out::Token(version.clone())));
+        }
+        if let Some(delegate) = &self.delegate {
+            fields.push(("delegate", delegate.yaml()));
         }
         if let Some(at) = self.first_ended {
             fields.push(("firstEnded", Out::Token(at.to_string())));

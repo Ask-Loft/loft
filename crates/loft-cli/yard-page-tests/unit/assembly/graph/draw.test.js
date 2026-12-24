@@ -40,7 +40,7 @@ function card(scene, title) {
 
 test('each column of the graph is headed by its station’s name, where it stands as the line says it, and its cycles where it took more than one', () => {
   const words = wordsOn(drawn(sceneOf(stopAt(busy(), 'build', 'c5', 'waits on you'))));
-  for (const [title, state] of [['Order', 'done in 30 min'], ['Build', 'waits on you · 2 cycles'], ['QA', 'not reached']]) {
+  for (const [title, state] of [['Intent', 'done in 30 min'], ['Build', 'waits on you · 2 cycles'], ['QA', 'not reached']]) {
     assert.equal(words[words.indexOf(title) + 1], state, title);
   }
   const specify = words[words.indexOf('Specify') + 1];
@@ -130,7 +130,7 @@ test('a stage of the graph is drawn with its title, how long it ran and a bar of
   const scene = sceneOf(busy());
   const ctx = drawn(scene);
   const words = wordsOn(ctx);
-  assert.equal(words[words.lastIndexOf('Order') + 1], '30 min');
+  assert.equal(words[words.lastIndexOf('Intent') + 1], '30 min');
   const frame = [...scene.boxes.values()].find(({ thing }) => thing.kind === 'frame' && thing.stage.id === 'order');
   assert.ok(frame);
   const bars = drawnOn(ctx).filter((call) => call.name === 'fillRect' && call.args[1] === frame.at.y + 20 && call.args[0] >= frame.at.x && call.args[0] < frame.at.x + frame.at.w);

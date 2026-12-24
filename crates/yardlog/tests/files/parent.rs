@@ -1,5 +1,5 @@
 //! A wave's `parent` in the root (the Feature "Nest a branch under a stage"): the parent's Yard
-//! Log and the parent's stage that opened the wave, written only in `yardlog/4` or later. A merge
+//! Log and the parent's stage that opened the wave, written only in `yardlog/5` or later. A merge
 //! keeps the one that either of two copies names, and that of the earlier opened of two Yard Logs
 //! it joins.
 
@@ -51,15 +51,15 @@ fn a_root_without_a_parent_names_none() {
 }
 
 #[test]
-fn a_parent_is_written_in_the_fourth_format_or_later() {
+fn a_parent_is_written_in_the_fifth_format_or_later() {
     let wave = wave(Some(parent()));
-    assert!(wave.root.format >= Format::new(4));
-    assert!(files(&wave)[ROOT].starts_with("format: yardlog/4\n"));
+    assert!(wave.root.format >= Format::new(5));
+    assert!(files(&wave)[ROOT].starts_with("format: yardlog/5\n"));
 }
 
 #[test]
 fn a_root_of_an_older_format_that_holds_a_parent_does_not_read() {
-    let root = files(&wave(Some(parent())))[ROOT].replacen("yardlog/4", "yardlog/3", 1);
+    let root = files(&wave(Some(parent())))[ROOT].replacen("yardlog/5", "yardlog/4", 1);
     let error = yardlog::codec::read_root(root.as_bytes()).unwrap_err();
     assert_eq!(error.file, ROOT);
     assert!(error.error.message.contains("parent"), "{error}");

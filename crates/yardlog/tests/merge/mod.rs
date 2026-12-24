@@ -3,7 +3,7 @@
 mod position_files;
 mod records;
 mod session_files;
-mod three_way;
+pub mod three_way;
 
 use std::collections::BTreeMap;
 

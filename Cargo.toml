@@ -53,6 +53,9 @@ pulldown-cmark = { version = "=0.13.4", default-features = false }
 # reads the lines of a reference's file with syn, at the positions proc-macro2 gives.
 proc-macro2 = { version = "1", features = ["span-locations"] }
 protobuf = "3"
+# Reads the token counts the Copilot runtime keeps in an SQLite database of its own, through the
+# SQLite it builds from source, since a machine may have none; nothing of Loft's is kept in one.
+rusqlite = { version = "0.41.1", default-features = false, features = ["bundled", "hooks"] }
 scip = "0.10"
 syn = { version = "2", features = ["full", "visit"] }
 rustix = { version = "1.1.5", features = ["fs"] }

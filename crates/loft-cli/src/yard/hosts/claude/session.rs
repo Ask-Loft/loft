@@ -65,6 +65,11 @@ impl Session {
         new
     }
 
+    /// Whether a prompt of the session was heard already.
+    pub fn prompted(&self) -> bool {
+        self.activity.prompted()
+    }
+
     /// What the translator reads of `observation` as the session stands.
     pub fn prepare<'a>(&mut self, observation: &'a Observation<'a>) -> Prepared<'a> {
         self.meet(&observation.moment);
