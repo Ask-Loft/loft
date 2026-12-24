@@ -34370,7 +34370,7 @@ links:
         body: 3ef8acd2284336c77050234aae7a5b913d5469e2f85a998389c300eee17509f4
       - file: "crates/loft-cli/src/yard/hosts/github_copilot/usage/tests.rs"
         name: "a_table_that_changes_once_it_was_looked_at_is_read_as_it_was_then"
-        body: 3fb483d97dc3753bef3356644f91fdbe67ec32ee3df758d7649bda93f4f8d026
+        body: b9644ccf432cd0926cfcd56283a7e47d211e317b85a205b64fa8728d134f6756
   - node: 01a2a072-239d-7023-8883-8985e4256cc3
     reviewed: 5d2bc7fa88bab69c087ce096133dca439597f12b4dd2aa7dc03aa95fbff1f9b2
     tests:
@@ -34547,7 +34547,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/hosts/github_copilot/usage/tests.rs"
         name: "the_store_gives_no_request_at_the_deadline_and_the_request_just_before_it"
-        body: 4d929bc94722890cceef36ee8c1c2335c4b14102b189ec753f7f9788aea679d8
+        body: be4a3f35eed620590fcf11c68bf06e646429d62e6f356b5485637392bd1fffeb
       - file: "crates/loft-cli/src/yard/hosts/github_copilot/usage/tests.rs"
         name: "a_closed_database_nobody_changes_while_it_is_read_is_taken"
         body: 716aceb2128111af23d93434d54c2fd229e4cd207c9f290aba0258ec734a7ab9

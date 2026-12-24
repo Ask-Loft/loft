@@ -14,8 +14,8 @@ use rusqlite::Connection;
 
 use super::{Cursor, STORE, Store, Turns, Wanted, found, known};
 
-fn clock() -> SystemClock {
-    SystemClock::default().passing_if(true)
+fn stopped() -> Duration {
+    Duration::ZERO
 }
 
 /// A Copilot home of its own, removed with it, whose database holds one row and is closed.
@@ -37,7 +37,7 @@ impl Home {
         let store = Store::of(&self.0).unwrap();
         assert!(!store.in_use, "a program has it open");
         let mut counted = None;
-        let taken = store.read(clock(), |database| {
+        let taken = store.read(stopped, |database| {
             let rows = database.query_row("SELECT count(*) FROM kept", [], |row| row.get(0))?;
             counted = Some(rows);
             changes(&self.0.join(STORE));
@@ -134,9 +134,9 @@ fn a_table_that_changes_once_it_was_looked_at_is_read_as_it_was_then() {
     };
     let store = || Store::of(&home.0).unwrap();
     assert!(store().in_use);
-    assert_eq!(store().read(clock(), read), Some(Some("one".to_owned())));
+    assert_eq!(store().read(stopped, read), Some(Some("one".to_owned())));
     assert_eq!(
-        store().read(clock(), read),
+        store().read(stopped, read),
         Some(None),
         "the model is computed now"
     );
@@ -203,28 +203,26 @@ fn the_store_gives_no_request_at_the_deadline_and_the_request_just_before_it() {
         after: Cursor::default(),
     };
     for millis in [99, 100, 101] {
-        let clock = clock();
+        let clock = SystemClock::default().passing_if(true);
         clock.wait(Duration::from_secs(1));
-        let read = store.read(clock.clone(), |database| {
+        let timer = clock.clone();
+        let now = move || timer.elapsed();
+        let mut failure = None;
+        let read = store.read(now, |database| {
             clock.wait(Duration::from_millis(millis));
-            let result = found(database, "s2", &wanted, "2026-01-01T00:00:03.000Z");
-            if millis >= 100 {
-                assert_eq!(
-                    result
-                        .as_ref()
-                        .err()
-                        .and_then(rusqlite::Error::sqlite_error_code),
-                    Some(rusqlite::ErrorCode::OperationInterrupted),
-                    "{millis} ms"
-                );
-            }
-            result
+            found(database, "s2", &wanted, "2026-01-01T00:00:03.000Z")
+                .inspect_err(|error| failure = error.sqlite_error_code())
         });
         if millis == 99 {
             let rows = read.unwrap().rows;
             assert_eq!(rows.len(), 1);
             assert_eq!(rows[0].request.as_ref().unwrap().counters.output, Some(1));
         } else {
+            assert_eq!(
+                failure,
+                Some(rusqlite::ErrorCode::OperationInterrupted),
+                "{millis} ms"
+            );
             assert!(read.is_none(), "{millis} ms");
         }
     }
