@@ -10,7 +10,7 @@ use crate::common::Scratch;
 use crate::outbox::{ENDPOINT, entry, outbox, padded};
 
 /// The name of the entry file of the version `n`.
-fn name(n: u32) -> String {
+pub(super) fn name(n: u32) -> String {
     format!("00000000-0000-7000-8000-{n:012}.json")
 }
 

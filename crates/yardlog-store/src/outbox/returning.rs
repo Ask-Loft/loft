@@ -5,6 +5,7 @@
 use loft_ports::sync::{read_if_present, remove_if_present, replace_all_synced};
 use yardlog::codec::connected::entry::Read;
 
+use super::filling::Under;
 use super::{DEAD, Outbox, REASON, listed, move_file, read};
 use crate::YardStoreError;
 
@@ -28,15 +29,15 @@ impl Outbox {
             let Some(held) = read_if_present(&from)? else {
                 continue;
             };
-            if !self.is_ours(&read(&name, &held)) {
+            let refused = read(&name, &held);
+            if !matches!(&refused, Read::Entry { endpoint, .. } if *endpoint == self.endpoint) {
                 continue;
             }
             let to = self.dir.join(&name);
-            let waiting = read_if_present(&to)?;
-            let waits = match waiting.as_deref().map(|bytes| read(&name, bytes)) {
-                None | Some(Read::Foreign) => false,
-                Some(entry) if self.is_ours(&entry) => true,
-                Some(_) => continue,
+            let waits = match self.under(&name)? {
+                Under::Free => false,
+                Under::Ours(_) => true,
+                Under::Kept(_) => continue,
             };
             // The reason first: once the entry is back, a run of the sending may move it aside
             // again, with a new reason that must stay.
@@ -53,11 +54,6 @@ impl Outbox {
             replace_all_synced::<YardStoreError>(&self.dir, [])?;
         }
         Ok(taken)
-    }
-
-    /// Whether `read` is an entry for this outbox's address.
-    fn is_ours(&self, read: &Read<'_>) -> bool {
-        matches!(read, Read::Entry { endpoint, .. } if *endpoint == self.endpoint)
     }
 }
 

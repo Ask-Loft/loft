@@ -7,7 +7,6 @@
 use std::fs;
 use std::process::Stdio;
 
-use loft_ports::lock;
 use serde_json::{Value, json};
 use software_plant::GitScenario;
 use yardlog::Format;
@@ -252,8 +251,7 @@ fn of_writes_that_would_open_a_wave_at_once_one_does_and_each_other_finds_it_ope
     let (yard, _parent) = nested();
     // A read makes the lock of the wave's Yard Log, which has no Yard Log yet.
     yard.run(&["read", "--session", "s1"]);
-    let locks = yard.scratch.0.join(".git/yard");
-    let held = lock::lock(&locks.join("feat%2Fw4.lock")).unwrap();
+    let held = yard.hold(WAVE);
     let input = yard.scratch.home().join("wave.json");
     fs::write(&input, BUILD).unwrap();
     // One command, so that git's simulator is installed once, before any of them runs.

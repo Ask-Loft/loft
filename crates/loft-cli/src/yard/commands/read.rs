@@ -21,7 +21,7 @@ use yardlog_store::{Held, Place};
 use crate::finish::Finished;
 use crate::out::format::Output;
 use crate::yard::args::{Beyond, ReadArgs, ReadDetails, Runner};
-use crate::yard::branch::{Branch, hold_to, log_of, revision_of};
+use crate::yard::branch::{Branch, located, log_of, revision_of};
 use crate::yard::caller::{Caller, Continuations, LastRead};
 use crate::yard::failure::{self, Failure};
 use crate::yard::page::briefing::{Where, briefing};
@@ -104,12 +104,11 @@ pub fn document(dir: &Path, args: ReadArgs) -> Result<Value, Failure> {
         caller.agent.as_ref(),
         Follows::Work,
     )?;
-    let place = Place::locate(&git, &dir)?;
-    hold_to(&place, args.beyond.branch.as_deref())?;
+    let place = located(&git, &dir, args.beyond.branch.as_deref())?;
     if place.branch.is_none() {
         return detached_document(&git, &place, &args, &caller);
     }
-    let branch = Branch::at(git, place, args.beyond)?;
+    let branch = Branch::at(git, place, args.beyond.page)?;
     let home = Home::from_env();
     let at = crate::yard::now()?;
     let held = branch.open(at, || settler(&caller, &branch))?;

@@ -25,7 +25,6 @@ use yardlog::record::keys::VersionKey;
 use crate::YardStoreError;
 
 pub use filling::{Filled, LeftOut, Source, Version};
-pub(crate) use replacing::Replacing;
 pub use yardlog::codec::connected::entry::FORMAT;
 
 /// Where the files that cannot be sent are moved, inside the outbox.

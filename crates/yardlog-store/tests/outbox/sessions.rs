@@ -22,7 +22,7 @@ pub(super) fn opened(tree: &Tree) -> YardStore {
 }
 
 /// A write that opens Yard Log with the stage `s`.
-fn stage(store: &YardStore) {
+pub(super) fn stage(store: &YardStore) {
     write(
         store,
         &json!([{ "id": "s", "kind": "stage", "title": "S" }]),
@@ -278,9 +278,8 @@ fn a_totals_file_rewritten_with_a_live_copy_puts_one_entry_and_the_next_write_no
     let store = opened(&tree);
     live(&store, SessionFile::Tokens, "s1", TOTALS);
     note(&store, "n1");
-    store
-        .rewrite_session(SessionFile::Tokens, "s1", REWRITTEN)
-        .unwrap();
+    let warning = store.rewrite_session(SessionFile::Tokens, "s1", REWRITTEN);
+    assert_eq!(warning.unwrap(), None);
     let records = session_records(&tree);
     assert_eq!(records.len(), 1);
     assert_eq!(records[0]["version"]["contents"]["tokens"]["input"], 2);

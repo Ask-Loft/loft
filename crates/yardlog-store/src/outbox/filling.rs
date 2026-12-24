@@ -62,14 +62,14 @@ impl Outbox {
         let mut left_out = Vec::new();
         let files = versions.iter().filter_map(|version| {
             let (name, bytes) = self.file(version.key, &version.record);
-            match self.under(&name, version) {
-                Ok(Under::Same) => None,
+            match self.under(&name) {
+                Ok(Under::Ours(record)) if record == version.record => None,
                 Ok(Under::Kept(reason)) => {
                     let of = version.of.clone();
                     left_out.push(LeftOut { of, reason });
                     None
                 }
-                Ok(Under::Free) => Some(Ok((name, bytes))),
+                Ok(Under::Free | Under::Ours(_)) => Some(Ok((name, bytes))),
                 Err(error) => Some(Err(error)),
             }
         });
@@ -81,8 +81,8 @@ impl Outbox {
         })
     }
 
-    /// What lies in the outbox under `name`, the file's name of the entry of `version`.
-    fn under(&self, name: &str, version: &Version) -> Result<Under, YardStoreError> {
+    /// What lies in the outbox under `name`, the name of an entry's file.
+    pub(super) fn under(&self, name: &str) -> Result<Under, YardStoreError> {
         let Some(held) = read_if_present(&self.dir.join(name))? else {
             return Ok(Under::Free);
         };
@@ -91,18 +91,18 @@ impl Outbox {
                 Under::Kept(format!("an entry of it waits for {endpoint}"))
             }
             Read::Newer => Under::Kept("its entry is of a newer format".to_owned()),
-            Read::Entry { record, .. } if record == version.record => Under::Same,
-            Read::Entry { .. } | Read::Foreign => Under::Free,
+            Read::Entry { record, .. } => Under::Ours(record.to_owned()),
+            Read::Foreign => Under::Free,
         })
     }
 }
 
 /// What lies in the outbox where a version's entry goes.
-enum Under {
-    /// Nothing, or what the entry replaces.
+pub(super) enum Under {
+    /// Nothing, or a file that is no entry, which the entry replaces.
     Free,
-    /// The entry itself.
-    Same,
-    /// An entry that stays, and why the version is left out for it.
+    /// An entry for the outbox's address, with its record.
+    Ours(String),
+    /// An entry for another address or of a newer format, which stays, and which of them it is.
     Kept(String),
 }

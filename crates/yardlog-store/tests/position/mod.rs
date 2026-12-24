@@ -3,6 +3,6 @@
 //! sends beside the position.
 
 mod git;
-mod passport;
+pub mod passport;
 pub mod saved;
 mod sent;

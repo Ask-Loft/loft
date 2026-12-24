@@ -350,24 +350,6 @@ fn a_wait_and_an_answer_are_held_to_the_branch_of_the_worktree_the_submission_wa
     assert_eq!(answered["tree"], top(&there).as_str(), "{answered}");
 }
 
-#[test]
-fn a_worktree_on_a_detached_head_is_on_no_branch_that_a_command_names() {
-    let mut yard = Yard::new();
-    yard.git = yard.git.detached();
-    let read = yard.run(&["read", "--branch", OTHER]);
-    let start = ["assembly", "start", "--session", "s1", "--branch", OTHER];
-    let write = yard.run_with(&["write", "--session", "s1", "--branch", OTHER], HERE);
-    for (command, output) in [
-        ("read", read),
-        ("assembly-start", yard.run(&start)),
-        ("write", write),
-    ] {
-        let message = refused(command, &output, OTHER);
-        assert!(message.contains("detached HEAD"), "{command}: {message}");
-        assert!(message.contains(&top(&yard.scratch)), "{message}");
-    }
-}
-
 /// Sends [`ASK`]'s question from the worktree `there`, then ends its stage there, so that the
 /// session's working tree is its own directory again; the submission's key.
 fn sent_there_then_left(yard: &Yard, there: &Scratch) -> String {

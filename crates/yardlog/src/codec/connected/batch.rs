@@ -18,12 +18,13 @@
 //! no order of their members.
 
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use loft_common::yaml::{Node, Out, Scalar, Style, Value};
+use serde_json::value::RawValue;
 
 use super::cleaning::clean;
-use super::entry::field_of;
 use crate::actor::act::Act;
 use crate::codec::write_version;
 use crate::log::{Block, Root, Version};
@@ -106,11 +107,12 @@ impl SessionFileOf {
     /// a record of anything else.
     #[must_use]
     pub fn read(record: &str) -> Option<Self> {
-        let text = |name| serde_json::from_str::<String>(field_of(record, name)?).ok();
+        let fields: BTreeMap<String, &RawValue> = serde_json::from_str(record).ok()?;
+        let text = |name| serde_json::from_str::<String>(fields.get(name)?.get()).ok();
         if text("record")? != SESSION {
             return None;
         }
-        let yard_log: Key = serde_json::from_str(field_of(record, "yardLog")?).ok()?;
+        let yard_log: Key = serde_json::from_str(fields.get("yardLog")?.get()).ok()?;
         Some(Self {
             yard_log: YardLogKey::new(yard_log),
             session: text("session")?,

@@ -5,39 +5,30 @@
 use yardlog::codec::connected::batch::SessionFileOf;
 use yardlog::record::keys::VersionKey;
 
-use super::{Outbox, key_of, listed};
-
-/// A version of a session's file that is in the outbox and replaces an earlier one.
-pub(crate) struct Replacing {
-    pub(crate) key: VersionKey,
-    pub(crate) of: SessionFileOf,
-    /// The least key the version replaced may have, where it is known.
-    pub(crate) since: Option<VersionKey>,
-}
+use super::{Outbox, files, key_of, may_be_entry};
 
 impl Outbox {
-    /// Removes each entry for this outbox's address of an earlier version of a file that one of
-    /// `newer` is of. It reads the files from the newest back, to the least key a version replaced
-    /// may have and to the oldest where one is not known, since a backfill may have left thousands
-    /// before it. An entry that is gone, does not read or cannot be removed is passed over: sent
-    /// after all, it changes nothing Yard Server shows.
-    pub(crate) fn give_way(&self, newer: &[Replacing]) {
-        // No known least key comes before every known one.
-        let Some(since) = newer.iter().map(|version| version.since).min() else {
-            return;
-        };
+    /// Removes each entry for this outbox's address of a version of the file `of` before `newer`,
+    /// which is in the outbox. It reads the files from `since` on, the least key the version
+    /// replaced may have, and from the oldest where it is not known, since a backfill may have left
+    /// thousands before it. An entry that is gone, does not read or cannot be removed is passed
+    /// over: sent after all, it changes nothing Yard Server shows.
+    pub(crate) fn give_way(
+        &self,
+        of: &SessionFileOf,
+        newer: VersionKey,
+        since: Option<VersionKey>,
+    ) {
         let since = since.map(|key| key.to_string()).unwrap_or_default();
-        let names = listed(&self.dir).unwrap_or_default();
-        let reached = |name: &&String| key_of(name) >= since.as_str();
-        for name in names.iter().rev().take_while(reached) {
-            let Some(entry) = self.entry(name) else {
+        let newer = newer.to_string();
+        let earlier = |name: &str| {
+            may_be_entry(name) && (since.as_str()..newer.as_str()).contains(&key_of(name))
+        };
+        for name in files(&self.dir, earlier).unwrap_or_default() {
+            let Some(entry) = self.entry(&name) else {
                 continue;
             };
-            let replaced = SessionFileOf::read(&entry.record).is_some_and(|of| {
-                let mut newer = newer.iter();
-                newer.any(|version| version.of == of && entry.key < version.key.to_string())
-            });
-            if replaced {
+            if SessionFileOf::read(&entry.record).as_ref() == Some(of) {
                 let _ = self.remove(&[entry]);
             }
         }

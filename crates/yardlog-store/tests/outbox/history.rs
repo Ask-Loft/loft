@@ -10,20 +10,21 @@ use std::thread;
 use std::time::Duration;
 
 use serde_json::{Value, json};
+use yardlog::Format;
 use yardlog::codec::ROOT;
 use yardlog::merge::merge_file;
 use yardlog::record::keys::VersionKey;
-use yardlog::write::respond::close;
-use yardlog::{Format, YardLog};
 use yardlog_store::outbox::{LeftOut, Source, Version};
 use yardlog_store::session::SessionFile;
 use yardlog_store::{History, Past, YardStore, YardStoreError};
 
 use super::{ENDPOINT, outbox};
-use crate::common::{Failed, Tree, agent, at, holding, read, snapshot, write, write_with_git};
+use crate::common::{Tree, holding, read, snapshot, write, write_with_git};
+use crate::position::passport::{close_yard_log, connected};
 use crate::position::saved::{HEAD, MERGE_BASE, Standing, scenario};
 
-fn totals(input: u32) -> String {
+/// A totals file of `input` tokens.
+pub(super) fn totals(input: u32) -> String {
     format!(
         "format: yardtokens/3\nsession: s1\nlastEnded: 2026-10-22T12:00:0{input}Z\n\
          tokens:\n  input: {input}\n"
@@ -32,7 +33,8 @@ fn totals(input: u32) -> String {
 
 const ACTIVITY: &str = "session: s1\nlastEnded: 2026-10-22T12:00:03Z\ncwd: /Users/ada/shelf\n";
 
-fn history(store: &YardStore) -> History {
+/// What `store` holds to send.
+pub(super) fn history(store: &YardStore) -> History {
     match store.history().unwrap() {
         Past::Held(history) => history,
         other => panic!("{other:?}"),
@@ -89,8 +91,7 @@ fn put_file(store: &YardStore, kind: SessionFile, session: &str, text: &str) {
 /// A Yard Log written in connected mode from its opening to its close: a stage, three versions of a
 /// note, a question sent, both files of a session, `git.yaml` and the close.
 fn written_whole(tree: &Tree) -> YardStore {
-    let outbox = outbox(&tree.scratch, ENDPOINT);
-    let store = tree.store("feat/x").with_outbox(Some(outbox));
+    let store = connected(tree, "feat/x");
     let standing = Standing::new(store.clone(), &scenario(tree, Some(HEAD), Some(MERGE_BASE)));
     write_with_git(&store, &standing.git, &stage_and_note());
     for input in [1, 2] {
@@ -108,12 +109,7 @@ fn written_whole(tree: &Tree) -> YardStore {
         "options": [{"label": "A"}, {"label": "B"}]
     }]);
     write(&store, &question);
-    let closed = store.update(|current: Option<YardLog>| {
-        let mut log = current.unwrap();
-        close(&mut log, agent(), at(60)).unwrap();
-        Ok::<_, Failed>((log, ()))
-    });
-    closed.unwrap_or_else(|failed| panic!("{failed:?}"));
+    close_yard_log(&store);
     store
 }
 
@@ -164,7 +160,7 @@ fn the_history_holds_what_its_writes_put_and_a_write_s_key_of_a_state_is_no_smal
 }
 
 /// Every file under `root` by its path from there.
-fn files(root: &Path) -> BTreeMap<String, Vec<u8>> {
+pub(super) fn files(root: &Path) -> BTreeMap<String, Vec<u8>> {
     let mut files = snapshot(root);
     files.retain(|path, _| !path.ends_with('/'));
     files

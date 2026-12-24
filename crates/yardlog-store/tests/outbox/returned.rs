@@ -4,15 +4,12 @@
 use std::collections::BTreeMap;
 use std::fs;
 
+use super::batches::name;
+use super::history::files;
 use super::{ENDPOINT, entry, outbox, padded};
-use crate::common::{Scratch, snapshot};
+use crate::common::Scratch;
 
 const ELSEWHERE: &str = "https://elsewhere.example";
-
-/// The name of the file of the entry `n`, as [`entry`] gives its version's key.
-fn name(n: u32) -> String {
-    format!("00000000-0000-7000-8000-{n:012}.json")
-}
 
 /// Puts `text` into `dead/` as the file of the entry `n`, with a reason beside it.
 fn refused(scratch: &Scratch, n: u32, text: &str) {
@@ -28,9 +25,8 @@ fn waits(scratch: &Scratch, n: u32, text: &str) {
 
 /// Every file of the outbox and of `dead/`, by its path from the outbox.
 fn held(scratch: &Scratch) -> BTreeMap<String, String> {
-    snapshot(&scratch.0.join(".yard/outbox"))
+    files(&scratch.0.join(".yard/outbox"))
         .into_iter()
-        .filter(|(path, _)| !path.ends_with('/'))
         .map(|(path, bytes)| (path, String::from_utf8(bytes).unwrap()))
         .collect()
 }

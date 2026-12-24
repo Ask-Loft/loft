@@ -25,25 +25,19 @@ pub struct Branch {
 }
 
 impl Branch {
-    /// The Yard Log of the branch the worktree holding `dir` is on, refused as [`Self::at`]
-    /// refuses it.
+    /// The Yard Log of the branch the worktree holding `dir` is on, refused as [`located`] refuses
+    /// it, before anything of Yard Log is read or written.
     pub fn locate(dir: &Path, on: impl Into<OnBranch>) -> Result<Self, Failure> {
+        let on = on.into();
         let git = YardGit::default();
-        let place = Place::locate(&git, dir)?;
-        Self::at(git, place, on)
+        let place = located(&git, dir, on.branch.as_deref())?;
+        Self::at(git, place, on.page)
     }
 
-    /// The Yard Log of the branch `place` is on. Refused where `on` names another branch than the
-    /// one the worktree is on, before anything of Yard Log is read or written.
-    pub fn at(git: YardGit, place: Place, on: impl Into<OnBranch>) -> Result<Self, Failure> {
-        let on = on.into();
-        hold_to(&place, on.branch.as_deref())?;
+    /// The Yard Log of the branch `place` is on.
+    pub fn at(git: YardGit, place: Place, beyond: Beyond) -> Result<Self, Failure> {
         let store = YardStore::new(place)?.finding_outbox(super::connected::mode::outbox);
-        Ok(Self {
-            git,
-            store,
-            beyond: on.page,
-        })
+        Ok(Self { git, store, beyond })
     }
 
     /// The Yard Log of `branch` in the worktree whose top is `tree`, whichever branch that worktree is
@@ -186,10 +180,17 @@ impl Branch {
     }
 }
 
+/// The worktree that holds `dir`, refused where it is not on `named`, the branch `--branch` names.
+pub fn located(git: &YardGit, dir: &Path, named: Option<&str>) -> Result<Place, Failure> {
+    let place = Place::locate(git, dir)?;
+    hold_to(&place, named)?;
+    Ok(place)
+}
+
 /// Refuses `place` where `named`, the branch `--branch` names, is another than the one its worktree
 /// is on. It is held to the very reading of git the command then acts by, so that no switch of the
 /// worktree slips between the two.
-pub fn hold_to(place: &Place, named: Option<&str>) -> Result<(), Failure> {
+fn hold_to(place: &Place, named: Option<&str>) -> Result<(), Failure> {
     let Some(named) = named.filter(|named| place.checked_out.as_deref() != Some(*named)) else {
         return Ok(());
     };
@@ -332,8 +333,8 @@ mod tests {
     use yardlog_store::git::YardGit;
     use yardlog_store::{Held, Place, YardStoreError};
 
-    use super::{Branch, Failure};
-    use crate::yard::args::{Beyond, OnBranch};
+    use super::{Branch, Failure, hold_to};
+    use crate::yard::args::Beyond;
 
     /// The worktree at `dir`, in which there is no repository, as git once said it is on `feat/x`.
     fn place(dir: &Path) -> Place {
@@ -349,26 +350,18 @@ mod tests {
     #[test]
     fn the_branch_named_is_held_against_the_place_given_as_git_said_it_and_git_is_not_asked_again()
     {
-        let dir = std::env::temp_dir().join(format!("loft-branch-{}", Key::mint()));
-        let at = |place, named: &str| {
-            let on = OnBranch {
-                branch: Some(named.to_owned()),
-                page: Beyond { port: 7411 },
-            };
-            Branch::at(YardGit::default(), place, on).map_err(Failure::message)
-        };
-        assert!(at(place(&dir), "feat/x").is_ok());
+        let dir = Path::new("/work/shelf");
+        assert!(hold_to(&place(dir), Some("feat/x")).is_ok());
         // Taken as on another branch, the worktree is still on the one git said.
-        for place in [place(&dir), place(&dir).on("feat/y")] {
-            let Err(message) = at(place, "feat/y") else {
-                panic!("another branch is refused");
-            };
+        for place in [place(dir), place(dir).on("feat/y")] {
+            let message = hold_to(&place, Some("feat/y"))
+                .map_err(Failure::message)
+                .expect_err("another branch is refused");
             assert!(
                 message.contains("on the branch `feat/x`, not on `feat/y`"),
                 "{message}"
             );
         }
-        assert!(!dir.exists(), "nothing is written");
     }
 
     #[test]

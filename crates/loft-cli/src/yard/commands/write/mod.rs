@@ -250,10 +250,7 @@ fn apply(
     let mut log =
         current.unwrap_or_else(|| YardLog::open(branch, base, context.at, context.agent.clone()));
     let upgraded_from = yardlog::write::upgrade_format(&mut log);
-    // Given only where Yard Log names none.
-    if parent.is_some() {
-        log.root.parent = parent;
-    }
+    log.root.parent = log.root.parent.or(parent);
     let written = yardlog::write::write_with(&mut log, inputs, &context, reports, facts)
         .map_err(Unapplied::Refused)?;
     yardlog::write::runs::summarize(&mut log, summaries)

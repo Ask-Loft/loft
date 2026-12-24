@@ -12,10 +12,12 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::{Child, Output, Stdio};
 
+use loft_ports::lock::{self, Locked};
 use serde_json::{Map, Value, json};
 use software_plant::{Clock, GitScenario};
 
 use crate::common::base::based_on_now;
+use crate::common::snapshot::snapshot;
 use crate::common::yard::on_head as on;
 use crate::common::{EPOCH, Scratch, eventually, schema, workspace};
 
@@ -127,6 +129,15 @@ impl Yard {
             .stderr(Stdio::piped())
             .spawn()
             .unwrap()
+    }
+
+    /// Holds the lock of `branch`'s Yard Log, as a write of it does; a command on that branch has
+    /// made the lock's file.
+    pub fn hold(&self, branch: &str) -> Locked {
+        let locks = self.scratch.0.join(".git/yard");
+        let log = locks.join(format!("{}.lock", branch.replace('/', "%2F")));
+        assert!(log.exists(), "{:?}", snapshot(&locks).keys());
+        lock::lock(&log).unwrap()
     }
 
     /// The file beside the tree that holds a command's input.

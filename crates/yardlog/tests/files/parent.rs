@@ -10,6 +10,7 @@ use yardlog::{Format, StageKey, YardLog, YardLogKey};
 
 use super::files;
 use crate::common::{at, main_agent, other_session};
+use crate::merge::merged;
 
 fn parent() -> Parent {
     Parent {
@@ -86,20 +87,6 @@ fn yard_logs_opened_apart_keep_the_base_and_the_parent_of_the_earlier() {
     }
 }
 
-/// The parent in the merge of the roots of `ours` and `theirs`, over a common base that names none.
-fn merged_parent(base: &YardLog, ours: &YardLog, theirs: &YardLog) -> Option<Parent> {
-    let root = |log| files(log)[ROOT].clone();
-    let merged = merge_file(
-        ROOT,
-        Some(root(base).as_bytes()),
-        root(ours).as_bytes(),
-        root(theirs).as_bytes(),
-    );
-    yardlog::codec::read_root(merged.unwrap().as_bytes())
-        .unwrap()
-        .parent
-}
-
 /// `log`'s copy that names `parent`.
 fn naming(log: &YardLog, parent: Parent) -> YardLog {
     let mut copy = log.clone();
@@ -112,8 +99,8 @@ fn a_parent_that_one_of_two_copies_names_is_kept_whichever_copy_it_is() {
     let base = wave(None);
     let parent = parent();
     let named = naming(&base, parent);
-    assert_eq!(merged_parent(&base, &named, &base), Some(parent));
-    assert_eq!(merged_parent(&base, &base, &named), Some(parent));
+    assert_eq!(merged(Some(&base), &named, &base).root.parent, Some(parent));
+    assert_eq!(merged(Some(&base), &base, &named).root.parent, Some(parent));
 }
 
 #[test]
@@ -121,6 +108,6 @@ fn of_two_copies_that_name_different_parents_this_copy_s_parent_is_kept() {
     let base = wave(None);
     let (one, other) = (parent(), parent());
     let (ours, theirs) = (naming(&base, one), naming(&base, other));
-    assert_eq!(merged_parent(&base, &ours, &theirs), Some(one));
-    assert_eq!(merged_parent(&base, &theirs, &ours), Some(other));
+    assert_eq!(merged(Some(&base), &ours, &theirs).root.parent, Some(one));
+    assert_eq!(merged(Some(&base), &theirs, &ours).root.parent, Some(other));
 }

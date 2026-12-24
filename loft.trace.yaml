@@ -24098,7 +24098,7 @@ links:
         body: c8082f0d31ae21ff05d8b19649c386032c74eafd73a713f6530abde0eca61693
       - file: "crates/yardlog-store/tests/git_contract/worktrees.rs"
         name: "the_simulator_gives_each_worktree_the_branch_it_is_on_as_real_git_does"
-        body: 5d0f7bca147d9005100cd7fd9f35a0852f807bc4fdf1b0243e19e244d7fd1d9a
+        body: d7d7f4d2b9fa945bb0a8181cefbbc1084898ebc2be86e82614270895e629b956
   - node: 01a12ff0-f5e5-7095-8fa8-24e322a6cdd6
     reviewed: b150f60574da142a21332b62224413f98d8cd4510c55cce547b3399e1bff0c67
     tests:
@@ -24446,43 +24446,43 @@ links:
     tests:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
-        body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+        body: 28bafaf1182d37096211809d96a49e9e8d637a2423f3e94ded22b38f73280030
   - node: 01a164cf-8fd5-7533-a02e-c04f57f25aa8
     reviewed: 985f8f1d3834315defd14094c73e00913a7c9ad39ccc6782d92c77e24afb9f30
     tests:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
-        body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+        body: 28bafaf1182d37096211809d96a49e9e8d637a2423f3e94ded22b38f73280030
   - node: 01a164cf-8fd5-7533-a02e-c0500b520607
     reviewed: 6c19f3a2451d1926a47ccedd97bb7742701e459b19b5fa9a00b1dd8efb1016fc
     tests:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
-        body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+        body: 28bafaf1182d37096211809d96a49e9e8d637a2423f3e94ded22b38f73280030
   - node: 01a16642-fc1b-745e-ae1d-4291a49f064f
     reviewed: d51c7cf989ca0da515ebd19239ccd0147d39c033d490a606111562ca02165ef4
     tests:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
-        body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+        body: 28bafaf1182d37096211809d96a49e9e8d637a2423f3e94ded22b38f73280030
   - node: 01a164cf-8fd5-7533-a02e-c051c6c67714
     reviewed: 10fcc32eaf94e24c7dfb872b54cc7687974c371fa148763ffa7216a410c16282
     tests:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
-        body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+        body: 28bafaf1182d37096211809d96a49e9e8d637a2423f3e94ded22b38f73280030
   - node: 01a164cf-8fd5-7533-a02e-c0521d4db6c6
     reviewed: fe6cdddfa20bd4bc2c868a1a0c68c514a9fc2bff6dbdd91f73c9d65f87a7f235
     tests:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
-        body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+        body: 28bafaf1182d37096211809d96a49e9e8d637a2423f3e94ded22b38f73280030
   - node: 01a164cf-8fd5-7533-a02e-c053f8d7d124
     reviewed: 9266829e50e59ff0a159f4c36fd96f1e57620eefe784f9500d8eb217b67fea19
     tests:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
-        body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+        body: 28bafaf1182d37096211809d96a49e9e8d637a2423f3e94ded22b38f73280030
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "a_revision_that_names_nothing_holds_no_path"
         body: 34966e7fa20dbd32aa38d49d5ee0cb8241b83bff765586065c09aad30381b507
@@ -24491,19 +24491,19 @@ links:
     tests:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
-        body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+        body: 28bafaf1182d37096211809d96a49e9e8d637a2423f3e94ded22b38f73280030
   - node: 01a169c2-313f-70fe-a064-ad708e34e9fc
     reviewed: c10fce656549970bfc1e3ef13209d55834aab0a76ad2a676faea2dede7a441e5
     tests:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
-        body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+        body: 28bafaf1182d37096211809d96a49e9e8d637a2423f3e94ded22b38f73280030
   - node: 01a27ee1-3165-75e3-a64d-246927ec889a
     reviewed: 85dc06ffb2ab5be4443751adea6eb6a6a5b9702cd1ece2657edf6f83231f3aaf
     tests:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
-        body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+        body: 28bafaf1182d37096211809d96a49e9e8d637a2423f3e94ded22b38f73280030
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "a_branch_tracks_the_upstream_git_s_configuration_names_and_none_otherwise"
         body: a3b3ead1d483fa265a54c55204880da6d19297e6347bd3512cd8c630488a7c41
@@ -24512,7 +24512,7 @@ links:
     tests:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
-        body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+        body: 28bafaf1182d37096211809d96a49e9e8d637a2423f3e94ded22b38f73280030
   - node: 01a25769-5c33-70f3-947d-6294617aa41d
     reviewed: 85477d1c3cd0027509faa25735f9fd2e5d38282abb9fdca148670faa061bdfb3
     tests:
@@ -37271,13 +37271,13 @@ links:
     tests:
       - file: "crates/yardlog/tests/files/parent.rs"
         name: "a_parent_that_one_of_two_copies_names_is_kept_whichever_copy_it_is"
-        body: af32072fcc70fe51d9aed66775c50d9a2d69fac9ddfb8af2c3264b5aed59507e
+        body: eed8758caa5a6ea3aca0b73b01bc0f99ce0c04594ffd6e9dc833935c43215299
   - node: 01a2a73e-8155-750c-9f25-d5c658fb80f9
     reviewed: ae5036a7fecd759235b83f8925372e2d34a546844c807dbb7322b1b013f95367
     tests:
       - file: "crates/yardlog/tests/files/parent.rs"
         name: "of_two_copies_that_name_different_parents_this_copy_s_parent_is_kept"
-        body: 6653854ecfadbd5a619c38637d0c2387960e3a71ec755eae5efa31217d131d6b
+        body: 144d7887a1e7704adb7049a59c8deea3234640b23a8d52d28c59f1098ef06b0f
   - node: 01a1649f-62ef-71e6-98de-e1138369260b
     reviewed: dd5675014153557c6246f9bcfd00be2731bd4ea53b814aa2a4775bd7457b68ff
     tests:
@@ -40572,15 +40572,12 @@ links:
       - file: "crates/loft-cli/tests/yard/agents/working_tree.rs"
         name: "a_branch_is_held_against_the_worktree_that_tree_names_and_against_the_command_s_own_without_it"
         body: 1ad490af608b46057579c85c08eaaf22506e889bd004c98400fcbb0ffebc8dc8
-      - file: "crates/loft-cli/tests/rules/yard_branch.rs"
-        name: "each_yard_command_that_takes_a_tree_takes_the_branch_it_is_to_be_on"
-        body: 83998ff5a08f2696909897f9372d2d9269e4dfb236787ecb078496fc2dcb1c2c
   - node: 01a2a73e-8155-750c-9f25-d5aa40542a55
     reviewed: 5fcdd4d9ffdc8504f0fb6295ac82278a2b938f17a61dd492ad32dc355a19cc94
     tests:
       - file: "crates/loft-cli/tests/rules/yard_branch.rs"
         name: "each_yard_command_given_another_branch_is_refused_naming_both_and_writes_no_file"
-        body: 7c36db9f9391aea35819fabf5304b03e6d10cb9acdfdd61875d4469978d581e4
+        body: 74259fdbaf40add6e2be56b8cc8a18844d9661a88e13537edc905a3911d8a547
   - node: 01a2a73e-8155-750c-9f25-d5abe9a1ed30
     reviewed: b90d1708ad8f63f237b1e2a899359fd2a792b2f08941a7e388acc1fcb45e10a4
     tests:
@@ -40700,7 +40697,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/agents/nested.rs"
         name: "of_writes_that_would_open_a_wave_at_once_one_does_and_each_other_finds_it_open"
-        body: d09b50a72a3704766af4f3ac63c8e8a3b0715f8d92e36fa6733f7d52d42cd36b
+        body: 1f7701eacecc738cace5e8abb3b8fc864a8ead622533012c403f27514a28f1f0
   - node: 01a288ff-9939-705b-aa7c-fa5fc95f7a86
     reviewed: 76a92b540d91d695318f5b1b40d458b29d311f660e4be38884f14e9570c264c9
     tests:
@@ -52570,8 +52567,8 @@ links:
         name: "a tool given a tree runs its command with --tree naming it, and a tool given none names no tree"
         body: 3388639b1973b134570de8459d3e864eeb0e96cc554e417b3c957855740a3450
       - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
-        name: "yard_wait given a tree waits on the submission in that worktree"
-        body: 0f22be824c3e4989cc8211f0ef213fe4a5e6c3b3d2c3deba15485e70c9f11466
+        name: "yard_wait given a tree and a branch waits on the submission in that worktree, held to that branch"
+        body: 1f882866c87a2f907d332d00f318f3ba3f79230438b20ab1a1dbe501d0e0c462
   - node: 01a2a73e-8155-750c-9f25-d5a59310f7e0
     reviewed: b8c5ec22c96b804007201639ef8ef4c402b64c9887c1728cd6eff05e165cb392
     tests:
@@ -52579,8 +52576,8 @@ links:
         name: "a tool given a branch runs its command with --branch naming it, one given none names no branch, and yard_published names only the branch merged"
         body: 9e247454f2f3fcbf3152f3d443cd9e8d3d5ad126a4549cfa9c736e7428b0c08c
       - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
-        name: "yard_wait given a branch waits on the submission with --branch naming it"
-        body: 9c3bb1c906a430f98301d07330608e2c53f6556226c7d4f94a8034604ba5b514
+        name: "yard_wait given a tree and a branch waits on the submission in that worktree, held to that branch"
+        body: 1f882866c87a2f907d332d00f318f3ba3f79230438b20ab1a1dbe501d0e0c462
   - node: 01a1646f-546c-7521-9643-bcb304796db1
     reviewed: 395a72e9740f3192d1e1a57da8f82066158a1a089b9554aad7b95c214f9c993a
     tests:
@@ -57716,19 +57713,19 @@ links:
     tests:
       - file: "crates/yardlog-store/tests/outbox/replaced.rs"
         name: "three_writes_with_no_batch_gone_leave_one_entry_for_each_session_file_the_last_one_s"
-        body: 7f2593a19594166cbdada7506d979983f1df56bbf882315705a25b77b43d83ed
+        body: a46b813fe2063559a166884d2eaacfad68c3c896e0f1e00d1884d7ab52f7d6ea
   - node: 01a2a73e-8155-750c-9f25-d5be67d8d7aa
     reviewed: 3c9c7f1aab69a82ff0042dc14bfd8b9ffa856c48a5d9774c27635685969153e2
     tests:
-      - file: "crates/yardlog-store/tests/outbox/replaced.rs"
-        name: "a_totals_file_the_upgrade_rewrites_while_its_earlier_version_waits_has_the_rewrite_s_entry"
-        body: 62061973d153f04a21a8a88fc550f1a8d34e1796376470d1d51e90593a17c5ea
+      - file: "crates/yardlog-store/tests/outbox/sessions.rs"
+        name: "a_totals_file_rewritten_with_a_live_copy_puts_one_entry_and_the_next_write_none"
+        body: 96d8ddf31df6624a64e452265ead9fc07b1d95240ee3b2a54fc4181c1b38055e
   - node: 01a2a73f-564f-7356-9452-bc80e2b0f822
     reviewed: ab1c168473a9c58ab662418ed5af8edbb2bc3a6049df1a9b9bf862766a62473e
     tests:
       - file: "crates/yardlog-store/tests/outbox/replaced.rs"
         name: "the_entry_the_backfill_put_for_the_version_replaced_goes"
-        body: 653d0f7ed54cf0cbfe0b37413d9d22f7e1117b15bfbb83397a7ce00799ca7185
+        body: 8c2cd9f2b3ec71d2bf485fd665d182ec4a69c2e698aaabb976925356dac08b70
   - node: 01a2a73e-8155-750c-9f25-d5c0b8e1944d
     reviewed: 9a3d6d45f0501f33c6d705a2ff46cdb02b936d0e12236e2158e2d299ac8fbf4c
     tests:
@@ -57740,7 +57737,7 @@ links:
     tests:
       - file: "crates/yardlog-store/tests/outbox/replaced.rs"
         name: "each_waiting_version_of_a_block_a_stage_git_yaml_and_the_passport_keeps_its_entry"
-        body: 9f69ec224f2cfdc8796b1f9958336290f373840f9fedef7a50e4a750bdd6ef72
+        body: f122542c14d113aef12e82e264ac84cd736dd03d6b5c882f50a41f92e49f0889
   - node: 01a2a73e-8155-750c-9f25-d5c23b5829ee
     reviewed: 844f13d6c1a8212bfe6f7b90b42be4e7f183f44afa2af70a3f94b029e9d44dcf
     tests:
@@ -57845,7 +57842,7 @@ links:
     tests:
       - file: "crates/yardlog-store/tests/outbox/sessions.rs"
         name: "a_totals_file_rewritten_with_a_live_copy_puts_one_entry_and_the_next_write_none"
-        body: 5503c884364e4aeac098a9ed1d84716aa4a12dea41079f526c4a2cdd75a5fa49
+        body: 96d8ddf31df6624a64e452265ead9fc07b1d95240ee3b2a54fc4181c1b38055e
       - file: "crates/loft-cli/tests/yard/connected/sessions.rs"
         name: "a_totals_file_loft_yard_upgrade_rewrites_reaches_yard_server_and_a_second_run_puts_nothing"
         body: 28dbe0a45b88aaec01a0d05dfd60a45eaae0327f8a8401ebe3fe9988108161ee
@@ -57854,7 +57851,7 @@ links:
     tests:
       - file: "crates/yardlog-store/tests/outbox/sessions.rs"
         name: "a_totals_file_rewritten_with_a_live_copy_puts_one_entry_and_the_next_write_none"
-        body: 5503c884364e4aeac098a9ed1d84716aa4a12dea41079f526c4a2cdd75a5fa49
+        body: 96d8ddf31df6624a64e452265ead9fc07b1d95240ee3b2a54fc4181c1b38055e
   - node: 01a27ee2-e30a-76ff-9674-d26cd7db341f
     reviewed: 0eb482585bb2e7a5eba433524cdf0c45739a92e63513482268f2bd126beee359
     tests:

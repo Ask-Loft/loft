@@ -7,6 +7,7 @@ use std::path::PathBuf;
 
 use serde_json::{Value, json};
 use software_plant::YardServer;
+use yardlog::codec::connected::entry;
 
 use super::{ADDRESS, backfill, said, written};
 use crate::common::yard::{Yard, block};
@@ -28,13 +29,11 @@ fn dead_file(yard: &Yard, key: &str) -> PathBuf {
 /// Puts into `dead/` an entry for `endpoint` of the version `key`, titled `title`, as refused.
 fn put_dead(yard: &Yard, endpoint: &str, key: &str, title: &str) {
     let file = dead_file(yard, key);
-    let entry = json!({
-        "format": "yardlog-outbox/1",
-        "to": { "endpoint": endpoint },
-        "record": { "record": "version", "id": "old", "version": { "key": key, "title": title } },
-    });
+    let version = json!({ "key": key, "title": title });
+    let record = json!({ "record": "version", "id": "old", "version": version });
+    let entry = entry::write(endpoint, &record.to_string());
     fs::create_dir_all(file.parent().unwrap()).unwrap();
-    fs::write(&file, entry.to_string()).unwrap();
+    fs::write(&file, entry).unwrap();
     fs::write(file.with_extension("json.reason"), "refused too_old\n").unwrap();
 }
 
