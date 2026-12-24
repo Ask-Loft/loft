@@ -191,7 +191,8 @@ function cycleAt(station, at) {
  * The cycle of `station`, Build, that `task`, a task of one of its stages, stands in: the one its
  * latest version records, as Yard Log records it from `yardlog/4`; where that is a cycle of another
  * station, Build's next cycle after it, or its last where none followed. Where its latest version
- * records no cycle, as in Yard Log written before, the one in which its last execution began, or
+ * records no cycle, as in Yard Log written before, or one the Assembly does not hold, as a merge
+ * of two Yard Logs opened apart can leave, the one in which its last execution began, or
  * where it has none, the one in which it was written: its listing, which the page server gives
  * every task, else its first version, else the one it has.
  * @param {Block} task

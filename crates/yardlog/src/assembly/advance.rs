@@ -61,13 +61,31 @@ fn move_on(assembly: &mut Assembly, to: StationId, how: Ending, act: &Act, facts
 /// earlier than the version it repeats, so that it is the task's latest though that version
 /// carries a later time, as a write that took Yard Log's lock first or a copy merged in can leave.
 pub(crate) fn write_again_into_build(log: &mut YardLog) {
-    let Some(cycle) = log.assembly().and_then(Assembly::current) else {
-        return;
-    };
-    if cycle.station.as_str() != BUILD {
-        return;
+    if let Some((key, act)) = building(log).map(|cycle| (cycle.key, cycle.act.clone())) {
+        write_again(log, key, &act, |_| true);
     }
-    let (key, act) = (cycle.key, cycle.act.clone());
+}
+
+/// Once a merge is settled with `act`: writes again, as [`write_again_into_build`] does but with
+/// that Act, each such task whose latest version records a cycle other than the one under way at
+/// Build. The other copy can bring one in, written after this copy's cycle started or in an
+/// Assembly the merge left out.
+pub(crate) fn write_merged_into_build(log: &mut YardLog, act: &Act) {
+    if let Some(key) = building(log).map(|cycle| cycle.key) {
+        let elsewhere = |version: &Version| version.cycle.is_some_and(|cycle| cycle != key);
+        write_again(log, key, act, elsewhere);
+    }
+}
+
+/// The cycle under way, where it is at Build.
+fn building(log: &YardLog) -> Option<&Cycle> {
+    let current = log.assembly()?.current()?;
+    (current.station.as_str() == BUILD && current.end.is_none()).then_some(current)
+}
+
+/// Writes again with `act`, recording the cycle `key`, each task of Build's stages left to do
+/// whose latest version is one `of` holds for.
+fn write_again(log: &mut YardLog, key: CycleKey, act: &Act, of: impl Fn(&Version) -> bool) {
     let at_build = |file: &StageFile| {
         matches!(&file.stage.current().body,
                  Body::Stage(stage) if stage.station.as_ref().is_some_and(|station| station.as_str() == BUILD))
@@ -75,7 +93,8 @@ pub(crate) fn write_again_into_build(log: &mut YardLog) {
     for file in log.stages.iter_mut().filter(|file| at_build(file)) {
         for block in &mut file.blocks {
             let current = block.current();
-            if !matches!(&current.body, Body::Task(task) if task.state.is_unfinished()) {
+            let left = matches!(&current.body, Body::Task(task) if task.state.is_unfinished());
+            if !left || !of(current) {
                 continue;
             }
             let (body, at) = (current.body.clone(), current.act.at.max(act.at));

@@ -1054,6 +1054,19 @@ test("a task whose latest version records a cycle of another station stands in B
   }
 });
 
+test('a task whose latest version records a cycle the Assembly does not hold is placed by time, as one that records none', () => {
+  const made = delivered();
+  const { store } = made.blocks;
+  recorded(store, 'left-out');
+  store.executions = [{ started: T('11:05'), ended: T('11:15'), by: MAIN }];
+  assert.deepEqual(listedIn(made, 'c3'), [store.key], 'its last execution began in c3');
+  store.executions.push({ started: T('13:15'), ended: T('13:20'), by: MAIN });
+  assert.ok(listedIn(made, 'c7').includes(store.key), 'its last execution began in c7');
+  store.executions = [];
+  store.times = { listed: T('11:05') };
+  assert.deepEqual(listedIn(made, 'c3'), [store.key], 'with no execution, by when it was written');
+});
+
 test("a task still open or active when the Assembly is sent back to Build stands in Build's new cycle, so that a plan sent again shows its tasks in the cycle that waits on it", () => {
   const made = delivered();
   made.assembly.cycles = made.assembly.cycles.slice(0, 7);

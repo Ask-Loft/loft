@@ -256,11 +256,11 @@ function planRow({ block, version, decided }, title, links) {
  * plan as it stands now, which its card stands for while it waits; one row where the two are one
  * version. Build's last cycle, once ended, also shows the plan as it stands now where that is not
  * the plan it ended with, so that it is never lost from the record. Else the plan as it stands now,
- * unless its card stands above.
+ * unless its card shows it.
  * @param {any} log
  * @param {import('../assembly.js').Station} station
  * @param {import('../assembly.js').Cycle | undefined} cycle
- * @param {boolean} card whether the card of the plan that waits stands above
+ * @param {boolean} card whether the plan waits on the person, so that its card shows it as it stands now
  * @param {Links} links
  */
 function planRows(log, station, cycle, card, links) {

@@ -237,7 +237,8 @@ impl Plan {
     ) -> Result<Written, Refusal> {
         let act = act(log, context.at, Actor::Agent(context.agent.clone()));
         let revision = act.revision;
-        // The cycle under way, which a version of a task records: no write of the batch moves it.
+        // The cycle under way as the batch is written, which a version of a task records: a stage of
+        // the batch that moves the Assembly on does so once every block is written.
         let under_way = log
             .assembly()
             .and_then(Assembly::current)

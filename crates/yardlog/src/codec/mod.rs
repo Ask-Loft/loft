@@ -229,7 +229,7 @@ impl YardLog {
     }
 
     /// Refuses a reference to a key Yard Log does not hold, a block or a cycle of its Assembly, at
-    /// the file and line of the reference.
+    /// the file and line of the reference, but for a cycle that a merge may have left out.
     fn references(&self, root: &Node, stages: &[(String, Node)]) -> Result<(), FileError> {
         let blocks: BTreeSet<Key> = self.blocks().map(|block| block.key.key()).collect();
         let cycles: BTreeSet<Key> = (self.assembly().into_iter())
@@ -263,14 +263,34 @@ impl YardLog {
                 block,
                 keys_under(node, &["blocks", "versions", "closes"]),
             )?;
-            let cycle = (&cycles, "cycle of the Assembly");
-            dangling(
-                name,
-                cycle,
-                keys_under(node, &["blocks", "versions", "cycle"]),
-            )?;
+            let recorded = keys_under(node, &["blocks", "versions", "cycle"]);
+            self.may_record_cycles(name, &recorded)?;
+            // A merge of two Yard Logs opened apart keeps the tasks of both and the Assembly of
+            // one, so a task of the other goes on recording a cycle left out with its Assembly.
+            if self.root.merged.is_empty() {
+                dangling(name, (&cycles, "cycle of the Assembly"), recorded)?;
+            }
         }
         Ok(())
+    }
+
+    /// Refuses the first of the cycles the file `name` records where Yard Log is of a format older
+    /// than the one that adds them.
+    fn may_record_cycles(&self, name: &str, recorded: &[(Position, Key)]) -> Result<(), FileError> {
+        let format = self.root.format;
+        match recorded.first() {
+            Some((position, _)) if format < Format::WITH_CYCLES => Err(FileError {
+                file: name.to_owned(),
+                error: ReadError {
+                    position: Some(*position),
+                    message: format!(
+                        "`cycle` is a field of {}, not {format}",
+                        Format::WITH_CYCLES
+                    ),
+                },
+            }),
+            _ => Ok(()),
+        }
     }
 }
 
