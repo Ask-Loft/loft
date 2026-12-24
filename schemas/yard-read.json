@@ -948,11 +948,12 @@
               "type": "string"
             },
             "type": {
-              "description": "The task's type: `regular` work, or a `fix` the person asked for",
+              "description": "The task's type: `regular` work, a `fix` the person asked for, or a `review` of the change",
               "type": "string",
               "enum": [
                 "regular",
-                "fix"
+                "fix",
+                "review"
               ]
             },
             "assignee": {
@@ -1115,6 +1116,10 @@
         "arrived": {
           "type": "integer",
           "minimum": 0
+        },
+        "cycle": {
+          "type": "string",
+          "description": "For a version of a task of an Assembly, the key of the cycle under way when it was written."
         },
         "body": {
           "$ref": "#/$defs/body"

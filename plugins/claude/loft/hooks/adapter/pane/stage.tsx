@@ -1,6 +1,6 @@
 // The stage in hand: the first `active` stage, the agent that owns it and its goal, with its
-// `active` tasks beneath, a fix marked `Fix`; or that no stage is active. The Yard page beside the
-// pane shows the rest (the Feature "Keep the Yard page beside the session").
+// `active` tasks beneath, a fix marked `Fix` and a review `Review`; or that no stage is active. The
+// Yard page beside the pane shows the rest (the Feature "Keep the Yard page beside the session").
 
 import type { PaneView } from '../../../types'
 import { textOf as text } from '../../model'
@@ -40,6 +40,13 @@ export function stageInHand({ t, palette }: Drawing, view: PaneView) {
             <Box key={`fix-${task.key}`}>
               <Text color={palette.fix} size="caption" weight="semibold">
                 Fix
+              </Text>
+            </Box>
+          ) : null}
+          {bodyOf(task).type === 'review' ? (
+            <Box key={`review-${task.key}`}>
+              <Text color={palette.muted} size="caption" weight="semibold">
+                Review
               </Text>
             </Box>
           ) : null}

@@ -3,6 +3,8 @@
 //! subagents work theirs in parallel, each asking in its task's stage; a decision says who took
 //! it; and a read gives each cycle's figures and the Assembly's.
 
+mod reviews;
+
 use serde_json::{Value, json};
 
 use super::specify::{SHARE, STORE_A_SHELF, STORE_A_SHELF_KEY};
@@ -90,6 +92,21 @@ fn a_read_gives_each_node_a_task_serves_with_its_label() {
     assert_eq!(nodes[0]["key"], RQ_2, "{assembly}");
     assert_eq!(nodes[0]["label"], "RQ-2", "{assembly}");
     assert!(nodes[0]["name"].is_string(), "{assembly}");
+}
+
+#[test]
+fn a_read_gives_each_version_of_a_task_the_cycle_it_records() {
+    let yard = started_with(Yard::with_spec());
+    yard.write("s1", &task("t1", "open", &[RQ_2]), &[]);
+    yard.write("s1", &task("t1", "active", &[RQ_2]), &[]);
+    let read = yard.read("s1", &["--versions"]);
+    let cycle = &read["yardLog"]["assembly"]["cycle"];
+    let versions = block(&read, "t1")["versions"].as_array().unwrap();
+    assert_eq!(versions.len(), 2, "{read}");
+    assert!(
+        versions.iter().all(|version| &version["cycle"] == cycle),
+        "{read}"
+    );
 }
 
 /// Runs `loft yard <command>` with `args` as session `s1`'s main agent, and with `batch` where the

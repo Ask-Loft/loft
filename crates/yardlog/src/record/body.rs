@@ -78,7 +78,7 @@ impl TaskState {
 
 words! {
     /// A task's type: the sort of work it is.
-    TaskType { Regular = "regular", Fix = "fix" }
+    TaskType { Regular = "regular", Fix = "fix", Review = "review" }
 }
 
 words! {
@@ -244,7 +244,8 @@ pub struct Task {
     pub state: TaskState,
     /// Why a dropped task was dropped.
     pub reason: Option<String>,
-    /// Its type, written `type`: a fix the person asked for, or regular work.
+    /// Its type, written `type`: a fix the person asked for, a review of the change, or regular
+    /// work.
     pub kind: TaskType,
     /// Execution assignment, independent of the stage's owner.
     pub assignee: Option<crate::Agent>,
