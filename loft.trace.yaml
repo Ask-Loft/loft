@@ -24096,6 +24096,9 @@ links:
       - file: "crates/software-plant/tests/git.rs"
         name: "the_branch_is_answered_as_symbolic_ref_prints_it"
         body: c8082f0d31ae21ff05d8b19649c386032c74eafd73a713f6530abde0eca61693
+      - file: "crates/yardlog-store/tests/git_contract/worktrees.rs"
+        name: "the_simulator_gives_each_worktree_the_branch_it_is_on_as_real_git_does"
+        body: 5d0f7bca147d9005100cd7fd9f35a0852f807bc4fdf1b0243e19e244d7fd1d9a
   - node: 01a12ff0-f5e5-7095-8fa8-24e322a6cdd6
     reviewed: b150f60574da142a21332b62224413f98d8cd4510c55cce547b3399e1bff0c67
     tests:
@@ -31502,7 +31505,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/claude/guards/acting.rs"
         name: "a_subagents_command_that_names_no_agent_is_denied_as_acting_for_the_main_agent"
-        body: 65f3d6d3aaeaef461fb1121522a63ef09013d3ec7d5020a94da90ec804129f32
+        body: c7c0843ad09c25f495fc2db1c2d3689fb0e58a58b068342c93f32eba4e4859d1
   - node: 01a279d0-cceb-7324-8c2d-bdb3d15814bb
     reviewed: 3e69c553f5facd629315b43cc6b34a86310a7930ac97690bd5e74d219aa45f2e
     tests:
@@ -37463,7 +37466,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/branch.rs"
         name: "yard_log_removed_while_it_is_settled_is_found_absent"
-        body: e2866a9b2155297ce94179364216b3fd67acbadb158c6878597724b407fdbb5e
+        body: b8f7a5361f1659b0b9d361925ece485ffbd745b0f2000e194623e79ce843aeec
   - node: 01a1647b-208d-7169-85c8-9a56a7391c0f
     reviewed: 7016b239e2bb01f559b1d0df6786c1090b3272d3f9a03e18c2508afbac63b49a
     tests:
@@ -40557,6 +40560,33 @@ links:
       - file: "crates/loft-cli/tests/yard/agents/working_tree.rs"
         name: "a_tree_that_is_no_directory_is_refused_naming_it_and_nothing_is_written"
         body: 92f20a91864d7de4aa4714de7f6b91945b9f271892b82edf27d9ba73cbf431e0
+  - node: 01a2a73e-8155-750c-9f25-d5a7dd4656ab
+    reviewed: 3b947b979a34e705e7b701bfd4b91e38d04533672b0c47d9d820d8cfb096063f
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/working_tree.rs"
+        name: "given_the_branch_the_worktree_is_on_a_write_and_a_read_give_what_they_give_without_it"
+        body: e24eb9cbaaa2122fbf77b041ee01bccda0c19682fdf9ed5790ef03ca6623a988
+  - node: 01a2a73e-8155-750c-9f25-d5a849fde4e9
+    reviewed: 5c90569d193958d14644cf0e87e359bd941c392e417891b575aa8dc12a92809b
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/working_tree.rs"
+        name: "a_branch_is_held_against_the_worktree_that_tree_names_and_against_the_command_s_own_without_it"
+        body: 1ad490af608b46057579c85c08eaaf22506e889bd004c98400fcbb0ffebc8dc8
+      - file: "crates/loft-cli/tests/rules/yard_branch.rs"
+        name: "each_yard_command_that_takes_a_tree_takes_the_branch_it_is_to_be_on"
+        body: 83998ff5a08f2696909897f9372d2d9269e4dfb236787ecb078496fc2dcb1c2c
+  - node: 01a2a73e-8155-750c-9f25-d5aa40542a55
+    reviewed: 5fcdd4d9ffdc8504f0fb6295ac82278a2b938f17a61dd492ad32dc355a19cc94
+    tests:
+      - file: "crates/loft-cli/tests/rules/yard_branch.rs"
+        name: "each_yard_command_given_another_branch_is_refused_naming_both_and_writes_no_file"
+        body: 7c36db9f9391aea35819fabf5304b03e6d10cb9acdfdd61875d4469978d581e4
+  - node: 01a2a73e-8155-750c-9f25-d5abe9a1ed30
+    reviewed: b90d1708ad8f63f237b1e2a899359fd2a792b2f08941a7e388acc1fcb45e10a4
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/working_tree.rs"
+        name: "a_write_refused_for_another_branch_opens_no_yard_log"
+        body: 00728459fa4443f18df0c3a4b38adc61d8aba4cbe3bde12e4767fa22a9135c88
   - node: 01a18a50-2ff6-715f-af9c-70941b7a7e4e
     reviewed: f4c50d2f09cb50216d12fa094ca3f4cfa23fad4300490fe558e74e776c1a815a
     tests:
@@ -52218,6 +52248,12 @@ links:
       - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_open_a_stage_in_another_worktree_before_it_works_there"
         body: 2872a7af502eeaee3de67c9f530cff7ca07474565cbf4f5a0442922ff82bff8b
+  - node: 01a2a73e-8155-750c-9f25-d5a2b4867725
+    reviewed: d1f5a8a10c19df8b35097be40ea0738fe479c47f58357cf4f61b3ae85fe59e60
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
+        name: "the_yard_skill_tells_the_agent_to_name_the_branch_beside_the_tree"
+        body: 3833a65646bb3680d8e97a97fdf65e60423eaaaacb26fcbcb88523087776aee3
   - node: 01a1a75a-9d00-7185-8c68-c29787bd457b
     reviewed: ebc6c6fe8ea0060a30053441fed19ff9ade56195f0ed5dcf900e3e2cea320b1b
     tests:
@@ -52319,16 +52355,16 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/agents/skill/waves.rs"
         name: "the_yard_skill_tells_the_agent_to_open_each_wave_under_its_parent_s_stage"
-        body: e66d75207ca2a77d92cc3c499182fe86ee076103a8cc394a68b91797dc88b622
+        body: 174fba67c88ee193f9f46e8d0243e383e8b2f8c303b9fcd393654060c3d31f32
   - node: 01a288ff-9939-705b-aa7c-fa53d9a2c56e
     reviewed: ef604d13da27d1f01f451d3899d23edf90e650812b0f17243f269fe280b51023
     tests:
       - file: "crates/loft-cli/tests/yard/agents/skill/waves.rs"
         name: "the_yard_skill_tells_the_agent_to_open_each_wave_under_its_parent_s_stage"
-        body: e66d75207ca2a77d92cc3c499182fe86ee076103a8cc394a68b91797dc88b622
+        body: 174fba67c88ee193f9f46e8d0243e383e8b2f8c303b9fcd393654060c3d31f32
       - file: "crates/loft-cli/tests/yard/codex/skill.rs"
         name: "the_codex_yard_adaptation_names_a_wave_s_parent_with_the_parent_option"
-        body: 310f001533bbff2ed3842cea7a5726c4314a86f884efa4351cc787fb146566c9
+        body: 7d9e53097528af5707c51d3d9cb86c5b7b88797292c0f29c60811650a147a738
   - node: 01a2a73e-8155-750c-9f25-d5a3b1af95a5
     reviewed: b256732f6605f4767b9e7156b0a85ef9215690824b2650521e759909e96eb22c
     tests:
@@ -52340,25 +52376,25 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/agents/skill/waves.rs"
         name: "the_yard_skill_tells_the_agent_to_open_each_wave_under_its_parent_s_stage"
-        body: e66d75207ca2a77d92cc3c499182fe86ee076103a8cc394a68b91797dc88b622
+        body: 174fba67c88ee193f9f46e8d0243e383e8b2f8c303b9fcd393654060c3d31f32
   - node: 01a288ff-9939-705b-aa7c-fa54ea038467
     reviewed: 4c5e8b520f3d3eea4cfbd99cc7bab043beb43aeb59fad50b976f535f0c4d1c19
     tests:
       - file: "crates/loft-cli/tests/yard/agents/skill/waves.rs"
         name: "the_yard_skill_tells_the_agent_to_open_each_wave_under_its_parent_s_stage"
-        body: e66d75207ca2a77d92cc3c499182fe86ee076103a8cc394a68b91797dc88b622
+        body: 174fba67c88ee193f9f46e8d0243e383e8b2f8c303b9fcd393654060c3d31f32
   - node: 01a288ff-9939-705b-aa7c-fa553b232bb7
     reviewed: 7685877cf1421a254e1074ff702ab6a98f576f22d9bc1a4633b31dccd1581dc8
     tests:
       - file: "crates/loft-cli/tests/yard/agents/skill/waves.rs"
         name: "the_yard_skill_tells_the_agent_to_open_each_wave_under_its_parent_s_stage"
-        body: e66d75207ca2a77d92cc3c499182fe86ee076103a8cc394a68b91797dc88b622
+        body: 174fba67c88ee193f9f46e8d0243e383e8b2f8c303b9fcd393654060c3d31f32
   - node: 01a28946-8d6c-7209-8e65-cea2eaea6a92
     reviewed: f6330ae79b27aade729021b3751a2a050163c7da8d74d1bbb942a29d53c44e58
     tests:
       - file: "crates/loft-cli/tests/yard/agents/skill/waves.rs"
         name: "the_yard_skill_tells_the_agent_to_open_each_wave_under_its_parent_s_stage"
-        body: e66d75207ca2a77d92cc3c499182fe86ee076103a8cc394a68b91797dc88b622
+        body: 174fba67c88ee193f9f46e8d0243e383e8b2f8c303b9fcd393654060c3d31f32
   - node: 01a1a75a-9d00-7185-8c68-c2a9cb945191
     reviewed: c8d29e936b4f7ae0250aa9b11f4b03e51f303c883eff6d858ec821987959bb98
     tests:
@@ -52415,7 +52451,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's seven tools has a JSON schema of its input"
-        body: d725cda1f2c4f620cdfe29f7f54fa7af5191ce00d025fe2ebe19021a2cbe4534
+        body: 764c935b1b878ad3888ac9795c7f048b8d257ee11939848d74a08938afb92cbf
   - node: 01a18a50-2ff6-715f-af9c-707b4b2bc130
     reviewed: 91cea80385feff867aa6abced683ded21497f6f2362d83f931d9e4962281e767
     tests:
@@ -52424,7 +52460,13 @@ links:
         body: 3388639b1973b134570de8459d3e864eeb0e96cc554e417b3c957855740a3450
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's seven tools has a JSON schema of its input"
-        body: d725cda1f2c4f620cdfe29f7f54fa7af5191ce00d025fe2ebe19021a2cbe4534
+        body: 764c935b1b878ad3888ac9795c7f048b8d257ee11939848d74a08938afb92cbf
+  - node: 01a2a73e-8155-750c-9f25-d5a4ce7e691d
+    reviewed: 90ed5d50dbd70a1a329fb344c53ecc7cbb815bec3f8a596e5683c4cae2343e40
+    tests:
+      - file: "plugins/claude/loft/tests/yard-model.test.ts"
+        name: "each tool but yard_published takes an optional branch, the one its worktree is to be on"
+        body: 534e39fed50a4fee0b0912f8ae95c1657aba16b7d6c7b87005b443336a459b0e
   - node: 01a1646f-546c-7521-9643-bcaa2981e408
     reviewed: 48568ba6401cdd5202b8b050189fe6e74d613d02357ead89c19b781cebf1a194
     tests:
@@ -52433,7 +52475,7 @@ links:
         body: bb88b6334f259578f6435e6c8e10d54fd4ffae0ad2739fffda7881b453628c5d
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's seven tools has a JSON schema of its input"
-        body: d725cda1f2c4f620cdfe29f7f54fa7af5191ce00d025fe2ebe19021a2cbe4534
+        body: 764c935b1b878ad3888ac9795c7f048b8d257ee11939848d74a08938afb92cbf
   - node: 01a16621-e7bc-7707-b123-2162855d3a0d
     reviewed: 7d1a5e233b90acb3194dd59b9719f4afc4ba0494446ba1f5e4f6c5792484096d
     tests:
@@ -52454,7 +52496,7 @@ links:
         body: bb88b6334f259578f6435e6c8e10d54fd4ffae0ad2739fffda7881b453628c5d
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's seven tools has a JSON schema of its input"
-        body: d725cda1f2c4f620cdfe29f7f54fa7af5191ce00d025fe2ebe19021a2cbe4534
+        body: 764c935b1b878ad3888ac9795c7f048b8d257ee11939848d74a08938afb92cbf
   - node: 01a288ff-9939-705b-aa7c-fa56dbb85a66
     reviewed: 93a62196570adc25ea6927c332b9f4843445843eec780b4cac1f50c6e00d2b30
     tests:
@@ -52466,13 +52508,13 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's seven tools has a JSON schema of its input"
-        body: d725cda1f2c4f620cdfe29f7f54fa7af5191ce00d025fe2ebe19021a2cbe4534
+        body: 764c935b1b878ad3888ac9795c7f048b8d257ee11939848d74a08938afb92cbf
   - node: 01a1646f-546c-7521-9643-bcad38f2c75b
     reviewed: c1261dd8a60f9d3f7d9139f7ddf5783da41a8c97dd17775ded854a941b1afc87
     tests:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's seven tools has a JSON schema of its input"
-        body: d725cda1f2c4f620cdfe29f7f54fa7af5191ce00d025fe2ebe19021a2cbe4534
+        body: 764c935b1b878ad3888ac9795c7f048b8d257ee11939848d74a08938afb92cbf
   - node: 01a1647b-208c-755d-8b1a-5885062d9589
     reviewed: 406175991e4f59cdfc005e8a1746863e90a3bb2e8cce243980491a8ac620087b
     tests:
@@ -52481,7 +52523,7 @@ links:
         body: d9f321cf2c817b3baa734329f18c358c2702ddf4fa3890310e83b5fd44624477
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's seven tools has a JSON schema of its input"
-        body: d725cda1f2c4f620cdfe29f7f54fa7af5191ce00d025fe2ebe19021a2cbe4534
+        body: 764c935b1b878ad3888ac9795c7f048b8d257ee11939848d74a08938afb92cbf
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "yard_close takes an optional drop, which runs loft yard close --drop with the person's reason"
         body: 22b3e374e5842944fba9eb4da1dc233f06e28f222d8f2a421b10ec227aa2efbb
@@ -52493,7 +52535,7 @@ links:
         body: bb88b6334f259578f6435e6c8e10d54fd4ffae0ad2739fffda7881b453628c5d
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's seven tools has a JSON schema of its input"
-        body: d725cda1f2c4f620cdfe29f7f54fa7af5191ce00d025fe2ebe19021a2cbe4534
+        body: 764c935b1b878ad3888ac9795c7f048b8d257ee11939848d74a08938afb92cbf
   - node: 01a2377e-15ef-72f6-a525-6d046e4fc4ed
     reviewed: 3497d4b2f37c3e59e70dfd4deca30b10aee8b466e67e255de278cbac069675b5
     tests:
@@ -52530,6 +52572,15 @@ links:
       - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "yard_wait given a tree waits on the submission in that worktree"
         body: 0f22be824c3e4989cc8211f0ef213fe4a5e6c3b3d2c3deba15485e70c9f11466
+  - node: 01a2a73e-8155-750c-9f25-d5a59310f7e0
+    reviewed: b8c5ec22c96b804007201639ef8ef4c402b64c9887c1728cd6eff05e165cb392
+    tests:
+      - file: "plugins/claude/loft/tests/start/yard-start.test.ts"
+        name: "a tool given a branch runs its command with --branch naming it, one given none names no branch, and yard_published names only the branch merged"
+        body: 9e247454f2f3fcbf3152f3d443cd9e8d3d5ad126a4549cfa9c736e7428b0c08c
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
+        name: "yard_wait given a branch waits on the submission with --branch naming it"
+        body: 9c3bb1c906a430f98301d07330608e2c53f6556226c7d4f94a8034604ba5b514
   - node: 01a1646f-546c-7521-9643-bcb304796db1
     reviewed: 395a72e9740f3192d1e1a57da8f82066158a1a089b9554aad7b95c214f9c993a
     tests:

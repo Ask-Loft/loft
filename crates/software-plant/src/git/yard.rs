@@ -256,6 +256,21 @@ fn top_level(repository: &Repository, dir: &Path) -> String {
     top.display().to_string()
 }
 
+/// The branch the worktree that holds `dir` is on: the one the scenario gives that worktree where
+/// it lists it, else the repository's.
+pub(super) fn branch<'a>(repository: &'a Repository, dir: &Path) -> Option<&'a str> {
+    let top = top_level(repository, dir);
+    let is_top = |listed: &&Worktree| {
+        let path = Path::new(&listed.path);
+        path.canonicalize()
+            .is_ok_and(|path| path == Path::new(&top))
+    };
+    match repository.yard.worktrees.iter().find(is_top) {
+        Some(worktree) => worktree.branch.as_deref(),
+        None => repository.branch.as_deref(),
+    }
+}
+
 /// What `rev-parse --git-common-dir` prints: the path the scenario gives it, or `.git` at the top.
 fn common_dir(repository: &Repository) -> String {
     repository

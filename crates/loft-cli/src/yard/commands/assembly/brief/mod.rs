@@ -27,7 +27,7 @@ use yardlog_store::Held;
 
 use crate::finish::Finished;
 use crate::out::format::Output;
-use crate::yard::args::{Beyond, Runner};
+use crate::yard::args::{OnBranch, Runner};
 use crate::yard::branch::{Branch, log_of};
 use crate::yard::caller::Caller;
 use crate::yard::failure::{self, Failure};
@@ -43,7 +43,7 @@ pub struct BriefArgs {
     #[command(flatten)]
     pub agent: Runner,
     #[command(flatten)]
-    pub beyond: Beyond,
+    pub beyond: OnBranch,
     #[command(flatten)]
     pub output: Output,
 }

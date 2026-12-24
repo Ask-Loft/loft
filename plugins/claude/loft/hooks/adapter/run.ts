@@ -33,18 +33,20 @@ export function failureOf(ran: Ran): string {
 }
 
 /**
- * The calling agent: its session, for a subagent its id and type, and the worktree its call
- * names, where it names one in place of the agent's working tree.
+ * The calling agent: its session, for a subagent its id and type, the worktree its call names,
+ * where it names one in place of the agent's working tree, and the branch it names, where it means
+ * one alone.
  */
-export type Caller = { session: string; agent?: { id: string; type: string }; tree?: string }
+export type Caller = { session: string; agent?: { id: string; type: string }; tree?: string; branch?: string }
 
-/** The flags that name the calling agent, and the worktree it names, to a command that acts for one. */
+/** The flags that name the calling agent, and the worktree and the branch it names, to a command that acts for one. */
 export function callerArgs(caller: Caller): string[] {
   return [
     '--session',
     caller.session,
     ...(caller.agent ? ['--agent', caller.agent.id, '--agent-type', caller.agent.type] : []),
     ...(caller.tree !== undefined ? ['--tree', caller.tree] : []),
+    ...(caller.branch !== undefined ? ['--branch', caller.branch] : []),
   ]
 }
 

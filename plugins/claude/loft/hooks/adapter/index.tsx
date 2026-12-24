@@ -288,7 +288,12 @@ async function callTool($: EngineInterface, name: ToolName, e: Record<string, un
   const agentId = typeof e.agentId === 'string' ? e.agentId : undefined
   const prepared = capture(agentId, signal, async () => {
     const cwd = await $.session.cwd()
-    const named = typeof checked.args.tree === 'string' ? { tree: checked.args.tree } : {}
+    const { tree, branch } = checked.args
+    // The branch `yard_published` takes is the one merged, not the one its worktree is on.
+    const named = {
+      ...(typeof tree === 'string' ? { tree } : {}),
+      ...(typeof branch === 'string' && name !== 'yard_published' ? { branch } : {}),
+    }
     const caller = { ...(await callerOf($, agentId)), ...named }
     checkCapture(signal)
     if (name === 'yard_wait') return { kind: 'wait' as const, cwd, caller }

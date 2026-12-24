@@ -25,6 +25,13 @@ const TREE: Field = {
     "A directory of the worktree whose Yard Log to reach, of this repository or another, in place of your working tree: the worktree that holds your working stage, else your own directory.",
 }
 
+/** The branch a call means, which the worktree it reaches is to be on. */
+const BRANCH: Field = {
+  type: 'string',
+  description:
+    'The branch you mean, which the worktree this call reaches is to be on: name it beside `tree`. Where the worktree is on another branch by then, the call is refused and changes nothing.',
+}
+
 const FIELDS: Record<ToolName, Record<string, Field>> = {
   yard_read: {
     since: { type: 'integer', description: 'Return only what changed after this revision.' },
@@ -33,6 +40,7 @@ const FIELDS: Record<ToolName, Record<string, Field>> = {
       description: "Return each loft block's report, which is otherwise given by its size in bytes and the number of items of each list it counts; best with `since`.",
     },
     tree: TREE,
+    branch: BRANCH,
   },
   yard_write: {
     batch: {
@@ -48,9 +56,10 @@ const FIELDS: Record<ToolName, Record<string, Field>> = {
         "The parent of the wave whose Yard Log this writes: the parent's branch and the id of its stage for this wave, as `<branch>:<stage id>`. That branch becomes the base branch of a Yard Log the write opens; one already open takes a parent once, and only where its base branch is that branch.",
     },
     tree: TREE,
+    branch: BRANCH,
   },
-  yard_wait: { submission: { type: 'string', description: "The submission's key, as `yard_write` gave it.", isRequired: true }, tree: TREE },
-  yard_withdraw: { submission: { type: 'string', description: "The submission's key.", isRequired: true }, tree: TREE },
+  yard_wait: { submission: { type: 'string', description: "The submission's key, as `yard_write` gave it.", isRequired: true }, tree: TREE, branch: BRANCH },
+  yard_withdraw: { submission: { type: 'string', description: "The submission's key.", isRequired: true }, tree: TREE, branch: BRANCH },
   yard_close: {
     drop: {
       type: 'string',
@@ -58,6 +67,7 @@ const FIELDS: Record<ToolName, Record<string, Field>> = {
         "Drop the branch's Assembly, as the person asked, with their reason in their words: final, and only an Assembly's Yard Log takes it.",
     },
     tree: TREE,
+    branch: BRANCH,
   },
   yard_published: {
     branch: { type: 'string', description: 'The branch whose Yard Log the merge brought into the base branch.', isRequired: true },
@@ -82,6 +92,7 @@ const FIELDS: Record<ToolName, Record<string, Field>> = {
     mergeCommit: { type: 'string', description: 'Required with `pr` and the state `merged`: the merge commit, which ships the Assembly.' },
     mergedAt: { type: 'string', description: 'With `pr` and the state `merged`, when the forge merged it, in RFC 3339.' },
     tree: TREE,
+    branch: BRANCH,
   },
 }
 

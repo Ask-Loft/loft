@@ -1,13 +1,15 @@
 //! An agent's work follows its working stage into another worktree: the `loft yard` commands
-//! that act for an agent act on its working tree, `--tree` names another worktree, a submission
-//! is found where it was sent, and each write records its worktree in `~/.yard/`.
+//! that act for an agent act on its working tree, `--tree` names another worktree, `--branch` the
+//! branch it is to be on, a submission is found where it was sent, and each write records its
+//! worktree in `~/.yard/`.
 
 use std::fs;
+use std::process::Output;
 
 use serde_json::{Value, json};
 
 use crate::common::Scratch;
-use crate::common::yard::{ASK, BRANCH, Yard, block, document, wait};
+use crate::common::yard::{ASK, BRANCH, HEAD, Yard, block, document, on_head, wait};
 
 const THERE: &str = r#"[{"id": "there", "kind": "stage", "title": "There", "status": "active"}]"#;
 const THERE_DONE: &str =
@@ -261,6 +263,109 @@ fn a_write_given_a_tree_opens_that_worktree_s_yard_log() {
             .join("yardlog.yaml")
             .is_file()
     );
+}
+
+/// A branch no worktree of these tests is on.
+const OTHER: &str = "feat/other";
+
+/// The branch a second worktree is on where it is on another than the command's own.
+const THERE_BRANCH: &str = "feat/there";
+
+/// Holds the document `command` printed to the refusal of `named` for `--branch`: its message.
+fn refused(command: &str, output: &Output, named: &str) -> String {
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let refused = document(command, output);
+    assert_eq!(refused["errors"][0]["kind"], "branch", "{refused}");
+    let message = refused["errors"][0]["message"].as_str().unwrap();
+    assert!(message.contains(&format!("`{named}`")), "{message}");
+    message.to_owned()
+}
+
+#[test]
+fn a_write_refused_for_another_branch_opens_no_yard_log() {
+    let yard = Yard::new();
+    refused(
+        "write",
+        &yard.run_with(&["write", "--session", "s1", "--branch", OTHER], HERE),
+        OTHER,
+    );
+    assert!(!yard.folder(BRANCH).exists());
+    assert!(!yard.folder(OTHER).exists());
+}
+
+#[test]
+fn given_the_branch_the_worktree_is_on_a_write_and_a_read_give_what_they_give_without_it() {
+    let (named, plain) = (Yard::new(), Yard::new());
+    let given = |yard: &Yard, extra: &[&str]| {
+        let mut written = yard.write("s1", HERE, extra);
+        let read = yard.read("s1", extra);
+        assert_eq!(read["stages"][0]["id"], "here", "{read}");
+        // Each run makes its block's key and lies in a directory of its own.
+        written["blocks"][0]["key"].take();
+        let of = |document: &Value| {
+            let top = top(&yard.scratch);
+            document.to_string().replace(&top, "TOP")
+        };
+        (of(&written), read["revision"].clone(), of(&read["page"]))
+    };
+    assert_eq!(given(&named, &["--branch", BRANCH]), given(&plain, &[]));
+}
+
+#[test]
+fn a_branch_is_held_against_the_worktree_that_tree_names_and_against_the_command_s_own_without_it()
+{
+    let mut yard = Yard::new();
+    let there = other();
+    yard.git = on_head(BRANCH).with_worktree(&path(&there), HEAD, Some(THERE_BRANCH));
+    let tree = path(&there);
+    let run = |extra: &[&str]| yard.run(&[&["read", "--branch"], extra].concat());
+    let read = |extra: &[&str]| document("read", &run(extra));
+    // Each is on a branch of its own, and is held to that one alone.
+    let named = read(&[THERE_BRANCH, "--tree", &tree]);
+    assert_eq!(named["branch"], THERE_BRANCH, "{named}");
+    assert_eq!(read(&[BRANCH])["branch"], BRANCH);
+    let elsewhere = refused("read", &run(&[BRANCH, "--tree", &tree]), BRANCH);
+    assert!(elsewhere.contains(&top(&there)), "{elsewhere}");
+    assert!(elsewhere.contains(THERE_BRANCH), "{elsewhere}");
+    let own = refused("read", &run(&[THERE_BRANCH]), THERE_BRANCH);
+    assert!(own.contains(&top(&yard.scratch)), "{own}");
+}
+
+#[test]
+fn a_wait_and_an_answer_are_held_to_the_branch_of_the_worktree_the_submission_was_sent_to() {
+    let mut yard = Yard::new();
+    let there = other();
+    yard.git = on_head(BRANCH).with_worktree(&path(&there), HEAD, Some(THERE_BRANCH));
+    let submission = sent_there_then_left(&yard, &there);
+    let waits = ["wait", "--session", "s1", "--submission", &submission];
+    let wait = yard.run(&[&waits[..], &["--timeout", "0", "--branch", BRANCH]].concat());
+    let answers = r#"[{"block": "q1", "labels": ["Top"]}]"#;
+    let answer =
+        |branch: &str| yard.run_with(&["answer", "--session", "s1", "--branch", branch], answers);
+    for (command, output) in [("wait", wait), ("answer", answer(BRANCH))] {
+        let message = refused(command, &output, BRANCH);
+        assert!(message.contains(&top(&there)), "{command}: {message}");
+    }
+    let answered = document("answer", &answer(THERE_BRANCH));
+    assert_eq!(answered["tree"], top(&there).as_str(), "{answered}");
+}
+
+#[test]
+fn a_worktree_on_a_detached_head_is_on_no_branch_that_a_command_names() {
+    let mut yard = Yard::new();
+    yard.git = yard.git.detached();
+    let read = yard.run(&["read", "--branch", OTHER]);
+    let start = ["assembly", "start", "--session", "s1", "--branch", OTHER];
+    let write = yard.run_with(&["write", "--session", "s1", "--branch", OTHER], HERE);
+    for (command, output) in [
+        ("read", read),
+        ("assembly-start", yard.run(&start)),
+        ("write", write),
+    ] {
+        let message = refused(command, &output, OTHER);
+        assert!(message.contains("detached HEAD"), "{command}: {message}");
+        assert!(message.contains(&top(&yard.scratch)), "{message}");
+    }
 }
 
 /// Sends [`ASK`]'s question from the worktree `there`, then ends its stage there, so that the

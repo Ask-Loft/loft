@@ -21,7 +21,8 @@ const WRITES: [&str; 6] = [
 
 /// The words after which comes a value and never an option, so that a value not told there hides
 /// no `--agent`.
-const BEFORE_VALUES: [&str; 7] = [
+const BEFORE_VALUES: [&str; 8] = [
+    "--branch",
     "--host",
     "--input",
     "--port",

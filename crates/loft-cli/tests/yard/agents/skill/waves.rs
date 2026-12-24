@@ -25,7 +25,7 @@ fn the_yard_skill_tells_the_agent_to_open_each_wave_under_its_parent_s_stage() {
         "The agent that merges a wave into the parent's branch writes the parent's stage for it `done`",
         "Close the Yard Log of a wave given up, and write its stage in the parent's Yard Log `dropped`",
         "Write the parent's stage for a wave `done` or `dropped` while working in the parent's worktree, rather than by naming that worktree from the wave's",
-        "Open a wave's Yard Log with `yard_write`, its `parent` as `BRANCH:STAGE` and its `tree` set to the wave's worktree",
+        "Open a wave's Yard Log with `yard_write`, its `parent` as `BRANCH:STAGE`, its `tree` set to the wave's worktree and its `branch` to the wave's branch",
     ]);
 }
 

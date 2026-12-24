@@ -1,8 +1,8 @@
 //! The arguments of `loft yard`: each command, and the options they share. An agent's command
-//! names the agent that runs it; a command that acts on a branch's Yard Log names the page
-//! server's port, and the write that opens Yard Log may name the base branch it records, or the
-//! one it records where git names no branch this one was cut from. A usage error exits 2 and
-//! names the argument at fault.
+//! names the agent that runs it; a command that acts on a branch's Yard Log may name the branch
+//! its worktree is to be on, and names the page server's port; and the write that opens Yard Log
+//! may name the base branch it records, or the one it records where git names no branch this one
+//! was cut from. A usage error exits 2 and names the argument at fault.
 
 use std::path::PathBuf;
 
@@ -22,6 +22,10 @@ pub struct ConsultationArgs {
     /// A directory of the worktree whose Yard Log to report, in place of the command's own.
     #[arg(long, value_name = "DIR")]
     pub tree: Option<PathBuf>,
+    /// The branch the worktree the command acts on is to be on: on another, or on a detached HEAD,
+    /// the command is refused.
+    #[arg(long, value_name = "BRANCH")]
+    pub branch: Option<String>,
     #[command(flatten)]
     pub output: Output,
 }
@@ -33,7 +37,7 @@ pub struct PageArgs {
     #[arg(long, value_name = "DIR")]
     pub tree: Option<PathBuf>,
     #[command(flatten)]
-    pub beyond: Beyond,
+    pub beyond: OnBranch,
     #[command(flatten)]
     pub output: Output,
 }
@@ -128,6 +132,25 @@ pub struct Beyond {
     pub port: u16,
 }
 
+/// What a command that acts on a branch's Yard Log takes beside its agent: the branch it means,
+/// and where it finds the page server.
+#[derive(Args, Clone)]
+pub struct OnBranch {
+    /// The branch the worktree the command acts on is to be on: on another, or on a detached HEAD,
+    /// the command is refused and changes nothing.
+    #[arg(long, value_name = "BRANCH")]
+    pub branch: Option<String>,
+    #[command(flatten)]
+    pub page: Beyond,
+}
+
+impl From<Beyond> for OnBranch {
+    /// Of a caller that means whichever branch the worktree is on.
+    fn from(page: Beyond) -> Self {
+        Self { branch: None, page }
+    }
+}
+
 #[derive(Args)]
 pub struct ReadArgs {
     /// Return only the blocks written, answered or decided after this revision.
@@ -147,7 +170,7 @@ pub struct ReadArgs {
     #[command(flatten)]
     pub agent: Runner,
     #[command(flatten)]
-    pub beyond: Beyond,
+    pub beyond: OnBranch,
     #[command(flatten)]
     pub output: Output,
 }
@@ -195,7 +218,7 @@ pub struct WriteArgs {
     #[command(flatten)]
     pub writer: Writer,
     #[command(flatten)]
-    pub beyond: Beyond,
+    pub beyond: OnBranch,
     #[command(flatten)]
     pub output: Output,
 }
@@ -208,7 +231,7 @@ pub struct WithdrawArgs {
     #[command(flatten)]
     pub writer: Writer,
     #[command(flatten)]
-    pub beyond: Beyond,
+    pub beyond: OnBranch,
     #[command(flatten)]
     pub output: Output,
 }
@@ -246,7 +269,7 @@ pub struct TaskArgs {
     #[command(flatten)]
     pub writer: Writer,
     #[command(flatten)]
-    pub beyond: Beyond,
+    pub beyond: OnBranch,
     #[command(flatten)]
     pub output: Output,
 }
@@ -266,7 +289,7 @@ pub struct WaitArgs {
     #[command(flatten)]
     pub writer: Writer,
     #[command(flatten)]
-    pub beyond: Beyond,
+    pub beyond: OnBranch,
     #[command(flatten)]
     pub output: Output,
 }
@@ -280,7 +303,7 @@ pub struct CloseArgs {
     #[command(flatten)]
     pub writer: Writer,
     #[command(flatten)]
-    pub beyond: Beyond,
+    pub beyond: OnBranch,
     #[command(flatten)]
     pub output: Output,
 }
@@ -309,7 +332,7 @@ pub struct AnswerArgs {
     #[command(flatten)]
     pub writer: Writer,
     #[command(flatten)]
-    pub beyond: Beyond,
+    pub beyond: OnBranch,
     #[command(flatten)]
     pub output: Output,
 }
@@ -350,7 +373,7 @@ pub struct UsageArgs {
     #[arg(long, value_name = "DIR")]
     pub tree: Option<PathBuf>,
     #[command(flatten)]
-    pub beyond: Beyond,
+    pub beyond: OnBranch,
     #[command(flatten)]
     pub output: Output,
 }

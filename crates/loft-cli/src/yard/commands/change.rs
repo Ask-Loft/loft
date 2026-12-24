@@ -9,7 +9,7 @@ use yardlog::write::Facts;
 use yardlog::write::respond::Refused;
 use yardlog::{Agent, Time, YardLog};
 
-use crate::yard::args::{Beyond, Writer};
+use crate::yard::args::{OnBranch, Writer};
 use crate::yard::branch::{self, Branch, Unapplied};
 use crate::yard::caller::Caller;
 use crate::yard::failure::{self, Failure};
@@ -20,7 +20,7 @@ use crate::yard::working_tree::{Follows, target, wrote};
 pub fn apply(
     dir: &Path,
     writer: Writer,
-    beyond: Beyond,
+    beyond: OnBranch,
     follows: Follows,
     change: impl FnOnce(&mut YardLog, Agent, Time, &Facts) -> Result<u64, Refused>,
 ) -> Result<Value, Failure> {

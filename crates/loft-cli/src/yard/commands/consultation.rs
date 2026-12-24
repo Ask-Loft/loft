@@ -17,7 +17,7 @@ use yardlog_store::{Held, Place, YardStore};
 use crate::finish::Finished;
 use crate::json;
 use crate::out::errln;
-use crate::yard::args::{Beyond, ConsultationArgs, DEFAULT_PORT};
+use crate::yard::args::{Beyond, ConsultationArgs, DEFAULT_PORT, OnBranch};
 use crate::yard::branch::Branch;
 use crate::yard::failure::Failure;
 use crate::yard::page::briefing::clipped;
@@ -49,7 +49,11 @@ fn document(root: &Path, args: &ConsultationArgs) -> Result<Value, Failure> {
     let dir = target(root, args.tree.as_deref(), None, Follows::Directory)?;
     let git = YardGit::default();
     let place = Place::locate(&git, &dir)?;
-    let branch = Branch::at(git, place, Beyond { port: DEFAULT_PORT })?;
+    let on = OnBranch {
+        branch: args.branch.clone(),
+        page: Beyond { port: DEFAULT_PORT },
+    };
+    let branch = Branch::at(git, place, on)?;
     // The titles only name the stages: a Yard Log that does not read still has its sums reported.
     let stages = branch
         .store

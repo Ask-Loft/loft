@@ -628,6 +628,17 @@ test('yard_wait given a tree waits on the submission in that worktree', async ($
   expect(flagOf(waits[0]!.argv, '--tree')).toBe('/work/press')
 })
 
+test('yard_wait given a branch waits on the submission with --branch naming it', async ($, on) => {
+  const w = world(on)
+  w.state.read = sentDoc([pick('q1', 2)])
+  w.state.terminal.AskUserQuestion = () => new Promise(() => {})
+  await start($)
+  w.state.waits.push(answeredOnPage([]))
+  await $.tool.call({ tool: 'mcp__loft__yard_wait', submission: 'sub-7', branch: 'feat/shelf' } as never)
+  const waits = w.state.runs.filter(run => run.argv.includes('wait'))
+  expect(flagOf(waits[0]!.argv, '--branch')).toBe('feat/shelf')
+})
+
 test('questions whose read went to another worktree are sent, waited on and recorded there', async ($, on) => {
   const w = world(on)
   w.state.read = readDoc({ tree: '/work/press', stages: [stage('there', 'active', { session: SESSION })] })

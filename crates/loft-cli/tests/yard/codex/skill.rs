@@ -300,8 +300,7 @@ fn the_codex_yard_adaptation_plans_at_a_branch_s_start_and_ends_a_wave_with_code
 
 #[test]
 fn the_codex_yard_adaptation_names_a_wave_s_parent_with_the_parent_option() {
-    let phrase =
-        "Open a wave's Yard Log with `loft yard write --parent BRANCH:STAGE --tree WAVE_WORKTREE`";
+    let phrase = "Open a wave's Yard Log with `loft yard write --parent BRANCH:STAGE --tree WAVE_WORKTREE --branch WAVE_BRANCH`";
     assert!(adaptation().contains(phrase), "{phrase}");
 }
 

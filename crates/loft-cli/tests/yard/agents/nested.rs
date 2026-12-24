@@ -37,12 +37,12 @@ const REVIEW: &str = r#"[{"id": "review", "kind": "stage", "title": "Review"}]"#
 const W4: &str = r#"[{"id": "w4", "kind": "stage", "title": "Wave 4"}]"#;
 
 /// A Yard on the wave's branch, cut from another wave, whose parent's Yard Log, of `feat/product`,
-/// lies in the worktree `parent`, which git lists on that branch.
+/// lies in the worktree `parent`, which git lists on that branch, written by a session of its own.
 fn nested() -> (Yard, Scratch) {
     let mut yard = Yard::on(WAVE);
     let parent = Scratch::empty();
     yard.git = on(PRODUCT);
-    yard.write("s1", PLAN, &["--tree", &path(&parent)]);
+    yard.write("s0", PLAN, &["--tree", &path(&parent)]);
     yard.git = wave_git(&yard, &parent, "feat/w3");
     (yard, parent)
 }

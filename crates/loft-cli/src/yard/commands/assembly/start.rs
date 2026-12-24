@@ -16,8 +16,8 @@ use yardlog_store::{Held, Place};
 
 use crate::finish::Finished;
 use crate::out::format::Output;
-use crate::yard::args::{Beyond, Writer};
-use crate::yard::branch::{Branch, Unapplied};
+use crate::yard::args::{OnBranch, Writer};
+use crate::yard::branch::{Branch, Unapplied, hold_to};
 use crate::yard::caller::Caller;
 use crate::yard::commands::read::page_line;
 use crate::yard::failure::{self, Failure};
@@ -42,7 +42,7 @@ pub struct StartArgs {
     #[command(flatten)]
     pub writer: Writer,
     #[command(flatten)]
-    pub beyond: Beyond,
+    pub beyond: OnBranch,
     #[command(flatten)]
     pub output: Output,
 }
@@ -73,6 +73,7 @@ fn attempt(dir: &Path, args: StartArgs) -> Result<Value, Failure> {
     )?;
     let git = YardGit::default();
     let place = Place::locate(&git, dir)?;
+    hold_to(&place, args.beyond.branch.as_deref())?;
     if place.branch.is_none() {
         return Err(Failure::one(
             "detached",

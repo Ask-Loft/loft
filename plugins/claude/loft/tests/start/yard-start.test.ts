@@ -536,6 +536,30 @@ test('a tool given a tree runs its command with --tree naming it, and a tool giv
   for (const schema of schemas) expect(schema.properties.tree?.type).toBe('string')
 })
 
+test('a tool given a branch runs its command with --branch naming it, one given none names no branch, and yard_published names only the branch merged', async ($, on) => {
+  const w = world(on, { protocol: 6 })
+  await start($)
+  const calls: [string, Record<string, unknown>][] = [
+    ['mcp__loft__yard_read', {}],
+    ['mcp__loft__yard_write', { batch: [{ id: 'there', kind: 'stage', title: 'There', status: 'active' }] }],
+    ['mcp__loft__yard_withdraw', { submission: 'sub-7' }],
+    ['mcp__loft__yard_close', {}],
+    ['mcp__loft__yard_assembly', { action: 'pause' }],
+  ]
+  for (const [tool, input] of calls) {
+    await $.tool.call({ tool, ...input, tree: '/work/press', branch: 'feat/press' } as never)
+    const named = w.state.runs.at(-1)!
+    expect(flagOf(named.argv, '--tree')).toBe('/work/press')
+    expect(flagOf(named.argv, '--branch')).toBe('feat/press')
+    await $.tool.call({ tool, ...input } as never)
+    expect(w.state.runs.at(-1)!.argv).not.toContain('--branch')
+  }
+  await $.tool.call({ tool: 'mcp__loft__yard_published', branch: 'feat/shelf' } as never)
+  const published = w.state.runs.at(-1)!.argv
+  expect(published.filter(each => each === '--branch')).toEqual(['--branch'])
+  expect(flagOf(published, '--branch')).toBe('feat/shelf')
+})
+
 /** The page's address a start gives for the Assembly it started. */
 const STARTED = 'http://127.0.0.1:7411/#tree=%2Fwork%2Fshelf&branch=feat%2Fshelf'
 
