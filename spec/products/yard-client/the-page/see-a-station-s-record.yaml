@@ -246,9 +246,13 @@ requirements:
       - key: 01a2a2fa-701b-746b-b082-4029ad9fdaf5
         name: "Where Build has had more than one cycle, its record lists only the tasks that stand in the cycle shown, and counts only those."
       - key: 01a2a2fa-701b-746b-b082-402a3b3e5093
-        name: "A task stands in the cycle of Build in which its last execution began, or, where it has none, in the cycle in which it was written."
+        name: "A task stands in the latest cycle of Build that carried it or in which a version of it was written, by the cycles that Yard Log records."
       - key: 01a2a2fa-701b-746b-b082-402b1d70ff44
-        name: "A task whose last execution began, or that was written, while Build was not under way stands in Build's next cycle, or in its last where none followed."
+        name: "A version of a task written while Build was not under way counts for Build's next cycle, or for its last where none followed."
+      - key: 01a2a464-623a-73fd-a5d7-72f3b3eb67ca
+        name: "Where no version of a task records its cycle, as in Yard Log written before `yardlog/4`, the task is placed by when its last execution began, or, where it has none, when it was written, as a version written then would be."
+      - key: 01a2a464-623a-73fd-a5d7-72f49b1d771f
+        name: "A task still open or active when the Assembly is sent back to Build stands in Build's new cycle, so that a plan sent again shows its tasks in the cycle that waits on it."
       - key: 01a2a2fa-701b-746b-b082-402c242e3e6c
         name: "The record of a cycle of Build in which no task stands says so."
       - key: 01a2a342-2876-77a7-a1dd-c5c0016e7c31

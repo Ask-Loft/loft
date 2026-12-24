@@ -87,3 +87,19 @@ requirements:
         name: "A task's tokens are those of the requests its agent made while the task was active."
       - key: 01a27d4d-a8b0-754c-a82e-f1238a61077a
         name: "An active task with no assignee is worked by the agent that made it active, whichever agent writes it again while it is active: that agent's requests count toward it, and that agent alone is held to it as its one active task."
+  - key: 01a2a464-6239-77a1-9303-ed8e0f3e5d6a
+    statement:
+      form: event_driven
+      when: "a version of a task of an Assembly is written"
+      system: "Yard Log"
+      shall: "record with the version, in `cycle`, the key of the Assembly's cycle under way."
+    body: "Which cycle a task's work fell in is then a fact recorded as the work was done, and a later change to how the page places tasks moves none of them."
+    criteria:
+      - key: 01a2a464-6239-77a1-9303-ed8fa74aa00d
+        name: "Each version of a task records the cycle under way when it was written, whichever command or adapter writes it."
+      - key: 01a2a464-6239-77a1-9303-ed905a570203
+        name: "A task written with a `cycle` of its own is refused, naming the field."
+      - key: 01a2a464-6239-77a1-9303-ed9174cda47a
+        name: "A version of a task of a plain Yard Log records no cycle."
+      - key: 01a2a464-6239-77a1-9303-ed92821af96b
+        name: "A read gives each version of a task the cycle it records."
