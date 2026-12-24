@@ -66,28 +66,25 @@ pub(crate) fn write_again_into_build(log: &mut YardLog) {
         return;
     }
     let (key, act) = (cycle.key, cycle.act.clone());
-    let unfinished: Vec<BlockKey> = log
-        .blocks()
-        .filter(
-            |block| matches!(&block.current().body, Body::Task(task) if task.state.is_unfinished()),
-        )
-        .filter(|block| {
-            log.station_of(block.key)
-                .is_some_and(|station| station.as_str() == BUILD)
-        })
-        .filter(|block| block.current().cycle != Some(key))
-        .map(|block| block.key)
-        .collect();
-    let blocks = log.stages.iter_mut().flat_map(|file| &mut file.blocks);
-    for block in blocks.filter(|block| unfinished.contains(&block.key)) {
-        let body = block.current().body.clone();
-        block.versions.push(Version {
-            key: VersionKey::mint(),
-            act: act.clone(),
-            arrived: None,
-            body,
-            cycle: Some(key),
-        });
+    let at_build = |file: &StageFile| {
+        matches!(&file.stage.current().body,
+                 Body::Stage(stage) if stage.station.as_ref().is_some_and(|station| station.as_str() == BUILD))
+    };
+    for file in log.stages.iter_mut().filter(|file| at_build(file)) {
+        for block in &mut file.blocks {
+            let body = &block.current().body;
+            if !matches!(body, Body::Task(task) if task.state.is_unfinished()) {
+                continue;
+            }
+            let body = body.clone();
+            block.versions.push(Version {
+                key: VersionKey::mint(),
+                act: act.clone(),
+                arrived: None,
+                body,
+                cycle: Some(key),
+            });
+        }
     }
 }
 

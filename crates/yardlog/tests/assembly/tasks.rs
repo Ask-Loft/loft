@@ -5,7 +5,6 @@
 //! again, as they stand, Build's tasks left to do.
 
 use serde_json::{Value, json};
-use yardlog::actor::act::Channel;
 use yardlog::assembly::placement::place;
 use yardlog::input::read_batch;
 use yardlog::log::Version;
@@ -13,15 +12,16 @@ use yardlog::query::executions;
 use yardlog::record::body::{Body, Task, TaskState, Verdict};
 use yardlog::record::keys::CycleKey;
 use yardlog::write::Refusal;
-use yardlog::write::back::{Back, back};
+use yardlog::write::back::back;
 use yardlog::write::task_change::{TaskChange, TaskPatch, change_task};
 use yardlog::{Agent, YardLog};
 
 use super::cycles::planned as assembled;
 use super::{
-    NODE, decide, facts, faults, gated, move_to, read_back, send, started, try_write, view, write,
+    NODE, asked, decide, facts, faults, gated, move_to, read_back, send, started, try_write, view,
+    write,
 };
-use crate::common::{at, context, handle, main_agent, planned, subagent};
+use crate::common::{context, handle, main_agent, planned, subagent};
 
 /// The task `id` at Intent in the state `state`.
 fn task(id: &str, state: &str) -> Value {
@@ -213,15 +213,7 @@ fn versions<'a>(log: &'a YardLog, id: &str) -> &'a [Version] {
 
 /// The person sends the Assembly back to `to` at `seconds`, asking in the chat.
 fn sent_back(log: &mut YardLog, to: &str, seconds: u64) {
-    let asked = Back {
-        to: to.to_owned(),
-        reason: "Fix the failing tests.".to_owned(),
-        at: at(seconds),
-        person: ("Ada".to_owned(), "ada@example.com".to_owned()),
-        channel: Channel::Terminal,
-        recorder: Some(main_agent()),
-    };
-    back(log, &asked, &facts()).unwrap();
+    back(log, &asked(to, "Fix the failing tests.", seconds), &facts()).unwrap();
 }
 
 /// The task `id` of Build in the state `state`.
@@ -366,9 +358,11 @@ fn a_task_done_or_dropped_when_a_cycle_of_build_starts_gets_no_new_version() {
     more_work_then_specify(&mut log, 8);
     let before = counts(&log, &["work", "dropped"]);
     approve_spec_again(&mut log, 22);
+    let current = log.assembly().unwrap().current().unwrap();
     assert_eq!(
-        under_way(&log),
-        log.assembly().unwrap().cycles.last().unwrap().key
+        current.station.as_str(),
+        "build",
+        "a cycle of Build started"
     );
     assert_eq!(counts(&log, &["work", "dropped"]), before);
 }

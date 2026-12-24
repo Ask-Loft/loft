@@ -1143,14 +1143,6 @@ function revised(made, verdict, written, decided = written) {
   plan.outcome = given;
 }
 
-/**
- * Has the plan of `made` revised in the cycle c7: its second version written at 13:12 and, unless
- * `approved` is false, approved at 13:20.
- */
-function revisePlan(made, approved = true) {
-  revised(made, approved ? 'approved' : null, '13:12', '13:20');
-}
-
 /** The plan rows of Build's record in `cycle`: each row's title, the version's title, its verdict and when it was given. */
 function planRowsIn(made, cycle) {
   return [...view(made, 'build', cycle).shown.querySelectorAll('.task-list > .plan-item')].map((row) => [
@@ -1163,7 +1155,7 @@ function planRowsIn(made, cycle) {
 
 test('where Build has had more than one cycle, its record shows the plan the cycle shown started from, the version approved last before the cycle began, with who approved it and when', () => {
   const made = delivered();
-  revisePlan(made);
+  revised(made, 'approved', '13:12', '13:20');
   assert.deepEqual(planRowsIn(made, 'c7'), [
     ['The plan it started from', 'Build the shelf', 'Approved', T('12:00')],
     ['The plan it ended with', 'Build the shelf again', 'Approved', T('13:20')],
@@ -1174,7 +1166,7 @@ test('where Build has had more than one cycle, its record shows the plan the cyc
 
 test('where Build has had more than one cycle, the record of a cycle that has ended shows the plan it ended with, the version approved last by its end, with who approved it and when', () => {
   const made = delivered();
-  revisePlan(made);
+  revised(made, 'approved', '13:12', '13:20');
   assert.deepEqual(planRowsIn(made, 'c5'), [['The plan', 'Build the shelf', 'Approved', T('12:00')]], 'the revision of a later cycle leaves it as it ended');
   assert.deepEqual(planRowsIn(made, 'c3'), [], 'a cycle that ended before any plan was approved');
 });
@@ -1183,7 +1175,7 @@ test('where Build has had more than one cycle, the record of the cycle under way
   const made = delivered();
   made.assembly.cycles = made.assembly.cycles.slice(0, 7);
   delete made.assembly.cycles.at(-1).end;
-  revisePlan(made, false);
+  revised(made, null, '13:12');
   assert.deepEqual(planRowsIn(made, 'c7'), [
     ['The plan it started from', 'Build the shelf', 'Approved', T('12:00')],
     ['The plan now', 'Build the shelf again', 'Not sent yet', null],

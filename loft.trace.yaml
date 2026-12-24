@@ -36944,7 +36944,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/tasks.rs"
         name: "a_task_done_or_dropped_when_a_cycle_of_build_starts_gets_no_new_version"
-        body: 8f94feb21521957cb8b74d0defb4c565e8c7d6a99a6ab11faa2a5889a634c98a
+        body: 7d8b0b50f85672aa345712ec20cb7174903041b3296e7a39492e564ef9ec21bf
   - node: 01a2a684-50dc-777d-8f26-b4c21ce8f9b1
     reviewed: c7779099966b157ae5afb8a07aa51d1b3d0f050b2ffa7cfc4694803155d4c1a1
     tests:
@@ -47105,19 +47105,19 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "where Build has had more than one cycle, its record shows the plan the cycle shown started from, the version approved last before the cycle began, with who approved it and when"
-        body: 9da8a66c2e7d482fc4ccaf318713eb346d27e6fe66cff950ea4acd877f2099e5
+        body: 7eaf3270579d99986036284169eb1319776c0067592c2c228fba94f7c4544837
   - node: 01a2a3a2-32ce-761a-a49e-34aeee87aec8
     reviewed: be7c21dd1a10c22f0ad4d65c982ae1bcfe4737e51d5d72d8bda3b9de6535920a
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "where Build has had more than one cycle, the record of a cycle that has ended shows the plan it ended with, the version approved last by its end, with who approved it and when"
-        body: ee8cd0dd21e0ca7eed527386edcb6dbdacd1f41b3826914e65505987d5c20ebc
+        body: 9e06710d0512797d098ab47f6b052b4f01606279e68f0cd9ae1fc121fd4501b9
   - node: 01a2a3a2-32ce-761a-a49e-34afe80a0b86
     reviewed: 6e8f79913c5a5a7a12d8c09e62d228a0a12f7c8ff439e1c28e408a3dd75a9b4c
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "where Build has had more than one cycle, the record of the cycle under way shows the plan as it stands now, beneath the plan the cycle started from"
-        body: 47e51c22f8cbed19c95c541b5c6e130b8ad7b568588eb233d85f94309ecee1e8
+        body: 9dfb85d6f843e75fa7d8e3bf3f1e35f14aee3fb43396b35ea89c0c51afb15b3f
   - node: 01a2a3a2-32ce-761a-a49e-34b067c09c39
     reviewed: d665eebe57cb4162b979c067eeebf3043a95c57ff6d4f82560a04ecdae4604da
     tests:

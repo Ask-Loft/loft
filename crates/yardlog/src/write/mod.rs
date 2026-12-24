@@ -237,17 +237,20 @@ impl Plan {
     ) -> Result<Written, Refusal> {
         let act = act(log, context.at, Actor::Agent(context.agent.clone()));
         let revision = act.revision;
+        // The cycle under way, which a version of a task records: no write of the batch moves it.
+        let under_way = log
+            .assembly()
+            .and_then(Assembly::current)
+            .map(|cycle| cycle.key);
         let mut blocks = Vec::new();
         for input in inputs {
             let body = self.body(input, reports)?;
             let body = resolve::body(log, &self.keys, input, body, context, facts)?;
-            let cycle = matches!(body, Body::Task(_))
-                .then(|| {
-                    log.assembly()
-                        .and_then(Assembly::current)
-                        .map(|cycle| cycle.key)
-                })
-                .flatten();
+            let cycle = if matches!(body, Body::Task(_)) {
+                under_way
+            } else {
+                None
+            };
             let version = Version {
                 key: VersionKey::mint(),
                 act: act.clone(),

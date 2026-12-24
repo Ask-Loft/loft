@@ -25,18 +25,19 @@ export function gatedBlock(log, gate) {
 
 /**
  * Each version of the blocks written to reach `gate`, the latest first, numbered through them all
- * in the order they were written, with the verdict on it, or that the agent withdrew it. An agent
- * that is rejected may revise its block or write another, so a round may stand in either.
+ * in the order they were written, with the block it is a version of and the verdict on it, or that
+ * the agent withdrew it. An agent that is rejected may revise its block or write another, so a
+ * round may stand in either.
  * @param {any} log
  * @param {string} gate
- * @returns {{ number: number, version: any, decided?: any, withdrawn: boolean }[]}
+ * @returns {{ number: number, block: Block, version: any, decided?: any, withdrawn: boolean }[]}
  */
 export function versionsFor(log, gate) {
   return [...blocksByKey(log).values()]
     .filter((block) => block.version?.body?.gate === gate)
     .flatMap((block) => {
       const versions = decidedVersions(block).reverse();
-      return versions.map((each, index) => ({ ...each, withdrawn: !each.decided && withdrawnIn(log, block, each.version, versions[index + 1]?.version) }));
+      return versions.map((each, index) => ({ ...each, block, withdrawn: !each.decided && withdrawnIn(log, block, each.version, versions[index + 1]?.version) }));
     })
     .map((each, index) => ({ ...each, number: index + 1 }))
     .reverse();
@@ -192,17 +193,16 @@ function cycleAt(station, at) {
  * station, Build's next cycle after it, or its last where none followed. Where its latest version
  * records no cycle, as in Yard Log written before, the one in which its last execution began, or
  * where it has none, the one in which it was written: its listing, which the page server gives
- * every task, else its first version, else the one it has.
+ * every task, else its first version, else the one it has. A cycle of Build is the first of
+ * Build's cycles to start no earlier than itself, so one lookup places both.
  * @param {Block} task
  * @param {import('./assembly.js').Station} station
  * @param {any} assembly the Assembly, whose cycles name every station's
  */
 export function taskCycle(task, station, assembly) {
-  const recorded = task.version?.cycle;
-  const own = recorded ? station.cycles.find((cycle) => cycle.key === recorded) : undefined;
-  if (own) return own;
-  const other = recorded ? (assembly?.cycles ?? []).find((/** @type {any} */ cycle) => cycle.key === recorded) : undefined;
-  if (other) return station.cycles.find((cycle) => ms(cycle.started.at) >= ms(other.started.at)) ?? station.cycles.at(-1);
+  const key = task.version?.cycle;
+  const recorded = key ? (assembly?.cycles ?? []).find((/** @type {any} */ cycle) => cycle.key === key) : undefined;
+  if (recorded) return station.cycles.find((cycle) => ms(cycle.started.at) >= ms(recorded.started.at)) ?? station.cycles.at(-1);
   const written = task.times?.listed ?? (task.versions?.[0] ?? task.version).act.at;
   return cycleAt(station, ms(task.executions?.at(-1)?.started ?? written));
 }
@@ -316,26 +316,13 @@ export function checksAtBuild(log, station, cycle) {
  */
 
 /**
- * Each version of the blocks that serve the gate plan approved, with its block and the verdict
- * that decided it, in the order they were written.
- * @param {any} log
- * @returns {PlanVersion[]}
- */
-function planVersions(log) {
-  return [...blocksByKey(log).values()]
-    .filter((block) => block.version?.body?.gate === 'plan-approved')
-    .flatMap((block) => decidedVersions(block).map((each) => ({ block, ...each })))
-    .sort((a, b) => ms(a.version.act?.at) - ms(b.version.act?.at));
-}
-
-/**
  * The version of the plan the person approved last by `at`, where they approved one by then.
  * @param {any} log
  * @param {string} at
  * @returns {PlanVersion | undefined}
  */
 export function approvedBy(log, at) {
-  return planVersions(log)
+  return versionsFor(log, 'plan-approved')
     .filter(({ decided }) => decided?.verdict === 'approved' && ms(decided.act.at) <= ms(at))
     .sort((a, b) => ms(a.decided.act.at) - ms(b.decided.act.at))
     .at(-1);

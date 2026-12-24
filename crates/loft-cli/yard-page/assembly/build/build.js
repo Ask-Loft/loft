@@ -275,7 +275,8 @@ function planRows(log, station, cycle, card, links) {
   if (start && last && start.version.key === last.version.key) {
     rows.push(planRow(start, ended, links));
   } else {
-    if (start) rows.push(planRow(start, last || card ? 'The plan it started from' : 'The plan', links));
+    // Where both differ, `last` stands beneath it, or the card does while the plan waits.
+    if (start) rows.push(planRow(start, 'The plan it started from', links));
     if (last) rows.push(planRow(last, start ? (cycle.end ? 'The plan it ended with' : 'The plan now') : ended, links));
   }
   if (later) rows.push(planRow(later, 'The plan now', links));
@@ -318,12 +319,12 @@ function planCard(log, plan, planned, links, where) {
  * @param {any} assembly
  * @param {Set<string>} waiting
  * @param {Links} links
- * @param {{ plan: any, rows: (HTMLElement | null)[], any: boolean }} written the plan, where one is written, its rows in the list, and whether Build has a task in any cycle
+ * @param {{ shown: boolean, rows: HTMLElement[] }} written whether Build has a plan or a task in any cycle, and the rows of the plan in the list
  * @param {ReturnType<typeof tasksOf>} listed the tasks of the cycle shown
  * @param {boolean} several whether Build has had more than one cycle
  */
-function tasksList(log, assembly, waiting, links, { plan, rows, any }, { tasks, done, planned }, several) {
-  if (!tasks.length && !plan && !any) return null;
+function tasksList(log, assembly, waiting, links, { shown, rows }, { tasks, done, planned }, several) {
+  if (!shown) return null;
   const spec = { nodes: nodesOf(assembly), links };
   const stageOf = new Map((log.stages ?? []).flatMap((/** @type {any} */ stage) => (stage.blocks ?? []).map((/** @type {any} */ block) => [block.key, stage])));
   return h(
@@ -371,7 +372,7 @@ export function buildRecord(log, assembly, waiting, links, where, { station, cyc
     // While the plan waits, its rows stand above its card, which is the plan as it stands now.
     card && rows.length ? h('ul', { class: 'task-list plan-rows', parts: true }, rows) : null,
     card ? planCard(log, plan, unfinishedTasks(log), links, where) : null,
-    tasksList(log, assembly, waiting, links, { plan, rows: card ? [] : rows, any: buildTasks(log).length > 0 }, tasksOf(log, station, cycle), station.cycles.length > 1),
+    tasksList(log, assembly, waiting, links, { shown: Boolean(plan) || buildTasks(log).length > 0, rows: card ? [] : rows }, tasksOf(log, station, cycle), station.cycles.length > 1),
     checksPart(log, 'build', checksAtBuild(log, station, cycle)),
   );
 }
