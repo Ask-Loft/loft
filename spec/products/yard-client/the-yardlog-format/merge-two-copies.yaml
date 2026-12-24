@@ -161,7 +161,7 @@ requirements:
     body: "Each such file is written by one session alone, so two copies of it differ only where one has seen more of that session's events."
     criteria:
       - key: 01a1647b-208d-7169-85c8-9a56a7391c0f
-        name: "A tokens, activity or consultation file never gives a conflict."
+        name: "Two copies of a tokens, activity or consultation file that this `loft` reads never give a conflict."
       - key: 01a1647b-208d-7169-85c8-9a57357c5764
         name: "The file taken is the one whose last event ended later."
       - key: 01a1652c-8a87-75c3-a415-c00c8396212a
