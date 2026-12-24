@@ -303,7 +303,14 @@ fn a_rediscovered_subject_conflict_uses_current_ours_when_both_deleted_the_base_
     let mut base = with_second_subject();
     let mut one = without_second(&base, Some(4));
     let mut two = without_second(&base, None);
-    let recorded = read(&merged(&base, &one, &two)).conflicts;
+    let mut recorded = read(&merged(&base, &one, &two)).conflicts;
+    // A different dispute on the same path follows the one the merge will rediscover.
+    let older = Conflict {
+        base: None,
+        theirs: Some(ConflictValue::Scalar(key(3).to_string())),
+        ..recorded[0].clone()
+    };
+    recorded.push(older.clone());
     base.conflicts.clone_from(&recorded);
     one.conflicts.clone_from(&recorded);
     two.conflicts = recorded;
@@ -311,7 +318,8 @@ fn a_rediscovered_subject_conflict_uses_current_ours_when_both_deleted_the_base_
         let document = read(&merged(&base, ours, theirs));
         let subject = |doc: &Document| doc.decisions[0].consequences[0].subject;
         assert_eq!(subject(&document), subject(ours));
-        assert_eq!(document.conflicts.len(), 1);
+        assert_eq!(document.conflicts.len(), 2);
+        assert_eq!(document.conflicts[1], older);
         assert_eq!(
             document.conflicts[0].ours.is_some(),
             subject(ours).is_some()

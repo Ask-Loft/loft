@@ -9926,7 +9926,7 @@ links:
         body: 8224c755ce021d0711ab9212739c5fe3ae18207290bdbd5ef90840b0a0b3a511
       - file: "crates/loftspec/tests/change/merge/references.rs"
         name: "a_rediscovered_subject_conflict_uses_current_ours_when_both_deleted_the_base_reference"
-        body: 8e44a45dbd3aadaec2adc1f36ddfa9bb8215b7c355a3f4c5a0927206408e2073
+        body: 6e1099d5f362593b230625067ad4d24e25f301d0260013f378f5d9ea34436ecc
       - file: "crates/loftspec/tests/change/merge/labels.rs"
         name: "a_rediscovered_bindings_conflict_keeps_the_current_pulled_side"
         body: a4b72f6d7fca277daeac7a90fd5cf529588ae927c3bab628e750995e5eb25341
@@ -10788,6 +10788,9 @@ links:
       - file: "crates/loftspec/tests/change/merge/references.rs"
         name: "a_field_both_sides_changed_apart_whose_base_value_names_a_record_both_deleted_holds_ours"
         body: 2e693f5cfd5c3ac118acc55d115a1fe95e8fc2c80b1c3c963de53deb4881a2b0
+      - file: "crates/loftspec/tests/change/merge/references.rs"
+        name: "a_rediscovered_subject_conflict_uses_current_ours_when_both_deleted_the_base_reference"
+        body: 6e1099d5f362593b230625067ad4d24e25f301d0260013f378f5d9ea34436ecc
   - node: 01a15fb5-ece7-757a-9d44-fd10c97c68aa
     reviewed: b55e9ef2582d8b08811504ea8c569b3aefa45b147e8f0d41b24c4f1b58a4efec
     tests:

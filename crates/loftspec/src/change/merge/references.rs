@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::conflict::Side;
 use super::exist::{Fate, keep};
-use super::flat::Parent;
+use super::flat::{Flat, Parent};
 use super::place::Placed;
 use crate::codec::schema::{self, Item, Shape, SideShape, Target, side_shape};
 use crate::codec::{ConflictRec, Rec, Val, holder_path, variant_holds};
@@ -26,6 +26,7 @@ pub(super) fn keep_referenced(
     records: &mut BTreeMap<Key, Rec>,
     fates: &mut BTreeMap<Key, Fate>,
     places: &BTreeMap<Key, Placed>,
+    ours: &Flat,
 ) {
     let gone: BTreeSet<Key> = fates
         .iter()
@@ -39,8 +40,8 @@ pub(super) fn keep_referenced(
             .any(|fate| matches!(fate, Fate::Tentative(_)))
     };
     let mut referenced = Vec::new();
-    if let Some(top) = top {
-        take_ours(top, &gone);
+    if let Some((top, current)) = top.zip(ours.top.as_ref()) {
+        take_ours(top, current, &gone);
         referenced.extend(references(top));
     }
     let mut work: Vec<Key> = kept(fates).collect();
@@ -48,7 +49,11 @@ pub(super) fn keep_referenced(
         let scan = tentative(fates);
         for key in &work {
             let record = records.get_mut(key).expect("a fate is a record's");
-            take_ours(record, &gone);
+            if !record.conflicts.is_empty()
+                && let Some(current) = ours.nodes.get(key)
+            {
+                take_ours(record, &current.own, &gone);
+            }
             if scan {
                 referenced.extend(references(record));
             }
@@ -145,27 +150,29 @@ const fn resolved(item: Item) -> bool {
 /// unkeyed record that holds it where that record then forms none of its variants. A side's own
 /// value names no record that side deleted, so ours' names none that both did, unless ours does
 /// not read.
-fn take_ours(record: &mut Rec, gone: &impl Fn(&Key) -> bool) {
-    let dangling: Vec<ConflictRec> = record
+fn take_ours(record: &mut Rec, ours: &Rec, gone: &impl Fn(&Key) -> bool) {
+    // Several merges can leave different disputes over one path. Only the current input
+    // tells us what ours holds, regardless of which dispute comes last.
+    let dangling: BTreeSet<String> = record
         .conflicts
         .iter()
         .filter(|conflict| names_gone(record, conflict, gone))
-        .cloned()
+        .map(|conflict| conflict.field.clone())
         .collect();
-    for conflict in &dangling {
-        record.set_at_path(&conflict.field, conflict.ours.clone());
-        let holder = holder_path(&conflict.field);
-        if record.holder_of(&conflict.field).is_some_and(variant_holds) {
+    for path in &dangling {
+        record.set_at_path(path, ours.at_path(path).cloned());
+        let holder = holder_path(path);
+        if record.holder_of(path).is_some_and(variant_holds) {
             continue;
         }
-        let siblings: Vec<ConflictRec> = record
+        let siblings: BTreeSet<String> = record
             .conflicts
             .iter()
             .filter(|each| holder_path(&each.field) == holder)
-            .cloned()
+            .map(|each| each.field.clone())
             .collect();
-        for sibling in siblings {
-            record.set_at_path(&sibling.field, sibling.ours);
+        for sibling in &siblings {
+            record.set_at_path(sibling, ours.at_path(sibling).cloned());
         }
     }
 }
