@@ -8,6 +8,8 @@ body: |
 
   Beside the outbox, `~/.yard/flush.json` records for each address how the last run of the sending ended, how many runs in a row a batch did not go, the time before which no run makes a request, and which versions are put off, with the time before which they are not sent again: those Yard Server will take later, each with its code, and those that did not go alone while another version did, each with what became of it. A version put off this way stays marked until a run sends it again, as a deferred message of a mail queue does, so that a person reading `loft yard status` sees why it waits, and the Codex Yard worker does not wake the flush for it alone.
 
+  A version that Yard Server refused is moved aside into `~/.yard/outbox/dead/` with the reason, so that it holds up no other, as is a file that is no entry. No run of the sending reads it there, and none is removed for its age, so that no version is lost without a word: `loft yard backfill` takes the refused ones back, when the person runs it.
+
   A version is copied after its write is saved and before the lock of Yard Log is released. A crash between the two leaves the version saved and never sent, which is the better failure: the outbox never holds a version that Yard Log does not. Versions that a merge of Yard Log brings in, and versions a crash left unsent, are put there by `loft yard backfill`.
 
   A batch of versions carries at most 1 MiB, and Yard Server refuses a larger one for good. A version that would not fit a batch of its own, such as a `loft` block with a large report or a session file that has grown, is left out of the outbox with a warning, rather than refused and moved aside once it is sent. Yard Log keeps it, and of a session file Yard Server keeps the last version that fit.
@@ -97,7 +99,7 @@ requirements:
       - key: 01a2a2b7-9c6e-73ee-bd66-73e76ac66b45
         name: "A file whose record gives as its version's key anything but a UUID in lowercase, hyphenated form is moved into `~/.yard/outbox/dead/`."
       - key: 01a20dc8-c593-7357-875c-81bcccf755b5
-        name: "A file in `~/.yard/outbox/dead/` is never read again."
+        name: "The sending reads no file of `~/.yard/outbox/dead/`."
       - key: 01a20dc8-c593-7357-875c-81bde131b8ab
         name: "The entries after a moved file are sent as if it had not been there."
   - key: 01a20dc8-c593-7357-875c-81be67af9843

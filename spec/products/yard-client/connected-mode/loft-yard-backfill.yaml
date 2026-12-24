@@ -6,6 +6,8 @@ body: |
 
   It puts entries and sends none: `loft yard flush` sends them, in the background or by hand, and a long history may take it more than one run.
 
+  It also takes back what Yard Server refused. A refused version waits in `~/.yard/outbox/dead/`, where no run sends it again, since the same answer would follow; what refused it may have changed since, as with an update of `loft` or of Yard Server, and the person who runs the backfill says that it may be tried again. One outbox serves every tree, so the refused versions of every tree come back, those for this tree's Yard Server alone. One that is refused again is moved aside again, with the new reason.
+
   A version of a block or stage goes under the key it has had since it was written. A session file, `git.yaml` and the passport hold no such key, since a write mints one for each version of them it sends, so the backfill makes one from what the file says. One state of a file then gives one key, in every run and on every machine, and the time in the key is that of the state and not of the backfill, so an older copy of a file, such as another branch may hold, never comes after a newer one.
 tags:
   - yard-command
@@ -41,6 +43,27 @@ requirements:
         name: "Yard Log's files stay as they were, also where a merge left them to be settled."
       - key: 01a2a2b9-e3c0-7386-a038-acb3478a5b88
         name: "The command runs without `--session` and is not refused for it."
+  - key: 01a2a73e-8155-750c-9f25-d5b2c133406d
+    statement:
+      form: event_driven
+      when: "the person runs `loft yard backfill` in connected mode"
+      system: "`loft yard backfill`"
+      shall: "take back into the outbox each entry of `~/.yard/outbox/dead/` for the Yard Server that connected mode sends to in this tree."
+    criteria:
+      - key: 01a2a73e-8155-750c-9f25-d5b36f700231
+        name: "An entry taken back is gone from `~/.yard/outbox/dead/`, and its `.reason` file with it."
+      - key: 01a2a73e-8155-750c-9f25-d5b4ca8d0c91
+        name: "Once Yard Server holds a version taken back, `loft yard status` lists it no more."
+      - key: 01a2a73e-8155-750c-9f25-d5b5c5368495
+        name: "A version taken back that Yard Server refuses is moved aside again, with the reason of that answer."
+      - key: 01a2a73e-8155-750c-9f25-d5b67b82c4e5
+        name: "An entry of a Yard Log that the tree does not hold is taken back as one of a Yard Log it holds is."
+      - key: 01a2a73e-8155-750c-9f25-d5b7b57b9181
+        name: "A version that a Yard Log of the tree holds goes as that Yard Log gives it, whatever its refused entry held."
+      - key: 01a2a73e-8155-750c-9f25-d5b8f9174e1d
+        name: "An entry for another address, an entry of a newer `yardlog-outbox` version and a file that is no entry stay in `~/.yard/outbox/dead/`."
+      - key: 01a2a73e-8155-750c-9f25-d5b90b8dd49a
+        name: "An entry whose version waits in the outbox for another address stays in `~/.yard/outbox/dead/`."
   - key: 01a2a2b9-e3c0-7386-a038-acb48b0d2f43
     statement:
       form: ubiquitous
@@ -104,7 +127,7 @@ requirements:
     statement:
       form: ubiquitous
       system: "The result of `loft yard backfill`"
-      shall: "say what it put, for which address, and what it left out."
+      shall: "say what it put, what it took back, for which address, and what it left out."
     criteria:
       - key: 01a2a2b9-e3c0-7386-a038-acc9aece43ca
         name: "The outcome is `put`."
@@ -113,7 +136,11 @@ requirements:
       - key: 01a2a2b9-e3c0-7386-a038-accb99e995d0
         name: "`yardLogs` counts the Yard Logs it read, and `put` the entries."
       - key: 01a2a2c0-4255-707a-b2d8-3a270ae2c443
-        name: "With no Yard Log under `.yard/`, the outcome is `put` and both counts are 0."
+        name: "With no Yard Log under `.yard/`, the outcome is `put`, and `yardLogs` and `put` are 0."
+      - key: 01a2a73e-8155-750c-9f25-d5ba5705b2d9
+        name: "`takenBack` counts the entries it took out of `~/.yard/outbox/dead/`."
+      - key: 01a2a73e-8155-750c-9f25-d5bb52c5c6d2
+        name: "Where it took entries back, the text gives their number."
       - key: 01a2a2b9-e3c0-7386-a038-accc5388f76e
         name: "`leftOut` lists, for each thing left out, its branch, the block's id or the file's name where it is not the whole Yard Log, and the reason."
       - key: 01a2a2b9-e3c0-7386-a038-accdb2791623
