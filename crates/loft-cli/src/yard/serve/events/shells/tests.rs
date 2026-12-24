@@ -81,11 +81,12 @@ fn a_running_status_holds_the_next_comparison_for_the_same_tree() {
 fn only_two_consecutive_timeouts_suspend_comparisons_for_ten_minutes() {
     let mut tree = Tree::default();
     let now = Duration::from_secs(30);
-    for overrun in [true, false, true] {
-        tree.answered(now, overrun);
+    let timeout = || Err(io::ErrorKind::TimedOut.into());
+    for result in [timeout(), Ok(Vec::new()), timeout()] {
+        tree.answered(now, &result);
         assert_eq!(tree.resume, Duration::ZERO);
     }
-    tree.answered(now, true);
+    tree.answered(now, &timeout());
     assert_eq!(tree.resume, Duration::from_secs(630));
     ended(&mut tree, "write");
     assert_eq!(
@@ -295,4 +296,24 @@ fn a_denial_cannot_block_a_queued_or_running_comparison() {
             .is_some()
     );
     assert!(tree.queued[0].compare);
+}
+
+#[test]
+fn two_stalled_status_queries_suspend_the_worktree_and_leave_direct_writes() {
+    let root = std::env::temp_dir().join(format!("loft-stall-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&root).unwrap();
+    let plant = software_plant::GitScenario::clean_on("main")
+        .stalling_status()
+        .install(&root);
+    let mut tree = Tree::default();
+    let git = YardGit::from_command(move || plant.git());
+    for second in [10, 20] {
+        let result = git.modified(&root, "main");
+        tree.answered(Duration::from_secs(second), &result);
+    }
+    std::fs::remove_dir_all(&root).unwrap();
+    assert_eq!(tree.resume, Duration::from_secs(620));
+    ended(&mut tree, "write");
+    assert_eq!(tree.poll(&root, Duration::from_secs(619)).len(), 1);
+    assert!(tree.running.is_none());
 }

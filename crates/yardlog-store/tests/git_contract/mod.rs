@@ -291,3 +291,32 @@ fn replacing_a_tracked_directory_leaves_other_writes_visible() {
         assert_eq!(times, [1_800_000_000, 1_800_000_004]);
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn a_status_blocked_opening_its_index_times_out_like_the_scripted_stall() {
+    let repo = Scratch::new();
+    let dir = committed(&repo);
+    // Opening the index for reading cannot complete. No process opens the writer.
+    let index = repo.0.join("index-pipe");
+    assert!(
+        Command::new("mkfifo")
+            .arg(&index)
+            .status()
+            .unwrap()
+            .success()
+    );
+    let real = YardGit::from_command(move || {
+        let mut git = real_git();
+        git.env("GIT_INDEX_FILE", &index);
+        git
+    });
+    let plant = Scratch::new();
+    let fake = simulated(&GitScenario::clean_on("main").stalling_status(), &plant.0);
+    for git in [real, fake] {
+        assert_eq!(
+            git.modified(&dir, "main").unwrap_err().kind(),
+            std::io::ErrorKind::TimedOut
+        );
+    }
+}

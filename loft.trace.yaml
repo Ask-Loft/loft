@@ -24153,6 +24153,15 @@ links:
       - file: "crates/loftspec-store/tests/git_contract/mod.rs"
         name: "a_scripted_git_error_is_reported_with_its_call_and_message"
         body: 759532474bffaad1d1d4766aef553009bcc92a66e6294e29ef66459ca07ea212
+  - node: 01a2a8d3-f50e-754b-a2cc-d1305509d93b
+    reviewed: 34cde729780a4f8aa4423112bb902ed76dafd15303eb24b658a80998be3a45da
+    tests:
+      - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
+        name: "two_stalled_status_queries_suspend_the_worktree_and_leave_direct_writes"
+        body: daa7cb18cbe6eb855b428faf4c3727881444818771feb8d27e142ac3b2af805a
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
+        name: "a_status_blocked_opening_its_index_times_out_like_the_scripted_stall"
+        body: 5ec33fbf9650b75fb8d604d1d2416e8ea337fff52276252686b7db5cc7b8d445
   - node: 01a13050-9f92-73f0-b7a3-fb706075669d
     reviewed: 96cc7c1541539696d8c7e400c908b5892410886ff95cb3e652ba45e90671f073
     tests:
@@ -48662,7 +48671,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
         name: "only_two_consecutive_timeouts_suspend_comparisons_for_ten_minutes"
-        body: 8e894af7e1fafe616dadf3a4b1f2e639704a65e93c3b8ee1c327fd3300a4ffea
+        body: 7205d010f78a64ab32dd1e8e53252fc9025582761fe1f933db5ef08423c5e3a0
   - node: 01a2a85e-2838-71e7-9c42-7d137732d1d7
     reviewed: fd57308ec520ac8855aa2889f274b015cd1516186fceb5b0e619d18d5cd0977d
     tests:

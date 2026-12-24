@@ -190,7 +190,10 @@ impl Tree {
         }
     }
 
-    fn answered(&mut self, now: Duration, timeout: bool) {
+    fn answered(&mut self, now: Duration, answer: &io::Result<Vec<u64>>) {
+        let timeout = answer
+            .as_ref()
+            .is_err_and(|e| e.kind() == io::ErrorKind::TimedOut);
         if timeout && self.overrun {
             self.resume = now + Duration::from_secs(600);
             self.overrun = false;
@@ -221,12 +224,7 @@ impl Tree {
                 .worker
                 .join()
                 .unwrap_or_else(|_| Err(io::Error::other("status failed")));
-            self.answered(
-                now,
-                answer
-                    .as_ref()
-                    .is_err_and(|e| e.kind() == io::ErrorKind::TimedOut),
-            );
+            self.answered(now, &answer);
             let times = answer.ok();
             edits.extend(
                 run.calls

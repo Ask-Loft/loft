@@ -45,6 +45,9 @@ pub enum YardCall {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Yard {
+    /// Hold a porcelain v2 status open until its caller stops it.
+    #[serde(default)]
+    pub stalled_status: bool,
     /// What `--git-common-dir` prints; the `.git` that `--git-path` is under when unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub common_dir: Option<String>,
@@ -76,6 +79,13 @@ impl Yard {
 }
 
 impl GitScenario {
+    /// A porcelain v2 status never answers, as when git blocks opening its index.
+    #[must_use]
+    pub fn stalling_status(mut self) -> Self {
+        self.repository_mut().yard.stalled_status = true;
+        self
+    }
+
     /// The same repository whose common directory `--git-common-dir` prints as `dir`, as in a
     /// linked worktree, whose git directory lies under it.
     #[must_use]
@@ -375,6 +385,11 @@ fn reflog(repository: &Repository, reference: &str) -> Reply {
 /// ids stand in for the contents, which the scenario does not script.
 fn status(repository: &Repository) -> Reply {
     use std::fmt::Write as _;
+    if repository.yard.stalled_status {
+        loop {
+            std::thread::park();
+        }
+    }
     let branch = repository.branch.as_deref().unwrap_or("(detached)");
     let mut out = format!("# branch.head {branch}\0");
     let mut entries = repository.status.iter().collect::<Vec<_>>();
