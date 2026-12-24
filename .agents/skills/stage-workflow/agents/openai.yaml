@@ -1,0 +1,4 @@
+interface:
+  display_name: "Stage Workflow"
+  short_description: "Run sequential Loft waves in T3 with independent review"
+  default_prompt: "Use $stage-workflow to plan a Loft stage with one persistent T3 worker per wave and independent review."

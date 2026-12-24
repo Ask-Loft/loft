@@ -1,0 +1,106 @@
+key: 01a2377e-15f0-72f6-894d-85deb21e7631
+slug: see-where-an-assembly-stands
+name: "See where an Assembly stands"
+body: |
+  The head of an Assembly's view names it and draws its line: the stations its line holds as a rail, with each gate marked where it stands on it and each station's cycles counted. The rail is how the person follows the work and reaches each station's record.
+
+  The page answers, approves, pauses, resumes and sends back, but never starts work: the chat stays in the agent's own window, and an agent carries on once a session prompts it.
+realizes:
+  - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+  - 01a16469-559e-73c4-85f2-71a94f0aa021
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+requirements:
+  - key: 01a2377e-15f0-72f6-894d-85dfa1a7850c
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "head an Assembly's view with a path of its repository's name and its label, or the short form of its key until it has a label, then with its name, when it started and, once shipped, when it shipped."
+    criteria:
+      - key: 01a2377e-15f0-72f6-894d-85e0cf288116
+        name: "The path gives the Assembly's tree, branch and base branch while the person points at it or it has the focus."
+      - key: 01a27f25-1391-7707-89da-0359156cbb77
+        name: "The start gives who started the Assembly while the person points at it or it has the focus."
+      - key: 01a27f25-1391-7707-89da-035a5f55e544
+        name: "The start is shown with its day, month, year and time of day, on whichever day the page is read."
+      - key: 01a27f25-1391-7707-89da-035b26d475a9
+        name: "The repository, the label or key, the start and the ship each follow an icon of their own."
+      - key: 01a2377e-15f0-72f6-894d-85e1f9e1b7f6
+        name: "A dropped Assembly's head says that it was dropped, by whom, when and why, and whether its pull request was closed."
+      - key: 01a23bef-c2ad-71e0-9353-cd66e6109c4f
+        name: "A paused Assembly's head says who or what paused it, since when and why."
+  - key: 01a27f37-c9f8-7676-a85d-f7585c5125d2
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show in an Assembly's head, beside its start, the time at work, the time waiting on the person and the tokens of the whole Assembly."
+    criteria:
+      - key: 01a27f37-c9f8-7676-a85d-f7598f4f1130
+        name: "Each figure is an icon and its number, and gives its name while the person points at it or it has the focus."
+      - key: 01a27f37-c9f8-7676-a85d-f75a5b42bc68
+        name: "The times and the revisions are the sums of those of the Assembly's cycles."
+      - key: 01a27f37-c9f8-7676-a85d-f75b44fa2367
+        name: "The time paused and the number of revisions are shown only where they are more than zero."
+      - key: 01a27f37-c9f8-7676-a85d-f75ce6748a5c
+        name: "The tokens are one number, the sum of the four counts, and give each of the four while the person points at them or they have the focus."
+      - key: 01a27f37-c9f8-7676-a85d-f75d933ab552
+        name: "Picking the tokens opens the Assembly's costs."
+  - key: 01a2377e-15f0-72f6-894d-85e2acc87d12
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "draw an Assembly's line as the stations of the line it carries, in order, each with its state and its number of cycles, and its gates where they stand on it, each with its state."
+    criteria:
+      - key: 01a2377e-15f0-72f6-894d-85e389a021f2
+        name: "A station reads as `at work`, `waits on you`, `paused`, done with the time it took, or not reached."
+      - key: 01a27f5e-cb41-7668-8a63-21f88cd64384
+        name: "In its tile and beside the title of its record, a station at work is drawn as a spinner, and one that waits on the person as an icon of a person, each giving its words while the person points at it, and to a screen reader."
+      - key: 01a27f5e-cb41-7668-8a63-21f9980207b6
+        name: "The spinner turns while a session that has not stopped is in a turn or has a subagent running, and stands still otherwise."
+      - key: 01a27f5e-cb41-7668-8a63-21fa2aca0e7d
+        name: "A station that waits on the person shows a turning spinner beside its icon while a subagent runs, and none for the turn that waits."
+      - key: 01a2377e-15f0-72f6-894d-85e4fde47bdd
+        name: "A gate reads as not reached, waiting on the person, or passed with who passed it and when."
+      - key: 01a2377e-15f0-72f6-894d-85e5bcabd477
+        name: "The Assembly's station is marked as the current one."
+      - key: 01a23bef-c2ad-71e0-9353-cd67e73cd994
+        name: "A station that took more than one cycle shows the number of cycles it took."
+      - key: 01a2377e-15f0-72f6-894d-85e6e8f2a5b0
+        name: "A station the Assembly was sent back to shows each return to it, with the station it came from and the reason."
+  - key: 01a2377e-15f0-72f6-894d-85e709a0088e
+    statement:
+      form: event_driven
+      when: "the person picks a station on the line"
+      system: "the page"
+      shall: "show that station's record below the line, for its latest cycle."
+    criteria:
+      - key: 01a2377e-15f0-72f6-894d-85e80407e263
+        name: "The current station's record is shown when the view opens."
+      - key: 01a2377e-15f0-72f6-894d-85e9039efe01
+        name: "A station not reached shows that it is not reached yet."
+      - key: 01a23bef-c2ad-71e0-9353-cd684429bf0b
+        name: "A station that took more than one cycle offers each of its cycles, and shows the one the person picks."
+  - key: 01a23bef-c2ad-71e0-9353-cd69e12f5c2a
+    statement:
+      form: state_driven
+      while: "an Assembly is neither shipped nor dropped"
+      system: "the page"
+      shall: "offer in its head to pause it, to resume it once the person paused it, and to send it back to an earlier station."
+    criteria:
+      - key: 01a23bef-c2ad-71e0-9353-cd6a7bb1d644
+        name: "Pausing asks for an optional reason before it is recorded."
+      - key: 01a23bef-c2ad-71e0-9353-cd6b41954c85
+        name: "Sending back offers each station before the Assembly's station, Intent included, and is not recorded without a reason."
+      - key: 01a23bef-c2ad-71e0-9353-cd6ca4d7af84
+        name: "An Assembly paused by an interruption offers no control that records a resume, and says that it resumes once a session carries on with it."
+      - key: 01a23bef-c2ad-71e0-9353-cd6df04e258c
+        name: "No control of the page starts an agent or sends a prompt to one."
+      - key: 01a2401c-747a-7263-b178-9a28790eeed9
+        name: "Pausing and sending back each ask in a dialog centered over the page, from 40 to 60 percent of the window's width and at most 60 percent of its height."
+      - key: 01a2401c-747a-7263-b178-9a298a4d64fd
+        name: "In a window narrower than 860 pixels, that dialog spans the window's width within a margin."
+      - key: 01a2401c-747a-7263-b178-9a2adcd1274c
+        name: "Each of those dialogs offers to cancel, which closes it and records nothing."
+      - key: 01a2401d-ef0f-74e8-9781-db7aa00a99bd
+        name: "Sending back asks for the return's reason as the prompt for the stage the Assembly goes back to."
+      - key: 01a2402c-53e5-752a-b3bd-f5578677ad89
+        name: "An Assembly paused by an interruption shows the command that resumes the session last active on it in that session's host, from the Assembly's tree, with a prompt to carry on, and offers to copy it."

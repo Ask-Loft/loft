@@ -1,15 +1,21 @@
 name: CI
 
+# A change is checked once, by its pull request's run, so a push to a feature branch starts no run of
+# its own. GitHub starts none for a pull request that conflicts with its base: start that one by
+# hand, as "When CI runs" in docs/contributing/quality-gate.md says.
 on:
   push:
+    branches: [main, develop, "develop-[0-9]+.[0-9]+"]
+    tags: ["**"]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   rust:
     runs-on: ubuntu-latest
     steps:
-      # For a pull request, the whole history, which the branch check reads back to its base; a
-      # push fetches its commit alone, as the step does not run there. The depth that is 0 comes
+      # For a pull request, the whole history, which the branch check reads back to its base; any
+      # other run fetches its commit alone, as the step does not run there. The depth that is 0 comes
       # last: `a && 0 || 1` gives 1 whatever `a` is, since 0 is false.
       - uses: actions/checkout@v7
         with:
@@ -33,6 +39,10 @@ jobs:
       # Windows and macOS.
       - run: cargo run -q -p plant-unused-exports
       - run: cargo nextest run --workspace
+      # The check reads real indexes as its rules expect: the real half of the rust-analyzer
+      # simulator's contract, which a test run leaves out unless asked. Its nextest profile
+      # selects the suite over the workspace's build, so this step compiles nothing new.
+      - run: cargo nextest run --workspace --profile unused-exports-contract --run-ignored only
       # Every link of a doc comment resolves, and no public doc links a private item: the
       # workspace's lints deny each lint rustdoc warns on by default. It runs after the tests, so
       # that a failing test is reported first.
@@ -105,7 +115,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: npm install --global @anthropic-ai/claude-code@2.1.327
+      # The first release with the `session.load` event, which the tests hook, and an atom's
+      # `lasts`, with which the mod keeps a conversation's cycle in its transcript.
+      - run: npm install --global @anthropic-ai/claude-code@2.1.333
       # An empty home: the tests read no settings, sign-in or plugin of the runner's.
       - run: |
           export HOME="$(mktemp -d)"

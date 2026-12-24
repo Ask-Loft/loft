@@ -9,7 +9,8 @@
 
 import { h } from '../dom.js';
 import { assignee, hostName, length, ms, when } from '../format.js';
-import * as kept from '../kept.js';
+import { launchedName, named } from '../agents.js';
+import * as kept from '../drawing/kept.js';
 import * as prefs from '../prefs.js';
 import { separator } from '../shell/separator.js';
 import { FOLD, chart, folds, minimumWidth, place, scale, ticks } from './lanes.js';
@@ -109,7 +110,8 @@ export function gantt(log, options) {
       model.lanes.map((lane, index) => laneBlock(model, lane, index, marks.map((mark) => mark.time), draw)),
     ),
   );
-  const view = h('div', { class: 'gantt' }, summaryBar(model.summary), frame);
+  // The edge of its names draws it again in the width it was given.
+  const view = h('div', { class: 'gantt', dataset: { width: Math.round(width) } }, summaryBar(model.summary), frame);
   const corner = frame.querySelector('.gantt-corner');
   corner?.append(edge(frame, names, () => {
     const again = gantt(log, options);
@@ -271,7 +273,7 @@ function laneBlock(model, lane, index, marks, draw) {
     h(
       'div',
       { class: 'gantt-row lane-head' },
-      h('div', { class: 'name-cell' }, h('span', { class: 'lane-label', title: lane.label }, lane.label)),
+      h('div', { class: 'name-cell' }, h('span', { class: 'lane-label', title: lane.label }, lane.main ? lane.label : launchedName(lane.launcher, lane.label))),
       h(
         'div',
         { class: 'track-cell' },
@@ -368,7 +370,7 @@ function stageRows(row, draw) {
         { class: ['gantt-row', 'task-row', task.fix ? 'task-row--fix' : null, task.assignee ? 'task-row--assigned' : null] },
         h('div', { class: 'name-cell' },
           h('button', { type: 'button', class: 'task-name', title: task.title, ...draw.pick(task.id) }, task.title),
-          task.assignee ? h('small', { class: 'task-assignee', title: `Assigned to ${assignee(task.assignee)}` }, `Assigned to ${assignee(task.assignee)}`) : null,
+          task.assignee ? h('small', { class: 'task-assignee', title: `Assigned to ${assignee(task.assignee)}` }, 'Assigned to ', named(task.assignee, assignee(task.assignee))) : null,
         ),
         h(
           'div',
@@ -376,7 +378,7 @@ function stageRows(row, draw) {
           h('span', { class: 'task-listed', style: draw.span(task.from, listedTo) }),
           task.active.map((execution) => h('span', {
             class: 'task-active', style: draw.span(execution.from, execution.to),
-            title: `Execution${execution.assignee ? ` by ${assignee(execution.assignee)}` : ''}: ${length(execution.to - execution.from)}`,
+            title: `Execution${execution.by ? ` by ${assignee(execution.by)}` : ''}: ${length(execution.to - execution.from)}`,
           })),
           task.done ? h('span', { class: 'task-done', style: draw.left(task.to) }) : null,
           h('button', {

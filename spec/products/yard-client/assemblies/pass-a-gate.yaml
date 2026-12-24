@@ -1,0 +1,100 @@
+key: 01a2377e-15ef-72f6-a525-6caa5acc45da
+slug: pass-a-gate
+name: "Pass a gate"
+body: "Each gate is one block that the agent sends for the person's decision and that names the gate it serves: the intent serves intent agreed, the `approval` of the spec diff serves spec approved, the plan serves plan approved and the ship request serves ship approved. The gate passes when the person approves that block, on the page or in the terminal, and at no other time. The agent never passes a gate itself, even where there is nothing to approve. Each version of the block is kept, so a gate shows every version it took to reach it."
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+requirements:
+  - key: 01a23be9-04b6-7011-83c3-f7c03bb6fb95
+    statement:
+      form: ubiquitous
+      system: "An `approval` or a `plan` block of an Assembly"
+      shall: "hold the gate that its station keeps for its kind: `intent-agreed`, `spec-approved`, `plan-approved` or `ship-approved`."
+    body: "Without its gate a block can be approved and pass nothing, and the Assembly then stands where it was with nothing left to decide. Build and QA keep no gate for an `approval`, and only Build keeps one for a `plan`, so such a block names none there."
+    criteria:
+      - key: 01a278f2-4c35-7293-b39e-0994f5308a10
+        name: "An `approval` of a stage of Intent, Specify or Ship written with no gate is refused, naming the gate that its station keeps."
+      - key: 01a278f2-4c35-7293-b39e-0995e3c8731f
+        name: "A `plan` of a stage of Build written with no gate is refused, naming `plan-approved`."
+      - key: 01a278f2-4c35-7293-b39e-099688636dc4
+        name: "An `approval` of a stage of Build or QA is written with no gate."
+      - key: 01a278f2-4c35-7293-b39e-09976fd132a3
+        name: "A block written again without its gate keeps the gate it held."
+      - key: 01a23be9-04b6-7011-83c3-f7c1dc014328
+        name: "The gate `intent-agreed` is held only by an `approval` of a stage of Intent."
+      - key: 01a23be9-04b6-7011-83c3-f7c2457a7a04
+        name: "The gate `spec-approved` is held only by an `approval` of a stage of Specify."
+      - key: 01a23be9-04b6-7011-83c3-f7c3164bd515
+        name: "The gate `plan-approved` is held only by a `plan` of a stage of Build."
+      - key: 01a23be9-04b6-7011-83c3-f7c43d815d32
+        name: "The gate `ship-approved` is held only by an `approval` of a stage of Ship."
+      - key: 01a23be9-04b6-7011-83c3-f7c57a8b5596
+        name: "A block written with a gate that its kind or its station does not hold is refused, naming the gate and the station."
+      - key: 01a23be9-04b6-7011-83c3-f7c619e8bfc2
+        name: "A block of a plain Yard Log written with a gate is refused."
+  - key: 01a278f2-4c35-7293-b39e-0998afaeeb29
+    statement:
+      form: unwanted
+      if: "an agent writes a block that serves a gate with no text, and the block is not the `approval` of a spec diff that answers an intent"
+      system: "`loft yard write`"
+      shall: "refuse the batch and name the block."
+    criteria:
+      - key: 01a278f2-4c35-7293-b39e-0999c5f6c90b
+        name: "Text of blanks alone counts as none."
+      - key: 01a278f2-4c35-7293-b39e-099a56eae9fd
+        name: "No file is changed."
+  - key: 01a278f2-4c35-7293-b39e-099b5822bc0c
+    statement:
+      form: unwanted
+      if: "an agent sends a block that serves a gate while the Assembly is at a station that does not come to that gate"
+      system: "`loft yard write`"
+      shall: "refuse the batch and name the gate and the station the Assembly is at."
+    body: "An Assembly comes to a gate at the gate's own station. It comes to ship approved at QA too, since no gate ends QA and the ship request is what QA ends with. A draft may be written at any station, since only a sent block is decided."
+    criteria:
+      - key: 01a278f2-4c35-7293-b39e-099c946931fa
+        name: "The `approval` of the spec diff sent while the Assembly is at Intent is refused."
+      - key: 01a278f2-4c35-7293-b39e-099d3a7666c3
+        name: "The plan sent while the Assembly is at Intent or Specify is refused."
+      - key: 01a278f2-4c35-7293-b39e-099ee932a540
+        name: "The ship request sent before the Assembly is at QA is refused."
+      - key: 01a278f2-4c35-7293-b39e-099f2ad4e5f8
+        name: "A block that serves a gate of a station that the Assembly has left is refused until the Assembly is sent back there."
+      - key: 01a278f2-4c35-7293-b39e-09a0f8f23f27
+        name: "A draft of a block that serves a gate is written at any station."
+      - key: 01a278f2-4c35-7293-b39e-09a10e32f920
+        name: "No file is changed."
+  - key: 01a23be9-04b6-7011-83c3-f7c705e75495
+    statement:
+      form: event_driven
+      when: "the person approves a block that serves a gate"
+      system: "Yard Client"
+      shall: "pass the gate, with the Act of the approval."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f7c8afa5df3e
+        name: "The gate passes with the person, the time and the channel of the approval."
+      - key: 01a23be9-04b6-7011-83c3-f7c9763b7a6c
+        name: "A gate whose block is rejected stays unpassed."
+      - key: 01a23be9-04b6-7011-83c3-f7cac99625d8
+        name: "A passed gate stays passed until the Assembly is sent back to the station that the gate ends or opens, or to a station before it."
+  - key: 01a23be9-04b6-7011-83c3-f7cbb6563721
+    statement:
+      form: unwanted
+      if: "an agent writes an outcome for a block that serves a gate"
+      system: "`loft yard write`"
+      shall: "refuse the batch and say that only the person passes a gate."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f7cc99fc57b7
+        name: "No file is changed."
+  - key: 01a23be9-04b6-7011-83c3-f7cd49e45704
+    statement:
+      form: event_driven
+      when: "an agent sends a block that serves a gate"
+      system: "Yard Client"
+      shall: "show the gate waiting on the person until the block is decided."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f7ce4b6f1b66
+        name: "A gate whose block is sent and not decided reads as waiting on the person."
+      - key: 01a23be9-04b6-7011-83c3-f7cfef531888
+        name: "A gate whose block is withdrawn reads as not reached again."

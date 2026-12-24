@@ -4,8 +4,8 @@
 
 use serde_json::{Value, json};
 use yardlog::record::body::TaskState;
-use yardlog::write::Refusal;
 use yardlog::write::task_change::{TaskChange, TaskPatch};
+use yardlog::write::{Facts, Refusal};
 use yardlog::{Agent, Lineage, YardLog, query, stages};
 
 use crate::common::{context, handle, main_agent, opened, try_write, write};
@@ -16,9 +16,8 @@ fn continuing() -> Agent {
 }
 
 fn chain() -> Lineage {
-    Lineage::read(Some(
-        br#"{"session-b": "session-a", "session-c": "session-b"}"#,
-    ))
+    let continued = br#"{"session-b": "session-a", "session-c": "session-b"}"#;
+    Lineage::read(Some(continued), None)
 }
 
 fn worker(id: &str) -> Agent {
@@ -62,6 +61,18 @@ fn prepared(chained: bool) -> YardLog {
 }
 
 #[test]
+fn a_chain_names_each_session_it_continues_the_latest_first_and_ends_in_a_cycle() {
+    let lineage = chain();
+    let of = |session| lineage.chain("claude-code", session);
+    assert_eq!(of("session-c"), ["session-b", "session-a"]);
+    assert_eq!(of("session-a"), Vec::<String>::new());
+    assert_eq!(lineage.chain("codex", "session-c"), Vec::<String>::new());
+    let cycle = Lineage::read(Some(br#"{"a": "b", "b": "a", "c": "b"}"#), None);
+    assert_eq!(cycle.chain("claude-code", "a"), ["b"]);
+    assert_eq!(cycle.chain("claude-code", "c").len(), 64);
+}
+
+#[test]
 fn a_chain_of_continuations_reaches_back_to_its_first_session() {
     let lineage = chain();
     assert_eq!(lineage.first("claude-code", "session-c"), "session-a");
@@ -75,12 +86,13 @@ fn a_chain_of_continuations_reaches_back_to_its_first_session() {
 
 #[test]
 fn a_cycle_in_the_continuations_ends_the_chain_and_bytes_that_are_not_an_object_hold_none() {
-    let cycle = Lineage::read(Some(
-        br#"{"session-b": "session-a", "session-a": "session-b", "x": 1}"#,
-    ));
+    let cycle = Lineage::read(
+        Some(br#"{"session-b": "session-a", "session-a": "session-b", "x": 1}"#),
+        None,
+    );
     assert_eq!(cycle.first("claude-code", "session-b"), "session-a");
-    assert_eq!(Lineage::read(Some(b"[1, 2]")), Lineage::default());
-    assert_eq!(Lineage::read(None), Lineage::default());
+    assert_eq!(Lineage::read(Some(b"[1, 2]"), None), Lineage::default());
+    assert_eq!(Lineage::read(None, None), Lineage::default());
 }
 
 #[test]
@@ -147,6 +159,7 @@ fn a_mirror_by_the_continuing_session_changes_the_task_assigned_to_the_ended_one
         &handle("mine"),
         &patch,
         &context(&continuing(), 3),
+        &Facts::default(),
     )
     .unwrap();
     assert!(matches!(change, TaskChange::Changed { .. }));
@@ -156,6 +169,7 @@ fn a_mirror_by_the_continuing_session_changes_the_task_assigned_to_the_ended_one
         &handle("mine"),
         &patch,
         &context(&continuing(), 3),
+        &Facts::default(),
     )
     .unwrap();
     assert_eq!(unchanged, TaskChange::Unchanged);

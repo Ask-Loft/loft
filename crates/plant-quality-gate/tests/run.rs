@@ -5,7 +5,7 @@ use plant_quality_gate::steps::STEPS;
 use software_plant::GitScenario;
 use software_plant::toolchain::ToolReply;
 
-use crate::fixture::{Fixture, PAGE_TESTS, passing, stderr};
+use crate::fixture::{Fixture, PAGE_TESTS, is_test_step, passing, stderr};
 
 #[test]
 fn the_steps_run_from_the_top_directory_whatever_directory_the_gate_was_run_from() {
@@ -109,7 +109,7 @@ fn without_options_the_test_step_runs_every_test_of_the_workspace() {
     let nextest: Vec<String> = fixture
         .calls_of("cargo")
         .into_iter()
-        .filter(|call| call.starts_with("nextest"))
+        .filter(|call| is_test_step(call))
         .collect();
     assert_eq!(nextest, ["nextest run --workspace"]);
 }

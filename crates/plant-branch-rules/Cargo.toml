@@ -1,6 +1,6 @@
 [package]
 name = "plant-branch-rules"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.3"
 description = "The branch check of the Software Plant: holds the commits a branch adds to its base to the rules of the repository's history"
 edition.workspace = true
 rust-version.workspace = true

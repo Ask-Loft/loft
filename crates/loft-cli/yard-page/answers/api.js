@@ -1,6 +1,8 @@
 // The page server, as the page reaches it: every request goes to the server that served the
 // page, which takes the page's own `Origin` for what changes something.
 
+import { withDelegates } from '../delegates.js';
+
 /**
  * @typedef {{ status: number, body: any }} Reply
  */
@@ -60,13 +62,14 @@ export function inherited(repository, filter, from) {
 }
 
 /**
- * A branch's Yard Log in a tree.
+ * A branch's Yard Log in a tree, each T3 delegate in it a subagent of its launcher.
  * @param {string} tree
  * @param {string} branch
  */
-export function log(tree, branch) {
+export async function log(tree, branch) {
   const query = new URLSearchParams({ tree, branch });
-  return get(`/api/log?${query}`);
+  const reply = await get(`/api/log?${query}`);
+  return { ...reply, body: withDelegates(reply.body) };
 }
 
 /**
@@ -79,6 +82,18 @@ export function answer(tree, branch, answers) {
   return post('/api/answer', { tree, branch, answers });
 }
 
+/**
+ * The person's pause, resume or return of the Assembly of a branch's Yard Log, with its reason
+ * and, for a return, the station it goes back to.
+ * @param {'pause' | 'resume' | 'back'} action
+ * @param {string} tree
+ * @param {string} branch
+ * @param {{ reason?: string, to?: string }} fields
+ */
+export function assembly(action, tree, branch, fields) {
+  return post(`/api/assembly/${action}`, { tree, branch, ...fields });
+}
+
 /** @typedef {import('../shell/change.js').Change} Change */
 
 /**
@@ -86,11 +101,17 @@ export function answer(tree, branch, answers) {
  * `onChange` with what changed each time a Yard Log it serves changes. Gives a function that
  * stops listening.
  * @param {{ onHello: (protocol: any) => void, onChange: (change: Change) => void,
- *   onState?: (open: boolean) => void }} handlers
+ *   onState?: (open: boolean, stopped?: boolean) => void }} handlers
  */
 export function follow({ onHello, onChange, onState }) {
   const source = new EventSource('/api/stream');
+  let stopped = false;
+  source.addEventListener('stopped', () => {
+    stopped = true;
+    onState?.(false, true);
+  });
   source.addEventListener('hello', (event) => {
+    stopped = false;
     onState?.(true);
     try {
       onHello(JSON.parse(/** @type {MessageEvent} */ (event).data));
@@ -105,6 +126,6 @@ export function follow({ onHello, onChange, onState }) {
       onChange({ all: true });
     }
   });
-  source.addEventListener('error', () => onState?.(false));
+  source.addEventListener('error', () => onState?.(false, stopped));
   return () => source.close();
 }

@@ -9,18 +9,20 @@ requirements:
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "show Yard Log's input, cache read, cache write and output tokens, in all and broken down by stage, by session, by agent and model, and by submission."
+      shall: "show Yard Log's input, cache read, cache write and output tokens, in all and broken down by stage, by session, by agent and model, and by submission, with the tokens spent before Yard Log was opened apart and the number of requests not counted."
     criteria:
       - key: 01a1646f-546d-7042-befd-eb18be1fe4d9
         name: "The page shows the four counts in all, summed over every totals file of Yard Log."
       - key: 01a1646f-546d-7042-befd-eb19fd65c436
         name: "The page shows beside each stage the four counts of the requests counted toward it, and the counts of those under no stage apart."
       - key: 01a16995-313c-7343-8413-b553db01c09c
-        name: "Beside a stage that subagents' requests counted toward, the page shows the four counts of each type of subagent within the stage's counts."
+        name: "Beside a stage that subagents' requests counted toward, the page shows the four counts of each subagent, by its id and type, within the stage's counts."
       - key: 01a1646f-546d-7042-befd-eb1a9003423c
         name: "The page lists each session that worked on Yard Log, with when its first and last counted requests ended and its four counts."
       - key: 01a1646f-546d-7042-befd-eb1b42b4a475
-        name: "The page shows the four counts of the main agent and of each type of subagent, for each model they ran on."
+        name: "The page shows the four counts of the main agent and of each subagent, by its id and type, for each model they ran on."
+      - key: 01a27d77-3d82-7709-b302-5d3b5e0da5a3
+        name: "The rows of a host's subagents stand indented beneath the rows of its main agent, each with the mark of a subagent and its shares drawn in the subagents' color, in the breakdown by agent and model and among the tokens spent before Yard Log was opened."
       - key: 01a1646f-546d-7042-befd-eb1c9a6d4d36
         name: "The page shows with each submission the four counts of the requests that ended while it was open."
       - key: 01a1682e-2675-75b2-871c-e260967a6cf8
@@ -37,6 +39,12 @@ requirements:
         name: "The page explains that requests an agent host makes inside its own tools may be outside the reported usage."
       - key: 01a1646f-546d-7042-befd-eb1e1e831c2e
         name: "Where Yard Log has no counted request, the page shows that no tokens have been counted yet."
+      - key: 01a26574-dc02-7532-b4d2-b9addbdd1c0e
+        name: "The page shows apart, beneath the table, the four counts of the requests its sessions made before Yard Log kept their first event, for each agent and model, under a heading that says they came before Yard Log was opened, or before the Assembly started for an Assembly's Yard Log."
+      - key: 01a26574-dc02-7532-b4d2-b9ae4891f686
+        name: "The requests made before Yard Log kept their session's first event add to none of the page's other counts and to no share bar's subtotal."
+      - key: 01a26574-dc02-7532-b4d2-b9af9a069be1
+        name: "Where the mod dropped model requests, the page shows beside the four totals the number of requests not counted."
   - key: 01a18002-11df-7502-aae7-e830cb39ad31
     statement:
       form: ubiquitous
@@ -62,12 +70,18 @@ requirements:
     statement:
       form: ubiquitous
       system: "The page server"
-      shall: "give the page Yard Log's token sums, in all and by stage, by session, by agent and model and by submission, summed from every totals file of Yard Log."
+      shall: "give the page Yard Log's token sums, in all and by stage, by session, by agent and model and by submission, with the counts made before Yard Log was opened apart and the number of requests not counted, summed from every totals file of Yard Log."
     body: "The totals files and their sums are counted by one set of rules, in Yard Log's model, so that what the page shows never disagrees with what the totals files hold."
     criteria:
       - key: 01a182b6-3c58-7235-ad04-392c4702ab33
         name: "The page shows the sums the page server gives, and sums no counts itself."
+      - key: 01a2a09d-95db-7348-8ff0-c8ef17536638
+        name: "The sums give each T3 delegate apart, by its session and its launcher, and never add it to a main agent's."
       - key: 01a182b6-3c58-7235-ad04-392d1d37f8f9
         name: "A counter that a contributing totals file is missing makes the sum's accounting partial, as it makes a totals file's."
       - key: 01a182b6-3c58-7235-ad04-392e5cf3c77f
         name: "A counter missing from every contributing totals file is unavailable in the sum."
+      - key: 01a26574-dc02-7532-b4d2-b9b0d9eedc05
+        name: "The sums give apart the counts under `before` of every totals file, for each agent and model, and add them to no other sum."
+      - key: 01a26574-dc02-7532-b4d2-b9b17377992a
+        name: "The sums give the number of requests not counted, summed over every totals file, and a number above none makes the sums' accounting partial."

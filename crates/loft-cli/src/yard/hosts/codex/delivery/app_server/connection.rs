@@ -59,6 +59,25 @@ impl Connection {
 
     /// Opens the transport, initializes the protocol and finds the thread among the loaded ones.
     fn open(path: &Path, thread: &str, deadline: Duration) -> Result<Self> {
+        let mut connection = Self::initialize(path, thread, deadline)?;
+        let loaded = connection.call("thread/loaded/list", &json!({}), deadline)?;
+        if !loaded["data"]
+            .as_array()
+            .is_some_and(|ids| ids.iter().any(|id| id.as_str() == Some(thread)))
+        {
+            return Err(FAILURE.into());
+        }
+        Ok(connection)
+    }
+
+    /// Hook approval does not depend on a loaded thread or a working hook.
+    pub fn hooks(path: &Path, cwd: &Path) -> Result<Value> {
+        let deadline = after(Duration::from_secs(2));
+        let cwd = cwd.to_str().ok_or(FAILURE)?;
+        Self::initialize(path, "", deadline)?.call("hooks/list", &json!({"cwds":[cwd]}), deadline)
+    }
+
+    fn initialize(path: &Path, thread: &str, deadline: Duration) -> Result<Self> {
         let stream = socket::connect(path).map_err(failed)?;
         let config = WebSocketConfig::default()
             .read_buffer_size(4096)
@@ -89,13 +108,6 @@ impl Connection {
         };
         connection.call("initialize", &json!({"clientInfo":{"name":"loft-yard","version":crate::machine::version::VERSION},"capabilities":{"experimentalApi":true}}), deadline)?;
         connection.send(&json!({"method":"initialized"}))?;
-        let loaded = connection.call("thread/loaded/list", &json!({}), deadline)?;
-        if !loaded["data"]
-            .as_array()
-            .is_some_and(|ids| ids.iter().any(|id| id.as_str() == Some(thread)))
-        {
-            return Err(FAILURE.into());
-        }
         Ok(connection)
     }
 

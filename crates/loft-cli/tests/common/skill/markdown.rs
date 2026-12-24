@@ -26,7 +26,7 @@ pub fn tables(markdown: &str) -> Vec<Table> {
         }
         let delimiter = lines.next().unwrap_or_default();
         assert!(
-            delimiter.starts_with("|---"),
+            delimiter.replace(' ', "").starts_with("|---"),
             "a table without a delimiter: {line}"
         );
         let mut rows = Vec::new();
@@ -52,6 +52,22 @@ pub fn table(markdown: &str, first: &str) -> Table {
 /// The code spans of `text`, in order.
 pub fn spans(text: &str) -> Vec<&str> {
     text.split('`').skip(1).step_by(2).collect()
+}
+
+/// The shell blocks of `markdown`, in order.
+#[cfg(unix)]
+pub fn shell_blocks(markdown: &str) -> Vec<&str> {
+    blocks(markdown, "sh")
+}
+
+/// The blocks of `markdown` in `language`, in order.
+#[cfg(unix)]
+pub fn blocks<'a>(markdown: &'a str, language: &str) -> Vec<&'a str> {
+    let opened = format!("```{language}\n");
+    let blocks = markdown.split(&*opened).skip(1);
+    blocks
+        .map(|block| block.split("```").next().unwrap())
+        .collect()
 }
 
 /// The rows of `table` by the code span that opens each.

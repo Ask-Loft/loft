@@ -2,7 +2,7 @@
 //! composed for each agent host and written into a project by `loft skill install` and
 //! `loft init`, which also enable the Claude Code plugin `loft@ask-loft` beside it unless
 //! `--no-plugin` is given. `loft skill package` writes the plugins' packages from it, and from
-//! the sources of the `yard` and `yard-page` skills beside it.
+//! the sources of the `yard`, `yard-page` and `assembly` skills beside it.
 
 mod compose;
 mod discovery;
@@ -73,6 +73,17 @@ const YARD_SOURCE: &[(&str, &str)] = source![
     "agents/codex/usage.md",
     "agents/codex/waves.md",
     "agents/codex/worktrees-and-delegation.md",
+    "agents/github-copilot.md",
+    "agents/github-copilot/planning.md",
+    "agents/github-copilot/waves.md",
+    "agents/github-copilot/worktrees-and-delegation.md",
+    "agents/grok-build-tui.md",
+    "agents/grok-build.md",
+    "agents/grok.md",
+    "agents/grok/planning.md",
+    "agents/grok/waves.md",
+    "agents/grok/worktrees-and-delegation.md",
+    "agents/revisions.md",
     "references/planning.md",
     "references/specification.md",
     "references/waves.md",
@@ -82,6 +93,10 @@ const YARD_SOURCE: &[(&str, &str)] = source![
 /// The `yard-page` skill's source, which a host with no command of its own for the Yard page
 /// carries as it is.
 const YARD_PAGE_SOURCE: &[(&str, &str)] = source!["yard-page": "SKILL.md"];
+
+/// The `assembly` skill's source: its shared workflow and each host's adaptation, composed as the
+/// `yard` skill is.
+const ASSEMBLY_SOURCE: &[(&str, &str)] = source!["assembly": "SKILL.md", "agents/claude.md"];
 
 /// A skill directory that could not be written.
 #[derive(Debug)]
@@ -151,7 +166,7 @@ fn install_for(root: &Path, hosts: Hosts, plugin: Plugin) -> Result<Installed, S
             continue;
         }
         // The source is embedded, and its tests compose it for every host.
-        let files = compose::compose(host, SOURCE).expect("the embedded skill composes");
+        let files = compose::compose(Some(host), SOURCE).expect("the embedded skill composes");
         let directory = host.directory();
         write::replace(&root.join(directory), &files)
             .map_err(|error| SkillError { directory, error })?;

@@ -10,6 +10,7 @@ use crate::yard::hosts::codex::state::{Files, State};
 fn a_page_server_the_codex_worker_starts_joins_one_of_its_version_and_names_no_address() {
     let args = serve_args("s1", "/work");
     assert!(args.iter().any(|arg| arg == "--join"), "{args:?}");
+    assert!(args.iter().any(|arg| arg == "--background"));
     assert!(!args.iter().any(|arg| arg == "--listen"), "{args:?}");
 }
 
@@ -129,8 +130,8 @@ fn an_identified_in_flight_payload_and_drop_report_survive_failure_and_restart_u
 #[test]
 fn a_background_handler_for_a_canceled_nudge_cannot_resume_an_ended_session() {
     use crate::yard::hosts::codex::commands::Caller;
+    use crate::yard::hosts::codex::hook::Hook;
     use crate::yard::hosts::codex::notification_state::{Lifecycle, Resolution, Route};
-    use crate::yard::hosts::codex::translate::Hook;
 
     let root = std::env::temp_dir().join(format!("codex-ended-nudge-{}", uuid::Uuid::new_v4()));
     let files = Files(root.clone());

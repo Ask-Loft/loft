@@ -1,0 +1,51 @@
+key: 01a27844-0bbd-71d0-ac13-34ad728c8b4f
+slug: see-the-steps-of-a-task
+name: "See the steps of a task"
+body: |
+  A task's sum says what it cost and not where the cost went. Its steps say it: the study before its first change, each stretch of changes, and each stretch of checks, in the order they happened, each with its time and its tokens. They show, for example, that most of a task went into reading before anything was written, or into running the same tests over and over.
+
+  The steps come from the session event logs, which stay on the machine the agents worked on, while the sums travel with Yard Log.
+realizes:
+  - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+  - 01a16469-559e-73c4-85f2-71a94f0aa021
+requirements:
+  - key: 01a27844-0bbd-71d0-ac13-34aef7b21497
+    statement:
+      form: ubiquitous
+      system: "The page server"
+      shall: "work out the steps of each task of an Assembly from the session event logs on its machine, each step with its kind, its agent, its time, its model requests and its four token counts."
+    criteria:
+      - key: 01a27844-0bbd-71d0-ac13-34af6998e0d3
+        name: "A task's first step is study until its agent edits a file or runs a check, a request that edits a file begins a step of changes, and a request that runs a check begins a step of checks."
+      - key: 01a27844-0bbd-71d0-ac13-34b0be3e7d47
+        name: "A request that neither edits a file nor runs a check belongs to the step its agent is in."
+      - key: 01a27844-0bbd-71d0-ac13-34b17b77d2ac
+        name: "A check is a run of a check the Assembly declares, a build or test program of those the page server knows, or `loft check` or `loft verify`."
+      - key: 01a27844-0bbd-71d0-ac13-34b275262d52
+        name: "Agents that work on one task at the same time each have steps of their own."
+      - key: 01a27844-0bbd-71d0-ac13-34b3c41d71ca
+        name: "The steps of a task whose sessions all ran on the page server's machine add up to the task's own counts."
+      - key: 01a27844-0bbd-71d0-ac13-34b4b85661cb
+        name: "A step's time at work leaves out each wait for the person and the time between two turns."
+      - key: 01a27844-0bbd-71d0-ac13-34b51f3fd014
+        name: "A page server that rebuilds a session from its event log gives the same steps."
+      - key: 01a27844-0bbd-71d0-ac13-34b65f786c0a
+        name: "A step names tools and programs, and never a file, a command line or what was said."
+  - key: 01a27844-0bbd-71d0-ac13-34b7545881d9
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show in each task of an Assembly the task's steps in the order they began, each with its kind, when it began, its time at work, its model requests and its four token counts."
+    criteria:
+      - key: 01a27844-0bbd-71d0-ac13-34b8de480a59
+        name: "Above its steps a task shows one bar, with a segment for each step in order, as long as the step's share of the task's tokens and colored by its kind, and the share of each kind in words."
+      - key: 01a27844-0bbd-71d0-ac13-34b9712d5f15
+        name: "A step shows the tools it called with the number of calls of each, and the programs its checks ran."
+      - key: 01a27844-0bbd-71d0-ac13-34bad1ffcef9
+        name: "Where more than one agent worked on a task, each of its steps names its agent."
+      - key: 01a27844-0bbd-71d0-ac13-34bbb11ee479
+        name: "The Assembly's costs show the same steps beneath each task's sum, in a fold."
+      - key: 01a2a3c5-1128-74aa-bb31-160a3df47a6c
+        name: "A task whose steps are kept on another machine shows its token counts and no steps."
+      - key: 01a27844-0bbd-71d0-ac13-34bd90bc79ff
+        name: "The steps and the sums by kind are those the page server gives, and the page sums no counts itself."

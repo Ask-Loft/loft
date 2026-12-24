@@ -1,20 +1,26 @@
 //! Writing a batch: every block of it, or none. A new id is a new block with a key `loft` mints;
 //! an id Yard Log holds gains a version and keeps its key and its earlier versions.
 
-mod assignment;
+pub mod back;
+pub mod pause;
 pub mod published;
+mod resolve;
 pub mod respond;
 mod rules;
+pub mod runs;
 pub mod settle;
+pub mod ship;
+pub mod start;
 pub mod task_change;
 
 use std::collections::BTreeMap;
 
 use crate::actor::act::{Act, Actor, Agent, Time};
+pub use crate::assembly::Facts;
 use crate::input::{Fault, Input, Request};
 use crate::log::{Block, Change, Happened, StageEntry, StageFile, Submission, Version, YardLog};
-use crate::query;
-use crate::record::body::{Body, Decision, Kind, Loft, Recorded};
+use crate::record::assembly::Assembly;
+use crate::record::body::{Approval, Body, Decision, Kind, Loft, Recorded};
 use crate::record::datum::Datum;
 use crate::record::format::Format;
 use crate::record::keys::{BlockKey, Handle, SubmissionKey, VersionKey};
@@ -110,45 +116,6 @@ fn send(
     key
 }
 
-/// Faults for an agent left with two stages `active`, once a batch is applied: each stage the
-/// batch makes `active` names the agent's other active stages, and how to set them aside in
-/// the same batch.
-fn active_stages(log: &YardLog, agent: &Agent, inputs: &[Input]) -> Vec<Fault> {
-    let active: Vec<&Handle> = query::active_stages_of(log, agent)
-        .map(|stage| &stage.id)
-        .collect();
-    if active.len() < 2 {
-        return Vec::new();
-    }
-    inputs
-        .iter()
-        .filter(|input| active.contains(&&input.id))
-        .map(|input| {
-            let others: Vec<String> = active
-                .iter()
-                .filter(|id| ***id != input.id)
-                .map(|id| format!("`{id}`"))
-                .collect();
-            let (stage, verb, its) = if others.len() == 1 {
-                ("stage", "is", "its")
-            } else {
-                ("stages", "are", "their")
-            };
-            Fault::at(
-                input,
-                "status",
-                format!(
-                    "{stage} {} {verb} already active for this agent, which has one stage \
-                     active at a time: set {its} status to `done`, `planned` or `dropped` in \
-                     the same batch to make `{}` active",
-                    others.join(", "),
-                    input.id,
-                ),
-            )
-        })
-        .collect()
-}
-
 /// What checking a batch against Yard Log found: each id's key, minted for a new block, and
 /// which ids Yard Log already holds.
 struct Plan {
@@ -168,16 +135,39 @@ pub fn write(
     context: &Context,
     reports: &Reports,
 ) -> Result<Written, Refusal> {
+    write_with(log, inputs, context, reports, &Facts::default())
+}
+
+/// Writes a batch as [`write()`] does, with what the caller learned for an Assembly.
+///
+/// # Errors
+///
+/// As [`write()`].
+pub fn write_with(
+    log: &mut YardLog,
+    inputs: &[Input],
+    context: &Context,
+    reports: &Reports,
+    facts: &Facts,
+) -> Result<Written, Refusal> {
     if !log.root.format.is_known() {
         return Err(Refusal::Newer(log.root.format));
     }
     if log.is_closed() {
         return Err(Refusal::Closed);
     }
-    let plan = Plan::check(log, inputs, context)?;
+    let plan = Plan::check(log, inputs, context, facts)?;
     let mut next = log.clone();
-    let written = plan.apply(&mut next, inputs, context, reports)?;
-    let faults = active_stages(&next, &context.agent, inputs);
+    let written = plan.apply(&mut next, inputs, context, reports, facts)?;
+    let act = next
+        .root
+        .acts
+        .last()
+        .cloned()
+        .expect("the write recorded its Act");
+    // The Assembly moves first, so that a batch is held to the station it leaves the Assembly at.
+    crate::assembly::advance::after_write(&mut next, inputs, &act, facts);
+    let faults = rules::left((log, &next), inputs, context, facts);
     if !faults.is_empty() {
         return Err(Refusal::Faults(faults));
     }
@@ -186,7 +176,12 @@ pub fn write(
 }
 
 impl Plan {
-    fn check(log: &YardLog, inputs: &[Input], context: &Context) -> Result<Self, Refusal> {
+    fn check(
+        log: &YardLog,
+        inputs: &[Input],
+        context: &Context,
+        facts: &Facts,
+    ) -> Result<Self, Refusal> {
         let mut plan = Self {
             keys: log
                 .blocks()
@@ -213,9 +208,7 @@ impl Plan {
                 }
             }
         }
-        for input in inputs {
-            faults.extend(rules::faults(log, inputs, input));
-        }
+        faults.extend(rules::asked(log, inputs, facts));
         if !faults.is_empty() {
             return Err(Refusal::Faults(faults));
         }
@@ -223,10 +216,7 @@ impl Plan {
         if let Some(base) = context.base {
             rules::stale(log, base, &plan.existing)?;
         }
-        let faults: Vec<_> = inputs
-            .iter()
-            .flat_map(|input| assignment::faults(log, inputs, input, context))
-            .collect();
+        let faults = rules::assigned(log, inputs, context);
         if !faults.is_empty() {
             return Err(Refusal::Faults(faults));
         }
@@ -243,17 +233,32 @@ impl Plan {
         inputs: &[Input],
         context: &Context,
         reports: &Reports,
+        facts: &Facts,
     ) -> Result<Written, Refusal> {
         let act = act(log, context.at, Actor::Agent(context.agent.clone()));
         let revision = act.revision;
+        // The cycle under way as the batch is written, which a version of a task records: a stage of
+        // the batch that moves the Assembly on does so once every block is written.
+        let under_way = log
+            .assembly()
+            .and_then(Assembly::current)
+            .map(|cycle| cycle.key);
         let mut blocks = Vec::new();
         for input in inputs {
             let body = self.body(input, reports)?;
+            let body = resolve::body(log, &self.keys, input, body, context, facts)?;
+            let cycle = if matches!(body, Body::Task(_)) {
+                under_way
+            } else {
+                None
+            };
             let version = Version {
                 key: VersionKey::mint(),
                 act: act.clone(),
                 arrived: None,
                 body,
+                cycle,
+                repeats: None,
             };
             let key = match self.existing.get(&input.id) {
                 Some(key) => {
@@ -280,18 +285,28 @@ impl Plan {
         Ok(match &input.request {
             Request::Stage(stage) => Body::Stage(stage.clone()),
             Request::Note(note) => Body::Note(note.clone()),
-            Request::Question(question) => Body::Question(question.clone()),
-            Request::Approval(approval) => Body::Approval(approval.clone()),
-            Request::Task(task) => Body::Task(task.clone()),
+            Request::Question { question, .. } => Body::Question(question.clone()),
+            Request::Approval(approval) => Body::Approval(Approval {
+                title: approval.title.clone(),
+                markdown: approval.markdown.clone(),
+                gate: approval.gate.clone(),
+                intent: approval.intent.over(None),
+                answer: approval.answer.over(None),
+            }),
+            Request::Task { task, .. } => Body::Task(task.clone()),
             Request::Plan(plan) => Body::Plan(plan.clone()),
             Request::Decision {
                 title,
                 consequence,
                 question,
+                bears_on,
+                ..
             } => Body::Decision(Decision {
                 title: title.clone(),
                 consequence: consequence.clone(),
                 question: question.as_ref().map(|id| self.keys[id]),
+                taken_by: None,
+                bears_on: bears_on.clone(),
             }),
             Request::Loft(request) => {
                 let computed = reports
@@ -330,7 +345,8 @@ impl Plan {
             responses: Vec::new(),
         };
         let Some(stage) = &input.stage else {
-            let at = input.after.as_ref().map_or(log.stages.len(), |after| {
+            let unnamed = || rules::place(log, input).unwrap_or(log.stages.len());
+            let at = input.after.as_ref().map_or_else(unnamed, |after| {
                 log.stages
                     .iter()
                     .position(|file| &file.stage.id == after)
@@ -349,6 +365,7 @@ impl Plan {
                 StageFile {
                     stage: block,
                     blocks: Vec::new(),
+                    runs: Vec::new(),
                 },
             );
             return key;

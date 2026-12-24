@@ -54,7 +54,7 @@ fn a_session_s_calls_are_counted_in_all_by_stage_and_by_agent_and_change_no_revi
                specEdits: 0\n  codeEdits: 1\n";
     assert!(
         text.starts_with(
-            "format: yardconsult/1\nsession: s1\nhost: claude-code\n\
+            "format: yardconsult/2\nsession: s1\nhost: claude-code\n\
              firstStarted: 2026-01-01T10:00:01Z\nlastStarted: 2026-01-01T10:00:04Z\n\
              lastEnded: 2026-01-01T10:00:04Z\n"
         ),
@@ -230,6 +230,48 @@ fn sub_call(yard: &Yard, call: &str, second: u32, class: &str) -> [Value; 2] {
 }
 
 #[test]
+fn reads_of_other_files_have_an_estimate_of_their_own_under_the_stage_and_agent_of_the_later_request()
+ {
+    let (yard, served) = open();
+    let request = |second, read| {
+        let used = json!({ "model": "opus", "tokens": tokens(10, read, 0, 5) });
+        event(&yard, "request", second, &used)
+    };
+    let events = [
+        described(&yard, true),
+        request(1, 100),
+        started(&yard, "c1", 2, &json!({ "reads": ["other"] })),
+        event(&yard, "tool.end", 3, &json!({ "call": "c1" })),
+    ];
+    post(&served, &events);
+    // The call was made at the first stage, and the request that reads its result at the next.
+    let next = json!([
+        { "id": "shape", "kind": "stage", "title": "Shape", "status": "done" },
+        { "id": "next", "kind": "stage", "title": "Next", "status": "active" },
+    ]);
+    let written = yard.write("s1", &next.to_string(), &[]);
+    assert_eq!(written["outcome"], "written", "{written}");
+    let later = yard.read("s1", &[])["stages"][1]["key"].clone();
+    post(&served, &[request(4, 400)]);
+    let text = consultation(&yard).unwrap();
+    // 410 - (110 + 5) = 295 brought in by the one call.
+    let (all, stages) = text.split_once("stages:\n").unwrap();
+    assert!(all.contains("\nestimate:\n  other: 295\n"), "{text}");
+    let key = later.as_str().unwrap();
+    let (before, stage) = stages.split_once(&format!("  - stage: {key}\n")).unwrap();
+    assert!(!before.contains("estimate:"), "{text}");
+    let (stage, agents) = stage
+        .split_once("    agents:\n      - agent: main\n")
+        .unwrap();
+    assert!(
+        stage.contains("    estimate:\n      other: 295\n"),
+        "{text}"
+    );
+    let agent = "        estimate:\n          other: 295\n";
+    assert!(agents.contains(agent), "{text}");
+}
+
+#[test]
 fn a_request_is_measured_against_its_agent_s_previous_request_whichever_yard_log_kept_it() {
     let (yard, served) = open();
     let other = Yard::new();
@@ -252,10 +294,11 @@ fn a_request_is_measured_against_its_agent_s_previous_request_whichever_yard_log
 fn a_request_after_one_no_yard_log_kept_attributes_nothing() {
     let (yard, served) = open();
     let nowhere = Yard::new();
+    // A request where no Yard Log is open, before any Yard Log kept an event of its session, has
+    // no Yard Log to be kept in.
     let mut events = vec![
+        sub_request(&yard, &nowhere, 1, 1000),
         described(&yard, true),
-        sub_request(&yard, &yard, 1, 100),
-        sub_request(&yard, &nowhere, 2, 1000),
     ];
     events.extend(sub_call(&yard, "c1", 3, "spec"));
     events.push(sub_request(&yard, &yard, 5, 1100));
@@ -266,6 +309,7 @@ fn a_request_after_one_no_yard_log_kept_attributes_nothing() {
     let text = consultation(&yard).unwrap();
     // The request after the skipped one has no earlier one; the next: 1210 - (1110 + 5) = 95.
     assert!(text.contains("estimate:\n  code: 95\n"), "{text}");
+    assert!(!text.contains("spec: "), "{text}");
 }
 
 #[test]
@@ -273,7 +317,7 @@ fn a_consultation_file_of_another_format_keeps_its_bytes_while_the_session_s_cal
     let (yard, served) = open();
     let path = yard.folder(BRANCH).join("consultation/s1.yaml");
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    let newer = "format: yardconsult/2\nsession: s1\nhost: claude-code\n";
+    let newer = "format: yardconsult/3\nsession: s1\nhost: claude-code\n";
     std::fs::write(&path, newer).unwrap();
     let sent = post(
         &served,

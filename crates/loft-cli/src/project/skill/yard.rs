@@ -8,25 +8,30 @@ use std::collections::BTreeSet;
 
 use super::compose::{ComposeError, Files, find};
 
-/// The `yard` package whose host adaptation lies at `adaptation` in `source`; the host's own
-/// references lie in the folder of the adaptation's path without `.md`.
+/// The `yard` package whose host adaptation is the files `adaptation` of `source`, one after the
+/// other: a host's own and those it shares with a like host. The references of each lie in the
+/// folder of its path without `.md`.
 ///
 /// # Errors
 ///
 /// [`ComposeError::Missing`] for a source without the shared workflow or the adaptation, and
 /// [`ComposeError::Unlinked`] or [`ComposeError::Dangling`] for a package whose `SKILL.md` and
 /// references do not link one to one.
-pub fn compose(adaptation: &'static str, source: &[(&str, &str)]) -> Result<Files, ComposeError> {
-    let skill_md = format!(
-        "{}\n{}",
-        find(source, "SKILL.md")?,
-        find(source, adaptation)?
-    );
-    let folder = format!("{}/", adaptation.trim_end_matches(".md"));
+pub fn compose(
+    adaptation: &[&'static str],
+    source: &[(&str, &str)],
+) -> Result<Files, ComposeError> {
+    let mut skill_md = find(source, "SKILL.md")?.to_owned();
+    let mut folders = vec!["references/".to_owned()];
+    for path in adaptation {
+        skill_md.push('\n');
+        skill_md.push_str(find(source, path)?);
+        folders.push(format!("{}/", path.trim_end_matches(".md")));
+    }
     let mut files = vec![("SKILL.md".to_owned(), skill_md)];
-    for prefix in ["references/", folder.as_str()] {
+    for folder in &folders {
         for (path, text) in source {
-            let Some(name) = path.strip_prefix(prefix) else {
+            let Some(name) = path.strip_prefix(folder.as_str()) else {
                 continue;
             };
             let name = format!("references/{name}");
@@ -79,7 +84,7 @@ mod tests {
             ("agents/codex.md", "codex\n"),
         ];
         assert_eq!(
-            compose("agents/codex.md", &source),
+            compose(&["agents/codex.md"], &source),
             Ok(vec![(
                 "SKILL.md".to_owned(),
                 "shared\n\ncodex\n".to_owned()
@@ -88,10 +93,41 @@ mod tests {
     }
 
     #[test]
+    fn an_adaptation_two_hosts_share_follows_each_host_s_own_with_the_references_of_both() {
+        let source = [
+            (
+                "SKILL.md",
+                "shared [w](references/waves.md) [o](references/own.md)\n",
+            ),
+            ("agents/pair-one.md", "one\n"),
+            ("agents/pair-one/own.md", "own\n"),
+            ("agents/pair-two.md", "two\n"),
+            ("agents/pair-two/own.md", "the other's\n"),
+            ("agents/pair.md", "both\n"),
+            ("agents/pair/waves.md", "both waves\n"),
+            ("references/waves.md", "waves\n"),
+        ];
+        let files = compose(&["agents/pair-one.md", "agents/pair.md"], &source).unwrap();
+        let files: Vec<(&str, &str)> = files
+            .iter()
+            .map(|(path, text)| (path.as_str(), text.as_str()))
+            .collect();
+        let skill_md = "shared [w](references/waves.md) [o](references/own.md)\n\none\n\nboth\n";
+        assert_eq!(
+            files,
+            [
+                ("SKILL.md", skill_md),
+                ("references/waves.md", "waves\n\nboth waves\n"),
+                ("references/own.md", "own\n"),
+            ]
+        );
+    }
+
+    #[test]
     fn a_yard_source_without_the_adaptation_does_not_compose() {
         let source = [("SKILL.md", "shared\n")];
         assert_eq!(
-            compose("agents/claude.md", &source),
+            compose(&["agents/claude.md"], &source),
             Err(ComposeError::Missing("agents/claude.md"))
         );
     }
@@ -106,7 +142,7 @@ mod tests {
             ("agents/codex/usage.md", "usage\n"),
             ("references/waves.md", "waves\n"),
         ];
-        let paths: Vec<String> = compose("agents/codex.md", &source)
+        let paths: Vec<String> = compose(&["agents/codex.md"], &source)
             .unwrap()
             .into_iter()
             .map(|(path, _)| path)
@@ -125,7 +161,7 @@ mod tests {
             ("agents/codex/waves.md", "host waves\n"),
             ("references/waves.md", "waves\n"),
         ];
-        let package = compose("agents/codex.md", &source).unwrap();
+        let package = compose(&["agents/codex.md"], &source).unwrap();
         assert_eq!(
             package[1],
             (
@@ -142,7 +178,7 @@ mod tests {
             ("agents/codex.md", "codex\n"),
             ("references/waves.md", "waves\n"),
         ];
-        let refused = compose("agents/codex.md", &unlinked);
+        let refused = compose(&["agents/codex.md"], &unlinked);
         assert_eq!(
             refused,
             Err(ComposeError::Unlinked("references/waves.md".to_owned()))
@@ -153,7 +189,7 @@ mod tests {
         );
         let dangling = [("SKILL.md", ROUTER), ("agents/codex.md", "codex\n")];
         assert_eq!(
-            compose("agents/codex.md", &dangling),
+            compose(&["agents/codex.md"], &dangling),
             Err(ComposeError::Dangling("references/usage.md".to_owned()))
         );
     }
@@ -170,7 +206,7 @@ mod tests {
             ("references/b.md", "b\n"),
             ("references/c.md", "c\n"),
         ];
-        assert!(compose("agents/codex.md", &source).is_ok());
+        assert!(compose(&["agents/codex.md"], &source).is_ok());
     }
 
     /// The paths, from `root`, of every file under `folder`.
@@ -199,9 +235,9 @@ mod tests {
             .collect();
         listed.sort();
         assert_eq!(listed, on_disk);
-        for adaptation in ["agents/claude.md", "agents/codex.md"] {
-            let composed = compose(adaptation, crate::project::skill::YARD_SOURCE);
-            assert!(composed.is_ok(), "{adaptation}: {composed:?}");
+        for plugin in &crate::project::skill::package::PLUGINS {
+            let composed = compose(plugin.yard, crate::project::skill::YARD_SOURCE);
+            assert!(composed.is_ok(), "{:?}: {composed:?}", plugin.yard);
         }
     }
 }

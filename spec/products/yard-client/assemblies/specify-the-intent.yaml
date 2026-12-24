@@ -1,0 +1,142 @@
+key: 01a23be7-429d-77c1-ae82-1489c4fb58c0
+slug: specify-the-intent
+name: "Specify the intent"
+body: |
+  At Specify the agent projects the intent onto the specification's structure: Products, Feature Groups, Features, Requirements, criteria, terms, decisions and every other kind of node. It finds the blast radius of the intent on what the specification already holds: the Requirements and criteria that change or go, and the decisions that a new decision supersedes or retires. It asks the person about corner cases and about whatever it cannot decide itself.
+
+  The spec diff is the one `loft` computes from the tree the agent edited, measured from where the branch left its base as `loft status --base` measures it, and never the agent's account of it. So the change never depends on someone listing every place it touches. `spec/` changes only at Specify. Once the spec diff is approved it is pinned, and Build and QA leave `spec/` as it was approved.
+
+  The agent sends the spec diff with its answer to the intent and no prose. The answer names for each point of the intent the nodes that meet it, which is the one thing `loft` cannot read from the change. What the change holds beyond the intent is what no point names, so `loft` finds it by itself and asks for the decision behind it.
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71a94f0aa021
+  - 01a16469-559e-73c4-85f2-71afd78c6e3e
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+  - 01a1787c-f7fc-7749-a978-1a96e6c41c4a
+  - 01a183e9-dfcb-7796-a0a4-3ca11fc1a795
+requirements:
+  - key: 01a23be7-429d-77c1-ae82-148ae13df44b
+    statement:
+      form: ubiquitous
+      system: "The `approval` that serves the gate spec approved"
+      shall: "follow a `spec-change` view recorded at the tree's state root, from which Yard Client reads the Assembly's spec diff."
+    criteria:
+      - key: 01a23be7-429d-77c1-ae82-148b4af12931
+        name: "An `approval` serving spec approved sent with no `spec-change` view of the tree's state root before it in its stage is refused, naming the view to record first."
+      - key: 01a23be7-429d-77c1-ae82-148c50b58739
+        name: "The spec diff of an Assembly is the `spec-change` view that its approved version followed."
+      - key: 01a23be7-429d-77c1-ae82-148dc11b62e1
+        name: "A spec diff that changes nothing is still sent for the person's approval, and reads as no change."
+  - key: 01a280cd-0240-77bd-b875-4b0cb0a901e5
+    statement:
+      form: ubiquitous
+      system: "The `approval` that serves the gate spec approved"
+      shall: "hold, in place of Markdown, the spec diff's answer to the agreed intent."
+    criteria:
+      - key: 01a280cd-0240-77bd-b875-4b0dd2dcf3fd
+        name: "Each entry of `answers` gives in `to` the number of a point of the intent and in `metBy` the keys of the spec nodes that meet it."
+      - key: 01a280cd-0240-77bd-b875-4b0e0f058c18
+        name: "A node that the spec diff leaves as it is, or that it removes, may meet a point as one it adds or changes does."
+      - key: 01a280cd-0240-77bd-b875-4b0fcee37980
+        name: "An entry of `answers` may say in `because` how its nodes meet the point."
+      - key: 01a280cd-0240-77bd-b875-4b10d57027f0
+        name: "Each entry of `open` holds in `what` a thing the change leaves open on purpose and in `because` why, and the field may be left out."
+      - key: 01a280cd-0240-77bd-b875-4b1131dead83
+        name: "A read gives each node the answer names with its kind, its name and, where it has one, its label."
+      - key: 01a280cd-0240-77bd-b875-4b12fa79ad79
+        name: "An `approval` serving spec approved written with Markdown is refused, saying that the answer takes its place."
+      - key: 01a280cd-0240-77bd-b875-4b1324a62d84
+        name: "Where the agreed intent holds no aims, as one that an earlier `loft` recorded, the `approval` holds Markdown and no answer."
+      - key: 01a280cd-0240-77bd-b875-4b148ae6413a
+        name: "A block other than that `approval` written with `answers` or `open` is refused, naming the field."
+  - key: 01a280cd-0240-77bd-b875-4b156fb762a6
+    statement:
+      form: unwanted
+      if: "an agent sends a spec diff whose answer does not answer each point of the agreed intent exactly once"
+      system: "`loft yard write`"
+      shall: "refuse the batch and name each point left out or answered twice."
+    criteria:
+      - key: 01a280cd-0240-77bd-b875-4b160f861fc2
+        name: "An entry whose number is no point of the intent is refused, naming the number."
+      - key: 01a280cd-0240-77bd-b875-4b17a8b7e771
+        name: "An entry that names no node is refused where it does not say in `because` why none meets the point."
+      - key: 01a280cd-0240-77bd-b875-4b180fca450d
+        name: "An entry that names a node that neither the tree nor the base revision holds is refused, naming the key."
+      - key: 01a280cd-0240-77bd-b875-4b19cc6632bb
+        name: "A draft of the `approval` may be written with an answer that is not complete."
+      - key: 01a280cd-0240-77bd-b875-4b1af1f142cf
+        name: "No file is changed."
+  - key: 01a280cd-0240-77bd-b875-4b1b48beb463
+    statement:
+      form: unwanted
+      if: "an agent sends a spec diff that adds, changes or removes a node that meets no point of the intent and that no decision of the Assembly bears on"
+      system: "`loft yard write`"
+      shall: "refuse the batch, name each such node, and say to name it in the answer or to record the decision behind it."
+    body: "What the person did not ask for is a choice someone made, so each such node leads to the decision that says who made it and why."
+    criteria:
+      - key: 01a280cd-0240-77bd-b875-4b1c8689879f
+        name: "A node beneath one that meets a point, or beneath one that a decision bears on, counts with the node above it."
+      - key: 01a280cd-0240-77bd-b875-4b1d05476cc9
+        name: "A node counts where each node beneath it that the spec diff adds, changes or removes counts, so a new Feature needs no entry of its own."
+      - key: 01a280cd-0240-77bd-b875-4b1e9a32ef7d
+        name: "A decision written in the same batch counts."
+      - key: 01a280cd-0240-77bd-b875-4b1f5eba466c
+        name: "No file is changed."
+  - key: 01a23be7-429d-77c1-ae82-148eac6184e2
+    statement:
+      form: ubiquitous
+      system: "Yard Client"
+      shall: "give for an Assembly's spec diff its blast radius, apart from what it adds, and its counts of nodes by kind."
+    criteria:
+      - key: 01a23be7-429d-77c1-ae82-148f5be5d2f2
+        name: "The blast radius lists each node the base revision holds that the spec diff changes or removes, by kind."
+      - key: 01a23be7-429d-77c1-ae82-1490265806e8
+        name: "Each decision that the spec diff supersedes is listed with the decision that supersedes it."
+      - key: 01a23be7-429d-77c1-ae82-1491bc86ff01
+        name: "Each decision that the spec diff retires is listed as retired."
+      - key: 01a23be7-429d-77c1-ae82-14928be5ed9d
+        name: "The counts give the nodes the spec diff adds, changes and removes, for each kind of node."
+  - key: 01a280cd-0240-77bd-b875-4b2087d26bec
+    statement:
+      form: ubiquitous
+      system: "Yard Client"
+      shall: "give for an Assembly's spec diff the nodes beyond the intent: those it adds, changes or removes that meet no point, each with the decisions that bear on it."
+    criteria:
+      - key: 01a280cd-0240-77bd-b875-4b21469ad0bc
+        name: "A node beneath another node beyond the intent is given with the node above it and not apart, unless it meets a point."
+      - key: 01a280cd-0240-77bd-b875-4b2218fb5ac5
+        name: "A node above one that meets a point is not beyond the intent, and each node beneath it that meets none is given apart."
+      - key: 01a280cd-0240-77bd-b875-4b238e8413fe
+        name: "A spec diff with no answer gives no nodes beyond the intent."
+  - key: 01a23be7-429d-77c1-ae82-149306c848d1
+    statement:
+      form: state_driven
+      while: "an Assembly is at a station other than Specify"
+      system: "the guards"
+      shall: "refuse an agent's edit under `spec/`, naming the station and saying that `spec/` changes only once the Assembly is sent back to Specify."
+    criteria:
+      - key: 01a23be7-429d-77c1-ae82-1494dc3fea5f
+        name: "An edit under `spec/` at Intent is refused."
+      - key: 01a23be7-429d-77c1-ae82-1495b038d5f9
+        name: "An edit under `spec/` at Build, QA or Ship is refused."
+      - key: 01a23be7-429d-77c1-ae82-14962319b419
+        name: "A commit that changes `spec/` at a station other than Specify is refused."
+      - key: 01a23be7-429d-77c1-ae82-1497060a60ac
+        name: "An edit under `spec/` at Specify is held only to the rules of the agent's mode."
+      - key: 01a23be7-429e-70cb-86c3-8b1bed97787b
+        name: "An edit under `spec/` on a branch whose Yard Log is plain is held only to the rules of the agent's mode."
+      - key: 01a23be7-429e-70cb-86c3-8b1cfbb520e2
+        name: "The rule is hard, whatever strictness the repository chose for the guards."
+  - key: 01a23be7-429e-70cb-86c3-8b1d182a7de3
+    statement:
+      form: event_driven
+      when: "the gate spec approved of an Assembly passes"
+      system: "Yard Client"
+      shall: "pin the Assembly's spec diff by the state root and the commit of its view."
+    criteria:
+      - key: 01a23be7-429e-70cb-86c3-8b1ea820db0a
+        name: "Build and QA read the pinned spec diff."
+      - key: 01a23be7-429e-70cb-86c3-8b1f108b4e2f
+        name: "A cycle of Specify that the Assembly is sent back to ends with a new spec diff, which the person approves again and which is pinned in its turn."
+      - key: 01a27d4d-a8b0-754c-a82e-f11aeb992003
+        name: "From a return to Specify or to Intent until the gate passes again, the spec diff is the latest `spec-change` view recorded at Specify, and not the one pinned before, so that the person decides the diff they are shown."

@@ -3,6 +3,7 @@
 //! as it now is, and saves only the files whose bytes change, through the journal. A read takes
 //! the same lock for as long as it reads, so it never sees a write half done.
 
+mod labels;
 mod sessions;
 
 use std::path::{Path, PathBuf};
@@ -288,13 +289,16 @@ impl YardStore {
         Ok((held, read))
     }
 
-    /// The chains of continuations the machine records.
+    /// The chains of continuations and the T3 delegates the machine records.
     fn lineage(&self) -> Result<Lineage, YardStoreError> {
         let Some(home) = &self.home else {
             return Ok(Lineage::default());
         };
+        let continuations = home.read(HomeFile::Continuations)?;
+        let delegates = home.read(HomeFile::Delegates)?;
         Ok(Lineage::read(
-            home.read(HomeFile::Continuations)?.as_deref(),
+            continuations.as_deref(),
+            delegates.as_deref(),
         ))
     }
 

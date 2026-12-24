@@ -14,6 +14,7 @@ import { KIND_ICONS, LIST, blockState, chosenStage, timeline } from '../../../ya
 import { format, parse } from '../../../yard-page/route.js';
 import { readFileSync } from 'node:fs';
 import { EXPLORE, PERSON, act, answer, block, log, open, question, stage } from '../fixtures.js';
+import { RULES, declared } from '../stylesheet.js';
 
 beforeEach(forget);
 
@@ -295,6 +296,14 @@ test('a fix shows a mark that names it a fix beside its state, and a regular tas
   assert.equal(card(regular, shown).querySelector('.task-type'), null);
 });
 
+test('a review shows a mark that names it a review beside its state', () => {
+  const review = block('task', 't1', { title: 'Read the change', state: 'active', type: 'review' });
+  const shown = context(log([stage('s', 'S', 'active', [review])]));
+  const mark = card(review, shown).querySelector('.block-head .state + .task-type');
+  assert.equal(mark?.textContent, 'Review');
+  assert.ok(mark.classList.contains('task-type--review'));
+});
+
 test('every field that a block or a stage holds in Markdown is drawn from the HTML loft rendered from it', () => {
   const asked = question('shelf', ['Top', 'Bottom']);
   asked.version.body.options[0].detailHtml = '<p>The <strong>top</strong> one</p>';
@@ -310,7 +319,7 @@ test('every field that a block or a stage holds in Markdown is drawn from the HT
   const article = (kind) => drawn.querySelector(`article.block[data-kind="${kind}"]`);
   assert.equal(drawn.querySelector('.goal em').textContent, 'store');
   assert.equal(article('question').querySelector('.option-detail strong').textContent, 'top');
-  assert.equal(article('question').querySelector('.decision-head .consequence code').textContent, 'b84b656');
+  assert.equal(article('question').querySelector('.decision-line .consequence code').textContent, 'b84b656');
   assert.equal(article('decision').querySelector('.consequence em').textContent, 'it');
   assert.equal(article('task').querySelector('.detail code').textContent, '5ddbbfe');
   assert.equal(article('loft').querySelector('.note em').textContent, 'what changed');
@@ -353,10 +362,55 @@ test('a decision is drawn at the head of the question it settles and given no ca
   const drawn = timeline(shown, context(shown));
   const cards = [...drawn.querySelectorAll('article.block')].map((each) => each.dataset.kind);
   assert.deepEqual(cards, ['question']);
-  const head = drawn.querySelector('.decision-head');
-  assert.match(head.textContent, /Decision 1.*Top shelf.*Readers reach it/);
-  assert.equal(drawn.querySelector('.prompt').textContent, 'Which shelf?');
+  const head = drawn.querySelector('.decision-line');
+  assert.match(head.textContent, /D1.*Top shelf.*Readers reach it/);
+  assert.equal(drawn.querySelector('.answer .answer-prompt').textContent, 'Which shelf?');
   assert.equal(drawn.querySelector('.answer-text').textContent, 'Top');
+});
+
+test('an answered question that became a decision is drawn as it, then the line of the prompt, the answer after a check, who gave it, when and where, its context and options folded beneath', () => {
+  const asked = question('shelf', ['Top', 'Bottom'], { contextHtml: '<p>Readers stand</p>' });
+  asked.answer = answer(['Top'], 'terminal');
+  const decided = block('decision', 'd1', { title: 'Top shelf', consequence: 'Readers reach it', question: asked.key }, { more: { number: 1 } });
+  const shown = log([stage('s', 'S', 'active', [asked, decided])]);
+  const drawn = /** @type {HTMLElement} */ (timeline(shown, context(shown)).querySelector('article.block--question'));
+  assert.ok(drawn.classList.contains('has-number'), 'its number in the margin');
+  assert.equal(drawn.querySelector('.decision-line > .decision-number')?.textContent, 'D1');
+  const line = /** @type {HTMLElement} */ (drawn.querySelector('.decision-line + .answer'));
+  assert.ok(line, 'the line follows the decision');
+  assert.deepEqual([...line.children].map((each) => each.className), ['answer-prompt', 'dot', 'answer-text', 'dot', 'byline']);
+  assert.ok(line.querySelector('.answer-text .icon--check'), 'the answer marked with a check');
+  assert.match(line.querySelector('.byline')?.textContent ?? '', /^Ada Reader .+ in the terminal$/);
+  assert.equal(line.querySelector('.byline time')?.getAttribute('datetime'), asked.answer.act.at);
+  const fold = /** @type {HTMLDetailsElement} */ (drawn.querySelector('details.fold'));
+  assert.equal(fold.open, false);
+  assert.equal(fold.querySelector('summary')?.textContent, 'Context and options');
+  assert.ok(fold.querySelector('.context') && fold.querySelector('.option-card.is-chosen'), 'its context and its options, the chosen bordered');
+});
+
+test('an answered question that became no decision is titled by its prompt, then the same line without it', () => {
+  const asked = question('shelf', ['Top', 'Bottom']);
+  asked.answer = answer(['Top'], 'page');
+  const shown = log([stage('s', 'S', 'active', [asked])]);
+  const drawn = /** @type {HTMLElement} */ (timeline(shown, context(shown)).querySelector('article.block--question'));
+  assert.ok(!drawn.classList.contains('has-number'));
+  assert.equal(drawn.querySelector('.prompt')?.textContent, 'Which shelf?');
+  const line = /** @type {HTMLElement} */ (drawn.querySelector('.prompt + .answer'));
+  assert.deepEqual([...line.children].map((each) => each.className), ['answer-text', 'dot', 'byline']);
+  assert.match(line.textContent ?? '', /on the page$/);
+  assert.equal(drawn.querySelector('details.fold summary')?.textContent, 'The options');
+});
+
+test('a decision shows its number as D and the number in monospace at its left, its title and its consequence', () => {
+  const alone = block('decision', 'd2', { title: 'Alone', consequence: 'Kept' }, { more: { number: 2 } });
+  const shown = log([stage('s', 'S', 'active', [alone])]);
+  const drawn = /** @type {HTMLElement} */ (card(alone, context(shown)));
+  assert.ok(drawn.classList.contains('has-number'));
+  assert.deepEqual([...drawn.querySelectorAll('.decision-line > *')].map((each) => each.textContent), ['D2', 'Alone', 'Kept']);
+  const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
+  assert.match(css,/\.decision-number \{ font-family: var\(--mono\);/);
+  assert.match(css, /\.decision-line > \.decision-number \{ position: absolute; left: -36px;/);
+  assert.match(css, /\.block\.has-number \{ padding-left: 52px; \}/);
 });
 
 test('a question that more than one decision names is headed by each of them, in the order of their numbers', () => {
@@ -384,7 +438,16 @@ test('the blocks written during one stretch of plan mode are drawn together unde
   assert.equal(band.querySelectorAll('article.block').length, 2);
 });
 
-test('a band of spec mode is told apart from a band of plan mode by its class, its hatching and its label', () => {
+/** The band of spec mode as the stylesheet paints it: its topmost layer, the layers beneath it,
+ * the strip's height and the padding above the head, in pixels. A comma inside a layer splits
+ * it too, which the checks on the layers then refuse. */
+function specBand() {
+  const [strip, ...below] = declared('.mode-band--spec', 'background').split(',').map((layer) => layer.trim());
+  const pixels = (text) => Number(text?.match(/^(\d+(?:\.\d+)?)px$/)?.[1]);
+  return { strip, below, height: pixels(strip.match(/\/\s*100%\s+(\S+)/)?.[1]), above: pixels(declared('.mode-band--spec', 'padding-top')) };
+}
+
+test('a band of spec mode is told apart from a band of plan mode by its class, its label and a hatched strip above its head', () => {
   const inside = block('note', 'in', { markdown: 'x', html: '', folded: false }, { at: '2026-01-01T10:01:00Z' });
   const modes = [{ mode: 'spec', started: '2026-01-01T10:00:30Z', agent: 's1' }];
   const shown = log([stage('s', 'S', 'active', [inside])]);
@@ -392,6 +455,26 @@ test('a band of spec mode is told apart from a band of plan mode by its class, i
   const band = drawn.querySelector('.mode-band--spec');
   assert.ok(band);
   assert.match(band.querySelector('.mode-head').textContent, /Spec mode from .* and goes on/);
+  assert.equal(declared('.mode-band--spec', 'border-color'), 'var(--spec)');
+  assert.equal(declared('.mode-band--plan', 'border-color'), 'var(--plan)');
+  assert.match(declared(':root', '--spec-hatch'), /^repeating-linear-gradient\(/, 'the page holds spec mode’s hatching as a token');
+  const written = RULES.filter(([, body]) => /gradient\([^;]*var\(--spec(?:-soft)?\)/.test(body)).map(([selector]) => selector);
+  assert.deepEqual(written, [':root'], 'and writes no gradient of spec mode’s colors anywhere else');
+  const painted = specBand();
+  assert.match(painted.strip, /^var\(--spec-hatch\) top \/ 100% \d+(?:\.\d+)?px no-repeat$/, 'the band’s topmost layer is spec mode’s hatching, one strip along its very top');
+  assert.ok(painted.height > 0, 'the strip spans the band and is some pixels high');
+  assert.ok(declared('.mode--spec', 'background').startsWith('var(--spec-hatch),'), 'the track of modes hatches spec mode alike');
+  assert.ok(!/gradient|hatch/.test(declared('.mode-band--plan', 'background')), 'a band of plan mode is not hatched');
+});
+
+test('a band of spec mode draws its head and its blocks on a plain ground, with no hatching behind their text', () => {
+  const painted = specBand();
+  assert.deepEqual(painted.below, ['var(--spec-soft)'], 'beneath the strip lies the plain ground of spec mode, and nothing else');
+  assert.ok(painted.height < painted.above, `the strip, ${painted.height}px high, ends within the ${painted.above}px above the head`);
+  const painting = RULES
+    .filter(([selector]) => /\.mode-band--spec(?![\w-])/.test(selector))
+    .flatMap(([selector, body]) => [...body.matchAll(/(?:^|[;\s])(background[\w-]*)\s*:/g)].map(([, property]) => `${selector} ${property}`));
+  assert.deepEqual(painting, ['.mode-band--spec background'], 'only the band’s own background paints it or anything it holds');
 });
 
 test('opening a Yard Log for the first time marks nothing', () => {
@@ -410,6 +493,8 @@ test('each block written, answered or decided since the last visit is marked, an
   const drawn = page(shown, { last: 3 });
   assert.equal(drawn.querySelector('.changed-count').textContent, '2 blocks changed since your last visit');
   assert.equal(drawn.querySelectorAll('article.is-new').length, 2);
+  const marks = [...drawn.querySelectorAll('article.is-new > .new-mark')].map((mark) => [Boolean(mark.querySelector('.icon--new')), mark.title, mark.querySelector('.sr-only').textContent]);
+  assert.deepEqual(marks, Array(2).fill([true, 'New since your last visit', 'New since your last visit']), 'by an icon that keeps its words');
 });
 
 test('a block that a merge brought in since the last visit is marked', () => {

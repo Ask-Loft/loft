@@ -50,10 +50,25 @@ function withoutHeredocs(command: string): string {
   return kept.join('\n')
 }
 
+/** The marks that a `\` before them makes part of a word; before any other it stands for itself. */
+const ESCAPED = new Set(['\'', '"', ' ', ';', '&', '|', '(', ')', '#'])
+
 /**
- * The simple commands of a shell command, each as its words, with every heredoc's body left out.
- * A subshell's `(` and `)` are each a command of their own word, so that a reader can tell where a
- * subshell's `cd` ends; an `&` within a redirection, as in `2>&1` or `&>`, stays in its word.
+ * Where the quote that opens at `open` of `source` closes: at its end where nothing closes it.
+ * Within double quotes, a `\` keeps the mark after it from closing them.
+ */
+function closingQuote(source: string, open: number): number {
+  const quote = source[open]!
+  let at = open + 1
+  while (at < source.length && source[at] !== quote) at += quote === '"' && source[at] === '\\' ? 2 : 1
+  return Math.min(at, source.length)
+}
+
+/**
+ * The simple commands of a shell command, each as its words, with every heredoc's body and every
+ * comment left out, and a line that ends in `\` gone on with in the next. A subshell's `(` and `)`
+ * are each a command of their own word, so that a reader can tell where a subshell's `cd` ends; an
+ * `&` within a redirection, as in `2>&1` or `&>`, stays in its word.
  */
 export function commandsOf(command: string): Word[][] {
   const commands: Word[][] = [[]]
@@ -70,12 +85,20 @@ export function commandsOf(command: string): Word[][] {
   for (let i = 0; i < source.length; i++) {
     const c = source[i]!
     if (c === "'" || c === '"') {
-      const close = source.indexOf(c, i + 1)
-      const inner = close === -1 ? source.slice(i + 1) : source.slice(i + 1, close)
+      const close = closingQuote(source, i)
+      const inner = source.slice(i + 1, close)
       word += inner
       quoted = quoted || !(c === '"' && VARIABLE.test(inner))
       isWord = true
-      i = close === -1 ? source.length : close
+      i = close
+    } else if (c === '\\' && source[i + 1] === '\n') {
+      i++
+    } else if (c === '\\' && ESCAPED.has(source[i + 1] ?? '')) {
+      word += source[++i]
+      isWord = true
+    } else if (c === '#' && !isWord) {
+      const line = source.indexOf('\n', i)
+      i = line === -1 ? source.length : line - 1
     } else if (c === ' ' || c === '\t') {
       end()
     } else if (c === '&' && ((isWord && /[<>]$/.test(word)) || source[i + 1] === '>')) {

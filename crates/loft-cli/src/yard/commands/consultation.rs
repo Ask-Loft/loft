@@ -7,6 +7,7 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 use serde_json::{Map, Value, json};
+use yardlog::assembly::titles;
 use yardlog::log::StageFile;
 use yardlog::record::body::Body;
 use yardlog::session::consult::{Estimate, Scope, SessionSum, Sums, tallies};
@@ -70,7 +71,7 @@ pub fn titled(held: &Held) -> Vec<(String, String)> {
         return Vec::new();
     };
     let title = |file: &StageFile| match &file.stage.current().body {
-        Body::Stage(stage) => stage.title.clone(),
+        Body::Stage(stage) => titles::of_stage(stage).to_owned(),
         _ => String::new(),
     };
     log.root

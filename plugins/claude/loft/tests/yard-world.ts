@@ -14,6 +14,12 @@ export const TREE = '/work/shelf'
 export const HOME = '/home/reader'
 export const SESSION = 'session-1'
 export const PAGE = 'http://127.0.0.1:7411/#tree=%2Fwork%2Fshelf&branch=feat%2Fshelf'
+/** Yard's tools, as Yard Client registers them. */
+export const TOOLS = ['yard_read', 'yard_write', 'yard_wait', 'yard_withdraw', 'yard_close', 'yard_published']
+/** What `loft yard protocol` reports of a working tree that does not use Loft. */
+export const OUTSIDE = { usesLoft: false }
+/** A directory of a repository that does not use Loft. */
+export const PLAIN = '/work/plain'
 
 type Doc = Record<string, unknown>
 
@@ -126,11 +132,11 @@ export type World = ReturnType<typeof world>
 let settle: (() => Promise<unknown>) | undefined
 
 /**
- * Whether the working tree uses Loft, as `loft yard protocol` reports it: by default, as a `loft`
- * that reports it does in a tree that holds a specification; `unreported`, as an older `loft` that
- * reports nothing of the working tree.
+ * Whether the working tree uses Loft, and Yard Client waits in it to be asked, as `loft yard
+ * protocol` reports it: by default, as a `loft` that reports it does in a tree that holds a
+ * specification; `unreported`, as an older `loft` that reports nothing of the working tree.
  */
-export type WorkingTree = { usesLoft: boolean; by?: string } | 'unreported'
+export type WorkingTree = { usesLoft: boolean; by?: string; onRequest?: true } | 'unreported'
 
 export function world(
   on: On,
@@ -143,6 +149,8 @@ export function world(
     env?: Record<string, string>
     workingTree?: WorkingTree
     sessionTree?: WorkingTree
+    /** The version of the Claude observation format `loft yard protocol` reports, where it reports one. */
+    observations?: unknown
   } = {},
 ) {
   const clock = mock.clock(on, { now: Date.UTC(2026, 9, 22, 9, 30, 0) })
@@ -164,6 +172,12 @@ export function world(
     /** What a run that names `--session` reports of the session's working tree; by default the directory's. */
     sessionTree: options.sessionTree as WorkingTree | undefined,
     serve: options.serve ?? 'running',
+    /** The version of the Claude observation format `loft yard protocol` reports, if any. */
+    observations: options.observations,
+    /** What `loft yard claude hook --observations` answers each batch with: posted, or a failure. */
+    relaying: 'posted' as 'posted' | 'refused' | 'hangs',
+    /** Each batch of observations relayed, as `loft yard claude hook --observations` read it. */
+    relayed: [] as Doc[],
     read: readDoc(),
     /** What each command answers, over the defaults, by subcommand. */
     answers: {} as Record<string, { doc?: Doc; exitCode?: number }>,
@@ -205,7 +219,18 @@ export function world(
     /** How many `loft yard wait` runs were killed before they printed. */
     killed: 0,
     toasts: [] as string[],
+    /** The tools Claude Code lists; a test takes one out as an attach that dropped it would. */
     tools: [] as { name: string; inputSchema: unknown }[],
+    /** The tools registered when each turn reached Claude Code's own start, by the turn's id. */
+    toolsAtTurn: {} as Record<string, string[]>,
+    /** Each tool the mod registered, by its name, in order. */
+    registrations: [] as string[],
+    /** The tools and slash commands whose next registration Claude Code refuses, by name. */
+    refused: new Set<string>(),
+    /** How many times the mod read Claude Code's list of tools. */
+    lists: 0,
+    /** The session's project directory, as `$.session.root()` gives it; its directory where a test names none. */
+    root: undefined as string | undefined,
     /** The dialogs and tool calls that reached Claude Code's own tools, and how each is answered. */
     calls: [] as Doc[],
     terminal: {} as Record<string, (e: Doc) => Promise<Doc> | Doc>,
@@ -229,13 +254,32 @@ export function world(
     opened: [] as Doc[],
     /** What a test has happen once `loft yard answer` records, as a wait then ending. */
     onAnswer: undefined as (() => void) | undefined,
+    /** What a test has happen once the mod's slash command is registered, as an attach then. */
+    onCommand: undefined as (() => void) | undefined,
+    /** Each compaction the mod asked Claude Code for, by its instructions. */
+    compactions: [] as string[],
+    /**
+     * How many compactions Claude Code refuses next, as it does while a turn runs; `Infinity` for
+     * every one, as in a session a program drives, which cannot compact.
+     */
+    compactRefusals: 0,
+    /** Whether a hook vetoes each compaction. */
+    compactVetoed: false,
+    /** Each prompt the mod submitted, in order. */
+    prompts: [] as string[],
+    /** Each conversation the mod loaded in place of the session's, as `/clear` does. */
+    loads: [] as Doc[],
   }
 
   on('session.id', () => ({ value: state.session }))
   on('session.cwd', () => ({ value: state.cwd }))
+  on('session.root', () => ({ value: state.root ?? state.cwd }))
   on('session.start', ($, e) => ({ cwd: e.cwd }))
   on('session.end', ($, e) => ({ sessionId: e.sessionId }))
-  on('turn.start', ($, e) => ({ turnId: e.turnId }))
+  on('turn.start', ($, e) => {
+    state.toolsAtTurn[e.turnId] = state.tools.map(tool => tool.name)
+    return { turnId: e.turnId }
+  })
   on('turn.complete', () => ({ text: '' }))
   // Beneath the mod, Claude Code starts the subagent the test names and runs it on its model.
   on('agent.spawn', () => ({ model: 'claude-test-1', agentId: state.spawning }))
@@ -244,11 +288,23 @@ export function world(
     return { value: undefined }
   })
   on('tool.register', ($, e) => {
-    state.tools.push({ name: e.name, inputSchema: e.inputSchema })
+    if (state.refused.delete(e.name)) throw new Error(`mcp__loft__${e.name} could not be registered`)
+    state.registrations.push(e.name)
+    // A name registered again is replaced.
+    const tool = { name: e.name, inputSchema: e.inputSchema }
+    const at = state.tools.findIndex(each => each.name === e.name)
+    if (at === -1) state.tools.push(tool)
+    else state.tools[at] = tool
     return { value: { tool: `mcp__loft__${e.name}` } }
   })
+  on('tool.list', () => {
+    state.lists += 1
+    return { value: state.tools.map(tool => ({ name: `mcp__loft__${tool.name}`, description: '', mcp: true })) }
+  })
   on('command.register', ($, e) => {
+    if (state.refused.delete(e.name)) throw new Error(`/${e.name} could not be registered`)
     state.commands.push(e as Doc)
+    state.onCommand?.()
     return { value: { command: e.name } }
   })
   on('ui.open', ($, e) => {
@@ -257,6 +313,25 @@ export function world(
     return { value: { isPlaced: true } }
   })
   on('session.surfaces', () => ({ value: state.surfaces }) as never)
+  // Beneath the mod, Claude Code compacts between turns, refusing while a turn runs, and takes a
+  // plugin's prompt as a turn of its own.
+  on('session.compact', ($, e) => {
+    if (state.compactRefusals > 0) {
+      state.compactRefusals -= 1
+      throw new Error('a turn is running')
+    }
+    state.compactions.push(String((e as Doc).instructions ?? ''))
+    const summary = { role: 'user', text: 'The summary of the conversation.', toolUses: [] }
+    return (state.compactVetoed ? { skip: 'A hook vetoed the compaction.' } : { messages: [summary] }) as never
+  })
+  on('prompt.submit', ($, e) => {
+    state.prompts.push(e.text)
+    return { text: e.text } as never
+  })
+  on('session.load', ($, e) => {
+    state.loads.push(e as Doc)
+    return { id: 'session-loaded' } as never
+  })
   on('mcp.call', (_$, e) => {
     const { server, tool, args } = e as { server: string; tool: string; args: Record<string, unknown> }
     const browser = state.browser
@@ -330,12 +405,21 @@ export function world(
     if (raw) return { value: { exitCode: 0, stdout: raw.stdout, stderr: raw.stderr ?? '', isStdoutTruncated: raw.truncated ?? false, isStderrTruncated: false } }
     const given = sub ? state.answers[sub] : undefined
     if (given) return out(given.doc, given.exitCode ?? 0)
+    if (e.argv.includes('--observations')) {
+      state.relayed.push(JSON.parse(e.init?.stdin ?? '{}') as Doc)
+      if (state.relaying === 'hangs') return new Promise<never>(() => {})
+      if (state.relaying === 'refused') return out({ outcome: 'error', errors: [{ kind: 'claude-hook', message: 'The verified Yard server did not accept the post.', sites: [] }] }, 1)
+      return out({ schema: 'loft-yard-claude-hook/4', outcome: 'posted', answer: {}, errors: [] })
+    }
     switch (sub) {
+      case 'serve':
+        return out({ outcome: state.serve, port: state.reportedPort, errors: [] })
       case 'protocol': {
         const reported = e.argv.includes('--session') ? (state.sessionTree ?? state.workingTree) : state.workingTree
         const tree = reported === 'unreported' ? {} : { workingTree: reported }
-        const schema = reported === 'unreported' ? 'loft-yard-protocol/2' : 'loft-yard-protocol/3'
-        return out({ schema, outcome: 'ok', errors: [], protocol: state.protocol, loft: '2.2.1', formats: {}, ...(state.home === undefined ? {} : { home: state.home }), ...tree })
+        const schema = reported === 'unreported' ? 'loft-yard-protocol/2' : state.observations === undefined ? 'loft-yard-protocol/4' : 'loft-yard-protocol/5'
+        const observing = state.observations === undefined ? {} : { claudeObservations: state.observations }
+        return out({ schema, outcome: 'ok', errors: [], protocol: state.protocol, loft: '2.2.1', formats: {}, ...observing, ...(state.home === undefined ? {} : { home: state.home }), ...tree })
       }
       case 'read':
         await state.reading
@@ -392,7 +476,8 @@ export function world(
 
   on('tool.call', async ($, e) => {
     state.calls.push(e as Doc)
-    const answer = state.terminal[String(e.tool)]
+    const tool = String(e.tool)
+    const answer = Object.prototype.hasOwnProperty.call(state.terminal, tool) ? state.terminal[tool] : undefined
     if (!answer) return { result: { success: true }, text: 'ok' }
     return answer(e as Doc) as never
   })
@@ -405,9 +490,12 @@ export function world(
 export const yardRuns = (w: World) =>
   w.state.runs.filter(run => run.argv.includes('yard')).map(run => run.argv.slice(run.argv.indexOf('yard') + 1).join(' '))
 
-/** Starts the session, as Claude Code does, and lets what the start set going settle. */
-export async function start($: Engine, cwd = TREE) {
-  const started = await $.session.start({ cwd, surface: 'terminal', isInteractive: true })
+/**
+ * Starts the session, as Claude Code does, and lets what the start set going settle; a session a
+ * program drives, as `claude -p` or the SDK, is not `isInteractive` and draws nowhere.
+ */
+export async function start($: Engine, cwd = TREE, isInteractive = true) {
+  const started = await $.session.start({ cwd, surface: isInteractive ? 'terminal' : null, isInteractive })
   await settle?.()
   return started
 }

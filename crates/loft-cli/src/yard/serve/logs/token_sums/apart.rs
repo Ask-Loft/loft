@@ -1,0 +1,84 @@
+//! Each agent's sums apart, as the tokens view and an Assembly's costs show them (the Features
+//! "See the tokens Yard Log took" and "Count what an Assembly cost"): the main agent of each host,
+//! and each subagent by its session, its id and its type, for every model and provider it ran on.
+//! The breakdown by model and provider sums subagents by their type; this one never joins two
+//! subagents. It sums a totals file's agents, or what its sessions spent before Yard Log kept
+//! their first event.
+
+use serde_json::{Value, json};
+use yardlog::session::usage::Counts;
+
+use super::subagent::Subagent;
+use super::{UNKNOWN, array};
+
+/// The agents' rows, in the order they were met.
+#[derive(Default)]
+pub struct Apart(Vec<Row>);
+
+/// One agent on one model and provider: a main agent by its host alone.
+#[derive(PartialEq, Eq)]
+struct Who {
+    host: String,
+    subagent: Option<Subagent>,
+    model: String,
+    provider: String,
+}
+
+struct Row {
+    who: Who,
+    tokens: Counts,
+}
+
+impl Apart {
+    /// Adds each agent's row of the totals file `file`, as JSON, under `field`.
+    pub fn add(&mut self, file: &Value, field: &str) {
+        let text = |value: &Value| value.as_str().unwrap_or(UNKNOWN).to_owned();
+        for agent in array(file, field) {
+            let who = Who {
+                host: text(&file["host"]),
+                subagent: Subagent::of(file, agent),
+                model: text(&agent["model"]),
+                provider: text(&agent["provider"]),
+            };
+            let at = (self.0.iter().position(|row| row.who == who)).unwrap_or_else(|| {
+                self.0.push(Row {
+                    who,
+                    tokens: Counts::default(),
+                });
+                self.0.len() - 1
+            });
+            self.0[at].tokens.add(Counts::from_fields(agent));
+        }
+    }
+
+    /// The rows: each host's main agent first, then each subagent by its session, its id and its
+    /// model.
+    pub fn json(mut self) -> Value {
+        self.0.sort_by(|a, b| {
+            fn key(row: &Row) -> impl Ord + use<'_> {
+                let Who {
+                    host,
+                    subagent,
+                    model,
+                    ..
+                } = &row.who;
+                (subagent.as_ref().map(Subagent::order), host, model)
+            }
+            key(a).cmp(&key(b))
+        });
+        let rows = self.0.iter().map(|row| {
+            let mut entry = json!({
+                "host": row.who.host,
+                "agent": "main",
+                "model": row.who.model,
+                "provider": row.who.provider,
+                "tokens": row.tokens.json(),
+            });
+            if let Some(subagent) = &row.who.subagent {
+                subagent.name(&mut entry);
+            }
+            entry
+        });
+        Value::Array(rows.collect())
+    }
+}

@@ -13,7 +13,12 @@
 pub mod briefing;
 pub mod post;
 pub mod render;
+pub mod render_assembly;
+mod render_figures;
 pub mod render_log;
+pub mod render_qa;
+mod render_runs;
+pub mod render_spec_diff;
 pub mod served;
 pub mod sessions;
 pub mod standing;
@@ -49,6 +54,7 @@ pub struct Running {
     pub version: String,
     /// The process id the file gives, never used to tell whether the page server runs.
     pub pid: Option<u64>,
+    pub instance: Option<String>,
     pub listen: Vec<String>,
 }
 
@@ -79,6 +85,7 @@ pub fn running(home: &Home) -> Result<Option<Running>, YardStoreError> {
         port,
         version,
         pid,
+        instance: server["instance"].as_str().map(str::to_owned),
         listen,
     }))
 }

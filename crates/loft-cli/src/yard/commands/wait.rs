@@ -2,8 +2,12 @@
 //! open, with the answers and outcomes of its blocks, or `pending` once its timeout passes. It
 //! holds the submission's lease for as long as it runs, so that one agent at a time waits on it;
 //! the main agent of another session takes up a submission whose session stopped by waiting on
-//! it. It reads Yard Log every 250 milliseconds and changes it only to record a take-up. The
-//! Claude Yard hook watches a plan the same way, without the lease and taking nothing up.
+//! it. It reads Yard Log every 250 milliseconds and changes it only to record a take-up. With
+//! `--heartbeat` a wait that ends pending records its session as heard before it lets go of the
+//! lease, for a host whose adapter sends no beat, so that the submission stays the session's own
+//! until it waits again; one whose beat cannot be saved ends pending all the same, since the
+//! submission is still open. The Claude Yard hook watches a plan the same way, without the lease,
+//! taking nothing up and sending no beat.
 
 use std::path::Path;
 use std::time::Duration;
@@ -12,6 +16,7 @@ use loft_ports::clock::Clock;
 
 use loft_ports::lock::Locked;
 use serde_json::{Value, json};
+use yardlog::actor::identity::session_key;
 use yardlog::log::Submission;
 use yardlog::query::{self, State};
 use yardlog::write::respond::Refused;
@@ -23,14 +28,15 @@ use super::change::refusal;
 use crate::finish::Finished;
 use crate::yard::args::WaitArgs;
 use crate::yard::branch::{Branch, Unapplied, log_of, revision_of};
-use crate::yard::caller::{Caller, Continuations};
+use crate::yard::caller::{Admit, Caller, Continuations};
 use crate::yard::failure::{self, Failure};
 use crate::yard::now;
 use crate::yard::page::render;
+use crate::yard::page::sessions;
 use crate::yard::page::standing::{Standing, standing};
 use crate::yard::working_tree::{Follows, sent_to, target};
 
-const SCHEMA: &str = "loft-yard-wait/1";
+pub const SCHEMA: &str = "loft-yard-wait/3";
 
 /// The longest one wait lasts, within the ten minutes a host command may run.
 pub const LONGEST: u64 = 540;
@@ -46,12 +52,17 @@ const MERGE_EVERY: Duration = Duration::from_secs(5);
 /// names itself just after it takes the lease, and a process outside Loft may hold it a moment.
 const UNNAMED: Duration = Duration::from_secs(2);
 
+/// The longest a wait that ends pending waits for the lock on the times sessions were heard.
+const HEARD_WITHIN: Duration = Duration::from_secs(5);
+
 /// How often a wait tries for such a lease meanwhile.
 const LEASE_AGAIN: Duration = Duration::from_millis(50);
 
-pub fn run(root: &Path, args: WaitArgs) -> Finished {
+/// Waits for the agent that `args` name, for as long as `admit` lets it act.
+pub fn run(root: &Path, args: WaitArgs, admit: Admit) -> Finished {
     let as_json = args.output.json();
-    failure::end(SCHEMA, as_json, attempt(root, args), |outcome, fields| {
+    let waited = waiting(root, args, Lease::Take(admit));
+    failure::end(SCHEMA, as_json, waited, |outcome, fields| {
         format!(
             "Submission {} is {outcome}; Yard Log at revision {}",
             fields["submission"].as_str().unwrap_or_default(),
@@ -63,8 +74,9 @@ pub fn run(root: &Path, args: WaitArgs) -> Finished {
 /// Whether a wait holds its submission's lease.
 #[derive(Clone, Copy)]
 enum Lease {
-    /// An agent's wait: it holds the lease, and may take the submission up.
-    Take,
+    /// An agent's wait: it holds the lease, and may take the submission up, while the agent is
+    /// admitted as a caller.
+    Take(Admit),
     /// A watch beside the agent's own wait: it takes no lease and takes nothing up.
     Leave,
 }
@@ -73,10 +85,6 @@ enum Lease {
 /// watches a plan this way, so that the agent's own wait on it is never refused.
 pub(in crate::yard) fn watch(dir: &Path, args: WaitArgs) -> Result<(&'static str, Value), Failure> {
     waiting(dir, args, Lease::Leave)
-}
-
-fn attempt(dir: &Path, args: WaitArgs) -> Result<(&'static str, Value), Failure> {
-    waiting(dir, args, Lease::Take)
 }
 
 fn waiting(dir: &Path, args: WaitArgs, lease: Lease) -> Result<(&'static str, Value), Failure> {
@@ -88,6 +96,7 @@ fn waiting(dir: &Path, args: WaitArgs, lease: Lease) -> Result<(&'static str, Va
     let started = clock.elapsed();
     let deadline = started + timeout;
     let named = args.writer.tree.clone();
+    let heartbeat = args.heartbeat;
     let caller = Caller::new(&args.writer.into());
     let dir = match named {
         Some(named) => target(dir, Some(&named), caller.agent.as_ref(), Follows::Directory)?,
@@ -101,22 +110,29 @@ fn waiting(dir: &Path, args: WaitArgs, lease: Lease) -> Result<(&'static str, Va
     let agent = caller.agent().clone();
     let settler = agent.clone();
     let held = branch.open(at, || Ok(yardlog::Actor::Agent(settler)))?;
+    let held = crate::yard::session::carry_on::carry_on(&branch, held, &agent, at)?;
     let closed_by_merge = branch.merged(&held)?;
     let waiter = Waiter {
         branch: &branch,
         key: submission,
         agent,
         home,
+        lease,
     };
-    let taking_up = waiter.may_wait(&held)?;
-    let (_lease, taken_up) = match lease {
-        Lease::Take => {
-            let (held, taken_up) = waiter.hold(taking_up, at)?;
+    waiter.may_wait(&held)?;
+    let (leased, taken_up) = match lease {
+        Lease::Take(_) => {
+            let (held, taken_up) = waiter.hold(at)?;
             (Some(held), taken_up)
         }
         Lease::Leave => (None, false),
     };
     let (outcome, mut fields) = waiter.until(clock, deadline, closed_by_merge)?;
+    if heartbeat && leased.is_some() && outcome == "pending" {
+        waiter.beat()?;
+    }
+    // Only now may another session's wait take the lease, which then finds this one just heard.
+    drop(leased);
     fields["takenUp"] = json!(taken_up);
     fields["waited"] = json!(clock.elapsed().saturating_sub(started).as_secs());
     Ok((outcome, fields))
@@ -128,12 +144,22 @@ struct Waiter<'a> {
     key: SubmissionKey,
     agent: Agent,
     home: Option<Home>,
+    lease: Lease,
 }
 
 impl Waiter<'_> {
+    /// Refuses the wait once its caller is one no longer, as when its conversation ends meanwhile.
+    fn admitted(&self) -> Result<(), Failure> {
+        match self.lease {
+            Lease::Take(admit) => admit(&self.agent.host, &self.agent.session),
+            Lease::Leave => Ok(()),
+        }
+    }
+
     /// Reads Yard Log every [`EVERY`] until the submission is no longer open or `deadline`
     /// passes, and asks git every [`MERGE_EVERY`] whether the base branch came to hold Yard Log;
-    /// gives the outcome and the submission's blocks. Refused where Yard Log leaves the tree.
+    /// gives the outcome and the submission's blocks. Refused where Yard Log leaves the tree, and
+    /// where the calling agent is no longer admitted.
     fn until(
         &self,
         clock: &impl Clock,
@@ -144,6 +170,7 @@ impl Waiter<'_> {
         let mut last: Option<Held> = None;
         let mut failed = false;
         loop {
+            self.admitted()?;
             // A look that fails while Yard Log leaves the tree is looked again at the next tick,
             // which finds it gone; a second failure in a row stands.
             match self.look(&mut last) {
@@ -202,14 +229,47 @@ impl Waiter<'_> {
         }
     }
 
-    /// Takes the submission's lease, then takes the submission up where `taking_up` and it still
-    /// is open to take up; gives the lease and whether it took the submission up.
-    fn hold(&self, taking_up: bool, at: yardlog::Time) -> Result<(Locked, bool), Failure> {
+    /// Records the calling session as heard now, at the end of the wait, where it can. Refused only
+    /// where the caller is admitted no longer, whether or not the beat was saved.
+    fn beat(&self) -> Result<(), Failure> {
+        let at = now()?;
+        if let Some(home) = &self.home {
+            let key = session_key(&self.agent.host, &self.agent.session);
+            let until = crate::yard::clock().elapsed() + HEARD_WITHIN;
+            // A beat that is not saved leaves the submission open to be waited on again.
+            let _ = sessions::heard_if(home, &key, Some(until), || self.admitted().map(|()| at));
+        }
+        self.admitted()
+    }
+
+    /// Takes the submission's lease, then takes the submission up where it is another session's
+    /// and still open to take up; gives the lease and whether it took the submission up.
+    fn hold(&self, at: yardlog::Time) -> Result<(Locked, bool), Failure> {
         let lease = self.lease()?;
-        // Another wait may have taken the submission up while this one took the lease.
-        let taken_up =
-            taking_up && self.may_wait(&self.branch.store.read()?)? && self.take_up(at)?;
+        self.admitted()?;
+        // How the caller stood before it had the lease says nothing now: another wait may have
+        // taken the submission up meanwhile, the caller's own included, or the wait of the
+        // session that sent it may have ended and told that the session still runs.
+        let held = self.still_held()?;
+        let taken_up = self.may_wait(&held)? && self.take_up(at)?;
         Ok((lease, taken_up))
+    }
+
+    /// Yard Log as it holds the submission now, refused where it left the tree since it was read.
+    /// A read that fails while it leaves the tree is made again, as [`Self::until`] looks again.
+    fn still_held(&self) -> Result<Held, Failure> {
+        let store = &self.branch.store;
+        let held = store.read().or_else(|_| {
+            crate::yard::clock().wait(EVERY);
+            store.read()
+        });
+        match held {
+            Ok(held) if log_of(&held).is_none_or(|log| log.submission(self.key).is_none()) => {
+                Err(self.refused(&held, self.gone()))
+            }
+            Err(_) if !store.folder().exists() => Err(self.vanished()),
+            held => Ok(held?),
+        }
     }
 
     /// The submission's lease, refused, naming who holds it, where another wait does. A lease

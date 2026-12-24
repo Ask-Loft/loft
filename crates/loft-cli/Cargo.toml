@@ -1,6 +1,6 @@
 [package]
 name = "loft-cli"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.3"
 description = "The loft command line: author, check, format, render and publish a specification in a git repository"
 edition.workspace = true
 rust-version.workspace = true
@@ -33,8 +33,10 @@ httparse.workspace = true
 loft-ports.workspace = true
 loftspec.workspace = true
 loftspec-store.workspace = true
+rusqlite.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+toml_edit.workspace = true
 sha2.workspace = true
 tar.workspace = true
 tree-sitter.workspace = true
@@ -51,7 +53,15 @@ yardlog-store.workspace = true
 tungstenite.workspace = true
 
 [target.'cfg(unix)'.dependencies]
+rustix.workspace = true
 socket2.workspace = true
+
+[target.'cfg(target_env = "musl")'.dependencies]
+libmimalloc-sys.workspace = true
+mimalloc.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+winsafe.workspace = true
 
 [dev-dependencies]
 plant-fixture-cache = { path = "../plant-fixture-cache" }

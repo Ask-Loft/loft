@@ -10,6 +10,7 @@ use yardlog_store::home::Home;
 use super::hook::Hook;
 use super::store::{HANDOFFS, Store};
 use crate::yard::caller::record_continuation;
+use crate::yard::home_json;
 
 /// How long a hand-off waits for the session start that takes it, in seconds.
 const FRESH: u64 = 60;
@@ -59,7 +60,7 @@ pub fn pending(hook: &Hook, pid: u32, at: Time) -> bool {
 /// The session a hand-off `left` names, where it is fresh at `at` and names another session than
 /// the hook's.
 fn ended(left: &serde_json::Value, hook: &Hook, at: Time) -> Option<String> {
-    let when = left["at"].as_str()?.parse::<Time>().ok()?;
+    let when = home_json::time(&left["at"])?;
     let fresh = at.unix_seconds().saturating_sub(when.unix_seconds()) <= FRESH;
     let ended = left["session"].as_str()?.to_owned();
     (fresh && ended != hook.session()).then_some(ended)
@@ -88,6 +89,6 @@ pub fn take(hook: &Hook, pid: u32, at: Time) -> Result<bool, String> {
         hook.session(),
         &ended,
     )
-    .map_err(crate::yard::hosts::codex::message)?;
+    .map_err(crate::yard::failure::Failure::message)?;
     Ok(true)
 }

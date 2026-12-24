@@ -6,6 +6,8 @@
 import * as api from './api.js';
 import { h } from '../dom.js';
 import * as prefs from '../prefs.js';
+import { repaint } from '../drawing/repaint.js';
+import { tick } from '../drawing/total.js';
 
 /** How many inherited Yard Logs the page server gives at a time. */
 export const PAGE = 50;
@@ -15,8 +17,10 @@ const PAUSE = 200;
 
 /**
  * What the page holds of each repository's inherited Yard Logs, by the repository, so that a
- * sidebar drawn again shows them as they were: the filter, those fetched and how many match.
- * @typedef {{ filter: string, logs: any[], total: number | null, asked: number }} Held
+ * sidebar drawn again shows them as they were: the filter, those fetched and how many match; with
+ * how each is drawn now and the folds that show them, since a change leaves a fold in place.
+ * @typedef {{ filter: string, logs: any[], total: number | null, asked: number,
+ *   item: (log: any) => HTMLElement, folds: { list: HTMLElement, draw: () => void }[] }} Held
  * @type {Map<string, Held>}
  */
 const held = new Map();
@@ -26,28 +30,18 @@ export function forget() {
   held.clear();
 }
 
-/** @param {string} repository */
-function heldOf(repository) {
-  let found = held.get(repository);
-  if (!found) {
-    found = { filter: '', logs: [], total: null, asked: 0 };
-    held.set(repository, found);
-  }
+/** @param {string} repository @param {(log: any) => HTMLElement} item */
+function heldOf(repository, item) {
+  const found = held.get(repository) ?? { filter: '', logs: [], total: null, asked: 0, item, folds: [] };
+  held.set(repository, found);
+  found.item = item;
+  // A fold that left the page, or never came to it, shows nothing more.
+  found.folds = found.folds.filter(({ list }) => list.isConnected);
   return found;
 }
 
-/** Whether the person opened `repository`'s fold, as the browser keeps it. @param {string} repository */
-export function isOpen(repository) {
-  return Boolean(prefs.getJson('inherited', {})[repository]);
-}
-
-/** @param {string} repository @param {boolean} open */
-function keepOpen(repository, open) {
-  const kept = { ...prefs.getJson('inherited', {}) };
-  if (open) kept[repository] = true;
-  else delete kept[repository];
-  prefs.setJson('inherited', Object.keys(kept).length ? kept : null);
-}
+/** The browser's name for the repositories whose folds are open. */
+const OPEN = 'inherited';
 
 /**
  * The fold of `repository`'s inherited Yard Logs, each drawn by `item`; `index` names its filter
@@ -58,12 +52,13 @@ function keepOpen(repository, open) {
  */
 export function inheritedFold(repository, index, item) {
   const name = repository.repository;
-  const state = heldOf(name);
-  const list = h('ul', { class: 'logs inherited-logs' });
+  const state = heldOf(name, item);
+  const list = h('ul', { class: 'logs inherited-logs', parts: true });
   const more = h('button', { type: 'button', class: 'more-button', hidden: true, onclick: () => void fetchFrom(state.logs.length) }, `Show ${PAGE} more`);
   const words = h('p', { class: 'inherited-words', 'aria-live': 'polite' });
   const draw = () => {
-    list.replaceChildren(...state.logs.map(item));
+    repaint(list, state.logs.map((log) => state.item(log)));
+    tick(list, Date.now());
     more.hidden = state.total === null || state.logs.length >= state.total;
     words.textContent =
       state.total === null ? 'Loading…' : state.filter && !state.total ? 'No inherited Yard Log matches the filter.' : '';
@@ -75,7 +70,7 @@ export function inheritedFold(repository, index, item) {
     if (asked !== state.asked || reply.status !== 200) return;
     state.total = reply.body.total ?? 0;
     state.logs = from ? [...state.logs, ...(reply.body.logs ?? [])] : reply.body.logs ?? [];
-    draw();
+    for (const fold of state.folds) fold.draw();
   };
   /** Fetches again as many as are held, a page at a time, so a sidebar drawn again keeps them. */
   const again = async () => {
@@ -101,16 +96,17 @@ export function inheritedFold(repository, index, item) {
       pause = setTimeout(() => void fetchFrom(0), PAUSE);
     },
   });
-  const open = isOpen(name);
+  const open = prefs.isOpen(OPEN, name);
   const fold = h(
     'details',
     {
       class: 'inherited',
       open,
+      parts: true,
       ontoggle: (/** @type {Event} */ event) => {
         const now = /** @type {HTMLDetailsElement} */ (event.currentTarget).open;
-        if (now === isOpen(name)) return;
-        keepOpen(name, now);
+        if (now === prefs.isOpen(OPEN, name)) return;
+        prefs.keepOpen(OPEN, name, now);
         if (now) void again();
       },
     },
@@ -120,6 +116,7 @@ export function inheritedFold(repository, index, item) {
     list,
     more,
   );
+  state.folds.push({ list, draw });
   draw();
   if (open) void again();
   return fold;

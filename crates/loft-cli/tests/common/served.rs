@@ -3,8 +3,10 @@
 //! machine. The client lives in the tests, not in `loft`, which opens no connection of its own but
 //! through its network client.
 
-use std::io::{BufRead, BufReader, Read, Write};
+use std::cell::RefCell;
+use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream, UdpSocket};
+use std::ops::Range;
 use std::path::PathBuf;
 use std::process::Child;
 use std::sync::mpsc;
@@ -16,16 +18,106 @@ use serde_json::Value;
 use crate::common::yard::Yard;
 use crate::common::{schema, within, workspace};
 
-/// A port on the loopback interface that nothing listens on now.
+pub const LOOPBACK: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
+
+/// Above Yard's ports and below the default ephemeral ranges on Linux, macOS and Windows.
+const TEST_PORTS: Range<u16> = 20_000..30_000;
+
+/// A loopback UDP socket reserves the number across tests while leaving TCP free for the server.
+/// Release claims when the test thread exits so a shared runner won't exhaust its descriptors.
 pub fn free_port() -> u16 {
-    TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
+    occupied_port().1
 }
 
-pub const LOOPBACK: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
+/// Dropping the listener frees TCP for a retry while the test keeps its claim.
+pub fn occupied_port() -> (TcpListener, u16) {
+    let offset = getrandom::u32().unwrap() % u32::from(TEST_PORTS.end - TEST_PORTS.start);
+    claim_from(TEST_PORTS.start + u16::try_from(offset).unwrap())
+}
+
+fn claim_from(first: u16) -> (TcpListener, u16) {
+    thread_local! {
+        static CLAIMS: RefCell<Vec<UdpSocket>> = const { RefCell::new(Vec::new()) };
+    }
+    for port in (first..TEST_PORTS.end).chain(TEST_PORTS.start..first) {
+        match claim_port(port) {
+            Ok((claim, listener)) => {
+                CLAIMS.with_borrow_mut(|claims| claims.push(claim));
+                return (listener, port);
+            }
+            Err(error) if busy(&error) => {}
+            Err(error) => panic!("cannot check test port {port}: {error}"),
+        }
+    }
+    panic!("no free test port in {TEST_PORTS:?}")
+}
+
+fn busy(error: &io::Error) -> bool {
+    // Winsock can report WSAEACCES for an exclusively held or excluded port.
+    error.kind() == io::ErrorKind::AddrInUse
+        || (cfg!(windows) && error.kind() == io::ErrorKind::PermissionDenied)
+}
+
+fn claim_port(port: u16) -> io::Result<(UdpSocket, TcpListener)> {
+    let address = SocketAddr::new(LOOPBACK, port);
+    let claim = UdpSocket::bind(address)?;
+    // On macOS a specific bind can coexist with a wildcard listener. Check without listening.
+    #[cfg(unix)]
+    {
+        use socket2::{Domain, Socket, Type};
+        let probe = Socket::new(Domain::IPV4, Type::STREAM, None)?;
+        probe.set_reuse_address(true)?;
+        probe.bind(&SocketAddr::from((Ipv4Addr::UNSPECIFIED, port)).into())?;
+    }
+    // Some tests add --listen ::1. An unavailable IPv6 stack is fine.
+    if let Err(error) = TcpListener::bind(("::1", port))
+        && busy(&error)
+    {
+        return Err(error);
+    }
+    Ok((claim, TcpListener::bind(address)?))
+}
+
+#[test]
+fn a_second_test_cannot_claim_the_port_before_the_page_server_starts() {
+    let yard = Yard::new();
+    let port = free_port();
+    assert!((20_000..30_000).contains(&port));
+    let other = claim_from(port).1;
+    assert_ne!(other, port);
+    let server = Served::start_on(&yard, port, &[]);
+    let second = Yard::new();
+    let another = Served::start_on(&second, other, &[]);
+    assert_eq!(server.get("/").status, 200);
+    assert_eq!(another.get("/").status, 200);
+}
+
+#[test]
+fn a_port_taken_after_selection_is_reported_by_serve_and_skipped_by_the_next_test() {
+    let yard = Yard::new();
+    let take_after_pick = || {
+        let port = free_port();
+        (TcpListener::bind((LOOPBACK, port)).unwrap(), port)
+    };
+    let (_other, port) = thread::spawn(take_after_pick).join().unwrap();
+    // The test thread released its claim even though the TCP listener outlived it.
+    let released = || UdpSocket::bind((LOOPBACK, port)).is_ok();
+    assert!(within(Duration::from_secs(1), released));
+    let output = yard.run(&["serve", "--port", &port.to_string()]);
+    assert_eq!(output.status.code(), Some(1));
+    let failed = crate::common::yard::document("serve", &output);
+    let error = &failed["errors"][0];
+    assert_eq!(error["kind"], "port");
+    assert!(
+        error["message"]
+            .as_str()
+            .unwrap()
+            .contains(&format!("port {port} is held by another program"))
+    );
+
+    let next = claim_from(port).1;
+    assert_ne!(next, port);
+}
 
 /// A UDP socket's `connect` only picks the route, so no packet leaves the machine to learn the
 /// address it would use.
@@ -98,13 +190,17 @@ impl Served {
         let port_text = port.to_string();
         let mut args = vec!["serve", "--port", &port_text];
         args.extend_from_slice(extra);
-        let mut child = yard.spawn_with(&args, variables);
+        Self::of(yard.spawn_with(&args, variables), port, yard.scratch.home())
+    }
+
+    /// The page server `child` runs on `port`, once it serves.
+    pub fn of(mut child: Child, port: u16, home: PathBuf) -> Self {
         let started = first_document(&mut child);
         assert_eq!(started["outcome"], "serving", "{started}");
         Self {
             child,
             port,
-            home: yard.scratch.home(),
+            home,
             started,
         }
     }
@@ -210,6 +306,11 @@ fn reply(whole: &[u8]) -> Reply {
 /// `yard`'s Yard Log of `branch` as the page reads it from `served`, held to the read schema.
 pub fn log_of(yard: &Yard, served: &Served, branch: &str) -> Value {
     let tree = yard.scratch.0.canonicalize().unwrap().display().to_string();
+    log_at(served, &tree, branch)
+}
+
+/// [`log_of`], of the worktree whose top is `tree`.
+pub fn log_at(served: &Served, tree: &str, branch: &str) -> Value {
     let reply = served.get(&format!("/api/log?tree={tree}&branch={branch}"));
     let schema = fs::read_to_string(workspace().join("schemas/yard-read.json")).unwrap();
     schema::conforming(&reply.body, &schema)

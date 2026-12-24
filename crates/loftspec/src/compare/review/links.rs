@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::ids::{DecisionId, ElementId, NodeId};
-use crate::inspect::lint::{Prose, phrase};
+use crate::inspect::lint::{Name, Prose};
 use crate::model::decision::{DriverPayload, NodeRef};
 use crate::model::document::{Document, TermEntry};
 use crate::model::edge::{Edge, SubjectRole};
@@ -122,7 +122,7 @@ pub(super) fn decisions(
 
 /// Each entry of a term list with its name and aliases as compared, those with no words left
 /// out.
-pub(super) type Phrases<'a> = Vec<(&'a TermEntry, Vec<Vec<String>>)>;
+pub(super) type Phrases<'a> = Vec<(&'a TermEntry, Vec<Name>)>;
 
 /// The phrases of `terms`, read once for a packet.
 pub(super) fn phrases(terms: &[TermEntry]) -> Phrases<'_> {
@@ -131,8 +131,8 @@ pub(super) fn phrases(terms: &[TermEntry]) -> Phrases<'_> {
         .map(|term| {
             let phrases = std::iter::once(&term.name)
                 .chain(&term.aliases)
-                .map(|text| phrase(text))
-                .filter(|words| !words.is_empty())
+                .map(|text| Name::read(text))
+                .filter(|name| !name.is_empty())
                 .collect();
             (term, phrases)
         })

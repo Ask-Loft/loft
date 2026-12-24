@@ -6,9 +6,9 @@ import { forget, root } from '../dom.js';
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 
-import { acceptRecommendations, choose, readyToSend, say, toSend, verdictToSend } from '../../../yard-page/answers/answers.js';
+import { acceptRecommendations, choose, readyToSend, rejectionStations, say, toSend, verdictToSend } from '../../../yard-page/answers/answers.js';
 import { sentWords, submissionPanel } from '../../../yard-page/answers/answering.js';
-import { block, question } from '../fixtures.js';
+import { block, question, stage } from '../fixtures.js';
 
 /** @type {any[]} */
 let posted = [];
@@ -49,14 +49,11 @@ test('a question that takes more than one option lets the person choose one or m
   assert.equal(panel.querySelectorAll('input[type=checkbox]:not([id$="-words"])').length, 3);
 });
 
-test('every question offers its own-words option with a text field after its named options', () => {
+test('every question offers a field for the person’s own words after its options', () => {
   const asked = question('shelf', ['Top', 'Bottom']);
   const panel = submissionPanel({ key: 's', state: 'open', blocks: [asked.key], sent: { at: '', revision: 1, by: {} } }, [asked], where);
-  assert.ok(panel.querySelector(`#words-${asked.id}`));
-  assert.equal(panel.querySelector(`#answer-${asked.id}-words`).type, 'radio');
-  const radios = [...panel.querySelectorAll('input[type=radio]')];
-  assert.equal(radios.length, 3);
-  assert.equal(radios.at(-1).id, `answer-${asked.id}-words`);
+  assert.ok(panel.querySelector(`.option-grid + #words-${asked.id}`));
+  assert.equal(panel.querySelectorAll('input[type=radio]').length, 2);
   const draft = say({}, asked, 'The window sill');
   assert.ok(readyToSend(draft, [asked]));
   assert.deepEqual(toSend(draft, [asked]), [{ block: asked.key, labels: [], words: 'The window sill' }]);
@@ -105,6 +102,29 @@ test('the page offers to send only once each open question of the submission has
   assert.equal(readyToSend(choose(choose({}, first, 'A'), second, 'C'), [first, second]), true);
   const panel = submissionPanel({ key: 's2', state: 'open', blocks: [first.key, second.key], sent: { at: '', revision: 1, by: {} } }, [first, second], where);
   assert.ok(panel.querySelector('#send-s2').hasAttribute('disabled'));
+});
+
+test('beside the control that sends a submission’s answers stands how many of its questions are answered out of those it asks', () => {
+  const first = question('first', ['A', 'B']);
+  const second = question('second', ['C', 'D']);
+  const panel = submissionPanel({ key: 's4', state: 'open', blocks: [first.key, second.key], sent: { at: '', revision: 1, by: {} } }, [first, second], where);
+  root().append(panel);
+  const count = panel.querySelector('.send-row > .send-count');
+  assert.equal(count.textContent, '0 of 2 answered');
+  /** @type {HTMLElement} */ (panel.querySelector(`#answer-${second.id}-1`)).click();
+  assert.equal(count.textContent, '1 of 2 answered');
+  /** @type {HTMLElement} */ (panel.querySelector(`#answer-${first.id}-0`)).click();
+  assert.equal(count.textContent, '2 of 2 answered');
+});
+
+test('a submission a Claude Code agent sent says beside its count that the person can also answer in the chat, and one sent from elsewhere says nothing of it', () => {
+  const asked = question('chat', ['A', 'B']);
+  const sent = { key: 's5', state: 'open', blocks: [asked.key], sent: { at: '', revision: 1, by: {} } };
+  const claude = submissionPanel({ ...sent, agent: { host: 'claude-code', session: 's1' } }, [asked], where);
+  assert.equal(claude.querySelector('.send-count').textContent, '0 of 1 answered · You can also answer in the chat.');
+  const codex = submissionPanel({ ...sent, agent: { host: 'codex', session: 's2' } }, [asked], where);
+  assert.equal(codex.querySelector('.send-count').textContent, '0 of 1 answered');
+  assert.equal(submissionPanel(sent, [asked], where).querySelector('.send-count').textContent, '0 of 1 answered');
 });
 
 test('sending sends every answer of the submission at once', async () => {
@@ -215,6 +235,48 @@ test('a send that cannot reach the page server says so, and its button can be pr
   assert.match(panel.querySelector('.send-message').textContent, /Not sent: the page server could not be reached/);
   assert.equal(panel.querySelector('#send-s11').hasAttribute('disabled'), false);
   assert.notEqual(localStorage.getItem('yard.draft.s11'), null);
+});
+
+/** An Assembly's Yard Log whose Build stage holds `held`, on the line greenfield. */
+function assemblyAt(held) {
+  const titles = { order: 'Intent', specify: 'Specify', build: 'Build', qa: 'QA', ship: 'Ship' };
+  const stations = Object.entries(titles).map(([id, title]) => ({ id, title, roles: [] }));
+  const built = stage('build', 'Build', 'active', [held]);
+  built.version.body.station = 'build';
+  return { yardLog: { assembly: { line: { name: 'greenfield', stations } } }, stages: [built] };
+}
+
+test('a rejection of an Assembly may send it to the block\'s station or each one before it', () => {
+  const plan = block('plan', 'plan', { title: 'The plan', markdown: 'x', html: '<p>x</p>' });
+  const log = assemblyAt(plan);
+  assert.deepEqual(rejectionStations(log, plan).map((station) => station.id), ['order', 'specify', 'build']);
+  assert.deepEqual(rejectionStations({ stages: log.stages }, plan), []);
+  assert.deepEqual(verdictToSend(plan, 'rejected', 'Wrong', 'specify'), { block: plan.key, verdict: 'rejected', reason: 'Wrong', station: 'specify' });
+  assert.deepEqual(verdictToSend(plan, 'approved', '', 'specify'), { block: plan.key, verdict: 'approved' });
+});
+
+test('the page\'s rejection offers the stations with the block\'s own chosen, and sends the one picked', async () => {
+  const plan = block('plan', 'plan', { title: 'The plan', markdown: 'x', html: '<p>x</p>' });
+  const stations = new Map([[plan.key, rejectionStations(assemblyAt(plan), plan)]]);
+  const open = { key: 's12', state: 'open', blocks: [plan.key], sent: { at: '', revision: 1, by: {} } };
+  const panel = submissionPanel(open, [plan], where, stations);
+  root().append(panel);
+  const picker = panel.querySelector('#station-plan');
+  assert.deepEqual([...picker.options].map((option) => option.textContent), ['Back to Intent', 'Back to Specify', 'Stay at Build']);
+  assert.equal(picker.value, 'build');
+  picker.value = 'specify';
+  const reason = panel.querySelector('#reason-plan');
+  reason.value = 'The spec is wrong';
+  reason.dispatchEvent(new Event('input'));
+  panel.querySelector('#reject-plan').click();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(posted[0].body.answers, [{ block: plan.key, verdict: 'rejected', reason: 'The spec is wrong', station: 'specify' }]);
+});
+
+test('a plain Yard Log\'s rejection offers no station', () => {
+  const approval = block('approval', 'ship', { title: 'Ship it?', markdown: 'x', html: '<p>x</p>' });
+  const panel = submissionPanel({ key: 's13', state: 'open', blocks: [approval.key], sent: { at: '', revision: 1, by: {} } }, [approval], where);
+  assert.equal(panel.querySelector('select'), null);
 });
 
 test('approving sends the outcome approved', async () => {

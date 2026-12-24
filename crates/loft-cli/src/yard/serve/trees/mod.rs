@@ -3,10 +3,13 @@
 //! main worktree, each of its trees served, and each branch's Yard Log under the tree's `.yard/`,
 //! the tree's current branch's first and those carried from another branch after it, offered
 //! only to read. Above the list come the open submissions of every current branch's Yard Log.
-//! What the list says of a Yard Log is kept with the stamp of its root file, which each write to
-//! the Yard Log rewrites, and read again only once that stamp moves.
+//! What the list says of a Yard Log is kept with the stamps of its root file, which each write to
+//! the Yard Log rewrites, and of its labels file, which a publish writes, and read again only once
+//! either stamp moves; whether a session of it runs (`running`), and whether the base branch of an
+//! Assembly holds its Yard Log, are read at each listing.
 
 pub mod inherited;
+mod running;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
@@ -14,20 +17,27 @@ use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use serde_json::{Value, json};
+use yardlog::assembly::standing::standing;
+use yardlog::assembly::titles;
 use yardlog::codec::ROOT;
+use yardlog::codec::labels::LABELS;
 use yardlog::log::{Block, Submission};
 use yardlog::record::body::Body;
-use yardlog::{YardLog, query};
+use yardlog::{Time, YardLog, query};
 use yardlog_store::git::YardGit;
 use yardlog_store::home::Home;
 use yardlog_store::session::branches;
 use yardlog_store::{Held, Place, YARD, YardStore};
 
 use super::watch::{FileStamp, stamp_of};
+use crate::yard::args::Beyond;
+use crate::yard::branch::Branch;
 use crate::yard::failure::Failure;
 use crate::yard::page::render::{act, actor};
+use crate::yard::page::sessions::Heard;
 use crate::yard::page::{self, served};
 use inherited::{Inherited, distinct, distinct_count, page};
+use running::Writers;
 
 /// The repository a worktree belongs to, named by the top of its main worktree.
 pub fn repository(place: &Place) -> String {
@@ -70,13 +80,45 @@ fn open(log: &YardLog) -> Vec<(&Submission, Vec<&Block>)> {
         .collect()
 }
 
-/// What the list said of one Yard Log: its entry and the open submissions it added, as they were
-/// when its root file had `stamp`, read as inherited or not.
-struct Entry {
-    stamp: FileStamp,
-    inherited: bool,
-    summary: Value,
+/// What the list says of one Yard Log, as its files alone give it.
+#[derive(Clone, Default)]
+struct Summary {
+    /// Its entry.
+    fields: Value,
+    /// The open submissions it adds.
     waits: Vec<Value>,
+    /// Who wrote it, where it was read.
+    writers: Option<Writers>,
+    /// Of an Assembly not closed, its base branch, and what its entry says of it once that branch
+    /// holds its Yard Log, which only git knows.
+    shipped: Option<(String, Value)>,
+}
+
+impl Summary {
+    /// Its entry and the open submissions it adds, as they read at `now`: an Assembly whose base
+    /// branch `holds` its Yard Log is shipped and waits for nothing; and a session that wrote it
+    /// runs or has stopped, as `heard` says.
+    fn at(mut self, holds: impl Fn(&str) -> bool, heard: &Heard, now: Time) -> (Value, Vec<Value>) {
+        if let Some((base, shipped)) = self.shipped
+            && holds(&base)
+        {
+            self.fields["assembly"] = shipped;
+            self.fields["waiting"] = json!(0);
+            self.waits.clear();
+        }
+        if let Some(writers) = self.writers {
+            writers.say(&mut self.fields, heard, now);
+        }
+        (self.fields, self.waits)
+    }
+}
+
+/// What the list said of one Yard Log, as it was when its root file and its labels file, where it
+/// had one, had `stamp`, read as inherited or not.
+struct Entry {
+    stamp: (FileStamp, Option<FileStamp>),
+    inherited: bool,
+    summary: Summary,
 }
 
 /// What the page server last read of each Yard Log for the list, by its tree and its branch.
@@ -89,36 +131,40 @@ impl Entries {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// The entry of `branch`'s Yard Log in `place`'s tree and the open submissions it adds: the
-    /// one kept while its root file keeps its stamp, or read again. One that could not be read
-    /// is not kept, so that the next list tries again.
-    fn entry(
+    /// What the list says of `branch`'s Yard Log in `place`'s tree: what is kept while its root
+    /// file and its labels file keep their stamps, or what `read` reads again. One that could not
+    /// be read is not kept, so that the next list tries again.
+    fn summary(
         &self,
         place: &Place,
         branch: &str,
         inherited: bool,
-        read: impl FnOnce() -> (Value, Vec<Value>),
-    ) -> (Value, Vec<Value>) {
+        read: impl FnOnce() -> Summary,
+    ) -> Summary {
         let key = (place.tree.clone(), branch.to_owned());
-        let root = place.tree.join(YARD).join(branch).join(ROOT);
-        let stamp = fs::metadata(root).ok().map(|meta| stamp_of(&meta));
+        let folder = place.tree.join(YARD).join(branch);
+        let stamp_at = |name| {
+            fs::metadata(folder.join(name))
+                .ok()
+                .map(|meta| stamp_of(&meta))
+        };
+        let stamp = stamp_at(ROOT).map(|root| (root, stamp_at(LABELS)));
         let mut kept = self.kept();
         if let (Some(stamp), Some(entry)) = (stamp, kept.get(&key))
             && entry.stamp == stamp
             && entry.inherited == inherited
         {
-            return (entry.summary.clone(), entry.waits.clone());
+            return entry.summary.clone();
         }
         drop(kept);
-        let (summary, waits) = read();
+        let summary = read();
         kept = self.kept();
         match stamp {
-            Some(stamp) if summary.get("error").is_none() => {
+            Some(stamp) if summary.fields.get("error").is_none() => {
                 let entry = Entry {
                     stamp,
                     inherited,
                     summary: summary.clone(),
-                    waits: waits.clone(),
                 };
                 kept.insert(key, entry);
             }
@@ -126,7 +172,7 @@ impl Entries {
                 kept.remove(&key);
             }
         }
-        (summary, waits)
+        summary
     }
 
     /// Forgets what was read of each Yard Log that `seen` does not name.
@@ -152,6 +198,8 @@ type Gathered = (BTreeMap<String, Holdings>, Vec<Value>);
 /// What `Gathered` holds, as the trees served give it now.
 fn gather(home: &Home, port: u16, entries: &Entries) -> Result<Gathered, Failure> {
     let git = YardGit::default();
+    let heard = Heard::read(home);
+    let now = crate::yard::now()?;
     let mut repositories: BTreeMap<String, Holdings> = BTreeMap::new();
     let mut waits = Vec::new();
     let mut seen = HashSet::new();
@@ -162,11 +210,18 @@ fn gather(home: &Home, port: u16, entries: &Entries) -> Result<Gathered, Failure
         let repository = repository(&place);
         let held = repositories.entry(repository.clone()).or_default();
         let mut logs = Vec::new();
+        let mut assemblies = Vec::new();
         for branch in branches(&place.tree)? {
             let inherited = place.branch.as_deref() != Some(branch.as_str());
-            let (summary, added) = entries.entry(&place, &branch, inherited, || {
+            let kept = entries.summary(&place, &branch, inherited, || {
                 summary(&place, &branch, inherited, port, &repository)
             });
+            let holds = |base: &str| {
+                Branch::at(YardGit::default(), place.on(&branch), Beyond { port })
+                    .and_then(|on| on.base_holds(base))
+                    .unwrap_or(false)
+            };
+            let (summary, added) = kept.at(holds, &heard, now);
             // A Yard Log that could not be read has no key: its tree and branch stand for it.
             let key = summary["key"].as_str().map_or_else(
                 || format!("{}\n{branch}", place.tree.display()),
@@ -174,7 +229,10 @@ fn gather(home: &Home, port: u16, entries: &Entries) -> Result<Gathered, Failure
             );
             seen.insert((place.tree.clone(), branch));
             waits.extend(added);
-            if inherited {
+            if summary.get("assembly").is_some() {
+                // An Assembly is listed with its tree, whichever branch the tree is on.
+                assemblies.push(summary);
+            } else if inherited {
                 let mut entry = summary;
                 entry["tree"] = json!(place.tree.display().to_string());
                 let main = is_main(&place);
@@ -184,10 +242,15 @@ fn gather(home: &Home, port: u16, entries: &Entries) -> Result<Gathered, Failure
                 logs.push(summary);
             }
         }
+        assemblies.sort_by_cached_key(|entry| {
+            let started = entry["assembly"]["startedAt"].as_str().unwrap_or_default();
+            std::cmp::Reverse((started.to_owned(), entry["key"].to_string()))
+        });
         held.trees.push(json!({
             "tree": place.tree.display().to_string(),
             "main": is_main(&place),
             "branch": place.branch,
+            "assemblies": assemblies,
             "logs": logs,
         }));
     }
@@ -252,33 +315,31 @@ pub fn inherited(
 /// What the page lists of `branch`'s Yard Log in the tree: its title, its revision, whether it
 /// is closed, inherited or of a newer format, and how many of its blocks wait on the person;
 /// and the open submissions of a current branch's Yard Log.
-fn summary(
-    place: &Place,
-    branch: &str,
-    inherited: bool,
-    port: u16,
-    repository: &str,
-) -> (Value, Vec<Value>) {
-    let mut waits = Vec::new();
-    let fields = fields(place, branch, inherited, port, repository, &mut waits);
-    (fields, waits)
-}
-
-/// The fields of `summary`'s entry, its open submissions added to `waits`.
-fn fields(
-    place: &Place,
-    branch: &str,
-    inherited: bool,
-    port: u16,
-    repository: &str,
-    waits: &mut Vec<Value>,
-) -> Value {
-    let mut fields = json!({
+fn summary(place: &Place, branch: &str, inherited: bool, port: u16, repository: &str) -> Summary {
+    let fields = json!({
         "branch": branch,
         "inherited": inherited,
         "url": page::url(port, &place.tree, branch),
         "waiting": 0,
     });
+    let mut summary = Summary {
+        fields,
+        ..Summary::default()
+    };
+    read(&mut summary, place, branch, inherited, port, repository);
+    summary
+}
+
+/// Reads into `summary` what `branch`'s Yard Log in the tree gives.
+fn read(
+    summary: &mut Summary,
+    place: &Place,
+    branch: &str,
+    inherited: bool,
+    port: u16,
+    repository: &str,
+) {
+    let fields = &mut summary.fields;
     // Only the root is read of Yard Log that cannot wait on the person: inherited or closed.
     let read = store_of(place, branch).and_then(|store| Ok((store.read_root()?, store)));
     let (root, store) = match read {
@@ -286,12 +347,12 @@ fn fields(
         Ok((Some(Err(format)), _)) => {
             fields["format"] = json!(format.to_string());
             fields["newer"] = json!(true);
-            return fields;
+            return;
         }
-        Ok((None, _)) => return fields,
+        Ok((None, _)) => return,
         Err(failure) => {
             fields["error"] = failure_value(failure);
-            return fields;
+            return;
         }
     };
     fields["key"] = json!(root.key.to_string());
@@ -303,23 +364,44 @@ fn fields(
     if let Some(closed) = &root.closed {
         fields["closedAt"] = json!(closed.at.to_string());
     }
-    if inherited || root.closed.is_some() {
-        return fields;
+    summary.writers = Some(Writers::of(&root));
+    let assembly = root.assembly.is_some();
+    if !assembly && (inherited || root.closed.is_some()) {
+        return;
     }
     let log = match store.read() {
         Ok(Held::Log(log)) => log,
-        Ok(_) => return fields,
+        Ok(_) => return,
         Err(error) => {
             fields["error"] = failure_value(error.into());
-            return fields;
+            return;
         }
     };
+    // A labels file that does not read gives no label, as before a publish wrote one.
+    let label = store.labels().ok().flatten().map(|labels| labels.label);
+    let entry = |on_base| {
+        let mut entry = assembly_entry(&log, on_base)?;
+        if let Some(label) = &label {
+            entry["label"] = json!(label.to_string());
+        }
+        Some(entry)
+    };
+    if let Some(entry) = entry(false) {
+        fields["assembly"] = entry;
+    }
+    if root.closed.is_none() {
+        summary.shipped = entry(true).map(|entry| (root.base.clone(), entry));
+    }
+    if inherited || root.closed.is_some() {
+        return;
+    }
     let mut count = 0;
     for (submission, blocks) in open(&log) {
         count += blocks.len();
         let asked: Vec<Value> = blocks.iter().map(|block| asking(block)).collect();
         let ids: Vec<&str> = blocks.iter().map(|block| block.id.as_str()).collect();
-        waits.push(json!({
+        let sender = query::sender(submission);
+        let mut wait = json!({
             "asked": asked,
             "repository": repository,
             "tree": place.tree.display().to_string(),
@@ -329,12 +411,44 @@ fn fields(
             "submission": submission.key.to_string(),
             "sent": act(query::sending(submission)),
             "sentReached": crate::yard::page::render_log::sent_reached(submission),
-            "agent": actor(query::sender(submission)),
+            "agent": actor(sender),
             "blocks": ids,
-        }));
+        });
+        let launch = sender.agent().and_then(|agent| log.lineage.delegate(agent));
+        if let Some(delegate) = launch {
+            wait["delegate"] = delegate.json();
+        }
+        summary.waits.push(wait);
     }
     fields["waiting"] = json!(count);
-    fields
+}
+
+/// What the list says of the Assembly whose Yard Log is `log`: its name, the short form of its
+/// key, when it started, and where it stands, with what paused it while it is paused. `on_base`
+/// says whether its base branch holds its Yard Log.
+fn assembly_entry(log: &YardLog, on_base: bool) -> Option<Value> {
+    let standing = standing(log, on_base)?;
+    let assembly = standing.assembly;
+    let started = assembly
+        .cycles
+        .first()
+        .map_or(&log.root.opened, |cycle| &cycle.act);
+    let mut entry = json!({
+        "short": log.root.key.short(),
+        "name": assembly.name,
+        "state": standing.state.as_str(),
+        "waiting": standing.waiting,
+        "startedAt": started.at.to_string(),
+    });
+    if let Some((_, station)) = standing.station.and_then(|id| assembly.line.station(id)) {
+        entry["station"] = json!(station.id.as_str());
+        entry["stationTitle"] = json!(titles::of_station(station));
+    }
+    if let Some(pause) = assembly.open_pause() {
+        entry["pausedBy"] = json!(pause.cause.as_str());
+        entry["since"] = json!(pause.since.unwrap_or(pause.deed.act.at).to_string());
+    }
+    Some(entry)
 }
 
 /// What `block` asks the person: its id, its kind, and its question's prompt or its approval's

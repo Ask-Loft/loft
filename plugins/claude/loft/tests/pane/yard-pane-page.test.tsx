@@ -152,6 +152,21 @@ test('each active task of the stage in hand shows with its title, a fix marked F
   }
 })
 
+test('an active review of the stage in hand shows marked Review, in the color of muted text', async ($, on) => {
+  const w = world(on)
+  w.state.read = readDoc({
+    stages: [staged('build', 'active', block('read', 'task', { title: 'Read the change', state: 'active', type: 'review' }))],
+  })
+  await openPane($)
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount(paneMount(surface))
+    expect((await ui.find({ key: 'task-k-read' }))?.text).toMatch(/Read the change.*Review/)
+    expect(colorIn(await ui.find({ key: 'review-k-read' }))).toBe(PALETTE.muted)
+    expect(await ui.find({ key: 'fix-k-read' })).toBeUndefined()
+    await ui.unmount()
+  }
+})
+
 test('where no stage is active, the pane says so', async ($, on) => {
   const w = world(on)
   w.state.read = readDoc({ stages: [staged('shape', 'done'), staged('review', 'planned')] })
@@ -235,6 +250,49 @@ test('an approval shows its title and its Markdown, with Approve and Reject', as
     expect(await ui.find({ type: 'Markdown', text: 'All of it.' })).toBeDefined()
     expect((await ui.find({ key: 'approve-k-go' }))?.props.label).toBe('Approve')
     expect((await ui.find({ key: 'reject-k-go' }))?.props.label).toBe('Reject')
+    await ui.unmount()
+  }
+})
+
+const INTENT = {
+  title: 'A shelf',
+  markdown: 'Books fall.',
+  gate: 'intent-agreed',
+  aims: [{ number: 1, aim: 'A shelf\nholds them.', because: 'They get wet.' }],
+  keeps: [{ number: 2, what: 'The floor.' }],
+  leavesOut: [{ what: 'A lamp.', because: 'It is light.' }],
+}
+
+test('an intent shows after its Markdown its points by their numbers, each aim with its reason, and what it leaves out', async ($, on) => {
+  const w = world(on)
+  w.state.read = readDoc({
+    stages: [staged('order', 'active', block('intent', 'approval', INTENT))],
+    submissions: [{ agent: OWNER, open: [{ key: 's-1', state: 'open', blocks: ['k-intent'] }] }],
+  })
+  await openPane($)
+  const points = '**What it takes**\n\n1. A shelf holds them.\n\n   They get wet.\n\n**What stays**\n\n2. The floor.\n\n**Left out**\n\n- A lamp.\n\n  It is light.'
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount(paneMount(surface))
+    expect(await ui.find({ type: 'Markdown', text: 'Books fall.' })).toBeDefined()
+    expect(await ui.find({ type: 'Markdown', text: points })).toBeDefined()
+    await ui.unmount()
+  }
+})
+
+test('the approval of a spec diff shows each point of the intent with the names of the nodes that meet it', async ($, on) => {
+  const w = world(on)
+  const answer = { title: 'The shelf', gate: 'spec-approved', answers: [{ to: 1, metBy: ['n-1', 'n-2'] }, { to: 2, metBy: [], because: 'Nothing states it.' }], open: [{ what: 'The paint.', because: 'Later.' }] }
+  const agreed = { ...block('intent', 'approval', INTENT), outcome: { verdict: 'approved' } }
+  w.state.read = readDoc({
+    yardLog: { key: 'yard-log-1', title: 'feat/shelf', assembly: { nodes: [{ key: 'n-1', name: 'It `holds` them.' }] } },
+    stages: [staged('order', 'done', agreed), staged('specify', 'active', block('spec', 'approval', answer))],
+    submissions: [{ agent: OWNER, open: [{ key: 's-1', state: 'open', blocks: ['k-spec'] }] }],
+  })
+  await openPane($)
+  const points = '**The intent, answered**\n\n1. A shelf holds them.\n   - It `holds` them.\n   - `n-2`\n2. The floor.\n\n   Nothing states it.\n\n**Left open**\n\n- The paint.\n\n  Later.'
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount(paneMount(surface))
+    expect(await ui.find({ type: 'Markdown', text: points })).toBeDefined()
     await ui.unmount()
   }
 })

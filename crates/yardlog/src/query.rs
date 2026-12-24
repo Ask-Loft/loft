@@ -6,7 +6,7 @@
 use crate::actor::act::{Act, Actor, Agent, Time};
 use crate::actor::lineage::Lineage;
 use crate::log::{Block, Happened, Response, Submission, YardLog, order};
-use crate::record::body::{Body, Status, TaskState, View};
+use crate::record::body::{Body, Recorded, Status, TaskState, View};
 use crate::record::keys::{BlockKey, Key, SubmissionKey};
 
 /// When a stage or task was listed, and its work started and ended.
@@ -113,6 +113,21 @@ pub fn counted<'b>(log: &YardLog, block: &'b Block) -> Option<&'b Response> {
         .find(|response| reset.is_none_or(|at| order(&response.act, response.key.key()) > at))
 }
 
+/// The `spec-change` view an approval follows: the `loft` block of that view placed last before
+/// the block `approval` in its stage, with where and when it was recorded.
+#[must_use]
+pub fn spec_view(log: &YardLog, approval: BlockKey) -> Option<(&Block, &Recorded)> {
+    let (file, _) = log.block(approval)?;
+    let place = file.blocks.iter().position(|block| block.key == approval)?;
+    file.blocks[..place]
+        .iter()
+        .rev()
+        .find_map(|block| match &block.current().body {
+            Body::Loft(loft) if loft.view == View::SpecChange => Some((block, &loft.recorded)),
+            _ => None,
+        })
+}
+
 /// The send of the latest submission that holds `block`.
 fn sent_at(log: &YardLog, block: &Block) -> Option<(Time, Key)> {
     log.root
@@ -173,9 +188,12 @@ fn completed(log: &YardLog, submission: &Submission) -> Option<Time> {
 /// The stages `active` for `agent`: those it, or a session of its chain, made `active` last,
 /// whatever type it names.
 pub fn active_stages_of<'a>(log: &'a YardLog, agent: &'a Agent) -> impl Iterator<Item = &'a Block> {
-    log.stages.iter().map(|file| &file.stage).filter(|stage| {
-        is_active(stage) && owner(stage).is_some_and(|owner| log.lineage.same(owner, agent))
-    })
+    log.stages
+        .iter()
+        .map(|file| &file.stage)
+        .filter(move |stage| {
+            is_active(stage) && owner(stage).is_some_and(|owner| log.lineage.same(owner, agent))
+        })
 }
 
 /// The open submission that holds the block `key`, where one does.
@@ -195,6 +213,29 @@ pub fn open_submissions(log: &YardLog) -> Vec<SubmissionKey> {
         .filter(|s| state_of(log, s) == State::Open)
         .map(|s| s.key)
         .collect()
+}
+
+/// The blocks that wait on the person: those of the open submissions that the person has not
+/// answered or decided, in the order they were sent.
+#[must_use]
+pub fn waiting(log: &YardLog) -> Vec<&Block> {
+    (open_submissions(log).into_iter())
+        .filter_map(|key| log.submission(key))
+        .flat_map(|submission| submission.blocks.iter().copied())
+        .filter_map(|key| log.block(key).map(|(_, block)| block))
+        .filter(|block| counted(log, block).is_none())
+        .collect()
+}
+
+/// The ids of the blocks that wait on the person, as a refusal names them, where any wait.
+#[must_use]
+pub fn waiting_ids(log: &YardLog) -> Option<String> {
+    let blocks = waiting(log);
+    (!blocks.is_empty()).then(|| {
+        (blocks.iter().map(|block| format!("`{}`", block.id)))
+            .collect::<Vec<_>>()
+            .join(", ")
+    })
 }
 
 /// The publish recorded after the close, where one is: a `loft` block of the `publish` view
@@ -220,6 +261,9 @@ pub struct Execution {
     pub started: Time,
     pub ended: Option<Time>,
     pub assignee: Option<Agent>,
+    /// The agent that worked in it: the assignee, or where there is none, the one that made the
+    /// task active.
+    pub by: Option<Agent>,
 }
 
 /// Derives execution attempts without changing or duplicating the task's history.
@@ -233,7 +277,7 @@ pub fn executions(block: &Block) -> Vec<Execution> {
         let active = spans.last().filter(|span| span.ended.is_none());
         let unchanged = active.is_some_and(|span| {
             task.state == TaskState::Active
-                && Lineage::default().same_or_none(span.assignee.as_ref(), task.assignee.as_ref())
+                && Lineage::default().same(span.assignee.as_ref(), task.assignee.as_ref())
         });
         if unchanged {
             continue;
@@ -242,14 +286,24 @@ pub fn executions(block: &Block) -> Vec<Execution> {
             span.ended = Some(version.act.at);
         }
         if task.state == TaskState::Active {
+            let worker = task.assignee.as_ref().or_else(|| version.act.actor.agent());
             spans.push(Execution {
                 started: version.act.at,
                 ended: None,
                 assignee: task.assignee.clone(),
+                by: worker.cloned(),
             });
         }
     }
     spans
+}
+
+/// The agent that works `block`, where it is an active task: its assignee, or where it has none,
+/// the one that made it active, whichever agent wrote it since.
+#[must_use]
+pub fn worker(block: &Block) -> Option<Agent> {
+    let last = executions(block).pop()?;
+    last.by.filter(|_| last.ended.is_none())
 }
 
 /// A submission's state.

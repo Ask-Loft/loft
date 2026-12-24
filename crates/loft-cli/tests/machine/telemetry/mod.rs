@@ -6,6 +6,7 @@ mod event;
 mod failures;
 mod notice;
 mod order;
+mod repeats;
 mod sends;
 mod switches;
 mod tokens;

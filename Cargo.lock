@@ -378,6 +378,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "fallible-iterator"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2acce4a10f12dc2fb14a218589d4f1f62ef011b2d0cc4b3cb1bba8e94da14649"
+
+[[package]]
+name = "fallible-streaming-iterator"
+version = "0.1.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7360491ce676a36bf9bb3c56c1aa791658183a54d2744120f27285738d90465a"
+
+[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -588,6 +600,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ce5d3ddc6d3fa000eb1536d85e147bfe31aacaba692ed6a876f95cb7c855be78"
 
 [[package]]
+name = "libmimalloc-sys"
+version = "0.1.49"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6a45a52f43e1c16f667ccfe4dd8c85b7f7c204fd5e3bf46c5b0db9a5c3c0b8e9"
+dependencies = [
+ "cc",
+]
+
+[[package]]
+name = "libsqlite3-sys"
+version = "0.39.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "14a5f01b87b92705d07b433c06f96cbc764637d81a0bffb5734ce17cf0f9a2b3"
+dependencies = [
+ "cc",
+ "pkg-config",
+ "vcpkg",
+]
+
+[[package]]
 name = "linux-raw-sys"
 version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -595,7 +627,7 @@ checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 
 [[package]]
 name = "loft-cli"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.3"
 dependencies = [
  "clap",
  "comrak",
@@ -603,16 +635,21 @@ dependencies = [
  "getrandom 0.4.3",
  "hmac",
  "httparse",
+ "libmimalloc-sys",
  "loft-ports",
  "loftspec",
  "loftspec-store",
+ "mimalloc",
  "plant-fixture-cache",
+ "rusqlite",
+ "rustix",
  "serde",
  "serde_json",
  "sha2",
  "socket2",
  "software-plant",
  "tar",
+ "toml_edit",
  "tree-sitter",
  "tree-sitter-go",
  "tree-sitter-java",
@@ -623,13 +660,14 @@ dependencies = [
  "tungstenite",
  "ureq",
  "uuid",
+ "winsafe",
  "yardlog",
  "yardlog-store",
 ]
 
 [[package]]
 name = "loft-common"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.3"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
@@ -638,7 +676,7 @@ dependencies = [
 
 [[package]]
 name = "loft-ports"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.3"
 dependencies = [
  "serde",
  "serde_json",
@@ -648,7 +686,7 @@ dependencies = [
 
 [[package]]
 name = "loftspec"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.3"
 dependencies = [
  "loft-common",
  "proptest",
@@ -666,7 +704,7 @@ dependencies = [
 
 [[package]]
 name = "loftspec-store"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.3"
 dependencies = [
  "loft-ports",
  "loftspec",
@@ -695,6 +733,15 @@ checksum = "f48c6352cc1185740af256ccc396af598d2366bfd90a34f5afe48744bf06a5b5"
 dependencies = [
  "fearless_simd",
  "fearless_simd_macros",
+]
+
+[[package]]
+name = "mimalloc"
+version = "0.1.52"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2d4139bb28d14ad1facf21d5eb8825051b326e172d216b39f6d31df53cc97862"
+dependencies = [
+ "libmimalloc-sys",
 ]
 
 [[package]]
@@ -780,8 +827,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
 
 [[package]]
+name = "pkg-config"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
+
+[[package]]
 name = "plant-branch-rules"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.3"
 dependencies = [
  "clap",
  "loft-ports",
@@ -790,11 +843,11 @@ dependencies = [
 
 [[package]]
 name = "plant-fixture-cache"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.3"
 
 [[package]]
 name = "plant-quality-gate"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.3"
 dependencies = [
  "clap",
  "loft-ports",
@@ -804,11 +857,12 @@ dependencies = [
 
 [[package]]
 name = "plant-unused-exports"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.3"
 dependencies = [
  "proc-macro2",
  "protobuf",
  "scip",
+ "software-plant",
  "syn 2.0.119",
 ]
 
@@ -969,6 +1023,19 @@ dependencies = [
  "libc",
  "untrusted",
  "windows-sys 0.52.0",
+]
+
+[[package]]
+name = "rusqlite"
+version = "0.41.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "da9bba6f3506135e120a6586df05be18b48d18896600646a4bec8f993d91a594"
+dependencies = [
+ "bitflags",
+ "fallible-iterator",
+ "fallible-streaming-iterator",
+ "libsqlite3-sys",
+ "smallvec",
 ]
 
 [[package]]
@@ -1188,7 +1255,7 @@ dependencies = [
 
 [[package]]
 name = "software-plant"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.3"
 dependencies = [
  "loftspec",
  "plant-fixture-cache",
@@ -1542,6 +1609,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "vcpkg"
+version = "0.2.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
+
+[[package]]
 name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1714,8 +1787,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "winsafe"
+version = "0.0.29"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9ef0ffc427f045c0cc9ebffd6f4f91153dcd2a1547b5c3c29ee3f541e16e95c6"
+
+[[package]]
 name = "yardlog"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.3"
 dependencies = [
  "loft-common",
  "pulldown-cmark",
@@ -1725,7 +1804,7 @@ dependencies = [
 
 [[package]]
 name = "yardlog-store"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.3"
 dependencies = [
  "loft-ports",
  "serde_json",

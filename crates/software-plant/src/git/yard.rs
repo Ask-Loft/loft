@@ -1,7 +1,8 @@
 //! The calls with which Yard Client finds Yard Log of a worktree, as the git simulator scripts
 //! them: the top of the worktree, the repository's common directory, whether git ignores a
-//! path, a name of git's configuration, whether a revision holds a path, a branch's reflog and
-//! whether a branch is local.
+//! path, a name of git's configuration, whether a revision holds a path, a branch's reflog,
+//! whether a branch is local and the branch it tracks, and the commits of the branch checked out
+//! that added a path.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -32,6 +33,10 @@ pub enum YardCall {
     Reflog,
     /// `git show-ref --verify -q refs/heads/<branch>`
     ShowRef,
+    /// `git for-each-ref --format=%(upstream:short) refs/heads/<branch>`
+    Upstream,
+    /// `git log --first-parent --diff-filter=A --format=%ct -- <path>`
+    Added,
 }
 
 /// What a repository holds for Yard Client's calls.
@@ -53,6 +58,13 @@ pub struct Yard {
     /// The local branches beside the one checked out.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub branches: Vec<String>,
+    /// The upstream of each local branch that tracks one, short as git names it, by the branch.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub upstreams: BTreeMap<String, String>,
+    /// The time in seconds of each commit of the checked-out branch's first-parent chain that
+    /// added a path, newest first, by the path.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub added: BTreeMap<String, Vec<u64>>,
 }
 
 impl Yard {
@@ -90,11 +102,29 @@ impl GitScenario {
         self
     }
 
-    /// The same repository, holding the local branch `branch` beside the one checked out.
+    /// The same repository, holding the local branch `branch` beside the one checked out, where
+    /// it is neither that one nor held already.
     #[must_use]
     pub fn with_branch(mut self, branch: &str) -> Self {
-        self.repository_mut().yard.branches.push(branch.to_owned());
+        let repository = self.repository_mut();
+        if !held(repository, branch) {
+            repository.yard.branches.push(branch.to_owned());
+        }
         self
+    }
+
+    /// The same repository, in which the local branch `branch` tracks `upstream`, named short as
+    /// git names it, such as `origin/develop` for a remote's branch or `main` for a local one.
+    /// A `branch` other than the one checked out is held beside it.
+    #[must_use]
+    pub fn tracking(self, branch: &str, upstream: &str) -> Self {
+        let mut tracked = self.with_branch(branch);
+        tracked
+            .repository_mut()
+            .yard
+            .upstreams
+            .insert(branch.to_owned(), upstream.to_owned());
+        tracked
     }
 
     /// The same repository, whose checked-out branch was created from `from` with
@@ -105,6 +135,18 @@ impl GitScenario {
         let subject = format!("branch: Created from {from}");
         self.with_branch(from)
             .with_reflog(&branch, &[subject.as_str()])
+    }
+
+    /// The same repository, in which the commits of the checked-out branch's first-parent chain
+    /// that added `path` were made at `at` seconds, newest first, as a merge adds what its first
+    /// parent lacked. A log of the path asks for a commit checked out, as `committed` scripts it.
+    #[must_use]
+    pub fn adding(mut self, path: &str, at: &[u64]) -> Self {
+        self.repository_mut()
+            .yard
+            .added
+            .insert(path.to_owned(), at.to_vec());
+        self
     }
 
     /// The same repository, in which `revision` holds `path` as the object `object`.
@@ -140,6 +182,17 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(YardCall, Vec<&'a str>)> {
             Some((YardCall::Reflog, vec![*reference]))
         }
         ["show-ref", "--verify", "-q", reference] => Some((YardCall::ShowRef, vec![*reference])),
+        ["for-each-ref", "--format=%(upstream:short)", reference] => {
+            Some((YardCall::Upstream, vec![*reference]))
+        }
+        [
+            "log",
+            "--first-parent",
+            "--diff-filter=A",
+            "--format=%ct",
+            "--",
+            path,
+        ] => Some((YardCall::Added, vec![*path])),
         _ => None,
     }
 }
@@ -222,19 +275,51 @@ pub(super) fn answer(
         },
         YardCall::Reflog => reflog(repository, operands[0]),
         YardCall::ShowRef => {
-            let local = operands[0]
-                .strip_prefix("refs/heads/")
-                .is_some_and(|branch| {
-                    repository.branch.as_deref() == Some(branch)
-                        || repository.yard.branches.iter().any(|each| each == branch)
-                });
-            if local {
+            if local(repository, operands[0]).is_some() {
                 Reply::ok("")
             } else {
                 Reply::fail(1, "")
             }
         }
+        YardCall::Upstream => match local(repository, operands[0]) {
+            Some(branch) => {
+                let upstream = repository.yard.upstreams.get(branch);
+                Reply::ok(format!("{}\n", upstream.map_or("", String::as_str)))
+            }
+            None => Reply::ok(""),
+        },
+        YardCall::Added => added(repository, operands[0]),
     }
+}
+
+/// The local branch `refs/heads/<branch>` names: the one checked out or one the scenario holds
+/// beside it.
+fn local<'a>(repository: &Repository, reference: &'a str) -> Option<&'a str> {
+    reference
+        .strip_prefix("refs/heads/")
+        .filter(|branch| held(repository, branch))
+}
+
+/// Whether `branch` is a local branch of the repository: the one checked out or one the scenario
+/// holds beside it.
+fn held(repository: &Repository, branch: &str) -> bool {
+    repository.branch.as_deref() == Some(branch)
+        || repository.yard.branches.iter().any(|each| each == branch)
+}
+
+/// What `log --first-parent --diff-filter=A --format=%ct -- <path>` prints: the time of each
+/// commit that added the path, newest first, each on a line; or git's error on a branch with no
+/// commit yet.
+fn added(repository: &Repository, path: &str) -> Reply {
+    if repository.head.commit.is_none() {
+        let branch = repository.branch.as_deref().unwrap_or_default();
+        return Reply::fail(
+            128,
+            format!("fatal: your current branch '{branch}' does not have any commits yet\n"),
+        );
+    }
+    let times = repository.yard.added.get(path).into_iter().flatten();
+    Reply::ok(times.map(|at| at.to_string() + "\n").collect::<String>())
 }
 
 /// What `config --type=bool --get <name>` prints of `value`: `true` for `true`, `yes`, `on` in

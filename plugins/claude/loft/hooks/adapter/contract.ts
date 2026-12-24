@@ -1,7 +1,8 @@
 // The Claude adapter's normalized identity and coverage. Protocol one receives its original
 // arguments and events; protocol two also receives this explicit report of native integration;
 // protocol three also hears that the adapter classifies what each tool call consults; protocol
-// four's `loft yard serve` takes `--listen` and `--join`.
+// four's `loft yard serve` takes `--listen` and `--join`; protocol five's page server runs on its
+// own; protocol six's `loft yard assembly start` starts an Assembly.
 
 export const HOST = 'claude-code'
 
@@ -10,6 +11,17 @@ export const CONSULTS = 3
 
 /** The yard protocol from which `loft yard serve` takes `--listen` and `--join`, which an earlier one refuses. */
 export const LISTENS = 4
+/** The first protocol with an independent server and verified adapter posts. */
+export const INDEPENDENT = 5
+/**
+ * The version of the Claude observation format the mod writes, which `loft yard protocol` names as
+ * `claudeObservations` where `loft yard claude hook --observations` translates it: from then on the
+ * mod sends what it observes, and `loft` makes Yard's events of it.
+ */
+export const OBSERVATIONS = 1
+
+/** The yard protocol from which `loft yard assembly start` starts an Assembly, which an earlier `loft` does not have. */
+export const ASSEMBLES = 6
 
 export function descriptor(version: string, protocol: number) {
   return {

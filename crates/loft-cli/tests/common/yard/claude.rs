@@ -1,12 +1,38 @@
 //! Driving the Claude Code hook in a test: its input, its run and what it answers, the guards it
 //! applies, and the events it records.
 
+#[cfg(unix)]
+use std::fs;
+#[cfg(unix)]
+use std::path::Path;
+
 use serde_json::{Value, json};
 
 use crate::common::served::Served;
+#[cfg(unix)]
+use crate::common::snapshot::copy_tree;
 use crate::common::stderr;
-use crate::common::yard::events::log;
+#[cfg(unix)]
+use crate::common::workspace;
+use crate::common::yard::events::{breaches, log};
 use crate::common::yard::{BRANCH, Yard, document};
+
+/// Gives `home` the Claude Code plugin, installed and turned on as Claude Code keeps it.
+#[cfg(unix)]
+pub fn claude_plugin(home: &Path) {
+    let claude = home.join(".claude/plugins/cache/ask-loft/loft/1");
+    copy_tree(&workspace().join("plugins/claude/loft"), &claude);
+    let installed = json!({"version": 2, "plugins": {"loft@ask-loft": [
+        {"scope": "user", "installPath": claude, "version": "1"}
+    ]}});
+    let enabled = json!({"enabledPlugins": {"loft@ask-loft": true}});
+    for (file, text) in [
+        ("plugins/installed_plugins.json", installed),
+        ("settings.json", enabled),
+    ] {
+        fs::write(home.join(".claude").join(file), text.to_string()).unwrap();
+    }
+}
 
 /// A hook object of Claude Code's for `event`, in the scratch tree, for `session`.
 pub fn input(yard: &Yard, event: &str, session: &str) -> Value {
@@ -65,16 +91,7 @@ pub fn denied(document: &Value) -> Option<&str> {
 
 /// The `guard` events of session `s1`'s event log: each one's rule and response.
 pub fn guards(yard: &Yard) -> Vec<(String, String)> {
-    log(yard, "s1")
-        .iter()
-        .filter(|event| event["kind"] == "guard")
-        .map(|event| {
-            (
-                event["rule"].as_str().unwrap().to_owned(),
-                event["response"].as_str().unwrap().to_owned(),
-            )
-        })
-        .collect()
+    breaches(&log(yard, "s1"))
 }
 
 /// Sends approval `id` in stage `stage`, which the person approves.

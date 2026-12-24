@@ -1,8 +1,8 @@
-//! Yard: its commands, the agents that write it, its format, the Claude Code and Codex
-//! adapters, the page server and its views.
+//! Yard: its commands, the agents that write it, its format, the Claude Code, Codex,
+//! Grok Build and GitHub Copilot adapters, the page server and its views.
 
 mod agents;
-mod base;
+mod assembly;
 mod claude;
 mod codex;
 mod commands;
@@ -10,7 +10,8 @@ mod commands;
 mod dogfood;
 mod event_ids;
 mod format;
-mod home;
+mod github_copilot;
+mod grok_build;
 mod outside_runs;
 mod page;
 mod serve;

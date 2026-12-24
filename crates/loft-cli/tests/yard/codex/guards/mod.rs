@@ -8,10 +8,11 @@ mod spec_state;
 use serde_json::{Value, json};
 
 use crate::common::served::Served;
+use crate::common::stderr;
 use crate::common::yard::Yard;
 use crate::common::yard::claude::{PRODUCT, denied, served};
 use crate::common::yard::events::{dir, post};
-use crate::yard::codex::{event, hook, state};
+use crate::yard::codex::{event, hook, read_marked, state};
 
 /// The patch under `spec/`, call `c0`, that moves the Codex session's main agent to `spec`.
 pub(crate) fn spec_patch(yard: &Yard) -> Value {
@@ -223,4 +224,133 @@ fn at_warn_a_codex_turn_in_spec_ends_with_the_host_s_message_and_the_next_prompt
     );
     let again = hook(&yard, &event(&yard, "UserPromptSubmit"));
     assert!(!context(&again).contains("turn-end-in-spec"), "{again}");
+}
+
+#[test]
+fn a_blocked_stop_keeps_counting_requests_until_the_actual_end() {
+    let (mut yard, served) = served();
+    in_spec(&mut yard, &served);
+    hook(&yard, &event(&yard, "UserPromptSubmit"));
+    let mut input = event(&yard, "PostModelRequest");
+    input["status"] = json!("completed");
+    input["request_id"] = json!("first");
+    input["token_usage"] = json!({"input_tokens":10,"cached_input_tokens":1,"output_tokens":2});
+    hook(&yard, &input);
+    let stop = event(&yard, "Stop");
+    assert_eq!(hook(&yard, &stop)["hookOutput"]["decision"], "block");
+    assert!(
+        !state(&yard)["events"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e["kind"] == "turn.end")
+    );
+    hook(&yard, &input);
+    assert_eq!(
+        state(&yard)["events"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|e| e.get("tokens").is_some())
+            .count(),
+        1
+    );
+    input["request_id"] = json!("second");
+    hook(&yard, &input);
+    assert_eq!(hook(&yard, &stop)["hookOutput"], json!({}));
+    input["request_id"] = json!("late");
+    hook(&yard, &input);
+    let events = state(&yard)["events"].clone();
+    assert_eq!(
+        events
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|e| e.get("tokens").is_some())
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn a_blocked_stop_preserves_observed_plan_mode_transitions() {
+    let (mut yard, served) = served();
+    in_spec(&mut yard, &served);
+    hook(&yard, &event(&yard, "UserPromptSubmit"));
+    let mut stop = event(&yard, "Stop");
+    stop["permission_mode"] = json!("plan");
+    assert_eq!(hook(&yard, &stop)["hookOutput"]["decision"], "block");
+    hook(&yard, &event(&yard, "Stop"));
+    let events = state(&yard)["events"].clone();
+    let plans: Vec<_> = events
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|e| e["kind"].as_str())
+        .filter(|k| k.starts_with("plan."))
+        .collect();
+    assert_eq!(plans, ["plan.start", "plan.end"]);
+}
+
+/// The answer to `input` as Codex reads it, with no format asked for.
+fn native(yard: &Yard, input: &Value) -> Value {
+    let path = yard.scratch.home().join("native-hook.json");
+    std::fs::write(&path, input.to_string()).unwrap();
+    let output = yard.scratch.loft_with(
+        &["yard", "codex", "hook", "--input", path.to_str().unwrap()],
+        Some(&yard.git),
+        &yard.clock,
+    );
+    assert!(output.status.success(), "{}", stderr(&output));
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+#[test]
+fn each_native_codex_answer_is_the_json_result_s_hook_output_unchanged() {
+    let both = ["spec/products/reading-list/product.yaml", "src/lib.rs"];
+    let expected = |level: &str| match level {
+        "enforce" => ["/hookSpecificOutput/permissionDecisionReason", "/reason"],
+        _ => ["/hookSpecificOutput/additionalContext", "/systemMessage"],
+    };
+    for level in ["enforce", "warn"] {
+        // The same hooks meet a session of their own in each form, in the same tree.
+        let (mut yard, _served) = served();
+        yard.git = yard
+            .git
+            .clone()
+            .with("M ", PRODUCT)
+            .with_config("loft.guards", level);
+        // A session that read nothing is briefed from the latest read of any, the same for both.
+        read_marked(&yard);
+        let hooks = [
+            event(&yard, "SessionStart"),
+            event(&yard, "UserPromptSubmit"),
+            patching(&yard, &both),
+            patching(&yard, &both[..1]),
+            event(&yard, "Stop"),
+            event(&yard, "PostCompact"),
+        ];
+        let answers = |session: &str, answer: fn(&Yard, &Value) -> Value| {
+            hooks.clone().map(|mut input| {
+                input["session_id"] = json!(session);
+                let answer = answer(&yard, &input).to_string();
+                answer.replace(session, "SESSION")
+            })
+        };
+        let plain = answers("plain", native);
+        let wrapped = answers("wrapped", |yard, input| {
+            hook(yard, input)["hookOutput"].take()
+        });
+        assert_eq!(plain, wrapped);
+        let [tool, stop] = expected(level);
+        for (answer, words) in [(&plain[2], tool), (&plain[4], stop)] {
+            let answer: Value = serde_json::from_str(answer).unwrap();
+            let said = answer.pointer(words).and_then(Value::as_str);
+            assert!(
+                said.is_some_and(|said| said.contains("Loft guard")),
+                "{answer}"
+            );
+        }
+        assert_eq!(plain[5], "{}");
+    }
 }

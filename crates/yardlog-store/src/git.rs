@@ -1,13 +1,17 @@
 //! What Yard Client asks of git, through `loft-ports`' runner: where the worktree's top is, which
 //! branch it is on, where git keeps its own files for it and for the repository, whether it
-//! ignores `.yard/`, who the person is, whether its configuration sets a name to true, such as
-//! the `loft.yard` that turns Yard Client on, whether a revision holds a path, and which local branch
-//! a branch was cut from. Nothing else in this crate runs git.
+//! ignores `.yard/`, who the person is, what its configuration gives a name and whether it sets
+//! one to true, such as the `loft.yard` that turns Yard Client on, whether a revision holds a
+//! path, which local branch a branch was cut from, which branch it tracks, whether its
+//! configuration names a remote, the commit checked out, the commits made since another, and when
+//! a path first reached the branch. Nothing else in this crate runs git.
 
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Output};
 
 use loft_ports::git::{Git, first_line, if_found, outside_a_repository, succeeded, yes_or_no};
+use yardlog::Time;
+use yardlog::record::assembly::Commit;
 
 use crate::YardStoreError;
 
@@ -40,6 +44,20 @@ pub const VERIFY: [&str; 3] = ["rev-parse", "-q", "--verify"];
 pub const REFLOG: [&str; 3] = ["reflog", "show", "--format=%gs"];
 /// Whether a full reference name exists, completed by it; exit 1 when it does not.
 pub const SHOW_REF: [&str; 3] = ["show-ref", "--verify", "-q"];
+/// The upstream of each local branch the reference completing it matches, short, one per line:
+/// an empty line for a branch that tracks none, and nothing where no branch matches.
+pub const UPSTREAM: [&str; 2] = ["for-each-ref", "--format=%(upstream:short)"];
+/// The commit checked out; exit 1, with no message, before the first commit.
+pub const HEAD_COMMIT: [&str; 4] = ["rev-parse", "-q", "--verify", "HEAD"];
+pub use crate::commits::COMMITS;
+/// The committer time, in seconds, of each commit of the checked-out branch's first-parent chain
+/// that added a path, newest first, completed by `--` and the path; a merge counts as adding what
+/// its first parent lacked. Exit 128 before the first commit.
+pub const ADDED: [&str; 4] = ["log", "--first-parent", "--diff-filter=A", "--format=%ct"];
+/// The start of git's messages for a range whose start names no commit it holds.
+const UNKNOWN_RANGE: [&str; 2] = ["fatal: Invalid revision range", "fatal: ambiguous argument"];
+/// The start of git's message for a log of a branch with no commit yet.
+const UNBORN: &str = "fatal: your current branch";
 
 /// The subject git gives the reflog entry that created a branch, before what it was created from.
 const CREATED_FROM: &str = "branch: Created from ";
@@ -161,15 +179,23 @@ impl YardGit {
     ///
     /// git fails or cannot be run.
     pub fn person(&self, dir: &Path) -> Result<Person, YardStoreError> {
-        let value = |name: &str| -> Result<Option<String>, YardStoreError> {
-            let call: Vec<&str> = CONFIG_GET.into_iter().chain([name]).collect();
-            let output = self.git.run(dir, &call)?;
-            Ok(if_found(&call, output)?.map(|out| first_line(&out)))
-        };
         Ok(Person {
-            name: value("user.name")?,
-            email: value("user.email")?,
+            name: self.value(dir, "user.name")?,
+            email: self.value(dir, "user.email")?,
         })
+    }
+
+    /// The value git's configuration gives `name` from `dir`, as it is written there, from every
+    /// scope; none where it is unset. Outside a repository, git reads the person's and the
+    /// system's configuration.
+    ///
+    /// # Errors
+    ///
+    /// git fails or cannot be run.
+    pub fn value(&self, dir: &Path, name: &str) -> Result<Option<String>, YardStoreError> {
+        let call: Vec<&str> = CONFIG_GET.into_iter().chain([name]).collect();
+        let output = self.git.run(dir, &call)?;
+        Ok(if_found(&call, output)?.map(|out| first_line(&out)))
     }
 
     /// Whether git's configuration sets `name` to true from `dir`, as git reads a boolean, from
@@ -198,6 +224,78 @@ impl YardGit {
         let object = format!("{revision}:{path}");
         let call: Vec<&str> = VERIFY.into_iter().chain([object.as_str()]).collect();
         self.yes(dir, &call)
+    }
+
+    /// The commit checked out in the worktree that holds `dir`, or none before the first commit.
+    ///
+    /// # Errors
+    ///
+    /// `dir` is in no repository, or git fails or cannot be run.
+    pub fn head(&self, dir: &Path) -> Result<Option<String>, YardStoreError> {
+        let output = self.run(dir, &HEAD_COMMIT)?;
+        Ok(if_found(&HEAD_COMMIT, output)?.map(|out| first_line(&out)))
+    }
+
+    /// The commits the head reaches that `from` does not, oldest first, or every commit it
+    /// reaches where `from` is none; none where `from` names no commit git holds.
+    ///
+    /// # Errors
+    ///
+    /// `dir` is in no repository, or git fails, cannot be run or prints what is no log.
+    pub fn commits(
+        &self,
+        dir: &Path,
+        from: Option<&str>,
+    ) -> Result<Option<Vec<Commit>>, YardStoreError> {
+        if from.is_some_and(|from| from.is_empty() || from.starts_with('-')) {
+            return Ok(None);
+        }
+        let range = from.map_or_else(|| "HEAD".to_owned(), |from| format!("{from}..HEAD"));
+        let call: Vec<&str> = COMMITS.into_iter().chain([range.as_str()]).collect();
+        let output = self.run(dir, &call)?;
+        if output.status.code() == Some(128) {
+            let message = String::from_utf8_lossy(&output.stderr);
+            if UNKNOWN_RANGE.iter().any(|start| message.starts_with(start)) {
+                return Ok(None);
+            }
+        }
+        let printed = succeeded(&call, output)?;
+        crate::commits::read(&printed)
+            .map(Some)
+            .map_err(|answer| YardStoreError::Answer {
+                call: call.join(" "),
+                answer,
+            })
+    }
+
+    /// When `path`, from the top of the worktree, first reached the branch checked out: the
+    /// committer time of the oldest commit of its first-parent chain that added it, which is the
+    /// merge that brought it from another branch. None where no such commit added it, or before
+    /// the first commit.
+    ///
+    /// # Errors
+    ///
+    /// `dir` is in no repository, or git fails, cannot be run or prints what is no time.
+    pub fn reached(&self, dir: &Path, path: &str) -> Result<Option<Time>, YardStoreError> {
+        let call: Vec<&str> = ADDED.into_iter().chain(["--", path]).collect();
+        let output = self.run(dir, &call)?;
+        if output.status.code() == Some(128)
+            && String::from_utf8_lossy(&output.stderr).starts_with(UNBORN)
+        {
+            return Ok(None);
+        }
+        let printed = String::from_utf8_lossy(&succeeded(&call, output)?).into_owned();
+        let Some(oldest) = printed.lines().rfind(|line| !line.is_empty()) else {
+            return Ok(None);
+        };
+        let at = oldest
+            .parse()
+            .ok()
+            .and_then(|seconds| Time::from_unix_seconds(seconds).ok());
+        at.map(Some).ok_or_else(|| YardStoreError::Answer {
+            call: call.join(" "),
+            answer: format!("`{oldest}` is no time in seconds"),
+        })
     }
 
     /// The local branch that `branch` was created from, as the oldest entry of its reflog names
@@ -231,6 +329,30 @@ impl YardGit {
         let local = format!("refs/heads/{from}");
         let call: Vec<&str> = SHOW_REF.into_iter().chain([local.as_str()]).collect();
         Ok(self.yes(dir, &call)?.then(|| from.to_owned()))
+    }
+
+    /// The branch that the local branch `branch` tracks as its upstream, short as git names it,
+    /// such as `origin/develop` for a remote's branch or `main` for a local one; none where it
+    /// tracks none or is no local branch. `for-each-ref` also matches the branches below
+    /// `branch`, which git lets exist only where `branch` itself does not.
+    ///
+    /// # Errors
+    ///
+    /// `dir` is in no repository, or git fails or cannot be run.
+    pub fn upstream(&self, dir: &Path, branch: &str) -> Result<Option<String>, YardStoreError> {
+        let reference = format!("refs/heads/{branch}");
+        let call: Vec<&str> = UPSTREAM.into_iter().chain([reference.as_str()]).collect();
+        let upstream = self.line(dir, &call)?;
+        Ok((!upstream.is_empty()).then_some(upstream))
+    }
+
+    /// Whether git's configuration names `name` as a remote, by the address it gives it.
+    ///
+    /// # Errors
+    ///
+    /// git fails or cannot be run.
+    pub fn is_remote(&self, dir: &Path, name: &str) -> Result<bool, YardStoreError> {
+        Ok(self.value(dir, &format!("remote.{name}.url"))?.is_some())
     }
 }
 

@@ -17,14 +17,16 @@ featureGroups:
       - 01a17989-a8b9-74b1-9049-073969b8f0f3
       - 01a18e1f-8dac-71f7-847a-723a5547f246
       - 01a255f9-8e83-77b7-a700-0099af841e5b
+      - 01a29742-baf8-7000-8c87-b33bdf3bab2d
   - key: 01a255f9-8e83-77b7-a700-00579a912db5
     slug: quality-gate
     name: "Quality gate"
-    body: "The command that runs, before a commit, the checks that CI runs on every branch: all of them, or only the tests that a branch's changes can affect."
+    body: "The command that runs, before a commit, the checks that CI runs for a pull request, all of them or only the tests that a branch's changes can affect, and the changes for which CI runs."
     features:
       - 01a255f9-8e83-77b7-a700-005827635379
       - 01a255f9-8e83-77b7-a700-006f868940ac
       - 01a255f9-8e83-77b7-a700-007b6be3e988
+      - 01a28992-a250-72db-9cf2-e11198383362
   - key: 01a25685-e526-7457-aa06-e76e25544610
     slug: fixture-cache
     name: "Fixture cache"

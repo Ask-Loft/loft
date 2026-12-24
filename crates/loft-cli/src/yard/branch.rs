@@ -7,11 +7,12 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 use yardlog::codec::ROOT;
+use yardlog::write::Facts;
 use yardlog::{Actor, Time, YardLog};
 use yardlog_store::git::YardGit;
 use yardlog_store::{Held, Place, YardStore, YardStoreError};
 
-use super::args::Beyond;
+use super::args::{Beyond, DEFAULT_BASE, DEFAULT_PORT};
 use super::failure::{self, Failure};
 use super::page;
 
@@ -34,6 +35,17 @@ impl Branch {
     pub fn at(git: YardGit, place: Place, beyond: Beyond) -> Result<Self, Failure> {
         let store = YardStore::new(place)?;
         Ok(Self { git, store, beyond })
+    }
+
+    /// The Yard Log of `branch` in the worktree whose top is `tree`, whichever branch that worktree is
+    /// on now: none where its folder is not there. One that is gone is not read, so that its lock is
+    /// not made in a worktree that no longer holds it.
+    pub fn on(tree: &Path, branch: &str) -> Option<Self> {
+        let git = YardGit::default();
+        let beyond = Beyond { port: DEFAULT_PORT };
+        let place = Place::locate(&git, tree).ok()?.on(branch);
+        let found = Self::at(git, place, beyond).ok()?;
+        found.store.folder().is_dir().then_some(found)
     }
 
     /// The top of the worktree whose branch's Yard Log this is.
@@ -60,6 +72,21 @@ impl Branch {
         fields
     }
 
+    /// The base branch a command that opens Yard Log records: the one `named` gives; else the
+    /// local branch git says this one was cut from; else `default`; else `develop`.
+    pub fn opening_base(
+        &self,
+        dir: &Path,
+        named: Option<&str>,
+        default: Option<&str>,
+    ) -> Result<String, Failure> {
+        if let Some(named) = named {
+            return Ok(named.to_owned());
+        }
+        let cut_from = self.git.cut_from(dir, self.store.branch())?;
+        Ok(cut_from.unwrap_or_else(|| default.unwrap_or(DEFAULT_BASE).to_owned()))
+    }
+
     /// The branch's Yard Log on the page.
     pub fn page(&self) -> Value {
         page::address(self.tree(), self.store.branch(), self.beyond.port)
@@ -68,12 +95,45 @@ impl Branch {
     /// Whether the tip of the base branch `log`'s root records holds Yard Log's root, so that
     /// the merge closed it.
     pub fn closed_by_merge(&self, log: &YardLog) -> Result<bool, Failure> {
-        let base = &log.root.base;
+        self.base_holds(&log.root.base)
+    }
+
+    /// Whether the tip of the base branch `base`, as Yard Log's root records it, holds that root.
+    pub fn base_holds(&self, base: &str) -> Result<bool, Failure> {
         if self.store.branch() == base {
             return Ok(false);
         }
         let root = format!("{}/{ROOT}", self.store.folder_rel());
         Ok(self.git.holds(self.tree(), base, &root)?)
+    }
+
+    /// What a change to an Assembly's Yard Log `log` is given that only git and the machine know:
+    /// the person, the branch's head, the commits the head reaches that it did not reach when the
+    /// current cycle started, and `model`, the model of the agent whose change records one. A
+    /// plain Yard Log is given none of them.
+    pub fn facts(&self, log: Option<&YardLog>, model: Option<String>) -> Result<Facts, Failure> {
+        let Some(assembly) = log.and_then(YardLog::assembly) else {
+            return Ok(Facts::default());
+        };
+        let tree = self.tree();
+        let person = self.git.person(tree)?;
+        let head = self.git.head(tree)?;
+        let since = assembly.current().and_then(|cycle| cycle.head.clone());
+        let commits = match &head {
+            Some(head) if since.as_ref() != Some(head) => self
+                .git
+                .commits(tree, since.as_deref())?
+                .unwrap_or_default(),
+            _ => Vec::new(),
+        };
+        Ok(Facts {
+            person: person.name.zip(person.email),
+            model,
+            head,
+            commits,
+            state_root: None,
+            mirrored: false,
+        })
     }
 
     /// Whether Yard Log as it is held is open, and closed by its merge all the same.
@@ -158,21 +218,48 @@ impl Branch {
         }
     }
 
-    /// Refuses where Yard Log as it is `held` is open and its merge closed it all the same.
+    /// The result of a change [`Branch::update`] gave as `applied`: the located fields at the
+    /// revision the change wrote, with the fields it gives beside them; or, where it refused,
+    /// the refusal at Yard Log as it then is.
+    pub fn answer(&self, applied: Result<(u64, Value), Value>) -> Result<Value, Failure> {
+        match applied {
+            Ok((revision, given)) => {
+                let mut fields = self.fields(revision);
+                if let (Some(fields), Value::Object(given)) = (fields.as_object_mut(), given) {
+                    fields.extend(given);
+                }
+                Ok(fields)
+            }
+            Err(error) => Err(self.refused(&self.store.read()?, vec![error])),
+        }
+    }
+
+    /// Refuses where Yard Log as it is `held` is open and its merge closed it all the same: an
+    /// Assembly's refusal says that it is shipped.
     pub fn refuse_if_merged(&self, held: &Held) -> Result<(), Failure> {
         if self.merged(held)? {
-            return Err(self.refused(held, vec![closed_by_merge()]));
+            let message = if log_of(held).is_some_and(|log| log.assembly().is_some()) {
+                SHIPPED
+            } else {
+                "Yard Log is closed: the base branch holds it, so the merge closed it"
+            };
+            return Err(self.refused(held, vec![failure::error("closed", message)]));
         }
         Ok(())
     }
 }
 
-/// The error of a change refused since the merge closed Yard Log.
-pub fn closed_by_merge() -> Value {
-    failure::error(
-        "closed",
-        "Yard Log is closed: the base branch holds it, so the merge closed it",
-    )
+/// What a change refused to a shipped Assembly says (the Feature "Ship an Assembly").
+pub const SHIPPED: &str =
+    "the Assembly is shipped: it takes no record but its merge and its publish";
+
+/// The error of a change refused since Yard Log `log` is closed, which says `message`, or that
+/// the Assembly is shipped where its merge closed it.
+pub fn closed(log: Option<&YardLog>, message: &str) -> Value {
+    let shipped = log
+        .and_then(YardLog::assembly)
+        .is_some_and(|assembly| assembly.merged.is_some() && assembly.dropped.is_none());
+    failure::error("closed", if shipped { SHIPPED } else { message })
 }
 
 /// The error of a change to a branch that has no Yard Log.

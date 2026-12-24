@@ -3,10 +3,13 @@
 //! its id and type) and its kind, with what that kind carries: names, ids, times and counts, and
 //! never what was said.
 
+use std::fmt::Display;
+
 use serde_json::Value;
 use yardlog::Time;
 use yardlog::actor::identity::is_session_id;
 
+use super::consult::{Word, programs};
 use super::event_ids::Receipt;
 use crate::yard::home_json::strings;
 
@@ -27,7 +30,13 @@ fn who(value: &Value) -> Who {
 
 /// An event of `kind` of the main agent of `host`'s session `session` at `at`, in the directory
 /// `dir`, as the page server takes it: no agent, and nothing of the host's words.
-pub fn main_event(host: &str, session: &str, dir: &str, kind: &str, at: Time) -> Value {
+pub fn main_event(
+    host: &str,
+    session: &str,
+    dir: &str,
+    kind: &str,
+    at: impl Display + Copy,
+) -> Value {
     serde_json::json!({
         "session": session,
         "dir": dir,
@@ -47,11 +56,25 @@ pub fn agent_of(host: &str, session: &str, who: &Who) -> yardlog::Agent {
 
 /// An event of `kind` of `agent` at `at`: its session's main agent's, or one that names the
 /// subagent by its id and type.
-pub fn agent_event(agent: &yardlog::Agent, dir: &str, kind: &str, at: Time) -> Value {
+pub fn agent_event(
+    agent: &yardlog::Agent,
+    dir: &str,
+    kind: &str,
+    at: impl Display + Copy,
+) -> Value {
     let mut event = main_event(&agent.host, &agent.session, dir, kind, at);
     if let Some(sub) = &agent.subagent {
         event["agent"] = serde_json::json!({"id": sub.id, "type": sub.kind});
     }
+    event
+}
+
+/// The `shell` event of `agent` in `dir` at `at`, for a shell command of an Assembly that runs
+/// no declared check (the Feature "Record an Assembly's checks"): the programs `commands` run,
+/// and nothing else of them.
+pub fn shell_event(agent: &yardlog::Agent, dir: &str, commands: &[Vec<Word>], at: Time) -> Value {
+    let mut event = agent_event(agent, dir, "shell", at);
+    event["programs"] = serde_json::json!(programs(commands));
     event
 }
 
@@ -61,7 +84,7 @@ pub fn host_in(value: &Value) -> Result<&str, &'static str> {
         None => Some(yardlog::actor::act::CLAUDE_CODE),
         Some(host) => host.as_str(),
     };
-    host.filter(|host| yardlog::actor::identity::is_host_id(host))
+    host.filter(|host| yardlog::actor::identity::SessionKey::names_host(host))
         .ok_or("the request names no valid host identifier")
 }
 
@@ -95,6 +118,12 @@ pub fn time(text: &str) -> Option<Time> {
         _ => text.to_owned(),
     };
     whole.parse().ok()
+}
+
+/// Whether `edits`, the classes of what a tool call edits, hold the specification.
+pub fn names_spec(edits: &Value) -> bool {
+    let classes = edits.as_array();
+    classes.is_some_and(|classes| classes.iter().any(|class| class == "spec"))
 }
 
 impl Event {
@@ -159,6 +188,25 @@ impl Event {
             .to_owned()
     }
 
+    /// Whether a request's event tells of a group of requests, whose tokens their host counts together
+    /// and none of which it tells of by itself: one that names a `group` it does not describe does too.
+    pub fn is_group(&self) -> bool {
+        self.posted.get("group").is_some()
+    }
+
+    /// Whether it describes the group it tells of, as an adapter does that tells of a whole turn.
+    pub fn describes_group(&self) -> bool {
+        self.posted["group"].is_object()
+    }
+
+    /// How many model requests a request's event tells of: none where a group's host does not say.
+    pub fn requests(&self) -> Option<u64> {
+        match self.posted.get("group") {
+            Some(group) => group["calls"].as_u64().filter(|calls| *calls > 0),
+            None => Some(1),
+        }
+    }
+
     /// The tool call's id a tool call's start or end names.
     pub fn call(&self) -> Option<&str> {
         self.posted["call"].as_str()
@@ -167,6 +215,11 @@ impl Event {
     /// The names of the `loft` subcommands a shell command's start runs.
     pub fn loft(&self) -> Vec<String> {
         strings(&self.posted["loft"])
+    }
+
+    /// The programs a `shell` event's command runs.
+    pub fn programs(&self) -> Vec<String> {
+        strings(&self.posted["programs"])
     }
 
     /// Whether a file edit's start edits a file under the tree's `spec/`: none for any other
@@ -183,10 +236,7 @@ impl Event {
     /// Whether a tool call's start edits a file under the tree's `spec/`: a Claude Code edit that
     /// says so, or a call whose edited classes hold `spec`, as a Codex patch's do.
     pub fn edits_spec(&self) -> bool {
-        self.spec() == Some(true)
-            || self.posted["edits"]
-                .as_array()
-                .is_some_and(|classes| classes.iter().any(|class| class == "spec"))
+        self.spec() == Some(true) || names_spec(&self.posted["edits"])
     }
 
     /// Whether the session's agent made the event where it works: neither the person, as an

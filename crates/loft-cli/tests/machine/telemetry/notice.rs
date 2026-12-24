@@ -2,21 +2,26 @@
 //! once, and again while it cannot be recorded.
 
 use std::fs;
+use std::process::Output;
 
 use software_plant::{Clock, Collector};
 
-use crate::common::telemetry::{command, events};
+use crate::common::telemetry::{command, first_check, sent_by, the_event};
 use crate::common::{EPOCH, Scratch, stderr, stdout};
+
+/// Runs `loft check` in `scratch`, sending to `collector`.
+fn check(scratch: &Scratch, collector: &Collector) -> Output {
+    command(scratch, None, collector)
+        .arg("check")
+        .output()
+        .unwrap()
+}
 
 #[test]
 fn the_first_run_prints_the_notice_on_standard_error_and_still_sends() {
-    let scratch = Scratch::with_reading_list();
-    let collector = Collector::accepting();
-    let first = command(&scratch, None, &collector)
-        .arg("check")
-        .output()
-        .unwrap();
-    let notice = stderr(&first);
+    let (scratch, first, collector) = first_check(None);
+    the_event(&first);
+    let notice = stderr(&first.output);
     for needed in [
         collector.url().as_str(),
         "loft telemetry off",
@@ -37,29 +42,21 @@ fn the_first_run_prints_the_notice_on_standard_error_and_still_sends() {
     ] {
         assert!(prose.contains(sentence), "{sentence} in {prose}");
     }
-    assert_eq!(events(&collector).len(), 1);
     let off = scratch
         .command(None, &Clock::fixed(EPOCH))
         .arg("check")
         .output()
         .unwrap();
-    assert_eq!(stdout(&first), stdout(&off));
+    assert_eq!(stdout(&first.output), stdout(&off));
 }
 
 #[test]
 fn a_later_run_prints_no_notice() {
     let scratch = Scratch::with_reading_list();
-    let collector = Collector::accepting();
-    command(&scratch, None, &collector)
-        .arg("check")
-        .output()
-        .unwrap();
-    let second = command(&scratch, None, &collector)
-        .arg("check")
-        .output()
-        .unwrap();
-    assert_eq!(stderr(&second), "");
-    assert_eq!(events(&collector).len(), 2);
+    check(&scratch, &Collector::accepting());
+    let second = sent_by(|collector| check(&scratch, collector));
+    the_event(&second);
+    assert_eq!(stderr(&second.output), "");
 }
 
 #[test]
@@ -67,22 +64,24 @@ fn a_notice_that_cannot_be_recorded_is_printed_again_and_the_event_still_sent() 
     let scratch = Scratch::with_reading_list();
     let blocked = scratch.0.join("not-a-directory");
     fs::write(&blocked, "").unwrap();
-    let collector = Collector::accepting();
     for _ in 0..2 {
-        let output = command(&scratch, None, &collector)
-            .env("HOME", &blocked)
-            .env("APPDATA", &blocked)
-            .arg("check")
-            .output()
-            .unwrap();
+        let sent = sent_by(|collector| {
+            command(&scratch, None, collector)
+                .env("HOME", &blocked)
+                .env("APPDATA", &blocked)
+                .arg("check")
+                .output()
+                .unwrap()
+        });
+        the_event(&sent);
+        let output = &sent.output;
         assert!(
-            stderr(&output).contains("telemetry is on"),
+            stderr(output).contains("telemetry is on"),
             "{}",
-            stderr(&output)
+            stderr(output)
         );
         assert_eq!(output.status.code(), Some(0));
     }
-    assert_eq!(events(&collector).len(), 2);
 }
 
 #[test]
@@ -91,11 +90,7 @@ fn the_notice_names_every_field_of_the_event() {
         serde_json::from_str(crate::common::telemetry::EVENT_SCHEMA).unwrap();
     let scratch = Scratch::with_reading_list();
     let collector = Collector::accepting();
-    let output = command(&scratch, None, &collector)
-        .arg("check")
-        .output()
-        .unwrap();
-    let notice = stderr(&output)
+    let notice = stderr(&check(&scratch, &collector))
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ");

@@ -1,0 +1,18 @@
+{
+  "name": "loft-grok-build-tui",
+  "version": "3.0.0-alpha.3",
+  "description": "Author Loft specifications and keep a branch's Yard Log in Grok Build's Terminal UI with the loft command line.",
+  "author": {
+    "name": "Locap Ventures FZCO",
+    "url": "https://askloft.ai"
+  },
+  "homepage": "https://askloft.ai",
+  "repository": "https://github.com/Ask-Loft/loft",
+  "license": "Apache-2.0",
+  "keywords": [
+    "specification",
+    "requirements",
+    "ears",
+    "loft"
+  ]
+}

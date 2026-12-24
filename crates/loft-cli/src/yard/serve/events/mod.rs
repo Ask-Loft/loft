@@ -1,54 +1,52 @@
-//! The events the mod posts. Each is kept, where its agent's branch has its Yard Log open, in the
+//! The events the mod posts. Each is kept, where an open Yard Log keeps it (its agent's working
+//! tree's, else the one that kept its agent's last event, else its main agent's, else, for a T3
+//! delegate, its launcher's), in the
 //! session's event log on this machine, `~/.yard/events/<session id>.jsonl`, with the tree and
-//! branch its agent's directory is on as it arrives, the stage it counts toward and the
-//! submissions open; and what it starts or ends, or counts, is kept in the session's activity,
-//! token totals and consultation in that Yard Log's folder. The page server rebuilds a session's
-//! files, and the state its consultation estimate needs, from its event log the first time it
-//! hears of the session. A totals file of a newer totals format, or a consultation file of
-//! another format, is left as it is, and the session's events are counted into no file of it.
+//! branch of that Yard Log, the stage it counts toward and the submissions open; and what it
+//! starts or ends, or counts, is kept in the session's activity, token totals and consultation in
+//! that Yard Log's folder. The page server rebuilds a session's files, and the state its
+//! consultation estimate needs, from its event log the first time it hears of the session. A
+//! totals file of a newer totals format, or a consultation file of another format, is left as it
+//! is, and the session's events are counted into no file of it.
 //!
-//! A request no Yard Log keeps leaves its agent's next request with no earlier one to be
-//! measured against. A page server that rebuilds the session from its event log does not know of
-//! such a request, which the log never held.
+//! What a session spends before any Yard Log keeps one of its events is held in memory, and
+//! counted apart in the first Yard Log that keeps one, through a line of the event log of its own
+//! written before that event's. A request no Yard Log keeps leaves its agent's next request with
+//! no earlier one to be measured against; a page server that rebuilds the session from its event
+//! log does not know of such a request, which the log never held.
 
 pub mod activity;
 mod arrival;
 pub mod consulted;
+mod kept;
+mod launched;
 pub mod newest;
+mod steps;
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
 
 use serde_json::{Value, json};
+use yardlog::Delegate;
 use yardlog::session::adapter::Descriptor;
 use yardlog_store::YardStore;
 use yardlog_store::home::Home;
 use yardlog_store::session::SessionFile;
 
-use yardlog::session::consult::{Consultation, Live};
-use yardlog::session::totals::Totals;
+use yardlog::session::consult::Live;
+use yardlog::session::totals::Toward;
 
 use super::http::Response;
-use crate::yard::session::event::Event;
+use crate::yard::session::event::{Event, Who};
 use crate::yard::session::event_ids::Receipts;
+use crate::yard::session::totals::{BEFORE, Held};
 use crate::yard::session::{session_files, totals};
-use activity::Activity;
-use arrival::{Arrival, arrivals, open_at, working_dir};
+use arrival::{Arrival, Finding, Lasts, Launchers, LogAt, arrivals, open_at, open_on, working_dir};
+use kept::ByLog;
+use launched::Links;
 use newest::Newest;
-
-/// What one session keeps in one branch's Yard Log.
-#[derive(Default)]
-struct Kept {
-    activity: Option<Activity>,
-    activity_written: bool,
-    totals: Option<Totals>,
-    consultation: Option<Consultation>,
-}
-
-/// What one session keeps, by the tree and branch of each Yard Log it keeps it in. Boxed: a
-/// map's leaf holds eleven slots, mostly empty for the one Yard Log a session usually keeps in.
-type ByLog = BTreeMap<(String, String), Box<Kept>>;
+use steps::{Asked, Steps, Told};
 
 #[derive(Default)]
 struct SessionKept {
@@ -56,9 +54,17 @@ struct SessionKept {
     receipts: Receipts,
     /// The last descriptor the session posted, which each event that carries none is kept under.
     adapter: Option<Descriptor>,
+    /// What is known of the launch of the session's main agent, where that is a T3 delegate.
+    delegate: Option<Delegate>,
     /// What the session's consultation estimate needs between its events, whichever Yard Log
     /// keeps them.
     live: Live,
+    /// The Yard Log that kept each agent's last event.
+    last: HashMap<Who, LogAt>,
+    /// What the session spent before any Yard Log kept one of its events.
+    held: Held,
+    /// What its agents did for each task of an Assembly, whichever Yard Log keeps their events.
+    steps: Steps,
 }
 
 impl SessionKept {
@@ -66,6 +72,28 @@ impl SessionKept {
     fn describe(&mut self, event: &Event) {
         if let Some(adapter) = &event.adapter {
             self.adapter = Some(adapter.clone());
+        }
+    }
+
+    /// Gives `line`, an event's line in the event log, the tree and branch of the Yard Log `at` that
+    /// keeps it, and what is known of the launch of the session's main agent, whatever the event
+    /// itself says of either.
+    fn place(&self, line: &mut Value, (tree, branch): &LogAt) {
+        line["tree"] = json!(tree);
+        line["branch"] = json!(branch);
+        if let Some(fields) = line.as_object_mut() {
+            fields.remove("delegate");
+        }
+        if let Some(delegate) = &self.delegate {
+            line["delegate"] = delegate.json();
+        }
+    }
+
+    /// Notes that the Yard Log `at` kept `event`, as its agent's last; the line that carries what
+    /// the session spent before is no agent's event.
+    fn kept_at(&mut self, event: &Event, at: &LogAt) {
+        if event.kind != BEFORE {
+            self.last.insert(event.who.clone(), at.clone());
         }
     }
 }
@@ -77,86 +105,33 @@ pub struct Sessions {
     written: Newest,
 }
 
-impl Kept {
-    /// Keeps what `event` adds, under its session's last descriptor `adapter` and with its
-    /// session's estimate state `live`; gives the files whose text changed. Their text is left to
-    /// [`Kept::texts`], so that a replay renders none.
-    fn apply(
-        &mut self,
-        event: &Event,
-        arrival: (Option<&str>, &[String]),
-        adapter: Option<&Descriptor>,
-        live: &mut Live,
-    ) -> Vec<SessionFile> {
-        let (stage, open) = arrival;
-        let mut changed = Vec::new();
-        let activity = self
-            .activity
-            .get_or_insert_with(|| Activity::new(&event.session));
-        if activity.apply(event, stage, adapter) {
-            self.activity_written = true;
-            changed.push(SessionFile::Activity);
-        }
-        let totals = self
-            .totals
-            .get_or_insert_with(|| Totals::new(&event.session));
-        if totals::count(totals, event, stage, open) {
-            changed.push(SessionFile::Tokens);
-        }
-        let consultation = self
-            .consultation
-            .get_or_insert_with(|| Consultation::new(&event.session, &event.host));
-        if consulted::count(consultation, live, event, stage, adapter) {
-            changed.push(SessionFile::Consultation);
-        }
-        changed
-    }
-
-    /// The text of each of `files` that is written.
-    fn texts(&self, files: impl IntoIterator<Item = SessionFile>) -> Vec<(SessionFile, String)> {
-        let text = |file| match file {
-            SessionFile::Activity => self
-                .activity
-                .as_ref()
-                .filter(|_| self.activity_written)
-                .map(Activity::text),
-            SessionFile::Tokens => self
-                .totals
-                .as_ref()
-                .filter(|totals| totals.counted())
-                .map(Totals::text),
-            SessionFile::Consultation => self
-                .consultation
-                .as_ref()
-                .filter(|consultation| consultation.counted())
-                .map(Consultation::text),
-        };
-        files
-            .into_iter()
-            .filter_map(|file| Some((file, text(file)?)))
-            .collect()
-    }
-}
-
 /// What a session kept before the page server heard of it, rebuilt from its event log.
 fn replay(home: &Home, session: &str) -> SessionKept {
     let mut kept = SessionKept::default();
     kept.receipts = totals::replay(home, session, |logged| {
         kept.describe(&logged.event);
-        kept.logs
-            .entry((logged.tree.to_owned(), logged.branch.to_owned()))
-            .or_default()
-            .apply(
-                &logged.event,
-                (logged.stage, logged.open),
-                kept.adapter.as_ref(),
-                &mut kept.live,
-            );
+        if logged.delegate.is_some() {
+            kept.delegate.clone_from(&logged.delegate);
+        }
+        let at = (logged.tree.to_owned(), logged.branch.to_owned());
+        kept.kept_at(&logged.event, &at);
+        kept.steps.take(&logged.event, logged.toward().task());
+        kept.logs.entry(at).or_default().apply(
+            &logged.event,
+            logged.toward(),
+            kept.adapter.as_ref(),
+            &mut kept.live,
+        );
     });
     kept
 }
 
 impl Sessions {
+    fn lock(&self) -> MutexGuard<'_, HashMap<String, SessionKept>> {
+        let kept = self.kept.lock();
+        kept.unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
     /// Records the events `body` holds, one event or a list of them in the order they happened.
     pub fn record(&self, home: &Home, body: &[u8]) -> Response {
         match serde_json::from_slice::<Value>(body) {
@@ -194,20 +169,31 @@ impl Sessions {
         hints::note_main_dirs(home, &events);
         // git and Yard Log are read before the sessions are locked, so that one session's batch
         // does not hold another's posts while it reads them.
-        let arrived = arrivals(&events, |event| working_dir(home, event), open_at);
+        let links = Links::of(home);
+        let launchers = links.launchers(&events);
+        let finding = Finding {
+            working: |event: &Event| working_dir(home, event),
+            open: open_at,
+            open_on,
+            lasts: self.lasts(home, &events, &launchers),
+            launchers,
+        };
+        let arrived = arrivals(&events, finding);
         // Each session's file a batch changes is written once, as the batch leaves it.
         let mut changed: BTreeMap<PathBuf, Changed> = BTreeMap::new();
-        let mut kept = self
-            .kept
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut kept = self.lock();
         for ((index, event), arrival) in indices.into_iter().zip(&events).zip(arrived) {
             let Some(arrival) = arrival else {
                 skipped += 1;
-                skip(&mut kept, event);
+                hold(home, &mut kept, event);
                 continue;
             };
-            match keep(home, &mut kept, event, &arrival) {
+            match keep(
+                home,
+                &mut kept,
+                (event, links.delegate(&event.agent())),
+                &arrival,
+            ) {
                 Ok(Keeping {
                     before,
                     stage,
@@ -249,6 +235,41 @@ impl Sessions {
             }),
         )
     }
+
+    /// The steps of each task of the Assembly `log`, a Yard Log with its token sums as the page
+    /// reads it, from the event logs of its sessions on this machine; a session that ran on
+    /// another has none here.
+    pub fn steps(&self, home: &Home, log: &Value) -> Value {
+        let asked = Asked::of(log);
+        let mut told = Told::default();
+        let mut kept = self.lock();
+        for (host, session) in asked.sessions() {
+            let key = yardlog::actor::identity::session_key(host, session);
+            if home.events(&key).is_file() {
+                let steps = &loaded(&mut kept, home, &key).steps;
+                told.add(steps, (host, session), &asked);
+            }
+        }
+        told.json()
+    }
+
+    /// The Yard Log that kept each agent's last event, for each session `events` names and each of
+    /// its `launchers`', as the batch arrives.
+    fn lasts(&self, home: &Home, events: &[Event], launchers: &Launchers) -> Lasts {
+        let mut kept = self.lock();
+        let mut lasts = Lasts::new();
+        let mut asked = std::collections::HashSet::new();
+        let up = launchers.values().flatten().map(|(session, _)| session);
+        for key in events.iter().map(Event::session_key).chain(up.cloned()) {
+            if !asked.insert(key.clone()) {
+                continue;
+            }
+            for (who, at) in &loaded(&mut kept, home, &key).last {
+                lasts.insert((key.clone(), who.clone()), at.clone());
+            }
+        }
+        lasts
+    }
 }
 
 /// A session's file a batch changed: the index of the event that last changed it with the
@@ -276,19 +297,43 @@ fn note(
     }
 }
 
-/// Notes `event`, which no Yard Log keeps, where it is a request of a session kept in memory: its
-/// agent's next request has no earlier one to be measured against.
-fn skip(kept: &mut HashMap<String, SessionKept>, event: &Event) {
-    if event.kind == "request"
-        && let Some(session) = kept.get_mut(&event.session_key())
-    {
+/// Notes `event`, which no Yard Log keeps. Where it is a request, its agent's next request has no
+/// earlier one to be measured against; and where no Yard Log has kept an event of its session yet,
+/// what it spent is held, once for its event id, for the first Yard Log that keeps one.
+fn hold(home: &Home, kept: &mut HashMap<String, SessionKept>, event: &Event) {
+    let session = loaded(kept, home, &event.session_key());
+    if event.kind == "request" {
         session.live.skipped(&event.who);
     }
+    if !session.logs.is_empty() || session.receipts.contains(event.receipt.as_ref()) != Ok(false) {
+        return;
+    }
+    session.receipts.keep(event.receipt.as_ref(), None);
+    session.held.hold(event);
 }
 
 /// How many sessions the page server keeps in memory; a session it lets go is rebuilt from its
-/// event log the next time it is heard of.
+/// event log the next time it is heard of. One that holds what no Yard Log kept yet, which no
+/// event log tells, is kept beside them.
 const SESSIONS_KEPT: usize = 256;
+
+/// Session `key` as the page server keeps it, rebuilt from its event log where it is not kept in
+/// memory; others are let go, of those it may, to leave room for it among as many as it keeps.
+fn loaded<'a>(
+    kept: &'a mut HashMap<String, SessionKept>,
+    home: &Home,
+    key: &str,
+) -> &'a mut SessionKept {
+    if !kept.contains_key(key) {
+        let told = kept.iter().filter(|(_, session)| session.held.is_empty());
+        let beyond = told.skip(SESSIONS_KEPT - 1).map(|(key, _)| key.clone());
+        for gone in beyond.collect::<Vec<_>>() {
+            kept.remove(&gone);
+        }
+    }
+    kept.entry(key.to_owned())
+        .or_insert_with(|| replay(home, key))
+}
 
 /// What keeping an event did: whether its event id was recorded before, the stage it counted
 /// toward, by its key, then or now, and the session's files of its Yard Log's folder whose text
@@ -299,23 +344,19 @@ struct Keeping {
     files: Vec<(SessionFile, String)>,
 }
 
-/// Appends `event` to its session's log and keeps what it adds.
+/// Appends `event` to its session's log, with the launch of its session's main agent, a T3
+/// delegate, where the machine links it as `delegate`, and keeps what it adds.
 fn keep(
     home: &Home,
     kept: &mut HashMap<String, SessionKept>,
-    event: &Event,
+    (event, delegate): (&Event, Option<&Delegate>),
     arrival: &Arrival,
 ) -> Result<Keeping, String> {
-    let tree = arrival.store.tree().display().to_string();
-    let branch = arrival.store.branch().to_owned();
-    if !kept.contains_key(&event.session_key()) && kept.len() >= SESSIONS_KEPT {
-        let gone = kept.keys().next().cloned();
-        gone.map(|gone| kept.remove(&gone));
-    }
-    let session = kept
-        .entry(event.session_key())
-        .or_insert_with(|| replay(home, &event.session_key()));
-    let place_key = (tree.clone(), branch.clone());
+    let place_key = (
+        arrival.store.tree().display().to_string(),
+        arrival.store.branch().to_owned(),
+    );
+    let session = loaded(kept, home, &event.session_key());
     if session.receipts.contains(event.receipt.as_ref())? {
         let files = session
             .logs
@@ -328,33 +369,66 @@ fn keep(
             files,
         });
     }
+    if let Some(delegate) = delegate {
+        session.delegate = Some(delegate.clone());
+    }
+    let mut changed = Vec::new();
+    // What the session spent before any Yard Log kept one of its events is kept first, apart.
+    if let Some(mut line) = session.held.line(event) {
+        session.place(&mut line, &place_key);
+        append(home, event, &line)?;
+        let spent = Event::read(&line)?;
+        let kept = session.logs.entry(place_key.clone()).or_default();
+        let toward = Toward {
+            delegate: session.delegate.as_ref(),
+            ..Toward::default()
+        };
+        changed = kept.apply(&spent, toward, None, &mut session.live);
+    }
     let mut line = event.posted.clone();
     if let Some(receipt) = &event.receipt {
         receipt.annotate(&mut line);
     }
-    line["tree"] = json!(tree);
-    line["branch"] = json!(branch);
+    session.place(&mut line, &place_key);
     line["stage"] = json!(arrival.stage);
     line["submissions"] = json!(arrival.open);
-    let text = serde_json::to_vec(&line).map_err(|error| error.to_string())?;
-    home.append_event(&event.session_key(), &text)
-        .map_err(|error| error.to_string())?;
+    if let Some(placed) = &arrival.placed {
+        line["placed"] = placed.json();
+    }
+    append(home, event, &line)?;
     session
         .receipts
         .keep(event.receipt.as_ref(), arrival.stage.as_deref());
     session.describe(event);
+    session.kept_at(event, &place_key);
+    session.steps.take(event, arrival.toward().task());
     let kept = session.logs.entry(place_key).or_default();
-    let changed = kept.apply(
+    let more = kept.apply(
         event,
-        (arrival.stage.as_deref(), &arrival.open),
+        Toward {
+            delegate: session.delegate.as_ref(),
+            ..arrival.toward()
+        },
         session.adapter.as_ref(),
         &mut session.live,
     );
+    for file in more {
+        if !changed.contains(&file) {
+            changed.push(file);
+        }
+    }
     Ok(Keeping {
         before: false,
         stage: arrival.stage.clone(),
         files: kept.texts(changed),
     })
+}
+
+/// Appends `line` to the event log of `event`'s session.
+fn append(home: &Home, event: &Event, line: &Value) -> Result<(), String> {
+    let text = serde_json::to_vec(line).map_err(|error| error.to_string())?;
+    home.append_event(&event.session_key(), &text)
+        .map_err(|error| error.to_string())
 }
 
 mod hints;

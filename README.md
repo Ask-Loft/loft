@@ -6,7 +6,9 @@ Loft is multiplayer agentic development, open source. Product, architecture, eng
 build each change together with their agents, in sync on one spec in your repository.
 
 - **Open source**, Apache-2.0, with no server to set up.
-- **Works with Claude Code and Codex**, through a plugin for each.
+- **Works with Claude Code and Codex**, through a plugin for each. Local plugins for
+  [Grok Build](docs/yard.md#grok-build) and [GitHub Copilot](docs/yard.md#github-copilot) come in the
+  repository.
 - **Your spec and your record stay in your repository**, versioned with your code.
 
 ```sh
@@ -271,7 +273,7 @@ Changes are in [CHANGELOG.md](CHANGELOG.md), and security reports go by [SECURIT
 - `crates/loft-common` and `crates/loft-ports`: what both share, without and with I/O.
 - `crates/loft-cli`: the `loft` binary, the agent skills' sources and the Yard page.
 - `crates/software-plant`: simulators of the systems Loft depends on, for tests only.
-- `plugins/`: the Claude Code and Codex plugins.
+- `plugins/`: the Claude Code, Codex, Grok Build and GitHub Copilot plugins.
 
 ## License
 

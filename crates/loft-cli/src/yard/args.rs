@@ -6,7 +6,9 @@
 
 use std::path::PathBuf;
 
+use clap::builder::PossibleValuesParser;
 use clap::{ArgGroup, Args};
+use yardlog::record::body::{TaskState, TaskType};
 
 use crate::out::format::Output;
 
@@ -107,6 +109,19 @@ impl From<Writer> for Runner {
     }
 }
 
+impl From<&yardlog::Agent> for Runner {
+    fn from(agent: &yardlog::Agent) -> Self {
+        let sub = agent.subagent.as_ref();
+        Self {
+            host: agent.host.clone(),
+            session: Some(agent.session.clone()),
+            agent: sub.map(|sub| sub.id.clone()),
+            agent_type: sub.map(|sub| sub.kind.clone()),
+            tree: None,
+        }
+    }
+}
+
 /// Where a command finds the page server: its port, named in the result where none runs.
 #[derive(Args, Clone)]
 pub struct Beyond {
@@ -158,6 +173,10 @@ pub struct WriteArgs {
     /// Open a submission of the batch's questions, approvals and plans.
     #[arg(long)]
     pub send: bool,
+    /// Mirror the agent's own task list: a task of an Assembly may then leave out the spec nodes
+    /// it serves and, where it is dropped, its reason, neither of which that list holds.
+    #[arg(long)]
+    pub mirror: bool,
     /// The revision the batch is based on: a block of it changed since is refused.
     #[arg(long, value_name = "REVISION")]
     pub based_on: Option<u64>,
@@ -197,16 +216,20 @@ pub struct TaskArgs {
     #[arg(value_name = "ID")]
     pub id: Option<String>,
     /// Return each active task assigned to the calling agent to `open`, in one write.
-    #[arg(long, conflicts_with_all = ["id", "state", "title", "detail", "kind", "mirror"])]
+    #[arg(long,
+          conflicts_with_all = ["id", "state", "reason", "title", "detail", "kind", "mirror"])]
     pub release: bool,
     /// Mirror a native task update: leave a task assigned to another agent, and an unassigned
     /// task of a stage the calling agent does not own, as they are, and keep the state of a
-    /// done or dropped task.
+    /// done or dropped task. A task that names the spec nodes it serves is not dropped by it.
     #[arg(long, requires = "id")]
     pub mirror: bool,
     /// The task's new state.
-    #[arg(long, value_name = "STATE", value_parser = ["open", "active", "done", "dropped"])]
+    #[arg(long, value_name = "STATE", value_parser = PossibleValuesParser::new(TaskState::ALL.iter().map(|state| state.as_str())))]
     pub state: Option<String>,
+    /// Why the task is dropped; a task of an Assembly is not dropped without it.
+    #[arg(long, value_name = "TEXT")]
+    pub reason: Option<String>,
     /// The task's new title.
     #[arg(long, value_name = "TEXT")]
     pub title: Option<String>,
@@ -214,7 +237,7 @@ pub struct TaskArgs {
     #[arg(long, value_name = "TEXT")]
     pub detail: Option<String>,
     /// The task's new type.
-    #[arg(long = "type", value_name = "TYPE", value_parser = ["regular", "fix"])]
+    #[arg(long = "type", value_name = "TYPE", value_parser = PossibleValuesParser::new(TaskType::ALL.iter().map(|kind| kind.as_str())))]
     pub kind: Option<String>,
     #[command(flatten)]
     pub writer: Writer,
@@ -232,6 +255,10 @@ pub struct WaitArgs {
     /// The most seconds to wait before returning `pending`; more than 540 is taken as 540.
     #[arg(long, value_name = "SECONDS", default_value_t = 540)]
     pub timeout: u64,
+    /// Record the session as heard where the wait ends `pending`, for a host whose adapter sends
+    /// no heartbeat of its own, so that no other session takes the submission up for 60 seconds.
+    #[arg(long)]
+    pub heartbeat: bool,
     #[command(flatten)]
     pub writer: Writer,
     #[command(flatten)]
@@ -242,6 +269,10 @@ pub struct WaitArgs {
 
 #[derive(Args)]
 pub struct CloseArgs {
+    /// Drop the branch's Assembly for the person's reason, given in their words: final, and kept
+    /// from the base branch where `.yard/` is committed.
+    #[arg(long, value_name = "REASON", num_args = 0..=1, default_missing_value = "")]
+    pub drop: Option<String>,
     #[command(flatten)]
     pub writer: Writer,
     #[command(flatten)]
@@ -319,7 +350,7 @@ pub struct ContinueArgs {
 
 /// Parses an open adapter identifier before a command can write anything.
 pub(super) fn host(value: &str) -> Result<String, String> {
-    yardlog::actor::identity::is_host_id(value)
+    yardlog::actor::identity::SessionKey::names_host(value)
         .then(|| value.to_owned())
         .ok_or_else(|| "a host starts with a lowercase letter and holds at most 64 lowercase letters, digits or hyphens".to_owned())
 }

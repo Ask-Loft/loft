@@ -2,33 +2,67 @@
 //! every plugin package under `plugins/` from the skill sources `loft` embeds, checks them with
 //! `--check`, and refuses where the repository's Codex discovery entry is broken.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::os::unix::fs::symlink;
-use std::path::Path;
 use std::process::Output;
 
 use serde_json::{Value, json};
 use software_plant::releases::Release;
-use software_plant::{Clock, ReleaseFeed};
+use software_plant::{Clock, Collector, ReleaseFeed};
 
 use super::install::{CLAUDE, CODEX, installed};
-use crate::common::snapshot::snapshot;
-use crate::common::telemetry::{asking, sent};
+use crate::common::snapshot::{copy_tree, snapshot};
+use crate::common::telemetry::{asking, command, seen};
 use crate::common::{EPOCH, Scratch, help, schema, skill_source, stderr, stdout};
+use crate::project::plugins::PACKAGES;
 
 /// The skill's source and its Codex discovery entry, from the repository's root.
 const SOURCE: &str = "crates/loft-cli/skill/loft-spec";
 const YARD: &str = "crates/loft-cli/skill/yard";
 const YARD_PAGE: &str = "crates/loft-cli/skill/yard-page";
+const ASSEMBLY: &str = "crates/loft-cli/skill/assembly";
 const DISCOVERY: &str = ".agents/skills/loft-spec";
 const LINK: &str = "../../crates/loft-cli/skill/loft-spec";
 
-/// Each plugin's root, with the host directory `loft skill install` writes its package to and
-/// its Yard adaptation.
-const PLUGINS: [(&str, &str, &str); 2] = [
-    ("plugins/claude/loft", CLAUDE, "agents/claude.md"),
-    ("plugins/codex/loft", CODEX, "agents/codex.md"),
+/// A plugin's root, with the host directory `loft skill install` writes its package to, if it
+/// installs one, and the files of its Yard adaptation.
+type Plugin = (&'static str, Option<&'static str>, &'static [&'static str]);
+
+const PLUGINS: [Plugin; 5] = [
+    ("plugins/claude/loft", Some(CLAUDE), &["agents/claude.md"]),
+    ("plugins/codex/loft", Some(CODEX), &["agents/codex.md"]),
+    (
+        "plugins/grok-build/loft",
+        None,
+        &[
+            "agents/grok-build.md",
+            "agents/revisions.md",
+            "agents/grok.md",
+        ],
+    ),
+    (
+        "plugins/grok-build-tui/loft",
+        None,
+        &[
+            "agents/grok-build-tui.md",
+            "agents/revisions.md",
+            "agents/grok.md",
+        ],
+    ),
+    (
+        "plugins/github-copilot/loft",
+        None,
+        &["agents/github-copilot.md", "agents/revisions.md"],
+    ),
 ];
+
+/// The shared skill as it is: the source without any host's adaptation.
+fn shared_skill() -> BTreeMap<String, Vec<u8>> {
+    let mut files = snapshot(&skill_source());
+    files.retain(|path, _| !path.starts_with("agents"));
+    files
+}
 
 /// A directory standing for the repository of `loft`: the sources of both skills, and the
 /// discovery entry linked to the `loft-spec` skill's.
@@ -40,23 +74,13 @@ fn repository() -> Scratch {
         &skill_source().join("../yard-page"),
         &scratch.0.join(YARD_PAGE),
     );
+    copy_tree(
+        &skill_source().join("../assembly"),
+        &scratch.0.join(ASSEMBLY),
+    );
     fs::create_dir_all(scratch.0.join(".agents/skills")).unwrap();
     symlink(LINK, scratch.0.join(DISCOVERY)).unwrap();
     scratch
-}
-
-/// Copies every file under `from` to the same path under `to`.
-fn copy_tree(from: &Path, to: &Path) {
-    fs::create_dir_all(to).unwrap();
-    for entry in fs::read_dir(from).unwrap() {
-        let path = entry.unwrap().path();
-        let target = to.join(path.file_name().unwrap());
-        if path.is_dir() {
-            copy_tree(&path, &target);
-        } else {
-            fs::copy(&path, &target).unwrap();
-        }
-    }
 }
 
 /// `scratch` after `loft skill package` ran there and succeeded.
@@ -80,27 +104,42 @@ fn after_skill_package_runs_each_package_equals_its_composition() {
     let scratch = packaged(repository());
     let composed = installed();
     for (root, package, adaptation) in PLUGINS {
+        let expected = package.map_or_else(shared_skill, |at| snapshot(&composed.0.join(at)));
         assert_eq!(
             snapshot(&scratch.0.join(root).join("skills/loft-spec")),
-            snapshot(&composed.0.join(package)),
+            expected,
             "{root}"
         );
         let yard = fs::read_to_string(scratch.0.join(root).join("skills/yard/SKILL.md")).unwrap();
-        let expected = format!("{}\n{}", yard_source("SKILL.md"), yard_source(adaptation));
-        assert_eq!(yard, expected, "{root}");
+        let parts = [&["SKILL.md"], adaptation].concat();
+        let expected: Vec<String> = parts.into_iter().map(yard_source).collect();
+        assert_eq!(yard, expected.join("\n"), "{root}");
         let mut skills: Vec<String> = fs::read_dir(scratch.0.join(root).join("skills"))
             .unwrap()
             .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
             .collect();
         skills.sort();
-        // Only Codex, which offers a plugin no command of its own, carries `yard-page`.
-        let expected: &[&str] = if package == CODEX {
+        // Only Codex, which offers a plugin no command of its own, carries `yard-page`, and only
+        // Claude Code, whose adapter has the tool that starts an Assembly, carries `assembly`.
+        let expected: &[&str] = if package == Some(CODEX) {
             &["loft-spec", "yard", "yard-page"]
+        } else if package == Some(CLAUDE) {
+            &["assembly", "loft-spec", "yard"]
         } else {
             &["loft-spec", "yard"]
         };
         assert_eq!(skills, expected, "{root}");
     }
+    let assembly = scratch
+        .0
+        .join("plugins/claude/loft/skills/assembly/SKILL.md");
+    let source = skill_source().join("../assembly");
+    let expected = format!(
+        "{}\n{}",
+        fs::read_to_string(source.join("SKILL.md")).unwrap(),
+        fs::read_to_string(source.join("agents/claude.md")).unwrap()
+    );
+    assert_eq!(fs::read_to_string(assembly).unwrap(), expected);
     let page = scratch
         .0
         .join("plugins/codex/loft/skills/yard-page/SKILL.md");
@@ -122,30 +161,46 @@ fn a_codex_yard_page_package_that_differs_from_its_source_is_named_by_the_check(
 }
 
 #[test]
+fn a_grok_build_package_file_that_differs_is_named_by_the_check_and_rewritten_from_the_source() {
+    let scratch = packaged(repository());
+    let before = snapshot(&scratch.0);
+    let changed = "plugins/grok-build/loft/skills/yard/SKILL.md";
+    let missing = "plugins/grok-build-tui/loft/skills/loft-spec/references/format.md";
+    let extra = "plugins/grok-build-tui/loft/skills/yard-page/SKILL.md";
+    fs::write(scratch.0.join(changed), "edited by hand\n").unwrap();
+    fs::remove_file(scratch.0.join(missing)).unwrap();
+    fs::create_dir_all(scratch.0.join(extra).parent().unwrap()).unwrap();
+    fs::write(scratch.0.join(extra), "left behind\n").unwrap();
+    let output = scratch.loft(&["skill", "package", "--check", "--format", "json"]);
+    assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
+    let document = json_of(&output);
+    assert_eq!(document["changed"], json!([changed]));
+    assert_eq!(document["missing"], json!([missing]));
+    assert_eq!(document["extra"], json!([extra]));
+    assert!(snapshot(&packaged(scratch).0) == before, "a file differs");
+}
+
+#[test]
 fn skill_package_reports_the_package_directories_it_wrote() {
     let scratch = repository();
     let output = scratch.loft(&["skill", "package", "--format", "json"]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     let document = json_of(&output);
     assert_eq!(document["outcome"], "packaged");
-    assert_eq!(
-        document["packages"],
-        json!([
-            "plugins/claude/loft/skills/loft-spec",
-            "plugins/claude/loft/skills/yard",
-            "plugins/codex/loft/skills/loft-spec",
-            "plugins/codex/loft/skills/yard",
-            "plugins/codex/loft/skills/yard-page",
-        ])
-    );
+    assert_eq!(document["packages"], json!(PACKAGES));
 }
 
 #[test]
 fn skill_package_sends_no_command_event_and_asks_for_no_update() {
     let scratch = repository();
-    let run = sent(&scratch, &["skill", "package"], None);
-    assert_eq!(run.output.status.code(), Some(0), "{}", stderr(&run.output));
-    assert!(run.events.is_empty(), "{:?}", run.events);
+    seen(&scratch);
+    let collector = Collector::accepting();
+    let output = command(&scratch, None, &collector)
+        .args(["skill", "package"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert_eq!(collector.requests().len(), 0);
     let feed = ReleaseFeed::listing(vec![Release::published("v99.0.0")]);
     let mut command = scratch.command(None, &Clock::fixed(EPOCH));
     let output = asking(&mut command, &feed.url())

@@ -4,6 +4,12 @@ Use the `loft` command line for Yard. Native hooks supply session context, recor
 activity and keep the local page server running. The plugin and a `loft` with the Codex adapter
 must be installed, and the plugin's hooks enabled and trusted in Codex.
 
+After a plugin update, run `loft yard doctor` to check hook approval even when no hook ran.
+If a hook is modified or untrusted, have the person inspect its source in Codex `/hooks`,
+trust only intended changes and start a new session. Leave disabled hooks alone. If Codex
+cannot report approval, suggest checking `/hooks` directly. Never change or bypass trust.
+A missing worker alone cannot tell you whether Codex skipped a hook.
+
 ### Caller and operations
 
 Use the identity supplied by the session hook: `--host codex --session SESSION`, plus

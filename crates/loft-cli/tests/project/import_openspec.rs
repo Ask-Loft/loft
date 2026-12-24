@@ -12,7 +12,7 @@ use loftspec_store::{DocumentStore, FileStore};
 use serde_json::Value;
 use software_plant::GitScenario;
 
-use crate::common::snapshot::snapshot;
+use crate::common::snapshot::{copy_tree, snapshot};
 use crate::common::{Scratch, schema, stderr, stdout, tree};
 
 const SCHEMA: &str = crate::schema_json!("import-openspec");
@@ -25,24 +25,10 @@ fn fixture(project: &str) -> PathBuf {
         .join("openspec")
 }
 
-/// Copies the directory `from` to `to`, recursively.
-fn copy(from: &Path, to: &Path) {
-    fs::create_dir_all(to).unwrap();
-    for entry in fs::read_dir(from).unwrap() {
-        let entry = entry.unwrap();
-        let target = to.join(entry.file_name());
-        if entry.file_type().unwrap().is_dir() {
-            copy(&entry.path(), &target);
-        } else {
-            fs::copy(entry.path(), target).unwrap();
-        }
-    }
-}
-
 /// A scratch directory holding a fixture project's `OpenSpec` directory as `openspec/`.
 fn holding(project: &str) -> Scratch {
     let scratch = Scratch::empty();
-    copy(&fixture(project), &scratch.0.join("openspec"));
+    copy_tree(&fixture(project), &scratch.0.join("openspec"));
     scratch
 }
 

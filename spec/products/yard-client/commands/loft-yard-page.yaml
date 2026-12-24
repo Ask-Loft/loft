@@ -12,7 +12,7 @@ requirements:
   - key: 01a1d123-dd40-7261-9ea6-0930626ec14f
     statement:
       form: event_driven
-      when: "an agent runs `loft yard page` in a worktree"
+      when: "`loft yard page` runs in a worktree with a healthy page server available"
       system: "`loft yard page`"
       shall: "print the Yard page's address for the worktree and its branch, and one line on what the page shows."
     criteria:
@@ -25,16 +25,18 @@ requirements:
       - key: 01a1d123-dd40-7261-9ea6-093488d97c8c
         name: "No file of the tree is written."
       - key: 01a1d131-2a10-7406-8c5c-c49970d8f822
-        name: "Where the page server already serves the tree, nothing is written in the machine's home, so a run that may not write there, as in a sandbox, still gives the address."
+        name: "Where a healthy page server already serves the tree, nothing is written in the machine's home, so a run that may not write there, as in a sandbox, still gives the address."
   - key: 01a1d123-dd40-7261-9ea6-093511ef9482
     statement:
       form: unwanted
-      if: "no page server runs"
+      if: "the page server remains unavailable"
       system: "`loft yard page`"
-      shall: "say that none does, name `loft yard serve --join`, and exit 1."
+      shall: "give recovery instructions for the cause of the outage."
     criteria:
       - key: 01a1d123-dd40-7261-9ea6-0936f8c5acc8
-        name: "The words give no address and name `loft yard serve --join`, which starts a page server on the addresses the last one listened on."
+        name: "After a deliberate stop the command gives no address and suggests `loft yard start` without starting a server."
+      - key: 01a286de-a1e3-7298-b17a-cdf938af6ba0
+        name: "A failed start or health check gives no address and directs the person to `loft yard doctor`."
       - key: 01a1d123-dd40-7261-9ea6-09375f70aceb
         name: "The command exits 1 with the outcome `unavailable`, and its result gives `page` with `available` false."
   - key: 01a1d144-b628-7658-b662-a69dbc462864
@@ -50,3 +52,20 @@ requirements:
         name: "The words give no address and do not name `loft yard serve`."
       - key: 01a1d144-b628-7658-b662-a69f71c808d2
         name: "The command exits 1 with the outcome `unavailable`, and its result gives `page` with `available` false and the running page server's port."
+  - key: 01a286de-a1e3-7298-b17a-cdfa0330e197
+    statement:
+      form: event_driven
+      when: "`loft yard page` finds no healthy server and automatic starts are permitted"
+      system: "`loft yard page`"
+      shall: "start or recover the independent server before giving the page address."
+    criteria:
+      - key: 01a286de-a1e3-7298-b17a-cdfb376127ec
+        name: "A person without an agent session gets a working address for the current branch."
+      - key: 01a286de-a1e3-7298-b17a-cdfcf6f4391a
+        name: "The server uses the last listening addresses as with `loft yard serve --join`."
+      - key: 01a286de-a1e3-7298-b17a-cdfd4a9cc067
+        name: "The command verifies the server and registers the tree before reporting success, including when a healthy server already runs."
+      - key: 01a286f5-dddc-7592-a3bb-7e0892793bea
+        name: "A page startup has the same 10-second deadline and port selection as `loft yard start`."
+      - key: 01a286f5-dddc-7592-a3bb-7e09259a1341
+        name: "A tree the server cannot access is reported separately from an unhealthy server."

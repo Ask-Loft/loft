@@ -1,0 +1,99 @@
+key: 01a286de-a1e3-7298-b17a-cde2051acd84
+slug: loft-yard-doctor
+name: "Diagnose Yard"
+body: "A person can check Yard from a terminal even when a host skips every Loft hook. A missing heartbeat alone does not explain why a worker is absent."
+tags:
+  - yard-command
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a1787c-f7fc-7749-a978-1a96e6c41c4a
+mentions:
+  - 01a17989-a8b4-7254-bee6-8c17685ca099
+requirements:
+  - key: 01a286de-a1e3-7298-b17a-cde3d8004b1a
+    statement:
+      form: event_driven
+      when: "a person runs `loft yard doctor`"
+      system: "`loft yard doctor`"
+      shall: "report the local installation, hook, worker and page server checks without changing their state."
+    criteria:
+      - key: 01a286de-a1e3-7298-b17a-cde467fc0002
+        name: "The command works outside a repository with no running agent or page server."
+      - key: 01a286de-a1e3-7298-b17a-cde55cf6a401
+        name: "The report identifies the running Loft version, the executable on the search path and version mismatches with the Claude Code and Codex plugins."
+      - key: 01a286de-a1e3-7298-b17a-cde69daa2723
+        name: "Each host's checks distinguish plugin installation, enablement and hook configuration where detectable."
+      - key: 01a286de-a1e3-7298-b17a-cde7b7ffa6c3
+        name: "The report distinguishes a held Codex worker lock from recent or stale heartbeat evidence for either host."
+      - key: 01a286f5-dddc-7592-a3bb-7dfd547a7619
+        name: "A concurrent worker startup cannot be lost to a diagnostic lock check."
+      - key: 01a286f5-dddc-7592-a3bb-7dfe8f096a39
+        name: "The report identifies observable Claude Code hook restrictions separately from a missing plugin."
+      - key: 01a286f5-dddc-7592-a3bb-7dff78db3d0f
+        name: "The executable and version checks agree with the Loft setup report for the same installation."
+      - key: 01a286de-a1e3-7298-b17a-cde8b5a288be
+        name: "An idle installation with no active sessions does not fail solely because no worker runs."
+      - key: 01a286de-a1e3-7298-b17a-cde9c6d67510
+        name: "The server check reports the selected home, port, registered version, lock and HTTP health."
+      - key: 01a286f5-dddc-7592-a3bb-7e0015fdd2df
+        name: "The report identifies non-loopback listeners and explains who can reach the page."
+      - key: 01a286f5-dddc-7592-a3bb-7e014304b210
+        name: "A saved wildcard is reported with instructions to select loopback or a specific address."
+      - key: 01a286f5-dddc-7592-a3bb-7e02d4c83e42
+        name: "A detected legacy install that cannot honor a deliberate stop is reported with upgrade guidance."
+      - key: 01a286de-a1e3-7298-b17a-cdeae4c12812
+        name: "The check distinguishes a deliberate stop, an absent server, stale metadata, startup in progress, an unresponsive server and an unrelated listener."
+      - key: 01a29da8-12b7-71b1-8ad2-07d230041719
+        name: "Without an instance identifier, the check identifies the listener as unrelated if it reports a version different from the registered version."
+      - key: 01a29da8-12b7-71b1-8ad2-07d310f366e4
+        name: "Without an instance identifier, a matching version leaves the listener's identity unverified."
+      - key: 01a286de-a1e3-7298-b17a-cdeb8b220639
+        name: "The report includes recent startup and recovery diagnostics and gives a next action for each detected fault."
+      - key: 01a286de-a1e3-7298-b17a-cdecf188ca8e
+        name: "Missing or unreadable evidence is reported as unknown without suppressing independent checks."
+      - key: 01a286de-a1e3-7298-b17a-cded11212f35
+        name: "The command starts or stops no service, writes no files and changes no host settings."
+      - key: 01a286de-a1e3-7298-b17a-cdeeb7181c76
+        name: "Text and JSON report the same checks without exposing tokens, hook commands, prompts, raw logs or event contents."
+  - key: 01a286f6-2ac8-733e-88eb-f44e75806d56
+    statement:
+      form: event_driven
+      when: "the diagnostic checks finish"
+      system: "`loft yard doctor`"
+      shall: "set its exit status from confirmed faults."
+    criteria:
+      - key: 01a286de-a1e3-7298-b17a-cdef9e0a5bec
+        name: "A diagnosed fault exits 1 with outcome `failed`, and a report without a confirmed fault exits 0."
+      - key: 01a286f5-dddc-7592-a3bb-7e03bf74df04
+        name: "A deliberate stop, an idle home, unknown evidence and a hook disabled by choice are not faults."
+      - key: 01a286f5-dddc-7592-a3bb-7e0402df5b2f
+        name: "The report explains how to resume a deliberately stopped server."
+      - key: 01a286f5-dddc-7592-a3bb-7e0552ceb247
+        name: "A current startup failure, a stalled server, an unrelated port owner, a wildcard configuration or an enabled hook awaiting review is a fault."
+      - key: 01a286f5-dddc-7592-a3bb-7e0683fd1001
+        name: "A legacy version alone is a warning unless it prevents the configured adapter from operating."
+  - key: 01a286de-a1e3-7298-b17a-cdf068a59fcb
+    statement:
+      form: event_driven
+      when: "`loft yard doctor` checks Codex hook approval"
+      system: "`loft yard doctor`"
+      shall: "ask the existing local Codex app server for the current Loft hook status independently of hook execution."
+    criteria:
+      - key: 01a286de-a1e3-7298-b17a-cdf1e6aacfed
+        name: "The check uses `hooks/list` for the working directory without starting Codex or sending model input."
+      - key: 01a286de-a1e3-7298-b17a-cdf21fb7cea7
+        name: "The report groups Loft hooks by plugin source and distinguishes managed, trusted, untrusted and modified definitions."
+      - key: 01a286f5-dddc-7592-a3bb-7e07c36dcffb
+        name: "Hook enablement is reported separately from trust and a missing hook is distinct from a disabled one."
+      - key: 01a286de-a1e3-7298-b17a-cdf381a88f06
+        name: "After an update a changed hook is reported even if every Loft hook was skipped and no worker started."
+      - key: 01a286de-a1e3-7298-b17a-cdf49df7d774
+        name: "A hook awaiting review directs the person to inspect its source in Codex `/hooks`, trust only intended changes and start a new session."
+      - key: 01a286de-a1e3-7298-b17a-cdf56871b96b
+        name: "A disabled hook is reported as disabled without a request to approve it."
+      - key: 01a286de-a1e3-7298-b17a-cdf657bc98a1
+        name: "The check never grants, bypasses or resets trust."
+      - key: 01a286de-a1e3-7298-b17a-cdf7baff6c1d
+        name: "An unavailable, unsupported or silent app server yields unknown approval status within two seconds and suggests inspecting `/hooks`."
+      - key: 01a286de-a1e3-7298-b17a-cdf85441b661
+        name: "A missing worker alone never counts as evidence that Codex skipped a hook."

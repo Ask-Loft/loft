@@ -137,6 +137,7 @@ function activities(log, now) {
       agent: agentKey({ host, session: activity.session, agent: run.agent }),
       type: run.type ?? 'subagent',
       stage: run.stage,
+      turn: run.turn === true,
     })),
     loft: (activity.loft ?? []).map((run) => ({
       ...span(run),
@@ -191,14 +192,14 @@ function submissionSpans(log, now) {
  * @param {ReturnType<typeof submissionSpans>} waits
  */
 function laneList(log, cap, sessions, turns, waits) {
-  /** @type {Map<string, { key: string, label: string, main: boolean, stages: any[] }>} */
+  /** @type {Map<string, { key: string, label: string, main: boolean, launcher?: import('../delegates.js').Launcher, stages: any[] }>} */
   const lanes = new Map();
   for (const stage of log?.stages ?? []) {
     const started = stage.times?.started;
     if (!started || !stage.owner) continue;
     const main = !stage.owner.agent;
     const key = main ? 'main' : agentKey(stage.owner);
-    const lane = lanes.get(key) ?? { key, label: main ? 'main agent' : who(stage.owner), main, stages: [] };
+    const lane = lanes.get(key) ?? { key, label: main ? 'main agent' : who(stage.owner), main, launcher: stage.owner.launcher, stages: [] };
     lane.stages.push(stage);
     lanes.set(key, lane);
   }
@@ -212,7 +213,8 @@ function laneList(log, cap, sessions, turns, waits) {
     loft: sessions.flatMap((activity) => activity.loft),
     subagents: sessions
       .flatMap((activity) => activity.subagents)
-      .filter((run) => !lanes.has(run.agent))
+      // A T3 delegate's turn for a stage it does not own lies there, though it owned another.
+      .filter((run) => run.turn || !lanes.has(run.agent))
       .map((run) => ({ ...run, bands: clipped(own(run.agent), run) })),
     waits,
     turns,
@@ -227,7 +229,7 @@ function laneList(log, cap, sessions, turns, waits) {
       return row(stage, { from, to }, agentKey(stage.owner), spans, cap);
     });
     const bands = lane.main ? [] : own(lane.key);
-    return { key: lane.key, label: lane.label, main: lane.main, sessions: lane.main ? sessionStarts(stages) : [], bands, rows };
+    return { key: lane.key, label: lane.label, main: lane.main, launcher: lane.launcher, sessions: lane.main ? sessionStarts(stages) : [], bands, rows };
   });
   const first = (lane) => Math.min(...lane.rows.map((row) => row.stage.from));
   return built.sort((a, b) => Number(b.main) - Number(a.main) || first(a) - first(b));
@@ -291,11 +293,11 @@ function row(stage, span, agent, { loft, subagents, waits, turns }, cap) {
       const from = times.listed ? ms(times.listed) : written;
       const to = times.listed ? (times.ended ? ms(times.ended) : Math.max(from, cap(stage.owner))) : written;
       const executions = block.executions ?? (times.started ? [{ started: times.started, ended: times.ended }] : []);
-      const active = executions.map((execution) => ({
-        from: ms(execution.started),
-        to: execution.ended ? ms(execution.ended) : Math.max(ms(execution.started), cap(execution.assignee ?? stage.owner)),
-        assignee: execution.assignee,
-      }));
+      const active = executions.map((execution) => {
+        const by = execution.assignee ?? execution.by;
+        const started = ms(execution.started);
+        return { from: started, to: execution.ended ? ms(execution.ended) : Math.max(started, cap(by ?? stage.owner)), by };
+      });
       return {
         key: block.key,
         id: block.id,

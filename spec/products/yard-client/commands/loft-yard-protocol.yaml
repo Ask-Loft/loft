@@ -1,7 +1,7 @@
 key: 01a1646f-546d-7042-befd-ea405aeffb3b
 slug: loft-yard-protocol
 name: "Report the yard protocol"
-body: "A host checks with `loft yard protocol` that the `loft` it runs speaks the yard commands it was written for, before it offers Yard Client's tools. It needs no repository, so a host can ask it anywhere. Run in a session's directory, and naming the session, it also tells the host whether Yard Client acts for the session, as \"Stay out of a repository that does not use Loft\" states."
+body: "A host checks with `loft yard protocol` that the `loft` it runs speaks the yard commands it was written for, before it offers Yard Client's tools. It needs no repository, so a host can ask it anywhere. Run in a session's directory, and naming the session, it also tells the host whether Yard Client acts for the session, as \"Stay out of a repository that does not use Loft\" states, or waits in it, as \"Wait until a session asks for Yard\" states."
 tags:
   - yard-command
 realizes:
@@ -21,9 +21,17 @@ requirements:
       - key: 01a1c338-7d63-7408-bf96-f0973952951f
         name: "Protocol 3 and every later protocol let an adapter descriptor declare `consults` and a tool call carry the classes of what it consults."
       - key: 01a1f074-174c-750c-b689-edae6ba14580
-        name: "The report gives protocol 4, under which `loft yard serve` takes `--listen` and `--join`."
+        name: "Under protocol 4 and later, `loft yard serve` takes `--listen` and `--join`."
+      - key: 01a286de-a1e3-7298-b17a-cdfefdc0cec5
+        name: "Under protocol 5 and later, `loft yard serve` takes `--background`."
+      - key: 01a23db4-ddae-71a1-80e2-38b66ebb8d55
+        name: "The report gives protocol 6, under which `loft yard assembly start` starts an Assembly."
       - key: 01a177f9-f61a-77e3-89ef-0d0bfe35cd61
-        name: "The Claude adapter accepts protocols 1, 2, 3 and 4."
+        name: "The Claude adapter accepts protocols 1 through 6."
+      - key: 01a286de-a1e3-7298-b17a-cdffcd01367f
+        name: "The mod uses `--background` with protocol 5 and later, and retains the foreground invocation for older protocols."
+      - key: 01a23db4-ddae-71a1-80e2-38b75179a033
+        name: "The Claude adapter registers `yard_assembly` only where the `loft` it runs speaks protocol 6 or a later one."
       - key: 01a1646f-546d-7042-befd-ea43c0bb2e34
         name: "The report gives `loft`'s own version."
       - key: 01a1646f-546d-7042-befd-ea440b264795
@@ -51,6 +59,10 @@ requirements:
         name: "Without `--format json`, the command says whether the working tree uses Loft, and how to turn Yard Client on where it does not."
       - key: 01a226c1-52bc-7126-ab87-1be0120ce998
         name: "Without `--format json`, where a file shows that the working tree uses Loft, the command names that file, or the `.yard/` directory that holds Yard Log, by its absolute path."
+      - key: 01a279ab-3c61-7497-ac11-4b00157944dd
+        name: "Where Yard Client waits to be asked in that directory, or in the session `--session` names, `workingTree.onRequest` is true, and it is absent everywhere else."
+      - key: 01a279ab-3c61-7497-ac11-4b0128978c56
+        name: "Without `--format json`, where Yard Client waits, the command says so and names the commands that ask for it."
   - key: 01a226c1-52bc-7126-ab87-1be13bfc654d
     statement:
       form: optional
@@ -74,3 +86,17 @@ requirements:
         name: "A change to a `loft yard` command's schema that removes or renames a field raises the protocol's version."
       - key: 01a1646f-546d-7042-befd-ea49f4d1102e
         name: "A change that only adds an optional field leaves the protocol's version as it was."
+  - key: 01a29597-9282-7275-90d0-99b97c40ab73
+    statement:
+      form: ubiquitous
+      system: "`loft yard protocol`"
+      shall: "identify the supported Claude observation format in its JSON report."
+    criteria:
+      - key: 01a29597-9282-7275-90d0-99baf2423b07
+        name: "The optional field `claudeObservations` gives the integer 1 with protocol 6."
+      - key: 01a29cdc-1bf3-76a4-9122-31ae5039d6c4
+        name: "The JSON document `loft-yard-protocol/5` admits both `claudeObservations` and `workingTree.onRequest` in the same report."
+      - key: 01a29597-9282-7275-90d0-99bbd8ab2eb4
+        name: "A mod that accepts the reported protocol but does not read the field can still use the event relay."
+      - key: 01a29597-9282-7275-90d0-99bc994c038e
+        name: "With a supported protocol and no recognized observation version, the mod uses the event delivery path for that protocol."

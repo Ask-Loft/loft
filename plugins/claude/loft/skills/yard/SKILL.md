@@ -1,6 +1,6 @@
 ---
 name: yard
-description: Keep the branch's Yard Log while planning, building, fixing and reviewing a change on a git branch of a repository that uses Loft, one that holds `spec/loftspec.yaml`, `loft.lock.json` or a Yard Log under `.yard/`, or whose session's context holds Yard's briefing: its stages and tasks, the person's questions and approvals, and what each step produced and decided. Use for any work on a branch of such a repository, even where the person does not name Yard: when work on a new branch or a wave begins, when a session starts or resumes on a branch whose Yard Log is open, when a change is planned, built, fixed or reviewed, and before a branch is merged. It does not apply in any other repository.
+description: Keep the branch's Yard Log while planning, building, fixing and reviewing a change on a git branch of a repository that uses Loft, one that holds `spec/loftspec.yaml`, `loft.lock.json` or a Yard Log under `.yard/`, or whose session's context holds Yard's briefing. Yard Log holds the work's stages and tasks, the person's questions and approvals, and what each step produced and decided. Use for any work on a branch of such a repository, even where the person does not name Yard, such as when work on a new branch or a wave begins, when a session starts or resumes on a branch whose Yard Log is open, when a change is planned, built, fixed or reviewed, and before a branch is merged. It does not apply in any other repository.
 ---
 
 # Yard Log
@@ -53,8 +53,9 @@ block that an open submission holds cannot change: withdraw the submission first
   Never set `planMode`: the adapter sets it on a plan presented through the host's plan mode.
 - `decision`: `title`, `consequence`, and the `question` it settles, by the question's id.
 - `task`: `title`, `state` (`open`, `active`, `done` or `dropped`), `detail` and `type`
-  (`regular`, the default, or `fix`), with optional `assignee`: an agent's `host` and `session`,
-  plus `agent` and `agentType` for a subagent.
+  (`regular`, the default, `fix`, or `review` for a review of the change), a `reason` only where it
+  is dropped, and an optional `assignee`: an agent's `host` and `session`, plus `agent` and
+  `agentType` for a subagent.
 - `loft`: a `view` of the branch's Loft specification (`spec-change`, `decision`, `trace`,
   `findings` or `publish`) and an optional `note`, in Markdown with no raw HTML. `loft` runs the
   view and keeps its report, as [`references/specification.md`](references/specification.md) says.
@@ -111,7 +112,7 @@ as the moment it is written. Write `task` blocks yourself, or use the task mirro
 by the host adaptation where it is available.
 
 Either way, mark a task `active` in a write before its work starts. As soon as its work ends, mark
-it `done`, or `dropped` with a reason in its `detail`. Different tasks can be active in parallel,
+it `done`, or `dropped` with its `reason`. Different tasks can be active in parallel,
 including tasks executed by different agents within one stage. Update each task when its own
 work ends, independently of the others. An agent's end alone does not prove its task complete:
 unfinished execution returns to `open`, retaining its assignee for review or reassignment. An
@@ -140,6 +141,27 @@ assumptions, review findings. Give each issue how it was found, its fix and its 
 table, and write the note again as each issue is found or fixed. The note stands apart from the
 plan's tasks and from the fixes the person asked for. A build plan includes keeping it.
 
+## Check the page and recover a connection
+
+On first use of Yard and before sending the person to the page for a decision, run
+`loft yard page` in the intended worktree with the selected Yard home. It verifies the
+connection and can start a missing server or recover a crashed one while automatic starts
+are allowed. Give the verified address for this branch. A cached link, a guessed port or a
+running worker cannot confirm that the page works.
+
+If the page goes down during a wait, keep the same submission open. Check the connection
+again with `loft yard page`. After a deliberate stop, explain `loft yard start` and run it
+only when the person asks to restore the page. After recovery run `loft yard page` again
+before saying the page is available. Read the same submission for an answer and continue
+the host's supported wait if needed. Never duplicate the submission. A working page alone
+does not establish that decision notifications are available.
+
+For an unresolved failure run `loft yard doctor`. Share just the cause and next action,
+without sensitive output. A blocked launch may need a terminal outside the host. For a busy
+port, suggest a free port. For a stuck server, identify the affected home and ask the person
+to inspect the process. For a rejected wildcard, suggest loopback or a specific address.
+Do not kill processes or change the person's listening addresses.
+
 ## Ask once per decision point, then wait
 
 Gather the questions of one decision point and send them together as one submission, rather than
@@ -161,7 +183,9 @@ what to change. Withdraw a submission that the work has overtaken rather than le
 
 When a stage ends, write a note of what it produced: what was built or found, what it means for
 the next step, and anything left open. Write the note in Markdown, with a table where things are
-compared and a `mermaid` diagram where a flow or a structure is clearer drawn than told. Use a
+compared and a `mermaid` diagram wherever it describes states, a flow or a structure:
+`stateDiagram-v2` for states, `flowchart` for flows and structures, `sequenceDiagram` for who calls
+whom. Write nothing the diagram already says. Do the same in an approval and in a plan. Use a
 tone where it helps the reader: `success` for a result, `warning` for a risk.
 
 ## Record each choice as a decision
@@ -219,7 +243,7 @@ Task capture is attempted before the native task call returns, in the same order
 Yard captures. A new task uses the stage selected before its native creation runs. Waiting for
 a question or plan decision leaves later captures free to run.
 
-You reach it through six tools:
+You reach it through seven tools:
 
 | Tool | What it does |
 | --- | --- |
@@ -229,9 +253,13 @@ You reach it through six tools:
 | `mcp__loft__yard_withdraw` | Withdraws a `submission` that no longer needs answers. |
 | `mcp__loft__yard_close` | Closes Yard Log once the branch's work is finished. |
 | `mcp__loft__yard_published` | On the base branch, records the publish that followed a merge in the Yard Log of the `branch` the merge brought in, with an optional `note` in Markdown. |
+| `mcp__loft__yard_assembly` | Acts on the branch's Assembly: the `action` `start` starts one, with an optional `name`; `back` sends it back to an earlier station, `to`, with the person's `reason`; `pause` pauses it, with the person's `reason` where they gave one; and `resume` resumes the person's pause, as the `assembly` skill describes. A `loft` older than the plugin may not offer it. |
 
 The tools run for your host, session and optional subagent. Do not supply another agent's
-identity or write answers or outcomes on the person's behalf.
+identity or write answers or outcomes on the person's behalf. A subagent that has none of these
+tools writes with `loft yard` in the shell. A command of it that names another agent than the one
+that runs it, or none, is refused with the `--agent` and `--agent-type` to run it with, so give
+such a subagent no id of your own making.
 
 Each tool takes an optional `tree`, a directory of the worktree whose Yard Log it reaches in place
 of your working tree: name it to open a stage in another worktree, and to close that worktree's
@@ -241,10 +269,12 @@ Yard Log or record a publish in it.
 submission is withdrawn, or Yard Log is closed.
 
 A question you ask with `AskUserQuestion` reaches Yard Log as well, and is answered in either
-place in the same way. It goes to your own active stage, or, where you have none, to a stage
-titled "Asked in the session" that the plugin opens for you. Its blocks take ids made from the
-tool call's id, such as `ask-toolu-01abc-1`; read Yard Log to find them when a decision names the
-question.
+place in the same way. It goes to your working stage, the one your tasks are mirrored into below,
+so that a subagent working a task assigned to it asks in that task's stage. Where you have no
+working stage, it goes to a stage titled "Asked in the session" that the plugin opens for you, at
+the station of the Assembly's current cycle on an Assembly's branch. Its blocks take ids made
+from the tool call's id, such as `ask-toolu-01abc-1`; read Yard Log to find them when a decision
+names the question.
 
 The tasks you create with `TaskCreate` are mirrored as `task` blocks of your working stage, the
 one your briefing names: the stage of your active assigned tasks, else your own active stage,
@@ -255,6 +285,7 @@ and `deleted` as `dropped`, with its `subject` as the title and its `description
 detail.
 Create a fix with `TaskCreate` and `metadata: { type: "fix" }`, or write its `task` block with
 `type: fix`. A `TaskUpdate` with a `type` in its metadata changes it; `null` makes it `regular`.
+Metadata gives no other type: write a review as its `task` block, with `type: review`.
 
 For delegated work, read the existing Yard task and claim it through `yard_write`, retaining its
 id, stage and complete body while setting `assignee` to your own host/session/agent identity.

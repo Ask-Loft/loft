@@ -5,6 +5,7 @@
 
 mod constraints;
 mod documents;
+mod impact;
 mod placement;
 mod reports;
 mod sections;
@@ -151,6 +152,32 @@ fn a_trace_view_holds_the_outcome_of_loft_reconcile_and_the_criteria_of_each_fea
             .iter()
             .any(|criterion| criterion["key"] == "00000000-0000-4000-8000-000000000036")
     );
+}
+
+#[test]
+fn a_trace_view_records_whether_the_branch_added_or_changed_each_criterion_or_did_neither() {
+    let yard = Yard::with_spec();
+    change_a_criterion(&yard);
+    let last = "        name: \"The link opens the list read-only, as RQ-99 once required.\"\n";
+    let added = "      - key: 00000000-0000-4000-8000-0000000000a1\n        name: \"The link names the shelf.\"\n";
+    yard.scratch.edit(SHARE, last, &format!("{last}{added}"));
+    let body = recorded(&yard, "trace", "");
+    let criteria = &body["report"]["features"][0]["criteria"];
+    let marks: Vec<(&Value, &Value)> = (criteria.as_array().unwrap().iter())
+        .map(|criterion| (&criterion["key"], &criterion["change"]))
+        .collect();
+    let edited = json!("00000000-0000-4000-8000-000000000036");
+    assert!(marks.contains(&(&edited, &json!("changed"))), "{criteria}");
+    let added = json!("00000000-0000-4000-8000-0000000000a1");
+    assert!(marks.contains(&(&added, &json!("added"))), "{criteria}");
+    let of = |change: Value| marks.iter().filter(|(_, is)| **is == change).count();
+    assert_eq!(
+        (of(json!("added")), of(json!("changed"))),
+        (1, 1),
+        "{criteria}"
+    );
+    assert_eq!(of(Value::Null), marks.len() - 2, "{criteria}");
+    assert!(marks.len() > 2, "{criteria}");
 }
 
 #[test]

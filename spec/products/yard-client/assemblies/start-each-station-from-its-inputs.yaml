@@ -1,0 +1,93 @@
+key: 01a24043-6b89-71c6-bc34-9e48b4be2a07
+slug: start-each-station-from-its-inputs
+name: "Start each station from its inputs"
+body: |
+  Each station of an Assembly starts its work from what it needs of the stations before it, not from the whole conversation that led there. Those inputs are in Yard Log, so a station's brief gathers them: Specify takes the intent the person agreed, Build the spec diff the person approved, QA that spec diff with the tasks Build did and the checks declared, and Ship what QA proved. A cycle that a return started adds the person's prompt for the stage. Each issue the person sent to the station is in its brief while it is open, and a rejection that named the station but went back first to an earlier one, with the answers given together with it, is in the brief of the station's next cycle.
+
+  On Claude Code, the Loft mod compacts the conversation when the Assembly moves on to a new cycle, and gives the agent the station's brief as its next prompt. The model then works from the station's inputs alone, while the terminal keeps the whole conversation for the person to read back. Where no person is at the session's prompt, as in a session a program drives, Claude Code may not compact; the mod then gives the brief without compacting, so the Assembly still moves on with nothing from the person but approvals and answers.
+tags:
+  - yard-command
+  - needs-repository
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+  - 01a16469-559e-73c4-85f2-71a94f0aa021
+  - 01a16469-559e-73c4-85f2-71afd78c6e3e
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+  - 01a1787c-f7fc-7749-a978-1a96e6c41c4a
+  - 01a183e9-dfcb-7796-a0a4-3ca11fc1a795
+requirements:
+  - key: 01a24043-6b89-71c6-bc34-9e491927470c
+    statement:
+      form: event_driven
+      when: "an agent asks for the brief of the station its Assembly stands at"
+      system: "`loft yard assembly brief`"
+      shall: "give, for the cycle the Assembly is in, the inputs its station takes from the stations before it, and nothing else of them."
+    criteria:
+      - key: 01a24043-6b89-71c6-bc34-9e4a5ed23a2b
+        name: "At Intent, the brief gives the Assembly's name as the request the work starts from."
+      - key: 01a24043-6b89-71c6-bc34-9e4b60274fb7
+        name: "At Specify, the brief gives the intent as the person agreed it, with the number and the reason of each point and what the work leaves out: the version of the intent that passed the gate intent agreed."
+      - key: 01a24043-6b89-71c6-bc34-9e4cc3b79034
+        name: "At Build, the brief gives the spec diff the person approved, as it was pinned, in place of the intent's text: its state root, its commit, and each node and decision it adds, changes or removes, with its kind, label and name."
+      - key: 01a24043-6b89-71c6-bc34-9e4d842ba14b
+        name: "At QA, the brief gives the spec diff the person approved, each task done at Build with the commit that completed it, and each check declared at Build or QA."
+      - key: 01a24f6a-e303-72f9-9f43-a87b659a7a20
+        name: "Where the spec diff the person approved changes nothing, the brief at Build and at QA says so and gives the answer the person approved, which names what of the specification the work builds on, or the words of an `approval` with no answer."
+      - key: 01a24043-6b89-71c6-bc34-9e4e91cc9323
+        name: "At Ship, the brief gives QA's proof, each criterion of it and whether it passes, and, for each check declared at QA, its last run in the last cycle of QA with its exit code."
+      - key: 01a27844-0bbb-7733-8ca3-a17646dc6c09
+        name: "At Ship, the brief lists each task of the Ship stage that is neither done nor dropped as a delivery step, with its title and its state."
+      - key: 01a27844-0bbc-74b9-a480-18b82a68feb8
+        name: "The brief says to draw the states, the flows and the structure of what the station sends the person as Mermaid diagrams, and to keep its words to what they do not show."
+      - key: 01a27844-0bbc-74b9-a480-18b9cab32138
+        name: "At Build, the brief says that each task names in its `serves` the criteria it builds, so that none of the spec diff's criteria is left without a task."
+      - key: 01a27846-6f1d-77e4-a58f-2009ce63c5af
+        name: "At QA, the brief says to find how the project delivers a change before the ship request is sent, and to write its steps as open tasks of the Ship stage."
+      - key: 01a278ff-ba94-76a8-85c6-e91f5fc2d8dd
+        name: "At Build, the brief says to make every task of the plan done, or to drop it with its reason, before QA starts."
+      - key: 01a278ff-ba94-76a8-85c6-e920dd5abab4
+        name: "At QA, the brief says that the ship request waits for each check that QA declares to pass in this cycle, for a `trace` view in this cycle and for every open issue."
+      - key: 01a24043-6b89-71c6-bc34-9e4f9d2825a9
+        name: "In a cycle that a return started, the brief names the station the Assembly was sent back from and gives the return's reason as the person's prompt for the stage."
+      - key: 01a2557d-8669-729e-8a32-a984527cfa30
+        name: "In a cycle that a return of issues started, the brief gives each issue the return names, by its id and what it stands on, and says to close a review's finding with a task that names it in `closes`."
+      - key: 01a2596f-59c3-7277-91c2-aafd8f41e90c
+        name: "The brief gives each open issue the person answered with its station that the return starting the cycle does not name, by its id and what it stands on: an issue answered with Build together with one answered with Specify reaches Build's brief once Specify passes its gate."
+      - key: 01a25990-2854-75ac-9854-cbec9fb0ecdb
+        name: "In the first cycle at a station after a return to an earlier station, the brief gives each rejection the return records that named this station, by the id of the block rejected and its reason: a rejection naming Build given together with an issue answered with Specify reaches Build's brief once Specify passes its gate, and no later brief of Build."
+      - key: 01a24043-6b89-71c6-bc34-9e5020a22b8e
+        name: "The brief names the Assembly, its station and the cycle's number there, and tells the agent to read Yard Log for its working stage first, and earlier stations only where its work needs them."
+      - key: 01a24043-6b89-71c6-bc34-9e51f2de216d
+        name: "A plain Yard Log, a branch with no Yard Log and a shipped or dropped Assembly give no brief, with the outcome `none`, and the command exits 0."
+      - key: 01a24043-6b89-71c6-bc34-9e52a22c7db7
+        name: "The command writes nothing to Yard Log or to the tree."
+      - key: 01a24069-2eb7-7002-a4d1-b96f979a23b3
+        name: "The brief says whether the session that asks for it recorded anything in Yard Log before the cycle the Assembly is in started, such as starting the Assembly."
+  - key: 01a24043-6b89-71c6-bc34-9e53ddcdbf90
+    statement:
+      form: event_driven
+      when: "the main agent's turn ends with its answer while the Assembly its session works on stands in a cycle other than the one the conversation last worked in"
+      system: "the Loft mod"
+      shall: "compact the conversation, keeping nothing of the work at earlier stations, and then submit the station's brief as the prompt of the next turn."
+    criteria:
+      - key: 01a24043-6b89-71c6-bc34-9e549affc4aa
+        name: "The mod compacts the conversation and never clears it or loads another, so the terminal keeps the whole conversation for the person."
+      - key: 01a24043-6b89-71c6-bc34-9e556183c7f7
+        name: "The compaction's instructions tell its summary to keep nothing of the work at earlier stations, since Yard Log keeps it."
+      - key: 01a24043-6b89-71c6-bc34-9e56314655b3
+        name: "A gate that passes within a cycle, as plan approved and ship approved do, starts no compaction."
+      - key: 01a24043-6b89-71c6-bc34-9e57209e0e86
+        name: "A subagent's turn, a turn the person interrupted and a turn that ended on an error start no compaction."
+      - key: 01a24043-6b89-71c6-bc34-9e587ab1bd9b
+        name: "A conversation that keeps no cycle yet, and whose session recorded nothing in Yard Log before the cycle the Assembly is in, takes that cycle as its own and starts no compaction."
+      - key: 01a24069-2eb7-7002-a4d1-b970679af390
+        name: "A conversation that keeps no cycle yet, and whose session recorded work in Yard Log before the cycle the Assembly is in, such as when the whole of Intent ran in its first turn, compacts and submits the station's brief."
+      - key: 01a24043-6b89-71c6-bc34-9e59a72bf7ce
+        name: "The cycle the conversation last worked in is kept with the conversation, so a resumed session that worked at an earlier station starts the next one from its brief."
+      - key: 01a24043-6b89-71c6-bc34-9e5aa354e25a
+        name: "Where a hook vetoes the compaction, or Claude Code refuses it in a session a person is at, the mod submits no brief, and tries again when the next turn ends."
+      - key: 01a27d4d-a8b0-754c-a82e-f11bcf81a293
+        name: "A turn that ends while the mod still waits to compact for a cycle starts no second compaction for it, so a station's brief is submitted once."
+      - key: 01a24f83-3d54-768b-889a-c15cf8e610dc
+        name: "Where Claude Code refuses the compaction in a session no person is at, as one a program drives through `claude -p` or the SDK, the mod submits the station's brief without compacting, so the Assembly moves on all the same."

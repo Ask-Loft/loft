@@ -22,8 +22,8 @@ pub struct Address(IpAddr);
 
 pub fn parse_address(text: &str) -> Result<Address, String> {
     match text.parse::<IpAddr>() {
-        Ok(IpAddr::V6(address)) if address.to_canonical().is_unspecified() => Err(format!(
-            "`{text}` is not accepted: name `0.0.0.0` for every address"
+        Ok(address) if address.to_canonical().is_unspecified() => Err(format!(
+            "for security reasons, `{text}` is not allowed. Use a specific IP address or omit --listen for loopback only."
         )),
         Ok(address) => Ok(Address(address)),
         Err(_) => Err(format!("`{text}` is not an IP address")),
@@ -32,17 +32,13 @@ pub fn parse_address(text: &str) -> Result<Address, String> {
 
 /// The addresses a page server given `addresses` listens on, as `~/.yard/server.json` names them
 /// to compare one page server with another: the loopback address, which every one listens on,
-/// left out, and every other address left out beside `0.0.0.0`.
+/// left out.
 pub fn recorded(addresses: &[Address]) -> Vec<String> {
-    let loopback = IpAddr::V4(Ipv4Addr::LOCALHOST);
-    let mut named: Vec<IpAddr> = match every_address(addresses) {
-        Some(every) => vec![every],
-        None => addresses
-            .iter()
-            .map(|named| named.0)
-            .filter(|address| *address != loopback)
-            .collect(),
-    };
+    let mut named: Vec<IpAddr> = addresses
+        .iter()
+        .map(|named| named.0)
+        .filter(|address| *address != IpAddr::V4(Ipv4Addr::LOCALHOST))
+        .collect();
     named.sort_unstable();
     named.dedup();
     named.iter().map(ToString::to_string).collect()
@@ -52,6 +48,10 @@ pub fn recorded(addresses: &[Address]) -> Vec<String> {
 pub struct Reached(SocketAddr);
 
 impl Reached {
+    pub fn local(self) -> bool {
+        self.0.ip().to_canonical().is_loopback()
+    }
+
     /// Compares addresses, not their spelling, so that a request to an IPv4-mapped address
     /// matches the IPv4 address it maps.
     pub fn is_named_by(self, host: &str) -> bool {
@@ -98,16 +98,14 @@ impl Connection {
     }
 }
 
-/// The sockets the page server listens on, the first on the loopback interface or on every
-/// address, and the addresses it waits for the machine to have.
+/// The sockets the page server listens on, the first on the loopback interface, and the addresses it waits for the machine to have.
 pub struct Listener {
     first: TcpListener,
     others: Vec<TcpListener>,
     missing: Vec<SocketAddr>,
 }
 
-/// Listens at `port` on every address of the machine where `addresses` names `0.0.0.0`, and
-/// otherwise on the loopback interface and on each of `addresses`. An address the machine does
+/// Listens at `port` on the loopback interface and on each of `addresses`. An address the machine does
 /// not have yet is left for [`Listener::serve`] to try again.
 ///
 /// # Errors
@@ -115,17 +113,6 @@ pub struct Listener {
 /// The port cannot be listened on, as when another program holds it.
 pub fn listen(port: u16, addresses: &[Address]) -> io::Result<Listener> {
     let loopback = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), port);
-    if let Some(every) = every_address(addresses) {
-        // On macOS, the `SO_REUSEADDR` the standard library sets lets a socket listen on every
-        // address beside another program's on the loopback address alone; listening there
-        // first finds that program.
-        drop(bind(loopback)?);
-        return Ok(Listener {
-            first: bind(SocketAddr::new(every, port))?,
-            others: Vec::new(),
-            missing: Vec::new(),
-        });
-    }
     let mut named: Vec<SocketAddr> = addresses
         .iter()
         .map(|named| SocketAddr::new(named.0, port))
@@ -149,11 +136,20 @@ pub fn listen(port: u16, addresses: &[Address]) -> io::Result<Listener> {
     })
 }
 
-fn every_address(addresses: &[Address]) -> Option<IpAddr> {
-    addresses
+/// Check only sockets that a same-port predecessor does not already hold.
+pub fn check_new(port: u16, addresses: &[Address], current: &[String]) -> io::Result<()> {
+    for ip in recorded(addresses)
         .iter()
-        .map(|named| named.0)
-        .find(IpAddr::is_unspecified)
+        .filter(|ip| !current.contains(ip))
+    {
+        let ip = ip.parse().map_err(|_| io::ErrorKind::InvalidInput)?;
+        if let Err(error) = bind(SocketAddr::new(ip, port))
+            && error.kind() != io::ErrorKind::AddrNotAvailable
+        {
+            return Err(error);
+        }
+    }
+    Ok(())
 }
 
 /// The one place the page server takes a socket.
@@ -233,6 +229,22 @@ fn take_missing(
     }
 }
 
+pub(in crate::yard) enum Exposure {
+    Local,
+    Specific(String),
+    Wildcard,
+    Unknown,
+}
+
+pub(in crate::yard) fn exposure(text: &str) -> Exposure {
+    match text.parse::<IpAddr>().map(|ip| ip.to_canonical()) {
+        Ok(ip) if ip.is_unspecified() => Exposure::Wildcard,
+        Ok(ip) if ip.is_loopback() => Exposure::Local,
+        Ok(ip) => Exposure::Specific(ip.to_string()),
+        Err(_) => Exposure::Unknown,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use loft_ports::clock::SystemClock;
@@ -279,7 +291,7 @@ mod tests {
     }
 
     #[test]
-    fn the_addresses_recorded_leave_out_the_loopback_address_and_any_beside_every_address() {
+    fn the_recorded_addresses_are_specific_unique_and_omit_loopback() {
         let named = |texts: &[&str]| -> Vec<Address> {
             texts
                 .iter()
@@ -297,7 +309,7 @@ mod tests {
             ])),
             ["100.64.0.1", "192.168.1.5"]
         );
-        assert_eq!(recorded(&named(&["100.64.0.1", "0.0.0.0"])), ["0.0.0.0"]);
+        assert!(parse_address("0.0.0.0").is_err());
     }
 
     #[test]

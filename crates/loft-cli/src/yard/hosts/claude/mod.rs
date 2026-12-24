@@ -3,18 +3,29 @@
 //! hooks run it where Claude Code's built-in guard passes over a user's mod's hooks, and
 //! everywhere else alike, so that it alone serves what the mod cannot hear there: the context as
 //! a session or a subagent starts, the continuation of a session after `/clear` or a resume, the
-//! main agent's plan mode, compactions and the page's decision of a plan.
+//! guards, the main agent's plan mode, whether `spec/` holds a change, compactions and the page's
+//! decision of a plan. Each hook goes through the Yard translator, as every provider's does
+//! (`command`).
 //! A hook it does not serve, or one it cannot serve because Yard Log or the page server cannot be
 //! reached, it answers with nothing, so that Claude Code goes on as it would without the plugin;
 //! so it answers every hook whose working tree does not use Loft, writing nothing (`uses_loft`).
+//! A session in which Yard Client waits to be asked is answered by `waiting` until it asks.
+//!
+//! With `--observations` it relays a batch of the Loft mod's observations through the translator
+//! instead (`observations`), and with `--post` an earlier mod's own request.
 
-mod guard;
+mod acting;
+mod command;
 mod handoff;
 mod hook;
-mod mode;
+mod legacy;
+mod observations;
 mod plan;
-mod spec;
+mod provider;
+mod runs;
+mod session;
 mod store;
+mod waiting;
 
 use std::path::PathBuf;
 
@@ -25,16 +36,15 @@ use crate::finish::Finished;
 use crate::json;
 use crate::out::format::Output;
 use crate::stop::Stop;
-use crate::yard::page::post::to_running;
+use crate::yard::failure::Failure;
+use crate::yard::hosts::hook_replies;
+use crate::yard::page::post::{self, to_running};
 use hook::Hook;
 
-const SCHEMA: &str = "loft-yard-claude-hook/2";
+const SCHEMA: &str = "loft-yard-claude-hook/4";
 
-/// What the context adds to the briefing for Claude Code: the tool the agent reads with.
-const FOOTER: &str = "Read Yard Log with `yard_read` before writing.";
-
-/// The session start sources that give the context: every one but a compaction's.
-const BRIEFED: [&str; 4] = ["startup", "resume", "clear", "fork"];
+/// Why a relay did not post what it was given.
+const UNPOSTED: &str = "The verified Yard server did not accept the post.";
 
 #[derive(Subcommand)]
 pub enum Action {
@@ -47,6 +57,12 @@ pub struct Input {
     /// The hook object, or - for standard input.
     #[arg(long = "input", default_value = "-", value_name = "FILE")]
     source: PathBuf,
+    /// Relay an adapter request over a verified local connection.
+    #[arg(long,hide=true,value_parser=["/api/events","/api/register","/api/heard"])]
+    post: Option<String>,
+    /// Translate a batch of the Loft mod's observations and relay the events they come to.
+    #[arg(long, hide = true, conflicts_with = "post")]
+    observations: bool,
     /// The id of the Claude Code process that runs the hook, by which a session's end hands it on
     /// to the session start that continues it.
     #[arg(long, value_name = "PID")]
@@ -60,124 +76,94 @@ pub struct Input {
 
 pub fn run(action: Action) -> Finished {
     let Action::Hook(input) = action;
+    if let Some(path) = &input.post {
+        return relay(&input, path);
+    }
+    if input.observations {
+        return match observations::relay(&input.source) {
+            Ok(()) => posted(&input, &json!({})),
+            Err(refused) => refused.stop().exit(SCHEMA, input.output.json()),
+        };
+    }
     let answered = crate::yard::input::json(&input.source)
-        .map_err(super::codex::message)
+        .map_err(Failure::message)
         .and_then(Hook::read)
-        .map(|hook| answer(&hook, &input));
-    match answered {
-        Ok(output) => {
-            if input.output.json() {
-                json::print(&json::result(
-                    SCHEMA,
-                    "handled",
-                    json!({"hookOutput": output}),
-                    vec![],
-                ));
-            } else if output != json!({}) {
-                json::print(&output);
+        .map(|hook| {
+            let answered = command::answer(&hook, input.host_pid, input.port);
+            if !answered.events.is_empty() {
+                to_running(&Value::Array(answered.events));
             }
-            Finished::success("handled")
-        }
+            answered.reply
+        });
+    match answered {
+        // Claude Code reads no output at all as nothing to say.
+        Ok(output) if !input.output.json() && output == json!({}) => Finished::success("handled"),
+        Ok(output) => hook_replies::handled(SCHEMA, &output, input.output.json()),
         Err(message) => Stop::one("claude-hook", message).exit(SCHEMA, input.output.json()),
     }
 }
 
-/// Claude Code's output for `hook`: empty where the hook asks for none or cannot be served, and
-/// where its working tree does not use Loft, before anything is read or written for it.
-fn answer(hook: &Hook, input: &Input) -> Value {
-    let Ok(at) = crate::yard::now() else {
-        return json!({});
+fn relay(input: &Input, path: &str) -> Finished {
+    let output = crate::yard::input::json(&input.source)
+        .ok()
+        .and_then(|body| {
+            let home = yardlog_store::home::Home::from_env()?;
+            // Event recording can wait on git and the log. Verification stays bounded
+            // to one second even if the answer has longer to arrive.
+            let seconds = if path == "/api/events" { 30 } else { 1 };
+            let limit = std::time::Duration::from_secs(seconds);
+            let bytes = post::answer(&home, path, &body, limit)?;
+            serde_json::from_slice::<Value>(&bytes).ok()
+        });
+    let Some(answer) = output else {
+        return Stop::one("claude-hook", UNPOSTED.to_owned()).exit(SCHEMA, input.output.json());
     };
-    if !served(hook, input, at) {
-        return json!({});
-    }
-    match hook.event() {
-        "SessionStart" => {
-            let source = hook.field("source").unwrap_or_default();
-            if !BRIEFED.contains(&source) {
-                return json!({});
-            }
-            if let Some(pid) = input.host_pid {
-                let _ = handoff::take(hook, pid, at);
-            }
-            context(hook, input.port)
-        }
-        "SubagentStart" => context(hook, input.port),
-        "PreToolUse" => guard::before_tool(hook, at),
-        "SessionEnd" => {
-            if let Some(pid) = input.host_pid {
-                let _ = handoff::leave(hook, pid, at);
-            }
-            let _ = mode::forget(hook);
-            let _ = spec::forget(hook);
-            guard::forget(hook);
-            json!({})
-        }
-        "PostCompact" => {
-            to_running(&hook.main_event("compaction", at));
-            json!({})
-        }
-        "PermissionRequest" => plan::decide(hook, input.port),
-        "PostToolUseFailure" => {
-            let events: Vec<Value> = spec::heard(hook, at)
-                .ok()
-                .flatten()
-                .into_iter()
-                .chain(guard::after_tool(hook, at))
-                .collect();
-            if !events.is_empty() {
-                to_running(&Value::Array(events));
-            }
-            json!({})
-        }
-        event if mode::CARRY.contains(&event) => {
-            let kept = if event == "Stop" {
-                guard::before_stop(hook, at)
-            } else {
-                json!({})
-            };
-            let mode = mode::heard(hook).ok().flatten();
-            let committed = if event == "PostToolUse" {
-                guard::after_tool(hook, at)
-            } else {
-                Vec::new()
-            };
-            let events: Vec<Value> = mode
-                .map(|kind| hook.main_event(kind, at))
-                .into_iter()
-                .chain(spec::heard(hook, at).ok().flatten())
-                .chain(committed)
-                .collect();
-            if !events.is_empty() {
-                to_running(&Value::Array(events));
-            }
-            kept
-        }
-        _ => json!({}),
-    }
+    let answer = if path == "/api/events" {
+        json!({})
+    } else {
+        answer
+    };
+    posted(input, &answer)
 }
 
-/// Whether Yard Client serves `hook`: where its agent's working tree uses Loft, or where it
-/// starts a session that continues one Yard Client served, whose hand-off is not yet taken.
-fn served(hook: &Hook, input: &Input, at: yardlog::Time) -> bool {
-    crate::yard::session::uses_loft::of_agent(hook.dir(), &hook.agent()).is_some()
-        || (hook.event() == "SessionStart"
-            && input
-                .host_pid
-                .is_some_and(|pid| handoff::pending(hook, pid, at)))
+/// What a relay finished with once the page server took what it relayed, and `answer`, the
+/// part of the page server's answer the mod reads.
+fn posted(input: &Input, answer: &Value) -> Finished {
+    if input.output.json() {
+        json::print(&json::result(
+            SCHEMA,
+            "posted",
+            json!({ "answer": answer }),
+            Vec::new(),
+        ));
+    }
+    Finished::success("posted")
 }
 
-/// The calling agent's briefing as context, followed by the line that tells it how to read Yard
-/// Log; empty where Yard Log cannot be read.
-fn context(hook: &Hook, port: u16) -> Value {
-    let Ok(read) = crate::yard::commands::read::briefing_of(hook.dir(), hook.runner(), port) else {
-        return json!({});
-    };
-    let Some(text) = read["context"]["text"].as_str() else {
-        return json!({});
-    };
-    json!({"hookSpecificOutput": {
-        "hookEventName": hook.event(),
-        "additionalContext": format!("{text}\n{FOOTER}"),
-    }})
+/// The edits under `spec/` of `agent`'s session that the command hooks heard, for a command's
+/// guards: the mod's events of them may still be to come.
+pub fn pending(agent: &yardlog::Agent) -> (Vec<Value>, Vec<Value>) {
+    let edits = store::Store::of_home().map_or_else(Vec::new, |store| {
+        let path = store.of_session(store::ACTIVITY, &agent.session);
+        store::Store::peek_at::<session::Session>(&path).held()
+    });
+    (Vec::new(), edits)
+}
+
+/// Claude Code's answer to the hook object `raw` and the events it posts, for the conformance
+/// scenarios, which deliver the events themselves.
+#[cfg(test)]
+pub(in crate::yard) fn answered(raw: Value, port: u16) -> Result<(Value, Vec<Value>), String> {
+    let hook = Hook::read(raw)?;
+    let answered = command::answer(&hook, None, port);
+    Ok((answered.reply, answered.events))
+}
+
+/// The events the batch `value` of the mod's observations comes to, for the conformance
+/// scenarios, which deliver the events themselves.
+#[cfg(test)]
+pub(in crate::yard) fn observed(value: Value) -> Result<Vec<Value>, String> {
+    let translated = observations::translated(value);
+    let placed = translated.map_err(|refused| refused.stop().lines.join("; "))?;
+    Ok(placed.into_iter().map(|(_, event)| event).collect())
 }

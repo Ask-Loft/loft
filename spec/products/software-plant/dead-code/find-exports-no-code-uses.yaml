@@ -1,7 +1,7 @@
 key: 01a25715-3d6c-74e8-8c82-06bcf99eecf9
 slug: find-exports-no-code-uses
 name: "Find exports no code uses"
-body: "The unused-exports check reads rust-analyzer's index of the workspace and reports each item that an internal crate exports and that no code of the workspace refers to, so that such an item is used or removed. It indexes the workspace once for each platform its code is compiled for, Linux, Windows and macOS, so that code compiled for one platform alone still counts. `loftspec` and `loftspec-store` are public libraries whose exports others use, and the check leaves them out."
+body: "The unused-exports check reads rust-analyzer's index of the workspace and reports each item that an internal crate exports and that no code of the workspace refers to, so that such an item is used or removed. It indexes the workspace once for each platform its code is compiled for, Linux, Windows and macOS, so that code compiled for one platform alone still counts. `loftspec` and `loftspec-store` are public libraries whose exports others use, and the check leaves them out. The check reaches rust-analyzer through one port, so that its tests put the rust-analyzer simulator in its place and only the simulator's contract suite runs rust-analyzer itself. rustup's proxy answers a call of a component it has not installed with a failure, not as a missing program, so the check names the install after a failure too."
 realizes:
   - 01a25715-3d65-715f-863a-1c2025a274c0
 requirements:
@@ -46,3 +46,83 @@ requirements:
         name: "Each finding is written as its file, its line and the item's name, in the order of the files and lines."
       - key: 01a25715-3d6c-74e8-8c82-06c7153c713a
         name: "The check exits 1 when it reports a finding, and 0 when it reports none."
+  - key: 01a29742-baf8-7000-8c87-b3290b1cbc60
+    statement:
+      form: ubiquitous
+      system: "The unused-exports check"
+      shall: "run rust-analyzer only through its indexing port, which runs `rust-analyzer scip` over the workspace once for each platform."
+    criteria:
+      - key: 01a29742-baf8-7000-8c87-b32a0f345c9b
+        name: "The check runs the `rust-analyzer` that its search path finds, as `rust-analyzer scip` over the workspace, with a configuration that names one platform's target and the path to write the index at."
+      - key: 01a29742-baf8-7000-8c87-b32b5dd27cc2
+        name: "The check runs rust-analyzer once for each of the targets `x86_64-unknown-linux-gnu`, `x86_64-pc-windows-msvc` and `aarch64-apple-darwin`."
+      - key: 01a29742-baf8-7000-8c87-b32c3ab4a155
+        name: "No module of the check but its indexing port runs a program."
+  - key: 01a29742-baf8-7000-8c87-b32dae0e36f0
+    statement:
+      form: ubiquitous
+      system: "The unused-exports check"
+      shall: "write the indexes of each run in a directory of that run's own under the workspace's `target/unused-exports/`, and remove the directory when the run ends."
+    criteria:
+      - key: 01a29742-baf8-7000-8c87-b32ea938d9a9
+        name: "Two runs over one workspace at once write their indexes in two different directories."
+      - key: 01a29742-baf8-7000-8c87-b32fd8816ab3
+        name: "The directory of a run is removed when the run ends, whether the check passes or fails."
+      - key: 01a297b7-0ff4-7572-8483-1d5631375b70
+        name: "A run that finds the name it would give its directory taken, as by a directory that an earlier process of the same number left, writes its indexes in a directory of another name and leaves that one as it is."
+  - key: 01a29774-0cdf-761b-bccf-fcc48023b71e
+    statement:
+      form: event_driven
+      when: "a run of the unused-exports check starts"
+      system: "the unused-exports check"
+      shall: "remove each entry of the workspace's `target/unused-exports/` that is more than a day old."
+    body: "A run that is stopped before it ends, as by an interrupt, leaves its directory behind. No run lasts a day, so an entry that old belongs to no run still going, and the files that the check wrote there before each run had a directory of its own go too."
+    criteria:
+      - key: 01a29774-0cdf-761b-bccf-fcc5267f5a65
+        name: "A directory there that is more than a day old is removed with what it holds."
+      - key: 01a29774-0cdf-761b-bccf-fcc618e30cbb
+        name: "A directory there that is less than a day old is left as it is."
+      - key: 01a297b7-0ff4-7572-8483-1d57777117eb
+        name: "A file there that is more than a day old, such as an index or a configuration that the check wrote before each run had a directory of its own, is removed."
+  - key: 01a29742-baf8-7000-8c87-b33043dee18b
+    statement:
+      form: unwanted
+      if: "rust-analyzer cannot be run"
+      system: "the unused-exports check"
+      shall: "exit 1 and name the command that installs rust-analyzer."
+    criteria:
+      - key: 01a29742-baf8-7000-8c87-b331ee814987
+        name: "With no `rust-analyzer` on its search path, the check exits 1 and reports no finding."
+      - key: 01a29742-baf8-7000-8c87-b33265e89ffe
+        name: "The message names `rustup component add rust-analyzer`."
+  - key: 01a29742-baf8-7000-8c87-b333d6b6cc56
+    statement:
+      form: unwanted
+      if: "rust-analyzer exits with a failure"
+      system: "the unused-exports check"
+      shall: "exit 1 and name the platform, what rust-analyzer wrote on standard error, and the command that installs rust-analyzer."
+    criteria:
+      - key: 01a29742-baf8-7000-8c87-b33405478e9a
+        name: "The check exits 1 and reports no finding."
+      - key: 01a29742-baf8-7000-8c87-b33561a2e3b0
+        name: "The message names the target of the platform whose indexing failed."
+      - key: 01a29742-baf8-7000-8c87-b33692ccdbe3
+        name: "The message holds what rust-analyzer wrote on standard error."
+      - key: 01a29742-baf8-7000-8c87-b3374ddbc202
+        name: "The message names `rustup component add rust-analyzer`."
+  - key: 01a29742-baf8-7000-8c87-b3387cc31cf8
+    statement:
+      form: unwanted
+      if: "rust-analyzer leaves no index of a platform that the check can use"
+      system: "the unused-exports check"
+      shall: "exit 1 and name the platform whose index it is."
+    body: "An index the check can use is one that rust-analyzer wrote, that reads, and that holds a document. rust-analyzer writes an index of no document when it loads no project of the workspace, and an index that describes nothing would pass the check without checking anything."
+    criteria:
+      - key: 01a29742-baf8-7000-8c87-b339ca1bf751
+        name: "The check exits 1 and reports no finding."
+      - key: 01a29742-baf8-7000-8c87-b33aaaa1aab2
+        name: "The message names the target of the platform whose index cannot be read."
+      - key: 01a29774-0cdf-761b-bccf-fcc76f2c14fb
+        name: "An index that holds no document fails the check, and the message names the target of its platform."
+      - key: 01a297b7-0ff4-7572-8483-1d58841cc8de
+        name: "Where rust-analyzer exits 0 and writes no index, the check fails, and the message says that it wrote no index for the target of its platform."

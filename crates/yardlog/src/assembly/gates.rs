@@ -1,0 +1,168 @@
+//! An Assembly's gates, as a read derives them from its blocks: a gate passes when the person
+//! approves the block that serves it, waits on the person while that block is sent and not yet
+//! decided, and is not reached otherwise. A return to the station a gate ends or opens, or to a
+//! station before it, leaves the gate unpassed until it is approved again.
+
+use crate::actor::act::Time;
+use crate::log::{Block, Given, Response, Version, YardLog, order};
+use crate::query;
+use crate::record::body::{Body, Verdict};
+use crate::record::keys::Key;
+use crate::record::line::{GateId, INTENT_AGREED, Line, SPEC_APPROVED, StationGate, StationId};
+
+/// Where a gate stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GateState {
+    NotReached,
+    Waiting,
+    Passed,
+}
+
+impl GateState {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::NotReached => "not reached",
+            Self::Waiting => "waits on you",
+            Self::Passed => "passed",
+        }
+    }
+}
+
+/// The gate a block serves, where it serves one.
+#[must_use]
+pub fn served(block: &Block) -> Option<&GateId> {
+    match &block.current().body {
+        Body::Approval(approval) => approval.gate.as_ref(),
+        Body::Plan(plan) => plan.gate.as_ref(),
+        _ => None,
+    }
+}
+
+/// Whether a return to `to` unpasses `gate`: the gate ends or opens that station or a station
+/// after it.
+fn unpasses(line: &Line, to: &StationId, gate: &GateId) -> bool {
+    (line.station_of_gate(gate).zip(line.station(to)))
+        .is_some_and(|((holder, _), (sent_to, _))| sent_to <= holder)
+}
+
+/// When the latest return that unpasses `gate` was made.
+fn unpassed_since(log: &YardLog, gate: &GateId) -> Option<(Time, Key)> {
+    let assembly = log.assembly()?;
+    (assembly.returns.iter())
+        .filter(|back| unpasses(&assembly.line, &back.to, gate))
+        .map(|back| order(&back.deed.act, back.key.key()))
+        .max()
+}
+
+/// Whether a return made after the person's answer `response` to `block` unpassed the gate the
+/// block serves: an approval reads as a rejection from then on, which the agent goes on from with
+/// the return's reason.
+#[must_use]
+pub fn returned_since(log: &YardLog, block: &Block, response: &Response) -> bool {
+    (served(block).and_then(|gate| unpassed_since(log, gate)))
+        .is_some_and(|since| order(&response.act, response.key.key()) < since)
+}
+
+/// The approval that passed `gate`, with the block it decided: the latest approval that counts
+/// for a block serving the gate, given after the last return that unpassed it.
+#[must_use]
+pub fn passing<'a>(log: &'a YardLog, gate: &GateId) -> Option<(&'a Block, &'a Response)> {
+    let since = unpassed_since(log, gate);
+    log.blocks()
+        .filter(|block| served(block) == Some(gate))
+        .filter_map(|block| query::counted(log, block).map(|response| (block, response)))
+        .filter(|(_, response)| approves(response))
+        .filter(|(_, response)| {
+            since.is_none_or(|at| order(&response.act, response.key.key()) > at)
+        })
+        .max_by_key(|(_, response)| order(&response.act, response.key.key()))
+}
+
+/// Where `gate` stands: passed, waiting on the person while a block serving it is held by an
+/// open submission and not decided, and not reached otherwise.
+#[must_use]
+pub fn state(log: &YardLog, gate: &GateId) -> GateState {
+    if passing(log, gate).is_some() {
+        return GateState::Passed;
+    }
+    let waiting = log.blocks().any(|block| {
+        served(block) == Some(gate)
+            && query::open_holder(log, block.key).is_some()
+            && query::counted(log, block).is_none()
+    });
+    if waiting {
+        GateState::Waiting
+    } else {
+        GateState::NotReached
+    }
+}
+
+/// The block that passed `gate` and the version of it the person approved, where the gate has
+/// passed.
+#[must_use]
+pub fn approved<'a>(log: &'a YardLog, gate: &GateId) -> Option<(&'a Block, &'a Version)> {
+    let (block, response) = passing(log, gate)?;
+    version_decided(block, response).map(|version| (block, version))
+}
+
+/// Whether `response` is the person's approval.
+const fn approves(response: &Response) -> bool {
+    matches!(
+        response.given,
+        Given::Outcome {
+            verdict: Verdict::Approved,
+            ..
+        }
+    )
+}
+
+/// The version of `block` that `response` decided: the one written last before it.
+fn version_decided<'a>(block: &'a Block, response: &Response) -> Option<&'a Version> {
+    let decided = order(&response.act, response.key.key());
+    (block.ordered().into_iter().rev())
+        .find(|version| order(&version.act, version.key.key()) < decided)
+}
+
+/// The Assembly's intent: the block serving the gate intent agreed, which ends the line's first
+/// station, and the version of it the person approved, where the gate has passed.
+#[must_use]
+pub fn intent(log: &YardLog) -> Option<(&Block, &Version)> {
+    let line = &log.assembly()?.line;
+    let gate = line
+        .ending_gate(0)
+        .filter(|gate| gate.as_str() == INTENT_AGREED)?;
+    approved(log, gate)
+}
+
+/// The intent the spec diff's approval written as `version` answers: the block serving the gate
+/// intent agreed and the version of it the person had approved last by then, though a return has
+/// unpassed the gate since.
+#[must_use]
+pub fn intent_at<'a>(log: &'a YardLog, version: &Version) -> Option<(&'a Block, &'a Version)> {
+    let by = order(&version.act, version.key.key());
+    let approvals = (log.blocks())
+        .filter(|block| served(block).is_some_and(|gate| gate.as_str() == INTENT_AGREED))
+        .flat_map(|block| {
+            block
+                .responses
+                .iter()
+                .map(move |response| (block, response))
+        });
+    let (block, response) = approvals
+        .filter(|(_, response)| approves(response))
+        .filter(|(_, response)| order(&response.act, response.key.key()) < by)
+        .max_by_key(|(_, response)| order(&response.act, response.key.key()))?;
+    version_decided(block, response).map(|version| (block, version))
+}
+
+/// The spec diff's approval: the block serving the gate spec approved and the version of it the
+/// person approved, where the gate has passed.
+#[must_use]
+pub fn spec_approval(log: &YardLog) -> Option<(&Block, &Version)> {
+    let line = &log.assembly()?.line;
+    let gate = (line.stations.iter())
+        .filter_map(|station| station.gate.as_ref().map(StationGate::id))
+        .find(|gate| gate.as_str() == SPEC_APPROVED)?;
+    approved(log, gate)
+}

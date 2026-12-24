@@ -3,11 +3,13 @@
 import { forget, root } from '../dom.js';
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 
 import { FOLD_AFTER, chart, minimumWidth, place, scale, ticks } from '../../../yard-page/activity/lanes.js';
 import { NAMES, columnWidth, gantt } from '../../../yard-page/activity/gantt.js';
 import { EXPLORE, MAIN, act, answer, block, log, stage } from '../fixtures.js';
+import { declared } from '../stylesheet.js';
 
 beforeEach(forget);
 
@@ -230,6 +232,22 @@ test('each session’s start in the main agent’s lane is a rule named by its n
   assert.match(labels[1], /^Session 2 · /);
 });
 
+test('the name of a subagent’s lane stands indented from the main agent’s, after the mark of a subagent', () => {
+  const shown = log([timed('one', MAIN, 0, 60), timed('scan', EXPLORE, 10, 40)], { activity: [activity()] });
+  const lanes = [...gantt(shown, { width: 1000, now: T0 + 600_000, onPick: () => {} }).querySelectorAll('.gantt-lane')];
+  assert.deepEqual(
+    lanes.map((lane) => [lane.querySelector('.lane-label').textContent, lane.classList.contains('lane--sub'), lane.querySelector('.lane-label > .subagent > .subagent-mark') !== null]),
+    [
+      ['main agent', false, false],
+      ['Explore', true, true],
+    ],
+  );
+  const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
+  const [, own] = css.match(/\n\.lane-label \{ padding: 0 (\d+)px;/) ?? [];
+  const [, handed] = css.match(/\n\.lane--sub \.lane-label \{ padding-left: (\d+)px; \}/) ?? [];
+  assert.ok(Number(handed) > Number(own), 'indented from the main agent’s');
+});
+
 test('each lane, stage and task is named in the column beside the chart, a task beneath its stage, each on the row of its bar', () => {
   const task = block('task', 't1', { title: 'Model it', state: 'done' }, { more: { times: { listed: at(5), started: at(10), ended: at(30) } } });
   const shown = log([timed('one', MAIN, 0, 60, [task]), timed('scan', EXPLORE, 10, 40)], { activity: [activity()] });
@@ -322,6 +340,11 @@ test('each stretch of plan or spec mode is drawn in the track of modes and shade
   assert.deepEqual(track.map((mode) => mode.getAttribute('title')), ['Plan mode, 1 min', 'Spec mode, 1 min so far']);
   assert.deepEqual(track.map((mode) => mode.className), ['mode mode--plan', 'mode mode--spec']);
   assert.deepEqual([...drawn.querySelectorAll('.band-label')].map((label) => label.textContent), ['Plan mode', 'Spec mode']);
+});
+
+test('the wash of a stretch of spec mode across each lane is spec mode’s hatching alone, faint, over the lane’s own background', () => {
+  assert.equal(declared('.band-fill--spec', 'background'), 'var(--spec-hatch)', 'the wash is spec mode’s hatching, clear between its stripes');
+  assert.ok(Number(declared('.band-fill--spec', 'opacity')) < 1, 'and faint');
 });
 
 test('a subagent\'s stretch of plan mode is shaded across its own lane and in no other, and stays out of the track of modes', () => {

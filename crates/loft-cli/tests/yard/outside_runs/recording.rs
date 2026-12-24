@@ -1,16 +1,23 @@
 //! How the requests are recorded: posted to the page server that runs, or, with none running,
 //! as it records them under its lock.
 
+use std::fs;
+use std::io;
+use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
+use std::process::Output;
 use std::thread;
 use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use super::{counts, input, request, reviewing, run_of, stage_key, totals, usage, usage_under};
+use super::listener::{Expect, Listener, TOKEN};
+use super::{T1, counts, input, request, reviewing, run_of, stage_key, totals, usage, usage_under};
 use crate::common::served::Served;
 use crate::common::stderr;
-use crate::common::yard::{Yard, document};
+use crate::common::yard::events::session_file_on;
+use crate::common::yard::{Yard, block, document};
+use crate::yard::assembly::building;
 
 fn served(yard: &Yard) -> Served {
     Served::start(yard, &["--tree", &yard.scratch.0.display().to_string()])
@@ -37,6 +44,32 @@ fn with_a_page_server_running_the_requests_are_posted_to_it() {
         totals(&yard)
     );
     drop(server);
+}
+
+#[test]
+fn a_review_of_an_assembly_s_build_counts_toward_its_own_task_though_done_with_or_without_a_page_server()
+ {
+    for with_server in [true, false] {
+        let yard = building(Yard::with_spec());
+        let review = json!([{"id": "r1", "kind": "task", "stage": "build", "title": "Codex review",
+                             "type": "review", "state": "done",
+                             "assignee": {"host": "codex", "session": "t1"}}]);
+        let written = yard.write("s1", &review.to_string(), &[]);
+        assert_eq!(written["outcome"], "written", "{written}");
+        let server = with_server.then(|| served(&yard));
+        let run = run_of("r1", &[request("e1", "gpt-astra", &counts(7, 0, 0, 1))]);
+        let (output, _) = usage(&yard, &run);
+        assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+        let read = yard.read("s1", &[]);
+        let key = |id: &str| block(&read, id)["key"].as_str().unwrap().to_owned();
+        let branch = read["branch"].as_str().unwrap();
+        let text = session_file_on(&yard, branch, "tokens", T1).unwrap();
+        for (kind, id) in [("stage", "build"), ("task", "r1")] {
+            let counted = format!("  - {kind}: {}\n    input: 7\n", key(id));
+            assert!(text.contains(&counted), "{with_server}: {text}");
+        }
+        drop(server);
+    }
 }
 
 #[test]
@@ -84,34 +117,96 @@ fn a_page_server_started_afterwards_counts_no_request_of_the_run_again() {
 fn a_second_recorder_records_once_the_one_holding_the_lock_frees_it() {
     let yard = reviewing();
     let held = loft_ports::lock::lock(&lock_of(&yard)).unwrap();
+    records_after_release(&yard, held);
+}
+
+fn records_after_release(yard: &Yard, held: loft_ports::lock::Locked) {
     let run = run_of("r1", &[request("e1", "m", &counts(3, 0, 0, 1))]);
-    let path = input(&yard, &run);
-    let child = yard.spawn_with(&["usage", "--input", &path], &[]);
+    let child = yard.spawn(&["usage", "--input", &input(yard, &run)]);
     thread::sleep(Duration::from_millis(300));
     drop(held);
     let output = child.wait_with_output().unwrap();
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    assert_eq!(document("usage", &output)["recorded"], "written");
-    assert!(
-        totals(&yard).contains("tokens:\n  input: 3\n"),
-        "{}",
-        totals(&yard)
-    );
+    written(yard, &output);
 }
 
 #[test]
 fn a_recorder_that_cannot_take_the_lock_within_ten_seconds_says_it_is_held() {
     let yard = reviewing();
     let held = loft_ports::lock::lock(&lock_of(&yard)).unwrap();
-    let run = run_of("r1", &[request("e1", "m", &counts(3, 0, 0, 1))]);
-    let (output, result) = usage_under(&yard, &run, &[("LOFT_CLOCK", "passing")]);
+    assert_lock_timeout(&yard);
     drop(held);
+}
+
+#[test]
+fn a_recorder_waits_out_the_lock_after_the_page_server_stops_listening() {
+    let yard = reviewing();
+    drop(served(&yard));
+    let home = yard.scratch.home().join(".yard");
+    assert!(home.join("server.json").is_file());
+    let held = loft_ports::lock::lock(&home.join("server.lock")).unwrap();
+    assert!(!assert_lock_timeout(&yard).contains("loft yard serve"));
+    records_after_release(&yard, held);
+}
+
+#[test]
+fn a_recorder_waits_after_an_older_server_with_an_instance_and_token_stops_listening() {
+    let yard = reviewing();
+    drop(served(&yard));
+    let home = yard.scratch.home().join(".yard");
+    let mut named = yard.home_file("server.json");
+    assert!(named["instance"].is_string());
+    assert!(home.join("token").is_file());
+    named["version"] = json!(OLD);
+    fs::write(home.join("server.json"), named.to_string()).unwrap();
+    let held = loft_ports::lock::lock(&home.join("server.lock")).unwrap();
+    assert!(assert_lock_timeout(&yard).contains("loft yard serve"));
+    records_after_release(&yard, held);
+}
+
+#[test]
+fn a_recorder_waits_when_nothing_listens_on_a_legacy_servers_port() {
+    let yard = reviewing();
+    // The client end of a loopback connection owns a port without listening on it.
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let client = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+    let named = json!({"version": OLD, "port": client.local_addr().unwrap().port()});
+    fs::write(
+        yard.scratch.home().join(".yard/server.json"),
+        named.to_string(),
+    )
+    .unwrap();
+    let held = loft_ports::lock::lock(&yard.scratch.home().join(".yard/server.lock")).unwrap();
+    assert!(assert_lock_timeout(&yard).contains("loft yard serve"));
+    records_after_release(&yard, held);
+}
+
+#[test]
+fn a_current_registration_without_a_token_waits_without_contacting_the_listener() {
+    let yard = reviewing();
+    let home = yard.scratch.home().join(".yard");
+    let held = loft_ports::lock::lock(&home.join("server.lock")).unwrap();
+    let other = TcpListener::bind("127.0.0.1:0").unwrap();
+    other.set_nonblocking(true).unwrap();
+    let port = other.local_addr().unwrap().port();
+    let named = json!({"port": port, "version": CURRENT, "instance": "registered"});
+    fs::write(home.join("server.json"), named.to_string()).unwrap();
+    assert!(!home.join("token").exists());
+    assert!(!assert_lock_timeout(&yard).contains("loft yard serve"));
+    assert_eq!(
+        other.accept().unwrap_err().kind(),
+        io::ErrorKind::WouldBlock
+    );
+    records_after_release(&yard, held);
+}
+
+fn assert_lock_timeout(yard: &Yard) -> String {
+    let run = run_of("r1", &[request("e1", "m", &counts(3, 0, 0, 1))]);
+    let (output, result) = usage_under(yard, &run, &[("LOFT_CLOCK", "passing")]);
     assert_eq!(output.status.code(), Some(1), "{result}");
     assert_eq!(result["errors"][0]["kind"], "page-server", "{result}");
-    assert!(
-        result["errors"].to_string().contains("lock is held"),
-        "{result}"
-    );
+    let message = result["errors"][0]["message"].as_str().unwrap();
+    assert!(message.contains("lock is held"), "{result}");
+    message.to_owned()
 }
 
 /// Records `e1` with one count, then `e1` again with another, which the page server rejects
@@ -155,65 +250,151 @@ fn a_request_the_page_server_rejects_is_named_with_the_number_counted() {
     partial(&result);
 }
 
-#[test]
-fn a_recorder_waits_too_where_server_json_names_a_page_server_that_no_longer_runs() {
+const OLD: &str = "0.0.1";
+const CURRENT: &str = env!("CARGO_PKG_VERSION");
+
+fn waits_for_lock(version: &str, instance: Option<&str>, token: Option<&str>, listener: Listener) {
     let yard = reviewing();
-    drop(served(&yard));
-    let home = yard.scratch.home().join(".yard");
-    assert!(
-        home.join("server.json").is_file(),
-        "a stopped server leaves its file"
-    );
-    let held = loft_ports::lock::lock(&home.join("server.lock")).unwrap();
-    let run = run_of("r1", &[request("e1", "m", &counts(3, 0, 0, 1))]);
-    let path = input(&yard, &run);
-    let child = yard.spawn_with(&["usage", "--input", &path], &[]);
-    thread::sleep(Duration::from_millis(300));
-    drop(held);
-    let output = child.wait_with_output().unwrap();
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    assert!(
-        totals(&yard).contains("tokens:\n  input: 3\n"),
-        "{}",
-        totals(&yard)
+    let output = listener.record(&yard, version, instance, token, Expect::Retry);
+    written(&yard, &output);
+}
+
+fn written(yard: &Yard, output: &Output) {
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(output));
+    let result = document("usage", output);
+    assert_eq!(result["recorded"], "written");
+    assert_eq!(result["counted"], 1);
+    assert!(totals(yard).contains("tokens:\n  input: 3\n"));
+}
+
+#[test]
+fn a_recorder_writes_when_the_lock_is_released_during_a_matching_public_probe() {
+    for (instance, server) in [
+        (None, Listener::Version(OLD)),
+        (
+            Some("running"),
+            Listener::PublicHealth {
+                version: OLD,
+                instance: "running",
+            },
+        ),
+    ] {
+        let yard = reviewing();
+        let output = server.record(&yard, OLD, instance, None, Expect::ReleaseBeforeReply);
+        written(&yard, &output);
+    }
+}
+
+#[test]
+fn a_recorder_waits_when_another_instance_reuses_a_current_servers_port() {
+    waits_for_lock(
+        CURRENT,
+        Some("stopped"),
+        Some(TOKEN),
+        Listener::Health {
+            version: CURRENT,
+            instance: "other",
+        },
     );
 }
 
 #[test]
-fn a_recorder_waits_where_server_json_names_a_stopped_page_server_of_an_older_loft() {
-    let yard = reviewing();
-    drop(served(&yard));
-    let file = yard.scratch.home().join(".yard/server.json");
-    let mut named: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
-    named["version"] = json!("0.0.1");
-    std::fs::write(&file, named.to_string()).unwrap();
-    // Another recorder holds the lock, and `server.json` still names the stopped page server.
-    let held = loft_ports::lock::lock(&file.with_file_name("server.lock")).unwrap();
-    let run = run_of("r1", &[request("e1", "m", &counts(3, 0, 0, 1))]);
-    let path = input(&yard, &run);
-    let child = yard.spawn_with(&["usage", "--input", &path], &[]);
-    thread::sleep(Duration::from_millis(300));
-    drop(held);
-    let output = child.wait_with_output().unwrap();
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    assert!(
-        totals(&yard).contains("tokens:\n  input: 3\n"),
-        "{}",
-        totals(&yard)
+fn a_recorder_waits_when_another_instance_reuses_an_older_servers_port() {
+    waits_for_lock(
+        OLD,
+        Some("stopped"),
+        Some(TOKEN),
+        Listener::Health {
+            version: OLD,
+            instance: "other",
+        },
     );
+}
+
+#[test]
+fn a_recorder_waits_when_another_version_answers_on_a_legacy_servers_port() {
+    waits_for_lock(OLD, None, Some(TOKEN), Listener::Version("0.0.2"));
+}
+
+#[test]
+fn without_a_token_an_older_registration_waits_when_the_instance_or_version_differs() {
+    for (version, instance) in [(OLD, "other"), ("0.0.2", "stopped")] {
+        waits_for_lock(
+            OLD,
+            Some("stopped"),
+            None,
+            Listener::PublicHealth { version, instance },
+        );
+    }
+}
+
+#[test]
+fn repeating_the_instance_and_version_without_proof_never_authorizes_a_post() {
+    for version in [CURRENT, OLD] {
+        let listener = Listener::NoProof {
+            version,
+            instance: "registered",
+        };
+        waits_for_lock(version, Some("registered"), Some(TOKEN), listener);
+    }
+}
+
+#[test]
+fn a_failed_proof_or_an_unavailable_server_never_falls_back_to_the_public_version() {
+    let server = Listener::Health {
+        version: OLD,
+        instance: "registered",
+    };
+    waits_for_lock(OLD, Some("registered"), Some("wrong-token"), server);
+    waits_for_lock(OLD, Some("registered"), Some(TOKEN), Listener::Unavailable);
 }
 
 #[test]
 fn a_page_server_of_an_older_loft_is_refused_before_anything_is_posted_to_it() {
+    for (instance, server) in [
+        (None, Listener::Version(OLD)),
+        (
+            Some("running"),
+            Listener::Health {
+                version: OLD,
+                instance: "running",
+            },
+        ),
+    ] {
+        let yard = reviewing();
+        let output = server.record(&yard, OLD, instance, Some(TOKEN), Expect::Refusal);
+        super::assert_refusal(&yard, &output, "page-server", "restart");
+    }
+}
+
+#[test]
+fn a_matching_older_server_is_refused_at_once_without_a_usable_token() {
+    let tokens: [Option<&[u8]>; 5] = [None, Some(b""), Some(b"  "), Some(b"\xff"), Some(b"a\nb")];
+    for contents in tokens {
+        let yard = reviewing();
+        let token = yard.scratch.home().join(".yard/token");
+        assert!(!token.exists());
+        if let Some(bytes) = contents {
+            fs::write(token, bytes).unwrap();
+        }
+        refused_by_public_health(&yard);
+    }
+}
+
+#[test]
+fn a_matching_older_server_is_refused_when_the_token_file_cannot_be_read() {
     let yard = reviewing();
-    let server = served(&yard);
-    let file = yard.scratch.home().join(".yard/server.json");
-    let mut named: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
-    named["version"] = json!("0.0.1");
-    std::fs::write(&file, named.to_string()).unwrap();
-    let run = run_of("r1", &[request("e1", "m", &counts(3, 0, 0, 1))]);
-    super::refused(&yard, &run, "page-server", "restart");
-    drop(server);
+    fs::create_dir(yard.scratch.home().join(".yard/token")).unwrap();
+    refused_by_public_health(&yard);
+}
+
+fn refused_by_public_health(yard: &Yard) {
+    let server = Listener::PublicHealth {
+        version: OLD,
+        instance: "running",
+    };
+    let output = server.record(yard, OLD, Some("running"), None, Expect::Refusal);
+    super::assert_refusal(yard, &output, "page-server", "restart");
 }
 
 #[test]

@@ -74,6 +74,8 @@ requirements:
         name: "The pane shows the first `active` stage's title, the agent that owns it and its goal."
       - key: 01a1d0cd-6916-731d-8a40-0850fe52458a
         name: "Each `active` task of that stage shows with its title, a task of the type `fix` marked `Fix`."
+      - key: 01a2a814-a874-7561-9913-60d2bc248b34
+        name: "An `active` task of the type `review` shows marked `Review`."
       - key: 01a1d0cd-6916-731d-8a40-08511dccb80f
         name: "Where no stage is `active`, the pane says so."
   - key: 01a1cfe2-478e-75d1-b104-04f05a5573bc
@@ -95,6 +97,8 @@ requirements:
         name: "A question's lettered option cards choose its options, and a field beneath them takes the person's own words."
       - key: 01a1cfe2-478e-75d1-b104-04f3892200ab
         name: "An approval or a plan shows its title and its Markdown, drawn as Markdown, with `Approve` and `Reject`."
+      - key: 01a280cd-0240-77bd-b875-4b2422bd7d27
+        name: "An intent shows after its Markdown its points by their numbers, each aim with its reason, and what the work leaves out, and the `approval` of a spec diff shows in place of Markdown each point of the intent with the names of the nodes that meet it."
   - key: 01a1d06f-b09f-73ae-a356-c4c03b6582b0
     statement:
       form: ubiquitous

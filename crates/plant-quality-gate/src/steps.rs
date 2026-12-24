@@ -1,5 +1,5 @@
 //! The quality gate's steps: the commands that CI's jobs `rust`, `architecture`, `page` and
-//! `plugin` run on every branch or for every pull request, apart from those that install a tool.
+//! `plugin` run for a pull request, apart from those that install a tool.
 //! A guard holds this table equal to the workflow, so a check is added here and in CI together.
 
 /// What a step needs before it can run, and the instruction that provides it.
@@ -55,6 +55,17 @@ const PAGE: &[&str] = &[
 ];
 /// What the Rust code is: the crates, the workspace's manifest and lock, and the toolchain.
 const RUST: &[&str] = &["crates/", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"];
+/// What the real half of the rust-analyzer simulator's contract holds to rust-analyzer: the check,
+/// the simulator, the dependencies and toolchain they are built with, and the nextest profile
+/// that selects the contract's tests.
+const UNUSED_EXPORTS_CONTRACT: &[&str] = &[
+    "crates/plant-unused-exports/",
+    "crates/software-plant/",
+    "Cargo.toml",
+    "Cargo.lock",
+    "rust-toolchain.toml",
+    ".config/nextest.toml",
+];
 /// What the plugin's steps check.
 const PLUGIN: &[&str] = &["plugins/claude/"];
 /// What the agent review's runner and its tests are.
@@ -66,6 +77,11 @@ const PAGE_PACKAGES: Need = Need::Directory {
 };
 /// The variables the plugin's job sets for its steps.
 const PLUGIN_ENV: &[(&str, &str)] = &[("CI", "true")];
+/// The program the unused-exports check and the real half of its simulator's contract need.
+const RUST_ANALYZER: Need = Need::Program {
+    name: "rust-analyzer",
+    instruction: "run `rustup component add rust-analyzer`",
+};
 /// The program the plugin's steps need.
 const CLAUDE: Need = Need::Program {
     name: "claude",
@@ -101,10 +117,7 @@ pub const STEPS: &[Step] = &[
         "cargo clippy --workspace --all-targets -- -D warnings",
     ),
     Step {
-        needs: Need::Program {
-            name: "rust-analyzer",
-            instruction: "run `rustup component add rust-analyzer`",
-        },
+        needs: RUST_ANALYZER,
         triggers: RUST,
         ..plain(
             "unused-exports",
@@ -133,6 +146,15 @@ pub const STEPS: &[Step] = &[
         },
         tests: true,
         ..plain("tests", "rust", "cargo nextest run --workspace")
+    },
+    Step {
+        needs: RUST_ANALYZER,
+        triggers: UNUSED_EXPORTS_CONTRACT,
+        ..plain(
+            "unused-exports-contract",
+            "rust",
+            "cargo nextest run --workspace --profile unused-exports-contract --run-ignored only",
+        )
     },
     Step {
         triggers: RUST,

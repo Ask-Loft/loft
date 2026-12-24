@@ -61,10 +61,10 @@ fn each_session_s_last_mode_is_kept_in_the_yard_home_and_never_in_the_tree() {
     let tree = fs::read_dir(&yard.scratch.0).unwrap().count();
     hook(&yard, &moded(&yard, "Stop", "plan"), None);
     let kept: Value = serde_json::from_str(
-        &fs::read_to_string(yard.scratch.home().join(".yard/claude/modes.json")).unwrap(),
+        &fs::read_to_string(yard.scratch.home().join(".yard/claude/activity/s1.json")).unwrap(),
     )
     .unwrap();
-    assert_eq!(kept, json!({"s1": true}));
+    assert_eq!(kept["planning"], true, "{kept}");
     assert_eq!(fs::read_dir(&yard.scratch.0).unwrap().count(), tree);
 }
 

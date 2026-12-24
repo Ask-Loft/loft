@@ -57,6 +57,10 @@ pub struct Watcher {
     pub armed: bool,
     pub generation: u64,
     pub availability: Availability,
+    /// The turn the caller's last prompt started, which an interruption of that turn names: none
+    /// where the prompt named none, or for a watcher an older `loft` kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -106,6 +110,7 @@ impl Ledger {
             armed: matches!(event, Lifecycle::Start | Lifecycle::UserPrompt),
             generation: 0,
             availability: Availability::Pending,
+            turn: None,
         });
         match event {
             Lifecycle::Disarm => self.disarm(&thread),
@@ -258,6 +263,18 @@ impl Ledger {
         }
         watcher.availability = Availability::Available;
         Some(true)
+    }
+
+    /// Keeps `turn` as the turn that `thread`'s last prompt started.
+    pub fn prompted(&mut self, thread: &str, turn: Option<&str>) {
+        if let Some(watcher) = self.callers.get_mut(thread) {
+            watcher.turn = turn.map(str::to_owned);
+        }
+    }
+
+    /// The turn that `thread`'s last prompt started, where the ledger knows it.
+    pub fn turn(&self, thread: &str) -> Option<&str> {
+        self.callers.get(thread)?.turn.as_deref()
     }
 
     pub fn cancel_marker(&mut self, marker: &str) {

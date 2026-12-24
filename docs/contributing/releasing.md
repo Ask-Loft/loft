@@ -10,11 +10,14 @@ A release happens only with the maintainer's approval, and in this order:
    builds only the host platform, so a change that breaks a cross-build, such as a dependency
    with C code, shows here first.
 1. On a branch from `develop`, set the new version in every crate's `Cargo.toml`, in the workspace
-   dependencies, in both plugin manifests and in `PLUGIN_VERSION` of the Claude Code plugin's
-   `hooks/adapter/index.tsx` (`tests/project/plugins/mod.rs` fails until they agree), and run
-   `scripts/changelog.sh X.Y.Z`, which writes the version's dated entry in `CHANGELOG.md` from the
-   change files under `changes/`, above the entries of that version's prereleases, which stay as
-   they are, and removes the files. Read the entry it wrote before you commit it. Merge the branch
+   dependencies, in every plugin manifest under `plugins/` and in `PLUGIN_VERSION` of the Claude Code plugin's
+   `hooks/adapter/index.tsx`. Where the major version changes, also set the one the `loft-spec`
+   skill expects, under "Check availability" in `crates/loft-cli/skill/loft-spec/SKILL.md`, and run
+   `scripts/package-skill.sh`, which carries it into every plugin. `tests/project/plugins/mod.rs`
+   fails until they all agree. Then run `scripts/changelog.sh X.Y.Z`, which writes the version's
+   dated entry in `CHANGELOG.md` from the change files under `changes/`, above the entries of that
+   version's prereleases, which stay as they are, and removes the files. Read the entry it wrote
+   before you commit it. Merge the branch
    into `develop`, then `develop` into `main`.
 2. On `main`, run `loft publish` over the committed `spec/`, commit `spec/labels.yaml` and
    `loft.lock.json` together as the publish commit, and check that `loft verify` passes. A second
@@ -26,8 +29,10 @@ A release happens only with the maintainer's approval, and in this order:
 4. The tag starts `.github/workflows/release.yml`. It runs the release check and the gate, builds
    `loft` for each supported platform through `build.yml`, packs the npm packages into tarballs,
    runs `loft` through the launcher from them (`scripts/npm-smoke.sh`) and checks them with a dry
-   run, then waits for the maintainer to approve: on the run's page, "Review deployments", tick
-   `release`, "Approve and deploy". Once approved, the publish job runs the tarballs it downloaded
+   run, and packs each binary with `LICENSE` and `NOTICE` into an archive
+   (`scripts/release-archives.sh`), then waits for the maintainer to approve: on the run's page,
+   "Review deployments", tick `release`, "Approve and deploy". Once approved, the publish job stops
+   unless the archives have the SHA-256 they were packed with, and runs the tarballs it downloaded
    once more, `scripts/publish-crates.sh` publishes the crates to crates.io in dependency order,
    without building them again (the check job's dry run built each from its package on the same
    commit), `scripts/publish-npm.sh` publishes the platform packages and then `@ask-loft/loft`, and

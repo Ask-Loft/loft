@@ -32,6 +32,20 @@ requirements:
         name: "A new stage is added after the last stage, or after the stage its `after` field names."
       - key: 01a1646f-546e-76cb-8b4f-f26937ab4fe0
         name: "A stage that has never been `active` names no agent."
+  - key: 01a2377e-15f1-7659-b473-8e89da400a84
+    statement:
+      form: ubiquitous
+      system: "A `stage` block"
+      shall: "hold an optional station, by the id that its Assembly's line gives the station."
+    criteria:
+      - key: 01a2377e-15f1-7659-b473-8e8aa227de7e
+        name: "A stage of a plain Yard Log written with a station is refused, saying that only an Assembly's stages have one."
+      - key: 01a2377e-15f1-7659-b473-8e8b9afa8a93
+        name: "A stage written with an id that names no station of its Assembly's line is refused, naming the stations of the line."
+      - key: 01a2377e-15f1-7659-b473-8e8c368110bd
+        name: "A stage written again with no station keeps the station it holds."
+      - key: 01a2377e-15f1-7659-b473-8e8d3c657722
+        name: "A stage written again with another station than the one it holds is refused."
   - key: 01a1646f-546e-76cb-8b4f-f26a3d7a4d02
     statement:
       form: ubiquitous
@@ -72,7 +86,7 @@ requirements:
     statement:
       form: ubiquitous
       system: "An `approval` block"
-      shall: "hold a title and, in Markdown, what the person is asked to approve."
+      shall: "hold a title and what the person is asked to approve: in Markdown, or for an Assembly's spec diff as its answer to the intent."
     criteria:
       - key: 01a1646f-546e-76cb-8b4f-f2780c5a73b7
         name: "An approval's outcome, once decided, is `approved`, or `rejected` with the person's reason, which only a rejection in the terminal may leave out."
@@ -96,16 +110,24 @@ requirements:
     statement:
       form: ubiquitous
       system: "A `task` block"
-      shall: "hold a title, an optional detail in Markdown, a state that is `open`, `active`, `done` or `dropped`, a type that is `regular` or `fix`, and an optional assignee."
+      shall: "hold a title, an optional detail in Markdown, a state that is `open`, `active`, `done` or `dropped`, an optional reason for dropping it, a type that is `regular`, `fix` or `review`, and an optional assignee."
     criteria:
+      - key: 01a278f2-4c37-71a2-8035-ababd595b3c7
+        name: "A task written with a reason and a state other than `dropped` is refused."
+      - key: 01a278f2-4c37-71a2-8035-abac5fc16dbe
+        name: "A dropped task rewritten without its reason keeps it."
+      - key: 01a278f2-4c37-71a2-8035-abadd9ee4c1c
+        name: "A dropped task that is taken up again holds no reason."
       - key: 01a1646f-546e-76cb-8b4f-f280569b2e04
         name: "A task written with no state is `open`."
       - key: 01a16a04-3f8b-71a9-baa3-95e77bdcfcab
-        name: "A task written with no type is `regular`."
+        name: "A new task written with no type is `regular`."
+      - key: 01a2a814-a876-755c-90ff-775af35e4195
+        name: "A task rewritten without its type keeps it."
       - key: 01a16a04-3f8b-71a9-baa3-95e8d926d239
         name: "A task of the type `regular` is kept in YAML without a type, as a task was before tasks had types."
       - key: 01a16a04-3f8b-71a9-baa3-95e907cff850
-        name: "A task written with a type other than `regular` or `fix` is refused."
+        name: "A task written with a type other than `regular`, `fix` or `review` is refused."
       - key: 01a18053-9e08-72a7-ab94-f3d744431518
         name: "An assignee records the agent's host and session, with its agent id and type for a subagent."
       - key: 01a18053-9e08-72a7-ab94-f3d8256f6eb2

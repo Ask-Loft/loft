@@ -1,0 +1,106 @@
+key: 01a27ee1-93b5-74d3-9e9a-9862b6588adf
+slug: a-publish-is-taken-on-the-branch-that-stands-for-the-base-branch
+title: "A publish is taken on the branch that stands for the base branch"
+context: "Yard Log records its base branch by name, once, as the write that opens it was given it or as git's reflog named it: a local branch such as `develop`, a remote-tracking branch such as `origin/develop` where the person set the mod's `baseBranch` so that a merge on the remote closes Yard Log once fetched, or the feature branch that a stacked branch was cut from. `loft publish` is committed on a local branch after the merge, and `loft yard published` compared that branch's name with the recorded one. A base branch recorded as `origin/develop` was never `develop`, and a stacked branch's base branch was never the branch both branches were merged into, so neither publish could be recorded. git's upstream alone cannot tell the branch that stands for `origin/develop` from a feature branch: git sets each branch created from `origin/develop` to track it."
+state:
+  kind: accepted
+  selectedOption: 01a27ee1-93b5-74d3-9e9a-986683764124
+  outcome: "`loft yard published` takes the branch it runs on where that branch is the recorded base branch, or is the branch whose name the recorded one gives on a remote that git's configuration names, provided the branch tracks the recorded one or none; and, where the tree holds the base branch's own Yard Log, or the Yard Log of the branch it names on a remote, it does the same with the base branch that one records, along the stack."
+drivers:
+  - key: 01a27ee1-93b5-74d3-9e9a-986335b5b61a
+    kind: local
+    label: "The guard holds"
+    statement: "A publish is still refused on a branch that the merge did not reach."
+  - key: 01a27ee1-93b5-74d3-9e9a-986428cb004f
+    kind: local
+    label: "Named by git"
+    statement: "Which local branch stands for a remote one is read from git, so a local branch named apart from its remote branch still takes the publish."
+  - key: 01a27ee1-93b5-74d3-9e9a-9865dbce8f4d
+    kind: local
+    label: "Stacked branches"
+    statement: "A branch merged together with the branch it was cut from takes its publish where both arrived."
+options:
+  - key: 01a27ee1-93b5-74d3-9e9a-986683764124
+    title: "Match the name on a remote, held to the upstream, and follow the stack"
+    description: "A recorded base branch such as `origin/develop` is taken for the local branch whose name it gives, `develop`, where `origin` is a remote that git knows and that branch tracks it or none; and the base branch's own Yard Log in the tree, or that of the branch it names on a remote, is followed along the stack."
+  - key: 01a27f29-d334-73a3-94b4-2add5c72f7ab
+    title: "Take the branch whose upstream is the recorded base branch"
+    description: "The upstream git records for the branch decides, whatever the branch's name, and the same name on a remote that git knows only where the branch tracks none; the stack is followed as well."
+  - key: 01a27ee1-93b5-74d3-9e9a-9867688b0c9e
+    title: "Match names alone"
+    description: "A remote-tracking base branch such as `origin/develop` is taken for the local branch its name ends in, `develop`."
+  - key: 01a27ee1-93b5-74d3-9e9a-9868a4048310
+    title: "A `--base` option of `loft yard published`"
+    description: "The agent names the branch the command compares with in place of the one Yard Log records."
+assessments:
+  - option: 01a27ee1-93b5-74d3-9e9a-986683764124
+    driver: 01a27ee1-93b5-74d3-9e9a-986335b5b61a
+    rating: supports
+    rationale: "a branch of another name is refused even where it tracks the recorded branch, and one of the same name where it tracks another"
+  - option: 01a27ee1-93b5-74d3-9e9a-986683764124
+    driver: 01a27ee1-93b5-74d3-9e9a-986428cb004f
+    rating: conflicts
+    rationale: "a local branch named apart from its remote branch, such as `dev` tracking `origin/develop`, is refused"
+  - option: 01a27ee1-93b5-74d3-9e9a-986683764124
+    driver: 01a27ee1-93b5-74d3-9e9a-9865dbce8f4d
+    rating: supports
+    rationale: "the Yard Log of the branch it was cut from names where that branch went"
+  - option: 01a27f29-d334-73a3-94b4-2add5c72f7ab
+    driver: 01a27ee1-93b5-74d3-9e9a-986335b5b61a
+    rating: conflicts
+    rationale: "git sets a feature branch created from `origin/develop` to track it, so the feature branch takes the publish"
+  - option: 01a27f29-d334-73a3-94b4-2add5c72f7ab
+    driver: 01a27ee1-93b5-74d3-9e9a-986428cb004f
+    rating: supports
+    rationale: "the upstream git records decides, and a name only where the branch tracks none"
+  - option: 01a27f29-d334-73a3-94b4-2add5c72f7ab
+    driver: 01a27ee1-93b5-74d3-9e9a-9865dbce8f4d
+    rating: supports
+    rationale: "the Yard Log of the branch it was cut from names where that branch went"
+  - option: 01a27ee1-93b5-74d3-9e9a-9867688b0c9e
+    driver: 01a27ee1-93b5-74d3-9e9a-986335b5b61a
+    rating: neutral
+    rationale: "a name is taken only for the branch it ends in, though that branch may track another remote's"
+  - option: 01a27ee1-93b5-74d3-9e9a-9867688b0c9e
+    driver: 01a27ee1-93b5-74d3-9e9a-986428cb004f
+    rating: conflicts
+    rationale: "a local branch named apart from its remote branch is refused"
+  - option: 01a27ee1-93b5-74d3-9e9a-9867688b0c9e
+    driver: 01a27ee1-93b5-74d3-9e9a-9865dbce8f4d
+    rating: conflicts
+    rationale: "a feature branch's name never names the branch it was merged into"
+  - option: 01a27ee1-93b5-74d3-9e9a-9868a4048310
+    driver: 01a27ee1-93b5-74d3-9e9a-986335b5b61a
+    rating: conflicts
+    rationale: "the branch compared with is whichever the agent names, so the check holds nothing"
+  - option: 01a27ee1-93b5-74d3-9e9a-9868a4048310
+    driver: 01a27ee1-93b5-74d3-9e9a-986428cb004f
+    rating: neutral
+    rationale: "git is not asked"
+  - option: 01a27ee1-93b5-74d3-9e9a-9868a4048310
+    driver: 01a27ee1-93b5-74d3-9e9a-9865dbce8f4d
+    rating: supports
+    rationale: "the agent names `develop`"
+consequences:
+  - key: 01a27ee1-93b5-74d3-9e9a-986964301b97
+    kind: obligation
+    statement: "Yard Client asks git for a branch's upstream and whether its configuration names a remote, through the git port, each scripted by the git simulator."
+    subject: 01a12ff0-f5e5-7095-8fa8-24b80bc83d86
+  - key: 01a27ee1-93b5-74d3-9e9a-986abd7d49a3
+    kind: risk
+    statement: "In a fork whose `develop` tracks the fork's `origin/develop` while Yard Log records `upstream/develop`, the publish is refused until `develop` tracks the recorded branch."
+  - key: 01a27ee1-93b5-74d3-9e9a-986bcdbb39cb
+    kind: cost
+    statement: "A stacked branch whose base branch kept no Yard Log in the tree takes its publish only on that base branch."
+  - key: 01a27f29-d334-73a3-94b4-2adea6b12cb1
+    kind: cost
+    statement: "A local branch named apart from the remote branch it tracks takes no publish for it; the publish is taken on a branch whose name the recorded branch gives."
+subjects:
+  - role: affected
+    node: 01a1646f-546e-76cb-8b4f-f25a70ebb643
+  - role: outcome
+    node: 01a27ee1-3167-7444-87cd-4c09747c9671
+  - role: outcome
+    node: 01a27ee1-3167-7444-87cd-4c0e00cb8c8a
+mentions:
+  - 01a169c2-313a-70c2-8ca5-2cf71f89c128

@@ -1,17 +1,12 @@
 //! The Codex plugin carries one composed Yard workflow and only native command hooks.
 
-use std::fs;
-
 use serde_json::Value;
 
+use crate::common::skill::disclosure::read;
 use crate::common::workspace;
 
 const SOURCE: &str = "crates/loft-cli/skill/yard";
 const PACKAGE: &str = "plugins/codex/loft/skills/yard";
-
-fn read(path: &str) -> String {
-    fs::read_to_string(workspace().join(path)).unwrap()
-}
 
 /// The Codex adaptation's text, its own references after it in the order of their names.
 fn adaptation() -> String {
@@ -88,7 +83,11 @@ fn the_codex_yard_adaptation_teaches_cli_identity_revisions_tasks_and_page_submi
 fn codex_usage_guidance_distinguishes_app_server_observation_from_native_hook_coverage() {
     let text = adaptation();
     for phrase in [
-        "Native hooks carry no token counters",
+        "PostModelRequest",
+        "request_id",
+        "/hooks",
+        "one source per turn",
+        "first valid request",
         "already running local Codex app server",
         "--app-server-socket ABSOLUTE_PATH",
         "500 milliseconds",
@@ -215,6 +214,7 @@ fn codex_plugin_hooks_use_the_native_adapter_with_bounded_commands_and_one_backg
         [
             "Interrupt",
             "PostCompact",
+            "PostModelRequest",
             "PostToolUse",
             "PreToolUse",
             "SessionEnd",
@@ -229,7 +229,10 @@ fn codex_plugin_hooks_use_the_native_adapter_with_bounded_commands_and_one_backg
         let handlers = groups[0]["hooks"].as_array().unwrap();
         assert_eq!(handlers[0]["type"], "command");
         assert_eq!(handlers[0]["command"], "loft yard codex hook");
-        let short = matches!(name.as_str(), "Interrupt" | "SessionEnd");
+        let short = matches!(
+            name.as_str(),
+            "Interrupt" | "SessionEnd" | "PostModelRequest"
+        );
         assert_eq!(handlers[0]["timeout"], if short { 3 } else { 10 });
         assert_eq!(handlers.len(), if short { 1 } else { 2 });
         if !short {
@@ -329,4 +332,50 @@ fn the_claude_code_plugin_carries_no_yard_page_skill() {
             .join("plugins/claude/loft/skills/yard-page")
             .exists()
     );
+}
+
+#[test]
+fn both_yard_skills_verify_the_branch_link_and_resume_the_same_wait_after_recovery() {
+    for host in ["claude", "codex"] {
+        let package = read(&format!("plugins/{host}/loft/skills/yard/SKILL.md"));
+        let text = package.split_whitespace().collect::<Vec<_>>().join(" ");
+        for phrase in [
+            "On first use of Yard",
+            "before sending the person to the page for a decision",
+            "loft yard page",
+            "intended worktree",
+            "selected Yard home",
+            "verified address for this branch",
+            "recover a crashed one",
+            "After a deliberate stop",
+            "loft yard start",
+            "only when the person asks to restore",
+            "After recovery run `loft yard page` again",
+            "loft yard doctor",
+            "without sensitive output",
+            "blocked launch",
+            "busy port",
+            "stuck server",
+            "rejected wildcard",
+            "Do not kill processes",
+            "keep the same submission open",
+            "Read the same submission",
+            "Never duplicate",
+            "decision notifications are available",
+        ] {
+            assert!(text.contains(phrase), "{host} {phrase}");
+        }
+        if host == "codex" {
+            for phrase in [
+                "After a plugin update",
+                "modified or untrusted",
+                "/hooks",
+                "trust only intended changes",
+                "Never change or bypass trust",
+                "Leave disabled hooks alone",
+            ] {
+                assert!(text.contains(phrase), "{phrase}");
+            }
+        }
+    }
 }

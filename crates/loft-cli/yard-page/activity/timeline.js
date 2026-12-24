@@ -9,9 +9,10 @@
 
 import { h, markdown, svg } from '../dom.js';
 import { separator } from '../shell/separator.js';
-import * as kept from '../kept.js';
+import * as kept from '../drawing/kept.js';
 import * as prefs from '../prefs.js';
 import { count, length, ms, when, who } from '../format.js';
+import { actor } from '../agents.js';
 import { agentLabel, drawnInQuestion, grouped, guardDid, ordered, withGuards } from './yard-log.js';
 import { card } from './blocks.js';
 import { consultLine } from './consult-line.js';
@@ -54,8 +55,9 @@ export const LIST = { width: 360, least: 240, most: 640, step: 16 };
  *   order: 'newest' | 'oldest', modes: any[], guards?: import('./yard-log.js').GuardMark[], now: number,
  *   chosen?: { stage?: string, block?: string },
  *   onChoose?: (stage: string, block?: string) => void,
- *   consulted?: Map<string, import('./consulted.js').StageSums>,
+ *   consulted?: Map<string, import('./consulted.js').StageSums>, unbanded?: boolean,
  * }} TimelineContext
+ * `unbanded` draws no band around what was written in plan or spec mode, as in an Assembly's record.
  */
 
 /**
@@ -89,11 +91,13 @@ export function timeline(log, given) {
     }
     items.push(stageRow(stage, stage === chosen, context));
   });
-  const split = h('div', { class: 'timeline', style: `--list: ${listWidth()}px` });
-  const pane = h('div', { class: 'stage-pane', id: 'stage-pane' }, stagePane(chosen, context));
-  const nav = h('nav', { class: 'stage-list', 'aria-label': 'Stages' }, h('ol', { class: 'stages' }, items));
-  split.append(nav, splitter(split), pane);
-  return split;
+  return h(
+    'div',
+    { class: 'timeline', style: `--list: ${listWidth()}px`, parts: true },
+    h('nav', { class: 'stage-list', 'aria-label': 'Stages', parts: true }, h('ol', { class: 'stages', parts: true }, items)),
+    splitter(),
+    h('div', { class: 'stage-pane', id: 'stage-pane', parts: true }, stagePane(chosen, context)),
+  );
 }
 
 /** The list's width this browser keeps, within its bounds. */
@@ -110,9 +114,8 @@ function bounded(width) {
 /**
  * The splitter between the list and the pane: dragged, or moved by the arrow keys left and right,
  * it narrows and widens the list, and the browser keeps the width.
- * @param {HTMLElement} split
  */
-function splitter(split) {
+function splitter() {
   let width = listWidth();
   const handle = separator({
     axis: 'x',
@@ -128,7 +131,7 @@ function splitter(split) {
     read: () => width,
     show: (size) => {
       width = bounded(size);
-      split.style.setProperty('--list', `${width}px`);
+      handle.parentElement?.style.setProperty('--list', `${width}px`);
       handle.setAttribute('aria-valuenow', String(width));
     },
     keep: () => prefs.set('split', String(width)),
@@ -233,9 +236,10 @@ function stageRow(stage, chosen, context) {
   const blocks = shownBlocks(stage, context);
   const owner = stage.owner;
   const path = `${stage.key}/open`;
-  // Open while active or chosen and folded otherwise, unless the person chose otherwise under its status.
+  // Open while active or chosen and folded otherwise, unless the person chose otherwise under its
+  // status; and open still where the last draw left it open, until the person folds it.
   const fallback = body.status === 'active' || chosen;
-  let open = kept.get(path, fallback, body.status);
+  let open = kept.opened(path, fallback, body.status);
   const waits = blocks.filter((block) => context.waiting.has(block.key)).length;
   const marked = blocks.filter((block) => context.marked.has(block.key)).length + (context.marked.has(stage.key) ? 1 : 0);
   const listId = `rows-${stage.id}`;
@@ -280,6 +284,7 @@ function stageRow(stage, chosen, context) {
     },
     chevron(),
   );
+  kept.track(fold, { path, open: fallback, basis: body.status });
   return h(
     'li',
     {
@@ -297,7 +302,7 @@ function stageRow(stage, chosen, context) {
         onclick: () => context.onChoose?.(stage.id),
         facts: [
           h('span', { class: ['status', `status--${body.status}`] }, STATUS[body.status] ?? body.status),
-          owner ? h('span', { class: 'owner' }, owner.agent ? `${who(owner)} subagent` : 'main agent') : null,
+          ownerName(owner),
           waits ? h('span', { class: 'waiting-count', title: `${waits} wait on you` }, `${waits} waiting`) : null,
           marked ? h('span', { class: 'changed-mark', title: `${marked} changed since your last visit` }, `${marked} new`) : null,
           consultLine(context.consulted?.get(stage.key)),
@@ -335,6 +340,56 @@ function firstLine(text) {
 }
 
 /**
+ * The agent that owns a stage, where one does.
+ * @param {import('../format.js').Actor | undefined} owner
+ */
+function ownerName(owner) {
+  return owner ? h('span', { class: 'owner' }, actor(owner, owner.agent ? `${who(owner)} subagent` : 'main agent')) : null;
+}
+
+/**
+ * What the head of a stage says above its title: its status, the agent that owns it, its count of
+ * blocks and what it consulted.
+ * @param {any} stage
+ * @param {TimelineContext} context
+ */
+export function stageKicker(stage, context) {
+  const body = stage.version.body;
+  return h(
+    'p',
+    { class: 'pane-kicker' },
+    h('span', { class: ['status', `status--${body.status}`] }, STATUS[body.status] ?? body.status),
+    ownerName(stage.owner),
+    h('span', { class: 'count' }, count(shownBlocks(stage, context).length, 'block')),
+    consultLine(context.consulted?.get(stage.key)),
+  );
+}
+
+/**
+ * The blocks of a stage, each drawn by `draw`, those written during one stretch of plan or spec
+ * mode under a band unless the context is `unbanded`, with the guards' marks; or that the stage
+ * holds none yet.
+ * @param {any} stage
+ * @param {TimelineContext} context
+ * @param {(block: any) => any} [draw]
+ */
+export function stageBlocks(stage, context, draw = (block) => card(block, context)) {
+  // A stage whose only items are guard marks is drawn with them, not said to be empty.
+  const blocks = shownBlocks(stage, context);
+  const items = withGuards(context.unbanded ? blocks.map((block) => ({ block })) : grouped(blocks, context.modes, context.now), context.guards ?? [], stage.key, context.now);
+  if (!items.length) return h('p', { class: 'empty' }, 'No block has been written in this stage yet.');
+  return h(
+    'div',
+    { class: 'blocks', parts: true },
+    items.map((item) => {
+      if ('stretch' in item) return stretchBand(item, context, draw);
+      if ('guard' in item) return guardLine(item);
+      return draw(item.block);
+    }),
+  );
+}
+
+/**
  * The stage chosen, in full: its status, the agent that owns it and its count of blocks above its
  * title, its goal and when it started and ended, then each of its blocks.
  * @param {any} stage
@@ -342,10 +397,6 @@ function firstLine(text) {
  */
 function stagePane(stage, context) {
   const body = stage.version.body;
-  const blocks = shownBlocks(stage, context);
-  // A stage whose only items are guard marks is drawn with them, not said to be empty.
-  const items = withGuards(grouped(blocks, context.modes, context.now), context.guards ?? [], stage.key, context.now);
-  const owner = stage.owner;
   const times = stage.times ?? {};
   return h(
     'section',
@@ -354,18 +405,12 @@ function stagePane(stage, context) {
       id: `block-${stage.id}`,
       dataset: { key: stage.key },
       'aria-labelledby': 'stage-title',
+      parts: true,
     },
     h(
       'header',
       { class: 'stage-head' },
-      h(
-        'p',
-        { class: 'pane-kicker' },
-        h('span', { class: ['status', `status--${body.status}`] }, STATUS[body.status] ?? body.status),
-        owner ? h('span', { class: 'owner' }, owner.agent ? `${who(owner)} subagent` : 'main agent') : null,
-        h('span', { class: 'count' }, count(blocks.length, 'block')),
-        consultLine(context.consulted?.get(stage.key)),
-      ),
+      stageKicker(stage, context),
       h('h2', { class: 'stage-title', id: 'stage-title' }, body.title),
       markdown(body.goalHtml, body.goal, 'goal'),
       times.started
@@ -378,27 +423,18 @@ function stagePane(stage, context) {
           )
         : null,
     ),
-    items.length
-      ? h(
-          'div',
-          { class: 'blocks' },
-          items.map((item) => {
-            if ('stretch' in item) return stretchBand(item, context);
-            if ('guard' in item) return guardLine(item);
-            return card(item.block, context);
-          }),
-        )
-      : h('p', { class: 'empty' }, 'No block has been written in this stage yet.'),
+    stageBlocks(stage, context),
   );
 }
 
 /**
- * The blocks written during one stretch of plan or spec mode, under a band that names it and,
- * where the stage holds more than one agent's blocks, its agent.
+ * The blocks written during one stretch of plan or spec mode, each drawn by `draw`, under a band
+ * that names it and, where the stage holds more than one agent's blocks, its agent.
  * @param {{ stretch: any, blocks: any[], label?: string, continued?: boolean, guards?: import('./yard-log.js').GuardMark[] }} item
  * @param {import('./blocks.js').Context & { now: number }} context
+ * @param {(block: any) => any} draw
  */
-function stretchBand(item, context) {
+function stretchBand(item, context, draw) {
   const { stretch } = item;
   const mode = stretch.mode === 'plan' ? 'Plan mode' : 'Spec mode';
   const lasted = stretch.ended
@@ -406,16 +442,16 @@ function stretchBand(item, context) {
     : `and goes on, ${length(context.now - ms(stretch.started))} so far`;
   return h(
     'div',
-    { class: ['mode-band', `mode-band--${stretch.mode}`] },
+    { class: ['mode-band', `mode-band--${stretch.mode}`], parts: true },
     h(
       'p',
       { class: 'mode-head' },
       h('strong', {}, mode),
-      item.label ? [' · ', h('span', { class: 'mode-agent' }, item.label)] : null,
+      item.label ? [' · ', h('span', { class: 'mode-agent' }, actor({ agent: stretch.subagent, launcher: stretch.launcher }, item.label))] : null,
       item.continued ? ', continued' : [` from ${when(stretch.started)} `, lasted],
     ),
     item.guards?.length ? h('p', { class: 'guard-marks' }, item.guards.map(guardChip)) : null,
-    item.blocks.map((block) => card(block, context)),
+    item.blocks.map(draw),
   );
 }
 
@@ -439,5 +475,5 @@ function guardChip(mark) {
  * @param {{ guard: import('./yard-log.js').GuardMark }} item
  */
 function guardLine(item) {
-  return h('p', { class: 'guard-line' }, guardChip(item.guard), h('span', { class: 'mode-agent' }, agentLabel(item.guard)));
+  return h('p', { class: 'guard-line' }, guardChip(item.guard), h('span', { class: 'mode-agent' }, actor({ agent: item.guard.subagent, launcher: item.guard.launcher }, agentLabel(item.guard))));
 }

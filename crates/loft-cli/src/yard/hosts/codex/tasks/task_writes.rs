@@ -7,7 +7,7 @@ use yardlog::write::task_change::TaskChange;
 
 use crate::yard::hosts::codex::Result;
 use crate::yard::hosts::codex::commands::{self, Caller};
-use crate::yard::hosts::codex::translate::Hook;
+use crate::yard::hosts::codex::hook::Hook;
 
 pub fn actor_key(caller: &Caller) -> String {
     json!([caller.session, caller.agent.as_ref().map(|(id, _)| id)]).to_string()
@@ -20,7 +20,7 @@ pub const fn wrote(change: &TaskChange) -> bool {
 
 /// Returns the caller's active tasks to open in one write, as `loft yard task --release` does.
 pub fn release(hook: &Hook, caller: &Caller, port: u16) -> Result<()> {
-    commands::change_tasks(hook.dir(), caller, port, |log, context| {
+    commands::change_tasks(hook.dir(), caller, port, |log, context, _| {
         let change = yardlog::write::task_change::release(log, &context.agent, context)?;
         Ok((wrote(&change), ()))
     })

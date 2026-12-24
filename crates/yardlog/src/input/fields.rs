@@ -5,6 +5,7 @@ use pulldown_cmark::{Event, Parser, Tag};
 use serde_json::{Map, Value};
 
 use crate::record::keys::{Handle, Key};
+use crate::record::line::SPEC_APPROVED;
 
 /// A fault in a batch: the block, by its id or its place in the batch, the field, and what is
 /// wrong with it.
@@ -82,6 +83,11 @@ impl<'a> Fields<'a> {
         self.map.get(name).filter(|value| !value.is_null())
     }
 
+    /// Whether the field `name` is given, though it be empty.
+    pub(super) fn given(&mut self, name: &'static str) -> bool {
+        self.take(name).is_some()
+    }
+
     /// A text that must be given and not be blank.
     pub(super) fn text(&mut self, name: &'static str) -> String {
         match self.take(name) {
@@ -126,6 +132,29 @@ impl<'a> Fields<'a> {
                 String::new()
             }
         }
+    }
+
+    /// An approval's Markdown, which one that serves spec approved, or that answers an intent,
+    /// may leave out.
+    pub(super) fn markdown_unless_answered(&mut self) -> String {
+        let is_answer = self.given("answers")
+            || self.given("open")
+            || (self.map.get("gate").and_then(Value::as_str)) == Some(SPEC_APPROVED);
+        if is_answer && !self.given("markdown") {
+            return String::new();
+        }
+        self.markdown("markdown")
+    }
+
+    /// The number `name`, which must be given, from 1.
+    pub(super) fn number(&mut self, name: &'static str) -> u32 {
+        let given = self.take(name);
+        let number = (given.and_then(Value::as_u64)).and_then(|number| u32::try_from(number).ok());
+        number.filter(|number| *number > 0).unwrap_or_else(|| {
+            let message = given.map_or("is required", |_| "is not a whole number from 1");
+            self.fault(name, message);
+            0
+        })
     }
 
     /// Markdown that holds no raw HTML.
@@ -221,13 +250,25 @@ impl<'a> Fields<'a> {
             .filter(|name| !self.read.contains(&name.as_str()))
             .collect();
         extra.sort();
+        let gated = self.map.contains_key("gate");
         for name in extra {
-            let message = refusal(name);
+            let message = match name.as_str() {
+                "outcome" | "outcomes" if gated => GATE_OUTCOME,
+                _ => refusal(name),
+            };
             self.fault(name, message);
         }
         self.faults
     }
 }
+
+/// Why an agent may not write the outcome of a block that serves a gate.
+const GATE_OUTCOME: &str =
+    "only the person passes a gate, by approving the block that serves it; send the block";
+
+/// Why an agent may not write an Assembly's section.
+pub(super) const ASSEMBLY_SECTION: &str = "only `loft yard assembly start` makes Yard Log an \
+     Assembly's, and Yard Client keeps its `assembly` section";
 
 /// Why a field that is not one of the kind's own is refused.
 fn refusal(name: &str) -> &'static str {
@@ -239,6 +280,15 @@ fn refusal(name: &str) -> &'static str {
         }
         "report" | "recorded" => "is computed by `loft` from its own library, never given",
         "number" => "is given by `loft`",
+        "assembly" => ASSEMBLY_SECTION,
+        "parent" | "children" => {
+            "names a parent or children of an Assembly, and child Assemblies come later"
+        }
+        "commit" => "is recorded by `loft` as the branch's head when the task is made done",
+        "cycle" => {
+            "is recorded by `loft` as the Assembly's cycle under way when the version is written"
+        }
+        "repeats" => "is recorded by `loft` as the version it wrote again into a cycle of Build",
         _ => "is not a field of this kind",
     }
 }

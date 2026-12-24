@@ -13,6 +13,11 @@ pub fn disclosed(file: &str, folder: &str) -> String {
         text.push('\n');
         text.push_str(&read(&format!("{folder}/{name}")));
     }
+    single_spaced(&text)
+}
+
+/// `text` with every run of white space one space, so a phrase reads across lines.
+pub fn single_spaced(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
@@ -28,6 +33,7 @@ pub fn names(folder: &str) -> Vec<String> {
     names
 }
 
-fn read(path: &str) -> String {
+/// The text of the repository's file at `path`.
+pub fn read(path: &str) -> String {
     fs::read_to_string(workspace().join(path)).unwrap_or_else(|_| panic!("no {path}"))
 }

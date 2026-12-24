@@ -1,10 +1,11 @@
 //! What belongs to the machine and not to a branch, in `~/.yard/` in the person's home
 //! directory: the running page server, the trees it serves, when each session was last heard,
-//! the revision each agent last read, the sessions that continue others, the worktrees each
-//! session wrote Yard Log in, the directory of each session's main agent, the control token, and each session's events. Each file is written
-//! whole to a temporary file beside it and renamed into place, so a reader never meets one half
-//! written; a change that reads a file and writes it back holds the directory's lock while it
-//! does.
+//! the revision each agent last read, the sessions that continue others, the launches of T3
+//! delegates, the worktrees each session wrote Yard Log in, the directory of each session's main
+//! agent, the sessions that asked for Yard, the control token, and each session's events. Each
+//! file is written whole to a temporary file beside it and renamed into place, so a reader never
+//! meets one half written; a change that reads a file and writes it back holds the directory's
+//! lock while it does.
 
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
@@ -34,14 +35,22 @@ pub enum HomeFile {
     LastRead,
     /// The sessions that continue others.
     Continuations,
+    /// The launches of T3 delegates and the launcher of each session that one linked.
+    Delegates,
     /// The worktrees each session wrote Yard Log in.
     SessionTrees,
     /// The directory each session's main agent last named.
     SessionDirs,
+    /// The sessions that asked for Yard where it waits to be asked.
+    Asked,
     /// The page server's control token, readable only by the person's own account.
     Token,
     /// A newer page server's request that the running one stop.
     Stop,
+    /// Deliberate stop, independent of requests to replace a running instance.
+    Paused,
+    /// Bounded history of page server attempts.
+    History,
 }
 
 impl HomeFile {
@@ -53,10 +62,14 @@ impl HomeFile {
             Self::Sessions => "sessions.json",
             Self::LastRead => "last-read.json",
             Self::Continuations => "continuations.json",
+            Self::Delegates => "delegates.json",
             Self::SessionTrees => "session-trees.json",
             Self::SessionDirs => "session-dirs.json",
+            Self::Asked => "asked.json",
             Self::Token => "token",
             Self::Stop => "stop.json",
+            Self::Paused => "paused.json",
+            Self::History => "server-history.json",
         }
     }
 
@@ -104,6 +117,46 @@ impl Home {
         self.dir.join(file.name())
     }
 
+    /// Record the first observation of a session or the resumption of a particular
+    /// stop generation. Creation is atomic even when another startup is in progress.
+    ///
+    /// # Errors
+    ///
+    /// The record cannot be created.
+    pub fn mark_startup(&self, digest: &[u8; 32]) -> Result<bool, YardStoreError> {
+        let path = self.startup_path(digest);
+        fs::create_dir_all(self.dir.join("startups")).map_err(io_error(&self.dir))?;
+        match fs::File::create_new(&path) {
+            Ok(_) => Ok(true),
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => Ok(false),
+            Err(error) => Err(io_error(&path)(error).into()),
+        }
+    }
+
+    /// Whether a session or stop generation was already recorded.
+    ///
+    /// # Errors
+    ///
+    /// The receipt cannot be inspected or is not a regular file.
+    pub fn startup_recorded(&self, digest: &[u8; 32]) -> Result<bool, YardStoreError> {
+        let path = self.startup_path(digest);
+        match fs::symlink_metadata(&path) {
+            Ok(meta) if meta.is_file() => Ok(true),
+            Ok(_) => Err(io_error(&path)(io::ErrorKind::InvalidData.into()).into()),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
+            Err(e) => Err(io_error(&path)(e).into()),
+        }
+    }
+
+    fn startup_path(&self, digest: &[u8; 32]) -> PathBuf {
+        use std::fmt::Write as _;
+        let mut name = String::with_capacity(64);
+        for byte in digest {
+            write!(name, "{byte:02x}").expect("string write");
+        }
+        self.dir.join("startups").join(name)
+    }
+
     /// A session's event log, `events/<session id>.jsonl`.
     #[must_use]
     pub fn events(&self, session: &str) -> PathBuf {
@@ -136,6 +189,33 @@ impl Home {
     /// The file is there and cannot be removed.
     pub fn remove(&self, file: HomeFile) -> Result<(), YardStoreError> {
         Ok(remove_if_present(&self.path(file))?)
+    }
+
+    /// Discard this caller's stop request while it holds the server lock. A legacy
+    /// writer can still race the comparison. Move the file before checking it again
+    /// and restore a competing request only if no newer one has taken its place.
+    ///
+    /// # Errors
+    ///
+    /// A request cannot be read, moved, restored or removed.
+    pub fn remove_stop_request(&self, ours: &[u8]) -> Result<(), YardStoreError> {
+        let path = self.path(HomeFile::Stop);
+        if read_if_present(&path)?.as_deref() != Some(ours) {
+            return Ok(());
+        }
+        let claimed = self.dir.join(format!("stop-{}.tmp", std::process::id()));
+        match fs::rename(&path, &claimed) {
+            Ok(()) => {}
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+            Err(error) => return Err(io_error(&path)(error).into()),
+        }
+        if read_if_present(&claimed)?.as_deref() != Some(ours)
+            && let Err(error) = fs::hard_link(&claimed, &path)
+            && error.kind() != io::ErrorKind::AlreadyExists
+        {
+            return Err(io_error(&path)(error).into());
+        }
+        Ok(remove_if_present(&claimed)?)
     }
 
     /// The sessions whose event logs `events/` holds, by their ids, in order.
@@ -223,7 +303,21 @@ impl Home {
         file: HomeFile,
         change: impl FnOnce(Option<Vec<u8>>) -> Option<Vec<u8>>,
     ) -> Result<(), YardStoreError> {
-        let _locked = lock::lock(&self.dir.join("lock"))?;
+        self.update_with(file, change, |path| Ok(lock::lock(path)?))
+    }
+
+    /// As in [`Self::update`], with the caller's lock wait policy.
+    ///
+    /// # Errors
+    ///
+    /// The caller could not acquire the lock or the file could not be read or written.
+    pub fn update_with<E: From<YardStoreError>>(
+        &self,
+        file: HomeFile,
+        change: impl FnOnce(Option<Vec<u8>>) -> Option<Vec<u8>>,
+        acquire: impl FnOnce(&Path) -> Result<lock::Locked, E>,
+    ) -> Result<(), E> {
+        let _locked = acquire(&self.dir.join("lock"))?;
         if let Some(bytes) = change(self.read(file)?) {
             self.write(file, &bytes)?;
         }

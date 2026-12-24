@@ -1,16 +1,11 @@
 import { expect, test } from 'claude-code/testing'
 
-import { SESSION, spawn, start, TREE, world, yardRuns, type Engine } from './yard-world'
-
-/** What `loft yard protocol` reports of a working tree that does not use Loft. */
-const OUTSIDE = { usesLoft: false }
-/** A directory of a repository that does not use Loft. */
-const PLAIN = '/work/plain'
+import { OUTSIDE, PLAIN, SESSION, spawn, start, TOOLS, TREE, world, yardRuns, type Engine } from './yard-world'
 
 const PROTOCOL = ['loft', 'yard', 'protocol', '--format', 'json']
-/** The check run again for the session, where its directory shows nothing. */
-const SESSION_PROTOCOL = ['loft', 'yard', 'protocol', '--session', SESSION, '--format', 'json']
-const TOOLS = ['yard_read', 'yard_write', 'yard_wait', 'yard_withdraw', 'yard_close', 'yard_published']
+/** The check run again for `session`, where its directory shows nothing. */
+const sessionProtocol = (session: string) => ['loft', 'yard', 'protocol', '--session', session, '--format', 'json']
+const SESSION_PROTOCOL = sessionProtocol(SESSION)
 const QUESTIONS = [{ question: 'Which?', header: 'Pick', multiSelect: false, options: [{ label: 'A', description: '' }, { label: 'B', description: '' }] }]
 
 /** Claude Code's own drawing of the question dialog, as a handle the test can tell apart. */
@@ -39,6 +34,23 @@ test('a session whose working stage lies in another worktree that uses Loft gets
   expect(w.state.tools.map(tool => tool.name)).toEqual(TOOLS)
   expect(w.state.commands.map(command => command.name)).toEqual(['yard-pane'])
   expect(w.state.toasts).toEqual([])
+})
+
+test("Yard's tools stay registered, and the page server keeps hearing of the session, after a shell cd or /cd into a working tree that does not use Loft", async ($, on) => {
+  const w = world(on)
+  await start($)
+  // A shell `cd`, then `/cd`, into a repository that does not use Loft.
+  w.state.workingTree = OUTSIDE
+  w.state.cwd = PLAIN
+  w.state.root = TREE
+  await $.turn.start({ text: 'go', turnId: 't1' })
+  w.state.root = PLAIN
+  await $.turn.start({ text: 'again', turnId: 't2' })
+  const beats = w.state.beats.length
+  await w.clock.advance(15000)
+  expect(w.state.tools.map(tool => tool.name)).toEqual(TOOLS)
+  expect(w.state.beats.length).toBeGreaterThan(beats)
+  expect(yardRuns(w).filter(run => run.startsWith('protocol'))).toEqual(['protocol --format json'])
 })
 
 test('while Yard Client is off for a working tree that does not use Loft, each session start, after /clear or a resume included, is checked again', async ($, on) => {
@@ -133,7 +145,7 @@ test('in a working tree that does not use Loft, the mod shows no notice, not eve
 })
 
 test('in a working tree that does not use Loft, a loft of a protocol the plugin does not speak still tells the person once why Yard Client is off', async ($, on) => {
-  const w = world(on, { workingTree: OUTSIDE, protocol: 5 })
+  const w = world(on, { workingTree: OUTSIDE, protocol: 7 })
   await start($)
   expect(w.state.tools).toEqual([])
   expect(w.state.toasts).toHaveLength(1)
@@ -169,7 +181,8 @@ test('in a working tree that does not use Loft, the mod runs no loft command but
   await w.clock.advance(30000)
   await $.session.end({ reason: 'other', sessionId: 'session-2' } as never)
   await w.clock.settle()
-  expect(w.state.runs.map(run => run.argv)).toEqual([PROTOCOL, SESSION_PROTOCOL])
+  // The first turn after `/clear` checks again, for the session it starts.
+  expect(w.state.runs.map(run => run.argv)).toEqual([PROTOCOL, SESSION_PROTOCOL, PROTOCOL, sessionProtocol('session-2')])
   expect(w.state.toasts).toEqual([])
 })
 
