@@ -67,7 +67,8 @@ impl YardStore {
     /// events: its live copy where there is one, as [`Self::write_session`] does, and its copy in
     /// Yard Log's folder, saved through the journal under Yard Log's lock, so that the next
     /// commit carries the rewrite. In connected mode it puts a new version of an activity file or
-    /// totals file into the outbox: the warning that names it, where the outbox could not take it.
+    /// totals file into the outbox, in place of the version it replaces where that one still
+    /// waits: the warning that names it, where the outbox could not take it.
     ///
     /// # Errors
     ///
@@ -90,14 +91,17 @@ impl YardStore {
         // read leaves the rewrite as it is without connected mode, and the file unsent.
         let sending = outbox.as_ref().map(|outbox| {
             let root = self.root_unlocked().ok().flatten().and_then(Result::ok);
-            (outbox, root.map(|root| root.key))
+            // A copy that cannot be read is replaced all the same, as one that says nothing.
+            let replaced = read_if_present(&self.session_path(file, session));
+            let replaced = replaced.unwrap_or_else(|_| Some(Vec::new()));
+            (outbox, root.map(|root| root.key), replaced)
         });
         let mut changes = Changes::default();
         changes
             .write
             .insert(self.folder_file(file, session), bytes.to_vec());
         self.journal().save(&changes)?;
-        let Some((outbox, yard_log)) = sending else {
+        let Some((outbox, yard_log, replaced)) = sending else {
             return Ok(None);
         };
         let Some(yard_log) = yard_log else {
@@ -108,6 +112,7 @@ impl YardStore {
             kind: file,
             session: session.to_owned(),
             bytes: bytes.to_vec(),
+            replaced,
         };
         let (_, left_out) = outgoing::put_sessions(outbox, yard_log, &[saved]);
         Ok(outgoing::warning(outbox, &left_out))
@@ -164,6 +169,7 @@ impl YardStore {
                     kind,
                     session,
                     bytes,
+                    replaced: folder,
                 });
             }
         }

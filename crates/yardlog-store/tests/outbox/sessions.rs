@@ -12,7 +12,7 @@ use crate::common::{Tree, agent, at, read, write};
 use crate::outbox::{connected_store, entries, records};
 
 pub(super) const TOTALS: &[u8] = b"format: yardtokens/2\nsession: s1\ntokens:\n  input: 1\n";
-const ACTIVITY: &[u8] = b"session: s1\nturns:\n  - started: 2026-01-01T00:00:00Z\n";
+pub(super) const ACTIVITY: &[u8] = b"session: s1\nturns:\n  - started: 2026-01-01T00:00:00Z\n";
 
 /// A store of `feat/x`'s Yard Log, in connected mode, opened with a stage.
 pub(super) fn opened(tree: &Tree) -> YardStore {
@@ -30,12 +30,12 @@ fn stage(store: &YardStore) {
 }
 
 /// The live copy of session `session`'s file of `kind`, holding `bytes`.
-fn live(store: &YardStore, kind: SessionFile, session: &str, bytes: &[u8]) {
+pub(super) fn live(store: &YardStore, kind: SessionFile, session: &str, bytes: &[u8]) {
     store.write_session(kind, session, bytes).unwrap();
 }
 
 /// A write that adds a note `id`, so that the write saves whatever live copy differs.
-fn note(store: &YardStore, id: &str) {
+pub(super) fn note(store: &YardStore, id: &str) {
     write(
         store,
         &json!([{ "id": id, "kind": "note", "stage": "s", "markdown": "N" }]),
@@ -43,7 +43,7 @@ fn note(store: &YardStore, id: &str) {
 }
 
 /// The records of the outbox's versions of session files, in the order of their keys.
-fn session_records(tree: &Tree) -> Vec<Value> {
+pub(super) fn session_records(tree: &Tree) -> Vec<Value> {
     records(&tree.scratch, "session")
 }
 
@@ -95,20 +95,16 @@ fn a_later_write_s_version_of_a_session_file_has_the_greater_key() {
     let store = opened(&tree);
     live(&store, SessionFile::Tokens, "s1", TOTALS);
     note(&store, "n1");
-    live(
-        &store,
-        SessionFile::Tokens,
-        "s1",
-        b"format: yardtokens/2\nsession: s1\ntokens:\n  input: 2\n",
-    );
+    let first = session_records(&tree);
+    live(&store, SessionFile::Tokens, "s1", REWRITTEN);
     note(&store, "n2");
-    let records = session_records(&tree);
-    assert_eq!(records.len(), 2);
-    assert_eq!(records[0]["version"]["contents"]["tokens"]["input"], 1);
-    assert_eq!(records[1]["version"]["contents"]["tokens"]["input"], 2);
+    let second = session_records(&tree);
+    assert_eq!((first.len(), second.len()), (1, 1));
+    assert_eq!(first[0]["version"]["contents"]["tokens"]["input"], 1);
+    assert_eq!(second[0]["version"]["contents"]["tokens"]["input"], 2);
     assert!(
-        records[0]["version"]["key"].as_str().unwrap()
-            < records[1]["version"]["key"].as_str().unwrap()
+        first[0]["version"]["key"].as_str().unwrap()
+            < second[0]["version"]["key"].as_str().unwrap()
     );
 }
 
@@ -198,7 +194,7 @@ fn a_session_file_that_a_merge_brings_into_the_folder_puts_no_entry() {
 }
 
 /// An activity file of session `s1` whose version takes `bytes` bytes alone in a batch.
-fn activity_of_batch(bytes: u64) -> Vec<u8> {
+pub(super) fn activity_of_batch(bytes: u64) -> Vec<u8> {
     let file = |pad: usize| format!("session: s1\nnote: \"{}\"\n", "x".repeat(pad)).into_bytes();
     let alone = |file: &[u8]| {
         let (yard_log, key) = (YardLogKey::mint(), VersionKey::mint());
@@ -274,7 +270,7 @@ fn a_version_whose_batch_of_one_is_exactly_one_mib_is_put() {
     assert_eq!(session_records(&tree).len(), 1);
 }
 
-const REWRITTEN: &[u8] = b"format: yardtokens/2\nsession: s1\ntokens:\n  input: 2\n";
+pub(super) const REWRITTEN: &[u8] = b"format: yardtokens/2\nsession: s1\ntokens:\n  input: 2\n";
 
 #[test]
 fn a_totals_file_rewritten_with_a_live_copy_puts_one_entry_and_the_next_write_none() {
@@ -286,10 +282,10 @@ fn a_totals_file_rewritten_with_a_live_copy_puts_one_entry_and_the_next_write_no
         .rewrite_session(SessionFile::Tokens, "s1", REWRITTEN)
         .unwrap();
     let records = session_records(&tree);
-    assert_eq!(records.len(), 2);
-    assert_eq!(records[1]["version"]["contents"]["tokens"]["input"], 2);
+    assert_eq!(records.len(), 1);
+    assert_eq!(records[0]["version"]["contents"]["tokens"]["input"], 2);
     note(&store, "n2");
-    assert_eq!(session_records(&tree).len(), 2);
+    assert_eq!(session_records(&tree), records);
 }
 
 #[test]

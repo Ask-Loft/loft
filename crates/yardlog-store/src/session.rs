@@ -30,11 +30,13 @@ pub enum SessionFile {
     Consultation,
 }
 
-/// A session file a write saves into Yard Log's folder: its kind, its session and its bytes.
+/// A session file a write saves into Yard Log's folder: its kind, its session, its bytes and those
+/// of the folder's copy it replaces, where the folder held one.
 pub(crate) struct SavedFile {
     pub(crate) kind: SessionFile,
     pub(crate) session: String,
     pub(crate) bytes: Vec<u8>,
+    pub(crate) replaced: Option<Vec<u8>>,
 }
 
 impl SessionFile {

@@ -58,6 +58,16 @@ pub fn of_session(
     Ok(Stated::new(ended, u64::from(format.number()), &record))
 }
 
+/// The least key a version of the state `file` of a session's file may have: that of the time its
+/// last event ended, since a write mints its key after the event and [`of_session`] makes one of
+/// that very time. `None` where the file does not read or does not say when that was.
+#[must_use]
+pub fn least_key_of_session(file: &[u8]) -> Option<VersionKey> {
+    let ended = session::last_ended("a session's file", file).ok()??;
+    let key = Key::of_parts(ended.unix_seconds() * 1000, 0, 0);
+    Some(VersionKey::new(key))
+}
+
 /// The version of the state `file` of the `git.yaml` of the Yard Log `yard_log`.
 ///
 /// # Errors

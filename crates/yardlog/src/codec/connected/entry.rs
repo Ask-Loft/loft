@@ -84,7 +84,7 @@ fn version_key(record: &str) -> Option<String> {
 }
 
 /// The text of the field `name` of the JSON object `text`, read without reading its values.
-fn field_of<'a>(text: &'a str, name: &str) -> Option<&'a str> {
+pub(super) fn field_of<'a>(text: &'a str, name: &str) -> Option<&'a str> {
     let fields: BTreeMap<String, &'a RawValue> = serde_json::from_str(text).ok()?;
     fields.get(name).copied().map(RawValue::get)
 }

@@ -23,14 +23,18 @@ use std::fmt::Write as _;
 use loft_common::yaml::{Node, Out, Scalar, Style, Value};
 
 use super::cleaning::clean;
+use super::entry::field_of;
 use crate::actor::act::Act;
 use crate::codec::write_version;
 use crate::log::{Block, Root, Version};
 use crate::record::body::Body;
-use crate::record::keys::{StageKey, VersionKey, YardLogKey};
+use crate::record::keys::{Key, StageKey, VersionKey, YardLogKey};
 
 /// The format a batch of versions names.
 pub const FORMAT: &str = "yardlog-batch/1";
+
+/// What the record of a version of a session's file names itself.
+const SESSION: &str = "session";
 
 /// The most records a batch carries.
 pub const MOST_RECORDS: usize = 16;
@@ -88,6 +92,33 @@ pub fn session_record(
     Some(session_fields(yard_log, session, kind, &file).text(Some(key)))
 }
 
+/// Which session's file a record is of: its Yard Log, its session and its kind, `activity` or
+/// `tokens`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SessionFileOf {
+    pub yard_log: YardLogKey,
+    pub session: String,
+    pub kind: String,
+}
+
+impl SessionFileOf {
+    /// The file that `record`, the JSON text of a record, holds a version of: `None` where it is
+    /// a record of anything else.
+    #[must_use]
+    pub fn read(record: &str) -> Option<Self> {
+        let text = |name| serde_json::from_str::<String>(field_of(record, name)?).ok();
+        if text("record")? != SESSION {
+            return None;
+        }
+        let yard_log: Key = serde_json::from_str(field_of(record, "yardLog")?).ok()?;
+        Some(Self {
+            yard_log: YardLogKey::new(yard_log),
+            session: text("session")?,
+            kind: text("kind")?,
+        })
+    }
+}
+
 /// The record of a session's file of the kind `kind`, read as `file`, but for its version's key.
 pub(super) fn session_fields(
     yard_log: YardLogKey,
@@ -100,7 +131,7 @@ pub(super) fn session_fields(
         ("session", session.to_owned()),
         ("kind", kind.to_owned()),
     ];
-    Unkeyed::of_file("session", fields, file)
+    Unkeyed::of_file(SESSION, fields, file)
 }
 
 /// The record of the version `key` of the branch's position, `git.yaml`, in the Yard Log

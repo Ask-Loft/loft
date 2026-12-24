@@ -57560,7 +57560,7 @@ links:
     tests:
       - file: "crates/yardlog-store/tests/outbox/sessions.rs"
         name: "a_later_write_s_version_of_a_session_file_has_the_greater_key"
-        body: 407517410393ec51000c75806bcc36ac8da4173161255ef65bc9b902adc0ff86
+        body: efaeed94f987ec677e729e363219f504c96596b214045e71ac982943f3d87812
   - node: 01a27e7b-9a7d-7220-99b6-b5588beeced1
     reviewed: 73f0aae437ca54cf15dc27ac675c6cb8992c439fa1abf44af49e1b8ea8f0cbad
     tests:
@@ -57603,6 +57603,42 @@ links:
       - file: "crates/yardlog-store/tests/outbox/sessions.rs"
         name: "a_session_file_that_a_merge_brings_into_the_folder_puts_no_entry"
         body: 6a6a64d7a68378c7cf5bf85f349b3e142d7d449f7b8e7af03d4af7753ab7982b
+  - node: 01a2a73e-8155-750c-9f25-d5bdf542ecbb
+    reviewed: 103c26db987c00e98b0da45b086488d02eadcb228d353b6e686cd315ad739c4e
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/replaced.rs"
+        name: "three_writes_with_no_batch_gone_leave_one_entry_for_each_session_file_the_last_one_s"
+        body: 7f2593a19594166cbdada7506d979983f1df56bbf882315705a25b77b43d83ed
+  - node: 01a2a73e-8155-750c-9f25-d5be67d8d7aa
+    reviewed: 3c9c7f1aab69a82ff0042dc14bfd8b9ffa856c48a5d9774c27635685969153e2
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/replaced.rs"
+        name: "a_totals_file_the_upgrade_rewrites_while_its_earlier_version_waits_has_the_rewrite_s_entry"
+        body: 62061973d153f04a21a8a88fc550f1a8d34e1796376470d1d51e90593a17c5ea
+  - node: 01a2a73f-564f-7356-9452-bc80e2b0f822
+    reviewed: ab1c168473a9c58ab662418ed5af8edbb2bc3a6049df1a9b9bf862766a62473e
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/replaced.rs"
+        name: "the_entry_the_backfill_put_for_the_version_replaced_goes"
+        body: 653d0f7ed54cf0cbfe0b37413d9d22f7e1117b15bfbb83397a7ce00799ca7185
+  - node: 01a2a73e-8155-750c-9f25-d5c0b8e1944d
+    reviewed: 9a3d6d45f0501f33c6d705a2ff46cdb02b936d0e12236e2158e2d299ac8fbf4c
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/replaced.rs"
+        name: "an_entry_of_another_session_file_yard_log_or_address_stays"
+        body: 360aa5c4557d6a21bff79a05da66d661587d6451c9b0a043181e1ad5a6b7e374
+  - node: 01a2a73e-8155-750c-9f25-d5c124f24840
+    reviewed: 489d32ad2edeee250b6d2452673e2ec8becf45b59db5f72ac9f3be227f0efb0d
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/replaced.rs"
+        name: "each_waiting_version_of_a_block_a_stage_git_yaml_and_the_passport_keeps_its_entry"
+        body: 9f69ec224f2cfdc8796b1f9958336290f373840f9fedef7a50e4a750bdd6ef72
+  - node: 01a2a73e-8155-750c-9f25-d5c23b5829ee
+    reviewed: 844f13d6c1a8212bfe6f7b90b42be4e7f183f44afa2af70a3f94b029e9d44dcf
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/replaced.rs"
+        name: "where_the_new_version_is_left_out_the_entry_of_the_one_before_it_stays"
+        body: 4a5470b8ed170b7d8aee92102fdca274ac0d7cf25689c7e4fe81451d70932913
   - node: 01a27e7b-9a7d-7220-99b6-b56090737e0a
     reviewed: 8e44a65c3ea82189992203bf7e028082c43ea4ae6fef7d96172c4f96501e4d77
     tests:
@@ -57701,7 +57737,7 @@ links:
     tests:
       - file: "crates/yardlog-store/tests/outbox/sessions.rs"
         name: "a_totals_file_rewritten_with_a_live_copy_puts_one_entry_and_the_next_write_none"
-        body: b98b7202e616fa5fbff6c40545de7d9af54f8172763dbc419c0dfcbbb7a34e19
+        body: 5503c884364e4aeac098a9ed1d84716aa4a12dea41079f526c4a2cdd75a5fa49
       - file: "crates/loft-cli/tests/yard/connected/sessions.rs"
         name: "a_totals_file_loft_yard_upgrade_rewrites_reaches_yard_server_and_a_second_run_puts_nothing"
         body: 28dbe0a45b88aaec01a0d05dfd60a45eaae0327f8a8401ebe3fe9988108161ee
@@ -57710,7 +57746,7 @@ links:
     tests:
       - file: "crates/yardlog-store/tests/outbox/sessions.rs"
         name: "a_totals_file_rewritten_with_a_live_copy_puts_one_entry_and_the_next_write_none"
-        body: b98b7202e616fa5fbff6c40545de7d9af54f8172763dbc419c0dfcbbb7a34e19
+        body: 5503c884364e4aeac098a9ed1d84716aa4a12dea41079f526c4a2cdd75a5fa49
   - node: 01a27ee2-e30a-76ff-9674-d26cd7db341f
     reviewed: 0eb482585bb2e7a5eba433524cdf0c45739a92e63513482268f2bd126beee359
     tests:

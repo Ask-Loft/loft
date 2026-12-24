@@ -1,13 +1,15 @@
-//! The outbox, `~/.yard/outbox/`: a transactional outbox of the versions not yet sent to Yard
-//! Server. The write that seals a version puts an entry for it there, `<version key>.json`,
-//! holding the address of the Yard Server it is for and the version's record of a batch of
-//! versions, ready to be sent as it is. One outbox serves every tree and every Yard Server on the
-//! machine; each is read for one address alone, oldest version first, with no git, no lock of
-//! Yard Log and no worktree. A file that is not an entry is moved into `dead/` and never read
-//! again, as is an entry Yard Server will never take, each beside a `.reason` file that says
-//! why; an entry of a newer format is left for a newer `loft`.
+//! The outbox, `~/.yard/outbox/`: a transactional outbox of the versions that wait to go to Yard
+//! Server. The write that seals a version puts an entry for it there, `<version key>.json`, which
+//! stays until it is sent or, for a session's file, until the file's next version is there. It holds
+//! the address of the Yard Server it is for and the version's record of a batch of versions, ready
+//! to be sent as it is. One outbox serves every tree and every Yard Server on the machine; each is
+//! read for one address alone, oldest version first, with no git, no lock of Yard Log and no
+//! worktree. A file that is not an entry is moved into `dead/` and never read again, as is an entry
+//! Yard Server will never take, each beside a `.reason` file that says why; an entry of a newer
+//! format is left for a newer `loft`.
 
 mod filling;
+mod replacing;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -22,6 +24,7 @@ use yardlog::record::keys::VersionKey;
 use crate::YardStoreError;
 
 pub use filling::{Filled, LeftOut, Source, Version};
+pub(crate) use replacing::Replacing;
 pub use yardlog::codec::connected::entry::FORMAT;
 
 /// Where the files that cannot be sent are moved, inside the outbox.
