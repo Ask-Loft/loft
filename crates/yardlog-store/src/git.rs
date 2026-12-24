@@ -413,7 +413,12 @@ impl YardGit {
             let meta = match tree.join(path).symlink_metadata() {
                 Ok(meta) if !meta.is_dir() => meta,
                 Ok(_) => continue,
-                Err(error) if error.kind() == ErrorKind::NotFound => continue,
+                // A deleted child can have a file where its parent used to be.
+                Err(error)
+                    if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) =>
+                {
+                    continue;
+                }
                 Err(error) => return Err(error),
             };
             if let Ok(elapsed) = meta.modified()?.duration_since(UNIX_EPOCH) {

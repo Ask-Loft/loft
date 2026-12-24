@@ -48579,6 +48579,12 @@ links:
       - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
         name: "overlapping_agents_leave_only_their_explicit_writes"
         body: deb5a0200888b948833a73b7510e128d78bda6e552fb4838018dae1551051074
+  - node: 01a2a8d3-f50f-7437-ad84-1ea487273456
+    reviewed: 883ecd533210bff4daeb0c89fcacf63f12b180cc5eaa44837ead27672d7350cf
+    tests:
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
+        name: "replacing_a_tracked_directory_leaves_other_writes_visible"
+        body: 5485094769becdcd83902e8d17c9ed22e5e3fc61ecb7b9ada91e031db91aa089
   - node: 01a2a8d3-f50f-7437-ad84-1ea50aa9b7e3
     reviewed: e9df6dd551ea9cfdc2e106f0aa8761c969b8d77784c1509ea36730e06e49a984
     tests:

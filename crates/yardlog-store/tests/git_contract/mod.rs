@@ -265,3 +265,29 @@ fn status_finds_the_same_file_times_for_changed_and_untracked_files_but_skips_ig
         }
     }
 }
+
+#[test]
+fn replacing_a_tracked_directory_leaves_other_writes_visible() {
+    use std::time::{Duration, UNIX_EPOCH};
+
+    let repo = Scratch::new();
+    let dir = committed(&repo);
+    std::fs::remove_dir_all(dir.join("sub")).unwrap();
+    let plant = Scratch::new();
+    let scenario = GitScenario::clean_on("main")
+        .with(" D", "sub/deep/file")
+        .with("??", "sub")
+        .with("??", "another");
+    let fake = simulated(&scenario, &plant.0);
+    for (name, second) in [("sub", 1_800_000_000), ("another", 1_800_000_004)] {
+        std::fs::File::create(dir.join(name))
+            .unwrap()
+            .set_modified(UNIX_EPOCH + Duration::from_secs(second))
+            .unwrap();
+    }
+    for git in [&YardGit::from_command(real_git), &fake] {
+        let mut times = git.modified(&dir, "main").unwrap();
+        times.sort_unstable();
+        assert_eq!(times, [1_800_000_000, 1_800_000_004]);
+    }
+}
