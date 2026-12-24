@@ -14,9 +14,9 @@ mod turns;
 use serde_json::{Value, json};
 
 use super::super::native::{CLIENTS, Client, all, moment, waiting};
-use super::super::{HOOK, HOST, but, context, log, open};
+use super::super::{HOOK, HOST, but, context, log};
 use crate::common::Scratch;
-use crate::common::served::{Served, log_of};
+use crate::common::served::{Served, free_port, log_of};
 use crate::common::yard::events::tokens as spent;
 use crate::common::yard::{BRANCH, Yard};
 use crate::yard::grok_build::activity::served;
@@ -47,6 +47,14 @@ fn tokens(yard: &Yard) -> Vec<Value> {
     tokens.map(|request| request["tokens"].clone()).collect()
 }
 
+/// A hook can be descheduled for longer than the store allows. Only explicit waits advance
+/// its clock, so finding requests depends on the rows alone.
+pub fn open() -> Yard {
+    let mut yard = super::super::open();
+    yard.clock = yard.clock.passing();
+    yard
+}
+
 /// A repository with Yard Log open and no page server, whose session `s2` began its first turn.
 fn begun() -> Yard {
     let yard = open();
@@ -75,7 +83,13 @@ fn elsewhere(yard: &Yard, hook: &Value) {
 /// Has `yard`, whose page server the person stopped, served by one from now on.
 fn serves(yard: &Yard) -> Served {
     std::fs::remove_file(yard.scratch.home().join(".yard/paused.json")).unwrap();
-    let served = Served::start(yard, &[]);
+    // The page server must really wait between polls.
+    let served = Served::start_with(
+        yard,
+        free_port(),
+        &[(software_plant::clock::PASSING_ENV, "")],
+        &[],
+    );
     context(yard, &CLI.start(yard, "s2"));
     served
 }
@@ -141,7 +155,8 @@ fn each_request_of_a_turn_is_told_of_once_before_the_call_it_asked_for_and_befor
 
 #[test]
 fn a_session_s_requests_count_on_the_page_toward_its_stage_and_each_model() {
-    let (yard, page) = served();
+    let (mut yard, page) = served();
+    yard.clock = yard.clock.passing();
     let batch = json!([{"id": "build", "kind": "stage", "title": "Build", "status": "active"}]);
     let written = yard.write("s2", &batch.to_string(), &["--host", HOST]);
     assert_eq!(written["outcome"], "written", "{written}");

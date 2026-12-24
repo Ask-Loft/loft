@@ -24,7 +24,7 @@ use yardlog::Agent;
 use super::translator::{self, CallIds, Provider};
 use crate::yard::serve;
 
-pub use deadline::{left, within};
+pub use deadline::within;
 pub use fields::{Fields, Result};
 pub use request::{MOST, Request, request_id};
 pub use state::{Keeps, Kept};
