@@ -24,11 +24,15 @@ pub use told::{Asked, Told};
 /// The `loft` subcommands that check the specification.
 const LOFT_CHECKS: &[&str] = &["check", "verify"];
 
+/// A host may reuse a call id. Pair it with its recorded start second.
+type Started = (String, u64);
+type Evidence = BTreeMap<Started, Vec<Started>>;
+
 /// What one tool call did, as its start or its shell command says it.
 #[derive(Debug, Clone, Default)]
 struct Did {
     edits: bool,
-    shells: Vec<(String, Time)>,
+    calls: Vec<Started>,
     checks: bool,
     programs: BTreeSet<String>,
 }
@@ -42,15 +46,10 @@ impl Did {
         let checks = event.posted["shellWork"] == "check"
             || (event.loft().iter()).any(|run| LOFT_CHECKS.contains(&run.as_str()));
         Self {
-            shells: event
+            calls: event
                 .call()
-                .filter(|_| {
-                    matches!(
-                        event.posted["shellWork"].as_str(),
-                        Some("compare" | "write" | "explicit")
-                    )
-                })
-                .map(|id| (id.to_owned(), event.at))
+                .filter(|_| edits || event.posted["shellWork"].is_string())
+                .map(|id| (id.to_owned(), event.at.unix_seconds()))
                 .into_iter()
                 .collect(),
             edits,
@@ -66,7 +65,7 @@ impl Did {
             .map(str::to_owned)
             .collect();
         Self {
-            shells: Vec::new(),
+            calls: Vec::new(),
             edits: false,
             checks: !programs.is_empty(),
             programs,
@@ -74,7 +73,7 @@ impl Did {
     }
 
     fn add(&mut self, other: Self) {
-        self.shells.extend(other.shells);
+        self.calls.extend(other.calls);
         self.edits |= other.edits;
         self.checks |= other.checks;
         self.programs.extend(other.programs);
@@ -100,7 +99,7 @@ struct Turn {
 pub struct Steps {
     turns: BTreeMap<String, Vec<Turn>>,
     paces: HashMap<Who, Pace>,
-    edits: HashMap<Who, BTreeSet<(String, Time)>>,
+    edits: HashMap<Who, Evidence>,
 }
 
 impl Steps {
@@ -123,11 +122,17 @@ impl Steps {
             "tool.end" => self.ended(event),
             "shell" => self.ran(event),
             "shell.edit" => {
-                if let Some(call) = event.call() {
-                    self.edits
-                        .entry(event.who.clone())
-                        .or_default()
-                        .insert((call.to_owned(), event.at));
+                if let Some(call) = event.call()
+                    && let Ok(beside) = event
+                        .posted
+                        .get("beside")
+                        .map(|v| serde_json::from_value(v.clone()))
+                        .transpose()
+                {
+                    self.edits.entry(event.who.clone()).or_default().insert(
+                        (call.to_owned(), event.at.unix_seconds()),
+                        beside.unwrap_or_default(),
+                    );
                 }
             }
             "request" => self.requested(event, task),
@@ -138,11 +143,15 @@ impl Steps {
 
     /// A comparison can finish before or after the request is told.
     fn edited(&self, turn: &Turn) -> bool {
+        let Some(edits) = self.edits.get(&turn.who) else {
+            return turn.did.edits;
+        };
+        let calls = &turn.did.calls;
         turn.did.edits
-            || self
-                .edits
-                .get(&turn.who)
-                .is_some_and(|edits| turn.did.shells.iter().any(|id| edits.contains(id)))
+            || calls
+                .iter()
+                .filter_map(|id| edits.get(id))
+                .any(|beside| beside.iter().all(|other| calls.contains(other)))
     }
 
     /// The turns its agents made for the task whose key is `task`, in the order they were told.

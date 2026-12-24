@@ -494,3 +494,5 @@ fn a_wrapped_checker_starts_checks_without_exposing_its_arguments() {
         .at(1, "shell", &json!({"programs":["timeout"]}));
     assert_eq!(session.kinds(), steps(&[("check", 1)]));
 }
+
+mod overlaps;

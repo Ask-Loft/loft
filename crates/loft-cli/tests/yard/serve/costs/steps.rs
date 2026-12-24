@@ -178,13 +178,36 @@ fn a_batched_shell_edit_credits_its_original_request_and_survives_replay() {
     file.set_modified(UNIX_EPOCH + Duration::new(at.unix_seconds(), 999_000_000))
         .unwrap();
     let first = served(&yard);
-    post(&first, &shell_calls(&yard, Some("compare")));
+    let mut batch = shell_calls(&yard, Some("compare"));
+    batch[5]["tools"] = json!(["Bash", "Bash"]);
+    batch.splice(
+        9..9,
+        [
+            called(
+                &yard,
+                "checker",
+                5,
+                &json!({"tool":"Bash","shellWork":"check"}),
+            ),
+            event(
+                &yard,
+                "tool.end",
+                6,
+                &json!({"tool":"Bash","call":"checker"}),
+            ),
+        ],
+    );
+    post(&first, &batch);
     assert!(eventually(|| log(&yard, "s1")
         .iter()
         .any(|e| e["kind"] == "shell.edit")));
     let events = log(&yard, "s1");
     assert!(!format!("{events:?}").contains("PRIVATE"));
     assert_eq!(events.last().unwrap()["call"], "shell-4");
+    assert_eq!(
+        events.last().unwrap()["beside"],
+        json!([["checker", at.unix_seconds()]])
+    );
     let before = log_of(&yard, &first, &branch)["taskSteps"].clone();
     let steps = &before[0]["steps"];
     assert_eq!(steps[0]["kind"], "study", "{before}");

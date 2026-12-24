@@ -48521,7 +48521,7 @@ links:
         body: 9b7b0b868d9a99944ac1ac2a656ecee4459cbc0c30876009c7fd5c5f787c522e
       - file: "crates/loft-cli/tests/yard/serve/costs/steps.rs"
         name: "a_batched_shell_edit_credits_its_original_request_and_survives_replay"
-        body: 935050dd7ad8e86237efcc8626efa795d7c87dbdae93f8b475c83516e84201c8
+        body: 738d600dd8abe09dac323efe7d0d8feed3c049faf88038d60eb0711429f27342
   - node: 01a2a85e-2838-71e7-9c42-7d093083ce55
     reviewed: 49343a8da2b9b3013bbaa46000dfd35dff83398b0de52c9ce177e8277c3e9ccf
     tests:
@@ -48538,7 +48538,7 @@ links:
         name: "only_a_write_in_the_calls_inclusive_seconds_counts_when_git_answers"
         body: 9b7b0b868d9a99944ac1ac2a656ecee4459cbc0c30876009c7fd5c5f787c522e
   - node: 01a2a85e-2838-71e7-9c42-7d0b25af4009
-    reviewed: c908e493d02e6ef63387f6e0d73cbc179087bf8ad6b913eafd9433b31d04df3c
+    reviewed: 8ca3853b2656e7313cade62c4dc9cbfc5779e551f6f02382675513308160efd1
     tests:
       - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
         name: "an_interval_older_than_retained_evidence_cannot_be_credited"
@@ -48602,7 +48602,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/serve/costs/steps.rs"
         name: "a_batched_shell_edit_credits_its_original_request_and_survives_replay"
-        body: 935050dd7ad8e86237efcc8626efa795d7c87dbdae93f8b475c83516e84201c8
+        body: 738d600dd8abe09dac323efe7d0d8feed3c049faf88038d60eb0711429f27342
   - node: 01a2a85e-2838-71e7-9c42-7d14781e6e02
     reviewed: 1e9e9fa348ca4b050542d76e4c4b081720bd42a9a3e4e1dfb81ca5e152495e27
     tests:
@@ -48611,7 +48611,7 @@ links:
         body: 4f0d34df5ff64246dffc34db51bf58e34cb632edee724e892cf6bcaf9485d66e
       - file: "crates/loft-cli/tests/yard/serve/costs/steps.rs"
         name: "a_batched_shell_edit_credits_its_original_request_and_survives_replay"
-        body: 935050dd7ad8e86237efcc8626efa795d7c87dbdae93f8b475c83516e84201c8
+        body: 738d600dd8abe09dac323efe7d0d8feed3c049faf88038d60eb0711429f27342
       - file: "crates/loft-cli/tests/yard/serve/costs/steps.rs"
         name: "shell_calls_in_old_logs_keep_their_original_steps"
         body: f670f8fcc57435d895a9541700a4e9414dffff1e3f99d4edacab377f36aff602
@@ -48623,7 +48623,25 @@ links:
         body: 4ff19980bbc1e674877e1aa91970d60116c5e03449dfec65eb17965df876f644
       - file: "crates/loft-cli/tests/yard/serve/costs/steps.rs"
         name: "a_batched_shell_edit_credits_its_original_request_and_survives_replay"
-        body: 935050dd7ad8e86237efcc8626efa795d7c87dbdae93f8b475c83516e84201c8
+        body: 738d600dd8abe09dac323efe7d0d8feed3c049faf88038d60eb0711429f27342
+  - node: 01a2a8d3-f50f-7437-ad84-1eb0113a6ded
+    reviewed: 815068012d26e6fbe2d6976d4ad33254e1820c94314de4d5d121135ea70746ea
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/costs/steps.rs"
+        name: "a_batched_shell_edit_credits_its_original_request_and_survives_replay"
+        body: 738d600dd8abe09dac323efe7d0d8feed3c049faf88038d60eb0711429f27342
+  - node: 01a2a8d3-f50f-7437-ad84-1eb122695953
+    reviewed: 9d847843dbcd3ed351c7dbac78784d07774cde3301370359df0617cc0bd65721
+    tests:
+      - file: "crates/loft-cli/src/yard/serve/events/steps/tests/overlaps.rs"
+        name: "an_overlap_counts_only_in_the_same_request_in_either_reporting_order"
+        body: bae62d6bac7f2d63e32e3bb33442fa750a213a665a5db5fe0fd5ef6c90c531ae
+  - node: 01a2a8d3-f50f-7437-ad84-1eb2bfb9c4c6
+    reviewed: 681ceb0d8c7d93c84705b595acbd8aec2c3288f9dbda86b0e4b6ca83b7d0429b
+    tests:
+      - file: "crates/loft-cli/src/yard/serve/events/steps/tests/overlaps.rs"
+        name: "an_overlap_counts_only_in_the_same_request_in_either_reporting_order"
+        body: bae62d6bac7f2d63e32e3bb33442fa750a213a665a5db5fe0fd5ef6c90c531ae
   - node: 01a2791c-ce6b-77d3-855a-60e734676cd6
     reviewed: 1a8f80c512081617c973cc70813596f4f46134e985ab90bd80531e7d8046cd8a
     tests:

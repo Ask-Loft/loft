@@ -1,6 +1,6 @@
 //! Attribute working tree changes to shell calls between their recorded start and end.
 //! Only the page server's live loop asks git. Replay takes the resulting events alone.
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::thread::{self, JoinHandle};
@@ -17,6 +17,7 @@ use crate::yard::working_tree::{containing, real};
 
 pub(super) type Shells = HashMap<PathBuf, Tree>;
 
+#[derive(Clone)]
 struct Call {
     agent: Agent,
     id: String,
@@ -25,9 +26,32 @@ struct Call {
     end: Time,
     compare: bool,
     explicit: bool,
+    beside: BTreeSet<(String, u64)>,
 }
 
 impl Call {
+    // The host can report the request after its tools. Leave same-agent overlaps
+    // to Steps, where both calls have been assigned to requests.
+    fn beside(&mut self, other: &Self) {
+        if self.agent != other.agent || self.beside.len() >= 64 {
+            self.compare = false;
+        } else if self.compare {
+            self.beside
+                .insert((other.id.clone(), other.start.unix_seconds()));
+        }
+    }
+
+    fn decide(mut self, open: &[Self], times: Option<&[u64]>) -> Option<Self> {
+        let end = self.end;
+        for other in open.iter().filter(|other| other.start <= end) {
+            self.beside(other);
+        }
+        if !self.compare || times.is_none() {
+            self.beside.clear();
+        }
+        self.edited(times).then_some(self)
+    }
+
     fn edited(&self, times: Option<&[u64]>) -> bool {
         let Some(times) = times.filter(|_| self.compare) else {
             return self.explicit;
@@ -43,7 +67,7 @@ impl Call {
 pub(super) struct Tree {
     open: Vec<Call>,
     /// Recent intervals, including checks, for batches that arrive out of order.
-    recent: VecDeque<(Time, Time)>,
+    recent: VecDeque<Call>,
     forgotten_through: Option<Time>,
     retry: Vec<Call>,
     queued: Vec<Call>,
@@ -115,6 +139,7 @@ impl Tree {
             start: event.at,
             end: event.at,
             compare: task && matches!(class, Some("compare" | "write")),
+            beside: BTreeSet::new(),
             explicit: task && matches!(class, Some("write" | "explicit")),
         });
     }
@@ -126,26 +151,31 @@ impl Tree {
     }
 
     fn closed(&mut self, mut call: Call, branch: &str, task: bool) {
-        let overlaps = |(start, end)| call.start <= end && start <= call.end;
         if self
             .forgotten_through
             .is_some_and(|last| call.start <= last)
-            || self.recent.iter().copied().any(overlaps)
         {
             call.compare = false;
         }
         for other in self.pending() {
-            if overlaps((other.start, other.end)) {
-                other.compare = false;
-                call.compare = false;
+            if call.start <= other.end && other.start <= call.end {
+                other.beside(&call);
+            }
+        }
+        for other in &self.recent {
+            if call.start <= other.end && other.start <= call.end {
+                call.beside(other);
             }
         }
         if self.recent.len() >= 64
-            && let Some((_, end)) = self.recent.pop_front()
+            && let Some(old) = self.recent.pop_front()
         {
-            self.forgotten_through = Some(self.forgotten_through.map_or(end, |last| last.max(end)));
+            self.forgotten_through = Some(
+                self.forgotten_through
+                    .map_or(old.end, |last| last.max(old.end)),
+            );
         }
-        self.recent.push_back((call.start, call.end));
+        self.recent.push_back(call.clone());
         if task && call.branch == branch && (call.compare || call.explicit) {
             self.queued.push(call);
         }
@@ -172,12 +202,6 @@ impl Tree {
     }
 
     fn poll(&mut self, tree: &Path, now: Duration) -> Vec<Call> {
-        // Until another writer ends its interval may cover any second from its start.
-        if let Some(first) = self.open.iter().map(|call| call.start).min() {
-            for call in self.pending() {
-                call.compare &= call.end < first;
-            }
-        }
         let mut edits = Vec::new();
         if let Some(run) = self.running.take() {
             if !run.worker.is_finished() {
@@ -195,11 +219,21 @@ impl Tree {
                     .is_err_and(|e| e.kind() == io::ErrorKind::TimedOut),
             );
             let times = answer.ok();
-            edits.extend(run.calls.into_iter().filter(|c| c.edited(times.as_deref())));
+            edits.extend(
+                run.calls
+                    .into_iter()
+                    .filter_map(|c| c.decide(&self.open, times.as_deref())),
+            );
         }
         let calls = std::mem::take(&mut self.queued);
         if now >= self.resume
-            && let Some(first) = calls.iter().find(|c| c.compare)
+            && let Some(first) = calls.iter().find(|c| {
+                c.compare
+                    && !self
+                        .open
+                        .iter()
+                        .any(|other| other.start <= c.end && other.agent != c.agent)
+            })
         {
             let tree = tree.to_owned();
             let branch = first.branch.clone();
@@ -214,7 +248,7 @@ impl Tree {
                 return edits;
             }
         }
-        edits.extend(calls.into_iter().filter(|c| c.explicit));
+        edits.extend(calls.into_iter().filter_map(|c| c.decide(&[], None)));
         edits
     }
 }
@@ -259,6 +293,9 @@ impl Sessions {
             call.start,
         );
         line["call"] = json!(call.id);
+        if !call.beside.is_empty() {
+            line["beside"] = json!(call.beside);
+        }
         line["tree"] = json!(tree);
         line["branch"] = json!(call.branch);
         let event = Event::read(&line).ok()?;
