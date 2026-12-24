@@ -311,6 +311,8 @@ requirements:
         name: "The refresh is a form-encoded `POST` to the sign-in's token endpoint of `grant_type` `refresh_token`, the `refresh_token`, the `client_id` and the `resource`."
       - key: 01a18e1f-8daa-7674-9603-5b07dc3da22f
         name: "The refreshed access token and its expiry replace those kept for the resource that the refresh names, and the refreshed refresh token replaces the sign-in's, in `loft/remotes.json` before the refreshed access token is sent."
+      - key: 01a2a843-d703-733a-bf48-53644b84a09c
+        name: "The access token of a companion resource is kept with its lifetime, the number of seconds that `expires_in` gives, as `expiresIn`."
       - key: 01a18e1f-8daa-7674-9603-5b08ca689ee4
         name: "A sign-in whose access token for the resource called expires later than 5 minutes ahead, and that records no refresh, is not refreshed."
       - key: 01a18e1f-8daa-7674-9603-5b09d3876706

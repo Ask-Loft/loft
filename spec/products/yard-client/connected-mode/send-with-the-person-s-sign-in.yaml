@@ -50,12 +50,19 @@ requirements:
       form: event_driven
       when: "the sending has an entry to send to a Yard Server that a kept sign-in covers"
       system: "the sending"
-      shall: "send it with that sign-in's access token for that Yard Server, refreshed as a connected command refreshes one."
+      shall: "send it with that sign-in's access token for that Yard Server, refreshed as a connected command refreshes one and once half of its lifetime has passed."
+    body: "An authorization server may end a sign-in that has not been refreshed for longer than it allows. With a refresh only in the token's last 5 minutes or later, the time left for it before that end can fall within one night. A refresh from the middle of the token's lifetime on leaves a person who works every day time to spare. A longer break can still end the sign-in, and \"Claude Yard hook\" states how the person hears of it."
     criteria:
       - key: 01a2a2b9-2d1e-703f-8a67-598b70188bfc
         name: "The request carries the access token of the companion resource, not that of the remote's protected resource."
       - key: 01a2a2b9-2d1e-703f-8a67-598ce8bae8c6
         name: "An access token that has expired is refreshed before the first batch, and the sign-in is kept with its new tokens."
+      - key: 01a2a843-d704-72c3-a12c-b3819e8f3e27
+        name: "An access token that has lived half of its `expiresIn` or longer is refreshed before the first batch."
+      - key: 01a2a843-d704-72c3-a12c-b3823db687a8
+        name: "An access token that has lived less than half of its `expiresIn` and expires later than 5 minutes ahead, of a sign-in that records no refresh, is not refreshed."
+      - key: 01a2a843-d704-72c3-a12c-b3834138a596
+        name: "An access token kept without an `expiresIn` is refreshed only as a connected command refreshes one."
       - key: 01a2a2b9-2d1e-703f-8a67-598d767dae28
         name: "A run with nothing to send to the address refreshes no token for it."
       - key: 01a2a2b9-2d1e-703f-8a67-598e7c42772e
