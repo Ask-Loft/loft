@@ -19,6 +19,9 @@ const WRITES: [&str; 6] = [
     "assembly",
 ];
 
+/// The option by which `loft yard read` records, as the agent it names, what that agent has read.
+const MARKS_READ: &str = "--mark-read";
+
 /// The words after which comes a value and never an option, so that a value not told there hides
 /// no `--agent`.
 const BEFORE_VALUES: [&str; 7] = [
@@ -51,8 +54,8 @@ pub struct ActsFor {
     pub agent: Option<String>,
 }
 
-/// Whom each of the simple commands that runs a writing `loft yard` command acts for, in the
-/// order they run, in a shell whose host `set` a variable, by its name and value, or none.
+/// Whom each of the simple commands that writes to Yard Log, or marks it read with `read`, acts for,
+/// in the order they run, in a shell whose host `set` a variable, by its name and value, or none.
 pub fn acts_for(commands: &[Vec<Word>], set: Option<(&str, &str)>) -> Vec<ActsFor> {
     let set = set.map(|(name, value)| (name.to_owned(), value.to_owned()));
     let mut variables: HashMap<_, _> = set.into_iter().collect();
@@ -164,8 +167,8 @@ fn is_plain(text: &str) -> bool {
     !text.contains(['$', '`'])
 }
 
-/// Whom the command made of `words` acts for, where it runs a writing `loft yard` command and
-/// its words tell.
+/// Whom the command made of `words` acts for, where it runs a writing `loft yard` command, or a read
+/// that marks what it read, and its words tell.
 fn read(words: &[Told]) -> Option<ActsFor> {
     let (program, words) = words.split_first()?;
     if !is_loft(program.as_deref()?) {
@@ -179,7 +182,8 @@ fn read(words: &[Told]) -> Option<ActsFor> {
         return None;
     }
     let command = named.next()??;
-    if !WRITES.contains(&command) {
+    let marks_read = command == "read" && words.iter().flatten().any(|word| word == MARKS_READ);
+    if !marks_read && !WRITES.contains(&command) {
         return None;
     }
     let value = |option| given(words, option).ok();

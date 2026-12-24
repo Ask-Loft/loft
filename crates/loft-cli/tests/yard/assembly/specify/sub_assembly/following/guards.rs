@@ -1,6 +1,6 @@
 //! The guards that hold a rebase, a merge or a pull of an Assembly's base, through the Claude Yard
 //! hook and Codex's native hook, with git as the simulator scripts it: at Build one is denied while
-//! a task is active, naming the task, and goes through with none, as at Order; at Specify, QA and
+//! a task is active, naming the task, and goes through with none, as at Intent; at Specify, QA and
 //! Ship one is denied, saying to ask the person with a base-move question, until they answer one
 //! with a rebase for what it brings or a later commit. A git command that brings no base goes
 //! through. While a rebase or a merge is stopped, an edit of a file under `spec/` that git holds as

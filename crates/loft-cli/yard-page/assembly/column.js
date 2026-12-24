@@ -10,7 +10,7 @@
 // What the column answers in place is drawn apart, above the station's own part, as the person is
 // asked it first.
 
-import { h, markdown } from '../dom.js';
+import { h } from '../dom.js';
 import { card } from '../activity/blocks.js';
 import { answerable, blocksByKey, openSubmissions, ordered, waitingBlocks } from '../activity/yard-log.js';
 import { stageBlocks, stageKicker } from '../activity/timeline.js';
@@ -121,7 +121,6 @@ export function stationColumn(log, stages, context) {
         'section',
         { class: ['column-stage', `status--${stage.version.body.status}`], id: `block-${stage.id}`, dataset: { key: stage.key }, parts: true },
         several ? h('header', { class: 'column-stage-head' }, h('h3', { class: 'column-stage-title' }, stage.version.body.title), stageKicker(stage, context)) : null,
-        markdown(stage.version.body.goalHtml, stage.version.body.goal, 'goal'),
         drawn,
       );
     }),

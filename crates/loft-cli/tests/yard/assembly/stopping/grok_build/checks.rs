@@ -7,45 +7,19 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use crate::common::snapshot::snapshot;
-use crate::common::yard::{EPOCH_TEXT, Yard, block};
-use crate::yard::assembly::{CHECK, building};
+use crate::common::yard::Yard;
+use crate::yard::assembly::CHECK;
+use crate::yard::assembly::stopping::{self as assembly, runs, state};
 use crate::yard::grok_build::native::{BOTH, Client, Tool, merged};
 use crate::yard::grok_build::{
-    CODE, SECRET, SPEC, begun, queued, reply, stopped, together_beside_a_write, with,
+    CODE, SECRET, SPEC, begun, queued, reply, together_beside_a_write, with,
 };
 
-/// An Assembly at Build, whose stage `build` `client`'s session `s2` works in and which declares
-/// [`CHECK`], every session of it heard now.
+/// An Assembly at Build in which `client`'s session `s2` works.
 fn checking(client: Client) -> Yard {
-    let yard = building(Yard::with_spec());
-    stopped(&yard);
-    reply(&yard, &client.start(&yard, "s2"));
-    let stage = json!([{"id": "build", "kind": "stage", "title": "build", "status": "active",
-        "checks": [CHECK]}]);
-    let written = yard.write("s2", &stage.to_string(), &["--host", client.host()]);
-    assert_eq!(written["outcome"], "written", "{written}");
-    let session = format!("{}~s2", client.host());
-    yard.heard(&[(&session, EPOCH_TEXT), ("s1", EPOCH_TEXT)]);
-    yard
-}
-
-/// Each run of the stage `build`, by how it stands and its exit code.
-fn runs(yard: &Yard) -> Vec<(String, Value)> {
-    let read = yard.read("s1", &[]);
-    let runs = block(&read, "build")["runs"].as_array().cloned();
-    let runs = runs.unwrap_or_default().into_iter();
-    runs.map(|run| {
-        assert_eq!(run["check"], CHECK, "{run}");
-        (
-            run["state"].as_str().unwrap().to_owned(),
-            run["exit"].clone(),
-        )
+    assembly::checking(client.host(), |yard| {
+        reply(yard, &client.start(yard, "s2"));
     })
-    .collect()
-}
-
-fn state(state: &str, exit: Value) -> (String, Value) {
-    (state.to_owned(), exit)
 }
 
 /// `hook`, the end of a call, whose results are `gave` in place of its own.

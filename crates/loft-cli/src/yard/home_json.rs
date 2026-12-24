@@ -64,6 +64,15 @@ pub fn time(value: &Value) -> Option<Time> {
     value.as_str()?.parse().ok()
 }
 
+/// How long what a session did is kept, in seconds: 90 days, after which the next session that does
+/// the same drops it.
+pub const KEPT: u64 = 90 * 24 * 60 * 60;
+
+/// Whether the time `at` holds lies no more than `seconds` before `now`; not where it does not read.
+pub fn is_within(at: &Value, seconds: u64, now: Time) -> bool {
+    time(at).is_some_and(|at| now.unix_seconds().saturating_sub(at.unix_seconds()) <= seconds)
+}
+
 /// The strings of the list `value` holds; none where it holds no list.
 pub fn strings(value: &Value) -> Vec<String> {
     value.as_array().map_or_else(Vec::new, |items| {

@@ -9,8 +9,10 @@
 
 import { blocksByKey } from '../activity/yard-log.js';
 import { h } from '../dom.js';
-import { count, hostName, when, who } from '../format.js';
+import { count, hostName, when } from '../format.js';
 import { actor } from '../agents.js';
+import { marked } from '../drawing/icons.js';
+import { timed } from '../drawing/time.js';
 import * as kept from '../drawing/kept.js';
 import { stationTitles } from './assembly.js';
 import { figuresOf, startFigure } from './head/figures.js';
@@ -35,22 +37,36 @@ function returnStarting(assembly, cycle) {
   return back?.to === cycle.station ? back : null;
 }
 
+/** Words a reader hears where the page shows an icon or nothing. @param {string} words */
+const unseen = (words) => h('span', { class: 'sr-only' }, words);
+
+/** @param {import('../drawing/icons.js').IconName} name @param {string} words */
+const mark = (name, words) => marked(name, words, ['cycle-mark', `cycle-mark--${name}`]);
+
 /**
- * The station a return sent the cycle back from, who sent it back and when, in words.
+ * Something that happened to a cycle, each part after the last: an icon of what it was with the
+ * station or the gate it names, who did it and when.
+ * @param {...any} parts
+ */
+const event = (...parts) => h('span', { class: 'cycle-event' }, parts);
+
+/** Who did it, for a reader after `by`. @param {any} by */
+const doneBy = (by) => [unseen(' by '), actor(by), unseen(', ')];
+
+/**
+ * The station a return sent the cycle back from, who sent it back and when.
  * @param {any} cycle
  * @param {any} back
  * @param {Map<string, string>} titles
  */
 function sentBack(cycle, back, titles) {
-  return [
-    'Sent back from ',
+  return event(
+    mark('returned', 'Sent back from'),
     h('strong', {}, titles.get(back.from) ?? back.from),
-    ' by ',
-    actor(back.returned?.act.by ?? cycle.started.by),
-    ', ',
-    h('time', { datetime: cycle.started.at }, when(cycle.started.at)),
-    '. ',
-  ];
+    doneBy(back.returned?.act.by ?? cycle.started.by),
+    mark('start', 'Started'),
+    timed(cycle.started.at),
+  );
 }
 
 /**
@@ -108,31 +124,36 @@ function returnReason(log, cycle, back) {
 }
 
 /**
- * How the cycle, which has ended, ended, in words: the gate that ended it and who passed it, the return that sent
- * it back, the next station, a sub-assembly's acceptance in its main, the drop or the merge.
+ * How the cycle, which has ended, ended: the gate that ended it and who passed it, the return that
+ * sent the Assembly back, with its reason, the next station, a sub-assembly's acceptance in its main
+ * with who agreed the main's intent, the drop or the merge, each with who ended it but the merge,
+ * whose act is that of the agent that learned of it from the forge.
  * @param {any} cycle
  * @param {any} assembly
  * @param {Map<string, string>} titles
  */
 function ending(cycle, assembly, titles) {
   const end = cycle.end;
-  const at = h('time', { datetime: end.act.at }, when(end.act.at));
+  const at = [mark('shipped', 'Ended'), timed(end.act.at)];
   switch (end.how) {
     case 'gate':
-      return ['Ended as ', h('span', { class: 'gate-id' }, end.gate ?? 'its gate'), ` passed by ${who(end.act.by)}, `, at];
+      return event(mark('gate', 'Passed the gate'), h('strong', {}, end.gate?.replaceAll('-', ' ') ?? 'its gate'), doneBy(end.act.by), at);
     case 'returned': {
       const back = (assembly.returns ?? []).find((/** @type {any} */ each) => each.key === end.return);
       const to = titles.get(back?.to) ?? back?.to ?? 'an earlier station';
-      return ['Sent back to ', h('strong', {}, to), ' by ', actor(back?.returned.act.by ?? end.act.by), ', ', at, back?.reason ? [': ', h('q', {}, back.reason)] : null];
+      return event(mark('returned', 'Sent back to'), h('strong', {}, to), doneBy(back?.returned.act.by ?? end.act.by), at, back?.reason ? h('q', {}, back.reason) : null);
     }
-    case 'stage':
-      return ['Ended as the next station began, ', at];
+    case 'stage': {
+      const stations = [...titles.keys()];
+      const next = titles.get(stations[stations.indexOf(cycle.station) + 1] ?? '') ?? 'the next station';
+      return event(mark('next', 'Went on to'), h('strong', {}, next), doneBy(end.act.by), at);
+    }
     case 'accepted':
-      return [`Ended as accepted in the main Assembly, whose intent ${who(end.approved?.by)} agreed, `, at];
+      return event(mark('gate', 'Ended as accepted in'), h('strong', {}, 'the main Assembly'), unseen(', whose intent '), actor(end.approved?.by), unseen(' agreed, '), at);
     case 'dropped':
-      return ['Ended with the drop, ', at];
+      return event(mark('cross', 'Ended with'), h('strong', {}, 'the drop'), doneBy(end.act.by), at);
     default:
-      return ['Ended with the merge, ', at];
+      return event(mark('next', 'Ended with'), h('strong', {}, 'the merge'), at);
   }
 }
 
@@ -143,7 +164,7 @@ function ending(cycle, assembly, titles) {
 function resumedIn(resumed) {
   const agent = resumed.recordedBy ?? resumed.act.by;
   const parts = [agent?.session ? `session ${String(agent.session).slice(0, 8)}` : null, agent?.host ? hostName(agent.host) : null, resumed.model ?? null].filter(Boolean);
-  return parts.length ? ` in ${parts.join(', ')}` : '';
+  return parts.length ? h('span', {}, `in ${parts.join(', ')}`) : null;
 }
 
 /**
@@ -162,14 +183,13 @@ function pauses(assembly, cycle) {
       return h(
         'li',
         {},
-        'Paused by ',
-        pause.cause === 'interruption' ? 'an interruption' : actor(pause.paused.act.by),
-        ', ',
-        h('time', { datetime: since }, when(since)),
-        pause.reason ? [': ', h('q', {}, pause.reason)] : null,
-        pause.resumed
-          ? ['; resumed ', h('time', { datetime: pause.resumed.act.at }, when(pause.resumed.act.at)), resumedIn(pause.resumed)]
-          : '; not resumed yet',
+        event(
+          mark('pause', 'Paused'),
+          pause.cause === 'interruption' ? [unseen('by '), h('strong', {}, 'an interruption'), unseen(', ')] : doneBy(pause.paused.act.by),
+          timed(since),
+          pause.reason ? h('q', {}, pause.reason) : null,
+        ),
+        pause.resumed ? event(mark('start', 'Resumed'), timed(pause.resumed.act.at), resumedIn(pause.resumed)) : event('not resumed yet'),
       );
     }),
   );
@@ -201,8 +221,10 @@ function commits(log, cycle) {
           h('code', { title: commit.hash }, String(commit.hash).slice(0, 10)),
           ' ',
           h('span', { class: 'subject' }, commit.subject),
-          ` by ${commit.author}, `,
-          h('time', { datetime: commit.at }, when(commit.at)),
+          unseen(' by '),
+          actor({ name: commit.author }),
+          ' ',
+          timed(commit.at),
           ' ',
           h('span', { class: 'lines' }, h('ins', {}, `+${added}`), ' ', h('del', {}, `−${removed}`)),
         );
@@ -243,7 +265,7 @@ export function cycleHead(log, assembly, cycle) {
   const back = returnStarting(assembly, cycle);
   const parts = [
     back || cycle.end
-      ? h('p', { class: 'cycle-facts' }, back ? sentBack(cycle, back, titles) : null, cycle.end ? ending(cycle, assembly, titles) : null, cycle.end ? '.' : null)
+      ? h('p', { class: 'cycle-facts' }, back ? sentBack(cycle, back, titles) : null, cycle.end ? ending(cycle, assembly, titles) : null)
       : null,
     returnReason(log, cycle, back),
     pauses(assembly, cycle),

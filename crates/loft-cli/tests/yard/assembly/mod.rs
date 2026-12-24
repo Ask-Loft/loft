@@ -1,7 +1,7 @@
 //! An Assembly through the `loft yard assembly` commands: started on a branch of its own, and read
 //! back with where it stands.
 
-mod checks;
+pub mod checks;
 pub mod endings;
 mod gates;
 mod guidance;
@@ -26,7 +26,7 @@ use crate::common::yard::{Yard, document};
 /// The commit checked out when the Assembly starts.
 pub const STARTED: &str = "c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0";
 
-/// A question of Order, sent to the person.
+/// A question of Intent, sent to the person.
 pub const ASK_AT_ORDER: &str = r#"[
   {"id": "q1", "kind": "question", "stage": "order", "prompt": "Which shelf?", "header": "Shelf",
    "options": [{"label": "Top"}, {"label": "Bottom"}]}

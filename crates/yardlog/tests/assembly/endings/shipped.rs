@@ -6,7 +6,7 @@
 use serde_json::{Value, json};
 use yardlog::YardLog;
 use yardlog::assembly::figures::figures;
-use yardlog::assembly::shipped::{Shipped, days, part, shipped};
+use yardlog::assembly::sizing::shipped::{Shipped, days, part, shipped};
 use yardlog::assembly::standing::{State, standing};
 use yardlog::record::assembly::{Commit, FileChange, Merged};
 use yardlog::record::body::Verdict;

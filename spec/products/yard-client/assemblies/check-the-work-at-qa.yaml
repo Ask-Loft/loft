@@ -85,5 +85,15 @@ requirements:
     criteria:
       - key: 01a23be9-04b6-7011-83c3-f770d6738229
         name: "The proof gives, for each criterion the spec diff adds or changes, the tests linked to it and whether they pass."
+      - key: 01a2a3c5-1127-779b-bc45-72c8412f8804
+        name: "The proof leaves out a criterion that the branch neither adds nor changes, though the criterion's Feature changed."
+      - key: 01a2a3c5-1127-779b-bc45-72c9d1c47cc6
+        name: "A `trace` view that does not record which criteria the branch changed gives every criterion it holds."
+      - key: 01a2a3c5-1127-779b-bc45-72ca86d2c512
+        name: "A proof of a branch that adds and changes no criterion says so."
+      - key: 01a2a379-8b57-70aa-9a51-b75f4f2f3cd5
+        name: "A criterion passes where a test is linked to it, no rule but `TR-008` is reported of its link, and every check declared at QA passed on its last run in QA's last cycle."
+      - key: 01a2a379-8b57-70aa-9a51-b760cec93acc
+        name: "The proof gives each rule reported of a criterion's link, `TR-008` of one that passes included."
       - key: 01a23be9-04b6-7011-83c3-f7718bd69988
         name: "A cycle of QA with no `trace` view gives no proof, and says so."

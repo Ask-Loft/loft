@@ -33,10 +33,10 @@ requirements:
     statement:
       form: ubiquitous
       system: "The `assembly` skill"
-      shall: "tell the agent to settle with the person at Order why the work is done, and then to write the intent from the discussion, changing nothing under `spec/`."
+      shall: "tell the agent to settle with the person at Intent why the work is done, and then to write the intent from the discussion, changing nothing under `spec/`."
     criteria:
       - key: 01a23bef-c2ac-7592-a205-ee8de97c1e95
-        name: "The skill says to study the code and the specification before asking, and to ask each question of Order as a question of its stage."
+        name: "The skill says to study the code and the specification before asking, and to ask each question of Intent as a question of its stage."
       - key: 01a280cd-0240-77bd-b875-4b25e0085a3b
         name: "The skill says to record the person's request first, as a note in their own words."
       - key: 01a280cd-0240-77bd-b875-4b26f169f05b
@@ -52,7 +52,7 @@ requirements:
       - key: 01a280cd-0240-77bd-b875-4b2a09c9f721
         name: "The skill says to write the intent and the answer to it for a reader who knows nothing of how they were written: of the product and its users, with no history of the work, no word to the reader and no next step."
       - key: 01a23bef-c2ac-7592-a205-ee8fe6df7918
-        name: "The skill says that an agreed intent changes only once the person sends the Assembly back to Order."
+        name: "The skill says that an agreed intent changes only once the person sends the Assembly back to Intent."
   - key: 01a27844-0bbc-74b9-a480-18bae8804212
     statement:
       form: ubiquitous

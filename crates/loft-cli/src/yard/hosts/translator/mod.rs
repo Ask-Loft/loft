@@ -11,7 +11,9 @@
 mod acting;
 mod activity;
 mod consulted;
+mod delegated;
 mod exit;
+mod happened;
 mod judgment;
 mod observation;
 mod provider;
@@ -22,17 +24,19 @@ mod tests;
 pub use acting::acts_for_another;
 pub use activity::{Activity, WATCHED};
 pub use exit::Code;
-pub use judgment::{Prepared, Translated, prepare};
+pub use judgment::{Prepared, Translated, judge, prepare};
 pub use observation::{
-    Actor, Ended, Files, Invalid, Moment, Observation, Scene, Service, Tool, Work,
+    Actor, Ended, Files, Group, Invalid, Moment, Observation, Requested, Scene, Service, Tool, Work,
 };
-pub use provider::{Counters, Provider, event};
+pub use provider::{CallIds, Counters, Provider, event};
+pub use runs::{Keep, Started};
 
 use std::path::Path;
 
 use yardlog::Agent;
 
 use crate::yard::args::Runner;
+pub use crate::yard::caller::delegates::Launch;
 use crate::yard::commands::read::briefing_of;
 use crate::yard::failure::Failure;
 pub use crate::yard::session::guard::Judged;

@@ -407,7 +407,7 @@ fn branch_and<'a>(value: &'a str, what: &str) -> Result<(String, &'a str), Strin
 
 /// Parses an open adapter identifier before a command can write anything.
 pub(super) fn host(value: &str) -> Result<String, String> {
-    yardlog::actor::identity::is_host_id(value)
+    yardlog::actor::identity::SessionKey::names_host(value)
         .then(|| value.to_owned())
         .ok_or_else(|| "a host starts with a lowercase letter and holds at most 64 lowercase letters, digits or hyphens".to_owned())
 }

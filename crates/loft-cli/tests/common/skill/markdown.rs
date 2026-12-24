@@ -54,6 +54,22 @@ pub fn spans(text: &str) -> Vec<&str> {
     text.split('`').skip(1).step_by(2).collect()
 }
 
+/// The shell blocks of `markdown`, in order.
+#[cfg(unix)]
+pub fn shell_blocks(markdown: &str) -> Vec<&str> {
+    blocks(markdown, "sh")
+}
+
+/// The blocks of `markdown` in `language`, in order.
+#[cfg(unix)]
+pub fn blocks<'a>(markdown: &'a str, language: &str) -> Vec<&'a str> {
+    let opened = format!("```{language}\n");
+    let blocks = markdown.split(&*opened).skip(1);
+    blocks
+        .map(|block| block.split("```").next().unwrap())
+        .collect()
+}
+
 /// The rows of `table` by the code span that opens each.
 pub fn rows_by_span(table: &Table) -> BTreeMap<&str, &[String]> {
     let rows = table.rows.iter().map(|row| (spans(&row[0])[0], &row[..]));

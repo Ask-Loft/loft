@@ -4,7 +4,7 @@
 //! `terminal`: the cycle ends as sent back, a cycle starts at that station, and the gates from it
 //! on read as unpassed. A station not before the Assembly's, and a missing reason, are refused.
 //! The page records a return through [`record`] too, on the channel `page`, with no agent. A main
-//! Assembly sent back to Order or Specify then pauses its sub-assemblies at work (`main_returns`).
+//! Assembly sent back to Intent or Specify then pauses its sub-assemblies at work (`main_returns`).
 
 use std::path::Path;
 
@@ -114,7 +114,7 @@ pub fn record(
         Err(error) => (Err(error), None),
     };
     let mut fields = branch.answer(applied)?;
-    // A main sent back to Order or Specify pauses its sub-assemblies at work.
+    // A main sent back to Intent or Specify pauses its sub-assemblies at work.
     if let Some(reaching) = reaching {
         fields["subAssemblies"] = reaching.carry_out(branch);
     }

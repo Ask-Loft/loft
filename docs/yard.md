@@ -167,11 +167,12 @@ follows the same rule.
 
 To keep Yard Client for the work you choose, set `git config loft.yard request` in a repository.
 Each session then runs without it until you type `/loft:assembly` or `/loft:yard`, or ask for an
-Assembly in your own words; in Codex, name `$loft:yard` in a prompt; in either Grok Build client,
-send a prompt whose first line is exactly `Use Yard`. From then on that session has
-its briefing, its tools and its page, and so has the one that continues it after `/clear`. A
-session that kept Yard Log before, and any session on a branch whose Assembly is under way, need
-not ask. `git config --unset loft.yard` goes back to the rule above.
+Assembly in your own words; in Codex, name `$loft:yard` in a prompt; in either Grok Build client or
+in GitHub Copilot, send a prompt whose first line is exactly `Use Yard`. From then on Yard Client serves
+that session as its host's section below says. In Claude Code it has its briefing, its tools and its page,
+and so has the session that continues it after `/clear`. A session that kept Yard Log before, and any
+session on a branch whose Assembly is under way, need not ask. `git config --unset loft.yard` goes back
+to the rule above.
 
 A session's work can lie in another worktree. Where a session already keeps its working stage in a
 worktree that uses Loft, as after a resume, Yard Client acts for it wherever it started: the
@@ -550,9 +551,9 @@ wrote Yard Log, and any session on a branch whose Assembly is under way, need no
 
 In the Agents Window a start that finds Yard waiting still records where the conversation works, and
 gives the agent its `Yard caller` line with how you ask. After you ask, the agent reads Yard Log as that
-caller. The client sends a new conversation's first prompt before its start, so a first prompt that asks
-gets the briefing with the start. The prompt alone gives no caller: a conversation that had no start still
-needs a new one. In the Terminal UI the hook says nothing, and the agent learns from `loft yard protocol`
+caller. The client can send a new conversation's first prompt before its start or after it. Where it comes
+first and asks, the start brings the briefing. The prompt alone gives no caller: a conversation that had no
+start still needs a new one. In the Terminal UI the hook says nothing, and the agent learns from `loft yard protocol`
 that Yard waits.
 
 **Guards.** The guards judge each client's shell commands and edits as they judge any other agent's.
@@ -560,8 +561,8 @@ A refused call is denied with the reason: `permission: deny` in the Agents Windo
 the Terminal UI. A breach that `loft.guards` only warns of or records lets the call go on and shows on
 the page; the agent isn't told. Two refusals hold at every level. While an Assembly is paused, each tool
 call of an agent that works in it is denied, but for a command that only reads Yard Log or resumes the
-Assembly. A `loft yard` command that would act for another agent of the same session is denied too.
-Neither client's stop is held open, so the rules on how a turn ends
+Assembly. A `loft yard` command that would act for another agent of the same session, or mark Yard Log
+read for it, is denied too. Neither client's stop is held open, so the rules on how a turn ends
 don't apply, nor do those of a plan mode, which neither client reports.
 
 A refusal holds only where the client runs the hook and acts on its reply:
@@ -598,7 +599,7 @@ Yard Log can't take it yet, a later hook of the session tries again, until the s
 
 | | Agents Window 3.35.11 | Terminal UI 2.0.25 |
 | --- | --- | --- |
-| Tests of the real client, on macOS | The hook executor of its agent host runs each hook of `~/.cursor/hooks.json` once and no plugin's, returns the briefing with its caller, branch and revision, lets a status check go on, answers a mixed commit with a denial, and runs nothing once the hooks are removed. Its loader takes the plugin's skills, passes over a link, and leaves Claude Code's plugin out once the setting is off. Both are read from the installed application, which isn't started | The client installs, trusts, turns off and removes the plugin, runs each hook once, beside the Agents Window's file too, and keeps a denied command from running |
+| Tests of the real client, on macOS | The hook executor of its agent host runs each hook of `~/.cursor/hooks.json` once and no plugin's, returns the briefing with its caller, branch and revision, lets a status check go on, answers a mixed commit with a denial, and runs nothing once the hooks are removed. Its loader takes the plugin's skills, passes over a link, and leaves Claude Code's plugin out once the setting is off. Both are read from the installed application, which isn't started | The client installs, trusts, turns off and removes the plugin, runs each hook once, beside the Agents Window's file too, keeps a denied command from running, and runs `StopFailure` where a model's answer fails |
 | Tried by hand, on macOS | Three new conversations in a live window, with Claude Code's Loft plugin installed and third-party imports on | A hook that times out, prints broken JSON or prints plain text |
 
 In the live window each conversation had a session of its own. Two reported their caller and the revision
@@ -607,18 +608,61 @@ the client's Execution Log showed that the hook had given it. The client let `gi
 `git commit` of `spec/` with other files, which left `HEAD` and the index as they were. Both calls
 were recorded as the session's activity.
 
-Not verified: the hooks in the editor's sidebar; delivery of `StopFailure` and `PostToolUseFailure` by a
-live Terminal UI; and either client on Windows and Linux. Other versions of either client may differ.
+Not verified: the hooks in the editor's sidebar; delivery of `PostToolUseFailure` by a live Terminal UI;
+and either client on Windows and Linux. Other versions of either client may differ.
 
-**Activity.** The page shows the session's turns and tool calls. Grok Build reports no token usage to
-the hook, and its own question dialogs, plans and to-do lists aren't mirrored. Events that the page
-server hasn't confirmed wait for the session's next hook. One that it can never take is dropped, and
-the next event says how many were. The hook keeps no prompt, answer, tool input or result,
-and opens no transcript.
+**Activity.** The page shows the session's turns and tool calls. Grok Build's own question dialogs, plans
+and to-do lists aren't mirrored. Events that the page server hasn't confirmed wait for the session's next
+hook. One that it can never take is dropped, and the next event says how many were. The hook keeps no
+prompt, answer, tool input or result, and opens no transcript.
 
-The Agents Window sends a conversation's first prompt before its start. Until the start nothing says whose
-the conversation is, so that prompt is neither kept nor taken for the main agent's: the page shows the
-first turn's calls and its end, but no start. Later turns have both.
+The Agents Window can send a conversation's first prompt before its start or after it. Until the start
+nothing says whose the conversation is, so a prompt that comes before it is neither kept nor taken for the main
+agent's: the page then shows the first turn's calls and its end, but no start. Every other turn has both.
+
+**Tokens.** Each client says what a whole turn of the main agent took, and only once it ends. The page counts
+that once, toward the stage and the task that are active for the agent at that moment: fresh input, cache
+reads, cache writes and output. A task the agent finished earlier in the turn has none of the turn's tokens.
+
+A page server that was down hears of the turn only later. It then finds that stage and task by the times in Yard
+Log, which are exact to the second: a change made in the very second the turn ended counts as made before it.
+Yard Log can't tell what was active then if Yard Log was opened or a merge was settled in between, and the turn
+counts toward what is active as the page server hears of it. If the agent works in another Yard Log by then, the
+turn counts in that one.
+
+| | Agents Window | Terminal UI |
+| --- | --- | --- |
+| Where the counts come from | The `stop` hook itself | `agent-host/sessions/SESSION/usage.json` in Grok's home, which is `GROK_HOME` or else `~/.grok` |
+| Models | One for the turn, the one the hook names | Each model with its own share |
+| Number of requests | Not given | Given for each model |
+
+Neither client tells of a single request, so the page never shows when each was made, and where the number is
+unknown it says so. In an Assembly a turn is one step of its task: a turn that edited a file is shown as
+changes, whatever else it did. Its time at work includes any `loft yard wait` in it. What the agent consulted
+is counted, but not how much context that brought in.
+
+Loft reads the Terminal UI's file as a turn ends, takes the one turn the hook names and changes nothing in the
+file. It never opens the transcript beside it. The page shows a count as unavailable, or a turn has none at
+all, where:
+
+- Yard Client didn't serve the turn from its prompt on. That is so for a turn under way as you installed the
+  hooks or asked for Yard, and for the first turn of a conversation in the Agents Window where its prompt
+  comes before its start.
+- The turn failed or was interrupted before the model's first answer, or it ended without the client's hook.
+  A turn that you interrupt counts only where the client gives its counts under the turn's own id. In a test the
+  Terminal UI 2.0.25 kept an interrupted turn as `unfinished:` instead, which doesn't count.
+- The counts came after the turn's end. Loft never adds them later, nor those of a turn before.
+- The client leaves a count out. Without both cache counts nothing says how much of the input was fresh, so
+  that is left out too.
+- A count is no whole number of tokens, or contradicts another. Of a Terminal UI turn nothing is taken then.
+- The Terminal UI gives less for its models than for the whole turn. The turn's own counts are taken then, under
+  an unknown model.
+- The file is missing, larger than 4 MiB, reached through a link below Grok's home, or not laid out as in the
+  version above.
+- The client names no model, only `auto` for example. The tokens then count under an unknown model.
+
+A subagent's tokens are never counted by themselves. None of this changes what a guard answers, and the
+rest of the activity is the same without it.
 
 Only the main agent's hooks count. The Agents Window says whether a conversation is a background
 agent's only as it starts, so a conversation that started before the hooks were installed, or before the
@@ -660,8 +704,352 @@ the lock of `~/.yard/` for more than 5 seconds: it still ends `pending`, so run 
 A session start joins the page server or starts one. After `loft yard stop` it leaves the server
 stopped; run `loft yard start`.
 
-Each host's sessions are kept apart, so Claude Code, Codex and both Grok Build clients can share a
-branch without sharing an agent's state, even where two sessions have the same id.
+Each host's sessions are kept apart, so Claude Code, Codex, both Grok Build clients and GitHub Copilot
+can share a branch without sharing an agent's state, even where two sessions have the same id.
+
+### GitHub Copilot
+
+The `loft` plugin for GitHub Copilot brings the `loft-spec` and `yard` skills and Yard's hooks to local
+sessions of the standalone Copilot CLI and of the Copilot harness in Visual Studio Code. Both run the same
+runtime and share the Yard host `github-copilot`. The plugin doesn't serve Visual Studio Code's deprecated
+Local harness, or remote and cloud sessions. Loft neither installs the plugin nor answers a trust question
+for you, but a project you trust [can turn it on](#keep-one-set-of-copilot-hooks). It has also run in the
+GitHub Copilot app for macOS, in [one kind of session](#try-the-github-copilot-app).
+
+#### Install the Copilot plugin
+
+Have `loft` on the search path the client gives its hooks, or in `~/.cargo/bin`, where `cargo install` puts
+it (`$CARGO_HOME/bin` where that is set). An application opened from the Dock can have a shorter search path
+than your terminal. On macOS and Linux the hooks need a POSIX `sh`: without one they fail, and Copilot blocks
+every tool call. Then get a checkout of this repository, beside you as `loft/`, at the version
+`loft --version` prints, and install the plugin with the Copilot CLI:
+
+```sh
+copilot plugin marketplace add "$PWD/loft"
+copilot plugin install loft@ask-loft
+```
+
+- Copilot loads the plugin from that checkout, so keep the folder where it is. What changes in it takes
+  effect in your next session.
+- The Copilot harness in Visual Studio Code reads the same home, `~/.copilot`, so this installs the plugin
+  for both.
+- On Windows every hook of the plugin does nothing: it reads what Copilot gives it and succeeds, without
+  running `loft`. Copilot keeps to its own permissions there, nothing is guarded or recorded, and the agent gets
+  no briefing. The package still holds the two skills, but whether Copilot finds them there wasn't tried.
+- Installing it is your consent to its hooks. On macOS and Linux they run `loft` in every project you work in.
+  In a project that doesn't use Loft they guard and record nothing, but they still [check what Copilot gives
+  them](#what-the-copilot-hooks-do), and a tool call whose hook fails that check is blocked. First read
+  `hooks.json` and `run-loft.sh` in `loft/plugins/github-copilot/loft/com.github.copilot/hooks/`: the first holds
+  all seven hooks, and the second is the script each of them runs `loft` through.
+- Copilot asks whether you trust a folder before it takes the hooks and plugin settings the project itself
+  holds. A headless run, `copilot -p`, takes them only with `--trust-folder`. So trusting such a project can
+  turn the plugin on without your installing it.
+
+Don't install the plugin's folder by its path: GitHub deprecated that, and Copilot would keep it under another
+name beside this one.
+
+#### Keep one set of Copilot hooks
+
+Copilot runs the hooks of every place it reads, so a second registration gives the agent its context twice.
+Each turn and tool call is still kept once.
+
+**A hook of your own.** If you registered the hook by hand before, remove it. This names each file that
+holds the command this guide gave for that, in your home and in the project you're in:
+
+```sh
+grep -rls --include='*.json' 'loft yard hook --provider github-copilot' ~/.copilot/hooks \
+  ~/.copilot/settings.json .github/hooks .github/copilot .claude
+```
+
+It finds that command only as it is written here, not one with other spaces, a path before `loft` or a script
+around it. If the agent still gets its briefing twice, look through the hooks in those files yourself.
+
+**A project set up for Claude Code.** Copilot also reads a project's `.claude/settings.json`: its hooks, its
+marketplaces and the plugins it turns on. Loft's marketplace offers each client its own plugin, and both
+plugins are named `loft@ask-loft`. So in a folder you trust that file alone can bring Loft's plugin, with
+nothing installed in your home, and where you installed it from the same checkout too, its hooks still run
+once.
+
+The project's entry for the marketplace counts before your own, and `loft init` pins it there to a release on
+GitHub. Without access to GitHub both clients then ran no Loft plugin at all, though it was installed. What
+they do with GitHub in reach wasn't tried, nor was a release from before this plugin, whose marketplace holds
+Claude Code's alone. To be sure of what runs, say so for yourself in the project's
+`.github/copilot/settings.local.json`, which counts before both. It changes nothing for anyone else, and
+leaves the project's pin as Claude Code reads it. If you have that file already, add these entries to what it
+holds. Keep it out of your commits.
+
+- To run the plugin from your checkout in that project, install it as above, then give the checkout's
+  absolute path:
+
+  ```json
+  {
+    "extraKnownMarketplaces": {
+      "ask-loft": { "source": { "source": "directory", "path": "/absolute/path/to/loft" } }
+    },
+    "enabledPlugins": { "loft@ask-loft": true }
+  }
+  ```
+
+- To leave Loft's plugin out of that project:
+
+  ```json
+  { "enabledPlugins": { "loft@ask-loft": false } }
+  ```
+
+Trust the folder, and start a new session for either.
+
+**Other hooks.** Other hooks in `.claude/settings.json` are yours or your project's. Copilot runs them beside
+the plugin's, Claude Code goes on running them, and Loft changes none. Don't set `disableAllHooks` to silence
+one: it turns off Yard's as well.
+
+**A project's own skill.** Copilot takes a project's own skill before a plugin's of the same name, so in a
+project that holds `loft-spec`, as `loft init` writes it, the agent reads that copy.
+
+#### Check that Copilot runs the plugin
+
+1. `copilot plugin list` names `loft@ask-loft` and doesn't call it disabled. That shows only that Copilot
+   found the plugin, not that its hooks run.
+2. Start a new session in a trusted project whose branch has a Yard Log, and ask the agent for its Yard
+   caller. It answers from a line that starts `Yard caller: --host github-copilot`, so the hook ran and its
+   briefing reached the agent. Where `loft.yard` is `request`, the agent has no caller yet: it was told that
+   Yard Client waits, and says so. Send `Use Yard` as a prompt of its own, then ask for the caller.
+3. The session shows on the Yard page once you send a prompt.
+
+`loft yard doctor` doesn't check this plugin yet. If the agent has no caller, go through these in order:
+
+1. Make sure that the client can find `loft`, that the plugin is on, that you trust the folder and that the
+   project uses Loft. If the agent says that the plugin found no `loft` that serves Copilot, install or
+   update `loft`, or put it where the hooks look, ahead of any other program named `loft`.
+2. Send a prompt whose first line is exactly `Use Yard`.
+3. Resume the session, or start a new one. A session that began before the install has none of its hooks.
+
+#### Try the GitHub Copilot app
+
+The plugin was tried by hand in the GitHub Copilot app 1.8.0 for macOS, with Copilot CLI 1.0.126-4. A new session
+on **This computer**, in the **Current checkout** of a trusted project whose local settings turn the plugin on,
+got both skills, and one briefing with its own caller, branch and revision. The page showed its turn, its tool
+calls and, in a later try, its tokens.
+
+A general chat outside the repository and a session in a new worktree had neither: the project's local settings
+lie in the checkout alone, and so does a Yard Log that git ignores. Nothing else in the app was tried, such as its
+menus for plugins, and other builds of the app may differ. GitHub Desktop is another application.
+
+To use it in a local folder you trust:
+
+1. Have `loft` where an application opened from the Dock finds it, as for the install above, and a checkout of
+   this repository at the version `loft --version` prints. Read the plugin's hooks there first.
+2. Put the first of the [settings for one project](#keep-one-set-of-copilot-hooks) in its
+   `.github/copilot/settings.local.json`, with your checkout's absolute path.
+3. In the app, connect the folder with **Open local folder**, choose **This computer** and **Current checkout**,
+   and start a new session. Whether to trust the folder, if the app asks, is yours to decide.
+4. In a branch that has a Yard Log, ask the agent for its Yard caller, as in the second step of the check
+   above. Until it gives you one, take it that Yard doesn't run there, and that nothing is guarded or recorded.
+
+Start a new session after each change to these settings. To leave the plugin out of the project, use the second
+of them.
+
+#### Turn off, update and remove the Copilot plugin
+
+Turn the plugin off, in both clients. `copilot plugin enable loft` turns it on again:
+
+```sh
+copilot plugin disable loft
+```
+
+Remove it, and then its marketplace:
+
+```sh
+copilot plugin uninstall loft
+copilot plugin marketplace remove ask-loft
+```
+
+Run both: `uninstall` alone only turns the plugin off, since Copilot loads it from your checkout, and
+`copilot plugin list` shows it as disabled until its marketplace is removed. Your checkout stays, and
+so does a line in `~/.copilot/settings.json` that has `loft@ask-loft` off. Any `computer-use` and
+`browser-use` on that list are the client's own.
+
+Neither turning it off nor removing it touches Claude Code's plugin, your other hooks or any Yard Log.
+Start a new session afterwards: a session already open wasn't tried. Where a project's own settings turn
+the plugin on, Copilot goes by those, and refuses `disable` there: use the `settings.local.json` above.
+
+To update, bring the checkout and `loft` to the new version together and start a new session.
+
+#### What the Copilot hooks do
+
+- **Start.** A session that starts, or that you resume, gets the briefing of the branch checked out where
+  it works, as `additionalContext`, with the arguments that name it to `loft yard`:
+  `--host github-copilot` and the session's id. A resumed session starts from what it last read, in any
+  directory of the branch. The start joins the page server or starts one, and leaves one you stopped with
+  `loft yard stop` as it is. If the briefing can't be had, the agent is told only that Yard is
+  unavailable.
+- **Without a `loft` that fits.** Where the plugin finds no `loft` it can run, one too old to know Copilot, or
+  another program named `loft`, the start tells the agent that Yard is unavailable and what you can do, in every
+  project, since nothing is there to say which ones use Loft. Every other hook leaves every call to Copilot's
+  own permissions, so nothing is guarded or recorded. The plugin takes the first `loft` on the search path, else
+  the one in cargo's bin, and never one it would find by a relative path. Each hook first runs it as
+  `loft --version`, without what Copilot sent, and goes on only if the reply is Loft's. If it isn't, the plugin
+  looks for no other. A `loft` that knows Copilot and fails is another matter: see the guards.
+- **On request.** Where `loft.yard` is `request`, the start says that Yard waits, how you ask, and that the
+  agent works without Yard until then. Your request is recorded for that session alone: its id and the time,
+  never the prompt. The session that follows a `/clear` is a new one and has to ask for itself. Copilot can
+  run the start's hook and your first prompt's at almost the same time. If the agent gets both texts, you
+  have asked, and the briefing is what counts.
+- **`Use Yard`.** A prompt whose first line is exactly `Use Yard` gives the agent its briefing if the session
+  has yet to read the branch's Yard Log, whatever `loft.yard` says. So it also helps where no start was
+  heard, as in a session older than the hook, after you switch branches, and once what made Yard unavailable
+  is repaired. A branch with no Yard Log yet keeps no record of a read, so there each such prompt gives the
+  briefing. Once the log is read, that prompt is answered with `{}`, as every other prompt always is. If a
+  briefing was read but never reached the agent, resume the session.
+- **The agent's shell.** Every `loft yard` command the agent runs has to name `--host github-copilot` with
+  its session, as the briefing gives them. Without `--host` a command acts for a session of Claude Code's,
+  and Loft doesn't notice the mistake. Copilot sets `COPILOT_AGENT_SESSION_ID` in the shell. A command that
+  names a `github-copilot` caller other than that session exits 1 before it reads or changes anything.
+  Outside such a shell the caller is taken as it is named. The check catches a mistaken id; it doesn't prove
+  who runs the command.
+- **What is refused.** A hook with no valid `hook_event_name` or `session_id`, with a second name for
+  either that disagrees, with a start of an unknown `source`, with a prompt that isn't text, or with a
+  `cwd` that isn't an existing absolute directory exits 1 and changes nothing. So does one whose `cwd` lies
+  outside the `COPILOT_PROJECT_DIR` Copilot sets, one whose tool call is given two different names, ids,
+  inputs or results, and one that isn't JSON `loft` can read, such as a tool input nested more than 128 deep
+  or text with half a surrogate pair. These checks come before Loft looks whether the project uses it, so they
+  apply in every project.
+- **What gets `{}`.** A session in a project that doesn't use Loft, once its hook passes those checks. A
+  subagent's tool call, once its event and session are valid: its directory and its input aren't checked. Any
+  other hook of a subagent, once it passes every check. An event Yard doesn't serve.
+
+**Guards.** The guards judge the command of a `Bash` call and the file of an `Edit` or a `Write`, as they judge
+any other agent's, in the branch and the directory the session works in as it makes the call. No start needs
+to have been heard. A refused call is answered with `permissionDecision: deny` and the reason in
+`permissionDecisionReason`, which Copilot gives the agent. Every other call is answered with `{}`, so Copilot asks
+for its own permissions as ever; a breach that `loft.guards` only warns of or records shows on the page, and
+the agent isn't told. Two refusals hold at every level. While an Assembly is paused, each tool call of an agent
+that works in it is denied, but for a command that only reads Yard Log or resumes the Assembly. A `loft yard`
+command that would act for another agent of the same session, or mark Yard Log read for it, is denied too.
+Stops aren't held open, so the rules on how a turn ends don't apply, nor do those of a plan mode.
+
+- Only the main agent is guarded. A subagent's tool calls go through unjudged, even while an Assembly is
+  paused, and so does any call whose hook holds a field that names a subagent, empty or not. If a pause has
+  to stop all work, stop the subagents in Copilot too.
+- A `PreToolUse` hook that exits with an error blocks the call, and Copilot gives the agent no reason. A `loft`
+  that is missing, can't run or is too old isn't such an error, nor is another program named `loft`. One that
+  knows Copilot and fails is. If every call is blocked, the usual cause is that the session's directory is gone,
+  such as a worktree that was removed. This happens in a project that doesn't use Loft too. A subagent's calls
+  aren't blocked for a missing directory. Put the directory back, or start a session in one that exists. If
+  neither helps, turn the plugin off, which also turns the guards off. If only one call is blocked, `loft` can't
+  read its input: have the agent do it another way.
+- A refusal holds only where Copilot runs the hook to its end. If the hook runs out of time, Copilot goes on to
+  its own permission checks. The plugin sets no time of its own, so each hook has the 30 seconds Copilot
+  gives it. Loft waits at most two seconds to save and post activity, and a failure of either lifts no
+  refusal. To judge a call it reads Yard Log, which waits while another command writes there.
+- Another hook can refuse a call that Loft lets through. A call that Loft refused stays refused if Copilot
+  tells of it again in the same turn, whatever changed meanwhile.
+- A call whose command or path is missing isn't judged by what it might have been. If a shell command the
+  guards couldn't read then commits `spec/` together with other files, the commit is recorded once the
+  call's result comes. If your next prompt comes first, the commit isn't recorded: Loft can't tell which turn
+  made it.
+- Loft reads the names the tested versions send: `Bash` with `command`, and `Edit` and `Write` with `path`.
+  If another version calls a tool or a field something else, such as `file_path`, the edit isn't judged, and
+  nothing says so. Nor is an edit by any other tool, such as one an MCP server adds. A paused Assembly holds
+  every tool of the main agent, whatever its name.
+
+**Activity.** The page shows the main agent's turns and tool calls. A prompt starts a turn and `Stop` ends it.
+Copilot runs no hook for a turn you interrupt, so the next prompt or the session's end closes it. The end of the
+session returns its active tasks to open.
+
+If Copilot tells of a prompt again, no turn starts or ends, even once that turn has stopped, and the calls and
+tokens of the turn at work stay its own. Loft tells a new prompt by its time, which has to be later than the
+latest prompt's. So if your machine's clock is set back, prompts start no turn until it's past that time. A
+prompt with no valid time always starts one, since nothing tells it from a new one.
+
+If the session's directory is gone when it ends, the hook exits 1 and changes nothing: the turn stays open and
+its tasks stay active. Copilot names no other directory, and Loft doesn't guess one. To close them, put the
+directory back, or resume the session in another directory of its branch, and end it there. Or have another
+agent take the tasks over.
+
+A tool that fails is shown as failed. A shell command that fails isn't, because Copilot reports it as a
+success. Copilot's own question dialogs, plans and to-do lists aren't mirrored. Events that the page server
+hasn't confirmed wait for the session's next hook. The hook keeps no prompt, answer, tool input or result, and
+opens no transcript.
+
+**Tokens.** No Copilot hook gives a token count. The tested Copilot CLI, by itself or as the app's SDK starts
+it, keeps the counts of each model request in a database, `session-store.db` in Copilot's home, which is
+`COPILOT_HOME` or else `~/.copilot`. Each hook of a turn looks there for the requests the main agent has made
+in it, and the page counts each once, by stage and by model: fresh input, cache reads, cache writes and
+output, which includes reasoning. Loft reads the ids, times, durations, models and counts of those requests,
+without your prompts, the answers or anything else in that file, and changes nothing in it. It leaves out the
+requests of subagents, of earlier turns and from before Yard Client served the session, as far as it can tell.
+The tested runtime of Visual Studio Code keeps no such file, so the page shows no tokens for its sessions, and
+never a zero in their place.
+A count the model's provider didn't give is left out as well. Another version may keep its counts in another
+way, and then has none on the page. The guards and the rest of the activity work the same without them.
+
+Some tokens can be missing, or counted in the next turn, and the page doesn't say so:
+
+- If you interrupt a turn before Copilot's first answer, that answer's counts may still arrive in the next turn.
+  Loft can't always tell whose they are, so the page may show no tokens for the turn after it, or for more than
+  one after several such interruptions.
+- Loft keeps nothing of a session before it serves it. If you interrupt a turn that way just before the prompt
+  that asks for Yard, Loft leaves its late counts out only if Copilot recorded how long the request took and that
+  shows it began before your prompt. Otherwise they may count toward the first served turn, in place of its own.
+- A hook reads the database for at most a tenth of a second and never waits for it to be free. If it runs out of
+  time or finds the database locked, it counts nothing, and the turn's next hook tries again.
+- A hook takes up to 900 requests, and the turn's next hook takes the rest. The turn's last hook has none after
+  it, so what it couldn't read, or found beyond 900, is never counted.
+- At most 1,000 events wait for a page server that doesn't run. Beyond that the oldest are dropped, requests
+  included.
+
+**Declared checks.** A run of a check that the agent's stage declares starts with its permitted `Bash` call, unless
+Loft can't save the session's state: the end of such a run could never be told. It ends
+only if the result of that very call holds an exit code in a field of its own. No tested version gives one:
+they say it in the text for the model alone, which Loft never reads as evidence. So a run shows as running until
+the session stops or the Assembly is paused, then as interrupted, and never as passed or failed. A result that comes
+once the next prompt has begun a turn isn't counted, since Copilot can give its id to another call. A check that a
+gate needs passed has to be run by an agent of another host.
+
+**Questions and plans.** The agent sends them to the page with `loft yard write --send` and collects the
+answer with `loft yard wait --heartbeat`, run again after each `pending` result. No process keeps running for a
+session between its hooks. Another main agent can take up a question once its session hasn't been heard
+for 60 seconds and no wait holds it, as with Grok Build.
+
+**What was checked.** On macOS, contracts run the committed plugin in Copilot CLI 1.0.129 and in the Copilot
+runtime 2.0.12-unstable.49385676310.g5d55d6d that Visual Studio Code 1.151.1 bundles. The runtime is driven
+through the SDK beside it, not through the window. In a trusted folder, with a model on the loopback
+interface and no account, each contract looks for one thing: that both skills are
+listed for the model, that the start's hook ran once and succeeded, that the model was given one briefing of
+its own session, that a refused commit wasn't made, that a plugin turned off or removed leaves neither skill
+nor hook, that a project set up for Claude Code adds no second set, that a project's shared settings bring the
+plugin by themselves, that your local settings leave it out or take it from your checkout beside the pin
+`loft` writes, that the agent is told of a missing or old `loft` and goes on, that it is told where Yard
+Client waits, and that the CLI's model requests are each counted once, where Visual Studio Code's runtime has
+no counts to give.
+
+Another contract runs Copilot CLI 1.0.126-4 as a separate process, started by the SDK in the macOS GitHub
+Copilot app 1.8.0, which declares that version. It takes the plugin from the project's `settings.local.json`
+and looks for the same things, but for the `copilot plugin` commands, an old `loft` and shared settings alone.
+An install made with that same CLI added no second set. It also looks for an edit and a new file that were let
+through and one that was refused, for one briefing once `Use Yard` was sent, for the turn and the calls that
+Yard keeps with none of their words, and for a question answered on the page while the agent waited in its
+shell. These sessions ran without the app's window.
+[Changing a plugin](contributing/plugins.md#github-copilot) says how to run both. One kind of session was tried
+by hand [in the app itself](#try-the-github-copilot-app).
+
+A denial of an edit and of a new file, a hook that ran out of time and a command that failed were seen in
+Copilot CLI 1.0.129 and in Visual Studio Code's runtime before there was a plugin. `PostToolUseFailure` wasn't
+seen: its fields are those of the runtime's own types. GitHub documents `additionalContext` for a start alone,
+and says that what a command prints for a prompt is dropped. The tested versions gave it to the model, and one
+that doesn't leaves the agent of a session that asked without its briefing until the session starts again.
+
+Not tried: the Visual Studio Code window, with its list of plugins and its trust question; its deprecated Local
+harness; remote and cloud sessions; other kinds of session in the GitHub Copilot app; other versions; Linux; the
+hooks on Windows; a folder you don't trust; and a marketplace or a pinned release fetched from GitHub.
+
+#### The JSON form
+
+With `--format json`, `loft yard hook` prints its reply as `hookOutput` in a `loft-yard-hook/2` document,
+for Grok Build too. Version 2 adds Copilot's two replies to those of version 1, `additionalContext` and
+`permissionDecision` with `permissionDecisionReason`. The others are unchanged, and no reply mixes the two
+hosts' fields. A reader that checks for `loft-yard-hook/1` must accept version 2. What the hook prints without `--format json` is the native
+reply, as before.
 
 ## Several agents on one stage
 
@@ -675,6 +1063,35 @@ An agent's end never marks its work done. Its active tasks return to open, still
 the stage's owner to review. The page shows each task's assignee apart from the stage's owner,
 and each attempt at it as a bar of its own, without counting overlapping time twice.
 
+## Children that T3 Code starts
+
+In T3 Code, an agent can hand work to a child with the tool `delegate_task`, in the same host or in
+another. The child runs in a session of its own, and Yard treats it as a subagent of the agent that
+launched it: while it has no stage of its own, its tokens, its turns and its tasks go to its
+launcher's stage. Neither the child nor its launcher has to do anything for that, and a child in plan
+mode is no different. A child that opens a stage, or takes up a task, counts there.
+
+The page lists the child under its launcher by the role it was given, or as `delegate`, and names the
+launcher on its mark. It says `launcher not known` where Yard didn't hear the launch, as for an
+agent whose host runs no Yard adapter, a child on another machine or a thread that an agent opened by
+itself.
+
+Codex doesn't always say which of its agents made a call while subagents run. Yard then takes the main
+agent for the launcher, so a child that a Codex subagent started can stand under its main agent.
+
+To link the two, Yard keeps a digest of the task on your machine as the launcher makes the call, never
+its words, and matches it with the first prompt of the child. It forgets a launch that no child took up
+after 24 hours.
+
+Yard keeps no prompts of a session that waits, where `loft.yard` is `request`, or of one in a
+repository that doesn't use Loft, so it can't tell such a session's first prompt from a later one. A
+later prompt that repeats the exact task of a launch no child has taken up yet, such as `/review`, is
+taken for the child's.
+
+A child in a repository that doesn't use Loft is linked only where its launcher made the call in the
+same git worktree, or in the same directory. Yard doesn't link one that runs there in Grok Build's
+Agents Window, which doesn't say in a prompt which agent it is for.
+
 ## Where Yard Log lives
 
 Yard Log is YAML under `.yard/<branch>/`, committed with the work, so a reviewer can read how the
@@ -684,6 +1101,7 @@ of a Yard Log record by record.
 
 What belongs to the machine rather than the branch lives in `~/.yard/`: the page server's
 address, the trees it serves, each session's events, the revision each agent last read, the
-sessions that continue others and the control token. `LOFT_YARD_HOME`, set to an absolute
+sessions that continue others, the T3 Code children linked to their launchers and the control
+token. `LOFT_YARD_HOME`, set to an absolute
 directory, keeps them there instead, so a `loft` under development runs a page server and
 session records of its own beside an installed one; a relative or empty value is ignored.

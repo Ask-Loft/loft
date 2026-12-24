@@ -447,7 +447,7 @@ fn a_shipped_or_dropped_sub_assembly_is_left_as_it_is() {
 fn the_main_s_spec_diff_approved_again_over_an_intent_written_with_no_split_still_resumes_its_sub_assemblies()
  {
     let (mut main, _, _) = split();
-    // The person sends the main back to Order, which pauses the sub-assemblies at work, which
+    // The person sends the main back to Intent, which pauses the sub-assemblies at work, which
     // the person cannot resume by hand.
     let since = main.root.revision;
     let asked = Back {

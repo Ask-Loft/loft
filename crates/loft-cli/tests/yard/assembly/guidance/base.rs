@@ -1,4 +1,4 @@
-//! What the `assembly` skill says of following the base: fetching it, rebasing at Order and at
+//! What the `assembly` skill says of following the base: fetching it, rebasing at Intent and at
 //! Build between two tasks, never during one, and asking the person with a base-move question.
 
 use super::super::skill::teaches;
@@ -16,7 +16,7 @@ fn the_assembly_skill_tells_the_agent_to_fetch_the_base_as_each_station_starts_a
 #[test]
 fn the_assembly_skill_tells_the_agent_to_rebase_onto_a_moved_base_at_order_before_the_intent() {
     teaches(&[
-        "Rebase onto a moved base at Order before you send the intent",
+        "Rebase onto a moved base at Intent before you send the intent",
         "Fetch the base, and rebase onto it where it moved, before you send the intent.",
     ]);
 }

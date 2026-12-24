@@ -29,7 +29,7 @@ fn asked(seconds: u64, reason: Option<&str>) -> Hold {
     }
 }
 
-/// The question `which` of Order.
+/// The question `which` of Intent.
 fn which() -> serde_json::Value {
     let mut asked = question("which");
     asked["stage"] = json!("order");

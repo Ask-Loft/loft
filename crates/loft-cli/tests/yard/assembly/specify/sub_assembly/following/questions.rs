@@ -31,7 +31,7 @@ fn a_question_on_a_move_the_branch_lacks_holds_going_on_rebasing_and_going_back_
             "Rebase",
             "Rebase and go back to Build",
             "Rebase and go back to Specify",
-            "Rebase and go back to Order",
+            "Rebase and go back to Intent",
         ]
     );
 }
@@ -44,7 +44,7 @@ fn a_question_on_a_move_the_branch_holds_holds_going_on_and_going_back() {
             "Go on",
             "Go back to Build",
             "Go back to Specify",
-            "Go back to Order",
+            "Go back to Intent",
         ]
     );
 }

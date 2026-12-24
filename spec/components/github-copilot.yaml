@@ -1,0 +1,7 @@
+key: 01a29e97-3378-70c6-847f-a73885deaec3
+slug: github-copilot
+name: "GitHub Copilot"
+body: "The Copilot target in a local VS Code workspace and the standalone Copilot CLI. Both call Loft through the Copilot runtime's command hooks."
+boundary: external
+scopedTo:
+  - 01a16469-55a3-716f-a42c-3a3548428b77

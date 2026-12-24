@@ -11,7 +11,7 @@ use std::path::Path;
 
 use clap::Args;
 use serde_json::{Value, json};
-use yardlog::assembly::shipped::reach_json;
+use yardlog::assembly::sizing::shipped::reach_json;
 use yardlog::assembly::sizing::{self, BOUNDS, Estimate, HISTORY};
 use yardlog::record::intent::{Reach, SizeSource};
 use yardlog_store::Place;

@@ -115,7 +115,7 @@ fn run(log: &mut YardLog) {
     });
 }
 
-/// The first cycle ended by a return to Order, with its commits, and the cycle it started.
+/// The first cycle ended by a return to Intent, with its commits, and the cycle it started.
 fn returned(log: &mut YardLog) {
     let assembly = log.root.assembly.as_mut().unwrap();
     let ret = ReturnKey::mint();

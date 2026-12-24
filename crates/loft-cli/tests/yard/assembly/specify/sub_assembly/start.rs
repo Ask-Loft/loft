@@ -1,7 +1,7 @@
 //! The start of a sub-assembly: its root names the main's Yard Log, the main's stage that holds
 //! the task and the task as its parent; it takes the main's base branch, whatever git's reflog and
 //! `--default-base` say, and the name and size the split gives it; its gate intent agreed reads as
-//! passed by the person's approval of the main's intent, its cycle at Order ended as accepted in
+//! passed by the person's approval of the main's intent, its cycle at Intent ended as accepted in
 //! the main and the next started at Specify; and the main's task, which the worktree on the main's
 //! branch holds, stays open naming the sub-assembly by its key and its branch.
 

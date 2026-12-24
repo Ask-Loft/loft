@@ -4,7 +4,7 @@
 //! and removed since HEAD left the revision. It writes nothing and exits 0 whatever it finds; a
 //! tree that does not read, a conflict record and a base it cannot read stop it with exit 1.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use loftspec::change::publish::{
@@ -142,6 +142,19 @@ impl Report {
             .iter()
             .chain(&base.changed)
             .map(|listed| listed.site.path.to_string())
+            .collect()
+    }
+
+    /// How each node and each decision of the tree differs from the base, `added` or `changed`, by
+    /// its key, where the report compares with one.
+    pub fn changes(&self) -> BTreeMap<&str, &'static str> {
+        let Some(base) = &self.base else {
+            return BTreeMap::new();
+        };
+        let added = base.added.iter().map(|listed| (listed, "added"));
+        let changed = base.changed.iter().map(|listed| (listed, "changed"));
+        (added.chain(changed))
+            .map(|(listed, change)| (listed.key.as_str(), change))
             .collect()
     }
 

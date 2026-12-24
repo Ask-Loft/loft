@@ -6,6 +6,7 @@
 //! list it counts. A field a record does not have is left out rather than given as null.
 
 use serde_json::{Map, Value, json};
+use yardlog::assembly::titles;
 use yardlog::log::{Arrival, Block, Given, Response, Version};
 use yardlog::record::answer::Answer;
 use yardlog::record::body::{BaseMove, Body, Choice, Issue, Loft, Reason, Recorded, TakenBy};
@@ -70,7 +71,7 @@ pub fn body(body: &Body) -> Value {
     let mut fields = Map::new();
     match body {
         Body::Stage(stage) => {
-            fields.insert("title".to_owned(), json!(stage.title));
+            fields.insert("title".to_owned(), json!(titles::of_stage(stage)));
             put(&mut fields, "goal", text(stage.goal.as_ref()));
             fields.insert("status".to_owned(), json!(stage.status.as_str()));
         }

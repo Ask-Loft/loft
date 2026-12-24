@@ -77,7 +77,7 @@ test('rejecting puts the station, the reason and the controls that send and canc
   assert.equal(shown.querySelector(`#here-reject-${plan.id}`).getAttribute('aria-expanded'), 'true');
   assert.equal(document.activeElement?.id, `here-reason-${plan.id}`);
   const picker = /** @type {HTMLSelectElement} */ (rejection.querySelector(`#here-station-${plan.id}`));
-  assert.deepEqual([...picker.options].map((option) => option.textContent), ['Back to Order', 'Back to Specify', 'Stay at Build']);
+  assert.deepEqual([...picker.options].map((option) => option.textContent), ['Back to Intent', 'Back to Specify', 'Stay at Build']);
   assert.equal(picker.value, 'build');
   assert.equal(rejection.querySelector(`#here-send-rejection-${plan.id}`).textContent, 'Reject the plan');
   const reason = /** @type {HTMLTextAreaElement} */ (rejection.querySelector(`#here-reason-${plan.id}`));

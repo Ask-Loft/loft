@@ -1,6 +1,6 @@
 //! `loft yard assembly start` (the Start an Assembly Feature): opens the branch's Yard Log as an
 //! Assembly's, on the line `greenfield`, with one stage for each station, `order` active, and the
-//! first cycle at Order, in one journaled save. An Assembly needs a branch of its own: the start
+//! first cycle at Intent, in one journaled save. An Assembly needs a branch of its own: the start
 //! refuses a branch that has a Yard Log, a detached HEAD and a base branch that is the branch
 //! itself. With `--parent` it starts a sub-assembly of a main Assembly instead (the Feature
 //! "Start a sub-assembly", in [`super::sub_assembly`]).
@@ -9,6 +9,8 @@ use std::path::Path;
 
 use clap::Args;
 use serde_json::{Value, json};
+use yardlog::assembly::titles;
+use yardlog::record::line::{Line, StationId};
 use yardlog::write::start::Start;
 use yardlog_store::git::YardGit;
 use yardlog_store::{Held, Place};
@@ -59,14 +61,26 @@ pub fn run(root: &Path, args: StartArgs) -> Finished {
     failure::end(SCHEMA, as_json, started, |_, fields| {
         let assembly = &fields["assembly"];
         format!(
-            "Started the Assembly \"{}\" ({}) on {}, at `{}`; {}",
+            "Started the Assembly \"{}\" ({}) on {}, at {}; {}",
             assembly["name"].as_str().unwrap_or_default(),
             assembly["short"].as_str().unwrap_or_default(),
             fields["branch"].as_str().unwrap_or_default(),
-            assembly["station"].as_str().unwrap_or_default(),
+            station_title(assembly["station"].as_str().unwrap_or_default()),
             page_line(&fields["page"])
         )
     })
+}
+
+/// The title the station `id` of the line `greenfield`, which a start opens, is shown by: Intent
+/// for a main Assembly, Specify for a sub-assembly; `id` itself where the line has no such station.
+fn station_title(id: &str) -> String {
+    let line = Line::greenfield();
+    let station = StationId::parse(id).ok();
+    (station.and_then(|id| {
+        line.station(&id)
+            .map(|(_, station)| titles::of_station(station).to_owned())
+    }))
+    .unwrap_or_else(|| id.to_owned())
 }
 
 fn attempt(dir: &Path, args: StartArgs) -> Result<Value, Failure> {

@@ -6,7 +6,7 @@ mod callers;
 mod capabilities;
 mod consultation;
 mod continuation;
-mod delegation;
+pub mod delegates;
 mod hosts;
 mod live_sessions;
 mod nested;

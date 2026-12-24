@@ -89,7 +89,7 @@ requirements:
       - key: 01a23bef-c2ad-71e0-9353-cd6a7bb1d644
         name: "Pausing asks for an optional reason before it is recorded."
       - key: 01a23bef-c2ad-71e0-9353-cd6b41954c85
-        name: "Sending back offers each station before the Assembly's station, Order included, and is not recorded without a reason."
+        name: "Sending back offers each station before the Assembly's station, Intent included, and is not recorded without a reason."
       - key: 01a23bef-c2ad-71e0-9353-cd6ca4d7af84
         name: "An Assembly paused by an interruption offers no control that records a resume, and says that it resumes once a session carries on with it."
       - key: 01a23bef-c2ad-71e0-9353-cd6df04e258c

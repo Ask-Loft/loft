@@ -53,7 +53,7 @@ pub struct MainApproval {
 /// What a write of a main Assembly's Yard Log asks of its sub-assemblies at work.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Reach {
-    /// The person sent the main back to Order or Specify: each pauses, with the return as its
+    /// The person sent the main back to Intent or Specify: each pauses, with the return as its
     /// cause.
     Hold(MainHold),
     /// The main's gate spec approved passed again: each resumes, and each whose part the revised

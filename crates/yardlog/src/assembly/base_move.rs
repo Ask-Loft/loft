@@ -12,7 +12,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::assembly::{qa, returns, standing};
+use crate::assembly::{qa, returns, standing, titles};
 use crate::log::{Given, YardLog};
 use crate::query;
 use crate::record::body::{BaseMove, Body, Choice, Touched, TouchedNode};
@@ -102,21 +102,16 @@ pub(crate) fn options(log: &YardLog, line: &Line, held: bool) -> Vec<Choice> {
     }
     let before = line.stations[..at].iter().enumerate().rev();
     for (_, station) in before.filter(|(to, _)| !returns::kept_from(log, *to, false)) {
+        let title = titles::of_station(station);
         let (label, detail) = if held {
-            (
-                BACK,
-                format!("Send the Assembly back to {}.", station.title),
-            )
+            (BACK, format!("Send the Assembly back to {title}."))
         } else {
             (
                 REBASE_AND_BACK,
-                format!(
-                    "Rebase onto the move and send the Assembly back to {}.",
-                    station.title
-                ),
+                format!("Rebase onto the move and send the Assembly back to {title}."),
             )
         };
-        options.push(choice(format!("{label}{}", station.title), detail));
+        options.push(choice(format!("{label}{title}"), detail));
     }
     options
 }
@@ -133,10 +128,8 @@ pub(crate) fn sent_back<'a>(
 ) -> Option<(&'a StationId, String)> {
     let chosen = chosen.first()?;
     let title = (chosen.strip_prefix(REBASE_AND_BACK)).or_else(|| chosen.strip_prefix(BACK))?;
-    let station = line
-        .stations
-        .iter()
-        .find(|station| station.title == title)?;
+    let station = (line.stations.iter())
+        .find(|station| titles::of_station(station) == title || station.title == title)?;
     let reason = format!(
         "The move of the base to `{}` touches {}.",
         moved.commit,

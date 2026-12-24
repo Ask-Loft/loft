@@ -35,6 +35,7 @@ use software_plant::{Clock, GitScenario, Installed, real_git};
 /// The time every run reads unless a test gives another: 2026-01-01T00:00:00Z.
 /// The files the Format places beside `spec/`.
 pub use loftspec_store::journal::BESIDE;
+pub use telemetry::{CLOSED, offline};
 
 /// The Reading List's files, as the writer writes them.
 pub fn reading_list() -> codec::Files {
@@ -226,16 +227,23 @@ impl Scratch {
     /// Runs `loft` at the time `clock` gives under real git, kept from the user's
     /// configuration, as a contract suite runs it.
     pub fn loft_under_real_git_at(&self, args: &[&str], clock: &Clock) -> Output {
+        let mut command = self.command_under_real_git(clock);
+        command.args(args).output().unwrap()
+    }
+
+    /// The `loft` command in the scratch tree at the time `clock` gives, under real git, kept from
+    /// the user's configuration.
+    pub fn command_under_real_git(&self, clock: &Clock) -> Command {
         let mut command = self.bare(clock);
-        real_git::isolate(&mut command).args(args).output().unwrap()
+        real_git::isolate(&mut command);
+        command
     }
 
     /// Runs `loft` at [`EPOCH`] under real git, as [`Self::loft_under_real_git`] does, with
     /// `first` ahead of the search path it would have.
     #[cfg(unix)]
     pub fn loft_under_real_git_with_path_first(&self, args: &[&str], first: &[PathBuf]) -> Output {
-        let mut command = self.bare(&Clock::fixed(EPOCH));
-        real_git::isolate(&mut command);
+        let mut command = self.command_under_real_git(&Clock::fixed(EPOCH));
         let path = command
             .get_envs()
             .find(|(name, _)| *name == "PATH")
@@ -379,8 +387,8 @@ impl Drop for Scratch {
 }
 
 /// The variables that would let a test run reach the user's own settings, or tell `loft` that
-/// an agent or CI started it.
-const OUTSIDE: [&str; 35] = [
+/// an agent or CI started it; those that name a proxy are [`telemetry::PROXIES`].
+const OUTSIDE: [&str; 31] = [
     "BROWSER",
     "LOFT_YARD_HOME",
     "LOFT_YARD_SERVER_ENDPOINT",
@@ -396,14 +404,6 @@ const OUTSIDE: [&str; 35] = [
     "PLUGIN_ROOT",
     "CLAUDE_PLUGIN_DATA",
     "CLAUDE_PLUGIN_ROOT",
-    "ALL_PROXY",
-    "all_proxy",
-    "HTTPS_PROXY",
-    "https_proxy",
-    "HTTP_PROXY",
-    "http_proxy",
-    "NO_PROXY",
-    "no_proxy",
     "XDG_CONFIG_HOME",
     "CARGO_HOME",
     "CI",
@@ -414,6 +414,10 @@ const OUTSIDE: [&str; 35] = [
     "CODEX_SANDBOX",
     "CODEX_SANDBOX_NETWORK_DISABLED",
     "CODEX_CI",
+    "COPILOT_AGENT_SESSION_ID",
+    "COPILOT_HOME",
+    "COPILOT_PROJECT_DIR",
+    "GROK_HOME",
     "AI_AGENT",
     "AGENT",
 ];
@@ -424,7 +428,7 @@ const OUTSIDE: [&str; 35] = [
 /// interface, and no proxy is named. A test that exercises either switches it on and points it
 /// at a simulator.
 pub fn isolate(command: &mut Command, home: &Path) {
-    for name in OUTSIDE {
+    for name in OUTSIDE.iter().chain(&telemetry::PROXIES) {
         command.env_remove(name);
     }
     real_git::forget_repository(command);
@@ -432,7 +436,7 @@ pub fn isolate(command: &mut Command, home: &Path) {
         .env("HOME", home)
         .env("USERPROFILE", home)
         .env("APPDATA", home.join("AppData/Roaming"));
-    telemetry::offline(command);
+    offline(command);
 }
 
 /// The directory where `loft` keeps its settings for a user whose home is `home`, on the

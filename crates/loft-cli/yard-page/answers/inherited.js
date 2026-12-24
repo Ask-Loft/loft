@@ -7,6 +7,7 @@ import * as api from './api.js';
 import { h } from '../dom.js';
 import * as prefs from '../prefs.js';
 import { repaint } from '../drawing/repaint.js';
+import { tick } from '../drawing/total.js';
 
 /** How many inherited Yard Logs the page server gives at a time. */
 export const PAGE = 50;
@@ -57,6 +58,7 @@ export function inheritedFold(repository, index, item) {
   const words = h('p', { class: 'inherited-words', 'aria-live': 'polite' });
   const draw = () => {
     repaint(list, state.logs.map((log) => state.item(log)));
+    tick(list, Date.now());
     more.hidden = state.total === null || state.logs.length >= state.total;
     words.textContent =
       state.total === null ? 'Loading…' : state.filter && !state.total ? 'No inherited Yard Log matches the filter.' : '';

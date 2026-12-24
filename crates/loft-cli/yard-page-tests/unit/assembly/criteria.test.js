@@ -49,7 +49,7 @@ function listOf(made, more) {
 const rowOf = (list, node) => list.querySelector(`#node-${node.key}`);
 
 /** How far the criterion `node` reads to be. */
-const standing = (list, node) => rowOf(list, node).querySelector('.criterion-state').textContent;
+const standing = (list, node) => rowOf(list, node).querySelector('.criterion-state').title;
 
 /** The titles of the tasks listed at `node` itself, and at no node under it. */
 const listedAt = (list, node) =>
@@ -114,7 +114,7 @@ test('how far a criterion is stands as an icon of its own, its word given on hov
     state(listOf(adding(building({ store: ['done', [NODES.criterion]] }), NODES.criterion, ELSEWHERE)), ELSEWHERE),
   ];
   assert.deepEqual(shown.map((each) => each.title), ['Proven', 'Built', 'In work', 'Planned', 'No task yet']);
-  assert.ok(shown.every((each) => each.querySelector('.sr-only').textContent === each.title));
+  assert.ok(shown.every((each) => each.querySelector('.sr-only').textContent.trim() === each.title));
   const icons = shown.map((each) => each.querySelector('.icon').getAttribute('class'));
   assert.equal(new Set(icons).size, 5, 'none shares its icon with another');
   assert.equal(icons[4], 'icon icon--untasked');

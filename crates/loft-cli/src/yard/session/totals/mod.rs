@@ -6,11 +6,11 @@
 use std::collections::BTreeMap;
 
 use serde_json::Value;
-use yardlog::Agent;
 use yardlog::session::others::Others;
 use yardlog::session::placed::Placed;
 use yardlog::session::totals::before::Before;
 use yardlog::session::totals::{Request, Totals, TotalsFormat, Toward};
+use yardlog::{Agent, Delegate};
 use yardlog_store::home::Home;
 
 use super::event::{Event, main_event};
@@ -55,9 +55,9 @@ pub fn dropped_requests(event: &Event) -> u64 {
 /// the model requests the mod dropped before it by their number; says whether it counted.
 pub fn count(totals: &mut Totals, event: &Event, toward: Toward<'_>) -> bool {
     let dropped = dropped_requests(event);
-    totals.drop_requests(dropped);
-    let counted = if event.kind == BEFORE {
-        totals.add_before(&Before::read(&event.posted[BEFORE]));
+    let before = (event.kind == BEFORE).then(|| Before::read(&event.posted[BEFORE]));
+    totals.set_apart(before.as_ref(), dropped);
+    let counted = if before.is_some() {
         true
     } else {
         as_request(event, |request| totals.apply(request, toward)).unwrap_or(false)
@@ -80,11 +80,16 @@ impl Held {
         as_request(event, |request| self.before.count(request));
     }
 
+    /// Whether nothing is held.
+    pub fn is_empty(&self) -> bool {
+        self.before.is_empty() && self.dropped == 0
+    }
+
     /// The line of the session's event log that carries what is held, to be kept in the Yard Log
     /// that keeps `event`, the session's first, before it; none where nothing is held. What is
     /// held is let go.
     pub fn line(&mut self, event: &Event) -> Option<Value> {
-        if self.before.is_empty() && self.dropped == 0 {
+        if self.is_empty() {
             return None;
         }
         let held = std::mem::take(self);
@@ -123,6 +128,8 @@ pub struct Logged<'a> {
     pub stage: Option<&'a str>,
     pub open: &'a [String],
     pub placed: Option<Placed>,
+    /// What was known of the launch of the session's main agent, where that is a T3 delegate.
+    pub delegate: Option<Delegate>,
 }
 
 impl Logged<'_> {
@@ -132,6 +139,7 @@ impl Logged<'_> {
             stage: self.stage,
             open: self.open,
             placed: self.placed.as_ref(),
+            delegate: self.delegate.as_ref(),
         }
     }
 }
@@ -174,6 +182,7 @@ pub fn replay(home: &Home, key: &str, mut each: impl FnMut(Logged<'_>)) -> Recei
             stage: line["stage"].as_str(),
             open: &open,
             placed: line.get("placed").and_then(Placed::read),
+            delegate: line.get("delegate").and_then(Delegate::read),
         });
     }
     receipts

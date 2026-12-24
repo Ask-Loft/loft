@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 
 use yardlog::assembly::is_shipped;
-use yardlog::assembly::shipped::{Shipped, shipped};
+use yardlog::assembly::sizing::shipped::{Shipped, shipped};
 use yardlog::session::totals::TotalsFormat;
 use yardlog::session::usage::Counts;
 use yardlog_store::home::Home;

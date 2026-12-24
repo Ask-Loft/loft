@@ -1,6 +1,6 @@
-//! What the `assembly` skill says of a feature split into sub-assemblies: sizing the work at Order,
+//! What the `assembly` skill says of a feature split into sub-assemblies: sizing the work at Intent,
 //! proposing the split and the rule each part follows, the main's plan and the start of each
-//! sub-assembly, a sub-assembly at Order and Specify, and the main after its sub-assemblies.
+//! sub-assembly, a sub-assembly at Intent and Specify, and the main after its sub-assemblies.
 
 use super::super::skill::teaches;
 
@@ -145,7 +145,7 @@ fn the_assembly_skill_says_the_main_s_qa_proves_the_feature_as_the_users_meet_it
 fn the_assembly_skill_says_a_sub_assembly_s_intent_is_the_main_s_with_its_aims() {
     teaches(&[
         "A sub-assembly's intent is the main's, with the aims the split gives it",
-        "It asks the person nothing at Order and Specify, and starts at Specify.",
+        "It asks the person nothing at Intent and Specify, and starts at Specify.",
     ]);
 }
 

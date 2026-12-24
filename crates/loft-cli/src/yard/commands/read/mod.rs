@@ -19,7 +19,7 @@ use std::path::Path;
 use serde_json::{Value, json};
 use yardlog::assembly::answered;
 use yardlog::record::body::Body;
-use yardlog::{Actor, Format, Key, YardLog, YardLogKey};
+use yardlog::{Actor, Agent, Format, Key, YardLog, YardLogKey};
 use yardlog_store::git::YardGit;
 use yardlog_store::home::Home;
 use yardlog_store::session::SessionFile;
@@ -34,11 +34,12 @@ use crate::yard::failure::{self, Failure};
 use crate::yard::page::briefing::{Where, briefing};
 use crate::yard::page::render_log::{Selection, closed_by, root, stages, submissions};
 use crate::yard::page::render_spec_diff;
+use crate::yard::session::guard::root_at;
 use crate::yard::session::{session_files, totals};
-use crate::yard::working_tree::{Follows, target};
+use crate::yard::working_tree::{Follows, resolve, target};
 use following::Following;
 
-pub const SCHEMA: &str = "loft-yard-read/5";
+pub const SCHEMA: &str = "loft-yard-read/6";
 const OUTCOME: &str = "read";
 
 /// What a read read, as `--mark-read` records it: Yard Log's key and the revision.
@@ -101,6 +102,19 @@ pub fn briefing_of(dir: &Path, agent: Runner, port: u16) -> Result<Value, Failur
         briefing["context"]["text"] = json!(format!("{text}\n{note}"));
     }
     Ok(briefing)
+}
+
+/// Whether `agent`, which works in `dir`, read the Yard Log its briefing would tell of, as
+/// [`briefing_of`] marks it. False where there is no Yard Log or it cannot be read. It changes nothing.
+pub fn has_read(agent: &Agent, dir: &Path) -> bool {
+    let read = || {
+        let home = Home::from_env()?;
+        let dir = resolve(Some(&home), agent, dir).ok()?;
+        let (_, root) = root_at(&dir)?;
+        let reader = Continuations::read(Some(&home)).ok()?.identity(agent);
+        LastRead::new(&home).own(root.key, &reader).ok()?
+    };
+    read().is_some()
 }
 
 pub fn document(dir: &Path, args: ReadArgs) -> Result<Value, Failure> {

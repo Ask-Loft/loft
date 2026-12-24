@@ -9,7 +9,10 @@
 //! told to be its own.
 //!
 //! Yard Log takes a run's start and end under its own lock, so both are recorded before the
-//! session's lock is taken. The end goes to the Yard Log that holds the start, whichever branch its
+//! session's lock is taken. An adapter whose hooks may tell of one call twice, or lose what they
+//! came to, keeps a run before Yard Log saves its start ([`Keep`]), so that a run is started once,
+//! and never one whose end could not be told: its session's lock is taken under Yard Log's then, and
+//! Yard Log's never under its. The end goes to the Yard Log that holds the start, whichever branch its
 //! worktree is on by then, as the act of the agent that started the run, whomever the host names. An
 //! end that Yard Log cannot take yet, as while a checkout has put its folder away, waits in the
 //! session's activity for the next hook, until the session ends.
@@ -18,9 +21,10 @@ use std::path::Path;
 
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
+use yardlog::record::keys::RunKey;
 use yardlog::{Agent, Time};
 
-use super::observation::{Moment, Observation, Tool, Work};
+use super::observation::{Moment, Observation, Work};
 use crate::yard::branch::Branch;
 use crate::yard::commands::assembly::run::{Shell, branch_of, ended, run_key, started};
 use crate::yard::now;
@@ -36,6 +40,10 @@ pub enum Begun {
     /// Nothing, in an Assembly none of whose declared checks it runs: the `shell` event of it.
     Unchecked(Value),
 }
+
+/// Keeps the runs a call is about to start by the call, and gives whether it did: not where another
+/// hook of the call kept its own, or where nothing can be kept, and then none starts.
+pub type Keep<'a> = &'a dyn Fn(&str, &Started) -> bool;
 
 /// The runs a call started.
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -113,7 +121,7 @@ impl<'de> Deserialize<'de> for Runs {
 pub type Settled = Vec<(String, Option<Started>)>;
 
 impl Runs {
-    fn of(&self, call: &str) -> Option<&Started> {
+    pub fn of(&self, call: &str) -> Option<&Started> {
         let mut runs = self.0.iter();
         runs.find(|(kept, _)| kept == call)
             .map(|(_, started)| started)
@@ -124,6 +132,15 @@ impl Runs {
         self.0.push((call.to_owned(), started));
         let over = self.0.len().saturating_sub(KEPT);
         self.0.drain(..over);
+    }
+
+    /// Keeps the runs `started` by `call`, and gives whether it did: not where it keeps some of it.
+    pub fn keep_first(&mut self, call: &str, started: &Started) -> bool {
+        let first = self.of(call).is_none();
+        if first {
+            self.keep(call, started.clone());
+        }
+        first
     }
 
     /// Keeps `runs`, by their keys, beside those `call` started, as an earlier `loft` kept them.
@@ -153,37 +170,48 @@ impl Runs {
         }
     }
 
+    /// Parts the runs from the calls that started them, whose ids are other calls' from now on. One
+    /// whose end Yard Log has yet to take waits on under its own key, and any other has no end to come.
+    pub fn part(&mut self) {
+        self.0
+            .retain_mut(|(call, started)| match started.runs.first() {
+                Some(own) if started.end.is_some() => {
+                    call.clone_from(own);
+                    true
+                }
+                _ => false,
+            });
+    }
+
     pub fn clear(&mut self) {
         self.0.clear();
     }
 }
 
-/// Records the start of the runs that the shell call `tool` of `agent`, which nothing refuses, makes
-/// as it sets out to do `work`. A call told of again while its runs are under way starts none.
+/// Records the start of the runs that the shell call `call` of `agent`, which nothing refuses, makes as
+/// it sets out to do `work`. Where the adapter has a way to `keep` them, they are kept by it, and else
+/// in what this gives.
 pub fn start(
     observation: &Observation,
     agent: &Agent,
-    (tool, work): (Tool, &Work),
-    under_way: &Runs,
+    (call, work): (&str, &Work),
+    keep: Option<Keep>,
 ) -> Option<Begun> {
-    let (command, call) = (work.command_line()?, tool.call()?);
-    if under_way.of(call).is_some() {
-        return None;
-    }
+    let command = work.command_line()?;
     let dir = observation.scene.dir();
     let branch = branch_of(Path::new(dir), agent)?;
-    match started(&branch, agent, command) {
-        Shell::Runs(started) => {
-            let runs = started.runs.iter().map(|(run, _)| run.to_string());
-            Some(Begun::Runs(Started {
-                log: Some(Log {
-                    tree: branch.tree().display().to_string(),
-                    branch: branch.store.branch().to_owned(),
-                }),
-                runs: runs.collect(),
-                end: None,
-            }))
-        }
+    let of = |runs: &[(RunKey, String)]| Started {
+        log: Some(Log {
+            tree: branch.tree().display().to_string(),
+            branch: branch.store.branch().to_owned(),
+        }),
+        runs: runs.iter().map(|(run, _)| run.to_string()).collect(),
+        end: None,
+    };
+    let kept = |runs: &[_]| keep.is_none_or(|keep| keep(call, &of(runs)));
+    match started(&branch, agent, command, kept) {
+        Shell::Runs(_) if keep.is_some() => None,
+        Shell::Runs(started) => Some(Begun::Runs(of(&started.runs))),
         Shell::Unchecked => {
             let at = observation.at.or_else(|| now().ok())?;
             let event = shell_event(agent, dir, work.commands(), at);
@@ -224,7 +252,7 @@ pub fn settle(observation: &Observation, agent: &Agent, under_way: &Runs) -> Set
 
 #[cfg(test)]
 mod tests {
-    use super::{KEPT, Runs, Started};
+    use super::{End, KEPT, Runs, Started};
 
     fn started(run: &str) -> Started {
         Started {
@@ -248,6 +276,24 @@ mod tests {
         runs.settle(vec![("one".to_owned(), None)]);
         assert_eq!(of(&runs, "one"), None);
         assert_eq!(of(&runs, "other"), Some("second"));
+    }
+
+    #[test]
+    fn runs_parted_from_their_calls_answer_to_no_call_and_only_an_end_that_waits_is_kept() {
+        let mut runs = Runs::default();
+        runs.keep("one", started("first"));
+        let end = Some(End { at: 1, exit: 0 });
+        runs.keep(
+            "two",
+            Started {
+                end,
+                ..started("second")
+            },
+        );
+        runs.part();
+        assert_eq!((of(&runs, "one"), of(&runs, "two")), (None, None));
+        assert_eq!(of(&runs, "second"), Some("second"));
+        assert_eq!(runs.0.len(), 1);
     }
 
     #[test]

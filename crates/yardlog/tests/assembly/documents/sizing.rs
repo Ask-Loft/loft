@@ -3,7 +3,7 @@
 //! Assemblies of a like reach are known, the size is the one their median days fall in.
 
 use yardlog::YardLogKey;
-use yardlog::assembly::shipped::Shipped;
+use yardlog::assembly::sizing::shipped::Shipped;
 use yardlog::assembly::sizing::{BOUNDS, HISTORY, of_days, of_reach, size};
 use yardlog::record::intent::{Reach, Size, SizeSource};
 

@@ -29,7 +29,7 @@ beforeEach(() => {
 const LINE = {
   name: 'greenfield',
   stations: [
-    { id: 'order', title: 'Order', ends: 'intent-agreed', roles: [] },
+    { id: 'order', title: 'Intent', ends: 'intent-agreed', roles: [] },
     { id: 'specify', title: 'Specify', ends: 'spec-approved', roles: [] },
     { id: 'build', title: 'Build', opens: 'plan-approved', roles: [] },
     { id: 'qa', title: 'QA', roles: [] },
@@ -84,9 +84,9 @@ function stageAt(id, title, station) {
   return made;
 }
 
-/** The Yard Log of `assembly`, with a stage of Order and one of Specify. */
+/** The Yard Log of `assembly`, with a stage of Intent and one of Specify. */
 function logOf(assembly) {
-  const shown = log([stageAt('order', 'Order', 'order'), stageAt('specify', 'Specify', 'specify')], {
+  const shown = log([stageAt('order', 'Intent', 'order'), stageAt('specify', 'Specify', 'specify')], {
     tokenSums: { agents: [{ who: 'main agent', model: 'opus' }, { who: 'Explore', model: 'haiku' }, { who: 'main agent', model: 'opus' }] },
   });
   shown.yardLog = { ...shown.yardLog, base: 'develop', branch: 'feat/shelf', assembly };
@@ -169,7 +169,7 @@ test('an Assembly that several trees of a repository hold is listed once, and op
 test('the Assemblies a repository holds are listed with its plain Yard Logs, each by its name, its state and its station', () => {
   const list = repositoryList(
     listing([
-      entry('feat/at-work', { state: 'at work', stationTitle: 'Order' }),
+      entry('feat/at-work', { state: 'at work', stationTitle: 'Intent' }),
       entry('feat/waits', { state: 'waits on you', stationTitle: 'Specify', waiting: 2 }),
       entry('feat/paused', { state: 'paused', stationTitle: 'Build', pausedBy: 'interruption' }),
       entry('feat/held', { state: 'paused', stationTitle: 'QA', pausedBy: 'person' }),
@@ -182,7 +182,7 @@ test('the Assemblies a repository holds are listed with its plain Yard Logs, eac
   assert.deepEqual(
     items.map((item) => [item.querySelector('.standing').textContent, item.querySelector('.item-station')?.textContent ?? null]),
     [
-      ['at work', 'Order'],
+      ['at work', 'Intent'],
       ['waits on you', 'Specify'],
       ['paused by an interruption', 'Build'],
       ['paused by you', 'QA'],
@@ -205,7 +205,7 @@ test('the Assemblies a repository holds are listed with its plain Yard Logs, eac
 
 test('an Assembly whose branch its tree is not on reads as where it stands on that branch, with no number of answers', () => {
   const off = { ...entry('feat/shelf', { state: 'waits on you', stationTitle: 'Specify', waiting: 5 }), inherited: true };
-  const on = entry('feat/here', { state: 'waits on you', stationTitle: 'Order', waiting: 1 });
+  const on = entry('feat/here', { state: 'waits on you', stationTitle: 'Intent', waiting: 1 });
   const items = [...repositoryList(listing([off, on]), null).querySelectorAll('.assembly-item')];
   assert.equal(items[0].querySelector('.standing').textContent, 'waits on you on feat/shelf');
   assert.ok(!items[0].querySelector('.waiting-count'), 'no number of answers the page cannot take');
@@ -232,7 +232,7 @@ test("the line draws each station with where it stands, its cycles and the retur
   );
   const rail = assemblyLine(stations, 'specify', () => {});
   const marks = [...rail.querySelectorAll('.line-station, .line-gate')].map((item) => item.querySelector('.station-title, .gate-id').textContent);
-  assert.deepEqual(marks, ['Order', 'intent agreed', 'Specify', 'spec approved', 'plan approved', 'Build', 'QA', 'ship approved', 'Ship']);
+  assert.deepEqual(marks, ['Intent', 'intent agreed', 'Specify', 'spec approved', 'plan approved', 'Build', 'QA', 'ship approved', 'Ship']);
   assert.deepEqual([...rail.querySelectorAll('.line-gate')].map((gate) => gate.dataset.gate), ['intent-agreed', 'spec-approved', 'plan-approved', 'ship-approved']);
   const current = rail.querySelector('.line-station.is-current');
   assert.equal(current.querySelector('.station-title').textContent, 'Specify');
@@ -313,7 +313,7 @@ test('a cycle picked is shown with how it ended, and a station not reached says 
     [...earlier.querySelectorAll('.cycle-pick')].map((cycle) => cycle.getAttribute('aria-pressed')),
     ['true', 'false'],
   );
-  assert.match(earlier.querySelector('.cycle-facts').textContent, /Ended as spec-approved passed by Ada Reader/);
+  assert.match(earlier.querySelector('.cycle-facts').textContent, /Passed the gate\s+spec approved by Ada Reader/);
   const qa = assemblyView(logOf(assembly), assembly, context({ station: 'qa' })).querySelector('.station-record');
   assert.equal(qa.querySelector('.unreached').textContent, 'Not reached yet.');
 });
@@ -419,7 +419,7 @@ test("a dropped Assembly's head says who dropped it, when and why, and whether i
   });
   const [text] = assemblyHead(logOf(assembly), assembly, context());
   const ending = text.querySelector('.assembly-ending').textContent;
-  assert.match(ending, /^Dropped by Ada Reader, /);
+  assert.match(ending, /^Dropped by Ada Reader /);
   assert.match(ending, /The shelves move to a database\./);
   assert.match(ending, /Its pull request was closed\.$/);
 });

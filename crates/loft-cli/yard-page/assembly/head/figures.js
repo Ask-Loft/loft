@@ -5,8 +5,7 @@
 
 import { h } from '../../dom.js';
 import { icon } from '../../drawing/icons.js';
-import { actor } from '../../agents.js';
-import { length, tokens as amount } from '../../format.js';
+import { length, tokens as amount, who } from '../../format.js';
 
 /**
  * @typedef {{ atWork?: number, waiting?: number, paused?: number, revisions?: number,
@@ -38,6 +37,9 @@ export function countWords(sums) {
   return sums ? countLines(sums).join(', ') : 'no tokens counted yet';
 }
 
+/** The sum of the four counts of `sums`, as the page shows an amount. @param {Counts} sums */
+export const totalOf = (sums) => amount(COUNTS.reduce((all, [key]) => all + (sums[key] ?? 0), 0));
+
 /**
  * A part that gives `lines` beneath it while the person points at it or it has the focus, and
  * gives them to a reader as its description: a button where a press of it does something.
@@ -62,7 +64,7 @@ export function telling(name, lines, children, onPress) {
  * @param {string} words
  */
 export function startFigure(scope, started, words) {
-  return telling(`${scope}-start`, [['Started by ', actor(started.by)]], [
+  return telling(`${scope}-start`, [`Started by ${who(started.by)}`], [
     icon('start'),
     h('span', { class: 'sr-only' }, 'Started '),
     h('time', { datetime: started.at }, words),
@@ -96,7 +98,7 @@ export function figuresOf(scope, figures, sums, onCosts) {
       ? telling(
           `${scope}-tokens`,
           ['Tokens', ...countLines(sums)],
-          [icon('tokens'), h('span', { class: 'sr-only' }, 'Tokens '), h('span', { class: 'figure' }, amount(COUNTS.reduce((all, [key]) => all + (sums[key] ?? 0), 0)))],
+          [icon('tokens'), h('span', { class: 'sr-only' }, 'Tokens '), h('span', { class: 'figure' }, totalOf(sums))],
           onCosts,
         )
       : null,

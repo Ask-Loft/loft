@@ -381,6 +381,12 @@ fn a_session_whose_state_cannot_be_read_is_judged_where_it_alone_wrote_yard_log(
     let above = client.begins(&yard, "s2", "above", above);
     let above = merged(above, &json!({ "cwd": nested }));
     assert_eq!(reply(&yard, &above), json!({}));
+    // A damaged record holds no write.
+    let mut record = yard.home_file("session-trees.json");
+    record[format!("{}~s2", client.host())][root(&yard)] = json!({ "main": 5 });
+    let kept = yard.scratch.home().join(".yard/session-trees.json");
+    fs::write(kept, record.to_string()).unwrap();
+    assert_eq!(reply(&yard, commit), json!({}));
 }
 
 #[test]

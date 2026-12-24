@@ -31,7 +31,7 @@ test('with the Gantt chart chosen, an Assembly’s view draws the stages of ever
     const charts = view(made, station).shown.querySelectorAll('.gantt');
     assert.equal(charts.length, 1, String(station));
     const stages = [...charts[0].querySelectorAll('.stage-name')].map((name) => name.textContent);
-    assert.deepEqual([...new Set(stages)].sort(), ['Build', 'Order', 'QA', 'Ship', 'Specify'], String(station));
+    assert.deepEqual([...new Set(stages)].sort(), ['Build', 'Intent', 'QA', 'Ship', 'Specify'], String(station));
   }
 });
 
