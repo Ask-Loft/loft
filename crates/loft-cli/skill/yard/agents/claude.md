@@ -30,7 +30,8 @@ Each tool takes an optional `tree`, a directory of the worktree whose Yard Log i
 of your working tree: name it to open a stage in another worktree, and to close that worktree's
 Yard Log or record a publish in it. Each tool but `yard_published` takes an optional `branch` too,
 the branch that worktree is to be on: name it beside `tree`, and the call is refused where the
-worktree is on another. The `branch` of `yard_published` is the one merged.
+worktree is on another. With a `loft` older than the plugin, the tools may take neither this
+`branch` nor the `parent` of `yard_write`. The `branch` of `yard_published` is the one merged.
 
 `yard_wait` holds the turn until the person answers on the page or in the dialog, or the
 submission is withdrawn, or Yard Log is closed.
