@@ -10,7 +10,7 @@ use std::process::Output;
 
 use serde_json::{Value, json};
 use yardlog::YardLogKey;
-use yardlog::assembly::shipped::Shipped;
+use yardlog::assembly::sizing::shipped::Shipped;
 use yardlog::record::intent::{Reach, Size};
 use yardlog_store::home::Home;
 

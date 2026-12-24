@@ -6,16 +6,24 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use loftspec::change::publish::PublishedAt;
 use serde_json::{Value, json};
-use software_plant::{Clock, Collector, GitScenario};
+use software_plant::{Clock, GitScenario};
 
 use crate::common::repo::Repo;
-use crate::common::telemetry::{EVENT_SCHEMA, Sent, events, sending, sent, sent_with, the_event};
+use crate::common::telemetry::{
+    EVENT_SCHEMA, Sent, seen, sending, sent, sent_by, sent_with, the_event,
+};
 use crate::common::{EPOCH, Scratch, isolate, schema, stderr, stdout};
 
 /// The event of `loft <args>` in the Reading List, with `variables` set.
 fn event_with(args: &[&str], variables: &[(&str, &str)]) -> Value {
     let scratch = Scratch::with_reading_list();
     the_event(&sent_with(&scratch, args, None, variables)).clone()
+}
+
+/// The one event of a run as the collector received it, byte for byte.
+fn body(sent: &Sent) -> &str {
+    the_event(sent);
+    std::str::from_utf8(&sent.requests[0].body).unwrap()
 }
 
 #[test]
@@ -57,17 +65,16 @@ fn the_platform_is_the_one_the_binary_was_built_for() {
 /// just before and just after the run, as an event writes them.
 fn time_of_a_run(clock: &Clock) -> (Value, [Value; 2]) {
     let scratch = Scratch::with_reading_list();
-    crate::common::telemetry::seen(&scratch);
-    let collector = Collector::accepting();
-    let mut command = scratch.command(None, clock);
-    sending(&mut command, &collector.url());
+    seen(&scratch);
     let before = system_seconds();
-    command.arg("check").output().unwrap();
+    let sent = sent_by(|collector| {
+        sending(&mut scratch.command(None, clock), &collector.url())
+            .arg("check")
+            .output()
+            .unwrap()
+    });
     let after = system_seconds();
-    (
-        events(&collector)[0]["time"].clone(),
-        [before, after].map(hour),
-    )
+    (the_event(&sent)["time"].clone(), [before, after].map(hour))
 }
 
 fn system_seconds() -> u64 {
@@ -163,19 +170,16 @@ fn a_codex_plugin_inside_claude_code_is_claude_code() {
 #[test]
 fn the_event_carries_no_text_from_the_tree_the_files_the_repository_or_the_environment() {
     let scratch = Scratch::with_reading_list();
-    crate::common::telemetry::seen(&scratch);
-    let collector = Collector::accepting();
     let git = GitScenario::clean_on("feature/acme-telltale-branch");
-    let mut command = crate::common::telemetry::command(&scratch, Some(&git), &collector);
-    command
-        .env("USER", "telltale-user")
-        .env("LOGNAME", "telltale-user")
-        .env("HOSTNAME", "telltale-host")
-        .env("GIT_AUTHOR_EMAIL", "telltale@example.com")
-        .env("AI_AGENT", "claude-code_telltale-marker")
-        .args(["find", "shelf"]);
-    let output = command.output().unwrap();
-    let body = String::from_utf8(collector.events().remove(0)).unwrap();
+    let variables = [
+        ("USER", "telltale-user"),
+        ("LOGNAME", "telltale-user"),
+        ("HOSTNAME", "telltale-host"),
+        ("GIT_AUTHOR_EMAIL", "telltale@example.com"),
+        ("AI_AGENT", "claude-code_telltale-marker"),
+    ];
+    let sent = sent_with(&scratch, &["find", "shelf"], Some(&git), &variables);
+    let (output, body) = (&sent.output, body(&sent));
     let home = scratch.home();
     let real = |mut command: Command| {
         let output = command.output().unwrap();
@@ -192,8 +196,8 @@ fn the_event_carries_no_text_from_the_tree_the_files_the_repository_or_the_envir
         "shelf".to_owned(),
         "Reading List".to_owned(),
     ];
-    telltales.extend(stdout(&output).lines().map(str::to_owned));
-    telltales.extend(stderr(&output).lines().map(str::to_owned));
+    telltales.extend(stdout(output).lines().map(str::to_owned));
+    telltales.extend(stderr(output).lines().map(str::to_owned));
     for telltale in telltales.iter().filter(|telltale| !telltale.is_empty()) {
         assert!(!body.contains(telltale.as_str()), "{telltale} in {body}");
     }
@@ -210,12 +214,15 @@ fn an_install_record_sets_installed_by() {
 #[test]
 fn an_executable_inside_node_modules_at_ask_loft_is_installed_by_npm() {
     let scratch = Scratch::with_reading_list();
-    crate::common::telemetry::seen(&scratch);
-    let collector = Collector::accepting();
-    let mut command = scratch.npm_installed(&Clock::fixed(EPOCH));
-    sending(&mut command, &collector.url());
-    command.arg("check").output().unwrap();
-    assert_eq!(events(&collector)[0]["installedBy"], json!("npm"));
+    seen(&scratch);
+    let sent = sent_by(|collector| {
+        let mut command = scratch.npm_installed(&Clock::fixed(EPOCH));
+        sending(&mut command, &collector.url())
+            .arg("check")
+            .output()
+            .unwrap()
+    });
+    assert_eq!(the_event(&sent)["installedBy"], json!("npm"));
 }
 
 #[test]
@@ -253,11 +260,12 @@ fn an_install_record_that_does_not_parse_leaves_the_way_inferred_and_prints_noth
 #[test]
 fn a_run_whose_standard_error_is_a_terminal_is_interactive() {
     let scratch = Scratch::with_reading_list();
-    crate::common::telemetry::seen(&scratch);
-    let collector = Collector::accepting();
-    let mut command = scratch.check_on_terminal(&Clock::fixed(EPOCH));
-    sending(&mut command, &collector.url()).output().unwrap();
-    assert_eq!(events(&collector)[0]["mode"], json!("interactive"));
+    seen(&scratch);
+    let sent = sent_by(|collector| {
+        let mut command = scratch.check_on_terminal(&Clock::fixed(EPOCH));
+        sending(&mut command, &collector.url()).output().unwrap()
+    });
+    assert_eq!(the_event(&sent)["mode"], json!("interactive"));
 }
 
 #[test]
@@ -294,21 +302,20 @@ fn the_git_remote_and_the_configured_names_never_reach_the_event() {
     ]);
     repo.git_ok(&["checkout", "--quiet", "-b", "feature/acme-telltale"]);
     let scratch = &repo.0;
-    crate::common::telemetry::seen(scratch);
-    let collector = Collector::accepting();
-    let mut command = Command::new(env!("CARGO_BIN_EXE_loft"));
-    isolate(&mut command, &scratch.home());
-    software_plant::real_git::isolate(&mut command);
-    sending(&mut command, &collector.url());
-    command
-        .arg("check")
-        .current_dir(&scratch.0)
-        .output()
-        .unwrap();
-    let body = String::from_utf8(collector.events().remove(0)).unwrap();
-    let event: Value = serde_json::from_str(&body).unwrap();
+    seen(scratch);
+    let sent = sent_by(|collector| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_loft"));
+        isolate(&mut command, &scratch.home());
+        software_plant::real_git::isolate(&mut command);
+        sending(&mut command, &collector.url())
+            .arg("check")
+            .current_dir(&scratch.0)
+            .output()
+            .unwrap()
+    });
+    let body = body(&sent);
     assert!(
-        event.get("branch").is_some(),
+        the_event(&sent).get("branch").is_some(),
         "real git named no branch: {body}"
     );
     for telltale in ["telltale", "acme", "Telltale Person", "secret-plans"] {

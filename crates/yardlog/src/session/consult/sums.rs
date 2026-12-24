@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 use serde_json::Value;
 
 use super::{Consultation, Estimate, Order, Scope, Six, Stage};
+use crate::Delegate;
 use crate::session::adapter::Descriptor;
 use crate::session::totals::Who;
 
@@ -31,7 +32,7 @@ pub struct Sums {
     pub stages: BTreeMap<String, Scope>,
     pub no_stage: Option<Scope>,
     pub sessions: Vec<SessionSum>,
-    /// By agent type: `main`, or a subagent's type.
+    /// By agent type: `main`, or a subagent's type, a T3 delegate's role among them.
     pub agents: BTreeMap<String, Scope>,
     /// Each session, with its host, whose adapter does not declare `consults`.
     pub unmeasured: Vec<(String, String)>,
@@ -60,10 +61,11 @@ impl Scope {
     }
 }
 
-/// The name a sum by agent type gives an agent: `main`, or a subagent's type.
-fn agent_type(who: &Who) -> String {
+/// The name a sum by agent type gives an agent: `main`, a subagent's type, or for the main agent of
+/// a T3 delegate's session, what `delegate` goes by as a subagent.
+fn agent_type(who: &Who, delegate: Option<&Delegate>) -> String {
     match who {
-        Who::Main => "main".to_owned(),
+        Who::Main => delegate.map_or("main", Delegate::kind).to_owned(),
         Who::Sub { kind, .. } => kind.clone(),
     }
 }
@@ -99,13 +101,13 @@ impl Sums {
         self.partial |= file.partial;
         for (key, stage) in &file.stages {
             self.stages.entry(key.clone()).or_default().join(&stage.all);
-            self.add_agents(stage);
+            self.add_agents(stage, file.delegate.as_ref());
         }
         if let Some(stage) = &file.no_stage {
             self.no_stage
                 .get_or_insert_with(Scope::default)
                 .join(&stage.all);
-            self.add_agents(stage);
+            self.add_agents(stage, file.delegate.as_ref());
         }
         self.sessions.push(SessionSum {
             session: file.session.clone(),
@@ -116,9 +118,10 @@ impl Sums {
         });
     }
 
-    fn add_agents(&mut self, stage: &Stage) {
+    fn add_agents(&mut self, stage: &Stage, delegate: Option<&Delegate>) {
         for (who, scope) in &stage.agents {
-            self.agents.entry(agent_type(who)).or_default().join(scope);
+            let kind = agent_type(who, delegate);
+            self.agents.entry(kind).or_default().join(scope);
         }
     }
 

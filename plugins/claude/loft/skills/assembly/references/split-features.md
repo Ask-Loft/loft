@@ -4,7 +4,7 @@ A feature of a week or more merges late, into a base that moved under it. Split 
 sub-assemblies that merge into the base one by one, so that each part reaches the people who build
 on it as soon as it ships. The Assembly whose intent holds the split is the main Assembly.
 
-## Propose the split at Order
+## Propose the split at Intent
 
 - Where the work's size is L or XL, propose in the intent a split into sub-assemblies, in its
   `split`, in the order they merge. Give each its `name`, the numbers of the aims it meets in
@@ -65,14 +65,14 @@ named under the aims it meets. A node of the spec diff in no sub-assembly's part
 - Where a pull request merged and its sub-assembly did not record the merge, as where its session
   ended, record the merge in the main, naming the main's task for it, as the host adaptation below
   says. The task is then done, with the merge commit.
-- Where the person sends the main back to Order or Specify, its sub-assemblies at work pause until
+- Where the person sends the main back to Intent or Specify, its sub-assemblies at work pause until
   the main's spec diff is approved again. Each whose part changed then goes back to Specify to take
   its new part.
 
 ## Work a sub-assembly
 
 - A sub-assembly's intent is the main's, with the aims the split gives it, and the person agreed it
-  with the main's. It asks the person nothing at Order and Specify, and starts at Specify.
+  with the main's. It asks the person nothing at Intent and Specify, and starts at Specify.
 - At Specify, take its part from the brief, as the main's approved spec diff has it: each node by
   its key, at the commit the brief names. Bring each node of the part onto the branch as that spec
   diff has it, present or removed, and change no other node.

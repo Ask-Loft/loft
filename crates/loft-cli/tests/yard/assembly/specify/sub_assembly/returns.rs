@@ -1,5 +1,5 @@
 //! What a started sub-assembly is refused through the commands, changing no file: an intent of its
-//! own, since its main's is its own, and a return to Order, since its intent and its spec diff
+//! own, since its main's is its own, and a return to Intent, since its intent and its spec diff
 //! change in its main.
 
 use std::fs;

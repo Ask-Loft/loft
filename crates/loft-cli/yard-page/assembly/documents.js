@@ -9,11 +9,12 @@
 // the end of its header, which the page keeps until the next station picked.
 
 import { h, html, markdown } from '../dom.js';
-import { count, when, who } from '../format.js';
+import { count, when } from '../format.js';
 import * as kept from '../drawing/kept.js';
 import { decisionBar } from '../activity/decision-bar.js';
 import { flagLine } from './build/measure.js';
 import { aims, keepsAndLeaves } from './build/points.js';
+import { actor } from '../agents.js';
 import { icon } from '../drawing/icons.js';
 import { gatedBlock, sentOf, specDiffShown, specDiffVersion, standingOf, versionsFor } from './records.js';
 import { recordedLine, slotted } from '../loft/index.js';
@@ -101,7 +102,7 @@ function documentCard(log, { name, title, what, standing, state, decided, flag =
     { class: 'document-head' },
     h('h2', { class: 'document-title' }, title),
     h('span', { class: 'document-state' }, state),
-    decided ? h('span', { class: 'document-who' }, icon('person'), who(decided.act.by)) : null,
+    decided ? actor(decided.act.by) : null,
     flag,
   );
   const body = h('div', { class: 'document-body', id: `document-${name}`, parts: true }, words, h('div', { class: 'document-whole', parts: true }, whole));
@@ -196,7 +197,9 @@ export function verdictLine(decided) {
   return h(
     'span',
     { class: ['verdict', `verdict--${decided.verdict}`] },
-    `${word} by ${who(decided.act.by)}, `,
+    `${word} by `,
+    actor(decided.act.by),
+    ' ',
     h('time', { datetime: decided.act.at }, when(decided.act.at)),
     decided.reason ? [': ', h('q', {}, decided.reason)] : null,
   );

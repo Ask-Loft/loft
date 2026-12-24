@@ -2,13 +2,15 @@
 //! hand, in the Features, Requirements, criteria, parts of the code and tasks a work reaches and in
 //! the days from its start to its merge; the size a reach gives and the size a number of days falls
 //! in; and the size of the work, which comes from history where at least [`HISTORY`] shipped
-//! Assemblies of a like reach are known, and from its reach where fewer are. Once Specify writes
-//! the spec diff, [`measure`] gives the size its own nodes measure.
+//! Assemblies of a like reach are known, and from its reach where fewer are. What each shipped
+//! Assembly took, which history sizes by, is [`shipped`]'s. Once Specify writes the spec diff,
+//! [`measure`] gives the size its own nodes measure.
 
 pub mod measure;
+pub mod shipped;
 
-use crate::assembly::shipped::Shipped;
 use crate::record::intent::{Reach, Size, SizeSource};
+use shipped::Shipped;
 
 /// The bounds of a size: the most of each figure a work of that size reaches, and the most days
 /// it takes from its start to its merge.

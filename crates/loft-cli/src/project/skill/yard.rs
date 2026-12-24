@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 use super::compose::{ComposeError, Files, find};
 
 /// The `yard` package whose host adaptation is the files `adaptation` of `source`, one after the
-/// other: a host's own, then one it shares with a like host. The references of each lie in the
+/// other: a host's own and those it shares with a like host. The references of each lie in the
 /// folder of its path without `.md`.
 ///
 /// # Errors

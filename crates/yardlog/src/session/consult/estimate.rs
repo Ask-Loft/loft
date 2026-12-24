@@ -168,7 +168,8 @@ impl Live {
         agent.ended.push(open.classes);
     }
 
-    /// Notes a request of `who` that no Yard Log kept: the agent's next request has no earlier
+    /// Notes a request of `who` that no Yard Log kept, or a group of requests whose prompts are counted
+    /// together, neither of which can be measured: the agent's next request has no earlier
     /// one to be measured against, and the calls ended before it are let go.
     pub fn skipped(&mut self, who: &Who) {
         if let Some(agent) = self.agents.get_mut(who) {

@@ -201,7 +201,7 @@ fn an_agreed_intent_is_rewritten_past_order_in_none_of_its_parts() {
             says(
                 &found,
                 field,
-                "only once the Assembly is sent back to Order"
+                "only once the Assembly is sent back to Intent"
             ),
             "{field}: {found:?}"
         );

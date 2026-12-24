@@ -2,7 +2,7 @@
 //! aims, what it keeps, what it leaves out, its size and its split; sent, it holds an aim, a
 //! reason for each aim and each thing left out, and a size, and each sub-assembly of its split is
 //! whole and meets aims of its own that the intent holds; and agreed, it changes only once the
-//! Assembly is sent back to Order. A sub-assembly writes no intent: its main's is its own.
+//! Assembly is sent back to Intent. A sub-assembly writes no intent: its main's is its own.
 
 use crate::assembly::gates::served;
 use crate::input::{ApprovalInput, Fault, Input};
@@ -74,7 +74,7 @@ fn rewritten(input: &Input, held: &Approval, approval: &ApprovalInput) -> Vec<Fa
         Fault::at(
             input,
             field,
-            "an agreed intent changes only once the Assembly is sent back to Order",
+            "an agreed intent changes only once the Assembly is sent back to Intent",
         )
     })
     .collect()

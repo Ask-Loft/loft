@@ -185,7 +185,7 @@ test("a main Assembly's Impact gives each sub-assembly by its number and name wi
 
 test("the header of a flagged spec diff with no split says that its measure calls for a split, with the size it measures, beside the card's state", () => {
   const head = cardOf(measured({ ...MEASURE, size: 'L' }, { calls: 'split', size: 'L' })).querySelector('.document-head');
-  assert.deepEqual([...head.children].map((part) => part.className), ['document-title', 'document-state', 'document-who', 'document-flag', 'document-toggle']);
+  assert.deepEqual([...head.children].map((part) => part.className), ['document-title', 'document-state', 'actor actor--person', 'document-flag', 'document-toggle']);
   assert.equal(words(head.querySelector('.document-flag')), 'Measures L, which calls for a split');
   assert.ok(head.querySelector('.document-flag .icon--size'));
 });
@@ -199,7 +199,7 @@ test("the header of a flagged main Assembly's spec diff says that its split call
 test('the header of a spec diff that is not flagged says nothing of its size', () => {
   for (const made of [measured(), measured({ ...MEASURE, parts: PARTS }), reaching()]) {
     const head = cardOf(made).querySelector('.document-head');
-    assert.deepEqual([...head.children].map((part) => part.className), ['document-title', 'document-state', 'document-who', 'document-toggle']);
+    assert.deepEqual([...head.children].map((part) => part.className), ['document-title', 'document-state', 'actor actor--person', 'document-toggle']);
     assert.doesNotMatch(words(head), /Measures|split|\b(S|M|L|XL)\b/);
   }
 });

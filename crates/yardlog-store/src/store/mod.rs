@@ -358,13 +358,16 @@ impl YardStore {
         Ok((held, read))
     }
 
-    /// The chains of continuations the machine records.
+    /// The chains of continuations and the T3 delegates the machine records.
     fn lineage(&self) -> Result<Lineage, YardStoreError> {
         let Some(home) = &self.home else {
             return Ok(Lineage::default());
         };
+        let continuations = home.read(HomeFile::Continuations)?;
+        let delegates = home.read(HomeFile::Delegates)?;
         Ok(Lineage::read(
-            home.read(HomeFile::Continuations)?.as_deref(),
+            continuations.as_deref(),
+            delegates.as_deref(),
         ))
     }
 

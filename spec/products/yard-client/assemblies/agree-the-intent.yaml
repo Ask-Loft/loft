@@ -2,9 +2,9 @@ key: 01a23be7-429d-77c1-ae82-14535d77a5cd
 slug: agree-the-intent
 name: "Agree the intent"
 body: |
-  At Order the agent explores the specification and the code, and interviews the person until no question is open, uncovering requirements both explicit and implicit. It then writes the product intent, the intent for short: why the work is done, in words and diagrams, then the aims the work is held to, each with its reason, what the work keeps as it is and what it leaves out. The aims and what the work keeps are the points of the intent, which the spec diff answers one by one. The agent sends the intent as the `approval` that serves the gate intent agreed, and the person agrees it, or rejects it with a reason and gets a new version.
+  At Intent the agent explores the specification and the code, and interviews the person until no question is open, uncovering requirements both explicit and implicit. It then writes the product intent, the intent for short: why the work is done, in words and diagrams, then the aims the work is held to, each with its reason, what the work keeps as it is and what it leaves out. The aims and what the work keeps are the points of the intent, which the spec diff answers one by one. The agent sends the intent as the `approval` that serves the gate intent agreed, and the person agrees it, or rejects it with a reason and gets a new version.
 
-  No specification is written at Order: the intent is what Specify turns into one. Once agreed, the intent is kept as it was agreed. A new version comes only from sending the Assembly back to Order, and every version is kept.
+  No specification is written at Intent: the intent is what Specify turns into one. Once agreed, the intent is kept as it was agreed. A new version comes only from sending the Assembly back to Intent, and every version is kept.
 realizes:
   - 01a16469-559e-73c4-85f2-71a7729da1ec
   - 01a16469-559e-73c4-85f2-71a94f0aa021
@@ -61,13 +61,13 @@ requirements:
   - key: 01a23be7-429d-77c1-ae82-14594bc2c488
     statement:
       form: unwanted
-      if: "an agent rewrites an agreed intent while the Assembly is past Order"
+      if: "an agent rewrites an agreed intent while the Assembly is past Intent"
       system: "`loft yard write`"
-      shall: "refuse the batch and say that an agreed intent changes only once the Assembly is sent back to Order."
+      shall: "refuse the batch and say that an agreed intent changes only once the Assembly is sent back to Intent."
     criteria:
       - key: 01a23be7-429d-77c1-ae82-145a651e0ff4
         name: "No file is changed."
       - key: 01a280cd-0240-77bd-b875-4b0b57a95589
         name: "A change of the Markdown, of an aim, of what the work keeps, of what it leaves out, of its size or of its split is each a rewrite of the intent."
       - key: 01a23be7-429d-77c1-ae82-145b0fe32979
-        name: "Once the Assembly is sent back to Order, the agent may send a new version of the intent, which the person agrees again."
+        name: "Once the Assembly is sent back to Intent, the agent may send a new version of the intent, which the person agrees again."

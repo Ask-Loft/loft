@@ -4,11 +4,14 @@
 
 use std::path::Path;
 
+use serde_json::{Value, json};
 use yardlog::actor::identity::is_session_id;
 use yardlog::{Agent, Time};
 use yardlog_store::home::Home;
 
 use super::provider::{Counters, Provider};
+use crate::yard::caller::delegates::Launch;
+use crate::yard::commands::read::has_read;
 use crate::yard::failure::Failure;
 use crate::yard::now;
 use crate::yard::session::consult::{Word, commands_of};
@@ -112,7 +115,23 @@ impl Scene {
         request::record(&home, &self.caller(), now()?)
     }
 
-    /// Whether the actor's session asked for Yard or wrote Yard Log, wherever it works.
+    /// Takes the person's explicit request for Yard, recording it where Yard Client waited, and gives
+    /// whether the actor still needs its briefing: not where Yard Client does nothing, nor where the
+    /// actor has read the branch's Yard Log.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::ask`].
+    pub fn ask_for_briefing(&self) -> Result<bool, Failure> {
+        match self.acts() {
+            Acts::Off => Ok(false),
+            Acts::Waits(_) => self.ask().map(|()| true),
+            Acts::On(_) => Ok(!has_read(&self.caller(), Path::new(&self.dir))),
+        }
+    }
+
+    /// Whether the actor's session asked for Yard, wrote Yard Log or was launched by an agent of a
+    /// session that is served, wherever it works.
     pub fn chose(&self) -> bool {
         request::chose(&self.caller())
     }
@@ -168,6 +187,8 @@ pub struct Observation<'a> {
     /// Why the adapter refuses the tool call that starts, whatever the guards would say of it and
     /// however strictly the repository has them act, in its host's words.
     pub refused: Option<String>,
+    /// The agent that the tool call has T3 Code launch, where it does: once, as the call starts.
+    pub launch: Option<Launch>,
     /// Whether its events tell what a call reads. A host that posts its calls' starts by another
     /// path leaves it to that one, and the hook the call waits for asks git nothing for it.
     pub reads: bool,
@@ -191,6 +212,7 @@ impl<'a> Observation<'a> {
             kept_going: None,
             guarded: true,
             refused: None,
+            launch: None,
             reads: true,
             model: None,
             usage: None,
@@ -216,13 +238,36 @@ pub enum Moment<'a> {
     Compaction,
     ToolStart(Tool<'a>, Work),
     ToolEnd(Tool<'a>, Ended),
-    /// A model request ended, asking for the tools it names, with the tokens the host reported and
-    /// what it says of how the request was served.
-    Request {
-        tools: Vec<&'a str>,
-        counters: Counters,
-        service: Service<'a>,
-    },
+    /// A model request ended, or a group of them that the host counts together.
+    Request(Requested<'a>),
+}
+
+/// A model request that ended, with the tokens the host reported.
+#[derive(Default)]
+pub struct Requested<'a> {
+    /// The id of its event, where the provider gives one, by which it counts once.
+    pub id: Option<&'a str>,
+    /// The tools it asked for, where the host says.
+    pub tools: Option<Vec<&'a str>>,
+    pub counters: Counters,
+    /// What the host says of the group, where it tells of several requests as one.
+    pub group: Option<Group>,
+    pub service: Service<'a>,
+}
+
+/// Several model requests that a host counts together, telling of none by itself.
+#[derive(Clone, Copy)]
+pub struct Group {
+    /// How many there were, where the host says.
+    pub calls: Option<u64>,
+}
+
+impl Group {
+    /// What the event of the group says of it.
+    pub(super) fn event(self) -> Value {
+        self.calls
+            .map_or_else(|| json!({}), |calls| json!({ "calls": calls }))
+    }
 }
 
 /// How a model request was served, each where the host says.

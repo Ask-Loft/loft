@@ -14,9 +14,9 @@ pub mod parts;
 pub mod qa;
 pub mod reach;
 pub mod returns;
-pub mod shipped;
 pub mod sizing;
 pub mod standing;
+pub mod titles;
 
 use crate::actor::act::{Act, Time};
 use crate::record::assembly::{Accepted, Assembly, Commit};

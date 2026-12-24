@@ -228,7 +228,7 @@ fn check(log: &YardLog, reply: &Reply, channel: Channel) -> Result<(), Refused> 
 
 /// Refuses a station named by an outcome that is not a rejection of an Assembly's block, or
 /// that is neither the block's station, one before it nor the Assembly's own, where it stays, a
-/// rejection that sends a sub-assembly back to Order or Specify, and a rejection with no reason
+/// rejection that sends a sub-assembly back to Intent or Specify, and a rejection with no reason
 /// that sends the Assembly back.
 fn rejection_station(
     log: &YardLog,

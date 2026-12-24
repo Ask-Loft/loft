@@ -7,9 +7,9 @@
 use std::thread;
 
 use serde_json::json;
-use yardlog::assembly::shipped::Shipped;
+use yardlog::assembly::sizing::shipped::Shipped;
 use yardlog::record::intent::{Reach, Size};
-use yardlog::{Lineage, Time, YardLogKey};
+use yardlog::{Agent, Lineage, Time, YardLogKey};
 use yardlog_store::Held;
 use yardlog_store::home::{Home, HomeFile};
 
@@ -25,6 +25,7 @@ fn each_file_of_the_machine_has_its_name_in_the_home_directory() {
         (HomeFile::Sessions, "sessions.json"),
         (HomeFile::LastRead, "last-read.json"),
         (HomeFile::Continuations, "continuations.json"),
+        (HomeFile::Delegates, "delegates.json"),
         (HomeFile::Token, "token"),
     ];
     for (file, name) in names {
@@ -239,4 +240,21 @@ fn a_log_the_store_reads_carries_the_chains_of_continuations_its_home_records() 
         panic!("no Yard Log");
     };
     assert_eq!(alone.lineage, Lineage::default());
+}
+
+#[test]
+fn a_log_the_store_reads_carries_the_launchers_its_home_links_delegates_to() {
+    let tree = Tree::new();
+    let batch = json!([{"id": "build", "kind": "stage", "title": "Build", "status": "active"}]);
+    write(&tree.store("feat/x"), &batch);
+    let home = Home::at(tree.scratch.0.join(".yard"));
+    let links = json!({"links": {"child": {"launcher": {"host": "codex", "session": "s1"}}}});
+    home.write(HomeFile::Delegates, links.to_string().as_bytes())
+        .unwrap();
+    let store = tree.store("feat/x").with_home(Some(home));
+    let Held::Log(log) = store.read().unwrap() else {
+        panic!("no Yard Log");
+    };
+    let delegate = log.lineage.delegate(&Agent::main("child")).unwrap();
+    assert_eq!(delegate.launcher, Some(Agent::main_in("codex", "s1")));
 }

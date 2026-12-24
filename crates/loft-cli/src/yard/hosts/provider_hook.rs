@@ -15,19 +15,21 @@ use std::path::{Path, PathBuf};
 use clap::{Args, ValueEnum};
 use serde_json::{Map, Value};
 
-use super::{grok_build, hook_replies};
+use super::{github_copilot, grok_build, hook_replies};
 use crate::finish::Finished;
 use crate::out::format::Output;
 use crate::stop::Stop;
 use crate::yard::args::Beyond;
 
-const SCHEMA: &str = "loft-yard-hook/1";
+const SCHEMA: &str = "loft-yard-hook/2";
 
 /// A host whose native hooks the command takes.
 #[derive(Clone, Copy, ValueEnum)]
 pub enum Named {
     /// Grok Build's Agents Window and its Terminal UI.
     GrokBuild,
+    /// The Copilot CLI and the Copilot target of a local VS Code workspace.
+    GithubCopilot,
 }
 
 impl Named {
@@ -36,6 +38,7 @@ impl Named {
     fn answer(self, native: &Map<String, Value>, port: u16) -> Result<Value, &'static str> {
         match self {
             Self::GrokBuild => grok_build::answer(native, port),
+            Self::GithubCopilot => github_copilot::answer(native, port),
         }
     }
 }

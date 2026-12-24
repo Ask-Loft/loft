@@ -15,7 +15,7 @@ requirements:
     body: "Without its gate a block can be approved and pass nothing, and the Assembly then stands where it was with nothing left to decide. Build and QA keep no gate for an `approval`, and only Build keeps one for a `plan`, so such a block names none there."
     criteria:
       - key: 01a278f2-4c35-7293-b39e-0994f5308a10
-        name: "An `approval` of a stage of Order, Specify or Ship written with no gate is refused, naming the gate that its station keeps."
+        name: "An `approval` of a stage of Intent, Specify or Ship written with no gate is refused, naming the gate that its station keeps."
       - key: 01a278f2-4c35-7293-b39e-0995e3c8731f
         name: "A `plan` of a stage of Build written with no gate is refused, naming `plan-approved`."
       - key: 01a278f2-4c35-7293-b39e-099688636dc4
@@ -23,7 +23,7 @@ requirements:
       - key: 01a278f2-4c35-7293-b39e-09976fd132a3
         name: "A block written again without its gate keeps the gate it held."
       - key: 01a23be9-04b6-7011-83c3-f7c1dc014328
-        name: "The gate `intent-agreed` is held only by an `approval` of a stage of Order."
+        name: "The gate `intent-agreed` is held only by an `approval` of a stage of Intent."
       - key: 01a23be9-04b6-7011-83c3-f7c2457a7a04
         name: "The gate `spec-approved` is held only by an `approval` of a stage of Specify."
       - key: 01a23be9-04b6-7011-83c3-f7c3164bd515
@@ -54,9 +54,9 @@ requirements:
     body: "An Assembly comes to a gate at the gate's own station. It comes to ship approved at QA too, since no gate ends QA and the ship request is what QA ends with. A draft may be written at any station, since only a sent block is decided."
     criteria:
       - key: 01a278f2-4c35-7293-b39e-099c946931fa
-        name: "The `approval` of the spec diff sent while the Assembly is at Order is refused."
+        name: "The `approval` of the spec diff sent while the Assembly is at Intent is refused."
       - key: 01a278f2-4c35-7293-b39e-099d3a7666c3
-        name: "The plan sent while the Assembly is at Order or Specify is refused."
+        name: "The plan sent while the Assembly is at Intent or Specify is refused."
       - key: 01a278f2-4c35-7293-b39e-099ee932a540
         name: "The ship request sent before the Assembly is at QA is refused."
       - key: 01a278f2-4c35-7293-b39e-099f2ad4e5f8

@@ -74,7 +74,7 @@ test('resting on a card of subagents gives for each where it stands, how often a
 
 test('resting on the card of a wait gives how long the person was waited on, or is waited on so far', () => {
   const made = busy();
-  assert.deepEqual(tip(made, titled('Shelf')), ['Shelf', `Waited on you 10 min, from ${when(T('10:20'))}`, 'Order, at Order']);
+  assert.deepEqual(tip(made, titled('Shelf')), ['Shelf', `Waited on you 10 min, from ${when(T('10:20'))}`, 'Intent, at Intent']);
   assert.match(tip(made, titled('CSV header'))[1], /^Waits on you, for .+ so far$/);
 });
 
@@ -86,8 +86,8 @@ test('resting on the card of Loft runs and views gives each command with how oft
 
 test('resting on a stage’s title gives the length and the share of each part of its bar', () => {
   const lines = tip(busy(), (thing) => thing.kind === 'frame' && thing.stage.id === 'order');
-  assert.equal(lines[0], 'Order');
-  assert.equal(lines[1], `done, from ${when(T('10:00'))} for 30 min, at Order`);
+  assert.equal(lines[0], 'Intent');
+  assert.equal(lines[1], `done, from ${when(T('10:00'))} for 30 min, at Intent`);
   assert.deepEqual(lines.slice(2), ['Waits on you: 10 min, 33%', 'Agent work: 20 min, 67%']);
 });
 

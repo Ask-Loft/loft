@@ -1,17 +1,25 @@
 //! QA as a read gives it (the Feature "Check the work at QA"): an issue with what closed it, and,
 //! once the Assembly reached QA, each check declared there with its last run in QA's last cycle,
 //! the issues still open and QA's proof. The proof is the last `trace` view of that cycle: each
-//! criterion it holds with the tests linked to it, the rules reported of it and whether it
-//! passes, which it does where tests are linked to it, no rule is reported of it and every check
-//! declared at QA passed on its last run in that cycle; the view keeps no test's outcome, so the
-//! checks' runs stand for it. A cycle of QA with no `trace` view gives no proof, and says so.
+//! criterion the branch adds or changes, and for a main Assembly each its whole approved spec diff
+//! adds or changes, with the tests linked to it, the rules reported of it and whether it passes,
+//! which it does where tests are linked to it, no rule but [`NOTED`] is reported of it and every
+//! check declared at QA passed on its last run in that cycle; the view keeps no test's outcome, so
+//! the checks' runs stand for it. A cycle of QA with no `trace` view gives no proof, and says so.
+
+use std::collections::BTreeSet;
 
 use serde_json::{Map, Value, json};
-use yardlog::YardLog;
+use yardlog::assembly::parts;
 use yardlog::assembly::qa::{self, Closure};
 use yardlog::log::Block;
 use yardlog::record::assembly::Cycle;
 use yardlog::record::body::Body;
+use yardlog::{Key, YardLog};
+
+/// The rule that holds no criterion back: a literal of its name that none of its tests holds, which
+/// a test may give by a helper or a constant.
+const NOTED: &str = "TR-008";
 
 /// What closed the issue `block` raises, where it is one and reads as closed.
 pub fn closure(log: &YardLog, block: &Block) -> Option<Value> {
@@ -72,22 +80,47 @@ fn proof(log: &YardLog, cycle: &Cycle, checked: bool) -> Value {
         return Value::Object(fields);
     };
     let features = report["features"].as_array().map_or(&[][..], Vec::as_slice);
+    let covered = parts::criteria(log);
     let criteria: Vec<Value> = features
         .iter()
         .flat_map(|feature| {
             let criteria = feature["criteria"]
                 .as_array()
                 .map_or(&[][..], Vec::as_slice);
-            criteria
-                .iter()
+            (criteria.iter())
+                .filter(|criterion| changed(criterion) || covers(&covered, criterion))
                 .map(|criterion| entry(feature, criterion, checked))
         })
         .collect();
-    let passes = !criteria.is_empty() && criteria.iter().all(|c| c["passes"] == true);
     fields.insert("view".to_owned(), json!(view.key.to_string()));
-    fields.insert("passes".to_owned(), json!(passes));
+    if criteria.is_empty() {
+        let base = report["base"].as_str().unwrap_or("its base");
+        let none = format!(
+            "The branch adds and changes no criterion of a Feature against `{base}`, so there is \
+             none to prove"
+        );
+        fields.insert("note".to_owned(), json!(none));
+    } else {
+        let passes = criteria.iter().all(|criterion| criterion["passes"] == true);
+        fields.insert("passes".to_owned(), json!(passes));
+    }
     fields.insert("criteria".to_owned(), Value::Array(criteria));
     Value::Object(fields)
+}
+
+/// Whether the branch adds or changes `criterion`, as its `trace` view recorded; a view that an
+/// earlier `loft` recorded does not say, and each of its criteria counts.
+fn changed(criterion: &Value) -> bool {
+    criterion.get("change") != Some(&Value::Null)
+}
+
+/// Whether `criterion` is one of `covered`, the criteria a main Assembly's whole approved spec diff
+/// adds or changes, which its proof covers as its own though the base now holds one as a
+/// sub-assembly's merge brought it in (the Feature "Ship a split feature").
+fn covers(covered: &BTreeSet<Key>, criterion: &Value) -> bool {
+    (criterion["key"].as_str())
+        .and_then(|key| Key::parse(key).ok())
+        .is_some_and(|key| covered.contains(&key))
 }
 
 /// A criterion of the proof: its key, label, name and Feature, its tests and rules, the reason it
@@ -95,7 +128,8 @@ fn proof(log: &YardLog, cycle: &Cycle, checked: bool) -> Value {
 fn entry(feature: &Value, criterion: &Value, checked: bool) -> Value {
     let list = |name: &str| criterion[name].as_array().cloned().unwrap_or_default();
     let (tests, rules) = (list("tests"), list("rules"));
-    let passes = checked && !tests.is_empty() && rules.is_empty();
+    let held = rules.iter().any(|rule| rule != NOTED);
+    let passes = checked && !tests.is_empty() && !held;
     let mut fields = json!({
         "key": criterion["key"],
         "label": criterion["label"],

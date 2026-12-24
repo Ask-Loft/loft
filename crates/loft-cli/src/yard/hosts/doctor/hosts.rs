@@ -1,6 +1,7 @@
 //! Report the available settings and manifests separately from native hook approval.
 mod claude;
-use super::{Report, VERSION, directory, safe_version};
+use super::{Report, VERSION, safe_version};
+use crate::machine::environment::directory;
 use crate::machine::launcher;
 use serde_json::Value;
 use std::collections::BTreeSet;

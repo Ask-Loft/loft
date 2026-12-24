@@ -27,7 +27,7 @@ use crate::yard::{By, by};
 #[derive(Subcommand)]
 pub enum Action {
     /// Start an Assembly on the branch the worktree is on, which has no Yard Log yet: open its
-    /// Yard Log on the line `greenfield`, at Order.
+    /// Yard Log on the line `greenfield`, at Intent.
     Start(start::StartArgs),
     /// Send the Assembly back to a station before its own, as the person asked in the chat, with
     /// their reason: recorded for the person, by git's `user.name` and `user.email`.

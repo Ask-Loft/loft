@@ -18,7 +18,7 @@ in `baseMoved`, before any of them fetches it.
 
 | Station | Where the base moved |
 | --- | --- |
-| Order | Rebase onto it before you send the intent. |
+| Intent | Rebase onto it before you send the intent. |
 | Build | Rebase onto it between two tasks, once the active one is done. |
 | Specify, QA and Ship | Where the move touches the Assembly, ask the person with a base-move question, and rebase only where they choose a rebase. Where it touches nothing, go on without a rebase. |
 

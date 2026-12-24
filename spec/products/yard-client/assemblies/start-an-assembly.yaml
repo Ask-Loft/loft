@@ -31,11 +31,11 @@ requirements:
       - key: 01a23be7-429e-70cb-86c3-8b23b7e708d2
         name: "Yard Log's root holds the line `greenfield` with its stations in order."
       - key: 01a23be7-429e-70cb-86c3-8b24f579a766
-        name: "Yard Log holds five stages in the line's order, with the ids `order`, `specify`, `build`, `qa` and `ship`, titled Order, Specify, Build, QA and Ship, each with the station of its id."
+        name: "Yard Log holds five stages in the line's order, with the ids `order`, `specify`, `build`, `qa` and `ship`, titled Intent, Specify, Build, QA and Ship, each with the station of its id."
       - key: 01a23be7-429e-70cb-86c3-8b2576c9e7cf
         name: "The `order` stage is `active`, made active by the starting agent, and the other four stages are `planned`."
       - key: 01a23be7-429e-70cb-86c3-8b2614091262
-        name: "The Assembly's first cycle, at Order, starts with the start."
+        name: "The Assembly's first cycle, at Intent, starts with the start."
       - key: 01a23be7-429e-70cb-86c3-8b27c06d4208
         name: "Yard Log records its base branch by the rule that a `loft yard write` that opens Yard Log follows, `--base` and `--default-base` included."
       - key: 01a23be7-429e-70cb-86c3-8b28e777cd50
@@ -50,7 +50,7 @@ requirements:
       shall: "show the Yard page on the Assembly, as it shows the page beside the session."
     criteria:
       - key: 01a23be7-429e-70cb-86c3-8b2bef4b9fd0
-        name: "The page shown is the Assembly's, at Order, at the address the start gave."
+        name: "The page shown is the Assembly's, at Intent, at the address the start gave."
       - key: 01a23be7-429e-70cb-86c3-8b2c1e528ec4
         name: "A page already showing the Assembly is not opened a second time."
   - key: 01a23be7-429e-70cb-86c3-8b2db1a5cb79

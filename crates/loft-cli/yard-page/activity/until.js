@@ -3,12 +3,7 @@
 // the whole chart runs to, which stops at Yard Log's last record once Yard Log is closed, or once
 // none of its sessions is heard and no submission is open.
 
-import { agentKey, ms } from '../format.js';
-
-/** The session of an agent, a subagent's included, as the activity names it. @param {any} by */
-function sessionOf(by) {
-  return by ? agentKey({ host: by.host ?? 'claude-code', session: by.session }) : '';
-}
+import { ms, sessionKey } from '../format.js';
 
 /**
  * The time each session's unended work runs to: its last event, once it stopped; now otherwise.
@@ -20,9 +15,9 @@ export function caps(log, now) {
   /** @type {Map<string, number>} */
   const stopped = new Map();
   for (const activity of log?.activity ?? []) {
-    if (activity.stopped === true && activity.lastEnded) stopped.set(sessionOf(activity), Math.min(now, ms(activity.lastEnded)));
+    if (activity.stopped === true && activity.lastEnded) stopped.set(sessionKey(activity), Math.min(now, ms(activity.lastEnded)));
   }
-  return (by) => stopped.get(sessionOf(by)) ?? now;
+  return (by) => (by && stopped.get(sessionKey(by))) ?? now;
 }
 
 /**

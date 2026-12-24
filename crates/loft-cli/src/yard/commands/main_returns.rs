@@ -1,5 +1,5 @@
 //! A main Assembly's returns reaching its sub-assemblies (the Feature "Accept a sub-assembly's
-//! part in its main"), after the main's own write. The person's return of the main to Order or
+//! part in its main"), after the main's own write. The person's return of the main to Intent or
 //! Specify, by `loft yard assembly back`, the page's return or a rejection that names one of them,
 //! pauses each sub-assembly at work, the return its cause; the person's approval of the main's
 //! revised spec diff, in the terminal or on the page, resumes each, and sends back to Specify each

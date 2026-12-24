@@ -162,7 +162,7 @@ pub struct Pause {
 
 words! {
     /// What paused an Assembly: the person, an interruption, or, for a sub-assembly, its main
-    /// Assembly sent back to Order or Specify.
+    /// Assembly sent back to Intent or Specify.
     Cause { Person = "person", Interruption = "interruption", Main = "main" }
 }
 

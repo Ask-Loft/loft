@@ -8,7 +8,7 @@ mod flag;
 mod measure;
 
 use yardlog::YardLogKey;
-use yardlog::assembly::shipped::Shipped;
+use yardlog::assembly::sizing::shipped::Shipped;
 use yardlog::assembly::sizing::{BOUNDS, HISTORY, of_days, of_reach, size};
 use yardlog::record::intent::{Reach, Size, SizeSource};
 

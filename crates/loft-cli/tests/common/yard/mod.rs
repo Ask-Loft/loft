@@ -5,11 +5,14 @@
 
 pub mod claude;
 pub mod events;
+pub mod github_copilot;
 pub mod grok_build;
 pub mod records;
 
 use std::fs;
 use std::path::PathBuf;
+#[cfg(unix)]
+use std::process::Command;
 use std::process::{Child, Output, Stdio};
 
 use serde_json::{Map, Value, json};
@@ -39,6 +42,28 @@ pub struct Yard {
 }
 
 impl Yard {
+    /// The shell of an agent that works in the repository, which runs `line` with the program `loft`
+    /// for its `loft`. A host names its session to that shell in a variable of its own.
+    #[cfg(unix)]
+    pub fn agent_shell(&self, loft: &str, line: &str) -> Command {
+        let line = line.replace("loft yard", &format!("'{loft}' yard"));
+        // What the shell's `loft` inherits is what any other run is given, the simulated git first.
+        let usual = self.scratch.command(Some(&self.git), &self.clock);
+        let mut command = Command::new("sh");
+        for (name, value) in usual.get_envs() {
+            match value {
+                Some(value) if name == "PATH" => {
+                    let path = [PathBuf::from(value), "/usr/bin".into(), "/bin".into()];
+                    command.env(name, std::env::join_paths(path).unwrap())
+                }
+                Some(value) => command.env(name, value),
+                None => command.env_remove(name),
+            };
+        }
+        command.current_dir(&self.scratch.0).args(["-c", &line]);
+        command
+    }
+
     /// An empty repository on [`BRANCH`] whose person is named, at [`EPOCH`].
     pub fn new() -> Self {
         Self::on(BRANCH)
@@ -309,8 +334,11 @@ pub fn closed(yard: &mut Yard, git: GitScenario, session: &str, extra: &[&str]) 
 
 /// The file in git's own directory that names the wait holding a submission's lease.
 pub fn holder(yard: &Yard, submission: &str) -> PathBuf {
-    yard.scratch
-        .0
-        .join(".git/yard/leases")
-        .join(format!("{submission}.holder"))
+    holder_at(&yard.scratch.0, submission)
+}
+
+/// [`holder`], in the worktree whose top is `tree`.
+pub fn holder_at(tree: &std::path::Path, submission: &str) -> PathBuf {
+    let leases = tree.join(".git/yard/leases");
+    leases.join(format!("{submission}.holder"))
 }

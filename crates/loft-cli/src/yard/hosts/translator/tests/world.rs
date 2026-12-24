@@ -159,7 +159,13 @@ impl World {
         fs::write(&path, script.to_string()).unwrap();
         let mut command = Command::new(env::current_exe().unwrap());
         software_plant::real_git::forget_repository(&mut command);
-        for name in ["PLUGIN_DATA", "LOFT_YARD_HOME", "CODEX_HOME"] {
+        for name in [
+            "PLUGIN_DATA",
+            "LOFT_YARD_HOME",
+            "CODEX_HOME",
+            "COPILOT_HOME",
+            "COPILOT_PROJECT_DIR",
+        ] {
             command.env_remove(name);
         }
         Clock::fixed(EPOCH).passing().apply(&mut command);

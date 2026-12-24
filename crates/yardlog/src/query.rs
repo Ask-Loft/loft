@@ -216,9 +216,12 @@ fn completed(log: &YardLog, submission: &Submission) -> Option<Time> {
 /// The stages `active` for `agent`: those it, or a session of its chain, made `active` last,
 /// whatever type it names.
 pub fn active_stages_of<'a>(log: &'a YardLog, agent: &'a Agent) -> impl Iterator<Item = &'a Block> {
-    log.stages.iter().map(|file| &file.stage).filter(|stage| {
-        is_active(stage) && owner(stage).is_some_and(|owner| log.lineage.same(owner, agent))
-    })
+    log.stages
+        .iter()
+        .map(|file| &file.stage)
+        .filter(move |stage| {
+            is_active(stage) && owner(stage).is_some_and(|owner| log.lineage.same(owner, agent))
+        })
 }
 
 /// The open submission that holds the block `key`, where one does.
@@ -309,7 +312,7 @@ pub fn executions(block: &Block) -> Vec<Execution> {
         let active = spans.last().filter(|span| span.ended.is_none());
         let unchanged = active.is_some_and(|span| {
             task.state == TaskState::Active
-                && Lineage::default().same_or_none(span.assignee.as_ref(), task.assignee.as_ref())
+                && Lineage::default().same(span.assignee.as_ref(), task.assignee.as_ref())
         });
         if unchanged {
             continue;

@@ -9,11 +9,11 @@ use std::process::Output;
 
 use serde_json::{Value, json};
 use software_plant::releases::Release;
-use software_plant::{Clock, ReleaseFeed};
+use software_plant::{Clock, Collector, ReleaseFeed};
 
 use super::install::{CLAUDE, CODEX, installed};
 use crate::common::snapshot::{copy_tree, snapshot};
-use crate::common::telemetry::{asking, sent};
+use crate::common::telemetry::{asking, command, seen};
 use crate::common::{EPOCH, Scratch, help, schema, skill_source, stderr, stdout};
 use crate::project::plugins::PACKAGES;
 
@@ -29,18 +29,31 @@ const LINK: &str = "../../crates/loft-cli/skill/loft-spec";
 /// installs one, and the files of its Yard adaptation.
 type Plugin = (&'static str, Option<&'static str>, &'static [&'static str]);
 
-const PLUGINS: [Plugin; 4] = [
+const PLUGINS: [Plugin; 5] = [
     ("plugins/claude/loft", Some(CLAUDE), &["agents/claude.md"]),
     ("plugins/codex/loft", Some(CODEX), &["agents/codex.md"]),
     (
         "plugins/grok-build/loft",
         None,
-        &["agents/grok-build.md", "agents/grok.md"],
+        &[
+            "agents/grok-build.md",
+            "agents/revisions.md",
+            "agents/grok.md",
+        ],
     ),
     (
         "plugins/grok-build-tui/loft",
         None,
-        &["agents/grok-build-tui.md", "agents/grok.md"],
+        &[
+            "agents/grok-build-tui.md",
+            "agents/revisions.md",
+            "agents/grok.md",
+        ],
+    ),
+    (
+        "plugins/github-copilot/loft",
+        None,
+        &["agents/github-copilot.md", "agents/revisions.md"],
     ),
 ];
 
@@ -180,9 +193,14 @@ fn skill_package_reports_the_package_directories_it_wrote() {
 #[test]
 fn skill_package_sends_no_command_event_and_asks_for_no_update() {
     let scratch = repository();
-    let run = sent(&scratch, &["skill", "package"], None);
-    assert_eq!(run.output.status.code(), Some(0), "{}", stderr(&run.output));
-    assert!(run.events.is_empty(), "{:?}", run.events);
+    seen(&scratch);
+    let collector = Collector::accepting();
+    let output = command(&scratch, None, &collector)
+        .args(["skill", "package"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert_eq!(collector.requests().len(), 0);
     let feed = ReleaseFeed::listing(vec![Release::published("v99.0.0")]);
     let mut command = scratch.command(None, &Clock::fixed(EPOCH));
     let output = asking(&mut command, &feed.url())

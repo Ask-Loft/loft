@@ -13,7 +13,7 @@ use super::cycles::planned as assembled;
 use super::{facts, faults, started, try_write, write};
 use crate::common::{context, handle, main_agent, planned, subagent};
 
-/// The task `id` at Order in the state `state`.
+/// The task `id` at Intent in the state `state`.
 fn task(id: &str, state: &str) -> Value {
     json!({"id": id, "kind": "task", "stage": "order", "title": id, "state": state})
 }

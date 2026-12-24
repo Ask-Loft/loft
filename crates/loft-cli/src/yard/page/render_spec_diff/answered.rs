@@ -5,7 +5,7 @@
 use std::collections::BTreeSet;
 
 use serde_json::{Map, Value, json};
-use yardlog::assembly::shipped::reach_json;
+use yardlog::assembly::sizing::shipped::reach_json;
 use yardlog::assembly::{answered, gates};
 use yardlog::log::{Block, Version};
 use yardlog::record::answer::{Answer, Met};

@@ -79,4 +79,4 @@ requirements:
       - key: 01a23ee0-f587-7082-b34d-76cc43b6cbf2
         name: "The sum under no gate is the sum of every totals file's counts under no gate."
       - key: 01a23ee0-f587-7082-b34d-76cda364a101
-        name: "Each agent is summed apart: the main agent of each host, and each subagent by its session, its id and its type, each for every model and provider it ran on."
+        name: "Each agent is summed apart: the main agent of each host, each subagent by its session, its id and its type, and each T3 delegate by its session and its launcher, each for every model and provider it ran on."

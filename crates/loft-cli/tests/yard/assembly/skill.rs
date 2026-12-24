@@ -1,6 +1,6 @@
 //! The `assembly` skill, composed for Claude Code: one `SKILL.md` of at most 500 lines whose
 //! frontmatter holds its name and description alone, beside the references it links, whose shared
-//! source names no host, and which teaches the start, Order, Specify, the wait at each gate and
+//! source names no host, and which teaches the start, Intent, Specify, the wait at each gate and
 //! sending an Assembly back.
 
 use std::fs;
@@ -145,7 +145,7 @@ fn the_assembly_skill_tells_the_agent_to_give_the_person_the_name_the_short_key_
 fn the_assembly_skill_tells_the_agent_to_study_first_and_ask_each_order_question_in_its_stage() {
     says(&[
         "Study the code and the specification before you ask",
-        "Ask each question of Order as a `question` of the `order` stage",
+        "Ask each question of Intent as a `question` of the `order` stage",
         "Change nothing under `spec/`",
     ]);
 }
@@ -161,7 +161,7 @@ fn the_assembly_skill_tells_the_agent_to_send_the_intent_as_the_approval_of_inte
 
 #[test]
 fn the_assembly_skill_says_an_agreed_intent_changes_only_once_sent_back_to_order() {
-    says(&["An agreed intent changes only once the person sends the Assembly back to Order"]);
+    says(&["An agreed intent changes only once the person sends the Assembly back to Intent"]);
 }
 
 #[test]

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "loft-yard-read-5.json",
-  "title": "The result of `loft yard read --format json`, version 5: the branch's Yard Log, an Assembly's where it is one, or what changed since a revision",
+  "$id": "loft-yard-read-6.json",
+  "title": "The result of `loft yard read --format json`, version 6: the branch's Yard Log, an Assembly's where it is one, or what changed since a revision",
   "oneOf": [
     {
       "type": "object",
@@ -274,7 +274,7 @@
           }
         },
         "schema": {
-          "const": "loft-yard-read/5"
+          "const": "loft-yard-read/6"
         },
         "outcome": {
           "const": "read"
@@ -312,7 +312,7 @@
       ],
       "properties": {
         "schema": {
-          "const": "loft-yard-read/5"
+          "const": "loft-yard-read/6"
         },
         "outcome": {
           "const": "error"
@@ -2761,7 +2761,7 @@
               }
             },
             "proof": {
-              "description": "The last `trace` view of QA's last cycle, each criterion with its tests and whether it passes; with no such view, a note that says so",
+              "description": "The last `trace` view of QA's last cycle, each criterion the branch adds or changes with its tests and whether it passes; with no such view, or no such criterion, a note that says so",
               "type": "object",
               "additionalProperties": false,
               "required": [
@@ -2780,7 +2780,7 @@
                   "type": "string"
                 },
                 "passes": {
-                  "description": "Whether every criterion of the proof passes",
+                  "description": "Whether every criterion of the proof passes, where it holds any",
                   "type": "boolean"
                 },
                 "criteria": {
@@ -2835,7 +2835,7 @@
                         "type": "string"
                       },
                       "passes": {
-                        "description": "Whether tests are linked to it, no rule is reported of it, and every check declared at QA passed on its last run in QA's last cycle",
+                        "description": "Whether tests are linked to it, no rule but TR-008 is reported of it, and every check declared at QA passed on its last run in QA's last cycle",
                         "type": "boolean"
                       }
                     }
@@ -3296,6 +3296,10 @@
               "summary": {
                 "description": "What the run found, in Markdown, as the agent summed it up",
                 "type": "string"
+              },
+              "summaryHtml": {
+                "description": "The page server's only: the summary as HTML, with raw HTML shown as text",
+                "type": "string"
               }
             }
           }
@@ -3513,6 +3517,9 @@
         "session": {
           "type": "string"
         },
+        "delegate": {
+          "$ref": "#/$defs/delegate"
+        },
         "lastEnded": {
           "type": "string"
         },
@@ -3523,7 +3530,23 @@
         "turns": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/span"
+            "description": "One of the main agent's turns, and for a T3 delegate's the stage it worked for as it started, where it had one",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "started"
+            ],
+            "properties": {
+              "started": {
+                "type": "string"
+              },
+              "ended": {
+                "type": "string"
+              },
+              "stage": {
+                "type": "string"
+              }
+            }
           }
         },
         "subagents": {
@@ -3695,6 +3718,10 @@
           "type": "integer",
           "minimum": 0
         },
+        "requestsPartial": {
+          "description": "Where `requests` leaves some out: a host counted a group of them together and did not say how many",
+          "const": true
+        },
         "work": {
           "type": "array",
           "items": {
@@ -3725,6 +3752,10 @@
               "requests": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "requestsPartial": {
+                "description": "Where `requests` leaves some out: a host counted a group of them together and did not say how many",
+                "const": true
               }
             }
           }
@@ -3794,6 +3825,10 @@
               "requests": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "requestsPartial": {
+                "description": "Where `requests` leaves some out: a host counted a group of them together and did not say how many",
+                "const": true
               },
               "tools": {
                 "description": "Each tool the step called, with the number of its calls",
@@ -3909,7 +3944,7 @@
           "$ref": "#/$defs/counts"
         },
         "agentsApart": {
-          "description": "Each agent apart: each host's main agent first, then each subagent by its session, its id and its type, each for every model and provider it ran on",
+          "description": "Each agent apart: each host's main agent first, then each subagent by its session, its id and its type, each for every model and provider it ran on; a T3 delegate is a subagent whose id is its session's, with its launch",
           "type": "array",
           "items": {
             "type": "object",
@@ -3943,6 +3978,9 @@
               },
               "tokens": {
                 "$ref": "#/$defs/counts"
+              },
+              "delegate": {
+                "$ref": "#/$defs/delegate"
               }
             }
           }
@@ -4028,7 +4066,7 @@
                 "description": "Each subagent's counts within the stage's, the most tokens first",
                 "type": "array",
                 "items": {
-                  "description": "A subagent, by its session, its id and its type",
+                  "description": "A subagent, by its session, its id and its type, or a T3 delegate, whose id is its session's, with its launch",
                   "type": "object",
                   "additionalProperties": false,
                   "required": [
@@ -4050,6 +4088,9 @@
                     },
                     "tokens": {
                       "$ref": "#/$defs/counts"
+                    },
+                    "delegate": {
+                      "$ref": "#/$defs/delegate"
                     }
                   }
                 }
@@ -4086,6 +4127,7 @@
             "additionalProperties": false,
             "required": [
               "who",
+              "host",
               "model",
               "provider",
               "tokens",
@@ -4093,6 +4135,13 @@
             ],
             "properties": {
               "who": {
+                "type": "string"
+              },
+              "host": {
+                "type": "string"
+              },
+              "type": {
+                "description": "The type its subagents share; absent for a main agent",
                 "type": "string"
               },
               "model": {
@@ -4141,12 +4190,15 @@
               },
               "tokens": {
                 "$ref": "#/$defs/counts"
+              },
+              "delegate": {
+                "$ref": "#/$defs/delegate"
               }
             }
           }
         },
         "before": {
-          "description": "What the sessions spent before Yard Log kept their first event, added to no other sum: each host's main agent first, then each subagent by its session, its id and its type, each for every model it ran on",
+          "description": "What the sessions spent before Yard Log kept their first event, added to no other sum: each host's main agent first, then each subagent by its session, its id and its type, each for every model it ran on; a T3 delegate is a subagent whose id is its session's, with its launch",
           "type": "array",
           "items": {
             "type": "object",
@@ -4181,6 +4233,9 @@
               },
               "tokens": {
                 "$ref": "#/$defs/counts"
+              },
+              "delegate": {
+                "$ref": "#/$defs/delegate"
               }
             }
           }
@@ -4866,6 +4921,29 @@
           "items": {
             "$ref": "#/$defs/consultAgent"
           }
+        }
+      }
+    },
+    "delegate": {
+      "description": "The launch of a session's main agent, a T3 delegate: the agent that launched it, or `unknown`, and the role it was given, where one is known",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "launcher"
+      ],
+      "properties": {
+        "launcher": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/assignee"
+            },
+            {
+              "const": "unknown"
+            }
+          ]
+        },
+        "role": {
+          "type": "string"
         }
       }
     }

@@ -13,6 +13,7 @@ use yardlog_store::home::Home;
 
 use crate::finish::Finished;
 use crate::json;
+use crate::machine::environment::directory;
 use crate::machine::version::{VERSION, Version};
 use crate::out::{format::Output, outln};
 use crate::yard::{args::DEFAULT_PORT, failure::Failure};
@@ -92,14 +93,6 @@ impl Report {
 
 fn safe_version(value: &str) -> Option<&str> {
     (value.len() <= 64 && Version::parse(value).is_some()).then_some(value)
-}
-
-fn directory(name: &str, default: &str) -> Option<PathBuf> {
-    std::env::var_os(name)
-        .filter(|s| !s.is_empty())
-        .map(PathBuf::from)
-        .or_else(|| std::env::home_dir().map(|p| p.join(default)))
-        .filter(|p| p.is_absolute())
 }
 
 pub fn run(root: &Path, args: &DoctorArgs) -> Finished {

@@ -1,7 +1,7 @@
 //! What a block of an Assembly is refused without, so that no record leaves the line with nothing
 //! to go on from: a block of a station that keeps a gate for its kind names that gate and says
 //! what the person decides, a new task of Build names the spec nodes it serves, a decision says
-//! who took it and, where the agent took it alone past Order, the spec nodes it bears on, and a
+//! who took it and, where the agent took it alone past Intent, the spec nodes it bears on, and a
 //! task that is dropped says why. A task mirrored from an agent's own list, which knows no spec
 //! node and gives no reason, is asked for neither. A plain Yard Log is held to one rule alone: a
 //! reason belongs to a dropped task.

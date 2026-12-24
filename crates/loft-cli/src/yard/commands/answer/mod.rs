@@ -2,7 +2,7 @@
 //! and decisions given in the agent host's own dialog, recorded with the person's Act and the
 //! channel `terminal`, all at one revision. A block answered or decided first elsewhere keeps
 //! that answer, and the later one is refused and named; a block in no open submission refuses
-//! the whole run. Answers that send a main Assembly back to Order or Specify, or pass its gate
+//! the whole run. Answers that send a main Assembly back to Intent or Specify, or pass its gate
 //! spec approved again, then reach its sub-assemblies at work (`main_returns`). While a move of
 //! the base that touches the Assembly waits on the person, their answers pass no gate (the
 //! Feature "Follow the base").
@@ -145,7 +145,7 @@ pub fn record(branch: &Branch, named: &[Named], channel: Channel) -> Result<Reco
             {
                 all.append(own);
             }
-            // A main sent back to Order or Specify pauses its sub-assemblies at work, and its spec
+            // A main sent back to Intent or Specify pauses its sub-assemblies at work, and its spec
             // diff approved again resumes them.
             if let Some(reaching) = reaching {
                 located["subAssemblies"] = reaching.carry_out(branch);

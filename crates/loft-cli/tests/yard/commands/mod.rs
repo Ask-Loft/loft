@@ -82,9 +82,10 @@ fn each_yard_command_prints_one_document_its_own_schema_holds() {
             format!(
                 "loft-{schema}/{}",
                 match command.as_str() {
-                    "read" | "protocol" => 5,
+                    "read" => 6,
+                    "protocol" => 5,
                     "claude-hook" | "write" => 4,
-                    "wait" | "codex-hook" | "serve" | "page" | "close" => 2,
+                    "hook" | "wait" | "codex-hook" | "serve" | "page" | "close" => 2,
                     _ => 1,
                 }
             )

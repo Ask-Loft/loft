@@ -5,11 +5,11 @@
 
 /**
  * @typedef {{ input?: number, cacheRead?: number, cacheWrite?: number, output?: number, partial?: string[] }} Counts
- * @typedef {{ host?: string, agent: string, type?: string, session?: string, model: string, provider?: string, tokens: Counts }} AgentApart
+ * @typedef {{ host?: string, agent: string, type?: string, session?: string, model: string, provider?: string, delegate?: import('../delegates.js').Delegate, tokens: Counts }} AgentApart
  * @typedef {{ all: Counts, noStage: Counts,
- *   stages: { stage: string, tokens: Counts, agents: { session: string, agent: string, type: string, tokens: Counts }[] }[],
+ *   stages: { stage: string, tokens: Counts, agents: { session: string, agent: string, type: string, delegate?: import('../delegates.js').Delegate, tokens: Counts }[] }[],
  *   submissions: { submission: string, tokens: Counts }[],
- *   agents: { who: string, model: string, tokens: Counts }[],
+ *   agents: { who: string, host: string, type?: string, model: string, tokens: Counts }[],
  *   agentsApart: AgentApart[],
  *   before: AgentApart[],
  *   notCounted: number,

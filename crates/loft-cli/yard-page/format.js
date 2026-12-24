@@ -104,11 +104,12 @@ export function worker(by) {
   return by.agent ? `${by.agentType ?? 'subagent'} ${by.agent.slice(0, 8)}` : 'main agent';
 }
 
-/** The full execution identity, kept separate from a stage's owner and version author.
+/** The full execution identity, kept separate from a stage's owner and version author. A T3
+ * delegate's agent id is its session's, which is given once.
  * @param {Actor} by
  */
 export function assignee(by) {
-  const identity = [by.host, by.session, by.agent ?? 'main'].join(' / ');
+  const identity = [...new Set([by.host, by.session, by.agent ?? 'main'])].join(' / ');
   return by.agentType ? `${identity} (${by.agentType})` : identity;
 }
 
@@ -120,6 +121,11 @@ export function agentKey(by) {
   if (!by) return '';
   const session = by.host === 'claude-code' ? String(by.session ?? '') : `${by.host}~${by.session ?? ''}`;
   return by.agent ? `${session}/${by.agent}` : session;
+}
+
+/** The session of an agent, a subagent's included, as one key. @param {{ host?: string, session?: string }} by */
+export function sessionKey(by) {
+  return agentKey({ host: by.host ?? 'claude-code', session: by.session });
 }
 
 /** The names of the hosts Yard knows, by the name its records give each. */

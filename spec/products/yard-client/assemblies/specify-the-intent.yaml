@@ -116,7 +116,7 @@ requirements:
       shall: "refuse an agent's edit under `spec/`, naming the station and saying that `spec/` changes only once the Assembly is sent back to Specify."
     criteria:
       - key: 01a23be7-429d-77c1-ae82-1494dc3fea5f
-        name: "An edit under `spec/` at Order is refused."
+        name: "An edit under `spec/` at Intent is refused."
       - key: 01a23be7-429d-77c1-ae82-1495b038d5f9
         name: "An edit under `spec/` at Build, QA or Ship is refused."
       - key: 01a23be7-429d-77c1-ae82-14962319b419
@@ -141,4 +141,4 @@ requirements:
       - key: 01a23be7-429e-70cb-86c3-8b1f108b4e2f
         name: "A cycle of Specify that the Assembly is sent back to ends with a new spec diff, which the person approves again and which is pinned in its turn."
       - key: 01a27d4d-a8b0-754c-a82e-f11aeb992003
-        name: "From a return to Specify or to Order until the gate passes again, the spec diff is the latest `spec-change` view recorded at Specify, and not the one pinned before, so that the person decides the diff they are shown."
+        name: "From a return to Specify or to Intent until the gate passes again, the spec diff is the latest `spec-change` view recorded at Specify, and not the one pinned before, so that the person decides the diff they are shown."
