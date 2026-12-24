@@ -1,7 +1,7 @@
 key: 01a28992-a250-72db-9cf2-e11198383362
 slug: run-ci-once-for-each-change
 name: "Run CI once for each change"
-body: "CI checks a change on its pull request, and checks again what reaches a branch that releases come from. A push to a feature branch starts no run of its own, since the pull request's run already checks it. GitHub starts no run for a pull request that conflicts with its base, nor for a branch without one, so a person can start CI on a branch by hand."
+body: "CI checks a change on its pull request into a branch that releases come from, and checks again what reaches that branch. A push to a feature branch starts no run of its own, since the pull request's run already checks it. A pull request into a feature branch, such as one stacked on another pull request, starts none either: its change is checked once it reaches a pull request into `develop`, `main` or a minor line. GitHub starts no run for a pull request that conflicts with its base, nor for a branch without one, so a person can start CI on a branch by hand."
 realizes:
   - 01a28992-a250-72db-9cf2-e110ef5a5fd2
 mentions:
@@ -10,12 +10,25 @@ requirements:
   - key: 01a28992-a250-72db-9cf2-e112df89e933
     statement:
       form: event_driven
-      when: "a pull request is opened, reopened or pushed to"
+      when: "a pull request into `main`, into `develop` or into a minor line `develop-X.Y` is opened, reopened or pushed to"
       system: "the CI workflow"
       shall: "run its jobs on the pull request."
     criteria:
       - key: 01a28992-a250-72db-9cf2-e11349007b02
-        name: "A pull request runs the jobs whatever branch it merges into."
+        name: "A pull request into `main` or into `develop` runs the jobs."
+      - key: 01a2a813-a23d-74b7-8489-518e485e549f
+        name: "A pull request into a line `develop-X.Y` runs the jobs, whatever the number of digits of `X` and `Y`."
+  - key: 01a2a813-a23d-74b7-8489-518fa188d9ae
+    statement:
+      form: event_driven
+      when: "a pull request into a branch other than `main`, `develop` and the minor lines is opened, reopened or pushed to"
+      system: "the CI workflow"
+      shall: "start no run for the pull request."
+    criteria:
+      - key: 01a2a813-a23d-74b7-8489-5190a627c846
+        name: "A pull request into a feature branch starts no run, whether or not the branch's name holds a slash."
+      - key: 01a2a813-a23d-74b7-8489-5191b23d0f8c
+        name: "A pull request into a branch whose name begins with `develop-` and names no minor line, such as `develop-notes`, starts no run."
   - key: 01a28992-a250-72db-9cf2-e11413323f3a
     statement:
       form: event_driven
