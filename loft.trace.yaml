@@ -37453,7 +37453,7 @@ links:
         name: "yard_log_removed_while_it_is_settled_is_found_absent"
         body: e2866a9b2155297ce94179364216b3fd67acbadb158c6878597724b407fdbb5e
   - node: 01a1647b-208d-7169-85c8-9a56a7391c0f
-    reviewed: 13785e31adc7520c6e52269ab3e2262a4a00d79353016b37e42e2a3ace113f59
+    reviewed: 7016b239e2bb01f559b1d0df6786c1090b3272d3f9a03e18c2508afbac63b49a
     tests:
       - file: "crates/loft-cli/tests/yard/format/merge_contract.rs"
         name: "a_session_s_tokens_file_changed_on_both_clones_is_taken_from_the_later_without_conflict"
