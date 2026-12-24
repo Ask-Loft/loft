@@ -23395,14 +23395,14 @@ links:
         name: "a_limited_registration_ends_the_sign_in_naming_the_limit_and_when_to_try_again"
         body: 1f2aa30635a190a01ae76743966a9b81b8d0611561793e4995c9a7a97f8b1769
   - node: 01a2a839-d636-7110-837c-a727094d321f
-    reviewed: ced49b098c30042e93773dd000aee88effba572dde247d187605e0526aacfb50
+    reviewed: 683cf01bb6ba690e777147d3fc2791978adb7055b921201751337add8ce42ac9
     tests:
       - file: "crates/loft-cli/tests/connect/remote/sign_in/refusals.rs"
         name: "a_limited_registration_ends_the_sign_in_naming_the_limit_and_when_to_try_again"
         body: 1f2aa30635a190a01ae76743966a9b81b8d0611561793e4995c9a7a97f8b1769
       - file: "crates/loft-cli/src/connect/remote/signin/mod.rs"
         name: "a_limited_registration_gives_the_wait_in_minutes_rounded_up"
-        body: ea8da7b680f39cba683e2f5ab9972d00e642300cd74e27e3805d5b6e4eeac482
+        body: 8a38233582bcb568d7d3e22a73f5b1b05711a00bcc8a71f47fd0f0cdcfca448d
   - node: 01a2a839-d636-7110-837c-a7281250d412
     reviewed: d92d37eddeb8c5e33884f96c9f1cfe99fbd3ff03c5773b6c37878e50c80f0cab
     tests:

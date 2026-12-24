@@ -197,7 +197,7 @@ fn register(discovered: &Discovered, timeout: Duration) -> Result<String, String
 
 /// Why a registration answered `status` was refused: the OAuth `error` it gave, or else the
 /// status; and for a `429`, the authorization server's limit and when to try again, the wait that
-/// `retry_after` asks for at `now` in minutes rounded up, or later where none reads.
+/// `retry_after` asks for at `now` in minutes rounded up and at least 1, or later where none reads.
 fn refused(status: u16, retry_after: Option<&str>, error: Option<&str>, now: u64) -> String {
     let named = error.map_or_else(
         || format!("the status {status}"),
@@ -208,7 +208,7 @@ fn refused(status: u16, retry_after: Option<&str>, error: Option<&str>, now: u64
         return refused;
     }
     let wait = retry_after.and_then(|value| wire::retry_after(value, now));
-    let when = match wait.map(|seconds| seconds.div_ceil(60)) {
+    let when = match wait.map(|seconds| seconds.div_ceil(60).max(1)) {
         Some(1) => "in 1 minute".to_owned(),
         Some(minutes) => format!("in {minutes} minutes"),
         None => "later".to_owned(),
@@ -264,6 +264,8 @@ mod tests {
             ("61", 0, "2 minutes"),
             ("840", 0, "14 minutes"),
             (date, 784_111_777 - 121, "3 minutes"),
+            ("0", 0, "1 minute"),
+            (date, 784_111_777 + 1, "1 minute"),
         ] {
             let said = refused(429, Some(retry_after), None, now);
             assert_eq!(said, limited("the status 429", &format!("in {wait}")));

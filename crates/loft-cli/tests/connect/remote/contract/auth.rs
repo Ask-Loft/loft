@@ -10,7 +10,9 @@
 //! that `loft remote login` kept for that address in the `loft/remotes.json` that
 //! `LOFT_REMOTE_CONTRACT_SIGN_IN` names, which the run spends: it ends revoked. Each shares its
 //! scenario with its simulator half, so that the two cannot drift. A scenario that needs a person
-//! to consent, a code, or the simulator's clock runs against the simulator alone.
+//! to consent, a code, or the simulator's clock runs against the simulator alone. So does the
+//! scenario that limits registrations, because reaching a real remote's limit would register many
+//! clients there and keep the person's network address from signing in for a while.
 
 use std::time::Duration;
 
