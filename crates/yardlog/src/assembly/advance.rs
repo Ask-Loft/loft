@@ -57,7 +57,9 @@ fn move_on(assembly: &mut Assembly, to: StationId, how: Ending, act: &Act, facts
 
 /// Writes again, as it stands, each task of Build's stages that is neither done nor dropped,
 /// where the cycle under way has just started at Build: its new version records that cycle and the
-/// Act that started it, so that an active task goes on with the execution it had.
+/// Act that started it, so that an active task goes on with the execution it had. Its time is no
+/// earlier than the version it repeats, so that it is the task's latest though that version
+/// carries a later time, as a write that took Yard Log's lock first or a copy merged in can leave.
 pub(crate) fn write_again_into_build(log: &mut YardLog) {
     let Some(cycle) = log.assembly().and_then(Assembly::current) else {
         return;
@@ -72,14 +74,14 @@ pub(crate) fn write_again_into_build(log: &mut YardLog) {
     };
     for file in log.stages.iter_mut().filter(|file| at_build(file)) {
         for block in &mut file.blocks {
-            let body = &block.current().body;
-            if !matches!(body, Body::Task(task) if task.state.is_unfinished()) {
+            let current = block.current();
+            if !matches!(&current.body, Body::Task(task) if task.state.is_unfinished()) {
                 continue;
             }
-            let body = body.clone();
+            let (body, at) = (current.body.clone(), current.act.at.max(act.at));
             block.versions.push(Version {
                 key: VersionKey::mint(),
-                act: act.clone(),
+                act: Act { at, ..act.clone() },
                 arrived: None,
                 body,
                 cycle: Some(key),
@@ -245,8 +247,10 @@ pub(crate) fn name_every_issue(assembly: &mut Assembly, stages: &[StageFile]) {
 }
 
 /// After a batch: a stage of the next station made active, where no gate ends the current
-/// station, moves the Assembly there.
+/// station, moves the Assembly there, writing Build's tasks left to do again where it moved to
+/// Build.
 pub(crate) fn after_write(log: &mut YardLog, inputs: &[Input], act: &Act, facts: &Facts) {
+    let mut moved = false;
     for input in inputs {
         let Request::Stage(stage) = &input.request else {
             continue;
@@ -271,7 +275,11 @@ pub(crate) fn after_write(log: &mut YardLog, inputs: &[Input], act: &Act, facts:
         };
         if next == current + 1 && assembly.line.ending_gate(current).is_none() {
             move_on(assembly, station, Ending::Stage(key.stage()), act, facts);
+            moved = true;
         }
+    }
+    if moved {
+        write_again_into_build(log);
     }
 }
 

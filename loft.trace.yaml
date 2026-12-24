@@ -36933,12 +36933,21 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/records.rs"
         name: "a_read_gives_each_version_of_a_task_the_cycle_it_records"
         body: 4ef070359e79d7e5e213daf7c2761731143c2d7f28c0685619d1f66957d609ad
+  - node: 01a2a6c0-95e3-7270-936c-f4f99577c029
+    reviewed: 1a3431d3ca86ff18b5f62105891a0f6839f1c447360932ae439b7098eb6cd9d6
+    tests:
+      - file: "crates/yardlog/tests/assembly/files.rs"
+        name: "a_cycle_on_a_version_of_a_block_other_than_a_task_is_refused_at_its_line"
+        body: dbc11b1b59ae198eece503387188a40162f2cf4c7a96f85408ff345449324575
   - node: 01a2a684-50dc-777d-8f26-b4c025286ad8
     reviewed: feaada4ecb0b85be8ca19588aff1495e6c03625f57cde6efe53e3dc22ad52c61
     tests:
       - file: "crates/yardlog/tests/assembly/tasks.rs"
         name: "a_task_open_or_active_when_a_cycle_of_build_starts_gets_a_new_version_recording_that_cycle_its_body_unchanged"
         body: fc4e09f1186de8b87257bd5f47ac95eceec62e63da00a4ff9a0865b3bf700f1f
+      - file: "crates/yardlog/tests/assembly/tasks.rs"
+        name: "a_cycle_of_build_that_a_stage_made_active_starts_writes_build_s_tasks_left_to_do_again_too"
+        body: a29f865fbda99c73649c9e65d1330a2bc7557fef8c85cd377c4f6eb34035bdc4
   - node: 01a2a684-50dc-777d-8f26-b4c16c8da9b8
     reviewed: 1464ffbac2cea5a7248f73e2f0d6768691da542088b912ed145cf97bd64723f1
     tests:
@@ -36957,6 +36966,12 @@ links:
       - file: "crates/yardlog/tests/assembly/tasks.rs"
         name: "an_active_task_written_again_goes_on_with_the_execution_it_had"
         body: 050cd3966878d68acc6c9a253d802d4636b384cd1d86123abadaaae30cda6319
+  - node: 01a2a6c0-95e3-7270-936c-f4fa8aadbe21
+    reviewed: 8bba65cebafee7ca10b0d4432bd748a94621a57afd9992736b7e4bf1fcad26a0
+    tests:
+      - file: "crates/yardlog/tests/assembly/tasks.rs"
+        name: "the_version_written_again_is_the_task_s_latest_though_a_version_before_it_carries_a_later_time"
+        body: f55ebea20d5eb082797f46ef7babc58dc17994862a96217f7ea3a6828f63eb85
   - node: 01a23be9-04b6-7011-83c3-f7df0d91426b
     reviewed: aabcdc2f88656e7b6562fce8c338f49bea75093715649b314387456fe3b39446
     tests:
@@ -38934,6 +38949,9 @@ links:
       - file: "crates/yardlog/tests/files/mod.rs"
         name: "a_reference_to_a_key_yard_log_does_not_hold_is_refused_at_its_line"
         body: 5875b18d248a96f28c17cc83fcb997944cafc0cc3c6b618ca05beae21fd24205
+      - file: "crates/yardlog/tests/assembly/files.rs"
+        name: "a_cycle_that_names_no_cycle_of_the_assembly_is_refused_at_its_line"
+        body: 8ffad467520149d9fb56e8e566de13129d438448799f61834db20840d2b70fd1
   - node: 01a1646f-546d-7042-befd-ebc9da3f340f
     reviewed: 19ea2080d6cbfd0df10df6d7785dc94c384b66669132f1cd48d8acba2944dee1
     tests:
@@ -42264,12 +42282,18 @@ links:
       - file: "crates/loft-cli/tests/yard/format/versions.rs"
         name: "a_plan_s_pre_approval_and_a_view_s_state_root_are_written_in_the_second_format_or_later"
         body: 77544cf75d575868ba344d043a93862b2b4db1bf467a493790f83d0599505bb8
+  - node: 01a2a464-623b-739d-9f63-f7753c753991
+    reviewed: 4bdd318996e043d1ede60069a7db62a86d718db1bc6cb03ec0fe625b384980cd
+    tests:
+      - file: "crates/loft-cli/tests/yard/format/versions.rs"
+        name: "the_cycle_a_version_of_a_task_records_is_written_in_the_fourth_format"
+        body: 00a551f3397fc130d89750d4824d470bd7bb3f9fa432d8cef41c94babc578dae
   - node: 01a2a464-623b-739d-9f63-f776309f7859
     reviewed: 993f33417936970f191a52a2208b584992a2b73ade316df45afab5a5d2d3747e
     tests:
       - file: "crates/yardlog/tests/assembly/files.rs"
-        name: "an_open_yard_log_of_the_third_format_is_brought_up_to_the_fourth_by_its_next_write_its_earlier_versions_recording_no_cycle"
-        body: 2d5ec01b20cc1de12f0ccfaf7009ffc4ef22fdf05657d4643399fe280e1bf6c3
+        name: "the_versions_of_a_yard_log_of_the_third_format_record_no_cycle_and_its_next_write_records_one"
+        body: b93aed6f17d839e4b35e534d6044f12103d256be09cfff959d0482bb9ff7b104
       - file: "crates/loft-cli/tests/yard/format/versions.rs"
         name: "a_write_to_open_yard_log_in_the_first_format_upgrades_it_whole_and_names_the_format_it_left"
         body: d7d9f28cd6f1ed79c918f8f777caf305d91938a0740ab7dc167042a72232f5c3
@@ -47067,6 +47091,9 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a task stands in the cycle of Build that its latest version records"
         body: dd86bd4177e7d54b4f166867a1604b0c6614c6983cd9742dd57b65e4f6da28f9
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a task stands in the cycle of Build that its latest version records, though another cycle of Build started at the same time"
+        body: bd568e327732181a9f18e6f46cd8ec3719754f505121fabea9e71afabe202038
   - node: 01a2a2fa-701b-746b-b082-402b1d70ff44
     reviewed: e4f026e724a2215a5a26271ab08dd1dfc354ffcb86adc118ae8f4052c5aebe8a
     tests:
@@ -47112,6 +47139,9 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "where Build has had more than one cycle, the record of a cycle that has ended shows the plan it ended with, the version approved last by its end, with who approved it and when"
         body: 9e06710d0512797d098ab47f6b052b4f01606279e68f0cd9ae1fc121fd4501b9
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "while the plan waits, the record of a cycle of Build that has ended shows the plan it ended with in its list of tasks, beneath the card of the plan that waits"
+        body: de91c5ff18f8f819e9d057cec64570717412f71238bf1b09a1bb8469836b6772
   - node: 01a2a3a2-32ce-761a-a49e-34afe80a0b86
     reviewed: 6e8f79913c5a5a7a12d8c09e62d228a0a12f7c8ff439e1c28e408a3dd75a9b4c
     tests:

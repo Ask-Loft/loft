@@ -210,10 +210,14 @@ fn read_versions(kind: Kind, fields: &mut Fields<'_>) -> Read<Vec<Version>> {
             key: VersionKey::new(version.key("key")?),
             act: read_act(&mut version)?,
             arrived: read_arrival(&mut version)?,
-            cycle: version
-                .get("cycle")
-                .map(|node| super::reader::key(node).map(CycleKey::new))
-                .transpose()?,
+            // Only a task's version records a cycle; on any other, `finish` refuses the field.
+            cycle: match kind {
+                Kind::Task => version
+                    .get("cycle")
+                    .map(|node| super::reader::key(node).map(CycleKey::new))
+                    .transpose()?,
+                _ => None,
+            },
             body: read_body(kind, &mut version)?,
         });
         version.finish()?;

@@ -193,8 +193,7 @@ function cycleAt(station, at) {
  * station, Build's next cycle after it, or its last where none followed. Where its latest version
  * records no cycle, as in Yard Log written before, the one in which its last execution began, or
  * where it has none, the one in which it was written: its listing, which the page server gives
- * every task, else its first version, else the one it has. A cycle of Build is the first of
- * Build's cycles to start no earlier than itself, so one lookup places both.
+ * every task, else its first version, else the one it has.
  * @param {Block} task
  * @param {import('./assembly.js').Station} station
  * @param {any} assembly the Assembly, whose cycles name every station's
@@ -202,7 +201,7 @@ function cycleAt(station, at) {
 export function taskCycle(task, station, assembly) {
   const key = task.version?.cycle;
   const recorded = key ? (assembly?.cycles ?? []).find((/** @type {any} */ cycle) => cycle.key === key) : undefined;
-  if (recorded) return station.cycles.find((cycle) => ms(cycle.started.at) >= ms(recorded.started.at)) ?? station.cycles.at(-1);
+  if (recorded) return station.cycles.find((cycle) => cycle.key === key) ?? station.cycles.find((cycle) => ms(cycle.started.at) >= ms(recorded.started.at)) ?? station.cycles.at(-1);
   const written = task.times?.listed ?? (task.versions?.[0] ?? task.version).act.at;
   return cycleAt(station, ms(task.executions?.at(-1)?.started ?? written));
 }

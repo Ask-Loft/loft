@@ -10,7 +10,7 @@ use yardlog::input::read_batch;
 use yardlog::log::Version;
 use yardlog::query::executions;
 use yardlog::record::body::{Body, Task, TaskState, Verdict};
-use yardlog::record::keys::CycleKey;
+use yardlog::record::keys::{CycleKey, VersionKey};
 use yardlog::write::Refusal;
 use yardlog::write::back::back;
 use yardlog::write::task_change::{TaskChange, TaskPatch, change_task};
@@ -21,7 +21,7 @@ use super::{
     NODE, asked, decide, facts, faults, gated, move_to, read_back, send, started, try_write, view,
     write,
 };
-use crate::common::{context, handle, main_agent, planned, subagent};
+use crate::common::{at, context, handle, main_agent, planned, subagent};
 
 /// The task `id` at Intent in the state `state`.
 fn task(id: &str, state: &str) -> Value {
@@ -375,6 +375,64 @@ fn a_cycle_that_starts_at_another_station_writes_no_task_again() {
     let before = counts(&log, &["open", "work"]);
     sent_back(&mut log, "specify", 20);
     assert_eq!(counts(&log, &["open", "work"]), before);
+}
+
+#[test]
+fn a_cycle_of_build_that_a_stage_made_active_starts_writes_build_s_tasks_left_to_do_again_too() {
+    let mut log = assembled();
+    more_work_then_specify(&mut log, 8);
+    // On a line where no gate ends Specify, a stage of Build made active moves the Assembly on.
+    let line = &mut log.root.assembly.as_deref_mut().unwrap().line;
+    let specify = line
+        .stations
+        .iter_mut()
+        .find(|station| station.id.as_str() == "specify");
+    specify.unwrap().gate = None;
+    move_to(&mut log, "specify", "build", 22);
+    let current = log.assembly().unwrap().current().unwrap();
+    assert_eq!(
+        current.station.as_str(),
+        "build",
+        "a cycle of Build started"
+    );
+    for id in ["open", "active"] {
+        assert_eq!(
+            versions(&log, id).last().unwrap().cycle,
+            Some(current.key),
+            "{id}"
+        );
+    }
+}
+
+#[test]
+fn the_version_written_again_is_the_task_s_latest_though_a_version_before_it_carries_a_later_time()
+{
+    let mut log = assembled();
+    more_work_then_specify(&mut log, 8);
+    // A version of `open` written at 40, as a write that took Yard Log's lock first or a copy
+    // merged in can leave one, later than the approval at 23 that starts Build's cycle.
+    let id = handle("open");
+    let mut blocks = log.stages.iter_mut().flat_map(|file| &mut file.blocks);
+    let block = blocks.find(|block| block.id == id).unwrap();
+    let mut later = block.current().clone();
+    later.key = VersionKey::mint();
+    later.act.at = at(40);
+    block.versions.push(later);
+    approve_spec_again(&mut log, 22);
+    let current = log.assembly().unwrap().current().unwrap();
+    assert_eq!(
+        current.station.as_str(),
+        "build",
+        "a cycle of Build started"
+    );
+    let open = log.find(&handle("open")).unwrap();
+    assert_eq!(
+        open.current().cycle,
+        Some(current.key),
+        "{:?}",
+        open.versions
+    );
+    assert_eq!(read_back(&log), log, "read back from its files");
 }
 
 #[test]

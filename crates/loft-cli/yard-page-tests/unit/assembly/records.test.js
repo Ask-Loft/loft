@@ -1035,6 +1035,16 @@ test('a task stands in the cycle of Build that its latest version records', () =
   assert.ok(listedIn(made, 'c5').includes(importing.key), 'though its last execution began in c7');
 });
 
+test('a task stands in the cycle of Build that its latest version records, though another cycle of Build started at the same time', () => {
+  const made = delivered();
+  const cycle = (key) => made.assembly.cycles.find((each) => each.key === key);
+  cycle('c7').started = { ...cycle('c7').started, at: cycle('c5').started.at };
+  const { store } = made.blocks;
+  recorded(store, 'c7');
+  assert.ok(listedIn(made, 'c7').includes(store.key), 'by the key it records');
+  assert.ok(!listedIn(made, 'c5').includes(store.key));
+});
+
 test("a task whose latest version records a cycle of another station stands in Build's next cycle after it, or in Build's last where none followed", () => {
   const made = delivered();
   const { store } = made.blocks;
@@ -1184,6 +1194,18 @@ test('where Build has had more than one cycle, the record of the cycle under way
   const record = view(made, 'build', 'c7').shown.querySelector('.build-record');
   const order = [...record.querySelectorAll('.plan-card, .plan-item')].map((part) => (part.classList.contains('plan-card') ? 'the card' : part.querySelector('.row-title').textContent));
   assert.deepEqual(order, ['The plan it started from', 'the card'], 'the plan that waits, beneath the one the cycle started from');
+});
+
+test('while the plan waits, the record of a cycle of Build that has ended shows the plan it ended with in its list of tasks, beneath the card of the plan that waits', () => {
+  const made = delivered();
+  made.assembly.cycles = made.assembly.cycles.slice(0, 7);
+  delete made.assembly.cycles.at(-1).end;
+  revised(made, null, '13:12');
+  made.log.submissions = [open([made.blocks.plan], T('13:13'))];
+  const record = view(made, 'build', 'c5').shown.querySelector('.build-record');
+  const order = [...record.querySelectorAll('.plan-card, .plan-item')].map((part) => (part.classList.contains('plan-card') ? 'the card' : part.querySelector('.row-title').textContent));
+  assert.deepEqual(order, ['the card', 'The plan'], "the cycle's own plan apart from the plan that waits now");
+  assert.ok(record.querySelector('.build-tasks .plan-item'), 'among its tasks');
 });
 
 test('a cycle of Build that ended with the plan it started from shows that plan once', () => {

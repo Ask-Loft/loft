@@ -358,6 +358,9 @@ export function buildRecord(log, assembly, waiting, links, where, { station, cyc
   const plan = gatedBlock(log, 'plan-approved');
   const card = Boolean(plan) && standingOf(log, plan) === 'waiting';
   const rows = planRows(log, station, cycle, card, links);
+  // While the plan waits, the rows of the cycle under way stand above its card, which is the plan
+  // as it stands now; an ended cycle's stay in its list, apart from the plan that waits.
+  const above = card && !cycle?.end;
   return h(
     'section',
     { class: 'station-part build-record', parts: true },
@@ -369,10 +372,9 @@ export function buildRecord(log, assembly, waiting, links, where, { station, cyc
         : 'No specification is pinned yet.',
     ),
     plan ? null : h('p', { class: 'empty' }, 'No plan is written yet.'),
-    // While the plan waits, its rows stand above its card, which is the plan as it stands now.
-    card && rows.length ? h('ul', { class: 'task-list plan-rows', parts: true }, rows) : null,
+    above && rows.length ? h('ul', { class: 'task-list plan-rows', parts: true }, rows) : null,
     card ? planCard(log, plan, unfinishedTasks(log), links, where) : null,
-    tasksList(log, assembly, waiting, links, { shown: Boolean(plan) || buildTasks(log).length > 0, rows: card ? [] : rows }, tasksOf(log, station, cycle), station.cycles.length > 1),
+    tasksList(log, assembly, waiting, links, { shown: Boolean(plan) || buildTasks(log).length > 0, rows: above ? [] : rows }, tasksOf(log, station, cycle), station.cycles.length > 1),
     checksPart(log, 'build', checksAtBuild(log, station, cycle)),
   );
 }
