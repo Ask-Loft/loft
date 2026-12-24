@@ -22,6 +22,8 @@ requirements:
         name: "The current branch is answered as `git symbolic-ref --quiet --short HEAD` prints it."
       - key: 01a12ff0-f5e5-7095-8fa8-24e322a6cdd6
         name: "The status of a path is answered as `git status --porcelain=v1 -z --untracked-files=all` prints it."
+      - key: 01a2a85e-2838-71e7-9c42-7cff33a98915
+        name: "Porcelain v2 status without renames lists the scripted changed and untracked paths separated by NUL, leaving out ignored untracked files."
       - key: 01a12ff0-f5e5-7095-8fa8-24e476591aad
         name: "The scenario is read from the file that the environment variable `SOFTWARE_PLANT_GIT_SCENARIO` names."
   - key: 01a12ff0-f5e5-7095-8fa8-24e5e160e2e5

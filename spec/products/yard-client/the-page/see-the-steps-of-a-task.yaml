@@ -49,3 +49,47 @@ requirements:
         name: "A task whose steps are kept on another machine shows its token counts and no steps."
       - key: 01a27844-0bbd-71d0-ac13-34bd90bc79ff
         name: "The steps and the sums by kind are those the page server gives, and the page sums no counts itself."
+  - key: 01a2a85e-2838-71e7-9c42-7d079ba70de0
+    statement:
+      form: event_driven
+      when: "an identified shell call ends during an Assembly's task"
+      system: "the page server"
+      shall: "determine whether the call edited a file from the last modification times of files git lists as changed or untracked in that worktree."
+    criteria:
+      - key: 01a2a85e-2838-71e7-9c42-7d084bf7caae
+        name: "The interval includes the entire first and last seconds of the call as its events report them, even in a batch."
+      - key: 01a2a85e-2838-71e7-9c42-7d093083ce55
+        name: "A second write to a file already changed counts in its own interval."
+      - key: 01a2a85e-2838-71e7-9c42-7d0ae9f4b7c4
+        name: "An ignored untracked file supplies no evidence of an edit even for an explicit redirect."
+      - key: 01a2a85e-2838-71e7-9c42-7d0b25af4009
+        name: "An overlap with another known call that may write in the same worktree rules out comparison."
+      - key: 01a2a85e-2838-71e7-9c42-7d0c583c2f98
+        name: "Where comparison is ruled out, fails or is suspended, only an explicit write recognized by the translator counts."
+      - key: 01a2a85e-2838-71e7-9c42-7d0d5c7f6397
+        name: "No comparison runs outside an Assembly task or for a call without a matching start and end."
+  - key: 01a2a85e-2838-71e7-9c42-7d0eddc152b4
+    statement:
+      form: ubiquitous
+      system: "The page server"
+      shall: "run the comparisons in the background without delaying hooks or the acknowledgment of events."
+    criteria:
+      - key: 01a2a85e-2838-71e7-9c42-7d0ff8813034
+        name: "At most one git status for comparisons runs at a time in each worktree."
+      - key: 01a2a85e-2838-71e7-9c42-7d101c229216
+        name: "A git process still running after two seconds is terminated and reaped."
+      - key: 01a2a85e-2838-71e7-9c42-7d1121f28609
+        name: "Two consecutive overruns suspend comparisons in that worktree for ten minutes."
+  - key: 01a2a85e-2838-71e7-9c42-7d126b183817
+    statement:
+      form: event_driven
+      when: "the page server detects an edit by a shell call"
+      system: "the page server"
+      shall: "record a local `shell.edit` event for the request that made the call."
+    criteria:
+      - key: 01a2a85e-2838-71e7-9c42-7d137732d1d7
+        name: "An edit takes precedence over a check in the same request even where another request has since arrived."
+      - key: 01a2a85e-2838-71e7-9c42-7d14781e6e02
+        name: "Replaying an edit after a restart restores the same steps without another comparison."
+      - key: 01a2a85e-2838-71e7-9c42-7d15998f5de8
+        name: "The event identifies the original call without its command, file names or content."

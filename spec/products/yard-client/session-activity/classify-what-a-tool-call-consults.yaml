@@ -147,3 +147,24 @@ requirements:
         name: "A path under the top of the session's worktree, outside the directory the session registered, is classed by that tree."
       - key: 01a1c4f2-a000-7601-8eae-ec9c36957441
         name: "Until a page server answers, the mod classes paths against the trees it registered."
+  - key: 01a2a85e-2838-71e7-9c42-7d00f6455d51
+    statement:
+      form: event_driven
+      when: "a shell call starts"
+      system: "the Yard translator"
+      shall: "classify the command for detecting edits in task steps separately from the files the call consults."
+    criteria:
+      - key: 01a2a85e-2838-71e7-9c42-7d0130d82184
+        name: "A command made up of readers, directory changes, known check programs, git and `loft` needs no comparison unless it expressly writes a file or runs `git apply`."
+      - key: 01a2a861-57d7-7064-b807-2b3932fb34fd
+        name: "Applying a patch with `git apply` calls for comparison."
+      - key: 01a2a85e-2838-71e7-9c42-7d027e961792
+        name: "A script run alongside a check still calls for comparison."
+      - key: 01a2a85e-2838-71e7-9c42-7d0306931906
+        name: "A command that runs git's commit, checkout, switch, merge, rebase, reset, restore, stash, pull, cherry-pick, revert or am subcommand rules out comparison."
+      - key: 01a2a85e-2838-71e7-9c42-7d04366d30ed
+        name: "An in-place sed edit, a tee output or an output redirection expressly writes a literal file in the working tree."
+      - key: 01a2a85e-2838-71e7-9c42-7d05004437f3
+        name: "A descriptor copy, a null device, quoted or escaped operators, heredoc text and targets outside the tree supply no evidence of a write."
+      - key: 01a2a85e-2838-71e7-9c42-7d0624d1c024
+        name: "The classification adds only a class to the start event, without changing `edits` or `reads`."
