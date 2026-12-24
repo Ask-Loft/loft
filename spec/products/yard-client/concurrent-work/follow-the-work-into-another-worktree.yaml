@@ -4,6 +4,8 @@ name: "Follow the work into another worktree"
 body: |
   An agent may be asked to work in a worktree other than its own directory, in another repository even, where its host cannot move it. Yard Client then follows the work rather than the directory: each agent has one working tree, the worktree whose Yard Log holds the agent's working stage, and its tool calls, the questions, plans and tasks the host records for it, and its events all go to that worktree's Yard Log. The agent moves its work into another worktree by opening a stage there, naming the tree, and moves it back by ending that stage. With no working stage in any worktree, its working tree is its own directory.
 
+  A directory names a worktree and not a branch, and a worktree may be switched to another branch between two calls, by another agent or by the person. A call that means one branch names it beside the tree, so that it is refused rather than written into the Yard Log of whichever branch the worktree is on by then.
+
   `loft` finds the working tree once, for every host: the `loft yard` commands that act for an agent resolve it, and the page server files each event by it, so that the Claude Code mod, the Claude command hooks and the Codex Yard adapter follow one rule without resolving it themselves.
 realizes:
   - 01a16469-559e-73c4-85f2-71a7729da1ec
@@ -90,6 +92,28 @@ requirements:
     criteria:
       - key: 01a18a50-2ff6-715f-af9c-7092ac5d7ba0
         name: "No file is written."
+  - key: 01a2a73e-8155-750c-9f25-d5a64ae9f121
+    statement:
+      form: ubiquitous
+      system: "A `loft yard` command that acts on a branch's Yard Log, other than `published`,"
+      shall: "take `--branch <name>`, the branch that the worktree it acts on is to be on."
+    body: "`published` takes a `--branch` of its own, the branch whose Yard Log the merge brought into the base branch."
+    criteria:
+      - key: 01a2a73e-8155-750c-9f25-d5a7dd4656ab
+        name: "Given the branch that the worktree is on, the command runs as it does without `--branch`."
+      - key: 01a2a73e-8155-750c-9f25-d5a849fde4e9
+        name: "`--branch` is taken with `--tree` and without it."
+  - key: 01a2a73e-8155-750c-9f25-d5a926abdb53
+    statement:
+      form: unwanted
+      if: "`--branch` names a branch other than the one that the worktree is on"
+      system: "the command"
+      shall: "refuse, naming the worktree, the branch it is on and the branch that `--branch` names."
+    criteria:
+      - key: 01a2a73e-8155-750c-9f25-d5aa40542a55
+        name: "No file is written."
+      - key: 01a2a73e-8155-750c-9f25-d5abe9a1ed30
+        name: "A write refused so opens no Yard Log, neither of the branch the worktree is on nor of the one that `--branch` names."
   - key: 01a18a50-2ff6-715f-af9c-7093e5e391b0
     statement:
       form: event_driven

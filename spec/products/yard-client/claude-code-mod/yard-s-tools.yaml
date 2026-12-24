@@ -19,6 +19,8 @@ requirements:
         name: "Each tool's input is described by a JSON schema."
       - key: 01a18a50-2ff6-715f-af9c-707b4b2bc130
         name: "Each tool takes an optional `tree`, a directory of the worktree whose Yard Log it is to reach."
+      - key: 01a2a73e-8155-750c-9f25-d5a4ce7e691d
+        name: "Each tool but `yard_published` takes an optional `branch`, the branch that the worktree it reaches is to be on."
       - key: 01a1646f-546c-7521-9643-bcaa2981e408
         name: "`yard_read` takes an optional revision to read since."
       - key: 01a16621-e7bc-7707-b123-2162855d3a0d
@@ -52,6 +54,8 @@ requirements:
         name: "The command runs in the directory that `$.session.cwd()` gives inside the call's hook."
       - key: 01a18a50-2ff6-715f-af9c-707cef0d146a
         name: "A call that gives `tree` runs its command with `--tree` naming it, and a call that gives none runs its command with no `--tree`."
+      - key: 01a2a73e-8155-750c-9f25-d5a59310f7e0
+        name: "A call of a tool other than `yard_published` that gives `branch` runs its command with `--branch` naming it, and one that gives none runs it with no `--branch`."
       - key: 01a1646f-546c-7521-9643-bcb304796db1
         name: "The tool's result is the command's JSON document."
       - key: 01a1646f-546c-7521-9643-bcb446be66f4

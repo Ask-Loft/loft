@@ -232,6 +232,8 @@ requirements:
         name: "The skill says that ending that stage returns the work to the agent's own directory."
       - key: 01a18a50-2ff6-715f-af9c-707adfa12f6c
         name: "The skill says to name the tree to close another worktree's Yard Log or to record a publish in it."
+      - key: 01a2a73e-8155-750c-9f25-d5a2b4867725
+        name: "The skill says to name the branch beside the tree, so that a call is refused where the worktree is on another branch."
   - key: 01a1a75a-9d00-7185-8c68-c29668b9cfe6
     statement:
       form: ubiquitous
