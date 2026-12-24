@@ -14,9 +14,9 @@ mod turns;
 use serde_json::{Value, json};
 
 use super::super::native::{CLIENTS, Client, all, moment, waiting};
-use super::super::{HOOK, HOST, but, context, log, open};
+use super::super::{HOOK, HOST, but, context, log};
 use crate::common::Scratch;
-use crate::common::served::{Served, log_of};
+use crate::common::served::{Served, free_port, log_of};
 use crate::common::yard::events::tokens as spent;
 use crate::common::yard::{BRANCH, Yard};
 use crate::yard::grok_build::activity::served;
@@ -47,6 +47,14 @@ fn tokens(yard: &Yard) -> Vec<Value> {
     tokens.map(|request| request["tokens"].clone()).collect()
 }
 
+/// A hook can be descheduled for longer than the store allows. Only explicit waits advance
+/// its clock, so finding requests depends on the rows alone.
+pub fn open() -> Yard {
+    let mut yard = super::super::open();
+    yard.clock = yard.clock.passing();
+    yard
+}
+
 /// A repository with Yard Log open and no page server, whose session `s2` began its first turn.
 fn begun() -> Yard {
     let yard = open();
@@ -75,7 +83,13 @@ fn elsewhere(yard: &Yard, hook: &Value) {
 /// Has `yard`, whose page server the person stopped, served by one from now on.
 fn serves(yard: &Yard) -> Served {
     std::fs::remove_file(yard.scratch.home().join(".yard/paused.json")).unwrap();
-    let served = Served::start(yard, &[]);
+    // The page server must really wait between polls.
+    let served = Served::start_with(
+        yard,
+        free_port(),
+        &[(software_plant::clock::PASSING_ENV, "")],
+        &[],
+    );
     context(yard, &CLI.start(yard, "s2"));
     served
 }
@@ -141,7 +155,8 @@ fn each_request_of_a_turn_is_told_of_once_before_the_call_it_asked_for_and_befor
 
 #[test]
 fn a_session_s_requests_count_on_the_page_toward_its_stage_and_each_model() {
-    let (yard, page) = served();
+    let (mut yard, page) = served();
+    yard.clock = yard.clock.passing();
     let batch = json!([{"id": "build", "kind": "stage", "title": "Build", "status": "active"}]);
     let written = yard.write("s2", &batch.to_string(), &["--host", HOST]);
     assert_eq!(written["outcome"], "written", "{written}");
@@ -174,17 +189,31 @@ fn a_session_s_requests_count_on_the_page_toward_its_stage_and_each_model() {
 
 #[test]
 fn hooks_that_run_at_once_and_a_session_that_goes_on_later_count_a_request_once() {
-    let yard = open();
+    // These hooks contend for the session lock, so their waits must take real time.
+    let yard = super::super::open();
     let store = Store::new(&yard);
     all(&yard, &[CLI.prompt(&yard, "s2", 1, "Go on")]);
     let counts: Vec<[i64; 4]> = (1..=8).map(|output| [100, 0, 0, output]).collect();
     let mut hooks = Vec::new();
-    for (made, call) in counts.iter().zip(["a", "b", "c", "d", "e", "f", "g", "h"]) {
+    let names = ["a", "b", "c", "d", "e", "f", "g", "h"];
+    for (made, call) in counts.iter().zip(names) {
         store.made(0, &moment(2, 0), *made);
         let begins = sent(&CLI.begins(&yard, "s2", call, LIST), 3, 0);
         hooks.extend([begins.clone(), begins]);
     }
-    together(&HOOK, &yard, &hooks);
+    // Race two distinct calls and their duplicates at a time. All eight requests are
+    // present from the first race, without sixteen hooks queuing for a single lock.
+    for group in hooks.chunks(4) {
+        together(&HOOK, &yard, group);
+    }
+    let events = waiting(&yard);
+    let mut calls: Vec<_> = events
+        .iter()
+        .filter(|event| event["kind"] == "tool.start")
+        .map(|event| event["call"].as_str())
+        .collect();
+    calls.sort_unstable();
+    assert_eq!(calls, names.map(Some));
     let once: Vec<Value> = (1..=8).map(|output| spent(100, 0, 0, output)).collect();
     assert_eq!(tokens(&yard), once);
     // What was counted is known to a hook of the session after it was resumed, and to its next turn.
