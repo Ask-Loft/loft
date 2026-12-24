@@ -520,6 +520,8 @@ requirements:
         name: "A task shows its title and its state."
       - key: 01a16a04-3f8b-71a9-baa3-95e52d75699d
         name: "A task of the type `fix` shows a mark that names it a fix beside its state, and a task of the type `regular` shows none."
+      - key: 01a2a814-a875-7520-84c7-074377a5480f
+        name: "A task of the type `review` shows a mark that names it a review beside its state."
       - key: 01a1646f-546d-7042-befd-eb3eba30c3b0
         name: "Each block offers the agent that wrote its current version, its version number and its first version's time marked Created."
       - key: 01a17f75-05dc-7361-a0cd-c027e9f5c5a1
