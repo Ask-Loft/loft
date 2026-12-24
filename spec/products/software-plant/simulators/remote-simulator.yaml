@@ -453,6 +453,8 @@ requirements:
         name: "Metadata whose `token_endpoint_auth_method` is not `none`, or whose `grant_types` are not `authorization_code` and `refresh_token`, is refused `400 Bad Request` with the OAuth error `invalid_client_metadata`."
       - key: 01a1995a-1ff6-73c4-9f04-022f8cef789e
         name: "A scenario that refuses registration refuses every registration `400 Bad Request` with the OAuth error its scenario names."
+      - key: 01a2a839-d636-7110-837c-a729d0ba2d74
+        name: "A scenario that limits registrations refuses every registration as `rate_limited`, with the `Retry-After` it names."
   - key: 01a18e1f-8dac-71f7-847a-7251049f0d86
     statement:
       form: event_driven
