@@ -103,5 +103,6 @@ pub fn back(log: &mut YardLog, back: &Back, facts: &Facts) -> Result<(ReturnKey,
     };
     let assembly = log.root.assembly.as_deref_mut().expect("checked above");
     crate::assembly::advance::send_back(assembly, ret, &act, facts);
+    crate::assembly::advance::write_again_into_build(log);
     Ok((key, log.root.revision))
 }
