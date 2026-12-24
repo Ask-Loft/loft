@@ -106,10 +106,12 @@ pub(super) fn token(
     }
 }
 
-/// What a token answer issues: the access token, when it expires, in UTC, and the refresh token.
+/// What a token answer issues: the access token, when it expires, in UTC, its lifetime in seconds,
+/// and the refresh token.
 pub struct Issued {
     pub access_token: String,
     pub expires_at: String,
+    pub expires_in: u64,
     pub refresh_token: String,
 }
 
@@ -122,10 +124,12 @@ pub(super) fn issued(answer: &Value, previous: Option<&str>) -> Option<Issued> {
     {
         return None;
     }
+    let expires_in = answer["expires_in"].as_u64()?;
     let refresh = answer["refresh_token"].as_str().or(previous)?;
     Some(Issued {
         access_token: answer["access_token"].as_str()?.to_owned(),
-        expires_at: expires_at(answer["expires_in"].as_u64()?),
+        expires_at: expires_at(expires_in),
+        expires_in,
         refresh_token: refresh.to_owned(),
     })
 }

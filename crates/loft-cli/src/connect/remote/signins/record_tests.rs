@@ -273,6 +273,25 @@ fn a_repeat_whose_answer_is_lost_again_keeps_the_record_and_gives_a_live_token()
 }
 
 #[test]
+fn a_repeat_that_gets_no_answer_gives_a_token_that_has_lived_more_than_half_of_its_lifetime() {
+    // Whether the repeat's answer is lost or the token endpoint is out of reach.
+    let lost = RemoteScenario::accepting("doc-half-lost").losing_a_refresh_answer();
+    for scenario in [lost, RemoteScenario::refusing("doc-half-unreachable")] {
+        let remote = listing_notes(scenario);
+        let (address, notes) = (remote.address(), remote.companion("notes"));
+        let mut entry = over(&remote, &["notes"], 900, true);
+        entry["resources"][0]["expiresIn"] = json!(3600);
+        entry["refreshing"] = json!(notes);
+        let scratch = Scratch::holding(&remote, &entry);
+        let before = scratch.bytes();
+        let given = access_token(&scratch.file, &address, Some(&notes), TIMEOUT);
+        let earlier = entry["resources"][0]["accessToken"].as_str().unwrap();
+        assert_eq!(given.as_deref(), Ok(earlier), "{address}");
+        assert_eq!(scratch.bytes(), before, "{address}: the record stays");
+    }
+}
+
+#[test]
 fn an_answer_that_does_not_read_keeps_the_record_and_the_tokens() {
     // Every request is answered `200` with a page that is not a token answer.
     let remote = listing_notes(RemoteScenario::failing("doc-unreadable", 200, None));

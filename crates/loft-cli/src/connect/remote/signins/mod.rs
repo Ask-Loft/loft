@@ -10,6 +10,8 @@
 mod fixture;
 mod kept;
 #[cfg(test)]
+mod kept_tests;
+#[cfg(test)]
 mod record_tests;
 mod refresh;
 #[cfg(test)]
@@ -116,7 +118,9 @@ pub fn forget(file: &Path, address: &str) -> Result<bool, RemoteError> {
 /// minutes ahead and the sign-in records no refresh; otherwise one refreshed under the file's
 /// lock, after the file is read again, so that a process that waited for another uses the
 /// successor the other kept, and after a recorded refresh is repeated. Each successor is written
-/// before the access token it came with is used.
+/// before the access token it came with is used. The token of a companion resource, which the
+/// sending of Yard Log alone asks for, is refreshed also once half of the lifetime it is kept with
+/// has passed.
 ///
 /// # Errors
 ///

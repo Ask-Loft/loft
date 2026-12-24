@@ -146,6 +146,7 @@ fn kept(discovered: Discovered, client_id: String, issued: Issued) -> SignIn {
         kind: companion.kind,
         access_token: None,
         expires_at: None,
+        expires_in: None,
     });
     SignIn {
         token_endpoint: discovered.token_endpoint,

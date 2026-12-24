@@ -21491,7 +21491,7 @@ links:
         body: 953e206b5a6405e76c4b9c0473e5e30c25bfc06311c21a18403f80ae57a893e0
       - file: "crates/loft-cli/src/connect/remote/signins/tests.rs"
         name: "a_companion_resource_s_first_token_comes_from_a_refresh_that_names_it_alone"
-        body: e0b74634cfce94bcd62c3d10f9d20369ff9223c0856548e4439d5f779013686e
+        body: 62ecf60f296e3293a72de34dc2e7b127be348204b4c0115dbb29194f085bd892
   - node: 01a156aa-d531-70a7-88e0-0befdde18d29
     reviewed: 9f185c7210d2fe3358f2d21678bc50c8a57d36b9f6897391989920510f062c41
     tests:
@@ -21537,10 +21537,10 @@ links:
       - file: "crates/loft-cli/src/connect/remote/signins/tests.rs"
         name: "a_companion_resource_the_sign_in_does_not_list_is_not_covered_and_nothing_is_asked"
         body: ff900cad93e93fd4748501896de1907829ccda55cae84f18451810d37808b3ff
-      - file: "crates/loft-cli/src/connect/remote/signins/kept.rs"
+      - file: "crates/loft-cli/src/connect/remote/signins/kept_tests.rs"
         name: "a_sign_in_in_the_shape_of_an_earlier_loft_covers_its_resource_alone"
         body: 685096c0aeb98eca51919386028dcf7c4d0f9dbc5a7495905a654282f362a7bf
-      - file: "crates/loft-cli/src/connect/remote/signins/kept.rs"
+      - file: "crates/loft-cli/src/connect/remote/signins/kept_tests.rs"
         name: "a_sign_in_whose_companion_resources_do_not_read_still_serves_its_own_resource"
         body: 8cb94ec0a0361c4dd1380e12508a4544cdaa37db929eaec4edf2b1f531089c4c
   - node: 01a18e1f-8daa-7674-9603-5ad333b36e05
@@ -23627,7 +23627,19 @@ links:
         body: 7b7fc2f5cf39e54ef3211c2873a1bd4528a394ab07b6465955e18e46aff3a841
       - file: "crates/loft-cli/src/connect/remote/signins/tests.rs"
         name: "a_companion_resource_s_first_token_comes_from_a_refresh_that_names_it_alone"
-        body: e0b74634cfce94bcd62c3d10f9d20369ff9223c0856548e4439d5f779013686e
+        body: 62ecf60f296e3293a72de34dc2e7b127be348204b4c0115dbb29194f085bd892
+  - node: 01a2a843-d703-733a-bf48-53644b84a09c
+    reviewed: c43d3abd4bb5ca36831844a8a13d730150aa7c293079e8c76caf43ac92513ab3
+    tests:
+      - file: "crates/loft-cli/src/connect/remote/signins/tests.rs"
+        name: "a_companion_resource_s_first_token_comes_from_a_refresh_that_names_it_alone"
+        body: 62ecf60f296e3293a72de34dc2e7b127be348204b4c0115dbb29194f085bd892
+      - file: "crates/loft-cli/src/connect/remote/signins/kept_tests.rs"
+        name: "a_refresh_replaces_only_the_members_it_writes"
+        body: cdbfeebacf0c87ff48c4d6cc6f27153ddb717e611ea323178e7242023243a582
+      - file: "crates/loft-cli/tests/yard/connected/sign_in/renewal.rs"
+        name: "a_token_past_half_of_its_lifetime_is_refreshed_before_the_first_batch"
+        body: e22647012597e4de3d6e974da399dd60078cd1361707129b83530aefb2dee2ec
   - node: 01a18e1f-8daa-7674-9603-5b08ca689ee4
     reviewed: 9ee8a878f466ef25b49e226f844d86490bf92e9180b3972cdc58133dc8a3423d
     tests:
@@ -23657,7 +23669,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/connect/remote/signins/tests.rs"
         name: "a_companion_resource_s_first_token_comes_from_a_refresh_that_names_it_alone"
-        body: e0b74634cfce94bcd62c3d10f9d20369ff9223c0856548e4439d5f779013686e
+        body: 62ecf60f296e3293a72de34dc2e7b127be348204b4c0115dbb29194f085bd892
       - file: "crates/loft-cli/tests/connect/remote/reach_companions.rs"
         name: "a_refresh_of_the_remote_s_own_token_keeps_each_companion_token_and_leaves_no_record"
         body: c3444269c6df140d85bc97c64c7d6a72dfd273e016198bbe7660a56229dd9fb6
@@ -23666,7 +23678,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/connect/remote/signins/tests.rs"
         name: "a_companion_resource_s_first_token_comes_from_a_refresh_that_names_it_alone"
-        body: e0b74634cfce94bcd62c3d10f9d20369ff9223c0856548e4439d5f779013686e
+        body: 62ecf60f296e3293a72de34dc2e7b127be348204b4c0115dbb29194f085bd892
       - file: "crates/loft-cli/tests/connect/remote/reach_companions.rs"
         name: "a_refresh_of_the_remote_s_own_token_keeps_each_companion_token_and_leaves_no_record"
         body: c3444269c6df140d85bc97c64c7d6a72dfd273e016198bbe7660a56229dd9fb6
@@ -23675,7 +23687,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/connect/remote/signins/tests.rs"
         name: "a_companion_resource_s_first_token_comes_from_a_refresh_that_names_it_alone"
-        body: e0b74634cfce94bcd62c3d10f9d20369ff9223c0856548e4439d5f779013686e
+        body: 62ecf60f296e3293a72de34dc2e7b127be348204b4c0115dbb29194f085bd892
   - node: 01a202c3-d203-70c5-9d96-10bb56a84cd0
     reviewed: 1b132feb7c03a53d18870e767d15aa774a02ad505f1eda12a3ec2b1418c729e7
     tests:
@@ -23688,9 +23700,9 @@ links:
       - file: "crates/loft-cli/tests/connect/remote/reach_companions.rs"
         name: "a_refresh_keeps_each_member_of_the_kept_sign_in_that_it_does_not_replace"
         body: 32f016e4e988e9fc08bc98d601ce92a6f102b0ba04b38f70d49e14b7b92a9aca
-      - file: "crates/loft-cli/src/connect/remote/signins/kept.rs"
+      - file: "crates/loft-cli/src/connect/remote/signins/kept_tests.rs"
         name: "a_refresh_replaces_only_the_members_it_writes"
-        body: 065b89287489bd08a8881403803194df560b4535c2464599a18f1e1bdc31a8eb
+        body: cdbfeebacf0c87ff48c4d6cc6f27153ddb717e611ea323178e7242023243a582
   - node: 01a202c3-d203-70c5-9d96-10be61ac78ba
     reviewed: 3d8e53fd7bac144bd07a784244d12ef629af701a148ec41d4e033fce04c2aa75
     tests:
@@ -23760,7 +23772,7 @@ links:
       - file: "crates/loft-cli/tests/connect/remote/sign_in/refresh.rs"
         name: "a_refresh_whose_answer_is_lost_leaves_the_file_and_the_next_run_presents_its_token_again"
         body: 19556e0e4f9cd4866a524a7e8013ab9a645419bb0e3d7fef4b6b22d5d277b16c
-      - file: "crates/loft-cli/src/connect/remote/signins/kept.rs"
+      - file: "crates/loft-cli/src/connect/remote/signins/kept_tests.rs"
         name: "a_sign_in_that_holds_resources_records_each_refresh_even_where_they_do_not_read"
         body: 648b46bec5ee096a298997167b676970001dbb34169700ec79b77dfc60ddb560
   - node: 01a202c3-d203-70c5-9d96-10c6131a156f
@@ -23862,13 +23874,19 @@ links:
       - file: "crates/loft-cli/src/connect/remote/signins/record_tests.rs"
         name: "a_repeat_whose_answer_is_lost_again_keeps_the_record_and_gives_a_live_token"
         body: a74a0264d13eeb4f73c8a3aa546828cff474aed3f0c1ea9d58f8bc31f5a3f7cd
+      - file: "crates/loft-cli/src/connect/remote/signins/record_tests.rs"
+        name: "a_repeat_that_gets_no_answer_gives_a_token_that_has_lived_more_than_half_of_its_lifetime"
+        body: eddf3e7e102a7273f6f34f144de0811c52fe94a6fa75c8d698f65f7d0eaeecf1
+      - file: "crates/loft-cli/tests/yard/connected/sign_in/renewal.rs"
+        name: "where_the_repeat_of_an_early_refresh_gets_no_answer_either_the_earlier_token_is_sent"
+        body: 39bf8e0b9c8728b2ac2013ea6e87b5ae2b38df3fc3ecbb969a2644749da85916
   - node: 01a202c3-d203-70c5-9d96-10cf6de1e18a
     reviewed: 82776f7fdc4694cdf4031cf476965937cfc42614a94a99b99ecbf2dc9e1c332a
     tests:
       - file: "crates/loft-cli/src/connect/remote/signins/record_tests.rs"
         name: "a_record_that_is_not_a_string_sends_no_refresh_and_reads_as_lapsed"
         body: 6bcbc4822ca63ed836fd35ccb443dd8279e8f181c3f3cee96c8fa5ec7e2f3db0
-      - file: "crates/loft-cli/src/connect/remote/signins/kept.rs"
+      - file: "crates/loft-cli/src/connect/remote/signins/kept_tests.rs"
         name: "a_record_that_is_not_a_string_reads_as_a_lapsed_sign_in"
         body: 331232de42dcbb0bb83aa3217b63ca635fdc7706e8b30a75366140a462e89755
   - node: 01a18e1f-8daa-7674-9603-5b0c349d5653
@@ -23958,7 +23976,7 @@ links:
       - file: "crates/loft-cli/src/connect/remote/signins/tests.rs"
         name: "a_companion_resource_the_sign_in_does_not_list_is_not_covered_and_nothing_is_asked"
         body: ff900cad93e93fd4748501896de1907829ccda55cae84f18451810d37808b3ff
-      - file: "crates/loft-cli/src/connect/remote/signins/kept.rs"
+      - file: "crates/loft-cli/src/connect/remote/signins/kept_tests.rs"
         name: "a_companion_resource_listed_on_another_origin_than_the_address_is_not_covered"
         body: 1c3c57782daffb26b2fd3dc796b3209a7502b647ba801ccc2489560a53861a2f
   - node: 01a202c3-d203-70c5-9d96-10d702b1ab03
@@ -58560,6 +58578,42 @@ links:
       - file: "crates/loft-cli/tests/yard/connected/sign_in/flush.rs"
         name: "an_expired_token_is_refreshed_before_the_first_batch_and_the_sign_in_kept_with_its_successor"
         body: c0bf11217d2963be0953fc09281006b98e7901cc4dc646f3827a09f7588593d8
+  - node: 01a2a843-d704-72c3-a12c-b3819e8f3e27
+    reviewed: 98896ac99094b3e84c9f24d9ad387d88d0accb1dbd8e6ab88bb3f9218ff77837
+    tests:
+      - file: "crates/loft-cli/src/connect/remote/signins/kept_tests.rs"
+        name: "a_companion_resource_s_token_is_given_until_it_has_lived_half_of_its_lifetime"
+        body: 4ef6607d8781287e14f46d0b6c34ff0dd178596854579977ef385ace71018637
+      - file: "crates/loft-cli/tests/yard/connected/sign_in/renewal.rs"
+        name: "a_token_past_half_of_its_lifetime_is_refreshed_before_the_first_batch"
+        body: e22647012597e4de3d6e974da399dd60078cd1361707129b83530aefb2dee2ec
+      - file: "crates/loft-cli/tests/yard/connected/sign_in/renewal.rs"
+        name: "an_early_refresh_whose_answer_is_lost_is_repeated_by_the_next_run_which_sends_every_entry"
+        body: f898725a44b254b15920a50b740afa8a5157652d0d591b60e5e197250199c0f4
+  - node: 01a2a843-d704-72c3-a12c-b3823db687a8
+    reviewed: 571aa52c7ea6027c2b0023e6a407e11130c02de240201998c8cc49598c472237
+    tests:
+      - file: "crates/loft-cli/src/connect/remote/signins/kept_tests.rs"
+        name: "a_companion_resource_s_token_is_given_until_it_has_lived_half_of_its_lifetime"
+        body: 4ef6607d8781287e14f46d0b6c34ff0dd178596854579977ef385ace71018637
+      - file: "crates/loft-cli/src/connect/remote/signins/kept_tests.rs"
+        name: "a_token_whose_last_five_minutes_begin_before_its_half_is_given_until_they_begin"
+        body: 8c160de6e274526429db3732d44d00bd19a1ab9fe5150241386a0b2ba52cf397
+      - file: "crates/loft-cli/tests/yard/connected/sign_in/renewal.rs"
+        name: "a_token_before_half_of_its_lifetime_is_sent_with_no_request_for_a_token"
+        body: 4401a9a2482cbac79faf617663a82d4cef02267e9b130f82c2bd4fec0c539e27
+  - node: 01a2a843-d704-72c3-a12c-b3834138a596
+    reviewed: c19ca94d81c3e3d3537897dd549fc8e421810a64b503fe40d82a5072dfa8b560
+    tests:
+      - file: "crates/loft-cli/src/connect/remote/signins/kept_tests.rs"
+        name: "a_token_kept_without_its_lifetime_is_given_until_its_last_five_minutes"
+        body: 8d36ebb0e6d8c49d03e893148fdba762eba284eadfdf06ec3c59c56032fa1e76
+      - file: "crates/loft-cli/src/connect/remote/signins/kept_tests.rs"
+        name: "a_lifetime_that_does_not_read_is_none_and_leaves_every_companion_resource_covered"
+        body: 8f9bfb93ec9895fc5c3934cf09cf20d922c08ebbd47d48484fb1d63eb20aeb33
+      - file: "crates/loft-cli/tests/yard/connected/sign_in/renewal.rs"
+        name: "a_token_kept_without_its_lifetime_is_sent_with_no_request_for_a_token_until_it_expires_soon"
+        body: 1d8578e7a25246ad1c1b1f085270f21038f9ee3b006d1dffc2ac05623e614206
   - node: 01a2a2b9-2d1e-703f-8a67-598d767dae28
     reviewed: c9ff49a7b08866cb0a53a0561129c814fa54fb179cae04128f3dbcfc28132581
     tests:

@@ -7,6 +7,7 @@ mod flush;
 mod git_contract;
 mod off;
 mod on;
+mod renewal;
 mod several;
 mod status;
 mod unsigned;

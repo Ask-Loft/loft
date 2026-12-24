@@ -54,7 +54,8 @@ pub struct SignIn {
 }
 
 /// A companion resource that a sign-in asked for: its identifier, its kind, and the access token
-/// last issued for it, with when it expires, once a refresh has issued one.
+/// last issued for it, with when it expires and its lifetime in seconds, once a refresh has issued
+/// one. An earlier `loft` keeps a token without its lifetime.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Covered {
@@ -64,9 +65,28 @@ pub struct Covered {
     pub access_token: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expires_at: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "lenient",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub expires_in: Option<u64>,
 }
 
-/// A member that does not read, read as absent: what it would cover is then not covered.
+impl Covered {
+    /// Whether the access token has at `now` lived half of the lifetime it is kept with, or
+    /// longer: no more than half of it is left. One kept without its lifetime has not.
+    fn half_lived(&self, now: u64) -> bool {
+        let expires = self.expires_at.as_deref().map(Time::from_str);
+        let (Some(Ok(expires)), Some(lifetime)) = (expires, self.expires_in) else {
+            return false;
+        };
+        expires.unix_seconds() <= now.saturating_add(lifetime / 2)
+    }
+}
+
+/// A member that does not read, read as absent: what it would cover is then not covered, and a
+/// lifetime is then not known.
 fn lenient<'de, D, T>(deserializer: D) -> Result<T, D::Error>
 where
     D: Deserializer<'de>,
@@ -211,10 +231,17 @@ impl Kept {
         (!expiring(expires_at, now)).then(|| token.clone())
     }
 
-    /// The access token kept for `resource`, where the sign-in records no refresh and it expires
-    /// later than five minutes after `now`.
+    /// The access token kept for `resource`, where it needs no refresh: the sign-in records none,
+    /// the token expires later than five minutes after `now`, and, for a companion resource kept
+    /// with its token's lifetime, less than half of that has passed. The sending of Yard Log alone
+    /// asks for a companion resource's token; a connected command asks for the remote's own, which
+    /// is kept without its lifetime.
     pub(super) fn live(&self, resource: &str, now: u64) -> Option<String> {
-        if self.refreshing.is_some() {
+        let half_lived = resource != self.sign_in.resource
+            && self
+                .companion(resource)
+                .is_some_and(|covered| covered.half_lived(now));
+        if self.refreshing.is_some() || half_lived {
             return None;
         }
         self.fresh(resource, now)
@@ -238,8 +265,8 @@ pub(super) fn unrecord(entry: &mut Value) {
 
 /// Keeps in `entry` what a refresh for `resource` issued: the access token and its expiry where
 /// the entry keeps that resource's, at the top for `own`, the remote's protected resource, and in
-/// its object of `resources` for a companion resource; the refresh token, for the whole sign-in;
-/// and no record. Every other member is kept as it was.
+/// its object of `resources` for a companion resource, there with the token's lifetime; the
+/// refresh token, for the whole sign-in; and no record. Every other member is kept as it was.
 pub(super) fn keep_issued(entry: &mut Value, own: &str, resource: &str, issued: &Issued) {
     let token = |members: &mut Map<String, Value>| {
         members.insert("accessToken".to_owned(), Value::from(&*issued.access_token));
@@ -257,6 +284,7 @@ pub(super) fn keep_issued(entry: &mut Value, own: &str, resource: &str, issued: 
         .and_then(Value::as_object_mut)
     {
         token(listed);
+        listed.insert("expiresIn".to_owned(), Value::from(issued.expires_in));
     }
     members.insert(
         "refreshToken".to_owned(),
@@ -268,187 +296,4 @@ pub(super) fn keep_issued(entry: &mut Value, own: &str, resource: &str, issued: 
 /// Whether `covered`, an object of `resources`, is the companion resource `resource`.
 fn names(covered: &Value, resource: &str) -> bool {
     covered.get("resource").and_then(Value::as_str) == Some(resource)
-}
-
-#[cfg(test)]
-mod tests {
-    use serde_json::{Map, Value, json};
-
-    use super::{Kept, keep_issued};
-    use crate::connect::remote::RemoteError;
-    use crate::connect::remote::oauth::Issued;
-
-    const ADDRESS: &str = "https://remote.example/documents/one";
-    const OWN: &str = "https://remote.example/documents";
-    const NOTES: &str = "https://remote.example/notes";
-    const INBOX: &str = "https://remote.example/mail/inbox?view=all";
-    /// Long before any token below expires.
-    const NOW: u64 = 1_800_000_000;
-    const LATER: &str = "2100-01-01T00:00:00Z";
-
-    /// A sign-in in the shape of an earlier `loft`: the six members alone.
-    fn earlier() -> Value {
-        json!({
-            "tokenEndpoint": "https://remote.example/auth/token",
-            "resource": OWN,
-            "clientId": "client-1",
-            "accessToken": "access-1",
-            "expiresAt": LATER,
-            "refreshToken": "refresh-1",
-        })
-    }
-
-    /// `earlier` with `member` set to `value`.
-    fn with(member: &str, value: Value) -> Value {
-        let mut entry = earlier();
-        entry[member] = value;
-        entry
-    }
-
-    /// What `entry`, kept for the address, reads as.
-    fn found(entry: Value) -> Result<Kept, RemoteError> {
-        Kept::find(&Map::from_iter([(ADDRESS.to_owned(), entry)]), ADDRESS)
-    }
-
-    fn not_covered(resource: &str) -> Result<String, RemoteError> {
-        Err(RemoteError::NotCovered {
-            address: ADDRESS.to_owned(),
-            resource: resource.to_owned(),
-        })
-    }
-
-    #[test]
-    fn a_sign_in_in_the_shape_of_an_earlier_loft_covers_its_resource_alone() {
-        let held = found(earlier()).unwrap();
-        assert_eq!(held.wanted(ADDRESS, None), Ok(OWN.to_owned()));
-        assert_eq!(held.wanted(ADDRESS, Some(OWN)), Ok(OWN.to_owned()));
-        assert_eq!(held.wanted(ADDRESS, Some(NOTES)), not_covered(NOTES));
-        assert_eq!(held.live(OWN, NOW).as_deref(), Some("access-1"));
-        assert_eq!(held.refreshing, None);
-        assert!(
-            !held.records,
-            "a sign-in without `resources` records no refresh"
-        );
-    }
-
-    #[test]
-    fn a_sign_in_whose_companion_resources_do_not_read_still_serves_its_own_resource() {
-        let issuer = "https://remote.example/auth";
-        let cases = [
-            (json!(3), None, json!("x")),
-            (json!(null), None, json!([{ "resource": NOTES }])),
-            // The derived reader would also read a list of a companion's values, in their order.
-            (
-                json!(null),
-                None,
-                json!([[NOTES, "notes", "access-9", LATER]]),
-            ),
-            (
-                json!(issuer),
-                Some(issuer),
-                json!([{ "resource": NOTES, "kind": 3 }]),
-            ),
-        ];
-        for (kept, read, resources) in cases {
-            let mut entry = with("issuer", kept);
-            entry["resources"] = resources.clone();
-            let held = found(entry).unwrap();
-            assert_eq!(held.sign_in.issuer.as_deref(), read, "{resources}");
-            assert!(held.sign_in.resources.is_empty(), "{resources}");
-            assert_eq!(
-                held.wanted(ADDRESS, None),
-                Ok(OWN.to_owned()),
-                "{resources}"
-            );
-            assert_eq!(held.wanted(ADDRESS, Some(NOTES)), not_covered(NOTES));
-            assert_eq!(held.live(OWN, NOW).as_deref(), Some("access-1"));
-        }
-    }
-
-    #[test]
-    fn a_companion_resource_listed_on_another_origin_than_the_address_is_not_covered() {
-        let others = [
-            "https://elsewhere.example/notes",
-            "https://remote.example:8443/notes",
-        ];
-        let listed = [NOTES, others[0], others[1]].map(|resource| {
-            json!({ "resource": resource, "kind": resource, "accessToken": resource,
-                "expiresAt": LATER })
-        });
-        let held = found(with("resources", json!(listed))).unwrap();
-        assert_eq!(held.wanted(ADDRESS, Some(NOTES)), Ok(NOTES.to_owned()));
-        assert_eq!(held.live(NOTES, NOW).as_deref(), Some(NOTES));
-        for other in others {
-            assert_eq!(held.wanted(ADDRESS, Some(other)), not_covered(other));
-        }
-    }
-
-    #[test]
-    fn a_refresh_replaces_only_the_members_it_writes() {
-        let issued = Issued {
-            access_token: "access-9".to_owned(),
-            expires_at: "2100-01-02T00:00:00Z".to_owned(),
-            refresh_token: "refresh-9".to_owned(),
-        };
-        // The remote's own token, in a sign-in without `resources` that a later `loft` added to.
-        let entry = with("later", json!("kept by a later loft"));
-        let mut refreshed = entry.clone();
-        keep_issued(&mut refreshed, OWN, OWN, &issued);
-        let mut expected = entry;
-        expected["accessToken"] = json!("access-9");
-        expected["expiresAt"] = json!("2100-01-02T00:00:00Z");
-        expected["refreshToken"] = json!("refresh-9");
-        assert_eq!(refreshed, expected, "no member is added or dropped");
-        // A companion resource's token, which a record named.
-        let mut entry = with("issuer", json!("https://remote.example/auth"));
-        entry["resources"] = json!([
-            { "resource": NOTES, "kind": "notes" },
-            { "resource": INBOX, "kind": "inbox", "accessToken": "access-3", "expiresAt": LATER },
-        ]);
-        entry["refreshing"] = json!(NOTES);
-        let mut refreshed = entry.clone();
-        keep_issued(&mut refreshed, OWN, NOTES, &issued);
-        let mut expected = entry;
-        expected.as_object_mut().unwrap().remove("refreshing");
-        expected["refreshToken"] = json!("refresh-9");
-        expected["resources"][0]["accessToken"] = json!("access-9");
-        expected["resources"][0]["expiresAt"] = json!("2100-01-02T00:00:00Z");
-        assert_eq!(
-            refreshed, expected,
-            "the remote's own token and the inbox's are kept"
-        );
-    }
-
-    #[test]
-    fn a_sign_in_that_holds_resources_records_each_refresh_even_where_they_do_not_read() {
-        assert!(!found(earlier()).unwrap().records);
-        let listed = json!([{ "resource": NOTES, "kind": "notes" }]);
-        for resources in [json!([]), json!("x"), json!(null), listed] {
-            let held = found(with("resources", resources.clone())).unwrap();
-            assert!(held.records, "{resources}");
-        }
-    }
-
-    #[test]
-    fn a_record_that_is_not_a_string_reads_as_a_lapsed_sign_in() {
-        let lapsed = Err(RemoteError::Lapsed {
-            address: ADDRESS.to_owned(),
-            error: "a recorded refresh does not read".to_owned(),
-        });
-        for record in [
-            json!({ "resource": NOTES }),
-            json!(3),
-            json!(null),
-            json!([NOTES]),
-        ] {
-            let read = found(with("refreshing", record.clone())).map(|held| held.refreshing);
-            assert_eq!(read, lapsed, "{record}");
-        }
-        let held = found(with("refreshing", json!(NOTES))).unwrap();
-        assert_eq!(held.refreshing.as_deref(), Some(NOTES));
-        // A recorded refresh is repeated before a token is given, however long it has left.
-        assert_eq!(held.fresh(OWN, NOW).as_deref(), Some("access-1"));
-        assert_eq!(held.live(OWN, NOW), None);
-        assert_eq!(found(earlier()).unwrap().refreshing, None);
-    }
 }
