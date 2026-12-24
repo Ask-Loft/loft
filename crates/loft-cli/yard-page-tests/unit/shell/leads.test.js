@@ -46,6 +46,8 @@ test('a task leads to where the Yard Log holds it now, in the last cycle that wo
   };
   assert.deepEqual(at(), { station: 'build', cycle: 'c5', stage: 'build', block: 'store' });
   blocks.store.version.act.at = '2026-01-01T13:20:00Z';
+  assert.equal(at().cycle, 'c5', 'written again since with no execution, it stays where it was worked on');
+  blocks.store.executions.push({ started: '2026-01-01T13:15:00Z', ended: '2026-01-01T13:20:00Z' });
   assert.equal(at().cycle, 'c7', 'worked on again since the control was drawn');
 });
 
