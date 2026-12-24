@@ -48675,6 +48675,12 @@ links:
       - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
         name: "an_abandoned_call_does_not_block_another_sessions_work_the_next_day"
         body: dd7321c2d62908d9d762d544e05856bc4e8fe647e683ced4d5dc3af3dce2bb39
+  - node: 01a2a8d3-f50f-7437-ad84-1eafeeb608e0
+    reviewed: c716ab7c0ae7cebf2f777bdbd113302b70bcc9208ed4e20d6703ac124dc65f58
+    tests:
+      - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
+        name: "closing_the_oldest_call_keeps_the_rest_in_arrival_order_for_eviction"
+        body: 27d58e759e37f84ffe6f94c96dbb856f9c48706fcd25d81c87bdb7013a0073ee
   - node: 01a2a85e-2838-71e7-9c42-7d0ff8813034
     reviewed: f2c1a9b5f6bfcaf2a37a815ef6ba6181044f80d6c0dd6dc9fd338239a82a870e
     tests:

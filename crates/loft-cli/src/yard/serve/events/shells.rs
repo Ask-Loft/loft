@@ -110,7 +110,7 @@ impl Tree {
                 .iter()
                 .position(|call| call.agent == agent && call.bounded_by(event))
             {
-                let mut call = self.open.swap_remove(index);
+                let mut call = self.open.remove(index);
                 call.end = event.at.max(call.start);
                 self.closed(call, branch, false);
             }
@@ -127,7 +127,7 @@ impl Tree {
             else {
                 return;
             };
-            let mut call = self.open.swap_remove(index);
+            let mut call = self.open.remove(index);
             if event.posted["denied"] == true {
                 return;
             }

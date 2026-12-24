@@ -361,3 +361,30 @@ fn an_end_without_an_open_log_closes_the_call_without_credit() {
         assert_eq!(tree.recent.len(), 1);
     }
 }
+
+#[test]
+fn closing_the_oldest_call_keeps_the_rest_in_arrival_order_for_eviction() {
+    let mut tree = Tree::default();
+    for n in 0..64 {
+        tree.hear(
+            &tool(&format!("agent-{n}"), 1, Some("compare")),
+            "main",
+            true,
+        );
+    }
+    tree.hear(&tool("agent-0", 2, None), "main", true);
+    for n in 64..66 {
+        tree.hear(
+            &tool(&format!("agent-{n}"), 3, Some("compare")),
+            "main",
+            true,
+        );
+    }
+    assert_eq!(tree.open.len(), 64);
+    assert!(!tree.open.iter().any(|call| call.agent.session == "agent-1"));
+    assert!(
+        tree.open
+            .iter()
+            .any(|call| call.agent.session == "agent-63")
+    );
+}

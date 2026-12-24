@@ -32,18 +32,26 @@ last modified during the call counts as a change, even if it was already dirty. 
 that edits and then tests in one request counts as Changes. A checker alone, including
 `cargo fmt`, stays in Checks even if it writes files.
 
-When possible writers overlap, the command also commits or rewrites the tree with git,
-or git cannot answer, Yard counts only a direct write it recognizes, such as `sed -i`,
-`tee` or `> file` inside the tree. A successful comparison leaves ignored files out.
+Yard compares files in the worktree of the agent's working stage. A call can also
+interfere with work in the tree it ran from. When possible writers overlap, Yard uses
+the comparison only if they belong to the same agent and request. If another agent
+overlaps, the command also commits or rewrites the tree with git, or git cannot answer,
+Yard can still count a direct write such as `sed -i`, `tee` or `> file` in the call's
+own tree when that is the stage tree. A successful comparison leaves ignored files out.
 Two consecutive git timeouts of two seconds pause comparisons for ten minutes in that tree.
 
 These figures are estimates. Yard needs both ends of a call and measures whole seconds.
-It can count a person's or an unseen process's simultaneous edit, including another
-agent's when its start arrives after the result is recorded. Yard stops watching an
-unfinished call after an hour or when 64 newer calls are open. It can miss a deletion,
-a write that preserves the timestamp, a background write after the call, a file overwritten
-before git answers, or a script that edits and commits in one call. The event log keeps the
-result so reopening a task doesn't measure it against today's files.
+A read-only script can get credit for a checker's write in the same second of the same
+request. Yard can also count a person's or an unseen process's simultaneous edit, including
+another agent's when its start arrives after the result is recorded. Yard discards calls
+the host reports as denied. An ordinary failure can still count because a command can
+write before it fails.
+
+A turn boundary can close an unfinished call without credit. Yard also drops it after
+an hour or when 64 newer calls are open. Yard can miss a deletion, a write that preserves
+the timestamp, a background write after the call, a file overwritten before git answers,
+or a script that edits and commits in one call. The event log keeps the result so
+reopening a task doesn't measure it against today's files.
 
 ## The page
 
