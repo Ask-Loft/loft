@@ -22,7 +22,8 @@ pub struct Selection {
     pub submissions: bool,
 }
 
-/// Yard Log's root: its key, title, branch, format, the Act that opened it, and how it closed.
+/// Yard Log's root: its key, title, branch, base branch, a wave's or a sub-assembly's parent,
+/// format, the Act that opened it, and how it closed.
 pub fn root(log: &YardLog, closed_by_merge: bool) -> Value {
     let root = &log.root;
     let mut fields = Map::new();
@@ -30,6 +31,16 @@ pub fn root(log: &YardLog, closed_by_merge: bool) -> Value {
     fields.insert("title".to_owned(), json!(root.title));
     fields.insert("branch".to_owned(), json!(root.branch));
     fields.insert("base".to_owned(), json!(root.base));
+    if let Some(parent) = &root.parent {
+        let mut link = json!({
+            "key": parent.key.to_string(),
+            "openedBy": parent.opened_by.to_string(),
+        });
+        if let Some(task) = parent.task {
+            link["task"] = json!(task.to_string());
+        }
+        fields.insert("parent".to_owned(), link);
+    }
     if let Some(opened_as) = &root.opened_as {
         fields.insert("openedAs".to_owned(), json!(opened_as));
     }

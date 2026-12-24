@@ -9,10 +9,10 @@ use serde_json::{Map, Value, json};
 use yardlog::assembly::titles;
 use yardlog::log::{Arrival, Block, Given, Response, Version};
 use yardlog::record::answer::Answer;
-use yardlog::record::body::{Body, Choice, Issue, Loft, Reason, Recorded, TakenBy};
+use yardlog::record::body::{BaseMove, Body, Choice, Issue, Loft, Reason, Recorded, TakenBy};
 use yardlog::{Act, Actor, BlockKey, YardLog, query};
 
-use super::render_spec_diff;
+use super::{put, render_spec_diff};
 
 /// An actor: an agent by its host and session and, for a subagent, its id and type; or the
 /// person by name and email.
@@ -36,13 +36,6 @@ pub fn act(act: &Act) -> Value {
         "revision": act.revision,
         "by": actor(&act.actor),
     })
-}
-
-/// Inserts `value` under `name` where there is one.
-pub(super) fn put(fields: &mut Map<String, Value>, name: &str, value: Option<Value>) {
-    if let Some(value) = value {
-        fields.insert(name.to_owned(), value);
-    }
 }
 
 fn text(value: Option<&String>) -> Option<Value> {
@@ -177,6 +170,11 @@ fn assembly_fields(body: &Body, fields: &mut Map<String, Value>) {
                 fields.insert("roles".to_owned(), json!(question.roles));
             }
             put(fields, "issue", question.issue.as_ref().map(issue));
+            put(
+                fields,
+                "baseMove",
+                question.base_move.as_ref().map(base_move),
+            );
         }
         Body::Decision(decision) => {
             put(fields, "takenBy", decision.taken_by.as_ref().map(taken_by));
@@ -194,6 +192,13 @@ fn assembly_fields(body: &Body, fields: &mut Map<String, Value>) {
                 task.closes.map(|key| json!(key.to_string())),
             );
             put(fields, "commit", text(task.commit.as_ref()));
+            if let Some(sub) = &task.sub_assembly {
+                fields.insert("subAssembly".to_owned(), json!(sub.number));
+                if let Some(started) = &sub.started {
+                    fields.insert("subAssemblyKey".to_owned(), json!(started.key.to_string()));
+                    fields.insert("subAssemblyBranch".to_owned(), json!(started.branch));
+                }
+            }
         }
         Body::Note(_) | Body::Loft(_) => {}
     }
@@ -212,6 +217,21 @@ pub fn issue(issue: &Issue) -> Value {
         }
         Issue::Review(words) => json!({ "review": words }),
     }
+}
+
+/// The move of the base a base-move question asks about (the Feature "Follow the base"): its
+/// commit, whether the branch held it, and the files and the spec nodes it touched when the
+/// question was sent.
+fn base_move(moved: &BaseMove) -> Value {
+    let nodes: Vec<Value> = (moved.touched.nodes.iter())
+        .map(|node| json!({ "key": node.key.to_string(), "kind": node.kind, "name": node.name }))
+        .collect();
+    json!({
+        "commit": moved.commit,
+        "held": moved.held,
+        "files": moved.touched.files,
+        "nodes": nodes,
+    })
 }
 
 fn taken_by(taken: &TakenBy) -> Value {

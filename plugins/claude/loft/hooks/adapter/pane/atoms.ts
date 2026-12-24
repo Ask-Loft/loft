@@ -8,7 +8,7 @@ import type { EngineInterface } from 'claude-code'
 
 import type { PaneBrowser, YardPane, YardPaneDrafts } from '../../../types'
 
-const pane = atom({ plugin: 'loft', key: 'yardPane' } as const, { view: null, failure: null, notice: null } as YardPane, { shape: 'yard-pane-10' })
+const pane = atom({ plugin: 'loft', key: 'yardPane' } as const, { view: null, failure: null, notice: null } as YardPane, { shape: 'yard-pane-11' })
 
 const browser = atom({ plugin: 'loft', key: 'yardPaneBrowser' } as const, null as PaneBrowser | null, { shape: 'yard-pane-browser-1' })
 

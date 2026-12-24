@@ -151,7 +151,8 @@ a commit that changes them beside other files.
   `claude/` it stores handoffs, permission modes, each session's translator activity and the
   events the mod's observations came to. Under `grok-build*/` it stores each session's unposted
   events, and under `github-copilot/` each session's unposted events, turns, call IDs and
-  usage cursor.
+  usage cursor. In connected mode it holds the outbox, `outbox/` with `outbox/dead/`, and the
+  flush's `flush.json` and `flush.lock`.
 - `scripts/yard-dogfood.sh` runs this worktree's `loft` and plugins beside the installed ones:
   `claude` and `codex` start a session on them, and `desktop <project>` (`--undo` to reverse)
   switches one project's Claude Code sessions, Claude Desktop's included, through
@@ -227,19 +228,23 @@ text goes to standard error only.
 Loft depends on systems outside it: git, which tells the publisher the current branch, whether
 `spec/` has uncommitted changes and whether a merge or rebase is stopped; the clock, which
 dates a publish; a connected document's remote, with the authorization server that admits to it;
-and the person's web browser, which a sign-in opens. Each is a root Component with the boundary `external` in `spec/`, and Loft
+the person's web browser, which a sign-in opens; and Yard Server, which takes the versions agents
+write in connected mode. Each is a root Component with the boundary `external` in `spec/`, and Loft
 reaches it through one port with one real adapter; `loftspec-store` reaches git only through its
 repository port. Tests never reach an external system directly and never through a hook in a
 shipped binary. The only switches a shipped binary reads for a simulator are its standard and
 named environment variables (`SOURCE_DATE_EPOCH`, `LOFT_CLOCK`, `LOFT_TELEMETRY_ENDPOINT`,
-`LOFT_UPDATE_ENDPOINT`, `LOFT_REMOTE_ENDPOINT` with `LOFT_REMOTE_TOKEN`, and `BROWSER`), and each changes only where its port takes its answers. Tests put a
+`LOFT_UPDATE_ENDPOINT`, `LOFT_REMOTE_ENDPOINT` with `LOFT_REMOTE_TOKEN`,
+`LOFT_YARD_SERVER_ENDPOINT` with `LOFT_YARD_SERVER_TOKEN` and `LOFT_YARD_SERVER_TIMEOUT`, and
+`BROWSER`), and each changes only where its port takes its answers. Tests put a
 simulator from the Software Plant in front of the unchanged binary under test. Each simulator,
 what it scripts and the harness that drives it are in `docs/contributing/software-plant.md`.
 
-The command event, the update check and every request to a remote reach the network only
-through the network client (`crates/loft-cli/src/machine/network.rs`), which accepts plain
-`http` only on the loopback interface, so `LOFT_TELEMETRY_ENDPOINT`, `LOFT_UPDATE_ENDPOINT` and a remote's
-address can point a run at a simulator and at nothing else unencrypted. The only sockets opened
+The command event, the update check, every request to a remote and every batch of versions sent
+to Yard Server reach the network only through the network client
+(`crates/loft-cli/src/machine/network.rs`), which accepts plain `http` only on the loopback
+interface, so `LOFT_TELEMETRY_ENDPOINT`, `LOFT_UPDATE_ENDPOINT`, a remote's address and
+`LOFT_YARD_SERVER_ENDPOINT` can point a run at a simulator and at nothing else unencrypted. The only sockets opened
 elsewhere are the listen-only listeners of the Yard page server, on the loopback interface and on
 the addresses `--listen` names, and of a sign-in's loopback redirect, which
 `tests/guards/network_client.rs` admits by name. The remote's contract suites run their
@@ -247,7 +252,9 @@ real half on demand, against `LOFT_REMOTE_CONTRACT_ADDRESS` and `LOFT_REMOTE_CON
 both addresses at a closed loopback port; a test that exercises either switches it on through
 `tests/common/telemetry.rs` or `asking` in `tests/machine/update/mod.rs`. Run a gate's own `loft`
 through `cargo run`, never `target/debug/loft` directly, or set `LOFT_TELEMETRY=internal`.
-`.cargo/config.toml` also forces `LOFT_YARD_HOME` empty, so no test inherits a dogfood home; a
+`.cargo/config.toml` also forces `LOFT_YARD_SERVER_ENDPOINT` and `LOFT_YARD_SERVER_TOKEN` empty,
+so connected mode is off unless a test turns it on, and `LOFT_YARD_HOME` empty, so no test
+inherits a dogfood home; a
 `loft yard` command checked by hand against a dogfood home therefore runs `target/debug/loft`
 with `LOFT_TELEMETRY=internal`, not `cargo run`.
 

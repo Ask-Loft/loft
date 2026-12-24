@@ -16,12 +16,14 @@ use crate::fs::{SPEC, hidden};
 
 mod base;
 mod commit;
+mod stop;
 
 pub use base::{BATCH, LIST_TREE, LOCK_HISTORY, LOCK_WRITTEN, MERGE_BASE, MergeBase};
 pub use commit::{
     CHANGED, COMMIT_FILES, Committing, HEAD, Held, IGNORED, Logged, REFLOG, REFLOG_OF, STAGED,
     UNSTAGED,
 };
+pub use stop::{Bringing, REBASE_DIRS};
 
 /// The working directory's path from the repository's top level.
 pub const SHOW_PREFIX: [&str; 2] = ["rev-parse", "--show-prefix"];
@@ -216,30 +218,47 @@ impl GitCommand {
 }
 
 impl GitCommand {
-    /// The merge or rebase stopped in the repository, where one is: a rebase first, since a
-    /// rebase replays each commit by merging it.
+    /// The merge or rebase stopped in the repository, where one is.
     fn stopped(
         &self,
         root: &Path,
         prefix: &str,
         branch: Option<&String>,
     ) -> Result<Option<Stopped>, StoreError> {
-        let (operation, branch) = if self.verified(root, &REBASE_HEAD)? {
-            (Operation::Rebase, self.rebased(root)?)
-        } else if self.verified(root, &MERGE_HEAD)? {
-            (Operation::Merge, branch.cloned())
-        } else {
+        let Some(operation) = self.stopping(root)? else {
             return Ok(None);
         };
-        let call = UNMERGED;
-        let listed = succeeded(&call, self.run(root, &call)?)?;
+        let branch = match operation {
+            Operation::Rebase => self.rebased(root)?,
+            Operation::Merge => branch.cloned(),
+        };
         Ok(Some(Stopped {
             operation,
             branch,
             head_lock: self.lock_at(root, "HEAD")?,
             other_lock: self.lock_at(root, operation.other_head())?,
-            unmerged: unmerged(&listed, prefix),
+            unmerged: self.unmerged(root, prefix)?,
         }))
+    }
+
+    /// Which of a merge and a rebase is stopped in the repository, where one is: a rebase first,
+    /// since a rebase replays each commit by merging it.
+    fn stopping(&self, root: &Path) -> Result<Option<Operation>, StoreError> {
+        Ok(if self.verified(root, &REBASE_HEAD)? {
+            Some(Operation::Rebase)
+        } else if self.verified(root, &MERGE_HEAD)? {
+            Some(Operation::Merge)
+        } else {
+            None
+        })
+    }
+
+    /// The paths git holds as unmerged: from the directory whose path from the top level is
+    /// `prefix` where they are under it, and otherwise from the top level after `:/`.
+    fn unmerged(&self, root: &Path, prefix: &str) -> Result<Vec<String>, StoreError> {
+        let call = UNMERGED;
+        let listed = succeeded(&call, self.run(root, &call)?)?;
+        Ok(unmerged(&listed, prefix))
     }
 
     /// Whether a `rev-parse -q --verify` call names a commit.

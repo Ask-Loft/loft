@@ -38,6 +38,9 @@ pub struct Root {
     pub base: String,
     /// The branch's name when Yard Log was opened, where the branch has been renamed since.
     pub opened_as: Option<String>,
+    /// Where Yard Log is a wave's or a sub-assembly's: the parent's Yard Log, the parent's stage
+    /// that opened it and, for a sub-assembly, the main's task for it.
+    pub parent: Option<Parent>,
     pub title: String,
     pub revision: u64,
     /// The Act of the write that opened it.
@@ -59,6 +62,26 @@ pub struct Root {
     pub settlings: Vec<Settling>,
     /// What an Assembly's root holds beside a plain root's; none for a plain Yard Log.
     pub assembly: Option<Box<Assembly>>,
+}
+
+/// The parent of a wave's Yard Log (the Feature "Nest a branch under a stage"): the parent's Yard
+/// Log, on the wave's base branch, and the parent's stage that opened the wave. A sub-assembly's
+/// (the Feature "Start a sub-assembly") is its main Assembly's Yard Log, the main's stage that
+/// holds its task for the sub-assembly, and that task.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Parent {
+    pub key: YardLogKey,
+    pub opened_by: StageKey,
+    /// The main's task for a sub-assembly; none for a wave.
+    pub task: Option<BlockKey>,
+}
+
+/// The main Assembly a sub-assembly's root names (the Feature "Start a sub-assembly"): the main's
+/// Yard Log and the main's task for the sub-assembly.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MainRef {
+    pub key: YardLogKey,
+    pub task: BlockKey,
 }
 
 /// A stage as the root lists it.
@@ -235,6 +258,7 @@ impl YardLog {
                 branch: branch.to_owned(),
                 base: base.to_owned(),
                 opened_as: None,
+                parent: None,
                 title: branch.to_owned(),
                 revision: 0,
                 opened: Act {
@@ -262,6 +286,22 @@ impl YardLog {
         self.stages
             .iter()
             .flat_map(|file| std::iter::once(&file.stage).chain(&file.blocks))
+    }
+
+    /// Every version of every block, each stage's before its blocks', in order, with the key of
+    /// the stage that holds it.
+    pub fn versions(&self) -> impl Iterator<Item = (StageKey, &Block, &Version)> {
+        self.stages.iter().flat_map(|file| {
+            let stage = file.stage.key.stage();
+            std::iter::once(&file.stage)
+                .chain(&file.blocks)
+                .flat_map(move |block| {
+                    block
+                        .versions
+                        .iter()
+                        .map(move |version| (stage, block, version))
+                })
+        })
     }
 
     /// The block whose key is `key`, with the stage that holds it.
@@ -296,6 +336,25 @@ impl YardLog {
     #[must_use]
     pub fn assembly(&self) -> Option<&Assembly> {
         self.root.assembly.as_deref()
+    }
+
+    /// The main Assembly Yard Log names, where it is a sub-assembly's (the Feature "Start a
+    /// sub-assembly"): an Assembly's whose parent names the main's task for it.
+    #[must_use]
+    pub fn main_ref(&self) -> Option<MainRef> {
+        self.assembly()?;
+        let parent = self.root.parent?;
+        Some(MainRef {
+            key: parent.key,
+            task: parent.task?,
+        })
+    }
+
+    /// Whether Yard Log is a sub-assembly's: one that names its main Assembly
+    /// ([`YardLog::main_ref`]).
+    #[must_use]
+    pub fn is_sub_assembly(&self) -> bool {
+        self.main_ref().is_some()
     }
 
     /// The station of the stage that holds the block whose key is `key`, where Yard Log is an

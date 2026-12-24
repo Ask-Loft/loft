@@ -8,7 +8,7 @@ use std::collections::HashSet;
 use crate::actor::act::Act;
 use crate::assembly::labels;
 use crate::codec::labels::{LABELS, read_labels, write_labels};
-use crate::codec::{FileError, ROOT, ReadError, session};
+use crate::codec::{FileError, ROOT, ReadError, position, session};
 use crate::log::{Arrival, Block, Change, Root, Run, StageFile, Submission};
 use crate::record::assembly::Assembly;
 
@@ -62,6 +62,7 @@ pub fn merge_root(base: Option<&Root>, ours: &Root, theirs: &Root) -> Root {
         branch: ours.branch.clone(),
         base: first.base.clone(),
         opened_as: ours.opened_as.clone(),
+        parent: first.parent,
         title: ours.title.clone(),
         revision: ours.revision.max(theirs.revision) + 1,
         opened: first.opened.clone(),
@@ -94,9 +95,10 @@ pub fn merge_root(base: Option<&Root>, ours: &Root, theirs: &Root) -> Root {
     }
 }
 
-/// Joins two copies of one Assembly's section: every cycle, pause, return, pin and record of
-/// its pull request that either holds is kept once, by its key, in the order of its Act, and
-/// the earlier drop and merge.
+/// Joins two copies of one Assembly's section: every cycle, pause, return, pin, record of its
+/// pull request, move of its base and merge base found with it that either holds is kept once, by
+/// its key or whole, in the order of its Act, and the earlier drop, merge and ship on its
+/// sub-assemblies' merges.
 fn join_assembly(ours: Option<&Assembly>, theirs: Option<&Assembly>) -> Option<Box<Assembly>> {
     let (ours, theirs) = match (ours, theirs) {
         (Some(ours), Some(theirs)) => (ours, theirs),
@@ -132,6 +134,20 @@ fn join_assembly(ours: Option<&Assembly>, theirs: Option<&Assembly>) -> Option<B
             .cloned(),
     );
     pins.sort_by_key(|pin| (pin.act.at, pin.act.revision));
+    let mut moves = ours.moves.clone();
+    moves.extend(
+        (theirs.moves.iter())
+            .filter(|m| !ours.moves.contains(m))
+            .cloned(),
+    );
+    moves.sort_by_key(|moved| (moved.act.at, moved.act.revision));
+    let mut merge_bases = ours.merge_bases.clone();
+    merge_bases.extend(
+        (theirs.merge_bases.iter())
+            .filter(|kept| !ours.merge_bases.contains(kept))
+            .cloned(),
+    );
+    merge_bases.sort_by_key(|kept| (kept.act.at, kept.act.revision));
     Some(Box::new(Assembly {
         cycles,
         pauses,
@@ -147,6 +163,13 @@ fn join_assembly(ours: Option<&Assembly>, theirs: Option<&Assembly>) -> Option<B
             .into_iter()
             .flatten()
             .min_by_key(|m| (m.act.at, m.act.revision))
+            .cloned(),
+        moves,
+        merge_bases,
+        shipped: [&ours.shipped, &theirs.shipped]
+            .into_iter()
+            .flatten()
+            .min_by_key(|s| (s.act.at, s.act.revision))
             .cloned(),
         ..ours.clone()
     }))
@@ -350,27 +373,53 @@ pub fn take_session_file(
 ) -> Result<Taken, (&'static str, FileError)> {
     let ours = session::last_ended(name, ours).map_err(|error| ("ours", error))?;
     let theirs = session::last_ended(name, theirs).map_err(|error| ("theirs", error))?;
-    Ok(if theirs > ours {
-        Taken::Theirs
-    } else {
-        Taken::Ours
-    })
+    Ok(later(&ours, &theirs))
 }
 
-/// Merges two copies of one file of Yard Log, named as in its folder, over their base, and
-/// gives the text of the result. Two copies of a labels file join where they agree, whatever
-/// their base held.
+/// Takes one of two copies of the branch's position, `git.yaml`: `theirs` where it was saved
+/// later, else `ours`.
 ///
 /// # Errors
 ///
-/// A copy does not read as `yardlog`, or as `yardlabels`; or the two copies of a labels file
-/// disagree, as `both`.
+/// A copy does not read, or names a format other than the one this `loft` writes.
+pub fn take_position_file(ours: &[u8], theirs: &[u8]) -> Result<Taken, (&'static str, FileError)> {
+    let ours = position::saved_at(ours).map_err(|error| ("ours", error))?;
+    let theirs = position::saved_at(theirs).map_err(|error| ("theirs", error))?;
+    Ok(later(&ours, &theirs))
+}
+
+/// `theirs` where it is the later, else `ours`: of two of one time, this copy.
+fn later<T: Ord>(ours: &T, theirs: &T) -> Taken {
+    if theirs > ours {
+        Taken::Theirs
+    } else {
+        Taken::Ours
+    }
+}
+
+/// Merges two copies of one file of Yard Log, named as in its folder, over their base, and
+/// gives the text of the result: the root and a stage's file joined by key, `git.yaml` taken
+/// whole from the copy saved later, and two copies of a labels file joined where they agree,
+/// whatever their base held.
+///
+/// # Errors
+///
+/// A copy does not read as `yardlog`, or as `yardlabels`; a `git.yaml` names a format other than
+/// the one this `loft` writes; or the two copies of a labels file disagree, as `both`.
 pub fn merge_file(
     name: &str,
     base: Option<&[u8]>,
     ours: &[u8],
     theirs: &[u8],
 ) -> Result<String, (&'static str, FileError)> {
+    if name == position::FILE {
+        let taken = match take_position_file(ours, theirs)? {
+            Taken::Ours => ours,
+            Taken::Theirs => theirs,
+        };
+        // A copy that reads is text.
+        return Ok(String::from_utf8_lossy(taken).into_owned());
+    }
     if name == LABELS {
         let read = |which, bytes: &[u8]| read_labels(bytes).map_err(|e| (which, e));
         let joined = labels::join(&read("ours", ours)?, &read("theirs", theirs)?);

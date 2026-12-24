@@ -1,6 +1,7 @@
 //! `loft yard withdraw` (the Withdraw a submission Feature): marks an open submission
 //! `withdrawn` and leaves its blocks unanswered; a submission that is not open is refused with
-//! its state.
+//! its state. Where nothing waits on the person any more, the Assembly moves as their answers say,
+//! but through no gate while a move of its base waits on them.
 
 use std::path::Path;
 
@@ -11,6 +12,7 @@ use super::change;
 use crate::finish::Finished;
 use crate::yard::args::WithdrawArgs;
 use crate::yard::caller::Caller;
+use crate::yard::commands::read::base_facts::Learn;
 use crate::yard::failure::{self, Failure};
 use crate::yard::working_tree::{Follows, sent_to};
 
@@ -33,11 +35,17 @@ pub fn run(root: &Path, args: WithdrawArgs) -> Finished {
             Err(failure) => return failure.finish(SCHEMA, as_json),
         }
     }
+    // A withdrawal settles the Assembly as an answer does, and a move of the base that waits on
+    // the person passes no gate (the Feature "Follow the base").
+    let learn = Learn {
+        moving: true,
+        ..Learn::default()
+    };
     let applied = change::apply(
         root,
-        writer,
-        args.beyond,
+        (writer, args.beyond),
         Follows::Work,
+        &learn,
         |log, agent, at, facts| {
             yardlog::write::respond::withdraw_with(log, submission, agent, at, facts)
         },

@@ -5,7 +5,7 @@
 // their points (the Feature "Keep the Yard page beside the session").
 
 import type { PaneBlock, PaneView, YardPaneDrafts } from '../../../types'
-import { records, textOf as text } from '../../model'
+import { counted, records, textOf as text } from '../../model'
 import { bodyOf, type Drawing } from './kit'
 import { letterOf } from './model'
 import { pointsOf } from './points'
@@ -144,7 +144,7 @@ export function whatWaits(drawing: Drawing, view: PaneView, blocks: readonly Pan
   return (
     <Box key="waiting" flexDirection="column" gap={1} marginTop={1}>
       <Box key="waiting-title">
-        <Text color={drawing.palette.ink} size="heading" weight="semibold">{`${n} ${n === 1 ? 'block waits' : 'blocks wait'} on you`}</Text>
+        <Text color={drawing.palette.ink} size="heading" weight="semibold">{`${counted(n, 'block waits', 'blocks wait')} on you`}</Text>
       </Box>
       {blocks.map(each => askCard(drawing, view, each, kept))}
     </Box>

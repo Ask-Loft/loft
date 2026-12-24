@@ -1,0 +1,177 @@
+//! The rules that hold a rebase, a merge or a pull of an Assembly's base (the Feature "Follow the
+//! base"): an Assembly follows its base at Order, and at Build between two tasks, never in the
+//! middle of one, so that one is refused while a task is active, naming it; at Specify, QA and Ship
+//! a rebase would undo an approval or QA's proof, so that one is refused there unless the person
+//! answered a base-move question with a rebase for what it brings or a later commit. Both refuse
+//! whatever the repository's level, as the Assembly's other rules do.
+
+use super::{Breach, Rule};
+use crate::assembly::base_move::{REBASE, REBASE_AND_BACK};
+use crate::log::YardLog;
+use crate::modes::Mode;
+use crate::record::assembly::Assembly;
+use crate::record::body::{Body, TaskState};
+use crate::record::line::{BUILD, QA, SHIP, SPECIFY};
+
+/// How a git command brings a revision into the branch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Integration {
+    Rebase,
+    Merge,
+    /// A pull, which fetches before it merges or rebases.
+    Pull,
+}
+
+impl Integration {
+    /// The git command, as a refusal names it.
+    #[must_use]
+    pub const fn command(self) -> &'static str {
+        match self {
+            Self::Rebase => "git rebase",
+            Self::Merge => "git merge",
+            Self::Pull => "git pull",
+        }
+    }
+}
+
+/// A rebase, a merge or a pull that brings an Assembly's base into its branch, with what the
+/// guards read of it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Follow {
+    pub by: Integration,
+    /// The base, as the command names it.
+    pub base: String,
+    /// Whether an answer of the person to a base-move question chose a rebase for what it brings
+    /// or a later commit of the base; never for a pull, which fetches before what it brings can
+    /// be seen, nor where it is [`Follow::unseen`].
+    pub chosen: bool,
+    /// The tasks of the Assembly's Yard Log that are active, by any agent, as [`active_tasks`]
+    /// names them.
+    pub active: Vec<String>,
+    /// Why what it brings cannot be seen before it runs, where it cannot, a pull's own fetch apart.
+    pub unseen: Option<Unseen>,
+}
+
+/// Why what a rebase or a merge brings cannot be seen before it runs, so that no answer of the
+/// person can be seen to choose it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Unseen {
+    /// A fetch the same call runs first moves the base before the rebase or the merge reads it.
+    Fetched,
+    /// It names its revision by this word, which the guard cannot read: one the shell expands, or
+    /// a branch checked out before once a checkout of the same call moved it.
+    Unread(String),
+}
+
+/// Each task of `log` that is active, by any agent, as a refusal names it: by its id and its title.
+#[must_use]
+pub fn active_tasks(log: &YardLog) -> Vec<String> {
+    (log.blocks())
+        .filter_map(|block| match &block.current().body {
+            Body::Task(task) if task.state == TaskState::Active => {
+                Some(format!("`{}` (\"{}\")", block.id, task.title))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// The rule a follow of the base may break where `assembly` stands, its pause apart: at Build,
+/// that a task is active; at Specify, QA or Ship, that the person did not choose a rebase for it.
+/// None for a plain Yard Log, a shipped Assembly and any other station, such as Order, where an
+/// Assembly follows its base freely, so that a guard reads nothing more of a follow there.
+#[must_use]
+pub fn follow_rule(assembly: Option<&Assembly>) -> Option<Rule> {
+    let assembly = assembly.filter(|assembly| !assembly.merge_recorded())?;
+    match assembly.current()?.station.as_str() {
+        BUILD => Some(Rule::FollowBaseMidTask),
+        SPECIFY | QA | SHIP => Some(Rule::FollowBaseUnasked),
+        _ => None,
+    }
+}
+
+/// The breach of `follow` by an agent in `mode` where it brings the base into the branch of
+/// `assembly`: at Build while a task is active, and at Specify, QA or Ship where the person did not
+/// choose a rebase for it. None for a plain Yard Log and a shipped Assembly.
+pub(super) fn follow(mode: Mode, follow: &Follow, assembly: Option<&Assembly>) -> Option<Breach> {
+    let rule = follow_rule(assembly)?;
+    let station = &assembly?.current()?.station;
+    let brings = format!(
+        "`{}` would bring the base `{}` into the branch",
+        follow.by.command(),
+        follow.base
+    );
+    let (rule, what, steps) = match rule {
+        Rule::FollowBaseMidTask if !follow.active.is_empty() => {
+            let tasks = tasks(&follow.active);
+            let what = format!(
+                "{brings} while {tasks} is active, and an Assembly at Build follows its base \
+                 between two tasks, never in the middle of one."
+            );
+            let step = format!(
+                "Finish {tasks} first, and follow the base before the next task is made active."
+            );
+            (Rule::FollowBaseMidTask, what, vec![step])
+        }
+        Rule::FollowBaseUnasked if !follow.chosen => {
+            let what = format!(
+                "{brings} at `{station}`, where a rebase would undo an approval or QA's proof, \
+                 and the person has not chosen a rebase for it."
+            );
+            (Rule::FollowBaseUnasked, what, unasked(follow))
+        }
+        _ => return None,
+    };
+    Some(Breach {
+        rule,
+        mode,
+        what: what.into(),
+        steps,
+    })
+}
+
+/// The active tasks `active` names, as a sentence names them.
+fn tasks(active: &[String]) -> String {
+    match active {
+        [one] => format!("the task {one}"),
+        many => format!("the tasks {}", many.join(", ")),
+    }
+}
+
+/// The steps that let `follow`, a rebase of the base, through at Specify, QA or Ship: the person's
+/// answer to a base-move question; for a pull, a fetch and a rebase in its place; and, where what it
+/// brings cannot be seen before it runs, the call that lets an answer already given be seen to
+/// choose it.
+fn unasked(follow: &Follow) -> Vec<String> {
+    let mut steps = vec![
+        "Ask the person with a base-move question, a `question` whose `baseMove` names the commit \
+         of the base it would bring, and go on as they answer."
+            .to_owned(),
+        format!(
+            "Follow the base only where they answer `{REBASE}` or `{REBASE_AND_BACK}…` for that \
+             commit or a later one."
+        ),
+    ];
+    if follow.by == Integration::Pull {
+        steps.push(
+            "Fetch the base and rebase onto it as fetched, rather than pull: a pull fetches \
+             first, so no answer can be seen to choose what it brings."
+                .to_owned(),
+        );
+    }
+    match &follow.unseen {
+        Some(Unseen::Fetched) => steps.push(
+            "Where the person already chose a rebase, fetch the base in a call of its own and \
+             rebase in the next: a fetch in the same call moves the base first, so no answer can \
+             be seen to choose what the rebase brings."
+                .to_owned(),
+        ),
+        Some(Unseen::Unread(word)) => steps.push(format!(
+            "Where the person already chose a rebase, name the base or the commit literally \
+             rather than as `{word}`, which the guard cannot read, so that their answer can be \
+             seen to choose what the rebase brings."
+        )),
+        None => {}
+    }
+    steps
+}

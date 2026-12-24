@@ -1,7 +1,7 @@
 //! The fields `yardlog/3` adds for an Assembly, as an agent writes them in a batch: a stage's
-//! station and checks, a block's gate, a question's roles and issue, who took a decision, and
-//! the spec nodes a task serves or a decision bears on. Whether they fit the Yard Log written to
-//! is checked when the batch is written.
+//! station and checks, a block's gate, a question's roles, issue and base move, who took a
+//! decision, and the spec nodes a task serves or a decision bears on. Whether they fit the Yard
+//! Log written to is checked when the batch is written.
 
 use serde_json::Value;
 
@@ -63,6 +63,21 @@ impl Fields<'_> {
             .iter()
             .filter_map(|item| self.key(name, item))
             .collect()
+    }
+
+    /// The commit of the Assembly's base whose move a question asks about: one word, as git names
+    /// a commit.
+    pub(super) fn base_move(&mut self) -> Option<String> {
+        let value = self.raw("baseMove")?;
+        match value.as_str() {
+            Some(commit) if !commit.is_empty() && !commit.contains(char::is_whitespace) => {
+                Some(commit.to_owned())
+            }
+            _ => {
+                self.fault("baseMove", "names a commit of the base, as git names it");
+                None
+            }
+        }
     }
 
     pub(super) fn taker(&mut self) -> Option<Taker> {

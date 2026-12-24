@@ -99,6 +99,12 @@ requirements:
         name: "An approval or a plan shows its title and its Markdown, drawn as Markdown, with `Approve` and `Reject`."
       - key: 01a280cd-0240-77bd-b875-4b2422bd7d27
         name: "An intent shows after its Markdown its points by their numbers, each aim with its reason, and what the work leaves out, and the `approval` of a spec diff shows in place of Markdown each point of the intent with the names of the nodes that meet it."
+      - key: 01a2a224-f1a7-77ee-b72d-49929bf66cf7
+        name: "The `approval` of a spec diff shows the size it measures beside the size the intent holds."
+      - key: 01a2a224-f1a7-77ee-b72d-499335e41ef2
+        name: "The `approval` of a flagged spec diff with no split says that its measure calls for a split, with the size it measures."
+      - key: 01a2a23a-d605-71db-986d-07382f8590e3
+        name: "The `approval` of a flagged main Assembly's spec diff says that its split calls for a change, naming each part that measures L or XL with the size it measures."
   - key: 01a1d06f-b09f-73ae-a356-c4c03b6582b0
     statement:
       form: ubiquitous

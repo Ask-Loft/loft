@@ -5,7 +5,7 @@
 
 use crate::actor::act::{Act, Actor, Agent, Time};
 use crate::actor::lineage::Lineage;
-use crate::log::{Block, Happened, Response, Submission, YardLog, order};
+use crate::log::{Block, Happened, Response, Submission, Version, YardLog, order};
 use crate::record::body::{Body, Recorded, Status, TaskState, View};
 use crate::record::keys::{BlockKey, Key, SubmissionKey};
 
@@ -128,6 +128,34 @@ pub fn spec_view(log: &YardLog, approval: BlockKey) -> Option<(&Block, &Recorded
         })
 }
 
+/// The `spec-change` view that the version `version` of the block `approval` followed when it was
+/// written, as the write rule held it to the view placed right before it, with the one version
+/// that view keeps: the `loft` block of that view placed last before `approval` in its stage among
+/// those recorded by then, in the same batch or before it. A view placed before `approval` since
+/// is not the one it followed, though [`spec_view`], which reads the stage as it now stands, gives
+/// it.
+#[must_use]
+pub fn followed_view<'a>(
+    log: &'a YardLog,
+    approval: &Block,
+    version: &Version,
+) -> Option<(&'a Block, &'a Version)> {
+    let (file, _) = log.block(approval.key)?;
+    let place = file
+        .blocks
+        .iter()
+        .position(|block| block.key == approval.key)?;
+    let by = order(&version.act, version.key.key());
+    file.blocks[..place].iter().rev().find_map(|block| {
+        let view = block.current();
+        let recorded = view.act == version.act || order(&view.act, view.key.key()) < by;
+        match &view.body {
+            Body::Loft(loft) if recorded && loft.view == View::SpecChange => Some((block, view)),
+            _ => None,
+        }
+    })
+}
+
 /// The send of the latest submission that holds `block`.
 fn sent_at(log: &YardLog, block: &Block) -> Option<(Time, Key)> {
     log.root
@@ -215,15 +243,22 @@ pub fn open_submissions(log: &YardLog) -> Vec<SubmissionKey> {
         .collect()
 }
 
-/// The blocks that wait on the person: those of the open submissions that the person has not
-/// answered or decided, in the order they were sent.
+/// Whether `block` waits on the person: an open submission holds it, and the person has not
+/// answered or decided it since it was last sent.
+#[must_use]
+pub fn waits(log: &YardLog, block: &Block) -> bool {
+    open_holder(log, block.key).is_some() && counted(log, block).is_none()
+}
+
+/// The blocks that wait on the person ([`waits`]), those of the open submissions, in the order
+/// they were sent.
 #[must_use]
 pub fn waiting(log: &YardLog) -> Vec<&Block> {
     (open_submissions(log).into_iter())
         .filter_map(|key| log.submission(key))
         .flat_map(|submission| submission.blocks.iter().copied())
         .filter_map(|key| log.block(key).map(|(_, block)| block))
-        .filter(|block| counted(log, block).is_none())
+        .filter(|block| waits(log, block))
         .collect()
 }
 

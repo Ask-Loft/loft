@@ -297,3 +297,101 @@ requirements:
     criteria:
       - key: 01a2377e-15ef-72f6-a525-6d033c04a151
         name: "The skill's description names a repository that uses Loft."
+  - key: 01a298c6-b80d-72be-b5a4-7a1bdc6eaec1
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to size the work at Order with `yard_assembly`, from its estimate of the work's reach, and to give the intent its size."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a1cc5336084
+        name: "The skill says to estimate from the specification and the code the Features, Requirements and criteria the work changes, the parts of the code it touches and the tasks it takes."
+      - key: 01a2a224-f1a7-77ee-b72d-4994572d49c9
+        name: "The skill says that a part of the code is the first two segments of a changed file's path, the folder at the top of the tree for a file directly in one, and the top of the tree for a file there, leaving out `spec/` and `.yard/`."
+  - key: 01a298d5-86f0-75c5-89ca-82a0e39cf3c3
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to propose in the intent a split into sub-assemblies where the size is L or XL, each sub-assembly with the aims it meets and its own size."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a1d5b006218
+        name: "The skill says that the person approves or changes the split with the intent."
+      - key: 01a298c6-b80d-72be-b5a4-7a1e091c6d38
+        name: "The skill says to split work of any size where the person asks for it."
+      - key: 01a298d5-86f0-75c5-89ca-82a13977d867
+        name: "The skill says that a sub-assembly is not split again."
+  - key: 01a29923-4181-7464-a0ee-fb287f4e2c94
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to split the work into sub-assemblies that each deliver a measurable and meaningful part of the feature, which stays unavailable to the system's users until the main Assembly ships."
+    criteria:
+      - key: 01a29923-4181-7464-a0ee-fb29bfef8419
+        name: "The skill says to give each sub-assembly aims whose criteria its own tests prove."
+      - key: 01a29923-4181-7464-a0ee-fb2a9d9ab4d3
+        name: "The skill says to split the feature by what it does, so that each part does something of what the feature does, and not by layers of the code that prove nothing apart."
+      - key: 01a29923-4181-7464-a0ee-fb2b8c7c90aa
+        name: "The skill says to state in each sub-assembly's `hiddenBy` how its part is kept from the system's users once it merges, as by a switch that is off or an entry point nothing reaches yet."
+      - key: 01a29923-4181-7464-a0ee-fb2c692f21cb
+        name: "The skill says to prove with a test that a sub-assembly's part is kept from the system's users, while its other tests reach the part as the users will once it is available."
+      - key: 01a29923-4181-7464-a0ee-fb2d47a885b2
+        name: "The skill says to plan in the main's Build a task of the main's own, after every sub-assembly's task, that makes the feature available to the system's users and removes what kept each part from them."
+  - key: 01a298c6-b80d-72be-b5a4-7a1f4c7cf9d4
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent of a main Assembly to plan at Build one task for each sub-assembly, naming it in `subAssembly` and serving the nodes of its part, and once the plan is approved, to start each sub-assembly in a worktree of its own for a session of its own."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a206909dd25
+        name: "The skill says to cut each sub-assembly's branch from the main's base branch, not from the main's branch."
+      - key: 01a298c6-b80d-72be-b5a4-7a218eea12a1
+        name: "The skill says to start each sub-assembly with `yard_assembly`, naming the main's branch and the task in `parent`."
+      - key: 01a298c6-b80d-72be-b5a4-7a225ae9643a
+        name: "The skill says to hand each sub-assembly to a session of its own in its worktree, or, where the host cannot start one, to tell the person the worktree to open it in."
+  - key: 01a298d5-86f0-75c5-89ca-82a2ca85b9ae
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent of a main Assembly that its Build ends once each sub-assembly has merged or been dropped, and that it then rebases, makes the feature available with a task of its own, proves its whole intent at QA and ships what is left."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a23344fcfa5
+        name: "The skill says to check each sub-assembly's pull request with the forge's own command line at each station's start and between tasks, and to record with `yard_assembly` each merge whose sub-assembly did not record it."
+      - key: 01a298d5-86f0-75c5-89ca-82a351aef4d0
+        name: "The skill says that QA's proof of a main covers its whole approved spec diff."
+      - key: 01a29923-4181-7464-a0ee-fb2e30ecdd0b
+        name: "The skill says that the main's QA proves the feature as the system's users meet it, once the main's own task has made it available."
+  - key: 01a298c6-b80d-72be-b5a4-7a241ae3f35d
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent of a sub-assembly that it asks the person nothing at Order and Specify, and to bring its part of the main's spec diff onto its branch at Specify."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a25f022b5ae
+        name: "The skill says that a sub-assembly's intent is the main's, with the aims the split gives it."
+      - key: 01a298c6-b80d-72be-b5a4-7a2635336312
+        name: "The skill says to take the part from the brief, as the main's approved spec diff has it, and to record the `spec-change` view without sending an approval."
+      - key: 01a298c6-b80d-72be-b5a4-7a27a52dea30
+        name: "The skill says that a part that needs a change goes through the main's Specify, for the person to send the main back."
+  - key: 01a298c6-b80d-72be-b5a4-7a28ac27564a
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to fetch the base at each station's start and between tasks, and to rebase onto a moved base at Order, and at Build between two tasks."
+    criteria:
+      - key: 01a298d5-86f0-75c5-89ca-82a4909d3121
+        name: "The skill says to fetch the base at the start of each station and after each task ends."
+      - key: 01a298d5-86f0-75c5-89ca-82a5ecb27952
+        name: "The skill says to rebase onto a moved base at Order before the intent is sent."
+      - key: 01a298c6-b80d-72be-b5a4-7a29d051deb5
+        name: "The skill says never to rebase while a task is active."
+      - key: 01a298c6-b80d-72be-b5a4-7a2adcb030ca
+        name: "The skill says to ask the person with a base-move question at Specify, QA and Ship where the move touches the Assembly, and to go on without a rebase where it touches nothing."
+      - key: 01a298c6-b80d-72be-b5a4-7a2be44b40f6
+        name: "The skill says to ask the person with a base-move question where a rebase brings a change to what the intent or the spec diff agreed."
+  - key: 01a298c6-b80d-72be-b5a4-7a2c8d1df8bb
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent of a main Assembly whose branch holds nothing its base lacks to ship it with `yard_assembly` once the person approves its ship request, with no pull request."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a2d4188ff6f
+        name: "The skill says to ship by pull request where the main's branch holds a commit its base lacks."

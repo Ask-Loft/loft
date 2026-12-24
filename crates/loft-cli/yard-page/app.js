@@ -12,7 +12,7 @@ import { parse } from './route.js';
 import { held as sideHeld, edge as sideEdge } from './shell/side-width.js';
 import { assemblyOf } from './assembly/assembly.js';
 import { servesOtherFiles, wantedBy } from './shell/change.js';
-import { listedAssembly } from './shell/listing.js';
+import { listedAssembly, listedMain } from './shell/listing.js';
 import { assemblyHead } from './assembly/head/head.js';
 import { assemblyView } from './assembly/record.js';
 import { settle } from './activity/gantt.js';
@@ -210,6 +210,7 @@ function drawLog(route, shown, head, main) {
     chosen: { stage: route.stage, block: route.block },
     onWaiting: openWaiting,
     place: placeOf(state.listing, shown.tree),
+    main: assembly ? listedMain(state.listing, assembly.key) : null,
     isAssembly: Boolean(assembly),
     station: route.station,
     cycle: route.cycle,

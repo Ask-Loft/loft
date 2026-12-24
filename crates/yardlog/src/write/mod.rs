@@ -4,13 +4,16 @@
 pub mod back;
 pub mod pause;
 pub mod published;
+pub mod reached;
 mod resolve;
 pub mod respond;
 mod rules;
 pub mod runs;
 pub mod settle;
 pub mod ship;
+pub mod split;
 pub mod start;
+pub mod sub_assembly;
 pub mod task_change;
 
 use std::collections::BTreeMap;
@@ -20,7 +23,7 @@ pub use crate::assembly::Facts;
 use crate::input::{Fault, Input, Request};
 use crate::log::{Block, Change, Happened, StageEntry, StageFile, Submission, Version, YardLog};
 use crate::record::assembly::Assembly;
-use crate::record::body::{Approval, Body, Decision, Kind, Loft, Recorded};
+use crate::record::body::{Approval, Body, Decision, Kind, Loft, Recorded, Task};
 use crate::record::datum::Datum;
 use crate::record::format::Format;
 use crate::record::keys::{BlockKey, Handle, SubmissionKey, VersionKey};
@@ -416,6 +419,28 @@ fn act(log: &mut YardLog, at: Time, actor: Actor) -> Act {
     };
     log.root.acts.push(act.clone());
     act
+}
+
+/// Writes `task` as a new version of the task `key` of `log`, with `act`, recording the cycle
+/// under way.
+///
+/// # Panics
+///
+/// `log` holds no block `key`.
+fn push_task(log: &mut YardLog, key: BlockKey, task: Task, act: &Act) {
+    let cycle = log
+        .assembly()
+        .and_then(Assembly::current)
+        .map(|cycle| cycle.key);
+    let block = block_mut(log, key).expect("the task is held");
+    block.versions.push(Version {
+        key: VersionKey::mint(),
+        act: act.clone(),
+        arrived: None,
+        body: Body::Task(task),
+        cycle,
+        repeats: None,
+    });
 }
 
 /// The block whose key is `key`, to change.

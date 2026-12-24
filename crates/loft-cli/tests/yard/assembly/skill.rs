@@ -1,9 +1,11 @@
 //! The `assembly` skill, composed for Claude Code: one `SKILL.md` of at most 500 lines whose
-//! frontmatter holds its name and description alone, whose shared source names no host, and which
-//! teaches the start, Intent, Specify, the wait at each gate and sending an Assembly back.
+//! frontmatter holds its name and description alone, beside the references it links, whose shared
+//! source names no host, and which teaches the start, Intent, Specify, the wait at each gate and
+//! sending an Assembly back.
 
 use std::fs;
 
+use crate::common::skill::disclosure::{disclosed, names};
 use crate::common::workspace;
 
 const SKILL: &str = "plugins/claude/loft/skills/assembly";
@@ -45,13 +47,30 @@ pub(super) fn says(phrases: &[&str]) {
     }
 }
 
+/// Holds the package, its references included, to each phrase, read with every run of white
+/// space one space.
+pub(super) fn teaches(phrases: &[&str]) {
+    let text = disclosed(&format!("{SKILL}/SKILL.md"), &format!("{SKILL}/references"));
+    for phrase in phrases {
+        assert!(
+            text.contains(phrase),
+            "the assembly skill does not say: {phrase}"
+        );
+    }
+}
+
 #[test]
-fn the_assembly_skill_is_one_skill_md_of_at_most_500_lines_holding_its_name_and_description() {
-    let files: Vec<String> = fs::read_dir(workspace().join(SKILL))
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-        .collect();
-    assert_eq!(files, ["SKILL.md"]);
+fn the_assembly_skill_is_one_skill_md_of_at_most_500_lines_beside_the_references_it_links() {
+    assert_eq!(names(SKILL), ["SKILL.md", "references"]);
+    let references = names(&format!("{SKILL}/references"));
+    assert_eq!(references, ["following-the-base.md", "split-features.md"]);
+    for reference in references {
+        let link = format!("](references/{reference})");
+        assert!(
+            skill().contains(&link),
+            "SKILL.md does not link {reference}"
+        );
+    }
     let lines = skill().lines().count();
     assert!(lines <= 500, "{lines} lines");
     let fields: Vec<String> = frontmatter()
@@ -83,7 +102,11 @@ fn the_assembly_skill_s_description_names_a_repository_that_uses_loft() {
 
 #[test]
 fn the_shared_assembly_source_names_no_host_or_native_tool() {
-    let lower = read(&format!("{SOURCE}/SKILL.md")).to_ascii_lowercase();
+    let shared = disclosed(
+        &format!("{SOURCE}/SKILL.md"),
+        &format!("{SOURCE}/references"),
+    );
+    let lower = shared.to_ascii_lowercase();
     for native in ["claude", "codex", "mcp__", "yard_", "/loft:"] {
         assert!(!lower.contains(native), "shared source names {native}");
     }

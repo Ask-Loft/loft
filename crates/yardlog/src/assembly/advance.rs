@@ -2,31 +2,31 @@
 //! person's approval of a block that serves the gate ending its station, or the agent making
 //! active a stage of the next station where no gate ends the station, ends the current cycle and
 //! starts the next. A gate that opens a station changes no cycle. The person sending it back, by
-//! itself, or with the answers to issues and the rejections that name an earlier station, all
-//! given while blocks waited on them making one return, ends the cycle as a return and starts one
-//! there; the rejections that name the station it leaves go with that return too. The person's
-//! answers move the Assembly only once no block waits on them. The caller
-//! says what only git knows: the branch's head, and the commits made since the current cycle
-//! started.
+//! itself, or with the answers to issues and base-move questions and the rejections that name an
+//! earlier station, all given while blocks waited on them making one return, ends the cycle as a
+//! return and starts one there; the rejections that name the station it leaves go with that return
+//! too. The person's answers move the Assembly only once no block waits on them. A sub-assembly's
+//! batch that records a `spec-change` view holding its part of its main's approved spec diff moves
+//! it on from Specify by the person's approval of the main's spec diff. While a move of the base
+//! waits on the person, no gate passes. The caller says what only git and the trees know: the
+//! branch's head, the commits made since the current cycle started, whether such a view holds the
+//! part, and where the branch stands against its base.
 
+use std::borrow::Cow;
 use std::collections::BTreeSet;
 
 use super::Facts;
+use super::base_move;
 use super::gates::passing;
+use super::standing::place as at;
 use crate::actor::act::{Act, Actor};
 use crate::input::{Input, Request};
 use crate::log::{Block, Given, Response, StageFile, Version, YardLog, order};
 use crate::query::{self, spec_view};
 use crate::record::assembly::{Assembly, Cycle, CycleEnd, Deed, Ending, Pin, Return};
-use crate::record::body::{Body, Status, Verdict};
+use crate::record::body::{Body, Status, Verdict, View};
 use crate::record::keys::{BlockKey, CycleKey, ReturnKey, VersionKey};
 use crate::record::line::{BUILD, Line, SPEC_APPROVED, StationId};
-
-/// The place in the line of the current cycle's station.
-fn at(assembly: &Assembly) -> Option<usize> {
-    let current = assembly.current()?;
-    assembly.line.station(&current.station).map(|(at, _)| at)
-}
 
 /// Ends the current cycle, where it has not ended, as `how` with `act`, keeping the branch's head
 /// and the commits made in it.
@@ -120,36 +120,54 @@ pub(crate) fn send_back(assembly: &mut Assembly, back: Return, act: &Act, facts:
     move_on(assembly, to, how, act, facts);
 }
 
-/// An answer of the person that names a station to send the Assembly to: an issue answered with
-/// one, or a rejection that names one.
+/// What an answer of the person that sends the Assembly back answers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Answering {
+    /// An issue, by its question.
+    Issue(BlockKey),
+    /// A base-move question.
+    BaseMove,
+    /// A block the person rejected.
+    Rejection,
+}
+
+/// An answer of the person that names a station to send the Assembly to: an issue or a base-move
+/// question answered with one, or a rejection that names one.
 struct Sending<'a> {
-    /// The issue answered; none for a rejection.
-    issue: Option<BlockKey>,
+    answering: Answering,
     response: &'a Response,
     station: &'a StationId,
     /// The place of `station` in the line.
     at: usize,
-    /// The issue's prompt, or the rejection's reason.
-    prompt: &'a str,
+    /// The issue's prompt, the base-move question's move, or the rejection's reason.
+    prompt: Cow<'a, str>,
     /// The person's own words, where they gave any.
     words: Option<&'a str>,
 }
 
 impl Sending<'_> {
-    /// The issue's prompt followed by the person's own words where they gave any, or the
-    /// rejection's reason.
+    /// The issue's prompt or the move, followed by the person's own words where they gave any, or
+    /// the rejection's reason.
     fn text(&self) -> String {
         match self.words {
             Some(words) => format!("{}\n\n{words}", self.prompt),
-            None => self.prompt.to_owned(),
+            None => self.prompt.clone().into_owned(),
+        }
+    }
+
+    /// The issue it answers, where it answers one.
+    const fn issue(&self) -> Option<BlockKey> {
+        match self.answering {
+            Answering::Issue(key) => Some(key),
+            Answering::BaseMove | Answering::Rejection => None,
         }
     }
 }
 
 /// The person's answer `response` to `block` where it names a station of `line`: a rejection
-/// naming one, or the answer to an issue, with the station it picked.
+/// naming one, or the answer to an issue or to a base-move question, with the station it picked.
 fn sending<'a>(block: &'a Block, line: &'a Line, response: &'a Response) -> Option<Sending<'a>> {
-    let (issue, station, prompt, words) = match (&block.current().body, &response.given) {
+    let (answering, station, prompt, words) = match (&block.current().body, &response.given) {
         (
             _,
             Given::Outcome {
@@ -157,19 +175,29 @@ fn sending<'a>(block: &'a Block, line: &'a Line, response: &'a Response) -> Opti
                 reason,
                 station: Some(station),
             },
-        ) => (None, station, reason.as_deref().unwrap_or_default(), None),
-        (Body::Question(question), Given::Answer { chosen, words, .. })
-            if question.issue.is_some() =>
-        {
+        ) => (
+            Answering::Rejection,
+            station,
+            Cow::Borrowed(reason.as_deref().unwrap_or_default()),
+            None,
+        ),
+        (Body::Question(question), Given::Answer { chosen, words, .. }) => {
             let words = (words.as_deref().map(str::trim)).filter(|words| !words.is_empty());
-            let station = super::qa::picked(line, chosen)?;
-            (Some(block.key), station, question.prompt.as_str(), words)
+            if question.issue.is_some() {
+                let station = super::qa::picked(line, chosen)?;
+                let prompt = Cow::Borrowed(question.prompt.as_str());
+                (Answering::Issue(block.key), station, prompt, words)
+            } else {
+                let moved = question.base_move.as_ref()?;
+                let (station, reason) = base_move::sent_back(line, moved, chosen)?;
+                (Answering::BaseMove, station, Cow::Owned(reason), words)
+            }
         }
         _ => return None,
     };
     let (at, _) = line.station(station)?;
     Some(Sending {
-        issue,
+        answering,
         response,
         station,
         at,
@@ -184,7 +212,7 @@ fn pick<'a>(block: &'a Block, line: &'a Line, act: &Act) -> Option<Sending<'a>> 
     (block.responses.iter())
         .filter(|response| response.act.revision == act.revision)
         .find_map(|response| sending(block, line, response))
-        .filter(|sending| sending.issue.is_some())
+        .filter(|sending| sending.issue().is_some())
 }
 
 /// The return the person's answers make once no block waits on them, settled with `act`: where,
@@ -204,7 +232,9 @@ fn sent_back(log: &YardLog, act: &Act) -> Option<Return> {
         .filter_map(|block| query::counted(log, block).map(|response| (block, response)))
         .filter(|(_, response)| response.act.revision > current.act.revision)
         .filter_map(|(block, response)| sending(block, line, response))
-        .filter(|sending| sending.at < at || (sending.issue.is_none() && sending.at == at))
+        .filter(|sending| {
+            sending.at < at || (sending.answering == Answering::Rejection && sending.at == at)
+        })
         .collect();
     sent.sort_by_key(|sending| order(&sending.response.act, sending.response.key.key()));
     let earliest = (sent.iter())
@@ -234,10 +264,10 @@ fn sent_back(log: &YardLog, act: &Act) -> Option<Return> {
             .collect::<Vec<_>>()
             .join("\n\n"),
         rejections: (sent.iter())
-            .filter(|sending| sending.issue.is_none())
+            .filter(|sending| sending.answering == Answering::Rejection)
             .map(|sending| sending.response.key)
             .collect(),
-        issues: sent.iter().filter_map(|sending| sending.issue).collect(),
+        issues: sent.iter().filter_map(Sending::issue).collect(),
     })
 }
 
@@ -259,7 +289,7 @@ pub(crate) fn name_every_issue(assembly: &mut Assembly, stages: &[StageFile]) {
             .filter(|block| !named.contains(&block.key))
             .filter_map(|block| pick(block, line, &back.deed.act))
             .filter(|pick| pick.at < from)
-            .filter_map(|pick| pick.issue)
+            .filter_map(|pick| pick.issue())
             .collect();
         named.extend(&more);
         back.issues.extend(more);
@@ -268,8 +298,18 @@ pub(crate) fn name_every_issue(assembly: &mut Assembly, stages: &[StageFile]) {
 
 /// After a batch: a stage of the next station made active, where no gate ends the current
 /// station, moves the Assembly there, writing Build's tasks left to do again where it moved to
-/// Build.
+/// Build; and a sub-assembly's `spec-change` view that holds its part moves it on from Specify
+/// (`accept_part`).
 pub(crate) fn after_write(log: &mut YardLog, inputs: &[Input], act: &Act, facts: &Facts) {
+    if moved_by_stages(log, inputs, act, facts) {
+        write_again_into_build(log);
+    }
+    accept_part(log, act, facts);
+}
+
+/// A stage of the next station made active by a batch, where no gate ends the current station,
+/// moves the Assembly there. Whether it moved.
+fn moved_by_stages(log: &mut YardLog, inputs: &[Input], act: &Act, facts: &Facts) -> bool {
     let mut moved = false;
     for input in inputs {
         let Request::Stage(stage) = &input.request else {
@@ -287,7 +327,7 @@ pub(crate) fn after_write(log: &mut YardLog, inputs: &[Input], act: &Act, facts:
             continue;
         };
         let Some(assembly) = log.root.assembly.as_deref_mut() else {
-            return;
+            return false;
         };
         let (Some(current), Some((next, _))) = (at(assembly), assembly.line.station(&station))
         else {
@@ -298,9 +338,64 @@ pub(crate) fn after_write(log: &mut YardLog, inputs: &[Input], act: &Act, facts:
             moved = true;
         }
     }
-    if moved {
-        write_again_into_build(log);
+    moved
+}
+
+/// Passes a sub-assembly's gate spec approved by the person's approval of its main's spec diff
+/// (the Feature "Accept a sub-assembly's part in its main"), where the sub-assembly stands at the
+/// station that gate ends and the batch recorded the `spec-change` view `facts` gives as holding
+/// its part at the tree's state root: ends the cycle as accepted in the main, with `act`, pins
+/// the view by its state root and commit, as a passing spec approved pins the view it followed,
+/// and starts the next cycle at the next station, writing Build's tasks left to do again there.
+fn accept_part(log: &mut YardLog, act: &Act, facts: &Facts) {
+    let Some(held) = &facts.part else { return };
+    if base_move::move_waits(log, &facts.base).is_some() {
+        return;
     }
+    let Some(assembly) = log.assembly().filter(|_| log.is_sub_assembly()) else {
+        return;
+    };
+    let Some(current) = at(assembly) else { return };
+    let Some(gate) =
+        (assembly.line.ending_gate(current)).filter(|gate| gate.as_str() == SPEC_APPROVED)
+    else {
+        return;
+    };
+    let Some(next) = assembly
+        .line
+        .stations
+        .get(current + 1)
+        .map(|at| at.id.clone())
+    else {
+        return;
+    };
+    if super::gates::passed(log, gate) {
+        return;
+    }
+    let Some(view) = log.find(&held.view) else {
+        return;
+    };
+    let Body::Loft(loft) = &view.current().body else {
+        return;
+    };
+    let viewed = (loft.view == View::SpecChange)
+        .then_some(loft.recorded.state_root.as_ref())
+        .flatten();
+    let Some(state_root) = viewed.filter(|root| facts.state_root.as_ref() == Some(*root)) else {
+        return;
+    };
+    let pin = Pin {
+        act: act.clone(),
+        view: view.key,
+        state_root: state_root.clone(),
+        commit: loft.recorded.commit.clone(),
+    };
+    let how = Ending::Accepted(Box::new(held.accepted.clone()));
+    if let Some(assembly) = log.root.assembly.as_deref_mut() {
+        assembly.pins.push(pin);
+        move_on(assembly, next, how, act, facts);
+    }
+    write_again_into_build(log);
 }
 
 /// Moves the Assembly as the person's answers say once no block waits on them, settled with `act`:
@@ -321,6 +416,10 @@ pub(crate) fn settle(log: &mut YardLog, act: &Act, facts: &Facts) {
             send_back(assembly, back, &act, facts);
         }
         write_again_into_build(log);
+        return;
+    }
+    // A move of the base that waits on the person passes no gate (the Feature "Follow the base").
+    if base_move::move_waits(log, &facts.base).is_some() {
         return;
     }
     let Some((next, how, pin)) = passed(log, act) else {

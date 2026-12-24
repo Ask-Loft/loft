@@ -1,0 +1,121 @@
+key: 01a298c6-b80d-72be-b5a4-7a9595b2b85f
+slug: split-the-work-into-sub-assemblies
+name: "Split the work into sub-assemblies"
+body: |
+  Work of size L or XL is split into sub-assemblies that merge into the base one by one, so that each part reaches the people who build on it as soon as it ships. The agent proposes the split in the intent, each sub-assembly with the aims it meets and its own size, and the person approves the split with the intent, changes it, or asks for one at any size. An Assembly whose intent holds a split is a main Assembly; a sub-assembly's intent holds none, since a sub-assembly is not split again.
+
+  Each sub-assembly delivers a part of the feature that can be measured and that means something on its own: its part of the spec diff holds criteria that its own tests prove, and it does something of what the feature does, not a layer of the code that proves nothing until another lands. Yet a part that has merged stays unavailable to the system's users until the whole feature is delivered, so that nobody meets half a feature. Each sub-assembly of the split says in `hiddenBy` how its part is kept from them, and the main Assembly's own last task makes the feature available once every part has merged.
+
+  The main Assembly agrees the whole feature in one place: its intent at Order and its whole spec diff at Specify. Its answer to the intent names the nodes that meet each aim, and so gives each sub-assembly its part of the spec diff, which the sub-assembly carries into the base with the code that meets it. What no sub-assembly's aim asks for stays with the main, which ships it last, and so does the part of a sub-assembly the person drops. The main's Build plan holds one task for each sub-assembly, and the main's Build ends once each of them has merged or been dropped.
+tags:
+  - yard-command
+  - needs-repository
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71b305365c69
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+requirements:
+  - key: 01a298c6-b80d-72be-b5a4-7a96bcb1708f
+    statement:
+      form: ubiquitous
+      system: "The intent of an Assembly"
+      shall: "hold in an optional `split` the sub-assemblies the work splits into, in order, each with its name, the numbers of the aims it meets, its size and, in `hiddenBy`, how its part is kept from the system's users until the main Assembly ships."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a97257af6dc
+        name: "A read gives each sub-assembly of the split with its number, counted from 1, its name, its aims, its size and its `hiddenBy`."
+      - key: 01a298c6-b80d-72be-b5a4-7a98bd56cb5b
+        name: "An intent with no split is the intent of an Assembly that is not split, which runs its line as before."
+      - key: 01a298c6-b80d-72be-b5a4-7a99594dfcbd
+        name: "An intent written again without a split keeps the split it held."
+  - key: 01a298c6-b80d-72be-b5a4-7a9a6dc50e1b
+    statement:
+      form: unwanted
+      if: "an agent sends an intent whose split names an aim the intent does not hold, gives one aim to two sub-assemblies, or holds a sub-assembly with no aim, no name, no size or no `hiddenBy`"
+      system: "`loft yard write`"
+      shall: "refuse the batch and name each fault."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a9bf6187628
+        name: "A split that names an aim the intent does not hold is refused, naming the aim."
+      - key: 01a298c6-b80d-72be-b5a4-7a9cd3884df7
+        name: "A split that gives one aim to two sub-assemblies is refused, naming the aim and the two sub-assemblies."
+      - key: 01a298c6-b80d-72be-b5a4-7a9dffb93f63
+        name: "A sub-assembly with no aim, no name, no size or no `hiddenBy` is refused, naming it by its number and what it lacks."
+      - key: 01a298c6-b80d-72be-b5a4-7a9ebb01def4
+        name: "No file is changed."
+  - key: 01a298c6-b80d-72be-b5a4-7a9f35b457a9
+    statement:
+      form: ubiquitous
+      system: "Yard Client"
+      shall: "give each sub-assembly of a main Assembly's split its part of the main's approved spec diff: the nodes that the answer to the intent names under the aims the sub-assembly meets."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7aa0fa17fdca
+        name: "A node named under an aim stands for every node beneath it."
+      - key: 01a298c6-b80d-72be-b5a4-7aa1352396fa
+        name: "A node named under the aims of two sub-assemblies is in the part of each."
+      - key: 01a298c6-b80d-72be-b5a4-7aa2b2d29296
+        name: "A node of the spec diff that a node of a part references, and that the base branch does not hold, is in that part too."
+      - key: 01a298d5-86f0-75c5-89ca-82d3c624cb69
+        name: "A node the spec diff removes is in a part as its removal."
+      - key: 01a298c6-b80d-72be-b5a4-7aa30f94d740
+        name: "A node of the spec diff in no sub-assembly's part is in the main's own part."
+      - key: 01a298d5-86f0-75c5-89ca-82d43a393127
+        name: "The part of a dropped sub-assembly is in the main's own part, but for the nodes the base already holds."
+      - key: 01a298c6-b80d-72be-b5a4-7aa40c386ac3
+        name: "A read of the main Assembly gives each part by the keys of its nodes."
+  - key: 01a29923-4181-7464-a0ee-fb2f26e8159a
+    statement:
+      form: unwanted
+      if: "an agent sends the approval of a main Assembly's spec diff while the part of a sub-assembly of its split holds no criterion that the spec diff adds or changes"
+      system: "`loft yard write`"
+      shall: "refuse the batch, naming each such sub-assembly and saying that a sub-assembly delivers a part its own tests can measure."
+    criteria:
+      - key: 01a29923-4181-7464-a0ee-fb30be46a401
+        name: "A criterion is in a part where the part names it or a node above it."
+      - key: 01a29923-4181-7464-a0ee-fb31e5d0cc14
+        name: "A part whose only criteria are ones the spec diff removes is refused."
+      - key: 01a29923-4181-7464-a0ee-fb32ecece014
+        name: "A dropped sub-assembly is not named."
+      - key: 01a29923-4181-7464-a0ee-fb33b7343ca6
+        name: "No file is changed."
+  - key: 01a298c6-b80d-72be-b5a4-7aa505ed4a1e
+    statement:
+      form: ubiquitous
+      system: "A `task` block of a main Assembly's Build"
+      shall: "name in an optional `subAssembly` the number of the sub-assembly of the split that works it."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7aa6cec46dca
+        name: "A read gives a task's sub-assembly by its number and, once it has started, by its key and its branch."
+      - key: 01a298c6-b80d-72be-b5a4-7aa7dac6734a
+        name: "A task with no `subAssembly` is the main's own work."
+  - key: 01a298c6-b80d-72be-b5a4-7aa83f694cc6
+    statement:
+      form: unwanted
+      if: "an agent writes a task whose `subAssembly` names no sub-assembly of the split or names one that another task names, that leaves a node of its sub-assembly's part out of what it serves, or that changes or leaves out the `subAssembly` of a task whose sub-assembly started"
+      system: "`loft yard write`"
+      shall: "refuse the batch and name each fault."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7aa901cf08a3
+        name: "A `subAssembly` that names no sub-assembly is refused, naming the number."
+      - key: 01a298c6-b80d-72be-b5a4-7aaa0d2f50f3
+        name: "A second task that names one sub-assembly is refused, naming the first."
+      - key: 01a29d45-27e6-757a-8d52-6caaadbd461b
+        name: "A task whose sub-assembly started, written again with another `subAssembly` or with none, is refused, naming the sub-assembly by its key and its branch."
+      - key: 01a29d45-27e6-757a-8d52-6cabbc79f677
+        name: "Of two tasks that name one sub-assembly, the one that named it first keeps it, wherever either stands among the blocks."
+      - key: 01a298c6-b80d-72be-b5a4-7aab35cc4e2e
+        name: "A task that leaves a node of its sub-assembly's part out of what it serves is refused, naming each node it leaves out."
+      - key: 01a298c6-b80d-72be-b5a4-7aaca442d2d7
+        name: "A `subAssembly` written to a task of an Assembly with no split is refused."
+      - key: 01a298c6-b80d-72be-b5a4-7aad3ceac95a
+        name: "No file is changed."
+  - key: 01a298c6-b80d-72be-b5a4-7aaec33a43df
+    statement:
+      form: unwanted
+      if: "an agent sends the plan of a main Assembly while a sub-assembly of its split has no task of Build that names it"
+      system: "`loft yard write`"
+      shall: "refuse the batch and name each such sub-assembly."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7aaf5ebd5787
+        name: "No file is changed."
+      - key: 01a298c6-b80d-72be-b5a4-7ab0b31a4bb8
+        name: "A plan whose tasks name every sub-assembly is written as any plan is."

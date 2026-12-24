@@ -157,6 +157,50 @@ fn a_pull_request_is_refused_without_its_address_its_number_or_the_commit_its_st
 }
 
 #[test]
+fn a_pull_request_whose_address_is_no_web_address_is_refused_and_changes_nothing() {
+    let mut log = approved();
+    let before = log.clone();
+    for url in [
+        "javascript:alert(document.domain)",
+        "JavaScript://forge.example/%0Aalert(1)",
+        "data:text/html,<script>alert(1)</script>",
+        "file:///etc/passwd",
+        "vbscript:msgbox(1)",
+        "//forge.example/shelf/pull/7",
+        "/shelf/pull/7",
+        "forge.example/shelf/pull/7",
+        "https:forge.example/shelf/pull/7",
+        "https://",
+        "https:///shelf/pull/7",
+        " https://forge.example/shelf/pull/7",
+        "https://forge.example/shelf/pull/7\n",
+        "https://forge.example/shelf\t/pull/7",
+        "java\tscript:alert(1)",
+    ] {
+        for state in ["open", "closed", "merged"] {
+            let given = Pull {
+                url: url.to_owned(),
+                merge: Some(("m1".to_owned(), None)),
+                ..forge(state, 13)
+            };
+            let refused = pull(&mut log, &given, &facts());
+            assert_eq!(refused, Err(Unshipped::NotWeb), "{url:?} {state}");
+            assert_eq!(log, before, "{url:?} {state}");
+        }
+    }
+    for url in [
+        "http://forge.example/shelf/pull/7",
+        "HTTPS://forge.example/shelf/pull/7",
+    ] {
+        let given = Pull {
+            url: url.to_owned(),
+            ..forge("open", 13)
+        };
+        pull(&mut log, &given, &facts()).unwrap();
+    }
+}
+
+#[test]
 fn a_shipped_assembly_takes_no_further_pull_request_nor_batch() {
     let mut log = approved();
     let merged = Pull {

@@ -1,0 +1,72 @@
+key: 01a298c6-b80e-71ca-aca9-dd547e749df1
+slug: see-a-split-feature
+name: "See a split feature"
+body: "A split feature runs for days on several branches at once. The page follows it from one place: the list of Yard Logs marks each sub-assembly and links it to its main Assembly, the main's view lists its sub-assemblies with where each stands, and every Assembly's head gives its size and how far its branch is behind its base."
+realizes:
+  - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+  - 01a16469-559e-73c4-85f2-71a94f0aa021
+requirements:
+  - key: 01a298c6-b80e-71ca-aca9-dd5581b48af8
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "mark each sub-assembly in the list of Yard Logs as a sub-assembly, with a link to its main Assembly."
+    criteria:
+      - key: 01a298c6-b80e-71ca-aca9-dd56f6e9ad1f
+        name: "Each sub-assembly is listed as an Assembly of its own, as the list orders Yard Logs."
+      - key: 01a298c6-b80e-71ca-aca9-dd57ac98440c
+        name: "The mark names the main Assembly."
+      - key: 01a298c6-b80e-71ca-aca9-dd5831352d49
+        name: "Picking the link shows the main Assembly."
+  - key: 01a298c6-b80e-71ca-aca9-dd59d6db7ba6
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "list in a main Assembly's view each sub-assembly of its split, with its name, where it stands, its pull request and the number of commits its branch is behind its base."
+    criteria:
+      - key: 01a298c6-b80e-71ca-aca9-dd5a6f680f84
+        name: "Each started sub-assembly reads where it stands as the list of Yard Logs reads an Assembly."
+      - key: 01a298c6-b80e-71ca-aca9-dd5bdcd70526
+        name: "A sub-assembly not yet started reads as not started, by the name the split gives it."
+      - key: 01a298c6-b80e-71ca-aca9-dd5cec43eedd
+        name: "A pull request gives its number and its state, and links to its address."
+      - key: 01a29d45-27e6-757a-8d52-6cad760f3c12
+        name: "A pull request's address that is not an `http` or `https` address is shown with no link."
+      - key: 01a298c6-b80e-71ca-aca9-dd5d2c35dd60
+        name: "A shipped sub-assembly reads as shipped, with its merge commit."
+      - key: 01a298c6-b80e-71ca-aca9-dd5e72c22c99
+        name: "The number of commits behind is counted against the base as git last fetched it."
+      - key: 01a298c6-b80e-71ca-aca9-dd5f9fc1870f
+        name: "Picking a sub-assembly shows it."
+  - key: 01a298c6-b80e-71ca-aca9-dd6072e03f11
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show in a sub-assembly's head a link to its main Assembly."
+    criteria:
+      - key: 01a298c6-b80e-71ca-aca9-dd617598bc67
+        name: "The link names the main Assembly."
+      - key: 01a298c6-b80e-71ca-aca9-dd62c33d32c1
+        name: "Picking the link shows the main Assembly."
+  - key: 01a298c6-b80e-71ca-aca9-dd63cdcc1ac1
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show in an Assembly's head its size."
+    criteria:
+      - key: 01a298c6-b80e-71ca-aca9-dd646614f6a0
+        name: "The size gives whether it came from history or from the reach, and the reach the agent estimated, while the person points at it or it has the focus."
+      - key: 01a298d5-86f0-75c5-89ca-82de24da74eb
+        name: "An Assembly whose intent holds no size shows none."
+  - key: 01a298d5-86f0-75c5-89ca-82df8c012499
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show in an Assembly's head the number of commits its branch is behind its base."
+    criteria:
+      - key: 01a298c6-b80e-71ca-aca9-dd657fb39a6b
+        name: "The number of commits behind is shown only where it is more than zero."
+      - key: 01a298c6-b80e-71ca-aca9-dd6621846fdd
+        name: "Where the move of the base touches the Assembly, the number is marked as touching it."
+      - key: 01a298c6-b80e-71ca-aca9-dd6785b591fa
+        name: "A number marked as touching gives the files and spec nodes the move touches while the person points at it or it has the focus."

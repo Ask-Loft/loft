@@ -6,8 +6,9 @@ use std::fs;
 use serde_json::json;
 use software_plant::{Clock, Collector};
 
+use crate::common::telemetry::CLOSED;
 use crate::common::telemetry::{TELEMETRY, UPDATE_CHECK, sending, state};
-use crate::common::{CLOSED, EPOCH, Scratch, schema, stdout};
+use crate::common::{EPOCH, Scratch, schema, stdout};
 
 #[test]
 fn telemetry_is_on_by_default() {

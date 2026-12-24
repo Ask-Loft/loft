@@ -1,31 +1,34 @@
 //! The sections of a station's brief that give what it takes from the stations before it: Intent
-//! the Assembly's name, Specify the intent as the person agreed it, Build the spec diff they
-//! approved, QA that spec diff with the tasks Build did and the checks declared, and Ship QA's
-//! proof with the last run of each of its checks and the delivery steps left to take.
+//! the Assembly's name, Specify the intent as the person agreed it, and for a sub-assembly its part
+//! of its main's approved spec diff, Build the spec diff they approved, QA that spec diff with the
+//! tasks Build did and the checks declared, and Ship QA's proof with the last run of each of its
+//! checks and the delivery steps left to take.
 
 use std::path::Path;
 
 use serde_json::Value;
 use yardlog::YardLog;
-use yardlog::assembly::{gates, qa};
+use yardlog::assembly::{gates, parts, qa};
 use yardlog::log::{Block, Version};
 use yardlog::record::assembly::Assembly;
 use yardlog::record::body::{Approval, Body, TaskState};
 use yardlog::record::line::{BUILD, ORDER, QA, SHIP, SPECIFY, Station};
 
 use super::points;
+use crate::yard::branch::Branch;
 use crate::yard::page::{render_qa, render_spec_diff};
 
 /// The sections of the inputs `station` takes from the stations before it, for the Assembly in
-/// the directory `tree`.
+/// the directory `tree` of `branch`.
 pub(super) fn of(
     log: &YardLog,
     assembly: &Assembly,
     station: &Station,
-    tree: &Path,
+    (tree, branch): (&Path, &Branch),
 ) -> Vec<String> {
     match station.id.as_str() {
         ORDER => vec![format!("## The request\n\n{}", assembly.name)],
+        SPECIFY if log.is_sub_assembly() => vec![intent(log), part(log, branch)],
         SPECIFY => vec![intent(log)],
         BUILD => vec![spec_diff(log, tree)],
         QA => vec![spec_diff(log, tree), done_tasks(log), declared(log)],
@@ -45,13 +48,53 @@ fn approval<'a>(approved: Option<(&'a Block, &'a Version)>) -> Option<&'a Approv
     })
 }
 
-/// The intent as the person agreed it.
+/// The intent as the person agreed it; for a sub-assembly, the main's intent with the aims the
+/// split gives the sub-assembly.
 fn intent(log: &YardLog) -> String {
     let agreed = approval(gates::intent(log)).map(points::intent);
+    let heading = if log.is_sub_assembly() {
+        "The intent the person agreed in the main Assembly, with this sub-assembly's aims"
+    } else {
+        "The intent the person agreed"
+    };
     format!(
-        "## The intent the person agreed\n\n{}",
+        "## {heading}\n\n{}",
         agreed
             .unwrap_or_else(|| "No intent was agreed: read Intent's stage in Yard Log.".to_owned())
+    )
+}
+
+/// A sub-assembly's part of its main's approved spec diff, which it brings onto its branch at
+/// Specify (the Feature "Accept a sub-assembly's part in its main"): each node by what the spec
+/// diff does to it, its kind, its key and its name, and the commit the main's spec diff was pinned
+/// at; or why the part could not be read.
+fn part(log: &YardLog, branch: &Branch) -> String {
+    let heading = "## This sub-assembly's part of the main Assembly's approved spec diff";
+    let main = branch.main_of(log);
+    let taken = (main.as_ref().map_err(String::clone))
+        .and_then(|main| parts::taken(main, log).map_err(|why| why.to_string()));
+    let taken = match taken {
+        Ok(taken) => taken,
+        Err(why) => return format!("{heading}\n\nThe part could not be read: {why}."),
+    };
+    let at = taken.commit.map_or_else(
+        || "at no commit".to_owned(),
+        |commit| format!("at the commit `{commit}`"),
+    );
+    let nodes: Vec<String> = (taken.part.nodes.iter())
+        .map(|node| {
+            let (touch, kind) = (node.touch.as_str(), node.kind);
+            format!("- {touch} {kind} `{}`: {}", node.key, node.name)
+        })
+        .collect();
+    format!(
+        "{heading}\n\nThe person approved the main Assembly's spec diff, pinned {at}, and with it \
+         this part. Bring each node of it onto the branch as it stands at that commit, present or \
+         removed (`git show <commit>:spec/<path>` gives a file there), change nothing else under \
+         `spec/`, and record a `spec-change` view. Where the view holds the part and nothing \
+         else, the gate spec approved passes by the person's approval of the main's spec diff, and \
+         nothing is sent to them. A change of the part goes through the main's Specify.\n\n{}",
+        nodes.join("\n")
     )
 }
 

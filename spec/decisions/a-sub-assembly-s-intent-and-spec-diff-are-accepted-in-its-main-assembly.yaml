@@ -1,0 +1,55 @@
+key: 01a298c6-b80c-7559-bb4f-e5566723bf85
+slug: a-sub-assembly-s-intent-and-spec-diff-are-accepted-in-its-main-assembly
+title: "A sub-assembly's intent and spec diff are accepted in its main Assembly"
+context: "A split feature's intent and spec diff are agreed at its main Assembly's Order and Specify, each sub-assembly's part included. Each sub-assembly then runs a line of its own, whose first two gates would ask the person again for what they accepted in the main."
+state:
+  kind: accepted
+  selectedOption: 01a298c6-b80c-7559-bb4f-e5592f3593a9
+  outcome: "A sub-assembly's gates intent agreed and spec approved pass by the person's approval of the main's intent and spec diff, where its part stands as approved; its plan and ship request wait on the person."
+drivers:
+  - key: 01a298c6-b80c-7559-bb4f-e557c5792f29
+    kind: local
+    label: "One place to accept"
+    statement: "The person accepts a feature's intent and spec diff once, in one place."
+  - key: 01a298c6-b80c-7559-bb4f-e5582634eb94
+    kind: local
+    label: "The person's gates"
+    statement: "No gate passes without an act of the person."
+options:
+  - key: 01a298c6-b80c-7559-bb4f-e5592f3593a9
+    title: "Accepted in the main"
+    description: "A sub-assembly's gates intent agreed and spec approved pass by the person's approval of the main's intent and spec diff."
+  - key: 01a298c6-b80c-7559-bb4f-e55a2aa5f184
+    title: "Approved in each"
+    description: "The person approves each sub-assembly's intent and spec diff at its own gates."
+assessments:
+  - option: 01a298c6-b80c-7559-bb4f-e5592f3593a9
+    driver: 01a298c6-b80c-7559-bb4f-e557c5792f29
+    rating: supports
+    rationale: "the main holds the one approval of each"
+  - option: 01a298c6-b80c-7559-bb4f-e5592f3593a9
+    driver: 01a298c6-b80c-7559-bb4f-e5582634eb94
+    rating: supports
+    rationale: "each gate passes by the person's approval in the main"
+  - option: 01a298c6-b80c-7559-bb4f-e55a2aa5f184
+    driver: 01a298c6-b80c-7559-bb4f-e557c5792f29
+    rating: conflicts
+    rationale: "the person approves each part a second time"
+  - option: 01a298c6-b80c-7559-bb4f-e55a2aa5f184
+    driver: 01a298c6-b80c-7559-bb4f-e5582634eb94
+    rating: supports
+    rationale: "the person passes every gate there"
+consequences:
+  - key: 01a298c6-b80c-7559-bb4f-e55b2d114391
+    kind: benefit
+    statement: "The person agrees a split feature once, and its sub-assemblies wait on them only for their plans and ship requests."
+  - key: 01a298c6-b80c-7559-bb4f-e55cd695eb8b
+    kind: obligation
+    statement: "A change of a sub-assembly's part goes through the main's Specify."
+subjects:
+  - role: affected
+    node: 01a2377e-15ef-72f6-a525-6caa5acc45da
+  - role: affected
+    node: 01a298c6-b80d-72be-b5a4-7ab18d331de7
+  - role: outcome
+    node: 01a298c6-b80d-72be-b5a4-7a30df6eede4

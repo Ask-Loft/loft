@@ -152,9 +152,22 @@ impl From<YardStoreError> for Failed {
 
 /// Writes a batch to the store's Yard Log, opening it where the branch has none.
 pub fn try_write(store: &YardStore, batch: &Value) -> Result<Updated<Written>, Failed> {
+    try_write_with(store, None, batch)
+}
+
+/// [`write`], saving where the branch stands in git as `git` answers.
+pub fn write_with_git(store: &YardStore, git: &YardGit, batch: &Value) -> Updated<Written> {
+    try_write_with(store, Some(git), batch).unwrap_or_else(|failed| panic!("{failed:?}"))
+}
+
+fn try_write_with(
+    store: &YardStore,
+    git: Option<&YardGit>,
+    batch: &Value,
+) -> Result<Updated<Written>, Failed> {
     let inputs = read_batch(batch).unwrap_or_else(|faults| panic!("{faults:?}"));
     let branch = store.branch().to_owned();
-    store.update(|current| {
+    let change = |current: Option<YardLog>| {
         let mut log = current.unwrap_or_else(|| YardLog::open(&branch, "develop", at(0), agent()));
         let context = Context {
             at: at(log.root.revision + 1),
@@ -165,7 +178,8 @@ pub fn try_write(store: &YardStore, batch: &Value) -> Result<Updated<Written>, F
         let written = yardlog::write::write(&mut log, &inputs, &context, &Reports::new())
             .map_err(Failed::Refused)?;
         Ok((log, written))
-    })
+    };
+    store.update_with_git(git, change)
 }
 
 pub fn write(store: &YardStore, batch: &Value) -> Updated<Written> {

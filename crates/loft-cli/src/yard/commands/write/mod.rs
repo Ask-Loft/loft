@@ -3,23 +3,30 @@
 //! submission of its questions, approvals and plans. Yard Log in an older format is written in
 //! this `loft`'s format with the batch, as one write.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use serde_json::{Value, json};
+use yardlog::assembly::base_move::{BaseFacts, move_waits};
+use yardlog::assembly::parts;
 use yardlog::input::{Fault, Input, Request, SummaryInput, Taker, read_batch, split_summaries};
-use yardlog::record::body::Status;
+use yardlog::log::Parent;
+use yardlog::record::body::{Status, View};
 use yardlog::write::{Context, Facts, Refusal, Reports, Written};
-use yardlog::{Agent, Format, Time, YardLog, query};
+use yardlog::{Agent, Format, Key, Time, YardLog, query};
 use yardlog_store::Held;
 
 use crate::finish::Finished;
-use crate::yard::args::WriteArgs;
+use crate::yard::args::{ParentArg, WriteArgs};
 use crate::yard::branch::{Branch, Unapplied, log_of, revision_of};
 use crate::yard::caller::Caller;
+use crate::yard::commands::assembly::part::Checked;
+use crate::yard::commands::read::base_facts::{self, Learn};
+use crate::yard::commands::read::behind::Against;
 use crate::yard::failure::{self, Failure};
 use crate::yard::page::render;
 use crate::yard::page::views::Views;
-use crate::yard::session::guard::Pending;
+use crate::yard::session::guard::{Judged, Pending, state_root_at};
 use crate::yard::working_tree::{Follows, target, wrote};
 
 pub const SCHEMA: &str = "loft-yard-write/4";
@@ -52,6 +59,9 @@ struct Applied {
     upgraded_from: Option<Format>,
     moves: Vec<&'static str>,
     at: Time,
+    /// Why a sub-assembly's view that holds its part passed no gate: the move of the base that
+    /// waits on the person (the Feature "Follow the base").
+    part_held: Option<String>,
 }
 
 fn attempt(dir: &Path, args: WriteArgs, pending: Pending) -> Result<Value, Failure> {
@@ -68,16 +78,7 @@ fn attempt(dir: &Path, args: WriteArgs, pending: Pending) -> Result<Value, Failu
     let agent = caller.agent().clone();
     let held = branch.open(at, || Ok(yardlog::Actor::Agent(agent.clone())))?;
     let held = crate::yard::session::carry_on::carry_on(&branch, held, &agent, at)?;
-    // A run's summary is no block: the batch's summaries are read apart from its blocks.
-    let (blocks, summaries) = split_summaries(&batch);
-    let (inputs, summaries) = match (read_batch(&blocks), summaries) {
-        (Ok(inputs), Ok(summaries)) => (inputs, summaries),
-        (inputs, summaries) => {
-            let faults =
-                (inputs.err().into_iter().flatten()).chain(summaries.err().into_iter().flatten());
-            return Err(branch.refused(&held, faults.map(|found| fault(&found)).collect()));
-        }
-    };
+    let (inputs, summaries) = read_inputs(&branch, &held, &batch)?;
     branch.refuse_if_merged(&held)?;
     let unknown = nodes::unknown(dir, &held, &inputs);
     if !unknown.is_empty() {
@@ -91,53 +92,158 @@ fn attempt(dir: &Path, args: WriteArgs, pending: Pending) -> Result<Value, Failu
         send: args.send,
     };
     let branch_name = branch.store.branch().to_owned();
-    // The views compare with the base branch Yard Log records, or the one this write opens it on.
-    let base = match log_of(&held) {
-        Some(log) => log.root.base.clone(),
-        None => branch.opening_base(dir, args.base.as_deref(), args.default_base.as_deref())?,
+    let base = views_base(
+        (&branch, dir, &held),
+        args.base.as_deref(),
+        args.parent.as_ref(),
+        args.default_base.as_deref(),
+    )?;
+    let covered = covered(&held, &inputs);
+    let views = Views {
+        tree: dir,
+        base: &base,
+        at,
+        covered: &covered,
     };
-    let reports = reports(
-        &Views {
-            tree: dir,
-            base: &base,
-            at,
-        },
-        &inputs,
-    );
-    let state_root = spec_root(&held, &inputs, args.send, dir);
-    let model = model(&inputs, &agent);
+    let learned = learned(&branch, &held, &views, (&inputs, args.send), &agent);
     let applied = branch.update(|current| {
+        let parent = parent::settle(&branch, args.parent.as_ref(), &inputs, current.as_ref())
+            .map_err(Unapplied::Failed)?;
+        let base = parent::base_opened(parent, args.parent.as_ref(), &base);
         // Asked under the lock, so that the commits are those of the cycle as this write finds it.
         let facts = Facts {
-            state_root: state_root.clone(),
+            state_root: learned.state_root.clone(),
             mirrored: args.mirror,
+            part: learned.part.as_ref().and_then(|part| part.held.clone()),
+            base: learned.base.clone(),
             ..branch
-                .facts(current.as_ref(), model.clone())
+                .facts(current.as_ref(), learned.model.clone())
                 .map_err(Unapplied::Failed)?
         };
         apply(
             current,
-            (&branch_name, &base),
+            (&branch_name, base, parent),
             (&inputs, &summaries),
             context,
-            (&reports, &facts),
+            (&learned.reports, &facts),
             crate::yard::now,
         )
     })?;
     match applied {
-        Ok(applied) => {
-            wrote(&agent, branch.tree(), at);
-            guard::post(&judged, &agent, branch.tree(), at);
-            post_moves(&agent, &branch, &applied);
-            let mut written = result(&branch, &applied);
-            let warnings = guard::warnings(&judged);
-            if !warnings.is_empty() {
-                written["warnings"] = json!(warnings);
-            }
-            Ok(written)
-        }
+        Ok(applied) => Ok(finished(
+            &branch,
+            (&agent, at),
+            &judged,
+            (&applied, learned.part),
+        )),
         Err(refusal) => Err(refusal_of(&branch, &branch.store.read()?, &refusal)),
     }
+}
+
+/// What a write learns from the specification and git before Yard Log's lock is taken, so that no
+/// other command waits on it: the report of each `loft` block, a sub-assembly's `spec-change` view
+/// compared with its part, the tree's state root where the write needs it, the model of an agent
+/// that decides alone, and what the Assembly's base holds back.
+struct Learned {
+    reports: Reports,
+    part: Option<Checked>,
+    state_root: Option<String>,
+    model: Option<String>,
+    base: BaseFacts,
+}
+
+/// What a write of `inputs` by `agent`, sent where `send` says, learns before Yard Log's lock is
+/// taken, Yard Log being as `held` holds it. A sub-assembly's main is looked up once, for the part
+/// and the base alike.
+fn learned(
+    branch: &Branch,
+    held: &Held,
+    views: &Views<'_>,
+    (inputs, send): (&[Input], bool),
+    agent: &Agent,
+) -> Learned {
+    let mut reports = reports(views, inputs);
+    let against = log_of(held).map(|log| Against::new(branch, log));
+    let part = (against.as_ref())
+        .and_then(|against| part::checked(against, views, (inputs, &mut reports)));
+    let holds = part.as_ref().is_some_and(|part| part.held.is_some());
+    // A view that holds a sub-assembly's part passes its gate at the tree's state root only.
+    let state_root = spec_root(held, inputs, send, views.tree)
+        .or_else(|| holds.then(|| state_root_at(views.tree)).flatten());
+    let learn = Learn::of_batch(inputs, send, holds);
+    let base = (against.as_ref()).map_or_else(BaseFacts::default, |against| {
+        base_facts::learned_against(against, &learn)
+    });
+    Learned {
+        reports,
+        part,
+        state_root,
+        model: model(inputs, agent),
+        base,
+    }
+}
+
+/// The result of an applied write, once the write is kept as its writer's at `at` and the events
+/// of its guards and of its writer's mode are posted, with the guards' warnings and a
+/// sub-assembly's view compared with its part, `part`, saying where a move of the base held its
+/// gate all the same.
+fn finished(
+    branch: &Branch,
+    (agent, at): (&Agent, Time),
+    judged: &[Judged],
+    (applied, part): (&Applied, Option<Checked>),
+) -> Value {
+    wrote(agent, branch.tree(), at);
+    guard::post(judged, agent, branch.tree(), at);
+    post_moves(agent, branch, applied);
+    let mut written = result(branch, applied);
+    let warnings = guard::warnings(judged);
+    if !warnings.is_empty() {
+        written["warnings"] = json!(warnings);
+    }
+    if let Some(part) = part {
+        written["part"] = part.said;
+        if let Some(waits) = &applied.part_held {
+            written["part"]["held"] =
+                json!(format!("the gate spec approved stays unpassed: {waits}"));
+        }
+    }
+    written
+}
+
+/// The batch's blocks and its runs' summaries, or the refusal that names every fault of either.
+fn read_inputs(
+    branch: &Branch,
+    held: &Held,
+    batch: &Value,
+) -> Result<(Vec<Input>, Vec<SummaryInput>), Failure> {
+    // A run's summary is no block: the batch's summaries are read apart from its blocks.
+    let (blocks, summaries) = split_summaries(batch);
+    match (read_batch(&blocks), summaries) {
+        (Ok(inputs), Ok(summaries)) => Ok((inputs, summaries)),
+        (inputs, summaries) => {
+            let faults =
+                (inputs.err().into_iter().flatten()).chain(summaries.err().into_iter().flatten());
+            Err(branch.refused(held, faults.map(|found| fault(&found)).collect()))
+        }
+    }
+}
+
+/// The base branch the views compare with: the one Yard Log records, or the one this write opens
+/// it on: the one `--base` names, or the parent's that `--parent` names; else as
+/// [`Branch::opening_base`] finds it.
+fn views_base(
+    (branch, dir, held): (&Branch, &Path, &Held),
+    base: Option<&str>,
+    parent: Option<&ParentArg>,
+    default: Option<&str>,
+) -> Result<String, Failure> {
+    if let Some(log) = log_of(held) {
+        return Ok(log.root.base.clone());
+    }
+    // A wave's base branch is its parent's, however its branch was cut.
+    let named = base.or(parent.map(|named| named.branch.as_str()));
+    branch.opening_base(dir, named, default)
 }
 
 /// The report of each `loft` block of `inputs`, by its id. The views read the specification and
@@ -151,6 +257,17 @@ fn reports(views: &Views<'_>, inputs: &[Input]) -> Reports {
             _ => None,
         })
         .collect()
+}
+
+/// The criteria a `trace` view of `inputs` covers beside the branch's: a main Assembly's whole
+/// approved spec diff's, as Yard Log `held` holds it; read only where the batch records one.
+fn covered(held: &Held, inputs: &[Input]) -> BTreeSet<Key> {
+    let records_trace = (inputs.iter()).any(
+        |input| matches!(&input.request, Request::Loft(request) if request.view == View::Trace),
+    );
+    (log_of(held).filter(|_| records_trace))
+        .map(parts::criteria)
+        .unwrap_or_default()
 }
 
 /// The model the writing `agent` ran on, where the batch writes a decision it took alone, which
@@ -179,9 +296,7 @@ fn spec_root(held: &Held, inputs: &[Input], send: bool, dir: &Path) -> Option<St
         && inputs
             .iter()
             .any(|input| matches!(input.request, Request::Approval(_)));
-    sends_approval
-        .then(|| crate::yard::session::guard::state_root_at(dir))
-        .flatten()
+    sends_approval.then(|| state_root_at(dir)).flatten()
 }
 
 /// Posts the events of its writer's mode that a written batch makes (the Feature "Keep each
@@ -207,17 +322,20 @@ fn post_moves(agent: &Agent, branch: &Branch, applied: &Applied) {
 /// reports of its views and what git gives an Assembly, reading its time at application.
 fn apply(
     current: Option<YardLog>,
-    location: (&str, &str),
+    location: (&str, &str, Option<Parent>),
     (inputs, summaries): (&[Input], &[SummaryInput]),
     mut context: Context,
     (reports, facts): (&Reports, &Facts),
     now: impl FnOnce() -> Result<Time, Failure>,
 ) -> Result<(YardLog, Applied), Unapplied<Refusal>> {
     context.at = now().map_err(Unapplied::Failed)?;
-    let (branch, base) = location;
+    let (branch, base, parent) = location;
     let activates = activates(current.as_ref(), inputs);
-    let mut log =
-        current.unwrap_or_else(|| YardLog::open(branch, base, context.at, context.agent.clone()));
+    let mut log = current.unwrap_or_else(|| {
+        let mut opened = YardLog::open(branch, base, context.at, context.agent.clone());
+        opened.root.parent = parent;
+        opened
+    });
     let upgraded_from = yardlog::write::upgrade_format(&mut log);
     let written = yardlog::write::write_with(&mut log, inputs, &context, reports, facts)
         .map_err(Unapplied::Refused)?;
@@ -231,6 +349,7 @@ fn apply(
         .into_iter()
         .filter_map(|(moves, kind)| moves.then_some(kind))
         .collect();
+    let part_held = (facts.part.as_ref()).and_then(|_| move_waits(&log, &facts.base));
     Ok((
         log,
         Applied {
@@ -238,6 +357,7 @@ fn apply(
             upgraded_from,
             moves,
             at: context.at,
+            part_held,
         },
     ))
 }
@@ -308,6 +428,8 @@ pub(super) fn refusal_of(branch: &Branch, held: &Held, refusal: &Refusal) -> Fai
 
 mod guard;
 mod nodes;
+mod parent;
+mod part;
 
 #[cfg(test)]
 mod tests;

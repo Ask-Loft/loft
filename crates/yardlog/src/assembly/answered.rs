@@ -1,15 +1,16 @@
 //! How an Assembly's spec diff answers its intent: the points of the intent, the nodes the spec
-//! diff adds, changes or removes that meet a point, those beyond the intent, and the decisions
-//! that bear on them. The nodes are those of the recorded `spec-change` view, whose report lists
-//! each one under `status.base` and gives the node above it in `graph.nodes`.
+//! diff adds, changes or removes that meet a point, those beyond the intent, the decisions that
+//! bear on them, and the nodes the answer gives a sub-assembly. The nodes are those of the
+//! recorded `spec-change` view, whose report lists each one under `status.base`, gives the node
+//! above it in `graph.nodes` and the nodes it references in `graph.edges`.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::log::{Block, YardLog};
+use crate::log::{Block, Version, YardLog};
 use crate::record::answer::Answer;
-use crate::record::body::{Body, Decision};
+use crate::record::body::{Body, Decision, words};
 use crate::record::datum::Datum;
-use crate::record::intent::Intent;
+use crate::record::intent::{Intent, SubPlan};
 use crate::record::keys::Key;
 
 /// One point of an intent: an aim, with its reason, or a thing the work keeps.
@@ -36,12 +37,29 @@ pub fn points(intent: &Intent) -> impl Iterator<Item = Point<'_>> {
         })
 }
 
+/// Each sub-assembly of the split of `intent` with its number, from 1, in order.
+pub fn subs(intent: &Intent) -> impl Iterator<Item = (u32, &SubPlan)> {
+    (1..).zip(&intent.split)
+}
+
+/// The sub-assembly `number` of the split of `intent`, where it holds one.
+#[must_use]
+pub fn sub(intent: &Intent, number: u32) -> Option<&SubPlan> {
+    subs(intent).find_map(|(at, planned)| (at == number).then_some(planned))
+}
+
+words! {
+    /// What a spec diff does to a node: it adds it, changes it or removes it.
+    Touch { Added = "added", Changed = "changed", Removed = "removed" }
+}
+
 /// One node a spec diff adds, changes or removes, as its report names it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Touched<'a> {
     pub key: Key,
     pub kind: &'a str,
     pub name: &'a str,
+    pub touch: Touch,
 }
 
 /// A node beyond the intent, with the decisions that bear on it, on a node above it or on one
@@ -56,19 +74,28 @@ pub struct Beyond<'a> {
 /// `loft` recorded holds none, and its spec diff is sent with words.
 #[must_use]
 pub fn asked(log: &YardLog) -> Option<&Intent> {
-    let (_, version) = super::gates::intent(log)?;
-    match &version.body {
-        Body::Approval(approval) => Some(&approval.intent),
-        _ => None,
-    }
-    .filter(|intent| !intent.aims.is_empty())
+    super::gates::agreed(log).filter(|intent| !intent.aims.is_empty())
 }
 
-/// What a spec diff changes: its nodes in the order its report lists them, and the node above
-/// each node the report draws.
-struct Change<'a> {
+/// The answer to the intent that the version `version` of an `approval` holds, where it answers
+/// any point.
+#[must_use]
+pub fn answer(version: &Version) -> Option<&Answer> {
+    match &version.body {
+        Body::Approval(approval) => {
+            Some(&approval.answer).filter(|answer| !answer.answers.is_empty())
+        }
+        _ => None,
+    }
+}
+
+/// What a spec diff changes: its nodes in the order its report lists them, the node above each
+/// node the report draws, and the nodes each edge it draws from a node reaches, by their keys, in
+/// the order the report draws them.
+pub(crate) struct Change<'a> {
     touched: Vec<Touched<'a>>,
     above: BTreeMap<Key, Key>,
+    edges: BTreeMap<Key, Vec<Key>>,
 }
 
 /// The value of the field `name` of a mapping.
@@ -100,25 +127,81 @@ fn key(entry: &Datum, name: &str) -> Option<Key> {
 }
 
 impl<'a> Change<'a> {
-    fn of(report: &'a Datum) -> Self {
+    pub(crate) fn of(report: &'a Datum) -> Self {
         let base = at(report, "status").and_then(|status| at(status, "base"));
-        let touched = ["added", "changed", "removed"]
+        let touched = [Touch::Added, Touch::Changed, Touch::Removed]
             .into_iter()
-            .filter_map(|list| at(base?, list))
-            .flat_map(items)
-            .filter_map(|entry| {
+            .filter_map(|touch| Some((touch, at(base?, touch.as_str())?)))
+            .flat_map(|(touch, list)| items(list).iter().map(move |entry| (touch, entry)))
+            .filter_map(|(touch, entry)| {
                 Some(Touched {
                     key: key(entry, "key")?,
                     kind: text(entry, "kind").unwrap_or("node"),
                     name: text(entry, "name").unwrap_or_default(),
+                    touch,
                 })
             })
             .collect();
-        let drawn = at(report, "graph").and_then(|graph| at(graph, "nodes"));
-        let above = (drawn.map(items).unwrap_or_default().iter())
+        let graph = at(report, "graph");
+        let drawn = |list: &str| graph.and_then(|graph| at(graph, list)).map(items);
+        let above = (drawn("nodes").unwrap_or_default().iter())
             .filter_map(|node| Some((key(node, "key")?, key(node, "parent")?)))
             .collect();
-        Self { touched, above }
+        let mut edges: BTreeMap<Key, Vec<Key>> = BTreeMap::new();
+        for (from, to) in (drawn("edges").unwrap_or_default().iter())
+            .filter_map(|edge| Some((key(edge, "from")?, key(edge, "to")?)))
+        {
+            edges.entry(from).or_default().push(to);
+        }
+        Self {
+            touched,
+            above,
+            edges,
+        }
+    }
+
+    /// The Features, Requirements and criteria among the touched nodes, as [`spec_reach`] counts
+    /// them.
+    pub(crate) fn spec_reach(&self) -> [u32; 3] {
+        spec_reach(&self.touched)
+    }
+
+    /// Each touched node whose key `left` does not hold, in the order the report lists them.
+    pub(crate) fn but(&self, left: &BTreeSet<Key>) -> Vec<Touched<'a>> {
+        (self.touched.iter().copied())
+            .filter(|node| !left.contains(&node.key))
+            .collect()
+    }
+
+    /// The touched nodes of the part of a sub-assembly whose aims the answer names the nodes
+    /// `named` under, in the order the report lists them: each of them and each beneath one of
+    /// them, and, until no more come, each node the change adds that a node of the part
+    /// references, through an edge the report draws from it, or holds beneath it.
+    pub(crate) fn part(&self, named: &BTreeSet<Key>) -> Vec<Touched<'a>> {
+        let added: BTreeSet<Key> = (self.touched.iter())
+            .filter(|node| node.touch == Touch::Added)
+            .map(|node| node.key)
+            .collect();
+        let mut held: BTreeSet<Key> = (self.touched.iter())
+            .filter(|node| self.upward(node.key).any(|key| named.contains(&key)))
+            .map(|node| node.key)
+            .collect();
+        let mut reached: Vec<Key> = held.iter().copied().collect();
+        while let Some(key) = reached.pop() {
+            let new: Vec<Key> = (self.leads(key))
+                .filter(|found| added.contains(found) && held.insert(*found))
+                .collect();
+            reached.extend(new);
+        }
+        (self.touched.iter().copied())
+            .filter(|node| held.contains(&node.key))
+            .collect()
+    }
+
+    /// Each node `key` leads to: each an edge the report draws from it reaches, and the node above
+    /// it.
+    fn leads(&self, key: Key) -> impl Iterator<Item = Key> {
+        (self.edges.get(&key).into_iter().flatten().copied()).chain(self.above.get(&key).copied())
     }
 
     /// `key` and each node above it, the nearest first.
@@ -131,14 +214,24 @@ impl<'a> Change<'a> {
         self.upward(key).skip(1).any(|above| above == other)
     }
 
-    /// Each touched node that does not count once the nodes `named` do. What counts is one of them,
-    /// one beneath one of them, and one whose touched nodes beneath it each count.
+    /// Each touched node that does not count once the nodes `named` do.
     fn uncounted(&self, named: &BTreeSet<Key>) -> Vec<Touched<'a>> {
-        let mut deepest = self.touched.clone();
+        self.uncounted_among(&self.touched, named)
+    }
+
+    /// Each of the touched nodes `among` that does not count once the nodes `named` do. What
+    /// counts is one of them, one beneath one of them, and one whose nodes `among` beneath it each
+    /// count.
+    pub(crate) fn uncounted_among(
+        &self,
+        among: &[Touched<'a>],
+        named: &BTreeSet<Key>,
+    ) -> Vec<Touched<'a>> {
+        let mut deepest = among.to_vec();
         deepest.sort_by_key(|node| std::cmp::Reverse(self.upward(node.key).count()));
         let mut counted = BTreeSet::new();
         for node in deepest {
-            let mut beneath = (self.touched.iter())
+            let mut beneath = (among.iter())
                 .filter(|other| self.is_beneath(other.key, node.key))
                 .peekable();
             if self.upward(node.key).any(|key| named.contains(&key))
@@ -147,7 +240,7 @@ impl<'a> Change<'a> {
                 counted.insert(node.key);
             }
         }
-        (self.touched.iter().copied())
+        (among.iter().copied())
             .filter(|node| !counted.contains(&node.key))
             .collect()
     }
@@ -166,6 +259,30 @@ impl<'a> Change<'a> {
             .filter(|key| !holds_one(key))
             .collect()
     }
+}
+
+/// Each node the spec diff whose view recorded `report` adds, changes or removes, in the order the
+/// report lists them.
+#[must_use]
+pub fn touched(report: &Datum) -> Vec<Touched<'_>> {
+    Change::of(report).touched
+}
+
+/// The Features, Requirements and criteria among `nodes`, in that order, each node counted once by
+/// its key whatever the spec diff does to it, and a node of any other kind not at all.
+#[must_use]
+pub fn spec_reach(nodes: &[Touched<'_>]) -> [u32; 3] {
+    let mut keys: [BTreeSet<Key>; 3] = Default::default();
+    for node in nodes {
+        let kind = match node.kind {
+            "feature" => 0,
+            "requirement" => 1,
+            "criterion" => 2,
+            _ => continue,
+        };
+        keys[kind].insert(node.key);
+    }
+    keys.map(|keys| super::count(keys.len()))
 }
 
 /// Each node `answer` names as meeting a point, once for each time it names it.

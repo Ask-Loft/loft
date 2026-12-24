@@ -1,15 +1,18 @@
 //! The rules a batch is held to that need Yard Log: what an id may become, where a new block
 //! goes, what a decision may name, and which blocks may change at all. Each other subject has its
 //! own module: the fields of an Assembly, what its blocks are refused without, what its intent
-//! and its spec diff's answer hold, what its line lets move, who may work a task, and what Yard Log may be left as.
+//! and its spec diff's answer hold, what its line lets move, who may work a task, what a main
+//! Assembly's split asks of its tasks, what its base holds back, and what Yard Log may be left as.
 
 mod answer;
 mod assignment;
+mod base_move;
 mod gated;
 mod intent;
 mod required;
 mod resulting;
 mod stations;
+mod sub_assemblies;
 
 use std::collections::BTreeMap;
 
@@ -21,8 +24,22 @@ use crate::record::body::Kind;
 use crate::record::keys::{BlockKey, Handle};
 
 pub(super) use gated::place;
-pub(super) use resulting::left;
 pub(super) use stations::words;
+
+/// The faults of a batch in what it leaves Yard Log as, once it brings it from `before` to
+/// `next`: what Yard Log may be left as, what a main Assembly's split asks of the tasks it
+/// writes, and what the Assembly's base holds back.
+pub(super) fn left(
+    (before, next): (&YardLog, &YardLog),
+    inputs: &[Input],
+    context: &Context,
+    facts: &Facts,
+) -> Vec<Fault> {
+    let mut faults = resulting::left((before, next), inputs, context, facts);
+    faults.extend(sub_assemblies::tasks(before, next, inputs));
+    faults.extend(base_move::held((before, next), inputs, context, facts));
+    faults
+}
 
 /// The faults of a batch in what each of its blocks asks of Yard Log as it stands.
 pub(super) fn asked(log: &YardLog, inputs: &[Input], facts: &Facts) -> Vec<Fault> {
@@ -52,6 +69,7 @@ fn faults(log: &YardLog, inputs: &[Input], input: &Input, facts: &Facts) -> Vec<
     .chain(required::faults(log, inputs, input, facts))
     .chain(gated::faults(log, inputs, input))
     .chain(approved(log, input))
+    .chain(base_move::asked(log, input, facts))
     .collect()
 }
 

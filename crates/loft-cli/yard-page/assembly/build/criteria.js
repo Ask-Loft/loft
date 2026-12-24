@@ -294,9 +294,9 @@ export function linksOf(log, assembly, { onNode, onTask }) {
     criterion,
     /** How the spec diff answers the intent; none where it holds no answer. */
     answered: () => answeredPanel(log, assembly, { nodes, name: node }),
-    /** The impact of the spec diff that touches `radius`. @param {any} radius */
+    /** The impact of the spec diff that touches `radius`, with the size it measures. @param {any} radius */
     impact: (radius) =>
-      impactPanel(radius, specDiffVersion(log, assembly)?.body?.report?.impact, { path: log.yardLog?.key ? `${log.yardLog.key}/impact` : null, nodes, name: node, detail: (node) => detail(node, 'touched'), toggle: (node) => toggle(node, 'touched') }),
+      impactPanel(radius, specDiffVersion(log, assembly)?.body?.report?.impact, { path: log.yardLog?.key ? `${log.yardLog.key}/impact` : null, measure: assembly.specDiff?.measure, nodes, name: node, detail: (node) => detail(node, 'touched'), toggle: (node) => toggle(node, 'touched') }),
     /** Shows the row of the node `key`, where the list holds one. @param {string} key */
     show: (key) => {
       if (shown.has(key)) rows?.(key);

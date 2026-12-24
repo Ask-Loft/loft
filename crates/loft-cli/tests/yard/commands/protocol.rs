@@ -157,30 +157,57 @@ fn host_aware_callers_and_adapter_descriptors_use_protocol_two_or_later() {
 }
 
 #[test]
-fn listen_and_join_use_protocol_four_or_later() {
+fn protocol_4_and_every_later_one_let_serve_take_listen_and_join() {
     let version = protocol(&Scratch::empty(), None)["protocol"]
         .as_u64()
         .unwrap();
     assert!(version >= 4, "{version}");
+    let help = Scratch::empty().loft(&["yard", "serve", "--help"]);
+    let said = String::from_utf8_lossy(&help.stdout);
+    assert!(
+        said.contains("--listen") && said.contains("--join"),
+        "{said}"
+    );
 }
 
 #[test]
-fn independent_service_uses_protocol_five_or_later() {
+fn protocol_5_and_every_later_one_let_serve_take_background() {
     let version = protocol(&Scratch::empty(), None)["protocol"]
         .as_u64()
         .unwrap();
     assert!(version >= 5, "{version}");
+    let help = Scratch::empty().loft(&["yard", "serve", "--help"]);
+    let said = String::from_utf8_lossy(&help.stdout);
+    assert!(said.contains("--background"), "{said}");
 }
 
 #[test]
-fn the_report_gives_protocol_six_under_which_assembly_start_starts_an_assembly() {
-    assert_eq!(protocol(&Scratch::empty(), None)["protocol"], 6);
+fn protocol_6_and_every_later_one_let_assembly_start_start_an_assembly() {
+    let version = protocol(&Scratch::empty(), None)["protocol"]
+        .as_u64()
+        .unwrap();
+    assert!(version >= 6, "{version}");
+    let help = Scratch::empty().loft(&["yard", "assembly", "--help"]);
+    let said = String::from_utf8_lossy(&help.stdout);
+    for command in ["start", "back"] {
+        assert!(said.contains(&format!("  {command} ")), "{said}");
+    }
 }
 
 #[test]
-fn the_report_names_the_claude_observation_format_one_beside_protocol_six() {
+fn the_report_gives_protocol_7_under_which_flush_and_status_exist() {
+    assert_eq!(protocol(&Scratch::empty(), None)["protocol"], 7);
+    let help = Scratch::empty().loft(&["yard", "--help"]);
+    let said = String::from_utf8_lossy(&help.stdout);
+    for command in ["flush", "status"] {
+        assert!(said.contains(&format!("  {command} ")), "{said}");
+    }
+}
+
+#[test]
+fn the_report_names_the_claude_observation_format_one_beside_protocol_seven() {
     let report = protocol(&Scratch::empty(), None);
-    assert_eq!(report["protocol"], 6);
+    assert_eq!(report["protocol"], 7);
     assert_eq!(report["claudeObservations"], 1);
 }
 
@@ -189,7 +216,7 @@ fn one_report_holds_both_the_observation_format_and_that_yard_client_waits() {
     let yard = on_request(Yard::with_spec());
     let report = document("protocol", &yard.run(&["protocol"]));
     assert_eq!(report["schema"], "loft-yard-protocol/5");
-    assert_eq!(report["protocol"], 6);
+    assert_eq!(report["protocol"], 7);
     assert_eq!(report["claudeObservations"], 1);
     assert_eq!(report["workingTree"]["onRequest"], true);
 }

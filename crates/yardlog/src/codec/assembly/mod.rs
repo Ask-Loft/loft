@@ -1,5 +1,6 @@
-//! The root's `assembly` section: the Assembly's name and line, its cycles, pauses, returns,
-//! pins and pull requests, and its drop or its merge.
+//! The root's `assembly` section: the Assembly's name and line, its cycles, each with how it
+//! ended, its pauses, returns, pins, pull requests, the moves of its base and the merge bases its
+//! writes found with it, and its drop, its merge or its ship on its sub-assemblies' merges.
 
 mod read;
 
@@ -9,7 +10,8 @@ pub(super) use self::read::read;
 use super::acts::{Field, keys, optional, text, token, write_act, write_actor};
 use crate::actor::act::Actor;
 use crate::record::assembly::{
-    Assembly, Commit, Cycle, CycleEnd, Deed, Ending, Pause, Pin, PullRequest, Return,
+    Assembly, Cause, Commit, Cycle, CycleEnd, Deed, Ending, Move, NamedSub, Pause, PausedBy, Pin,
+    PullRequest, Return, SplitShipped, SubEnding,
 };
 use crate::record::line::{Line, StationGate};
 
@@ -18,21 +20,11 @@ pub(super) fn write(assembly: &Assembly) -> Out {
         ("name", text(&assembly.name)),
         ("line", line(&assembly.line)),
     ];
-    if let Some(parent) = &assembly.parent {
-        fields.push((
-            "parent",
-            Out::Mapping(vec![
-                ("key", token(&parent.key)),
-                ("openedBy", token(&parent.opened_by)),
-            ]),
-        ));
-    }
     let mut list = |name, items: Vec<Out>| {
         if !items.is_empty() {
             fields.push((name, Out::Sequence(items)));
         }
     };
-    list("children", assembly.children.iter().map(token).collect());
     list("cycles", assembly.cycles.iter().map(cycle).collect());
     list("pauses", assembly.pauses.iter().map(pause).collect());
     list(
@@ -41,6 +33,17 @@ pub(super) fn write(assembly: &Assembly) -> Out {
     );
     list("pins", assembly.pins.iter().map(pin).collect());
     list("pulls", assembly.pulls.iter().map(pull).collect());
+    list("moves", assembly.moves.iter().map(write_move).collect());
+    list(
+        "mergeBases",
+        (assembly.merge_bases.iter())
+            .map(|kept| {
+                let mut fields = write_act(&kept.act, None);
+                fields.push(("commit", token(&kept.commit)));
+                Out::Mapping(fields)
+            })
+            .collect(),
+    );
     if let Some(dropped) = &assembly.dropped {
         let mut drop = write_act(&dropped.act, None);
         drop.push(("reason", text(&dropped.reason)));
@@ -55,6 +58,49 @@ pub(super) fn write(assembly: &Assembly) -> Out {
         }
         fields.push(("merged", Out::Mapping(merge)));
     }
+    if let Some(shipped) = &assembly.shipped {
+        fields.push(("shipped", split_shipped(shipped)));
+    }
+    Out::Mapping(fields)
+}
+
+/// A sub-assembly by its number, its name and, once it has started, its Yard Log.
+fn named_sub(sub: &NamedSub) -> Vec<Field> {
+    let mut fields = vec![
+        ("number", Out::Integer(u64::from(sub.number))),
+        ("name", text(&sub.name)),
+    ];
+    if let Some(key) = sub.key {
+        fields.push(("key", token(&key)));
+    }
+    fields
+}
+
+fn write_move(moved: &Move) -> Out {
+    let mut fields = vec![("kind", token("merged"))];
+    fields.extend(write_act(&moved.act, None));
+    fields.push(("subAssembly", Out::Mapping(named_sub(&moved.sub))));
+    fields.push(("commit", text(&moved.commit)));
+    Out::Mapping(fields)
+}
+
+fn split_shipped(shipped: &SplitShipped) -> Out {
+    let mut fields = write_act(&shipped.act, None);
+    let subs = (shipped.subs.iter()).map(|ended| {
+        let mut sub = named_sub(&ended.sub);
+        match &ended.how {
+            SubEnding::Merged { commit } => {
+                sub.push(("ended", token("merged")));
+                sub.push(("commit", text(commit)));
+            }
+            SubEnding::Dropped { reason } => {
+                sub.push(("ended", token("dropped")));
+                optional(&mut sub, "reason", reason.as_ref());
+            }
+        }
+        Out::Mapping(sub)
+    });
+    fields.push(("subAssemblies", Out::Sequence(subs.collect())));
     Out::Mapping(fields)
 }
 
@@ -115,6 +161,14 @@ fn cycle_end(end: &CycleEnd) -> Out {
         }
         Ending::Stage(stage) => fields.push(("stage", token(stage))),
         Ending::Returned(ret) => fields.push(("return", token(ret))),
+        Ending::Accepted(accepted) => {
+            fields.push(("main", token(&accepted.main)));
+            fields.push(("block", token(&accepted.block)));
+            fields.push(("approval", token(&accepted.approval)));
+            let mut approved = write_act(&accepted.act, None);
+            approved.push(("channel", token(&accepted.channel.as_str())));
+            fields.push(("approved", Out::Mapping(approved)));
+        }
         Ending::Dropped | Ending::Merged => {}
     }
     fields.extend(write_act(&end.act, None));
@@ -153,7 +207,7 @@ fn commit(commit: &Commit) -> Out {
 fn pause(pause: &Pause) -> Out {
     let mut fields = vec![
         ("key", token(&pause.key)),
-        ("cause", token(&pause.cause.as_str())),
+        ("cause", token(&Cause::from(pause.by).as_str())),
     ];
     fields.extend(deed(&pause.deed));
     if let Some(since) = pause.since {
@@ -161,6 +215,10 @@ fn pause(pause: &Pause) -> Out {
     }
     optional(&mut fields, "reason", pause.reason.as_ref());
     optional(&mut fields, "head", pause.head.as_ref());
+    if let PausedBy::Main(by) = &pause.by {
+        fields.push(("main", token(&by.main)));
+        fields.push(("return", token(&by.back)));
+    }
     if let Some(resume) = &pause.resumed {
         let mut resumed = deed(&resume.deed);
         optional(&mut resumed, "model", resume.model.as_ref());

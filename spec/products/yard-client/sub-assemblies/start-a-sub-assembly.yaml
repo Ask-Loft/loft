@@ -1,0 +1,103 @@
+key: 01a298c6-b80d-72be-b5a4-7ab18d331de7
+slug: start-a-sub-assembly
+name: "Start a sub-assembly"
+body: |
+  Once the person approves the main Assembly's plan, the main's agent starts each sub-assembly. It cuts the sub-assembly's branch from the main's base branch, not from the main's branch, since the sub-assembly merges into that base; makes a worktree for the branch; and starts the sub-assembly there with `loft yard assembly start --parent <main's branch>:<task id>`, naming the main's task for it. A session of its own then works the sub-assembly in that worktree, for as long as it needs, beside the others. The main's task stays open, naming the sub-assembly, until the sub-assembly merges: its work lies in the sub-assembly's own Yard Log, where the person sees whether it runs.
+
+  Like a wave's, the sub-assembly's Yard Log names its parent in its root, by the key of the main's Yard Log and the key of the stage that opened it, and it also names the main's task. Unlike a wave's, its base branch is the main's base branch. The decision 'A sub-assembly merges into its main Assembly's base branch' says why. An Assembly is never a wave's parent, and a sub-assembly is never split again.
+
+  The person agreed the sub-assembly's intent when they agreed the main's, so the sub-assembly asks nothing at Order: it starts at Specify, its gate intent agreed passed by the person's approval of the main's intent. Its intent and its spec diff change only in its main, so it goes back no further than Build.
+tags:
+  - yard-command
+  - needs-repository
+  - git
+realizes:
+  - 01a12ff0-f5e5-7095-8fa8-24b80bc83d86
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71b305365c69
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+requirements:
+  - key: 01a298c6-b80d-72be-b5a4-7ab2e22ddeed
+    statement:
+      form: event_driven
+      when: "an agent starts an Assembly with `--parent <branch>:<task id>`"
+      system: "`loft yard assembly start`"
+      shall: "open the branch's Yard Log as a sub-assembly of the main Assembly on that branch, for the sub-assembly of the split that the task names in its `subAssembly`."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7ab3956d3d25
+        name: "The root's `parent` holds the key of the main's Yard Log as `key`, the key of the stage that holds the task as `openedBy` and the key of the task as `task`."
+      - key: 01a298c6-b80d-72be-b5a4-7ab41b85c799
+        name: "The base branch recorded is the main's base branch, whichever branch git's reflog says the branch was created from and whatever `--default-base` names."
+      - key: 01a298c6-b80d-72be-b5a4-7ab56fbe0b2a
+        name: "The sub-assembly's name and its size are the ones the split gives it."
+      - key: 01a298c6-b80d-72be-b5a4-7ab6de2a7091
+        name: "The main's Yard Log is the one that the worktree on the main's branch holds."
+      - key: 01a298c6-b80d-72be-b5a4-7ab7274ec549
+        name: "The main's task stays open and names the sub-assembly by its key and its branch."
+      - key: 01a298c6-b80d-72be-b5a4-7ab8df8b7398
+        name: "A start with `--parent` given `--base` or `--name` as well is refused as a usage error."
+  - key: 01a298c6-b80d-72be-b5a4-7ab942b5a532
+    statement:
+      form: unwanted
+      if: "an agent starts an Assembly with `--parent` and no worktree on the main's branch holds a readable Yard Log, the main is a sub-assembly or is not an Assembly at Build with its plan approved, or the task is not open, names no sub-assembly of the split or names one that has started"
+      system: "`loft yard assembly start`"
+      shall: "refuse the start, naming which."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7abad3e20013
+        name: "A main whose Yard Log no worktree on its branch holds, or holds unreadable, is refused, naming its branch."
+      - key: 01a298c6-b80d-72be-b5a4-7abb0c2fe935
+        name: "A main that is not at Build, or whose plan is not approved, is refused, naming its station."
+      - key: 01a298d5-86f0-75c5-89ca-82d504308cec
+        name: "A main that is itself a sub-assembly is refused, saying that a sub-assembly is not split again."
+      - key: 01a298c6-b80d-72be-b5a4-7abcacc76d44
+        name: "A task that is not open, names no sub-assembly or names one that has started is refused, naming the task."
+      - key: 01a298c6-b80d-72be-b5a4-7abd81829b46
+        name: "No file is written, in either worktree."
+      - key: 01a29d45-27e6-757a-8d52-6cacbaa006ec
+        name: "A sub-assembly that the main's task records as started, but whose Yard Log the branch it recorded does not hold, as a start cut short leaves it, has not started: a new start takes the task."
+  - key: 01a298c6-b80d-72be-b5a4-7abe02f126bd
+    statement:
+      form: event_driven
+      when: "a sub-assembly starts"
+      system: "Yard Client"
+      shall: "pass its gate intent agreed by the person's approval of the main's intent, and start its cycle at Specify."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7abf2afd8c29
+        name: "The sub-assembly's intent is the main's agreed intent, with the aims the split gives the sub-assembly as its own, and holds no split."
+      - key: 01a298c6-b80d-72be-b5a4-7ac06d62cd53
+        name: "The passed gate names the main's approval and the person who gave it."
+      - key: 01a298c6-b80d-72be-b5a4-7ac1424bbe51
+        name: "The cycle at Order ends as accepted in the main, with no question or approval sent to the person."
+  - key: 01a298d5-86f0-75c5-89ca-82d6b4aa7642
+    statement:
+      form: unwanted
+      if: "an agent sends an `approval` that serves the gate intent agreed for a sub-assembly"
+      system: "`loft yard write`"
+      shall: "refuse the batch and say that the main's intent is the sub-assembly's."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7ac234d4f221
+        name: "No file is changed."
+  - key: 01a298d5-86f0-75c5-89ca-82d751229abd
+    statement:
+      form: unwanted
+      if: "the person, or an agent for them, sends a sub-assembly back to Order or Specify"
+      system: "Yard Client"
+      shall: "refuse the return and say that the sub-assembly's intent and spec diff change in its main."
+    criteria:
+      - key: 01a298d5-86f0-75c5-89ca-82d8e233c62d
+        name: "The refusal says to send the main back instead."
+      - key: 01a298d5-86f0-75c5-89ca-82d9790143cb
+        name: "A return to Specify that Yard Client makes because the main's revised spec diff changed the sub-assembly's part is not refused."
+      - key: 01a298d5-86f0-75c5-89ca-82da19f3ce61
+        name: "No file is changed."
+  - key: 01a298d5-86f0-75c5-89ca-82db14d73ffb
+    statement:
+      form: unwanted
+      if: "a `loft yard write` that opens Yard Log is given `--parent` naming the branch of an Assembly"
+      system: "the command"
+      shall: "refuse, saying that an Assembly splits only into sub-assemblies, which `loft yard assembly start --parent` starts."
+    criteria:
+      - key: 01a298d5-86f0-75c5-89ca-82dc7057b80d
+        name: "A `--parent` naming the branch of a plain Yard Log opens a wave as before."
+      - key: 01a298d5-86f0-75c5-89ca-82dd0c2923d8
+        name: "No file is written."

@@ -88,6 +88,13 @@ impl<'a> Fields<'a> {
         self.take(name).is_some()
     }
 
+    /// Whether the field `name` is given as `null`, which asks a block written again to hold it
+    /// no longer, where a field left out keeps what it held.
+    pub(super) fn nulled(&mut self, name: &'static str) -> bool {
+        self.read.push(name);
+        self.map.get(name).is_some_and(Value::is_null)
+    }
+
     /// A text that must be given and not be blank.
     pub(super) fn text(&mut self, name: &'static str) -> String {
         match self.take(name) {
@@ -152,6 +159,28 @@ impl<'a> Fields<'a> {
         let number = (given.and_then(Value::as_u64)).and_then(|number| u32::try_from(number).ok());
         number.filter(|number| *number > 0).unwrap_or_else(|| {
             let message = given.map_or("is required", |_| "is not a whole number from 1");
+            self.fault(name, message);
+            0
+        })
+    }
+
+    /// The number `name`, from 1, where it is given.
+    pub(super) fn optional_number(&mut self, name: &'static str) -> Option<u32> {
+        let given = self.take(name)?;
+        let number = given.as_u64().and_then(|number| u32::try_from(number).ok());
+        let number = number.filter(|number| *number > 0);
+        if number.is_none() {
+            self.fault(name, "is not a whole number from 1");
+        }
+        number
+    }
+
+    /// The count `name`, which must be given: a whole number of 0 or more.
+    pub(super) fn count(&mut self, name: &'static str) -> u32 {
+        let given = self.take(name);
+        let count = (given.and_then(Value::as_u64)).and_then(|count| u32::try_from(count).ok());
+        count.unwrap_or_else(|| {
+            let message = given.map_or("is required", |_| "is not a whole number of 0 or more");
             self.fault(name, message);
             0
         })
@@ -281,10 +310,10 @@ fn refusal(name: &str) -> &'static str {
         "report" | "recorded" => "is computed by `loft` from its own library, never given",
         "number" => "is given by `loft`",
         "assembly" => ASSEMBLY_SECTION,
-        "parent" | "children" => {
-            "names a parent or children of an Assembly, and child Assemblies come later"
-        }
         "commit" => "is recorded by `loft` as the branch's head when the task is made done",
+        "subAssemblyKey" | "subAssemblyBranch" => {
+            "is recorded by `loft` when it starts the sub-assembly the task names"
+        }
         "cycle" => {
             "is recorded by `loft` as the Assembly's cycle under way when the version is written"
         }

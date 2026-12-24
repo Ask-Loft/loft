@@ -94,9 +94,17 @@ const YARD_SOURCE: &[(&str, &str)] = source![
 /// carries as it is.
 const YARD_PAGE_SOURCE: &[(&str, &str)] = source!["yard-page": "SKILL.md"];
 
-/// The `assembly` skill's source: its shared workflow and each host's adaptation, composed as the
-/// `yard` skill is.
-const ASSEMBLY_SOURCE: &[(&str, &str)] = source!["assembly": "SKILL.md", "agents/claude.md"];
+/// The `assembly` skill's source: its shared workflow and references, and each host's adaptation
+/// and its parts of the references, composed as the `yard` skill is.
+const ASSEMBLY_SOURCE: &[(&str, &str)] = source![
+    "assembly":
+    "SKILL.md",
+    "agents/claude.md",
+    "agents/claude/following-the-base.md",
+    "agents/claude/split-features.md",
+    "references/following-the-base.md",
+    "references/split-features.md",
+];
 
 /// A skill directory that could not be written.
 #[derive(Debug)]

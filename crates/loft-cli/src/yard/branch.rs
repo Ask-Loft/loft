@@ -6,15 +6,19 @@
 use std::path::Path;
 
 use serde_json::{Value, json};
+use yardlog::assembly::base_move::BaseFacts;
+use yardlog::assembly::is_shipped;
 use yardlog::codec::ROOT;
+use yardlog::record::body::SubAssemblyLog;
 use yardlog::write::Facts;
-use yardlog::{Actor, Time, YardLog};
-use yardlog_store::git::YardGit;
-use yardlog_store::{Held, Place, YardStore, YardStoreError};
+use yardlog::{Actor, Time, YardLog, YardLogKey};
+use yardlog_store::git::{Worktree, YardGit};
+use yardlog_store::{Held, Place, Unfound, YARD, YardStore, YardStoreError};
 
 use super::args::{Beyond, DEFAULT_BASE, DEFAULT_PORT};
 use super::failure::{self, Failure};
 use super::page;
+use crate::out::errln;
 
 /// The branch's Yard Log, where a command finds it.
 pub struct Branch {
@@ -33,8 +37,14 @@ impl Branch {
 
     /// The Yard Log of the branch `place` is on.
     pub fn at(git: YardGit, place: Place, beyond: Beyond) -> Result<Self, Failure> {
-        let store = YardStore::new(place)?;
-        Ok(Self { git, store, beyond })
+        Ok(Self::holding(git, YardStore::new(place)?, beyond))
+    }
+
+    /// The branch whose Yard Log `store` holds, each write of it copied into the outbox where
+    /// connected mode is on.
+    fn holding(git: YardGit, store: YardStore, beyond: Beyond) -> Self {
+        let store = store.with_outbox(super::connected::flush::outbox());
+        Self { git, store, beyond }
     }
 
     /// The Yard Log of `branch` in the worktree whose top is `tree`, whichever branch that worktree is
@@ -87,9 +97,102 @@ impl Branch {
         Ok(cut_from.unwrap_or_else(|| default.unwrap_or(DEFAULT_BASE).to_owned()))
     }
 
+    /// The person, as git names them for the repository: their name and email.
+    ///
+    /// # Errors
+    ///
+    /// git fails, or names no `user.name` and `user.email`.
+    pub fn person(&self) -> Result<(String, String), Failure> {
+        let person = self.git.person(self.tree())?;
+        match (person.name, person.email) {
+            (Some(name), Some(email)) => Ok((name, email)),
+            _ => Err(Failure::one(
+                "person",
+                "git gives no `user.name` and `user.email` for the repository, which name the \
+                 person",
+            )),
+        }
+    }
+
     /// The branch's Yard Log on the page.
     pub fn page(&self) -> Value {
         page::address(self.tree(), self.store.branch(), self.beyond.port)
+    }
+
+    /// The branch `on`, beside this one, with its Yard Log, whole, as the worktree on it holds it;
+    /// where `key` names a sub-assembly's, only the Yard Log with that key.
+    ///
+    /// # Errors
+    ///
+    /// No worktree on `on` holds its Yard Log, the one there is not the one `key` names, or it
+    /// does not read.
+    pub fn log_on(&self, on: &str, key: Option<YardLogKey>) -> Result<(Self, YardLog), Unfound> {
+        let (store, log) = self.store.log_on(&self.git, on, key)?;
+        Ok((self.beside(store), log))
+    }
+
+    /// The branch of the main Assembly whose Yard Log's key is `key`, beside this one, with that
+    /// Yard Log, whole, as the worktree on the main's branch holds it.
+    ///
+    /// # Errors
+    ///
+    /// No worktree holds it, or it does not read.
+    pub fn main_by_key(&self, key: YardLogKey) -> Result<(Self, YardLog), Unfound> {
+        let (store, log) = self.store.main_by_key(&self.git, key)?;
+        Ok((self.beside(store), log))
+    }
+
+    /// The branch, beside this one, whose Yard Log a lookup found in `store`.
+    fn beside(&self, store: YardStore) -> Self {
+        Self::holding(YardGit::default(), store, self.beyond.clone())
+    }
+
+    /// The Yard Log of the main Assembly of the sub-assembly whose Yard Log is `log`, on this
+    /// branch, whole, as the worktree on the main's branch holds it (the Features "Accept a
+    /// sub-assembly's part in its main" and "Follow the base"); or why there is none.
+    ///
+    /// # Errors
+    ///
+    /// `log` names no main, no worktree holds the main's Yard Log, or it does not read.
+    pub fn main_of(&self, log: &YardLog) -> Result<YardLog, String> {
+        let key = (log.main_ref().map(|main| main.key))
+            .ok_or_else(|| "Yard Log names no main Assembly".to_owned())?;
+        let (_, main) = self.main_by_key(key).map_err(|unfound| {
+            unfound.said(|| {
+                format!(
+                    "no worktree holds the main Assembly's Yard Log, {key}: the sub-assembly reads \
+                     its part from the worktree on the main's branch"
+                )
+            })
+        })?;
+        Ok(main)
+    }
+
+    /// The branch of the sub-assembly that runs at `started`, beside this main's branch, with its
+    /// Yard Log, whole, as the worktree on its branch holds it (the Features "Accept a
+    /// sub-assembly's part in its main" and "See a split feature"); or why there is none. It is
+    /// looked for among `worktrees` where the caller listed the repository's worktrees once for
+    /// several sub-assemblies.
+    ///
+    /// # Errors
+    ///
+    /// No worktree on its branch holds its Yard Log, the one there is another's, or it does not
+    /// read.
+    pub fn sub_assembly(
+        &self,
+        started: &SubAssemblyLog,
+        worktrees: Option<&[Worktree]>,
+    ) -> Result<(Self, YardLog), String> {
+        let (on, key) = (&started.branch, started.key);
+        let found = match worktrees {
+            Some(worktrees) => (self.store).log_among(&self.git, worktrees, on, Some(key)),
+            None => self.store.log_on(&self.git, on, Some(key)),
+        };
+        let found = found.map(|(store, log)| (self.beside(store), log));
+        found.map_err(|unfound| {
+            unfound
+                .said(|| format!("no worktree on `{on}` holds the sub-assembly's Yard Log, {key}"))
+        })
     }
 
     /// Whether the tip of the base branch `log`'s root records holds Yard Log's root, so that
@@ -100,11 +203,17 @@ impl Branch {
 
     /// Whether the tip of the base branch `base`, as Yard Log's root records it, holds that root.
     pub fn base_holds(&self, base: &str) -> Result<bool, Failure> {
-        if self.store.branch() == base {
+        Ok(self.merged_into(self.store.branch(), base)?)
+    }
+
+    /// Whether the tip of `base` holds the root of `branch`'s Yard Log, so that the merge
+    /// closed it.
+    pub fn merged_into(&self, branch: &str, base: &str) -> Result<bool, YardStoreError> {
+        if branch == base {
             return Ok(false);
         }
-        let root = format!("{}/{ROOT}", self.store.folder_rel());
-        Ok(self.git.holds(self.tree(), base, &root)?)
+        let root = format!("{YARD}/{branch}/{ROOT}");
+        self.git.holds(self.tree(), base, &root)
     }
 
     /// What a change to an Assembly's Yard Log `log` is given that only git and the machine know:
@@ -131,8 +240,17 @@ impl Branch {
             model,
             head,
             commits,
-            state_root: None,
-            mirrored: false,
+            ..Facts::default()
+        })
+    }
+
+    /// What [`Branch::facts`] gives a change to `log` that records no model, with `base`, what git
+    /// and the specification say of the Assembly's base, learned before Yard Log's lock was taken
+    /// (the Feature "Follow the base").
+    pub fn facts_with(&self, log: &YardLog, base: BaseFacts) -> Result<Facts, Failure> {
+        Ok(Facts {
+            base,
+            ..self.facts(Some(log), None)?
         })
     }
 
@@ -202,12 +320,35 @@ impl Branch {
             }
             Ok((next, value))
         };
-        match self.store.update(upgraded) {
-            Ok(updated) => Ok(Ok(updated.value)),
+        match self.store.update_with_git(Some(&self.git), upgraded) {
+            Ok(updated) => {
+                if let Some(unsent) = &updated.unsent {
+                    errln!("{unsent}");
+                }
+                Ok(Ok(updated.value))
+            }
             Err(Unapplied::Store(error)) => Err(error.into()),
             Err(Unapplied::Refused(refused)) => Ok(Err(refused)),
             Err(Unapplied::Failed(failure)) => Err(failure),
         }
+    }
+
+    /// Applies `change` under its lock to the Yard Log this branch holds, another than the
+    /// command's own, in a write of its own: the change's value, or what it refused with; or, in
+    /// words, why nothing was written: `gone`, where the worktree holds that Yard Log no longer,
+    /// or the write's failure. Whether to settle it first, and what to record once it is written,
+    /// is the caller's.
+    pub fn write_beside<T, R>(
+        &self,
+        gone: &str,
+        change: impl FnOnce(&mut YardLog) -> Result<T, Unapplied<R>>,
+    ) -> Result<Result<T, R>, String> {
+        let applied = self.update(|current| {
+            let mut log = current.ok_or_else(|| Unapplied::Failed(Failure::one("absent", gone)))?;
+            let value = change(&mut log)?;
+            Ok((log, value))
+        });
+        applied.map_err(|failure| failure.said())
     }
 
     /// A refusal's result: where it was refused, Yard Log's revision as it is `held`, and why.
@@ -258,7 +399,7 @@ pub const SHIPPED: &str =
 pub fn closed(log: Option<&YardLog>, message: &str) -> Value {
     let shipped = log
         .and_then(YardLog::assembly)
-        .is_some_and(|assembly| assembly.merged.is_some() && assembly.dropped.is_none());
+        .is_some_and(|assembly| is_shipped(assembly, false));
     failure::error("closed", if shipped { SHIPPED } else { message })
 }
 
@@ -300,6 +441,7 @@ mod tests {
         let place = Place {
             tree: dir.clone(),
             branch: Some("feat/x".to_owned()),
+            checked_out: Some("feat/x".to_owned()),
             common_dir: dir.join(".git"),
             git_yard: dir.join(".git").join("yard"),
         };

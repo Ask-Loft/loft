@@ -2,7 +2,9 @@
 //! directory: the running page server, the trees it serves, when each session was last heard,
 //! the revision each agent last read, the sessions that continue others, the launches of T3
 //! delegates, the worktrees each session wrote Yard Log in, the directory of each session's main
-//! agent, the sessions that asked for Yard, the control token, and each session's events. Each
+//! agent, the sessions that asked for Yard, the control token, each session's events, the record
+//! of each Assembly that shipped on the machine and, in connected mode, the outbox of versions not
+//! yet sent to Yard Server. Each
 //! file is written whole to a temporary file beside it and renamed into place, so a reader never
 //! meets one half written; a change that reads a file and writes it back holds the directory's
 //! lock while it does.
@@ -13,8 +15,10 @@ use std::path::{Path, PathBuf};
 
 use loft_ports::sync::{read_if_present, remove_if_present, replace_synced};
 use loft_ports::{io_error, lock};
+use yardlog::assembly::sizing::shipped::Shipped;
 
 use crate::YardStoreError;
+use crate::outbox::Outbox;
 
 /// The directory under the person's home directory.
 pub const HOME_DIR: &str = ".yard";
@@ -47,6 +51,8 @@ pub enum HomeFile {
     Token,
     /// A newer page server's request that the running one stop.
     Stop,
+    /// The last run of the flush for each address of Yard Server.
+    Flush,
     /// Deliberate stop, independent of requests to replace a running instance.
     Paused,
     /// Bounded history of page server attempts.
@@ -68,6 +74,7 @@ impl HomeFile {
             Self::Asked => "asked.json",
             Self::Token => "token",
             Self::Stop => "stop.json",
+            Self::Flush => "flush.json",
             Self::Paused => "paused.json",
             Self::History => "server-history.json",
         }
@@ -117,6 +124,18 @@ impl Home {
         self.dir.join(file.name())
     }
 
+    /// The directory of the outbox of versions not yet sent to Yard Server, `outbox/`.
+    #[must_use]
+    pub fn outbox_dir(&self) -> PathBuf {
+        self.dir.join("outbox")
+    }
+
+    /// The outbox of versions not yet sent to the Yard Server at `endpoint`.
+    #[must_use]
+    pub fn outbox(&self, endpoint: &str) -> Outbox {
+        Outbox::new(self.outbox_dir(), endpoint)
+    }
+
     /// Record the first observation of a session or the resumption of a particular
     /// stop generation. Creation is atomic even when another startup is in progress.
     ///
@@ -161,6 +180,65 @@ impl Home {
     #[must_use]
     pub fn events(&self, session: &str) -> PathBuf {
         self.dir.join("events").join(format!("{session}.jsonl"))
+    }
+
+    /// The directory of the records of the Assemblies that shipped on the machine, `shipped/`.
+    #[must_use]
+    pub fn shipped_dir(&self) -> PathBuf {
+        self.dir.join("shipped")
+    }
+
+    /// Keeps the record of what the Assembly `shipped` took, shipped in the repository whose git
+    /// common directory is `repository`, as `shipped/<key>.json`, under the directory's lock:
+    /// whether it kept it. A record already kept for the Assembly is left as it is.
+    ///
+    /// # Errors
+    ///
+    /// The lock cannot be taken, or the record cannot be written.
+    pub fn keep_shipped(
+        &self,
+        repository: &Path,
+        shipped: &Shipped,
+    ) -> Result<bool, YardStoreError> {
+        let dir = self.shipped_dir();
+        fs::create_dir_all(&dir).map_err(io_error(&dir))?;
+        let _locked = lock::lock(&self.dir.join("lock"))?;
+        let path = dir.join(format!("{}.json", shipped.key));
+        if fs::symlink_metadata(&path).is_ok() {
+            return Ok(false);
+        }
+        let record = shipped.record(&repository.to_string_lossy());
+        replace_synced(&path, &record, false)?;
+        Ok(true)
+    }
+
+    /// The records kept of the Assemblies that shipped in the repository whose git common
+    /// directory is `repository`, by when each merged; one kept for another repository is left
+    /// out, as is one that does not read.
+    ///
+    /// # Errors
+    ///
+    /// `shipped/` is there and cannot be read.
+    pub fn shipped(&self, repository: &Path) -> Result<Vec<Shipped>, YardStoreError> {
+        let dir = self.shipped_dir();
+        let entries = match fs::read_dir(&dir) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(error) => return Err(io_error(&dir)(error).into()),
+        };
+        let repository = repository.to_string_lossy();
+        let mut kept: Vec<Shipped> = (entries.filter_map(Result::ok))
+            .map(|entry| entry.path())
+            .filter(|path| {
+                path.extension()
+                    .is_some_and(|extension| extension == "json")
+            })
+            .filter_map(|path| Shipped::read_record(&fs::read(&path).ok()?))
+            .filter(|(_, named)| *named == repository)
+            .map(|(shipped, _)| shipped)
+            .collect();
+        kept.sort_by_key(|shipped| (shipped.merged_at, shipped.key));
+        Ok(kept)
     }
 
     /// A file's bytes, or none where it is not there.

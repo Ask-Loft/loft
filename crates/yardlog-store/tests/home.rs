@@ -1,12 +1,15 @@
 //! What belongs to the machine and not to a branch, in `~/.yard/`: each file named as Yard
 //! Client names it, written to a temporary file and renamed into place, the control token
-//! readable only by the person's own account, and a change that reads a file and writes it back
-//! made one at a time.
+//! readable only by the person's own account, a change that reads a file and writes it back
+//! made one at a time, and the record of each Assembly that shipped, kept once and listed for its
+//! repository alone.
 
 use std::thread;
 
 use serde_json::json;
-use yardlog::{Agent, Lineage};
+use yardlog::assembly::sizing::shipped::Shipped;
+use yardlog::record::intent::{Reach, Size};
+use yardlog::{Agent, Lineage, Time, YardLogKey};
 use yardlog_store::Held;
 use yardlog_store::home::{Home, HomeFile};
 
@@ -117,6 +120,97 @@ fn changes_that_read_a_file_and_write_it_back_are_made_one_at_a_time() {
         home.read(HomeFile::Sessions).unwrap().as_deref(),
         Some(&b"40"[..])
     );
+}
+
+/// What an Assembly that merged `seconds` after the epoch took, its tokens `tokens`.
+fn shipped(seconds: u64, tokens: u64) -> Shipped {
+    let at = |seconds| Time::from_unix_seconds(seconds).unwrap();
+    Shipped {
+        key: YardLogKey::mint(),
+        name: "A shelf for books".to_owned(),
+        size: Some(Size::Medium),
+        reach: Reach {
+            features: 2,
+            requirements: 7,
+            criteria: Some(20),
+            parts: 2,
+            tasks: 6,
+        },
+        days: 3,
+        at_work: 3_600,
+        cycles: 5,
+        tokens,
+        main: false,
+        started_at: at(0),
+        merged_at: at(seconds),
+    }
+}
+
+#[test]
+fn a_shipped_assembly_s_record_lies_under_shipped_by_its_key_naming_its_repository() {
+    let scratch = Scratch::new();
+    let home = Home::at(scratch.0.join(".yard"));
+    let repository = scratch.0.join("shelf/.git");
+    let record = shipped(200_000, 9_000);
+    assert!(home.keep_shipped(&repository, &record).unwrap());
+    let path = scratch.0.join(format!(".yard/shipped/{}.json", record.key));
+    assert_eq!(home.shipped_dir(), scratch.0.join(".yard/shipped"));
+    let kept: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    assert_eq!(
+        kept["repository"],
+        repository.display().to_string().as_str()
+    );
+    assert_eq!(kept["key"], record.key.to_string().as_str());
+    for (field, value) in [
+        ("name", json!("A shelf for books")),
+        ("size", json!("M")),
+        (
+            "reach",
+            json!({"features": 2, "requirements": 7, "criteria": 20, "parts": 2, "tasks": 6}),
+        ),
+        ("days", json!(3)),
+        ("atWork", json!(3_600)),
+        ("cycles", json!(5)),
+        ("tokens", json!(9_000)),
+        ("main", json!(false)),
+    ] {
+        assert_eq!(kept[field], value, "{field}");
+    }
+    assert_eq!(home.shipped(&repository).unwrap(), [record]);
+}
+
+#[test]
+fn a_record_already_kept_for_an_assembly_is_left_as_it_is() {
+    let scratch = Scratch::new();
+    let home = Home::at(scratch.0.join(".yard"));
+    let repository = scratch.0.join("shelf/.git");
+    let first = shipped(200_000, 9_000);
+    assert!(home.keep_shipped(&repository, &first).unwrap());
+    let before = scratch.snapshot();
+    let again = Shipped {
+        tokens: 1,
+        ..first.clone()
+    };
+    assert!(!home.keep_shipped(&repository, &again).unwrap());
+    assert!(scratch.snapshot() == before, "a file changed");
+    assert_eq!(home.shipped(&repository).unwrap(), [first]);
+}
+
+#[test]
+fn the_records_of_a_repository_leave_out_those_of_another_and_those_that_do_not_read() {
+    let scratch = Scratch::new();
+    let home = Home::at(scratch.0.join(".yard"));
+    let (ours, theirs) = (scratch.0.join("shelf/.git"), scratch.0.join("door/.git"));
+    assert_eq!(home.shipped(&ours).unwrap(), [], "no record is kept yet");
+    let later = shipped(300_000, 1);
+    let earlier = shipped(200_000, 2);
+    home.keep_shipped(&ours, &later).unwrap();
+    home.keep_shipped(&ours, &earlier).unwrap();
+    home.keep_shipped(&theirs, &shipped(100_000, 3)).unwrap();
+    scratch.put(".yard/shipped/broken.json", "{\"key\": ");
+    scratch.put(".yard/shipped/notes.txt", "not a record");
+    assert_eq!(home.shipped(&ours).unwrap(), [earlier, later]);
+    assert_eq!(home.shipped(&theirs).unwrap().len(), 1);
 }
 
 #[test]

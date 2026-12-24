@@ -88,14 +88,22 @@ pub fn aims() -> Value {
     json!([{"aim": "A reader keeps a shelf.", "because": "Readers lose what they mean to read."}])
 }
 
+/// The size of an intent's work, `L`, as its reach gives it.
+pub fn sized() -> Value {
+    json!({"size": "L", "source": "reach",
+           "reach": {"features": 6, "requirements": 20, "criteria": 40, "parts": 3,
+                     "tasks": 12}})
+}
+
 /// The batch that writes the block serving `gate` at `stage` with the id `id`, and the plan's
-/// task, [`work`], where it is the plan; an intent holds [`aims`].
+/// task, [`work`], where it is the plan; an intent holds [`aims`] and its size, [`sized`].
 pub fn gated(id: &str, stage: &str, gate: &str) -> String {
     let block = |kind: &str| {
         let mut block = json!({"id": id, "kind": kind, "stage": stage, "title": id,
                                "markdown": "Agreed.", "gate": gate});
         if gate == "intent-agreed" {
             block["aims"] = aims();
+            block["size"] = sized();
         }
         block
     };

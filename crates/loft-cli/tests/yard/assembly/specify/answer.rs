@@ -2,6 +2,8 @@
 //! checked against the tree and the base revision, and a node of the change that neither a point
 //! of the intent nor a decision accounts for is refused, each refusal changing no file.
 
+use std::path::Path;
+
 use serde_json::{Value, json};
 
 use super::{SHARE, STORE_A_SHELF_KEY};
@@ -9,7 +11,8 @@ use crate::common::served::{Served, log_of};
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{Yard, block, document};
 use crate::yard::assembly::{
-    READING_LIST, SERVED, aims, answering, approve, assembly, moving, specifying, started_with,
+    READING_LIST, SERVED, aims, answering, approve, assembly, moving, sized, specifying,
+    started_with,
 };
 
 /// The Requirement of the Reading List that holds [`SERVED`], which [`removed`] takes out.
@@ -137,7 +140,7 @@ fn a_read_gives_each_point_of_the_intent_by_its_number_and_what_it_leaves_out() 
     let yard = started_with(Yard::new());
     let intent = json!([{"id": "intent", "kind": "approval", "stage": "order", "title": "Intent",
                          "markdown": "Books lie on the floor.", "gate": "intent-agreed",
-                         "aims": aims(), "keeps": ["The `floor` stays."],
+                         "aims": aims(), "keeps": ["The `floor` stays."], "size": sized(),
                          "leavesOut": [{"what": "A lamp.", "because": "It is light."}]}]);
     yard.write("s1", &intent.to_string(), &["--send"]);
     let read = yard.read("s1", &[]);
@@ -155,6 +158,144 @@ fn a_read_gives_each_point_of_the_intent_by_its_number_and_what_it_leaves_out() 
         body["leavesOut"],
         json!([{"what": "A lamp.", "because": "It is light."}])
     );
+}
+
+#[test]
+fn a_read_gives_the_size_of_the_work_and_each_sub_assembly_of_its_split_by_its_number() {
+    let yard = started_with(Yard::new());
+    let aims = json!([{"aim": "A reader keeps a shelf.", "because": "Readers lose books."},
+                      {"aim": "A reader shares it.", "because": "Friends ask."}]);
+    let split = json!([{"name": "Keep a shelf", "aims": [1], "size": "M",
+                        "hiddenBy": "The command is not listed."},
+                       {"name": "Share it", "aims": [2], "size": "S",
+                        "hiddenBy": "The link is refused."}]);
+    let intent = json!([{"id": "intent", "kind": "approval", "stage": "order", "title": "Intent",
+                         "markdown": "Books lie on the floor.", "gate": "intent-agreed",
+                         "aims": aims, "size": sized(), "split": split}]);
+    let sent = yard.write("s1", &intent.to_string(), &["--send"]);
+    assert_eq!(sent["outcome"], "written", "{sent}");
+    let read = yard.read("s1", &[]);
+    let body = &block(&read, "intent")["version"]["body"];
+    assert_eq!(
+        body["size"],
+        json!({"size": "L", "source": "reach",
+               "reach": {"features": 6, "requirements": 20, "criteria": 40, "parts": 3,
+                         "tasks": 12}})
+    );
+    assert_eq!(
+        body["split"],
+        json!([{"number": 1, "name": "Keep a shelf", "aims": [1], "size": "M",
+                "hiddenBy": "The command is not listed."},
+               {"number": 2, "name": "Share it", "aims": [2], "size": "S",
+                "hiddenBy": "The link is refused."}])
+    );
+    let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
+    let page = log_of(&yard, &served, read["branch"].as_str().unwrap());
+    let body = &block(&page, "intent")["version"]["body"];
+    assert_eq!(body["split"][1]["name"], "Share it", "{body}");
+    assert_eq!(body["size"]["size"], "L", "{body}");
+}
+
+#[test]
+fn the_read_s_schema_states_the_four_sizes_once_and_each_size_refers_to_them() {
+    let schema: Value = serde_json::from_str(crate::schema_json!("yard-read")).unwrap();
+    let defs = &schema["$defs"];
+    assert_eq!(defs["size"]["enum"], json!(["S", "M", "L", "XL"]));
+    assert_eq!(defs["flaggedSize"]["enum"], json!(["L", "XL"]));
+    let mut stated = Vec::new();
+    stating(&schema, "", &mut stated);
+    stated.sort();
+    assert_eq!(stated, ["/$defs/flaggedSize", "/$defs/size"]);
+    let bodies = defs["body"]["oneOf"].as_array().unwrap();
+    let approval = (bodies.iter())
+        .map(|body| &body["properties"])
+        .find(|fields| fields.get("size").is_some() && fields.get("split").is_some())
+        .expect("the body of an approval, which holds an intent's size and split");
+    assert_eq!(
+        approval["size"]["properties"]["size"],
+        json!({"$ref": "#/$defs/size"})
+    );
+    assert_eq!(
+        approval["split"]["items"]["properties"]["size"],
+        json!({"$ref": "#/$defs/size"})
+    );
+    let measure = &defs["assembly"]["properties"]["specDiff"]["properties"]["measure"];
+    for size in ["size", "intentSize"] {
+        assert_eq!(
+            measure["properties"][size]["$ref"], "#/$defs/size",
+            "{size}"
+        );
+    }
+}
+
+/// Adds to `stated` the JSON pointer of each schema within `schema`, at `at`, whose own `enum`
+/// holds nothing but sizes.
+fn stating(schema: &Value, at: &str, stated: &mut Vec<String>) {
+    let sizes = [json!("S"), json!("M"), json!("L"), json!("XL")];
+    let inner: Vec<(String, &Value)> = match schema {
+        Value::Object(fields) => {
+            let values = fields.get("enum").and_then(Value::as_array);
+            let only_sizes = |values: &Vec<Value>| {
+                !values.is_empty() && values.iter().all(|value| sizes.contains(value))
+            };
+            if values.is_some_and(only_sizes) {
+                stated.push(at.to_owned());
+            }
+            fields
+                .iter()
+                .map(|(name, value)| (name.clone(), value))
+                .collect()
+        }
+        Value::Array(items) => (items.iter().enumerate())
+            .map(|(place, value)| (place.to_string(), value))
+            .collect(),
+        _ => Vec::new(),
+    };
+    for (name, value) in inner {
+        stating(value, &format!("{at}/{name}"), stated);
+    }
+}
+
+#[test]
+fn a_read_of_a_reach_an_earlier_loft_recorded_without_criteria_gives_none() {
+    let yard = started_with(Yard::new());
+    let intent = json!([{"id": "intent", "kind": "approval", "stage": "order", "title": "Intent",
+                         "markdown": "Books lie on the floor.", "gate": "intent-agreed",
+                         "aims": aims(), "size": sized()}]);
+    let written = yard.write("s1", &intent.to_string(), &[]);
+    assert_eq!(written["outcome"], "written", "{written}");
+    let branch = yard.read("s1", &[])["branch"].as_str().unwrap().to_owned();
+    let stripped = without_criteria(&yard.folder(&branch));
+    assert_eq!(stripped, 1, "one reach held criteria");
+    let read = yard.read("s1", &[]);
+    assert_eq!(read["outcome"], "read", "{read}");
+    let body = &block(&read, "intent")["version"]["body"];
+    assert_eq!(
+        body["size"]["reach"],
+        json!({"features": 6, "requirements": 20, "parts": 3, "tasks": 12}),
+        "{body}"
+    );
+}
+
+/// Takes the criteria out of each reach the files under `folder` hold, as an earlier `loft`
+/// wrote them, and gives how many it took out.
+fn without_criteria(folder: &Path) -> usize {
+    let mut taken = 0;
+    for entry in std::fs::read_dir(folder).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            taken += without_criteria(&path);
+            continue;
+        }
+        let text = std::fs::read_to_string(&path).unwrap();
+        let (left, kept): (Vec<&str>, Vec<&str>) = (text.split_inclusive('\n'))
+            .partition(|line| line.trim_start().starts_with("criteria:"));
+        if !left.is_empty() {
+            std::fs::write(&path, kept.concat()).unwrap();
+            taken += left.len();
+        }
+    }
+    taken
 }
 
 #[test]

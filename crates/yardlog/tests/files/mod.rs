@@ -1,6 +1,7 @@
 //! Yard Log as files: a root and one file for each stage, named by its key, in one canonical
 //! layout.
 
+mod parent;
 mod repeats;
 mod totals;
 

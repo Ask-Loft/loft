@@ -27,6 +27,8 @@ requirements:
         name: "`yard_read` takes an optional `reports`, which runs the read with `--reports`, so that a read gives each `loft` block's report only when the agent asks for it."
       - key: 01a1646f-546c-7521-9643-bcab7a45d9c4
         name: "`yard_write` takes the batch, the revision it is based on, and whether it is to be sent."
+      - key: 01a288ff-9939-705b-aa7c-fa56dbb85a66
+        name: "`yard_write` takes an optional `parent`, the branch and the id of the stage of the parent's Yard Log that the Yard Log it opens is a wave of, and runs `loft yard write --parent <branch>:<stage id>` with it."
       - key: 01a1646f-546c-7521-9643-bcac49382b64
         name: "`yard_wait` takes the submission's key."
       - key: 01a1646f-546c-7521-9643-bcad38f2c75b
@@ -36,7 +38,13 @@ requirements:
       - key: 01a1646f-546c-7521-9643-bcae4532ed4a
         name: "`yard_published` takes the branch of Yard Log that the merge brought in, and a note."
       - key: 01a2377e-15ef-72f6-a525-6d046e4fc4ed
-        name: "`yard_assembly` takes an action, one of `start`, `pause`, `resume`, `back` and `pr`, with the fields of that action, and runs `loft yard assembly` with that action."
+        name: "`yard_assembly` takes an action, one of `start`, `pause`, `resume`, `back`, `pr`, `size` and `ship`, with the fields of that action, and runs `loft yard assembly` with that action."
+      - key: 01a298c6-b80d-72be-b5a4-7a2eb4eb95f8
+        name: "`yard_assembly` with the action `start` takes an optional `parent`, `<branch>:<task id>`."
+      - key: 01a298d5-86f0-75c5-89ca-82a68a2307e1
+        name: "`yard_assembly` with the action `size` takes the Features, Requirements, criteria, parts and tasks the agent estimates."
+      - key: 01a298d5-86f0-75c5-89ca-82a718119e68
+        name: "`yard_assembly` with the action `pr` takes an optional `task`, the main's task of the sub-assembly whose merge it records."
       - key: 01a1646f-546c-7521-9643-bcafd8ae1db1
         name: "The tools are registered before the session's first turn."
   - key: 01a1646f-546c-7521-9643-bcb00e88f54a

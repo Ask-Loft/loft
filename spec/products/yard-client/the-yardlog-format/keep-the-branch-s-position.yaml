@@ -1,0 +1,80 @@
+key: 01a27faa-6a6f-7318-bcf5-2eebe000361c
+slug: keep-the-branch-s-position
+name: "Keep the branch's position in git"
+body: |
+  Beside its stages and its session files, each branch's Yard Log keeps where the branch stood in git when Yard Log was last written: the commit its head named, the base branch Yard Log is merged into, and the commit where the two parted. It lies in `.yard/<branch>/git.yaml`, so that the folder, git and, in connected mode, Yard Server hold the same file, and a reader of Yard Log can tell which code each stage was written beside.
+
+  The file describes the moment of the last write, not the commit that holds it: a commit of `.yard/` moves the head, and the next write records the new one. Yard Log is written dozens of times between two commits, so the file is saved again only when the position it holds has changed, and a write that finds git where the file says it was leaves the file alone. A branch with no commit yet has no position, and its Yard Log keeps no file until the first write after its first commit.
+
+  Only a write of the Yard Log of the branch the worktree is on knows that branch's position. Another branch's Yard Log in the worktree, which a merge brought in or which a publish is recorded into after its merge, keeps the file it came with.
+tags:
+  - git
+realizes:
+  - 01a12ff0-f5e5-7095-8fa8-24b80bc83d86
+  - 01a16469-559e-73c4-85f2-71b305365c69
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+requirements:
+  - key: 01a27faa-6a6f-7318-bcf5-2eec8757223d
+    statement:
+      form: event_driven
+      when: "a write of the Yard Log of the branch the worktree is on records an Act and finds the branch's position in git other than the one its `git.yaml` holds"
+      system: "`yardlog-store`"
+      shall: "save `.yard/<branch>/git.yaml` holding that position, in the same journaled save as the rest of the write."
+    criteria:
+      - key: 01a27faa-6a6f-7318-bcf5-2eed6bd428d4
+        name: "The write that opens Yard Log on a branch with a commit saves its `git.yaml`."
+      - key: 01a27fb7-886a-720a-9805-6e7f5be2f745
+        name: "A write on a branch with no commit yet saves no `git.yaml`."
+      - key: 01a27faa-6a6f-7318-bcf5-2eee25725353
+        name: "A write after a commit on the branch saves `git.yaml` with the new head."
+      - key: 01a27faa-6a6f-7318-bcf5-2eef70fbf70a
+        name: "A write after the branch is rebased onto a newer base saves `git.yaml` with the new head and the new merge base."
+      - key: 01a27faa-6a6f-7318-bcf5-2ef0a0880b21
+        name: "A write that finds the position `git.yaml` holds leaves its bytes unchanged."
+      - key: 01a27faa-6a6f-7318-bcf5-2ef9f5f79f32
+        name: "The position is compared by `branch`, `head`, `base` and `mergeBase`, and a change of `at` alone saves nothing."
+      - key: 01a28946-8d6c-7209-8e65-cea8590483b2
+        name: "The first write that records an Act after the branch's first commit saves `git.yaml` in a Yard Log that holds none."
+      - key: 01a28946-8d6c-7209-8e65-cea9aaa0193e
+        name: "A `git.yaml` that does not read is saved over with the position."
+      - key: 01a28946-8d6c-7209-8e65-ceaac5bad3a1
+        name: "A write that saves `git.yaml` lists it among the files it wrote."
+      - key: 01a27faa-6a6f-7318-bcf5-2ef1dac89b79
+        name: "Closing Yard Log saves `git.yaml` where the position has changed since the last write."
+      - key: 01a27faa-6a6f-7318-bcf5-2ef28386864b
+        name: "A write saves `git.yaml` whether connected mode is on or off."
+      - key: 01a27faa-6a6f-7318-bcf5-2ef359fd8f26
+        name: "Recording a publish into the Yard Log of a merged branch leaves that Yard Log's `git.yaml` as it is."
+      - key: 01a27faa-6a6f-7318-bcf5-2ef4d8dd24a6
+        name: "A `git.yaml` of a format this `loft` does not write is left as it is by a write."
+      - key: 01a288bf-b64b-7065-af48-82c1d8abdb5a
+        name: "A write that records no Act saves no `git.yaml`."
+  - key: 01a27faa-6a6f-7318-bcf5-2ef5d2b34fc6
+    statement:
+      form: ubiquitous
+      system: "`git.yaml`"
+      shall: "hold `format: yardgit/1`, the branch as `branch`, the commit the branch's head names as `head`, the base branch that Yard Log's root holds as `base`, the merge base of `head` and `base` as `mergeBase`, and the time of the Act of the write that saved it as `at`."
+    criteria:
+      - key: 01a27faa-6a6f-7318-bcf5-2ef6b756ea0f
+        name: "`head`, and `mergeBase` where it is not `null`, are full commit ids."
+      - key: 01a27faa-6a6f-7318-bcf5-2ef8519fd554
+        name: "Where no local branch is named `base`, or it shares no history with `head`, `mergeBase` is written `null`."
+      - key: 01a28946-8d6c-7209-8e65-ceab096900d3
+        name: "`git.yaml` holds `format`, `branch`, `head`, `base`, `mergeBase` and `at`, in that order, and no other field."
+      - key: 01a288bf-b64b-7065-af48-82c251e4ede4
+        name: "`mergeBase` is taken against the local branch that `base` names, never its remote-tracking branch."
+      - key: 01a27faa-6a6f-7318-bcf5-2efaeaeba146
+        name: "The file names no path of a worktree and no person."
+  - key: 01a27faa-6a6f-7318-bcf5-2efbaa30e945
+    statement:
+      form: unwanted
+      if: "git fails while a write of Yard Log reads the branch's position"
+      system: "`yardlog-store`"
+      shall: "leave `git.yaml` as it is and save the rest of the write."
+    criteria:
+      - key: 01a27faa-6a6f-7318-bcf5-2efcd2609dba
+        name: "The write's blocks are saved."
+      - key: 01a28946-8d6c-7209-8e65-ceacb2a60cfe
+        name: "`git.yaml` keeps its bytes."
+      - key: 01a27faa-6a6f-7318-bcf5-2efd2c89de27
+        name: "The command's outcome and exit status are those it gives where git answers."

@@ -1,6 +1,7 @@
 //! A merge or a rebase that stopped on a conflict, as the git simulator scripts it: the commit
-//! being merged or replayed, the branch a rebase rebases, the lock each revision holds, and the
-//! index entries of each unmerged path.
+//! being merged or replayed, the branch a rebase rebases, the commit it replays the branch onto
+//! and the one the branch stood at, the lock each revision holds, and the index entries of each
+//! unmerged path.
 
 use std::collections::BTreeMap;
 
@@ -54,6 +55,10 @@ pub struct Stopped {
     /// `detached HEAD`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub head_name: Option<String>,
+    /// What `rebase-merge/onto` and `rebase-merge/orig-head` hold during a rebase: the commit it
+    /// replays the branch onto and the one the branch stood at.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sides: Option<[String; 2]>,
     /// The lock at each revision that holds one.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub locks: BTreeMap<String, LockBlob>,
@@ -111,9 +116,18 @@ impl GitScenario {
             operation,
             head: head.to_owned(),
             head_name: head_name.map(str::to_owned),
+            sides: None,
             locks: BTreeMap::new(),
             unmerged: Vec::new(),
         });
+        self
+    }
+
+    /// The same stopped rebase, replaying the branch onto the commit `onto` from the commit
+    /// `orig_head` it stood at.
+    #[must_use]
+    pub fn onto(mut self, onto: &str, orig_head: &str) -> Self {
+        self.stopped_mut().sides = Some([onto.to_owned(), orig_head.to_owned()]);
         self
     }
 

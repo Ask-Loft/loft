@@ -7,7 +7,7 @@
 import type { EngineInterface } from 'claude-code'
 
 import { loftArgv, runLoft, type Settings } from '../loft'
-import { isObject, records } from '../model'
+import { isObject, numberOf, records } from '../model'
 
 /** The most events kept while the page server does not answer; past it the oldest is dropped. */
 export const MOST = 1000
@@ -50,12 +50,6 @@ export function keep(box: Outbox, event: Event) {
   trim(box)
 }
 
-/** A number an event holds under `name`, or none. */
-function numberAt(event: Event, name: 'dropped' | 'droppedRequests'): number {
-  const value = event[name]
-  return typeof value === 'number' ? value : 0
-}
-
 /** Drops the oldest past MOST, counting them and the model requests among them. */
 function trim(box: Outbox) {
   const over = box.queue.length - MOST
@@ -65,8 +59,8 @@ function trim(box: Outbox) {
 /** Counts `gone` as dropped, and the model requests among them; one that held numbers dropped before it passes them on. */
 function drop(box: Outbox, gone: Event[]) {
   for (const event of gone) {
-    box.dropped += 1 + numberAt(event, 'dropped')
-    box.droppedRequests += (event.kind === 'request' ? 1 : 0) + numberAt(event, 'droppedRequests')
+    box.dropped += 1 + numberOf(event.dropped)
+    box.droppedRequests += (event.kind === 'request' ? 1 : 0) + numberOf(event.droppedRequests)
   }
 }
 

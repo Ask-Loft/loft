@@ -1,9 +1,13 @@
 //! Specify through the commands and the hooks: `spec/` changes at Specify alone, whatever level
 //! the guards act at; the approval serving spec approved follows a `spec-change` view of the
-//! tree's state root; and the read gives the spec diff it pins, with its counts and its blast
-//! radius.
+//! tree's state root; and the read gives the spec diff it pins, with its counts, its measure and
+//! its blast radius.
 
 mod answer;
+mod flag;
+mod measure;
+mod parts;
+mod sub_assembly;
 
 use serde_json::{Value, json};
 

@@ -59,6 +59,9 @@
         "upgradedFrom": {
           "type": "string"
         },
+        "part": {
+          "$ref": "#/$defs/part"
+        },
         "schema": {
           "const": "loft-yard-write/4"
         },
@@ -154,6 +157,61 @@
     }
   ],
   "$defs": {
+    "part": {
+      "description": "A sub-assembly's `spec-change` view recorded at Specify, compared with its part of the main Assembly's approved spec diff: whether it holds the part and nothing else, which passes the gate spec approved by the person's approval of the main's spec diff; else each node that differs, and what the sub-assembly says of it, or why it was not compared",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "holds"
+      ],
+      "properties": {
+        "holds": {
+          "type": "boolean"
+        },
+        "held": {
+          "description": "Where the view holds the part and the gate spec approved stays unpassed all the same: the move of the base that waits on the person, and that the person is asked with a base-move question",
+          "type": "string"
+        },
+        "differs": {
+          "description": "Each node and decision that differs, those of the part first",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "kind",
+              "name",
+              "how"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "how": {
+                "description": "How it differs: the part adds or changes it and the view lacks it, the part removes it and the view holds it, the view holds it otherwise than the part has it, or it is outside the part and the view changes it",
+                "enum": [
+                  "lacking",
+                  "unremoved",
+                  "otherwise",
+                  "outside"
+                ]
+              }
+            }
+          }
+        },
+        "says": {
+          "description": "Where the view does not hold the part: that the gate stays unpassed and that a change of the part goes through the main's Specify, or why the view was not compared",
+          "type": "string"
+        }
+      }
+    },
     "site": {
       "type": "object",
       "additionalProperties": false,
@@ -206,7 +264,8 @@
             "held",
             "nothing-to-send",
             "view",
-            "guard"
+            "guard",
+            "parent"
           ]
         },
         "message": {
@@ -557,6 +616,54 @@
                   "type": "string"
                 }
               }
+            },
+            "baseMove": {
+              "description": "The move of an Assembly's base a base-move question asks about: the commit of the base it names, whether the branch held it when the question was sent, and the files and the spec nodes of the Assembly the move touched then",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "commit",
+                "held",
+                "files",
+                "nodes"
+              ],
+              "properties": {
+                "commit": {
+                  "type": "string"
+                },
+                "held": {
+                  "type": "boolean"
+                },
+                "files": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "nodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "key",
+                      "kind",
+                      "name"
+                    ],
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
             }
           }
         },
@@ -657,6 +764,107 @@
                   },
                   "because": {
                     "description": "Why; a draft may leave it out",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "size": {
+              "description": "An intent's size, where it came from and the reach it was sized by; a size the main Assembly's split gave a sub-assembly has no reach",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "size",
+                "source"
+              ],
+              "properties": {
+                "size": {
+                  "enum": [
+                    "S",
+                    "M",
+                    "L",
+                    "XL"
+                  ]
+                },
+                "source": {
+                  "description": "Whether the size came from what earlier Assemblies of the repository took, from the reach alone, or, for a sub-assembly, from its main Assembly's split",
+                  "enum": [
+                    "history",
+                    "reach",
+                    "split"
+                  ]
+                },
+                "reach": {
+                  "description": "The Features, Requirements and criteria the work changes, the parts of the code it touches and the tasks it takes, as the agent estimated them; a reach an earlier `loft` recorded holds no criteria",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "features",
+                    "requirements",
+                    "parts",
+                    "tasks"
+                  ],
+                  "properties": {
+                    "features": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "requirements": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "criteria": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "parts": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "tasks": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            },
+            "split": {
+              "description": "The sub-assemblies an intent's work splits into, in order; a draft may leave out any of their fields",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "number"
+                ],
+                "properties": {
+                  "number": {
+                    "description": "The sub-assembly's number, counted from 1",
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "aims": {
+                    "description": "The numbers of the intent's aims it meets",
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "size": {
+                    "enum": [
+                      "S",
+                      "M",
+                      "L",
+                      "XL"
+                    ]
+                  },
+                  "hiddenBy": {
+                    "description": "How its part is kept from the system's users until the main Assembly ships",
                     "type": "string"
                   }
                 }
@@ -807,6 +1015,19 @@
             },
             "commit": {
               "description": "The branch's head commit when the task was made done",
+              "type": "string"
+            },
+            "subAssembly": {
+              "description": "The number of the sub-assembly of a main Assembly's split that works the task; absent where the task is the main's own work",
+              "type": "integer",
+              "minimum": 1
+            },
+            "subAssemblyKey": {
+              "description": "The key of the sub-assembly's Yard Log, once it has started",
+              "type": "string"
+            },
+            "subAssemblyBranch": {
+              "description": "The sub-assembly's branch, once it has started",
               "type": "string"
             }
           }

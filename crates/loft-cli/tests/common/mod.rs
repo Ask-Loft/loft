@@ -387,10 +387,13 @@ impl Drop for Scratch {
 }
 
 /// The variables that would let a test run reach the user's own settings, or tell `loft` that
-/// an agent or CI started it.
-const OUTSIDE: [&str; 36] = [
+/// an agent or CI started it; those that name a proxy are [`telemetry::PROXIES`].
+const OUTSIDE: [&str; 31] = [
     "BROWSER",
     "LOFT_YARD_HOME",
+    "LOFT_YARD_SERVER_ENDPOINT",
+    "LOFT_YARD_SERVER_TOKEN",
+    "LOFT_YARD_SERVER_TIMEOUT",
     "CODEX_HOME",
     "CLAUDE_CONFIG_DIR",
     "LOFT_REMOTE_ENDPOINT",
@@ -401,14 +404,6 @@ const OUTSIDE: [&str; 36] = [
     "PLUGIN_ROOT",
     "CLAUDE_PLUGIN_DATA",
     "CLAUDE_PLUGIN_ROOT",
-    "ALL_PROXY",
-    "all_proxy",
-    "HTTPS_PROXY",
-    "https_proxy",
-    "HTTP_PROXY",
-    "http_proxy",
-    "NO_PROXY",
-    "no_proxy",
     "XDG_CONFIG_HOME",
     "CARGO_HOME",
     "CI",
@@ -433,7 +428,7 @@ const OUTSIDE: [&str; 36] = [
 /// interface, and no proxy is named. A test that exercises either switches it on and points it
 /// at a simulator.
 pub fn isolate(command: &mut Command, home: &Path) {
-    for name in OUTSIDE {
+    for name in OUTSIDE.iter().chain(&telemetry::PROXIES) {
         command.env_remove(name);
     }
     real_git::forget_repository(command);

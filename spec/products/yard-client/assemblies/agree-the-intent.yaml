@@ -68,6 +68,6 @@ requirements:
       - key: 01a23be7-429d-77c1-ae82-145a651e0ff4
         name: "No file is changed."
       - key: 01a280cd-0240-77bd-b875-4b0b57a95589
-        name: "A change of the Markdown, of an aim, of what the work keeps or of what it leaves out is each a rewrite of the intent."
+        name: "A change of the Markdown, of an aim, of what the work keeps, of what it leaves out, of its size or of its split is each a rewrite of the intent."
       - key: 01a23be7-429d-77c1-ae82-145b0fe32979
         name: "Once the Assembly is sent back to Intent, the agent may send a new version of the intent, which the person agrees again."

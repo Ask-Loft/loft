@@ -1,0 +1,85 @@
+key: 01a29923-4181-7464-a0ee-fb1e236fb72c
+slug: a-sub-assembly-s-part-stays-unavailable-to-users-until-its-main-assembly-ships
+title: "A sub-assembly's part stays unavailable to users until its main Assembly ships"
+context: "A split feature's parts merge into the base one by one, while the rest is still built. Each part is measured by its own criteria and tests, but the system's users would meet a feature that is not whole if each part reached them as it merged."
+state:
+  kind: accepted
+  selectedOption: 01a29923-4181-7464-a0ee-fb22f9f83bbc
+  outcome: "Each sub-assembly of a split says in `hiddenBy` how its merged part is kept from the system's users, its part holds criteria its own tests prove, and the main Assembly's own last task makes the whole feature available once every part has merged."
+drivers:
+  - key: 01a29923-4181-7464-a0ee-fb1fcc3ceb13
+    kind: local
+    label: "Whole features for users"
+    statement: "The system's users meet a feature only once it is whole."
+  - key: 01a29923-4181-7464-a0ee-fb2080732542
+    kind: local
+    label: "Measured parts"
+    statement: "Each part's merge proves something of the feature by its own criteria and tests."
+  - key: 01a29923-4181-7464-a0ee-fb21d88f4ace
+    kind: local
+    label: "One place to release"
+    statement: "The feature is made available in one place, which knows the whole of it."
+options:
+  - key: 01a29923-4181-7464-a0ee-fb22f9f83bbc
+    title: "Hidden until the main ships"
+    description: "Each merged part is kept from the system's users, and a task of the main's own makes the feature available once every part has merged."
+  - key: 01a29923-4181-7464-a0ee-fb2376746638
+    title: "Available as each merges"
+    description: "Each part reaches the system's users once its pull request merges."
+  - key: 01a29923-4181-7464-a0ee-fb24e4e4c280
+    title: "Made available by the last sub-assembly"
+    description: "The sub-assembly that merges last makes the feature available with its own part."
+assessments:
+  - option: 01a29923-4181-7464-a0ee-fb22f9f83bbc
+    driver: 01a29923-4181-7464-a0ee-fb1fcc3ceb13
+    rating: supports
+    rationale: "no part reaches the users before the main's task makes the feature available"
+  - option: 01a29923-4181-7464-a0ee-fb22f9f83bbc
+    driver: 01a29923-4181-7464-a0ee-fb2080732542
+    rating: supports
+    rationale: "each part's tests reach it as the users will"
+  - option: 01a29923-4181-7464-a0ee-fb22f9f83bbc
+    driver: 01a29923-4181-7464-a0ee-fb21d88f4ace
+    rating: supports
+    rationale: "the main agrees the whole feature and proves it whole at its QA"
+  - option: 01a29923-4181-7464-a0ee-fb2376746638
+    driver: 01a29923-4181-7464-a0ee-fb1fcc3ceb13
+    rating: conflicts
+    rationale: "the users meet each part as it merges"
+  - option: 01a29923-4181-7464-a0ee-fb2376746638
+    driver: 01a29923-4181-7464-a0ee-fb2080732542
+    rating: supports
+    rationale: "each part is proved as the users reach it"
+  - option: 01a29923-4181-7464-a0ee-fb2376746638
+    driver: 01a29923-4181-7464-a0ee-fb21d88f4ace
+    rating: conflicts
+    rationale: "the feature reaches the users part by part"
+  - option: 01a29923-4181-7464-a0ee-fb24e4e4c280
+    driver: 01a29923-4181-7464-a0ee-fb1fcc3ceb13
+    rating: supports
+    rationale: "the feature reaches the users once its last part merges"
+  - option: 01a29923-4181-7464-a0ee-fb24e4e4c280
+    driver: 01a29923-4181-7464-a0ee-fb2080732542
+    rating: supports
+    rationale: "each part's tests reach it as the users will"
+  - option: 01a29923-4181-7464-a0ee-fb24e4e4c280
+    driver: 01a29923-4181-7464-a0ee-fb21d88f4ace
+    rating: conflicts
+    rationale: "which part merges last is known only at the end, and that sub-assembly proves only its own part"
+consequences:
+  - key: 01a29923-4181-7464-a0ee-fb25c16f2d5c
+    kind: benefit
+    statement: "A split feature's parts reach the base early, and its users meet it only whole."
+  - key: 01a29923-4181-7464-a0ee-fb2664ea4c07
+    kind: cost
+    statement: "Each part carries what keeps it from the users until the main's task removes it."
+  - key: 01a29923-4181-7464-a0ee-fb27cae6b2b5
+    kind: obligation
+    statement: "Each sub-assembly of a split states how its part is kept from the users, and the main's plan holds a task that makes the feature available."
+subjects:
+  - role: affected
+    node: 01a298c6-b80d-72be-b5a4-7a681684f97a
+  - role: affected
+    node: 01a298c6-b80d-72be-b5a4-7a9595b2b85f
+  - role: outcome
+    node: 01a29923-4181-7464-a0ee-fb287f4e2c94

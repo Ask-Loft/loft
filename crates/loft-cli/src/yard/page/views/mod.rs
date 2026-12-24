@@ -74,11 +74,14 @@ fn in_document<T>(tree: &Path, read: impl FnOnce(&Document) -> T) -> Option<T> {
 
 /// Computes the `loft` views of a batch over the tree under `tree`, the directory the command
 /// runs in, whose `spec/` the matching commands run there read; at `at`, comparing with `base`
-/// where a view names no base revision.
+/// where a view names no base revision. A `trace` view covers, beside the branch's criteria, the
+/// criteria `covered` names: a main Assembly's whole approved spec diff's (the Feature "Ship a
+/// split feature").
 pub struct Views<'a> {
     pub tree: &'a Path,
     pub base: &'a str,
     pub at: Time,
+    pub covered: &'a BTreeSet<Key>,
 }
 
 impl Views<'_> {
@@ -137,6 +140,7 @@ impl Views<'_> {
                 opened: &opened,
                 state,
                 base,
+                covered: self.covered,
             })?,
             View::Decision => {
                 let named = request.decision.as_deref().ok_or_else(|| {

@@ -121,6 +121,8 @@ requirements:
         name: "An edit under `spec/` at Build, QA or Ship is refused."
       - key: 01a23be7-429d-77c1-ae82-14962319b419
         name: "A commit that changes `spec/` at a station other than Specify is refused."
+      - key: 01a29d45-27e4-7097-b243-e2c3f0039e55
+        name: "A commit that concludes a merge, a cherry-pick or a revert and changes `spec/` at a station other than Specify is refused as any such commit is, though the rule on commits that hold `spec/` and other files lets it through, but for the `spec/` paths that a stopped rebase or merge of the base brings."
       - key: 01a23be7-429d-77c1-ae82-1497060a60ac
         name: "An edit under `spec/` at Specify is held only to the rules of the agent's mode."
       - key: 01a23be7-429e-70cb-86c3-8b1bed97787b

@@ -17,6 +17,7 @@ use crate::finish::Finished;
 use crate::yard::args::{Beyond, TaskArgs};
 use crate::yard::branch::{self, Branch, Unapplied};
 use crate::yard::caller::Caller;
+use crate::yard::commands::read::base_facts::{self, Learn};
 use crate::yard::failure::{self, Failure};
 use crate::yard::now;
 use crate::yard::working_tree::{self, Follows, wrote};
@@ -55,11 +56,13 @@ pub(in crate::yard) type Locked<T> = (Held, Result<T, Stop<T>>);
 /// Applies `change` as `agent` to the branch's Yard Log as it stands under its lock, with no
 /// revision to base it on: Yard Log as it was held before, and the value the change gave, or why
 /// it wrote nothing. The change is given what git and the machine know for an Assembly, so that a
-/// task made done records the branch's head. The `loft yard task` command and the adapters that
-/// change tasks in-process share it.
+/// task made done records the branch's head, and, where it `may_activate` a task, the rebase that
+/// waits on the person. The `loft yard task` command and the adapters that change tasks
+/// in-process share it.
 pub(in crate::yard) fn under_lock<T>(
     branch: &Branch,
     agent: &Agent,
+    may_activate: bool,
     change: impl FnOnce(&mut YardLog, &Context, &Facts) -> Change<T>,
 ) -> Result<Locked<T>, Failure> {
     let settler = agent.clone();
@@ -67,6 +70,13 @@ pub(in crate::yard) fn under_lock<T>(
     let held = branch.open(at, || Ok(Actor::Agent(settler)))?;
     let held = crate::yard::session::carry_on::carry_on(branch, held, agent, at)?;
     branch.refuse_if_merged(&held)?;
+    // A task is not made active while a rebase waits on the person (the Feature "Follow the
+    // base"); no other change of a task reads the base.
+    let learn = Learn {
+        rebase: may_activate,
+        ..Learn::default()
+    };
+    let base = base_facts::learned(branch, &held, &learn);
     let applied = branch.update(|current| {
         let Some(mut log) = current else {
             return Err(Unapplied::Refused(Stop::Absent));
@@ -77,7 +87,7 @@ pub(in crate::yard) fn under_lock<T>(
             base: None,
             send: false,
         };
-        let facts = branch.facts(Some(&log), None).map_err(Unapplied::Failed)?;
+        let facts = branch.facts_with(&log, base).map_err(Unapplied::Failed)?;
         yardlog::write::upgrade_format(&mut log);
         match change(&mut log, &context, &facts) {
             Ok((true, value)) => Ok((log, value)),
@@ -122,7 +132,7 @@ fn works_on(log: &YardLog, agent: &Agent) -> bool {
 fn release_in(branch: &Branch, agent: &Agent) -> Result<(), Failure> {
     if !branch.merged(&branch.store.read()?)? {
         // Reassigned or finished since it was read, a task is left as it is.
-        let (_, _done) = under_lock(branch, agent, |log, context, facts| {
+        let (_, _done) = under_lock(branch, agent, false, |log, context, facts| {
             apply(log, &Target::Release, context, facts)
         })?;
     }
@@ -163,7 +173,9 @@ fn attempt(dir: &Path, args: TaskArgs) -> Result<(&'static str, Value), Failure>
         Follows::Work,
     )?;
     let branch = Branch::locate(&dir, args.beyond)?;
-    let (held, applied) = under_lock(&branch, caller.agent(), |log, context, facts| {
+    let activates =
+        matches!(&target, Target::Task(_, patch) if patch.state == Some(TaskState::Active));
+    let (held, applied) = under_lock(&branch, caller.agent(), activates, |log, context, facts| {
         apply(log, &target, context, facts)
     })?;
     let (outcome, done) = match applied {

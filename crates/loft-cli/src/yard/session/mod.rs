@@ -11,6 +11,7 @@ pub mod event;
 pub mod event_ids;
 pub mod guard;
 pub mod modes;
+pub mod plan_end;
 pub mod request;
 pub mod session_files;
 pub mod spec_state;

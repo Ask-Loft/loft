@@ -6,8 +6,9 @@ page lists each simulator, what a test scripts with it and where its harness lie
 - **git**: `software_plant::GitScenario` scripts a repository: its prefix, its branch or a
   detached HEAD, its porcelain status, its local configuration (a `config` call sets it for the
   calls after it), a merge or rebase stopped on a conflict with the commit it merges or replays,
-  the lock each revision holds and the unmerged index entries, and the version each launcher
-  command prints when git runs it through the shell. It also scripts the failures Loft
+  the commit a rebase replays the branch onto and the one the branch stood at, the lock each
+  revision holds and the unmerged index entries, the commit each revision names, and the
+  version each launcher command prints when git runs it through the shell. It also scripts the failures Loft
   anticipates: outside a repository, and a scripted git error. `install` writes the scenario into
   the scratch directory, and `Installed::apply` gives a `Command` a search path whose only `git`
   is the simulator. Any call the simulator does not answer exits 2 naming the call, so Loft
@@ -40,6 +41,15 @@ page lists each simulator, what a test scripts with it and where its harness lie
   in `BROWSER`. Visiting, it requests the address it is given and follows each redirect, as a
   person who consents does; absent, it fails as a browser that cannot be opened. It records
   each address it was given.
+- **Yard Server**: `software_plant::YardServer` takes batches of versions at
+  `POST <address>/batches` on a loopback port under one bearer token and answers each version
+  with its outcome (`yardlog-answer/1`); it can also fail, ask to come back later, refuse or put
+  off the versions a test names, answer as a proxy would, limit a body's size, stay silent, refuse
+  the connection or hang up, and it records every request and record. A test turns connected mode
+  on with `LOFT_YARD_SERVER_ENDPOINT` and `LOFT_YARD_SERVER_TOKEN`; `tests/yard/connected/`
+  holds the harness, the scenarios a real server cannot be scripted with and the contract suite,
+  whose real half runs on demand against `LOFT_YARD_SERVER_CONTRACT_ADDRESS` and
+  `LOFT_YARD_SERVER_CONTRACT_TOKEN`.
 - **the developer's toolchain**: `software_plant::ToolchainScenario` scripts the answer of each
   program the quality gate runs by the longest matching start of its arguments, records each
   call, and exits 2 on an unscripted one. The gate's tests run the unchanged gate in front of it.

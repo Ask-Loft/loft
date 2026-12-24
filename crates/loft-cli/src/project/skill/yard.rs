@@ -224,20 +224,41 @@ mod tests {
         files
     }
 
-    #[test]
-    fn the_embedded_yard_source_lists_every_file_of_the_source_and_composes_for_each_host() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("skill/yard");
+    /// Holds `source`, the embedded source of the skill `skill`, to list every file of the
+    /// skill's folder, and to compose with each of `adaptations`, the files of one host's
+    /// adaptation each.
+    fn lists_every_file_and_composes(
+        skill: &str,
+        source: &[(&str, &str)],
+        adaptations: &[&'static [&'static str]],
+    ) {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("skill")
+            .join(skill);
         let mut on_disk = files_under(&root, &root);
         on_disk.sort();
-        let mut listed: Vec<String> = crate::project::skill::YARD_SOURCE
-            .iter()
-            .map(|(path, _)| (*path).to_owned())
-            .collect();
+        let mut listed: Vec<String> = source.iter().map(|(path, _)| (*path).to_owned()).collect();
         listed.sort();
-        assert_eq!(listed, on_disk);
-        for plugin in &crate::project::skill::package::PLUGINS {
-            let composed = compose(plugin.yard, crate::project::skill::YARD_SOURCE);
-            assert!(composed.is_ok(), "{:?}: {composed:?}", plugin.yard);
+        assert_eq!(listed, on_disk, "{skill}");
+        for adaptation in adaptations {
+            let composed = compose(adaptation, source);
+            assert!(composed.is_ok(), "{skill} {adaptation:?}: {composed:?}");
         }
+    }
+
+    #[test]
+    fn the_embedded_yard_source_lists_every_file_of_the_source_and_composes_for_each_host() {
+        let plugins = &crate::project::skill::package::PLUGINS;
+        let adaptations: Vec<_> = plugins.iter().map(|plugin| plugin.yard).collect();
+        lists_every_file_and_composes("yard", crate::project::skill::YARD_SOURCE, &adaptations);
+    }
+
+    #[test]
+    fn the_embedded_assembly_source_lists_every_file_of_the_source_and_composes_for_claude_code() {
+        lists_every_file_and_composes(
+            "assembly",
+            crate::project::skill::ASSEMBLY_SOURCE,
+            &[&["agents/claude.md"]],
+        );
     }
 }

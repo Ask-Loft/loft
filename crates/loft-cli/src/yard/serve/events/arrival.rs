@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use serde_json::Value;
-use yardlog::assembly::placement;
+use yardlog::assembly::standing::placement;
 use yardlog::session::past::{as_of, last_change};
 use yardlog::session::placed::Placed;
 use yardlog::session::totals::Toward;

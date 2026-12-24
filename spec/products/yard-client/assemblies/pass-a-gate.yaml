@@ -1,7 +1,7 @@
 key: 01a2377e-15ef-72f6-a525-6caa5acc45da
 slug: pass-a-gate
 name: "Pass a gate"
-body: "Each gate is one block that the agent sends for the person's decision and that names the gate it serves: the intent serves intent agreed, the `approval` of the spec diff serves spec approved, the plan serves plan approved and the ship request serves ship approved. The gate passes when the person approves that block, on the page or in the terminal, and at no other time. The agent never passes a gate itself, even where there is nothing to approve. Each version of the block is kept, so a gate shows every version it took to reach it."
+body: "Each gate is one block that the agent sends for the person's decision and that names the gate it serves: the intent serves intent agreed, the `approval` of the spec diff serves spec approved, the plan serves plan approved and the ship request serves ship approved. The gate passes when the person approves that block, on the page or in the terminal, and at no other time, but for a sub-assembly's gates intent agreed and spec approved, which pass by the person's approval of its main's intent and spec diff, as 'Start a sub-assembly' and 'Accept a sub-assembly's part in its main' state. The agent never passes a gate itself, even where there is nothing to approve. Each version of the block is kept, so a gate shows every version it took to reach it."
 realizes:
   - 01a16469-559e-73c4-85f2-71a7729da1ec
   - 01a16469-559e-73c4-85f2-71a8fdbbeaf7

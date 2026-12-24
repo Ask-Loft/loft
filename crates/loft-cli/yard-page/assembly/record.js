@@ -1,7 +1,7 @@
 // An Assembly's view below its head: its line, and below the line the record of the station
 // picked, the Assembly's own when the view opens, with the graph's tab chosen its graph, or with
-// the tokens tab chosen the Assembly's costs. Above every record stand the intent and the spec
-// diff. A station's record offers each of its cycles where it took more than one and shows the one
+// the tokens tab chosen the Assembly's costs. Above every record stand the intent, the spec diff
+// and, for a main Assembly, its sub-assemblies. A station's record offers each of its cycles where it took more than one and shows the one
 // picked, its latest unless another is: the cycle's head, what the person is asked there, Build's,
 // QA's or Ship's own part, the blocks of the station's stages in that cycle, in one column with
 // the timeline chosen in the tabs and else in the view chosen, and beneath them the study; a
@@ -25,6 +25,7 @@ import { assemblyLine, stationState } from './line.js';
 import { marksOf, study } from './marks.js';
 import { qaRecord } from './qa/qa.js';
 import { shipRecord } from './ship.js';
+import { subAssembliesPanel } from './split.js';
 
 /**
  * @typedef {import('./assembly.js').Station} Station
@@ -183,7 +184,8 @@ export function placeOfBlock(log, assembly, key) {
  * The view of the Assembly `assembly`, whose Yard Log is `log`: its banners, such as how to
  * answer it where its worktree is on another branch, and its line; then its costs where the
  * tokens tab is chosen, the Gantt chart of the whole Assembly where that tab is, else the intent,
- * the spec diff and the record of the station picked. Its graph, where that tab is chosen, draws
+ * the spec diff, a main's sub-assemblies and the record of the station picked. Its graph, where
+ * that tab is chosen, draws
  * the line itself and stands in its place.
  * @param {any} log
  * @param {any} assembly
@@ -210,5 +212,5 @@ export function assemblyView(log, assembly, context) {
   }
   const drawing = { ...context, links };
   const record = stationRecord(log, assembly, station, shownCycle(station, context.cycle), drawing);
-  return viewOf(line, intentPanel(log, context), specDiffPanel(log, assembly, drawing), record);
+  return viewOf(line, intentPanel(log, context), specDiffPanel(log, assembly, drawing), subAssembliesPanel(assembly), record);
 }

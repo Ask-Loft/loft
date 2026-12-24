@@ -102,7 +102,13 @@ fn attempt(dir: &Path, args: BriefArgs) -> Result<(&'static str, Value), Failure
             "The Assembly stands at no station of its line",
         ));
     };
-    briefed(&log, &dir, assembly, (cycle, station), &mut fields);
+    briefed(
+        (&log, &branch),
+        &dir,
+        assembly,
+        (cycle, station),
+        &mut fields,
+    );
     fields["workedEarlier"] = json!(worked_earlier(&log, cycle, caller.agent.as_ref()));
     Ok((BRIEFED, fields))
 }
@@ -126,9 +132,9 @@ fn none(mut fields: Value, note: &str) -> (&'static str, Value) {
 }
 
 /// Puts into `fields` the brief of `station`, where the Assembly in the directory `tree` whose
-/// Yard Log is `log` is in `cycle`.
+/// Yard Log is `log`, on `branch`, is in `cycle`.
 fn briefed(
-    log: &YardLog,
+    (log, branch): (&YardLog, &Branch),
     tree: &Path,
     assembly: &Assembly,
     (cycle, station): (&Cycle, &Station),
@@ -157,7 +163,7 @@ fn briefed(
         ),
     ];
     text.extend(returned::sections(log, assembly, (cycle, station), fields));
-    text.extend(inputs::of(log, assembly, station, tree));
+    text.extend(inputs::of(log, assembly, station, (tree, branch)));
     text.push(reminders::of(station));
     fields["text"] = json!(text.join("\n\n"));
 }

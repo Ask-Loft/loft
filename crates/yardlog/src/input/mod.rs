@@ -11,8 +11,8 @@ mod summary;
 use serde_json::Value;
 
 use crate::record::body::{
-    Choice, Kind, Note, Plan, Question, Reason, Stage, Status, Task, TaskState, TaskType, Tone,
-    View,
+    Choice, Kind, Note, Plan, Question, Reason, Stage, Status, SubAssembly, Task, TaskState,
+    TaskType, Tone, View,
 };
 use crate::record::keys::{Handle, Key};
 use crate::record::line::GateId;
@@ -57,6 +57,8 @@ pub enum Request {
         question: Question,
         /// What an issue of QA stands on, as the agent named it.
         issue: Option<IssueInput>,
+        /// The commit of the Assembly's base whose move the question asks about.
+        base_move: Option<String>,
     },
     Approval(ApprovalInput),
     Decision {
@@ -76,6 +78,9 @@ pub enum Request {
         kind: Option<TaskType>,
         /// The issue it closes, by the question's id.
         closes: Option<Handle>,
+        /// Whether `subAssembly` is given as `null`, so that the task names no sub-assembly; one
+        /// written again without it keeps the one it names.
+        clears_sub_assembly: bool,
     },
     Plan(Plan),
     Loft(LoftRequest),
@@ -212,15 +217,7 @@ fn request(kind: Kind, fields: &mut Fields<'_>) -> Request {
             tone: fields.word("tone", Tone::parse, &Tone::words()),
             folded: fields.flag("folded"),
         }),
-        Kind::Question => {
-            let issue = fields.issue();
-            let question = if issue.is_some() {
-                issued(fields)
-            } else {
-                question(fields)
-            };
-            Request::Question { question, issue }
-        }
+        Kind::Question => asked(fields),
         Kind::Approval => Request::Approval(ApprovalInput {
             title: fields.text("title"),
             markdown: fields.markdown_unless_answered(),
@@ -248,9 +245,14 @@ fn request(kind: Kind, fields: &mut Fields<'_>) -> Request {
                 serves: fields.keys("serves"),
                 closes: None,
                 commit: None,
+                sub_assembly: (fields.optional_number("subAssembly")).map(|number| SubAssembly {
+                    number,
+                    started: None,
+                }),
             },
             kind: fields.word("type", TaskType::parse, &TaskType::words()),
             closes: fields.handle("closes"),
+            clears_sub_assembly: fields.nulled("subAssembly"),
         },
         Kind::Plan => Request::Plan(Plan {
             title: fields.text("title"),
@@ -264,17 +266,49 @@ fn request(kind: Kind, fields: &mut Fields<'_>) -> Request {
     }
 }
 
-/// A question that raises an issue: its options are the stations the issue may go to, which the
-/// write gives it, so it names none of its own.
-fn issued(fields: &mut Fields<'_>) -> Question {
-    if fields.raw("options").is_some() {
+/// A `question`: one that raises an issue, one that asks about a move of the base, whose options
+/// the write gives, or one with options of its own.
+fn asked(fields: &mut Fields<'_>) -> Request {
+    let issue = fields.issue();
+    let base_move = fields.base_move();
+    if issue.is_some() && base_move.is_some() {
         fields.fault(
-            "options",
-            "an issue's options are QA and each station before it, which `loft` gives: write none",
+            "baseMove",
+            "a question raises an issue or asks about a move of the base, not both",
         );
     }
+    let question = match (&issue, &base_move) {
+        (Some(_), _) => given_options(fields, ISSUE_OPTIONS, "an issue goes to one station"),
+        (None, Some(_)) => given_options(
+            fields,
+            BASE_MOVE_OPTIONS,
+            "a base-move question takes one answer",
+        ),
+        (None, None) => question(fields),
+    };
+    Request::Question {
+        question,
+        issue,
+        base_move,
+    }
+}
+
+/// Why an issue names no options of its own.
+const ISSUE_OPTIONS: &str =
+    "an issue's options are QA and each station before it, which `loft` gives: write none";
+
+/// Why a base-move question names no options of its own.
+const BASE_MOVE_OPTIONS: &str = "a base-move question's options are to go on, to rebase, and to go \
+     back to each station before the Assembly's, which `loft` gives: write none";
+
+/// A question whose options the write gives it, an issue's or a base-move question's, so it names
+/// none of its own, `refused` saying why, and takes one answer, `one` saying why.
+fn given_options(fields: &mut Fields<'_>, refused: &str, one: &str) -> Question {
+    if fields.raw("options").is_some() {
+        fields.fault("options", refused);
+    }
     if fields.flag("multiple") {
-        fields.fault("multiple", "an issue goes to one station");
+        fields.fault("multiple", one);
     }
     Question {
         prompt: fields.text("prompt"),
@@ -285,6 +319,7 @@ fn issued(fields: &mut Fields<'_>) -> Question {
         own_words: fields.flag("ownWords"),
         roles: fields.texts("roles"),
         issue: None,
+        base_move: None,
     }
 }
 
@@ -327,6 +362,7 @@ fn question(fields: &mut Fields<'_>) -> Question {
         own_words,
         roles: fields.texts("roles"),
         issue: None,
+        base_move: None,
     }
 }
 

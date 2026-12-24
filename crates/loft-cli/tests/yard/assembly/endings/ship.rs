@@ -83,6 +83,25 @@ fn a_pull_request_recorded_without_what_its_state_needs_is_refused_naming_it_and
 }
 
 #[test]
+fn a_pull_request_whose_address_is_no_web_address_is_refused_naming_it_and_changes_nothing() {
+    let yard = approved_to_ship();
+    let before = snapshot(&yard.scratch.0);
+    for url in [
+        "javascript:alert(document.domain)",
+        "data:text/html,<script>alert(1)</script>",
+        "//forge.example/shelf/pull/7",
+    ] {
+        let named = ["--url", url, "--number", "7", "--state", "open"];
+        let (output, refused) = recorded(&yard, &[&named[..], &["--commit", "c1c1c1c"]].concat());
+        assert_eq!(output.status.code(), Some(1), "{url}");
+        assert_eq!(refused["errors"][0]["kind"], "url", "{refused}");
+        let message = refused["errors"][0]["message"].as_str().unwrap();
+        assert!(message.contains("`http` or `https`"), "{message}");
+        assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+    }
+}
+
+#[test]
 fn a_pull_request_s_state_is_read_in_capitals_and_any_but_the_three_is_refused_naming_them() {
     let yard = approved_to_ship();
     let before = snapshot(&yard.scratch.0);
@@ -133,6 +152,7 @@ fn a_merged_pull_request_ships_the_assembly_at_no_station_with_every_gate_passed
     let merged = &assembly["merged"];
     assert_eq!(merged["commit"], "m3m3m3m", "{merged}");
     assert_eq!(merged["mergedAt"], "2026-01-02T00:00:00Z");
+    assert_eq!(assembly["shippedAt"], "2026-01-02T00:00:00Z");
     assert_eq!(merged["source"], "forge");
     assert!(
         gate_states(assembly)

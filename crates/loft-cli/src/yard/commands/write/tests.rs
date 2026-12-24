@@ -29,7 +29,7 @@ fn a_prepared_batch_reads_its_write_time_only_when_it_is_applied() {
     clock.wait(Duration::from_secs(9));
     let (log, _) = apply(
         None,
-        ("feat/shelf", "develop"),
+        ("feat/shelf", "develop", None),
         (&inputs, &[]),
         context,
         (&Reports::new(), &Facts::default()),

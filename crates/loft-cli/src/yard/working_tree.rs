@@ -308,19 +308,30 @@ pub enum Follows {
     Directory,
 }
 
-/// The directory a command run in `dir` acts in: the one `--tree` names, where it names one;
-/// else, for a command that follows the work of an agent it names, the agent's working tree;
-/// else `dir`.
+/// The directory a command run in `dir` acts in, as [`found`] finds it, having recorded where the
+/// agent it names is a session's main agent that it works in `dir`.
 pub fn target(
     dir: &Path,
     named: Option<&Path>,
     agent: Option<&Agent>,
     follows: Follows,
 ) -> Result<PathBuf, Failure> {
-    let home = Home::from_env();
-    if let (Some(home), Some(agent)) = (&home, agent) {
-        note_main_dir(home, agent, dir)?;
+    if let (Some(home), Some(agent)) = (Home::from_env(), agent) {
+        note_main_dir(&home, agent, dir)?;
     }
+    found(dir, named, agent, follows)
+}
+
+/// The directory a command run in `dir` acts in: the one `--tree` names, where it names one;
+/// else, for a command that follows the work of an agent it names, the agent's working tree;
+/// else `dir`. It records nothing, for a command that writes no file.
+pub fn found(
+    dir: &Path,
+    named: Option<&Path>,
+    agent: Option<&Agent>,
+    follows: Follows,
+) -> Result<PathBuf, Failure> {
+    let home = Home::from_env();
     if let Some(named) = named {
         let path = dir.join(named);
         if !path.is_dir() {

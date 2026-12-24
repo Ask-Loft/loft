@@ -5,7 +5,8 @@
 //! the person answered it with; the ship request waits while a check declared at QA has no
 //! passing last run in QA's last cycle or an issue is open; and QA's proof is the `trace` view
 //! recorded in that cycle. What an earlier cycle of QA showed is of the work as it then was, so
-//! neither its runs nor its views count.
+//! neither its runs nor its views count; nor does a run made before the latest change of the
+//! merge base the Assembly keeps with its base, a rebase (the Feature "Follow the base").
 
 use std::ops::RangeInclusive;
 
@@ -32,14 +33,16 @@ pub enum Closure {
     },
 }
 
-/// The options of an issue raised on `line`: QA and each station before it, by their titles,
-/// QA first and the earliest last.
+/// The options of an issue raised on `line` in the Yard Log `log`: QA and each station before it
+/// that the Assembly may be sent back to, by their titles, QA first and the earliest last. A
+/// sub-assembly is sent back no further than Build.
 #[must_use]
-pub fn options(line: &Line) -> Vec<Choice> {
+pub fn options(log: &YardLog, line: &Line) -> Vec<Choice> {
     let at = line.stations.iter().position(|s| s.id.as_str() == QA);
-    let stations = line.stations[..=at.unwrap_or(0)].iter().rev();
+    let stations = line.stations[..=at.unwrap_or(0)].iter().enumerate().rev();
     stations
-        .map(|station| Choice {
+        .filter(|(at, _)| !super::returns::kept_from(log, *at, false))
+        .map(|(_, station)| Choice {
             label: titles::of_station(station).to_owned(),
             detail: Some(if station.id.as_str() == QA {
                 "Keep the Assembly at QA.".to_owned()
@@ -198,21 +201,48 @@ pub fn declared(log: &YardLog) -> Vec<&str> {
     checks
 }
 
-/// The last run of `check` at QA that started within QA's last cycle, where one did.
+/// The revision of the write that found the latest change of the merge base the Assembly keeps
+/// with its base, a rebase (the Feature "Follow the base"); none while it keeps the first it found.
+#[must_use]
+pub fn rebased_at(log: &YardLog) -> Option<u64> {
+    let kept = &log.assembly()?.merge_bases;
+    (kept.len() > 1)
+        .then(|| kept.last())
+        .flatten()
+        .map(|kept| kept.act.revision)
+}
+
+/// The last run of `check` at QA that started within QA's last cycle, and not before the latest
+/// rebase, where one did.
 #[must_use]
 pub fn last_run<'a>(log: &'a YardLog, check: &str) -> Option<&'a Run> {
+    last_run_from(log, check, rebased_at(log).unwrap_or(0))
+}
+
+/// The last run of `check` at QA that started within QA's last cycle, at the revision `from` or
+/// after it, where one did.
+#[must_use]
+pub fn last_run_from<'a>(log: &'a YardLog, check: &str, from: u64) -> Option<&'a Run> {
     let within = revisions(last_cycle(log)?);
     qa_runs(log)
         .filter(|run| run.check == check && within.contains(&run.act.revision))
+        .filter(|run| run.act.revision >= from)
         .max_by_key(|run| (run.act.revision, run.act.at))
 }
 
-/// The checks declared at QA whose last run in QA's last cycle did not pass: one that never ran
-/// in it, failed, or has no end, as one interrupted or still running.
+/// The checks declared at QA whose last run in QA's last cycle, since the latest rebase, did not
+/// pass: one that never ran in it, failed, or has no end, as one interrupted or still running.
 #[must_use]
 pub fn unpassed(log: &YardLog) -> Vec<&str> {
+    unpassed_from(log, rebased_at(log).unwrap_or(0))
+}
+
+/// The checks declared at QA whose last run in QA's last cycle, at the revision `from` or after
+/// it, did not pass.
+#[must_use]
+pub fn unpassed_from(log: &YardLog, from: u64) -> Vec<&str> {
     (declared(log).into_iter())
-        .filter(|check| !last_run(log, check).is_some_and(passed))
+        .filter(|check| !last_run_from(log, check, from).is_some_and(passed))
         .collect()
 }
 

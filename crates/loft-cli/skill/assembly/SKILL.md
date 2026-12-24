@@ -67,7 +67,7 @@ nothing. Write each with what it needs the first time:
 
 | What you write | What it is refused without |
 | --- | --- |
-| The intent: an `approval` of `order` | The `gate` `intent-agreed`, its `markdown`, and `aims` with at least one `aim`. Each aim and each thing in `leavesOut` gives its `because`. |
+| The intent: an `approval` of `order` | The `gate` `intent-agreed`, its `markdown`, its `size`, and `aims` with at least one `aim`. Each aim and each thing in `leavesOut` gives its `because`. |
 | The spec diff: an `approval` of `specify` | The `gate` `spec-approved`, `answers` with one entry for each point of the intent, a decision behind each node that meets no point, and before it in its stage a `spec-change` view of the tree's state root. Its `markdown` is refused. |
 | The plan: the `plan` of `build` | The `gate` `plan-approved`, its `markdown`, and a task of `build` that is open and names what it `serves`, in the same batch or before it. |
 | The ship request: an `approval` of `ship` | The `gate` `ship-approved`, its `markdown`, a check declared at QA, every check passing at its last run in this visit to QA, a `trace` view recorded in this visit, and no open issue. |
@@ -89,6 +89,23 @@ End that turn as a hand-off: say in one line which station comes next, and ask t
 since the next station starts by itself from its brief. The brief gives what the station takes
 from the stations before it and nothing else of them. Work at a station from its brief, and
 read earlier stations in Yard Log only where the work needs them.
+
+## Follow the base
+
+`loft` reads the base branch as git last fetched it, and fetches nothing. Fetch the base at the
+start of each station and after each task ends. Rebase onto a moved base at Intent before you send
+the intent, and at Build between two tasks, never while a task is active. At Specify, QA and Ship,
+ask the person before a rebase where the move touches the Assembly. Read
+[`references/following-the-base.md`](references/following-the-base.md) as each station starts,
+and before every rebase.
+
+## Split features
+
+Work of size L or XL is split into sub-assemblies that merge into the base one by one. Each
+delivers a part of the feature, which stays unavailable to the system's users until the main
+Assembly, the one whose intent holds the split, ships. Read
+[`references/split-features.md`](references/split-features.md) where the size is L or XL or the
+person asks for a split, and at each station of a main Assembly or of a sub-assembly.
 
 ## Draw it, then say the rest
 
@@ -126,6 +143,18 @@ At Intent you learn what the work is and why, and write the intent. Change nothi
   confirms it: to pick an option confirms the choice, not your reason for it. Confirm all such
   reasons in one `question`, its `context` a table of each aim, and each thing left out, beside the
   reason you propose, so that the person takes them all or corrects any.
+- Size the work before you send the intent. Estimate from the specification and the code the
+  Features, Requirements and criteria the work changes, the parts of the code it touches and the
+  tasks it takes. A part is the first two segments of a changed file's path, such as
+  `src/billing`; the folder at the top of the tree for a file directly in one, such as `docs`; and
+  the top of the tree, once, for the files that lie there; leaving out `spec/` and `.yard/`. Size
+  the work by that reach with the operation the host adaptation below names, and give the intent
+  the size as it comes, in its `size`.
+- Where the size is L or XL, propose in the intent a split into sub-assemblies, each with the aims
+  it meets and its own size, as [`references/split-features.md`](references/split-features.md)
+  says. Split work of any size where the person asks for it. The person approves or changes the
+  split with the intent.
+- Fetch the base, and rebase onto it where it moved, before you send the intent.
 - Once nothing is open, send the intent as the `approval` of the `order` stage that serves the gate
   `intent-agreed`.
 - An agreed intent changes only once the person sends the Assembly back to Intent.
@@ -226,6 +255,9 @@ adds:
 - Send the plan as the `plan` of the `build` stage that serves the gate `plan-approved`, and with
   it the tasks that carry it out, each naming the spec nodes it serves, by their keys, in its
   `serves`. No task of Build is made active before the plan is approved.
+- On a main Assembly, plan one task for each sub-assembly and, after them all, a task of the main's
+  own that makes the feature available. Once the plan is approved, start each sub-assembly in a
+  worktree of its own, as [`references/split-features.md`](references/split-features.md) says.
 - Open the plan with what you build: a diagram of the parts that are built and how they connect. Mark
   each part as new, changed, replaced or left as it is. The person decides on the design by it.
 - Check what the plan says of today's code against the code. Name the existing parts that the plan
@@ -238,6 +270,8 @@ adds:
 - Once the plan is approved, work through the tasks: each agent makes one task active at a time.
   Making a second one active while yours is active is refused, naming it. Make a task done once
   the commit that completes it is made, so that it records that commit.
+- After each task ends, fetch the base. Where it moved, rebase onto it before you make the next
+  task active, as [`references/following-the-base.md`](references/following-the-base.md) says.
 - Hand the tasks that do not depend on each other to subagents, which work them in parallel.
   Each subagent claims its task, as the `yard` skill says for delegated work, and asks its
   questions in the stage of its task, the `build` stage: one subagent's question waits on the
@@ -293,7 +327,8 @@ stage, in its `checks`, before running it.
   holds its finding. Close a review's finding with a task that names the issue in `closes`, made
   done once the commit that fixes it is made, so that it records that commit.
 - Once every check passes, record the proof as a `trace` view of the `qa` stage: each criterion of
-  the spec diff with the tests linked to it and whether they pass.
+  the spec diff with the tests linked to it and whether they pass. A main Assembly's proof covers
+  its whole approved spec diff, its sub-assemblies' parts included.
 - Find how the project delivers a change before you send the ship request. Look in the places the
   host adaptation below names for what they say of delivering a feature, of how a pull request is
   named, described and reviewed, and of what must pass before and after it is opened. Run what must
@@ -333,6 +368,8 @@ command line, such as `gh`.
 - Merge nothing yourself: the merge happens wherever the repository merges, through its own
   review. Once the forge's command line reports the pull request merged, record the merge with its
   merge commit and when it was merged. That ships the Assembly and closes its Yard Log.
+- A main Assembly whose branch holds nothing its base lacks ships on its sub-assemblies' merges,
+  with no pull request, as [`references/split-features.md`](references/split-features.md) says.
 - An Assembly whose base branch holds its Yard Log reads as shipped already, and takes no record
   but its merge and its publish.
 

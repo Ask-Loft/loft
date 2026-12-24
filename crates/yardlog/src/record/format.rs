@@ -43,6 +43,9 @@ impl Format {
     pub fn is_known(self) -> bool {
         self <= Self::CURRENT
     }
+
+    /// The format that adds a wave's `parent` to the root.
+    pub const PARENT: Self = Self(4);
 }
 
 impl fmt::Display for Format {

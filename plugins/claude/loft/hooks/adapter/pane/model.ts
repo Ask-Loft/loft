@@ -2,10 +2,10 @@
 // a whole read, then each read since the revision shown merged into it (the Feature "Follow Yard
 // Log in a pane"). Pure, so that each rule is tested on its own.
 
-import type { PaneActor, PaneBlock, PaneStage, PaneView, YardPane } from '../../../types'
+import type { PaneActor, PaneBlock, PaneFlag, PaneFlaggedPart, PaneSpecDiff, PaneStage, PaneView, YardPane } from '../../../types'
 import type { Doc } from '../../loft'
-import { isObject, records, textOf } from '../../model'
-import { openSubmissions, pageOf, stagesOf, waitingAmong, type Block, type Stage } from '../log'
+import { counted, isObject, numberOf, records, textOf } from '../../model'
+import { assemblyOf, openSubmissions, pageOf, stagesOf, waitingAmong, type Block, type Stage } from '../log'
 
 /** Of a block, only what the pane draws. */
 function kept(block: Block): PaneBlock {
@@ -48,8 +48,34 @@ function sentOf(doc: Doc): string[] {
 
 /** The name of each spec node the Assembly names, by its key. */
 function namesOf(doc: Doc): Record<string, string> {
-  const assembly = isObject(doc.yardLog) && isObject(doc.yardLog.assembly) ? doc.yardLog.assembly : {}
-  return Object.fromEntries(records(assembly.nodes).map(node => [textOf(node.key), textOf(node.name)]))
+  return Object.fromEntries(records(assemblyOf(doc)?.nodes).map(node => [textOf(node.key), textOf(node.name)]))
+}
+
+/** A part a flag names with its size: a sub-assembly's by its number and its name, where it has one, or the main's own. */
+function flaggedPart(part: Record<string, unknown>): PaneFlaggedPart {
+  return {
+    ...(typeof part.subAssembly === 'number' ? { subAssembly: part.subAssembly } : {}),
+    ...(typeof part.name === 'string' ? { name: part.name } : {}),
+    ...(part.main === true ? { main: true as const } : {}),
+    size: textOf(part.size),
+  }
+}
+
+/** What a spec diff's flag calls for, as the read gives it; none where it is not flagged. */
+function flagOf(flag: unknown): PaneFlag | null {
+  if (!isObject(flag)) return null
+  if (flag.calls === 'split') return { calls: 'split', size: textOf(flag.size) }
+  if (flag.calls === 'change of split') return { calls: 'change of split', parts: records(flag.parts).map(flaggedPart) }
+  return null
+}
+
+/** The measure of the Assembly's spec diff and its flag, as the read gives them; none where it gives no measure. */
+function specDiffOf(doc: Doc): PaneSpecDiff | null {
+  const diff = assemblyOf(doc)?.specDiff
+  if (!isObject(diff) || !isObject(diff.measure)) return null
+  const { size, features, requirements, criteria, intentSize } = diff.measure
+  const measure = { size: textOf(size), features: numberOf(features), requirements: numberOf(requirements), criteria: numberOf(criteria) }
+  return { measure: typeof intentSize === 'string' ? { ...measure, intentSize } : measure, flag: flagOf(diff.flag) }
 }
 
 /** The view of a whole read. */
@@ -65,6 +91,7 @@ function whole(doc: Doc): PaneView {
     stages: stagesOf(doc).map(stage => keptStage(stage)),
     sent: sentOf(doc),
     names: namesOf(doc),
+    specDiff: specDiffOf(doc),
   }
 }
 
@@ -108,7 +135,7 @@ export function followed(view: PaneView | undefined, doc: Doc): PaneView | undef
     const fresh = changed.get(stage.key)
     return fresh ? keptStage(fresh, stage) : stage
   })
-  return { ...view, revision, page, stages, sent, names: namesOf(doc) }
+  return { ...view, revision, page, stages, sent, names: namesOf(doc), specDiff: specDiffOf(doc) }
 }
 
 /** The blocks of the open submissions that wait on the person, in the submissions' order. */
@@ -147,7 +174,7 @@ export function summaryOf(view: PaneView): string {
   const counts = STATUSES.map(status => [status, view.stages.filter(stage => stage.version.body.status === status).length] as const)
   const tally = counts.filter(([status, n]) => n > 0 || status !== 'dropped').map(([status, n]) => `${n} ${status}`)
   const n = view.stages.length
-  return `${n} ${n === 1 ? 'stage' : 'stages'}: ${tally.join(', ')}`
+  return `${counted(n, 'stage', 'stages')}: ${tally.join(', ')}`
 }
 
 /** The agent that owns a stage, as the page names it: the main agent, or a subagent by its type. */

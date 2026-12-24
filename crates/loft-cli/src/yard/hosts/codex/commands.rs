@@ -74,17 +74,34 @@ impl Caller {
     }
 }
 
-/// The `loft yard` command of `args`, run in `dir` against the page server at `port`.
-pub fn command(dir: &str, args: &[String], port: u16) -> Result<Command> {
+/// This `loft`, run in `dir` with the worker's own environment, quietly, its errors discarded.
+fn loft(dir: &str) -> Result<Command> {
     let mut command = Command::new(std::env::current_exe().map_err(|e| e.to_string())?);
     command
         .current_dir(dir)
-        .arg("yard")
-        .args(args)
-        .args(["--port", &port.to_string(), "--format", "json"])
         .env("LOFT_TELEMETRY", "off")
         .env("LOFT_UPDATE_CHECK", "off")
         .stderr(Stdio::null());
+    Ok(command)
+}
+
+/// The `loft yard` command of `args`, run in `dir` against the page server at `port`.
+pub fn command(dir: &str, args: &[String], port: u16) -> Result<Command> {
+    let mut command = loft(dir)?;
+    command
+        .arg("yard")
+        .args(args)
+        .args(["--port", &port.to_string(), "--format", "json"]);
+    Ok(command)
+}
+
+/// `loft yard flush`, run in `dir`, its output discarded.
+pub fn flush(dir: &str) -> Result<Command> {
+    let mut command = loft(dir)?;
+    command
+        .args(["yard", "flush", "--format", "json"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null());
     Ok(command)
 }
 
@@ -129,8 +146,8 @@ pub fn history(dir: &str, caller: &Caller, port: u16) -> Result<Value> {
 }
 
 /// Changes the caller's tasks as `loft yard task` does: `change` applied to Yard Log as it
-/// stands under its lock, with no read before it and no retry. A branch with no Yard Log
-/// changes nothing and gives no value.
+/// stands under its lock, with no read before it and no retry, as one that may make a task
+/// active. A branch with no Yard Log changes nothing and gives no value.
 pub fn change_tasks<T>(
     dir: &str,
     caller: &Caller,
@@ -140,7 +157,7 @@ pub fn change_tasks<T>(
     let agent = caller.agent();
     let changed = target(Path::new(dir), None, Some(&agent), Follows::Work)
         .and_then(|dir| Branch::locate(&dir, Beyond { port }))
-        .and_then(|branch| task::under_lock(&branch, &agent, change));
+        .and_then(|branch| task::under_lock(&branch, &agent, true, change));
     match changed.map_err(Failure::message)? {
         (_, Ok(value) | Err(Stop::Unchanged(value))) => Ok(Some(value)),
         (_, Err(Stop::Absent)) => Ok(None),

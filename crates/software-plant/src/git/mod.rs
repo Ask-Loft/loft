@@ -47,6 +47,14 @@ pub const LOCKS_FILE: &str = "git-locks";
 /// The lock `git status` takes in a repository to refresh the index.
 pub const INDEX_LOCK: &str = "index.lock";
 
+/// The file, beside the scenario, where the simulator records each call it refused as unscripted,
+/// its arguments after `git` joined by spaces, one per line: a test reads it to show that a
+/// command never ran a call, such as `git fetch`, which the simulator answers to none.
+pub const UNSCRIPTED_FILE: &str = "git-unscripted";
+
+/// The start of what the simulator prints for a call it does not answer.
+pub const UNSCRIPTED_MESSAGE: &str = "software-plant: unscripted git call: ";
+
 /// A scripted repository, and the calls that fail instead of answering.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -356,10 +364,7 @@ impl GitScenario {
         let Some((call, operands)) = parse(args) else {
             return Reply::fail(
                 UNSCRIPTED,
-                format!(
-                    "software-plant: unscripted git call: git {}\n",
-                    args.join(" ")
-                ),
+                format!("{UNSCRIPTED_MESSAGE}git {}\n", args.join(" ")),
             );
         };
         if let Some(failure) = self.failures.iter().find(|failure| failure.call == call) {

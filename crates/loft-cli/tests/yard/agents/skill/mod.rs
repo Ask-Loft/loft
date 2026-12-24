@@ -9,6 +9,8 @@ use std::collections::BTreeSet;
 use crate::common::skill::disclosure::{disclosed, names, read};
 use crate::common::{Scratch, stderr, workspace};
 
+mod waves;
+
 const SKILL: &str = "plugins/claude/loft/skills/yard";
 const TOOLS: &str = "plugins/claude/loft/hooks/adapter/tools.ts";
 const SOURCE: &str = "crates/loft-cli/skill/yard";
@@ -139,7 +141,7 @@ fn skill() -> String {
 }
 
 /// Holds the skill to each phrase.
-fn says(phrases: &[&str]) {
+pub(super) fn says(phrases: &[&str]) {
     let text = skill();
     for phrase in phrases {
         assert!(

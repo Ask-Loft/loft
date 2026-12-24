@@ -1,0 +1,186 @@
+//! What the `assembly` skill says of a feature split into sub-assemblies: sizing the work at Intent,
+//! proposing the split and the rule each part follows, the main's plan and the start of each
+//! sub-assembly, a sub-assembly at Intent and Specify, and the main after its sub-assemblies.
+
+use super::super::skill::teaches;
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_size_the_work_at_order_from_the_reach_it_estimates() {
+    teaches(&[
+        "Size the work before you send the intent.",
+        "Estimate from the specification and the code the Features, Requirements and criteria the \
+         work changes, the parts of the code it touches and the tasks it takes.",
+        "give the intent the size as it comes, in its `size`",
+        "Size the work with `mcp__loft__yard_assembly`, the `action` `size`, and the reach you \
+         estimate as `features`, `requirements`, `criteria`, `parts` and `tasks`.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_says_a_part_is_two_segments_a_top_folder_or_the_top_of_the_tree() {
+    teaches(&[
+        "A part is the first two segments of a changed file's path, such as `src/billing`; the \
+         folder at the top of the tree for a file directly in one, such as `docs`; and the top of \
+         the tree, once, for the files that lie there; leaving out `spec/` and `.yard/`.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_says_the_person_approves_or_changes_the_split_with_the_intent() {
+    teaches(&[
+        "Where the size is L or XL, propose in the intent a split into sub-assemblies, each with \
+         the aims it meets and its own size",
+        "The person approves or changes the split with the intent.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_split_work_of_any_size_where_the_person_asks() {
+    teaches(&["Split work of any size where the person asks for it."]);
+}
+
+#[test]
+fn the_assembly_skill_says_a_sub_assembly_is_not_split_again() {
+    teaches(&["A sub-assembly is not split again: its intent holds no split."]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_give_each_sub_assembly_aims_its_own_tests_prove() {
+    teaches(&[
+        "Each sub-assembly delivers a part of the feature that can be measured and that means \
+         something on its own.",
+        "Give each sub-assembly aims whose criteria its own tests prove",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_split_by_what_the_feature_does_and_not_by_layers() {
+    teaches(&[
+        "Split the feature by what it does, so that each part does something of what the feature \
+         does",
+        "Never split it by layers of the code, such as its storage, its service and its screen, \
+         which prove nothing apart.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_state_in_hidden_by_how_each_part_is_kept_from_the_users() {
+    teaches(&[
+        "A part that has merged stays unavailable to the system's users until the main Assembly \
+         ships",
+        "State in each sub-assembly's `hiddenBy` how its part is kept from the system's users once \
+         it merges, as by a switch that is off or an entry point nothing reaches yet.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_prove_a_part_is_kept_from_the_users_and_reach_it_as_they_will()
+ {
+    teaches(&[
+        "Prove with a test that the sub-assembly's part is kept from the system's users, while its \
+         other tests reach the part as the users will once it is available",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_plan_the_main_s_own_task_that_makes_the_feature_available_last()
+ {
+    teaches(&[
+        "Plan a task of the main's own, after every sub-assembly's task, that makes the feature \
+         available to the system's users and removes what kept each part from them.",
+        "Plan one task for each sub-assembly. Name the sub-assembly by its number in the split in \
+         the task's `subAssembly`, and every node of its part in the task's `serves`.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_cut_a_sub_assembly_s_branch_from_the_main_s_base() {
+    teaches(&[
+        "Cut its branch from the main's base branch, not from the main's branch, since it merges \
+         into that base, and make a worktree for the branch.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_start_a_sub_assembly_naming_the_main_s_branch_and_task() {
+    teaches(&[
+        "Start the sub-assembly in that worktree, naming the main's branch and the task as its \
+         parent",
+        "Start each sub-assembly with `mcp__loft__yard_assembly`, the `action` `start`, its \
+         `parent` the main's branch and the id of the main's task for it, as `<branch>:<task id>`",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_hand_each_sub_assembly_to_a_session_or_name_its_worktree()
+{
+    teaches(&[
+        "Hand the sub-assembly to a session of its own in its worktree, or, where the host cannot \
+         start one, tell the person the worktree to open it in.",
+        "Otherwise give the person each sub-assembly's worktree, to open Claude Code in it.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_main_s_agent_to_check_each_pull_request_and_record_a_merge_left_unrecorded()
+ {
+    teaches(&[
+        "Check each sub-assembly's pull request with the forge's own command line at each \
+         station's start and between tasks.",
+        "Where a pull request merged and its sub-assembly did not record the merge",
+        "From the main, record a sub-assembly's merge with `mcp__loft__yard_assembly`, the \
+         `action` `pr`, its `task` the id of the main's task for it",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_says_qa_s_proof_of_a_main_covers_its_whole_approved_spec_diff() {
+    teaches(&[
+        "A main Assembly's proof covers its whole approved spec diff, its sub-assemblies' parts \
+         included.",
+        "The main's Build ends once each sub-assembly has merged or been dropped.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_says_the_main_s_qa_proves_the_feature_as_the_users_meet_it() {
+    teaches(&[
+        "Prove the feature as the system's users meet it, once the main's own task has made it \
+         available.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_says_a_sub_assembly_s_intent_is_the_main_s_with_its_aims() {
+    teaches(&[
+        "A sub-assembly's intent is the main's, with the aims the split gives it",
+        "It asks the person nothing at Intent and Specify, and starts at Specify.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_a_sub_assembly_to_take_its_part_from_the_brief_and_send_no_approval() {
+    teaches(&[
+        "At Specify, take its part from the brief, as the main's approved spec diff has it",
+        "record the `spec-change` view at the tree's state root, and send no approval",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_says_a_part_that_needs_a_change_goes_through_the_main_s_specify() {
+    teaches(&[
+        "A part that needs a change, as Build may find, goes through the main's Specify: tell the \
+         person what the part needs, for them to send the main back.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_ship_a_main_by_pull_request_where_its_branch_holds_a_commit()
+ {
+    teaches(&[
+        "Where the main's branch holds a commit its base lacks, as its own task or a committed \
+         `.yard/` gives it, ship by pull request",
+        "Ship a main whose branch holds nothing its base lacks with `mcp__loft__yard_assembly` and \
+         the `action` `ship`, once the person approved its ship request.",
+    ]);
+}

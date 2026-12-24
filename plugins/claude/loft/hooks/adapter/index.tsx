@@ -24,6 +24,7 @@ import { askQuestions, ownDialog, presentPlan, waitOn } from './asking/asking'
 import { capture, checkCapture } from './asking/capture'
 import { descriptor, INDEPENDENT, LISTENS, OBSERVATIONS } from './contract'
 import { registerEvents } from './events/events'
+import { flushAtBeat, startFlush } from './flushing'
 import { flush } from './outbox'
 import { registerDraw } from './pane/draw'
 import { registerCommand, registerPane, showBeside } from './pane/follow'
@@ -37,7 +38,7 @@ import { argumentsOf, commandOf, specOf, startedPage, toolsOf, type ToolName } f
 /** The plugin's version: the same as the `loft` it is released with (`tests/project/plugins/mod.rs`). */
 export const PLUGIN_VERSION = '3.0.0-alpha.3'
 /** The oldest and the newest yard protocol this mod speaks. */
-export const PROTOCOLS = { oldest: 1, newest: 6 } as const
+export const PROTOCOLS = { oldest: 1, newest: 7 } as const
 
 function protocolRange({ oldest, newest }: { oldest: number; newest: number }): string {
   return `${oldest}${newest === oldest ? '' : `–${newest}`}`
@@ -161,10 +162,13 @@ async function turnOn($: EngineInterface, cwd: string, doc: Doc, protocol: numbe
     $.ui.toast(`The loft plugin's yardListen setting waits for a newer loft: loft ${String(doc.loft ?? '')} speaks the yard protocol ${protocol}, so the page opens on this machine alone until loft is brought up to date.`, { timeoutMs: 15000 })
   }
   void beat($, state.settings, state.server, state.box, await continued($), cwd)
+  startFlush($, state.settings, state.flushing, cwd)
   $.clock.every(BEAT, async () => {
     state.server.ticks += 1
-    void beat($, state.settings, state.server, state.box, await continued($), await $.session.cwd())
+    const current = await $.session.cwd()
+    void beat($, state.settings, state.server, state.box, await continued($), current)
     void flush($, state.box)
+    flushAtBeat($, state.settings, state.flushing, current)
   })
   // On once nothing is left that may fail: Yard Client is never turned off again.
   state.isOn = true
@@ -296,7 +300,8 @@ async function callTool($: EngineInterface, name: ToolName, e: Record<string, un
     ? await waitOn($, ready.cwd, ready.caller, String(checked.args.submission), signal)
     : ready.ran
   if (!succeeded(ran)) return { deny: failureOf(ran) }
-  // A started Assembly is shown on the page, as the page is shown beside the session.
+  // A started Assembly is shown on the page, as the page is shown beside the session; a
+  // sub-assembly started from its main's session is not (`startedPage`).
   const page = name === 'yard_assembly' ? startedPage(ran.doc) : undefined
   if (page !== undefined) showBeside($, page)
   return { result: JSON.stringify(ran.doc) }

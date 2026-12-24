@@ -29,6 +29,19 @@ pub fn offline(command: &mut Command) -> &mut Command {
 /// An address on the loopback interface where nothing listens.
 pub const CLOSED: &str = "http://127.0.0.1:9";
 
+/// The variables that name a proxy, which would carry a run's requests away from the loopback
+/// interface: [`isolate`](crate::common::isolate) removes them, so that no proxy is named.
+pub const PROXIES: [&str; 8] = [
+    "ALL_PROXY",
+    "all_proxy",
+    "HTTPS_PROXY",
+    "https_proxy",
+    "HTTP_PROXY",
+    "http_proxy",
+    "NO_PROXY",
+    "no_proxy",
+];
+
 /// The HTTP client a contract suite sends its scenarios with: an error status is an answer, not
 /// a failure, and no scenario waits longer than ten seconds.
 pub fn client() -> ureq::Agent {

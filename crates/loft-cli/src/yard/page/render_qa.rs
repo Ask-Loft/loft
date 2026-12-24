@@ -1,18 +1,21 @@
 //! QA as a read gives it (the Feature "Check the work at QA"): an issue with what closed it, and,
 //! once the Assembly reached QA, each check declared there with its last run in QA's last cycle,
 //! the issues still open and QA's proof. The proof is the last `trace` view of that cycle: each
-//! criterion the branch adds or changes with the tests linked to it, the rules reported of it and
-//! whether it passes, which it does where tests are linked to it, no rule but [`NOTED`] is reported
-//! of it and every check declared at QA passed on its last run in that cycle; the view keeps no
-//! test's outcome, so the checks' runs stand for it. A cycle of QA with no `trace` view gives no
-//! proof, and says so.
+//! criterion the branch adds or changes, and for a main Assembly each its whole approved spec diff
+//! adds or changes, with the tests linked to it, the rules reported of it and whether it passes,
+//! which it does where tests are linked to it, no rule but [`NOTED`] is reported of it and every
+//! check declared at QA passed on its last run in that cycle; the view keeps no test's outcome, so
+//! the checks' runs stand for it. A cycle of QA with no `trace` view gives no proof, and says so.
+
+use std::collections::BTreeSet;
 
 use serde_json::{Map, Value, json};
-use yardlog::YardLog;
+use yardlog::assembly::parts;
 use yardlog::assembly::qa::{self, Closure};
 use yardlog::log::Block;
 use yardlog::record::assembly::Cycle;
 use yardlog::record::body::Body;
+use yardlog::{Key, YardLog};
 
 /// The rule that holds no criterion back: a literal of its name that none of its tests holds, which
 /// a test may give by a helper or a constant.
@@ -76,11 +79,13 @@ fn proof(log: &YardLog, cycle: &Cycle, checked: bool) -> Value {
         );
         return Value::Object(fields);
     };
+    let covered = parts::criteria(log);
     let mut criteria = Vec::new();
     for (list, kind) in [("features", "feature"), ("interfaces", "interface")] {
         for owner in report[list].as_array().into_iter().flatten() {
             let recorded = owner["criteria"].as_array().into_iter().flatten();
-            let included = recorded.filter(|criterion| changed(criterion));
+            let included =
+                recorded.filter(|criterion| changed(criterion) || covers(&covered, criterion));
             criteria.extend(included.map(|criterion| entry(kind, owner, criterion, checked)));
         }
     }
@@ -113,6 +118,15 @@ fn proof(log: &YardLog, cycle: &Cycle, checked: bool) -> Value {
 /// earlier `loft` recorded does not say, and each of its criteria counts.
 fn changed(criterion: &Value) -> bool {
     criterion.get("change") != Some(&Value::Null)
+}
+
+/// Whether `criterion` is one of `covered`, the criteria a main Assembly's whole approved spec diff
+/// adds or changes, which its proof covers as its own though the base now holds one as a
+/// sub-assembly's merge brought it in (the Feature "Ship a split feature").
+fn covers(covered: &BTreeSet<Key>, criterion: &Value) -> bool {
+    (criterion["key"].as_str())
+        .and_then(|key| Key::parse(key).ok())
+        .is_some_and(|key| covered.contains(&key))
 }
 
 /// A criterion of the proof: its key, label, name and Feature or Interface, its tests and rules,

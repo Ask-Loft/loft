@@ -174,7 +174,8 @@
             "absent",
             "plain",
             "ended",
-            "unpaused"
+            "unpaused",
+            "main"
           ]
         },
         "message": {

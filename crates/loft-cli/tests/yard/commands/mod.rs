@@ -169,7 +169,8 @@ fn each_yard_command_but_serve_protocol_and_continue_lists_needs_repository() {
     let needing = tagged("needs-repository");
     for (slug, args, ..) in yard_entries() {
         let needs = ![
-            "serve", "start", "stop", "doctor", "protocol", "continue", "hook", "claude", "codex",
+            "serve", "start", "stop", "doctor", "protocol", "continue", "hook", "flush", "status",
+            "claude", "codex",
         ]
         .contains(&args[1]);
         assert_eq!(needing.contains(&slug.to_owned()), needs, "{slug}");

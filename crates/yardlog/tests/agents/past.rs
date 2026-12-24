@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 use yardlog::actor::act::Actor;
-use yardlog::assembly::placement;
+use yardlog::assembly::standing::placement;
 use yardlog::session::past::{as_of, last_change};
 use yardlog::write::back::{Back, back};
 use yardlog::write::settle;

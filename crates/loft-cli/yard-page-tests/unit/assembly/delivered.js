@@ -295,6 +295,7 @@ export function delivered() {
     pins: [],
     pulls: [{ key: key(), act: act('14:10', 57), request: ship.key, url: 'https://forge.example/shelf/pull/12', number: 12, state: 'merged', commit: '3333333333cccccc' }],
     merged: { act: act('14:30', 58), commit: '4444444444dddddd', mergedAt: T('14:25'), source: 'forge' },
+    shippedAt: T('14:25'),
     qa: {
       checks: [{ check: 'cargo nextest run', passed: true, run: qa.passed.key }],
       openIssues: [],
@@ -350,6 +351,7 @@ export function atQa() {
   delete assembly.cycles.at(-1).end;
   Object.assign(assembly, { station: 'qa', cycle: 'c8', state: 'at work', pulls: [], published: false });
   delete assembly.merged;
+  delete assembly.shippedAt;
   delete assembly.label;
   return { ...made, blocks: { ...made.blocks, pushing } };
 }

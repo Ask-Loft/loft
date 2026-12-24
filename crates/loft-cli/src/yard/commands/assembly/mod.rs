@@ -7,9 +7,15 @@ pub mod brief;
 pub mod check;
 pub mod hold;
 pub mod labels;
+mod opening;
+pub mod part;
 pub mod pr;
 pub mod run;
+pub mod ship;
+pub mod shipped;
+pub mod size;
 pub mod start;
+mod sub_assembly;
 
 use clap::Subcommand;
 
@@ -35,14 +41,24 @@ pub enum Action {
     /// shell command: its start before the command runs, its end with the exit code after it.
     Run(run::RunArgs),
     /// Record the pull request of the Assembly's ship request as the forge gives it: a merged one
-    /// records the merge and ships the Assembly; a dropped Assembly takes only its closing.
+    /// records the merge and ships the Assembly, and a sub-assembly's tells its main; a dropped
+    /// Assembly takes only its closing. With `--task`, a main Assembly's agent records the merge
+    /// of the sub-assembly its task names.
     Pr(pr::PrArgs),
+    /// Ship a main Assembly on its sub-assemblies' merges, with no pull request of its own, once
+    /// the person approves its ship request: its branch holds no commit its base lacks, and each
+    /// sub-assembly is shipped or dropped.
+    Ship(ship::ShipArgs),
     /// Check, for a repository's CI, that the tree brings into the base revision no dropped
     /// Assembly the base does not hold: fails, naming each, while it would.
     Check(check::CheckArgs),
     /// Give the brief of the station the Assembly stands at: what it takes from the stations
     /// before it, for the cycle it is in, and nothing else of them. Writes nothing.
     Brief(brief::BriefArgs),
+    /// Give the size of a piece of work, S, M, L or XL, from the Features, Requirements, criteria,
+    /// parts of the code and tasks it reaches: from what the repository's shipped Assemblies of a
+    /// like reach took, where at least three are known, else from the reach. Writes nothing.
+    Size(size::SizeArgs),
 }
 
 impl Action {
@@ -56,9 +72,14 @@ impl Action {
             Self::Resume(args) => (by(&args.writer), hold::Deed::Resume.schema(), &args.output),
             Self::Run(args) => (by(&args.writer), run::SCHEMA, &args.output),
             Self::Pr(args) => (by(&args.writer), pr::SCHEMA, &args.output),
+            Self::Ship(args) => (by(&args.writer), ship::SCHEMA, &args.output),
             Self::Brief(args) => {
                 let agent = (&*args.agent.host, args.agent.session.as_ref());
                 (agent, brief::SCHEMA, &args.output)
+            }
+            Self::Size(args) => {
+                let agent = (&*args.agent.host, args.agent.session.as_ref());
+                (agent, size::SCHEMA, &args.output)
             }
             Self::Check(_) => return None,
         })
@@ -74,7 +95,9 @@ pub fn run(root: &std::path::Path, action: Action) -> Finished {
         Action::Resume(args) => hold::resume(root, args),
         Action::Run(args) => run::run(root, args),
         Action::Pr(args) => pr::run(root, args),
+        Action::Ship(args) => ship::run(root, args),
         Action::Check(args) => check::run(root, &args),
         Action::Brief(args) => brief::run(root, args),
+        Action::Size(args) => size::run(root, &args),
     }
 }

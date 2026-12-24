@@ -1,7 +1,7 @@
 //! The rules a spec diff's answer is held to: only the `approval` that serves spec approved holds
 //! one, in place of Markdown, where the agreed intent holds aims; and sent, it answers each point
 //! of that intent exactly once, and leaves no node of the change without a point it meets or a
-//! decision behind it.
+//! decision behind it. A sub-assembly sends no spec diff: its main accepts its part.
 
 use crate::assembly::answered::{self, Touched};
 use crate::assembly::gates::served;
@@ -32,6 +32,9 @@ pub(super) fn faults(log: &YardLog, input: &Input, approval: &ApprovalInput) -> 
             "is held by only the `approval` that serves `{SPEC_APPROVED}`"
         ));
     }
+    if log.is_sub_assembly() {
+        return vec![Fault::at(input, "gate", SUB_ASSEMBLY_SPEC)];
+    }
     if crate::assembly::gates::intent(log).is_none() {
         return Vec::new();
     }
@@ -50,6 +53,12 @@ pub(super) fn faults(log: &YardLog, input: &Input, approval: &ApprovalInput) -> 
          point of the intent, and write no prose",
     )]
 }
+
+/// Why a sub-assembly's approval serving spec approved is refused.
+const SUB_ASSEMBLY_SPEC: &str = "the main accepts the sub-assembly's part: the person approved \
+     it when they approved the main Assembly's spec diff, so a sub-assembly sends no spec diff of \
+     its own. Record a `spec-change` view that holds the part and nothing else, and the gate \
+     passes by that approval; a change of the part goes through the main's Specify";
 
 /// Whether the approval `input` writes needs no words: it serves spec approved, and the agreed
 /// intent holds aims to answer, or none is agreed yet and it holds an answer.
