@@ -99,3 +99,17 @@ requirements:
         name: "The run ends so whichever request the refusal answers: a batch, a probe or a part of a batch."
       - key: 01a2a417-0f06-7499-915c-85ea4a44d4b3
         name: "Every entry that the run has not settled stays in the outbox, and none is marked `later` for the refusal."
+  - key: 01a2a854-8364-77c9-a236-e77567c7de77
+    statement:
+      form: unwanted
+      if: "a run for an address fails because the authorization server refuses to refresh each kept sign-in that covers it, or because Yard Server refuses with `401` and the code `unauthenticated` the access token that one of them gave"
+      system: "the sending"
+      shall: "record in `~/.yard/flush.json` that the address waits for a new sign-in, with the client of each sign-in so refused."
+    body: "A server that does not answer, or that asks to come back later, is tried again, and the failure passes by itself. A refused sign-in stays refused until the person replaces it, so whoever tells them has to know the two apart."
+    criteria:
+      - key: 01a2a854-8364-77c9-a236-e776f00ce92b
+        name: "A run in which one sign-in that covers the address got no answer to its refresh, or an answer that does not read, records no such wait."
+      - key: 01a2a854-8364-77c9-a236-e777be435148
+        name: "A run that Yard Server refuses with `401` for the token that `LOFT_YARD_SERVER_TOKEN` names records no such wait."
+      - key: 01a2a854-8364-77c9-a236-e7784a6d9102
+        name: "A later run that replaces the record of the address and does not fail so removes the wait."
