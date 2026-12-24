@@ -7047,6 +7047,12 @@ links:
       - file: "crates/loftspec/tests/check/lint/byte_units.rs"
         name: "a_unit_is_matched_in_its_own_case"
         body: e4d2dd4e14bfbd7ce15f1e39ab959a09ad4463829c3ed10ddb68b62229f57666
+  - node: 01a2a8a6-bcdd-7020-bc27-8c625d990dd0
+    reviewed: 30fcf5a11e7fe38e5a0dce66b0b4e43301030d21fbfb3cf8a08d8d62fb18903b
+    tests:
+      - file: "crates/loftspec/tests/check/lint/byte_unit_scope.rs"
+        name: "a_byte_unit_followed_by_ps_is_matched_as_that_unit"
+        body: 7b632c1c2540b24de93a690a86ceca61f1b5e2e47b7a55f1da0d81d476424f37
   - node: 01a21358-4147-72be-a72f-0d0d5b49c452
     reviewed: e8c5e2da18379c61e24bec2b7c06842c17a9faad05b1427d327268423460237f
     tests:
@@ -7137,6 +7143,9 @@ links:
       - file: "crates/loftspec/tests/check/lint/byte_units.rs"
         name: "a_document_with_one_family_of_units_yields_no_finding"
         body: c1d9d3c329a843a782fd1445beaa03dc45b789048316f89f14a44b6c5f1d3d01
+      - file: "crates/loftspec/tests/check/lint/byte_units.rs"
+        name: "a_rate_in_a_byte_unit_among_units_of_one_family_yields_no_finding"
+        body: 4161ec4ff743bcd61988c7bd7ad7c7f0ed0a71ca23409073518c01049c160b1c
   - node: 01a21358-4147-72be-a72f-0d152a0876e9
     reviewed: ded7e8c2742a347112b15c679820e040a02c6e9788732ae62ec5513cf5bc2c57
     tests:
@@ -7239,6 +7248,30 @@ links:
       - file: "crates/loftspec/tests/check/lint/byte_units.rs"
         name: "a_quality_attribute_whose_unit_is_a_byte_unit_states_a_quantity_in_it"
         body: 436a03cf7795d02c88a5bb5618ba1e3373bbd59a92e4f61eed0f8b17cf5e3a4c
+  - node: 01a27fa8-0056-7711-adcc-941019e9c89d
+    reviewed: 6bf019ad8fcdb01df4f18632f1af1e8840c6aef2fa8997f223e64554276dc9a8
+    tests:
+      - file: "crates/loftspec/tests/check/lint/byte_units.rs"
+        name: "a_quality_attribute_whose_unit_is_a_rate_in_a_byte_unit_states_a_quantity_in_it"
+        body: 7fcdf9a9db75b97e03517f97adb7044e3a3052038eb628bcadbc59840746a6e8
+  - node: 01a2a8a6-bcde-7742-af81-32e816d3bdf8
+    reviewed: 2e60483b214002844f01caa24e8770428beb9454fb352fcbaee688ff4f0a78c5
+    tests:
+      - file: "crates/loftspec/tests/check/lint/byte_unit_scope.rs"
+        name: "a_quality_attribute_whose_unit_is_a_measure_per_byte_unit_states_a_quantity_in_it"
+        body: 4c94e0403f3e104a3824194ee0fa629c93bd25f6ee57ec2b4a139e9d4e45c929
+  - node: 01a2a8a6-bcde-7742-af81-32e9682cfc99
+    reviewed: cc2bbb53bed3d2b2aab7353859ca933e6071503c7a76c1a1d287686ec5a50034
+    tests:
+      - file: "crates/loftspec/tests/check/lint/byte_unit_scope.rs"
+        name: "a_byte_unit_in_a_code_span_in_a_quality_attributes_unit_states_no_quantity"
+        body: 3347a8228205c87edf43ceabe62dfbb7acc9a419d92ec15ccf01a7142a5457c8
+  - node: 01a2a8a6-bcde-7742-af81-32eab2678ea8
+    reviewed: f5bb21e78a4785dc232f3ef09e81a6520e8d920c39ddb8e026337a784cd7fff3
+    tests:
+      - file: "crates/loftspec/tests/check/lint/byte_unit_scope.rs"
+        name: "a_quality_attributes_unit_that_gives_a_count_of_bytes_defines_its_unit"
+        body: ce41322647e14b3c1d6a59b1dc766a6d4a3121717c56aa1f799f6a898f03b636
   - node: 01a216c4-b982-74c9-aa2c-d6a324a0eb94
     reviewed: c9d509f32a41f41becb8861e1376fe194c19c04b54812e83937b7939eeb245dc
     tests:
