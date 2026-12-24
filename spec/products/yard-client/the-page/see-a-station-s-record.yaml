@@ -246,9 +246,9 @@ requirements:
       - key: 01a2a2fa-701b-746b-b082-4029ad9fdaf5
         name: "Where Build has had more than one cycle, its record lists only the tasks that stand in the cycle shown, and counts only those."
       - key: 01a2a2fa-701b-746b-b082-402a3b3e5093
-        name: "A task stands in the latest cycle of Build that carried it or in which a version of it was written, by the cycles that Yard Log records."
+        name: "A task stands in the cycle of Build that its latest version records."
       - key: 01a2a2fa-701b-746b-b082-402b1d70ff44
-        name: "A version of a task written while Build was not under way counts for Build's next cycle, or for its last where none followed."
+        name: "A task whose latest version records a cycle of another station stands in Build's next cycle after it, or in Build's last where none followed."
       - key: 01a2a464-623a-73fd-a5d7-72f3b3eb67ca
         name: "Where no version of a task records its cycle, as in Yard Log written before `yardlog/4`, the task is placed by when its last execution began, or, where it has none, when it was written, as a version written then would be."
       - key: 01a2a464-623a-73fd-a5d7-72f49b1d771f

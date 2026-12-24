@@ -103,3 +103,19 @@ requirements:
         name: "A version of a task of a plain Yard Log records no cycle."
       - key: 01a2a464-6239-77a1-9303-ed92821af96b
         name: "A read gives each version of a task the cycle it records."
+  - key: 01a2a684-50dc-777d-8f26-b4bf399bc487
+    statement:
+      form: event_driven
+      when: "a cycle of an Assembly starts at Build"
+      system: "Yard Log"
+      shall: "write again, as it stands, each task of Build's stages that is neither done nor dropped, its new version recording the new cycle."
+    body: "A task left open or active when the Assembly was sent back is the new cycle's work too. Written again unchanged, it records the cycle it moved into, and the timeline shows when it moved."
+    criteria:
+      - key: 01a2a684-50dc-777d-8f26-b4c025286ad8
+        name: "A task open or active when a cycle of Build starts gets a new version recording that cycle, its body unchanged."
+      - key: 01a2a684-50dc-777d-8f26-b4c16c8da9b8
+        name: "A task done or dropped when a cycle of Build starts gets no new version."
+      - key: 01a2a684-50dc-777d-8f26-b4c21ce8f9b1
+        name: "A cycle that starts at another station writes no task again."
+      - key: 01a2a684-50dc-777d-8f26-b4c3925997a6
+        name: "An active task written again goes on with the execution it had, and no new one begins."

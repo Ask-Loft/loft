@@ -70,19 +70,3 @@ requirements:
         name: "Each approved spec diff gives the nodes it adds, changes and removes, by kind."
       - key: 01a23be9-04b6-7011-83c3-f7872d610bba
         name: "The spec diff's growth gives, for each approved spec diff after the first, the nodes it holds that the first did not."
-  - key: 01a2a464-6239-77a1-9303-ed8aeeea8441
-    statement:
-      form: event_driven
-      when: "a cycle of an Assembly starts at Build"
-      system: "Yard Log"
-      shall: "record in the cycle, in `carried`, the keys of the tasks of Build's stages that are neither done nor dropped."
-    body: "A task left open or active when the Assembly was sent back is the new cycle's work too, and the record says so as the cycle starts."
-    criteria:
-      - key: 01a2a464-6239-77a1-9303-ed8b8f6923a5
-        name: "A task open or active when a cycle of Build starts is carried into it."
-      - key: 01a2a464-d183-717e-b09a-4deefed6d63b
-        name: "A task done or dropped when a cycle of Build starts is not carried into it."
-      - key: 01a2a464-6239-77a1-9303-ed8c3fefc59c
-        name: "A cycle at another station carries no task."
-      - key: 01a2a464-6239-77a1-9303-ed8d9ccec77c
-        name: "A read gives each cycle the tasks carried into it."
