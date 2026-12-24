@@ -9,7 +9,7 @@ use crate::actor::act::Act;
 use crate::assembly::labels;
 use crate::codec::labels::{LABELS, read_labels, write_labels};
 use crate::codec::{FileError, ROOT, ReadError, position, session};
-use crate::log::{Arrival, Block, Change, Root, Run, StageFile, Submission};
+use crate::log::{Arrival, Block, Change, Parent, Root, Run, StageFile, Submission};
 use crate::record::assembly::Assembly;
 
 /// Joins `theirs` into `ours`, this copy, over their common `base` where there is one.
@@ -62,7 +62,7 @@ pub fn merge_root(base: Option<&Root>, ours: &Root, theirs: &Root) -> Root {
         branch: ours.branch.clone(),
         base: first.base.clone(),
         opened_as: ours.opened_as.clone(),
-        parent: first.parent,
+        parent: join_parent(ours, theirs, first),
         title: ours.title.clone(),
         revision: ours.revision.max(theirs.revision) + 1,
         opened: first.opened.clone(),
@@ -92,6 +92,17 @@ pub fn merge_root(base: Option<&Root>, ours: &Root, theirs: &Root) -> Root {
         } else {
             first.assembly.clone()
         },
+    }
+}
+
+/// The parent two roots name: of two copies of one Yard Log, the one either names, `ours` first,
+/// since a write may name the parent of an open Yard Log in one copy alone; of two Yard Logs opened
+/// apart, that of `first`, the earlier opened.
+fn join_parent(ours: &Root, theirs: &Root, first: &Root) -> Option<Parent> {
+    if ours.key == theirs.key {
+        ours.parent.or(theirs.parent)
+    } else {
+        first.parent
     }
 }
 

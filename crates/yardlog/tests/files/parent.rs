@@ -1,6 +1,7 @@
 //! A wave's `parent` in the root (the Feature "Nest a branch under a stage"): the parent's Yard
-//! Log and the parent's stage that opened the wave, written only in `yardlog/4` or later, and kept
-//! from the earlier opened of two Yard Logs a merge joins.
+//! Log and the parent's stage that opened the wave, written only in `yardlog/4` or later. A merge
+//! keeps the one that either of two copies names, and that of the earlier opened of two Yard Logs
+//! it joins.
 
 use yardlog::codec::ROOT;
 use yardlog::log::Parent;
@@ -83,4 +84,43 @@ fn yard_logs_opened_apart_keep_the_base_and_the_parent_of_the_earlier() {
             ("feat/product", early.root.parent)
         );
     }
+}
+
+/// The parent in the merge of the roots of `ours` and `theirs`, over a common base that names none.
+fn merged_parent(base: &YardLog, ours: &YardLog, theirs: &YardLog) -> Option<Parent> {
+    let root = |log| files(log)[ROOT].clone();
+    let merged = merge_file(
+        ROOT,
+        Some(root(base).as_bytes()),
+        root(ours).as_bytes(),
+        root(theirs).as_bytes(),
+    );
+    yardlog::codec::read_root(merged.unwrap().as_bytes())
+        .unwrap()
+        .parent
+}
+
+/// `log`'s copy that names `parent`.
+fn naming(log: &YardLog, parent: Parent) -> YardLog {
+    let mut copy = log.clone();
+    copy.root.parent = Some(parent);
+    copy
+}
+
+#[test]
+fn a_parent_that_one_of_two_copies_names_is_kept_whichever_copy_it_is() {
+    let base = wave(None);
+    let parent = parent();
+    let named = naming(&base, parent);
+    assert_eq!(merged_parent(&base, &named, &base), Some(parent));
+    assert_eq!(merged_parent(&base, &base, &named), Some(parent));
+}
+
+#[test]
+fn of_two_copies_that_name_different_parents_this_copy_s_parent_is_kept() {
+    let base = wave(None);
+    let (one, other) = (parent(), parent());
+    let (ours, theirs) = (naming(&base, one), naming(&base, other));
+    assert_eq!(merged_parent(&base, &ours, &theirs), Some(one));
+    assert_eq!(merged_parent(&base, &theirs, &ours), Some(other));
 }

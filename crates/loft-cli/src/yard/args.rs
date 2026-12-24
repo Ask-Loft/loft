@@ -186,8 +186,10 @@ pub struct WriteArgs {
     /// names no local branch this one was cut from; `develop` where this is not given.
     #[arg(long, value_name = "BRANCH")]
     pub default_base: Option<String>,
-    /// The parent of the wave whose Yard Log this write opens, as `<branch>:<stage id>`: that
-    /// branch becomes the base branch, and its Yard Log's stage the one that opened the wave.
+    /// The parent of the wave whose Yard Log this write opens or finds open, as
+    /// `<branch>:<stage id>`: the stage, of that branch's Yard Log, that opened the wave. The
+    /// branch becomes the base branch of a Yard Log this write opens; an open one takes the parent
+    /// once, and only where its base branch is that branch.
     #[arg(long, value_name = "BRANCH:STAGE", value_parser = parent, conflicts_with = "base")]
     pub parent: Option<ParentArg>,
     #[command(flatten)]

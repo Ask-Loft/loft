@@ -45,7 +45,7 @@ const FIELDS: Record<ToolName, Record<string, Field>> = {
     parent: {
       type: 'string',
       description:
-        "Only on the write that opens a wave's Yard Log: the parent's branch and the id of its stage for this wave, as `<branch>:<stage id>`. That branch becomes the wave's base branch.",
+        "The parent of the wave whose Yard Log this writes: the parent's branch and the id of its stage for this wave, as `<branch>:<stage id>`. That branch becomes the base branch of a Yard Log the write opens; one already open takes a parent once, and only where its base branch is that branch.",
     },
     tree: TREE,
   },

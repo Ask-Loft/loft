@@ -391,7 +391,7 @@ test("each tool runs its loft yard command with the caller's session and, for a 
   expect(commandOf('yard_published', { branch: 'feat/x', note: 'n' }, main).args).toEqual(['published', '--branch', 'feat/x', '--note', 'n', '--session', 's1'])
 })
 
-test("yard_write's parent opens a wave's Yard Log with `--parent <branch>:<stage id>`", () => {
+test("yard_write's parent names the parent of a wave with `--parent <branch>:<stage id>`", () => {
   const { args } = commandOf('yard_write', { batch: [{ id: 'x' }], parent: 'feat/product:w4' }, { session: 's1' })
   expect(args).toEqual(['write', '--input', '-', '--parent', 'feat/product:w4', '--session', 's1'])
   expect(argumentsOf('yard_write', { batch: [], parent: 4 })).toEqual({ fault: '`yard_write`: the field `parent` must be a string.' })

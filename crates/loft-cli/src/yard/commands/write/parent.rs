@@ -1,8 +1,9 @@
-//! A wave's parent in `loft yard write` (the Feature "Nest a branch under a stage"): the write that
-//! opens a wave's Yard Log with `--parent <branch>:<stage id>` records the parent's Yard Log and
-//! its stage, and every write to a wave's Yard Log is refused where it adds the stage of the
-//! parent that opened the wave. Both are settled under the branch's lock, by Yard Log as the lock
-//! finds it, so that no write opened meanwhile slips between a look and the write.
+//! A wave's parent in `loft yard write` (the Feature "Nest a branch under a stage"): a write given
+//! `--parent <branch>:<stage id>` records the parent's Yard Log and its stage, as it opens a wave's
+//! Yard Log or in an open one that names no parent and whose base branch is the parent's; and every
+//! write to a wave's Yard Log is refused where it adds the stage of the parent that opened the
+//! wave. Both are settled under the branch's lock, by Yard Log as the lock finds it, so that no
+//! write opened meanwhile slips between a look and the write.
 
 use yardlog::input::{Input, Request};
 use yardlog::log::Parent;
@@ -15,11 +16,11 @@ use crate::yard::failure::{self, Failure};
 /// The kind of every refusal this module makes.
 const KIND: &str = "parent";
 
-/// The parent the write records as it opens Yard Log, where `--parent` names one, by `current`,
-/// Yard Log as the branch's lock finds it. Refuses a `--parent` given to an open Yard Log, or
-/// naming a branch whose Yard Log is not found, cannot be read, is newer, closed (by its agent or
-/// by the merge) or holds no such stage, and a write that adds the parent's stage that opened the
-/// wave.
+/// The parent the write records, where `--parent` names one, by `current`, Yard Log as the branch's
+/// lock finds it. Refuses a `--parent` given to an open Yard Log that names a parent already or
+/// records another base branch than the parent's, which no write changes, or naming a branch whose
+/// Yard Log is not found, cannot be read, is newer, closed (by its agent or by the merge) or holds
+/// no such stage, and a write that adds the parent's stage that opened the wave.
 pub(super) fn settle(
     branch: &Branch,
     named: Option<&ParentArg>,
@@ -37,16 +38,30 @@ pub(super) fn settle(
             None => Ok(None),
         };
     };
-    if current.is_some() {
-        return Err(refuse(format!(
-            "Yard Log of `{}` is already open: `--parent` names a wave's parent only as the write opens its Yard Log",
-            branch.store.branch()
-        )));
+    if let Some(log) = current {
+        may_name(log, branch.store.branch(), &named.branch).map_err(refuse)?;
     }
     if added.contains(&&named.stage) {
         return Err(refuse(belongs(&named.stage, &named.branch)));
     }
     parent_of(branch, named).map(Some).map_err(refuse)
+}
+
+/// Whether `log`, the open Yard Log of `wave`, may name the Yard Log of `parent` as its parent's,
+/// or why not.
+fn may_name(log: &YardLog, wave: &str, parent: &str) -> Result<(), String> {
+    if log.root.parent.is_some() {
+        return Err(format!(
+            "Yard Log of `{wave}` names a parent already: a wave's parent is recorded once"
+        ));
+    }
+    let base = &log.root.base;
+    if base != parent {
+        return Err(format!(
+            "Yard Log of `{wave}` is open with the base branch `{base}`, not the parent's branch `{parent}`: the base is recorded once, as Yard Log opens, and no later write changes it"
+        ));
+    }
+    Ok(())
 }
 
 /// The base branch of Yard Log a write opens: the parent's branch where it opens a wave's, whatever
