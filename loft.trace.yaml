@@ -23380,11 +23380,38 @@ links:
         name: "login_replaces_the_sign_in_for_its_address_and_keeps_every_other"
         body: 02a3774d7a6b49874b7c46d06df2105e10ba6afa17c25ff7f4aa1883d546ff4b
   - node: 01a18e1f-8daa-7674-9603-5ae902b405f2
-    reviewed: 28140c973ef12b46d78080fbebd92d80a2457a6386509f0d4d3e1cd7a35e887d
+    reviewed: 1d19d173cefed578c2dcf6924a1cc656589717006b5a6e806c30a4ddffbffdad
     tests:
       - file: "crates/loft-cli/tests/connect/remote/sign_in/refusals.rs"
         name: "a_refused_registration_or_exchange_ends_the_sign_in_naming_its_oauth_error"
         body: 278f4bd51d1365f23415680854f6a693447cacb2de47202e0b62f83b5a4d5aad
+      - file: "crates/loft-cli/src/connect/remote/signin/mod.rs"
+        name: "a_refused_registration_names_its_oauth_error_or_else_the_status"
+        body: 162beece6305232bcba3b40cd41824677a9cc8bb7d9b8553bf385ca3ab12b52e
+      - file: "crates/loft-cli/src/connect/remote/signin/mod.rs"
+        name: "a_limited_registration_with_an_oauth_error_names_it_and_the_limit"
+        body: c154e6ad04f50131a8df945770680bd5f3bcd69964461a1956e973226005645c
+      - file: "crates/loft-cli/tests/connect/remote/sign_in/refusals.rs"
+        name: "a_limited_registration_ends_the_sign_in_naming_the_limit_and_when_to_try_again"
+        body: 1f2aa30635a190a01ae76743966a9b81b8d0611561793e4995c9a7a97f8b1769
+  - node: 01a2a839-d636-7110-837c-a727094d321f
+    reviewed: ced49b098c30042e93773dd000aee88effba572dde247d187605e0526aacfb50
+    tests:
+      - file: "crates/loft-cli/tests/connect/remote/sign_in/refusals.rs"
+        name: "a_limited_registration_ends_the_sign_in_naming_the_limit_and_when_to_try_again"
+        body: 1f2aa30635a190a01ae76743966a9b81b8d0611561793e4995c9a7a97f8b1769
+      - file: "crates/loft-cli/src/connect/remote/signin/mod.rs"
+        name: "a_limited_registration_gives_the_wait_in_minutes_rounded_up"
+        body: ea8da7b680f39cba683e2f5ab9972d00e642300cd74e27e3805d5b6e4eeac482
+  - node: 01a2a839-d636-7110-837c-a7281250d412
+    reviewed: d92d37eddeb8c5e33884f96c9f1cfe99fbd3ff03c5773b6c37878e50c80f0cab
+    tests:
+      - file: "crates/loft-cli/tests/connect/remote/sign_in/refusals.rs"
+        name: "a_limited_registration_ends_the_sign_in_naming_the_limit_and_when_to_try_again"
+        body: 1f2aa30635a190a01ae76743966a9b81b8d0611561793e4995c9a7a97f8b1769
+      - file: "crates/loft-cli/src/connect/remote/signin/mod.rs"
+        name: "a_limited_registration_without_a_wait_that_reads_says_to_try_again_later"
+        body: 6deb7302ec84faa7aebaf4d16ad1cd2dc2046138ed16efe5f972b88de7b7d9cb
   - node: 01a18e1f-8daa-7674-9603-5aeb283172fc
     reviewed: b1a1cd8ab1636495e7f9856c07b5b623252e4a908b591db86811c1d9021deda2
     tests:
@@ -25776,6 +25803,12 @@ links:
       - file: "crates/loft-cli/tests/connect/remote/contract/failures.rs"
         name: "a_scenario_refuses_every_registration_or_exchange_with_the_oauth_error_it_names"
         body: b42931a5d4ecd8e9b17d58a215534f221ab15e067a18918fbfde5fcf807b8b84
+  - node: 01a2a839-d636-7110-837c-a729d0ba2d74
+    reviewed: de8386add0047211dd65557c21d0d66fcc2228c8e541b9c75795c081659c1a11
+    tests:
+      - file: "crates/loft-cli/tests/connect/remote/contract/auth.rs"
+        name: "a_scenario_that_limits_registrations_refuses_each_with_the_retry_after_it_names"
+        body: 4672b36695e35234b26f355e9f845a8d9b6cb5f027b2e59923b73280714fde7b
   - node: 01a18e1f-8dac-71f7-847a-7252c7346fb2
     reviewed: 788d74f2a30f40519631a619d3d546a463309a3338c0a9c52f6dfe984bad95ca
     tests:

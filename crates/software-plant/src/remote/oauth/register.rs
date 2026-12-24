@@ -5,6 +5,7 @@
 
 use serde_json::{Value, json};
 
+use crate::http::problem::refusal;
 use crate::http::{Request, Response};
 use crate::remote::problem::oauth;
 use crate::remote::{PUBLISHED_FROM, State};
@@ -14,6 +15,12 @@ use super::auth::loopback;
 pub(crate) fn register(state: &mut State, request: &Request) -> Response {
     if let Some(error) = &state.scenario.refused_registration {
         return oauth(error);
+    }
+    if let Some(retry_after) = &state.scenario.limited_registrations {
+        let mut limited = refusal("rate_limited");
+        let header = ("Retry-After".to_owned(), retry_after.clone());
+        limited.headers.push(header);
+        return limited;
     }
     let Ok(metadata) = serde_json::from_slice::<Value>(&request.body) else {
         return oauth("invalid_client_metadata");

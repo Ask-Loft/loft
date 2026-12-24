@@ -18,9 +18,9 @@ use sha2::{Digest as _, Sha256};
 
 use self::discovery::Discovered;
 use self::listener::{Callback, Listener, Waited};
-use super::oauth::{Issued, TokenError, asked, issued, token};
+use super::oauth::{Issued, TokenError, asked, issued, now, token};
 use super::signins::{Covered, SignIn};
-use super::wire::{base64url, query};
+use super::wire::{self, base64url, query};
 use super::{RemoteError, Whose};
 use crate::out::errln;
 
@@ -185,11 +185,37 @@ fn register(discovered: &Discovered, timeout: Duration) -> Result<String, String
     let answer = serde_json::from_slice::<Value>(&reply.body).unwrap_or(Value::Null);
     match answer["client_id"].as_str() {
         Some(client) if (200..300).contains(&reply.status) => Ok(client.to_owned()),
-        _ => Err(format!(
-            "the registration was refused with `{}`",
-            answer["error"].as_str().unwrap_or("no error")
+        _ => Err(refused(
+            reply.status,
+            reply.retry_after.as_deref(),
+            answer["error"].as_str(),
+            now(),
         )),
     }
+}
+
+/// Why a registration answered `status` was refused: the OAuth `error` it gave, or else the
+/// status; and for a `429`, the authorization server's limit and when to try again, the wait that
+/// `retry_after` asks for at `now` in minutes rounded up, or later where none reads.
+fn refused(status: u16, retry_after: Option<&str>, error: Option<&str>, now: u64) -> String {
+    let named = error.map_or_else(
+        || format!("the status {status}"),
+        |error| format!("`{error}`"),
+    );
+    let refused = format!("the registration was refused with {named}");
+    if status != 429 {
+        return refused;
+    }
+    let wait = retry_after.and_then(|value| wire::retry_after(value, now));
+    let when = match wait.map(|seconds| seconds.div_ceil(60)) {
+        Some(1) => "in 1 minute".to_owned(),
+        Some(minutes) => format!("in {minutes} minutes"),
+        None => "later".to_owned(),
+    };
+    format!(
+        "{refused}: the sign-ins from this network address have reached the authorization \
+         server's limit, try again {when}"
+    )
 }
 
 #[cfg(test)]
@@ -215,5 +241,53 @@ mod tests {
                 .all(|b| b.is_ascii_alphanumeric() || b"-_".contains(&b))
         );
         assert_ne!(first, second);
+    }
+
+    #[test]
+    fn a_refused_registration_names_its_oauth_error_or_else_the_status() {
+        let error = refused(400, None, Some("invalid_client_metadata"), 0);
+        assert_eq!(
+            error,
+            "the registration was refused with `invalid_client_metadata`"
+        );
+        // A wait is given for the limit alone.
+        let status = refused(503, Some("60"), None, 0);
+        assert_eq!(status, "the registration was refused with the status 503");
+    }
+
+    #[test]
+    fn a_limited_registration_gives_the_wait_in_minutes_rounded_up() {
+        let date = "Sun, 06 Nov 1994 08:49:37 GMT";
+        for (retry_after, now, wait) in [
+            ("60", 0, "1 minute"),
+            ("61", 0, "2 minutes"),
+            ("840", 0, "14 minutes"),
+            (date, 784_111_777 - 121, "3 minutes"),
+        ] {
+            let said = refused(429, Some(retry_after), None, now);
+            assert_eq!(said, limited("the status 429", &format!("in {wait}")));
+        }
+    }
+
+    #[test]
+    fn a_limited_registration_without_a_wait_that_reads_says_to_try_again_later() {
+        for retry_after in [None, Some("soon")] {
+            let said = refused(429, retry_after, None, 0);
+            assert_eq!(said, limited("the status 429", "later"));
+        }
+    }
+
+    #[test]
+    fn a_limited_registration_with_an_oauth_error_names_it_and_the_limit() {
+        let said = refused(429, Some("60"), Some("slow_down"), 0);
+        assert_eq!(said, limited("`slow_down`", "in 1 minute"));
+    }
+
+    /// The words for a limited registration refused with `named`, to be tried again `when`.
+    fn limited(named: &str, when: &str) -> String {
+        format!(
+            "the registration was refused with {named}: the sign-ins from this network address \
+             have reached the authorization server's limit, try again {when}"
+        )
     }
 }

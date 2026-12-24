@@ -19,6 +19,7 @@ use software_plant::BrowserScenario;
 use software_plant::remote::wire::value;
 use software_plant::remote::{Remote, RemoteScenario, document_address};
 
+use super::assert_problem;
 use super::refreshes::UNREFRESHED;
 use crate::common::Scratch;
 use crate::common::remote::oauth::{
@@ -102,6 +103,17 @@ fn a_public_client_with_loopback_redirects_is_registered_and_others_are_refused(
     assert_eq!(first.status, 201);
     assert_ne!(first.body["client_id"], second.body["client_id"]);
     refuses_a_client_it_cannot_register(&server);
+}
+
+#[test]
+fn a_scenario_that_limits_registrations_refuses_each_with_the_retry_after_it_names() {
+    let remote = Remote::start(RemoteScenario::accepting(KEY).limiting_registrations("840"));
+    let (_, server) = metadata(&remote);
+    for _ in 0..2 {
+        let limited = register(&server, &[REDIRECT], "none");
+        assert_problem(&limited, 429, "rate_limited");
+        assert_eq!(limited.header("retry-after"), Some("840"));
+    }
 }
 
 #[test]

@@ -350,8 +350,11 @@ impl Responder for Simulated {
             .retry_after
             .clone()
             .or_else(|| (response.status == 429).then(|| "1".to_owned()));
+        // A refusal that names its own `Retry-After` keeps it alone.
+        let named = response.headers.iter().any(|(n, _)| n == "Retry-After");
         if let Some(retry) = retry
             && response.status >= 400
+            && !named
         {
             response.headers.push(("Retry-After".to_owned(), retry));
         }
