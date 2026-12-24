@@ -89,6 +89,8 @@ requirements:
         name: "The proof leaves out a criterion that the branch neither adds nor changes, though the criterion's Feature or Interface changed."
       - key: 01a2a3c5-1127-779b-bc45-72c9d1c47cc6
         name: "A `trace` view that does not record which criteria the branch changed gives every criterion it holds."
+      - key: 01a2a83e-d16e-7628-9288-a649be1c8572
+        name: "A proof from a `trace` view recorded before Interface coverage keeps the results of its recorded criteria with a note that a new view is needed to cover Interfaces."
       - key: 01a2a3c5-1127-779b-bc45-72ca86d2c512
         name: "A proof of a branch that adds and changes no criterion says so."
       - key: 01a2a379-8b57-70aa-9a51-b75f4f2f3cd5
