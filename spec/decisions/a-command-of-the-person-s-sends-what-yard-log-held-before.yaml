@@ -1,0 +1,86 @@
+key: 01a2a2bd-67ec-7632-9549-8b5640b2c8b9
+slug: a-command-of-the-person-s-sends-what-yard-log-held-before
+title: "A command of the person's sends what Yard Log held before"
+context: "The outbox takes a version as it is written. Yard Server therefore knows nothing of what Yard Log held before connected mode was turned on, of what a merge brings in or of what a crash kept from the outbox. A version of a block carries the key it was written under. A session file, `git.yaml` and Yard Log's root carry none: a write mints one for each version of them that it sends, and Yard Server takes the greatest key for the newest version of the file. The same Yard Log lies on the machine of each person who works on the branch."
+state:
+  kind: accepted
+  selectedOption: 01a2a2bd-67ec-7632-9549-8b5aa6bdfb84
+  outcome: "`loft yard backfill` puts every version that the Yard Logs of a tree hold into the outbox when the person runs it: each version of a block under its own key, and each session file, `git.yaml` and passport under a key made from what it says, as the Feature '`loft yard backfill`' states."
+drivers:
+  - key: 01a2a2bd-67ec-7632-9549-8b574ec06fbf
+    kind: local
+    label: "The person asks for it"
+    statement: "What was written before connected mode was turned on goes only where the person asks for it."
+  - key: 01a2a2bd-67ec-7632-9549-8b5839c7d715
+    kind: local
+    label: "The newest stays the newest"
+    statement: "An older copy of a file never stands for the file on Yard Server once a newer one is there."
+  - key: 01a2a2bd-67ec-7632-9549-8b5949bd3947
+    kind: local
+    label: "A second run adds nothing"
+    statement: "A second run, on the same machine or another, adds nothing to what Yard Server holds."
+options:
+  - key: 01a2a2bd-67ec-7632-9549-8b5aa6bdfb84
+    title: "A command, with keys made from the contents"
+    description: "The person runs a command, and the key of a file's version follows from what the file says."
+  - key: 01a2a2bd-67ec-7632-9549-8b5b88ead8bb
+    title: "A command, with new keys"
+    description: "The person runs a command, and each file's version gets a new key, as a write gives it."
+  - key: 01a2a2bd-67ec-7632-9549-8b5c297b2245
+    title: "At the first write"
+    description: "The first write in connected mode puts the whole history into the outbox, with keys made from the contents."
+assessments:
+  - option: 01a2a2bd-67ec-7632-9549-8b5aa6bdfb84
+    driver: 01a2a2bd-67ec-7632-9549-8b574ec06fbf
+    rating: supports
+    rationale: "nothing of the history goes before the command runs"
+  - option: 01a2a2bd-67ec-7632-9549-8b5aa6bdfb84
+    driver: 01a2a2bd-67ec-7632-9549-8b5839c7d715
+    rating: supports
+    rationale: "the key holds the time that the file itself gives"
+  - option: 01a2a2bd-67ec-7632-9549-8b5aa6bdfb84
+    driver: 01a2a2bd-67ec-7632-9549-8b5949bd3947
+    rating: supports
+    rationale: "one state of a file gives one key, which Yard Server answers `held`"
+  - option: 01a2a2bd-67ec-7632-9549-8b5b88ead8bb
+    driver: 01a2a2bd-67ec-7632-9549-8b574ec06fbf
+    rating: supports
+    rationale: "nothing of the history goes before the command runs"
+  - option: 01a2a2bd-67ec-7632-9549-8b5b88ead8bb
+    driver: 01a2a2bd-67ec-7632-9549-8b5839c7d715
+    rating: conflicts
+    rationale: "an old copy sent today gets the greatest key"
+  - option: 01a2a2bd-67ec-7632-9549-8b5b88ead8bb
+    driver: 01a2a2bd-67ec-7632-9549-8b5949bd3947
+    rating: conflicts
+    rationale: "each run adds a version of each file"
+  - option: 01a2a2bd-67ec-7632-9549-8b5c297b2245
+    driver: 01a2a2bd-67ec-7632-9549-8b574ec06fbf
+    rating: conflicts
+    rationale: "the history goes as soon as connected mode is on"
+  - option: 01a2a2bd-67ec-7632-9549-8b5c297b2245
+    driver: 01a2a2bd-67ec-7632-9549-8b5839c7d715
+    rating: supports
+    rationale: "the key holds the time that the file itself gives"
+  - option: 01a2a2bd-67ec-7632-9549-8b5c297b2245
+    driver: 01a2a2bd-67ec-7632-9549-8b5949bd3947
+    rating: supports
+    rationale: "one state of a file gives one key, which Yard Server answers `held`"
+consequences:
+  - key: 01a2a2bd-67ec-7632-9549-8b5d4265ebf4
+    kind: benefit
+    statement: "One command sends the history, what a merge brought in and what a crash left behind."
+  - key: 01a2a2bd-67ec-7632-9549-8b5efc084f84
+    kind: cost
+    statement: "What a merge brings in goes only once the person runs the command again."
+  - key: 01a2a2bd-67ec-7632-9549-8b5f3046e471
+    kind: cost
+    statement: "A state of a file that a write has sent goes a second time under the key made from it, so Yard Server holds two versions of the same contents."
+  - key: 01a2a2bd-67ec-7632-9549-8b606f941313
+    kind: risk
+    statement: "Of two copies of a file, the one that gives the later time stands for the file, whichever clock that time came from."
+subjects:
+  - role: affected
+    node: 01a20dc8-c58a-758b-b099-8a0a2a0b43e3
+  - role: outcome
+    node: 01a2a2b9-e3c0-7386-a038-acaa6503dcc9

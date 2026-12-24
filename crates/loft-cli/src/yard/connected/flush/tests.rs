@@ -1,16 +1,45 @@
+mod due;
+mod several;
+mod time;
+
 use std::cell::Cell;
-use std::collections::BTreeSet;
 use std::fs;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use loft_ports::PortError;
 use loft_ports::clock::Clock;
+use serde_json::json;
 use software_plant::YardServer;
 use yardlog_store::outbox::Outbox;
 
-use super::sending::{MOST_TIME, drain};
+use super::addresses::{Address, Credential};
+use super::left;
+use super::limits::{Limits, MOST_TIME};
+use super::record::Record;
+use super::sending::{Flushed, drain};
 
 const WAIT: Duration = Duration::from_secs(2);
+
+/// The token of the simulator, as `LOFT_YARD_SERVER_TOKEN` gives one.
+fn token() -> Credential {
+    Credential::Token(software_plant::yard_server::TOKEN.to_owned())
+}
+
+/// The address `endpoint` with that token.
+fn address(endpoint: &str) -> Address {
+    Address {
+        endpoint: endpoint.to_owned(),
+        credential: token(),
+    }
+}
+
+/// What a run that starts now by `clock`, the first for the address of `outbox`, does there.
+fn drained(outbox: &Outbox, clock: &dyn Clock) -> Flushed {
+    let limits = Limits::new(clock, WAIT);
+    let flushed = drain(outbox, &token(), &limits, &Record::default());
+    left(flushed, outbox)
+}
 
 /// A clock whose every reading of the elapsed time finds `step` more passed than the last.
 struct Stepping {
@@ -34,7 +63,7 @@ impl Clock for Stepping {
 
 /// A fresh directory under the system's temporary one, removed when the test ends, whether it
 /// passed or failed.
-struct Fresh(std::path::PathBuf);
+struct Fresh(PathBuf);
 
 impl Fresh {
     fn new(name: &str) -> Self {
@@ -48,21 +77,28 @@ impl Drop for Fresh {
     }
 }
 
+/// The record of the version `key`, as an entry holds it and Yard Server takes it.
+fn version(key: &str) -> String {
+    format!(
+        r#"{{"record":"version","yardLog":"y","stage":"s","block":"b","kind":"note","id":"n","version":{{"key":"{key}"}}}}"#
+    )
+}
+
+/// Writes the entry of the version `key` for `endpoint` into the outbox in `dir`: its file.
+fn entry(dir: &Path, endpoint: &str, key: &str) -> PathBuf {
+    fs::create_dir_all(dir).unwrap();
+    let file = dir.join(format!("{key}.json"));
+    let text = yardlog::codec::connected::entry::write(endpoint, &version(key));
+    fs::write(&file, text).unwrap();
+    file
+}
+
 /// An outbox for `endpoint` in a fresh directory, holding `count` small entries.
 fn filled(endpoint: &str, count: usize) -> (Outbox, Fresh) {
     let fresh = Fresh::new("loft-flush");
     let dir = fresh.0.clone();
-    fs::create_dir_all(&dir).unwrap();
     for n in 0..count {
-        let key = format!("00000000-0000-7000-8000-{n:012}");
-        let record = format!(
-            r#"{{"record":"version","yardLog":"y","stage":"s","block":"b","kind":"note","id":"n{n}","version":{{"key":"{key}"}}}}"#
-        );
-        fs::write(
-            dir.join(format!("{key}.json")),
-            yardlog::codec::connected::entry::write(endpoint, &record),
-        )
-        .unwrap();
+        entry(&dir, endpoint, &format!("00000000-0000-7000-8000-{n:012}"));
     }
     (Outbox::new(dir, endpoint), fresh)
 }
@@ -77,13 +113,7 @@ fn a_run_that_has_sent_for_5_minutes_ends_after_the_batch_on_its_way_and_counts_
         step: MOST_TIME / 5 * 2,
         passed: Cell::new(Duration::ZERO),
     };
-    let flushed = drain(
-        &outbox,
-        software_plant::yard_server::TOKEN,
-        WAIT,
-        &clock,
-        BTreeSet::new(),
-    );
+    let flushed = drained(&outbox, &clock);
     assert_eq!(server.requests().len(), 2);
     assert_eq!(flushed.outcome, "sent");
     assert_eq!((flushed.sent, flushed.remaining()), (32, 8));
@@ -97,13 +127,7 @@ fn a_run_with_time_to_spare_sends_every_batch() {
         step: Duration::from_secs(1),
         passed: Cell::new(Duration::ZERO),
     };
-    let flushed = drain(
-        &outbox,
-        software_plant::yard_server::TOKEN,
-        WAIT,
-        &clock,
-        BTreeSet::new(),
-    );
+    let flushed = drained(&outbox, &clock);
     assert_eq!(server.requests().len(), 3);
     assert_eq!((flushed.sent, flushed.remaining()), (40, 0));
 }
@@ -130,11 +154,11 @@ impl software_plant::http::Responder for StoresThenComesBack {
             .as_array()
             .unwrap()
             .iter()
-            .map(|record| serde_json::json!({"version": record["version"]["key"], "outcome": "stored"}))
+            .map(|record| json!({"version": record["version"]["key"], "outcome": "stored"}))
             .collect();
         software_plant::http::Response::json(
             200,
-            &serde_json::json!({"format": "yardlog-answer/1", "outcomes": outcomes}),
+            &json!({"format": "yardlog-answer/1", "outcomes": outcomes}),
         )
         .into()
     }
@@ -148,7 +172,7 @@ fn a_run_asked_to_come_back_later_ends_paused_even_where_earlier_batches_went() 
         step: Duration::from_secs(1),
         passed: Cell::new(Duration::ZERO),
     };
-    let flushed = drain(&outbox, "token", WAIT, &clock, BTreeSet::new());
+    let flushed = drained(&outbox, &clock);
     assert_eq!(flushed.outcome, "paused");
     assert_eq!(flushed.sent, 16);
     assert_eq!(flushed.retry_after, Some(60));
@@ -194,7 +218,7 @@ fn a_retry_after_in_seconds_counts_from_the_answer() {
     let time = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(1000));
     let server = software_plant::http::Server::start(SlowToComeBack(time.clone()));
     let (outbox, _fresh) = filled(&server.url(), 1);
-    let flushed = drain(&outbox, "token", WAIT, &Shared(time), BTreeSet::new());
+    let flushed = drained(&outbox, &Shared(time));
     assert_eq!(flushed.retry_after, Some(1014));
 }
 
@@ -220,6 +244,7 @@ fn a_record_that_replaces_another_keeps_a_time_to_come_back_after_that_has_not_p
         ended,
         outcome: "failed",
         why: None,
+        refused_clients: Vec::new(),
         not_before: None,
         later: &later,
         later_at: None,
@@ -246,6 +271,7 @@ fn a_record_keeps_the_later_key_of_each_entry_the_run_did_not_take_while_it_wait
         ended: 1,
         outcome: "sent",
         why: None,
+        refused_clients: Vec::new(),
         not_before: None,
         later: &later,
         later_at: None,
@@ -267,6 +293,7 @@ fn a_record_keeps_the_later_key_of_an_entry_taken_in_a_batch_yard_server_did_not
         ended: 1,
         outcome: "paused",
         why: None,
+        refused_clients: Vec::new(),
         not_before: Some(60),
         later: &later,
         later_at: None,
@@ -274,124 +301,6 @@ fn a_record_keeps_the_later_key_of_an_entry_taken_in_a_batch_yard_server_did_not
     };
     let next = super::record::next(&previous, &run, &keys(&["k"]));
     assert_eq!(next.later, codes(&[("k", "unknown_report_version")]));
-}
-
-/// Connected mode on for `endpoint`, with the home of Yard in a fresh directory.
-fn on(endpoint: &str) -> (super::Mode, Fresh) {
-    let fresh = Fresh::new("loft-due");
-    let home = yardlog_store::home::Home::at(&fresh.0);
-    let outbox = home.outbox(endpoint);
-    let mode = super::Mode::On(super::Connection {
-        home,
-        outbox,
-        token: "token".to_owned(),
-    });
-    (mode, fresh)
-}
-
-/// Puts an entry of `format` for `endpoint` into the outbox of `mode`, named by `key`.
-fn put(mode: &super::Mode, endpoint: &str, key: &str, format: &str) {
-    let super::Mode::On(connection) = mode else {
-        unreachable!()
-    };
-    let dir = connection.outbox.dir();
-    fs::create_dir_all(dir).unwrap();
-    let record = format!(r#"{{"record":"version","version":{{"key":"{key}"}}}}"#);
-    let mut entry: serde_json::Value =
-        serde_json::from_str(&yardlog::codec::connected::entry::write(endpoint, &record)).unwrap();
-    entry["format"] = serde_json::json!(format);
-    fs::write(dir.join(format!("{key}.json")), entry.to_string()).unwrap();
-}
-
-/// Writes `record` as the last run for `endpoint` in the home of `mode`.
-fn recorded(mode: &super::Mode, endpoint: &str, record: &serde_json::Value) {
-    let super::Mode::On(connection) = mode else {
-        unreachable!()
-    };
-    fs::create_dir_all(connection.home.dir()).unwrap();
-    fs::write(
-        connection.home.dir().join("flush.json"),
-        serde_json::json!({ endpoint: record }).to_string(),
-    )
-    .unwrap();
-}
-
-const ADDRESS: &str = "http://127.0.0.1:1";
-
-#[test]
-fn a_flush_is_due_once_an_entry_for_the_address_waits() {
-    let (mode, _fresh) = on(ADDRESS);
-    assert!(!super::due(&mode, 0));
-    put(
-        &mode,
-        ADDRESS,
-        "00000000-0000-7000-8000-000000000001",
-        "yardlog-outbox/1",
-    );
-    assert!(super::due(&mode, 0));
-}
-
-#[test]
-fn no_flush_is_due_without_connected_mode() {
-    assert!(!super::due(&super::Mode::Off(Vec::new()), 0));
-    assert!(!super::due(&super::Mode::Homeless, 0));
-}
-
-#[test]
-fn no_flush_is_due_for_entries_of_another_address_or_of_a_newer_format() {
-    let (mode, _fresh) = on(ADDRESS);
-    put(
-        &mode,
-        "http://127.0.0.1:2",
-        "00000000-0000-7000-8000-000000000001",
-        "yardlog-outbox/1",
-    );
-    put(
-        &mode,
-        ADDRESS,
-        "00000000-0000-7000-8000-000000000002",
-        "yardlog-outbox/9",
-    );
-    assert!(!super::due(&mode, 0));
-}
-
-#[test]
-fn no_flush_is_due_for_entries_yard_server_will_take_later_alone() {
-    let (mode, _fresh) = on(ADDRESS);
-    let key = "00000000-0000-7000-8000-000000000001";
-    put(&mode, ADDRESS, key, "yardlog-outbox/1");
-    recorded(
-        &mode,
-        ADDRESS,
-        &serde_json::json!({"ended": "2026-01-01T00:00:00Z", "outcome": "sent", "later": {key: "unknown_report_version"}}),
-    );
-    assert!(!super::due(&mode, 0));
-    put(
-        &mode,
-        ADDRESS,
-        "00000000-0000-7000-8000-000000000002",
-        "yardlog-outbox/1",
-    );
-    assert!(super::due(&mode, 0));
-}
-
-#[test]
-fn no_flush_is_due_before_the_time_yard_server_asked_to_come_back_after() {
-    let (mode, _fresh) = on(ADDRESS);
-    put(
-        &mode,
-        ADDRESS,
-        "00000000-0000-7000-8000-000000000001",
-        "yardlog-outbox/1",
-    );
-    recorded(
-        &mode,
-        ADDRESS,
-        &serde_json::json!({"ended": "2026-01-01T00:00:00Z", "outcome": "paused", "notBefore": "2026-01-01T00:02:00Z"}),
-    );
-    let at = 1_767_225_600;
-    assert!(!super::due(&mode, at + 119));
-    assert!(super::due(&mode, at + 120));
 }
 
 #[test]
@@ -404,13 +313,7 @@ fn a_batch_split_after_a_413_sends_no_half_once_the_run_s_5_minutes_have_passed(
         step: Duration::from_mins(3),
         passed: Cell::new(Duration::ZERO),
     };
-    let flushed = drain(
-        &outbox,
-        software_plant::yard_server::TOKEN,
-        WAIT,
-        &clock,
-        BTreeSet::new(),
-    );
+    let flushed = drained(&outbox, &clock);
     assert_eq!(server.requests().len(), 1);
     assert_eq!((flushed.outcome, flushed.remaining()), ("sent", 4));
 }
@@ -422,6 +325,7 @@ fn the_hour_of_the_versions_put_off_counts_from_yard_server_s_answer() {
         ended: 400,
         outcome: "sent",
         why: None,
+        refused_clients: Vec::new(),
         not_before: None,
         later: &later,
         later_at: Some(100),

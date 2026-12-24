@@ -1,0 +1,115 @@
+key: 01a2a2b9-2d1e-703f-8a67-597f3c49ff7c
+slug: send-with-the-person-s-sign-in
+name: "Send with the person's sign-in"
+body: |
+  A person who works on a connected document has signed in to its remote with `loft remote login`, and that one sign-in covers the remote and the companion resources it lists, a Yard Server among them under the kind `yard`. The sending uses it, so the person signs in once for both and keeps no token for Yard Server by hand.
+
+  An entry of the outbox knows its address and no repository, and so does the sending: `loft yard flush` sends to every Yard Server that a kept sign-in covers, whichever repository the versions came from. What one session leaves goes with the next flush of any session of the person, and what was put before connected mode was turned off in a repository still goes. Each address keeps its own record in `~/.yard/flush.json`, with a pause of its own, so a Yard Server that is down holds up no other.
+
+  With the two variables set, the flush sends to the address they name and to no other, with their token.
+realizes:
+  - 01a13a90-3554-7631-bb13-097e6805bffe
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+mentions:
+  - 01a20dc8-c58a-758b-b099-8a0a2a0b43e3
+  - 01a20dc8-c593-7357-875c-81c4d2d63486
+  - 01a20dc8-c593-7357-875c-81f0ef6e3543
+requirements:
+  - key: 01a2a2b9-2d1e-703f-8a67-598031e186f8
+    statement:
+      form: optional
+      where: "neither `LOFT_YARD_SERVER_ENDPOINT` nor `LOFT_YARD_SERVER_TOKEN` is set"
+      system: "`loft yard flush`"
+      shall: "run the sending for each Yard Server that a sign-in kept by `loft remote login` covers."
+    criteria:
+      - key: 01a2a2b9-2d1e-703f-8a67-59814cf20817
+        name: "A sign-in covers a Yard Server where it holds a companion resource of the kind `yard`, whose address is that of the Yard Server."
+      - key: 01a2a2b9-2d1e-703f-8a67-59821ac46abf
+        name: "Entries for two Yard Servers that two kept sign-ins cover go in one run, each to its own address."
+      - key: 01a2a2b9-2d1e-703f-8a67-5983b7e074ec
+        name: "An entry for an address that no kept sign-in covers stays in the outbox."
+      - key: 01a2a2b9-2d1e-703f-8a67-5984ff383650
+        name: "The repository the flush runs in and its `loft.yardServer` change nothing of what it sends."
+      - key: 01a2a2b9-2d1e-703f-8a67-5985ba74a641
+        name: "The address whose last run ended the longest ago is sent to first, and one with no run recorded before it."
+      - key: 01a2a2b9-2d1e-703f-8a67-5986c10dea80
+        name: "The 5 minutes of a run count from its start, across every address it sends to."
+  - key: 01a2a2b9-2d1e-703f-8a67-59879b9b39d8
+    statement:
+      form: unwanted
+      if: "the sending to one address fails or is paused"
+      system: "`loft yard flush`"
+      shall: "go on with the next address."
+    criteria:
+      - key: 01a2a2b9-2d1e-703f-8a67-5988036feca6
+        name: "With one Yard Server down, the entries for another go in the same run."
+      - key: 01a2a2b9-2d1e-703f-8a67-5989ef75513d
+        name: "An address whose pause has not passed gets no request, and the entries for another go."
+  - key: 01a2a2b9-2d1e-703f-8a67-598a0f2215c1
+    statement:
+      form: event_driven
+      when: "the sending has an entry to send to a Yard Server that a kept sign-in covers"
+      system: "the sending"
+      shall: "send it with that sign-in's access token for that Yard Server, refreshed as a connected command refreshes one and once half of its lifetime has passed."
+    body: "An authorization server may end a sign-in that has not been refreshed for longer than it allows. With a refresh only in the token's last 5 minutes or later, the time left for it before that end can fall within one night. A refresh from the middle of the token's lifetime on leaves a person who works every day time to spare. A longer break can still end the sign-in, and \"Claude Yard hook\" states how the person hears of it."
+    criteria:
+      - key: 01a2a2b9-2d1e-703f-8a67-598b70188bfc
+        name: "The request carries the access token of the companion resource, not that of the remote's protected resource."
+      - key: 01a2a2b9-2d1e-703f-8a67-598ce8bae8c6
+        name: "An access token that has expired is refreshed before the first batch, and the sign-in is kept with its new tokens."
+      - key: 01a2a843-d704-72c3-a12c-b3819e8f3e27
+        name: "An access token that has lived half of its `expiresIn` or longer is refreshed before the first batch."
+      - key: 01a2a843-d704-72c3-a12c-b3823db687a8
+        name: "An access token that has lived less than half of its `expiresIn` and expires later than 5 minutes ahead, of a sign-in that records no refresh, is not refreshed."
+      - key: 01a2a843-d704-72c3-a12c-b3834138a596
+        name: "An access token kept without an `expiresIn` is refreshed only as a connected command refreshes one."
+      - key: 01a2a2b9-2d1e-703f-8a67-598d767dae28
+        name: "A run with nothing to send to the address refreshes no token for it."
+      - key: 01a2a2b9-2d1e-703f-8a67-598e7c42772e
+        name: "Where more than one kept sign-in covers the address, the run uses the first that gives a token, in the order of their remotes' addresses."
+      - key: 01a2a2b9-2d1e-703f-8a67-598ff1c0ef15
+        name: "A request for a token waits no longer for its answer than a batch does."
+  - key: 01a2a2b9-2d1e-703f-8a67-59901e5f90a6
+    statement:
+      form: unwanted
+      if: "no kept sign-in that covers the address gives an access token"
+      system: "the sending"
+      shall: "send nothing to the address and end the run for it as `failed`."
+    criteria:
+      - key: 01a2a2b9-2d1e-703f-8a67-5991ac65571a
+        name: "Every entry for the address stays in the outbox."
+      - key: 01a2a2b9-2d1e-703f-8a67-5992c995e7db
+        name: "After a refused refresh, the error names the remote and `loft remote login`, which signs in to it again."
+      - key: 01a2a2b9-2d1e-703f-8a67-5993c520d967
+        name: "Where the authorization server gives no answer in time, the error says so and asks for no sign-in."
+      - key: 01a2a2b9-2d1e-703f-8a67-59942e6f28a5
+        name: "A run that asked for a token and got none keeps the sending away from the address as a run whose batch did not go does."
+  - key: 01a2a3de-149c-706f-b91d-7f4e138ad6cd
+    statement:
+      form: unwanted
+      if: "Yard Server refuses the access token with `401` and the code `unauthenticated`"
+      system: "the sending"
+      shall: "end the run for the address as `failed` with no further request."
+    criteria:
+      - key: 01a2a3de-149c-706f-b91d-7f4f8f217a2b
+        name: "Where a kept sign-in gave the token, the error names the status, the remote and `loft remote login`, which signs in to it again."
+      - key: 01a2a3de-149c-706f-b91d-7f5084ca10e6
+        name: "Where the refused token is the one `LOFT_YARD_SERVER_TOKEN` names, the error names the status and no sign-in."
+      - key: 01a2a417-0f06-7499-915c-85e9ea199199
+        name: "The run ends so whichever request the refusal answers: a batch, a probe or a part of a batch."
+      - key: 01a2a417-0f06-7499-915c-85ea4a44d4b3
+        name: "Every entry that the run has not settled stays in the outbox, and none is marked `later` for the refusal."
+  - key: 01a2a854-8364-77c9-a236-e77567c7de77
+    statement:
+      form: unwanted
+      if: "a run for an address fails because the authorization server refuses to refresh each kept sign-in that covers it, or because Yard Server refuses with `401` and the code `unauthenticated` the access token that one of them gave"
+      system: "the sending"
+      shall: "record in `~/.yard/flush.json` that the address waits for a new sign-in, with the client of each sign-in so refused."
+    body: "A server that does not answer, or that asks to come back later, is tried again, and the failure passes by itself. A refused sign-in stays refused until the person replaces it, so whoever tells them has to know the two apart."
+    criteria:
+      - key: 01a2a854-8364-77c9-a236-e776f00ce92b
+        name: "A run in which one sign-in that covers the address got no answer to its refresh, or an answer that does not read, records no such wait."
+      - key: 01a2a854-8364-77c9-a236-e777be435148
+        name: "A run that Yard Server refuses with `401` for the token that `LOFT_YARD_SERVER_TOKEN` names records no such wait."
+      - key: 01a2a854-8364-77c9-a236-e7784a6d9102
+        name: "A later run that replaces the record of the address and does not fail so removes the wait."

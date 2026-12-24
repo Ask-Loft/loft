@@ -2,13 +2,17 @@ key: 01a20dc8-c593-7357-875c-81a0c59cbae3
 slug: keep-the-outbox
 name: "Keep the outbox"
 body: |
-  The outbox, `~/.yard/outbox/`, is a transactional outbox: the write that seals a version also puts a copy of it there, ready to be sent as it is, and the copy stays until Yard Server has taken it. Sending reads the outbox alone, with no git, no lock of Yard Log and no worktree, so a worktree removed or a branch renamed meanwhile does not stop a version from going. The outbox holds an entry for each version not yet sent, named by the version's key; a version is sealed once written, so an entry never goes stale, though the block's `id` it carries is the one the block had when the version was written.
+  The outbox, `~/.yard/outbox/`, is a transactional outbox: the write that seals a version also puts a copy of it there, ready to be sent as it is, and the copy stays until Yard Server has taken it or, for a session file, until a write puts the file's next version, as "Send the session files" states. Sending reads the outbox alone, with no git, no lock of Yard Log and no worktree, so a worktree removed or a branch renamed meanwhile does not stop a version from going. Each entry is named by its version's key; a version is sealed once written, so an entry never goes stale, though the block's `id` it carries is the one the block had when the entry was put.
 
-  One outbox serves every tree and every Yard Server on the machine. Each entry names the address of the Yard Server it is for, and sending takes only the entries of its own address, so that turning connected mode to another server never sends a version where it was not meant to go. The address goes no further than the machine.
+  One outbox serves every tree and every Yard Server on the machine. Each entry names the address of the Yard Server it is for, and sending takes only the entries of its own address, so that turning connected mode to another server never sends a version where it was not meant to go. The address goes no further than the machine. An entry is named by its version's key alone, so a version waits for one Yard Server at a time.
 
-  Beside the outbox, `~/.yard/flush.json` records for each address how the last run of the sending ended, how many runs in a row a batch did not go, the time before which no run makes a request, and which versions Yard Server will take later, each with its code, with the time before which they are not sent again. A version put off this way stays marked until a run sends it again, as a deferred message of a mail queue does, so that a person reading `loft yard status` sees why it waits, and the Codex Yard worker does not wake the flush for it alone.
+  Beside the outbox, `~/.yard/flush.json` records for each address how the last run of the sending ended, how many runs in a row a batch did not go, the time before which no run makes a request, and which versions are put off, with the time before which they are not sent again: those Yard Server will take later, each with its code, and those that did not go alone while another version did, each with what became of it. A version put off this way stays marked until a run sends it again, as a deferred message of a mail queue does, so that a person reading `loft yard status` sees why it waits, and the Codex Yard worker does not wake the flush for it alone.
 
-  A version is copied after its write is saved and before the lock of Yard Log is released. A crash between the two leaves the version saved and never sent, which is the better failure: the outbox never holds a version that Yard Log does not. Versions that a merge of Yard Log brings in, and versions a crash left unsent, wait for the history sync of a later wave.
+  A version that Yard Server refused is moved aside into `~/.yard/outbox/dead/` with the reason, so that it holds up no other, as is a file that is no entry. No run of the sending reads it there, and none is removed for its age, so that no version is lost without a word: `loft yard backfill` takes the refused ones back, when the person runs it.
+
+  A version is copied after its write is saved and before the lock of Yard Log is released. A crash between the two leaves the version saved and never sent, which is the better failure: the outbox never holds a version that Yard Log does not. Versions that a merge of Yard Log brings in, and versions a crash left unsent, are put there by `loft yard backfill`.
+
+  A batch of versions carries at most 1 MiB, and Yard Server refuses a larger one for good. A version that would not fit a batch of its own, such as a `loft` block with a large report or a session file that has grown, is left out of the outbox with a warning, rather than refused and moved aside once it is sent. Yard Log keeps it, and of a session file Yard Server keeps the last version that fit.
 realizes:
   - 01a16469-559e-73c4-85f2-71a7729da1ec
   - 01a16469-559e-73c4-85f2-71b305365c69
@@ -49,7 +53,7 @@ requirements:
       - key: 01a20dc8-c593-7357-875c-81ac32a6c1c7
         name: "An entry is a JSON object of `format`, `to` and `record`."
       - key: 01a20dc8-c593-7357-875c-81ad156d0928
-        name: "`to.endpoint` is the address `LOFT_YARD_SERVER_ENDPOINT` named when the version was written, without a trailing `/`."
+        name: "`to.endpoint` is the address that connected mode sent to when the entry was put, without a trailing `/`."
       - key: 01a20dc8-c593-7357-875c-81ae19c1ae49
         name: "`record` is the record that a batch of versions carries for the version."
       - key: 01a20dc8-c593-7357-875c-81af8c1c1fd0
@@ -92,8 +96,10 @@ requirements:
         name: "A file that is not JSON is moved into `~/.yard/outbox/dead/`."
       - key: 01a20dc8-c593-7357-875c-81bbb57959a7
         name: "A JSON file whose `format` does not name `yardlog-outbox` is moved into `~/.yard/outbox/dead/`."
+      - key: 01a2a2b7-9c6e-73ee-bd66-73e76ac66b45
+        name: "A file whose record gives as its version's key anything but a UUID in lowercase, hyphenated form is moved into `~/.yard/outbox/dead/`."
       - key: 01a20dc8-c593-7357-875c-81bcccf755b5
-        name: "A file in `~/.yard/outbox/dead/` is never read again."
+        name: "The sending reads no file of `~/.yard/outbox/dead/`."
       - key: 01a20dc8-c593-7357-875c-81bde131b8ab
         name: "The entries after a moved file are sent as if it had not been there."
   - key: 01a20dc8-c593-7357-875c-81be67af9843
@@ -138,7 +144,7 @@ requirements:
     statement:
       form: ubiquitous
       system: "The sending"
-      shall: "record in `~/.yard/flush.json`, for its address, the time its last run ended, its outcome, why a batch did not go where one did not, the number of runs in a row that ended `failed` after a request, the time before which no run makes a request, the key of each version Yard Server will take later with the code it gave, and the time before which those versions are not sent again."
+      shall: "record in `~/.yard/flush.json`, for its address, the time its last run ended, its outcome, why a batch did not go where one did not, whether the address waits for a new sign-in, the number of runs in a row that ended `failed` after a request, the time before which no run makes a request, the key of each version it marks `later` with the code it was put off for, and the time before which those versions are not sent again."
     criteria:
       - key: 01a213cb-9c28-769e-b7c8-43d929438c84
         name: "`~/.yard/flush.json` holds one record for each address that a run has run for."
@@ -153,7 +159,7 @@ requirements:
       - key: 01a216fa-feac-7221-aee1-71669d4c89e6
         name: "A run that replaces the record keeps the `later` key of each entry it did not take, while the entry is in the outbox."
       - key: 01a21dc4-1383-72e5-acab-a994e837b6dc
-        name: "A run in which Yard Server answered a version `later` sets the time before which the versions marked `later` are not sent again to 1 hour after the answer."
+        name: "A run that marks a version `later` sets the time before which the versions marked so are not sent again to 1 hour after the mark."
       - key: 01a21dc4-1383-72e5-acab-a9950d9f2514
         name: "A run that replaces the record keeps a time before which the versions marked `later` are not sent again that has not passed."
       - key: 01a21dc4-1383-72e5-acab-a996a119a1be
@@ -166,3 +172,22 @@ requirements:
         name: "The file holds no token."
       - key: 01a213cb-9c28-769e-b7c8-43dee6b03715
         name: "The file is written to a temporary file and renamed into place."
+  - key: 01a27ee2-e30a-76ff-9674-d26f01dc7e63
+    statement:
+      form: unwanted
+      if: "a new version would make a batch of versions larger than 1 MiB on its own"
+      system: "`yardlog-store`"
+      shall: "put no entry for it and give a warning that names it, which the writing command prints on standard error."
+    criteria:
+      - key: 01a27ee2-e30a-76ff-9674-d270a0ad0a8e
+        name: "A write that saves an activity file too large for a batch of its own puts no entry for that file."
+      - key: 01a2a2b7-9c6e-73ee-bd66-73e8052220ee
+        name: "A write that adds a `loft` block whose version is too large for a batch of its own puts no entry for that version."
+      - key: 01a27ee2-e30a-76ff-9674-d2717aaf372d
+        name: "The same write puts the entries of its other new versions."
+      - key: 01a27ee2-e30a-76ff-9674-d27253bee03e
+        name: "The warning names the outbox and the block's id or the session file."
+      - key: 01a27ee2-e30a-76ff-9674-d273171646b2
+        name: "A version whose batch of one is exactly 1 MiB is put."
+      - key: 01a27ee2-e30a-76ff-9674-d2744d9c89c3
+        name: "The write is kept, and the command's outcome and exit status are those it gives without connected mode."

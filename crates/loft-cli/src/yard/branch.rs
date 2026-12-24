@@ -12,7 +12,7 @@ use yardlog::{Actor, Time, YardLog};
 use yardlog_store::git::YardGit;
 use yardlog_store::{Held, Place, YARD, YardStore, YardStoreError};
 
-use super::args::{Beyond, DEFAULT_BASE, DEFAULT_PORT};
+use super::args::{Beyond, DEFAULT_BASE, DEFAULT_PORT, OnBranch};
 use super::failure::{self, Failure};
 use super::page;
 use crate::out::errln;
@@ -25,16 +25,18 @@ pub struct Branch {
 }
 
 impl Branch {
-    /// The Yard Log of the branch the worktree holding `dir` is on.
-    pub fn locate(dir: &Path, beyond: Beyond) -> Result<Self, Failure> {
+    /// The Yard Log of the branch the worktree holding `dir` is on, refused as [`located`] refuses
+    /// it, before anything of Yard Log is read or written.
+    pub fn locate(dir: &Path, on: impl Into<OnBranch>) -> Result<Self, Failure> {
+        let on = on.into();
         let git = YardGit::default();
-        let place = Place::locate(&git, dir)?;
-        Self::at(git, place, beyond)
+        let place = located(&git, dir, on.branch.as_deref())?;
+        Self::at(git, place, on.page)
     }
 
     /// The Yard Log of the branch `place` is on.
     pub fn at(git: YardGit, place: Place, beyond: Beyond) -> Result<Self, Failure> {
-        let store = YardStore::new(place)?.with_outbox(super::connected::flush::outbox());
+        let store = YardStore::new(place)?.finding_outbox(super::connected::mode::outbox);
         Ok(Self { git, store, beyond })
     }
 
@@ -178,6 +180,35 @@ impl Branch {
     }
 }
 
+/// The worktree that holds `dir`, refused where it is not on `named`, the branch `--branch` names.
+pub fn located(git: &YardGit, dir: &Path, named: Option<&str>) -> Result<Place, Failure> {
+    let place = Place::locate(git, dir)?;
+    hold_to(&place, named)?;
+    Ok(place)
+}
+
+/// Refuses `place` where `named`, the branch `--branch` names, is another than the one its worktree
+/// is on. It is held to the very reading of git the command then acts by, so that the command
+/// reaches the Yard Log of the branch named or none. A switch of the worktree after that reading,
+/// as while a write waits for Yard Log's lock, is not seen: the write goes to the folder of the
+/// branch named all the same.
+fn hold_to(place: &Place, named: Option<&str>) -> Result<(), Failure> {
+    let Some(named) = named.filter(|named| place.checked_out.as_deref() != Some(*named)) else {
+        return Ok(());
+    };
+    let on = match &place.checked_out {
+        Some(branch) => format!("the branch `{branch}`"),
+        None => "a detached HEAD".to_owned(),
+    };
+    Err(Failure::one(
+        "branch",
+        format!(
+            "{}: the worktree is on {on}, not on `{named}`, the branch `--branch` names",
+            place.tree.display()
+        ),
+    ))
+}
+
 /// Why a change under Yard Log's lock was not applied: the store failed, or the change refused
 /// with `R`.
 pub enum Unapplied<R> {
@@ -298,25 +329,47 @@ pub fn log_of(held: &Held) -> Option<&YardLog> {
 #[cfg(test)]
 mod tests {
     use std::fs;
+    use std::path::Path;
 
     use yardlog::{Actor, Agent, Key, Time, YardLog};
     use yardlog_store::git::YardGit;
     use yardlog_store::{Held, Place, YardStoreError};
 
-    use super::Branch;
+    use super::{Branch, Failure, hold_to};
     use crate::yard::args::Beyond;
 
-    #[test]
-    fn yard_log_removed_while_it_is_settled_is_found_absent() {
-        let dir = std::env::temp_dir().join(format!("loft-branch-{}", Key::mint()));
-        let place = Place {
-            tree: dir.clone(),
+    /// The worktree at `dir`, in which there is no repository, as git once said it is on `feat/x`.
+    fn place(dir: &Path) -> Place {
+        Place {
+            tree: dir.to_owned(),
             branch: Some("feat/x".to_owned()),
             checked_out: Some("feat/x".to_owned()),
             common_dir: dir.join(".git"),
             git_yard: dir.join(".git").join("yard"),
-        };
-        let Ok(branch) = Branch::at(YardGit::default(), place, Beyond { port: 7411 }) else {
+        }
+    }
+
+    #[test]
+    fn the_branch_named_is_held_against_the_place_given_as_git_said_it_and_git_is_not_asked_again()
+    {
+        let dir = Path::new("/work/shelf");
+        assert!(hold_to(&place(dir), Some("feat/x")).is_ok());
+        // Taken as on another branch, the worktree is still on the one git said.
+        for place in [place(dir), place(dir).on("feat/y")] {
+            let message = hold_to(&place, Some("feat/y"))
+                .map_err(Failure::message)
+                .expect_err("another branch is refused");
+            assert!(
+                message.contains("on the branch `feat/x`, not on `feat/y`"),
+                "{message}"
+            );
+        }
+    }
+
+    #[test]
+    fn yard_log_removed_while_it_is_settled_is_found_absent() {
+        let dir = std::env::temp_dir().join(format!("loft-branch-{}", Key::mint()));
+        let Ok(branch) = Branch::at(YardGit::default(), place(&dir), Beyond { port: 7411 }) else {
             panic!("the branch's Yard Log is found");
         };
         let at = Time::from_unix_seconds(1_792_670_400).unwrap();

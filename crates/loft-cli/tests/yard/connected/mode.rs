@@ -1,8 +1,8 @@
 //! Connected mode: with `LOFT_YARD_SERVER_ENDPOINT` and `LOFT_YARD_SERVER_TOKEN` set, each
 //! version an agent writes is copied into the outbox, and `loft yard flush` sends it to Yard
-//! Server from there; the writing command itself makes no request. Without them, Yard Client
-//! keeps Yard Log on the machine alone. Each test points `loft` at the Software Plant's Yard
-//! Server simulator.
+//! Server from there; the writing command itself makes no request. Without them, and with no
+//! sign-in that turns it on (`sign_in`), Yard Client keeps Yard Log on the machine alone. Each test
+//! points `loft` at the Software Plant's Yard Server simulator.
 
 use std::fs;
 use std::path::PathBuf;
@@ -125,6 +125,12 @@ pub fn records_sent(server: &YardServer) -> Vec<Vec<Value>> {
             batch["records"].as_array().unwrap().clone()
         })
         .collect()
+}
+
+/// The key of the version each of `records` holds, in their order.
+pub fn version_keys(records: &[Value]) -> Vec<String> {
+    let key = |record: &Value| record["version"]["key"].as_str().unwrap().to_owned();
+    records.iter().map(key).collect()
 }
 
 /// `seconds` since the Unix epoch, as `~/.yard/flush.json` writes a time.

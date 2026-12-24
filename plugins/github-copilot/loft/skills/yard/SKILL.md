@@ -367,7 +367,9 @@ make active those you take up again.
 - On a stale refusal, read again with `--mark-read` and rebuild the write from what Yard Log now
   says. `--since REVISION` returns only what changed after that revision, and `--reports` a Loft
   report in full where you need it.
-- Run the commands in your own directory. `--tree DIR` names another worktree in its place. A read
-  also says whether git ignores `.yard/`; where it does, leave `.yard/` out of commits.
+- Run the commands in your own directory. `--tree DIR` names another worktree in its place. Add
+  `--branch BRANCH`, the branch that worktree is to be on, and the command is refused where it is on
+  another; for `published` alone, `--branch` is the branch merged. A read also says whether git
+  ignores `.yard/`; where it does, leave `.yard/` out of commits.
 - `loft` writes under `.yard/` and in the Yard home. Where the client's sandbox or permissions stop
   it, tell the person what it needs; never work around them.

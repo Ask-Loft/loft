@@ -21,7 +21,7 @@ use yardlog_store::{Held, Place};
 use crate::finish::Finished;
 use crate::out::format::Output;
 use crate::yard::args::{Beyond, ReadArgs, ReadDetails, Runner};
-use crate::yard::branch::{Branch, log_of, revision_of};
+use crate::yard::branch::{Branch, located, log_of, revision_of};
 use crate::yard::caller::{Caller, Continuations, LastRead};
 use crate::yard::failure::{self, Failure};
 use crate::yard::page::briefing::{Where, briefing};
@@ -80,7 +80,7 @@ pub fn briefing_of(dir: &Path, agent: Runner, port: u16) -> Result<Value, Failur
         mark_read: true,
         context: true,
         agent,
-        beyond: Beyond { port },
+        beyond: Beyond { port }.into(),
         output: Output {
             format: Some(crate::out::format::Format::Json),
         },
@@ -118,11 +118,11 @@ pub fn document(dir: &Path, args: ReadArgs) -> Result<Value, Failure> {
         caller.agent.as_ref(),
         Follows::Work,
     )?;
-    let place = Place::locate(&git, &dir)?;
+    let place = located(&git, &dir, args.beyond.branch.as_deref())?;
     if place.branch.is_none() {
         return detached_document(&git, &place, &args, &caller);
     }
-    let branch = Branch::at(git, place, args.beyond)?;
+    let branch = Branch::at(git, place, args.beyond.page)?;
     let home = Home::from_env();
     let at = crate::yard::now()?;
     let held = branch.open(at, || settler(&caller, &branch))?;
@@ -268,7 +268,7 @@ fn detached_document(
     args: &ReadArgs,
     caller: &Caller,
 ) -> Result<Value, Failure> {
-    let mut fields = detached(place, args.beyond.port);
+    let mut fields = detached(place, args.beyond.page.port);
     if args.details.submissions {
         fields["sent"] = json!([]);
         fields["ownLastRead"] = Value::Null;

@@ -3,7 +3,7 @@
 // protocol three also hears that the adapter classifies what each tool call consults; protocol
 // four's `loft yard serve` takes `--listen` and `--join`; protocol five's page server runs on its
 // own; protocol six's `loft yard assembly start` starts an Assembly; protocol seven brings
-// `loft yard flush`.
+// `loft yard flush`, and its commands take `--branch` and `loft yard write` takes `--parent`.
 
 export const HOST = 'claude-code'
 
@@ -26,6 +26,12 @@ export const ASSEMBLES = 6
 
 /** The yard protocol from which `loft yard flush` exists, which the mod runs in the background. */
 export const FLUSHES = 7
+
+/**
+ * The yard protocol from which `loft yard`'s commands take `--branch` and `loft yard write` takes
+ * `--parent`, which an earlier one refuses.
+ */
+export const NAMES_BRANCH = 7
 
 export function descriptor(version: string, protocol: number) {
   return {

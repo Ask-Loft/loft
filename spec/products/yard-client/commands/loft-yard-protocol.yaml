@@ -34,6 +34,8 @@ requirements:
         name: "The mod uses `--background` with protocol 5 and later, and retains the foreground invocation for older protocols."
       - key: 01a23db4-ddae-71a1-80e2-38b75179a033
         name: "The Claude adapter registers `yard_assembly` only where the `loft` it runs speaks protocol 6 or a later one."
+      - key: 01a2a84f-f024-7558-aee0-2bb4497abe04
+        name: "The Claude adapter offers the optional `branch` and `parent` in the input of its tools only where the `loft` it runs speaks protocol 7 or a later one."
       - key: 01a1646f-546d-7042-befd-ea43c0bb2e34
         name: "The report gives `loft`'s own version."
       - key: 01a1646f-546d-7042-befd-ea440b264795

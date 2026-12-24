@@ -22,6 +22,10 @@ serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 
+# A file's plain `fsync`, where the standard library's is the full one.
+[target.'cfg(target_vendor = "apple")'.dependencies]
+rustix.workspace = true
+
 [dev-dependencies]
 software-plant = { path = "../software-plant" }
 

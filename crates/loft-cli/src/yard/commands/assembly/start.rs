@@ -11,13 +11,13 @@ use serde_json::{Value, json};
 use yardlog::YardLog;
 use yardlog::write::Written;
 use yardlog::write::start::Start;
+use yardlog_store::Held;
 use yardlog_store::git::YardGit;
-use yardlog_store::{Held, Place};
 
 use crate::finish::Finished;
 use crate::out::format::Output;
-use crate::yard::args::{Beyond, Writer};
-use crate::yard::branch::{Branch, Unapplied};
+use crate::yard::args::{OnBranch, Writer};
+use crate::yard::branch::{Branch, Unapplied, located};
 use crate::yard::caller::Caller;
 use crate::yard::commands::read::page_line;
 use crate::yard::failure::{self, Failure};
@@ -42,7 +42,7 @@ pub struct StartArgs {
     #[command(flatten)]
     pub writer: Writer,
     #[command(flatten)]
-    pub beyond: Beyond,
+    pub beyond: OnBranch,
     #[command(flatten)]
     pub output: Output,
 }
@@ -72,7 +72,7 @@ fn attempt(dir: &Path, args: StartArgs) -> Result<Value, Failure> {
         Follows::Directory,
     )?;
     let git = YardGit::default();
-    let place = Place::locate(&git, dir)?;
+    let place = located(&git, dir, args.beyond.branch.as_deref())?;
     if place.branch.is_none() {
         return Err(Failure::one(
             "detached",
@@ -82,7 +82,7 @@ fn attempt(dir: &Path, args: StartArgs) -> Result<Value, Failure> {
             ),
         ));
     }
-    let branch = Branch::at(git, place, args.beyond)?;
+    let branch = Branch::at(git, place, args.beyond.page)?;
     let name = branch.store.branch().to_owned();
     let held = branch.store.read()?;
     if !matches!(held, Held::Absent) {

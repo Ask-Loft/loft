@@ -232,6 +232,8 @@ requirements:
         name: "The skill says that ending that stage returns the work to the agent's own directory."
       - key: 01a18a50-2ff6-715f-af9c-707adfa12f6c
         name: "The skill says to name the tree to close another worktree's Yard Log or to record a publish in it."
+      - key: 01a2a73e-8155-750c-9f25-d5a2b4867725
+        name: "The skill says to name the branch beside the tree, so that a call is refused where the worktree is on another branch."
   - key: 01a1a75a-9d00-7185-8c68-c29668b9cfe6
     statement:
       form: ubiquitous
@@ -299,6 +301,8 @@ requirements:
         name: "The skill says that the parent's Yard Log keeps one stage for each wave, written `planned` while the wave runs, and never `active`, since an active stage is the agent's own working stage."
       - key: 01a288ff-9939-705b-aa7c-fa53d9a2c56e
         name: "The skill says that the agent that cuts a wave's branch opens the wave's Yard Log at once, before any work on the wave, with a write in the wave's worktree that names the parent's branch and the parent's stage that opens the wave, from the parent's plan."
+      - key: 01a2a73e-8155-750c-9f25-d5a3b1af95a5
+        name: "The skill says that where another write opened the wave's Yard Log first, a later write can still name the parent if the base branch recorded is the parent's branch."
       - key: 01a289dc-c3f4-725a-8dee-623adb4a56b9
         name: "The skill says to write the parent's stage for a wave `done` or `dropped` while working in the parent's worktree, rather than by naming that worktree from the wave's."
       - key: 01a288ff-9939-705b-aa7c-fa54ea038467

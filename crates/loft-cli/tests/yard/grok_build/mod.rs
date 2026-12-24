@@ -263,10 +263,7 @@ pub fn together_beside_a_write_by<const N: usize>(
     branch: &str,
     hooks: [&Value; N],
 ) -> (lock::Locked, [Child; N]) {
-    let locks = yard.scratch.0.join(".git/yard");
-    let log = locks.join(format!("{}.lock", branch.replace('/', "%2F")));
-    assert!(log.exists(), "{:?}", snapshot(&locks).keys());
-    let held = lock::lock(&log).unwrap();
+    let held = yard.hold(branch);
     let mut number = 0;
     let running = hooks.map(|hook| {
         number += 1;

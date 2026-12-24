@@ -3,10 +3,10 @@
 
 use serde_json::json;
 
-use super::problem::refusal;
 use super::wire::sha256_hex;
 use super::{Misstating, State};
 use crate::http::Response;
+use crate::http::problem::refusal;
 
 /// Where the manifest lies, from the origin.
 pub(super) const MANIFEST: &str = "/.well-known/loft-skill.json";

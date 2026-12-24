@@ -64,6 +64,17 @@ requirements:
     criteria:
       - key: 01a1646f-546d-7042-befd-eba3cc9480da
         name: "The result's close is the earlier of the two closes by Act."
+  - key: 01a2a73e-8155-750c-9f25-d5c455f597bc
+    statement:
+      form: ubiquitous
+      system: "`loft merge-driver`"
+      shall: "keep the `parent` that either of two copies of one Yard Log names."
+    body: "A write may name the parent of a Yard Log already open, so one copy may name it before the other does."
+    criteria:
+      - key: 01a2a73e-8155-750c-9f25-d5c5a06b55dd
+        name: "A `parent` that one copy names and the other does not is in the result."
+      - key: 01a2a73e-8155-750c-9f25-d5c658fb80f9
+        name: "Where the copies name different parents, this copy's is in the result."
   - key: 01a1646f-546d-7042-befd-eba4cc6b8167
     statement:
       form: ubiquitous
@@ -167,7 +178,7 @@ requirements:
     body: "Each such file is written by one session alone, so two copies of it differ only where one has seen more of that session's events."
     criteria:
       - key: 01a1647b-208d-7169-85c8-9a56a7391c0f
-        name: "A tokens, activity or consultation file never gives a conflict."
+        name: "Two copies of a tokens, activity or consultation file that this `loft` reads never give a conflict."
       - key: 01a1647b-208d-7169-85c8-9a57357c5764
         name: "The file taken is the one whose last event ended later."
       - key: 01a1652c-8a87-75c3-a415-c00c8396212a

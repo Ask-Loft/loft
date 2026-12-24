@@ -89,7 +89,7 @@ fn wait_args(hook: &Hook, submission: &str, port: u16) -> WaitArgs {
             agent_type: runner.agent_type,
             tree: None,
         },
-        beyond: Beyond { port },
+        beyond: Beyond { port }.into(),
         output: Output {
             format: Some(Format::Json),
         },

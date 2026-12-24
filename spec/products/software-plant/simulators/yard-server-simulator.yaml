@@ -2,7 +2,7 @@ key: 01a20de0-8348-72dc-8ab4-3dabeb7b7437
 slug: yard-server-simulator
 name: "Yard Server simulator"
 body: |
-  An HTTP endpoint on the test machine that stands in for Yard Server. A test points the binary under test at it with `LOFT_YARD_SERVER_ENDPOINT` and `LOFT_YARD_SERVER_TOKEN`, scripts how it answers, and reads the requests it received and the versions it stored. Its Requirements state Yard Server's wire contract for a batch of versions, which a real Yard Server is built to pass in the same contract suite, whose real half runs only on demand against `LOFT_YARD_SERVER_CONTRACT_ADDRESS` with `LOFT_YARD_SERVER_CONTRACT_TOKEN`.
+  An HTTP endpoint on the test machine that stands in for Yard Server. A test points the binary under test at it with `LOFT_YARD_SERVER_ENDPOINT` and `LOFT_YARD_SERVER_TOKEN`, or puts it behind the remote simulator as a companion resource, where a sign-in reaches it, scripts how it answers, and reads the requests it received and the versions it stored. Its Requirements state Yard Server's wire contract for a batch of versions, which a real Yard Server is built to pass in the same contract suite, whose real half runs only on demand against `LOFT_YARD_SERVER_CONTRACT_ADDRESS` with `LOFT_YARD_SERVER_CONTRACT_TOKEN`.
 
   It keeps what it stores in memory, by each version's key, in the order it first received them, and forgets it when the test ends. Every refusal is an RFC 9457 problem document with a `code`, named as the remote's are: `unauthenticated`, `invalid_request`, `not_found`, `method_not_allowed`, `unsupported_media_type`, `payload_too_large`, `rate_limited` and `service_unavailable`.
 tags:
@@ -26,7 +26,7 @@ requirements:
     statement:
       form: ubiquitous
       system: "The Yard Server simulator"
-      shall: "behave toward each request as its scenario names: as Yard Server's contract states, by refusing the connection, with one error status, by asking to come back later, by refusing named versions, by putting named versions off until later, by answering with the status and the body it names, by refusing bodies larger than a size it names, or with silence."
+      shall: "behave toward each request as its scenario names: as Yard Server's contract states, by refusing the connection, with one error status, by asking to come back later, by refusing named versions, by putting named versions off until later, by answering with the status and the body it names, by refusing bodies larger than a size it names, by letting no batch through that holds a version it names, or with silence."
     criteria:
       - key: 01a20de0-8348-72dc-8ab4-3db061a809f1
         name: "An accepting scenario answers each request as Yard Server's contract states."
@@ -50,6 +50,8 @@ requirements:
         name: "A scenario that answers with a body it names answers with the status it names, `200` where it names none, and exactly that body, so that a test can give an answer that does not read, leaves a version out, names an unknown outcome or comes from a proxy on the way."
       - key: 01a21dc4-1382-7665-bfa6-7061e894832b
         name: "A scenario that refuses bodies larger than a size it names answers such a body `413` with the code `payload_too_large`, and stores and answers a smaller one as an accepting scenario does."
+      - key: 01a2a2bd-67f4-7353-ba17-a9d30dab8865
+        name: "A scenario that lets no batch through that holds a version it names answers such a batch with the status and the body it names, or with silence, stores nothing of it, and stores and answers every other batch as an accepting one does."
   - key: 01a20de0-8348-72dc-8ab4-3db6eca90288
     statement:
       form: ubiquitous

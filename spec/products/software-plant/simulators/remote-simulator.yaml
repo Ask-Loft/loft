@@ -4,7 +4,7 @@ name: "Remote simulator"
 body: |
   An HTTP endpoint on the test machine that stands in for a connected document's remote. A test points the binary under test at it with `LOFT_REMOTE_ENDPOINT` and `LOFT_REMOTE_TOKEN`, or signs in to it as a person would, scripts the published states, the drafts and the answer to each publish, create and import, and reads the requests it received. Its Requirements state the remote's wire contract for each call that a client signed in to it makes, `loft` among them, which a real remote is built to pass in the same contract suite, whose real half runs only on demand. Every path below follows the address, which names one origin and path, is given whole and stands for one document key that the scenario names, and every refusal is an RFC 9457 problem document whose closed `code` is what `loft` acts on.
 
-  It also stands in for the remote's authorization server, under paths of its own on the same origin. It challenges a request without a token as a protected resource, serves the authorization server's metadata and the protected resource metadata of the document's protected resource and of each companion resource its scenario lists, registers clients and consents to each authorization request as its scenario names. A companion resource is another protected resource that one sign-in to the remote covers: the document's protected resource metadata lists it in `companion_resources`, by its identifier and its kind, and it has no routes of its own, so a test asks the simulator which access tokens it admits. A scenario may place a companion resource, or the document's protected resource metadata, on another origin, which a second port of the loopback interface stands for, or have that metadata name the document's protected resource there. Where a scenario places a companion resource is apart from how it serves the resource's metadata: a companion resource on another origin has its metadata served there faithfully, or with any fault its scenario names, as on the simulator's origin.
+  It also stands in for the remote's authorization server, under paths of its own on the same origin. It challenges a request without a token as a protected resource, serves the authorization server's metadata and the protected resource metadata of the document's protected resource and of each companion resource its scenario lists, registers clients and consents to each authorization request as its scenario names. A companion resource is another protected resource that one sign-in to the remote covers: the document's protected resource metadata lists it in `companion_resources`, by its identifier and its kind. It has no routes of its own, so a test asks the simulator which access tokens it admits, unless its scenario puts a Yard Server simulator behind it, as a deployment that serves both from one origin does. A scenario may place a companion resource, or the document's protected resource metadata, on another origin, which a second port of the loopback interface stands for, or have that metadata name the document's protected resource there. Where a scenario places a companion resource is apart from how it serves the resource's metadata: a companion resource on another origin has its metadata served there faithfully, or with any fault its scenario names, as on the simulator's origin.
 
   The Requirements use these words. A resource the scenario serves is the document's protected resource, or a companion resource on the simulator's origin whose metadata names it, lists the simulator's issuer and lists a scope. The scopes a resource accepts are those its protected resource metadata lists in `scopes_supported`. A companion resource's kind, the `kind` that the document's protected resource metadata lists beside its identifier, is a word that the remote chooses to name what the resource serves: the contract fixes no list of kinds. A sign-in holds the resources its authorization request named, since the simulator stands for a person who consents to all that is asked. It holds one refresh token for all of them, as an OAuth 2.0 server's sign-in does with resource indicators (RFC 8707). That token rotates on every use. A token request, a code exchange or a refresh, names a single resource, by giving `resource` once, since an access token is issued for one resource alone: RFC 8707 lets a token request name several, and the remote refuses one that does. A token request for a resource gives `resource` once, naming that resource.
 tags:
@@ -453,6 +453,8 @@ requirements:
         name: "Metadata whose `token_endpoint_auth_method` is not `none`, or whose `grant_types` are not `authorization_code` and `refresh_token`, is refused `400 Bad Request` with the OAuth error `invalid_client_metadata`."
       - key: 01a1995a-1ff6-73c4-9f04-022f8cef789e
         name: "A scenario that refuses registration refuses every registration `400 Bad Request` with the OAuth error its scenario names."
+      - key: 01a2a839-d636-7110-837c-a729d0ba2d74
+        name: "A scenario that limits registrations refuses every registration as `rate_limited`, with the `Retry-After` it names."
   - key: 01a18e1f-8dac-71f7-847a-7251049f0d86
     statement:
       form: event_driven
@@ -550,6 +552,19 @@ requirements:
         name: "A refresh for one resource leaves the access tokens issued for each other resource of the sign-in admitted."
       - key: 01a1f09b-189b-76b3-863f-c7d1e76486b5
         name: "A refresh token of a sign-in refreshes each resource the sign-in holds, whichever resource the answer that issued it was for."
+  - key: 01a2a2bd-67f4-7353-ba17-a9cfec0094c6
+    statement:
+      form: optional
+      where: "a scenario puts a Yard Server simulator behind a companion resource"
+      system: "the remote simulator"
+      shall: "answer each request under that resource's address as that Yard Server simulator does, by the access tokens issued for the resource."
+    criteria:
+      - key: 01a2a2bd-67f4-7353-ba17-a9d07fc60e13
+        name: "A batch of versions sent to the resource's address followed by `/batches`, with an access token that the simulator issued for the resource and that has neither expired nor been revoked, is stored and answered as an accepting Yard Server simulator does."
+      - key: 01a2a2bd-67f4-7353-ba17-a9d1f9e49e45
+        name: "A request there with any other token, the one issued for the document's protected resource among them, is answered `401 Unauthorized` with the code `unauthenticated` and stores nothing."
+      - key: 01a2a2bd-67f4-7353-ba17-a9d2b9aa10e2
+        name: "A test reads the records that the Yard Server simulator holds."
   - key: 01a1f09b-189b-76b3-863f-c7d2b456cd2e
     statement:
       form: unwanted

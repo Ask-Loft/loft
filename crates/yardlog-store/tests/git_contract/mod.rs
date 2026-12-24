@@ -11,8 +11,8 @@ use std::process::{Command, Output};
 
 use crate::common::{Scratch, simulated};
 use cases::{CASES, calls, committed};
-use software_plant::GitScenario;
 use software_plant::real_git::{git, real_git};
+use software_plant::{GitScenario, Installed};
 use yardlog_store::git::YardGit;
 use yardlog_store::{Place, YardStoreError};
 
@@ -27,6 +27,20 @@ pub(crate) fn reply(output: &Output) -> (Option<i32>, Vec<u8>, String) {
     (code, output.stdout.clone(), stderr)
 }
 
+/// Holds `simulator` to what real git answers to `call` in `dir`, byte for byte; `place` names the
+/// directory where they differ.
+fn alike(simulator: &Installed, place: &str, dir: &Path, call: &[&str]) {
+    let real = real_git().arg("-C").arg(dir).args(call).output().unwrap();
+    let simulated = simulator
+        .apply(&mut Command::new("git"))
+        .arg("-C")
+        .arg(dir)
+        .args(call)
+        .output()
+        .unwrap();
+    assert_eq!(reply(&simulated), reply(&real), "{place}: git {call:?}");
+}
+
 #[test]
 fn the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does() {
     for (name, build, scenario) in CASES {
@@ -35,15 +49,7 @@ fn the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does() {
         let plant = Scratch::new();
         let simulator = scenario(&repository.0).install(&plant.0);
         for call in calls() {
-            let real = real_git().arg("-C").arg(&dir).args(&call).output().unwrap();
-            let simulated = simulator
-                .apply(&mut Command::new("git"))
-                .arg("-C")
-                .arg(&dir)
-                .args(&call)
-                .output()
-                .unwrap();
-            assert_eq!(reply(&simulated), reply(&real), "{name}: git {call:?}");
+            alike(&simulator, name, &dir, &call);
         }
     }
 }

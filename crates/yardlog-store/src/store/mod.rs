@@ -3,6 +3,7 @@
 //! as it now is, and saves only the files whose bytes change, through the journal. A read takes
 //! the same lock for as long as it reads, so it never sees a write half done.
 
+mod history;
 mod labels;
 mod outgoing;
 mod parent;
@@ -26,6 +27,8 @@ use crate::outbox::Outbox;
 use crate::{Place, YardStoreError};
 use loft_ports::lock::{self, Locked};
 
+pub use history::{History, Past};
+
 /// Yard Log as a read finds it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Held {
@@ -48,7 +51,7 @@ pub struct Updated<T> {
 }
 
 /// The store of one branch's Yard Log in one worktree.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub struct YardStore {
     place: Place,
     branch: String,
@@ -56,8 +59,16 @@ pub struct YardStore {
     /// The machine's `~/.yard/`, whose chains of continuations each log read carries; with
     /// none, a log compares sessions as they are.
     home: Option<Home>,
-    /// In connected mode, the outbox each new version is copied into.
-    outbox: Option<Outbox>,
+    copies: Copies,
+}
+
+/// How a write learns of the outbox it copies each new version into in connected mode.
+#[derive(Debug, Clone)]
+enum Copies {
+    /// It is known: none where connected mode is off.
+    Into(Option<Outbox>),
+    /// Each write asks for the outbox of the worktree whose Yard Log it writes.
+    Found(fn(&Path) -> Option<Outbox>),
 }
 
 impl YardStore {
@@ -74,7 +85,7 @@ impl YardStore {
             branch,
             folder,
             home: Home::from_env(),
-            outbox: None,
+            copies: Copies::Into(None),
         })
     }
 
@@ -87,7 +98,29 @@ impl YardStore {
     /// The store, copying each version a write adds into `outbox`, in connected mode.
     #[must_use]
     pub fn with_outbox(self, outbox: Option<Outbox>) -> Self {
-        Self { outbox, ..self }
+        Self {
+            copies: Copies::Into(outbox),
+            ..self
+        }
+    }
+
+    /// The store, copying each version a write adds into the outbox that `found` gives for the
+    /// worktree, if it gives one. Each write asks once, before it takes Yard Log's lock, and a
+    /// read never does.
+    #[must_use]
+    pub fn finding_outbox(self, found: fn(&Path) -> Option<Outbox>) -> Self {
+        Self {
+            copies: Copies::Found(found),
+            ..self
+        }
+    }
+
+    /// The outbox a write of this Yard Log copies into, where connected mode is on.
+    fn outbox(&self) -> Option<Outbox> {
+        match &self.copies {
+            Copies::Into(outbox) => outbox.clone(),
+            Copies::Found(found) => found(self.tree()),
+        }
     }
 
     /// The top of the worktree whose branch's Yard Log the store holds.
@@ -225,12 +258,13 @@ impl YardStore {
     where
         E: From<YardStoreError>,
     {
+        let outbox = self.outbox();
         let _locked = self.locked()?;
         let (held, read) = self.load()?;
         // Yard Log's passport as the write read it from the folder, before a rename or a settling;
         // only where a version of it can reach the outbox.
         let passport_before = match &held {
-            Held::Log(log) if self.outbox.is_some() => Some(batch::passport(&log.root)),
+            Held::Log(log) if outbox.is_some() => Some(batch::passport(&log.root)),
             _ => None,
         };
         let current = match held {
@@ -253,16 +287,16 @@ impl YardStore {
             }
         };
         // Only the outbox needs the versions held before the change.
-        let before = match (&self.outbox, &current) {
+        let before = match (&outbox, &current) {
             (Some(_), Some(log)) => version_keys(log),
             _ => BTreeSet::new(),
         };
         let revision = current.as_ref().map_or(0, |log| log.root.revision);
         // Minted before the change, so that it is smaller than the key of each version it adds;
         // only where a version of `git.yaml` can reach the outbox.
-        let position_key = (git.is_some() && self.outbox.is_some()).then(VersionKey::mint);
+        let position_key = (git.is_some() && outbox.is_some()).then(VersionKey::mint);
         // Minted before the change as the position's key is, for a new version of the passport.
-        let root_key = self.outbox.is_some().then(VersionKey::mint);
+        let root_key = outbox.is_some().then(VersionKey::mint);
         let (next, value) = change(current)?;
         let mut changes = self.folder.changes(&read, &next);
         let mut saved = self.save_live(&mut changes);
@@ -272,7 +306,7 @@ impl YardStore {
             .map(|(key, bytes)| outgoing::SavedPosition { key, bytes });
         saved.root = root_key.and_then(|key| {
             let after = batch::passport(&next.root);
-            (passport_before.as_deref() != Some(after.as_str())).then_some(outgoing::SavedRoot {
+            (passport_before.as_ref() != Some(&after)).then_some(outgoing::SavedRoot {
                 key,
                 passport: after,
             })
@@ -282,7 +316,7 @@ impl YardStore {
             .map_err(YardStoreError::from)?;
         // Copied once the write is saved and before the lock is released: the outbox never holds
         // a version Yard Log does not.
-        let (outboxed, unsent) = self.outbox.as_ref().map_or((0, None), |outbox| {
+        let (outboxed, unsent) = outbox.as_ref().map_or((0, None), |outbox| {
             let (position, root) = (saved.position.as_ref(), saved.root.as_ref());
             outgoing::put_new(outbox, &before, &next, &saved.files, position, root)
         });

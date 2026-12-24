@@ -1,0 +1,103 @@
+key: 01a2a2bd-67ed-730e-9496-01b91bfce712
+slug: a-version-leaves-the-machine-without-the-account-s-name-in-home-directories-paths
+title: "A version leaves the machine without the account's name in home directories' paths"
+context: "An agent writes into Yard Log what it works with: the path of a plan, a command's output, the address of the Yard page with the path of the worktree in it. Such a path under the person's home directory holds the name of the person's account on the machine, and the versions went to Yard Server as they were written. Yard Server holds a version once, by its key, and answers other contents under that key `conflict`. A merge gives one version to each person who works on the branch, and any of them may send it."
+state:
+  kind: accepted
+  selectedOption: 01a2a2bd-67ed-730e-9496-01bd06d60460
+  outcome: "Each record is cleaned before it enters the outbox, for a write and for `loft yard backfill` alike: the account's name in a home directory's path becomes `user`, told from the text alone, as the Feature 'Take the account's name out of home directories' paths' states. The cleaning looks for nothing else, and Yard Log's own files stay as they are."
+drivers:
+  - key: 01a2a2bd-67ed-730e-9496-01ba82f9f349
+    kind: local
+    label: "The account's name stays behind"
+    statement: "The name of a person's account on a machine does not reach Yard Server."
+  - key: 01a2a2bd-67ed-730e-9496-01bb42d1d2d8
+    kind: local
+    label: "One record of a version"
+    statement: "A version gives the same record on every machine that holds it."
+  - key: 01a2a2bd-67ed-730e-9496-01bc34d6b01d
+    kind: local
+    label: "The words stay"
+    statement: "Yard Server shows what the agent wrote."
+options:
+  - key: 01a2a2bd-67ed-730e-9496-01bd06d60460
+    title: "By the form of the path"
+    description: "The name that follows `/Users/`, `/home/` and their like at the start of a path becomes `user`."
+  - key: 01a2a2bd-67ed-730e-9496-01be98d2dc9b
+    title: "By the sender's home directory"
+    description: "The home directory of the person who sends becomes `~`."
+  - key: 01a2a2bd-67ed-730e-9496-01bf454bafb7
+    title: "With a search for secrets"
+    description: "Beside the paths, text that looks like a token or a password is taken out."
+  - key: 01a2a2bd-67ed-730e-9496-01c09e74ba1a
+    title: "As written"
+    description: "A version goes with no change."
+assessments:
+  - option: 01a2a2bd-67ed-730e-9496-01bd06d60460
+    driver: 01a2a2bd-67ed-730e-9496-01ba82f9f349
+    rating: supports
+    rationale: "home directories lie in folders of known names on each platform"
+  - option: 01a2a2bd-67ed-730e-9496-01bd06d60460
+    driver: 01a2a2bd-67ed-730e-9496-01bb42d1d2d8
+    rating: supports
+    rationale: "the result follows from the text alone"
+  - option: 01a2a2bd-67ed-730e-9496-01bd06d60460
+    driver: 01a2a2bd-67ed-730e-9496-01bc34d6b01d
+    rating: supports
+    rationale: "a path keeps every other part of it"
+  - option: 01a2a2bd-67ed-730e-9496-01be98d2dc9b
+    driver: 01a2a2bd-67ed-730e-9496-01ba82f9f349
+    rating: conflicts
+    rationale: "a version that a merge brought in names another person's home directory"
+  - option: 01a2a2bd-67ed-730e-9496-01be98d2dc9b
+    driver: 01a2a2bd-67ed-730e-9496-01bb42d1d2d8
+    rating: conflicts
+    rationale: "two people send one version with different contents"
+  - option: 01a2a2bd-67ed-730e-9496-01be98d2dc9b
+    driver: 01a2a2bd-67ed-730e-9496-01bc34d6b01d
+    rating: supports
+    rationale: "a path keeps every other part of it"
+  - option: 01a2a2bd-67ed-730e-9496-01bf454bafb7
+    driver: 01a2a2bd-67ed-730e-9496-01ba82f9f349
+    rating: supports
+    rationale: "the paths are cleaned as in the first option"
+  - option: 01a2a2bd-67ed-730e-9496-01bf454bafb7
+    driver: 01a2a2bd-67ed-730e-9496-01bb42d1d2d8
+    rating: conflicts
+    rationale: "what counts as a secret changes with each release that learns a new kind"
+  - option: 01a2a2bd-67ed-730e-9496-01bf454bafb7
+    driver: 01a2a2bd-67ed-730e-9496-01bc34d6b01d
+    rating: conflicts
+    rationale: "a text that only looks like a token is lost"
+  - option: 01a2a2bd-67ed-730e-9496-01c09e74ba1a
+    driver: 01a2a2bd-67ed-730e-9496-01ba82f9f349
+    rating: conflicts
+    rationale: "the name goes with each such path"
+  - option: 01a2a2bd-67ed-730e-9496-01c09e74ba1a
+    driver: 01a2a2bd-67ed-730e-9496-01bb42d1d2d8
+    rating: supports
+    rationale: "Yard Log holds one text of the version"
+  - option: 01a2a2bd-67ed-730e-9496-01c09e74ba1a
+    driver: 01a2a2bd-67ed-730e-9496-01bc34d6b01d
+    rating: supports
+    rationale: "nothing is changed"
+consequences:
+  - key: 01a2a2bd-67ed-730e-9496-01c129f1b74a
+    kind: cost
+    statement: "Another absolute path that starts as a home directory's does, such as a site's own `/home/feed`, is changed on Yard Server as well."
+  - key: 01a2a2bd-67ed-730e-9496-01c2f903a18a
+    kind: risk
+    statement: "A home directory's path that follows a letter, a digit or `@` at once, as in `-I/Users/ann/include`, keeps the name, since a folder of the project is written in the same form."
+  - key: 01a2a2bd-67ed-730e-9496-01c32fa0612c
+    kind: risk
+    statement: "A token or a password that an agent writes into Yard Log goes to Yard Server, as it goes into git."
+  - key: 01a2a2bd-67ed-730e-9496-01c44fcf646c
+    kind: obligation
+    statement: "The forms the cleaning knows stay as a release first carried them: after a change, a version sent before and put again would be answered `conflict` and moved into `~/.yard/outbox/dead/`."
+subjects:
+  - role: affected
+    node: 01a16469-559e-73c4-85f2-71b98f3a0df7
+  - role: outcome
+    node: 01a2a2b7-9c6f-7413-b407-b43c2c1bc46e
+mentions:
+  - 01a20dc9-eaae-7491-b6c6-e7fcf3935f9d

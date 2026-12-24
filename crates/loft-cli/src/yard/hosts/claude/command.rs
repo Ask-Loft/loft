@@ -22,7 +22,7 @@ use yardlog::strictness::Response;
 use super::hook::Hook;
 use super::session::Session;
 use super::store::{ACTIVITY, Store};
-use super::{handoff, legacy, observations, plan, waiting};
+use super::{handoff, legacy, observations, plan, refused, waiting};
 use crate::yard::hosts::hook_replies;
 use crate::yard::hosts::translator::{self, Acts};
 use crate::yard::serve::Startup;
@@ -96,7 +96,13 @@ pub fn answer(hook: &Hook, host_pid: Option<u32>, port: u16) -> Answered {
         (Acts::Waits(_), _) if waiting::asks(hook) => asked(hook, run),
         (Acts::Waits(_), _) => Answered::reply(waiting::answer(hook)),
         (Acts::On(_), true) => briefed(hook, run),
-        (Acts::On(_), false) => serve(hook, run, startup),
+        (Acts::On(_), false) => {
+            let answered = serve(hook, run, startup);
+            match refused::notice(hook) {
+                Some(reply) => Answered { reply, ..answered },
+                None => answered,
+            }
+        }
     }
 }
 

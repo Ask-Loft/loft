@@ -1,11 +1,16 @@
-//! The outbox, `~/.yard/outbox/`: a transactional outbox of the versions not yet sent to Yard
-//! Server. The write that seals a version puts an entry for it there, `<version key>.json`,
-//! holding the address of the Yard Server it is for and the version's record of a batch of
-//! versions, ready to be sent as it is. One outbox serves every tree and every Yard Server on the
-//! machine; each is read for one address alone, oldest version first, with no git, no lock of
-//! Yard Log and no worktree. A file that is not an entry is moved into `dead/` and never read
-//! again, as is an entry Yard Server will never take, each beside a `.reason` file that says
-//! why; an entry of a newer format is left for a newer `loft`.
+//! The outbox, `~/.yard/outbox/`: a transactional outbox of the versions that wait to go to Yard
+//! Server. The write that seals a version puts an entry for it there, `<version key>.json`, which
+//! stays until it is sent or, for a session's file, until the file's next version is there. It holds
+//! the address of the Yard Server it is for and the version's record of a batch of versions, ready
+//! to be sent as it is. One outbox serves every tree and every Yard Server on the machine; each is
+//! read for one address alone, oldest version first, with no git, no lock of Yard Log and no
+//! worktree. A file that is not an entry is moved into `dead/`, as is an entry Yard Server refused,
+//! each beside a `.reason` file that says why; the sending reads neither there, and a backfill takes
+//! the refused entries back. An entry of a newer format is left for a newer `loft`.
+
+mod filling;
+mod replacing;
+mod returning;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -19,6 +24,7 @@ use yardlog::record::keys::VersionKey;
 
 use crate::YardStoreError;
 
+pub use filling::{Filled, LeftOut, Source, Version};
 pub use yardlog::codec::connected::entry::FORMAT;
 
 /// Where the files that cannot be sent are moved, inside the outbox.
@@ -62,15 +68,20 @@ pub struct Taken {
     pub dead: usize,
 }
 
+/// `address` as the outbox names it: a trailing `/` is no part of it, so `https://y` and
+/// `https://y/` share their entries.
+#[must_use]
+pub fn bare(address: &str) -> &str {
+    address.trim_end_matches('/')
+}
+
 impl Outbox {
     /// The outbox in `dir` of the Yard Server at `endpoint`.
     #[must_use]
     pub fn new(dir: impl Into<PathBuf>, endpoint: &str) -> Self {
         Self {
             dir: dir.into(),
-            // A trailing `/` is no part of the address, so `https://y` and `https://y/` share
-            // their entries.
-            endpoint: endpoint.trim_end_matches('/').to_owned(),
+            endpoint: bare(endpoint).to_owned(),
         }
     }
 
@@ -91,12 +102,14 @@ impl Outbox {
     /// The outbox or the entry cannot be written.
     pub fn put(&self, key: VersionKey, record: &str) -> Result<(), YardStoreError> {
         fs::create_dir_all(&self.dir).map_err(io_error(&self.dir))?;
+        let (name, bytes) = self.file(key, record);
+        Ok(replace_synced(&self.dir.join(name), &bytes, false)?)
+    }
+
+    /// The name and the bytes of the file of the entry for `key`, holding `record`.
+    fn file(&self, key: VersionKey, record: &str) -> (String, Vec<u8>) {
         let text = entry::write(&self.endpoint, record);
-        Ok(replace_synced(
-            &self.dir.join(file_of(&key.to_string())),
-            text.as_bytes(),
-            false,
-        )?)
+        (file_of(&key.to_string()), text.into_bytes())
     }
 
     /// The oldest entries for this outbox's address, in the order of their version keys, at
@@ -128,11 +141,11 @@ impl Outbox {
         Ok(self.take_listed(listed(&self.dir)?, most, most_bytes, passed))
     }
 
-    /// [`Self::take_after`] of the files a listing of the outbox named, with their sizes, some
-    /// of which may be gone since.
+    /// [`Self::take_after`] of the files a listing of the outbox named, some of which may be gone
+    /// since.
     fn take_listed(
         &self,
-        listing: Vec<(String, u64)>,
+        listing: Vec<String>,
         most: usize,
         most_bytes: u64,
         passed: &BTreeSet<String>,
@@ -144,7 +157,7 @@ impl Outbox {
             bytes: 0,
             full: false,
         };
-        for (name, size) in listing {
+        for name in listing {
             if room.is_full(taken.entries.len()) {
                 break;
             }
@@ -161,7 +174,9 @@ impl Outbox {
                     endpoint,
                     key,
                     record,
-                } if endpoint == self.endpoint => room.take(&mut taken.entries, key, record, size),
+                } if endpoint == self.endpoint => {
+                    room.take(&mut taken.entries, key, record, text.len() as u64);
+                }
                 Read::Entry { .. } | Read::Newer => {}
                 Read::Foreign => {
                     taken.dead += usize::from(self.bury_file(&name, NOT_AN_ENTRY).unwrap_or(false));
@@ -171,29 +186,51 @@ impl Outbox {
         taken
     }
 
-    /// Whether the outbox holds an entry for its address that this `loft` reads, other than those
-    /// whose keys `passed` holds: it reads the files in the order of their names, passes over
-    /// those `passed` holds by their names alone, and stops at the first such entry. It moves and
-    /// writes nothing, so it needs no lock.
+    /// The entry `places` before the newest for this outbox's address, counted on from the newest
+    /// again once the oldest is reached, other than those whose keys `passed` holds: none where no
+    /// other waits. It reads the files from the newest back, only until it has found the entry,
+    /// and moves nothing.
     ///
     /// # Errors
     ///
     /// The outbox cannot be listed.
-    pub fn holds_one_after(&self, passed: &BTreeSet<String>) -> Result<bool, YardStoreError> {
-        for (name, _) in listed(&self.dir)? {
+    pub fn before_newest(
+        &self,
+        places: usize,
+        passed: &BTreeSet<String>,
+    ) -> Result<Option<Entry>, YardStoreError> {
+        let mut names = Vec::new();
+        for name in listed(&self.dir)?.into_iter().rev() {
             if passed.contains(key_of(&name)) {
                 continue;
             }
-            let Ok(Some(text)) = read_if_present(&self.dir.join(&name)) else {
+            let Some(entry) = self.entry(&name) else {
                 continue;
             };
-            if let Read::Entry { endpoint, .. } = read(&name, &text)
-                && endpoint == self.endpoint
-            {
-                return Ok(true);
+            if names.len() == places {
+                return Ok(Some(entry));
             }
+            names.push(name);
         }
-        Ok(false)
+        Ok(places
+            .checked_rem(names.len())
+            .and_then(|place| self.entry(&names[place])))
+    }
+
+    /// The entry for this outbox's address that the file `name` holds, where it holds one.
+    fn entry(&self, name: &str) -> Option<Entry> {
+        let text = read_if_present(&self.dir.join(name)).ok()??;
+        match read(name, &text) {
+            Read::Entry {
+                endpoint,
+                key,
+                record,
+            } if endpoint == self.endpoint => Some(Entry {
+                key,
+                record: record.to_owned(),
+            }),
+            Read::Entry { .. } | Read::Newer | Read::Foreign => None,
+        }
     }
 
     /// The path of `entry`'s file.
@@ -235,16 +272,23 @@ impl Outbox {
         }
         let reason_file = dead.join(format!("{name}.{REASON}"));
         replace_synced(&reason_file, format!("{reason}\n").as_bytes(), false)?;
-        // `dead/` lies inside the outbox, on the same file system, so a rename moves the file.
-        match fs::rename(&from, dead.join(name)).map_err(io_error(&from)) {
-            Ok(()) => Ok(true),
+        let moved = move_file(&from, &dead.join(name))?;
+        if !moved {
             // Gone since it was read, moved or removed by another run: its reason goes with it.
-            Err(_) if !from.exists() => {
-                remove_if_present(&reason_file)?;
-                Ok(false)
-            }
-            Err(error) => Err(error.into()),
+            remove_if_present(&reason_file)?;
         }
+        Ok(moved)
+    }
+}
+
+/// Moves the file `from` to `to`, between the outbox and its `dead/`, replacing what lies there:
+/// whether it was there to move. `dead/` lies inside the outbox, on the same file system, so a
+/// rename moves it.
+fn move_file(from: &Path, to: &Path) -> Result<bool, YardStoreError> {
+    match fs::rename(from, to).map_err(io_error(from)) {
+        Ok(()) => Ok(true),
+        Err(_) if !from.exists() => Ok(false),
+        Err(error) => Err(error.into()),
     }
 }
 
@@ -286,6 +330,39 @@ fn read<'a>(name: &str, bytes: &'a [u8]) -> Read<'a> {
     }
 }
 
+/// Whether the outbox in `dir` holds no file that may be an entry, by the files' names alone.
+///
+/// # Errors
+///
+/// The outbox cannot be listed.
+pub fn is_empty(dir: &Path) -> Result<bool, YardStoreError> {
+    Ok(names(dir, may_be_entry)?.next().is_none())
+}
+
+/// Whether the outbox in `dir` holds an entry for one of `endpoints` that this `loft` reads, other
+/// than those whose keys `passed` holds: it reads the files as the directory lists them, passes
+/// over those `passed` holds by their names alone, and stops at the first such entry. It moves and
+/// writes nothing, so it needs no lock.
+///
+/// # Errors
+///
+/// The outbox cannot be listed.
+pub fn holds_one(
+    dir: &Path,
+    endpoints: &BTreeSet<String>,
+    passed: &BTreeSet<String>,
+) -> Result<bool, YardStoreError> {
+    let waits = |name: &str| {
+        let text = read_if_present(&dir.join(name)).ok()??;
+        match read(name, &text) {
+            Read::Entry { endpoint, .. } => Some(endpoints.contains(&endpoint)),
+            Read::Newer | Read::Foreign => None,
+        }
+    };
+    Ok(names(dir, may_be_entry)?
+        .any(|name| !passed.contains(key_of(&name)) && waits(&name).unwrap_or(false)))
+}
+
 /// What waits in the outbox in `dir`, for every address, with no file moved or written.
 ///
 /// # Errors
@@ -293,7 +370,7 @@ fn read<'a>(name: &str, bytes: &'a [u8]) -> Read<'a> {
 /// The outbox cannot be listed.
 pub fn survey(dir: &Path) -> Result<Survey, YardStoreError> {
     let mut survey = Survey::default();
-    for (name, _) in listed(dir)? {
+    for name in listed(dir)? {
         let Ok(Some(text)) = read_if_present(&dir.join(&name)) else {
             continue;
         };
@@ -328,7 +405,7 @@ pub fn dead(dir: &Path) -> Result<Vec<Dead>, YardStoreError> {
     let suffix = format!(".{REASON}");
     Ok(files(&dead, |name| !name.ends_with(&suffix))?
         .into_iter()
-        .map(|(file, _)| {
+        .map(|file| {
             let reason = fs::read_to_string(dead.join(format!("{file}{suffix}")))
                 .ok()
                 .and_then(|text| text.lines().next().map(str::to_owned))
@@ -348,35 +425,42 @@ fn file_of(key: &str) -> String {
     format!("{key}.json")
 }
 
-/// The files in `dir` that may be entries, in order, each with its size from the listing: those
-/// ending in `.json`, and not a temporary file, whose name starts with `.`.
-fn listed(dir: &Path) -> Result<Vec<(String, u64)>, YardStoreError> {
-    files(dir, |name| {
-        Path::new(name)
-            .extension()
-            .is_some_and(|extension| extension == "json")
-    })
+/// Whether a file of the name `name` may be an entry: one that ends in `.json`.
+fn may_be_entry(name: &str) -> bool {
+    Path::new(name)
+        .extension()
+        .is_some_and(|extension| extension == "json")
 }
 
-/// The files in `dir` whose names `keep` keeps, in the order of their names, each with its size
-/// from the listing; a temporary file, whose name starts with `.`, never; none where `dir` is not
-/// there.
-fn files(dir: &Path, keep: impl Fn(&str) -> bool) -> Result<Vec<(String, u64)>, YardStoreError> {
-    let listing = match fs::read_dir(dir) {
-        Ok(listing) => listing,
-        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(error) => return Err(io_error(dir)(error).into()),
-    };
-    let mut names: Vec<(String, u64)> = listing
-        .filter_map(Result::ok)
-        .filter_map(|entry| {
-            let metadata = entry.metadata().ok().filter(fs::Metadata::is_file)?;
-            let name = entry.file_name().into_string().ok()?;
-            (keep(&name) && !name.starts_with('.')).then_some((name, metadata.len()))
-        })
-        .collect();
+/// The files in `dir` that may be entries, in the order of their names.
+fn listed(dir: &Path) -> Result<Vec<String>, YardStoreError> {
+    files(dir, may_be_entry)
+}
+
+/// [`names`], in order.
+fn files(dir: &Path, keep: impl Fn(&str) -> bool) -> Result<Vec<String>, YardStoreError> {
+    let mut names: Vec<String> = names(dir, keep)?.collect();
     names.sort();
     Ok(names)
+}
+
+/// The names of the files in `dir` that `keep` keeps, as the directory lists them; a temporary
+/// file, whose name starts with `.`, never; none where `dir` is not there.
+fn names(
+    dir: &Path,
+    keep: impl Fn(&str) -> bool,
+) -> Result<impl Iterator<Item = String>, YardStoreError> {
+    let listing = match fs::read_dir(dir) {
+        Ok(listing) => Some(listing),
+        Err(error) if error.kind() == ErrorKind::NotFound => None,
+        Err(error) => return Err(io_error(dir)(error).into()),
+    };
+    let entries = listing.into_iter().flatten().filter_map(Result::ok);
+    Ok(entries.filter_map(move |entry| {
+        entry.file_type().ok().filter(fs::FileType::is_file)?;
+        let name = entry.file_name().into_string().ok()?;
+        (keep(&name) && !name.starts_with('.')).then_some(name)
+    }))
 }
 
 #[cfg(test)]
@@ -397,8 +481,7 @@ mod tests {
         outbox.put(keys[0], &record(keys[0])).unwrap();
         outbox.put(keys[2], &record(keys[2])).unwrap();
         // The listing named the second entry too, which another run sent before it was read.
-        let mut listed: Vec<(String, u64)> =
-            keys.iter().map(|key| (format!("{key}.json"), 64)).collect();
+        let mut listed: Vec<String> = keys.iter().map(|key| format!("{key}.json")).collect();
         listed.sort();
         let mut expected: Vec<String> =
             [keys[0], keys[2]].iter().map(ToString::to_string).collect();

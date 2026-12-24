@@ -87,11 +87,12 @@ export async function ensureYardAtTurn($: EngineInterface): Promise<void> {
  */
 async function relist($: EngineInterface): Promise<void> {
   const listed = new Set((await $.tool.list()).map(tool => tool.name))
-  await registerTools($, toolsOf(state.settings.protocol ?? PROTOCOLS.oldest).filter(name => !listed.has(`mcp__${PLUGIN}__${name}`)))
+  const protocol = state.settings.protocol ?? PROTOCOLS.oldest
+  await registerTools($, toolsOf(protocol).filter(name => !listed.has(`mcp__${PLUGIN}__${name}`)), protocol)
 }
 
-async function registerTools($: EngineInterface, names: readonly ToolName[]): Promise<void> {
-  await Promise.all(names.map(name => $.tool.register(specOf(name))))
+async function registerTools($: EngineInterface, names: readonly ToolName[], protocol: number): Promise<void> {
+  await Promise.all(names.map(name => $.tool.register(specOf(name, protocol))))
 }
 
 async function enable($: EngineInterface, cwd: string, session: string): Promise<boolean> {
@@ -140,7 +141,7 @@ async function turnOn($: EngineInterface, cwd: string, doc: Doc, protocol: numbe
   state.waits = false
   state.settings.protocol = protocol
   state.adapter = protocol >= 2 ? descriptor(PLUGIN_VERSION, protocol) : undefined
-  await registerTools($, toolsOf(protocol))
+  await registerTools($, toolsOf(protocol), protocol)
   if (protocol >= INDEPENDENT) state.box.relay = state.settings
   else state.box.tokenPath = await tokenPathOf($, doc.home)
   // Where `loft` translates the observation format this mod writes, it is sent observations;
@@ -283,12 +284,17 @@ async function versionOf($: EngineInterface, cwd: string): Promise<string> {
 /** Serves one of Yard's tools with the document of its `loft yard` command. */
 async function callTool($: EngineInterface, name: ToolName, e: Record<string, unknown>, signal: AbortSignal) {
   if (!state.isOn) return { deny: 'Yard Client is off in this session.' }
-  const checked = argumentsOf(name, e)
+  const checked = argumentsOf(name, e, state.settings.protocol ?? PROTOCOLS.oldest)
   if ('fault' in checked) return { deny: checked.fault }
   const agentId = typeof e.agentId === 'string' ? e.agentId : undefined
   const prepared = capture(agentId, signal, async () => {
     const cwd = await $.session.cwd()
-    const named = typeof checked.args.tree === 'string' ? { tree: checked.args.tree } : {}
+    const { tree, branch } = checked.args
+    // The branch `yard_published` takes is the one merged, not the one its worktree is on.
+    const named = {
+      ...(typeof tree === 'string' ? { tree } : {}),
+      ...(typeof branch === 'string' && name !== 'yard_published' ? { branch } : {}),
+    }
     const caller = { ...(await callerOf($, agentId)), ...named }
     checkCapture(signal)
     if (name === 'yard_wait') return { kind: 'wait' as const, cwd, caller }

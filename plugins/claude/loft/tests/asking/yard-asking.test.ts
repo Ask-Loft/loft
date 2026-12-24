@@ -617,15 +617,16 @@ test("the agent receives Claude Code's refusal of a call the tool's schema refus
   expect(ran).toEqual({ result: 'InputValidationError', isError: true, text: 'InputValidationError' })
 })
 
-test('yard_wait given a tree waits on the submission in that worktree', async ($, on) => {
-  const w = world(on)
+test('yard_wait given a tree and a branch waits on the submission in that worktree, held to that branch', async ($, on) => {
+  const w = world(on, { protocol: 7 })
   w.state.read = sentDoc([pick('q1', 2)])
   w.state.terminal.AskUserQuestion = () => new Promise(() => {})
   await start($)
   w.state.waits.push(answeredOnPage([]))
-  await $.tool.call({ tool: 'mcp__loft__yard_wait', submission: 'sub-7', tree: '/work/press' } as never)
+  await $.tool.call({ tool: 'mcp__loft__yard_wait', submission: 'sub-7', tree: '/work/press', branch: 'feat/shelf' } as never)
   const waits = w.state.runs.filter(run => run.argv.includes('wait'))
   expect(flagOf(waits[0]!.argv, '--tree')).toBe('/work/press')
+  expect(flagOf(waits[0]!.argv, '--branch')).toBe('feat/shelf')
 })
 
 test('questions whose read went to another worktree are sent, waited on and recorded there', async ($, on) => {

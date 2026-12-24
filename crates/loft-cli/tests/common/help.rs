@@ -62,7 +62,7 @@ fn shown<S: AsRef<str>>(command: &[S]) -> String {
 }
 
 /// What `loft <command> --help` prints.
-fn help<S: AsRef<OsStr>>(command: &[S]) -> String {
+pub fn help<S: AsRef<OsStr>>(command: &[S]) -> String {
     let output = Command::new(env!("CARGO_BIN_EXE_loft"))
         .args(command)
         .arg("--help")

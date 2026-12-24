@@ -1,4 +1,4 @@
-//! The record of a version of a session file: the file as it stands, as the JSON form of its YAML,
+//! The record of a version of a session file: the JSON form of its YAML, with its texts cleaned,
 //! beside its Yard Log, its session and its kind.
 
 use serde_json::{Value, json};
@@ -171,4 +171,35 @@ fn a_session_record_names_no_path_or_branch_outside_its_contents() {
 fn a_file_that_does_not_read_gives_no_record() {
     let file = b"session: [s1, s2]\n";
     assert!(session_record(YardLogKey::mint(), "s1", "tokens", VersionKey::mint(), file).is_none());
+}
+
+#[test]
+fn each_text_of_a_session_file_is_cleaned_plain_or_quoted_and_the_rest_stays() {
+    let file = "session: s1
+plain: /home/ada/shelf
+quoted: \"see C:\\\\Users\\\\ada\\\\x\"
+list:
+  - /Users/ada
+input: 110
+";
+    let (record, ..) = record_of("activity", file);
+    assert_eq!(
+        record["version"]["contents"],
+        json!({
+            "session": "s1",
+            "plain": "/home/user/shelf",
+            "quoted": "see C:\\Users\\user\\x",
+            "list": ["/Users/user"],
+            "input": 110,
+        })
+    );
+}
+
+#[test]
+fn the_session_s_id_beside_a_version_stays_even_where_it_looks_like_a_path() {
+    let (yard_log, key) = (YardLogKey::mint(), VersionKey::mint());
+    let id = "/home/ada";
+    let text = session_record(yard_log, id, "tokens", key, TOTALS.as_bytes()).unwrap();
+    let record: Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(record["session"], id);
 }

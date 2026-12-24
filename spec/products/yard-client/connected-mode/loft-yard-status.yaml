@@ -4,7 +4,7 @@ name: "`loft yard status`"
 body: |
   `loft yard status` says whether the versions agents write leave the machine, and where they do not, why. The session of an agent host flushes the outbox in the background, where no one reads what a run says, so this is where a person looks once something does not arrive on Yard Server.
 
-  It reads the outbox, `~/.yard/outbox/dead/` and `~/.yard/flush.json`, and nothing else: it makes no request to Yard Server and writes nothing. Each fact is one line, a lowercase key, a colon and the fact, as `loft status` writes its lines, so that a line can be found with `grep`; `--format json` gives the same facts as one document. It is a report, so it exits 0 whatever it finds, and it runs anywhere, inside a repository or not, without `--session`. With connected mode off it still shows what waits and what was moved aside, since versions written while it was on may be there.
+  It reads the outbox, `~/.yard/outbox/dead/`, `~/.yard/flush.json` and what turns connected mode on where it runs: the two variables, `loft.yardServer`, the tree's manifest and the kept sign-ins. It makes no request to Yard Server and writes nothing. Each fact is one line, a lowercase key, a colon and the fact, as `loft status` writes its lines, so that a line can be found with `grep`; `--format json` gives the same facts as one document. It is a report, so it exits 0 whatever it finds, and it runs anywhere, inside a repository or not, without `--session`. With connected mode off it still shows what waits and what was moved aside, since versions written while it was on, or in another repository, may be there.
 tags:
   - yard-command
 realizes:
@@ -17,32 +17,48 @@ requirements:
     statement:
       form: ubiquitous
       system: "`loft yard status`"
-      shall: "say whether connected mode is on and, where it is, the address of the Yard Server it sends to, and where it is not, why."
+      shall: "say whether connected mode is on for the tree it runs in and, where it is, the address of the Yard Server it sends to, and where it is not, why."
     criteria:
       - key: 01a213cb-9c28-769e-b7c8-43e7f582e912
         name: "With connected mode on, the line reads `connected mode: on, sending to <address>`."
       - key: 01a213cb-9c28-769e-b7c8-43e8f96d25e3
-        name: "With neither variable set, the line reads `connected mode: off`."
+        name: "With neither variable set and `loft.yardServer` unset or false, the line reads `connected mode: off`."
       - key: 01a21406-1007-7756-963c-2315e982470c
         name: "With one of `LOFT_YARD_SERVER_ENDPOINT` and `LOFT_YARD_SERVER_TOKEN` set and the other unset or empty, the line reads `connected mode: off` and names the variable missing."
       - key: 01a21406-1007-7756-963c-2316163b168a
         name: "Where `LOFT_YARD_SERVER_ENDPOINT` names an address the network client refuses, the line names the address and says it is refused."
+      - key: 01a2a2b9-e3c0-7386-a038-accf1139b0f9
+        name: "With `loft.yardServer` true and no kept sign-in to the remote that the manifest names, the line names the remote and says that `loft remote login` signs in to it."
+      - key: 01a2a2b9-e3c0-7386-a038-acd0bc464d05
+        name: "With `loft.yardServer` true and a kept sign-in to the remote that covers no Yard Server, the line says so and that `loft remote login` signs in again."
+      - key: 01a2a2b9-e3c0-7386-a038-acd13cf34abe
+        name: "With `loft.yardServer` true in a tree whose manifest is absent, does not read or names no remote, the line says which."
+      - key: 01a2a2c0-4255-707a-b2d8-3a297956f0af
+        name: "With `loft.yardServer` true and kept sign-ins that do not read, the line names the file that holds them."
+      - key: 01a2a2b9-e3c0-7386-a038-acd20c9f674f
+        name: "With a value of `loft.yardServer` that git reads as no boolean, the line names the setting and says that it is no boolean."
+      - key: 01a2a2b9-e3c0-7386-a038-acd367f75097
+        name: "Outside a git repository, the line tells what the two variables alone give."
       - key: 01a213cb-9c28-769e-b7c8-43e9d68b7479
-        name: "With both variables set and no home directory known, the line says that no home directory is known."
+        name: "With connected mode on and no home directory known, the line says that no home directory is known."
       - key: 01a213cb-9c28-769e-b7c8-43eaf8f0f08b
-        name: "No line and no field holds the token."
+        name: "No line and no field holds a token."
   - key: 01a213cb-9c28-769e-b7c8-43eb800e6d3c
     statement:
       form: ubiquitous
       system: "`loft yard status`"
-      shall: "count the entries of the outbox that wait, by the address they are for, and among them those that Yard Server will take later and those of a newer `loft`."
+      shall: "count the entries of the outbox that wait, by the address they are for, and among them those put off and those of a newer `loft`."
     criteria:
       - key: 01a213cb-9c28-769e-b7c8-43ec467145ba
         name: "With connected mode on, the line `waiting:` counts the entries for the address."
       - key: 01a213cb-9c28-769e-b7c8-43ed8c88dd70
-        name: "The same line counts the entries for another address, the entries Yard Server will take later and the entries of a newer `yardlog-outbox` version, where there are any."
+        name: "The same line counts the entries for another address, the entries put off and the entries of a newer `yardlog-outbox` version, where there are any."
       - key: 01a216fa-feac-7221-aee1-7167ca9c5a19
-        name: "An entry counts among those Yard Server will take later where `~/.yard/flush.json` records its version as `later` for the address it is for."
+        name: "An entry counts among those put off where `~/.yard/flush.json` marks its version `later` for the address it is for."
+      - key: 01a2a2b9-e3c0-7386-a038-acd44a9f240f
+        name: "Where entries are put off, the line names each code they are put off for, as `~/.yard/flush.json` records it."
+      - key: 01a2a2b9-e3c0-7386-a038-acd5f6a19999
+        name: "Where entries wait for an address that neither the two variables nor a kept sign-in give a token for, the line names the address and says that nothing sends them."
       - key: 01a21406-1007-7756-963c-2317faa993d5
         name: "With connected mode off, the line `waiting:` counts every entry, with the address each is for."
       - key: 01a213cb-9c28-769e-b7c8-43ee9cac6d49
@@ -86,6 +102,8 @@ requirements:
     criteria:
       - key: 01a21406-1007-7756-963c-231ae6145a1e
         name: "The document holds `connected` as `true` or `false`, `endpoint` where connected mode is on, and `missing` naming each variable unset or empty."
+      - key: 01a2a2b9-e3c0-7386-a038-acd68ac5476a
+        name: "The document holds `why`, what the line says keeps connected mode off, and `null` where it is on or nothing turns it on."
       - key: 01a21406-1007-7756-963c-231b3d51156e
         name: "The document holds `waiting` with `forAddress`, `otherAddresses`, `later` and `skipped` as counts."
       - key: 01a21406-1007-7756-963c-231c990cdd6f
@@ -95,7 +113,9 @@ requirements:
       - key: 01a218ef-b9a6-707b-88be-a52cf268df35
         name: "The document holds `refused` and `homeKnown` as `true` or `false`."
       - key: 01a218ef-b9a6-707b-88be-a52d0448ce2f
-        name: "The document holds `waiting.byAddress` as a list of `address`, `waiting` and `later`, in the order of the addresses."
+        name: "The document holds `waiting.byAddress` as a list of `address`, `waiting`, `later`, `codes` and `sendable`, in the order of the addresses."
+      - key: 01a2a2b9-e3c0-7386-a038-acd71f373ff3
+        name: "`codes` lists each code that entries for the address are put off for, once, and `sendable` is `false` where nothing gives a token for the address."
   - key: 01a213cb-9c28-769e-b7c8-43f930983636
     statement:
       form: ubiquitous

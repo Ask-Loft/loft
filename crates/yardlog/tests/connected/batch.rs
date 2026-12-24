@@ -221,3 +221,53 @@ fn a_record_carries_no_answer_person_submission_root_or_branch_outside_its_versi
     snapshot["version"]["recorded"]["branch"] = Value::Null;
     assert!(!snapshot.to_string().contains("feat/x"), "{snapshot}");
 }
+
+/// Yard Log with a note, a question and a `loft` block, whose texts name home directories.
+fn at_home() -> YardLog {
+    let mut log = planned();
+    let (stamp, _) = recorded();
+    let report = Value::from_iter([
+        ("path", json!("/home/ada/shelf")),
+        (
+            "/Users/ada",
+            json!([[{"deep": "C:\\Users\\Ada Reader\\x"}], 7, null]),
+        ),
+    ]);
+    let batch = json!([
+        {"id": "n2", "kind": "note", "stage": "design", "title": "In /Users/ada",
+         "markdown": "See `/Users/ada/shelf`."},
+        {"id": "q1", "kind": "question", "stage": "design", "prompt": "Move /home/ada?",
+         "header": "Move", "options": [{"label": "To /home/grace"}, {"label": "No"}]},
+        {"id": "l1", "kind": "loft", "stage": "design", "view": "findings"}
+    ]);
+    let inputs = yardlog::input::read_batch(&batch).unwrap();
+    let reports = [("l1", (stamp, (&report).into()))]
+        .into_iter()
+        .map(|(id, report)| (yardlog::Handle::parse(id).unwrap(), Ok(report)))
+        .collect();
+    yardlog::write::write(&mut log, &inputs, &context(&main_agent(), 2), &reports).unwrap();
+    log
+}
+
+#[test]
+fn each_text_of_a_version_is_cleaned() {
+    let log = at_home();
+    let note = record_of(&log, "n2");
+    assert_eq!(note["version"]["title"], "In /Users/user");
+    assert_eq!(note["version"]["markdown"], "See `/Users/user/shelf`.");
+    let question = record_of(&log, "q1");
+    assert_eq!(question["version"]["prompt"], "Move /home/user?");
+    assert_eq!(question["version"]["options"][0]["label"], "To /home/user");
+}
+
+#[test]
+fn each_string_of_a_loft_block_s_report_is_cleaned_at_any_depth_and_no_name_of_a_member() {
+    let found = record_of(&at_home(), "l1");
+    assert_eq!(
+        found["version"]["report"],
+        json!({
+            "path": "/home/user/shelf",
+            "/Users/ada": [[{"deep": "C:\\Users\\user\\x"}], 7, null],
+        })
+    );
+}

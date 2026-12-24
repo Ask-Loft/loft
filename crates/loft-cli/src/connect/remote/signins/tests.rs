@@ -84,11 +84,12 @@ fn a_companion_resource_s_first_token_comes_from_a_refresh_that_names_it_alone()
     assert_eq!(sent(&remote), [(refresh_token(&entry), named)]);
     let now = scratch.kept(&remote);
     let covered = &now["resources"][0];
-    let shape = ["accessToken", "expiresAt", "kind", "resource"];
+    let shape = ["accessToken", "expiresAt", "expiresIn", "kind", "resource"];
     assert_eq!(members(covered), shape, "{covered}");
     assert_eq!(covered["resource"], notes.as_str());
     assert_eq!(covered["kind"], "notes");
     assert_eq!(covered["accessToken"], token.as_str());
+    assert_eq!(covered["expiresIn"], 86_400, "as the simulator names it");
     let expires = covered["expiresAt"].as_str().unwrap();
     assert!(expires.ends_with('Z'), "{expires}");
     assert_ne!(

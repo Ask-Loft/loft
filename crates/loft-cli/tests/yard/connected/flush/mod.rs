@@ -2,6 +2,15 @@
 //! and names its outcome; the writing commands, the hooks of the agent hosts and the page server
 //! never send.
 
+mod backoff;
+mod later;
+pub mod outcomes;
+mod parts;
+mod pauses;
+mod probe;
+mod runs;
+pub mod scripted;
+
 use std::time::Duration;
 
 use serde_json::json;
@@ -260,19 +269,6 @@ fn a_flush_to_an_address_where_no_server_listens_fails_and_the_entries_stay() {
     let message = flushed["errors"][0]["message"].as_str().unwrap();
     assert!(message.contains("did not answer"), "{message}");
     assert_eq!(entries(&yard).len(), 1);
-}
-
-#[test]
-fn a_batch_that_does_not_go_ends_the_run_with_no_further_request() {
-    let yard = Yard::new();
-    let failing = YardServer::failing(503);
-    let variables = connected(&failing.url());
-    write(&yard, STAGE_BATCH, &[]);
-    write(&yard, &crate::yard::connected::mode::notes(17), &variables);
-    let (code, flushed) = flush(&yard, &variables);
-    assert_eq!((code, &flushed["outcome"]), (Some(1), &json!("failed")));
-    assert_eq!(failing.requests().len(), 1);
-    assert_eq!(flushed["remaining"], 17);
 }
 
 #[test]

@@ -12,7 +12,8 @@ use serde_json::{Value, json};
 use super::files::{read_tree, spec_files, texts, wire_files};
 use super::head::misstated;
 use crate::http::Response;
-use crate::remote::problem::{self, conflict, invalid, refusal};
+use crate::http::problem::{self, refusal};
+use crate::remote::problem::{conflict, invalid};
 use crate::remote::{Held, Misstating, PUBLISHED_FROM, State, StoredState, head_mark};
 
 pub(super) fn publish(state: &mut State, body: &Value) -> Response {

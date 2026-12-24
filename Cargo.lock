@@ -678,6 +678,7 @@ dependencies = [
 name = "loft-ports"
 version = "3.0.0-alpha.3"
 dependencies = [
+ "rustix",
  "serde",
  "serde_json",
  "software-plant",
@@ -1799,7 +1800,9 @@ dependencies = [
  "loft-common",
  "pulldown-cmark",
  "serde_json",
+ "sha2",
  "thiserror 2.0.21",
+ "unicode-properties",
 ]
 
 [[package]]

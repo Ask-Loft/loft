@@ -1,6 +1,7 @@
 //! Two copies of Yard Log merged one file at a time, then settled.
 
 mod position_files;
+mod records;
 mod session_files;
 pub mod three_way;
 
@@ -26,7 +27,7 @@ fn files(log: &YardLog) -> BTreeMap<String, String> {
 
 /// `ours` and `theirs` merged as git merges them: each file both copies hold through the
 /// driver, and a file one copy adds as it is.
-fn merged(base: Option<&YardLog>, ours: &YardLog, theirs: &YardLog) -> YardLog {
+pub fn merged(base: Option<&YardLog>, ours: &YardLog, theirs: &YardLog) -> YardLog {
     let base = base.map(files).unwrap_or_default();
     let (ours, theirs) = (files(ours), files(theirs));
     let mut result = BTreeMap::new();

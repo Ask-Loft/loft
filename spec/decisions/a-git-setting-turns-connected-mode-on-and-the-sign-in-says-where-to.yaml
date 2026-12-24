@@ -1,0 +1,103 @@
+key: 01a2a2bd-67ec-7632-9549-8b6139f81793
+slug: a-git-setting-turns-connected-mode-on-and-the-sign-in-says-where-to
+title: "A git setting turns connected mode on, and the sign-in says where to"
+context: "In connected mode what agents write into Yard Log leaves the machine. Two variables of the environment turned it on, with the address of Yard Server and a token, so a person had to obtain the token, renew it and keep it in the environment of each agent host. A person who works on a connected document signs in to its remote with `loft remote login`, and that sign-in holds the address of each companion resource the remote lists, with an access token that `loft` refreshes. A person already chooses how Yard Client acts in a repository with a setting of git, `loft.yard`."
+state:
+  kind: accepted
+  selectedOption: 01a2a2bd-67ec-7632-9549-8b65e09e00b9
+  outcome: "Connected mode is on where git's configuration sets `loft.yardServer` to true and the kept sign-in to the remote that the tree's manifest names covers a Yard Server, as the Features 'Turn connected mode on' and 'Send with the person's sign-in' state. A sign-in alone turns nothing on. `LOFT_YARD_SERVER_ENDPOINT` and `LOFT_YARD_SERVER_TOKEN` stay for continuous integration and tests, and go before both."
+drivers:
+  - key: 01a2a2bd-67ec-7632-9549-8b628fb2c04b
+    kind: local
+    label: "The person says so"
+    statement: "What agents write leaves the machine only where the person has chosen it."
+  - key: 01a2a2bd-67ec-7632-9549-8b634e276136
+    kind: local
+    label: "One sign-in"
+    statement: "The person signs in once for the document and for Yard Server, and handles no token."
+  - key: 01a2a2bd-67ec-7632-9549-8b647c159b98
+    kind: local
+    label: "Each person's own choice"
+    statement: "One person's choice turns nothing on for another who works in the same repository."
+options:
+  - key: 01a2a2bd-67ec-7632-9549-8b65e09e00b9
+    title: "A setting beside the sign-in"
+    description: "A git setting turns connected mode on, and the sign-in gives the address and the token."
+  - key: 01a2a2bd-67ec-7632-9549-8b66b4bacb76
+    title: "The sign-in alone"
+    description: "Connected mode is on wherever the person's sign-in covers a Yard Server."
+  - key: 01a2a2bd-67ec-7632-9549-8b67297fe55e
+    title: "The two variables alone"
+    description: "The variables stay the only way to turn connected mode on."
+  - key: 01a2a2bd-67ec-7632-9549-8b682754b971
+    title: "A field of the manifest"
+    description: "`spec/loftspec.yaml` says whether the versions of the repository go, and the sign-in gives the address and the token."
+assessments:
+  - option: 01a2a2bd-67ec-7632-9549-8b65e09e00b9
+    driver: 01a2a2bd-67ec-7632-9549-8b628fb2c04b
+    rating: supports
+    rationale: "the setting serves nothing else, so setting it is the choice"
+  - option: 01a2a2bd-67ec-7632-9549-8b65e09e00b9
+    driver: 01a2a2bd-67ec-7632-9549-8b634e276136
+    rating: supports
+    rationale: "the sign-in to the remote holds the address and the tokens"
+  - option: 01a2a2bd-67ec-7632-9549-8b65e09e00b9
+    driver: 01a2a2bd-67ec-7632-9549-8b647c159b98
+    rating: supports
+    rationale: "git's configuration is the person's own and is not committed"
+  - option: 01a2a2bd-67ec-7632-9549-8b66b4bacb76
+    driver: 01a2a2bd-67ec-7632-9549-8b628fb2c04b
+    rating: conflicts
+    rationale: "the person signed in for the document, and what their agents write would go with it"
+  - option: 01a2a2bd-67ec-7632-9549-8b66b4bacb76
+    driver: 01a2a2bd-67ec-7632-9549-8b634e276136
+    rating: supports
+    rationale: "nothing is asked beyond the sign-in"
+  - option: 01a2a2bd-67ec-7632-9549-8b66b4bacb76
+    driver: 01a2a2bd-67ec-7632-9549-8b647c159b98
+    rating: supports
+    rationale: "the sign-in is the person's own"
+  - option: 01a2a2bd-67ec-7632-9549-8b67297fe55e
+    driver: 01a2a2bd-67ec-7632-9549-8b628fb2c04b
+    rating: supports
+    rationale: "the variables serve nothing else"
+  - option: 01a2a2bd-67ec-7632-9549-8b67297fe55e
+    driver: 01a2a2bd-67ec-7632-9549-8b634e276136
+    rating: conflicts
+    rationale: "the person obtains a token, renews it and puts it in the environment of each host"
+  - option: 01a2a2bd-67ec-7632-9549-8b67297fe55e
+    driver: 01a2a2bd-67ec-7632-9549-8b647c159b98
+    rating: supports
+    rationale: "the environment is the person's own"
+  - option: 01a2a2bd-67ec-7632-9549-8b682754b971
+    driver: 01a2a2bd-67ec-7632-9549-8b628fb2c04b
+    rating: conflicts
+    rationale: "whoever commits the field chooses for everyone who pulls it"
+  - option: 01a2a2bd-67ec-7632-9549-8b682754b971
+    driver: 01a2a2bd-67ec-7632-9549-8b634e276136
+    rating: supports
+    rationale: "the sign-in to the remote holds the address and the tokens"
+  - option: 01a2a2bd-67ec-7632-9549-8b682754b971
+    driver: 01a2a2bd-67ec-7632-9549-8b647c159b98
+    rating: conflicts
+    rationale: "the manifest is committed"
+consequences:
+  - key: 01a2a2bd-67ec-7632-9549-8b69d80d5f11
+    kind: cost
+    statement: "The person turns the setting on for each repository, or once for every one in the global configuration."
+  - key: 01a2a2bd-67ec-7632-9549-8b6a58a9704c
+    kind: cost
+    statement: "A sign-in made before the remote listed its Yard Server does not cover it, and the person signs in again."
+  - key: 01a2a2bd-67ec-7632-9549-8b6b45a81d0f
+    kind: risk
+    statement: "With the setting in the global configuration, the versions of every repository whose remote lists a Yard Server go there once the person has signed in to that remote."
+  - key: 01a2a2bd-67ec-7632-9549-8b6c84239e6a
+    kind: obligation
+    statement: "`loft yard status` says what keeps connected mode off where the setting is on, since a write says nothing of it."
+subjects:
+  - role: affected
+    node: 01a20dc8-c58a-758b-b099-8a0a2a0b43e3
+  - role: outcome
+    node: 01a20dc8-c593-7357-875c-81f0ef6e3543
+  - role: outcome
+    node: 01a2a2b9-2d1e-703f-8a67-597f3c49ff7c

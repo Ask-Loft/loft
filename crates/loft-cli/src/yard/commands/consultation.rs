@@ -11,14 +11,13 @@ use yardlog::assembly::titles;
 use yardlog::log::StageFile;
 use yardlog::record::body::Body;
 use yardlog::session::consult::{Estimate, Scope, SessionSum, Sums, tallies};
-use yardlog_store::git::YardGit;
 use yardlog_store::session::SessionFile;
-use yardlog_store::{Held, Place, YardStore};
+use yardlog_store::{Held, YardStore};
 
 use crate::finish::Finished;
 use crate::json;
 use crate::out::errln;
-use crate::yard::args::{Beyond, ConsultationArgs, DEFAULT_PORT};
+use crate::yard::args::{Beyond, ConsultationArgs, DEFAULT_PORT, OnBranch};
 use crate::yard::branch::Branch;
 use crate::yard::failure::Failure;
 use crate::yard::page::briefing::clipped;
@@ -48,9 +47,11 @@ pub fn run(root: &Path, args: &ConsultationArgs) -> Finished {
 /// The report of the Yard Log of the branch the command's tree is on, with where it lies.
 fn document(root: &Path, args: &ConsultationArgs) -> Result<Value, Failure> {
     let dir = target(root, args.tree.as_deref(), None, Follows::Directory)?;
-    let git = YardGit::default();
-    let place = Place::locate(&git, &dir)?;
-    let branch = Branch::at(git, place, Beyond { port: DEFAULT_PORT })?;
+    let on = OnBranch {
+        branch: args.branch.clone(),
+        page: Beyond { port: DEFAULT_PORT },
+    };
+    let branch = Branch::locate(&dir, on)?;
     // The titles only name the stages: a Yard Log that does not read still has its sums reported.
     let stages = branch
         .store

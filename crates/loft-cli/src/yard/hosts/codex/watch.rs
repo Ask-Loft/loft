@@ -78,10 +78,8 @@ pub fn run(hook: &Hook, port: u16, socket: Option<&PathBuf>) -> Result<Value> {
                 clock,
                 beat,
                 || {
-                    flush::due(
-                        &flush::mode(),
-                        crate::connect::remote::now().unwrap_or_default(),
-                    )
+                    let now = crate::connect::remote::now().unwrap_or_default();
+                    flush::due(&home, now)
                 },
                 || {
                     commands::flush(hook.dir())?

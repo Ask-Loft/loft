@@ -13,9 +13,9 @@ mod states;
 
 use serde_json::Value;
 
-use super::problem::refusal;
 use super::wire::decode_segment;
 use super::{Metadata, State, TOKEN, Visibility};
+use crate::http::problem::refusal;
 use crate::http::{Request, Response};
 use create::create;
 use head::head;
@@ -60,14 +60,11 @@ pub(super) fn answer(state: &mut State, request: &Request, rest: &str) -> Respon
     if !known {
         return refusal("method_not_allowed");
     }
-    let bearer = request
-        .header("Authorization")
-        .and_then(|value| value.strip_prefix("Bearer "));
     let open = get
         && state.held.is_some()
         && state.scenario.visibility == Some(Visibility::Public)
         && matches!(segments.as_slice(), ["head"] | ["states", _]);
-    if !open && !bearer.is_some_and(|token| state.admits(token)) {
+    if !open && !request.bearer().is_some_and(|token| state.admits(token)) {
         return state.challenge();
     }
     let body = || serde_json::from_slice::<Value>(&request.body).unwrap_or(Value::Null);

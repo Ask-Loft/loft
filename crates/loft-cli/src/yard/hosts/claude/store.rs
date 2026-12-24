@@ -18,8 +18,8 @@ pub const HANDOFFS: &str = "handoffs.json";
 /// The directory of what the Yard translator keeps of each session between the command hooks:
 /// one file for each session, named by its id, which the session's end removes. It holds the
 /// session's plan mode, each agent's last answer to whether `spec/` holds a change, the commits
-/// checked out before its watched shell calls, the runs of declared checks they started and its edits
-/// under `spec/`.
+/// checked out before its watched shell calls, the runs of declared checks they started, its edits
+/// under `spec/` and the refused sign-ins it was told of.
 pub const ACTIVITY: &str = "activity";
 
 /// The directory of what the translator keeps of each session's observations from the Loft

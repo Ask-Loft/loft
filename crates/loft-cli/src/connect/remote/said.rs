@@ -3,15 +3,38 @@
 //! document's, mended by `loft interface login` and the handle's entry of `documents`. Both
 //! wordings lie here, side by side, so that neither drifts from the other.
 
+use std::fmt;
+
 use super::{ENDPOINT_ENV, RemoteError, TOKEN_ENV};
 use crate::escaped::Escaped;
 use crate::machine::network;
+
+/// Why a sign-in has lapsed, displayed as the text it holds, which is not escaped.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Lapse {
+    /// The authorization server refused to refresh it, as this says.
+    Refused(String),
+    /// The authorization server's answer, or the kept record of a refresh, does not read, as this
+    /// says.
+    Unreadable(String),
+}
+
+impl fmt::Display for Lapse {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Refused(said) | Self::Unreadable(said) => formatter.write_str(said),
+        }
+    }
+}
 
 /// Whose remote an error came from, for the words of what mends it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Remedy<'a> {
     /// The document's own remote.
     Own,
+    /// The remote of a sign-in this machine keeps, whichever document it was made for: a call
+    /// that uses the kept sign-ins alone, and no token from the environment.
+    Kept,
     /// Another document's remote, under `handle`; `listed` where `documents` lists it, so that
     /// `loft interface login` can sign in to it.
     Other { handle: &'a str, listed: bool },
@@ -21,7 +44,7 @@ impl Remedy<'_> {
     /// The command that signs the person in to the remote, where one can.
     fn login(self) -> Option<String> {
         match self {
-            Self::Own => Some("`loft remote login`".to_owned()),
+            Self::Own | Self::Kept => Some("`loft remote login`".to_owned()),
             Self::Other {
                 handle,
                 listed: true,
@@ -33,7 +56,7 @@ impl Remedy<'_> {
     /// Where the sign-in is kept, said after the address it is kept under.
     fn kept(self) -> String {
         match self {
-            Self::Own => "in loft/remotes.json".to_owned(),
+            Self::Own | Self::Kept => "in loft/remotes.json".to_owned(),
             Self::Other { handle, .. } => format!("for {handle} in loft/remotes.json"),
         }
     }
@@ -68,7 +91,8 @@ impl RemoteError {
                 token(elsewhere(address, resource, remedy))
             }
             Self::Lapsed { address, error } => {
-                let (address, error) = (Escaped(address), Escaped(error));
+                let error = error.to_string();
+                let (address, error) = (Escaped(address), Escaped(&error));
                 let again =
                     login.map_or_else(String::new, |login| format!(": {login} signs in again"));
                 token(format!(
@@ -123,7 +147,7 @@ fn elsewhere(address: &str, resource: &str, remedy: Remedy<'_>) -> String {
     let (address, origin) = (Escaped(address), Escaped(&origin));
     let resource = Escaped(resource);
     let readdress = match remedy {
-        Remedy::Own => format!(
+        Remedy::Own | Remedy::Kept => format!(
             "`loft remote set <address>` with an address on {origin} names the remote by it and \
              signs in to it"
         ),
@@ -149,7 +173,7 @@ fn elsewhere(address: &str, resource: &str, remedy: Remedy<'_>) -> String {
 mod tests {
     use serde_json::json;
 
-    use super::{Remedy, RemoteError};
+    use super::{Lapse, Remedy, RemoteError};
     use crate::connect::remote::{Refusal, TIMEOUT_ENV};
     use crate::escaped::{ESCAPED, HOSTILE, shown};
 
@@ -265,7 +289,11 @@ mod tests {
             },
             RemoteError::Lapsed {
                 address: text(),
-                error: text(),
+                error: Lapse::Refused(text()),
+            },
+            RemoteError::Lapsed {
+                address: text(),
+                error: Lapse::Unreadable(text()),
             },
             RemoteError::FormerResource {
                 address: text(),
@@ -280,6 +308,17 @@ mod tests {
                 reason: text(),
             },
         ]
+    }
+
+    #[test]
+    fn only_the_authorization_server_s_refusal_refuses_a_sign_in() {
+        let refusing: Vec<usize> = errors()
+            .iter()
+            .filter(|error| error.refuses_sign_in())
+            .map(place)
+            .collect();
+        // Of the two samples of a lapsed sign-in, the one that was refused.
+        assert_eq!(refusing, [13, 14, 15]);
     }
 
     #[test]
@@ -299,7 +338,11 @@ mod tests {
         };
         for error in errors() {
             let mut said = vec![error.to_string()];
-            said.extend(error.said(other));
+            said.extend(
+                [other, Remedy::Kept]
+                    .iter()
+                    .filter_map(|remedy| error.said(*remedy)),
+            );
             for said in said {
                 assert!(shown(&said), "{error:?}: {said:?}");
                 assert!(said.contains(ESCAPED), "{error:?}: {said}");

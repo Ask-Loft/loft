@@ -1,6 +1,7 @@
 //! A wave's `parent` in the root (the Feature "Nest a branch under a stage"): the parent's Yard
-//! Log and the parent's stage that opened the wave, written only in `yardlog/5` or later, and kept
-//! from the earlier opened of two Yard Logs a merge joins.
+//! Log and the parent's stage that opened the wave, written only in `yardlog/5` or later. A merge
+//! keeps the one that either of two copies names, and that of the earlier opened of two Yard Logs
+//! it joins.
 
 use yardlog::codec::ROOT;
 use yardlog::log::Parent;
@@ -9,6 +10,7 @@ use yardlog::{Format, StageKey, YardLog, YardLogKey};
 
 use super::files;
 use crate::common::{at, main_agent, other_session};
+use crate::merge::merged;
 
 fn parent() -> Parent {
     Parent {
@@ -83,4 +85,29 @@ fn yard_logs_opened_apart_keep_the_base_and_the_parent_of_the_earlier() {
             ("feat/product", early.root.parent)
         );
     }
+}
+
+/// `log`'s copy that names `parent`.
+fn naming(log: &YardLog, parent: Parent) -> YardLog {
+    let mut copy = log.clone();
+    copy.root.parent = Some(parent);
+    copy
+}
+
+#[test]
+fn a_parent_that_one_of_two_copies_names_is_kept_whichever_copy_it_is() {
+    let base = wave(None);
+    let parent = parent();
+    let named = naming(&base, parent);
+    assert_eq!(merged(Some(&base), &named, &base).root.parent, Some(parent));
+    assert_eq!(merged(Some(&base), &base, &named).root.parent, Some(parent));
+}
+
+#[test]
+fn of_two_copies_that_name_different_parents_this_copy_s_parent_is_kept() {
+    let base = wave(None);
+    let (one, other) = (parent(), parent());
+    let (ours, theirs) = (naming(&base, one), naming(&base, other));
+    assert_eq!(merged(Some(&base), &ours, &theirs).root.parent, Some(one));
+    assert_eq!(merged(Some(&base), &theirs, &ours).root.parent, Some(other));
 }

@@ -1,23 +1,30 @@
 //! The sending (the Send versions to Yard Server Feature): one run takes the oldest entries of
 //! the outbox for its address, at most 16 and at most 1 MiB of them, sends them as one batch of
 //! versions through the network client, settles each entry by Yard Server's answer, and takes the
-//! next batch, until no entry is left that it has not taken in this run, a batch does not go, or
-//! 5 minutes have passed. Entries put into the outbox while a batch is on its way go in a later
-//! batch of the same run. Where Yard Server asks it to come back later, the run ends `paused`.
+//! next batch, until no entry is left that it may send, or 5 minutes have passed. Entries put into
+//! the outbox while a batch is on its way go in a later batch of the same run. A batch too large
+//! for something on the way goes as two batches, its halves. Where Yard Server asks it to come
+//! back later, the run ends `paused`; where it refuses the token, the run ends `failed` at once,
+//! whichever request it answered so.
+//!
+//! After a batch that does not go (the Get past a version that does not go Feature), the run sends
+//! a probe, one other entry alone. Where the probe does not go either, or there is none, the run
+//! ends `failed` with every entry where it was. Where the probe goes, the rest of the batch goes in
+//! halves, and halves of halves, until each part goes or holds one entry; one that does not go
+//! alone is marked `later`, and the run goes on without it.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::time::Duration;
+use std::slice;
 
-use loft_ports::clock::Clock;
 use yardlog::codec::connected::batch::{MOST_BYTES, MOST_RECORDS};
-use yardlog_store::outbox::Outbox;
+use yardlog_store::outbox::{Entry, Outbox};
 
-use super::settle::{Failed, Sender, Settled};
+use super::addresses::Credential;
+use super::limits::Limits;
+use super::record::Record;
+use super::settle::{Failed, Sender, Sent, Settled, Stayed};
 
-/// How long a run takes new batches: after it, the run ends once the batch on its way is settled.
-pub(super) const MOST_TIME: Duration = Duration::from_mins(5);
-
-/// What one run did.
+/// What one run did at one address.
 #[derive(Debug)]
 pub(super) struct Flushed {
     pub outcome: &'static str,
@@ -27,17 +34,20 @@ pub(super) struct Flushed {
     pub skipped: usize,
     /// The files moved into `dead/` in the run.
     pub dead: usize,
-    /// Why a batch did not go, or an entry could not be settled, where one did not or could not.
+    /// Why the run failed: neither a batch nor its probe went, an entry could not be settled, no
+    /// sign-in gave a token, Yard Server refused it, the outbox does not read, the address or the
+    /// wait is refused, or `~/.yard/flush.json` cannot be written.
     pub failed: Vec<Failed>,
-    /// The versions Yard Server will take later, by key, each with its code.
+    /// The versions the run marked `later`, by key, each with its code: those Yard Server will take
+    /// later, and those that did not go alone.
     pub put_off: BTreeMap<String, String>,
     /// The keys of the entries for the address left in the outbox, put off ones included.
     pub waiting: BTreeSet<String>,
-    /// The keys `~/.yard/flush.json` records as those of versions Yard Server will take later.
+    /// The keys `~/.yard/flush.json` marks `later`.
     pub held: BTreeSet<String>,
     /// The time a `Retry-After` of the run asked it not to come back before, in seconds.
     pub retry_after: Option<u64>,
-    /// When Yard Server last answered a version `later` in the run, in seconds.
+    /// When the run last marked a version `later`, in seconds.
     pub later_at: Option<u64>,
     /// Whether a batch of the run went.
     pub went: bool,
@@ -47,7 +57,7 @@ pub(super) struct Flushed {
 }
 
 impl Flushed {
-    /// The result of a run that did not look at the outbox.
+    /// The result `outcome` of a run that has sent and moved nothing.
     pub fn quiet(outcome: &'static str) -> Self {
         Self {
             outcome,
@@ -65,20 +75,6 @@ impl Flushed {
         }
     }
 
-    /// The result of a run that ended `outcome` after its batches came to `settled`.
-    fn of(outcome: &'static str, settled: Settled) -> Self {
-        Self {
-            sent: settled.sent,
-            dead: settled.dead,
-            failed: settled.failed,
-            put_off: settled.later.into_iter().collect(),
-            retry_after: settled.retry_after,
-            later_at: settled.later_at,
-            went: settled.went,
-            ..Self::quiet(outcome)
-        }
-    }
-
     pub fn failed(failed: Failed) -> Self {
         Self {
             failed: vec![failed],
@@ -86,8 +82,13 @@ impl Flushed {
         }
     }
 
-    /// The entries for the address left in the outbox whose versions Yard Server will take later,
-    /// as it answered in this run or as `~/.yard/flush.json` records.
+    pub fn fail(&mut self, failed: Failed) {
+        self.outcome = "failed";
+        self.failed.push(failed);
+    }
+
+    /// The entries for the address left in the outbox whose versions are marked `later`, in this
+    /// run or in `~/.yard/flush.json`.
     pub fn later(&self) -> usize {
         self.waiting.iter().filter(|key| self.is_later(key)).count()
     }
@@ -105,51 +106,207 @@ impl Flushed {
     }
 }
 
-/// Runs the sending of `outbox` with `credential`, its token, waiting at most `wait` for each
-/// answer, reading the time from `clock` and passing over the entries whose keys `deferred`
-/// holds.
+/// Entries to send as one batch.
+struct Part {
+    entries: Vec<Entry>,
+    /// Whether it is a part of a batch that did not go and whose probe went: it gets no probe of
+    /// its own.
+    probed: bool,
+}
+
+/// The sending of one run to one address.
+struct Run<'a> {
+    sender: Sender<'a>,
+    /// The runs in a row before this one that made a request and failed.
+    failures: u32,
+    /// The keys of the entries the run sends no more: those put off before it, and those it has
+    /// settled or marked.
+    done: BTreeSet<String>,
+    /// What is left to send of the batches taken from the outbox, the next part last.
+    parts: Vec<Part>,
+    flushed: Flushed,
+}
+
+/// Runs the sending of `outbox` within `limits`, with the token `credential` gives, asked for once
+/// there is an entry to send, after `last`, the record of the address's last run: it passes over
+/// the entries put off less than an hour before. What it leaves in the outbox is for its caller to
+/// add.
 pub(super) fn drain(
     outbox: &Outbox,
-    credential: &str,
-    wait: Duration,
-    clock: &dyn Clock,
-    deferred: BTreeSet<String>,
+    credential: &Credential,
+    limits: &Limits<'_>,
+    last: &Record,
 ) -> Flushed {
-    let sender = Sender {
-        outbox,
-        credential,
-        wait,
-        clock,
-        until: clock.elapsed().saturating_add(MOST_TIME),
+    let done = last.deferred(limits.now());
+    let mut flushed = Flushed::quiet("empty");
+    let Some(first) = take(outbox, &done, &mut flushed) else {
+        return flushed;
     };
-    // The entries the run passes over: those put off, and each it has taken once, whatever became
-    // of it.
-    let mut passed = deferred;
-    let mut settled = Settled::default();
-    let mut outcome = "empty";
-    while settled.failed.is_empty()
-        && settled.retry_after.is_none()
-        && clock.elapsed() < sender.until
-    {
-        let taken = match outbox.take_after(MOST_RECORDS, MOST_BYTES, &passed) {
-            Ok(taken) => taken,
-            Err(error) => {
-                settled.failed.push(Failed::outbox(error.to_string()));
-                break;
-            }
-        };
-        settled.dead += taken.dead;
-        if taken.entries.is_empty() {
-            break;
+    let (token, sign_in) = match credential.token(limits) {
+        Ok(given) => given,
+        Err(failed) => {
+            flushed.fail(failed);
+            return flushed;
         }
-        outcome = "sent";
-        passed.extend(taken.entries.iter().map(|entry| entry.key.clone()));
-        settled.add(sender.send(&taken.entries));
+    };
+    let mut run = Run {
+        sender: Sender {
+            outbox,
+            token,
+            sign_in,
+            limits,
+        },
+        failures: last.failures,
+        done,
+        parts: vec![first],
+        flushed,
+    };
+    while !run.ended() && limits.has_time() {
+        let Some(part) = run.next() else { break };
+        run.send(part);
     }
-    if !settled.failed.is_empty() {
-        outcome = "failed";
-    } else if settled.retry_after.is_some() {
-        outcome = "paused";
+    run.flushed
+}
+
+/// A new batch from `outbox`, passing over the entries whose keys `done` holds, where it holds
+/// another; `flushed` counts the files it moved aside, and why it could not be read.
+fn take(outbox: &Outbox, done: &BTreeSet<String>, flushed: &mut Flushed) -> Option<Part> {
+    match outbox.take_after(MOST_RECORDS, MOST_BYTES, done) {
+        Ok(taken) => {
+            flushed.dead += taken.dead;
+            (!taken.entries.is_empty()).then_some(Part {
+                entries: taken.entries,
+                probed: false,
+            })
+        }
+        Err(error) => {
+            flushed.fail(Failed::outbox(error.to_string()));
+            None
+        }
     }
-    super::left(Flushed::of(outcome, settled), outbox)
+}
+
+impl Run<'_> {
+    /// Whether the run has failed or been asked to come back later.
+    fn ended(&self) -> bool {
+        !self.flushed.failed.is_empty() || self.flushed.retry_after.is_some()
+    }
+
+    /// The next part of a batch taken before, or else a new batch from the outbox, where it holds
+    /// an entry the run may send.
+    fn next(&mut self) -> Option<Part> {
+        let waiting = self.parts.pop();
+        waiting.or_else(|| take(self.sender.outbox, &self.done, &mut self.flushed))
+    }
+
+    fn send(&mut self, part: Part) {
+        self.flushed.outcome = "sent";
+        match self.sender.send(&part.entries) {
+            Sent::Went(settled) => self.went(&part.entries, settled),
+            Sent::ComeBack(time) => self.pause(time),
+            Sent::TooLarge => self.halve(part),
+            Sent::TokenRefused(failed) => self.flushed.fail(failed),
+            Sent::Stayed(stayed) if part.probed => match part.entries.as_slice() {
+                [entry] => self.mark(entry, stayed.mark),
+                _ => self.halve(part),
+            },
+            Sent::Stayed(stayed) => self.probe(part, stayed),
+        }
+    }
+
+    /// Finds out by a probe whether Yard Server takes anything now, once the batch `part` did not
+    /// go, as `stayed` says: where it does, the rest of the batch is left to send in halves; where
+    /// it refuses the token, that is what the run failed for.
+    fn probe(&mut self, mut part: Part, stayed: Stayed) {
+        let probe = if self.sender.limits.has_time() {
+            self.other_than(&part)
+        } else {
+            None
+        };
+        let Some(probe) = probe else {
+            return self.flushed.fail(Failed::yard_server(stayed.why));
+        };
+        match self.sender.send(slice::from_ref(&probe)) {
+            Sent::Went(settled) => self.went(slice::from_ref(&probe), settled),
+            Sent::ComeBack(time) => self.pause(time),
+            Sent::TokenRefused(failed) => self.flushed.fail(failed),
+            Sent::TooLarge | Sent::Stayed(_) => self.flushed.fail(Failed::yard_server(stayed.why)),
+        }
+        if self.ended() {
+            return;
+        }
+        if let [entry] = part.entries.as_slice() {
+            return self.mark(entry, stayed.mark);
+        }
+        part.entries.retain(|entry| entry.key != probe.key);
+        part.probed = true;
+        self.halve(part);
+    }
+
+    /// The entry to probe with after the batch `part` did not go: of those the run may still send,
+    /// the newest once a batch has gone, and one place before it for each run in a row that has
+    /// failed since. The one entry of a batch is no probe of its own. An outbox that cannot be
+    /// listed gives none.
+    fn other_than(&self, part: &Part) -> Option<Entry> {
+        let mut passed = self.done.clone();
+        if let [entry] = part.entries.as_slice() {
+            passed.insert(entry.key.clone());
+        }
+        let failures = if self.flushed.went { 0 } else { self.failures };
+        let places = usize::try_from(failures).unwrap_or(usize::MAX);
+        let outbox = self.sender.outbox;
+        outbox.before_newest(places, &passed).ok().flatten()
+    }
+
+    /// Puts the halves of `part` before what is left to send, the older first; one entry stays
+    /// whole.
+    fn halve(&mut self, part: Part) {
+        let Part {
+            entries: mut older,
+            probed,
+        } = part;
+        let newer = older.split_off((older.len() / 2).max(1));
+        for entries in [newer, older] {
+            if !entries.is_empty() {
+                self.parts.push(Part { entries, probed });
+            }
+        }
+    }
+
+    /// Adds what became of `entries`, a batch that went, some of which a part left to send may
+    /// still hold.
+    fn went(&mut self, entries: &[Entry], settled: Settled) {
+        for entry in entries {
+            self.done.insert(entry.key.clone());
+            for part in &mut self.parts {
+                part.entries.retain(|left| left.key != entry.key);
+            }
+        }
+        self.parts.retain(|part| !part.entries.is_empty());
+        self.flushed.went = true;
+        self.flushed.sent += settled.sent;
+        self.flushed.dead += settled.dead;
+        for (key, code) in settled.later {
+            self.put_off(key, code);
+        }
+        for failed in settled.failed {
+            self.flushed.fail(failed);
+        }
+    }
+
+    /// Marks the version of `entry`, which did not go alone, `later` with `mark`.
+    fn mark(&mut self, entry: &Entry, mark: String) {
+        self.done.insert(entry.key.clone());
+        self.put_off(entry.key.clone(), mark);
+    }
+
+    fn put_off(&mut self, key: String, code: String) {
+        self.flushed.put_off.insert(key, code);
+        self.flushed.later_at = Some(self.sender.limits.now());
+    }
+
+    fn pause(&mut self, time: u64) {
+        self.flushed.outcome = "paused";
+        self.flushed.retry_after = Some(time);
+    }
 }

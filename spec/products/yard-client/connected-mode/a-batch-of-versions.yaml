@@ -6,7 +6,7 @@ body: |
 
   Each record names what it is, apart from the block's kind: a version of a block or stage, a version of a session's activity file or totals file, as "Send the session files" states, or a version of the branch's `git.yaml`, as "Send the branch's position" states, or a version of Yard Log's passport, as "Send Yard Log's passport" states. The person's answers, the submissions and the rest of the root of Yard Log may join later, as fields or as records of their own, with no change to the contract. A decision's number is left out, since settling Yard Log after a merge counts it again.
 
-  The contents of a version go as the agent wrote them, unredacted. A `loft` block's snapshot names the branch it was recorded on, and links to the Yard page that an agent writes into a note may name the person's account on the machine; what to remove before a real Yard Server is connected is open.
+  A version goes as Yard Log holds it but for two things, so that every copy of Yard Log, on any machine, sends the same contents of it. The mark `arrived`, which a merge writes on a version it brought in, tells of the copy that holds it and not of the version, so it stays behind. And the name of the person's account in a home directory's path is replaced, as "Take the account's name out of home directories' paths" states. A `loft` block's snapshot still names the branch it was recorded on.
 realizes:
   - 01a16469-559e-73c4-85f2-71b98f3a0df7
 mentions:
@@ -35,14 +35,14 @@ requirements:
       - key: 01a20dc8-c593-7357-875c-81924ef805c3
         name: "A note and an approval whose versions hold the same fields give records that differ in `kind`."
       - key: 01a20dc8-c593-7357-875c-81935ad74e7c
-        name: "`id` is the block's id when the version was written."
+        name: "`id` is the block's id when the version's entry is put into the outbox."
       - key: 01a20dc8-c593-7357-875c-8194db5b41ff
         name: "A record holds no decision number."
   - key: 01a20dc8-c593-7357-875c-8195f82ca8e7
     statement:
       form: ubiquitous
       system: "The version of a record of a version of a block or stage"
-      shall: "be the JSON form of the version's record in its stage's file, field for field and in the same order."
+      shall: "be the JSON form of the version's record in its stage's file, field for field and in the same order, without the mark `arrived` and with the text that the cleaning changes."
     criteria:
       - key: 01a20dc8-c593-7357-875c-8196421e3c60
         name: "A mapping is an object and a sequence an array."
@@ -56,6 +56,8 @@ requirements:
         name: "A `loft` block's report is the JSON value it holds, nested in the version, not text."
       - key: 01a20dc8-c593-7357-875c-819b14cdaa1b
         name: "Writing a batch changes no byte of Yard Log's files."
+      - key: 01a2a2b7-9c6e-73ee-bd66-73e6e5183070
+        name: "The `version` of a record is the same from the copy of Yard Log it was written in and from one that a merge brought it into."
   - key: 01a20dc8-c593-7357-875c-819cc5679ebf
     statement:
       form: ubiquitous

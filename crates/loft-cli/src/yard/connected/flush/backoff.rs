@@ -1,8 +1,9 @@
-//! How long a flush keeps away from its address after runs that made a request and failed: 5
-//! seconds after the first such run in a row, doubled after each further one up to 5 minutes, and
-//! drawn at random between half of it and all of it, as the clients of AWS and gRPC back off, so
-//! that many machines that failed together do not come back together. A batch that goes clears
-//! the count, and a `Retry-After` takes the pause's place and leaves the count as it was.
+//! How long a flush keeps away from an address after runs that made a request and failed, for a
+//! token as for a batch: 5 seconds after the first such run in a row, doubled after each further
+//! one up to 5 minutes, and drawn at random between half of it and all of it, as the clients of AWS
+//! and gRPC back off, so that many machines that failed together do not come back together. A batch
+//! that goes clears the count, and a `Retry-After` takes the pause's place and leaves the count as
+//! it was.
 
 use super::sending::Flushed;
 
@@ -38,10 +39,7 @@ pub(super) fn after(previous: u32, flushed: &Flushed, ended: u64, draw: u64) -> 
     if flushed.retry_after.is_some() {
         return (base, flushed.retry_after);
     }
-    let failed = flushed
-        .failed
-        .iter()
-        .any(|failed| failed.kind == "yard-server");
+    let failed = flushed.failed.iter().any(|failed| failed.kind.keeps_away());
     if failed {
         let failures = base.saturating_add(1);
         (failures, Some(ended.saturating_add(pause(failures, draw))))
@@ -82,6 +80,15 @@ mod tests {
     fn a_run_that_made_a_request_and_failed_adds_a_failure_and_a_pause() {
         let failed = run(false, vec![Failed::yard_server("500".to_owned())]);
         assert_eq!(after(2, &failed, 1000, 10), (3, Some(1020)));
+    }
+
+    #[test]
+    fn a_run_that_got_no_token_counts_as_one_whose_batch_did_not_go() {
+        let refused = run(
+            false,
+            vec![Failed::sign_in("lapsed".to_owned(), Vec::new())],
+        );
+        assert_eq!(after(2, &refused, 1000, 10), (3, Some(1020)));
     }
 
     #[test]

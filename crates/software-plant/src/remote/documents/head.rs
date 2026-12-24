@@ -4,7 +4,7 @@
 use serde_json::{Value, json};
 
 use crate::http::Response;
-use crate::remote::problem::refusal;
+use crate::http::problem::refusal;
 use crate::remote::wire::sha256_hex;
 use crate::remote::{Call, Held, State};
 

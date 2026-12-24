@@ -5,12 +5,13 @@
 Your work is recorded in your working tree: the worktree whose Yard Log holds your working stage,
 else your own directory. Before you work in a worktree other than your own directory, of this
 repository or another, open a stage in that worktree's Yard Log by naming its tree in the write,
-with its branch cut first. From then on your reads and writes, and the questions, plans, tasks
-and events the adapter records for you, follow your working stage into the worktree that holds it.
-Ending that stage returns the work to your own directory. Closing Yard Log and recording a publish
-stay with your own directory: name the tree to close another worktree's Yard Log or to record a
-publish in it. A subagent in a worktree of its own follows only its own stage, or a task assigned
-to it, into another worktree.
+with its branch cut first. Name the branch you mean beside the tree, so that the call is refused
+where the worktree is on another branch by then. From then on your reads and writes, and the
+questions, plans, tasks and events the adapter records for you, follow your working stage into the
+worktree that holds it. Ending that stage returns the work to your own directory. Closing Yard Log
+and recording a publish stay with your own directory: name the tree to close another worktree's
+Yard Log or to record a publish in it. A subagent in a worktree of its own follows only its own
+stage, or a task assigned to it, into another worktree.
 
 ## Delegate a task
 
