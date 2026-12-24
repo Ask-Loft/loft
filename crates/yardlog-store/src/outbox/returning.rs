@@ -2,7 +2,7 @@
 //! the outbox's address goes back into the outbox, whichever Yard Log it is of, and the next run
 //! of the sending tries it again.
 
-use loft_ports::sync::{read_if_present, remove_if_present, replace_all_synced};
+use loft_ports::sync::{read_if_present, remove_if_present, replace_all_synced, replace_synced};
 use yardlog::codec::connected::entry::Read;
 
 use super::filling::Under;
@@ -20,7 +20,8 @@ impl Outbox {
     /// # Errors
     ///
     /// `dead/` cannot be listed, a file cannot be read, moved or removed, or the outbox cannot be
-    /// synced: the entries taken back before it stay so.
+    /// synced: the entries taken back before it stay so, and one that cannot be moved or removed
+    /// stays in `dead/` with its reason.
     pub fn take_back(&self) -> Result<usize, YardStoreError> {
         let dead = self.dir.join(DEAD);
         let mut taken = 0;
@@ -40,14 +41,21 @@ impl Outbox {
                 Under::Kept(_) => continue,
             };
             // The reason first: once the entry is back, a run of the sending may move it aside
-            // again, with a new reason that must stay.
-            remove_if_present(&dead.join(format!("{name}.{REASON}")))?;
-            if waits {
-                remove_if_present(&from)?;
-                taken += 1;
+            // again, with a new reason that must stay. Where the entry then stays in `dead/`, its
+            // reason is put back as it was.
+            let reason_file = dead.join(format!("{name}.{REASON}"));
+            let reason = read_if_present(&reason_file)?;
+            remove_if_present(&reason_file)?;
+            let left = if waits {
+                remove_if_present(&from).map(|()| true).map_err(Into::into)
             } else {
-                taken += usize::from(move_file(&from, &to)?);
+                move_file(&from, &to)
+            };
+            if let (Err(_), Some(reason)) = (&left, reason) {
+                // The error to give is that of the entry, even where this fails.
+                let _ = replace_synced(&reason_file, &reason, false);
             }
+            taken += usize::from(left?);
         }
         if taken > 0 {
             // With no file to write, this syncs the folder the entries were moved into.

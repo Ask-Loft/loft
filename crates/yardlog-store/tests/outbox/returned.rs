@@ -55,6 +55,25 @@ fn an_entry_whose_move_was_cut_short_before_its_reason_was_written_is_taken_back
     );
 }
 
+#[cfg(unix)]
+#[test]
+fn an_entry_that_cannot_be_moved_into_the_outbox_stays_in_dead_with_its_reason() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let scratch = Scratch::new();
+    refused(&scratch, 1, &entry(ENDPOINT, 1, 1));
+    let before = held(&scratch);
+    // The outbox takes no file, and its `dead/` still does.
+    let dir = scratch.0.join(".yard/outbox");
+    fs::set_permissions(&dir, fs::Permissions::from_mode(0o555)).unwrap();
+    let taken = outbox(&scratch, ENDPOINT).take_back();
+    fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap();
+    let error = taken.unwrap_err().to_string();
+    // The error is that of the move, which names the entry.
+    assert!(error.contains(&name(1)), "{error}");
+    assert!(!error.contains("reason"), "{error}");
+    assert_eq!(held(&scratch), before);
+}
+
 #[test]
 fn an_entry_for_another_address_one_of_a_newer_format_and_a_file_that_is_no_entry_stay_in_dead() {
     let scratch = Scratch::new();

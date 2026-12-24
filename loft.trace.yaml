@@ -58680,6 +58680,12 @@ links:
       - file: "crates/yardlog-store/tests/outbox/returned.rs"
         name: "an_entry_taken_back_is_in_the_outbox_again_and_gone_from_dead_with_its_reason"
         body: 9f81c2d729c6c09ae4026c8675882d6fa8e0767e40c57b2697c9166cf8862dc3
+  - node: 01a2a830-c69a-701c-9cd7-4f37d0d761eb
+    reviewed: ddb09dcbbd3566b0ec8c87364528f5861493b9a15ab5c10b24de4bb35b126098
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/returned.rs"
+        name: "an_entry_that_cannot_be_moved_into_the_outbox_stays_in_dead_with_its_reason"
+        body: 5633ff56679e4b90f1059f6866d6d15b780c898ed904f01d06f077c02c93b0ec
   - node: 01a2a73e-8155-750c-9f25-d5b4ca8d0c91
     reviewed: 21fcbbe2af2ced6c812cfe84b74fc78ad6566b7db6642c8add0b19789e2bc362
     tests:

@@ -178,5 +178,6 @@ fn a_refused_entry_that_cannot_be_moved_stops_a_backfill_before_it_puts_a_yard_l
         "{message}"
     );
     assert_eq!(keys(&yard), [FOREIGN[0]], "the directory alone");
-    assert_eq!(dead(&yard).len(), 1, "it stays, with its reason");
+    let stays = (format!("{}.json", FOREIGN[0]), "refused too_old".to_owned());
+    assert_eq!(dead(&yard), [stays], "it stays, with its reason");
 }
