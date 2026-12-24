@@ -189,6 +189,12 @@ requirements:
         name: "The skill says to record `loft check`'s findings as a `findings` view, and a review's findings as issues, where the agent guide asks for a review."
       - key: 01a23bef-c2ac-7592-a205-ee9cd4fad5b0
         name: "The skill says to raise each failed run or finding as an issue, wait for the station the person picks, and record the commit that fixed a review's finding."
+      - key: 01a2a883-e739-7140-8baa-c5e05b73cbfe
+        name: "The skill says to read the recorded proof before the ship request and raise one issue per reason, naming in `review` each criterion that does not pass and why."
+      - key: 01a2a883-e739-7140-8baa-c5e15e02f495
+        name: "The skill says to add a test that runs by default for an on-demand test issue sent back to Build and record a new `trace` view at QA after a fix."
+      - key: 01a2a883-e739-7140-8baa-c5e238352eab
+        name: "The skill says to run the marked tests separately for an on-demand test issue kept at QA, record the results, close the issue on success with a done task naming it in `closes` without needing a new commit, and tell the person in the ship request which criteria still read as unproven."
       - key: 01a23bef-c2ac-7592-a205-ee9dcba86089
         name: "The skill says to send the ship request only once every check of QA passes and no issue is open."
   - key: 01a2377e-15ef-72f6-a525-6cf76ff8e17e

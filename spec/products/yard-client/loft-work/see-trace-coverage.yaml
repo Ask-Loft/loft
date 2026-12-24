@@ -111,10 +111,14 @@ requirements:
         name: "A Rust function with the ignore attribute is marked on demand, with or without a reason."
       - key: 01a2a856-705c-7774-92a8-8bd35053c73c
         name: "A JavaScript or TypeScript registration is marked on demand for a skip or todo modifier or a literal skip or todo option set to true or a nonempty string without a possible override."
+      - key: 01a2a883-e739-7140-8baa-c5e31436edc5
+        name: "A JavaScript or TypeScript registration with only a name, including through `.each`, is marked on demand even with comments or a trailing comma unless a spread, a second argument or a further call supplies more."
       - key: 01a2a856-705c-7774-92a8-8bd4eb326d69
         name: "A Python test decorated with unittest skip or pytest mark skip is marked on demand."
       - key: 01a2a856-705c-7774-92a8-8bd5fd1ccf83
         name: "A Java test annotated with JUnit Ignore or Disabled is marked on demand."
+      - key: 01a2a883-e739-7140-8baa-c5e43dfcf748
+        name: "Python's `@skip` and `@mark.skip` and Java's `@Ignore` and `@Disabled` mark a test on demand by name alone, even for an unrelated decorator or annotation on a test that runs by default."
       - key: 01a2a856-705c-7774-92a8-8bd6917dcaee
         name: "A conditional skip or a skip in a test body, including a Go skip call, leaves the test unmarked."
       - key: 01a2a856-705c-7774-92a8-8bd71686cb5a
