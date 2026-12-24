@@ -8,6 +8,8 @@ body: |
 
   Each version gets a key of its own when the write is saved, and keys grow with time, so the newest version of a file is the one with the greatest key. Yard Server keeps each version by its key, as it keeps a block's, and reads a session file as its newest version. The order rests on the machine's clock, as the order of the versions of blocks does.
 
+  A version that still waits in the outbox gives way to the next one of the same file. Yard Server reads only the newest, so nothing it shows is lost, and a stretch without a connection costs the outbox one entry for each file, however many writes it spans. A version of a block never gives way so, nor does one of `git.yaml` or of the passport, which Yard Server reads as of a version of a block.
+
   A session file that a merge brings into Yard Log's folder is saved by no write, and `loft yard backfill` puts its version. A totals file that `loft yard upgrade` rewrites, in a new format and with the counts it corrects, is changed by no write of Yard Log, so the rewrite puts its new version itself; on Yard Server it takes the place of the one before, as a later write's version does. Only the Yard Log of the branch the worktree is on sends so: another branch's Yard Log in the worktree came with a merge or a branch cut from it, its files may be older than its own worktree's, and `loft yard backfill` puts them under keys that never place an older file after a newer one.
 
   What a session's agents consulted, its consultation file, is not sent, nor are the events of `~/.yard/events/`.
@@ -44,6 +46,25 @@ requirements:
         name: "A write that saves session files while connected mode is off puts no entry."
       - key: 01a27e7b-9a7d-7220-99b6-b55ee6c308f7
         name: "A session file that a merge brings into Yard Log's folder puts no entry."
+  - key: 01a2a73e-8155-750c-9f25-d5bc815cb51a
+    statement:
+      form: event_driven
+      when: "a write of Yard Log or `loft yard upgrade` puts an entry for a new version of a session file"
+      system: "`yardlog-store`"
+      shall: "remove each entry of the version it replaces that waits in the outbox for the same address, once the new entry is in place."
+    criteria:
+      - key: 01a2a73e-8155-750c-9f25-d5bdf542ecbb
+        name: "After three writes that save a session's files, with no batch gone, the outbox holds one entry for its activity file and one for its totals file, those of the third write."
+      - key: 01a2a73e-8155-750c-9f25-d5be67d8d7aa
+        name: "A totals file that the upgrade rewrites while its earlier version waits has one entry, that of the rewritten file."
+      - key: 01a2a73f-564f-7356-9452-bc80e2b0f822
+        name: "The entry that `loft yard backfill` put for the version replaced is removed as the entry of a write is."
+      - key: 01a2a73e-8155-750c-9f25-d5c0b8e1944d
+        name: "An entry of another session, of the session's other file, of another Yard Log or for another address stays."
+      - key: 01a2a73e-8155-750c-9f25-d5c124f24840
+        name: "Each waiting version of a block, of a stage, of `git.yaml` and of the passport keeps its entry."
+      - key: 01a2a73e-8155-750c-9f25-d5c23b5829ee
+        name: "Where the new version is left out of the outbox, the entry of the version before it stays."
   - key: 01a27e7b-9a7d-7220-99b6-b55f5b8adb34
     statement:
       form: ubiquitous
