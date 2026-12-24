@@ -1,11 +1,22 @@
-// The list of a `trace` view: each Feature folded to its label, its name, the number of its
+// The list of a `trace` view: each Feature or Interface folded to its label, its name, the number of its
 // criteria linked and a bar; opened, one table of its criteria, a group of rows for each
 // Requirement headed by its statement, the criteria that need a look first and the accepted ones
 // behind one line. A report recorded before Requirements were given lists the criteria in one
 // group.
 
 import { h, inline } from '../dom.js';
-import { chip, nameOf, named, tag } from './index.js';
+import { chip, nameOf, slotted, tag } from './index.js';
+
+/** The Features and Interfaces in a trace report, including older reports with Features alone.
+ * @param {any} report
+ * @returns {any[]}
+ */
+export function traceOwners(report) {
+  return [
+    ...(report?.features ?? []).map((owner) => ({ ...owner, kind: 'feature' })),
+    ...(report?.interfaces ?? []).map((owner) => ({ ...owner, kind: 'interface' })),
+  ];
+}
 
 export const STATES = {
   accepted: { word: 'accepted', tone: 'success' },
@@ -46,44 +57,44 @@ export function coverage(criteria, className = 'coverage') {
 }
 
 /**
- * A Feature, folded to its label, its name, the number of its criteria linked and a bar.
- * @param {any} feature its criteria each with its state
+ * A Feature or Interface, folded to its label, its name, the number of its criteria linked and a bar.
+ * @param {any} owner its criteria each with its state
  * @param {Map<string, any[]>} tests
  * @param {Folds} folds
  * @param {string | null} key the key its fold is remembered by
  */
-export function featureFold(feature, tests, folds, key) {
-  const linked = feature.criteria.filter((criterion) => criterion.state !== 'unlinked').length;
+export function ownerFold(owner, tests, folds, key) {
+  const linked = owner.criteria.filter((criterion) => criterion.state !== 'unlinked').length;
   return h(
     'details',
     { class: 'trace-feature', open: folds.open(key), ontoggle: (event) => folds.set(key, /** @type {HTMLDetailsElement} */ (event.currentTarget).open) },
     h(
       'summary',
       {},
-      h('span', { class: 'feature-name' }, named(feature)),
-      h('span', { class: 'feature-count' }, `${linked} of ${feature.criteria.length} linked`),
-      coverage(feature.criteria, 'coverage coverage--small'),
+      h('span', { class: 'feature-name' }, slotted(owner)),
+      h('span', { class: 'feature-count' }, `${linked} of ${owner.criteria.length} linked`),
+      coverage(owner.criteria, 'coverage coverage--small'),
     ),
-    criteriaTable(groups(feature), tests, folds, key),
+    criteriaTable(groups(owner), tests, folds, key),
   );
 }
 
 /**
- * A Feature's criteria in groups: one for each Requirement, in the Requirements' order, or one
+ * Criteria in groups: one for each Requirement, in the Requirements' order, or one
  * with no Requirement where the report gives none.
- * @param {any} feature
+ * @param {any} owner
  * @returns {{ requirement: any, criteria: any[] }[]}
  */
-function groups(feature) {
-  if (!feature.requirements?.length) return [{ requirement: null, criteria: feature.criteria }];
-  return feature.requirements.map((requirement) => ({
+function groups(owner) {
+  if (!owner.requirements?.length) return [{ requirement: null, criteria: owner.criteria }];
+  return owner.requirements.map((requirement) => ({
     requirement,
-    criteria: feature.criteria.filter((criterion) => criterion.requirement === requirement.key),
+    criteria: owner.criteria.filter((criterion) => criterion.requirement === requirement.key),
   }));
 }
 
 /**
- * One table of a Feature's criteria, a group of rows for each Requirement.
+ * One table of the criteria of a Feature or Interface, a group of rows for each Requirement.
  * @param {{ requirement: any, criteria: any[] }[]} groups
  * @param {Map<string, any[]>} tests
  * @param {Folds} folds

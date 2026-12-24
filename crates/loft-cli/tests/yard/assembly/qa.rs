@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use super::checks::ran;
 use super::station_briefs::{TEST, linked};
 use super::{CHECK, SERVED as CRITERION, approve, assembly, gated, moving, planned, proved, work};
+use crate::common::remote::interfaces::{ANSWER, FILE, LOOKUP, PROMISE, add_lookup};
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{Yard, block, document};
 
@@ -311,7 +312,8 @@ fn the_proof_of_a_view_that_records_no_change_of_its_criteria_gives_each_of_them
     let text = std::fs::read_to_string(&file).unwrap();
     let criteria = text.matches("\"change\":").count();
     assert!(criteria > 1, "{text}");
-    // An earlier `loft` recorded no such field.
+    // An earlier `loft` recorded neither Interfaces nor changes.
+    let text = text.replace("\"interfaces\":", "\"absent\":");
     std::fs::write(&file, text.replace("\"change\":", "\"unknown\":")).unwrap();
     assert_eq!(held(&yard).len(), criteria);
 }
@@ -324,8 +326,86 @@ fn the_proof_of_a_branch_that_adds_and_changes_no_criterion_says_so() {
     assert_eq!(proof["criteria"], json!([]), "{proof}");
     let note = proof["note"].as_str().unwrap();
     assert!(
-        note.contains("adds and changes no criterion of a Feature against `develop`"),
+        note.contains("records no added or changed criterion against `develop`"),
         "{note}"
     );
     assert!(proof.get("passes").is_none(), "{proof}");
+}
+
+#[test]
+fn qa_s_proof_holds_only_the_changed_criterion_of_an_interface_changed_alone() {
+    let mut yard = at_qa();
+    add_lookup(&yard.scratch);
+    let unchanged = "      - key: 00000000-0000-4000-8000-0000000000b3\n        name: \"The book names its author.\"\n";
+    yard.scratch.append(FILE, unchanged);
+    yard.rebased();
+    yard.scratch.edit(
+        FILE,
+        "has the title asked for",
+        "has the exact title asked for",
+    );
+    check(&yard, "0");
+    proved(&yard, "proof");
+    let read = yard.read("s1", &["--reports"]);
+    let report = &block(&read, "proof")["version"]["body"]["report"];
+    assert_eq!(report["features"], json!([]));
+    let lookup = &report["interfaces"][0];
+    assert_eq!(lookup["key"], LOOKUP, "{report}");
+    assert_eq!(lookup["requirements"][0]["key"], PROMISE);
+    let criteria = &lookup["criteria"];
+    assert_eq!(criteria[0]["requirement"], PROMISE);
+    assert_eq!(criteria[0]["change"], "changed");
+    assert_eq!(criteria[1].get("change"), Some(&Value::Null));
+    let summary = yard.read("s1", &[]);
+    let counts = &block(&summary, "proof")["version"]["body"]["reportCounts"];
+    assert!(
+        counts
+            .as_array()
+            .unwrap()
+            .contains(&json!({"list":"interfaces","items":1}))
+    );
+    let proof = &summary["yardLog"]["assembly"]["qa"]["proof"];
+    assert_eq!(proof["criteria"].as_array().unwrap().len(), 1);
+    assert_eq!(proof["criteria"][0]["key"], ANSWER);
+    let entry = &proof["criteria"][0];
+    assert_eq!(entry["interface"], LOOKUP);
+    assert!(entry.get("feature").is_none());
+    assert_eq!(entry["rules"], json!(["TR-001"]));
+    assert_eq!(entry["passes"], false);
+    assert_eq!(proof["passes"], false);
+}
+
+#[test]
+fn qa_s_proof_does_not_pass_when_only_the_added_interface_lacks_a_test() {
+    let yard = at_qa();
+    renamed(&yard, "An edit made through the link is refused at once.");
+    add_lookup(&yard.scratch);
+    check(&yard, "0");
+    proved(&yard, "proof");
+    let proof = &assembly(&yard)["qa"]["proof"];
+    assert_eq!(proof["passes"], false, "{proof}");
+    assert_eq!(proof["criteria"].as_array().unwrap().len(), 2);
+    assert_eq!(proof["criteria"][0]["key"], CRITERION);
+    assert_eq!(proof["criteria"][1]["key"], ANSWER);
+    assert_eq!(proof["criteria"][0]["passes"], true);
+    assert_eq!(proof["criteria"][1]["interface"], LOOKUP);
+}
+
+#[test]
+fn the_read_schema_requires_one_owner_and_a_result_for_each_criterion_of_the_proof() {
+    let schema: Value = serde_json::from_str(crate::schema_json!("yard-read")).unwrap();
+    let item = schema
+        .pointer("/$defs/assembly/properties/qa/properties/proof/properties/criteria/items")
+        .unwrap();
+    let accepts = |entry: &Value| crate::common::schema::violations(entry, item).is_empty();
+    let mut entry = json!({"key": ANSWER, "label": null, "name": "The title matches.",
+                           "tests": [], "rules": ["TR-001"], "passes": false});
+    assert!(!accepts(&entry));
+    entry["interface"] = json!(LOOKUP);
+    assert!(accepts(&entry));
+    entry["feature"] = json!(LOOKUP);
+    assert!(!accepts(&entry));
+    entry.as_object_mut().unwrap().remove("feature");
+    entry.as_object_mut().unwrap().remove("passes");
+    assert!(!accepts(&entry));
 }

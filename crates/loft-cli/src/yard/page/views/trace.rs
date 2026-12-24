@@ -1,9 +1,8 @@
 //! The `trace` view: the counts and outcome of the document `loft reconcile` prints, with the
-//! branch's criteria, those under each Feature whose file the branch added to or changed against
-//! the base revision, so that the view grows with the change and not with the specification.
-//! Each Feature gives its Requirements with their statements, and each criterion the key of its
-//! Requirement, how the branch changed it, and its own tests and rules; reconcile's lists of tests
-//! and findings, which cover the whole repository, are not recorded.
+//! criteria under each Feature or Interface whose file the branch added or changed against
+//! the base revision. Each gives its Requirements with their statements. Each criterion names
+//! its Requirement and records how the branch changed it, its tests and its rules. The view
+//! omits the repository-wide lists of tests and findings.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -32,7 +31,7 @@ pub struct Over<'a> {
 }
 
 /// The report of a `trace` view: the tree is read once, for the reconciliation, the nodes
-/// changed since the base and the Features that hold them.
+/// changed since the base and the Features and Interfaces that hold them.
 pub fn report(over: &Over<'_>) -> Result<Value, Stop> {
     let tree = ReadTree::read(&over.opened.files)?;
     let (document, sites) = (tree.document(), tree.sites());
@@ -52,13 +51,19 @@ pub fn report(over: &Over<'_>) -> Result<Value, Stop> {
         fields.remove("findings");
     }
     let mut features = Vec::new();
+    let mut interfaces = Vec::new();
     document.walk(&mut |node| {
+        let owners = match node.kind() {
+            NodeKind::Feature => &mut features,
+            NodeKind::Interface => &mut interfaces,
+            _ => return,
+        };
         let Some(id) = node.id() else { return };
         let in_branch = sites
             .get(id.key())
             .is_some_and(|site| changed.contains(&site.path.to_string()));
-        if node.kind() == NodeKind::Feature && in_branch {
-            features.push(feature(document, node, &links));
+        if in_branch {
+            owners.push(owner(document, node, &links));
         }
     });
     Ok(json!({
@@ -66,6 +71,7 @@ pub fn report(over: &Over<'_>) -> Result<Value, Stop> {
         "base": based.revision,
         "commit": based.commit,
         "features": features,
+        "interfaces": interfaces,
     }))
 }
 
@@ -117,10 +123,8 @@ fn entries<'a>(reconcile: &'a Value, name: &str) -> &'a [Value] {
     reconcile[name].as_array().map_or(&[], Vec::as_slice)
 }
 
-/// A Feature with its Requirements, each by its key, label and statement, and its criteria, each
-/// by its key, label and name, the key of its Requirement, and the reason one linked
-/// `unverified` gives, its tests and the rules reported of it.
-fn feature(document: &Document, node: Node<'_>, links: &Links<'_>) -> Value {
+/// A Feature or Interface with its Requirements and their criteria in document order.
+fn owner(document: &Document, node: Node<'_>, links: &Links<'_>) -> Value {
     let mut requirements = Vec::new();
     let mut criteria = Vec::new();
     node.walk(&mut |below| {
@@ -130,10 +134,10 @@ fn feature(document: &Document, node: Node<'_>, links: &Links<'_>) -> Value {
             requirements.push(entry);
         }
     });
-    let mut feature = named(document, node);
-    feature["requirements"] = Value::Array(requirements);
-    feature["criteria"] = Value::Array(criteria);
-    feature
+    let mut entry = named(document, node);
+    entry["requirements"] = Value::Array(requirements);
+    entry["criteria"] = Value::Array(criteria);
+    entry
 }
 
 /// A Requirement by its key, label and sentence, and, in an EARS form, its form and its slots.

@@ -2176,10 +2176,13 @@
                       "key",
                       "label",
                       "name",
-                      "feature",
                       "tests",
                       "rules",
                       "passes"
+                    ],
+                    "oneOf": [
+                      { "required": ["feature"] },
+                      { "required": ["interface"] }
                     ],
                     "properties": {
                       "key": {
@@ -2206,6 +2209,10 @@
                           "string",
                           "null"
                         ]
+                      },
+                      "interface": {
+                        "description": "The key of its Interface",
+                        "type": "string"
                       },
                       "tests": {
                         "description": "The tests linked to it, as the view recorded them",
