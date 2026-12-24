@@ -394,20 +394,20 @@ requirements:
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "show QA's proof in a fold for each Feature, with what is not proven before what is."
+      shall: "show QA's proof in a fold for each Feature or Interface, with what is not proven before what is."
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85ccc9eff0e0
         name: "The proof shows the number of the spec diff's criteria that have a passing test, out of the number it adds and changes."
       - key: 01a2a369-20ae-71c9-8ef8-d7d68f4ee52a
         name: "A bar beneath the proof's head shows the number of its criteria that are proven, the number that have a test and are not proven, and the number that have no test, each given in words beside its color."
       - key: 01a2a369-20ae-71c9-8ef8-d7d741d00b86
-        name: "The fold of a Feature is headed by the Feature's label and name, the number of its criteria that are proven out of those the proof holds, and a bar of them."
+        name: "The fold of a Feature or Interface is headed by its label and name, the number of its criteria that are proven out of those the proof holds, and a bar of them."
       - key: 01a2a369-20ae-71c9-8ef8-d7d85b6954d0
-        name: "The fold of a Feature is closed until the person opens it, unless the proof holds one Feature alone."
+        name: "The fold of a Feature or Interface starts open only when it is the only fold of the proof."
       - key: 01a2a369-20ae-71c9-8ef8-d7d92f6fbf8f
-        name: "The Features with a criterion that is not proven stand before the others."
+        name: "The Features and Interfaces with a criterion that is not proven stand before the others."
       - key: 01a2a369-20ae-71c9-8ef8-d7daadd2173e
-        name: "The criteria of a Feature that are not proven stand first in its fold, and those proven beneath them, folded to their number where any is not."
+        name: "The criteria of a Feature or Interface that are not proven stand first in its fold, and those proven beneath them, folded to their number where any is not."
       - key: 01a2a369-20ae-71c9-8ef8-d7db3c920fa9
         name: "An icon before each criterion gives whether it is proven, has a test and is not proven, or has no test, in words while the person points at it, and to a screen reader."
       - key: 01a2a369-20ae-71c9-8ef8-d7dc44d40a52
@@ -415,15 +415,15 @@ requirements:
       - key: 01a2a379-8b59-75cf-855c-ee4cb9950f57
         name: "A criterion of whose link `TR-008` is reported, proven or not, gives what that rule says as a note beneath its name, after an icon."
       - key: 01a2a379-8b59-75cf-855c-ee4d8877774b
-        name: "The number of the criteria proven with a note stands beneath the proof's bar, and beside the number of those proven that a Feature folds."
+        name: "The number of the criteria proven with a note stands beneath the proof's bar, and beside the number of those proven that a Feature or Interface folds."
       - key: 01a2a379-8b59-75cf-855c-ee4e8df438ee
-        name: "The criteria of a Feature that are proven with a note stand before the others it proves."
+        name: "The criteria of a Feature or Interface that are proven with a note stand before the others it proves."
       - key: 01a2a369-20ae-71c9-8ef8-d7ddbf2fb09b
         name: "Where a check declared at QA has not passed in its last cycle, the proof says once, beneath its bar, that no criterion is proven until it does."
       - key: 01a2377e-d8d0-7713-8cfb-a40f83a1324d
         name: "The proof lists each criterion of the spec diff, and the tests linked to it open beneath its name, under the files that hold them."
       - key: 01a2a369-20ae-71c9-8ef8-d7de2552c7d6
-        name: "The names of the proof's Features and criteria are drawn as Markdown rendered by `loft`."
+        name: "The names of the proof's Features, Interfaces and criteria are drawn as Markdown rendered by `loft`."
   - key: 01a2377e-15f0-72f6-894d-85cfd5053ba5
     statement:
       form: ubiquitous

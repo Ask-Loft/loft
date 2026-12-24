@@ -4,7 +4,7 @@
 //! and removed since HEAD left the revision. It writes nothing and exits 0 whatever it finds; a
 //! tree that does not read, a conflict record and a base it cannot read stop it with exit 1.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use loftspec::change::publish::{
@@ -130,19 +130,6 @@ impl Report {
     /// Adds the nodes and decisions `tree` added, changed and removed since `base`.
     pub fn compare(&mut self, base: &base::Tree, tree: &ReadTree) {
         self.base = Some(base_report(base, tree.document(), tree.sites()));
-    }
-
-    /// The paths of the files that hold a node or a decision added or changed since the base, where
-    /// the report compares with one.
-    pub fn changed_paths(&self) -> BTreeSet<String> {
-        let Some(base) = &self.base else {
-            return BTreeSet::new();
-        };
-        base.added
-            .iter()
-            .chain(&base.changed)
-            .map(|listed| listed.site.path.to_string())
-            .collect()
     }
 
     /// How each node and each decision of the tree differs from the base, `added` or `changed`, by

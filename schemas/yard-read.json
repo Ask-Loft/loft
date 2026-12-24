@@ -2766,7 +2766,7 @@
               }
             },
             "proof": {
-              "description": "The last `trace` view of QA's last cycle, each criterion the branch adds or changes with its tests and whether it passes; with no such view, or no such criterion, a note that says so",
+              "description": "The last `trace` view of QA's last cycle, each criterion the branch adds or changes with its tests and whether it passes; with a note if the view predates Interface coverage, no such view exists or no criterion changed",
               "type": "object",
               "additionalProperties": false,
               "required": [
@@ -2797,10 +2797,13 @@
                       "key",
                       "label",
                       "name",
-                      "feature",
                       "tests",
                       "rules",
                       "passes"
+                    ],
+                    "oneOf": [
+                      { "required": ["feature"] },
+                      { "required": ["interface"] }
                     ],
                     "properties": {
                       "key": {
@@ -2827,6 +2830,10 @@
                           "string",
                           "null"
                         ]
+                      },
+                      "interface": {
+                        "description": "The key of its Interface",
+                        "type": "string"
                       },
                       "tests": {
                         "description": "The tests linked to it, as the view recorded them",

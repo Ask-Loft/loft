@@ -1,12 +1,12 @@
 // A `trace` view: how many of the branch's criteria are linked to tests and how many of those
-// links are accepted, and, folded beneath, each Feature with its criteria and the rules
+// links are accepted, and, folded beneath, each Feature or Interface with its criteria and the rules
 // `loft reconcile` reported of them.
 
 import { h } from '../dom.js';
 import { count } from '../format.js';
 import * as kept from '../drawing/kept.js';
 import { chip } from './index.js';
-import { STATES, coverage, featureFold } from './trace-list.js';
+import { STATES, coverage, ownerFold, traceOwners } from './trace-list.js';
 
 /**
  * The state of each criterion's link: not linked, unverified with its reason, stale, not yet
@@ -43,11 +43,13 @@ export function traceView(report, _body, context = {}) {
   /** @type {Map<string, any[]>} */
   const tests = new Map();
   for (const test of reconcile.tests ?? []) tests.set(test.key, [...(tests.get(test.key) ?? []), test]);
-  const features = (report.features ?? []).map((feature) => ({
-    ...feature,
-    criteria: (feature.criteria ?? []).map((criterion) => ({ ...criterion, state: linkState(criterion, rules, tests) })),
+  const owners = traceOwners(report).map((owner) => ({
+    ...owner,
+    criteria: (owner.criteria ?? []).map((criterion) => ({ ...criterion, state: linkState(criterion, rules, tests) })),
   }));
-  const criteria = features.flatMap((feature) => feature.criteria);
+  const features = count(report.features?.length ?? 0, 'Feature');
+  const summary = Array.isArray(report.interfaces) ? `${features} and ${count(report.interfaces.length, 'Interface')}` : features;
+  const criteria = owners.flatMap((owner) => owner.criteria);
   const linked = criteria.filter((criterion) => criterion.state !== 'unlinked').length;
   const accepted = criteria.filter((criterion) => criterion.state === 'accepted').length;
   const states = Object.keys(STATES)
@@ -63,8 +65,8 @@ export function traceView(report, _body, context = {}) {
     kept.details(
       { path: key, open: false },
       { class: ['fold', 'trace-list'] },
-      h('summary', {}, `${count(criteria.length, 'criterion', 'criteria')} under ${count(features.length, 'Feature')}`),
-      features.map((feature) => featureFold(feature, tests, kept.folds, key && `${key}/${feature.key}`)),
+      h('summary', {}, `${count(criteria.length, 'criterion', 'criteria')} under ${summary}`),
+      owners.map((owner) => ownerFold(owner, tests, kept.folds, key && `${key}/${owner.key}`)),
       findingsList(findingsOf(criteria, reconcile), context.key ? `${context.key}/findings` : null),
     ),
   ];
