@@ -26,7 +26,7 @@ cargo run -q -p loft-cli -- reconcile --fail-on warning
 ```
 
 It then runs the page's tests and type check and the plugin's validation and tests. It runs every
-step, then names each one that failed. `crates/plant-quality-gate/tests/ci.rs` keeps its steps
+step, then names each one that failed. `crates/plant-quality-gate/tests/ci/` keeps its steps
 equal to `.github/workflows/ci.yml`, so a step added to CI joins the gate in the same change.
 The docs build fails on a doc link that does not resolve or that a public item makes to a private
 one: the workspace's lints in `Cargo.toml` deny each lint rustdoc warns on by default. nextest
@@ -41,17 +41,29 @@ branches.
 
 ## When CI runs
 
-CI checks each change once, on its pull request. It runs:
+CI checks each change once, on its pull request into `main`, `develop` or a minor line. It runs:
 
-- for a pull request, whatever branch it merges into, when it is opened, reopened or pushed to;
-- for a push to `main`, to `develop` or to a [minor line](releasing.md#a-minor-line-beside-develop)
-  `develop-X.Y`;
+- for a pull request into `main`, into `develop` or into a
+  [minor line](releasing.md#a-minor-line-beside-develop) `develop-X.Y`, when it is opened, reopened
+  or pushed to;
+- for a push to `main`, to `develop` or to a minor line;
 - for every tag;
 - when a person starts it by hand.
 
-A push to any other branch starts no run of its own: with an open pull request, the pull request's
-run checks it, and without one nothing does. GitHub also starts no run for a pull request that
-conflicts with its base. To run CI on a branch that gets no run, start it by hand:
+A push to any other branch starts no run of its own: with an open pull request into one of those
+branches, the pull request's run checks it, and without one nothing does. A pull request into any
+other branch, such as one stacked on another pull request's branch, starts no run either: its
+change is checked once it reaches a pull request into `develop`, `main` or a minor line.
+
+Once the pull request below a stacked one merges, GitHub moves the stacked one onto `develop` only
+when the merged branch is deleted, which this repository does not do by itself; while that branch
+is kept, change the stacked pull request's base to `develop` by hand. Either move is an edit of the
+pull request, which starts no run, and leaves its branch behind `develop`, which a pull request
+has to be up to date with to merge. Merge `develop` into the branch and push: that brings it up to
+date and starts the run, with the branch check.
+
+GitHub also starts no run for a pull request that conflicts with its base. To run CI on a branch
+that gets no run, start it by hand:
 
 ```sh
 gh workflow run ci.yml --ref <branch>
