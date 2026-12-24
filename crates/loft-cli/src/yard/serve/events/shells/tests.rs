@@ -98,14 +98,18 @@ fn only_two_consecutive_timeouts_suspend_comparisons_for_ten_minutes() {
 }
 
 #[test]
-fn an_abandoned_call_does_not_block_another_sessions_work_the_next_day() {
+fn an_abandoned_call_does_not_block_another_session_after_an_hour() {
     let mut tree = Tree::default();
     let mut orphan = tool("lost", 1, Some("compare"));
-    orphan.at = "2025-12-31T10:00:01Z".parse().unwrap();
+    orphan.at = "2026-01-01T09:00:02Z".parse().unwrap();
     tree.hear(&orphan, "main", true);
+    tree.hear(&tool("another", 1, Some("busy")), "main", true);
+    assert_eq!(tree.open.len(), 2);
+    tree.hear(&tool("another", 1, None), "main", true);
     ended(&mut tree, "compare");
     assert_eq!(tree.queued.len(), 1);
-    assert!(tree.queued[0].compare);
+    assert!(tree.queued[0].comparable(&tree));
+    assert!(tree.open.is_empty());
 }
 
 #[test]
@@ -114,7 +118,13 @@ fn separate_intervals_stay_separate_when_the_later_batch_arrives_first() {
     tree.hear(&tool("two", 20, Some("compare")), "main", true);
     tree.hear(&tool("two", 21, None), "main", true);
     ended(&mut tree, "compare");
-    assert_eq!(tree.queued.iter().filter(|call| call.compare).count(), 2);
+    assert_eq!(
+        tree.queued
+            .iter()
+            .filter(|call| call.comparable(&tree))
+            .count(),
+        2
+    );
 }
 
 #[test]
@@ -168,7 +178,8 @@ fn other_tree(direct: bool) -> (Sessions, PathBuf) {
 
 #[test]
 fn a_fallback_log_never_supplies_a_different_worktree_for_comparison() {
-    let (sessions, _) = other_tree(false);
+    let (sessions, stage) = other_tree(false);
+    assert_eq!(sessions.shells()[&stage].recent.len(), 1);
     assert!(
         sessions
             .shells()
@@ -200,7 +211,7 @@ fn a_missing_end_still_blocks_overlapping_writers_when_the_turn_ends() {
     assert!(
         tree.queued
             .iter()
-            .all(|call| !call.compare && !call.explicit)
+            .all(|call| !call.comparable(&tree) && !call.explicit)
     );
     assert!(tree.open.is_empty());
 }
@@ -214,7 +225,7 @@ fn an_interval_older_than_retained_evidence_cannot_be_credited() {
         tree.hear(&tool("two", 21, None), "main", true);
     }
     ended(&mut tree, "compare");
-    assert!(tree.queued.iter().all(|call| !call.compare));
+    assert!(tree.queued.iter().all(|call| !call.comparable(&tree)));
 }
 
 #[test]
@@ -281,6 +292,9 @@ fn a_denial_cannot_block_a_queued_or_running_comparison() {
     tree.hear(&tool("three", 6, Some("compare")), "main", true);
     tree.hear(&tool("three", 7, None), "main", true);
     assert!(tree.poll(Path::new("unused"), Duration::ZERO).is_empty());
+    let mut boundary = tool("two", 8, None);
+    boundary.kind = "turn.end".into();
+    tree.hear(&boundary, "main", true);
     let mut end = tool("two", 8, None);
     end.posted["denied"] = json!(true);
     tree.hear(&end, "main", true);
@@ -292,10 +306,10 @@ fn a_denial_cannot_block_a_queued_or_running_comparison() {
             .into_iter()
             .next()
             .unwrap()
-            .decide(&tree.open, Some(&times))
+            .decide(&tree, Some(&times))
             .is_some()
     );
-    assert!(tree.queued[0].compare);
+    assert!(tree.queued[0].comparable(&tree));
 }
 
 #[test]

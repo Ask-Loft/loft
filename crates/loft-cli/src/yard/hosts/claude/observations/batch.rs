@@ -111,6 +111,7 @@ struct Observed {
     call: Option<String>,
     input: Option<Input>,
     failed: Option<bool>,
+    #[serde(default, deserialize_with = "denial")]
     denied: Option<bool>,
     model: Option<String>,
     tools: Option<Vec<String>>,
@@ -118,6 +119,12 @@ struct Observed {
     #[serde(rename = "hostVersion")]
     host_version: Option<String>,
     provider: Option<String>,
+}
+
+// Earlier mods omit this field. When supplied it must be a boolean, even
+// on an observation of the wrong kind.
+fn denial<'de, D: serde::Deserializer<'de>>(input: D) -> Result<Option<bool>, D::Error> {
+    bool::deserialize(input).map(Some)
 }
 
 impl Observed {

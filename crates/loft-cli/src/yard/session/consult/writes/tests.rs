@@ -207,13 +207,13 @@ fn an_unquoted_home_directory_asks_for_comparison_without_direct_credit() {
     ] {
         assert_eq!(work(command), Some("compare"), "{command}");
     }
-    assert_eq!(work("cat > '~/repo/a'"), None);
     assert_eq!(work("cat > backup~"), Some("write"));
 }
 
 #[test]
 fn shell_control_flow_does_not_make_a_lone_checker_a_writer() {
     for line in [
+        "if [[ -f Cargo.toml ]]; then cargo fmt; fi",
         "cargo fmt || exit 1",
         "if ! cargo fmt --check; then cargo fmt; fi",
         "for f in a b; do cargo fmt; done",

@@ -2,8 +2,8 @@ use super::*;
 
 #[test]
 fn an_overlap_counts_only_in_the_same_request_in_either_reporting_order() {
-    for first in [true, false] {
-        for together in [true, false] {
+    for class in ["compare", "write"] {
+        for (first, together) in [(true, true), (false, true), (true, false), (false, false)] {
             let tools: &[&str] = if together {
                 &["Bash", "Bash"]
             } else {
@@ -14,7 +14,7 @@ fn an_overlap_counts_only_in_the_same_request_in_either_reporting_order() {
             if first {
                 s.asks(1, tools);
             }
-            s.runs((2, 3), "Bash", &json!({"shellWork":"compare"}));
+            s.runs((2, 3), "Bash", &json!({"shellWork":class}));
             if !together {
                 s.asks(3, &["Bash"]);
             }
@@ -31,7 +31,7 @@ fn an_overlap_counts_only_in_the_same_request_in_either_reporting_order() {
             } else {
                 steps(&[("study", 1), ("check", 1)])
             };
-            assert_eq!(s.kinds(), expected, "{first} {together}");
+            assert_eq!(s.kinds(), expected, "{class} {first} {together}");
         }
     }
 }

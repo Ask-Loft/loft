@@ -152,6 +152,7 @@ fn an_unsupported_version_or_one_invalid_observation_refuses_the_whole_batch_bef
     let (yard, _served) = specified();
     let good = observed(&yard, "ok", "turn.start", &json!({"turn": "t1"}));
     let mut cases: Vec<(&str, Value)> = vec![
+        ("a null denial", json!({"denied":null})),
         ("a prompt", json!({"prompt": "the words"})),
         ("a whole input", json!({"tool_input": {"command": "ls"}})),
         ("a result", json!({"tool_response": {"stdout": "x"}})),

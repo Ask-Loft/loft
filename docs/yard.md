@@ -43,9 +43,9 @@ Two consecutive git timeouts of two seconds pause comparisons for ten minutes in
 These figures are estimates. Yard needs both ends of a call and measures whole seconds.
 A read-only script can get credit for a checker's write in the same second of the same
 request. Yard can also count a person's or an unseen process's simultaneous edit, including
-another agent's when its start arrives after the result is recorded. Yard discards calls
-the host reports as denied. An ordinary failure can still count because a command can
-write before it fails.
+another agent's when its start arrives after the result is recorded. Yard discards shell
+calls the host reports as denied. An ordinary failure can still count because a command
+can write before it fails.
 
 A turn boundary can close an unfinished call without credit. Yard also drops it after
 an hour or when 64 newer calls are open. Yard can miss a deletion, a write that preserves

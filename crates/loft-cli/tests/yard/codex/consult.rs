@@ -179,6 +179,11 @@ fn an_absolute_output_through_a_link_is_judged_by_its_destination() {
     use std::os::unix::fs::symlink;
     let yard = Yard::opted_in();
     let outside = Yard::opted_in();
+    symlink(
+        outside.scratch.0.join("new"),
+        yard.scratch.0.join("dangling"),
+    )
+    .unwrap();
     let link = outside.scratch.0.join("alias");
     symlink(&yard.scratch.0, &link).unwrap();
     symlink(&outside.scratch.0, yard.scratch.0.join("away")).unwrap();
@@ -186,6 +191,7 @@ fn an_absolute_output_through_a_link_is_judged_by_its_destination() {
     symlink(&yard.scratch.0, yard.scratch.0.join(".yard/back")).unwrap();
     for (id, file, writes) in [
         ("direct", "a", true),
+        ("dangling", "dangling", false),
         ("outside", "away/a", false),
         ("hidden", ".yard/back/a", false),
     ] {
@@ -202,4 +208,16 @@ fn an_absolute_output_through_a_link_is_judged_by_its_destination() {
             "{id}: {start}"
         );
     }
+}
+
+#[test]
+fn a_quoted_tilde_is_a_literal_filename_in_the_worktree() {
+    let yard = Yard::opted_in();
+    let start = started(
+        &yard,
+        "literal",
+        "Bash",
+        &json!({"command":"printf x > '~report'"}),
+    );
+    assert_eq!(start["shellWork"], "write");
 }

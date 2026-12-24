@@ -313,8 +313,8 @@ pub fn shell_work(
                 }
             }
             _ if here.moves(name, args) || is_reader(name) => {}
-            "set" | "export" | "sleep" | "echo" | "printf" | "pwd" | "test" | "[" | "true"
-            | "false" | "exit" | ":" => {}
+            "set" | "export" | "sleep" | "echo" | "printf" | "pwd" | "test" | "[" | "[["
+            | "true" | "false" | "exit" | ":" => {}
             "loft" => {
                 passive.get_or_insert("busy");
             }

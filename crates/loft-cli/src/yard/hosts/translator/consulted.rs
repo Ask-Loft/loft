@@ -61,6 +61,15 @@ fn served_trees() -> Vec<String> {
         .collect()
 }
 
+// An unresolved final link can create a file outside the tree.
+fn destination(named: &Path) -> Option<std::path::PathBuf> {
+    if named.is_symlink() {
+        named.canonicalize().ok()
+    } else {
+        Some(real(named))
+    }
+}
+
 fn names(classes: &[Class]) -> Value {
     json!(classes.iter().map(|class| class.name()).collect::<Vec<_>>())
 }
@@ -98,14 +107,15 @@ pub fn fields(work: &Work, dir: &str, reads: bool) -> Map<String, Value> {
         let inside = |path: &str, from: &str| {
             let roots = &*roots;
             let named = Path::new(from).join(path);
-            if path.starts_with('~')
-                || named
-                    .components()
-                    .any(|part| matches!(part.as_os_str().to_str(), Some(".git" | ".yard")))
+            if named
+                .components()
+                .any(|part| matches!(part.as_os_str().to_str(), Some(".git" | ".yard")))
             {
                 return Target::Outside;
             }
-            let reached = real(&named);
+            let Some(reached) = destination(&named) else {
+                return Target::Outside;
+            };
             let target = reached.to_string_lossy();
             if class_of(&target, dir, roots) != Class::Other
                 && containing(&reached).is_none_or(|tree| tree == Path::new(&roots[0]))

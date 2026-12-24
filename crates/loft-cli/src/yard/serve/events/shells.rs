@@ -27,6 +27,7 @@ struct Call {
     end: Time,
     compare: bool,
     explicit: bool,
+    unfinished: bool,
     beside: BTreeSet<(String, u64)>,
 }
 
@@ -41,26 +42,54 @@ impl Call {
         }
     }
 
-    // The host can report the request after its tools. Leave same-agent overlaps
-    // to Steps, where both calls have been assigned to requests.
-    fn beside(&mut self, other: &Self) {
-        if self.agent != other.agent || self.beside.len() >= 64 {
-            self.compare = false;
-        } else if self.compare {
-            self.beside
-                .insert((other.id.clone(), other.start.unix_seconds()));
-        }
+    // A turn boundary can arrive before a denial. Read intervals when the
+    // comparison is decided, so a withdrawn interval leaves no pending veto.
+    fn overlaps<'a>(&'a self, tree: &'a Tree) -> impl Iterator<Item = &'a Self> {
+        tree.open
+            .iter()
+            .filter(|c| c.start <= self.end)
+            .chain(tree.recent.iter().filter(|c| {
+                c.start <= self.end
+                    && self.start <= c.end
+                    && (c.agent != self.agent || c.id != self.id || c.start != self.start)
+            }))
     }
 
-    fn decide(mut self, open: &[Self], times: Option<&[u64]>) -> Option<Self> {
-        let end = self.end;
-        for other in open.iter().filter(|other| other.start <= end) {
-            self.beside(other);
+    fn comparable(&self, tree: &Tree) -> bool {
+        self.compare
+            && tree.forgotten_through.is_none_or(|last| self.start > last)
+            && self.overlaps(tree).all(|other| other.agent == self.agent)
+    }
+
+    fn decide(mut self, tree: &Tree, times: Option<&[u64]>) -> Option<Self> {
+        let times = times.filter(|_| self.comparable(tree));
+        if !self.edited(times) {
+            return None;
         }
-        if !self.compare || times.is_none() {
-            self.beside.clear();
+        // Only Steps knows which request each of these calls belongs to.
+        if times.is_some() {
+            self.beside = self
+                .overlaps(tree)
+                .map(|other| (other.id.clone(), other.start.unix_seconds()))
+                .collect();
         }
-        self.edited(times).then_some(self)
+        Some(self)
+    }
+
+    fn edit_event(&self, tree: &Path) -> serde_json::Value {
+        let mut line = agent_event(
+            &self.agent,
+            &tree.to_string_lossy(),
+            "shell.edit",
+            self.start,
+        );
+        line["call"] = json!(self.id);
+        if !self.beside.is_empty() {
+            line["beside"] = json!(self.beside);
+        }
+        line["tree"] = json!(tree);
+        line["branch"] = json!(self.branch);
+        line
     }
 
     fn edited(&self, times: Option<&[u64]>) -> bool {
@@ -112,6 +141,7 @@ impl Tree {
             {
                 let mut call = self.open.remove(index);
                 call.end = event.at.max(call.start);
+                call.unfinished = true;
                 self.closed(call, branch, false);
             }
             return;
@@ -119,21 +149,24 @@ impl Tree {
         let Some(id) = event.call().filter(|id| !id.is_empty()) else {
             return;
         };
-        if event.kind == "tool.end" {
-            let Some(index) = self
-                .open
-                .iter()
-                .position(|c| c.agent == agent && c.id == id && c.start <= event.at)
-            else {
-                return;
-            };
-            let mut call = self.open.remove(index);
-            if event.posted["denied"] == true {
-                return;
-            }
-            call.end = event.at;
-            self.closed(call, branch, task);
+        if event.kind != "tool.end" {
+            return;
         }
+        let matches = |c: &Call| c.agent == agent && c.id == id && c.start <= event.at;
+        let denied = event.posted["denied"] == true;
+        let Some(index) = self.open.iter().position(matches) else {
+            if denied && let Some(i) = self.recent.iter().rposition(|c| c.unfinished && matches(c))
+            {
+                self.recent.remove(i);
+            }
+            return;
+        };
+        let mut call = self.open.remove(index);
+        if denied {
+            return;
+        }
+        call.end = event.at;
+        self.closed(call, branch, task);
     }
 
     fn start(&mut self, event: &Event, branch: &str, task: bool, local: bool) {
@@ -168,33 +201,12 @@ impl Tree {
             end: event.at,
             compare: task && matches!(class, Some("compare" | "write")),
             beside: BTreeSet::new(),
+            unfinished: false,
             explicit: task && local && matches!(class, Some("write" | "explicit")),
         });
     }
 
-    fn pending(&mut self) -> impl Iterator<Item = &mut Call> {
-        self.queued
-            .iter_mut()
-            .chain(self.running.iter_mut().flat_map(|run| &mut run.calls))
-    }
-
-    fn closed(&mut self, mut call: Call, branch: &str, task: bool) {
-        if self
-            .forgotten_through
-            .is_some_and(|last| call.start <= last)
-        {
-            call.compare = false;
-        }
-        for other in self.pending() {
-            if call.start <= other.end && other.start <= call.end {
-                other.beside(&call);
-            }
-        }
-        for other in &self.recent {
-            if call.start <= other.end && other.start <= call.end {
-                call.beside(other);
-            }
-        }
+    fn closed(&mut self, call: Call, branch: &str, task: bool) {
         if self.recent.len() >= 64
             && let Some(old) = self.recent.pop_front()
         {
@@ -248,18 +260,12 @@ impl Tree {
             edits.extend(
                 run.calls
                     .into_iter()
-                    .filter_map(|c| c.decide(&self.open, times.as_deref())),
+                    .filter_map(|c| c.decide(self, times.as_deref())),
             );
         }
         let calls = std::mem::take(&mut self.queued);
         if now >= self.resume
-            && let Some(first) = calls.iter().find(|c| {
-                c.compare
-                    && !self
-                        .open
-                        .iter()
-                        .any(|other| other.start <= c.end && other.agent != c.agent)
-            })
+            && let Some(first) = calls.iter().find(|c| c.comparable(self))
         {
             let tree = tree.to_owned();
             let branch = first.branch.clone();
@@ -274,7 +280,7 @@ impl Tree {
                 return edits;
             }
         }
-        edits.extend(calls.into_iter().filter_map(|c| c.decide(&[], None)));
+        edits.extend(calls.into_iter().filter_map(|c| c.decide(self, None)));
         edits
     }
 }
@@ -312,18 +318,7 @@ pub(super) fn locations<'a>(
 
 impl Sessions {
     fn record_edit(&self, home: &Home, tree: &Path, call: &Call) -> Option<LogAt> {
-        let mut line = agent_event(
-            &call.agent,
-            &tree.to_string_lossy(),
-            "shell.edit",
-            call.start,
-        );
-        line["call"] = json!(call.id);
-        if !call.beside.is_empty() {
-            line["beside"] = json!(call.beside);
-        }
-        line["tree"] = json!(tree);
-        line["branch"] = json!(call.branch);
+        let line = call.edit_event(tree);
         let event = Event::read(&line).ok()?;
         let mut kept = self.lock();
         append(home, &event, &line).ok()?;
@@ -380,7 +375,7 @@ impl Sessions {
                     .start(event, branch, task && local, true);
                 // The working stage may be in a different tree. A literal target in the
                 // session's own tree cannot supply fallback credit there.
-                if !local && arrival.direct {
+                if !local {
                     shells
                         .entry(stage.to_owned())
                         .or_default()
