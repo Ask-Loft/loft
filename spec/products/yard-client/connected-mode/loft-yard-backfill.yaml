@@ -52,6 +52,8 @@ requirements:
     criteria:
       - key: 01a2a73e-8155-750c-9f25-d5b36f700231
         name: "An entry taken back is gone from `~/.yard/outbox/dead/`, and its `.reason` file with it."
+      - key: 01a2a830-c69a-701c-9cd7-4f37d0d761eb
+        name: "An entry that cannot be moved into the outbox stays in `~/.yard/outbox/dead/`, and its `.reason` file with it."
       - key: 01a2a73e-8155-750c-9f25-d5b4ca8d0c91
         name: "Once Yard Server holds a version taken back, `loft yard status` lists it no more."
       - key: 01a2a73e-8155-750c-9f25-d5b5c5368495
