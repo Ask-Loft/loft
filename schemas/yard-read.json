@@ -1117,6 +1117,10 @@
           "type": "integer",
           "minimum": 0
         },
+        "cycle": {
+          "type": "string",
+          "description": "For a version of a task of an Assembly, the key of the cycle under way when it was written."
+        },
         "body": {
           "$ref": "#/$defs/body"
         }

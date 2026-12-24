@@ -9,7 +9,7 @@ import { agentKey, hostName, ms } from '../format.js';
  * @typedef {import('../format.js').Act} Act
  * @typedef {import('../format.js').Actor} Actor
  * @typedef {{ key: string, id: string, kind: string, stage?: string, number?: number,
- *   version: { key: string, number: number, act: Act, arrived?: any, body: any },
+ *   version: { key: string, number: number, act: Act, arrived?: any, cycle?: string, body: any },
  *   versions?: any[], versionCount: number, answer?: any, outcome?: any, responses?: any[],
  *   times?: { listed?: string, started?: string, ended?: string }, owner?: Actor,
  *   executions?: { started: string, ended?: string, assignee?: Actor, by?: Actor }[],

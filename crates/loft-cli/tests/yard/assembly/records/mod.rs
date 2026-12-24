@@ -94,6 +94,21 @@ fn a_read_gives_each_node_a_task_serves_with_its_label() {
     assert!(nodes[0]["name"].is_string(), "{assembly}");
 }
 
+#[test]
+fn a_read_gives_each_version_of_a_task_the_cycle_it_records() {
+    let yard = started_with(Yard::with_spec());
+    yard.write("s1", &task("t1", "open", &[RQ_2]), &[]);
+    yard.write("s1", &task("t1", "active", &[RQ_2]), &[]);
+    let read = yard.read("s1", &["--versions"]);
+    let cycle = &read["yardLog"]["assembly"]["cycle"];
+    let versions = block(&read, "t1")["versions"].as_array().unwrap();
+    assert_eq!(versions.len(), 2, "{read}");
+    assert!(
+        versions.iter().all(|version| &version["cycle"] == cycle),
+        "{read}"
+    );
+}
+
 /// Runs `loft yard <command>` with `args` as session `s1`'s main agent, and with `batch` where the
 /// command takes one, which is refused and changes no file: its errors' messages.
 fn refused(yard: &Yard, command: &str, args: &[&str], batch: Option<&str>) -> Vec<String> {

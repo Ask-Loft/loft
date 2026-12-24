@@ -1,7 +1,7 @@
 //! Yard Log across format versions, as a process: one in `yardlog/1`, as a released `loft`
 //! wrote it, read as it is, upgraded whole to the current format by a write while it is open,
 //! left in `yardlog/1` once closed, the fields `yardlog/2` adds written only in `yardlog/2` or
-//! later, and a review, which `yardlog/4` adds, only in `yardlog/4`.
+//! later, and the cycle and the review `yardlog/4` adds written only in `yardlog/4`.
 
 use std::fs;
 use std::path::Path;
@@ -10,7 +10,7 @@ use serde_json::Value;
 
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{ASK, BRANCH, Yard, block, merged, on_head as on};
-use crate::yard::assembly::started;
+use crate::yard::assembly::{started, started_with};
 
 /// The format this `loft` writes.
 const CURRENT: &str = "yardlog/4";
@@ -131,16 +131,33 @@ fn an_open_assembly_in_the_third_format_is_upgraded_by_its_next_write_and_stays_
 }
 
 #[test]
-fn an_open_plain_yard_log_in_the_second_format_is_upgraded_by_its_next_write_and_stays_plain() {
+fn the_cycle_a_version_of_a_task_records_is_written_in_the_fourth_format() {
+    let yard = started_with(Yard::with_spec());
+    yard.reformat("feature", "yardlog/3");
+    let batch = r#"[{"id": "t1", "kind": "task", "stage": "order", "title": "t1", "state": "open",
+                     "serves": ["00000000-0000-4000-8000-00000000002b"]}]"#;
+    let written = yard.write("s1", batch, &[]);
+    assert_eq!(written["upgradedFrom"], "yardlog/3", "{written}");
+    let folder = yard.folder("feature");
+    assert!(is_current(&folder), "{}", root(&folder));
+    let stages: String = fs::read_dir(&folder)
+        .unwrap()
+        .map(|entry| fs::read_to_string(entry.unwrap().path()).unwrap())
+        .collect();
+    assert!(stages.contains("cycle: "), "{stages}");
+}
+
+#[test]
+fn a_write_to_open_plain_yard_log_in_the_second_format_upgrades_it_and_leaves_it_plain() {
     let yard = Yard::new();
     yard.write("s1", ASK, &[]);
     yard.reformat(BRANCH, "yardlog/2");
     let note = r#"[{"id": "n1", "kind": "note", "stage": "shape", "markdown": "Kept."}]"#;
     let written = yard.write("s1", note, &[]);
     assert_eq!(written["upgradedFrom"], "yardlog/2", "{written}");
-    assert!(is_current(&yard.folder(BRANCH)));
-    let after = yard.read("s1", &[]);
-    assert_eq!(after["yardLog"]["assembly"], Value::Null);
+    let folder = yard.folder(BRANCH);
+    assert!(is_current(&folder), "{}", root(&folder));
+    assert!(!root(&folder).contains("assembly:"), "{}", root(&folder));
 }
 
 /// The Reading List's tree with closed Yard Log of [`BRANCH`] in `yardlog/1`, on that branch.

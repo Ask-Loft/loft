@@ -91,3 +91,49 @@ requirements:
         name: "A task's tokens are those of its agent's requests whose events name the task, or name none and were made while the task was active."
       - key: 01a27d4d-a8b0-754c-a82e-f1238a61077a
         name: "An active task with no assignee is worked by the agent that made it active, whichever agent writes it again while it is active: that agent's requests count toward it, and that agent alone is held to it as its one active task."
+  - key: 01a2a464-6239-77a1-9303-ed8e0f3e5d6a
+    statement:
+      form: event_driven
+      when: "a version of a task of an Assembly is written"
+      system: "Yard Log"
+      shall: "record with the version, in `cycle`, the key of the Assembly's cycle under way."
+    body: "Which cycle a task's work fell in is then a fact recorded as the work was done, and a later change to how the page places tasks moves none of them."
+    criteria:
+      - key: 01a2a464-6239-77a1-9303-ed8fa74aa00d
+        name: "Each version of a task records the cycle under way when it was written, whichever command or adapter writes it."
+      - key: 01a2a464-6239-77a1-9303-ed905a570203
+        name: "A task written with a `cycle` of its own is refused, naming the field."
+      - key: 01a2a464-6239-77a1-9303-ed9174cda47a
+        name: "A version of a task of a plain Yard Log records no cycle."
+      - key: 01a2a464-6239-77a1-9303-ed92821af96b
+        name: "A read gives each version of a task the cycle it records."
+      - key: 01a2a6c0-95e3-7270-936c-f4f99577c029
+        name: "Yard Log whose files hold a `cycle` on a version of a block other than a task is refused on read, naming the file and the line."
+      - key: 01a2a6eb-f756-72f1-9cad-c2e7afcefc08
+        name: "Yard Log of a format before `yardlog/4` whose files hold a `cycle` on a version of a task is refused on read, naming the file and the line."
+      - key: 01a2a6eb-f756-72f1-9cad-c2e8f8e42f95
+        name: "Yard Log whose files hold a `cycle` that names no cycle of its Assembly is refused on read, naming the file and the line, where no other Yard Log was merged into it."
+      - key: 01a2a6eb-f756-72f1-9cad-c2e95243fe97
+        name: "Yard Log that another, opened apart, was merged into is read though a version of a task records a cycle its Assembly does not hold, and the version keeps the key it records."
+  - key: 01a2a684-50dc-777d-8f26-b4bf399bc487
+    statement:
+      form: event_driven
+      when: "a cycle of an Assembly starts at Build"
+      system: "Yard Log"
+      shall: "write again, as it stands, each task of Build's stages that is neither done nor dropped, its new version recording the new cycle."
+    body: "A task left open or active when the Assembly was sent back is the new cycle's work too. Written again unchanged, it records the cycle it moved into, and the timeline shows when it moved."
+    criteria:
+      - key: 01a2a684-50dc-777d-8f26-b4c025286ad8
+        name: "A task open or active when a cycle of Build starts gets a new version recording that cycle, its body unchanged."
+      - key: 01a2a684-50dc-777d-8f26-b4c16c8da9b8
+        name: "A task done or dropped when a cycle of Build starts gets no new version."
+      - key: 01a2a684-50dc-777d-8f26-b4c21ce8f9b1
+        name: "A cycle that starts at another station writes no task again."
+      - key: 01a2a684-50dc-777d-8f26-b4c3925997a6
+        name: "An active task written again goes on with the execution it had, and no new one begins."
+      - key: 01a2a6c0-95e3-7270-936c-f4fa8aadbe21
+        name: "The version written again is the task's latest, even where a version written before it carries a later time."
+      - key: 01a2a715-fae8-74ce-9264-8ab53dd2f2f2
+        name: "The version written again records, in `repeats`, the key of the version it repeats."
+      - key: 01a2a715-fae9-7110-a480-abd5f5958fdf
+        name: "Yard Log whose files hold a `repeats` on a version of a block other than a task, one that names no other version of its task, or one in a format before `yardlog/4`, is refused on read, naming the file and the line."

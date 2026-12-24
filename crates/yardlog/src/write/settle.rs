@@ -1,6 +1,7 @@
 //! Settling Yard Log after a merge, which git applies one file at a time: two records given one
-//! id apart, the numbers of decisions written apart, and the marks of the records the merge
-//! brought in. The next command that opens Yard Log settles it under its lock, as one Act.
+//! id apart, the numbers of decisions written apart, the marks of the records the merge brought in
+//! and the cycle that Build's tasks left to do record. The next command that opens Yard Log
+//! settles it under its lock, as one Act.
 
 use std::collections::BTreeMap;
 
@@ -15,6 +16,7 @@ pub fn settle(log: &mut YardLog, at: Time, actor: Actor) -> Option<&Settling> {
     let renamed = rename(log);
     let renumbered = renumber(log);
     mark(log, act.revision);
+    crate::assembly::advance::write_merged_into_build(log, &act);
     log.root.unsettled_since = None;
     log.root.settlings.push(Settling {
         act,
