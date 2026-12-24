@@ -399,6 +399,34 @@ fn the_assembly_skill_tells_the_agent_to_raise_each_failure_as_an_issue_and_clos
 }
 
 #[test]
+fn the_assembly_skill_groups_unproven_criteria_by_reason_before_ship() {
+    says(&[
+        "read `yardLog.assembly.qa.proof`",
+        "Before the ship request, raise one issue per reason",
+        "Name each criterion that does not pass and why in `review`",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_refreshes_the_proof_after_a_fix_in_build() {
+    says(&[
+        "Back at Build, add a test that runs by default",
+        "After any fix, record a new `trace` view at QA",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_closes_an_on_demand_issue_at_qa_and_discloses_the_result_at_ship() {
+    says(&[
+        "At QA, run each marked test separately",
+        "Record each result in the task's `detail`",
+        "name the issue in `closes` and mark the task done",
+        "No new commit is needed",
+        "In the ship request, name the criteria that still read as unproven",
+    ]);
+}
+
+#[test]
 fn the_assembly_skill_tells_the_agent_to_send_the_ship_request_only_once_qa_passes_with_no_open_issue()
  {
     says(&[

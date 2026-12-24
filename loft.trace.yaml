@@ -55281,6 +55281,24 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_raise_each_failure_as_an_issue_and_close_a_review_s_with_its_commit"
         body: da52992aa01e8a3fb48d6ad374edbe1bf7d87604285ab72093540ca65b7fd46a
+  - node: 01a2a883-e739-7140-8baa-c5e05b73cbfe
+    reviewed: 9cf858238011a88038dc615396a88a5463a671d081edd9295da704596f41717e
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
+        name: "the_assembly_skill_groups_unproven_criteria_by_reason_before_ship"
+        body: d4acd292ef5e763da8b84750efc999cc14f9969cd6bfca02af43ce1d3135e5a0
+  - node: 01a2a883-e739-7140-8baa-c5e15e02f495
+    reviewed: 3606f63f17240339666d7747f63f9c86dced5520b306471a979ee8282bcb05ee
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
+        name: "the_assembly_skill_refreshes_the_proof_after_a_fix_in_build"
+        body: a77ba9fc9a362125fe2aa5faaa4a39f538a782ef996c85bbf78c2c3f90d12642
+  - node: 01a2a883-e739-7140-8baa-c5e238352eab
+    reviewed: 99839e83747315bf4f89176c7a687eaa6909caac0aad0c1c37bfb37590d51cfd
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
+        name: "the_assembly_skill_closes_an_on_demand_issue_at_qa_and_discloses_the_result_at_ship"
+        body: cc77eeaac4edce91d37044269946f55406e8dd0935ece3357a0da5f9e88b9991
   - node: 01a23bef-c2ac-7592-a205-ee9dcba86089
     reviewed: 3e2fef27619d71eb8ff3d61eef20a01c99f102120c174838fc86bf98b2fcc505
     tests:
