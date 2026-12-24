@@ -9,6 +9,8 @@ use plant_quality_gate::steps::{JOBS, STEPS};
 
 use crate::workspace::root;
 
+mod pull_requests;
+
 /// The line of a `run:` block that gives the plugin's steps a fresh home, as the gate's
 /// `fresh_home` does.
 const FRESH_HOME: &str = "export HOME=\"$(mktemp -d)\"";
@@ -285,6 +287,16 @@ fn a_condition_on_a_mirrored_job_fails_the_guard_naming_it() {
     ci_commands(workflow, "rust");
 }
 
+/// The patterns of the filter line `line`, which reads `key: [...]`.
+fn patterns<'a>(key: &str, line: &'a str) -> Vec<&'a str> {
+    line.strip_prefix(&format!("{key}: ["))
+        .and_then(|rest| rest.strip_suffix(']'))
+        .unwrap_or_else(|| panic!("the guard reads `{key}: [...]`, not `{line}`"))
+        .split(", ")
+        .map(|pattern| pattern.trim_matches('"'))
+        .collect()
+}
+
 /// The patterns of `workflow`'s push event, of its branches and of its tags. Any other filter of
 /// the event fails the guard, since it could leave out a push that the patterns take.
 fn push_patterns(workflow: &str) -> [Vec<&str>; 2] {
@@ -292,14 +304,7 @@ fn push_patterns(workflow: &str) -> [Vec<&str>; 2] {
     let [branches, tags] = push[..] else {
         panic!("the guard knows a push's `branches` and `tags` alone: {push:?}");
     };
-    [("branches", branches), ("tags", tags)].map(|(key, line)| {
-        line.strip_prefix(&format!("{key}: ["))
-            .and_then(|rest| rest.strip_suffix(']'))
-            .unwrap_or_else(|| panic!("the guard reads `{key}: [...]`, not `{line}`"))
-            .split(", ")
-            .map(|pattern| pattern.trim_matches('"'))
-            .collect()
-    })
+    [("branches", branches), ("tags", tags)].map(|(key, line)| patterns(key, line))
 }
 
 /// Whether GitHub's filter `pattern` takes the whole of `name`. It knows a `**` that ends the
@@ -329,11 +334,6 @@ fn push_to_branch_runs(name: &str) -> bool {
     let workflow = workflow();
     let [branches, _] = push_patterns(&workflow);
     branches.iter().any(|pattern| takes(pattern, name))
-}
-
-#[test]
-fn a_pull_request_runs_ci_whatever_branch_it_merges_into() {
-    assert_eq!(event(&workflow(), "pull_request"), Some(vec![]));
 }
 
 #[test]
@@ -369,13 +369,14 @@ fn a_job_that_may_be_left_out_of_a_run_is_found_however_its_condition_is_written
 /// All of CI's workflow but its jobs. Another event or filter could run CI twice for a change or
 /// leave one out, and another key, such as `concurrency:`, could cancel a run, so each is added
 /// here with the criterion that asks for it.
-const OUTSIDE_JOBS: [&str; 8] = [
+const OUTSIDE_JOBS: [&str; 9] = [
     "name: CI",
     "on:",
     "  push:",
     "    branches: [main, develop, \"develop-[0-9]+.[0-9]+\"]",
     "    tags: [\"**\"]",
     "  pull_request:",
+    "    branches: [main, develop, \"develop-[0-9]+.[0-9]+\"]",
     "  workflow_dispatch:",
     "jobs:",
 ];
@@ -389,8 +390,12 @@ fn ci_starts_for_the_events_and_filters_the_guard_holds_and_no_other() {
 fn another_event_or_filter_of_ci_is_not_what_the_guard_holds() {
     let workflow = workflow();
     for (from, to) in [
-        ("+\"]", "+\", \"topic/**\"]"),
-        ("+\"]", "+\", \"hotfix/*\"]"),
+        ("+\"]\n    tags", "+\", \"topic/**\"]\n    tags"),
+        ("+\"]\n    tags", "+\", \"hotfix/*\"]\n    tags"),
+        (
+            "+\"]\n  workflow_dispatch",
+            "+\", \"feat/**\"]\n  workflow_dispatch",
+        ),
         ("[\"**\"]", "[\"**\", \"!nightly\"]"),
         ("[\"**\"]", "[**]"),
         (
