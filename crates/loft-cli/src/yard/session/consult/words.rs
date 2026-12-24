@@ -37,6 +37,20 @@ pub struct Word {
     pub quoted: bool,
     /// Whether single quotes keep the shell from putting in what a `$` of it names.
     pub literal: bool,
+    /// Byte offset of the first unquoted output operator, even next to an argument.
+    output: Option<usize>,
+    expands: bool,
+}
+
+impl Word {
+    pub(super) fn output(&self) -> Option<(&str, &str)> {
+        let (before, op) = self.text.split_at(self.output?);
+        Some((before, op.strip_prefix(">>").unwrap_or(&op[1..])))
+    }
+
+    pub(super) fn expands(&self) -> bool {
+        self.expands
+    }
 }
 
 /// The command with every heredoc's body left out.
@@ -171,6 +185,8 @@ impl Reading {
             text: String::new(),
             quoted: false,
             literal: false,
+            output: None,
+            expands: false,
         })
     }
 
@@ -200,11 +216,21 @@ impl Reading {
 pub fn pieces_of(command: &str) -> Vec<Piece> {
     let source: Vec<char> = without_heredocs(command).chars().collect();
     let mut reading = Reading::default();
+    // In a shell condition or arithmetic expression, '>' compares values.
+    let mut comparison_end = None;
     let mut i = 0;
     while i < source.len() {
         let c = source[i];
         let next = source.get(i + 1).copied();
         let mut read = 1;
+        if next == Some(c) {
+            match c {
+                '(' if comparison_end.is_none() => comparison_end = Some(')'),
+                '[' if comparison_end.is_none() => comparison_end = Some(']'),
+                end if comparison_end == Some(end) => comparison_end = None,
+                _ => {}
+            }
+        }
         match c {
             '\'' | '"' => {
                 let close = closing_quote(&source, i);
@@ -212,6 +238,7 @@ pub fn pieces_of(command: &str) -> Vec<Piece> {
                 let word = reading.word();
                 word.quoted |= !(c == '"' && variable_name(&inner).is_some());
                 word.literal |= c == '\'' && inner.contains('$');
+                word.expands |= c == '"' && inner.contains(['$', '`']);
                 word.text.push_str(&inner);
                 read = close + 1 - i;
             }
@@ -240,7 +267,19 @@ pub fn pieces_of(command: &str) -> Vec<Piece> {
                 reading.end_piece(joint);
                 read = length;
             }
-            _ => reading.word().text.push(c),
+            _ => {
+                let word = reading.word();
+                if c == '>' && comparison_end.is_none() && !word.text.ends_with('\\') {
+                    word.output.get_or_insert(word.text.len());
+                    // Only expansion of the operand makes its destination unknown.
+                    word.expands = false;
+                }
+                word.expands |= matches!(c, '$' | '`' | '*' | '?' | '[')
+                    || c == '~'
+                        && (word.text.is_empty()
+                            || word.output().is_some_and(|(_, tail)| tail.is_empty()));
+                word.text.push(c);
+            }
         }
         i += read;
     }
@@ -322,8 +361,9 @@ pub fn programs(commands: &[Vec<Word>]) -> Vec<String> {
             continue;
         };
         let subshell = !first.quoted && (first.text == "(" || first.text == ")");
-        if !subshell && !first.text.is_empty() && !programs.contains(&first.text) {
-            programs.push(first.text.clone());
+        let program = first.output().map_or(first.text.as_str(), |(name, _)| name);
+        if !subshell && !program.is_empty() && !programs.iter().any(|name| name == program) {
+            programs.push(program.to_owned());
         }
     }
     programs

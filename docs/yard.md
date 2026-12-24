@@ -24,6 +24,35 @@ what the agent does through the host's own tools.
 - **Loft's reports.** The specification change, the findings of `loft check`, the trace and the
   publish state, recorded as `loft` printed them rather than retold.
 
+## How a task counts shell edits
+
+An Assembly shows each task's Study, Changes and Checks. When a shell call could write
+files, the page server asks git in the background for changed and untracked files. A file
+last modified during the call counts as a change, even if it was already dirty. A script
+that edits and then tests in one request counts as Changes. A checker alone, including
+`cargo fmt`, stays in Checks even if it writes files.
+
+Yard compares files in the worktree of the agent's working stage. A call can also
+interfere with work in the tree it ran from. When possible writers overlap, Yard uses
+the comparison only if they belong to the same agent and request. If another agent
+overlaps, the command also commits or rewrites the tree with git, or git cannot answer,
+Yard can still count a direct write such as `sed -i`, `tee` or `> file` in the call's
+own tree when that is the stage tree. A successful comparison leaves ignored files out.
+Two consecutive git timeouts of two seconds pause comparisons for ten minutes in that tree.
+
+These figures are estimates. Yard needs both ends of a call and measures whole seconds.
+A read-only script can get credit for a checker's write in the same second of the same
+request. Yard can also count a person's or an unseen process's simultaneous edit, including
+another agent's when its start arrives after the result is recorded. Yard discards shell
+calls the host reports as denied. An ordinary failure can still count because a command
+can write before it fails.
+
+A turn boundary can close an unfinished call without credit. Yard also drops it after
+an hour or when 64 newer calls are open. Yard can miss a deletion, a write that preserves
+the timestamp, a background write after the call, a file overwritten before git answers,
+or a script that edits and commits in one call. The event log keeps the result so
+reopening a task doesn't measure it against today's files.
+
 ## The page
 
 One independent page server serves each Yard home. It listens at <http://127.0.0.1:7411/>
@@ -190,8 +219,10 @@ mode and compactions, and takes the page's decision of a plan through command ho
 
 Those hooks judge edits, commits and turn ends through the same translator as Codex, by the same
 rules at each guard level. Where `loft yard protocol` reports protocol 5 or later and
-`claudeObservations: 1` (in `loft-yard-protocol/5`), the mod sends what it observes to
+`claudeObservations: 1` (in `loft-yard-protocol/6`), the mod sends what it observes to
 `loft yard claude hook --observations` in the background, in batches of observation format 1.
+Where the report also sets `claudeToolDenials` to true, a denied call ends with `denied`
+and `failed` both true. An earlier mod or CLI still reports the failed end alone.
 A tool call carries its tool's name, its call id and one field of its input: the `file_path` or
 `notebook_path` an edit or a read names, the `path` a `Grep` or `Glob` searches with a `Glob`'s
 `pattern`, or a `Bash` call's `command`. A request carries its model, the tools it asked for and

@@ -245,13 +245,15 @@ export async function eventsOfTurnEnd($: EngineInterface, e: TurnCompleteEvent) 
 
 /** Runs the tool call `e`, and tells its end by its id in `call`: failed where it was denied, erred or threw. */
 async function runToEnd($: EngineInterface, e: ToolCallEvent, next: ToolCallNext, call: { call?: string }): Promise<ToolCallAnswer> {
+  let denied = false
   let failed = true
   try {
     const ran = await next(e)
-    failed = ran.deny !== undefined || ran.isError === true
+    denied = ran.deny !== undefined
+    failed = denied || ran.isError === true
     return ran
   } finally {
-    tell($, e.agentId, { kind: 'tool.end', tool: e.tool, ...call, failed })
+    tell($, e.agentId, { kind: 'tool.end', tool: e.tool, ...call, failed, ...(denied && state.box.denials ? { denied } : {}) })
   }
 }
 

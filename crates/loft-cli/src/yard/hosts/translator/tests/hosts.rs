@@ -420,6 +420,7 @@ fn moment<'a>(hook: &'a Value, verb: &str, scene: &Scene) -> Moment<'a> {
         "begins" => Moment::ToolStart(tool, work(hook, scene)),
         "ends" => {
             let ended = Ended {
+                denied: false,
                 failed: hook["broke"].as_bool(),
                 shell: hook["act"] == "console",
                 exit: hook["code"].as_i64(),

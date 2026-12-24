@@ -44,6 +44,9 @@ pub(super) fn detailed(
         }
         Moment::ToolEnd(tool, ended) => {
             named(&mut event, *tool)?;
+            if ended.denied {
+                event["denied"] = json!(true);
+            }
             if let Some(failed) = ended.failed {
                 event["failed"] = json!(failed);
             }

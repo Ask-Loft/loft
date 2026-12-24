@@ -129,6 +129,7 @@ impl Hook {
     pub fn observation(&self) -> Option<Observation<'_>> {
         let tool = Tool::new(self.field("tool_name"), self.field("tool_use_id"));
         let ended = |failed| Ended {
+            denied: false,
             failed: Some(failed),
             shell: tool.name() == Some(SHELL),
             exit: runs::exit(&self.raw, failed),

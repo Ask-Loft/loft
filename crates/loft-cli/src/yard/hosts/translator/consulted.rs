@@ -13,8 +13,10 @@ use yardlog_store::home::Home;
 
 use super::observation::Work;
 use crate::yard::page::served;
-use crate::yard::session::consult::{Class, class_in, class_of, loft_names, ordered, read_paths};
-use crate::yard::working_tree::real;
+use crate::yard::session::consult::{
+    Class, Target, class_in, class_of, loft_names, ordered, read_paths, shell_work,
+};
+use crate::yard::working_tree::{containing, real};
 
 /// The trees a path may lie in, as [`look_up`] finds them, asked once for each directory by a
 /// process: a hook's process lasts one hook, or one batch of observations, so what it serves does
@@ -31,12 +33,7 @@ fn known_trees(dir: &str) -> Vec<String> {
 /// The trees a path may lie in: those the page server serves, and the worktree that holds the
 /// hook's directory, which may lie within one of them, as a linked worktree may.
 fn look_up(dir: &str) -> Vec<String> {
-    let mut known: Vec<String> = Home::from_env()
-        .and_then(|home| served::trees(&home).ok())
-        .unwrap_or_default()
-        .into_iter()
-        .map(|tree| tree.display().to_string())
-        .collect();
+    let mut known = served_trees();
     if let Ok(top) = YardGit::default().top_level(Path::new(dir)) {
         known.push(top.display().to_string());
     }
@@ -53,6 +50,24 @@ fn class(path: &str, dir: &str, trees: &[String]) -> Class {
     }
     let reached = real(&Path::new(dir).join(path)).display().to_string();
     class_in(&reached, dir, trees).unwrap_or_else(|| class_of(path, dir, trees))
+}
+
+fn served_trees() -> Vec<String> {
+    Home::from_env()
+        .and_then(|home| served::trees(&home).ok())
+        .unwrap_or_default()
+        .into_iter()
+        .map(|tree| tree.display().to_string())
+        .collect()
+}
+
+// An unresolved final link can create a file outside the tree.
+fn destination(named: &Path) -> Option<std::path::PathBuf> {
+    if named.is_symlink() {
+        named.canonicalize().ok()
+    } else {
+        Some(real(named))
+    }
 }
 
 fn names(classes: &[Class]) -> Value {
@@ -82,6 +97,40 @@ pub fn fields(work: &Work, dir: &str, reads: bool) -> Map<String, Value> {
         classes.map(|path| class(path, &edit.from, &trees))
     }));
     let mut fields = Map::new();
+    if work.edit().is_none() && work.command_line().is_some() {
+        // Only a possible direct write needs the worktree boundary.
+        let roots = std::cell::LazyCell::new(|| {
+            let at = Path::new(dir);
+            [containing(at).unwrap_or(at).display().to_string()]
+        });
+        let served = std::cell::LazyCell::new(served_trees);
+        let inside = |path: &str, from: &str| {
+            let roots = &*roots;
+            let named = Path::new(from).join(path);
+            if named
+                .components()
+                .any(|part| matches!(part.as_os_str().to_str(), Some(".git" | ".yard")))
+            {
+                return Target::Outside;
+            }
+            let Some(reached) = destination(&named) else {
+                return Target::Outside;
+            };
+            let target = reached.to_string_lossy();
+            if class_of(&target, dir, roots) != Class::Other
+                && containing(&reached).is_none_or(|tree| tree == Path::new(&roots[0]))
+            {
+                Target::Local
+            } else if class_of(&target, dir, &served) != Class::Other {
+                Target::Served
+            } else {
+                Target::Outside
+            }
+        };
+        if let Some(kind) = shell_work(work.commands(), work.runs_from(dir), inside) {
+            fields.insert("shellWork".to_owned(), json!(kind));
+        }
+    }
     for (name, value, empty) in [
         ("loft", json!(loft), loft.is_empty()),
         ("reads", names(&reads), reads.is_empty()),

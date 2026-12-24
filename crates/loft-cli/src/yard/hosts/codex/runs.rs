@@ -11,6 +11,7 @@ use crate::yard::hosts::translator::{Code, Ended};
 pub fn ended(response: &Value, shell: bool) -> Ended {
     let exit = Code::of(response).plain();
     Ended {
+        denied: false,
         failed: exit
             .map(|code| code != 0)
             .or_else(|| response["isError"].as_bool()),
