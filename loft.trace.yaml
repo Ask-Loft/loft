@@ -36484,14 +36484,23 @@ links:
         name: "the_ship_request_is_refused_while_a_check_has_not_passed_or_an_issue_is_open"
         body: d5fd9003c89b6bc1a41b575ebf894dd522d45ab9cd8ee9dceb3dd16598d15014
   - node: 01a23be9-04b6-7011-83c3-f770d6738229
-    reviewed: 44f16a911c16384a3d299f9eac156ba5b85c4372292cc775deb5ee94320d9147
+    reviewed: c9c7b23089591fed796b9ef0dcbf46bee375716e83eea9112750ce350a479f2b
     tests:
+      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+        name: "the_read_schema_requires_one_owner_and_a_result_for_each_criterion_of_the_proof"
+        body: bb12b653c391dab89bb399b8875c5c2272bc69e4691c88ea5787e9f543851c7a
+      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+        name: "qa_s_proof_does_not_pass_when_only_the_added_interface_lacks_a_test"
+        body: b00f84e82aeb73e3ec9873f38d6579328fb4c3f891b1cd140c9d1dc68598d482
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_it_passes"
         body: e46002d9750b18f6c763affb81c59132b352f50f7776fcc93220bf13c62adbff
   - node: 01a2a3c5-1127-779b-bc45-72c8412f8804
-    reviewed: a96058b0a1d2392f678b0ec0d06505a5752f106dfcc1c7bd145896c242a164e2
+    reviewed: 87c42873aa0b833426fb2d930d7c4c08a7fe0df1f324bd3de659e54106fb3361
     tests:
+      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+        name: "qa_s_proof_holds_only_the_changed_criterion_of_an_interface_changed_alone"
+        body: e26e9e8ca71aaad39b952f49f4ae8d9fb24b62aeba145608d8285cedbb198b39
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "qa_s_proof_leaves_out_each_criterion_of_a_changed_feature_that_the_branch_did_not_change"
         body: e9e2cf106f3d95bac5a4c12bde5b726929c22a99de8a661fdcf4f060e5e0e6c6
@@ -36500,13 +36509,22 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "the_proof_of_a_view_that_records_no_change_of_its_criteria_gives_each_of_them"
-        body: 6d10cf8211b56b6c363acc017281e1dddce2a5e9dc21dc13955ebb91d3c6a30f
+        body: f2d6432f834816263ed65b4208044ef3c97b5edbc034c1e34e464bb824fbbc1f
+  - node: 01a2a83e-d16e-7628-9288-a649be1c8572
+    reviewed: d9b8e22ba259e2774915b44865c582826824423dd3fa5343e0e991b6a508e567
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "a proof recorded before Interface coverage shows its note alongside the recorded results"
+        body: 7032aef26a2ab2a880d82d9a700e5a7065d9d7a0e7614e255bb8334754d37f70
+      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+        name: "a_proof_that_predates_interface_coverage_keeps_its_results_and_warns_through_ship"
+        body: 81ceac343b96e141d2099a8d50848aa9163804109774e13c949648891fc5af01
   - node: 01a2a3c5-1127-779b-bc45-72ca86d2c512
     reviewed: f96dd4e0ae9934ab2883248eadc2ce99082737cf9e96d728b0d9e1c76d8ef237
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "the_proof_of_a_branch_that_adds_and_changes_no_criterion_says_so"
-        body: 8ee946778250a45207236a5286891054cc0fec0253d6fc02239cb1f43da66cbe
+        body: 1f5445b719543324c1718bbea06d87069bd696b3c698b822eea51e257317b961
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
         name: "a proof of a branch that adds and changes no criterion gives the words of the read in place of a bar"
         body: 54408628f49f481692ce794b32dd2e443e13b2d3c9736d44b980edd0ec49994e
@@ -48205,14 +48223,20 @@ links:
         name: "QA's proof counts the criteria proven of those the spec diff adds and changes, and shows them as a bar with its numbers in words"
         body: 96ffe18c8aa4ab3e33d83ec7ec7813fece3c62b8ea36601a765411da26517d22
   - node: 01a2a369-20ae-71c9-8ef8-d7d741d00b86
-    reviewed: 86a3f6b2c30629d204c7915729d142786cac78cdbfd777293d0ec5168f9eaff0
+    reviewed: e0a2368504c94a3bc8bd0d4894db8211b83270b7d4411249e113a6fb3783449c
     tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "the proof groups an untested criterion under its Interface before a proven Feature"
+        body: d1e65577d5213c590bc74adc5e2ffb2bf39354183c59a7eb63cd15b06bccda78
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
         name: "each Feature of the proof is a closed fold headed by its label, its name, its count and a bar, those with something not proven first"
         body: 494141070932e5aab502354606d59963e17367218215a1ddaf85c9ca05dfda58
   - node: 01a2a369-20ae-71c9-8ef8-d7d85b6954d0
-    reviewed: 9aadf3bb0995e984e7d58b0536b662150040a08dfbbb5099298962fb722129f6
+    reviewed: 10f2badccf9e85066a8eacccddf1e024377957cd443faa76b3335f76aed5e0c7
     tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "the proof groups an untested criterion under its Interface before a proven Feature"
+        body: d1e65577d5213c590bc74adc5e2ffb2bf39354183c59a7eb63cd15b06bccda78
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
         name: "each Feature of the proof is a closed fold headed by its label, its name, its count and a bar, those with something not proven first"
         body: 494141070932e5aab502354606d59963e17367218215a1ddaf85c9ca05dfda58
@@ -48220,13 +48244,16 @@ links:
         name: "the proof of one Feature alone is drawn open"
         body: 34848666e3b188dc15cc29521a0561ed5a16bf3959189b27b2caac06a260970b
   - node: 01a2a369-20ae-71c9-8ef8-d7d92f6fbf8f
-    reviewed: da6bc72d7e57ba143e2f128e08ece6805aa5bc22f71d7b0c9bf5d08ab3a510cd
+    reviewed: 1cc5c6c5c799f7f875e8d91b75eb918628f975f70903050c7783d7916ee9ef4b
     tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "the proof groups an untested criterion under its Interface before a proven Feature"
+        body: d1e65577d5213c590bc74adc5e2ffb2bf39354183c59a7eb63cd15b06bccda78
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
         name: "each Feature of the proof is a closed fold headed by its label, its name, its count and a bar, those with something not proven first"
         body: 494141070932e5aab502354606d59963e17367218215a1ddaf85c9ca05dfda58
   - node: 01a2a369-20ae-71c9-8ef8-d7daadd2173e
-    reviewed: 207df2c4d63c870c0ab2672271bf9ddd2cc95073c257b59f4c6e9155856672b3
+    reviewed: a1b7870dce4a7410aa4d1a7107434e129ddf1fb4deac5b0e928a28c9978b7bc6
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
         name: "what is not proven stands first in its Feature, and what is folded beneath it, or as it is where nothing else is"
@@ -48250,13 +48277,13 @@ links:
         name: "a criterion with a literal of its name in none of its tests, proven or not, gives that as a note, after an icon"
         body: 2aef32cb33e94b899251bdfbfc7796a86fe19b8615b3eca6921a8480eaf46605
   - node: 01a2a379-8b59-75cf-855c-ee4d8877774b
-    reviewed: ca9c02f465685e91b01e9c4ec8efed052ef5f6465a0e2831b30ce7dd4e072a73
+    reviewed: 56408c65210d3d72709a9a1ef763cf28dffbab9c7304f148168c37d3ae7f9ef9
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
         name: "the proof counts the criteria proven with a note, beneath its bar and where a Feature folds what is proven"
         body: 500c8c93b2d09bf8b3d6ad8bf40139f9caa26635500a0a24399e6869ed87b120
   - node: 01a2a379-8b59-75cf-855c-ee4e8df438ee
-    reviewed: 147cfea74c48827fc2aa7052b78fad8dcc1447a7d2ec54c349b6ccf5c888c9a1
+    reviewed: 24d91f73d20e4cc4da9340c79c3da51492d49b76cb31db62e0911956a798a77c
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
         name: "the criteria proven with a note stand before the others a Feature proves"
@@ -48277,8 +48304,11 @@ links:
         name: "a proof whose view is no longer held still lists its criteria by their names"
         body: 964ba14936b58afb12549442f5c451a53fd5f9f0f658f5f62dba774fd58ca3c5
   - node: 01a2a369-20ae-71c9-8ef8-d7de2552c7d6
-    reviewed: e252a0b17b157547b08b9034ab5679f83ff634c71995cc3632072abda1e51773
+    reviewed: 6789b11546dc6823ec669ecbd5951d103a10d6e9afbcbbe90f8c03e79ad71b7d
     tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "the proof groups an untested criterion under its Interface before a proven Feature"
+        body: d1e65577d5213c590bc74adc5e2ffb2bf39354183c59a7eb63cd15b06bccda78
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
         name: "the names of the proof's Features and criteria are drawn from the HTML loft gives of their Markdown"
         body: b5ff2917b71f16f9b19a17914a796b20b957fbfe4af2484a096290b6b4fcf510
@@ -50650,8 +50680,11 @@ links:
         name: "a trace view bars the criteria linked and accepted, counts each state where there is more than one, and folds the accepted"
         body: 05408c4a9ac04f610ef674158a3c47260160b39a63408f90aaeae2af3a23752c
   - node: 01a1646f-546d-7042-befd-eae166cc8004
-    reviewed: 4849341d97a5364f02c486445409ce95774856bc72d60c845c9cb59da2e7bab9
+    reviewed: a56fa7d40bb59fe38e77f0fb78bf1a03f271cf5135eabed48e6adf5360ae4cc5
     tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
+        name: "trace counts a changed Interface beside a Feature and opens it to its Requirements and tests"
+        body: b44987bc059a41c5235cba03522640ab590b260a6a140f3630fe62cd0c3ae724
       - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
         name: "a trace view bars the criteria linked and accepted, counts each state where there is more than one, and folds the accepted"
         body: 05408c4a9ac04f610ef674158a3c47260160b39a63408f90aaeae2af3a23752c
@@ -50668,8 +50701,11 @@ links:
         name: "a_trace_view_gives_the_reason_of_each_criterion_linked_unverified"
         body: 6285ef8ea24631ba737fa3463f368d74b6b942fefdeb76a78392425341095bbe
   - node: 01a1646f-546d-7042-befd-eae34b438416
-    reviewed: 8892445d0d3db9bfc98e677912c7d2121d1b226e0ab2b992ebc4704dae1512fe
+    reviewed: df211e9ba1b47ae0e5b30c0c47e03eec223365518675bf21e1cd77289652086b
     tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
+        name: "trace counts a changed Interface beside a Feature and opens it to its Requirements and tests"
+        body: b44987bc059a41c5235cba03522640ab590b260a6a140f3630fe62cd0c3ae724
       - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
         name: "a trace view bars the criteria linked and accepted, counts each state where there is more than one, and folds the accepted"
         body: 05408c4a9ac04f610ef674158a3c47260160b39a63408f90aaeae2af3a23752c
@@ -50680,8 +50716,14 @@ links:
         name: "a slim view lists each rule reported of the branch’s criteria with the criterion’s label and name"
         body: 0b0b3a160c0d2fd52ae3889726420bdede850f0d703fa44043e209b86a249019
   - node: 01a16838-8fdb-7127-a23e-c5553392679f
-    reviewed: 24960c0ca4e1f17ea875f745ac3648c7b548d90225b161fee7c1502f4b7745c2
+    reviewed: a27122c826f3d53e088200c640b70114efc5aa959f96be5a64c1ada662b6e0b2
     tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
+        name: "trace shows zero Features or Interfaces when the report records both lists"
+        body: d8d97ba5b957d1894ef918b19f393d057d6169ca9689296abf16c090b115a05c
+      - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
+        name: "trace counts a changed Interface beside a Feature and opens it to its Requirements and tests"
+        body: b44987bc059a41c5235cba03522640ab590b260a6a140f3630fe62cd0c3ae724
       - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
         name: "a trace view opens folded to its bar, its counts, its Features and its base"
         body: 368a2505ea8c7845e6cfeabe59e6e882a8bfb8c1cf57942b8a8476a1f3300556
@@ -50698,14 +50740,20 @@ links:
         name: "a trace view the person opened stays open when the page draws it again, and a folded one stays folded"
         body: d96c8962961dcc110ae8244e5749b631bb21eda7d35911e59b6f2e29626fb4e3
   - node: 01a16844-c9d1-72df-8cfa-5ccf74c20a73
-    reviewed: 5fa65d808604d991f2481b0a27c012788b2d7b4e1b9c9d674656bcd80c795d26
+    reviewed: 3d800b66ba3fec194eefd3de449bac6103cc29919c1e7f28d65669488a687f9d
     tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
+        name: "trace counts a changed Interface beside a Feature and opens it to its Requirements and tests"
+        body: b44987bc059a41c5235cba03522640ab590b260a6a140f3630fe62cd0c3ae724
       - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
         name: "each Feature of a trace view starts folded to its label, its name, the number of its criteria linked and a bar"
         body: c7faee83b3b73ab3b2937d1f769c1dbc9fc0f55457163286589d42aabc155144
   - node: 01a16844-c9d1-72df-8cfa-5cd06cf1fed6
-    reviewed: 94a761091d7b3e4da56274c93de7c49d4b1d5a8921dbf1421d9e309b02c9b8e9
+    reviewed: 6d5afe9819fe55c9d0b8112e44f530c0085b108db3a45c0d1e31e85487db6ab1
     tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
+        name: "trace counts a changed Interface beside a Feature and opens it to its Requirements and tests"
+        body: b44987bc059a41c5235cba03522640ab590b260a6a140f3630fe62cd0c3ae724
       - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
         name: "a Feature the person opened stays open when the page draws it again"
         body: 87087bc869be73037cbd73f73e69ed87a80d375e366496c9dfda6d46490207a6
@@ -50722,11 +50770,23 @@ links:
         name: "a criterion with no label yet reads new where its label would be"
         body: e4f8664908cf63842a7a94012472979dc806f54df224f06cbdb9cbc2f9637f8d
   - node: 01a16844-c9d1-72df-8cfa-5cd4baf29db8
-    reviewed: 5fc498348c895e189bf4b7b00383d6b0aef783ee72b4cee55488b76ca08d7188
+    reviewed: 5053778b422caa5bee7dc8447b64ec332c1d799032c27534a68f5e4561e83bf9
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
         name: "a trace view whose report gives no Requirement lists each Feature’s criteria in one table"
         body: 05278ff742f932f54b8d5edb10ee4b6b8670399071d093e0c7899e8202f43a11
+  - node: 01a2a82d-6819-7743-8902-749cf2b9a9d6
+    reviewed: fae888be3092a1156a0a062c60fbf5224a03f227a5d0df8f4bf31a8af2979b4d
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+        name: "trace_keeps_the_other_criteria_when_the_branch_only_removes_a_criterion_from_an_interface"
+        body: e254f383fc643c0e99a8b99ee409868fa7c80488ff029a17daa0081bc3b36c6b
+      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+        name: "qa_s_proof_does_not_pass_when_only_the_added_interface_lacks_a_test"
+        body: b00f84e82aeb73e3ec9873f38d6579328fb4c3f891b1cd140c9d1dc68598d482
+      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+        name: "qa_s_proof_holds_only_the_changed_criterion_of_an_interface_changed_alone"
+        body: e26e9e8ca71aaad39b952f49f4ae8d9fb24b62aeba145608d8285cedbb198b39
   - node: 01a16844-c9d1-72df-8cfa-5cd65a22c107
     reviewed: 83e79250fce48a6fe51b7eefa5a8ef8ea422c9a3fe536f8c98ffa0c03f5db331
     tests:
@@ -50752,7 +50812,7 @@ links:
         name: "a_trace_view_records_reconcile_s_counts_and_outcome_and_none_of_its_tests_or_findings"
         body: 9387fc374820edf0250add99ba01ab7d2c3179956cf17c4b8688925a8c107fbe
   - node: 01a1687f-d753-7252-8187-6ecac6e44363
-    reviewed: 71c211dd68d0227ef0327d9d2498924d18ebd2a9b050505b416b96064ed6623f
+    reviewed: 82ffdbaa6f7aabd318a748bd3f84141ad7090613411057f6233a6ad5e39564ca
     tests:
       - file: "crates/loft-cli/tests/yard/views/reports.rs"
         name: "a_trace_view_records_reconcile_s_counts_and_outcome_and_none_of_its_tests_or_findings"

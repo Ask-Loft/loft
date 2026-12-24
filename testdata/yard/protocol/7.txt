@@ -1196,6 +1196,7 @@ yard-read/$defs/assembly/properties/qa/properties/openIssues
 yard-read/$defs/assembly/properties/qa/properties/proof
 yard-read/$defs/assembly/properties/qa/properties/proof/properties/criteria
 yard-read/$defs/assembly/properties/qa/properties/proof/properties/criteria/items/properties/feature
+yard-read/$defs/assembly/properties/qa/properties/proof/properties/criteria/items/properties/interface
 yard-read/$defs/assembly/properties/qa/properties/proof/properties/criteria/items/properties/key
 yard-read/$defs/assembly/properties/qa/properties/proof/properties/criteria/items/properties/label
 yard-read/$defs/assembly/properties/qa/properties/proof/properties/criteria/items/properties/name
