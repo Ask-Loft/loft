@@ -55232,7 +55232,13 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_record_each_review_as_a_review_task_of_the_agent_that_makes_it"
-        body: cf5cc15ecbf69c4553d9ec5bb5c87b15edd23d1397ec4ab490de21e7e2ea70e1
+        body: f19f284155e9fc11e6bf0e9f3fa44695814e88b2b740c917c1f8328b72a9678c
+  - node: 01a2a814-a874-7561-9913-60d313b8b476
+    reviewed: 340fe1fcf917ab8e2810881df776654447ee082d3c0ba9a6d0afb76ed1467668
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
+        name: "the_assembly_skill_says_a_subagent_s_tokens_count_toward_a_review_once_it_has_claimed_the_task"
+        body: 125f2e110a170ab04c2ecc01bba81174606eccdc1104549c42825d77059943d0
   - node: 01a27439-f153-762e-8648-55493ea20827
     reviewed: a4958ad10c1ee7a2e828662e0652b492af57a7ad59b016b5c9453e8dfcbee4ce
     tests:
