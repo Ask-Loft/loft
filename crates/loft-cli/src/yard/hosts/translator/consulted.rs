@@ -97,16 +97,21 @@ pub fn fields(work: &Work, dir: &str, reads: bool) -> Map<String, Value> {
         let served = std::cell::LazyCell::new(served_trees);
         let inside = |path: &str, from: &str| {
             let roots = &*roots;
-            let reached = real(&Path::new(from).join(path));
+            let named = Path::new(from).join(path);
+            if path.starts_with('~')
+                || named
+                    .components()
+                    .any(|part| matches!(part.as_os_str().to_str(), Some(".git" | ".yard")))
+            {
+                return Target::Outside;
+            }
+            let reached = real(&named);
             let target = reached.to_string_lossy();
-            if class_of(path, from, roots) != Class::Other
-                && class_of(&target, dir, roots) != Class::Other
+            if class_of(&target, dir, roots) != Class::Other
                 && containing(&reached).is_none_or(|tree| tree == Path::new(&roots[0]))
             {
                 Target::Local
-            } else if class_of(path, from, &served) != Class::Other
-                && class_of(&target, dir, &served) != Class::Other
-            {
+            } else if class_of(&target, dir, &served) != Class::Other {
                 Target::Served
             } else {
                 Target::Outside

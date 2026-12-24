@@ -51855,6 +51855,12 @@ links:
       - file: "crates/loft-cli/src/yard/session/consult/writes/tests.rs"
         name: "explicit_shell_writes_require_a_literal_target_in_the_tree"
         body: a10413deb6eb0e312aecc1add12edecc4c778151c71e23f91cca9c2a6fc0557f
+  - node: 01a2a8d3-f50f-7437-ad84-1ea1cf0abab1
+    reviewed: d9246975c06ae2b471802bb703139fe22df77159d23a4fef4afabcfd826ee498
+    tests:
+      - file: "crates/loft-cli/tests/yard/codex/consult.rs"
+        name: "an_absolute_output_through_a_link_is_judged_by_its_destination"
+        body: 3f8e2ccbf15621d7db01c91cb0577c60148fcdd7cfb0c86884dc8c10d6868e15
   - node: 01a2a8d3-f50f-7437-ad84-1ea23aaf2665
     reviewed: 66952ed6c7dde1ba2212f1fdb77be8214fe936096d7da9ca1fce9b6ebeecd6c8
     tests:

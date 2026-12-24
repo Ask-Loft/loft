@@ -172,3 +172,34 @@ fn a_redirect_to_another_served_tree_requests_only_comparison() {
     assert_eq!(start["shellWork"], "compare", "{start}");
     assert!(!start.to_string().contains("PRIVATE"));
 }
+
+#[cfg(unix)]
+#[test]
+fn an_absolute_output_through_a_link_is_judged_by_its_destination() {
+    use std::os::unix::fs::symlink;
+    let yard = Yard::opted_in();
+    let outside = Yard::opted_in();
+    let link = outside.scratch.0.join("alias");
+    symlink(&yard.scratch.0, &link).unwrap();
+    symlink(&outside.scratch.0, yard.scratch.0.join("away")).unwrap();
+    std::fs::create_dir_all(yard.scratch.0.join(".yard")).unwrap();
+    symlink(&yard.scratch.0, yard.scratch.0.join(".yard/back")).unwrap();
+    for (id, file, writes) in [
+        ("direct", "a", true),
+        ("outside", "away/a", false),
+        ("hidden", ".yard/back/a", false),
+    ] {
+        let path = link.join(file);
+        let start = started(
+            &yard,
+            id,
+            "Bash",
+            &json!({"command":format!("cat > '{}'",path.display())}),
+        );
+        assert_eq!(
+            start.get("shellWork").and_then(Value::as_str),
+            writes.then_some("write"),
+            "{id}: {start}"
+        );
+    }
+}
