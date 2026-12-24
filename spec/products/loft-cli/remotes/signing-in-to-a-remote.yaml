@@ -218,7 +218,7 @@ requirements:
       - key: 01a18e1f-8daa-7674-9603-5ae902b405f2
         name: "A registration that the authorization server refuses ends the sign-in with an error that names the OAuth `error` it gave, or else the status of the answer."
       - key: 01a2a839-d636-7110-837c-a727094d321f
-        name: "A registration answered `429` ends the sign-in with an error that says that the sign-ins from this network address have reached the authorization server's limit, and gives the wait that the answer's `Retry-After` asks for, in minutes rounded up."
+        name: "A registration answered `429` ends the sign-in with an error that says that the sign-ins from this network address have reached the authorization server's limit, and gives the wait that the answer's `Retry-After` asks for, in minutes rounded up and at least 1."
       - key: 01a2a839-d636-7110-837c-a7281250d412
         name: "Where a registration's `429` gives no `Retry-After` that reads, the error says to try again later."
   - key: 01a18e1f-8daa-7674-9603-5aea6ec39261
