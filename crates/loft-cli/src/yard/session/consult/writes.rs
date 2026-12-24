@@ -177,14 +177,30 @@ fn unwrapped<'a>(mut name: &'a str, mut args: &'a [&'a Word]) -> (&'a str, &'a [
     (name, args)
 }
 
+/// Peel control words that introduce a command. A for header names no program.
+fn command(mut words: &[Word]) -> &[Word] {
+    while let Some((word, rest)) = words.split_first() {
+        if word.quoted {
+            break;
+        }
+        match word.text.as_str() {
+            "!" | "if" | "then" | "elif" | "else" | "while" | "until" | "do" => words = rest,
+            "fi" | "done" | "for" => return &[],
+            _ => break,
+        }
+    }
+    words
+}
+
 /// Keep the checker name under a wrapper even when an output redirection
 /// makes the call an edit candidate. No wrapper arguments are reported.
 pub fn programs(commands: &[Vec<Word>]) -> Vec<String> {
     let mut names = super::words::programs(commands);
     for words in commands {
-        let Some(call) = simple(words) else { continue };
+        let body = command(words);
+        let Some(call) = simple(body) else { continue };
         let (program, _) = unwrapped(call.program, &call.args);
-        if program != call.program
+        if (body.len() != words.len() || program != call.program)
             && checker(program).is_some()
             && !names.iter().any(|name| name == program)
         {
@@ -271,7 +287,8 @@ pub fn shell_work(
                 target(next, &next.text);
             }
         }
-        let Some(call) = simple(words) else { continue };
+        let body = command(words);
+        let Some(call) = simple(body) else { continue };
         let (name, args) = unwrapped(call.program, &call.args);
         let files = match name {
             "tee" => args,
@@ -297,7 +314,7 @@ pub fn shell_work(
             }
             _ if here.moves(name, args) || is_reader(name) => {}
             "set" | "export" | "sleep" | "echo" | "printf" | "pwd" | "test" | "[" | "true"
-            | "false" | ":" => {}
+            | "false" | "exit" | ":" => {}
             "loft" => {
                 passive.get_or_insert("busy");
             }

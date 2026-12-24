@@ -210,3 +210,23 @@ fn an_unquoted_home_directory_asks_for_comparison_without_direct_credit() {
     assert_eq!(work("cat > '~/repo/a'"), None);
     assert_eq!(work("cat > backup~"), Some("write"));
 }
+
+#[test]
+fn shell_control_flow_does_not_make_a_lone_checker_a_writer() {
+    for line in [
+        "cargo fmt || exit 1",
+        "if ! cargo fmt --check; then cargo fmt; fi",
+        "for f in a b; do cargo fmt; done",
+        "! cargo fmt",
+    ] {
+        assert_eq!(work(line), Some("check"), "{line}");
+        assert!(
+            programs(&commands_of(line))
+                .iter()
+                .any(|name| name == "cargo")
+        );
+    }
+    assert_eq!(work("if test -f a; then script; fi"), Some("compare"));
+    assert_eq!(work("if true; then tee a; fi"), Some("write"));
+    assert_eq!(work("'if' cargo fmt"), Some("compare"));
+}

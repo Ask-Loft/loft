@@ -51855,6 +51855,12 @@ links:
       - file: "crates/loft-cli/src/yard/hosts/translator/tests/grok.rs"
         name: "each_host_reports_a_scripts_class_and_matches_its_end_without_keeping_its_arguments"
         body: 80a0ac8bc0eddc21d17a3e3d7fe365871aa5df1f198ffbf9cba5d2786e9cee28
+  - node: 01a2a8d3-f50f-7437-ad84-1ea027864e8c
+    reviewed: 84ecd2a18205ebc6f64cc71588d81a5c171fa2316891bfcb24e508dac329c3f0
+    tests:
+      - file: "crates/loft-cli/src/yard/session/consult/writes/tests.rs"
+        name: "shell_control_flow_does_not_make_a_lone_checker_a_writer"
+        body: 8de16e8596876fe174bb238806370bd09e7503f43d3c0210be03ff7c6a899b39
   - node: 01a2a85e-2838-71e7-9c42-7d0306931906
     reviewed: e60a75db288d84d13c7d734a602b22695c8e2893c54d5c978fc9bb61dfd8c4aa
     tests:
