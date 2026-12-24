@@ -48651,6 +48651,30 @@ links:
       - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
         name: "comparison_needs_both_ends_of_a_call_in_a_task"
         body: a218d104df95dd96578e870c2e5386bc1b1bc70addead65e37da9fd5e4e4a52a
+  - node: 01a2a8d3-f50f-7437-ad84-1eab21eaed62
+    reviewed: 81cf9aaf24cee9ead08ced2c48562ca4e916f8269047568fcd3ccab8c3161bfd
+    tests:
+      - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
+        name: "an_end_without_an_open_log_closes_the_call_without_credit"
+        body: 913176002126d947e818720f0a6ad0ba66f885f88cf711e2b654bf6dbefe48e9
+  - node: 01a2a8d3-f50f-7437-ad84-1eacd90d720e
+    reviewed: 846ed942113aa06f43bd6ce3e12eea6dfe7d46a760f591f9671c908b428cc4d6
+    tests:
+      - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
+        name: "only_a_later_turn_of_the_same_agent_bounds_an_abandoned_call"
+        body: ee13596693a01710131ee622d2abce00c315fbe51fa86533ff599bf4e27025a1
+  - node: 01a2a8d3-f50f-7437-ad84-1ead4df0f15d
+    reviewed: 28364ff6441cc2de1f88a1b52a0f413a8714605b2857ab3f81505313b1414c40
+    tests:
+      - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
+        name: "only_a_later_turn_of_the_same_agent_bounds_an_abandoned_call"
+        body: ee13596693a01710131ee622d2abce00c315fbe51fa86533ff599bf4e27025a1
+  - node: 01a2a8d3-f50f-7437-ad84-1eaea450d715
+    reviewed: dc4b545d200493bc53ff1b03b0169f5c2f2515a781e8f6079bb79189273f19ce
+    tests:
+      - file: "crates/loft-cli/src/yard/serve/events/shells/tests.rs"
+        name: "an_abandoned_call_does_not_block_another_sessions_work_the_next_day"
+        body: dd7321c2d62908d9d762d544e05856bc4e8fe647e683ced4d5dc3af3dce2bb39
   - node: 01a2a85e-2838-71e7-9c42-7d0ff8813034
     reviewed: f2c1a9b5f6bfcaf2a37a815ef6ba6181044f80d6c0dd6dc9fd338239a82a870e
     tests:

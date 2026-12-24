@@ -200,7 +200,7 @@ impl Sessions {
         for ((index, event), arrival) in indices.into_iter().zip(&events).zip(arrived) {
             let Some(arrival) = arrival else {
                 skipped += 1;
-                hold(home, &mut kept, event);
+                self.unkept(event, hold(home, &mut kept, event));
                 continue;
             };
             match keep(
@@ -316,16 +316,20 @@ fn note(
 /// Notes `event`, which no Yard Log keeps. Where it is a request, its agent's next request has no
 /// earlier one to be measured against; and where no Yard Log has kept an event of its session yet,
 /// what it spent is held, once for its event id, for the first Yard Log that keeps one.
-fn hold(home: &Home, kept: &mut HashMap<String, SessionKept>, event: &Event) {
+/// Returns whether this event is new to the session.
+fn hold(home: &Home, kept: &mut HashMap<String, SessionKept>, event: &Event) -> bool {
     let session = loaded(kept, home, &event.session_key());
     if event.kind == "request" {
         session.live.skipped(&event.who);
     }
-    if !session.logs.is_empty() || session.receipts.contains(event.receipt.as_ref()) != Ok(false) {
-        return;
+    if session.receipts.contains(event.receipt.as_ref()) != Ok(false) {
+        return false;
     }
-    session.receipts.keep(event.receipt.as_ref(), None);
-    session.held.hold(event);
+    if session.logs.is_empty() {
+        session.receipts.keep(event.receipt.as_ref(), None);
+        session.held.hold(event);
+    }
+    true
 }
 
 /// How many sessions the page server keeps in memory; a session it lets go is rebuilt from its

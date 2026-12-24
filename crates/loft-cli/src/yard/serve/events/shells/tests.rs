@@ -317,3 +317,47 @@ fn two_stalled_status_queries_suspend_the_worktree_and_leave_direct_writes() {
     assert_eq!(tree.poll(&root, Duration::from_secs(619)).len(), 1);
     assert!(tree.running.is_none());
 }
+
+#[test]
+fn only_a_later_turn_of_the_same_agent_bounds_an_abandoned_call() {
+    let mut tree = Tree::default();
+    let mut call = tool("one", 3, Some("compare"));
+    call.posted["turn"] = json!("current");
+    tree.hear(&call, "main", true);
+    for (who, second, turn) in [
+        ("one", 2, "older"),
+        ("one", 3, "unclear"),
+        ("two", 4, "another"),
+        ("one", 5, "current"),
+        ("one", 6, "later"),
+    ] {
+        let mut start = tool(who, second, None);
+        start.kind = "turn.start".into();
+        start.posted["turn"] = json!(turn);
+        tree.hear(&start, "main", true);
+        assert_eq!(tree.open.is_empty(), turn == "later");
+    }
+    assert!(tree.queued.is_empty());
+    assert_eq!(
+        tree.recent[0].end.unix_seconds(),
+        call.at.unix_seconds() + 3
+    );
+}
+
+#[test]
+fn an_end_without_an_open_log_closes_the_call_without_credit() {
+    for kind in ["tool.end", "turn.end", "subagent.end", "turn.start"] {
+        let sessions = Sessions::default();
+        let mut tree = Tree::default();
+        tree.hear(&tool("one", 2, Some("explicit")), "main", true);
+        let mut end = tool("one", 3, None);
+        end.kind = kind.into();
+        let root = std::env::temp_dir();
+        sessions.shells().insert(root.clone(), tree);
+        sessions.unkept(&end, true);
+        let all = sessions.shells();
+        let tree = &all[&root];
+        assert!(tree.open.is_empty() && tree.queued.is_empty(), "{kind}");
+        assert_eq!(tree.recent.len(), 1);
+    }
+}

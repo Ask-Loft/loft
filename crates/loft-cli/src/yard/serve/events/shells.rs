@@ -22,6 +22,7 @@ struct Call {
     agent: Agent,
     id: String,
     branch: String,
+    turn: Option<String>,
     start: Time,
     end: Time,
     compare: bool,
@@ -30,6 +31,16 @@ struct Call {
 }
 
 impl Call {
+    fn bounded_by(&self, event: &Event) -> bool {
+        let turn = event.posted["turn"].as_str();
+        let same = turn.is_some() && turn == self.turn.as_deref();
+        if event.kind == "turn.start" {
+            self.start < event.at && !same
+        } else {
+            self.start <= event.at && (turn.is_none() || self.turn.is_none() || same)
+        }
+    }
+
     // The host can report the request after its tools. Leave same-agent overlaps
     // to Steps, where both calls have been assigned to requests.
     fn beside(&mut self, other: &Self) {
@@ -88,10 +99,17 @@ impl Tree {
             return;
         }
         let agent = event.agent();
-        if matches!(event.kind.as_str(), "turn.end" | "subagent.end") {
+        if matches!(
+            event.kind.as_str(),
+            "turn.start" | "turn.end" | "subagent.end"
+        ) {
             // The turn bounds an unfinished call. Its time can rule out
             // another writer but cannot establish an edit of its own.
-            while let Some(index) = self.open.iter().position(|call| call.agent == agent) {
+            while let Some(index) = self
+                .open
+                .iter()
+                .position(|call| call.agent == agent && call.bounded_by(event))
+            {
                 let mut call = self.open.swap_remove(index);
                 call.end = event.at.max(call.start);
                 self.closed(call, branch, false);
@@ -105,12 +123,12 @@ impl Tree {
             let Some(index) = self
                 .open
                 .iter()
-                .position(|c| c.agent == agent && c.id == id)
+                .position(|c| c.agent == agent && c.id == id && c.start <= event.at)
             else {
                 return;
             };
             let mut call = self.open.swap_remove(index);
-            if call.start > event.at || event.posted["denied"] == true {
+            if event.posted["denied"] == true {
                 return;
             }
             call.end = event.at;
@@ -145,6 +163,7 @@ impl Tree {
             agent: event.agent(),
             id: id.to_owned(),
             branch: branch.to_owned(),
+            turn: event.posted["turn"].as_str().map(str::to_owned),
             start: event.at,
             end: event.at,
             compare: task && matches!(class, Some("compare" | "write")),
@@ -320,6 +339,21 @@ impl Sessions {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
+    /// Even after the log closes a boundary can end an existing interval.
+    pub(super) fn unkept(&self, event: &Event, new: bool) {
+        if !new {
+            return;
+        }
+        if matches!(
+            event.kind.as_str(),
+            "tool.end" | "turn.start" | "turn.end" | "subagent.end"
+        ) {
+            for state in self.shells().values_mut() {
+                state.hear(event, "", false);
+            }
+        }
+    }
+
     pub(super) fn observe(
         &self,
         event: &Event,
@@ -353,7 +387,7 @@ impl Sessions {
                         .start(event, branch, task, false);
                 }
             }
-            "tool.end" | "turn.end" | "subagent.end" => {
+            "tool.end" | "turn.start" | "turn.end" | "subagent.end" => {
                 // A command can change directory. Clear the start wherever it was seen.
                 for (root, state) in &mut *self.shells() {
                     state.hear(event, branch, task && root == stage);
