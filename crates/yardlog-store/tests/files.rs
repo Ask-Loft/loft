@@ -34,7 +34,7 @@ fn yard_log_is_a_root_and_one_file_for_each_stage_named_by_its_key() {
     let log = read(&store);
     let folder = tree.top().join(".yard/main");
     let root = fs::read_to_string(folder.join("yardlog.yaml")).unwrap();
-    assert!(root.starts_with("format: yardlog/3\n"), "{root}");
+    assert!(root.starts_with("format: yardlog/4\n"), "{root}");
     assert!(root.contains(&log.root.key.to_string()), "{root}");
     let mut names: Vec<String> = fs::read_dir(&folder)
         .unwrap()
@@ -181,7 +181,7 @@ fn yard_log_of_a_newer_format_is_read_as_newer_and_refuses_every_write() {
     let store = planned(&tree);
     let path = tree.top().join(".yard/main/yardlog.yaml");
     let text = fs::read_to_string(&path).unwrap();
-    fs::write(&path, text.replacen("yardlog/3", "yardlog/9", 1)).unwrap();
+    fs::write(&path, text.replacen("yardlog/4", "yardlog/9", 1)).unwrap();
     let before = tree.scratch.snapshot();
     assert_eq!(
         store.read().unwrap(),
@@ -194,7 +194,7 @@ fn yard_log_of_a_newer_format_is_read_as_newer_and_refuses_every_write() {
     };
     let shown = error.to_string();
     assert!(
-        shown.contains("yardlog/9") && shown.contains("yardlog/3"),
+        shown.contains("yardlog/9") && shown.contains("yardlog/4"),
         "{shown}"
     );
     assert_eq!(tree.scratch.snapshot(), before);

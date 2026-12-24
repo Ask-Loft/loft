@@ -163,6 +163,18 @@ test("the plan shows how many of the spec diff's criteria its tasks build", () =
   assert.equal(plan(building({ store: ['open', [NODES.criterion]] })), undefined, 'a spec diff that changes no criterion has none to count');
 });
 
+test("only the plan as it stands now shows how many of the spec diff's criteria its tasks build", () => {
+  const made = adding(building({ store: ['open', [NODES.criterion]] }), NODES.criterion, ELSEWHERE);
+  const { plan } = made.blocks;
+  const again = { ...plan.version, key: `${plan.key}-2`, number: 2, act: { ...plan.version.act, at: T('13:12'), revision: 100 }, body: { ...plan.version.body, title: 'Again', markdown: 'Again.' } };
+  plan.versions = [...plan.versions, again];
+  plan.version = again;
+  delete plan.outcome;
+  const covers = (cycle) => [...view(made, 'build', cycle).shown.querySelectorAll('.plan-item')].map((row) => [row.querySelector('h3').textContent, Boolean(row.querySelector('.plan-covers'))]);
+  assert.deepEqual(covers('c5'), [['Build the shelf', false]]);
+  assert.deepEqual(covers('c7'), [['Build the shelf', false], ['Again', true]]);
+});
+
 test('a spec node a task or a decision names leads to its row of the spec diff, shown whole with its Feature unfolded', () => {
   const made = building({ store: ['active', [NODES.criterion]], importing: ['active', [ELSEWHERE]] });
   const first = view(made, 'build', 'c5');

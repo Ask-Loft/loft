@@ -18,7 +18,7 @@ fn files(log: &YardLog) -> BTreeMap<String, String> {
 
 /// `ours` and `theirs` merged over `base` as git merges them with the driver registered, and
 /// the names of the files git handed to the driver.
-fn as_git_merges(base: &YardLog, ours: &YardLog, theirs: &YardLog) -> (YardLog, Vec<String>) {
+pub fn as_git_merges(base: &YardLog, ours: &YardLog, theirs: &YardLog) -> (YardLog, Vec<String>) {
     let (base, ours, theirs) = (files(base), files(ours), files(theirs));
     let mut result = BTreeMap::new();
     let mut driven = Vec::new();
