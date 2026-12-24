@@ -50,6 +50,7 @@ and `deleted` as `dropped`, with its `subject` as the title and its `description
 detail.
 Create a fix with `TaskCreate` and `metadata: { type: "fix" }`, or write its `task` block with
 `type: fix`. A `TaskUpdate` with a `type` in its metadata changes it; `null` makes it `regular`.
+Metadata gives no other type: write a review as its `task` block, with `type: review`.
 
 For delegated work, read the existing Yard task and claim it through `yard_write`, retaining its
 id, stage and complete body while setting `assignee` to your own host/session/agent identity.

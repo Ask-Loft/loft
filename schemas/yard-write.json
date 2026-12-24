@@ -787,11 +787,12 @@
               "type": "string"
             },
             "type": {
-              "description": "The task's type: `regular` work, or a `fix` the person asked for",
+              "description": "The task's type: `regular` work, a `fix` the person asked for, or a `review` of the change",
               "type": "string",
               "enum": [
                 "regular",
-                "fix"
+                "fix",
+                "review"
               ]
             },
             "assignee": {
