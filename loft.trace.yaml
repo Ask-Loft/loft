@@ -40776,6 +40776,12 @@ links:
       - file: "crates/loft-cli/tests/yard/agents/nested.rs"
         name: "a_wave_s_write_is_not_refused_for_a_parent_whose_yard_log_cannot_be_read"
         body: 4e67037bbd48f3ccfdbc6c586a5cd7c521a2b66d6b791d6e879aea578291b5ec
+  - node: 01a2a839-1b69-7300-881f-369abbe0b640
+    reviewed: 4d86f64c5c0db41d6d538861de9403935f99ecd61795581e89b15c2d424d8cbe
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "a_wave_that_holds_a_stage_of_the_parent_s_stage_s_id_can_still_name_its_parent"
+        body: 158ffe9509c5ab2cc2d1783ac6be4ed8ad68fac754673609f0a1cd06c6f1ed52
   - node: 01a1646f-546c-7521-9643-bc5c90d3caac
     reviewed: 6cb1c02135c6a4f47b13bea80176a766dd5e457884c0a3273e191582ca4a4d66
     tests:
