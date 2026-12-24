@@ -90,3 +90,5 @@ requirements:
         name: "A stage of any other id is written as it would be."
       - key: 01a288ff-9939-705b-aa7c-fa66caeba465
         name: "Where the parent's Yard Log is not found or cannot be read, the write is not refused for it."
+      - key: 01a2a839-1b69-7300-881f-369abbe0b640
+        name: "Where Yard Log already holds a stage of that id, the write is not refused for it."
