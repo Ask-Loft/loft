@@ -357,11 +357,21 @@ fn repairing_a_subject_after_a_kind_change_never_gives_a_driver_a_consequence_ki
             theirs: None,
         });
     }
-    let document = read(&merged(&base, &ours, &theirs));
-    let driver = document.decisions[0]
-        .drivers
-        .iter()
-        .find(|driver| driver.id == id)
-        .unwrap();
-    assert!(matches!(driver.payload, DriverPayload::Local { .. }));
+    let expected = decision.drivers.last().unwrap().clone();
+    let check = |changed: &Document| {
+        for (left, right) in [(&ours, changed), (changed, &ours)] {
+            let document = read(&merged(&base, left, right));
+            assert!(document.decisions[0].drivers.contains(&expected));
+        }
+    };
+    check(&theirs);
+    let label = &mut theirs.conflicts[1];
+    std::mem::swap(&mut label.ours, &mut label.theirs);
+    check(&theirs);
+    let mut another = theirs.conflicts[1].clone();
+    another.ours = Some(ConflictValue::Scalar("Size".to_owned()));
+    theirs.conflicts.push(another);
+    check(&theirs);
+    theirs.conflicts.reverse();
+    check(&theirs);
 }

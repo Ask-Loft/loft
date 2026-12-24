@@ -27,7 +27,7 @@ pub(super) fn keep_referenced(
     records: &mut BTreeMap<Key, Rec>,
     fates: &mut BTreeMap<Key, Fate>,
     places: &BTreeMap<Key, Placed>,
-    ours: &Flat,
+    [_, ours, theirs]: &[Flat; 3],
 ) {
     let gone: BTreeSet<Key> = fates
         .iter()
@@ -41,8 +41,8 @@ pub(super) fn keep_referenced(
             .any(|fate| matches!(fate, Fate::Tentative(_)))
     };
     let mut referenced = Vec::new();
-    if let Some((top, current)) = top.zip(ours.top.as_ref()) {
-        take_ours(top, current, &gone);
+    if let (Some(top), Some(left), Some(right)) = (top, &ours.top, &theirs.top) {
+        take_ours(top, [left, right], &gone);
         referenced.extend(references(top));
     }
     let mut work: Vec<Key> = kept(fates).collect();
@@ -51,9 +51,9 @@ pub(super) fn keep_referenced(
         for key in &work {
             let record = records.get_mut(key).expect("a fate is a record's");
             if !record.conflicts.is_empty()
-                && let Some(current) = ours.nodes.get(key)
+                && let (Some(left), Some(right)) = (ours.nodes.get(key), theirs.nodes.get(key))
             {
-                take_ours(record, &current.own, &gone);
+                take_ours(record, [&left.own, &right.own], &gone);
             }
             if scan {
                 referenced.extend(references(record));
@@ -146,45 +146,38 @@ const fn resolved(item: Item) -> bool {
     )
 }
 
-/// Gives ours' value to each field of `record` whose conflict kept a base value naming a record
-/// that `gone` says both sides deleted, and to every field the sides changed apart in the
-/// unkeyed record that holds it where that record then forms none of its variants. A side's own
-/// value names no record that side deleted, so ours' names none that both did, unless ours does
-/// not read.
-fn take_ours(record: &mut Rec, ours: &Rec, gone: &impl Fn(&Key) -> bool) {
-    // Several merges can leave different disputes over one path. Only the current input
-    // tells us what ours holds, regardless of which dispute comes last.
-    // A different kind can give the same field another shape. In that case the stored
-    // side already has the shape the merged kind takes.
-    let kind = record.kind;
-    let change = |conflict: &ConflictRec| {
-        let path = &conflict.field;
-        let value = if kind == ours.kind || shaped_alike(kind, ours.kind, path) {
-            ours.at_path(path)
-        } else {
-            conflict.ours.as_ref()
-        };
-        (path.clone(), value.cloned())
-    };
-    let dangling: Vec<_> = record
+/// Repair a reference to a record both sides deleted from the current inputs, never from
+/// historical disputes on the same path. Prefer ours wherever its kind defines that field.
+/// If this breaks a variant, take the conflicting fields together from a side of that kind.
+fn take_ours(record: &mut Rec, inputs: [&Rec; 2], gone: &impl Fn(&Key) -> bool) {
+    let dangling: BTreeSet<_> = record
         .conflicts
         .iter()
         .filter(|conflict| names_gone(record, conflict, gone))
-        .map(change)
+        .map(|conflict| conflict.field.clone())
         .collect();
-    for (path, value) in dangling {
-        record.set_at_path(&path, value);
-        if record.holder_of(&path).is_some_and(variant_holds) {
+    for path in &dangling {
+        let Some(source) = inputs
+            .into_iter()
+            .find(|side| shaped_alike(record.kind, side.kind, path))
+        else {
+            continue;
+        };
+        record.set_at_path(path, source.at_path(path).cloned());
+        if record.holder_of(path).is_some_and(variant_holds) {
             continue;
         }
-        let siblings: Vec<_> = record
+        let Some(version) = inputs.into_iter().find(|side| side.kind == record.kind) else {
+            continue;
+        };
+        let siblings: BTreeSet<_> = record
             .conflicts
             .iter()
-            .filter(|each| holder_path(&each.field) == holder_path(&path))
-            .map(change)
+            .filter(|each| holder_path(&each.field) == holder_path(path))
+            .map(|each| each.field.clone())
             .collect();
-        for (sibling, value) in siblings {
-            record.set_at_path(&sibling, value);
+        for sibling in &siblings {
+            record.set_at_path(sibling, version.at_path(sibling).cloned());
         }
     }
 }

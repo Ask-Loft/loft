@@ -10802,7 +10802,7 @@ links:
         body: 6e1099d5f362593b230625067ad4d24e25f301d0260013f378f5d9ea34436ecc
       - file: "crates/loftspec/tests/change/merge/references.rs"
         name: "repairing_a_subject_after_a_kind_change_never_gives_a_driver_a_consequence_kind"
-        body: 0163f028e15b97d9aab7a74da07828588191d7cc47cc67493c560c446e1ffd83
+        body: ba8d815e95e2c6be358607350afd63cc32835a9fcb6fabbebdaf958d1906b5bc
   - node: 01a15fb5-ece7-757a-9d44-fd10c97c68aa
     reviewed: b55e9ef2582d8b08811504ea8c569b3aefa45b147e8f0d41b24c4f1b58a4efec
     tests:

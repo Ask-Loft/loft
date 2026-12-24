@@ -77,7 +77,7 @@ pub(super) fn merge_flat(sides: &[Flat; 3], referenced: Referenced) -> Result<By
     let mut fates = decide(sides, &places, &lists);
     let mut top = top;
     if referenced == Referenced::Kept {
-        keep_referenced(top.as_mut(), &mut records, &mut fates, &places, &sides[1]);
+        keep_referenced(top.as_mut(), &mut records, &mut fates, &places, sides);
     }
     records.retain(|key, _| fates[key].kept());
     if let Some(key) = unplaced(&records, &places) {
