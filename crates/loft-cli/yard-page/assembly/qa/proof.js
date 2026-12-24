@@ -1,8 +1,7 @@
-// QA's proof: how many of the criteria the branch adds or changes are proven, with a bar of how far
-// they are, or in words that there is none; and a fold for each Feature, those with something not
-// proven first, that holds what is not proven with the reason and, folded beneath it, what is, with
-// a note where a literal of its name is in none of its tests. The tests of a criterion open beneath
-// its name, under the files that hold them, with the tasks that build it.
+// QA's proof counts proven criteria and lists Features with unproven criteria first. Each
+// criterion opens to show its tests and tasks. A missing literal or a mix of marked and
+// unmarked tests adds a note. When every test is marked on demand, the proof explains why
+// the criterion remains unproven.
 
 import { h } from '../../dom.js';
 import { count } from '../../format.js';
@@ -43,7 +42,7 @@ const RULES = {
 /** The rule that holds no criterion back: what it says is a note, and never a reason. */
 const NOTED = 'TR-008';
 
-/** Whether `criterion` is proven with a note, as one is that passes though a rule is reported of it. @param {any} criterion */
+/** Whether a proven criterion has a note for a reported rule or an on-demand test. @param {any} criterion */
 const noted = ({ passes, rules, onDemand }) => Boolean(passes && (rules?.length || onDemand));
 
 /** What `rule` says of a criterion's link, and its name. @param {string} rule */
@@ -94,8 +93,8 @@ function notes(criteria, words = '') {
 }
 
 /**
- * Why a criterion is not proven, and the note of one, proven or not, that `NOTED` is reported of;
- * no reason of one that waits on the checks alone, of which the proof says so once.
+ * Explain what prevents proof, including when all tests are marked on demand. A mixed list
+ * and `NOTED` each add a note regardless of the verdict. The proof covers pending checks once.
  * @param {any} criterion
  */
 function reasons(criterion) {
