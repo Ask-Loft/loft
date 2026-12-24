@@ -41,7 +41,7 @@ branches.
 
 ## When CI runs
 
-CI checks each change once, on its pull request. It runs:
+CI checks each change once, on its pull request into `main`, `develop` or a minor line. It runs:
 
 - for a pull request into `main`, into `develop` or into a
   [minor line](releasing.md#a-minor-line-beside-develop) `develop-X.Y`, when it is opened, reopened
@@ -53,9 +53,12 @@ CI checks each change once, on its pull request. It runs:
 A push to any other branch starts no run of its own: with an open pull request into one of those
 branches, the pull request's run checks it, and without one nothing does. A pull request into any
 other branch, such as one stacked on another pull request's branch, starts no run either: its
-change is checked once it reaches a pull request into `develop`, `main` or a minor line. GitHub
-also starts no run for a pull request that conflicts with its base. To run CI on a branch that gets
-no run, start it by hand:
+change is checked once it reaches a pull request into `develop`, `main` or a minor line.
+
+When the pull request below a stacked one merges, GitHub moves the stacked one onto `develop`. The
+move is an edit of the pull request, which starts no run: close and reopen the pull request, or
+push to it, and CI runs with the branch check. GitHub also starts no run for a pull request that
+conflicts with its base. To run CI on a branch that gets no run, start it by hand:
 
 ```sh
 gh workflow run ci.yml --ref <branch>
