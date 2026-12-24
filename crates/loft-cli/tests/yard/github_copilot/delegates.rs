@@ -103,7 +103,7 @@ fn a_call_that_is_refused_or_made_while_yard_client_waits_is_no_launch() {
 #[test]
 fn a_child_is_linked_by_its_first_prompt_alone_and_its_turns_and_requests_count_as_before() {
     for client in CLIENTS {
-        let yard = open();
+        let yard = super::activity::usage::open();
         let store = Store::new(&yard);
         claude_launches(&yard, "call-1");
         let first = client.prompt(&yard, "s2", 1, &sent(TASK));

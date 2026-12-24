@@ -8,10 +8,10 @@ use super::super::super::native::{CLIENTS, all, moment, waiting};
 use super::super::super::{HOST, but, context, reply};
 use super::scope::{turn, turns};
 use super::store::{Store, but_for, home, text};
-use super::{CLI, LIST, elsewhere, looks, sent, stops, tokens, told};
+use super::{CLI, LIST, elsewhere, looks, open, sent, stops, tokens, told};
 use crate::common::yard::Yard;
 use crate::yard::agents::on_request::on_request;
-use crate::yard::grok_build::{open, state_path};
+use crate::yard::grok_build::state_path;
 
 /// Begins a turn of session `s2` by a prompt at each of the seconds `at`, each but the last interrupted.
 fn prompts(yard: &Yard, at: &[u8]) {
