@@ -118,8 +118,8 @@ pub fn shell_work(
         let inside = |path: &str| {
             !path.is_empty()
                 && !path.starts_with(['&', '~', '-'])
-                && !path.contains(['$', '`', '*', '?', '[', '>', '<'])
-                && !here.dir.contains(['$', '`', '*', '?', '['])
+                && !path.contains(['>', '<'])
+                && here.literal(path)
                 && path != "/dev/null"
                 && !path.eq_ignore_ascii_case("nul")
                 && in_tree(path, &here.dir)

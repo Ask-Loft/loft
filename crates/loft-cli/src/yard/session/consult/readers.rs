@@ -355,6 +355,12 @@ impl Here {
         }
     }
 
+    /// A target whose directory and file name need no shell expansion.
+    pub(super) fn literal(&self, path: &str) -> bool {
+        let expands = |text: &str| text.contains(['$', '`', '*', '?', '[']);
+        !expands(&self.dir) && !expands(path)
+    }
+
     /// Takes in the simple command `program` `args`: whether it only moves the directory.
     pub(super) fn moves(&mut self, program: &str, args: &[&Word]) -> bool {
         match program {

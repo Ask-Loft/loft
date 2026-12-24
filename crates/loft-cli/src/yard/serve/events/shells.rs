@@ -11,8 +11,7 @@ use yardlog::{Agent, Time};
 use yardlog_store::git::YardGit;
 use yardlog_store::home::Home;
 
-use super::{Arrival, Event, Sessions, append};
-use crate::yard::serve::live::Area;
+use super::{Arrival, Event, LogAt, Sessions, append};
 use crate::yard::session::event::agent_event;
 
 pub(super) type Shells = HashMap<PathBuf, Tree>;
@@ -33,24 +32,9 @@ impl Call {
             return self.explicit;
         };
         let window = self.start.unix_seconds()..=self.end.unix_seconds();
-        times.iter().any(|at| window.contains(at))
-    }
-
-    fn record(self, sessions: &Sessions, home: &Home, tree: &str) -> Option<Area> {
-        let mut line = agent_event(&self.agent, tree, "shell.edit", self.start);
-        line["call"] = json!(self.id);
-        line["tree"] = json!(tree);
-        line["branch"] = json!(self.branch);
-        let event = Event::read(&line).ok()?;
-        let mut kept = sessions.lock();
-        append(home, &event, &line).ok()?;
-        if let Some(session) = kept.get_mut(&event.session_key()) {
-            session.steps.take(&event, None);
-        }
-        Some(Area::Sessions {
-            tree: tree.to_owned(),
-            branch: self.branch,
-        })
+        // The worker sorted these once for all calls in its batch.
+        let first = times.partition_point(|at| at < window.start());
+        times.get(first).is_some_and(|at| window.contains(at))
     }
 }
 
@@ -166,8 +150,11 @@ impl Tree {
             let tree = tree.to_owned();
             let branch = first.branch.clone();
             if calls.iter().all(|c| !c.compare || c.branch == branch)
-                && let Ok(worker) = thread::Builder::new()
-                    .spawn(move || YardGit::default().modified(&tree, &branch))
+                && let Ok(worker) = thread::Builder::new().spawn(move || {
+                    let mut times = YardGit::default().modified(&tree, &branch)?;
+                    times.sort_unstable();
+                    Ok(times)
+                })
             {
                 self.running = Some(Run { calls, worker });
                 return edits;
@@ -179,6 +166,20 @@ impl Tree {
 }
 
 impl Sessions {
+    fn record_edit(&self, home: &Home, tree: String, call: Call) -> Option<LogAt> {
+        let mut line = agent_event(&call.agent, &tree, "shell.edit", call.start);
+        line["call"] = json!(call.id);
+        line["tree"] = json!(tree);
+        line["branch"] = json!(call.branch);
+        let event = Event::read(&line).ok()?;
+        let mut kept = self.lock();
+        append(home, &event, &line).ok()?;
+        if let Some(session) = kept.get_mut(&event.session_key()) {
+            session.steps.take(&event, None);
+        }
+        Some((tree, call.branch))
+    }
+
     fn shells(&self) -> std::sync::MutexGuard<'_, Shells> {
         self.shells
             .lock()
@@ -203,7 +204,7 @@ impl Sessions {
         }
     }
 
-    pub(in crate::yard::serve) fn shell_edits(&self, home: &Home, now: Duration) -> Vec<Area> {
+    pub(in crate::yard::serve) fn shell_edits(&self, home: &Home, now: Duration) -> Vec<LogAt> {
         let mut done = Vec::new();
         for (tree, state) in &mut *self.shells() {
             for call in state.poll(tree, now) {
@@ -211,7 +212,7 @@ impl Sessions {
             }
         }
         done.into_iter()
-            .filter_map(|(tree, call)| call.record(self, home, &tree))
+            .filter_map(|(tree, call)| self.record_edit(home, tree, call))
             .collect()
     }
 }

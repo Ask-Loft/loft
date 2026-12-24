@@ -41,7 +41,12 @@ pub fn follow(server: &Server, failed: bool) -> ! {
         }
         let edits = server.sessions.shell_edits(&server.home, clock.elapsed());
         if !edits.is_empty() {
-            server.changed(edits);
+            server.changed(
+                edits
+                    .into_iter()
+                    .map(|(tree, branch)| Area::Sessions { tree, branch })
+                    .collect(),
+            );
         }
         tick += 1;
         if tick.is_multiple_of(QUICK) {
