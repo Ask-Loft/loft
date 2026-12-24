@@ -2,6 +2,7 @@
 //! layout.
 
 mod parent;
+mod repeats;
 mod totals;
 
 use std::collections::BTreeMap;

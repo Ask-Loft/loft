@@ -10,7 +10,8 @@ use crate::record::assembly::Assembly;
 use crate::record::body::{Body, Kind, Verdict};
 use crate::record::format::Format;
 use crate::record::keys::{
-    BlockKey, Handle, Key, ResponseKey, RunKey, StageKey, SubmissionKey, VersionKey, YardLogKey,
+    BlockKey, CycleKey, Handle, Key, ResponseKey, RunKey, StageKey, SubmissionKey, VersionKey,
+    YardLogKey,
 };
 use crate::record::line::StationId;
 
@@ -141,6 +142,13 @@ pub struct Version {
     pub act: Act,
     pub arrived: Option<Arrival>,
     pub body: Body,
+    /// For a version of a task of an Assembly, the cycle under way when it was written, which
+    /// `loft` records and the agent never gives; none for any other version, or one written before
+    /// `yardlog/4`.
+    pub cycle: Option<CycleKey>,
+    /// For a version that `loft` wrote as another of its task stood, so that the task goes on into
+    /// a cycle of Build, that other version: this one stands next after it, whatever their times.
+    pub repeats: Option<VersionKey>,
 }
 
 /// When a record that a merge brought into this copy arrived.
@@ -376,21 +384,38 @@ pub(crate) fn order(act: &Act, key: Key) -> (Time, Key) {
 }
 
 impl Block {
-    /// The versions in the order of their Acts.
+    /// The versions in the order of their Acts, each that repeats another next after that one.
     #[must_use]
     pub fn ordered(&self) -> Vec<&Version> {
         let mut versions: Vec<&Version> = self.versions.iter().collect();
-        versions.sort_by_key(|version| order(&version.act, version.key.key()));
+        versions.sort_by_cached_key(|version| self.place(version));
         versions
     }
 
-    /// The latest version by its Act.
+    /// The latest version, the last of [`Self::ordered`].
     #[must_use]
     pub fn current(&self) -> &Version {
         self.versions
             .iter()
-            .max_by_key(|version| order(&version.act, version.key.key()))
+            .max_by_key(|version| self.place(version))
             .expect("a block holds at least one version")
+    }
+
+    /// Where `version` stands among the block's versions: by its Act, below the places of the
+    /// versions it repeats. A repeat so follows the version it repeats and comes before any change
+    /// made after that one, such as another copy's, though the repeat was written later.
+    fn place(&self, version: &Version) -> Vec<(Time, Key)> {
+        let repeated = |version: &&Version| {
+            let key = version.repeats?;
+            self.versions.iter().find(|other| other.key == key)
+        };
+        // Bounded, since files changed by hand can hold versions that repeat each other.
+        let mut place: Vec<(Time, Key)> = std::iter::successors(Some(version), repeated)
+            .take(self.versions.len())
+            .map(|version| order(&version.act, version.key.key()))
+            .collect();
+        place.reverse();
+        place
     }
 
     /// The version number of `version`: its place among the block's versions, from 1.

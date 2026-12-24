@@ -61,8 +61,8 @@ requirements:
     statement:
       form: ubiquitous
       system: "`yardlog-store`"
-      shall: "write Yard Log in `yardlog/4`, the format that adds a wave's `parent` to the root."
-    body: "`yardlog/2` added a recorded view's state root and a plan's pre-approval of the specification's edits, and `yardlog/3` an Assembly: its `assembly` section, a stage's station, its checks and their runs, a block's gate, an intent's aims with what it keeps and leaves out, a spec diff's answer, the spec nodes of a task and of a decision, the issue a task closes and the commit that completed it, who took a decision, a question's roles and issue, a rejection's station and a ship request's pull request; `yardlog/4` keeps them all."
+      shall: "write Yard Log in `yardlog/4`, the format that adds a wave's `parent` to the root and, to each version of a task, the cycle it was written in and the version it repeats."
+    body: "`yardlog/2` added a recorded view's state root and a plan's pre-approval of the specification's edits. `yardlog/3` added an Assembly: its `assembly` section, a stage's station, its checks and their runs, a block's gate, an intent's aims with what it keeps and leaves out, a spec diff's answer, the spec nodes of a task and of a decision, the issue a task closes and the commit that completed it, who took a decision, a question's roles and issue, a rejection's station and a ship request's pull request. `yardlog/4` keeps all of them."
     criteria:
       - key: 01a228d7-a360-70f7-9455-a05c22c193b7
         name: "A new Yard Log is opened in `yardlog/4`."
@@ -76,3 +76,7 @@ requirements:
         name: "A root's `parent` is written only in Yard Log of `yardlog/4` or later."
       - key: 01a28946-8d6c-7209-8e65-ceae72bd37c0
         name: "A root of a format older than `yardlog/4` that holds `parent` is refused as a file that does not read."
+      - key: 01a2a464-623b-739d-9f63-f7753c753991
+        name: "Each field that `yardlog/4` adds is written only in Yard Log of `yardlog/4`."
+      - key: 01a2a464-623b-739d-9f63-f776309f7859
+        name: "An open Yard Log of `yardlog/3` is brought up to `yardlog/4` by its next write, the versions written before it recording no cycle."

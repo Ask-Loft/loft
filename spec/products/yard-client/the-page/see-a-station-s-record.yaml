@@ -278,7 +278,41 @@ requirements:
       shall: "show in Build's record the spec diff it works from, the plan, a row for each task of the plan, and its checks."
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85c928491fda
-        name: "The tasks show the number of them done out of the number in the plan."
+        name: "The tasks show the number of them done out of the number of them planned."
+      - key: 01a2a2fa-701b-746b-b082-4029ad9fdaf5
+        name: "Where Build has had more than one cycle, its record lists only the tasks that stand in the cycle shown, and counts only those."
+      - key: 01a2a2fa-701b-746b-b082-402a3b3e5093
+        name: "A task stands in the cycle of Build that its latest version records."
+      - key: 01a2a2fa-701b-746b-b082-402b1d70ff44
+        name: "A task whose latest version records a cycle of another station stands in Build's next cycle after it, or in Build's last where none followed."
+      - key: 01a2a464-623a-73fd-a5d7-72f3b3eb67ca
+        name: "Where no version of a task records its cycle, as in Yard Log written before `yardlog/4`, the task is placed by when its last execution began, or, where it has none, when it was written, as a version written then would be."
+      - key: 01a2a6eb-f758-7450-8d50-8c3a6e765374
+        name: "A task whose latest version records a cycle the Assembly does not hold, as a merge of two Yard Logs opened apart can leave, is placed by time as one that records no cycle is."
+      - key: 01a2a464-623a-73fd-a5d7-72f49b1d771f
+        name: "A task still open or active when the Assembly is sent back to Build stands in Build's new cycle, so that a plan sent again shows its tasks in the cycle that waits on it."
+      - key: 01a2a2fa-701b-746b-b082-402c242e3e6c
+        name: "The record of a cycle of Build in which no task stands says so."
+      - key: 01a2a342-2876-77a7-a1dd-c5c0016e7c31
+        name: "While the plan waits on the person, its card gives the number of Build's tasks that are neither done nor dropped, whichever cycle is shown."
+      - key: 01a2a3a2-32ce-761a-a49e-34ad853bdd2a
+        name: "Where Build has had more than one cycle, its record shows the plan the cycle shown started from, the version approved last before the cycle began, with who approved it and when."
+      - key: 01a2a3a2-32ce-761a-a49e-34aeee87aec8
+        name: "Where Build has had more than one cycle, the record of a cycle that has ended shows the plan it ended with, the version approved last by its end, with who approved it and when."
+      - key: 01a2a3a2-32ce-761a-a49e-34afe80a0b86
+        name: "Where Build has had more than one cycle, the record of the cycle under way shows the plan as it stands now, beneath the plan the cycle started from."
+      - key: 01a2a3a2-32ce-761a-a49e-34b067c09c39
+        name: "A cycle of Build that ended with the plan it started from shows that plan once."
+      - key: 01a2a3b8-2e1f-70d1-9d71-67b3e590aa99
+        name: "Where Build's last cycle has ended, its record also shows the plan as it stands now, where that is not the version the cycle ended with."
+      - key: 01a2a715-faea-71e9-96e4-b87883d837b6
+        name: "Where Build has had more than one cycle, the record of a cycle that has ended also shows the plan as it stood at its end, with the verdict the person had given on it by then, where the record shows that version in no other row."
+      - key: 01a2a715-faea-71e9-96e4-b879e49b6a1f
+        name: "A pick of the plan in the graph or the Gantt chart opens the record of Build's last cycle, which shows the plan as it stands now."
+      - key: 01a2a715-faea-71e9-96e4-b87ad11b0122
+        name: "A plan written again with its text and its `preapprovesSpecEdits` unchanged shows the verdict the person gave on the version before it, until the agent sends it again."
+      - key: 01a2a3a2-32ce-761a-a49e-34b12cafb578
+        name: "Where Build has had more than one cycle, its record lists only the runs of its checks that started in the cycle shown, and a run started while Build was not under way stands in Build's next cycle, or in its last where none followed."
       - key: 01a23bef-c2ad-71e0-9353-cd506aafa773
         name: "Each task shows its state, the agent that worked on it, the spec nodes it serves, the commit that completed it and the tokens it took."
       - key: 01a279d0-ccee-7337-8d92-2133c5a234f0

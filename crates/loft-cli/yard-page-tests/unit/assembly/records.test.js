@@ -17,6 +17,7 @@ import { begin } from '../../../yard-page/answers/question-form.js';
 import { waitingModal } from '../../../yard-page/activity/waiting.js';
 import * as modal from '../../../yard-page/shell/modal.js';
 import { assemblyHead } from '../../../yard-page/assembly/head/head.js';
+import { placeOfBlock } from '../../../yard-page/assembly/record.js';
 import { checksAtBuild } from '../../../yard-page/assembly/records.js';
 import { NODES, T, atQa, delivered, drawing, heard, returnFold, view } from './delivered.js';
 import { EXPLORE, MAIN, open } from '../fixtures.js';
@@ -867,9 +868,9 @@ test("Build's record works from the pinned spec diff and shows its plan, and its
   assert.ok(!build.closest('.station-record').querySelector(`.station-column [data-key="${made.blocks.plan.key}"]`), 'the plan is drawn once');
 });
 
-/** The rows of Build's tasks, drawn in the cycle c5. */
-function taskRows(made) {
-  return [...view(made, 'build', 'c5').shown.querySelectorAll('.task-list > .task-item[data-kind="task"]')];
+/** The rows of Build's tasks, drawn in `cycle`, the cycle c5 unless another is given. */
+function taskRows(made, cycle = 'c5') {
+  return [...view(made, 'build', cycle).shown.querySelectorAll('.task-list > .task-item[data-kind="task"]')];
 }
 
 test('each task shows its state, the agent that worked on it, the spec nodes it serves, the commit that completed it and its tokens', () => {
@@ -991,6 +992,351 @@ test('a task paused by a question shows the question it waits on', () => {
   assert.ok(!rows[0].querySelector('.task-waits'), 'a done task waits on nothing');
 });
 
+/** The keys of the tasks Build's record lists in `cycle`. */
+function listedIn(made, cycle) {
+  return taskRows(made, cycle).map((row) => row.dataset.key);
+}
+
+/** The list of Build's tasks, drawn in `cycle`. */
+function tasksIn(made, cycle) {
+  return view(made, 'build', cycle).shown.querySelector('.build-tasks');
+}
+
+test('where Build has had more than one cycle, its record lists only the tasks that stand in the cycle shown, and counts only those', () => {
+  const made = delivered();
+  const { store, importing, sync } = made.blocks;
+  importing.version.body.state = 'done';
+  importing.executions.push({ started: T('13:15'), ended: T('13:25'), by: MAIN });
+  const count = (cycle) => tasksIn(made, cycle).querySelector('.strip-count').textContent;
+  assert.deepEqual(listedIn(made, 'c5'), [store.key, sync.key]);
+  assert.equal(count('c5'), '1 of 1 done', 'the task taken up again in the next cycle is not counted, nor the dropped one');
+  assert.deepEqual(listedIn(made, 'c7'), [importing.key]);
+  assert.equal(count('c7'), '1 of 1 done');
+});
+
+/** Has the latest version of `task` record the cycle `cycle`, as Yard Log records it from `yardlog/4`. */
+function recorded(task, cycle) {
+  task.version = { ...task.version, cycle };
+  task.versions = [...(task.versions ?? []).slice(0, -1), task.version];
+}
+
+/** Has Yard Log write `task` again as it stands at `hhmm`, its new version recording `cycle`. */
+function rerecorded(task, cycle, hhmm) {
+  task.version = { ...task.version, key: `${task.key}-${cycle}`, act: { ...task.version.act, at: T(hhmm) }, cycle };
+  task.versions = [...(task.versions ?? []), task.version];
+}
+
+test('a task stands in the cycle of Build that its latest version records', () => {
+  const made = delivered();
+  const { store, importing } = made.blocks;
+  recorded(store, 'c7');
+  recorded(importing, 'c5');
+  importing.executions.push({ started: T('13:15'), ended: T('13:20'), by: MAIN });
+  assert.deepEqual(listedIn(made, 'c7'), [store.key], 'though it was worked on in c5');
+  assert.ok(listedIn(made, 'c5').includes(importing.key), 'though its last execution began in c7');
+});
+
+test('a task stands in the cycle of Build that its latest version records, though another cycle of Build started at the same time', () => {
+  const made = delivered();
+  const cycle = (key) => made.assembly.cycles.find((each) => each.key === key);
+  cycle('c7').started = { ...cycle('c7').started, at: cycle('c5').started.at };
+  const { store } = made.blocks;
+  recorded(store, 'c7');
+  assert.ok(listedIn(made, 'c7').includes(store.key), 'by the key it records');
+  assert.ok(!listedIn(made, 'c5').includes(store.key));
+});
+
+test("a task whose latest version records a cycle of another station stands in Build's next cycle after it, or in Build's last where none followed", () => {
+  const made = delivered();
+  const { store } = made.blocks;
+  for (const [cycle, build] of [['c2', 'c3'], ['c4', 'c5'], ['c6', 'c7'], ['c8', 'c7'], ['c9', 'c7']]) {
+    recorded(store, cycle);
+    assert.ok(listedIn(made, build).includes(store.key), `${cycle} counts for ${build}`);
+  }
+});
+
+test('a task whose latest version records a cycle the Assembly does not hold is placed by time, as one that records none', () => {
+  const made = delivered();
+  const { store } = made.blocks;
+  recorded(store, 'left-out');
+  store.executions = [{ started: T('11:05'), ended: T('11:15'), by: MAIN }];
+  assert.deepEqual(listedIn(made, 'c3'), [store.key], 'its last execution began in c3');
+  store.executions.push({ started: T('13:15'), ended: T('13:20'), by: MAIN });
+  assert.ok(listedIn(made, 'c7').includes(store.key), 'its last execution began in c7');
+  store.executions = [];
+  store.times = { listed: T('11:05') };
+  assert.deepEqual(listedIn(made, 'c3'), [store.key], 'with no execution, by when it was written');
+});
+
+test("a task still open or active when the Assembly is sent back to Build stands in Build's new cycle, so that a plan sent again shows its tasks in the cycle that waits on it", () => {
+  const made = delivered();
+  made.assembly.cycles = made.assembly.cycles.slice(0, 7);
+  delete made.assembly.cycles.at(-1).end;
+  const { importing, plan } = made.blocks;
+  recorded(importing, 'c5');
+  rerecorded(importing, 'c7', '13:10');
+  revised(made, null, '13:12');
+  waitOn(made, plan, T('13:12'));
+  assert.deepEqual(listedIn(made, 'c7'), [importing.key], 'written again when c7 started, though never started there');
+  assert.ok(!listedIn(made, 'c5').includes(importing.key));
+  const card = view(made, 'build', 'c7').shown.querySelector('.plan-card');
+  assert.ok([...card.querySelectorAll('.plan-card-fact')].some((fact) => fact.textContent === '1 task'), 'the plan that waits counts it');
+});
+
+test('where no version of a task records its cycle, it stands in the cycle of Build in which its last execution began, or, where it has none, in the cycle in which it was written', () => {
+  const made = delivered();
+  const { store, importing, sync } = made.blocks;
+  store.times = { listed: T('11:05') };
+  store.executions = [{ started: T('11:05'), ended: T('11:15'), by: MAIN }];
+  sync.times = { listed: T('11:10') };
+  assert.deepEqual(listedIn(made, 'c3'), [store.key, sync.key], 'each written in the first cycle, the one never started dropped in the next');
+  assert.deepEqual(listedIn(made, 'c5'), [importing.key]);
+  store.executions.push({ started: T('13:15'), ended: T('13:20'), by: MAIN });
+  assert.deepEqual(listedIn(made, 'c3'), [sync.key]);
+  assert.deepEqual(listedIn(made, 'c7'), [store.key], 'its last execution began there');
+  delete sync.times;
+  sync.versions = [{ ...sync.version, key: `${sync.key}-first`, act: { ...sync.version.act, at: T('11:10') } }, { ...sync.version, act: { ...sync.version.act, at: T('13:20') } }];
+  sync.version = sync.versions[1];
+  assert.deepEqual(listedIn(made, 'c3'), [sync.key], 'with no listing, by its first version, though its latest lies in a later cycle');
+  sync.versions = [];
+  assert.deepEqual(listedIn(made, 'c7'), [store.key, sync.key], 'with no list of versions, by the version it has');
+});
+
+test("where no version of a task records its cycle, one whose last execution began, or that was written, while Build was not under way stands in Build's next cycle, or in its last where none followed", () => {
+  const made = delivered();
+  const { store, importing, sync } = made.blocks;
+  importing.executions.push({ started: T('12:50'), ended: T('12:55'), by: MAIN });
+  sync.times = { listed: T('12:50') };
+  assert.deepEqual(listedIn(made, 'c7'), [importing.key, sync.key], 'started and written at QA, between two cycles of Build');
+  store.executions = [{ started: T('13:40'), ended: T('13:45'), by: MAIN }];
+  assert.deepEqual(listedIn(made, 'c7'), [store.key, importing.key, sync.key], 'started at QA after the last cycle of Build');
+  store.executions = [];
+  store.times = { listed: T('10:50') };
+  assert.deepEqual(listedIn(made, 'c3'), [store.key], 'written at Specify, before the first cycle of Build');
+});
+
+test('the record of a cycle of Build in which no task stands says so', () => {
+  const made = delivered();
+  assert.equal(tasksIn(made, 'c3').querySelector('.empty').textContent, 'No task stands in this cycle.');
+  assert.equal(tasksIn(made, 'c3').querySelector('.strip-count').textContent, '0 of 0 done');
+  assert.ok(!tasksIn(made, 'c5').querySelector('.empty'), 'one in which tasks stand');
+  const waiting = delivered();
+  waitOn(waiting, waiting.blocks.plan, T('13:12'));
+  assert.equal(tasksIn(waiting, 'c3').querySelector('.empty').textContent, 'No task stands in this cycle.', 'while the plan waits on the person');
+  made.assembly.cycles = made.assembly.cycles.filter((cycle) => cycle.station !== 'build' || cycle.key === 'c5');
+  made.stages.build.blocks = made.stages.build.blocks.filter((block) => block.kind !== 'task');
+  assert.equal(tasksIn(made, 'c5').querySelector('.empty').textContent, 'The plan holds no task yet.', 'the only cycle of Build');
+  waitOn(made, made.blocks.plan, T('12:30'));
+  assert.equal(tasksIn(made, 'c5')?.querySelector('.empty')?.textContent, 'The plan holds no task yet.', 'the only cycle of Build, its plan waiting on the person');
+  const unplanned = delivered();
+  unplanned.stages.build.blocks = unplanned.stages.build.blocks.filter((block) => block.kind !== 'plan');
+  assert.equal(tasksIn(unplanned, 'c3')?.querySelector('.empty')?.textContent, 'No task stands in this cycle.', 'no plan written, its tasks in another cycle');
+  unplanned.stages.build.blocks = unplanned.stages.build.blocks.filter((block) => block.kind !== 'task');
+  assert.ok(!tasksIn(unplanned, 'c3'), 'neither a plan nor a task written, which the record says in its place');
+});
+
+test("while the plan waits on the person, its card gives the number of Build's tasks that are neither done nor dropped, whichever cycle is shown", () => {
+  const made = delivered();
+  const { store, importing, sync, plan } = made.blocks;
+  importing.executions.push({ started: T('13:15'), ended: T('13:25'), by: MAIN });
+  sync.version.body.state = 'open';
+  store.version.body.state = 'open';
+  waitOn(made, plan, T('13:12'));
+  const counted = (cycle) => [...view(made, 'build', cycle).shown.querySelectorAll('.plan-card .plan-card-fact')].map((fact) => fact.textContent).filter((text) => /task/.test(text));
+  for (const cycle of ['c3', 'c5', 'c7']) assert.deepEqual(counted(cycle), ['3 tasks'], `${cycle}: two open in c5, the reopened one among them, and one in c7`);
+  for (const task of [store, importing, sync]) task.version.body.state = 'done';
+  assert.deepEqual(counted('c7'), ['0 tasks'], 'none left, which the card says too');
+});
+
+/**
+ * Has the plan of `made` revised: its second version written at `written` and given `verdict` at
+ * `decided`, or left undecided where `verdict` is null.
+ */
+function revised(made, verdict, written, decided = written) {
+  const { plan } = made.blocks;
+  const second = { ...plan.version, key: `${plan.key}-2`, number: 2, act: { ...plan.version.act, at: T(written), revision: 100 }, body: { ...plan.version.body, title: 'Build the shelf again', markdown: 'Four tasks.', html: '<p>Four tasks.</p>' } };
+  plan.versions = [...plan.versions, second];
+  plan.version = second;
+  plan.versionCount = 2;
+  if (!verdict) {
+    delete plan.outcome;
+    return;
+  }
+  const given = { ...plan.outcome, key: `${plan.key}-verdict-2`, verdict, act: { ...plan.outcome.act, at: T(decided), revision: 101 } };
+  plan.responses = [...plan.responses, given];
+  plan.outcome = given;
+}
+
+/** The plan rows of Build's record in `cycle`: each row's title, the version's title, its verdict and when it was given. */
+function planRowsIn(made, cycle) {
+  return [...view(made, 'build', cycle).shown.querySelectorAll('.task-list > .plan-item')].map((row) => [
+    row.querySelector('.row-title').textContent,
+    row.querySelector('h3').textContent,
+    row.querySelector('.row-meta .verdict')?.textContent ?? row.querySelector('.row-meta').textContent,
+    row.querySelector('.row-meta time')?.getAttribute('datetime') ?? null,
+  ]);
+}
+
+test('where Build has had more than one cycle, its record shows the plan the cycle shown started from, the version approved last before the cycle began, with who approved it and when', () => {
+  const made = delivered();
+  revised(made, 'approved', '13:12', '13:20');
+  assert.deepEqual(planRowsIn(made, 'c7'), [
+    ['The plan it started from', 'Build the shelf', 'Approved', T('12:00')],
+    ['The plan it ended with', 'Build the shelf again', 'Approved', T('13:20')],
+  ]);
+  const started = view(made, 'build', 'c7').shown.querySelector('.task-list > .plan-item');
+  assert.equal(started.querySelector('.row-meta .who').textContent, 'Ada Reader');
+});
+
+test('where Build has had more than one cycle, the record of a cycle that has ended shows the plan it ended with, the version approved last by its end, with who approved it and when', () => {
+  const made = delivered();
+  revised(made, 'approved', '13:12', '13:20');
+  assert.deepEqual(planRowsIn(made, 'c5'), [['The plan', 'Build the shelf', 'Approved', T('12:00')]], 'the revision of a later cycle leaves it as it ended');
+  assert.deepEqual(planRowsIn(made, 'c3'), [], 'a cycle that ended before any plan was approved');
+});
+
+test('where Build has had more than one cycle, the record of the cycle under way shows the plan as it stands now, beneath the plan the cycle started from', () => {
+  const made = delivered();
+  made.assembly.cycles = made.assembly.cycles.slice(0, 7);
+  delete made.assembly.cycles.at(-1).end;
+  revised(made, null, '13:12');
+  assert.deepEqual(planRowsIn(made, 'c7'), [
+    ['The plan it started from', 'Build the shelf', 'Approved', T('12:00')],
+    ['The plan now', 'Build the shelf again', 'Not sent yet', null],
+  ]);
+  made.log.submissions = [open([made.blocks.plan], T('13:13'))];
+  const record = view(made, 'build', 'c7').shown.querySelector('.build-record');
+  const order = [...record.querySelectorAll('.plan-card, .plan-item')].map((part) => (part.classList.contains('plan-card') ? 'the card' : part.querySelector('.row-title').textContent));
+  assert.deepEqual(order, ['The plan it started from', 'the card'], 'the plan that waits, beneath the one the cycle started from');
+});
+
+test('while the plan waits, the record of a cycle of Build that has ended shows the plan it ended with in its list of tasks, beneath the card of the plan that waits', () => {
+  const made = delivered();
+  made.assembly.cycles = made.assembly.cycles.slice(0, 7);
+  delete made.assembly.cycles.at(-1).end;
+  revised(made, null, '13:12');
+  made.log.submissions = [open([made.blocks.plan], T('13:13'))];
+  const record = view(made, 'build', 'c5').shown.querySelector('.build-record');
+  const order = [...record.querySelectorAll('.plan-card, .plan-item')].map((part) => (part.classList.contains('plan-card') ? 'the card' : part.querySelector('.row-title').textContent));
+  assert.deepEqual(order, ['the card', 'The plan'], "the cycle's own plan apart from the plan that waits now");
+  assert.ok(record.querySelector('.build-tasks .plan-item'), 'among its tasks');
+});
+
+test('a cycle of Build that ended with the plan it started from shows that plan once', () => {
+  const made = delivered();
+  assert.deepEqual(planRowsIn(made, 'c7'), [['The plan', 'Build the shelf', 'Approved', T('12:00')]]);
+  revised(made, 'approved', '13:40', '13:45');
+  assert.deepEqual(
+    planRowsIn(made, 'c7'),
+    [
+      ['The plan it ended with', 'Build the shelf', 'Approved', T('12:00')],
+      ['The plan now', 'Build the shelf again', 'Approved', T('13:45')],
+    ],
+    'the plan it started and ended with once, though a later one was approved after it',
+  );
+});
+
+test("where Build's last cycle has ended, its record also shows the plan as it stands now, where that is not the version the cycle ended with", () => {
+  const made = delivered();
+  revised(made, 'rejected', '13:12', '13:20');
+  assert.deepEqual(planRowsIn(made, 'c7'), [
+    ['The plan it ended with', 'Build the shelf', 'Approved', T('12:00')],
+    ['The plan now', 'Build the shelf again', 'Rejected', T('13:20')],
+  ]);
+  const now = view(made, 'build', 'c7').shown.querySelector(`#block-${made.blocks.plan.id}`);
+  assert.equal(now?.querySelector('.row-title').textContent, 'The plan now', 'a pick of the plan lands on it');
+  assert.deepEqual(planRowsIn(made, 'c5'), [['The plan', 'Build the shelf', 'Approved', T('12:00')]], 'an earlier cycle shows only its own');
+});
+
+/** Has the person reject the plan of `made`, written in Build's first cycle, as they send the Assembly back from it. */
+function rejectedInFirst(made) {
+  const { plan } = made.blocks;
+  plan.version.act = { ...plan.version.act, at: T('11:05'), revision: 13 };
+  const { at, revision } = made.assembly.cycles[2].end.act;
+  plan.outcome = { ...plan.outcome, verdict: 'rejected', act: { ...plan.outcome.act, at, revision } };
+  plan.responses = [plan.outcome];
+  return plan;
+}
+
+test('the record of a cycle of Build that has ended shows the plan as it stood at its end, with the verdict on it by then, where that is not the version approved last by its end', () => {
+  const made = delivered();
+  rejectedInFirst(made);
+  const stood = ['The plan as it stood at its end', 'Build the shelf', 'Rejected', T('11:20')];
+  assert.deepEqual(planRowsIn(made, 'c3'), [stood], 'the rejection that ended it');
+  assert.deepEqual(planRowsIn(made, 'c5'), [stood], 'not written again since');
+  assert.deepEqual(planRowsIn(made, 'c7'), [['The plan now', 'Build the shelf', 'Rejected', T('11:20')]], 'once, where it is the plan as it stands now');
+  const later = delivered();
+  revised(later, 'approved', '12:30', '13:20');
+  assert.deepEqual(
+    planRowsIn(later, 'c5'),
+    [
+      ['The plan it ended with', 'Build the shelf', 'Approved', T('12:00')],
+      ['The plan as it stood at its end', 'Build the shelf again', 'Not decided by then', null],
+    ],
+    'a verdict given after its end is not shown as given by then',
+  );
+});
+
+test("a pick of the plan leads to Build's last cycle, whose record holds it as it stands now", () => {
+  for (const change of [() => {}, rejectedInFirst, (made) => revised(made, null, '11:30')]) {
+    const made = delivered();
+    change(made);
+    const { plan } = made.blocks;
+    const place = placeOfBlock(made.log, made.assembly, plan.key);
+    assert.deepEqual(place, { station: 'build', cycle: 'c7' });
+    assert.ok(view(made, place.station, place.cycle).shown.querySelector(`#block-${plan.id}`), 'the pick lands on it');
+  }
+});
+
+/** Has the plan of `made` written again at `written` with another title alone, which keeps the person's approval. */
+function retitled(made, written) {
+  const { plan } = made.blocks;
+  const { outcome, version } = plan;
+  revised(made, null, written);
+  plan.outcome = outcome;
+  Object.assign(plan.version.body, { markdown: version.body.markdown, html: version.body.html });
+}
+
+test('a plan written again with its words unchanged keeps the verdict the person gave it', () => {
+  const single = delivered();
+  single.assembly.cycles = [...single.assembly.cycles.slice(0, 2), { ...single.assembly.cycles[4], key: 'c3' }];
+  retitled(single, '12:10');
+  assert.deepEqual(planRowsIn(single, 'c3'), [['The plan', 'Build the shelf again', 'Approved', T('12:00')]], 'where Build has had one cycle');
+  const made = delivered();
+  retitled(made, '12:10');
+  assert.deepEqual(planRowsIn(made, 'c5'), [['The plan', 'Build the shelf again', 'Approved', T('12:00')]], 'the version the cycle ended with');
+  assert.deepEqual(planRowsIn(made, 'c7'), [['The plan', 'Build the shelf again', 'Approved', T('12:00')]], 'and the one the next started from');
+  const reworded = delivered();
+  revised(reworded, null, '12:10');
+  assert.deepEqual(planRowsIn(reworded, 'c7').at(-1), ['The plan now', 'Build the shelf again', 'Not sent yet', null], 'other words need another verdict');
+});
+
+test('a plan written again with its words unchanged and sent again waits for a verdict of its own', () => {
+  const made = delivered();
+  retitled(made, '12:10');
+  const { plan } = made.blocks;
+  delete plan.outcome;
+  const sent = { ...plan.version.act, at: T('12:20'), revision: 102 };
+  made.log.sent = [...made.log.sent, { key: 'again', state: 'withdrawn', blocks: [plan.key], sent, changes: [{ what: 'sent', act: sent }] }];
+  assert.deepEqual(
+    planRowsIn(made, 'c5'),
+    [
+      ['The plan it ended with', 'Build the shelf', 'Approved', T('12:00')],
+      ['The plan as it stood at its end', 'Build the shelf again', 'Not decided by then', null],
+    ],
+  );
+});
+
+test('the plan holds its place on the page once while its card waits in the record of a cycle that ended with it', () => {
+  const made = delivered();
+  revised(made, null, '12:30');
+  const { plan } = made.blocks;
+  made.log.submissions = [open([plan], T('13:20'))];
+  const { shown } = view(made, 'build', 'c5');
+  assert.equal(planRowsIn(made, 'c5').at(-1)[0], 'The plan as it stood at its end');
+  assert.deepEqual([...shown.querySelectorAll(`[id="block-${plan.id}"]`)].map((each) => each.className), ['plan-card build-plan is-waiting']);
+});
+
 /** The row of the only check of `station`, drawn in `cycle`. */
 const checkAt = (made, station, cycle) => view(made, station, cycle).shown.querySelector(`.${station}-checks li.check`);
 
@@ -998,6 +1344,20 @@ const checkAt = (made, station, cycle) => view(made, station, cycle).shown.query
 const told = (part) => [...part.querySelectorAll('.told-icon')].map((mark) => {
   assert.equal(mark.querySelector('.sr-only').textContent.trim(), mark.title, 'and to a reader');
   return mark.title;
+});
+
+test("where Build has had more than one cycle, its record lists only the runs of its checks that started in the cycle shown, and a run started while Build was not under way stands in Build's next cycle, or in its last where none followed", () => {
+  const made = delivered();
+  const [clippy] = made.stages.build.runs;
+  const ran = (key, hhmm, revision) => ({ ...clippy, key, summary: `Run ${key}.`, started: { ...clippy.started, at: T(hhmm), revision } });
+  made.stages.build.runs.push(ran('run-at-qa', '12:50', 44), ran('run-in-c7', '13:15', 45), ran('run-after', '13:45', 48));
+  const runsIn = (cycle) => {
+    const check = checkAt(made, 'build', cycle);
+    return [check.querySelector('.check-body > .run-summary')?.textContent ?? check.querySelector(':scope > .check-icon').title, ...[...check.querySelectorAll('li.run')].map((run) => run.dataset.key)];
+  };
+  assert.deepEqual(runsIn('c5'), ['Clean.'], 'its own run alone');
+  assert.deepEqual(runsIn('c7'), ['Run run-after.', 'run-in-c7', 'run-at-qa'], 'its own, one at QA between cycles, and one after the last, the latest standing for the check');
+  assert.deepEqual(runsIn('c3'), ['Not yet run'], 'none ran in c3');
 });
 
 test('a check of Build and one of QA take one form: its command after an icon of how it stands, and its latest run', () => {

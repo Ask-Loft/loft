@@ -8,6 +8,7 @@ mod drop;
 mod labels;
 mod ship;
 mod shipped;
+mod under_lock;
 
 use std::process::Output;
 

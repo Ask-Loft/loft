@@ -9,13 +9,13 @@ use yardlog::assembly::gates::{GateState, state};
 use yardlog::log::Given;
 use yardlog::record::body::Verdict;
 use yardlog::record::line::{GateId, StationId};
-use yardlog::write::back::{Back, Unreturned, back};
+use yardlog::write::back::{Unreturned, back};
 use yardlog::write::respond;
 
 use crate::assembly::cycles::planned;
 use crate::assembly::{
-    approval, facts, faults, gated, move_to, pass, rejection, send, started, try_write, view, work,
-    write,
+    approval, asked, facts, faults, gated, move_to, pass, rejection, send, started, try_write,
+    view, work, write,
 };
 use crate::common::{at, context, handle, main_agent, person};
 
@@ -28,19 +28,6 @@ const GATES: [&str; 4] = [
 
 fn station(id: &str) -> StationId {
     StationId::parse(id).unwrap()
-}
-
-/// The person's return to `to` with `reason`, recorded in the chat by the main agent at
-/// `seconds`.
-fn asked(to: &str, reason: &str, seconds: u64) -> Back {
-    Back {
-        to: to.to_owned(),
-        reason: reason.to_owned(),
-        at: at(seconds),
-        person: ("Ada".to_owned(), "ada@example.com".to_owned()),
-        channel: Channel::Terminal,
-        recorder: Some(main_agent()),
-    }
 }
 
 fn send_back(log: &mut YardLog, to: &str, seconds: u64) {

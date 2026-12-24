@@ -39,6 +39,9 @@ pub fn apply(
     let base = base_facts::learned(&branch, &held, learn);
     let applied = branch.update(|current| {
         let mut log = current.ok_or(Unapplied::Refused(branch::absent()))?;
+        // Read under the lock, as a write's is: a withdrawal may leave nothing waiting, and so
+        // start a cycle whose Act no version written meanwhile may come after.
+        let at = crate::yard::now().map_err(Unapplied::Failed)?;
         let facts = branch.facts_with(&log, base).map_err(Unapplied::Failed)?;
         let revision = change(&mut log, agent, at, &facts)
             .map_err(|refused| Unapplied::Refused(refusal(&refused)))?;

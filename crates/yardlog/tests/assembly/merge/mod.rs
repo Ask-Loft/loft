@@ -1,6 +1,8 @@
 //! Two copies of an Assembly's root merged: one `assembly` section, with every cycle, pause,
 //! return and merge base either holds, and the earlier drop.
 
+mod tasks;
+
 use yardlog::merge::merge_root;
 use yardlog::record::assembly::{Cycle, Dropped, MergeBase};
 use yardlog::record::keys::CycleKey;

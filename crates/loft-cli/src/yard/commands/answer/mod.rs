@@ -100,12 +100,6 @@ pub fn record(branch: &Branch, named: &[Named], channel: Channel) -> Result<Reco
     };
     let held = branch.open(at, || Ok(settler))?;
     branch.refuse_if_merged(&held)?;
-    let who = Answering {
-        at,
-        name,
-        email,
-        channel,
-    };
     // A move of the base that waits on the person passes no gate.
     let learn = Learn {
         moving: true,
@@ -115,6 +109,15 @@ pub fn record(branch: &Branch, named: &[Named], channel: Channel) -> Result<Reco
     let applied = branch.update(|current| {
         let mut log = current.ok_or(Unapplied::Refused(branch::absent()))?;
         let since = log.root.revision;
+        // Read under the lock, as a write's is: no version written meanwhile carries a later time
+        // than the Act that may start a cycle and write Build's tasks again.
+        let at = crate::yard::now().map_err(Unapplied::Failed)?;
+        let who = Answering {
+            at,
+            name,
+            email,
+            channel,
+        };
         let replies = replies(&log, named).map_err(Unapplied::Refused)?;
         // An approval that passes a gate ends the cycle with the commits made in it.
         let facts = branch.facts_with(&log, base).map_err(Unapplied::Failed)?;
