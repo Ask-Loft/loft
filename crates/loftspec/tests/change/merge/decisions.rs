@@ -173,3 +173,70 @@ fn a_subject_each_side_replaces_differently_is_removed_and_both_replacements_are
     assert_eq!(subjects, expected, "{text}");
     assert_eq!(conflicts, 0);
 }
+
+#[test]
+fn changing_an_option_to_different_driver_variants_keeps_the_merged_conflicts() {
+    let head = "key: 00000000-0000-7000-8000-000000000001
+slug: choice
+title: \"Choice\"
+context: \"Context.\"
+state:
+  kind: proposed
+";
+    let key = "00000000-0000-7000-8000-000000000002";
+    let base =
+        format!("{head}options:\n  - key: {key}\n    title: \"A\"\n    description: \"B.\"\n");
+    let driver = format!("{head}drivers:\n  - key: {key}\n");
+    let ours = format!(
+        "{driver}    kind: local
+    label: \"Cost\"
+    statement: \"Keep costs low.\"
+    conflicts:
+      - field: label
+        ours: \"Size\"
+        theirs: \"Time\"
+      - field: label
+        ours: \"Time\"
+        theirs: \"Size\"
+"
+    );
+    let theirs = format!(
+        "{driver}    kind: subject
+    subject: 00000000-0000-7000-8000-000000000003
+    conflicts:
+      - field: statement
+        ours: \"Prior.\"
+"
+    );
+    for (left, right, local, subject) in [
+        (&ours, &theirs, "ours", "theirs"),
+        (&theirs, &ours, "theirs", "ours"),
+    ] {
+        let (text, count) = merged(&base, left, right);
+        assert_eq!(count, 6, "{text}");
+        let [actual, expected] =
+            [&text, left].map(|version| version.split_once("    conflicts:\n").unwrap().0);
+        assert_eq!(actual, expected);
+        assert_eq!(text.matches("ours: \"Size\"").count(), 1, "{text}");
+        assert!(!text.contains("ours: \"Time\""), "{text}");
+        assert!(text.contains("ours: \"Prior.\""), "{text}");
+        let (ours_kind, theirs_kind) = if local == "ours" {
+            ("local", "subject")
+        } else {
+            ("subject", "local")
+        };
+        let found = format!(
+            "      - field: kind
+        ours: {ours_kind}
+        theirs: {theirs_kind}
+      - field: label
+        {local}: \"Cost\"
+      - field: statement
+        {local}: \"Keep costs low.\"
+      - field: subject
+        {subject}: 00000000-0000-7000-8000-000000000003
+"
+        );
+        assert!(text.ends_with(&found), "{text}");
+    }
+}

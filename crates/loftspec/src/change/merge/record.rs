@@ -3,9 +3,9 @@
 //! base value and gains a conflict on the record that holds it (RQ-120..RQ-122). An unkeyed
 //! record inside it merges field by field under a dotted path.
 
-use super::conflict::{Host, add_once};
+use super::conflict::{Host, hold};
 use super::list::merge_list;
-use super::same::{holds, same};
+use super::same::{first_copy, same, same_conflict};
 use super::three_way;
 use crate::codec::schema::{self, Field, Item, Shape};
 use crate::codec::{ConflictRec, Rec, Val, variant_holds};
@@ -22,28 +22,56 @@ struct Sides<'a> {
 /// it: its fields, then the conflicts already on it, merged as a set, followed by those the
 /// merge writes.
 pub(super) fn merge_own(base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> Rec {
-    let mut conflicts = carried(base, ours, theirs);
-    let mut host = Host::root(&mut conflicts);
-    let mut record = merge_fields(base, ours, theirs, &mut host);
-    record.conflicts = conflicts;
+    // Variant fallback can discard tentative conflicts. Update carried copies only afterward.
+    let mut found = Vec::new();
+    let mut record = merge_fields(base, ours, theirs, &mut Host::root(&mut found));
+    record.conflicts = carried(base, ours, theirs);
+    for conflict in found {
+        hold(&mut record, conflict);
+    }
     record
 }
 
 /// The conflicts the inputs already hold: one on both sides, or twice on one, is written once,
 /// one that a side removed is removed, and one that a side added is added.
 fn carried(base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> Vec<ConflictRec> {
-    let kept = |conflict: &ConflictRec| match base {
-        Some(base) if holds(base, conflict) => holds(ours, conflict) && holds(theirs, conflict),
-        _ => true,
-    };
-    let ours_kept = ours.conflicts.iter().filter(|conflict| kept(conflict));
-    let theirs_added = theirs
+    let original = |conflict: &ConflictRec| base.and_then(|b| first_copy(&b.conflicts, conflict));
+    let kept = ours.conflicts.iter().filter_map(|left| {
+        let Some(before) = original(left) else {
+            return Some(left);
+        };
+        // Removal wins. If both kept the dispute, either side can have swapped it.
+        let right = first_copy(&theirs.conflicts, left)?;
+        Some(if same_conflict(left, before) {
+            right
+        } else {
+            left
+        })
+    });
+    let added = theirs
         .conflicts
         .iter()
-        .filter(|conflict| !holds(ours, conflict) && kept(conflict));
+        .filter(|right| original(right).is_none());
+    distinct(kept.chain(added))
+}
+
+/// A record taken from one input still carries each dispute only once.
+pub(super) fn from_one(record: &Rec) -> Rec {
+    Rec {
+        kind: record.kind,
+        position: record.position,
+        fields: record.fields.clone(),
+        conflicts: distinct(&record.conflicts),
+    }
+}
+
+/// Keep the first copy in input order.
+fn distinct<'a>(conflicts: impl IntoIterator<Item = &'a ConflictRec>) -> Vec<ConflictRec> {
     let mut carried = Vec::new();
-    for conflict in ours_kept.chain(theirs_added) {
-        add_once(&mut carried, conflict.clone());
+    for conflict in conflicts {
+        if first_copy(&carried, conflict).is_none() {
+            carried.push(conflict.clone());
+        }
     }
     carried
 }

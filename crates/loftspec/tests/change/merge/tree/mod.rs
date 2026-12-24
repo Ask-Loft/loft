@@ -349,3 +349,30 @@ fn each_file_of_the_result_is_in_the_formatter_s_canonical_layout() {
     let product = file(&moved_merges()[0], PRODUCT);
     assert!(product.contains("features:"), "{product}");
 }
+
+#[test]
+fn a_labels_file_added_on_one_side_keeps_only_the_first_of_two_mirrored_conflicts() {
+    let mut base = codec::write(&small_document());
+    let path = SpecPath::new(LABELS);
+    let labels = String::from_utf8(base.remove(&path).unwrap()).unwrap();
+    let conflict = |side: &str| {
+        format!(
+            "  - field: bindings
+    {side}:
+      - key: 00000000-0000-7000-8000-0000000000a1
+        label: RQ-50
+"
+        )
+    };
+    let expected = format!("{labels}conflicts:\n{}", conflict("ours"));
+    let mut added = base.clone();
+    added.insert(
+        path.clone(),
+        format!("{expected}{}", conflict("theirs")).into_bytes(),
+    );
+    for (ours, theirs) in [(&added, &base), (&base, &added)] {
+        let tree = merged_files(&base, ours, theirs);
+        assert_eq!(tree.conflicts, 1);
+        assert_eq!(file(&tree, LABELS), expected);
+    }
+}

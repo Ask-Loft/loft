@@ -303,3 +303,18 @@ fn key_sites(text: &str, key: &str) -> Vec<Site> {
         })
         .collect()
 }
+
+#[test]
+fn a_rediscovered_parent_conflict_names_the_current_parents() {
+    let base = three_requirements();
+    for (ours, theirs) in [("c2", "c3"), ("c3", "c2")] {
+        let left = moved_to(&base, ours);
+        let right = moved_to(&base, theirs);
+        let expected = merged_once(&base, &left, &right, 1);
+        let old = merged_once(&base, &right, &left, 1);
+        let (_, after) = old.split_once(CRITERIA).unwrap();
+        let conflict = after.split_once("  - key:").unwrap().0;
+        let carrying = with(&left, &[(CRITERIA, &format!("{CRITERIA}{conflict}"))]);
+        assert_eq!(merged_once(&base, &carrying, &right, 1), expected);
+    }
+}

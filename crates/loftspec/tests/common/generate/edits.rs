@@ -71,6 +71,8 @@ pub enum Edit {
     Reorder { record: Index, at: Index },
     /// Add a carried conflict record to a keyed record.
     Conflict { record: Index, text: usize },
+    /// Exchange the named sides of an existing dispute.
+    Swap { record: Index, conflict: Index },
     /// Add, drop or reorder a node's tags.
     Tag { record: Index, change: TagChange },
     /// Rename a registry entry.
@@ -112,6 +114,7 @@ pub fn edit() -> impl Strategy<Value = Edit> {
         1 => (index(), 0..TEXTS.len()).prop_map(|(record, text)| Edit::Conflict { record, text }),
         2 => (index(), tags).prop_map(|(record, change)| Edit::Tag { record, change }),
         1 => (index(), 0..3usize).prop_map(|(record, n)| Edit::Rename { record, n }),
+        1 => (index(), index()).prop_map(|(record, conflict)| Edit::Swap { record, conflict }),
     ]
 }
 
@@ -143,6 +146,7 @@ fn apply(top: Top, root: &mut Y, side: Side, edit: &Edit) {
         Edit::Move { record, slot, at } => move_record(top, root, record, Some(slot), at),
         Edit::Reorder { record, at } => move_record(top, root, record, None, at),
         Edit::Conflict { record, text } => add_conflict(top, root, record, text),
+        Edit::Swap { record, conflict } => swap_conflict(top, root, record, conflict),
         Edit::Tag { record, ref change } => change_tags(top, root, record, change),
         Edit::Rename { record, n } => rename(top, root, record, side, n),
     }
@@ -330,10 +334,42 @@ fn add_conflict(top: Top, root: &mut Y, record: Index, text: usize) {
     if host.get(field::CONFLICTS).is_none() {
         host.set(Some(at.kind), field::CONFLICTS, Y::Seq(Vec::new()));
     }
-    host.get_mut(field::CONFLICTS)
+    let held = host
+        .get_mut(field::CONFLICTS)
         .expect("the conflicts")
-        .items_mut()
-        .push(conflict);
+        .items_mut();
+    // The unchanged-side property compares canonical inputs. A repeated dispute
+    // would collapse on merge even when nothing else changed.
+    if !held.contains(&conflict) && !held.contains(&swapped(&conflict)) {
+        held.push(conflict);
+    }
+}
+
+fn swapped(conflict: &Y) -> Y {
+    let mut reversed = conflict.clone();
+    for (to, from) in [(field::OURS, field::THEIRS), (field::THEIRS, field::OURS)] {
+        reversed.set(
+            None,
+            to,
+            conflict.get(from).expect("a generated side").clone(),
+        );
+    }
+    reversed
+}
+
+fn swap_conflict(top: Top, root: &mut Y, record: Index, conflict: Index) {
+    let holders: Vec<_> = records(top, root)
+        .into_iter()
+        .filter(|at| node(root, &at.path).get(field::CONFLICTS).is_some())
+        .collect();
+    if let Some(at) = pick(&holders, record) {
+        let held = node_mut(root, &at.path)
+            .get_mut(field::CONFLICTS)
+            .expect("a holder")
+            .items_mut();
+        let index = conflict.index(held.len());
+        held[index] = swapped(&held[index]);
+    }
 }
 
 fn change_tags(top: Top, root: &mut Y, record: Index, change: &TagChange) {

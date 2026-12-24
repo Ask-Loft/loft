@@ -116,7 +116,7 @@ pub fn text_targets(top: Top, root: &Y) -> Vec<(At, Vec<&'static str>)> {
 }
 
 /// Each text field a conflict record could be carried over: the record, the field's dotted
-/// path and its current value. A field that already has a conflict is left out.
+/// path and its current value. A field can hold several different disputes.
 pub fn conflict_targets(top: Top, root: &Y) -> Vec<(At, String, String)> {
     text_targets(top, root)
         .into_iter()
@@ -128,12 +128,7 @@ pub fn conflict_targets(top: Top, root: &Y) -> Vec<(At, String, String)> {
                 .try_fold(record, |value, name| value.get(name))?
                 .text()?
                 .to_owned();
-            let carried = record.get(field::CONFLICTS).is_some_and(|list| {
-                list.items()
-                    .iter()
-                    .any(|conflict| conflict.get(field::FIELD).and_then(Y::text) == Some(&path))
-            });
-            (!carried).then_some((at, path, current))
+            Some((at, path, current))
         })
         .collect()
 }
