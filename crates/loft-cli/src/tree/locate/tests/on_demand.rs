@@ -147,6 +147,31 @@ def ordinary(): pytest.skip("@pytest.mark.skip")
 }
 
 #[test]
+fn short_skip_names_match_even_when_imported_from_another_library() {
+    let python = r"
+from testutil import skip, mark
+@skip
+def bare(): pass
+@mark.skip
+def short(): pass
+@mark.skipif(flag)
+def conditional(): pass
+@util.skip
+def unrelated(): pass
+";
+    let java = r#"
+        import testutil.*;
+        class Tests {
+            @Ignore void ignored() {}
+            @Disabled void disabled() {}
+            @DisabledIf("flag") void conditional() {}
+        }
+    "#;
+    assert_eq!(marked("a.py", python), ["bare", "short"]);
+    assert_eq!(marked("A.java", java), ["ignored", "disabled"]);
+}
+
+#[test]
 fn java_uses_only_unconditional_junit_annotations() {
     let source = r#"
         @Ignore class Live {

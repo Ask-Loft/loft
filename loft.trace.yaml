@@ -49863,6 +49863,12 @@ links:
       - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
         name: "java_uses_only_unconditional_junit_annotations"
         body: 86bb6c4b4182fde807dd4d8cf5b16837ab3ccb02c15b2b2fc5573aa1c3e8f819
+  - node: 01a2a883-e739-7140-8baa-c5e43dfcf748
+    reviewed: a099bfefc9f783a0f3998d2cc0277e305dfe12d9019685bc6b4011993864ecc2
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
+        name: "short_skip_names_match_even_when_imported_from_another_library"
+        body: a3f828149629de6f88907e6e190403d5b364a219838e860f74d247a5a4d45749
   - node: 01a2a856-705c-7774-92a8-8bd6917dcaee
     reviewed: 905cf481dad649ee0215a43e6268a929188c074ad6142cd396dade7f64702e1a
     tests:

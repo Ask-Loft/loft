@@ -83,7 +83,10 @@ only part of the list is marked, a note counts those tests. Open the list to see
 The recorded `trace` view marks a test when all its locations directly declare a skip or mark the
 test as unfinished. Loft recognizes Rust’s `#[ignore]` with or without a reason, Python’s
 `@unittest.skip` and `@pytest.mark.skip`, and Java’s JUnit `@Ignore` and `@Disabled`.
-Loft matches names without resolving imports.
+Python’s short forms `@skip` and `@mark.skip` and Java’s short annotation names match by
+name alone. Loft does not resolve imports, so an unrelated decorator or annotation with
+the same name can mark a test that runs by default as on demand. Check the marked tests
+in the proof against their source.
 
 In JavaScript and TypeScript, Loft marks a registration with only a name, such as
 `it("rejects an expired link")` or `test.each(rows)("rejects %s")`, as unfinished. Comments
