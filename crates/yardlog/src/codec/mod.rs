@@ -1,15 +1,18 @@
 //! Yard Log as files: `yardlog.yaml` and one `<stage key>.yaml` for each stage, in the strict
 //! YAML that `loft` writes for `spec/`, laid out canonically, so that Yard Log holding the same
 //! records always gives the same bytes and a change to one block rewrites only its stage's file
-//! and the root.
+//! and the root; and, in `connected`, the JSON forms connected mode sends to Yard Server and keeps
+//! until it is taken.
 
 mod acts;
 mod answer;
 mod assembly;
 mod bodies;
+pub mod connected;
 mod intent;
 pub mod labels;
 mod partial;
+pub mod position;
 mod reader;
 mod root;
 pub mod session;
@@ -22,6 +25,7 @@ use loft_common::yaml::{self, Node, Position, Value};
 
 pub use partial::{Partial, read as read_partial};
 pub use reader::ReadError;
+pub(crate) use stage::write_version;
 
 use crate::actor::lineage::Lineage;
 use crate::log::{StageFile, YardLog};

@@ -4,6 +4,7 @@
 //! tracked and answers.
 
 mod cases;
+mod worktrees;
 
 use std::path::Path;
 use std::process::{Command, Output};
@@ -16,7 +17,7 @@ use yardlog_store::git::YardGit;
 use yardlog_store::{Place, YardStoreError};
 
 /// What one call printed and how it exited; the error message only where git exits 128.
-fn reply(output: &Output) -> (Option<i32>, Vec<u8>, String) {
+pub(crate) fn reply(output: &Output) -> (Option<i32>, Vec<u8>, String) {
     let code = output.status.code();
     let stderr = if code == Some(128) {
         String::from_utf8_lossy(&output.stderr).into_owned()

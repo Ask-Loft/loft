@@ -2,10 +2,11 @@
 //! directory: the running page server, the trees it serves, when each session was last heard,
 //! the revision each agent last read, the sessions that continue others, the launches of T3
 //! delegates, the worktrees each session wrote Yard Log in, the directory of each session's main
-//! agent, the sessions that asked for Yard, the control token, and each session's events. Each
-//! file is written whole to a temporary file beside it and renamed into place, so a reader never
-//! meets one half written; a change that reads a file and writes it back holds the directory's
-//! lock while it does.
+//! agent, the sessions that asked for Yard, the control token, each session's events and, in
+//! connected mode, the outbox of versions not yet sent to Yard Server. Each file is written whole
+//! to a temporary file beside it and renamed into place, so a reader never meets one half
+//! written; a change that reads a file and writes it back holds the directory's lock while it
+//! does.
 
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
@@ -15,6 +16,7 @@ use loft_ports::sync::{read_if_present, remove_if_present, replace_synced};
 use loft_ports::{io_error, lock};
 
 use crate::YardStoreError;
+use crate::outbox::Outbox;
 
 /// The directory under the person's home directory.
 pub const HOME_DIR: &str = ".yard";
@@ -47,6 +49,8 @@ pub enum HomeFile {
     Token,
     /// A newer page server's request that the running one stop.
     Stop,
+    /// The last run of the flush for each address of Yard Server.
+    Flush,
     /// Deliberate stop, independent of requests to replace a running instance.
     Paused,
     /// Bounded history of page server attempts.
@@ -68,6 +72,7 @@ impl HomeFile {
             Self::Asked => "asked.json",
             Self::Token => "token",
             Self::Stop => "stop.json",
+            Self::Flush => "flush.json",
             Self::Paused => "paused.json",
             Self::History => "server-history.json",
         }
@@ -115,6 +120,18 @@ impl Home {
     #[must_use]
     pub fn path(&self, file: HomeFile) -> PathBuf {
         self.dir.join(file.name())
+    }
+
+    /// The directory of the outbox of versions not yet sent to Yard Server, `outbox/`.
+    #[must_use]
+    pub fn outbox_dir(&self) -> PathBuf {
+        self.dir.join("outbox")
+    }
+
+    /// The outbox of versions not yet sent to the Yard Server at `endpoint`.
+    #[must_use]
+    pub fn outbox(&self, endpoint: &str) -> Outbox {
+        Outbox::new(self.outbox_dir(), endpoint)
     }
 
     /// Record the first observation of a session or the resumption of a particular

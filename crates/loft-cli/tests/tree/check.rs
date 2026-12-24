@@ -7,7 +7,8 @@ use std::process::Command;
 use serde_json::Value;
 use software_plant::{Clock, GitScenario};
 
-use crate::common::{EPOCH, Scratch, offline, schema, stderr, stdout};
+use crate::common::telemetry::offline;
+use crate::common::{EPOCH, Scratch, schema, stderr, stdout};
 
 const PRODUCT: &str = "products/reading-list/product.yaml";
 const SHARE: &str = "products/reading-list/sharing/share-a-list.yaml";

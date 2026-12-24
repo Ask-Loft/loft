@@ -10,11 +10,12 @@ use yardlog::codec::ROOT;
 use yardlog::write::Facts;
 use yardlog::{Actor, Time, YardLog};
 use yardlog_store::git::YardGit;
-use yardlog_store::{Held, Place, YardStore, YardStoreError};
+use yardlog_store::{Held, Place, YARD, YardStore, YardStoreError};
 
 use super::args::{Beyond, DEFAULT_BASE, DEFAULT_PORT};
 use super::failure::{self, Failure};
 use super::page;
+use crate::out::errln;
 
 /// The branch's Yard Log, where a command finds it.
 pub struct Branch {
@@ -33,7 +34,7 @@ impl Branch {
 
     /// The Yard Log of the branch `place` is on.
     pub fn at(git: YardGit, place: Place, beyond: Beyond) -> Result<Self, Failure> {
-        let store = YardStore::new(place)?;
+        let store = YardStore::new(place)?.with_outbox(super::connected::flush::outbox());
         Ok(Self { git, store, beyond })
     }
 
@@ -100,11 +101,17 @@ impl Branch {
 
     /// Whether the tip of the base branch `base`, as Yard Log's root records it, holds that root.
     pub fn base_holds(&self, base: &str) -> Result<bool, Failure> {
-        if self.store.branch() == base {
+        Ok(self.merged_into(self.store.branch(), base)?)
+    }
+
+    /// Whether the tip of `base` holds the root of `branch`'s Yard Log, so that the merge
+    /// closed it.
+    pub fn merged_into(&self, branch: &str, base: &str) -> Result<bool, YardStoreError> {
+        if branch == base {
             return Ok(false);
         }
-        let root = format!("{}/{ROOT}", self.store.folder_rel());
-        Ok(self.git.holds(self.tree(), base, &root)?)
+        let root = format!("{YARD}/{branch}/{ROOT}");
+        self.git.holds(self.tree(), base, &root)
     }
 
     /// What a change to an Assembly's Yard Log `log` is given that only git and the machine know:
@@ -202,8 +209,13 @@ impl Branch {
             }
             Ok((next, value))
         };
-        match self.store.update(upgraded) {
-            Ok(updated) => Ok(Ok(updated.value)),
+        match self.store.update_with_git(Some(&self.git), upgraded) {
+            Ok(updated) => {
+                if let Some(unsent) = &updated.unsent {
+                    errln!("{unsent}");
+                }
+                Ok(Ok(updated.value))
+            }
             Err(Unapplied::Store(error)) => Err(error.into()),
             Err(Unapplied::Refused(refused)) => Ok(Err(refused)),
             Err(Unapplied::Failed(failure)) => Err(failure),
@@ -300,6 +312,7 @@ mod tests {
         let place = Place {
             tree: dir.clone(),
             branch: Some("feat/x".to_owned()),
+            checked_out: Some("feat/x".to_owned()),
             common_dir: dir.join(".git"),
             git_yard: dir.join(".git").join("yard"),
         };

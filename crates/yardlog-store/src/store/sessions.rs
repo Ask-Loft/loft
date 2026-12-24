@@ -10,8 +10,20 @@ use loft_ports::path::RelPath;
 use loft_ports::sync::{read_if_present, replace_synced};
 
 use super::YardStore;
+use super::outgoing::{self, SavedPosition, SavedRoot};
 use crate::YardStoreError;
-use crate::session::{SessionFile, checked, listed, live_dir, saves_over};
+use crate::session::{SavedFile, SessionFile, checked, listed, live_dir, saves_over};
+
+/// The session files a write saves into Yard Log's folder, and whether it saved every live copy
+/// that differs.
+pub(crate) struct Saved {
+    pub(crate) files: Vec<SavedFile>,
+    pub(crate) all: bool,
+    /// The version of `git.yaml` the write saved, in connected mode, where it saved one.
+    pub(crate) position: Option<SavedPosition>,
+    /// The version of Yard Log's passport the write changed, in connected mode, where it changed it.
+    pub(crate) root: Option<SavedRoot>,
+}
 
 impl YardStore {
     /// The path of a session's file in Yard Log's folder.
@@ -54,27 +66,50 @@ impl YardStore {
     /// Rewrites a session's file, as a command that upgrades the files does outside the session's
     /// events: its live copy where there is one, as [`Self::write_session`] does, and its copy in
     /// Yard Log's folder, saved through the journal under Yard Log's lock, so that the next
-    /// commit carries the rewrite.
+    /// commit carries the rewrite. In connected mode it puts a new version of an activity file or
+    /// totals file into the outbox: the warning that names it, where the outbox could not take it.
     ///
     /// # Errors
     ///
-    /// `session` cannot name a file, the lock cannot be taken, or the file cannot be written.
+    /// `session` cannot name a file, the lock cannot be taken, Yard Log cannot be read, or the file
+    /// cannot be written.
     pub fn rewrite_session(
         &self,
         file: SessionFile,
         session: &str,
         bytes: &[u8],
-    ) -> Result<(), YardStoreError> {
+    ) -> Result<Option<String>, YardStoreError> {
         checked(session)?;
         if self.live_session_path(file, session).is_file() {
             self.write_session(file, session, bytes)?;
         }
         let _locked = self.locked()?;
+        // Changed by no write of Yard Log, the file is sent from here, as a write sends its own,
+        // to the Yard Log whose root is read before the rewrite is saved. A root that does not
+        // read leaves the rewrite as it is without connected mode, and the file unsent.
+        let sending = self.outbox.as_ref().map(|outbox| {
+            let root = self.root_unlocked().ok().flatten().and_then(Result::ok);
+            (outbox, root.map(|root| root.key))
+        });
         let mut changes = Changes::default();
         changes
             .write
             .insert(self.folder_file(file, session), bytes.to_vec());
-        Ok(self.journal().save(&changes)?)
+        self.journal().save(&changes)?;
+        let Some((outbox, yard_log)) = sending else {
+            return Ok(None);
+        };
+        let Some(yard_log) = yard_log else {
+            let unread = format!("of {} (Yard Log's root does not read)", file.name(session));
+            return Ok(outgoing::warning(outbox, &[unread]));
+        };
+        let saved = SavedFile {
+            kind: file,
+            session: session.to_owned(),
+            bytes: bytes.to_vec(),
+        };
+        let (_, left_out) = outgoing::put_sessions(outbox, yard_log, &[saved]);
+        Ok(outgoing::warning(outbox, &left_out))
     }
 
     /// Session `session`'s file of `kind`: its live copy where there is one, else the copy in
@@ -98,10 +133,15 @@ impl YardStore {
     }
 
     /// Adds to `changes` each live copy whose bytes differ from its copy in Yard Log's folder,
-    /// leaving a copy of a format this `loft` does not write as it is; whether no live copy was
-    /// left unsaved because its folder copy could not be read.
-    pub(crate) fn save_live(&self, changes: &mut Changes) -> bool {
-        let mut saved_all = true;
+    /// leaving a copy of a format this `loft` does not write as it is: each file it adds, and
+    /// whether no live copy was left unsaved because its folder copy could not be read.
+    pub(crate) fn save_live(&self, changes: &mut Changes) -> Saved {
+        let mut saved = Saved {
+            files: Vec::new(),
+            all: true,
+            position: None,
+            root: None,
+        };
         let live = SessionFile::ALL.into_iter().flat_map(|kind| {
             let files = listed(&self.live_dir().join(kind.folder()));
             files
@@ -112,16 +152,21 @@ impl YardStore {
             // A folder copy that cannot be read is left, as every reader leaves it, rather than
             // refuse the write it does not belong to.
             let Ok(folder) = read_if_present(&self.session_path(kind, &session)) else {
-                saved_all = false;
+                saved.all = false;
                 continue;
             };
             if saves_over(kind, folder.as_deref(), &bytes) {
                 changes
                     .write
-                    .insert(self.folder_file(kind, &session), bytes);
+                    .insert(self.folder_file(kind, &session), bytes.clone());
+                saved.files.push(SavedFile {
+                    kind,
+                    session,
+                    bytes,
+                });
             }
         }
-        saved_all
+        saved
     }
 
     /// Removes the live copies kept under this branch's name, where they can be removed.
@@ -157,6 +202,6 @@ impl YardStore {
 
     /// A session's file in Yard Log's folder, by its path from the top of the worktree.
     fn folder_file(&self, kind: SessionFile, session: &str) -> RelPath {
-        RelPath::new(format!("{}/{}", self.folder_rel(), kind.name(session)))
+        self.folder.rel_path(&kind.name(session))
     }
 }

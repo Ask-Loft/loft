@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
-import { PLUGIN_VERSION } from '../hooks/adapter'
-import { deferred, flagOf, HOME, readDoc, SESSION, spawn, start, stage, TREE, world, yardRuns, type On } from './yard-world'
+import { PLUGIN_VERSION } from '../../hooks/adapter'
+import { deferred, flagOf, HOME, readDoc, SESSION, spawn, start, stage, TREE, world, yardRuns, type On } from '../yard-world'
 
 test('a loft that speaks the yard protocol turns Yard Client on: its six tools are registered at the start', async ($, on) => {
   const w = world(on)
@@ -16,16 +16,16 @@ test('a loft with no yard commands leaves Yard Client off, registers no tool and
   await start($)
   expect(w.state.tools).toEqual([])
   expect(w.state.toasts).toHaveLength(1)
-  expect(w.state.toasts[0]).toMatch(new RegExp(`Yard Client is off: the loft plugin ${PLUGIN_VERSION.replaceAll('.', '\\.')} speaks the yard protocol 1–6, and \`loft\` runs loft .*, which has no yard commands\\. To use Yard Client, bring loft up to date, or set the loft plugin's loftCommand setting\\.`))
+  expect(w.state.toasts[0]).toMatch(new RegExp(`Yard Client is off: the loft plugin ${PLUGIN_VERSION.replaceAll('.', '\\.')} speaks the yard protocol 1–7, and \`loft\` runs loft .*, which has no yard commands\\. To use Yard Client, bring loft up to date, or set the loft plugin's loftCommand setting\\.`))
   const denied = await $.tool.call({ tool: 'mcp__loft__yard_read' })
   expect(denied.deny ?? denied.text).toMatch(/Yard Client is off/)
 })
 
 test('a loft of a newer protocol than the plugin speaks leaves Yard Client off and names the plugin to update', async ($, on) => {
-  const w = world(on, { protocol: 7 })
+  const w = world(on, { protocol: 8 })
   await start($)
   expect(w.state.tools).toEqual([])
-  expect(w.state.toasts[0]).toMatch(/runs loft 2\.2\.1, which speaks the yard protocol 7\. To use Yard Client, bring the loft plugin up to date/)
+  expect(w.state.toasts[0]).toMatch(/runs loft 2\.2\.1, which speaks the yard protocol 8\. To use Yard Client, bring the loft plugin up to date/)
 })
 
 test('a loft of protocol 6 adds yard_assembly to the six tools, and a loft of an earlier protocol leaves it out', async ($, on) => {

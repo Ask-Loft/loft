@@ -38,6 +38,8 @@ pub struct Root {
     pub base: String,
     /// The branch's name when Yard Log was opened, where the branch has been renamed since.
     pub opened_as: Option<String>,
+    /// Where Yard Log is a wave's: the parent's Yard Log and the parent's stage that opened it.
+    pub parent: Option<Parent>,
     pub title: String,
     pub revision: u64,
     /// The Act of the write that opened it.
@@ -59,6 +61,14 @@ pub struct Root {
     pub settlings: Vec<Settling>,
     /// What an Assembly's root holds beside a plain root's; none for a plain Yard Log.
     pub assembly: Option<Box<Assembly>>,
+}
+
+/// The parent of a wave's Yard Log (the Feature "Nest a branch under a stage"): the parent's Yard
+/// Log, on the wave's base branch, and the parent's stage that opened the wave.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Parent {
+    pub key: YardLogKey,
+    pub opened_by: StageKey,
 }
 
 /// A stage as the root lists it.
@@ -235,6 +245,7 @@ impl YardLog {
                 branch: branch.to_owned(),
                 base: base.to_owned(),
                 opened_as: None,
+                parent: None,
                 title: branch.to_owned(),
                 revision: 0,
                 opened: Act {
@@ -262,6 +273,22 @@ impl YardLog {
         self.stages
             .iter()
             .flat_map(|file| std::iter::once(&file.stage).chain(&file.blocks))
+    }
+
+    /// Every version of every block, each stage's before its blocks', in order, with the key of
+    /// the stage that holds it.
+    pub fn versions(&self) -> impl Iterator<Item = (StageKey, &Block, &Version)> {
+        self.stages.iter().flat_map(|file| {
+            let stage = file.stage.key.stage();
+            std::iter::once(&file.stage)
+                .chain(&file.blocks)
+                .flat_map(move |block| {
+                    block
+                        .versions
+                        .iter()
+                        .map(move |version| (stage, block, version))
+                })
+        })
     }
 
     /// The block whose key is `key`, with the stage that holds it.

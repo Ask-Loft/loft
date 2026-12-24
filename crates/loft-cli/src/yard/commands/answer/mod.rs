@@ -22,7 +22,7 @@ use crate::yard::args::AnswerArgs;
 use crate::yard::branch::{self, Branch, Unapplied};
 use crate::yard::caller::{Caller, Continuations};
 use crate::yard::failure::{self, Failure};
-use crate::yard::plan_end;
+use crate::yard::session::plan_end;
 use crate::yard::working_tree::{Follows, sent_to, target};
 use answer_input::Named;
 

@@ -228,7 +228,7 @@ test("each of Yard's seven tools has a JSON schema of its input", () => {
   expect(TOOL_NAMES).toEqual(['yard_read', 'yard_write', 'yard_wait', 'yard_withdraw', 'yard_close', 'yard_published', 'yard_assembly'])
   const schema = (name: (typeof TOOL_NAMES)[number]) => specOf(name).inputSchema as { properties: object; required: string[] }
   expect(Object.keys(schema('yard_read').properties)).toEqual(['since', 'reports', 'tree'])
-  expect(Object.keys(schema('yard_write').properties)).toEqual(['batch', 'basedOn', 'send', 'tree'])
+  expect(Object.keys(schema('yard_write').properties)).toEqual(['batch', 'basedOn', 'send', 'parent', 'tree'])
   expect(schema('yard_wait').required).toEqual(['submission'])
   expect(schema('yard_withdraw').required).toEqual(['submission'])
   expect(Object.keys(schema('yard_close').properties)).toEqual(['drop', 'tree'])
@@ -389,6 +389,12 @@ test("each tool runs its loft yard command with the caller's session and, for a 
     stdin: '[{"id":"x"}]',
   })
   expect(commandOf('yard_published', { branch: 'feat/x', note: 'n' }, main).args).toEqual(['published', '--branch', 'feat/x', '--note', 'n', '--session', 's1'])
+})
+
+test("yard_write's parent opens a wave's Yard Log with `--parent <branch>:<stage id>`", () => {
+  const { args } = commandOf('yard_write', { batch: [{ id: 'x' }], parent: 'feat/product:w4' }, { session: 's1' })
+  expect(args).toEqual(['write', '--input', '-', '--parent', 'feat/product:w4', '--session', 's1'])
+  expect(argumentsOf('yard_write', { batch: [], parent: 4 })).toEqual({ fault: '`yard_write`: the field `parent` must be a string.' })
 })
 
 test('Reject with no notes typed records the block as rejected with no reason', () => {

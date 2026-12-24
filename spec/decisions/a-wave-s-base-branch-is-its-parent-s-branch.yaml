@@ -1,0 +1,85 @@
+key: 01a28946-8d6c-7209-8e65-ce970e81029e
+slug: a-wave-s-base-branch-is-its-parent-s-branch
+title: "A wave's base branch is its parent's branch"
+context: "The base branch is what a branch is merged into: every command and the page check against it whether a merge closed Yard Log, and `git.yaml` takes the merge base against it. The write that opens Yard Log records it from `--base`, else the local branch git's reflog says the branch was created from, else `--default-base`, to which the mod passes `baseBranch`, else `develop`, as the decision 'Yard Log's base branch is the branch it was cut from' chose; the mod never passes `--base`. A wave's branch cut from `HEAD`, from a commit, or in a worktree its host cuts, has no reflog entry naming the parent's branch, so its base falls to `baseBranch` or `develop`. Of the four waves of one line of work, three recorded a base other than the branch their pull request merges into, and one took a misspelled `baseBranch`. A wave whose base is wrong is checked against the wrong branch, its `git.yaml` gives a merge base against a branch it is not merged into, and its parent's Yard Log cannot be found from its base."
+state:
+  kind: accepted
+  selectedOption: 01a28946-8d6c-7209-8e65-ce9ba46f00ce
+  outcome: "The write that opens a wave's Yard Log is given `--parent <branch>:<stage id>`, and records that branch as the wave's base branch, whatever the reflog says or `baseBranch` names; the mod still never passes `--base`, as the Feature 'Nest a branch under a stage' states."
+drivers:
+  - key: 01a28946-8d6c-7209-8e65-ce98b3115193
+    kind: local
+    label: "Base is the merge target"
+    statement: "A wave's base branch is the branch it is merged into, however its branch was cut."
+  - key: 01a28946-8d6c-7209-8e65-ce99a0302731
+    kind: local
+    label: "No base by hand"
+    statement: "An agent cannot record as a base any branch it likes."
+  - key: 01a28946-8d6c-7209-8e65-ce9aa06bf7a9
+    kind: local
+    label: "Works where the host cuts the branch"
+    statement: "A wave's base is right where the agent did not cut the branch itself."
+options:
+  - key: 01a28946-8d6c-7209-8e65-ce9ba46f00ce
+    title: "The parent names its branch"
+    description: "`--parent` names the parent's branch and its stage; the write records that branch as the base, once it finds that branch's Yard Log holding that stage."
+  - key: 01a28946-8d6c-7209-8e65-ce9c6b4c5cc7
+    title: "Cut each wave by name"
+    description: "The skill tells the agent to cut each wave's branch from the parent's branch by name, so that the reflog names it; nothing else changes."
+  - key: 01a28946-8d6c-7209-8e65-ce9d755a8e7f
+    title: "Leave it"
+    description: "A wave cut from `HEAD` keeps the base the setting gives, and `--parent` refuses where that base's Yard Log holds no such stage."
+assessments:
+  - option: 01a28946-8d6c-7209-8e65-ce9ba46f00ce
+    driver: 01a28946-8d6c-7209-8e65-ce98b3115193
+    rating: supports
+    rationale: "the base is the parent's branch, which the wave merges into"
+  - option: 01a28946-8d6c-7209-8e65-ce9ba46f00ce
+    driver: 01a28946-8d6c-7209-8e65-ce99a0302731
+    rating: supports
+    rationale: "the branch must hold a Yard Log with that stage, else the write is refused"
+  - option: 01a28946-8d6c-7209-8e65-ce9ba46f00ce
+    driver: 01a28946-8d6c-7209-8e65-ce9aa06bf7a9
+    rating: supports
+    rationale: "the reflog is not asked"
+  - option: 01a28946-8d6c-7209-8e65-ce9c6b4c5cc7
+    driver: 01a28946-8d6c-7209-8e65-ce98b3115193
+    rating: supports
+    rationale: "where the agent follows it, the reflog names the parent's branch"
+  - option: 01a28946-8d6c-7209-8e65-ce9c6b4c5cc7
+    driver: 01a28946-8d6c-7209-8e65-ce99a0302731
+    rating: supports
+    rationale: "the base still comes from git alone"
+  - option: 01a28946-8d6c-7209-8e65-ce9c6b4c5cc7
+    driver: 01a28946-8d6c-7209-8e65-ce9aa06bf7a9
+    rating: conflicts
+    rationale: "a branch the host cuts from `HEAD` keeps the setting's base, and the tools cannot correct it"
+  - option: 01a28946-8d6c-7209-8e65-ce9d755a8e7f
+    driver: 01a28946-8d6c-7209-8e65-ce98b3115193
+    rating: conflicts
+    rationale: "a wave cut from `HEAD` is merged into a branch other than its base"
+  - option: 01a28946-8d6c-7209-8e65-ce9d755a8e7f
+    driver: 01a28946-8d6c-7209-8e65-ce99a0302731
+    rating: supports
+    rationale: "nothing changes"
+  - option: 01a28946-8d6c-7209-8e65-ce9d755a8e7f
+    driver: 01a28946-8d6c-7209-8e65-ce9aa06bf7a9
+    rating: conflicts
+    rationale: "the wave cannot name its parent until it is cut again"
+consequences:
+  - key: 01a28946-8d6c-7209-8e65-ce9ecd2aea75
+    kind: benefit
+    statement: "A wave's merge is checked against its parent's branch, and its `git.yaml` gives the merge base against the branch it is merged into."
+  - key: 01a28946-8d6c-7209-8e65-ce9ff208ef89
+    kind: cost
+    statement: "The base branch has a source the decision 'Yard Log's base branch is the branch it was cut from' did not list, ahead of the reflog, for a write given `--parent`."
+  - key: 01a28946-8d6c-7209-8e65-cea07dc9973c
+    kind: obligation
+    statement: "A write is given either `--parent` or `--base`, never both."
+subjects:
+  - role: affected
+    node: 01a1647b-208d-7169-85c8-9a4c743bc0a1
+  - role: outcome
+    node: 01a288ff-9939-705b-aa7c-fa58ce7daf43
+mentions:
+  - 01a169c2-313a-70c2-8ca5-2cf71f89c128

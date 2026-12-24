@@ -25,9 +25,11 @@ requirements:
       - key: 01a286de-a1e3-7298-b17a-cdfefdc0cec5
         name: "Under protocol 5 and later, `loft yard serve` takes `--background`."
       - key: 01a23db4-ddae-71a1-80e2-38b66ebb8d55
-        name: "The report gives protocol 6, under which `loft yard assembly start` starts an Assembly."
+        name: "Under protocol 6 and later, `loft yard assembly start` starts an Assembly."
+      - key: 01a21406-1006-7412-b332-118decb19f7a
+        name: "The report gives protocol 7, under which `loft yard flush` and `loft yard status` exist."
       - key: 01a177f9-f61a-77e3-89ef-0d0bfe35cd61
-        name: "The Claude adapter accepts protocols 1 through 6."
+        name: "The Claude adapter accepts protocols 1 through 7."
       - key: 01a286de-a1e3-7298-b17a-cdffcd01367f
         name: "The mod uses `--background` with protocol 5 and later, and retains the foreground invocation for older protocols."
       - key: 01a23db4-ddae-71a1-80e2-38b75179a033
@@ -93,7 +95,7 @@ requirements:
       shall: "identify the supported Claude observation format in its JSON report."
     criteria:
       - key: 01a29597-9282-7275-90d0-99baf2423b07
-        name: "The optional field `claudeObservations` gives the integer 1 with protocol 6."
+        name: "The optional field `claudeObservations` gives the integer 1 with protocol 7."
       - key: 01a29cdc-1bf3-76a4-9122-31ae5039d6c4
         name: "The JSON document `loft-yard-protocol/5` admits both `claudeObservations` and `workingTree.onRequest` in the same report."
       - key: 01a29597-9282-7275-90d0-99bbd8ab2eb4

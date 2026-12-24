@@ -86,7 +86,7 @@ fn a_repeats_on_a_version_of_a_block_other_than_a_task_is_refused_at_its_line() 
 #[test]
 fn a_repeats_in_yard_log_of_the_third_format_is_refused_at_its_line() {
     let (mut files, build, at) = repeating();
-    let root = files[ROOT].replacen("format: yardlog/4", "format: yardlog/3", 1);
+    let root = files[ROOT].replacen("format: yardlog/5", "format: yardlog/3", 1);
     files.insert(ROOT.to_owned(), root);
     // Without the cycles, which the third format does not hold either.
     let cycle = |line: &&str| line.trim_start().starts_with("cycle: ");
