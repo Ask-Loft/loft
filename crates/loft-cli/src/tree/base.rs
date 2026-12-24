@@ -57,14 +57,21 @@ pub struct Tree {
 
 /// The tree at the commit where HEAD left `revision`, read.
 pub fn read_tree(git: &GitCommand, root: &Path, revision: &str) -> Result<Tree, Stop> {
-    let Base { commit, files } = read(git, root, revision)?;
-    let (document, sites) = codec::read_sited(&files).map_err(|errors| unread(&commit, &errors))?;
-    Ok(Tree {
-        revision: revision.to_owned(),
-        commit,
-        document,
-        sites,
-    })
+    read(git, root, revision)?.tree(revision)
+}
+
+impl Base {
+    /// Reads the document while keeping the files available for a file comparison.
+    pub fn tree(&self, revision: &str) -> Result<Tree, Stop> {
+        let (document, sites) =
+            codec::read_sited(&self.files).map_err(|errors| unread(&self.commit, &errors))?;
+        Ok(Tree {
+            revision: revision.to_owned(),
+            commit: self.commit.clone(),
+            document,
+            sites,
+        })
+    }
 }
 
 /// The base's read errors, each naming the commit, as errors of kind `base`.

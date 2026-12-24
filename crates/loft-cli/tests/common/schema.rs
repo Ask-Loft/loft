@@ -40,7 +40,7 @@ fn check(value: &Value, schema: &Value, root: &Value, at: &str, found: &mut Vec<
         return check(value, &root["$defs"][name], root, at, found);
     }
     if let Some(branches) = schema["oneOf"].as_array() {
-        return one_of(value, branches, root, at, found);
+        one_of(value, branches, root, at, found);
     }
     if let Some(expected) = schema.get("const")
         && value != expected
