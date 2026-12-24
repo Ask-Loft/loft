@@ -36084,7 +36084,7 @@ links:
       - file: "crates/yardlog/tests/assembly/checks/qa.rs"
         name: "an_issue_s_options_are_qa_and_each_station_before_it_which_loft_gives"
         body: b1057be9e08bdb750474ea2f276302eddb9198e1ef40ddfdf2cb407f4b18aa58
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "an_issue_is_read_with_qa_and_each_station_before_it_and_its_answer_sends_the_assembly_there"
         body: 1f8ec979a8619cd515b0c1884fb8f826257a9b667cf1ab6570845c9b7f9ecf95
   - node: 01a23be9-04b6-7011-83c3-f768ba6a190a
@@ -36099,7 +36099,7 @@ links:
       - file: "crates/yardlog/tests/assembly/checks/qa.rs"
         name: "an_issue_answered_with_a_station_before_qa_ends_qa_s_cycle_as_sent_back_there"
         body: 3ba9043fd5b04a4957002728d1ed5b7a18f8fab18d427379657ecbc3da56203c
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "an_issue_is_read_with_qa_and_each_station_before_it_and_its_answer_sends_the_assembly_there"
         body: 1f8ec979a8619cd515b0c1884fb8f826257a9b667cf1ab6570845c9b7f9ecf95
   - node: 01a2557d-8669-729e-8a32-a982f5df5db5
@@ -36108,7 +36108,7 @@ links:
       - file: "crates/yardlog/tests/assembly/checks/qa.rs"
         name: "issues_answered_together_with_stations_before_qa_send_the_assembly_back_once_to_the_earliest_naming_each"
         body: fc6c8bbe9a8d7c2a0388df5ed42139245cc15280528d0f4a3b65de5774aaa11a
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "issues_answered_together_send_the_assembly_back_once_and_the_return_names_each"
         body: 1a8e9f4e3c3dd56944fc669d58040629c35518a17f4e1f61e5151df9e6451724
   - node: 01a2557d-8669-729e-8a32-a983e40f626b
@@ -36117,7 +36117,7 @@ links:
       - file: "crates/yardlog/tests/assembly/checks/qa.rs"
         name: "the_return_s_reason_gives_each_issue_it_names_by_its_prompt_followed_by_the_person_s_words"
         body: 1295ba718f761f14693a27df806679e655b3ed7b5b335a9e3cd1231770550c75
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "issues_answered_together_send_the_assembly_back_once_and_the_return_names_each"
         body: 1a8e9f4e3c3dd56944fc669d58040629c35518a17f4e1f61e5151df9e6451724
   - node: 01a2596f-59c2-71bc-b0bb-0956936c36a9
@@ -36147,7 +36147,7 @@ links:
       - file: "crates/yardlog/tests/assembly/checks/qa.rs"
         name: "an_issue_of_a_review_reads_as_closed_once_a_task_that_closes_it_is_done_naming_its_commit"
         body: 4d881b31a8425931779d86f4847fedcfa949a8d0da4ba4fe0c1f93cae0173011
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "the_ship_request_is_refused_while_a_check_has_not_passed_or_an_issue_is_open"
         body: d5fd9003c89b6bc1a41b575ebf894dd522d45ab9cd8ee9dceb3dd16598d15014
   - node: 01a23be9-04b6-7011-83c3-f76d9fc7dfd2
@@ -36156,7 +36156,7 @@ links:
       - file: "crates/yardlog/tests/assembly/checks/ship_request.rs"
         name: "the_ship_request_is_refused_naming_each_check_and_issue_that_holds_it_and_nothing_changes"
         body: b668c262bfe10ca0d210df0098d25b95361e6e538dc37382d1dad2d9c5822bb2
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "the_ship_request_is_refused_while_a_check_has_not_passed_or_an_issue_is_open"
         body: d5fd9003c89b6bc1a41b575ebf894dd522d45ab9cd8ee9dceb3dd16598d15014
   - node: 01a23be9-04b6-7011-83c3-f76e23bc424e
@@ -36165,7 +36165,7 @@ links:
       - file: "crates/yardlog/tests/assembly/checks/ship_request.rs"
         name: "a_check_whose_last_run_was_interrupted_holds_the_ship_request_back_as_a_failed_one_does"
         body: ff1c69f3f5e81603d0581c5b9c627bc673ae7ad356019510703dfecc818237c1
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "a_check_whose_last_run_was_interrupted_holds_the_ship_request_back"
         body: 23c1a2a85179cd26e86e40289e9a7accf09c6eb5ce20b60e919e754746062566
   - node: 01a27949-e44d-700a-967d-39c97b886310
@@ -36174,7 +36174,7 @@ links:
       - file: "crates/yardlog/tests/assembly/checks/ship_request.rs"
         name: "the_ship_request_waits_for_each_check_to_pass_again_in_the_current_visit_to_qa"
         body: 7f17a9d3cb80f0d30f2d4d8540c6a6d8f4830da697b3b8a8d241e36b61714280
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "a_check_that_passed_in_an_earlier_visit_to_qa_holds_the_ship_request_back_until_it_passes_again"
         body: f0c943fd994ce1877bcbc48e67a45b33cc74a125065c7cd378fa95a29ec12bc1
   - node: 01a27949-e44d-700a-967d-39ca35767c6b
@@ -36186,13 +36186,13 @@ links:
   - node: 01a278f2-4c35-7293-b39e-09874a843ae8
     reviewed: 09097ff00b16868e8b30f54b1d509315e3172785d10605d5794d9765c15037b3
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "the_ship_request_is_refused_while_qa_declares_no_check_though_build_declared_one"
         body: 4e60b695ebfd9c99dccae59a910aeaffa18d8d90f020c8c4949355f9ca75232b
   - node: 01a278f2-4c35-7293-b39e-098889b6a537
     reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "the_ship_request_is_refused_while_qa_declares_no_check_though_build_declared_one"
         body: 4e60b695ebfd9c99dccae59a910aeaffa18d8d90f020c8c4949355f9ca75232b
   - node: 01a278f2-4c35-7293-b39e-098a54ecc087
@@ -36210,34 +36210,34 @@ links:
   - node: 01a278f2-4c35-7293-b39e-098c894f37ca
     reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "the_ship_request_is_refused_while_a_check_has_not_passed_or_an_issue_is_open"
         body: d5fd9003c89b6bc1a41b575ebf894dd522d45ab9cd8ee9dceb3dd16598d15014
   - node: 01a23be9-04b6-7011-83c3-f770d6738229
-    reviewed: c9c7b23089591fed796b9ef0dcbf46bee375716e83eea9112750ce350a479f2b
+    reviewed: 33769e2fb84ac7236145f165b2853b33747396f07f6933fe0cdfa3cd9e9d0238
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "the_read_schema_requires_one_owner_and_a_result_for_each_criterion_of_the_proof"
         body: bb12b653c391dab89bb399b8875c5c2272bc69e4691c88ea5787e9f543851c7a
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "qa_s_proof_does_not_pass_when_only_the_added_interface_lacks_a_test"
         body: b00f84e82aeb73e3ec9873f38d6579328fb4c3f891b1cd140c9d1dc68598d482
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_it_passes"
         body: e46002d9750b18f6c763affb81c59132b352f50f7776fcc93220bf13c62adbff
   - node: 01a2a3c5-1127-779b-bc45-72c8412f8804
     reviewed: 87c42873aa0b833426fb2d930d7c4c08a7fe0df1f324bd3de659e54106fb3361
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "qa_s_proof_holds_only_the_changed_criterion_of_an_interface_changed_alone"
         body: e26e9e8ca71aaad39b952f49f4ae8d9fb24b62aeba145608d8285cedbb198b39
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "qa_s_proof_leaves_out_each_criterion_of_a_changed_feature_that_the_branch_did_not_change"
         body: e9e2cf106f3d95bac5a4c12bde5b726929c22a99de8a661fdcf4f060e5e0e6c6
   - node: 01a2a3c5-1127-779b-bc45-72c9d1c47cc6
     reviewed: 336b8ee00f46a3f7037d615798491bc2d60c251ec011fbdaf0a2e380ea9a2c30
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "the_proof_of_a_view_that_records_no_change_of_its_criteria_gives_each_of_them"
         body: f2d6432f834816263ed65b4208044ef3c97b5edbc034c1e34e464bb824fbbc1f
   - node: 01a2a83e-d16e-7628-9288-a649be1c8572
@@ -36246,31 +36246,52 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
         name: "a proof recorded before Interface coverage shows its note alongside the recorded results"
         body: 7032aef26a2ab2a880d82d9a700e5a7065d9d7a0e7614e255bb8334754d37f70
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "a_proof_that_predates_interface_coverage_keeps_its_results_and_warns_through_ship"
         body: 81ceac343b96e141d2099a8d50848aa9163804109774e13c949648891fc5af01
   - node: 01a2a3c5-1127-779b-bc45-72ca86d2c512
     reviewed: f96dd4e0ae9934ab2883248eadc2ce99082737cf9e96d728b0d9e1c76d8ef237
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "the_proof_of_a_branch_that_adds_and_changes_no_criterion_says_so"
         body: 1f5445b719543324c1718bbea06d87069bd696b3c698b822eea51e257317b961
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
         name: "a proof of a branch that adds and changes no criterion gives the words of the read in place of a bar"
         body: 54408628f49f481692ce794b32dd2e443e13b2d3c9736d44b980edd0ec49994e
   - node: 01a2a379-8b57-70aa-9a51-b75f4f2f3cd5
-    reviewed: 5adf350f874321fa5760f4a05e66d65ba09fc634a3c5f95e8578680844edbdab
+    reviewed: 2d32912dfa339cc418d652b241ee4abb68bec9f834705a94b7b6bb744a24d0fd
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/on_demand.rs"
+        name: "a_mix_of_on_demand_and_ordinary_tests_can_prove_a_criterion"
+        body: b0b9653029ff4c841371d71287716437806875859904144bf8eeb7206036e739
+      - file: "crates/loft-cli/tests/yard/assembly/qa/on_demand.rs"
+        name: "a_passing_check_cannot_prove_a_criterion_with_only_on_demand_tests"
+        body: 172e25e4dce5ae0c50f89103e716deb3e80cbc6ac11f7cd0d2753936b6578586
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_it_passes"
         body: e46002d9750b18f6c763affb81c59132b352f50f7776fcc93220bf13c62adbff
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "a_literal_no_test_holds_is_given_of_a_criterion_that_passes_and_any_other_rule_holds_it_back"
         body: 9023a94b829c37470317b97790aa72be724959db8cd97f6b8b55b47a269709dc
+  - node: 01a2a856-705c-7774-92a8-8bcd4c0b7c60
+    reviewed: 37897db6e13c2b29b3262c229d2e6ce803d4c22319c6ba7ed7e73f5ed3555e55
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/qa/on_demand.rs"
+        name: "an_interface_criterion_with_only_on_demand_tests_stays_unproven"
+        body: 2c998845d7e11df56f08b44e26c4197d15a006fb1cd121128c8193655dfec93b
+      - file: "crates/loft-cli/tests/yard/assembly/qa/on_demand.rs"
+        name: "a_passing_check_cannot_prove_a_criterion_with_only_on_demand_tests"
+        body: 172e25e4dce5ae0c50f89103e716deb3e80cbc6ac11f7cd0d2753936b6578586
+  - node: 01a2a856-705c-7774-92a8-8bce112942be
+    reviewed: 4b8e25a5d5f44d6fd46864375bb77264633717c9cb679f44bedb18c6acd760cf
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/qa/on_demand.rs"
+        name: "an_older_view_without_skip_markers_keeps_its_verdict_when_the_source_changes"
+        body: cd3507870dcd9643c9f1097543e0fb2a8e34afeff3c6adb5d7ff72fdabe5b141
   - node: 01a2a379-8b57-70aa-9a51-b760cec93acc
     reviewed: 742ad2f2bbaa8f92e6a69c287e15e8aacd9b10d73d62743138887705f636d476
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "a_literal_no_test_holds_is_given_of_a_criterion_that_passes_and_any_other_rule_holds_it_back"
         body: 9023a94b829c37470317b97790aa72be724959db8cd97f6b8b55b47a269709dc
   - node: 01a23be9-04b6-7011-83c3-f7718bd69988
@@ -36279,7 +36300,7 @@ links:
       - file: "crates/yardlog/tests/assembly/checks/qa.rs"
         name: "qa_s_proof_is_the_last_trace_view_of_its_last_cycle_and_a_cycle_without_one_has_none"
         body: f800fe811816027d25c034ba59af9da9d34a46f24602ff7b60f17319ac5c1fb5
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_it_passes"
         body: e46002d9750b18f6c763affb81c59132b352f50f7776fcc93220bf13c62adbff
   - node: 01a23be9-04b6-7011-83c3-f7ac68612962
@@ -36630,6 +36651,15 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "at_ship_the_brief_gives_qa_s_proof_and_the_last_run_of_each_check_with_its_exit_code"
         body: 99c1c9624aa00720601154c761607b3fdb11b6fba64d7eb8dbb4b7ce0c5df1ce
+  - node: 01a2a856-705c-7774-92a8-8bcf79b13955
+    reviewed: 0aa9779cb39abe744e478bf50aa85d7c85a7575ef519814623bd9a4b10e6773d
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/qa/on_demand.rs"
+        name: "a_mix_of_on_demand_and_ordinary_tests_can_prove_a_criterion"
+        body: b0b9653029ff4c841371d71287716437806875859904144bf8eeb7206036e739
+      - file: "crates/loft-cli/tests/yard/assembly/qa/on_demand.rs"
+        name: "a_passing_check_cannot_prove_a_criterion_with_only_on_demand_tests"
+        body: 172e25e4dce5ae0c50f89103e716deb3e80cbc6ac11f7cd0d2753936b6578586
   - node: 01a27844-0bbb-7733-8ca3-a17646dc6c09
     reviewed: 36bc6050a5921ebaada00f432c323b2dab1804599f78f4339aed140fe6388880
     tests:
@@ -47572,17 +47602,20 @@ links:
         name: "each issue shows what it stands on, the station the person sent it to, and the run, view or commit that closed it"
         body: 211a1bbd616af8908bfc1fab31027e937b53f3d6277c737a51db6014968e4b72
   - node: 01a2377e-15f0-72f6-894d-85ccc9eff0e0
-    reviewed: c18e0a151f54ef76f6d83518a49e328504b46400bb1feb5515f295d80040593b
+    reviewed: fc06801b3f81681578d945a6cc182aba1d3cdc473de556587d67175eb4d9ce4c
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "the proof explains an Interface criterion with only on-demand tests beside a proven Feature"
+        body: b8be87adaf4f56864af5fed73dd6e0c8b786b004837dede24ad735f1f1c3ee73
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
         name: "QA's proof counts the criteria proven of those the spec diff adds and changes, and shows them as a bar with its numbers in words"
-        body: 96ffe18c8aa4ab3e33d83ec7ec7813fece3c62b8ea36601a765411da26517d22
+        body: e2b62c26fe35b026fffe3eed352b6f13618453aad92fa24988c76e45365b5437
   - node: 01a2a369-20ae-71c9-8ef8-d7d68f4ee52a
     reviewed: 3cbf41af9b18d3fefb7c497289db28c0cfc53884f1594e3b0f07efdde2925795
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
         name: "QA's proof counts the criteria proven of those the spec diff adds and changes, and shows them as a bar with its numbers in words"
-        body: 96ffe18c8aa4ab3e33d83ec7ec7813fece3c62b8ea36601a765411da26517d22
+        body: e2b62c26fe35b026fffe3eed352b6f13618453aad92fa24988c76e45365b5437
   - node: 01a2a369-20ae-71c9-8ef8-d7d741d00b86
     reviewed: e0a2368504c94a3bc8bd0d4894db8211b83270b7d4411249e113a6fb3783449c
     tests:
@@ -47631,6 +47664,27 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
         name: "a criterion not proven gives its reason: no test, the reason it is unverified, or each rule reported of its link"
         body: 3b4b754ba46fb02bcbc5751edd9442c01ae6fa993e7e4ec6fd6a9f812dc5ab55
+  - node: 01a2a856-705c-7774-92a8-8bd8fa8f0ea7
+    reviewed: 9c00b767225db9c9abcdabb57b6fac6d8391670a1ed2e9cdd93813112d9d016a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "the proof explains an Interface criterion with only on-demand tests beside a proven Feature"
+        body: b8be87adaf4f56864af5fed73dd6e0c8b786b004837dede24ad735f1f1c3ee73
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "on-demand tests explain an unproven criterion and count once beside a proven one"
+        body: d9a1d12a805aca8e6e0cebd0650bcce0efea1836155cf9f70f33ddd9cea88b5d
+  - node: 01a2a856-705c-7774-92a8-8bd969b90d1d
+    reviewed: e7a7a46edae12a1b0f191de73fa00561e7c1e26db064186c80590513be7f8bc3
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "on-demand tests explain an unproven criterion and count once beside a proven one"
+        body: d9a1d12a805aca8e6e0cebd0650bcce0efea1836155cf9f70f33ddd9cea88b5d
+  - node: 01a2a856-705c-7774-92a8-8bda915a029e
+    reviewed: a089eb87c2c9dc1d956e3c3c760085d0c91889fe0e85ce91cd98169e20b8f311
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/proof.test.js"
+        name: "on-demand tests explain an unproven criterion and count once beside a proven one"
+        body: d9a1d12a805aca8e6e0cebd0650bcce0efea1836155cf9f70f33ddd9cea88b5d
   - node: 01a2a379-8b59-75cf-855c-ee4cb9950f57
     reviewed: e8ddf9d4b57bf1c6ef86f0995dc7c7605c738017bb5f561bffdada5f7959786a
     tests:
@@ -50040,12 +50094,18 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
         name: "a trace view bars the criteria linked and accepted, counts each state where there is more than one, and folds the accepted"
         body: 05408c4a9ac04f610ef674158a3c47260160b39a63408f90aaeae2af3a23752c
+  - node: 01a2a856-705c-7774-92a8-8bd02eaf0de7
+    reviewed: 5839cca7b55e6c59fb3d41c07db2822f8cdf0132451881ee0f82963909c9e6c9
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
+        name: "trace names an on-demand test without changing the state of its link"
+        body: ac851e2282147d707f26e10932286cedb9313f48254454dd846c69c91421636f
   - node: 01a1646f-546d-7042-befd-eae166cc8004
     reviewed: a56fa7d40bb59fe38e77f0fb78bf1a03f271cf5135eabed48e6adf5360ae4cc5
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
         name: "trace counts a changed Interface beside a Feature and opens it to its Requirements and tests"
-        body: b44987bc059a41c5235cba03522640ab590b260a6a140f3630fe62cd0c3ae724
+        body: d1f1a9511bf822ef6256f472c2a2fcead9a4654ecee547b282cf2905ee3160a0
       - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
         name: "a trace view bars the criteria linked and accepted, counts each state where there is more than one, and folds the accepted"
         body: 05408c4a9ac04f610ef674158a3c47260160b39a63408f90aaeae2af3a23752c
@@ -50066,7 +50126,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
         name: "trace counts a changed Interface beside a Feature and opens it to its Requirements and tests"
-        body: b44987bc059a41c5235cba03522640ab590b260a6a140f3630fe62cd0c3ae724
+        body: d1f1a9511bf822ef6256f472c2a2fcead9a4654ecee547b282cf2905ee3160a0
       - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
         name: "a trace view bars the criteria linked and accepted, counts each state where there is more than one, and folds the accepted"
         body: 05408c4a9ac04f610ef674158a3c47260160b39a63408f90aaeae2af3a23752c
@@ -50084,7 +50144,7 @@ links:
         body: d8d97ba5b957d1894ef918b19f393d057d6169ca9689296abf16c090b115a05c
       - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
         name: "trace counts a changed Interface beside a Feature and opens it to its Requirements and tests"
-        body: b44987bc059a41c5235cba03522640ab590b260a6a140f3630fe62cd0c3ae724
+        body: d1f1a9511bf822ef6256f472c2a2fcead9a4654ecee547b282cf2905ee3160a0
       - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
         name: "a trace view opens folded to its bar, its counts, its Features and its base"
         body: 368a2505ea8c7845e6cfeabe59e6e882a8bfb8c1cf57942b8a8476a1f3300556
@@ -50105,7 +50165,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
         name: "trace counts a changed Interface beside a Feature and opens it to its Requirements and tests"
-        body: b44987bc059a41c5235cba03522640ab590b260a6a140f3630fe62cd0c3ae724
+        body: d1f1a9511bf822ef6256f472c2a2fcead9a4654ecee547b282cf2905ee3160a0
       - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
         name: "each Feature of a trace view starts folded to its label, its name, the number of its criteria linked and a bar"
         body: c7faee83b3b73ab3b2937d1f769c1dbc9fc0f55457163286589d42aabc155144
@@ -50114,7 +50174,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
         name: "trace counts a changed Interface beside a Feature and opens it to its Requirements and tests"
-        body: b44987bc059a41c5235cba03522640ab590b260a6a140f3630fe62cd0c3ae724
+        body: d1f1a9511bf822ef6256f472c2a2fcead9a4654ecee547b282cf2905ee3160a0
       - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
         name: "a Feature the person opened stays open when the page draws it again"
         body: 87087bc869be73037cbd73f73e69ed87a80d375e366496c9dfda6d46490207a6
@@ -50139,13 +50199,13 @@ links:
   - node: 01a2a82d-6819-7743-8902-749cf2b9a9d6
     reviewed: fae888be3092a1156a0a062c60fbf5224a03f227a5d0df8f4bf31a8af2979b4d
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "trace_keeps_the_other_criteria_when_the_branch_only_removes_a_criterion_from_an_interface"
         body: e254f383fc643c0e99a8b99ee409868fa7c80488ff029a17daa0081bc3b36c6b
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "qa_s_proof_does_not_pass_when_only_the_added_interface_lacks_a_test"
         body: b00f84e82aeb73e3ec9873f38d6579328fb4c3f891b1cd140c9d1dc68598d482
-      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/mod.rs"
         name: "qa_s_proof_holds_only_the_changed_criterion_of_an_interface_changed_alone"
         body: e26e9e8ca71aaad39b952f49f4ae8d9fb24b62aeba145608d8285cedbb198b39
   - node: 01a16844-c9d1-72df-8cfa-5cd65a22c107
@@ -50202,6 +50262,72 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/loft/trace.test.js"
         name: "a view recorded with both each criterion’s rules and reconcile’s findings lists only the rules of the branch’s criteria"
         body: d2f27c7af3ac860839bb01695e4fb317eb4eba75e97e5427df4a360c001106af
+  - node: 01a2a856-705c-7774-92a8-8bd2596a8934
+    reviewed: 69b1810c3cd6a14d3b67beb8ede2577f5a3aa13cb6a99894cf2a711386bcf745
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
+        name: "rust_uses_the_ignore_attribute_on_a_function_or_macro_test"
+        body: 8a56f1531a97becd9b0c2624d22e38eb4777f7d6fc7bbcb8baceb0e791ed72fa
+  - node: 01a2a856-705c-7774-92a8-8bd35053c73c
+    reviewed: 68efc23a335652f859f896975804f4349e82b39791564785e7a1755deeb44700
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
+        name: "typescript_type_annotations_do_not_change_skip_options"
+        body: 69b5b11c39b61817d6d4da776899a8ad16764a21d8a4aa3f35be96b20e75969a
+      - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
+        name: "script_skip_and_todo_modifiers_can_be_chained_but_skip_if_is_conditional"
+        body: f8824698aeff5dff1a24d47057e268bffb56b2b3185192606650b6554b9b4b2f
+  - node: 01a2a883-e739-7140-8baa-c5e31436edc5
+    reviewed: 29bd21a821ae0df578572a33d0bfcf41634a09b7174b8873ce33188f4734a2d2
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
+        name: "script_registration_with_only_a_name_is_unfinished"
+        body: da51016a0fdf8de45f188807600f74b1cbafb59234252f957bf9c14b1b5e6ea6
+  - node: 01a2a856-705c-7774-92a8-8bd4eb326d69
+    reviewed: 42749217e2ce3e8cc3c2b17599f629d3bd74394d1bd757fe215ace2a773fd4b5
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
+        name: "python_uses_only_unconditional_skip_decorators"
+        body: 9ab7cdbd452c45c5fa336ea0f2069523cd76fa1ded845c26edb7e5e31f5744b0
+  - node: 01a2a856-705c-7774-92a8-8bd5fd1ccf83
+    reviewed: 71f9f65dbaf356ae1da149557469f030938f35072d2a3811f369361ae880379d
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
+        name: "java_uses_only_unconditional_junit_annotations"
+        body: 86bb6c4b4182fde807dd4d8cf5b16837ab3ccb02c15b2b2fc5573aa1c3e8f819
+  - node: 01a2a883-e739-7140-8baa-c5e43dfcf748
+    reviewed: a099bfefc9f783a0f3998d2cc0277e305dfe12d9019685bc6b4011993864ecc2
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
+        name: "short_skip_names_match_even_when_imported_from_another_library"
+        body: a3f828149629de6f88907e6e190403d5b364a219838e860f74d247a5a4d45749
+  - node: 01a2a856-705c-7774-92a8-8bd6917dcaee
+    reviewed: 905cf481dad649ee0215a43e6268a929188c074ad6142cd396dade7f64702e1a
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
+        name: "typescript_type_annotations_do_not_change_skip_options"
+        body: 69b5b11c39b61817d6d4da776899a8ad16764a21d8a4aa3f35be96b20e75969a
+      - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
+        name: "rust_uses_the_ignore_attribute_on_a_function_or_macro_test"
+        body: 8a56f1531a97becd9b0c2624d22e38eb4777f7d6fc7bbcb8baceb0e791ed72fa
+      - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
+        name: "script_skip_and_todo_modifiers_can_be_chained_but_skip_if_is_conditional"
+        body: f8824698aeff5dff1a24d47057e268bffb56b2b3185192606650b6554b9b4b2f
+      - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
+        name: "python_uses_only_unconditional_skip_decorators"
+        body: 9ab7cdbd452c45c5fa336ea0f2069523cd76fa1ded845c26edb7e5e31f5744b0
+      - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
+        name: "java_uses_only_unconditional_junit_annotations"
+        body: 86bb6c4b4182fde807dd4d8cf5b16837ab3ccb02c15b2b2fc5573aa1c3e8f819
+      - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
+        name: "go_skip_calls_are_runtime_decisions"
+        body: 3e6647c77e3aac0d31bcc9cd041deb43d5b44bcc3259f54dea2b92a789b3e667
+  - node: 01a2a856-705c-7774-92a8-8bd71686cb5a
+    reviewed: 8c27429049a88bd2e5e69f98a54a622ca6c727c1c48401be1c8fa3a9e7adf4a5
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/qa/on_demand.rs"
+        name: "a_mix_of_on_demand_and_ordinary_tests_can_prove_a_criterion"
+        body: b0b9653029ff4c841371d71287716437806875859904144bf8eeb7206036e739
   - node: 01a1646f-546d-7042-befd-eae7dbf9b465
     reviewed: 647ba21538b3ccdb3973b7fd0664e666b07631211d3818db88bb8be007ff5894
     tests:
@@ -55593,34 +55719,52 @@ links:
   - node: 01a23bef-c2ac-7592-a205-ee9addf8d838
     reviewed: fac5653a27e62313843ee86022dc55e39ff0cafdc4217f2732a8feada9ab6b21
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/skill.rs"
         name: "the_assembly_skill_tells_the_agent_at_qa_to_run_the_agent_guide_s_gate_as_checks_and_record_the_proof"
         body: 2820b01db3dfd7be6f406cd6252054d4e87e3ceec1c302bfb6573f7058fe1938
-      - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_summarize_each_run_of_qa_naming_the_tests_that_failed"
         body: 6982dce167b523b83975a7f7cde2caab386d334f1cf32becf8cec62fef54aa9a
   - node: 01a2794c-65dc-75d3-a01e-a9aff16002a4
     reviewed: 1e88daad194c2efb331262bbd8d5f65f3a93b7d1b12d54162be917579d98430b
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_run_each_check_again_every_time_the_assembly_comes_back_to_qa"
         body: cc6a70546a35c73dad9f683dea709a9972cb8aef71500fb3d6d2be1279ebf158
   - node: 01a23bef-c2ac-7592-a205-ee9b50755980
     reviewed: 7466f031b5e1b9b36a5e51ef43e65fd8bbfe16cb1fb87515c5c3d9a777e49f35
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_record_findings_as_a_view_and_a_review_s_as_issues"
         body: 298585984511ecd54373c45df4b7481e5dd097f38b662fa74ecec1ffc8927e56
   - node: 01a23bef-c2ac-7592-a205-ee9cd4fad5b0
     reviewed: 11b73a953eb00aecbb3f6ede8df35b87bce2af686ad64a3f55eb1a6fe36c8f1a
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_raise_each_failure_as_an_issue_and_close_a_review_s_with_its_commit"
         body: da52992aa01e8a3fb48d6ad374edbe1bf7d87604285ab72093540ca65b7fd46a
+  - node: 01a2a883-e739-7140-8baa-c5e05b73cbfe
+    reviewed: 54799b252bec3312bd4a98d2c95f7bfece000ac43c8eb78fcb5c62cac4dbf069
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/qa/skill.rs"
+        name: "the_assembly_skill_groups_unproven_criteria_by_reason_before_ship"
+        body: 37933521a9cce457c298b45a25c32ae6c33d776cd2dfa0d151e805f2fb76d76a
+  - node: 01a2a883-e739-7140-8baa-c5e15e02f495
+    reviewed: 3606f63f17240339666d7747f63f9c86dced5520b306471a979ee8282bcb05ee
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/qa/skill.rs"
+        name: "the_assembly_skill_refreshes_the_proof_after_a_fix_in_build"
+        body: a77ba9fc9a362125fe2aa5faaa4a39f538a782ef996c85bbf78c2c3f90d12642
+  - node: 01a2a883-e739-7140-8baa-c5e238352eab
+    reviewed: 99839e83747315bf4f89176c7a687eaa6909caac0aad0c1c37bfb37590d51cfd
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/qa/skill.rs"
+        name: "the_assembly_skill_closes_an_on_demand_issue_at_qa_and_discloses_the_result_at_ship"
+        body: cc77eeaac4edce91d37044269946f55406e8dd0935ece3357a0da5f9e88b9991
   - node: 01a23bef-c2ac-7592-a205-ee9dcba86089
     reviewed: 3e2fef27619d71eb8ff3d61eef20a01c99f102120c174838fc86bf98b2fcc505
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/qa/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_send_the_ship_request_only_once_qa_passes_with_no_open_issue"
         body: 9ef723e2c0a89992a8d9e4c3b7b30679ca8a371a149caa600597416c7416d389
   - node: 01a2377e-15ef-72f6-a525-6cfa6b845f4d

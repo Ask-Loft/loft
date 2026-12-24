@@ -223,8 +223,17 @@ fn proof(log: &YardLog) -> String {
                 } else {
                     "does not pass"
                 };
+                let tests = criterion["tests"].as_array().map_or(&[][..], Vec::as_slice);
+                let marked = tests.iter().filter(|test| test["onDemand"] == true).count();
+                let note = if marked == 0 {
+                    String::new()
+                } else if marked == tests.len() {
+                    format!(" (all marked on demand, {marked} total, no individual results)")
+                } else {
+                    format!(" ({marked} of {} tests marked on demand)", tests.len())
+                };
                 format!(
-                    "- criterion{label} `{}`: {}: {passes}",
+                    "- criterion{label} `{}`: {}: {passes}{note}",
                     criterion["key"].as_str().unwrap_or_default(),
                     criterion["name"].as_str().unwrap_or_default()
                 )

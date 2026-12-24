@@ -3,6 +3,7 @@
 mod canonical;
 mod java;
 mod languages;
+mod on_demand;
 mod parallel;
 mod script;
 

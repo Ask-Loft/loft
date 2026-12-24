@@ -134,12 +134,18 @@ impl fmt::Display for ParseError {
 pub struct Lines {
     pub first: usize,
     pub last: usize,
+    /// Whether this location declares an unconditional skip.
+    pub on_demand: bool,
 }
 
 impl Lines {
     #[must_use]
     pub const fn new(first: usize, last: usize) -> Self {
-        Self { first, last }
+        Self {
+            first,
+            last,
+            on_demand: false,
+        }
     }
 }
 
