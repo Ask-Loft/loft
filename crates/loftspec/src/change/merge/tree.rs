@@ -10,7 +10,7 @@ use super::exist::{Fate, decide};
 use super::flat::{Flat, Parent, Place, rebuild};
 use super::kind::{merge_kinds, surely_kept};
 use super::place::{Placed, merge_places};
-use super::record::merge_own;
+use super::record::{distinct, merge_own};
 use super::record_lists::Lists;
 use super::references::keep_referenced;
 use crate::codec::{Content, Rec};
@@ -122,7 +122,12 @@ fn merge_records(sides: &[Flat; 3], sure: &BTreeSet<Key>) -> BTreeMap<Key, Rec> 
                 [ours, theirs].map(|side| side.nodes.get(key).map(|node| &node.own));
             let record = match (ours, theirs) {
                 (Some(_), Some(_)) => merge_kinds(*key, sides, sure),
-                (Some(only), None) | (None, Some(only)) => only.clone(),
+                (Some(only), None) | (None, Some(only)) => Rec {
+                    kind: only.kind,
+                    position: only.position,
+                    fields: only.fields.clone(),
+                    conflicts: distinct(&only.conflicts),
+                },
                 (None, None) => unreachable!("a key a side holds"),
             };
             (*key, record)

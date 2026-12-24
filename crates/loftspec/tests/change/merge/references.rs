@@ -297,3 +297,24 @@ fn the_tree_merger_gives_the_document_its_result_reads_into() {
     let merged = merged(&base, &ours, &theirs);
     assert_eq!(merged.document, read(&merged));
 }
+
+#[test]
+fn a_rediscovered_subject_conflict_uses_current_ours_when_both_deleted_the_base_reference() {
+    let mut base = with_second_subject();
+    let mut one = without_second(&base, Some(4));
+    let mut two = without_second(&base, None);
+    let recorded = read(&merged(&base, &one, &two)).conflicts;
+    base.conflicts.clone_from(&recorded);
+    one.conflicts.clone_from(&recorded);
+    two.conflicts = recorded;
+    for (ours, theirs) in [(&one, &two), (&two, &one)] {
+        let document = read(&merged(&base, ours, theirs));
+        let subject = |doc: &Document| doc.decisions[0].consequences[0].subject;
+        assert_eq!(subject(&document), subject(ours));
+        assert_eq!(document.conflicts.len(), 1);
+        assert_eq!(
+            document.conflicts[0].ours.is_some(),
+            subject(ours).is_some()
+        );
+    }
+}

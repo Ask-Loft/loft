@@ -43,8 +43,8 @@ pub(super) fn same_record(left: &Rec, right: &Rec) -> bool {
         && all_same(&left.conflicts, &right.conflicts, same_conflict)
 }
 
-/// Whether two conflicts name the same field with the same sides.
-pub(super) fn same_conflict(left: &ConflictRec, right: &ConflictRec) -> bool {
+/// A change to the named sides is a change to the record, even for the same dispute.
+fn same_conflict(left: &ConflictRec, right: &ConflictRec) -> bool {
     left.field == right.field
         && left
             .sides()
@@ -53,12 +53,17 @@ pub(super) fn same_conflict(left: &ConflictRec, right: &ConflictRec) -> bool {
             .all(|((_, left), (_, right))| same(left, right))
 }
 
-/// Whether a record holds a conflict the same as `conflict`.
-pub(super) fn holds(record: &Rec, conflict: &ConflictRec) -> bool {
-    record
-        .conflicts
-        .iter()
-        .any(|held| same_conflict(held, conflict))
+/// Set membership ignores which side of a merge supplied each alternative.
+pub(super) fn same_dispute(left: &ConflictRec, right: &ConflictRec) -> bool {
+    same_conflict(left, right)
+        || (left.field == right.field
+            && same(left.base.as_ref(), right.base.as_ref())
+            && same(left.ours.as_ref(), right.theirs.as_ref())
+            && same(left.theirs.as_ref(), right.ours.as_ref()))
+}
+
+pub(super) fn holds(conflicts: &[ConflictRec], conflict: &ConflictRec) -> bool {
+    conflicts.iter().any(|held| same_dispute(held, conflict))
 }
 
 /// Whether two lists hold the same items in the same order, by `same`.

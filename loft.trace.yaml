@@ -9555,6 +9555,9 @@ links:
   - node: 8a65c76a-0ddb-4871-a7ae-e76457d57e28
     reviewed: ca4c6923749e1a688b0a40ec893ca9f5082410f80a20c15f19894ef4f050565b
     tests:
+      - file: "crates/loftspec/tests/change/merge/conflicts.rs"
+        name: "exchanging_conflict_sides_changes_the_record_against_deletion"
+        body: d88bd74aec9154f7ce069b0c5b691a387dda9a086204beb46bda61d274cf2b92
       - file: "crates/loftspec/tests/change/merge/file.rs"
         name: "a_record_deleted_on_one_side_and_changed_on_the_other_is_kept_with_a_record_conflict"
         body: 095ed2fa7a16b372288ce35e7059318de559118d57eb7d93e805591805d44d2d
@@ -9782,7 +9785,7 @@ links:
     tests:
       - file: "crates/loftspec/tests/change/merge/lists.rs"
         name: "a_merged_record_that_keeps_its_base_variant_is_read_back_without_a_read_error"
-        body: 03578dc6c8bcc51fa2d9c359a88e86b2137c57552e2c081ac52ec4718ea5263e
+        body: fc38a050d0669eefaa67aff9e016984378152928cf1da267232b2c7014a6e262
   - node: 01a13070-322f-7493-9495-4071687baaed
     reviewed: 79e50321e9040d6252e03454cb1e6f270517fc2ba7332958aac00e8086844d2e
     tests:
@@ -9900,6 +9903,48 @@ links:
       - file: "crates/loftspec/tests/change/merge/file.rs"
         name: "conflicts_the_inputs_hold_merge_as_a_set"
         body: 1141efb021aee5f394eeca2d94a51a3986c54030b324e02e27ad32539c481838
+  - node: 01a2a8bc-7edf-7133-aa11-823d11cbeabf
+    reviewed: 1a9d06c98ca61a12e13fa15cc6ee1a284511f59b54812586b3956747ff134b57
+    tests:
+      - file: "crates/loftspec/tests/change/merge/conflicts.rs"
+        name: "a_rediscovered_conflict_keeps_its_place_before_a_different_base"
+        body: feeec0715c5828471511b866f93e0e97a52fe667abf88a10a1535b4c9549550b
+      - file: "crates/loftspec/tests/change/merge/conflicts.rs"
+        name: "a_record_conflict_swaps_a_deleted_side_but_distinguishes_it_from_an_absent_side"
+        body: e541d3de80af9c4bd0e74b68214b60ed0e22ed4bafe23b911d38b58224976714
+      - file: "crates/loftspec/tests/change/merge/lists.rs"
+        name: "a_rediscovered_list_conflict_swaps_whole_lists_without_reordering_their_items"
+        body: 14ec33be9ccc5192469a95ed014547ea9a8bc4de316c73c743bad0de13b01f23
+      - file: "crates/loftspec/tests/change/merge/moves.rs"
+        name: "a_rediscovered_parent_conflict_names_the_current_parents"
+        body: 93c503016ee736c67ff631bb221efd95cf16b0a032e7740600b0e4ac18004ec4
+  - node: 01a2a8bc-7edf-7133-aa11-823ec680c40d
+    reviewed: 450b76d861ae29a2c2a2ce94987a1b959cf4feec32bbe735ae7fe4cb524f734c
+    tests:
+      - file: "crates/loftspec/tests/change/merge/conflicts.rs"
+        name: "changing_a_field_to_its_two_recorded_values_writes_one_conflict_with_the_current_sides"
+        body: 8224c755ce021d0711ab9212739c5fe3ae18207290bdbd5ef90840b0a0b3a511
+      - file: "crates/loftspec/tests/change/merge/references.rs"
+        name: "a_rediscovered_subject_conflict_uses_current_ours_when_both_deleted_the_base_reference"
+        body: 8e44a45dbd3aadaec2adc1f36ddfa9bb8215b7c355a3f4c5a0927206408e2073
+      - file: "crates/loftspec/tests/change/merge/labels.rs"
+        name: "a_rediscovered_bindings_conflict_keeps_the_current_pulled_side"
+        body: a4b72f6d7fca277daeac7a90fd5cf529588ae927c3bab628e750995e5eb25341
+      - file: "crates/loftspec/tests/change/merge/lists.rs"
+        name: "a_merged_record_that_keeps_its_base_variant_is_read_back_without_a_read_error"
+        body: fc38a050d0669eefaa67aff9e016984378152928cf1da267232b2c7014a6e262
+  - node: 01a2a8bc-7edf-7133-aa11-823f93b4fb4d
+    reviewed: c077e9a27d8bc0759ff89cba3a72ac714d8d8a0aa05e48e326cc4e8bc600e238
+    tests:
+      - file: "crates/loftspec/tests/change/merge/conflicts.rs"
+        name: "mirrored_conflicts_carried_from_either_input_keep_the_first_copy_from_ours_then_theirs"
+        body: 20f3ccb7636256b7dae6021d57e49c305e473c8c40fd0e0b81722acfe22d7009
+  - node: 01a2a8bc-7edf-7133-aa11-8240b91b4916
+    reviewed: bb3ea11215bb625ff85671e133970bf802a9dd54c3ea358e25037ab0ca5e4fea
+    tests:
+      - file: "crates/loftspec/tests/change/merge/conflicts.rs"
+        name: "removing_a_conflict_survives_a_side_swap_unless_the_field_conflicts_again"
+        body: 3a32b63fd53e2599832c029f95ee334f1410d8c2286e4d384c8f8bb372456d60
   - node: 31750541-79f3-4644-98e9-6f9dbcdd0f1e
     reviewed: 9a60fac324a04046ee5d5a7d059a5f4fd809e6636afc1fbb49842ab1c26f29d1
     tests:
