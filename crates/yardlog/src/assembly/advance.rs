@@ -15,12 +15,12 @@ use super::Facts;
 use super::gates::passing;
 use crate::actor::act::{Act, Actor};
 use crate::input::{Input, Request};
-use crate::log::{Block, Given, Response, StageFile, YardLog, order};
+use crate::log::{Block, Given, Response, StageFile, Version, YardLog, order};
 use crate::query::{self, spec_view};
 use crate::record::assembly::{Assembly, Cycle, CycleEnd, Deed, Ending, Pin, Return};
 use crate::record::body::{Body, Status, Verdict};
-use crate::record::keys::{BlockKey, CycleKey, ReturnKey};
-use crate::record::line::{Line, SPEC_APPROVED, StationId};
+use crate::record::keys::{BlockKey, CycleKey, ReturnKey, VersionKey};
+use crate::record::line::{BUILD, Line, SPEC_APPROVED, StationId};
 
 /// The place in the line of the current cycle's station.
 fn at(assembly: &Assembly) -> Option<usize> {
@@ -53,6 +53,42 @@ fn move_on(assembly: &mut Assembly, to: StationId, how: Ending, act: &Act, facts
         head: facts.head.clone(),
         end: None,
     });
+}
+
+/// Writes again, as it stands, each task of Build's stages that is neither done nor dropped,
+/// where the cycle under way has just started at Build: its new version records that cycle and the
+/// Act that started it, so that an active task goes on with the execution it had.
+pub(crate) fn write_again_into_build(log: &mut YardLog) {
+    let Some(cycle) = log.assembly().and_then(Assembly::current) else {
+        return;
+    };
+    if cycle.station.as_str() != BUILD {
+        return;
+    }
+    let (key, act) = (cycle.key, cycle.act.clone());
+    let unfinished: Vec<BlockKey> = log
+        .blocks()
+        .filter(
+            |block| matches!(&block.current().body, Body::Task(task) if task.state.is_unfinished()),
+        )
+        .filter(|block| {
+            log.station_of(block.key)
+                .is_some_and(|station| station.as_str() == BUILD)
+        })
+        .filter(|block| block.current().cycle != Some(key))
+        .map(|block| block.key)
+        .collect();
+    let blocks = log.stages.iter_mut().flat_map(|file| &mut file.blocks);
+    for block in blocks.filter(|block| unfinished.contains(&block.key)) {
+        let body = block.current().body.clone();
+        block.versions.push(Version {
+            key: VersionKey::mint(),
+            act: act.clone(),
+            arrived: None,
+            body,
+            cycle: Some(key),
+        });
+    }
 }
 
 /// Sends the Assembly back as `back` records: ends the current cycle as sent back and starts
@@ -259,6 +295,7 @@ pub(crate) fn settle(log: &mut YardLog, act: &Act, facts: &Facts) {
         if let Some(assembly) = log.root.assembly.as_deref_mut() {
             send_back(assembly, back, &act, facts);
         }
+        write_again_into_build(log);
         return;
     }
     let Some((next, how, pin)) = passed(log, act) else {
@@ -268,6 +305,7 @@ pub(crate) fn settle(log: &mut YardLog, act: &Act, facts: &Facts) {
         assembly.pins.extend(pin);
         move_on(assembly, next, how, act, facts);
     }
+    write_again_into_build(log);
 }
 
 /// The station after the Assembly's, where the gate that ends its station passes, with that

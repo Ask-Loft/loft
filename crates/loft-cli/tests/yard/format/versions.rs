@@ -12,7 +12,7 @@ use crate::common::snapshot::snapshot;
 use crate::common::yard::{ASK, BRANCH, Yard, block, merged, on_head as on};
 
 /// The format this `loft` writes.
-const CURRENT: &str = "yardlog/3";
+const CURRENT: &str = "yardlog/4";
 
 /// The root file of Yard Log in `folder`.
 fn root(folder: &Path) -> String {

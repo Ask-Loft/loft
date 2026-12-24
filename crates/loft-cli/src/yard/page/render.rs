@@ -62,6 +62,9 @@ pub fn version(block: &Block, version: &Version) -> Value {
     fields.insert("number".to_owned(), json!(block.number_of(version)));
     fields.insert("act".to_owned(), act(&version.act));
     arrived(&mut fields, version.arrived);
+    if let Some(cycle) = version.cycle {
+        fields.insert("cycle".to_owned(), json!(cycle.to_string()));
+    }
     fields.insert("body".to_owned(), body(&version.body));
     Value::Object(fields)
 }

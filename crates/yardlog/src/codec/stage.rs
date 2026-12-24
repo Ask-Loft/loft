@@ -9,7 +9,7 @@ use super::reader::{Fields, Read, at, each};
 use crate::actor::act::Channel;
 use crate::log::{Block, Given, Response, Run, RunEnd, StageFile, Version};
 use crate::record::body::{Kind, Verdict};
-use crate::record::keys::{BlockKey, ResponseKey, RunKey, VersionKey};
+use crate::record::keys::{BlockKey, CycleKey, ResponseKey, RunKey, VersionKey};
 use crate::record::line::StationId;
 
 pub(super) fn write(file: &StageFile) -> Out {
@@ -101,6 +101,9 @@ fn versions(block: &Block) -> Out {
             .map(|version| {
                 let mut fields: Vec<Field> = vec![("key", token(&version.key))];
                 fields.extend(write_act(&version.act, version.arrived));
+                if let Some(cycle) = version.cycle {
+                    fields.push(("cycle", token(&cycle)));
+                }
                 fields.extend(write_body(&version.body));
                 Out::Mapping(fields)
             })
@@ -207,6 +210,10 @@ fn read_versions(kind: Kind, fields: &mut Fields<'_>) -> Read<Vec<Version>> {
             key: VersionKey::new(version.key("key")?),
             act: read_act(&mut version)?,
             arrived: read_arrival(&mut version)?,
+            cycle: version
+                .get("cycle")
+                .map(|node| super::reader::key(node).map(CycleKey::new))
+                .transpose()?,
             body: read_body(kind, &mut version)?,
         });
         version.finish()?;

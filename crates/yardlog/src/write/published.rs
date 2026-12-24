@@ -63,6 +63,7 @@ pub fn record(
             act,
             arrived: None,
             body: Body::Loft(Box::new(loft)),
+            cycle: None,
         }],
         responses: Vec::new(),
     });

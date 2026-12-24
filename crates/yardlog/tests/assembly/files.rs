@@ -217,10 +217,10 @@ fn an_assembly_s_yard_log_reads_back_from_its_files_as_it_was_written() {
 }
 
 #[test]
-fn an_assembly_s_yard_log_is_written_in_the_third_format_with_its_assembly_section() {
+fn an_assembly_s_yard_log_is_written_in_the_current_format_with_its_assembly_section() {
     let log = full();
     let root = &files(&log)[ROOT];
-    assert!(root.starts_with("format: yardlog/3\n"), "{root}");
+    assert!(root.starts_with("format: yardlog/4\n"), "{root}");
     assert!(
         root.contains("\nassembly:\n  name: \"A shelf for books\"\n"),
         "{root}"
@@ -329,6 +329,50 @@ fn a_return_an_earlier_loft_recorded_with_its_one_rejection_reads_as_recording_i
     .unwrap();
     assert_eq!(read.assembly().unwrap().returns[0].rejections, [rejected]);
     assert_eq!(read, log);
+}
+
+#[test]
+fn an_open_yard_log_of_the_third_format_is_brought_up_to_the_fourth_by_its_next_write_its_earlier_versions_recording_no_cycle()
+ {
+    let mut log = started();
+    let task =
+        json!([{"id": "t1", "kind": "task", "stage": "order", "title": "t1", "state": "open"}]);
+    write(&mut log, &task, &context(&main_agent(), 5));
+    let third: BTreeMap<String, String> = files(&log)
+        .into_iter()
+        .map(|(name, text)| {
+            let kept: Vec<&str> = text
+                .lines()
+                .filter(|line| !line.trim_start().starts_with("cycle: "))
+                .collect();
+            let text = format!("{}\n", kept.join("\n")).replacen(
+                "format: yardlog/4",
+                "format: yardlog/3",
+                1,
+            );
+            (name, text)
+        })
+        .collect();
+    assert!(
+        third[ROOT].starts_with("format: yardlog/3\n"),
+        "{}",
+        third[ROOT]
+    );
+    let mut read = YardLog::read(third[ROOT].as_bytes(), |name| {
+        third.get(name).map(|text| text.clone().into_bytes())
+    })
+    .unwrap();
+    assert_eq!(read.find(&handle("t1")).unwrap().versions[0].cycle, None);
+    let again =
+        json!([{"id": "t1", "kind": "task", "stage": "order", "title": "t1", "state": "active"}]);
+    write(&mut read, &again, &context(&main_agent(), 6));
+    let versions = &read.find(&handle("t1")).unwrap().versions;
+    assert_eq!(versions[0].cycle, None, "the version written before it");
+    assert_eq!(
+        versions[1].cycle,
+        Some(read.assembly().unwrap().current().unwrap().key),
+        "the version written after it"
+    );
 }
 
 #[test]

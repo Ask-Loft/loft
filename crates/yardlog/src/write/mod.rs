@@ -19,6 +19,7 @@ use crate::actor::act::{Act, Actor, Agent, Time};
 pub use crate::assembly::Facts;
 use crate::input::{Fault, Input, Request};
 use crate::log::{Block, Change, Happened, StageEntry, StageFile, Submission, Version, YardLog};
+use crate::record::assembly::Assembly;
 use crate::record::body::{Approval, Body, Decision, Kind, Loft, Recorded};
 use crate::record::datum::Datum;
 use crate::record::format::Format;
@@ -240,11 +241,19 @@ impl Plan {
         for input in inputs {
             let body = self.body(input, reports)?;
             let body = resolve::body(log, &self.keys, input, body, context, facts)?;
+            let cycle = matches!(body, Body::Task(_))
+                .then(|| {
+                    log.assembly()
+                        .and_then(Assembly::current)
+                        .map(|cycle| cycle.key)
+                })
+                .flatten();
             let version = Version {
                 key: VersionKey::mint(),
                 act: act.clone(),
                 arrived: None,
                 body,
+                cycle,
             };
             let key = match self.existing.get(&input.id) {
                 Some(key) => {

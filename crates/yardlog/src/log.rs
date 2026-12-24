@@ -10,7 +10,8 @@ use crate::record::assembly::Assembly;
 use crate::record::body::{Body, Kind, Verdict};
 use crate::record::format::Format;
 use crate::record::keys::{
-    BlockKey, Handle, Key, ResponseKey, RunKey, StageKey, SubmissionKey, VersionKey, YardLogKey,
+    BlockKey, CycleKey, Handle, Key, ResponseKey, RunKey, StageKey, SubmissionKey, VersionKey,
+    YardLogKey,
 };
 use crate::record::line::StationId;
 
@@ -118,6 +119,10 @@ pub struct Version {
     pub act: Act,
     pub arrived: Option<Arrival>,
     pub body: Body,
+    /// For a version of a task of an Assembly, the cycle under way when it was written, which
+    /// `loft` records and the agent never gives; none for any other version, or one written before
+    /// `yardlog/4`.
+    pub cycle: Option<CycleKey>,
 }
 
 /// When a record that a merge brought into this copy arrived.

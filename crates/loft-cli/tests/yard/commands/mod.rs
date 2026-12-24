@@ -84,9 +84,9 @@ fn each_yard_command_prints_one_document_its_own_schema_holds() {
                 match command.as_str() {
                     "read" => 6,
                     "protocol" => 5,
-                    "claude-hook" => 4,
-                    "write" => 3,
-                    "hook" | "wait" | "codex-hook" | "serve" | "page" | "close" => 2,
+                    "claude-hook" | "write" => 4,
+                    "wait" => 3,
+                    "hook" | "codex-hook" | "serve" | "page" | "close" => 2,
                     _ => 1,
                 }
             )
