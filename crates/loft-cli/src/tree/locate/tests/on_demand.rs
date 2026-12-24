@@ -78,6 +78,34 @@ fn script_skip_and_todo_modifiers_can_be_chained_but_skip_if_is_conditional() {
 }
 
 #[test]
+fn script_registration_with_only_a_name_is_unfinished() {
+    let source = r#"
+        it("pending");
+        test("comment" /* no callback */);
+        test("comma",);
+        test.each(rows)("table");
+        test("spread", ...args);
+        test("callback", () => {});
+        test("options", options);
+        test.each(rows)("row", fn);
+        test("curried")(fn);
+        (test("grouped"))(fn);
+    "#;
+    for path in ["a.js", "a.ts", "a.tsx"] {
+        let parsed = locate(path, source).unwrap();
+        assert!(parsed.errors.is_empty(), "{:?}", parsed.errors);
+        assert_eq!(parsed.tests.len(), 10);
+        let pending: Vec<_> = parsed
+            .tests
+            .iter()
+            .filter(|test| test.lines.on_demand)
+            .map(|test| test.name.as_str())
+            .collect();
+        assert_eq!(pending, ["pending", "comment", "comma", "table"]);
+    }
+}
+
+#[test]
 fn typescript_type_annotations_do_not_change_skip_options() {
     for path in ["a.ts", "a.tsx"] {
         let source = r#"

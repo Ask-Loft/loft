@@ -37,7 +37,7 @@ fn registered(node: Node<'_>, text: &str) -> Option<Candidate> {
     let arguments = node.child_by_field_name("arguments")?;
     let name = strings::value(strings::first_argument(arguments)?, text)?;
     let mut candidate = Candidate::spanning(name, node);
-    candidate.lines.on_demand = on_demand || skipped_by_options(arguments, text);
+    candidate.lines.on_demand = on_demand || skipped_or_unfinished(node, arguments, text);
     Some(candidate)
 }
 
@@ -59,8 +59,25 @@ fn option_expression(mut node: Node<'_>) -> Node<'_> {
     }
 }
 
-/// Read only literal options. A spread or a computed key can override either flag.
-fn skipped_by_options(arguments: Node<'_>, text: &str) -> bool {
+/// A curried registration such as `test("name")(fn)` can supply the body in the next call.
+fn called_again(mut node: Node<'_>) -> bool {
+    while let Some(parent) = node.parent() {
+        match parent.kind() {
+            "call_expression" => return parent.child_by_field_name("function") == Some(node),
+            "parenthesized_expression"
+            | "as_expression"
+            | "satisfies_expression"
+            | "non_null_expression"
+            | "type_assertion" => node = parent,
+            _ => break,
+        }
+    }
+    false
+}
+
+/// A name alone marks an unfinished test. Otherwise read only literal options, since a
+/// spread or a computed key can override either flag.
+fn skipped_or_unfinished(call: Node<'_>, arguments: Node<'_>, text: &str) -> bool {
     let mut cursor = arguments.walk();
     let mut args = arguments
         .named_children(&mut cursor)
@@ -68,6 +85,7 @@ fn skipped_by_options(arguments: Node<'_>, text: &str) -> bool {
         .skip(1)
         .map(option_expression);
     let options = match args.next() {
+        None => return !called_again(call),
         Some(second) if second.kind() == "object" => second,
         Some(second) if second.kind() != "spread_element" => {
             let Some(last) = args.next().filter(|arg| arg.kind() == "object") else {
@@ -78,7 +96,7 @@ fn skipped_by_options(arguments: Node<'_>, text: &str) -> bool {
             }
             last
         }
-        _ => return false,
+        Some(_) => return false,
     };
     let (mut skip, mut todo) = (false, false);
     for field in options.named_children(&mut options.walk()) {

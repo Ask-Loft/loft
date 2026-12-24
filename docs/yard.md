@@ -81,13 +81,20 @@ linked tests are marked on demand, the proof explains why the criterion remains 
 only part of the list is marked, a note counts those tests. Open the list to see which ones.
 
 The recorded `trace` view marks a test when all its locations directly declare a skip or mark the
-test as unfinished. Loft recognizes Rust’s `#[ignore]` with or without a reason, JavaScript and TypeScript’s `.skip` and
-`.todo` modifiers, Python’s `@unittest.skip` and `@pytest.mark.skip`, and Java’s JUnit `@Ignore`
-and `@Disabled`. JavaScript and TypeScript tests can also pass an options object before or
-after the callback. A `skip` or `todo` option counts when it is `true` or a nonempty string
-with no possible override. A runner can execute a `todo` test
-without failing the check if the test fails. Loft matches names without resolving imports.
-It does not infer a skip from a surrounding suite, a conditional marker or code inside the
+test as unfinished. Loft recognizes Rust’s `#[ignore]` with or without a reason, Python’s
+`@unittest.skip` and `@pytest.mark.skip`, and Java’s JUnit `@Ignore` and `@Disabled`.
+Loft matches names without resolving imports.
+
+In JavaScript and TypeScript, Loft marks a registration with only a name, such as
+`it("rejects an expired link")` or `test.each(rows)("rejects %s")`, as unfinished. Comments
+and a trailing comma make no difference. A spread, a second argument or a further call such
+as `test("rejects an expired link")(fn)` rules out that match.
+
+Loft also recognizes `.skip` and `.todo` modifiers and an options object before or after the
+callback. A `skip` or `todo` option counts when it is `true` or a nonempty string with no
+possible override. A runner can execute a `todo` test without failing the check if the test fails.
+
+Loft does not infer a skip from a surrounding suite, a conditional marker or code inside the
 test, including Go’s `t.Skip()`. Older views keep their verdict. Record a fresh view to include the markers.
 
 QA knows each check’s exit code. Even `--run-ignored` or `--include-ignored` can be combined

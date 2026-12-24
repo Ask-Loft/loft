@@ -49845,6 +49845,12 @@ links:
       - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
         name: "script_skip_and_todo_modifiers_can_be_chained_but_skip_if_is_conditional"
         body: f8824698aeff5dff1a24d47057e268bffb56b2b3185192606650b6554b9b4b2f
+  - node: 01a2a883-e739-7140-8baa-c5e31436edc5
+    reviewed: 29bd21a821ae0df578572a33d0bfcf41634a09b7174b8873ce33188f4734a2d2
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
+        name: "script_registration_with_only_a_name_is_unfinished"
+        body: da51016a0fdf8de45f188807600f74b1cbafb59234252f957bf9c14b1b5e6ea6
   - node: 01a2a856-705c-7774-92a8-8bd4eb326d69
     reviewed: 42749217e2ce3e8cc3c2b17599f629d3bd74394d1bd757fe215ace2a773fd4b5
     tests:
