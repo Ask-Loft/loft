@@ -1,15 +1,15 @@
 //! The quality gate holds as its steps the commands that CI's jobs `rust`, `architecture`, `page`
-//! and `plugin` run for a pull request, apart from those that install a tool; and CI runs once for
-//! each change, for the events its workflow names.
+//! and `plugin` run for a pull request, apart from those that install a tool; and no job of CI is
+//! left out of a run. The events that start CI are in [`events`].
 
 use std::fs;
 
-use plant_quality_gate::ci::{CiStep, env, event, jobs, outside_jobs, settings, steps};
+use plant_quality_gate::ci::{CiStep, env, jobs, settings, steps};
 use plant_quality_gate::steps::{JOBS, STEPS};
 
 use crate::workspace::root;
 
-mod pull_requests;
+mod events;
 
 /// The line of a `run:` block that gives the plugin's steps a fresh home, as the gate's
 /// `fresh_home` does.
@@ -287,55 +287,6 @@ fn a_condition_on_a_mirrored_job_fails_the_guard_naming_it() {
     ci_commands(workflow, "rust");
 }
 
-/// The patterns of the filter line `line`, which reads `key: [...]`.
-fn patterns<'a>(key: &str, line: &'a str) -> Vec<&'a str> {
-    line.strip_prefix(&format!("{key}: ["))
-        .and_then(|rest| rest.strip_suffix(']'))
-        .unwrap_or_else(|| panic!("the guard reads `{key}: [...]`, not `{line}`"))
-        .split(", ")
-        .map(|pattern| pattern.trim_matches('"'))
-        .collect()
-}
-
-/// The patterns of `workflow`'s push event, of its branches and of its tags. Any other filter of
-/// the event fails the guard, since it could leave out a push that the patterns take.
-fn push_patterns(workflow: &str) -> [Vec<&str>; 2] {
-    let push = event(workflow, "push").expect("a push starts the workflow");
-    let [branches, tags] = push[..] else {
-        panic!("the guard knows a push's `branches` and `tags` alone: {push:?}");
-    };
-    [("branches", branches), ("tags", tags)].map(|(key, line)| patterns(key, line))
-}
-
-/// Whether GitHub's filter `pattern` takes the whole of `name`. It knows a `**` that ends the
-/// pattern, any characters; `[0-9]+`, one digit or more; and a character that stands for itself.
-/// Any other fails it.
-fn takes(pattern: &str, name: &str) -> bool {
-    if pattern == "**" {
-        return true;
-    }
-    if let Some(rest) = pattern.strip_prefix("[0-9]+") {
-        let digits = name.bytes().take_while(u8::is_ascii_digit).count();
-        return (1..=digits).any(|end| takes(rest, &name[end..]));
-    }
-    let Some(first) = pattern.chars().next() else {
-        return name.is_empty();
-    };
-    assert!(
-        first.is_ascii_alphanumeric() || "-_./".contains(first),
-        "the guard does not know `{first}` in the pattern `{pattern}`"
-    );
-    name.strip_prefix(first)
-        .is_some_and(|rest| takes(&pattern[1..], rest))
-}
-
-/// Whether a push to the branch `name` starts CI.
-fn push_to_branch_runs(name: &str) -> bool {
-    let workflow = workflow();
-    let [branches, _] = push_patterns(&workflow);
-    branches.iter().any(|pattern| takes(pattern, name))
-}
-
 #[test]
 fn no_job_of_ci_is_left_out_of_a_run_by_a_condition_of_its_own() {
     let workflow = workflow();
@@ -364,123 +315,4 @@ fn a_job_that_may_be_left_out_of_a_run_is_found_however_its_condition_is_written
         panic!("the reader finds the one job: {:?}", jobs(commented));
     };
     assert!(unknown_setting(commented, job).is_some(), "{job}");
-}
-
-/// All of CI's workflow but its jobs. Another event or filter could run CI twice for a change or
-/// leave one out, and another key, such as `concurrency:`, could cancel a run, so each is added
-/// here with the criterion that asks for it.
-const OUTSIDE_JOBS: [&str; 9] = [
-    "name: CI",
-    "on:",
-    "  push:",
-    "    branches: [main, develop, \"develop-[0-9]+.[0-9]+\"]",
-    "    tags: [\"**\"]",
-    "  pull_request:",
-    "    branches: [main, develop, \"develop-[0-9]+.[0-9]+\"]",
-    "  workflow_dispatch:",
-    "jobs:",
-];
-
-#[test]
-fn ci_starts_for_the_events_and_filters_the_guard_holds_and_no_other() {
-    assert_eq!(outside_jobs(&workflow()), OUTSIDE_JOBS);
-}
-
-#[test]
-fn another_event_or_filter_of_ci_is_not_what_the_guard_holds() {
-    let workflow = workflow();
-    for (from, to) in [
-        ("+\"]\n    tags", "+\", \"topic/**\"]\n    tags"),
-        ("+\"]\n    tags", "+\", \"hotfix/*\"]\n    tags"),
-        (
-            "+\"]\n  workflow_dispatch",
-            "+\", \"feat/**\"]\n  workflow_dispatch",
-        ),
-        ("[\"**\"]", "[\"**\", \"!nightly\"]"),
-        ("[\"**\"]", "[**]"),
-        (
-            "  workflow_dispatch:",
-            "  workflow_dispatch:\n  pull_request_target:",
-        ),
-        ("  pull_request:", "  pull_request:\n    paths: [crates/**]"),
-    ] {
-        assert_eq!(workflow.matches(from).count(), 1, "{from}");
-        let changed = workflow.replace(from, to);
-        assert_ne!(outside_jobs(&changed), OUTSIDE_JOBS, "{to}");
-    }
-    for key in ["on: [push]", "concurrency:\n  group: ci"] {
-        let changed = format!("{workflow}{key}\n");
-        assert_ne!(outside_jobs(&changed), OUTSIDE_JOBS, "{key}");
-    }
-}
-
-#[test]
-fn a_push_to_main_or_develop_runs_ci() {
-    for branch in ["main", "develop"] {
-        assert!(push_to_branch_runs(branch), "{branch}");
-    }
-}
-
-#[test]
-fn a_push_to_a_minor_line_runs_ci_whatever_the_digits_of_its_numbers() {
-    for branch in [
-        "develop-2.5",
-        "develop-2.10",
-        "develop-10.0",
-        "develop-10.12",
-    ] {
-        assert!(push_to_branch_runs(branch), "{branch}");
-    }
-}
-
-#[test]
-fn a_tag_runs_ci_whatever_its_name() {
-    let workflow = workflow();
-    let [_, tags] = push_patterns(&workflow);
-    for tag in ["v3.0.0", "v3.0.0-alpha.1", "nightly", "team/build/7"] {
-        assert!(tags.iter().any(|pattern| takes(pattern, tag)), "{tag}");
-    }
-}
-
-#[test]
-fn a_push_to_a_feature_branch_starts_no_run_of_ci() {
-    for branch in [
-        "ci-dedup-runs",
-        "feat/yard",
-        "feat/main",
-        "main-2",
-        "release/v3.0.0",
-    ] {
-        assert!(!push_to_branch_runs(branch), "{branch}");
-    }
-}
-
-#[test]
-fn a_push_to_a_branch_that_only_begins_as_a_minor_line_starts_no_run_of_ci() {
-    for branch in [
-        "develop-notes",
-        "develop-2",
-        "develop-2.",
-        "develop-2.5-fix",
-        "develop-2x5",
-    ] {
-        assert!(!push_to_branch_runs(branch), "{branch}");
-    }
-}
-
-#[test]
-fn a_person_can_start_ci_by_hand_with_no_input_to_give() {
-    assert_eq!(event(&workflow(), "workflow_dispatch"), Some(vec![]));
-}
-
-#[test]
-#[should_panic(expected = "the guard does not know `*` in the pattern `*`")]
-fn a_pattern_the_guard_does_not_know_fails_it_naming_the_pattern() {
-    takes("feat/*", "feat/yard");
-}
-
-#[test]
-#[should_panic(expected = "the guard knows a push's `branches` and `tags` alone")]
-fn a_filter_of_a_push_the_guard_does_not_know_fails_it() {
-    push_patterns("on:\n  push:\n    branches: [main]\n    tags: [\"**\"]\n    paths: [src]\n");
 }
