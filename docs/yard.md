@@ -80,12 +80,14 @@ its last run in this QA cycle. A literal found only in a helper can produce that
 linked tests are marked on demand, the proof explains why the criterion remains unproven. When
 only part of the list is marked, a note counts those tests. Open the list to see which ones.
 
-The recorded `trace` view marks a test when all its locations directly declare a skip. Loft
-recognizes Rust’s `#[ignore]` with or without a reason, JavaScript and TypeScript’s `.skip` and
+The recorded `trace` view marks a test when all its locations directly declare a skip or mark the
+test as unfinished. Loft recognizes Rust’s `#[ignore]` with or without a reason, JavaScript and TypeScript’s `.skip` and
 `.todo` modifiers, Python’s `@unittest.skip` and `@pytest.mark.skip`, and Java’s JUnit `@Ignore`
-and `@Disabled`. It matches these spellings without resolving imports. It does not infer a skip
-from a surrounding suite, a conditional marker or code inside the test, including Go’s
-`t.Skip()`. Older views keep their verdict. Record a fresh view to include the markers.
+and `@Disabled`. A JavaScript or TypeScript options object also counts when `skip` or `todo`
+is `true` or a nonempty string with no possible override. A runner can execute a `todo` test
+without failing the check if the test fails. Loft matches names without resolving imports.
+It does not infer a skip from a surrounding suite, a conditional marker or code inside the
+test, including Go’s `t.Skip()`. Older views keep their verdict. Record a fresh view to include the markers.
 
 QA knows each check’s exit code. Even `--run-ignored` or `--include-ignored` can be combined
 with filters. To confirm which tests ran, read the runner’s results.

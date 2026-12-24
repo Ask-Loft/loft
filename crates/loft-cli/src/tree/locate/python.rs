@@ -2,7 +2,7 @@
 
 use tree_sitter::Node;
 
-use super::{Candidate, each, text_of};
+use super::{Candidate, canonical, each, text_of, unparenthesized};
 
 pub(super) fn tests(root: Node<'_>, text: &str) -> Vec<Candidate> {
     let mut found = Vec::new();
@@ -30,11 +30,17 @@ fn skips(decorator: Node<'_>, text: &str) -> bool {
     let Some(expression) = decorator.named_child(0) else {
         return false;
     };
-    let name = expression
-        .child_by_field_name("function")
-        .unwrap_or(expression);
+    let expression = unparenthesized(expression);
+    let name = unparenthesized(
+        expression
+            .child_by_field_name("function")
+            .unwrap_or(expression),
+    );
+    if !matches!(name.kind(), "identifier" | "attribute") {
+        return false;
+    }
     matches!(
-        text_of(name, text),
-        "unittest.skip" | "skip" | "pytest.mark.skip" | "mark.skip"
+        canonical::text(name, text, name.byte_range(), false).as_str(),
+        "unittest . skip" | "skip" | "pytest . mark . skip" | "mark . skip"
     )
 }

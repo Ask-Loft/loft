@@ -30,7 +30,7 @@ fn function(node: Node<'_>, text: &str) -> Option<Candidate> {
                 first = previous;
                 ignored |= first_named(previous)
                     .and_then(first_named)
-                    .is_some_and(|path| text_of(path, text) == "ignore");
+                    .is_some_and(|path| matches!(text_of(path, text), "ignore" | "r#ignore"));
             }
             kind if kind.ends_with("comment") => {}
             _ => break,
@@ -130,7 +130,8 @@ fn attributes<'tree>(tokens: &[Node<'tree>], text: &str) -> (Option<Node<'tree>>
         if text_of(hash, text) != "#" || !text_of(group, text).starts_with('[') {
             break;
         }
-        ignored |= first_named(group).is_some_and(|name| text_of(name, text) == "ignore")
+        ignored |= first_named(group)
+            .is_some_and(|name| matches!(text_of(name, text), "ignore" | "r#ignore"))
             && group
                 .children(&mut group.walk())
                 .filter(|n| !n.kind().ends_with("comment"))

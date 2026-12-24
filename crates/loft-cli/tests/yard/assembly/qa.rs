@@ -354,15 +354,19 @@ fn a_passing_check_cannot_prove_a_criterion_with_only_on_demand_tests() {
     let report = &block(&read, "proof")["version"]["body"]["report"];
     let criteria = report["features"][0]["criteria"].as_array().unwrap();
     assert!(criteria.iter().any(|c| c["tests"][0]["onDemand"] == true));
-    let request = gated("ship-request", "ship", "ship-approved");
-    yard.write("s1", &request, &["--send"]);
-    approve(&yard, "ship-request");
-    yard.write("s1", &moving("qa", "ship"), &[]);
-    let brief = super::station_briefs::text_at(&yard, "ship");
+    let brief = ship_brief(&yard);
     assert!(
         brief.contains("does not pass (all marked on demand, 1 total, no individual results)"),
         "{brief}"
     );
+}
+
+fn ship_brief(yard: &Yard) -> String {
+    let request = gated("ship-request", "ship", "ship-approved");
+    yard.write("s1", &request, &["--send"]);
+    approve(yard, "ship-request");
+    yard.write("s1", &moving("qa", "ship"), &[]);
+    super::station_briefs::text_at(yard, "ship")
 }
 
 #[test]
@@ -391,6 +395,11 @@ fn a_mix_of_on_demand_and_ordinary_tests_can_prove_a_criterion() {
     assert!(tests[0].get("onDemand").is_none());
     assert_eq!(tests[1]["onDemand"], true);
     assert_eq!(proof["passes"], true, "{proof}");
+    let brief = ship_brief(&yard);
+    assert!(
+        brief.contains("passes (1 of 2 tests marked on demand)"),
+        "{brief}"
+    );
 }
 
 #[test]

@@ -3,7 +3,7 @@
 
 use tree_sitter::Node;
 
-use super::{Candidate, each, text_of};
+use super::{Candidate, canonical, each, text_of};
 
 pub(super) fn tests(root: Node<'_>, text: &str) -> Vec<Candidate> {
     let mut found = Vec::new();
@@ -32,7 +32,10 @@ fn skips(annotation: Node<'_>, text: &str) -> bool {
     };
     matches!(annotation.kind(), "annotation" | "marker_annotation")
         && matches!(
-            text_of(name, text),
-            "Disabled" | "Ignore" | "org.junit.Ignore" | "org.junit.jupiter.api.Disabled"
+            canonical::text(name, text, name.byte_range(), false).as_str(),
+            "Disabled"
+                | "Ignore"
+                | "org . junit . Ignore"
+                | "org . junit . jupiter . api . Disabled"
         )
 }

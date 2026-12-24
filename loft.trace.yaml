@@ -36236,10 +36236,10 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "a_mix_of_on_demand_and_ordinary_tests_can_prove_a_criterion"
-        body: 7439ed01ceb61c6f1d644d257ef0731ff315b97765bb80fcd1f0af68c520af1d
+        body: b0b9653029ff4c841371d71287716437806875859904144bf8eeb7206036e739
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "a_passing_check_cannot_prove_a_criterion_with_only_on_demand_tests"
-        body: b614cca2cecbf9776e8c25fc572e5a7765da326785aa6ccdc9a5c24369847e7b
+        body: 172e25e4dce5ae0c50f89103e716deb3e80cbc6ac11f7cd0d2753936b6578586
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_it_passes"
         body: e46002d9750b18f6c763affb81c59132b352f50f7776fcc93220bf13c62adbff
@@ -36251,7 +36251,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "a_passing_check_cannot_prove_a_criterion_with_only_on_demand_tests"
-        body: b614cca2cecbf9776e8c25fc572e5a7765da326785aa6ccdc9a5c24369847e7b
+        body: 172e25e4dce5ae0c50f89103e716deb3e80cbc6ac11f7cd0d2753936b6578586
   - node: 01a2a856-705c-7774-92a8-8bce112942be
     reviewed: 4b8e25a5d5f44d6fd46864375bb77264633717c9cb679f44bedb18c6acd760cf
     tests:
@@ -36625,8 +36625,11 @@ links:
     reviewed: 0aa9779cb39abe744e478bf50aa85d7c85a7575ef519814623bd9a4b10e6773d
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+        name: "a_mix_of_on_demand_and_ordinary_tests_can_prove_a_criterion"
+        body: b0b9653029ff4c841371d71287716437806875859904144bf8eeb7206036e739
+      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "a_passing_check_cannot_prove_a_criterion_with_only_on_demand_tests"
-        body: b614cca2cecbf9776e8c25fc572e5a7765da326785aa6ccdc9a5c24369847e7b
+        body: 172e25e4dce5ae0c50f89103e716deb3e80cbc6ac11f7cd0d2753936b6578586
   - node: 01a27844-0bbb-7733-8ca3-a17646dc6c09
     reviewed: 36bc6050a5921ebaada00f432c323b2dab1804599f78f4339aed140fe6388880
     tests:
@@ -49832,40 +49835,40 @@ links:
     tests:
       - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
         name: "rust_uses_the_ignore_attribute_on_a_function_or_macro_test"
-        body: 20937e482bb85f5fe0e142ec94b408dbcf98acd5fcc798561c2e33168ea5f54d
+        body: 8a56f1531a97becd9b0c2624d22e38eb4777f7d6fc7bbcb8baceb0e791ed72fa
   - node: 01a2a856-705c-7774-92a8-8bd35053c73c
-    reviewed: 3c3dd028815ada00ec032f8e7ac14dd4f412bfba75591cccea8140926793fb37
+    reviewed: 68efc23a335652f859f896975804f4349e82b39791564785e7a1755deeb44700
     tests:
       - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
         name: "script_skip_and_todo_modifiers_can_be_chained_but_skip_if_is_conditional"
-        body: 44130a67d50c2133559d847b20163f00a1e7fed14bfaadddde19ea4b5035f4fd
+        body: 82b1fc9a058a7137e8a6b5728c31f7e696d150dc798b48dfca2c1b5a10765a77
   - node: 01a2a856-705c-7774-92a8-8bd4eb326d69
     reviewed: 42749217e2ce3e8cc3c2b17599f629d3bd74394d1bd757fe215ace2a773fd4b5
     tests:
       - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
         name: "python_uses_only_unconditional_skip_decorators"
-        body: 7e9e24b4ec8e4555b33798a6153072b448627ea3eb86d015d9e7902f5ad612db
+        body: bd3b381ff486274baa3b7d4c33ccffaa400259456763cf413a0fcdbc85fc1509
   - node: 01a2a856-705c-7774-92a8-8bd5fd1ccf83
     reviewed: 71f9f65dbaf356ae1da149557469f030938f35072d2a3811f369361ae880379d
     tests:
       - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
         name: "java_uses_only_unconditional_junit_annotations"
-        body: 5de56ec1966f57ff5b97dd1228903e11829aeea785841da66d1c1dcab7d48c78
+        body: 86bb6c4b4182fde807dd4d8cf5b16837ab3ccb02c15b2b2fc5573aa1c3e8f819
   - node: 01a2a856-705c-7774-92a8-8bd6917dcaee
     reviewed: 905cf481dad649ee0215a43e6268a929188c074ad6142cd396dade7f64702e1a
     tests:
       - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
         name: "rust_uses_the_ignore_attribute_on_a_function_or_macro_test"
-        body: 20937e482bb85f5fe0e142ec94b408dbcf98acd5fcc798561c2e33168ea5f54d
+        body: 8a56f1531a97becd9b0c2624d22e38eb4777f7d6fc7bbcb8baceb0e791ed72fa
       - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
         name: "script_skip_and_todo_modifiers_can_be_chained_but_skip_if_is_conditional"
-        body: 44130a67d50c2133559d847b20163f00a1e7fed14bfaadddde19ea4b5035f4fd
+        body: 82b1fc9a058a7137e8a6b5728c31f7e696d150dc798b48dfca2c1b5a10765a77
       - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
         name: "python_uses_only_unconditional_skip_decorators"
-        body: 7e9e24b4ec8e4555b33798a6153072b448627ea3eb86d015d9e7902f5ad612db
+        body: bd3b381ff486274baa3b7d4c33ccffaa400259456763cf413a0fcdbc85fc1509
       - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
         name: "java_uses_only_unconditional_junit_annotations"
-        body: 5de56ec1966f57ff5b97dd1228903e11829aeea785841da66d1c1dcab7d48c78
+        body: 86bb6c4b4182fde807dd4d8cf5b16837ab3ccb02c15b2b2fc5573aa1c3e8f819
       - file: "crates/loft-cli/src/tree/locate/tests/on_demand.rs"
         name: "go_skip_calls_are_runtime_decisions"
         body: 3e6647c77e3aac0d31bcc9cd041deb43d5b44bcc3259f54dea2b92a789b3e667
@@ -49874,7 +49877,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "a_mix_of_on_demand_and_ordinary_tests_can_prove_a_criterion"
-        body: 7439ed01ceb61c6f1d644d257ef0731ff315b97765bb80fcd1f0af68c520af1d
+        body: b0b9653029ff4c841371d71287716437806875859904144bf8eeb7206036e739
   - node: 01a1646f-546d-7042-befd-eae7dbf9b465
     reviewed: 647ba21538b3ccdb3973b7fd0664e666b07631211d3818db88bb8be007ff5894
     tests:

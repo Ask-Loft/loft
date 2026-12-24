@@ -76,7 +76,7 @@ pub fn run(root: &Path, options: &Options<'_>, as_json: bool) -> Finished {
     let outcome = outcome(options.fail_on, &reconciled);
     if as_json {
         json::print(&read.report().document(
-            tests(&read.trace, &reconciled, false),
+            read.tests(&reconciled, false),
             &reconciled,
             &accepted,
             recorded,
@@ -160,13 +160,23 @@ impl<'a> Read<'a> {
     /// Reconcile data for a recorded trace view, including source markers omitted
     /// from the command's public JSON.
     pub fn for_view(&self, reconciled: &Reconciled, outcome: &str) -> Value {
-        self.report().document(
-            tests(&self.trace, reconciled, true),
-            reconciled,
-            &[],
-            0,
-            outcome,
-        )
+        self.report()
+            .document(self.tests(reconciled, true), reconciled, &[], 0, outcome)
+    }
+
+    /// Each test of each link, in the order of the trace file: its node, file and name, whether it
+    /// was located, and the first and last line of each of its locations.
+    fn tests(&self, reconciled: &Reconciled, for_view: bool) -> Vec<Value> {
+        let mut listed = Vec::new();
+        for (link, found) in self.trace.links.iter().zip(&reconciled.found) {
+            let Evidence::Tests(tests) = &link.evidence else {
+                continue;
+            };
+            for (test, found) in tests.iter().zip(found) {
+                listed.push(test_entry(link.node, test, found, for_view));
+            }
+        }
+        listed
     }
 
     fn report(&self) -> Report<'_> {
@@ -391,21 +401,6 @@ impl Report<'_> {
         fields["tests"] = Value::Array(tests);
         json::result(SCHEMA, outcome, fields, Vec::new())
     }
-}
-
-/// Each test of each link, in the order of the trace file: its node, file and name, whether it
-/// was located, and the first and last line of each of its locations.
-fn tests(trace: &Trace, reconciled: &Reconciled, for_view: bool) -> Vec<Value> {
-    let mut listed = Vec::new();
-    for (link, found) in trace.links.iter().zip(&reconciled.found) {
-        let Evidence::Tests(tests) = &link.evidence else {
-            continue;
-        };
-        for (test, found) in tests.iter().zip(found) {
-            listed.push(test_entry(link.node, test, found, for_view));
-        }
-    }
-    listed
 }
 
 fn test_entry(key: Key, test: &trace::Test, found: &Found, for_view: bool) -> Value {

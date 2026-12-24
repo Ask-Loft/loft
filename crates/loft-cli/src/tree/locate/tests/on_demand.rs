@@ -24,8 +24,13 @@ fn rust_uses_the_ignore_attribute_on_a_function_or_macro_test() {
         // #[ignore]
         #[cfg_attr(unix, ignore)] fn conditional() { let s = "#[ignore]"; }
         #[other::ignore] fn other() {}
+        #[test] #[r#ignore] fn raw() {}
+        proptest! { #[r#ignore = "network"] fn raw_generated(x in 0..5) {} }
     "##;
-    assert_eq!(marked("a.rs", source), ["live", "slow", "generated"]);
+    assert_eq!(
+        marked("a.rs", source),
+        ["live", "slow", "generated", "raw", "raw_generated"]
+    );
 }
 
 #[test]
@@ -36,10 +41,31 @@ fn script_skip_and_todo_modifiers_can_be_chained_but_skip_if_is_conditional() {
             it.concurrent.todo("later");
             (describe.skip)("suite", () => {});
             test.skipIf(flag)("conditional", () => {});
+            test("disabled", { skip: true }, fn);
+            it("live", /* options */ { "skip": "network" }, fn);
+            test("pending", { todo: true }, fn);
+            test("flag", { skip: flag }, fn);
+            test("runs", { skip: false, todo: "" }, fn);
+            test("override", { skip: true, ...options }, fn);
+            test("dynamic", { todo: true, [key]: false }, fn);
+            test("reset", { skip: true, skip: false }, fn);
+            test("escaped", { skip: true, sk\u0069p: false }, fn);
+            test("unrelated", { skip: true, ["timeout"]: 10 }, fn);
             // test.skip("comment")
             test("ordinary", () => { test.skip(flag); return ".todo"; });
         "#;
-        assert_eq!(marked(path, source), ["table", "later", "suite"]);
+        assert_eq!(
+            marked(path, source),
+            [
+                "table",
+                "later",
+                "suite",
+                "disabled",
+                "live",
+                "pending",
+                "unrelated"
+            ]
+        );
     }
 }
 
@@ -52,12 +78,19 @@ class Live: pass
 def slow(): pass
 @pytest.mark.skip(reason="other")
 def other(): pass
+@pytest .mark.skip(reason="live")
+def spaced(): pass
+@(pytest.mark.skip)
+def grouped(): pass
 # @unittest.skip
 @pytest.mark.skipif(flag)
 @unittest.skipUnless(flag, "off")
 def ordinary(): pytest.skip("@pytest.mark.skip")
 "#;
-    assert_eq!(marked("a.py", source), ["Live", "slow", "other"]);
+    assert_eq!(
+        marked("a.py", source),
+        ["Live", "slow", "other", "spaced", "grouped"]
+    );
 }
 
 #[test]
@@ -65,11 +98,12 @@ fn java_uses_only_unconditional_junit_annotations() {
     let source = r#"
         @Ignore class Live {
             @Test @org.junit.jupiter.api.Disabled("slow") void slow() {}
+            @org.junit.jupiter.api./* QA */Disabled void commented() {}
             // @Disabled
             @DisabledIf("flag") void ordinary() { String s = "@Ignore"; }
         }
     "#;
-    assert_eq!(marked("A.java", source), ["Live", "slow"]);
+    assert_eq!(marked("A.java", source), ["Live", "slow", "commented"]);
 }
 
 #[test]

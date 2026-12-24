@@ -37,8 +37,57 @@ fn registered(node: Node<'_>, text: &str) -> Option<Candidate> {
     let arguments = node.child_by_field_name("arguments")?;
     let name = strings::value(strings::first_argument(arguments)?, text)?;
     let mut candidate = Candidate::spanning(name, node);
-    candidate.lines.on_demand = on_demand;
+    candidate.lines.on_demand = on_demand || skipped_by_options(arguments, text);
     Some(candidate)
+}
+
+/// Read only literal options. A spread or a computed key can override either flag.
+fn skipped_by_options(arguments: Node<'_>, text: &str) -> bool {
+    let Some(options) = arguments
+        .named_children(&mut arguments.walk())
+        .filter(|child| child.kind() != "comment")
+        .nth(1)
+        .map(unparenthesized)
+        .filter(|child| child.kind() == "object")
+    else {
+        return false;
+    };
+    let (mut skip, mut todo) = (false, false);
+    for field in options.named_children(&mut options.walk()) {
+        if field.kind() == "comment" {
+            continue;
+        }
+        let Some(key) = option_key(field, text) else {
+            (skip, todo) = (false, false);
+            continue;
+        };
+        let flag = match key.as_str() {
+            "skip" => &mut skip,
+            "todo" => &mut todo,
+            _ => continue,
+        };
+        *flag = field
+            .child_by_field_name("value")
+            .map(unparenthesized)
+            .is_some_and(|value| {
+                value.kind() == "true"
+                    || strings::value(value, text).is_some_and(|reason| !reason.is_empty())
+            });
+    }
+    skip || todo
+}
+
+fn option_key(field: Node<'_>, text: &str) -> Option<String> {
+    let key = field.child_by_field_name("key").unwrap_or(field);
+    match key.kind() {
+        "property_identifier" | "shorthand_property_identifier" => {
+            Some(strings::script(text_of(key, text)))
+        }
+        "computed_property_name" => {
+            strings::value(unparenthesized(strings::first_argument(key)?), text)
+        }
+        _ => strings::value(key, text),
+    }
 }
 
 /// None for an unrelated call, otherwise whether its registration skips the test.

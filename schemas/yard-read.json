@@ -2212,9 +2212,26 @@
                         "type": "array",
                         "items": {
                           "type": "object",
+                          "additionalProperties": false,
+                          "required": ["file", "name"],
                           "properties": {
+                            "file": { "type": "string" },
+                            "name": { "type": "string" },
+                            "located": { "type": "boolean" },
+                            "locations": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": ["firstLine", "lastLine"],
+                                "properties": {
+                                  "firstLine": { "type": "integer", "minimum": 1 },
+                                  "lastLine": { "type": "integer", "minimum": 1 }
+                                }
+                              }
+                            },
                             "onDemand": {
-                              "description": "Every location directly declares an unconditional skip. Earlier views omit this marker.",
+                              "description": "Every location directly declares an unconditional skip or marks the test as unfinished. Earlier views omit this marker.",
                               "const": true
                             }
                           }
