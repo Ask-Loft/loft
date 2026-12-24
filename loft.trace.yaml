@@ -35388,7 +35388,7 @@ links:
   - node: 01a23be7-429d-77c1-ae82-14772a4297e8
     reviewed: a4cdc357b3fa0b61ab166f6299e7d6a3f56801b64aaf74b526554485c7bbbc36
     tests:
-      - file: "crates/yardlog/tests/assembly/files.rs"
+      - file: "crates/yardlog/tests/assembly/files/mod.rs"
         name: "an_assembly_section_whose_line_is_not_greenfield_is_refused_naming_the_line"
         body: f50cdc29d57cca7fc00fd94dae10e3626d3874f47cda96c97f1a19b2c41b55dd
   - node: 01a2a336-7f17-72a1-a6ae-6db27f3eb54f
@@ -35421,7 +35421,7 @@ links:
   - node: 01a23be7-429d-77c1-ae82-147b7761d43b
     reviewed: a9592069f44d72cb88b0fa7daa1b2db745a0be675363ca1df000d6ff71769748
     tests:
-      - file: "crates/yardlog/tests/assembly/files.rs"
+      - file: "crates/yardlog/tests/assembly/files/mod.rs"
         name: "a_question_written_with_no_roles_has_none"
         body: ce95cba8a07026bfa3937cfeae14f92c098f252704b920b5bcaf19b26fa1b3eb
   - node: 01a23be7-429d-77c1-ae82-148311a5e915
@@ -35664,7 +35664,7 @@ links:
   - node: 01a25990-2854-75ac-9854-cbebd7750382
     reviewed: def7536a592e733a673dc336f6951dd9f9f7340c6da2b5ea80f8787abf7985de
     tests:
-      - file: "crates/yardlog/tests/assembly/files.rs"
+      - file: "crates/yardlog/tests/assembly/files/mod.rs"
         name: "a_return_an_earlier_loft_recorded_with_its_one_rejection_reads_as_recording_it"
         body: bcede6ec7d61a365667b7967a1d1d41d9ad7af4e394bf1a9f73b0d056e9ebdd5
   - node: 01a259c3-4471-73ca-8c43-32d85093f949
@@ -37179,7 +37179,7 @@ links:
   - node: 01a23da4-e4df-70ac-ab2e-0276adc0ceb8
     reviewed: 407c64abee2286022e5afc5ec3cd789681d2bdb2035059072898f8d0fc9608aa
     tests:
-      - file: "crates/yardlog/tests/assembly/files.rs"
+      - file: "crates/yardlog/tests/assembly/files/mod.rs"
         name: "a_task_rewritten_without_closes_keeps_the_issue_it_named"
         body: 54f36d2c703904170deaf8c34c3d48d9b5f6c8bdd6b68ec4199ab9d8cb3ca79b
   - node: 01a278f2-4c35-7293-b39e-09b47804db17
@@ -37248,7 +37248,7 @@ links:
   - node: 01a23be9-04b6-7011-83c3-f82fd8255008
     reviewed: 288ef8ef624e4cdc49539e03803ae211817aa1ec2fc6b1efe69fb7c970e053c5
     tests:
-      - file: "crates/yardlog/tests/assembly/files.rs"
+      - file: "crates/yardlog/tests/assembly/files/mod.rs"
         name: "a_task_made_done_records_the_branch_s_head_and_the_issue_it_closes"
         body: c51efef50c0d013f2921e46d6ad7c5987a0e955f69697485270abbde42377c11
   - node: 01a278f2-4c35-7293-b39e-09bb31c82490
@@ -37305,19 +37305,19 @@ links:
   - node: 01a2a6c0-95e3-7270-936c-f4f99577c029
     reviewed: 1a3431d3ca86ff18b5f62105891a0f6839f1c447360932ae439b7098eb6cd9d6
     tests:
-      - file: "crates/yardlog/tests/assembly/files.rs"
+      - file: "crates/yardlog/tests/assembly/files/cycles.rs"
         name: "a_cycle_on_a_version_of_a_block_other_than_a_task_is_refused_at_its_line"
         body: dbc11b1b59ae198eece503387188a40162f2cf4c7a96f85408ff345449324575
   - node: 01a2a6eb-f756-72f1-9cad-c2e7afcefc08
     reviewed: 64616be879fd87d6e779a8dd2de9085abb3c7291584f9ebcf09a39e43f228d41
     tests:
-      - file: "crates/yardlog/tests/assembly/files.rs"
+      - file: "crates/yardlog/tests/assembly/files/cycles.rs"
         name: "a_cycle_in_yard_log_of_the_third_format_is_refused_at_its_line"
         body: 616d6113784697f028cc6e4d8b1c847c46b37ef434339dc93e98e03f40dcbc96
   - node: 01a2a6eb-f756-72f1-9cad-c2e8f8e42f95
     reviewed: cb1cbdd1ad99ed1e09855b377010ea87bd6da9578dd92bc2762f2af9d8cdb32b
     tests:
-      - file: "crates/yardlog/tests/assembly/files.rs"
+      - file: "crates/yardlog/tests/assembly/files/cycles.rs"
         name: "a_cycle_that_names_no_cycle_of_the_assembly_is_refused_at_its_line"
         body: 8ffad467520149d9fb56e8e566de13129d438448799f61834db20840d2b70fd1
   - node: 01a2a6eb-f756-72f1-9cad-c2e95243fe97
@@ -37389,7 +37389,7 @@ links:
   - node: 01a23be9-04b6-7011-83c3-f7e03370cfe0
     reviewed: cb157d824f21a755e6b6eea92749bc6b9a71bdf31e2282d3895d4c3ecf969c1c
     tests:
-      - file: "crates/yardlog/tests/assembly/files.rs"
+      - file: "crates/yardlog/tests/assembly/files/mod.rs"
         name: "a_decision_written_as_the_agent_s_records_the_agent_and_its_model"
         body: aae199cfe9ba9dd60bf7324ee0975eff2519153bb4d44398a63f308ccec98b6d
       - file: "crates/loft-cli/tests/yard/assembly/records/mod.rs"
@@ -38076,7 +38076,7 @@ links:
   - node: 01a298d5-86f0-75c5-89ca-82acba638f63
     reviewed: adfbbdff0387a7321fac2d4fd68b7d1bc736afcfbbbc837fc9c5a9d3c1b35e3d
     tests:
-      - file: "crates/yardlog/tests/assembly/files.rs"
+      - file: "crates/yardlog/tests/assembly/files/mod.rs"
         name: "a_pause_names_a_main_s_return_where_its_cause_is_main_and_nowhere_else"
         body: 215d2b2d987c9df5c16f64b8be693ebf8bac1651307faa63f74379adf6db9dfe
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/main_returns.rs"
@@ -40200,7 +40200,7 @@ links:
   - node: 01a2377e-15f1-7659-b473-8e8c368110bd
     reviewed: c411317714dcb5c66fe3d0ae147fa3254afd759246dcafd17e57af7ff3d8b171
     tests:
-      - file: "crates/yardlog/tests/assembly/files.rs"
+      - file: "crates/yardlog/tests/assembly/files/mod.rs"
         name: "a_stage_holds_its_station_and_a_rewrite_with_no_station_keeps_it"
         body: 3eda986ec1e37a11af9755fd3a75205398f98b19e585814eb55a35e388f968ca
   - node: 01a2377e-15f1-7659-b473-8e8d3c657722
@@ -41127,7 +41127,7 @@ links:
       - file: "crates/yardlog/tests/files/mod.rs"
         name: "a_reference_to_a_key_yard_log_does_not_hold_is_refused_at_its_line"
         body: 5875b18d248a96f28c17cc83fcb997944cafc0cc3c6b618ca05beae21fd24205
-      - file: "crates/yardlog/tests/assembly/files.rs"
+      - file: "crates/yardlog/tests/assembly/files/cycles.rs"
         name: "a_cycle_that_names_no_cycle_of_the_assembly_is_refused_at_its_line"
         body: 8ffad467520149d9fb56e8e566de13129d438448799f61834db20840d2b70fd1
   - node: 01a1646f-546d-7042-befd-ebc9da3f340f
@@ -41145,7 +41145,7 @@ links:
       - file: "crates/yardlog/tests/files/parent.rs"
         name: "a_wave_s_parent_is_written_after_its_base_and_reads_back"
         body: c730565f06e613868663bc56f4cd4e14253ef46e7d5ed8bd628f9ffc3248aa92
-      - file: "crates/yardlog/tests/assembly/files.rs"
+      - file: "crates/yardlog/tests/assembly/files/mod.rs"
         name: "an_assembly_s_yard_log_is_written_in_the_current_format_with_its_assembly_section"
         body: 25388dcfdad4774e880a17b8598d0274eea15543958aaf55b06acda16a403f63
       - file: "crates/yardlog/tests/files/parent.rs"
@@ -44811,7 +44811,7 @@ links:
   - node: 01a2a464-623b-739d-9f63-f776309f7859
     reviewed: 993f33417936970f191a52a2208b584992a2b73ade316df45afab5a5d2d3747e
     tests:
-      - file: "crates/yardlog/tests/assembly/files.rs"
+      - file: "crates/yardlog/tests/assembly/files/cycles.rs"
         name: "the_versions_of_a_yard_log_of_the_third_format_record_no_cycle_and_its_next_write_records_one"
         body: b93aed6f17d839e4b35e534d6044f12103d256be09cfff959d0482bb9ff7b104
       - file: "crates/loft-cli/tests/yard/format/versions.rs"
