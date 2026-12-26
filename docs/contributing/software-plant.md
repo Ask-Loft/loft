@@ -13,10 +13,12 @@ page lists each simulator, what a test scripts with it and where its harness lie
   is the simulator. Any call the simulator does not answer exits 2 naming the call, so Loft
   cannot come to depend on git behavior nobody modeled.
 - **the clock**: the clock port tells the time and waits. `software_plant::Clock` sets
-  `SOURCE_DATE_EPOCH`, which `loft publish` reads as its publish time and the command event as
-  its hour, fixed or stepping between runs. `Clock::…().passing()` also sets `LOFT_CLOCK=passing`,
-  under which a wait returns at once and moves the run's time on by its length, so a run that
-  waits minutes ends in milliseconds; every other scenario clears it.
+  `SOURCE_DATE_EPOCH`, fixed or stepping between runs, which `loft publish` reads as its publish
+  time and a `loft yard` command as the time of what it records. The command event reads its hour
+  from the system clock alone. A fixed or stepping run still waits in real time.
+  `Clock::…().passing()` also sets `LOFT_CLOCK=passing`, under which a wait returns at once and
+  moves the run's time on by its length, so a run that waits minutes ends in milliseconds; every
+  other scenario clears it.
 - **the telemetry collector**: `software_plant::Collector` serves the collector's wire contract
   on a loopback port (accepting, failing with a status, silent, or a refused port) and records
   the requests and the events it accepted. A busy machine can hold a run past the network client's
