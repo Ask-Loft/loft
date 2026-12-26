@@ -97,11 +97,9 @@ pub fn update(
     };
     home.update_with(file, change, |path| {
         let clock = super::clock();
-        let guard = if clock.elapsed() < until {
-            lock::lock_until(path, clock, until, std::time::Duration::from_millis(50))?
-        } else {
-            None
-        };
+        let guard = lock::lock_until(path, clock, until, std::time::Duration::from_millis(50))?;
+        // A lock had only once the time was up is let go again: nothing is saved by then.
+        let guard = guard.filter(|_| clock.elapsed() < until);
         guard.ok_or_else(|| {
             Failure::one(
                 "home",

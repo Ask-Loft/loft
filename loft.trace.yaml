@@ -33158,7 +33158,7 @@ links:
         body: 53a57cb949d140f67fbc0aa20d063c2c261349b4f9acae0d7d9154d915dc24d9
       - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
         name: "a_heartbeat_held_up_until_the_conversation_ended_is_not_sent"
-        body: 68d64815afe9e62484531ecdb6e73e68aa1a0b451c9cc4d3bc22690ccc5fd786
+        body: 76256ae9086ed9b10e287daf556b2e2de17414a97929f3e1de8375f557fce1fe
   - node: 01a29bdf-b00f-7116-9aac-a0f449e758e7
     reviewed: 821380e1b712618a2a55778ccc9213277aaaa049677f673094c864963a0cbd60
     tests:
@@ -40181,7 +40181,7 @@ links:
         body: 37a4429bf34860b14da0966559ebc42f84923bdca4b06f08f6c1e39d70e3aeac
       - file: "crates/loft-cli/tests/yard/commands/take_up.rs"
         name: "a_session_that_found_the_sender_stopped_asks_again_once_it_holds_the_lease"
-        body: 06e17813122347f443bbfe224fbce02be75e30b44b3d8971cbb65ad73a4416a3
+        body: e5ad1d76391ba44e4ba6035e075667372798b4c448aae99838dbf41e7c79b6a2
       - file: "crates/loft-cli/tests/yard/grok_build/answers.rs"
         name: "a_submission_stays_its_client_s_own_for_60_seconds_after_it_was_last_heard"
         body: 4b4e16893d8d33eebd6151cd28c0e716193e1a76677a962035d489a20a2b0bb1
@@ -40208,7 +40208,7 @@ links:
         body: 4a555ff73d249f93330e8c5f39db8027e1a5f8a550acf9259387f13b0c7a3f64
       - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
         name: "a_heartbeat_held_up_until_the_conversation_ended_is_not_sent"
-        body: 68d64815afe9e62484531ecdb6e73e68aa1a0b451c9cc4d3bc22690ccc5fd786
+        body: 76256ae9086ed9b10e287daf556b2e2de17414a97929f3e1de8375f557fce1fe
   - node: 01a2975c-ccae-7180-a631-42e4e6fbe649
     reviewed: 29e39ea409ad1cf73c2cab17262cffd7d56bc08f21da28b74c7bc375a933710e
     tests:
@@ -40226,16 +40226,19 @@ links:
         body: b089d6379cd0a2ca4ef7501db37e68f44f5afe476cd3090d72a10711bced255b
       - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
         name: "a_heartbeat_that_cannot_be_saved_leaves_the_wait_of_a_caller_pending_and_refuses_any_other"
-        body: 9bc7adaa6b1da9870e22e962a4f940e73a2a9afd39d4622db8f02cfeb0eebafc
+        body: 4421334685e7a4f2a3ed319b2188c01fc68ffa0849fb43e7e6efa4d4ffc91f48
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
+        name: "a_heartbeat_that_has_the_lock_only_once_its_time_is_up_is_not_sent"
+        body: deb67984f03765b531abefa0e99fb35cb3d4f19055c0436dd7d981584c712367
   - node: 01a29cbb-4255-72de-b9c4-ea47fe600de6
     reviewed: 512918451822e215acfee7ff3244d3b7a99f98f86e950fd3af6559aaaefad841
     tests:
       - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
         name: "a_heartbeat_that_cannot_be_saved_leaves_the_wait_of_a_caller_pending_and_refuses_any_other"
-        body: 9bc7adaa6b1da9870e22e962a4f940e73a2a9afd39d4622db8f02cfeb0eebafc
+        body: 4421334685e7a4f2a3ed319b2188c01fc68ffa0849fb43e7e6efa4d4ffc91f48
       - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
         name: "a_heartbeat_held_up_until_the_conversation_ended_is_not_sent"
-        body: 68d64815afe9e62484531ecdb6e73e68aa1a0b451c9cc4d3bc22690ccc5fd786
+        body: 76256ae9086ed9b10e287daf556b2e2de17414a97929f3e1de8375f557fce1fe
   - node: 01a1647c-e680-7753-bf17-f17296e2f008
     reviewed: e353df661c19027bec47c6ca9ee6a767f698a7c1d926bf0c6f38363be9582221
     tests:

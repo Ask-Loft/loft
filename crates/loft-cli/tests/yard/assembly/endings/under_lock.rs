@@ -27,7 +27,7 @@ fn released(yard: &mut Yard, branch: &str, command: &str, args: &[&str]) -> &'st
     time.until_waits_for(child.id(), &path);
     time.advance(Duration::from_secs(60));
     drop(held);
-    let output = child.wait_with_output().unwrap();
+    let output = time.output_of(child);
     let given = document(command, &output);
     assert!(output.status.success(), "{given}");
     yard.clock = Clock::fixed(EPOCH + 60);

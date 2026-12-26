@@ -251,6 +251,8 @@ struct HeldUp {
 fn held_up(yard: &mut Yard) -> HeldUp {
     let time = yard.share_time(EPOCH + 30);
     let (wait, _) = waits(yard, &["--timeout", "1"]);
+    // Moved any sooner, the time would pass before the run begins the wait that it is to end.
+    time.until_waits(wait.id());
     let path = yard.scratch.home().join(".yard/lock");
     let home = lock::lock(&path).unwrap();
     time.advance(Duration::from_secs(1));
@@ -320,7 +322,19 @@ fn a_heartbeat_held_up_until_the_conversation_ended_is_not_sent() {
     .unwrap();
     drop(home);
     time.advance_to_next_end();
-    assert_refused(&["wait"], &wait.wait_with_output().unwrap());
+    assert_refused(&["wait"], &time.output_of(wait));
+    assert_eq!(yard.home_file("sessions.json"), heard);
+}
+
+#[test]
+fn a_heartbeat_that_has_the_lock_only_once_its_time_is_up_is_not_sent() {
+    let mut yard = begun(CLIENT);
+    let heard = yard.home_file("sessions.json");
+    let HeldUp { wait, time, home } = held_up(&mut yard);
+    drop(home);
+    time.advance(Duration::from_secs(5));
+    let waited = document("wait", &time.output_of(wait));
+    assert_eq!(waited["outcome"], "pending", "{waited}");
     assert_eq!(yard.home_file("sessions.json"), heard);
 }
 
@@ -334,7 +348,7 @@ fn a_heartbeat_that_cannot_be_saved_leaves_the_wait_of_a_caller_pending_and_refu
     // The lock of each Yard home stays held for as long as the beat tries for it.
     let [pending, refused] = [pending, refused].map(|held| {
         held.time.advance(Duration::from_secs(5));
-        let output = held.wait.wait_with_output().unwrap();
+        let output = held.time.output_of(held.wait);
         drop(held.home);
         output
     });

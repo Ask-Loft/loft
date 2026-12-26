@@ -278,7 +278,7 @@ fn a_session_that_found_the_sender_stopped_asks_again_once_it_holds_the_lease() 
     heard(&yard, "s1", "2026-01-01T00:10:00Z");
     drop(ending);
     time.advance_to_next_end();
-    let output = taking.wait_with_output().unwrap();
+    let output = time.output_of(taking);
     let refused = document("wait", &output);
     assert_eq!(output.status.code(), Some(1), "{refused}");
     assert_eq!(refused["errors"][0]["kind"], "heard", "{refused}");
