@@ -23,6 +23,8 @@ pub enum PortError {
     Epoch(String),
     #[error("LOFT_CLOCK names {0}, which holds no time")]
     SharedTime(PathBuf),
+    #[error("LOFT_CLOCK is {0:?}, neither `passing` nor an absolute path")]
+    ClockValue(String),
 }
 
 /// Names `path` in an I/O error.

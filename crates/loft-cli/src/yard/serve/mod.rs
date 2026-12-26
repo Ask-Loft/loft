@@ -17,7 +17,9 @@ mod guard;
 mod http;
 mod lifecycle;
 mod listener;
-pub use lifecycle::{StartArgs, Startup, join, page_command, start_command, stop_command};
+pub use lifecycle::{
+    START_SCHEMA, STOP_SCHEMA, StartArgs, Startup, join, page_command, start_command, stop_command,
+};
 pub(in crate::yard) use lifecycle::{automatic_starts_paused, recent_history};
 pub(in crate::yard) use listener::{Exposure, exposure};
 mod live;

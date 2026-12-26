@@ -18,7 +18,7 @@ use crate::machine::version::{VERSION, Version};
 use crate::out::{format::Output, outln};
 use crate::yard::{args::DEFAULT_PORT, failure::Failure};
 
-const SCHEMA: &str = "loft-yard-doctor/1";
+pub const SCHEMA: &str = "loft-yard-doctor/1";
 
 #[derive(Args)]
 pub struct DoctorArgs {
@@ -29,7 +29,7 @@ pub struct DoctorArgs {
     #[arg(long, value_name = "ABSOLUTE_PATH")]
     app_server_socket: Option<PathBuf>,
     #[command(flatten)]
-    output: Output,
+    pub(in crate::yard) output: Output,
 }
 
 #[derive(Serialize)]

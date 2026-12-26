@@ -15,15 +15,46 @@ use std::process;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
-/// The environment variable that names the directory, by its absolute path.
+/// The environment variable that says how time passes for a run.
 pub const CLOCK_ENV: &str = "LOFT_CLOCK";
+
+/// The value of [`CLOCK_ENV`] that lets time pass only as the run waits.
+pub const PASSING: &str = "passing";
+
+/// What [`CLOCK_ENV`] says.
+pub enum Setting {
+    /// Nothing, as where it is empty: time passes on its own.
+    Unset,
+    /// Time passes only as the run waits.
+    Passing,
+    /// The directory whose time the run shares, by its absolute path.
+    Shared(Directory),
+    /// Something else, which gives no time.
+    Unknown(String),
+}
+
+impl Setting {
+    /// What the process's environment says.
+    pub fn of_process() -> Self {
+        let value = std::env::var_os(CLOCK_ENV).unwrap_or_default();
+        if value.is_empty() {
+            Self::Unset
+        } else if value == PASSING {
+            Self::Passing
+        } else if Path::new(&value).is_absolute() {
+            Self::Shared(Directory(value.into()))
+        } else {
+            Self::Unknown(value.to_string_lossy().into_owned())
+        }
+    }
+}
 
 /// What the directory says of the time.
 pub enum Read {
     Time(Duration),
     /// It holds no time.
     Gone,
-    /// It could not be read just now, though it may hold a time.
+    /// It could not be read just now, though it holds a file for the time.
     Unread,
 }
 
@@ -36,12 +67,6 @@ impl Directory {
         Self(path)
     }
 
-    /// The directory that the process's environment names, if it names one.
-    pub fn of_process() -> Option<Self> {
-        let named = PathBuf::from(std::env::var_os(CLOCK_ENV)?);
-        named.is_absolute().then_some(Self(named))
-    }
-
     pub fn path(&self) -> &Path {
         &self.0
     }
@@ -49,9 +74,10 @@ impl Directory {
     /// The time it holds, since the Unix epoch.
     pub fn read(&self) -> Read {
         match fs::read_to_string(self.0.join("time")) {
-            Ok(text) => text
-                .parse()
-                .map_or(Read::Gone, |nanos| Read::Time(Duration::from_nanos(nanos))),
+            // What is no time says nothing of whether the test ended: only a file that went does.
+            Ok(text) => text.parse().map_or(Read::Unread, |nanos| {
+                Read::Time(Duration::from_nanos(nanos))
+            }),
             Err(error) if error.kind() == io::ErrorKind::NotFound => Read::Gone,
             Err(_) => Read::Unread,
         }
@@ -74,7 +100,7 @@ impl Directory {
         told.held.lock().ok()?;
         let text = serde_json::json!({
             "process": process::id(),
-            "until": until.and_then(|until| u64::try_from(until.as_nanos()).ok()),
+            "until": until.map(|until| u64::try_from(until.as_nanos()).unwrap_or(u64::MAX)),
             "lock": lock.map(|lock| lock.to_string_lossy()),
         });
         // Written under another name first, so that the test reads the whole of it or nothing.
@@ -104,5 +130,8 @@ impl Drop for Told {
 /// Tells the test, where the process's environment has it share a time, that this run waits for
 /// `lock` until its holder lets it go.
 pub fn tell_of_lock(lock: &Path) -> Option<Told> {
-    Directory::of_process()?.tell(None, Some(lock))
+    match Setting::of_process() {
+        Setting::Shared(directory) => directory.tell(None, Some(lock)),
+        _ => None,
+    }
 }

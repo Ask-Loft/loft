@@ -28,13 +28,16 @@ use std::time::Duration;
 use yardlog::Agent;
 use yardlog_store::home::{Home, HomeFile};
 
+pub const START_SCHEMA: &str = "loft-yard-start/1";
+pub const STOP_SCHEMA: &str = "loft-yard-stop/1";
+
 #[derive(Args)]
 pub struct StartArgs {
     /// Port to use when no server is running.
     #[arg(long, default_value_t = DEFAULT_PORT)]
     port: u16,
     #[command(flatten)]
-    output: Output,
+    pub(in crate::yard) output: Output,
 }
 
 pub(super) struct Budget(pub(super) Duration);
@@ -142,7 +145,7 @@ fn ensure(port: u16, explicit: bool, budget: &Budget) -> Result<Option<Value>, F
 
 pub fn start_command(args: &StartArgs) -> Finished {
     end(
-        "loft-yard-start/1",
+        START_SCHEMA,
         args.output.json(),
         ensure(args.port, true, &Budget::new()).and_then(|fields| {
             fields.map(|fields| ("running", fields)).ok_or_else(|| {
@@ -165,7 +168,7 @@ pub fn start_command(args: &StartArgs) -> Finished {
 
 pub fn stop_command(output: &Output) -> Finished {
     end(
-        "loft-yard-stop/1",
+        STOP_SCHEMA,
         output.json(),
         stop().map(|()| ("stopped", json!({}))),
         |_, _| "Yard stopped. Live streams closed. Run `loft yard start` to resume.".into(),

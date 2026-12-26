@@ -50,6 +50,8 @@ pub enum StoreError {
     Epoch(String),
     #[error("LOFT_CLOCK names {0}, which holds no time")]
     SharedTime(PathBuf),
+    #[error("LOFT_CLOCK is {0:?}, neither `passing` nor an absolute path")]
+    ClockValue(String),
     #[error("{0}: not a valid lock record: {1}")]
     Lock(PathBuf, LockError),
 }
@@ -72,6 +74,7 @@ impl From<loft_ports::PortError> for StoreError {
             PortError::Git { call, message } => Self::Git { call, message },
             PortError::Epoch(epoch) => Self::Epoch(epoch),
             PortError::SharedTime(dir) => Self::SharedTime(dir),
+            PortError::ClockValue(value) => Self::ClockValue(value),
         }
     }
 }

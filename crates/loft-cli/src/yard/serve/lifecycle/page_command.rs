@@ -17,7 +17,7 @@ use crate::yard::failure::Failure;
 use crate::yard::page;
 use crate::yard::working_tree::{Follows, target};
 
-const SCHEMA: &str = "loft-yard-page/2";
+pub const SCHEMA: &str = "loft-yard-page/2";
 
 pub fn run(root: &Path, args: &PageArgs) -> Finished {
     let as_json = args.output.json();

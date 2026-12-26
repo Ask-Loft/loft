@@ -36,6 +36,7 @@ use crate::finish::Finished;
 use crate::json;
 use crate::out::format::Output;
 use crate::stop::Stop;
+use crate::yard::Report;
 use crate::yard::failure::Failure;
 use crate::yard::hosts::hook_replies;
 use crate::yard::page::post::{self, to_running};
@@ -50,6 +51,14 @@ const UNPOSTED: &str = "The verified Yard server did not accept the post.";
 pub enum Action {
     /// Read a Claude Code hook object and print Claude Code's output for it.
     Hook(Input),
+}
+
+impl Action {
+    /// How the command reports an error.
+    pub fn report(&self) -> Report<'_> {
+        let Self::Hook(input) = self;
+        (SCHEMA, &input.output)
+    }
 }
 
 #[derive(Args)]

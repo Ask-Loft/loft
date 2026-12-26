@@ -7,9 +7,10 @@
 //! `waits/<id>.json`, and holds the lock on `waits/<id>.lock` beside it, which the operating
 //! system lets go as the run ends: a wait whose lock is free is over, however its run ended.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::fs::{self, File, TryLockError};
 use std::path::{Path, PathBuf};
+use std::process::{Child, Output};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -68,11 +69,13 @@ impl SharedTime {
     ///
     /// # Panics
     ///
-    /// The directory cannot be made or written.
+    /// The directory is there already, since it is removed with all it holds as the result is
+    /// dropped, or cannot be made or written; or `epoch` lies past the year 2554.
     #[must_use]
     pub fn starting(dir: &Path, epoch: u64) -> Self {
         let dir = std::path::absolute(dir).unwrap();
-        fs::create_dir_all(dir.join("waits")).unwrap();
+        fs::create_dir(&dir).unwrap_or_else(|error| panic!("{}: {error}", dir.display()));
+        fs::create_dir(dir.join("waits")).unwrap();
         let time = Self {
             dir,
             now: Cell::new(Duration::from_secs(epoch)),
@@ -161,6 +164,20 @@ impl SharedTime {
         }
     }
 
+    /// What `child` printed, once it has ended.
+    ///
+    /// # Panics
+    ///
+    /// It has not ended after a minute of the machine's time, as where it makes a wait that the
+    /// test does not expect and so never moves the time to the end of.
+    #[must_use]
+    pub fn output_of(&self, child: Child) -> Output {
+        let what = format!("process {} ends", child.id());
+        let child = RefCell::new(child);
+        self.until(&what, |_| child.borrow_mut().try_wait().unwrap());
+        child.into_inner().wait_with_output().unwrap()
+    }
+
     /// Returns once the run of `process` waits, with its wait.
     pub fn until_waits(&self, process: u32) -> Waiting {
         self.until(&format!("process {process} waits"), |waiting| {
@@ -180,8 +197,9 @@ impl SharedTime {
 
     /// Replaces the time whole, so that a run reads the time before or the time after.
     fn write(&self) {
+        let now = u64::try_from(self.now().as_nanos()).expect("no run reads a time past 2554");
         let written = self.dir.join("time.next");
-        fs::write(&written, self.now().as_nanos().to_string()).unwrap();
+        fs::write(&written, now.to_string()).unwrap();
         fs::rename(&written, self.dir.join("time")).unwrap();
     }
 }

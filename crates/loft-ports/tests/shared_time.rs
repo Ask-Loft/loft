@@ -2,6 +2,7 @@
 //! held to the other. A run here is this test binary started again, which reads its clock from
 //! its environment as `loft` does.
 
+use std::cell::RefCell;
 use std::fs;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
@@ -55,8 +56,10 @@ impl Run {
     }
 
     /// What the run said, line by line, once it ended.
-    fn said(mut self) -> Vec<String> {
-        assert!(self.child.wait().unwrap().success(), "the run failed");
+    fn said(mut self, time: &SharedTime) -> Vec<String> {
+        let child = RefCell::new(&mut self.child);
+        let ended = time.until("the run ends", |_| child.borrow_mut().try_wait().unwrap());
+        assert!(ended.success(), "the run failed");
         let said = fs::read_to_string(self.said.0.join("said")).unwrap();
         said.lines().map(str::to_owned).collect()
     }
@@ -116,7 +119,7 @@ fn two_runs_under_way_at_once_read_the_one_time_which_stands_still_until_the_tes
     for run in runs {
         // The nanoseconds since the run began show a time that moved on by itself.
         assert_eq!(
-            run.said(),
+            run.said(&time),
             ["1700000000 0", "1700000025 25000000000"].map(str::to_owned)
         );
     }
@@ -131,11 +134,11 @@ fn a_wait_goes_on_while_the_time_is_short_of_its_end_and_ends_once_the_time_reac
         time.advance(Duration::from_secs(1));
         // A run that comes, waits and ends meanwhile gives the long one time to end too early.
         let short = Run::start(&time, "wait", "0");
-        drop(short.said());
+        drop(short.said(&time));
         time.until_waits(long.process());
     }
     time.advance(Duration::from_secs(1));
-    assert_eq!(long.said()[1], "1700000010 10000000000");
+    assert_eq!(long.said(&time)[1], "1700000010 10000000000");
 }
 
 #[test]
@@ -149,7 +152,7 @@ fn the_test_moves_the_time_to_the_end_of_the_wait_that_ends_first() {
         let ended = time.advance_to_next_end().unwrap();
         assert_eq!(ended.process, run.process());
         assert_eq!(time.now(), Duration::from_secs(START + end));
-        assert!(run.said()[1].starts_with(&format!("{} ", START + end)));
+        assert!(run.said(&time)[1].starts_with(&format!("{} ", START + end)));
     }
     assert_eq!(time.advance_to_next_end(), None);
 }
@@ -175,7 +178,7 @@ fn the_test_learns_which_lock_a_run_waits_for_and_no_longer_once_the_run_has_it(
         });
         assert_eq!(next.len(), 1, "{task}: {next:?}");
         time.advance_to_next_end();
-        run.said();
+        run.said(&time);
     }
 }
 
@@ -208,24 +211,45 @@ fn a_directory_that_holds_no_time_is_refused_by_the_name_of_loft_clock() {
 }
 
 #[test]
-fn a_run_whose_time_goes_goes_on_by_the_system_clock() {
+fn a_run_whose_time_goes_waits_out_what_is_left_by_the_system_clock() {
     let (_scratch, time) = started();
     let clock = SystemClock::shared_in(time.dir());
+    let hour = Duration::from_secs(3600);
+    let left = Duration::from_millis(300);
     let (ended, ends) = mpsc::channel();
     thread::spawn({
         let clock = clock.clone();
         move || {
-            clock.wait(Duration::from_millis(300));
+            clock.wait(hour);
             ended.send(()).unwrap();
         }
     });
     time.until_waits(std::process::id());
+    time.advance(hour.saturating_sub(left));
+    // The run has read the time so moved before it goes.
+    assert_eq!(clock.elapsed(), hour.saturating_sub(left));
+    let gone = Instant::now();
     drop(time);
-    // The limit only fails: a wait that knew no time of its own would never end.
+    // The limit only fails: a wait that knew no time of its own would never end, and one that
+    // began again as the time went would last the hour.
     ends.recv_timeout(Duration::from_secs(60))
         .expect("the wait under way ends by the system clock");
+    assert!(gone.elapsed() >= left, "it ended before its end");
     let later = Instant::now();
-    clock.wait(Duration::from_millis(300));
-    assert!(later.elapsed() >= Duration::from_millis(300));
-    assert!(clock.now().unwrap() >= START);
+    clock.wait(left);
+    assert!(later.elapsed() >= left);
+    assert!(clock.now().unwrap() >= START + 3600);
+}
+
+#[test]
+fn a_time_that_does_not_parse_leaves_a_run_at_the_time_it_last_read() {
+    let (_scratch, time) = started();
+    let clock = SystemClock::shared_in(time.dir());
+    fs::write(time.dir().join("time"), "1700000009000000000\n").unwrap();
+    for _ in 0..3 {
+        assert_eq!(clock.elapsed(), Duration::ZERO);
+        thread::sleep(Duration::from_millis(1));
+    }
+    time.advance(Duration::from_secs(2));
+    assert_eq!(clock.elapsed(), Duration::from_secs(2));
 }

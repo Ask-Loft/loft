@@ -14,8 +14,7 @@ pub mod start;
 use clap::Subcommand;
 
 use crate::finish::Finished;
-use crate::out::format::Output;
-use crate::yard::{By, by};
+use crate::yard::{By, Report, by};
 
 /// An `assembly` command and its arguments.
 #[derive(Subcommand)]
@@ -46,22 +45,38 @@ pub enum Action {
 }
 
 impl Action {
-    /// The caller the command names, its schema and its output; none where it takes no caller, as a
+    /// The caller the command names, by its host and its session; none where it takes none, as a
     /// repository's CI runs it.
-    pub fn caller(&self) -> Option<(By<'_>, &'static str, &Output)> {
+    pub fn caller(&self) -> Option<By<'_>> {
         Some(match self {
-            Self::Start(args) => (by(&args.writer), start::SCHEMA, &args.output),
-            Self::Back(args) => (by(&args.writer), back::SCHEMA, &args.output),
-            Self::Pause(args) => (by(&args.writer), hold::Deed::Pause.schema(), &args.output),
-            Self::Resume(args) => (by(&args.writer), hold::Deed::Resume.schema(), &args.output),
-            Self::Run(args) => (by(&args.writer), run::SCHEMA, &args.output),
-            Self::Pr(args) => (by(&args.writer), pr::SCHEMA, &args.output),
-            Self::Brief(args) => {
-                let agent = (&*args.agent.host, args.agent.session.as_ref());
-                (agent, brief::SCHEMA, &args.output)
-            }
+            Self::Start(args) => by(&args.writer),
+            Self::Back(args) => by(&args.writer),
+            Self::Pause(args) => by(&args.writer),
+            Self::Resume(args) => by(&args.writer),
+            Self::Run(args) => by(&args.writer),
+            Self::Pr(args) => by(&args.writer),
+            Self::Brief(args) => (&*args.agent.host, args.agent.session.as_ref()),
             Self::Check(_) => return None,
         })
+    }
+
+    /// Whether the command reads the time.
+    pub fn reads_time(&self) -> bool {
+        !matches!(self, Self::Brief(_) | Self::Check(_))
+    }
+
+    /// How the command reports an error found before it runs.
+    pub fn report(&self) -> Report<'_> {
+        match self {
+            Self::Start(args) => (start::SCHEMA, &args.output),
+            Self::Back(args) => (back::SCHEMA, &args.output),
+            Self::Pause(args) => (hold::Deed::Pause.schema(), &args.output),
+            Self::Resume(args) => (hold::Deed::Resume.schema(), &args.output),
+            Self::Run(args) => (run::SCHEMA, &args.output),
+            Self::Pr(args) => (pr::SCHEMA, &args.output),
+            Self::Check(args) => (check::SCHEMA, &args.output),
+            Self::Brief(args) => (brief::SCHEMA, &args.output),
+        }
     }
 }
 

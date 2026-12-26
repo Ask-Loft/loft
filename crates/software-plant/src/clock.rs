@@ -12,9 +12,9 @@ pub const EPOCH_ENV: &str = "SOURCE_DATE_EPOCH";
 
 /// The environment variable through which a run lets its time pass only as it waits, or shares
 /// it with others.
-pub const PASSING_ENV: &str = "LOFT_CLOCK";
+pub const CLOCK_ENV: &str = "LOFT_CLOCK";
 
-/// The value of [`PASSING_ENV`] that lets a run's time pass only as it waits.
+/// The value of [`CLOCK_ENV`] that lets a run's time pass only as it waits.
 const PASSING: &str = "passing";
 
 /// The times of successive runs: fixed, stepping, or the system clock's; and whether, within a
@@ -65,8 +65,16 @@ impl Clock {
 
     /// The same scenario, in whose runs time passes only as each run waits: a wait returns at once
     /// and moves the run's time on by its length.
+    ///
+    /// # Panics
+    ///
+    /// The runs of the scenario share one time, which the test alone moves.
     #[must_use]
     pub fn passing(mut self) -> Self {
+        assert!(
+            self.is_passing() || self.variable.is_none(),
+            "the time that runs share does not pass as one of them waits"
+        );
         self.variable = Some(PASSING.into());
         self
     }
@@ -92,8 +100,8 @@ impl Clock {
             None => command.env_remove(EPOCH_ENV),
         };
         match &self.variable {
-            Some(clock) => command.env(PASSING_ENV, clock),
-            None => command.env_remove(PASSING_ENV),
+            Some(clock) => command.env(CLOCK_ENV, clock),
+            None => command.env_remove(CLOCK_ENV),
         }
     }
 }

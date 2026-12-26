@@ -1,10 +1,14 @@
 //! The clock port: whole seconds since the Unix epoch, from `SOURCE_DATE_EPOCH` when it is set.
 
+use std::cell::Cell;
+use std::ffi::OsStr;
+use std::path::Path;
+use std::process::Command;
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use loft_ports::PortError;
-use loft_ports::clock::{Clock as _, SystemClock};
+use loft_ports::clock::{Clock, PASSING, PASSING_ENV, SystemClock};
 use software_plant::SharedTime;
 
 use crate::common::Scratch;
@@ -117,4 +121,47 @@ fn a_clone_of_a_clock_is_the_same_clock() {
     let clock = SystemClock::with_epoch(Some("100")).passing_if(true);
     clock.clone().wait(Duration::from_secs(60));
     assert_eq!(clock.now().unwrap(), 160);
+}
+
+#[test]
+fn a_clock_whose_time_passes_is_switched_off_and_keeps_its_time_where_it_is_switched_on_again() {
+    let clock = SystemClock::with_epoch(Some("100")).passing_if(true);
+    clock.wait(Duration::from_secs(10));
+    let again = clock.clone().passing_if(true);
+    assert_eq!(again.now().unwrap(), 110);
+    again.wait(Duration::from_secs(10));
+    assert_eq!(clock.now().unwrap(), 120, "it is another clock now");
+    let off = clock.passing_if(false);
+    let began = Instant::now();
+    off.wait(Duration::from_millis(50));
+    assert!(began.elapsed() >= Duration::from_millis(50));
+    assert_eq!(off.now().unwrap(), 100);
+}
+
+#[test]
+fn a_clock_of_another_make_waits_for_a_lock_as_it_waits() {
+    /// A clock that has only what the port asks of every clock.
+    struct Counted(Cell<Duration>);
+    impl Clock for Counted {
+        fn now(&self) -> Result<u64, PortError> {
+            Ok(self.0.get().as_secs())
+        }
+        fn elapsed(&self) -> Duration {
+            self.0.get()
+        }
+        fn wait(&self, length: Duration) {
+            self.0.set(self.0.get() + length);
+        }
+    }
+    let clock = Counted(Cell::default());
+    clock.wait_for_lock(Path::new("its.lock"), Duration::from_secs(3));
+    assert_eq!(clock.now().unwrap(), 3);
+}
+
+#[test]
+fn the_simulator_sets_the_variable_and_the_value_that_the_port_reads() {
+    let mut run = Command::new("loft");
+    software_plant::Clock::system().passing().apply(&mut run);
+    let set = run.get_envs().find(|(name, _)| *name == PASSING_ENV);
+    assert_eq!(set.unwrap().1, Some(OsStr::new(PASSING)));
 }
