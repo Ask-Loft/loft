@@ -121,3 +121,26 @@ requirements:
         name: "A wait under way as the directory goes lasts no longer than its own length on the system clock."
       - key: 01a2b2b3-4ff5-754c-8735-d9a34e5d5e83
         name: "A later wait lasts its own length on the system clock."
+  - key: 01a2b358-9dfd-77ec-a2ee-865551348378
+    statement:
+      form: unwanted
+      if: "a test asks for a shared time that the clock simulator cannot keep"
+      system: "the clock simulator"
+      shall: "refuse the shared time."
+    body: "The simulator removes the directory of a shared time with all it holds as the test ends, so it takes only one that it makes."
+    criteria:
+      - key: 01a2b358-9dfd-77ec-a2ee-865694282a9a
+        name: "A shared time in a directory that is there already is refused, and the directory keeps what it holds."
+      - key: 01a2b358-9dfd-77ec-a2ee-86579468205b
+        name: "A shared time too far ahead for a run to read is refused."
+      - key: 01a2b358-9dfd-77ec-a2ee-86583872117c
+        name: "A scenario whose time is shared refuses to let its time pass as a run waits."
+  - key: 01a2b358-9dfd-77ec-a2ee-865944298c9c
+    statement:
+      form: unwanted
+      if: "the file of the shared time holds no time while a run is under way"
+      system: "the run"
+      shall: "keep to the time that it last read."
+    criteria:
+      - key: 01a2b358-9dfd-77ec-a2ee-865a373c0cf4
+        name: "The run reads that time until the file holds a time again."
