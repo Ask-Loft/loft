@@ -44,7 +44,7 @@ fn a_page_is_greeted_once_the_page_server_knows_the_files_and_others_are_answere
     let mut page = served.stream(Duration::from_secs(6));
     let mut head = String::new();
     while head.lines().last() != Some("") {
-        page.read_line(&mut head).unwrap();
+        assert_ne!(page.read_line(&mut head).unwrap(), 0, "no head: {head:?}");
     }
     // Answered in turn after the page was, so that a greeting sent too soon would be there.
     for _ in 0..3 {

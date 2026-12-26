@@ -24789,6 +24789,18 @@ links:
       - file: "crates/loft-ports/tests/shared_time.rs"
         name: "a_run_whose_time_goes_waits_out_what_is_left_by_the_system_clock"
         body: 6b6e39cd94f003d0b33372aa20dd536d9376115458b704bf19dfdf363ef3a947
+  - node: 01a2b328-c24d-752d-82b2-7f4b092e2dba
+    reviewed: ceb79312438c92e34706db13b68a5c1f839cefa9c2258f577a6a463125127c5b
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/trees/mod.rs"
+        name: "a_page_is_greeted_once_the_page_server_knows_the_files_and_others_are_answered_before"
+        body: 2b17052e6ab4a4ebaf6fc698b050366d8503a5357c55aa73e3ed0b20eb3b0b9c
+  - node: 01a2b328-c24d-752d-82b2-7f4cedf04c12
+    reviewed: 5b238725ed0475b64df3431d9863980a5ec7ba32dac3b69353db7d72ff8e66dc
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/trees/mod.rs"
+        name: "a_page_is_greeted_once_the_page_server_knows_the_files_and_others_are_answered_before"
+        body: 2b17052e6ab4a4ebaf6fc698b050366d8503a5357c55aa73e3ed0b20eb3b0b9c
   - node: 01a13a90-3557-734a-9b7f-e5674386be99
     reviewed: df66380e5f2fa89d43b5d38666bfde901cc4b863eb0f302b981701f97a89c886
     tests:
@@ -41234,7 +41246,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "a_failed_join_and_a_wildcard_leave_the_original_stream_open"
-        body: d0613470f77a6f67b76bb2ef17859a0fd2e753f25b5bd07605fb73bb8dd64e48
+        body: 3324c57e91c76d7fcf369781b926cc3f7fee23790e465c9f0040450b909bd597
   - node: 01a2870a-8e00-701d-89ee-98e933a97a38
     reviewed: c9b782dbce7741faf91222658e4a9777c85168ea8962927a9e41c0100333cb34
     tests:
@@ -45162,9 +45174,6 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/logs.rs"
         name: "a_change_written_by_a_loft_yard_command_reaches_open_pages_within_two_seconds"
         body: 984c8eaa7af96211264c63f73ba74d78f0a72777293350d14ce95639a8f3cd61
-      - file: "crates/loft-cli/tests/yard/serve/trees/mod.rs"
-        name: "a_page_is_greeted_once_the_page_server_knows_the_files_and_others_are_answered_before"
-        body: ec33025b6f18d1be5e78c13b3a22c61ec73d21a4e5cbe52dd802a13ae1b4e990
   - node: 01a1646f-546d-7042-befd-eb542652e8d9
     reviewed: 3d3f297d93ecddd3925973fc06e50b680d54828f73a8af324440ecb4c9ed6452
     tests:
@@ -46307,7 +46316,7 @@ links:
         body: b0428dbd09b5dfe4c8212790d84deceaceb074ddc0f950733bd9cfb749cbf026
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "a_failed_join_and_a_wildcard_leave_the_original_stream_open"
-        body: d0613470f77a6f67b76bb2ef17859a0fd2e753f25b5bd07605fb73bb8dd64e48
+        body: 3324c57e91c76d7fcf369781b926cc3f7fee23790e465c9f0040450b909bd597
   - node: 01a1eeea-3ba6-7330-8a73-2ebf11eba3c7
     reviewed: 87e91d7f601c28dcf3101f117acba18c53151173cdad9843c180100edfd7de36
     tests:
@@ -57926,13 +57935,13 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "an_open_stream_announces_a_deliberate_stop_before_closing"
-        body: 96a9e9add66a81442e051ac9afb6ef08c9316f4bbd9f332580d79b34f83a92c3
+        body: ed2d7974045ee4f6c6d169792a691bef91480464662ab19f271afa897fddc5b3
   - node: 01a286f5-dddc-7592-a3bb-7e0f12375691
     reviewed: 1b14fd94471633124ced96e26a3e8d6e2c31f994ca1c25f50891ee6716c5f9a5
     tests:
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "an_open_stream_announces_a_deliberate_stop_before_closing"
-        body: 96a9e9add66a81442e051ac9afb6ef08c9316f4bbd9f332580d79b34f83a92c3
+        body: ed2d7974045ee4f6c6d169792a691bef91480464662ab19f271afa897fddc5b3
       - file: "crates/loft-cli/yard-page-tests/browser/connection.spec.js"
         name: "a deliberate stop stays visible across disconnection until the server returns"
         body: 72d7fc3ba33d7256aa57a9a76633528e46dfbf521cae634344d2a2f7848bd0ec
@@ -57944,7 +57953,7 @@ links:
         body: 9614a53cb6dfa852e406448b6f28ee1f16ef82fc406ebeea5844ad623eee28c1
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "an_open_stream_announces_a_deliberate_stop_before_closing"
-        body: 96a9e9add66a81442e051ac9afb6ef08c9316f4bbd9f332580d79b34f83a92c3
+        body: ed2d7974045ee4f6c6d169792a691bef91480464662ab19f271afa897fddc5b3
   - node: 01a286de-a1e3-7298-b17a-ce0f82a731f0
     reviewed: 56ee3ff4c2ba6c96e3327df06da81c16d48d1e814b4994c96fa1dcdb5b0faa1f
     tests:
