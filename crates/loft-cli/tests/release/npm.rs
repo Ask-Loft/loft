@@ -12,8 +12,8 @@ use std::process::{Command, Stdio};
 use serde_json::{Value, json};
 
 use crate::common::npm::{
-    assembled, assembled_with, host, launch, launcher, manifest, project, project_from, smoke,
-    stand_in, unpacked,
+    assembled, assembled_with, executable, host, launch, launcher, manifest, project, project_from,
+    smoke, stand_in, unpacked,
 };
 use crate::common::{PLATFORMS, Scratch, config_under, isolate, stderr, stdout, workspace};
 
@@ -44,21 +44,17 @@ fn each_platform_package_declares_its_platform_and_holds_its_binary() {
         assert_eq!(package["name"], format!("@ask-loft/loft-{platform}"));
         assert_eq!(package["os"], json!([os]));
         assert_eq!(package["cpu"], json!([cpu]));
-        let binary = if os == "win32" {
-            "bin/loft.exe"
-        } else {
-            "bin/loft"
-        };
+        let binary = dir.join("bin").join(executable(platform));
         let own = if platform == host {
             fs::read(env!("CARGO_BIN_EXE_loft")).unwrap()
         } else {
             stand_in(platform).into_bytes()
         };
         // Compared without `assert_eq`, which would print a whole `loft`.
-        let held = fs::read(dir.join(binary)).unwrap();
+        let held = fs::read(&binary).unwrap();
         assert!(held == own, "{platform}: the binary is another's");
         if os != "win32" {
-            let mode = fs::metadata(dir.join(binary)).unwrap().permissions().mode();
+            let mode = fs::metadata(&binary).unwrap().permissions().mode();
             assert_eq!(mode & 0o111, 0o111, "{platform}: {mode:o}");
         }
     }

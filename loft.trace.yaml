@@ -19616,13 +19616,13 @@ links:
     tests:
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "each_platform_package_declares_its_platform_and_holds_its_binary"
-        body: c9cb13ef64beb35d818371df74d55edfb738ebf99b13bcb12155bf4b3f4ef04c
+        body: 4704ea6a1beca2bd8c721f0aae5ca16c241e80c0ebfb76d3c256c74c89b8c133
   - node: 01a136db-1a3d-7739-a3f4-9ad215020978
     reviewed: 8d7a168294b4a6136bd0ad0585b2b1563d51ecf57d53aa1bdad9001a3b7bd201
     tests:
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "each_platform_package_declares_its_platform_and_holds_its_binary"
-        body: c9cb13ef64beb35d818371df74d55edfb738ebf99b13bcb12155bf4b3f4ef04c
+        body: 4704ea6a1beca2bd8c721f0aae5ca16c241e80c0ebfb76d3c256c74c89b8c133
   - node: 01a136db-1a3d-7739-a3f4-9ad353f9bda4
     reviewed: 7a883d5343e933a0f4866bb5e0abb8debea670fd71ddb5f2612d10fd52eb7068
     tests:

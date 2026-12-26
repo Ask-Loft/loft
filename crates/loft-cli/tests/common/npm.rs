@@ -1,6 +1,6 @@
 //! The npm packages as the tests build them: `scripts/npm-packages.sh` packs them into tarballs
-//! from a binary for each platform, here the `loft` under test for this machine's and a stand-in for
-//! each other one; a project installs them as npm does, and Node runs their launcher.
+//! from a binary for each platform, here the `loft` under test for this machine's and a stand-in
+//! for each other one; a project installs them as npm does, and Node runs their launcher.
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -20,15 +20,34 @@ pub fn assembled() -> PathBuf {
     assembled_with(Path::new(env!("CARGO_BIN_EXE_loft")))
 }
 
-/// What a fixture packs in place of the binary for `platform`, which no test runs. It names its
-/// platform, so that a package holding another platform's binary shows.
+/// The file name of the binary for `platform`.
+pub fn executable(platform: &str) -> &'static str {
+    if platform.starts_with("win32") {
+        "loft.exe"
+    } else {
+        "loft"
+    }
+}
+
+/// What the stand-in for the binary of `platform` holds, which no test runs. It names its
+/// platform, so that a package or an archive holding another platform's binary shows.
 pub fn stand_in(platform: &str) -> String {
-    format!("a binary for {platform}\n")
+    format!("the binary for {platform}\n")
+}
+
+/// A stand-in binary for each platform, written under `binaries` as `<platform>/loft` without its
+/// execute bits, as a download of the build's artifacts leaves it.
+pub fn stand_ins(binaries: &Path) {
+    for platform in PLATFORMS {
+        let dir = binaries.join(platform);
+        fs::create_dir_all(&dir).unwrap();
+        let binary = dir.join(executable(platform));
+        fs::write(&binary, stand_in(platform)).unwrap();
+        fs::set_permissions(&binary, fs::Permissions::from_mode(0o644)).unwrap();
+    }
 }
 
 /// [`assembled`], with `binary` in place of `loft`, for a test that puts its own program there.
-/// `scripts/npm-packages.sh` packs them from binaries without their execute bits, as a download
-/// of the build's artifacts leaves them.
 pub fn assembled_with(binary: &Path) -> PathBuf {
     let root = workspace();
     let host = host();
@@ -44,22 +63,10 @@ pub fn assembled_with(binary: &Path) -> PathBuf {
     let program = binary.file_name().unwrap().to_string_lossy();
     cached(&format!("npm-packages-{program}"), &inputs, |out| {
         let binaries = out.join("binaries");
-        for platform in PLATFORMS {
-            let dir = binaries.join(platform);
-            fs::create_dir_all(&dir).unwrap();
-            let name = if platform.starts_with("win32") {
-                "loft.exe"
-            } else {
-                "loft"
-            };
-            let copy = dir.join(name);
-            if platform == host {
-                fs::copy(binary, &copy).unwrap();
-            } else {
-                fs::write(&copy, stand_in(platform)).unwrap();
-            }
-            fs::set_permissions(&copy, fs::Permissions::from_mode(0o644)).unwrap();
-        }
+        stand_ins(&binaries);
+        // Written over the stand-in, whose missing execute bits it keeps.
+        let own = binaries.join(&host).join(executable(&host));
+        fs::write(&own, fs::read(binary).unwrap()).unwrap();
         let output = Command::new(workspace().join("scripts/npm-packages.sh"))
             .arg(&binaries)
             .arg(out)
