@@ -1,0 +1,98 @@
+key: 01a2b2b3-4fed-708a-a387-4faa9964e732
+slug: the-runs-of-a-test-share-one-time-through-a-directory
+title: "The runs of a test share one simulated time through a directory"
+context: "The clock simulator gives each run a time of its own, which moves only as that run waits. A test whose runs wait for one another cannot use it: a run that waits ten seconds for a lock gives up at once, before the test lets the lock go. In a trial that gave every Yard command such a time, 27 of 2,156 tests failed, nearly all for this reason. Those tests use the system clock instead, and sleep for a while to let another process begin to wait. With 29 such sleeps taken out for a trial, the tests of 21 of them still passed, so those tests cannot tell that their case never came up."
+state:
+  kind: accepted
+  selectedOption: 01a2b2b3-4fed-708a-a387-4fae25dfb02e
+  outcome: "A scenario's time lies in a directory that `LOFT_CLOCK` names. The test alone writes the time there, and each run writes there that it waits, until when, and for which lock."
+drivers:
+  - key: 01a2b2b3-4fed-708a-a387-4fabbe6e50bd
+    kind: local
+    label: "No reliance on the machine's speed"
+    statement: "Whether a test passes does not depend on how fast the machine runs it."
+  - key: 01a2b2b3-4fed-708a-a387-4fac00deea66
+    kind: local
+    label: "A case that did not come up fails"
+    statement: "A test knows that the run it watches has begun to wait."
+  - key: 01a2b2b3-4fed-708a-a387-4fad4deabbde
+    kind: local
+    label: "The shipped binary"
+    statement: "The binary under test is the one that ships, with no new way in and no connection of its own."
+options:
+  - key: 01a2b2b3-4fed-708a-a387-4fae25dfb02e
+    title: "A directory the test writes"
+    description: "`LOFT_CLOCK` names a directory. The test writes the time to a file in it, and each run keeps a file there while it waits, under a lock that the operating system lets go as the run ends."
+  - key: 01a2b2b3-4fed-708a-a387-4faf2fb7f71f
+    title: "A server the test runs"
+    description: "`LOFT_CLOCK` names a loopback address. Each run connects to it to read the time and to wait."
+  - key: 01a2b2b3-4fed-708a-a387-4fb0c28615a7
+    title: "A time of its own for each run"
+    description: "Each run's time moves only as that run waits, as it does today."
+  - key: 01a2b2b3-4fed-708a-a387-4fb1390de603
+    title: "The system clock"
+    description: "Tests of several runs use the machine's time, and sleep to let another process begin to wait."
+assessments:
+  - option: 01a2b2b3-4fed-708a-a387-4fae25dfb02e
+    driver: 01a2b2b3-4fed-708a-a387-4fabbe6e50bd
+    rating: supports
+    rationale: "the time stands still until the test moves it"
+  - option: 01a2b2b3-4fed-708a-a387-4fae25dfb02e
+    driver: 01a2b2b3-4fed-708a-a387-4fac00deea66
+    rating: supports
+    rationale: "the file a run keeps while it waits tells the test"
+  - option: 01a2b2b3-4fed-708a-a387-4fae25dfb02e
+    driver: 01a2b2b3-4fed-708a-a387-4fad4deabbde
+    rating: supports
+    rationale: "the clock port takes one more value of a variable it already reads"
+  - option: 01a2b2b3-4fed-708a-a387-4faf2fb7f71f
+    driver: 01a2b2b3-4fed-708a-a387-4fabbe6e50bd
+    rating: supports
+    rationale: "the server answers a wait only as the test moves the time"
+  - option: 01a2b2b3-4fed-708a-a387-4faf2fb7f71f
+    driver: 01a2b2b3-4fed-708a-a387-4fac00deea66
+    rating: supports
+    rationale: "the server knows each connection that waits"
+  - option: 01a2b2b3-4fed-708a-a387-4faf2fb7f71f
+    driver: 01a2b2b3-4fed-708a-a387-4fad4deabbde
+    rating: conflicts
+    rationale: "the network client alone opens a connection in `loft`"
+  - option: 01a2b2b3-4fed-708a-a387-4fb0c28615a7
+    driver: 01a2b2b3-4fed-708a-a387-4fabbe6e50bd
+    rating: conflicts
+    rationale: "a test of several runs falls back to the system clock"
+  - option: 01a2b2b3-4fed-708a-a387-4fb0c28615a7
+    driver: 01a2b2b3-4fed-708a-a387-4fac00deea66
+    rating: conflicts
+    rationale: "nothing tells the test that a run waits"
+  - option: 01a2b2b3-4fed-708a-a387-4fb0c28615a7
+    driver: 01a2b2b3-4fed-708a-a387-4fad4deabbde
+    rating: supports
+    rationale: "nothing changes"
+  - option: 01a2b2b3-4fed-708a-a387-4fb1390de603
+    driver: 01a2b2b3-4fed-708a-a387-4fabbe6e50bd
+    rating: conflicts
+    rationale: "a sleep is long enough on one machine and too short on another"
+  - option: 01a2b2b3-4fed-708a-a387-4fb1390de603
+    driver: 01a2b2b3-4fed-708a-a387-4fac00deea66
+    rating: conflicts
+    rationale: "nothing tells the test that a run waits"
+  - option: 01a2b2b3-4fed-708a-a387-4fb1390de603
+    driver: 01a2b2b3-4fed-708a-a387-4fad4deabbde
+    rating: supports
+    rationale: "nothing stands in for the clock"
+consequences:
+  - key: 01a2b2b3-4fed-708a-a387-4fb24ebdb4d2
+    kind: obligation
+    statement: "Each wait of `loft` for a lock reports to the clock port while another process holds the lock."
+  - key: 01a2b2b3-4fed-708a-a387-4fb304413ee7
+    kind: cost
+    statement: "A run whose time is shared looks at the directory every few milliseconds while it waits."
+  - key: 01a2b2b3-4fed-708a-a387-4fb42a73a36f
+    kind: risk
+    statement: "A wait that no port knows of, such as a network time limit, still ends by the system clock."
+subjects:
+  - role: affected
+    node: 01a12ff0-f5e5-7095-8fa8-24b707fdee97
+  - role: outcome
+    node: 01a12ff0-f5e5-7095-8fa8-24dbf02d347a
