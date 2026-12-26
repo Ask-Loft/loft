@@ -21,6 +21,8 @@ pub enum PortError {
     Git { call: String, message: String },
     #[error("SOURCE_DATE_EPOCH is {0:?}, not a whole number of seconds")]
     Epoch(String),
+    #[error("LOFT_CLOCK names {0}, which holds no time")]
+    SharedTime(PathBuf),
 }
 
 /// Names `path` in an I/O error.

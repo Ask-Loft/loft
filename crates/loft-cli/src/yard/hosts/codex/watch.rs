@@ -218,6 +218,6 @@ fn ownership(path: &std::path::Path) -> Result<Option<lock::Locked>> {
         if clock.elapsed() >= Duration::from_secs(1) {
             return Err("The worker lock is unavailable. Run `loft yard doctor`.".into());
         }
-        clock.wait(Duration::from_millis(5));
+        clock.wait_for_lock(path, Duration::from_millis(5));
     }
 }

@@ -1,23 +1,28 @@
 //! The clock simulator: the time each run of the binary under test reads, given through
-//! `SOURCE_DATE_EPOCH`, and, where its time passes, whether time moves only as the run waits,
-//! through `LOFT_CLOCK`.
+//! `SOURCE_DATE_EPOCH`, and, through `LOFT_CLOCK`, whether time moves only as the run waits, or
+//! which directory holds the time that the runs share.
 
 use std::cell::Cell;
+use std::ffi::OsStr;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// The environment variable through which a run reads its time, in seconds since the Unix epoch.
 pub const EPOCH_ENV: &str = "SOURCE_DATE_EPOCH";
 
-/// The environment variable through which a run lets its time pass only as it waits.
+/// The environment variable through which a run lets its time pass only as it waits, or shares
+/// it with others.
 pub const PASSING_ENV: &str = "LOFT_CLOCK";
 
 /// The times of successive runs: fixed, stepping, or the system clock's; and whether, within a
-/// run, time passes only as the run waits.
+/// run, time passes only as the run waits. Or the one time that all the runs share, which the
+/// test moves ([`SharedTime`](crate::SharedTime)).
 #[derive(Debug, Clone)]
 pub struct Clock {
     next: Cell<Option<u64>>,
     step: u64,
     passing: bool,
+    shared: Option<PathBuf>,
 }
 
 impl Clock {
@@ -34,6 +39,7 @@ impl Clock {
             next: Cell::new(Some(start)),
             step,
             passing: false,
+            shared: None,
         }
     }
 
@@ -44,6 +50,15 @@ impl Clock {
             next: Cell::new(None),
             step: 0,
             passing: false,
+            shared: None,
+        }
+    }
+
+    /// Every run on the one time that the directory `dir` holds.
+    pub(crate) fn sharing(dir: &Path) -> Self {
+        Self {
+            shared: Some(dir.to_owned()),
+            ..Self::system()
         }
     }
 
@@ -75,10 +90,10 @@ impl Clock {
             Some(epoch) => command.env(EPOCH_ENV, epoch),
             None => command.env_remove(EPOCH_ENV),
         };
-        if self.passing {
-            command.env(PASSING_ENV, "passing")
-        } else {
-            command.env_remove(PASSING_ENV)
+        let shared = self.shared.as_deref().map(Path::as_os_str);
+        match shared.or(self.passing.then_some(OsStr::new("passing"))) {
+            Some(clock) => command.env(PASSING_ENV, clock),
+            None => command.env_remove(PASSING_ENV),
         }
     }
 }

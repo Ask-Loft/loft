@@ -10,6 +10,7 @@ use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io;
 use std::path::{Path, PathBuf};
 
+use crate::shared::tell_of_lock;
 use crate::sync::{read_if_present, replace_synced};
 use crate::{PortError, io_error};
 
@@ -53,14 +54,18 @@ fn open(path: &Path) -> Result<File, PortError> {
         .map_err(io_error(path))
 }
 
-/// Takes the lock on `path`, waiting while another process or another handle holds it.
+/// Takes the lock on `path`, waiting while another process or another handle holds it. Where a
+/// test shares its time with this run, it is told of the wait.
 ///
 /// # Errors
 ///
 /// The file cannot be created, opened or locked.
 pub fn lock(path: &Path) -> Result<Locked, PortError> {
     let file = open(path)?;
-    file.lock().map_err(io_error(path))?;
+    if !taken(file.try_lock(), path)? {
+        let _told = tell_of_lock(path);
+        file.lock().map_err(io_error(path))?;
+    }
     Ok(Locked {
         file,
         path: path.to_owned(),

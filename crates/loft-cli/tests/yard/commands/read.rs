@@ -5,7 +5,7 @@
 use serde_json::json;
 
 use crate::common::snapshot::snapshot;
-use crate::common::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, block, document};
+use crate::common::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, block, document, send};
 
 const NOTES: &str = r#"[
   {"id": "build", "kind": "stage", "title": "Build it", "status": "planned"},
@@ -375,4 +375,18 @@ fn every_version_of_a_loft_block_gives_its_report_by_its_size_without_reports() 
         assert!(slim["body"].get("report").is_none(), "{slim}");
         assert_eq!(slim["body"]["reportBytes"], bytes(&full["body"]["report"]));
     }
+}
+
+#[test]
+fn a_read_told_of_a_shared_time_that_no_directory_holds_ends_in_an_error_that_names_loft_clock() {
+    let yard = Yard::new();
+    send(&yard, "s1");
+    let dir = yard.scratch.home().join("no-time");
+    let variables = [("LOFT_CLOCK", dir.to_str().unwrap())];
+    let output = yard.run_under(&["read", "--session", "s1"], &variables);
+    let error = document("read", &output);
+    assert_eq!(output.status.code(), Some(1), "{error}");
+    assert_eq!(error["outcome"], "error", "{error}");
+    let message = error["errors"][0]["message"].as_str().unwrap();
+    assert!(message.contains("LOFT_CLOCK"), "{message}");
 }

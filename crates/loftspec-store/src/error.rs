@@ -48,6 +48,8 @@ pub enum StoreError {
     Git { call: String, message: String },
     #[error("SOURCE_DATE_EPOCH is {0:?}, not a whole number of seconds")]
     Epoch(String),
+    #[error("LOFT_CLOCK names {0}, which holds no time")]
+    SharedTime(PathBuf),
     #[error("{0}: not a valid lock record: {1}")]
     Lock(PathBuf, LockError),
 }
@@ -69,6 +71,7 @@ impl From<loft_ports::PortError> for StoreError {
             PortError::GitUnavailable(message) => Self::GitUnavailable(message),
             PortError::Git { call, message } => Self::Git { call, message },
             PortError::Epoch(epoch) => Self::Epoch(epoch),
+            PortError::SharedTime(dir) => Self::SharedTime(dir),
         }
     }
 }

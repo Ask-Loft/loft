@@ -9,7 +9,7 @@ use std::process::{self, Command};
 use software_plant::clock::{EPOCH_ENV, PASSING_ENV};
 use software_plant::git::SCENARIO_ENV;
 use software_plant::toolchain::{self, ToolReply, ToolchainScenario};
-use software_plant::{AnalyzerScenario, Clock, GitScenario, analyzer};
+use software_plant::{AnalyzerScenario, Clock, GitScenario, SharedTime, analyzer};
 
 use crate::toolchain::scratch;
 
@@ -71,11 +71,14 @@ fn the_rust_analyzer_simulator_sets_only_the_search_path_and_its_scenario() {
 
 #[test]
 fn the_clock_simulator_sets_only_its_epoch_and_whether_time_passes() {
+    let dir = scratch("reach-clock");
+    let shared = SharedTime::starting(&dir, 1_700_000_000);
     for clock in [
         Clock::fixed(1_700_000_000),
         Clock::stepping(100, 60),
         Clock::system(),
         Clock::fixed(1_700_000_000).passing(),
+        shared.clock(),
     ] {
         let mut command = Command::new("loft");
         clock.apply(&mut command);

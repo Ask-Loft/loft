@@ -13,6 +13,7 @@ pub mod lock;
 pub mod path;
 mod plan;
 mod scope;
+mod shared;
 pub mod sync;
 
 pub use error::{PortError, io_error};

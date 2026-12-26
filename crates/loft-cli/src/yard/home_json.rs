@@ -108,7 +108,7 @@ pub fn update(
             if let Some(guard) = lock::try_lock(path)? {
                 return Ok(guard);
             }
-            clock.wait(left.min(std::time::Duration::from_millis(50)));
+            clock.wait_for_lock(path, left.min(std::time::Duration::from_millis(50)));
         }
     })
 }

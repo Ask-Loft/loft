@@ -2,8 +2,8 @@
 
 use std::process::Command;
 
-use software_plant::Clock;
 use software_plant::clock::{EPOCH_ENV, PASSING_ENV};
+use software_plant::{Clock, SharedTime};
 
 fn epoch_of(command: &Command) -> Option<String> {
     command
@@ -65,4 +65,21 @@ fn a_scenario_whose_time_passes_sets_loft_clock_and_any_other_leaves_it_unset() 
     let mut command = Command::new("loft");
     Clock::fixed(100).passing().apply(&mut command);
     assert_eq!(epoch_of(&command).as_deref(), Some("100"));
+}
+
+#[test]
+fn a_scenario_whose_time_is_shared_sets_loft_clock_to_its_directory_and_no_epoch() {
+    let dir = std::env::temp_dir().join(format!("loft-shared-time-{}", std::process::id()));
+    let time = SharedTime::starting(&dir, 100);
+    let clock = time.clock();
+    for _ in 0..2 {
+        let mut command = Command::new("loft");
+        command.env(EPOCH_ENV, "5");
+        clock.apply(&mut command);
+        assert!(dir.is_absolute());
+        assert_eq!(passing_of(&command), dir.to_str().map(str::to_owned));
+        assert_eq!(epoch_of(&command), None);
+    }
+    drop(time);
+    assert!(!dir.exists(), "the directory outlives its test");
 }

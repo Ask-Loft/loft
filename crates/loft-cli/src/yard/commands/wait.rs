@@ -290,7 +290,7 @@ impl Waiter<'_> {
             if named.is_some() || clock.elapsed().saturating_sub(began) >= UNNAMED {
                 return Err(self.leased(&named.unwrap_or_default())?);
             }
-            clock.wait(LEASE_AGAIN);
+            clock.wait_for_lock(&store.lease_path(self.key), LEASE_AGAIN);
         }
     }
 

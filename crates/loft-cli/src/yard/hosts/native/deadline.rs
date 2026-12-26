@@ -35,6 +35,6 @@ pub fn taken(path: &Path, until: Duration) -> Option<Locked> {
         if left.is_zero() {
             return None;
         }
-        crate::yard::clock().wait(AGAIN.min(left));
+        crate::yard::clock().wait_for_lock(path, AGAIN.min(left));
     }
 }

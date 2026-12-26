@@ -1,9 +1,13 @@
 //! The clock port: whole seconds since the Unix epoch, from `SOURCE_DATE_EPOCH` when it is set.
 
+use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use loft_ports::PortError;
 use loft_ports::clock::{Clock as _, SystemClock};
+use software_plant::SharedTime;
+
+use crate::common::Scratch;
 
 #[test]
 fn a_given_epoch_is_the_time() {
@@ -35,8 +39,9 @@ fn without_an_epoch_the_time_is_the_system_s() {
 }
 
 /// The scenarios of the waiting contract, each run against the real clock and the simulator: the
-/// port's clock for a run of each, as the run's environment would make it.
-fn waiting_clocks() -> [(&'static str, SystemClock); 2] {
+/// port's clock for a run of each, as the run's environment would make it. The `shared` time is
+/// one that the test moves as the run waits.
+fn waiting_clocks(shared: &SharedTime) -> [(&'static str, SystemClock); 3] {
     let made = |scenario: &software_plant::Clock| {
         SystemClock::with_epoch(scenario.next_epoch()).passing_if(scenario.is_passing())
     };
@@ -46,14 +51,23 @@ fn waiting_clocks() -> [(&'static str, SystemClock); 2] {
             "a passing time",
             made(&software_plant::Clock::fixed(1_700_000_000).passing()),
         ),
+        ("a shared time", SystemClock::shared_in(shared.dir())),
     ]
 }
 
 #[test]
 fn a_wait_moves_the_time_on_by_at_least_its_length_on_the_real_clock_as_on_the_simulator() {
-    for (name, clock) in waiting_clocks() {
+    let scratch = Scratch::new();
+    let shared = SharedTime::starting(&scratch.0.join("clock"), 1_700_000_000);
+    for (name, clock) in waiting_clocks(&shared) {
         let (before, elapsed) = (clock.now().unwrap(), clock.elapsed());
-        clock.wait(Duration::from_secs(1));
+        thread::scope(|scope| {
+            scope.spawn(|| clock.wait(Duration::from_secs(1)));
+            if name == "a shared time" {
+                shared.until("the run waits", |waiting| waiting.first().map(|_| ()));
+                shared.advance_to_next_end();
+            }
+        });
         assert!(
             clock.now().unwrap() > before,
             "{name}: the time did not move"
