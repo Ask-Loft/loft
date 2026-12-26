@@ -33410,7 +33410,7 @@ links:
         body: f07ead1b66b5e98c293059b738d68de4003aaed74c9fc71264829f6e6fbdde1a
       - file: "crates/loft-cli/tests/yard/grok_build/startup.rs"
         name: "a_restart_by_another_agent_ends_the_main_agent_s_trust_though_its_state_is_held"
-        body: f81eac7279531ca8767b5c2462d6fa3ad0e15848793db33ca072095b811d9c6b
+        body: 45644863b6240e262ad9c32222aa9f7c93c67fdffae13b5bf05b94ae883842ea
       - file: "crates/loft-cli/tests/yard/grok_build/startup.rs"
         name: "a_restart_that_cannot_end_the_main_agent_s_trust_fails_and_says_so"
         body: 411142d6160ef94a809e1d2a4535fc9014383d787abe1db828806ad31915b75d

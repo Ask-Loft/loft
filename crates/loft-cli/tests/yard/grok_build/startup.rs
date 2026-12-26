@@ -279,7 +279,10 @@ pub(super) fn restarts(yard: &Yard) -> [Value; RESTARTS] {
 fn a_restart_by_another_agent_ends_the_main_agent_s_trust_though_its_state_is_held() {
     let client = Client::Window;
     for at in 0..RESTARTS {
-        let yard = refusing();
+        let mut yard = refusing();
+        // The test holds the state for as long as each hook tries for it, and no hook runs beside
+        // another, so each gives up in its own time rather than the machine's.
+        yard.clock = yard.clock.passing();
         let path = state_path(&yard, WINDOW, "s2");
         reply(&yard, &client.start(&yard, "s2"));
         reply(&yard, &client.prompt(&yard, "s2", "turn-one"));
