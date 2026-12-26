@@ -10,7 +10,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use serde_json::{Value, json};
-use software_plant::{Clock, GitScenario};
+use software_plant::{Clock, GitScenario, SharedTime};
 
 use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
@@ -331,63 +331,86 @@ pub fn stream_until(reader: &mut impl BufRead, name: &str) -> bool {
     }
 }
 
+/// A page open on a page server whose time the test holds.
+struct OpenPage {
+    time: SharedTime,
+    served: Served,
+    reader: BufReader<TcpStream>,
+}
+
+impl OpenPage {
+    /// Opens a page on a new page server of `yard`'s tree, which has said `hello` to it.
+    fn on(yard: &mut Yard) -> Self {
+        let time = yard.share_time(EPOCH);
+        let served = Served::start(yard, &["--tree", &yard.scratch.0.display().to_string()]);
+        let mut stream = TcpStream::connect(("127.0.0.1", served.port)).unwrap();
+        let request = format!(
+            "GET /api/stream HTTP/1.1\r\nhost: 127.0.0.1:{}\r\n\r\n",
+            served.port
+        );
+        stream.write_all(request.as_bytes()).unwrap();
+        // It only fails: what the page is to hear was sent before the test reads it.
+        stream
+            .set_read_timeout(Some(Duration::from_secs(10)))
+            .unwrap();
+        let mut reader = BufReader::new(stream);
+        assert!(stream_until(&mut reader, "hello"));
+        Self {
+            time,
+            served,
+            reader,
+        }
+    }
+
+    /// Lets two seconds pass, and gives the first change the page heard of by then.
+    fn change_within_two_seconds(&mut self) -> Value {
+        let end = self.time.now() + Duration::from_secs(2);
+        self.until_both_wait();
+        while self.time.now() < end {
+            self.time.advance_to_next_end();
+            self.until_both_wait();
+        }
+        assert!(
+            stream_until(&mut self.reader, "change"),
+            "no change within 2 seconds"
+        );
+        let mut line = String::new();
+        self.reader.read_line(&mut line).unwrap();
+        serde_json::from_str(line.trim_start_matches("data: ").trim()).unwrap()
+    }
+
+    /// Returns once the page server has done all that is due by now: it waits both to look at the
+    /// files again and to tell the page more.
+    fn until_both_wait(&self) {
+        let now = self.time.now();
+        self.time.until("the page server waits twice", |waiting| {
+            let own = waiting
+                .iter()
+                .filter(|wait| wait.process == self.served.child.id())
+                .filter(|wait| wait.until.is_some_and(|until| until > now));
+            (own.count() == 2).then_some(())
+        });
+    }
+}
+
 #[test]
 fn a_change_written_by_a_loft_yard_command_reaches_open_pages_within_two_seconds() {
-    let yard = Yard::new();
+    let mut yard = Yard::new();
     yard.write("s1", ASK, &[]);
-    let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
-    let mut stream = TcpStream::connect(("127.0.0.1", served.port)).unwrap();
-    stream
-        .write_all(
-            format!(
-                "GET /api/stream HTTP/1.1\r\nhost: 127.0.0.1:{}\r\n\r\n",
-                served.port
-            )
-            .as_bytes(),
-        )
-        .unwrap();
-    stream
-        .set_read_timeout(Some(Duration::from_secs(2)))
-        .unwrap();
-    let mut reader = BufReader::new(stream);
-    assert!(stream_until(&mut reader, "hello"));
-    // Let the page server take note of the files as they are before the change.
-    std::thread::sleep(Duration::from_millis(600));
+    let mut page = OpenPage::on(&mut yard);
     let note = r#"[{"id": "n1", "kind": "note", "stage": "shape", "markdown": "Seen."}]"#;
     yard.write("s1", note, &[]);
-    assert!(
-        stream_until(&mut reader, "change"),
-        "no change within 2 seconds"
-    );
+    page.change_within_two_seconds();
 }
 
 #[test]
 fn a_change_that_git_makes_reaches_open_pages() {
-    let yard = Yard::new();
+    let mut yard = Yard::new();
     yard.write("s1", ASK, &[]);
-    let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
-    let mut stream = TcpStream::connect(("127.0.0.1", served.port)).unwrap();
-    stream
-        .write_all(
-            format!(
-                "GET /api/stream HTTP/1.1\r\nhost: 127.0.0.1:{}\r\n\r\n",
-                served.port
-            )
-            .as_bytes(),
-        )
-        .unwrap();
-    stream
-        .set_read_timeout(Some(Duration::from_secs(2)))
-        .unwrap();
-    let mut reader = BufReader::new(stream);
-    assert!(stream_until(&mut reader, "hello"));
-    std::thread::sleep(Duration::from_millis(600));
+    let mut page = OpenPage::on(&mut yard);
     // A checkout of another branch takes the branch's Yard Log out of the tree.
     fs::remove_dir_all(yard.folder(BRANCH)).unwrap();
-    assert!(
-        stream_until(&mut reader, "change"),
-        "no change within 2 seconds"
-    );
+    page.change_within_two_seconds();
 }
 
 #[test]
@@ -428,57 +451,24 @@ fn served_both(first: &Yard, second: &Yard) -> Served {
 
 #[test]
 fn a_checkout_that_rewrites_the_tree_s_head_reaches_open_pages() {
-    let yard = Yard::new();
+    let mut yard = Yard::new();
     yard.write("s1", ASK, &[]);
     let head = yard.scratch.0.join(".git/HEAD");
     fs::create_dir_all(head.parent().unwrap()).unwrap();
     fs::write(&head, format!("ref: refs/heads/{BRANCH}\n")).unwrap();
-    let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
-    let mut stream = TcpStream::connect(("127.0.0.1", served.port)).unwrap();
-    let request = format!(
-        "GET /api/stream HTTP/1.1\r\nhost: 127.0.0.1:{}\r\n\r\n",
-        served.port
-    );
-    stream.write_all(request.as_bytes()).unwrap();
-    stream
-        .set_read_timeout(Some(Duration::from_secs(2)))
-        .unwrap();
-    let mut reader = BufReader::new(stream);
-    assert!(stream_until(&mut reader, "hello"));
-    std::thread::sleep(Duration::from_millis(600));
+    let mut page = OpenPage::on(&mut yard);
     fs::write(&head, "ref: refs/heads/another-branch\n").unwrap();
-    assert!(
-        stream_until(&mut reader, "change"),
-        "no change within 2 seconds"
-    );
+    page.change_within_two_seconds();
 }
 
 #[test]
 fn a_change_names_the_branch_whose_yard_log_changed_so_a_page_reads_only_that() {
-    let yard = Yard::new();
+    let mut yard = Yard::new();
     yard.write("s1", ASK, &[]);
-    let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
-    let mut stream = TcpStream::connect(("127.0.0.1", served.port)).unwrap();
-    let request = format!(
-        "GET /api/stream HTTP/1.1\r\nhost: 127.0.0.1:{}\r\n\r\n",
-        served.port
-    );
-    stream.write_all(request.as_bytes()).unwrap();
-    stream
-        .set_read_timeout(Some(Duration::from_secs(2)))
-        .unwrap();
-    let mut reader = BufReader::new(stream);
-    assert!(stream_until(&mut reader, "hello"));
-    std::thread::sleep(Duration::from_millis(600));
+    let mut page = OpenPage::on(&mut yard);
     let note = r#"[{"id": "n1", "kind": "note", "stage": "shape", "markdown": "Seen."}]"#;
     yard.write("s1", note, &[]);
-    assert!(
-        stream_until(&mut reader, "change"),
-        "no change within 2 seconds"
-    );
-    let mut line = String::new();
-    reader.read_line(&mut line).unwrap();
-    let change: Value = serde_json::from_str(line.trim_start_matches("data: ").trim()).unwrap();
+    let change = page.change_within_two_seconds();
     assert_eq!(change["trees"], json!(false), "{change}");
     let logs = change["logs"].as_array().unwrap();
     assert!(

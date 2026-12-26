@@ -31,8 +31,11 @@ const FINISHING: Duration = Duration::from_millis(600);
 /// Follows the stop requests and the files until the page server exits.
 pub fn follow(server: &Server, failed: bool) -> ! {
     let clock = clock();
-    let mut last: Option<Digests> = None;
     let mut watch = Watch::default();
+    let mut last = watch.look(&server.home, true);
+    // An open page reads what it shows once it is greeted, so that whatever changes after it has
+    // read is a change from here on.
+    server.looked.set(()).ok();
     let mut tick: u64 = 0;
     loop {
         clock.wait(TICK);
@@ -41,13 +44,12 @@ pub fn follow(server: &Server, failed: bool) -> ! {
         }
         tick += 1;
         if tick.is_multiple_of(QUICK) {
-            let sweep = last.is_none() || tick.is_multiple_of(SWEEP);
-            let now = watch.look(&server.home, sweep);
-            let changed = last.as_ref().map(|last| changed(last, &now));
-            if let Some(changed) = changed.filter(|changed| !changed.is_empty()) {
+            let now = watch.look(&server.home, tick.is_multiple_of(SWEEP));
+            let changed = changed(&last, &now);
+            if !changed.is_empty() {
                 server.changed(changed);
             }
-            last = Some(now);
+            last = now;
         }
     }
 }

@@ -1,4 +1,5 @@
-//! The stream of server-sent events an open page listens to: first `hello`, with the page
+//! The stream of server-sent events an open page listens to: first `hello`, sent once the page
+//! server has looked at the files, since a page reads what it shows as it is greeted, with the page
 //! server's version and formats and a digest of the page files it serves, by which a page that
 //! another page server served knows to reload its files; then `change` each time the files of a
 //! Yard Log served change; and a comment now and then, so that a page gone away is noticed.
@@ -27,11 +28,12 @@ pub fn stream(server: &Server, mut connection: Connection) {
     }
     let mut hello = protocol::report();
     hello["page"] = json!(assets::digest());
+    server.looked.wait();
+    let mut seen = server.changes.load(Ordering::SeqCst);
     if send(&mut connection, "hello", &hello.to_string()).is_err() {
         return;
     }
     let clock = clock();
-    let mut seen = server.changes.load(Ordering::SeqCst);
     let mut tick: u64 = 0;
     while !server.stopping.load(Ordering::SeqCst) {
         clock.wait(TICK);

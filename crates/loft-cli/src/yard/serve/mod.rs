@@ -31,7 +31,7 @@ mod watch;
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 use std::{io, thread};
 
@@ -73,6 +73,8 @@ pub struct Server {
     changes: AtomicU64,
     /// The latest changes, by their count, and the areas of the page each changed.
     recent: Mutex<VecDeque<(u64, Vec<live::Area>)>>,
+    /// Set once it has looked at the files for the first time, before which it sees no change.
+    looked: OnceLock<()>,
     /// Whether it is stopping, for a newer one.
     stopping: AtomicBool,
     /// How many responses it is sending.
@@ -313,6 +315,7 @@ fn serve(
         home,
         changes: AtomicU64::new(0),
         recent: Mutex::new(VecDeque::new()),
+        looked: OnceLock::new(),
         stopping: AtomicBool::new(false),
         busy: AtomicUsize::new(0),
         sessions: Sessions::default(),
