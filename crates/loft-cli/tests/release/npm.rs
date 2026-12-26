@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 
 use crate::common::npm::{
     assembled, assembled_with, host, launch, launcher, manifest, project, project_from, smoke,
-    unpacked,
+    stand_in, unpacked,
 };
 use crate::common::{PLATFORMS, Scratch, config_under, isolate, stderr, stdout, workspace};
 
@@ -36,6 +36,7 @@ fn every_package_carries_the_version_of_loft() {
 fn each_platform_package_declares_its_platform_and_holds_its_binary() {
     let scratch = Scratch::empty();
     let out = assembled();
+    let host = host();
     for platform in PLATFORMS {
         let dir = unpacked(&scratch, &out, &format!("loft-{platform}"));
         let package = manifest(&dir);
@@ -48,7 +49,14 @@ fn each_platform_package_declares_its_platform_and_holds_its_binary() {
         } else {
             "bin/loft"
         };
-        assert!(dir.join(binary).is_file(), "{platform}");
+        let own = if platform == host {
+            fs::read(env!("CARGO_BIN_EXE_loft")).unwrap()
+        } else {
+            stand_in(platform).into_bytes()
+        };
+        // Compared without `assert_eq`, which would print a whole `loft`.
+        let held = fs::read(dir.join(binary)).unwrap();
+        assert!(held == own, "{platform}: the binary is another's");
         if os != "win32" {
             let mode = fs::metadata(dir.join(binary)).unwrap().permissions().mode();
             assert_eq!(mode & 0o111, 0o111, "{platform}: {mode:o}");

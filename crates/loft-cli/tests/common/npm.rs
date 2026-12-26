@@ -1,7 +1,6 @@
 //! The npm packages as the tests build them: `scripts/npm-packages.sh` packs them into tarballs
-//! from a binary for each platform, here the `loft` under test copied for every platform, or,
-//! where a test runs only this machine's, a stand-in for each other one; a project installs them
-//! as npm does, and Node runs their launcher.
+//! from a binary for each platform, here the `loft` under test for this machine's and a stand-in for
+//! each other one; a project installs them as npm does, and Node runs their launcher.
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -13,43 +12,37 @@ use plant_fixture_cache::{Inputs, cached};
 use super::{PLATFORMS, Scratch, isolate, stderr, stdout, workspace};
 use serde_json::Value;
 
-/// The tarballs packed from the binary under test, each copied in without its execute bits, as a
-/// download of the build's artifacts leaves it. They are packed once for each build of `loft`, in
-/// the fixture cache; a test reads them and never writes there.
+/// The tarballs packed from the binary under test for this machine's platform, and from
+/// [`stand_in`] for every other one: npm takes seconds to compress each `loft`, and no test runs
+/// another platform's. They are packed once for each build of `loft`, in the fixture cache; a
+/// test reads them and never writes there.
 pub fn assembled() -> PathBuf {
-    let binary = Path::new(env!("CARGO_BIN_EXE_loft"));
-    packed("npm-every-platform", binary, |_| binary.to_owned())
+    assembled_with(Path::new(env!("CARGO_BIN_EXE_loft")))
 }
 
-/// [`assembled`], with `binary` for this machine's platform and a stand-in that never runs for
-/// every other one, for a test that puts its own program in place of `loft`.
+/// What a fixture packs in place of the binary for `platform`, which no test runs. It names its
+/// platform, so that a package holding another platform's binary shows.
+pub fn stand_in(platform: &str) -> String {
+    format!("a binary for {platform}\n")
+}
+
+/// [`assembled`], with `binary` in place of `loft`, for a test that puts its own program there.
+/// `scripts/npm-packages.sh` packs them from binaries without their execute bits, as a download
+/// of the build's artifacts leaves them.
 pub fn assembled_with(binary: &Path) -> PathBuf {
-    let name = binary.file_name().unwrap().to_string_lossy();
-    let host = host();
-    packed(&format!("npm-host-{name}"), binary, |stage| {
-        if stage.ends_with(&host) {
-            binary.to_owned()
-        } else {
-            let stand_in = stage.with_file_name("stand-in");
-            fs::write(&stand_in, "a binary for another platform\n").unwrap();
-            stand_in
-        }
-    })
-}
-
-/// The tarballs that `scripts/npm-packages.sh` packs, in the fixture cache's entry `name`, from
-/// the file `binary` gives for each platform's staging directory; `main` is the binary whose
-/// content, with the script, the launcher's sources and the notices, keys the entry.
-fn packed(name: &str, main: &Path, binary: impl Fn(&Path) -> PathBuf) -> PathBuf {
     let root = workspace();
+    let host = host();
     let inputs = Inputs::default()
         .bytes("version", env!("CARGO_PKG_VERSION").as_bytes())
-        .file(main)
+        .bytes("host", host.as_bytes())
+        .file(binary)
         .file(&root.join("scripts/npm-packages.sh"))
         .file(&root.join("LICENSE"))
         .file(&root.join("NOTICE"))
         .tree(&root.join("npm/loft"));
-    cached(name, &inputs, |out| {
+    // Each program has an entry of its own, since the tests of one run ask for more than one.
+    let program = binary.file_name().unwrap().to_string_lossy();
+    cached(&format!("npm-packages-{program}"), &inputs, |out| {
         let binaries = out.join("binaries");
         for platform in PLATFORMS {
             let dir = binaries.join(platform);
@@ -60,7 +53,11 @@ fn packed(name: &str, main: &Path, binary: impl Fn(&Path) -> PathBuf) -> PathBuf
                 "loft"
             };
             let copy = dir.join(name);
-            fs::copy(binary(&dir), &copy).unwrap();
+            if platform == host {
+                fs::copy(binary, &copy).unwrap();
+            } else {
+                fs::write(&copy, stand_in(platform)).unwrap();
+            }
             fs::set_permissions(&copy, fs::Permissions::from_mode(0o644)).unwrap();
         }
         let output = Command::new(workspace().join("scripts/npm-packages.sh"))
