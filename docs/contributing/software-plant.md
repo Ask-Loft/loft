@@ -18,7 +18,13 @@ page lists each simulator, what a test scripts with it and where its harness lie
   from the system clock alone. A fixed or stepping run still waits in real time.
   `Clock::…().passing()` also sets `LOFT_CLOCK=passing`, under which a wait returns at once and
   moves the run's time on by its length, so a run that waits minutes ends in milliseconds; every
-  other scenario clears it.
+  other scenario clears it. Each such run has a time of its own, so a test in which one run waits
+  for another, or for the test, uses `software_plant::SharedTime` instead: a directory that holds
+  one time for all its runs, which stands still until the test moves it. A run that waits tells
+  the test so, with the lock it waits for. The test then neither sleeps nor guesses: it holds a
+  lock, returns from `until_waits_for` once the run has come to it, changes what the case is
+  about, lets the lock go and moves the time on with `advance` or `advance_to_next_end`. In a
+  command-line test, `Yard::share_time` puts every later command on such a time.
 - **the telemetry collector**: `software_plant::Collector` serves the collector's wire contract
   on a loopback port (accepting, failing with a status, silent, or a refused port) and records
   the requests and the events it accepted. A busy machine can hold a run past the network client's
