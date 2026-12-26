@@ -58,19 +58,20 @@ pub trait Clock {
 pub struct SystemClock {
     epoch: Option<OsString>,
     made: Instant,
+    made_at: SystemTime,
+    /// How long the clock has waited while its time passed only as it waits; one for all its
+    /// clones, which are one clock.
+    waited: Arc<Mutex<Duration>>,
     flow: Flow,
 }
 
-/// How time passes for a clock and its clones, which are one clock.
+/// How time passes for a clock.
 #[derive(Debug, Clone)]
 enum Flow {
     /// On its own.
     System,
-    /// Only as the clock waits: when it was made, and how long it has waited since.
-    Passing {
-        made_at: SystemTime,
-        waited: Arc<Mutex<Duration>>,
-    },
+    /// Only as the clock waits, from when it was made.
+    Passing,
     /// As the test moves it that shares it with this run and others.
     Shared(Arc<Shared>),
     /// Not at all: `LOFT_CLOCK` is set to this, which says nothing of the time.
@@ -196,7 +197,7 @@ impl SystemClock {
     /// absolute path.
     pub fn check(&self) -> Result<(), PortError> {
         match &self.flow {
-            Flow::System | Flow::Passing { .. } => Ok(()),
+            Flow::System | Flow::Passing => Ok(()),
             Flow::Shared(shared) => shared.now().map(|_| ()),
             Flow::Unknown(value) => Err(PortError::ClockValue(value.clone())),
         }
@@ -208,23 +209,20 @@ impl SystemClock {
         Self {
             epoch: epoch.map(Into::into),
             made: Instant::now(),
+            made_at: SystemTime::now(),
+            waited: Arc::default(),
             flow: Flow::System,
         }
     }
 
     /// The same clock, whose time passes only as it waits where `passing` holds, and on its own
-    /// otherwise. A clock that passes already keeps its time, and one that shares its time goes on
-    /// sharing it.
+    /// otherwise. It keeps the time it has waited while it is switched off, and a clock that shares its
+    /// time goes on sharing it.
     #[must_use]
     pub fn passing_if(mut self, passing: bool) -> Self {
         match (passing, &self.flow) {
-            (true, Flow::System) => {
-                self.flow = Flow::Passing {
-                    made_at: SystemTime::now(),
-                    waited: Arc::default(),
-                }
-            }
-            (false, Flow::Passing { .. }) => self.flow = Flow::System,
+            (true, Flow::System) => self.flow = Flow::Passing,
+            (false, Flow::Passing) => self.flow = Flow::System,
             _ => {}
         }
         self
@@ -245,7 +243,7 @@ impl SystemClock {
     fn pause(&self, length: Duration, lock: Option<&Path>) {
         match &self.flow {
             Flow::System | Flow::Unknown(_) => thread::sleep(length),
-            Flow::Passing { waited, .. } => *held(waited) += length,
+            Flow::Passing => *held(&self.waited) += length,
             Flow::Shared(shared) => shared.wait(length, lock),
         }
     }
@@ -270,7 +268,7 @@ impl Clock for SystemClock {
     fn now(&self) -> Result<u64, PortError> {
         match &self.flow {
             Flow::System => self.epoch(SystemTime::now()),
-            Flow::Passing { made_at, waited } => Ok(self.epoch(*made_at)? + held(waited).as_secs()),
+            Flow::Passing => Ok(self.epoch(self.made_at)? + held(&self.waited).as_secs()),
             Flow::Shared(shared) => shared.now(),
             Flow::Unknown(value) => Err(PortError::ClockValue(value.clone())),
         }
@@ -279,7 +277,7 @@ impl Clock for SystemClock {
     fn elapsed(&self) -> Duration {
         match &self.flow {
             Flow::System | Flow::Unknown(_) => self.made.elapsed(),
-            Flow::Passing { waited, .. } => *held(waited),
+            Flow::Passing => *held(&self.waited),
             Flow::Shared(shared) => shared.look().map_or_else(
                 || self.made.elapsed(),
                 |look| look.now.saturating_sub(look.first),

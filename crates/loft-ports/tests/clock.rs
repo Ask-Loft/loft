@@ -130,12 +130,17 @@ fn a_clock_whose_time_passes_is_switched_off_and_keeps_its_time_where_it_is_swit
     let again = clock.clone().passing_if(true);
     assert_eq!(again.now().unwrap(), 110);
     again.wait(Duration::from_secs(10));
-    assert_eq!(clock.now().unwrap(), 120, "it is another clock now");
+    assert_eq!(
+        clock.now().unwrap(),
+        120,
+        "a clone switched on again is the same clock"
+    );
     let off = clock.passing_if(false);
     let began = Instant::now();
     off.wait(Duration::from_millis(50));
     assert!(began.elapsed() >= Duration::from_millis(50));
     assert_eq!(off.now().unwrap(), 100);
+    assert_eq!(off.passing_if(true).now().unwrap(), 120);
 }
 
 #[test]

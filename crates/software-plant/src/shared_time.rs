@@ -7,7 +7,7 @@
 //! `waits/<id>.json`, and holds the lock on `waits/<id>.lock` beside it, which the operating
 //! system lets go as the run ends: a wait whose lock is free is over, however its run ended.
 
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::fs::{self, File, TryLockError};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Output};
@@ -173,9 +173,10 @@ impl SharedTime {
     #[must_use]
     pub fn output_of(&self, child: Child) -> Output {
         let what = format!("process {} ends", child.id());
-        let child = RefCell::new(child);
-        self.until(&what, |_| child.borrow_mut().try_wait().unwrap());
-        child.into_inner().wait_with_output().unwrap()
+        // Read while it runs: one that prints more than a pipe holds waits until it is read.
+        let reading = thread::spawn(move || child.wait_with_output().unwrap());
+        self.until(&what, |_| reading.is_finished().then_some(()));
+        reading.join().unwrap()
     }
 
     /// Returns once the run of `process` waits, with its wait.

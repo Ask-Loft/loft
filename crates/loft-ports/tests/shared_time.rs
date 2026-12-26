@@ -253,3 +253,14 @@ fn a_time_that_does_not_parse_leaves_a_run_at_the_time_it_last_read() {
     time.advance(Duration::from_secs(2));
     assert_eq!(clock.elapsed(), Duration::from_secs(2));
 }
+
+#[cfg(unix)]
+#[test]
+fn a_run_that_prints_more_than_a_pipe_holds_is_read_as_it_runs() {
+    let (_scratch, time) = started();
+    let run = Command::new("sh")
+        .args(["-c", "head -c 300000 /dev/zero"])
+        .stdout(Stdio::piped())
+        .spawn();
+    assert_eq!(time.output_of(run.unwrap()).stdout.len(), 300_000);
+}

@@ -24639,6 +24639,9 @@ links:
       - file: "crates/software-plant/tests/reach.rs"
         name: "the_clock_simulator_sets_only_its_epoch_and_loft_clock"
         body: 141ba98ac3065461c3a306bf52a9f666061501657fd2c3112a6b6f6d1d449b6e
+      - file: "crates/loft-ports/tests/clock.rs"
+        name: "the_simulator_sets_the_variable_and_the_value_that_the_port_reads"
+        body: 772a69940bcc8fa639e904e04dec4e620be7f13c0a830754be6a3d301ae32304
   - node: 01a16539-ae6e-7215-9bc9-bd9de8167ede
     reviewed: 3641fb2590bf2b7551c184a5b102b3d5121df22a825b5255d45ff03538f488ca
     tests:
@@ -24657,12 +24660,18 @@ links:
       - file: "crates/loft-ports/tests/clock.rs"
         name: "where_time_passes_the_time_moves_only_as_the_clock_waits"
         body: 6edd2f8ece167b046a0fb0766bb17b7257b251231b429fdac215b8f876e86981
+      - file: "crates/loft-ports/tests/clock.rs"
+        name: "a_clock_whose_time_passes_is_switched_off_and_keeps_its_time_where_it_is_switched_on_again"
+        body: 3204869d5775decc21df88f8020b22dbfacb0f9c1ea3edad5e8a46ff4201d0f2
   - node: 01a16539-ae6e-7215-9bc9-bd9ffa02ebaf
     reviewed: c78223e866c418c860ecf42e8e7e96763aa7726cb8958ccc1cf1fe12dd10ffec
     tests:
       - file: "crates/loft-ports/tests/clock.rs"
         name: "a_wait_moves_the_time_on_by_at_least_its_length_on_the_real_clock_as_on_the_simulator"
         body: 7cb4b893a0c324458bbe6cfb77f851f431247bd6e139553f2f2f3623af311f56
+      - file: "crates/loft-ports/tests/clock.rs"
+        name: "a_clock_of_another_make_waits_for_a_lock_as_it_waits"
+        body: 68dfc7c24a631f608905da04c28c6b0eb4898760ef4b878065c8b84341dc956a
   - node: 01a2b2b3-4ff5-754c-8735-d9917252e8c8
     reviewed: 0669056ecc92d1f00016eaa0b9f358e19e8889f871ff1073ecb7864bddfec434
     tests:
@@ -24789,18 +24798,30 @@ links:
       - file: "crates/loft-ports/tests/shared_time.rs"
         name: "a_run_whose_time_goes_waits_out_what_is_left_by_the_system_clock"
         body: 6b6e39cd94f003d0b33372aa20dd536d9376115458b704bf19dfdf363ef3a947
-  - node: 01a2b328-c24d-752d-82b2-7f4b092e2dba
-    reviewed: ceb79312438c92e34706db13b68a5c1f839cefa9c2258f577a6a463125127c5b
+  - node: 01a2b358-9dfd-77ec-a2ee-865694282a9a
+    reviewed: 652e4a42164a9d5821b3e01799cf181c85c8fc426c26fccdf76725458e9687c5
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/trees/mod.rs"
-        name: "a_page_is_greeted_once_the_page_server_knows_the_files_and_others_are_answered_before"
-        body: 2b17052e6ab4a4ebaf6fc698b050366d8503a5357c55aa73e3ed0b20eb3b0b9c
-  - node: 01a2b328-c24d-752d-82b2-7f4cedf04c12
-    reviewed: 5b238725ed0475b64df3431d9863980a5ec7ba32dac3b69353db7d72ff8e66dc
+      - file: "crates/software-plant/tests/clock.rs"
+        name: "a_shared_time_refuses_a_directory_that_is_there_and_leaves_what_it_holds"
+        body: 041da514c9af5e6f415e5cbec4c736e852e9d3c99c00d49978c238c18dba7b70
+  - node: 01a2b358-9dfd-77ec-a2ee-86579468205b
+    reviewed: e7f73bd0062faf6662f4d929080c7bc518d107d4064b0fd8bfefd435f6cc5dbe
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/trees/mod.rs"
-        name: "a_page_is_greeted_once_the_page_server_knows_the_files_and_others_are_answered_before"
-        body: 2b17052e6ab4a4ebaf6fc698b050366d8503a5357c55aa73e3ed0b20eb3b0b9c
+      - file: "crates/software-plant/tests/clock.rs"
+        name: "a_shared_time_is_never_one_that_no_run_could_read"
+        body: 7ea48ef2a59440a97f1de1fc80ea6710694dda53d91530f34ca1d0edf0131cf9
+  - node: 01a2b358-9dfd-77ec-a2ee-86583872117c
+    reviewed: a4d718a2a815e0dbebc9c58fd7960b531945883a341b270f5dd7c4b541f5d542
+    tests:
+      - file: "crates/software-plant/tests/clock.rs"
+        name: "a_scenario_whose_time_is_shared_refuses_to_pass_as_a_run_waits"
+        body: 49358c005f1c0844c9577b1ffa44e0acfdec4503b8bc7e66388d72f2fb13275c
+  - node: 01a2b358-9dfd-77ec-a2ee-865a373c0cf4
+    reviewed: 25ae781009f1c3b2fd04930891d376407ce9f3e904be52d6487c781875751fdd
+    tests:
+      - file: "crates/loft-ports/tests/shared_time.rs"
+        name: "a_time_that_does_not_parse_leaves_a_run_at_the_time_it_last_read"
+        body: 744eb0d75d446f47cdc80c0e6e960afe197fe3356eb96572f0d745f295191682
   - node: 01a13a90-3557-734a-9b7f-e5674386be99
     reviewed: df66380e5f2fa89d43b5d38666bfde901cc4b863eb0f302b981701f97a89c886
     tests:
@@ -45201,6 +45222,18 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/trees/running.rs"
         name: "a_session_that_starts_reaches_open_pages_within_six_seconds_with_no_change_to_a_yard_log"
         body: 779a27db230f28223817c07c831c55fc6bb9a595f6740f27d159471b9046264e
+  - node: 01a2b328-c24d-752d-82b2-7f4b092e2dba
+    reviewed: ceb79312438c92e34706db13b68a5c1f839cefa9c2258f577a6a463125127c5b
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/trees/mod.rs"
+        name: "a_page_is_greeted_once_the_page_server_knows_the_files_and_others_are_answered_before"
+        body: 2b17052e6ab4a4ebaf6fc698b050366d8503a5357c55aa73e3ed0b20eb3b0b9c
+  - node: 01a2b328-c24d-752d-82b2-7f4cedf04c12
+    reviewed: 5b238725ed0475b64df3431d9863980a5ec7ba32dac3b69353db7d72ff8e66dc
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/trees/mod.rs"
+        name: "a_page_is_greeted_once_the_page_server_knows_the_files_and_others_are_answered_before"
+        body: 2b17052e6ab4a4ebaf6fc698b050366d8503a5357c55aa73e3ed0b20eb3b0b9c
   - node: 01a16920-ad17-71b2-ad0b-ba33eaff36a2
     reviewed: 932d7cfd01cc22c65eb6b7bbee1a9dd2f8cb67e73a9fc02822959b40933f0887
     tests:
