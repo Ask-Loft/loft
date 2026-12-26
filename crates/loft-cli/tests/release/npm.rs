@@ -50,9 +50,13 @@ fn each_platform_package_declares_its_platform_and_holds_its_binary() {
         } else {
             stand_in(platform).into_bytes()
         };
-        // Compared without `assert_eq`, which would print a whole `loft`.
         let held = fs::read(&binary).unwrap();
-        assert!(held == own, "{platform}: the binary is another's");
+        // A stand-in names its platform; a whole `loft`, which is no text, is told by its length.
+        let named = str::from_utf8(&held).map_or_else(
+            |_| format!("a binary of {} bytes", held.len()),
+            str::to_owned,
+        );
+        assert!(held == own, "{platform} holds {named}");
         if os != "win32" {
             let mode = fs::metadata(&binary).unwrap().permissions().mode();
             assert_eq!(mode & 0o111, 0o111, "{platform}: {mode:o}");

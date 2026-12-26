@@ -1,6 +1,7 @@
 //! The npm packages as the tests build them: `scripts/npm-packages.sh` packs them into tarballs
 //! from a binary for each platform, here the `loft` under test for this machine's and a stand-in
-//! for each other one; a project installs them as npm does, and Node runs their launcher.
+//! for each other one; a project installs them as npm does, and Node runs their launcher. The tests
+//! of the release's archives (`release::archives`) pack the same stand-ins.
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -35,8 +36,9 @@ pub fn stand_in(platform: &str) -> String {
     format!("the binary for {platform}\n")
 }
 
-/// A stand-in binary for each platform, written under `binaries` as `<platform>/loft` without its
-/// execute bits, as a download of the build's artifacts leaves it.
+/// A stand-in binary for each platform, written under `binaries` as `<platform>/loft`, or
+/// `<platform>/loft.exe` for Windows, without its execute bits, as a download of the build's
+/// artifacts leaves it.
 pub fn stand_ins(binaries: &Path) {
     for platform in PLATFORMS {
         let dir = binaries.join(platform);
@@ -59,14 +61,20 @@ pub fn assembled_with(binary: &Path) -> PathBuf {
         .file(&root.join("LICENSE"))
         .file(&root.join("NOTICE"))
         .tree(&root.join("npm/loft"));
+    let inputs = PLATFORMS.iter().fold(inputs, |inputs, platform| {
+        inputs.bytes(platform, stand_in(platform).as_bytes())
+    });
     // Each program has an entry of its own, since the tests of one run ask for more than one.
     let program = binary.file_name().unwrap().to_string_lossy();
     cached(&format!("npm-packages-{program}"), &inputs, |out| {
         let binaries = out.join("binaries");
         stand_ins(&binaries);
-        // Written over the stand-in, whose missing execute bits it keeps.
-        let own = binaries.join(&host).join(executable(&host));
-        fs::write(&own, fs::read(binary).unwrap()).unwrap();
+        // Written over the stand-in, whose missing execute bits it keeps. A machine of a platform
+        // `loft` is not released for has no package, and the tests that run none still pass there.
+        if PLATFORMS.contains(&host.as_str()) {
+            let own = binaries.join(&host).join(executable(&host));
+            fs::write(&own, fs::read(binary).unwrap()).unwrap();
+        }
         let output = Command::new(workspace().join("scripts/npm-packages.sh"))
             .arg(&binaries)
             .arg(out)
