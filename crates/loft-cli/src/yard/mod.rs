@@ -186,7 +186,9 @@ impl YardAction {
             Self::Codex { .. } => Some("codex-hook"),
             Self::Hook(_) => Some("yard-hook"),
             Self::Assembly { action } => action.reads_time().then_some("clock"),
-            Self::Consultation(_) | Self::Continue(_) | Self::Page(_) => None,
+            // As it reports a page server that cannot start, which it may start and wait for.
+            Self::Page(_) => Some("port"),
+            Self::Consultation(_) | Self::Continue(_) => None,
             _ => Some("clock"),
         }
     }

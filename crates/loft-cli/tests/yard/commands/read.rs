@@ -4,7 +4,7 @@
 
 use serde_json::json;
 
-use crate::common::served::{first_document, free_port};
+use crate::common::served::{Served, first_document, free_port};
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, block, document, send};
 
@@ -426,8 +426,41 @@ fn a_page_server_told_of_a_directory_that_holds_no_time_serves_nothing() {
 fn a_command_that_neither_reads_the_time_nor_waits_runs_on_a_clock_that_gives_none() {
     let yard = Yard::new();
     send(&yard, "s1");
-    let output = yard.run_under(&["consultation"], &[("LOFT_CLOCK", "shared-time")]);
-    assert_eq!(document("consultation", &output)["outcome"], "reported");
+    for (schema, args, outcome) in [
+        (
+            "assembly-brief",
+            &["assembly", "brief", "--session", "s1"][..],
+            "none",
+        ),
+        (
+            "assembly-check",
+            &["assembly", "check", "--base", "main"],
+            "passed",
+        ),
+        ("consultation", &["consultation"], "reported"),
+        (
+            "continue",
+            &["continue", "--session", "s2", "--from", "s1"],
+            "recorded",
+        ),
+    ] {
+        let output = yard.run_under(args, &[("LOFT_CLOCK", "shared-time")]);
+        assert_eq!(document(schema, &output)["outcome"], outcome, "{args:?}");
+    }
+}
+
+#[test]
+fn a_page_command_on_a_clock_that_gives_no_time_is_refused_though_a_page_server_runs() {
+    let yard = Yard::new();
+    send(&yard, "s1");
+    let served = Served::start(&yard, &[]);
+    let port = served.port.to_string();
+    let args = ["page", "--port", &port];
+    let output = yard.run_under(&args, &[("LOFT_CLOCK", "shared-time")]);
+    let error = document("page", &output);
+    assert_eq!(output.status.code(), Some(1), "{error}");
+    let message = error["errors"][0]["message"].as_str().unwrap();
+    assert!(message.contains("LOFT_CLOCK"), "{message}");
 }
 
 #[test]

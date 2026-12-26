@@ -24767,19 +24767,25 @@ links:
         body: f218140f552e9c309136e78b850701faba6374b6af5e4face9b93e415e7523bc
       - file: "crates/loft-cli/tests/yard/commands/read.rs"
         name: "a_command_that_neither_reads_the_time_nor_waits_runs_on_a_clock_that_gives_none"
-        body: 1ac67980e3c453e1488f197ab4e691745ab579fa6acfc60d4df8b9b5c882fc1f
+        body: a2011a9c5bbc83ba2ad54b459971832727da27109c79b8458d9292ae0466e932
   - node: 01a2b328-c24a-71ed-8336-653dcc9d7257
     reviewed: ccac1ab8ac3148887db19f38d0dfb42c9e74159a1f8de6c237c6164a00de41c0
     tests:
       - file: "crates/loft-cli/tests/yard/commands/read.rs"
         name: "a_command_told_neither_passing_nor_an_absolute_path_ends_in_an_error_that_gives_the_value"
         body: eb5a4241bc0973e7f03a2e86f25f20d1a28db625d18fb11c598996c04fd59e31
+      - file: "crates/loft-cli/tests/connect/publish/mod.rs"
+        name: "a_loft_clock_that_gives_no_time_refuses_naming_it"
+        body: c29dff3580f5415650eac5ecb7cf39752ee15b31cb9bbb0bfbd9fe28762a9f4c
   - node: 01a2b328-c24a-71ed-8336-653e21c67a78
     reviewed: 27fbd4d3739f031339900df5404549a21970e77c39daeea60eef6b47de146e1b
     tests:
       - file: "crates/loft-cli/tests/yard/commands/read.rs"
         name: "a_command_told_neither_passing_nor_an_absolute_path_ends_in_an_error_that_gives_the_value"
         body: eb5a4241bc0973e7f03a2e86f25f20d1a28db625d18fb11c598996c04fd59e31
+      - file: "crates/loft-cli/tests/yard/commands/read.rs"
+        name: "a_page_command_on_a_clock_that_gives_no_time_is_refused_though_a_page_server_runs"
+        body: ce373571c99608102dc02c03d962b94f49919b75accdaaac96a081ead9a349bd
   - node: 01a2b328-c24a-71ed-8336-653f0ed86a06
     reviewed: 1d01c3c1964f13a09f1e5e917cf888b91ae2af4c6ae84e1d2f1cc5bcf25bf371
     tests:
