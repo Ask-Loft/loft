@@ -24,7 +24,7 @@ pub mod sessions;
 pub mod standing;
 pub mod views;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use super::home_json::strings;
@@ -58,6 +58,11 @@ pub struct Running {
     pub listen: Vec<String>,
 }
 
+/// The lock that a page server holds for as long as it runs.
+pub fn server_lock(home: &Home) -> PathBuf {
+    home.dir().join(SERVER_LOCK)
+}
+
 /// The page server that runs, where one does: the lock on `~/.yard/server.lock` is held and
 /// `~/.yard/server.json` names it with its port.
 ///
@@ -65,8 +70,7 @@ pub struct Running {
 ///
 /// The lock or the file cannot be read.
 pub fn running(home: &Home) -> Result<Option<Running>, YardStoreError> {
-    let held = home.dir().join(SERVER_LOCK);
-    if !lock::is_held(&held)? {
+    if !lock::is_held(&server_lock(home))? {
         return Ok(None);
     }
     let Some(bytes) = home.read(HomeFile::Server)? else {
@@ -107,7 +111,7 @@ pub(in crate::yard) fn last_listen(home: &Home) -> Result<Vec<String>, YardStore
 ///
 /// The lock or the file cannot be read.
 pub fn quiet(home: &Home) -> Result<Result<Locked, Option<Running>>, YardStoreError> {
-    match lock::try_lock(&home.dir().join(SERVER_LOCK))? {
+    match lock::try_lock(&server_lock(home))? {
         Some(locked) => Ok(Ok(locked)),
         None => Ok(Err(running(home)?)),
     }

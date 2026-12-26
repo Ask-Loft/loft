@@ -9,7 +9,9 @@
 use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
+use crate::clock::Clock;
 use crate::shared::tell_of_lock;
 use crate::sync::{read_if_present, replace_synced};
 use crate::{PortError, io_error};
@@ -85,6 +87,30 @@ pub fn try_lock(path: &Path) -> Result<Option<Locked>, PortError> {
         path: path.to_owned(),
         named: None,
     }))
+}
+
+/// Takes the lock on `path`, tried once and then again `every` so often until `clock` has run to
+/// `until`: none where another holds it all that while. The clock is told of each wait.
+///
+/// # Errors
+///
+/// The file cannot be created, opened or locked.
+pub fn lock_until(
+    path: &Path,
+    clock: &impl Clock,
+    until: Duration,
+    every: Duration,
+) -> Result<Option<Locked>, PortError> {
+    loop {
+        if let Some(locked) = try_lock(path)? {
+            return Ok(Some(locked));
+        }
+        let left = until.saturating_sub(clock.elapsed());
+        if left.is_zero() {
+            return Ok(None);
+        }
+        clock.wait_for_lock(path, every.min(left));
+    }
 }
 
 /// Whether an `attempt` on the lock at `path` found it free and took it.

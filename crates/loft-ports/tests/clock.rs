@@ -41,17 +41,26 @@ fn without_an_epoch_the_time_is_the_system_s() {
 /// The scenarios of the waiting contract, each run against the real clock and the simulator: the
 /// port's clock for a run of each, as the run's environment would make it. The `shared` time is
 /// one that the test moves as the run waits.
-fn waiting_clocks(shared: &SharedTime) -> [(&'static str, SystemClock); 3] {
+fn waiting_clocks(shared: &SharedTime) -> [(&'static str, SystemClock, Option<&SharedTime>); 3] {
     let made = |scenario: &software_plant::Clock| {
         SystemClock::with_epoch(scenario.next_epoch()).passing_if(scenario.is_passing())
     };
     [
-        ("the real clock", made(&software_plant::Clock::system())),
+        (
+            "the real clock",
+            made(&software_plant::Clock::system()),
+            None,
+        ),
         (
             "a passing time",
             made(&software_plant::Clock::fixed(1_700_000_000).passing()),
+            None,
         ),
-        ("a shared time", SystemClock::shared_in(shared.dir())),
+        (
+            "a shared time",
+            SystemClock::shared_in(shared.dir()),
+            Some(shared),
+        ),
     ]
 }
 
@@ -59,13 +68,13 @@ fn waiting_clocks(shared: &SharedTime) -> [(&'static str, SystemClock); 3] {
 fn a_wait_moves_the_time_on_by_at_least_its_length_on_the_real_clock_as_on_the_simulator() {
     let scratch = Scratch::new();
     let shared = SharedTime::starting(&scratch.0.join("clock"), 1_700_000_000);
-    for (name, clock) in waiting_clocks(&shared) {
+    for (name, clock, moved) in waiting_clocks(&shared) {
         let (before, elapsed) = (clock.now().unwrap(), clock.elapsed());
         thread::scope(|scope| {
             scope.spawn(|| clock.wait(Duration::from_secs(1)));
-            if name == "a shared time" {
-                shared.until("the run waits", |waiting| waiting.first().map(|_| ()));
-                shared.advance_to_next_end();
+            if let Some(time) = moved {
+                time.until_waits(std::process::id());
+                time.advance_to_next_end();
             }
         });
         assert!(

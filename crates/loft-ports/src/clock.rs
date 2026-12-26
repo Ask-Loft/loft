@@ -12,15 +12,12 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use crate::PortError;
-use crate::shared::{Directory, Read};
+use crate::shared::{CLOCK_ENV, Directory, Read};
 
 /// The environment variable that names the time, for a reproducible run.
 pub const EPOCH_ENV: &str = "SOURCE_DATE_EPOCH";
 
-/// The environment variable that lets time pass only as the run waits, when it is `passing`.
-pub const PASSING_ENV: &str = "LOFT_CLOCK";
-
-/// The value of [`PASSING_ENV`] that lets time pass only as the run waits.
+/// The value of `LOFT_CLOCK` that lets time pass only as the run waits.
 pub const PASSING: &str = "passing";
 
 /// How often a run whose time is shared looks whether a wait has come to its end. It decides
@@ -53,14 +50,22 @@ pub trait Clock {
 #[derive(Debug, Clone)]
 pub struct SystemClock {
     epoch: Option<OsString>,
-    passing: bool,
     made: Instant,
-    made_at: SystemTime,
-    /// How long the clock has waited, where time passes only as it waits; shared by its clones,
-    /// which are one clock.
-    waited: Arc<Mutex<Duration>>,
-    /// The time that the run shares with others, where it does; one for all its clones.
-    shared: Option<Arc<Shared>>,
+    flow: Flow,
+}
+
+/// How time passes for a clock and its clones, which are one clock.
+#[derive(Debug, Clone)]
+enum Flow {
+    /// On its own.
+    System,
+    /// Only as the clock waits: when it was made, and how long it has waited since.
+    Passing {
+        made_at: SystemTime,
+        waited: Arc<Mutex<Duration>>,
+    },
+    /// As the test moves it that shares it with this run and others.
+    Shared(Arc<Shared>),
 }
 
 /// A time that other runs share. A run that has read it goes on by the system clock, from the
@@ -79,6 +84,14 @@ struct Seen {
     gone: Option<Instant>,
 }
 
+/// A shared time as a run sees it at one moment, since the Unix epoch.
+struct Look {
+    first: Duration,
+    now: Duration,
+    /// Whether the time passes by the system clock, since the directory went.
+    gone: bool,
+}
+
 impl Shared {
     fn new(directory: Directory) -> Self {
         let shared = Self {
@@ -89,9 +102,13 @@ impl Shared {
         shared
     }
 
-    /// The first time that the run read and the time now, since the Unix epoch: none where the
-    /// directory has held no time yet.
-    fn look(&self) -> Option<(Duration, Duration)> {
+    /// The refusal to give a time that the directory does not hold.
+    fn no_time(&self) -> PortError {
+        PortError::SharedTime(self.directory.path().to_owned())
+    }
+
+    /// The time as the run sees it now: none where the directory has held no time yet.
+    fn look(&self) -> Option<Look> {
         let mut seen = held(&self.seen);
         if seen.gone.is_none() {
             match self.directory.read() {
@@ -103,32 +120,32 @@ impl Shared {
                 Read::Gone | Read::Unread => {}
             }
         }
-        let since = seen.gone.map_or(Duration::ZERO, |gone| gone.elapsed());
-        Some((seen.first?, seen.last + since))
-    }
-
-    /// The time now, in whole seconds since the Unix epoch.
-    fn now(&self) -> Result<u64, PortError> {
-        let read = self.look().map(|(_, now)| now.as_secs());
-        read.ok_or_else(|| PortError::SharedTime(self.directory.path().to_owned()))
+        Some(Look {
+            first: seen.first?,
+            now: seen.last + seen.gone.map_or(Duration::ZERO, |gone| gone.elapsed()),
+            gone: seen.gone.is_some(),
+        })
     }
 
     /// Waits until the time has moved on by `length`, telling the test meanwhile that it does
-    /// and for which `lock`; none where the directory has held no time yet.
-    fn wait(&self, length: Duration, lock: Option<&Path>) -> Option<()> {
-        let (_, began) = self.look()?;
-        if length.is_zero() {
-            return Some(());
-        }
-        let until = began + length;
-        let _told = self.directory.tell(Some(until), lock);
-        loop {
-            let left = until.saturating_sub(self.look()?.1);
-            if left.is_zero() {
-                return Some(());
+    /// and for which `lock`. Where the directory has held no time yet it waits by the system
+    /// clock: such a run is refused as it asks for the time.
+    fn wait(&self, length: Duration, lock: Option<&Path>) {
+        let Some(began) = self.look() else {
+            thread::sleep(length);
+            return;
+        };
+        let until = began.now + length;
+        let mut told = None;
+        while let Some(look) = self.look().filter(|look| look.now < until) {
+            if told.is_none() {
+                told = self.directory.tell(Some(until), lock);
             }
-            let gone = held(&self.seen).gone.is_some();
-            thread::sleep(if gone { left } else { LOOK });
+            thread::sleep(if look.gone {
+                until.saturating_sub(look.now)
+            } else {
+                LOOK
+            });
         }
     }
 }
@@ -147,11 +164,10 @@ impl SystemClock {
     /// The clock as the process's environment sets it.
     #[must_use]
     pub fn from_env() -> Self {
-        let passing = std::env::var_os(PASSING_ENV).is_some_and(|value| value == PASSING);
-        let clock = Self::with_epoch(std::env::var_os(EPOCH_ENV)).passing_if(passing);
+        let clock = Self::with_epoch(std::env::var_os(EPOCH_ENV));
         match Directory::of_process() {
-            Some(directory) => clock.sharing(directory.clone()),
-            None => clock,
+            Some(directory) => clock.sharing(directory),
+            None => clock.passing_if(std::env::var_os(CLOCK_ENV).is_some_and(|set| set == PASSING)),
         }
     }
 
@@ -160,18 +176,20 @@ impl SystemClock {
     pub fn with_epoch(epoch: Option<impl Into<OsString>>) -> Self {
         Self {
             epoch: epoch.map(Into::into),
-            passing: false,
             made: Instant::now(),
-            made_at: SystemTime::now(),
-            waited: Arc::new(Mutex::new(Duration::ZERO)),
-            shared: None,
+            flow: Flow::System,
         }
     }
 
     /// The same clock, whose time passes only as it waits where `passing` holds.
     #[must_use]
     pub fn passing_if(mut self, passing: bool) -> Self {
-        self.passing = passing;
+        if passing {
+            self.flow = Flow::Passing {
+                made_at: SystemTime::now(),
+                waited: Arc::default(),
+            };
+        }
         self
     }
 
@@ -183,44 +201,27 @@ impl SystemClock {
     }
 
     fn sharing(mut self, directory: Directory) -> Self {
-        self.shared = Some(Arc::new(Shared::new(directory)));
+        self.flow = Flow::Shared(Arc::new(Shared::new(directory)));
         self
     }
 
-    fn waited(&self) -> Duration {
-        *held(&self.waited)
-    }
-
     fn pause(&self, length: Duration, lock: Option<&Path>) {
-        let shared = self.shared.as_ref();
-        if shared.is_some_and(|shared| shared.wait(length, lock).is_some()) {
-            return;
-        }
-        if self.passing {
-            *held(&self.waited) += length;
-        } else {
-            thread::sleep(length);
+        match &self.flow {
+            Flow::System => thread::sleep(length),
+            Flow::Passing { waited, .. } => *held(waited) += length,
+            Flow::Shared(shared) => shared.wait(length, lock),
         }
     }
 
-    /// The system time the clock reads: when it was made, where time passes only as it waits.
-    fn clock_time(&self) -> SystemTime {
-        if self.passing {
-            self.made_at
-        } else {
-            SystemTime::now()
-        }
-    }
-
-    fn epoch(&self) -> Result<u64, PortError> {
+    /// The epoch given, or else the seconds since the Unix epoch at `system`.
+    fn epoch(&self, system: SystemTime) -> Result<u64, PortError> {
         match &self.epoch {
             Some(epoch) => epoch
                 .to_str()
                 .filter(|text| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit()))
                 .and_then(|text| text.parse().ok())
                 .ok_or_else(|| PortError::Epoch(epoch.to_string_lossy().into_owned())),
-            None => Ok(self
-                .clock_time()
+            None => Ok(system
                 .duration_since(UNIX_EPOCH)
                 .map_err(|_| PortError::Epoch("a system time before 1970".to_owned()))?
                 .as_secs()),
@@ -230,24 +231,24 @@ impl SystemClock {
 
 impl Clock for SystemClock {
     fn now(&self) -> Result<u64, PortError> {
-        if let Some(shared) = &self.shared {
-            return shared.now();
+        match &self.flow {
+            Flow::System => self.epoch(SystemTime::now()),
+            Flow::Passing { made_at, waited } => Ok(self.epoch(*made_at)? + held(waited).as_secs()),
+            Flow::Shared(shared) => match shared.look() {
+                Some(look) => Ok(look.now.as_secs()),
+                None => Err(shared.no_time()),
+            },
         }
-        let epoch = self.epoch()?;
-        Ok(if self.passing {
-            epoch + self.waited().as_secs()
-        } else {
-            epoch
-        })
     }
 
     fn elapsed(&self) -> Duration {
-        if let Some((first, now)) = self.shared.as_ref().and_then(|shared| shared.look()) {
-            now.saturating_sub(first)
-        } else if self.passing {
-            self.waited()
-        } else {
-            self.made.elapsed()
+        match &self.flow {
+            Flow::System => self.made.elapsed(),
+            Flow::Passing { waited, .. } => *held(waited),
+            Flow::Shared(shared) => shared.look().map_or_else(
+                || self.made.elapsed(),
+                |look| look.now.saturating_sub(look.first),
+            ),
         }
     }
 

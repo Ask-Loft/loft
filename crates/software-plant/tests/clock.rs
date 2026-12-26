@@ -3,6 +3,8 @@
 use std::process::Command;
 
 use software_plant::clock::{EPOCH_ENV, PASSING_ENV};
+
+use crate::toolchain::scratch;
 use software_plant::{Clock, SharedTime};
 
 fn epoch_of(command: &Command) -> Option<String> {
@@ -69,7 +71,7 @@ fn a_scenario_whose_time_passes_sets_loft_clock_and_any_other_leaves_it_unset() 
 
 #[test]
 fn a_scenario_whose_time_is_shared_sets_loft_clock_to_its_directory_and_no_epoch() {
-    let dir = std::env::temp_dir().join(format!("loft-shared-time-{}", std::process::id()));
+    let dir = scratch("shared-time");
     let time = SharedTime::starting(&dir, 100);
     let clock = time.clock();
     for _ in 0..2 {

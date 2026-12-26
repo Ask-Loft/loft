@@ -49,22 +49,24 @@ impl Budget {
     }
 
     fn wait(&self, running: Option<&page::Running>) -> Result<(), Failure> {
-        clock().wait(self.pause().ok_or_else(|| did_not_stop(running))?);
+        clock().wait(self.pause(running)?);
         Ok(())
     }
 
     /// Waits before the next try for the page server's lock, which `running` or another server
     /// that starts or ends still holds.
     fn wait_for_server(&self, home: &Home, running: Option<&page::Running>) -> Result<(), Failure> {
-        let pause = self.pause().ok_or_else(|| did_not_stop(running))?;
-        clock().wait_for_lock(&home.dir().join(page::SERVER_LOCK), pause);
+        clock().wait_for_lock(&page::server_lock(home), self.pause(running)?);
         Ok(())
     }
 
-    /// How long to wait before the next try, or none once the time is up.
-    fn pause(&self) -> Option<Duration> {
+    /// How long to wait before the next try, refused once the time is up.
+    fn pause(&self, running: Option<&page::Running>) -> Result<Duration, Failure> {
         let left = self.left();
-        (!left.is_zero()).then(|| AGAIN.min(left))
+        if left.is_zero() {
+            return Err(did_not_stop(running));
+        }
+        Ok(AGAIN.min(left))
     }
 
     fn acquire(&self, home: &Home) -> Result<Locked, Failure> {
@@ -72,16 +74,10 @@ impl Budget {
     }
 
     fn acquire_named(&self, home: &Home, name: &str) -> Result<Locked, Failure> {
-        let path = home.dir().join(name);
-        loop {
-            if let Some(lock) = lock::try_lock(&path)? {
-                return Ok(lock);
-            }
-            let pause = self.pause().ok_or_else(|| Failure::one("stop",
-                format!("Yard timed out waiting for {name}. Check the process manually and run `loft yard doctor`.")
-            ))?;
-            clock().wait_for_lock(&path, pause);
-        }
+        let locked = lock::lock_until(&home.dir().join(name), clock(), self.0, AGAIN)?;
+        locked.ok_or_else(|| Failure::one("stop",
+            format!("Yard timed out waiting for {name}. Check the process manually and run `loft yard doctor`.")
+        ))
     }
 }
 

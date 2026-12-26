@@ -7,7 +7,7 @@ mod inherited;
 mod running;
 mod working_tree;
 
-use std::io::{BufReader, Write};
+use std::io::BufReader;
 use std::net::TcpStream;
 use std::time::Duration;
 
@@ -19,27 +19,11 @@ use crate::common::served::Served;
 use crate::common::yard::Yard;
 use crate::yard::serve::logs::stream_until;
 
-/// The stream an open page follows, past its `hello` and the page server's first look, each read
-/// of it given up after 6 seconds.
+/// The stream an open page follows, past its `hello`, each read of it given up after 6 seconds.
 fn open_page(served: &Served) -> BufReader<TcpStream> {
-    let mut reader = asked_for(served);
+    let mut reader = served.stream(Duration::from_secs(6));
     assert!(stream_until(&mut reader, "hello"));
-    std::thread::sleep(Duration::from_millis(600));
     reader
-}
-
-/// The stream of `served`, asked for and not yet read, each read of it given up after 6 seconds.
-fn asked_for(served: &Served) -> BufReader<TcpStream> {
-    let mut stream = TcpStream::connect(("127.0.0.1", served.port)).unwrap();
-    let request = format!(
-        "GET /api/stream HTTP/1.1\r\nhost: 127.0.0.1:{}\r\n\r\n",
-        served.port
-    );
-    stream.write_all(request.as_bytes()).unwrap();
-    stream
-        .set_read_timeout(Some(Duration::from_secs(6)))
-        .unwrap();
-    BufReader::new(stream)
 }
 
 #[cfg(unix)]
@@ -57,7 +41,7 @@ fn a_page_is_greeted_once_the_page_server_knows_the_files_and_others_are_answere
     // The page itself, as a browser asks for it, has the server work out the digest of the page's
     // files, which a greeting names: with it at hand, a greeting sent too soon comes at once.
     assert_eq!(served.get("/").status, 200);
-    let mut page = asked_for(&served);
+    let mut page = served.stream(Duration::from_secs(6));
     let mut head = String::new();
     while head.lines().last() != Some("") {
         page.read_line(&mut head).unwrap();

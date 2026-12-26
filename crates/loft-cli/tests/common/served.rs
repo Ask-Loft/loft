@@ -253,6 +253,19 @@ impl Served {
         )
     }
 
+    /// The stream of changes, asked for as an open page does and not yet read; each read of it
+    /// is given up after `limit`.
+    pub fn stream(&self, limit: Duration) -> BufReader<TcpStream> {
+        let mut stream = TcpStream::connect((LOOPBACK, self.port)).unwrap();
+        let request = format!(
+            "GET /api/stream HTTP/1.1\r\nhost: 127.0.0.1:{}\r\n\r\n",
+            self.port
+        );
+        stream.write_all(request.as_bytes()).unwrap();
+        stream.set_read_timeout(Some(limit)).unwrap();
+        BufReader::new(stream)
+    }
+
     /// `POST path` with `body` and the control token, as the mod sends it.
     pub fn post_as_mod(&self, path: &str, body: &Value) -> Reply {
         let head = format!(

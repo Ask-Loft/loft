@@ -12,12 +12,11 @@ use std::fs::{self, File};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process;
-use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 /// The environment variable that names the directory, by its absolute path.
-const DIRECTORY_ENV: &str = "LOFT_CLOCK";
+pub const CLOCK_ENV: &str = "LOFT_CLOCK";
 
 /// What the directory says of the time.
 pub enum Read {
@@ -38,14 +37,9 @@ impl Directory {
     }
 
     /// The directory that the process's environment names, if it names one.
-    pub fn of_process() -> Option<&'static Self> {
-        static NAMED: OnceLock<Option<Directory>> = OnceLock::new();
-        NAMED
-            .get_or_init(|| {
-                let named = PathBuf::from(std::env::var_os(DIRECTORY_ENV)?);
-                named.is_absolute().then_some(Self(named))
-            })
-            .as_ref()
+    pub fn of_process() -> Option<Self> {
+        let named = PathBuf::from(std::env::var_os(CLOCK_ENV)?);
+        named.is_absolute().then_some(Self(named))
     }
 
     pub fn path(&self) -> &Path {

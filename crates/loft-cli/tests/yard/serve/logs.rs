@@ -4,7 +4,7 @@
 //! from the page; and the changes it tells open pages of.
 
 use std::fs;
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader};
 use std::net::TcpStream;
 use std::path::Path;
 use std::time::Duration;
@@ -343,17 +343,8 @@ impl OpenPage {
     fn on(yard: &mut Yard) -> Self {
         let time = yard.share_time(EPOCH);
         let served = Served::start(yard, &["--tree", &yard.scratch.0.display().to_string()]);
-        let mut stream = TcpStream::connect(("127.0.0.1", served.port)).unwrap();
-        let request = format!(
-            "GET /api/stream HTTP/1.1\r\nhost: 127.0.0.1:{}\r\n\r\n",
-            served.port
-        );
-        stream.write_all(request.as_bytes()).unwrap();
         // It only fails: what the page is to hear was sent before the test reads it.
-        stream
-            .set_read_timeout(Some(Duration::from_secs(10)))
-            .unwrap();
-        let mut reader = BufReader::new(stream);
+        let mut reader = served.stream(Duration::from_secs(10));
         assert!(stream_until(&mut reader, "hello"));
         Self {
             time,

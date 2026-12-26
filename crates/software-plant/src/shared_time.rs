@@ -7,9 +7,9 @@
 //! `waits/<id>.json`, and holds the lock on `waits/<id>.lock` beside it, which the operating
 //! system lets go as the run ends: a wait whose lock is free is over, however its run ended.
 
+use std::cell::Cell;
 use std::fs::{self, File, TryLockError};
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -28,7 +28,7 @@ const AGAIN: Duration = Duration::from_millis(2);
 #[derive(Debug)]
 pub struct SharedTime {
     dir: PathBuf,
-    now: Mutex<Duration>,
+    now: Cell<Duration>,
 }
 
 /// A run that waits, as it told.
@@ -75,9 +75,9 @@ impl SharedTime {
         fs::create_dir_all(dir.join("waits")).unwrap();
         let time = Self {
             dir,
-            now: Mutex::new(Duration::from_secs(epoch)),
+            now: Cell::new(Duration::from_secs(epoch)),
         };
-        time.write(time.now());
+        time.write();
         time
     }
 
@@ -96,14 +96,13 @@ impl SharedTime {
     /// The time now, since the Unix epoch.
     #[must_use]
     pub fn now(&self) -> Duration {
-        *self.held()
+        self.now.get()
     }
 
     /// Moves the time on by `length`.
     pub fn advance(&self, length: Duration) {
-        let mut now = self.held();
-        *now += length;
-        self.write(*now);
+        self.now.set(self.now() + length);
+        self.write();
     }
 
     /// Moves the time to the end of the wait that ends first, and gives that wait: none, with
@@ -162,6 +161,14 @@ impl SharedTime {
         }
     }
 
+    /// Returns once the run of `process` waits, with its wait.
+    pub fn until_waits(&self, process: u32) -> Waiting {
+        self.until(&format!("process {process} waits"), |waiting| {
+            let mut own = waiting.iter().filter(|wait| wait.process == process);
+            own.next().cloned()
+        })
+    }
+
     /// Returns once the run of `process` waits for the lock on `path`, with its wait.
     pub fn until_waits_for(&self, process: u32, path: &Path) -> Waiting {
         let what = format!("process {process} waits for the lock on {}", path.display());
@@ -171,14 +178,10 @@ impl SharedTime {
         })
     }
 
-    fn held(&self) -> MutexGuard<'_, Duration> {
-        self.now.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-
     /// Replaces the time whole, so that a run reads the time before or the time after.
-    fn write(&self, now: Duration) {
+    fn write(&self) {
         let written = self.dir.join("time.next");
-        fs::write(&written, now.as_nanos().to_string()).unwrap();
+        fs::write(&written, self.now().as_nanos().to_string()).unwrap();
         fs::rename(&written, self.dir.join("time")).unwrap();
     }
 }

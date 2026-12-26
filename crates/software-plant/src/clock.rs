@@ -3,8 +3,8 @@
 //! which directory holds the time that the runs share.
 
 use std::cell::Cell;
-use std::ffi::OsStr;
-use std::path::{Path, PathBuf};
+use std::ffi::{OsStr, OsString};
+use std::path::Path;
 use std::process::Command;
 
 /// The environment variable through which a run reads its time, in seconds since the Unix epoch.
@@ -14,6 +14,9 @@ pub const EPOCH_ENV: &str = "SOURCE_DATE_EPOCH";
 /// it with others.
 pub const PASSING_ENV: &str = "LOFT_CLOCK";
 
+/// The value of [`PASSING_ENV`] that lets a run's time pass only as it waits.
+const PASSING: &str = "passing";
+
 /// The times of successive runs: fixed, stepping, or the system clock's; and whether, within a
 /// run, time passes only as the run waits. Or the one time that all the runs share, which the
 /// test moves ([`SharedTime`](crate::SharedTime)).
@@ -21,8 +24,8 @@ pub const PASSING_ENV: &str = "LOFT_CLOCK";
 pub struct Clock {
     next: Cell<Option<u64>>,
     step: u64,
-    passing: bool,
-    shared: Option<PathBuf>,
+    /// What `LOFT_CLOCK` is set to, where it is.
+    variable: Option<OsString>,
 }
 
 impl Clock {
@@ -38,8 +41,7 @@ impl Clock {
         Self {
             next: Cell::new(Some(start)),
             step,
-            passing: false,
-            shared: None,
+            variable: None,
         }
     }
 
@@ -49,15 +51,14 @@ impl Clock {
         Self {
             next: Cell::new(None),
             step: 0,
-            passing: false,
-            shared: None,
+            variable: None,
         }
     }
 
     /// Every run on the one time that the directory `dir` holds.
     pub(crate) fn sharing(dir: &Path) -> Self {
         Self {
-            shared: Some(dir.to_owned()),
+            variable: Some(dir.into()),
             ..Self::system()
         }
     }
@@ -66,14 +67,14 @@ impl Clock {
     /// and moves the run's time on by its length.
     #[must_use]
     pub fn passing(mut self) -> Self {
-        self.passing = true;
+        self.variable = Some(PASSING.into());
         self
     }
 
     /// Whether time passes only as each run waits.
     #[must_use]
     pub fn is_passing(&self) -> bool {
-        self.passing
+        self.variable.as_deref() == Some(OsStr::new(PASSING))
     }
 
     /// The value of [`EPOCH_ENV`] for the next run, or none, and advances to the run after it.
@@ -90,8 +91,7 @@ impl Clock {
             Some(epoch) => command.env(EPOCH_ENV, epoch),
             None => command.env_remove(EPOCH_ENV),
         };
-        let shared = self.shared.as_deref().map(Path::as_os_str);
-        match shared.or(self.passing.then_some(OsStr::new("passing"))) {
+        match &self.variable {
             Some(clock) => command.env(PASSING_ENV, clock),
             None => command.env_remove(PASSING_ENV),
         }

@@ -95,7 +95,7 @@ fn registration(report: &mut Report, home: &Home) -> Option<bool> {
 }
 
 fn server(report: &mut Report, home: &Home, port: u16, paused: bool) -> Option<State> {
-    let owner = lock::is_held(&home.dir().join(page::SERVER_LOCK)).ok();
+    let owner = lock::is_held(&page::server_lock(home)).ok();
     if let Some(held) = owner {
         report.note(
             "server-lock",

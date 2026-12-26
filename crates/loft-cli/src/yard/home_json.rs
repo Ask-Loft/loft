@@ -97,18 +97,16 @@ pub fn update(
     };
     home.update_with(file, change, |path| {
         let clock = super::clock();
-        loop {
-            let left = until.saturating_sub(clock.elapsed());
-            if left.is_zero() {
-                return Err(Failure::one(
-                    "home",
-                    "Yard timed out waiting for the home lock. Run `loft yard doctor`.",
-                ));
-            }
-            if let Some(guard) = lock::try_lock(path)? {
-                return Ok(guard);
-            }
-            clock.wait_for_lock(path, left.min(std::time::Duration::from_millis(50)));
-        }
+        let guard = if clock.elapsed() < until {
+            lock::lock_until(path, clock, until, std::time::Duration::from_millis(50))?
+        } else {
+            None
+        };
+        guard.ok_or_else(|| {
+            Failure::one(
+                "home",
+                "Yard timed out waiting for the home lock. Run `loft yard doctor`.",
+            )
+        })
     })
 }
