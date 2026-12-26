@@ -94,7 +94,21 @@ requirements:
       - key: 01a2b2b3-4ff5-754c-8735-d9a093c80e1c
         name: "The error of the clock port names `LOFT_CLOCK`."
       - key: 01a2b2b3-be5a-76ea-849b-58697685fa8c
-        name: "A `loft yard` command so run that reads Yard Log exits 1 with that error."
+        name: "A `loft yard` command so run that reads the time or waits for a while exits 1 with that error."
+  - key: 01a2b328-c24a-71ed-8336-653c68974535
+    statement:
+      form: unwanted
+      if: "`LOFT_CLOCK` is set to anything but `passing` or an absolute path"
+      system: "the clock port"
+      shall: "refuse to give the time."
+    body: "A relative path or a misspelled `passing` would otherwise leave the run on the system clock without a word."
+    criteria:
+      - key: 01a2b328-c24a-71ed-8336-653dcc9d7257
+        name: "The error of the clock port gives `LOFT_CLOCK` with its value."
+      - key: 01a2b328-c24a-71ed-8336-653e21c67a78
+        name: "A `loft yard` command so run that reads the time or waits for a while exits 1 with that error, as it does where the directory holds no time."
+      - key: 01a2b328-c24a-71ed-8336-653f0ed86a06
+        name: "An empty `LOFT_CLOCK` counts as unset."
   - key: 01a2b2b3-4ff5-754c-8735-d9a1b85c3a53
     statement:
       form: unwanted
