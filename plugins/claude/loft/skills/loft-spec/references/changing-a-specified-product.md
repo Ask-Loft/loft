@@ -39,7 +39,8 @@ Starting a document where there is none belongs to `new-document.md`; the edit c
   or the criterion in place.
 - A removed behavior is a removed node. Remove its file, or its entry in its parent's list, then
   run `loft fmt`, which marks its binding departed in `spec/labels.yaml`. Remove every other
-  reference to its key that `loft check` reports.
+  reference to its key that `loft check` reports, and, for a Quality Attribute, each binding of
+  `spec/berth.yaml` that gives its key, which `loft check` does not report.
 - A behavior that contradicts a decision needs a new decision that supersedes the old one; ask
   the user before making it.
 

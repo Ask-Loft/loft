@@ -92,6 +92,12 @@ its head: it merges the head into your tree three ways, writes any conflict as a
 again. `loft pull --sequence <n>` writes an earlier published state, and
 `loft pull --branch <name>` a branch's draft from the server, over a tree still at its lock.
 
+`loft pull` takes `spec/lint.yaml`, `spec/berth.yaml` and each copy of another document's
+Interface whole, from the side that changed it since your lock. Where both sides did, it names
+each such file and writes nothing, and it goes on refusing a file you merge by hand. Keep your
+version of the file aside, put the file back as the publish that your lock names left it, which
+that publish's commit holds, run `loft pull` again, and make your change in the pulled file.
+
 `loft remote remove` disconnects the document and forgets your sign-in to the server; commit
 `spec/loftspec.yaml` again. `LOFT_REMOTE_TIMEOUT` sets how long a call may take (30 seconds by
 default), and `LOFT_REMOTE_WAIT` how long a command may wait, once, when the server asks it to try
@@ -158,6 +164,12 @@ through its overlap, so replace the job's secret within it.
 and each Yard Log record by record. Where two branches change one field apart, the file gains a
 conflict record in place of conflict markers, git reports the path as conflicted, and
 `loft check` reports the record until it is removed.
+
+`spec/lint.yaml`, `spec/berth.yaml` and each copy of another document's Interface are taken
+whole instead, from the branch that changed one. Where both branches did, git reports the path as
+conflicted too, but the file holds one branch's text alone, with no conflict record and no
+conflict markers, and `loft check` passes. `git show :3:<path>` prints the other branch's: bring
+its change in by hand before you run `git add`, or, for a copy, take one branch's file as it is.
 
 git runs the driver through the shell, from the top of the working tree, with its own search
 path, which a dev dependency is not on. Give the command that starts `loft` there with

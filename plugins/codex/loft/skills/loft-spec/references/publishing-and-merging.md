@@ -111,6 +111,12 @@ and only then publish again. `loft pull --sequence <n>` and `loft pull --branch 
 published state or a branch's draft over a tree still at its lock; run them only when the user
 asks.
 
+`spec/lint.yaml`, `spec/berth.yaml` and each copy of another document's Interface are not merged
+by key. Where your tree and the head both changed one since the lock, `loft pull` names it and
+writes nothing, and goes on refusing a file you merge by hand. Keep your version aside, put the
+file back as the publish that the lock names left it, which that publish's commit holds, run
+`loft pull`, and make your change again in the pulled file.
+
 ## Verify in CI
 
 `loft verify` recomputes the tree's roots and compares them with the lock. CI runs it on the
@@ -122,8 +128,12 @@ next publish makes normative, so they run `loft fmt --check` and
 
 Run `loft merge-driver --install` once in each clone. git then merges each file of `spec/` by
 key, and each record of `.yard/`: two branches that edit different nodes, or different fields of
-one node, merge cleanly. `spec/lint.yaml` and `spec/berth.yaml` are not merged by key: where both
-branches change one of them, merge it by hand.
+one node, merge cleanly. `spec/lint.yaml`, `spec/berth.yaml` and each copy of another document's
+Interface are taken whole, from the branch that changed one. Where both did, git reports the file
+as conflicted, but it holds one branch's text alone, with no conflict record or marker, and
+`loft check` passes. `git show :3:<file>` prints the other branch's: bring its change in by hand
+before `git add`, or, for a copy, take one branch's file as it is.
+
 When git runs the driver through something other than a `loft` on its search path, pass the
 command that starts it: `loft merge-driver --install --command "npx --no-install loft"`. When
 the install writes `.gitattributes`, commit it: every clone needs the attribute, while the driver

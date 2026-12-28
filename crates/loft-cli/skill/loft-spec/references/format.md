@@ -601,7 +601,8 @@ The rules, their options and their defaults are in `lint-findings.md`.
 whose `verificationFate` is `monitored` is read from those reports. `sources` lists the systems
 that send events, `events` the kinds of event they send, and each entry of `bindings` turns the
 events of one kind into one number for one Quality Attribute. The entries are no nodes and carry
-no `key`. `loft fmt` leaves the file as you wrote it, so it resolves no name in it.
+no `key`. `loft fmt` leaves the file as you wrote it, and `loft check` looks up nothing that a
+binding names: compare each key and each name in it with what declares it yourself.
 
 | Monitoring declaration field | | Event source field | |
 |---|---|---|---|
@@ -631,7 +632,8 @@ no `key`. `loft fmt` leaves the file as you wrote it, so it resolves no name in 
 
 | `reading` | Takes | Gives |
 |---|---|---|
-| `p95`, `p99`, `median`, `mean`, `maximum`, `minimum`, `total` | `measure` | the measure's values combined, as the `aggregation` of that name combines them |
+| `p95`, `p99`, `median` | `measure` | the smallest of the measure's values that at least 95%, 99% or 50% of them do not exceed |
+| `mean`, `maximum`, `minimum`, `total` | `measure` | the measure's values combined, as the `aggregation` of that name combines them |
 | `share` | `counts` | the percentage of the events read that `counts` chooses |
 | `share_over` | `measure`, `threshold` | the percentage of the events read whose measure is greater than `threshold` |
 
