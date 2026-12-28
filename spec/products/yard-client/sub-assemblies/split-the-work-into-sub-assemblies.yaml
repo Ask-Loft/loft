@@ -7,6 +7,8 @@ body: |
   Each sub-assembly delivers a part of the feature that can be measured and that means something on its own: its part of the spec diff holds criteria that its own tests prove, and it does something of what the feature does, not a layer of the code that proves nothing until another lands. Yet a part that has merged stays unavailable to the system's users until the whole feature is delivered, so that nobody meets half a feature. Each sub-assembly of the split says in `hiddenBy` how its part is kept from them, and the main Assembly's own last task makes the feature available once every part has merged.
 
   The main Assembly agrees the whole feature in one place: its intent at Order and its whole spec diff at Specify. Its answer to the intent names the nodes that meet each aim, and so gives each sub-assembly its part of the spec diff, which the sub-assembly carries into the base with the code that meets it. What no sub-assembly's aim asks for stays with the main, which ships it last, and so does the part of a sub-assembly the person drops. The main's Build plan holds one task for each sub-assembly, and the main's Build ends once each of them has merged or been dropped.
+
+  Each sub-assembly names in `waitsOn` the sub-assemblies before it whose merges its part builds on. Those that wait on none start together once the main's plan is approved, and each other one starts once all it waits on have merged, so that parts that do not build on each other are built side by side.
 tags:
   - yard-command
   - needs-repository
@@ -19,10 +21,12 @@ requirements:
     statement:
       form: ubiquitous
       system: "The intent of an Assembly"
-      shall: "hold in an optional `split` the sub-assemblies the work splits into, in order, each with its name, the numbers of the aims it meets, its size and, in `hiddenBy`, how its part is kept from the system's users until the main Assembly ships."
+      shall: "hold in an optional `split` the sub-assemblies the work splits into, in order, each with its name, the numbers of the aims it meets, its size, in an optional `waitsOn` the numbers of the sub-assemblies whose merges it waits on and, in `hiddenBy`, how its part is kept from the system's users until the main Assembly ships."
     criteria:
       - key: 01a298c6-b80d-72be-b5a4-7a97257af6dc
-        name: "A read gives each sub-assembly of the split with its number, counted from 1, its name, its aims, its size and its `hiddenBy`."
+        name: "A read gives each sub-assembly of the split with its number, counted from 1, its name, its aims, its size, its `waitsOn` and its `hiddenBy`."
+      - key: 01a2bc0a-10be-7187-b2ae-a39372ae71a4
+        name: "A sub-assembly with no `waitsOn` waits on no other sub-assembly."
       - key: 01a298c6-b80d-72be-b5a4-7a98bd56cb5b
         name: "An intent with no split is the intent of an Assembly that is not split, which runs its line as before."
       - key: 01a298c6-b80d-72be-b5a4-7a99594dfcbd
@@ -69,6 +73,19 @@ requirements:
         name: "The refusal names the shapes in place of saying to size the work with `loft yard assembly size`."
       - key: 01a2bc0a-10be-7187-b2ae-a39c077cf830
         name: "No file is changed."
+  - key: 01a2bc0a-10be-7187-b2ae-a39dfe91cfca
+    statement:
+      form: unwanted
+      if: "an agent sends an intent whose split has a sub-assembly name in `waitsOn` a number that is not the number of a sub-assembly before it in the split"
+      system: "`loft yard write`"
+      shall: "refuse the batch, naming each such sub-assembly by its number and the number it names."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a39e856f6971
+        name: "A `waitsOn` that names a number the split does not hold is refused."
+      - key: 01a2bc0a-10be-7187-b2ae-a39f2992421b
+        name: "A sub-assembly that waits on itself, or on one after it in the split, is refused, so that no sub-assembly waits on another in a circle."
+      - key: 01a2bc0a-10be-7187-b2ae-a3a0bebb8dc3
+        name: "No file is changed."
   - key: 01a298c6-b80d-72be-b5a4-7a9f35b457a9
     statement:
       form: ubiquitous
@@ -81,6 +98,16 @@ requirements:
         name: "A node named under the aims of two sub-assemblies is in the part of each."
       - key: 01a298c6-b80d-72be-b5a4-7aa2b2d29296
         name: "A node of the spec diff that a node of a part references, and that the base branch does not hold, is in that part too."
+      - key: 01a2bc0a-10be-7187-b2ae-a3a1c4e5af1c
+        name: "A Component that the base branch does not hold is brought by the first part of the split, in its order, that holds it."
+      - key: 01a2bc0a-10be-7187-b2ae-a3a22cdca4d2
+        name: "The Constraints of a Component, as the spec diff has them, are in the part that brings the Component."
+      - key: 01a2bc0a-10be-7187-b2ae-a3a37a49a0ec
+        name: "A later part that holds the same Component holds it without the Constraints that the part bringing it carries."
+      - key: 01a2bc0a-10be-7187-b2ae-a3a4b6136f92
+        name: "Once the base branch holds such a Component, a later part takes the Component as the base branch holds it."
+      - key: 01a2bc0a-10be-7187-b2ae-a3a5462bf21e
+        name: "An Interface that a Component of a part provides or requires is in that part with each of its Requirements, and their criteria, that the spec diff adds or changes."
       - key: 01a298d5-86f0-75c5-89ca-82d3c624cb69
         name: "A node the spec diff removes is in a part as its removal."
       - key: 01a298c6-b80d-72be-b5a4-7aa30f94d740

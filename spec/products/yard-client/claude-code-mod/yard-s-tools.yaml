@@ -49,6 +49,20 @@ requirements:
         name: "`yard_assembly` with the action `pr` takes an optional `task`, the main's task of the sub-assembly whose merge it records."
       - key: 01a1646f-546c-7521-9643-bcafd8ae1db1
         name: "The tools are registered before the session's first turn."
+  - key: 01a2bc0a-10bc-7633-9fb1-b7d889047e2d
+    statement:
+      form: event_driven
+      when: "the Loft mod registers Yard's tools in a Claude Code session"
+      system: "the Loft mod"
+      shall: "record in the Yard home that it registered them, with the session, the names of the tools and the time."
+    body: "`loft yard doctor` reads the record to say whether the session sees the tools."
+    criteria:
+      - key: 01a2bc0a-10bc-7633-9fb1-b7d959d916c5
+        name: "The record names the session by its id, with the host `claude-code`."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7dade527c2b
+        name: "The record is written once a session, and never under `.yard/` or elsewhere in the working tree."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7db249dd46a
+        name: "A session in which the protocol check fails, and the mod registers no tool, records nothing."
   - key: 01a1646f-546c-7521-9643-bcb00e88f54a
     statement:
       form: event_driven

@@ -97,3 +97,33 @@ requirements:
         name: "An unavailable, unsupported or silent app server yields unknown approval status within two seconds and suggests inspecting `/hooks`."
       - key: 01a286de-a1e3-7298-b17a-cdf85441b661
         name: "A missing worker alone never counts as evidence that Codex skipped a hook."
+  - key: 01a2bc0a-10bc-7633-9fb1-b7e60bf6d6b8
+    statement:
+      form: event_driven
+      when: "`loft yard doctor` runs with `--session` naming a Claude Code session"
+      system: "`loft yard doctor`"
+      shall: "report whether that session sees the Loft mod's Yard tools."
+    criteria:
+      - key: 01a2bc0a-10bc-7633-9fb1-b7e761b1e97b
+        name: "The report says that the session sees the tools where its recorded activity holds a call of one of them."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7e8b011bb3a
+        name: "Where the mod recorded registering the tools in the session and the session has called none of them, the report says so, and says that Claude Code may hold the tools back until a tool search names them, giving a search that loads them."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7e9f8e90cf6
+        name: "Where the mod recorded no registration of the tools in the session, the report gives their registration as unknown, beside the plugin and version checks that bear on it."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7ea501bac55
+        name: "A tool that the mod recorded as registered and that the session has not called is not a fault, nor is a registration that is unknown."
+  - key: 01a2bc0a-10bc-7633-9fb1-b7eb015ccf8b
+    statement:
+      form: event_driven
+      when: "`loft yard doctor` checks Claude Code"
+      system: "`loft yard doctor`"
+      shall: "report each MCP server named `loft` in Claude Code's configuration for the working directory as hiding the Loft mod's Yard tools."
+    criteria:
+      - key: 01a2bc0a-10bc-7633-9fb1-b7ec1b3bb244
+        name: "A server named `loft` is reported whether it is enabled or not, with the configuration that holds it."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7ede7cf0703
+        name: "The report says to rename the server, since the mod's tools take the name `loft`."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7eed81ce813
+        name: "A server named `loft` is a fault."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7efd10ba8c3
+        name: "Without `--session`, the report gives this check and says that `--session` names the session whose sight of the tools is checked."

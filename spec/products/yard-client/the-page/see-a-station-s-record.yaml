@@ -318,7 +318,7 @@ requirements:
       - key: 01a279d0-ccee-7337-8d92-2133c5a234f0
         name: "A task is folded to its title unless it is active."
       - key: 01a279d0-ccee-7337-8d92-21348954a2b3
-        name: "The agent that worked on a task is its assignee, or where it has none, the agent that made it active."
+        name: "The agent that worked on a task is its assignee, or where it has none, the agent that made it active, except on a main Assembly's task for a sub-assembly, which names the sub-assembly."
       - key: 01a279d1-3791-74ef-8c2b-e94632924cdc
         name: "A task with no assignee that no agent has started says that no agent works on it yet."
       - key: 01a279d0-ccee-7337-8d92-2135b907f81b
