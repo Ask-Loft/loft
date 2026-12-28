@@ -70,16 +70,29 @@ fn the_notices_name_every_work_the_page_vendors_with_its_release_and_copyright()
     }
 }
 
+/// The tag of the Eclipse Layout Kernel that elkjs's release compiles, as elkjs's release notes
+/// name it.
+const ELK_KERNEL: &str = "v0.12.1";
+
 #[test]
 fn the_notices_say_where_to_get_elk_s_source_under_its_license() {
     let (_, release, _) = NAMED.iter().find(|(work, ..)| *work == "elk").unwrap();
     let version = release.strip_prefix("elkjs ").unwrap();
+    let readme = single_spaced(&read(format!("{VENDOR}/README.md")));
     let notice = single_spaced(&read("NOTICE"));
-    for text in [
-        "source code is available under the Eclipse Public License 2.0".to_owned(),
+    let statement = "source code is available under the Eclipse Public License 2.0";
+    assert!(
+        notice.contains(statement),
+        "NOTICE does not say {statement}"
+    );
+    for source in [
         format!("https://github.com/kieler/elkjs/tree/{version}"),
-        "https://github.com/eclipse-elk/elk".to_owned(),
+        format!("https://github.com/eclipse-elk/elk/tree/{ELK_KERNEL}"),
     ] {
-        assert!(notice.contains(&text), "NOTICE does not say {text}");
+        assert!(
+            readme.contains(&source),
+            "the README does not name {source}"
+        );
+        assert!(notice.contains(&source), "NOTICE does not name {source}");
     }
 }

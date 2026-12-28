@@ -22,9 +22,10 @@ section.
 - Kept here compressed, as `elk.bundled.js.gz` (`gzip -9 -n`); `loft yard serve` serves it at
   `vendor/elk.bundled.js` with `Content-Encoding: gzip`, and the page loads it only when it
   draws a flowchart.
-- Source code: <https://github.com/kieler/elkjs/tree/0.12.1>, built from the Eclipse Layout Kernel
-  of <https://github.com/eclipse-elk/elk>. `NOTICE` says where to get it, as the Eclipse Public
-  License asks of whoever distributes the compiled script.
+- Source code: <https://github.com/kieler/elkjs/tree/0.12.1>, built from the release 0.12.1 of the
+  Eclipse Layout Kernel, <https://github.com/eclipse-elk/elk/tree/v0.12.1>, as elkjs's release
+  notes say. `NOTICE` says where to get it, as the Eclipse Public License asks of whoever
+  distributes the compiled script.
 
 `scripts/vendor-elk.sh` writes both files from the registry. To move to another release, change
 the version there and here, the address of the source code included, run it, record the new

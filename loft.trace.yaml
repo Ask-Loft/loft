@@ -19370,7 +19370,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/release/notice.rs"
         name: "the_notices_say_where_to_get_elk_s_source_under_its_license"
-        body: eb2697d41cba90ee3639e1bbf010ae0405192312c36ab4f6fc811383e2178bd6
+        body: aa3b53c8ca7fef8833f404433002cf989a19a24abe2a9daebc4fe6086e6d9fcc
   - node: 01a29cc5-97b0-73b7-bd4a-c6ef2885d7ef
     reviewed: 46dccf6dd0c88382dad1306661d6c668231fe5923e4dc59131c8b2e8f9b436ee
     tests:
