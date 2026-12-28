@@ -7,7 +7,7 @@ use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpStream;
 use std::path::Path;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 use software_plant::{Clock, GitScenario};
@@ -361,33 +361,57 @@ fn a_change_written_by_a_loft_yard_command_reaches_open_pages_within_two_seconds
     );
 }
 
+/// The page's stream, once `served` follows `yard`'s files: its first look only takes note of them
+/// as they are, so new session files are put in the Yard Log until the server tells of one.
+fn followed_stream(yard: &Yard, served: &Served) -> BufReader<TcpStream> {
+    let port = served.port;
+    let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    let request = format!("GET /api/stream HTTP/1.1\r\nhost: 127.0.0.1:{port}\r\n\r\n");
+    stream.write_all(request.as_bytes()).unwrap();
+    let wait = Some(Duration::from_millis(300));
+    stream.set_read_timeout(wait).unwrap();
+    let mut reader = BufReader::new(stream);
+    assert!((0..100).any(|_| stream_until(&mut reader, "hello")));
+    let tokens = yard.folder(BRANCH).join("tokens");
+    fs::create_dir_all(&tokens).unwrap();
+    let told = (0..100).any(|n| {
+        fs::File::create(tokens.join(format!("probe-{n}.yaml"))).unwrap();
+        stream_until(&mut reader, "change")
+    });
+    assert!(told, "the page server told of none of 100 new files");
+    reader
+}
+
+/// Reads the stream until a change whose data is `wanted` arrives, for 2 seconds in all: changes
+/// left over from the files of [`followed_stream`] may come first.
+fn expect_change(reader: &mut BufReader<TcpStream>, wanted: impl Fn(&Value) -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(2);
+    loop {
+        let left = deadline.saturating_duration_since(Instant::now());
+        assert!(!left.is_zero(), "no change within 2 seconds");
+        reader.get_ref().set_read_timeout(Some(left)).unwrap();
+        let mut line = String::new();
+        let read = reader.read_line(&mut line);
+        assert!(matches!(read, Ok(1..)), "no change within 2 seconds");
+        let data = line.strip_prefix("data: ");
+        if data.is_some_and(|data| wanted(&serde_json::from_str(data).unwrap())) {
+            return;
+        }
+    }
+}
+
 #[test]
 fn a_change_that_git_makes_reaches_open_pages() {
     let yard = Yard::new();
     yard.write("s1", ASK, &[]);
     let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
-    let mut stream = TcpStream::connect(("127.0.0.1", served.port)).unwrap();
-    stream
-        .write_all(
-            format!(
-                "GET /api/stream HTTP/1.1\r\nhost: 127.0.0.1:{}\r\n\r\n",
-                served.port
-            )
-            .as_bytes(),
-        )
-        .unwrap();
-    stream
-        .set_read_timeout(Some(Duration::from_secs(2)))
-        .unwrap();
-    let mut reader = BufReader::new(stream);
-    assert!(stream_until(&mut reader, "hello"));
-    std::thread::sleep(Duration::from_millis(600));
+    let mut reader = followed_stream(&yard, &served);
     // A checkout of another branch takes the branch's Yard Log out of the tree.
     fs::remove_dir_all(yard.folder(BRANCH)).unwrap();
-    assert!(
-        stream_until(&mut reader, "change"),
-        "no change within 2 seconds"
-    );
+    expect_change(&mut reader, |change| {
+        let mut logs = change["logs"].as_array().into_iter().flatten();
+        logs.any(|log| log["branch"] == BRANCH && log["log"] == true)
+    });
 }
 
 #[test]
@@ -434,23 +458,9 @@ fn a_checkout_that_rewrites_the_tree_s_head_reaches_open_pages() {
     fs::create_dir_all(head.parent().unwrap()).unwrap();
     fs::write(&head, format!("ref: refs/heads/{BRANCH}\n")).unwrap();
     let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
-    let mut stream = TcpStream::connect(("127.0.0.1", served.port)).unwrap();
-    let request = format!(
-        "GET /api/stream HTTP/1.1\r\nhost: 127.0.0.1:{}\r\n\r\n",
-        served.port
-    );
-    stream.write_all(request.as_bytes()).unwrap();
-    stream
-        .set_read_timeout(Some(Duration::from_secs(2)))
-        .unwrap();
-    let mut reader = BufReader::new(stream);
-    assert!(stream_until(&mut reader, "hello"));
-    std::thread::sleep(Duration::from_millis(600));
+    let mut reader = followed_stream(&yard, &served);
     fs::write(&head, "ref: refs/heads/another-branch\n").unwrap();
-    assert!(
-        stream_until(&mut reader, "change"),
-        "no change within 2 seconds"
-    );
+    expect_change(&mut reader, |change| change["trees"] == true);
 }
 
 #[test]

@@ -45953,10 +45953,10 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/serve/logs.rs"
         name: "a_change_that_git_makes_reaches_open_pages"
-        body: c1686f774b9b3f51c9e9e8383809d36e27f5064beb0e525cf27d0172d6de30c4
+        body: 1db0a5e0bc144ec04cfbe9eff91ee1874c012f683423b46927be032a93a742f2
       - file: "crates/loft-cli/tests/yard/serve/logs.rs"
         name: "a_checkout_that_rewrites_the_tree_s_head_reaches_open_pages"
-        body: 2719b59f2c671f18be53c3995cc22762ac4787088164323d3a2e20a8b1729a3f
+        body: 1ba9952d103278552479986e0288e7ce0ff1ff12fb74d7717eedc71d66a2f741
   - node: 01a16651-7f23-700e-b716-8dbcc1ebd2be
     reviewed: 7e9b27fd10e522f5ec8d3d380cb5f45e876a4ca89f39d5279e630c85799fa0d5
     tests:
