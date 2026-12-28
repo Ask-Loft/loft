@@ -6,11 +6,14 @@ use super::{Candidate, each, text_of, unparenthesized};
 
 pub(super) fn tests<'tree>(root: Node<'tree>, text: &str) -> Vec<Candidate<'tree>> {
     let mut found = Vec::new();
-    each(root, &mut |node, parent| {
+    each(root, &mut |node, ancestors| {
         if matches!(node.kind(), "function_definition" | "class_definition")
             && let Some(name) = node.child_by_field_name("name")
         {
-            let decorated = parent.filter(|parent| parent.kind() == "decorated_definition");
+            let decorated = ancestors
+                .last()
+                .copied()
+                .filter(|parent| parent.kind() == "decorated_definition");
             let whole = decorated.unwrap_or(node);
             let mut candidate = Candidate::spanning(text_of(name, text).to_owned(), whole);
             candidate.lines.on_demand = decorated.is_some_and(|wrapper| {

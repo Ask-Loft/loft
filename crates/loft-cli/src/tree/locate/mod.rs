@@ -188,15 +188,24 @@ fn text_of<'a>(node: Node<'_>, text: &'a str) -> &'a str {
     &text[node.byte_range()]
 }
 
-/// Every node of the tree under `root`, `root` first, each before its children, with the node it
-/// is a child of: tree-sitter finds a node's parent by walking down from the root, at a cost as
-/// long as the node lies deep.
-fn each<'tree>(root: Node<'tree>, visit: &mut impl FnMut(Node<'tree>, Option<Node<'tree>>)) {
+/// Every node of the tree under `root`, `root` first, each before its children, with the nodes
+/// above it up to `root`, the nearest last. The walk keeps them as it goes down, since tree-sitter
+/// finds a node's parent by walking down from the root, at a cost as long as the node lies deep.
+fn each<'tree>(root: Node<'tree>, visit: &mut impl FnMut(Node<'tree>, &[Node<'tree>])) {
     let mut cursor = root.walk();
-    let mut stack = vec![(root, None)];
-    while let Some((node, parent)) = stack.pop() {
-        visit(node, parent);
-        let children: Vec<Node<'_>> = node.children(&mut cursor).collect();
-        stack.extend(children.into_iter().rev().map(|child| (child, Some(node))));
+    let mut ancestors = Vec::new();
+    loop {
+        let node = cursor.node();
+        visit(node, &ancestors);
+        if cursor.goto_first_child() {
+            ancestors.push(node);
+            continue;
+        }
+        while !cursor.goto_next_sibling() {
+            if !cursor.goto_parent() {
+                return;
+            }
+            ancestors.pop();
+        }
     }
 }

@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 use loftspec::inspect::trace::ParsedFile;
 
+use super::super::{Grammar, script};
 use super::locate;
 
 /// The stack each measurement runs on, wide enough that how deep a file nests never decides
@@ -119,11 +120,11 @@ fn four_times_the_javascript_tests_of_one_name_are_located_in_less_than_eight_ti
         let text = "it(\"s\");\n".repeat(n);
         let mut parser = tree_sitter::Parser::new();
         parser
-            .set_language(&super::super::Grammar::JavaScript.language())
+            .set_language(&Grammar::JavaScript.language())
             .expect("the grammar loads");
         let tree = parser.parse(&text, None).expect("the file parses");
         let start = Instant::now();
-        let found = super::super::script::tests(tree.root_node(), &text);
+        let found = script::tests(tree.root_node(), &text);
         let elapsed = start.elapsed();
         // None lies within another, so every one of them is a test.
         assert_eq!(found.len(), n);

@@ -4,30 +4,35 @@
 //! `pub` and `async` and the attributes written directly before them, whatever comments lie among
 //! them. A `fn` followed by `;` before any group in braces declares no test.
 
-use tree_sitter::Node;
+use tree_sitter::{Node, TreeCursor};
 
 use super::{Candidate, each, text_of};
 
 pub(super) fn tests<'tree>(root: Node<'tree>, text: &str) -> Vec<Candidate<'tree>> {
     let mut found = Vec::new();
+    let mut cursor = root.walk();
     each(root, &mut |node, _| {
         if node.kind() == "token_tree" {
             found.extend(in_macro(node, text));
         } else {
-            found.extend(functions(node, text));
+            found.extend(functions(node, &mut cursor, text));
         }
     });
     found
 }
 
-/// The functions among the children of `node`, each from the first of the attributes written
-/// directly before it. The children are read once, in order, carrying the attributes met since the
-/// last child that is neither an attribute nor a comment: a sibling looked up from the function
-/// would cost a walk down from the root for each attribute.
-fn functions<'tree>(node: Node<'tree>, text: &str) -> Vec<Candidate<'tree>> {
+/// The functions among the children of `node`, read with `cursor`, each from the first of the
+/// attributes written directly before it. The children are read once, in order, carrying the
+/// attributes met since the last child that is neither an attribute nor a comment: a sibling looked
+/// up from the function would cost a walk down from the root for each attribute.
+fn functions<'tree>(
+    node: Node<'tree>,
+    cursor: &mut TreeCursor<'tree>,
+    text: &str,
+) -> Vec<Candidate<'tree>> {
     let mut found = Vec::new();
     let mut attributes: Option<(Node<'tree>, bool)> = None;
-    for child in node.children(&mut node.walk()) {
+    for child in node.children(cursor) {
         match child.kind() {
             "attribute_item" => attributes.get_or_insert((child, false)).1 |= ignores(child, text),
             kind if kind.ends_with("comment") => {}
