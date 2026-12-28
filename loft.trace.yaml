@@ -12126,12 +12126,24 @@ links:
       - file: "crates/loft-cli/src/tree/locate/tests/mod.rs"
         name: "a_part_that_does_not_parse_is_given_by_line_column_and_text_or_the_missing_token"
         body: b92ceab5b0c9994159aead689605ae91d5e7e31020418f9e9ef08650449fadcd
+  - node: 01a2bc28-787f-75bf-8d4a-d4e12b4f8e2c
+    reviewed: e8850bb992fb82a219c1a20a071a74734b08d9cc6b99e4b372e92183b52f5865
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/growth.rs"
+        name: "a_javascript_registration_curried_through_parentheses_four_times_as_deep_is_located_in_less_than_eight_times_the_time"
+        body: a6f0e9f7f1cef3f6239011f929ecbf987496db8aa8c4c2b247bab1f1c7a5a77c
   - node: 01a2bc28-787f-75bf-8d4a-d4e22bf65673
     reviewed: 5ef9712cb678921c1f6dce7233d61deff2c73c53083d8b2dcf355ff5b628cef2
     tests:
       - file: "crates/loft-cli/src/tree/locate/tests/growth.rs"
         name: "four_times_the_javascript_tests_in_blocks_four_times_as_deep_are_located_in_less_than_eight_times_the_time"
         body: cbc822c367e008cf76730d68cf8185b945e0579974352d39342fe08411f56dc2
+  - node: 01a2bc28-787f-75bf-8d4a-d4e391146eb7
+    reviewed: 25f0dd95459558abaadb740f3ae38625b2235b4afdd5b800868f3bb1b0e71eff
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/growth.rs"
+        name: "four_times_the_javascript_tests_of_one_name_are_located_in_less_than_eight_times_the_time"
+        body: 40ee2239aa18d06666e2e3bccf514966182e8ef07f43f70bd2a358338318671f
   - node: 01a2bc28-787f-75bf-8d4a-d4e499000e9c
     reviewed: 2ceeb6d7f4a470507c0ca19dabdc171683581e8c7ab7793c74200ed6adc8c149
     tests:

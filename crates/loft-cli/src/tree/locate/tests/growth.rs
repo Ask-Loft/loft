@@ -92,6 +92,47 @@ fn four_times_the_javascript_tests_in_blocks_four_times_as_deep_are_located_in_l
 }
 
 #[test]
+fn a_javascript_registration_curried_through_parentheses_four_times_as_deep_is_located_in_less_than_eight_times_the_time()
+ {
+    let file = |n: usize| {
+        let (open, close) = ("(".repeat(n), ")".repeat(n));
+        format!("{open}test(\"x\"){close}(fn);\n")
+    };
+    assert_eq!(file(2), concat!(r#"((test("x")))(fn);"#, "\n"));
+    let check = |_: usize, parsed: &ParsedFile| {
+        let [test] = parsed.tests.as_slice() else {
+            panic!("one test expected, {} located", parsed.tests.len());
+        };
+        assert_eq!(test.name, "x");
+        // The call around the parentheses supplies the body, so the test is not unfinished.
+        assert!(!test.lines.on_demand);
+    };
+    assert_growth(3_000, located("deep.test.js", file, check));
+}
+
+/// The comparison of tests of one name costs little beside parsing the file, so the rules that
+/// find the tests are timed over a file already parsed: timed whole, sixteen times the comparison
+/// is still lost in four times the parse at any size a test can afford.
+#[test]
+fn four_times_the_javascript_tests_of_one_name_are_located_in_less_than_eight_times_the_time() {
+    let timed = |n: usize| {
+        let text = "it(\"s\");\n".repeat(n);
+        let mut parser = tree_sitter::Parser::new();
+        parser
+            .set_language(&super::super::Grammar::JavaScript.language())
+            .expect("the grammar loads");
+        let tree = parser.parse(&text, None).expect("the file parses");
+        let start = Instant::now();
+        let found = super::super::script::tests(tree.root_node(), &text);
+        let elapsed = start.elapsed();
+        // None lies within another, so every one of them is a test.
+        assert_eq!(found.len(), n);
+        elapsed
+    };
+    assert_growth(8_000, timed);
+}
+
+#[test]
 fn four_times_the_rust_tests_with_an_attribute_in_modules_four_times_as_deep_are_located_in_less_than_eight_times_the_time()
  {
     let file = |n: usize| {
