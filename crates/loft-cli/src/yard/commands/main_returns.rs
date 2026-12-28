@@ -151,8 +151,8 @@ fn unreached(why: &str) -> Value {
 /// that holds the state root of its spec diff approved before, and at the one that holds the state
 /// root of the spec diff approved last; or why they were compared by the two spec diffs' reports
 /// alone. The spec diff approved last is read from the main's worktree where no commit holds its
-/// state root yet and the worktree's does, as before the main commits the `spec/` the person
-/// approved.
+/// state root yet, or git cannot say, and the worktree's does, as before the main commits the
+/// `spec/` the person approved.
 fn contents((branch, base): (&Branch, &str), pinned: &Pinned<'_>) -> Contents {
     const BY_REPORTS: &str =
         "so each part's nodes were compared by the two spec diffs' reports alone";
@@ -165,13 +165,18 @@ fn contents((branch, base): (&Branch, &str), pinned: &Pinned<'_>) -> Contents {
              {which}, {BY_REPORTS}"
         )
     };
-    let holding = pinned::Holding::of(branch, base);
-    let find = |root: &str| holding.as_ref()?.find(root);
-    let then = find(pinned.before).ok_or_else(|| unheld("before", pinned.before))?;
-    let now = match find(pinned.last) {
-        Some(now) => Some(now),
-        None if state_root_at(branch.tree()).as_deref() == Some(pinned.last) => None,
-        None => return Err(unheld("last", pinned.last)),
+    let unsearched = |why: String| format!("{why}, {BY_REPORTS}");
+    let holding = pinned::Holding::of(branch, base).map_err(unsearched)?;
+    let then = match holding.find(pinned.before) {
+        Ok(Some(then)) => then,
+        Ok(None) => return Err(unheld("before", pinned.before)),
+        Err(why) => return Err(unsearched(why)),
+    };
+    let now = match holding.find(pinned.last) {
+        Ok(Some(now)) => Some(now),
+        _ if state_root_at(branch.tree()).as_deref() == Some(pinned.last) => None,
+        Ok(None) => return Err(unheld("last", pinned.last)),
+        Err(why) => return Err(unsearched(why)),
     };
     part::changed_between(branch.tree(), (&then, now.as_deref()), &pinned.keys)
         .map_err(|why| format!("{why}, {BY_REPORTS}"))

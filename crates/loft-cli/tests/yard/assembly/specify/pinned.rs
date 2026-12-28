@@ -10,13 +10,13 @@
 use serde_json::{Value, json};
 use software_plant::GitScenario;
 
-use super::sub_assembly::{committing_spec, holding};
+use super::sub_assembly::{committing_spec, holding, merged_since};
 use super::{approve, assembly, moving, specified, specifying};
 use crate::common::Scratch;
 use crate::common::base::COMMIT;
 use crate::common::served::{Served, log_of};
 use crate::common::yard::claude::{PRODUCT, denied, hook, running};
-use crate::common::yard::{Yard, document};
+use crate::common::yard::{BRANCH, Yard, document};
 use crate::yard::assembly::STARTED;
 
 /// The criterion Remove a book of the Reading List, which the spec diff changes.
@@ -157,6 +157,19 @@ fn after_a_rebase_the_pin_leads_to_the_rewritten_commit_and_never_to_one_only_th
     );
 }
 
+/// A merge into the branch whose `spec/` holds the approved state.
+const MERGED: &str = "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e";
+
+#[test]
+fn a_merge_commit_that_holds_the_pinned_state_root_is_found_though_git_lists_no_file_of_it() {
+    let mut yard = approved(true);
+    let git = merged_since(yard.git.clone(), COMMIT, MERGED).base("merged", MERGED);
+    yard.git = holding(git, ("merged", &yard.scratch), 0x9000);
+    let read = assembly(&yard);
+    assert_eq!(read["specDiff"]["commit"], MERGED, "{read}");
+    assert_eq!(read["pins"][0]["commit"], MERGED);
+}
+
 #[test]
 fn a_pinned_spec_diff_that_changes_nothing_leads_to_the_merge_base_which_the_search_includes() {
     let mut yard = approved(false);
@@ -186,6 +199,50 @@ fn the_brief_at_build_names_the_pinned_state_root_and_the_commit_that_holds_it_o
          `{COMMITTED}` of the branch holds."
     );
     assert!(brief(&yard).contains(&held), "{}", brief(&yard));
+}
+
+#[test]
+fn where_git_gives_the_branch_no_merge_base_the_read_and_the_brief_claim_no_commit_and_say_why() {
+    let mut yard = approved(true);
+    committed(&mut yard, &[COMMITTED]);
+    yard.git = yard.git.clone().unrelated("refs/heads/develop");
+    let read = assembly(&yard);
+    let diff = &read["specDiff"];
+    assert_eq!(
+        (diff.get("commit"), diff.get("committed")),
+        (None, None),
+        "{diff}"
+    );
+    assert_eq!(read["pins"][0].get("commit"), None, "{read}");
+    let text = brief(&yard);
+    let unsearched = "for which git could not search the branch: git gives the branch no merge \
+                      base with its base `develop` as it last fetched it.";
+    assert!(text.contains(unsearched), "{text}");
+    assert!(!text.contains("holds yet"), "{text}");
+}
+
+#[test]
+fn while_a_rebase_of_the_branch_is_stopped_the_read_and_the_brief_claim_no_commit_until_it_ends() {
+    let mut yard = approved(true);
+    committed(&mut yard, &[COMMITTED]);
+    // The rebase onto ONTO stopped before it replayed COMMITTED, so git's HEAD holds none of the
+    // branch's commits since.
+    let git = committing_spec(yard.git.clone().base("refs/heads/develop", ONTO), ONTO, &[]);
+    let head_name = format!("refs/heads/{BRANCH}");
+    yard.git = git.rebasing(COMMITTED, &head_name).onto(ONTO, COMMITTED);
+    let read = assembly(&yard);
+    let diff = &read["specDiff"];
+    assert_eq!(
+        (diff.get("commit"), diff.get("committed")),
+        (None, None),
+        "{diff}"
+    );
+    assert_eq!(read["pins"][0].get("commit"), None, "{read}");
+    let text = brief(&yard);
+    let waiting = "for which git could not search the branch: a rebase is stopped in its worktree, \
+                   and the branch's commits are searched once it ends.";
+    assert!(text.contains(waiting), "{text}");
+    assert!(!text.contains("holds yet"), "{text}");
 }
 
 /// The reason the hook gives for denying session `s1`'s commit of `spec/`, with a page server

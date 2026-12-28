@@ -189,7 +189,9 @@ fn the_main_s_revised_spec_diff_approved_resumes_each_sub_assembly_sending_back_
     let paused: Vec<Value> = (sent["subAssemblies"].as_array().unwrap().iter())
         .map(|reached| reached["pause"].clone())
         .collect();
-    let answered = approved_again(&yard, &git);
+    // The main's branch has committed no `spec/` since its merge base.
+    let answering = committing_spec(git.clone().base("refs/heads/develop", COMMIT), COMMIT, &[]);
+    let answered = approved_again(&yard, &answering);
     let reached = answered["subAssemblies"].as_array().unwrap();
     assert_eq!(reached.len(), 2, "{answered}");
 

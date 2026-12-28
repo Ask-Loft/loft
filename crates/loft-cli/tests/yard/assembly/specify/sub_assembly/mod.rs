@@ -184,6 +184,13 @@ pub fn committing_spec(git: GitScenario, merge_base: &str, commits: &[&str]) -> 
     git.logging(&format!("{merge_base}..HEAD"), &made)
 }
 
+/// `git` in which the branch checked out, which left its base at `merge_base`, holds since only
+/// the merge commit `merge`, of which git's log lists no file.
+pub fn merged_since(git: GitScenario, merge_base: &str, merge: &str) -> GitScenario {
+    let made = following::made(merge, "Merge branch 'develop' into feat/shelf", &[]);
+    git.logging(&format!("{merge_base}..HEAD"), &[made])
+}
+
 /// git as the sub-assembly's worktree `sub` sees it beside `yard`'s main: its HEAD is
 /// [`SUB_HEAD`], its base `develop`, which tracks no remote and so is the base as git last fetched
 /// it, holds `spec/` as `based` now holds it, and the branch holds since [`PINNED`], which holds

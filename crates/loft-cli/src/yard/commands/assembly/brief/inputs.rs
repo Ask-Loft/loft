@@ -16,7 +16,7 @@ use yardlog::record::line::{BUILD, ORDER, QA, SHIP, SPECIFY, Station};
 
 use super::points;
 use crate::yard::branch::Branch;
-use crate::yard::commands::read::pinned;
+use crate::yard::commands::read::pinned::{self, Held};
 use crate::yard::page::{render_qa, render_spec_diff};
 
 /// The sections of the inputs `station` takes from the stations before it, for the Assembly in
@@ -85,13 +85,22 @@ fn part(log: &YardLog, branch: &Branch) -> String {
         Err(why) => return format!("{heading}\n\nThe part could not be read: {why}."),
     };
     let (root, on) = (taken.state_root, &main.root.branch);
-    let commit = pinned::holding(main_on, &main.root.base, root);
-    let until = match commit {
-        Some(_) => "",
-        None => ": its part is read once the main commits its `spec/` at that state",
+    let held = pinned::holding(main_on, &main.root.base, root);
+    let at = held_by(&held, &format!("the main's branch `{on}`"));
+    // Only a commit found is named, for the agent to read the part from.
+    let bring = match &held {
+        Ok(Some(commit)) => format!(
+            "Bring each node of it onto the branch as it stands at that commit, present or removed \
+             (`git show {commit}:spec/<path>` gives a file there)"
+        ),
+        Ok(None) => "Its part is read once the main commits its `spec/` at that state: wait for \
+                     that commit, then bring each node of it onto the branch as it stands there, \
+                     present or removed"
+            .to_owned(),
+        Err(_) => "Once git can search the main's branch, bring each node of the part onto the \
+                   branch as the commit that holds that state has it, present or removed"
+            .to_owned(),
     };
-    let held = held_by(commit.as_deref(), &format!("the main's branch `{on}`"));
-    let at = format!("at the state root `{root}`, {held}{until}");
     let nodes: Vec<String> = (taken.part.nodes.iter())
         .map(|node| {
             let (touch, kind) = (node.touch.as_str(), node.kind);
@@ -100,22 +109,21 @@ fn part(log: &YardLog, branch: &Branch) -> String {
         .collect();
     format!(
         "{heading}\n\nThe person approved the main Assembly's spec diff, and with it this part. It \
-         was pinned {at}. Bring each node of it onto the branch as it stands at that commit, \
-         present or removed (`git show <commit>:spec/<path>` gives a file there), change nothing \
-         else under `spec/`, and record a `spec-change` view. Where the view holds the part and \
-         nothing else, the gate spec approved passes by the person's approval of the main's spec \
-         diff, and nothing is sent to them. A change of the part goes through the main's \
-         Specify.\n\n{}",
+         was pinned at the state root `{root}`, {at}. {bring}, change nothing else under `spec/`, \
+         and record a `spec-change` view. Where the view holds the part and nothing else, the gate \
+         spec approved passes by the person's approval of the main's spec diff, and nothing is \
+         sent to them. A change of the part goes through the main's Specify.\n\n{}",
         nodes.join("\n")
     )
 }
 
-/// What holds a pinned state root on the branch `whose` names: the commit `commit`, or no commit
-/// yet.
-fn held_by(commit: Option<&str>, whose: &str) -> String {
-    match commit {
-        Some(commit) => format!("which the commit `{commit}` of {whose} holds"),
-        None => format!("which no commit of {whose} holds yet"),
+/// What holds a pinned state root on the branch `whose` names, as `held` says: the commit found,
+/// no commit yet, or why git could not search the branch.
+fn held_by(held: &Held, whose: &str) -> String {
+    match held {
+        Ok(Some(commit)) => format!("which the commit `{commit}` of {whose} holds"),
+        Ok(None) => format!("which no commit of {whose} holds yet"),
+        Err(why) => format!("for which git could not search {whose}: {why}"),
     }
 }
 
@@ -133,9 +141,11 @@ fn spec_diff(log: &YardLog, (tree, branch): (&Path, &Branch)) -> String {
     let at = |name: &str| diff[name].as_str().map(|text| format!("`{text}`"));
     let root = at("stateRoot").unwrap_or_else(|| "unrecorded".to_owned());
     let pinned = if diff["pinned"] == true {
-        let commit = (diff["stateRoot"].as_str())
-            .and_then(|root| pinned::holding(branch, &log.root.base, root));
-        let held = held_by(commit.as_deref(), "the branch");
+        let held = match diff["stateRoot"].as_str() {
+            Some(root) => pinned::holding(branch, &log.root.base, root),
+            None => Ok(None),
+        };
+        let held = held_by(&held, "the branch");
         format!("Pinned when spec approved passed, at the state root {root}, {held}.")
     } else {
         format!(

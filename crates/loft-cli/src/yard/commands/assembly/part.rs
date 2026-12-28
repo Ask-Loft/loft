@@ -58,8 +58,17 @@ pub fn check(
         Ok(taken) => taken,
         Err(why) => return unchecked(&why.to_string()),
     };
-    let Some(commit) = pinned::holding(main_on, &main.root.base, taken.state_root) else {
-        return unheld(&main.root.branch, taken.state_root);
+    let (on, root) = (&main.root.branch, taken.state_root);
+    let commit = match pinned::holding(main_on, &main.root.base, root) {
+        Ok(Some(commit)) => commit,
+        Ok(None) => return unheld(on, root),
+        Err(why) => {
+            return unchecked(&format!(
+                "git could not search the main's branch `{on}` for the commit that holds the \
+                 state root `{root}` of its approved spec diff: {why}. Record the view again once \
+                 git can."
+            ));
+        }
     };
     let keys: BTreeSet<_> = taken.part.nodes.iter().map(|node| node.key).collect();
     match compare::differing(tree, (base, &commit), &keys) {

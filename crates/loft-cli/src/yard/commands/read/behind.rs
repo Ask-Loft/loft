@@ -284,7 +284,7 @@ fn as_approved(
     if candidates.is_empty() {
         return candidates;
     }
-    let Some(held) = pinned::holding(split_on, &split.root.base, &pin.state_root) else {
+    let Ok(Some(held)) = pinned::holding(split_on, &split.root.base, &pin.state_root) else {
         return BTreeSet::new();
     };
     match part::changed_between(branch.tree(), (&held, Some(tip)), &candidates) {

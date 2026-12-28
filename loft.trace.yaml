@@ -36501,6 +36501,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/pinned.rs"
         name: "a_pinned_spec_diff_that_changes_nothing_leads_to_the_merge_base_which_the_search_includes"
         body: d36182bc7f81ee14abe24d18489dc046ee5557536154457ae04b8e1cd6fe8ac0
+      - file: "crates/loft-cli/tests/yard/assembly/specify/pinned.rs"
+        name: "a_merge_commit_that_holds_the_pinned_state_root_is_found_though_git_lists_no_file_of_it"
+        body: 089d3b663e13b76187c8d14e2f5e0ca84080a35178d695fb5ffe198bad33e184
   - node: 01a2bc0a-10bc-7633-9fb1-b793f292931c
     reviewed: e842527bfab01a6a78e2ab370cb62b4af99d422b2cceec98c24010eb108a48a5
     tests:
@@ -36539,7 +36542,7 @@ links:
         body: aaf5121c327a190128bb787001a382b023dc86e2650515bc66536784b4e160ae
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/unheld.rs"
         name: "the_brief_at_specify_says_that_no_commit_of_the_main_s_branch_holds_its_approved_state_yet"
-        body: 90be84d707147950c95f79c33dfe42fcb76f2b9191ac910f73d8bec5fc0850c7
+        body: 8af9ce457beaaa7b5eb708f3d79ab27c39d8081188533ba1070f6d548e94506b
   - node: 01a2bc0a-10bc-7633-9fb1-b79a73500e06
     reviewed: f477699922ff182716a2084badcbff98b472ea8df0065336dbad546c1ad7e239
     tests:
@@ -36558,6 +36561,12 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/pinned.rs"
         name: "the_brief_at_build_names_the_pinned_state_root_and_the_commit_that_holds_it_or_that_none_does"
         body: aaf5121c327a190128bb787001a382b023dc86e2650515bc66536784b4e160ae
+      - file: "crates/loft-cli/tests/yard/assembly/specify/pinned.rs"
+        name: "where_git_gives_the_branch_no_merge_base_the_read_and_the_brief_claim_no_commit_and_say_why"
+        body: 5e5b134cb018a3e4ed4ee90969fc772b0129e2e07facbf881874a76b2cae69bf
+      - file: "crates/loft-cli/tests/yard/assembly/specify/pinned.rs"
+        name: "while_a_rebase_of_the_branch_is_stopped_the_read_and_the_brief_claim_no_commit_until_it_ends"
+        body: 2973e2222fb073a95f5cb0d19b161ccc8f580d8f1d1ae5e6a41703e88f675baa
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/accepted.rs"
         name: "the_sub_assembly_s_spec_diff_is_pinned_by_the_state_root_of_its_view_and_leads_to_the_commit_that_holds_it"
         body: b928d405b90f3bb7d9e8d50d19143b249613552a8380c508434a57ab9e6c77bf
@@ -38141,7 +38150,7 @@ links:
         body: e44b458dbe1f5ea50f734b2c37280143298177b68bee2aa6f7f5f064f7938be2
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/unheld.rs"
         name: "the_brief_at_specify_says_that_no_commit_of_the_main_s_branch_holds_its_approved_state_yet"
-        body: 90be84d707147950c95f79c33dfe42fcb76f2b9191ac910f73d8bec5fc0850c7
+        body: 8af9ce457beaaa7b5eb708f3d79ab27c39d8081188533ba1070f6d548e94506b
   - node: 01a298c6-b80d-72be-b5a4-7a35ae7bb1d7
     reviewed: 3e68fad4561925356295edac0b720a7bef29d9533c302215699fab286efc2425
     tests:
@@ -38241,6 +38250,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/unheld.rs"
         name: "a_view_recorded_before_the_main_commits_its_approved_state_passes_nothing_and_says_what_it_waits_for"
         body: 8a9b11a6396fe651de6f5253d4e47819e2a76a209c5b90856cc3b7c77ac132f5
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/unheld.rs"
+        name: "where_git_cannot_search_the_main_s_branch_a_view_and_the_brief_say_so_and_advise_no_return"
+        body: e74882f3cb57731cfa725f9930ea5d6f524cf69be69c5771ff2a451a4181c352
   - node: 01a2bc0a-10bd-71c7-be31-e42ceb854edf
     reviewed: d10acc6115ece1e4198d7f028885009f45978e0b964914b19c118f7e66d33241
     tests:
@@ -38273,7 +38285,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/main_returns.rs"
         name: "the_main_s_revised_spec_diff_approved_resumes_each_sub_assembly_sending_back_one_whose_part_changed"
-        body: dea771326adaad48bd3db34dde35b5668655fc29867ed89d6e2d500bd4cedc96
+        body: 771fc40c12927716077395ef4e3868a88bfd75b4d664f061f3e591e0b3d12581
       - file: "crates/yardlog/tests/assembly/documents/main_returns.rs"
         name: "a_sub_assembly_whose_part_is_unchanged_resumes_at_its_station"
         body: e9509ba7608e3f44e89273cf4ea4251986a521144b4239b6a1aa53796e03e6d5
@@ -38303,7 +38315,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/main_returns.rs"
         name: "the_main_s_revised_spec_diff_approved_resumes_each_sub_assembly_sending_back_one_whose_part_changed"
-        body: dea771326adaad48bd3db34dde35b5668655fc29867ed89d6e2d500bd4cedc96
+        body: 771fc40c12927716077395ef4e3868a88bfd75b4d664f061f3e591e0b3d12581
       - file: "crates/yardlog/tests/assembly/documents/main_returns.rs"
         name: "a_sub_assembly_whose_part_changed_resumes_as_it_goes_back_to_specify_for_the_main_s_approval"
         body: 4b35933bc0dddec4a7c8ee6f930707280bec641079885d0cea33f28ca079bce6
@@ -38324,7 +38336,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/main_returns.rs"
         name: "the_main_s_revised_spec_diff_approved_resumes_each_sub_assembly_sending_back_one_whose_part_changed"
-        body: dea771326adaad48bd3db34dde35b5668655fc29867ed89d6e2d500bd4cedc96
+        body: 771fc40c12927716077395ef4e3868a88bfd75b4d664f061f3e591e0b3d12581
       - file: "crates/yardlog/tests/assembly/documents/main_returns.rs"
         name: "a_sub_assembly_whose_part_is_unchanged_resumes_at_its_station"
         body: e9509ba7608e3f44e89273cf4ea4251986a521144b4239b6a1aa53796e03e6d5
@@ -38336,7 +38348,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/main_returns.rs"
         name: "the_main_s_revised_spec_diff_approved_resumes_each_sub_assembly_sending_back_one_whose_part_changed"
-        body: dea771326adaad48bd3db34dde35b5668655fc29867ed89d6e2d500bd4cedc96
+        body: 771fc40c12927716077395ef4e3868a88bfd75b4d664f061f3e591e0b3d12581
       - file: "crates/yardlog/tests/assembly/documents/main_returns.rs"
         name: "a_sub_assembly_whose_part_changed_resumes_as_it_goes_back_to_specify_for_the_main_s_approval"
         body: 4b35933bc0dddec4a7c8ee6f930707280bec641079885d0cea33f28ca079bce6

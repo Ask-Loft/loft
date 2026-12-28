@@ -68,4 +68,35 @@ fn the_brief_at_specify_says_that_no_commit_of_the_main_s_branch_holds_its_appro
          yet"
     );
     assert!(text.contains(&unheld), "{text}");
+    // It names no commit to read the part from, and says to wait for the main's.
+    let wait = "wait for that commit, then bring each node of it onto the branch";
+    assert!(text.contains(wait), "{text}");
+    assert!(!text.contains("git show"), "{text}");
+}
+
+#[test]
+fn where_git_cannot_search_the_main_s_branch_a_view_and_the_brief_say_so_and_advise_no_return() {
+    let yard = main_planned();
+    let (sub, git) = sub_started(&yard, |_| {});
+    let unsearchable = git.unrelated("refs/heads/develop");
+    let root = pinned_root(&yard);
+    let briefed = sub_brief(&yard, &unsearchable, &sub);
+    let text = briefed["text"].as_str().unwrap();
+    let unsearched = format!(
+        "pinned at the state root `{root}`, for which git could not search the main's branch \
+         `{MAIN}`: git gives the branch no merge base with its base `develop` as it last fetched \
+         it."
+    );
+    assert!(text.contains(&unsearched), "{text}");
+    assert!(!text.contains("holds yet"), "{text}");
+    at_once(&sub);
+    let (code, written) = write_in(&yard, &unsearchable, &sub, &viewed("view"), &[]);
+    assert_eq!(code, Some(0), "{written}");
+    let part = &written["part"];
+    assert_eq!(part["holds"], false, "{part}");
+    assert_eq!(part.get("differs"), None, "{part}");
+    let says = part["says"].as_str().unwrap();
+    let why = format!("git could not search the main's branch `{MAIN}` for the commit that holds");
+    assert!(says.contains(&why), "{says}");
+    assert!(!says.contains("back to Specify"), "{says}");
 }
