@@ -67,3 +67,31 @@ requirements:
         name: "The costs are reached from the Assembly's head and from the tokens of each cycle."
       - key: 01a23bef-c2ad-71e0-9353-cd6490a2148b
         name: "The costs show the sums the page server gives, and the page sums no counts itself."
+  - key: 01a2bc0a-10be-7187-b2ae-a3fce64ef4a8
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show in a main Assembly's costs the total of its whole intent, with the main's own sums and each sub-assembly's sums in a row of its own."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a3fd84150efe
+        name: "Each sub-assembly's row names it by its number and its name, with its four counts."
+      - key: 01a2bc0a-10be-7187-b2ae-a3fe2eedcdc5
+        name: "Picking a sub-assembly's row shows the sub-assembly's own costs."
+      - key: 01a2bc0a-10be-7187-b2ae-a3ff7c20f12a
+        name: "The main's breakdowns by station, cycle, gate, stage, agent, model and session count the main's own requests alone."
+      - key: 01a2bc0a-10be-7187-b2ae-a40049eb8b83
+        name: "The tokens in a main Assembly's head are the total of its whole intent."
+      - key: 01a2bc0a-10be-7187-b2ae-a4013e0993c3
+        name: "A total that leaves out a sub-assembly whose counts could not be read is marked partial, naming that sub-assembly."
+  - key: 01a2bc0a-10be-7187-b2ae-a4021c391485
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show on a main Assembly's task for a sub-assembly the sub-assembly's tokens, with the sub-assembly as what worked on the task."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a40342b774b0
+        name: "The task names the sub-assembly and its sessions as who worked on it, and never the main agent."
+      - key: 01a2bc0a-10be-7187-b2ae-a404d00939e4
+        name: "The task's tokens are the sub-assembly's total, the sum that its row in the main's costs gives."
+      - key: 01a2bc0a-10be-7187-b2ae-a405d27ef77f
+        name: "A task for a sub-assembly that has counted requests never says that no tokens were counted."

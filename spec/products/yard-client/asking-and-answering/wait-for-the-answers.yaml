@@ -2,7 +2,7 @@ key: 01a1646f-546c-7521-9643-bbf588bb190b
 slug: wait-for-the-answers
 name: "Wait for the answers"
 body: |
-  After sending, the agent waits on the submission with one call of the mod's `yard_wait` tool, which returns when the person has answered. A tool that a mod registers holds the agent's turn for as long as it runs, so the wait holds the turn: the agent has nothing else to do, and the person can still interrupt it.
+  After sending, the agent waits on the submission with one call of the mod's `yard_wait` tool, which returns when the person has answered, or sooner when they comment on one of its blocks, as "Comment on a block that waits" states. A tool that a mod registers holds the agent's turn for as long as it runs, so the wait holds the turn: the agent has nothing else to do, and the person can still interrupt it.
 
   One `loft yard wait` lasts at most 540 seconds, within the ten minutes a host command may run under the mod, so the mod runs it again until the submission is no longer open.
 
@@ -19,7 +19,7 @@ requirements:
       form: event_driven
       when: "an agent waits on a submission with `loft yard wait`"
       system: "`loft yard wait`"
-      shall: "return once the submission is no longer open, with the answers and outcomes of its blocks."
+      shall: "return once the submission is no longer open, with the answers and outcomes of its blocks, or once the person comments on one of its blocks, with the comment."
     criteria:
       - key: 01a1646f-546c-7521-9643-bbf7da5107e5
         name: "A wait on a submission that is already answered returns at once."
@@ -55,7 +55,7 @@ requirements:
       form: event_driven
       when: "the agent calls the `yard_wait` tool"
       system: "the Loft mod"
-      shall: "run `loft yard wait` again after each `pending` result until the submission is answered or withdrawn, or Yard Log is closed."
+      shall: "run `loft yard wait` again after each `pending` result until the submission is answered or withdrawn, the person comments on one of its blocks, or Yard Log is closed."
     criteria:
       - key: 01a1646f-546c-7521-9643-bc01be18acec
         name: "The tool returns the answers and outcomes of the submission's blocks once it is answered."

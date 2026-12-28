@@ -29,7 +29,7 @@ requirements:
       - key: 01a24043-6b89-71c6-bc34-9e4b60274fb7
         name: "At Specify, the brief gives the intent as the person agreed it, with the number and the reason of each point and what the work leaves out: the version of the intent that passed the gate intent agreed."
       - key: 01a24043-6b89-71c6-bc34-9e4cc3b79034
-        name: "At Build, the brief gives the spec diff the person approved, as it was pinned, in place of the intent's text: its state root, its commit, and each node and decision it adds, changes or removes, with its kind, label and name."
+        name: "At Build of an Assembly whose intent holds no split, the brief gives the spec diff the person approved, as it was pinned, in place of the intent's text: its state root, the commit of the branch whose `spec/` holds it, and each node and decision it adds, changes or removes, with its kind, label and name."
       - key: 01a24043-6b89-71c6-bc34-9e4d842ba14b
         name: "At QA, the brief gives the spec diff the person approved, each task done at Build with the commit that completed it, and each check declared at Build or QA."
       - key: 01a24f6a-e303-72f9-9f43-a87b659a7a20
@@ -66,6 +66,24 @@ requirements:
         name: "The command writes nothing to Yard Log or to the tree."
       - key: 01a24069-2eb7-7002-a4d1-b96f979a23b3
         name: "The brief says whether the session that asks for it recorded anything in Yard Log before the cycle the Assembly is in started, such as starting the Assembly."
+  - key: 01a2bc0a-10bc-7633-9fb1-b7a23dfd3083
+    statement:
+      form: event_driven
+      when: "an agent asks for the brief of a main Assembly at Build"
+      system: "`loft yard assembly brief`"
+      shall: "give, in place of the nodes of the spec diff the person approved, the counts of each sub-assembly's part and the nodes of the main's own part."
+    body: "The main's Build coordinates its sub-assemblies and builds only its own part, so a brief that lists every node of a large spec diff gives its agent nothing it acts on."
+    criteria:
+      - key: 01a2bc0a-10bc-7633-9fb1-b7a3dbf2aa11
+        name: "The brief gives the spec diff's state root and commit, as the brief of any Assembly at Build does."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7a4324a74ba
+        name: "For each sub-assembly of the split, the brief gives its number, its name and the numbers of nodes and decisions its part adds, changes and removes."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7a5b0c57fe2
+        name: "The brief gives each node and decision of the main's own part with its kind, label and name."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7a63d7af7ae
+        name: "The brief names no node that only a sub-assembly's part holds."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7a724678c3a
+        name: "The brief says that a read of the main gives each part by the keys of its nodes."
   - key: 01a24043-6b89-71c6-bc34-9e53ddcdbf90
     statement:
       form: event_driven

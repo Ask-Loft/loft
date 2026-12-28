@@ -191,7 +191,7 @@ requirements:
       - key: 01a2975c-ccae-7180-a631-42d3e82afc38
         name: "A guard sees an earlier edit under spec/ while its activity awaits delivery."
       - key: 01a29cdc-1bf3-76a4-9122-31a1b5fbe29a
-        name: "In both clients a paused Assembly denies every tool call of an agent working in it at every strictness, except calls that read Yard Log or resume the Assembly."
+        name: "In both clients a paused Assembly denies every tool call of an agent working in it at every strictness, except calls that read Yard Log or resume the Assembly, calls that only read, and calls that act only in another Assembly's worktree."
       - key: 01a29cdc-1bf3-76a4-9122-31a294f60992
         name: "In both clients the main agent's shell call that would act for another agent of its own Yard session is refused at every strictness."
       - key: 01a29cdc-1bf3-76a4-9122-31a37fe638d4
@@ -425,7 +425,7 @@ requirements:
       - key: 01a2a392-ea67-7645-a7b3-227076ece488
         name: "A new turn discards unfinished commit observations from the previous turn so that a late result cannot attribute an earlier commit to the new turn."
       - key: 01a29f15-ad54-7685-8195-73f6762d6f5c
-        name: "At every strictness a paused Assembly blocks every tool, including an unknown tool, except a call to read Yard Log or resume that Assembly."
+        name: "At every strictness a paused Assembly blocks every tool, including an unknown tool, except a call to read Yard Log or resume that Assembly, a call that only reads, and a call that acts only in another Assembly's worktree."
       - key: 01a29f15-ad54-7685-8195-73f7c394ce67
         name: "At every strictness the main agent cannot use a shell call to act for another agent of its Yard session."
       - key: 01a29f15-ad54-7685-8195-73f807757e92

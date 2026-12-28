@@ -70,6 +70,9 @@ featureGroups:
       - 01a298c6-b80d-72be-b5a4-7a79d698404f
       - 01a298c6-b80d-72be-b5a4-7a9595b2b85f
       - 01a298c6-b80d-72be-b5a4-7ab18d331de7
+      - 01a2bc0a-10be-7187-b2ae-a377f39fb84e
+      - 01a2bc0a-10be-7187-b2ae-a3af870c6be1
+      - 01a2bc0a-10be-7187-b2ae-a3cebda5ad3d
   - key: 01a16469-55a3-716f-a42c-3a3615ec3427
     slug: yard-log
     name: "Yard Log"
@@ -100,6 +103,7 @@ featureGroups:
       - 01a1646f-546c-7521-9643-bbe81a534318
       - 01a1646f-546c-7521-9643-bbf588bb190b
       - 01a1646f-546c-7521-9643-bc09fcfa48f6
+      - 01a2bc0a-10bb-7502-8287-01193b87a051
   - key: 01a16469-55a3-716f-a42c-3a39c49f907c
     slug: concurrent-work
     name: "Concurrent work"
@@ -144,6 +148,7 @@ featureGroups:
       - 01a2791c-ce6b-77d3-855a-60e5012d5966
       - 01a298c6-b80e-71ca-aca9-dd547e749df1
       - 01a2a096-72bc-753d-aa7f-e1eda5a956e2
+      - 01a2bc0a-10be-7187-b2ae-a3e28c9b8cca
   - key: 01a16469-55a3-716f-a42c-3a3c608676eb
     slug: loft-work
     name: "Loft work"

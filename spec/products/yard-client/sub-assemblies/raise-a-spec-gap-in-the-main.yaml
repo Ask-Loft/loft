@@ -1,0 +1,103 @@
+key: 01a2bc0a-10be-7187-b2ae-a377f39fb84e
+slug: raise-a-spec-gap-in-the-main
+name: "Raise a spec gap in the main"
+body: |
+  A sub-assembly's Build can find what its part does not say, such as a limit the code needs that no criterion states. Its part changes only in the main, so a gap kept in the sub-assembly's own decisions reaches nobody who can change the part. Its agent records the gap in the main's Yard Log instead, as an open item: a `question` that names the gap, which the main's page and the brief of the main's station show until the person sends the main back to Specify or sets the gap aside.
+tags:
+  - yard-command
+  - needs-repository
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+  - 01a16469-559e-73c4-85f2-71a94f0aa021
+  - 01a16469-559e-73c4-85f2-71b305365c69
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+requirements:
+  - key: 01a2bc0a-10be-7187-b2ae-a378be85181a
+    statement:
+      form: ubiquitous
+      system: "A `question` block of a main Assembly"
+      shall: "hold an optional `gap`: the number of the sub-assembly of its split that found the gap at Build, and the keys of the nodes of that sub-assembly's part that the gap stands on."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a3799156a924
+        name: "A read gives the gap with its sub-assembly's number, name and branch, and each node it stands on by its key, its kind and its name."
+      - key: 01a2bc0a-10be-7187-b2ae-a37afcc4f3f5
+        name: "A gap that names no node, as where what is missing belongs to no node of the part, is written all the same."
+  - key: 01a2bc0a-10be-7187-b2ae-a37b1f9d4cb2
+    statement:
+      form: unwanted
+      if: "an agent writes a question whose `gap` names no sub-assembly of the split, a sub-assembly that is not at Build or a node outside that sub-assembly's part, or writes a `gap` to a question of an Assembly with no split"
+      system: "`loft yard write`"
+      shall: "refuse the batch and name each fault."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a37c5a38d1e5
+        name: "A `gap` that names no sub-assembly of the split is refused, naming the number."
+      - key: 01a2bc0a-10be-7187-b2ae-a37dd9cefb58
+        name: "A `gap` whose sub-assembly is not at Build is refused, naming its station."
+      - key: 01a2bc0a-10be-7187-b2ae-a37e843c1085
+        name: "A `gap` that names a node outside its sub-assembly's part is refused, naming the node."
+      - key: 01a2bc0a-10be-7187-b2ae-a37f6c06a0db
+        name: "A `gap` written to a question of an Assembly with no split is refused."
+      - key: 01a2bc0a-10be-7187-b2ae-a380f571217b
+        name: "No file is changed."
+  - key: 01a2bc0a-10be-7187-b2ae-a3818f9d987b
+    statement:
+      form: ubiquitous
+      system: "A `question` that names a `gap`"
+      shall: "hold the options that `loft` gives it: to send the main back to Specify, and to set the gap aside."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a38280ff19d1
+        name: "Options the agent writes for such a question are refused."
+      - key: 01a2bc0a-10be-7187-b2ae-a383b7fac2be
+        name: "A gap reads as open until the person answers it."
+  - key: 01a2bc0a-10be-7187-b2ae-a3841aec01d6
+    statement:
+      form: event_driven
+      when: "the person answers a gap with the option to send the main back to Specify"
+      system: "Yard Client"
+      shall: "send the main Assembly back to Specify, with the gap as the return's reason."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a385972becec
+        name: "The return's reason gives the gap's prompt, its sub-assembly and the nodes it stands on, followed by the person's own words where they gave any."
+      - key: 01a2bc0a-10be-7187-b2ae-a386273504c3
+        name: "Gaps answered together with that option send the main back once, and the return names every one of them."
+      - key: 01a2bc0a-10be-7187-b2ae-a3878fe81697
+        name: "The gap reads as closed by the return, which it names."
+      - key: 01a2bc0a-10be-7187-b2ae-a3883c300a99
+        name: "The main's sub-assemblies at work are paused as for any return of the main to Specify."
+      - key: 01a2bc2b-34ff-763c-b4b2-ff85dd873ac6
+        name: "A notice that the main was sent back, with the gap as the reason and the sub-assembly that raised it, is kept for the main's last session, as for a return that a sub-assembly's agent records."
+  - key: 01a2bc0a-10be-7187-b2ae-a3897f9895ba
+    statement:
+      form: event_driven
+      when: "the person answers a gap with the option to set it aside"
+      system: "Yard Client"
+      shall: "keep the main Assembly at its station and read the gap as set aside."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a38aa3fd96fe
+        name: "The gap reads as closed and set aside, with who set it aside, when, and the person's own words where they gave any."
+      - key: 01a2bc0a-10be-7187-b2ae-a38bd6fa189b
+        name: "Neither the main nor the sub-assembly that found the gap changes station or pauses."
+  - key: 01a2bc0a-10be-7187-b2ae-a38c4afa5849
+    statement:
+      form: state_driven
+      while: "a gap of a main Assembly is open"
+      system: "`loft yard assembly brief`"
+      shall: "give the gap in the brief of the main's station, by its id, its sub-assembly, the nodes it stands on and its prompt."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a38d65f4e814
+        name: "A gap still open when the main moves on to its next station is in that station's brief."
+      - key: 01a2bc0a-10be-7187-b2ae-a38ecb70fc14
+        name: "A gap the person answered is in no later brief, but as the reason of the return it started."
+  - key: 01a2bc0a-10be-7187-b2ae-a38fd73d925e
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show each gap of a main Assembly in the main's record, with the sub-assembly that found it and the nodes it stands on."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a3900c8375f9
+        name: "An open gap is answered where the main's record shows it, as any question that waits on the person is."
+      - key: 01a2bc0a-10be-7187-b2ae-a391aca2fefe
+        name: "Each node a gap stands on leads to its row in the main's spec diff card."
+      - key: 01a2bc0a-10be-7187-b2ae-a392e1e59d22
+        name: "A closed gap shows whether the person sent the main back or set the gap aside, who did and when."

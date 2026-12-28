@@ -61,7 +61,7 @@ requirements:
     statement:
       form: ubiquitous
       system: "`yardlog-store`"
-      shall: "write Yard Log in `yardlog/5`, the format that adds a wave's or a sub-assembly's `parent` to the root."
+      shall: "write Yard Log in `yardlog/5`, the format that adds a wave's or a sub-assembly's `parent` to the root, a comment on a block that waits on the person, a question's `gap`, a sub-assembly's `waitsOn` in an intent's split and the station at which a recorded merge found its Assembly."
     body: "`yardlog/2` added a recorded view's state root and a plan's pre-approval of the specification's edits. `yardlog/3` added an Assembly: its `assembly` section, a stage's station, its checks and their runs, a block's gate, an intent's aims with what it keeps and leaves out, a spec diff's answer, the spec nodes of a task and of a decision, the issue a task closes and the commit that completed it, who took a decision, a question's roles and issue, a rejection's station and a ship request's pull request. `yardlog/4` added the task type `review`, the cycle each version of a task was written in and the version it repeats. `yardlog/5` keeps all of them."
     criteria:
       - key: 01a228d7-a360-70f7-9455-a05c22c193b7
@@ -82,5 +82,7 @@ requirements:
         name: "An open Yard Log of `yardlog/3` is brought up to `yardlog/5` by its next write, the versions written before it recording no cycle."
       - key: 01a288ff-9939-705b-aa7c-fa75615fc525
         name: "A root's `parent` is written only in Yard Log of `yardlog/5` or later."
+      - key: 01a2bc15-4330-74f2-90c9-f183ef20e121
+        name: "A comment on a block, a question's `gap`, a sub-assembly's `waitsOn` and a merge's station are each written only in Yard Log of `yardlog/5` or later."
       - key: 01a28946-8d6c-7209-8e65-ceae72bd37c0
         name: "A root of a format older than `yardlog/5` that holds `parent` is refused as a file that does not read."
