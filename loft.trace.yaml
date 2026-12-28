@@ -59358,6 +59358,24 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_finish_or_drop_every_task_of_the_plan_before_qa"
         body: 8bb6e3c48121ae7de45cd08b37e5c9ad40a07dbecd51173d8c655cd2d7b1bd20
+  - node: 01a2bc0a-10bc-7633-9fb1-b7bbdf803dea
+    reviewed: f4704a4a9852baab65ed6056ecebc41d67cbde4cb8b5689e866f2acbd8a76573
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_says_where_it_describes_the_spec_diff_that_a_decision_under_spec_decisions_is_a_node_like_any_other"
+        body: e5588c11552b90f6a36a9c598741f6f039393a4c9ca87032fdd4dbad3019a418
+  - node: 01a2bc0a-10bc-7633-9fb1-b7bcdf460d82
+    reviewed: 5af2db18aba28116fe1aead3a08586095ec57e5d89d25e0ba20c27772cef74a9
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_says_where_it_describes_a_summary_that_it_holds_no_id_and_no_stage"
+        body: e7460687c9f78b5359aaf9984308318b98b0d7027e4b41eea6d773159e2c7af8
+  - node: 01a2bc0a-10bc-7633-9fb1-b7bda284ad1e
+    reviewed: 0c6ade2c5c8b638e978bf7037ff3a3779de89eb29a08d8d156492881b27a703e
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_says_where_it_describes_a_task_that_loft_records_its_commit_cycle_and_repeats"
+        body: fccdbe071897314ed455431bd03c90bd8e9e6d940d8fd7676f764db9e58b81f7
   - node: 01a24043-6b89-71c6-bc34-9e5c582dc297
     reviewed: a274edacb9f585c2e91966263997134630c3d3985bf16f8675849ecef47b49f0
     tests:

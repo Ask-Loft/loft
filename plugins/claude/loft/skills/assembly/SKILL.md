@@ -139,8 +139,7 @@ At Intent you learn what the work is and why, and write the intent. Change nothi
 
 - Record the person's request first, as a `note` of the `order` stage titled "The request", in
   their own words and nothing else.
-- Study the code and the specification before you ask, so that you ask only what they leave
-  open.
+- Study the code and the specification before you ask, so that you ask only what they leave open.
 - Ask each question of Intent as a `question` of the `order` stage.
 - Settle why the work is wanted before how it is done. Where the person named no problem, or not
   what the problem costs the product's users, ask them, with the reasons you think likely as the
@@ -180,8 +179,7 @@ must achieve and not how the product achieves it:
 - A `because` says in at most 20 words why the problem is not solved without the aim. Where the
   person, asked for the reason, gave none but that they prefer it, write "The person's choice." An
   aim whose reason nobody can give does not belong in the intent.
-- `keeps` holds what a reader could fear the work changes and it must not, a list with one sentence
-  for each.
+- `keeps` lists what a reader could fear the work changes and it must not, one sentence for each.
 - `leavesOut` holds what a reader could expect of the work and it does not do: each `what` with its
   `because`.
 
@@ -248,7 +246,9 @@ versions. Only the answer says which node meets which point:
 - Record the decision behind each node that no point asks for, with the node in its `bearsOn`:
   `loft` finds those nodes, refuses the spec diff while one has no decision, and the page shows each
   beside its decision. The decision's `consequence` opens with what the choice does for the users.
-  Record none that only repeats what a criterion says.
+  Record none that only repeats what a criterion says. A decision of the specification that the
+  spec diff adds or changes under `spec/decisions/` is a node like any other: name it under a
+  point, or in the `bearsOn` of a decision of the Assembly.
 - Name in `open` at most three things the change leaves open on purpose: each one the person could
   reject the finished work over, and none that the intent leaves out.
 - Write each `because` in at most 20 words that do not restate the nodes' own.
@@ -275,7 +275,8 @@ adds:
   criterion to the tasks that name it, and back. Name each by its label in the plan's words as well.
 - Once the plan is approved, work through the tasks: each agent makes one task active at a time.
   Making a second one active while yours is active is refused, naming it. Make a task done once
-  the commit that completes it is made, so that it records that commit.
+  the commit that completes it is made, so that it records that commit. Write no `commit`, `cycle`
+  or `repeats`: `loft` records that commit, the task's cycle and the version it repeats.
 - After each task ends, fetch the base. Where it moved, rebase onto it before you make the next
   task active, as [`references/following-the-base.md`](references/following-the-base.md) says.
 - Hand the tasks that do not depend on each other to subagents, which work them in parallel.
@@ -286,7 +287,8 @@ adds:
 - Declare each command that checks the work, such as the tests or the linter, as a check of the
   stage before running it: list it in the stage's `checks` as you will type it. Each run of it is
   recorded with its exit code; after one, write a `summary` that names the `run` by its key and
-  says in its `markdown` what the run found.
+  says in its `markdown` what the run found. A summary is no block: it holds its `kind`, the key
+  of its `run` and its `markdown`, and neither an `id` nor a `stage`.
 - Run a declared check exactly as you declared it, in the foreground, as the last command of the
   call, so that the call's exit code is the check's. With further arguments, in the background,
   followed by `;` or `||`, or sent through a pipe, no run of it is recorded: redirect its output
@@ -373,8 +375,7 @@ Once the person approves the ship request, make the `ship` stage active and ship
 command line, such as `gh`.
 
 - Push the branch and open a pull request into the base branch with the forge's own command line.
-  Record the pull request with its address, number and state as the forge gives them, and the
-  commit you pushed.
+  Record it with its address, number and state as the forge gives them, and the commit you pushed.
 - Work the tasks of the `ship` stage in their order, one active at a time, each as the guidance it
   names says, with the skill or subagent it names. Make a task done once its result is there, such
   as the pull request's checks passed or its review answered. Ask the person, as a `question` of the

@@ -34,6 +34,35 @@ fn the_assembly_skill_tells_the_agent_to_drop_a_task_with_its_reason_in_reason()
 }
 
 #[test]
+fn the_assembly_skill_says_where_it_describes_the_spec_diff_that_a_decision_under_spec_decisions_is_a_node_like_any_other()
+ {
+    teaches(&[
+        "Record none that only repeats what a criterion says. A decision of the specification that \
+         the spec diff adds or changes under `spec/decisions/` is a node like any other: name it \
+         under a point, or in the `bearsOn` of a decision of the Assembly.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_says_where_it_describes_a_summary_that_it_holds_no_id_and_no_stage() {
+    teaches(&[
+        "write a `summary` that names the `run` by its key and says in its `markdown` what the run \
+         found. A summary is no block: it holds its `kind`, the key of its `run` and its \
+         `markdown`, and neither an `id` nor a `stage`.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_says_where_it_describes_a_task_that_loft_records_its_commit_cycle_and_repeats()
+ {
+    teaches(&[
+        "Make a task done once the commit that completes it is made, so that it records that \
+         commit. Write no `commit`, `cycle` or `repeats`: `loft` records that commit, the task's \
+         cycle and the version it repeats.",
+    ]);
+}
+
+#[test]
 fn the_assembly_skill_tells_the_agent_to_finish_or_drop_every_task_of_the_plan_before_qa() {
     says(&[
         "Make every task of the plan done, or drop it, before you make a stage of QA active:",
