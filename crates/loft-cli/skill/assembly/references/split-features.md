@@ -55,6 +55,16 @@ named under the aims it meets. A node of the spec diff in no sub-assembly's part
      main's base branch as its base.
   3. Hand the sub-assembly to a session of its own in its worktree, or, where the host cannot start
      one, tell the person the worktree to open it in.
+- Start at once each sub-assembly whose part builds on no other's. One whose part builds on
+  another's waits on that one's merge: fetch the base, and cut its branch from the base only once
+  the base, as fetched, holds the merge of each one it waited on.
+- Start each sub-assembly's session with this prompt, filled in for it:
+
+  ```text
+  You run sub-assembly <number>, "<name>", of the main Assembly on the branch <main's branch>, for
+  the main's task <task id>. Work in the worktree <worktree>, on the branch <branch>, where the
+  sub-assembly is started. Follow the `assembly` skill from the sub-assembly's brief.
+  ```
 - Leave the main's task for a sub-assembly open: its work lies in the sub-assembly's own Yard Log,
   and its merge makes the task done.
 

@@ -59586,6 +59586,24 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
         name: "the_assembly_skill_tells_the_agent_to_hand_each_sub_assembly_to_a_session_or_name_its_worktree"
         body: 5db4c3c31601485bbb58c9817fc469af40b3b08fbacdcebd1cc96f66d26024a6
+  - node: 01a2bc0a-10bc-7633-9fb1-b7c30618367c
+    reviewed: 621a35f094159dde947d2362cec5347ee82e1a1eae01a4118e18805c0f899899
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_tells_the_agent_to_cut_a_waiting_sub_assembly_s_branch_once_the_fetched_base_holds_its_merges"
+        body: be037e16533080f27f6b7af5c7db543f9923711f4021663e51fdca273b3b1b27
+  - node: 01a2bc0a-10bc-7633-9fb1-b7c4b9fd398d
+    reviewed: 633c43e1d5abd6485a9ed619f4632a103f8b1ed7567a026d92b8ceff81ecf0d9
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_gives_the_prompt_that_starts_a_sub_assembly_s_session"
+        body: 17c9206f34d4f236ce6254168735020ab5a435dc797cd78b509832a3ef215387
+  - node: 01a2bc0a-10bc-7633-9fb1-b7c5a2a24b14
+    reviewed: 9bfd11568e3de086ca259d57989baf7236397ed9a826014aa5a30be7ccf35666
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_tells_the_agent_to_start_the_session_with_a_tool_for_another_worktree_or_give_the_person_its_prompt"
+        body: c39ed1187343450cdb0712c1e47932007b5691d600d31ca218540c16336d0897
   - node: 01a298c6-b80d-72be-b5a4-7a23344fcfa5
     reviewed: 7869105b567d0bd2fdf67220f6abae9f34ef843a42d0534a72b546b672338b07
     tests:

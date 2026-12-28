@@ -122,6 +122,38 @@ fn the_assembly_skill_tells_the_agent_to_hand_each_sub_assembly_to_a_session_or_
 }
 
 #[test]
+fn the_assembly_skill_tells_the_agent_to_cut_a_waiting_sub_assembly_s_branch_once_the_fetched_base_holds_its_merges()
+ {
+    teaches(&[
+        "Start at once each sub-assembly whose part builds on no other's. One whose part builds on \
+         another's waits on that one's merge: fetch the base, and cut its branch from the base only \
+         once the base, as fetched, holds the merge of each one it waited on.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_gives_the_prompt_that_starts_a_sub_assembly_s_session() {
+    teaches(&[
+        "Start each sub-assembly's session with this prompt, filled in for it:",
+        "You run sub-assembly <number>, \"<name>\", of the main Assembly on the branch <main's \
+         branch>, for the main's task <task id>. Work in the worktree <worktree>, on the branch \
+         <branch>, where the sub-assembly is started. Follow the `assembly` skill from the \
+         sub-assembly's brief.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_start_the_session_with_a_tool_for_another_worktree_or_give_the_person_its_prompt()
+ {
+    teaches(&[
+        "Where the session offers one, such as a tool of T3 Code that starts a thread in a \
+         worktree, start a session in each sub-assembly's worktree with its prompt.",
+        "Otherwise give the person each sub-assembly's worktree, to open Claude Code in it. Give \
+         them its prompt as well, to start the session with.",
+    ]);
+}
+
+#[test]
 fn the_assembly_skill_tells_the_main_s_agent_to_check_each_pull_request_and_record_a_merge_left_unrecorded()
  {
     teaches(&[

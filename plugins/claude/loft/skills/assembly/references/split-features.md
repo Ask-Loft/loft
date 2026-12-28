@@ -55,6 +55,16 @@ named under the aims it meets. A node of the spec diff in no sub-assembly's part
      main's base branch as its base.
   3. Hand the sub-assembly to a session of its own in its worktree, or, where the host cannot start
      one, tell the person the worktree to open it in.
+- Start at once each sub-assembly whose part builds on no other's. One whose part builds on
+  another's waits on that one's merge: fetch the base, and cut its branch from the base only once
+  the base, as fetched, holds the merge of each one it waited on.
+- Start each sub-assembly's session with this prompt, filled in for it:
+
+  ```text
+  You run sub-assembly <number>, "<name>", of the main Assembly on the branch <main's branch>, for
+  the main's task <task id>. Work in the worktree <worktree>, on the branch <branch>, where the
+  sub-assembly is started. Follow the `assembly` skill from the sub-assembly's brief.
+  ```
 - Leave the main's task for a sub-assembly open: its work lies in the sub-assembly's own Yard Log,
   and its merge makes the task done.
 
@@ -112,9 +122,9 @@ main's branch and the id of the main's task for it, as `<branch>:<task id>`, and
 sub-assembly's worktree. Give it no `name`: it takes the split's.
 
 Claude Code has no tool of its own that starts a session in another directory. Where the session
-offers one, such as an app's tool that starts a thread in a worktree, start a session in each
-sub-assembly's worktree with a prompt that names the sub-assembly. Otherwise give the person each
-sub-assembly's worktree, to open Claude Code in it.
+offers one, such as a tool of T3 Code that starts a thread in a worktree, start a session in each
+sub-assembly's worktree with its prompt. Otherwise give the person each sub-assembly's worktree,
+to open Claude Code in it. Give them its prompt as well, to start the session with.
 
 From the main, record a sub-assembly's merge with `mcp__loft__yard_assembly`, the `action` `pr`,
 its `task` the id of the main's task for it, and the pull request's `url`, `number`, the `state`
