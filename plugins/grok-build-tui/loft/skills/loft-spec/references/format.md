@@ -643,7 +643,8 @@ no `key`. `loft fmt` leaves the file as you wrote it, so it resolves no name in 
 
 An entry holds exactly one of `is` and `not`, and an event is chosen when it matches every entry.
 A value that begins with a digit and holds only digits and at least one `x`, such as `5xx`, is a
-pattern: each `x` stands for any one digit. The empty value is `""`.
+pattern: each `x` stands for any one digit. The empty value is `""`. Write each value of the file
+on the line of its field or its dash, never as a literal block.
 
 A name is a lowercase letter and at most 62 more lowercase letters, digits and underscores. An
 event source's name may also begin with a digit and hold dots and hyphens. No list names one thing

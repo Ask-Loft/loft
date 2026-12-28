@@ -79,6 +79,15 @@ impl Strict for Reader {
     fn fail(&mut self, position: Option<Position>, problem: Problem) {
         self.fault.get_or_insert((position, problem));
     }
+
+    fn scalar<'a>(&mut self, node: &'a Node) -> Option<&'a str> {
+        let text = one_line(node);
+        if text.is_none() {
+            let scalar = Problem::Expected("a scalar on one line");
+            self.fail(Some(node.position), scalar);
+        }
+        text
+    }
 }
 
 impl Reader {
@@ -273,11 +282,9 @@ impl Reader {
     /// An error where one of `nodes`, which stand among the things that `among` names, holds a
     /// text that another holds earlier in the file.
     fn once<'a>(&mut self, nodes: impl IntoIterator<Item = &'a Node>, among: &str) {
-        let texts = nodes.into_iter().filter_map(|node| match &node.value {
-            Value::Scalar(scalar) => Some((node.position, &scalar.text)),
-            _ => None,
-        });
-        let mut texts: Vec<(Position, &String)> = texts.collect();
+        let texts = nodes.into_iter();
+        let texts = texts.filter_map(|node| Some((node.position, one_line(node)?)));
+        let mut texts: Vec<(Position, &str)> = texts.collect();
         texts.sort_unstable();
         let mut seen = BTreeSet::new();
         for (position, text) in texts {
@@ -286,6 +293,15 @@ impl Reader {
                 self.fail(Some(position), Problem::Shape(twice));
             }
         }
+    }
+}
+
+/// The text of a scalar that stands on the line of its field or its dash. A literal block is
+/// none: it gives its text a line feed that its author does not see.
+fn one_line(node: &Node) -> Option<&str> {
+    match &node.value {
+        Value::Scalar(scalar) if scalar.style != Style::Literal => Some(&scalar.text),
+        _ => None,
     }
 }
 

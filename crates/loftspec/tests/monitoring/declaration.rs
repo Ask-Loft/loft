@@ -9,6 +9,7 @@ use loftspec::codec::read_declaration;
 use super::{DECLARED, EXAMPLE, example_with, read, refused, sized};
 
 const LIST: &str = "expected a list of at least one entry";
+const ONE_LINE: &str = "expected a scalar on one line";
 
 fn names_of(kind: &EventKind) -> (Vec<&str>, Vec<(&str, Unit)>) {
     let dimensions = kind.dimensions.iter().map(DimensionName::as_str).collect();
@@ -235,20 +236,39 @@ fn a_text_where_the_format_defines_a_list_or_a_record_is_an_error() {
 fn a_list_or_a_record_where_the_format_defines_a_text_is_an_error() {
     refused(
         "sources:\n  - name:\n      ^- api\nevents:\n  - name: search\n",
-        "expected a scalar",
+        ONE_LINE,
     );
     refused(
         &example_with("      - outcome\n", "      - ^name: outcome\n"),
-        "expected a scalar",
+        ONE_LINE,
     );
     refused(
         &example_with("    window: 6h\n", "    window:\n      ^hours: 6\n"),
-        "expected a scalar",
+        ONE_LINE,
     );
     refused(
         "sources:\n  - name:^\nevents:\n  - name: search\n",
-        "expected a scalar",
+        ONE_LINE,
     );
+}
+
+#[test]
+fn a_text_or_a_number_written_as_a_literal_block_is_an_error_at_the_block() {
+    let failed = "          - failed\n          - timeout\n";
+    for (written, block) in [
+        ("  - name: search\n", "  - name: ^|-\n      search\n"),
+        ("      - route\n", "      - ^|-\n        route\n"),
+        ("    threshold: 500\n", "    threshold: ^|-\n      500\n"),
+        ("          - 503\n", "          - ^|\n            503\n"),
+        ("          - 503\n", "          - ^|\n"),
+        // The block is the fault that is told, not that its text stands twice.
+        (
+            failed,
+            "          - ^|\n            a\n          - |\n            a\n",
+        ),
+    ] {
+        refused(&example_with(written, block), ONE_LINE);
+    }
 }
 
 #[test]

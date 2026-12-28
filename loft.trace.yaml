@@ -13835,7 +13835,7 @@ links:
     tests:
       - file: "crates/loftspec/tests/monitoring/choices.rs"
         name: "a_blank_item_among_the_listed_values_is_an_error"
-        body: 4ad2dae1a6c7a0d63fa854b6b7a1bb3a597a933eb0160b3ed51f61f743a60eff
+        body: 441a56cfd7ac087316798e6d0dba90548ea922d85a1a4578cd9aef5dc9963efb
   - node: 01a2bc0b-01c0-72ee-a68d-a27caffdf330
     reviewed: 68eb8ed87653a849ae79c70ab1cabb25495b6caf681f316cd7a8386a93982108
     tests:
@@ -14084,7 +14084,13 @@ links:
     tests:
       - file: "crates/loftspec/tests/monitoring/declaration.rs"
         name: "a_list_or_a_record_where_the_format_defines_a_text_is_an_error"
-        body: f8a3594a2c8e74821b4d4366eceb04bce9da2009f0ed9683d3009f6b0d5a744e
+        body: 8520a2254b818cef2c1403a22c96bd6fae3288d2a63f637bcb457f873107c21a
+  - node: 01a2bcba-51f2-725d-b1a0-35ceb32946b8
+    reviewed: 2521d022df9c7a44e6e30b890e7b4e6e922644fc80cfe41abf36459e5b7836dc
+    tests:
+      - file: "crates/loftspec/tests/monitoring/declaration.rs"
+        name: "a_text_or_a_number_written_as_a_literal_block_is_an_error_at_the_block"
+        body: 966a4068a9b54510c185bc4e813df1b1a158fdb4a6a4df14448514893112c9d0
   - node: 01a2bbfa-c1d6-73ab-811b-53a6dce4fd82
     reviewed: fc855401376f5cbeb94f4103cb0c643aa57cc2f0269dd5d5f41b66ba0d19d84c
     tests:

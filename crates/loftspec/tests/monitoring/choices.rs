@@ -111,8 +111,8 @@ fn a_blank_item_among_the_listed_values_is_an_error() {
         let list = format!("        {field}:\n          - 4xx\n          -^\n");
         example_with(LISTED, &format!("      - dimension: status\n{list}"))
     };
-    refused(&blank("is"), "expected a scalar");
-    refused(&blank("not"), "expected a scalar");
+    refused(&blank("is"), "expected a scalar on one line");
+    refused(&blank("not"), "expected a scalar on one line");
 }
 
 #[test]
