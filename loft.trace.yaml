@@ -59658,6 +59658,12 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/base.rs"
         name: "the_assembly_skill_tells_the_agent_to_read_the_options_loft_gives_before_writing_the_context"
         body: c58313d563afdda9f1de0ecbe5b5540ef55fcbfe3e581ce87ab337dd9d112893
+  - node: 01a2bc0a-10bc-7633-9fb1-b7ce4be23133
+    reviewed: 0dda1c9011bb1fc4adf5e9ad498369c2531735c865a30d0ad103dd5c269f3688
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/base.rs"
+        name: "the_assembly_skill_tells_a_main_to_commit_what_its_sub_assemblies_wrote_to_its_yard_log_before_it_rebases"
+        body: 98a07a74ad7434e2521abcab97378d5de794ce3a5e1c09554ce5be147cf15b84
   - node: 01a298c6-b80d-72be-b5a4-7a2d4188ff6f
     reviewed: d46f7c350ac225111eeca5d67a9e2f77c9040b2303f15eff0bcee1af0aac952e
     tests:

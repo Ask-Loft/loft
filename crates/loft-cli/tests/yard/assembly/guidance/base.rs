@@ -68,3 +68,13 @@ fn the_assembly_skill_tells_the_agent_to_read_the_options_loft_gives_before_writ
          `loft` gave it, and only then write its `context`, about those options, and send it.",
     ]);
 }
+
+#[test]
+fn the_assembly_skill_tells_a_main_to_commit_what_its_sub_assemblies_wrote_to_its_yard_log_before_it_rebases()
+ {
+    teaches(&[
+        "In a main Assembly's worktree, the sessions of its sub-assemblies write the main's Yard Log. \
+         Where the repository commits `.yard/`, commit those changes before you rebase, so that they \
+         do not stop the rebase.",
+    ]);
+}
