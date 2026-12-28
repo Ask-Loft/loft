@@ -19,6 +19,7 @@ mod command;
 mod handoff;
 mod hook;
 mod legacy;
+mod notices;
 mod observations;
 mod plan;
 mod provider;
@@ -41,7 +42,7 @@ use crate::yard::hosts::hook_replies;
 use crate::yard::page::post::{self, to_running};
 use hook::Hook;
 
-const SCHEMA: &str = "loft-yard-claude-hook/4";
+const SCHEMA: &str = "loft-yard-claude-hook/5";
 
 /// Why a relay did not post what it was given.
 const UNPOSTED: &str = "The verified Yard server did not accept the post.";

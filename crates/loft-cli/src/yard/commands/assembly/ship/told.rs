@@ -4,15 +4,21 @@
 //! its own, under the main's lock: the main's task for the sub-assembly made done with the merge
 //! commit and the move of its base, or dropped with the drop's reason. Where no worktree holds the
 //! main's Yard Log, or it does not take the record, the sub-assembly's record stands alone, and
-//! the result says that the main was not told, and why.
+//! the result says that the main was not told, and why. A merge the main takes is told to the
+//! main's last session (the Feature "Tell each side of a split what the other did").
 
 use serde_json::{Value, json};
+use yardlog::assembly::answered;
+use yardlog::assembly::sub_assemblies::waits::{self, Readiness};
+use yardlog::query::task_for;
+use yardlog::record::body::TaskState;
 use yardlog::record::keys::BlockKey;
 use yardlog::write::split::{self, Told, Untold};
 use yardlog::{Agent, Time, YardLog, YardLogKey};
 
 use crate::yard::branch::{Branch, Unapplied};
-use crate::yard::working_tree::wrote;
+use crate::yard::caller::notices;
+use crate::yard::working_tree::{last, wrote};
 
 /// The main Assembly a sub-assembly's Yard Log names: the sub-assembly's own Yard Log, the main's
 /// and the main's task for it.
@@ -92,11 +98,72 @@ fn told(
                 split::record_dropped(log, &task, (reason, of.sub), (agent, at))
             }
         };
-        told.map_err(Unapplied::Refused)
+        let told = told.map_err(Unapplied::Refused)?;
+        let notice = match record {
+            Record::Merged(commit) if told.wrote => {
+                merged(log, of.sub, (told.task.as_str(), commit))
+            }
+            _ => None,
+        };
+        Ok((told, notice))
     })?;
-    let told = applied.map_err(|why: Untold| why.to_string())?;
+    let (told, notice) = applied.map_err(|why: Untold| why.to_string())?;
     if told.wrote {
         wrote(agent, main.tree(), at);
     }
+    if let Some((name, text)) = notice {
+        let (key, branch) = (of.sub, branch.store.branch());
+        let about = notices::Told {
+            name: &name,
+            key,
+            branch,
+        };
+        last::tell(main.tree(), (&about, &text), Some(agent), at);
+    }
     Ok((main, told))
+}
+
+/// What the main's last session is told of the merge, by `commit`, of its sub-assembly whose Yard
+/// Log is `sub`, once the main whose Yard Log is `main` made its task `task` done: the
+/// sub-assembly's name, and the notice, which names each sub-assembly not yet started that waited
+/// on it and may start now, or says that every sub-assembly of the split has merged or been
+/// dropped. None where the main's split names no such sub-assembly.
+pub fn merged(
+    main: &YardLog,
+    sub: YardLogKey,
+    (task, commit): (&str, &str),
+) -> Option<(String, String)> {
+    let intent = answered::asked(main)?;
+    let started = |number: u32| {
+        let at = task_for(main, number)?
+            .sub_assembly
+            .as_ref()?
+            .started
+            .as_ref()?;
+        Some(at.key)
+    };
+    let (number, _) = answered::subs(intent).find(|(number, _)| started(*number) == Some(sub))?;
+    let short = commit.get(..10).unwrap_or(commit);
+    let mut said = vec![format!(
+        "It merged as {short}, and the main's task `{task}` for it is done."
+    )];
+    let ended = |number: u32| {
+        task_for(main, number)
+            .is_some_and(|task| matches!(task.state, TaskState::Done | TaskState::Dropped))
+    };
+    if answered::subs(intent).all(|(number, _)| ended(number)) {
+        said.push("Every sub-assembly of the split has merged or been dropped.".to_owned());
+    }
+    let ready = answered::subs(intent).filter(|(next, planned)| {
+        planned.waits_on.contains(&number)
+            && waits::readiness(main, *next) == Some(Readiness::Ready)
+    });
+    said.extend(ready.map(|(next, _)| {
+        let name = split::named_sub(main, next, None).name;
+        format!(
+            "Start the sub-assembly {next} (\"{name}\") now: each sub-assembly it waits on has \
+             merged."
+        )
+    }));
+    Some((split::named_sub(main, number, None).name, said.join(" ")))
 }

@@ -6,7 +6,10 @@
 //! back to Specify where its part changed, even by a node's body alone, naming the nodes and the
 //! main's approval with the person; its next view there is compared at the commit of the main's
 //! branch that holds the revised state, once one does. A sub-assembly that shipped or was dropped
-//! is left as it is, and one no worktree holds is named as not reached.
+//! is left as it is, and one no worktree holds is named as not reached. Each side is told of the
+//! other's doing by the notices kept for its last session.
+
+mod notices;
 
 use std::fs;
 

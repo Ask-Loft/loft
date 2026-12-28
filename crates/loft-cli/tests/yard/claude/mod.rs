@@ -5,6 +5,7 @@
 mod events;
 mod guards;
 mod hook;
+mod notices;
 mod observations;
 mod spec_state;
 mod upgrade;

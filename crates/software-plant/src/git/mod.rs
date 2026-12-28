@@ -13,6 +13,7 @@ mod head;
 mod index;
 mod launcher;
 mod stopped;
+mod worktree;
 mod yard;
 
 pub use base::{Base, BaseCall, BaseFile};
@@ -381,10 +382,7 @@ impl GitScenario {
         };
         match call {
             Call::ShowPrefix => Reply::ok(format!("{}\n", repository.prefix)),
-            Call::CurrentBranch => match &repository.branch {
-                Some(branch) => Reply::ok(format!("{branch}\n")),
-                None => Reply::fail(1, ""),
-            },
+            Call::CurrentBranch => worktree::current_branch(repository, args),
             Call::Status => Reply {
                 optional_lock: Some(INDEX_LOCK),
                 ..Reply::ok(repository.porcelain(&operands))

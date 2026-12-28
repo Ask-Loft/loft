@@ -1,11 +1,13 @@
 //! A split feature shipped through the commands, its sub-assembly Keep a shelf run by an agent of
 //! its own in a worktree beside its main's: the sub-assembly's merge and its drop reach the main,
-//! the main's agent records a sub-assembly's merge by naming its task, QA's proof of the main
-//! covers its whole approved spec diff, and the main ships on its sub-assemblies' merges.
+//! the main's agent records a sub-assembly's merge by naming its task, the main's last session is
+//! told of the merge, QA's proof of the main covers its whole approved spec diff, and the main
+//! ships on its sub-assemblies' merges.
 
 mod dropped;
 mod from_main;
 mod merged;
+mod noticed;
 mod proof;
 mod ship;
 

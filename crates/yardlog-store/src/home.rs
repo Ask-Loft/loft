@@ -2,9 +2,9 @@
 //! directory: the running page server, the trees it serves, when each session was last heard,
 //! the revision each agent last read, the sessions that continue others, the launches of T3
 //! delegates, the worktrees each session wrote Yard Log in, the directory of each session's main
-//! agent, the sessions that asked for Yard, the control token, each session's events, the record
-//! of each Assembly that shipped on the machine and, in connected mode, the outbox of versions not
-//! yet sent to Yard Server. Each file is written whole to a temporary file beside it and renamed
+//! agent, the sessions that asked for Yard, the notices kept for each session about the other side
+//! of a split, the control token, each session's events, the record of each Assembly that shipped
+//! on the machine and, in connected mode, the outbox of versions not yet sent to Yard Server. Each file is written whole to a temporary file beside it and renamed
 //! into place, so a reader never meets one half written; a change that reads a file and writes it
 //! back holds the directory's lock while it does.
 
@@ -48,6 +48,8 @@ pub enum HomeFile {
     SessionDirs,
     /// The sessions that asked for Yard where it waits to be asked.
     Asked,
+    /// The notices kept for each session about the other side of a split, the oldest first.
+    Notices,
     /// The page server's control token, readable only by the person's own account.
     Token,
     /// A newer page server's request that the running one stop.
@@ -74,6 +76,7 @@ impl HomeFile {
             Self::SessionTrees => "session-trees.json",
             Self::SessionDirs => "session-dirs.json",
             Self::Asked => "asked.json",
+            Self::Notices => "notices.json",
             Self::Token => "token",
             Self::Stop => "stop.json",
             Self::Flush => "flush.json",

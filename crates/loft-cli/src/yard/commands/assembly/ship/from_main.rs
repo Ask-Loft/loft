@@ -6,7 +6,8 @@
 //! base is recorded, as the sub-assembly's own record of its merge does. Then, in a write of its
 //! own, the sub-assembly's Yard Log takes the record of its pull request as merged, which ships it
 //! and closes it, where a worktree on its branch holds it. A merge recorded already is left as it
-//! is, on either side.
+//! is, on either side. The merge is told to the main's last session where another session's
+//! agent recorded it (the Feature "Tell each side of a split what the other did").
 
 use serde_json::{Value, json};
 use yardlog::Actor;
@@ -16,10 +17,12 @@ use yardlog::write::ship::{Pull, pull};
 use yardlog::write::split::{self, Untold};
 use yardlog_store::Held;
 
+use super::told::merged;
 use crate::yard::branch::{self, Branch, Unapplied};
+use crate::yard::caller::notices;
 use crate::yard::commands::assembly::shipped;
 use crate::yard::failure::{self, Failure};
-use crate::yard::working_tree::wrote;
+use crate::yard::working_tree::{last, wrote};
 
 /// Records, on the main Assembly's branch `branch`, Yard Log as it is `held`, the merge of the
 /// pull request `record` by its merge commit `commit`, for the main's task `named`: the outcome,
@@ -38,14 +41,26 @@ pub fn record(
         let told = split::record_merged(&mut log, named, (commit, None), (agent, at))
             .map_err(|why| Unapplied::Refused(refusal(&why)))?;
         let assembly = super::left(&log);
-        Ok((log, (told, assembly)))
+        let notice = (told.wrote)
+            .then(|| merged(&log, told.sub.key, (told.task.as_str(), commit)))
+            .flatten();
+        Ok((log, (told, assembly, notice)))
     })?;
-    let (told, assembly) = match applied {
+    let (told, assembly, notice) = match applied {
         Ok(applied) => applied,
         Err(error) => return Err(branch.refused(&branch.store.read()?, vec![error])),
     };
     if told.wrote {
         wrote(agent, branch.tree(), at);
+    }
+    if let Some((name, text)) = notice {
+        let (key, on) = (told.sub.key, told.sub.branch.as_str());
+        let about = notices::Told {
+            name: &name,
+            key,
+            branch: on,
+        };
+        last::tell(branch.tree(), (&about, &text), Some(agent), at);
     }
     let (sub, sub_wrote) = in_sub(branch, &told.sub, record);
     let mut fields = branch.fields(told.revision);
