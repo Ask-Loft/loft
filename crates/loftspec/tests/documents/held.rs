@@ -150,13 +150,19 @@ fn conflict_value() -> impl Strategy<Value = ConflictValue> {
     prop_oneof![4 => scalar, 1 => Just(ConflictValue::Deleted)]
 }
 
+/// One of `texts`. A third, which the reader refuses, is drawn seldom, since a refused tree is
+/// compared no further.
+fn drawn(texts: &'static [Option<&'static str>]) -> impl Strategy<Value = Option<&'static str>> {
+    prop_oneof![9 => select(&texts[..2]), 1 => select(texts)]
+}
+
 /// What a tree may hold beside its document, each file drawn from the texts given for it.
 fn beside(
     lints: &'static [Option<&'static str>],
     declarations: &'static [Option<&'static str>],
 ) -> impl Strategy<Value = Companions<&'static str>> {
-    let drawn = (select(lints), select(declarations));
-    drawn.prop_map(|(lint, monitoring)| Companions { lint, monitoring })
+    let files = (drawn(lints), drawn(declarations));
+    files.prop_map(|(lint, monitoring)| Companions { lint, monitoring })
 }
 
 proptest! {

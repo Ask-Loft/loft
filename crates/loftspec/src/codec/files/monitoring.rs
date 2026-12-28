@@ -4,9 +4,6 @@
 //! file's one read error, as it is of a record's file.
 
 use std::collections::BTreeSet;
-use std::fmt::Display;
-use std::ops::RangeInclusive;
-use std::str::FromStr;
 
 use crate::base::content::ext::MAX_INTEGER;
 use crate::base::monitoring::{
@@ -46,8 +43,8 @@ const MINIMUM_SAMPLE: &str = "a whole number from 1 to 9007199254740991 in its s
 ///
 /// # Errors
 ///
-/// The first place where the file breaks its shape, at its line and column, or a file longer
-/// than 262,144 bytes.
+/// The first departure from the file's shape that the reader meets, at its line and column, or a
+/// file longer than 262,144 bytes.
 pub fn read_declaration(bytes: &[u8]) -> Result<Declaration, ReadError> {
     let path = SpecPath::new(MONITORING);
     if bytes.len() > MAX_BYTES {
@@ -110,7 +107,7 @@ impl Reader {
 
     fn event_kind(&mut self, node: &Node) -> Option<EventKind> {
         let fields = self.fields(node, EventKind::FIELDS);
-        let name = self.needed(node, fields, "name", NAME, EventKindName::parse);
+        let name = self.needed(node, fields, "name", NAME, EventKindName::parse)?;
         let dimensions = self.listed(fields.get("dimensions"));
         let measures = self.listed(fields.get("measures"));
         self.once(
@@ -118,7 +115,7 @@ impl Reader {
             "the dimensions and measures of the event kind",
         );
         Some(EventKind {
-            name: name?,
+            name,
             dimensions: self.each(dimensions, |reader, node| {
                 reader.parsed(node, NAME, DimensionName::parse)
             }),
@@ -135,7 +132,6 @@ impl Reader {
     fn binding(&mut self, node: &Node) -> Option<MonitoringBinding> {
         let fields = self.fields(node, MonitoringBinding::FIELDS);
         let key = |text: &str| Key::parse(text).ok().map(QualityAttributeId::new);
-        let sample = 1..=MAX_INTEGER.unsigned_abs();
         let sources = self.listed(fields.get("sources"));
         self.once(sources, "the event sources of the monitoring binding");
         Some(MonitoringBinding {
@@ -152,7 +148,8 @@ impl Reader {
             window: self.needed(node, fields, "window", WINDOW, Window::parse)?,
             minimum_sample: fields
                 .get("minimumSample")
-                .and_then(|entry| self.whole_number(&entry.value, &sample, MINIMUM_SAMPLE)),
+                .and_then(|entry| self.whole_number(&entry.value, 1, MINIMUM_SAMPLE))
+                .map(i64::unsigned_abs),
             sources: self.each(sources, |reader, node| {
                 reader.parsed(node, SOURCE, SourceName::parse)
             }),
@@ -186,7 +183,7 @@ impl Reader {
             });
         }
         let threshold = &fields.get("threshold")?.value;
-        let threshold = self.whole_number(threshold, &(-MAX_INTEGER..=MAX_INTEGER), THRESHOLD)?;
+        let threshold = self.whole_number(threshold, -MAX_INTEGER, THRESHOLD)?;
         Some(Reading::ShareOver { measure, threshold })
     }
 
@@ -199,7 +196,7 @@ impl Reader {
 
     fn choice(&mut self, node: &Node) -> Option<Choice> {
         let fields = self.fields(node, Choice::FIELDS);
-        let dimension = self.needed(node, fields, "dimension", NAME, DimensionName::parse);
+        let dimension = self.needed(node, fields, "dimension", NAME, DimensionName::parse)?;
         let values = match (fields.get("is"), fields.get("not")) {
             (Some(is), None) => Values::Is(self.listed_values(is)),
             (None, Some(not)) => Values::Not(self.listed_values(not)),
@@ -213,10 +210,7 @@ impl Reader {
                 return None;
             }
         };
-        Some(Choice {
-            dimension: dimension?,
-            values,
-        })
+        Some(Choice { dimension, values })
     }
 
     /// The values that an `is` or a `not` lists.
@@ -241,17 +235,13 @@ impl Reader {
         self.parsed(&entry.value, expected, parse)
     }
 
-    /// A number of `range` written as its shortest plain decimal.
-    fn whole_number<T: FromStr + Display + PartialOrd>(
-        &mut self,
-        node: &Node,
-        range: &RangeInclusive<T>,
-        expected: &'static str,
-    ) -> Option<T> {
+    /// A whole number from `least` to [`MAX_INTEGER`], written as its shortest plain decimal.
+    fn whole_number(&mut self, node: &Node, least: i64, expected: &'static str) -> Option<i64> {
         let plain = matches!(&node.value, Value::Scalar(scalar) if scalar.style == Style::Plain);
         self.parsed(node, expected, |text| {
-            let number: T = text.parse().ok()?;
-            (plain && range.contains(&number) && number.to_string() == text).then_some(number)
+            let number: i64 = text.parse().ok()?;
+            let shortest = plain && number.to_string() == text;
+            (shortest && (least..=MAX_INTEGER).contains(&number)).then_some(number)
         })
     }
 

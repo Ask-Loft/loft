@@ -15,7 +15,7 @@ use loftspec::model::hash::{StateView, hash_document, lint_digest, state_root, s
 use loftspec::paths::{LINT as LINT_FILE, SpecPath};
 use serde_json::{Value, json};
 
-use crate::common::publishing::publish_after;
+use crate::common::publishing::{lock as published, publish_after};
 use crate::common::small_document;
 use crate::common::text::linted;
 
@@ -129,13 +129,6 @@ fn the_state_views_are_numbered_one_and_two() {
         (3, None),
     ] {
         assert_eq!(StateView::from_number(number), view);
-    }
-}
-
-fn published(publication: Publication) -> Lock {
-    match publication {
-        Publication::Published { lock, .. } => lock,
-        other => panic!("the tree is published: {other:?}"),
     }
 }
 

@@ -80,11 +80,13 @@ pub fn state_view(
     view: StateView,
     companions: Companions<&str>,
 ) -> Value {
+    // Taken apart whole, so that a file added to those beside the document must be placed here.
+    let Companions { lint, monitoring } = companions;
     let mut fields = document_members(document, roots.content, roots.bindings, roots.extensions);
-    if let Some(monitoring) = companions.monitoring {
+    if let Some(monitoring) = monitoring {
         fields.push(json!({ "monitoringDeclaration": monitoring_digest(monitoring) }));
     }
-    if let (StateView::Two, Some(lint)) = (view, companions.lint) {
+    if let (StateView::Two, Some(lint)) = (view, lint) {
         fields.push(json!({ "lintConfiguration": lint_digest(lint) }));
     }
     fields.extend(pins_member(roots.pins));

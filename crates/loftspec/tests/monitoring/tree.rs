@@ -7,7 +7,7 @@ use loftspec::inspect::check::{Checked, check};
 use loftspec::model::document::Companions;
 use loftspec::paths::{MONITORING, SpecPath};
 
-use super::{DECLARED, EXAMPLE, LINT, example_with};
+use super::{DECLARED, EXAMPLE, LINT, example_with, sized};
 use crate::common::key;
 use crate::common::text::{FEATURE, declared, edited, files, linted};
 
@@ -37,8 +37,6 @@ fn a_tree_holds_a_declaration_exactly_where_it_holds_the_file() {
 
 /// The bytes of a declaration that does not read, one for each kind of fault.
 fn faulty() -> Vec<Vec<u8>> {
-    let mut long = DECLARED.to_owned();
-    long.push_str(&" ".repeat(262_145 - DECLARED.len()));
     let texts = [
         String::new(),
         format!("# Who sends events.\n{DECLARED}"),
@@ -46,7 +44,7 @@ fn faulty() -> Vec<Vec<u8>> {
         example_with("name: duration_ms", "name: duration"),
         example_with("name: shelf-worker", "name: shelf-server.eu_1"),
         example_with("    threshold: 500\n", ""),
-        long,
+        sized(262_145),
     ];
     let mut faulty: Vec<Vec<u8>> = texts.into_iter().map(String::into_bytes).collect();
     faulty.push(b"sources:\n  - name: \xff\n".to_vec());

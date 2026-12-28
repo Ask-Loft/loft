@@ -2,8 +2,8 @@
 //! its key whatever file holds it on each side and merges each pair by the merge engine's rules,
 //! so that a record moved to another file on one side and changed on the other comes out once.
 //! It takes only the base, ours and theirs versions of one tree. The manifest, `spec/labels.yaml`,
-//! the registries, `spec/lint.yaml` and `spec/berth.yaml` merge as the merge driver merges each of
-//! them.
+//! the registries and each file the tree keeps as its bytes merge as the merge driver merges each
+//! of them.
 
 mod sides;
 mod single;
@@ -34,8 +34,8 @@ pub struct MergedTree {
 pub enum TreeMergeError {
     /// Each input tree that does not read, with where.
     Unreadable(Vec<(Input, ReadError)>),
-    /// A file that merges as the merge driver merges it, which refused it: `spec/lint.yaml` or
-    /// `spec/berth.yaml` that both sides changed to different contents.
+    /// A file that merges as the merge driver merges it, which refused it: one merged as one
+    /// value, such as `spec/lint.yaml`, that both sides changed to different contents.
     File { path: SpecPath, error: MergeError },
     /// A record the merge surely keeps that no place can take, which only a side that changed
     /// the kind of the record or of its parent can leave.
@@ -80,9 +80,9 @@ impl std::error::Error for TreeMergeError {}
 ///
 /// # Errors
 ///
-/// An input tree does not read, both sides changed `spec/lint.yaml` or `spec/berth.yaml` to
-/// different contents, a record the merge keeps has no place, two records of the result fall in
-/// one file, or the result does not read back.
+/// An input tree does not read, both sides changed a file merged as one value to different
+/// contents, a record the merge keeps has no place, two records of the result fall in one file, or
+/// the result does not read back.
 pub fn merge_tree(
     base: &Files,
     ours: &Files,

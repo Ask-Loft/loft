@@ -2,13 +2,14 @@
 //! neither the formatter nor a publish writes the file.
 
 use loftspec::change::fmt::format;
-use loftspec::change::publish::{Lock, Publication, ReadTree, Root, Unverified, verify};
+use loftspec::change::publish::{Lock, Publication, ReadTree, Root, verify};
 use loftspec::codec::Files;
 use loftspec::model::hash::StateView;
 use loftspec::paths::{LABELS, MONITORING, SpecPath};
 
-use super::{DECLARED, EXAMPLE, LINT, example_with};
-use crate::common::publishing::publish_after;
+use super::{DECLARED, EXAMPLE, LINT};
+use crate::common::merge::with;
+use crate::common::publishing::{lock, mismatch, publish_after, verify_files};
 use crate::common::text::{FEATURE, declared, edited, files, linted, path, replaced};
 
 /// The lock and the tree of a first publish of the small document with the declaration
@@ -18,30 +19,13 @@ fn published(monitoring: Option<&str>) -> (Lock, Files) {
     (lock(publication), tree)
 }
 
-#[track_caller]
-fn lock(publication: Publication) -> Lock {
-    match publication {
-        Publication::Published { lock, .. } => lock,
-        other => panic!("the tree is published: {other:?}"),
-    }
-}
-
 /// Asserts that a lock made with the declaration `pinned` verifies the published tree, and that
 /// it fails on the state root once the tree's declaration is `now`.
 #[track_caller]
 fn fails_once(pinned: Option<&str>, now: Option<&str>) {
     let (lock, tree) = published(pinned);
-    let verified = |files: &Files| verify(&ReadTree::read(files).unwrap(), &lock);
-    assert!(verified(&tree).is_ok());
-    let failed = verified(&declared(&tree, now));
-    let state = matches!(
-        failed,
-        Err(Unverified::Mismatch {
-            root: Root::State,
-            ..
-        })
-    );
-    assert!(state, "{failed:?}");
+    assert_eq!(verify_files(&tree, &lock), Ok(lock.state_root));
+    assert_eq!(mismatch(&declared(&tree, now), &lock), Root::State);
 }
 
 #[test]
@@ -90,11 +74,11 @@ fn the_lock_of_a_tree_with_a_declaration_alone_names_no_state_view() {
 
 /// The example laid out as the writer would not write it, listing the label `RQ-9` as a value.
 fn as_its_author_laid_it_out() -> String {
-    example_with("- name: shelf-worker\n", "- name: \"shelf-worker\"\n").replacen(
-        "- lists/shared\n",
-        "- \"RQ-9\"\n",
-        1,
-    )
+    let edits = [
+        ("- name: shelf-worker\n", "- name: \"shelf-worker\"\n"),
+        ("- lists/shared\n", "- \"RQ-9\"\n"),
+    ];
+    with(EXAMPLE, &edits)
 }
 
 #[test]

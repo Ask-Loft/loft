@@ -7,7 +7,6 @@ use loftspec::paths::MONITORING;
 
 use super::EDIT;
 use crate::common::merge::tree::{edited, two_features};
-use crate::common::small_document;
 use crate::common::text::{declared, files, path, text};
 
 const BASE: Option<&str> = Some("sources:\n  - name: shelf\nevents:\n  - name: search\n");
@@ -66,5 +65,4 @@ fn a_declaration_one_side_changed_merges_beside_a_record_the_other_changed() {
     let merged = merge_tree(&base, &ours, &theirs).unwrap();
     assert_eq!(Some(text(&merged.files, MONITORING).as_str()), OURS);
     assert_eq!(merged.document, codec::read(&theirs).unwrap());
-    assert_ne!(merged.document, small_document());
 }

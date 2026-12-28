@@ -6,28 +6,20 @@ use crate::base::wire::wire_names;
 /// The most characters a name holds.
 const LONGEST: usize = 63;
 
-/// Whether `text` is a character that `first` accepts and at most 62 that `rest` accepts.
-fn is_formed(text: &str, first: fn(u8) -> bool, rest: fn(u8) -> bool) -> bool {
-    let mut bytes = text.bytes();
-    text.len() <= LONGEST && bytes.next().is_some_and(first) && bytes.all(rest)
-}
-
 /// Whether `text` is of the form `[a-z][a-z0-9_]{0,62}`.
 fn is_name(text: &str) -> bool {
-    is_formed(
-        text,
-        |byte| byte.is_ascii_lowercase(),
-        |byte| matches!(byte, b'a'..=b'z' | b'0'..=b'9' | b'_'),
-    )
+    let mut bytes = text.bytes();
+    text.len() <= LONGEST
+        && bytes.next().is_some_and(|first| first.is_ascii_lowercase())
+        && bytes.all(|byte| matches!(byte, b'a'..=b'z' | b'0'..=b'9' | b'_'))
 }
 
 /// Whether `text` is of the form `[a-z0-9][a-z0-9._-]{0,62}`.
 fn is_source_name(text: &str) -> bool {
-    is_formed(
-        text,
-        |byte| matches!(byte, b'a'..=b'z' | b'0'..=b'9'),
-        |byte| matches!(byte, b'a'..=b'z' | b'0'..=b'9' | b'.' | b'_' | b'-'),
-    )
+    let mut bytes = text.bytes();
+    text.len() <= LONGEST
+        && (bytes.next()).is_some_and(|first| matches!(first, b'a'..=b'z' | b'0'..=b'9'))
+        && bytes.all(|byte| matches!(byte, b'a'..=b'z' | b'0'..=b'9' | b'.' | b'_' | b'-'))
 }
 
 macro_rules! names {
@@ -91,10 +83,11 @@ impl MeasureName {
     /// Reads a name; none for a text of another form, or one that ends in no unit.
     #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
-        let (_, unit) = text.rsplit_once('_').filter(|_| is_name(text))?;
-        Some(Self {
+        let (_, unit) = text.rsplit_once('_')?;
+        let unit = Unit::parse(unit)?;
+        is_name(text).then(|| Self {
             text: text.to_owned(),
-            unit: Unit::parse(unit)?,
+            unit,
         })
     }
 

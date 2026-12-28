@@ -2,8 +2,9 @@
 //! the records the strict reader would read from the files it writes, but for their positions,
 //! so where they hold only what that reader accepts they are checked and resolved as they are,
 //! and the sites of their keys come from the writer; a file whose records hold conflict records
-//! is read on its own, since the reader checks a conflict's field and sides. Otherwise the files
-//! are read, so that every error is the reader's own, at its site.
+//! is read on its own, since the reader checks a conflict's field and sides, and so is a file
+//! beside the document. Otherwise the files are read, so that every error is the reader's own, at
+//! its site.
 
 use super::error::ReadError;
 use super::files::layout::{Sites, check_tree};
@@ -21,8 +22,8 @@ pub(crate) type Read = Result<(Document, Sites), Vec<ReadError>>;
 /// reading them back gives.
 pub(crate) fn write_and_read(document: &Document, companions: Companions<&str>) -> (Files, Read) {
     let (mut tree, mut files, sites) = written(document);
-    let beside = put_beside(&mut files, companions);
-    let held = (beside && strictly_held(document, &tree) && read_conflicted(&mut tree, &files))
+    put_beside(&mut files, companions);
+    let held = (strictly_held(document, &tree) && read_apart(&mut tree, &files))
         .then(|| check_tree(&tree).and_then(|()| resolve(&tree)))
         .and_then(Result::ok);
     let read = match held {
@@ -32,18 +33,13 @@ pub(crate) fn write_and_read(document: &Document, companions: Companions<&str>) 
     (files, read)
 }
 
-/// Puts each text of `companions` in its file among `files`. Whether every one of them reads.
-fn put_beside(files: &mut Files, companions: Companions<&str>) -> bool {
-    let mut reads = true;
+/// Puts each text of `companions` in its file among `files`.
+fn put_beside(files: &mut Files, companions: Companions<&str>) {
     for (name, text) in [(LINT, companions.lint), (MONITORING, companions.monitoring)] {
-        let Some(bytes) = text.map(str::as_bytes) else {
-            continue;
-        };
-        let path = SpecPath::new(name);
-        reads = reads && read_file(&path, bytes, Mode::Strict).is_ok();
-        files.insert(path, bytes.to_vec());
+        if let Some(text) = text {
+            files.insert(SpecPath::new(name), text.as_bytes().to_vec());
+        }
     }
-    reads
 }
 
 /// Whether the writer's records for `document` hold only what the strict reader accepts of a
@@ -73,22 +69,20 @@ fn strictly_held(document: &Document, tree: &Tree) -> bool {
     keyed && branch && sequence && ext
 }
 
-/// Reads on its own each written file whose records hold a conflict record, in place of the
-/// writer's records: the reader checks a conflict's field and the shape of its sides, which the
-/// document's types leave open, and reads a side as its field's shape reads it. Whether each
-/// such file read.
-fn read_conflicted(tree: &mut Tree, files: &Files) -> bool {
-    for (path, file) in &mut tree.files {
-        if !file.1.records().any(holds_conflicts) {
+/// Reads on its own each file beside the document, which the writer's records lack, and, in
+/// place of the writer's records, each file whose records hold a conflict record: the reader
+/// checks a conflict's field and the shape of its sides, which the document's types leave open,
+/// and reads a side as its field's shape reads it. Whether each such file read.
+fn read_apart(tree: &mut Tree, files: &Files) -> bool {
+    for (path, bytes) in files {
+        let written = tree.files.get(path);
+        if written.is_some_and(|(_, content)| !content.records().any(holds_conflicts)) {
             continue;
         }
-        match files
-            .get(path)
-            .map(|bytes| read_file(path, bytes, Mode::Strict))
-        {
-            Some(Ok(read)) => *file = read,
-            _ => return false,
-        }
+        let Ok(read) = read_file(path, bytes, Mode::Strict) else {
+            return false;
+        };
+        tree.files.insert(path.clone(), read);
     }
     true
 }

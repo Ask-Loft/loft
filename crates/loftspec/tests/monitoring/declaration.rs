@@ -6,7 +6,7 @@ use loftspec::base::monitoring::{
 };
 use loftspec::codec::read_declaration;
 
-use super::{DECLARED, EXAMPLE, example_with, read, refused};
+use super::{DECLARED, EXAMPLE, example_with, read, refused, sized};
 
 const LIST: &str = "expected a list of at least one entry";
 
@@ -253,11 +253,6 @@ fn a_misspelled_field_is_the_error_reported_rather_than_the_field_it_leaves_out(
         &example_with("    window: 6h\n", "    ^windw: 6h\n"),
         "the field `windw` is not one the Format defines here",
     );
-}
-
-/// A declaration of `size` bytes: the example, then empty lines.
-fn sized(size: usize) -> String {
-    format!("{EXAMPLE}{}", "\n".repeat(size - EXAMPLE.len()))
 }
 
 #[test]

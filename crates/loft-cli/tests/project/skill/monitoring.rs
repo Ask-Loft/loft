@@ -8,6 +8,7 @@ use loftspec::base::monitoring::{
     Choice, Declaration, EventKind, EventSource, Measure, MonitoringBinding, Reading, ReadingName,
     Unit, Window,
 };
+use loftspec::base::yaml::{self, Out};
 use loftspec::codec::read_declaration;
 
 use super::examples;
@@ -34,64 +35,59 @@ pub const TABLES: [(&str, &[&str]); 6] = [
 /// A record and one of its fields.
 type Lacking<'a> = (&'a str, &'a str);
 
-/// The one entry of a list whose dash stands at `indent`: a record of `fields`, each with the
-/// text after its colon, without the field that `lacking` names.
-fn entry(indent: usize, record: &str, fields: &[(&str, String)], lacking: Lacking) -> String {
-    let kept = fields.iter().filter(|(name, _)| (record, *name) != lacking);
-    let lines: Vec<String> = kept
-        .map(|(name, value)| format!("{name}:{value}"))
-        .collect();
-    let margin = " ".repeat(indent);
-    format!("\n{margin}- {}", lines.join(&format!("\n{margin}  ")))
+/// The record `name` of `fields`, without the field that `lacking` names.
+fn record(name: &str, mut fields: Vec<(&'static str, Out)>, lacking: Lacking) -> Out {
+    fields.retain(|(field, _)| (name, *field) != lacking);
+    if fields.is_empty() {
+        // The writer leaves an empty mapping to its caller; as a list's entry it is a blank one.
+        return Out::Plain(String::new());
+    }
+    Out::Mapping(fields)
 }
 
 /// A declaration that holds every field `reading` takes, with an entry that lists its values
 /// under `side`, without the field that `lacking` names.
-fn declared(reading: ReadingName, side: &str, lacking: Lacking) -> String {
-    let entry = |indent, record, fields: &[(&str, String)]| entry(indent, record, fields, lacking);
-    let plain = |text: &str| format!(" {text}");
-    let source = entry(2, SOURCE, &[("name", plain("shelf"))]);
-    let event = [
-        ("name", plain("search")),
-        ("dimensions", "\n      - outcome".to_owned()),
-        (
-            "measures",
-            entry(6, MEASURE, &[("name", plain("duration_ms"))]),
-        ),
+fn declared(reading: ReadingName, side: &'static str, lacking: Lacking) -> String {
+    let record = |name, fields| record(name, fields, lacking);
+    let token = |text: &str| Out::Token(text.to_owned());
+    let list = |entry| Out::Sequence(vec![entry]);
+    let source = record(SOURCE, vec![("name", token("shelf"))]);
+    let measure = record(MEASURE, vec![("name", token("duration_ms"))]);
+    let event = vec![
+        ("name", token("search")),
+        ("dimensions", list(token("outcome"))),
+        ("measures", list(measure)),
     ];
-    let values = "\n          - failed".to_owned();
-    let chosen = entry(6, ENTRY, &[("dimension", plain("outcome")), (side, values)]);
+    let entry = vec![
+        ("dimension", token("outcome")),
+        (side, list(token("failed"))),
+    ];
+    let chosen = list(record(ENTRY, entry));
     let mut binding = vec![
-        ("name", plain("failed_searches")),
+        ("name", token("failed_searches")),
         (
             "qualityAttribute",
-            plain("00000000-0000-7000-8000-000000000001"),
+            token("00000000-0000-7000-8000-000000000001"),
         ),
-        ("event", plain("search")),
-        ("reading", plain(reading.as_str())),
-        ("window", plain("1h")),
-        ("minimumSample", plain("1")),
-        ("sources", "\n      - shelf".to_owned()),
+        ("event", token("search")),
+        ("reading", token(reading.as_str())),
+        ("window", token("1h")),
+        ("minimumSample", Out::Integer(1)),
+        ("sources", list(token("shelf"))),
         ("reads", chosen.clone()),
     ];
     binding.extend(reading.fields().iter().map(|field| match *field {
-        "measure" => (*field, plain("duration_ms")),
-        "threshold" => (*field, plain("500")),
+        "measure" => (*field, token("duration_ms")),
+        "threshold" => (*field, Out::Integer(500)),
         "counts" => (*field, chosen.clone()),
-        other => panic!("no text is given for `{other}`"),
+        other => panic!("no value is given for `{other}`"),
     }));
-    let fields = [
-        ("sources", source),
-        ("events", entry(2, EVENT, &event)),
-        ("bindings", entry(2, BINDING, &binding)),
+    let declaration = vec![
+        ("sources", list(source)),
+        ("events", list(record(EVENT, event))),
+        ("bindings", list(record(BINDING, binding))),
     ];
-    let kept = fields
-        .iter()
-        .filter(|(name, _)| (DECLARATION, *name) != lacking);
-    let lines: Vec<String> = kept
-        .map(|(name, value)| format!("{name}:{value}\n"))
-        .collect();
-    lines.concat()
+    yaml::write(&record(DECLARATION, declaration))
 }
 
 /// Of the declarations with each reading and each side of an entry, those the reader accepts

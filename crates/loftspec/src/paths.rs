@@ -149,11 +149,11 @@ impl Role {
         }
     }
 
-    /// Whether the writer writes a file of this role from the document: every role but the
-    /// lint configuration and the monitoring declaration, which the document does not hold.
+    /// Whether the writer writes a file of this role from the document: a file of records, or a
+    /// copy. The document holds no other file that the tree keeps as its bytes.
     #[must_use]
     pub const fn is_written(&self) -> bool {
-        !matches!(self, Self::Lint | Self::Monitoring)
+        !self.is_bytes() || matches!(self, Self::Copy { .. })
     }
 
     /// Whether the tree keeps the file as its bytes: the lint configuration, the monitoring

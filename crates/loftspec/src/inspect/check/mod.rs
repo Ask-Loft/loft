@@ -127,13 +127,12 @@ pub fn linted(
     sites: &Sites,
     companions: Companions<&[u8]>,
 ) -> Result<Vec<Finding>, Vec<ReadError>> {
-    let declared = companions.monitoring.map(read_declaration);
-    let unread = declared.and_then(Result::err);
-    match (LintConfig::read(companions.lint), unread) {
-        (Ok(config), None) => Ok(lint(document, sites, &config)),
-        (config, unread) => {
-            let config = config.err().unwrap_or_default();
-            Err(unread.into_iter().chain(config).collect())
+    let unread = (companions.monitoring).and_then(|bytes| read_declaration(bytes).err());
+    match (unread, LintConfig::read(companions.lint)) {
+        (None, Ok(config)) => Ok(lint(document, sites, &config)),
+        (unread, config) => {
+            let misread = config.err().unwrap_or_default();
+            Err(unread.into_iter().chain(misread).collect())
         }
     }
 }

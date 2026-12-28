@@ -8,8 +8,12 @@ mod names;
 mod publish;
 mod tree;
 
+use std::fmt::Display;
+
 use loftspec::base::monitoring::Declaration;
 use loftspec::codec::read_declaration;
+
+use crate::common::merge::with;
 
 /// A declaration that holds every field the Format defines.
 const EXAMPLE: &str = "\
@@ -73,7 +77,7 @@ bindings:
     window: 6h
 ";
 
-/// The least a declaration holds, before its bindings.
+/// A small declaration without bindings.
 const DECLARED: &str = "\
 sources:
   - name: shelf-server
@@ -95,7 +99,7 @@ fn read(text: &str) -> Declaration {
 }
 
 /// `names` as an error lists them, such as "`1h`, `2h` or `3h`".
-fn one_of(names: &[&str]) -> String {
+fn one_of(names: &[impl Display]) -> String {
     let names: Vec<String> = names.iter().map(|name| format!("`{name}`")).collect();
     let (last, others) = names.split_last().expect("a name");
     format!("{} or {last}", others.join(", "))
@@ -104,8 +108,12 @@ fn one_of(names: &[&str]) -> String {
 /// The example with its first `from` replaced by `to`.
 #[track_caller]
 fn example_with(from: &str, to: &str) -> String {
-    assert!(EXAMPLE.contains(from), "{from:?} in the example");
-    EXAMPLE.replacen(from, to, 1)
+    with(EXAMPLE, &[(from, to)])
+}
+
+/// A declaration of `size` bytes: the example, then empty lines.
+fn sized(size: usize) -> String {
+    format!("{EXAMPLE}{}", "\n".repeat(size - EXAMPLE.len()))
 }
 
 /// Asserts that the reader refuses `marked`, read without its `^`, at the line and column where

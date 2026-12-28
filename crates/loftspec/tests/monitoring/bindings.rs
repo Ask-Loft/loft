@@ -231,19 +231,14 @@ fn each_of_the_eight_windows_is_accepted_and_no_other_length_or_spelling_is() {
 /// as they are, as anything but a whole number from `least`.
 #[track_caller]
 fn numbers(field: &str, least: &str, numbers: &[&str], others: &[&str]) {
-    let written = |number: &str| {
-        let whole = "threshold: 500\n    window: 1h\n    minimumSample: 200\n";
-        let old = if field == "threshold" { "500" } else { "200" };
-        let line = |number: &str| format!("{field}: {number}\n");
-        example_with(whole, &whole.replacen(&line(old), &line(number), 1))
-    };
+    let old = if field == "threshold" { "500" } else { "200" };
+    let line = |number: &str| format!("{field}: {number}\n");
+    let written = |number: &str| example_with(&line(old), &line(number));
     for number in numbers {
         let binding = read(&written(number)).bindings.remove(0);
-        let read = match (&binding.reading, binding.minimum_sample) {
-            (Reading::ShareOver { threshold, .. }, _) if field == "threshold" => {
-                threshold.to_string()
-            }
-            (_, sample) => sample.unwrap().to_string(),
+        let read = match &binding.reading {
+            Reading::ShareOver { threshold, .. } if field == "threshold" => threshold.to_string(),
+            _ => binding.minimum_sample.unwrap().to_string(),
         };
         assert_eq!(&read, number, "{field}");
     }

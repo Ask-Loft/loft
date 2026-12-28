@@ -14,7 +14,6 @@ const SOURCE: &str = "an event source's name: a lowercase letter or a digit foll
 /// What an error says a measure's name is, its units as the library lists them.
 fn measure() -> String {
     let units: Vec<String> = Unit::NAMES.iter().map(|unit| format!("_{unit}")).collect();
-    let units: Vec<&str> = units.iter().map(String::as_str).collect();
     format!(
         "a measure's name: a lowercase letter followed by at most 62 lowercase letters, digits \
          and underscores that end in its unit, {}",

@@ -1,6 +1,6 @@
 //! The files of a tree that hold no record of another file and that no record leaves: the
-//! manifest, `spec/labels.yaml`, the registries, `spec/lint.yaml`, `spec/berth.yaml` and each
-//! copy, each merged as the merge driver merges it.
+//! manifest, `spec/labels.yaml`, the registries and each file the tree keeps as its bytes, each
+//! merged as the merge driver merges it.
 
 use std::collections::BTreeMap;
 
@@ -10,7 +10,7 @@ use super::TreeMergeError;
 use super::sides::Trees;
 use crate::codec::Content;
 use crate::identity::Label;
-use crate::paths::{CATEGORIES, LABELS, LINT, MANIFEST, MONITORING, Role, SpecPath, TAGS, TERMS};
+use crate::paths::{Role, SpecPath};
 
 /// The merged single files, and the labels that two publishes gave apart.
 pub(super) struct Singles {
@@ -29,9 +29,7 @@ pub(super) fn merge(trees: &Trees) -> Result<Singles, TreeMergeError> {
         files: BTreeMap::new(),
         disputed: Vec::new(),
     };
-    let named = [MANIFEST, LABELS, TAGS, CATEGORIES, TERMS, LINT, MONITORING];
-    for path in named.map(SpecPath::new).into_iter().chain(trees.copies()) {
-        let role = Role::of(&path).expect("a single file of the Format");
+    for (path, role) in trees.singles() {
         let versions = trees.file(&path);
         let refused = |error| TreeMergeError::File {
             path: path.clone(),
