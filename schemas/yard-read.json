@@ -955,6 +955,14 @@
                   "size": {
                     "$ref": "#/$defs/size"
                   },
+                  "waitsOn": {
+                    "description": "The numbers of the sub-assemblies before it whose merges it waits on before it starts; absent where it waits on none",
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
                   "hiddenBy": {
                     "description": "How its part is kept from the system's users until the main Assembly ships",
                     "type": "string"
@@ -1936,6 +1944,47 @@
                 }
               }
             ]
+          }
+        },
+        "starts": {
+          "description": "Each sub-assembly of a main Assembly's split that has not started, once the person approved the main's plan, as it stands to start: ready where each sub-assembly its `waitsOn` names has merged, or it names none; waiting while one it waits on is neither shipped nor dropped; blocked where none it waits on is at work and one was dropped. Absent where no such sub-assembly is left",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "subAssembly",
+              "state"
+            ],
+            "properties": {
+              "subAssembly": {
+                "description": "The sub-assembly's number, counted from 1",
+                "type": "integer",
+                "minimum": 1
+              },
+              "name": {
+                "type": "string"
+              },
+              "state": {
+                "enum": [
+                  "ready",
+                  "waiting",
+                  "blocked"
+                ]
+              },
+              "on": {
+                "description": "While it waits, the sub-assemblies it waits on that are neither shipped nor dropped; where it is blocked, those it waits on that were dropped; each by its number",
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "says": {
+                "description": "What it waits on, or what blocks it and that the person drops it or has it started, in words",
+                "type": "string"
+              }
+            }
           }
         },
         "specDiff": {
@@ -3049,7 +3098,7 @@
           "$ref": "#/$defs/behind"
         },
         "subAssemblies": {
-          "description": "The page server's only, for a main Assembly whose agreed intent holds a split: each sub-assembly of the split, in its order, by its number and the name the split gives it; once started, its key and branch and, read from its Yard Log and git in the worktree on its branch, where it stands as the list of Yard Logs reads an Assembly, its last pull request and, while it is at work, the number of commits its branch is behind its base as git last fetched it, or why no worktree gave them; and, from the main's records, its merge commit once its merge is recorded, and the reason the main dropped its task",
+          "description": "The page server's only, for a main Assembly whose agreed intent holds a split: each sub-assembly of the split, in its order, by its number and the name the split gives it; before it starts, once the person approved the main's plan, how it stands to start; once started, its key and branch and, read from its Yard Log and git in the worktree on its branch, where it stands as the list of Yard Logs reads an Assembly, its last pull request and, while it is at work, the number of commits its branch is behind its base as git last fetched it, or why no worktree gave them; and, from the main's records, its merge commit once its merge is recorded, and the reason the main dropped its task",
           "type": "array",
           "items": {
             "type": "object",
@@ -3145,6 +3194,33 @@
                 "additionalProperties": false,
                 "properties": {
                   "reason": {
+                    "type": "string"
+                  }
+                }
+              },
+              "start": {
+                "description": "Before it starts, once the person approved the main's plan, how it stands to start, as `starts` gives it",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "state"
+                ],
+                "properties": {
+                  "state": {
+                    "enum": [
+                      "ready",
+                      "waiting",
+                      "blocked"
+                    ]
+                  },
+                  "on": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "says": {
                     "type": "string"
                   }
                 }

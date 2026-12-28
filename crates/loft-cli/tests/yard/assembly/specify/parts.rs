@@ -42,8 +42,18 @@ fn intent() -> Value {
 /// A main Assembly started in a tree that holds the Reading List, whose intent, split in two, the
 /// person agreed, its agent at Specify.
 pub(super) fn main_specifying() -> Yard {
+    main_specifying_with(&json!([]))
+}
+
+/// [`main_specifying`] whose split's second sub-assembly, Share it, waits on the sub-assemblies
+/// `waits`.
+pub(super) fn main_specifying_with(waits: &Value) -> Yard {
     let yard = started_with(Yard::with_spec());
-    let sent = yard.write("s1", &json!([intent()]).to_string(), &["--send"]);
+    let mut intent = intent();
+    if waits.as_array().is_some_and(|waits| !waits.is_empty()) {
+        intent["split"][1]["waitsOn"] = waits.clone();
+    }
+    let sent = yard.write("s1", &json!([intent]).to_string(), &["--send"]);
     assert_eq!(sent["outcome"], "written", "{sent}");
     approve(&yard, "intent");
     let moved = yard.write("s1", &moving("order", "specify"), &[]);
@@ -80,7 +90,12 @@ pub(super) fn spec_diff(view: &str) -> String {
 /// [`main_specifying`], whose spec diff, which changes a criterion of each part, the person
 /// approved, its agent at Build.
 pub(super) fn main_building() -> Yard {
-    let yard = main_specifying();
+    building(main_specifying())
+}
+
+/// The main `yard` at Specify, whose spec diff, which changes a criterion of each part, the person
+/// approved, its agent at Build.
+pub(super) fn building(yard: Yard) -> Yard {
     changed(&yard, true);
     let sent = yard.write("s1", &spec_diff("view"), &["--send"]);
     assert_eq!(sent["outcome"], "written", "{sent}");

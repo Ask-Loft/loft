@@ -1,6 +1,8 @@
 //! A main Assembly's sub-assemblies as the page lists them in the main's view (the Feature "See a
 //! split feature"): each sub-assembly of the split its agreed intent holds, in order, by its
-//! number and the name the split gives it. Once started, it gives its key and its branch, and,
+//! number and the name the split gives it. Before it starts, once the person approved the main's
+//! plan, it gives whether it is ready to start, waiting or blocked by what it waits on. Once
+//! started, it gives its key and its branch, and,
 //! read from its Yard Log and git in the worktree on its branch, where it stands as the list of
 //! Yard Logs reads an Assembly, its last pull request and, while it is at work, the number of
 //! commits its branch is behind its base as git last fetched it; or why no worktree gave them.
@@ -10,14 +12,15 @@
 use std::cell::OnceCell;
 
 use serde_json::{Value, json};
-use yardlog::YardLog;
 use yardlog::assembly::{answered, ended};
 use yardlog::record::body::{SubAssemblyLog, TaskState};
 use yardlog::write::split;
+use yardlog::{YardLog, query};
 use yardlog_store::Held;
 use yardlog_store::git::Worktree;
 
 use crate::yard::branch::{Branch, log_of};
+use crate::yard::page::render_assembly;
 use crate::yard::serve::trees::assembly_entry;
 
 /// The facts of a started sub-assembly that its entry gives as the list gives them.
@@ -35,7 +38,7 @@ pub fn of(branch: &Branch, held: &Held) -> Option<Value> {
         listed.get_or_init(list).as_deref()
     };
     let subs = answered::subs(answered::asked(main)?).map(|(number, _)| {
-        let task = split::task_for(main, number);
+        let task = query::task_for(main, number);
         let started = task.and_then(|task| task.sub_assembly.as_ref()?.started.as_ref());
         let name = split::named_sub(main, number, started).name;
         let mut entry = json!({ "number": number, "name": name });
@@ -47,6 +50,9 @@ pub fn of(branch: &Branch, held: &Held) -> Option<Value> {
         }
         if let Some(commit) = split::merge_commit(main, number) {
             entry["merged"] = json!({ "commit": commit });
+        }
+        if let Some(start) = render_assembly::start(main, number) {
+            entry["start"] = start;
         }
         if let Some(started) = started {
             on_its_branch((branch, worktrees()), started, &mut entry);

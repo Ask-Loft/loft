@@ -16,7 +16,7 @@ use std::collections::BTreeSet;
 
 use serde_json::{Value, json};
 use yardlog::assembly::parts::{Contents, Pinned, Revised};
-use yardlog::assembly::reach::{self, AtWork, Reach};
+use yardlog::assembly::sub_assemblies::reach::{self, AtWork, Reach};
 use yardlog::write::reached::{self as taken, Approved};
 use yardlog::{Actor, Time, YardLog};
 

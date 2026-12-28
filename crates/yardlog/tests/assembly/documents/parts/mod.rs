@@ -80,6 +80,7 @@ fn planned(name: &str, aim: u32) -> SubPlan {
         name: Some(name.to_owned()),
         aims: vec![aim],
         size: Some(Size::Medium),
+        waits_on: Vec::new(),
         hidden_by: Some("A flag keeps it off.".to_owned()),
     }
 }

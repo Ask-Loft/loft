@@ -71,6 +71,9 @@ pub struct SubPlan {
     /// The numbers of the intent's aims it meets.
     pub aims: Vec<u32>,
     pub size: Option<Size>,
+    /// The numbers of the sub-assemblies before it in the split whose merges it waits on before it
+    /// starts, written `waitsOn`; none where it waits on none.
+    pub waits_on: Vec<u32>,
     /// How its part is kept from the system's users until the main Assembly ships.
     pub hidden_by: Option<String>,
 }

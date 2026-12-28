@@ -9,9 +9,9 @@
 
 use std::collections::BTreeSet;
 
-use super::gates;
-use super::parts::{self, Contents, Pinned, Revisions};
 use crate::actor::act::{Actor, Agent, Channel, Time};
+use crate::assembly::gates;
+use crate::assembly::parts::{self, Contents, Pinned, Revisions};
 use crate::log::{YardLog, order};
 use crate::record::assembly::MainReturn;
 use crate::record::body::{Body, SubAssembly, SubAssemblyLog, TaskState};

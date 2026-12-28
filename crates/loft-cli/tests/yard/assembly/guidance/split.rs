@@ -94,6 +94,33 @@ fn the_assembly_skill_tells_the_agent_to_plan_the_main_s_own_task_that_makes_the
 }
 
 #[test]
+fn the_assembly_skill_tells_the_agent_to_name_in_waits_on_the_sub_assemblies_each_part_builds_on() {
+    teaches(&[
+        "Name in a sub-assembly's `waitsOn` the numbers of the sub-assemblies before it whose parts \
+         its own builds on, and none where it builds on none, so that sub-assemblies that do not \
+         build on each other run side by side.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_start_what_reads_as_ready_at_once_and_the_rest_when_ready()
+{
+    teaches(&[
+        "start at once every sub-assembly that a read of the main gives as ready in \
+         `yardLog.assembly.starts`, side by side, and each other one when a notice or a read gives \
+         it as ready",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_leave_a_sub_assembly_that_reads_as_blocked_to_the_person()
+{
+    teaches(&[
+        "Leave a sub-assembly that reads as blocked to the person, who drops it or has it started",
+    ]);
+}
+
+#[test]
 fn the_assembly_skill_tells_the_agent_to_cut_a_sub_assembly_s_branch_from_the_main_s_base() {
     teaches(&[
         "Cut its branch from the main's base branch, not from the main's branch, since it merges \

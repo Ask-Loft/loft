@@ -926,7 +926,10 @@ textarea:focus { border-color: var(--signal); }
 .sub-assembly.state--waits-on-you { border-left-color: var(--wait); }
 .sub-assembly.state--shipped { border-left-color: var(--done); }
 .sub-assembly.state--dropped .sub-name { color: var(--muted); text-decoration: line-through; }
-.sub-assembly.state--not-started { border-style: dashed; border-left: 3px solid var(--rail); }
+.sub-assembly:is(.state--not-started, .state--ready, .state--waiting, .state--blocked) { border-style: dashed; border-left: 3px solid var(--rail); }
+.sub-assembly.state--ready { border-left-color: var(--signal); }
+.sub-assembly.state--blocked { border-left-color: var(--wait); }
+.sub-assembly.state--blocked .standing { color: var(--wait); }
 .sub-number { color: var(--muted); font-variant-numeric: tabular-nums; }
 .sub-name { color: var(--ink); font-weight: 600; }
 a.sub-name:hover { color: var(--signal); text-underline-offset: 3px; }

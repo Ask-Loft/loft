@@ -86,6 +86,9 @@ fn split(intent: &Intent) -> Vec<Value> {
             if let Some(size) = planned.size {
                 entry["size"] = json!(size.as_str());
             }
+            if !planned.waits_on.is_empty() {
+                entry["waitsOn"] = json!(planned.waits_on);
+            }
             if let Some(hidden_by) = &planned.hidden_by {
                 entry["hiddenBy"] = json!(hidden_by);
             }

@@ -9,8 +9,9 @@ use std::cell::OnceCell;
 use std::collections::BTreeSet;
 
 use serde_json::{Value, json};
+use yardlog::assembly::gates;
 use yardlog::assembly::standing::behind::{HeldTo, MovedNode, Touches, touches};
-use yardlog::assembly::{gates, reach};
+use yardlog::assembly::sub_assemblies::reach;
 use yardlog::record::assembly::Commit;
 use yardlog::record::body::{Touched, TouchedNode};
 use yardlog::record::line::{GateId, SPEC_APPROVED};

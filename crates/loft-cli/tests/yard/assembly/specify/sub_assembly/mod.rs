@@ -19,6 +19,7 @@ mod shipping;
 mod start;
 mod taken;
 mod unheld;
+mod waits;
 
 use std::fs;
 use std::process::Output;
@@ -44,7 +45,11 @@ pub const SUB: &str = "feat/keep-a-shelf";
 /// [`main_building`] with its plan approved: a task for each sub-assembly of its split, `shelf`
 /// for Keep a shelf and `share` for Share it, and one of its own, `launch`.
 pub fn main_planned() -> Yard {
-    let yard = main_building();
+    planned_main(main_building())
+}
+
+/// The main `yard` at Build with its plan approved, its tasks as [`main_planned`] gives them.
+pub fn planned_main(yard: Yard) -> Yard {
     let tasks = [
         task("shelf", Some(1), &[ADDED]),
         task("share", Some(2), &[SERVED]),

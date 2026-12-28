@@ -9,6 +9,9 @@ on it as soon as it ships. The Assembly whose intent holds the split is the main
 - Where the work's size is L or XL, propose in the intent a split into sub-assemblies, in its
   `split`, in the order they merge. Give each its `name`, the numbers of the aims it meets in
   `aims`, its own `size`, sized as the work is, and its `hiddenBy`.
+- Name in a sub-assembly's `waitsOn` the numbers of the sub-assemblies before it whose parts its own
+  builds on, and none where it builds on none, so that sub-assemblies that do not build on each
+  other run side by side.
 - Split work of any size where the person asks for it.
 - The person approves the split with the intent, or changes it: a changed split is the intent sent
   again.
@@ -46,8 +49,11 @@ named under the aims it meets. A node of the spec diff in no sub-assembly's part
 - Plan a task of the main's own, after every sub-assembly's task, that makes the feature available
   to the system's users and removes what kept each part from them. A task with no `subAssembly` is
   the main's own work, and so is the main's own part.
-- Once the plan is approved, start each sub-assembly in a worktree of its own, for a session of its
-  own:
+- Once the plan is approved, start at once every sub-assembly that a read of the main gives as
+  ready in `yardLog.assembly.starts`, side by side, and each other one when a notice or a read gives
+  it as ready, once each sub-assembly it waits on has merged. Leave a sub-assembly that reads as
+  blocked to the person, who drops it or has it started: one it waits on was dropped. Start each in
+  a worktree of its own, for a session of its own:
   1. Cut its branch from the main's base branch, not from the main's branch, since it merges into
      that base, and make a worktree for the branch.
   2. Start the sub-assembly in that worktree, naming the main's branch and the task as its parent,

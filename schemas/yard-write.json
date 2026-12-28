@@ -863,6 +863,14 @@
                       "XL"
                     ]
                   },
+                  "waitsOn": {
+                    "description": "The numbers of the sub-assemblies before it whose merges it waits on before it starts; absent where it waits on none",
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
                   "hiddenBy": {
                     "description": "How its part is kept from the system's users until the main Assembly ships",
                     "type": "string"

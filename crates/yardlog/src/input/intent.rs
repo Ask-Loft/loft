@@ -217,8 +217,9 @@ impl Fields<'_> {
             let mut entry = Fields::new(map, self.block.clone());
             let planned = SubPlan {
                 name: entry.optional_text("name"),
-                aims: entry.aim_numbers(),
+                aims: entry.numbers("aims", "aim"),
                 size: entry.sub_size(),
+                waits_on: entry.numbers("waitsOn", "sub-assembly"),
                 hidden_by: entry.optional_text("hiddenBy"),
             };
             let faults = entry.finish();
@@ -234,16 +235,17 @@ impl Fields<'_> {
         Some(list)
     }
 
-    /// The numbers of the aims a sub-assembly meets, each a whole number from 1.
-    fn aim_numbers(&mut self) -> Vec<u32> {
-        let Some(items) = self.list("aims") else {
+    /// The numbers the list `name` of a sub-assembly holds, each a whole number from 1: the aims it
+    /// meets, or the sub-assemblies it waits on, each the number of a `whose`.
+    fn numbers(&mut self, name: &'static str, whose: &str) -> Vec<u32> {
+        let Some(items) = self.list(name) else {
             return Vec::new();
         };
         let mut numbers = Vec::new();
         for item in items {
             match (item.as_u64()).and_then(|number| u32::try_from(number).ok()) {
                 Some(number) if number > 0 => numbers.push(number),
-                _ => self.fault("aims", format!("holds {item}, which is no aim's number")),
+                _ => self.fault(name, format!("holds {item}, which is no {whose}'s number")),
             }
         }
         numbers

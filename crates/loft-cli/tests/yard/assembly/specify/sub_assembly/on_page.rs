@@ -87,7 +87,7 @@ fn the_page_reads_in_a_main_each_sub_assembly_of_its_split_by_its_name_where_it_
             {"number": 1, "name": "Keep a shelf", "key": started["key"],
              "short": started["assembly"]["short"], "branch": SUB, "found": true,
              "state": "at work", "station": "specify", "stationTitle": "Specify", "behind": 2},
-            {"number": 2, "name": "Share it"}
+            {"number": 2, "name": "Share it", "start": {"state": "ready"}}
         ])
     );
 }

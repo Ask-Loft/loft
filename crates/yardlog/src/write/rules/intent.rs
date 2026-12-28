@@ -155,6 +155,29 @@ fn unsplit(intent: &Intent) -> Vec<String> {
             ));
         }
     }
+    messages.extend(unordered(&numbered));
+    messages
+}
+
+/// Each number a sub-assembly of the split `numbered` names in `waitsOn` that is not the number
+/// of a sub-assembly before it, so that no sub-assembly waits on another in a circle.
+fn unordered(numbered: &[(u32, &SubPlan)]) -> Vec<String> {
+    let held = u32::try_from(numbered.len()).unwrap_or(u32::MAX);
+    let mut messages = Vec::new();
+    for (number, planned) in numbered {
+        for waited in planned.waits_on.iter().filter(|waited| **waited >= *number) {
+            let why = if *waited > held {
+                "which the split does not hold"
+            } else {
+                "which is not before it in the split"
+            };
+            messages.push(format!(
+                "{} waits on {waited}, {why}: a sub-assembly waits only on those before it, so \
+                 that none waits on another in a circle",
+                named(*number, planned)
+            ));
+        }
+    }
     messages
 }
 

@@ -14,8 +14,9 @@ use crate::assembly::advance::end_current;
 use crate::assembly::answered;
 use crate::assembly::gates::passing;
 use crate::log::YardLog;
+use crate::query::task_for;
 use crate::record::assembly::{Commit, Ending, Move, NamedSub, SplitShipped, SubEnded, SubEnding};
-use crate::record::body::{Body, SubAssemblyLog, Task, TaskState};
+use crate::record::body::{SubAssemblyLog, Task, TaskState};
 use crate::record::intent::SubPlan;
 use crate::record::keys::{BlockKey, Handle, YardLogKey};
 use crate::record::line::{GateId, SHIP_APPROVED};
@@ -140,17 +141,6 @@ pub fn named_sub(main: &YardLog, number: u32, started: Option<&SubAssemblyLog>) 
         name,
         key: started.map(|started| started.key),
     }
-}
-
-/// The task of the main whose Yard Log is `main` that names the sub-assembly `number`.
-#[must_use]
-pub fn task_for(main: &YardLog, number: u32) -> Option<&Task> {
-    main.blocks().find_map(|block| match &block.current().body {
-        Body::Task(task) => (task.sub_assembly.as_ref())
-            .is_some_and(|sub| sub.number == number)
-            .then_some(task),
-        _ => None,
-    })
 }
 
 /// The merge commit of the last merge of the sub-assembly `number` that the main whose Yard Log is

@@ -65,6 +65,7 @@ fn parted(report: &Datum, named: &[(u32, &[&str])]) -> (Vec<Listed>, Listed) {
         name: Some(name.to_owned()),
         aims: vec![aim],
         size: Some(Size::Medium),
+        waits_on: Vec::new(),
         hidden_by: Some("A flag keeps it off.".to_owned()),
     };
     let split = [planned("Reading", 1), planned("Lending", 2)];

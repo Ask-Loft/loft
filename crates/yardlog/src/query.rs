@@ -6,7 +6,7 @@
 use crate::actor::act::{Act, Actor, Agent, Time};
 use crate::actor::lineage::Lineage;
 use crate::log::{Block, Happened, Response, Submission, Version, YardLog, order};
-use crate::record::body::{Body, Recorded, Status, TaskState, View};
+use crate::record::body::{Body, Recorded, Status, Task, TaskState, View};
 use crate::record::keys::{BlockKey, Key, SubmissionKey};
 
 /// When a stage or task was listed, and its work started and ended.
@@ -222,6 +222,18 @@ pub fn active_stages_of<'a>(log: &'a YardLog, agent: &'a Agent) -> impl Iterator
         .filter(move |stage| {
             is_active(stage) && owner(stage).is_some_and(|owner| log.lineage.same(owner, agent))
         })
+}
+
+/// The task of the main Assembly whose Yard Log is `main` that names the sub-assembly `number` of
+/// its split.
+#[must_use]
+pub fn task_for(main: &YardLog, number: u32) -> Option<&Task> {
+    main.blocks().find_map(|block| match &block.current().body {
+        Body::Task(task) => (task.sub_assembly.as_ref())
+            .is_some_and(|sub| sub.number == number)
+            .then_some(task),
+        _ => None,
+    })
 }
 
 /// The open submission that holds the block `key`, where one does.

@@ -246,6 +246,27 @@ test("a main's view lists each sub-assembly of its split by its name between the
   assert.ok(!assemblyView(logOf(plain), plain, context()).querySelector('.sub-assemblies'), 'an Assembly with no split lists none');
 });
 
+test("a sub-assembly not yet started in a main's view reads as ready to start, waiting naming what it waits on, or blocked naming the dropped one and saying what the person does", () => {
+  const { rows } = rowsOf([
+    { number: 1, name: 'Keep a shelf', key: 'k-shelf', branch: 'feat/keep-a-shelf', found: true, state: 'dropped', dropped: { reason: 'Later.' } },
+    { number: 2, name: 'Share it', key: 'k-share', branch: 'feat/share-it', found: true, state: 'at work', station: 'build', stationTitle: 'Build' },
+    { number: 3, name: 'Lend it', start: { state: 'ready' } },
+    { number: 4, name: 'Give it away', start: { state: 'waiting', on: [2], says: 'It starts once the sub-assembly 2 ("Share it") merges.' } },
+    { number: 5, name: 'Sell it', start: { state: 'blocked', on: [1], says: 'It waits on the sub-assembly 1 ("Keep a shelf"), which was dropped.' } },
+  ]);
+  const [ready, waiting, blocked] = rows.slice(2);
+  assert.ok(ready.classList.contains('state--ready'));
+  assert.equal(ready.querySelector('.standing').textContent, 'ready to start');
+  assert.ok(waiting.classList.contains('state--waiting'));
+  assert.equal(waiting.querySelector('.standing').textContent, 'waits for 2. Share it to merge');
+  assert.ok(blocked.classList.contains('state--blocked'));
+  assert.equal(
+    blocked.querySelector('.standing').textContent,
+    'blocked: it waits on 1. Keep a shelf, dropped; drop it or have it started',
+  );
+  for (const row of [ready, waiting, blocked]) assert.ok(!row.querySelector('a'), 'one not started leads nowhere');
+});
+
 test("each started sub-assembly in a main's view reads where it stands as the list reads an Assembly, and picking it shows it", () => {
   const { rows } = rowsOf(split());
   assert.deepEqual(
