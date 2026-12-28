@@ -7,11 +7,11 @@ use std::fs;
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
-use software_plant::remote::{Remote, RemoteScenario, document_address};
+use software_plant::remote::{Remote, RemoteScenario};
 use software_plant::yard_server::Behavior;
 
 use super::{
-    batches, before, companion, covered, kept, lapse, set, sign_in, token_requests, waiting,
+    LOGIN, batches, before, companion, covered, kept, lapse, set, sign_in, token_requests, waiting,
 };
 use crate::common::remote::oauth::KEY;
 use crate::common::remote::signed_in::{example_address, granted_over, keep, real_now};
@@ -47,7 +47,7 @@ fn a_sign_in_the_remote_no_longer_refreshes_loses_no_version_and_a_new_one_sends
     let error = &failed["errors"][0];
     assert_eq!(error["kind"], "sign-in");
     let message = error["message"].as_str().unwrap();
-    for named in [remote.address().as_str(), "`loft remote login`"] {
+    for named in [remote.address().as_str(), LOGIN] {
         assert!(message.contains(named), "{named}: {message}");
     }
     assert!(!message.contains("LOFT_REMOTE_TOKEN"), "{message}");
@@ -125,7 +125,7 @@ pub fn withdrawn(mut sign_in: Value) -> Value {
 
 /// The message of the one error, of the kind `kind`, of a flush of `yard` under `variables`, which
 /// fails.
-fn failure(yard: &Yard, variables: &[(&'static str, String)], kind: &str) -> String {
+pub fn failure(yard: &Yard, variables: &[(&'static str, String)], kind: &str) -> String {
     let (code, failed) = flush(yard, variables);
     assert_eq!((code, &failed["outcome"]), (Some(1), &json!("failed")));
     assert_eq!(failed["errors"].as_array().unwrap().len(), 1);
@@ -134,8 +134,8 @@ fn failure(yard: &Yard, variables: &[(&'static str, String)], kind: &str) -> Str
 }
 
 /// Asserts that `message` names the status, the remote at `address` and what signs in to it again.
-fn names_the_login(message: &str, address: &str) {
-    for named in ["401", address, "`loft remote login`"] {
+pub fn names_the_login(message: &str, address: &str) {
+    for named in ["401", address, LOGIN] {
         assert!(message.contains(named), "{named}: {message}");
     }
 }
@@ -188,20 +188,6 @@ fn a_sign_in_whose_token_yard_server_refuses_loses_no_version_and_is_named_with_
     let (code, sent) = flush(&yard, &[]);
     assert_eq!((code, &sent["sent"]), (Some(0), &json!(2)));
     assert_eq!(version_keys(&remote.records("yard")), put);
-}
-
-#[test]
-fn of_two_sign_ins_over_one_yard_server_the_one_that_gave_the_refused_token_is_named() {
-    let (yard, remote) = (Yard::new(), before(Behavior::Accepting));
-    let [first, second] = ["a", "b"].map(|key| document_address(remote.origin(), key));
-    let mut lapsed = granted_over(&remote, &["yard"], 0);
-    lapsed["refreshToken"] = json!("one-the-remote-revoked");
-    let refused = withdrawn(granted_over(&remote, &["yard"], 3600));
-    keep(&yard.scratch, &json!({ &first: lapsed, &second: refused }));
-    waiting(&yard, &remote, 1);
-    let message = failure(&yard, &[], "sign-in");
-    assert!(message.contains(&second), "{message}");
-    assert!(!message.contains(&first), "{message}");
 }
 
 #[test]

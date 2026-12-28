@@ -37,6 +37,9 @@ fn recorded(home: &Home, endpoint: &str, record: &serde_json::Value) {
 
 const ADDRESS: &str = "http://127.0.0.1:1";
 
+/// `2026-01-01T00:00:00Z`, when the runs recorded here ended, in seconds since the Unix epoch.
+const ENDED: u64 = 1_767_225_600;
+
 #[test]
 fn a_flush_is_due_once_an_entry_for_the_address_waits() {
     let (home, _fresh) = home();
@@ -96,9 +99,8 @@ fn a_flush_is_due_for_any_of_its_addresses_that_is_not_paused() {
         ADDRESS,
         &json!({"ended": "2026-01-01T00:00:00Z", "outcome": "paused", "notBefore": "2026-01-01T00:02:00Z"}),
     );
-    let at = 1_767_225_600;
-    assert!(!is_due(&home, &[ADDRESS], at));
-    assert!(is_due(&home, &[ADDRESS, other], at));
+    assert!(!is_due(&home, &[ADDRESS], ENDED));
+    assert!(is_due(&home, &[ADDRESS, other], ENDED));
 }
 
 #[test]
@@ -120,22 +122,49 @@ fn no_flush_is_due_for_entries_of_another_address_or_of_a_newer_format() {
 }
 
 #[test]
-fn no_flush_is_due_for_entries_yard_server_will_take_later_alone() {
+fn no_flush_is_due_for_entries_put_off_until_later_alone_before_their_time() {
     let (home, _fresh) = home();
     let key = "00000000-0000-7000-8000-000000000001";
     entry(&home.outbox_dir(), ADDRESS, key);
     recorded(
         &home,
         ADDRESS,
-        &json!({"ended": "2026-01-01T00:00:00Z", "outcome": "sent", "later": {key: "unknown_report_version"}}),
+        &json!({
+            "ended": "2026-01-01T00:00:00Z", "outcome": "sent",
+            "later": {key: "unknown_report_version"}, "laterNotBefore": "2026-01-01T01:00:00Z",
+        }),
     );
-    assert!(!is_due(&home, &[ADDRESS], 0));
+    assert!(!is_due(&home, &[ADDRESS], ENDED));
+    assert!(!is_due(&home, &[ADDRESS], ENDED + 3599));
     entry(
         &home.outbox_dir(),
         ADDRESS,
         "00000000-0000-7000-8000-000000000002",
     );
-    assert!(is_due(&home, &[ADDRESS], 0));
+    assert!(is_due(&home, &[ADDRESS], ENDED));
+}
+
+#[test]
+fn a_flush_is_due_once_the_time_of_the_entries_put_off_has_come_until_one_fails_or_marks_again() {
+    let (home, _fresh) = home();
+    let key = "00000000-0000-7000-8000-000000000001";
+    entry(&home.outbox_dir(), ADDRESS, key);
+    let last = |outcome: &str, not_before: Option<&str>, later_not_before: Option<&str>| {
+        let record = json!({
+            "ended": "2026-01-01T00:00:00Z", "outcome": outcome, "notBefore": not_before,
+            "later": {key: "403 forbidden"}, "laterNotBefore": later_not_before,
+        });
+        recorded(&home, ADDRESS, &record);
+    };
+    last("sent", None, Some("2026-01-01T01:00:00Z"));
+    assert!(is_due(&home, &[ADDRESS], ENDED + 3600));
+    // That flush failed, and its pause covers the entry.
+    last("failed", Some("2026-01-01T01:00:05Z"), None);
+    assert!(!is_due(&home, &[ADDRESS], ENDED + 3604));
+    assert!(is_due(&home, &[ADDRESS], ENDED + 3605));
+    // It marked the entry again, for another hour.
+    last("sent", None, Some("2026-01-01T02:00:00Z"));
+    assert!(!is_due(&home, &[ADDRESS], ENDED + 3605));
 }
 
 #[test]
@@ -151,7 +180,6 @@ fn no_flush_is_due_before_the_time_yard_server_asked_to_come_back_after() {
         ADDRESS,
         &json!({"ended": "2026-01-01T00:00:00Z", "outcome": "paused", "notBefore": "2026-01-01T00:02:00Z"}),
     );
-    let at = 1_767_225_600;
-    assert!(!is_due(&home, &[ADDRESS], at + 119));
-    assert!(is_due(&home, &[ADDRESS], at + 120));
+    assert!(!is_due(&home, &[ADDRESS], ENDED + 119));
+    assert!(is_due(&home, &[ADDRESS], ENDED + 120));
 }

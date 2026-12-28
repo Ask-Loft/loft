@@ -10,7 +10,7 @@ use software_plant::yard_server::Behavior;
 
 use super::commands::Change;
 use super::{
-    MANIFEST, before, covered, kept, lapse, manifest, remote, set, sign_in, signed_in,
+    LOGIN, MANIFEST, before, covered, kept, lapse, manifest, remote, set, sign_in, signed_in,
     token_requests, waiting,
 };
 use crate::common::remote::signed_in::sign_ins_file;
@@ -219,7 +219,7 @@ fn a_sign_in_the_remote_no_longer_refreshes_leaves_the_mode_on_and_its_words_in_
     assert_eq!(line(&text, "waiting"), "waiting: 1 for this address");
     let last = line(&text, "last attempt");
     assert!(last.contains(&format!(" failed: {why}; ")), "{last}");
-    for named in [remote.address().as_str(), "`loft remote login`"] {
+    for named in [remote.address().as_str(), LOGIN] {
         assert!(why.contains(named), "{named}: {why}");
     }
     assert_eq!(json["lastAttempt"]["why"], why);

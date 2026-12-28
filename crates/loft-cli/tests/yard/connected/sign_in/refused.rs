@@ -17,7 +17,7 @@ use crate::yard::connected::flush::scripted::answering;
 use crate::yard::connected::mode::{come_back_after, flush, flush_json, flush_record};
 
 /// The clients that the record of the last run for the Yard Server of `remote` names.
-fn refused(yard: &Yard, remote: &Remote) -> Value {
+pub fn refused(yard: &Yard, remote: &Remote) -> Value {
     flush_record(yard, &remote.companion("yard"))["refusedClients"].clone()
 }
 

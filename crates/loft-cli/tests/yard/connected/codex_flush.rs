@@ -10,11 +10,14 @@ use serde_json::Value;
 use software_plant::YardServer;
 use software_plant::yard_server::{Behavior, TOKEN};
 
+use crate::common::remote::signed_in::real_now;
 use crate::common::served::{Served, free_port};
 use crate::common::within;
 use crate::common::yard::Yard;
 use crate::yard::codex::{Worker, event, hook};
-use crate::yard::connected::mode::{STAGE_BATCH, connected, entries, write};
+use crate::yard::connected::mode::{
+    STAGE_BATCH, connected, entries, flush, keys, later_after, readdress, write,
+};
 use crate::yard::connected::sign_in::{self, batches, bearers, covered, kept_token};
 
 /// Starts `yard codex watch` on the hook `input` against the page server at `port`, with
@@ -128,4 +131,20 @@ fn the_worker_delivers_events_while_its_flush_waits_on_a_silent_yard_server() {
             && state["in_flight"].as_array().unwrap().is_empty()
     }));
     assert_eq!(entries(&yard).len(), 1);
+}
+
+#[test]
+fn the_first_beat_after_the_time_of_a_version_put_off_flushes_it_and_none_before_does() {
+    let yard = Yard::new();
+    write(&yard, STAGE_BATCH, &connected("http://127.0.0.1:1"));
+    let server = YardServer::putting_off(&[(&keys(&yard)[0], "unknown_report_version")]);
+    readdress(&yard, &server.url());
+    let variables = connected(&server.url());
+    assert_eq!(flush(&yard, &variables).1["later"], 1);
+    let input = event(&yard, "SessionStart");
+    let _running = worker(&yard, &input, free_port(), &variables);
+    std::thread::sleep(Duration::from_secs(6));
+    assert_eq!(server.requests().len(), 1, "its time has not come");
+    later_after(&yard, &server.url(), real_now() - 1);
+    assert!(within(Duration::from_secs(8), || server.requests().len() == 2));
 }

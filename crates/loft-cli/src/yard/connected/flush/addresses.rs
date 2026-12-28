@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use yardlog_store::outbox;
 
 use super::limits::Limits;
-use super::settle::Failed;
+use super::settle::{Failed, Token};
 use crate::connect::remote::signins::{self, Companion};
 use crate::connect::remote::{Remedy, RemoteError};
 use crate::escaped::Escaped;
@@ -32,40 +32,85 @@ pub(super) enum Credential {
     },
 }
 
-impl Credential {
-    /// The token to send with, and the sign-in that gave it, where one did: of the sign-ins, the
-    /// first to give one, each refresh waiting for its answer as a batch does. After one that gave
-    /// none, the next is asked only while the run has time.
+/// The tokens one run sends with to an address: it asks each sign-in once, the next only where the
+/// one before gave none or Yard Server refused the token it gave.
+pub(super) struct Tokens<'a> {
+    credential: &'a Credential,
+    limits: &'a Limits<'a>,
+    /// Why each sign-in asked before the one whose token the run sends with did not serve, in the
+    /// order asked: the next to ask is the one after them.
+    failed: Vec<Failed>,
+}
+
+impl<'a> Tokens<'a> {
+    pub fn new(credential: &'a Credential, limits: &'a Limits<'a>) -> Self {
+        Self {
+            credential,
+            limits,
+            failed: Vec::new(),
+        }
+    }
+
+    /// The token of the variable, or that of the first sign-in not asked yet to give one, each
+    /// refresh waiting for its answer as a batch does. After one that did not serve, the next is
+    /// asked only while the run has time.
     ///
     /// # Errors
     ///
-    /// No sign-in gave one: why each asked did not, with their clients where every sign-in was
-    /// asked and refused, so that only a new one mends it.
-    pub(super) fn token(
-        &self,
-        limits: &Limits<'_>,
-    ) -> Result<(String, Option<&Companion>), Failed> {
-        let (file, covering) = match self {
-            Self::Token(token) => return Ok((token.clone(), None)),
-            Self::SignIns { file, covering } => (file, covering),
+    /// No sign-in is left that gives one: why each asked did not serve, with their clients where
+    /// every sign-in was asked and refused, so that only a new one mends it.
+    pub fn give(&mut self) -> Result<Token<'a>, Failed> {
+        let (file, covering) = match self.credential {
+            Credential::Token(token) => {
+                return Ok(Token {
+                    bearer: token.clone(),
+                    sign_in: None,
+                });
+            }
+            Credential::SignIns { file, covering } => (file, covering),
         };
-        let mut errors: Vec<RemoteError> = Vec::new();
-        for sign_in in covering {
-            if !errors.is_empty() && !limits.has_time() {
+        for sign_in in &covering[self.failed.len()..] {
+            if !self.failed.is_empty() && !self.limits.has_time() {
                 break;
             }
             let (remote, resource) = (&sign_in.remote, &sign_in.resource);
-            match signins::access_token(file, remote, Some(resource), limits.wait()) {
-                Ok(token) => return Ok((token, Some(sign_in))),
-                Err(error) => errors.push(error),
+            match signins::access_token(file, remote, Some(resource), self.limits.wait()) {
+                Ok(bearer) => {
+                    return Ok(Token {
+                        bearer,
+                        sign_in: Some(sign_in),
+                    });
+                }
+                Err(error) => {
+                    let refused = error.refuses_sign_in().then(|| sign_in.client.clone());
+                    let refused = refused.into_iter().collect();
+                    self.failed.push(Failed::sign_in(said(&error), refused));
+                }
             }
         }
-        let all_refused =
-            errors.len() == covering.len() && errors.iter().all(RemoteError::refuses_sign_in);
-        let refused = covering.iter().filter(|_| all_refused);
-        let refused = refused.map(|sign_in| sign_in.client.clone()).collect();
-        let whys: Vec<String> = errors.iter().map(said).collect();
-        Err(Failed::sign_in(whys.join("; "), refused))
+        let whys: Vec<&str> = self.failed.iter().map(|one| one.why.as_str()).collect();
+        let whys = whys.join("; ");
+        let refused = |one: &Failed| !one.refused_clients.is_empty();
+        let all_refused = self.failed.len() == covering.len() && self.failed.iter().all(refused);
+        let clients = self.failed.iter().filter(|_| all_refused);
+        let clients = clients.flat_map(|one| one.refused_clients.clone());
+        Err(Failed::sign_in(whys, clients.collect()))
+    }
+
+    /// The token to send with once Yard Server has refused the last one given, as `refused` says.
+    ///
+    /// # Errors
+    ///
+    /// The refused token is the variable's, or no sign-in is left that gives one, as
+    /// [`Tokens::give`] says.
+    pub fn after(&mut self, refused: Failed) -> Result<Token<'a>, Failed> {
+        match self.credential {
+            Credential::Token(_) => Err(refused),
+            Credential::SignIns { .. } => {
+                self.failed.push(refused);
+                self.give()
+            }
+        }
     }
 }
 

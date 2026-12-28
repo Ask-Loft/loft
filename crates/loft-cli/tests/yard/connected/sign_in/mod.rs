@@ -5,6 +5,7 @@
 pub mod commands;
 mod flush;
 mod git_contract;
+mod gives_way;
 mod notice;
 mod off;
 mod on;
@@ -29,6 +30,10 @@ use crate::yard::connected::mode::{connected, entries, write};
 
 /// The name in git's configuration that turns connected mode on through the sign-in.
 pub const SETTING: &str = "loft.yardServer";
+
+/// What signs in again to a remote that some document of this machine is connected to.
+pub const LOGIN: &str = "`loft remote login`, run in the repository connected to that remote, or \
+                         `loft interface login <handle>` for another document's remote, signs in";
 
 /// The manifest's path from the top of a tree.
 pub const MANIFEST: &str = "spec/loftspec.yaml";

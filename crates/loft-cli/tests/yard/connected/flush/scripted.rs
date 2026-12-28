@@ -56,12 +56,15 @@ struct Script(VecDeque<Answer>);
 
 impl Responder for Script {
     fn answer(&mut self, request: &Request) -> Answer {
-        self.0.pop_front().unwrap_or_else(|| {
-            let keys = keys(request);
-            let stored: Vec<(&str, &str)> = keys.iter().map(|key| (&**key, "stored")).collect();
-            settling(&stored)
-        })
+        self.0.pop_front().unwrap_or_else(|| storing(request))
     }
+}
+
+/// An answer to `request` that gives each of its versions `stored`.
+pub fn storing(request: &Request) -> Answer {
+    let keys = keys(request);
+    let stored: Vec<(&str, &str)> = keys.iter().map(|key| (&**key, "stored")).collect();
+    settling(&stored)
 }
 
 /// A server that answers its first requests with `answers`, in their order, and answers every

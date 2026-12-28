@@ -15,9 +15,9 @@ function flushing(on: Parameters<typeof world>[0]) {
   return w
 }
 
-/** The flush answers as `loft yard flush` does with `outcome`, counting `remaining` entries, and keeps away until `notBefore`. */
-function answering(w: World, outcome: string, remaining = 0, notBefore: string | null = null) {
-  w.state.answers.flush = { doc: { schema: 'loft-yard-flush/1', outcome, sent: 0, remaining, later: 0, skipped: 0, dead: 0, notBefore, errors: [] }, exitCode: outcome === 'failed' ? 1 : 0 }
+/** The flush answers as `loft yard flush` does with `outcome`, counting `remaining` entries and `later` put off, and keeps away until `notBefore`. */
+function answering(w: World, outcome: string, remaining = 0, notBefore: string | null = null, later = 0) {
+  w.state.answers.flush = { doc: { schema: 'loft-yard-flush/1', outcome, sent: 0, remaining, later, skipped: 0, dead: 0, notBefore, errors: [] }, exitCode: outcome === 'failed' ? 1 : 0 }
 }
 
 test("the session's first beat runs loft yard flush", async ($, on) => {
@@ -94,11 +94,11 @@ test('a beat runs loft yard flush where the last one counted entries remaining',
   expect(await beatsAgain($, flushing(on), 'sent', 2)).toBe(true)
 })
 
-test('a beat runs no flush where the last one ended sent with no entry remaining', async ($, on) => {
+test('a beat runs no flush where the last one ended sent with no entry remaining and none later', async ($, on) => {
   expect(await beatsAgain($, flushing(on), 'sent')).toBe(false)
 })
 
-test('a beat runs no flush where the last one ended empty', async ($, on) => {
+test('a beat runs no flush where the last one ended empty with no entry remaining and none later', async ($, on) => {
   expect(await beatsAgain($, flushing(on), 'empty')).toBe(false)
 })
 
@@ -233,6 +233,62 @@ test('no beat runs loft yard flush before the notBefore the last flush gave, and
   expect(flushes(w)).toBe(1)
   answering(w, 'sent')
   await w.clock.advance(60_000)
+  await w.clock.settle()
+  expect(flushes(w)).toBe(2)
+})
+
+const HOUR = 60 * 60_000
+
+/** Checks that after a flush that ended `outcome` with only versions put off, the first beat an hour later runs one, and none before. */
+async function flushesAnHourLater($: Engine, w: World, outcome: string) {
+  answering(w, outcome, 0, null, 2)
+  await start($)
+  await w.clock.settle()
+  expect(flushes(w)).toBe(1)
+  await w.clock.advance(HOUR - 5000)
+  await w.clock.settle()
+  expect(flushes(w)).toBe(1)
+  await w.clock.advance(10_000)
+  await w.clock.settle()
+  expect(flushes(w)).toBe(2)
+  // That flush put them off again, for another hour.
+  await w.clock.advance(HOUR - 15_000)
+  await w.clock.settle()
+  expect(flushes(w)).toBe(2)
+}
+
+test('the first beat an hour after a flush that ended sent with only versions put off runs one, and no beat before that does', async ($, on) => {
+  await flushesAnHourLater($, flushing(on), 'sent')
+})
+
+test('the first beat an hour after a flush that ended empty with only versions put off runs one, and no beat before that does', async ($, on) => {
+  await flushesAnHourLater($, flushing(on), 'empty')
+})
+
+test('a beat runs loft yard flush at once where the last one counted entries remaining beside those put off', async ($, on) => {
+  const w = flushing(on)
+  answering(w, 'sent', 1, null, 2)
+  await start($)
+  await w.clock.settle()
+  await w.clock.advance(5000)
+  await w.clock.settle()
+  expect(flushes(w)).toBe(2)
+})
+
+test('the hour counts from the end of the flush that left versions put off, not from its start', async ($, on) => {
+  const w = flushing(on)
+  answering(w, 'sent', 0, null, 1)
+  const held = deferred<void>()
+  w.state.flushing = held.promise
+  await start($)
+  await w.clock.advance(60_000)
+  w.state.flushing = Promise.resolve()
+  held.resolve()
+  await w.clock.settle()
+  await w.clock.advance(HOUR - 5000)
+  await w.clock.settle()
+  expect(flushes(w)).toBe(1)
+  await w.clock.advance(10_000)
   await w.clock.settle()
   expect(flushes(w)).toBe(2)
 })

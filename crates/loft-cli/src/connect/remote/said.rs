@@ -40,11 +40,18 @@ pub enum Remedy<'a> {
     Other { handle: &'a str, listed: bool },
 }
 
+/// What signs the person in to the remote of a kept sign-in, whichever document it was made for:
+/// `loft remote login` signs in to the remote of the tree it runs in. A verb follows it.
+pub const KEPT_LOGIN: &str = "`loft remote login`, run in the repository connected to that \
+                              remote, or `loft interface login <handle>` for another document's \
+                              remote,";
+
 impl Remedy<'_> {
-    /// The command that signs the person in to the remote, where one can.
+    /// What signs the person in to the remote, where a command can.
     fn login(self) -> Option<String> {
         match self {
-            Self::Own | Self::Kept => Some("`loft remote login`".to_owned()),
+            Self::Own => Some("`loft remote login`".to_owned()),
+            Self::Kept => Some(KEPT_LOGIN.to_owned()),
             Self::Other {
                 handle,
                 listed: true,
@@ -203,6 +210,11 @@ mod tests {
         let login = "`loft interface login shelves` signs in again to reach it";
         assert!(other.contains(login), "{other}");
         assert!(!other.contains("loft remote"), "{other}");
+        let kept = error.said(Remedy::Kept).unwrap();
+        let login = "`loft remote login`, run in the repository connected to that remote, or \
+                     `loft interface login <handle>` for another document's remote, signs in \
+                     again to reach it";
+        assert!(kept.contains(login), "{kept}");
     }
 
     /// The place of each variant among the samples of [`errors`]: a match with no wildcard, so

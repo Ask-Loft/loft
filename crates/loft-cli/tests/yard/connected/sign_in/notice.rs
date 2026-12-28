@@ -10,7 +10,7 @@ use software_plant::yard_server::Behavior;
 
 use super::refused::{lapsed, refused_once, unpaused};
 use super::unsigned::under;
-use super::{before, covered, lapse, waiting};
+use super::{LOGIN, before, covered, lapse, waiting};
 use crate::common::Scratch;
 use crate::common::remote::oauth::KEY;
 use crate::common::remote::signed_in::keep;
@@ -29,8 +29,8 @@ fn prompted(yard: &Yard, session: &str) -> Option<String> {
 fn notice(remote: &Remote, named: &str) -> String {
     format!(
         "Yard Log no longer reaches Yard Server at `{}`: {named} refused. What was written waits \
-         on this machine and is sent once the person has signed in again with `loft remote \
-         login`. Tell the person.",
+         on this machine and is sent once the person has signed in again: {LOGIN} again. Tell the \
+         person.",
         remote.companion("yard")
     )
 }

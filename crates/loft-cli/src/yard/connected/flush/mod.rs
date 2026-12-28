@@ -56,9 +56,10 @@ const MOST_WAIT: u64 = 60;
 
 /// Whether a flush has work it may do at `now`, in seconds since the Unix epoch: the outbox holds
 /// an entry for one of the addresses there is a token for, one that no recorded time keeps a run
-/// away from yet, and `~/.yard/flush.json` does not mark its version `later`. It reads the kept
-/// sign-ins only where the outbox holds a file that may be an entry; it reads the entries only
-/// until it finds one, and passes over those marked by their names alone. It runs no git.
+/// away from yet, and `~/.yard/flush.json` does not mark its version `later` until a time that has
+/// not come. It reads the kept sign-ins only where the outbox holds a file that may be an entry;
+/// it reads the entries only until it finds one, and passes over those put off by their names
+/// alone. It runs no git.
 pub(in crate::yard) fn due(home: &Home, now: u64) -> bool {
     due_for(home, addresses::given, now)
 }
@@ -73,15 +74,15 @@ fn due_for(home: &Home, given: impl FnOnce() -> Vec<Address>, now: u64) -> bool 
     let addresses = given();
     let mut records = record::read_all(home);
     let mut endpoints = BTreeSet::new();
-    let mut marked = BTreeSet::new();
+    let mut deferred = BTreeSet::new();
     for Address { endpoint, .. } in addresses {
         let last = records.remove(&endpoint).unwrap_or_default();
         if last.paused(now).is_none() {
             endpoints.insert(endpoint);
-            marked.extend(last.later_keys());
+            deferred.extend(last.deferred(now));
         }
     }
-    !endpoints.is_empty() && outbox::holds_one(&dir, &endpoints, &marked).unwrap_or(false)
+    !endpoints.is_empty() && outbox::holds_one(&dir, &endpoints, &deferred).unwrap_or(false)
 }
 
 /// How long a flush waits for an answer: `seconds` where [`TIMEOUT`] gives them, else 10 seconds.

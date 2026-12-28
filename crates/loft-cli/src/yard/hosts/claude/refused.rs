@@ -9,6 +9,7 @@ use super::hook::Hook;
 use super::legacy;
 use super::session::Session;
 use super::store::{ACTIVITY, Store};
+use crate::connect::remote::KEPT_LOGIN;
 use crate::connect::remote::signins::Companion;
 use crate::escaped::Escaped;
 use crate::yard::connected::flush::awaiting::{Awaiting, awaiting};
@@ -65,8 +66,8 @@ fn words(waiting: &Awaiting) -> String {
     };
     format!(
         "Yard Log no longer reaches Yard Server at `{}`: {refused} refused. What was written waits \
-         on this machine and is sent once the person has signed in again with `loft remote \
-         login`. Tell the person.",
+         on this machine and is sent once the person has signed in again: {KEPT_LOGIN} signs in \
+         again. Tell the person.",
         Escaped(&waiting.endpoint)
     )
 }
@@ -99,7 +100,9 @@ mod tests {
             let expected = format!(
                 "Yard Log no longer reaches Yard Server at `https://yard.example`: {named} \
                  refused. What was written waits on this machine and is sent once the person has \
-                 signed in again with `loft remote login`. Tell the person."
+                 signed in again: `loft remote login`, run in the repository connected to that \
+                 remote, or `loft interface login <handle>` for another document's remote, signs \
+                 in again. Tell the person."
             );
             assert_eq!(told("https://yard.example", remotes), expected);
         }

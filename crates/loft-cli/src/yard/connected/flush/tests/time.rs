@@ -8,9 +8,10 @@ use std::time::Duration;
 use serde_json::{Map, Value, json};
 use software_plant::YardServer;
 
-use super::super::addresses::Credential;
+use super::super::addresses::{Credential, Tokens};
 use super::super::limits::{Limits, MOST_TIME};
 use super::super::sending::Flushed;
+use super::super::settle::Failed;
 use super::{Fresh, Stepping, WAIT, drained, filled};
 use crate::connect::remote::signins::Companion;
 
@@ -50,11 +51,21 @@ fn a_run_whose_5_minutes_pass_between_the_parts_of_a_batch_ends_sent_with_the_re
     assert_eq!(flushed.remaining(), 7);
     assert!(flushed.put_off.is_empty());
     assert!(flushed.failed.is_empty(), "{flushed:?}");
-    // Two requests more: the oldest entry alone, marked, and the two beside it, settled.
-    let (requests, flushed) = cut_short(8, 5);
-    assert_eq!(requests, 5);
+    // Three requests more: the oldest entry alone, twice, marked, and the two beside it, settled.
+    let (requests, flushed) = cut_short(8, 6);
+    assert_eq!(requests, 6);
     assert_eq!((flushed.outcome, flushed.sent), ("sent", 3));
     assert_eq!((flushed.later(), flushed.remaining()), (1, 4));
+}
+
+#[test]
+fn an_entry_that_did_not_go_alone_is_not_marked_where_no_time_is_left_to_send_it_once_more() {
+    // The batch of 8, the probe, the older half, and the oldest entry alone.
+    let (requests, flushed) = cut_short(8, 4);
+    assert_eq!(requests, 4);
+    assert_eq!((flushed.outcome, flushed.sent), ("sent", 1));
+    assert_eq!((flushed.later(), flushed.remaining()), (0, 7));
+    assert!(flushed.failed.is_empty(), "{flushed:?}");
 }
 
 #[test]
@@ -84,14 +95,23 @@ fn a_run_whose_5_minutes_pass_before_every_sign_in_was_asked_names_no_client_to_
         file,
         covering: covering.into(),
     };
-    let refused = |step| {
+    let refused = |step, by_yard_server: Option<Failed>| {
         let clock = Stepping {
             step,
             passed: Cell::new(Duration::ZERO),
         };
-        let given = credential.token(&Limits::new(&clock, WAIT));
-        given.unwrap_err().refused_clients
+        let limits = Limits::new(&clock, WAIT);
+        let mut tokens = Tokens::new(&credential, &limits);
+        let given = match by_yard_server {
+            Some(refused) => tokens.after(refused),
+            None => tokens.give(),
+        };
+        given.err().unwrap().refused_clients
     };
-    assert_eq!(refused(Duration::from_secs(1)), ["one", "two"]);
-    assert_eq!(refused(MOST_TIME), Vec::<String>::new());
+    // The first sign-in is refused by its remote, or by Yard Server.
+    for by_yard_server in [false, true] {
+        let first = || by_yard_server.then(|| Failed::sign_in(String::new(), vec!["one".into()]));
+        assert_eq!(refused(Duration::from_secs(1), first()), ["one", "two"]);
+        assert_eq!(refused(MOST_TIME, first()), Vec::<String>::new());
+    }
 }

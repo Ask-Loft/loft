@@ -73,7 +73,7 @@ fn once_a_batch_of_the_run_has_gone_the_probe_is_the_newest_again_whatever_runs_
 }
 
 #[test]
-fn a_batch_of_one_that_does_not_go_is_probed_by_another_entry_and_not_sent_again() {
+fn a_batch_of_one_that_does_not_go_is_probed_by_another_entry_and_sent_again_as_a_part_is() {
     let yard = Yard::new();
     let (server, put) = blocking(&yard, 3, 0..1, (403, FORBIDDEN));
     alone(&yard, &put[0]);
@@ -81,7 +81,7 @@ fn a_batch_of_one_that_does_not_go_is_probed_by_another_entry_and_not_sent_again
     assert_eq!((code, &flushed["outcome"]), (Some(0), &json!("sent")));
     assert_eq!(
         sent(&server.requests()),
-        [0, 2, 1].map(|at: usize| vec![put[at].clone()])
+        [0, 2, 0, 0, 1].map(|at: usize| vec![put[at].clone()])
     );
     assert_eq!(
         flush_record(&yard, &server.url())["later"],

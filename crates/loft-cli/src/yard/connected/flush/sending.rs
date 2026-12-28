@@ -4,14 +4,16 @@
 //! next batch, until no entry is left that it may send, or 5 minutes have passed. Entries put into
 //! the outbox while a batch is on its way go in a later batch of the same run. A batch too large
 //! for something on the way goes as two batches, its halves. Where Yard Server asks it to come
-//! back later, the run ends `paused`; where it refuses the token, the run ends `failed` at once,
-//! whichever request it answered so.
+//! back later, the run ends `paused`. Where it refuses the token of a kept sign-in, the same
+//! request goes again with that of the next; where no other gives one, the run ends `failed` at
+//! once, whichever request it answered so.
 //!
 //! After a batch that does not go (the Get past a version that does not go Feature), the run sends
 //! a probe, one other entry alone. Where the probe does not go either, or there is none, the run
 //! ends `failed` with every entry where it was. Where the probe goes, the rest of the batch goes in
 //! halves, and halves of halves, until each part goes or holds one entry; one that does not go
-//! alone is marked `later`, and the run goes on without it.
+//! alone is sent once more right away, and marked `later` where it does not go then either, and the
+//! run goes on without it.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::slice;
@@ -19,7 +21,7 @@ use std::slice;
 use yardlog::codec::connected::batch::{MOST_BYTES, MOST_RECORDS};
 use yardlog_store::outbox::{Entry, Outbox};
 
-use super::addresses::Credential;
+use super::addresses::{Credential, Tokens};
 use super::limits::Limits;
 use super::record::Record;
 use super::settle::{Failed, Sender, Sent, Settled, Stayed};
@@ -109,14 +111,25 @@ impl Flushed {
 /// Entries to send as one batch.
 struct Part {
     entries: Vec<Entry>,
-    /// Whether it is a part of a batch that did not go and whose probe went: it gets no probe of
-    /// its own.
-    probed: bool,
+    step: Step,
+}
+
+/// Where the sending of a part stands.
+#[derive(Clone, Copy)]
+enum Step {
+    /// A batch as it was taken from the outbox, or a half of one that was too large.
+    Taken,
+    /// What is left of a batch that did not go and whose probe went, or a part of it: it gets no
+    /// probe of its own.
+    Probed,
+    /// The one entry of such a part, which did not go: it is sent once more.
+    OnceMore,
 }
 
 /// The sending of one run to one address.
 struct Run<'a> {
     sender: Sender<'a>,
+    tokens: Tokens<'a>,
     /// The runs in a row before this one that made a request and failed.
     failures: u32,
     /// The keys of the entries the run sends no more: those put off before it, and those it has
@@ -142,8 +155,9 @@ pub(super) fn drain(
     let Some(first) = take(outbox, &done, &mut flushed) else {
         return flushed;
     };
-    let (token, sign_in) = match credential.token(limits) {
-        Ok(given) => given,
+    let mut tokens = Tokens::new(credential, limits);
+    let token = match tokens.give() {
+        Ok(token) => token,
         Err(failed) => {
             flushed.fail(failed);
             return flushed;
@@ -153,9 +167,9 @@ pub(super) fn drain(
         sender: Sender {
             outbox,
             token,
-            sign_in,
             limits,
         },
+        tokens,
         failures: last.failures,
         done,
         parts: vec![first],
@@ -176,7 +190,7 @@ fn take(outbox: &Outbox, done: &BTreeSet<String>, flushed: &mut Flushed) -> Opti
             flushed.dead += taken.dead;
             (!taken.entries.is_empty()).then_some(Part {
                 entries: taken.entries,
-                probed: false,
+                step: Step::Taken,
             })
         }
         Err(error) => {
@@ -199,47 +213,73 @@ impl Run<'_> {
         waiting.or_else(|| take(self.sender.outbox, &self.done, &mut self.flushed))
     }
 
-    fn send(&mut self, part: Part) {
+    fn send(&mut self, mut part: Part) {
         self.flushed.outcome = "sent";
         match self.sender.send(&part.entries) {
             Sent::Went(settled) => self.went(&part.entries, settled),
             Sent::ComeBack(time) => self.pause(time),
             Sent::TooLarge => self.halve(part),
-            Sent::TokenRefused(failed) => self.flushed.fail(failed),
-            Sent::Stayed(stayed) if part.probed => match part.entries.as_slice() {
-                [entry] => self.mark(entry, stayed.mark),
-                _ => self.halve(part),
+            Sent::TokenRefused(refused) => {
+                if self.takes_another_token(refused) {
+                    self.parts.push(part);
+                }
+            }
+            Sent::Stayed(stayed) => match (part.step, part.entries.as_slice()) {
+                (Step::Taken, _) => self.probe(part, stayed),
+                (Step::OnceMore, [entry]) => self.mark(entry, stayed.mark),
+                (Step::Probed, [_]) => {
+                    part.step = Step::OnceMore;
+                    self.parts.push(part);
+                }
+                (Step::Probed | Step::OnceMore, _) => self.halve(part),
             },
-            Sent::Stayed(stayed) => self.probe(part, stayed),
+        }
+    }
+
+    /// Whether another sign-in gives the token that the run now sends with, once Yard Server has
+    /// refused the last, as `refused` says; the run fails where none does.
+    fn takes_another_token(&mut self, refused: Failed) -> bool {
+        match self.tokens.after(refused) {
+            Ok(token) => {
+                self.sender.token = token;
+                true
+            }
+            Err(failed) => {
+                self.flushed.fail(failed);
+                false
+            }
         }
     }
 
     /// Finds out by a probe whether Yard Server takes anything now, once the batch `part` did not
     /// go, as `stayed` says: where it does, the rest of the batch is left to send in halves; where
-    /// it refuses the token, that is what the run failed for.
+    /// it refuses the token and no other sign-in gives one, that is what the run failed for.
     fn probe(&mut self, mut part: Part, stayed: Stayed) {
-        let probe = if self.sender.limits.has_time() {
-            self.other_than(&part)
-        } else {
-            None
-        };
-        let Some(probe) = probe else {
+        let Some(probe) = self.other_than(&part) else {
             return self.flushed.fail(Failed::yard_server(stayed.why));
         };
-        match self.sender.send(slice::from_ref(&probe)) {
+        let sent = loop {
+            if !self.sender.limits.has_time() {
+                return self.flushed.fail(Failed::yard_server(stayed.why));
+            }
+            let sent = self.sender.send(slice::from_ref(&probe));
+            let Sent::TokenRefused(refused) = sent else {
+                break sent;
+            };
+            if !self.takes_another_token(refused) {
+                return;
+            }
+        };
+        match sent {
             Sent::Went(settled) => self.went(slice::from_ref(&probe), settled),
-            Sent::ComeBack(time) => self.pause(time),
-            Sent::TokenRefused(failed) => self.flushed.fail(failed),
-            Sent::TooLarge | Sent::Stayed(_) => self.flushed.fail(Failed::yard_server(stayed.why)),
+            Sent::ComeBack(time) => return self.pause(time),
+            _ => return self.flushed.fail(Failed::yard_server(stayed.why)),
         }
         if self.ended() {
             return;
         }
-        if let [entry] = part.entries.as_slice() {
-            return self.mark(entry, stayed.mark);
-        }
         part.entries.retain(|entry| entry.key != probe.key);
-        part.probed = true;
+        part.step = Step::Probed;
         self.halve(part);
     }
 
@@ -263,12 +303,12 @@ impl Run<'_> {
     fn halve(&mut self, part: Part) {
         let Part {
             entries: mut older,
-            probed,
+            step,
         } = part;
         let newer = older.split_off((older.len() / 2).max(1));
         for entries in [newer, older] {
             if !entries.is_empty() {
-                self.parts.push(Part { entries, probed });
+                self.parts.push(Part { entries, step });
             }
         }
     }
@@ -294,7 +334,7 @@ impl Run<'_> {
         }
     }
 
-    /// Marks the version of `entry`, which did not go alone, `later` with `mark`.
+    /// Marks the version of `entry`, which did not go alone twice, `later` with `mark`.
     fn mark(&mut self, entry: &Entry, mark: String) {
         self.done.insert(entry.key.clone());
         self.put_off(entry.key.clone(), mark);

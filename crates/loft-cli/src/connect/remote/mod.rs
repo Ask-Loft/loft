@@ -32,7 +32,7 @@ use crate::machine::environment;
 
 pub use address::{checked, contactable, visible, without_user};
 pub use client::{Client, Refusal};
-pub use said::{Lapse, Remedy};
+pub use said::{KEPT_LOGIN, Lapse, Remedy};
 pub use whose::Whose;
 pub use wire::sha256_hex;
 

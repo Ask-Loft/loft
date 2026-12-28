@@ -21595,7 +21595,7 @@ links:
         name: "a_refresh_of_the_remote_s_own_token_keeps_each_companion_token_and_leaves_no_record"
         body: c3444269c6df140d85bc97c64c7d6a72dfd273e016198bbe7660a56229dd9fb6
   - node: 01a202c3-d202-749b-a2d8-738c8b53bef8
-    reviewed: ca399bb612aab9935182514d18996a3fa8b696fa3988cf8d431482cb8b1fa542
+    reviewed: 928bbf16983617326e3a9330664b003872fdcf74cb90940e194b6dcccf82d5b2
     tests:
       - file: "crates/loft-cli/tests/connect/remote/sign_in/companions.rs"
         name: "one_authorization_request_names_the_remote_s_resource_and_each_companion_resource_with_the_union_of_their_scopes"
@@ -24107,7 +24107,7 @@ links:
         body: bf7dc97dd61ebcb287cc59a806afef2903ec2b91ba9d3c760b3d983feb47dc91
       - file: "crates/loft-cli/src/connect/remote/said.rs"
         name: "a_resource_not_covered_is_said_with_the_login_of_whose_remote_it_is"
-        body: e9d5f97ab0a1ad1900c659ab74f8a8f3198d402597fc54af748a2f95569669f1
+        body: 6dfaf9832c2ac79cc100e7808e5df4f91162d98a07c101138aa120526d9eea49
   - node: 01a202c3-d203-70c5-9d96-10d9ac298e6e
     reviewed: 7c33e64ef50b0f4a50feecab86661a76cd5f931f5588ca59e981d0e51bc8df84
     tests:
@@ -24119,7 +24119,7 @@ links:
         body: bf7dc97dd61ebcb287cc59a806afef2903ec2b91ba9d3c760b3d983feb47dc91
       - file: "crates/loft-cli/src/connect/remote/said.rs"
         name: "a_resource_not_covered_is_said_with_the_login_of_whose_remote_it_is"
-        body: e9d5f97ab0a1ad1900c659ab74f8a8f3198d402597fc54af748a2f95569669f1
+        body: 6dfaf9832c2ac79cc100e7808e5df4f91162d98a07c101138aa120526d9eea49
   - node: 01a202c3-d203-70c5-9d96-10da4f8b904f
     reviewed: 09291b20d2ac4821ca33ca9878ae27522abcb8794ce835380242c7d835eeec14
     tests:
@@ -32140,11 +32140,11 @@ links:
         name: "a_subagent_s_enter_plan_mode_posts_nothing_and_leaves_the_session_s_mode"
         body: b76737976022c61f120278d18f682ae79ee1678b08832f141937d208dfb7ae20
   - node: 01a2a854-8363-7292-a06f-4dfa3f1ba49d
-    reviewed: 04eb1c4a4cc07fcf32e32f61f178a75d2cc28ab9cee89f2d3f1d7e95597b5ac4
+    reviewed: 3627b8dbc04fc83c9bd4ec31e25454666bc2f27e80e6e0bd613e723f153cd6f1
     tests:
       - file: "crates/loft-cli/src/yard/hosts/claude/refused.rs"
         name: "a_notice_names_one_two_or_three_refused_sign_ins_in_a_sentence"
-        body: 2f7b9e81559808e6915295a3a4200cfd24d0268fd2fe638eafe4e22215f96d5d
+        body: 3e4ff55c0c00cbed0f44636da230f461cf56ac7d42cd80fa2b835175e7a9c4ad
       - file: "crates/loft-cli/src/yard/hosts/claude/refused.rs"
         name: "the_address_and_the_remotes_are_written_escaped_in_a_notice"
         body: df96e22e105ff256f198950d95ca2e984a66f5070b28f3861b4329417f9f8cd7
@@ -32162,7 +32162,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/hosts/claude/refused.rs"
         name: "a_notice_names_one_two_or_three_refused_sign_ins_in_a_sentence"
-        body: 2f7b9e81559808e6915295a3a4200cfd24d0268fd2fe638eafe4e22215f96d5d
+        body: 3e4ff55c0c00cbed0f44636da230f461cf56ac7d42cd80fa2b835175e7a9c4ad
       - file: "crates/loft-cli/tests/yard/connected/sign_in/notice.rs"
         name: "a_prompt_after_a_refused_sign_in_tells_the_agent_what_waits_and_what_signs_in_again"
         body: cbbcebd3944c29a0293cf2c4b76a4b786bc4752d511b7228181f65479229dc86
@@ -32171,7 +32171,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/hosts/claude/refused.rs"
         name: "a_notice_names_one_two_or_three_refused_sign_ins_in_a_sentence"
-        body: 2f7b9e81559808e6915295a3a4200cfd24d0268fd2fe638eafe4e22215f96d5d
+        body: 3e4ff55c0c00cbed0f44636da230f461cf56ac7d42cd80fa2b835175e7a9c4ad
       - file: "crates/loft-cli/tests/yard/connected/sign_in/notice.rs"
         name: "a_prompt_after_a_refused_sign_in_tells_the_agent_what_waits_and_what_signs_in_again"
         body: cbbcebd3944c29a0293cf2c4b76a4b786bc4752d511b7228181f65479229dc86
@@ -59636,7 +59636,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/connected/sign_in/unsigned.rs"
         name: "a_sign_in_the_remote_no_longer_refreshes_loses_no_version_and_a_new_one_sends_them_all"
-        body: a41dfc028af1e930cc1bc867c2ec8ef60c8b2da42b632d2a6ad24454c7742758
+        body: 825dded90a53183e2b8ecd23866593e935cc1e5c24170c0125813a27693b4cc6
       - file: "crates/loft-cli/tests/yard/connected/sign_in/unsigned.rs"
         name: "a_silent_authorization_server_is_waited_for_as_a_batch_is_and_asks_for_no_sign_in"
         body: 28a7597df8641704b2a5528264fb06284f23d49469c883fc7b27c63d6c91d048
@@ -59644,11 +59644,14 @@ links:
         name: "a_sign_in_whose_token_yard_server_refuses_loses_no_version_and_is_named_with_its_login"
         body: 9eb16f050ca47b1c51e905e82507376ce6601c69836dd9586903a40aed6f930e
   - node: 01a213cb-9c28-769e-b7c8-43e03efc5022
-    reviewed: 554915017be2f6b85a7f2b145710e628fff77d0c605629a5447e5b8d7a2ce26f
+    reviewed: 43a4562fb09972f0aba3041bdfb63ae400edc4eff0fbc1766f413441d28c4cf4
     tests:
       - file: "crates/loft-cli/tests/yard/connected/flush/runs.rs"
         name: "a_flush_that_finds_the_lock_held_is_busy_makes_no_request_and_exits_0"
         body: ce516db3e7f2f14f600f58653a04e8c315fb9d9bd88ac52c5e722a54947eb048
+      - file: "crates/loft-cli/tests/yard/connected/backfill/waiting.rs"
+        name: "a_flush_is_busy_while_a_backfill_runs"
+        body: 75acaf3b791507137dbf217457a0be75f7f8892371e3c9ee0b18e52188cd1784
   - node: 01a213cb-9c28-769e-b7c8-43e186d8f806
     reviewed: 853222734fc07abc2a6cc1d876bdf10f56cbc7d6b6fc012c2031df650c2905fc
     tests:
@@ -59918,7 +59921,7 @@ links:
         body: a0b20b764e5989bfd9ec9f990a9be1c03d30dfd09f29e4ec6f4fc37b871683ae
       - file: "crates/loft-cli/tests/yard/connected/flush/parts.rs"
         name: "after_the_probe_the_rest_goes_in_halves_older_first_and_no_part_has_a_probe_of_its_own"
-        body: a582afddc9d560092014ff962a5cacdbcd67bb4f7426c782fd3a0980a9a5a10f
+        body: 4986db91be8267922b1402e884234427666c2ead2d1fbc48551a3faf0e3e398d
   - node: 01a213cb-9c28-769e-b7c8-440585b9e102
     reviewed: 08f75308b066d958ac10cbddc7320a9e2e191803d30d6768b33540208d7906fd
     tests:
@@ -59954,7 +59957,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/connected/flush/tests/time.rs"
         name: "a_run_whose_5_minutes_pass_between_the_parts_of_a_batch_ends_sent_with_the_rest_unmarked"
-        body: b921a61119a8b3b9e4ab3bf44a88d81641e13e263ce2ed646bb74c3a6095642d
+        body: 46c416575c31e4ab2c5274b568d3ae998232a98130e2e61381de127d5ba0587c
   - node: 01a20dc8-c593-7357-875c-81e5c11e1ea8
     reviewed: 4d77466092dec87fd2c03561a751bfaa851bce88f11eac552685b4bf38e1b447
     tests:
@@ -60911,7 +60914,7 @@ links:
         body: 3bcd1e0735e98bd05fe6349b001fe103ad90b6a5877f2f713df86b56d662ee17
       - file: "crates/loft-cli/tests/yard/connected/sign_in/status.rs"
         name: "a_sign_in_the_remote_no_longer_refreshes_leaves_the_mode_on_and_its_words_in_last_attempt"
-        body: fd54352aef8c74bed014d2a29a2d02887e7c15a1c6af553f17e945b04595dde4
+        body: 1b495961bc609479d0022c7a1cf176d222ff4b4b023a2087f1159cc4cd0aa649
   - node: 01a213cb-9c28-769e-b7c8-43fa79962c40
     reviewed: a0312bff386349552381cb92a788918876f1141be505a98818ea0293d2d0832b
     tests:
@@ -60994,14 +60997,26 @@ links:
         name: "a write runs loft yard flush whatever outcome and notBefore the last flush gave"
         body: cee8abf9284ad4963af7fedf31ae512a28fa7eac2d4265c7dc985a3d26044a05
   - node: 01a213ce-418e-700f-b0fe-78c8c00b45f7
-    reviewed: 01d45be6fecf230c8561186088734df3beae7c9184cf9bb265558bbe28fd025c
+    reviewed: 20f213f55f8c70ce053dd6105a7692b8d68cb0209fa6371cd87165156877094b
     tests:
       - file: "plugins/claude/loft/tests/yard-flush.test.ts"
-        name: "a beat runs no flush where the last one ended sent with no entry remaining"
-        body: 87c93f53287804538b03c3473b790cbf14612615e43b8079a26121e8a7435bcf
+        name: "a beat runs no flush where the last one ended sent with no entry remaining and none later"
+        body: cc64de172b96fe86a9d11ae036eeacf88566dab3c280c8ec0bd929728d01c254
       - file: "plugins/claude/loft/tests/yard-flush.test.ts"
-        name: "a beat runs no flush where the last one ended empty"
-        body: 9b08e87bd7c9c25eb747ce14c7bf56ca8f7a7f50d0435a0014c1899ed1c402ad
+        name: "a beat runs no flush where the last one ended empty with no entry remaining and none later"
+        body: 298b94f8a53b7c263d74ebfc30008e73818abde883ece3cede44b9f7ccfcb493
+  - node: 01a2bd7d-5311-74a5-931c-8fdbd1fddf5e
+    reviewed: e5115f08718e8d295a2b827cb3b1b422ff2bbb98ff81f6eee9600bbf38f41264
+    tests:
+      - file: "plugins/claude/loft/tests/yard-flush.test.ts"
+        name: "the first beat an hour after a flush that ended sent with only versions put off runs one, and no beat before that does"
+        body: 8dfad4a557ef6d3ee000159c3a32a3bab248e6f91a0567fab189fb9af0985064
+      - file: "plugins/claude/loft/tests/yard-flush.test.ts"
+        name: "the first beat an hour after a flush that ended empty with only versions put off runs one, and no beat before that does"
+        body: b524aaa0e3bcd2b8b234116be03de268c8b22c259bdf24367818a91a9d8e58c7
+      - file: "plugins/claude/loft/tests/yard-flush.test.ts"
+        name: "the hour counts from the end of the flush that left versions put off, not from its start"
+        body: 9afdcbdf91ee2695ec95472e3f276abf15176793cc8ea0092b17118c7e0205c0
   - node: 01a21406-1007-7756-963c-2309d5987ae6
     reviewed: c1bf902de860c3fd08bc4272100b42fb386821a9f843bdfdcc9317a5cf5305a1
     tests:
@@ -61061,7 +61076,7 @@ links:
         body: 4a93f4be05e53ff96a03dde700a21745045855333ec7b9cfc42ff5115bb0638a
       - file: "crates/loft-cli/src/yard/connected/flush/tests/due.rs"
         name: "a_flush_is_due_for_any_of_its_addresses_that_is_not_paused"
-        body: 3e512d9b1bcb740176770be6ecced8ca731991edc617da5f6c986e960208f359
+        body: 23d17ae08618e34d7715ff7cdfa49e29016ce40fcf09979ccdcb3a4c421976f5
   - node: 01a213ce-418e-700f-b0fe-78cd7bde2ffb
     reviewed: 7d322a02200818ca9e9cef80c489df24831e24e852b59058db38bcdd683f742b
     tests:
@@ -61081,23 +61096,32 @@ links:
         name: "no_flush_is_due_for_entries_of_another_address_or_of_a_newer_format"
         body: 25927f0b915418ccbfb6a851d50f92aa2cc595278e0b57fe081b5c73c9bab516
   - node: 01a216fa-feab-729d-9d66-ce58f509b86b
-    reviewed: a6856db57bb0b89ffd01a1233be57680e38c3babb2b6d9a091b28064f168563a
+    reviewed: 0bc4a434761574f1d23aad0319b56479781d56d949d93fbc4fac115fa7bea0b3
     tests:
       - file: "crates/loft-cli/src/yard/connected/flush/tests/due.rs"
-        name: "no_flush_is_due_for_entries_yard_server_will_take_later_alone"
-        body: 34564375c0d68e460f08d3fe7382c377b4e9d43b05740b97119f5c68a8184e3c
+        name: "no_flush_is_due_for_entries_put_off_until_later_alone_before_their_time"
+        body: fe86f814696d3896972b90a76095b90e8f3f6bc6bc6785a68f35cb15167530d8
+  - node: 01a2bd7d-5311-74a5-931c-8fdc77ec9378
+    reviewed: 32593056ea56ee1a57036a0fa7f6a09608072c200b40d18bfa49af493ecf5f4b
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/codex_flush.rs"
+        name: "the_first_beat_after_the_time_of_a_version_put_off_flushes_it_and_none_before_does"
+        body: 485e5fb7a8cb68817c733bc15cefaa88dbb1551f01a8aa0d60626bdcd433bb67
+      - file: "crates/loft-cli/src/yard/connected/flush/tests/due.rs"
+        name: "a_flush_is_due_once_the_time_of_the_entries_put_off_has_come_until_one_fails_or_marks_again"
+        body: 9ca9b40bcf0580dcdeeab3719e374d4447bd1645ef34f2afc54fd8de59e369da
   - node: 01a21406-1007-7756-963c-230dcfa9347f
     reviewed: a311cbcccda621943ae7a5e114eb4b15aede6af0c72f4a2c82eecd08e5bf7521
     tests:
       - file: "crates/loft-cli/src/yard/connected/flush/tests/due.rs"
         name: "no_flush_is_due_before_the_time_yard_server_asked_to_come_back_after"
-        body: 60d6bfb5728b5d8f316e8d139ade509f1f810faa0f920ee358ec4b1b9dff9af3
+        body: a2d6342c9dc6478e90ed3afebeafa7fb1091b5376190385c0d87b3d98e196aee
   - node: 01a21dc4-1383-72e5-acab-a992c156269d
     reviewed: 52389d7823fa7f38e1d0ec66c03dbd4952dc0c741be501165e160d1366f6cd43
     unverified: "A cost, read from the code: the worker's beat asks the outbox whether it holds one entry to send, and outbox::holds_one returns at the first entry for one of its addresses that it reads; with no address left, none given or each one paused, due ends before it reads any."
   - node: 01a21dc4-1383-72e5-acab-a9930f582e8f
-    reviewed: 8f418e480d433f5cf3918e5b10ca62a8ef8a5bfa3bf851d67f8ef505a16b574e
-    unverified: "A cost, read from the code: outbox::holds_one passes over a key the record holds as later before it opens the file, by the file's name alone."
+    reviewed: 01c499e1f1e3729fa9ef6175622887940e2077b48cab32fe73b3e8dd5436334a
+    unverified: "A cost, read from the code: outbox::holds_one passes over a key the record holds as later, while its time has not come, before it opens the file, by the file's name alone."
   - node: 01a21406-1007-7756-963c-230e4274c2ec
     reviewed: 23bb3b352c4674d82dbf6f262c6101f1a9660df286616290cd290565a72d000b
     tests:
@@ -61672,8 +61696,8 @@ links:
     reviewed: e5ea47c08581d564f68e5e4a1513d03c227f710420d16818e5fcb585032ecbf7
     tests:
       - file: "crates/loft-cli/tests/yard/connected/flush/probe.rs"
-        name: "a_batch_of_one_that_does_not_go_is_probed_by_another_entry_and_not_sent_again"
-        body: eb2374b1d102572318bc2d54bacaf5e08ad562d2195928f2625a0dd4a3fd9fed
+        name: "a_batch_of_one_that_does_not_go_is_probed_by_another_entry_and_sent_again_as_a_part_is"
+        body: c9947bbfc220d6ba0272a19514a87cc0d25ca232944968eaeb9b3dc1ce30c7f3
       - file: "crates/loft-cli/tests/yard/connected/flush/probe.rs"
         name: "a_probe_never_is_the_batch_s_one_entry_even_where_the_count_of_places_falls_on_it"
         body: 52e3a59a23965f66d6e1e82928c2763daad059f57cd76acb61b27423a99cd845
@@ -61688,7 +61712,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/connected/flush/parts.rs"
         name: "after_the_probe_the_rest_goes_in_halves_older_first_and_no_part_has_a_probe_of_its_own"
-        body: a582afddc9d560092014ff962a5cacdbcd67bb4f7426c782fd3a0980a9a5a10f
+        body: 4986db91be8267922b1402e884234427666c2ead2d1fbc48551a3faf0e3e398d
   - node: 01a2a2b6-fe3e-73b6-a15f-22465d6337c3
     reviewed: da96406a483534d0792391dc9d437c2a697e597986cb8273da95e6dc0b7c17c2
     tests:
@@ -61706,7 +61730,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/connected/flush/parts.rs"
         name: "where_the_oldest_of_41_entries_does_not_go_one_run_sends_the_40_others"
-        body: 54fd0e4e90cab81d1e02466e4222efd5d7e990ba050aec3c82f613ee345477b0
+        body: 5187f75089beaf0dd6c6c2f364527e73192c9a36e1ecde401a88b65abd6fae78
   - node: 01a2a2c0-4255-707a-b2d8-3a252d134df3
     reviewed: a2d5a483e0d94ce375c4ae31878ab2e787989635501f5b0ed32a08395b7ac29f
     tests:
@@ -61718,7 +61742,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/connected/flush/parts.rs"
         name: "both_halves_of_a_part_that_does_not_go_are_sent_before_any_newer_part"
-        body: 1a28b316831824cfd84c7aebcc1bc2faf5d46459104414aa3de1d058bbea16cb
+        body: b7bb84c3a49452a1f110a81d346766b6ec967e651033a47c0cc773a071256058
   - node: 01a2a2b6-fe3e-73b6-a15f-2249bba06d21
     reviewed: db0580905868bd67370b39dd8cd8372f76fa61a6a042e387e03dc508d8e1bc6e
     tests:
@@ -61727,7 +61751,7 @@ links:
         body: 5e2cfbd56268f6bd5d07ee8728ebe7f34e89a2017861e5e5614e2ec262084c3c
       - file: "crates/loft-cli/tests/yard/connected/flush/parts.rs"
         name: "after_the_probe_the_rest_goes_in_halves_older_first_and_no_part_has_a_probe_of_its_own"
-        body: a582afddc9d560092014ff962a5cacdbcd67bb4f7426c782fd3a0980a9a5a10f
+        body: 4986db91be8267922b1402e884234427666c2ead2d1fbc48551a3faf0e3e398d
       - file: "crates/loft-cli/tests/yard/connected/flush/parts.rs"
         name: "an_entry_of_a_half_not_sent_yet_that_went_as_the_probe_is_not_sent_with_its_half"
         body: e517ec3bba4c9ed29cef9663a0b3f4cc7c8336e1275e28c5dd06dd4a04bd2c19
@@ -61735,8 +61759,8 @@ links:
     reviewed: 72e6c1cc41e4f54d60e2074ecf7b709e64344e11472b0f38bcf9f0c6086f63ee
     tests:
       - file: "crates/loft-cli/tests/yard/connected/flush/parts.rs"
-        name: "a_rest_of_one_entry_is_sent_alone_and_marked_where_it_does_not_go"
-        body: 50dd7c94e53de0dc764c5eb114e3d1c9b94ac328c0a140f78e213852e5e2943e
+        name: "a_rest_of_one_entry_is_sent_alone_and_once_more_and_marked_where_it_does_not_go"
+        body: 4976fada867a02c37a26d02a008d70775c7146d5c3b7011f99d6cdf6518e10d2
   - node: 01a2a2b6-fe3e-73b6-a15f-224af5ff6eb8
     reviewed: 78a45599cf97353c16b4ceb35d3857b8fd0ed31f49e7dfb681da7a3c8a98ba44
     tests:
@@ -61759,17 +61783,29 @@ links:
         name: "the_mark_of_a_version_that_draws_no_answer_in_time_is_no_answer"
         body: c83a420e4912fed961d2fce37cc43a013df65c1662777bffef13bd8a32c20160
   - node: 01a2a2b6-fe3e-73b6-a15f-224e3901625f
-    reviewed: 1a96a4f2954896307c67230b7d552de04ef2aa21e8b1b31bed27db3c2f0433e5
+    reviewed: 803eeb8476d61b9a74e15fe1c89c0e26b8f69381bec7cf0d20812583ebe9918a
     tests:
       - file: "crates/loft-cli/tests/yard/connected/flush/probe.rs"
-        name: "a_batch_of_one_that_does_not_go_is_probed_by_another_entry_and_not_sent_again"
-        body: eb2374b1d102572318bc2d54bacaf5e08ad562d2195928f2625a0dd4a3fd9fed
+        name: "a_batch_of_one_that_does_not_go_is_probed_by_another_entry_and_sent_again_as_a_part_is"
+        body: c9947bbfc220d6ba0272a19514a87cc0d25ca232944968eaeb9b3dc1ce30c7f3
   - node: 01a2a2b6-fe3e-73b6-a15f-224fcd9d9a4f
     reviewed: f7d92fbfd5a74b94a9a99d375aa6f40b6992790446a6dcca48aaf538493a387c
     tests:
       - file: "crates/loft-cli/tests/yard/connected/flush/parts.rs"
         name: "after_an_entry_is_marked_the_next_batch_is_sent_in_the_same_run"
-        body: 22186421d6c98e41ca18807cb4ce2853292ba4457d11b551e39472654e6611fd
+        body: 2734decf1bd1c18b4d0396d71f3766963af91e05764d4ddd13233b82200f6574
+  - node: 01a2bd7d-5311-74a5-931c-8fdd4927a743
+    reviewed: a00c84d0adc4b13e13333bcfc09cfcdafb5b55503d45fef25e62c62ba6adb21d
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/flush/parts.rs"
+        name: "an_entry_that_goes_when_it_is_sent_once_more_is_settled_by_that_answer_and_not_marked"
+        body: 354b72438f3ea87a9dade147ffb4dec1972f52389fc5482e50a12396f8dda747
+  - node: 01a2bd7d-5311-74a5-931c-8fde469f8c9f
+    reviewed: 426c7d56750c3ee6441fab613f7fa10149789902eb55c432f495ae9161431533
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/flush/parts.rs"
+        name: "where_every_second_request_is_answered_502_every_entry_goes_and_none_is_marked"
+        body: c3e9ef4fa3b561f7554d1b0ee0fda7b6433d6d1cd0f73fc71748b0a0ffd80591
   - node: 01a2a2b6-fe3e-73b6-a15f-22503c2bb330
     reviewed: c009c66c113e0b07f3f186e83a3df9e0e39dfa98af342431680fd30a82f00c72
     tests:
@@ -62107,11 +62143,17 @@ links:
         name: "a_run_with_nothing_to_send_to_the_address_asks_for_no_token"
         body: 6d5e3c0be4232986d68fbcfccb287a75b8a655e1103c0090ff7c8290d637ac01
   - node: 01a2a2b9-2d1e-703f-8a67-598e7c42772e
-    reviewed: d20e0119f4f1d83a4d0d591c5764e48cac52657a08cfe4975f665246e4abaa21
+    reviewed: ce6f7a659db9d3267a6db62fdf0963e1eebfe43e3f28124c638577c8f3e63bfe
     tests:
       - file: "crates/loft-cli/tests/yard/connected/sign_in/flush.rs"
         name: "of_two_sign_ins_to_one_yard_server_the_first_by_address_that_gives_a_token_is_used"
         body: 3ca1488cc3e2d1322ed381ae0bb499030e9f0ec39463a0a112958c3be5e96f89
+      - file: "crates/loft-cli/tests/yard/connected/sign_in/gives_way.rs"
+        name: "of_two_sign_ins_of_which_yard_server_refuses_the_first_the_second_sends_every_entry_in_one_run"
+        body: 08e8d20909a0e9033c3866d159b7a1a8855f4bfacfbc41f7be83df2c35156bca
+      - file: "crates/loft-cli/tests/yard/connected/sign_in/gives_way.rs"
+        name: "a_sign_in_that_gives_no_token_is_passed_over_for_the_one_after_it"
+        body: 0962a05f15e7a29f3b1ca4a5a77b8db9568303eeb5dc7f248dcd4b3f29bd2f6c
   - node: 01a2a2b9-2d1e-703f-8a67-598ff1c0ef15
     reviewed: 8c4bdf2b10e88ee05e4aef3d71df555e9b74a428fa6828a47ff317b1b5f96352
     tests:
@@ -62123,16 +62165,16 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/connected/sign_in/unsigned.rs"
         name: "a_sign_in_the_remote_no_longer_refreshes_loses_no_version_and_a_new_one_sends_them_all"
-        body: a41dfc028af1e930cc1bc867c2ec8ef60c8b2da42b632d2a6ad24454c7742758
+        body: 825dded90a53183e2b8ecd23866593e935cc1e5c24170c0125813a27693b4cc6
       - file: "crates/loft-cli/tests/yard/connected/sign_in/unsigned.rs"
         name: "a_silent_authorization_server_is_waited_for_as_a_batch_is_and_asks_for_no_sign_in"
         body: 28a7597df8641704b2a5528264fb06284f23d49469c883fc7b27c63d6c91d048
   - node: 01a2a2b9-2d1e-703f-8a67-5992c995e7db
-    reviewed: 7ae3543fc297144a642ae3db91836737b0f579964ad40aeefcbe2a2047f84198
+    reviewed: 93494ccbf81cfbc93ec97908a6ada031a9564aee825c63b2f7d306d3dbd41be4
     tests:
       - file: "crates/loft-cli/tests/yard/connected/sign_in/unsigned.rs"
         name: "a_sign_in_the_remote_no_longer_refreshes_loses_no_version_and_a_new_one_sends_them_all"
-        body: a41dfc028af1e930cc1bc867c2ec8ef60c8b2da42b632d2a6ad24454c7742758
+        body: 825dded90a53183e2b8ecd23866593e935cc1e5c24170c0125813a27693b4cc6
   - node: 01a2a2b9-2d1e-703f-8a67-5993c520d967
     reviewed: 0f675d65987ffc6babc5efc9a1ba6bbb118f62e00eb97cf8a68ec217381367bc
     tests:
@@ -62148,18 +62190,36 @@ links:
       - file: "crates/loft-cli/src/yard/connected/flush/backoff.rs"
         name: "a_run_that_got_no_token_counts_as_one_whose_batch_did_not_go"
         body: 863e3c16951e2fa117ff29850165ef49207c815eaaaca22ef9f475ca5b59093d
+  - node: 01a2bd7d-5312-753b-99dd-8573c0c9f4eb
+    reviewed: c9df010b9b01f9b709b3860587f51c8b38e1fa350076936f30e5765b2cccf1a2
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/sign_in/gives_way.rs"
+        name: "of_two_sign_ins_of_which_yard_server_refuses_the_first_the_second_sends_every_entry_in_one_run"
+        body: 08e8d20909a0e9033c3866d159b7a1a8855f4bfacfbc41f7be83df2c35156bca
+      - file: "crates/loft-cli/tests/yard/connected/sign_in/gives_way.rs"
+        name: "the_request_that_was_refused_is_sent_again_whether_a_batch_a_probe_a_part_or_one_sent_once_more"
+        body: 42b916c1aa761f004c55da817a7fb59605f6645a20aa9bf089e61813c60a56fb
+  - node: 01a2bd7d-5312-753b-99dd-85746c220d55
+    reviewed: d9a29fb83621637677e1cefe888f1d3d150bea44fe9cc6258daa836bdcf53591
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/sign_in/gives_way.rs"
+        name: "of_two_sign_ins_of_which_yard_server_refuses_the_first_the_second_sends_every_entry_in_one_run"
+        body: 08e8d20909a0e9033c3866d159b7a1a8855f4bfacfbc41f7be83df2c35156bca
+      - file: "crates/loft-cli/tests/yard/connected/sign_in/gives_way.rs"
+        name: "where_yard_server_refuses_every_sign_in_each_is_asked_once_named_and_recorded_as_refused"
+        body: 036a70ac987925a138de60cf25728f6e2474061a0abddf8ac78c38b09873db32
   - node: 01a2a3de-149c-706f-b91d-7f4f8f217a2b
-    reviewed: 6f7280ecb692453032b45dea175b68ae4baa30de94577839186f597795e1160e
+    reviewed: 30c1955a28dc4b70f7b126914ac4624369bc82a6a0b9a91f0139551686dd0bb7
     tests:
       - file: "crates/loft-cli/tests/yard/connected/sign_in/unsigned.rs"
         name: "a_sign_in_whose_token_yard_server_refuses_loses_no_version_and_is_named_with_its_login"
         body: 9eb16f050ca47b1c51e905e82507376ce6601c69836dd9586903a40aed6f930e
       - file: "crates/loft-cli/tests/yard/connected/sign_in/unsigned.rs"
-        name: "of_two_sign_ins_over_one_yard_server_the_one_that_gave_the_refused_token_is_named"
-        body: 9bc1e4361e26e6e95d29fdf05ba4ee2db20ebda9c552586392bae2212e526d74
-      - file: "crates/loft-cli/tests/yard/connected/sign_in/unsigned.rs"
         name: "a_sign_in_s_refused_token_ends_the_run_and_names_its_login_whichever_request_the_refusal_answers"
         body: a707025ecd223e7be4fbe5e95e67326b62bfaaf461b16a5fc00515c1b3a27861
+      - file: "crates/loft-cli/tests/yard/connected/sign_in/gives_way.rs"
+        name: "a_sign_in_the_remote_refuses_and_one_yard_server_does_are_both_named_and_recorded"
+        body: 37ad9f4b3392ecfd2640dc818d44aa9c221e2aada918937cc72260acb8324969
   - node: 01a2a3de-149c-706f-b91d-7f5084ca10e6
     reviewed: 65c8b55cdd53f8047a5068f7320afd0454bbf9ee14eb27670f6d382cf3b97ada
     tests:
@@ -62201,10 +62261,13 @@ links:
         body: 2ab5e56b21c7b3d6fa7fb4e420ac53ff7885061d5c64e38ea43dff17f0367ec9
       - file: "crates/loft-cli/src/yard/connected/flush/tests/time.rs"
         name: "a_run_whose_5_minutes_pass_before_every_sign_in_was_asked_names_no_client_to_wait_for"
-        body: 8163fbea3f1c8782f51ea91362200dc68468de8c922297f81a18e1be587292e2
+        body: ae5d4d7d885283c66d3a9fce0bcf3d172663a3c0afc15ec0163488cf5393ffc3
       - file: "crates/loft-cli/tests/yard/connected/sign_in/refused.rs"
         name: "where_one_of_two_sign_ins_was_not_answered_or_not_so_that_it_reads_no_wait_is_recorded"
         body: 5eb309529e3885a366e346be6bdc770d324875fcb7909e8ef8afb2eac311c7ed
+      - file: "crates/loft-cli/tests/yard/connected/sign_in/gives_way.rs"
+        name: "where_yard_server_refuses_one_sign_in_and_another_got_no_answer_no_wait_is_recorded"
+        body: 5b3fa6495b963f43b0b032d1de95da9334d99b9c49bd4158a0057f617000c630
   - node: 01a2a854-8364-77c9-a236-e777be435148
     reviewed: 8ec8165a2e66ca5300fc2b8b30578cf03c2992aa8cb0c7aa5a58943e6f6ebb5d
     tests:

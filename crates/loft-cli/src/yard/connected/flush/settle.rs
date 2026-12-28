@@ -8,7 +8,7 @@
 //! Any other answer settles nothing. A `413` to a batch of several versions says it is too large,
 //! whoever answered it. A `429` or `503` whose `Retry-After` reads as a time that can be dated asks
 //! the run to come back later. A `401` with Yard Server's own code says that it refuses the token,
-//! and nothing of a version: no other batch would go with it. After every other answer, a `400`,
+//! and nothing of a version: no batch would go with it. After every other answer, a `400`,
 //! `401` or `413` without Yard Server's own code among them, which comes from something on the way,
 //! such as a proxy, the batch did not go, nor did it where no answer came.
 
@@ -22,6 +22,7 @@ use yardlog::codec::connected::batch::batch;
 use yardlog_store::outbox::{Entry, Outbox};
 
 use super::limits::Limits;
+use crate::connect::remote::KEPT_LOGIN;
 use crate::connect::remote::signins::Companion;
 use crate::escaped::Escaped;
 use crate::machine::network;
@@ -119,7 +120,8 @@ pub(super) enum Sent {
     ComeBack(u64),
     /// The batch, of more than one version, was answered `413`.
     TooLarge,
-    /// Yard Server refused the token, which ends the run with this failure.
+    /// Yard Server refused the token, which ends the run with this failure where no other sign-in
+    /// gives one.
     TokenRefused(Failed),
     /// The batch did not go.
     Stayed(Stayed),
@@ -170,13 +172,17 @@ pub(super) fn refused(outbox: &Outbox) -> Option<String> {
     })
 }
 
+/// A token to send with, and the kept sign-in that gave it, where one did.
+pub(super) struct Token<'a> {
+    pub bearer: String,
+    pub sign_in: Option<&'a Companion>,
+}
+
 /// What sends the batches of one run to the address of `outbox`, which the network client
 /// accepts, with `token`.
 pub(super) struct Sender<'a> {
     pub outbox: &'a Outbox,
-    pub token: String,
-    /// The kept sign-in that gave the token, where one did.
-    pub sign_in: Option<&'a Companion>,
+    pub token: Token<'a>,
     pub limits: &'a Limits<'a>,
 }
 
@@ -187,7 +193,7 @@ impl Sender<'_> {
         let records: Vec<&str> = entries.iter().map(|entry| entry.record.as_str()).collect();
         let body = batch(&records);
         let url = format!("{}/{BATCHES}", self.outbox.endpoint());
-        let bearer = format!("Bearer {}", self.token);
+        let bearer = format!("Bearer {}", self.token.bearer);
         let headers = [
             ("Authorization", bearer.as_str()),
             ("Content-Type", "application/json"),
@@ -233,14 +239,14 @@ impl Sender<'_> {
         }
     }
 
-    /// The failure of a run whose token Yard Server refused with `status` and `body`: where a kept
+    /// The failure of the token, which Yard Server refused with `status` and `body`: where a kept
     /// sign-in gave it, one of the sign-in, which says what signs in again.
     fn token_refused(&self, status: u16, body: &[u8]) -> Failed {
-        match self.sign_in {
+        match self.token.sign_in {
             Some(sign_in) => Failed::sign_in(
                 format!(
-                    "Yard Server refused the sign-in to {} with {status} `{}`: `loft remote \
-                     login` signs in to it again",
+                    "Yard Server refused the sign-in to {} with {status} `{}`: {KEPT_LOGIN} signs \
+                     in to it again",
                     Escaped(&sign_in.remote),
                     own_code(status)
                 ),
