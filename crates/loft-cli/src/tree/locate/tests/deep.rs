@@ -64,3 +64,21 @@ fn a_javascript_test_registered_through_8000_modifiers_is_located_on_a_1_mib_sta
         format!("test . skip{only} ( \"deep\" , ( ) => {{ }} )")
     );
 }
+
+#[test]
+fn a_python_test_whose_brackets_nest_12000_deep_is_located_on_a_1_mib_stack() {
+    const DEPTH: usize = 12_000;
+    let (open, close) = ("(".repeat(DEPTH), ")".repeat(DEPTH));
+    let source = format!("def deep():\n    x = {open}1{close}\n");
+    let parsed = located_on_a_small_stack("deep.py", source);
+    let test = only_test(&parsed);
+    assert_eq!(test.name, "deep");
+    assert_eq!((test.lines.first, test.lines.last), (1, 2));
+    // The line that starts outside any bracket keeps its break and indentation; none is written
+    // inside the brackets, however many are open.
+    let (open, close) = ("( ".repeat(DEPTH), " )".repeat(DEPTH));
+    assert_eq!(
+        test.canonical,
+        format!("def deep ( ) :\n    x = {open}1{close}")
+    );
+}
