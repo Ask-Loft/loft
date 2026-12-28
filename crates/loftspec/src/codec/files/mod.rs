@@ -3,6 +3,7 @@
 
 pub(super) mod canon;
 pub(super) mod layout;
+pub(super) mod monitoring;
 pub(super) mod node_files;
 
 use std::collections::{BTreeMap, BTreeSet};

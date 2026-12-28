@@ -1,0 +1,272 @@
+//! The declaration's own shape: its three lists, what each record holds, the fields it needs,
+//! and the size of its file.
+
+use loftspec::base::monitoring::{
+    Declaration, DimensionName, EventKind, EventSource, Measure, Unit,
+};
+use loftspec::codec::read_declaration;
+
+use super::{DECLARED, EXAMPLE, example_with, read, refused};
+
+const LIST: &str = "expected a list of at least one entry";
+
+fn names_of(kind: &EventKind) -> (Vec<&str>, Vec<(&str, Unit)>) {
+    let dimensions = kind.dimensions.iter().map(DimensionName::as_str).collect();
+    let measures = kind.measures.iter();
+    let measures = measures.map(|measure| (measure.name.as_str(), measure.name.unit()));
+    (dimensions, measures.collect())
+}
+
+#[test]
+fn the_event_sources_and_the_event_kinds_are_read_in_the_order_written() {
+    let Declaration {
+        sources, events, ..
+    } = read(EXAMPLE);
+    let sources: Vec<&str> = sources.iter().map(|source| source.name.as_str()).collect();
+    assert_eq!(sources, ["shelf-server.eu_1", "shelf-worker"]);
+    let kinds: Vec<&str> = events.iter().map(|kind| kind.name.as_str()).collect();
+    assert_eq!(kinds, ["http_request", "search", "worker_started"]);
+    let request = (
+        vec!["route", "status"],
+        vec![
+            ("duration_ms", Unit::Milliseconds),
+            ("response_bytes", Unit::Bytes),
+        ],
+    );
+    assert_eq!(names_of(&events[0]), request);
+    let search = (
+        vec!["outcome", "country"],
+        vec![("results_count", Unit::Count)],
+    );
+    assert_eq!(names_of(&events[1]), search);
+}
+
+#[test]
+fn the_fields_of_each_record_are_those_the_format_defines() {
+    assert_eq!(Declaration::FIELDS, ["sources", "events", "bindings"]);
+    assert_eq!(EventSource::FIELDS, ["name"]);
+    assert_eq!(EventKind::FIELDS, ["name", "dimensions", "measures"]);
+    assert_eq!(Measure::FIELDS, ["name"]);
+}
+
+#[test]
+fn a_declaration_without_bindings_is_read_with_none() {
+    assert_eq!(read(DECLARED).bindings, []);
+    assert_eq!(read(EXAMPLE).bindings.len(), 3);
+}
+
+#[test]
+fn an_event_kind_without_dimensions_or_without_measures_is_read_with_none() {
+    let with = |rest: &str| {
+        let text = format!("sources:\n  - name: api\nevents:\n  - name: search\n{rest}");
+        read(&text).events.remove(0)
+    };
+    let measures = with("    measures:\n      - name: duration_ms\n");
+    assert_eq!(measures.dimensions, []);
+    assert_eq!(measures.measures.len(), 1);
+    let dimensions = with("    dimensions:\n      - outcome\n");
+    assert_eq!(dimensions.dimensions.len(), 1);
+    assert_eq!(dimensions.measures, []);
+    let neither = with("");
+    assert_eq!((neither.dimensions, neither.measures), (vec![], vec![]));
+}
+
+#[test]
+fn a_construct_outside_the_yaml_subset_is_an_error_where_it_stands() {
+    refused(&format!("^# Who sends events.\n{DECLARED}"), "a comment");
+    refused("sources: ^[api]\n", "a flow collection");
+    refused("sources:\n  - name: ^'api'\n", "a single-quoted scalar");
+    refused(
+        &format!("{DECLARED}^events:\n  - name: search\n"),
+        "the field `events` is repeated",
+    );
+}
+
+#[test]
+fn bytes_that_are_not_utf_8_are_an_error_at_their_offset() {
+    let error = read_declaration(b"sources:\n  - name: \xff\n").unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "spec/berth.yaml:byte 19: the bytes are not UTF-8"
+    );
+}
+
+#[test]
+fn a_field_the_format_does_not_define_is_an_error_in_every_record_of_the_declaration() {
+    let undefined = |name: &str| format!("the field `{name}` is not one the Format defines here");
+    refused(&format!("{DECLARED}^owner: shelf\n"), &undefined("owner"));
+    refused(
+        &example_with(
+            "  - name: shelf-worker\n",
+            "  - name: shelf-worker\n    ^host: a\n",
+        ),
+        &undefined("host"),
+    );
+    refused(
+        &example_with(
+            "  - name: worker_started\n",
+            "  - name: worker_started\n    ^sources:\n      - shelf-worker\n",
+        ),
+        &undefined("sources"),
+    );
+    refused(
+        &example_with(
+            "      - name: duration_ms\n",
+            "      - name: duration_ms\n        ^unit: ms\n",
+        ),
+        &undefined("unit"),
+    );
+}
+
+#[test]
+fn a_declaration_without_sources_or_without_events_is_an_error() {
+    refused(
+        "^events:\n  - name: search\n",
+        "the field `sources` is required",
+    );
+    refused(
+        "^sources:\n  - name: api\n",
+        "the field `events` is required",
+    );
+}
+
+#[test]
+fn an_empty_file_is_an_error_at_its_start() {
+    for text in ["^", "^\n\n"] {
+        refused(text, "expected a monitoring declaration; the file is empty");
+    }
+}
+
+#[test]
+fn an_event_source_an_event_kind_and_a_measure_without_a_name_are_errors() {
+    refused(
+        &example_with("  - name: search\n    dimensions:", "  - ^dimensions:"),
+        "the field `name` is required",
+    );
+    // An event source and a measure have no other field, so one without a name is blank or
+    // holds a field the Format does not define.
+    let undefined = "the field `label` is not one the Format defines here";
+    for (named, start) in [
+        ("  - name: shelf-worker\n", "  -"),
+        ("      - name: results_count\n", "      -"),
+    ] {
+        let blank = example_with(named, &format!("{start}^\n"));
+        refused(&blank, "expected a mapping");
+        let other = example_with(named, &format!("{start} ^label: a\n"));
+        refused(&other, undefined);
+    }
+}
+
+#[test]
+fn a_list_written_with_no_entry_is_an_error_wherever_the_format_defines_a_list() {
+    refused("sources:^\nevents:\n  - name: search\n", LIST);
+    refused("sources:\n  - name: api\nevents:^\n", LIST);
+    refused(&format!("{DECLARED}bindings:^\n"), LIST);
+    refused(
+        &example_with(
+            "    dimensions:\n      - route\n      - status\n",
+            "    dimensions:^\n",
+        ),
+        LIST,
+    );
+    refused(
+        &example_with(
+            "    measures:\n      - name: results_count\n",
+            "    measures:^\n",
+        ),
+        LIST,
+    );
+    refused(
+        &example_with(
+            "    sources:\n      - shelf-server.eu_1\n",
+            "    sources:^\n",
+        ),
+        LIST,
+    );
+    refused(
+        &example_with(
+            "    counts:\n      - dimension: outcome\n        is:\n          - failed\n          - timeout\n",
+            "    counts:^\n",
+        ),
+        LIST,
+    );
+    refused(
+        &example_with(
+            "    reads:\n      - dimension: country\n        not:\n          - \"\"\n",
+            "    reads:^\n",
+        ),
+        LIST,
+    );
+    refused(
+        &example_with("        not:\n          - \"\"\n", "        not:^\n"),
+        LIST,
+    );
+    refused(
+        &example_with(
+            "        is:\n          - failed\n          - timeout\n",
+            "        is:^\n",
+        ),
+        LIST,
+    );
+}
+
+#[test]
+fn a_text_where_the_format_defines_a_list_or_a_record_is_an_error() {
+    refused("sources: ^api\nevents:\n  - name: search\n", LIST);
+    refused("sources:\n  - name: api\nevents: ^search\n", LIST);
+    refused(
+        "sources:\n  - ^api\nevents:\n  - name: search\n",
+        "expected a mapping",
+    );
+    refused("^declaration\n", "`declaration` is not a field name");
+    refused("^- sources\n", "expected a mapping");
+    refused(
+        &example_with("      - name: results_count\n", "      - ^results_count\n"),
+        "expected a mapping",
+    );
+    refused(&format!("{DECLARED}bindings: ^none\n"), LIST);
+}
+
+#[test]
+fn a_list_or_a_record_where_the_format_defines_a_text_is_an_error() {
+    refused(
+        "sources:\n  - name:\n      ^- api\nevents:\n  - name: search\n",
+        "expected a scalar",
+    );
+    refused(
+        &example_with("      - outcome\n", "      - ^name: outcome\n"),
+        "expected a scalar",
+    );
+    refused(
+        &example_with("    window: 6h\n", "    window:\n      ^hours: 6\n"),
+        "expected a scalar",
+    );
+    refused(
+        "sources:\n  - name:^\nevents:\n  - name: search\n",
+        "expected a scalar",
+    );
+}
+
+#[test]
+fn a_misspelled_field_is_the_error_reported_rather_than_the_field_it_leaves_out() {
+    refused(
+        &example_with("    window: 6h\n", "    ^windw: 6h\n"),
+        "the field `windw` is not one the Format defines here",
+    );
+}
+
+/// A declaration of `size` bytes: the example, then empty lines.
+fn sized(size: usize) -> String {
+    format!("{EXAMPLE}{}", "\n".repeat(size - EXAMPLE.len()))
+}
+
+#[test]
+fn a_declaration_of_262144_bytes_is_read_and_a_longer_one_is_an_error_that_states_the_limit() {
+    assert_eq!(read(&sized(262_144)), read(EXAMPLE));
+    let error = read_declaration(sized(262_145).as_bytes()).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "spec/berth.yaml: the file holds 262145 bytes; a monitoring declaration holds at most \
+         262144"
+    );
+}

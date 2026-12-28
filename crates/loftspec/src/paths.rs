@@ -36,6 +36,7 @@ pub const TAGS: &str = "tags.yaml";
 pub const CATEGORIES: &str = "categories.yaml";
 pub const TERMS: &str = "terms.yaml";
 pub const LINT: &str = "lint.yaml";
+pub const MONITORING: &str = "berth.yaml";
 
 /// What a file is, from its path.
 #[derive(Debug, Clone, PartialEq, Eq)]

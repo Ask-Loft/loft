@@ -1,0 +1,313 @@
+//! The strict reading of the monitoring declaration, `spec/berth.yaml`. Its author alone writes
+//! it, so it is no record of the schema, which also says how `loft fmt` lays a file out. Each
+//! departure from its shape is an error at its line and column, and the first one met is the
+//! file's one read error, as it is of a record's file.
+
+use std::collections::BTreeSet;
+use std::fmt::Display;
+use std::ops::RangeInclusive;
+use std::str::FromStr;
+
+use crate::base::content::ext::MAX_INTEGER;
+use crate::base::monitoring::{
+    BindingName, Choice, Declaration, DimensionName, EventKind, EventKindName, EventSource,
+    ListedValue, Measure, MeasureName, MonitoringBinding, Reading, ReadingName, SourceName, Values,
+    Window,
+};
+use crate::base::yaml::{self, Entry, Node, Position, Style, Value};
+use crate::codec::error::{Problem, ReadError};
+use crate::codec::strict::{Fields, Strict};
+use crate::identity::Key;
+use crate::ids::QualityAttributeId;
+use crate::paths::{MONITORING, SpecPath};
+
+/// The most bytes the file holds: 256 KiB.
+const MAX_BYTES: usize = 262_144;
+
+// What an error says that a value is not.
+const NAME: &str = "a name: a lowercase letter followed by at most 62 lowercase letters, digits \
+                    and underscores";
+const SOURCE: &str = "an event source's name: a lowercase letter or a digit followed by at most \
+                      62 lowercase letters, digits, dots, underscores and hyphens";
+const MEASURE: &str = "a measure's name: a lowercase letter followed by at most 62 lowercase \
+                       letters, digits and underscores that end in its unit, `_ms`, `_bytes`, \
+                       `_cents` or `_count`";
+const QUALITY_ATTRIBUTE: &str = "the key of a Quality Attribute, a lowercase hyphenated UUID";
+const READING: &str = "a reading: `p95`, `p99`, `median`, `mean`, `maximum`, `minimum`, `total`, \
+                       `share` or `share_over`";
+const WINDOW: &str = "a window: `1h`, `2h`, `3h`, `4h`, `6h`, `8h`, `12h` or `24h`";
+const THRESHOLD: &str = "a whole number from -9007199254740991 to 9007199254740991 in its \
+                         shortest form, without quotes";
+const MINIMUM_SAMPLE: &str = "a whole number from 1 to 9007199254740991 in its shortest form, \
+                              without quotes";
+
+/// Reads a monitoring declaration from the bytes of its file. What its bindings name is looked
+/// up nowhere, neither in the declaration nor in a document.
+///
+/// # Errors
+///
+/// The first place where the file breaks its shape, at its line and column, or a file longer
+/// than 262,144 bytes.
+pub fn read_declaration(bytes: &[u8]) -> Result<Declaration, ReadError> {
+    let path = SpecPath::new(MONITORING);
+    if bytes.len() > MAX_BYTES {
+        let long = format!(
+            "the file holds {} bytes; a monitoring declaration holds at most {MAX_BYTES}",
+            bytes.len()
+        );
+        return Err(ReadError::at(&path, None, Problem::Shape(long)));
+    }
+    let root = yaml::read(bytes).map_err(|error| ReadError::yaml(&path, error))?;
+    let Some(root) = root else {
+        let empty = Problem::Expected("a monitoring declaration; the file is empty");
+        return Err(ReadError::at(&path, Some(Position::new(1, 1)), empty));
+    };
+    let mut reader = Reader::default();
+    let declaration = reader.declaration(&root);
+    match reader.fault {
+        None => Ok(declaration),
+        Some((position, problem)) => Err(ReadError::at(&path, position, problem)),
+    }
+}
+
+/// Reads each record of the declaration, leaving out one that is at fault, so that what it reads
+/// is whole only where it met no fault.
+#[derive(Default)]
+struct Reader {
+    /// The first fault met.
+    fault: Option<(Option<Position>, Problem)>,
+}
+
+impl Strict for Reader {
+    fn fail(&mut self, position: Option<Position>, problem: Problem) {
+        self.fault.get_or_insert((position, problem));
+    }
+}
+
+impl Reader {
+    fn declaration(&mut self, root: &Node) -> Declaration {
+        let fields = self.fields(root, Declaration::FIELDS);
+        let sources = self.required(root, fields, "sources");
+        let sources = self.listed(sources);
+        let events = self.required(root, fields, "events");
+        let events = self.listed(events);
+        let bindings = self.listed(fields.get("bindings"));
+        self.once(values(sources, "name"), "the event sources");
+        self.once(values(events, "name"), "the event kinds");
+        self.once(values(bindings, "name"), "the monitoring bindings");
+        Declaration {
+            sources: self.each(sources, Self::event_source),
+            events: self.each(events, Self::event_kind),
+            bindings: self.each(bindings, Self::binding),
+        }
+    }
+
+    fn event_source(&mut self, node: &Node) -> Option<EventSource> {
+        let fields = self.fields(node, EventSource::FIELDS);
+        let name = self.needed(node, fields, "name", SOURCE, SourceName::parse)?;
+        Some(EventSource { name })
+    }
+
+    fn event_kind(&mut self, node: &Node) -> Option<EventKind> {
+        let fields = self.fields(node, EventKind::FIELDS);
+        let name = self.needed(node, fields, "name", NAME, EventKindName::parse);
+        let dimensions = self.listed(fields.get("dimensions"));
+        let measures = self.listed(fields.get("measures"));
+        self.once(
+            dimensions.iter().chain(values(measures, "name")),
+            "the dimensions and measures of the event kind",
+        );
+        Some(EventKind {
+            name: name?,
+            dimensions: self.each(dimensions, |reader, node| {
+                reader.parsed(node, NAME, DimensionName::parse)
+            }),
+            measures: self.each(measures, Self::measure),
+        })
+    }
+
+    fn measure(&mut self, node: &Node) -> Option<Measure> {
+        let fields = self.fields(node, Measure::FIELDS);
+        let name = self.needed(node, fields, "name", MEASURE, MeasureName::parse)?;
+        Some(Measure { name })
+    }
+
+    fn binding(&mut self, node: &Node) -> Option<MonitoringBinding> {
+        let fields = self.fields(node, MonitoringBinding::FIELDS);
+        let key = |text: &str| Key::parse(text).ok().map(QualityAttributeId::new);
+        let sample = 1..=MAX_INTEGER.unsigned_abs();
+        let sources = self.listed(fields.get("sources"));
+        self.once(sources, "the event sources of the monitoring binding");
+        Some(MonitoringBinding {
+            name: self.needed(node, fields, "name", NAME, BindingName::parse)?,
+            quality_attribute: self.needed(
+                node,
+                fields,
+                "qualityAttribute",
+                QUALITY_ATTRIBUTE,
+                key,
+            )?,
+            event: self.needed(node, fields, "event", NAME, EventKindName::parse)?,
+            reading: self.reading(node, fields)?,
+            window: self.needed(node, fields, "window", WINDOW, Window::parse)?,
+            minimum_sample: fields
+                .get("minimumSample")
+                .and_then(|entry| self.whole_number(&entry.value, &sample, MINIMUM_SAMPLE)),
+            sources: self.each(sources, |reader, node| {
+                reader.parsed(node, SOURCE, SourceName::parse)
+            }),
+            reads: self.choices(fields.get("reads")),
+        })
+    }
+
+    /// A monitoring binding's `reading`, with the fields it needs and none that it does not take.
+    fn reading(&mut self, node: &Node, fields: Fields<'_>) -> Option<Reading> {
+        let name = self.needed(node, fields, "reading", READING, ReadingName::parse)?;
+        for field in ["measure", "threshold", "counts"] {
+            let written = name.as_str();
+            let (position, wrong) = match (name.fields().contains(&field), fields.get(field)) {
+                (true, None) => (node.position, "needs"),
+                (false, Some(entry)) => (entry.key_position, "takes no"),
+                _ => continue,
+            };
+            let shape = format!("the reading `{written}` {wrong} `{field}`");
+            self.fail(Some(position), Problem::Shape(shape));
+        }
+        if name == ReadingName::Share {
+            let counts = self.choices(fields.get("counts"));
+            return Some(Reading::Share { counts });
+        }
+        let measure = &fields.get("measure")?.value;
+        let measure = self.parsed(measure, MEASURE, MeasureName::parse)?;
+        if let Some(aggregation) = name.aggregation() {
+            return Some(Reading::Combined {
+                measure,
+                aggregation,
+            });
+        }
+        let threshold = &fields.get("threshold")?.value;
+        let threshold = self.whole_number(threshold, &(-MAX_INTEGER..=MAX_INTEGER), THRESHOLD)?;
+        Some(Reading::ShareOver { measure, threshold })
+    }
+
+    /// The entries of a `reads` or a `counts`.
+    fn choices(&mut self, field: Option<&Entry>) -> Vec<Choice> {
+        let entries = self.listed(field);
+        self.once(values(entries, "dimension"), "the dimensions of the list");
+        self.each(entries, Self::choice)
+    }
+
+    fn choice(&mut self, node: &Node) -> Option<Choice> {
+        let fields = self.fields(node, Choice::FIELDS);
+        let dimension = self.needed(node, fields, "dimension", NAME, DimensionName::parse);
+        let values = match (fields.get("is"), fields.get("not")) {
+            (Some(is), None) => Values::Is(self.listed_values(is)),
+            (None, Some(not)) => Values::Not(self.listed_values(not)),
+            (is, _) => {
+                let shape = if is.is_some() {
+                    "an entry holds both `is` and `not`"
+                } else {
+                    "an entry holds neither `is` nor `not`"
+                };
+                self.fail(Some(node.position), Problem::Shape(shape.to_owned()));
+                return None;
+            }
+        };
+        Some(Choice {
+            dimension: dimension?,
+            values,
+        })
+    }
+
+    /// The values that an `is` or a `not` lists.
+    fn listed_values(&mut self, field: &Entry) -> Vec<ListedValue> {
+        let items = self.listed(Some(field));
+        self.once(items, "the values of the list");
+        self.each(items, |reader, node| {
+            reader.scalar(node).map(ListedValue::new)
+        })
+    }
+
+    /// The scalar of the field `name`, which its record needs, as `parse` reads it.
+    fn needed<T>(
+        &mut self,
+        node: &Node,
+        fields: Fields<'_>,
+        name: &'static str,
+        expected: &'static str,
+        parse: impl Fn(&str) -> Option<T>,
+    ) -> Option<T> {
+        let entry = self.required(node, fields, name)?;
+        self.parsed(&entry.value, expected, parse)
+    }
+
+    /// A number of `range` written as its shortest plain decimal.
+    fn whole_number<T: FromStr + Display + PartialOrd>(
+        &mut self,
+        node: &Node,
+        range: &RangeInclusive<T>,
+        expected: &'static str,
+    ) -> Option<T> {
+        let plain = matches!(&node.value, Value::Scalar(scalar) if scalar.style == Style::Plain);
+        self.parsed(node, expected, |text| {
+            let number: T = text.parse().ok()?;
+            (plain && range.contains(&number) && number.to_string() == text).then_some(number)
+        })
+    }
+
+    /// The items of a list, which holds at least one where it is written.
+    fn listed<'a>(&mut self, field: Option<&'a Entry>) -> &'a [Node] {
+        match field.map(|entry| &entry.value) {
+            None => &[],
+            Some(Node {
+                value: Value::Sequence(items),
+                ..
+            }) => items,
+            Some(other) => {
+                let list = Problem::Expected("a list of at least one entry");
+                self.fail(Some(other.position), list);
+                &[]
+            }
+        }
+    }
+
+    /// What `read` reads of each of `items`.
+    fn each<T>(
+        &mut self,
+        items: &[Node],
+        mut read: impl FnMut(&mut Self, &Node) -> Option<T>,
+    ) -> Vec<T> {
+        items.iter().filter_map(|item| read(self, item)).collect()
+    }
+
+    /// An error where one of `nodes`, which stand among the things that `among` names, holds a
+    /// text that another holds earlier in the file.
+    fn once<'a>(&mut self, nodes: impl IntoIterator<Item = &'a Node>, among: &str) {
+        let texts = nodes.into_iter().filter_map(|node| match &node.value {
+            Value::Scalar(scalar) => Some((node.position, &scalar.text)),
+            _ => None,
+        });
+        let mut texts: Vec<(Position, &String)> = texts.collect();
+        texts.sort_unstable();
+        let mut seen = BTreeSet::new();
+        for (position, text) in texts {
+            if !seen.insert(text) {
+                let twice = format!("`{text}` stands twice among {among}");
+                self.fail(Some(position), Problem::Shape(twice));
+            }
+        }
+    }
+}
+
+/// The value of the field `name` in each of `records` that has it.
+fn values<'a>(records: &'a [Node], name: &str) -> impl Iterator<Item = &'a Node> {
+    records
+        .iter()
+        .filter_map(move |record| match &record.value {
+            Value::Mapping(entries) => {
+                let named = entries.iter().find(|entry| entry.key == name);
+                named.map(|entry| &entry.value)
+            }
+            _ => None,
+        })
+}

@@ -100,6 +100,18 @@ fn each_entry_point_on_a_document_held_in_memory_is_public() {
     assert_eq!(tree.sites(), &sites);
 }
 
+type ReadDeclaration =
+    fn(&[u8]) -> Result<loftspec::base::monitoring::Declaration, loftspec::codec::ReadError>;
+
+#[test]
+fn reading_a_monitoring_declaration_is_public_and_takes_only_the_bytes_of_its_file() {
+    let read: ReadDeclaration = loftspec::codec::read_declaration;
+    let declaration = read(b"sources:\n  - name: shelf\nevents:\n  - name: search\n").unwrap();
+    assert_eq!(declaration.sources[0].name.as_str(), "shelf");
+    assert_eq!(declaration.events[0].name.as_str(), "search");
+    assert!(read(b"sources:\n  - name: shelf\n").is_err());
+}
+
 type Settle = fn(
     &Document,
     loftspec::model::conflict::ConflictId,

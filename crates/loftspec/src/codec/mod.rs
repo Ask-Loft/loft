@@ -23,6 +23,7 @@ pub use copy_of::{CopyError, copy_of};
 pub use error::{Problem, ReadError, Site, site_fields, write_sites};
 pub use files::layout::{Sites, read_tree};
 pub(crate) use files::layout::{check_tree, parse_files};
+pub use files::monitoring::read_declaration;
 pub(crate) use files::node_files::{Under, filed_in_order, listed, node_files};
 pub use files::{Content, Files, Tree, lint_configuration};
 pub(crate) use files::{keyed_records, read_file, write_files};
