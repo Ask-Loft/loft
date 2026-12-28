@@ -26,7 +26,7 @@ use yardlog::record::body::Body;
 use yardlog::{Time, YardLog, query};
 use yardlog_store::git::YardGit;
 use yardlog_store::home::Home;
-use yardlog_store::session::branches;
+use yardlog_store::session::outermost;
 use yardlog_store::{Held, Place, YARD, YardStore};
 
 use super::watch::{FileStamp, stamp_of};
@@ -211,7 +211,7 @@ fn gather(home: &Home, port: u16, entries: &Entries) -> Result<Gathered, Failure
         let held = repositories.entry(repository.clone()).or_default();
         let mut logs = Vec::new();
         let mut assemblies = Vec::new();
-        for branch in branches(&place.tree)? {
+        for branch in outermost(&place.tree)? {
             let inherited = place.branch.as_deref() != Some(branch.as_str());
             let kept = entries.summary(&place, &branch, inherited, || {
                 summary(&place, &branch, inherited, port, &repository)

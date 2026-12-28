@@ -37,6 +37,9 @@ pub enum Past {
     Held(History),
     /// Yard Log is written in a format newer than this `loft` reads.
     Newer(Format),
+    /// Yard Log's folder holds a symbolic link, which this names by its path from there: nothing of
+    /// it is read, since the link may lead to a file of another repository.
+    Linked(String),
 }
 
 impl YardStore {
@@ -49,6 +52,10 @@ impl YardStore {
     ///
     /// As [`YardStore::read`].
     pub fn history(&self) -> Result<Past, YardStoreError> {
+        // Before the lock too: taking it finishes a write cut short, which writes into the folder.
+        if let Some(link) = self.folder.link() {
+            return Ok(Past::Linked(link));
+        }
         let _locked = self.locked()?;
         Ok(match self.load()?.0 {
             Held::Absent => Past::Absent,

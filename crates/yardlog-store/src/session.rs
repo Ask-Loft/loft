@@ -112,35 +112,98 @@ pub(crate) fn listed(dir: &Path) -> BTreeMap<String, Vec<u8>> {
         .collect()
 }
 
+/// What the search for Yard Logs in a worktree's `.yard/` finds, each by its path below `.yard/`,
+/// in order.
+#[derive(Debug, Default)]
+pub struct Found {
+    /// The branches whose Yard Log it holds: each folder that holds a root.
+    pub branches: Vec<String>,
+    /// The symbolic links that stand for a folder of a branch, which the search does not follow.
+    /// One that lies in a Yard Log's folder is that Yard Log's.
+    pub links: Vec<String>,
+}
+
 /// The branches whose Yard Log the worktree whose top is `tree` holds under `.yard/`: each folder
-/// that holds a root, by its path below `.yard/`, in order, and none within such a folder.
+/// that holds a root, by its path below `.yard/`, in order. One may lie below another: git allows
+/// no branch `fix/login` beside a branch `fix`, but once `fix` is removed its Yard Log stays. No
+/// symbolic link below `.yard/` is followed.
 ///
 /// # Errors
 ///
 /// A directory under `.yard/` cannot be read.
 pub fn branches(tree: &Path) -> Result<Vec<String>, YardStoreError> {
-    let mut found = Vec::new();
-    walk(&tree.join(YARD), "", &mut found)?;
-    found.sort();
+    Ok(found(tree)?.branches)
+}
+
+/// [`branches`], with the symbolic links that the search met.
+///
+/// # Errors
+///
+/// As [`branches`].
+pub fn found(tree: &Path) -> Result<Found, YardStoreError> {
+    search(tree, true)
+}
+
+/// [`branches`], but for each whose folder lies below another's, as the page server lists them: it
+/// searches every few seconds, and goes no deeper into a folder that holds a root.
+///
+/// # Errors
+///
+/// As [`branches`].
+pub fn outermost(tree: &Path) -> Result<Vec<String>, YardStoreError> {
+    Ok(search(tree, false)?.branches)
+}
+
+fn search(tree: &Path, below: bool) -> Result<Found, YardStoreError> {
+    let mut found = Found::default();
+    walk(
+        &tree.join(YARD),
+        "",
+        Within { log: false, below },
+        &mut found,
+    )?;
+    found.branches.sort();
+    found.links.sort();
     Ok(found)
 }
 
-fn walk(dir: &Path, rel: &str, found: &mut Vec<String>) -> Result<(), YardStoreError> {
+/// Where the search stands.
+#[derive(Clone, Copy)]
+struct Within {
+    /// In the folder of a Yard Log.
+    log: bool,
+    /// Whether the search goes on below a folder that holds a root.
+    below: bool,
+}
+
+fn walk(
+    dir: &Path,
+    rel: &str,
+    mut within: Within,
+    found: &mut Found,
+) -> Result<(), YardStoreError> {
     let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+        // A folder of a Yard Log's own that cannot be read is for the reading of that one to name.
+        Err(_) if within.log => return Ok(()),
         Err(error) => return Err(io_error(dir)(error).into()),
     };
-    // A folder that holds a root is a branch's Yard Log, and nothing below it is another: git
-    // allows no branch `a/b/c` beside a branch `a/b`.
     if !rel.is_empty() && dir.join(ROOT).is_file() {
-        found.push(rel.to_owned());
-        return Ok(());
+        found.branches.push(rel.to_owned());
+        if !within.below {
+            return Ok(());
+        }
+        within.log = true;
     }
     for entry in entries {
         let entry = entry.map_err(io_error(dir))?;
-        let path = entry.path();
-        if !path.is_dir() {
+        // The entry's own kind: that of a symbolic link, and not of what it leads to.
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
+        let link = kind.is_symlink() && !within.log && entry.path().is_dir();
+        if !kind.is_dir() && !link {
             continue;
         }
         let name = entry.file_name().to_string_lossy().into_owned();
@@ -154,7 +217,11 @@ fn walk(dir: &Path, rel: &str, found: &mut Vec<String>) -> Result<(), YardStoreE
         } else {
             format!("{rel}/{name}")
         };
-        walk(&path, &rel, found)?;
+        if link {
+            found.links.push(rel);
+        } else {
+            walk(&entry.path(), &rel, within, found)?;
+        }
     }
     Ok(())
 }

@@ -9,7 +9,7 @@ use std::fs;
 use serde_json::json;
 use yardlog::codec::session::FOLDERS;
 use yardlog_store::YardStoreError;
-use yardlog_store::session::{SessionFile, branches, is_session_id};
+use yardlog_store::session::{SessionFile, branches, found, is_session_id, outermost};
 
 use crate::common::{Tree, agent, at, holding, snapshot, write};
 
@@ -405,24 +405,57 @@ fn the_branches_a_worktree_holds_are_the_folders_with_a_root() {
     assert_eq!(branches(&tree.top()).unwrap(), ["feat/shelf", "main"]);
 }
 
-#[test]
-fn the_search_for_branches_goes_no_deeper_into_a_folder_that_holds_a_root() {
+/// A tree that holds the Yard Log of a branch `fix`, and below its folder that of `fix/login`,
+/// written once git held no branch `fix` any more.
+fn nested() -> Tree {
     let tree = Tree::new();
-    let store = tree.store("main");
-    write(
-        &store,
-        &json!([{ "id": "s", "kind": "stage", "title": "S" }]),
-    );
-    // A root within a Yard Log's own folders is none of a branch's: git allows no branch
-    // `main/below` beside `main`, so the search need not look there.
-    let below = store.folder().join("below");
-    fs::create_dir_all(&below).unwrap();
-    fs::copy(
-        store.folder().join(yardlog::codec::ROOT),
-        below.join(yardlog::codec::ROOT),
-    )
-    .unwrap();
-    assert_eq!(branches(&tree.top()).unwrap(), ["main"]);
+    for branch in ["fix", "fix/login"] {
+        write(
+            &tree.store(branch),
+            &json!([{ "id": "s", "kind": "stage", "title": "S" }]),
+        );
+    }
+    tree
+}
+
+#[test]
+fn the_yard_log_of_a_branch_is_found_below_the_folder_of_another_s() {
+    let tree = nested();
+    // A file stands where a folder of `fix` goes, which is none of a branch's.
+    tree.scratch.put("tree/.yard/fix/tokens", "");
+    assert_eq!(branches(&tree.top()).unwrap(), ["fix", "fix/login"]);
+}
+
+#[test]
+fn the_page_server_s_search_for_branches_goes_no_deeper_into_a_folder_that_holds_a_root() {
+    assert_eq!(outermost(&nested().top()).unwrap(), ["fix"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn the_search_for_branches_follows_no_symbolic_link_and_ends_at_once_where_one_leads_to_itself() {
+    use std::os::unix::fs::symlink;
+
+    let (tree, other) = (nested(), nested());
+    let yard = tree.top().join(".yard");
+    for (link, to) in [
+        ("a", "."),
+        ("b", "."),
+        ("feat/other", "../fix"),
+        ("fix/below", "."),
+        (".hidden", "."),
+        ("README", "fix/yardlog.yaml"),
+    ] {
+        fs::create_dir_all(yard.join("feat")).unwrap();
+        symlink(to, yard.join(link)).unwrap();
+    }
+    symlink(other.top().join(".yard"), yard.join("elsewhere")).unwrap();
+    assert_eq!(branches(&tree.top()).unwrap(), ["fix", "fix/login"]);
+    assert_eq!(outermost(&tree.top()).unwrap(), ["fix"]);
+    let found = found(&tree.top()).unwrap();
+    assert_eq!(found.branches, ["fix", "fix/login"]);
+    // A link in the folder of `fix` is that Yard Log's, and one to a file is no branch's.
+    assert_eq!(found.links, ["a", "b", "elsewhere", "feat/other"]);
 }
 
 #[test]

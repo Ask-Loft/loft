@@ -191,6 +191,7 @@
             "git",
             "store",
             "off",
+            "link",
             "outbox"
           ]
         },

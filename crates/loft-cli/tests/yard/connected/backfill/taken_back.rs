@@ -16,7 +16,7 @@ use crate::yard::connected::mode::{connected, entries, flush, keys, outbox};
 use crate::yard::connected::status::status;
 
 /// The version keys of entries no Yard Log of a test's tree holds.
-const FOREIGN: [&str; 2] = [
+pub(super) const FOREIGN: [&str; 2] = [
     "00000000-0000-7000-8000-000000000001",
     "00000000-0000-7000-8000-000000000002",
 ];
@@ -27,7 +27,7 @@ fn dead_file(yard: &Yard, key: &str) -> PathBuf {
 }
 
 /// Puts into `dead/` an entry for `endpoint` of the version `key`, titled `title`, as refused.
-fn put_dead(yard: &Yard, endpoint: &str, key: &str, title: &str) {
+pub(super) fn put_dead(yard: &Yard, endpoint: &str, key: &str, title: &str) {
     let file = dead_file(yard, key);
     let version = json!({ "key": key, "title": title });
     let record = json!({ "record": "version", "id": "old", "version": version });

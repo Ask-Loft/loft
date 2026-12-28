@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use yardlog::Format;
 use yardlog::codec::ROOT;
 use yardlog::merge::merge_file;
-use yardlog::record::keys::VersionKey;
+use yardlog::record::keys::{Key, VersionKey};
 use yardlog_store::outbox::{LeftOut, Source, Version};
 use yardlog_store::session::SessionFile;
 use yardlog_store::{History, Past, YardStore, YardStoreError};
@@ -189,7 +189,11 @@ fn two_folders_with_the_same_files_give_the_same_versions() {
 fn merge(base: &BTreeMap<String, Vec<u8>>, ours: &Path, theirs: &Path) {
     for (name, their) in files(theirs) {
         let path = ours.join(&name);
-        let our = fs::read(&path).unwrap();
+        // What one side alone holds is no conflict: git takes it as it is.
+        let Ok(our) = fs::read(&path) else {
+            fs::write(path, their).unwrap();
+            continue;
+        };
         let base = base.get(&name).map(Vec::as_slice);
         let merged = merge_file(&name, base, &our, &their).unwrap();
         fs::write(path, merged).unwrap();
@@ -220,6 +224,30 @@ fn a_copy_a_merge_left_unsettled_gives_every_version_as_written_and_no_file_chan
     assert_eq!(found.versions.len(), 5, "the passport and four versions");
     assert_eq!(brought.len(), 1);
     assert!(found.versions.contains(&brought[0]), "as it was written");
+}
+
+#[test]
+fn a_closed_yard_log_s_passport_has_a_greater_key_once_a_merge_brought_another_in() {
+    let (ours, theirs) = (Tree::new(), Tree::new());
+    let store = connected(&ours, "feat/x");
+    write(&store, &stage_and_note());
+    close_yard_log(&store);
+    write(&theirs.store("feat/x"), &stage_and_note());
+    // The key a write mints lies anywhere in the second of its Act: here at the end of it.
+    let closed = read(&store).root.closed.unwrap();
+    let last_of_second = Key::of_parts(closed.at.unix_seconds() * 1000 + 999, 4095, u64::MAX >> 2);
+    let sent = VersionKey::new(last_of_second);
+    merge(
+        &BTreeMap::new(),
+        &store.folder(),
+        &theirs.store("feat/x").folder(),
+    );
+    let root = read(&store).root;
+    assert_eq!(root.merged.len(), 1);
+    let found = history(&store);
+    assert_eq!(found.versions[0].of, file(ROOT));
+    assert!(found.versions[0].key > sent);
+    assert_eq!(history(&store), found, "one state gives one key");
 }
 
 #[test]

@@ -5,7 +5,8 @@
 //! never send; the session of an agent host runs the flush in the background.
 //!
 //! One flush sends at a time for each home of Yard, under the lock `~/.yard/flush.lock`, taken
-//! without waiting: a flush that finds it held ends at once as `busy`. A write never takes it.
+//! without waiting: a flush that finds it held ends at once as `busy`. A write never takes it, and
+//! the backfill holds it while it changes the outbox.
 //! Holding it, a flush keeps away from an address Yard Server asked it to come back to later, as
 //! `~/.yard/flush.json` records, and goes on with the next; it records each run it makes at one.
 
@@ -23,8 +24,9 @@ mod whole;
 use std::collections::BTreeSet;
 use std::time::Duration;
 
+use loft_ports::PortError;
 use loft_ports::clock::{Clock, SystemClock};
-use loft_ports::lock;
+use loft_ports::lock::{self, Locked};
 use yardlog_store::home::{Home, HomeFile};
 use yardlog_store::outbox::{self, Outbox};
 
@@ -129,6 +131,17 @@ fn whole(addresses: Vec<Address>) -> Whole {
             "the lock of the flush cannot be taken: {error}"
         ))),
     }
+}
+
+/// The lock of the flush, for `loft yard backfill`, held until it is dropped: a flush that finds it
+/// held is `busy`. Where another holds it, `waits` is called once, and the lock is waited for.
+pub(super) fn held(home: &Home, waits: impl FnOnce()) -> Result<Locked, PortError> {
+    let path = home.dir().join(LOCK);
+    if let Some(held) = lock::try_lock(&path)? {
+        return Ok(held);
+    }
+    waits();
+    lock::lock(&path)
 }
 
 /// The result of a run that did not get the lock, with the pause and the versions marked `later`

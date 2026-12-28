@@ -22,14 +22,14 @@ pub struct Stated {
 }
 
 impl Stated {
-    /// The version whose record is `record`, of the time `at` and the number `number`, that of the
-    /// file's format or the revision of Yard Log's root.
-    fn new(at: Time, number: u64, record: &Unkeyed) -> Self {
+    /// The version whose record is `record`, of the time `seconds` since the Unix epoch and the
+    /// number `number`, that of the file's format or the revision of Yard Log's root.
+    fn new(seconds: u64, number: u64, record: &Unkeyed) -> Self {
         let mut first = [0; 8];
         first.copy_from_slice(&Sha256::digest(record.text(None))[..8]);
         let first = u64::from_be_bytes(first);
         let number = u16::try_from(number).map_or(MOST, |number| number.min(MOST));
-        let key = Key::of_parts(at.unix_seconds() * 1000, number, first >> 2);
+        let key = Key::of_parts(seconds * 1000, number, first >> 2);
         let key = VersionKey::new(key);
         Self {
             key,
@@ -55,7 +55,8 @@ pub fn of_session(
     let node = parse(&name, file)?;
     let (ended, format) = session::state(&node).map_err(|error| FileError { file: name, error })?;
     let record = session_fields(yard_log, session, kind, &node);
-    Ok(Stated::new(ended, u64::from(format.number()), &record))
+    let number = u64::from(format.number());
+    Ok(Stated::new(ended.unix_seconds(), number, &record))
 }
 
 /// The least key a version of the state `file` of a session's file may have: that of the time its
@@ -76,17 +77,20 @@ pub fn least_key_of_session(file: &[u8]) -> Option<VersionKey> {
 pub fn of_git(yard_log: YardLogKey, file: &[u8]) -> Result<Stated, FileError> {
     let node = parse(position::FILE, file)?;
     Ok(Stated::new(
-        position::saved_in(&node)?,
+        position::saved_in(&node)?.unix_seconds(),
         position::NUMBER,
         &git_fields(yard_log, &node),
     ))
 }
 
-/// The version of the state of the passport that `root` holds.
+/// The version of the state of the passport that `root` holds. A merge changes the passport and
+/// records no Act, so the time of a root it left to be settled is a second after its latest Act:
+/// past any key that a write minted within the second of that Act, as the close of a Yard Log did.
 #[must_use]
 pub fn of_root(root: &Root) -> Stated {
     let record = root_fields(root.key, &passport(root));
-    Stated::new(latest(root), root.revision, &record)
+    let merged = u64::from(root.unsettled_since.is_some());
+    Stated::new(latest(root).unix_seconds() + merged, root.revision, &record)
 }
 
 /// The latest time of an Act that `root` holds: each change lists its Act among `acts`, those of an

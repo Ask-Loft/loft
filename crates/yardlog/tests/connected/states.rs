@@ -121,6 +121,21 @@ fn the_passport_s_key_of_a_root_that_lists_no_act_holds_the_time_it_was_opened()
 }
 
 #[test]
+fn the_passport_s_key_of_a_root_a_merge_left_to_be_settled_holds_the_latest_act_s_time_a_second_on()
+{
+    let mut log = root(7);
+    let mut act = log.root.opened.clone();
+    act.at = at(5);
+    log.root.acts.push(act);
+    let settled = of_root(&log.root);
+    log.root.unsettled_since = Some(6);
+    let merged = of_root(&log.root);
+    assert_eq!(settled.key.to_string()[..18], *"01a1637b-9188-7007");
+    assert_eq!(merged.key.to_string()[..18], *"01a1637b-9570-7007");
+    assert_eq!(merged, of_root(&log.root), "one state gives one key");
+}
+
+#[test]
 fn a_number_of_4096_or_more_is_4095_in_the_key() {
     assert_eq!(
         totals(&numbered(4096, NOON)).key.to_string(),

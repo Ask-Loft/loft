@@ -1,21 +1,27 @@
 //! `loft yard backfill` (the `loft yard backfill` Feature): puts into the outbox what the Yard Logs
 //! under the tree's `.yard/` hold, whenever and wherever it was written, for the Yard Server that
 //! connected mode sends to in the tree; `loft yard flush` sends it. Before that it takes back into
-//! the outbox what that Yard Server refused, of any tree. It reads one Yard Log at a time, each
-//! under its own lock, and changes no file of any. What does not read, or cannot go, is left out
-//! and named, and the rest is put. The person runs it, so it takes no `--session`.
+//! the outbox what that Yard Server refused, of any tree. All the while it holds the lock of the
+//! flush, so that no flush removes an entry it has just replaced. It reads one Yard Log at a time,
+//! each under its own lock, and changes no file of any. It follows no symbolic link, since a
+//! repository can carry one that leads to the Yard Log of another. What does not read, or cannot
+//! go, is left out and named, and the rest is put. The person runs it, so it takes no `--session`.
 
+use std::fs;
 use std::path::Path;
 
 use serde_json::{Value, json};
 use yardlog_store::git::YardGit;
+use yardlog_store::home::Home;
 use yardlog_store::outbox::{LeftOut, Outbox, Source};
-use yardlog_store::session::branches;
-use yardlog_store::{Past, Place, YardStore, YardStoreError};
+use yardlog_store::session::{Found, found};
+use yardlog_store::{Past, Place, YARD, YardStore, YardStoreError};
 
+use super::flush;
 use super::mode::{self, Mode};
 use crate::escaped::Escaped;
 use crate::finish::Finished;
+use crate::out::errln;
 use crate::yard::args::BackfillArgs;
 use crate::yard::failure::{self, Failure};
 
@@ -65,6 +71,15 @@ fn backfill(root: &Path) -> Result<Backfilled, Failure> {
             return Err(Failure::one("off", format!("connected mode is off: {why}")));
         }
     };
+    if fs::symlink_metadata(place.tree.join(YARD)).is_ok_and(|yard| yard.is_symlink()) {
+        let why = format!("`{YARD}` is a symbolic link, which is not followed");
+        return Err(Failure::one("link", why));
+    }
+    // Connected mode is on only where there is a home of Yard, and so a lock.
+    let _held = Home::from_env()
+        .map(|home| flush::held(&home, say_it_waits))
+        .transpose()
+        .map_err(|error| unwritten(&outbox, &error.into()))?;
     // First, so that a version a Yard Log of the tree holds then goes as that Yard Log gives it.
     let taken_back = outbox
         .take_back()
@@ -76,11 +91,24 @@ fn backfill(root: &Path) -> Result<Backfilled, Failure> {
         taken_back,
         left_out: Vec::new(),
     };
-    for branch in branches(&place.tree)? {
+    let Found { branches, links } = found(&place.tree)?;
+    for branch in branches {
         let past = YardStore::new(place.on(&branch)).and_then(|store| store.history());
         done.add(&branch, past, &outbox)?;
     }
+    done.left_out.extend(links.into_iter().map(|branch| Left {
+        branch,
+        of: None,
+        reason: "it is a symbolic link, which is not followed".to_owned(),
+    }));
+    // Stable, so that what is left out of one Yard Log keeps its order.
+    done.left_out
+        .sort_by(|one, other| one.branch.cmp(&other.branch));
     Ok(done)
+}
+
+fn say_it_waits() {
+    errln!("waiting until the flush, or another backfill, that runs now has ended");
 }
 
 /// The failure of an outbox that `error` kept from being written.
@@ -119,6 +147,9 @@ impl Backfilled {
                 return Ok(());
             }
             Ok(Past::Newer(format)) => format!("written in {format}, newer than this `loft` reads"),
+            Ok(Past::Linked(link)) => {
+                format!("it holds a symbolic link, `{link}`, and none is followed")
+            }
             Err(error) => error.to_string(),
         };
         self.left_out.push(Left {

@@ -45991,8 +45991,8 @@ links:
     reviewed: b770a547f9b2c967850cb2a7b318b329ecd9669e91c7217ca5e23973c8c1d1a1
     tests:
       - file: "crates/yardlog-store/tests/session_files.rs"
-        name: "the_search_for_branches_goes_no_deeper_into_a_folder_that_holds_a_root"
-        body: 14de16b99cd0262e9e578bca44fef49e29d32523e911c9b64448281b82b2ac3b
+        name: "the_page_server_s_search_for_branches_goes_no_deeper_into_a_folder_that_holds_a_root"
+        body: b4d6b3d56b1ff765d0f4c18b31642c859284ad1fd564ac42d15d3ae7eef253b9
   - node: 01a16920-ad17-71b2-ad0b-ba365356939e
     reviewed: 7e16e05967aad90d0ab4d86d9fc7aead94c4ae7fcaf683d6a4be303a948886f9
     tests:
@@ -62241,6 +62241,15 @@ links:
       - file: "crates/loft-cli/tests/yard/connected/backfill/mod.rs"
         name: "a_backfill_puts_each_branch_s_yard_log_the_closed_one_too_and_leaves_every_file"
         body: bc2377b8027f2c97ae3411b3a9c1d6ab0f50ec56585b7c60370d85f1b57a3cbb
+  - node: 01a2bd7d-5311-74a5-931c-8fe0f9dcc54a
+    reviewed: ab6b0e586e3a8d9f75271b03578fbe220e454d3eabda5fb11c9c9387dd0b7254
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/mod.rs"
+        name: "the_yard_log_of_a_branch_below_the_folder_of_a_removed_one_s_is_put_too"
+        body: a2be9be1222a41704de58ebf15f48281bd8fb6f843b24999625b97f1101c868a
+      - file: "crates/yardlog-store/tests/session_files.rs"
+        name: "the_yard_log_of_a_branch_is_found_below_the_folder_of_another_s"
+        body: be0662651773e95933438f2beaaef813e09ca04f4415400ebe0075e3ffb2b361
   - node: 01a2a2b9-e3c0-7386-a038-acafc3312b3d
     reviewed: 845dac7796909c0d5eba7b9c22adfa70519b69168579a2d26ead806e908543f6
     tests:
@@ -62337,8 +62346,26 @@ links:
       - file: "crates/yardlog-store/tests/outbox/returned.rs"
         name: "an_entry_whose_version_waits_for_another_address_or_in_a_newer_format_stays_in_dead"
         body: e6d0d606b36021a9b7a14a374fffa4b369ccc5afd3a27a432132209805cfd256
+  - node: 01a2bd7d-5311-74a5-931c-8fe399d76a04
+    reviewed: 73c7edf48066635db7e927191c6d77cf82a06f447f2cb4aac6400f2c0cc2a256
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/waiting.rs"
+        name: "a_backfill_waits_for_the_flush_that_holds_the_lock_says_so_once_and_puts_the_rest_after_it"
+        body: a4289275c6e744ac1833b7d0bafa34ad81c0dccf7facb4eeb325ec62c09eefc2
+  - node: 01a2bd7d-5311-74a5-931c-8fe4e978f6bc
+    reviewed: 402215da6122d75de8e46f0b1c62504958992d64e675529e2a0b055c8aacd101
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/waiting.rs"
+        name: "a_flush_is_busy_while_a_backfill_runs"
+        body: 75acaf3b791507137dbf217457a0be75f7f8892371e3c9ee0b18e52188cd1784
+  - node: 01a2bd7d-5311-74a5-931c-8fe51fb5237e
+    reviewed: 2a61a235e9741cb43b6051b0aa30433d75eae97a269ae7f9dbc46ab5c28c5dee
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/waiting.rs"
+        name: "an_entry_put_under_the_key_of_one_a_flush_was_sending_is_sent_by_a_later_flush"
+        body: 992bd9df6d286660e4f8500ecbfc6a3c77c11cf21b4df82d89be1684b91569b5
   - node: 01a2a2b9-e3c0-7386-a038-acb558f209bd
-    reviewed: 3595b62fd4867c97466b6ffa77960271b3597be27fd706041b493cdc4c6f882c
+    reviewed: 054417b95c7474038782709f72199e2c0ccbf74aac7fde411fe0de9dae08979c
     tests:
       - file: "crates/yardlog/tests/connected/states.rs"
         name: "a_totals_file_s_key_holds_its_last_ended_its_format_and_the_digest_of_its_record"
@@ -62361,6 +62388,9 @@ links:
       - file: "crates/yardlog/tests/assembly/endings/acts.rs"
         name: "the_passport_s_key_holds_the_time_of_an_assembly_s_cycle_its_return_by_a_rejection_and_its_drop"
         body: 9c33753c95117f9a73c463967ea9a5fe20630d329ec235b98ae82848c629dcc6
+      - file: "crates/yardlog/tests/connected/states.rs"
+        name: "the_passport_s_key_of_a_root_a_merge_left_to_be_settled_holds_the_latest_act_s_time_a_second_on"
+        body: f48bff5066eba3681b36ec494ac7be8d4dfd3a6d2feb06e2b5f6a53aa54d9698
   - node: 01a2a2b9-e3c0-7386-a038-acb6e6c1fcc0
     reviewed: 5661a00eb6cfa9db52caab9f96b7e3a13dc31a12a8e53471d896c0f6da46627e
     tests:
@@ -62409,6 +62439,9 @@ links:
       - file: "crates/yardlog/tests/connected/states.rs"
         name: "a_letter_changed_in_the_contents_changes_the_last_62_bits_alone"
         body: 6adf80b8d7c9e669d47d1aa33019bac9044fb8b348634032b3752812b63bd401
+      - file: "crates/yardlog/tests/connected/states.rs"
+        name: "the_passport_s_key_of_a_root_a_merge_left_to_be_settled_holds_the_latest_act_s_time_a_second_on"
+        body: f48bff5066eba3681b36ec494ac7be8d4dfd3a6d2feb06e2b5f6a53aa54d9698
   - node: 01a2a2b9-e3c0-7386-a038-acb9b1fdbc1b
     reviewed: 1350b6738cd4d5b06f8da62866b53841339044ea2a643b0f2d6aea48e93d5a9d
     tests:
@@ -62421,6 +62454,12 @@ links:
       - file: "crates/yardlog/tests/connected/states.rs"
         name: "the_passport_s_key_grows_with_each_write_of_yard_log"
         body: 14d00ee58e759ffe8af5ffaee48d51a2dcbabe854f70b138cd7c92d66d4b9023
+  - node: 01a2bd7d-5311-74a5-931c-8fe60f92c56a
+    reviewed: 37b002250222793c1ddd4ac3b5bf2cdcb73b9fd6cd1a9be249fb70f8672f4712
+    tests:
+      - file: "crates/yardlog-store/tests/outbox/history.rs"
+        name: "a_closed_yard_log_s_passport_has_a_greater_key_once_a_merge_brought_another_in"
+        body: 01615d02628a1e3b7cde72b02a7a8f6ce0a06651a24cbc98bb6879f32ab6d7a4
   - node: 01a2a2b9-e3c0-7386-a038-acba21edd198
     reviewed: 5e21e0924cdc2c0afd445720587137971e6deca893c361ceb76df908b47ac735
     tests:
@@ -62460,12 +62499,33 @@ links:
       - file: "crates/loft-cli/tests/yard/connected/backfill/off.rs"
         name: "with_the_setting_unset_or_false_a_backfill_names_the_command_that_sets_it"
         body: d862a491f682ba71534a0a44e2eaae4c03bfaa33a1205cf72554deaca0310c8b
+  - node: 01a2bd7d-5311-74a5-931c-8fe83c87f89f
+    reviewed: 3505886ddcaf267b1e06ba3e313f08ada095ae61b2be761702e259f39a3d2d24
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/links.rs"
+        name: "where_yard_s_own_folder_is_a_link_a_backfill_puts_nothing_takes_nothing_back_and_says_so"
+        body: 043619f75cbe3ea99bc9c98fd11e529fc47ab006ce2520adc128d273fb4873b1
   - node: 01a2a2b9-e3c0-7386-a038-acc051100a18
     reviewed: 9fcc46a275a457c2aab1c7e8cdcc5523aa47434d295f1955b056f0eb50afe949
     tests:
       - file: "crates/loft-cli/tests/yard/connected/backfill/left_out.rs"
         name: "a_yard_log_that_does_not_read_or_is_of_a_newer_format_is_left_out_whole_and_the_others_put"
         body: 3ea4e5a7c9bca866683a980c8b8aa75a81c8824639b7f0bc9a3d96361218af73
+  - node: 01a2bd7d-5311-74a5-931c-8fe9ddf2ba9a
+    reviewed: 4a14e3041dfc9dc022cee33114fbd5c266cf81f03d8f1396075dca400bbd1ef7
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/backfill/links.rs"
+        name: "what_a_link_that_stands_for_a_branch_s_folder_leads_to_is_left_out_and_the_link_named"
+        body: 98c78d73b99c66d221860318157453d377c0bb4bde1fe48de15a8af7ae71de4e
+      - file: "crates/loft-cli/tests/yard/connected/backfill/links.rs"
+        name: "a_yard_log_whose_folder_holds_a_link_at_any_depth_is_left_out_whole_and_the_others_put"
+        body: e4dba4d6e565cfd5dc35301e2484a6b4c29e213d41681b4aac3b7128fa34ec84
+      - file: "crates/loft-cli/tests/yard/connected/backfill/links.rs"
+        name: "a_link_in_the_folder_of_one_branch_leaves_the_yard_log_of_a_branch_below_it_to_be_put"
+        body: c1b7bc2252da30cdd7cc8469fbf26d77da29ad6e33b54b778199c1a35449f0e5
+      - file: "crates/yardlog-store/tests/session_files.rs"
+        name: "the_search_for_branches_follows_no_symbolic_link_and_ends_at_once_where_one_leads_to_itself"
+        body: 29034be6a8087b55cb4acc3bbe9abadd24f9a4179c3dc771cfd54faaa2eca487
   - node: 01a2a2b9-e3c0-7386-a038-acc19e299d11
     reviewed: 7365efb6d9e65ff765445392bf7f13511ca5c867ce8933846d5dec1e33e9aa86
     tests:

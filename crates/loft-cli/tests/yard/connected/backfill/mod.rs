@@ -2,10 +2,13 @@
 //! outbox, from every Yard Log of the tree, for the Yard Server connected mode sends to.
 
 mod left_out;
+#[cfg(unix)]
+mod links;
 mod off;
 mod person;
 mod taken_back;
 mod unwritten;
+mod waiting;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -150,6 +153,19 @@ fn a_backfill_puts_each_branch_s_yard_log_the_closed_one_too_and_leaves_every_fi
             .or_default() += 1;
     }
     assert_eq!(each.values().copied().collect::<Vec<_>>(), [5, 5, 5]);
+}
+
+#[test]
+fn the_yard_log_of_a_branch_below_the_folder_of_a_removed_one_s_is_put_too() {
+    let mut yard = Yard::new();
+    for branch in ["fix", "fix/login"] {
+        written_on(&mut yard, branch);
+    }
+    let (code, done) = backfill(&yard, &connected(ADDRESS));
+    assert_eq!(
+        (code, &done["yardLogs"], &done["put"], &done["leftOut"]),
+        (Some(0), &json!(2), &json!(10), &json!([]))
+    );
 }
 
 #[test]
