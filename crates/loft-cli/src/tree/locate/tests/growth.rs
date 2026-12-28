@@ -1,7 +1,9 @@
-//! A file four times the size, located in less than eight times the time. Time that grows linearly
-//! with the file takes about four times as long, and time that grows with the square of its depth
-//! sixteen times; the bound lies between the two. Each file nests its tests in what is not a test,
-//! so that the tests it locates grow with the file.
+//! An input four times as large, located in less than eight times the time. Time that grows
+//! linearly with the input takes about four times as long, and time that grows with the square of
+//! its depth sixteen times; the bound lies between the two. Each file nests its tests in what is
+//! not a test, so that the tests it locates grow with the input. Most files grow about four times
+//! with it; Python's grows about fifteen times, since each of its lines is indented as deep as it
+//! lies.
 
 use std::fmt::{self, Write as _};
 use std::thread;
@@ -165,6 +167,8 @@ fn four_times_the_function_signatures_without_a_body_in_one_rust_macro_are_read_
 #[test]
 fn four_times_the_python_tests_with_a_decorator_in_if_blocks_four_times_as_deep_are_located_in_less_than_eight_times_the_time()
  {
+    // One space a level, yet every test line is indented `n` deep, so four times `n` makes a file
+    // about fifteen times as long; the parser reads indentation at little cost.
     let file = |n: usize| {
         let open = lines(n, |text, at| writeln!(text, "{}if flag:", " ".repeat(at)));
         let indent = " ".repeat(n);
