@@ -1,0 +1,88 @@
+key: 01a2bc15-4324-725f-b299-c4c67761ddaf
+slug: yard-log-s-base-branch-is-read-from-the-checkout-and-a-missing-base-is-refused
+title: "Yard Log's base branch is read from the checkout that cut the branch, and a missing base is refused"
+context: "The decision 'Yard Log's base branch is the branch it was cut from' has the command that opens Yard Log record the local branch that the branch's reflog says it was created from, as `branch: Created from <branch>`, and else the branch `--default-base` names, which the Loft mod fills from its `baseBranch` setting. `git switch -c <branch>`, as the `assembly` skill has the agent cut an Assembly's branch, records `branch: Created from HEAD`, so every Assembly started on a branch cut that way recorded the setting. In one repository the setting named `development`, a branch made for another project that the repository lacks; the start recorded it and nothing refused it, so sizing, following the base and the spec diff would have compared the work with a branch that does not exist, had the agent not edited Yard Log's root by hand. The reflog of `HEAD` records the same moment as `checkout: moving from <branch> to <new branch>`, naming the branch the new one was cut from."
+state:
+  kind: accepted
+  selectedOption: 01a2bc15-4324-725f-b299-c4ca9c2db1f2
+  outcome: "The command that opens Yard Log records the branch its `--base` names; else the local branch that the branch's reflog says it was created from; else, where that reflog says `Created from HEAD`, the local branch that the reflog of `HEAD` says the checkout of the new branch moved from; else the branch its `--default-base` names, to which the mod passes `baseBranch`; else `develop`. `loft yard assembly start` refuses a base branch that names neither a local nor a remote-tracking branch of the repository, whether `--base` or `--default-base` gave it, and says to start again naming the branch the Assembly's branch was cut from, which `yard_assembly` passes as `--base`."
+drivers:
+  - key: 01a2bc15-4324-725f-b299-c4c78b377e72
+    kind: local
+    label: "Cut as the skill says"
+    statement: "A branch cut with `git switch -c`, as the `assembly` skill says, records as its base the branch it was cut from."
+  - key: 01a2bc15-4324-725f-b299-c4c8e9694cca
+    kind: local
+    label: "No base that does not exist"
+    statement: "An Assembly never records a base branch that the repository lacks."
+  - key: 01a2bc15-4324-725f-b299-c4c966a0e8a4
+    kind: local
+    label: "Few rules"
+    statement: "The base is read from facts of git that need no interpretation."
+options:
+  - key: 01a2bc15-4324-725f-b299-c4ca9c2db1f2
+    title: "Read the checkout, refuse a missing base"
+    description: "Where the branch's reflog says `Created from HEAD`, the local branch that the reflog of `HEAD` says the checkout of the new branch moved from; and `loft yard assembly start` refuses a base, given or configured, that names neither a local nor a remote-tracking branch of the repository."
+  - key: 01a2bc15-4324-725f-b299-c4cbd55b78c1
+    title: "The skill names the base"
+    description: "The `assembly` skill has the agent pass the branch it was on as `base` to `yard_assembly`, and `loft` reads git as before."
+  - key: 01a2bc15-4324-725f-b299-c4cca7d2146f
+    title: "As before"
+    description: "The reflog's `Created from`, else `baseBranch`, else `develop`, recorded whether or not the repository holds it."
+assessments:
+  - option: 01a2bc15-4324-725f-b299-c4ca9c2db1f2
+    driver: 01a2bc15-4324-725f-b299-c4c78b377e72
+    rating: supports
+    rationale: "the reflog of `HEAD` names the branch that `git switch -c` moved from"
+  - option: 01a2bc15-4324-725f-b299-c4ca9c2db1f2
+    driver: 01a2bc15-4324-725f-b299-c4c8e9694cca
+    rating: supports
+    rationale: "a base the repository lacks is refused before the Assembly's Yard Log is opened"
+  - option: 01a2bc15-4324-725f-b299-c4ca9c2db1f2
+    driver: 01a2bc15-4324-725f-b299-c4c966a0e8a4
+    rating: neutral
+    rationale: "a second reflog entry is read where the first names `HEAD`"
+  - option: 01a2bc15-4324-725f-b299-c4cbd55b78c1
+    driver: 01a2bc15-4324-725f-b299-c4c78b377e72
+    rating: neutral
+    rationale: "it holds only where the agent names the base, and not for a start by hand"
+  - option: 01a2bc15-4324-725f-b299-c4cbd55b78c1
+    driver: 01a2bc15-4324-725f-b299-c4c8e9694cca
+    rating: conflicts
+    rationale: "a `baseBranch` the repository lacks is still recorded where the agent names no base"
+  - option: 01a2bc15-4324-725f-b299-c4cbd55b78c1
+    driver: 01a2bc15-4324-725f-b299-c4c966a0e8a4
+    rating: supports
+    rationale: "git is asked nothing more"
+  - option: 01a2bc15-4324-725f-b299-c4cca7d2146f
+    driver: 01a2bc15-4324-725f-b299-c4c78b377e72
+    rating: conflicts
+    rationale: "every branch cut with `git switch -c` falls back to `baseBranch`"
+  - option: 01a2bc15-4324-725f-b299-c4cca7d2146f
+    driver: 01a2bc15-4324-725f-b299-c4c8e9694cca
+    rating: conflicts
+    rationale: "a `baseBranch` made for another project is recorded though the repository lacks it"
+  - option: 01a2bc15-4324-725f-b299-c4cca7d2146f
+    driver: 01a2bc15-4324-725f-b299-c4c966a0e8a4
+    rating: supports
+    rationale: "one reflog entry and a check that it names a local branch"
+consequences:
+  - key: 01a2bc15-4324-725f-b299-c4cdcbd88e97
+    kind: obligation
+    statement: "Yard Client reads the reflog of `HEAD`, and asks whether a branch is local or remote-tracking, through the git port, each scripted by the git simulator."
+  - key: 01a2bc15-4324-725f-b299-c4ce50bd1bf2
+    kind: cost
+    statement: "An Assembly whose base neither git nor `baseBranch` gives as a branch of the repository starts only once the agent names its base."
+  - key: 01a2bc15-4324-725f-b299-c4cfbae791e8
+    kind: risk
+    statement: "A branch cut from `HEAD` whose checkout the reflog of the worktree's `HEAD` does not hold, as one whose entry expired or one cut in another worktree, still takes `baseBranch`, and its start is refused where the repository lacks that branch."
+  - key: 01a2bc15-4324-725f-b299-c4d08b7f0688
+    kind: risk
+    statement: "Yard Log that a `loft yard write` opens, with no Assembly, still records a `--default-base` that the repository lacks."
+subjects:
+  - role: affected
+    node: 01a12ff0-f5e5-7095-8fa8-24b80bc83d86
+  - role: outcome
+    node: 01a1647b-208d-7169-85c8-9a4c743bc0a1
+  - role: outcome
+    node: 01a2bc0a-10bc-7633-9fb1-b79c6124d244

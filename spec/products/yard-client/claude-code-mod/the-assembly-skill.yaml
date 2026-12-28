@@ -29,6 +29,8 @@ requirements:
         name: "The skill says to name the branch as the repository names its branches."
       - key: 01a2377e-15ef-72f6-a525-6cf66aaa00d0
         name: "The skill says to give the person the Assembly's name, the short form of its key and the address of the page opened on it, once it is started."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7b89313e0d4
+        name: "The skill says that where the start is refused for a base branch the repository lacks, the agent starts it again naming as `base` the branch it cut the Assembly's branch from."
   - key: 01a23bef-c2ac-7592-a205-ee8c91d6196f
     statement:
       form: ubiquitous
@@ -213,6 +215,8 @@ requirements:
         name: "The skill says that a rejection names the station to work in next, and to revise there."
       - key: 01a240b6-ef91-72c5-9f86-d88ac362dbb6
         name: "The skill says to wait for the person only at a gate, and to go on to the next station without asking where no gate stands before it."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7b9d6fdaf07
+        name: "The skill says that a gate that ends a station marks that station's stage done and makes the next station's stage active by itself, so the agent writes neither."
   - key: 01a278f2-4c35-7293-b39e-09c10b5ed318
     statement:
       form: ubiquitous
@@ -227,6 +231,18 @@ requirements:
         name: "The skill says to drop a task with its reason in `reason`."
       - key: 01a278f2-4c35-7293-b39e-09c5bc12b2a6
         name: "The skill says to make every task of the plan done, or to drop it, before a stage of QA is made active."
+  - key: 01a2bc0a-10bc-7633-9fb1-b7ba815f00e9
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "state, where it describes each record of an Assembly, the rules that refuse a write of that record."
+    criteria:
+      - key: 01a2bc0a-10bc-7633-9fb1-b7bbdf803dea
+        name: "The skill says, where it describes the `approval` of the spec diff, that a decision of the specification that the spec diff adds or changes under `spec/decisions/` is a node like any other, which the answer names under a point or a decision of the Assembly names in `bearsOn`."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7bcdf460d82
+        name: "The skill says, where it describes a run's `summary`, that a summary is no block: it holds its `kind`, the key of its `run` and its `markdown`, and neither an `id` nor a `stage`."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7bda284ad1e
+        name: "The skill says, where it describes a task, that `loft` records the commit that completed it, its cycle and the version it repeats, so that the agent writes no `commit`, `cycle` or `repeats`."
   - key: 01a24043-6b89-71c6-bc34-9e5bf4307c78
     statement:
       form: ubiquitous
@@ -251,6 +267,8 @@ requirements:
         name: "The skill says that a ship request sent again after the Assembly was sent back updates the same pull request."
       - key: 01a2377e-15ef-72f6-a525-6cff96f78080
         name: "The skill says to merge nothing itself, and to record the merge once the forge's command line reports the pull request merged."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7be934fa5b4
+        name: "The skill says to record a merge the forge reports at whichever station the Assembly stands, as where the person sent it back from Ship and then merged its pull request."
   - key: 01a27844-0bbc-74b9-a480-18c0f9f503dc
     statement:
       form: ubiquitous
@@ -265,6 +283,8 @@ requirements:
         name: "The skill says to run before the ship request, as a check of QA, what the guidance asks to pass before a pull request is opened."
       - key: 01a27844-0bbc-74b9-a480-18c4054f25ec
         name: "The skill says to work the steps in order once the ship request is approved, with the skill or subagent a step names, and to finish each before the merge is recorded, since a shipped Assembly takes no more records."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7bf4d597cbf
+        name: "The skill says to plan no task of Ship for a step that comes after the merge, such as bringing the local base branch up to date, since recording the merge closes the Ship stage and its tasks."
       - key: 01a27844-0bbc-74b9-a480-18c520f1acb4
         name: "The skill says to leave out a step that merges or that changes `spec/`, to name in the ship request each step left out with its reason, and to ask the person before a step the ship request did not name."
       - key: 01a27844-0bbc-74b9-a480-18c6cb79862f
@@ -353,6 +373,12 @@ requirements:
         name: "The skill says to start each sub-assembly with `yard_assembly`, naming the main's branch and the task in `parent`."
       - key: 01a298c6-b80d-72be-b5a4-7a225ae9643a
         name: "The skill says to hand each sub-assembly to a session of its own in its worktree, or, where the host cannot start one, to tell the person the worktree to open it in."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7c30618367c
+        name: "The skill says to cut the branch of a sub-assembly that waited on another from the base only once the base, as fetched, holds the merge of each one it waited on."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7c4b9fd398d
+        name: "The skill gives the prompt that starts a sub-assembly's session, naming its worktree, its branch, the main's branch and the main's task, and saying that the session follows the `assembly` skill from the sub-assembly's brief."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7c5a2a24b14
+        name: "The skill says to start the session with a tool the session offers for starting a session in another worktree, such as a thread of T3 Code, and else to give the person the worktree and the prompt."
   - key: 01a298d5-86f0-75c5-89ca-82a2ca85b9ae
     statement:
       form: ubiquitous
@@ -377,6 +403,10 @@ requirements:
         name: "The skill says to take the part from the brief, as the main's approved spec diff has it, and to record the `spec-change` view without sending an approval."
       - key: 01a298c6-b80d-72be-b5a4-7a27a52dea30
         name: "The skill says that a part that needs a change goes through the main's Specify, for the person to send the main back."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7c6b3a0f7ca
+        name: "The skill says that where the sub-assembly's view differs from its part, the agent corrects the tree and records the view again, or asks the person whether to send the main back."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7c769135039
+        name: "The skill says that the turn of a sub-assembly's agent at Specify may end once it has asked the person, with no approval of its own."
   - key: 01a298c6-b80d-72be-b5a4-7a28ac27564a
     statement:
       form: ubiquitous
@@ -393,6 +423,12 @@ requirements:
         name: "The skill says to ask the person with a base-move question at Specify, QA and Ship where the move touches the Assembly, and to go on without a rebase where it touches nothing."
       - key: 01a298c6-b80d-72be-b5a4-7a2be44b40f6
         name: "The skill says to ask the person with a base-move question where a rebase brings a change to what the intent or the spec diff agreed."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7cc493d2a29
+        name: "The skill says to ask the person with a base-move question at Build before a rebase or a merge whose move would change what the intent or the spec diff agreed."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7cdd3a1cc2d
+        name: "The skill says to read the options that `loft` gives a base-move question before writing its context, so that the context speaks of those options."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7ce4be23133
+        name: "The skill says that a main Assembly commits, before it rebases onto its base, the changes to its Yard Log that the sessions of its sub-assemblies wrote in its worktree, where the repository commits `.yard/`, so that they do not stop the rebase."
   - key: 01a298c6-b80d-72be-b5a4-7a2c8d1df8bb
     statement:
       form: ubiquitous

@@ -4,7 +4,7 @@ name: "Records and keys"
 body: |
   Yard Log is a set of keyed records, built as a specification is: keys are its identity and ids are the agent's handles for them. A server that connects to Yard Log later can take its records up as they are, join them with the published specification by key, and map the people and agents who acted to principals of its own.
 
-  Every write, answer and decision is an Act: when, at which revision, and by whom. Who is an agent, named by its host and session and, for a subagent, its agent id and type, or the person, named as git names them. Nothing is overwritten: every version of every stage and block stays in Yard Log, a submission keeps each change of its state, and an answer or outcome, once given, stays as it was given.
+  Every write, answer, comment and decision is an Act: when, at which revision, and by whom. Who is an agent, named by its host and session and, for a subagent, its agent id and type, or the person, named as git names them. Nothing is overwritten: every version of every stage and block stays in Yard Log, a submission keeps each change of its state, and an answer, an outcome or a comment, once given, stays as it was given.
 tags:
   - git
   - identity
@@ -17,7 +17,7 @@ requirements:
     statement:
       form: ubiquitous
       system: "`yardlog-store`"
-      shall: "give Yard Log, each stage, each block, each version, each submission and each answer or outcome a key that `loft` mints when the record is first written."
+      shall: "give Yard Log, each stage, each block, each version, each submission, each answer or outcome and each comment a key that `loft` mints when the record is first written."
     criteria:
       - key: 01a1646f-546d-7042-befd-ebb3548bbe84
         name: "Every key is a UUID of version 7."
@@ -41,6 +41,8 @@ requirements:
         name: "A submission lists its blocks by their keys."
       - key: 01a1646f-546d-7042-befd-ebbb730d95f5
         name: "An answer or outcome names its block by the block's key."
+      - key: 01a2bc15-4330-74f2-90c9-f1801532d42c
+        name: "A comment names the block it was made on by the block's key."
       - key: 01a1646f-546d-7042-befd-ebbce0647d73
         name: "A `loft` view names each node of the specification it shows by the node's key."
   - key: 01a1646f-546d-7042-befd-ebbdf2aa05ac
@@ -65,6 +67,8 @@ requirements:
         name: "A submission records each change of its state as an Act, and keeps every one of them."
       - key: 01a1647b-208d-7169-85c8-9a59bc65bb1c
         name: "An answer or an outcome is never rewritten once it is recorded."
+      - key: 01a2bc15-4330-74f2-90c9-f1814eaf3c34
+        name: "A comment is never rewritten once it is recorded."
       - key: 01a1646f-546d-7042-befd-ebc2b4b704f4
         name: "A block's current version is the latest by its Act's time, and by key between versions of one time."
       - key: 01a2a715-faeb-7749-bd3c-63cff8c18bcc

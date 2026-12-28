@@ -5,7 +5,7 @@ context: "The base branch is what a branch is merged into: every command and the
 state:
   kind: accepted
   selectedOption: 01a28946-8d6c-7209-8e65-ce9ba46f00ce
-  outcome: "The write that opens a wave's Yard Log is given `--parent <branch>:<stage id>`, and records that branch as the wave's base branch, whatever the reflog says or `baseBranch` names; the mod still never passes `--base`, as the Feature 'Nest a branch under a stage' states."
+  outcome: "The write that opens a wave's Yard Log is given `--parent <branch>:<stage id>`, and records that branch as the wave's base branch, whatever the reflog says or `baseBranch` names; the mod still never passes `--base` to a `loft yard write`, as the Feature 'Nest a branch under a stage' states."
 drivers:
   - key: 01a28946-8d6c-7209-8e65-ce98b3115193
     kind: local

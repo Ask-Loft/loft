@@ -41,6 +41,8 @@ requirements:
         name: "`yard_assembly` takes an action, one of `start`, `pause`, `resume`, `back`, `pr`, `size` and `ship`, with the fields of that action, and runs `loft yard assembly` with that action."
       - key: 01a298c6-b80d-72be-b5a4-7a2eb4eb95f8
         name: "`yard_assembly` with the action `start` takes an optional `parent`, `<branch>:<task id>`."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7d7d0dc32f2
+        name: "`yard_assembly` with the action `start` takes an optional `base`, the branch the Assembly's branch was cut from, and runs the start with `--base` naming it."
       - key: 01a298d5-86f0-75c5-89ca-82a68a2307e1
         name: "`yard_assembly` with the action `size` takes the Features, Requirements, criteria, parts and tasks the agent estimates."
       - key: 01a298d5-86f0-75c5-89ca-82a718119e68
@@ -82,7 +84,7 @@ requirements:
   - key: 01a1687f-8b71-721a-b646-45d0aa68e4bd
     statement:
       form: unwanted
-      if: "the matching `loft yard` command prints output that does not read as a JSON document"
+      if: "the matching `loft yard` command exits with a code other than 2 and prints output that does not read as a JSON document"
       system: "the Loft mod"
       shall: "return a tool error that gives the number of bytes the command printed and says they could not be read as a document."
     body: "Claude Code keeps only the first part of a command's output past its limit and says so; output cut short there never reads as a document."
@@ -93,3 +95,33 @@ requirements:
         name: "Where Claude Code cut the command's output short, the error says that the output was cut short after the number of bytes it kept."
       - key: 01a1687f-8b72-7634-ba73-84b5b9eea541
         name: "Output cut short is never read as a document, even where the bytes kept would read as one."
+  - key: 01a2bc0a-10bc-7633-9fb1-b7dc49bc4bed
+    statement:
+      form: unwanted
+      if: "the matching `loft yard` command exits 2, as a `loft` command does on a usage error"
+      system: "the Loft mod"
+      shall: "return a tool error that says `loft` refused the call's usage, with what the command printed on standard error."
+    criteria:
+      - key: 01a2bc0a-10bc-7633-9fb1-b7dd54a70424
+        name: "The error gives the message `loft` printed on standard error, such as an unrecognized subcommand."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7de91fd7851
+        name: "The error does not say that the command's output could not be read as a document."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7dfa41d0dae
+        name: "Where `loft` names an unrecognized subcommand or argument, the error says to bring `loft` up to date with the mod."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7e0e5f977fb
+        name: "No file is changed."
+  - key: 01a2bc0a-10bc-7633-9fb1-b7e1b3a0ede0
+    statement:
+      form: ubiquitous
+      system: "The Loft mod"
+      shall: "offer in `yard_assembly` only the actions that `loft yard assembly` of the `loft` it runs has."
+    body: "Two builds of one prerelease of `loft` carry one version string, so the version alone does not tell which actions a build has."
+    criteria:
+      - key: 01a2bc0a-10bc-7633-9fb1-b7e2f9f67dcc
+        name: "The mod reads the actions from the report of `loft yard protocol` when the session starts."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7e31cbe4535
+        name: "The schema of `yard_assembly` lists only the actions that the report lists."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7e4d4ddecf1
+        name: "Where the report lists no actions, as a `loft` older than the list gives, the mod offers the actions that the reported protocol has."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7e5bc610bd5
+        name: "A `yard_assembly` call that names an action the `loft` lacks is refused as input that does not match the schema, with a tool error that names the field `action` and says to bring `loft` up to date, and runs no command."

@@ -102,3 +102,15 @@ requirements:
         name: "A mod that accepts the reported protocol but does not read the field can still use the event relay."
       - key: 01a29597-9282-7275-90d0-99bc994c038e
         name: "With a supported protocol and no recognized observation version, the mod uses the event delivery path for that protocol."
+  - key: 01a2bc0a-10bc-7633-9fb1-b7f08ec34a3d
+    statement:
+      form: ubiquitous
+      system: "`loft yard protocol`"
+      shall: "list in its JSON report each action that `loft yard assembly` takes in this `loft`."
+    criteria:
+      - key: 01a2bc0a-10bc-7633-9fb1-b7f1bac3de1c
+        name: "The optional field `assemblyActions` lists the actions by name, such as `start`, `pause`, `resume`, `back`, `pr`, `size` and `ship`."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7f2f57a535f
+        name: "An action is listed only where `loft yard assembly` of the same binary runs it."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7f304b50ff0
+        name: "A mod that does not read the field still reads the rest of the report as before."

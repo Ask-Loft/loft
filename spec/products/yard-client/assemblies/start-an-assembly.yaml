@@ -73,6 +73,25 @@ requirements:
     criteria:
       - key: 01a23be7-429e-70cb-86c3-8b31fb75e0c7
         name: "No file is changed."
+  - key: 01a2bc0a-10bc-7633-9fb1-b79c6124d244
+    statement:
+      form: unwanted
+      if: "the base branch the start would record names neither a local branch nor a remote-tracking branch of the repository"
+      system: "`loft yard assembly start`"
+      shall: "refuse the start, naming the base branch and saying to start again naming the branch the Assembly's branch was cut from as its base."
+    criteria:
+      - key: 01a2bc0a-10bc-7633-9fb1-b79d7743a061
+        name: "A base that `--default-base` names and the repository lacks, as a `baseBranch` setting made for another project gives, is refused, though git tells no other base."
+      - key: 01a2bc0a-10bc-7633-9fb1-b79ec81d1a16
+        name: "A base that `--base` names and the repository lacks is refused."
+      - key: 01a2bc0a-10bc-7633-9fb1-b79fd98dcde7
+        name: "A base that names a remote-tracking branch, such as `origin/develop`, is taken."
+      - key: 01a2bc2b-34fd-70b3-a409-144dbe926ef8
+        name: "A base `<name>` that names no local branch is taken where exactly one remote has a remote-tracking branch `<remote>/<name>`, as `git switch <name>` would take it."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7a02e48272c
+        name: "A base that git's reflog of the branch or of `HEAD` gives is a local branch, and is taken."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7a1246e5d85
+        name: "No file is changed."
   - key: 01a23be7-429e-70cb-86c3-8b32cdcaf2f2
     statement:
       form: unwanted
