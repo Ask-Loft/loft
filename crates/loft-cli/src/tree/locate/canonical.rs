@@ -9,7 +9,7 @@
 
 use std::ops::Range;
 
-use tree_sitter::Node;
+use tree_sitter::{Node, TreeCursor};
 
 /// The kinds of node, across the grammars, taken whole as one token.
 const LITERALS: [&str; 8] = [
@@ -57,10 +57,12 @@ impl Canonical<'_> {
     /// to visit wait on a stack of their own, not the thread's, so a file nested however deep
     /// takes no more of the thread's stack than a flat one.
     fn walk(&mut self, root: Node<'_>, span: &Range<usize>) {
+        let mut cursor = root.walk();
         let mut pending = vec![root];
         while let Some(node) = pending.pop() {
             if self.visit(node, span) {
-                push_children(node, span, &mut pending);
+                cursor.reset(node);
+                push_children(&mut cursor, span, &mut pending);
             }
         }
     }
@@ -136,11 +138,14 @@ impl Canonical<'_> {
     }
 }
 
-/// Pushes onto `pending` the children of `node` from the first that reaches into `span` to the
-/// last that starts inside it, so a test costs its own size, not the file's. The first child ends
-/// on top, so it is visited first.
-fn push_children<'tree>(node: Node<'tree>, span: &Range<usize>, pending: &mut Vec<Node<'tree>>) {
-    let mut cursor = node.walk();
+/// Pushes onto `pending` the children of the node at `cursor` from the first that reaches into
+/// `span` to the last that starts inside it, so a test costs its own size, not the file's. The
+/// first child ends on top, so it is visited first.
+fn push_children<'tree>(
+    cursor: &mut TreeCursor<'tree>,
+    span: &Range<usize>,
+    pending: &mut Vec<Node<'tree>>,
+) {
     if cursor.goto_first_child_for_byte(span.start).is_none() {
         return;
     }
