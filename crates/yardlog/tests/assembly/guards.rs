@@ -174,6 +174,7 @@ fn stopped<'a>(log: &'a YardLog, (unmerged, continued): (&'a [String], &'a [Stri
         stopped: Some(Stop {
             unmerged,
             continued,
+            changed: &[],
         }),
         ..Facts::default()
     }
@@ -235,6 +236,33 @@ fn while_a_rebase_or_a_merge_is_stopped_a_commit_of_the_spec_paths_it_brings_con
         Some(Rule::SpecCommitBeforeGate),
         "a path it does not bring"
     );
+}
+
+#[test]
+fn while_a_rebase_or_a_merge_is_stopped_an_agent_in_spec_edits_the_code_files_it_changes() {
+    let mut log = started();
+    pass(&mut log, "order", "intent-agreed", 1);
+    move_to(&mut log, "order", "specify", 3);
+    let changed = ["crates/shelf/tests/files.rs".to_owned()];
+    let facts = Facts {
+        assembly: log.assembly(),
+        stopped: Some(Stop {
+            unmerged: &[],
+            continued: &[],
+            changed: &changed,
+        }),
+        ..Facts::default()
+    };
+    let edit = |path: &str| Action::Edit(vec![File::relative(path)]);
+    assert_eq!(
+        judge(Mode::Spec, &edit("crates/shelf/tests/files.rs"), facts),
+        None
+    );
+    let other = judge(Mode::Spec, &edit("src/lend.rs"), facts).map(|breach| breach.rule);
+    assert_eq!(other, Some(Rule::CodeInSpec), "a file the stop leaves");
+    let unstopped = stopped(&log, (&[], &[]));
+    let judged = judge(Mode::Spec, &edit("crates/shelf/tests/files.rs"), unstopped);
+    assert_eq!(judged.map(|breach| breach.rule), Some(Rule::CodeInSpec));
 }
 
 /// A rebase, a merge or a pull `by` of `origin/develop`, chosen by the person where `chosen` says,

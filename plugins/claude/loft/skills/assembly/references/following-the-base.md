@@ -27,6 +27,9 @@ in `baseMoved`, before any of them fetches it.
   since a rebase there would undo an approval or QA's proof.
 - While a rebase stops on a conflict, the guards let you edit and stage a file under `spec/` that
   git holds as unmerged, and continue the rebase, at any station.
+- Where the move itself breaks a check, such as a file both sides grew past a limit, fix it before
+  you continue: the guards let you edit and stage, even in `spec`, the files outside `spec/` the
+  stopped rebase or merge changes and new files beside them, so that its commit passes the checks.
 - Run each check again after a rebase: a run made before it no longer counts toward the ship
   request.
 

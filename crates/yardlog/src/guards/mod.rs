@@ -163,13 +163,16 @@ pub struct Facts<'a> {
 }
 
 /// A rebase or a merge of an Assembly's base stopped in its tree, as the guards read it: the paths
-/// git holds as unmerged, which an edit under `spec/` may change, and the paths a commit that
+/// git holds as unmerged, which an edit under `spec/` may change; the paths a commit that
 /// continues it may hold under `spec/`: those, and the paths of the commit a rebase replays, which
-/// git holds as merged once their resolution is staged.
+/// git holds as merged once their resolution is staged; and the paths it changes against the
+/// commit checked out, with the new files an edit writes beside them, which an agent in `spec` may
+/// edit outside `spec/` as it may those git holds as unmerged.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Stop<'a> {
     pub unmerged: &'a [String],
     pub continued: &'a [String],
+    pub changed: &'a [String],
 }
 
 /// Where the specification stands on its way through the spec gate.
@@ -391,7 +394,7 @@ fn edit(mode: Mode, files: &[File], facts: Facts) -> Option<Breach> {
         ));
     }
     match mode {
-        Mode::Spec if elsewhere && !specify::unmerged_elsewhere(files, facts) => Some(breach(
+        Mode::Spec if elsewhere && !specify::carried_elsewhere(files, facts) => Some(breach(
             Rule::CodeInSpec,
             "a file outside `spec/` is edited before the specification passes its gate.",
             gate(facts.gate, true),

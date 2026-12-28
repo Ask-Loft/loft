@@ -45,7 +45,7 @@ pub(super) fn denial(yard: &Yard, command: &str) -> Option<String> {
 
 /// The reason the Claude Yard hook denies session `s1`'s main agent an edit of `path` with, from
 /// the tree's top, where it does.
-fn edit_denial(yard: &Yard, path: &str) -> Option<String> {
+pub(super) fn edit_denial(yard: &Yard, path: &str) -> Option<String> {
     let mut start = input(yard, "PreToolUse", "s1");
     start["tool_name"] = json!("Edit");
     start["tool_input"] = json!({"file_path": yard.scratch.0.join(path).display().to_string()});
@@ -182,7 +182,7 @@ fn a_rebase_of_the_base_at_qa_is_denied_saying_to_ask_until_the_person_chooses_o
 }
 
 /// The files of a stopped rebase or merge: [`PRODUCT`] unmerged.
-fn conflicted(git: GitScenario) -> GitScenario {
+pub(super) fn conflicted(git: GitScenario) -> GitScenario {
     git.with("UU", PRODUCT).unmerged("100644", BLOB, 2, PRODUCT)
 }
 
@@ -197,7 +197,7 @@ fn rebasing_base(git: GitScenario, replays: &[&str]) -> GitScenario {
 
 /// [`tracking`] `git` stopped in a merge of [`TIP`], which the base as last fetched holds and the
 /// branch does not.
-fn merging_base(git: GitScenario) -> GitScenario {
+pub(super) fn merging_base(git: GitScenario) -> GitScenario {
     (tracking(git).merging(TIP))
         .ancestry(TIP, FETCHED, true)
         .ancestry(TIP, "HEAD", false)
@@ -225,7 +225,7 @@ fn while_a_rebase_of_the_base_is_stopped_an_unmerged_spec_file_is_edited_staged_
 
 /// The event the Claude mod posts as session `s1`'s main agent starts the edit `call` of a file
 /// under `spec/`.
-fn spec_edit_heard(yard: &Yard, served: &Served, call: &str) {
+pub(super) fn spec_edit_heard(yard: &Yard, served: &Served, call: &str) {
     let edit = json!({"session": "s1", "dir": dir(yard), "at": EPOCH_TEXT, "kind": "tool.start",
                       "tool": "Edit", "call": call, "spec": true});
     post(served, &[edit]);

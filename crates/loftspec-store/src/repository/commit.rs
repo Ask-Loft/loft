@@ -219,6 +219,17 @@ impl GitCommand {
         Ok(names(&succeeded(&call, self.run(root, &call)?)?))
     }
 
+    /// The paths, from the top level, that the index of the repository that holds `root` changes
+    /// against the commit checked out: while a merge or a rebase is stopped, those it brought and
+    /// staged, with those it left unmerged.
+    ///
+    /// # Errors
+    ///
+    /// `root` is not inside a repository, or git fails or cannot be run.
+    pub fn staged(&self, root: &Path) -> Result<Vec<String>, StoreError> {
+        Ok(names(&succeeded(&STAGED, self.run(root, &STAGED)?)?))
+    }
+
     /// The newest `count` entries of the reflog of `HEAD` in the repository that holds `root`,
     /// newest first.
     ///

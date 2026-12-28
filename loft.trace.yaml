@@ -38994,6 +38994,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/guards.rs"
         name: "at_specify_while_a_rebase_of_the_base_is_stopped_a_code_file_git_holds_as_merged_is_denied_in_spec"
         body: 9ca8758735da1e1ebe5f0abf80d1aa23e040b307921a95fed6906aad55186b6f
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/carried.rs"
+        name: "at_specify_while_a_merge_of_the_base_is_stopped_the_code_files_it_changes_and_new_ones_beside_them_are_edited_in_spec"
+        body: b3498ae42166fa3c005f613fb6f8137d7655412bdc55b10f8771a81ee21c1316
   - node: 01a29d45-27e6-757a-8d52-6ca928f3100f
     reviewed: 5da859aa7d9c212858bdc8140e03dbffc74bd990ad1877dc9e6209393b8e1e47
     tests:
@@ -39006,6 +39009,45 @@ links:
       - file: "crates/yardlog/tests/assembly/guards.rs"
         name: "while_a_rebase_or_a_merge_is_stopped_a_commit_of_the_spec_paths_it_brings_continues_it_at_any_station"
         body: 33386d19d84a6f31e6573d08994a8d508486cb03de7aa0fbd95a22fdd73f400f
+  - node: 01a2bc0a-10be-7187-b2ae-a372394d3b41
+    reviewed: ddea2d6ca55a83b842a5e9d7976835d22966465febe7ef802dbcc2ab9ede7f25
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/carried.rs"
+        name: "at_specify_while_a_merge_of_the_base_is_stopped_the_code_files_it_changes_and_new_ones_beside_them_are_edited_in_spec"
+        body: b3498ae42166fa3c005f613fb6f8137d7655412bdc55b10f8771a81ee21c1316
+      - file: "crates/yardlog/tests/assembly/guards.rs"
+        name: "while_a_rebase_or_a_merge_is_stopped_an_agent_in_spec_edits_the_code_files_it_changes"
+        body: 52ab224dfb6cf75f91b2a5fb2e0df708428dd38de2585b724913b1adc345f063
+  - node: 01a2bc0a-10be-7187-b2ae-a373d79d682c
+    reviewed: b5771a48a89375070ca853eff4ab501f417ceaccb65d9e2f9808989200d8fe6f
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/carried.rs"
+        name: "at_specify_while_a_merge_of_the_base_is_stopped_the_code_files_it_changes_and_new_ones_beside_them_are_edited_in_spec"
+        body: b3498ae42166fa3c005f613fb6f8137d7655412bdc55b10f8771a81ee21c1316
+  - node: 01a2bc0a-10be-7187-b2ae-a374005c8abf
+    reviewed: fdebb43709f13c34b1f0701f942bcc8becd705a19aa6e0659c53e381fcf702bf
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/carried.rs"
+        name: "at_specify_while_a_merge_of_the_base_is_stopped_the_code_files_it_changes_and_new_ones_beside_them_are_edited_in_spec"
+        body: b3498ae42166fa3c005f613fb6f8137d7655412bdc55b10f8771a81ee21c1316
+      - file: "crates/yardlog/tests/assembly/guards.rs"
+        name: "while_a_rebase_or_a_merge_is_stopped_an_agent_in_spec_edits_the_code_files_it_changes"
+        body: 52ab224dfb6cf75f91b2a5fb2e0df708428dd38de2585b724913b1adc345f063
+  - node: 01a2bc0a-10be-7187-b2ae-a3750ec6c30a
+    reviewed: 2951b6d7ec697daeafd97f8846ba9910383da334a62f2c92f8bf6c3b14c1508a
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/carried.rs"
+        name: "at_specify_while_a_merge_of_the_base_is_stopped_the_code_files_it_changes_and_new_ones_beside_them_are_edited_in_spec"
+        body: b3498ae42166fa3c005f613fb6f8137d7655412bdc55b10f8771a81ee21c1316
+      - file: "crates/yardlog/tests/assembly/guards.rs"
+        name: "while_a_rebase_or_a_merge_is_stopped_an_agent_in_spec_edits_the_code_files_it_changes"
+        body: 52ab224dfb6cf75f91b2a5fb2e0df708428dd38de2585b724913b1adc345f063
+  - node: 01a2bc0a-10be-7187-b2ae-a3762283a371
+    reviewed: fd3377cb3056c4894dcfd39c288daae24f7ecf4a75baaed5dfe1b0db5b2a6a6c
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/carried.rs"
+        name: "continuing_a_stopped_merge_of_the_base_with_the_files_it_changes_staged_beside_spec_files_is_not_refused"
+        body: 8b3792b97e40f2816108935f04560aa726a59388fbbc673bd7a21b8114a0b2ef
   - node: 01a298c6-b80d-72be-b5a4-7a59596f44ed
     reviewed: 78dfaab42536a2f3a760e2a14ed448d1d8371959bd01e8f33b9862352390ad25
     tests:
