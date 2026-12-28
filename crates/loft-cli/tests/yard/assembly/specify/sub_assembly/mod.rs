@@ -150,8 +150,11 @@ pub fn viewed(view: &str) -> Value {
 /// diff, whose `spec/` holds the state root that spec diff was pinned at.
 pub const PINNED: &str = "9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e";
 
-/// The commit a rebase of the main's branch made of [`PINNED`], whose `spec/` holds the main's
-/// approved state as well.
+/// The commit of the base onto which a branch was rebased.
+pub const ONTO: &str = "6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a";
+
+/// The commit a rebase of a branch made of its commit that holds an approved state, as of
+/// [`PINNED`], whose `spec/` holds that state as well.
 pub const REWRITTEN: &str = "6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b";
 
 /// The brief of the sub-assembly in the worktree `sub` of `yard`'s main, with git answering from

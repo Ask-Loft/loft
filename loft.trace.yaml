@@ -36534,6 +36534,9 @@ links:
       - file: "crates/yardlog/tests/assembly/files/mod.rs"
         name: "a_pin_an_earlier_loft_wrote_with_its_view_s_commit_reads_and_is_written_again_by_its_state_root"
         body: acc10bd748ed3f7b5c286c668aa17d4497c8ffbad92dd91a085c8965f907811a
+      - file: "crates/loft-cli/tests/yard/assembly/specify/pinned.rs"
+        name: "a_pin_an_earlier_loft_wrote_with_its_view_s_commit_leads_to_the_commit_its_state_root_finds"
+        body: 216bca7359ecc9ff74e95722588677520b189f7560f8d6288525b173969af1a5
   - node: 01a2bc0a-10bc-7633-9fb1-b79936054891
     reviewed: fbe2f3babf848a1bf312d4288b7e8b0eb5e1ffb847ba8237ab85a4d9a24c63b8
     tests:

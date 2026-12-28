@@ -4,13 +4,16 @@
 //! head, whose `spec/` holds that state root, found again at each read; before `spec/` is committed
 //! at that state, they say that no commit of the branch holds it, and give no other commit in its
 //! place. After a rebase they lead to the rewritten commit, never to the one it replaced, and read
-//! the same once git drops that one. A commit of `spec/` past Specify goes through where it holds
-//! the pinned state root.
+//! the same once git drops that one. A pin an earlier `loft` wrote with its view's commit leads
+//! where its state root does. A commit of `spec/` past Specify goes through where it holds the
+//! pinned state root.
+
+use std::fs;
 
 use serde_json::{Value, json};
 use software_plant::GitScenario;
 
-use super::sub_assembly::{committing_spec, holding, merged_since};
+use super::sub_assembly::{ONTO, REWRITTEN, committing_spec, holding, merged_since};
 use super::{approve, assembly, moving, specified, specifying};
 use crate::common::Scratch;
 use crate::common::base::COMMIT;
@@ -120,12 +123,6 @@ fn a_spec_diff_approved_before_spec_was_committed_leads_to_the_commit_that_then_
     );
 }
 
-/// The commit of the base onto which the branch was rebased.
-const ONTO: &str = "6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a";
-
-/// The commit the rebase made of [`COMMITTED`], whose `spec/` holds the approved state as well.
-const REWRITTEN: &str = "6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b";
-
 /// `git` after a rebase of the branch onto [`ONTO`], which rewrote its commit of `spec/` as
 /// [`REWRITTEN`], whose `spec/` holds `scratch`'s as it now is.
 fn rebased(git: GitScenario, scratch: &Scratch) -> GitScenario {
@@ -155,6 +152,35 @@ fn after_a_rebase_the_pin_leads_to_the_rewritten_commit_and_never_to_one_only_th
         (&dropped["specDiff"], &dropped["pins"]),
         (&read["specDiff"], &read["pins"])
     );
+}
+
+#[test]
+fn a_pin_an_earlier_loft_wrote_with_its_view_s_commit_leads_to_the_commit_its_state_root_finds() {
+    let mut yard = approved(true);
+    committed(&mut yard, &[COMMITTED]);
+    let root = assembly(&yard)["pins"][0]["stateRoot"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    // An earlier `loft` wrote the pin with the commit checked out when its view was recorded.
+    let branch = yard.read("s1", &[])["branch"].as_str().unwrap().to_owned();
+    let file = yard.folder(&branch).join("yardlog.yaml");
+    let text = fs::read_to_string(&file).unwrap();
+    let line = (text.lines())
+        .find(|line| line.trim_start() == format!("stateRoot: {root}"))
+        .expect("the pin's state root")
+        .to_owned();
+    let indent = &line[..line.len() - line.trim_start().len()];
+    let older = text.replacen(
+        &format!("{line}\n"),
+        &format!("{line}\n{indent}commit: \"{STARTED}\"\n"),
+        1,
+    );
+    assert_ne!(older, text, "the pin names a commit");
+    fs::write(&file, older).unwrap();
+    let read = assembly(&yard);
+    assert_eq!(read["pins"][0]["commit"], COMMITTED, "{read}");
+    assert_eq!(read["specDiff"]["commit"], COMMITTED);
 }
 
 /// A merge into the branch whose `spec/` holds the approved state.

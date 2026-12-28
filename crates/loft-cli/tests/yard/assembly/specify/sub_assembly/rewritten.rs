@@ -7,14 +7,11 @@ use serde_json::json;
 use software_plant::GitScenario;
 
 use super::{
-    MAIN, PINNED, REWRITTEN, at_once, committing_spec, holding, main_planned, sub_brief,
+    MAIN, ONTO, PINNED, REWRITTEN, at_once, committing_spec, holding, main_planned, sub_brief,
     sub_started, viewed, write_in,
 };
 use crate::common::Scratch;
 use crate::common::yard::Yard;
-
-/// The commit of the base onto which the main's branch was rebased.
-const ONTO: &str = "6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a";
 
 /// `git` after a rebase of the main's branch onto [`ONTO`], whose `spec/` holds the Reading List,
 /// which rewrote the main's commit of `spec/` as [`REWRITTEN`], whose `spec/` holds `yard`'s main
