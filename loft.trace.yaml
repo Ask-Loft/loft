@@ -30206,7 +30206,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-adapter.test.ts"
         name: "the Claude adapter names its host on protocol two commands, events and heartbeats"
-        body: dfc949e64409e10150359c87524d6cd41ff0309da68bff9bc91278f086beb7e6
+        body: fed1264c72e93dcdf7f8b9df605fd3191214bd3c665ec255210bfd188acfbf84
       - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "the agent's questions go to Yard Log as Claude Code's dialog shows them, and the page's answer reaches the agent by its labels"
         body: ab055ee3a1914d3ef7baf55d02849c493c88f278b14a7a31fe1d0b043c42baaa
@@ -30233,7 +30233,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-adapter.test.ts"
         name: "the Claude adapter names its host on protocol two commands, events and heartbeats"
-        body: dfc949e64409e10150359c87524d6cd41ff0309da68bff9bc91278f086beb7e6
+        body: fed1264c72e93dcdf7f8b9df605fd3191214bd3c665ec255210bfd188acfbf84
       - file: "plugins/claude/loft/tests/yard-adapter.test.ts"
         name: "protocol one keeps the Claude arguments and events without adapter descriptors"
         body: caeea0d62b51b0c20880d13c521362ec0b7e0b4d58ed12b7cd98d04fefeb19cf
@@ -59442,6 +59442,33 @@ links:
       - file: "plugins/claude/loft/tests/start/yard-start.test.ts"
         name: "a loft that speaks the yard protocol turns Yard Client on: its six tools are registered at the start"
         body: 7a11c06a55dfb881d21494bfa855cde41e6e7df92f93146679ab191879e4c56e
+  - node: 01a2bc0a-10bc-7633-9fb1-b7d959d916c5
+    reviewed: 4571ef3c3a6c11c03d7adb28416a63f59c8a2771ce2ea39e72136e1da93e509e
+    tests:
+      - file: "crates/loft-cli/tests/yard/claude/tools.rs"
+        name: "the_mod_s_registration_of_yard_s_tools_is_recorded_with_the_session_the_host_the_tools_and_the_time"
+        body: 896da5f38ebd1daf624f4b5213b32530671f19d45f704a1b27524cf063adcccd
+      - file: "plugins/claude/loft/tests/start/yard-tools-record.test.ts"
+        name: "once Yard Client is on, the mod has the Yard home record once that it registered Yard's tools in the session, naming the session and the tools"
+        body: 5c3e82e0a0810bc7385ea83d4e3af58f586fb02338d52a4a42814d604acb4e59
+  - node: 01a2bc0a-10bc-7633-9fb1-b7dade527c2b
+    reviewed: 7234db855f53e572fd969cda98d33f84dedf5276d64d3b5d3586614548607a93
+    tests:
+      - file: "crates/loft-cli/tests/yard/claude/tools.rs"
+        name: "the_registration_is_recorded_once_a_session_and_never_in_the_working_tree"
+        body: 25980e0a61cab4b9acd118f599ddd60c827a5cbec4944fd20f2f60944257375f
+      - file: "plugins/claude/loft/tests/start/yard-tools-record.test.ts"
+        name: "once Yard Client is on, the mod has the Yard home record once that it registered Yard's tools in the session, naming the session and the tools"
+        body: 5c3e82e0a0810bc7385ea83d4e3af58f586fb02338d52a4a42814d604acb4e59
+      - file: "plugins/claude/loft/tests/start/yard-tools-record.test.ts"
+        name: "a session that a /clear starts has its own registration recorded at its first turn, after the session it continues"
+        body: d5298da3cf02ea8a61fdc2c168944e4e88acaaf2e37bb598d834ec6e9129ddd5
+  - node: 01a2bc0a-10bc-7633-9fb1-b7db249dd46a
+    reviewed: 541abc52fecb8b9d1a5ebd59c0fda558e2327a24b23ceb7b89d8839b7b6f6552
+    tests:
+      - file: "plugins/claude/loft/tests/start/yard-tools-record.test.ts"
+        name: "a session in which the protocol check fails, and the mod registers no tool, records nothing"
+        body: 10d062289f16afa0396116f80b23aca7abfced4fb4d37c48188591f82ba157dc
   - node: 01a1646f-546c-7521-9643-bcb14b1743cb
     reviewed: bc7c38ee678dd0ca411b77c6e8bf6f5a0818fdc820570b1a75e5d49312ccc5ca
     tests:
@@ -60968,7 +60995,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-adapter.test.ts"
         name: "the Claude adapter names its host on protocol two commands, events and heartbeats"
-        body: dfc949e64409e10150359c87524d6cd41ff0309da68bff9bc91278f086beb7e6
+        body: fed1264c72e93dcdf7f8b9df605fd3191214bd3c665ec255210bfd188acfbf84
       - file: "plugins/claude/loft/tests/yard-adapter.test.ts"
         name: "protocol one keeps the Claude arguments and events without adapter descriptors"
         body: caeea0d62b51b0c20880d13c521362ec0b7e0b4d58ed12b7cd98d04fefeb19cf
@@ -62589,6 +62616,60 @@ links:
       - file: "crates/loft-cli/tests/yard/page/doctor/evidence.rs"
         name: "a_worker_outside_the_fallback_directory_cannot_be_ruled_out"
         body: 2d780fc678b6d0222d68ebd23bd0275f15adff62aaf3f85c9c96a2f2018a2fd3
+  - node: 01a2bc0a-10bc-7633-9fb1-b7e761b1e97b
+    reviewed: 9aa4a03fb4fdd6236747d7e9a8c4fd3d2de96c30327acce9425367b576ac325d
+    tests:
+      - file: "crates/loft-cli/tests/yard/page/doctor/tools.rs"
+        name: "a_session_that_called_one_of_yard_s_tools_reads_as_seeing_them"
+        body: 9eac6230578dfdf9385fd3944233e64856887d8fe071c3b6abc8eba7efb61221
+      - file: "crates/loft-cli/tests/yard/claude/tools.rs"
+        name: "a_session_s_first_call_of_one_of_yard_s_tools_is_kept_and_a_call_of_another_tool_is_not"
+        body: 44188ec3318d38220b75defeadd8baad0c76d3c33b7156ab50efd674c5ec5458
+  - node: 01a2bc0a-10bc-7633-9fb1-b7e8b011bb3a
+    reviewed: 7c048ae1a1d96131b5bafec6bda106e7a75706a56cb9d533006d222ae77140c2
+    tests:
+      - file: "crates/loft-cli/tests/yard/page/doctor/tools.rs"
+        name: "a_session_the_mod_registered_the_tools_in_and_that_called_none_reads_so_with_a_search_that_loads_them"
+        body: 1fc3068190a7e98e1abf5fed6504fb15928ac0308b1f7d5d91ccadfcbb351dc5
+  - node: 01a2bc0a-10bc-7633-9fb1-b7e9f8e90cf6
+    reviewed: 5dbbe507d7d87da75a027321399404d90ef98ed4c3b04095f49ff0356a2b00cb
+    tests:
+      - file: "crates/loft-cli/tests/yard/page/doctor/tools.rs"
+        name: "a_session_with_no_recorded_registration_reads_as_unknown_beside_the_plugin_and_version_checks"
+        body: 42d31fa4bb4b3d5f5b2543e4c4c7bfe2c6ab1dfc773df29892400c11c47cbb38
+  - node: 01a2bc0a-10bc-7633-9fb1-b7ea501bac55
+    reviewed: 81a2f84ed9566d3be322496001eacc57816e53e594684f313c732288a38c9421
+    tests:
+      - file: "crates/loft-cli/tests/yard/page/doctor/tools.rs"
+        name: "a_session_the_mod_registered_the_tools_in_and_that_called_none_reads_so_with_a_search_that_loads_them"
+        body: 1fc3068190a7e98e1abf5fed6504fb15928ac0308b1f7d5d91ccadfcbb351dc5
+      - file: "crates/loft-cli/tests/yard/page/doctor/tools.rs"
+        name: "a_session_with_no_recorded_registration_reads_as_unknown_beside_the_plugin_and_version_checks"
+        body: 42d31fa4bb4b3d5f5b2543e4c4c7bfe2c6ab1dfc773df29892400c11c47cbb38
+  - node: 01a2bc0a-10bc-7633-9fb1-b7ec1b3bb244
+    reviewed: 26a43ba2a97263f4e8f6ed18b8db5db9a7cabc5bb6791deb19e385a118849f08
+    tests:
+      - file: "crates/loft-cli/tests/yard/page/doctor/tools.rs"
+        name: "each_mcp_server_named_loft_is_a_fault_named_with_its_configuration_enabled_or_not_and_to_be_renamed"
+        body: 23123a4e3feca10e5ea338e8069b102a7414875aaa7aab53c297bd53085b82f6
+  - node: 01a2bc0a-10bc-7633-9fb1-b7ede7cf0703
+    reviewed: a6438825eeff2947fd16a915c3e35af7d73cfb1cb2089272a1cd95d279dc94b6
+    tests:
+      - file: "crates/loft-cli/tests/yard/page/doctor/tools.rs"
+        name: "each_mcp_server_named_loft_is_a_fault_named_with_its_configuration_enabled_or_not_and_to_be_renamed"
+        body: 23123a4e3feca10e5ea338e8069b102a7414875aaa7aab53c297bd53085b82f6
+  - node: 01a2bc0a-10bc-7633-9fb1-b7eed81ce813
+    reviewed: 4251936c3aa1cf95f7bf052b4980d8dba04d4da6b894abe175c256f488f3a0e2
+    tests:
+      - file: "crates/loft-cli/tests/yard/page/doctor/tools.rs"
+        name: "each_mcp_server_named_loft_is_a_fault_named_with_its_configuration_enabled_or_not_and_to_be_renamed"
+        body: 23123a4e3feca10e5ea338e8069b102a7414875aaa7aab53c297bd53085b82f6
+  - node: 01a2bc0a-10bc-7633-9fb1-b7efd10ba8c3
+    reviewed: 51864dc33c6e4d1432ec28ca7b3f71fbdcd20011579281c986bdf072dc1ba410
+    tests:
+      - file: "crates/loft-cli/tests/yard/page/doctor/tools.rs"
+        name: "without_session_the_report_gives_the_check_of_servers_named_loft_and_says_what_session_names"
+        body: 9d0491716fa6047a5f3e9306147a1e7a9e64f559e86e0e096186738f6c7bc1f9
   - node: 01a286de-a1e3-7298-b17a-ce029460068e
     reviewed: 5aba1e6632f1ba6bb0848edc6c6ff9c8d61fe79a187b1a195cbc0a910f6645ca
     tests:
@@ -65048,7 +65129,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/start/yard-start.test.ts"
         name: "every command Yard Client runs is loftCommand with --format json, quietly, and no other program"
-        body: 828409f5da8b5f3dd8baa467c0896e0b5f3d2a2b0fdaaec379b78d4168f4e702
+        body: be651689ef0188115435304a07ebe12ef199a50b99101609210c94192ae11698
       - file: "plugins/claude/loft/tests/start/yard-start.test.ts"
         name: "with Yard Client off, the notice asks loftCommand alone for its version"
         body: 12b95fe07054b5cbd7d66d8945ef9375e204df6eec36533801f20cfd2885c364

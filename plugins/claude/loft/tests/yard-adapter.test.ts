@@ -21,7 +21,7 @@ test('the Claude adapter names its host on protocol two commands, events and hea
   await w.clock.advance(5000)
   const runs = w.state.runs.filter(run => run.argv.includes('--session'))
   expect(runs.length).toBeGreaterThan(5)
-  expect([...new Set(yardRuns(w).map(run => run.split(' ')[0]))].sort()).toEqual(['answer', 'close', 'continue', 'protocol', 'published', 'read', 'serve', 'task', 'wait', 'withdraw', 'write'])
+  expect([...new Set(yardRuns(w).map(run => run.split(' ')[0]))].sort()).toEqual(['answer', 'claude', 'close', 'continue', 'protocol', 'published', 'read', 'serve', 'task', 'wait', 'withdraw', 'write'])
   for (const run of runs) expect(flagOf(run.argv, '--host')).toBe('claude-code')
   expect(yardRuns(w)[0]).toBe('protocol --format json')
   expect(w.state.tools).toHaveLength(6)

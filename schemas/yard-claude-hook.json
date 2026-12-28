@@ -187,6 +187,30 @@
           "const": "loft-yard-claude-hook/5"
         },
         "outcome": {
+          "const": "recorded",
+          "description": "The Loft mod's registration of Yard's tools in a session is kept, with --registered."
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/error"
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "outcome",
+        "errors"
+      ],
+      "properties": {
+        "schema": {
+          "const": "loft-yard-claude-hook/5"
+        },
+        "outcome": {
           "const": "error"
         },
         "errors": {

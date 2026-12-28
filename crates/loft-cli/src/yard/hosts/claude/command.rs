@@ -154,7 +154,7 @@ fn serve(hook: &Hook, run: Run, startup: Option<Startup>) -> Answered {
         forget(hook);
         return Answered::nothing();
     }
-    let came = translate(hook);
+    let came = translate(hook, at);
     let translated = came.as_ref().map(|came| &came.translated);
     let judged = translated.and_then(|translated| translated.judged.as_ref());
     let refused = translated.and_then(|translated| translated.refused.as_ref());
@@ -202,8 +202,9 @@ struct Came {
 /// where it reports nothing the translator hears. Where the activity cannot be kept, what the
 /// guards made of the hook stands all the same, and so does a compaction, which nothing kept
 /// tells; a change of plan mode or of the answer for `spec/` is left to the next hook that keeps
-/// it, so that it is told once.
-fn translate(hook: &Hook) -> Option<Came> {
+/// it, so that it is told once. The activity keeps the session's first call of one of Yard's
+/// tools, heard at `at`.
+fn translate(hook: &Hook, at: Time) -> Option<Came> {
     let observation = hook.observation()?;
     let agent = hook.agent();
     let store = Store::of_home();
@@ -219,6 +220,7 @@ fn translate(hook: &Hook) -> Option<Came> {
         .unwrap_or_default();
     let mut prepared = Some(seen.prepare(&observation));
     let mut translate = |session: &mut Session| {
+        session.heard(&observation.moment, at);
         let prepared = prepared.take()?;
         session
             .translate(prepared, (&agent, &observation.moment))

@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use clap::Args;
 use serde::Serialize;
 use serde_json::json;
+use yardlog::actor::identity::is_session_id;
 use yardlog_store::home::Home;
 
 use crate::finish::Finished;
@@ -28,6 +29,9 @@ pub struct DoctorArgs {
     /// Existing Codex app server to ask for this directory's hook status.
     #[arg(long, value_name = "ABSOLUTE_PATH")]
     app_server_socket: Option<PathBuf>,
+    /// The Claude Code session whose sight of the Loft mod's Yard tools to check.
+    #[arg(long, value_name = "ID")]
+    session: Option<String>,
     #[command(flatten)]
     output: Output,
 }
@@ -100,6 +104,11 @@ pub fn run(root: &Path, args: &DoctorArgs) -> Finished {
     if args.port == 0 {
         return Failure::Usage("--port must be between 1 and 65535".into()).finish(SCHEMA, as_json);
     }
+    let session = args.session.as_deref();
+    if session.is_some_and(|session| !is_session_id(session)) {
+        return Failure::Usage("--session must name a session by its id".into())
+            .finish(SCHEMA, as_json);
+    }
     let codex = directory("CODEX_HOME", ".codex");
     let socket = match super::codex::app_server::endpoint(
         args.app_server_socket.as_deref(),
@@ -112,7 +121,7 @@ pub fn run(root: &Path, args: &DoctorArgs) -> Finished {
     let mut report = Report::default();
     report.note("loft", "running", format!("Loft {VERSION}"));
     let cwd = std::path::absolute(root).unwrap_or_else(|_| root.to_owned());
-    let data_dirs = hosts::inspect(&mut report, &cwd, codex.as_deref());
+    let data_dirs = hosts::inspect(&mut report, (&cwd, session), codex.as_deref());
     hooks::inspect(&mut report, &cwd, socket.as_deref());
     if let Some(home) = Home::from_env() {
         report.note("home", "selected", home.dir().display().to_string());
