@@ -24648,7 +24648,7 @@ links:
       - file: "crates/loft-ports/tests/clock.rs"
         name: "a_clone_of_a_clock_is_the_same_clock"
         body: 84095f43f6d94a55162d9218264193193b0b90d5c9e437bf4e81628fc6d52831
-      - file: "crates/loft-cli/tests/yard/commands/wait.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/mod.rs"
         name: "a_wait_with_no_timeout_returns_pending_after_540_seconds_where_the_submission_is_still_open"
         body: de1ee74974edd3ca38b002dd28435966ebf6f9fefd51e5edfed382d7fc171caa
   - node: 01a16539-ae6e-7215-9bc9-bd9e4488b97b
@@ -40524,7 +40524,7 @@ links:
       - file: "crates/loft-cli/tests/yard/commands/read.rs"
         name: "with_versions_each_block_carries_every_version_oldest_first_with_key_act_and_payload"
         body: f7b549795aafb2ef229d52b0db2d981b1ca0e5e49435f0100019f5c8c2e4f3cd
-      - file: "crates/loft-cli/tests/yard/serve/logs.rs"
+      - file: "crates/loft-cli/tests/yard/serve/logs/mod.rs"
         name: "a_branch_s_yard_log_reads_as_loft_yard_read_gives_it_with_every_version"
         body: 5bcb79d4fd7ca630f092ddc4876ecda13efcfbc2094047d4fb2880fc5c61fa5f
   - node: 01a1646f-546e-76cb-8b4f-f25598041253
@@ -41793,6 +41793,15 @@ links:
       - file: "crates/yardlog/tests/answers.rs"
         name: "an_answer_records_the_person_its_act_and_its_channel"
         body: dc18074581ac729db5caf062c23763d34e7b0cd586852151d8138c0c2f7cb9ab
+  - node: 01a2bc15-4330-74f2-90c9-f1801532d42c
+    reviewed: 2af26604f85ce3f5e7d261ce6d2c8c42346f47d089cc26a838351b7a4c26f8d0
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/logs/comments.rs"
+        name: "a_comment_sent_from_the_page_is_recorded_with_the_person_and_the_channel_page_and_leaves_the_block_waiting"
+        body: 9ce915b2fa5c700276c862f5b5e31e05f0957a994af47fc9aa371feba1a1a606
+      - file: "crates/loft-cli/tests/yard/commands/wait/comments.rs"
+        name: "a_wait_returns_within_two_seconds_of_a_comment_with_it_and_leaves_the_submission_open"
+        body: 2a5480b7ed3fe028e33f44ca859bd8c353873f273eb107898f612b734f31c50d
   - node: 01a1646f-546d-7042-befd-ebbee5a82235
     reviewed: 35c5676b7da69302b820a7da818af607ee5ef0a5e4df0463a6ed486ec6b19ad4
     tests:
@@ -41826,6 +41835,12 @@ links:
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_later_answer_to_a_block_answered_elsewhere_is_refused_and_the_first_kept"
         body: 63c9c28c1c3c50e187f27a7371886fa6d0668769bcb3dcd2e327e7e9f613be9f
+  - node: 01a2bc15-4330-74f2-90c9-f1814eaf3c34
+    reviewed: bf7b1aa08247cc871b24d0a25342abb56c4d785466fccbb021cc4ef89c9557a1
+    tests:
+      - file: "crates/yardlog/tests/comments.rs"
+        name: "a_comment_is_kept_unchanged_when_a_merge_joins_two_copies_that_hold_it"
+        body: 71a1da48c63c9cf93d687e0712b58b5f4ca7a140cc3859a4ee2ba191729df210
   - node: 01a1646f-546d-7042-befd-ebc2b4b704f4
     reviewed: 43764eba588c254441993fcbfae234f0da2c952e9cc2d278706af6862438e69d
     tests:
@@ -41907,6 +41922,12 @@ links:
       - file: "crates/yardlog-store/tests/files.rs"
         name: "every_version_of_a_block_is_kept_in_its_stage_s_file"
         body: 6209dc349eacfbddfb11691731bfc2461184bb561ba302501586ed055ce55f4a
+  - node: 01a2bc15-4330-74f2-90c9-f1826d81f855
+    reviewed: 29183b56ab7ecaed75a5b4a9b552e3af5c3d34f875d8295aecceb467bfc3bf20
+    tests:
+      - file: "crates/yardlog/tests/files/comments.rs"
+        name: "a_comment_is_kept_under_its_block_in_the_stage_s_file_and_reads_back"
+        body: 529b5ca2cb69a72996af60dccc27f1f748986c49f69786ddaaba869c46e6c7df
   - node: 01a23bef-c2ae-7219-952d-82f7d1f86bd9
     reviewed: ead7e34b434d9ee90b842c383196cde7e240768697e2bd9acf63b596cff2242e
     tests:
@@ -42027,7 +42048,7 @@ links:
   - node: 01a1646f-546e-76cb-8b4f-f1e9d5f6fcfc
     reviewed: 4cd69031bf389b679df8939f732d10e643f90cf0f48282eede919cb4d0bc968e
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/logs.rs"
+      - file: "crates/loft-cli/tests/yard/serve/logs/mod.rs"
         name: "the_trees_served_are_kept_in_trees_json_once_each_and_served_again_by_a_later_page_server"
         body: 7e4924781137c494f0450b3f1a586907a9c7cc203fdf58f93965c3b07b46af68
   - node: 01a1646f-546e-76cb-8b4f-f1eac3fca16f
@@ -42062,7 +42083,7 @@ links:
         body: b758bbb547afc869f15591d1965761a136ea09c6b918194bda3cb5e70e4d8cc0
       - file: "crates/yardlog-store/tests/home.rs"
         name: "each_file_of_the_machine_has_its_name_in_the_home_directory"
-        body: f252b804100091c1ff44fbf7c4a601506a0e7f1e79f84076e188b656fe4b3193
+        body: 7a80bdd3f963cb5fb7ea1ceba460c9b92cc3a560777ac72e79d70523a23a91d6
       - file: "crates/yardlog/tests/agents/delegate.rs"
         name: "what_is_no_link_is_passed_over"
         body: a167fe9f18f1c9f57b8a82b62396ea703117167f89084ed4b3a933ebda31b7cb
@@ -42089,7 +42110,7 @@ links:
     tests:
       - file: "crates/yardlog-store/tests/home.rs"
         name: "each_file_of_the_machine_has_its_name_in_the_home_directory"
-        body: f252b804100091c1ff44fbf7c4a601506a0e7f1e79f84076e188b656fe4b3193
+        body: 7a80bdd3f963cb5fb7ea1ceba460c9b92cc3a560777ac72e79d70523a23a91d6
       - file: "crates/yardlog-store/tests/home.rs"
         name: "the_control_token_is_readable_only_by_the_person_s_own_account"
         body: b072363ee5f0a444c496f4339c071c3b036bbc0fda68bf9c598df72e241c1112
@@ -42498,19 +42519,19 @@ links:
   - node: 01a1646f-546c-7521-9643-bbd2658be8dc
     reviewed: e6f716082e83653be40d23c9cc0d83f77b1174241897e3ba09a232af54124852
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/logs.rs"
+      - file: "crates/loft-cli/tests/yard/serve/logs/mod.rs"
         name: "answers_sent_from_the_page_are_recorded_at_once_with_the_person_and_the_channel_page"
         body: eaf0c21fa140c6154278123fc217d34f606b79c64ec34a80f0df67954f771ec4
   - node: 01a1646f-546c-7521-9643-bbd341c0d139
     reviewed: 02d366b8287fa29be3634e89a5d50b5d2070ec15b68707c1e62a952947035b97
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/logs.rs"
+      - file: "crates/loft-cli/tests/yard/serve/logs/mod.rs"
         name: "answers_sent_from_the_page_are_recorded_at_once_with_the_person_and_the_channel_page"
         body: eaf0c21fa140c6154278123fc217d34f606b79c64ec34a80f0df67954f771ec4
   - node: 01a1646f-546c-7521-9643-bbd490eb3c5a
     reviewed: b7f904b49928608513697b813ee989e8c7f9394d7a42860a4ebd396cb5c5d459
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/logs.rs"
+      - file: "crates/loft-cli/tests/yard/serve/logs/mod.rs"
         name: "answers_sent_from_the_page_are_recorded_at_once_with_the_person_and_the_channel_page"
         body: eaf0c21fa140c6154278123fc217d34f606b79c64ec34a80f0df67954f771ec4
   - node: 01a1646f-546c-7521-9643-bbd5065188ba
@@ -42564,7 +42585,7 @@ links:
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_later_answer_to_a_block_answered_elsewhere_is_refused_and_the_first_kept"
         body: 63c9c28c1c3c50e187f27a7371886fa6d0668769bcb3dcd2e327e7e9f613be9f
-      - file: "crates/loft-cli/tests/yard/serve/logs.rs"
+      - file: "crates/loft-cli/tests/yard/serve/logs/mod.rs"
         name: "an_answer_given_elsewhere_first_is_kept_and_the_page_s_later_one_refused"
         body: 2e46faa5ab5c3217accce5ef79279f607a94804c04588d07da62352bf4abfb5f
   - node: 01a1646f-546c-7521-9643-bbd976e840e9
@@ -42582,7 +42603,7 @@ links:
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_later_answer_to_a_block_answered_elsewhere_is_refused_and_the_first_kept"
         body: 63c9c28c1c3c50e187f27a7371886fa6d0668769bcb3dcd2e327e7e9f613be9f
-      - file: "crates/loft-cli/tests/yard/serve/logs.rs"
+      - file: "crates/loft-cli/tests/yard/serve/logs/mod.rs"
         name: "the_other_answers_of_a_send_are_recorded_when_one_was_answered_elsewhere_first"
         body: eb7d53284ed6dcec97165836633ba014855a7b6574fec2065f4965b350632689
   - node: 01a16a53-6d71-7288-9245-8df446ff7236
@@ -42663,7 +42684,7 @@ links:
   - node: 01a1646f-546c-7521-9643-bbddef0f8d85
     reviewed: c8334794b880d031fe2004c8513edaf6c0223f94818ecdecae4e50564dc9ea9c
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/logs.rs"
+      - file: "crates/loft-cli/tests/yard/serve/logs/mod.rs"
         name: "an_approval_and_a_plan_decided_on_the_page_record_their_outcome_with_the_person"
         body: 4a5bbe2f72952f030f712bbae409ebc1157aa6ba85a54ae23e9621133df781b2
   - node: 01a1646f-546c-7521-9643-bbdef30ee260
@@ -42681,13 +42702,13 @@ links:
   - node: 01a1646f-546c-7521-9643-bbdfcffa05c0
     reviewed: 81f8c5cd6ffc5536f0e3afd3dcaa7ec189d3089de1a27f49dae12167d6bc3405
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/logs.rs"
+      - file: "crates/loft-cli/tests/yard/serve/logs/mod.rs"
         name: "an_approval_and_a_plan_decided_on_the_page_record_their_outcome_with_the_person"
         body: 4a5bbe2f72952f030f712bbae409ebc1157aa6ba85a54ae23e9621133df781b2
   - node: 01a1646f-546c-7521-9643-bbe11fb0f639
     reviewed: 200c558401d88c10706d6903704828703768eaffd4d31f177d92049437ad93e1
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/logs.rs"
+      - file: "crates/loft-cli/tests/yard/serve/logs/mod.rs"
         name: "an_approval_and_a_plan_decided_on_the_page_record_their_outcome_with_the_person"
         body: 4a5bbe2f72952f030f712bbae409ebc1157aa6ba85a54ae23e9621133df781b2
   - node: 01a1646f-546c-7521-9643-bbe26588e53c
@@ -42714,7 +42735,7 @@ links:
   - node: 01a1646f-546c-7521-9643-bbe6bf57ef82
     reviewed: f8d01d9cd9d8b6151821994353be4209949768719dc923f07452d2c3835734df
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/logs.rs"
+      - file: "crates/loft-cli/tests/yard/serve/logs/mod.rs"
         name: "a_block_decided_elsewhere_first_keeps_its_first_outcome"
         body: 8137b5f7761fecdf9fb8043332d4efc1c9e424c79925931312e5c81f752bf011
   - node: 01a1646f-546c-7521-9643-bbe701daf951
@@ -42801,67 +42822,67 @@ links:
   - node: 01a1646f-546c-7521-9643-bbf7da5107e5
     reviewed: 31478f93fdea69515564e1c23d1bc86bfba8ec7e6b39178f067dd3ad521d614e
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/wait.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/mod.rs"
         name: "a_wait_on_a_submission_already_answered_returns_at_once_with_its_answers"
         body: 65b0b25b35b93471f07adad8e2b6e0b21510ad5a2ab3f16cf1adaabea7248f72
   - node: 01a1646f-546c-7521-9643-bbf80010a4c8
     reviewed: 7e703c70e57ee177a357ded29ac1bcb59b8d936380dfb5c2bf885d94307a1164
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/wait.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/mod.rs"
         name: "a_wait_returns_within_two_seconds_of_the_answer_that_completes_its_submission"
         body: 5d976bdf5d517f4a1859e83b5e8f40c7658e0d068c06d0454e5dde578749badc
   - node: 01a1646f-546c-7521-9643-bbf9b9524ae7
     reviewed: d3090311a701df13a64b65d2dbd85e874dd232435d7b8d1027a22bfbf3e12641
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/wait.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/mod.rs"
         name: "a_wait_on_a_withdrawn_submission_returns_that_it_was_withdrawn"
         body: 13d72dcf61bfb569f07a0aabd549550dcffa28bb1b58ea532c1c6f4b334837a3
   - node: 01a1646f-546c-7521-9643-bbfa24099ddb
     reviewed: b7f1d4542f56410becf02ea34f82c4a7eefaac6c042eb1e0632ea9ddfbeb5608
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/wait.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/mod.rs"
         name: "a_wait_on_a_submission_its_close_withdrew_returns_that_yard_log_is_closed"
         body: 8bee693823e93879c501066118ba7414f234cbd9992721bfe8ed61e21ec9d0d0
   - node: 01a1649f-62ef-71e6-98de-e102d8a26927
     reviewed: 6cbae71740195fc38de670ef6819860d6ee632f5d2efc7f09c1dce43d890b43c
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/wait.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/mod.rs"
         name: "a_wait_on_a_submission_its_close_withdrew_returns_that_yard_log_is_closed"
         body: 8bee693823e93879c501066118ba7414f234cbd9992721bfe8ed61e21ec9d0d0
   - node: 01a16600-deb8-7106-8d7f-7eec980a4b56
     reviewed: 1d450031194864d7ee38a3b2a5844fe7da97d313fb5369d94bd96f1143f89526
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/wait.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/mod.rs"
         name: "a_wait_ends_closed_soon_after_the_base_branch_comes_to_hold_its_yard_log"
         body: dfcc065bafb0275a21dda7513b20ae45ace5184239750e924a3af5281d231b49
   - node: 01a16600-deb9-776e-9266-a8e826e5cc2c
     reviewed: 7bf3a83e825272be8a6c48705ddb7f315728228773a155dd007ce524a3016f24
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/wait.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/mod.rs"
         name: "a_wait_whose_yard_log_leaves_the_tree_ends_refused_saying_so"
         body: 90f12d6c0e4b4a400c1044fd0ecba4c6510e1855ad5e5dc35e566dd9a17aa48c
   - node: 01a1646f-546c-7521-9643-bbfbd843cb1e
     reviewed: f28ebb6a5158bdf2694704cd60e2675b55b3b210c38785334b4b145f5572a3db
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/wait.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/mod.rs"
         name: "a_wait_on_a_submission_already_answered_returns_at_once_with_its_answers"
         body: 65b0b25b35b93471f07adad8e2b6e0b21510ad5a2ab3f16cf1adaabea7248f72
   - node: 01a1646f-546c-7521-9643-bbfd40238669
     reviewed: eac9fa3db003a34e391b8d6216cbe0f4e788e4631c36f012847d50995e3c6dda
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/wait.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/mod.rs"
         name: "a_timeout_of_more_than_540_seconds_is_taken_as_540_seconds"
         body: d8d768096574e0cc1e1a13621e7faaaf05f3f75996f98df6aba1ff4d69d73625
   - node: 01a1646f-546c-7521-9643-bbfe0ae454d1
     reviewed: 0a0d2a45500c9999cec1de7d1fcff9a36ed44c887755cddad6cde24eb7e218d9
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/wait.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/mod.rs"
         name: "a_wait_with_no_timeout_returns_pending_after_540_seconds_where_the_submission_is_still_open"
         body: de1ee74974edd3ca38b002dd28435966ebf6f9fefd51e5edfed382d7fc171caa
   - node: 01a1646f-546c-7521-9643-bbff63d64864
     reviewed: 3041c4ae0961e20a86050c07319951062e7b4d5009ad3ee0a0e390fbff8bf071
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/wait.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/mod.rs"
         name: "a_wait_whose_timeout_passes_returns_pending_exits_0_and_leaves_the_submission_open"
         body: 4ce2edb1046aa8c035a750f70073fd25cab1870cffc6549de856ff1f95c47c60
   - node: 01a1646f-546c-7521-9643-bc01be18acec
@@ -42900,31 +42921,31 @@ links:
   - node: 01a1646f-546d-7042-befd-ea8699a04ea6
     reviewed: 5077c1413262e1e393c9d9ff34be95bbaccb9414a38e176dea357c877cd4f298
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/wait.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/mod.rs"
         name: "a_subagent_s_wait_on_a_submission_another_agent_sent_is_refused_naming_the_sender"
         body: a00d90a0082e1949b800bd36336fd7384e5ab82693d94017625b6d17a8b22504
-      - file: "crates/loft-cli/tests/yard/commands/take_up.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/take_up.rs"
         name: "a_subagent_of_another_session_does_not_take_up_a_submission"
         body: 0d44cdd5cb83b4c5e556b2843bc1b0b9c0d50b0db2458412f2265d203dedaf04
   - node: 01a1647b-208c-755d-8b1a-588108bad5ae
     reviewed: 2f4ba69eec23363375d3e2b9c52b2214cad655e7abde2cf9417bc89a8e9c1d27
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/wait.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/mod.rs"
         name: "a_subagent_s_wait_on_a_submission_another_agent_sent_is_refused_naming_the_sender"
         body: a00d90a0082e1949b800bd36336fd7384e5ab82693d94017625b6d17a8b22504
   - node: 01a1647c-e680-7753-bf17-f16edaaf8cc3
     reviewed: 711bdf93da67644cbaa19b5fc0574c3f83cbf301f1732d1a0bc4207019d8ad70
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/wait.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/mod.rs"
         name: "a_second_wait_on_a_submission_is_refused_at_once_naming_the_wait_that_holds_it"
         body: 5d7ddda6f3075f8e8ba3c0283df75cfe381afeef8519245501617003e4ef6738
-      - file: "crates/loft-cli/tests/yard/commands/wait.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/mod.rs"
         name: "the_lease_is_a_lock_in_git_s_own_directory_and_nothing_of_it_is_under_yard"
         body: 5e6f9b7e3e73012aae956ef58db15c3dc13d9c497f9f2a9fed8c4298e969f291
   - node: 01a1647c-e680-7753-bf17-f16f60432ccc
     reviewed: e74b56138318e1059f156ad847436d2ccc475133d184edf0589013c5f0f48a28
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/wait.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/mod.rs"
         name: "the_lease_is_free_once_the_wait_that_held_it_is_killed"
         body: c57de77d98368a5ed75ecf2b71a49d54ceb9b8155f58c2894e7e24c04e7ff866
       - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
@@ -42933,7 +42954,7 @@ links:
   - node: 01a1647c-e680-7753-bf17-f170c3220eb0
     reviewed: 1121f01a95e7be76a945aa2c0f29f45311d9b6422bcdbcb0e5a3a0333f610524
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/wait.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/mod.rs"
         name: "the_lease_is_a_lock_in_git_s_own_directory_and_nothing_of_it_is_under_yard"
         body: 5e6f9b7e3e73012aae956ef58db15c3dc13d9c497f9f2a9fed8c4298e969f291
   - node: 01a16602-592c-71d8-ab1f-2b84c7f0da5e
@@ -42951,13 +42972,13 @@ links:
   - node: 01a2975c-ccae-7180-a631-42e1599a4997
     reviewed: 4dfd13d074e4da0a18bd115fb536bd61db2520e0a483eb628badadd06c55fdde
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/take_up.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/take_up.rs"
         name: "a_pending_wait_with_a_heartbeat_keeps_its_submission_for_60_seconds_from_its_end"
         body: ce2bea9e3045bb127c406b774c762c79d7bdc84a417549e4107ab29899d4fe4d
-      - file: "crates/loft-cli/tests/yard/commands/take_up.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/take_up.rs"
         name: "a_session_that_tries_all_through_a_pending_wait_never_takes_its_submission_up"
         body: 37a4429bf34860b14da0966559ebc42f84923bdca4b06f08f6c1e39d70e3aeac
-      - file: "crates/loft-cli/tests/yard/commands/take_up.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/take_up.rs"
         name: "a_session_that_found_the_sender_stopped_asks_again_once_it_holds_the_lease"
         body: 67e32da2d38b3f8a01a0e6448980b2bc21ba2d864e4af98861fdb4ef8f35e31a
       - file: "crates/loft-cli/tests/yard/grok_build/answers.rs"
@@ -42966,7 +42987,7 @@ links:
   - node: 01a2975c-ccae-7180-a631-42e28e40de42
     reviewed: 7b7816016c7e9838b176e7092f0aa699ccab4912ec591d5a1354605dfa0a614b
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/take_up.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/take_up.rs"
         name: "a_caller_waits_again_at_once_after_a_pending_wait_with_a_heartbeat"
         body: 54c567070d3518da198539c90896f6777e112455a6c446963d9d4b97345a4fd6
       - file: "crates/loft-cli/tests/yard/grok_build/answers.rs"
@@ -42975,10 +42996,10 @@ links:
   - node: 01a2975c-ccae-7180-a631-42e312853991
     reviewed: 323bddddfee43ff29e3bfd266a630802779984dc331372c17850bd7b61b6b7b1
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/take_up.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/take_up.rs"
         name: "only_a_wait_with_a_heartbeat_that_ends_pending_moves_the_time_its_session_was_heard"
         body: 25f6d557f5ac19fb724fa6f875471db95bcff11d31a35e491e9087b962469f62
-      - file: "crates/loft-cli/tests/yard/commands/take_up.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/take_up.rs"
         name: "a_sender_overtaken_before_it_holds_the_lease_waits_no_more_and_is_not_heard"
         body: f2984ea7e42bec0b8421dcd91432d3f0c5e4d636eb8b1d440eb6572db9e17cd8
       - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
@@ -42990,7 +43011,7 @@ links:
   - node: 01a2975c-ccae-7180-a631-42e4e6fbe649
     reviewed: 29e39ea409ad1cf73c2cab17262cffd7d56bc08f21da28b74c7bc375a933710e
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/take_up.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/take_up.rs"
         name: "a_heartbeat_is_its_own_host_s_session_s_alone"
         body: f217fd59a1b63fb89544776c140f300f20367390362d32ea7db13d42855049d6
       - file: "crates/loft-cli/tests/yard/grok_build/answers.rs"
@@ -42999,7 +43020,7 @@ links:
   - node: 01a29cbb-4255-72de-b9c4-ea4676f22b88
     reviewed: f29501af6bff804518c0040b886ceaae4a60d0f2a4d1dba4c7b242757b344ef0
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/take_up.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/take_up.rs"
         name: "a_heartbeat_that_cannot_be_saved_leaves_the_wait_pending_and_its_session_unheard"
         body: b089d6379cd0a2ca4ef7501db37e68f44f5afe476cd3090d72a10711bced255b
       - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
@@ -43017,37 +43038,37 @@ links:
   - node: 01a1647c-e680-7753-bf17-f17296e2f008
     reviewed: e353df661c19027bec47c6ca9ee6a767f698a7c1d926bf0c6f38363be9582221
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/wait.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/mod.rs"
         name: "a_second_wait_on_a_submission_is_refused_at_once_naming_the_wait_that_holds_it"
         body: 5d7ddda6f3075f8e8ba3c0283df75cfe381afeef8519245501617003e4ef6738
   - node: 01a1647c-e680-7753-bf17-f17331f02059
     reviewed: 2c4873d0430f048deb15fafafc7a7b681d3abfb9a99ab49e6eecd854a303922f
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/take_up.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/take_up.rs"
         name: "two_sessions_on_one_branch_never_both_wait_on_one_submission"
         body: d4dc64e56fa1472a1048cfcddc84e7dba4bc83a2f95963b9eaa8ad9626ddf7df
-      - file: "crates/loft-cli/tests/yard/commands/take_up.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/take_up.rs"
         name: "a_sender_overtaken_before_it_holds_the_lease_waits_no_more_and_is_not_heard"
         body: f2984ea7e42bec0b8421dcd91432d3f0c5e4d636eb8b1d440eb6572db9e17cd8
-      - file: "crates/loft-cli/tests/yard/commands/take_up.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/take_up.rs"
         name: "a_sender_overtaken_by_a_session_that_has_stopped_since_takes_its_submission_up_again"
         body: 2d8f1a7ee3113d61c734800161d90b455eb8856200cb5defb96fdb9811b37909
   - node: 01a16a59-cf10-7028-be3f-c198f1fdfac0
     reviewed: efd1ed2abc3708f3d37b2e8ae02c78ed3cb084a160d4678487d3c4cee1a4cb35
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/wait.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/mod.rs"
         name: "a_lease_held_a_moment_by_one_that_looks_does_not_refuse_the_wait"
         body: f75f5f01df1ae564a46bc5bdb3ea64ce598117813008e7759d65a879124b3710
   - node: 01a1647b-208c-755d-8b1a-5883df7ebb39
     reviewed: 1f070568bad56e71709c10a7df0f6465d314f4e816ad8da285b6ed897c65c688
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/take_up.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/take_up.rs"
         name: "another_session_s_main_agent_takes_up_a_submission_whose_session_was_not_heard_for_60_seconds"
         body: 3e84f273f8cf6f4975fe6f83b2595c782ef71b2ab28ef7bd692f2b009776786e
   - node: 01a1649f-62ef-71e6-98de-e1037b6a8872
     reviewed: cf6323b05bccecd8e07aaacb73e0cec0b913ad8c65f3fc41ae77967482d87b14
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/take_up.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/take_up.rs"
         name: "a_submission_whose_session_was_heard_within_60_seconds_is_not_taken_up"
         body: a687da4194c89d09f26bf4c9ab34fae8cd4a33ce0e0d3ea25e99776c8e9b8294
   - node: 01a1647c-e680-7753-bf17-f1749b4a4c4c
@@ -43056,7 +43077,7 @@ links:
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_main_agent_of_another_session_takes_up_an_open_submission"
         body: 47db4796d088e010d2cc56ad180c6bab1bed6ec503664634b3e420407691e31d
-      - file: "crates/loft-cli/tests/yard/commands/take_up.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/take_up.rs"
         name: "a_take_up_is_recorded_as_an_act_of_the_session_that_took_it_up"
         body: 9920d4e6c9c651bd09ae339c83ce99632018aaf462f0580926c64c67ac99473d
   - node: 01a1647c-e680-7753-bf17-f17567c3b2fd
@@ -43065,22 +43086,22 @@ links:
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_main_agent_of_another_session_takes_up_an_open_submission"
         body: 47db4796d088e010d2cc56ad180c6bab1bed6ec503664634b3e420407691e31d
-      - file: "crates/loft-cli/tests/yard/commands/take_up.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/take_up.rs"
         name: "a_submission_taken_up_counts_from_then_on_as_sent_by_the_session_that_took_it_up"
         body: f9b4c8db9672d2073e730f12e26306abe9820ba9b69f6ad6040d318f1f83e60f
-      - file: "crates/loft-cli/tests/yard/commands/take_up.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/take_up.rs"
         name: "a_sender_overtaken_by_a_session_that_has_stopped_since_takes_its_submission_up_again"
         body: 2d8f1a7ee3113d61c734800161d90b455eb8856200cb5defb96fdb9811b37909
   - node: 01a1647b-208c-755d-8b1a-58840fdd7c43
     reviewed: 1e331afd51d7c7a65e1490a531c7fba4d4b59bf788e28b3d38b80d202b2bbb58
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/wait.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/mod.rs"
         name: "the_main_agent_s_wait_on_a_submission_its_own_subagent_sent_is_refused"
         body: 0c5ed7e3d5113155337cc3a6afe7ac3d3126f30fffe8acec86e2ab017c419b0a
   - node: 01a1646f-546c-7521-9643-bc08a5416419
     reviewed: e353df661c19027bec47c6ca9ee6a767f698a7c1d926bf0c6f38363be9582221
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/wait.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/mod.rs"
         name: "a_wait_on_a_submission_yard_log_does_not_hold_is_refused_at_once_naming_it"
         body: 1b37debf79827a5694f008998b5bf408e0eac986978a52e2111b0cfb6c4d9b7a
   - node: 01a1646f-546c-7521-9643-bc0d8a62827d
@@ -43110,6 +43131,156 @@ links:
       - file: "crates/yardlog/tests/answers.rs"
         name: "withdrawing_a_submission_that_is_not_open_is_refused_with_its_state"
         body: 452a722273b18645f9e54df0df2d0048af6d81108f4ff2d2dadf17017310b7d8
+  - node: 01a2bc0a-10bb-7502-8287-011ba60862c8
+    reviewed: 6684c4b00ad246038a9d3363bc767a7873c0bca64f3a4b670adae94ad3274d9f
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/answers/comment.test.js"
+        name: "a question, an approval and a plan that wait each offer the field for a comment in the panel"
+        body: 2193cca403706f83f9b40d65999a55868929e0c6e4258f3adbda9b424e1b939c
+      - file: "crates/loft-cli/yard-page-tests/unit/answers/comment.test.js"
+        name: "a question and an approval that wait in an Assembly record offer the field there"
+        body: 4e95250493c044451517469c80c6165f7dceb6524c9b6172756707394f428c6d
+  - node: 01a2bc0a-10bb-7502-8287-011c8a802cae
+    reviewed: 54e02efd9f01ccc2f756bbf5c902997febe269fb8e5def2b2d6581be5c3829a2
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/answers/comment.test.js"
+        name: "sending a comment leaves the answer chosen as it was"
+        body: a0d7be91d9b1ac32773e7f0c9b31c5e99973b735e32376151eaa6ef10d68b7fb
+  - node: 01a2bc0a-10bb-7502-8287-011db383a374
+    reviewed: cd03e51927d229536db033253098fd8d8d2819fcd605306988a9e41261affd57
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/answers/comment.test.js"
+        name: "a comment of blanks alone is not sent"
+        body: 188d0dafb0011e024b688ed1289db957458d066fc687ccaf256416bc0b941982
+  - node: 01a2bc0a-10bb-7502-8287-011e4bcbd5c5
+    reviewed: 371fbca6d754aa33700061a83baa17abf6e282838ff8dacea37b9e86e90c3e08
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/answers/comment.test.js"
+        name: "a block that no longer waits offers no field, and shows its comments with the person and the time"
+        body: 2c9cbd21d92639109d95fd22f47be270c71523564184d867c13c1961ce3db9dc
+  - node: 01a2bc0a-10bb-7502-8287-01200e43acdd
+    reviewed: 76057efcd1c4b5014f7e247a28d7d84270b0b3a68832c7dc2baaae2c3f059fad
+    tests:
+      - file: "crates/yardlog/tests/comments.rs"
+        name: "a_comment_is_a_record_of_its_own_with_a_minted_key_the_person_and_the_channel_page"
+        body: f431428f05900691a1a37243e2ca6ac1448d9266b83740d2eba05ea592f4bd89
+      - file: "crates/loft-cli/tests/yard/serve/logs/comments.rs"
+        name: "a_comment_sent_from_the_page_is_recorded_with_the_person_and_the_channel_page_and_leaves_the_block_waiting"
+        body: 9ce915b2fa5c700276c862f5b5e31e05f0957a994af47fc9aa371feba1a1a606
+  - node: 01a2bc0a-10bb-7502-8287-01210ff5f59e
+    reviewed: 9288ae5554fb8e1364556010715026e605ea1ddda71e0153dd7ade329984be41
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/logs/comments.rs"
+        name: "a_comment_sent_from_the_page_is_recorded_with_the_person_and_the_channel_page_and_leaves_the_block_waiting"
+        body: 9ce915b2fa5c700276c862f5b5e31e05f0957a994af47fc9aa371feba1a1a606
+  - node: 01a2bc0a-10bb-7502-8287-0122df33173f
+    reviewed: 13be8248435c2412c1845287456068693baab49acff3e2025fbaed5b935947dc
+    tests:
+      - file: "crates/yardlog/tests/comments.rs"
+        name: "commenting_raises_the_revision_by_one_and_leaves_the_block_waiting_and_its_submission_open"
+        body: faf9adefb9526dc3e3c95670ad43aa361d2db58724ae4fb73b6e16e3fbf52d80
+      - file: "crates/loft-cli/tests/yard/serve/logs/comments.rs"
+        name: "a_comment_sent_from_the_page_is_recorded_with_the_person_and_the_channel_page_and_leaves_the_block_waiting"
+        body: 9ce915b2fa5c700276c862f5b5e31e05f0957a994af47fc9aa371feba1a1a606
+  - node: 01a2bc0a-10bb-7502-8287-0123e73d8c24
+    reviewed: bf09984c44c13a6f9db835dfb277c5f6c754c92b83a24297a42d2a30e33e3d9e
+    tests:
+      - file: "crates/yardlog/tests/comments.rs"
+        name: "commenting_raises_the_revision_by_one_and_leaves_the_block_waiting_and_its_submission_open"
+        body: faf9adefb9526dc3e3c95670ad43aa361d2db58724ae4fb73b6e16e3fbf52d80
+      - file: "crates/loft-cli/tests/yard/serve/logs/comments.rs"
+        name: "a_comment_sent_from_the_page_is_recorded_with_the_person_and_the_channel_page_and_leaves_the_block_waiting"
+        body: 9ce915b2fa5c700276c862f5b5e31e05f0957a994af47fc9aa371feba1a1a606
+  - node: 01a2bc0a-10bb-7502-8287-0124c39123ab
+    reviewed: fd91ba15449a272c9e9e8cbe99239ec707372538fdb7b40be71193edda72c153
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/logs/comments.rs"
+        name: "a_gate_whose_approval_is_commented_on_stays_waiting_on_the_person"
+        body: 58dc267c0bf24b3becbba3a68420f58ca548f01d21db3fbb0041022d33042489
+  - node: 01a2bc0a-10bb-7502-8287-01251a0d7ba5
+    reviewed: dee30b22b9d300949176caf21b833c7a5e30a53bf163b7fc600f55dca2f93f05
+    tests:
+      - file: "crates/yardlog/tests/comments.rs"
+        name: "a_block_takes_more_than_one_comment_each_kept_in_the_order_it_was_sent"
+        body: b926d12067d8c6a540442eefd226654bc1e17df899caadcce98de85ac1b8d2d8
+      - file: "crates/loft-cli/tests/yard/serve/logs/comments.rs"
+        name: "a_read_gives_each_comment_on_a_block_in_the_order_the_person_sent_them"
+        body: c4fc5b86a035670f4f1b6f8ee1b0d55193c466b0ac37a261637e7496aa4be5d3
+  - node: 01a2bc0a-10bb-7502-8287-0126d55ed271
+    reviewed: 8cf9cbcd8476ce5da13203ddb6cecbc730baabdbc68f709c7bd26ff13ed82d09
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/answers/comment.test.js"
+        name: "a block that no longer waits offers no field, and shows its comments with the person and the time"
+        body: 2c9cbd21d92639109d95fd22f47be270c71523564184d867c13c1961ce3db9dc
+  - node: 01a2bc0a-10bb-7502-8287-0127a09e234f
+    reviewed: 6053bb4cefb294326c18f4cd7b3a470bc75d35019abd121f640200240e01ff63
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/logs/comments.rs"
+        name: "a_comment_sent_from_the_page_is_recorded_with_the_person_and_the_channel_page_and_leaves_the_block_waiting"
+        body: 9ce915b2fa5c700276c862f5b5e31e05f0957a994af47fc9aa371feba1a1a606
+      - file: "crates/loft-cli/tests/yard/serve/logs/comments.rs"
+        name: "a_read_gives_each_comment_on_a_block_in_the_order_the_person_sent_them"
+        body: c4fc5b86a035670f4f1b6f8ee1b0d55193c466b0ac37a261637e7496aa4be5d3
+  - node: 01a2bc0a-10bb-7502-8287-0129a312f7a3
+    reviewed: da8a80635bea5f85250a216fbb3a209fad8da4f16ec212947e803721540721db
+    tests:
+      - file: "crates/yardlog/tests/comments.rs"
+        name: "a_comment_on_a_block_that_no_longer_waits_is_refused_saying_what_became_of_it_and_records_nothing"
+        body: c6a3c31dd2bc1a322da93592fdbc652150278a6b40729d8488316a9905c42958
+      - file: "crates/loft-cli/tests/yard/serve/logs/comments.rs"
+        name: "a_comment_on_a_block_answered_elsewhere_first_is_refused_saying_so_and_changes_no_file"
+        body: a04c8743562eeae8ab1d23781067e3d32373d99d262b9b77da7084804c571a77
+  - node: 01a2bc0a-10bb-7502-8287-012ad996b2ff
+    reviewed: 8639f3ed1da673b17426e0034fb138bc037677c50d06b7e5410a4b5bc7e4a23c
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/answers/comment.test.js"
+        name: "a comment the page server refuses stays in the browser with what refused it"
+        body: 9051bab6e8f0bc9553cf5519841cc9e11b138ac5ace9c221c2cde402f5e4cbc3
+  - node: 01a2bc0a-10bb-7502-8287-012c40ef43be
+    reviewed: bb7e238fcedfe3675ed2d6df229eb9eeabc03aab91e5925bac35ce76f35aa43d
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/wait/comments.rs"
+        name: "a_wait_returns_within_two_seconds_of_a_comment_with_it_and_leaves_the_submission_open"
+        body: 2a5480b7ed3fe028e33f44ca859bd8c353873f273eb107898f612b734f31c50d
+  - node: 01a2bc0a-10bb-7502-8287-012d6c7d6146
+    reviewed: 0fc9773e84a0e49a5e99dae941070b42ac47bd5cfcc6cc66208ff8cffb347391
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/wait/comments.rs"
+        name: "a_wait_returns_within_two_seconds_of_a_comment_with_it_and_leaves_the_submission_open"
+        body: 2a5480b7ed3fe028e33f44ca859bd8c353873f273eb107898f612b734f31c50d
+  - node: 01a2bc0a-10bb-7502-8287-012eecc6490c
+    reviewed: 5363a348ae6c1a60791a321c5452aea9b933e79c4de94581cffe07c7700b4091
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/wait/comments.rs"
+        name: "a_wait_returns_within_two_seconds_of_a_comment_with_it_and_leaves_the_submission_open"
+        body: 2a5480b7ed3fe028e33f44ca859bd8c353873f273eb107898f612b734f31c50d
+  - node: 01a2bc0a-10bb-7502-8287-012f15d09fa7
+    reviewed: 336b4d159a3cb34b7c7194cc704a1c239f909d574572dd095b859b0a4fd2cd00
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/wait/comments.rs"
+        name: "a_wait_returns_within_two_seconds_of_a_comment_with_it_and_leaves_the_submission_open"
+        body: 2a5480b7ed3fe028e33f44ca859bd8c353873f273eb107898f612b734f31c50d
+      - file: "crates/loft-cli/tests/yard/commands/wait/comments.rs"
+        name: "a_comment_made_while_no_agent_waits_returns_once_at_the_next_wait"
+        body: 6e164b47ad1dfddd9b3ce211c99efe30be8e34158a1a7dfb7d2c296aaf60f8e6
+  - node: 01a2bc0a-10bb-7502-8287-0130c1eabffb
+    reviewed: 0c2ef677e840c11b28f56cc1e30abaab03b5d87a63d00de91e97a87f123be343
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/wait/comments.rs"
+        name: "a_comment_made_while_no_agent_waits_returns_once_at_the_next_wait"
+        body: 6e164b47ad1dfddd9b3ce211c99efe30be8e34158a1a7dfb7d2c296aaf60f8e6
+  - node: 01a2bc0a-10bb-7502-8287-01326a4b835f
+    reviewed: 6485c9fe4cf37f775136941e86654d624e84247c40d1ee7f4b7637c5cf5f9d41
+    tests:
+      - file: "plugins/claude/loft/tests/asking/yard-comments.test.ts"
+        name: "yard_wait gives the person's comment as its result, and runs no further wait"
+        body: aa191d3b309302c7e8e48590bc83c213d49ad26021201bdc24a8721f0ec05a2e
+  - node: 01a2bc0a-10bb-7502-8287-0133a4cbbaa7
+    reviewed: adc15ec909942fc3780b28d8fb6ee668ded92f463da7e6f6d274b2becb3f8fa3
+    tests:
+      - file: "plugins/claude/loft/tests/asking/yard-comments.test.ts"
+        name: "a comment closes the dialog that asks the blocks in the terminal, and records nothing from it"
+        body: a250e4b218add6d61eaec85c6d7e0b64f067389627a51cc6840830ecb55abec8
   - node: 01a1646f-546d-7042-befd-ea63f62a04eb
     reviewed: 111c3a9b411d93a4a1cb37c109bbed6b45952b808887acc9df2fc09b1e46c730
     tests:
@@ -43593,7 +43764,7 @@ links:
   - node: 01a1646f-546d-7042-befd-ea91076e0f8d
     reviewed: 6d9a8cbbdb32d648ebae9f998f7a185dd521a56436102231ba5a70ae8edc02a0
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/logs.rs"
+      - file: "crates/loft-cli/tests/yard/serve/logs/mod.rs"
         name: "the_trees_served_are_kept_in_trees_json_once_each_and_served_again_by_a_later_page_server"
         body: 7e4924781137c494f0450b3f1a586907a9c7cc203fdf58f93965c3b07b46af68
       - file: "plugins/claude/loft/tests/start/yard-start.test.ts"
@@ -43677,19 +43848,19 @@ links:
   - node: 01a1646f-546d-7042-befd-ea935091c8a4
     reviewed: cf72032a02eaac415efa5ac4ecd2c30826859caabb70723c534217ca9d5ec356
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/logs.rs"
+      - file: "crates/loft-cli/tests/yard/serve/logs/mod.rs"
         name: "the_trees_served_are_kept_in_trees_json_once_each_and_served_again_by_a_later_page_server"
         body: 7e4924781137c494f0450b3f1a586907a9c7cc203fdf58f93965c3b07b46af68
   - node: 01a1646f-546d-7042-befd-ea94569c5337
     reviewed: 436757c7419002c0ae186fa22fa52313faf5da57fdbcb3d10178b40a903e0876
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/logs.rs"
+      - file: "crates/loft-cli/tests/yard/serve/logs/mod.rs"
         name: "trees_of_different_repositories_are_served_by_one_page_server"
         body: b47a81f76102e3336aea5be5d1094153bb3d421c0bf5ac44d9bd95075157c578
   - node: 01a1646f-546d-7042-befd-ea95ba02c56a
     reviewed: 00bc0a8b2b02e9b7387bd1b0d7183b0f2e42704834574e44d75bc14554392b4a
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/logs.rs"
+      - file: "crates/loft-cli/tests/yard/serve/logs/mod.rs"
         name: "a_tree_that_no_longer_exists_is_dropped_from_those_served"
         body: a80c1514c00baa4bfd0ddd5c6c98ef607b0741ef75ef566e522311329ba4e387
   - node: 01a165fb-8537-775f-9fca-0d5ebe05cb94
@@ -43728,7 +43899,7 @@ links:
   - node: 01a16621-e7bc-7707-b123-216cba11e13a
     reviewed: d581d4152958f7c2e6dae07496dccde951e4efa7cece5414294f4b4818a9b04d
     tests:
-      - file: "crates/loft-cli/tests/yard/commands/take_up.rs"
+      - file: "crates/loft-cli/tests/yard/commands/wait/take_up.rs"
         name: "no_command_but_serve_and_a_wait_with_a_heartbeat_records_a_session_as_heard"
         body: bc073679c985a9ead2047eafa145fa702b586789e9a1161d0620399c2f4ad506
   - node: 01a1646f-546d-7042-befd-ea97136fbdab
@@ -43758,7 +43929,7 @@ links:
   - node: 01a1646f-546d-7042-befd-ea99779c6332
     reviewed: 4604506e06866c372d0ae4571fadce4e0a7653282a1b96a1c2d300b9a3ab2ac6
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/logs.rs"
+      - file: "crates/loft-cli/tests/yard/serve/logs/mod.rs"
         name: "the_trees_served_are_kept_in_trees_json_once_each_and_served_again_by_a_later_page_server"
         body: 7e4924781137c494f0450b3f1a586907a9c7cc203fdf58f93965c3b07b46af68
   - node: 01a286de-a1e3-7298-b17a-ce180e07a8d9
@@ -45606,6 +45777,9 @@ links:
       - file: "crates/yardlog/tests/assembly/endings/ship.rs"
         name: "a_merge_s_station_is_written_in_the_fifth_format_and_an_older_root_holding_it_does_not_read"
         body: 735c0acbb010e75d4f2d0791f162eac29b664149ee869378ea1696e459ad115f
+      - file: "crates/yardlog/tests/files/comments.rs"
+        name: "a_comment_in_yard_log_of_the_fourth_format_is_refused_at_its_line"
+        body: 9095ecf2380f7e5079764850e8c29fba14f7d7e134505d05e2f7a18810c7779e
   - node: 01a28946-8d6c-7209-8e65-ceae72bd37c0
     reviewed: ebf9e2c4f1e311b489fb1dc8d02910f0f7343985e1b03b6d68888e5da9e7855f
     tests:
@@ -45699,7 +45873,7 @@ links:
   - node: 01a1646f-546e-76cb-8b4f-f21529feeaa0
     reviewed: 6c162ea7102244dabfba775bba243e6346504e540a1c6a0edd793cc64246cdca
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/logs.rs"
+      - file: "crates/loft-cli/tests/yard/serve/logs/mod.rs"
         name: "the_trees_served_are_kept_in_trees_json_once_each_and_served_again_by_a_later_page_server"
         body: 7e4924781137c494f0450b3f1a586907a9c7cc203fdf58f93965c3b07b46af68
   - node: 01a1646f-546e-76cb-8b4f-f2164986fd80
@@ -45792,7 +45966,7 @@ links:
   - node: 01a1646f-546e-76cb-8b4f-f21bb474774c
     reviewed: 26b64e6defec4212e49db1e009dfec5ce7c84715636dccd0d3c9037b0e0dfd8b
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/logs.rs"
+      - file: "crates/loft-cli/tests/yard/serve/logs/mod.rs"
         name: "a_yard_log_of_a_newer_format_is_listed_as_such_and_takes_no_answer"
         body: 694b186e1b20811e305a874d6f34b3c153abaf2ea9efba7665a7657a486d65f8
   - node: 01a182b6-3c58-7235-ad04-3935b21edbc8
@@ -46614,7 +46788,7 @@ links:
   - node: 01a1649f-62ef-71e6-98de-e1107c0ffed2
     reviewed: 6d84cfad1576e19039aebc8dfe31afbbc6c6812158e465d11dc1d5e16ce850fb
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/logs.rs"
+      - file: "crates/loft-cli/tests/yard/serve/logs/mod.rs"
         name: "the_page_server_takes_no_answer_for_an_inherited_yard_log"
         body: b84a1287da642cb0b387fca1150c385c10649129415bea8503c5f558ef47fab4
   - node: 01a1649f-62ef-71e6-98de-e111af38463b
@@ -48072,22 +48246,22 @@ links:
   - node: 01a1646f-546d-7042-befd-eb538ff1d6c4
     reviewed: c4fc52b706c7b00ba652478eed70d7c8962c7bf36b4dd96aa88e879663a977f1
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/logs.rs"
+      - file: "crates/loft-cli/tests/yard/serve/logs/mod.rs"
         name: "a_change_written_by_a_loft_yard_command_reaches_open_pages_within_two_seconds"
         body: 2a863f572b46f8af6d67bad933fbfb6098ba84f19cb5e27290bf360dd3405d43
   - node: 01a1646f-546d-7042-befd-eb542652e8d9
     reviewed: 3d3f297d93ecddd3925973fc06e50b680d54828f73a8af324440ecb4c9ed6452
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/logs.rs"
+      - file: "crates/loft-cli/tests/yard/serve/logs/mod.rs"
         name: "a_change_that_git_makes_reaches_open_pages"
         body: c1686f774b9b3f51c9e9e8383809d36e27f5064beb0e525cf27d0172d6de30c4
-      - file: "crates/loft-cli/tests/yard/serve/logs.rs"
+      - file: "crates/loft-cli/tests/yard/serve/logs/mod.rs"
         name: "a_checkout_that_rewrites_the_tree_s_head_reaches_open_pages"
         body: 2719b59f2c671f18be53c3995cc22762ac4787088164323d3a2e20a8b1729a3f
   - node: 01a16651-7f23-700e-b716-8dbcc1ebd2be
     reviewed: 7e9b27fd10e522f5ec8d3d380cb5f45e876a4ca89f39d5279e630c85799fa0d5
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/logs.rs"
+      - file: "crates/loft-cli/tests/yard/serve/logs/mod.rs"
         name: "a_change_names_the_branch_whose_yard_log_changed_so_a_page_reads_only_that"
         body: 47f156971fa58a27a7407658c0a963da32b8a848d4a58cd8cde9a6fcb14071bb
       - file: "crates/loft-cli/yard-page-tests/unit/shell/change.test.js"
@@ -48183,7 +48357,7 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/shell/trees.test.js"
         name: "every open submission is shown above the list, oldest first, with its repository, worktree and branch"
         body: 6985213339b42fcfe5c4b7ddc80dae37b706a73501b6afeeab5387c5769a8c67
-      - file: "crates/loft-cli/tests/yard/serve/logs.rs"
+      - file: "crates/loft-cli/tests/yard/serve/logs/mod.rs"
         name: "what_waits_on_the_person_is_listed_oldest_first_across_the_trees_served"
         body: e3c76ec15b697ec2ceb1222167f045edeaf0460d8624229e037eb7988633eede
   - node: 01a17f75-05dc-7361-a0cd-c02843413bd7
@@ -56725,7 +56899,7 @@ links:
         name: "an approval or a plan is asked by its title, with Approve and Reject, and the notes or words of a rejection are its reason"
         body: 486c5974e8e6225671e94f09f28d8d81d487582cdb8ad06431c94c41c19efe26
   - node: 01a1646f-546c-7521-9643-bc2133f400f4
-    reviewed: 8dde8bd0fa4bb1953bb4bd3a8eb7453abcc486bf918a520641df22ddeb5adf5c
+    reviewed: bea554c472293f3b995484e339e63129940f974acd33aef0fd2374bffc3b9a94
     tests:
       - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "yard_wait runs loft yard wait again after each pending, and gives what it ends with"
@@ -56733,6 +56907,9 @@ links:
       - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "while yard_wait waits, what still waits is asked in the dialog, and an answer there is recorded from the terminal"
         body: bd01ae475929fe1178431de725b8d25cc91eca09e15dae093033715745e18369
+      - file: "plugins/claude/loft/tests/asking/yard-comments.test.ts"
+        name: "yard_wait gives the person's comment as its result, and runs no further wait"
+        body: aa191d3b309302c7e8e48590bc83c213d49ad26021201bdc24a8721f0ec05a2e
   - node: 01a1646f-546c-7521-9643-bc23947b37d2
     reviewed: 780ebd179256b88069ebaee205b5b00a26d5a2ccb0591c97b3d5c66596483338
     tests:
@@ -57827,19 +58004,55 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_send_a_decision_point_s_questions_together_and_wait"
-        body: b492781488803ac7f2845dbaf8080044f069e755de14dec6aceb250591135b99
+        body: 0093d70401b512bbe3875601347f167579e980f199469592e6ad92760fcff726
   - node: 01a1646f-546c-7521-9643-bc8d97b79456
-    reviewed: c9ccfe5e874d2ff183f53f265b3817cdd5b6c7f682ef862c046662816526c2f1
+    reviewed: f38b916d07e67313207df655f512ca214d0b17a64bc02bfe5af95d1d410e69c8
     tests:
       - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_send_a_decision_point_s_questions_together_and_wait"
-        body: b492781488803ac7f2845dbaf8080044f069e755de14dec6aceb250591135b99
+        body: 0093d70401b512bbe3875601347f167579e980f199469592e6ad92760fcff726
   - node: 01a1646f-546c-7521-9643-bc8e6414b455
     reviewed: 1c097d75bfe6b8e1557c3bcbe9661570a17351b08ba7d35693706ee3d642e2d4
     tests:
       - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_send_a_decision_point_s_questions_together_and_wait"
-        body: b492781488803ac7f2845dbaf8080044f069e755de14dec6aceb250591135b99
+        body: 0093d70401b512bbe3875601347f167579e980f199469592e6ad92760fcff726
+  - node: 01a2bc0a-10bc-7633-9fb1-b7d07d7f01b4
+    reviewed: 9fc6d33dd0c0d543acdb939c2ddb4606468621db9055228023128fd5d88ba78e
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
+        name: "the_yard_skill_tells_the_agent_to_give_the_page_s_address_with_each_submission"
+        body: 5ab2c22f4ce2df288afcb3ca1fed08146e9e073baf413c528f3fdae29feee447
+  - node: 01a2bc0a-10bc-7633-9fb1-b7d1b6e2b4fa
+    reviewed: f0373bf5f81449ebd5595690c900d8db4cd515b5d39a9f338bc26dadcee1d7ca
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
+        name: "the_yard_skill_tells_the_agent_to_give_the_page_s_address_with_each_submission"
+        body: 5ab2c22f4ce2df288afcb3ca1fed08146e9e073baf413c528f3fdae29feee447
+  - node: 01a2bc0a-10bc-7633-9fb1-b7d273893170
+    reviewed: 8794fa17933aea516da43c98cad0fc215c279229aa2b173294c1b020cba8ce62
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
+        name: "the_yard_skill_tells_the_agent_to_give_the_page_s_address_with_each_submission"
+        body: 5ab2c22f4ce2df288afcb3ca1fed08146e9e073baf413c528f3fdae29feee447
+  - node: 01a2bc0a-10bc-7633-9fb1-b7d475bf6e44
+    reviewed: 820c148faf44d6f7808ed97e13421d7cdad25b6f33bbc4e6f86d57784ad2f91f
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
+        name: "the_yard_skill_tells_the_agent_to_answer_a_comment_and_wait_on_the_submission_again"
+        body: 2499aec73ff3de3d3bf06a6795ad8c9e39ce91d2c7a426f6499c9017bb8ac399
+  - node: 01a2bc0a-10bc-7633-9fb1-b7d5c445e039
+    reviewed: 66c3cb3a1454ab3d2339b922d6ffa0684830b8b73a7f5ca683b24b2ab79cc53d
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
+        name: "the_yard_skill_tells_the_agent_to_answer_a_comment_and_wait_on_the_submission_again"
+        body: 2499aec73ff3de3d3bf06a6795ad8c9e39ce91d2c7a426f6499c9017bb8ac399
+  - node: 01a2bc0a-10bc-7633-9fb1-b7d684ad969a
+    reviewed: 520f16e23e8360ea779a637c3f0a454909c5e424e56b7838bdb3377569481ab3
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
+        name: "the_yard_skill_tells_the_agent_to_answer_a_comment_and_wait_on_the_submission_again"
+        body: 2499aec73ff3de3d3bf06a6795ad8c9e39ce91d2c7a426f6499c9017bb8ac399
   - node: 01a1646f-546c-7521-9643-bc90aff52ee8
     reviewed: 0d96e3a981cd37e6c5a0fb00739a665c933efca0df778ccd674740895ee619c9
     tests:
@@ -60192,7 +60405,7 @@ links:
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "where_a_page_server_runs_a_command_adds_its_tree_to_the_trees_served"
         body: a455157bd6cc285fc11d0fdfffd82f4479d592acd25d078b0d153578cf22b3cd
-      - file: "crates/loft-cli/tests/yard/serve/logs.rs"
+      - file: "crates/loft-cli/tests/yard/serve/logs/mod.rs"
         name: "a_tree_a_yard_command_added_is_served_without_registering_it"
         body: ab7563c222d0682c01276427251f18b42ff001a1d7256aa8f8120735b52dcc42
       - file: "crates/loft-cli/tests/yard/serve/spelling.rs"

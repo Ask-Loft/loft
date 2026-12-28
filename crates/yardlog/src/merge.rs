@@ -312,6 +312,13 @@ fn join_block(ours: &Block, theirs: &Block) -> Block {
             block.responses.push(arriving);
         }
     }
+    for comment in &theirs.comments {
+        if !block.comments.iter().any(|c| c.key == comment.key) {
+            let mut arriving = comment.clone();
+            arriving.arrived = Some(Arrival::Pending);
+            block.comments.push(arriving);
+        }
+    }
     block
 }
 
@@ -341,6 +348,9 @@ impl Arrive for Block {
         }
         for response in &mut self.responses {
             response.arrived = Some(Arrival::Pending);
+        }
+        for comment in &mut self.comments {
+            comment.arrived = Some(Arrival::Pending);
         }
     }
 }

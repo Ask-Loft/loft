@@ -7,7 +7,7 @@ mod costs;
 mod delegation;
 mod events;
 mod lifetime;
-mod logs;
+pub mod logs;
 mod modes;
 mod networks;
 mod page_data;

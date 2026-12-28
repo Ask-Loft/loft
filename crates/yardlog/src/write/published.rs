@@ -67,6 +67,7 @@ pub fn record(
             repeats: None,
         }],
         responses: Vec::new(),
+        comments: Vec::new(),
     });
     Ok((id, key, revision))
 }

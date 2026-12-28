@@ -1,13 +1,16 @@
 //! `loft yard wait` (the Wait for the answers Feature): returns once a submission is no longer
-//! open, with the answers and outcomes of its blocks, or `pending` once its timeout passes. It
-//! holds the submission's lease for as long as it runs, so that one agent at a time waits on it;
-//! the main agent of another session takes up a submission whose session stopped by waiting on
-//! it. It reads Yard Log every 250 milliseconds and changes it only to record a take-up. With
-//! `--heartbeat` a wait that ends pending records its session as heard before it lets go of the
-//! lease, for a host whose adapter sends no beat, so that the submission stays the session's own
-//! until it waits again; one whose beat cannot be saved ends pending all the same, since the
-//! submission is still open. The Claude Yard hook watches a plan the same way, without the lease,
-//! taking nothing up and sending no beat.
+//! open, with the answers and outcomes of its blocks, or `pending` once its timeout passes. A
+//! comment of the person's on one of its blocks returns it sooner, `commented`, with the comments
+//! no wait returned to the agent yet, and leaves the submission open (the Feature "Comment on a
+//! block that waits"). It holds the submission's lease for as long as it runs, so that one agent
+//! at a time waits on it; the main agent of another session takes up a submission whose session
+//! stopped by waiting on it. It reads Yard Log every 250 milliseconds and changes it only to
+//! record a take-up. With `--heartbeat` a wait that ends with the submission open records its
+//! session as heard before it lets go of the lease, for a host whose adapter sends no beat, so
+//! that the submission stays the session's own until it waits again; one whose beat cannot be
+//! saved ends all the same, since the submission is still open. The Claude Yard hook watches a
+//! plan the same way, without the lease, taking nothing up, returning no comment and sending no
+//! beat.
 
 use std::path::Path;
 use std::time::Duration;
@@ -29,6 +32,9 @@ use crate::finish::Finished;
 use crate::yard::args::WaitArgs;
 use crate::yard::branch::{Branch, Unapplied, log_of, revision_of};
 use crate::yard::caller::{Admit, Caller, Continuations};
+use comments::Comments;
+
+mod comments;
 use crate::yard::failure::{self, Failure};
 use crate::yard::now;
 use crate::yard::page::render;
@@ -128,7 +134,8 @@ fn waiting(dir: &Path, args: WaitArgs, lease: Lease) -> Result<(&'static str, Va
         Lease::Leave => (None, false),
     };
     let (outcome, mut fields) = waiter.until(clock, deadline, closed_by_merge)?;
-    if heartbeat && leased.is_some() && outcome == "pending" {
+    // A comment leaves the submission open, as a timeout does: the agent waits on it again.
+    if heartbeat && leased.is_some() && matches!(outcome, "pending" | "commented") {
         waiter.beat()?;
     }
     // Only now may another session's wait take the lease, which then finds this one just heard.
@@ -169,6 +176,12 @@ impl Waiter<'_> {
         let mut checked = clock.elapsed();
         let mut last: Option<Held> = None;
         let mut failed = false;
+        // Only a wait that holds the lease returns comments, and only where the machine keeps
+        // what was returned to each agent.
+        let mut comments = match (self.lease, &self.home) {
+            (Lease::Take(_), Some(home)) => Some(Comments::new(home, self.key)),
+            _ => None,
+        };
         loop {
             self.admitted()?;
             // A look that fails while Yard Log leaves the tree is looked again at the next tick,
@@ -196,20 +209,58 @@ impl Waiter<'_> {
                 checked = clock.elapsed();
                 merged = self.branch.closed_by_merge(log)?;
             }
-            let outcome = if log.is_closed() || merged {
-                Some("closed")
-            } else {
-                match query::state_of(log, found) {
-                    State::Answered => Some("answered"),
-                    State::Withdrawn => Some("withdrawn"),
-                    State::Open => (clock.elapsed() >= deadline).then_some("pending"),
-                }
-            };
-            if let Some(outcome) = outcome {
-                return Ok((outcome, self.fields(log, found)));
+            let due = clock.elapsed() >= deadline;
+            if let Some(ended) = self.ended(log, found, (merged, due), comments.as_mut())? {
+                return Ok(ended);
             }
             clock.wait(EVERY.min(deadline.saturating_sub(clock.elapsed())));
         }
+    }
+
+    /// The outcome and the result, where the wait ends at this look: once Yard Log is closed, as
+    /// a merge of its branch closes it, or the submission no longer open; otherwise as
+    /// [`Self::open`] gives it.
+    fn ended(
+        &self,
+        log: &YardLog,
+        found: &Submission,
+        (merged, due): (bool, bool),
+        comments: Option<&mut Comments>,
+    ) -> Result<Option<(&'static str, Value)>, Failure> {
+        let outcome = if log.is_closed() || merged {
+            "closed"
+        } else {
+            match query::state_of(log, found) {
+                State::Answered => "answered",
+                State::Withdrawn => "withdrawn",
+                State::Open => return self.open(log, found, due, comments),
+            }
+        };
+        if let Some(comments) = comments {
+            comments.forget();
+        }
+        Ok(Some((outcome, self.fields(log, found))))
+    }
+
+    /// Where the submission is still open: `commented`, with the person's comments that no wait
+    /// returned to the agent yet, `pending` once the wait is `due`, and nothing otherwise.
+    fn open(
+        &self,
+        log: &YardLog,
+        found: &Submission,
+        due: bool,
+        comments: Option<&mut Comments>,
+    ) -> Result<Option<(&'static str, Value)>, Failure> {
+        let returned = match comments {
+            Some(comments) => comments.unreturned(log, found, &self.agent)?,
+            None => Vec::new(),
+        };
+        if returned.is_empty() {
+            return Ok(due.then(|| ("pending", self.fields(log, found))));
+        }
+        let mut fields = self.fields(log, found);
+        fields["comments"] = Value::Array(returned);
+        Ok(Some(("commented", fields)))
     }
 
     /// Whether the calling agent may wait on the submission as Yard Log holds it, and must take

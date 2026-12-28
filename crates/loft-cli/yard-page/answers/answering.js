@@ -2,8 +2,8 @@
 // recommended ones marked and the person's own words where the question allows them; a way to
 // accept the recommendations; sending every answer at once, offered only once each question
 // has one, beside the count of the questions answered; and approving or rejecting each approval
-// or plan, a rejection with its reason. What the person chose and has not sent is kept in this
-// browser only.
+// or plan, a rejection with its reason; and beneath each block, the person's comments on it and the
+// field that sends another. What the person chose and has not sent is kept in this browser only.
 
 import * as api from './api.js';
 import { h, html } from '../dom.js';
@@ -11,6 +11,7 @@ import { when } from '../format.js';
 import { actor } from '../agents.js';
 import { getJson, setJson } from '../prefs.js';
 import { change, draftOf, follow, keep, prefixOf, questionForm } from './question-form.js';
+import { commentField } from './comment.js';
 import { PLAN_APPROVAL, acceptRecommendations, answeredCount, readyToSend, toSend, verdictToSend } from './answers.js';
 
 /**
@@ -38,7 +39,7 @@ export function submissionPanel(submission, waiting, where, stations = new Map()
       h('p', { class: 'sent' }, 'Sent by ', actor(submission.agent ?? submission.sent?.by), ' at ', h('time', { datetime: submission.sent?.at }, when(submission.sent?.at))),
     ),
     waiting.map((block) => block.kind === 'question'
-      ? questionForm(block, submission.key, 'panel')
+      ? questionForm(block, submission.key, 'panel', commentField(block, where))
       : decisionForm(block, where, stations.get(block.key) ?? [])),
     questions.length ? sendRow(submission, questions, where, 'panel') : null,
   );
@@ -242,5 +243,6 @@ function decisionForm(block, where, choices = []) {
       h('button', { type: 'button', class: 'danger', id: `reject-${block.id}`, onclick: () => decide('rejected') }, 'Reject'),
     ),
     message,
+    commentField(block, where),
   );
 }

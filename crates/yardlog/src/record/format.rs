@@ -49,6 +49,9 @@ impl Format {
 
     /// The format that adds to an Assembly's merge the station it found the Assembly at.
     pub const MERGE_STATION: Self = Self(5);
+
+    /// The format that adds the person's comments on a block that waits on them.
+    pub const COMMENTS: Self = Self(5);
 }
 
 impl fmt::Display for Format {

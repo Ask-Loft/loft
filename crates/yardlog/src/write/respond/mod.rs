@@ -1,5 +1,9 @@
-//! The person's answers and outcomes, and the changes of a submission's state and of Yard Log's
-//! that agents make: withdrawing a submission, taking one up, and closing Yard Log.
+//! The person's answers, outcomes and comments, and the changes of a submission's state and of
+//! Yard Log's that agents make: withdrawing a submission, taking one up, and closing Yard Log.
+
+mod comment;
+
+pub use comment::{Commented, comment};
 
 use super::Facts;
 use super::rules::words;
@@ -58,6 +62,8 @@ pub enum Refused {
     },
     #[error("only a session's main agent takes up a submission")]
     NotMain,
+    #[error("block `{block}` no longer waits on the person: {became}")]
+    NoLongerWaits { block: String, became: String },
 }
 
 /// Records the person's answers and outcomes. A block answered or decided first elsewhere

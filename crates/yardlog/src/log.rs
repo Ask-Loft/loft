@@ -10,8 +10,8 @@ use crate::record::assembly::Assembly;
 use crate::record::body::{Body, Kind, Verdict};
 use crate::record::format::Format;
 use crate::record::keys::{
-    BlockKey, CycleKey, Handle, Key, ResponseKey, RunKey, StageKey, SubmissionKey, VersionKey,
-    YardLogKey,
+    BlockKey, CommentKey, CycleKey, Handle, Key, ResponseKey, RunKey, StageKey, SubmissionKey,
+    VersionKey, YardLogKey,
 };
 use crate::record::line::StationId;
 
@@ -133,6 +133,19 @@ pub struct Block {
     pub versions: Vec<Version>,
     /// The person's answers to a question, or outcomes of an approval or a plan.
     pub responses: Vec<Response>,
+    /// The person's comments on it while it waited on them, never rewritten.
+    pub comments: Vec<Comment>,
+}
+
+/// The person's words on a block that waits on them, without a verdict: it leaves the block
+/// waiting.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Comment {
+    pub key: CommentKey,
+    pub act: Act,
+    pub channel: Channel,
+    pub arrived: Option<Arrival>,
+    pub text: String,
 }
 
 /// One version of a block.
@@ -435,13 +448,22 @@ impl Block {
         responses
     }
 
-    /// The latest revision at which a version, answer or outcome of this block reached this
-    /// copy.
+    /// The comments in the order of their Acts.
+    #[must_use]
+    pub fn ordered_comments(&self) -> Vec<&Comment> {
+        let mut comments: Vec<&Comment> = self.comments.iter().collect();
+        comments.sort_by_key(|comment| order(&comment.act, comment.key.key()));
+        comments
+    }
+
+    /// The latest revision at which a version, answer, outcome or comment of this block reached
+    /// this copy.
     #[must_use]
     pub fn reached(&self) -> u64 {
         let versions = self.versions.iter().map(|v| reached(&v.act, v.arrived));
         let responses = self.responses.iter().map(|r| reached(&r.act, r.arrived));
-        versions.chain(responses).max().unwrap_or(0)
+        let comments = self.comments.iter().map(|c| reached(&c.act, c.arrived));
+        versions.chain(responses).chain(comments).max().unwrap_or(0)
     }
 }
 

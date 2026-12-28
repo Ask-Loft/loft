@@ -11,6 +11,7 @@ import { agentKey, hostName, ms } from '../format.js';
  * @typedef {{ key: string, id: string, kind: string, stage?: string, number?: number,
  *   version: { key: string, number: number, act: Act, arrived?: any, cycle?: string, body: any },
  *   versions?: any[], versionCount: number, answer?: any, outcome?: any, responses?: any[],
+ *   comments?: { key: string, act: Act, channel: string, text: string }[],
  *   times?: { listed?: string, started?: string, ended?: string }, owner?: Actor,
  *   executions?: { started: string, ended?: string, assignee?: Actor, by?: Actor }[],
  *   reached: number, blocks?: Block[] }} Block

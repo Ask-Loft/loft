@@ -83,6 +83,17 @@ export function answer(tree, branch, answers) {
 }
 
 /**
+ * The person's comment on a block of a branch's Yard Log that waits on them.
+ * @param {string} tree
+ * @param {string} branch
+ * @param {string} block the block's key
+ * @param {string} text
+ */
+export function comment(tree, branch, block, text) {
+  return post('/api/comment', { tree, branch, block, text });
+}
+
+/**
  * The person's pause, resume or return of the Assembly of a branch's Yard Log, with its reason
  * and, for a return, the station it goes back to.
  * @param {'pause' | 'resume' | 'back'} action

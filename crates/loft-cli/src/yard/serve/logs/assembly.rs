@@ -35,7 +35,8 @@ impl Asked {
 /// Records what the page asked of the Assembly of the branch the served tree is on.
 pub fn act(home: &Home, asked: Asked, body: &[u8], port: u16) -> Response {
     let schema = asked.schema();
-    let (sent, branch) = match sent_to_branch(home, body, port, schema) {
+    let failed = |failure| answer_failure(failure, schema);
+    let (sent, branch) = match sent_to_branch(home, body, port, failed) {
         Ok(found) => found,
         Err(refused) => return refused,
     };

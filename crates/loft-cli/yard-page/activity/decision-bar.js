@@ -4,11 +4,13 @@
 // answer in the chat. The rejection opens in place of the bar: the station it sends the Assembly
 // to, the field for the reason, the control that sends it and the control that cancels it, which
 // puts the bar back. The reason typed and not sent is kept in this browser, as the panel keeps it.
+// Beneath them stand the person's comments on it and the field that sends another.
 
 import { h } from '../dom.js';
 import { answerable, blocksByKey, openSubmissions, waitingBlocks } from './yard-log.js';
 import { rejectionStations } from '../answers/answers.js';
 import { messageLine, reasonField, sendVerdict, stationPicker } from '../answers/answering.js';
+import { commentField } from '../answers/comment.js';
 
 /** The blocks whose rejection the person opened, by key, so that the page drawn again keeps it open. @type {Set<string>} */
 const rejecting = new Set();
@@ -94,5 +96,5 @@ export function decisionBar(log, block, where) {
     reason.focus();
   });
   show(rejecting.has(block.key));
-  return h('div', { class: 'decision-bar', id: id('decision'), dataset: { key: block.key } }, bar, rejection, message);
+  return h('div', { class: 'decision-bar', id: id('decision'), dataset: { key: block.key } }, bar, rejection, message, commentField(block, where, 'here-'));
 }

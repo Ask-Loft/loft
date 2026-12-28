@@ -270,8 +270,10 @@ impl YardLog {
             )?;
             let recorded = keys_under(node, &["blocks", "versions", "cycle"]);
             let repeated = keys_under(node, &["blocks", "versions", "repeats"]);
-            self.may_record("cycle", name, &recorded)?;
-            self.may_record("repeats", name, &repeated)?;
+            let comments = keys_under(node, &["blocks", "comments", "key"]);
+            self.may_record(("cycle", Format::WITH_CYCLES), name, &recorded)?;
+            self.may_record(("repeats", Format::WITH_CYCLES), name, &repeated)?;
+            self.may_record(("comments", Format::COMMENTS), name, &comments)?;
             // A merge of two Yard Logs opened apart keeps the tasks of both and the Assembly of
             // one, so a task of the other goes on recording a cycle left out with its Assembly.
             if self.root.merged.is_empty() {
@@ -281,15 +283,15 @@ impl YardLog {
         Ok(())
     }
 
-    /// Refuses the first of the keys that the file `name` records in the `field` of a task's
-    /// version, where Yard Log is of a format older than the one that adds that field.
+    /// Refuses the first of the keys that the file `name` records in `field`, where Yard Log is of
+    /// a format older than `first`, the one that adds that field.
     fn may_record(
         &self,
-        field: &str,
+        (field, first): (&str, Format),
         name: &str,
         recorded: &[(Position, Key)],
     ) -> Result<(), FileError> {
-        let (format, first) = (self.root.format, Format::WITH_CYCLES);
+        let format = self.root.format;
         match recorded.first() {
             Some((position, _)) if format < first => Err(FileError {
                 file: name.to_owned(),

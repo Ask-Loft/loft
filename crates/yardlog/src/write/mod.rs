@@ -346,6 +346,7 @@ impl Plan {
             number,
             versions: vec![version],
             responses: Vec::new(),
+            comments: Vec::new(),
         };
         let Some(stage) = &input.stage else {
             let unnamed = || rules::place(log, input).unwrap_or(log.stages.len());

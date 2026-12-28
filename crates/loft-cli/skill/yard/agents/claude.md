@@ -14,7 +14,7 @@ You reach it through seven tools:
 | --- | --- |
 | `mcp__loft__yard_read` | Yard Log, or with `since` only what changed after that revision; each `loft` block's report by its size, or with `reports` the report itself. |
 | `mcp__loft__yard_write` | A `batch` of blocks, applied whole or not at all, based on the revision in `basedOn`. With `send: true`, its questions, approvals and plans open a submission. |
-| `mcp__loft__yard_wait` | Waits until the person has answered or decided a `submission`, and returns what they gave. |
+| `mcp__loft__yard_wait` | Waits until the person has answered or decided a `submission`, or commented on one of its blocks, and returns what they gave. |
 | `mcp__loft__yard_withdraw` | Withdraws a `submission` that no longer needs answers. |
 | `mcp__loft__yard_close` | Closes Yard Log once the branch's work is finished. |
 | `mcp__loft__yard_published` | On the base branch, records the publish that followed a merge in the Yard Log of the `branch` the merge brought in, with an optional `note` in Markdown. |
@@ -30,8 +30,11 @@ Each tool takes an optional `tree`, a directory of the worktree whose Yard Log i
 of your working tree: name it to open a stage in another worktree, and to close that worktree's
 Yard Log or record a publish in it.
 
-`yard_wait` holds the turn until the person answers on the page or in the dialog, or the
-submission is withdrawn, or Yard Log is closed.
+`yard_wait` holds the turn until the person answers on the page or in the dialog, or comments on
+the page, or the submission is withdrawn, or Yard Log is closed. Where the person comments on the
+page on a question you asked with `AskUserQuestion`, the call ends with the comment, and the
+question still waits on the page: answer the comment, then wait on its submission with
+`yard_wait`.
 
 A question you ask with `AskUserQuestion` reaches Yard Log as well, and is answered in either
 place in the same way. It goes to your working stage, the one your tasks are mirrored into below,

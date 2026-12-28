@@ -132,7 +132,7 @@ const DESCRIPTIONS: Record<ToolName, string> = {
   yard_write:
     "Write a batch of blocks to the branch's Yard Log, opening it on the first write; with `send`, send its questions, approvals and plans to the person.",
   yard_wait:
-    'Wait until the person answers a submission on the page or in the dialog, or it is withdrawn or Yard Log closed. Holds the turn until then.',
+    'Wait until the person answers a submission on the page or in the dialog, comments on one of its blocks on the page, or it is withdrawn or Yard Log closed. Holds the turn until then. A comment answers nothing: the submission stays open to be waited on again.',
   yard_withdraw: 'Withdraw an open submission.',
   yard_close:
     "Close the branch's Yard Log once its work is done; it then takes no more writes. It closes your own directory's Yard Log unless `tree` names another. With `drop` and the person's reason, it drops the branch's Assembly.",

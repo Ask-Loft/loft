@@ -2,10 +2,12 @@
 //! sends them. The tree's current branch's Yard Log reads as `loft yard read` gives it, with
 //! every version of each block; one carried from another branch reads the same way, marked as
 //! inherited, and takes no answer or decision. Answers are recorded through the same rules as
-//! `loft yard answer`, on the channel `page`. Each session's activity says whether the session
-//! has stopped, unheard for a minute, so that the page ends what it left going on.
+//! `loft yard answer`, on the channel `page`, and so are the person's comments (`comment`). Each
+//! session's activity says whether the session has stopped, unheard for a minute, so that the
+//! page ends what it left going on.
 
 pub mod assembly;
+pub mod comment;
 pub mod markdown;
 mod sub_assemblies;
 pub mod token_sums;
@@ -199,12 +201,12 @@ fn shown_with_versions(branch: &Branch, held: Held, inherited: bool) -> Result<V
 
 /// What the page sent, as JSON, with the branch of the served tree it names: `{ tree, branch }`,
 /// where the branch is the one the tree is on, since the page changes only that branch's Yard Log
-/// and never one it inherited.
+/// and never one it inherited. A branch that cannot be located is answered by `fail`.
 fn sent_to_branch(
     home: &Home,
     body: &[u8],
     port: u16,
-    schema: &str,
+    fail: impl FnOnce(Failure) -> Response,
 ) -> Result<(Value, Branch), Response> {
     let Ok(sent) = serde_json::from_slice::<Value>(body) else {
         return Err(Response::refused(
@@ -214,8 +216,7 @@ fn sent_to_branch(
         ));
     };
     let tree = served_tree(home, sent["tree"].as_str())?;
-    let branch = Branch::locate(&tree, Beyond { port })
-        .map_err(|failure| answer_failure(failure, schema))?;
+    let branch = Branch::locate(&tree, Beyond { port }).map_err(fail)?;
     if sent["branch"].as_str() != Some(branch.store.branch()) {
         return Err(Response::refused(
             409,
@@ -230,7 +231,8 @@ fn sent_to_branch(
 /// answer as `loft yard answer` takes it, and keeps in `sessions` the end of each session's plan
 /// mode that an approval makes.
 pub fn answer(home: &Home, sessions: &Sessions, body: &[u8], port: u16) -> Response {
-    let (sent, branch) = match sent_to_branch(home, body, port, ANSWER_SCHEMA) {
+    let failed = |failure| answer_failure(failure, ANSWER_SCHEMA);
+    let (sent, branch) = match sent_to_branch(home, body, port, failed) {
         Ok(found) => found,
         Err(refused) => return refused,
     };

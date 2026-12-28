@@ -23,4 +23,4 @@ pub use actor::delegate::Delegate;
 pub use actor::lineage::Lineage;
 pub use log::YardLog;
 pub use record::format::Format;
-pub use record::keys::{BlockKey, Handle, Key, StageKey, SubmissionKey, YardLogKey};
+pub use record::keys::{BlockKey, CommentKey, Handle, Key, StageKey, SubmissionKey, YardLogKey};

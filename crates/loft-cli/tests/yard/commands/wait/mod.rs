@@ -1,7 +1,11 @@
 //! `loft yard wait` as a process: a wait returns once its submission is no longer open, with the
 //! answers and outcomes of its blocks, or `pending` once its timeout passes; it holds the
 //! submission's lease while it runs, so a second wait is refused at once, and the lease is free
-//! once the wait ends however it ends; and an agent waits only on what it sent.
+//! once the wait ends however it ends; and an agent waits only on what it sent. A comment of the
+//! person's returns the wait sooner, once to each agent, and leaves the submission open.
+
+mod comments;
+mod take_up;
 
 use std::thread;
 use std::time::{Duration, Instant};

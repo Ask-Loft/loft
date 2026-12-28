@@ -10,7 +10,6 @@ mod read;
 mod read_context;
 mod read_history;
 mod settle;
-mod take_up;
 mod task;
 mod wait;
 mod write;

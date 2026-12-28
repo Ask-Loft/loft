@@ -8,6 +8,7 @@ mod answers;
 mod assembly;
 mod block_kinds;
 mod boundaries;
+mod comments;
 mod connected;
 mod files;
 mod merge;

@@ -83,6 +83,7 @@ pub static ASSETS: &[Asset] = &[
     asset!("answers/answering.js", JS),
     asset!("answers/answers.js", JS),
     asset!("answers/api.js", JS),
+    asset!("answers/comment.js", JS),
     asset!("answers/inherited.js", JS),
     asset!("answers/question-card.js", JS),
     asset!("answers/question-form.js", JS),
