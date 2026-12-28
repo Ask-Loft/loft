@@ -237,7 +237,7 @@ impl Waiter<'_> {
             }
         };
         if let Some(comments) = comments {
-            comments.forget();
+            comments.forget(log, found);
         }
         Ok(Some((outcome, self.fields(log, found))))
     }

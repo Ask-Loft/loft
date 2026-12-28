@@ -43269,6 +43269,9 @@ links:
       - file: "crates/loft-cli/tests/yard/commands/wait/comments.rs"
         name: "a_comment_made_while_no_agent_waits_returns_once_at_the_next_wait"
         body: 6e164b47ad1dfddd9b3ce211c99efe30be8e34158a1a7dfb7d2c296aaf60f8e6
+      - file: "crates/loft-cli/tests/yard/commands/wait/comments.rs"
+        name: "a_wait_on_a_block_sent_again_returns_no_comment_made_before_it_was_sent_again"
+        body: 6ac21808ea1d6b7f56cc10851fa461e77b713f3f2e1c48b43222134a715dfdc2
   - node: 01a2bc0a-10bb-7502-8287-01326a4b835f
     reviewed: 6485c9fe4cf37f775136941e86654d624e84247c40d1ee7f4b7637c5cf5f9d41
     tests:

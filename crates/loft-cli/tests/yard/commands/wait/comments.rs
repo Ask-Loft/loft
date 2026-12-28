@@ -4,8 +4,9 @@
 
 use std::time::{Duration, Instant};
 
+use crate::common::served::served;
 use crate::common::yard::{Yard, document, send, until_leased, wait};
-use crate::yard::serve::logs::comments::{comment, served};
+use crate::yard::serve::logs::comments::comment;
 
 #[test]
 fn a_wait_returns_within_two_seconds_of_a_comment_with_it_and_leaves_the_submission_open() {
@@ -58,4 +59,18 @@ fn a_comment_made_while_no_agent_waits_returns_once_at_the_next_wait() {
         .map(|returned| returned["text"].as_str().unwrap())
         .collect();
     assert_eq!(texts, ["Second."], "{later}");
+}
+
+#[test]
+fn a_wait_on_a_block_sent_again_returns_no_comment_made_before_it_was_sent_again() {
+    let yard = Yard::new();
+    let first = send(&yard, "s1");
+    let served = served(&yard);
+    let made = served.post_as_page("/api/comment", &comment(&yard, "q1", "Say why."));
+    assert_eq!(made.status, 200, "{}", made.json());
+    yard.run(&["withdraw", "--session", "s1", "--submission", &first]);
+    let again = send(&yard, "s1");
+    assert_ne!(again, first);
+    let (_, waited) = wait(&yard, "s1", &again, &["--timeout", "0"]);
+    assert_eq!(waited["outcome"], "pending", "{waited}");
 }

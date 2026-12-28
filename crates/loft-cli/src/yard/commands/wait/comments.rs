@@ -32,18 +32,15 @@ impl<'a> Comments<'a> {
         }
     }
 
-    /// The comments on `found`'s blocks that no wait returned to `agent` yet, each with its
-    /// block, in the order made: recorded now as returned to it.
+    /// The comments made on `found`'s blocks since it was sent that no wait returned to `agent`
+    /// yet, each with its block, in the order made: recorded now as returned to it.
     pub fn unreturned(
         &mut self,
         log: &YardLog,
         found: &Submission,
         agent: &Agent,
     ) -> Result<Vec<Value>, Failure> {
-        let made: Vec<(&Block, &Comment)> = (found.blocks.iter())
-            .filter_map(|key| log.block(*key).map(|(_, block)| block))
-            .flat_map(|block| (block.ordered_comments().into_iter()).map(move |made| (block, made)))
-            .collect();
+        let made = made(log, found);
         let keys: Vec<CommentKey> = made.iter().map(|(_, made)| made.key).collect();
         if keys == self.seen {
             return Ok(Vec::new());
@@ -71,27 +68,42 @@ impl<'a> Comments<'a> {
             if !readers.is_object() {
                 *readers = Value::Object(Map::new());
             }
-            let mut returned = readers[reader].as_array().cloned().unwrap_or_default();
+            let mut returned = home_json::strings(&readers[reader]);
             fresh = (made.iter().copied())
-                .filter(|key| !returned.contains(&json!(key.to_string())))
+                .filter(|key| !returned.contains(&key.to_string()))
                 .collect();
             if fresh.is_empty() {
                 return None;
             }
-            returned.extend(fresh.iter().map(|key| json!(key.to_string())));
-            readers[reader] = Value::Array(returned);
+            returned.extend(fresh.iter().map(ToString::to_string));
+            readers[reader] = json!(returned);
             Some(home_json::ordered(&all))
         })?;
         Ok(fresh)
     }
 
-    /// Forgets the comments returned on the submission, which no longer waits on the person. Only
-    /// what is kept is lost where it cannot be forgotten.
-    pub fn forget(&self) {
+    /// Forgets the comments returned on `found`, which no longer waits on the person, where any
+    /// was made on it. Only what is kept is lost where it cannot be forgotten.
+    pub fn forget(&self, log: &YardLog, found: &Submission) {
+        if made(log, found).is_empty() {
+            return;
+        }
         let _ = self.home.update(HomeFile::Comments, |bytes| {
             let mut all = home_json::object(bytes.as_deref());
             all.remove(&self.submission.to_string())?;
             Some(home_json::ordered(&all))
         });
     }
+}
+
+/// The comments made on `found`'s blocks since it was sent, each with its block, in the order
+/// made. A block sent again keeps the comments made on it before: only those made since this
+/// submission was sent are its own.
+fn made<'a>(log: &'a YardLog, found: &Submission) -> Vec<(&'a Block, &'a Comment)> {
+    let sent = found.changes.first().map(|send| send.act.when());
+    (found.blocks.iter())
+        .filter_map(|key| log.block(*key).map(|(_, block)| block))
+        .flat_map(|block| (block.ordered_comments().into_iter()).map(move |made| (block, made)))
+        .filter(|(_, made)| sent < Some(made.act.when()))
+        .collect()
 }

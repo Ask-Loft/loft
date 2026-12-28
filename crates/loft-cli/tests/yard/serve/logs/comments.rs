@@ -5,7 +5,7 @@
 use serde_json::{Value, json};
 
 use super::tree;
-use crate::common::served::Served;
+use crate::common::served::served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{ASK, BRANCH, Yard, block};
 use crate::yard::assembly::{assembly, gate_states, gated, started};
@@ -13,11 +13,6 @@ use crate::yard::assembly::{assembly, gate_states, gated, started};
 /// The page's comment `text` on the block `id` of the branch's Yard Log.
 pub fn comment(yard: &Yard, id: &str, text: &str) -> Value {
     json!({ "tree": tree(&yard.scratch), "branch": BRANCH, "block": id, "text": text })
-}
-
-/// `yard`'s page server, serving its tree.
-pub fn served(yard: &Yard) -> Served {
-    Served::start(yard, &["--tree", &yard.scratch.0.display().to_string()])
 }
 
 #[test]
