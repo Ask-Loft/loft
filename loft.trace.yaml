@@ -41819,7 +41819,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "a_failed_join_and_a_wildcard_leave_the_original_stream_open"
-        body: d0613470f77a6f67b76bb2ef17859a0fd2e753f25b5bd07605fb73bb8dd64e48
+        body: 3c11ecbb2aa0b258f55905d981c7cc65202542f72267da0b2fa714f7f27f779a
   - node: 01a2870a-8e00-701d-89ee-98e933a97a38
     reviewed: c9b782dbce7741faf91222658e4a9777c85168ea8962927a9e41c0100333cb34
     tests:
@@ -45947,22 +45947,22 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/serve/logs.rs"
         name: "a_change_written_by_a_loft_yard_command_reaches_open_pages_within_two_seconds"
-        body: 2a863f572b46f8af6d67bad933fbfb6098ba84f19cb5e27290bf360dd3405d43
+        body: 8498fc15f1c02d828bfbe8442959d43d1de49ad93f044531c97ec5e746bd469b
   - node: 01a1646f-546d-7042-befd-eb542652e8d9
     reviewed: 3d3f297d93ecddd3925973fc06e50b680d54828f73a8af324440ecb4c9ed6452
     tests:
       - file: "crates/loft-cli/tests/yard/serve/logs.rs"
         name: "a_change_that_git_makes_reaches_open_pages"
-        body: 1db0a5e0bc144ec04cfbe9eff91ee1874c012f683423b46927be032a93a742f2
+        body: b2a3312880b7cc952d43995585e9d20e688e977e19c42e113171807d1e92227b
       - file: "crates/loft-cli/tests/yard/serve/logs.rs"
         name: "a_checkout_that_rewrites_the_tree_s_head_reaches_open_pages"
-        body: 1ba9952d103278552479986e0288e7ce0ff1ff12fb74d7717eedc71d66a2f741
+        body: 5223468097970edc66faad96ea3e3b9a4b2c5ef1c3b6bac3b4cfebdcdc0fa25c
   - node: 01a16651-7f23-700e-b716-8dbcc1ebd2be
     reviewed: 7e9b27fd10e522f5ec8d3d380cb5f45e876a4ca89f39d5279e630c85799fa0d5
     tests:
       - file: "crates/loft-cli/tests/yard/serve/logs.rs"
         name: "a_change_names_the_branch_whose_yard_log_changed_so_a_page_reads_only_that"
-        body: 47f156971fa58a27a7407658c0a963da32b8a848d4a58cd8cde9a6fcb14071bb
+        body: b6268b4e1c6d680cfca11fbe15d78ea54c050cc22123f509b1be3cb2619b8933
       - file: "crates/loft-cli/yard-page-tests/unit/shell/change.test.js"
         name: "only the sessions of the Yard Log shown changing loads it and not the listing"
         body: 6f4e1c6c26c4b35c30afdfa5f673aa78339152eed90291c01c1f16a5c55c09e5
@@ -45974,7 +45974,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/serve/trees/running.rs"
         name: "a_session_that_starts_reaches_open_pages_within_six_seconds_with_no_change_to_a_yard_log"
-        body: 779a27db230f28223817c07c831c55fc6bb9a595f6740f27d159471b9046264e
+        body: d3ab843409379f7ef2670b3815859721b67d1eb8905fdf5638997eae6f80b1a7
   - node: 01a16920-ad17-71b2-ad0b-ba33eaff36a2
     reviewed: 932d7cfd01cc22c65eb6b7bbee1a9dd2f8cb67e73a9fc02822959b40933f0887
     tests:
@@ -45998,7 +45998,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/serve/trees/inherited.rs"
         name: "a_change_to_an_inherited_yard_log_reaches_open_pages_within_six_seconds"
-        body: 32c19530a3577644ecba1b8531ba7b91c0d720ace912b2ca9e441ebd72996e90
+        body: c978a638a95fa0e9b6a659637c4ae77bdcbf8d01b35df56a52f3a2bdedceb9fa
   - node: 01a1646f-546d-7042-befd-eb57085a1ead
     reviewed: 7ca4a201916a9d2867f8a0bb74877f8a87f713db324ee8af7624230601b269db
     tests:
@@ -47090,7 +47090,7 @@ links:
         body: b0428dbd09b5dfe4c8212790d84deceaceb074ddc0f950733bd9cfb749cbf026
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "a_failed_join_and_a_wildcard_leave_the_original_stream_open"
-        body: d0613470f77a6f67b76bb2ef17859a0fd2e753f25b5bd07605fb73bb8dd64e48
+        body: 3c11ecbb2aa0b258f55905d981c7cc65202542f72267da0b2fa714f7f27f779a
   - node: 01a1eeea-3ba6-7330-8a73-2ebf11eba3c7
     reviewed: 87e91d7f601c28dcf3101f117acba18c53151173cdad9843c180100edfd7de36
     tests:
@@ -58808,13 +58808,13 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "an_open_stream_announces_a_deliberate_stop_before_closing"
-        body: 96a9e9add66a81442e051ac9afb6ef08c9316f4bbd9f332580d79b34f83a92c3
+        body: b0396ee5ae9e859c006053fef64ba31ad12b5674664a59707e798a938520ba69
   - node: 01a286f5-dddc-7592-a3bb-7e0f12375691
     reviewed: 1b14fd94471633124ced96e26a3e8d6e2c31f994ca1c25f50891ee6716c5f9a5
     tests:
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "an_open_stream_announces_a_deliberate_stop_before_closing"
-        body: 96a9e9add66a81442e051ac9afb6ef08c9316f4bbd9f332580d79b34f83a92c3
+        body: b0396ee5ae9e859c006053fef64ba31ad12b5674664a59707e798a938520ba69
       - file: "crates/loft-cli/yard-page-tests/browser/connection.spec.js"
         name: "a deliberate stop stays visible across disconnection until the server returns"
         body: 72d7fc3ba33d7256aa57a9a76633528e46dfbf521cae634344d2a2f7848bd0ec
@@ -58826,7 +58826,7 @@ links:
         body: 9614a53cb6dfa852e406448b6f28ee1f16ef82fc406ebeea5844ad623eee28c1
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "an_open_stream_announces_a_deliberate_stop_before_closing"
-        body: 96a9e9add66a81442e051ac9afb6ef08c9316f4bbd9f332580d79b34f83a92c3
+        body: b0396ee5ae9e859c006053fef64ba31ad12b5674664a59707e798a938520ba69
   - node: 01a286de-a1e3-7298-b17a-ce0f82a731f0
     reviewed: 56ee3ff4c2ba6c96e3327df06da81c16d48d1e814b4994c96fa1dcdb5b0faa1f
     tests:

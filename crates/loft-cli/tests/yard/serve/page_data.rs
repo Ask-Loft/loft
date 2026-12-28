@@ -11,9 +11,9 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use crate::common::served::{Served, log_of};
+use crate::common::yard::stream::stream_until;
 use crate::common::yard::{BRANCH, Yard, block};
 use crate::yard::assembly::checks;
-use crate::yard::serve::logs::stream_until;
 
 const NOTES: &str = r#"[
   {"id": "shape", "kind": "stage", "title": "Shape it", "status": "active"},

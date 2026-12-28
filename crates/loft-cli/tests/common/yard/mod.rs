@@ -8,6 +8,7 @@ pub mod events;
 pub mod github_copilot;
 pub mod grok_build;
 pub mod records;
+pub mod stream;
 
 use std::fs;
 use std::path::PathBuf;
