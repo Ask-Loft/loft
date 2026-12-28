@@ -13,7 +13,6 @@ use yardlog::guards::{Action, Approval, Gate, Plans};
 use yardlog::log::{Block, Given, Happened, Response};
 use yardlog::modes::Mode;
 use yardlog::record::body::{Body, Kind, Recorded, Verdict, View};
-use yardlog::record::line::{GateId, SPEC_APPROVED};
 use yardlog::strictness::Level;
 use yardlog::{Act, Agent, Time, YardLog, query};
 
@@ -75,12 +74,8 @@ pub fn gate(log: &YardLog, root: &Path, read: Read) -> Gate {
     let tree_root = files.as_ref().filter(|_| read.root).and_then(state_root);
     let view_at_root = tree_root.is_some()
         && view.and_then(|(_, recorded, _)| recorded.state_root.clone()) == tree_root;
-    let pinned = GateId::parse(SPEC_APPROVED)
-        .ok()
-        .filter(|gate| gates::passed(log, gate))
-        .and_then(|_| gates::latest_pin(log));
-    let pinned_at_root =
-        tree_root.is_some() && pinned.map(|pin| &pin.state_root) == tree_root.as_ref();
+    let pinned_at_root = tree_root.is_some()
+        && gates::standing_pin(log).map(|pin| &pin.state_root) == tree_root.as_ref();
     let approval = view
         .and_then(|(viewed, _, next)| {
             next.filter(|block| {
@@ -129,7 +124,7 @@ pub fn state_root_at(root: &Path) -> Option<String> {
 
 /// The state root of the tree `files`, where its specification reads and its references
 /// resolve.
-fn state_root(files: &Files) -> Option<String> {
+pub fn state_root(files: &Files) -> Option<String> {
     let tree = ReadTree::read(files).ok()?;
     tree.roots().ok().map(|(_, state)| state.to_string())
 }

@@ -321,7 +321,7 @@ function pinned(diff) {
  * The commit of the branch that holds a pinned spec diff's state root, or that none holds it yet.
  * @param {any} diff
  */
-function heldBy(diff) {
+export function heldBy(diff) {
   if (diff.commit) return [', which the commit ', h('code', {}, String(diff.commit).slice(0, 10)), ' holds'];
   return diff.committed === false ? ', which no commit of the branch holds yet' : null;
 }

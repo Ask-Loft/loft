@@ -9,11 +9,11 @@
 use std::cell::OnceCell;
 use std::path::Path;
 
-use loftspec::change::publish::ReadTree;
 use loftspec_store::repository::GitCommand;
 use serde_json::{Value, json};
 
 use crate::yard::branch::Branch;
+use crate::yard::session::guard::state_root;
 
 /// The commits of a branch that may hold a pinned state root, oldest first: its merge base with
 /// its base, then each commit since that changed a file under `spec/`, each with the state root
@@ -37,15 +37,9 @@ impl<'a> Holding<'a> {
     pub fn of(branch: &'a Branch, base: &str) -> Option<Self> {
         let tree = branch.tree();
         let (_, merge_base) = branch.git.fetched_merge_base(tree, base).ok().flatten()?;
-        let head = branch.git.head(tree).ok().flatten();
-        let since = if head.as_deref() == Some(merge_base.as_str()) {
-            Vec::new()
-        } else {
-            let made = branch.git.commits(tree, Some(&merge_base)).ok().flatten();
-            made.unwrap_or_default()
-        };
-        let changed_spec = (since.into_iter())
-            .filter(|commit| commit.files.iter().any(|file| under_spec(&file.path)))
+        let since = branch.git.commits(tree, Some(&merge_base)).ok().flatten();
+        let changed_spec = (since.into_iter().flatten())
+            .filter(|commit| (commit.files.iter()).any(|file| file.path.starts_with("spec/")))
             .map(|commit| commit.hash);
         let searched = (std::iter::once(merge_base).chain(changed_spec))
             .map(|commit| Searched {
@@ -86,11 +80,11 @@ pub fn put(branch: &Branch, fields: &mut Value) {
     let Some(assembly) = fields["yardLog"].get_mut("assembly") else {
         return;
     };
-    let pinned_diff = assembly["specDiff"]["pinned"] == true;
-    let pins = assembly["pins"].as_array().map_or(0, Vec::len);
-    if !pinned_diff && pins == 0 {
+    // A pinned spec diff is pinned by the last of the pins.
+    if assembly["pins"].as_array().is_none_or(Vec::is_empty) {
         return;
     }
+    let pinned_diff = assembly["specDiff"]["pinned"] == true;
     let holding = Holding::of(branch, &base);
     let found = |root: &Value| holding.as_ref()?.find(root.as_str()?);
     if pinned_diff {
@@ -107,16 +101,8 @@ pub fn put(branch: &Branch, fields: &mut Value) {
     }
 }
 
-/// Whether `path`, from the top of the worktree, lies under a folder named `spec`, as the files of
-/// the specification do.
-fn under_spec(path: &str) -> bool {
-    path.starts_with("spec/") || path.contains("/spec/")
-}
-
 /// The state root of the specification `spec/` holds at `commit`, read through git under `tree`:
 /// none where it does not read or its references do not resolve.
 fn root_at(tree: &Path, commit: &str) -> Option<String> {
-    let files = GitCommand::default().spec_files_at(tree, commit).ok()?;
-    let read = ReadTree::read(&files).ok()?;
-    read.roots().ok().map(|(_, state)| state.to_string())
+    state_root(&GitCommand::default().spec_files_at(tree, commit).ok()?)
 }

@@ -8,8 +8,8 @@
 use serde_json::json;
 
 use super::{
-    MAIN, at_once, committing_spec, document, main_planned, path, pinned_root, read, run,
-    sub_started, viewed, write_in,
+    MAIN, at_once, committing_spec, main_planned, pinned_root, read, sub_brief, sub_started,
+    viewed, write_in,
 };
 use crate::common::base::COMMIT;
 
@@ -60,16 +60,8 @@ fn the_brief_at_specify_says_that_no_commit_of_the_main_s_branch_holds_its_appro
     let yard = main_planned();
     let (sub, git) = sub_started(&yard, |_| {});
     let uncommitted = committing_spec(git, COMMIT, &[]);
-    let tree = path(&sub);
-    let output = run(
-        &yard,
-        &uncommitted,
-        &["assembly", "brief", "--session", "s1", "--tree", &tree],
-    );
-    let text = document("assembly-brief", &output)["text"]
-        .as_str()
-        .unwrap()
-        .to_owned();
+    let briefed = sub_brief(&yard, &uncommitted, &sub);
+    let text = briefed["text"].as_str().unwrap();
     let root = pinned_root(&yard);
     let unheld = format!(
         "pinned at the state root `{root}`, which no commit of the main's branch `{MAIN}` holds \

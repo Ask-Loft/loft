@@ -97,11 +97,7 @@ pub fn part(log: &YardLog) -> Option<Value> {
 /// person, which they decide, though a later view was recorded since; else the latest at Specify,
 /// where a return has the person decide it again; with whether it is pinned.
 fn chosen(log: &YardLog) -> Option<(&Block, &Version, bool)> {
-    let gate = GateId::parse(SPEC_APPROVED).ok()?;
-    let pin = (gates::passed(log, &gate))
-        .then(|| gates::latest_pin(log))
-        .flatten();
-    if let Some(pin) = pin {
+    if let Some(pin) = gates::standing_pin(log) {
         let (block, version) = gates::pinned_view(log, pin)?;
         Some((block, version, true))
     } else {

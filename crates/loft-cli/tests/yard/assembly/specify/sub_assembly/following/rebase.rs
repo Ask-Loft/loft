@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use software_plant::GitScenario;
 use software_plant::git::Made;
 
-use super::super::{ADD_A_BOOK_FILE, at_once, committing_spec, holding, main_planned};
+use super::super::{ADD_A_BOOK_FILE, REWRITTEN, at_once, committing_spec, holding, main_planned};
 use super::{
     ABSENT, ABSENT_PATH, FETCHED, MERGE_BASE, MOVED, TIP, absent_changed, answered_with, asking,
     at_qa, made, main_reading, refused, says, tracking,
@@ -147,10 +147,6 @@ fn a_rebase_that_brought_no_change_to_a_node_the_assembly_holds_to_holds_back_no
     let yard = rebased_at_build(&[made(TIP, "Lend books", &["src/lend.rs"])], |_| {});
     assert!(activates(&yard, "work"));
 }
-
-/// The commit a rebase of the main made of its commit of `spec/`, whose `spec/` holds the main's
-/// approved state as well.
-const REWRITTEN: &str = "6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b";
 
 #[test]
 fn a_node_a_rebase_brought_as_the_main_s_approved_spec_diff_has_it_holds_back_nothing() {

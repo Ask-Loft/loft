@@ -45,7 +45,7 @@ pub struct Checked {
 /// `base` holds it. `main` is the main's branch and Yard Log as the sub-assembly's branch found
 /// them, or why it found none.
 pub fn check(
-    main: Result<(&Branch, &YardLog), &str>,
+    main: &Result<(Branch, YardLog), String>,
     log: &YardLog,
     (tree, base): (&Path, &str),
     view: &Handle,

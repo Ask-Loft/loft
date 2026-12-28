@@ -12,8 +12,8 @@ use serde_json::{Value, json};
 
 use super::{
     ADD_A_BOOK_FILE, ADDED, MAIN, PINNED, SERVED, SUB_HEAD, TWICE, at_once, committing_spec,
-    document, holding, keep_a_shelf, main_planned, main_three_ways, main_with, path, pinned_root,
-    read, run, share_it, sub_started, untitled_gone, viewed, write_in,
+    holding, keep_a_shelf, main_planned, main_three_ways, main_with, pinned_root, read, share_it,
+    sub_brief, sub_started, untitled_gone, viewed, write_in,
 };
 use crate::common::Scratch;
 use crate::common::base::COMMIT;
@@ -245,13 +245,7 @@ fn the_brief_at_specify_names_each_node_of_the_part_the_state_root_the_main_pinn
  {
     let yard = main_planned();
     let (sub, git) = sub_started(&yard, |_| {});
-    let tree = path(&sub);
-    let output = run(
-        &yard,
-        &git,
-        &["assembly", "brief", "--session", "s1", "--tree", &tree],
-    );
-    let briefed = document("assembly-brief", &output);
+    let briefed = sub_brief(&yard, &git, &sub);
     assert_eq!(briefed["station"]["id"], "specify", "{briefed}");
     let text = briefed["text"].as_str().unwrap();
     let node = format!(

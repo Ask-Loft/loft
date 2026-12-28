@@ -21,6 +21,7 @@ import { timed } from '../../drawing/time.js';
 import { countWords, totalOf } from '../head/figures.js';
 import { decisionBar } from '../../activity/decision-bar.js';
 import { checksPart } from '../checks.js';
+import { heldBy } from '../documents.js';
 import { TASK_ICONS } from './criteria.js';
 import { taskSteps, tokensOf } from './steps.js';
 
@@ -348,15 +349,6 @@ function tasksList(log, assembly, waiting, links, { shown, rows }, { tasks, done
     ),
     tasks.length ? null : h('p', { class: 'empty' }, several ? 'No task stands in this cycle.' : 'The plan holds no task yet.'),
   );
-}
-
-/**
- * The commit of the branch that holds a pinned spec diff's state root, or that none holds it yet.
- * @param {any} diff
- */
-function heldBy(diff) {
-  if (diff.commit) return [', which the commit ', h('code', {}, String(diff.commit).slice(0, 10)), ' holds'];
-  return diff.committed === false ? ', which no commit of the branch holds yet' : null;
 }
 
 /**

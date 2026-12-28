@@ -25,18 +25,20 @@ use crate::tree::compare::{moved, part};
 use crate::yard::branch::Branch;
 use crate::yard::page::render_spec_diff;
 
-/// What a move of an Assembly's base is measured against: the branch, the Assembly's Yard Log, and
-/// its main's branch and Yard Log where it is a sub-assembly, looked up once, where a step of the
-/// command first needs them, so that the steps of one command share the lookup.
+/// What a move of an Assembly's base is measured against: the branch, the Assembly's Yard Log, its
+/// main's branch and Yard Log where it is a sub-assembly, and whether it awaits a part of its
+/// split, each looked up once, where a step of the command first needs it, so that the steps of
+/// one command share the lookup.
 pub struct Against<'a> {
     branch: &'a Branch,
     log: &'a YardLog,
     main: OnceCell<Option<FoundMain>>,
+    awaits: OnceCell<bool>,
 }
 
 /// The main Assembly's branch and Yard Log, as a sub-assembly's branch finds them, or why it found
 /// none.
-type FoundMain = Result<(Branch, YardLog), String>;
+pub type FoundMain = Result<(Branch, YardLog), String>;
 
 /// A move of the base, measured: the files its commits change, the spec nodes it changes, why
 /// `spec/` was not compared where it was not, and what of it touches the Assembly.
@@ -79,6 +81,7 @@ impl<'a> Against<'a> {
             branch,
             log,
             main: OnceCell::new(),
+            awaits: OnceCell::new(),
         }
     }
 
@@ -94,31 +97,16 @@ impl<'a> Against<'a> {
 
     /// The main Assembly's branch and Yard Log, as the branch finds them, or why it found none;
     /// none where the Assembly is no sub-assembly.
-    pub fn main_on(&self) -> Option<Result<(&Branch, &YardLog), &str>> {
+    pub fn main(&self) -> Option<&FoundMain> {
         let found = || (self.log.is_sub_assembly()).then(|| self.branch.main_of(self.log));
-        let found = self.main.get_or_init(found).as_ref()?;
-        Some(match found {
-            Ok((branch, log)) => Ok((branch, log)),
-            Err(why) => Err(why.as_str()),
-        })
-    }
-
-    /// The main Assembly's Yard Log, as the branch finds it, or why it found none; none where the
-    /// Assembly is no sub-assembly.
-    pub fn main(&self) -> Option<Result<&YardLog, &str>> {
-        self.main_on().map(|found| found.map(|(_, log)| log))
-    }
-
-    /// The main Assembly's Yard Log, where the branch found one.
-    fn found_main(&self) -> Option<&YardLog> {
-        self.main()?.ok()
+        self.main.get_or_init(found).as_ref()
     }
 
     /// The branch and the Yard Log whose approved spec diff gives the split: the main's for a
     /// sub-assembly, and its own for a main whose split the person approved.
     fn split(&self) -> Option<(&Branch, &YardLog)> {
-        match self.main_on() {
-            Some(found) => found.ok(),
+        match self.main() {
+            Some(found) => found.as_ref().ok().map(|(branch, log)| (branch, log)),
             None => parts_approved(self.log).then_some((self.branch, self.log)),
         }
     }
@@ -154,9 +142,9 @@ impl<'a> Against<'a> {
     /// The nodes the Assembly's answer to the intent names: its share of its main's, for a
     /// sub-assembly.
     fn named(&self) -> BTreeSet<Key> {
-        match self.found_main() {
-            Some(main) => yardlog::assembly::parts::named_for(main, self.log),
-            None => render_spec_diff::answer_names(self.log),
+        match self.main() {
+            Some(Ok((_, main))) => yardlog::assembly::parts::named_for(main, self.log),
+            _ => render_spec_diff::answer_names(self.log),
         }
     }
 
@@ -164,7 +152,8 @@ impl<'a> Against<'a> {
     /// `commits`, measured against what the Assembly holds to, `held`: a node that stands at `to`
     /// as the approved spec diff of the split has it touches nothing, and any other touches a main
     /// that awaits a sub-assembly's part. The split and the sub-assemblies' Yard Logs are read only
-    /// where the move changes a node.
+    /// where the move changes a node and the Assembly holds to a spec diff, as nodes touch only
+    /// then.
     pub fn measure(&self, (from, to): (&str, &str), commits: &[Commit], held: HeldTo) -> Measured {
         let files: BTreeSet<String> = (commits.iter())
             .flat_map(|commit| &commit.files)
@@ -178,12 +167,13 @@ impl<'a> Against<'a> {
                 Err(why) => (Vec::new(), Some(why)),
             }
         };
-        let split = (!nodes.is_empty()).then(|| self.split()).flatten();
+        let nodes_may_touch = !nodes.is_empty() && held.diff.is_some();
+        let split = nodes_may_touch.then(|| self.split()).flatten();
         let held = HeldTo {
             as_approved: split.map_or_else(BTreeSet::new, |split| {
                 as_approved((self.branch, split), &nodes, to)
             }),
-            every_node: !nodes.is_empty() && self.awaits_a_part(),
+            every_node: nodes_may_touch && self.awaits_a_part(),
             ..held
         };
         let touches = touches(files.iter().map(String::as_str), &nodes, &held);
@@ -195,22 +185,22 @@ impl<'a> Against<'a> {
         }
     }
 
-    /// Whether the Assembly is a main whose split holds a sub-assembly, neither shipped nor
-    /// dropped as the main records it (a sub-assembly's drop drops its main's task), that has not
-    /// passed its gate spec approved: one not started, one no worktree on its branch holds, or one
-    /// whose Yard Log records no pass. A rebase onto a move that changes a node otherwise than the
-    /// main's approved spec diff has it would leave that sub-assembly's part on no commit of the
-    /// main's branch.
+    /// Whether the Assembly is a main that awaits a part of its split ([`reach::awaits_a_part`]):
+    /// a sub-assembly started passed its gate spec approved only where the worktree on its branch
+    /// holds its Yard Log and that records the pass. The repository's worktrees are listed once,
+    /// for every sub-assembly started, and the answer is kept for each move the command measures.
     fn awaits_a_part(&self) -> bool {
-        let Ok(gate) = GateId::parse(SPEC_APPROVED) else {
-            return false;
-        };
-        if self.log.is_sub_assembly() || !parts_approved(self.log) {
-            return false;
-        }
-        (reach::unshipped(self.log).into_iter()).any(|sub| {
-            (sub.started.as_ref()).is_none_or(|started| {
-                !(self.branch.sub_assembly(started, None))
+        *self.awaits.get_or_init(|| {
+            let Ok(gate) = GateId::parse(SPEC_APPROVED) else {
+                return false;
+            };
+            let listed = OnceCell::new();
+            let worktrees = || {
+                let list = || self.branch.git.worktrees(self.branch.tree()).ok();
+                listed.get_or_init(list).as_deref()
+            };
+            reach::awaits_a_part(self.log, |started| {
+                (self.branch.sub_assembly(started, worktrees()))
                     .is_ok_and(|(_, log)| gates::passed(&log, &gate))
             })
         })

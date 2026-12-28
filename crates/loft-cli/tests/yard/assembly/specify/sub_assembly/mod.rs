@@ -150,6 +150,18 @@ pub fn viewed(view: &str) -> Value {
 /// diff, whose `spec/` holds the state root that spec diff was pinned at.
 pub const PINNED: &str = "9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e";
 
+/// The commit a rebase of the main's branch made of [`PINNED`], whose `spec/` holds the main's
+/// approved state as well.
+pub const REWRITTEN: &str = "6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b";
+
+/// The brief of the sub-assembly in the worktree `sub` of `yard`'s main, with git answering from
+/// `git`: its document.
+pub fn sub_brief(yard: &Yard, git: &GitScenario, sub: &Scratch) -> Value {
+    let tree = path(sub);
+    let args = ["assembly", "brief", "--session", "s1", "--tree", &tree];
+    document("assembly-brief", &run(yard, git, &args))
+}
+
 /// The state root at which the main Assembly of `yard` last pinned its approved spec diff.
 pub fn pinned_root(yard: &Yard) -> String {
     let assembly = &yard.read("s1", &[])["yardLog"]["assembly"];

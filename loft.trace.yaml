@@ -36539,7 +36539,7 @@ links:
         body: aaf5121c327a190128bb787001a382b023dc86e2650515bc66536784b4e160ae
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/unheld.rs"
         name: "the_brief_at_specify_says_that_no_commit_of_the_main_s_branch_holds_its_approved_state_yet"
-        body: aa0b8a190d7d6abee30f16f309bb46f29eb21fd08216d72214bbc911bbe1b42b
+        body: 90be84d707147950c95f79c33dfe42fcb76f2b9191ac910f73d8bec5fc0850c7
   - node: 01a2bc0a-10bc-7633-9fb1-b79a73500e06
     reviewed: f477699922ff182716a2084badcbff98b472ea8df0065336dbad546c1ad7e239
     tests:
@@ -38132,16 +38132,16 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/accepted.rs"
         name: "the_brief_at_specify_names_each_node_of_the_part_the_state_root_the_main_pinned_and_the_commit_that_holds_it"
-        body: fe93fe0e595adad066711d8abb2008bf71702c2265c37ef47b6e72f842207e12
+        body: e44b458dbe1f5ea50f734b2c37280143298177b68bee2aa6f7f5f064f7938be2
   - node: 01a298c6-b80d-72be-b5a4-7a331cea3ed3
     reviewed: bd5bffc12156d2e6655fc68d97c216b999ad1859553dd28eba8b68d23ff93872
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/accepted.rs"
         name: "the_brief_at_specify_names_each_node_of_the_part_the_state_root_the_main_pinned_and_the_commit_that_holds_it"
-        body: fe93fe0e595adad066711d8abb2008bf71702c2265c37ef47b6e72f842207e12
+        body: e44b458dbe1f5ea50f734b2c37280143298177b68bee2aa6f7f5f064f7938be2
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/unheld.rs"
         name: "the_brief_at_specify_says_that_no_commit_of_the_main_s_branch_holds_its_approved_state_yet"
-        body: aa0b8a190d7d6abee30f16f309bb46f29eb21fd08216d72214bbc911bbe1b42b
+        body: 90be84d707147950c95f79c33dfe42fcb76f2b9191ac910f73d8bec5fc0850c7
   - node: 01a298c6-b80d-72be-b5a4-7a35ae7bb1d7
     reviewed: 3e68fad4561925356295edac0b720a7bef29d9533c302215699fab286efc2425
     tests:
@@ -38201,7 +38201,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/rewritten.rs"
         name: "after_a_rebase_of_the_main_the_part_is_compared_with_the_rewritten_commit_the_brief_names"
-        body: 8f4ecea002d52c081a374e0ae41de297c6a408bcde92d8d9e6ead5633f5352b8
+        body: 9d159ca03c8c8e6cd09db8bf35fba2cce90b74d8d986c72b0d57ebb96e6feb8c
   - node: 01a2bc2b-34ff-763c-b4b2-ff809fcea380
     reviewed: 40ff0b00edd397d85e8b90c92cb2506cdf3cff5b633c52dd34b1f026ffae2b14
     tests:

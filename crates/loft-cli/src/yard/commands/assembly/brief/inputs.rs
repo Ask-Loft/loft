@@ -85,16 +85,13 @@ fn part(log: &YardLog, branch: &Branch) -> String {
         Err(why) => return format!("{heading}\n\nThe part could not be read: {why}."),
     };
     let (root, on) = (taken.state_root, &main.root.branch);
-    let at = match pinned::holding(main_on, &main.root.base, root) {
-        Some(commit) => format!(
-            "at the state root `{root}`, which the commit `{commit}` of the main's branch `{on}` \
-             holds"
-        ),
-        None => format!(
-            "at the state root `{root}`, which no commit of the main's branch `{on}` holds yet: \
-             its part is read once the main commits its `spec/` at that state"
-        ),
+    let commit = pinned::holding(main_on, &main.root.base, root);
+    let until = match commit {
+        Some(_) => "",
+        None => ": its part is read once the main commits its `spec/` at that state",
     };
+    let held = held_by(commit.as_deref(), &format!("the main's branch `{on}`"));
+    let at = format!("at the state root `{root}`, {held}{until}");
     let nodes: Vec<String> = (taken.part.nodes.iter())
         .map(|node| {
             let (touch, kind) = (node.touch.as_str(), node.kind);
@@ -113,6 +110,15 @@ fn part(log: &YardLog, branch: &Branch) -> String {
     )
 }
 
+/// What holds a pinned state root on the branch `whose` names: the commit `commit`, or no commit
+/// yet.
+fn held_by(commit: Option<&str>, whose: &str) -> String {
+    match commit {
+        Some(commit) => format!("which the commit `{commit}` of {whose} holds"),
+        None => format!("which no commit of {whose} holds yet"),
+    }
+}
+
 /// The spec diff the person approved, as it was pinned, with each node and decision it adds,
 /// changes or removes, or with its answer to the intent where it changes nothing. A pinned spec
 /// diff names the commit of `branch`, the Assembly's, that holds its state root, or says that none
@@ -127,18 +133,10 @@ fn spec_diff(log: &YardLog, (tree, branch): (&Path, &Branch)) -> String {
     let at = |name: &str| diff[name].as_str().map(|text| format!("`{text}`"));
     let root = at("stateRoot").unwrap_or_else(|| "unrecorded".to_owned());
     let pinned = if diff["pinned"] == true {
-        let held = (diff["stateRoot"].as_str())
+        let commit = (diff["stateRoot"].as_str())
             .and_then(|root| pinned::holding(branch, &log.root.base, root));
-        match held {
-            Some(commit) => format!(
-                "Pinned when spec approved passed, at the state root {root}, which the commit \
-                 `{commit}` of the branch holds."
-            ),
-            None => format!(
-                "Pinned when spec approved passed, at the state root {root}, which no commit of \
-                 the branch holds yet."
-            ),
-        }
+        let held = held_by(commit.as_deref(), "the branch");
+        format!("Pinned when spec approved passed, at the state root {root}, {held}.")
     } else {
         format!(
             "Not pinned yet: the latest view at Specify, at the state root {root} and the commit \

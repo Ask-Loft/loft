@@ -35,7 +35,7 @@ pub(super) fn checked(
     let Some(Ok((_, Datum::Map(fields)))) = reports.get_mut(&input.id) else {
         return None;
     };
-    let main = against.main_on()?;
+    let main = against.main()?;
     let branch = against.branch();
     let checked = match branch.git.fetched_base(views.tree, &log.root.base) {
         Ok(fetched) => part::check(main, log, (views.tree, &fetched), &input.id),
