@@ -79,7 +79,11 @@ fn backfill(root: &Path) -> Result<Backfilled, Failure> {
     let _held = Home::from_env()
         .map(|home| flush::held(&home, say_it_waits))
         .transpose()
-        .map_err(|error| unwritten(&outbox, &error.into()))?;
+        .map_err(|error| {
+            // The error names the lock by its path.
+            let why = format!("the lock of the flush cannot be taken: {error}");
+            Failure::one("outbox", why)
+        })?;
     // First, so that a version a Yard Log of the tree holds then goes as that Yard Log gives it.
     let taken_back = outbox
         .take_back()

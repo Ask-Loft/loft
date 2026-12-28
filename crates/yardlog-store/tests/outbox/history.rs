@@ -409,3 +409,19 @@ fn the_history_waits_until_another_process_lets_go_of_yard_log_s_lock() {
     assert_eq!(history.unwrap(), expected);
     reading.join().unwrap();
 }
+
+#[cfg(unix)]
+#[test]
+fn a_link_put_into_the_folder_while_the_history_waits_for_the_lock_is_named_and_not_read() {
+    let tree = Tree::new();
+    let store = plain(&tree);
+    let link = store.folder().join("tokens");
+    let held = loft_ports::lock::lock(&store.lock_path()).unwrap();
+    let reading = thread::spawn(move || store.history());
+    // A machine too slow to wait for the lock by then finds the link before it, and fails nothing.
+    thread::sleep(Duration::from_millis(500));
+    std::os::unix::fs::symlink(&tree.scratch.0, link).unwrap();
+    drop(held);
+    let past = reading.join().unwrap().unwrap();
+    assert_eq!(past, Past::Linked("tokens".to_owned()));
+}

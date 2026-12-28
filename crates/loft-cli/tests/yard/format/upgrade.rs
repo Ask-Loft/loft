@@ -92,3 +92,17 @@ fn yard_log_of_a_newer_format_or_that_does_not_read_is_left_named_and_exits_1() 
         "a file changed"
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn yard_log_whose_folder_is_a_symbolic_link_is_named() {
+    let (yard, other) = (Yard::new(), Yard::new());
+    other.write("s1", ASK, &[]);
+    fs::create_dir_all(yard.folder("feat")).unwrap();
+    std::os::unix::fs::symlink(other.folder(BRANCH), yard.folder("feat/linked")).unwrap();
+    let (code, result) = upgrade(&yard);
+    assert_eq!(code, Some(0));
+    let current = result["current"].as_array().unwrap();
+    assert_eq!(current.len(), 1, "{result}");
+    assert_eq!(current[0]["branch"], "feat/linked");
+}

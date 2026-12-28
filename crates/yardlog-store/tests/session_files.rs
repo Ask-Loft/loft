@@ -452,8 +452,6 @@ fn the_search_for_branches_follows_no_symbolic_link_and_ends_at_once_where_one_l
         symlink(to, yard.join(link)).unwrap();
     }
     symlink(other.top().join(".yard"), yard.join("elsewhere")).unwrap();
-    assert_eq!(branches(&tree.top()).unwrap(), ["fix", "fix/login"]);
-    assert_eq!(outermost(&tree.top()).unwrap(), ["fix"]);
     let found = found(&tree.top()).unwrap();
     assert_eq!(found.branches, ["fix", "fix/login"]);
     // A link in the folder of `fix` is that Yard Log's, and one to a file is no branch's.

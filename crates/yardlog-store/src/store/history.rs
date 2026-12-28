@@ -57,6 +57,10 @@ impl YardStore {
             return Ok(Past::Linked(link));
         }
         let _locked = self.locked()?;
+        // And under it, since one may have been put there while the lock was waited for.
+        if let Some(link) = self.folder.link() {
+            return Ok(Past::Linked(link));
+        }
         Ok(match self.load()?.0 {
             Held::Absent => Past::Absent,
             Held::Newer(format) => Past::Newer(format),

@@ -112,36 +112,38 @@ pub(crate) fn listed(dir: &Path) -> BTreeMap<String, Vec<u8>> {
         .collect()
 }
 
-/// What the search for Yard Logs in a worktree's `.yard/` finds, each by its path below `.yard/`,
-/// in order.
+/// What [`found`] finds in a worktree's `.yard/`, each by its path below `.yard/`, in order.
 #[derive(Debug, Default)]
 pub struct Found {
     /// The branches whose Yard Log it holds: each folder that holds a root.
     pub branches: Vec<String>,
-    /// The symbolic links that stand for a folder of a branch, which the search does not follow.
-    /// One that lies in a Yard Log's folder is that Yard Log's.
+    /// The symbolic links that stand for a folder of a branch, which are not followed. One
+    /// that lies in a Yard Log's folder is that Yard Log's.
     pub links: Vec<String>,
 }
 
 /// The branches whose Yard Log the worktree whose top is `tree` holds under `.yard/`: each folder
 /// that holds a root, by its path below `.yard/`, in order. One may lie below another: git allows
-/// no branch `fix/login` beside a branch `fix`, but once `fix` is removed its Yard Log stays. No
-/// symbolic link below `.yard/` is followed.
+/// no branch `fix/login` beside a branch `fix`, but once `fix` is removed its Yard Log stays. A
+/// symbolic link that stands for a folder of a branch is followed, and what lies behind it is
+/// listed by its path through the link. No further link behind it is followed, so that the search
+/// ends where one leads back to a folder above it.
 ///
 /// # Errors
 ///
 /// A directory under `.yard/` cannot be read.
 pub fn branches(tree: &Path) -> Result<Vec<String>, YardStoreError> {
-    Ok(found(tree)?.branches)
+    Ok(search(tree, true, true)?.branches)
 }
 
-/// [`branches`], with the symbolic links that the search met.
+/// [`branches`], but following no symbolic link below `.yard/`: each that stands for a folder of a
+/// branch is given beside them.
 ///
 /// # Errors
 ///
 /// As [`branches`].
 pub fn found(tree: &Path) -> Result<Found, YardStoreError> {
-    search(tree, true)
+    search(tree, true, false)
 }
 
 /// [`branches`], but for each whose folder lies below another's, as the page server lists them: it
@@ -151,17 +153,17 @@ pub fn found(tree: &Path) -> Result<Found, YardStoreError> {
 ///
 /// As [`branches`].
 pub fn outermost(tree: &Path) -> Result<Vec<String>, YardStoreError> {
-    Ok(search(tree, false)?.branches)
+    Ok(search(tree, false, true)?.branches)
 }
 
-fn search(tree: &Path, below: bool) -> Result<Found, YardStoreError> {
+fn search(tree: &Path, below: bool, follow: bool) -> Result<Found, YardStoreError> {
     let mut found = Found::default();
-    walk(
-        &tree.join(YARD),
-        "",
-        Within { log: false, below },
-        &mut found,
-    )?;
+    let within = Within {
+        log: false,
+        below,
+        follow,
+    };
+    walk(&tree.join(YARD), "", within, &mut found)?;
     found.branches.sort();
     found.links.sort();
     Ok(found)
@@ -174,6 +176,9 @@ struct Within {
     log: bool,
     /// Whether the search goes on below a folder that holds a root.
     below: bool,
+    /// Whether a symbolic link that stands for a folder of a branch is followed: never behind
+    /// another.
+    follow: bool,
 }
 
 fn walk(
@@ -217,10 +222,11 @@ fn walk(
         } else {
             format!("{rel}/{name}")
         };
-        if link {
+        if link && !within.follow {
             found.links.push(rel);
         } else {
-            walk(&entry.path(), &rel, within, found)?;
+            let follow = within.follow && !link;
+            walk(&entry.path(), &rel, Within { follow, ..within }, found)?;
         }
     }
     Ok(())

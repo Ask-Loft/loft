@@ -62588,7 +62588,10 @@ links:
         body: c1b7bc2252da30cdd7cc8469fbf26d77da29ad6e33b54b778199c1a35449f0e5
       - file: "crates/yardlog-store/tests/session_files.rs"
         name: "the_search_for_branches_follows_no_symbolic_link_and_ends_at_once_where_one_leads_to_itself"
-        body: 501fd555335bbb3dbbdc3bdac31a06fbab873d7f6980f3f505119b1ae6f0c760
+        body: 3c28340f66d354a53bd082a9f712b3ecafd6a23c4026160dc3f975a922f454c3
+      - file: "crates/yardlog-store/tests/outbox/history.rs"
+        name: "a_link_put_into_the_folder_while_the_history_waits_for_the_lock_is_named_and_not_read"
+        body: 8afb9acf5e17130adc26cd5876339148b8b006f38b620f65dc0da5a02bdf7778
   - node: 01a2a2b9-e3c0-7386-a038-acc19e299d11
     reviewed: 7365efb6d9e65ff765445392bf7f13511ca5c867ce8933846d5dec1e33e9aa86
     tests:

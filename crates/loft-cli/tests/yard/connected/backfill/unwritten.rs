@@ -1,5 +1,6 @@
 //! An outbox that takes no entry: `loft yard backfill` stops there and says so, what it put before
-//! stays, and a later run puts the rest.
+//! stays, and a later run puts the rest. And a lock of the flush that cannot be taken, which stops
+//! it before it puts any.
 
 use std::fs;
 
@@ -51,4 +52,23 @@ fn an_outbox_that_cannot_be_made_stops_a_backfill_which_names_it() {
     assert_eq!((code, &stopped["outcome"]), (Some(1), &json!("error")));
     let message = stopped["errors"][0]["message"].as_str().unwrap();
     assert!(message.contains(&dir.display().to_string()), "{message}");
+}
+
+#[test]
+fn a_lock_of_the_flush_that_cannot_be_taken_stops_a_backfill_which_names_the_lock_alone() {
+    let mut yard = Yard::new();
+    written_on(&mut yard, BRANCH);
+    let lock = outbox(&yard).with_file_name("flush.lock");
+    fs::create_dir_all(&lock).unwrap();
+    let (code, stopped) = backfill(&yard, &connected(ADDRESS));
+    assert_eq!((code, &stopped["outcome"]), (Some(1), &json!("error")));
+    let message = stopped["errors"][0]["message"].as_str().unwrap();
+    let start = format!(
+        "the lock of the flush cannot be taken: {}: ",
+        lock.display()
+    );
+    assert!(message.starts_with(&start), "{message}");
+    assert!(message.len() > start.len(), "it gives the reason");
+    assert!(!message.contains("outbox"), "{message}");
+    assert_eq!(keys(&yard), Vec::<String>::new());
 }
