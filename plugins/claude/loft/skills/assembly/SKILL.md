@@ -62,11 +62,10 @@ The Assembly leaves its station only once nothing you sent waits on the person. 
 or answers that send it back, move it once they have answered or decided every block you sent;
 until then no stage of a later station is made active and no return is recorded. Where a block
 you sent no longer matters, withdraw its submission: the Assembly then moves as the person's
-answers ask.
-
-A gate that ends a station moves the stages by itself: once the Assembly moves on, it marks that
-station's stage `done` and makes the next station's stage `active`, for the agent that sent the
-gate's block. Write neither. A gate that opens a station leaves the stages as they are.
+answers ask. A gate that ends a station moves the stages by itself: once the Assembly moves on,
+it marks that station's stage `done` and makes the next station's stage `active`, for the agent
+that sent the gate's block. Write neither. A gate that opens a station leaves the stages as they
+are.
 
 ## Give each record what the line needs
 
@@ -389,7 +388,9 @@ command line, such as `gh`.
   the merge: a shipped Assembly takes no more records.
 - Merge nothing yourself: the merge happens wherever the repository merges, through its own
   review. Once the forge's command line reports the pull request merged, record the merge with its
-  merge commit and when it was merged. That ships the Assembly and closes its Yard Log.
+  merge commit and when it was merged, at whichever station the Assembly stands, as where the
+  person sent it back from Ship and then merged its pull request. That ships the Assembly and
+  closes its Yard Log.
 - A main Assembly whose branch holds nothing its base lacks ships on its sub-assemblies' merges,
   with no pull request, as [`references/split-features.md`](references/split-features.md) says.
 - An Assembly whose base branch holds its Yard Log reads as shipped already, and takes no record

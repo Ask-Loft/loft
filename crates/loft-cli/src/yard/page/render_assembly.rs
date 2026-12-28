@@ -153,6 +153,11 @@ fn endings(log: &YardLog, assembly: &Assembly, state: State, fields: &mut Map<St
             "mergedAt",
             merged.at.map(|at| json!(at.to_string())),
         );
+        let station = merged
+            .station
+            .as_ref()
+            .map(|station| json!(station.as_str()));
+        put(&mut merge, "station", station);
         // A merge is recorded only as the agent read it from the forge.
         merge.insert("source".to_owned(), json!("forge"));
         fields.insert("merged".to_owned(), Value::Object(merge));

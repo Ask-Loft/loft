@@ -10,12 +10,13 @@ use crate::record::assembly::{
     MainReturn, MergeBase, Merged, Move, NamedSub, Pause, PausedBy, Pin, PullRequest, Resume,
     Return, SplitShipped, SubEnded, SubEnding,
 };
+use crate::record::format::Format;
 use crate::record::keys::{
     BlockKey, CycleKey, PauseKey, PullKey, ResponseKey, ReturnKey, StageKey, YardLogKey,
 };
 use crate::record::line::{GREENFIELD, GateId, Line, Station, StationGate, StationId};
 
-pub(in crate::codec) fn read(node: &Node) -> Read<Assembly> {
+pub(in crate::codec) fn read(node: &Node, format: Format) -> Read<Assembly> {
     let mut fields = Fields::of(node)?;
     let name = fields.text("name")?;
     let line = read_line(fields.required("line")?)?;
@@ -27,7 +28,9 @@ pub(in crate::codec) fn read(node: &Node) -> Read<Assembly> {
     let moves = each(fields.list("moves")?, read_move)?;
     let merge_bases = each(fields.list("mergeBases")?, read_merge_base)?;
     let dropped = fields.get("dropped").map(read_dropped).transpose()?;
-    let merged = fields.get("merged").map(read_merged).transpose()?;
+    let merged = (fields.get("merged"))
+        .map(|node| read_merged(node, format))
+        .transpose()?;
     let shipped = fields.get("shipped").map(read_shipped).transpose()?;
     fields.finish()?;
     Ok(Assembly {
@@ -123,12 +126,25 @@ fn read_dropped(node: &Node) -> Read<Dropped> {
     Ok(dropped)
 }
 
-fn read_merged(node: &Node) -> Read<Merged> {
+/// The merge, whose `station` only a root of [`Format::MERGE_STATION`] or later holds.
+fn read_merged(node: &Node, format: Format) -> Read<Merged> {
     let mut fields = Fields::of(node)?;
+    let act = read_act(&mut fields)?;
+    let commit = fields.text("commit")?;
+    let at_time = fields.get("mergedAt").map(time).transpose()?;
+    if let Some(found) = fields.get("station")
+        && format < Format::MERGE_STATION
+    {
+        return Err(at(
+            found.position,
+            format!("`station` is not a field of a merge in {format}"),
+        ));
+    }
     let merged = Merged {
-        act: read_act(&mut fields)?,
-        commit: fields.text("commit")?,
-        at: fields.get("mergedAt").map(time).transpose()?,
+        act,
+        commit,
+        at: at_time,
+        station: fields.optional_id("station", StationId::parse)?,
     };
     fields.finish()?;
     Ok(merged)

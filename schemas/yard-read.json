@@ -2931,6 +2931,10 @@
             "mergedAt": {
               "type": "string"
             },
+            "station": {
+              "description": "The station the Assembly was at when the merge was recorded, which a return may have left before Ship; absent from a merge recorded before yardlog/5",
+              "type": "string"
+            },
             "source": {
               "description": "Where the agent learned of the merge: from the forge, with its own command line",
               "const": "forge"

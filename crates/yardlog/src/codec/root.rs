@@ -201,7 +201,7 @@ pub(super) fn read(node: &Node) -> Read<Root> {
     }
     let assembly = fields
         .get("assembly")
-        .map(super::assembly::read)
+        .map(|node| super::assembly::read(node, format))
         .transpose()?
         .map(Box::new);
     fields.finish()?;

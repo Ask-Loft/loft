@@ -62,6 +62,27 @@ fn a_pull_request_recorded_before_the_ship_request_is_approved_is_refused_and_ch
 }
 
 #[test]
+fn a_merge_the_forge_reports_after_a_return_from_ship_ships_the_assembly_from_that_station() {
+    let yard = approved_to_ship();
+    let args = ["assembly", "back", "--session", "s1", "--to", "order"];
+    let output = yard.run(&[&args[..], &["--reason", "Wider."]].concat());
+    assert!(output.status.success(), "{}", stderr(&output));
+    let (output, refused) = pr(&yard, "open", &[]);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(refused["errors"][0]["kind"], "gate", "{refused}");
+    let (output, shipped) = pr(&yard, "merged", &["--merge-commit", "m3m3m3m"]);
+    assert!(output.status.success(), "{shipped}");
+    assert_eq!(shipped["outcome"], "shipped");
+    let assembly = assembly(&yard);
+    assert_eq!(assembly["state"], "shipped");
+    assert_eq!(assembly["merged"]["station"], "order", "{assembly}");
+    let cycles = assembly["cycles"].as_array().unwrap();
+    let last = cycles.last().unwrap();
+    assert_eq!(last["station"], "order", "{last}");
+    assert_eq!(last["end"]["how"], "merged", "{last}");
+}
+
+#[test]
 fn a_pull_request_recorded_without_what_its_state_needs_is_refused_naming_it_and_changes_nothing() {
     let yard = approved_to_ship();
     let before = snapshot(&yard.scratch.0);

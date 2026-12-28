@@ -429,6 +429,15 @@ fn the_assembly_skill_tells_the_agent_to_merge_nothing_and_record_the_merge_the_
 }
 
 #[test]
+fn the_assembly_skill_tells_the_agent_to_record_a_merge_at_whichever_station_the_assembly_stands() {
+    teaches(&[
+        "reports the pull request merged, record the merge",
+        "at whichever station the Assembly stands, as where the person sent it back from Ship and \
+         then merged its pull request",
+    ]);
+}
+
+#[test]
 fn the_assembly_skill_says_dropping_is_final() {
     says(&["Only the person drops an Assembly", "Dropping is final"]);
 }
