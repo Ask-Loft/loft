@@ -19,12 +19,17 @@ in `baseMoved`, before any of them fetches it.
 | Station | Where the base moved |
 | --- | --- |
 | Intent | Rebase onto it before you send the intent. |
-| Build | Rebase onto it between two tasks, once the active one is done. |
+| Build | Rebase onto it between two tasks, once the active one is done. Where the move changes what the intent or the approved spec diff agreed, ask the person with a base-move question first, and rebase only where they choose a rebase. |
 | Specify, QA and Ship | Where the move touches the Assembly, ask the person with a base-move question, and rebase only where they choose a rebase. Where it touches nothing, go on without a rebase. |
 
 - Never rebase while a task is active: finish the task first. The guards refuse a rebase or a merge
-  of the base while a task is active, and at Specify, QA and Ship until the person chose a rebase,
-  since a rebase there would undo an approval or QA's proof.
+  of the base while a task is active. Until the person chose a rebase, they also refuse one at Build
+  whose move changes what was agreed, naming the spec nodes it changes, and any at Specify, QA and
+  Ship, since a rebase there would undo an approval or QA's proof.
+- A move changes what was agreed where it changes a spec node that the approved spec diff adds,
+  changes or removes, or that its answer to the intent names, or one beneath it. For a main whose
+  sub-assembly has not passed its gate spec approved, a change to any spec node counts, but for one
+  that stands as the main's approved spec diff has it.
 - While a rebase stops on a conflict, the guards let you edit and stage a file under `spec/` that
   git holds as unmerged, and continue the rebase, at any station.
 - Where the move itself breaks a check, such as a file both sides grew past a limit, fix it before
@@ -38,6 +43,9 @@ in `baseMoved`, before any of them fetches it.
 - A base-move question is a `question` of your stage whose `baseMove` names a commit of the base,
   with no options: `loft` gives them. They are to go on, to rebase, and to rebase and go back to
   each earlier station the Assembly may go back to; a sub-assembly is offered none before Build.
+- Write the question without its `context` and without sending it, read the options `loft` gave it,
+  and only then write its `context`, about those options, and send it. They differ by station and
+  by whether the branch holds the commit: only a move the branch lacks is offered a rebase.
 - At Specify, QA and Ship, while a move that touches the Assembly waits on such a question, no gate
   passes and no block that serves one is sent. Name the base's tip in its `baseMove`.
 - Ask the person with a base-move question where a rebase brings a change to what the intent or the

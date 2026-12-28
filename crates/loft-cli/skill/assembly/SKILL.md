@@ -100,10 +100,10 @@ read earlier stations in Yard Log only where the work needs them.
 
 `loft` reads the base branch as git last fetched it, and fetches nothing. Fetch the base at the
 start of each station and after each task ends. Rebase onto a moved base at Intent before you send
-the intent, and at Build between two tasks, never while a task is active. At Specify, QA and Ship,
-ask the person before a rebase where the move touches the Assembly. Read
-[`references/following-the-base.md`](references/following-the-base.md) as each station starts,
-and before every rebase.
+the intent, and at Build between two tasks, never while a task is active. Ask the person first
+where the move changes what was agreed at Build, or touches the Assembly at Specify, QA and Ship.
+Read [`references/following-the-base.md`](references/following-the-base.md) as each station
+starts, and before every rebase.
 
 ## Split features
 

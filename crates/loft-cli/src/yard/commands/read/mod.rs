@@ -13,7 +13,6 @@
 pub mod base_facts;
 pub mod behind;
 pub mod following;
-pub mod pinned;
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -36,7 +35,7 @@ use crate::yard::failure::{self, Failure};
 use crate::yard::page::briefing::{Where, briefing};
 use crate::yard::page::render_log::{Selection, closed_by, root, stages, submissions};
 use crate::yard::page::render_spec_diff;
-use crate::yard::session::guard::root_at;
+use crate::yard::session::guard::{pinned, root_at};
 use crate::yard::session::{session_files, totals};
 use crate::yard::working_tree::{Follows, resolve, target};
 use following::Following;

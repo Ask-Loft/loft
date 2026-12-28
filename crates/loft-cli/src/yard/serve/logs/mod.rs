@@ -29,12 +29,13 @@ use crate::yard::commands::answer::{OUTCOME, PARTLY, Recorded, answer_input, rec
 use crate::yard::commands::consultation;
 use crate::yard::commands::read::following::Following;
 use crate::yard::commands::read::{
-    SCHEMA as READ_SCHEMA, named_nodes, pinned, settler, shown, with_models,
+    SCHEMA as READ_SCHEMA, named_nodes, settler, shown, with_models,
 };
 use crate::yard::failure::Failure;
 use crate::yard::page::render_log::Selection;
 use crate::yard::page::served::is_served;
 use crate::yard::page::{render_spec_diff, sessions};
+use crate::yard::session::guard::pinned;
 use crate::yard::session::session_files;
 
 const ANSWER_SCHEMA: &str = "loft-yard-answer/1";

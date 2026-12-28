@@ -50,3 +50,21 @@ fn the_assembly_skill_tells_the_agent_to_ask_where_a_rebase_changes_what_was_agr
         "Name the new merge base in its `baseMove`",
     ]);
 }
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_ask_at_build_before_a_move_that_changes_what_was_agreed() {
+    teaches(&[
+        "Ask the person first where the move changes what was agreed at Build",
+        "| Build | Rebase onto it between two tasks, once the active one is done. Where the move \
+         changes what the intent or the approved spec diff agreed, ask the person with a \
+         base-move question first, and rebase only where they choose a rebase. |",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_read_the_options_loft_gives_before_writing_the_context() {
+    teaches(&[
+        "Write the question without its `context` and without sending it, read the options \
+         `loft` gave it, and only then write its `context`, about those options, and send it.",
+    ]);
+}

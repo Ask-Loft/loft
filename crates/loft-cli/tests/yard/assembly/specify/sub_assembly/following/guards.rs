@@ -54,7 +54,7 @@ pub(super) fn edit_denial(yard: &Yard, path: &str) -> Option<String> {
 
 /// An Assembly at Build whose plan the person approved, in a repository whose local `develop`
 /// tracks `origin/develop`.
-fn at_build() -> Yard {
+pub(super) fn at_build() -> Yard {
     let mut yard = planned(Yard::with_spec());
     yard.git = tracking(yard.git.clone());
     yard

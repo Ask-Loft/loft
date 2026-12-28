@@ -16,8 +16,8 @@ use yardlog::record::line::{BUILD, ORDER, QA, SHIP, SPECIFY, Station};
 
 use super::points;
 use crate::yard::branch::Branch;
-use crate::yard::commands::read::pinned::{self, Held};
 use crate::yard::page::{render_qa, render_spec_diff};
+use crate::yard::session::guard::pinned::{self, Held};
 
 /// The sections of the inputs `station` takes from the stations before it, for the Assembly in
 /// the directory `tree` of `branch`.
