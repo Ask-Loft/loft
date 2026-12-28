@@ -35,10 +35,11 @@ pub(super) enum Inline {
 pub(super) fn inline(line: &Line<'_>, offset: usize) -> Result<Inline, Error> {
     let text = &line.text[offset..];
     let error = |at: usize, kind| Err(Error::at(line.position(offset + at), kind));
-    let Some(first) = text.chars().next() else {
+    let mut characters = text.chars();
+    let Some(first) = characters.next() else {
         return Ok(Inline::Nothing);
     };
-    let separated = text[1..].is_empty() || text[1..].starts_with([' ', '\t']);
+    let separated = matches!(characters.next(), None | Some(' ' | '\t'));
     match first {
         '"' => double_quoted(line, offset).map(Inline::Scalar),
         '|' => block_header(line, offset + 1).map(Inline::Literal),

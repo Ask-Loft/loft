@@ -2694,6 +2694,9 @@ links:
       - file: "crates/loftspec/tests/codec/yaml/read.rs"
         name: "plain_double_quoted_and_literal_scalars_are_accepted"
         body: e7e0ecf1d0022da9aeb9cd296867fd87a26e137ff4264e026c82f66d4d12dc3d
+      - file: "crates/loftspec/tests/codec/yaml/read.rs"
+        name: "a_plain_scalar_may_begin_with_a_character_outside_ascii"
+        body: f520ee916792145dd4e2ff994e24cd98556a31a65e8fc175060c9bbdd50a10ab
   - node: f879c9a3-d955-4eb9-92fe-2cfd1ccd1aeb
     reviewed: 98dfb1a79316bfcc2cfb5fd7bda49b7f3af9e038374cbcd7b9673a977fd241fd
     tests:
@@ -13709,7 +13712,7 @@ links:
     tests:
       - file: "crates/loftspec/tests/monitoring/choices.rs"
         name: "any_other_listed_value_stands_for_itself"
-        body: fe94d90c7c04931804db5ef0bcb9b5bba002030fb8466766e1236cfe3c1e3fae
+        body: 5b5e29d918e12ebeabad8198b99fcc480e97438c50ab665e033424cd47e3bd67
   - node: 01a2bbfe-dde1-76cf-8d95-911f166742f3
     reviewed: dc92fe55415cdb30fa15595b43929f40bd2626ef556b8a2a6eabbc11d38e7bf9
     tests:
@@ -22295,7 +22298,7 @@ links:
         body: 23a8267109646588e964b43ff01db1aff8d5785edffab0e367c26a6988e5e3b3
       - file: "crates/loftspec/tests/monitoring/choices.rs"
         name: "any_other_listed_value_stands_for_itself"
-        body: fe94d90c7c04931804db5ef0bcb9b5bba002030fb8466766e1236cfe3c1e3fae
+        body: 5b5e29d918e12ebeabad8198b99fcc480e97438c50ab665e033424cd47e3bd67
   - node: 01a2bbfa-c1d4-71c9-bb26-0d2fd8b1ce2e
     reviewed: 2698bd9aa9990eba5c2e00c48859efd9aa1e8e456c05de4a36fd5501290f0bc3
     tests:

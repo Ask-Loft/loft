@@ -61,6 +61,8 @@ fn any_other_listed_value_stands_for_itself() {
         "-5x",
         "5.x",
         "5\u{665}x",
+        "\u{665}xx",
+        "\u{e9}clair",
     ] {
         assert_eq!(listing(&format!("          - {text}\n")), [exact(text)]);
     }
