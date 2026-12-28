@@ -209,9 +209,11 @@ fn the_assembly_skill_says_a_sub_assembly_s_turn_at_specify_may_end_once_it_aske
 }
 
 #[test]
-fn the_assembly_skill_tells_a_sub_assembly_to_take_its_part_from_the_brief_and_send_no_approval() {
+fn the_assembly_skill_tells_a_sub_assembly_to_write_its_part_with_the_command_and_send_no_approval()
+{
     teaches(&[
-        "At Specify, take its part from the brief, as the main's approved spec diff has it",
+        "At Specify, write its part onto the tree with `loft yard assembly part`, which brings each \
+         node of it as the main's approved spec diff has it",
         "record the `spec-change` view at the tree's state root, and send no approval",
     ]);
 }

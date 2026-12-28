@@ -1,0 +1,276 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loft-yard-assembly-part-1.json",
+  "title": "The result of `loft yard assembly part --format json`, version 1: a sub-assembly's part of its main Assembly's approved spec diff written onto its tree, with each node written and removed, or why it was refused, or the error that stopped the command",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "outcome",
+        "tree",
+        "branch",
+        "commonDir",
+        "revision",
+        "page",
+        "commit",
+        "stateRoot",
+        "written",
+        "removed",
+        "errors"
+      ],
+      "properties": {
+        "tree": {
+          "description": "The top of the sub-assembly's worktree, whose `spec/` was written",
+          "type": "string"
+        },
+        "branch": {
+          "type": "string"
+        },
+        "commonDir": {
+          "type": "string"
+        },
+        "revision": {
+          "description": "The revision of the sub-assembly's Yard Log, which the command leaves as it is",
+          "type": "integer",
+          "minimum": 1
+        },
+        "page": {
+          "$ref": "#/$defs/page"
+        },
+        "commit": {
+          "description": "The commit of the main's branch whose `spec/` holds the state root of the main's approved spec diff, from which each node of the part was taken",
+          "type": "string"
+        },
+        "stateRoot": {
+          "description": "The state root at which the main's approved spec diff was pinned",
+          "type": "string"
+        },
+        "written": {
+          "description": "Each node and decision the tree gained or holds otherwise now: those of the part, and any outside it put back as the base holds it",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node"
+          }
+        },
+        "removed": {
+          "description": "Each node and decision the tree no longer holds: those the part removes, and any outside it that the base does not hold",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node"
+          }
+        },
+        "schema": {
+          "const": "loft-yard-assembly-part/1"
+        },
+        "outcome": {
+          "description": "`written` where the tree changed, and `unchanged` where it held the part already, so that no file changed",
+          "enum": [
+            "written",
+            "unchanged"
+          ]
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/error"
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "outcome",
+        "tree",
+        "branch",
+        "commonDir",
+        "revision",
+        "page",
+        "errors"
+      ],
+      "properties": {
+        "tree": {
+          "type": "string"
+        },
+        "branch": {
+          "type": "string"
+        },
+        "commonDir": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "page": {
+          "$ref": "#/$defs/page"
+        },
+        "schema": {
+          "const": "loft-yard-assembly-part/1"
+        },
+        "outcome": {
+          "description": "The error's kind names why the sub-assembly takes no part: `absent`, the branch has no Yard Log of an Assembly; `sub-assembly`, its Yard Log is no sub-assembly's; `station`, the sub-assembly is past Specify; `main`, no worktree holds the main's Yard Log; `part`, the main's spec diff gives no part or the part cannot be written; `unheld`, no commit of the main's branch holds its approved state",
+          "const": "refused"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/error"
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "outcome",
+        "errors"
+      ],
+      "properties": {
+        "schema": {
+          "const": "loft-yard-assembly-part/1"
+        },
+        "outcome": {
+          "const": "error"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/error"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "node": {
+      "description": "A node or decision by its key, its kind and its name",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "kind",
+        "name"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "byte": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "message",
+        "sites"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "repository",
+            "detached",
+            "branch",
+            "unreadable",
+            "newer",
+            "git",
+            "store",
+            "home",
+            "read",
+            "absent",
+            "sub-assembly",
+            "station",
+            "main",
+            "part",
+            "unheld"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "problem": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "byte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sites": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/site"
+          }
+        }
+      }
+    },
+    "page": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "available",
+        "port"
+      ],
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "url": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

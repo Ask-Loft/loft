@@ -46,14 +46,15 @@ fn planted_lock() -> Vec<u8> {
 /// Plants an interrupted save, committed or not, that changes what the command reads: in an
 /// empty directory, a file under `spec/`, so that `spec/` is no longer empty once the save is
 /// finished; beside a clean tree, a previous lock, since a finished change under `spec/` would
-/// be an uncommitted change that refuses a publish; otherwise the Product's body.
+/// be an uncommitted change that refuses a publish, and beside a sub-assembly's tree, whose part
+/// puts every other node back as its base holds it; otherwise the Product's body.
 fn plant(scratch: &Scratch, fixture: Fixture, committed: bool) {
     let (path, bytes) = match fixture {
         Fixture::Empty | Fixture::Served => (
             RootPath::in_spec(&SpecPath::new(PLANTED_FILE)),
             b"planted\n".to_vec(),
         ),
-        Fixture::Clean => (RootPath::beside(LOCK), planted_lock()),
+        Fixture::Clean | Fixture::SubAssembly => (RootPath::beside(LOCK), planted_lock()),
         Fixture::Unkeyed | Fixture::Connected | Fixture::Behind | Fixture::Other => {
             let text = fs::read_to_string(scratch.file(PRODUCT)).unwrap();
             let planted = text.replacen("Keeps the books a reader means to read.", PLANTED_BODY, 1);
@@ -80,6 +81,7 @@ fn planted(scratch: &Scratch, fixture: Fixture) -> bool {
             let lock = Lock::read(&fs::read(scratch.0.join(LOCK)).unwrap()).unwrap();
             lock.publish_sequence.get() == 8
         }
+        Fixture::SubAssembly => scratch.0.join(LOCK).exists(),
         Fixture::Unkeyed | Fixture::Connected | Fixture::Behind | Fixture::Other => {
             fs::read_to_string(scratch.file(PRODUCT))
                 .unwrap()
@@ -224,16 +226,19 @@ fn no_tagged_command_changes_the_document_key_once_a_tree_is_written() {
         .partition(|(_, _, kind, _)| *kind == Fixture::Empty);
     assert!(!first.is_empty() && !later.is_empty());
     // Each command that writes the first tree, then every other over the tree it wrote but a
-    // pull, which needs a remote ahead of the tree, and `loft interface add`, which needs a
-    // connected tree that lists another document.
+    // pull, which needs a remote ahead of the tree, `loft interface add`, which needs a
+    // connected tree that lists another document, and the part of a sub-assembly, which needs
+    // its Yard Log and its main's.
     for (slug, args, kind, _) in first {
         let scratch = fixture(kind);
         assert_exit(slug, &run(&scratch, kind, args), 0);
         let key = document_key(&scratch.0);
-        for (next, args, kind, _) in later
-            .iter()
-            .filter(|(_, _, kind, _)| !matches!(kind, Fixture::Behind | Fixture::Other))
-        {
+        for (next, args, kind, _) in later.iter().filter(|(_, _, kind, _)| {
+            !matches!(
+                kind,
+                Fixture::Behind | Fixture::Other | Fixture::SubAssembly
+            )
+        }) {
             assert_exit(next, &run(&scratch, *kind, args), 0);
             assert_eq!(document_key(&scratch.0), key, "{next} after {slug}");
         }

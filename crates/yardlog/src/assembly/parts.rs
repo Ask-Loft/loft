@@ -81,13 +81,14 @@ pub(crate) fn of_change<'a>(
     dropped: &BTreeSet<u32>,
     settled: &BTreeSet<Key>,
 ) -> Parts<'a> {
+    let mut brought = BTreeSet::new();
     let subs: Vec<Part<'a>> = (1..)
         .zip(split)
         .map(|(number, planned): (u32, &SubPlan)| Part {
             number,
             name: planned.name.as_deref(),
             dropped: dropped.contains(&number),
-            nodes: change.part(&named(answer, planned)),
+            nodes: change.part(&named(answer, planned), &mut brought),
         })
         .collect();
     let keys = |part: &Part<'a>| part.nodes.iter().map(|node| node.key).collect::<Vec<_>>();

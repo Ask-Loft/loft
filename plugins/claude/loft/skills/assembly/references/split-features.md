@@ -84,9 +84,10 @@ named under the aims it meets. A node of the spec diff in no sub-assembly's part
 - A sub-assembly's intent is the main's, with the aims the split gives it, and the person agreed it
   with the main's. It starts at Specify, and asks the person nothing there unless its part cannot be
   held as it stands.
-- At Specify, take its part from the brief, as the main's approved spec diff has it: each node by
-  its key, at the commit the brief names. Bring each node of the part onto the branch as that spec
-  diff has it, present or removed, and change no other node.
+- At Specify, write its part onto the tree with `loft yard assembly part`, which brings each node
+  of it as the main's approved spec diff has it, present or removed, and leaves every other node as
+  the base holds it. The brief names each node of the part by its key, and the commit of the main's
+  branch it is taken from. Change no other node.
 - Once the checks pass, record the `spec-change` view at the tree's state root, and send no
   approval: a view that holds the part and nothing else passes the gate by the person's approval of
   the main's spec diff, and moves the stages on to Build as a passed gate does. A view that does not

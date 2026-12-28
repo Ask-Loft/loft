@@ -13,6 +13,8 @@ use crate::common::remote::signed_in::{name_remote, place};
 use crate::common::remote::{History, history, others};
 use crate::common::{EPOCH, Scratch};
 
+use super::split;
+
 /// The Product's file, from which the unkeyed fixture leaves a key out.
 pub const PRODUCT: &str = "products/reading-list/product.yaml";
 
@@ -38,6 +40,9 @@ pub enum Fixture {
     /// An empty directory, on a machine where a page server of this `loft`'s version already
     /// runs: `loft yard serve` leaves it serving and exits, as every command here exits.
     Served,
+    /// The worktree of a sub-assembly at Specify, whose main Assembly at Build lies in a worktree
+    /// of its own within it, with an approved spec diff that changes a criterion for its part.
+    SubAssembly,
 }
 
 /// A scratch directory for a command.
@@ -57,6 +62,7 @@ pub fn fixture(fixture: Fixture) -> Scratch {
             place(&scratch, &behind().0.states[0]);
             name_remote(&scratch, Some(CLOSED), true);
         }
+        Fixture::SubAssembly => split::sub_assembly(&scratch),
     }
     prepare(&scratch, fixture);
     scratch
@@ -73,13 +79,16 @@ pub fn prepare(scratch: &Scratch, fixture: Fixture) {
 }
 
 /// The `loft` command over `fixture` at [`EPOCH`]: in a clean repository on `main` for the
-/// clean fixture, with no `git` otherwise.
+/// clean fixtures, in the sub-assembly's worktree beside its main for the sub-assembly, with no
+/// `git` otherwise.
 pub fn command(scratch: &Scratch, fixture: Fixture) -> Command {
-    let git = matches!(
-        fixture,
-        Fixture::Clean | Fixture::Connected | Fixture::Behind
-    )
-    .then(|| GitScenario::clean_on("main"));
+    let git = match fixture {
+        Fixture::Clean | Fixture::Connected | Fixture::Behind => {
+            Some(GitScenario::clean_on("main"))
+        }
+        Fixture::SubAssembly => Some(split::git(&scratch.0)),
+        Fixture::Empty | Fixture::Unkeyed | Fixture::Other | Fixture::Served => None,
+    };
     let mut command = scratch.command(git.as_ref(), &Clock::fixed(EPOCH));
     if fixture == Fixture::Behind {
         command

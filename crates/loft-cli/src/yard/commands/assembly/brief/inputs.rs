@@ -90,15 +90,17 @@ fn part(log: &YardLog, branch: &Branch) -> String {
     // Only a commit found is named, for the agent to read the part from.
     let bring = match &held {
         Ok(Some(commit)) => format!(
-            "Bring each node of it onto the branch as it stands at that commit, present or removed \
-             (`git show {commit}:spec/<path>` gives a file there)"
+            "Write it onto the tree with `loft yard assembly part`, which brings each node of it as \
+             it stands at that commit, present or removed, and leaves every other node as the base \
+             holds it (`git show {commit}:spec/<path>` gives a file there)"
         ),
         Ok(None) => "Its part is read once the main commits its `spec/` at that state: wait for \
                      that commit, then bring each node of it onto the branch as it stands there, \
-                     present or removed"
+                     present or removed, with `loft yard assembly part`"
             .to_owned(),
         Err(_) => "Once git can search the main's branch, bring each node of the part onto the \
-                   branch as the commit that holds that state has it, present or removed"
+                   branch as the commit that holds that state has it, present or removed, with \
+                   `loft yard assembly part`"
             .to_owned(),
     };
     let nodes: Vec<String> = (taken.part.nodes.iter())
@@ -110,7 +112,7 @@ fn part(log: &YardLog, branch: &Branch) -> String {
     format!(
         "{heading}\n\nThe person approved the main Assembly's spec diff, and with it this part. It \
          was pinned at the state root `{root}`, {at}. {bring}, change nothing else under `spec/`, \
-         and record a `spec-change` view. Where the view holds the part and nothing else, the gate \
+         and then record a `spec-change` view. Where the view holds the part and nothing else, the gate \
          spec approved passes by the person's approval of the main's spec diff, and nothing is \
          sent to them. A change of the part goes through the main's Specify.\n\n{}",
         nodes.join("\n")

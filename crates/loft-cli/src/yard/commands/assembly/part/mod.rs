@@ -8,7 +8,9 @@
 //! comparison names each node that differs, and says that a change of the part goes through the
 //! main's Specify. While no commit of the main's branch holds that state root, nothing is
 //! compared, and the comparison says so. The view's report records the comparison, so that a read
-//! gives it without the main.
+//! gives it without the main. `loft yard assembly part` writes the part onto the tree ([`take`]).
+
+pub mod take;
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -24,9 +26,10 @@ use crate::yard::session::guard::pinned;
 
 /// What a sub-assembly says, after the nodes that differ, of a view that does not hold its part.
 const GOES_THROUGH_THE_MAIN: &str = "The view does not hold the sub-assembly's part of the main \
-     Assembly's approved spec diff alone, so the gate spec approved stays unpassed. Bring each node \
-     of the part onto the branch as the main's approved spec diff has it, leave every other node \
-     as the base holds it, and record the view again. A change of the part goes through the \
+     Assembly's approved spec diff alone, so the gate spec approved stays unpassed. Write the part \
+     onto the tree with `loft yard assembly part`, which brings each node of the part as the \
+     main's approved spec diff has it and leaves every other node as the base holds it, and \
+     record the view again. A change of the part goes through the \
      main's Specify: ask the person to send the main Assembly back to Specify and approve its \
      revised spec diff there.";
 

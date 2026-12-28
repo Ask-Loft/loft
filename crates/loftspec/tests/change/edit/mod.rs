@@ -3,6 +3,7 @@
 
 mod insert;
 mod refusals;
+mod replaced;
 mod written;
 
 use loftspec::change::edit;
