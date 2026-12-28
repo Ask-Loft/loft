@@ -33499,11 +33499,11 @@ links:
         name: "an_edit_under_spec_that_waits_to_be_delivered_also_holds_the_session_s_own_yard_writes"
         body: 19941e1dd91f095134a42ff591378673f3927553d4cb8958d0a3b78b1ece1779
   - node: 01a29cdc-1bf3-76a4-9122-31a1b5fbe29a
-    reviewed: e89f2822e156e4d9993796ba6ee6fda1fa00f5e1693b802a9d7b18491ada1610
+    reviewed: 49adae22c205ce4cd185f8ae830cadc8ba55129b8ba3b1e39b2524a1806581b9
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/stopping/grok_build/paused.rs"
         name: "a_paused_assembly_denies_every_tool_call_of_either_client_but_a_read_or_a_resume"
-        body: 52f8ea3b294279d8805a9938374cf0c90d4dec083178c79bcd4320f221604aaf
+        body: 5ee89cdba5f1eef242c7908170075a0ec7ed25a21326a00e4a7d2458532fa09e
       - file: "crates/loft-cli/tests/yard/assembly/stopping/grok_build/paused.rs"
         name: "a_pause_holds_only_the_agents_that_work_in_its_assembly_and_their_commits_anywhere"
         body: 8ebf8568bc9868eeb7ae8888620d9696884d11cd48f50d4e1c90623df1287c5b
@@ -34447,11 +34447,11 @@ links:
         name: "a_result_that_comes_once_the_next_prompt_did_tells_of_no_commit_in_the_new_turn"
         body: b630802954673156cf5bb44bd001f85267930bc6fc50de59c20b4edfd86a8c0b
   - node: 01a29f15-ad54-7685-8195-73f6762d6f5c
-    reviewed: 895c027c55e0924a6911330fb475719b87db73a101170a3a0bfdac20330b5ec2
+    reviewed: 5fc39aacefc4f613dd7a1da234ab437a130e5a0c03926dc3074298681a00a89b
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/stopping/github_copilot.rs"
         name: "a_paused_assembly_denies_every_tool_at_every_level_but_a_read_or_a_resume"
-        body: f2c1f442f35055a165051341e073c8b1b3cbe50d6c4bc1a4b7a68c4c2ae28f7e
+        body: bfd8d88ce295e3b7431151415958064767cb3ec1fdc6406c8c3f8ef17c23b9a5
   - node: 01a29f15-ad54-7685-8195-73f7c394ce67
     reviewed: 27a9b9bc0471f364e5ca98daed258ac720bb341ac755992a4ce4cff0d44bb149
     tests:
@@ -34595,7 +34595,7 @@ links:
         body: 62158fd68cba6686e3ee71d5f638babb3bed93076ba4258f99dd0d72551ec785
       - file: "crates/loft-cli/tests/yard/assembly/stopping/github_copilot.rs"
         name: "a_refusal_on_a_duplicate_of_a_finished_call_still_holds_after_resume"
-        body: 8e62a6cd2111b564f1ced8dd97a172f88352c0ca12c3dd6779d972287dc498c4
+        body: baf84df2a839781eaadab8b4d6738c40fc2f6a4c72167e701c70bb4415a68687
       - file: "crates/loft-cli/tests/yard/github_copilot/activity/mod.rs"
         name: "a_call_told_of_again_in_its_turn_leaves_one_start_and_one_end"
         body: c884057588ee03c53ef7add467993ab663732f7f5537d8ea30cabc2f5071968f
@@ -37182,6 +37182,42 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/stopping/paused.rs"
         name: "a_paused_assembly_lets_through_the_calls_that_read_yard_log_or_resume_it"
         body: c78a1da0a0ecaaecb614ae7e71234129f190ba33ca6a10a4251e4a8538b01da8
+  - node: 01a2bc0a-10bc-7633-9fb1-b7a872985da2
+    reviewed: fedb91f977344ab176389eb45e63f37e4818ece810f74265b46d17e63f66e53d
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/paused.rs"
+        name: "a_paused_assembly_lets_through_the_tools_that_read_files_and_the_shell_commands_that_only_read"
+        body: 9e5dbc0068a494fbd1f3a510ec43daa7e8fcb6824b863a05694dcfe422a62dfa
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/grok_build/paused.rs"
+        name: "a_paused_assembly_denies_every_tool_call_of_either_client_but_a_read_or_a_resume"
+        body: 5ee89cdba5f1eef242c7908170075a0ec7ed25a21326a00e4a7d2458532fa09e
+  - node: 01a2bc0a-10bc-7633-9fb1-b7a909630546
+    reviewed: 4c35507a1fa03cce7513486fde266325ce02cd357102e1fdf32d6a67e41bb0eb
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/paused.rs"
+        name: "a_paused_assembly_lets_through_the_tools_that_read_files_and_the_shell_commands_that_only_read"
+        body: 9e5dbc0068a494fbd1f3a510ec43daa7e8fcb6824b863a05694dcfe422a62dfa
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/main_returns.rs"
+        name: "a_sub_assembly_its_main_s_return_paused_holds_its_agent_as_the_person_s_pause_does"
+        body: c7a15d4c1ded8f7159189d4eacd6239ac8a8257bf7cbd9f5d4f564c461369652
+  - node: 01a2bc0a-10bc-7633-9fb1-b7aace6440c5
+    reviewed: e2faa68b852c0f5c8867485ec71a516622a65553ebe5adf17a339ae073cbb473
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/paused.rs"
+        name: "a_paused_assembly_denies_a_shell_command_that_does_more_than_read_or_that_it_cannot_read_in_full"
+        body: 8a5f328765ca491ae8b54dbaa4ab122939b98faa987b3b14de15308d9c067cc9
+  - node: 01a2bc0a-10bc-7633-9fb1-b7ab4f9017c5
+    reviewed: cb19b3edea27ad9aaaae0cf10a26f68ef74312a14fa91deb6176fdc265bf12d2
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/paused.rs"
+        name: "a_call_that_acts_only_in_another_assembly_s_worktree_is_judged_there_and_not_held_by_the_pause"
+        body: f64ad7aa5ee5992e5869f4d8001615ec907387d12d4afdb9ede934c16cfb3ce3
+  - node: 01a2bc0a-10bc-7633-9fb1-b7ac5ae58041
+    reviewed: e5b0794b8a6debccf3623c57ca764d9bae88de78128a002f5ff1fee591224e20
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/main_returns.rs"
+        name: "a_sub_assembly_its_main_s_return_paused_holds_its_agent_as_the_person_s_pause_does"
+        body: c7a15d4c1ded8f7159189d4eacd6239ac8a8257bf7cbd9f5d4f564c461369652
   - node: 01a23be9-04b6-7011-83c3-f813cb36a210
     reviewed: 2ac2a95ee8a08bbba0ff92d0da257010b6fed81782dbd466dbdc928006f73571
     tests:

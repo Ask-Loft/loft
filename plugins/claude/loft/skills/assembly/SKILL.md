@@ -412,9 +412,9 @@ they made. Where they ask for either in the chat, record it for them: a pause wi
 where they give one, a resume with none. A pause keeps the Assembly at its station and cycle and
 undoes nothing.
 
-- While it is paused, each of your tool calls on it is refused, saying why and how it resumes;
-  only reading Yard Log and the resume go through. Stop, and tell the person it is paused and how
-  it resumes: they resume it on the page, or ask you to in the chat.
+- While it is paused, a tool call on it that does more than read is refused, saying why and how it
+  resumes. The resume goes through, and so does a call acting only in another Assembly's worktree.
+  Stop, and tell the person it is paused and how they resume it: on the page, or in the chat.
 - Once it is resumed, read Yard Log before anything else. Take up the answers given while it was
   paused, which the read gives as new, and check whether the branch moved since the pause, which
   the read reports with both commits. A task you left active is still active.
@@ -460,7 +460,7 @@ and recorded by you.
 Pause the Assembly with `mcp__loft__yard_assembly`, the `action` `pause` and, where the person
 gave one, their `reason`; resume it with the `action` `resume`. Each is recorded as the person's,
 made in the chat and recorded by you. While the Assembly is paused, the Loft plugin's hook refuses
-every other tool call but `yard_read`.
+each tool call on it that does more than read, but the resume.
 
 Record the pull request with `mcp__loft__yard_assembly`, the `action` `pr`, its `url`, `number`
 and `state` as the forge gives them and the `commit` you pushed. Record its merge with the `state`

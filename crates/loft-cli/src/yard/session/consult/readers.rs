@@ -221,7 +221,7 @@ fn reader(program: &str) -> Option<&'static Reader> {
 const GIT_READERS: &[&str] = &["diff", "show", "log", "grep"];
 
 /// A directory no tree holds, for a command that moved to `~`.
-const OUTSIDE: &str = "/~";
+pub(super) const OUTSIDE: &str = "/~";
 
 /// The words of a command that are not redirections, and the files its input is redirected
 /// from: `>`, `>>`, `<`, `<<`, `<<<`, each after a descriptor or `&`, its target attached or next.
@@ -255,7 +255,7 @@ fn redirections(words: &[Word]) -> (Vec<&Word>, Vec<String>) {
 }
 
 /// The operator and attached target of a redirection word.
-fn redirection(word: &str) -> Option<(&'static str, &str)> {
+pub(super) fn redirection(word: &str) -> Option<(&'static str, &str)> {
     let rest = word
         .strip_prefix('&')
         .unwrap_or_else(|| word.trim_start_matches(|c: char| c.is_ascii_digit()));

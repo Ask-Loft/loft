@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use yardlog::guards::{Action, File, Place};
 
 use super::{Call, Judged, Subject, judge_each, open_log};
-use crate::yard::session::consult::{Commit, Word, brings};
+use crate::yard::session::consult::{Commit, Word, brings, only_reads};
 
 /// The most reflog entries a hook reads after a shell call, looking for the one it kept.
 const WALKED: usize = 64;
@@ -66,7 +66,7 @@ fn mark(entry: Logged) -> [String; 3] {
 /// What a hook does before a shell call of `commands` that runs `commit`, or none, from `dir`:
 /// each rebase, merge and pull the call runs, which may bring an Assembly's base in, with the
 /// commit; else the commit to judge before it runs, where the guard reads any of it; else the
-/// call itself, which a pause holds unless it only reads Yard Log or resumes the Assembly; and the
+/// call itself, which a pause holds unless it only reads or resumes the Assembly; and the
 /// directory to watch, since a call may make commits the guard does not read whole: one in a
 /// script, a second commit after the first, or one whose files a `git add` of the same call
 /// stages; and pathspecs read from a file or an amend, which leave nothing read. A commit that
@@ -93,7 +93,7 @@ pub fn shell_call(
     };
     let brought = brings(commands, &dir.display().to_string());
     let call = if brought.is_empty() {
-        commit.or_else(|| (!super::reads_or_resumes(commands)).then_some(Call::Tool))
+        commit.or_else(|| (!only_reads(commands)).then_some(Call::Tool))
     } else {
         Some(Call::Follow(
             brought,

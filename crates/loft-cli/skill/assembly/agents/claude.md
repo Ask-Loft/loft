@@ -21,7 +21,7 @@ and recorded by you.
 Pause the Assembly with `mcp__loft__yard_assembly`, the `action` `pause` and, where the person
 gave one, their `reason`; resume it with the `action` `resume`. Each is recorded as the person's,
 made in the chat and recorded by you. While the Assembly is paused, the Loft plugin's hook refuses
-every other tool call but `yard_read`.
+each tool call on it that does more than read, but the resume.
 
 Record the pull request with `mcp__loft__yard_assembly`, the `action` `pr`, its `url`, `number`
 and `state` as the forge gives them and the `commit` you pushed. Record its merge with the `state`

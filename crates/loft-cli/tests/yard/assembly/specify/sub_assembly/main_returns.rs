@@ -1,6 +1,7 @@
 //! A main Assembly's returns reaching its sub-assemblies through the commands, each sub-assembly run
 //! by an agent of its own in a worktree beside the main's: the main sent back to Specify pauses
-//! each sub-assembly at work, the return its cause, which the person cannot resume; the main's
+//! each sub-assembly at work, the return its cause, which the person cannot resume and which holds
+//! its agent as the person's pause does; the main's
 //! revised spec diff approved resumes each, at its station where its part is unchanged, as it goes
 //! back to Specify where its part changed, even by a node's body alone, naming the nodes and the
 //! main's approval with the person; its next view there is compared at the commit of the main's
@@ -15,12 +16,13 @@ use software_plant::GitScenario;
 use super::shipping::{AGENT, in_tree, main_git, merged_in, read_in, sub_at_ship, written};
 use super::{
     ADD_A_BOOK, ADD_A_BOOK_FILE, ADDED, MAIN, PINNED, SHARE_A_LIST, SUB, at_once, committing_spec,
-    holding, main_planned, share_it, sub_git_on, viewed,
+    holding, main_planned, path, run, share_it, sub_git_on, viewed,
 };
 use crate::common::Scratch;
 use crate::common::base::COMMIT;
 use crate::common::snapshot::snapshot;
-use crate::common::yard::Yard;
+use crate::common::yard::claude::denied;
+use crate::common::yard::{Yard, document};
 
 /// The branch of the sub-assembly Share it, and the session of its agent.
 const SHARE: &str = "feat/share-it";
@@ -179,6 +181,34 @@ fn the_person_s_resume_of_a_sub_assembly_its_main_s_return_paused_is_refused_say
         "{message}"
     );
     assert!(snapshot(&shelf.0) == before, "a file changed");
+}
+
+/// The reason the Claude Code hook of the sub-assembly's agent denies its shell call of `command`
+/// in the worktree `tree` with, git answering from `git`; none where it lets the call through.
+fn denied_in(yard: &Yard, (tree, git): (&Scratch, &GitScenario), command: &str) -> Option<String> {
+    let start = json!({"session_id": AGENT, "transcript_path": "/tmp/transcript.jsonl",
+        "cwd": path(tree), "hook_event_name": "PreToolUse", "permission_mode": "default",
+        "tool_name": "Bash", "tool_input": {"command": command}});
+    let input = yard.scratch.home().join("hook.json");
+    fs::write(&input, start.to_string()).unwrap();
+    let input = input.display().to_string();
+    let output = run(yard, git, &["claude", "hook", "--input", &input]);
+    denied(&document("claude-hook", &output)).map(str::to_owned)
+}
+
+#[test]
+fn a_sub_assembly_its_main_s_return_paused_holds_its_agent_as_the_person_s_pause_does() {
+    let (yard, (shelf, shelf_git), _, git) = split();
+    assert_eq!(denied_in(&yard, (&shelf, &shelf_git), "cargo test"), None);
+    sent_back(&yard, &git);
+    let reason = denied_in(&yard, (&shelf, &shelf_git), "cargo test").expect("denied");
+    assert!(reason.contains("`assembly-paused`"), "{reason}");
+    assert!(reason.contains("main Assembly back"), "{reason}");
+    assert!(reason.contains(REASON), "{reason}");
+    for command in ["git log --oneline", "git status --short && ls"] {
+        let reason = denied_in(&yard, (&shelf, &shelf_git), command);
+        assert_eq!(reason, None, "{command}");
+    }
 }
 
 #[test]

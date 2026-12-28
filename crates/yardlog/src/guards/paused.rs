@@ -2,8 +2,8 @@
 //! person's pause lasts, or, for a sub-assembly, the pause by its main's return (the Feature
 //! "Accept a sub-assembly's part in its main"), each tool call of an agent whose working stage lies
 //! in its Yard Log is refused with why it is paused and how it resumes, whatever the repository's
-//! level. The hooks let through the calls of Yard's tools that read Yard Log or resume the
-//! Assembly.
+//! level. The hooks let through the calls that only read and those that resume the Assembly, and
+//! judge a call that acts only in another Assembly's worktree there.
 
 use super::{Action, Breach, Rule};
 use crate::modes::Mode;

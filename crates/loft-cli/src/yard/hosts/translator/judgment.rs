@@ -103,7 +103,9 @@ pub fn judge<'a>(
             let judges = observation.guarded && observation.refused.is_none();
             if let Some(subject) = subject.filter(|_| judges) {
                 let (call, watched) = call(work, &at);
-                prepared.judged = call.and_then(|call| guard::judge_call(subject, dir, call));
+                let places = work.places(&at);
+                prepared.judged =
+                    call.and_then(|call| guard::judge_call(subject, dir, call, &places));
                 // The commit is kept by the call, so a call without an id has none to keep.
                 let watched = watched.filter(|_| tool.call().is_some());
                 prepared.before =
@@ -127,9 +129,10 @@ pub fn judge<'a>(
         }
         Moment::TurnEnd if observation.guarded => {
             let kept_going = observation.kept_going == Some(true);
-            prepared.judged = subject
-                .filter(|subject| subject.agent.is_main())
-                .and_then(|subject| guard::judge_call(subject, dir, Call::TurnEnd { kept_going }));
+            let main = subject.filter(|subject| subject.agent.is_main());
+            prepared.judged = main.and_then(|subject| {
+                guard::judge_call(subject, dir, Call::TurnEnd { kept_going }, &[])
+            });
         }
         _ => {}
     }
@@ -273,8 +276,8 @@ fn refused_end(observation: &Observation, agent: &Agent, tool: Tool, at: Time) -
 
 /// What a tool call's `work` starts, in a session that works in the real directory `dir`, for the
 /// guards: an edit of the files it names, a `git commit` it runs, or any other call but one that
-/// only reads Yard Log or resumes the Assembly; and for a shell call that edits no file, the
-/// directory to watch, that of its commit or the one it runs from.
+/// only reads; and for a shell call that edits no file, the directory to watch, that of its commit
+/// or the one it runs from.
 fn call(work: &Work, dir: &str) -> (Option<Call>, Option<Watched>) {
     if let Some(edit) = work.edit() {
         let from = Path::new(&edit.from);
@@ -288,7 +291,7 @@ fn call(work: &Work, dir: &str) -> (Option<Call>, Option<Watched>) {
             let (call, watched) = guard::shell_call(commit, commands, Path::new(from));
             (call, Some(watched))
         }
-        Work::Yard => (None, None),
-        Work::Edit(_) | Work::Read(_) | Work::Other => (Some(Call::Tool), None),
+        Work::Yard | Work::Read(_) => (None, None),
+        Work::Edit(_) | Work::Other => (Some(Call::Tool), None),
     }
 }
