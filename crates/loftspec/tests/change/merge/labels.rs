@@ -346,3 +346,16 @@ fn a_counter_only_one_side_holds_is_kept_whichever_side_holds_it() {
         assert_eq!(merged.conflicts, 0);
     }
 }
+
+#[test]
+fn a_rediscovered_bindings_conflict_keeps_the_current_pulled_side() {
+    let base = counter(&labels_file(), "RQ", 52);
+    let ours = with(&base, &[binding(1, "RQ-50", &[], &[])]);
+    let theirs = with(&base, &[binding(1, "RQ-51", &[], &[])]);
+    let (first, _) = merge(&base, &ours, &theirs);
+    let carrying = format!("{ours}{}", &first[bindings_part(&first).len()..]);
+    assert_eq!(
+        merge(&base, &theirs, &carrying),
+        merge(&base, &theirs, &ours)
+    );
+}
