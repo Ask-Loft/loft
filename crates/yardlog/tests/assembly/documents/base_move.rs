@@ -1,7 +1,7 @@
 //! What a move of an Assembly's base touches, measured against what the Assembly holds to: the
 //! files its branch changes, the nodes its spec diff adds, changes or removes, those its answer to
 //! the intent names, and those that stand at the base's tip as the main's approved spec diff has
-//! them.
+//! them; for a main awaiting a sub-assembly's part, every node but those.
 
 use std::collections::BTreeSet;
 
@@ -42,6 +42,7 @@ fn held(diff: &[&str], named: &[&str]) -> HeldTo {
         diff: Some(keys(diff)),
         named: keys(named),
         as_approved: BTreeSet::new(),
+        every_node: false,
     }
 }
 
@@ -94,6 +95,17 @@ fn a_node_the_move_brings_in_as_the_main_s_approved_spec_diff_has_it_touches_not
 fn a_move_that_changes_neither_touches_nothing() {
     let touched = touches(["src/lend.rs"], &[criterion()], &held(&[ELSEWHERE], &[]));
     assert!(!touched.any(), "{touched:?}");
+}
+
+#[test]
+fn a_main_awaiting_a_part_is_touched_by_any_node_but_one_its_approved_spec_diff_has_as_it_stands() {
+    let mut main = held(&[ELSEWHERE], &[]);
+    main.every_node = true;
+    let touched = touches(["src/lend.rs"], &[criterion()], &main);
+    assert_eq!(touched.nodes, keys(&[CRITERION]));
+    main.as_approved = keys(&[CRITERION]);
+    let as_approved = touches(["src/lend.rs"], &[criterion()], &main);
+    assert!(!as_approved.any(), "{as_approved:?}");
 }
 
 #[test]

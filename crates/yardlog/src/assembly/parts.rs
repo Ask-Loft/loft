@@ -6,10 +6,10 @@
 //! under the aims of two sub-assemblies is in the part of each. The main's own part holds each
 //! node of the spec diff in no sub-assembly's part, and the part of each sub-assembly whose task
 //! the main dropped, but for the nodes the base already holds. A sub-assembly takes its part,
-//! with the commit its main pinned and the person's approval, from its main (`taken`). Once the
-//! main's revised spec diff is approved, each part is compared with the part the spec diff
-//! approved before gave, by the two reports and by the content of each node at the two pinned
-//! commits, which the caller reads (`revised`).
+//! with the state root its main pinned and the person's approval, from its main (`taken`). Once
+//! the main's revised spec diff is approved, each part is compared with the part the spec diff
+//! approved before gave, by the two reports and by the content of each node in the two pinned
+//! states, which the caller reads where it finds them (`revised`).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -226,14 +226,14 @@ pub fn criteria(log: &YardLog) -> BTreeSet<Key> {
 }
 
 /// A sub-assembly's part of its main Assembly's approved spec diff, as the main's Yard Log gives
-/// it (the Feature "Accept a sub-assembly's part in its main"): the part, the commit at which the
-/// main's view of that spec diff was pinned, and the person's approval of it, by which the
-/// sub-assembly's gate spec approved passes once its own view holds the part.
+/// it (the Feature "Accept a sub-assembly's part in its main"): the part, the state root at which
+/// the main's view of that spec diff was pinned, by which the caller finds the commit of the
+/// main's branch that holds it, and the person's approval of it, by which the sub-assembly's gate
+/// spec approved passes once its own view holds the part.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Taken<'a> {
     pub part: Part<'a>,
-    /// The commit of the pinned view, where it recorded one.
-    pub commit: Option<&'a str>,
+    pub state_root: &'a str,
     pub accepted: Accepted,
 }
 
@@ -267,7 +267,7 @@ pub fn taken<'a>(main: &'a YardLog, sub: &YardLog) -> Result<Taken<'a>, Untaken>
     let gate = GateId::parse(SPEC_APPROVED).expect("a gate's id");
     let (block, response) =
         gates::passing(main, &gate).ok_or_else(|| Untaken::Unapproved { branch: branch() })?;
-    let pin = gates::latest_pin(main);
+    let pin = gates::latest_pin(main).ok_or_else(|| Untaken::Unapproved { branch: branch() })?;
     let part = (approved(main, &BTreeSet::new()).into_iter())
         .flat_map(|parts| parts.subs)
         .find(|part| part.number == number)
@@ -277,7 +277,7 @@ pub fn taken<'a>(main: &'a YardLog, sub: &YardLog) -> Result<Taken<'a>, Untaken>
         })?;
     Ok(Taken {
         part,
-        commit: pin.and_then(|pin| pin.commit.as_deref()),
+        state_root: &pin.state_root,
         accepted: gates::accepted_by(main, block, response),
     })
 }
@@ -343,16 +343,17 @@ pub struct Revised {
 }
 
 /// What comparing the main Assembly's last two approved spec diffs by the content of their parts'
-/// nodes needs, which only git knows: the commit and the state root each was pinned at, the one
-/// approved before first, and the key of each node of a sub-assembly's part in either.
+/// nodes needs, which only git knows: the state root each was pinned at, the one approved before
+/// first, by which the caller finds the commit of the main's branch that holds each, and the key
+/// of each node of a sub-assembly's part in either.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Pinned<'a> {
-    pub before: (Option<&'a str>, &'a str),
-    pub last: (Option<&'a str>, &'a str),
+    pub before: &'a str,
+    pub last: &'a str,
     pub keys: BTreeSet<Key>,
 }
 
-/// The nodes of [`Pinned::keys`] whose own content differs between the two pinned commits, as the
+/// The nodes of [`Pinned::keys`] whose own content differs between the two pinned states, as the
 /// caller compared what each node says itself, its children left out; or why it could not.
 pub type Contents = Result<BTreeSet<Key>, String>;
 
@@ -371,7 +372,7 @@ pub struct Revisions {
 /// is `log` approved last changed in its part against the spec diff approved before it: each node
 /// the revised part holds otherwise than the earlier one held it, by its kind, its name or what
 /// the spec diff does to it, or holds alone, or whose own content `contents` finds changed between
-/// the two pinned commits, then each node that left the part. A sub-assembly whose part is
+/// the two pinned states, then each node that left the part. A sub-assembly whose part is
 /// unchanged gives none. A spec diff that answers an intent with no split gives no sub-assembly a
 /// part, so that, approved last, each node of each earlier part left it. None where the main
 /// approved its spec diff once only, or neither of the two answers an intent with a split;
@@ -388,8 +389,8 @@ pub fn revised(log: &YardLog, contents: impl FnOnce(&Pinned<'_>) -> Contents) ->
     }
     let subs = || (now.iter().chain(then.iter())).flat_map(|parts| &parts.subs);
     let asked = Pinned {
-        before: pinned_at(before),
-        last: pinned_at(last),
+        before: &before.state_root,
+        last: &last.state_root,
         keys: (subs().flat_map(|part| &part.nodes))
             .map(|node| node.key)
             .collect(),
@@ -417,11 +418,6 @@ pub fn revised(log: &YardLog, contents: impl FnOnce(&Pinned<'_>) -> Contents) ->
         .map(|number| (number, changed(number)))
         .collect();
     Some(Revisions { parts, uncompared })
-}
-
-/// The commit `pin` names, where its view recorded one, and its state root.
-fn pinned_at(pin: &Pin) -> (Option<&str>, &str) {
-    (pin.commit.as_deref(), pin.state_root.as_str())
 }
 
 /// The nodes of the part of the sub-assembly `number` among `parts`, where it has one.

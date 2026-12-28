@@ -33,7 +33,7 @@ use following::Seen;
 use replay::replay;
 
 pub use after::{Before, Watched, after, before, shell_call};
-pub use facts::{has_state_root, level, state_root_at};
+pub use facts::{has_state_root, level, state_root, state_root_at};
 pub use replay::{HEARD_AFTER, Held, Pending, Subject, logged_so_far};
 
 /// A breach of a rule, the level of the repository it was made in, and, where the guard judged

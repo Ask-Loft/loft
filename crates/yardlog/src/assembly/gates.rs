@@ -275,6 +275,15 @@ pub fn latest_pin(log: &YardLog) -> Option<&Pin> {
     pins(log).pop()
 }
 
+/// The pin of the spec diff the person approved last, while the gate spec approved stands passed,
+/// by their approval or, for a sub-assembly, by their approval of its main's spec diff; none
+/// before it passes, and none while a return leaves it to pass again.
+#[must_use]
+pub fn standing_pin(log: &YardLog) -> Option<&Pin> {
+    let gate = GateId::parse(SPEC_APPROVED).ok()?;
+    passed(log, &gate).then(|| latest_pin(log)).flatten()
+}
+
 /// The `spec-change` view `pin` pinned and the version of it the person approved: the latest
 /// version that recorded the state root the pin names, else the latest written by the pin's Act.
 #[must_use]

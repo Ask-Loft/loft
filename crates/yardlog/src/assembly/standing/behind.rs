@@ -4,8 +4,10 @@
 //! changes or removes, or that its answer to the intent names, itself or above it. A file under
 //! `spec/` counts only by the nodes it holds, and before the Assembly has a spec diff only the
 //! files count. A node the move brings in as the main Assembly's approved spec diff has it is the
-//! split feature's own work, and touches neither the main nor any sub-assembly of it. git and the
-//! specification are the caller's to read, so it passes in what they give.
+//! split feature's own work, and touches neither the main nor any sub-assembly of it; any other
+//! node it changes touches a main while a sub-assembly of its split has not passed its gate spec
+//! approved. git, the specification and the sub-assemblies' Yard Logs are the caller's to read, so
+//! it passes in what they give.
 
 use std::collections::BTreeSet;
 
@@ -40,6 +42,10 @@ pub struct HeldTo {
     /// The nodes that stand at the base's tip as the approved spec diff of its main Assembly, or
     /// of itself where it is the main, has them.
     pub as_approved: BTreeSet<Key>,
+    /// Whether every node the move changes touches it, but those of `as_approved`: a main whose
+    /// split holds a sub-assembly, neither shipped nor dropped, that has not passed its gate spec
+    /// approved, whose part a rebase onto the move would leave on no commit of the main's branch.
+    pub every_node: bool,
 }
 
 /// What of a move touches an Assembly: the files and the spec nodes that do.
@@ -78,7 +84,8 @@ pub fn touches<'a>(
     };
     let touching = |node: &&MovedNode| {
         !held.as_approved.contains(&node.key)
-            && (diff.contains(&node.key)
+            && (held.every_node
+                || diff.contains(&node.key)
                 || held.named.contains(&node.key)
                 || node.above.iter().any(|above| held.named.contains(above)))
     };

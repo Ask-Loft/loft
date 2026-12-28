@@ -7,12 +7,14 @@
 //! all from the main's Yard Log; the caller finds each sub-assembly's Yard Log and writes it there
 //! (`write::reached`), each in a write of its own.
 
+use std::collections::BTreeSet;
+
 use super::gates;
 use super::parts::{self, Contents, Pinned, Revisions};
 use crate::actor::act::{Actor, Agent, Channel, Time};
 use crate::log::{YardLog, order};
 use crate::record::assembly::MainReturn;
-use crate::record::body::{Body, SubAssemblyLog, TaskState};
+use crate::record::body::{Body, SubAssembly, SubAssemblyLog, TaskState};
 use crate::record::keys::{ResponseKey, YardLogKey};
 use crate::record::line::{GateId, SPEC_APPROVED};
 
@@ -118,10 +120,40 @@ pub fn reached(
 }
 
 /// Each sub-assembly at work of the main Assembly whose Yard Log is `main`, in the order of its
-/// tasks: each a task of it names as started, but one whose task is dropped or done, or whose
-/// merge the main records among its base's moves.
+/// tasks: each neither shipped nor dropped that has started.
 #[must_use]
 pub fn at_work(main: &YardLog) -> Vec<AtWork> {
+    unshipped(main)
+        .into_iter()
+        .filter_map(|sub| {
+            Some(AtWork {
+                number: sub.number,
+                started: sub.started.clone()?,
+            })
+        })
+        .collect()
+}
+
+/// Whether the main Assembly whose Yard Log is `main` awaits a part of the split its approved spec
+/// diff gives (the Feature "Follow the base"): whether a sub-assembly of it, neither shipped nor
+/// dropped, has not passed its gate spec approved, either not started or started where `passed`
+/// does not find the gate passed in its Yard Log, which the caller reads. A rebase onto a move
+/// that changes a node otherwise than the main's approved spec diff has it would leave that
+/// sub-assembly's part on no commit of the main's branch. False for a sub-assembly, and for a main
+/// whose split no approved spec diff gives.
+#[must_use]
+pub fn awaits_a_part(main: &YardLog, passed: impl Fn(&SubAssemblyLog) -> bool) -> bool {
+    !main.is_sub_assembly()
+        && parts::approved(main, &BTreeSet::new()).is_some()
+        && (unshipped(main).into_iter())
+            .any(|sub| (sub.started.as_ref()).is_none_or(|started| !passed(started)))
+}
+
+/// Each sub-assembly of the split of the main Assembly whose Yard Log is `main` that is neither
+/// shipped nor dropped, as the main records it, in the order of its tasks: each a task of it names,
+/// started or not, but one whose task is dropped or done (a sub-assembly's drop drops its main's
+/// task), or whose merge the main records among its base's moves.
+fn unshipped(main: &YardLog) -> Vec<&SubAssembly> {
     let merged: Vec<YardLogKey> = (main.assembly().into_iter())
         .flat_map(|assembly| &assembly.moves)
         .filter_map(|moved| moved.sub.key)
@@ -133,12 +165,6 @@ pub fn at_work(main: &YardLog) -> Vec<AtWork> {
             }
             _ => None,
         })
-        .filter_map(|sub| {
-            Some(AtWork {
-                number: sub.number,
-                started: sub.started.clone()?,
-            })
-        })
-        .filter(|sub| !merged.contains(&sub.started.key))
+        .filter(|sub| (sub.started.as_ref()).is_none_or(|started| !merged.contains(&started.key)))
         .collect()
 }

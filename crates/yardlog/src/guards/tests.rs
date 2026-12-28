@@ -27,6 +27,7 @@ const PASSED: Gate = Gate {
     view_at_root: true,
     approval: Approval::Approved,
     preapproved: false,
+    pinned_at_root: false,
 };
 
 /// The facts of `gate`, with no plan approved, waiting or warned of.

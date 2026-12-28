@@ -317,8 +317,8 @@ fn a_node_whose_own_content_changed_at_the_pinned_commits_counts_as_changed_in_i
     let mut asked = None;
     let (_, revised) = approved_again_with(&mut main, |pinned| {
         asked = Some(pinned.clone().keys);
-        assert_eq!(pinned.before, (Some("0123abc"), STATE_ROOT));
-        assert_eq!(pinned.last, (Some("0123abc"), STATE_ROOT));
+        assert_eq!(pinned.before, STATE_ROOT);
+        assert_eq!(pinned.last, STATE_ROOT);
         Ok(BTreeSet::from([opens]))
     });
     let keys: BTreeSet<Key> = (([HOLD, HOLDS, FITS, OPENS].into_iter()).map(Key::parse))

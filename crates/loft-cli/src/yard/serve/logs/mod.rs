@@ -29,7 +29,7 @@ use crate::yard::commands::answer::{OUTCOME, PARTLY, Recorded, answer_input, rec
 use crate::yard::commands::consultation;
 use crate::yard::commands::read::following::Following;
 use crate::yard::commands::read::{
-    SCHEMA as READ_SCHEMA, named_nodes, settler, shown, with_models,
+    SCHEMA as READ_SCHEMA, named_nodes, pinned, settler, shown, with_models,
 };
 use crate::yard::failure::Failure;
 use crate::yard::page::render_log::Selection;
@@ -150,8 +150,9 @@ fn inherited(place: &Place, branch: &str, beyond: Beyond) -> Result<Value, Failu
 
 /// Yard Log as a read with every version renders it, recording nothing, with its Markdown
 /// rendered, every submission it sent, the spec nodes an Assembly's tasks and decisions name with
-/// those around them, where the tree's own Assembly's branch stands against its base and the
-/// merges of sub-assemblies that moved that base, a main's sub-assemblies, the activity its
+/// those around them, where the tree's own Assembly's branch stands against its base, the merges
+/// of sub-assemblies that moved that base and the commit of that branch that holds each state root
+/// it pinned, a main's sub-assemblies, the activity its
 /// sessions keep, the sums of their token totals and of their consultation files, and whether it
 /// is `inherited` from the branch the tree's was cut from.
 fn shown_with_versions(branch: &Branch, held: Held, inherited: bool) -> Result<Value, Failure> {
@@ -178,6 +179,7 @@ fn shown_with_versions(branch: &Branch, held: Held, inherited: bool) -> Result<V
     }
     if let Some(following) = following {
         following.put(&mut fields);
+        pinned::put(branch, &mut fields);
     }
     if let Some(subs) = subs {
         fields["yardLog"]["assembly"]["subAssemblies"] = subs;

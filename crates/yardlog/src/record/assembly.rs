@@ -220,14 +220,16 @@ pub struct Return {
     pub issues: Vec<BlockKey>,
 }
 
-/// The spec diff the person approved, pinned by the state root and commit of its view.
+/// The spec diff the person approved, pinned by the state root of its view (the decision "An
+/// approved spec diff's commit is found by its state root"): `spec/` is committed only once the
+/// person approves, and a rebase may rewrite that commit, so the commit that holds the approved
+/// state is found by its state root wherever it lands, and never recorded.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Pin {
     pub act: Act,
     /// The `loft` block of the `spec-change` view.
     pub view: BlockKey,
     pub state_root: String,
-    pub commit: Option<String>,
 }
 
 /// One record of the pull request of a ship request.
