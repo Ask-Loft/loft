@@ -72,6 +72,7 @@ fn in_macro<'tree>(node: Node<'tree>, text: &str) -> Vec<Candidate<'tree>> {
         .children(&mut cursor)
         .filter(|token| !token.kind().ends_with("comment"))
         .collect();
+    let ends = signature_ends(&tokens, text);
     let mut found = Vec::new();
     for (at, token) in tokens.iter().enumerate() {
         if text_of(*token, text) != "fn" {
@@ -83,7 +84,8 @@ fn in_macro<'tree>(node: Node<'tree>, text: &str) -> Vec<Candidate<'tree>> {
         else {
             continue;
         };
-        let Some(body) = body(&tokens[at + 2..], text) else {
+        // The group in braces that ends the signature; none where a `;` comes first.
+        let Some(body) = ends[at + 2].filter(|end| text_of(*end, text) != ";") else {
             continue;
         };
         let qualified = qualifiers(&tokens[..at], text);
@@ -99,16 +101,23 @@ fn in_macro<'tree>(node: Node<'tree>, text: &str) -> Vec<Candidate<'tree>> {
     found
 }
 
-/// The group in braces that ends the signature in `tokens`; none where a `;` comes first.
-fn body<'tree>(tokens: &[Node<'tree>], text: &str) -> Option<Node<'tree>> {
-    tokens
-        .iter()
-        .find(|token| {
-            let written = text_of(**token, text);
-            written == ";" || (token.kind() == "token_tree" && written.starts_with('{'))
-        })
-        .copied()
-        .filter(|token| text_of(*token, text) != ";")
+/// For each index of `tokens`, and the one past its end, the first token from there on that ends
+/// a signature: a `;`, or a group in braces. Read from the end, each index takes the answer of the
+/// one after it unless its own token ends a signature, where a scan from each `fn` would read every
+/// token after it.
+fn signature_ends<'tree>(tokens: &[Node<'tree>], text: &str) -> Vec<Option<Node<'tree>>> {
+    let mut ends = vec![None; tokens.len() + 1];
+    for (at, token) in tokens.iter().enumerate().rev() {
+        let written = text_of(*token, text);
+        let ends_here =
+            written == ";" || (token.kind() == "token_tree" && written.starts_with('{'));
+        ends[at] = if ends_here {
+            Some(*token)
+        } else {
+            ends[at + 1]
+        };
+    }
+    ends
 }
 
 /// The words that may come between a function's attributes and its `fn`.

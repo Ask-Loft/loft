@@ -151,6 +151,18 @@ fn four_times_the_rust_tests_with_an_attribute_in_modules_four_times_as_deep_are
 }
 
 #[test]
+fn four_times_the_function_signatures_without_a_body_in_one_rust_macro_are_read_in_less_than_eight_times_the_time()
+ {
+    let file = |n: usize| {
+        let signatures = lines(n, |text, at| write!(text, "fn t{at} , "));
+        format!("m! {{ {signatures}}}\n")
+    };
+    // No signature reaches a body, so none of them is a test.
+    let check = |_: usize, parsed: &ParsedFile| assert_eq!(parsed.tests.len(), 0);
+    assert_growth(4_000, located("deep.rs", file, check));
+}
+
+#[test]
 fn four_times_the_python_tests_with_a_decorator_in_if_blocks_four_times_as_deep_are_located_in_less_than_eight_times_the_time()
  {
     let file = |n: usize| {

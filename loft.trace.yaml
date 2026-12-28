@@ -12139,7 +12139,7 @@ links:
         name: "four_times_the_javascript_tests_in_blocks_four_times_as_deep_are_located_in_less_than_eight_times_the_time"
         body: cbc822c367e008cf76730d68cf8185b945e0579974352d39342fe08411f56dc2
   - node: 01a2bc28-787f-75bf-8d4a-d4e391146eb7
-    reviewed: 25f0dd95459558abaadb740f3ae38625b2235b4afdd5b800868f3bb1b0e71eff
+    reviewed: 7c6f523ba0b5a33e6e2b1d76ae26e3438c05d764fe4062fc9f53be13d413b4d2
     tests:
       - file: "crates/loft-cli/src/tree/locate/tests/growth.rs"
         name: "four_times_the_javascript_tests_of_one_name_are_located_in_less_than_eight_times_the_time"
@@ -12150,6 +12150,12 @@ links:
       - file: "crates/loft-cli/src/tree/locate/tests/growth.rs"
         name: "four_times_the_rust_tests_with_an_attribute_in_modules_four_times_as_deep_are_located_in_less_than_eight_times_the_time"
         body: b91d91fe091e1ab12a607bd60b1aa8edfe2301c0b7c874dc8a3c284c15e7c3b3
+  - node: 01a2bcc2-6cfd-776e-8f3b-a6516832a38e
+    reviewed: a46e3014559c88c797f257905e1cd7f6ab8f02bc56042900cfc327b7bb2f77ca
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/growth.rs"
+        name: "four_times_the_function_signatures_without_a_body_in_one_rust_macro_are_read_in_less_than_eight_times_the_time"
+        body: aa5f9dc7c83fa609462449c4b7ddd058bf78c18a8e0803648f6e4e070d9a8d71
   - node: 01a2bc28-787f-75bf-8d4a-d4e51ca677a5
     reviewed: 194c7859c5e6cd887fe70c8092e382161843fc08af0a822065d0b3f3a4af7151
     tests:
