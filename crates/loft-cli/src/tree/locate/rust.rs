@@ -10,36 +10,48 @@ use super::{Candidate, each, text_of};
 
 pub(super) fn tests(root: Node<'_>, text: &str) -> Vec<Candidate> {
     let mut found = Vec::new();
-    each(root, &mut |node| match node.kind() {
-        "function_item" => found.extend(function(node, text)),
-        "token_tree" => found.extend(in_macro(node, text)),
-        _ => {}
+    each(root, &mut |node| {
+        if node.kind() == "token_tree" {
+            found.extend(in_macro(node, text));
+        } else {
+            found.extend(functions(node, text));
+        }
     });
     found
 }
 
-/// The function `node`, from its first attribute.
-fn function(node: Node<'_>, text: &str) -> Option<Candidate> {
-    let name = text_of(node.child_by_field_name("name")?, text).to_owned();
-    let mut first = node;
-    let mut ignored = false;
-    let mut before = node;
-    while let Some(previous) = before.prev_sibling() {
-        match previous.kind() {
-            "attribute_item" => {
-                first = previous;
-                ignored |= first_named(previous)
-                    .and_then(first_named)
-                    .is_some_and(|path| matches!(text_of(path, text), "ignore" | "r#ignore"));
-            }
+/// The functions among the children of `node`, each from the first of the attributes written
+/// directly before it. The children are read once, in order, carrying the attributes met since the
+/// last child that is neither an attribute nor a comment: a sibling looked up from the function
+/// would cost a walk down from the root for each attribute.
+fn functions(node: Node<'_>, text: &str) -> Vec<Candidate> {
+    let mut found = Vec::new();
+    let mut attributes: Option<(Node<'_>, bool)> = None;
+    for child in node.children(&mut node.walk()) {
+        match child.kind() {
+            "attribute_item" => attributes.get_or_insert((child, false)).1 |= ignores(child, text),
             kind if kind.ends_with("comment") => {}
-            _ => break,
+            kind => {
+                let (first, ignored) = attributes.take().unwrap_or((child, false));
+                if kind == "function_item"
+                    && let Some(name) = child.child_by_field_name("name")
+                {
+                    let name = text_of(name, text).to_owned();
+                    let mut candidate = Candidate::between(name, first, child);
+                    candidate.lines.on_demand = ignored;
+                    found.push(candidate);
+                }
+            }
         }
-        before = previous;
     }
-    let mut candidate = Candidate::between(name, first, node);
-    candidate.lines.on_demand = ignored;
-    Some(candidate)
+    found
+}
+
+/// Whether the attribute item `attribute` is `#[ignore]`, with a reason or without one.
+fn ignores(attribute: Node<'_>, text: &str) -> bool {
+    first_named(attribute)
+        .and_then(first_named)
+        .is_some_and(|path| matches!(text_of(path, text), "ignore" | "r#ignore"))
 }
 
 fn first_named(node: Node<'_>) -> Option<Node<'_>> {
