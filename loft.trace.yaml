@@ -12056,19 +12056,19 @@ links:
     tests:
       - file: "crates/loft-cli/src/tree/locate/tests/deep.rs"
         name: "a_rust_test_whose_parentheses_nest_12000_deep_is_located_on_a_1_mib_stack"
-        body: cf7ea0e863b839be1704341217f81b677ac4476abd3e8ae23f918d33f4152f90
+        body: 11375209be135f381bf6079f71dba9166fd628bd96226fa34a406dcf4b761d59
   - node: 01a2bba5-9b6f-751a-b949-34b5c7f9042a
     reviewed: 5b1cfcf651b3560edc56389fb5f54364232586490a862edcaf9c2e070552eafa
     tests:
       - file: "crates/loft-cli/src/tree/locate/tests/deep.rs"
         name: "a_javascript_test_registered_through_8000_modifiers_is_located_on_a_1_mib_stack"
-        body: 6c08cfd892402b5be03ee74ee15cf782f4ec1597aeb6dc486f9a30349a35afa5
+        body: b13be53acf0acfdc53717926d357a5dc7d26b3e35c95fb81949226eea43335b1
   - node: 01a2bbd5-ac25-7641-80c8-24a8ba82381c
     reviewed: 627d93222bc0c393928a2a9f2120c92b0b71ef505f58824670dac9b8bc6433d2
     tests:
       - file: "crates/loft-cli/src/tree/locate/tests/deep.rs"
         name: "a_python_test_whose_brackets_nest_12000_deep_is_located_on_a_1_mib_stack"
-        body: a13ae47b3ecc19bde61da068d6d58cc3f1a8b452fa8dc7660f909146bfdea456
+        body: 09ab5380849f24194b808ddc44fb568a65d797309662c4e8b96f15948d8d2d59
   - node: 01a145e9-aa7f-769e-a7f5-f238d62398b6
     reviewed: 4bf759bfeabea5b7654d40d4cca5445b06bf39d086272757a3b9a4961acdddfe
     tests:

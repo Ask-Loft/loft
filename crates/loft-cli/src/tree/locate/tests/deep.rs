@@ -3,47 +3,50 @@
 
 use std::thread;
 
-use loftspec::inspect::trace::{LocatedTest, ParsedFile};
+use loftspec::inspect::trace::LocatedTest;
 
 use super::locate;
 
 /// The stack Windows gives a program's main thread, on which `loft reconcile` may parse a file.
 const MAIN_THREAD_STACK: usize = 1024 * 1024;
 
-/// What the locator gives for `text`, the file at `path`, parsed on a thread with a stack of 1 MiB.
-fn located_on_a_small_stack(path: &'static str, text: String) -> ParsedFile {
-    thread::Builder::new()
+/// The one test named `deep` in `source`, the file at `path`, located on a thread with a stack of
+/// 1 MiB in a file that parses without an error.
+fn the_deep_test(path: &'static str, source: String) -> LocatedTest {
+    let parsed = thread::Builder::new()
         .name("deep".to_owned())
         .stack_size(MAIN_THREAD_STACK)
-        .spawn(move || locate(path, &text))
+        .spawn(move || locate(path, &source))
         .expect("the thread starts")
         .join()
         .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
-        .unwrap_or_else(|| panic!("no grammar parses {path}"))
+        .unwrap_or_else(|| panic!("no grammar parses {path}"));
+    assert!(parsed.errors.is_empty(), "{:?}", parsed.errors);
+    let [test] = <[LocatedTest; 1]>::try_from(parsed.tests)
+        .unwrap_or_else(|tests| panic!("one test expected, {} located", tests.len()));
+    assert_eq!(test.name, "deep");
+    test
 }
 
-/// The one test `parsed` holds, in a file that parses without an error.
-fn only_test(parsed: &ParsedFile) -> &LocatedTest {
-    assert!(parsed.errors.is_empty(), "{:?}", parsed.errors);
-    let [test] = parsed.tests.as_slice() else {
-        panic!("one test expected, {} located", parsed.tests.len());
-    };
-    test
+/// `1` within `depth` pairs of parentheses, as written and as its canonical text spaces it.
+fn parenthesized(depth: usize) -> (String, String) {
+    (
+        format!("{}1{}", "(".repeat(depth), ")".repeat(depth)),
+        format!("{}1{}", "( ".repeat(depth), " )".repeat(depth)),
+    )
 }
 
 #[test]
 fn a_rust_test_whose_parentheses_nest_12000_deep_is_located_on_a_1_mib_stack() {
-    const DEPTH: usize = 12_000;
-    let (open, close) = ("(".repeat(DEPTH), ")".repeat(DEPTH));
-    let source = format!("fn deep() {{\n    let _ = {open}1{close};\n}}\n");
-    let parsed = located_on_a_small_stack("deep.rs", source);
-    let test = only_test(&parsed);
-    assert_eq!(test.name, "deep");
+    let (written, spaced) = parenthesized(12_000);
+    let test = the_deep_test(
+        "deep.rs",
+        format!("fn deep() {{\n    let _ = {written};\n}}\n"),
+    );
     assert_eq!((test.lines.first, test.lines.last), (1, 3));
-    let (open, close) = ("( ".repeat(DEPTH), " )".repeat(DEPTH));
     assert_eq!(
         test.canonical,
-        format!("fn deep ( ) {{ let _ = {open}1{close} ; }}")
+        format!("fn deep ( ) {{ let _ = {spaced} ; }}")
     );
 }
 
@@ -51,34 +54,21 @@ fn a_rust_test_whose_parentheses_nest_12000_deep_is_located_on_a_1_mib_stack() {
 fn a_javascript_test_registered_through_8000_modifiers_is_located_on_a_1_mib_stack() {
     const DEPTH: usize = 8_000;
     // The skip lies at the far end of the chain, so it must be carried through every modifier.
-    let only = ".only".repeat(DEPTH - 1);
-    let source = format!("test.skip{only}(\"deep\", () => {{}});\n");
-    let parsed = located_on_a_small_stack("deep.test.js", source);
-    let test = only_test(&parsed);
-    assert_eq!(test.name, "deep");
+    let (written, spaced) = (".only".repeat(DEPTH - 1), " . only".repeat(DEPTH - 1));
+    let source = format!("test.skip{written}(\"deep\", () => {{}});\n");
+    let test = the_deep_test("deep.test.js", source);
     assert_eq!((test.lines.first, test.lines.last), (1, 1));
     assert!(test.lines.on_demand);
-    let only = " . only".repeat(DEPTH - 1);
-    assert_eq!(
-        test.canonical,
-        format!("test . skip{only} ( \"deep\" , ( ) => {{ }} )")
-    );
+    let canonical = format!("test . skip{spaced} ( \"deep\" , ( ) => {{ }} )");
+    assert_eq!(test.canonical, canonical);
 }
 
 #[test]
 fn a_python_test_whose_brackets_nest_12000_deep_is_located_on_a_1_mib_stack() {
-    const DEPTH: usize = 12_000;
-    let (open, close) = ("(".repeat(DEPTH), ")".repeat(DEPTH));
-    let source = format!("def deep():\n    x = {open}1{close}\n");
-    let parsed = located_on_a_small_stack("deep.py", source);
-    let test = only_test(&parsed);
-    assert_eq!(test.name, "deep");
+    let (written, spaced) = parenthesized(12_000);
+    let test = the_deep_test("deep.py", format!("def deep():\n    x = {written}\n"));
     assert_eq!((test.lines.first, test.lines.last), (1, 2));
     // The line that starts outside any bracket keeps its break and indentation; none is written
     // inside the brackets, however many are open.
-    let (open, close) = ("( ".repeat(DEPTH), " )".repeat(DEPTH));
-    assert_eq!(
-        test.canonical,
-        format!("def deep ( ) :\n    x = {open}1{close}")
-    );
+    assert_eq!(test.canonical, format!("def deep ( ) :\n    x = {spaced}"));
 }
