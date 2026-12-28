@@ -8,7 +8,7 @@ use tree_sitter::Node;
 
 use super::{Candidate, each, text_of};
 
-pub(super) fn tests(root: Node<'_>, text: &str) -> Vec<Candidate> {
+pub(super) fn tests<'tree>(root: Node<'tree>, text: &str) -> Vec<Candidate<'tree>> {
     let mut found = Vec::new();
     each(root, &mut |node| {
         if node.kind() == "token_tree" {
@@ -24,9 +24,9 @@ pub(super) fn tests(root: Node<'_>, text: &str) -> Vec<Candidate> {
 /// directly before it. The children are read once, in order, carrying the attributes met since the
 /// last child that is neither an attribute nor a comment: a sibling looked up from the function
 /// would cost a walk down from the root for each attribute.
-fn functions(node: Node<'_>, text: &str) -> Vec<Candidate> {
+fn functions<'tree>(node: Node<'tree>, text: &str) -> Vec<Candidate<'tree>> {
     let mut found = Vec::new();
-    let mut attributes: Option<(Node<'_>, bool)> = None;
+    let mut attributes: Option<(Node<'tree>, bool)> = None;
     for child in node.children(&mut node.walk()) {
         match child.kind() {
             "attribute_item" => attributes.get_or_insert((child, false)).1 |= ignores(child, text),
@@ -37,7 +37,7 @@ fn functions(node: Node<'_>, text: &str) -> Vec<Candidate> {
                     && let Some(name) = child.child_by_field_name("name")
                 {
                     let name = text_of(name, text).to_owned();
-                    let mut candidate = Candidate::between(name, first, child);
+                    let mut candidate = Candidate::between(name, first, child, node);
                     candidate.lines.on_demand = ignored;
                     found.push(candidate);
                 }
@@ -61,7 +61,7 @@ fn first_named(node: Node<'_>) -> Option<Node<'_>> {
 
 /// The functions written as tokens directly in the group `node` of a macro invocation; its
 /// comments are passed over.
-fn in_macro(node: Node<'_>, text: &str) -> Vec<Candidate> {
+fn in_macro<'tree>(node: Node<'tree>, text: &str) -> Vec<Candidate<'tree>> {
     let mut cursor = node.walk();
     let tokens: Vec<Node<'_>> = node
         .children(&mut cursor)
@@ -86,7 +86,8 @@ fn in_macro(node: Node<'_>, text: &str) -> Vec<Candidate> {
         let first = attribute
             .or_else(|| tokens.get(qualified).copied())
             .unwrap_or(*token);
-        let mut candidate = Candidate::between(text_of(*name, text).to_owned(), first, body);
+        let name = text_of(*name, text).to_owned();
+        let mut candidate = Candidate::between(name, first, body, node);
         candidate.lines.on_demand = ignored;
         found.push(candidate);
     }

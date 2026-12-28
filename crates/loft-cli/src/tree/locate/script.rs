@@ -19,7 +19,7 @@ const MODIFIERS: [&str; 6] = ["only", "skip", "todo", "concurrent", "sequential"
 /// The properties that are called first and return a registering function.
 const CALLED: [&str; 3] = ["each", "skipIf", "runIf"];
 
-pub(super) fn tests(root: Node<'_>, text: &str) -> Vec<Candidate> {
+pub(super) fn tests<'tree>(root: Node<'tree>, text: &str) -> Vec<Candidate<'tree>> {
     let mut found = Vec::new();
     each(root, &mut |node| {
         if node.kind() == "call_expression"
@@ -32,7 +32,7 @@ pub(super) fn tests(root: Node<'_>, text: &str) -> Vec<Candidate> {
 }
 
 /// The registration and any unconditional skip along its modifier chain.
-fn registered(node: Node<'_>, text: &str) -> Option<Candidate> {
+fn registered<'tree>(node: Node<'tree>, text: &str) -> Option<Candidate<'tree>> {
     let on_demand = registration(node.child_by_field_name("function")?, text)?;
     let arguments = node.child_by_field_name("arguments")?;
     let name = strings::value(strings::first_argument(arguments)?, text)?;
@@ -158,7 +158,7 @@ fn registration(callee: Node<'_>, text: &str) -> Option<bool> {
 
 /// `found` without each test that lies within another test of the same name; only tests of one
 /// name are compared.
-fn outermost(found: Vec<Candidate>) -> Vec<Candidate> {
+fn outermost(found: Vec<Candidate<'_>>) -> Vec<Candidate<'_>> {
     let mut by_name: HashMap<&str, Vec<(usize, usize)>> = HashMap::new();
     for candidate in &found {
         let spans = by_name.entry(candidate.name.as_str()).or_default();

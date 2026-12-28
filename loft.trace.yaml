@@ -12126,6 +12126,30 @@ links:
       - file: "crates/loft-cli/src/tree/locate/tests/mod.rs"
         name: "a_part_that_does_not_parse_is_given_by_line_column_and_text_or_the_missing_token"
         body: b92ceab5b0c9994159aead689605ae91d5e7e31020418f9e9ef08650449fadcd
+  - node: 01a2bc28-787f-75bf-8d4a-d4e22bf65673
+    reviewed: 5ef9712cb678921c1f6dce7233d61deff2c73c53083d8b2dcf355ff5b628cef2
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/growth.rs"
+        name: "four_times_the_javascript_tests_in_blocks_four_times_as_deep_are_located_in_less_than_eight_times_the_time"
+        body: cbc822c367e008cf76730d68cf8185b945e0579974352d39342fe08411f56dc2
+  - node: 01a2bc28-787f-75bf-8d4a-d4e499000e9c
+    reviewed: 2ceeb6d7f4a470507c0ca19dabdc171683581e8c7ab7793c74200ed6adc8c149
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/growth.rs"
+        name: "four_times_the_rust_tests_with_an_attribute_in_modules_four_times_as_deep_are_located_in_less_than_eight_times_the_time"
+        body: b91d91fe091e1ab12a607bd60b1aa8edfe2301c0b7c874dc8a3c284c15e7c3b3
+  - node: 01a2bc28-787f-75bf-8d4a-d4e6833f9874
+    reviewed: 97d07465270b18dfd9c86b5846f3c5599268304c505d0cc357b976bc82acf033
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/growth.rs"
+        name: "four_times_the_go_subtests_in_blocks_four_times_as_deep_are_located_in_less_than_eight_times_the_time"
+        body: 9a611c4d6b56594e4e4c8466cb9c949bbba085c7b7459aae7ef65bab7f34fddc
+  - node: 01a2bc28-787f-75bf-8d4a-d4e7d1a3e55f
+    reviewed: fc233f8f21dc4773f36ab3155cbcdab47a70544fc4a7524d2b9492572bf628d3
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/growth.rs"
+        name: "four_times_the_java_tests_in_interfaces_four_times_as_deep_are_located_in_less_than_eight_times_the_time"
+        body: 43afe5e1b30b74be7dad7ee67f995cd786be418e9010827ea8c91a309a8002b8
   - node: 01a1f981-4db1-765f-a897-21de18a7b5c4
     reviewed: d32f5981b74e9aa14b538c15200447a2f5a2213ef796789482c9bb6c592c40d7
     tests:

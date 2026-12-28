@@ -1,0 +1,142 @@
+//! A file four times the size, located in less than eight times the time. Time that grows linearly
+//! with the file takes about four times as long, and time that grows with the square of its depth
+//! sixteen times; the bound lies between the two. Each file nests its tests in what is not a test,
+//! so that the tests it locates grow with the file.
+
+use std::fmt::{self, Write as _};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use loftspec::inspect::trace::ParsedFile;
+
+use super::locate;
+
+/// The stack each measurement runs on, wide enough that how deep a file nests never decides
+/// whether it is read: only its time is measured here.
+const STACK: usize = 64 * 1024 * 1024;
+
+/// Requires that `timed` takes less than eight times as long at four times `small` as at `small`.
+///
+/// Other work on the machine can only lengthen a run, so the shortest runs count: of five at the
+/// small size, and of as many at the large one as it takes to keep the bound, up to five.
+fn assert_growth(small: usize, timed: impl Fn(usize) -> Duration + Send + 'static) {
+    let large = small * 4;
+    let (least, most) = thread::Builder::new()
+        .name("growth".to_owned())
+        .stack_size(STACK)
+        .spawn(move || {
+            let least = (0..5).map(|_| timed(small)).min().expect("five runs");
+            let mut most = Duration::MAX;
+            for _ in 0..5 {
+                most = most.min(timed(large));
+                if most < least * 8 {
+                    break;
+                }
+            }
+            (least, most)
+        })
+        .expect("the thread starts")
+        .join()
+        .unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+    assert!(
+        most < least * 8,
+        "{small} took {least:?} and {large} took {most:?}"
+    );
+}
+
+/// How long `locate` takes over `file(n)`, the file at `path`, which must parse without an error;
+/// `check` then reads what was located there.
+fn located(
+    path: &'static str,
+    file: impl Fn(usize) -> String + Send + 'static,
+    check: impl Fn(usize, &ParsedFile) + Send + 'static,
+) -> impl Fn(usize) -> Duration + Send + 'static {
+    move |n| {
+        let text = file(n);
+        let start = Instant::now();
+        let parsed = locate(path, &text).expect("a grammar parses the file");
+        let elapsed = start.elapsed();
+        assert!(parsed.errors.is_empty(), "{:?}", parsed.errors);
+        check(n, &parsed);
+        elapsed
+    }
+}
+
+/// What `line` writes for each number below `n`, in order.
+fn lines(n: usize, line: impl Fn(&mut String, usize) -> fmt::Result) -> String {
+    let mut text = String::new();
+    for at in 0..n {
+        line(&mut text, at).expect("a string takes any text");
+    }
+    text
+}
+
+/// The name and the first line of the last test `parsed` holds.
+fn last(parsed: &ParsedFile) -> (&str, usize) {
+    let test = parsed.tests.last().expect("a test is located");
+    (test.name.as_str(), test.lines.first)
+}
+
+#[test]
+fn four_times_the_javascript_tests_in_blocks_four_times_as_deep_are_located_in_less_than_eight_times_the_time()
+ {
+    let file = |n: usize| {
+        let tests = lines(n, |text, at| writeln!(text, "test(\"t{at}\", f);"));
+        format!("{}{tests}{}", "{\n".repeat(n), "}\n".repeat(n))
+    };
+    let check = |n: usize, parsed: &ParsedFile| {
+        assert_eq!(parsed.tests.len(), n);
+        assert_eq!(last(parsed), (format!("t{}", n - 1).as_str(), 2 * n));
+    };
+    assert_growth(500, located("deep.test.js", file, check));
+}
+
+#[test]
+fn four_times_the_rust_tests_with_an_attribute_in_modules_four_times_as_deep_are_located_in_less_than_eight_times_the_time()
+ {
+    let file = |n: usize| {
+        let open = lines(n, |text, at| writeln!(text, "mod m{at} {{"));
+        let tests = lines(n, |text, at| writeln!(text, "#[ignore]\nfn t{at}() {{}}"));
+        format!("{open}{tests}{}", "}\n".repeat(n))
+    };
+    let check = |n: usize, parsed: &ParsedFile| {
+        assert_eq!(parsed.tests.len(), n);
+        assert!(parsed.tests.iter().all(|test| test.lines.on_demand));
+        // The last test starts at its attribute.
+        assert_eq!(last(parsed), (format!("t{}", n - 1).as_str(), 3 * n - 1));
+    };
+    assert_growth(500, located("deep.rs", file, check));
+}
+
+#[test]
+fn four_times_the_go_subtests_in_blocks_four_times_as_deep_are_located_in_less_than_eight_times_the_time()
+ {
+    let file = |n: usize| {
+        let runs = lines(n, |text, at| writeln!(text, "t.Run(\"t{at}\", f)"));
+        let (open, close) = ("{\n".repeat(n), "}\n".repeat(n));
+        format!("package p\nfunc TestDeep(t *testing.T) {{\n{open}{runs}{close}}}\n")
+    };
+    let check = |n: usize, parsed: &ParsedFile| {
+        assert_eq!(parsed.tests.len(), n + 1);
+        assert_eq!(last(parsed), (format!("t{}", n - 1).as_str(), 2 * n + 2));
+    };
+    assert_growth(500, located("deep_test.go", file, check));
+}
+
+#[test]
+fn four_times_the_java_tests_in_interfaces_four_times_as_deep_are_located_in_less_than_eight_times_the_time()
+ {
+    let file = |n: usize| {
+        let open = lines(n, |text, at| writeln!(text, "interface I{at} {{"));
+        let methods = lines(n, |text, at| {
+            writeln!(text, "@Disabled default void t{at}() {{}}")
+        });
+        format!("{open}{methods}{}", "}\n".repeat(n))
+    };
+    let check = |n: usize, parsed: &ParsedFile| {
+        assert_eq!(parsed.tests.len(), n);
+        assert!(parsed.tests.iter().all(|test| test.lines.on_demand));
+        assert_eq!(last(parsed), (format!("t{}", n - 1).as_str(), 2 * n));
+    };
+    assert_growth(500, located("Deep.java", file, check));
+}

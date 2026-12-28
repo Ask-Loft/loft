@@ -61,27 +61,33 @@ impl Grammar {
     }
 }
 
-/// A test the grammar's rules found: its name, and the bytes and rows it spans.
-struct Candidate {
+/// A test the grammar's rules found: its name, the bytes and rows it spans, and the node that holds
+/// it.
+struct Candidate<'tree> {
     name: String,
     start: usize,
     end: usize,
     lines: Lines,
+    /// The node whose subtree holds the test's tokens, from which its canonical text is read. Read
+    /// from the root, each test's text would cost a walk as long as the test lies deep.
+    within: Node<'tree>,
 }
 
-impl Candidate {
+impl<'tree> Candidate<'tree> {
     /// The candidate that spans `node`, named `name`.
-    fn spanning(name: String, node: Node<'_>) -> Self {
-        Self::between(name, node, node)
+    fn spanning(name: String, node: Node<'tree>) -> Self {
+        Self::between(name, node, node, node)
     }
 
-    /// The candidate that spans from the start of `first` to the end of `last`.
-    fn between(name: String, first: Node<'_>, last: Node<'_>) -> Self {
+    /// The candidate that spans from the start of `first` to the end of `last`, both of them in the
+    /// subtree of `within`.
+    fn between(name: String, first: Node<'tree>, last: Node<'tree>, within: Node<'tree>) -> Self {
         Self {
             name,
             start: first.start_byte(),
             end: last.end_byte(),
             lines: Lines::new(first.start_position().row + 1, last.end_position().row + 1),
+            within,
         }
     }
 }
@@ -119,7 +125,7 @@ pub fn locate(path: &str, text: &str) -> Option<ParsedFile> {
                 candidate.name,
                 candidate.lines,
                 bytes.clone(),
-                canonical::text(root, text, bytes.clone(), python),
+                canonical::text(candidate.within, text, bytes.clone(), python),
                 text[bytes].to_owned(),
             )
         })
@@ -183,7 +189,7 @@ fn text_of<'a>(node: Node<'_>, text: &'a str) -> &'a str {
 }
 
 /// Every node of the tree under `root`, `root` first, each before its children.
-fn each(root: Node<'_>, visit: &mut impl FnMut(Node<'_>)) {
+fn each<'tree>(root: Node<'tree>, visit: &mut impl FnMut(Node<'tree>)) {
     let mut cursor = root.walk();
     let mut stack = vec![root];
     while let Some(node) = stack.pop() {

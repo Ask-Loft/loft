@@ -5,7 +5,7 @@ use tree_sitter::Node;
 
 use super::{Candidate, canonical, each, text_of};
 
-pub(super) fn tests(root: Node<'_>, text: &str) -> Vec<Candidate> {
+pub(super) fn tests<'tree>(root: Node<'tree>, text: &str) -> Vec<Candidate<'tree>> {
     let mut found = Vec::new();
     each(root, &mut |node| {
         if matches!(node.kind(), "method_declaration" | "class_declaration")
