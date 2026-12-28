@@ -2,9 +2,9 @@ key: 01a298c6-b80d-72be-b5a4-7a30df6eede4
 slug: accept-a-sub-assembly-s-part-in-its-main
 name: "Accept a sub-assembly's part in its main"
 body: |
-  The person accepts the whole feature's spec diff in the main Assembly, so a sub-assembly asks nothing at Specify either. Its agent brings its part of the main's approved spec diff onto its own branch and records its `spec-change` view, and where the view holds that part and nothing else, the gate spec approved passes by the person's approval of the main's spec diff. A part shipped already by another sub-assembly, which the base now holds, is left out of what is compared.
+  The person accepts the whole feature's spec diff in the main Assembly, so a sub-assembly asks nothing at Specify either. Its agent writes its part of the main's approved spec diff onto its own tree with `loft yard assembly part` and records its `spec-change` view, and where the view holds that part and nothing else, the gate spec approved passes by the person's approval of the main's spec diff. A part shipped already by another sub-assembly, which the base now holds, is left out of what is compared.
 
-  A part that needs a change, as a sub-assembly's Build may find, changes in the main: the person sends the main back to Specify and accepts its revised spec diff there, and each sub-assembly whose part changed goes back to Specify to take its new part. The decision 'A sub-assembly's intent and spec diff are accepted in its main Assembly' says why.
+  A part that needs a change, as a sub-assembly's Build may find, changes in the main: the sub-assembly's agent raises the gap in the main's Yard Log, as "Raise a spec gap in the main" states, the person sends the main back to Specify and accepts its revised spec diff there, and each sub-assembly whose part changed goes back to Specify to take its new part. The decision 'A sub-assembly's intent and spec diff are accepted in its main Assembly' says why.
 tags:
   - yard-command
   - needs-repository
@@ -18,12 +18,14 @@ requirements:
       form: event_driven
       when: "an agent asks for the brief of a sub-assembly at Specify"
       system: "`loft yard assembly brief`"
-      shall: "give the main's agreed intent with the sub-assembly's aims, and the nodes of the sub-assembly's part with the commit of the main's approved spec diff."
+      shall: "give the main's agreed intent with the sub-assembly's aims, and the nodes of the sub-assembly's part with the state root of the main's approved spec diff and the commit that holds it."
     criteria:
       - key: 01a298c6-b80d-72be-b5a4-7a32bad9f1c5
         name: "The brief names each node of the part by its key and its name."
       - key: 01a298c6-b80d-72be-b5a4-7a331cea3ed3
-        name: "The brief names the commit at which the main's approved spec diff was pinned."
+        name: "The brief names the state root at which the main's approved spec diff was pinned and the commit of the main's branch whose `spec/` holds it."
+      - key: 01a2bc0a-10bd-71c7-be31-e425ce84beff
+        name: "The brief says to write the part onto the tree with `loft yard assembly part` and then to record the `spec-change` view."
   - key: 01a298c6-b80d-72be-b5a4-7a34dac9a82e
     statement:
       form: event_driven
@@ -40,7 +42,15 @@ requirements:
       - key: 01a298c6-b80d-72be-b5a4-7a38bc09e47f
         name: "The passed gate names the main's approval and the person who gave it."
       - key: 01a298c6-b80d-72be-b5a4-7a39e90578c7
-        name: "The sub-assembly's spec diff is pinned by the state root and the commit of its view, as an approved spec diff is."
+        name: "The sub-assembly's spec diff is pinned by the state root of its view, as an approved spec diff is."
+      - key: 01a2bc0a-10bd-71c7-be31-e426a4a51a0f
+        name: "The main's approved spec diff has each node as the main's `spec/` holds it at the commit of the main's branch that holds the state root of that spec diff."
+      - key: 01a2bc0a-10bd-71c7-be31-e427e9241d09
+        name: "Where the main committed `spec/` after the person approved its spec diff, a part that stands as that commit has it holds."
+      - key: 01a2bc0a-10bd-71c7-be31-e42835f20c99
+        name: "Where a rebase of the main rewrote the commit that holds its approved state, the part is compared with the rewritten commit."
+      - key: 01a2bc2b-34ff-763c-b4b2-ff809fcea380
+        name: "A sub-assembly whose branch holds a sibling's merged part, as after it followed the base, is compared by the nodes of its own part, and the sibling's nodes, which its base then holds, count as no other change."
   - key: 01a298c6-b80d-72be-b5a4-7a3a453775f5
     statement:
       form: unwanted
@@ -54,6 +64,23 @@ requirements:
         name: "A node that stands otherwise than the main's approved spec diff has it is named."
       - key: 01a298c6-b80d-72be-b5a4-7a3d8e9d0936
         name: "A node outside the part that the view changes is named."
+  - key: 01a2bc0a-10bd-71c7-be31-e4299d6355dd
+    statement:
+      form: unwanted
+      if: "an agent of a sub-assembly records a `spec-change` view while no commit of the main's branch holds the state root of the main's approved spec diff"
+      system: "Yard Client"
+      shall: "leave the sub-assembly's gate spec approved unpassed, and say that no commit of the main's branch holds the main's approved state."
+    criteria:
+      - key: 01a2bc0a-10bd-71c7-be31-e42abaee6f1f
+        name: "The message names the main's branch and the state root of its approved spec diff."
+      - key: 01a2bc0a-10bd-71c7-be31-e42b488a334e
+        name: "No node of the part is named as differing."
+      - key: 01a2bc0a-10bd-71c7-be31-e42ceb854edf
+        name: "Once a commit of the main's branch holds that state root, the sub-assembly's next `spec-change` view is compared with its part, with no return of the main and no new approval of its spec diff."
+      - key: 01a2bc2b-34ff-763c-b4b2-ff81a066cf5f
+        name: "The message says that where the main's branch moved past that state, as after a rebase that brought a change of `spec/` from the base, the person sends the main back to Specify."
+      - key: 01a2bc2b-34ff-763c-b4b2-ff820f12d467
+        name: "Once the person has sent the main back to Specify and approved its spec diff again, which pins the state the main's branch then holds, the sub-assembly's next `spec-change` view is compared with its part at the commit that holds that state."
   - key: 01a298c6-b80d-72be-b5a4-7a3e3f646bd8
     statement:
       form: unwanted
@@ -76,6 +103,8 @@ requirements:
         name: "A shipped sub-assembly is left as it is."
       - key: 01a298c6-b80d-72be-b5a4-7a43c4a30522
         name: "The return records the main's approval as its reason, with the person who gave it."
+      - key: 01a2bc0a-10bd-71c7-be31-e42d9df2f543
+        name: "A node of a part counts as changed where its content differs in the main's `spec/` between the commits that hold the state roots of the two approved spec diffs."
   - key: 01a298d5-86f0-75c5-89ca-82a814c79398
     statement:
       form: event_driven
