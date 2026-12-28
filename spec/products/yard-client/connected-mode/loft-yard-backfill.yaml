@@ -2,7 +2,7 @@ key: 01a2a2b9-e3c0-7386-a038-acaa6503dcc9
 slug: loft-yard-backfill
 name: "`loft yard backfill`"
 body: |
-  Connected mode sends what is written while it is on. `loft yard backfill` puts into the outbox what Yard Log holds besides: what was written before connected mode was turned on, what a merge brought in, and what a crash kept from being put. It takes every Yard Log under the tree's `.yard/`, open or closed, whichever branch it is of. The person runs it once after turning connected mode on, and again whenever they choose, as after a merge. Yard Server holds each version once, so a version put again is answered `held`.
+  Connected mode sends what is written while it is on. `loft yard backfill` puts into the outbox what Yard Log holds besides: what was written before connected mode was turned on, what a merge brought in, and what a crash kept from being put. It takes every Yard Log under the tree's `.yard/`, open or closed, whichever branch it is of, but none that lies elsewhere: a repository can carry a symbolic link in its `.yard/` that leads to the Yard Log of another repository on the machine. The person runs it once after turning connected mode on, and again whenever they choose, as after a merge. Yard Server holds each version once, so a version put again is answered `held`.
 
   It puts entries and sends none: `loft yard flush` sends them, in the background or by hand, and a long history may take it more than one run.
 
@@ -25,7 +25,7 @@ requirements:
       form: event_driven
       when: "the person runs `loft yard backfill` in connected mode"
       system: "`loft yard backfill`"
-      shall: "put an entry into the outbox for each version that the Yard Logs under the tree's `.yard/` hold."
+      shall: "put an entry into the outbox for each version that the Yard Logs under the tree's `.yard/` hold, but for those that an Act of the person wrote."
     criteria:
       - key: 01a2a2b9-e3c0-7386-a038-acac0a8d1cff
         name: "Each version of a block or stage gets an entry as a write puts it, under the version's own key."
@@ -33,8 +33,12 @@ requirements:
         name: "Each session's activity file and totals file, `git.yaml` and Yard Log's passport get an entry each."
       - key: 01a2a2b9-e3c0-7386-a038-acae6c7b2ad5
         name: "The Yard Logs of other branches and closed Yard Logs are put as the branch's own open one is."
+      - key: 01a2bd7d-5311-74a5-931c-8fe0f9dcc54a
+        name: "The Yard Log of a branch `fix/login` is put also where the folder above it holds that of a branch `fix`, since removed."
       - key: 01a2a2b9-e3c0-7386-a038-acafc3312b3d
         name: "A version that a merge brought in gets an entry as one written here does."
+      - key: 01a2bd7d-5311-74a5-931c-8fe1d2fa13ab
+        name: "A version whose Act is the person's gets no entry, and the result does not name it among what was left out."
       - key: 01a2a2b9-e3c0-7386-a038-acb0768c49d9
         name: "Each entry is for the Yard Server that connected mode sends to in this tree."
       - key: 01a2a2b9-e3c0-7386-a038-acb135e573da
@@ -66,6 +70,20 @@ requirements:
         name: "An entry for another address, an entry of a newer `yardlog-outbox` version and a file that is no entry stay in `~/.yard/outbox/dead/`."
       - key: 01a2a73e-8155-750c-9f25-d5b90b8dd49a
         name: "An entry whose version waits in the outbox for another address stays in `~/.yard/outbox/dead/`."
+  - key: 01a2bd7d-5311-74a5-931c-8fe29e6577d7
+    statement:
+      form: event_driven
+      when: "the person runs `loft yard backfill` in connected mode"
+      system: "`loft yard backfill`"
+      shall: "hold `~/.yard/flush.lock` from before it takes the first entry back until it has put the last one."
+    body: "A flush reads an entry, sends it, and removes it or moves it aside by its name once the answer comes. An entry that the backfill replaced meanwhile would go the same way without having been sent."
+    criteria:
+      - key: 01a2bd7d-5311-74a5-931c-8fe399d76a04
+        name: "Where a flush runs, the backfill waits until that flush has ended, and says on standard error that it waits."
+      - key: 01a2bd7d-5311-74a5-931c-8fe4e978f6bc
+        name: "While the backfill runs, `loft yard flush` ends `busy`."
+      - key: 01a2bd7d-5311-74a5-931c-8fe51fb5237e
+        name: "An entry that the backfill puts under the key of one that a flush was sending is sent by a later flush."
   - key: 01a2a2b9-e3c0-7386-a038-acb48b0d2f43
     statement:
       form: ubiquitous
@@ -73,7 +91,7 @@ requirements:
       shall: "be a UUID of version 7 made from what the version says."
     criteria:
       - key: 01a2a2b9-e3c0-7386-a038-acb558f209bd
-        name: "Its time is the `lastEnded` of a session file, the `at` of `git.yaml`, or the latest time of an Act that Yard Log's root holds for the passport."
+        name: "Its time is the `lastEnded` of a session file, the `at` of `git.yaml`, or the latest time of an Act that Yard Log's root holds for the passport, one second later in a root that a merge left to be settled."
       - key: 01a2a2b9-e3c0-7386-a038-acb6e6c1fcc0
         name: "Its 12 bits after the time hold the number of the file's format or, for the passport, the revision of Yard Log's root, and 4095 where that is greater."
       - key: 01a2a2b9-e3c0-7386-a038-acb7336b0ab5
@@ -82,6 +100,8 @@ requirements:
         name: "One state of a file gives one key, in every run and on every machine."
       - key: 01a2a2b9-e3c0-7386-a038-acb9b1fdbc1b
         name: "Of two states of a file, the one with the later time has the greater key."
+      - key: 01a2bd7d-5311-74a5-931c-8fe60f92c56a
+        name: "The passport of a Yard Log closed before a merge brought another's parent or a merged Yard Log into its root has a greater key than the passport that the close sent."
       - key: 01a2a2b9-e3c0-7386-a038-acba21edd198
         name: "The version that a write sent of a state has a key no smaller than the one the backfill gives that state."
   - key: 01a2a2b9-e3c0-7386-a038-acbb5648abf9
@@ -97,15 +117,26 @@ requirements:
         name: "The error says what `loft yard status` says keeps connected mode off."
       - key: 01a2a2b9-e3c0-7386-a038-acbe6fba08f1
         name: "With `loft.yardServer` unset or false, the error names `git config loft.yardServer true`."
+  - key: 01a2bd7d-5311-74a5-931c-8fe7e1ee5250
+    statement:
+      form: unwanted
+      if: "the tree's `.yard` is itself a symbolic link"
+      system: "`loft yard backfill`"
+      shall: "put no entry, take none back and exit 1, saying so."
+    criteria:
+      - key: 01a2bd7d-5311-74a5-931c-8fe83c87f89f
+        name: "The error names `.yard` and says that it is a symbolic link."
   - key: 01a2a2b9-e3c0-7386-a038-acbff7e4a667
     statement:
       form: unwanted
-      if: "a Yard Log or a file of one does not read, a version is too large for a batch of its own, or an entry of the version waits for another address"
+      if: "a Yard Log or a file of one does not read, a Yard Log is reached through a symbolic link, a version is too large for a batch of its own, or an entry of the version waits for another address"
       system: "`loft yard backfill`"
       shall: "leave it out, put the rest and name it in the result with the reason."
     criteria:
       - key: 01a2a2b9-e3c0-7386-a038-acc051100a18
         name: "A Yard Log that does not read, or that is of a format newer than this `loft` reads, is left out whole and the others are put."
+      - key: 01a2bd7d-5311-74a5-931c-8fe9ddf2ba9a
+        name: "A symbolic link below `.yard/` is not followed: what lies behind one that stands for a folder of a branch is left out, and a Yard Log whose own folder holds one is left out whole."
       - key: 01a2a2b9-e3c0-7386-a038-acc19e299d11
         name: "A session file that does not read is left out, and the other versions of its Yard Log are put."
       - key: 01a2a2b9-e3c0-7386-a038-acc2bf9ec75a

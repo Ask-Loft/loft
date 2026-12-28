@@ -125,7 +125,7 @@ requirements:
     body: "The flush runs in the background, where nobody sees it fail, and not every host draws a toast of the mod's. What the hook adds to a prompt reaches the agent in each of them."
     criteria:
       - key: 01a2a854-8363-7292-a06f-4dfa3f1ba49d
-        name: "The notice names the address of Yard Server and the remote of each sign-in refused, and says that `loft remote login` signs in again."
+        name: "The notice names the address of Yard Server and the remote of each sign-in refused, and says that `loft remote login`, run in the repository connected to that remote, or `loft interface login <handle>` for another document's remote, signs in again."
       - key: 01a2a854-8364-77c9-a236-e76f0812dca6
         name: "The notice says that what was written waits on this machine and is sent once the person has signed in again."
       - key: 01a2a854-8364-77c9-a236-e7708a3bb9dd

@@ -6,7 +6,7 @@ body: |
 
   The cleaning reads the text alone. It asks for no account and no `HOME`, so a version that several people hold gives one record on every machine, whichever of them sends it. Yard Server holds a version once by its key and takes other contents under that key for a conflict, so the forms below stay as a release has first carried them.
 
-  A home directory is told by the folder it lies in. A folder of the project may be called `home` or `Users` too, as in `test/pages/home/hero.ts`, so the folder counts only where a path starts with it. An absolute path of another kind that starts the same way, such as a site's own `/home/feed`, is changed as well, which costs a word of the copy on Yard Server and nothing on the machine.
+  A home directory is told by the folder it lies in. A folder of the project may be called `home` or `Users` too, as in `test/pages/home/hero.ts`, so the folder counts only where a path starts with it. An absolute path of another kind that starts the same way, such as a site's own `/home/feed`, is changed as well, which costs a word of the copy on Yard Server and nothing on the machine. So are the words after a path that ends with the account's name on a Windows drive, where a separator of the same kind comes later in the sentence: `C:\Users\ada and docs\x` reads as a name with spaces.
 
   The cleaning looks for nothing else: a token, a password or a person's name that an agent writes into Yard Log goes as it was written.
 realizes:
@@ -45,15 +45,21 @@ requirements:
       - key: 01a2a2b7-9c6f-7413-b407-b4475d9fb2b7
         name: "A path whose separators are written `%2F`, `%5C` and `%3A`, as in the address of the Yard page, is cleaned as the path it stands for."
       - key: 01a2a2b7-9c6f-7413-b407-b448165bf581
-        name: "In an address of another scheme than `http` and `https`, such as `file:///Users/<name>` or `vscode://file/Users/<name>`, the path starts after the host."
+        name: "In an address of another scheme than `http` and `https`, such as `file:///Users/<name>` or `vscode://file/Users/<name>`, the path starts after the host, and at the last separator where more than one follows the host, as in `sqlite:////Users/<name>`."
       - key: 01a2a30b-cc14-7697-b763-0f736e88a8be
         name: "A `\\n`, `\\r` or `\\t` written out right before a path or an address, as in JSON text, counts as the character it stands for, so the path in `cwd:\\n/Users/<name>` is cleaned."
+      - key: 01a2bd7d-5312-753b-99dd-8575da9d84bb
+        name: "Right after `C:\\Users`, for the letter of any drive, a `\\n`, `\\r` or `\\t` counts so only before a home directory's path or an address, so `C:\\Users\\tj:/work` becomes `C:\\Users\\user:/work`."
       - key: 01a2a2b7-9c6f-7413-b407-b449ac009ad6
         name: "What follows the account's name in a path stays as it is, a folder's name made from a whole path excepted."
       - key: 01a2a2b7-9c6f-7413-b407-b44a82003072
         name: "An account's name is the letters, digits, `.`, `_`, `-`, `+`, `@` and `~` up to the next other character, without a full stop that closes it."
       - key: 01a2a2b7-9c6f-7413-b407-b44b4d00ef75
-        name: "An account's name on a Windows drive may hold spaces where a separator follows it."
+        name: "An account's name on a Windows drive may hold spaces, but not end with one, where a separator of the kind that stands before the name follows it."
+      - key: 01a2bd7d-5312-753b-99dd-8576ac758e9d
+        name: "`cp -r /mnt/c/Users/<name> /home/<name>/backup` becomes `cp -r /mnt/c/Users/user /home/user/backup`."
+      - key: 01a2bd7d-5312-753b-99dd-857705efc47f
+        name: "The words of `C:\\Users\\<name> and src/main.rs` after the account's name stay as they are."
   - key: 01a2a2b7-9c6f-7413-b407-b44caf3ea2bb
     statement:
       form: ubiquitous

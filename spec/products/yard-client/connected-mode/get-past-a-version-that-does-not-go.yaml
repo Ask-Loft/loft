@@ -2,9 +2,9 @@ key: 01a2a2b6-fe3e-73b6-a15f-223e2fe5ed0c
 slug: get-past-a-version-that-does-not-go
 name: "Get past a version that does not go"
 body: |
-  A batch does not go where Yard Server gives no answer in time, an answer that does not read, a `400` or a `413` without its own code, or a status that "Send versions to Yard Server" settles in no other way. The cause may be Yard Server or the way to it, and then no version would go. It may also be one version of the batch, which something on the way refuses or cannot carry in time, and then every other version would go but waits behind it. A token that Yard Server refuses is no such case: it says nothing of a version, and it ends the run at once, as "Send with the person's sign-in" states.
+  A batch does not go where Yard Server gives no answer in time, an answer that does not read, a `400` or a `413` without its own code, or a status that "Send versions to Yard Server" settles in no other way. The cause may be Yard Server or the way to it, and then no version would go. It may also be one version of the batch, which something on the way refuses or cannot carry in time, and then every other version would go but waits behind it. A token that Yard Server refuses is no such case: it says nothing of a version, and the run goes on with another sign-in or ends, as "Send with the person's sign-in" states.
 
-  The sending tells the two apart with a probe: one other version, sent alone. Where the probe does not go either, Yard Server takes nothing now, and the run ends with every version where it was. Where the probe goes, the sending sends the rest of the batch in halves, and halves of halves, until each part goes or holds a single version. A version that does not go alone is put off for an hour, as one that Yard Server will take later is, and the run goes on with the next batch. So one version never holds up the others, and a refused token or a server that is down puts nothing off.
+  The sending tells the two apart with a probe: one other version, sent alone. Where the probe does not go either, Yard Server takes nothing now, and the run ends with every version where it was. Where the probe goes, the sending sends the rest of the batch in halves, and halves of halves, until each part goes or holds a single version. A version that does not go alone is sent once more, since something on the way may refuse a request now and then. Where it does not go then either, it is put off for an hour, as one that Yard Server will take later is, and the run goes on with the next batch. So one version never holds up the others, and a refused token or a server that is down puts nothing off.
 
   The probe is the newest version that waits, the one least likely to have been tried before. After a run that failed, the next run probes with the version before it, and so on, so that versions that do not go at the end of the queue do not hide a Yard Server that works. A version that waits alone has nothing to be told apart by: its run ends `failed`, and the next one tries it again after the pause.
 
@@ -58,7 +58,7 @@ requirements:
   - key: 01a2a2b6-fe3e-73b6-a15f-224bb69f93ca
     statement:
       form: unwanted
-      if: "an entry does not go alone in a run whose probe has gone"
+      if: "an entry sent alone after the probe of its run has gone does not go, and does not go when it is sent once more right after that"
       system: "the sending"
       shall: "mark its version `later` in `~/.yard/flush.json` and go on with the run."
     criteria:
@@ -67,9 +67,13 @@ requirements:
       - key: 01a2a2b6-fe3e-73b6-a15f-224d8bb3b735
         name: "The mark holds the status of the answer and the code it gave, as in `403 forbidden`, the status alone where it gave none, as in `413`, or `no-answer` where no answer came in time."
       - key: 01a2a2b6-fe3e-73b6-a15f-224e3901625f
-        name: "An entry that its batch carried alone is marked without being sent again."
+        name: "An entry that its batch carried alone is sent again after the probe has gone, as a part of a batch is."
       - key: 01a2a2b6-fe3e-73b6-a15f-224fcd9d9a4f
         name: "The next batch is sent in the same run."
+      - key: 01a2bd7d-5311-74a5-931c-8fdd4927a743
+        name: "An entry that goes when it is sent once more is settled by that answer and not marked."
+      - key: 01a2bd7d-5311-74a5-931c-8fde469f8c9f
+        name: "Where every second request to Yard Server is answered `502`, no version is marked `later`."
       - key: 01a2a2b6-fe3e-73b6-a15f-22503c2bb330
         name: "The run ends `sent` where nothing else keeps it from doing so."
   - key: 01a2a2b6-fe3e-73b6-a15f-2251cc427a1a

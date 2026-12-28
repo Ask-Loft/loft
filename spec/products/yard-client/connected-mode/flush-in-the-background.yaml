@@ -4,7 +4,7 @@ name: "Flush in the background"
 body: |
   Every version is written by an agent of a session of Claude Code or Codex, and each such session already has a part that lives as long as it does and acts every 5 seconds: the Loft mod in Claude Code and the Codex Yard worker in Codex. They deliver the session's events to the page server that way, trying again what did not go, and they run `loft yard flush` the same way, without waiting for it. So no command an agent or a hook runs waits for Yard Server, and a batch that did not go is tried again even while the agent waits for the person.
 
-  The two hosts start the flush from what each knows. The Loft mod makes the session's writes of Yard Log itself, so it flushes after each of them and keeps on at its beat only while the last flush left work. A Codex agent writes through the shell, out of the worker's sight, so the worker flushes at its beat whenever the outbox holds entries it can send, other than those put off until later, and reads the outbox only until it finds one. No beat starts a process before the time a flush has said no run makes a request, so that a server that is down costs a session no process at each beat. A write of the mod starts one even then: it may be for another Yard Server, or the first since the person turned connected mode on in the middle of the session, and the run itself keeps away from an address that is paused. Only one flush sends at a time, so the flushes of many sessions cost one sending.
+  The two hosts start the flush from what each knows. The Loft mod makes the session's writes of Yard Log itself, so it flushes after each of them and keeps on at its beat only while the last flush left work, and an hour after one that left only versions put off. A Codex agent writes through the shell, out of the worker's sight, so the worker flushes at its beat whenever the outbox holds entries it can send, other than those put off until later whose time has not come, and reads the outbox only until it finds one. No beat starts a process before the time a flush has said no run makes a request, so that a server that is down costs a session no process at each beat. A write of the mod starts one even then: it may be for another Yard Server, or the first since the person turned connected mode on in the middle of the session, and the run itself keeps away from an address that is paused. Only one flush sends at a time, so the flushes of many sessions cost one sending.
 
   A run of the flush ends by itself after 5 minutes; whoever started it stops it after 6, in case it hangs, so that a stuck flush never holds the lock for long. A flush that runs when its session ends is stopped with it; the versions it did not send wait in the outbox for the next session, whose first beat flushes them.
 
@@ -20,7 +20,7 @@ requirements:
       form: state_driven
       while: "a session with the Loft plugin runs"
       system: "the Loft mod"
-      shall: "run `loft yard flush` without waiting for it after each write of Yard Log it makes, at the session's first beat, and at each later beat while the last flush it ran left work."
+      shall: "run `loft yard flush` without waiting for it after each write of Yard Log it makes, at the session's first beat, at each later beat while the last flush it ran left work, and at the first beat an hour after one that left only versions put off."
     criteria:
       - key: 01a213ce-418e-700f-b0fe-78c49e9b08cb
         name: "After a write through Yard's tools, the mod runs `loft yard flush` once the tool call has returned, and the call does not wait for it."
@@ -35,7 +35,9 @@ requirements:
       - key: 01a2a2b9-e3c0-7386-a038-aca6bcf6c39b
         name: "A write runs `loft yard flush` whatever outcome and `notBefore` the last flush gave."
       - key: 01a213ce-418e-700f-b0fe-78c8c00b45f7
-        name: "A beat runs no flush where the last one ended `sent` or `empty` with no entry `remaining`."
+        name: "A beat runs no flush where the last one ended `sent` or `empty` with no entry `remaining` and none `later`."
+      - key: 01a2bd7d-5311-74a5-931c-8fdbd1fddf5e
+        name: "Where the last flush ended `sent` or `empty` with no entry `remaining` and counted entries `later`, the first beat an hour after it ended runs one, and no beat before that does."
       - key: 01a21406-1007-7756-963c-2309d5987ae6
         name: "A beat runs no flush where the last one ended `off`."
       - key: 01a213ce-418e-700f-b0fe-78c944debb80
@@ -62,13 +64,15 @@ requirements:
       - key: 01a21406-1007-7756-963c-230cbc0e6521
         name: "A beat where the outbox holds only entries for another address, or of a newer `yardlog-outbox` version, runs no flush."
       - key: 01a216fa-feab-729d-9d66-ce58f509b86b
-        name: "A beat where every entry for such an address is one whose version `~/.yard/flush.json` records as `later` runs no flush."
+        name: "A beat where every entry for such an address is one whose version `~/.yard/flush.json` records as `later` runs no flush before the time before which they are not sent again."
+      - key: 01a2bd7d-5311-74a5-931c-8fdc77ec9378
+        name: "The first beat after that time runs `loft yard flush`."
       - key: 01a21406-1007-7756-963c-230dcfa9347f
         name: "A beat runs no flush for an address before the time before which no run makes a request to it, as `~/.yard/flush.json` records it."
       - key: 01a21dc4-1383-72e5-acab-a992c156269d
         name: "A beat reads the entries of the outbox only until it finds one it would flush for."
       - key: 01a21dc4-1383-72e5-acab-a9930f582e8f
-        name: "A beat passes over an entry whose version `~/.yard/flush.json` records as `later` by its file name, without reading it."
+        name: "A beat passes over an entry whose version `~/.yard/flush.json` records as `later`, and whose time has not come, by its file name, without reading it."
       - key: 01a21406-1007-7756-963c-230e4274c2ec
         name: "A worker with neither the two variables nor a kept sign-in that covers a Yard Server runs no flush."
       - key: 01a2a2b9-e3c0-7386-a038-aca8450525fb

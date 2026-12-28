@@ -66,7 +66,7 @@ requirements:
       - key: 01a2a2b9-2d1e-703f-8a67-598d767dae28
         name: "A run with nothing to send to the address refreshes no token for it."
       - key: 01a2a2b9-2d1e-703f-8a67-598e7c42772e
-        name: "Where more than one kept sign-in covers the address, the run uses the first that gives a token, in the order of their remotes' addresses."
+        name: "Where more than one kept sign-in covers the address, the run uses the first that gives a token which Yard Server does not refuse, in the order of their remotes' addresses."
       - key: 01a2a2b9-2d1e-703f-8a67-598ff1c0ef15
         name: "A request for a token waits no longer for its answer than a batch does."
   - key: 01a2a2b9-2d1e-703f-8a67-59901e5f90a6
@@ -79,20 +79,31 @@ requirements:
       - key: 01a2a2b9-2d1e-703f-8a67-5991ac65571a
         name: "Every entry for the address stays in the outbox."
       - key: 01a2a2b9-2d1e-703f-8a67-5992c995e7db
-        name: "After a refused refresh, the error names the remote and `loft remote login`, which signs in to it again."
+        name: "After a refused refresh, the error names the remote and says that `loft remote login`, run in the repository connected to it, or `loft interface login <handle>` for another document's remote, signs in to it again."
       - key: 01a2a2b9-2d1e-703f-8a67-5993c520d967
         name: "Where the authorization server gives no answer in time, the error says so and asks for no sign-in."
       - key: 01a2a2b9-2d1e-703f-8a67-59942e6f28a5
         name: "A run that asked for a token and got none keeps the sending away from the address as a run whose batch did not go does."
+  - key: 01a2bd7d-5312-753b-99dd-85722cac80cb
+    statement:
+      form: unwanted
+      if: "Yard Server refuses with `401` and the code `unauthenticated` the access token of a kept sign-in, and another that covers the address has not been asked for one in the run"
+      system: "the sending"
+      shall: "send the same request again with the access token of the next that gives one."
+    criteria:
+      - key: 01a2bd7d-5312-753b-99dd-8573c0c9f4eb
+        name: "With two kept sign-ins over one Yard Server, of which it refuses the first, one run sends every entry with the second and ends `sent`."
+      - key: 01a2bd7d-5312-753b-99dd-85746c220d55
+        name: "A sign-in whose access token Yard Server refused is not asked again in the run."
   - key: 01a2a3de-149c-706f-b91d-7f4e138ad6cd
     statement:
       form: unwanted
-      if: "Yard Server refuses the access token with `401` and the code `unauthenticated`"
+      if: "Yard Server refuses the access token with `401` and the code `unauthenticated`, and no other sign-in gives one"
       system: "the sending"
       shall: "end the run for the address as `failed` with no further request."
     criteria:
       - key: 01a2a3de-149c-706f-b91d-7f4f8f217a2b
-        name: "Where a kept sign-in gave the token, the error names the status, the remote and `loft remote login`, which signs in to it again."
+        name: "Where a kept sign-in gave the token, the error names the status and the remote, and says that `loft remote login`, run in the repository connected to it, or `loft interface login <handle>` for another document's remote, signs in to it again."
       - key: 01a2a3de-149c-706f-b91d-7f5084ca10e6
         name: "Where the refused token is the one `LOFT_YARD_SERVER_TOKEN` names, the error names the status and no sign-in."
       - key: 01a2a417-0f06-7499-915c-85e9ea199199
@@ -102,7 +113,7 @@ requirements:
   - key: 01a2a854-8364-77c9-a236-e77567c7de77
     statement:
       form: unwanted
-      if: "a run for an address fails because the authorization server refuses to refresh each kept sign-in that covers it, or because Yard Server refuses with `401` and the code `unauthenticated` the access token that one of them gave"
+      if: "a run for an address fails because each kept sign-in that covers it is refused, by the authorization server its refresh or by Yard Server, with `401` and the code `unauthenticated`, the access token it gave"
       system: "the sending"
       shall: "record in `~/.yard/flush.json` that the address waits for a new sign-in, with the client of each sign-in so refused."
     body: "A server that does not answer, or that asks to come back later, is tried again, and the failure passes by itself. A refused sign-in stays refused until the person replaces it, so whoever tells them has to know the two apart."

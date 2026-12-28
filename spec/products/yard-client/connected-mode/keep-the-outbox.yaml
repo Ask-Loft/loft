@@ -6,11 +6,11 @@ body: |
 
   One outbox serves every tree and every Yard Server on the machine. Each entry names the address of the Yard Server it is for, and sending takes only the entries of its own address, so that turning connected mode to another server never sends a version where it was not meant to go. The address goes no further than the machine. An entry is named by its version's key alone, so a version waits for one Yard Server at a time.
 
-  Beside the outbox, `~/.yard/flush.json` records for each address how the last run of the sending ended, how many runs in a row a batch did not go, the time before which no run makes a request, and which versions are put off, with the time before which they are not sent again: those Yard Server will take later, each with its code, and those that did not go alone while another version did, each with what became of it. A version put off this way stays marked until a run sends it again, as a deferred message of a mail queue does, so that a person reading `loft yard status` sees why it waits, and the Codex Yard worker does not wake the flush for it alone.
+  Beside the outbox, `~/.yard/flush.json` records for each address how the last run of the sending ended, how many runs in a row a batch did not go, the time before which no run makes a request, and which versions are put off, with the time before which they are not sent again: those Yard Server will take later, each with its code, and those that did not go alone while another version did, each with what became of it. A version put off this way stays marked until a run sends it again, as a deferred message of a mail queue does, so that a person reading `loft yard status` sees why it waits, and the Codex Yard worker does not wake the flush for it alone before that time.
 
   A version that Yard Server refused is moved aside into `~/.yard/outbox/dead/` with the reason, so that it holds up no other, as is a file that is no entry. No run of the sending reads it there, and none is removed for its age, so that no version is lost without a word: `loft yard backfill` takes the refused ones back, when the person runs it.
 
-  A version is copied after its write is saved and before the lock of Yard Log is released. A crash between the two leaves the version saved and never sent, which is the better failure: the outbox never holds a version that Yard Log does not. Versions that a merge of Yard Log brings in, and versions a crash left unsent, are put there by `loft yard backfill`.
+  A version that an Act of the person wrote, such as that of a task which goes into Build again once they approve a change to the specification, names them and gets no copy: Yard Server holds the block as the last agent to write it left it. Any other version is copied after its write is saved and before the lock of Yard Log is released. A crash between the two leaves the version saved and never sent, which is the better failure: the outbox never holds a version that Yard Log does not. Versions that a merge of Yard Log brings in, and versions a crash left unsent, are put there by `loft yard backfill`.
 
   A batch of versions carries at most 1 MiB, and Yard Server refuses a larger one for good. A version that would not fit a batch of its own, such as a `loft` block with a large report or a session file that has grown, is left out of the outbox with a warning, rather than refused and moved aside once it is sent. Yard Log keeps it, and of a session file Yard Server keeps the last version that fit.
 realizes:
@@ -24,7 +24,7 @@ requirements:
       form: event_driven
       when: "a write of Yard Log in connected mode adds versions of blocks or stages"
       system: "`yardlog-store`"
-      shall: "put an entry for each new version into `~/.yard/outbox/<version key>.json`, after the write is saved and before the lock of Yard Log is released."
+      shall: "put an entry for each new version that an agent wrote into `~/.yard/outbox/<version key>.json`, after the write is saved and before the lock of Yard Log is released."
     criteria:
       - key: 01a20dc8-c593-7357-875c-81a247c61fa1
         name: "A `loft yard write`, a `loft yard task`, a `loft yard published` and a `loft yard codex hook` that add versions put one entry for each version of a block or stage they add."
@@ -40,6 +40,8 @@ requirements:
         name: "A write that adds no version of a block or stage puts no entry for one."
       - key: 01a20dc8-c593-7357-875c-81a8ebaaa6b5
         name: "The person's answers and decisions put no entry for a version of a block or stage."
+      - key: 01a2bd7d-5311-74a5-931c-8fdf049f681b
+        name: "A version whose Act is the person's puts no entry, also where an agent's command recorded that Act for them."
       - key: 01a20dc8-c593-7357-875c-81a9cf2d6bc2
         name: "An upgrade of Yard Log puts no entry for a version of a block or stage."
       - key: 01a20dc8-c593-7357-875c-81aafbe7e696

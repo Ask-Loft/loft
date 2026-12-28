@@ -53,6 +53,8 @@ requirements:
         name: "A write makes no request to find the address and refreshes no token."
       - key: 01a2a2b9-2d1f-70bf-a31f-3d2fe6501850
         name: "`LOFT_REMOTE_ENDPOINT` and `LOFT_REMOTE_TOKEN` change nothing of the address."
+      - key: 01a2bd7d-5312-753b-99dd-8578b21a9379
+        name: "The page server runs without `LOFT_YARD_SERVER_ENDPOINT` and `LOFT_YARD_SERVER_TOKEN`, whichever session or command started it, so a write made on the page puts entries only as `loft.yardServer` and the sign-in of its own tree say."
   - key: 01a20dc8-c593-7357-875c-81f5e3e9f4d1
     statement:
       form: state_driven
