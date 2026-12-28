@@ -47,9 +47,9 @@ the new digest here, and follow the last section.
 
 # Each work in `NOTICE`
 
-Every file here but this README and the licenses is a work that `loft` embeds, named by its file
-name up to the first `.` or `-`, with its license beside it as `<name>.LICENSE`. The repository's
-`NOTICE` names each one with the release and the copyright recorded here and holds its license
-whole. After a work moves to another release, or a new one comes here, change `NOTICE` and the
-table `NAMED` of `crates/loft-cli/tests/release/notice.rs`, which fails until both agree with this
-README, then run the page's tests.
+Every file here but this README is a work that `loft` embeds or the license beside it. The table
+`WORKS` of `crates/loft-cli/tests/release/notice.rs` lists each work with its license, the release
+and the copyright recorded here, and the package it comes from. The repository's `NOTICE` names
+each work by that release and copyright and holds its license whole. After a work moves to another
+release, or a new one comes here, change `NOTICE` and that table, then run the page's tests: the
+test fails on a file the table does not list, and until the table, this README and `NOTICE` agree.
