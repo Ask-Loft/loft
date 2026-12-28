@@ -1,17 +1,20 @@
 //! The parts of a main Assembly's spec diff through the commands: a read gives each part of the
 //! approved spec diff by the keys of its nodes, and each task by the sub-assembly that works it;
 //! the approval of the spec diff, a task of Build and the plan are refused where the split asks
-//! more of them, each refusal changing no file.
+//! more of them, each refusal changing no file; and the main's brief at Build counts each
+//! sub-assembly's part and lists the nodes of the main's own part alone.
 
 use std::fs;
 use std::path::Path;
 
 use serde_json::{Value, json};
 
-use super::SHARE;
+use super::flag::REMOVE_A_BOOK_FILE;
+use super::{SHARE, STORE_A_SHELF, STORE_A_SHELF_KEY};
 use crate::common::served::{Served, log_of};
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{Yard, block, document};
+use crate::yard::assembly::station_briefs::text_at;
 use crate::yard::assembly::{SERVED, approve, assembly, moving, planned, sized, started_with};
 
 /// The Features of the Reading List the answer names: Add a book under the first aim, and Share a
@@ -279,4 +282,79 @@ fn a_plan_is_refused_until_its_tasks_name_every_sub_assembly_and_a_read_gives_ea
     assert_eq!(share["subAssembly"], 2, "{share}");
     assert_eq!(share["subAssemblyKey"], key, "{share}");
     assert_eq!(share["subAssemblyBranch"], "feat/share-it", "{share}");
+}
+
+/// The proposed decision Index books by author, which the answer names under the first aim.
+const BY_AUTHOR: &str = "decisions/index-books-by-author.yaml";
+const BY_AUTHOR_KEY: &str = "00000000-0000-4000-8000-000000000078";
+/// The criterion of Remove a book that no aim names.
+const ABSENT: &str = "00000000-0000-4000-8000-00000000002f";
+const ABSENT_NAME: &str = "Removing an absent book reports the book as absent, by its title.";
+
+/// [`main_specifying`], whose spec diff gives Keep a shelf a criterion of Add a book and the
+/// decision Index books by author changed, Share it a criterion of Share a list changed, and the
+/// main [`ABSENT`] and the decision Store a shelf in one file changed, which the agent's decision
+/// bears on, approved; its agent at Build.
+fn main_owning() -> Yard {
+    let yard = main_specifying();
+    changed(&yard, true);
+    let scratch = &yard.scratch;
+    scratch.edit(BY_AUTHOR, "by author.\"", "by author, then by title.\"");
+    scratch.edit(STORE_A_SHELF, "read whole.\"", "always read whole.\"");
+    scratch.edit(
+        REMOVE_A_BOOK_FILE,
+        "reports the book as absent and changes nothing.",
+        "reports the book as absent, by its title.",
+    );
+    let owning = json!({"id": "owning", "kind": "decision", "stage": "specify",
+                        "title": "The main keeps the rest", "consequence": "Readers see it whole.",
+                        "takenBy": "agent", "bearsOn": [ABSENT, STORE_A_SHELF_KEY]});
+    let mut batch: Vec<Value> = serde_json::from_str(&spec_diff("view")).unwrap();
+    batch[1]["answers"][0]["metBy"] = json!([ADD_A_BOOK, BY_AUTHOR_KEY]);
+    batch.insert(0, owning);
+    let sent = yard.write("s1", &Value::Array(batch).to_string(), &["--send"]);
+    assert_eq!(sent["outcome"], "written", "{sent}");
+    approve(&yard, "spec");
+    let moved = yard.write("s1", &moving("specify", "build"), &[]);
+    assert_eq!(moved["outcome"], "written", "{moved}");
+    yard
+}
+
+#[test]
+fn a_main_s_build_brief_counts_each_sub_assembly_s_part_and_lists_the_main_s_own_nodes_alone() {
+    let yard = main_owning();
+    let text = text_at(&yard, "build");
+    let pin = &assembly(&yard)["pins"][0];
+    assert!(text.contains(pin["stateRoot"].as_str().unwrap()), "{text}");
+    if let Some(commit) = pin["commit"].as_str() {
+        assert!(text.contains(commit), "{text}");
+    }
+    let none = "0 nodes and 0 decisions";
+    let row = |sub: &str, changes: &str| format!("| {sub} | {none} | {changes} | {none} |");
+    let counted = [
+        row("1, Keep a shelf", "1 node and 1 decision"),
+        row("2, Share it", "1 node and 0 decisions"),
+    ];
+    for line in counted {
+        assert!(text.lines().any(|at| at == line), "no row {line}: {text}");
+    }
+    let line = |key: &str| {
+        (text.lines().find(|line| line.contains(key)))
+            .unwrap_or_else(|| panic!("no line names {key}: {text}"))
+    };
+    assert_eq!(
+        line(ABSENT),
+        format!("- changed criterion AC-4 `{ABSENT}`: {ABSENT_NAME}")
+    );
+    assert_eq!(
+        line(STORE_A_SHELF_KEY),
+        format!("- changed decision ADR-1 `{STORE_A_SHELF_KEY}`: Store a shelf in one file")
+    );
+    for parted in [ADDED, SERVED, BY_AUTHOR_KEY] {
+        assert!(!text.contains(parted), "{parted}: {text}");
+    }
+    assert!(
+        text.contains("A read of the main gives each part by the keys of its nodes"),
+        "{text}"
+    );
 }

@@ -37527,6 +37527,36 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "the_brief_says_whether_the_session_that_asks_recorded_anything_before_the_cycle_began"
         body: d97d4562850a132d82110345d25bb64d3d70b58b1127611e6b5483b4aca2e27b
+  - node: 01a2bc0a-10bc-7633-9fb1-b7a3dbf2aa11
+    reviewed: ecb1107b33e8e361b2f1e98f42649ae03f01cd0fdfd0cdb66f45eed58dda5a3a
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/parts.rs"
+        name: "a_main_s_build_brief_counts_each_sub_assembly_s_part_and_lists_the_main_s_own_nodes_alone"
+        body: b7a38f062332e4e5e1fd8b83fe0b754f18acb9253f8813081cb197e0d6483f58
+  - node: 01a2bc0a-10bc-7633-9fb1-b7a4324a74ba
+    reviewed: 40a77deee0c9e5154465a23602a9bef7f2ddbd1ee19d479c7944d88a78b37ad2
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/parts.rs"
+        name: "a_main_s_build_brief_counts_each_sub_assembly_s_part_and_lists_the_main_s_own_nodes_alone"
+        body: b7a38f062332e4e5e1fd8b83fe0b754f18acb9253f8813081cb197e0d6483f58
+  - node: 01a2bc0a-10bc-7633-9fb1-b7a5b0c57fe2
+    reviewed: b26478f74dcb238e2f0a463cac90e4e4959d68bae5ffe963119cbf513c8db9c5
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/parts.rs"
+        name: "a_main_s_build_brief_counts_each_sub_assembly_s_part_and_lists_the_main_s_own_nodes_alone"
+        body: b7a38f062332e4e5e1fd8b83fe0b754f18acb9253f8813081cb197e0d6483f58
+  - node: 01a2bc0a-10bc-7633-9fb1-b7a63d7af7ae
+    reviewed: 571f26a6a92f5440041e2f44593971f10b3caaf107024b82028fe43427906f24
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/parts.rs"
+        name: "a_main_s_build_brief_counts_each_sub_assembly_s_part_and_lists_the_main_s_own_nodes_alone"
+        body: b7a38f062332e4e5e1fd8b83fe0b754f18acb9253f8813081cb197e0d6483f58
+  - node: 01a2bc0a-10bc-7633-9fb1-b7a724678c3a
+    reviewed: 7f425a5108cc3206b0d4dbf2038269e34590f946b2258d008cea8aa57d108c1f
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/parts.rs"
+        name: "a_main_s_build_brief_counts_each_sub_assembly_s_part_and_lists_the_main_s_own_nodes_alone"
+        body: b7a38f062332e4e5e1fd8b83fe0b754f18acb9253f8813081cb197e0d6483f58
   - node: 01a24043-6b89-71c6-bc34-9e549affc4aa
     reviewed: 1f19869cbdcd3b837ec9441e45fb9b3e712a6976f528ba5abc6d50b90f06609a
     tests:
