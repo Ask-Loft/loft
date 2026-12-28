@@ -12,10 +12,11 @@ use std::cell::OnceCell;
 use std::collections::BTreeSet;
 
 use serde_json::{Value, json};
-use yardlog::assembly::gates;
 use yardlog::assembly::standing::behind::{HeldTo, MovedNode, Touches, touches};
+use yardlog::assembly::{gates, reach};
 use yardlog::record::assembly::Commit;
 use yardlog::record::body::{Touched, TouchedNode};
+use yardlog::record::line::{GateId, SPEC_APPROVED};
 use yardlog::{Key, YardLog};
 use yardlog_store::base::Behind;
 
@@ -131,6 +132,7 @@ impl<'a> Against<'a> {
             diff: render_spec_diff::node_keys(self.log),
             named: self.named(),
             as_approved: BTreeSet::new(),
+            every_node: false,
         }
     }
 
@@ -145,6 +147,7 @@ impl<'a> Against<'a> {
             diff: gates::latest_pin(self.log).map(|_| approved),
             named: self.named(),
             as_approved: BTreeSet::new(),
+            every_node: false,
         }
     }
 
@@ -159,8 +162,9 @@ impl<'a> Against<'a> {
 
     /// The move of the base from the commit `from` to the commit `to`, whose commits are
     /// `commits`, measured against what the Assembly holds to, `held`: a node that stands at `to`
-    /// as the approved spec diff of the split has it touches nothing. The split is read only where
-    /// the move changes a node.
+    /// as the approved spec diff of the split has it touches nothing, and any other touches a main
+    /// that awaits a sub-assembly's part. The split and the sub-assemblies' Yard Logs are read only
+    /// where the move changes a node.
     pub fn measure(&self, (from, to): (&str, &str), commits: &[Commit], held: HeldTo) -> Measured {
         let files: BTreeSet<String> = (commits.iter())
             .flat_map(|commit| &commit.files)
@@ -179,6 +183,7 @@ impl<'a> Against<'a> {
             as_approved: split.map_or_else(BTreeSet::new, |split| {
                 as_approved((self.branch, split), &nodes, to)
             }),
+            every_node: !nodes.is_empty() && self.awaits_a_part(),
             ..held
         };
         let touches = touches(files.iter().map(String::as_str), &nodes, &held);
@@ -188,6 +193,27 @@ impl<'a> Against<'a> {
             uncompared,
             touches,
         }
+    }
+
+    /// Whether the Assembly is a main whose split holds a sub-assembly, neither shipped nor
+    /// dropped as the main records it (a sub-assembly's drop drops its main's task), that has not
+    /// passed its gate spec approved: one not started, one no worktree on its branch holds, or one
+    /// whose Yard Log records no pass. A rebase onto a move that changes a node otherwise than the
+    /// main's approved spec diff has it would leave that sub-assembly's part on no commit of the
+    /// main's branch.
+    fn awaits_a_part(&self) -> bool {
+        let Ok(gate) = GateId::parse(SPEC_APPROVED) else {
+            return false;
+        };
+        if self.log.is_sub_assembly() || !parts_approved(self.log) {
+            return false;
+        }
+        (reach::unshipped(self.log).into_iter()).any(|sub| {
+            (sub.started.as_ref()).is_none_or(|started| {
+                !(self.branch.sub_assembly(started, None))
+                    .is_ok_and(|(_, log)| gates::passed(&log, &gate))
+            })
+        })
     }
 }
 

@@ -3,14 +3,15 @@
 //! change a spec node the Assembly's approved spec diff or its answer holds, no task is made
 //! active and no block that serves a gate is sent until the person answers a base-move question
 //! naming the new merge base or a later commit, each refusal naming the nodes and changing no
-//! file; a node brought as the main's approved spec diff has it holds back nothing. A check whose
-//! last run came before the rebase reads as not run since it.
+//! file; a node brought as the main's approved spec diff has it, as the commit the rebase rewrote
+//! holds that spec diff, holds back nothing. A check whose last run came before the rebase reads as
+//! not run since it.
 
 use serde_json::{Value, json};
 use software_plant::GitScenario;
 use software_plant::git::Made;
 
-use super::super::{ADD_A_BOOK_FILE, PINNED, at_once, committing_spec, main_planned};
+use super::super::{ADD_A_BOOK_FILE, at_once, committing_spec, holding, main_planned};
 use super::{
     ABSENT, ABSENT_PATH, FETCHED, MERGE_BASE, MOVED, TIP, absent_changed, answered_with, asking,
     at_qa, made, main_reading, refused, says, tracking,
@@ -147,6 +148,10 @@ fn a_rebase_that_brought_no_change_to_a_node_the_assembly_holds_to_holds_back_no
     assert!(activates(&yard, "work"));
 }
 
+/// The commit a rebase of the main made of its commit of `spec/`, whose `spec/` holds the main's
+/// approved state as well.
+const REWRITTEN: &str = "6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b";
+
 #[test]
 fn a_node_a_rebase_brought_as_the_main_s_approved_spec_diff_has_it_holds_back_nothing() {
     let brought = [made(TIP, "Shelve", &[&format!("spec/{ADD_A_BOOK_FILE}")])];
@@ -161,8 +166,14 @@ fn a_node_a_rebase_brought_as_the_main_s_approved_spec_diff_has_it_holds_back_no
         let mut yard = main_planned();
         yard.git = main_reading(&yard);
         kept(&mut yard, "build");
-        // The rebase replayed the main's commit of `spec/` onto the tip, which holds its state.
-        let replayed = committing_spec(yard.git.clone(), TIP, &[PINNED]);
+        // The rebase rewrote the main's commit of `spec/` onto the tip, and git's reflog keeps the
+        // one it replaced: the nodes are compared at the rewritten commit.
+        let replayed = committing_spec(yard.git.clone(), TIP, &[REWRITTEN]);
+        let replayed = holding(
+            replayed.base("rewritten", REWRITTEN),
+            ("rewritten", &yard.scratch),
+            0x5000,
+        );
         yard.git = rebased(replayed, &brought, tip);
         assert_eq!(activates(&yard, "launch"), !holds, "held: {holds}");
     }

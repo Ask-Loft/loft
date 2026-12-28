@@ -2,15 +2,24 @@
 //! it: a node its spec diff changes touches it, and so does a file the branch changes, but a node
 //! the move brings in as the main's approved spec diff has it touches neither the main nor a
 //! sub-assembly; a move that changes neither touches nothing, and before the Assembly has a spec
-//! diff only the files count.
+//! diff only the files count. While a sub-assembly of a main's split has not passed its gate spec
+//! approved, a move that changes any node otherwise than the main's approved spec diff has it
+//! touches the main, since a rebase onto it would leave the approved state on no commit.
 
+use serde_json::Value;
 use software_plant::GitScenario;
 use software_plant::git::Made;
 
-use super::super::{ADD_A_BOOK_FILE, ADDED, at_once, main_planned, read, viewed, write_in};
-use super::{ABSENT, ABSENT_FILE, MOVED, TIP, behind_in, entry, made, main_reading, moved_base};
+use super::super::{
+    ADD_A_BOOK_FILE, ADDED, SUB, at_once, main_planned, read, sub_started, viewed, write_in,
+};
+use super::{
+    ABSENT, ABSENT_FILE, MOVED, TIP, behind_in, dropped, entry, made, main_reading,
+    main_reading_beside, moved_base, parts_dropped,
+};
 use crate::common::Scratch;
 use crate::common::yard::Yard;
+use crate::yard::assembly::SERVED;
 
 /// The move of the base that changes Add a book's file and, in a commit of its own, `files`.
 fn moved(files: &[&str]) -> [Made; 2] {
@@ -31,7 +40,7 @@ fn sorted(scratch: &Scratch) {
 
 /// A read of the main of `yard` after a move of its base that changes `src/lend.rs` and leaves
 /// `spec/` at its tip as `tip` leaves the Reading List.
-fn main_read(yard: &Yard, tip: impl Fn(&Scratch)) -> serde_json::Value {
+fn main_read(yard: &Yard, tip: impl Fn(&Scratch)) -> Value {
     let (based, tipped) = (Scratch::with_reading_list(), Scratch::with_reading_list());
     tip(&tipped);
     let moved = moved(&["src/lend.rs"]);
@@ -59,9 +68,10 @@ fn a_node_the_move_brings_in_as_the_main_s_approved_spec_diff_has_it_touches_not
     assert_eq!(behind["touches"], false, "{behind}");
 }
 
-#[test]
-fn a_move_that_changes_neither_touches_nothing() {
-    let yard = main_planned();
+/// A read of the main of `yard`, its worktree beside each of `others` on its branch, after a move
+/// of its base that changes `src/lend.rs` and the criterion [`ABSENT`], which neither the main's
+/// spec diff nor its answer names.
+fn absent_moved(yard: &Yard, others: &[(&Scratch, &str)]) -> Value {
     let based = Scratch::with_reading_list();
     let tipped = Scratch::with_reading_list();
     tipped.edit(ABSENT_FILE, "changes nothing.", "changes nothing at all.");
@@ -70,11 +80,42 @@ fn a_move_that_changes_neither_touches_nothing() {
         "Absent books",
         &[&format!("spec/{ABSENT_FILE}"), "src/lend.rs"],
     )];
-    let git = moved_base(main_reading(&yard), &moved, (&based, &tipped));
-    let read = read(&yard, &git, &yard.scratch);
-    let behind = behind_in(&read);
-    assert_eq!(entry(behind, "nodes", ("key", ABSENT))["touches"], false);
-    assert_eq!(behind["touches"], false, "{behind}");
+    let git = moved_base(main_reading_beside(yard, others), &moved, (&based, &tipped));
+    read(yard, &git, &yard.scratch)
+}
+
+/// Whether the move a read of a main gives touches the main by the criterion [`ABSENT`].
+fn by_absent(read: &Value) -> &Value {
+    &entry(behind_in(read), "nodes", ("key", ABSENT))["touches"]
+}
+
+#[test]
+fn a_move_that_changes_neither_touches_nothing() {
+    let yard = main_planned();
+    parts_dropped(&yard);
+    let read = absent_moved(&yard, &[]);
+    assert_eq!(by_absent(&read), false);
+    assert_eq!(behind_in(&read)["touches"], false, "{read}");
+}
+
+#[test]
+fn a_move_of_any_node_touches_a_main_while_a_sub_assembly_of_its_split_has_not_passed_spec_approved()
+ {
+    let yard = main_planned();
+    assert_eq!(by_absent(&absent_moved(&yard, &[])), true, "none started");
+    dropped(&yard, ("share", 2, SERVED));
+    let (sub, git) = sub_started(&yard, |_| {});
+    let beside = [(&sub, SUB)];
+    assert_eq!(by_absent(&absent_moved(&yard, &beside)), true, "at Specify");
+    assert_eq!(by_absent(&absent_moved(&yard, &[])), true, "not found");
+    // Keep a shelf's view holds its part, which passes its gate spec approved.
+    at_once(&sub);
+    let (code, written) = write_in(&yard, &git, &sub, &viewed("view"), &[]);
+    assert_eq!(code, Some(0), "{written}");
+    assert_eq!(written["part"]["holds"], true, "{written}");
+    let read = absent_moved(&yard, &beside);
+    assert_eq!(by_absent(&read), false, "{read}");
+    assert_eq!(behind_in(&read)["touches"], false, "{read}");
 }
 
 /// The sub-assembly Keep a shelf of `yard`'s main, started in a worktree cut from the base, its

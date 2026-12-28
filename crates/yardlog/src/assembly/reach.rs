@@ -12,7 +12,7 @@ use super::parts::{self, Contents, Pinned, Revisions};
 use crate::actor::act::{Actor, Agent, Channel, Time};
 use crate::log::{YardLog, order};
 use crate::record::assembly::MainReturn;
-use crate::record::body::{Body, SubAssemblyLog, TaskState};
+use crate::record::body::{Body, SubAssembly, SubAssemblyLog, TaskState};
 use crate::record::keys::{ResponseKey, YardLogKey};
 use crate::record::line::{GateId, SPEC_APPROVED};
 
@@ -118,10 +118,26 @@ pub fn reached(
 }
 
 /// Each sub-assembly at work of the main Assembly whose Yard Log is `main`, in the order of its
-/// tasks: each a task of it names as started, but one whose task is dropped or done, or whose
-/// merge the main records among its base's moves.
+/// tasks: each of [`unshipped`] that has started.
 #[must_use]
 pub fn at_work(main: &YardLog) -> Vec<AtWork> {
+    unshipped(main)
+        .into_iter()
+        .filter_map(|sub| {
+            Some(AtWork {
+                number: sub.number,
+                started: sub.started.clone()?,
+            })
+        })
+        .collect()
+}
+
+/// Each sub-assembly of the split of the main Assembly whose Yard Log is `main` that is neither
+/// shipped nor dropped, as the main records it, in the order of its tasks: each a task of it names,
+/// started or not, but one whose task is dropped or done, or whose merge the main records among its
+/// base's moves.
+#[must_use]
+pub fn unshipped(main: &YardLog) -> Vec<&SubAssembly> {
     let merged: Vec<YardLogKey> = (main.assembly().into_iter())
         .flat_map(|assembly| &assembly.moves)
         .filter_map(|moved| moved.sub.key)
@@ -133,12 +149,6 @@ pub fn at_work(main: &YardLog) -> Vec<AtWork> {
             }
             _ => None,
         })
-        .filter_map(|sub| {
-            Some(AtWork {
-                number: sub.number,
-                started: sub.started.clone()?,
-            })
-        })
-        .filter(|sub| !merged.contains(&sub.started.key))
+        .filter(|sub| (sub.started.as_ref()).is_none_or(|started| !merged.contains(&started.key)))
         .collect()
 }

@@ -3,12 +3,16 @@
 //! at Build lead to the earliest commit of the branch, from its merge base with its base to its
 //! head, whose `spec/` holds that state root, found again at each read; before `spec/` is committed
 //! at that state, they say that no commit of the branch holds it, and give no other commit in its
-//! place. A commit of `spec/` past Specify goes through where it holds the pinned state root.
+//! place. After a rebase they lead to the rewritten commit, never to the one it replaced, and read
+//! the same once git drops that one. A commit of `spec/` past Specify goes through where it holds
+//! the pinned state root.
 
 use serde_json::{Value, json};
+use software_plant::GitScenario;
 
 use super::sub_assembly::{committing_spec, holding};
 use super::{approve, assembly, moving, specified, specifying};
+use crate::common::Scratch;
 use crate::common::base::COMMIT;
 use crate::common::served::{Served, log_of};
 use crate::common::yard::claude::{PRODUCT, denied, hook, running};
@@ -113,6 +117,43 @@ fn a_spec_diff_approved_before_spec_was_committed_leads_to_the_commit_that_then_
     assert_eq!(
         page["yardLog"]["assembly"]["specDiff"]["commit"], COMMITTED,
         "{page}"
+    );
+}
+
+/// The commit of the base onto which the branch was rebased.
+const ONTO: &str = "6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a";
+
+/// The commit the rebase made of [`COMMITTED`], whose `spec/` holds the approved state as well.
+const REWRITTEN: &str = "6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b";
+
+/// `git` after a rebase of the branch onto [`ONTO`], which rewrote its commit of `spec/` as
+/// [`REWRITTEN`], whose `spec/` holds `scratch`'s as it now is.
+fn rebased(git: GitScenario, scratch: &Scratch) -> GitScenario {
+    let git = committing_spec(git.base("refs/heads/develop", ONTO), ONTO, &[REWRITTEN]);
+    holding(
+        git.base("rewritten", REWRITTEN),
+        ("rewritten", scratch),
+        0x8000,
+    )
+}
+
+#[test]
+fn after_a_rebase_the_pin_leads_to_the_rewritten_commit_and_never_to_one_only_the_reflog_keeps() {
+    let mut yard = approved(true);
+    let unmade = yard.git.clone();
+    committed(&mut yard, &[COMMITTED]);
+    assert_eq!(assembly(&yard)["specDiff"]["commit"], COMMITTED);
+    // git's reflog keeps COMMITTED, which the rebase replaced, and git still reads it.
+    yard.git = rebased(yard.git.clone(), &yard.scratch);
+    let read = assembly(&yard);
+    assert_eq!(read["specDiff"]["commit"], REWRITTEN, "{read}");
+    assert_eq!(read["pins"][0]["commit"], REWRITTEN);
+    // Once git drops the commit the rebase replaced, the pinned spec diff reads the same.
+    yard.git = rebased(unmade, &yard.scratch);
+    let dropped = assembly(&yard);
+    assert_eq!(
+        (&dropped["specDiff"], &dropped["pins"]),
+        (&read["specDiff"], &read["pins"])
     );
 }
 

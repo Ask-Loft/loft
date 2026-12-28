@@ -19,11 +19,11 @@ use serde_json::{Value, json};
 use software_plant::GitScenario;
 use software_plant::git::{Changed, Made};
 
-use super::{PINNED, holding};
+use super::{ADDED, PINNED, holding, task};
 use crate::common::Scratch;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{Yard, block, document};
-use crate::yard::assembly::{CHECK, planned, work};
+use crate::yard::assembly::{CHECK, SERVED, planned, work};
 
 /// Where the branch left `origin/develop`, as git last fetched it.
 pub const MERGE_BASE: &str = "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1";
@@ -96,12 +96,34 @@ pub fn moved_base(
 /// git as the main's worktree sees it as it reads, its HEAD [`NOW`], and [`PINNED`], the commit
 /// that committed its `spec/` as the person approved it, holding the main's `spec/` as it now is.
 pub fn main_reading(yard: &Yard) -> GitScenario {
-    let git = super::shipping::main_git(yard, &[]).base("HEAD", NOW);
+    main_reading_beside(yard, &[])
+}
+
+/// [`main_reading`], with each of `others` a worktree on its branch.
+pub fn main_reading_beside(yard: &Yard, others: &[(&Scratch, &str)]) -> GitScenario {
+    let git = super::shipping::main_git(yard, others).base("HEAD", NOW);
     holding(
         git.base("pinned", PINNED),
         ("pinned", &yard.scratch),
         0x2000,
     )
+}
+
+/// Drops the main's task `id` of the sub-assembly numbered `number`, serving `serves`.
+pub fn dropped(yard: &Yard, (id, number, serves): (&str, u32, &str)) {
+    let mut task = task(id, Some(number), &[serves]);
+    task["state"] = json!("dropped");
+    task["reason"] = json!("Left to a later feature.");
+    let written = yard.write("s1", &json!([task]).to_string(), &[]);
+    assert_eq!(written["outcome"], "written", "{written}");
+}
+
+/// Drops the main's tasks of both sub-assemblies of the split of [`super::main_planned`], so that
+/// no part of it waits on the main's approved spec diff and a move touches the main only by what
+/// its spec diff and its answer hold.
+pub fn parts_dropped(yard: &Yard) {
+    dropped(yard, ("shelf", 1, ADDED));
+    dropped(yard, ("share", 2, SERVED));
 }
 
 /// Where the branch stands against its base, as a read gives it.

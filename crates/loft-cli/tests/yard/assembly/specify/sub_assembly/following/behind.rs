@@ -10,7 +10,7 @@ use software_plant::git::{Made, UNSCRIPTED_FILE};
 use super::super::{main_planned, read};
 use super::{
     ABSENT_FILE, FETCHED, IN_ORDER, MERGE_BASE, MOVED, OWN, TIP, behind_in, entry, made,
-    main_reading, moved_base,
+    main_reading, moved_base, parts_dropped,
 };
 use crate::common::Scratch;
 use crate::common::yard::Yard;
@@ -18,11 +18,12 @@ use crate::common::yard::Yard;
 /// The Add a book Feature's file, from the top of the worktree.
 const ADD_A_BOOK_PATH: &str = "spec/products/reading-list/shelf/add-a-book.yaml";
 
-/// A main whose plan is approved, and git as its worktree sees it as it reads, in which
-/// `origin/develop` holds `moved` since the branch left it, and `spec/` at its tip is the Reading
-/// List as `tip` leaves it.
+/// A main whose plan is approved, its sub-assemblies' tasks dropped, and git as its worktree sees
+/// it as it reads, in which `origin/develop` holds `moved` since the branch left it, and `spec/`
+/// at its tip is the Reading List as `tip` leaves it.
 fn main_moved(moved: &[Made], tip: impl Fn(&Scratch)) -> (Yard, software_plant::GitScenario) {
     let yard = main_planned();
+    parts_dropped(&yard);
     let (based, tipped) = (Scratch::with_reading_list(), Scratch::with_reading_list());
     tip(&tipped);
     let git = moved_base(main_reading(&yard), moved, (&based, &tipped));
