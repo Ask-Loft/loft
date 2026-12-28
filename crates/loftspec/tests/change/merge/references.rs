@@ -297,3 +297,81 @@ fn the_tree_merger_gives_the_document_its_result_reads_into() {
     let merged = merged(&base, &ours, &theirs);
     assert_eq!(merged.document, read(&merged));
 }
+
+#[test]
+fn a_rediscovered_subject_conflict_uses_current_ours_when_both_deleted_the_base_reference() {
+    let mut base = with_second_subject();
+    let mut one = without_second(&base, Some(4));
+    let mut two = without_second(&base, None);
+    let mut recorded = read(&merged(&base, &one, &two)).conflicts;
+    // A different dispute on the same path follows the one the merge will rediscover.
+    let older = Conflict {
+        base: None,
+        theirs: Some(ConflictValue::Scalar(key(3).to_string())),
+        ..recorded[0].clone()
+    };
+    recorded.push(older.clone());
+    base.conflicts.clone_from(&recorded);
+    one.conflicts.clone_from(&recorded);
+    two.conflicts = recorded;
+    for (ours, theirs) in [(&one, &two), (&two, &one)] {
+        let document = read(&merged(&base, ours, theirs));
+        let subject = |doc: &Document| doc.decisions[0].consequences[0].subject;
+        assert_eq!(subject(&document), subject(ours));
+        assert_eq!(document.conflicts.len(), 2);
+        assert_eq!(document.conflicts[1], older);
+        assert_eq!(
+            document.conflicts[0].ours.is_some(),
+            subject(ours).is_some()
+        );
+    }
+}
+
+#[test]
+fn repairing_a_subject_after_a_kind_change_never_gives_a_driver_a_consequence_kind() {
+    use loftspec::ids::DriverId;
+    use loftspec::model::decision::{Driver, DriverPayload};
+
+    let base = with_second_subject();
+    let ours = without_second(&base, None);
+    let mut theirs = without_second(&base, Some(4));
+    let decision = &mut theirs.decisions[0];
+    decision.consequences.remove(0);
+    let id = DriverId::new(key(25));
+    decision.drivers.push(Driver {
+        id,
+        payload: DriverPayload::Subject {
+            subject: RequirementId::new(key(4)).into(),
+        },
+    });
+    for (field, value) in [
+        ("kind", "local"),
+        ("label", "Cost"),
+        ("statement", "Prior."),
+    ] {
+        theirs.conflicts.push(Conflict {
+            owner: ConflictOwner::Driver(id),
+            field: FieldPath::new(field),
+            base: None,
+            ours: Some(ConflictValue::Scalar(value.to_owned())),
+            theirs: None,
+        });
+    }
+    let expected = decision.drivers.last().unwrap().clone();
+    let check = |changed: &Document| {
+        for (left, right) in [(&ours, changed), (changed, &ours)] {
+            let document = read(&merged(&base, left, right));
+            assert!(document.decisions[0].drivers.contains(&expected));
+        }
+    };
+    check(&theirs);
+    let label = &mut theirs.conflicts[1];
+    std::mem::swap(&mut label.ours, &mut label.theirs);
+    check(&theirs);
+    let mut another = theirs.conflicts[1].clone();
+    another.ours = Some(ConflictValue::Scalar("Size".to_owned()));
+    theirs.conflicts.push(another);
+    check(&theirs);
+    theirs.conflicts.reverse();
+    check(&theirs);
+}

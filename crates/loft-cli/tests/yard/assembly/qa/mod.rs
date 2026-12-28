@@ -3,9 +3,12 @@
 //! ship request is refused while a check of QA has not passed in this visit to it or an issue is
 //! open, and no file changes; and a read gives QA's checks, open issues and proof.
 
+mod on_demand;
+mod skill;
+
 use serde_json::{Value, json};
 
-use super::checks::ran;
+use super::checks::{self, ran};
 use super::station_briefs::{TEST, linked};
 use super::{CHECK, SERVED as CRITERION, approve, assembly, gated, moving, planned, proved, work};
 use crate::common::remote::interfaces::{ANSWER, FILE, LOOKUP, PROMISE, add_lookup};
@@ -33,7 +36,7 @@ fn at_qa() -> Yard {
 
 /// A run of [`CHECK`] that ends with `exit`.
 fn check(yard: &Yard, exit: &str) -> String {
-    super::checks::check(yard, CHECK, exit)
+    checks::check(yard, CHECK, exit)
 }
 
 /// Sends the issue `sag` of a review's finding.

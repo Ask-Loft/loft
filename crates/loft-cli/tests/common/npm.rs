@@ -1,7 +1,7 @@
 //! The npm packages as the tests build them: `scripts/npm-packages.sh` packs them into tarballs
-//! from a binary for each platform, here the `loft` under test copied for every platform, or,
-//! where a test runs only this machine's, a stand-in for each other one; a project installs them
-//! as npm does, and Node runs their launcher.
+//! from a binary for each platform, here the `loft` under test for this machine's and a stand-in
+//! for each other one; a project installs them as npm does, and Node runs their launcher. The tests
+//! of the release's archives (`release::archives`) pack the same stand-ins.
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -13,55 +13,67 @@ use plant_fixture_cache::{Inputs, cached};
 use super::{PLATFORMS, Scratch, isolate, stderr, stdout, workspace};
 use serde_json::Value;
 
-/// The tarballs packed from the binary under test, each copied in without its execute bits, as a
-/// download of the build's artifacts leaves it. They are packed once for each build of `loft`, in
-/// the fixture cache; a test reads them and never writes there.
+/// The tarballs packed from the binary under test for this machine's platform, and from
+/// [`stand_in`] for every other one: npm takes seconds to compress each `loft`, and no test runs
+/// another platform's. They are packed once for each build of `loft`, in the fixture cache; a
+/// test reads them and never writes there.
 pub fn assembled() -> PathBuf {
-    let binary = Path::new(env!("CARGO_BIN_EXE_loft"));
-    packed("npm-every-platform", binary, |_| binary.to_owned())
+    assembled_with(Path::new(env!("CARGO_BIN_EXE_loft")))
 }
 
-/// [`assembled`], with `binary` for this machine's platform and a stand-in that never runs for
-/// every other one, for a test that puts its own program in place of `loft`.
+/// The file name of the binary for `platform`.
+pub fn executable(platform: &str) -> &'static str {
+    if platform.starts_with("win32") {
+        "loft.exe"
+    } else {
+        "loft"
+    }
+}
+
+/// What the stand-in for the binary of `platform` holds, which no test runs. It names its
+/// platform, so that a package or an archive holding another platform's binary shows.
+pub fn stand_in(platform: &str) -> String {
+    format!("the binary for {platform}\n")
+}
+
+/// A stand-in binary for each platform, written under `binaries` as `<platform>/loft`, or
+/// `<platform>/loft.exe` for Windows, without its execute bits, as a download of the build's
+/// artifacts leaves it.
+pub fn stand_ins(binaries: &Path) {
+    for platform in PLATFORMS {
+        let dir = binaries.join(platform);
+        fs::create_dir_all(&dir).unwrap();
+        let binary = dir.join(executable(platform));
+        fs::write(&binary, stand_in(platform)).unwrap();
+        fs::set_permissions(&binary, fs::Permissions::from_mode(0o644)).unwrap();
+    }
+}
+
+/// [`assembled`], with `binary` in place of `loft`, for a test that puts its own program there.
 pub fn assembled_with(binary: &Path) -> PathBuf {
-    let name = binary.file_name().unwrap().to_string_lossy();
-    let host = host();
-    packed(&format!("npm-host-{name}"), binary, |stage| {
-        if stage.ends_with(&host) {
-            binary.to_owned()
-        } else {
-            let stand_in = stage.with_file_name("stand-in");
-            fs::write(&stand_in, "a binary for another platform\n").unwrap();
-            stand_in
-        }
-    })
-}
-
-/// The tarballs that `scripts/npm-packages.sh` packs, in the fixture cache's entry `name`, from
-/// the file `binary` gives for each platform's staging directory; `main` is the binary whose
-/// content, with the script, the launcher's sources and the notices, keys the entry.
-fn packed(name: &str, main: &Path, binary: impl Fn(&Path) -> PathBuf) -> PathBuf {
     let root = workspace();
+    let host = host();
     let inputs = Inputs::default()
         .bytes("version", env!("CARGO_PKG_VERSION").as_bytes())
-        .file(main)
+        .bytes("host", host.as_bytes())
+        .file(binary)
         .file(&root.join("scripts/npm-packages.sh"))
         .file(&root.join("LICENSE"))
         .file(&root.join("NOTICE"))
         .tree(&root.join("npm/loft"));
-    cached(name, &inputs, |out| {
+    let inputs = PLATFORMS.iter().fold(inputs, |inputs, platform| {
+        inputs.bytes(platform, stand_in(platform).as_bytes())
+    });
+    // Each program has an entry of its own, since the tests of one run ask for more than one.
+    let program = binary.file_name().unwrap().to_string_lossy();
+    cached(&format!("npm-packages-{program}"), &inputs, |out| {
         let binaries = out.join("binaries");
-        for platform in PLATFORMS {
-            let dir = binaries.join(platform);
-            fs::create_dir_all(&dir).unwrap();
-            let name = if platform.starts_with("win32") {
-                "loft.exe"
-            } else {
-                "loft"
-            };
-            let copy = dir.join(name);
-            fs::copy(binary(&dir), &copy).unwrap();
-            fs::set_permissions(&copy, fs::Permissions::from_mode(0o644)).unwrap();
+        stand_ins(&binaries);
+        // Written over the stand-in, whose missing execute bits it keeps. A machine of a platform
+        // `loft` is not released for has no package, and the tests that run none still pass there.
+        if PLATFORMS.contains(&host.as_str()) {
+            let own = binaries.join(&host).join(executable(&host));
+            fs::write(&own, fs::read(binary).unwrap()).unwrap();
         }
         let output = Command::new(workspace().join("scripts/npm-packages.sh"))
             .arg(&binaries)
