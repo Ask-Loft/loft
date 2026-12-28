@@ -196,8 +196,8 @@ requirements:
       - key: 01a2bc28-787f-75bf-8d4a-d4e499000e9c
         name: "Four times the Rust tests, each with an attribute, in modules nested four times as deep, are located in less than eight times the time."
       - key: 01a2bc28-787f-75bf-8d4a-d4e51ca677a5
-        name: "Four times the Python tests, each with a decorator, in classes nested four times as deep, are located in less than eight times the time."
+        name: "Four times the Python tests, each with a decorator, in `if` blocks nested four times as deep, are located in less than eight times the time."
       - key: 01a2bc28-787f-75bf-8d4a-d4e6833f9874
         name: "Four times the Go subtests, in blocks nested four times as deep, are located in less than eight times the time."
       - key: 01a2bc28-787f-75bf-8d4a-d4e7d1a3e55f
-        name: "Four times the Java tests, in classes nested four times as deep, are located in less than eight times the time."
+        name: "Four times the Java tests, in interfaces nested four times as deep, are located in less than eight times the time."
