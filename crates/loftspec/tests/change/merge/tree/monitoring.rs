@@ -3,11 +3,11 @@
 
 use loftspec::change::merge::{MergeError, TreeMergeError, merge_tree};
 use loftspec::codec;
-use loftspec::paths::MONITORING;
+use loftspec::paths::{LINT, MONITORING};
 
 use super::EDIT;
 use crate::common::merge::tree::{edited, two_features};
-use crate::common::text::{declared, files, path, text};
+use crate::common::text::{declared, files, linted, path, text};
 
 const BASE: Option<&str> = Some("sources:\n  - name: shelf\nevents:\n  - name: search\n");
 const OURS: Option<&str> = Some("sources:\n  - name: shelf\nevents:\n  - name: checkout\n");
@@ -20,6 +20,14 @@ fn merged(sides: [Option<&str>; 3]) -> Result<Option<String>, TreeMergeError> {
     let merged = merge_tree(&base, &ours, &theirs)?;
     let held = merged.files.contains_key(&path(MONITORING));
     Ok(held.then(|| text(&merged.files, MONITORING)))
+}
+
+/// The refusal of a merge whose sides changed each of `files` apart.
+fn apart(files: &[&str]) -> TreeMergeError {
+    let refused = files
+        .iter()
+        .map(|file| (path(file), MergeError::BothChanged));
+    TreeMergeError::Files(refused.collect())
 }
 
 #[test]
@@ -47,13 +55,25 @@ fn a_declaration_the_sides_left_apart_refuses_the_merge_naming_the_file() {
         [BASE, OURS, None],
     ] {
         let refused = merged(sides).unwrap_err();
-        let expected = TreeMergeError::File {
-            path: path(MONITORING),
-            error: MergeError::BothChanged,
-        };
-        assert_eq!(refused, expected, "{sides:?}");
+        assert_eq!(refused, apart(&[MONITORING]), "{sides:?}");
         assert!(refused.to_string().contains("spec/berth.yaml"), "{refused}");
     }
+}
+
+#[test]
+fn a_refusal_names_every_file_the_sides_left_apart() {
+    let sides = [("SH-001", BASE), ("SH-002", OURS), ("SH-003", THEIRS)];
+    let [base, ours, theirs] = sides.map(|(rule, declaration)| {
+        let lint = format!("rules:\n  - rule: {rule}\n    enabled: false\n");
+        declared(&linted(&files(), Some(&lint)), declaration)
+    });
+    let refused = merge_tree(&base, &ours, &theirs).unwrap_err();
+    assert_eq!(refused, apart(&[MONITORING, LINT]));
+    assert_eq!(
+        refused.to_string(),
+        "both sides changed spec/berth.yaml to different contents; \
+         both sides changed spec/lint.yaml to different contents"
+    );
 }
 
 #[test]

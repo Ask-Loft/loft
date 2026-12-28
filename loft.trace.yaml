@@ -10772,37 +10772,43 @@ links:
     tests:
       - file: "crates/loftspec/tests/change/merge/tree/mod.rs"
         name: "a_lint_configuration_both_sides_changed_apart_refuses_the_merge_naming_the_file"
-        body: 74b69081b72a318313eae8d3504cbf68e8742daa7f01ffcd9a559e4af5bf5411
+        body: 91ea7e960d2f8b5cd1b24767e7a56b10043a3199d462e47104579c0737b77b11
+      - file: "crates/loftspec/tests/change/merge/tree/monitoring.rs"
+        name: "a_refusal_names_every_file_the_sides_left_apart"
+        body: 70b4ee2903981a2eb5628f5f1198440e06fcea3af0c75718573ae32d1f2430a2
   - node: 01a158d8-c6e0-708e-a3c7-641b4ac68da5
     reviewed: d75aeefed4d6a8545d712c96da096720cfcb2755d29f5b75db0fedf27ae4f7c5
     tests:
       - file: "crates/loftspec/tests/change/merge/tree/mod.rs"
         name: "a_lint_configuration_both_sides_changed_apart_refuses_the_merge_naming_the_file"
-        body: 74b69081b72a318313eae8d3504cbf68e8742daa7f01ffcd9a559e4af5bf5411
+        body: 91ea7e960d2f8b5cd1b24767e7a56b10043a3199d462e47104579c0737b77b11
   - node: 01a2bbfa-c1d5-7301-8b90-adaaf95e9ee6
     reviewed: 32954956dc61047cc91d37217d274156def63941fa2a27b20a6be00e09127060
     tests:
       - file: "crates/loftspec/tests/change/merge/tree/monitoring.rs"
         name: "a_declaration_the_sides_left_apart_refuses_the_merge_naming_the_file"
-        body: 5adfcd49edcef6546f97957226be75bf88779fc614e69e9586165a7ded6d041e
+        body: c473abe9bc1182baa53ba7874e0dd1944f23dc9edf94779792285a346da2d110
+      - file: "crates/loftspec/tests/change/merge/tree/monitoring.rs"
+        name: "a_refusal_names_every_file_the_sides_left_apart"
+        body: 70b4ee2903981a2eb5628f5f1198440e06fcea3af0c75718573ae32d1f2430a2
   - node: 01a2bbfa-c1d5-7301-8b90-adab9bae1cd6
     reviewed: d75aeefed4d6a8545d712c96da096720cfcb2755d29f5b75db0fedf27ae4f7c5
     tests:
       - file: "crates/loftspec/tests/change/merge/tree/monitoring.rs"
         name: "a_declaration_the_sides_left_apart_refuses_the_merge_naming_the_file"
-        body: 5adfcd49edcef6546f97957226be75bf88779fc614e69e9586165a7ded6d041e
+        body: c473abe9bc1182baa53ba7874e0dd1944f23dc9edf94779792285a346da2d110
   - node: 01a2bbfa-c1d5-7301-8b90-adacc0a40258
     reviewed: 0e48bdb69807b9ddc8d6254d050f62a6b10f4ee09749c1c4023e4a264d861fd3
     tests:
       - file: "crates/loftspec/tests/change/merge/tree/monitoring.rs"
         name: "a_declaration_the_sides_left_apart_refuses_the_merge_naming_the_file"
-        body: 5adfcd49edcef6546f97957226be75bf88779fc614e69e9586165a7ded6d041e
+        body: c473abe9bc1182baa53ba7874e0dd1944f23dc9edf94779792285a346da2d110
   - node: 01a2bbfa-c1d5-7301-8b90-adad4b922117
     reviewed: 4c8dbb3bce0a3e9d1ece994286133407e7cd4dac5f8357a6041b11140a4f0db9
     tests:
       - file: "crates/loftspec/tests/change/merge/tree/monitoring.rs"
         name: "a_declaration_the_sides_left_apart_refuses_the_merge_naming_the_file"
-        body: 5adfcd49edcef6546f97957226be75bf88779fc614e69e9586165a7ded6d041e
+        body: c473abe9bc1182baa53ba7874e0dd1944f23dc9edf94779792285a346da2d110
   - node: 01a158d8-c6e0-708e-a3c7-641d8b6fcf3a
     reviewed: 6841ce8c62cc612343efd6ba823d0216660d8e0902d4ec6ca63b8884b5583230
     tests:

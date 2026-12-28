@@ -22,26 +22,29 @@ pub(super) struct Singles {
 ///
 /// # Errors
 ///
-/// The merge driver's refusal of a file, with its path: one kept as its bytes, such as
+/// Every file that the merge driver refuses, with its path: one kept as its bytes, such as
 /// `spec/lint.yaml`, that both sides changed to different contents.
 pub(super) fn merge(trees: &Trees) -> Result<Singles, TreeMergeError> {
     let mut singles = Singles {
         files: BTreeMap::new(),
         disputed: Vec::new(),
     };
+    let mut refused = Vec::new();
     for (path, role) in trees.singles() {
-        let versions = trees.file(&path);
-        let refused = |error| TreeMergeError::File {
-            path: path.clone(),
-            error,
-        };
-        let Some((content, disputed)) = merged(&role, versions).map_err(refused)? else {
-            continue;
-        };
-        singles.disputed.extend(disputed);
-        singles.files.insert(path, (role, content));
+        match merged(&role, trees.file(&path)) {
+            Ok(Some((content, disputed))) => {
+                singles.disputed.extend(disputed);
+                singles.files.insert(path, (role, content));
+            }
+            Ok(None) => {}
+            Err(error) => refused.push((path, error)),
+        }
     }
-    Ok(singles)
+    if refused.is_empty() {
+        Ok(singles)
+    } else {
+        Err(TreeMergeError::Files(refused))
+    }
 }
 
 type Merged = Option<(Content, Vec<Label>)>;
