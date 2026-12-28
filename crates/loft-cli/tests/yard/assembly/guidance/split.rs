@@ -154,7 +154,25 @@ fn the_assembly_skill_says_the_main_s_qa_proves_the_feature_as_the_users_meet_it
 fn the_assembly_skill_says_a_sub_assembly_s_intent_is_the_main_s_with_its_aims() {
     teaches(&[
         "A sub-assembly's intent is the main's, with the aims the split gives it",
-        "It asks the person nothing at Intent and Specify, and starts at Specify.",
+        "It starts at Specify, and asks the person nothing there unless its part cannot be held \
+         as it stands.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_says_a_sub_assembly_whose_view_differs_corrects_the_tree_or_asks_of_the_main()
+{
+    teaches(&[
+        "A view that does not names each node that differs: correct the tree and record the view \
+         again, or, where the part itself must change, ask the person in a question of the stage \
+         whether to send the main back.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_says_a_sub_assembly_s_turn_at_specify_may_end_once_it_asked_the_person() {
+    teaches(&[
+        "Once you have asked, your turn may end with no approval of the sub-assembly's own.",
     ]);
 }
 

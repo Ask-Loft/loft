@@ -55926,6 +55926,51 @@ links:
       - file: "crates/yardlog/src/guards/tests.rs"
         name: "a_turn_in_spec_is_kept_going_once_until_an_approval_is_open_or_approved_or_pre_approved"
         body: b461130a212c01411f4b06e4efcd47b37685e1f5241c93361b84d8a6131abfe3
+  - node: 01a2bc0a-10bd-71c7-be31-e41ea7a3affc
+    reviewed: 883417f77a40afd148c660c1cc1d0761e034bed020b438bd670d40d2cadb1f0e
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/sub_assembly_part.rs"
+        name: "a_sub_assembly_s_turn_in_spec_is_kept_going_once_naming_the_view_to_record_and_no_approval"
+        body: 799cbf09ee3417890bbc5abe99eb58d187c9064f77794f4f5eb9baa03432e12d
+  - node: 01a2bc0a-10bd-71c7-be31-e41fb6fb72a5
+    reviewed: 7113c2faff7985b0500f0f92a5a3c30157e63dad87962b34ade6dd9b1cac23a9
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/sub_assembly_part.rs"
+        name: "a_sub_assembly_s_turn_ends_once_it_sent_the_person_a_submission_after_its_latest_view"
+        body: c74f39a09ace18e87a65209359b41af0d701d33c22378131d3e7cc01ef7f8f4c
+  - node: 01a2bc0a-10bd-71c7-be31-e420230423d8
+    reviewed: 0cd444fffb4cf71efe200b158f3502c50211d3fdc4c628348222ce8709c5d44d
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/sub_assembly_part.rs"
+        name: "a_sub_assembly_s_turn_ends_once_its_main_was_sent_back_after_its_latest_view"
+        body: f38cdfbb31472cccfcd1b00748b576257779cb229dec296f5eee2a4e88dbb81c
+  - node: 01a2bc0a-10bd-71c7-be31-e4210f68e02e
+    reviewed: ff34d1574b1425cdf3ded6bf39501c6d67d3952308d6dcfe38672dc105500ca1
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/sub_assembly_part.rs"
+        name: "a_sub_assembly_s_turn_ends_once_its_gate_spec_approved_passed_by_the_main_s_approval"
+        body: e3912ad434cccadee2f8d22ceb510ef881e80cb2d8ff70b003302c0e105b174f
+  - node: 01a2bc0a-10bd-71c7-be31-e422d2fbb433
+    reviewed: fe140222cf049eb66db672d40057905e24f11b9ba9f58c7378a448ad0ab02aa2
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/sub_assembly_part.rs"
+        name: "a_sub_assembly_s_turn_in_spec_is_kept_going_once_naming_the_view_to_record_and_no_approval"
+        body: 799cbf09ee3417890bbc5abe99eb58d187c9064f77794f4f5eb9baa03432e12d
+  - node: 01a2bc0a-10bd-71c7-be31-e4235c431aeb
+    reviewed: 8768b8ae6bbe86573e9d393e916c17248da85c091c179d373a371d313a6e6dc5
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/sub_assembly_part.rs"
+        name: "where_a_sub_assembly_s_view_differs_from_its_part_the_steps_name_each_node_and_the_main"
+        body: 72f6f188bc8da9bcde7303576cb580de60d6066f120100f1d0aa5c7d868b1bc0
+  - node: 01a2bc0a-10bd-71c7-be31-e424d169fa3a
+    reviewed: c16492f852db2acdc0ab86c69a4a8d2ea9d5bd5d66f78d97fd6862b706fd809a
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/sub_assembly_part.rs"
+        name: "a_sub_assembly_s_turn_in_spec_is_kept_going_once_naming_the_view_to_record_and_no_approval"
+        body: 799cbf09ee3417890bbc5abe99eb58d187c9064f77794f4f5eb9baa03432e12d
+      - file: "crates/yardlog/tests/assembly/documents/sub_assembly_part.rs"
+        name: "where_a_sub_assembly_s_view_differs_from_its_part_the_steps_name_each_node_and_the_main"
+        body: 72f6f188bc8da9bcde7303576cb580de60d6066f120100f1d0aa5c7d868b1bc0
   - node: 01a21e01-0049-7466-8c54-e556174b7082
     reviewed: 1b38bee3d7e34d8c81d334ab3e9c5a7b261423aecf9432c33cb4c4ed0a6a44cb
     tests:
@@ -59408,7 +59453,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
         name: "the_assembly_skill_says_a_sub_assembly_s_intent_is_the_main_s_with_its_aims"
-        body: 25687dd249d3e99124f9932c1008878fa513a9ade40dc67596dbd6b22389acd8
+        body: 8fa8f9358fa13276b51590e0572507c9e5951634f61cf2bfe54bc58ec90a444f
   - node: 01a298c6-b80d-72be-b5a4-7a2635336312
     reviewed: 2c7a4c716a2788b0595714ab4a6501a4a1c702c3c5ec7cdc13f087dfed488507
     tests:
@@ -59421,6 +59466,18 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
         name: "the_assembly_skill_says_a_part_that_needs_a_change_goes_through_the_main_s_specify"
         body: 4397d956981017a05e7004188df9aeb4a0549af31080db16d44c4a2323931ab0
+  - node: 01a2bc0a-10bc-7633-9fb1-b7c6b3a0f7ca
+    reviewed: 9ab04fd09e702decd78415420d17253f07b1f9485e3beaad44b707e6fbc23c79
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_says_a_sub_assembly_whose_view_differs_corrects_the_tree_or_asks_of_the_main"
+        body: 1de794f8515fa7cda0119b29b7c5cf49a3bfae643728e295115141c9d330102c
+  - node: 01a2bc0a-10bc-7633-9fb1-b7c769135039
+    reviewed: 81557ae8de8676bf8f44e78c22199a06d46c4217931286025614dc2f650cb815
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/split.rs"
+        name: "the_assembly_skill_says_a_sub_assembly_s_turn_at_specify_may_end_once_it_asked_the_person"
+        body: c1aded498b712dc2fcd40dd42ead276db405cb01f83caa1770726df0d18f7308
   - node: 01a298d5-86f0-75c5-89ca-82a4909d3121
     reviewed: b0635415025303811bff61899829b4ae829a027d36d224073955005f7e8da25c
     tests:

@@ -72,14 +72,17 @@ named under the aims it meets. A node of the spec diff in no sub-assembly's part
 ## Work a sub-assembly
 
 - A sub-assembly's intent is the main's, with the aims the split gives it, and the person agreed it
-  with the main's. It asks the person nothing at Intent and Specify, and starts at Specify.
+  with the main's. It starts at Specify, and asks the person nothing there unless its part cannot be
+  held as it stands.
 - At Specify, take its part from the brief, as the main's approved spec diff has it: each node by
   its key, at the commit the brief names. Bring each node of the part onto the branch as that spec
   diff has it, present or removed, and change no other node.
 - Once the checks pass, record the `spec-change` view at the tree's state root, and send no
   approval: a view that holds the part and nothing else passes the gate by the person's approval of
   the main's spec diff, and moves the stages on to Build as a passed gate does. A view that does not
-  names each node that differs: correct the tree, and record the view again.
+  names each node that differs: correct the tree and record the view again, or, where the part
+  itself must change, ask the person in a question of the stage whether to send the main back.
+  Once you have asked, your turn may end with no approval of the sub-assembly's own.
 - A part that needs a change, as Build may find, goes through the main's Specify: tell the person
   what the part needs, for them to send the main back. A sub-assembly goes back no further than
   Build.

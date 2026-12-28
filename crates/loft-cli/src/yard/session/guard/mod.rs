@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 
 use loftspec_store::repository::GitCommand;
 use serde_json::{Value, json};
-use yardlog::guards::{self, Action, Breach, Facts, File, Place};
+use yardlog::guards::{self, Action, Breach, Facts, File, Place, SubPart};
 use yardlog::log::Root;
 use yardlog::modes::Mode;
 use yardlog::strictness::{Level, Response};
@@ -288,6 +288,7 @@ fn judge_each(
     let read = facts::Read::of(actions, replayed.mode, viewed);
     let plans = facts::plans(log, subject.agent, replayed.warned_in_stage);
     let stopped = stop::stopped(log, root, actions, replayed.mode == Mode::Spec);
+    let part = SubPart::of(log);
     let judged_with = |mode, read| {
         let mut gate = facts::gate(log, root, read);
         gate.view_at_root |= viewed;
@@ -296,6 +297,7 @@ fn judge_each(
             plans,
             assembly: log.assembly(),
             stopped: stopped.as_ref().map(stop::BaseStop::facts),
+            part: part.as_ref(),
         };
         actions
             .iter()
