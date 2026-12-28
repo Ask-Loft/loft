@@ -4,7 +4,8 @@ import { askResultOf, feedbackIn, givenOf, planId, planPath, planTitle, question
 import { APPROVE, dialogOf, MORE, recordedOf, REJECT } from '../hooks/adapter/asking/dialog'
 import { activeStage, lastUnplanned, waitingOf, whoOf, type Block } from '../hooks/adapter/log'
 import { loftSubcommands } from '../hooks/adapter/events/shell'
-import { argumentsOf, commandOf, specOf, startedPage, TOOL_NAMES } from '../hooks/adapter/tools'
+import { failureOf } from '../hooks/adapter/run'
+import { actionsOf, argumentsOf, commandOf, specOf, startedPage, TOOL_NAMES } from '../hooks/adapter/tools'
 import { block, readDoc, stage } from './yard-world'
 
 const ASKED = [
@@ -315,6 +316,47 @@ test('yard_assembly takes an action, and start runs loft yard assembly start wit
   expect(argumentsOf('yard_assembly', {})).toEqual({ fault: '`yard_assembly`: the field `action` is required.' })
   expect(commandOf('yard_assembly', { action: 'start', name: 'Shelf' }, main).args).toEqual(['assembly', 'start', '--name', 'Shelf', '--session', 's1'])
   expect(commandOf('yard_assembly', { action: 'start' }, main).args).toEqual(['assembly', 'start', '--session', 's1'])
+})
+
+test("yard_assembly offers the mod's actions that loft's report lists, and where it lists none, those of the reported protocol", () => {
+  const enumOf = (actions: readonly string[]) =>
+    (specOf('yard_assembly', actions).inputSchema as { properties: { action: { enum: string[] } } }).properties.action.enum
+  const everyAction = ['start', 'back', 'pause', 'resume', 'run', 'pr', 'ship', 'check', 'brief', 'size']
+  expect(actionsOf({ protocol: 7, assemblyActions: everyAction })).toEqual(['start', 'back', 'pause', 'resume', 'pr', 'size', 'ship'])
+  expect(actionsOf({ protocol: 7, assemblyActions: ['start', 'back', 'pause', 'resume', 'run', 'pr', 'check', 'brief'] })).toEqual(['start', 'back', 'pause', 'resume', 'pr'])
+  expect(actionsOf({ protocol: 7, assemblyActions: ['start', 'resume'] })).toEqual(['start', 'resume'])
+  // A loft older than the list runs the actions its protocol brought, and no later one.
+  expect(actionsOf({ protocol: 6 })).toEqual(['start', 'back', 'pause', 'resume', 'pr'])
+  expect(actionsOf({ protocol: 7, assemblyActions: 'size' })).toEqual(['start', 'back', 'pause', 'resume', 'pr'])
+  expect(enumOf(['start', 'back', 'pause', 'resume', 'pr'])).toEqual(['start', 'back', 'pause', 'resume', 'pr'])
+  expect(enumOf(actionsOf({ protocol: 7, assemblyActions: everyAction }))).toEqual(['start', 'back', 'pause', 'resume', 'pr', 'size', 'ship'])
+})
+
+test('a yard_assembly call naming an action the loft lacks is refused, naming the field action and saying to bring loft up to date', () => {
+  const older = ['start', 'back', 'pause', 'resume', 'pr']
+  const lacking = "`yard_assembly`: the field `action` names `size`, which the `loft` this mod runs does not have; bring `loft` up to date with the mod."
+  expect(argumentsOf('yard_assembly', { ...REACH }, older)).toEqual({ fault: lacking })
+  expect(argumentsOf('yard_assembly', { action: 'SHIP' }, older)).toEqual({
+    fault: "`yard_assembly`: the field `action` names `ship`, which the `loft` this mod runs does not have; bring `loft` up to date with the mod.",
+  })
+  expect(argumentsOf('yard_assembly', { action: 'launch' }, older)).toEqual({
+    fault: '`yard_assembly`: the field `action` must be one of `start`, `back`, `pause`, `resume`, `pr`.',
+  })
+  expect(argumentsOf('yard_assembly', { action: 'pause' }, older)).toEqual({ args: { action: 'pause' } })
+})
+
+test("a run that loft refuses as a usage error says so with what loft printed on standard error, and never that its output could not be read", () => {
+  const usage = "error: unrecognized subcommand 'ship'\n\nUsage: loft yard assembly <COMMAND>\n\nFor more information, try '--help'.\n"
+  const refused = failureOf({ exitCode: 2, stderr: usage, printed: 0 })
+  expect(refused).toBe(
+    "loft refused the call's usage: error: unrecognized subcommand 'ship'\n\nUsage: loft yard assembly <COMMAND>\n\nFor more information, try '--help'. Bring `loft` up to date with the mod.",
+  )
+  expect(refused).not.toMatch(/could not be read as a document/)
+  const unexpected = failureOf({ exitCode: 2, stderr: "error: unexpected argument '--base' found\n", printed: 0 })
+  expect(unexpected).toBe("loft refused the call's usage: error: unexpected argument '--base' found Bring `loft` up to date with the mod.")
+  const missing = failureOf({ exitCode: 2, stderr: "error: a value is required for '--to <TO>' but none was supplied\n", printed: 0 })
+  expect(missing).toBe("loft refused the call's usage: error: a value is required for '--to <TO>' but none was supplied")
+  expect(failureOf({ exitCode: 2, stderr: '', printed: 0 })).toBe("loft refused the call's usage, and printed nothing on standard error")
 })
 
 test("yard_assembly's start takes an optional base, the branch the Assembly's branch was cut from, and runs the start with --base naming it", () => {

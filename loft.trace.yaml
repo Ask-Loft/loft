@@ -30854,7 +30854,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: 50b0de9808d2b19d1e8a7e75e3b88eae27a0b1105ab223105a912acfaf20a96a
+        body: acd8618c7dcd0d9d68a2eb972e926fb0e56d6457a8a2734a89d98240dbb831ef
   - node: 01a17989-a8b9-74b1-9049-07443fdd010e
     reviewed: cb64361c8ed7d4ba1bd954c0cc5d7aab4b7c55d5609cb4e989cf4d1bc260b592
     tests:
@@ -48995,7 +48995,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: 50b0de9808d2b19d1e8a7e75e3b88eae27a0b1105ab223105a912acfaf20a96a
+        body: acd8618c7dcd0d9d68a2eb972e926fb0e56d6457a8a2734a89d98240dbb831ef
   - node: 01a286f5-dddd-7004-9c2f-66857d95c3fb
     reviewed: a6bb49c0193aff151af54bdeb2d127ac8f0e600c6a7e4939df91cea1bad8050c
     tests:
@@ -57930,6 +57930,72 @@ links:
       - file: "plugins/claude/loft/tests/start/yard-start.test.ts"
         name: "output cut short is never read as a document, even where the bytes kept would read as one"
         body: 8c5509be9a614d07cb3e5ad721a6d7173519c12355c2bb91d8b811d8c599942d
+  - node: 01a2bc0a-10bc-7633-9fb1-b7dd54a70424
+    reviewed: 2dfb36c3a0402435461bb20915e50a7836cce2ab089ac119c0540935ed50dfeb
+    tests:
+      - file: "plugins/claude/loft/tests/yard-model.test.ts"
+        name: "a run that loft refuses as a usage error says so with what loft printed on standard error, and never that its output could not be read"
+        body: 34e1920dce059bef573ed2c63b48ecffbb0f57bab1626fb202a30ff53a4d1cab
+      - file: "plugins/claude/loft/tests/start/yard-start.test.ts"
+        name: "a yard command loft refuses as a usage error gives what loft printed on standard error, says to bring loft up to date, and changes nothing"
+        body: 1234e678900080f8702c8f56313afdff3373f53ac26e6929cd454a74d41013d7
+  - node: 01a2bc0a-10bc-7633-9fb1-b7de91fd7851
+    reviewed: 6bb71cf0738d9bc890d9d8ca0886f9951895d7630f2b8ec155aec1507f584f53
+    tests:
+      - file: "plugins/claude/loft/tests/yard-model.test.ts"
+        name: "a run that loft refuses as a usage error says so with what loft printed on standard error, and never that its output could not be read"
+        body: 34e1920dce059bef573ed2c63b48ecffbb0f57bab1626fb202a30ff53a4d1cab
+      - file: "plugins/claude/loft/tests/start/yard-start.test.ts"
+        name: "a yard command loft refuses as a usage error gives what loft printed on standard error, says to bring loft up to date, and changes nothing"
+        body: 1234e678900080f8702c8f56313afdff3373f53ac26e6929cd454a74d41013d7
+  - node: 01a2bc0a-10bc-7633-9fb1-b7dfa41d0dae
+    reviewed: 6a3c352b4884273e9ab2623fbf7bf7b7559064e9ddafac09fc296a4be5aedbfc
+    tests:
+      - file: "plugins/claude/loft/tests/yard-model.test.ts"
+        name: "a run that loft refuses as a usage error says so with what loft printed on standard error, and never that its output could not be read"
+        body: 34e1920dce059bef573ed2c63b48ecffbb0f57bab1626fb202a30ff53a4d1cab
+      - file: "plugins/claude/loft/tests/start/yard-start.test.ts"
+        name: "a yard command loft refuses as a usage error gives what loft printed on standard error, says to bring loft up to date, and changes nothing"
+        body: 1234e678900080f8702c8f56313afdff3373f53ac26e6929cd454a74d41013d7
+  - node: 01a2bc0a-10bc-7633-9fb1-b7e0e5f977fb
+    reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
+    tests:
+      - file: "plugins/claude/loft/tests/start/yard-start.test.ts"
+        name: "a yard command loft refuses as a usage error gives what loft printed on standard error, says to bring loft up to date, and changes nothing"
+        body: 1234e678900080f8702c8f56313afdff3373f53ac26e6929cd454a74d41013d7
+  - node: 01a2bc0a-10bc-7633-9fb1-b7e2f9f67dcc
+    reviewed: 3692c1ce15f2ef274d35a1c62ca058d5e9427b3cb507871dfc3548b1f18b9f1a
+    tests:
+      - file: "plugins/claude/loft/tests/start/yard-start.test.ts"
+        name: "the mod reads yard_assembly's actions from loft yard protocol as the session starts, offers only those the report lists, and refuses another without running loft"
+        body: 6dd2766a765bdaf01d89a7da2741e1040b20cc7eb49cb5b5126fc32e40a754f9
+  - node: 01a2bc0a-10bc-7633-9fb1-b7e31cbe4535
+    reviewed: 88ca3f123b8f4da625a4ddf53c569e4a8311cae37872cf5cb196d4ab8c6c2020
+    tests:
+      - file: "plugins/claude/loft/tests/yard-model.test.ts"
+        name: "yard_assembly offers the mod's actions that loft's report lists, and where it lists none, those of the reported protocol"
+        body: 274f64871db880dbb21f5893daad7451d25fb3d1bb2943b54158e88b87f178ca
+      - file: "plugins/claude/loft/tests/start/yard-start.test.ts"
+        name: "the mod reads yard_assembly's actions from loft yard protocol as the session starts, offers only those the report lists, and refuses another without running loft"
+        body: 6dd2766a765bdaf01d89a7da2741e1040b20cc7eb49cb5b5126fc32e40a754f9
+  - node: 01a2bc0a-10bc-7633-9fb1-b7e4d4ddecf1
+    reviewed: ce1a88779f66431c8f4a2ee7df1e2e49bcf178ebaf1886c4d84ec9d06f1883d2
+    tests:
+      - file: "plugins/claude/loft/tests/yard-model.test.ts"
+        name: "yard_assembly offers the mod's actions that loft's report lists, and where it lists none, those of the reported protocol"
+        body: 274f64871db880dbb21f5893daad7451d25fb3d1bb2943b54158e88b87f178ca
+      - file: "plugins/claude/loft/tests/start/yard-start.test.ts"
+        name: "a loft whose report lists no actions is offered in yard_assembly the actions of the protocol it reports"
+        body: 4e5a14377ee07b6a9cc784d7e01282c35569ff6e5e7f249e157d325493b563bd
+  - node: 01a2bc0a-10bc-7633-9fb1-b7e5bc610bd5
+    reviewed: a170865c2d62491e17d78b143351942e434b82a85f823dc3cd78a37b7a02a617
+    tests:
+      - file: "plugins/claude/loft/tests/yard-model.test.ts"
+        name: "a yard_assembly call naming an action the loft lacks is refused, naming the field action and saying to bring loft up to date"
+        body: 67395d3a015cffc42d8bff706f6c7f15d996e1ac365a5a7169aa21c174b95d52
+      - file: "plugins/claude/loft/tests/start/yard-start.test.ts"
+        name: "the mod reads yard_assembly's actions from loft yard protocol as the session starts, offers only those the report lists, and refuses another without running loft"
+        body: 6dd2766a765bdaf01d89a7da2741e1040b20cc7eb49cb5b5126fc32e40a754f9
   - node: 01a1cfe2-478e-75d1-b104-04da77492dde
     reviewed: 153e33f5accefac0823e32b00a03ba968d989d68b9452e7df5eea1f649f678bf
     tests:
@@ -59345,7 +59411,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/protocol.rs"
         name: "one_report_holds_both_the_observation_format_and_that_yard_client_waits"
-        body: 958ae06465fb8bbe0248222c36d1a6c4a9961edc197a8fd645d0e5d9788b1c2c
+        body: 8d01fe423f10f1c76d1f2b854f81a9360bda0666519a137e53839ccfeedd7ae5
   - node: 01a29597-9282-7275-90d0-99bbd8ab2eb4
     reviewed: bc4c3872dcc730c32ca2accd692a1c01133efec781bca670f040046ec7e4ff0c
     tests:
@@ -59370,12 +59436,30 @@ links:
       - file: "plugins/claude/loft/tests/events/yard-observations.test.ts"
         name: "a loft that speaks protocol 6 and names no observation format gets the mod's events through the earlier relay"
         body: b5e12be426d7ed049b2deb3f1b6cc70066b5518bc8707e0af52f72b2db764463
+  - node: 01a2bc0a-10bc-7633-9fb1-b7f1bac3de1c
+    reviewed: 963c8247485f913730faf218babd1a41164c9235a831acdadf53ca1eab80ad6c
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/protocol.rs"
+        name: "the_report_lists_each_action_that_loft_yard_assembly_of_this_loft_runs"
+        body: 9378342a68e56b77843dc2b8702a33c01c438a08239c97cb20953edf81904afe
+  - node: 01a2bc0a-10bc-7633-9fb1-b7f2f57a535f
+    reviewed: 4123204d277da4882049ec08b4c6e7c22b41e8f8d969cc6f2df3e6b082a5f9b0
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/protocol.rs"
+        name: "the_report_lists_each_action_that_loft_yard_assembly_of_this_loft_runs"
+        body: 9378342a68e56b77843dc2b8702a33c01c438a08239c97cb20953edf81904afe
+  - node: 01a2bc0a-10bc-7633-9fb1-b7f304b50ff0
+    reviewed: f497fcbb256399c62c7dff166a47490a6708fcc33d4413a409b66c0ae284c405
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/protocol.rs"
+        name: "the_actions_join_the_report_beside_every_field_it_gave_before"
+        body: b24a2efb37ded5e93840dc9e43ca18f0b07bcb28e69020f140eb19bd2930e55f
   - node: 01a1646f-546d-7042-befd-ea4ce182abcf
     reviewed: 46a8a7ee5a8b0d4b25ee6d13f240a4344a4a8d95ceadd5a0d7611a8adbcd5b9a
     tests:
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: 50b0de9808d2b19d1e8a7e75e3b88eae27a0b1105ab223105a912acfaf20a96a
+        body: acd8618c7dcd0d9d68a2eb972e926fb0e56d6457a8a2734a89d98240dbb831ef
       - file: "crates/loft-cli/tests/yard/assembly/gates.rs"
         name: "a_write_refused_as_stale_gives_each_block_of_an_assembly_with_the_fields_its_line_added"
         body: babbd524a7a0560085bec099b342053fef6fe09d62a1831417b87b48254098be
@@ -59387,7 +59471,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: 50b0de9808d2b19d1e8a7e75e3b88eae27a0b1105ab223105a912acfaf20a96a
+        body: acd8618c7dcd0d9d68a2eb972e926fb0e56d6457a8a2734a89d98240dbb831ef
   - node: 01a1646f-546d-7042-befd-ea4ee183f9f9
     reviewed: 4f39839ca98658c67ed14e7fda627fafe4db01d0e8edd9c689870b33d4b509f4
     tests:
@@ -60791,7 +60875,7 @@ links:
         body: 794d9ec10e158e1a8ec859abb8c126ccba6568f0fe21beac95b4f72e21788c46
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: 50b0de9808d2b19d1e8a7e75e3b88eae27a0b1105ab223105a912acfaf20a96a
+        body: acd8618c7dcd0d9d68a2eb972e926fb0e56d6457a8a2734a89d98240dbb831ef
   - node: 01a286de-a1e3-7298-b17a-ce0350f97a4e
     reviewed: ad8ca90f425f87b274aa596f2750b5a30d0a7404dcb090f0754f82d8de394342
     tests:
@@ -60848,7 +60932,7 @@ links:
         body: 794d9ec10e158e1a8ec859abb8c126ccba6568f0fe21beac95b4f72e21788c46
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: 50b0de9808d2b19d1e8a7e75e3b88eae27a0b1105ab223105a912acfaf20a96a
+        body: acd8618c7dcd0d9d68a2eb972e926fb0e56d6457a8a2734a89d98240dbb831ef
   - node: 01a286de-a1e3-7298-b17a-ce0b2bd8d332
     reviewed: b9f6da76fb00a5399f97ef9b05f190ea41ba603ef5db7f101174cc5683fbe86e
     tests:

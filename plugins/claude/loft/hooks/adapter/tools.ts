@@ -3,7 +3,7 @@
 
 import type { ToolSpec } from 'claude-code'
 
-import { ASSEMBLES } from './contract'
+import { ASSEMBLES, PROTOCOL_ACTIONS } from './contract'
 import { isObject } from '../model'
 import { pageOf } from './log'
 import { callerArgs, type Caller } from './run'
@@ -12,8 +12,31 @@ export type ToolName = 'yard_read' | 'yard_write' | 'yard_wait' | 'yard_withdraw
 
 type Field = { type: 'integer' | 'boolean' | 'string' | 'array'; description: string; isRequired?: boolean; oneOf?: readonly string[] }
 
-/** The actions `yard_assembly` takes, each running `loft yard assembly` with it. */
-const ASSEMBLY_ACTIONS = ['start', 'back', 'pause', 'resume', 'pr', 'size', 'ship'] as const
+/**
+ * The actions `yard_assembly` takes, each running `loft yard assembly` with it, where the `loft` the
+ * mod runs has it ({@link actionsOf}).
+ */
+const ASSEMBLY_ACTIONS: readonly string[] = ['start', 'back', 'pause', 'resume', 'pr', 'size', 'ship']
+
+/**
+ * The actions `yard_assembly` offers with the `loft` whose `loft yard protocol` reported `doc`: the
+ * mod's own that the report lists in `assemblyActions`, else those of the protocols that list none.
+ * Two builds of one prerelease carry one version, so only the report tells what a build runs.
+ */
+export function actionsOf(doc: Record<string, unknown>): string[] {
+  const listed: unknown = doc.assemblyActions
+  const runs: readonly unknown[] = Array.isArray(listed) ? listed : PROTOCOL_ACTIONS
+  return ASSEMBLY_ACTIONS.filter(action => runs.includes(action))
+}
+
+/** `yard_assembly`'s action, one of the mod's own; {@link fieldsOf} narrows it to those `loft` has. */
+const ACTION: Field = {
+  type: 'string',
+  description:
+    "What to do: `size` gives the size of a piece of work, S to XL, from what you estimate it reaches, at Intent before you write the intent; `start` starts an Assembly on the branch you are on, which you cut for it first, and opens the branch's Yard Log as the Assembly's, and with `parent` starts a sub-assembly for a main Assembly's task; `back` sends it back to an earlier station, `pause` stops it where it stands and `resume` lifts the person's pause, each only as the person asked in the chat, recorded for them; `pr` records the pull request of the approved ship request as the forge's own command line gave it, and with `task` records in a main Assembly the merge of the sub-assembly its task names; `ship` ships a main Assembly that has nothing left to merge on its sub-assemblies' merges, with no pull request of its own, once the person approved its ship request.",
+  isRequired: true,
+  oneOf: ASSEMBLY_ACTIONS,
+}
 
 /** The states of a pull request, which a forge's command line gives in letters of any case. */
 const PULL_STATES = ['open', 'closed', 'merged'] as const
@@ -65,13 +88,7 @@ const FIELDS: Record<ToolName, Record<string, Field>> = {
     tree: TREE,
   },
   yard_assembly: {
-    action: {
-      type: 'string',
-      description:
-        "What to do: `size` gives the size of a piece of work, S to XL, from what you estimate it reaches, at Intent before you write the intent; `start` starts an Assembly on the branch you are on, which you cut for it first, and opens the branch's Yard Log as the Assembly's, and with `parent` starts a sub-assembly for a main Assembly's task; `back` sends it back to an earlier station, `pause` stops it where it stands and `resume` lifts the person's pause, each only as the person asked in the chat, recorded for them; `pr` records the pull request of the approved ship request as the forge's own command line gave it, and with `task` records in a main Assembly the merge of the sub-assembly its task names; `ship` ships a main Assembly that has nothing left to merge on its sub-assemblies' merges, with no pull request of its own, once the person approved its ship request.",
-      isRequired: true,
-      oneOf: ASSEMBLY_ACTIONS,
-    },
+    action: ACTION,
     name: { type: 'string', description: "With `start`, the Assembly's name; the branch's name where none is given. A sub-assembly takes the split's, so give none with `parent`." },
     base: {
       type: 'string',
@@ -131,9 +148,15 @@ export function toolsOf(protocol: number): ToolName[] {
   return TOOL_NAMES.filter(name => name !== 'yard_assembly' || protocol >= ASSEMBLES)
 }
 
-/** The tool as `$.tool.register` takes it. */
-export function specOf(name: ToolName): ToolSpec {
-  const fields = FIELDS[name]
+/** The fields of the tool `name`, `yard_assembly`'s action one of `actions`. */
+function fieldsOf(name: ToolName, actions: readonly string[]): Record<string, Field> {
+  if (name !== 'yard_assembly') return FIELDS[name]
+  return { ...FIELDS.yard_assembly, action: { ...ACTION, oneOf: actions } }
+}
+
+/** The tool as `$.tool.register` takes it, `yard_assembly` offering `actions`. */
+export function specOf(name: ToolName, actions: readonly string[] = ASSEMBLY_ACTIONS): ToolSpec {
+  const fields = fieldsOf(name, actions)
   return {
     name,
     description: DESCRIPTIONS[name],
@@ -185,11 +208,25 @@ function leftOut(args: Record<string, unknown>): string | undefined {
 }
 
 /**
- * The input's arguments, a value of a fixed list in the list's own letters, or the fault that names
- * the field at fault.
+ * The fault of a `yard_assembly` call whose action the mod knows and the `loft` it runs lacks, if
+ * the call's `field` is its action and names one.
  */
-export function argumentsOf(name: ToolName, e: Record<string, unknown>): { args: Record<string, unknown> } | { fault: string } {
-  const fields = FIELDS[name]
+function lackedAction(name: ToolName, field: string, value: unknown): string | undefined {
+  const action = String(value).toLowerCase()
+  if (name !== 'yard_assembly' || field !== 'action' || !ASSEMBLY_ACTIONS.includes(action)) return undefined
+  return `\`${name}\`: the field \`action\` names \`${action}\`, which the \`loft\` this mod runs does not have; bring \`loft\` up to date with the mod.`
+}
+
+/**
+ * The input's arguments, a value of a fixed list in the list's own letters, or the fault that names
+ * the field at fault; `yard_assembly`'s action is one of `actions`, those the `loft` the mod runs has.
+ */
+export function argumentsOf(
+  name: ToolName,
+  e: Record<string, unknown>,
+  actions: readonly string[] = ASSEMBLY_ACTIONS,
+): { args: Record<string, unknown> } | { fault: string } {
+  const fields = fieldsOf(name, actions)
   const args: Record<string, unknown> = {}
   for (const [field, value] of Object.entries(e)) {
     if (RESERVED.has(field) || value === undefined) continue
@@ -198,7 +235,8 @@ export function argumentsOf(name: ToolName, e: Record<string, unknown>): { args:
     if (!fits(expected.type, value)) return { fault: `\`${name}\`: the field \`${field}\` must be ${article(expected.type)}.` }
     const listed = expected.oneOf?.find(each => each === String(value).toLowerCase())
     if (expected.oneOf && listed === undefined) {
-      return { fault: `\`${name}\`: the field \`${field}\` must be one of ${expected.oneOf.map(each => `\`${each}\``).join(', ')}.` }
+      const lacked = lackedAction(name, field, value)
+      return { fault: lacked ?? `\`${name}\`: the field \`${field}\` must be one of ${expected.oneOf.map(each => `\`${each}\``).join(', ')}.` }
     }
     args[field] = listed ?? value
   }

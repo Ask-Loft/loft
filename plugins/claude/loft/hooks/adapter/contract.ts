@@ -24,6 +24,12 @@ export const OBSERVATIONS = 1
 /** The yard protocol from which `loft yard assembly start` starts an Assembly, which an earlier `loft` does not have. */
 export const ASSEMBLES = 6
 
+/**
+ * The actions of `loft yard assembly` that the yard protocols 6 and 7 bring, which a `loft` runs
+ * where its `loft yard protocol` lists no `assemblyActions`: a `loft` that runs more lists them.
+ */
+export const PROTOCOL_ACTIONS: readonly string[] = ['start', 'back', 'pause', 'resume', 'pr']
+
 /** The yard protocol from which `loft yard flush` exists, which the mod runs in the background. */
 export const FLUSHES = 7
 
