@@ -21,6 +21,7 @@ use crate::record::body::{Body, TaskState};
 use crate::record::intent::{Reach, Size};
 use crate::record::keys::{Key, YardLogKey};
 use crate::record::line::BUILD;
+use crate::session::usage::Counts;
 
 /// The seconds of a calendar day.
 const DAY: u64 = 86_400;
@@ -47,6 +48,9 @@ pub struct Shipped {
     pub cycles: u32,
     /// Its tokens, as its sessions' totals files count them.
     pub tokens: u64,
+    /// The four counts its tokens sum, by which a main Assembly's whole intent counts a shipped
+    /// sub-assembly: none in a record an earlier `loft` kept.
+    pub counts: Option<Counts>,
     /// Whether it is a main Assembly, whose intent splits it into sub-assemblies: history counts
     /// its sub-assemblies and not it.
     pub main: bool,
@@ -58,12 +62,12 @@ pub struct Shipped {
     pub merged_at: Time,
 }
 
-/// What the Assembly whose Yard Log is `log` took, its sessions' totals files counting `tokens`
+/// What the Assembly whose Yard Log is `log` took, its sessions' totals files counting `counts`
 /// for it: none where it is no Assembly, is dropped, or has no recorded merge, as one does that
 /// reads as shipped only since its base branch holds its Yard Log, whose days are not known. A
 /// main Assembly shipped on its sub-assemblies' merges counts that ship as its merge.
 #[must_use]
-pub fn shipped(log: &YardLog, tokens: u64) -> Option<Shipped> {
+pub fn shipped(log: &YardLog, counts: Counts) -> Option<Shipped> {
     let assembly = log.assembly()?;
     if assembly.dropped.is_some() {
         return None;
@@ -83,7 +87,8 @@ pub fn shipped(log: &YardLog, tokens: u64) -> Option<Shipped> {
         days: days(started_at, merged_at),
         at_work,
         cycles: count(assembly.cycles.len()),
-        tokens,
+        tokens: counts.total(),
+        counts: Some(counts),
         main: intent.is_some_and(|intent| !intent.split.is_empty()),
         started_at,
         merged_at,
@@ -166,6 +171,9 @@ impl Shipped {
         if let Some(size) = self.size {
             record["size"] = json!(size.as_str());
         }
+        if let Some(counts) = self.counts {
+            record["counts"] = counts.json();
+        }
         let mut bytes = serde_json::to_vec_pretty(&record).expect("a JSON value always writes");
         bytes.push(b'\n');
         bytes
@@ -191,6 +199,7 @@ impl Shipped {
             at_work: figure("atWork")?,
             cycles: u32::try_from(figure("cycles")?).ok()?,
             tokens: figure("tokens")?,
+            counts: record.get("counts").map(Counts::from_fields),
             main: record["main"].as_bool()?,
             started_at: time("startedAt")?,
             merged_at: time("mergedAt")?,

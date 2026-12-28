@@ -1,7 +1,8 @@
 // A split feature on the page: a sub-assembly's head links to its main, every Assembly's head
 // gives its size and how far its branch is behind its base, a main's view lists each
-// sub-assembly of its split with where it stands, and a gap a sub-assembly raised reads in the
-// main's record with what found it, what it stands on and what closed it.
+// sub-assembly of its split with where it stands, a gap a sub-assembly raised reads in the
+// main's record with what found it, what it stands on and what closed it, and a main's tokens
+// are those of its whole intent, each sub-assembly's on its task and in a row of its costs.
 
 import { forget } from '../dom.js';
 
@@ -14,7 +15,7 @@ import { parse } from '../../../yard-page/route.js';
 import { assemblyHead } from '../../../yard-page/assembly/head/head.js';
 import { assemblyView } from '../../../yard-page/assembly/record.js';
 import { MAIN, PERSON, block, log, open, stage } from '../fixtures.js';
-import { NODES, T, delivered, heard, view } from './delivered.js';
+import { NODES, T, counts, delivered, drawing, heard, view } from './delivered.js';
 
 beforeEach(() => {
   forget();
@@ -390,4 +391,111 @@ test('a closed gap says whether the person sent the main back or set the gap asi
   const back = closure();
   assert.match(heard(back), /^Sent the main back to Specify by Ada Reader /);
   assert.equal(back.querySelector('time').getAttribute('datetime'), T('12:30'));
+});
+
+/** The key of the sub-assembly the main's task `importing` is for. */
+const IMPORT_KEY = '00000000-0000-7000-8000-00000000cccccc';
+
+/**
+ * The delivered Assembly as a main whose task `importing` is for its sub-assembly 1, “Import”, as
+ * the page server gives its whole intent: that sub-assembly's two sessions counted 5,000 input
+ * tokens and more; and, where `unread`, the counts of its started sub-assembly 2 could not be read.
+ * @param {{ unread?: boolean }} [more]
+ */
+function intentOf({ unread = false } = {}) {
+  const made = delivered();
+  const { importing } = made.blocks;
+  Object.assign(importing.version.body, { subAssembly: 1, subAssemblyKey: IMPORT_KEY });
+  made.assembly.subAssemblies = [
+    { number: 1, name: 'Import', key: IMPORT_KEY, short: 'cccccc', branch: 'feat/import', found: true, state: 'shipped' },
+    { number: 2, name: 'Share it', key: 'k-share', short: 'kshare', branch: 'feat/share', found: false, why: 'no worktree on `feat/share` holds it' },
+  ];
+  const sessions = [
+    { host: 'claude-code', session: 'a7a7a7a7-1111', tokens: counts(3000, 1000, 100, 200) },
+    { host: 'claude-code', session: 'b8b8b8b8-2222', tokens: counts(2000, 0, 0, 0) },
+  ];
+  made.log.tokenSums.intent = {
+    tokens: counts(14000, 41000, 3100, 4700),
+    counted: true,
+    subAssemblies: [{ number: 1, name: 'Import', task: importing.key, from: 'tree', tokens: counts(5000, 1000, 100, 200), stages: [], sessions, agents: [] }],
+    ...(unread ? { partial: true, unread: [{ number: 2, name: 'Share it' }] } : {}),
+  };
+  return made;
+}
+
+/** The costs of `made`, as its tokens view shows them. */
+function costsOf(made) {
+  prefs.set('view', 'tokens');
+  return assemblyView(made.log, made.assembly, drawing().context).querySelector('#costs');
+}
+
+/** Each row of the costs' breakdown `by`, as the words of each of its cells. */
+function costRows(costs, by) {
+  return [...costs.querySelectorAll(`tbody[data-by="${by}"] tr:not(.group)`)].map((row) => [...row.cells].map((cell) => cell.textContent));
+}
+
+/** The main's task `importing`, for its sub-assembly 1, the second of its Build record. */
+function importingRow(made) {
+  return [...view(made, 'build', 'c5').shown.querySelectorAll('.task-list > .task-item[data-kind="task"]')][1];
+}
+
+test("a main's costs give its whole intent's total, then its own sums and each sub-assembly's in a row of its own by its number and its name, with its four counts", () => {
+  const costs = costsOf(intentOf());
+  assert.deepEqual([...costs.querySelectorAll('.token-totals dd')].map((count) => count.getAttribute('title')), ['14000', '41000', '3100', '4700']);
+  assert.deepEqual(costRows(costs, 'sub-assembly'), [
+    ["The main's own", '9.0k', '40k', '3.0k', '4.5k'],
+    ['1. Import', '5.0k', '1.0k', '100', '200'],
+  ]);
+});
+
+test("picking a sub-assembly's row of a main's costs shows the sub-assembly's own costs", () => {
+  const costs = costsOf(intentOf());
+  const link = /** @type {HTMLAnchorElement} */ (costs.querySelector('tbody[data-by="sub-assembly"] a.sub-costs'));
+  assert.equal(parse(link.getAttribute('href'))?.assembly, IMPORT_KEY);
+  prefs.set('view', 'timeline');
+  link.click();
+  assert.equal(prefs.view(), 'tokens', 'the sub-assembly opens at its costs');
+});
+
+test("a main's breakdowns by station, cycle, gate, stage, agent, model and session count its own requests alone", () => {
+  const own = costsOf(delivered());
+  const whole = costsOf(intentOf());
+  for (const by of ['station', 'gate', 'stage', 'agent', 'model', 'session']) {
+    assert.deepEqual(costRows(whole, by), costRows(own, by), by);
+  }
+});
+
+test("the tokens in a main Assembly's head are the total of its whole intent", () => {
+  const { context } = drawing();
+  const tokens = (made) => assemblyHead(made.log, made.assembly, context)[0].querySelector('.assembly-tokens .figure').textContent;
+  assert.equal(tokens(delivered()), '57k', 'an Assembly with no split: its own');
+  assert.equal(tokens(intentOf()), '63k');
+});
+
+test("a main's total that leaves out a sub-assembly whose counts could not be read is marked partial, naming that sub-assembly", () => {
+  const costs = costsOf(intentOf({ unread: true }));
+  assert.equal(costs.querySelector('.token-coverage').textContent, 'These sums are partial: the counts of sub-assembly 2, “Share it”, could not be read here.');
+  assert.equal(costsOf(intentOf()).querySelector('.token-coverage'), null);
+});
+
+test("a main's task for a sub-assembly names the sub-assembly and its sessions as who worked on it, and never the main agent", () => {
+  const made = intentOf();
+  made.blocks.importing.version.body.assignee = MAIN;
+  const agent = importingRow(made).querySelector('.task-agent');
+  assert.equal(heard(agent.querySelector('.who')), 'Sub-assembly 1. Import');
+  assert.equal(heard(agent.querySelector('.sub-sessions')), 'sessions a7a7a7a7, b8b8b8b8');
+  assert.doesNotMatch(heard(agent), /main agent/);
+});
+
+test("a main's task for a sub-assembly takes the sub-assembly's total, the sum of its row in the main's costs, and never says no tokens were counted", () => {
+  const made = intentOf({ unread: true });
+  const tokens = () => importingRow(made).querySelector('.task-tokens');
+  for (const state of ['active', 'done', 'dropped']) {
+    made.blocks.importing.version.body.state = state;
+    assert.equal(heard(tokens()).replace(/^Tokens /, '').split(':')[0], '6.3k', state);
+    assert.doesNotMatch(heard(tokens()), /no tokens counted/, state);
+  }
+  // Its sub-assembly's counts not read here say so, and not that none were counted.
+  Object.assign(made.blocks.importing.version.body, { subAssembly: 2 });
+  assert.equal(heard(tokens()), 'Tokens not read here');
 });

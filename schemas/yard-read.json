@@ -4119,7 +4119,7 @@
       }
     },
     "tokenSums": {
-      "description": "Yard Log's token sums, summed by the page server from every session's totals file: in all with the hosts' other counts, under no stage, by stage with each subagent within it, by submission, by agent, model and provider, by session, and each agent apart; what the sessions spent before Yard Log kept their first event, apart; the number of requests not counted; and for an Assembly by station and cycle, by task and under no task, by gate and gate round and under no gate, and by spec node",
+      "description": "Yard Log's token sums, summed by the page server from every session's totals file: in all with the hosts' other counts, under no stage, by stage with each subagent within it, by submission, by agent, model and provider, by session, and each agent apart; what the sessions spent before Yard Log kept their first event, apart; the number of requests not counted; and for an Assembly by station and cycle, by task and under no task, by gate and gate round and under no gate, and by spec node; and for a main Assembly its whole intent's, its sub-assemblies' included",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -4251,7 +4251,7 @@
           }
         },
         "tasks": {
-          "description": "The tasks an agent had active as it made its requests, in the order of their keys",
+          "description": "The tasks an agent had active as it made its requests, in the order of their keys; a main Assembly's leave out each task for a sub-assembly, whose tokens are the sub-assembly's",
           "type": "array",
           "items": {
             "$ref": "#/$defs/keyedSum",
@@ -4261,8 +4261,115 @@
           }
         },
         "noTask": {
-          "description": "An Assembly's requests made with no task active",
+          "description": "An Assembly's requests made with no task active, and a main Assembly's own made toward a task for a sub-assembly",
           "$ref": "#/$defs/counts"
+        },
+        "intent": {
+          "description": "A main Assembly's whole intent: its own sums and those of each sub-assembly that started, each request counted once; partial, naming each started sub-assembly whose counts could not be read",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tokens",
+            "counted",
+            "subAssemblies"
+          ],
+          "properties": {
+            "tokens": {
+              "$ref": "#/$defs/counts"
+            },
+            "counted": {
+              "type": "boolean"
+            },
+            "subAssemblies": {
+              "description": "Each started sub-assembly whose counts were read, in the order of the split",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "number",
+                  "name",
+                  "from",
+                  "tokens"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "task": {
+                    "description": "The key of the main's task for it, whose tokens are its total",
+                    "type": "string"
+                  },
+                  "from": {
+                    "description": "`tree` where its own Yard Log was read in the worktree on its branch, `shipped` where the record the Yard home keeps of it, shipped, gave its counts",
+                    "enum": [
+                      "tree",
+                      "shipped"
+                    ]
+                  },
+                  "tokens": {
+                    "$ref": "#/$defs/counts"
+                  },
+                  "stages": {
+                    "description": "Its own stages' sums, where its Yard Log was read",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "stage",
+                        "tokens"
+                      ],
+                      "properties": {
+                        "stage": {
+                          "type": "string"
+                        },
+                        "tokens": {
+                          "$ref": "#/$defs/counts"
+                        }
+                      }
+                    }
+                  },
+                  "sessions": {
+                    "description": "Its sessions, which worked on the main's task for it, where its Yard Log was read",
+                    "$ref": "#/$defs/tokenSums/properties/sessions"
+                  },
+                  "agents": {
+                    "description": "Its agents apart, where its Yard Log was read",
+                    "$ref": "#/$defs/tokenSums/properties/agentsApart"
+                  }
+                }
+              }
+            },
+            "partial": {
+              "const": true
+            },
+            "unread": {
+              "description": "Each started sub-assembly whose counts no worktree's Yard Log nor record of the Yard home gave",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "number",
+                  "name"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
         },
         "rounds": {
           "description": "Each round of a gate, which closes as the version of its block the agent sends",

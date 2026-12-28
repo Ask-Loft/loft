@@ -31,11 +31,13 @@ pub fn keep(store: &YardStore) {
 
 /// The tokens the sessions' totals files of the Yard Log `store` holds count, as the page sums
 /// them for its head: a totals file of a format this `loft` does not read counts none.
-fn tokens(store: &YardStore) -> u64 {
-    (session_files::read(store, SessionFile::Tokens).iter())
-        .filter(|file| TotalsFormat::of(file).is_some_and(TotalsFormat::is_known))
-        .map(|file| Counts::from_fields(&file["tokens"]).total())
-        .fold(0, u64::saturating_add)
+fn tokens(store: &YardStore) -> Counts {
+    let known = (session_files::read(store, SessionFile::Tokens).into_iter())
+        .filter(|file| TotalsFormat::of(file).is_some_and(TotalsFormat::is_known));
+    known.fold(Counts::default(), |mut sum, file| {
+        sum.add(Counts::from_fields(&file["tokens"]));
+        sum
+    })
 }
 
 /// The shipped Assemblies of the repository the worktree `place` lies in: those the home keeps a

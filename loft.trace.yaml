@@ -38454,6 +38454,69 @@ links:
       - file: "crates/loft-cli/src/yard/serve/logs/token_sums/subagent.rs"
         name: "a_t3_delegate_is_summed_apart_by_its_session_and_launcher_and_never_as_a_main_agent"
         body: de1bf5f4284d8cf7918663227ba2f72f07ad75347df313dc8431343820a44685
+  - node: 01a2bc0a-10bc-7633-9fb1-b7afbc179dfa
+    reviewed: c03bcc1b8b8247f32fc11388e260f6de9e10beb3f880a2c34243f85336aba242
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/tokens.rs"
+        name: "a_main_s_whole_intent_is_its_own_total_and_the_total_of_each_sub_assembly_that_started"
+        body: 5987955f5c5a28a432ced93ec452f90f5b26a3dd6bec62216486fccb794ed907
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/tokens.rs"
+        name: "a_shipped_sub_assembly_no_worktree_holds_is_summed_from_the_record_the_yard_home_keeps"
+        body: 907b5d595687fe0228a59d84be9bfec10aaeb6bf911b41b5ffe12312791acf6c
+  - node: 01a2bc0a-10bc-7633-9fb1-b7b05c006ea1
+    reviewed: b9f00dff47290daf7aea6ebb92eb68e72bbf4caa75f5f49514239e9cf96cb04e
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/tokens.rs"
+        name: "a_sub_assembly_s_sums_are_its_own_yard_log_s_by_its_stages_its_sessions_and_its_agents"
+        body: 4b860d3a15bc551623cfb468ec33f8aa99191f735dd916cff097c940146a625f
+  - node: 01a2bc0a-10bc-7633-9fb1-b7b174353305
+    reviewed: efd5cf5b00327588adb15cb22a7ba1a33ce40644d40287af701e57eaff2e67ad
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/tokens.rs"
+        name: "a_sub_assembly_s_requests_count_once_in_its_own_sums_and_never_in_the_main_s"
+        body: 63499134003c448624e6a1aa2f9af6c3447119eb17f5a4287f5fd0f1eb6d1694
+  - node: 01a2bc0a-10bc-7633-9fb1-b7b277c4464d
+    reviewed: 25014251f70e46b6ddbf690b5db233189fc1d83a77d6044f14e86255cf8e42de
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/tokens.rs"
+        name: "a_main_s_whole_intent_is_its_own_total_and_the_total_of_each_sub_assembly_that_started"
+        body: 5987955f5c5a28a432ced93ec452f90f5b26a3dd6bec62216486fccb794ed907
+  - node: 01a2bc0a-10bc-7633-9fb1-b7b3bec46b9c
+    reviewed: 4a2df43008298281455f77df044580dbf24fc615f744a50f9c2dd44a6f0bea7e
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/tokens.rs"
+        name: "a_started_sub_assembly_whose_counts_cannot_be_read_is_named_and_marks_the_whole_partial"
+        body: 137fb75f961d510333b8552ad9e15f97cdf6d4fa8938699b8c7065a1ed1a8803
+  - node: 01a2bc2b-34fd-70b3-a409-144e712d61d7
+    reviewed: 491302d38e513fe09309419d02b2110316115f070a659a003564391fd6266935
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/tokens.rs"
+        name: "a_shipped_sub_assembly_no_worktree_holds_is_summed_from_the_record_the_yard_home_keeps"
+        body: 907b5d595687fe0228a59d84be9bfec10aaeb6bf911b41b5ffe12312791acf6c
+  - node: 01a2bc0a-10bc-7633-9fb1-b7b5e4d1d7a0
+    reviewed: 7e47ab4d1d7d936da2e2e86290ed81a21939c57386d12654d2c263f29b34b2d5
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/tokens.rs"
+        name: "a_read_of_the_main_gives_its_task_for_a_sub_assembly_the_sub_assembly_s_total_and_sessions"
+        body: 62cc3bf97143d2079e0dd5d8a1935c829d406ffdff93f2ad73ce47305560f8f0
+  - node: 01a2bc2b-34fd-70b3-a409-144feeca023c
+    reviewed: 8e30af6c01f8544ebfbed32250f98c5afce453fa5c660dbae34d1b333ebc9bbc
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/tokens.rs"
+        name: "a_shipped_sub_assembly_no_worktree_holds_is_summed_from_the_record_the_yard_home_keeps"
+        body: 907b5d595687fe0228a59d84be9bfec10aaeb6bf911b41b5ffe12312791acf6c
+  - node: 01a2bc0a-10bc-7633-9fb1-b7b66c31968a
+    reviewed: 05bf87e0a41d1ef2675bf2c0ee8ecfbd8d51bf5ed09d7578ebffdee9f03489f6
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/tokens.rs"
+        name: "a_read_of_the_main_gives_its_task_for_a_sub_assembly_the_sub_assembly_s_total_and_sessions"
+        body: 62cc3bf97143d2079e0dd5d8a1935c829d406ffdff93f2ad73ce47305560f8f0
+  - node: 01a2bc0a-10bc-7633-9fb1-b7b7ee4e69c4
+    reviewed: 36b715aa5ac489f48e5c3d1322c77160050131f9c900fcd0e4f3217abc5a9b4f
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/tokens.rs"
+        name: "the_main_s_own_sums_by_task_leave_out_its_task_for_a_sub_assembly"
+        body: 581b52a0d73aebd201133574df2cb6ad060f93db3d2314d4da5cdfc19fb8fa95
   - node: 01a298c6-b80d-72be-b5a4-7a32bad9f1c5
     reviewed: dc014d440af21ad4b10edda334c566f093d4840a7250642888473a25392ff1d0
     tests:
@@ -39494,7 +39557,7 @@ links:
         body: 1ef50c152df01c9460a30e4aaee3ef867de3f1b69ccc9aaf20e8ffc3a2e68e99
       - file: "crates/yardlog/tests/assembly/endings/shipped.rs"
         name: "a_record_an_earlier_loft_kept_without_criteria_reads_as_a_reach_that_holds_none"
-        body: bc6491b77653a1f248a125bef2b3d0fafa7a92fa12c44a5aa64f1a39cf650c99
+        body: 0f7a294f85963c8ed7d2dedb2e85a95398ec3fcaf5883ac26f3f9626c1123eab
       - file: "crates/loft-cli/tests/yard/assembly/endings/shipped.rs"
         name: "a_shipped_assembly_whose_record_holds_no_criteria_is_compared_as_one_whose_reach_holds_none"
         body: b142030bb8fb7c7498dd61fe179c492a2fe214ed533d43163e0ae591965e77f6
@@ -39530,7 +39593,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/endings/shipped.rs"
         name: "days_from_start_to_merge_are_the_calendar_days_from_the_start_s_act_to_the_merge_rounded_up"
-        body: 2938600098aa85ca1daabec60d488d6568881c25cc760b260713358b42f428b2
+        body: dee465fa9320259ecd778d1696050cd2059c6fe70d88746925d3b02890cadc91
       - file: "crates/loft-cli/tests/yard/assembly/endings/shipped.rs"
         name: "a_merged_pull_request_keeps_in_the_home_the_record_of_what_the_assembly_took"
         body: 301eea202fa7a2430bcfaa410995b71593e3fb50a43509a620011429b34698df
@@ -39572,7 +39635,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/endings/shipped.rs"
         name: "a_dropped_assembly_or_one_shipped_with_no_recorded_merge_has_no_record"
-        body: c654a3165dfe5d44793c157e943427ca36cd9c8b94566cc615917619aa2d00de
+        body: 4336578d7849dd0daabca926d49db3631bf42376b35a380174fd5bb3abf06d51
   - node: 01a298d5-86f0-75c5-89ca-82d1664a6b3a
     reviewed: 1a55af272e031ec71cd12226d15494a14ba5b153ba212a6cbe4824d764b31f25
     tests:
@@ -39581,7 +39644,7 @@ links:
         body: b0ce6763606d07255a94ba88b7d200527d3428fffbd34f8c7a05d5efd1959611
       - file: "crates/yardlog/tests/assembly/endings/shipped.rs"
         name: "a_main_assembly_s_record_says_it_is_a_main_and_one_whose_intent_holds_no_split_does_not"
-        body: 65e591296a1eb94a7bd7f9a1fc839373dbf60aae3abf07f8043d0ba685ab7362
+        body: 1ca8217dbd021bfcdd5cbbc9e029ab09c35b0b775ffb6900f064cb424b0342c0
       - file: "crates/loft-cli/tests/yard/assembly/endings/shipped.rs"
         name: "the_work_is_sized_by_the_shipped_assemblies_the_home_records_for_the_repository"
         body: e825d35689fdfeea6fbda7ec2356b6b9e11ada3a1b8135bacf0a96e80d08c7b3
@@ -39590,7 +39653,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/endings/shipped.rs"
         name: "a_dropped_assembly_or_one_shipped_with_no_recorded_merge_has_no_record"
-        body: c654a3165dfe5d44793c157e943427ca36cd9c8b94566cc615917619aa2d00de
+        body: 4336578d7849dd0daabca926d49db3631bf42376b35a380174fd5bb3abf06d51
       - file: "crates/loft-cli/tests/yard/assembly/endings/shipped.rs"
         name: "an_assembly_read_as_shipped_with_no_recorded_merge_is_not_counted"
         body: a9077e4bb73445cd5af9515982bebf375e7be71608523237cd8664ac37c48c8b
@@ -39599,10 +39662,10 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/endings/shipped.rs"
         name: "a_shipped_assembly_s_record_holds_its_key_name_size_reach_days_time_at_work_cycles_and_tokens"
-        body: bc15a70c842d5630c66849b3406f72ce784611f37443312ec7d79f8784e622f1
+        body: cad9a422c6d4181862ae9cd6aa5a05d6f1919ad632b10a5bda640ca0a852b705
       - file: "crates/yardlog/tests/assembly/endings/shipped.rs"
         name: "a_record_reads_back_as_it_was_written_with_the_repository_it_names"
-        body: 15c14c3b9d43f7d6447083fdea70064d95d57e1cda5248ae38367c1d45c85b10
+        body: 5c1201469bc53e338509922b97e768bb7327ba738f336d5bdc60c0d8da8ce079
       - file: "crates/yardlog-store/tests/home.rs"
         name: "a_shipped_assembly_s_record_lies_under_shipped_by_its_key_naming_its_repository"
         body: d8d892bc590b22a4df06efe358116dd4701014fa5e538e4d82a6328e5a0cafa9
@@ -39614,19 +39677,19 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/endings/shipped.rs"
         name: "the_features_requirements_and_criteria_of_the_reach_are_those_its_approved_spec_diff_touches"
-        body: ffd98e9bfe705805005fbd27043e58573c4de168ebc78e151e4a4b2b1707e8c8
+        body: 703610159d5ac1c75fe594667473b31e62821e98067a076261d8ecfd6972e4f8
   - node: 01a298c6-b80d-72be-b5a4-7a8a51f7127a
     reviewed: e9e8010023f06a6b5e1433b462cbfe98e67f2d6e00d27f0fbb83155eb8e1345a
     tests:
       - file: "crates/yardlog/tests/assembly/endings/shipped.rs"
         name: "the_parts_of_the_reach_are_those_the_commits_of_its_cycles_changed"
-        body: 68e1827396f9609994ff9758a41ad3169ac986a107e17111faaa1f16500f72fe
+        body: e2a4338400be18b955243c26326230e70b4eb8c3d06909a752fee0db33285e6a
   - node: 01a298c6-b80d-72be-b5a4-7a8bf702be12
     reviewed: 8875390017be58e89ec13fb960a4fa76a5b98c49c11d1977653d790e1520de85
     tests:
       - file: "crates/yardlog/tests/assembly/endings/shipped.rs"
         name: "the_tasks_of_the_reach_are_the_tasks_of_build_that_were_done"
-        body: 8199cf450a93b565cee04eb2480d0dcf59bd9dd669c8545297669542e1607d7d
+        body: f9f77d7324b41cc485a61e09c3799502e7889a32a708138dcc0a760df78024be
       - file: "crates/loft-cli/tests/yard/assembly/endings/shipped.rs"
         name: "a_merged_pull_request_keeps_in_the_home_the_record_of_what_the_assembly_took"
         body: 301eea202fa7a2430bcfaa410995b71593e3fb50a43509a620011429b34698df
@@ -51370,11 +51433,11 @@ links:
         name: "a task is folded to its title unless it is active"
         body: aa3e471e10b786d4bf131b8c5671bf6fe77269f3ca7005ed156effccfc560fca
   - node: 01a279d0-ccee-7337-8d92-21348954a2b3
-    reviewed: 8d396ca50e51474203659e2914dfad032a2d15de479e13487f0cd649e909397c
+    reviewed: cbe29aa4f99d071201b4459c8218f080fd3ce8ca423c1b94d80ddf6d3e0ae01d
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
-        name: "the agent that worked on a task is its assignee, or where it has none the agent that made it active"
-        body: af2b16de93fe68598644b63cade114b11e4803c075becb56e2789db80e6ea465
+        name: "the agent that worked on a task is its assignee, or where it has none the agent that made it active, except on a main's task for a sub-assembly, which names the sub-assembly"
+        body: 032a070e255e4051910037044d7de74b0ffeb473e789ac0467d6e16ba671bc0c
   - node: 01a279d1-3791-74ef-8c2b-e94632924cdc
     reviewed: eeeefc5938541b0ca158d0d14c174f5a55151a3cd38b9090be7c846e2f7e864c
     tests:
@@ -52263,6 +52326,57 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/costs.test.js"
         name: "the costs break the four counts down by station, gate, stage, task, spec node, agent, model and provider, session and the waits on the person"
         body: 8a9b3b81acfbbcf9dc0f138b4e33c9f100ffb4b3e390df6877e57dd8e9268d75
+  - node: 01a2bc0a-10be-7187-b2ae-a3fd84150efe
+    reviewed: 822627e1eb4b11091f3cf08ca27884c83fde94c79351764c75f97d5c38378985
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "a main's costs give its whole intent's total, then its own sums and each sub-assembly's in a row of its own by its number and its name, with its four counts"
+        body: 348036227af5bc22ee7e6ca9e3268c7b9cea14a10ebee5824bf8f8a4b49fae25
+  - node: 01a2bc0a-10be-7187-b2ae-a3fe2eedcdc5
+    reviewed: e4cfac2a9d535dab86b21f341e4b93ad4a728d399d4acda6088f5467a1dd1bc0
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "picking a sub-assembly's row of a main's costs shows the sub-assembly's own costs"
+        body: 926fe064bd0ad06db65a2407fd437302edc83d6083e5422de23067f9953c7b84
+  - node: 01a2bc0a-10be-7187-b2ae-a3ff7c20f12a
+    reviewed: cde7216a1a6718af338068dc1994e490887866a9771d0c44a9cdee3ee69bd2a6
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "a main's breakdowns by station, cycle, gate, stage, agent, model and session count its own requests alone"
+        body: 033640fd32b4f0548c1ac1f8e30801e17d8c01fe2527d67ea0f4e92fcabf90c9
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/tokens.rs"
+        name: "the_main_s_own_sums_by_task_leave_out_its_task_for_a_sub_assembly"
+        body: 581b52a0d73aebd201133574df2cb6ad060f93db3d2314d4da5cdfc19fb8fa95
+  - node: 01a2bc0a-10be-7187-b2ae-a40049eb8b83
+    reviewed: 2440d93b12dc6a1f4c00ed7fbc02d97fd014bc1f1877a8972a2ffc359573b86a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "the tokens in a main Assembly's head are the total of its whole intent"
+        body: c75c6218ea5dc3a5462f83204440e785ad1f0c7f2d016ee661afdb5a186f8cce
+  - node: 01a2bc0a-10be-7187-b2ae-a4013e0993c3
+    reviewed: 365f638fafc5988ec3233aea5526bdca7951a06ad39727b095f6f73b5a73af07
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "a main's total that leaves out a sub-assembly whose counts could not be read is marked partial, naming that sub-assembly"
+        body: d73dfb760bb510b75d2e35ead3bf26d965afc15adf737710bdf0627834d430ed
+  - node: 01a2bc0a-10be-7187-b2ae-a40342b774b0
+    reviewed: de2b0ee1b458e9faf8552101c0e28572423e1a22a92e3990a177bde64b3881b5
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "a main's task for a sub-assembly names the sub-assembly and its sessions as who worked on it, and never the main agent"
+        body: b5c7f191534d8a4a9eac897da326e503dcd668de911199f0c7a6a4ce2578d018
+  - node: 01a2bc0a-10be-7187-b2ae-a404d00939e4
+    reviewed: 1dd1e703d9163bafdf92f7f415a3e3849f7c1064593b13f0db9cfdd3ed95a275
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "a main's task for a sub-assembly takes the sub-assembly's total, the sum of its row in the main's costs, and never says no tokens were counted"
+        body: f11b7204aaef95f12582c43fe9894199784b3a9986522906f0bc5c07c1b7960c
+  - node: 01a2bc0a-10be-7187-b2ae-a405d27ef77f
+    reviewed: 2773c2add19dcd63293e0c8ae9c9a4847144445a31175fce52ed6453b2172a2c
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "a main's task for a sub-assembly takes the sub-assembly's total, the sum of its row in the main's costs, and never says no tokens were counted"
+        body: f11b7204aaef95f12582c43fe9894199784b3a9986522906f0bc5c07c1b7960c
   - node: 01a27ffb-3abe-711a-bd32-d7f03ea30900
     reviewed: 1c2d9c06fac55b3ee2e2b27bf459349353045058f4dd89ad108f29701aef2d4c
     tests:
@@ -52914,7 +53028,7 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/shell/repositories.test.js"
         name: "a sub-assembly is listed as an Assembly of its own in the order of the list, marked beneath its row with a link of its own that names its main and leads to it"
         body: a29e44cdbcc5c99cfbec106ce88560ce035d603c309bcbb0e1921fc8084f115c
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/mod.rs"
         name: "the_list_marks_a_sub_assembly_with_its_main_by_the_main_s_name_where_it_lists_the_main_and_else_by_its_short_key"
         body: 0ffaa6586089625e5336af9f979ad886361fb8765256b153f407debf491532d8
   - node: 01a298c6-b80e-71ca-aca9-dd57ac98440c
@@ -52923,7 +53037,7 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/shell/repositories.test.js"
         name: "a sub-assembly is listed as an Assembly of its own in the order of the list, marked beneath its row with a link of its own that names its main and leads to it"
         body: a29e44cdbcc5c99cfbec106ce88560ce035d603c309bcbb0e1921fc8084f115c
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/mod.rs"
         name: "the_list_marks_a_sub_assembly_with_its_main_by_the_main_s_name_where_it_lists_the_main_and_else_by_its_short_key"
         body: 0ffaa6586089625e5336af9f979ad886361fb8765256b153f407debf491532d8
   - node: 01a298c6-b80e-71ca-aca9-dd5831352d49
@@ -52941,10 +53055,10 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
         name: "a sub-assembly in a main's view that no worktree here holds says so, and one the main dropped reads as dropped with its reason"
         body: 80aebb1113074d4ea7c9817d954c36a7e6bdead1c7516e68a61f4cacea842d03
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/mod.rs"
         name: "the_page_reads_in_a_main_each_sub_assembly_of_its_split_by_its_name_where_it_stands_and_how_far_it_is_behind_its_base"
         body: c6601636933c074e4b4451859bf5093e7fff36ab0d43eb8e2ae4bbb7e65cec64
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/mod.rs"
         name: "a_started_sub_assembly_no_worktree_holds_reads_in_its_main_with_why"
         body: 3684210145ebba920b4f0846257eee84df4b79e1a2b61a852a3612bb83f3bf23
   - node: 01a298c6-b80e-71ca-aca9-dd5bdcd70526
@@ -52953,7 +53067,7 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
         name: "a main's view lists each sub-assembly of its split by its name between the spec diff and the record, one not yet started as not started"
         body: 76b2cb4a7ab510be3a2601aa9ad47b799e8905c71148c1cb2f5440b1d1417c8a
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/mod.rs"
         name: "the_page_reads_in_a_main_each_sub_assembly_of_its_split_by_its_name_where_it_stands_and_how_far_it_is_behind_its_base"
         body: c6601636933c074e4b4451859bf5093e7fff36ab0d43eb8e2ae4bbb7e65cec64
   - node: 01a2bc0a-10be-7187-b2ae-a3df9d61e1d0
@@ -52986,7 +53100,7 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
         name: "a sub-assembly's pull request in a main's view gives its number and its state and links to its address"
         body: 235f4d15a2bf8343f6098df6b0509162bbc814396c9d5888b48b7417d359783a
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/mod.rs"
         name: "a_shipped_sub_assembly_reads_in_its_main_as_shipped_with_its_pull_request_and_its_merge_commit"
         body: 18ed525f1adc5305004a6cc7b970f3c48fe9eae08dae04c3cd55b71c4c98099a
   - node: 01a29d45-27e6-757a-8d52-6cad760f3c12
@@ -53001,13 +53115,13 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
         name: "a shipped sub-assembly in a main's view reads as shipped with its merge commit"
         body: d2f15f001df55e1c091cb562f4062875e454a03baf290c532a7432c77806b56b
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/mod.rs"
         name: "a_shipped_sub_assembly_reads_in_its_main_as_shipped_with_its_pull_request_and_its_merge_commit"
         body: 18ed525f1adc5305004a6cc7b970f3c48fe9eae08dae04c3cd55b71c4c98099a
   - node: 01a298c6-b80e-71ca-aca9-dd5e72c22c99
     reviewed: 19780a75278210553240605f34b0a744c2829c6f3a96b23bdc9b9bf8c0451a94
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/mod.rs"
         name: "the_page_reads_in_a_main_each_sub_assembly_of_its_split_by_its_name_where_it_stands_and_how_far_it_is_behind_its_base"
         body: c6601636933c074e4b4451859bf5093e7fff36ab0d43eb8e2ae4bbb7e65cec64
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
@@ -53052,7 +53166,7 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
         name: "the head shows how many commits the branch is behind its base only where there are more than zero"
         body: ea8d127321031171c8630863aecf07764c06845fe06d99db529ab0ccee6dab4a
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/mod.rs"
         name: "the_page_reads_where_the_tree_s_own_assembly_stands_against_its_base_as_the_agent_s_read_does"
         body: 9520b7ae453e1f53fafabeb76f2fe98a1920edc86017ebc26b8efbf5d1471d65
   - node: 01a298c6-b80e-71ca-aca9-dd6621846fdd

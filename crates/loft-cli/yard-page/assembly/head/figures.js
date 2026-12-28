@@ -41,6 +41,19 @@ export function countWords(sums) {
 export const totalOf = (sums) => amount(COUNTS.reduce((all, [key]) => all + (sums[key] ?? 0), 0));
 
 /**
+ * The tokens of the whole of the Assembly whose Yard Log is `log`, as the page server summed
+ * them: a main's whole intent, its sub-assemblies' included, else its own; none where none
+ * were counted.
+ * @param {any} log
+ * @returns {Counts | undefined}
+ */
+export function wholeOf(log) {
+  const sums = log.tokenSums;
+  const whole = sums?.intent ? { counted: sums.intent.counted, all: sums.intent.tokens } : sums;
+  return whole?.counted ? whole.all : undefined;
+}
+
+/**
  * A part that gives `lines` beneath it while the person points at it or it has the focus, and
  * gives them to a reader as its description: a button where a press of it does something.
  * @param {string} name

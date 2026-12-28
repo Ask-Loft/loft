@@ -8,6 +8,7 @@
 
 pub mod assembly;
 pub mod comment;
+mod intent;
 pub mod markdown;
 mod sub_assemblies;
 pub mod token_sums;
@@ -156,8 +157,8 @@ fn inherited(place: &Place, branch: &str, beyond: Beyond) -> Result<Value, Failu
 /// those around them, where the tree's own Assembly's branch stands against its base, the merges
 /// of sub-assemblies that moved that base and the commit of that branch that holds each state root
 /// it pinned, a main's sub-assemblies, the activity its
-/// sessions keep, the sums of their token totals and of their consultation files, and whether it
-/// is `inherited` from the branch the tree's was cut from.
+/// sessions keep, the sums of their token totals, with a main's whole intent's, and of their
+/// consultation files, and whether it is `inherited` from the branch the tree's was cut from.
 fn shown_with_versions(branch: &Branch, held: Held, inherited: bool) -> Result<Value, Failure> {
     let selection = Selection {
         since: None,
@@ -175,7 +176,7 @@ fn shown_with_versions(branch: &Branch, held: Held, inherited: bool) -> Result<V
         .and_then(|keys| render_spec_diff::around(log_of(&held)?, branch.tree(), &keys));
     // Only the tree's own branch stands against its base where the tree's HEAD is.
     let following = (!inherited).then(|| Following::of(branch, &held, true));
-    let subs = sub_assemblies::of(branch, &held);
+    let (subs, split) = sub_assemblies::of(branch, &held).unzip();
     let mut fields = shown(branch, held, &selection, &continuations)?.0;
     if let Some(nodes) = nodes {
         fields["yardLog"]["assembly"]["nodes"] = nodes;
@@ -192,6 +193,9 @@ fn shown_with_versions(branch: &Branch, held: Held, inherited: bool) -> Result<V
     let totals = session_files::read(&branch.store, SessionFile::Tokens);
     with_models(&mut fields, &totals);
     fields["tokenSums"] = token_sums::sums(&totals, &activity);
+    if let Some(split) = split {
+        split.put(&mut fields["tokenSums"]);
+    }
     layout.fill(&mut fields["tokenSums"]);
     fields["consultationSums"] = consultation::report(&branch.store, &activity, &stages).into();
     fields["activity"] = Value::Array(activity);

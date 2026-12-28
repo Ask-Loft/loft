@@ -13,6 +13,7 @@ use yardlog::record::assembly::{Commit, FileChange, Merged};
 use yardlog::record::body::Verdict;
 use yardlog::record::datum::Datum;
 use yardlog::record::intent::{Reach, Size};
+use yardlog::session::usage::Counts;
 use yardlog::write::ship::{Pull, drop, pull};
 use yardlog::write::{Context, Facts};
 
@@ -42,6 +43,11 @@ fn report() -> Datum {
         }},
         "graph": {"nodes": [drawn(FIRST, FEATURE), drawn(SECOND, FEATURE), drawn(HOLDS, FIRST)]}
     }))
+}
+
+/// Tokens of `input` input tokens and no other, as the sessions' totals files count them.
+fn counted(input: u64) -> Counts {
+    Counts::read(&json!({"input": input, "cacheRead": 0, "cacheWrite": 0, "output": 0}))
 }
 
 /// A commit that changed the files `paths`.
@@ -176,7 +182,7 @@ fn intent() -> Value {
 #[test]
 fn a_shipped_assembly_s_record_holds_its_key_name_size_reach_days_time_at_work_cycles_and_tokens() {
     let log = merged(&intent(), Some(2 * DAY + 30), 2 * DAY + 60);
-    let record = shipped(&log, 12_345).unwrap();
+    let record = shipped(&log, counted(12_345)).unwrap();
     let cycles = &log.assembly().unwrap().cycles;
     let at_work: u64 = (figures(&log, at(2 * DAY + 60), None).iter())
         .map(|cycle| cycle.at_work)
@@ -198,6 +204,7 @@ fn a_shipped_assembly_s_record_holds_its_key_name_size_reach_days_time_at_work_c
             at_work,
             cycles: u32::try_from(cycles.len()).unwrap(),
             tokens: 12_345,
+            counts: Some(counted(12_345)),
             main: false,
             started_at: at(0),
             merged_at: at(2 * DAY + 30),
@@ -210,7 +217,7 @@ fn a_shipped_assembly_s_record_holds_its_key_name_size_reach_days_time_at_work_c
 #[test]
 fn a_record_reads_back_as_it_was_written_with_the_repository_it_names() {
     let log = merged(&intent(), None, 90);
-    let record = shipped(&log, 7).unwrap();
+    let record = shipped(&log, counted(7)).unwrap();
     let bytes = record.record("/work/shelf/.git");
     let text = String::from_utf8(bytes.clone()).unwrap();
     for field in [
@@ -222,6 +229,7 @@ fn a_record_reads_back_as_it_was_written_with_the_repository_it_names() {
         "\"atWork\"",
         "\"cycles\"",
         "\"tokens\"",
+        "\"counts\"",
         "\"main\"",
         "\"repository\"",
         "\"startedAt\"",
@@ -237,7 +245,7 @@ fn a_record_reads_back_as_it_was_written_with_the_repository_it_names() {
 
 #[test]
 fn a_record_an_earlier_loft_kept_without_criteria_reads_as_a_reach_that_holds_none() {
-    let record = shipped(&merged(&intent(), None, 90), 7).unwrap();
+    let record = shipped(&merged(&intent(), None, 90), counted(7)).unwrap();
     let mut kept: Value = serde_json::from_slice(&record.record("/work/shelf/.git")).unwrap();
     assert_eq!(kept["reach"]["criteria"], 1, "{kept}");
     kept["reach"].as_object_mut().unwrap().remove("criteria");
@@ -252,8 +260,26 @@ fn a_record_an_earlier_loft_kept_without_criteria_reads_as_a_reach_that_holds_no
 }
 
 #[test]
+fn a_record_an_earlier_loft_kept_without_counts_reads_with_its_total_and_no_counts() {
+    let record = shipped(&merged(&intent(), None, 90), counted(7)).unwrap();
+    let mut kept: Value = serde_json::from_slice(&record.record("/work/shelf/.git")).unwrap();
+    assert_eq!(
+        kept["counts"],
+        json!({"input": 7, "cacheRead": 0, "cacheWrite": 0, "output": 0}),
+        "{kept}"
+    );
+    kept.as_object_mut().unwrap().remove("counts");
+    let (read, _) = Shipped::read_record(&serde_json::to_vec(&kept).unwrap()).unwrap();
+    assert_eq!((read.tokens, read.counts), (7, None));
+    let again: Value = serde_json::from_slice(&read.record("/work/shelf/.git")).unwrap();
+    assert_eq!(again.get("counts"), None, "{again}");
+}
+
+#[test]
 fn the_features_requirements_and_criteria_of_the_reach_are_those_its_approved_spec_diff_touches() {
-    let reach = shipped(&merged(&intent(), None, 90), 0).unwrap().reach;
+    let reach = shipped(&merged(&intent(), None, 90), counted(0))
+        .unwrap()
+        .reach;
     // The Feature and the criterion added; one Requirement changed and one removed.
     let touched = (reach.features, reach.requirements, reach.criteria);
     assert_eq!(touched, (1, 2, Some(1)));
@@ -268,7 +294,7 @@ fn the_features_requirements_and_criteria_of_the_reach_are_those_its_approved_sp
         &facts(),
     )
     .unwrap();
-    let reach = shipped(&log, 0).unwrap().reach;
+    let reach = shipped(&log, counted(0)).unwrap().reach;
     let touched = (reach.features, reach.requirements, reach.criteria);
     assert_eq!(touched, (0, 0, Some(0)));
 }
@@ -278,7 +304,9 @@ fn the_parts_of_the_reach_are_those_the_commits_of_its_cycles_changed() {
     // `crates/shelf` twice, the top of the tree for `Cargo.toml` and `Cargo.lock`, `docs` for
     // `docs/guide.md` and `docs/intro.md`, and `crates/page`, through the cycles of Order, Build
     // and Ship; `spec/` and `.yard/` are no part.
-    let reach = shipped(&merged(&intent(), None, 90), 0).unwrap().reach;
+    let reach = shipped(&merged(&intent(), None, 90), counted(0))
+        .unwrap()
+        .reach;
     assert_eq!(reach.parts, 4);
 }
 
@@ -350,7 +378,9 @@ fn a_file_under_spec_or_yard_lies_in_no_part() {
 fn the_tasks_of_the_reach_are_the_tasks_of_build_that_were_done() {
     // `work` and `rack` were done at Build; `spare` was dropped there, and `survey` was done at
     // Order.
-    let reach = shipped(&merged(&intent(), None, 90), 0).unwrap().reach;
+    let reach = shipped(&merged(&intent(), None, 90), counted(0))
+        .unwrap()
+        .reach;
     assert_eq!(reach.tasks, 2);
 }
 
@@ -362,9 +392,9 @@ fn days_from_start_to_merge_are_the_calendar_days_from_the_start_s_act_to_the_me
     assert_eq!(days(at(0), at(DAY + 1)), 2);
     assert_eq!(days(at(DAY), at(0)), 0, "a merge dated before the start");
     // The forge's time of the merge counts where the record gives it, else the record's own.
-    let by_forge = shipped(&merged(&intent(), Some(3 * DAY + 1), 5 * DAY), 0).unwrap();
+    let by_forge = shipped(&merged(&intent(), Some(3 * DAY + 1), 5 * DAY), counted(0)).unwrap();
     assert_eq!((by_forge.days, by_forge.merged_at), (4, at(3 * DAY + 1)));
-    let by_record = shipped(&merged(&intent(), None, 5 * DAY), 0).unwrap();
+    let by_record = shipped(&merged(&intent(), None, 5 * DAY), counted(0)).unwrap();
     assert_eq!((by_record.days, by_record.merged_at), (5, at(5 * DAY)));
 }
 
@@ -373,7 +403,7 @@ fn a_dropped_assembly_or_one_shipped_with_no_recorded_merge_has_no_record() {
     let mut log = to_ship(&intent());
     // Read as shipped only since its base branch holds its Yard Log: its merge is not known.
     assert_eq!(standing(&log, true).unwrap().state, State::Shipped);
-    assert_eq!(shipped(&log, 0), None);
+    assert_eq!(shipped(&log, counted(0)), None);
     drop(&mut log, "Not needed.", (main_agent(), at(20)), &facts()).unwrap();
     // A merge of two copies may bring a merge beside the drop; the drop is final.
     let act = log.root.closed.clone().unwrap();
@@ -383,10 +413,10 @@ fn a_dropped_assembly_or_one_shipped_with_no_recorded_merge_has_no_record() {
         at: None,
         station: None,
     });
-    assert_eq!(shipped(&log, 0), None);
-    assert_eq!(shipped(&started(), 0), None, "at work");
+    assert_eq!(shipped(&log, counted(0)), None);
+    assert_eq!(shipped(&started(), counted(0)), None, "at work");
     assert_eq!(
-        shipped(&crate::common::planned(), 0),
+        shipped(&crate::common::planned(), counted(0)),
         None,
         "a plain Yard Log"
     );
@@ -397,6 +427,10 @@ fn a_main_assembly_s_record_says_it_is_a_main_and_one_whose_intent_holds_no_spli
     let mut main = intent();
     main["split"] = json!([{"name": "The shelf", "aims": [1], "size": "M",
                             "hiddenBy": "A flag keeps it off."}]);
-    assert!(shipped(&merged(&main, None, 90), 0).unwrap().main);
-    assert!(!shipped(&merged(&intent(), None, 90), 0).unwrap().main);
+    assert!(shipped(&merged(&main, None, 90), counted(0)).unwrap().main);
+    assert!(
+        !shipped(&merged(&intent(), None, 90), counted(0))
+            .unwrap()
+            .main
+    );
 }
