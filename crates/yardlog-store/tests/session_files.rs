@@ -9,7 +9,7 @@ use std::fs;
 use serde_json::json;
 use yardlog::codec::session::FOLDERS;
 use yardlog_store::YardStoreError;
-use yardlog_store::session::{SessionFile, branches, found, is_session_id, outermost};
+use yardlog_store::session::{SessionFile, branches, is_session_id, outermost};
 
 use crate::common::{Tree, agent, at, holding, snapshot, write};
 
@@ -435,6 +435,8 @@ fn the_page_server_s_search_for_branches_goes_no_deeper_into_a_folder_that_holds
 #[test]
 fn the_search_for_branches_follows_no_symbolic_link_and_ends_at_once_where_one_leads_to_itself() {
     use std::os::unix::fs::symlink;
+
+    use yardlog_store::session::found;
 
     let (tree, other) = (nested(), nested());
     let yard = tree.top().join(".yard");
