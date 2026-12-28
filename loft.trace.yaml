@@ -39546,6 +39546,63 @@ links:
       - file: "crates/yardlog/tests/assembly/documents/split.rs"
         name: "a_split_that_names_an_aim_the_intent_does_not_hold_is_refused_naming_the_aim"
         body: c2ed27220b2f590808e70ab4efac5ce6fcc05ca6567c489b11ed9e37c1a5ffe5
+  - node: 01a2bc0a-10be-7187-b2ae-a39534e104a4
+    reviewed: 744a6f4e687e9fdf35f5beeed93521542dd4cb2f416cacae93f13acc7307086c
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/split.rs"
+        name: "a_sub_assembly_s_size_given_as_a_word_or_as_the_intent_s_size_is_kept_and_read_as_the_word"
+        body: 22ebdfda9e5be3309a5a18799daee5c4b4b351036cbbe0f65261580c9b5bf72f
+      - file: "crates/yardlog/tests/assembly/documents/split.rs"
+        name: "an_intent_holds_its_split_in_order_each_sub_assembly_with_its_aims_size_and_hidden_by"
+        body: 65f781fbbdb684a966a87cd93f127a78507c771177c773db1f59484daf065484
+  - node: 01a2bc0a-10be-7187-b2ae-a396d81c4dc5
+    reviewed: b3152ea9a3b3a45e31043ef6a12295289af884479c23a59ec57f59bd5e9ec097
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/split.rs"
+        name: "a_sub_assembly_s_size_given_as_a_word_or_as_the_intent_s_size_is_kept_and_read_as_the_word"
+        body: 22ebdfda9e5be3309a5a18799daee5c4b4b351036cbbe0f65261580c9b5bf72f
+  - node: 01a2bc0a-10be-7187-b2ae-a3979e5ef14b
+    reviewed: 5adef42054ea576a5f54a8db850ff6f535671521116162d19ef4640aa8b61414
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/split.rs"
+        name: "a_sub_assembly_s_size_given_as_a_word_or_as_the_intent_s_size_is_kept_and_read_as_the_word"
+        body: 22ebdfda9e5be3309a5a18799daee5c4b4b351036cbbe0f65261580c9b5bf72f
+      - file: "crates/loft-cli/tests/yard/assembly/gates.rs"
+        name: "a_split_sizing_a_part_as_the_intent_s_size_is_read_as_the_word_and_one_in_neither_shape_is_refused"
+        body: ffa514e373e9416140192822306a483da58d2631859c3a524d61cd2e11b12fd4
+  - node: 01a2bc0a-10be-7187-b2ae-a399c457e25f
+    reviewed: 973c9dc2d5a4518603e6ed68d9e5634f34c94dfd1710869e35fcb30458191c01
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/split.rs"
+        name: "a_sub_assembly_s_size_in_neither_shape_is_refused_naming_its_number_and_both_shapes"
+        body: 53df2dc2aadc430d5f36bf8583eebe0cf56c3828708dd2a634770fc5856dce67
+      - file: "crates/loft-cli/tests/yard/assembly/gates.rs"
+        name: "a_split_sizing_a_part_as_the_intent_s_size_is_read_as_the_word_and_one_in_neither_shape_is_refused"
+        body: ffa514e373e9416140192822306a483da58d2631859c3a524d61cd2e11b12fd4
+  - node: 01a2bc0a-10be-7187-b2ae-a39ac4f5c25a
+    reviewed: f4a2fb5442e2e71b5d36cf82b0536f2efcdc47d3855952886c5a02bb3a3ed226
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/split.rs"
+        name: "a_sub_assembly_s_size_in_neither_shape_is_refused_naming_its_number_and_both_shapes"
+        body: 53df2dc2aadc430d5f36bf8583eebe0cf56c3828708dd2a634770fc5856dce67
+      - file: "crates/loft-cli/tests/yard/assembly/gates.rs"
+        name: "a_split_sizing_a_part_as_the_intent_s_size_is_read_as_the_word_and_one_in_neither_shape_is_refused"
+        body: ffa514e373e9416140192822306a483da58d2631859c3a524d61cd2e11b12fd4
+  - node: 01a2bc0a-10be-7187-b2ae-a39bf780c272
+    reviewed: 4761d5bec51dcf926c7b2abd1ee4ea6978e84c4f3eb1d40c053af1bbff8315c0
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/split.rs"
+        name: "a_sub_assembly_s_size_in_neither_shape_is_refused_naming_its_number_and_both_shapes"
+        body: 53df2dc2aadc430d5f36bf8583eebe0cf56c3828708dd2a634770fc5856dce67
+      - file: "crates/loft-cli/tests/yard/assembly/gates.rs"
+        name: "a_split_sizing_a_part_as_the_intent_s_size_is_read_as_the_word_and_one_in_neither_shape_is_refused"
+        body: ffa514e373e9416140192822306a483da58d2631859c3a524d61cd2e11b12fd4
+  - node: 01a2bc0a-10be-7187-b2ae-a39c077cf830
+    reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/gates.rs"
+        name: "a_split_sizing_a_part_as_the_intent_s_size_is_read_as_the_word_and_one_in_neither_shape_is_refused"
+        body: ffa514e373e9416140192822306a483da58d2631859c3a524d61cd2e11b12fd4
   - node: 01a298c6-b80d-72be-b5a4-7aa0fa17fdca
     reviewed: 8b012d85331b69b1c22e9b0c82939934f390c62d439527e8ec45b499193eff09
     tests:
