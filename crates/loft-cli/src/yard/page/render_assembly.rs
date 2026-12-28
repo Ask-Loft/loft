@@ -39,6 +39,8 @@ pub fn section(log: &YardLog, on_base: bool) -> Option<Value> {
     }
     fields.insert("state".to_owned(), json!(standing.state.as_str()));
     fields.insert("waiting".to_owned(), json!(standing.waiting));
+    let merge = (standing.merge).map(|pull| json!({ "url": pull.url, "number": pull.number }));
+    put(&mut fields, "awaitsMerge", merge);
     put(
         &mut fields,
         "interrupted",

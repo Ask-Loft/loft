@@ -4,9 +4,11 @@
 //! heard is the machine's to know, so the caller says that too, and an Assembly at work whose
 //! agents all went unheard for [`UNHEARD`] seconds reads as paused by an interruption. Where its
 //! branch stands against its base, and what a move of that base touches, is [`behind`]'s; where a
-//! request made for it counts on its line is [`placement`]'s.
+//! request made for it counts on its line is [`placement`]'s; the merge it waits on the person
+//! for is [`merge_wait`]'s.
 
 pub mod behind;
+pub mod merge_wait;
 pub mod placement;
 
 use std::collections::BTreeMap;
@@ -14,7 +16,7 @@ use std::collections::BTreeMap;
 use crate::actor::act::{Actor, Agent, Time};
 use crate::log::{Root, YardLog};
 use crate::query;
-use crate::record::assembly::{Assembly, Cycle};
+use crate::record::assembly::{Assembly, Cycle, PullRequest};
 use crate::record::line::StationId;
 
 /// How many seconds every agent of an Assembly at work goes unheard before it reads as paused
@@ -54,6 +56,9 @@ pub struct Standing<'a> {
     pub state: State,
     /// The blocks of its open submissions that wait on the person; none once it is shipped.
     pub waiting: usize,
+    /// The pull request whose merge it waits on the person for, where it waits on one and is
+    /// neither paused nor dropped ([`merge_wait::awaited`]).
+    pub merge: Option<&'a PullRequest>,
     /// Its agents: one for each session whose Acts its Yard Log holds, a subagent through its
     /// session, in the order of their host and session.
     pub sessions: Vec<&'a Agent>,
@@ -143,13 +148,16 @@ pub fn standing(log: &YardLog, on_base: bool) -> Option<Standing<'_>> {
     // stage holds a block that waits, the Assembly waits.
     let waiting = station.map_or(0, |_| query::waiting(log).len());
     let paused = assembly.open_pause().is_some();
+    let merge = (station.is_some() && !paused && assembly.dropped.is_none())
+        .then(|| merge_wait::awaited(log))
+        .flatten();
     let state = if assembly.dropped.is_some() {
         State::Dropped
     } else if shipped {
         State::Shipped
     } else if paused {
         State::Paused
-    } else if waiting > 0 {
+    } else if waiting > 0 || merge.is_some() {
         State::WaitsOnYou
     } else {
         State::AtWork
@@ -160,6 +168,7 @@ pub fn standing(log: &YardLog, on_base: bool) -> Option<Standing<'_>> {
         cycle,
         state,
         waiting,
+        merge,
         sessions: sessions(&log.root),
         acted: acted(&log.root),
         interrupted: None,

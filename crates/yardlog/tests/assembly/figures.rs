@@ -6,9 +6,12 @@ use yardlog::YardLog;
 use yardlog::actor::act::Channel;
 use yardlog::assembly::figures::{Decided, figures};
 use yardlog::record::body::Verdict;
+use yardlog::write::back::back;
 use yardlog::write::pause::{Hold, pause, resume};
+use yardlog::write::ship::pull;
 
-use super::{decide, facts, gated, send, started, write};
+use super::endings::{approved, pull as forge};
+use super::{asked, decide, facts, gated, send, started, write};
 use crate::common::{answer, at, context, main_agent, person};
 
 /// The person's pause or resume at `seconds`, on the page.
@@ -73,6 +76,31 @@ fn a_cycle_s_time_waiting_is_the_time_outside_a_pause_that_a_submission_was_open
     // The question waited from 10 to 20, the pause holding the rest; the intent from 50 to 60
     // and from 70 to 90.
     assert_eq!(cycles[0].waiting, 10 + 10 + 20);
+}
+
+#[test]
+fn a_cycle_s_time_waiting_counts_the_time_at_ship_its_open_pull_request_waited_on_the_merge() {
+    let mut log = approved();
+    pull(&mut log, &forge("open", 13), &facts()).unwrap();
+    let checks = |state: &str| {
+        json!([{"id": "checks", "kind": "task", "stage": "ship",
+                "title": "Wait for the checks", "state": state}])
+    };
+    write(&mut log, &checks("active"), &context(&main_agent(), 20));
+    write(&mut log, &checks("done"), &context(&main_agent(), 30));
+    pull(&mut log, &forge("closed", 50), &facts()).unwrap();
+    pull(&mut log, &forge("open", 80), &facts()).unwrap();
+    back(&mut log, &asked("build", "More.", 90), &facts()).unwrap();
+    let cycles = figures(&log, at(113), None);
+    let (ship, build) = (&cycles[cycles.len() - 2], &cycles[cycles.len() - 1]);
+    assert_eq!(ship.cycle.station.as_str(), "ship");
+    // It waited from 13 to 20 and from 30 to 50, no task of Ship active, and from 80 to the return.
+    assert_eq!(ship.waiting, 7 + 20 + 10);
+    assert_eq!(build.cycle.station.as_str(), "build");
+    assert_eq!(
+        build.waiting, 0,
+        "an Assembly away from Ship waits on no merge"
+    );
 }
 
 #[test]

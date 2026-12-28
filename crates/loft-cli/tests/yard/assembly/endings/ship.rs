@@ -1,6 +1,7 @@
 //! Shipping an Assembly through the commands: the agent records with `loft yard assembly pr` the
-//! pull request of the ship request the person approved, as it read it from the forge; a merged
-//! one, with its merge commit, ships the Assembly, as the base branch holding its Yard Log does.
+//! pull request of the ship request the person approved, as it read it from the forge; while it is
+//! open the Assembly waits on the person's merge, and a merged one, with its merge commit, ships
+//! the Assembly, as the base branch holding its Yard Log does.
 //! A shipped Assembly is at no station, takes no write but its merge and its publish, and reads
 //! as not yet published until a publish is recorded.
 
@@ -36,7 +37,7 @@ fn a_read_gives_the_pull_request_and_a_later_record_replaces_its_state_keeping_t
     let request = block(&yard.read("s1", &[]), "ship-request")["key"].clone();
     assert_eq!(recorded["pull"]["request"], request, "{recorded}");
     assert_eq!(recorded["pull"]["commit"], "c1c1c1c");
-    assert_eq!(recorded["assembly"]["state"], "at work");
+    assert_eq!(recorded["assembly"]["state"], "waits on you");
     pr(&yard, "closed", &[]);
     let assembly = assembly(&yard);
     let pulls = assembly["pulls"].as_array().unwrap();
@@ -48,6 +49,22 @@ fn a_read_gives_the_pull_request_and_a_later_record_replaces_its_state_keeping_t
     // Whatever its pull request's state, an Assembly whose merge is not known stays at Ship.
     assert_eq!(assembly["station"], "ship");
     assert_eq!(assembly["state"], "at work");
+}
+
+#[test]
+fn a_read_of_an_assembly_waiting_on_the_merge_of_its_pull_request_says_so_with_its_address() {
+    let yard = approved_to_ship();
+    assert_eq!(assembly(&yard).get("awaitsMerge"), None);
+    pr(&yard, "open", &[]);
+    let waits = assembly(&yard);
+    assert_eq!(
+        (&waits["state"], &waits["waiting"]),
+        (&json!("waits on you"), &json!(0))
+    );
+    assert_eq!(waits["awaitsMerge"]["url"], URL, "{waits}");
+    assert_eq!(waits["awaitsMerge"]["number"], 7);
+    pr(&yard, "closed", &[]);
+    assert_eq!(assembly(&yard).get("awaitsMerge"), None);
 }
 
 #[test]
@@ -257,7 +274,7 @@ fn a_merge_closes_the_stages_and_tasks_still_open_and_the_base_holding_it_reads_
 fn an_assembly_its_base_branch_holds_reads_as_shipped_and_not_yet_published() {
     let mut yard = approved_to_ship();
     pr(&yard, "open", &[]);
-    assert_eq!(assembly(&yard)["state"], "at work");
+    assert_eq!(assembly(&yard)["state"], "waits on you");
     merged_into_base(&mut yard);
     let assembly = assembly(&yard);
     assert_eq!(assembly["state"], "shipped", "{assembly}");

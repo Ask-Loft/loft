@@ -1640,6 +1640,24 @@
           "type": "integer",
           "minimum": 0
         },
+        "awaitsMerge": {
+          "description": "Where the Assembly, at Ship with no task of Ship active, waits on the person to merge its pull request, recorded open: that pull request",
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string"
+            },
+            "number": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "url",
+            "number"
+          ],
+          "additionalProperties": false
+        },
         "interrupted": {
           "description": "Where the Assembly reads as paused by an interruption, every agent of it gone unheard for 60 seconds: when the last of them was heard",
           "type": "string"
