@@ -1,9 +1,8 @@
 //! An input four times as large, located in less than eight times the time. Time that grows
 //! linearly with the input takes about four times as long, and time that grows with the square of
 //! its depth sixteen times; the bound lies between the two. Each file nests its tests in what is
-//! not a test, so that the tests it locates grow with the input. Most files grow about four times
-//! with it; Python's grows about fifteen times, since each of its lines is indented as deep as it
-//! lies.
+//! not a test, so that the tests it locates grow with the input. Each line of Python is indented
+//! as deep as it lies, so its file takes twice the tests nested twice as deep to grow four times.
 
 use std::fmt::{self, Write as _};
 use std::thread;
@@ -165,25 +164,28 @@ fn four_times_the_function_signatures_without_a_body_in_one_rust_macro_are_read_
 }
 
 #[test]
-fn four_times_the_python_tests_with_a_decorator_in_if_blocks_four_times_as_deep_are_located_in_less_than_eight_times_the_time()
+fn a_python_file_four_times_as_long_with_twice_the_tests_with_a_decorator_in_if_blocks_twice_as_deep_is_located_in_less_than_eight_times_the_time()
  {
-    // One space a level, yet every test line is indented `n` deep, so four times `n` makes a file
-    // about fifteen times as long; the parser reads indentation at little cost.
+    // Every line is indented as deep as it lies, so `k` tests nested `k` deep make a file about
+    // `k` squared long: the file of length `n` holds the square root of `n` tests at that depth.
     let file = |n: usize| {
-        let open = lines(n, |text, at| writeln!(text, "{}if flag:", " ".repeat(at)));
-        let indent = " ".repeat(n);
-        let tests = lines(n, |text, at| {
+        let k = n.isqrt();
+        let open = lines(k, |text, at| writeln!(text, "{}if flag:", " ".repeat(at)));
+        let indent = " ".repeat(k);
+        let tests = lines(k, |text, at| {
             writeln!(text, "{indent}@skip\n{indent}def t{at}(): pass")
         });
         format!("{open}{tests}")
     };
     let check = |n: usize, parsed: &ParsedFile| {
-        assert_eq!(parsed.tests.len(), n);
+        let k = n.isqrt();
+        assert_eq!(parsed.tests.len(), k);
         assert!(parsed.tests.iter().all(|test| test.lines.on_demand));
         // The last test starts at its decorator.
-        assert_eq!(last(parsed), (format!("t{}", n - 1).as_str(), 3 * n - 1));
+        assert_eq!(last(parsed), (format!("t{}", k - 1).as_str(), 3 * k - 1));
     };
-    assert_growth(100, located("deep.py", file, check));
+    assert_eq!(file(160_000).len() * 10 / file(40_000).len(), 38);
+    assert_growth(40_000, located("deep.py", file, check));
 }
 
 #[test]
