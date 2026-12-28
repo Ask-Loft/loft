@@ -8,11 +8,12 @@ use loftspec::change::publish::ReadTree;
 use loftspec::codec::Files;
 use loftspec::inspect::lint::Severity;
 use loftspec_store::repository::GitCommand;
-use yardlog::assembly::gates::returned_since;
+use yardlog::assembly::gates::{self, returned_since};
 use yardlog::guards::{Action, Approval, Gate, Plans};
 use yardlog::log::{Block, Given, Happened, Response};
 use yardlog::modes::Mode;
 use yardlog::record::body::{Body, Kind, Recorded, Verdict, View};
+use yardlog::record::line::{GateId, SPEC_APPROVED};
 use yardlog::strictness::Level;
 use yardlog::{Act, Agent, Time, YardLog, query};
 
@@ -74,6 +75,12 @@ pub fn gate(log: &YardLog, root: &Path, read: Read) -> Gate {
     let tree_root = files.as_ref().filter(|_| read.root).and_then(state_root);
     let view_at_root = tree_root.is_some()
         && view.and_then(|(_, recorded, _)| recorded.state_root.clone()) == tree_root;
+    let pinned = GateId::parse(SPEC_APPROVED)
+        .ok()
+        .filter(|gate| gates::passed(log, gate))
+        .and_then(|_| gates::latest_pin(log));
+    let pinned_at_root =
+        tree_root.is_some() && pinned.map(|pin| &pin.state_root) == tree_root.as_ref();
     let approval = view
         .and_then(|(viewed, _, next)| {
             next.filter(|block| {
@@ -86,6 +93,7 @@ pub fn gate(log: &YardLog, root: &Path, read: Read) -> Gate {
         view_at_root,
         approval,
         preapproved: preapproved(log),
+        pinned_at_root,
     }
 }
 

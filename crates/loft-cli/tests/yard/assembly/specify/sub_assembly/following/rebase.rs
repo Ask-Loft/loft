@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use software_plant::GitScenario;
 use software_plant::git::Made;
 
-use super::super::{ADD_A_BOOK_FILE, at_once, main_planned};
+use super::super::{ADD_A_BOOK_FILE, PINNED, at_once, committing_spec, main_planned};
 use super::{
     ABSENT, ABSENT_PATH, FETCHED, MERGE_BASE, MOVED, TIP, absent_changed, answered_with, asking,
     at_qa, made, main_reading, refused, says, tracking,
@@ -161,7 +161,9 @@ fn a_node_a_rebase_brought_as_the_main_s_approved_spec_diff_has_it_holds_back_no
         let mut yard = main_planned();
         yard.git = main_reading(&yard);
         kept(&mut yard, "build");
-        yard.git = rebased(yard.git.clone(), &brought, tip);
+        // The rebase replayed the main's commit of `spec/` onto the tip, which holds its state.
+        let replayed = committing_spec(yard.git.clone(), TIP, &[PINNED]);
+        yard.git = rebased(replayed, &brought, tip);
         assert_eq!(activates(&yard, "launch"), !holds, "held: {holds}");
     }
 }

@@ -42,7 +42,10 @@ pub fn of(log: &YardLog) -> Option<Value> {
     if let Some(root) = &loft.recorded.state_root {
         fields.insert("stateRoot".to_owned(), json!(root));
     }
-    if let Some(commit) = &loft.recorded.commit {
+    // A pinned spec diff's commit is the one of the branch that holds its state root, which a read
+    // of the branch's own Yard Log finds; the commit checked out when its view was recorded may
+    // not hold it.
+    if let Some(commit) = (loft.recorded.commit.as_ref()).filter(|_| !pinned) {
         fields.insert("commit".to_owned(), json!(commit));
     }
     fields.insert(

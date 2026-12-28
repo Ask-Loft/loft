@@ -124,7 +124,7 @@ fn merge(moved: &Move) -> Value {
 
 /// The main Assembly of the sub-assembly whose Yard Log is `log`: its key, and its branch where
 /// the worktree on it holds its Yard Log, or why it was not found.
-fn found_main(log: &YardLog, found: &Result<YardLog, String>) -> Value {
+fn found_main(log: &YardLog, found: Result<&YardLog, &str>) -> Value {
     let key = log.main_ref().map(|main| main.key.to_string());
     match found {
         Ok(main) => json!({ "key": key, "found": true, "branch": main.root.branch }),

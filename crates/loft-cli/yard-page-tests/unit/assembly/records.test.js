@@ -269,12 +269,15 @@ test('the spec diff gives the note the agent wrote on its view beneath what it i
   assert.ok(!note().closest('.document-whole'), 'in the opening');
 });
 
-test('an approved spec diff names the state root and the commit that pin it', () => {
+test('an approved spec diff names the state root that pins it and the commit of the branch that holds it, or that none does', () => {
   const made = delivered();
-  const pin = view(made).shown.querySelector('.document.spec-diff .document-pin');
-  assert.equal(pin.textContent, 'Pinned at the state root f00dfeed0123 and the commit c0ffee0123.');
+  const pin = () => view(made).shown.querySelector('.document.spec-diff .document-pin');
+  assert.equal(pin().textContent, 'Pinned at the state root f00dfeed0123, which the commit c0ffee0123 holds.');
+  delete made.assembly.specDiff.commit;
+  made.assembly.specDiff.committed = false;
+  assert.equal(pin().textContent, 'Pinned at the state root f00dfeed0123, which no commit of the branch holds yet.');
   made.assembly.specDiff.pinned = false;
-  assert.ok(!view(made).shown.querySelector('.document.spec-diff .document-pin'));
+  assert.ok(!pin());
 });
 
 test('each earlier version of the spec diff is offered with its outcome, and one approved after the first shows the nodes it holds that the first did not', () => {
@@ -858,7 +861,7 @@ test('each version of a block sent for approval shows who approved or rejected i
 test("Build's record works from the pinned spec diff and shows its plan, and its tasks how many are done of the plan's", () => {
   const made = delivered();
   const build = view(made, 'build', 'c5').shown.querySelector('.build-record');
-  assert.equal(build.querySelector('.works-from').textContent, 'Works from the specification pinned at the state root f00dfeed0123 and the commit c0ffee0123.');
+  assert.equal(build.querySelector('.works-from').textContent, 'Works from the specification pinned at the state root f00dfeed0123, which the commit c0ffee0123 holds.');
   const plan = build.querySelector('.task-list > .build-plan');
   assert.equal(plan, build.querySelector('.task-list').firstElementChild, 'the plan heads the list');
   assert.match(plan.querySelector('summary').textContent, /^The planAda ReaderApproved/);

@@ -1,9 +1,10 @@
 //! A sub-assembly's tree compared with its part of the main Assembly's approved spec diff (the
 //! Feature "Accept a sub-assembly's part in its main"), over three documents: the tree, the main's
-//! `spec/` at the commit its approved spec diff was pinned at, and the base revision the
-//! sub-assembly's `spec-change` view compares with. Each node and decision of the part stands in
-//! the tree as it stands at that commit, present or removed, and every other one as the base holds
-//! it. Nodes are compared by what each says itself, its children left out, as `loft status`
+//! `spec/` at the commit of its branch that holds its approved spec diff's state root, and the base
+//! revision the sub-assembly's `spec-change` view compares with. Each node and decision of the
+//! part stands in the tree as it stands at that commit, present or removed, and every other one as
+//! the base holds it. Nodes are compared by what each says itself, its children left out, as
+//! `loft status`
 //! compares them, so a Feature Group's list of its Features and a Product's list of its Feature
 //! Groups count only through those Features and Feature Groups, each held to the part or to the
 //! base; and a node of the part that the base already holds as that commit has it stands as both
@@ -80,20 +81,29 @@ fn main_at(git: &GitCommand, tree: &Path, commit: &str) -> Result<Document, Stri
 }
 
 /// Each node and decision of those whose keys are `keys` whose own content differs between the
-/// main's `spec/` at the commit `then` and at the commit `now`, under `tree`: the revised spec diff
-/// of a main Assembly against the one approved before it (the Feature "Accept a sub-assembly's
-/// part in its main"), compared as [`differing`] compares them.
+/// main's `spec/` at the commit `then` and at the commit `now`, under `tree`, or as the tree holds
+/// it where `now` is none: the revised spec diff of a main Assembly against the one approved before
+/// it (the Feature "Accept a sub-assembly's part in its main"), compared as [`differing`] compares
+/// them.
 ///
 /// # Errors
 ///
-/// The main's `spec/` at either commit does not read; the message says which.
+/// The main's `spec/` at either commit, or in the tree, does not read; the message says which.
 pub fn changed_between(
     tree: &Path,
-    (then, now): (&str, &str),
+    (then, now): (&str, Option<&str>),
     keys: &BTreeSet<Key>,
 ) -> Result<BTreeSet<Key>, String> {
     let git = GitCommand::default();
-    let (then, now) = (main_at(&git, tree, then)?, main_at(&git, tree, now)?);
+    let then = main_at(&git, tree, then)?;
+    let now = match now {
+        Some(now) => main_at(&git, tree, now)?,
+        None => {
+            opened::document(tree)
+                .map_err(|stop| stop.lines.join("; "))?
+                .1
+        }
+    };
     Ok((changes(&then, &now).into_iter())
         .map(|(key, _)| key)
         .filter(|key| keys.contains(key))

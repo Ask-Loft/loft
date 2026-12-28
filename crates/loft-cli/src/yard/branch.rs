@@ -147,25 +147,25 @@ impl Branch {
         Self::holding(YardGit::default(), store, self.beyond.clone())
     }
 
-    /// The Yard Log of the main Assembly of the sub-assembly whose Yard Log is `log`, on this
-    /// branch, whole, as the worktree on the main's branch holds it (the Features "Accept a
-    /// sub-assembly's part in its main" and "Follow the base"); or why there is none.
+    /// The branch of the main Assembly of the sub-assembly whose Yard Log is `log`, on this
+    /// branch, beside this one, with the main's Yard Log, whole, as the worktree on the main's
+    /// branch holds it (the Features "Accept a sub-assembly's part in its main" and "Follow the
+    /// base"); or why there is none.
     ///
     /// # Errors
     ///
     /// `log` names no main, no worktree holds the main's Yard Log, or it does not read.
-    pub fn main_of(&self, log: &YardLog) -> Result<YardLog, String> {
+    pub fn main_of(&self, log: &YardLog) -> Result<(Self, YardLog), String> {
         let key = (log.main_ref().map(|main| main.key))
             .ok_or_else(|| "Yard Log names no main Assembly".to_owned())?;
-        let (_, main) = self.main_by_key(key).map_err(|unfound| {
+        self.main_by_key(key).map_err(|unfound| {
             unfound.said(|| {
                 format!(
                     "no worktree holds the main Assembly's Yard Log, {key}: the sub-assembly reads \
                      its part from the worktree on the main's branch"
                 )
             })
-        })?;
-        Ok(main)
+        })
     }
 
     /// The branch of the sub-assembly that runs at `started`, beside this main's branch, with its

@@ -409,8 +409,10 @@ fn read_pin(node: &Node) -> Read<Pin> {
         act: read_act(&mut fields)?,
         view: BlockKey::new(fields.key("view")?),
         state_root: fields.text("stateRoot")?,
-        commit: fields.optional_text("commit")?,
     };
+    // A pin an earlier `loft` wrote names the commit checked out when its view was recorded, which
+    // need not hold the approved state: it is read and dropped, and the state root finds the commit.
+    fields.optional_text("commit")?;
     fields.finish()?;
     Ok(pin)
 }

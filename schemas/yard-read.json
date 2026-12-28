@@ -1919,7 +1919,12 @@
               "type": "string"
             },
             "commit": {
+              "description": "For a pinned spec diff, the earliest commit of the branch, from its merge base with its base to its head, whose `spec/` holds its state root, as a read of the branch's own Yard Log finds it; for one not pinned yet, the commit checked out when its view was recorded",
               "type": "string"
+            },
+            "committed": {
+              "description": "`false` where the spec diff is pinned and no commit of the branch, from its merge base with its base to its head, holds its state root",
+              "const": false
             },
             "unchanged": {
               "description": "Whether the spec diff adds, changes and removes nothing",
@@ -2680,6 +2685,7 @@
                 "type": "string"
               },
               "commit": {
+                "description": "The earliest commit of the branch, from its merge base with its base to its head, whose `spec/` holds the pin's state root, where a read of the branch's own Yard Log finds one",
                 "type": "string"
               }
             }

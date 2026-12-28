@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 use software_plant::GitScenario;
 use software_plant::git::{Changed, Made};
 
-use super::{holding, pinned_at};
+use super::{PINNED, holding};
 use crate::common::Scratch;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{Yard, block, document};
@@ -71,8 +71,9 @@ pub fn tracking(git: GitScenario) -> GitScenario {
 }
 
 /// [`tracking`] `git`, in which `origin/develop` holds `moved` since the merge base, the last its
-/// tip; `spec/` at the merge base is `based`'s and at the tip `tip`'s; and the branch's own commit
-/// since the merge base, [`OWN`], changes `src/shelf.rs`.
+/// tip; `spec/` at the merge base is `based`'s and at the tip `tip`'s; and the branch's own commits
+/// since the merge base are [`PINNED`], which changes `spec/`, and [`OWN`], which changes
+/// `src/shelf.rs`.
 pub fn moved_base(
     git: GitScenario,
     moved: &[Made],
@@ -80,6 +81,7 @@ pub fn moved_base(
 ) -> GitScenario {
     let git = tracking(git)
         .made(made(MERGE_BASE, "left", &[]))
+        .made(made(PINNED, "Specify", &["spec/loftspec.yaml"]))
         .made(made(OWN, "Shelve books", &["src/shelf.rs"]))
         .logging(&format!("{MERGE_BASE}..{FETCHED}"), moved);
     let tip_commit = moved.last().map_or(MERGE_BASE, |last| last.commit.as_str());
@@ -91,13 +93,12 @@ pub fn moved_base(
     holding(git.base("tip", tip_commit), ("tip", tip), 0x4000)
 }
 
-/// git as the main's worktree sees it as it reads, its HEAD [`NOW`], and the commit at which it
-/// pinned its approved spec diff holding the main's `spec/` as it now is.
+/// git as the main's worktree sees it as it reads, its HEAD [`NOW`], and [`PINNED`], the commit
+/// that committed its `spec/` as the person approved it, holding the main's `spec/` as it now is.
 pub fn main_reading(yard: &Yard) -> GitScenario {
-    let pinned = pinned_at(yard);
     let git = super::shipping::main_git(yard, &[]).base("HEAD", NOW);
     holding(
-        git.base("pinned", &pinned),
+        git.base("pinned", PINNED),
         ("pinned", &yard.scratch),
         0x2000,
     )

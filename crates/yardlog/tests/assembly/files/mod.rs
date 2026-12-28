@@ -191,7 +191,6 @@ fn records(log: &mut YardLog) {
         act: act(7, ada()),
         view,
         state_root: "d9cb9f74".to_owned(),
-        commit: Some("c1".to_owned()),
     });
     assembly.pulls.push(PullRequest {
         key: PullKey::mint(),
@@ -303,6 +302,32 @@ fn a_question_written_with_no_roles_has_none() {
     };
     assert_eq!(roles("q1"), ["analyst"]);
     assert_eq!(roles("q2"), Vec::<String>::new());
+}
+
+#[test]
+fn a_pin_an_earlier_loft_wrote_with_its_view_s_commit_reads_and_is_written_again_by_its_state_root()
+{
+    let log = full();
+    let mut written = files(&log);
+    let line = (written[ROOT].lines())
+        .find(|line| line.trim_start() == "stateRoot: d9cb9f74")
+        .expect("the pin's state root")
+        .to_owned();
+    let indent = &line[..line.len() - line.trim_start().len()];
+    let older = written[ROOT].replace(
+        &format!("{line}\n"),
+        &format!("{line}\n{indent}commit: c1\n"),
+    );
+    assert_ne!(older, written[ROOT], "the pin names a commit");
+    written.insert(ROOT.to_owned(), older);
+    let read = YardLog::read(written[ROOT].as_bytes(), |name| {
+        written.get(name).map(|text| text.clone().into_bytes())
+    })
+    .unwrap();
+    assert_eq!(read.assembly().unwrap().pins, log.assembly().unwrap().pins);
+    let again = &files(&read)[ROOT];
+    assert!(again.contains(&line), "{again}");
+    assert!(!again.contains("commit: c1"), "{again}");
 }
 
 #[test]

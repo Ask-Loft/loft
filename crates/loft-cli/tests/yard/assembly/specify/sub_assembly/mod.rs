@@ -2,8 +2,9 @@
 //! of its own, beside the worktree of its main Assembly, which the git simulator lists on the
 //! main's branch: the start, the starts it refuses, which write no file in either worktree, what a
 //! sub-assembly is refused once started, its part of the main's approved spec diff, which a
-//! `spec-change` view of its own tree holds or not, the main's returns reaching it, the split
-//! feature shipped, each of them following the base, and the split feature on the page.
+//! `spec-change` view of its own tree holds or not, and which waits while no commit of the main's
+//! branch holds that spec diff's state root, the main's returns reaching it, the split feature
+//! shipped, each of them following the base, and the split feature on the page.
 
 mod accepted;
 mod differs;
@@ -14,6 +15,7 @@ mod refused;
 mod returns;
 mod shipping;
 mod start;
+mod unheld;
 
 use std::fs;
 use std::process::Output;
@@ -142,29 +144,48 @@ pub fn viewed(view: &str) -> Value {
     json!([{"id": view, "kind": "loft", "stage": "specify", "view": "spec-change"}])
 }
 
-/// The commit at which the main Assembly of `yard` pinned its approved spec diff.
-pub fn pinned_at(yard: &Yard) -> String {
+/// The commit of the main's branch that committed its `spec/` once the person approved its spec
+/// diff, whose `spec/` holds the state root that spec diff was pinned at.
+pub const PINNED: &str = "9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e";
+
+/// The state root at which the main Assembly of `yard` last pinned its approved spec diff.
+pub fn pinned_root(yard: &Yard) -> String {
     let assembly = &yard.read("s1", &[])["yardLog"]["assembly"];
     let pins = assembly["pins"].as_array().unwrap();
-    pins.last().unwrap()["commit"].as_str().unwrap().to_owned()
+    pins.last().unwrap()["stateRoot"]
+        .as_str()
+        .unwrap()
+        .to_owned()
+}
+
+/// The file under `spec/` that each commit of [`committing_spec`] changes.
+const SPEC_FILE: &str = "spec/loftspec.yaml";
+
+/// `git` in which the branch checked out, which left its base at `merge_base`, holds `commits`
+/// since, oldest first, each changing a file under `spec/`.
+pub fn committing_spec(git: GitScenario, merge_base: &str, commits: &[&str]) -> GitScenario {
+    let made: Vec<_> = (commits.iter())
+        .map(|commit| following::made(commit, "Commit the specification", &[SPEC_FILE]))
+        .collect();
+    git.logging(&format!("{merge_base}..HEAD"), &made)
 }
 
 /// git as the sub-assembly's worktree `sub` sees it beside `yard`'s main: its HEAD is
 /// [`SUB_HEAD`], its base `develop`, which tracks no remote and so is the base as git last fetched
-/// it, holds `spec/` as `based` now holds it, and the commit at which the main pinned its approved
-/// spec diff holds the main's `spec/` as it now is.
+/// it, holds `spec/` as `based` now holds it, and the branch holds since [`PINNED`], which holds
+/// the main's `spec/` as it now is.
 pub fn sub_git(yard: &Yard, sub: &Scratch, based: &Scratch) -> GitScenario {
     sub_git_on(yard, (sub, SUB), based)
 }
 
 /// [`sub_git`], for the sub-assembly's worktree `sub` on `branch`.
 pub fn sub_git_on(yard: &Yard, (sub, branch): (&Scratch, &str), based: &Scratch) -> GitScenario {
-    let pinned = pinned_at(yard);
     let git = seen_from(yard, (sub, branch), true, &[])
         .base("HEAD", SUB_HEAD)
         .base("develop", COMMIT)
         .base("refs/heads/develop", COMMIT)
-        .base("pinned", &pinned);
+        .base("pinned", PINNED);
+    let git = committing_spec(git, COMMIT, &[PINNED]);
     let git = holding(git, ("develop", based), 0x1000);
     holding(git, ("pinned", &yard.scratch), 0x2000)
 }

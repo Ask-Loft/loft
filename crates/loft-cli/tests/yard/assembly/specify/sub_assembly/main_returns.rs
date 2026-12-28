@@ -3,8 +3,9 @@
 //! each sub-assembly at work, the return its cause, which the person cannot resume; the main's
 //! revised spec diff approved resumes each, at its station where its part is unchanged, as it goes
 //! back to Specify where its part changed, even by a node's body alone, naming the nodes and the
-//! main's approval with the person. A sub-assembly that shipped or was dropped is left as it is,
-//! and one no worktree holds is named as not reached.
+//! main's approval with the person; its next view there is compared at the commit of the main's
+//! branch that holds the revised state, once one does. A sub-assembly that shipped or was dropped
+//! is left as it is, and one no worktree holds is named as not reached.
 
 use std::fs;
 
@@ -13,12 +14,13 @@ use software_plant::GitScenario;
 
 use super::shipping::{AGENT, in_tree, main_git, merged_in, read_in, sub_at_ship, written};
 use super::{
-    ADD_A_BOOK, ADD_A_BOOK_FILE, ADDED, MAIN, SHARE_A_LIST, SUB, at_once, holding, main_planned,
-    share_it, sub_git_on, viewed,
+    ADD_A_BOOK, ADD_A_BOOK_FILE, ADDED, MAIN, PINNED, SHARE_A_LIST, SUB, at_once, committing_spec,
+    holding, main_planned, share_it, sub_git_on, viewed,
 };
 use crate::common::Scratch;
+use crate::common::base::COMMIT;
 use crate::common::snapshot::snapshot;
-use crate::common::yard::{HEAD, Yard};
+use crate::common::yard::Yard;
 
 /// The branch of the sub-assembly Share it, and the session of its agent.
 const SHARE: &str = "feat/share-it";
@@ -229,19 +231,65 @@ fn the_main_s_revised_spec_diff_approved_resumes_each_sub_assembly_sending_back_
     assert_eq!(assembly["pauses"][0]["resumed"]["act"]["by"], ada());
     assert_eq!(assembly["returns"], json!([]), "{assembly}");
 
-    // Both spec diffs were pinned at one commit, so each part was compared by the reports alone.
+    // No commit of the main's branch holds the spec diff approved before, so each part was
+    // compared by the reports alone.
     let uncompared = stays["uncompared"].as_str().unwrap();
     for words in [
-        "pinned at the commit",
+        "no commit of the main's branch holds the state root",
+        "approved before",
         "compared by the two spec diffs' reports alone",
     ] {
         assert!(uncompared.contains(words), "{words}: {uncompared}");
     }
 }
 
-/// The commit at which the main's revised spec diff is pinned, apart from [`HEAD`], at which the
-/// spec diff approved before was.
-const REVISED: &str = "4e7e4e7e4e7e4e7e4e7e4e7e4e7e4e7e4e7e4e7e";
+/// The commit of the main's branch that committed its `spec/` as the person first approved it.
+const FIRST: &str = "4e7e4e7e4e7e4e7e4e7e4e7e4e7e4e7e4e7e4e7e";
+
+/// The commit of the main's branch that committed its revised `spec/` once the person approved it.
+const REVISED: &str = "4f7f4f7f4f7f4f7f4f7f4f7f4f7f4f7f4f7f4f7f";
+
+/// The `spec-change` view `id` recorded by the agent of `session` in the worktree `tree`, with git
+/// answering from `git`: the write's result.
+fn view_in(yard: &Yard, git: &GitScenario, (tree, session): (&Scratch, &str), id: &str) -> Value {
+    let input = yard.scratch.home().join("view.json");
+    fs::write(&input, viewed(id).to_string()).unwrap();
+    let input = input.display().to_string();
+    let args = ["write", "--input", &input];
+    let (code, written) = in_tree(yard, git, (tree, session), ("write", &args));
+    assert_eq!(code, Some(0), "{written}");
+    written
+}
+
+#[test]
+fn a_sub_assembly_sent_back_by_the_revised_spec_diff_compares_its_next_view_at_the_commit_that_holds_the_revised_state()
+ {
+    let (yard, (shelf, shelf_git), _share, git) = split();
+    sent_back(&yard, &git);
+    let answered = approved_again(&yard, &git);
+    assert_eq!(
+        answered["subAssemblies"][0]["outcome"], "sent-back",
+        "{answered}"
+    );
+    shelf.edit(
+        ADD_A_BOOK_FILE,
+        "appears on the shelf at once.",
+        "appears on the shelf at once, in order.",
+    );
+    // The main's branch holds only the state approved first, at PINNED: the view waits.
+    let waiting = view_in(&yard, &shelf_git, (&shelf, AGENT), "view-2");
+    let says = waiting["part"]["says"].as_str().unwrap();
+    assert!(says.contains("No commit of the main's branch"), "{says}");
+    // The main commits its revised `spec/`: the next view is compared at that commit and holds.
+    let revised = committing_spec(shelf_git, COMMIT, &[PINNED, REVISED]).base("revised", REVISED);
+    let revised = holding(revised, ("revised", &yard.scratch), 0x5000);
+    let held = view_in(&yard, &revised, (&shelf, AGENT), "view-3");
+    assert_eq!(held["part"], json!({"holds": true}), "{held}");
+    assert_eq!(
+        assembly_of(&yard, &revised, (&shelf, AGENT))["station"],
+        "build"
+    );
+}
 
 #[test]
 fn a_part_whose_node_changed_only_its_body_goes_back_to_specify_naming_it_and_the_other_stays() {
@@ -261,10 +309,12 @@ fn a_part_whose_node_changed_only_its_body_goes_back_to_specify_naming_it_and_th
     );
     let formatted = yard.scratch.loft(&["fmt"]);
     assert!(formatted.status.success(), "{formatted:?}");
-    let writing = git.clone().base("HEAD", REVISED);
-    let answering = holding(writing.clone(), ("HEAD", &yard.scratch), 0x3000);
-    let answering = holding(answering.base("first", HEAD), ("first", &first), 0x4000);
-    let answered = approved_as_it_is(&yard, (&writing, &answering));
+    // The main's branch holds `spec/` as approved first at FIRST; the revised spec diff is approved
+    // before the main commits it, so its `spec/` is read from the main's worktree.
+    let answering = git.clone().base("refs/heads/develop", COMMIT);
+    let answering = committing_spec(answering, COMMIT, &[FIRST]);
+    let answering = holding(answering.base("first", FIRST), ("first", &first), 0x4000);
+    let answered = approved_as_it_is(&yard, (&git, &answering));
     let reached = &answered["subAssemblies"];
     let (sent, stays) = (&reached[0], &reached[1]);
     assert_eq!(sent["outcome"], "sent-back", "{answered}");

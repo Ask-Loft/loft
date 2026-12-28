@@ -6,12 +6,14 @@
 //! read then gives each `loft` block's report by its size unless `--reports` asks for it, while
 //! the page server keeps every report for the page to draw. A read of an Assembly also gives where
 //! its branch stands against its base, and the merges of its main's sub-assemblies that moved it
-//! ([`following`]); a change measures that move as a read does, for what it holds back
+//! ([`following`]), and the commit of its branch that holds each state root it pinned
+//! ([`pinned`]); a change measures that move as a read does, for what it holds back
 //! ([`base_facts`]).
 
 pub mod base_facts;
 pub mod behind;
 pub mod following;
+pub mod pinned;
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -156,6 +158,7 @@ pub fn document(dir: &Path, args: ReadArgs) -> Result<Value, Failure> {
     let (mut fields, read) = shown(&branch, held, &selection, &continuations)?;
     complete(&mut fields, &branch, nodes, (args.since, &args.details));
     following.put(&mut fields);
+    pinned::put(&branch, &mut fields);
     let mut before = None;
     if let (Some(agent), Some(home), Some((key, revision))) = (&caller.agent, &home, read) {
         let reader = continuations.identity(agent);

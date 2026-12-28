@@ -11,7 +11,8 @@ use serde_json::{Value, json};
 use software_plant::GitScenario;
 
 use super::{
-    ABSENT_PATH, FETCHED, MOVED, OWN, TIP, answered_with, asking, at_qa, touching, tracking,
+    ABSENT_PATH, FETCHED, MOVED, OWN, TIP, absent_changed, answered_with, asking, at_qa, touching,
+    tracking,
 };
 use crate::common::served::Served;
 use crate::common::yard::claude::{PRODUCT, denied, guards, hook, input, running};
@@ -56,6 +57,14 @@ fn edit_denial(yard: &Yard, path: &str) -> Option<String> {
 fn at_build() -> Yard {
     let mut yard = planned(Yard::with_spec());
     yard.git = tracking(yard.git.clone());
+    yard
+}
+
+/// [`at_build`], its tree's `spec/` changed since the person approved the spec diff, so that a
+/// commit of it holds a state root other than the pinned one.
+fn changed_at_build() -> Yard {
+    let yard = at_build();
+    absent_changed(&yard.scratch);
     yard
 }
 
@@ -259,7 +268,7 @@ fn a_stopped_rebase_of_the_base_is_resolved_in_spec_then_in_code_staged_and_cont
 #[test]
 fn a_commit_made_while_a_rebase_of_the_base_is_stopped_that_holds_a_spec_path_it_does_not_bring_is_kept()
  {
-    let mut yard = at_build();
+    let mut yard = changed_at_build();
     let checked_out = yard.git.clone().committed("c0", &["src/shelf.rs"]);
     yard.git = conflicted(rebasing_base(checked_out.clone(), &["src/shelf.rs"]));
     let _served = served(&yard);
@@ -277,7 +286,7 @@ fn a_commit_made_while_a_rebase_of_the_base_is_stopped_that_holds_a_spec_path_it
 
 #[test]
 fn a_commit_that_continues_a_stopped_rebase_of_the_base_is_not_refused_as_one_that_changes_spec() {
-    let mut yard = at_build();
+    let mut yard = changed_at_build();
     yard.git = yard.git.clone().with("M ", PRODUCT);
     let _served = served(&yard);
     let commit = "git commit --no-edit";
@@ -303,7 +312,7 @@ const FEATURE_HEAD: &str = "f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0";
 #[test]
 fn a_commit_of_spec_while_a_merge_of_a_branch_other_than_the_base_is_stopped_is_refused_as_before()
 {
-    let mut yard = at_build();
+    let mut yard = changed_at_build();
     // `git merge feat/lend` brings no base, so no rule of following the base holds it; it stops
     // on a conflict, and `spec/` is changed and staged through the shell.
     yard.git = (yard.git.clone().with("M ", PRODUCT))
@@ -330,7 +339,7 @@ fn a_commit_of_spec_while_a_merge_of_a_branch_other_than_the_base_is_stopped_is_
 
 #[test]
 fn a_commit_that_concludes_a_stopped_cherry_pick_and_changes_spec_at_build_is_refused() {
-    let mut yard = at_build();
+    let mut yard = changed_at_build();
     yard.git = yard.git.clone().with("M ", PRODUCT);
     let _served = served(&yard);
     // With nothing stopped, a commit staged in the same call is judged once it is made.

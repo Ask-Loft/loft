@@ -1,20 +1,22 @@
 //! A sub-assembly's part of its main's approved spec diff, accepted in the main: its brief at
-//! Specify names the part's nodes and the commit the main pinned; a `spec-change` view of its tree
-//! that holds the part and nothing else passes its gate spec approved by the person's approval of
-//! the main's spec diff, naming it and the person, and pins the view as an approved spec diff is
-//! pinned. A Feature Group's list of its Features and a Product's list of its Feature Groups count
-//! only those of the part, and a node of the part the base already holds is left out.
+//! Specify names the part's nodes, the state root the main pinned and the commit of the main's
+//! branch that holds it; a `spec-change` view of its tree that holds the part and nothing else
+//! passes its gate spec approved by the person's approval of the main's spec diff, naming it and
+//! the person, and pins the view by its state root as an approved spec diff is pinned. A Feature
+//! Group's list of its Features and a Product's list of its Feature Groups count only those of the
+//! part, and a node of the part the base already holds is left out.
 
 use std::fs;
 
 use serde_json::{Value, json};
 
 use super::{
-    ADD_A_BOOK_FILE, ADDED, SERVED, SUB_HEAD, TWICE, at_once, document, holding, keep_a_shelf,
-    main_planned, main_three_ways, main_with, path, pinned_at, read, run, share_it, sub_started,
-    untitled_gone, viewed, write_in,
+    ADD_A_BOOK_FILE, ADDED, MAIN, PINNED, SERVED, SUB_HEAD, TWICE, at_once, committing_spec,
+    document, holding, keep_a_shelf, main_planned, main_three_ways, main_with, path, pinned_root,
+    read, run, share_it, sub_started, untitled_gone, viewed, write_in,
 };
 use crate::common::Scratch;
+use crate::common::base::COMMIT;
 use crate::common::yard::{Yard, block};
 
 /// A main whose approved spec diff gives Keep a shelf the criterion [`ADDED`] changed, and a
@@ -64,25 +66,47 @@ fn a_view_holding_the_part_and_nothing_else_passes_spec_approved_by_the_main_s_a
     );
 }
 
+/// The commit of the sub-assembly's branch that committed its `spec/` once its view held its part.
+const SUB_PINNED: &str = "5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b";
+
 #[test]
-fn the_sub_assembly_s_spec_diff_is_pinned_by_the_state_root_and_the_commit_of_its_view() {
-    let (yard, given, _) = accepted();
+fn the_sub_assembly_s_spec_diff_is_pinned_by_the_state_root_of_its_view_and_leads_to_the_commit_that_holds_it()
+ {
+    let yard = main_planned();
+    let (sub, git) = sub_started(&yard, |_| {});
+    at_once(&sub);
+    let (code, written) = write_in(&yard, &git, &sub, &viewed("view"), &[]);
+    assert_eq!(code, Some(0), "{written}");
+    let given = read(&yard, &git, &sub);
     let assembly = &given["yardLog"]["assembly"];
     let view = &block(&given, "view")["key"];
     let pin = &assembly["pins"][0];
     assert_eq!(&pin["view"], view, "{assembly}");
     assert!(pin["stateRoot"].is_string(), "{pin}");
-    assert_eq!(pin["commit"], SUB_HEAD);
-    assert_ne!(pinned_at(&yard), SUB_HEAD);
+    assert_eq!(pin.get("commit"), None, "no commit holds it yet: {pin}");
     let diff = &assembly["specDiff"];
     assert_eq!(&diff["view"], view);
     assert_eq!(diff["pinned"], true);
     assert_eq!(diff["stateRoot"], pin["stateRoot"]);
-    assert_eq!(diff["commit"], SUB_HEAD);
+    assert_eq!(
+        (diff.get("commit"), &diff["committed"]),
+        (None, &json!(false))
+    );
     assert_eq!(
         diff["counts"],
         json!([{"kind": "criterion", "added": 0, "changed": 1, "removed": 0}])
     );
+    // The sub-assembly commits its `spec/`: the next read leads to that commit, and to no other.
+    let git = committing_spec(git, COMMIT, &[PINNED, SUB_PINNED]).base("sub-pinned", SUB_PINNED);
+    let git = holding(git, ("sub-pinned", &sub), 0x5000);
+    let assembly = &read(&yard, &git, &sub)["yardLog"]["assembly"];
+    assert_eq!(assembly["pins"][0]["commit"], SUB_PINNED, "{assembly}");
+    let diff = &assembly["specDiff"];
+    assert_eq!(
+        (&diff["commit"], diff.get("committed")),
+        (&json!(SUB_PINNED), None)
+    );
+    assert_ne!(diff["commit"], SUB_HEAD);
 }
 
 /// The Feature Group Lending, the Features Lend a book and Borrow a book of it, the Feature Group
@@ -207,6 +231,8 @@ fn a_sibling_s_part_the_base_holds_as_git_last_fetched_it_is_not_named_while_the
         .base("origin/develop", FETCHED_TIP);
     let git = holding(git, ("refs/remotes/origin/develop", &fetched), 0x3000);
     let git = holding(git, ("origin/develop", &fetched), 0x3800);
+    // The simulator answers the main's worktree as it answers the sub-assembly's.
+    let git = committing_spec(git, FETCHED_TIP, &[PINNED]);
     keep_a_shelf(&sub);
     share_it(&sub);
     let (code, written) = write_in(&yard, &git, &sub, &viewed("view"), &[]);
@@ -215,7 +241,8 @@ fn a_sibling_s_part_the_base_holds_as_git_last_fetched_it_is_not_named_while_the
 }
 
 #[test]
-fn the_brief_at_specify_names_each_node_of_the_part_and_the_commit_the_main_pinned() {
+fn the_brief_at_specify_names_each_node_of_the_part_the_state_root_the_main_pinned_and_the_commit_that_holds_it()
+ {
     let yard = main_planned();
     let (sub, git) = sub_started(&yard, |_| {});
     let tree = path(&sub);
@@ -232,8 +259,12 @@ fn the_brief_at_specify_names_each_node_of_the_part_and_the_commit_the_main_pinn
          shelf at once."
     );
     assert!(text.contains(&node), "{text}");
-    let commit = format!("pinned at the commit `{}`", pinned_at(&yard));
-    assert!(text.contains(&commit), "{text}");
+    let root = pinned_root(&yard);
+    let pinned = format!(
+        "pinned at the state root `{root}`, which the commit `{PINNED}` of the main's branch \
+         `{MAIN}` holds."
+    );
+    assert!(text.contains(&pinned), "{text}");
     assert!(text.contains("A reader keeps a shelf."), "{text}");
     assert!(!text.contains("A reader shares it."), "{text}");
     assert!(!text.contains(SERVED), "{text}");

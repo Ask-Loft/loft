@@ -351,6 +351,15 @@ function tasksList(log, assembly, waiting, links, { shown, rows }, { tasks, done
 }
 
 /**
+ * The commit of the branch that holds a pinned spec diff's state root, or that none holds it yet.
+ * @param {any} diff
+ */
+function heldBy(diff) {
+  if (diff.commit) return [', which the commit ', h('code', {}, String(diff.commit).slice(0, 10)), ' holds'];
+  return diff.committed === false ? ', which no commit of the branch holds yet' : null;
+}
+
+/**
  * Build's record for the cycle shown: the spec diff it works from, the plan the cycle started from
  * and ended with, the tasks that stand in that cycle and its checks by their runs in it. The card
  * of a plan that waits on the person counts Build's tasks that are neither done nor dropped,
@@ -376,9 +385,7 @@ export function buildRecord(log, assembly, waiting, links, where, { station, cyc
     h(
       'p',
       { class: 'works-from' },
-      diff?.pinned
-        ? ['Works from the specification pinned at the state root ', h('code', {}, String(diff.stateRoot).slice(0, 12)), diff.commit ? [' and the commit ', h('code', {}, String(diff.commit).slice(0, 10))] : null, '.']
-        : 'No specification is pinned yet.',
+      diff?.pinned ? ['Works from the specification pinned at the state root ', h('code', {}, String(diff.stateRoot).slice(0, 12)), heldBy(diff), '.'] : 'No specification is pinned yet.',
     ),
     plan ? null : h('p', { class: 'empty' }, 'No plan is written yet.'),
     above && rows.length ? h('ul', { class: 'task-list plan-rows', parts: true }, rows) : null,

@@ -5,14 +5,14 @@
 //! revised spec diff, in the terminal or on the page, resumes each, and sends back to Specify each
 //! whose part the revised spec diff changed: a node of it that entered or left the part, that the
 //! two spec diffs touch otherwise, or whose own content differs in the main's `spec/` between the
-//! two pinned commits, read through git. What the main asks is read under the main's lock from
+//! commits of the main's branch that hold the two pinned state roots, read through git. What the
+//! main asks is read under the main's lock from
 //! its Yard Log as the write leaves it; each sub-assembly's Yard Log, the one the worktree on its
 //! branch holds, takes it in a write of its own once the main's write stands. A sub-assembly no
 //! worktree holds is left out, and the result says what each sub-assembly took, or why it was not
 //! reached.
 
 use std::collections::BTreeSet;
-use std::path::Path;
 
 use serde_json::{Value, json};
 use yardlog::assembly::parts::{Contents, Pinned, Revised};
@@ -22,6 +22,8 @@ use yardlog::{Actor, Time, YardLog};
 
 use crate::tree::compare::part;
 use crate::yard::branch::{Branch, Unapplied};
+use crate::yard::commands::read::pinned;
+use crate::yard::session::guard::state_root_at;
 
 /// What a write of a main Assembly's Yard Log asks of its sub-assemblies at work.
 pub struct Reaching {
@@ -33,13 +35,15 @@ impl Reaching {
     /// What the write that brought the main Assembly's Yard Log `log` on from the revision `since`
     /// asks, where it asks anything of a sub-assembly at work. Where the main's spec diff passed
     /// again, each part's nodes are compared by their content too, in the main's `spec/` at the
-    /// two pinned commits, as the repository under the main's worktree `tree` holds them.
-    pub fn of(log: &YardLog, since: u64, tree: &Path) -> Option<Self> {
+    /// commits of the main's branch `branch` that hold the two pinned state roots.
+    pub fn of(log: &YardLog, since: u64, branch: &Branch) -> Option<Self> {
         let subs = reach::at_work(log);
         if subs.is_empty() {
             return None;
         }
-        let reach = reach::reached(log, since, |pinned| contents(tree, pinned))?;
+        let reach = reach::reached(log, since, |pinned| {
+            contents((branch, &log.root.base), pinned)
+        })?;
         Some(Self { reach, subs })
     }
 
@@ -143,27 +147,32 @@ fn unreached(why: &str) -> Value {
 }
 
 /// The nodes of the sub-assemblies' parts, among those `pinned` names, whose own content differs
-/// between the main's `spec/` at the commit its spec diff approved before was pinned at and at the
-/// commit of the one approved last, as the repository under `tree` holds them; or why they were
-/// compared by the two spec diffs' reports alone.
-fn contents(tree: &Path, pinned: &Pinned<'_>) -> Contents {
+/// between the main's `spec/` at the commit of the main's branch `branch`, whose base is `base`,
+/// that holds the state root of its spec diff approved before, and at the one that holds the state
+/// root of the spec diff approved last; or why they were compared by the two spec diffs' reports
+/// alone. The spec diff approved last is read from the main's worktree where no commit holds its
+/// state root yet and the worktree's does, as before the main commits the `spec/` the person
+/// approved.
+fn contents((branch, base): (&Branch, &str), pinned: &Pinned<'_>) -> Contents {
     const BY_REPORTS: &str =
         "so each part's nodes were compared by the two spec diffs' reports alone";
-    let ((Some(then), then_root), (Some(now), now_root)) = (pinned.before, pinned.last) else {
-        return Err(format!(
-            "an approved spec diff of the main was pinned at no commit, {BY_REPORTS}"
-        ));
-    };
-    if then == now {
-        return if then_root == now_root {
-            Ok(BTreeSet::new())
-        } else {
-            Err(format!(
-                "both approved spec diffs of the main were pinned at the commit {now}, which holds \
-                 at most one of them, {BY_REPORTS}"
-            ))
-        };
+    if pinned.before == pinned.last {
+        return Ok(BTreeSet::new());
     }
-    part::changed_between(tree, (then, now), &pinned.keys)
+    let unheld = |which: &str, root: &str| {
+        format!(
+            "no commit of the main's branch holds the state root {root} of its spec diff approved \
+             {which}, {BY_REPORTS}"
+        )
+    };
+    let holding = pinned::Holding::of(branch, base);
+    let find = |root: &str| holding.as_ref()?.find(root);
+    let then = find(pinned.before).ok_or_else(|| unheld("before", pinned.before))?;
+    let now = match find(pinned.last) {
+        Some(now) => Some(now),
+        None if state_root_at(branch.tree()).as_deref() == Some(pinned.last) => None,
+        None => return Err(unheld("last", pinned.last)),
+    };
+    part::changed_between(branch.tree(), (&then, now.as_deref()), &pinned.keys)
         .map_err(|why| format!("{why}, {BY_REPORTS}"))
 }
