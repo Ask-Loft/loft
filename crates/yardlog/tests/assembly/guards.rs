@@ -1,10 +1,11 @@
 //! The guard that keeps an Assembly's `spec/` to Specify: an edit or a commit of `spec/` at any
-//! other station is refused whatever level the repository chose, and at Specify or on a plain
-//! Yard Log only the rules of the agent's mode hold. While a rebase or a merge of the base is
-//! stopped, an edit of files under `spec/` git holds as unmerged, and a commit of the paths it
-//! brings, go through at any station. And the guards that hold a rebase, a merge or a pull of the
-//! base: at Build while a task is active, naming it, and at Specify, QA and Ship unless the person
-//! chose a rebase for it.
+//! other station is refused whatever level the repository chose, but for a commit of `spec/`
+//! alone that holds the state root the Assembly's spec diff was pinned at, as the commit made after
+//! the person approved it does; at Specify or on a plain Yard Log only the rules of the agent's
+//! mode hold. While a rebase or a merge of the base is stopped, an edit of files under `spec/` git
+//! holds as unmerged, and a commit of the paths it brings, go through at any station. And the
+//! guards that hold a rebase, a merge or a pull of the base: at Build while a task is active,
+//! naming it, and at Specify, QA and Ship unless the person chose a rebase for it.
 
 use std::collections::BTreeMap;
 
@@ -13,7 +14,7 @@ use yardlog::YardLog;
 use yardlog::actor::act::Channel;
 use yardlog::assembly::base_move::{Asked, BaseFacts, answered, rebase_chosen};
 use yardlog::guards::{
-    Action, Breach, Facts, File, Follow, Integration, Rule, Stop, Unseen, active_tasks, judge,
+    Action, Breach, Facts, File, Follow, Gate, Integration, Rule, Stop, Unseen, active_tasks, judge,
 };
 use yardlog::log::Given;
 use yardlog::modes::Mode;
@@ -99,6 +100,36 @@ fn a_commit_that_changes_spec_past_specify_is_refused_and_one_of_other_files_is_
         Some(Rule::SpecOutsideSpecify)
     );
     assert_eq!(rule(&log, Mode::Build, &commit(&["src/shelf.rs"])), None);
+}
+
+#[test]
+fn a_commit_of_spec_past_specify_holding_the_pinned_state_root_goes_through_and_nothing_else_does()
+{
+    let log = planned();
+    let at = |pinned_at_root| Facts {
+        assembly: log.assembly(),
+        gate: Gate {
+            pinned_at_root,
+            ..Gate::default()
+        },
+        ..Facts::default()
+    };
+    let judged = |action: &Action, pinned| judge(Mode::Build, action, at(pinned)).map(|b| b.rule);
+    let spec = commit(&["spec/products/shelf.yaml"]);
+    assert_eq!(judged(&spec, true), None);
+    assert_eq!(judged(&spec, false), Some(Rule::SpecOutsideSpecify));
+    let with_code = commit(&["spec/products/shelf.yaml", "src/shelf.rs"]);
+    assert_eq!(judged(&with_code, true), Some(Rule::SpecAndCodeInOneCommit));
+    let partial = Action::Commit {
+        files: vec![File::relative("spec/products/shelf.yaml")],
+        left_behind: vec!["spec/products/lend.yaml".to_owned()],
+        ignored: Vec::new(),
+    };
+    assert_eq!(
+        judged(&partial, true),
+        Some(Rule::SpecCommitDiffersFromTree)
+    );
+    assert_eq!(judged(&spec_edit(), true), Some(Rule::SpecOutsideSpecify));
 }
 
 #[test]

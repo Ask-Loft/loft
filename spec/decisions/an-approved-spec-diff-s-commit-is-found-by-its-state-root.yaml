@@ -1,0 +1,67 @@
+key: 01a2bc0a-10b3-747c-98b6-2b3c322478c3
+slug: an-approved-spec-diff-s-commit-is-found-by-its-state-root
+title: "An approved spec diff's commit is found by its state root"
+context: "An approved spec diff was pinned at the commit checked out when its view was recorded. The skill has the agent commit `spec/` only once the person approves, so that commit held the base's `spec/`, a sub-assembly's part never matched it, and the person approved an unchanged spec diff again. A rebase then rewrote the commit that held the approved state, and left the pin on a commit that no branch holds."
+state:
+  kind: accepted
+  selectedOption: 01a2bc0a-10b3-747c-98b6-2b404da6c590
+  outcome: "The pin keeps the view's state root as its identity, and Yard Client takes as its commit the earliest commit of the branch whose `spec/` holds that state root: the commit of `spec/` made after the approval, or its rewrite after a rebase."
+drivers:
+  - key: 01a2bc0a-10b3-747c-98b6-2b3dc20817c5
+    kind: local
+    label: "Approved once"
+    statement: "The person approves a spec diff once, though `spec/` is committed only after the approval."
+  - key: 01a2bc0a-10b3-747c-98b6-2b3e0da696ef
+    kind: local
+    label: "Through a rebase"
+    statement: "A pin holds after a rebase rewrites the commit that holds the approved state, and after git drops the commit it replaced."
+  - key: 01a2bc0a-10b3-747c-98b6-2b3f1c399ce6
+    kind: local
+    label: "One state for every reader"
+    statement: "The brief, the page, a sub-assembly's part, a main's return and a move of the base read one approved state."
+options:
+  - key: 01a2bc0a-10b3-747c-98b6-2b404da6c590
+    title: "Find the commit by state root"
+    description: "The pin keeps the view's state root, and Yard Client finds at each read the commit of the branch whose `spec/` holds it."
+  - key: 01a2bc0a-10b3-747c-98b6-2b41215f5060
+    title: "Read the part from the view"
+    description: "A sub-assembly's part is compared with the approved view's own report, which lists every node, so no commit is read for it."
+assessments:
+  - option: 01a2bc0a-10b3-747c-98b6-2b404da6c590
+    driver: 01a2bc0a-10b3-747c-98b6-2b3dc20817c5
+    rating: supports
+    rationale: "the commit of `spec/` made after the approval holds the pinned state root"
+  - option: 01a2bc0a-10b3-747c-98b6-2b404da6c590
+    driver: 01a2bc0a-10b3-747c-98b6-2b3e0da696ef
+    rating: supports
+    rationale: "the rewritten commit holds the same state root, and the branch holds it"
+  - option: 01a2bc0a-10b3-747c-98b6-2b404da6c590
+    driver: 01a2bc0a-10b3-747c-98b6-2b3f1c399ce6
+    rating: supports
+    rationale: "every reader takes the one commit the state root finds"
+  - option: 01a2bc0a-10b3-747c-98b6-2b41215f5060
+    driver: 01a2bc0a-10b3-747c-98b6-2b3dc20817c5
+    rating: supports
+    rationale: "the view is recorded before the approval"
+  - option: 01a2bc0a-10b3-747c-98b6-2b41215f5060
+    driver: 01a2bc0a-10b3-747c-98b6-2b3e0da696ef
+    rating: supports
+    rationale: "the part reads no commit"
+  - option: 01a2bc0a-10b3-747c-98b6-2b41215f5060
+    driver: 01a2bc0a-10b3-747c-98b6-2b3f1c399ce6
+    rating: conflicts
+    rationale: "a main's return and a move of the base still read the main's `spec/` at a commit"
+consequences:
+  - key: 01a2bc0a-10b3-747c-98b6-2b42ef02428b
+    kind: cost
+    statement: "Until `spec/` is committed at the approved state, the pin leads to no commit, and a sub-assembly's part waits for that commit."
+  - key: 01a2bc0a-10b3-747c-98b6-2b436c62f087
+    kind: risk
+    statement: "A rebase that brings a change of `spec/` from the base leaves the approved state on no commit of the branch."
+subjects:
+  - role: affected
+    node: 01a298c6-b80d-72be-b5a4-7a30df6eede4
+  - role: affected
+    node: 01a298c6-b80d-72be-b5a4-7a44370d91e4
+  - role: outcome
+    node: 01a2bc0a-10bc-7633-9fb1-b78fb39d093f

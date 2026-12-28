@@ -12,7 +12,7 @@ use yardlog::assembly::ended;
 use yardlog::record::assembly::Move;
 use yardlog_store::Held;
 
-use super::behind::Against;
+use super::behind::{Against, FoundMain};
 use crate::yard::branch::{Branch, log_of};
 use crate::yard::page::render_assembly::named_sub;
 
@@ -43,7 +43,7 @@ impl Following {
         let main = against.main();
         let recorded = match main {
             None => assembly.moves.iter().collect(),
-            Some(Ok(main)) => siblings(main, log),
+            Some(Ok((_, main))) => siblings(main, log),
             Some(Err(_)) => Vec::new(),
         };
         let (tree, base) = (branch.tree(), log.root.base.as_str());
@@ -124,10 +124,10 @@ fn merge(moved: &Move) -> Value {
 
 /// The main Assembly of the sub-assembly whose Yard Log is `log`: its key, and its branch where
 /// the worktree on it holds its Yard Log, or why it was not found.
-fn found_main(log: &YardLog, found: &Result<YardLog, String>) -> Value {
+fn found_main(log: &YardLog, found: &FoundMain) -> Value {
     let key = log.main_ref().map(|main| main.key.to_string());
     match found {
-        Ok(main) => json!({ "key": key, "found": true, "branch": main.root.branch }),
+        Ok((_, main)) => json!({ "key": key, "found": true, "branch": main.root.branch }),
         Err(why) => json!({ "key": key, "found": false, "why": why }),
     }
 }

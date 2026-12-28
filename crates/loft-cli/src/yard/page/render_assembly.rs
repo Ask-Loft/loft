@@ -72,7 +72,6 @@ pub fn section(log: &YardLog, on_base: bool) -> Option<Value> {
             fields.insert("act".to_owned(), act(&pin.act));
             fields.insert("view".to_owned(), json!(pin.view.to_string()));
             fields.insert("stateRoot".to_owned(), json!(pin.state_root));
-            put(&mut fields, "commit", pin.commit.as_ref().map(|c| json!(c)));
             Value::Object(fields)
         })
         .collect();

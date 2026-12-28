@@ -1,7 +1,7 @@
 //! A sub-assembly's part of its main's approved spec diff, accepted in the main: a batch whose
 //! `spec-change` view the caller found holding the part, recorded at the tree's state root, passes
 //! the sub-assembly's gate spec approved by the person's approval of the main's spec diff, ending
-//! its cycle at Specify as accepted in the main, pinning the view by its state root and commit,
+//! its cycle at Specify as accepted in the main, pinning the view by its state root alone,
 //! and starting its cycle at Build; any other view passes nothing. A spec diff the sub-assembly
 //! sends of its own is refused.
 
@@ -72,7 +72,6 @@ fn a_view_holding_the_part_at_the_state_root_passes_spec_approved_by_the_main_s_
         act: specify.end.as_ref().unwrap().act.clone(),
         view: accepting.find(&handle("view-32")).unwrap().key,
         state_root: STATE_ROOT.to_owned(),
-        commit: Some("0123abc".to_owned()),
     };
     assert_eq!(assembly.pins, [expected]);
     assert_eq!(assembly.pins[0].act.at, at(32));

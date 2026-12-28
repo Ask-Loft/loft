@@ -42,7 +42,10 @@ pub fn of(log: &YardLog) -> Option<Value> {
     if let Some(root) = &loft.recorded.state_root {
         fields.insert("stateRoot".to_owned(), json!(root));
     }
-    if let Some(commit) = &loft.recorded.commit {
+    // A pinned spec diff's commit is the one of the branch that holds its state root, which a read
+    // of the branch's own Yard Log finds; the commit checked out when its view was recorded may
+    // not hold it.
+    if let Some(commit) = (loft.recorded.commit.as_ref()).filter(|_| !pinned) {
         fields.insert("commit".to_owned(), json!(commit));
     }
     fields.insert(
@@ -94,11 +97,7 @@ pub fn part(log: &YardLog) -> Option<Value> {
 /// person, which they decide, though a later view was recorded since; else the latest at Specify,
 /// where a return has the person decide it again; with whether it is pinned.
 fn chosen(log: &YardLog) -> Option<(&Block, &Version, bool)> {
-    let gate = GateId::parse(SPEC_APPROVED).ok()?;
-    let pin = (gates::passed(log, &gate))
-        .then(|| gates::latest_pin(log))
-        .flatten();
-    if let Some(pin) = pin {
+    if let Some(pin) = gates::standing_pin(log) {
         let (block, version) = gates::pinned_view(log, pin)?;
         Some((block, version, true))
     } else {

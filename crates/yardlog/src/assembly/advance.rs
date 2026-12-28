@@ -345,7 +345,7 @@ fn moved_by_stages(log: &mut YardLog, inputs: &[Input], act: &Act, facts: &Facts
 /// (the Feature "Accept a sub-assembly's part in its main"), where the sub-assembly stands at the
 /// station that gate ends and the batch recorded the `spec-change` view `facts` gives as holding
 /// its part at the tree's state root: ends the cycle as accepted in the main, with `act`, pins
-/// the view by its state root and commit, as a passing spec approved pins the view it followed,
+/// the view by its state root, as a passing spec approved pins the view it followed,
 /// and starts the next cycle at the next station, writing Build's tasks left to do again there.
 fn accept_part(log: &mut YardLog, act: &Act, facts: &Facts) {
     let Some(held) = &facts.part else { return };
@@ -388,7 +388,6 @@ fn accept_part(log: &mut YardLog, act: &Act, facts: &Facts) {
         act: act.clone(),
         view: view.key,
         state_root: state_root.clone(),
-        commit: loft.recorded.commit.clone(),
     };
     let how = Ending::Accepted(Box::new(held.accepted.clone()));
     if let Some(assembly) = log.root.assembly.as_deref_mut() {
@@ -448,7 +447,6 @@ fn passed(log: &YardLog, act: &Act) -> Option<(StationId, Ending, Option<Pin>)> 
                 act: act.clone(),
                 view: view.key,
                 state_root: recorded.state_root.clone()?,
-                commit: recorded.commit.clone(),
             })
         });
     let how = Ending::Gate {

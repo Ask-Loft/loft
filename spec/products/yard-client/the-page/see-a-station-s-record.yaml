@@ -76,7 +76,7 @@ requirements:
       - key: 01a2377e-15f0-72f6-894d-85c3e9837a8c
         name: "A spec diff sent and not decided shows the controls to approve or reject it."
       - key: 01a23bef-c2ad-71e0-9353-cd467de1b5fe
-        name: "An approved spec diff names the state root and the commit that pin it."
+        name: "An approved spec diff names the state root that pins it and the commit of the branch whose `spec/` holds that state root."
       - key: 01a23bef-c2ad-71e0-9353-cd47984e4329
         name: "Each earlier version of the spec diff is offered after it, whichever block the agent sent it as, with its outcome and the reason of a rejection, and an approved spec diff after the first shows the nodes it holds that the first did not."
       - key: 01a27ff4-b3bf-7250-a1d6-8b23272d3a80

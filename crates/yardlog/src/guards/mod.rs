@@ -12,6 +12,7 @@ use std::path::{Component, Path};
 use crate::modes::Mode;
 use crate::record::assembly::Assembly;
 
+mod commit;
 mod following;
 mod paused;
 mod specify;
@@ -178,6 +179,9 @@ pub struct Gate {
     pub approval: Approval,
     /// Whether the latest plan the person approved pre-approves the specification's edits.
     pub preapproved: bool,
+    /// Whether the tree's state root is the one the Assembly's gate spec approved, standing passed,
+    /// pinned last: the state the commit of `spec/` made once the person approved holds.
+    pub pinned_at_root: bool,
 }
 
 /// What Yard Log's plans say, for the agent that acts.
@@ -307,7 +311,7 @@ pub fn judge(mode: Mode, action: &Action, facts: Facts) -> Option<Breach> {
             files,
             left_behind,
             ignored,
-        } => commit(mode, files, left_behind, ignored, facts),
+        } => commit::commit(mode, files, left_behind, ignored, facts),
         Action::TurnEnd { kept_going } => (mode == Mode::Spec
             && !kept_going
             && !matches!(facts.gate.approval, Approval::Open | Approval::Approved)
@@ -423,73 +427,4 @@ fn edit(mode: Mode, files: &[File], facts: Facts) -> Option<Breach> {
         }
         _ => None,
     }
-}
-
-fn commit(
-    mode: Mode,
-    files: &[File],
-    left_behind: &[String],
-    ignored: &[String],
-    facts: Facts,
-) -> Option<Breach> {
-    let breach = |rule, what: &'static str, steps| Breach {
-        rule,
-        mode,
-        what: what.into(),
-        steps,
-    };
-    let spec: Vec<&str> = files
-        .iter()
-        .filter(|file| file.place() == Place::Spec)
-        .filter_map(|file| file.path.as_deref())
-        .collect();
-    if spec.is_empty() || specify::continues(&spec, facts) {
-        return None;
-    }
-    if let Some(breach) = specify::outside_specify(mode, facts) {
-        return Some(breach);
-    }
-    let facts = facts.gate;
-    if files.iter().any(|file| file.place() == Place::Elsewhere) {
-        return Some(breach(
-            Rule::SpecAndCodeInOneCommit,
-            "one commit holds files under `spec/` and files elsewhere in the tree.",
-            vec![format!(
-                "Commit {} alone, then the other files.",
-                spec.join(", ")
-            )],
-        ));
-    }
-    let mut steps: Vec<String> = [
-        (
-            ignored,
-            "Remove the files git ignores under `spec/`, or stop ignoring them: {}.",
-        ),
-        (
-            left_behind,
-            "Stage all of `spec/` with `git add spec/`: {} differ.",
-        ),
-    ]
-    .into_iter()
-    .filter(|(paths, _)| !paths.is_empty())
-    .map(|(paths, step)| step.replace("{}", &paths.join(", ")))
-    .collect();
-    if !steps.is_empty() {
-        steps.push("Commit `spec/` again.".to_owned());
-        return Some(breach(
-            Rule::SpecCommitDiffersFromTree,
-            "the commit would not hold `spec/` as the working tree holds it, the state the gate checked.",
-            steps,
-        ));
-    }
-    let open = facts.checks_pass != Some(true)
-        || !facts.view_at_root
-        || !(facts.preapproved || facts.approval == Approval::Approved);
-    open.then(|| {
-        breach(
-            Rule::SpecCommitBeforeGate,
-            "`spec/` is committed before the specification passes its gate.",
-            gate(facts, false),
-        )
-    })
 }

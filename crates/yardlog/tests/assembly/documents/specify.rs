@@ -71,7 +71,6 @@ fn the_spec_diff_is_the_view_its_approved_version_followed_pinned_when_the_gate_
     let pin = &assembly.pins[0];
     assert_eq!(pin.view, viewed.key);
     assert_eq!(pin.state_root, STATE_ROOT);
-    assert_eq!(pin.commit.as_deref(), Some("0123abc"));
     assert_eq!(pin.act.at, at(6));
 }
 

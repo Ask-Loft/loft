@@ -1,6 +1,8 @@
 //! The rule that keeps an Assembly's `spec/` to Specify (the Feature "Specify the intent"): an edit
 //! or a commit that changes `spec/` at any other station is refused, naming the station, whatever
-//! the repository's level. While a rebase or a merge that brings the Assembly's base is stopped in
+//! the repository's level, but for a commit whose `spec/` holds the state root the gate spec
+//! approved pinned, the commit made once the person approved, which the caller lets through
+//! before asking this rule. While a rebase or a merge that brings the Assembly's base is stopped in
 //! the tree (the Feature "Follow the base"), at any station, it lets through an edit of files under
 //! `spec/` that git holds as unmerged, and the rule of `spec` an edit of files elsewhere that git
 //! holds as unmerged; and a commit that holds under `spec/` only the paths the stop may bring

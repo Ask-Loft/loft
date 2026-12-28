@@ -16,6 +16,7 @@ use yardlog::record::line::{BUILD, ORDER, QA, SHIP, SPECIFY, Station};
 
 use super::points;
 use crate::yard::branch::Branch;
+use crate::yard::commands::read::pinned::{self, Held};
 use crate::yard::page::{render_qa, render_spec_diff};
 
 /// The sections of the inputs `station` takes from the stations before it, for the Assembly in
@@ -30,8 +31,12 @@ pub(super) fn of(
         ORDER => vec![format!("## The request\n\n{}", assembly.name)],
         SPECIFY if log.is_sub_assembly() => vec![intent(log), part(log, branch)],
         SPECIFY => vec![intent(log)],
-        BUILD => vec![spec_diff(log, tree)],
-        QA => vec![spec_diff(log, tree), done_tasks(log), declared(log)],
+        BUILD => vec![spec_diff(log, (tree, branch))],
+        QA => vec![
+            spec_diff(log, (tree, branch)),
+            done_tasks(log),
+            declared(log),
+        ],
         SHIP => {
             let proved = vec![proof(log), last_runs(log)];
             proved.into_iter().chain(delivery(log)).collect()
@@ -66,21 +71,36 @@ fn intent(log: &YardLog) -> String {
 
 /// A sub-assembly's part of its main's approved spec diff, which it brings onto its branch at
 /// Specify (the Feature "Accept a sub-assembly's part in its main"): each node by what the spec
-/// diff does to it, its kind, its key and its name, and the commit the main's spec diff was pinned
-/// at; or why the part could not be read.
+/// diff does to it, its kind, its key and its name, the state root the main's spec diff was pinned
+/// at and the commit of the main's branch that holds it; or why the part could not be read.
 fn part(log: &YardLog, branch: &Branch) -> String {
     let heading = "## This sub-assembly's part of the main Assembly's approved spec diff";
     let main = branch.main_of(log);
-    let taken = (main.as_ref().map_err(String::clone))
-        .and_then(|main| parts::taken(main, log).map_err(|why| why.to_string()));
-    let taken = match taken {
+    let taken = (main.as_ref().map_err(String::clone)).and_then(|(main_on, main)| {
+        let taken = parts::taken(main, log).map_err(|why| why.to_string())?;
+        Ok((main_on, main, taken))
+    });
+    let (main_on, main, taken) = match taken {
         Ok(taken) => taken,
         Err(why) => return format!("{heading}\n\nThe part could not be read: {why}."),
     };
-    let at = taken.commit.map_or_else(
-        || "at no commit".to_owned(),
-        |commit| format!("at the commit `{commit}`"),
-    );
+    let (root, on) = (taken.state_root, &main.root.branch);
+    let held = pinned::holding(main_on, &main.root.base, root);
+    let at = held_by(&held, &format!("the main's branch `{on}`"));
+    // Only a commit found is named, for the agent to read the part from.
+    let bring = match &held {
+        Ok(Some(commit)) => format!(
+            "Bring each node of it onto the branch as it stands at that commit, present or removed \
+             (`git show {commit}:spec/<path>` gives a file there)"
+        ),
+        Ok(None) => "Its part is read once the main commits its `spec/` at that state: wait for \
+                     that commit, then bring each node of it onto the branch as it stands there, \
+                     present or removed"
+            .to_owned(),
+        Err(_) => "Once git can search the main's branch, bring each node of the part onto the \
+                   branch as the commit that holds that state has it, present or removed"
+            .to_owned(),
+    };
     let nodes: Vec<String> = (taken.part.nodes.iter())
         .map(|node| {
             let (touch, kind) = (node.touch.as_str(), node.kind);
@@ -88,19 +108,30 @@ fn part(log: &YardLog, branch: &Branch) -> String {
         })
         .collect();
     format!(
-        "{heading}\n\nThe person approved the main Assembly's spec diff, pinned {at}, and with it \
-         this part. Bring each node of it onto the branch as it stands at that commit, present or \
-         removed (`git show <commit>:spec/<path>` gives a file there), change nothing else under \
-         `spec/`, and record a `spec-change` view. Where the view holds the part and nothing \
-         else, the gate spec approved passes by the person's approval of the main's spec diff, and \
-         nothing is sent to them. A change of the part goes through the main's Specify.\n\n{}",
+        "{heading}\n\nThe person approved the main Assembly's spec diff, and with it this part. It \
+         was pinned at the state root `{root}`, {at}. {bring}, change nothing else under `spec/`, \
+         and record a `spec-change` view. Where the view holds the part and nothing else, the gate \
+         spec approved passes by the person's approval of the main's spec diff, and nothing is \
+         sent to them. A change of the part goes through the main's Specify.\n\n{}",
         nodes.join("\n")
     )
 }
 
+/// What holds a pinned state root on the branch `whose` names, as `held` says: the commit found,
+/// no commit yet, or why git could not search the branch.
+fn held_by(held: &Held, whose: &str) -> String {
+    match held {
+        Ok(Some(commit)) => format!("which the commit `{commit}` of {whose} holds"),
+        Ok(None) => format!("which no commit of {whose} holds yet"),
+        Err(why) => format!("for which git could not search {whose}: {why}"),
+    }
+}
+
 /// The spec diff the person approved, as it was pinned, with each node and decision it adds,
-/// changes or removes, or with its answer to the intent where it changes nothing.
-fn spec_diff(log: &YardLog, tree: &Path) -> String {
+/// changes or removes, or with its answer to the intent where it changes nothing. A pinned spec
+/// diff names the commit of `branch`, the Assembly's, that holds its state root, or says that none
+/// holds it.
+fn spec_diff(log: &YardLog, (tree, branch): (&Path, &Branch)) -> String {
     let (Some(diff), Some(nodes)) = (render_spec_diff::of(log), render_spec_diff::nodes(log))
     else {
         return "## The spec diff the person approved\n\nNo `spec-change` view was recorded at \
@@ -108,19 +139,22 @@ fn spec_diff(log: &YardLog, tree: &Path) -> String {
             .to_owned();
     };
     let at = |name: &str| diff[name].as_str().map(|text| format!("`{text}`"));
+    let root = at("stateRoot").unwrap_or_else(|| "unrecorded".to_owned());
     let pinned = if diff["pinned"] == true {
-        "Pinned when spec approved passed"
+        let held = match diff["stateRoot"].as_str() {
+            Some(root) => pinned::holding(branch, &log.root.base, root),
+            None => Ok(None),
+        };
+        let held = held_by(&held, "the branch");
+        format!("Pinned when spec approved passed, at the state root {root}, {held}.")
     } else {
-        "Not pinned yet: the latest view at Specify"
-    };
-    let mut lines = vec![
-        "## The spec diff the person approved".to_owned(),
         format!(
-            "{pinned}, at the state root {} and the commit {}.",
-            at("stateRoot").unwrap_or_else(|| "unrecorded".to_owned()),
+            "Not pinned yet: the latest view at Specify, at the state root {root} and the commit \
+             {}.",
             at("commit").unwrap_or_else(|| "unrecorded".to_owned())
-        ),
-    ];
+        )
+    };
+    let mut lines = vec!["## The spec diff the person approved".to_owned(), pinned];
     let mut entries = Vec::new();
     for list in ["added", "changed", "removed"] {
         for entry in nodes[list].as_array().into_iter().flatten() {

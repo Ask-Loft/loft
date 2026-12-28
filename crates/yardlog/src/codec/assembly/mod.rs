@@ -242,7 +242,6 @@ fn pin(pin: &Pin) -> Out {
     let mut fields = write_act(&pin.act, None);
     fields.push(("view", token(&pin.view)));
     fields.push(("stateRoot", token(&pin.state_root)));
-    optional(&mut fields, "commit", pin.commit.as_ref());
     Out::Mapping(fields)
 }
 

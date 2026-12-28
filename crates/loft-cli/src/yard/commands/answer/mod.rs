@@ -136,7 +136,7 @@ pub fn record(branch: &Branch, named: &[Named], channel: Channel) -> Result<Reco
             errors,
             plan_ends,
         };
-        let reaching = Reaching::of(&log, since, branch.tree());
+        let reaching = Reaching::of(&log, since, branch);
         Ok((log, (recorded, reaching)))
     })?;
     match applied {

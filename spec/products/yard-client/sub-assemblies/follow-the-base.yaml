@@ -2,11 +2,11 @@ key: 01a298c6-b80d-72be-b5a4-7a44370d91e4
 slug: follow-the-base
 name: "Follow the base"
 body: |
-  A long piece of work keeps close to its base, so that no large, breaking merge gathers at its end. An Assembly rebases onto its moved base at Order, and at Build between two tasks, never in the middle of one, while the work is young and a rebase is small. At Specify, QA and Ship a rebase would undo an approval or QA's proof, so the Assembly goes on where the move touches nothing it changed or agreed, and where it does, the person is told and offered a rebase and a return to any station they agree.
+  A long piece of work keeps close to its base, so that no large, breaking merge gathers at its end. An Assembly rebases onto its moved base at Order, and at Build between two tasks, never in the middle of one, while the work is young and a rebase is small. At Specify, QA and Ship a rebase would undo an approval or QA's proof, so the Assembly goes on where the move touches nothing it changed or agreed, and where it does, the person is told and offered a rebase and a return to any station they agree. At Build a move that changes what the intent or the approved spec diff agreed is asked about in the same way, before the rebase or the merge is made.
 
   Yard Client reads the base as git last fetched it, from the remote-tracking branch that the local base branch tracks, and fetches nothing itself, since `loft` reaches no network for git: the agent fetches the base at each station's start and between tasks, the moments it would rebase. The branch's position that `git.yaml` keeps is taken against the local base branch, which a fetch leaves behind, so an Assembly keeps its own merge base with the base it follows. A sub-assembly's merge reaches its main and its siblings sooner, through the main's Yard Log, before any of them fetches it. The decision 'Yard Client reads the base as git last fetched it' says why.
 
-  A rebase is seen as a change of that merge base, and what it brought is the commits between the two merge bases. Where they change what the Assembly's intent or spec diff agreed, the Assembly holds at its station until the person goes on or sends it back. What a sibling's merge brings in, standing as the main's approved spec diff has it, is the feature's own work and touches nothing.
+  A rebase is seen as a change of that merge base, and what it brought is the commits between the two merge bases. Where they change what the Assembly's intent or spec diff agreed, the Assembly holds at its station until the person goes on or sends it back. What a sibling's merge brings in, standing as the main's approved spec diff has it, is the feature's own work and touches nothing. A rebase also rewrites the commit that holds an approved spec diff; its pin keeps the approved state by its state root, so it leads to the rewritten commit that holds the same state root.
 tags:
   - yard-command
   - needs-repository
@@ -63,6 +63,10 @@ requirements:
         name: "A move that changes a node beneath a node the answer names touches the Assembly."
       - key: 01a298d5-86f0-75c5-89ca-82b359503d73
         name: "A node a move brings in as the main's approved spec diff has it touches neither the main nor any sub-assembly of that main."
+      - key: 01a2bc0a-10be-7187-b2ae-a367c0e05629
+        name: "Where a rebase of the main rewrote the commit that holds its approved state, a node a move brings in is compared with the main's approved spec diff at the rewritten commit."
+      - key: 01a2bc2b-34ff-763c-b4b2-ff83db7b8b64
+        name: "For a main Assembly with a sub-assembly of its split that is neither shipped nor dropped and has not passed its gate spec approved, a move that changes any spec node otherwise than the main's approved spec diff has it touches the main, since a rebase onto it would leave the main's approved state on no commit of its branch."
       - key: 01a298c6-b80d-72be-b5a4-7a4e8bc17539
         name: "A move that changes neither touches nothing."
       - key: 01a298c6-b80d-72be-b5a4-7a4f05fbeae5
@@ -90,13 +94,36 @@ requirements:
       shall: "refuse an agent's `git rebase` or `git merge` that brings the base into the Assembly's branch, naming the task and saying to finish it first."
     criteria:
       - key: 01a298c6-b80d-72be-b5a4-7a562313743d
-        name: "A rebase or a merge of the base while no task of the Assembly is active goes through."
+        name: "A rebase or a merge of the base while no task of the Assembly is active is not refused for a task."
       - key: 01a298c6-b80d-72be-b5a4-7a57d507bf98
         name: "A git command that brings no base into the branch goes through."
       - key: 01a298d5-86f0-75c5-89ca-82b4144ade9e
         name: "A rebase onto the base at Order goes through."
       - key: 01a298d5-86f0-75c5-89ca-82b51986be15
         name: "The refusal names the active task."
+  - key: 01a2bc0a-10be-7187-b2ae-a3685c1c02e9
+    statement:
+      form: unwanted
+      if: "an agent of an Assembly at Build starts a `git rebase` or `git merge` that would bring in a move of the base that changes what the intent or the approved spec diff agreed, while the person has not answered a base-move question with a rebase, for that move or a later one"
+      system: "the guards"
+      shall: "refuse the rebase or the merge before it runs, naming the nodes it would change and saying to ask the person with a base-move question first."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a3692104f67c
+        name: "The move is read before the rebase or the merge runs, as the commits the base holds that the branch lacks, as git last fetched the base."
+      - key: 01a2bc0a-10be-7187-b2ae-a36a2508a478
+        name: "A move changes what was agreed where it changes a spec node that the approved spec diff adds, changes or removes, or a node the answer to the intent names or one beneath it."
+      - key: 01a2bc2b-34ff-763c-b4b2-ff84f6bae124
+        name: "For a main Assembly with a sub-assembly of its split that is neither shipped nor dropped and has not passed its gate spec approved, a move that changes any spec node otherwise than the main's approved spec diff has it also changes what was agreed."
+      - key: 01a2bc0a-10be-7187-b2ae-a36ba9623bd1
+        name: "A move that changes no such node goes through, whatever files it changes."
+      - key: 01a2bc0a-10be-7187-b2ae-a36c0030fcc5
+        name: "A node a move brings in as the main's approved spec diff has it holds back nothing."
+      - key: 01a2bc0a-10be-7187-b2ae-a36d66194c35
+        name: "A rebase or a merge goes through once the person has answered a base-move question with a rebase, for that move or a later one."
+      - key: 01a2bc0a-10be-7187-b2ae-a36e1318a91e
+        name: "A base-move question asked for such a move holds the options of a move its branch does not hold, a rebase among them."
+      - key: 01a2bc0a-10be-7187-b2ae-a36f068631e2
+        name: "A refusal changes nothing in the tree or in Yard Log."
   - key: 01a298d5-86f0-75c5-89ca-82b685f27d5c
     statement:
       form: state_driven
@@ -106,6 +133,8 @@ requirements:
     criteria:
       - key: 01a298d5-86f0-75c5-89ca-82b7524cbf73
         name: "A rebase the person chose goes through."
+      - key: 01a2bc0a-10be-7187-b2ae-a3707f51b0ae
+        name: "A rebase the person chose by an answer in words that name a rebase option goes through, as one they picked does."
       - key: 01a298d5-86f0-75c5-89ca-82b8fea9f107
         name: "The refusal says to ask the person with a base-move question."
   - key: 01a298d5-86f0-75c5-89ca-82b9d669ee40
@@ -122,9 +151,27 @@ requirements:
       - key: 01a29d45-27e6-757a-8d52-6ca8c1089725
         name: "At Specify, an agent in `spec` may edit a file outside `spec/` that git holds as unmerged."
       - key: 01a29d45-7e9b-70f3-a5f4-0daea5b2b553
-        name: "At Specify, an agent in `spec` is refused an edit of a file outside `spec/` that git does not hold as unmerged, as before."
+        name: "At Specify, an agent in `spec` is refused an edit of a file outside `spec/` that the stopped rebase or merge neither holds as unmerged nor changes, as before."
       - key: 01a29d45-27e6-757a-8d52-6ca928f3100f
         name: "A commit that continues the rebase or the merge is let through only for the files under `spec/` that the stopped rebase or merge brings."
+  - key: 01a2bc0a-10be-7187-b2ae-a37135f29636
+    statement:
+      form: state_driven
+      while: "a rebase or a merge of the base into an Assembly's branch is stopped"
+      system: "the guards"
+      shall: "let an agent edit and stage, at any station, the files outside `spec/` that the stopped rebase or merge changes."
+    body: "A merge can need edits of files it did not leave in conflict, such as a test file that both sides grew past a limit of the checks. Made while the merge is stopped, they go into the commit that ends it, so that commit passes the checks."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a372394d3b41
+        name: "A file outside `spec/` that the stopped rebase or merge changes against the commit checked out may be edited and staged, though git holds it as merged."
+      - key: 01a2bc0a-10be-7187-b2ae-a373d79d682c
+        name: "A new file in a folder that holds a file the stopped rebase or merge changes counts as one it changes, and may be written and staged."
+      - key: 01a2bc0a-10be-7187-b2ae-a374005c8abf
+        name: "At Specify, an agent in `spec` may make those edits."
+      - key: 01a2bc0a-10be-7187-b2ae-a3750ec6c30a
+        name: "An edit of a file outside `spec/` that the stopped rebase or merge neither changes nor holds as unmerged is held to the rules of the agent's mode as before."
+      - key: 01a2bc0a-10be-7187-b2ae-a3762283a371
+        name: "Continuing the rebase or the merge with those files staged is not refused for holding them beside files under `spec/`."
   - key: 01a298c6-b80d-72be-b5a4-7a58ade0bad5
     statement:
       form: ubiquitous

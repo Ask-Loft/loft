@@ -108,7 +108,7 @@ pub fn record(
         let (key, revision) = yardlog::write::back::back(&mut log, &back, &facts)
             .map_err(|unreturned| Unapplied::Refused(refusal(&unreturned)))?;
         let fields = returned(&log, key);
-        let reaching = Reaching::of(&log, since, branch.tree());
+        let reaching = Reaching::of(&log, since, branch);
         Ok((log, (revision, fields, reaching)))
     })?;
     let (applied, reaching) = match applied {

@@ -309,18 +309,21 @@ function growth(assembly) {
 }
 
 /**
- * What pins an approved spec diff: its state root and, where it was committed, its commit.
+ * What pins an approved spec diff: its state root and the commit of the branch that holds it, or
+ * that no commit of the branch holds it yet.
  * @param {any} diff
  */
 function pinned(diff) {
-  return h(
-    'p',
-    { class: 'document-pin' },
-    'Pinned at the state root ',
-    h('code', {}, String(diff.stateRoot).slice(0, 12)),
-    diff.commit ? [' and the commit ', h('code', {}, String(diff.commit).slice(0, 10))] : null,
-    '.',
-  );
+  return h('p', { class: 'document-pin' }, 'Pinned at the state root ', h('code', {}, String(diff.stateRoot).slice(0, 12)), heldBy(diff), '.');
+}
+
+/**
+ * The commit of the branch that holds a pinned spec diff's state root, or that none holds it yet.
+ * @param {any} diff
+ */
+export function heldBy(diff) {
+  if (diff.commit) return [', which the commit ', h('code', {}, String(diff.commit).slice(0, 10)), ' holds'];
+  return diff.committed === false ? ', which no commit of the branch holds yet' : null;
 }
 
 /**

@@ -1,11 +1,14 @@
 //! A sub-assembly's part of its main Assembly's approved spec diff (the Feature "Accept a
 //! sub-assembly's part in its main"). The main's Yard Log is the one whose key the sub-assembly's
 //! root names, found whole in the worktree on the main's branch; its approved spec diff gives the
-//! part, the commit it was pinned at and the person's approval. A sub-assembly's `spec-change`
-//! view recorded at Specify is compared with that part: where it holds the part and nothing else,
-//! the gate spec approved passes by that approval; else the comparison names each node that
-//! differs, and says that a change of the part goes through the main's Specify. The view's report
-//! records the comparison, so that a read gives it without the main.
+//! part, the state root it was pinned at and the person's approval, and the main's `spec/` at the
+//! commit of the main's branch that holds that state root gives each node of the part. A
+//! sub-assembly's `spec-change` view recorded at Specify is compared with that part: where it
+//! holds the part and nothing else, the gate spec approved passes by that approval; else the
+//! comparison names each node that differs, and says that a change of the part goes through the
+//! main's Specify. While no commit of the main's branch holds that state root, nothing is
+//! compared, and the comparison says so. The view's report records the comparison, so that a read
+//! gives it without the main.
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -16,6 +19,8 @@ use yardlog::assembly::parts;
 use yardlog::{Handle, YardLog};
 
 use crate::tree::compare::part::{self as compare, Differing};
+use crate::yard::branch::Branch;
+use crate::yard::commands::read::pinned;
 
 /// What a sub-assembly says, after the nodes that differ, of a view that does not hold its part.
 const GOES_THROUGH_THE_MAIN: &str = "The view does not hold the sub-assembly's part of the main \
@@ -35,16 +40,17 @@ pub struct Checked {
 }
 
 /// The `spec-change` view `view` that the sub-assembly whose Yard Log is `log` records of the tree
-/// under `tree`, compared with its part: the part as its main's approved spec diff has it, the rest
-/// as the revision `base` holds it. `main` is the main's Yard Log as the sub-assembly's branch
-/// found it, or why it found none.
+/// under `tree`, compared with its part: the part as the main's `spec/` holds it at the commit of
+/// the main's branch that holds its approved spec diff's state root, the rest as the revision
+/// `base` holds it. `main` is the main's branch and Yard Log as the sub-assembly's branch found
+/// them, or why it found none.
 pub fn check(
-    main: &Result<YardLog, String>,
+    main: &Result<(Branch, YardLog), String>,
     log: &YardLog,
     (tree, base): (&Path, &str),
     view: &Handle,
 ) -> Checked {
-    let main = match main {
+    let (main_on, main) = match main {
         Ok(main) => main,
         Err(why) => return unchecked(why),
     };
@@ -52,14 +58,20 @@ pub fn check(
         Ok(taken) => taken,
         Err(why) => return unchecked(&why.to_string()),
     };
-    let Some(commit) = taken.commit else {
-        return unchecked(
-            "the main Assembly's approved spec diff was pinned at no commit, so its part cannot be \
-             read: the main records its view again once its `spec/` is committed",
-        );
+    let (on, root) = (&main.root.branch, taken.state_root);
+    let commit = match pinned::holding(main_on, &main.root.base, root) {
+        Ok(Some(commit)) => commit,
+        Ok(None) => return unheld(on, root),
+        Err(why) => {
+            return unchecked(&format!(
+                "git could not search the main's branch `{on}` for the commit that holds the \
+                 state root `{root}` of its approved spec diff: {why}. Record the view again once \
+                 git can."
+            ));
+        }
     };
     let keys: BTreeSet<_> = taken.part.nodes.iter().map(|node| node.key).collect();
-    match compare::differing(tree, (base, commit), &keys) {
+    match compare::differing(tree, (base, &commit), &keys) {
         Err(why) => unchecked(&why),
         Ok(differs) if differs.is_empty() => Checked {
             said: json!({ "holds": true }),
@@ -76,6 +88,26 @@ pub fn check(
             }),
             held: None,
         },
+    }
+}
+
+/// The comparison not made while no commit of the main's branch `branch` holds the state root
+/// `state_root` of the main's approved spec diff, saying so, with no node named as differing.
+fn unheld(branch: &str, state_root: &str) -> Checked {
+    Checked {
+        said: json!({
+            "holds": false,
+            "says": format!(
+                "No commit of the main's branch `{branch}` holds the state root `{state_root}` of \
+                 the main Assembly's approved spec diff, so the part cannot be read there and the \
+                 gate spec approved stays unpassed. Once the main commits its `spec/` at that \
+                 state, record the view again: the part is compared then, with no new approval. \
+                 Where the main's branch moved past that state, as after a rebase that brought a \
+                 change of `spec/` from the base, ask the person to send the main Assembly back to \
+                 Specify and approve its spec diff again."
+            ),
+        }),
+        held: None,
     }
 }
 
