@@ -5,6 +5,7 @@
 //! tree's manifest covers. It makes no request, refreshes no token and writes nothing.
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use yardlog_store::git::YardGit;
 use yardlog_store::home::Home;
@@ -115,7 +116,20 @@ impl Variables {
     }
 }
 
+/// Whether this process goes without the two variables, as the page server does.
+static WITHOUT_VARIABLES: AtomicBool = AtomicBool::new(false);
+
+/// Makes this process read the two variables as unset from now on. The page server serves every
+/// tree of the machine, while the variables are those of the one session or command that started
+/// it, so a write it makes goes by the setting and the sign-in of its own tree.
+pub fn go_without_variables() {
+    WITHOUT_VARIABLES.store(true, Ordering::Relaxed);
+}
+
 pub(super) fn variables() -> Variables {
+    if WITHOUT_VARIABLES.load(Ordering::Relaxed) {
+        return Variables::Neither;
+    }
     match (environment::text(ENDPOINT), environment::text(TOKEN)) {
         (Some(endpoint), Some(token)) => Variables::Both { endpoint, token },
         (Some(_), None) => Variables::Missing(TOKEN),

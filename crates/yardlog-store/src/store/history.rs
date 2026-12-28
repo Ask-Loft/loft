@@ -1,7 +1,7 @@
 //! The versions a Yard Log holds, whenever and wherever they were written, as the records connected
-//! mode sends: each version of a block or stage under its own key, and the state of each session's
-//! activity file and totals file, of `git.yaml` and of the passport, each under the key that the
-//! state gives.
+//! mode sends: each version of a block or stage that an agent wrote under its own key, and the
+//! state of each session's activity file and totals file, of `git.yaml` and of the passport, each
+//! under the key that the state gives.
 
 use std::ffi::OsStr;
 use std::fs;
@@ -42,7 +42,8 @@ pub enum Past {
 impl YardStore {
     /// Every version Yard Log's folder holds, unsettled where a merge left it so, read under Yard
     /// Log's lock, which is gone once it is given. A session's live copy does not count. It asks
-    /// for no outbox and settles nothing.
+    /// for no outbox and settles nothing. A version that an Act of the person wrote is none to
+    /// send, so it is not among those left out either.
     ///
     /// # Errors
     ///
@@ -71,7 +72,10 @@ impl YardStore {
         for kind in SessionFile::ALL.into_iter().filter(|kind| kind.is_sent()) {
             self.add_sessions(kind, yard_log, &mut history);
         }
-        for (stage, block, version) in log.versions() {
+        let sent = log
+            .versions()
+            .filter(|(_, _, version)| !version.is_the_person_s());
+        for (stage, block, version) in sent {
             let record = record(yard_log, stage, block, version);
             history.add(Source::Block(block.id.to_string()), version.key, record);
         }

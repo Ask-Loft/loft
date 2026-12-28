@@ -7,6 +7,7 @@ mod cleaning;
 mod filling;
 mod found;
 mod history;
+mod person;
 mod replaced;
 mod returned;
 mod sessions;

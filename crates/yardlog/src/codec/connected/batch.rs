@@ -8,11 +8,12 @@
 //! likewise, beside the key of its Yard Log; and a version of Yard Log's passport, seven fields of
 //! its root, beside the key of its Yard Log.
 //!
-//! A record differs from what Yard Log's files hold in two things, so that every copy of Yard Log
-//! gives the same contents of a version: it leaves out the mark `arrived`, which tells of the copy
-//! and not of the version, and each string among its values goes as [`clean`] gives it, without
-//! the names of accounts in home directories' paths. The names of members, the keys and the ids
-//! beside a version go as they are.
+//! A record differs from what Yard Log's files hold in three things, so that every copy of Yard
+//! Log gives the same contents of a version and none names the person: it leaves out the mark
+//! `arrived`, which tells of the copy and not of the version, it leaves out the `takenBy` of a
+//! decision that the person took, and each string among its values goes as [`clean`] gives it,
+//! without the names of accounts in home directories' paths. The names of members, the keys and
+//! the ids beside a version go as they are.
 //!
 //! The records are written as JSON text rather than as `serde_json` values, whose objects keep
 //! no order of their members.
@@ -28,7 +29,7 @@ use super::cleaning::clean;
 use crate::actor::act::Act;
 use crate::codec::write_version;
 use crate::log::{Block, Root, Version};
-use crate::record::body::Body;
+use crate::record::body::{Body, TakenBy};
 use crate::record::keys::{Key, StageKey, VersionKey, YardLogKey};
 
 /// The format a batch of versions names.
@@ -62,7 +63,11 @@ pub fn record(yard_log: YardLogKey, stage: StageKey, block: &Block, version: &Ve
     let Out::Mapping(fields) = write_version(version, None) else {
         unreachable!("a version is written as a mapping of fields")
     };
-    let members = fields.iter();
+    let by_the_person = matches!(&version.body, Body::Decision(decision)
+        if matches!(decision.taken_by, Some(TakenBy::Person { .. })));
+    let members = fields
+        .iter()
+        .filter(|(name, _)| !(by_the_person && *name == "takenBy"));
     separated(&mut text, ('{', '}'), members, |text, (name, value)| {
         member(text, name);
         match (&version.body, *name) {

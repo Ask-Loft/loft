@@ -26,6 +26,9 @@ const HOMES: [&str; 6] = [
 /// The start of a home directory's path on a Windows drive, as [`HOMES`] writes one.
 const HOME_ON_A_DRIVE: &str = "?:/users/";
 
+/// The folder of the home directories on a Windows drive, as [`HOMES`] writes one.
+const USERS_ON_A_DRIVE: &str = "?:/users";
+
 /// `text` with the name of the account in each home directory's path that starts in it replaced by
 /// `user`. A text it changes nothing in is borrowed. Cleaning a cleaned text changes nothing.
 #[must_use]
@@ -116,7 +119,8 @@ struct Reader {
     /// Where the last account's name found ends. What precedes that place in the cleaned text is
     /// `user`, and the reading goes by it, so that a second cleaning finds nothing more.
     replaced: Option<usize>,
-    /// Where the path of the last address of another scheme than `http` and `https` starts.
+    /// Where the path of the last address of another scheme than `http` and `https` starts: at the
+    /// last of the separators that follow its host.
     address_path: Option<usize>,
 }
 
@@ -133,7 +137,9 @@ impl Reader {
 
     /// Reads a `\n`, `\r` or `\t` written out as the line break it stands for, both of its
     /// characters, where a path or an address starts right after it. Anywhere else it is a
-    /// separator and a letter, as in `C:\Users\nina`.
+    /// separator and a letter, as in `C:\Users\nina`. Right after `C:\Users`, where a name is
+    /// looked for, a path on a drive counts only where it is a home directory's: the name in
+    /// `C:\Users\tj:/work` is `tj`.
     fn read_escapes(&mut self) {
         for after in 2..self.units.len() {
             let written = (self.units[after - 2].read, self.units[after - 1].read);
@@ -144,15 +150,24 @@ impl Reader {
         }
     }
 
-    /// Whether what stands at `at` starts a home directory's path from the root, a path on a drive
-    /// or an address, whatever stands before it.
+    /// Whether what stands at `at`, after an escape of two characters, starts a home directory's
+    /// path from the root, a path on a drive or an address. Where the escape follows
+    /// [`USERS_ON_A_DRIVE`], the path on a drive is a home directory's.
     fn path_or_address_starts(&self, at: usize) -> bool {
         let scheme = || {
             self.at(at).filter(char::is_ascii_alphabetic)?;
             self.after_exactly(self.end_of(at, in_scheme), "://")
         };
+        let users = (at - 2)
+            .checked_sub(USERS_ON_A_DRIVE.len())
+            .and_then(|users| self.after(users, USERS_ON_A_DRIVE, on_a_drive));
+        let drive = if users.is_some() {
+            HOME_ON_A_DRIVE
+        } else {
+            "?:/"
+        };
         self.home_from_the_root(at, in_a_path).is_some()
-            || self.after(at, "?:/", on_a_drive).is_some()
+            || self.after(at, drive, on_a_drive).is_some()
             || scheme().is_some()
     }
 
@@ -167,7 +182,9 @@ impl Reader {
                     continue;
                 }
                 Some(Address::Machine) => {
-                    self.address_path = Some(self.end_of(at + 3, in_host));
+                    let host = self.end_of(at + 3, in_host);
+                    let path = self.end_of(host, is_separator);
+                    self.address_path = Some(path.saturating_sub(1).max(host));
                 }
                 None => {}
             }
@@ -295,19 +312,28 @@ impl Reader {
     }
 
     /// Where the account's name that `start` begins ends, without the full stops that close it:
-    /// `start` itself where there is none.
+    /// `start` itself where there is none. It holds spaces only where a separator of the kind that
+    /// stands before the name follows it, and never ends with one: otherwise the spaces are those
+    /// of a sentence or of a command, which goes on after the path.
     fn end_of_name(&self, start: &Start) -> usize {
-        let mut end = self.end_of(start.name, in_name);
+        let end = self.end_of(start.name, in_name);
         if start.spaces && end > start.name && self.at(end) == Some(' ') {
             let spaced = self.end_of(end, |c| in_name(c) || c == ' ');
-            if self.at(spaced).is_some_and(is_separator) {
-                end = spaced;
+            let name = self.without_full_stops(start.name, spaced);
+            if self.at(spaced).is_some_and(is_separator)
+                && self.at(spaced) == self.before(start.name)
+                && self.before(name) != Some(' ')
+            {
+                return name;
             }
         }
-        while end > start.name && self.before(end) == Some('.') {
-            end -= 1;
-        }
-        end
+        self.without_full_stops(start.name, end)
+    }
+
+    /// The end of the name from `start` to `end` without the full stops that close it.
+    fn without_full_stops(&self, start: usize, end: usize) -> usize {
+        let name = self.units[start..end].iter().rev();
+        end - name.take_while(|unit| unit.read == '.').count()
     }
 }
 

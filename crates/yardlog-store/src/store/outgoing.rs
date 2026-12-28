@@ -1,10 +1,11 @@
 //! What a write of Yard Log puts into the outbox in connected mode: an entry for each version of a
-//! block it adds, for a new version of each activity file and totals file it saves, and for the
-//! version of `git.yaml` it saves, and for the version of Yard Log's passport it changes, through
-//! the outbox's own `put`, but for a version that no batch could carry; and the warning that names
-//! each version left out. Once the entry of a session file's version is in place, those of the
-//! versions it replaced are removed. An entry holds a version's record, not the file's own text:
-//! `yardlog` writes it without the names of accounts in home directories' paths.
+//! block it adds, but for one that an Act of the person wrote, for a new version of each activity
+//! file and totals file it saves, and for the version of `git.yaml` it saves, and for the version
+//! of Yard Log's passport it changes, through the outbox's own `put`, but for a version that no
+//! batch could carry; and the warning that names each version left out. Once the entry of a session
+//! file's version is in place, those of the versions it replaced are removed. An entry holds a
+//! version's record, not the file's own text: `yardlog` writes it without the names of accounts in
+//! home directories' paths.
 
 use std::collections::BTreeSet;
 use std::fmt;
@@ -69,12 +70,12 @@ fn put(outbox: &Outbox, key: VersionKey, record: Option<String>) -> Result<(), L
     outbox.put(key, &record).map_err(LeftOut::Unwritten)
 }
 
-/// Puts into `outbox` an entry for each version of `log` whose key `before` does not hold and
-/// that no merge brought in, one for a new version of each activity file and totals file of
-/// `sessions`, the session files the write saved, one for `position`, the version of `git.yaml`
-/// it saved, and one for `root`, the version of Yard Log's passport it changed, where there is
-/// one: how many it put, and a warning that names the outbox and each version left out of it,
-/// where any was.
+/// Puts into `outbox` an entry for each version of `log` whose key `before` does not hold, that an
+/// agent wrote and that no merge brought in, one for a new version of each activity file and totals
+/// file of `sessions`, the session files the write saved, one for `position`, the version of
+/// `git.yaml` it saved, and one for `root`, the version of Yard Log's passport it changed, where
+/// there is one: how many it put, and a warning that names the outbox and each version left out of
+/// it, where any was.
 pub(crate) fn put_new(
     outbox: &Outbox,
     before: &BTreeSet<VersionKey>,
@@ -85,9 +86,9 @@ pub(crate) fn put_new(
 ) -> (usize, Option<String>) {
     let mut count = 0;
     let mut left_out = Vec::new();
-    let new = log
-        .versions()
-        .filter(|(_, _, version)| !before.contains(&version.key) && version.arrived.is_none());
+    let new = log.versions().filter(|(_, _, version)| {
+        !before.contains(&version.key) && version.arrived.is_none() && !version.is_the_person_s()
+    });
     for (stage, block, version) in new {
         let record = record(log.root.key, stage, block, version);
         match put(outbox, version.key, Some(record)) {

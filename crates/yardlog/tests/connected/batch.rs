@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 use yardlog::YardLog;
 use yardlog::codec::connected::batch::{FORMAT, batch, record};
 use yardlog::log::{Block, StageFile};
+use yardlog::record::body::{Body, TakenBy};
 
 use crate::common::{answer, context, main_agent, person, planned, question, recorded, write};
 
@@ -112,6 +113,40 @@ fn a_record_holds_no_decision_number() {
     assert_eq!(find(&log, "d1").1.number, Some(1));
     let found = record_of(&log, "d1");
     assert!(!found.to_string().contains("\"number\""), "{found}");
+}
+
+/// The record of the decision `d1`, taken by `taker`.
+fn taken_by(taker: TakenBy) -> Value {
+    let mut log = full();
+    let mut blocks = log.stages.iter_mut().flat_map(|file| &mut file.blocks);
+    let block = blocks.find(|block| block.id.as_str() == "d1").unwrap();
+    let Body::Decision(decision) = &mut block.versions[0].body else {
+        panic!("a decision")
+    };
+    decision.taken_by = Some(taker);
+    record_of(&log, "d1")
+}
+
+#[test]
+fn the_record_of_a_decision_says_who_took_it_where_an_agent_did_and_not_where_the_person_did() {
+    let person = taken_by(TakenBy::Person {
+        name: "Ada Reader".to_owned(),
+        email: "ada@example.com".to_owned(),
+    });
+    let mut without = record_of(&full(), "d1");
+    // Each opening of Yard Log mints its keys anew.
+    for member in ["key", "question"] {
+        without["version"][member] = person["version"][member].clone();
+    }
+    assert_eq!(person["version"], without["version"]);
+    let agent = taken_by(TakenBy::Agent {
+        agent: main_agent(),
+        model: Some("claude-opus-5-5".to_owned()),
+    });
+    assert_eq!(
+        agent["version"]["takenBy"],
+        json!({"host": "claude-code", "session": "session-a", "model": "claude-opus-5-5"})
+    );
 }
 
 #[test]

@@ -7,7 +7,7 @@ use yardlog::codec::connected::cleaning::clean;
 
 /// Holds that each text of `cases` becomes the one beside it, and that cleaning it again changes
 /// nothing.
-fn holds(cases: &[(&str, &str)]) {
+pub(super) fn holds(cases: &[(&str, &str)]) {
     for (text, cleaned) in cases {
         assert_eq!(clean(text), *cleaned, "{text}");
         assert_eq!(clean(cleaned), *cleaned, "{text}, cleaned again");
@@ -15,7 +15,7 @@ fn holds(cases: &[(&str, &str)]) {
 }
 
 /// Holds that each of `texts` stays as it is, and is borrowed.
-fn stay(texts: &[&str]) {
+pub(super) fn stay(texts: &[&str]) {
     for text in texts {
         let cleaned = clean(text);
         assert_eq!(cleaned, *text);

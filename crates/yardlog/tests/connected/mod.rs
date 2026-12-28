@@ -5,6 +5,7 @@
 mod batch;
 mod batch_answer;
 mod cleaning;
+mod cleaning_ends;
 mod entry;
 mod passport;
 mod position;
