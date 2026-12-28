@@ -154,12 +154,9 @@ export async function askQuestions($: EngineInterface, e: { questions: readonly 
   const wait = waiting($, cwd, submission, caller)
   const terminal = next(e as never)
   const raced = await race(terminal, wait.done)
-  if ('page' in raced && succeeded(raced.page) && raced.page.doc.outcome === 'answered') {
-    return { result: askResultOf(e.questions, blocksOf(raced.page.doc), ids) }
-  }
-  if ('page' in raced && succeeded(raced.page) && raced.page.doc.outcome === 'commented') {
-    return { deny: commentedOn(raced.page.doc, submission) }
-  }
+  const page = 'page' in raced && succeeded(raced.page) ? raced.page.doc : undefined
+  if (page?.outcome === 'answered') return { result: askResultOf(e.questions, blocksOf(page), ids) }
+  if (page?.outcome === 'commented') return { deny: commentedOn(page, submission) }
   wait.end()
   const ran = 'terminal' in raced ? raced.terminal : await terminal
   if (isAnswered(ran)) await record($, cwd, caller, givenOf(e.questions, ids, ran.result))

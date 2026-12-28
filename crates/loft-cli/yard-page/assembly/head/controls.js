@@ -10,7 +10,7 @@ import * as api from '../../answers/api.js';
 import { h } from '../../dom.js';
 import * as modal from '../../shell/modal.js';
 import { RESUMES_ON_SESSION, controlsOf, resumeCommand } from '../assembly.js';
-import { messageLine, notSentWords } from '../../answers/answering.js';
+import { messageLine } from '../../answers/answering.js';
 
 /** The name of the modal a pause or a return asks in. */
 const NAME = 'assembly-hold';
@@ -26,7 +26,7 @@ const NAME = 'assembly-hold';
  * @param {string} done
  */
 export function heldWords(reply, done) {
-  return reply.status === 200 ? done : notSentWords(reply);
+  return reply.status === 200 ? done : api.notSentWords(reply);
 }
 
 /**

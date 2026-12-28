@@ -6,13 +6,13 @@
 //! then the steps name the view to record, or each node the view found differing from the part and
 //! the main's Specify, and never an approval.
 
-use crate::actor::act::{Act, Time};
+use crate::actor::act::Act;
+use crate::assembly::answered::{How, field, items, text};
 use crate::assembly::gates;
 use crate::log::{Block, Happened, YardLog};
 use crate::modes::Mode;
 use crate::record::assembly::PausedBy;
 use crate::record::body::{Body, View};
-use crate::record::datum::Datum;
 use crate::record::line::{GateId, SPEC_APPROVED};
 
 use super::{Approval, Breach, CHECKS, Facts, Gate, Rule, VIEW, gate};
@@ -38,9 +38,9 @@ impl SubPart {
             return None;
         }
         let view = latest_view(log);
-        let since = (view.map(|view| when(&view.current().act)))
-            .or_else(|| assembly.current().map(|cycle| when(&cycle.act)));
-        let after = |act: &Act| since.is_none_or(|since| when(act) >= since);
+        let since = (view.map(|view| view.current().act.when()))
+            .or_else(|| assembly.current().map(|cycle| cycle.act.when()));
+        let after = |act: &Act| since.is_none_or(|since| act.when() >= since);
         let asked = (log.root.submissions.iter())
             .flat_map(|submission| &submission.changes)
             .any(|change| change.what == Happened::Sent && after(&change.act));
@@ -115,17 +115,12 @@ fn steps(gate: Gate, part: &SubPart) -> Vec<String> {
     steps
 }
 
-/// When an Act was made, by its time and then its revision.
-const fn when(act: &Act) -> (Time, u64) {
-    (act.at, act.revision)
-}
-
 /// The `spec-change` view of `log` recorded last, by its time and then its revision.
 fn latest_view(log: &YardLog) -> Option<&Block> {
     let views = log.blocks().filter(
         |block| matches!(&block.current().body, Body::Loft(loft) if loft.view == View::SpecChange),
     );
-    views.max_by_key(|block| when(&block.current().act))
+    views.max_by_key(|block| block.current().act.when())
 }
 
 /// Each node and decision the report of the view `block` names under `part` as differing from the
@@ -135,32 +130,17 @@ fn differing(block: &Block) -> Vec<String> {
         return Vec::new();
     };
     let differs = field(&loft.report, "part").and_then(|part| field(part, "differs"));
-    let Some(Datum::List(nodes)) = differs else {
-        return Vec::new();
-    };
-    let text = |node, name| match field(node, name) {
-        Some(Datum::Text(text)) => Some(text.as_str()),
-        _ => None,
-    };
-    let said = nodes.iter().filter_map(|node| {
-        let how = match text(node, "how")? {
-            "lacking" => "the tree lacks it",
-            "unremoved" => "the part removes it",
-            "otherwise" => "the tree holds it otherwise than the part",
-            _ => "it lies outside the part, and the tree holds it otherwise than the base",
+    let said = differs.map_or(&[][..], items).iter().filter_map(|node| {
+        let how = match How::parse(text(node, "how")?) {
+            Some(How::Lacking) => "the tree lacks it",
+            Some(How::Unremoved) => "the part removes it",
+            Some(How::Otherwise) => "the tree holds it otherwise than the part",
+            Some(How::Outside) | None => {
+                "it lies outside the part, and the tree holds it otherwise than the base"
+            }
         };
         let (kind, name, key) = (text(node, "kind")?, text(node, "name")?, text(node, "key")?);
         Some(format!("the {kind} `{name}` ({key}): {how}"))
     });
     said.collect()
-}
-
-/// The field `name` of `datum`, where it is a map that holds one.
-fn field<'a>(datum: &'a Datum, name: &str) -> Option<&'a Datum> {
-    match datum {
-        Datum::Map(fields) => (fields.iter())
-            .find(|(field, _)| field == name)
-            .map(|(_, value)| value),
-        _ => None,
-    }
 }

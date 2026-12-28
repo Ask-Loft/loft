@@ -254,6 +254,11 @@ fn redirections(words: &[Word]) -> (Vec<&Word>, Vec<String>) {
     (kept, inputs)
 }
 
+/// Whether a redirection to `target` writes no file: `/dev/null`, or another descriptor.
+pub(super) fn discards(target: &str) -> bool {
+    target == "/dev/null" || target.starts_with('&')
+}
+
 /// The operator and attached target of a redirection word.
 pub(super) fn redirection(word: &str) -> Option<(&'static str, &str)> {
     let rest = word

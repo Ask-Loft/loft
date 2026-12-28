@@ -5,7 +5,7 @@
 //! in another command's output or redirects its output anywhere but `/dev/null` or another
 //! descriptor does more than read, and so does one the guards cannot read in full.
 
-use super::readers::{Simple, redirection, simple};
+use super::readers::{Simple, discards, redirection, simple};
 use super::words::{Word, loft_args};
 
 /// The programs that read, and write no file and run no other command whatever their options.
@@ -101,7 +101,8 @@ fn reads(all: &[Word]) -> bool {
     }
 }
 
-/// Whether `word` puts in another command's output, or a variable's value outside single quotes.
+/// Whether `word` may put in another command's output: it holds a backtick or `$(`, or it is
+/// unquoted and ends in the `$` of a `$(`, whose `(` the reader splits into a word of its own.
 fn expands(word: &Word) -> bool {
     let text = &word.text;
     text.contains('`') || text.contains("$(") || (!word.quoted && text.ends_with('$'))
@@ -123,7 +124,7 @@ fn redirects_nothing(all: &[Word]) -> bool {
         } else {
             Some(attached)
         };
-        if !target.is_some_and(|target| target == "/dev/null" || target.starts_with('&')) {
+        if !target.is_some_and(discards) {
             return false;
         }
     }

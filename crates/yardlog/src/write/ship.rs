@@ -14,10 +14,10 @@ use crate::actor::act::{Act, Actor, Agent, Time};
 use crate::assembly::advance::end_current;
 use crate::assembly::base_move;
 use crate::assembly::gates::{ever_approved, passing};
-use crate::log::{Block, Version, YardLog};
+use crate::log::{Block, YardLog};
 use crate::record::assembly::{Assembly, Dropped, Ending, Merged, PullRequest};
 use crate::record::body::{Body, Status, TaskState, words};
-use crate::record::keys::{BlockKey, CycleKey, PullKey, VersionKey};
+use crate::record::keys::{BlockKey, CycleKey, PullKey};
 use crate::record::line::{GateId, SHIP_APPROVED};
 
 words! {
@@ -190,38 +190,30 @@ pub fn close_open(log: &mut YardLog, act: &Act) {
 /// Closes the stage or the task `block` with `act` where it is still open; a task's new version
 /// records `cycle`.
 fn close(block: &mut Block, act: &Act, cycle: Option<CycleKey>) {
-    let mut body = block.current().body.clone();
-    let closed = match &mut body {
+    let (body, cycle) = match &block.current().body {
         Body::Stage(stage) => {
             let status = match stage.status {
                 Status::Active => Status::Done,
                 Status::Planned => Status::Dropped,
                 Status::Done | Status::Dropped => return,
             };
+            let mut stage = stage.clone();
             stage.status = status;
-            None
+            (Body::Stage(stage), None)
         }
-        Body::Task(task) => {
-            match task.state {
-                TaskState::Active => task.state = TaskState::Done,
-                TaskState::Open => {
-                    task.state = TaskState::Dropped;
-                    task.reason = Some(SHIPPED.to_owned());
-                }
-                TaskState::Done | TaskState::Dropped => return,
+        Body::Task(task) if task.state.is_unfinished() => {
+            let mut task = task.clone();
+            if task.state == TaskState::Active {
+                task.state = TaskState::Done;
+            } else {
+                task.state = TaskState::Dropped;
+                task.reason = Some(SHIPPED.to_owned());
             }
-            cycle
+            (Body::Task(task), cycle)
         }
         _ => return,
     };
-    block.versions.push(Version {
-        key: VersionKey::mint(),
-        act: act.clone(),
-        arrived: None,
-        body,
-        cycle: closed,
-        repeats: None,
-    });
+    block.push_version(body, act, cycle);
 }
 
 impl Pull {

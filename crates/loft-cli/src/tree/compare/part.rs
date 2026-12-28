@@ -16,35 +16,11 @@ use std::path::Path;
 use loftspec::identity::Key;
 use loftspec::model::document::Document;
 use loftspec_store::repository::GitCommand;
-use yardlog::assembly::answered::Touch;
+use yardlog::assembly::answered::{How, Touch};
 
 use super::{Placed, changes};
 use crate::stop::Stop;
 use crate::tree::{base, opened};
-
-/// How a node or decision of the tree differs from what the sub-assembly's part asks.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum How {
-    /// The part adds or changes it, and the tree lacks it.
-    Lacking,
-    /// The part removes it, and the tree holds it.
-    Unremoved,
-    /// The tree holds it otherwise than the part has it.
-    Otherwise,
-    /// It is not in the part, and the tree holds it otherwise than the base.
-    Outside,
-}
-
-impl How {
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Lacking => "lacking",
-            Self::Unremoved => "unremoved",
-            Self::Otherwise => "otherwise",
-            Self::Outside => "outside",
-        }
-    }
-}
 
 /// A node or decision of the tree that differs, by its key, its kind and its name.
 #[derive(Debug, Clone, PartialEq, Eq)]

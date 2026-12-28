@@ -390,15 +390,20 @@ impl Work {
         .filter(|edit| !edit.paths.is_empty())
     }
 
-    /// Where the call acts, as far as its words show, in a session that works in `dir`: each file
-    /// it edits and, for a shell call whose command the host gave whole, where each of its
-    /// commands acts; none for any other call.
-    pub(super) fn places(&self, dir: &str) -> Vec<PathBuf> {
+    /// Each file the call edits, by its path from the directory its edit names.
+    pub(super) fn edited(&self) -> Vec<PathBuf> {
         let edited = self.edit().into_iter().flat_map(|edit| {
             let from = Path::new(&edit.from);
             edit.paths.iter().map(|path| from.join(path))
         });
-        let mut places: Vec<PathBuf> = edited.collect();
+        edited.collect()
+    }
+
+    /// Where the call acts, as far as its words show, in a session that works in `dir`: each file
+    /// it edits and, for a shell call whose command the host gave whole, where each of its
+    /// commands acts; none for any other call.
+    pub(super) fn places(&self, dir: &str) -> Vec<PathBuf> {
+        let mut places = self.edited();
         if let Self::Shell { commands, .. } = self {
             if commands.is_empty() {
                 return Vec::new();

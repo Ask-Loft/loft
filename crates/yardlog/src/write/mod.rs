@@ -434,14 +434,7 @@ fn push_task(log: &mut YardLog, key: BlockKey, task: Task, act: &Act) {
         .and_then(Assembly::current)
         .map(|cycle| cycle.key);
     let block = block_mut(log, key).expect("the task is held");
-    block.versions.push(Version {
-        key: VersionKey::mint(),
-        act: act.clone(),
-        arrived: None,
-        body: Body::Task(task),
-        cycle,
-        repeats: None,
-    });
+    block.push_version(Body::Task(task), act, cycle);
 }
 
 /// The block whose key is `key`, to change.

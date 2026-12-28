@@ -8,7 +8,8 @@
 use std::fs;
 
 use super::at_qa;
-use super::guards::{conflicted, denial, edit_denial, merging_base, served, spec_edit_heard};
+use super::guards::{conflicted, denial, edit_denial, merging_base, spec_edit_heard};
+use crate::common::served::served;
 use crate::common::yard::Yard;
 use crate::yard::assembly::specifying;
 

@@ -7,7 +7,7 @@
 
 use super::commits::subcommand;
 use super::paths::resolve;
-use super::readers::{Here, OUTSIDE, Simple, redirection, simple};
+use super::readers::{Here, OUTSIDE, Simple, discards, redirection, simple};
 use super::words::{Word, assignments};
 
 /// Where each simple command of `commands` acts, the commands run from `dir`.
@@ -56,7 +56,7 @@ fn named(word: &Word, runs: &str) -> Option<String> {
         Some((option, value)) if option.starts_with('-') => value,
         _ => text,
     };
-    if text == "/dev/null" || text.starts_with('&') {
+    if discards(text) {
         return None;
     }
     let climbs = text.split(['/', '\\']).any(|part| part == "..");

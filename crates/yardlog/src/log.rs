@@ -465,6 +465,18 @@ impl Block {
         let comments = self.comments.iter().map(|c| reached(&c.act, c.arrived));
         versions.chain(responses).chain(comments).max().unwrap_or(0)
     }
+
+    /// Writes `body` as the block's new version, made with `act` in the cycle `cycle`.
+    pub(crate) fn push_version(&mut self, body: Body, act: &Act, cycle: Option<CycleKey>) {
+        self.versions.push(Version {
+            key: VersionKey::mint(),
+            act: act.clone(),
+            arrived: None,
+            body,
+            cycle,
+            repeats: None,
+        });
+    }
 }
 
 impl Submission {

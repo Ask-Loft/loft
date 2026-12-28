@@ -8,6 +8,15 @@ import { withDelegates } from '../delegates.js';
  */
 
 /**
+ * What the page says of a request the page server did not record: its errors, else its status.
+ * @param {Reply} reply
+ */
+export function notSentWords(reply) {
+  const errors = (reply.body?.errors ?? []).map((/** @type {any} */ error) => error.message).join(' ');
+  return `Not sent: ${errors || `the page server answered ${reply.status}`}.`;
+}
+
+/**
  * @param {string} path
  * @returns {Promise<Reply>}
  */

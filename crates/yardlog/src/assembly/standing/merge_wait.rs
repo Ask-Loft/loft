@@ -4,7 +4,7 @@
 //! an answer. Its agent has nothing to do until the merge, so its time is the person's.
 
 use crate::Time;
-use crate::log::{Block, YardLog};
+use crate::log::{Block, StageFile, YardLog};
 use crate::query;
 use crate::record::assembly::PullRequest;
 use crate::record::body::Body;
@@ -32,7 +32,14 @@ pub(crate) fn spans(log: &YardLog, now: u64) -> Vec<Span> {
         return Vec::new();
     };
     let pulls = &assembly.pulls;
-    let open = pulls.iter().enumerate().filter(|(_, pull)| is_open(pull));
+    let mut open = pulls
+        .iter()
+        .enumerate()
+        .filter(|(_, pull)| is_open(pull))
+        .peekable();
+    if open.peek().is_none() {
+        return Vec::new();
+    }
     let waited = open.map(|(at, pull)| {
         let start = pull.act.at.unix_seconds();
         let next = pulls
@@ -58,12 +65,16 @@ fn is_open(pull: &PullRequest) -> bool {
 
 /// The tasks of the stages of Ship in `log`.
 fn ship_tasks(log: &YardLog) -> impl Iterator<Item = &Block> {
-    log.blocks().filter(|block| {
-        matches!(block.current().body, Body::Task(_))
-            && log
-                .station_of(block.key)
-                .is_some_and(|station| station.as_str() == SHIP)
-    })
+    let at_ship = |file: &&StageFile| {
+        matches!(&file.stage.current().body,
+                 Body::Stage(stage) if stage.station.as_ref().is_some_and(|at| at.as_str() == SHIP))
+    };
+    let blocks = log
+        .stages
+        .iter()
+        .filter(at_ship)
+        .flat_map(|file| &file.blocks);
+    blocks.filter(|block| matches!(block.current().body, Body::Task(_)))
 }
 
 /// What of `span` none of `holes` covers, in order.

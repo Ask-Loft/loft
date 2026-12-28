@@ -53,6 +53,19 @@ words! {
     Touch { Added = "added", Changed = "changed", Removed = "removed" }
 }
 
+words! {
+    /// How a node or decision of a sub-assembly's tree differs from what its part asks: the part
+    /// adds or changes it and the tree lacks it, the part removes it and the tree holds it, the
+    /// tree holds it otherwise than the part has it, or it is not in the part and the tree holds
+    /// it otherwise than the base.
+    How {
+        Lacking = "lacking",
+        Unremoved = "unremoved",
+        Otherwise = "otherwise",
+        Outside = "outside",
+    }
+}
+
 /// One node a spec diff adds, changes or removes, as its report names it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Touched<'a> {
@@ -98,8 +111,8 @@ pub(crate) struct Change<'a> {
     edges: BTreeMap<Key, Vec<Key>>,
 }
 
-/// The value of the field `name` of a mapping.
-fn at<'a>(entry: &'a Datum, name: &str) -> Option<&'a Datum> {
+/// The value of the field `name` of a report's mapping `entry`.
+pub(crate) fn field<'a>(entry: &'a Datum, name: &str) -> Option<&'a Datum> {
     match entry {
         Datum::Map(fields) => (fields.iter())
             .find(|(field, _)| field == name)
@@ -108,15 +121,17 @@ fn at<'a>(entry: &'a Datum, name: &str) -> Option<&'a Datum> {
     }
 }
 
-fn items(list: &Datum) -> &[Datum] {
+/// The items of a report's list, or none where `list` is no list.
+pub(crate) fn items(list: &Datum) -> &[Datum] {
     match list {
         Datum::List(items) => items,
         _ => &[],
     }
 }
 
-fn text<'a>(entry: &'a Datum, name: &str) -> Option<&'a str> {
-    match at(entry, name) {
+/// The text of the field `name` of a report's mapping `entry`, where it holds text.
+pub(crate) fn text<'a>(entry: &'a Datum, name: &str) -> Option<&'a str> {
+    match field(entry, name) {
         Some(Datum::Text(text)) => Some(text),
         _ => None,
     }
@@ -128,10 +143,10 @@ fn key(entry: &Datum, name: &str) -> Option<Key> {
 
 impl<'a> Change<'a> {
     pub(crate) fn of(report: &'a Datum) -> Self {
-        let base = at(report, "status").and_then(|status| at(status, "base"));
+        let base = field(report, "status").and_then(|status| field(status, "base"));
         let touched = [Touch::Added, Touch::Changed, Touch::Removed]
             .into_iter()
-            .filter_map(|touch| Some((touch, at(base?, touch.as_str())?)))
+            .filter_map(|touch| Some((touch, field(base?, touch.as_str())?)))
             .flat_map(|(touch, list)| items(list).iter().map(move |entry| (touch, entry)))
             .filter_map(|(touch, entry)| {
                 Some(Touched {
@@ -142,8 +157,8 @@ impl<'a> Change<'a> {
                 })
             })
             .collect();
-        let graph = at(report, "graph");
-        let drawn = |list: &str| graph.and_then(|graph| at(graph, list)).map(items);
+        let graph = field(report, "graph");
+        let drawn = |list: &str| graph.and_then(|graph| field(graph, list)).map(items);
         let above = (drawn("nodes").unwrap_or_default().iter())
             .filter_map(|node| Some((key(node, "key")?, key(node, "parent")?)))
             .collect();

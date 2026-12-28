@@ -90,11 +90,7 @@ fn building(log: &YardLog) -> Option<&Cycle> {
 /// Writes again with `act`, recording the cycle `key`, each task of Build's stages left to do
 /// whose latest version is one `of` holds for.
 fn write_again(log: &mut YardLog, key: CycleKey, act: &Act, of: impl Fn(&Version) -> bool) {
-    let at_build = |file: &StageFile| {
-        matches!(&file.stage.current().body,
-                 Body::Stage(stage) if stage.station.as_ref().is_some_and(|station| station.as_str() == BUILD))
-    };
-    for file in log.stages.iter_mut().filter(|file| at_build(file)) {
+    for file in log.stages.iter_mut().filter(|file| stages::of(file, BUILD)) {
         for block in &mut file.blocks {
             let current = block.current();
             let left = matches!(&current.body, Body::Task(task) if task.state.is_unfinished());

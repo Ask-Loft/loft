@@ -37,9 +37,10 @@ export function failureOf(ran: Ran): string {
   if (ran.unrun !== undefined) return ran.unrun
   const errors = Array.isArray(ran.doc?.errors) ? (ran.doc.errors as { message?: unknown }[]) : []
   const messages = errors.map(error => String(error.message ?? '')).filter(message => message !== '')
+  const told = messages.join('; ')
   const said = ran.stderr.trim()
-  if (ran.exitCode === USAGE) return usageOf(messages.length > 0 ? messages.join('; ') : said)
-  if (messages.length > 0) return messages.join('; ')
+  if (ran.exitCode === USAGE) return usageOf(told || said)
+  if (told !== '') return told
   if (ran.doc === undefined) {
     const printed = ran.printed ?? 0
     const cut = ran.truncated ? `, cut short by Claude Code after ${printed} bytes` : ''

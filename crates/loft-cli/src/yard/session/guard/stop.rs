@@ -13,7 +13,7 @@
 
 use std::path::Path;
 
-use loftspec_store::repository::{Bringing, GitCommand};
+use loftspec_store::repository::{Bringing, Committing, GitCommand};
 use yardlog::YardLog;
 use yardlog::guards::{self, Action, File, Place, Stop};
 use yardlog::log::Root;
@@ -79,16 +79,24 @@ fn of_the_base(root: &Root, tree: &Path, stop: Bringing, commits: bool) -> Optio
 
 /// The paths outside `spec/` the stop in the worktree whose top is `root` carries for `actions`:
 /// those git's index changes against the commit checked out, and each new file an edit of
-/// `actions` writes in a folder that holds one of them.
+/// `actions` writes in a folder that holds one of them. Git is asked only where an edit of
+/// `actions` writes a file outside `spec/`, the only action these paths bear on.
 fn changed(root: &Path, actions: &[Action]) -> Vec<String> {
-    let mut changed = GitCommand::default().staged(root).unwrap_or_default();
-    let folder = |path: &str| Path::new(path).parent().map(Path::to_owned);
     let edited = actions.iter().filter_map(|action| match action {
         Action::Edit(files) => Some(files),
         _ => None,
     });
-    let beside: Vec<String> = (edited.flatten())
+    let elsewhere: Vec<&File> = (edited.flatten())
         .filter(|file| file.place() == Place::Elsewhere)
+        .collect();
+    if elsewhere.is_empty() {
+        return Vec::new();
+    }
+    // With no pathspecs, a commit holds what the index changes against the commit checked out.
+    let staged = GitCommand::default().committed(root, &Committing::default());
+    let mut changed = staged.unwrap_or_default();
+    let folder = |path: &str| Path::new(path).parent().map(Path::to_owned);
+    let beside: Vec<String> = (elsewhere.into_iter())
         .filter_map(|file| file.path.clone())
         .filter(|path| !root.join(path).exists())
         .filter(|path| changed.iter().any(|each| folder(each) == folder(path)))

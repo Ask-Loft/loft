@@ -120,7 +120,7 @@ pub fn before(judged: Option<&Judged>, watched: &Watched) -> Option<Before> {
     } else {
         None
     };
-    let stopped = (born && super::holds_yard(dir))
+    let stopped = (born && super::yard_dir(dir).is_some())
         .then(|| super::stop::continued_at(dir))
         .flatten();
     Some(Before {
@@ -215,7 +215,7 @@ pub fn after(subject: Subject, before: &Before) -> Vec<Judged> {
     if made.is_empty() {
         return Vec::new();
     }
-    let Some((log, root)) = open_log(None, subject.agent, dir) else {
+    let Some((log, root)) = open_log(dir) else {
         return Vec::new();
     };
     let brought = before.stopped.as_deref().unwrap_or_default();

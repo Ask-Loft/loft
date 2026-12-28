@@ -10,13 +10,14 @@ use software_plant::GitScenario;
 use software_plant::git::Made;
 
 use super::super::{ADD_A_BOOK_FILE, ADDED, at_once, main_planned};
-use super::guards::{BASE, at_build, denial, served};
+use super::guards::{BASE, at_build, denial};
 use super::touched::sorted;
 use super::{
     ABSENT, ABSENT_PATH, MOVED, TIP, absent_changed, answered_with, asking, labels, made,
     main_reading, moved_base, moved_by, parts_dropped, says, touching,
 };
 use crate::common::Scratch;
+use crate::common::served::served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::Yard;
 

@@ -14,7 +14,7 @@ use super::{
     ABSENT_PATH, FETCHED, MOVED, OWN, TIP, absent_changed, answered_with, asking, at_qa, touching,
     tracking,
 };
-use crate::common::served::Served;
+use crate::common::served::{Served, served};
 use crate::common::yard::claude::{PRODUCT, denied, guards, hook, input, running};
 use crate::common::yard::events::{dir, post};
 use crate::common::yard::{EPOCH_TEXT, Yard};
@@ -33,10 +33,6 @@ const BRINGING: [&str; 3] = [
 
 /// The index entry of an unmerged path.
 const BLOB: &str = "e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1";
-
-pub(super) fn served(yard: &Yard) -> Served {
-    Served::start(yard, &["--tree", &yard.scratch.0.display().to_string()])
-}
 
 /// The reason the Claude Yard hook denies session `s1`'s main agent `command` with, where it does.
 pub(super) fn denial(yard: &Yard, command: &str) -> Option<String> {

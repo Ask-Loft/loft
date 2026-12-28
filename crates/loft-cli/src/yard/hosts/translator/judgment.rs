@@ -103,9 +103,8 @@ pub fn judge<'a>(
             let judges = observation.guarded && observation.refused.is_none();
             if let Some(subject) = subject.filter(|_| judges) {
                 let (call, watched) = call(work, &at);
-                let places = work.places(&at);
                 prepared.judged =
-                    call.and_then(|call| guard::judge_call(subject, dir, call, &places));
+                    call.and_then(|call| guard::judge_call(subject, dir, call, &work.places(&at)));
                 // The commit is kept by the call, so a call without an id has none to keep.
                 let watched = watched.filter(|_| tool.call().is_some());
                 prepared.before =
@@ -279,10 +278,8 @@ fn refused_end(observation: &Observation, agent: &Agent, tool: Tool, at: Time) -
 /// only reads; and for a shell call that edits no file, the directory to watch, that of its commit
 /// or the one it runs from.
 fn call(work: &Work, dir: &str) -> (Option<Call>, Option<Watched>) {
-    if let Some(edit) = work.edit() {
-        let from = Path::new(&edit.from);
-        let paths = edit.paths.iter().map(|path| from.join(path)).collect();
-        return (Some(Call::Edit(paths)), None);
+    if work.edit().is_some() {
+        return (Some(Call::Edit(work.edited())), None);
     }
     match work {
         Work::Shell { commands, .. } => {

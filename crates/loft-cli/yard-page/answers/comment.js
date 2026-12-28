@@ -69,8 +69,7 @@ export function commentField(block, where, prefix = '') {
       text.value = '';
       message.textContent = 'Comment sent. The block still waits on you.';
     } else {
-      const errors = (reply.body?.errors ?? []).map((/** @type {any} */ error) => error.message).join(' ');
-      message.textContent = `Not sent: ${errors || `the page server answered ${reply.status}`}.`;
+      message.textContent = api.notSentWords(reply);
     }
     where.notify(message.textContent);
     where.refresh();

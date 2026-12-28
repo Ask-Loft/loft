@@ -9,7 +9,9 @@ use crate::actor::act::Act;
 use crate::assembly::labels;
 use crate::codec::labels::{LABELS, read_labels, write_labels};
 use crate::codec::{FileError, ROOT, ReadError, position, session};
-use crate::log::{Arrival, Block, Change, Root, Run, StageFile, Submission};
+use crate::log::{
+    Arrival, Block, Change, Comment, Response, Root, Run, StageFile, Submission, Version,
+};
 use crate::record::assembly::Assembly;
 
 /// Joins `theirs` into `ours`, this copy, over their common `base` where there is one.
@@ -297,29 +299,18 @@ fn join<T: Clone + Arrive, K: PartialEq>(
 }
 
 fn join_block(ours: &Block, theirs: &Block) -> Block {
-    let mut block = ours.clone();
-    for version in &theirs.versions {
-        if !block.versions.iter().any(|v| v.key == version.key) {
-            let mut arriving = version.clone();
-            arriving.arrived = Some(Arrival::Pending);
-            block.versions.push(arriving);
-        }
+    fn kept<T: Clone>(ours: &T, _: &T) -> T {
+        ours.clone()
     }
-    for response in &theirs.responses {
-        if !block.responses.iter().any(|r| r.key == response.key) {
-            let mut arriving = response.clone();
-            arriving.arrived = Some(Arrival::Pending);
-            block.responses.push(arriving);
-        }
+    Block {
+        key: ours.key,
+        id: ours.id.clone(),
+        kind: ours.kind,
+        number: ours.number,
+        versions: join(&ours.versions, &theirs.versions, |v| v.key, kept),
+        responses: join(&ours.responses, &theirs.responses, |r| r.key, kept),
+        comments: join(&ours.comments, &theirs.comments, |c| c.key, kept),
     }
-    for comment in &theirs.comments {
-        if !block.comments.iter().any(|c| c.key == comment.key) {
-            let mut arriving = comment.clone();
-            arriving.arrived = Some(Arrival::Pending);
-            block.comments.push(arriving);
-        }
-    }
-    block
 }
 
 fn join_submission(ours: &Submission, theirs: &Submission) -> Submission {
@@ -343,17 +334,24 @@ trait Arrive {
 
 impl Arrive for Block {
     fn arrive(&mut self) {
-        for version in &mut self.versions {
-            version.arrived = Some(Arrival::Pending);
-        }
-        for response in &mut self.responses {
-            response.arrived = Some(Arrival::Pending);
-        }
-        for comment in &mut self.comments {
-            comment.arrived = Some(Arrival::Pending);
-        }
+        self.versions.iter_mut().for_each(Arrive::arrive);
+        self.responses.iter_mut().for_each(Arrive::arrive);
+        self.comments.iter_mut().for_each(Arrive::arrive);
     }
 }
+
+/// Implements [`Arrive`] for a record that keeps when it arrived in its own `arrived`.
+macro_rules! arrives {
+    ($($record:ty),*) => {$(
+        impl Arrive for $record {
+            fn arrive(&mut self) {
+                self.arrived = Some(Arrival::Pending);
+            }
+        }
+    )*};
+}
+
+arrives!(Version, Response, Comment);
 
 impl Arrive for Submission {
     fn arrive(&mut self) {

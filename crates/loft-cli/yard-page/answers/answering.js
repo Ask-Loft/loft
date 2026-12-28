@@ -121,16 +121,7 @@ export function sentWords(reply) {
     const where = (body.elsewhere ?? []).map((block) => `${block.id} ${block.channel === 'terminal' ? 'in the terminal' : 'on the page'}`);
     return `Sent. ${where.length ? `Answered elsewhere first, so the first answer is kept: ${where.join(', ')}.` : ''}`.trim();
   }
-  return notSentWords(reply);
-}
-
-/**
- * What the page says of a request the page server did not record: its errors, else its status.
- * @param {{ status: number, body: any }} reply
- */
-export function notSentWords(reply) {
-  const errors = (reply.body?.errors ?? []).map((/** @type {any} */ error) => error.message).join(' ');
-  return `Not sent: ${errors || `the page server answered ${reply.status}`}.`;
+  return api.notSentWords(reply);
 }
 
 /**
