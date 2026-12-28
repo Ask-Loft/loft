@@ -4,9 +4,10 @@
 
 use loftspec::canonical::{Domain, canonical_bytes, digest};
 use loftspec::codec;
-use loftspec::model::document::Document;
+use loftspec::model::document::{Companions, Document};
 use loftspec::model::hash::{
-    StateView, hash_document, hash_indexed_with_views, lint_digest, state_root, state_view,
+    StateView, hash_document, hash_indexed_with_views, lint_digest, monitoring_digest, state_root,
+    state_view,
 };
 use loftspec::model::index::Indexed;
 use loftspec::paths::SpecPath;
@@ -170,17 +171,53 @@ fn the_small_documents_state_view_2_vectors_are_reproduced_byte_for_byte() {
     let lint = golden["lintConfiguration"].as_str().unwrap();
     let document = small_document();
     let roots = hash_document(&document).unwrap().roots;
-    let view = state_view(&document, &roots, StateView::Two, Some(lint));
+    let companions = Companions {
+        lint: Some(lint),
+        monitoring: None,
+    };
+    let view = state_view(&document, &roots, StateView::Two, companions);
     let views = golden["views"].as_array().unwrap();
     let canonical = String::from_utf8(canonical_bytes(&view)).unwrap();
     assert_eq!(views[1]["canonical"], canonical.as_str());
     assert_eq!(views[0]["digest"], lint_digest(lint).to_string().as_str());
-    let state = state_root(&document, &roots, StateView::Two, Some(lint));
+    let state = state_root(&document, &roots, StateView::Two, companions);
     assert_eq!(views[1]["digest"], state.to_string().as_str());
     assert_eq!(
         views[0]["canonical"],
         String::from_utf8(canonical_bytes(&lint)).unwrap().as_str()
     );
+}
+
+const MONITORING: &str = include_str!("../../../../testdata/golden/small-document-monitoring.json");
+
+#[test]
+fn the_small_documents_monitoring_declaration_vectors_are_reproduced_byte_for_byte() {
+    let golden: Value = serde_json::from_str(MONITORING).unwrap();
+    let text = |name: &str| golden[name].as_str().unwrap();
+    let declaration = text("monitoringDeclaration");
+    codec::read_declaration(declaration.as_bytes()).unwrap();
+    let companions = Companions {
+        lint: Some(text("lintConfiguration")),
+        monitoring: Some(declaration),
+    };
+    let [monitoring, one, two] = golden["views"].as_array().unwrap().as_slice() else {
+        panic!("a vector of the declaration and one of each state view");
+    };
+    let canonical = canonical_bytes(&declaration);
+    assert_eq!(monitoring["canonical"], str::from_utf8(&canonical).unwrap());
+    assert_eq!(
+        monitoring["digest"],
+        monitoring_digest(declaration).to_string()
+    );
+    let document = small_document();
+    let roots = hash_document(&document).unwrap().roots;
+    for (vector, view) in [(one, StateView::One), (two, StateView::Two)] {
+        assert_eq!(vector["stateView"], view.number());
+        let canonical = canonical_bytes(&state_view(&document, &roots, view, companions));
+        assert_eq!(vector["canonical"], str::from_utf8(&canonical).unwrap());
+        let root = state_root(&document, &roots, view, companions);
+        assert_eq!(vector["digest"], root.to_string());
+    }
 }
 
 const CONFLICT_IDENTIFIERS: &str =

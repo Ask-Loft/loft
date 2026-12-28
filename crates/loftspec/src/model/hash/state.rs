@@ -1,7 +1,7 @@
 //! The state view and the state root under each state view the Format defines (Roots): state
-//! view 1 is the state view as it stood before the lint configuration entered it, and state view
-//! 2 ends with the digest of `spec/lint.yaml` where the tree holds it, so that a lock pins the
-//! configuration the linter reads with the tree.
+//! view 1 leaves the lint configuration out, and state view 2 adds the digest of `spec/lint.yaml`
+//! where the tree holds it, so that a lock pins the configuration the linter reads with the tree.
+//! Both hold the digest of the monitoring declaration, `spec/berth.yaml`, where the tree has one.
 
 use serde_json::{Value, json};
 
@@ -9,7 +9,7 @@ use super::Roots;
 use crate::FORMAT;
 use crate::base::manifest::ALGORITHM;
 use crate::canonical::{Digest, Domain, digest};
-use crate::model::document::{DerivedFrom, Document};
+use crate::model::document::{Companions, DerivedFrom, Document};
 
 /// A state view: what the state root of a document covers. A lock names the one its state root
 /// was computed under.
@@ -63,17 +63,28 @@ pub fn lint_digest(lint: &str) -> Digest {
     digest(Domain::Lint, &lint)
 }
 
-/// The state view of a document with the roots `roots` under `view`, given the text of the
-/// tree's `spec/lint.yaml`, none for a tree without the file.
+/// The digest of a monitoring declaration: its whole text, as stored, as one JSON string, under
+/// `loftspec/monitoring-declaration/1`.
+#[must_use]
+pub fn monitoring_digest(monitoring: &str) -> Digest {
+    digest(Domain::Monitoring, &monitoring)
+}
+
+/// The state view under `view` of a document with the roots `roots`, given the texts of the files
+/// its tree holds beside it. The monitoring declaration enters under every view, and the lint
+/// configuration under state view 2 alone.
 #[must_use]
 pub fn state_view(
     document: &Document,
     roots: &Roots,
     view: StateView,
-    lint: Option<&str>,
+    companions: Companions<&str>,
 ) -> Value {
-    let mut fields = view_one(document, roots.content, roots.bindings, roots.extensions);
-    if let (StateView::Two, Some(lint)) = (view, lint) {
+    let mut fields = document_members(document, roots.content, roots.bindings, roots.extensions);
+    if let Some(monitoring) = companions.monitoring {
+        fields.push(json!({ "monitoringDeclaration": monitoring_digest(monitoring) }));
+    }
+    if let (StateView::Two, Some(lint)) = (view, companions.lint) {
         fields.push(json!({ "lintConfiguration": lint_digest(lint) }));
     }
     fields.extend(pins_member(roots.pins));
@@ -86,27 +97,25 @@ pub(super) fn pins_member(pins: Option<Digest>) -> Option<Value> {
     pins.map(|pins| json!({ "pins": pins }))
 }
 
-/// The state root of a document with the roots `roots` under `view`, given the text of the
-/// tree's `spec/lint.yaml`. Under state view 1, and for a tree without the file, it is
-/// `roots.state`.
+/// The state root under `view` of a document with the roots `roots`, given the texts of the files
+/// its tree holds beside it. For a tree without either file it is `roots.state`, under every view.
 #[must_use]
 pub fn state_root(
     document: &Document,
     roots: &Roots,
     view: StateView,
-    lint: Option<&str>,
+    companions: Companions<&str>,
 ) -> Digest {
-    match (view, lint) {
-        (StateView::Two, Some(_)) => {
-            digest(Domain::State, &state_view(document, roots, view, lint))
-        }
-        _ => roots.state,
-    }
+    digest(
+        Domain::State,
+        &state_view(document, roots, view, companions),
+    )
 }
 
-/// The state view under state view 1: format, algorithm, document key, content root, binding
-/// root and the derived-from record (AC-62), then the extensions root when there is one.
-pub(super) fn view_one(
+/// The members of every state view that come from the document alone: format, algorithm, document
+/// key, content root, binding root and the derived-from record (AC-62), then the extensions root
+/// when there is one.
+pub(super) fn document_members(
     document: &Document,
     content: Digest,
     bindings: Digest,

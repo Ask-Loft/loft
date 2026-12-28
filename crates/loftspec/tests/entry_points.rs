@@ -14,7 +14,7 @@ use loftspec::identity::Key;
 use loftspec::ids::{DocumentId, FeatureId, NodeId};
 use loftspec::inspect::check::{Against, lint_against};
 use loftspec::inspect::lint::LintConfig;
-use loftspec::model::document::Document;
+use loftspec::model::document::{Companions, Document};
 
 type Compare = fn(diff::Version<'_>, diff::Version<'_>) -> Result<Comparison, Vec<diff::Refusal>>;
 type PageOf = fn(
@@ -51,7 +51,7 @@ fn each_entry_point_is_public_and_takes_only_what_is_held_in_memory() {
     let document = Document::empty(DocumentId::new(key(0)));
     let version = || diff::Version {
         document: &document,
-        lint: None,
+        companions: Companions::default(),
     };
     assert!(compare(version(), version()).is_ok());
     let none = Sites::default();

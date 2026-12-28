@@ -6,7 +6,7 @@ use loftspec::compare::diff::{compare, content_changes, node_changes};
 use loftspec::compare::review::pack;
 use loftspec::ids::{CriterionId, DecisionId, ElementId, RequirementId};
 use loftspec::interop::render::openspec::openspec;
-use loftspec::interop::render::{render, render_tree};
+use loftspec::interop::render::render;
 use loftspec::model::decision::NodeRef;
 use loftspec::model::document::Document;
 use loftspec::model::edge::{Edge, SubjectRole};
@@ -67,7 +67,7 @@ fn every_reader_of_edges_takes_a_document_that_references_another() {
     let mut also = crossing();
     also.edges.push(requires(MODEL, INTERFACE));
     assert_eq!(validate(&document), vec![]);
-    let projections = render_tree(&document, None).unwrap();
+    let projections = render(&document).unwrap();
     let json = String::from_utf8(projections.json).unwrap();
     assert!(json.contains(&key(INTERFACE).to_string()));
     openspec(&document).unwrap();

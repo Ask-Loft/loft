@@ -25,7 +25,7 @@ pub use files::layout::{Sites, read_tree};
 pub(crate) use files::layout::{check_tree, parse_files};
 pub use files::monitoring::read_declaration;
 pub(crate) use files::node_files::{Under, filed_in_order, listed, node_files};
-pub use files::{Content, Files, Tree, lint_configuration};
+pub use files::{Content, Files, Tree, companions};
 pub(crate) use files::{keyed_records, read_file, write_files};
 pub(crate) use held::write_and_read;
 pub use own_record::{OwnRecord, own_record, own_record_digest, own_records};

@@ -12,7 +12,8 @@ use super::error::{Problem, ReadError};
 use super::record::{Mode, Rec, check, to_out};
 use super::schema::{self, Kind, field};
 use crate::base::yaml::{self, Out, Position, Value};
-use crate::paths::{LINT, Role, SpecPath};
+use crate::model::document::Companions;
+use crate::paths::{LINT, MONITORING, Role, SpecPath};
 
 /// The bytes of each file under `spec/`, by path.
 pub type Files = BTreeMap<SpecPath, Vec<u8>>;
@@ -226,14 +227,23 @@ fn keyed<'a>(record: &'a Rec, found: &mut Vec<&'a Rec>) {
     }
 }
 
-/// The text of a tree's `spec/lint.yaml`; none for a tree without the file.
+/// The texts of the files a tree holds beside its document: its lint configuration and its
+/// monitoring declaration.
 ///
 /// # Errors
 ///
-/// The file is not UTF-8: the error names it and the byte offset of the first invalid sequence,
-/// as the reader names it (RQ-65).
-pub fn lint_configuration(files: &Files) -> Result<Option<&str>, ReadError> {
-    let path = SpecPath::new(LINT);
+/// One of the two files is not UTF-8: the error names it and the byte offset of its first invalid
+/// sequence, as the reader names it (RQ-65).
+pub fn companions(files: &Files) -> Result<Companions<&str>, ReadError> {
+    Ok(Companions {
+        lint: text_of(files, LINT)?,
+        monitoring: text_of(files, MONITORING)?,
+    })
+}
+
+/// The text of the tree's file at `path`, none for a tree without the file.
+fn text_of<'f>(files: &'f Files, path: &str) -> Result<Option<&'f str>, ReadError> {
+    let path = SpecPath::new(path);
     let Some(bytes) = files.get(&path) else {
         return Ok(None);
     };
