@@ -53,16 +53,16 @@ struct Canonical<'a> {
 }
 
 impl Canonical<'_> {
-    /// The tokens of `root` within `span`, each node visited before its children. The nodes still
-    /// to visit wait on a stack of their own, not the thread's, so a file nested however deep
-    /// takes no more of the thread's stack than a flat one.
+    /// The tokens of `root` within `span`, each node visited before its children, descending only
+    /// into the children that reach into `span`. The cursor keeps the path from `root` on the heap,
+    /// so a file nested however deep takes no more of the thread's stack than a flat one.
     fn walk(&mut self, root: Node<'_>, span: &Range<usize>) {
         let mut cursor = root.walk();
-        let mut pending = vec![root];
-        while let Some(node) = pending.pop() {
-            if self.visit(node, span) {
-                cursor.reset(node);
-                push_children(&mut cursor, span, &mut pending);
+        loop {
+            let descended = self.visit(cursor.node(), span)
+                && cursor.goto_first_child_for_byte(span.start).is_some();
+            if !descended && !next_in_span(&mut cursor, span) {
+                return;
             }
         }
     }
@@ -138,29 +138,16 @@ impl Canonical<'_> {
     }
 }
 
-/// Pushes onto `pending` the children of the node at `cursor` from the first that reaches into
-/// `span` to the last that starts inside it, so a test costs its own size, not the file's. The
-/// first child ends on top, so it is visited first.
-fn push_children<'tree>(
-    cursor: &mut TreeCursor<'tree>,
-    span: &Range<usize>,
-    pending: &mut Vec<Node<'tree>>,
-) {
-    if cursor.goto_first_child_for_byte(span.start).is_none() {
-        return;
-    }
-    let first = pending.len();
-    loop {
-        let child = cursor.node();
-        if child.start_byte() >= span.end {
-            break;
-        }
-        pending.push(child);
-        if !cursor.goto_next_sibling() {
-            break;
+/// Moves `cursor` past its node and that node's children to the next node that starts before
+/// `span` ends, climbing as far as it must, so a test costs its own size, not the file's. False
+/// once no such node is left under the cursor's root.
+fn next_in_span(cursor: &mut TreeCursor<'_>, span: &Range<usize>) -> bool {
+    while !cursor.goto_next_sibling() || cursor.node().start_byte() >= span.end {
+        if !cursor.goto_parent() {
+            return false;
         }
     }
-    pending[first..].reverse();
+    true
 }
 
 /// Text between JSX tags as JSX reads it: each line trimmed of spaces and tabs where it meets a
