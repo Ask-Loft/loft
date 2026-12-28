@@ -138,9 +138,11 @@ fn the_start_records_its_base_branch_by_the_rule_a_write_that_opens_yard_log_fol
     let mut yard = Yard::new();
     yard.git = yard.git.clone().cut_from("main");
     assert_eq!(start(&yard, &[]).1["base"], "main");
-    let named = Yard::new();
+    let mut named = Yard::new();
+    named.git = named.git.clone().with_branch("trunk");
     assert_eq!(start(&named, &["--base", "trunk"]).1["base"], "trunk");
-    let defaulted = Yard::new();
+    let mut defaulted = Yard::new();
+    defaulted.git = defaulted.git.clone().with_branch("release");
     let (_, started) = start(&defaulted, &["--default-base", "release"]);
     assert_eq!(started["base"], "release");
     assert_eq!(defaulted.read("s1", &[])["yardLog"]["base"], "release");
@@ -182,6 +184,75 @@ fn a_start_whose_base_branch_is_the_branch_itself_is_refused_and_changes_no_file
     let message = refused["errors"][0]["message"].as_str().unwrap();
     assert!(message.contains("a branch of its own"), "{message}");
     assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+}
+
+#[test]
+fn a_start_whose_base_names_no_branch_of_the_repository_is_refused_and_changes_no_file() {
+    let mut elsewhere = Yard::new();
+    elsewhere.git = elsewhere.git.clone().with_remote_branch("up/trunk");
+    let starts: [(&Yard, &[&str]); 3] = [
+        (&Yard::new(), &["--default-base", "trunk"]),
+        (&Yard::new(), &["--base", "trunk"]),
+        (&elsewhere, &["--base", "trunk"]),
+    ];
+    for (yard, extra) in starts {
+        let before = snapshot(&yard.scratch.0);
+        let (output, refused) = start(yard, extra);
+        assert_eq!(output.status.code(), Some(1), "{extra:?}");
+        assert_eq!(refused["outcome"], "refused", "{extra:?}");
+        assert_eq!(refused["errors"][0]["kind"], "base", "{extra:?}");
+        let message = refused["errors"][0]["message"].as_str().unwrap();
+        assert!(message.contains("`trunk`"), "{message}");
+        assert!(
+            message.contains("the branch this one was cut from"),
+            "{message}"
+        );
+        assert!(message.contains("`--base`"), "{message}");
+        assert!(
+            snapshot(&yard.scratch.0) == before,
+            "{extra:?}: a file changed"
+        );
+    }
+}
+
+#[test]
+fn a_start_takes_a_remote_tracking_branch_or_the_one_remote_s_branch_of_that_name_as_base() {
+    let remote = |remotes: &[&str]| {
+        let mut yard = Yard::new();
+        for name in remotes {
+            yard.git = (yard.git.clone())
+                .with_remote_branch(&format!("{name}/trunk"))
+                .with_config(
+                    &format!("remote.{name}.url"),
+                    "https://example.com/shelf.git",
+                );
+        }
+        yard
+    };
+    let taken = |yard: &Yard, base: &str| {
+        let (output, started) = start(yard, &["--base", base]);
+        assert!(output.status.success(), "{started}");
+        assert_eq!(started["base"], base);
+    };
+    taken(&remote(&["origin"]), "origin/trunk");
+    taken(&remote(&["origin"]), "trunk");
+    taken(&remote(&["origin", "up"]), "up/trunk");
+    let (output, refused) = start(&remote(&["origin", "up"]), &["--base", "trunk"]);
+    assert_eq!(output.status.code(), Some(1), "two remotes have a trunk");
+    assert_eq!(refused["errors"][0]["kind"], "base");
+}
+
+#[test]
+fn a_start_takes_the_local_branch_git_s_reflog_of_the_branch_or_of_head_gives_as_base() {
+    let mut cut = Yard::new();
+    cut.git = cut.git.clone().cut_from("feat/yard");
+    let mut checked_out = Yard::new();
+    checked_out.git = checked_out.git.clone().checked_out_from("feat/yard");
+    for yard in [cut, checked_out] {
+        let (output, started) = start(&yard, &["--default-base", "trunk"]);
+        assert!(output.status.success(), "{started}");
+        assert_eq!(started["base"], "feat/yard");
+    }
 }
 
 #[test]

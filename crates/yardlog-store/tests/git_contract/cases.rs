@@ -5,10 +5,10 @@ use std::path::{Path, PathBuf};
 
 use crate::common::Scratch;
 use software_plant::GitScenario;
-use software_plant::real_git::git;
+use software_plant::real_git::{git, git_output};
 use yardlog_store::git::{
-    COMMON_DIR, CONFIG_BOOL, CONFIG_GET, CURRENT_BRANCH, GIT_PATH, LOCATE, REFLOG, SHOW_REF,
-    TOP_LEVEL, UPSTREAM, VERIFY, YARD_PATHSPEC,
+    COMMON_DIR, CONFIG_BOOL, CONFIG_GET, CURRENT_BRANCH, GIT_PATH, LOCATE, REFLOG, REMOTE_BRANCHES,
+    SHOW_REF, TOP_LEVEL, UPSTREAM, VERIFY, YARD_PATHSPEC,
 };
 
 /// The blob of a file that holds `root\n`.
@@ -16,6 +16,9 @@ const ROOT_BLOB: &str = "d8649da39ddf7910d29982e2f19cd9c0ff5ffe96";
 
 /// The address of the remote `origin`, which no call reaches.
 const ORIGIN: &str = "https://example.com/shelf.git";
+
+/// The address of the remote `up`, which no call reaches.
+const UP: &str = "https://example.com/up.git";
 
 /// A repository whose top level is `dir/repo`, holding `.yard/main/yardlog.yaml` committed on
 /// `main`, and the directory the calls run in.
@@ -29,13 +32,17 @@ pub fn committed(dir: &Scratch) -> PathBuf {
     repo
 }
 
-/// The reflog of `main` once `committed` made its one commit.
+/// The reflog of `main`, and of `HEAD`, once `committed` made its one commit.
 const STARTED: [&str; 1] = ["commit (initial): start"];
+
+/// The entry of the reflog of `HEAD` that `git switch -c topic` writes on `main`.
+const MAIN_TO_TOPIC: &str = "checkout: moving from main to topic";
 
 fn clean(_: &Path) -> GitScenario {
     GitScenario::clean_on("main")
         .holding("HEAD", ".yard/main/yardlog.yaml", ROOT_BLOB)
         .with_reflog("main", &STARTED)
+        .with_head_reflog(&STARTED)
 }
 
 /// `committed`, with the remote `origin` at [`ORIGIN`], whose `main` is at `main`.
@@ -51,6 +58,39 @@ fn origin_tracked_by(dir: &Path, branch: &str) -> GitScenario {
     clean(dir)
         .tracking(branch, "origin/main")
         .with_config("remote.origin.url", ORIGIN)
+        .with_remote_branch("origin/main")
+}
+
+/// `with_origin`, with the remote `up` at [`UP`]: `origin` also has `develop` and `feature`, and
+/// `up` has `develop`, none of them a local branch.
+fn with_remotes(dir: &Scratch) -> PathBuf {
+    let repo = with_origin(dir);
+    git(&repo, &["remote", "add", "up", UP]);
+    for remote in ["origin/develop", "origin/feature", "up/develop"] {
+        let reference = format!("refs/remotes/{remote}");
+        git(&repo, &["update-ref", &reference, "HEAD"]);
+    }
+    repo
+}
+
+/// The simulator's [`with_remotes`].
+fn remotes(dir: &Path) -> GitScenario {
+    [
+        "origin/develop",
+        "origin/feature",
+        "origin/main",
+        "up/develop",
+    ]
+    .into_iter()
+    .fold(clean(dir), GitScenario::with_remote_branch)
+    .with_config("remote.origin.url", ORIGIN)
+    .with_config("remote.up.url", UP)
+}
+
+/// The commit `HEAD` names in the repository [`committed`] built under `dir`.
+fn head_of(dir: &Path) -> String {
+    let printed = git_output(&dir.join("repo"), &["rev-parse", "HEAD"]).stdout;
+    String::from_utf8_lossy(&printed).trim().to_owned()
 }
 
 /// `committed`, then `topic` created from `from` by `git switch -c` and checked out.
@@ -68,6 +108,7 @@ fn topic(subjects: &[&str]) -> GitScenario {
         .with_branch("main")
         .with_reflog("main", &STARTED)
         .with_reflog("topic", subjects)
+        .with_head_reflog(&[MAIN_TO_TOPIC, STARTED[0]])
 }
 
 /// One scenario: how to build it with real git, giving the directory the calls run in, and the
@@ -78,7 +119,7 @@ pub type Case = (
     fn(&Path) -> GitScenario,
 );
 
-pub const CASES: [Case; 17] = [
+pub const CASES: [Case; 20] = [
     ("clean on main", committed, clean),
     (
         "below the top level",
@@ -100,6 +141,7 @@ pub const CASES: [Case; 17] = [
             GitScenario::clean_on("main")
                 .ignoring(YARD_PATHSPEC)
                 .with_reflog("main", &["commit: ignore", STARTED[0]])
+                .with_head_reflog(&["commit: ignore", STARTED[0]])
         },
     ),
     (
@@ -136,7 +178,12 @@ pub const CASES: [Case; 17] = [
             git(&repo, &["checkout", "--quiet", "--detach"]);
             repo
         },
-        |dir| clean(dir).detached().with_branch("main"),
+        |dir| {
+            clean(dir)
+                .detached()
+                .with_branch("main")
+                .with_head_reflog(&["checkout: moving from main to HEAD", STARTED[0]])
+        },
     ),
     (
         "a linked worktree",
@@ -155,6 +202,7 @@ pub const CASES: [Case; 17] = [
                 .with_branch("main")
                 .with_reflog("main", &STARTED)
                 .with_reflog("other", &["branch: Created from HEAD"])
+                .with_head_reflog(&["reset: moving to HEAD", ""])
                 .common_dir(
                     &common.to_string_lossy(),
                     &common.join("worktrees/wt").to_string_lossy(),
@@ -260,6 +308,48 @@ pub const CASES: [Case; 17] = [
         },
         |dir| origin_tracked_by(dir, "side"),
     ),
+    (
+        "cut from HEAD while on a local branch",
+        |dir| {
+            let repo = committed(dir);
+            git(&repo, &["branch", "feat"]);
+            git(&repo, &["switch", "--quiet", "feat"]);
+            git(&repo, &["switch", "--quiet", "-c", "topic"]);
+            repo
+        },
+        |_| {
+            topic(&["branch: Created from HEAD"])
+                .with_branch("feat")
+                .with_reflog("feat", &["branch: Created from main"])
+                .with_head_reflog(&[
+                    "checkout: moving from feat to topic",
+                    "checkout: moving from main to feat",
+                    STARTED[0],
+                ])
+        },
+    ),
+    (
+        "cut from a detached HEAD",
+        |dir| {
+            let repo = committed(dir);
+            git(&repo, &["checkout", "--quiet", "--detach"]);
+            git(&repo, &["switch", "--quiet", "-c", "topic"]);
+            repo
+        },
+        |dir| {
+            let from_commit = format!("checkout: moving from {} to topic", head_of(dir));
+            topic(&["branch: Created from HEAD"]).with_head_reflog(&[
+                &from_commit,
+                "checkout: moving from main to HEAD",
+                STARTED[0],
+            ])
+        },
+    ),
+    (
+        "remotes' branches beside the local ones",
+        with_remotes,
+        remotes,
+    ),
 ];
 
 /// Each call Yard Client makes of git, exactly as the store makes it.
@@ -279,16 +369,21 @@ pub fn calls() -> Vec<Vec<&'static str>> {
         reflog("refs/heads/topic"),
         reflog("refs/heads/other"),
         reflog("refs/heads/nope"),
+        reflog("HEAD"),
         with(&SHOW_REF, "refs/heads/main"),
         with(&SHOW_REF, "refs/heads/feat"),
         with(&SHOW_REF, "refs/heads/topic"),
         with(&SHOW_REF, "refs/heads/HEAD"),
         with(&SHOW_REF, "refs/heads/side"),
+        with(&SHOW_REF, "refs/remotes/origin/main"),
+        with(&SHOW_REF, "refs/remotes/origin/nope"),
+        REMOTE_BRANCHES.to_vec(),
         with(&UPSTREAM, "refs/heads/main"),
         with(&UPSTREAM, "refs/heads/topic"),
         with(&UPSTREAM, "refs/heads/side"),
         with(&UPSTREAM, "refs/heads/nope"),
         with(&CONFIG_GET, "remote.origin.url"),
+        with(&CONFIG_GET, "remote.up.url"),
         TOP_LEVEL.to_vec(),
         CURRENT_BRANCH.to_vec(),
         COMMON_DIR.to_vec(),

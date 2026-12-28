@@ -560,6 +560,21 @@ test("yard_assembly's start runs loft yard assembly start, opening Yard Log on t
   expect(w.state.browser.tabs.size).toBe(1)
 })
 
+test("yard_assembly's start runs loft yard assembly start with the baseBranch setting as --default-base, and with --base only where the agent names the base", { options: { baseBranch: 'main' } }, async ($, on) => {
+  const w = world(on, { protocol: 6 })
+  const started = { schema: 'loft-yard-assembly-start/1', outcome: 'started', errors: [], revision: 1, assembly: { key: 'k', short: 'abcdef', name: 'Shelf' }, page: { available: false } }
+  w.state.answers.assembly = { doc: started }
+  await start($)
+  await $.tool.call({ tool: 'mcp__loft__yard_assembly', action: 'start' } as never)
+  await $.tool.call({ tool: 'mcp__loft__yard_assembly', action: 'start', base: 'feat/shelf' } as never)
+  await w.clock.settle()
+  const [plain, based] = w.state.runs.filter(run => run.argv.includes('assembly'))
+  expect(flagOf(plain!.argv, '--default-base')).toBe('main')
+  expect(plain!.argv).not.toContain('--base')
+  expect(flagOf(based!.argv, '--base')).toBe('feat/shelf')
+  expect(flagOf(based!.argv, '--default-base')).toBe('main')
+})
+
 test('a refused start shows no page and returns the refusal as the tool error', async ($, on) => {
   const w = world(on, { protocol: 6 })
   w.state.surfaces = ['desktop']

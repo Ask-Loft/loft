@@ -50,7 +50,8 @@ fn the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does() {
 
 /// What the store learns of a worktree: where it is, whether `.yard/` is ignored, the person,
 /// whether HEAD holds each of two Yard Logs, the local branch its branch was cut from and the
-/// branch it tracks, and whether git's configuration names the remotes `origin` and `nope`.
+/// branch it tracks, whether git's configuration names the remotes `origin` and `nope`, and
+/// whether each of [`NAMES`] names a branch of the repository.
 type Learned = (
     Place,
     bool,
@@ -58,7 +59,27 @@ type Learned = (
     [bool; 2],
     [Option<String>; 2],
     [bool; 2],
+    Vec<bool>,
 );
+
+/// The names the store is asked whether they name a branch of the repository.
+const NAMES: [&str; 6] = ["main", "origin/main", "feature", "develop", "nope", "HEAD"];
+
+/// The default base the contract's openings give, which no branch can be named, so that an opening
+/// that records it found no branch its branch was cut from.
+const NO_BASE: &str = "-";
+
+/// The local branch git says `branch` was cut from, as an opening of its Yard Log that names no
+/// base finds it.
+fn cut_from(git: &YardGit, dir: &Path, branch: &str) -> Result<Option<String>, YardStoreError> {
+    let opening = git.opening_base(dir, branch, None, NO_BASE)?;
+    Ok((opening.name != NO_BASE).then_some(opening.name))
+}
+
+/// Whether `name` names a branch of the repository, as an opening that names it as its base finds.
+fn names_branch(git: &YardGit, dir: &Path, name: &str) -> Result<bool, YardStoreError> {
+    Ok(git.opening_base(dir, "", Some(name), NO_BASE)?.known)
+}
 
 /// What the store learns of a scenario, with an error reduced to what a command acts on.
 fn learned(git: &YardGit, dir: &Path) -> Result<Learned, String> {
@@ -71,12 +92,15 @@ fn learned(git: &YardGit, dir: &Path) -> Result<Learned, String> {
     let holds = |path| git.holds(dir, "HEAD", path).map_err(reduce);
     let (cut_from, upstream) = match &place.branch {
         Some(branch) => (
-            git.cut_from(dir, branch).map_err(reduce)?,
+            cut_from(git, dir, branch).map_err(reduce)?,
             git.upstream(dir, branch).map_err(reduce)?,
         ),
         None => (None, None),
     };
     let remote = |name| git.is_remote(dir, name).map_err(reduce);
+    let names = (NAMES.iter())
+        .map(|name| names_branch(git, dir, name).map_err(reduce))
+        .collect::<Result<_, _>>()?;
     Ok((
         place,
         git.ignores_yard(dir).map_err(reduce)?,
@@ -87,6 +111,7 @@ fn learned(git: &YardGit, dir: &Path) -> Result<Learned, String> {
         ],
         [cut_from, upstream],
         [remote("origin")?, remote("nope")?],
+        names,
     ))
 }
 
@@ -129,16 +154,18 @@ fn a_branch_is_cut_from_the_local_branch_its_reflog_names_and_from_none_otherwis
         ("cut from a local branch", Some("feat")),
         ("cut from a revision that names no branch", None),
         ("cut from a branch, its reflog emptied", None),
+        ("cut from HEAD while on a local branch", Some("feat")),
+        ("cut from a detached HEAD", None),
     ];
-    for (name, cut_from) in expected {
+    for (name, expected_from) in expected {
         let (_, build, _) = CASES.iter().find(|case| case.0 == name).unwrap();
         let repository = Scratch::new();
         let dir = build(&repository);
         let place = Place::locate(&real, &dir).unwrap();
         let branch = place.branch.unwrap();
         assert_eq!(
-            real.cut_from(&dir, &branch).unwrap().as_deref(),
-            cut_from,
+            cut_from(&real, &dir, &branch).unwrap().as_deref(),
+            expected_from,
             "{name}"
         );
     }
@@ -150,7 +177,7 @@ fn a_branch_is_cut_from_the_local_branch_its_reflog_names_and_from_none_otherwis
     let dir = build(&repository);
     git(&dir, &["commit", "--quiet", "--allow-empty", "-m", "later"]);
     assert_eq!(
-        real.cut_from(&dir, "topic").unwrap().as_deref(),
+        cut_from(&real, &dir, "topic").unwrap().as_deref(),
         Some("feat"),
         "a branch with commits since it was cut"
     );
@@ -159,7 +186,7 @@ fn a_branch_is_cut_from_the_local_branch_its_reflog_names_and_from_none_otherwis
     std::fs::create_dir_all(&repo).unwrap();
     git(&repo, &["init", "--quiet", "-b", "main"]);
     assert_eq!(
-        real.cut_from(&repo, "main").unwrap(),
+        cut_from(&real, &repo, "main").unwrap(),
         None,
         "an unborn branch"
     );
@@ -184,6 +211,30 @@ fn a_branch_tracks_the_upstream_git_s_configuration_names_and_none_otherwise() {
         assert_eq!(real.is_remote(&dir, "origin").unwrap(), origin, "{name}");
         assert!(!real.is_remote(&dir, "nope").unwrap(), "{name}");
         assert_eq!(real.upstream(&dir, "nope").unwrap(), None, "{name}");
+    }
+}
+
+#[test]
+fn a_name_names_a_local_branch_a_remote_tracking_one_or_one_remote_s_branch_of_that_name() {
+    let real = YardGit::from_command(real_git);
+    let expected = [
+        ("clean on main", [true, false, false, false, false, false]),
+        (
+            "remotes' branches beside the local ones",
+            [true, true, true, false, false, false],
+        ),
+    ];
+    for (name, names) in expected {
+        let (_, build, _) = CASES.iter().find(|case| case.0 == name).unwrap();
+        let repository = Scratch::new();
+        let dir = build(&repository);
+        for (branch, named) in NAMES.iter().zip(names) {
+            assert_eq!(
+                names_branch(&real, &dir, branch).unwrap(),
+                named,
+                "{name}: {branch}"
+            );
+        }
     }
 }
 

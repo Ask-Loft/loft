@@ -3,7 +3,8 @@
 //! ignores `.yard/`, who the person is, what its configuration gives a name and whether it sets
 //! one to true, such as the `loft.yard` that turns Yard Client on, whether a revision holds a
 //! path, which local branch a branch was cut from, which branch it tracks, whether its
-//! configuration names a remote, the commit checked out, the commits one commit reaches that
+//! configuration names a remote, whether a name names a local or a remote-tracking branch, the
+//! commit checked out, the commits one commit reaches that
 //! another does not, or how many, whether one commit holds another, when a path first reached the
 //! branch, where the branch left a base, and the repository's worktrees with the branch each is
 //! on. Nothing else in this crate runs git; nothing here fetches. Where the branch stands against
@@ -74,10 +75,9 @@ pub const IS_ANCESTOR: [&str; 2] = ["merge-base", "--is-ancestor"];
 /// The start of git's message for a commit name it holds no commit of.
 const NOT_A_COMMIT: &str = "fatal: Not a valid commit name";
 
-/// The subject git gives the reflog entry that created a branch, before what it was created from.
-const CREATED_FROM: &str = "branch: Created from ";
-/// The start of git's message for a reference that has no reflog, as of an unborn branch.
-const BAD_REVISION: &str = "fatal: bad revision";
+mod branches;
+
+pub use branches::{OpeningBase, REMOTE_BRANCHES};
 
 /// `.yard/` from the top of the worktree, as `check-ignore` is given it.
 pub const YARD_PATHSPEC: &str = ":/.yard/";
@@ -354,63 +354,6 @@ impl YardGit {
             call: call.join(" "),
             answer: format!("`{oldest}` is no time in seconds"),
         })
-    }
-
-    /// The local branch that `branch` was created from, as the oldest entry of its reflog names
-    /// it; none where that entry names no other local branch, such as `HEAD` or a commit, or
-    /// where the branch has no reflog.
-    ///
-    /// # Errors
-    ///
-    /// `dir` is in no repository, or git fails or cannot be run.
-    pub fn cut_from(&self, dir: &Path, branch: &str) -> Result<Option<String>, YardStoreError> {
-        let reference = format!("refs/heads/{branch}");
-        let call: Vec<&str> = REFLOG
-            .into_iter()
-            .chain([reference.as_str(), "--"])
-            .collect();
-        let output = self.run(dir, &call)?;
-        if output.status.code() == Some(128)
-            && String::from_utf8_lossy(&output.stderr).starts_with(BAD_REVISION)
-        {
-            return Ok(None);
-        }
-        let subjects = String::from_utf8_lossy(&succeeded(&call, output)?).into_owned();
-        let from = subjects
-            .lines()
-            .next_back()
-            .and_then(|oldest| oldest.strip_prefix(CREATED_FROM))
-            .filter(|from| !from.is_empty() && !from.starts_with('-') && *from != branch);
-        let Some(from) = from else {
-            return Ok(None);
-        };
-        let local = format!("refs/heads/{from}");
-        let call: Vec<&str> = SHOW_REF.into_iter().chain([local.as_str()]).collect();
-        Ok(self.yes(dir, &call)?.then(|| from.to_owned()))
-    }
-
-    /// The branch that the local branch `branch` tracks as its upstream, short as git names it,
-    /// such as `origin/develop` for a remote's branch or `main` for a local one; none where it
-    /// tracks none or is no local branch. `for-each-ref` also matches the branches below
-    /// `branch`, which git lets exist only where `branch` itself does not.
-    ///
-    /// # Errors
-    ///
-    /// `dir` is in no repository, or git fails or cannot be run.
-    pub fn upstream(&self, dir: &Path, branch: &str) -> Result<Option<String>, YardStoreError> {
-        let reference = format!("refs/heads/{branch}");
-        let call: Vec<&str> = UPSTREAM.into_iter().chain([reference.as_str()]).collect();
-        let upstream = self.line(dir, &call)?;
-        Ok((!upstream.is_empty()).then_some(upstream))
-    }
-
-    /// Whether git's configuration names `name` as a remote, by the address it gives it.
-    ///
-    /// # Errors
-    ///
-    /// git fails or cannot be run.
-    pub fn is_remote(&self, dir: &Path, name: &str) -> Result<bool, YardStoreError> {
-        Ok(self.value(dir, &format!("remote.{name}.url"))?.is_some())
     }
 
     /// The repository's worktrees, the main one first.

@@ -73,6 +73,11 @@ const FIELDS: Record<ToolName, Record<string, Field>> = {
       oneOf: ASSEMBLY_ACTIONS,
     },
     name: { type: 'string', description: "With `start`, the Assembly's name; the branch's name where none is given. A sub-assembly takes the split's, so give none with `parent`." },
+    base: {
+      type: 'string',
+      description:
+        "With `start`, the branch you cut the Assembly's branch from, which it is merged into; give it where a start was refused for a base branch the repository lacks. A sub-assembly takes its main's, so give none with `parent`.",
+    },
     parent: {
       type: 'string',
       description:
@@ -257,6 +262,7 @@ export function commandOf(name: Exclude<ToolName, 'yard_wait'>, args: Record<str
 /** The options of `loft yard assembly` a `yard_assembly` call gives, each where it is given. */
 const ASSEMBLY_FLAGS = [
   ['name', '--name'],
+  ['base', '--base'],
   ['parent', '--parent'],
   ['to', '--to'],
   ['reason', '--reason'],

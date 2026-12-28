@@ -237,6 +237,7 @@ test("each of Yard's seven tools has a JSON schema of its input", () => {
   expect(Object.keys(schema('yard_assembly').properties)).toEqual([
     'action',
     'name',
+    'base',
     'parent',
     'to',
     'reason',
@@ -314,6 +315,16 @@ test('yard_assembly takes an action, and start runs loft yard assembly start wit
   expect(argumentsOf('yard_assembly', {})).toEqual({ fault: '`yard_assembly`: the field `action` is required.' })
   expect(commandOf('yard_assembly', { action: 'start', name: 'Shelf' }, main).args).toEqual(['assembly', 'start', '--name', 'Shelf', '--session', 's1'])
   expect(commandOf('yard_assembly', { action: 'start' }, main).args).toEqual(['assembly', 'start', '--session', 's1'])
+})
+
+test("yard_assembly's start takes an optional base, the branch the Assembly's branch was cut from, and runs the start with --base naming it", () => {
+  const main = { session: 's1' }
+  const based = { action: 'start', base: 'feat/shelf' }
+  expect(argumentsOf('yard_assembly', based)).toEqual({ args: based })
+  expect(argumentsOf('yard_assembly', { action: 'start', base: 7 })).toEqual({ fault: '`yard_assembly`: the field `base` must be a string.' })
+  expect(commandOf('yard_assembly', based, main).args).toEqual(['assembly', 'start', '--base', 'feat/shelf', '--session', 's1'])
+  // Without a base the start reads it from git, else from the mod's `baseBranch` setting.
+  expect(commandOf('yard_assembly', { action: 'start' }, main).args).not.toContain('--base')
 })
 
 test('yard_assembly back runs loft yard assembly back with the station and the reason the person gave', () => {

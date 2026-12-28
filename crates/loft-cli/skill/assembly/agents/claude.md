@@ -3,10 +3,12 @@
 Claude Code offers this skill as the command `/loft:assembly`.
 
 Start the Assembly with `mcp__loft__yard_assembly`, the `action` `start` and, where the person
-gave one, its `name`. It gives the Assembly's `key` and the `short` form of it, its `name`, the
-`branch`, the `base` branch, each stage's key and the `page`'s address, and the Loft plugin shows
-the page on the Assembly beside the session. Where `yard_assembly` is not offered, the `loft`
-the plugin runs is older than Assemblies: tell the person to bring `loft` up to date.
+gave one, its `name`; give the `base` only where a start was refused for a base branch the
+repository lacks, naming the branch you cut the Assembly's branch from. It gives the Assembly's
+`key` and the `short` form of it, its `name`, the `branch`, the `base` branch, each stage's key
+and the `page`'s address, and the Loft plugin shows the page on the Assembly beside the session.
+Where `yard_assembly` is not offered, the `loft` the plugin runs is older than Assemblies: tell the
+person to bring `loft` up to date.
 
 Size the work with `mcp__loft__yard_assembly`, the `action` `size`, and the reach you estimate as
 `features`, `requirements`, `criteria`, `parts` and `tasks`. Give the intent's `size` the `size`,

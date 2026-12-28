@@ -36050,7 +36050,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/start.rs"
         name: "the_start_records_its_base_branch_by_the_rule_a_write_that_opens_yard_log_follows"
-        body: edb8f38647999acfc87643ad071498d6ac7aa07c265db7582e91bfbae9b68910
+        body: 92fb113eafa6b9f7c0c60147cbd59da285348c7fb854b71582f176651c72f636
   - node: 01a23be7-429e-70cb-86c3-8b28e777cd50
     reviewed: 378bea4279e5098de4a21b24d05229b757470acfd0c15cb2ec7be52c1d7bd505
     tests:
@@ -36102,6 +36102,48 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/start.rs"
         name: "a_start_whose_base_branch_is_the_branch_itself_is_refused_and_changes_no_file"
         body: 954d13082da779171bceb014f4bc85ba4e6a69c63437a4a2b4dba844b41f939e
+  - node: 01a2bc0a-10bc-7633-9fb1-b79d7743a061
+    reviewed: 143421eb74c4e835ceeeac77b1e89b82a4406ea085e67b6b89b31a8bb374083e
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/start.rs"
+        name: "a_start_whose_base_names_no_branch_of_the_repository_is_refused_and_changes_no_file"
+        body: fac5edb6fd9a6ff1faddef44762a98db920464213188fa9a0a5e882ac2235a81
+  - node: 01a2bc0a-10bc-7633-9fb1-b79ec81d1a16
+    reviewed: 06550858b01b4158aee4edcfb9f4304d9be3aded4e73fd4947ae3d73ad517516
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/start.rs"
+        name: "a_start_whose_base_names_no_branch_of_the_repository_is_refused_and_changes_no_file"
+        body: fac5edb6fd9a6ff1faddef44762a98db920464213188fa9a0a5e882ac2235a81
+  - node: 01a2bc0a-10bc-7633-9fb1-b79fd98dcde7
+    reviewed: a44347d927e62852eb28379b23f46ca859f76b597cb5742a657a59b7c163e706
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/start.rs"
+        name: "a_start_takes_a_remote_tracking_branch_or_the_one_remote_s_branch_of_that_name_as_base"
+        body: ed9beec61c195eeffdd6e45f0dcafcf442d2435062e3ea6461df5299900e273e
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
+        name: "a_name_names_a_local_branch_a_remote_tracking_one_or_one_remote_s_branch_of_that_name"
+        body: b9bab0f8355c6edfe8ccb7f393ca072ff9a1f398a19d39ba7e4f35f891c799e1
+  - node: 01a2bc2b-34fd-70b3-a409-144dbe926ef8
+    reviewed: 6bcc686bf91255c4ebb50f5c2ecdfcb33a61389060bf817e68482e4718b3bfb2
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/start.rs"
+        name: "a_start_takes_a_remote_tracking_branch_or_the_one_remote_s_branch_of_that_name_as_base"
+        body: ed9beec61c195eeffdd6e45f0dcafcf442d2435062e3ea6461df5299900e273e
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
+        name: "a_name_names_a_local_branch_a_remote_tracking_one_or_one_remote_s_branch_of_that_name"
+        body: b9bab0f8355c6edfe8ccb7f393ca072ff9a1f398a19d39ba7e4f35f891c799e1
+  - node: 01a2bc0a-10bc-7633-9fb1-b7a02e48272c
+    reviewed: 05d5a41e84ff4d7c11f3bd891198f3abd6c9e8829c53d155e9c5f1449253f6ec
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/start.rs"
+        name: "a_start_takes_the_local_branch_git_s_reflog_of_the_branch_or_of_head_gives_as_base"
+        body: 99e1aa7b041fc4326430fa3bac859a4be59d10fe65d4ff9d8845100231846d57
+  - node: 01a2bc0a-10bc-7633-9fb1-b7a1246e5d85
+    reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/start.rs"
+        name: "a_start_whose_base_names_no_branch_of_the_repository_is_refused_and_changes_no_file"
+        body: fac5edb6fd9a6ff1faddef44762a98db920464213188fa9a0a5e882ac2235a81
   - node: 01a23be7-429e-70cb-86c3-8b336ab2cd07
     reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
     tests:
@@ -57671,7 +57713,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's seven tools has a JSON schema of its input"
-        body: 26a235d6c3c671dc6284bc181f55ed4783428df58faaf1ff55e89aa58fb0c587
+        body: 434a3284208da9194bd2b620bed9bf85481a6d9cc51dd889e7238b902eba0fdd
   - node: 01a18a50-2ff6-715f-af9c-707b4b2bc130
     reviewed: 91cea80385feff867aa6abced683ded21497f6f2362d83f931d9e4962281e767
     tests:
@@ -57680,7 +57722,7 @@ links:
         body: 3388639b1973b134570de8459d3e864eeb0e96cc554e417b3c957855740a3450
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's seven tools has a JSON schema of its input"
-        body: 26a235d6c3c671dc6284bc181f55ed4783428df58faaf1ff55e89aa58fb0c587
+        body: 434a3284208da9194bd2b620bed9bf85481a6d9cc51dd889e7238b902eba0fdd
   - node: 01a1646f-546c-7521-9643-bcaa2981e408
     reviewed: 48568ba6401cdd5202b8b050189fe6e74d613d02357ead89c19b781cebf1a194
     tests:
@@ -57689,7 +57731,7 @@ links:
         body: bb88b6334f259578f6435e6c8e10d54fd4ffae0ad2739fffda7881b453628c5d
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's seven tools has a JSON schema of its input"
-        body: 26a235d6c3c671dc6284bc181f55ed4783428df58faaf1ff55e89aa58fb0c587
+        body: 434a3284208da9194bd2b620bed9bf85481a6d9cc51dd889e7238b902eba0fdd
   - node: 01a16621-e7bc-7707-b123-2162855d3a0d
     reviewed: 7d1a5e233b90acb3194dd59b9719f4afc4ba0494446ba1f5e4f6c5792484096d
     tests:
@@ -57710,7 +57752,7 @@ links:
         body: bb88b6334f259578f6435e6c8e10d54fd4ffae0ad2739fffda7881b453628c5d
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's seven tools has a JSON schema of its input"
-        body: 26a235d6c3c671dc6284bc181f55ed4783428df58faaf1ff55e89aa58fb0c587
+        body: 434a3284208da9194bd2b620bed9bf85481a6d9cc51dd889e7238b902eba0fdd
   - node: 01a288ff-9939-705b-aa7c-fa56dbb85a66
     reviewed: eaff2d8274aaa006406da0720743facdf78ea2269118ef710bbab0910483ff7e
     tests:
@@ -57722,13 +57764,13 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's seven tools has a JSON schema of its input"
-        body: 26a235d6c3c671dc6284bc181f55ed4783428df58faaf1ff55e89aa58fb0c587
+        body: 434a3284208da9194bd2b620bed9bf85481a6d9cc51dd889e7238b902eba0fdd
   - node: 01a1646f-546c-7521-9643-bcad38f2c75b
     reviewed: c1261dd8a60f9d3f7d9139f7ddf5783da41a8c97dd17775ded854a941b1afc87
     tests:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's seven tools has a JSON schema of its input"
-        body: 26a235d6c3c671dc6284bc181f55ed4783428df58faaf1ff55e89aa58fb0c587
+        body: 434a3284208da9194bd2b620bed9bf85481a6d9cc51dd889e7238b902eba0fdd
   - node: 01a1647b-208c-755d-8b1a-5885062d9589
     reviewed: 406175991e4f59cdfc005e8a1746863e90a3bb2e8cce243980491a8ac620087b
     tests:
@@ -57737,7 +57779,7 @@ links:
         body: d9f321cf2c817b3baa734329f18c358c2702ddf4fa3890310e83b5fd44624477
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's seven tools has a JSON schema of its input"
-        body: 26a235d6c3c671dc6284bc181f55ed4783428df58faaf1ff55e89aa58fb0c587
+        body: 434a3284208da9194bd2b620bed9bf85481a6d9cc51dd889e7238b902eba0fdd
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "yard_close takes an optional drop, which runs loft yard close --drop with the person's reason"
         body: 22b3e374e5842944fba9eb4da1dc233f06e28f222d8f2a421b10ec227aa2efbb
@@ -57749,7 +57791,7 @@ links:
         body: bb88b6334f259578f6435e6c8e10d54fd4ffae0ad2739fffda7881b453628c5d
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each of Yard's seven tools has a JSON schema of its input"
-        body: 26a235d6c3c671dc6284bc181f55ed4783428df58faaf1ff55e89aa58fb0c587
+        body: 434a3284208da9194bd2b620bed9bf85481a6d9cc51dd889e7238b902eba0fdd
   - node: 01a2377e-15ef-72f6-a525-6d046e4fc4ed
     reviewed: ca83e2fdc0f3af3e2edd62f89c4c1f78bcbbaca73bf8b8b13fb8d962f2b912b8
     tests:
@@ -57780,6 +57822,12 @@ links:
       - file: "plugins/claude/loft/tests/start/yard-start.test.ts"
         name: "a sub-assembly started from its main's session runs loft yard assembly start --parent in its worktree, and shows the sub-assembly's page as any start does"
         body: 3e48d31cd7fb7337f596385f607e049ab41b6cbd38a383156201c788c0de0c63
+  - node: 01a2bc0a-10bc-7633-9fb1-b7d7d0dc32f2
+    reviewed: 10b3ee01f56fd39ef95c7702c198cda9f563bdcec4c813373f5bacda986d60a4
+    tests:
+      - file: "plugins/claude/loft/tests/yard-model.test.ts"
+        name: "yard_assembly's start takes an optional base, the branch the Assembly's branch was cut from, and runs the start with --base naming it"
+        body: d55bfc712e1f3df641abc075b76307d3376b0a6f0f84e22a72136ac1c7632a0d
   - node: 01a298d5-86f0-75c5-89ca-82a68a2307e1
     reviewed: dc3469a0337a5a7ee54b81d418c88fe2692eb804c7ed254c6d69b086db3e2b0f
     tests:
@@ -58356,6 +58404,12 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_give_the_person_the_name_the_short_key_and_the_page"
         body: 3fb92bc735853a4f8cea11c7f71c260d29dc8996ecedd48fe612b958393f7714
+  - node: 01a2bc0a-10bc-7633-9fb1-b7b89313e0d4
+    reviewed: f2242b70828fd0c2fd7450dc42e3a07421029108c5a640c5620747b9d9c20829
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
+        name: "the_assembly_skill_tells_the_agent_to_start_again_naming_the_base_where_the_repository_lacks_it"
+        body: 18c4cba7654ddbdb0c0ac96e705ea0dc33c726eb3ef506da9a0a31a71bf539cf
   - node: 01a23bef-c2ac-7592-a205-ee8de97c1e95
     reviewed: 3290c8b007f131d7448a953b51e5d4112d907f2e8c9e1cd147dfc0afb13818ec
     tests:
@@ -59349,8 +59403,26 @@ links:
       - file: "crates/loft-cli/tests/yard/format/base.rs"
         name: "a_view_written_as_yard_log_opens_compares_with_the_branch_it_was_cut_from"
         body: 430fb65b67e951445c43ace90c1b48175e50e47ab479647b3727b2a5c8c57b45
+  - node: 01a2bc0a-10bd-71c7-be31-e41b18a1d3ca
+    reviewed: 89e3f57a2677b7263603174f8e444976ea5980ac67ddd12708d0d63f8024110f
+    tests:
+      - file: "crates/loft-cli/tests/yard/format/base.rs"
+        name: "a_branch_cut_from_head_records_the_local_branch_its_first_checkout_moved_from"
+        body: 326eb18253dc24a28c088d89de4b616dd3023e368d17f89c184ab4bd8cbdd1b9
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
+        name: "a_branch_is_cut_from_the_local_branch_its_reflog_names_and_from_none_otherwise"
+        body: 975601e1458da6465b8820793502a27d8c34019147523f6d194b7ab81719575e
+  - node: 01a2bc0a-10bd-71c7-be31-e41cffd1192b
+    reviewed: 82ad1db506173192466766f200c7b348a2d883994ee60db97c0d4069858b6dc6
+    tests:
+      - file: "crates/loft-cli/tests/yard/format/base.rs"
+        name: "a_checkout_from_a_commit_or_from_the_branch_itself_names_no_other_local_branch"
+        body: 8b52e1d581829c6d5564ae79498336ffcc88da9e790a6c99c68388e5cb9512ee
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
+        name: "a_branch_is_cut_from_the_local_branch_its_reflog_names_and_from_none_otherwise"
+        body: 975601e1458da6465b8820793502a27d8c34019147523f6d194b7ab81719575e
   - node: 01a169c2-313f-70fe-a064-ad7198503947
-    reviewed: dd7df5e3b54cedbb3d73180c5ba21291698ec0ba3f3250bf88d9cb4045313844
+    reviewed: 730bf7837b275b331e3e85dcdaa5768929736ff7df19a66282cb94172a6ed7cd
     tests:
       - file: "crates/loft-cli/tests/yard/format/base.rs"
         name: "a_branch_cut_from_no_other_local_branch_records_the_default_base_or_develop"
@@ -59359,11 +59431,11 @@ links:
         name: "yard_log_opened_without_base_records_develop_as_its_base_branch"
         body: 320a66d4308165d10a433fc7c3a36e38fd3a25e5349f2b576275ee3a2e0ad2a3
   - node: 01a169c2-313f-70fe-a064-ad72205c72c6
-    reviewed: c36e6c90c0caacbc3f3279446bbd457a808499a2f8a796b56364ef8cc57b0eab
+    reviewed: 511fdba442e332e4d283e01266d360f54f5cad62fbd82e2fbe0feea372505a83
     tests:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "a_branch_is_cut_from_the_local_branch_its_reflog_names_and_from_none_otherwise"
-        body: 1df738e20a483b0385d851b090ca94c29ce6e7cb818ceb4cce9d74915b72fa32
+        body: 975601e1458da6465b8820793502a27d8c34019147523f6d194b7ab81719575e
       - file: "crates/loft-cli/tests/yard/format/base.rs"
         name: "a_branch_cut_from_no_other_local_branch_records_the_default_base_or_develop"
         body: 4ae2a89fee834c50f9912449cb42472795555950671704aa3148f24efe1c9b5d
@@ -59406,6 +59478,12 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/trees/base.rs"
         name: "the_page_server_takes_no_base_branch_from_its_command_line"
         body: b42263d091cb6f5a69e727eac01c1d09ddd81fd6bb71216c6f502032e8088b12
+  - node: 01a2377e-15ef-72f6-a525-6d0690686b66
+    reviewed: cedd4953d54a208f7d45d2b651e75ec0713388cf683784d6e0deb494f935147e
+    tests:
+      - file: "plugins/claude/loft/tests/start/yard-start.test.ts"
+        name: "yard_assembly's start runs loft yard assembly start with the baseBranch setting as --default-base, and with --base only where the agent names the base"
+        body: 843ac8764b5bec9c81d5898e40016fc439c8b7e88af4fe26bacd601c1ef2cf81
   - node: 01a1646f-546d-7042-befd-ea5421fc725c
     reviewed: ac5e3b9b18722a17015b110029badf73144afa8b8a829504a0b83f47bf1da18a
     tests:

@@ -243,7 +243,7 @@ fn views_base(
     }
     // A wave's base branch is its parent's, however its branch was cut.
     let named = base.or(parent.map(|named| named.branch.as_str()));
-    branch.opening_base(dir, named, default)
+    Ok(branch.opening_base(dir, named, default)?.name)
 }
 
 /// The report of each `loft` block of `inputs`, by its id. The views read the specification and

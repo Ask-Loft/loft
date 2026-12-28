@@ -80,3 +80,14 @@ pub(super) fn own_base(branch: &str) -> Value {
         ),
     )
 }
+
+pub(super) fn missing_base(base: &str) -> Value {
+    failure::error(
+        "base",
+        &format!(
+            "the base branch would be `{base}`, which names neither a local branch nor a \
+             remote-tracking branch of the repository; start again naming as the base the branch \
+             this one was cut from, with `--base`"
+        ),
+    )
+}

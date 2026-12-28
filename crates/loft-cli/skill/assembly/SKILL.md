@@ -27,6 +27,10 @@ it:
 A branch that already has a Yard Log cannot hold an Assembly, and neither can a detached HEAD:
 cut a branch of its own for it.
 
+The start records the branch the Assembly is merged into, its base branch, as git tells it. Where
+the start is refused for a base branch the repository lacks, start it again naming as its `base`
+the branch you cut the Assembly's branch from.
+
 ## The line
 
 The line `greenfield` has five stations, each a stage of Yard Log whose id is the station's:

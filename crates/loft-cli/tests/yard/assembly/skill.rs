@@ -135,6 +135,17 @@ fn the_assembly_skill_tells_the_agent_to_name_the_branch_as_the_repository_names
 }
 
 #[test]
+fn the_assembly_skill_tells_the_agent_to_start_again_naming_the_base_where_the_repository_lacks_it()
+{
+    teaches(&[
+        "Where the start is refused for a base branch the repository lacks, start it again naming \
+         as its `base` the branch you cut the Assembly's branch from.",
+        "give the `base` only where a start was refused for a base branch the repository lacks, \
+         naming the branch you cut the Assembly's branch from.",
+    ]);
+}
+
+#[test]
 fn the_assembly_skill_tells_the_agent_to_give_the_person_the_name_the_short_key_and_the_page() {
     says(&[
         "Give the person the Assembly's name, the short form of its key and the address of the page",
