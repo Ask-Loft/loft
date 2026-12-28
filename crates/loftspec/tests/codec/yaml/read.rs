@@ -216,6 +216,40 @@ fn a_tab_in_indentation_is_refused_at_the_tab() {
 }
 
 #[test]
+fn a_tab_after_a_keys_colon_is_refused_at_the_tab() {
+    for (text, position) in [
+        ("a:\tx\n", at(1, 3)),
+        ("a: \tx\n", at(1, 4)),
+        ("a: \t\"x\"\n", at(1, 4)),
+        ("a:   \t\n  b: 1\n", at(1, 6)),
+        ("a:\n  - b: \t|\n    x\n", at(2, 8)),
+    ] {
+        assert_eq!(
+            refused(text),
+            (position, ErrorKind::TabSeparator),
+            "{text:?}"
+        );
+    }
+}
+
+#[test]
+fn a_tab_after_an_entrys_dash_is_refused_at_the_tab() {
+    for (text, position) in [
+        ("-\tx\n", at(1, 2)),
+        ("- \tx\n", at(1, 3)),
+        ("a:\n  - x\n  -  \t\n", at(3, 6)),
+        ("- \tb: 1\n", at(1, 3)),
+        ("- \t- x\n", at(1, 3)),
+    ] {
+        assert_eq!(
+            refused(text),
+            (position, ErrorKind::TabSeparator),
+            "{text:?}"
+        );
+    }
+}
+
+#[test]
 fn bytes_that_are_not_utf8_are_refused_at_their_offset() {
     let error = yaml::read(b"a: \xff\n").expect_err("refused");
     assert_eq!(error.location, Location::Byte(3));

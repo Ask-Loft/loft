@@ -50,6 +50,7 @@ pub(super) fn inline(line: &Line<'_>, offset: usize) -> Result<Inline, Error> {
         '!' => error(0, ErrorKind::Tag),
         '{' | '[' | '}' | ']' | ',' => error(0, ErrorKind::FlowCollection),
         '#' => error(0, ErrorKind::Comment),
+        '\t' => error(0, ErrorKind::TabSeparator),
         '%' | '@' | '`' => error(0, ErrorKind::ReservedIndicator(first)),
         '-' if separated => error(0, ErrorKind::UnexpectedSequence),
         '?' | ':' if separated => error(0, ErrorKind::ComplexKey),

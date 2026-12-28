@@ -77,6 +77,10 @@ fn a_construct_outside_the_yaml_subset_is_an_error_where_it_stands() {
     refused("sources: ^[api]\n", "a flow collection");
     refused("sources:\n  - name: ^'api'\n", "a single-quoted scalar");
     refused(
+        &example_with("          - 4xx\n", "          - ^\t4xx\n"),
+        "a tab where a space separates",
+    );
+    refused(
         &format!("{DECLARED}^events:\n  - name: search\n"),
         "the field `events` is repeated",
     );

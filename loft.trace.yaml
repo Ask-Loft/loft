@@ -2739,6 +2739,18 @@ links:
       - file: "crates/loft-cli/tests/tree/fmt.rs"
         name: "a_comment_is_an_error_at_its_position_and_nothing_is_written"
         body: a34a80aa4ba9398a5fb12299f408e22391b833ccb1e051eadbe689776c8acf7e
+  - node: 01a2bcba-51f2-725d-b1a0-35cfb6cdfe1c
+    reviewed: 01a8449fc02ac992b7da2af5cd502f250a65ed656f8cb7eabb7ed95e1251493f
+    tests:
+      - file: "crates/loftspec/tests/codec/yaml/read.rs"
+        name: "a_tab_after_a_keys_colon_is_refused_at_the_tab"
+        body: a1d85a5497ecaf9ed18d96f4050e5ddc0d6d53fd55ed5d7bb5f3e634a29bddc2
+  - node: 01a2bcba-89a5-74f6-81cd-91a5030ea7cf
+    reviewed: 3dd8e618c4ffb2fd1b55f81845dd6056a594ad227d27d292756fa8618d7aa2df
+    tests:
+      - file: "crates/loftspec/tests/codec/yaml/read.rs"
+        name: "a_tab_after_an_entrys_dash_is_refused_at_the_tab"
+        body: 2c50b22a69fe3f76b188c5bb8448bdc0ddf590b2ab102ed5e892930879eab177
   - node: 01a209e1-45d3-75c7-ad35-ece27ddc20dc
     reviewed: ffa71745c49c42a1ac56a5b7824ebc196f0b9ea80f92d0e905135f1170f7557a
     tests:
@@ -13925,7 +13937,7 @@ links:
     tests:
       - file: "crates/loftspec/tests/monitoring/declaration.rs"
         name: "a_construct_outside_the_yaml_subset_is_an_error_where_it_stands"
-        body: 40219066a1847ab894b0a2cbe23165f0b89bd3e180924b05d11410b2f22a365f
+        body: 4e1d8e71a09cd1433c62e8cd1c41bfd4c11aae83bb7f99919f32973f5308ff52
   - node: 01a2bbfa-c1d6-73ab-811b-5394c1fb0279
     reviewed: 36cf49615c685b25882ac23a09873ae5320488789fd80b88c7545b2db9ae6445
     tests:
