@@ -18,7 +18,7 @@ use crate::record::keys::{Handle, Key};
 use crate::record::line::GateId;
 
 pub use answer::AnswerInput;
-pub use assembly::{IssueInput, Taker};
+pub use assembly::{GapInput, IssueInput, Taker};
 pub use fields::Fault;
 use fields::Fields;
 pub use intent::IntentInput;
@@ -59,6 +59,8 @@ pub enum Request {
         issue: Option<IssueInput>,
         /// The commit of the Assembly's base whose move the question asks about.
         base_move: Option<String>,
+        /// The gap in a sub-assembly's part the question raises in the main.
+        gap: Option<GapInput>,
     },
     Approval(ApprovalInput),
     Decision {
@@ -266,30 +268,36 @@ fn request(kind: Kind, fields: &mut Fields<'_>) -> Request {
     }
 }
 
-/// A `question`: one that raises an issue, one that asks about a move of the base, whose options
-/// the write gives, or one with options of its own.
+/// A `question`: one that raises an issue, one that asks about a move of the base, one that raises
+/// a gap, whose options the write gives, or one with options of its own.
 fn asked(fields: &mut Fields<'_>) -> Request {
     let issue = fields.issue();
     let base_move = fields.base_move();
-    if issue.is_some() && base_move.is_some() {
+    let gap = fields.gap();
+    let raised = [issue.is_some(), base_move.is_some(), gap.is_some()];
+    if raised.iter().filter(|raised| **raised).count() > 1 {
+        let field = if gap.is_some() { "gap" } else { "baseMove" };
         fields.fault(
-            "baseMove",
-            "a question raises an issue or asks about a move of the base, not both",
+            field,
+            "a question raises an issue, asks about a move of the base or raises a gap, only one \
+             of them",
         );
     }
-    let question = match (&issue, &base_move) {
-        (Some(_), _) => given_options(fields, ISSUE_OPTIONS, "an issue goes to one station"),
-        (None, Some(_)) => given_options(
+    let question = match (&issue, &base_move, &gap) {
+        (Some(_), _, _) => given_options(fields, ISSUE_OPTIONS, "an issue goes to one station"),
+        (None, Some(_), _) => given_options(
             fields,
             BASE_MOVE_OPTIONS,
             "a base-move question takes one answer",
         ),
-        (None, None) => question(fields),
+        (None, None, Some(_)) => given_options(fields, GAP_OPTIONS, "a gap takes one answer"),
+        (None, None, None) => question(fields),
     };
     Request::Question {
         question,
         issue,
         base_move,
+        gap,
     }
 }
 
@@ -301,8 +309,12 @@ const ISSUE_OPTIONS: &str =
 const BASE_MOVE_OPTIONS: &str = "a base-move question's options are to go on, to rebase, and to go \
      back to each station before the Assembly's, which `loft` gives: write none";
 
-/// A question whose options the write gives it, an issue's or a base-move question's, so it names
-/// none of its own, `refused` saying why, and takes one answer, `one` saying why.
+/// Why a gap names no options of its own.
+const GAP_OPTIONS: &str = "a gap's options are to send the main back to Specify and to set the \
+                           gap aside, which `loft` gives: write none";
+
+/// A question whose options the write gives it, an issue's, a base-move question's or a gap's, so
+/// it names none of its own, `refused` saying why, and takes one answer, `one` saying why.
 fn given_options(fields: &mut Fields<'_>, refused: &str, one: &str) -> Question {
     if fields.raw("options").is_some() {
         fields.fault("options", refused);
@@ -320,6 +332,7 @@ fn given_options(fields: &mut Fields<'_>, refused: &str, one: &str) -> Question 
         roles: fields.texts("roles"),
         issue: None,
         base_move: None,
+        gap: None,
     }
 }
 
@@ -363,6 +376,7 @@ fn question(fields: &mut Fields<'_>) -> Question {
         roles: fields.texts("roles"),
         issue: None,
         base_move: None,
+        gap: None,
     }
 }
 

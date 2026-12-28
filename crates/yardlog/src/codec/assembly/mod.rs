@@ -238,6 +238,7 @@ fn write_return(ret: &Return) -> Out {
     fields.push(("reason", text(&ret.reason)));
     keys(&mut fields, "rejections", &ret.rejections);
     keys(&mut fields, "issues", &ret.issues);
+    keys(&mut fields, "gaps", &ret.gaps);
     Out::Mapping(fields)
 }
 

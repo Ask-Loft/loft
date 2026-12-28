@@ -12,7 +12,9 @@
 //! worktree holds is left out, and the result says what each sub-assembly took, or why it was not
 //! reached. Each side is told what the other did (the Feature "Tell each side of a split what the
 //! other did"): the last session of each sub-assembly paused or resumed is kept a notice of it, and
-//! where the agent of a sub-assembly recorded the main's return, so is the main's last session.
+//! where the agent of a sub-assembly recorded the main's return, or the person's answer to a gap a
+//! sub-assembly raised started it (the Feature "Raise a spec gap in the main"), so is the main's
+//! last session.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -20,6 +22,7 @@ use serde_json::{Value, json};
 use yardlog::assembly::parts::{Contents, Pinned, Revised};
 use yardlog::assembly::sub_assemblies::reach::{self, AtWork, Reach};
 use yardlog::assembly::{gates, titles};
+use yardlog::record::body::Body;
 use yardlog::record::line::{GateId, SPEC_APPROVED};
 use yardlog::write::reached::{self as taken, Approved};
 use yardlog::write::split;
@@ -40,14 +43,16 @@ pub struct Reaching {
 }
 
 /// The main Assembly as its notices name it: its name, key and branch, each sub-assembly at work
-/// by the name the split gives it, the station its return sent it back to, and the approval that
-/// passed its gate spec approved again, by its block's id.
+/// by the name the split gives it, the station its return sent it back to, each gap whose answer
+/// started that return, and the approval that passed its gate spec approved again, by its block's
+/// id.
 struct Named {
     name: String,
     key: YardLogKey,
     branch: String,
     subs: BTreeMap<u32, String>,
     to: String,
+    gaps: Vec<String>,
     approval: String,
 }
 
@@ -56,17 +61,29 @@ impl Named {
     /// sub-assemblies `subs`.
     fn of(log: &YardLog, branch: &str, (reach, subs): (&Reach, &[AtWork])) -> Self {
         let assembly = log.assembly();
-        let to = match reach {
+        let back = match reach {
             Reach::Hold(held) => assembly.and_then(|assembly| {
-                let back = assembly
-                    .returns
-                    .iter()
-                    .find(|back| back.key == held.by.back)?;
-                let (_, station) = assembly.line.station(&back.to)?;
-                Some(titles::of_station(station).to_owned())
+                (assembly.returns.iter()).find(|back| back.key == held.by.back)
             }),
             Reach::Approved { .. } => None,
         };
+        let to = assembly.zip(back).and_then(|(assembly, back)| {
+            let (_, station) = assembly.line.station(&back.to)?;
+            Some(titles::of_station(station).to_owned())
+        });
+        let gaps = (back.into_iter().flat_map(|back| &back.gaps))
+            .filter_map(|key| {
+                let (_, block) = log.block(*key)?;
+                let Body::Question(question) = &block.current().body else {
+                    return None;
+                };
+                let gap = question.gap.as_ref()?;
+                Some(format!(
+                    "`{}` that its sub-assembly {} (\"{}\") raised: \"{}\"",
+                    block.id, gap.sub.number, gap.sub.name, question.prompt
+                ))
+            })
+            .collect();
         let approval = GateId::parse(SPEC_APPROVED)
             .ok()
             .and_then(|gate| gates::passing(log, &gate).map(|(block, _)| block.id.to_string()));
@@ -79,6 +96,7 @@ impl Named {
             branch: branch.to_owned(),
             subs: subs.iter().map(|sub| (sub.number, named(sub))).collect(),
             to: to.unwrap_or_default(),
+            gaps,
             approval: approval.unwrap_or_default(),
         }
     }
@@ -127,8 +145,8 @@ impl Reaching {
 
     /// Carries it out from the main's branch `branch`, once the main's write stands: what each
     /// sub-assembly took, as the result gives it under `subAssemblies`. The last session of each
-    /// is told what it took, and where the agent of one of them recorded the main's return, the
-    /// main's last session is told of it.
+    /// is told what it took, and where the person's answer to a gap, or the agent of a
+    /// sub-assembly, sent the main back, the main's last session is told of it.
     pub fn carry_out(&self, branch: &Branch) -> Value {
         let (mut reached, mut returned_by) = (Vec::new(), None);
         for sub in &self.subs {
@@ -138,16 +156,29 @@ impl Reaching {
             }
             reached.push(given);
         }
-        if let (Some(number), Reach::Hold(held)) = (returned_by, &self.reach) {
-            let text = format!(
-                "It was sent back to {} by the agent of {}{}. Its sub-assemblies at work are \
-                 paused until its spec diff is approved again.",
-                self.main.to,
-                self.main.sub(number),
-                for_reason(&held.reason)
-            );
-            let told = (&self.main.told(), text.as_str());
-            last::tell(branch.tree(), told, self.recorder(), held.at);
+        if let Reach::Hold(held) = &self.reach {
+            let by = match (self.main.gaps.as_slice(), returned_by) {
+                ([gap], _) => Some(format!("the person's answer to the gap {gap}")),
+                ([], Some(number)) => Some(format!(
+                    "the agent of {}{}",
+                    self.main.sub(number),
+                    for_reason(&held.reason)
+                )),
+                ([], None) => None,
+                (gaps, _) => Some(format!(
+                    "the person's answers to the gaps {}",
+                    gaps.join("; ")
+                )),
+            };
+            if let Some(by) = by {
+                let text = format!(
+                    "It was sent back to {} by {by}. Its sub-assemblies at work are paused until \
+                     its spec diff is approved again.",
+                    self.main.to
+                );
+                let told = (&self.main.told(), text.as_str());
+                last::tell(branch.tree(), told, self.recorder(), held.at);
+            }
         }
         Value::Array(reached)
     }

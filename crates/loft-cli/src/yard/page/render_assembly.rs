@@ -407,6 +407,7 @@ fn give_return(ret: &Return) -> Value {
     for (name, keys) in [
         ("rejections", strings(&ret.rejections)),
         ("issues", strings(&ret.issues)),
+        ("gaps", strings(&ret.gaps)),
     ] {
         put(&mut fields, name, (!keys.is_empty()).then(|| json!(keys)));
     }

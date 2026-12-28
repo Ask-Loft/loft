@@ -386,6 +386,9 @@ fn read_return(node: &Node) -> Read<Return> {
         reason: fields.text("reason")?,
         rejections: read_rejections(&mut fields)?,
         issues: read_issues(&mut fields)?,
+        gaps: (fields.keys("gaps")?.into_iter())
+            .map(BlockKey::new)
+            .collect(),
     };
     fields.finish()?;
     Ok(ret)

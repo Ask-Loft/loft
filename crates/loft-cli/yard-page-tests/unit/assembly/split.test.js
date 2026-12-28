@@ -1,6 +1,7 @@
 // A split feature on the page: a sub-assembly's head links to its main, every Assembly's head
-// gives its size and how far its branch is behind its base, and a main's view lists each
-// sub-assembly of its split with where it stands.
+// gives its size and how far its branch is behind its base, a main's view lists each
+// sub-assembly of its split with where it stands, and a gap a sub-assembly raised reads in the
+// main's record with what found it, what it stands on and what closed it.
 
 import { forget } from '../dom.js';
 
@@ -12,7 +13,8 @@ import * as prefs from '../../../yard-page/prefs.js';
 import { parse } from '../../../yard-page/route.js';
 import { assemblyHead } from '../../../yard-page/assembly/head/head.js';
 import { assemblyView } from '../../../yard-page/assembly/record.js';
-import { MAIN, block, log, stage } from '../fixtures.js';
+import { MAIN, PERSON, block, log, open, stage } from '../fixtures.js';
+import { NODES, T, delivered, heard, view } from './delivered.js';
 
 beforeEach(() => {
   forget();
@@ -321,4 +323,71 @@ test("a sub-assembly in a main's view that no worktree here holds says so, and o
   ]);
   assert.equal(rows[0].querySelector('.standing').textContent, 'not found here: no worktree on `feat/keep-a-shelf` holds it');
   assert.equal(rows[1].querySelector('.standing').textContent, 'dropped: Sharing waits.');
+});
+
+/**
+ * The gap the agent of Keep a shelf raised in the main's Build of `made`, standing on the
+ * criterion, with `more`.
+ */
+function gapIn(made, more = {}) {
+  const body = {
+    prompt: 'No criterion says in what order the shelf lists its books.',
+    header: 'Spec gap',
+    options: [
+      { label: 'Send back to Specify', recommended: false, detail: '' },
+      { label: 'Set aside', recommended: false, detail: '' },
+    ],
+    multiple: false,
+    ownWords: true,
+    gap: {
+      subAssembly: { number: 1, name: 'Keep a shelf', branch: 'feat/keep-a-shelf' },
+      nodes: [{ key: NODES.criterion.key, kind: 'criterion', name: NODES.criterion.name }],
+    },
+  };
+  const gap = block('question', 'order-gap', body, { at: T('12:22'), revision: 36, more });
+  gap.stage = made.stages.build.key;
+  made.stages.build.blocks.push(gap);
+  return gap;
+}
+
+test("a gap a sub-assembly raised reads in its main's record with the sub-assembly that found it, and each node it stands on leads to its row of the spec diff", () => {
+  const made = delivered();
+  const gap = gapIn(made);
+  const { shown, asked } = view(made, 'build', 'c5');
+  const facts = shown.querySelector(`#block-${gap.id} .gap-facts`);
+  assert.equal(heard(facts.querySelector('.gap-raised')), 'Raised by sub-assembly 1, “Keep a shelf”, in its part on feat/keep-a-shelf');
+  const nodes = facts.querySelectorAll('ul.gap-nodes[aria-label="Stands on"] > li');
+  assert.equal(nodes.length, 1);
+  assert.match(heard(nodes[0]), new RegExp(`${NODES.criterion.name}$`));
+  nodes[0].querySelector('.node-link').click();
+  assert.deepEqual(asked.nodes, [NODES.criterion.key]);
+  assert.equal(heard(facts.querySelector('.gap-closure')), 'Open until you answer it.');
+});
+
+test("a gap that waits on the person is answered in the main's record as any question that waits is, beside what it stands on", () => {
+  const made = delivered();
+  const gap = gapIn(made);
+  made.log.submissions = [open([gap], T('12:23'))];
+  const card = view(made, 'build', 'c5').shown.querySelector(`#block-${gap.id}`);
+  assert.ok(card.classList.contains('is-answered-here'));
+  const choices = [...card.querySelectorAll(`input[name="here-answer-${gap.id}"]`)];
+  assert.deepEqual(choices.map((choice) => /** @type {HTMLInputElement} */ (choice).value), ['Send back to Specify', 'Set aside']);
+  assert.ok(card.querySelector('.gap-facts ul.gap-nodes .node-link'), 'what it stands on, beside the form');
+});
+
+test('a closed gap says whether the person sent the main back or set the gap aside, who did and when', () => {
+  const made = delivered();
+  const act = { at: T('12:30'), revision: 38, by: PERSON };
+  const words = 'Order them by title.';
+  const answer = { key: 'r-gap', labels: ['Set aside'], words, channel: 'page', act };
+  const gap = gapIn(made, { answer, responses: [answer], closure: { by: 'set-aside', act, words } });
+  const closure = () => view(made, 'build', 'c5').shown.querySelector(`#block-${gap.id} .gap-closure`);
+  const aside = closure();
+  assert.match(heard(aside), /^Set aside by Ada Reader /);
+  assert.equal(aside.querySelector('time').getAttribute('datetime'), T('12:30'));
+  assert.match(heard(aside), /: “Order them by title\.”$/);
+  gap.closure = { by: 'return', return: made.assembly.returns[0].key, act };
+  const back = closure();
+  assert.match(heard(back), /^Sent the main back to Specify by Ada Reader /);
+  assert.equal(back.querySelector('time').getAttribute('datetime'), T('12:30'));
 });

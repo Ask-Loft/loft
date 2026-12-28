@@ -2,11 +2,13 @@
 //! goes, what a decision may name, and which blocks may change at all. Each other subject has its
 //! own module: the fields of an Assembly, what its blocks are refused without, what its intent
 //! and its spec diff's answer hold, what its line lets move, who may work a task, what a main
-//! Assembly's split asks of its tasks, what its base holds back, and what Yard Log may be left as.
+//! Assembly's split asks of its tasks and of the gaps its sub-assemblies raise, what its base holds
+//! back, and what Yard Log may be left as.
 
 mod answer;
 mod assignment;
 mod base_move;
+mod gaps;
 mod gated;
 mod intent;
 mod required;
@@ -70,6 +72,7 @@ fn faults(log: &YardLog, inputs: &[Input], input: &Input, facts: &Facts) -> Vec<
     .chain(gated::faults(log, inputs, input))
     .chain(approved(log, input))
     .chain(base_move::asked(log, input, facts))
+    .chain(gaps::asked(log, input, facts))
     .collect()
 }
 

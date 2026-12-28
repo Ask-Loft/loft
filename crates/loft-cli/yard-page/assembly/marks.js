@@ -1,11 +1,13 @@
 // What a block of an Assembly shows beside what any block shows: a question where it was asked and
 // the roles it lists; a decision the spec nodes it bears on, a row for each by its label, leading to
-// its row of the spec diff where the list there holds it. Beneath a station's blocks stands its
-// study: the reads of code and of the specification its stages made, then each subagent run that
-// worked for them and each note they hold, folded to its title, in the order they began.
+// its row of the spec diff where the list there holds it; and a question that raises a gap of a
+// sub-assembly, beside its prompt, the sub-assembly that found it, the nodes of its part it stands
+// on, led to as a decision's are, and what closed it, who did and when. Beneath a station's blocks
+// stands its study: the reads of code and of the specification its stages made, then each subagent
+// run that worked for them and each note they hold, folded to its title, in the order they began.
 
 import { h } from '../dom.js';
-import { newMark, noteFold } from '../activity/blocks.js';
+import { byline, newMark, noteFold } from '../activity/blocks.js';
 import { icon } from '../drawing/icons.js';
 import { count, hostName, length, ms, when } from '../format.js';
 import { launchedWords } from '../delegates.js';
@@ -65,6 +67,45 @@ function blockMarks(block, marks) {
     );
   }
   return null;
+}
+
+/**
+ * What an Assembly shows of each gap a sub-assembly raised in it, beside the question that raises
+ * one: the sub-assembly that found it, each node of its part it stands on, leading to its row of the
+ * spec diff, and what closed it, who did and when, or that it is open.
+ * @param {any} assembly
+ * @param {import('./build/criteria.js').Links} links
+ * @returns {import('../activity/blocks.js').Marks}
+ */
+export function gapsOf(assembly, links) {
+  const nodes = nodesOf(assembly);
+  return (block) => {
+    const gap = block.kind === 'question' ? block.version.body.gap : null;
+    if (!gap) return null;
+    const sub = gap.subAssembly;
+    const stands = (gap.nodes ?? []).map((/** @type {any} */ node) => nodes.get(node.key) ?? { ...node, label: null });
+    return h(
+      'div',
+      { class: 'gap-facts' },
+      h('p', { class: 'gap-raised' }, `Raised by sub-assembly ${sub.number}, “${sub.name}”, in its part on `, h('code', {}, sub.branch)),
+      stands.length
+        ? h('ul', { class: ['bears-on', 'gap-nodes'], 'aria-label': 'Stands on' }, stands.map((/** @type {any} */ node) => h('li', {}, links.node(node))))
+        : h('p', { class: 'gap-nodes' }, 'It stands on no node of the part.'),
+      h('p', { class: 'gap-closure' }, closedBy(block.closure)),
+    );
+  };
+}
+
+/**
+ * What closed a gap, in words, who did and when: the return the person's answer started, or their
+ * answer that set it aside, with their own words; or that it is open.
+ * @param {any} closure
+ */
+function closedBy(closure) {
+  if (!closure) return 'Open until you answer it.';
+  const by = byline({ act: closure.act });
+  if (closure.by === 'return') return ['Sent the main back to Specify by ', by];
+  return ['Set aside by ', by, closure.words ? `: “${closure.words}”` : null];
 }
 
 /**

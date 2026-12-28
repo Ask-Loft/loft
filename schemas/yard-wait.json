@@ -564,6 +564,61 @@
                 }
               }
             },
+            "gap": {
+              "description": "The gap in the spec a sub-assembly raised in its main's Yard Log: the sub-assembly, by its number in the split, its name and its branch, and the nodes of its part the gap stands on, each by its key, kind and name",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "subAssembly",
+                "nodes"
+              ],
+              "properties": {
+                "subAssembly": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "number",
+                    "name",
+                    "branch"
+                  ],
+                  "properties": {
+                    "number": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "branch": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "nodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "key",
+                      "kind",
+                      "name"
+                    ],
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
             "baseMove": {
               "description": "The move of an Assembly's base a base-move question asks about: the commit of the base it names, whether the branch held it when the question was sent, and the files and the spec nodes of the Assembly the move touched then",
               "type": "object",

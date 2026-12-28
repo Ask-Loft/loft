@@ -84,7 +84,7 @@ fn each_yard_command_prints_one_document_its_own_schema_holds() {
                     "read" | "protocol" => 6,
                     "write" | "claude-hook" => 5,
                     "wait" => 3,
-                    "hook" | "codex-hook" | "serve" | "page" | "close" => 2,
+                    "hook" | "codex-hook" | "serve" | "page" | "close" | "assembly-brief" => 2,
                     _ => 1,
                 }
             )

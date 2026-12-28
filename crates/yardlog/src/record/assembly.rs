@@ -218,6 +218,9 @@ pub struct Return {
     /// The issues whose answers sent it back, where it came with them, in the order the person
     /// answered them.
     pub issues: Vec<BlockKey>,
+    /// The gaps of the main's sub-assemblies whose answers sent it back, where it came with them,
+    /// in the order the person answered them.
+    pub gaps: Vec<BlockKey>,
 }
 
 /// The spec diff the person approved, pinned by the state root of its view (the decision "An

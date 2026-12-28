@@ -9,7 +9,9 @@ use serde_json::{Map, Value, json};
 use yardlog::assembly::titles;
 use yardlog::log::{Arrival, Block, Comment, Given, Response, Version};
 use yardlog::record::answer::Answer;
-use yardlog::record::body::{BaseMove, Body, Choice, Issue, Loft, Reason, Recorded, TakenBy};
+use yardlog::record::body::{
+    BaseMove, Body, Choice, Gap, Issue, Loft, Reason, Recorded, TakenBy, TouchedNode,
+};
 use yardlog::{Act, Actor, BlockKey, YardLog, query};
 
 use super::{put, render_spec_diff};
@@ -175,6 +177,7 @@ fn assembly_fields(body: &Body, fields: &mut Map<String, Value>) {
                 "baseMove",
                 question.base_move.as_ref().map(base_move),
             );
+            put(fields, "gap", question.gap.as_ref().map(gap));
         }
         Body::Decision(decision) => {
             put(fields, "takenBy", decision.taken_by.as_ref().map(taken_by));
@@ -223,15 +226,33 @@ pub fn issue(issue: &Issue) -> Value {
 /// commit, whether the branch held it, and the files and the spec nodes it touched when the
 /// question was sent.
 fn base_move(moved: &BaseMove) -> Value {
-    let nodes: Vec<Value> = (moved.touched.nodes.iter())
-        .map(|node| json!({ "key": node.key.to_string(), "kind": node.kind, "name": node.name }))
-        .collect();
     json!({
         "commit": moved.commit,
         "held": moved.held,
         "files": moved.touched.files,
-        "nodes": nodes,
+        "nodes": nodes(&moved.touched.nodes),
     })
+}
+
+/// The gap a question raises in a main Assembly (the Feature "Raise a spec gap in the main"): the
+/// sub-assembly that raised it, by its number, name and branch, and the nodes of its part it stands
+/// on.
+pub fn gap(gap: &Gap) -> Value {
+    json!({
+        "subAssembly": {
+            "number": gap.sub.number,
+            "name": gap.sub.name,
+            "branch": gap.sub.branch,
+        },
+        "nodes": nodes(&gap.nodes),
+    })
+}
+
+/// Spec nodes, each by its key, its kind and its name.
+fn nodes(nodes: &[TouchedNode]) -> Vec<Value> {
+    (nodes.iter())
+        .map(|node| json!({ "key": node.key.to_string(), "kind": node.kind, "name": node.name }))
+        .collect()
 }
 
 fn taken_by(taken: &TakenBy) -> Value {

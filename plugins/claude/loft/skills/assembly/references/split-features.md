@@ -84,6 +84,9 @@ named under the aims it meets. A node of the spec diff in no sub-assembly's part
 - Where the person sends the main back to Intent or Specify, its sub-assemblies at work pause until
   the main's spec diff is approved again. Each whose part changed then goes back to Specify to take
   its new part.
+- A gap a sub-assembly raised waits on the person in the main's Build, and each station's brief
+  gives it while it is open. Where the person sends the main back over a gap, work at Specify from
+  the return's reason, which names the gap and the nodes it stands on.
 
 ## Work a sub-assembly
 
@@ -103,6 +106,14 @@ named under the aims it meets. A node of the spec diff in no sub-assembly's part
 - A part that needs a change, as Build may find, goes through the main's Specify: tell the person
   what the part needs, for them to send the main back. A sub-assembly goes back no further than
   Build.
+- Raise each gap that Build finds in the part, such as a limit the code needs that no criterion
+  states, in the main's Yard Log, written in the main's worktree: a `question` in a stage of the
+  main's Build whose `gap` names the sub-assembly by its number in the split, in `subAssembly`,
+  and the keys of the nodes of its part the gap stands on, in `nodes`. Write no options: `loft`
+  gives the gap its two. Send it, and go on building without waiting on it: the person decides it
+  in the main, by sending the main back to Specify or by setting the gap aside.
+- Raise the gap in the main even where the sub-assembly also records a decision of its own on it,
+  since only the main's Specify changes the part.
 - From Build on, it runs as any Assembly does, and ships by pull request into its base, the main's
   base branch. Its merge, once recorded, makes the main's task done and tells the main and the other
   sub-assemblies at work that their base moved.

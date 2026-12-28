@@ -28,23 +28,23 @@ use crate::common::yard::claude::denied;
 use crate::common::yard::{Yard, document};
 
 /// The branch of the sub-assembly Share it, and the session of its agent.
-const SHARE: &str = "feat/share-it";
-const SHARER: &str = "s3";
+pub(super) const SHARE: &str = "feat/share-it";
+pub(super) const SHARER: &str = "s3";
 
 /// Why the person sends the main back.
 const REASON: &str = "Keep a shelf keeps its books in order.";
 
 /// A sub-assembly's worktree, with git as it sees it.
-type Worktree = (Scratch, GitScenario);
+pub(super) type Worktree = (Scratch, GitScenario);
 
 /// The person, as git names them.
-fn ada() -> Value {
+pub(super) fn ada() -> Value {
     json!({"name": "Ada Reader", "email": "ada@example.com"})
 }
 
 /// A sub-assembly of `yard`'s main started by the agent of `session` from the main's task `task`,
 /// on `branch`, in a worktree cut from the base `develop`, with git as that worktree sees it.
-fn started(yard: &Yard, (branch, task, session): (&str, &str, &str)) -> Worktree {
+pub(super) fn started(yard: &Yard, (branch, task, session): (&str, &str, &str)) -> Worktree {
     let (based, sub) = (Scratch::with_reading_list(), Scratch::with_reading_list());
     let git = sub_git_on(yard, (&sub, branch), &based);
     let parent = format!("{MAIN}:{task}");
@@ -71,7 +71,7 @@ fn building(
 /// A main at Build with its sub-assemblies Keep a shelf, of [`AGENT`] on [`SUB`], and Share it, of
 /// [`SHARER`] on [`SHARE`], each at Build: the main, each sub-assembly's worktree with git as it
 /// sees it, and git as the main's worktree sees it beside both.
-fn split() -> (Yard, Worktree, Worktree, GitScenario) {
+pub(super) fn split() -> (Yard, Worktree, Worktree, GitScenario) {
     let yard = main_planned();
     let shelf = building(&yard, (SUB, "shelf", AGENT), at_once);
     let share = building(&yard, (SHARE, "share", SHARER), share_it);
@@ -81,7 +81,7 @@ fn split() -> (Yard, Worktree, Worktree, GitScenario) {
 
 /// `loft yard <command>` by the main's agent `s1` in the main's worktree, with git answering from
 /// `git`: its exit status and document.
-fn in_main(
+pub(super) fn in_main(
     yard: &Yard,
     git: &GitScenario,
     (command, args): (&str, &[&str]),
@@ -131,7 +131,7 @@ fn approved_as_it_is(yard: &Yard, (writing, answering): (&GitScenario, &GitScena
 }
 
 /// The Assembly section of the Yard Log in the worktree `tree`, as its agent `session` reads it.
-fn assembly_of(yard: &Yard, git: &GitScenario, by: (&Scratch, &str)) -> Value {
+pub(super) fn assembly_of(yard: &Yard, git: &GitScenario, by: (&Scratch, &str)) -> Value {
     read_in(yard, git, by)["yardLog"]["assembly"].clone()
 }
 
