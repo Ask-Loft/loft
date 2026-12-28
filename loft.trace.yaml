@@ -35640,6 +35640,57 @@ links:
       - file: "crates/yardlog/tests/assembly/cycles.rs"
         name: "a_rejected_gate_ends_no_cycle"
         body: 8596c3184ec9bef7aa324ebf0b4e1cf8cdc946f0022bfc2bc9e307530d6b911f
+  - node: 01a2bc0a-10bc-7633-9fb1-b77b8e7264bb
+    reviewed: b1eb377b3daef237aae088f9fecc12c317d35d4bcec017dc442ab15e7dfb2ff0
+    tests:
+      - file: "crates/yardlog/tests/assembly/gates.rs"
+        name: "a_gate_that_ends_a_station_marks_its_active_stages_done_and_the_next_one_active_for_its_sender"
+        body: 7b782a2a203ec9e25a01bdc2e175560472312ca48075cabf2c97e46989865a1e
+      - file: "crates/loft-cli/tests/yard/commands/write_mode_events.rs"
+        name: "a_stage_a_passed_gate_makes_active_is_read_active_and_posts_no_event"
+        body: e5b4ab3209623541e883e710606e31f301a63d3f1c130ebf28bda1b0038106ae
+  - node: 01a2bc0a-10bc-7633-9fb1-b77c5cd3a5df
+    reviewed: 7a8a642b6127bf117c44fbf169542541851d6bc51f16d7f5e31b546852332c63
+    tests:
+      - file: "crates/yardlog/tests/assembly/gates.rs"
+        name: "a_gate_that_ends_a_station_marks_its_active_stages_done_and_the_next_one_active_for_its_sender"
+        body: 7b782a2a203ec9e25a01bdc2e175560472312ca48075cabf2c97e46989865a1e
+  - node: 01a2bc0a-10bc-7633-9fb1-b77dec16d30c
+    reviewed: 3ea9ba820a632b3e60c78d2f701699177eb4423cff7b2a601b24d0b43c14ffe2
+    tests:
+      - file: "crates/yardlog/tests/assembly/gates.rs"
+        name: "where_the_next_station_has_more_than_one_stage_its_last_one_is_made_active"
+        body: 2b79d289651c52d0473818a80d10f87749327570bfadef2c190324397ecb002b
+  - node: 01a2bc0a-10bc-7633-9fb1-b77e61a332c0
+    reviewed: c1340145d385fb604abc91133aa87f9806e3a79cf0613c49e2d80110b523559f
+    tests:
+      - file: "crates/yardlog/tests/assembly/gates.rs"
+        name: "while_another_block_waits_on_the_person_the_stages_change_only_once_the_assembly_moves_on"
+        body: 09e0bffa293d063694b60bc84e112ebab6b8ab2f42d17b96dcf1af8ddc074d63
+  - node: 01a2bc0a-10bc-7633-9fb1-b77fcbc7d691
+    reviewed: 8fd9bcbf643c054f472448eeb83c4b9197e92d190433d4bf75cdce3c15543478
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/write_mode_events.rs"
+        name: "a_stage_a_passed_gate_makes_active_is_read_active_and_posts_no_event"
+        body: e5b4ab3209623541e883e710606e31f301a63d3f1c130ebf28bda1b0038106ae
+  - node: 01a2bc0a-10bc-7633-9fb1-b780fdbf700c
+    reviewed: 2ec776bf037f4624c7ebebaa0ba6734dff1f855c144635f1cb59d6b7600b21ed
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/sub_assembly_part.rs"
+        name: "a_sub_assembly_starts_at_specify_and_its_accepted_part_moves_its_stages_for_the_view_s_agent"
+        body: bbb043af4f7703ecfa6f4e88ecf1c13a50cc6c0163a3d130c26f8dd1a4ca4e77
+  - node: 01a2bc0a-10bc-7633-9fb1-b781c700af36
+    reviewed: 12ab3176c0d1f47f8fa218d308de658556e068d36755d8ded7db24dbad370589
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/sub_assembly_part.rs"
+        name: "a_sub_assembly_starts_at_specify_and_its_accepted_part_moves_its_stages_for_the_view_s_agent"
+        body: bbb043af4f7703ecfa6f4e88ecf1c13a50cc6c0163a3d130c26f8dd1a4ca4e77
+  - node: 01a2bc0a-10bc-7633-9fb1-b7821fc02a43
+    reviewed: 8fc23b81e09d3d89205124f95da83ea20818e4e9678bd6537c6fe8c009ef2077
+    tests:
+      - file: "crates/yardlog/tests/assembly/gates.rs"
+        name: "a_gate_that_opens_a_station_changes_no_stage"
+        body: eae402fe971f1d544867b2607a179371590c477cce38252d25c0f62cb9d2b59c
   - node: 01a23be9-04b6-7011-83c3-f7cc99fc57b7
     reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
     tests:
@@ -58956,6 +59007,12 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_wait_only_at_a_gate_and_go_on_where_none_stands"
         body: 49eb09bfa3f294cc2aea94c1f6b10db37ac88861d63ec9b6fda4b386a25603b7
+  - node: 01a2bc0a-10bc-7633-9fb1-b7b9d6fdaf07
+    reviewed: ee6c68011b9350dc7930067deb60b157551ad680bc372a8ed268b6270b2e87e4
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
+        name: "the_assembly_skill_says_a_gate_that_ends_a_station_moves_its_stages_so_the_agent_writes_neither"
+        body: 411009f6ed932d92ac85b644e9bb3cbe515fd3d19419825878aa3e143af28652
   - node: 01a278f2-4c35-7293-b39e-09c271e41dfe
     reviewed: 7227c982aae22ecf0978e903208afd4ca1b2111340a20a79385c6013b611a4a1
     tests:

@@ -10,12 +10,13 @@ use yardlog::YardLog;
 use yardlog::assembly::gates::{self, GateState};
 use yardlog::assembly::{Facts, HeldPart, parts};
 use yardlog::record::assembly::{Ending, Pin};
+use yardlog::record::body::Status;
 use yardlog::record::line::GateId;
 
 use super::sub_assembly_start::{main_planned, recorded_sub, started_sub};
 use crate::assembly::refusals::{refused_sent, says};
-use crate::assembly::{STATE_ROOT, facts, try_write_given, view};
-use crate::common::{at, context, handle, main_agent};
+use crate::assembly::{STATE_ROOT, facts, stage_of, try_write_given, view};
+use crate::common::{at, context, handle, main_agent, subagent};
 
 fn at_station(log: &YardLog) -> &str {
     log.assembly().unwrap().current().unwrap().station.as_str()
@@ -75,6 +76,32 @@ fn a_view_holding_the_part_at_the_state_root_passes_spec_approved_by_the_main_s_
     };
     assert_eq!(assembly.pins, [expected]);
     assert_eq!(assembly.pins[0].act.at, at(32));
+}
+
+#[test]
+fn a_sub_assembly_starts_at_specify_and_its_accepted_part_moves_its_stages_for_the_view_s_agent() {
+    let mut main = main_planned();
+    let sub = recorded_sub(&mut main);
+    let starter = Some(main_agent());
+    assert_eq!(stage_of(&sub, "order").0, Status::Done);
+    assert_eq!(stage_of(&sub, "specify"), (Status::Active, starter));
+    let accepted = parts::taken(&main, &sub).unwrap().accepted;
+    let given = Facts {
+        part: Some(HeldPart {
+            view: handle("view-32"),
+            accepted,
+        }),
+        ..facts()
+    };
+    let mut accepting = sub.clone();
+    let batch = json!([view("view-32", "specify")]);
+    try_write_given(&mut accepting, &batch, &context(&subagent(), 32), &given).unwrap();
+    assert_eq!(at_station(&accepting), "build");
+    assert_eq!(stage_of(&accepting, "specify").0, Status::Done);
+    assert_eq!(
+        stage_of(&accepting, "build"),
+        (Status::Active, Some(subagent()))
+    );
 }
 
 #[test]

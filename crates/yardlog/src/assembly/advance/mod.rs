@@ -8,9 +8,13 @@
 //! too. The person's answers move the Assembly only once no block waits on them. A sub-assembly's
 //! batch that records a `spec-change` view holding its part of its main's approved spec diff moves
 //! it on from Specify by the person's approval of the main's spec diff. While a move of the base
-//! waits on the person, no gate passes. The caller says what only git and the trees know: the
-//! branch's head, the commits made since the current cycle started, whether such a view holds the
-//! part, and where the branch stands against its base.
+//! waits on the person, no gate passes. Either of those two moves marks the active stages of the
+//! station it leaves done and the last stage of the next station active (`stages`). The caller
+//! says what only git and the trees know: the branch's head, the commits made since the current
+//! cycle started, whether such a view holds the part, and where the branch stands against its
+//! base.
+
+mod stages;
 
 use std::borrow::Cow;
 use std::collections::BTreeSet;
@@ -346,7 +350,8 @@ fn moved_by_stages(log: &mut YardLog, inputs: &[Input], act: &Act, facts: &Facts
 /// station that gate ends and the batch recorded the `spec-change` view `facts` gives as holding
 /// its part at the tree's state root: ends the cycle as accepted in the main, with `act`, pins
 /// the view by its state root, as a passing spec approved pins the view it followed,
-/// and starts the next cycle at the next station, writing Build's tasks left to do again there.
+/// and starts the next cycle at the next station, moving the stages there for the agent of `act`
+/// and writing Build's tasks left to do again there.
 fn accept_part(log: &mut YardLog, act: &Act, facts: &Facts) {
     let Some(held) = &facts.part else { return };
     if base_move::move_waits(log, &facts.base).is_some() {
@@ -361,14 +366,11 @@ fn accept_part(log: &mut YardLog, act: &Act, facts: &Facts) {
     else {
         return;
     };
-    let Some(next) = assembly
-        .line
-        .stations
-        .get(current + 1)
-        .map(|at| at.id.clone())
-    else {
+    let stations = &assembly.line.stations;
+    let (Some(ended), Some(next)) = (stations.get(current), stations.get(current + 1)) else {
         return;
     };
+    let (ended, next) = (ended.id.clone(), next.id.clone());
     if super::gates::passed(log, gate) {
         return;
     }
@@ -392,8 +394,9 @@ fn accept_part(log: &mut YardLog, act: &Act, facts: &Facts) {
     let how = Ending::Accepted(Box::new(held.accepted.clone()));
     if let Some(assembly) = log.root.assembly.as_deref_mut() {
         assembly.pins.push(pin);
-        move_on(assembly, next, how, act, facts);
+        move_on(assembly, next.clone(), how, act, facts);
     }
+    stages::move_stages(log, (&ended, &next), act);
     write_again_into_build(log);
 }
 
@@ -421,22 +424,40 @@ pub(crate) fn settle(log: &mut YardLog, act: &Act, facts: &Facts) {
     if base_move::move_waits(log, &facts.base).is_some() {
         return;
     }
-    let Some((next, how, pin)) = passed(log, act) else {
+    let Some(passed) = passed(log, act) else {
         return;
     };
     if let Some(assembly) = log.root.assembly.as_deref_mut() {
-        assembly.pins.extend(pin);
-        move_on(assembly, next, how, act, facts);
+        assembly.pins.extend(passed.pin);
+        move_on(assembly, passed.next.clone(), passed.how, act, facts);
     }
+    let moving = stages::by_sender(log, passed.block, act);
+    stages::move_stages(log, (&passed.ended, &passed.next), &moving);
     write_again_into_build(log);
 }
 
-/// The station after the Assembly's, where the gate that ends its station passes, with that
-/// ending and the pin of the `spec-change` view a passing spec approved followed, made with `act`.
-fn passed(log: &YardLog, act: &Act) -> Option<(StationId, Ending, Option<Pin>)> {
+/// A passing gate that ends the Assembly's station, as it moves the Assembly on.
+struct Passed {
+    /// The station the gate ends.
+    ended: StationId,
+    /// The station after it.
+    next: StationId,
+    /// The ending of the cycle at `ended`.
+    how: Ending,
+    /// The pin of the `spec-change` view a passing spec approved followed.
+    pin: Option<Pin>,
+    /// The block that serves the gate.
+    block: BlockKey,
+}
+
+/// The gate that ends the Assembly's station, where it passes, with the station after it, that
+/// ending and the pin of the `spec-change` view a passing spec approved followed, made with
+/// `act`.
+fn passed(log: &YardLog, act: &Act) -> Option<Passed> {
     let assembly = log.assembly()?;
     let current = at(assembly)?;
     let gate = assembly.line.ending_gate(current)?;
+    let ended = assembly.line.stations.get(current)?.id.clone();
     let next = assembly.line.stations.get(current + 1)?.id.clone();
     let (block, response) = passing(log, gate)?;
     let pin = (gate.as_str() == SPEC_APPROVED)
@@ -453,5 +474,11 @@ fn passed(log: &YardLog, act: &Act) -> Option<(StationId, Ending, Option<Pin>)> 
         gate: gate.clone(),
         approval: response.key,
     };
-    Some((next, how, pin))
+    Some(Passed {
+        ended,
+        next,
+        how,
+        pin,
+        block: block.key,
+    })
 }

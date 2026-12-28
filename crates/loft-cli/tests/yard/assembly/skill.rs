@@ -455,3 +455,13 @@ fn the_assembly_skill_says_a_rejection_names_the_station_to_revise_in() {
         "revise the work\nthere",
     ]);
 }
+
+#[test]
+fn the_assembly_skill_says_a_gate_that_ends_a_station_moves_its_stages_so_the_agent_writes_neither()
+{
+    teaches(&[
+        "A gate that ends a station moves the stages by itself",
+        "marks that station's stage `done` and makes the next station's stage `active`",
+        "Write neither.",
+    ]);
+}

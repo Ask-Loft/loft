@@ -1,11 +1,13 @@
 //! The events of its writer's mode that `loft yard write` posts to a running page server: a
-//! `plan.sent` for a plan it sends, and a `stage.active` for a stage it makes `active`.
+//! `plan.sent` for a plan it sends, and a `stage.active` for a stage it makes `active`; a stage a
+//! passed gate makes `active` posts none.
 
 use serde_json::Value;
 
 use crate::common::served::Served;
 use crate::common::yard::Yard;
 use crate::common::yard::events::log;
+use crate::yard::assembly::{approve, gated, started};
 
 const STAGE: &str = r#"[{"id": "build", "kind": "stage", "title": "Build", "status": "planned"}]"#;
 
@@ -72,6 +74,32 @@ fn a_stage_made_active_is_posted_once_and_not_when_written_again_active() {
     yard.write("s1", ACTIVE, &[]);
     yard.write("s1", ACTIVE, &[]);
     assert_eq!(moves(&yard), [("stage.active".to_owned(), None)]);
+}
+
+#[test]
+fn a_stage_a_passed_gate_makes_active_is_read_active_and_posts_no_event() {
+    let yard = started();
+    let _served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
+    yard.write(
+        "s1",
+        &gated("intent", "order", "intent-agreed"),
+        &["--send"],
+    );
+    approve(&yard, "intent");
+    let read = yard.read("s1", &[]);
+    let status = |id: &str| {
+        let stages = read["stages"].as_array().unwrap();
+        let stage = stages.iter().find(|stage| stage["id"] == id).unwrap();
+        stage["version"]["body"]["status"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+    assert_eq!(
+        (status("order"), status("specify")),
+        ("done".to_owned(), "active".to_owned())
+    );
+    assert_eq!(moves(&yard), []);
 }
 
 #[test]

@@ -78,8 +78,8 @@ named under the aims it meets. A node of the spec diff in no sub-assembly's part
   diff has it, present or removed, and change no other node.
 - Once the checks pass, record the `spec-change` view at the tree's state root, and send no
   approval: a view that holds the part and nothing else passes the gate by the person's approval of
-  the main's spec diff. A view that does not names each node that differs: correct the tree, and
-  record the view again.
+  the main's spec diff, and moves the stages on to Build as a passed gate does. A view that does not
+  names each node that differs: correct the tree, and record the view again.
 - A part that needs a change, as Build may find, goes through the main's Specify: tell the person
   what the part needs, for them to send the main back. A sub-assembly goes back no further than
   Build.

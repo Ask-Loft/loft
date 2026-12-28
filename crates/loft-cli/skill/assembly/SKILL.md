@@ -64,6 +64,10 @@ until then no stage of a later station is made active and no return is recorded.
 you sent no longer matters, withdraw its submission: the Assembly then moves as the person's
 answers ask.
 
+A gate that ends a station moves the stages by itself: once the Assembly moves on, it marks that
+station's stage `done` and makes the next station's stage `active`, for the agent that sent the
+gate's block. Write neither. A gate that opens a station leaves the stages as they are.
+
 ## Give each record what the line needs
 
 `loft` refuses a record the line could not go on from: it names what is missing and changes
