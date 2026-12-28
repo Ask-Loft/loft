@@ -1,0 +1,88 @@
+key: 01a2bbfa-c1cd-7321-b16c-e095f8fac261
+slug: a-document-declares-its-monitoring-in-one-file
+title: "A document declares its monitoring in one file of its tree"
+context: "A Quality Attribute whose `verificationFate` is `monitored` is judged by what the running system reports, yet the Format held nothing that says which reports those are or how one number is read from them. Whoever judges the attribute needs the names of the events, their values and the units of those values, and the reading the promise was made for, all as they stood when the promise was published. Several attributes are read from one kind of event, and the code that sends an event changes together with its declaration."
+state:
+  kind: accepted
+  selectedOption: 01a2bbfa-c1cd-7321-b16c-e099735518ba
+  outcome: "A document may hold one monitoring declaration, `spec/berth.yaml`. It lists the event sources, the event kinds with their dimensions and measures, and the monitoring bindings, each of which names a Quality Attribute by its key and says how to read it. Events carry no key of the specification. The entries of the declaration are no nodes, so they have no key and no label. A declaration that breaks its shape is a read error of its tree."
+drivers:
+  - key: 01a2bbfa-c1cd-7321-b16c-e096e7c0bcd5
+    kind: local
+    label: "Pinned with the promise"
+    statement: "A published state fixes how each of its monitored Quality Attributes is read."
+  - key: 01a2bbfa-c1cd-7321-b16c-e09717be0b89
+    kind: local
+    label: "Declared once"
+    statement: "An event that several Quality Attributes are read from is declared in one place."
+  - key: 01a2bbfa-c1cd-7321-b16c-e098083be92c
+    kind: local
+    label: "Existing documents unchanged"
+    statement: "A document that declares nothing keeps its files, its roots and its lock."
+options:
+  - key: 01a2bbfa-c1cd-7321-b16c-e099735518ba
+    title: "One file of the tree"
+    description: "An optional file, `spec/berth.yaml`, declares the event sources, the event kinds and the monitoring bindings."
+  - key: 01a2bbfa-c1cd-7321-b16c-e09a403a5cc2
+    title: "Fields of the Quality Attribute"
+    description: "Each Quality Attribute's record holds its event, the dimensions and measures of that event, its reading and its window."
+  - key: 01a2bbfa-c1cd-7321-b16c-e09b7a65a53d
+    title: "A file beside the tree"
+    description: "The declaration stands beside `spec/`, as the trace file does, and enters no root."
+assessments:
+  - option: 01a2bbfa-c1cd-7321-b16c-e099735518ba
+    driver: 01a2bbfa-c1cd-7321-b16c-e096e7c0bcd5
+    rating: supports
+    rationale: "the state root covers the file"
+  - option: 01a2bbfa-c1cd-7321-b16c-e099735518ba
+    driver: 01a2bbfa-c1cd-7321-b16c-e09717be0b89
+    rating: supports
+    rationale: "an event stands once and each monitoring binding names it"
+  - option: 01a2bbfa-c1cd-7321-b16c-e099735518ba
+    driver: 01a2bbfa-c1cd-7321-b16c-e098083be92c
+    rating: supports
+    rationale: "a tree without the file has the roots it had"
+  - option: 01a2bbfa-c1cd-7321-b16c-e09a403a5cc2
+    driver: 01a2bbfa-c1cd-7321-b16c-e096e7c0bcd5
+    rating: supports
+    rationale: "the fields enter the content root with the record"
+  - option: 01a2bbfa-c1cd-7321-b16c-e09a403a5cc2
+    driver: 01a2bbfa-c1cd-7321-b16c-e09717be0b89
+    rating: conflicts
+    rationale: "each attribute repeats the event it is read from"
+  - option: 01a2bbfa-c1cd-7321-b16c-e09a403a5cc2
+    driver: 01a2bbfa-c1cd-7321-b16c-e098083be92c
+    rating: supports
+    rationale: "an absent field enters no root"
+  - option: 01a2bbfa-c1cd-7321-b16c-e09b7a65a53d
+    driver: 01a2bbfa-c1cd-7321-b16c-e096e7c0bcd5
+    rating: conflicts
+    rationale: "no lock covers the file, so a reading can change under a published promise"
+  - option: 01a2bbfa-c1cd-7321-b16c-e09b7a65a53d
+    driver: 01a2bbfa-c1cd-7321-b16c-e09717be0b89
+    rating: supports
+    rationale: "an event stands once and each monitoring binding names it"
+  - option: 01a2bbfa-c1cd-7321-b16c-e09b7a65a53d
+    driver: 01a2bbfa-c1cd-7321-b16c-e098083be92c
+    rating: supports
+    rationale: "no file of the tree changes"
+consequences:
+  - key: 01a2bbfa-c1cd-7321-b16c-e09c6fc39cdf
+    kind: benefit
+    statement: "A Quality Attribute gains a reading by a new monitoring binding, with no change to what the system sends."
+  - key: 01a2bbfa-c1cd-7321-b16c-e09d189bbd9a
+    kind: obligation
+    statement: "Each role that handles a whole tree carries the file: the hasher, the publisher, the comparer, the tree merger, the merge driver and the document stores."
+  - key: 01a2bbfa-c1cd-7321-b16c-e09ec044a769
+    kind: cost
+    statement: "An older `loft` refuses a tree that holds the file, as one that the Format does not name."
+  - key: 01a2bbfa-c1cd-7321-b16c-e09f76ba3a70
+    kind: risk
+    statement: "The file's name and fields are fixed once a document publishes them: a later version of the Format can accept more and can never refuse what this one accepts."
+subjects:
+  - role: affected
+    node: dd4ab748-4872-4a1b-a675-58118e6aa0ef
+  - role: outcome
+    node: 01a2bbfa-c1d6-73ab-811b-535482c5520c
+  - role: outcome
+    node: 01a2bbfa-c1d6-73ab-811b-538e2194d038
