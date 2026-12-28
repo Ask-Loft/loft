@@ -53331,6 +53331,141 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/delegates.test.js"
         name: "the mark of a T3 delegate whose launcher is not known says so"
         body: f763f19e0026141f6394137baf31f1e2279a9aabddc80eed7f82b0f3902131d3
+  - node: 01a2bc0a-10be-7187-b2ae-a3e4b8150ef6
+    reviewed: 494e4dd629c8b5e5fcde86eceb8784867750da7ff86b2a9be9771d6da5e51d91
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "a sub-assembly's intent reads as accepted in the main, with who agreed the main's intent and when, its aims under What it takes, and a link that names the main and shows its intent"
+        body: f5233917fdb7bfa210d6cd7ad6038b4d03294c16c014f12c956964246c870814
+  - node: 01a2bc0a-10be-7187-b2ae-a3e54336b6f4
+    reviewed: f8990fa744a19ded0f3d88c5ddd3bc9ed491d49fe5495c7bf93ddf2058629304
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "a sub-assembly's intent reads as accepted in the main, with who agreed the main's intent and when, its aims under What it takes, and a link that names the main and shows its intent"
+        body: f5233917fdb7bfa210d6cd7ad6038b4d03294c16c014f12c956964246c870814
+  - node: 01a2bc0a-10be-7187-b2ae-a3e6ec00b6ac
+    reviewed: d55b4f823997ad762b3dbeac540553b5a75277e8ac4963f2628317b63fb5cff6
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "a sub-assembly's intent reads as accepted in the main, with who agreed the main's intent and when, its aims under What it takes, and a link that names the main and shows its intent"
+        body: f5233917fdb7bfa210d6cd7ad6038b4d03294c16c014f12c956964246c870814
+  - node: 01a2bc0a-10be-7187-b2ae-a3e87f2987ea
+    reviewed: d39f78dac86cdadd5b5e503babfb3cc5d4b294087b26931533790a7034f19605
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "a sub-assembly's Specification card holds its part from its start, accepted in the main with who approved the main's spec diff and when, and a link that shows the main's spec diff"
+        body: e2ed1e08b3fcd3b1cf21dd7644798ae112aa3bc746743d6049ee3e111ab02186
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/took.rs"
+        name: "the_page_server_gives_the_report_of_a_sub_assembly_s_part_holding_its_nodes_alone"
+        body: 8214537642dfea2db3d8ed611816a918a2c318f03cfb72929bb45c178af21021
+  - node: 01a2bc0a-10be-7187-b2ae-a3e92c29ebc1
+    reviewed: f3f03edc2fe4a1e3f28a7604efce805495e9d34172a3df578c754502f699225b
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "a sub-assembly's Specification card has the panels of an Assembly's spec diff: the intent answered by its own aims, then the Impact and the Scope"
+        body: 4bd55d6c139f29f6148033770b5afac24eb89424eb2f0583beb693b174a43a22
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/took.rs"
+        name: "the_main_s_answer_reaches_a_sub_assembly_numbered_by_its_own_aims"
+        body: 32b798ef628b7d0596d2e76c28179d5489c4daa55fd3e61a4556136e8eb3e949
+  - node: 01a2bc0a-10be-7187-b2ae-a3ea46f28c6d
+    reviewed: be22682c3bfc27380b1caea0ee92dfc7abb70107f79ad3e49da032ad896b5e90
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "a sub-assembly's Specification card holds its part from its start, accepted in the main with who approved the main's spec diff and when, and a link that shows the main's spec diff"
+        body: e2ed1e08b3fcd3b1cf21dd7644798ae112aa3bc746743d6049ee3e111ab02186
+  - node: 01a2bc0a-10be-7187-b2ae-a3eb1c6c1773
+    reviewed: a96b5cc955fd219e96c1316109141ef1f2b32dc16da31b86fab4dfc7e64a2648
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "a sub-assembly's Specification card holds its part from its start, accepted in the main with who approved the main's spec diff and when, and a link that shows the main's spec diff"
+        body: e2ed1e08b3fcd3b1cf21dd7644798ae112aa3bc746743d6049ee3e111ab02186
+  - node: 01a2bc0a-10be-7187-b2ae-a3ec17b5ba5e
+    reviewed: 54d596de463fe34f57f25e549fd25da5225d6f10c1a4ca21b09ed6bd611c638b
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "where the main's revised spec diff changed a sub-assembly's part, its card shows the part as it stands now and the earlier part among its earlier versions"
+        body: cb062808a53f0bdb80bcc0e200257f7565f18f9f62783645e570369028f25194
+  - node: 01a2bc0a-10be-7187-b2ae-a3eeafa081f2
+    reviewed: ce3b4be04cd06d6dd946b66b86078fca1eca5a51e00a42be868081632d60b58f
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "the records of a sub-assembly's Intent and Specify say that the main accepted them, each with a link to that station of the main"
+        body: ca1dc22a1a972629aa506aa6e91c39e4d296b073ffd156d886e05fd388ce16d8
+  - node: 01a2bc0a-10be-7187-b2ae-a3efabd5a2f4
+    reviewed: b411d3f6fb1191d0eb3b73a4b65b19e2e41be138251ba8102e6a7a90dead13ca
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "the records of a sub-assembly's Intent and Specify say that the main accepted them, each with a link to that station of the main"
+        body: ca1dc22a1a972629aa506aa6e91c39e4d296b073ffd156d886e05fd388ce16d8
+  - node: 01a2bc0a-10be-7187-b2ae-a3f00a72d4dc
+    reviewed: 3d8614fd06a6b4d176955de96445a5c7ed02f52638d19c5613586b8e674378ca
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "the record of a sub-assembly's Specify shows the spec-change view it recorded of its part"
+        body: ea9692de58929c63662ce944f29ca1cafac65b8e1abc5f57f1ef6703a54a6416
+  - node: 01a2bc0a-10be-7187-b2ae-a3f27b761bc7
+    reviewed: 8d84b61a117ca4d70fa7efb6835e6e95390b4467007041136ad5044d5e731f6a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "the Scope of a sub-assembly's card lists each criterion of its part with the tasks that build it and how far they are; picking one shows its task, and one its QA proof shows passing reads as proven"
+        body: 854f6a587a015b2d1eb9bef9e22de45e0e8ae1266904b0b9404679b36553296a
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/took.rs"
+        name: "each_criterion_of_a_sub_assembly_s_part_names_the_tasks_of_its_build_that_serve_it_its_requirement_or_its_feature"
+        body: 307debafc1f4c241bde8b99dd83def9240e45b8c35461de24d3b6a10adb21a52
+  - node: 01a2bc0a-10be-7187-b2ae-a3f32b5eed7d
+    reviewed: ba10db9c3b5ed6a82db46f6d7abf19858a8e0d6c9029527a8314bcd379b3836a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "the Scope of a sub-assembly's card lists each criterion of its part with the tasks that build it and how far they are; picking one shows its task, and one its QA proof shows passing reads as proven"
+        body: 854f6a587a015b2d1eb9bef9e22de45e0e8ae1266904b0b9404679b36553296a
+  - node: 01a2bc0a-10be-7187-b2ae-a3f4f19ce688
+    reviewed: 38553496e72ebb9caa02a1b236d16d70f35652be6b316811f8f253f94f2de86b
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/split.test.js"
+        name: "the Scope of a sub-assembly's card lists each criterion of its part with the tasks that build it and how far they are; picking one shows its task, and one its QA proof shows passing reads as proven"
+        body: 854f6a587a015b2d1eb9bef9e22de45e0e8ae1266904b0b9404679b36553296a
+  - node: 01a2bc0a-10be-7187-b2ae-a3f6dff5e8f5
+    reviewed: e3e84d89b4988cfc125342fa29ab5161f13c34b7873b10df1a37f31e7997bb6e
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/took.rs"
+        name: "a_read_of_a_sub_assembly_gives_the_person_s_approval_of_the_main_s_spec_diff_with_who_gave_it_and_when"
+        body: 1d2cc9abc3c4b0da56a19feb8906da416cb3f1e081a50d03f1674759b71f15d9
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/took.rs"
+        name: "the_main_s_answer_reaches_a_sub_assembly_numbered_by_its_own_aims"
+        body: 32b798ef628b7d0596d2e76c28179d5489c4daa55fd3e61a4556136e8eb3e949
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/took.rs"
+        name: "once_its_part_is_accepted_a_sub_assembly_s_spec_diff_is_its_own_pinned_view_beside_the_main_s_approval"
+        body: 7856d7387b6929b4719ca315540b039d4c421296970a82d01805e3cbceb9d656
+  - node: 01a2bc0a-10be-7187-b2ae-a3f7e8d2d3bc
+    reviewed: bb948d7187b4431c6b618131ddfc516d77119670440eeef81be323f0823a272e
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/took.rs"
+        name: "each_criterion_of_a_sub_assembly_s_part_names_the_tasks_of_its_build_that_serve_it_its_requirement_or_its_feature"
+        body: 307debafc1f4c241bde8b99dd83def9240e45b8c35461de24d3b6a10adb21a52
+  - node: 01a2bc0a-10be-7187-b2ae-a3f85dc89c84
+    reviewed: 21f39ebe9c3e596ffc767c09bac3abf75329bea201b63c0670e0e4ff90271fdb
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/took.rs"
+        name: "a_read_of_a_sub_assembly_gives_its_part_of_the_main_s_approved_spec_diff_from_its_start"
+        body: 67fb8d513753c70e2e706774660d3e3466deeee2ea1594a25dce0e83b2237316
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/took.rs"
+        name: "the_page_server_gives_the_report_of_a_sub_assembly_s_part_holding_its_nodes_alone"
+        body: 8214537642dfea2db3d8ed611816a918a2c318f03cfb72929bb45c178af21021
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/took.rs"
+        name: "a_read_without_reports_gives_the_size_of_the_report_of_a_sub_assembly_s_part"
+        body: 48c0aa70bf7c000bb81fd1ec05b3f9e8c1a0b6fc3933095d6db5c8474d26b53a
+  - node: 01a2bc0a-10be-7187-b2ae-a3fa78613ca7
+    reviewed: d62095beb107d872ab6be55b4ef23b0ee1a7a607d73c12d358324594044e4490
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/took.rs"
+        name: "qa_s_proof_of_a_sub_assembly_leaves_out_a_criterion_of_its_part_the_base_already_holds"
+        body: dd6614866583c59ab02b5f848574573fbbb9efed0ddbdd3c956a2ed5ef14f685
+  - node: 01a2bc0a-10be-7187-b2ae-a3fb2caf41e1
+    reviewed: 629fe61baf9b3cb43fa4795f071c8890aaf6be08abb0775130e26e90cf48a1fc
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/took.rs"
+        name: "qa_s_proof_of_a_sub_assembly_covers_its_part_and_a_criterion_with_no_linked_test_reads_as_not_verified"
+        body: 87b0af1d1a240801b5ea42932ca2a75c38343979a957e0e125ff5af3690f530a
   - node: 01a1646f-546d-7042-befd-eaa32ea3a711
     reviewed: ef0fbe1d2d9aad2e1a3034ca3160a8f0acee76a1050b28e0d23fd43c958ab0ba
     tests:

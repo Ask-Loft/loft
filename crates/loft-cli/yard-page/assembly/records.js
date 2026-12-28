@@ -14,13 +14,48 @@ import { blocksByKey, decidedVersions, openSubmissions } from '../activity/yard-
  */
 
 /**
- * The block that serves `gate`, the latest written where several do; none before one is written.
+ * The block that serves `gate`, the latest written where several do; for a sub-assembly that wrote
+ * none of spec approved, the main's spec diff it took its part from; none before one is written.
  * @param {any} log
  * @param {string} gate
  * @returns {Block | undefined}
  */
 export function gatedBlock(log, gate) {
-  return [...blocksByKey(log).values()].filter((block) => block.version?.body?.gate === gate).at(-1);
+  return [...blocksByKey(log).values()].filter((block) => block.version?.body?.gate === gate).at(-1) ?? takenBlock(log, gate);
+}
+
+/**
+ * The main's spec diff, approved by the person, as the block that serves the gate spec approved of
+ * the sub-assembly whose Yard Log is `log`, its answer numbered by the sub-assembly's own aims;
+ * none for another gate, nor for an Assembly that took no part from a main.
+ * @param {any} log
+ * @param {string} gate
+ * @returns {Block | undefined}
+ */
+function takenBlock(log, gate) {
+  const took = gate === 'spec-approved' ? assemblyOf(log)?.took : null;
+  if (!took) return undefined;
+  const { block, act, title, answers, open } = took.approval;
+  const version = { key: block, number: 1, act, body: { title, gate, answers, open } };
+  return /** @type {Block} */ ({ key: block, id: 'spec', kind: 'approval', version, versions: [version], versionCount: 1, responses: [], outcome: { verdict: 'approved', act } });
+}
+
+/**
+ * Where the main Assembly of the sub-assembly whose Yard Log is `log` holds what passes its `gate`:
+ * the main's key and the person's act that agreed its intent, or approved its spec diff, the latest
+ * that holds the sub-assembly's part; none for an Assembly that is no sub-assembly.
+ * @param {any} log
+ * @param {string} gate
+ * @returns {{ main: string, name: string, act: any } | undefined}
+ */
+export function acceptedInMain(log, gate) {
+  const assembly = assemblyOf(log);
+  const took = assembly?.took;
+  const passed = (assembly?.gates ?? []).find((/** @type {any} */ each) => each.id === gate)?.passed;
+  const main = passed?.main ?? (gate === 'spec-approved' ? took?.main.key : undefined);
+  if (!main) return undefined;
+  const act = gate === 'spec-approved' && took ? took.approval.act : passed.act;
+  return { main, name: took?.main.key === main ? (took.main.name ?? took.main.branch) : `Assembly ${main.slice(-6)}`, act };
 }
 
 /**
@@ -122,13 +157,15 @@ export function specDiffShown(log, assembly) {
 
 /**
  * The version of the `spec-change` view the spec diff of `assembly` was sent with, where it has
- * one.
+ * one; for a sub-assembly that holds no view of its part yet, the main's, narrowed to the part.
  * @param {any} log
  * @param {any} assembly
  */
 export function specDiffVersion(log, assembly) {
   const diff = assembly.specDiff;
   const view = diff ? blocksByKey(log).get(diff.view) : undefined;
+  const took = assembly.took;
+  if (!view && took && diff?.view === took.view) return { key: took.version, body: { view: 'spec-change', report: took.report } };
   return (view?.versions ?? []).find((each) => each.key === diff.version) ?? view?.version;
 }
 

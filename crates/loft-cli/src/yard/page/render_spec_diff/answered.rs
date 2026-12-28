@@ -1,110 +1,18 @@
-//! An intent's points and a spec diff's answer to them as a read gives them (the Features "Agree
-//! the intent" and "Specify the intent"): the fields of the two `approval` blocks that hold them,
-//! and what `loft` derives of an answer, which is the nodes beyond the intent.
+//! A spec diff's answer to the intent as a read gives it (the Feature "Specify the intent"): what
+//! `loft` derives of the answer, which is the nodes beyond the intent, and the `approval` that
+//! holds it with the `spec-change` view it followed.
 
 use std::collections::BTreeSet;
 
-use serde_json::{Map, Value, json};
-use yardlog::assembly::sizing::shipped::reach_json;
+use serde_json::{Value, json};
 use yardlog::assembly::{answered, gates};
 use yardlog::log::{Block, Version};
-use yardlog::record::answer::{Answer, Met};
-use yardlog::record::body::Approval;
+use yardlog::record::answer::Answer;
 use yardlog::record::datum::Datum;
-use yardlog::record::intent::{Intent, Reasoned, Sizing};
 use yardlog::record::line::SPEC_APPROVED;
 use yardlog::{Key, YardLog, query};
 
 use super::{lists, loft};
-
-/// The fields of the document `approval` sends the person, beside its words: an intent's aims and
-/// what it keeps, each with its number, what it leaves out, its split and its size; a spec diff's
-/// answer. A list that holds nothing is left out.
-pub fn document_fields(approval: &Approval) -> Map<String, Value> {
-    let (aims, keeps): (Vec<_>, Vec<_>) =
-        answered::points(&approval.intent).partition(|point| point.is_aim);
-    let aims = aims.into_iter().map(|point| {
-        let mut aim = json!({ "number": point.number, "aim": point.words });
-        if let Some(because) = point.because {
-            aim["because"] = json!(because);
-        }
-        aim
-    });
-    let keeps =
-        (keeps.into_iter()).map(|point| json!({ "number": point.number, "what": point.words }));
-    let met = |met: &Met| {
-        let keys: Vec<String> = met.met_by.iter().map(ToString::to_string).collect();
-        let mut entry = json!({ "to": met.to, "metBy": keys });
-        if let Some(because) = &met.because {
-            entry["because"] = json!(because);
-        }
-        entry
-    };
-    let mut fields: Map<String, Value> = [
-        ("aims", aims.collect::<Vec<_>>()),
-        ("keeps", keeps.collect()),
-        ("leavesOut", reasoned(&approval.intent.leaves_out)),
-        ("split", split(&approval.intent)),
-        ("answers", approval.answer.answers.iter().map(met).collect()),
-        ("open", reasoned(&approval.answer.open)),
-    ]
-    .into_iter()
-    .filter(|(_, list)| !list.is_empty())
-    .map(|(name, list)| (name.to_owned(), Value::Array(list)))
-    .collect();
-    if let Some(sizing) = &approval.intent.size {
-        fields.insert("size".to_owned(), size(sizing));
-    }
-    fields
-}
-
-/// An intent's size, where it came from and the reach it was sized by, which a size the main's
-/// split gave a sub-assembly has none of.
-fn size(sizing: &Sizing) -> Value {
-    let mut given = json!({
-        "size": sizing.size.as_str(),
-        "source": sizing.source.as_str(),
-    });
-    if let Some(reach) = sizing.reach {
-        given["reach"] = reach_json(reach);
-    }
-    given
-}
-
-/// Each sub-assembly of the split of `intent` with its number, from 1, and each of its parts it
-/// gives.
-fn split(intent: &Intent) -> Vec<Value> {
-    answered::subs(intent)
-        .map(|(number, planned)| {
-            let mut entry = json!({ "number": number });
-            if let Some(name) = &planned.name {
-                entry["name"] = json!(name);
-            }
-            if !planned.aims.is_empty() {
-                entry["aims"] = json!(planned.aims);
-            }
-            if let Some(size) = planned.size {
-                entry["size"] = json!(size.as_str());
-            }
-            if !planned.waits_on.is_empty() {
-                entry["waitsOn"] = json!(planned.waits_on);
-            }
-            if let Some(hidden_by) = &planned.hidden_by {
-                entry["hiddenBy"] = json!(hidden_by);
-            }
-            entry
-        })
-        .collect()
-}
-
-fn reasoned(things: &[Reasoned]) -> Vec<Value> {
-    (things.iter())
-        .map(|thing| match &thing.because {
-            Some(because) => json!({ "what": thing.what, "because": because }),
-            None => json!({ "what": thing.what }),
-        })
-        .collect()
-}
 
 /// How the spec diff of `log` answers the intent: the version of the intent it answers, and the
 /// nodes beyond it, each with the decisions that bear on it, by `sent`, its `approval` as [`sent`]

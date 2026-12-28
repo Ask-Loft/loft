@@ -98,32 +98,7 @@ pub fn sub_at_ship(yard: &Yard) -> (Scratch, GitScenario) {
     let by = (&sub, AGENT);
     at_once(&sub);
     written(yard, &git, by, &viewed("view"), &[]);
-    let work = |state: &str| {
-        json!({"id": "work", "kind": "task", "stage": "build", "title": "Keep it", "state": state,
-               "serves": [ADDED]})
-    };
-    let plan = json!([{"id": "plan", "kind": "plan", "stage": "build", "title": "plan",
-                       "markdown": "Agreed.", "gate": "plan-approved"}, work("open")]);
-    written(yard, &git, by, &plan, &["--send"]);
-    approved(yard, &git, by, "plan");
-    let checked = json!([{"id": "specify", "kind": "stage", "title": "specify", "status": "done"},
-                         {"id": "build", "kind": "stage", "title": "build", "status": "done"},
-                         {"id": "qa", "kind": "stage", "title": "qa", "status": "active",
-                          "checks": [CHECK]}, work("done")]);
-    written(yard, &git, by, &checked, &[]);
-    let (code, started) = in_tree(
-        yard,
-        &git,
-        by,
-        ("assembly-run", &["assembly", "run", "--command", CHECK]),
-    );
-    assert_eq!(code, Some(0), "{started}");
-    let run = started["runs"][0]["key"].as_str().unwrap().to_owned();
-    let end = ["assembly", "run", "--end", &run, "--exit", "0"];
-    let (code, ended) = in_tree(yard, &git, by, ("assembly-run", &end));
-    assert_eq!(code, Some(0), "{ended}");
-    let proof = json!([{"id": "proof", "kind": "loft", "stage": "qa", "view": "trace"}]);
-    written(yard, &git, by, &proof, &[]);
+    proved(yard, &git, by);
     let request: Value =
         serde_json::from_str(&gated("ship-request", "ship", "ship-approved")).expect("a batch");
     written(yard, &git, by, &request, &["--send"]);
@@ -131,6 +106,38 @@ pub fn sub_at_ship(yard: &Yard) -> (Scratch, GitScenario) {
     let shipping: Value = serde_json::from_str(&moving("qa", "ship")).expect("a batch");
     written(yard, &git, by, &shipping, &[]);
     (sub, git)
+}
+
+/// The sub-assembly in the worktree `by` names, its part accepted, taken through Build to QA by
+/// the agent of the session `by` names, with git answering from `git`: its plan approved, its
+/// task, which serves [`ADDED`], done, its check passed at QA and its proof recorded.
+pub fn proved(yard: &Yard, git: &GitScenario, by: (&Scratch, &str)) {
+    let work = |state: &str| {
+        json!({"id": "work", "kind": "task", "stage": "build", "title": "Keep it", "state": state,
+               "serves": [ADDED]})
+    };
+    let plan = json!([{"id": "plan", "kind": "plan", "stage": "build", "title": "plan",
+                       "markdown": "Agreed.", "gate": "plan-approved"}, work("open")]);
+    written(yard, git, by, &plan, &["--send"]);
+    approved(yard, git, by, "plan");
+    let checked = json!([{"id": "specify", "kind": "stage", "title": "specify", "status": "done"},
+                         {"id": "build", "kind": "stage", "title": "build", "status": "done"},
+                         {"id": "qa", "kind": "stage", "title": "qa", "status": "active",
+                          "checks": [CHECK]}, work("done")]);
+    written(yard, git, by, &checked, &[]);
+    let (code, started) = in_tree(
+        yard,
+        git,
+        by,
+        ("assembly-run", &["assembly", "run", "--command", CHECK]),
+    );
+    assert_eq!(code, Some(0), "{started}");
+    let run = started["runs"][0]["key"].as_str().unwrap().to_owned();
+    let end = ["assembly", "run", "--end", &run, "--exit", "0"];
+    let (code, ended) = in_tree(yard, git, by, ("assembly-run", &end));
+    assert_eq!(code, Some(0), "{ended}");
+    let proof = json!([{"id": "proof", "kind": "loft", "stage": "qa", "view": "trace"}]);
+    written(yard, git, by, &proof, &[]);
 }
 
 /// `loft yard assembly pr` recording the sub-assembly's pull request merged by [`MERGE`], with

@@ -3,9 +3,11 @@
 //! main; a main's Yard Log gives each sub-assembly of its split, where it stands, its pull request,
 //! its merge commit and how far its branch is behind its base, read in the worktree on its branch;
 //! and the page reads where the tree's own Assembly stands against its base as the agent's read
-//! does. A main's tokens are in [`tokens`].
+//! does. A main's tokens are in [`tokens`], and what a sub-assembly took from its main in
+//! [`took`].
 
 mod tokens;
+mod took;
 
 use serde_json::{Value, json};
 

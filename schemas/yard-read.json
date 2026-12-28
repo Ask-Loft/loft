@@ -2042,8 +2042,119 @@
             }
           }
         },
+        "took": {
+          "description": "What a sub-assembly took from its main, read in the worktree on the main's branch: the main, the person's approval of the main's spec diff, the main's view that holds that spec diff, and each criterion of the sub-assembly's part with the tasks that build it. Absent for any other Assembly, and where no worktree holds the main's Yard Log or the main gives the sub-assembly no part, as before the person approved the main's spec diff or since they sent the main back",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "main",
+            "approval",
+            "view",
+            "version",
+            "stateRoot",
+            "criteria"
+          ],
+          "properties": {
+            "main": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "key",
+                "name",
+                "branch"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "branch": {
+                  "type": "string"
+                }
+              }
+            },
+            "approval": {
+              "description": "The person's approval of the main's spec diff, by its block in the main, with who gave it and when, through what, the approval's title and its answer to the intent numbered as the sub-assembly's own intent numbers its points: its aims from 1, then what it keeps",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "block",
+                "act",
+                "channel"
+              ],
+              "properties": {
+                "block": {
+                  "type": "string"
+                },
+                "act": {
+                  "$ref": "#/$defs/act"
+                },
+                "channel": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "answers": {
+                  "$ref": "#/$defs/body/properties/answers"
+                },
+                "open": {
+                  "$ref": "#/$defs/body/properties/open"
+                }
+              }
+            },
+            "view": {
+              "description": "The key of the main's `spec-change` view that holds its approved spec diff",
+              "type": "string"
+            },
+            "version": {
+              "description": "The version of that view the pin holds",
+              "type": "string"
+            },
+            "stateRoot": {
+              "description": "The state root that pins the main's approved spec diff",
+              "type": "string"
+            },
+            "criteria": {
+              "description": "Each criterion the part adds or changes, with the id of each task of the sub-assembly's Build, not dropped, that serves it, its Requirement or its Feature",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "key",
+                  "tasks"
+                ],
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "tasks": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "report": {
+              "description": "The page server's, and a read's with `--reports`: the report of the main's view narrowed to the part, its comparison with the base revision and its graph, which keeps the nodes above the part's nodes and the edges between the nodes it keeps"
+            },
+            "reportBytes": {
+              "description": "A read's without `--reports`: the size of that report in bytes",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
         "specDiff": {
-          "description": "The Assembly's spec diff: the `spec-change` view pinned when spec approved last passed, or, before any pin, the latest such view recorded at Specify; with its counts by kind and its blast radius",
+          "description": "The Assembly's spec diff: the `spec-change` view pinned when spec approved last passed, or, before any pin, the latest such view recorded at Specify; with its counts by kind and its blast radius. A sub-assembly's, while its own spec approved does not stand passed and its main gives it a part, is that part of the main's view, not pinned, by the main's view, its version and the state root that pins it in the main",
           "type": "object",
           "additionalProperties": false,
           "required": [

@@ -1,8 +1,9 @@
 // A split feature on the page: a sub-assembly's head links to its main, every Assembly's head
 // gives its size and how far its branch is behind its base, a main's view lists each
 // sub-assembly of its split with where it stands, a gap a sub-assembly raised reads in the
-// main's record with what found it, what it stands on and what closed it, and a main's tokens
-// are those of its whole intent, each sub-assembly's on its task and in a row of its costs.
+// main's record with what found it, what it stands on and what closed it, a main's tokens are
+// those of its whole intent, each sub-assembly's on its task and in a row of its costs, and a
+// sub-assembly's intent and Specification card show what it took from its main.
 
 import { forget } from '../dom.js';
 
@@ -14,7 +15,7 @@ import * as prefs from '../../../yard-page/prefs.js';
 import { parse } from '../../../yard-page/route.js';
 import { assemblyHead } from '../../../yard-page/assembly/head/head.js';
 import { assemblyView } from '../../../yard-page/assembly/record.js';
-import { MAIN, PERSON, block, log, open, stage } from '../fixtures.js';
+import { MAIN, PERSON, act, block, key, log, open, stage } from '../fixtures.js';
 import { NODES, T, counts, delivered, drawing, heard, view } from './delivered.js';
 
 beforeEach(() => {
@@ -498,4 +499,182 @@ test("a main's task for a sub-assembly takes the sub-assembly's total, the sum o
   // Its sub-assembly's counts not read here say so, and not that none were counted.
   Object.assign(made.blocks.importing.version.body, { subAssembly: 2 });
   assert.equal(heard(tokens()), 'Tokens not read here');
+});
+
+/** The main's view that holds its approved spec diff, the version its pin holds, and its approval and intent. */
+const MAIN_VIEW = '01a2f000-0000-7000-8000-0000000000e1';
+const MAIN_VERSION = '01a2f000-0000-7000-8000-0000000000e2';
+const MAIN_SPEC = '01a2f000-0000-7000-8000-0000000000e3';
+const MAIN_INTENT = '01a2f000-0000-7000-8000-0000000000e4';
+
+/** The person's approval of the main's intent, and of its spec diff. */
+const AGREED = act(T('09:00'), 4, PERSON);
+const APPROVED = act(T('09:30'), 9, PERSON);
+
+/** What the sub-assembly Keep a shelf took from its main, as the page server gives it: its part, the criterion it changes. */
+function tookPart() {
+  const changed = { ...NODES.criterion, change: 'changed' };
+  return {
+    main: { key: MAIN_KEY, name: 'Reading List', branch: 'feature' },
+    approval: { block: MAIN_SPEC, act: APPROVED, channel: 'page', title: 'The reading list', answers: [{ to: 1, metBy: [NODES.criterion.key] }] },
+    view: MAIN_VIEW,
+    version: MAIN_VERSION,
+    stateRoot: 'f00dfeed0123456789',
+    criteria: [{ key: NODES.criterion.key, tasks: [] }],
+    report: {
+      status: { base: { revision: 'develop', commit: '0123456789abcdef', added: [], changed: [changed], removed: [] } },
+      graph: { diff: [{ ...changed, words: { before: 'An import drops empty shelves.', after: NODES.criterion.name } }], nodes: [NODES.feature, NODES.requirement, changed], edges: [], decisions: [] },
+    },
+  };
+}
+
+/** A cycle that its acceptance in the main ended, by the person's approval `approved` of the main's block `block`. */
+function acceptedEnd(block, approved) {
+  return { how: 'accepted', main: MAIN_KEY, block, approval: key(), approved, channel: 'page', act: act(T('10:00'), 1), commits: [] };
+}
+
+/**
+ * The sub-assembly Keep a shelf at `station`, Specify before it records a view, or Build once its
+ * part is accepted, whose Build holds `tasks`, with its intent, as its start copied it from the
+ * main, and what it took from its main.
+ * @param {{ station?: string, tasks?: any[] }} [options]
+ */
+function subOf({ station = 'specify', tasks = [] } = {}) {
+  const intent = block('approval', 'intent', {
+    title: 'Keep a shelf',
+    gate: 'intent-agreed',
+    markdown: 'Books lie on the floor.',
+    html: '<p>Books lie on the floor.</p>',
+    aims: [{ number: 1, aim: 'A reader keeps a shelf.', because: 'Readers lose books.' }],
+  });
+  const at = (id, title, status, blocks) => {
+    const made = stage(id, title, status, blocks);
+    made.version.body.station = id;
+    return made;
+  };
+  const building = station === 'build';
+  const stages = [at('order', 'Intent', 'done', [intent]), at('specify', 'Specify', building ? 'done' : 'active', []), at('build', 'Build', building ? 'active' : 'planned', tasks)];
+  const took = tookPart();
+  const cycles = [
+    { key: 'c1', station: 'order', started: act(T('10:00'), 1), end: acceptedEnd(MAIN_INTENT, AGREED) },
+    { key: 'c2', station: 'specify', started: act(T('10:00'), 1), ...(building ? { end: acceptedEnd(MAIN_SPEC, APPROVED) } : {}) },
+    ...(building ? [{ key: 'c3', station: 'build', started: act(T('10:30'), 3) }] : []),
+  ];
+  const passed = (block, at) => ({ state: 'passed', passed: { block, act: at, channel: 'page', main: MAIN_KEY } });
+  const assembly = atBuild({
+    station,
+    cycle: cycles.at(-1).key,
+    cycles,
+    gates: [
+      { id: 'intent-agreed', station: 'order', ...passed(MAIN_INTENT, AGREED) },
+      { id: 'spec-approved', station: 'specify', ...(building ? passed(MAIN_SPEC, APPROVED) : { state: 'not reached' }) },
+    ],
+    specDiff: {
+      view: MAIN_VIEW,
+      id: 'spec-change',
+      version: MAIN_VERSION,
+      pinned: false,
+      stateRoot: took.stateRoot,
+      unchanged: false,
+      counts: [{ kind: 'criterion', added: 0, changed: 1, removed: 0 }],
+      blastRadius: { changed: [{ key: NODES.criterion.key, kind: 'criterion', label: null, name: NODES.criterion.name }], removed: [], superseded: [], retired: [] },
+      answered: { beyond: [], intent: { block: intent.key, version: intent.version.key } },
+    },
+    took,
+    nodes: [NODES.feature, NODES.requirement, NODES.criterion],
+  });
+  const shown = log(stages);
+  shown.yardLog = { ...shown.yardLog, base: 'develop', branch: 'feat/keep-a-shelf', assembly, parent: { key: MAIN_KEY, openedBy: 'v1', task: 't1' } };
+  return { log: shown, assembly, stages };
+}
+
+/** Where `link` leads: the Assembly and the station. @param {Element | null} link */
+function leadsTo(link) {
+  const route = parse(link?.getAttribute('href') ?? '');
+  return [route?.assembly, route?.station];
+}
+
+test("a sub-assembly's intent reads as accepted in the main, with who agreed the main's intent and when, its aims under What it takes, and a link that names the main and shows its intent", () => {
+  const card = view(subOf(), 'specify', 'c2').shown.querySelector('.document.intent');
+  const state = card.querySelector('.document-state');
+  assert.match(state.textContent, /^Accepted in the main /);
+  assert.equal(state.querySelector('time').getAttribute('datetime'), T('09:00'));
+  assert.equal(card.querySelector('.document-head .actor--person').textContent, PERSON.name);
+  const taken = card.querySelector('.intent-points');
+  assert.equal(taken.querySelector('h4').textContent, 'What it takes');
+  assert.match(taken.textContent, /A reader keeps a shelf\./);
+  const link = card.querySelector('a.document-main');
+  assert.match(heard(link), /Reading List/);
+  assert.deepEqual(leadsTo(link), [MAIN_KEY, 'order']);
+  assert.ok(!card.querySelector('.decision-bar'), 'nothing waits on the person');
+});
+
+test("a sub-assembly's Specification card holds its part from its start, accepted in the main with who approved the main's spec diff and when, and a link that shows the main's spec diff", () => {
+  const card = view(subOf(), 'specify', 'c2').shown.querySelector('.document.spec-diff');
+  assert.ok(card, 'shown before the sub-assembly records a view of its own');
+  const state = card.querySelector('.document-state');
+  assert.match(state.textContent, /^Accepted in the main /);
+  assert.equal(state.querySelector('time').getAttribute('datetime'), T('09:30'));
+  assert.equal(card.querySelector('.document-head .actor--person').textContent, PERSON.name);
+  assert.deepEqual(leadsTo(card.querySelector('a.document-main')), [MAIN_KEY, 'specify']);
+  assert.match(heard(card.querySelector('.criteria-list')), /An import keeps empty shelves\./, 'its part, the criterion it changes');
+  assert.ok(!card.querySelector('.decision-bar'), 'nothing waits on the person');
+});
+
+test("a sub-assembly's Specification card has the panels of an Assembly's spec diff: the intent answered by its own aims, then the Impact and the Scope", () => {
+  const card = view(subOf(), 'specify', 'c2').shown.querySelector('.document.spec-diff');
+  const panels = [...card.querySelectorAll('.document-whole > .card-panel')];
+  assert.deepEqual(
+    panels.map((panel) => panel.querySelector('header > h3, :scope > summary').textContent).slice(0, 3),
+    ['The intent, answered', 'Impact', 'Scope'],
+  );
+  const rows = [...card.querySelectorAll('.card-panel.answered .answer-row')];
+  assert.equal(rows.length, 1, 'its one aim');
+  assert.match(heard(rows[0]), /A reader keeps a shelf\..*An import keeps empty shelves\./);
+});
+
+test("where the main's revised spec diff changed a sub-assembly's part, its card shows the part as it stands now and the earlier part among its earlier versions", () => {
+  const made = subOf();
+  made.assembly.pins = [{ act: act(T('09:40'), 2), view: '01a2f000-0000-7000-8000-0000000000f1', stateRoot: 'beefbeef0123456789' }];
+  const card = view(made, 'specify', 'c2').shown.querySelector('.document.spec-diff');
+  assert.match(heard(card.querySelector('.criteria-list')), /An import keeps empty shelves\./, 'the part as it stands now');
+  const earlier = card.querySelector('details.earlier-versions');
+  assert.equal(earlier.querySelector('summary').textContent, '1 earlier version of the specification');
+  assert.match(heard(earlier.querySelector('li')), /accepted .*beefbeef01/);
+});
+
+test("the records of a sub-assembly's Intent and Specify say that the main accepted them, each with a link to that station of the main", () => {
+  const made = subOf({ station: 'build' });
+  const facts = (station, cycle) => view(made, station, cycle).shown.querySelector('.station-record .cycle-facts');
+  const intent = facts('order', 'c1');
+  assert.match(heard(intent), /Ended as accepted in the main Assembly, whose intent Ada Reader agreed, /);
+  assert.deepEqual(leadsTo(intent.querySelector('a')), [MAIN_KEY, 'order']);
+  const specify = facts('specify', 'c2');
+  assert.match(heard(specify), /Ended as accepted in the main Assembly, whose spec diff Ada Reader approved, /);
+  assert.deepEqual(leadsTo(specify.querySelector('a')), [MAIN_KEY, 'specify']);
+});
+
+test("the record of a sub-assembly's Specify shows the spec-change view it recorded of its part", () => {
+  const made = subOf({ station: 'build' });
+  const own = block('loft', 'view', { view: 'spec-change', report: tookPart().report, recorded: { commit: 'abcdef0123456789', branch: 'feat/keep-a-shelf', dirty: false, loft: '2.2.1', at: T('10:20') }, base: 'develop', reasons: [] });
+  made.stages[1].blocks.push(own);
+  own.stage = made.stages[1].key;
+  Object.assign(made.assembly.specDiff, { view: own.key, version: own.version.key, pinned: true });
+  const record = view(made, 'specify', 'c2').shown.querySelector('.station-record');
+  assert.ok(record.querySelector(`#block-${own.id}`), 'the view stands in the record');
+});
+
+test("the Scope of a sub-assembly's card lists each criterion of its part with the tasks that build it and how far they are; picking one shows its task, and one its QA proof shows passing reads as proven", () => {
+  const work = block('task', 'work', { title: 'Keep empty shelves', state: 'active', serves: [NODES.criterion.key] });
+  const made = subOf({ station: 'build', tasks: [work] });
+  const { shown, asked } = view(made, 'build', 'c3');
+  const row = shown.querySelector(`.document.spec-diff .criteria-list [data-key="${NODES.criterion.key}"]`);
+  assert.match(heard(row.querySelector('.built-by')), /Keep empty shelves/);
+  assert.ok(row.classList.contains('is-work'), 'its task is at work');
+  row.querySelector('.criterion-link').click();
+  assert.deepEqual(asked.tasks, [work.key]);
+  made.assembly.qa = { checks: [], openIssues: [], proof: { cycle: 'c4', view: 'v', passes: true, criteria: [{ key: NODES.criterion.key, label: null, name: NODES.criterion.name, feature: NODES.feature.key, tests: [{ file: 'tests/shelf.rs', name: 'keeps_empty_shelves' }], rules: [], passes: true }] } };
+  Object.assign(work.version.body, { state: 'done' });
+  const proven = view(made, 'build', 'c3').shown.querySelector(`.document.spec-diff .criteria-list [data-key="${NODES.criterion.key}"]`);
+  assert.ok(proven.classList.contains('is-proven'), proven.className);
 });

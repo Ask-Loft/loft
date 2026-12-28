@@ -6,7 +6,9 @@
 // what its flag calls for where its measure flags it. A document waiting on the
 // person is shown whole, the bar that approves or rejects it in place at its foot; the page starts
 // no work. A decided one shows its opening until the person shows the whole of it by the chevron at
-// the end of its header, which the page keeps until the next station picked.
+// the end of its header, which the page keeps until the next station picked. A sub-assembly's
+// intent and spec diff are what it took from its main, from its start: each reads as accepted in
+// the main, with who decided it there and when, beside a link to it.
 
 import { h, html, markdown } from '../dom.js';
 import { count, when } from '../format.js';
@@ -16,9 +18,10 @@ import { flagLine } from './build/measure.js';
 import { aims, keepsAndLeaves } from './build/points.js';
 import { actor } from '../agents.js';
 import { icon } from '../drawing/icons.js';
-import { gatedBlock, sentOf, specDiffShown, specDiffVersion, standingOf, versionsFor } from './records.js';
+import { acceptedInMain, gatedBlock, sentOf, specDiffShown, specDiffVersion, standingOf, versionsFor } from './records.js';
 import { recordedLine, slotted } from '../loft/index.js';
 import { specDrawing } from '../loft/spec-change.js';
+import { format } from '../route.js';
 
 /**
  * @typedef {import('../activity/log.js').LogContext & { station?: string }} DocumentContext
@@ -180,6 +183,45 @@ function decidedState(decided, agreed) {
 }
 
 /**
+ * The state of a sub-assembly's document that its main accepted, and when the person did.
+ * @param {{ act: any }} accepted
+ */
+function acceptedState({ act }) {
+  return ['Accepted in the main ', h('time', { datetime: act.at }, when(act.at))];
+}
+
+/**
+ * The line beside a sub-assembly's document that names its main Assembly, whose link shows the
+ * main's `what` at its `station`.
+ * @param {{ main: string, name: string }} accepted
+ * @param {string} station
+ * @param {string} what
+ */
+function takenFrom({ main, name }, station, what) {
+  return h('p', { class: 'document-from' }, 'Taken from the main Assembly ', h('a', { class: 'document-main', href: format({ assembly: main, station }), title: `Show the main's ${what}` }, name), '.');
+}
+
+/**
+ * Each part of its main's spec diff that the sub-assembly `assembly` held before the one it holds
+ * now, the latest first, with when it was accepted and the state root that pinned it.
+ * @param {any} assembly
+ */
+function earlierParts(assembly) {
+  const earlier = (assembly.pins ?? []).filter((/** @type {any} */ pin) => pin.view !== assembly.specDiff?.view).reverse();
+  if (!earlier.length) return null;
+  return kept.details(
+    { path: `${assembly.key}/parts/earlier`, open: false },
+    { class: 'fold earlier-versions' },
+    h('summary', {}, `${count(earlier.length, 'earlier version')} of the specification`),
+    h(
+      'ol',
+      {},
+      earlier.map((/** @type {any} */ pin) => h('li', {}, h('span', { class: 'version-head' }, 'Part accepted '), h('time', { datetime: pin.act.at }, when(pin.act.at)), ', pinned at ', h('code', {}, String(pin.stateRoot).slice(0, 10)))),
+    ),
+  );
+}
+
+/**
  * The reason of a rejected document, where it has one.
  * @param {any} decided
  */
@@ -259,13 +301,16 @@ function waitingState(log, block) {
 
 /**
  * The intent of the Assembly whose Yard Log is `log`: not written yet until it is sent, then
- * waiting on the person with when it was sent, or agreed with when and who agreed it.
+ * waiting on the person with when it was sent, or agreed with when and who agreed it. A
+ * sub-assembly's, which its start copied from its main, reads as accepted in the main, with who
+ * agreed the main's intent and when, and a link to it.
  * @param {any} log
  * @param {DocumentContext} context
  */
 export function intentPanel(log, context) {
   const block = gatedBlock(log, 'intent-agreed');
-  const standing = standingOf(log, block);
+  const inMain = acceptedInMain(log, 'intent-agreed');
+  const standing = inMain ? 'approved' : standingOf(log, block);
   if (!block || standing === 'drafted') {
     return h(
       'section',
@@ -274,7 +319,7 @@ export function intentPanel(log, context) {
       h('p', { class: 'document-body' }, 'You and the agent are still discussing it. The agent writes the intent from the discussion and sends it here for your approval.'),
     );
   }
-  const decided = standing === 'waiting' ? null : block.outcome;
+  const decided = inMain ? { verdict: 'approved', act: inMain.act } : standing === 'waiting' ? null : block.outcome;
   const { body } = block.version;
   const { opening, rest } = splitAtFirstPart(body.html);
   return documentCard(log, {
@@ -282,10 +327,10 @@ export function intentPanel(log, context) {
     title: 'The intent',
     what: 'intent',
     standing,
-    state: decided ? decidedState(decided, 'Agreed') : waitingState(log, block),
+    state: inMain ? acceptedState(inMain) : decided ? decidedState(decided, 'Agreed') : waitingState(log, block),
     decided,
-    words: [rejectedFor(decided), h('h3', { class: 'document-name' }, body.title), opening],
-    whole: [rest, aims(body), keepsAndLeaves(body), earlierVersions(log, 'intent-agreed', 'intent')],
+    words: [rejectedFor(decided), h('h3', { class: 'document-name' }, body.title), inMain ? takenFrom(inMain, 'order', 'intent') : null, opening],
+    whole: [rest, aims(body), keepsAndLeaves(body), inMain ? null : earlierVersions(log, 'intent-agreed', 'intent')],
     bar: decided ? null : decisionBar(log, block, context),
   });
 }
@@ -379,21 +424,28 @@ export function specDiffPanel(log, assembly, context) {
   const approval = gatedBlock(log, 'spec-approved');
   if (!approval || !specDiffShown(log, assembly)) return null;
   const { links } = context;
+  const inMain = acceptedInMain(log, 'spec-approved');
   const standing = standingOf(log, approval);
   const diff = assembly.specDiff;
   const version = specDiffVersion(log, assembly);
   const decided = standing === 'waiting' ? null : approval.outcome;
-  const earlier = earlierVersions(log, 'spec-approved', 'specification');
+  const earlier = inMain ? earlierParts(assembly) : earlierVersions(log, 'spec-approved', 'specification');
   earlier?.classList.add('card-panel');
   return documentCard(log, {
     name: 'spec-diff',
     title: 'Specification',
     what: 'specification',
     standing,
-    state: decided ? decidedState(decided, 'Approved') : waitingState(log, approval),
+    state: inMain ? acceptedState(inMain) : decided ? decidedState(decided, 'Approved') : waitingState(log, approval),
     decided,
     flag: flagLine(diff.flag),
-    words: [rejectedFor(decided), ...sentWith(approval.version.body, version?.body), standing === 'approved' && diff.pinned ? pinned(diff) : null, diff.unchanged ? h('p', { class: 'clean' }, 'It adds, changes and removes nothing.') : null],
+    words: [
+      rejectedFor(decided),
+      ...sentWith(approval.version.body, version?.body),
+      inMain ? takenFrom(inMain, 'specify', 'spec diff') : null,
+      standing === 'approved' && diff.pinned ? pinned(diff) : null,
+      diff.unchanged ? h('p', { class: 'clean' }, 'It adds, changes and removes nothing.') : null,
+    ],
     whole: [
       links.answered(),
       // Once tasks build it, how far they are comes first; before the plan, the change itself.
@@ -403,7 +455,7 @@ export function specDiffPanel(log, assembly, context) {
       version ? connections(version.body.report?.graph, diff.view, links.show) : null,
       growth(assembly),
       earlier,
-      version ? recordedLine(version.body.recorded ?? {}) : null,
+      version?.body?.recorded ? recordedLine(version.body.recorded) : null,
     ],
     bar: decided ? null : decisionBar(log, approval, context),
   });

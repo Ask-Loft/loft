@@ -17,6 +17,7 @@ import * as kept from '../drawing/kept.js';
 import { stationTitles } from './assembly.js';
 import { figuresOf, startFigure } from './head/figures.js';
 import { pausesIn } from './records.js';
+import { format } from '../route.js';
 
 /**
  * @typedef {import('./assembly.js').Cycle} Cycle
@@ -126,8 +127,9 @@ function returnReason(log, cycle, back) {
 /**
  * How the cycle, which has ended, ended: the gate that ended it and who passed it, the return that
  * sent the Assembly back, with its reason, the next station, a sub-assembly's acceptance in its main
- * with who agreed the main's intent, the drop or the merge, each with who ended it but the merge,
- * whose act is that of the agent that learned of it from the forge.
+ * with who agreed the main's intent or approved its spec diff and a link to that station of the
+ * main, the drop or the merge, each with who ended it but the merge, whose act is that of the agent
+ * that learned of it from the forge.
  * @param {any} cycle
  * @param {any} assembly
  * @param {Map<string, string>} titles
@@ -148,8 +150,11 @@ function ending(cycle, assembly, titles) {
       const next = titles.get(stations[stations.indexOf(cycle.station) + 1] ?? '') ?? 'the next station';
       return event(mark('next', 'Went on to'), h('strong', {}, next), doneBy(end.act.by), at);
     }
-    case 'accepted':
-      return event(mark('gate', 'Ended as accepted in'), h('strong', {}, 'the main Assembly'), unseen(', whose intent '), actor(end.approved?.by), unseen(' agreed, '), at);
+    case 'accepted': {
+      const [what, done] = cycle.station === 'specify' ? ['spec diff', 'approved'] : ['intent', 'agreed'];
+      const main = h('a', { class: 'cycle-main', href: format({ assembly: end.main, station: cycle.station }), title: `Show the main's ${what}` }, h('strong', {}, 'the main Assembly'));
+      return event(mark('gate', 'Ended as accepted in'), main, unseen(`, whose ${what} `), actor(end.approved?.by), unseen(` ${done}, `), at);
+    }
     case 'dropped':
       return event(mark('cross', 'Ended with'), h('strong', {}, 'the drop'), doneBy(end.act.by), at);
     default:
