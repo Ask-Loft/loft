@@ -25,7 +25,8 @@ fn placeholder(role: &Role) -> Role {
         | Role::Tags
         | Role::Categories
         | Role::Terms
-        | Role::Lint => role.clone(),
+        | Role::Lint
+        | Role::Monitoring => role.clone(),
         Role::Product { .. } => Role::Product {
             product: any("product"),
         },
@@ -59,6 +60,7 @@ fn roles() -> Vec<Role> {
         Role::Categories,
         Role::Terms,
         Role::Lint,
+        Role::Monitoring,
         Role::Product { product: slug() },
         Role::Feature {
             product: slug(),

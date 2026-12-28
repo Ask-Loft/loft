@@ -47,6 +47,7 @@ pub enum Role {
     Categories,
     Terms,
     Lint,
+    Monitoring,
     Product {
         product: String,
     },
@@ -85,6 +86,7 @@ impl Role {
             [CATEGORIES] => Self::Categories,
             [TERMS] => Self::Terms,
             [LINT] => Self::Lint,
+            [MONITORING] => Self::Monitoring,
             ["products", product, "product.yaml"] => Self::Product {
                 product: (*product).to_owned(),
             },
@@ -120,6 +122,7 @@ impl Role {
             Self::Categories => CATEGORIES.to_owned(),
             Self::Terms => TERMS.to_owned(),
             Self::Lint => LINT.to_owned(),
+            Self::Monitoring => MONITORING.to_owned(),
             Self::Product { product } => format!("products/{product}/product.yaml"),
             Self::Feature {
                 product,
@@ -147,17 +150,18 @@ impl Role {
     }
 
     /// Whether the writer writes a file of this role from the document: every role but the
-    /// lint configuration, which the document does not hold.
+    /// lint configuration and the monitoring declaration, which the document does not hold.
     #[must_use]
     pub const fn is_written(&self) -> bool {
-        !matches!(self, Self::Lint)
+        !matches!(self, Self::Lint | Self::Monitoring)
     }
 
-    /// Whether the tree keeps the file as its bytes: the lint configuration and each copy.
+    /// Whether the tree keeps the file as its bytes: the lint configuration, the monitoring
+    /// declaration and each copy.
     #[must_use]
     pub const fn is_bytes(&self) -> bool {
         match self {
-            Self::Lint | Self::Copy { .. } => true,
+            Self::Lint | Self::Monitoring | Self::Copy { .. } => true,
             Self::Manifest
             | Self::Labels
             | Self::Tags

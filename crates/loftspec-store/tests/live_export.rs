@@ -4,7 +4,7 @@
 use std::time::Instant;
 use std::{env, fs};
 
-use crate::fixtures::{converted, with_lint};
+use crate::fixtures::{converted, with_companions};
 use loftspec::codec;
 use loftspec_store::{DocumentStore, FileStore};
 
@@ -14,7 +14,7 @@ fn a_live_v1_export_loads_and_saves_through_the_file_store() {
     let path = env::var("LOFTSPEC_V1_EXPORT").expect("LOFTSPEC_V1_EXPORT names a v1 export");
     let text = fs::read_to_string(path).unwrap();
     let document = converted(&text);
-    let scratch = with_lint();
+    let scratch = with_companions();
 
     let started = Instant::now();
     let saved = FileStore::open(&scratch.0)

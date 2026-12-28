@@ -8,7 +8,6 @@ use crate::codec::{self, Files, ReadError, Sites, companions, read_sited};
 use crate::inspect::check::{Placed, hashed};
 use crate::model::document::{Companions, Document};
 use crate::model::hash::{Roots, StateView, state_root};
-use crate::paths::{LINT, SpecPath};
 
 /// A tree read for a publish or a verification: its files, its document and where each of its
 /// elements sits. Reading it first is what makes a read error come before every other answer.
@@ -37,28 +36,25 @@ impl<'a> ReadTree<'a> {
         })
     }
 
-    /// The tree of the files the writer writes for a document held in memory, `spec/lint.yaml`
-    /// holding `lint` where it is given: the tree [`ReadTree::read`] reads from those files, its
-    /// document in the order the reader reads it. A document whose records hold only what the
-    /// strict reader accepts is read without parsing its files.
+    /// The tree of the files the writer writes for a document held in memory, with each text of
+    /// `companions` in its file: the tree [`ReadTree::read`] reads from those files, its document
+    /// in the order the reader reads it. A document whose records hold only what the strict
+    /// reader accepts is read without parsing its files.
     ///
     /// # Errors
     ///
-    /// Every read error the written files hold, as [`ReadTree::read`] gives them.
-    pub fn of_document(document: &Document, lint: Option<&'a str>) -> Result<Self, Vec<ReadError>> {
-        let (mut files, read) = codec::write_and_read(document);
+    /// Every read error those files hold, as [`ReadTree::read`] gives them.
+    pub fn of_document(
+        document: &Document,
+        companions: Companions<&'a str>,
+    ) -> Result<Self, Vec<ReadError>> {
+        let (files, read) = codec::write_and_read(document, companions);
         let (document, sites) = read?;
-        if let Some(text) = lint {
-            files.insert(SpecPath::new(LINT), text.as_bytes().to_vec());
-        }
         Ok(Self {
             files: Cow::Owned(files),
             document,
             sites,
-            companions: Companions {
-                lint,
-                monitoring: None,
-            },
+            companions,
         })
     }
 

@@ -1,6 +1,6 @@
 //! The files of a tree that hold no record of another file and that no record leaves: the
-//! manifest, `spec/labels.yaml`, the registries, `spec/lint.yaml` and each copy, each merged as
-//! the merge driver merges it.
+//! manifest, `spec/labels.yaml`, the registries, `spec/lint.yaml`, `spec/berth.yaml` and each
+//! copy, each merged as the merge driver merges it.
 
 use std::collections::BTreeMap;
 
@@ -10,7 +10,7 @@ use super::TreeMergeError;
 use super::sides::Trees;
 use crate::codec::Content;
 use crate::identity::Label;
-use crate::paths::{CATEGORIES, LABELS, LINT, MANIFEST, Role, SpecPath, TAGS, TERMS};
+use crate::paths::{CATEGORIES, LABELS, LINT, MANIFEST, MONITORING, Role, SpecPath, TAGS, TERMS};
 
 /// The merged single files, and the labels that two publishes gave apart.
 pub(super) struct Singles {
@@ -22,15 +22,15 @@ pub(super) struct Singles {
 ///
 /// # Errors
 ///
-/// The merge driver's refusal of a file, with its path: `spec/lint.yaml` that both sides
-/// changed to different contents.
+/// The merge driver's refusal of a file, with its path: one kept as its bytes, such as
+/// `spec/lint.yaml`, that both sides changed to different contents.
 pub(super) fn merge(trees: &Trees) -> Result<Singles, TreeMergeError> {
     let mut singles = Singles {
         files: BTreeMap::new(),
         disputed: Vec::new(),
     };
-    let named = [MANIFEST, LABELS, TAGS, CATEGORIES, TERMS, LINT].map(SpecPath::new);
-    for path in named.into_iter().chain(trees.copies()) {
+    let named = [MANIFEST, LABELS, TAGS, CATEGORIES, TERMS, LINT, MONITORING];
+    for path in named.map(SpecPath::new).into_iter().chain(trees.copies()) {
         let role = Role::of(&path).expect("a single file of the Format");
         let versions = trees.file(&path);
         let refused = |error| TreeMergeError::File {
@@ -50,7 +50,7 @@ type Merged = Option<(Content, Vec<Label>)>;
 
 /// One single file merged; none where the result lacks it. A registry that a side lacks is
 /// an empty one, and the result holds the registry where both sides hold it or where it holds
-/// an entry. The lint configuration, and the manifest or the bindings that one side lacks, merge
+/// an entry. A file kept as its bytes, and the manifest or the bindings that one side lacks, merge
 /// as one value: one side's change wins.
 fn merged(
     role: &Role,

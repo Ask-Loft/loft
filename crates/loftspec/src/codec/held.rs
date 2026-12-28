@@ -11,15 +11,18 @@ use super::files::{Files, Tree, keyed_records, read_file};
 use super::record::{Mode, Rec};
 use super::resolve::resolve;
 use super::{read_sited, written};
-use crate::model::document::Document;
+use crate::model::document::{Companions, Document};
+use crate::paths::{LINT, MONITORING, SpecPath};
 
 /// The document and the sites reading a tree gives, or every read error it holds.
 pub(crate) type Read = Result<(Document, Sites), Vec<ReadError>>;
 
-/// The files the writer writes for `document`, and what reading them back gives.
-pub(crate) fn write_and_read(document: &Document) -> (Files, Read) {
-    let (mut tree, files, sites) = written(document);
-    let held = (strictly_held(document, &tree) && read_conflicted(&mut tree, &files))
+/// The files the writer writes for `document`, with the texts of `companions` in theirs, and what
+/// reading them back gives.
+pub(crate) fn write_and_read(document: &Document, companions: Companions<&str>) -> (Files, Read) {
+    let (mut tree, mut files, sites) = written(document);
+    let beside = put_beside(&mut files, companions);
+    let held = (beside && strictly_held(document, &tree) && read_conflicted(&mut tree, &files))
         .then(|| check_tree(&tree).and_then(|()| resolve(&tree)))
         .and_then(Result::ok);
     let read = match held {
@@ -27,6 +30,20 @@ pub(crate) fn write_and_read(document: &Document) -> (Files, Read) {
         None => read_sited(&files),
     };
     (files, read)
+}
+
+/// Puts each text of `companions` in its file among `files`. Whether every one of them reads.
+fn put_beside(files: &mut Files, companions: Companions<&str>) -> bool {
+    let mut reads = true;
+    for (name, text) in [(LINT, companions.lint), (MONITORING, companions.monitoring)] {
+        let Some(bytes) = text.map(str::as_bytes) else {
+            continue;
+        };
+        let path = SpecPath::new(name);
+        reads = reads && read_file(&path, bytes, Mode::Strict).is_ok();
+        files.insert(path, bytes.to_vec());
+    }
+    reads
 }
 
 /// Whether the writer's records for `document` hold only what the strict reader accepts of a

@@ -5,6 +5,8 @@ mod bindings;
 mod choices;
 mod declaration;
 mod names;
+mod publish;
+mod tree;
 
 use loftspec::base::monitoring::Declaration;
 use loftspec::codec::read_declaration;
@@ -82,6 +84,9 @@ events:
     measures:
       - name: duration_ms
 ";
+
+/// A lint configuration, which a tree may hold beside its declaration.
+const LINT: &str = "rules:\n  - rule: SH-002\n    enabled: false\n";
 
 /// The declaration that `text` holds.
 #[track_caller]

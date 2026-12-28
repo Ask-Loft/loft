@@ -41,6 +41,7 @@ a key that stands in for the one `loft fmt` would have minted; never copy it.
 | `spec/categories.yaml` | The category registry for Constraint bindings | `loft init`, empty; then you and `loft fmt` |
 | `spec/terms.yaml` | The term list, optional | you and `loft fmt` |
 | `spec/lint.yaml` | The lint configuration, optional | you |
+| `spec/berth.yaml` | The monitoring declaration, optional | you |
 | `spec/products/<product>/product.yaml` | A Product and its Feature Groups | you and `loft fmt` |
 | `spec/products/<product>/<group>/<feature>.yaml` | One Feature, in its group's directory | you and `loft fmt` |
 | `spec/components/<component>.yaml` | One root Component and everything beneath it | you and `loft fmt` |

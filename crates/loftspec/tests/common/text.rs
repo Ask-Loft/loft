@@ -2,7 +2,7 @@
 
 use loftspec::change::fmt::format;
 use loftspec::codec::{self, Files, ReadError};
-use loftspec::paths::SpecPath;
+use loftspec::paths::{LINT, MONITORING, SpecPath};
 
 use super::small_document;
 
@@ -95,11 +95,20 @@ pub fn without_requirement(kind: &str) -> Files {
 
 /// `files` with `spec/lint.yaml` holding `lint`, or without the file.
 pub fn linted(files: &Files, lint: Option<&str>) -> Files {
+    holding(files, LINT, lint)
+}
+
+/// `files` with `spec/berth.yaml` holding `monitoring`, or without the file.
+pub fn declared(files: &Files, monitoring: Option<&str>) -> Files {
+    holding(files, MONITORING, monitoring)
+}
+
+/// `files` with the file at `at` holding `text`, or without the file.
+fn holding(files: &Files, at: &str, text: Option<&str>) -> Files {
     let mut files = files.clone();
-    let path = SpecPath::new(loftspec::paths::LINT);
-    match lint {
-        Some(lint) => files.insert(path, lint.as_bytes().to_vec()),
-        None => files.remove(&path),
+    match text {
+        Some(text) => files.insert(path(at), text.as_bytes().to_vec()),
+        None => files.remove(&path(at)),
     };
     files
 }

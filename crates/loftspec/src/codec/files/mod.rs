@@ -19,9 +19,9 @@ use crate::paths::{LINT, MONITORING, Role, SpecPath};
 pub type Files = BTreeMap<SpecPath, Vec<u8>>;
 
 /// The record kind the file holds at its top level; none for a file the tree keeps as its bytes
-/// ([`Role::is_bytes`]): the lint configuration, which stage 5 reads, and a copy, which the
-/// copies are read from apart. One classification so decides both how a file is read and how it
-/// is merged.
+/// ([`Role::is_bytes`]): the lint configuration, which stage 5 reads, the monitoring declaration,
+/// which holds no record of the document, and a copy, which the copies are read from apart. One
+/// classification so decides both how a file is read and how it is merged.
 pub(crate) const fn kind_of(role: &Role) -> Option<Kind> {
     if role.is_bytes() {
         return None;
@@ -38,11 +38,12 @@ pub(crate) const fn kind_of(role: &Role) -> Option<Kind> {
         Role::Interface { .. } => Some(Kind::Interface),
         Role::Decision { .. } => Some(Kind::Decision),
         // Kept as bytes, above.
-        Role::Lint | Role::Copy { .. } => None,
+        Role::Lint | Role::Monitoring | Role::Copy { .. } => None,
     }
 }
 
-/// One file's content: its records, or for the lint configuration and a copy its bytes.
+/// One file's content: its records, or its bytes for a file the tree keeps as them
+/// ([`Role::is_bytes`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Content {
     Record(Rec),
@@ -119,6 +120,11 @@ pub(crate) fn read_file(
     mode: Mode,
 ) -> Result<(Role, Content), ReadError> {
     let role = Role::of(path).ok_or_else(|| ReadError::at(path, None, Problem::UnknownFile))?;
+    if role == Role::Monitoring {
+        // A declaration that does not read is a read error of its tree, which keeps the bytes.
+        monitoring::read_declaration(bytes)?;
+        return Ok((role, Content::Bytes(bytes.to_vec())));
+    }
     let node = yaml::read(bytes).map_err(|error| ReadError::yaml(path, error))?;
     let Some(kind) = kind_of(&role) else {
         return Ok((role, Content::Bytes(bytes.to_vec())));
@@ -198,8 +204,8 @@ pub(super) fn write_files_keyed(tree: &Tree) -> (Files, Vec<WrittenKey<'_>>) {
     (files, keys)
 }
 
-/// A record file's or a registry's content as the writer lays it out, or the bytes of the lint
-/// configuration, which is written as it was read.
+/// A record file's or a registry's content as the writer lays it out, or the bytes of a file the
+/// tree keeps as them, which is written as it was read.
 fn out(content: &Content) -> Result<Out, &[u8]> {
     match content {
         Content::Record(record) => Ok(to_out(record)),

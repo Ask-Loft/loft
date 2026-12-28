@@ -243,6 +243,7 @@ fn messages(path: &SpecPath, error: MergeError) -> Vec<String> {
         MergeError::BothChanged => {
             let what = match Role::of(path) {
                 Some(Role::Copy { .. }) => "the copy of another document's Interface",
+                Some(Role::Monitoring) => "the monitoring declaration",
                 _ => "the lint configuration",
             };
             vec![format!(": both sides changed {what} to different contents")]
