@@ -79,6 +79,8 @@ requirements:
         name: "A text where the Format defines a list or a record is an error."
       - key: 01a2bbfb-9528-7097-a868-3d2cad7f27e7
         name: "A list or a record where the Format defines a text is an error."
+      - key: 01a2bcba-51f2-725d-b1a0-35ceb32946b8
+        name: "A text or a number written as a literal block is an error."
   - key: 01a2bbfa-c1d6-73ab-811b-53a5f9ec963b
     statement:
       form: unwanted

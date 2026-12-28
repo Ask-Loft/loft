@@ -44,6 +44,8 @@ requirements:
     criteria:
       - key: 01a2bbfa-c1d6-73ab-811b-536020328633
         name: "`p95`, `p99`, `median`, `mean`, `maximum`, `minimum` and `total` each combine the measure's values as the `aggregation` of the same name does in a Quality Attribute's target."
+      - key: 01a2bcba-51f2-725d-b1a0-35cc4f514674
+        name: "`p95` is the smallest of the measure's values that at least 95% of them do not exceed, `p99` the same at 99% and `median` the same at 50%."
       - key: 01a2bbfa-c1d6-73ab-811b-536148c0f2d0
         name: "`share` is the percentage of the events read that `counts` chooses."
       - key: 01a2bbfa-c1d6-73ab-811b-53627d74e274
@@ -133,7 +135,9 @@ requirements:
       - key: 01a2bbfa-c1d6-73ab-811b-537c9008ceb8
         name: "An event matches an entry with `not` when the dimension's value is not among the values listed."
       - key: 01a2bbfa-c1d6-73ab-811b-537d7a1b6e9f
-        name: "A listed value that begins with a digit and holds only digits and at least one `x`, such as `5xx`, is a pattern in which each `x` stands for any one digit."
+        name: "A listed value that begins with a digit and holds only digits and at least one `x`, such as `5xx`, is a pattern."
+      - key: 01a2bcba-51f2-725d-b1a0-35cda0c5ca5d
+        name: "Each `x` of a pattern stands for any one digit."
       - key: 01a2bbfa-c1d6-73ab-811b-537e15adea54
         name: "Any other listed value stands for itself, as it is written."
       - key: 01a2bbfe-dde1-76cf-8d95-911f166742f3
