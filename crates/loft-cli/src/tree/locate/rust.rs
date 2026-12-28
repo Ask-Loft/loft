@@ -22,16 +22,29 @@ pub(super) fn tests(root: Node<'_>, text: &str) -> Vec<Candidate> {
 fn function(node: Node<'_>, text: &str) -> Option<Candidate> {
     let name = text_of(node.child_by_field_name("name")?, text).to_owned();
     let mut first = node;
+    let mut ignored = false;
     let mut before = node;
     while let Some(previous) = before.prev_sibling() {
         match previous.kind() {
-            "attribute_item" => first = previous,
+            "attribute_item" => {
+                first = previous;
+                ignored |= first_named(previous)
+                    .and_then(first_named)
+                    .is_some_and(|path| matches!(text_of(path, text), "ignore" | "r#ignore"));
+            }
             kind if kind.ends_with("comment") => {}
             _ => break,
         }
         before = previous;
     }
-    Some(Candidate::between(name, first, node))
+    let mut candidate = Candidate::between(name, first, node);
+    candidate.lines.on_demand = ignored;
+    Some(candidate)
+}
+
+fn first_named(node: Node<'_>) -> Option<Node<'_>> {
+    node.named_children(&mut node.walk())
+        .find(|child| !child.kind().ends_with("comment"))
 }
 
 /// The functions written as tokens directly in the group `node` of a macro invocation; its
@@ -57,14 +70,13 @@ fn in_macro(node: Node<'_>, text: &str) -> Vec<Candidate> {
             continue;
         };
         let qualified = qualifiers(&tokens[..at], text);
-        let first = attributes(&tokens[..qualified], text)
+        let (attribute, ignored) = attributes(&tokens[..qualified], text);
+        let first = attribute
             .or_else(|| tokens.get(qualified).copied())
             .unwrap_or(*token);
-        found.push(Candidate::between(
-            text_of(*name, text).to_owned(),
-            first,
-            body,
-        ));
+        let mut candidate = Candidate::between(text_of(*name, text).to_owned(), first, body);
+        candidate.lines.on_demand = ignored;
+        found.push(candidate);
     }
     found
 }
@@ -109,7 +121,8 @@ fn qualifiers(tokens: &[Node<'_>], text: &str) -> usize {
 }
 
 /// The first token of the attributes, each `#` and a group in brackets, that end `tokens`.
-fn attributes<'tree>(tokens: &[Node<'tree>], text: &str) -> Option<Node<'tree>> {
+fn attributes<'tree>(tokens: &[Node<'tree>], text: &str) -> (Option<Node<'tree>>, bool) {
+    let mut ignored = false;
     let mut first = None;
     let mut end = tokens.len();
     while end >= 2 {
@@ -117,8 +130,15 @@ fn attributes<'tree>(tokens: &[Node<'tree>], text: &str) -> Option<Node<'tree>> 
         if text_of(hash, text) != "#" || !text_of(group, text).starts_with('[') {
             break;
         }
+        ignored |= first_named(group)
+            .is_some_and(|name| matches!(text_of(name, text), "ignore" | "r#ignore"))
+            && group
+                .children(&mut group.walk())
+                .filter(|n| !n.kind().ends_with("comment"))
+                .nth(2)
+                .is_some_and(|next| matches!(text_of(next, text), "]" | "="));
         first = Some(hash);
         end -= 2;
     }
-    first
+    (first, ignored)
 }

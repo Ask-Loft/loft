@@ -45,18 +45,22 @@ pub(super) fn merge_kinds(key: Key, sides: &[Flat; 3], sure: &BTreeSet<Key>) -> 
 }
 
 /// `merged` where it forms one of its kind's variants. Read as the merged kind, a version of
-/// another kind may form none; the first version that forms one is then taken whole, as ours,
-/// theirs, then base.
+/// another kind may form none. Take the fields of the first valid version, in order from
+/// ours through theirs to base, without discarding the merged conflicts.
 fn formed(merged: Rec, ours: &Rec, theirs: &Rec, base: Option<&Rec>) -> Rec {
     if variant_holds(&merged) {
         return merged;
     }
-    [ours, theirs]
+    let fallback = [ours, theirs]
         .into_iter()
         .chain(base)
         .find(|version| variant_holds(version))
-        .unwrap_or(ours)
-        .clone()
+        .unwrap_or(ours);
+    Rec {
+        fields: fallback.fields.clone(),
+        position: fallback.position,
+        ..merged
+    }
 }
 
 /// The record's kind in the result. A kind that lacks a list in which a side holds a record
@@ -124,14 +128,17 @@ fn kept(key: Key, sides: &[Flat; 3], known: &mut BTreeMap<Key, bool>) -> bool {
     kept
 }
 
+/// Whether a field or conflict path takes the same shape in both kinds.
+pub(super) fn shaped_alike(kind: Kind, other: Kind, path: &str) -> bool {
+    let shape = side_shape(kind, path);
+    shape.is_some() && shape == side_shape(other, path)
+}
+
 /// `record` read as a record of `kind`: the fields, and the conflicts, whose values `kind`
 /// shapes as the record's own kind does, and base's value of each field the record's kind does
 /// not define so; a side that changed the kind has not deleted such a field.
 fn as_kind(record: &Rec, kind: Kind, base: Option<&Rec>) -> Rec {
-    let alike = |path: &str| {
-        let shape = side_shape(kind, path);
-        shape.is_some() && shape == side_shape(record.kind, path)
-    };
+    let alike = |path: &str| shaped_alike(kind, record.kind, path);
     let mut read = Rec {
         kind,
         position: record.position,

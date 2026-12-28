@@ -103,6 +103,14 @@ fn a_merged_record_that_keeps_its_base_variant_is_read_back_without_a_read_error
     let (text, conflicts) = merged(&base, &ours, &theirs);
     assert!(conflicts > 0, "{text}");
     read_back(FEATURE, &text);
+
+    // The tentative form conflict is discarded when the merged statement has no variant.
+    // Only the fallback's conflicts should update the carried records.
+    let old = merged(&base, &theirs, &ours).0;
+    let (_, after) = old.split_once(CRITERIA).unwrap();
+    let (held, _) = after.split_once("qualityAttributes:").unwrap();
+    let carrying = with(&ours, &[(CRITERIA, &format!("{CRITERIA}{held}"))]);
+    assert_eq!(merged(&base, &carrying, &theirs), (text, conflicts));
 }
 
 #[test]
@@ -200,4 +208,35 @@ fn a_list_conflict_the_merge_writes_again_is_written_once_beside_the_one_ours_ca
     assert_eq!(conflicts, 1, "{again}");
     let conflict = tags_conflict(&SHARED_TAGS, &OURS_GAMMA_FIRST, &THEIRS_GAMMA_LAST);
     assert!(again.ends_with(&conflict), "{again}");
+}
+
+#[test]
+fn a_rediscovered_list_conflict_swaps_whole_lists_without_reordering_their_items() {
+    let base = tagged(&BASE_TAGS);
+    for (ours, theirs) in [(OUR_TAGS, THEIR_TAGS), (THEIR_TAGS, OUR_TAGS)] {
+        let old = tags_conflict(&BASE_TAGS, &theirs, &ours);
+        let carrying = format!("{}{old}", tagged(&ours));
+        let (text, count) = merged(&base, &carrying, &tagged(&theirs));
+        assert_eq!(count, 1, "{text}");
+        assert!(
+            text.ends_with(&tags_conflict(&BASE_TAGS, &ours, &theirs)),
+            "{text}"
+        );
+    }
+}
+
+#[test]
+fn changing_only_the_order_within_one_list_alternative_keeps_both_conflicts() {
+    let base = tagged(&BASE_TAGS);
+    let first = tags_conflict(&BASE_TAGS, &OUR_TAGS, &THEIR_TAGS);
+    let other = tags_conflict(&BASE_TAGS, &OUR_TAGS, &["delta", "gamma", "beta", "alpha"]);
+    let (text, count) = merged(&base, &format!("{base}{first}"), &format!("{base}{other}"));
+    assert_eq!(count, 2, "{text}");
+    assert!(
+        text.ends_with(&format!(
+            "{first}{}",
+            other.trim_start_matches("conflicts:\n")
+        )),
+        "{text}"
+    );
 }

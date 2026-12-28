@@ -1203,6 +1203,13 @@ yard-read/$defs/assembly/properties/qa/properties/proof/properties/criteria/item
 yard-read/$defs/assembly/properties/qa/properties/proof/properties/criteria/items/properties/passes
 yard-read/$defs/assembly/properties/qa/properties/proof/properties/criteria/items/properties/rules
 yard-read/$defs/assembly/properties/qa/properties/proof/properties/criteria/items/properties/tests
+yard-read/$defs/assembly/properties/qa/properties/proof/properties/criteria/items/properties/tests/items/properties/file
+yard-read/$defs/assembly/properties/qa/properties/proof/properties/criteria/items/properties/tests/items/properties/located
+yard-read/$defs/assembly/properties/qa/properties/proof/properties/criteria/items/properties/tests/items/properties/locations
+yard-read/$defs/assembly/properties/qa/properties/proof/properties/criteria/items/properties/tests/items/properties/locations/items/properties/firstLine
+yard-read/$defs/assembly/properties/qa/properties/proof/properties/criteria/items/properties/tests/items/properties/locations/items/properties/lastLine
+yard-read/$defs/assembly/properties/qa/properties/proof/properties/criteria/items/properties/tests/items/properties/name
+yard-read/$defs/assembly/properties/qa/properties/proof/properties/criteria/items/properties/tests/items/properties/onDemand
 yard-read/$defs/assembly/properties/qa/properties/proof/properties/criteria/items/properties/unverified
 yard-read/$defs/assembly/properties/qa/properties/proof/properties/cycle
 yard-read/$defs/assembly/properties/qa/properties/proof/properties/note

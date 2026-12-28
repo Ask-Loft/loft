@@ -147,6 +147,8 @@ requirements:
       - key: 01a15ff9-7815-7465-989c-2413d141102b
         name: "A record that one side deleted and that no place in the result can take, because a side changed the kind of its parent, is not kept for a reference, and the merge is refused as one whose result does not read."
       - key: 01a15fb5-ece7-757a-9d44-fd0f688cdb8b
-        name: "A field that both sides changed apart, whose base value names a record that both sides deleted, holds ours' value beside its conflict record."
+        name: "When both sides change a field apart and delete the record its base value names, the field holds beside its conflict record the value of the first side that defines it as the merged kind does, ours before theirs, unless that value breaks the record's variant."
+      - key: 01a2a8e7-ca48-7037-bc55-8e5ee48eba24
+        name: "If replacing a reference to a record both sides deleted leaves its holder without a valid variant, the holder's conflicting fields take their values together from the first side of the merged kind, ours before theirs."
       - key: 01a15fb5-ece7-757a-9d44-fd10c97c68aa
         name: "Merging the same three trees twice gives the conflict record of a record kept for a reference the same identifier."
