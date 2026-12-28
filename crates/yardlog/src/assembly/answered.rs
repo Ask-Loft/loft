@@ -48,6 +48,26 @@ pub fn sub(intent: &Intent, number: u32) -> Option<&SubPlan> {
     subs(intent).find_map(|(at, planned)| (at == number).then_some(planned))
 }
 
+/// The sub-assembly `planned` of a split, in words: by its number `number`, and its name where it
+/// has one.
+#[must_use]
+pub fn sub_in_words(number: u32, planned: &SubPlan) -> String {
+    match &planned.name {
+        Some(name) => format!("the sub-assembly {number} (\"{name}\")"),
+        None => format!("the sub-assembly {number}"),
+    }
+}
+
+/// The sub-assembly `number` of the split of the main Assembly whose Yard Log is `main`, in words,
+/// as [`sub_in_words`] gives it.
+#[must_use]
+pub fn sub_of_main_in_words(main: &YardLog, number: u32) -> String {
+    match asked(main).and_then(|intent| sub(intent, number)) {
+        Some(planned) => sub_in_words(number, planned),
+        None => format!("the sub-assembly {number}"),
+    }
+}
+
 words! {
     /// What a spec diff does to a node: it adds it, changes it or removes it.
     Touch { Added = "added", Changed = "changed", Removed = "removed" }

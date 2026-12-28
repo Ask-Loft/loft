@@ -63,7 +63,6 @@ impl OwnedNode {
     pub(super) fn adopting(mut self, mut old: Self) -> Self {
         let mut beneath = Children::default();
         old.exchange(&mut beneath);
-        self.exchange(&mut Children::default());
         self.exchange(&mut beneath);
         match (self, old) {
             (Self::Component(component), Self::RootComponent(RootComponent { slug, .. })) => {

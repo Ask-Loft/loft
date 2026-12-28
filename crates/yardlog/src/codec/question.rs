@@ -5,7 +5,7 @@
 use loft_common::yaml::{Node, Out};
 
 use super::acts::{Field, flag, optional, text, texts, token};
-use super::reader::{Fields, Read, at};
+use super::reader::{Fields, Read, sub_number};
 use crate::record::body::{BaseMove, Choice, Gap, GapSub, Issue, Question, Touched, TouchedNode};
 use crate::record::keys::{BlockKey, RunKey};
 
@@ -121,16 +121,7 @@ pub(super) fn read(fields: &mut Fields<'_>) -> Read<Question> {
 fn read_gap(node: &Node) -> Read<Gap> {
     let mut fields = Fields::of(node)?;
     let mut raised = Fields::of(fields.required("subAssembly")?)?;
-    let number = raised.integer("number")?;
-    let number = u32::try_from(number)
-        .ok()
-        .filter(|number| *number > 0)
-        .ok_or_else(|| {
-            at(
-                raised.position,
-                format!("`{number}` is no sub-assembly's number"),
-            )
-        })?;
+    let number = sub_number(raised.integer("number")?, raised.position)?;
     let sub = GapSub {
         number,
         name: raised.text("name")?,

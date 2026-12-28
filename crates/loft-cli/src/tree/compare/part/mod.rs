@@ -86,7 +86,7 @@ pub fn given(
     }
     if let Err(errors) = hash_document(&document) {
         let integrity = errors.integrity.iter().map(ToString::to_string);
-        let cycles = errors.cycles.iter().map(|cycle| format!("{cycle:?}"));
+        let cycles = errors.cycles.iter().map(ToString::to_string);
         let errors: Vec<String> = integrity.chain(cycles).collect();
         return Err(format!(
             "the tree with the part does not index: {}",

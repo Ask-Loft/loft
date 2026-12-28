@@ -46,16 +46,20 @@ pub fn keep(
 }
 
 /// Takes the notices kept for the session of `agent`, a session's main agent, oldest first, each
-/// as the agent reads it; none for a subagent, whose session's notices stay kept. The home's lock
-/// is taken only where a notice is kept for the session.
+/// as the agent reads it; none for a subagent, whose session's notices stay kept. The session's
+/// chain is read only where a notice is kept at all, and the home's lock taken only where one is
+/// kept for the session.
 pub fn take(home: &Home, agent: &Agent) -> Result<Vec<String>, Failure> {
     if agent.subagent.is_some() {
+        return Ok(Vec::new());
+    }
+    let kept = home_json::object(home.read(HomeFile::Notices)?.as_deref());
+    if kept.is_empty() {
         return Ok(Vec::new());
     }
     let key = Continuations::read(Some(home))?
         .identity(agent)
         .session_key();
-    let kept = home_json::object(home.read(HomeFile::Notices)?.as_deref());
     if !kept.contains_key(&key) {
         return Ok(Vec::new());
     }

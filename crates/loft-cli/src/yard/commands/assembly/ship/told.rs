@@ -111,16 +111,28 @@ fn told(
     if told.wrote {
         wrote(agent, main.tree(), at);
     }
+    let sub = (of.sub, branch.store.branch());
+    tell_merge(main.tree(), sub, notice, (agent, at));
+    Ok((main, told))
+}
+
+/// Keeps the notice of a merge, as [`merged`] gives it where there is one, of the sub-assembly
+/// `key` on `branch`, for the last session of the main whose worktree is `tree`, unless it is the
+/// session of `agent`, who recorded the merge at `at`.
+pub fn tell_merge(
+    tree: &std::path::Path,
+    (key, branch): (YardLogKey, &str),
+    notice: Option<(String, String)>,
+    (agent, at): (&Agent, Time),
+) {
     if let Some((name, text)) = notice {
-        let (key, branch) = (of.sub, branch.store.branch());
         let about = notices::Told {
             name: &name,
             key,
             branch,
         };
-        last::tell(main.tree(), (&about, &text), Some(agent), at);
+        last::tell(tree, (&about, Some(&text)), Some(agent), at);
     }
-    Ok((main, told))
 }
 
 /// What the main's last session is told of the merge, by `commit`, of its sub-assembly whose Yard

@@ -54,8 +54,7 @@ impl Sight {
     /// Keeps the call of `tool` at `at` where it is one of Yard's tools and the first the session
     /// made.
     pub fn heard(&mut self, tool: Option<&str>, at: Time) {
-        let Some(tool) = tool.filter(|tool| tool.starts_with(PREFIX) && tool.len() <= LONGEST)
-        else {
+        let Some(tool) = tool.filter(|tool| is_yard_tool(tool)) else {
             return;
         };
         self.called.get_or_insert_with(|| Called {
@@ -123,6 +122,10 @@ fn names(value: &Value) -> Option<Vec<String>> {
     let names: Vec<String> = (value.as_array()?.iter())
         .map(|name| name.as_str().map(str::to_owned))
         .collect::<Option<_>>()?;
-    let yard = |name: &String| name.starts_with(PREFIX) && name.len() <= LONGEST;
-    (!names.is_empty() && names.iter().all(yard)).then_some(names)
+    (!names.is_empty() && names.iter().all(|name| is_yard_tool(name))).then_some(names)
+}
+
+/// Whether `name` names one of Yard's tools as the Loft mod registers them.
+fn is_yard_tool(name: &str) -> bool {
+    name.starts_with(PREFIX) && name.len() <= LONGEST
 }

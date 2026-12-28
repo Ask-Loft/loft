@@ -161,14 +161,7 @@ fn planned<'a>(main: &'a YardLog, block: &Block, task: &Task) -> Result<&'a SubP
     let Some(Readiness::Waiting(at_work)) = waits::readiness(main, number) else {
         return Ok(planned);
     };
-    let intent = answered::asked(main);
-    let named = |number: u32| {
-        let planned = intent.and_then(|intent| answered::sub(intent, number));
-        match planned.and_then(|planned| planned.name.as_deref()) {
-            Some(name) => format!("the sub-assembly {number} (\"{name}\")"),
-            None => format!("the sub-assembly {number}"),
-        }
-    };
+    let named = |number: u32| answered::sub_of_main_in_words(main, number);
     let waited: Vec<String> = at_work.into_iter().map(named).collect();
     Err(Unsplit::Waiting {
         sub: named(number),

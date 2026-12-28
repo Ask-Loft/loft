@@ -17,12 +17,11 @@ use yardlog::write::ship::{Pull, pull};
 use yardlog::write::split::{self, Untold};
 use yardlog_store::Held;
 
-use super::told::merged;
+use super::told::{merged, tell_merge};
 use crate::yard::branch::{self, Branch, Unapplied};
-use crate::yard::caller::notices;
 use crate::yard::commands::assembly::shipped;
 use crate::yard::failure::{self, Failure};
-use crate::yard::working_tree::{last, wrote};
+use crate::yard::working_tree::wrote;
 
 /// Records, on the main Assembly's branch `branch`, Yard Log as it is `held`, the merge of the
 /// pull request `record` by its merge commit `commit`, for the main's task `named`: the outcome,
@@ -53,15 +52,8 @@ pub fn record(
     if told.wrote {
         wrote(agent, branch.tree(), at);
     }
-    if let Some((name, text)) = notice {
-        let (key, on) = (told.sub.key, told.sub.branch.as_str());
-        let about = notices::Told {
-            name: &name,
-            key,
-            branch: on,
-        };
-        last::tell(branch.tree(), (&about, &text), Some(agent), at);
-    }
+    let sub = (told.sub.key, told.sub.branch.as_str());
+    tell_merge(branch.tree(), sub, notice, (agent, at));
     let (sub, sub_wrote) = in_sub(branch, &told.sub, record);
     let mut fields = branch.fields(told.revision);
     fields["assembly"] = assembly;

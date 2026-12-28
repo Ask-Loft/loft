@@ -27,11 +27,10 @@ use yardlog::record::line::{GateId, SPEC_APPROVED};
 use yardlog::write::reached::{self as taken, Approved};
 use yardlog::write::split;
 use yardlog::{Actor, Agent, Time, YardLog, YardLogKey};
-use yardlog_store::home::Home;
 
 use crate::tree::compare::part;
 use crate::yard::branch::{Branch, Unapplied};
-use crate::yard::caller::notices::{self, Told};
+use crate::yard::caller::notices::Told;
 use crate::yard::session::guard::{pinned, state_root_at};
 use crate::yard::working_tree::last;
 
@@ -176,7 +175,7 @@ impl Reaching {
                      its spec diff is approved again.",
                     self.main.to
                 );
-                let told = (&self.main.told(), text.as_str());
+                let told = (&self.main.told(), Some(text.as_str()));
                 last::tell(branch.tree(), told, self.recorder(), held.at);
             }
         }
@@ -218,35 +217,23 @@ impl Reaching {
     /// holds, the notice of what it `took`, where it was paused or resumed; whether that session's
     /// agent recorded the main's return, which keeps it none.
     fn tell(&self, there: &Branch, sub: &AtWork, took: &Value) -> bool {
-        let Some(home) = Home::from_env() else {
-            return false;
-        };
-        let Ok(Some(session)) = last::session(&home, there.tree()) else {
-            return false;
-        };
-        if (self.recorder()).is_some_and(|agent| last::is_of(&home, agent, &session)) {
-            return true;
-        }
-        if let Some(text) = self.notice(took) {
-            let (at, _) = self.made();
-            let _ = notices::keep(&home, &session, (&self.main.told_of(sub), &text), at);
-        }
-        false
+        let text = self.notice(took);
+        let told = (&self.main.told_of(sub), text.as_deref());
+        let (at, _) = self.made();
+        last::tell(there.tree(), told, self.recorder(), at)
     }
 
     /// What the last session of a sub-assembly is told of what it `took`: that the main's return
     /// paused it, or that the main's approval resumed it, at its station or back at Specify; none
     /// where it took neither.
     fn notice(&self, took: &Value) -> Option<String> {
-        let main = format!(
-            "its main Assembly \"{}\", on `{}`,",
-            self.main.name, self.main.branch
-        );
+        let (name, branch) = (&self.main.name, &self.main.branch);
+        let main = format!("its main Assembly \"{name}\", on `{branch}`,");
         match &self.reach {
             Reach::Hold(held) if took["outcome"] == "paused" => Some(format!(
-                "{} was sent back to {}{}. It is paused until the main's spec diff is approved \
-                 again: do nothing on it while it is paused.",
-                capitalized(&main),
+                "Its main Assembly \"{name}\", on `{branch}`, was sent back to {}{}. It is paused \
+                 until the main's spec diff is approved again: do nothing on it while it is \
+                 paused.",
                 self.main.to,
                 for_reason(&held.reason)
             )),
@@ -360,14 +347,6 @@ fn for_reason(reason: &str) -> String {
     } else {
         format!(", for the person's reason: \"{reason}\"")
     }
-}
-
-/// `text` with its first letter made upper case.
-fn capitalized(text: &str) -> String {
-    let mut chars = text.chars();
-    chars.next().map_or_else(String::new, |first| {
-        first.to_uppercase().chain(chars).collect()
-    })
 }
 
 /// The nodes of a part that `changed`, as a resume gives them, in words.

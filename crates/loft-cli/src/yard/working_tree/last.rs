@@ -41,24 +41,34 @@ pub fn session(home: &Home, tree: &Path) -> Result<Option<SessionKey>, Failure> 
     Ok(None)
 }
 
-/// Keeps the notice `text`, which tells of the Assembly `about`, for the last session of the
-/// Assembly whose worktree is `tree`, at `at`; none where the Assembly has no last session, or it
-/// is the session of `recorder`, whose command recorded what the notice tells, or `~/.yard/`
-/// cannot be reached. A notice that cannot be kept leaves the record it tells of standing.
-pub fn tell(tree: &Path, (about, text): (&Told<'_>, &str), recorder: Option<&Agent>, at: Time) {
+/// Keeps the notice `text`, where there is one, which tells of the Assembly `about`, for the last
+/// session of the Assembly whose worktree is `tree`, at `at`; none where the Assembly has no last
+/// session, or it is the session of `recorder`, whose command recorded what the notice tells, or
+/// `~/.yard/` cannot be reached. A notice that cannot be kept leaves the record it tells of
+/// standing. It answers whether the last session is the recorder's.
+pub fn tell(
+    tree: &Path,
+    (about, text): (&Told<'_>, Option<&str>),
+    recorder: Option<&Agent>,
+    at: Time,
+) -> bool {
     let Some(home) = Home::from_env() else {
-        return;
+        return false;
     };
     let Ok(Some(last)) = session(&home, tree) else {
-        return;
+        return false;
     };
-    if !recorder.is_some_and(|recorder| is_of(&home, recorder, &last)) {
+    if recorder.is_some_and(|recorder| is_of(&home, recorder, &last)) {
+        return true;
+    }
+    if let Some(text) = text {
         let _ = notices::keep(&home, &last, (about, text), at);
     }
+    false
 }
 
 /// Whether `agent` runs in the session `session`, or one that continues it.
-pub fn is_of(home: &Home, agent: &Agent, session: &SessionKey) -> bool {
+fn is_of(home: &Home, agent: &Agent, session: &SessionKey) -> bool {
     Continuations::read(Some(home))
         .is_ok_and(|known| known.identity(agent).session_key() == session.to_string())
 }

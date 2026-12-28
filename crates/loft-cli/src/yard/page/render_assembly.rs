@@ -150,14 +150,7 @@ fn starts(log: &YardLog) -> Option<Value> {
 /// that `says`; none where it has started or ended, or the person has not approved the plan.
 pub fn start(main: &YardLog, number: u32) -> Option<Value> {
     let listed = |numbers: &[u32]| {
-        let intent = answered::asked(main);
-        let each = numbers.iter().map(|&number| {
-            let planned = intent.and_then(|intent| answered::sub(intent, number));
-            match planned.and_then(|planned| planned.name.as_ref()) {
-                Some(name) => format!("the sub-assembly {number} (\"{name}\")"),
-                None => format!("the sub-assembly {number}"),
-            }
-        });
+        let each = (numbers.iter()).map(|&number| answered::sub_of_main_in_words(main, number));
         let one = numbers.len() == 1;
         (each.collect::<Vec<_>>().join(" and "), one)
     };
