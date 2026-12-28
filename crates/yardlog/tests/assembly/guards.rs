@@ -403,3 +403,40 @@ fn the_commits_the_person_answered_with_a_rebase_are_those_whose_answer_chose_on
     assert_eq!(answered(&log).collect::<Vec<_>>(), ["b1", "b2", "b3"]);
     assert_eq!(rebase_chosen(&log).collect::<Vec<_>>(), ["b1", "b3"]);
 }
+
+#[test]
+fn words_that_name_a_base_move_option_choose_it_for_the_follow_base_guard_and_the_station_it_names()
+{
+    let mut log = planned();
+    move_to(&mut log, "build", "qa", 9);
+    let on_base = Asked {
+        on_base: true,
+        ..Asked::default()
+    };
+    let facts = yardlog::write::Facts {
+        base: BaseFacts {
+            asked: BTreeMap::from([("b1".to_owned(), on_base)]),
+            ..BaseFacts::default()
+        },
+        ..facts()
+    };
+    let batch = json!([{"id": "q1", "kind": "question", "stage": "qa", "header": "Base",
+                        "prompt": "The base moved.", "baseMove": "b1"}]);
+    let sending = Context {
+        send: true,
+        ..context(&main_agent(), 10)
+    };
+    try_write_given(&mut log, &batch, &sending, &facts).unwrap();
+    let reply = Reply {
+        block: log.find(&handle("q1")).unwrap().key,
+        given: Given::Answer {
+            chosen: Vec::new(),
+            words: Some(" rebase AND go back to build ".to_owned()),
+            notes: None,
+        },
+    };
+    respond::answer_with(&mut log, &[reply], &person(Channel::Terminal, 11), &facts).unwrap();
+    assert_eq!(rebase_chosen(&log).collect::<Vec<_>>(), ["b1"]);
+    let current = log.assembly().unwrap().current().unwrap();
+    assert_eq!(current.station.as_str(), "build");
+}

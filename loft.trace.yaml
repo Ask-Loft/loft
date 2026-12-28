@@ -38703,6 +38703,15 @@ links:
       - file: "crates/yardlog/tests/assembly/guards.rs"
         name: "the_commits_the_person_answered_with_a_rebase_are_those_whose_answer_chose_one"
         body: 6d478a4eef1930a59c4e22c61337263e8cbaa3b31fe3cd3c1f7c4b954c4cdfe9
+  - node: 01a2bc0a-10be-7187-b2ae-a3707f51b0ae
+    reviewed: abe6b998c7f35340a394dc0c968ccb3e98ee173a2432119ac720214f12123b0b
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/answers.rs"
+        name: "words_that_name_a_base_move_option_send_the_assembly_back_or_let_a_rebase_through_as_it_does"
+        body: 32a970ebd08ba2a4c8c393d308cd092d0873b5c374a13cd5cf6bf2c606ffd953
+      - file: "crates/yardlog/tests/assembly/guards.rs"
+        name: "words_that_name_a_base_move_option_choose_it_for_the_follow_base_guard_and_the_station_it_names"
+        body: d90e0cef7b2da4a72240f497cdc4eae92377542a775a89c50ec28124c2ffebd8
   - node: 01a298d5-86f0-75c5-89ca-82b8fea9f107
     reviewed: 61c1243aabae77a1cba57e66235079332883f0df7baab49a01a504fbc01ba6d5
     tests:
@@ -42276,6 +42285,63 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/answers/answers.test.js"
         name: "a send that cannot reach the page server says so, and its button can be pressed again"
         body: 74efc61aa3ff69587e6c9738adbe86342492302335ac05b060fe0de04efd731f
+  - node: 01a2bc0a-10bb-7502-8287-01125f7cfdba
+    reviewed: 3b8513716b7f4e227b26de85903df6f3f3ed323e1848b1d7fb755dac9fb7f86a
+    tests:
+      - file: "crates/yardlog/tests/answers.rs"
+        name: "words_that_name_an_option_s_label_but_for_case_and_blanks_choose_it_on_the_page_and_in_the_terminal"
+        body: b57b6758b1c24ee565741cf6059ec95b22db00d676a817bd0ed02301fdf6d839
+      - file: "crates/loft-cli/tests/yard/commands/answer.rs"
+        name: "words_that_name_an_option_s_label_are_read_as_that_option_chosen_beside_the_person_s_words"
+        body: 8c0b068d34f114d2e60c276b1a61695f2158a07a4337ccc73944ce9b30e189e1
+  - node: 01a2bc0a-10bb-7502-8287-0113d4ca2c56
+    reviewed: 58ec3b85a1fdc4247aea604241ef868126f0d07a516a08e6b08cd7684a9a0dd2
+    tests:
+      - file: "crates/yardlog/tests/answers.rs"
+        name: "words_that_name_an_option_s_label_but_for_case_and_blanks_choose_it_on_the_page_and_in_the_terminal"
+        body: b57b6758b1c24ee565741cf6059ec95b22db00d676a817bd0ed02301fdf6d839
+      - file: "crates/yardlog/tests/answers.rs"
+        name: "words_that_name_no_label_stay_the_person_s_own_and_an_answer_that_chooses_keeps_its_choice"
+        body: 07111c9d54084acf0b5f010afdc7ae9919451ce3651426c54c7b39810b3b5577
+  - node: 01a2bc0a-10bb-7502-8287-0114ce759a8e
+    reviewed: 83357c6bc9a7a2369b45ed5213cf75ad2cf129791a939e8d3ab7b343d7c3addd
+    tests:
+      - file: "crates/yardlog/tests/answers.rs"
+        name: "words_that_name_no_label_stay_the_person_s_own_and_an_answer_that_chooses_keeps_its_choice"
+        body: 07111c9d54084acf0b5f010afdc7ae9919451ce3651426c54c7b39810b3b5577
+      - file: "crates/loft-cli/tests/yard/commands/answer.rs"
+        name: "words_that_name_an_option_s_label_are_read_as_that_option_chosen_beside_the_person_s_words"
+        body: 8c0b068d34f114d2e60c276b1a61695f2158a07a4337ccc73944ce9b30e189e1
+  - node: 01a2bc0a-10bb-7502-8287-01153bda1d37
+    reviewed: 8f1469e959a0f255b1e783212ebb559f2b3228fb27c3c010eb3ca7e81c97d180
+    tests:
+      - file: "crates/yardlog/tests/answers.rs"
+        name: "words_that_name_no_label_stay_the_person_s_own_and_an_answer_that_chooses_keeps_its_choice"
+        body: 07111c9d54084acf0b5f010afdc7ae9919451ce3651426c54c7b39810b3b5577
+  - node: 01a2bc0a-10bb-7502-8287-0116e1b4e473
+    reviewed: b7cccb2fc1a5c41ec1e003d25bc7a8b72718c591d76658729599f0746fe58727
+    tests:
+      - file: "crates/yardlog/tests/assembly/guards.rs"
+        name: "words_that_name_a_base_move_option_choose_it_for_the_follow_base_guard_and_the_station_it_names"
+        body: d90e0cef7b2da4a72240f497cdc4eae92377542a775a89c50ec28124c2ffebd8
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/answers.rs"
+        name: "words_that_name_a_base_move_option_send_the_assembly_back_or_let_a_rebase_through_as_it_does"
+        body: 32a970ebd08ba2a4c8c393d308cd092d0873b5c374a13cd5cf6bf2c606ffd953
+  - node: 01a2bc0a-10bb-7502-8287-0117abd0718d
+    reviewed: 860017f4329bdc95e08c5097a829656b9df1f2b677cdd9bb17d986f23b013bd4
+    tests:
+      - file: "crates/yardlog/tests/assembly/guards.rs"
+        name: "words_that_name_a_base_move_option_choose_it_for_the_follow_base_guard_and_the_station_it_names"
+        body: d90e0cef7b2da4a72240f497cdc4eae92377542a775a89c50ec28124c2ffebd8
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/answers.rs"
+        name: "words_that_name_a_base_move_option_send_the_assembly_back_or_let_a_rebase_through_as_it_does"
+        body: 32a970ebd08ba2a4c8c393d308cd092d0873b5c374a13cd5cf6bf2c606ffd953
+  - node: 01a2bc0a-10bb-7502-8287-011816e619a4
+    reviewed: 596bd47400461705f8185186875bf2f9b4958320f9d6f9345e56425d20ce9936
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/answer.rs"
+        name: "words_that_name_an_option_s_label_are_read_as_that_option_chosen_beside_the_person_s_words"
+        body: 8c0b068d34f114d2e60c276b1a61695f2158a07a4337ccc73944ce9b30e189e1
   - node: 01a1646f-546c-7521-9643-bbddef0f8d85
     reviewed: c8334794b880d031fe2004c8513edaf6c0223f94818ecdecae4e50564dc9ea9c
     tests:

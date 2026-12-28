@@ -372,6 +372,62 @@ fn closing_withdraws_every_open_submission_and_refuses_answers_after() {
     );
 }
 
+/// Answers `q1` of a fresh Yard Log in `channel`, choosing `chosen` with the person's `words`, and
+/// gives the answer recorded.
+fn answered_with(channel: Channel, chosen: &[&str], words: &str) -> Given {
+    let mut log = planned();
+    let mut asked = question("q1");
+    asked["options"] = json!([{"label": "Top shelf"}, {"label": "Bottom"}]);
+    sent(&mut log, &json!([asked]), 2);
+    let reply = Reply {
+        block: log.find(&handle("q1")).unwrap().key,
+        given: Given::Answer {
+            chosen: chosen.iter().map(|label| (*label).to_owned()).collect(),
+            words: Some(words.to_owned()),
+            notes: None,
+        },
+    };
+    respond::answer(&mut log, &[reply], &person(channel, 3)).unwrap();
+    let block = log.find(&handle("q1")).unwrap();
+    query::counted(&log, block).unwrap().given.clone()
+}
+
+/// An answer that chooses `chosen` with the person's `words`.
+fn chose(chosen: &[&str], words: &str) -> Given {
+    Given::Answer {
+        chosen: chosen.iter().map(|label| (*label).to_owned()).collect(),
+        words: Some(words.to_owned()),
+        notes: None,
+    }
+}
+
+#[test]
+fn words_that_name_an_option_s_label_but_for_case_and_blanks_choose_it_on_the_page_and_in_the_terminal()
+ {
+    for channel in [Channel::Page, Channel::Terminal] {
+        for words in ["top shelf", "  TOP SHELF\n", "Top shelf"] {
+            assert_eq!(
+                answered_with(channel, &[], words),
+                chose(&["Top shelf"], words),
+                "{channel:?}: {words:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn words_that_name_no_label_stay_the_person_s_own_and_an_answer_that_chooses_keeps_its_choice() {
+    for channel in [Channel::Page, Channel::Terminal] {
+        for words in ["Top", "the top shelf", "Top  shelf"] {
+            assert_eq!(answered_with(channel, &[], words), chose(&[], words));
+        }
+        assert_eq!(
+            answered_with(channel, &["Bottom"], "top shelf"),
+            chose(&["Bottom"], "top shelf")
+        );
+    }
+}
+
 #[test]
 fn a_main_agent_of_another_session_takes_up_an_open_submission() {
     let mut log = planned();

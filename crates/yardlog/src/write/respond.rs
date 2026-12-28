@@ -86,7 +86,9 @@ pub fn answer_with(
     if log.is_closed() {
         return Err(Refused::Closed);
     }
-    let replies: Vec<Reply> = replies.iter().map(|reply| stationed(log, reply)).collect();
+    let replies: Vec<Reply> = (replies.iter())
+        .map(|reply| named(log, stationed(log, reply)))
+        .collect();
     for reply in &replies {
         check(log, reply, who.channel)?;
     }
@@ -142,6 +144,34 @@ fn stationed(log: &YardLog, reply: &Reply) -> Reply {
         && let Some(current) = log.assembly().and_then(|assembly| assembly.current())
     {
         *station = Some(current.station.clone());
+    }
+    reply
+}
+
+/// `reply`, choosing the option of its question whose label its words name, but for the case of
+/// their letters and the blanks around them, where it chooses none: the person's words stay
+/// beside the option, which every reader of the answer then takes as chosen.
+fn named(log: &YardLog, mut reply: Reply) -> Reply {
+    let Given::Answer {
+        chosen,
+        words: Some(words),
+        ..
+    } = &mut reply.given
+    else {
+        return reply;
+    };
+    let Some(Body::Question(question)) = (log.block(reply.block)).map(|(_, b)| &b.current().body)
+    else {
+        return reply;
+    };
+    let said = words.trim().to_lowercase();
+    let label = (question.options.iter())
+        .map(|option| &option.label)
+        .find(|label| label.trim().to_lowercase() == said);
+    if chosen.is_empty()
+        && let Some(label) = label
+    {
+        chosen.push(label.clone());
     }
     reply
 }

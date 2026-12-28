@@ -22,7 +22,7 @@ use crate::yard::assembly::{planned, specifying, started_with, work};
 use crate::yard::codex;
 
 /// The base as git last fetched it, as an agent names it.
-const BASE: &str = "origin/develop";
+pub(super) const BASE: &str = "origin/develop";
 
 /// A rebase, a merge and a pull that each bring the base into the branch.
 const BRINGING: [&str; 3] = [
@@ -34,12 +34,12 @@ const BRINGING: [&str; 3] = [
 /// The index entry of an unmerged path.
 const BLOB: &str = "e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1";
 
-fn served(yard: &Yard) -> Served {
+pub(super) fn served(yard: &Yard) -> Served {
     Served::start(yard, &["--tree", &yard.scratch.0.display().to_string()])
 }
 
 /// The reason the Claude Yard hook denies session `s1`'s main agent `command` with, where it does.
-fn denial(yard: &Yard, command: &str) -> Option<String> {
+pub(super) fn denial(yard: &Yard, command: &str) -> Option<String> {
     denied(&hook(yard, &running(yard, command), None)).map(str::to_owned)
 }
 
