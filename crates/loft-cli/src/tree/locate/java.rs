@@ -7,7 +7,7 @@ use super::{Candidate, canonical, each, text_of};
 
 pub(super) fn tests<'tree>(root: Node<'tree>, text: &str) -> Vec<Candidate<'tree>> {
     let mut found = Vec::new();
-    each(root, &mut |node| {
+    each(root, &mut |node, _| {
         if matches!(node.kind(), "method_declaration" | "class_declaration")
             && let Some(name) = node.child_by_field_name("name")
         {

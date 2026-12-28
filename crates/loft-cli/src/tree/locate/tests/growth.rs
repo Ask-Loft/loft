@@ -150,6 +150,26 @@ fn four_times_the_rust_tests_with_an_attribute_in_modules_four_times_as_deep_are
 }
 
 #[test]
+fn four_times_the_python_tests_with_a_decorator_in_if_blocks_four_times_as_deep_are_located_in_less_than_eight_times_the_time()
+ {
+    let file = |n: usize| {
+        let open = lines(n, |text, at| writeln!(text, "{}if flag:", " ".repeat(at)));
+        let indent = " ".repeat(n);
+        let tests = lines(n, |text, at| {
+            writeln!(text, "{indent}@skip\n{indent}def t{at}(): pass")
+        });
+        format!("{open}{tests}")
+    };
+    let check = |n: usize, parsed: &ParsedFile| {
+        assert_eq!(parsed.tests.len(), n);
+        assert!(parsed.tests.iter().all(|test| test.lines.on_demand));
+        // The last test starts at its decorator.
+        assert_eq!(last(parsed), (format!("t{}", n - 1).as_str(), 3 * n - 1));
+    };
+    assert_growth(100, located("deep.py", file, check));
+}
+
+#[test]
 fn four_times_the_go_subtests_in_blocks_four_times_as_deep_are_located_in_less_than_eight_times_the_time()
  {
     let file = |n: usize| {

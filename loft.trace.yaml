@@ -12150,6 +12150,12 @@ links:
       - file: "crates/loft-cli/src/tree/locate/tests/growth.rs"
         name: "four_times_the_rust_tests_with_an_attribute_in_modules_four_times_as_deep_are_located_in_less_than_eight_times_the_time"
         body: b91d91fe091e1ab12a607bd60b1aa8edfe2301c0b7c874dc8a3c284c15e7c3b3
+  - node: 01a2bc28-787f-75bf-8d4a-d4e51ca677a5
+    reviewed: 194c7859c5e6cd887fe70c8092e382161843fc08af0a822065d0b3f3a4af7151
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/growth.rs"
+        name: "four_times_the_python_tests_with_a_decorator_in_if_blocks_four_times_as_deep_are_located_in_less_than_eight_times_the_time"
+        body: 97e6f676ec9412f4459b9c9b38d6871fbaa901ec3c5957ebc5468ddfacdee97d
   - node: 01a2bc28-787f-75bf-8d4a-d4e6833f9874
     reviewed: 97d07465270b18dfd9c86b5846f3c5599268304c505d0cc357b976bc82acf033
     tests:

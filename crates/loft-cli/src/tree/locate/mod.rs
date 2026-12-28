@@ -188,13 +188,15 @@ fn text_of<'a>(node: Node<'_>, text: &'a str) -> &'a str {
     &text[node.byte_range()]
 }
 
-/// Every node of the tree under `root`, `root` first, each before its children.
-fn each<'tree>(root: Node<'tree>, visit: &mut impl FnMut(Node<'tree>)) {
+/// Every node of the tree under `root`, `root` first, each before its children, with the node it
+/// is a child of: tree-sitter finds a node's parent by walking down from the root, at a cost as
+/// long as the node lies deep.
+fn each<'tree>(root: Node<'tree>, visit: &mut impl FnMut(Node<'tree>, Option<Node<'tree>>)) {
     let mut cursor = root.walk();
-    let mut stack = vec![root];
-    while let Some(node) = stack.pop() {
-        visit(node);
+    let mut stack = vec![(root, None)];
+    while let Some((node, parent)) = stack.pop() {
+        visit(node, parent);
         let children: Vec<Node<'_>> = node.children(&mut cursor).collect();
-        stack.extend(children.into_iter().rev());
+        stack.extend(children.into_iter().rev().map(|child| (child, Some(node))));
     }
 }

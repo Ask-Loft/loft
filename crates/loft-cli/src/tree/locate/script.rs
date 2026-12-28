@@ -27,7 +27,7 @@ pub(super) fn tests<'tree>(root: Node<'tree>, text: &str) -> Vec<Candidate<'tree
     // the calls within it, where a climb from each call to the one around it would cost a walk
     // down from the root for each parenthesis or assertion between them.
     let mut called_again = HashSet::new();
-    each(root, &mut |node| {
+    each(root, &mut |node, _| {
         if node.kind() != "call_expression" {
             return;
         }

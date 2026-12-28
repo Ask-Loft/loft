@@ -10,7 +10,7 @@ use super::{Candidate, each, text_of};
 
 pub(super) fn tests<'tree>(root: Node<'tree>, text: &str) -> Vec<Candidate<'tree>> {
     let mut found = Vec::new();
-    each(root, &mut |node| {
+    each(root, &mut |node, _| {
         if node.kind() == "token_tree" {
             found.extend(in_macro(node, text));
         } else {
