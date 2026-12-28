@@ -153,6 +153,8 @@ requirements:
         name: "A Rust test whose body nests parentheses 12,000 deep is located within a stack of 1 MiB."
       - key: 01a2bba5-9b6f-751a-b949-34b5c7f9042a
         name: "A JavaScript test registered through 8,000 chained modifiers is located within a stack of 1 MiB."
+      - key: 01a2bbd5-ac25-7641-80c8-24a8ba82381c
+        name: "A Python test whose body nests brackets 12,000 deep is located within a stack of 1 MiB."
   - key: 01a145e9-aa7f-769e-a7f5-f23774dc6c4b
     statement:
       form: ubiquitous
