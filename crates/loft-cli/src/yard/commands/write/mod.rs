@@ -99,10 +99,9 @@ fn attempt(dir: &Path, args: WriteArgs, pending: Pending) -> Result<Value, Failu
     );
     let state_root = spec_root(&held, &inputs, args.send, dir);
     let model = model(&inputs, &agent);
-    let applied = branch.update(|current| {
-        let parent = parent::settle(&branch, args.parent.as_ref(), &inputs, current.as_ref())
-            .map_err(Unapplied::Failed)?;
-        let base = parent::base_opened(parent, args.parent.as_ref(), &base);
+    let named = args.parent.as_ref();
+    let applied = parent::update(&branch, named, &inputs, &held, |current, parent| {
+        let base = parent::base_opened(parent, named, &base);
         // Asked under the lock, so that the commits are those of the cycle as this write finds it.
         let facts = Facts {
             state_root: state_root.clone(),
@@ -115,7 +114,7 @@ fn attempt(dir: &Path, args: WriteArgs, pending: Pending) -> Result<Value, Failu
             current,
             (&branch_name, base, parent),
             (&inputs, &summaries),
-            context,
+            context.clone(),
             (&reports, &facts),
             crate::yard::now,
         )
