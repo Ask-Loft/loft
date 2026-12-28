@@ -4,6 +4,7 @@
 //! stops short of a lock, gives no label and is prepared on any branch; one made as its remote
 //! allocates as any publish does; and each publish is based on the state its lock names.
 
+use std::collections::BTreeSet;
 use std::num::NonZeroU64;
 
 use loftspec::canonical::Digest;
@@ -23,6 +24,7 @@ use loftspec::model::edge::{Edge, SubjectRole};
 use loftspec::model::hash::{Roots, hash_document};
 
 use crate::common::publishing::{at, clean_main, clean_on};
+use crate::common::text::{declared, linted};
 use crate::common::{key, label, small_document};
 
 fn on(branch: Option<&str>) -> RepoState {
@@ -176,6 +178,28 @@ fn a_connected_documents_publish_not_made_as_its_remote_stops_short_of_a_lock() 
         element: ConstraintId::new(key(7)).into(),
     };
     assert_eq!(allocated(&as_remote), [given]);
+}
+
+#[test]
+fn a_connected_documents_publish_not_made_as_its_remote_gives_the_state_root_of_its_whole_tree() {
+    let lint = Some("rules:\n  - rule: SH-002\n    enabled: false\n");
+    let monitoring = Some("sources:\n  - name: shelf\nevents:\n  - name: search\n");
+    let (files, lock) = connected();
+    let state = |lint, monitoring| {
+        let files = declared(&linted(&files, lint), monitoring);
+        let (_, _, state, _) = prepared(run(&files, None, Some(&lock), Made::NotAsRemote));
+        assert_eq!(state, ReadTree::read(&files).unwrap().roots().unwrap().1);
+        state
+    };
+    let states = [
+        state(None, None),
+        state(lint, None),
+        state(None, monitoring),
+        state(lint, monitoring),
+    ];
+    assert_eq!(states[0], lock.state_root);
+    let distinct: BTreeSet<Digest> = states.into_iter().collect();
+    assert_eq!(distinct.len(), 4);
 }
 
 #[test]

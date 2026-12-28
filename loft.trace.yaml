@@ -1296,6 +1296,9 @@ links:
       - file: "crates/loftspec/tests/hash/state_view.rs"
         name: "under_state_view_2_any_change_of_the_lint_configuration_changes_the_state_root"
         body: 0a10522472edb3a9db4e1820952f0c15817755f6b4fb75cb3af4c8c2ac1519ea
+      - file: "crates/loftspec/tests/change/publish/connected.rs"
+        name: "a_connected_documents_publish_not_made_as_its_remote_gives_the_state_root_of_its_whole_tree"
+        body: 8ce374e2e7f8975bd7693c05610d8a7fa9fe593643b23c26a952c59c39a69c62
   - node: 01a156a1-0a9f-763f-9aaa-d3e0e6f78ebc
     reviewed: 1903a47106531b995bb83e3e11e9a176b4b76c823ab5c899e1c6ab5dac7fa221
     tests:
@@ -8166,6 +8169,9 @@ links:
       - file: "crates/loftspec/tests/interop/render/mod.rs"
         name: "the_projections_of_a_tree_with_a_monitoring_declaration_name_its_state_root"
         body: 6128c6326bd7498f4ff81e0242ccf8508c6ca41c1aee145d035c8ff6dec8c37c
+      - file: "crates/loft-cli/tests/tree/render.rs"
+        name: "the_projections_of_a_published_tree_with_a_monitoring_declaration_name_the_locks_state_root"
+        body: 8dd97e65fa6f5d87e4500eed513d13c87a176114f5b3e8248b4d429c75662b40
   - node: 2b1c1786-49e5-4b2f-b144-457a90a4b9e5
     reviewed: b43a76a77ca3faa300fc5f3c32ceddb89bd4c547cf7ecd85360fdfa99c3e49fc
     tests:
@@ -8208,6 +8214,9 @@ links:
       - file: "crates/loftspec/tests/interop/render/mod.rs"
         name: "the_projections_of_a_tree_with_a_monitoring_declaration_name_its_state_root"
         body: 6128c6326bd7498f4ff81e0242ccf8508c6ca41c1aee145d035c8ff6dec8c37c
+      - file: "crates/loft-cli/tests/tree/render.rs"
+        name: "the_projections_of_a_published_tree_with_a_monitoring_declaration_name_the_locks_state_root"
+        body: 8dd97e65fa6f5d87e4500eed513d13c87a176114f5b3e8248b4d429c75662b40
   - node: e4fbc2f6-dfc5-456b-a3ff-24fd696a5db3
     reviewed: d979ce12983cbde95f7e2ba3171126eab647bbbd6ac2d3888764da1e8ebdf83d
     tests:
@@ -14376,6 +14385,9 @@ links:
       - file: "crates/loftspec/tests/hash/monitoring.rs"
         name: "any_change_of_a_declaration_changes_the_state_root_under_both_state_views"
         body: 6336d4d1a84f1037459986a9eb583883061f7a70dfedafda35e2720ba8d2467c
+      - file: "crates/loftspec/tests/change/publish/connected.rs"
+        name: "a_connected_documents_publish_not_made_as_its_remote_gives_the_state_root_of_its_whole_tree"
+        body: 8ce374e2e7f8975bd7693c05610d8a7fa9fe593643b23c26a952c59c39a69c62
   - node: 01a2bbfa-c1d6-73ab-811b-53d4952058a1
     reviewed: bb7fa620071fe02f915526f0832811289daf95af0a65a1fb264b496ec5bbe690
     tests:
@@ -14412,6 +14424,9 @@ links:
       - file: "crates/loftspec/tests/monitoring/publish.rs"
         name: "a_tree_whose_declaration_alone_changed_is_published_again_under_the_next_sequence"
         body: b600c3aea0abd1148eae29d1f10f0f7d56082819228c867eab9a498a63142f8a
+      - file: "crates/loft-cli/tests/connect/publish/connected.rs"
+        name: "a_monitoring_declaration_added_since_the_lock_is_sent_and_the_returned_lock_pins_it"
+        body: 0641848905ffbd0a4f5d5ecd25a5c1c10d0d38d889aa73e57c100fa7fdf206d4
   - node: 01a2bbfa-c1d6-73ab-811b-53dbadcb6da2
     reviewed: fdf7654759307205feea1e507e54617364c1cef6d55aee52cdb42207671e5aed
     tests:
@@ -14430,6 +14445,9 @@ links:
       - file: "crates/loftspec/tests/monitoring/publish.rs"
         name: "a_publish_that_rewrites_a_withdrawn_label_leaves_a_declaration_as_it_is"
         body: 7641a5d0287bf825cb0d026c9e592b13e22ed8585ebfc036ba06b3c549ee8bc7
+      - file: "crates/loft-cli/tests/connect/publish/connected.rs"
+        name: "a_monitoring_declaration_added_since_the_lock_is_sent_and_the_returned_lock_pins_it"
+        body: 0641848905ffbd0a4f5d5ecd25a5c1c10d0d38d889aa73e57c100fa7fdf206d4
   - node: 01a1d600-053b-77ad-8132-b98169820900
     reviewed: 1eec5b8a9c4f69a36e631d989dad171ef286f3412d790558be031843502542ce
     tests:
@@ -22485,18 +22503,27 @@ links:
       - file: "crates/loftspec/tests/documents/held.rs"
         name: "a_tree_built_from_a_held_document_holds_its_written_files_and_its_lint_text"
         body: b1b6a9f6a4fb84175c816bb8ac7d6fbcbe48e0aa89035cd4499a45270b592e48
+      - file: "crates/loftspec/src/codec/held.rs"
+        name: "a_document_is_written_with_each_text_given_in_its_file_and_no_file_for_one_not_given"
+        body: c614b602f95fee46fa03241b62b3ce9fdf497aebc9f99c123577eab71f8ea906
   - node: 01a2bbfa-c1d4-71c9-bb26-0d2687d25f6e
     reviewed: c0d845fdcb82736ee132387712e8c27fbe294ebfe79a164c5bc33e83d357f764
     tests:
       - file: "crates/loftspec/tests/documents/held.rs"
         name: "a_tree_built_from_a_held_document_holds_the_declaration_given_and_none_without_one"
         body: 00dcdd48a1a1342b22c9ff9630ee0385efc315596dceb1c5b549284f72507c29
+      - file: "crates/loftspec/src/codec/held.rs"
+        name: "a_document_is_written_with_each_text_given_in_its_file_and_no_file_for_one_not_given"
+        body: c614b602f95fee46fa03241b62b3ce9fdf497aebc9f99c123577eab71f8ea906
   - node: 01a2bbfa-c1d4-71c9-bb26-0d278362116a
     reviewed: becb2e3693ce9a03f44333a567f7c5074b1596008d345610f50a7a7e4b40a434
     tests:
       - file: "crates/loftspec/tests/documents/held.rs"
         name: "a_tree_built_from_a_held_document_holds_the_declaration_given_and_none_without_one"
         body: 00dcdd48a1a1342b22c9ff9630ee0385efc315596dceb1c5b549284f72507c29
+      - file: "crates/loftspec/src/codec/held.rs"
+        name: "a_document_is_written_with_each_text_given_in_its_file_and_no_file_for_one_not_given"
+        body: c614b602f95fee46fa03241b62b3ce9fdf497aebc9f99c123577eab71f8ea906
   - node: 01a15fd0-f427-715f-bf7b-9fc4d4658632
     reviewed: 7287ad90a9f17b21a55d5a606bebd1c7f85c7372677642ef3f344edff8241182
     tests:

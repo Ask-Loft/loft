@@ -69,6 +69,25 @@ fn a_connected_publish_sends_its_delta_and_writes_the_labels_and_lock_the_remote
 }
 
 #[test]
+fn a_monitoring_declaration_added_since_the_lock_is_sent_and_the_returned_lock_pins_it() {
+    let run = connected(2, 2, RemoteScenario::accepting);
+    let declaration = "sources:\n  - name: shelf\nevents:\n  - name: search\n";
+    fs::write(run.scratch.file("berth.yaml"), declaration).unwrap();
+    let output = run.publish();
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let result = document(&output);
+    assert_eq!(result["outcome"], "published");
+    assert_eq!(result["publishSequence"], 3);
+    assert_eq!(paths(&run.sent(), "added"), ["spec/berth.yaml"]);
+    let head = run.remote.states().last().unwrap().clone();
+    assert_eq!(head.files["spec/berth.yaml"], declaration);
+    assert_eq!(run.lock(), head.lock, "the returned lock is written");
+    let written = fs::read_to_string(run.scratch.file("berth.yaml")).unwrap();
+    assert_eq!(written, declaration);
+    assert_eq!(document(&run.publish())["outcome"], "unchanged");
+}
+
+#[test]
 fn a_publish_whose_answer_was_lost_is_sent_again_with_its_retry_key_and_replayed() {
     let run = connected(1, 1, RemoteScenario::accepting);
     run.change();

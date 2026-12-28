@@ -91,3 +91,34 @@ fn read_apart(tree: &mut Tree, files: &Files) -> bool {
 fn holds_conflicts(record: &Rec) -> bool {
     !record.conflicts.is_empty() || record.children().any(holds_conflicts)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::write_and_read;
+    use crate::codec::{Files, read};
+    use crate::model::document::Companions;
+    use crate::paths::{LINT, MANIFEST, MONITORING, SpecPath};
+
+    const DOCUMENT: &str = "format: loftspec/1\nalgorithm: sha256-jcs/1\n\
+                            documentKey: 00000000-0000-7000-8000-000000000001\n";
+    const RULES: &str = "rules:\n  - rule: SH-002\n    enabled: false\n";
+    const DECLARATION: &str = "sources:\n  - name: shelf\nevents:\n  - name: search\n";
+
+    #[test]
+    fn a_document_is_written_with_each_text_given_in_its_file_and_no_file_for_one_not_given() {
+        let manifest = Files::from([(SpecPath::new(MANIFEST), DOCUMENT.into())]);
+        let document = read(&manifest).unwrap();
+        for (lint, monitoring) in [
+            (None, None),
+            (Some(RULES), None),
+            (None, Some(DECLARATION)),
+            (Some(RULES), Some(DECLARATION)),
+        ] {
+            let (files, read) = write_and_read(&document, Companions { lint, monitoring });
+            assert!(read.is_ok(), "{read:?}");
+            let held = |name| files.get(&SpecPath::new(name)).map(Vec::as_slice);
+            assert_eq!(held(LINT), lint.map(str::as_bytes));
+            assert_eq!(held(MONITORING), monitoring.map(str::as_bytes));
+        }
+    }
+}
