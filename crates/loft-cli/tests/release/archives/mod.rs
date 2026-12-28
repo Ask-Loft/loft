@@ -12,6 +12,7 @@ use std::process::{Command, Output};
 
 use sha2::{Digest as _, Sha256};
 
+use crate::common::npm::{executable, stand_in, stand_ins};
 use crate::common::workflow::read;
 use crate::common::{PLATFORMS, Scratch, stderr, stdout, workspace};
 
@@ -32,14 +33,6 @@ fn text(path: &Path) -> &str {
     path.to_str().unwrap()
 }
 
-fn executable(platform: &str) -> &'static str {
-    if platform.starts_with("win32") {
-        "loft.exe"
-    } else {
-        "loft"
-    }
-}
-
 fn archive(platform: &str) -> String {
     let extension = if platform.starts_with("win32") {
         "zip"
@@ -49,22 +42,10 @@ fn archive(platform: &str) -> String {
     format!("loft-{VERSION}-{platform}.{extension}")
 }
 
-/// What the stand-in binary of `platform` holds.
-fn stand_in(platform: &str) -> String {
-    format!("the binary for {platform}\n")
-}
-
-/// A stand-in binary for each platform, without its execute bits, as a download of the build's
-/// artifacts leaves it.
+/// The [`stand_ins`] of a release, in the scratch directory.
 fn binaries(scratch: &Scratch) -> PathBuf {
     let binaries = scratch.0.join("binaries");
-    for platform in PLATFORMS {
-        let dir = binaries.join(platform);
-        fs::create_dir_all(&dir).unwrap();
-        let binary = dir.join(executable(platform));
-        fs::write(&binary, stand_in(platform)).unwrap();
-        fs::set_permissions(&binary, fs::Permissions::from_mode(0o644)).unwrap();
-    }
+    stand_ins(&binaries);
     binaries
 }
 
