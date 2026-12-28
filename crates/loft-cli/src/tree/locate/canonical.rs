@@ -34,7 +34,7 @@ pub(super) fn text(root: Node<'_>, text: &str, span: Range<usize>, python: bool)
         continued: false,
         python,
     };
-    canonical.visit(root, &span);
+    canonical.walk(root, &span);
     canonical.out
 }
 
@@ -53,39 +53,38 @@ struct Canonical<'a> {
 }
 
 impl Canonical<'_> {
-    /// The tokens of `node` within `span`, from the first child that reaches into it to the last
-    /// that starts inside it, so a test costs its own size, not the file's.
-    fn visit(&mut self, node: Node<'_>, span: &Range<usize>) {
+    /// The tokens of `root` within `span`, each node visited before its children. The nodes still
+    /// to visit wait on a stack of their own, not the thread's, so a file nested however deep
+    /// takes no more of the thread's stack than a flat one.
+    fn walk(&mut self, root: Node<'_>, span: &Range<usize>) {
+        let mut pending = vec![root];
+        while let Some(node) = pending.pop() {
+            if self.visit(node, span) {
+                push_children(node, span, &mut pending);
+            }
+        }
+    }
+
+    /// Writes `node` as one token, notes a backslash that continues the line, or passes over a
+    /// comment or a node outside `span`. Whether its children remain to be visited.
+    fn visit(&mut self, node: Node<'_>, span: &Range<usize>) -> bool {
         if node.end_byte() <= span.start || node.start_byte() >= span.end {
-            return;
+            return false;
         }
         let kind = node.kind();
         if kind == "line_continuation" {
             self.continued = true;
-            return;
+            return false;
         }
         if kind.ends_with("comment") {
-            return;
+            return false;
         }
         let inside = span.start <= node.start_byte() && node.end_byte() <= span.end;
         if inside && (LITERALS.contains(&kind) || node.child_count() == 0) {
             self.token(node);
-            return;
+            return false;
         }
-        let mut cursor = node.walk();
-        if cursor.goto_first_child_for_byte(span.start).is_none() {
-            return;
-        }
-        loop {
-            let child = cursor.node();
-            if child.start_byte() >= span.end {
-                break;
-            }
-            self.visit(child, span);
-            if !cursor.goto_next_sibling() {
-                break;
-            }
-        }
+        true
     }
 
     fn token(&mut self, node: Node<'_>) {
@@ -135,6 +134,28 @@ impl Canonical<'_> {
         }
         self.continued = false;
     }
+}
+
+/// Pushes onto `pending` the children of `node` from the first that reaches into `span` to the
+/// last that starts inside it, so a test costs its own size, not the file's. The first child ends
+/// on top, so it is visited first.
+fn push_children<'tree>(node: Node<'tree>, span: &Range<usize>, pending: &mut Vec<Node<'tree>>) {
+    let mut cursor = node.walk();
+    if cursor.goto_first_child_for_byte(span.start).is_none() {
+        return;
+    }
+    let first = pending.len();
+    loop {
+        let child = cursor.node();
+        if child.start_byte() >= span.end {
+            break;
+        }
+        pending.push(child);
+        if !cursor.goto_next_sibling() {
+            break;
+        }
+    }
+    pending[first..].reverse();
 }
 
 /// Text between JSX tags as JSX reads it: each line trimmed of spaces and tabs where it meets a

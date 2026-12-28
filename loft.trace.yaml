@@ -12051,6 +12051,18 @@ links:
       - file: "crates/loft-cli/src/tree/locate/tests/canonical.rs"
         name: "a_line_break_written_as_cr_lf_is_read_as_lf"
         body: 86a0c7fd2967a8f5e94569e7153e32f55d0bbd91535480150eceb0761214061b
+  - node: 01a2bba5-9b6f-751a-b949-34b41a44e953
+    reviewed: 3b2094007fd7e56ed0c90b87445319db61777a8fb76fe07b18b3d235ebd14be2
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/deep.rs"
+        name: "a_rust_test_whose_parentheses_nest_12000_deep_is_located_on_a_1_mib_stack"
+        body: cf7ea0e863b839be1704341217f81b677ac4476abd3e8ae23f918d33f4152f90
+  - node: 01a2bba5-9b6f-751a-b949-34b5c7f9042a
+    reviewed: 5b1cfcf651b3560edc56389fb5f54364232586490a862edcaf9c2e070552eafa
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/deep.rs"
+        name: "a_javascript_test_registered_through_8000_modifiers_is_located_on_a_1_mib_stack"
+        body: 6c08cfd892402b5be03ee74ee15cf782f4ec1597aeb6dc486f9a30349a35afa5
   - node: 01a145e9-aa7f-769e-a7f5-f238d62398b6
     reviewed: 4bf759bfeabea5b7654d40d4cca5445b06bf39d086272757a3b9a4961acdddfe
     tests:
