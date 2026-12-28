@@ -93,7 +93,7 @@ fn a_cycle_that_names_no_cycle_of_the_assembly_is_refused_at_its_line() {
 #[test]
 fn a_cycle_in_yard_log_of_the_third_format_is_refused_at_its_line() {
     let (mut written, order, _) = a_task_and_a_note();
-    let root = written[ROOT].replacen("format: yardlog/4", "format: yardlog/3", 1);
+    let root = written[ROOT].replacen("format: yardlog/5", "format: yardlog/3", 1);
     written.insert(ROOT.to_owned(), root);
     let task_s = written[&order]
         .lines()
@@ -117,7 +117,7 @@ fn the_versions_of_a_yard_log_of_the_third_format_record_no_cycle_and_its_next_w
                 .filter(|line| !line.trim_start().starts_with("cycle: "))
                 .collect();
             let text = format!("{}\n", kept.join("\n")).replacen(
-                "format: yardlog/4",
+                "format: yardlog/5",
                 "format: yardlog/3",
                 1,
             );

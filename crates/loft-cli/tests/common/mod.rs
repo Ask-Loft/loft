@@ -35,6 +35,7 @@ use software_plant::{Clock, GitScenario, Installed, real_git};
 /// The time every run reads unless a test gives another: 2026-01-01T00:00:00Z.
 /// The files the Format places beside `spec/`.
 pub use loftspec_store::journal::BESIDE;
+pub use skill::skill_source;
 pub use telemetry::{CLOSED, offline};
 
 /// The Reading List's files, as the writer writes them.
@@ -142,11 +143,6 @@ pub fn shown(path: &Path) -> String {
         .unwrap()
         .display()
         .to_string()
-}
-
-/// The source of the `loft-spec` skill.
-pub fn skill_source() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("skill/loft-spec")
 }
 
 /// A directory removed when the test ends.

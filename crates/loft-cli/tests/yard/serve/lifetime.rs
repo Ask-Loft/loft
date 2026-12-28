@@ -22,6 +22,15 @@ use crate::common::{EPOCH, Scratch, stderr};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+/// The formats this `loft` reads, the oldest first.
+const READS: [&str; 5] = [
+    "yardlog/1",
+    "yardlog/2",
+    "yardlog/3",
+    "yardlog/4",
+    "yardlog/5",
+];
+
 /// The page's file `name`, as kept in the repository.
 fn page_file(name: &str) -> Vec<u8> {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -335,10 +344,7 @@ fn server_json_gives_the_port_process_id_version_formats_and_addresses() {
     assert_eq!(named["port"], served.port);
     assert_eq!(named["pid"], served.child.id());
     assert_eq!(named["version"], VERSION);
-    assert_eq!(
-        named["formats"],
-        json!(["yardlog/1", "yardlog/2", "yardlog/3", "yardlog/4"])
-    );
+    assert_eq!(named["formats"], json!(READS));
 }
 
 #[test]
@@ -348,10 +354,7 @@ fn the_version_is_reported_without_the_control_token() {
     let version = served.get("/api/version");
     assert_eq!(version.status, 200);
     assert_eq!(version.json()["loft"], VERSION);
-    assert_eq!(
-        version.json()["formats"]["reads"],
-        json!(["yardlog/1", "yardlog/2", "yardlog/3", "yardlog/4"])
-    );
+    assert_eq!(version.json()["formats"]["reads"], json!(READS));
 }
 
 #[test]

@@ -29,7 +29,7 @@ use crate::yard::page::views::Views;
 use crate::yard::session::guard::{Judged, Pending, state_root_at};
 use crate::yard::working_tree::{Follows, target, wrote};
 
-pub const SCHEMA: &str = "loft-yard-write/4";
+pub const SCHEMA: &str = "loft-yard-write/5";
 const OUTCOME: &str = "written";
 
 /// Runs `loft yard write`, whose guards hear what `pending` gives of the events the writer's

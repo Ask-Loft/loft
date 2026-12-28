@@ -4,10 +4,9 @@
 //! delegates, the worktrees each session wrote Yard Log in, the directory of each session's main
 //! agent, the sessions that asked for Yard, the control token, each session's events, the record
 //! of each Assembly that shipped on the machine and, in connected mode, the outbox of versions not
-//! yet sent to Yard Server. Each
-//! file is written whole to a temporary file beside it and renamed into place, so a reader never
-//! meets one half written; a change that reads a file and writes it back holds the directory's
-//! lock while it does.
+//! yet sent to Yard Server. Each file is written whole to a temporary file beside it and renamed
+//! into place, so a reader never meets one half written; a change that reads a file and writes it
+//! back holds the directory's lock while it does.
 
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};

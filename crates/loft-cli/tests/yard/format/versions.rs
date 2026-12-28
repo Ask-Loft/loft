@@ -1,7 +1,7 @@
 //! Yard Log across format versions, as a process: one in `yardlog/1`, as a released `loft`
 //! wrote it, read as it is, upgraded whole to the current format by a write while it is open,
 //! left in `yardlog/1` once closed, the fields `yardlog/2` adds written only in `yardlog/2` or
-//! later, and the cycle and the review `yardlog/4` adds written only in `yardlog/4`.
+//! later, and the cycle and the review `yardlog/4` adds written only in `yardlog/4` or later.
 
 use std::fs;
 use std::path::Path;
@@ -13,7 +13,7 @@ use crate::common::yard::{ASK, BRANCH, Yard, block, merged, on_head as on};
 use crate::yard::assembly::{started, started_with};
 
 /// The format this `loft` writes.
-const CURRENT: &str = "yardlog/4";
+const CURRENT: &str = "yardlog/5";
 
 /// The root file of Yard Log in `folder`.
 fn root(folder: &Path) -> String {
@@ -131,7 +131,7 @@ fn an_open_assembly_in_the_third_format_is_upgraded_by_its_next_write_and_stays_
 }
 
 #[test]
-fn the_cycle_a_version_of_a_task_records_is_written_in_the_fourth_format() {
+fn the_cycle_a_version_of_a_task_records_is_written_in_the_fourth_format_or_later() {
     let yard = started_with(Yard::with_spec());
     yard.reformat("feature", "yardlog/3");
     let batch = r#"[{"id": "t1", "kind": "task", "stage": "order", "title": "t1", "state": "open",
