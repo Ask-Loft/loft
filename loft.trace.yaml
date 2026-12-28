@@ -29018,7 +29018,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/project/skill/format.rs"
         name: "each_record_kind_the_reader_accepts_is_described_with_its_fields_in_order"
-        body: 6fb2426415c1a7417711c31b0a9945b1398e17e145b4e5b8cb0180bb8e23c093
+        body: 0d6a811c5b20a7a82a3404c1e137f7476fc528b9a54e5eeee0b5601882875d3a
   - node: 01a13654-6e12-74a1-ad7f-e82025743019
     reviewed: f3fb229651c7bbb1c39be580e5862f20516173d51e6291441462031666157466
     tests:
@@ -29073,6 +29073,27 @@ links:
       - file: "crates/loft-cli/tests/project/skill/format.rs"
         name: "the_lint_configuration_shows_a_suppression_with_its_reason"
         body: e9c14295fadc30f411ed6fe958e5153d42873c12334c97d820d1313f150f513d
+  - node: 01a2bbfa-c1d3-742c-8532-420d751b80c5
+    reviewed: 0766f3f56db1c7f66d576bca248984810075dbc25ed084afd6923c425ee995ae
+    tests:
+      - file: "crates/loft-cli/tests/project/skill/monitoring.rs"
+        name: "each_field_of_the_declaration_is_named_in_order_and_marked_as_its_reader_takes_it"
+        body: fe09c713333a912a77e544161d82603bc17d52e7c876c6cf86212457d17788c6
+  - node: 01a2bbfa-c1d3-742c-8532-420e95795d1a
+    reviewed: bb676fd12643ed7683598f16a795ff524d8c137f60a475b36b700be02c9ff758
+    tests:
+      - file: "crates/loft-cli/tests/project/skill/monitoring.rs"
+        name: "each_reading_is_listed_with_the_fields_it_takes"
+        body: cfa956ad0dc62f5ec9c44dd62b0a697ac6068488c8c44cf3ea4e14e7f4b6a5e5
+      - file: "crates/loft-cli/tests/project/skill/monitoring.rs"
+        name: "each_window_and_each_unit_of_the_format_is_listed_and_no_other"
+        body: 024d6bc7469893b5a64b47976b2cd1837b2e13dcc7ab92cfbe19becb7f0c0899
+  - node: 01a2bbfa-c1d3-742c-8532-420fd405d9a4
+    reviewed: c5fb402bf95e5be690a2d2e17e23e9a56249d58d232edf1c009df3b31d7ff287
+    tests:
+      - file: "crates/loft-cli/tests/project/skill/monitoring.rs"
+        name: "the_declaration_shown_is_read_and_its_binding_names_what_the_example_holds"
+        body: e7397aa928e85b55c2903c953b5034739a471131751c472d8b22d569607e6da3
   - node: 01a13654-6e12-74a1-ad7f-e82c7ad18aa9
     reviewed: ebd1f54d135a3b0d79423a2b100e33b9202571c2edc81f32f9dfb4ebb0295a33
     tests:

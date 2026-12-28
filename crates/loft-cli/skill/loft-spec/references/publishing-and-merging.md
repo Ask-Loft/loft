@@ -122,8 +122,8 @@ next publish makes normative, so they run `loft fmt --check` and
 
 Run `loft merge-driver --install` once in each clone. git then merges each file of `spec/` by
 key, and each record of `.yard/`: two branches that edit different nodes, or different fields of
-one node, merge cleanly. `spec/lint.yaml` is not merged by key: where both branches change it,
-merge it by hand.
+one node, merge cleanly. `spec/lint.yaml` and `spec/berth.yaml` are not merged by key: where both
+branches change one of them, merge it by hand.
 When git runs the driver through something other than a `loft` on its search path, pass the
 command that starts it: `loft merge-driver --install --command "npx --no-install loft"`. When
 the install writes `.gitattributes`, commit it: every clone needs the attribute, while the driver
