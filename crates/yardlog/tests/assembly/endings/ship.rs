@@ -2,22 +2,24 @@
 //! record kept; a merged one records the merge, ends the cycle as merged and closes Yard Log; a
 //! shipped Assembly is at no station, takes no more records but its publish, and an Assembly the
 //! base branch holds reads as shipped unless it is dropped. A merge is recorded at any station once
-//! the person approved a ship request in any cycle, with the station it found the Assembly at.
+//! the person approved a ship request in any cycle, with the station it found the Assembly at. The
+//! write that ships closes each stage and task still open.
 
 use serde_json::json;
-use yardlog::Actor;
 use yardlog::assembly::gates::{GateState, state};
 use yardlog::assembly::standing::{State, standing};
 use yardlog::codec::ROOT;
 use yardlog::record::assembly::Ending;
+use yardlog::record::body::{Body, Status, TaskState};
 use yardlog::record::line::{GateId, StationGate, StationId};
 use yardlog::write::Refusal;
 use yardlog::write::back::back;
-use yardlog::write::ship::{Pull, PullState, Unshipped, pull};
+use yardlog::write::ship::{Pull, PullState, SHIPPED, Unshipped, pull};
+use yardlog::{Actor, YardLog};
 
 use super::{approved, pull as forge};
 use crate::assembly::cycles::planned;
-use crate::assembly::{asked, facts, read_back, try_write};
+use crate::assembly::{asked, facts, read_back, try_write, write};
 use crate::common::{at, context, handle, main_agent};
 
 #[test]
@@ -228,6 +230,45 @@ fn merged(seconds: u64) -> Pull {
         merge: Some(("m1".to_owned(), Some(at(seconds)))),
         ..forge("merged", seconds)
     }
+}
+
+/// The status of the stage, or the state and the reason of the task, `id` of `log`.
+fn closing(log: &YardLog, id: &str) -> (&'static str, Option<String>) {
+    match &log.find(&handle(id)).unwrap().current().body {
+        Body::Stage(stage) => (stage.status.as_str(), None),
+        Body::Task(task) => (task.state.as_str(), task.reason.clone()),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn the_write_that_ships_closes_each_stage_and_task_still_open_and_leaves_none_active() {
+    let mut log = approved();
+    let open = json!([
+        {"id": "push", "kind": "task", "stage": "ship", "title": "Push", "state": "active"},
+        {"id": "pull-base", "kind": "task", "stage": "ship", "title": "Pull the base",
+         "state": "open"},
+        {"id": "later", "kind": "stage", "title": "Later", "station": "ship", "status": "planned"}
+    ]);
+    write(&mut log, &open, &context(&main_agent(), 13));
+    pull(&mut log, &merged(14), &facts()).unwrap();
+    assert_eq!(closing(&log, "ship"), ("done", None));
+    assert_eq!(closing(&log, "later"), ("dropped", None));
+    assert_eq!(closing(&log, "push"), ("done", None));
+    let (dropped, reason) = closing(&log, "pull-base");
+    assert_eq!((dropped, reason.as_deref()), ("dropped", Some(SHIPPED)));
+    let act = &log.assembly().unwrap().merged.as_ref().unwrap().act;
+    for id in ["ship", "later", "push", "pull-base"] {
+        assert_eq!(&log.find(&handle(id)).unwrap().current().act, act, "{id}");
+    }
+    let stages = log.stages.iter().map(|file| &file.stage);
+    let active = stages.chain(log.blocks()).find(|block| {
+        matches!(&block.current().body,
+                 Body::Stage(stage) if stage.status == Status::Active)
+            || matches!(&block.current().body,
+                        Body::Task(task) if task.state == TaskState::Active)
+    });
+    assert_eq!(active.map(|block| block.id.to_string()), None);
 }
 
 #[test]

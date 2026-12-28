@@ -36069,6 +36069,57 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "a_merge_the_forge_reports_after_a_return_from_ship_ships_the_assembly_from_that_station"
         body: 79f5fc5e3c3fbbd1dc7f2791626ffd3c7440e5f9eb1cacaebd3f9aa6e5719187
+  - node: 01a2bc0a-10bc-7633-9fb1-b78867deeee1
+    reviewed: 77f7921750da6173c1b20590cd5b815dfe2bfe708e965e2bcc9b6bb4801a2441
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/ship.rs"
+        name: "the_write_that_ships_closes_each_stage_and_task_still_open_and_leaves_none_active"
+        body: e133259c09de6b745c9af3aa2507fe5913ba76cb7f9499267588ca8bf9d58723
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/shipping/ship.rs"
+        name: "a_main_shipped_on_its_sub_assemblies_merges_closes_its_stages_still_open"
+        body: dba653a84b0ed91b3a25855d2e9295f2bae3c0b8b918cae6a589a5199f88d725
+  - node: 01a2bc0a-10bc-7633-9fb1-b78938af53f1
+    reviewed: 1eff9c58722b6d12b8210cafd6677a9b39ce253cc62164d1d9210311918a2067
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/ship.rs"
+        name: "the_write_that_ships_closes_each_stage_and_task_still_open_and_leaves_none_active"
+        body: e133259c09de6b745c9af3aa2507fe5913ba76cb7f9499267588ca8bf9d58723
+  - node: 01a2bc0a-10bc-7633-9fb1-b78a2c6a78c0
+    reviewed: 848d7fe6c9031c65d8feaae9580909747fb07e1b5cbae60166e155644c617bf1
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/ship.rs"
+        name: "the_write_that_ships_closes_each_stage_and_task_still_open_and_leaves_none_active"
+        body: e133259c09de6b745c9af3aa2507fe5913ba76cb7f9499267588ca8bf9d58723
+      - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
+        name: "a_merge_closes_the_stages_and_tasks_still_open_and_the_base_holding_it_reads_them_alike"
+        body: fe9c686f0d82dccfb7cfb0e74c0ffb8e91be118eeb16d49f1924ea44318e50e8
+  - node: 01a2bc0a-10bc-7633-9fb1-b78bc1615a80
+    reviewed: 736b108728b5a5f38aa04d6dc6d825be9afb398ba089623ff4ea2557bcd699ac
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/ship.rs"
+        name: "the_write_that_ships_closes_each_stage_and_task_still_open_and_leaves_none_active"
+        body: e133259c09de6b745c9af3aa2507fe5913ba76cb7f9499267588ca8bf9d58723
+      - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
+        name: "a_merge_closes_the_stages_and_tasks_still_open_and_the_base_holding_it_reads_them_alike"
+        body: fe9c686f0d82dccfb7cfb0e74c0ffb8e91be118eeb16d49f1924ea44318e50e8
+  - node: 01a2bc0a-10bc-7633-9fb1-b78cdb31bc19
+    reviewed: 1a4bb75cfcf5753c174d4b096d5e5a21e15162c3ef27765886fdbba80a3fa620
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/ship.rs"
+        name: "the_write_that_ships_closes_each_stage_and_task_still_open_and_leaves_none_active"
+        body: e133259c09de6b745c9af3aa2507fe5913ba76cb7f9499267588ca8bf9d58723
+      - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
+        name: "a_merge_closes_the_stages_and_tasks_still_open_and_the_base_holding_it_reads_them_alike"
+        body: fe9c686f0d82dccfb7cfb0e74c0ffb8e91be118eeb16d49f1924ea44318e50e8
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/shipping/ship.rs"
+        name: "a_main_shipped_on_its_sub_assemblies_merges_closes_its_stages_still_open"
+        body: dba653a84b0ed91b3a25855d2e9295f2bae3c0b8b918cae6a589a5199f88d725
+  - node: 01a2bc0a-10bc-7633-9fb1-b78dc4721ed8
+    reviewed: fd372d4be2a75d2e7944a79fff03ee2d1a53868f0d1c8727253e3b46637f5de5
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
+        name: "a_merge_closes_the_stages_and_tasks_still_open_and_the_base_holding_it_reads_them_alike"
+        body: fe9c686f0d82dccfb7cfb0e74c0ffb8e91be118eeb16d49f1924ea44318e50e8
   - node: 01a23be9-04b6-7011-83c3-f8083b760476
     reviewed: 7e82213962d8a3467bfe9fc271ef1b2542f822561b75ff47c77e42a7c7fcaecd
     tests:
@@ -59154,6 +59205,12 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_work_the_delivery_steps_in_order_and_finish_before_the_merge"
         body: 34e850d7b1d89faa4623fb9ef51875197c94d289908331d905f582d49ff5e98f
+  - node: 01a2bc0a-10bc-7633-9fb1-b7bf4d597cbf
+    reviewed: 245bc0d002db2712276a619bb35092a4510d7d444a07586ce4c9bae385347c17
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_tells_the_agent_to_plan_no_ship_task_after_the_merge_which_closes_them"
+        body: aa7c200d0489256e0cf030acf2adb088fbc0e59fcc04cdecdafbc01c9f3eda0a
   - node: 01a27844-0bbc-74b9-a480-18c520f1acb4
     reviewed: 4cb232aaeaf8bd22cf1c09cfe9615456ff8819890c3b8293031ddde196d24c58
     tests:
@@ -59171,7 +59228,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_ship_by_pull_request_alone_where_it_finds_no_guidance"
-        body: 4ffe519bab427bb8496c10c0e2fb4430ca19213266d41fefb720c71691e01286
+        body: d7ea2e6617c2c3744e437418f5cd92d95f346c416612857c908e21a04c22f98c
   - node: 01a23bef-c2ac-7592-a205-ee9fa05f8290
     reviewed: ebf7d5a54006c1f3f86e8e853fc036244c3e494f0bc909d0a25b941a15be8d05
     tests:

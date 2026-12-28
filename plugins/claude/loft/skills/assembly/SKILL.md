@@ -64,8 +64,7 @@ until then no stage of a later station is made active and no return is recorded.
 you sent no longer matters, withdraw its submission: the Assembly then moves as the person's
 answers ask. A gate that ends a station moves the stages by itself: once the Assembly moves on,
 it marks that station's stage `done` and makes the next station's stage `active`, for the agent
-that sent the gate's block. Write neither. A gate that opens a station leaves the stages as they
-are.
+that sent the gate's block. Write neither. A gate that opens a station leaves them as they are.
 
 ## Give each record what the line needs
 
@@ -357,8 +356,9 @@ stage, in its `checks`, before running it.
 - Write each step of that guidance that bears on this change as an open `task` of the `ship` stage,
   in the order it is taken, its `detail` naming where the guidance stands and the skill or subagent
   that does it. Where the repository runs checks on a pull request, the wait for them is a step too.
-  Leave out a step that merges or that changes `spec/`. Where you find no guidance, write no task:
-  ship by pull request alone.
+  Leave out a step that merges or that changes `spec/`. Plan no task for a step after the merge,
+  such as bringing the local base branch up to date: recording the merge closes the Ship stage and
+  its tasks. Where you find no guidance, write no task: ship by pull request alone.
 - Send the ship request, the `approval` of the `ship` stage that serves the gate `ship-approved`,
   only once every check of QA passes on its last run in this visit and no issue is open. Sent
   before, or with no check or proof, it is refused, naming what holds it back. It names what

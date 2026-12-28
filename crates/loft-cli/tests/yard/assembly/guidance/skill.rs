@@ -2,7 +2,7 @@
 //! person, of naming the criteria each task builds, and of shipping as the agent's configuration
 //! and the repository say the project delivers a change.
 
-use super::super::skill::says;
+use super::super::skill::{says, teaches};
 
 #[test]
 fn the_assembly_skill_lists_for_each_gate_s_block_its_gate_its_text_and_what_stands_before_it_is_sent()
@@ -137,6 +137,14 @@ fn the_assembly_skill_tells_the_agent_to_leave_out_a_merging_step_and_ask_before
 }
 
 #[test]
+fn the_assembly_skill_tells_the_agent_to_plan_no_ship_task_after_the_merge_which_closes_them() {
+    teaches(&[
+        "Plan no task for a step after the merge, such as bringing the local base branch up to \
+         date: recording the merge closes the Ship stage and its tasks.",
+    ]);
+}
+
+#[test]
 fn the_assembly_skill_tells_the_agent_to_have_the_person_send_back_a_change_the_pull_request_asks_for()
  {
     says(&[
@@ -147,7 +155,7 @@ fn the_assembly_skill_tells_the_agent_to_have_the_person_send_back_a_change_the_
 
 #[test]
 fn the_assembly_skill_tells_the_agent_to_ship_by_pull_request_alone_where_it_finds_no_guidance() {
-    says(&["Where you find no guidance, write no task:\n  ship by pull request alone."]);
+    teaches(&["Where you find no guidance, write no task: ship by pull request alone."]);
 }
 
 #[test]

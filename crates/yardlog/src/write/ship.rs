@@ -3,20 +3,21 @@
 //! beside the earlier ones, once the person approved the ship request, and as open only while no
 //! move of the base waits on the person (the Feature "Follow the base"); a pull request recorded as
 //! merged, with its merge commit, records the merge with the station it found the Assembly at, ends
-//! the cycle as merged and closes Yard Log as shipped; it is taken at any station once the person
-//! approved a ship request in any cycle, as a return may leave Ship before the merge. A drop closes Yard Log as any close does and records the person's reason and the
+//! the cycle as merged, closes each stage and task still open and closes Yard Log as shipped; it is
+//! taken at any station once the person approved a ship request in any cycle, as a return may leave
+//! Ship before the merge. A drop closes Yard Log as any close does and records the person's reason and the
 //! branch's head, ending the cycle as dropped; it is final, and the closing of its pull request is
 //! the only record a dropped Assembly takes afterwards.
 
 use super::Facts;
-use crate::actor::act::{Actor, Agent, Time};
+use crate::actor::act::{Act, Actor, Agent, Time};
 use crate::assembly::advance::end_current;
 use crate::assembly::base_move;
 use crate::assembly::gates::{ever_approved, passing};
-use crate::log::YardLog;
-use crate::record::assembly::{Dropped, Ending, Merged, PullRequest};
-use crate::record::body::words;
-use crate::record::keys::{BlockKey, PullKey};
+use crate::log::{Block, Version, YardLog};
+use crate::record::assembly::{Assembly, Dropped, Ending, Merged, PullRequest};
+use crate::record::body::{Body, Status, TaskState, words};
+use crate::record::keys::{BlockKey, CycleKey, PullKey, VersionKey};
 use crate::record::line::{GateId, SHIP_APPROVED};
 
 words! {
@@ -162,10 +163,65 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
             station,
         });
         end_current(assembly, Ending::Merged, &act, facts);
+        close_open(log, &act);
         super::respond::withdraw_open(log, &act);
         log.root.closed = Some(act);
     }
     Ok((key, log.root.revision))
+}
+
+/// The reason a task still open as the Assembly ships is dropped with.
+pub const SHIPPED: &str = "The Assembly shipped.";
+
+/// Closes with `act` each stage and each task of `log` still open, as the write that ships an
+/// Assembly does, and as a read of an Assembly the base branch holds reads it: a stage `active`
+/// is made `done` and one `planned` `dropped`; a task `active` is made `done` and one `open`
+/// `dropped`, with [`SHIPPED`] as its reason, recording the cycle the Assembly was last in.
+pub fn close_open(log: &mut YardLog, act: &Act) {
+    let cycle = (log.assembly().and_then(Assembly::current)).map(|cycle| cycle.key);
+    for file in &mut log.stages {
+        close(&mut file.stage, act, None);
+        for block in &mut file.blocks {
+            close(block, act, cycle);
+        }
+    }
+}
+
+/// Closes the stage or the task `block` with `act` where it is still open; a task's new version
+/// records `cycle`.
+fn close(block: &mut Block, act: &Act, cycle: Option<CycleKey>) {
+    let mut body = block.current().body.clone();
+    let closed = match &mut body {
+        Body::Stage(stage) => {
+            let status = match stage.status {
+                Status::Active => Status::Done,
+                Status::Planned => Status::Dropped,
+                Status::Done | Status::Dropped => return,
+            };
+            stage.status = status;
+            None
+        }
+        Body::Task(task) => {
+            match task.state {
+                TaskState::Active => task.state = TaskState::Done,
+                TaskState::Open => {
+                    task.state = TaskState::Dropped;
+                    task.reason = Some(SHIPPED.to_owned());
+                }
+                TaskState::Done | TaskState::Dropped => return,
+            }
+            cycle
+        }
+        _ => return,
+    };
+    block.versions.push(Version {
+        key: VersionKey::mint(),
+        act: act.clone(),
+        arrived: None,
+        body,
+        cycle: closed,
+        repeats: None,
+    });
 }
 
 impl Pull {
