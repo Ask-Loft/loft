@@ -2,9 +2,7 @@
 # Rewrites the ELK that the Yard page lays its flowcharts out with, from the release the npm
 # registry holds: `elkjs`'s bundled script, which runs without a worker, compressed, and its
 # license, under crates/loft-cli/yard-page/vendor/. `loft` serves the script from the compressed
-# file. To move to another release, change VERSION here, in that folder's README.md and in the
-# repository's NOTICE, run this script, record the digest it prints there, and run the page's
-# tests.
+# file. To move to another release, change VERSION here and follow that folder's README.md.
 set -eu
 VERSION=0.12.1
 root=$(cd "$(dirname "$0")/.." && pwd)

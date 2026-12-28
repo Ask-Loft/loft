@@ -8,8 +8,8 @@
   draws a diagram.
 
 `scripts/vendor-mermaid.sh` writes both files from the registry. To move to another release,
-change the version there, here and in the repository's `NOTICE`, run it, record the new digest
-here, and run the page's tests.
+change the version there and here, run it, record the new digest here, and follow the last
+section.
 
 # ELK, as the Yard page lays its flowcharts out with it
 
@@ -18,17 +18,17 @@ here, and run the page's tests.
   (`elk.LICENSE`); elkjs is offered under EPL-2.0 or GPL-3.0-or-later.
 - Source: `package/lib/elk.bundled.js` of <https://registry.npmjs.org/elkjs/-/elkjs-0.12.1.tgz>,
   the build that runs in the page's own thread, with no worker.
-- Source code: <https://github.com/kieler/elkjs/tree/0.12.1>, built from the Eclipse Layout Kernel
-  of <https://github.com/eclipse-elk/elk>. `NOTICE` says where to get it, as the Eclipse Public
-  License asks of whoever distributes the compiled script.
 - SHA-256 of that file before compression: `b1032b7cfd2a57c54c6f0e8369d7665e19a579954f7cd20a6dae28f1912ea0d7`.
 - Kept here compressed, as `elk.bundled.js.gz` (`gzip -9 -n`); `loft yard serve` serves it at
   `vendor/elk.bundled.js` with `Content-Encoding: gzip`, and the page loads it only when it
   draws a flowchart.
+- Source code: <https://github.com/kieler/elkjs/tree/0.12.1>, built from the Eclipse Layout Kernel
+  of <https://github.com/eclipse-elk/elk>. `NOTICE` says where to get it, as the Eclipse Public
+  License asks of whoever distributes the compiled script.
 
 `scripts/vendor-elk.sh` writes both files from the registry. To move to another release, change
-the version there, here and in the repository's `NOTICE`, the address of the source code
-included, run it, record the new digest here, and run the page's tests.
+the version there and here, the address of the source code included, run it, record the new
+digest here, and follow the last section.
 
 # Inter, as the Yard page sets its text in it
 
@@ -41,12 +41,14 @@ included, run it, record the new digest here, and run the page's tests.
 - Kept here as `inter-latin.woff2`; `yard.css` names it in its `@font-face`, and the page falls
   back to the system's sans-serif for any character outside the subset.
 
-To move to another release, replace both files from the package, record the new digest here,
-change the release here and in the repository's `NOTICE`, and run the page's tests.
+To move to another release, replace both files from the package, change the release and record
+the new digest here, and follow the last section.
 
 # Each work in `NOTICE`
 
 Every file here but this README and the licenses is a work that `loft` embeds, named by its file
 name up to the first `.` or `-`, with its license beside it as `<name>.LICENSE`. The repository's
-`NOTICE` names each one with the release and the copyright recorded here, and holds its license
-whole; `crates/loft-cli/tests/release/notice.rs` fails until it does.
+`NOTICE` names each one with the release and the copyright recorded here and holds its license
+whole. After a work moves to another release, or a new one comes here, change `NOTICE` and the
+table `NAMED` of `crates/loft-cli/tests/release/notice.rs`, which fails until both agree with this
+README, then run the page's tests.

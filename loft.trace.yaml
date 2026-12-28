@@ -19358,19 +19358,19 @@ links:
     tests:
       - file: "crates/loft-cli/tests/release/notice.rs"
         name: "the_notices_name_every_work_the_page_vendors_with_its_release_and_copyright"
-        body: ba9ef460d91e0b7011bbe8e4143df678056bd3822f8a1dc7fee586272266ec05
+        body: a7206bb82b3c3c8c975deca7cae3e3c9acc971e99590be8d7277b7a98544fe31
   - node: 01a29cc5-97b0-73b7-bd4a-c6eecf3fe8e0
     reviewed: 21e23be08bc86be5389ea48df9705163ec9f7a2707e7ff7b673f81ba31c2d566
     tests:
       - file: "crates/loft-cli/tests/release/notice.rs"
         name: "the_notices_hold_the_whole_license_of_every_work_the_page_vendors"
-        body: d0456743117368ef0935bae72174efe588faef6042d5bf522dca3906ed2d5331
+        body: ae8992495d017b8da9cb0906482509950054847633ca9e0e26bfe231d4315e72
   - node: 01a2bba4-fc02-7330-a377-5175c2b8743c
     reviewed: f3e25ee9ec0aef114bca9da5dc236c0d85984801722f6a5cf18648668314618e
     tests:
       - file: "crates/loft-cli/tests/release/notice.rs"
         name: "the_notices_say_where_to_get_elk_s_source_under_its_license"
-        body: 4dcdf8d7a84dfbbf50a54e9233d3bdeb544cd6d1999b957e1d7cffc73f9efcb1
+        body: eb2697d41cba90ee3639e1bbf010ae0405192312c36ab4f6fc811383e2178bd6
   - node: 01a29cc5-97b0-73b7-bd4a-c6ef2885d7ef
     reviewed: 46dccf6dd0c88382dad1306661d6c668231fe5923e4dc59131c8b2e8f9b436ee
     tests:
