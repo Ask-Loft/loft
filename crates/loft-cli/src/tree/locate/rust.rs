@@ -65,13 +65,17 @@ fn first_named(node: Node<'_>) -> Option<Node<'_>> {
 }
 
 /// The functions written as tokens directly in the group `node` of a macro invocation; its
-/// comments are passed over.
+/// comments are passed over. A group without `fn`, such as the arguments of `assert_eq!`, holds
+/// none, and its signatures are not read.
 fn in_macro<'tree>(node: Node<'tree>, text: &str) -> Vec<Candidate<'tree>> {
     let mut cursor = node.walk();
     let tokens: Vec<Node<'_>> = node
         .children(&mut cursor)
         .filter(|token| !token.kind().ends_with("comment"))
         .collect();
+    if !tokens.iter().any(|token| text_of(*token, text) == "fn") {
+        return Vec::new();
+    }
     let ends = signature_ends(&tokens, text);
     let mut found = Vec::new();
     for (at, token) in tokens.iter().enumerate() {
