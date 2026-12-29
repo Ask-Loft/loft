@@ -12,15 +12,18 @@ pub mod gates;
 pub mod labels;
 pub mod parts;
 pub mod qa;
-pub mod reach;
 pub mod returns;
 pub mod sizing;
 pub mod standing;
+pub mod sub_assemblies;
 pub mod titles;
+
+use std::collections::BTreeMap;
 
 use crate::actor::act::{Act, Time};
 use crate::record::assembly::{Accepted, Assembly, Commit};
 use crate::record::keys::Handle;
+use crate::record::line::StationId;
 use base_move::BaseFacts;
 
 /// The number of `items`, or the most a `u32` holds where they are more.
@@ -78,6 +81,10 @@ pub struct Facts {
     pub part: Option<HeldPart>,
     /// What git and the specification say of the Assembly's base (the Feature "Follow the base").
     pub base: BaseFacts,
+    /// The station each started sub-assembly that a batch's gap names stands at, by its number,
+    /// as its own Yard Log gives it, where a worktree holds that Yard Log (the Feature "Raise a
+    /// spec gap in the main").
+    pub subs_at: BTreeMap<u32, StationId>,
 }
 
 /// A sub-assembly's `spec-change` view that holds its part of its main Assembly's approved spec

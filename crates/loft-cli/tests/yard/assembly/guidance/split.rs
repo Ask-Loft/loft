@@ -1,6 +1,7 @@
 //! What the `assembly` skill says of a feature split into sub-assemblies: sizing the work at Intent,
 //! proposing the split and the rule each part follows, the main's plan and the start of each
-//! sub-assembly, a sub-assembly at Intent and Specify, and the main after its sub-assemblies.
+//! sub-assembly, a sub-assembly at Intent and Specify, the gaps its Build raises in the main, and
+//! the main after its sub-assemblies.
 
 use super::super::skill::teaches;
 
@@ -90,6 +91,33 @@ fn the_assembly_skill_tells_the_agent_to_plan_the_main_s_own_task_that_makes_the
          available to the system's users and removes what kept each part from them.",
         "Plan one task for each sub-assembly. Name the sub-assembly by its number in the split in \
          the task's `subAssembly`, and every node of its part in the task's `serves`.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_name_in_waits_on_the_sub_assemblies_each_part_builds_on() {
+    teaches(&[
+        "Name in a sub-assembly's `waitsOn` the numbers of the sub-assemblies before it whose parts \
+         its own builds on, and none where it builds on none, so that sub-assemblies that do not \
+         build on each other run side by side.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_start_what_reads_as_ready_at_once_and_the_rest_when_ready()
+{
+    teaches(&[
+        "start at once every sub-assembly that a read of the main gives as ready in \
+         `yardLog.assembly.starts`, side by side, and each other one when a notice or a read gives \
+         it as ready",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_leave_a_sub_assembly_that_reads_as_blocked_to_the_person()
+{
+    teaches(&[
+        "Leave a sub-assembly that reads as blocked to the person, who drops it or has it started",
     ]);
 }
 
@@ -209,10 +237,56 @@ fn the_assembly_skill_says_a_sub_assembly_s_turn_at_specify_may_end_once_it_aske
 }
 
 #[test]
-fn the_assembly_skill_tells_a_sub_assembly_to_take_its_part_from_the_brief_and_send_no_approval() {
+fn the_assembly_skill_tells_a_sub_assembly_to_write_its_part_with_the_command_and_send_no_approval()
+{
     teaches(&[
-        "At Specify, take its part from the brief, as the main's approved spec diff has it",
+        "At Specify, write its part onto the tree with `loft yard assembly part`, which brings each \
+         node of it as the main's approved spec diff has it",
         "record the `spec-change` view at the tree's state root, and send no approval",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_a_sub_assembly_to_name_in_a_gap_the_nodes_of_its_part_it_stands_on() {
+    teaches(&[
+        "Raise each gap that Build finds in the part, such as a limit the code needs that no \
+         criterion states, in the main's Yard Log",
+        "a `question` in a stage of the main's Build whose `gap` names the sub-assembly by its \
+         number in the split, in `subAssembly`, and the keys of the nodes of its part the gap \
+         stands on, in `nodes`.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_says_the_person_decides_a_gap_in_the_main_by_sending_it_back_or_setting_it_aside()
+ {
+    teaches(&[
+        "the person decides it in the main, by sending the main back to Specify or by setting the \
+         gap aside.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_a_sub_assembly_to_raise_a_gap_in_the_main_even_beside_a_decision_of_its_own()
+ {
+    teaches(&[
+        "Raise the gap in the main even where the sub-assembly also records a decision of its own \
+         on it, since only the main's Specify changes the part.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_a_sub_assembly_to_send_a_gap_in_a_stage_of_the_main_s_build() {
+    teaches(&[
+        "written in the main's worktree: a `question` in a stage of the main's Build",
+        "Send it,",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_a_sub_assembly_to_go_on_building_without_waiting_on_a_gap() {
+    teaches(&[
+        "Send it, and go on building without waiting on it: the person decides it in the main",
     ]);
 }
 

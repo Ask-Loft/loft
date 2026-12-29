@@ -57,14 +57,19 @@ fn claude_settings(
             "disableAllHooks restricts hooks. Check Claude Code settings.",
         );
     }
+    managed(report, system());
+    sources
+}
+
+/// The directory of the files by which an organization manages Claude Code on this machine.
+pub(super) fn system() -> &'static Path {
     #[cfg(target_os = "macos")]
     let system = "/Library/Application Support/ClaudeCode";
     #[cfg(windows)]
     let system = r"C:\Program Files\ClaudeCode";
     #[cfg(not(any(windows, target_os = "macos")))]
     let system = "/etc/claude-code";
-    managed(report, Path::new(system));
-    sources
+    Path::new(system)
 }
 
 fn managed(report: &mut Report, root: &Path) {

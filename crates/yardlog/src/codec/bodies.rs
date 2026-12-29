@@ -3,7 +3,7 @@
 use loft_common::yaml::Out;
 
 use super::acts::{Field, flag, keys, optional, text, texts, token};
-use super::reader::{Fields, Read, at};
+use super::reader::{Fields, Read, at, sub_number};
 use crate::record::answer::Answer;
 use crate::record::body::{
     Approval, Body, Decision, Kind, Loft, Note, Plan, Reason, Recorded, Stage, Status, SubAssembly,
@@ -129,10 +129,7 @@ fn read_sub_assembly(fields: &mut Fields<'_>) -> Read<Option<SubAssembly>> {
             None => Ok(None),
         };
     };
-    let number = u32::try_from(number)
-        .ok()
-        .filter(|number| *number > 0)
-        .ok_or_else(|| at(position, format!("`{number}` is no sub-assembly's number")))?;
+    let number = sub_number(number, position)?;
     Ok(Some(SubAssembly { number, started }))
 }
 

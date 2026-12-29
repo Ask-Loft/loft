@@ -4,12 +4,13 @@
 //! sub-assembly is refused once started, its part of the main's approved spec diff, which a
 //! `spec-change` view of its own tree holds or not, and which waits while no commit of the main's
 //! branch holds that spec diff's state root and follows the commit a rebase of the main rewrote,
-//! the main's returns reaching it, the split feature
+//! the main's returns reaching it, a gap in its part raised in the main, the split feature
 //! shipped, each of them following the base, and the split feature on the page.
 
 mod accepted;
 mod differs;
 mod following;
+mod gaps;
 mod main_returns;
 mod on_page;
 mod refused;
@@ -17,7 +18,9 @@ mod returns;
 mod rewritten;
 mod shipping;
 mod start;
+mod taken;
 mod unheld;
+mod waits;
 
 use std::fs;
 use std::process::Output;
@@ -44,7 +47,11 @@ pub const SUB: &str = "feat/keep-a-shelf";
 /// [`main_building`] with its plan approved: a task for each sub-assembly of its split, `shelf`
 /// for Keep a shelf and `share` for Share it, and one of its own, `launch`.
 pub fn main_planned() -> Yard {
-    let yard = main_building();
+    planned_main(main_building())
+}
+
+/// The main `yard` at Build with its plan approved, its tasks as [`main_planned`] gives them.
+pub fn planned_main(yard: Yard) -> Yard {
     let tasks = [
         task("shelf", Some(1), &[ADDED]),
         task("share", Some(2), &[SERVED]),

@@ -1,13 +1,16 @@
 //! The sections of a station's brief that give what it takes from the stations before it: Intent
 //! the Assembly's name, Specify the intent as the person agreed it, and for a sub-assembly its part
-//! of its main's approved spec diff, Build the spec diff they approved, QA that spec diff with the
-//! tasks Build did and the checks declared, and Ship QA's proof with the last run of each of its
-//! checks and the delivery steps left to take.
+//! of its main's approved spec diff, Build the spec diff they approved, a main's by its parts, QA
+//! that spec diff with the tasks Build did and the checks declared, and Ship QA's proof with the
+//! last run of each of its checks and the delivery steps left to take.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use serde_json::Value;
 use yardlog::YardLog;
+use yardlog::assembly::answered::Touch;
+use yardlog::assembly::parts::{Part, Parts};
 use yardlog::assembly::{gates, parts, qa};
 use yardlog::log::{Block, Version};
 use yardlog::record::assembly::Assembly;
@@ -31,9 +34,12 @@ pub(super) fn of(
         ORDER => vec![format!("## The request\n\n{}", assembly.name)],
         SPECIFY if log.is_sub_assembly() => vec![intent(log), part(log, branch)],
         SPECIFY => vec![intent(log)],
-        BUILD => vec![spec_diff(log, (tree, branch))],
+        BUILD => {
+            let parts = parts::approved(log, &BTreeSet::new());
+            vec![spec_diff(log, (tree, branch), parts.as_ref())]
+        }
         QA => vec![
-            spec_diff(log, (tree, branch)),
+            spec_diff(log, (tree, branch), None),
             done_tasks(log),
             declared(log),
         ],
@@ -90,15 +96,17 @@ fn part(log: &YardLog, branch: &Branch) -> String {
     // Only a commit found is named, for the agent to read the part from.
     let bring = match &held {
         Ok(Some(commit)) => format!(
-            "Bring each node of it onto the branch as it stands at that commit, present or removed \
-             (`git show {commit}:spec/<path>` gives a file there)"
+            "Write it onto the tree with `loft yard assembly part`, which brings each node of it as \
+             it stands at that commit, present or removed, and leaves every other node as the base \
+             holds it (`git show {commit}:spec/<path>` gives a file there)"
         ),
         Ok(None) => "Its part is read once the main commits its `spec/` at that state: wait for \
                      that commit, then bring each node of it onto the branch as it stands there, \
-                     present or removed"
+                     present or removed, with `loft yard assembly part`"
             .to_owned(),
         Err(_) => "Once git can search the main's branch, bring each node of the part onto the \
-                   branch as the commit that holds that state has it, present or removed"
+                   branch as the commit that holds that state has it, present or removed, with \
+                   `loft yard assembly part`"
             .to_owned(),
     };
     let nodes: Vec<String> = (taken.part.nodes.iter())
@@ -110,7 +118,7 @@ fn part(log: &YardLog, branch: &Branch) -> String {
     format!(
         "{heading}\n\nThe person approved the main Assembly's spec diff, and with it this part. It \
          was pinned at the state root `{root}`, {at}. {bring}, change nothing else under `spec/`, \
-         and record a `spec-change` view. Where the view holds the part and nothing else, the gate \
+         and then record a `spec-change` view. Where the view holds the part and nothing else, the gate \
          spec approved passes by the person's approval of the main's spec diff, and nothing is \
          sent to them. A change of the part goes through the main's Specify.\n\n{}",
         nodes.join("\n")
@@ -127,11 +135,15 @@ fn held_by(held: &Held, whose: &str) -> String {
     }
 }
 
+/// What the brief says after the nodes of a spec diff, for the agent to find each of them.
+const FOUND: &str = "`loft find <key>` names where each is written, and `loft status` compares \
+                     the tree with the base revision.";
+
 /// The spec diff the person approved, as it was pinned, with each node and decision it adds,
-/// changes or removes, or with its answer to the intent where it changes nothing. A pinned spec
-/// diff names the commit of `branch`, the Assembly's, that holds its state root, or says that none
-/// holds it.
-fn spec_diff(log: &YardLog, (tree, branch): (&Path, &Branch)) -> String {
+/// changes or removes, or by `parts`, the parts of a main Assembly's spec diff, where they are
+/// given; or with its answer to the intent where it changes nothing. A pinned spec diff names the
+/// commit of `branch`, the Assembly's, that holds its state root, or says that none holds it.
+fn spec_diff(log: &YardLog, (tree, branch): (&Path, &Branch), parts: Option<&Parts>) -> String {
     let (Some(diff), Some(nodes)) = (render_spec_diff::of(log), render_spec_diff::nodes(log))
     else {
         return "## The spec diff the person approved\n\nNo `spec-change` view was recorded at \
@@ -155,30 +167,104 @@ fn spec_diff(log: &YardLog, (tree, branch): (&Path, &Branch)) -> String {
         )
     };
     let mut lines = vec!["## The spec diff the person approved".to_owned(), pinned];
-    let mut entries = Vec::new();
-    for list in ["added", "changed", "removed"] {
-        for entry in nodes[list].as_array().into_iter().flatten() {
-            entries.push(node_line(list, entry));
-        }
-    }
-    if entries.is_empty() {
+    let mut whole = listed(&nodes, |_| true);
+    if whole.is_empty() {
         let approved = approval(gates::spec_approval(log));
-        entries.push(match approved.map(|held| points::answer(log, tree, held)) {
+        lines.push(match approved.map(|held| points::answer(log, tree, held)) {
             Some(text) => format!(
                 "It changes nothing: the work builds on the specification as it stands, as the \
                  approval the person approved says.\n\n{text}"
             ),
             None => "It changes nothing.".to_owned(),
         });
+    } else if let Some(parts) = parts {
+        lines.extend(parted(parts, &nodes));
     } else {
-        entries.push(
-            "`loft find <key>` names where each is written, and `loft status` compares the tree \
-             with the base revision."
-                .to_owned(),
-        );
+        whole.push(FOUND.to_owned());
+        lines.push(whole.join("\n"));
     }
-    lines.push(entries.join("\n"));
     lines.join("\n\n")
+}
+
+/// The line of each node and decision of the spec diff's lists `nodes` whose key `kept` keeps.
+fn listed(nodes: &Value, kept: impl Fn(&str) -> bool) -> Vec<String> {
+    let mut lines = Vec::new();
+    for list in ["added", "changed", "removed"] {
+        for entry in nodes[list].as_array().into_iter().flatten() {
+            if kept(entry["key"].as_str().unwrap_or_default()) {
+                lines.push(node_line(list, entry));
+            }
+        }
+    }
+    lines
+}
+
+/// A main Assembly's spec diff by its parts `parts`, whose nodes and decisions the spec diff's
+/// lists `nodes` give (the Feature "Start each station from its inputs"): how many nodes and
+/// decisions each sub-assembly's part adds, changes and removes, since the sub-assembly builds it,
+/// and the main's own part node by node, since the main builds it.
+fn parted(parts: &Parts, nodes: &Value) -> Vec<String> {
+    let mut table = vec![
+        "| Sub-assembly | Adds | Changes | Removes |".to_owned(),
+        "| --- | --- | --- | --- |".to_owned(),
+    ];
+    table.extend(parts.subs.iter().map(counted));
+    let own: BTreeSet<String> = (parts.main.iter())
+        .map(|node| node.key.to_string())
+        .collect();
+    let mut owned = listed(nodes, |key| own.contains(key));
+    if owned.is_empty() {
+        owned.push("It holds no node or decision of the spec diff.".to_owned());
+    } else {
+        owned.push(FOUND.to_owned());
+    }
+    vec![
+        "Each sub-assembly of the split builds its part in an Assembly of its own:".to_owned(),
+        table.join("\n"),
+        format!(
+            "The main's own part, which this Assembly builds:\n\n{}",
+            owned.join("\n")
+        ),
+        "A read of the main gives each part by the keys of its nodes, as `yardLog.assembly.parts` \
+         of `loft yard read --format json`: name them in the `serves` of each sub-assembly's task."
+            .to_owned(),
+    ]
+}
+
+/// The row of the sub-assembly whose part is `part`: its number, its name and the numbers of
+/// nodes and decisions its part adds, changes and removes.
+fn counted(part: &Part) -> String {
+    let name = (part.name)
+        .map(|name| format!(", {}", name.replace('|', "\\|")))
+        .unwrap_or_default();
+    let dropped = if part.dropped {
+        " (dropped: the main builds its part)"
+    } else {
+        ""
+    };
+    let [added, changed, removed] = [Touch::Added, Touch::Changed, Touch::Removed].map(|touch| {
+        let of = |decisions: bool| {
+            (part.nodes.iter())
+                .filter(|node| node.touch == touch && (node.kind == "decision") == decisions)
+                .count()
+        };
+        format!(
+            "{} and {}",
+            many(of(false), "node"),
+            many(of(true), "decision")
+        )
+    });
+    let number = part.number;
+    format!("| {number}{name}{dropped} | {added} | {changed} | {removed} |")
+}
+
+/// `count` of `what`, in the singular for one.
+fn many(count: usize, what: &str) -> String {
+    if count == 1 {
+        format!("1 {what}")
+    } else {
+        format!("{count} {what}s")
+    }
 }
 
 /// The line of a node or decision `entry` the spec diff lists as `list`.

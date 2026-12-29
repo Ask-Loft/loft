@@ -47,7 +47,11 @@ pub enum Unreturned {
          {blocks} first"
     )]
     Waiting { blocks: String },
-    #[error("{}", returns::kept_back(.to))]
+    #[error(
+        "a sub-assembly is not sent back to `{to}`: its intent and its spec diff change in its \
+         main Assembly, so it goes back no further than Build; send the main Assembly back \
+         instead"
+    )]
     SubAssembly { to: StationId },
 }
 
@@ -133,6 +137,7 @@ fn send(
         reason: back.reason.clone(),
         rejections: Vec::new(),
         issues: Vec::new(),
+        gaps: Vec::new(),
     };
     let assembly = log.root.assembly.as_deref_mut().expect("checked above");
     crate::assembly::advance::send_back(assembly, ret, &act, facts);

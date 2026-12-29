@@ -84,6 +84,7 @@ fn took(name: &str, figures: [u32; 5], days: u64, main: bool) -> Shipped {
         at_work: 3_600,
         cycles: 5,
         tokens: 1_000,
+        counts: None,
         main,
         started_at: at(1_700_000_000),
         merged_at: at(1_700_000_000 + days * 86_400),

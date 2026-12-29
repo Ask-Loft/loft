@@ -3,7 +3,8 @@
 //! `git commit` and each main agent's turn's end as it does every provider's, keeps the
 //! session's plan mode, each agent's answer to whether `spec/` holds a change, the commits
 //! checked out before its shell calls and the runs of declared checks those started in `~/.yard/claude/activity/<session>.json`
-//! ([`super::session`]), and gives the briefing. A judgment needs none of it kept. The command
+//! ([`super::session`]), and gives the briefing, and after it the notices kept for the session
+//! ([`super::notices`]). A judgment needs none of it kept. The command
 //! hooks post only what the Loft mod cannot hear, under Claude Code's
 //! built-in guard as anywhere: a breach, an answer for `spec/`, plan mode, a compaction and the
 //! programs of an Assembly's shell call that runs no declared check. The
@@ -22,7 +23,7 @@ use yardlog::strictness::Response;
 use super::hook::Hook;
 use super::session::Session;
 use super::store::{ACTIVITY, Store};
-use super::{handoff, legacy, observations, plan, waiting};
+use super::{handoff, legacy, notices, observations, plan, waiting};
 use crate::yard::hosts::hook_replies;
 use crate::yard::hosts::translator::{self, Acts};
 use crate::yard::serve::Startup;
@@ -89,15 +90,21 @@ pub fn answer(hook: &Hook, host_pid: Option<u32>, port: u16) -> Answered {
     }
     if continues_served(hook, run) {
         // A startup continues no session.
-        return serve(hook, run, None);
+        return told(hook, serve(hook, run, None));
     }
     match heard(hook) {
         (Acts::Off, _) => Answered::nothing(),
-        (Acts::Waits(_), _) if waiting::asks(hook) => asked(hook, run),
+        (Acts::Waits(_), _) if waiting::asks(hook) => told(hook, asked(hook, run)),
         (Acts::Waits(_), _) => Answered::reply(waiting::answer(hook)),
-        (Acts::On(_), true) => briefed(hook, run),
-        (Acts::On(_), false) => serve(hook, run, startup),
+        (Acts::On(_), true) => told(hook, briefed(hook, run)),
+        (Acts::On(_), false) => told(hook, serve(hook, run, startup)),
     }
+}
+
+/// `answered`, with the notices kept for the session of `hook` given where it gives them.
+fn told(hook: &Hook, mut answered: Answered) -> Answered {
+    answered.reply = notices::given(hook, answered.reply);
+    answered
 }
 
 /// What Yard Client does for the agent of `hook`, and whether its prompt has it served from now on:
@@ -147,7 +154,7 @@ fn serve(hook: &Hook, run: Run, startup: Option<Startup>) -> Answered {
         forget(hook);
         return Answered::nothing();
     }
-    let came = translate(hook);
+    let came = translate(hook, at);
     let translated = came.as_ref().map(|came| &came.translated);
     let judged = translated.and_then(|translated| translated.judged.as_ref());
     let refused = translated.and_then(|translated| translated.refused.as_ref());
@@ -195,8 +202,9 @@ struct Came {
 /// where it reports nothing the translator hears. Where the activity cannot be kept, what the
 /// guards made of the hook stands all the same, and so does a compaction, which nothing kept
 /// tells; a change of plan mode or of the answer for `spec/` is left to the next hook that keeps
-/// it, so that it is told once.
-fn translate(hook: &Hook) -> Option<Came> {
+/// it, so that it is told once. The activity keeps the session's first call of one of Yard's
+/// tools, heard at `at`.
+fn translate(hook: &Hook, at: Time) -> Option<Came> {
     let observation = hook.observation()?;
     let agent = hook.agent();
     let store = Store::of_home();
@@ -212,6 +220,7 @@ fn translate(hook: &Hook) -> Option<Came> {
         .unwrap_or_default();
     let mut prepared = Some(seen.prepare(&observation));
     let mut translate = |session: &mut Session| {
+        session.heard(&observation.moment, at);
         let prepared = prepared.take()?;
         session
             .translate(prepared, (&agent, &observation.moment))

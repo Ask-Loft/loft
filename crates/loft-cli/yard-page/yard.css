@@ -926,7 +926,10 @@ textarea:focus { border-color: var(--signal); }
 .sub-assembly.state--waits-on-you { border-left-color: var(--wait); }
 .sub-assembly.state--shipped { border-left-color: var(--done); }
 .sub-assembly.state--dropped .sub-name { color: var(--muted); text-decoration: line-through; }
-.sub-assembly.state--not-started { border-style: dashed; border-left: 3px solid var(--rail); }
+.sub-assembly:is(.state--not-started, .state--ready, .state--waiting, .state--blocked) { border-style: dashed; border-left: 3px solid var(--rail); }
+.sub-assembly.state--ready { border-left-color: var(--signal); }
+.sub-assembly.state--blocked { border-left-color: var(--wait); }
+.sub-assembly.state--blocked .standing { color: var(--wait); }
 .sub-number { color: var(--muted); font-variant-numeric: tabular-nums; }
 .sub-name { color: var(--ink); font-weight: 600; }
 a.sub-name:hover { color: var(--signal); text-underline-offset: 3px; }
@@ -1046,6 +1049,11 @@ textarea.comment-input { flex: 1; min-height: 36px; padding: 6px 10px; font: inh
 /* What a block of an Assembly shows beside its own: where it was asked, who took it, what it bears on. */
 .assembly-marks { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
 .assembly-marks p { margin: 0; }
+/* A gap a sub-assembly raised: what found it, the nodes it stands on and what closed it. */
+.gap-facts { margin: 6px 0; font-size: 13.5px; color: var(--muted); }
+.gap-facts p { margin: 0; }
+.gap-facts .gap-nodes { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: var(--node-gap); color: var(--body); }
+.gap-facts .byline { display: inline-flex; color: var(--body); }
 /* The study beneath a station's blocks: its name in small capitals and its reads, then a row for
    each subagent run with a magnifier and how long it ran at its right, and each note folded to its
    title after a pencil. */

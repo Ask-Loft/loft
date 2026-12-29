@@ -1,20 +1,20 @@
 //! A main Assembly's return and its spec diff approved again, as each of its sub-assemblies at work
-//! takes them (the Feature "Accept a sub-assembly's part in its main"; `assembly::reach` says what
-//! the main asks). The main's return to Order or Specify pauses the sub-assembly, the return its
-//! cause: the pause names the main's Yard Log, the return and its reason, with the Act of the
-//! person who sent the main back. Once the person approves the main's revised spec diff, Yard
-//! Client resumes it: at its station where its part is unchanged; where its part changed and it
-//! stands beyond Specify, as it goes back to Specify, the return naming the nodes that changed and
-//! giving the main's approval as its reason, by the person who gave it, in one Act. A sub-assembly
-//! that shipped, was dropped or whose Yard Log is closed takes neither.
+//! takes them (the Feature "Accept a sub-assembly's part in its main"; `sub_assemblies::reach`
+//! says what the main asks). The main's return to Order or Specify pauses the sub-assembly, the
+//! return its cause: the pause names the main's Yard Log, the return and its reason, with the Act
+//! of the person who sent the main back. Once the person approves the main's revised spec diff,
+//! Yard Client resumes it: at its station where its part is unchanged; where its part changed and
+//! it stands beyond Specify, as it goes back to Specify, the return naming the nodes that changed
+//! and giving the main's approval as its reason, by the person who gave it, in one Act. A
+//! sub-assembly that shipped, was dropped or whose Yard Log is closed takes neither.
 
 use super::Facts;
 use super::back::{Back, Unreturned, back_by_yard};
 use super::pause::{Unheld, assembly_mut, holdable, lift, open_pause};
 use crate::actor::act::Actor;
 use crate::assembly::parts::Revised;
-use crate::assembly::reach::{MainApproval, MainHold};
 use crate::assembly::standing;
+use crate::assembly::sub_assemblies::reach::{MainApproval, MainHold};
 use crate::log::YardLog;
 use crate::record::assembly::{Cause, Deed, Pause, PausedBy, Resume};
 use crate::record::keys::{PauseKey, ReturnKey};

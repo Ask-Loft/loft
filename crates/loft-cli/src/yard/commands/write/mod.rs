@@ -3,7 +3,7 @@
 //! submission of its questions, approvals and plans. Yard Log in an older format is written in
 //! this `loft`'s format with the batch, as one write.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use serde_json::{Value, json};
@@ -12,6 +12,7 @@ use yardlog::assembly::parts;
 use yardlog::input::{Fault, Input, Request, SummaryInput, Taker, read_batch, split_summaries};
 use yardlog::log::Parent;
 use yardlog::record::body::{Status, View};
+use yardlog::record::line::StationId;
 use yardlog::write::{Context, Facts, Refusal, Reports, Written};
 use yardlog::{Agent, Format, Key, Time, YardLog, query};
 use yardlog_store::Held;
@@ -115,6 +116,7 @@ fn attempt(dir: &Path, args: WriteArgs, pending: Pending) -> Result<Value, Failu
             mirrored: args.mirror,
             part: learned.part.as_ref().and_then(|part| part.held.clone()),
             base: learned.base.clone(),
+            subs_at: learned.subs_at.clone(),
             ..branch
                 .facts(current.as_ref(), learned.model.clone())
                 .map_err(Unapplied::Failed)?
@@ -142,13 +144,15 @@ fn attempt(dir: &Path, args: WriteArgs, pending: Pending) -> Result<Value, Failu
 /// What a write learns from the specification and git before Yard Log's lock is taken, so that no
 /// other command waits on it: the report of each `loft` block, a sub-assembly's `spec-change` view
 /// compared with its part, the tree's state root where the write needs it, the model of an agent
-/// that decides alone, and what the Assembly's base holds back.
+/// that decides alone, what the Assembly's base holds back, and the station of each sub-assembly a
+/// gap names.
 struct Learned {
     reports: Reports,
     part: Option<Checked>,
     state_root: Option<String>,
     model: Option<String>,
     base: BaseFacts,
+    subs_at: BTreeMap<u32, StationId>,
 }
 
 /// What a write of `inputs` by `agent`, sent where `send` says, learns before Yard Log's lock is
@@ -179,6 +183,7 @@ fn learned(
         state_root,
         model: model(inputs, agent),
         base,
+        subs_at: gaps::stations(branch, held, inputs),
     }
 }
 
@@ -425,6 +430,7 @@ pub(super) fn refusal_of(branch: &Branch, held: &Held, refusal: &Refusal) -> Fai
     Failure::Refused { fields, errors }
 }
 
+mod gaps;
 mod guard;
 mod nodes;
 mod parent;

@@ -111,11 +111,11 @@ fn the_sub_assembly_s_spec_diff_is_pinned_by_the_state_root_of_its_view_and_lead
 
 /// The Feature Group Lending, the Features Lend a book and Borrow a book of it, the Feature Group
 /// Gifts and its Feature Give a list, each with a Requirement and a criterion.
-const LENDING: &str = "00000000-0000-4000-8000-0000000000a0";
-const LEND: &str = "00000000-0000-4000-8000-0000000000a1";
-const BORROW: &str = "00000000-0000-4000-8000-0000000000a4";
-const GIFTS: &str = "00000000-0000-4000-8000-0000000000a7";
-const GIVE: &str = "00000000-0000-4000-8000-0000000000a8";
+pub(super) const LENDING: &str = "00000000-0000-4000-8000-0000000000a0";
+pub(super) const LEND: &str = "00000000-0000-4000-8000-0000000000a1";
+pub(super) const BORROW: &str = "00000000-0000-4000-8000-0000000000a4";
+pub(super) const GIFTS: &str = "00000000-0000-4000-8000-0000000000a7";
+pub(super) const GIVE: &str = "00000000-0000-4000-8000-0000000000a8";
 
 /// The key of the node numbered `at`, past those the Reading List holds.
 fn key(at: u8) -> String {
@@ -141,7 +141,7 @@ fn feature(scratch: &Scratch, (group, at): (&str, u8), (slug, name): (&str, &str
 
 /// Adds the Feature Group Lending with Lend a book and, where `whole` says, Borrow a book, and,
 /// where `whole` says, the Feature Group Gifts with Give a list.
-fn lending(scratch: &Scratch, whole: bool) {
+pub(super) fn lending(scratch: &Scratch, whole: bool) {
     feature(scratch, ("lending", 0xa1), ("lend-a-book", "Lend a book"));
     let (borrow, gifts) = if whole {
         feature(

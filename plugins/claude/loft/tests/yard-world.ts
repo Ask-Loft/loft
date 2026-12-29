@@ -424,7 +424,7 @@ export function world(
       state.relayed.push(JSON.parse(e.init?.stdin ?? '{}') as Doc)
       if (state.relaying === 'hangs') return new Promise<never>(() => {})
       if (state.relaying === 'refused') return out({ outcome: 'error', errors: [{ kind: 'claude-hook', message: 'The verified Yard server did not accept the post.', sites: [] }] }, 1)
-      return out({ schema: 'loft-yard-claude-hook/4', outcome: 'posted', answer: {}, errors: [] })
+      return out({ schema: 'loft-yard-claude-hook/5', outcome: 'posted', answer: {}, errors: [] })
     }
     switch (sub) {
       case 'serve':

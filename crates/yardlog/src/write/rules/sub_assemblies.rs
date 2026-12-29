@@ -6,8 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::intent::named;
-use crate::assembly::answered::{self, Touched};
+use crate::assembly::answered::{self, Touched, sub_in_words};
 use crate::assembly::{gates, parts};
 use crate::input::{Fault, Input, Request};
 use crate::log::{Block, YardLog};
@@ -69,7 +68,7 @@ fn restarted(before: &YardLog, next: &YardLog, input: &Input) -> Option<Fault> {
     let planned = gates::agreed(before).and_then(|intent| answered::sub(intent, held.number));
     let who = planned.map_or_else(
         || format!("the sub-assembly {}", held.number),
-        |planned| named(held.number, planned),
+        |planned| sub_in_words(held.number, planned),
     );
     Some(Fault::at(
         input,
@@ -107,7 +106,7 @@ pub(super) fn tasks(before: &YardLog, next: &YardLog, inputs: &[Input]) -> Vec<F
             faults.push(Fault::at(input, "subAssembly", unknown(number, split)));
             continue;
         };
-        let who = named(number, planned);
+        let who = sub_in_words(number, planned);
         if let Some(holder) = first.get(&number).filter(|holder| ***holder != input.id) {
             faults.push(Fault::at(
                 input,
@@ -190,7 +189,7 @@ pub(super) fn unmeasured(next: &YardLog, input: &Input) -> Vec<Fault> {
                     "{} holds in its part no criterion that the spec diff adds or changes, and a \
                      sub-assembly delivers a part its own tests can measure: name under its aims \
                      a criterion the spec diff adds or changes, or a node above one",
-                    named(part.number, planned)
+                    sub_in_words(part.number, planned)
                 ),
             )
         })
@@ -217,7 +216,7 @@ pub(super) fn unworked(next: &YardLog, input: &Input) -> Vec<Fault> {
                 format!(
                     "{} has no task of `{BUILD}` that names it in `subAssembly`: the plan holds one \
                      task for each sub-assembly of the split, naming its number",
-                    named(number, planned)
+                    sub_in_words(number, planned)
                 ),
             )
         })

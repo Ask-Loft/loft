@@ -3,10 +3,11 @@
 use std::collections::BTreeSet;
 
 use serde_json::{Map, Value, json};
-use yardlog::assembly::answered::Touched;
+use yardlog::assembly::answered::{self, Touched};
 use yardlog::assembly::merge;
 use yardlog::assembly::sizing::measure::Whose;
 use yardlog::assembly::standing::State;
+use yardlog::assembly::sub_assemblies::waits::{self, Readiness};
 use yardlog::assembly::{gates, titles};
 use yardlog::record::assembly::{
     Assembly, Cause, Commit, Cycle, CycleEnd, Deed, Ending, Move, NamedSub, Pause, PausedBy,
@@ -58,6 +59,7 @@ pub fn section(log: &YardLog, on_base: bool) -> Option<Value> {
     fields.insert("gates".to_owned(), gate_states(log, &assembly.line));
     put(&mut fields, "specDiff", super::render_spec_diff::of(log));
     put(&mut fields, "parts", parts(log));
+    put(&mut fields, "starts", starts(log));
     let mut cycles: Vec<Value> = assembly.cycles.iter().map(cycle).collect();
     let figures = super::render_figures::onto(log, standing.interrupted, &mut cycles);
     fields.insert("cycles".to_owned(), Value::Array(cycles));
@@ -119,6 +121,56 @@ fn parts(log: &YardLog) -> Option<Value> {
     });
     let main = entry(Whose::Main, false, &parts.main);
     Some(Value::Array(subs.chain([main]).collect()))
+}
+
+/// Each sub-assembly of the split of the main Assembly whose Yard Log is `log` that has not
+/// started, once the person approved the main's plan, by its number and its name, as it stands to
+/// start ([`start`]); none where no such sub-assembly is left.
+fn starts(log: &YardLog) -> Option<Value> {
+    let intent = answered::asked(log)?;
+    let starts = answered::subs(intent).filter_map(|(number, planned)| {
+        let mut entry = json!({ "subAssembly": number });
+        if let Some(name) = &planned.name {
+            entry["name"] = json!(name);
+        }
+        let Value::Object(start) = start(log, number)? else {
+            return None;
+        };
+        entry.as_object_mut()?.extend(start);
+        Some(entry)
+    });
+    let starts: Vec<Value> = starts.collect();
+    (!starts.is_empty()).then_some(Value::Array(starts))
+}
+
+/// How the sub-assembly `number` of the split of the main Assembly whose Yard Log is `main` stands
+/// to start, as a read and the page give it (the Feature "Start a sub-assembly"): its `state`,
+/// `ready`, `waiting` or `blocked`, and while it waits or is blocked, the sub-assemblies it waits
+/// on `on` that are neither shipped nor dropped, or that were dropped, by their numbers, with what
+/// that `says`; none where it has started or ended, or the person has not approved the plan.
+pub fn start(main: &YardLog, number: u32) -> Option<Value> {
+    let listed = |numbers: &[u32]| {
+        let each = (numbers.iter()).map(|&number| answered::sub_of_main_in_words(main, number));
+        let one = numbers.len() == 1;
+        (each.collect::<Vec<_>>().join(" and "), one)
+    };
+    Some(match waits::readiness(main, number)? {
+        Readiness::Ready => json!({ "state": "ready" }),
+        Readiness::Waiting(on) => {
+            let (subs, one) = listed(&on);
+            let merge = if one { "merges" } else { "merge" };
+            let says = format!("It starts once {subs} {merge}.");
+            json!({ "state": "waiting", "on": on, "says": says })
+        }
+        Readiness::Blocked(on) => {
+            let (subs, one) = listed(&on);
+            let was = if one { "was" } else { "were" };
+            let says = format!(
+                "It waits on {subs}, which {was} dropped: the person drops it or has it started."
+            );
+            json!({ "state": "blocked", "on": on, "says": says })
+        }
+    })
 }
 
 /// How `assembly`, whose Yard Log is `log` and which stands in `state`, ends: each record of its
@@ -348,6 +400,7 @@ fn give_return(ret: &Return) -> Value {
     for (name, keys) in [
         ("rejections", strings(&ret.rejections)),
         ("issues", strings(&ret.issues)),
+        ("gaps", strings(&ret.gaps)),
     ] {
         put(&mut fields, name, (!keys.is_empty()).then(|| json!(keys)));
     }

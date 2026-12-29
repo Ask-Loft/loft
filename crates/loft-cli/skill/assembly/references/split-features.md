@@ -9,6 +9,9 @@ on it as soon as it ships. The Assembly whose intent holds the split is the main
 - Where the work's size is L or XL, propose in the intent a split into sub-assemblies, in its
   `split`, in the order they merge. Give each its `name`, the numbers of the aims it meets in
   `aims`, its own `size`, sized as the work is, and its `hiddenBy`.
+- Name in a sub-assembly's `waitsOn` the numbers of the sub-assemblies before it whose parts its own
+  builds on, and none where it builds on none, so that sub-assemblies that do not build on each
+  other run side by side.
 - Split work of any size where the person asks for it.
 - The person approves the split with the intent, or changes it: a changed split is the intent sent
   again.
@@ -46,8 +49,11 @@ named under the aims it meets. A node of the spec diff in no sub-assembly's part
 - Plan a task of the main's own, after every sub-assembly's task, that makes the feature available
   to the system's users and removes what kept each part from them. A task with no `subAssembly` is
   the main's own work, and so is the main's own part.
-- Once the plan is approved, start each sub-assembly in a worktree of its own, for a session of its
-  own:
+- Once the plan is approved, start at once every sub-assembly that a read of the main gives as
+  ready in `yardLog.assembly.starts`, side by side, and each other one when a notice or a read gives
+  it as ready, once each sub-assembly it waits on has merged. Leave a sub-assembly that reads as
+  blocked to the person, who drops it or has it started: one it waits on was dropped. Start each in
+  a worktree of its own, for a session of its own:
   1. Cut its branch from the main's base branch, not from the main's branch, since it merges into
      that base, and make a worktree for the branch.
   2. Start the sub-assembly in that worktree, naming the main's branch and the task as its parent,
@@ -78,15 +84,19 @@ named under the aims it meets. A node of the spec diff in no sub-assembly's part
 - Where the person sends the main back to Intent or Specify, its sub-assemblies at work pause until
   the main's spec diff is approved again. Each whose part changed then goes back to Specify to take
   its new part.
+- A gap a sub-assembly raised waits on the person in the main's Build, and each station's brief
+  gives it while it is open. Where the person sends the main back over a gap, work at Specify from
+  the return's reason, which names the gap and the nodes it stands on.
 
 ## Work a sub-assembly
 
 - A sub-assembly's intent is the main's, with the aims the split gives it, and the person agreed it
   with the main's. It starts at Specify, and asks the person nothing there unless its part cannot be
   held as it stands.
-- At Specify, take its part from the brief, as the main's approved spec diff has it: each node by
-  its key, at the commit the brief names. Bring each node of the part onto the branch as that spec
-  diff has it, present or removed, and change no other node.
+- At Specify, write its part onto the tree with `loft yard assembly part`, which brings each node
+  of it as the main's approved spec diff has it, present or removed, and leaves every other node as
+  the base holds it. The brief names each node of the part by its key, and the commit of the main's
+  branch it is taken from. Change no other node.
 - Once the checks pass, record the `spec-change` view at the tree's state root, and send no
   approval: a view that holds the part and nothing else passes the gate by the person's approval of
   the main's spec diff, and moves the stages on to Build as a passed gate does. A view that does not
@@ -96,6 +106,14 @@ named under the aims it meets. A node of the spec diff in no sub-assembly's part
 - A part that needs a change, as Build may find, goes through the main's Specify: tell the person
   what the part needs, for them to send the main back. A sub-assembly goes back no further than
   Build.
+- Raise each gap that Build finds in the part, such as a limit the code needs that no criterion
+  states, in the main's Yard Log, written in the main's worktree: a `question` in a stage of the
+  main's Build whose `gap` names the sub-assembly by its number in the split, in `subAssembly`,
+  and the keys of the nodes of its part the gap stands on, in `nodes`. Write no options: `loft`
+  gives the gap its two. Send it, and go on building without waiting on it: the person decides it
+  in the main, by sending the main back to Specify or by setting the gap aside.
+- Raise the gap in the main even where the sub-assembly also records a decision of its own on it,
+  since only the main's Specify changes the part.
 - From Build on, it runs as any Assembly does, and ships by pull request into its base, the main's
   base branch. Its merge, once recorded, makes the main's task done and tells the main and the other
   sub-assemblies at work that their base moved.

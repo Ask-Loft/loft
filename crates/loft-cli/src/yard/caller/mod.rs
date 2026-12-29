@@ -6,6 +6,7 @@
 //! launcher of a T3 delegate.
 
 pub mod delegates;
+pub mod notices;
 
 use serde_json::{Map, Value, json};
 use yardlog::actor::identity::{SessionKey, session_key};

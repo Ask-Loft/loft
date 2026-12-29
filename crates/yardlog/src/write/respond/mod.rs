@@ -6,6 +6,7 @@ mod comment;
 pub use comment::{Commented, comment};
 
 use super::Facts;
+use super::back::Unreturned;
 use super::rules::words;
 use crate::actor::act::{Act, Actor, Agent, Channel, Time};
 use crate::assembly::returns;
@@ -289,7 +290,10 @@ fn rejection_station(
         .map(|(at, _)| at);
     let back = named.zip(current).is_some_and(|(named, at)| named < at);
     if back && named.is_some_and(|named| returns::kept_from(log, named, false)) {
-        return Err(returns::kept_back(station));
+        return Err(Unreturned::SubAssembly {
+            to: station.clone(),
+        }
+        .to_string());
     }
     if back && reason.is_none_or(|reason| reason.trim().is_empty()) {
         return Err(

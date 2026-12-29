@@ -59,6 +59,10 @@ pub enum Action {
     /// parts of the code and tasks it reaches: from what the repository's shipped Assemblies of a
     /// like reach took, where at least three are known, else from the reach. Writes nothing.
     Size(size::SizeArgs),
+    /// Write a sub-assembly's part of its main Assembly's approved spec diff onto its tree at
+    /// Specify: each node of the part as the main's approved spec diff has it, every other node
+    /// as the base holds it. Writes nothing to Yard Log.
+    Part(part::take::PartArgs),
 }
 
 impl Action {
@@ -81,6 +85,10 @@ impl Action {
                 let agent = (&*args.agent.host, args.agent.session.as_ref());
                 (agent, size::SCHEMA, &args.output)
             }
+            Self::Part(args) => {
+                let agent = (&*args.agent.host, args.agent.session.as_ref());
+                (agent, part::take::SCHEMA, &args.output)
+            }
             Self::Check(_) => return None,
         })
     }
@@ -99,5 +107,6 @@ pub fn run(root: &std::path::Path, action: Action) -> Finished {
         Action::Check(args) => check::run(root, &args),
         Action::Brief(args) => brief::run(root, args),
         Action::Size(args) => size::run(root, &args),
+        Action::Part(args) => part::take::run(root, args),
     }
 }

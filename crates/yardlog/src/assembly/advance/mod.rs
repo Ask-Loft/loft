@@ -2,8 +2,8 @@
 //! person's approval of a block that serves the gate ending its station, or the agent making
 //! active a stage of the next station where no gate ends the station, ends the current cycle and
 //! starts the next. A gate that opens a station changes no cycle. The person sending it back, by
-//! itself, or with the answers to issues and base-move questions and the rejections that name an
-//! earlier station, all given while blocks waited on them making one return, ends the cycle as a
+//! itself, or with the answers to issues, gaps and base-move questions and the rejections that name
+//! an earlier station, all given while blocks waited on them making one return, ends the cycle as a
 //! return and starts one there; the rejections that name the station it leaves go with that return
 //! too. The person's answers move the Assembly only once no block waits on them. A sub-assembly's
 //! batch that records a `spec-change` view holding its part of its main's approved spec diff moves
@@ -22,6 +22,7 @@ use std::collections::BTreeSet;
 use super::Facts;
 use super::base_move;
 use super::gates::passing;
+use super::returns::gaps;
 use super::standing::place as at;
 use crate::actor::act::{Act, Actor};
 use crate::input::{Input, Request};
@@ -125,6 +126,8 @@ pub(crate) fn send_back(assembly: &mut Assembly, back: Return, act: &Act, facts:
 enum Answering {
     /// An issue, by its question.
     Issue(BlockKey),
+    /// A gap of a main's sub-assembly, by its question, sent back to Specify.
+    Gap(BlockKey),
     /// A base-move question.
     BaseMove,
     /// A block the person rejected.
@@ -159,7 +162,15 @@ impl Sending<'_> {
     const fn issue(&self) -> Option<BlockKey> {
         match self.answering {
             Answering::Issue(key) => Some(key),
-            Answering::BaseMove | Answering::Rejection => None,
+            Answering::Gap(_) | Answering::BaseMove | Answering::Rejection => None,
+        }
+    }
+
+    /// The gap it sends back, where it answers one.
+    const fn gap(&self) -> Option<BlockKey> {
+        match self.answering {
+            Answering::Gap(key) => Some(key),
+            Answering::Issue(_) | Answering::BaseMove | Answering::Rejection => None,
         }
     }
 }
@@ -187,6 +198,14 @@ fn sending<'a>(block: &'a Block, line: &'a Line, response: &'a Response) -> Opti
                 let station = super::qa::picked(line, chosen)?;
                 let prompt = Cow::Borrowed(question.prompt.as_str());
                 (Answering::Issue(block.key), station, prompt, words)
+            } else if let Some(gap) = &question.gap {
+                let (station, reason) = gaps::sent_back(line, (question, gap), chosen)?;
+                (
+                    Answering::Gap(block.key),
+                    station,
+                    Cow::Owned(reason),
+                    words,
+                )
             } else {
                 let moved = question.base_move.as_ref()?;
                 let (station, reason) = base_move::sent_back(line, moved, chosen)?;
@@ -268,6 +287,7 @@ fn sent_back(log: &YardLog, act: &Act) -> Option<Return> {
             .map(|sending| sending.response.key)
             .collect(),
         issues: sent.iter().filter_map(Sending::issue).collect(),
+        gaps: sent.iter().filter_map(Sending::gap).collect(),
     })
 }
 

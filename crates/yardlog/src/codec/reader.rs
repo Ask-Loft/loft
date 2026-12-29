@@ -74,6 +74,14 @@ pub(super) fn at(position: Position, message: impl Into<String>) -> ReadError {
     }
 }
 
+/// `number`, read at `position`, as a sub-assembly's number, counted from 1.
+pub(super) fn sub_number(number: u64, position: Position) -> Read<u32> {
+    u32::try_from(number)
+        .ok()
+        .filter(|number| *number > 0)
+        .ok_or_else(|| at(position, format!("`{number}` is no sub-assembly's number")))
+}
+
 /// A mapping's fields, as they are read; a field it does not read is refused at the end.
 pub(super) struct Fields<'a> {
     entries: &'a [Entry],

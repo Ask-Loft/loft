@@ -141,6 +141,7 @@ fn shipped(seconds: u64, tokens: u64) -> Shipped {
         at_work: 3_600,
         cycles: 5,
         tokens,
+        counts: None,
         main: false,
         started_at: at(0),
         merged_at: at(seconds),

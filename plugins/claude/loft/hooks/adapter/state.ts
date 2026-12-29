@@ -54,6 +54,8 @@ export type YardState = {
   noticed: Set<string>
   /** The sessions in which a turn of the main agent has seen to it that Claude Code lists Yard's tools. */
   listed: Set<string>
+  /** The sessions for which the Yard home was asked to record that the mod registered Yard's tools in them. */
+  registered: Set<string>
   /** Whether a person is at the session's prompt, as its start said; false where a program drives it. */
   isInteractive: boolean
   /** The cycle whose station the conversation is being moved to, until its brief is submitted or given up. */
@@ -82,6 +84,7 @@ function fresh(options: PluginOptions): YardState {
     checked: new Set(),
     noticed: new Set(),
     listed: new Set(),
+    registered: new Set(),
     isInteractive: true,
     movingTo: undefined,
     isOn: false,

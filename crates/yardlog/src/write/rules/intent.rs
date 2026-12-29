@@ -4,6 +4,7 @@
 //! whole and meets aims of its own that the intent holds; and agreed, it changes only once the
 //! Assembly is sent back to Intent. A sub-assembly writes no intent: its main's is its own.
 
+use crate::assembly::answered::sub_in_words;
 use crate::assembly::gates::served;
 use crate::input::{ApprovalInput, Fault, Input};
 use crate::log::YardLog;
@@ -124,7 +125,7 @@ fn unsplit(intent: &Intent) -> Vec<String> {
                 "{} lacks {}: each sub-assembly gives its `name`, the `aims` it meets, its `size` \
                  and, in `hiddenBy`, how its part is kept from the system's users until the main \
                  Assembly ships",
-                named(*number, planned),
+                sub_in_words(*number, planned),
                 fields.join(", "),
             ));
         }
@@ -139,14 +140,14 @@ fn unsplit(intent: &Intent) -> Vec<String> {
         for aim in planned.aims.iter().filter(|aim| **aim > aims) {
             messages.push(format!(
                 "{} names the aim {aim}, which the intent does not hold: {held}",
-                named(*number, planned)
+                sub_in_words(*number, planned)
             ));
         }
     }
     for aim in 1..=aims {
         let given: Vec<String> = (numbered.iter())
             .filter(|(_, planned)| planned.aims.contains(&aim))
-            .map(|(number, planned)| named(*number, planned))
+            .map(|(number, planned)| sub_in_words(*number, planned))
             .collect();
         if given.len() > 1 {
             messages.push(format!(
@@ -155,15 +156,30 @@ fn unsplit(intent: &Intent) -> Vec<String> {
             ));
         }
     }
+    messages.extend(unordered(&numbered));
     messages
 }
 
-/// The sub-assembly `planned` of a split, by its number and its name where it has one.
-pub(super) fn named(number: u32, planned: &SubPlan) -> String {
-    match &planned.name {
-        Some(name) => format!("the sub-assembly {number} (\"{name}\")"),
-        None => format!("the sub-assembly {number}"),
+/// Each number a sub-assembly of the split `numbered` names in `waitsOn` that is not the number
+/// of a sub-assembly before it, so that no sub-assembly waits on another in a circle.
+fn unordered(numbered: &[(u32, &SubPlan)]) -> Vec<String> {
+    let held = u32::try_from(numbered.len()).unwrap_or(u32::MAX);
+    let mut messages = Vec::new();
+    for (number, planned) in numbered {
+        for waited in planned.waits_on.iter().filter(|waited| **waited >= *number) {
+            let why = if *waited > held {
+                "which the split does not hold"
+            } else {
+                "which is not before it in the split"
+            };
+            messages.push(format!(
+                "{} waits on {waited}, {why}: a sub-assembly waits only on those before it, so \
+                 that none waits on another in a circle",
+                sub_in_words(*number, planned)
+            ));
+        }
     }
+    messages
 }
 
 /// A fault for each thing of the list `field` that gives no reason.

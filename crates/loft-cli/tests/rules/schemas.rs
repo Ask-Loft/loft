@@ -132,7 +132,7 @@ fn every_schema_describes_sites_and_errors_alike_but_for_the_error_kinds_and_pro
 
 /// The last version of each schema of a command tagged `reads-tree` that a release published
 /// without `problem`; zero for a schema no release has published.
-const PUBLISHED_WITHOUT_PROBLEM: [(&str, u32); 13] = [
+const PUBLISHED_WITHOUT_PROBLEM: [(&str, u32); 14] = [
     ("check", 1),
     ("find", 1),
     ("fmt", 1),
@@ -146,6 +146,7 @@ const PUBLISHED_WITHOUT_PROBLEM: [(&str, u32); 13] = [
     ("status", 1),
     ("terms", 1),
     ("verify", 1),
+    ("yard-assembly-part", 0),
 ];
 
 /// The version a command's schema names.

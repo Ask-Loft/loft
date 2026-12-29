@@ -39,6 +39,7 @@ fn shipped(figures: [u32; 5], days: u64, main: bool) -> Shipped {
         at_work: 0,
         cycles: 5,
         tokens: 0,
+        counts: None,
         main,
         started_at: at(0),
         merged_at: at(days * 86_400),

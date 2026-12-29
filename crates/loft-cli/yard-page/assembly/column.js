@@ -59,7 +59,8 @@ function answeredHere(log, held) {
 /**
  * Whether the column draws `block` of `stage`: a note lies in the study, Build's tasks in its list,
  * a block that serves a gate where the record decides it, and a view of the specification's change
- * in the spec diff, once that is shown.
+ * in the spec diff, once that is shown. A sub-assembly's spec diff is its main's, so the view it
+ * recorded of its part stays in its record.
  * @param {any} stage
  * @param {any} block
  * @param {boolean} diffShown
@@ -82,7 +83,7 @@ function inColumn(stage, block, diffShown) {
 export function stationColumn(log, stages, context) {
   begin('here');
   const assembly = assemblyOf(log);
-  const diffShown = Boolean(assembly && specDiffShown(log, assembly));
+  const diffShown = Boolean(assembly && !log.yardLog?.parent?.task && specDiffShown(log, assembly));
   const shown = stages.map((stage) => ({ ...stage, blocks: (stage.blocks ?? []).filter((/** @type {any} */ block) => inColumn(stage, block, diffShown)) }));
   const here = answeredHere(log, new Set(shown.flatMap((stage) => stage.blocks.map((/** @type {any} */ block) => block.key))));
   /** The questions of each submission still to be drawn, by the submission's key. @type {Map<string, number>} */

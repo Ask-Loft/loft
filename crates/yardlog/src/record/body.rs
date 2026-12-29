@@ -176,6 +176,25 @@ pub struct Question {
     pub issue: Option<Issue>,
     /// The move of the Assembly's base it asks the person about, whose options `loft` gives.
     pub base_move: Option<BaseMove>,
+    /// The gap in a sub-assembly's part it raises in the main, whose options `loft` gives.
+    pub gap: Option<Gap>,
+}
+
+/// A gap a sub-assembly's Build found in its part, raised in its main (the Feature "Raise a spec
+/// gap in the main"): the sub-assembly, and each node of its part the gap stands on, with its kind
+/// and name as the main's approved spec diff had them when the gap was raised.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Gap {
+    pub sub: GapSub,
+    pub nodes: Vec<TouchedNode>,
+}
+
+/// The sub-assembly that raised a gap: its number in the split, its name and its branch.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GapSub {
+    pub number: u32,
+    pub name: String,
+    pub branch: String,
 }
 
 /// The move of an Assembly's base that a question asks the person about (the Feature "Follow the

@@ -5,7 +5,7 @@
 use serde_json::json;
 use yardlog::Channel;
 use yardlog::assembly::answered::Touch;
-use yardlog::assembly::reach::{Reach, reached};
+use yardlog::assembly::sub_assemblies::reach::{Reach, reached};
 use yardlog::record::body::Verdict;
 use yardlog::write::back::{Back, back};
 

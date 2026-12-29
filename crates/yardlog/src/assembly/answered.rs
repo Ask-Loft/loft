@@ -48,6 +48,26 @@ pub fn sub(intent: &Intent, number: u32) -> Option<&SubPlan> {
     subs(intent).find_map(|(at, planned)| (at == number).then_some(planned))
 }
 
+/// The sub-assembly `planned` of a split, in words: by its number `number`, and its name where it
+/// has one.
+#[must_use]
+pub fn sub_in_words(number: u32, planned: &SubPlan) -> String {
+    match &planned.name {
+        Some(name) => format!("the sub-assembly {number} (\"{name}\")"),
+        None => format!("the sub-assembly {number}"),
+    }
+}
+
+/// The sub-assembly `number` of the split of the main Assembly whose Yard Log is `main`, in words,
+/// as [`sub_in_words`] gives it.
+#[must_use]
+pub fn sub_of_main_in_words(main: &YardLog, number: u32) -> String {
+    match asked(main).and_then(|intent| sub(intent, number)) {
+        Some(planned) => sub_in_words(number, planned),
+        None => format!("the sub-assembly {number}"),
+    }
+}
+
 words! {
     /// What a spec diff does to a node: it adds it, changes it or removes it.
     Touch { Added = "added", Changed = "changed", Removed = "removed" }
@@ -103,12 +123,13 @@ pub fn answer(version: &Version) -> Option<&Answer> {
 }
 
 /// What a spec diff changes: its nodes in the order its report lists them, the node above each
-/// node the report draws, and the nodes each edge it draws from a node reaches, by their keys, in
-/// the order the report draws them.
+/// node the report draws, the Interfaces it draws, and the nodes each edge it draws from a node
+/// reaches, by their keys, with the edge's kind, in the order the report draws them.
 pub(crate) struct Change<'a> {
     touched: Vec<Touched<'a>>,
     above: BTreeMap<Key, Key>,
-    edges: BTreeMap<Key, Vec<Key>>,
+    interfaces: BTreeSet<Key>,
+    edges: BTreeMap<Key, Vec<(Key, &'a str)>>,
 }
 
 /// The value of the field `name` of a report's mapping `entry`.
@@ -159,18 +180,25 @@ impl<'a> Change<'a> {
             .collect();
         let graph = field(report, "graph");
         let drawn = |list: &str| graph.and_then(|graph| field(graph, list)).map(items);
-        let above = (drawn("nodes").unwrap_or_default().iter())
+        let nodes = drawn("nodes").unwrap_or_default();
+        let above = (nodes.iter())
             .filter_map(|node| Some((key(node, "key")?, key(node, "parent")?)))
             .collect();
-        let mut edges: BTreeMap<Key, Vec<Key>> = BTreeMap::new();
-        for (from, to) in (drawn("edges").unwrap_or_default().iter())
-            .filter_map(|edge| Some((key(edge, "from")?, key(edge, "to")?)))
-        {
-            edges.entry(from).or_default().push(to);
+        let interfaces = (nodes.iter())
+            .filter(|node| text(node, "kind") == Some("interface"))
+            .filter_map(|node| key(node, "key"))
+            .collect();
+        let mut edges: BTreeMap<Key, Vec<(Key, &str)>> = BTreeMap::new();
+        for (from, to, kind) in (drawn("edges").unwrap_or_default().iter()).filter_map(|edge| {
+            let kind = text(edge, "kind").unwrap_or_default();
+            Some((key(edge, "from")?, key(edge, "to")?, kind))
+        }) {
+            edges.entry(from).or_default().push((to, kind));
         }
         Self {
             touched,
             above,
+            interfaces,
             edges,
         }
     }
@@ -190,22 +218,36 @@ impl<'a> Change<'a> {
 
     /// The touched nodes of the part of a sub-assembly whose aims the answer names the nodes
     /// `named` under, in the order the report lists them: each of them and each beneath one of
-    /// them, and, until no more come, each node the change adds that a node of the part
-    /// references, through an edge the report draws from it, or holds beneath it.
-    pub(crate) fn part(&self, named: &BTreeSet<Key>) -> Vec<Touched<'a>> {
-        let added: BTreeSet<Key> = (self.touched.iter())
-            .filter(|node| node.touch == Touch::Added)
-            .map(|node| node.key)
-            .collect();
+    /// them; then, until no more come, each node the change adds that a node of the part
+    /// references, through an edge the report draws from it, or holds beneath it, and each
+    /// Requirement, with its criteria, that the change adds or changes in an Interface a node of
+    /// the part provides or requires. A Component the change adds comes with its Constraints in
+    /// the first part that holds it, and what they reference with them; `brought` keeps the
+    /// Components the parts before this one brought: a later part holds such a Component without
+    /// its Constraints, but for one named or one a node of the part references.
+    pub(crate) fn part(
+        &self,
+        named: &BTreeSet<Key>,
+        brought: &mut BTreeSet<Key>,
+    ) -> Vec<Touched<'a>> {
         let mut held: BTreeSet<Key> = (self.touched.iter())
             .filter(|node| self.upward(node.key).any(|key| named.contains(&key)))
             .map(|node| node.key)
             .collect();
+        let earlier: Vec<Key> = brought.intersection(&held).copied().collect();
+        for component in earlier {
+            let constraints = self.constraints(component);
+            held.retain(|key| !constraints.contains(key) || named.contains(key));
+        }
         let mut reached: Vec<Key> = held.iter().copied().collect();
         while let Some(key) = reached.pop() {
-            let new: Vec<Key> = (self.leads(key))
-                .filter(|found| added.contains(found) && held.insert(*found))
+            let mut new: Vec<Key> = (self.leads(key).chain(self.promised(key)))
+                .filter(|found| held.insert(*found))
                 .collect();
+            if self.is_added(key, "component") && brought.insert(key) {
+                let constraints = self.constraints(key).into_iter();
+                new.extend(constraints.filter(|found| held.insert(*found)));
+            }
             reached.extend(new);
         }
         (self.touched.iter().copied())
@@ -213,10 +255,61 @@ impl<'a> Change<'a> {
             .collect()
     }
 
-    /// Each node `key` leads to: each an edge the report draws from it reaches, and the node above
-    /// it.
+    /// Whether the change adds `key` as a node of `kind`.
+    fn is_added(&self, key: Key, kind: &str) -> bool {
+        (self.touched.iter())
+            .any(|node| node.key == key && node.kind == kind && node.touch == Touch::Added)
+    }
+
+    /// Each node the change adds that `key` leads to: each an edge the report draws from it
+    /// reaches, and the node above it.
     fn leads(&self, key: Key) -> impl Iterator<Item = Key> {
-        (self.edges.get(&key).into_iter().flatten().copied()).chain(self.above.get(&key).copied())
+        let added = |found: &Key| {
+            (self.touched.iter()).any(|node| node.key == *found && node.touch == Touch::Added)
+        };
+        (self
+            .edges
+            .get(&key)
+            .into_iter()
+            .flatten()
+            .map(|(to, _)| *to))
+        .chain(self.above.get(&key).copied())
+        .filter(added)
+    }
+
+    /// The touched nodes of each Interface that `key` provides or requires, through an edge the
+    /// report draws from it: the Interface, and each Requirement and criterion beneath it that the
+    /// change adds or changes.
+    fn promised(&self, key: Key) -> Vec<Key> {
+        let interfaces: Vec<Key> = (self.edges.get(&key).into_iter().flatten())
+            .filter(|(to, kind)| {
+                matches!(*kind, "provides" | "requires") && self.interfaces.contains(to)
+            })
+            .map(|(to, _)| *to)
+            .collect();
+        let is_promise = |node: &Touched<'_>| {
+            interfaces.contains(&node.key)
+                || (matches!(node.kind, "requirement" | "criterion")
+                    && node.touch != Touch::Removed
+                    && interfaces.iter().any(|at| self.is_beneath(node.key, *at)))
+        };
+        (self.touched.iter().filter(|node| is_promise(node)))
+            .map(|node| node.key)
+            .collect()
+    }
+
+    /// Each touched Constraint of the Component `component`, and each touched node beneath one.
+    fn constraints(&self, component: Key) -> BTreeSet<Key> {
+        let of_it: Vec<Key> = (self.touched.iter())
+            .filter(|node| {
+                node.kind == "constraint" && self.above.get(&node.key) == Some(&component)
+            })
+            .map(|node| node.key)
+            .collect();
+        (self.touched.iter())
+            .filter(|node| self.upward(node.key).any(|key| of_it.contains(&key)))
+            .map(|node| node.key)
+            .collect()
     }
 
     /// `key` and each node above it, the nearest first.

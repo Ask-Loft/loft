@@ -14,7 +14,7 @@ import { headTools } from '../../activity/log.js';
 import { format } from '../../route.js';
 import { PAUSED_BY, mainName } from '../../shell/repositories.js';
 import { assemblyControls } from './controls.js';
-import { figuresOf, startFigure, telling, totals } from './figures.js';
+import { figuresOf, startFigure, telling, totals, wholeOf } from './figures.js';
 import { behindFigure, sizeFigure } from './measures.js';
 
 /**
@@ -65,7 +65,8 @@ function mainLink(log, context) {
 /**
  * When the Assembly started, its first cycle's start or else the opening of its Yard Log, and
  * beside it when it shipped, once it has, its size and how far its branch is behind its base, and
- * the figures of the whole Assembly, whose tokens open its costs.
+ * the figures of the whole Assembly, whose tokens, a main's those of its whole intent, open its
+ * costs.
  * @param {any} log
  * @param {any} assembly
  * @param {HeadContext} context
@@ -88,7 +89,7 @@ function times(log, assembly, context) {
       : null,
     sizeFigure(log, assembly),
     behindFigure(assembly),
-    figuresOf('assembly', totals(assembly.cycles ?? []), log.tokenSums?.counted ? log.tokenSums.all : undefined, () => context.onCosts?.()),
+    figuresOf('assembly', totals(assembly.cycles ?? []), wholeOf(log), () => context.onCosts?.()),
   );
 }
 

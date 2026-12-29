@@ -426,6 +426,35 @@ fn a_split_sizing_a_part_as_the_intent_s_size_is_read_as_the_word_and_one_in_nei
 }
 
 #[test]
+fn a_split_whose_waits_on_names_no_sub_assembly_before_it_is_refused_and_no_file_changes() {
+    let yard = started();
+    let mut intent: Value =
+        serde_json::from_str(&gated("intent", "order", "intent-agreed")).unwrap();
+    let waiting = |waits: Value| {
+        json!([{"name": "Keep a shelf", "aims": [1], "size": "M", "waitsOn": waits,
+                "hiddenBy": "It is not listed."}])
+    };
+    for (waits, words) in [
+        (
+            json!([1]),
+            "waits on 1, which is not before it in the split",
+        ),
+        (json!([2]), "waits on 2, which the split does not hold"),
+    ] {
+        intent[0]["split"] = waiting(waits);
+        says(
+            &refused(&yard, &intent, &["--send"]),
+            &[
+                "block `intent`, field `split`",
+                "the sub-assembly 1 (\"Keep a shelf\")",
+                words,
+                "so that none waits on another in a circle",
+            ],
+        );
+    }
+}
+
+#[test]
 fn a_write_refused_as_stale_gives_each_block_of_an_assembly_with_the_fields_its_line_added() {
     let yard = planned(Yard::with_spec());
     let decision = json!([{"id": "link", "kind": "decision", "stage": "build", "title": "Link it",

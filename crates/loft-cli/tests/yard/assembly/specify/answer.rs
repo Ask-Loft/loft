@@ -167,7 +167,7 @@ fn a_read_gives_the_size_of_the_work_and_each_sub_assembly_of_its_split_by_its_n
                       {"aim": "A reader shares it.", "because": "Friends ask."}]);
     let split = json!([{"name": "Keep a shelf", "aims": [1], "size": "M",
                         "hiddenBy": "The command is not listed."},
-                       {"name": "Share it", "aims": [2], "size": "S",
+                       {"name": "Share it", "aims": [2], "size": "S", "waitsOn": [1],
                         "hiddenBy": "The link is refused."}]);
     let intent = json!([{"id": "intent", "kind": "approval", "stage": "order", "title": "Intent",
                          "markdown": "Books lie on the floor.", "gate": "intent-agreed",
@@ -186,7 +186,7 @@ fn a_read_gives_the_size_of_the_work_and_each_sub_assembly_of_its_split_by_its_n
         body["split"],
         json!([{"number": 1, "name": "Keep a shelf", "aims": [1], "size": "M",
                 "hiddenBy": "The command is not listed."},
-               {"number": 2, "name": "Share it", "aims": [2], "size": "S",
+               {"number": 2, "name": "Share it", "aims": [2], "size": "S", "waitsOn": [1],
                 "hiddenBy": "The link is refused."}])
     );
     let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
