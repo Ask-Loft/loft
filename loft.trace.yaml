@@ -12084,6 +12084,24 @@ links:
       - file: "crates/loft-cli/src/tree/locate/tests/canonical.rs"
         name: "a_line_break_written_as_cr_lf_is_read_as_lf"
         body: 86a0c7fd2967a8f5e94569e7153e32f55d0bbd91535480150eceb0761214061b
+  - node: 01a2bba5-9b6f-751a-b949-34b41a44e953
+    reviewed: 3b2094007fd7e56ed0c90b87445319db61777a8fb76fe07b18b3d235ebd14be2
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/deep.rs"
+        name: "a_rust_test_whose_parentheses_nest_12000_deep_is_located_on_a_1_mib_stack"
+        body: 11375209be135f381bf6079f71dba9166fd628bd96226fa34a406dcf4b761d59
+  - node: 01a2bba5-9b6f-751a-b949-34b5c7f9042a
+    reviewed: 5b1cfcf651b3560edc56389fb5f54364232586490a862edcaf9c2e070552eafa
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/deep.rs"
+        name: "a_javascript_test_registered_through_8000_modifiers_is_located_on_a_1_mib_stack"
+        body: b13be53acf0acfdc53717926d357a5dc7d26b3e35c95fb81949226eea43335b1
+  - node: 01a2bbd5-ac25-7641-80c8-24a8ba82381c
+    reviewed: 627d93222bc0c393928a2a9f2120c92b0b71ef505f58824670dac9b8bc6433d2
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/deep.rs"
+        name: "a_python_test_whose_brackets_nest_12000_deep_is_located_on_a_1_mib_stack"
+        body: 09ab5380849f24194b808ddc44fb568a65d797309662c4e8b96f15948d8d2d59
   - node: 01a145e9-aa7f-769e-a7f5-f238d62398b6
     reviewed: 4bf759bfeabea5b7654d40d4cca5445b06bf39d086272757a3b9a4961acdddfe
     tests:
@@ -12159,6 +12177,54 @@ links:
       - file: "crates/loft-cli/src/tree/locate/tests/mod.rs"
         name: "a_part_that_does_not_parse_is_given_by_line_column_and_text_or_the_missing_token"
         body: b92ceab5b0c9994159aead689605ae91d5e7e31020418f9e9ef08650449fadcd
+  - node: 01a2bc28-787f-75bf-8d4a-d4e12b4f8e2c
+    reviewed: e8850bb992fb82a219c1a20a071a74734b08d9cc6b99e4b372e92183b52f5865
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/growth.rs"
+        name: "a_javascript_registration_curried_through_parentheses_four_times_as_deep_is_located_in_less_than_eight_times_the_time"
+        body: a6f0e9f7f1cef3f6239011f929ecbf987496db8aa8c4c2b247bab1f1c7a5a77c
+  - node: 01a2bc28-787f-75bf-8d4a-d4e22bf65673
+    reviewed: 5ef9712cb678921c1f6dce7233d61deff2c73c53083d8b2dcf355ff5b628cef2
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/growth.rs"
+        name: "four_times_the_javascript_tests_in_blocks_four_times_as_deep_are_located_in_less_than_eight_times_the_time"
+        body: cbc822c367e008cf76730d68cf8185b945e0579974352d39342fe08411f56dc2
+  - node: 01a2bc28-787f-75bf-8d4a-d4e391146eb7
+    reviewed: 7c6f523ba0b5a33e6e2b1d76ae26e3438c05d764fe4062fc9f53be13d413b4d2
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/growth.rs"
+        name: "four_times_the_javascript_tests_of_one_name_are_located_in_less_than_eight_times_the_time"
+        body: 0343f96fff8dfacbcf83b1801129dca7c1625993124b2f1a95d587085813358c
+  - node: 01a2bc28-787f-75bf-8d4a-d4e499000e9c
+    reviewed: 2ceeb6d7f4a470507c0ca19dabdc171683581e8c7ab7793c74200ed6adc8c149
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/growth.rs"
+        name: "four_times_the_rust_tests_with_an_attribute_in_modules_four_times_as_deep_are_located_in_less_than_eight_times_the_time"
+        body: b91d91fe091e1ab12a607bd60b1aa8edfe2301c0b7c874dc8a3c284c15e7c3b3
+  - node: 01a2bcc2-6cfd-776e-8f3b-a6516832a38e
+    reviewed: a46e3014559c88c797f257905e1cd7f6ab8f02bc56042900cfc327b7bb2f77ca
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/growth.rs"
+        name: "four_times_the_function_signatures_without_a_body_in_one_rust_macro_are_read_in_less_than_eight_times_the_time"
+        body: aa5f9dc7c83fa609462449c4b7ddd058bf78c18a8e0803648f6e4e070d9a8d71
+  - node: 01a2bc28-787f-75bf-8d4a-d4e51ca677a5
+    reviewed: 6137b1eaea6182d9c4d155a572fcf8effee8773e981a117e7a121bd0df89bb4f
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/growth.rs"
+        name: "a_python_file_four_times_as_long_with_twice_the_tests_with_a_decorator_in_if_blocks_twice_as_deep_is_located_in_less_than_eight_times_the_time"
+        body: 8f69b00617f56d1129c71c8fdf6bf9ad463553406e6031120a59e6fec2b3afa9
+  - node: 01a2bc28-787f-75bf-8d4a-d4e6833f9874
+    reviewed: 97d07465270b18dfd9c86b5846f3c5599268304c505d0cc357b976bc82acf033
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/growth.rs"
+        name: "four_times_the_go_subtests_in_blocks_four_times_as_deep_are_located_in_less_than_eight_times_the_time"
+        body: 9a611c4d6b56594e4e4c8466cb9c949bbba085c7b7459aae7ef65bab7f34fddc
+  - node: 01a2bc28-787f-75bf-8d4a-d4e7d1a3e55f
+    reviewed: fc233f8f21dc4773f36ab3155cbcdab47a70544fc4a7524d2b9492572bf628d3
+    tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/growth.rs"
+        name: "four_times_the_java_tests_in_interfaces_four_times_as_deep_are_located_in_less_than_eight_times_the_time"
+        body: 43afe5e1b30b74be7dad7ee67f995cd786be418e9010827ea8c91a309a8002b8
   - node: 01a1f981-4db1-765f-a897-21de18a7b5c4
     reviewed: d32f5981b74e9aa14b538c15200447a2f5a2213ef796789482c9bb6c592c40d7
     tests:
@@ -19386,12 +19452,24 @@ links:
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "every_package_holds_the_license_and_the_notices"
         body: 092e69c4902b91c814bfc8e981c6fe45bd5dd61ed6795cb1996c660132fc2c40
-  - node: 01a29cc5-97b0-73b7-bd4a-c6eecf3fe8e0
-    reviewed: 39d523cf5b515a637f530def5886db492ed81f5f7f37f6d551f819992ab5eb4b
+  - node: 01a2bba4-fc02-7330-a377-517415095997
+    reviewed: 9b7d9f2300b09ac21b958abc5603ed749cee428946d84decc071ba09c46eae43
     tests:
-      - file: "crates/loft-cli/tests/release/archives/mod.rs"
-        name: "the_notices_hold_the_whole_text_of_mermaid_s_license"
-        body: 6158d26c0b86b9eea778e30b080885a23f71f72ddecf3305e50b2ab85bf96b4d
+      - file: "crates/loft-cli/tests/release/notice.rs"
+        name: "the_notices_name_every_work_the_page_vendors_with_its_release_and_copyright"
+        body: 20a897c7b377b0a6804f021d68ba3c7fc3e9ba6734fe86ef9fa6e550b0d0944b
+  - node: 01a29cc5-97b0-73b7-bd4a-c6eecf3fe8e0
+    reviewed: 21e23be08bc86be5389ea48df9705163ec9f7a2707e7ff7b673f81ba31c2d566
+    tests:
+      - file: "crates/loft-cli/tests/release/notice.rs"
+        name: "the_notices_hold_the_whole_license_of_every_work_the_page_vendors"
+        body: cbd0073300ff9350fba40432378deb11bab20e74cb898bdf38f362810c000983
+  - node: 01a2bba4-fc02-7330-a377-5175c2b8743c
+    reviewed: aaf93f3292e9656d067f36feb4f0f81125bebfb9ba2da5477dc8dca711c02dd3
+    tests:
+      - file: "crates/loft-cli/tests/release/notice.rs"
+        name: "the_notices_say_where_to_get_the_source_of_elk_and_of_each_library_compiled_into_it"
+        body: ad7bd2775c7fa8f723fc45f551285e0decc46c0c33bbb9cb4f1a3dc906a872e1
   - node: 01a29cc5-97b0-73b7-bd4a-c6ef2885d7ef
     reviewed: 46dccf6dd0c88382dad1306661d6c668231fe5923e4dc59131c8b2e8f9b436ee
     tests:
