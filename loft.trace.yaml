@@ -40705,14 +40705,14 @@ links:
     reviewed: 476a89de059361547253faa89fe5a990be18251b65235047ab6502a41c63c7d7
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
-        name: "at_build_a_move_from_a_merge_base_that_holds_no_spec_is_not_refused_as_one_git_cannot_measure"
-        body: 85eca10fa1028888ce16df8f547060ecf5601992cd26cc0e2cffdb1eb6c6cbd7
+        name: "at_build_a_move_whose_merge_base_or_base_tip_holds_no_spec_is_measured_against_an_empty_specification_there"
+        body: 7adf08e1d882a6856a117941c8f490b6be355450a48308a14af39571e6f06ba8
   - node: 01a2c33e-2367-71d0-95f6-89caa31d5fc2
     reviewed: c96f14b55d5072b12b439b2fd7e2cb49ce623483c276ff19611638e8be3ee429
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
-        name: "at_build_a_move_to_a_base_tip_whose_spec_this_loft_cannot_read_is_not_refused_as_one_git_cannot_measure"
-        body: a81fc14e6f3da8445b5ab8eee9b7c021dfc61b6deb381cbdcad608cf16c7cb2a
+        name: "at_build_a_move_whose_spec_this_loft_cannot_read_at_the_merge_base_or_the_base_tip_goes_through_and_is_not_refused_as_one_git_cannot_measure"
+        body: 0fd597ee137ba87a1f8b68b38c9193dbc6106ed7d3c47415d20fd3db3903e3a5
   - node: 01a2bc0a-10be-7187-b2ae-a36c0030fcc5
     reviewed: 81b1595dc16edbeea3cd20da4871452204cee2d6ada029096d47e608920e9b01
     tests:

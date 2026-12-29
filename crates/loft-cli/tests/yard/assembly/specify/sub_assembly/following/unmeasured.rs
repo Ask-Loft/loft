@@ -17,7 +17,7 @@ use super::super::{PINNED, UNREADABLE, base_failing, holding};
 use super::guards::denial;
 use super::{
     FETCHED, MERGE_BASE, OWN, TIP, answered_with, asking, at_build, at_qa, made, moved_at_build,
-    moved_by, touching_to_tip, tracking,
+    moved_base, touching_to_tip, tracking,
 };
 use crate::common::Scratch;
 use crate::common::served::served;
@@ -168,48 +168,74 @@ fn blaming_git(yard: &Yard) -> Vec<String> {
 }
 
 #[test]
-fn at_build_a_move_to_a_base_tip_whose_spec_this_loft_cannot_read_is_not_refused_as_one_git_cannot_measure()
+fn at_build_a_move_whose_spec_this_loft_cannot_read_at_the_merge_base_or_the_base_tip_goes_through_and_is_not_refused_as_one_git_cannot_measure()
  {
-    let mut yard = at_build();
-    let newer = |tip: &Scratch| tip.edit("loftspec.yaml", "loftspec/1", "loftspec/2");
-    yard.git = moved_by(yard.git.clone(), &["spec/loftspec.yaml"], newer, false);
-    let _served = served(&yard);
-    let blamed = blaming_git(&yard);
-    assert!(blamed.is_empty(), "{blamed:?}");
-    // Nothing of it can be compared, so it goes through as a move that changes nothing agreed.
-    for command in MEASURED {
-        assert_eq!(denial(&yard, command), None, "{command}");
+    let newer = |spec: &Scratch| spec.edit("loftspec.yaml", "loftspec/1", "loftspec/2");
+    for at_tip in [true, false] {
+        let mut yard = at_build();
+        let (based, tip) = (Scratch::with_reading_list(), Scratch::with_reading_list());
+        newer(if at_tip { &tip } else { &based });
+        let moved = [made(TIP, "Lend books", &["spec/loftspec.yaml"])];
+        yard.git = (moved_base(yard.git.clone(), &moved, (&based, &tip)))
+            .ancestry(TIP, FETCHED, true)
+            .ancestry(TIP, "HEAD", false)
+            .ancestry(TIP, TIP, true);
+        let _served = served(&yard);
+        let blamed = blaming_git(&yard);
+        assert!(blamed.is_empty(), "at the tip: {at_tip}: {blamed:?}");
+        // Nothing of it can be compared, so it goes through as a move that changes nothing agreed.
+        for command in MEASURED {
+            assert_eq!(
+                denial(&yard, command),
+                None,
+                "at the tip: {at_tip}: {command}"
+            );
+        }
     }
 }
 
 /// [`tracking`] `git`, in which `origin/develop` holds since the merge base [`TIP`], which adds
-/// `spec/` as the Reading List: the merge base holds no `spec/`.
-fn spec_added_by_the_base(git: GitScenario) -> GitScenario {
-    let tip = Scratch::with_reading_list();
+/// `spec/` as the Reading List where `added` says, else removes it: only the base's tip, or only
+/// the merge base, holds `spec/`.
+fn spec_at_one_end(git: GitScenario, added: bool) -> GitScenario {
+    let held = Scratch::with_reading_list();
     let moved = [made(TIP, "Specify", &["spec/loftspec.yaml"])];
     let git = (tracking(git).made(made(MERGE_BASE, "left", &[])))
         .made(made(PINNED, "Specify", &["spec/loftspec.yaml"]))
         .made(made(OWN, "Shelve books", &["src/shelf.rs"]))
         .logging(&format!("{MERGE_BASE}..{FETCHED}"), &moved)
-        .base("merged-base", MERGE_BASE);
-    holding(git.base("tip", TIP), ("tip", &tip), 0x4000)
+        .base("merged-base", MERGE_BASE)
+        .base("tip", TIP);
+    let (end, first) = if added {
+        ("tip", 0x4000)
+    } else {
+        ("merged-base", 0x3000)
+    };
+    holding(git, (end, &held), first)
         .ancestry(TIP, FETCHED, true)
         .ancestry(TIP, "HEAD", false)
         .ancestry(TIP, TIP, true)
 }
 
 #[test]
-fn at_build_a_move_from_a_merge_base_that_holds_no_spec_is_not_refused_as_one_git_cannot_measure() {
-    let mut yard = at_build();
-    yard.git = spec_added_by_the_base(yard.git.clone());
-    let _served = served(&yard);
-    let blamed = blaming_git(&yard);
-    assert!(blamed.is_empty(), "{blamed:?}");
-    // Against an empty specification at the merge base, the move adds every node agreed.
-    for command in MEASURED {
-        let reason = denial(&yard, command).unwrap_or_else(|| panic!("not denied: {command}"));
-        let changes = "its move changes what the intent or the approved spec diff agreed";
-        assert!(reason.contains(changes), "{command}: {reason}");
+fn at_build_a_move_whose_merge_base_or_base_tip_holds_no_spec_is_measured_against_an_empty_specification_there()
+ {
+    for added in [true, false] {
+        let mut yard = at_build();
+        yard.git = spec_at_one_end(yard.git.clone(), added);
+        let _served = served(&yard);
+        let blamed = blaming_git(&yard);
+        assert!(blamed.is_empty(), "added: {added}: {blamed:?}");
+        // Against an empty specification at one end, the move adds or removes every node agreed.
+        for command in MEASURED {
+            let reason = (denial(&yard, command))
+                .unwrap_or_else(|| panic!("added: {added}: not denied: {command}"));
+            let changes = "its move changes what the intent or the approved spec diff agreed";
+            assert!(
+                reason.contains(changes),
+                "added: {added}: {command}: {reason}"
+            );
+        }
     }
 }
 
