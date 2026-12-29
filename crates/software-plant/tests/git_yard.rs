@@ -15,20 +15,23 @@ fn answer(scenario: &GitScenario, line: &str) -> Reply {
 #[test]
 fn an_unscripted_is_ancestor_pair_never_names_head_as_a_commit_git_does_not_hold_once_head_has_one()
 {
-    let (head, tip, other) = ("c0".repeat(20), "b2".repeat(20), "a1".repeat(20));
-    // HEAD names a commit, and the scenario holds `tip` and `other` by the pairs it scripts.
-    let scenario = (GitScenario::clean_on("feature").committed(&head, &[]))
-        .ancestry(&tip, "refs/remotes/origin/develop", true)
-        .ancestry(&other, "HEAD", true);
-    let reply = answer(&scenario, &format!("merge-base --is-ancestor {tip} HEAD"));
-    assert_eq!(reply.code, 128);
-    assert_ne!(reply.stderr, "fatal: Not a valid commit name HEAD\n");
-    // A commit the scenario does not hold is the one named.
-    let unknown = "3e".repeat(20);
-    let reply = answer(
-        &scenario,
-        &format!("merge-base --is-ancestor HEAD {unknown}"),
+    let (head, tip, unknown) = ("c0".repeat(20), "b2".repeat(20), "3e".repeat(20));
+    // HEAD names a commit, and the scenario holds `tip` by the pair it scripts.
+    let scenario = (GitScenario::clean_on("feature").committed(&head, &[])).ancestry(
+        &tip,
+        "refs/remotes/origin/develop",
+        true,
     );
     let named = format!("fatal: Not a valid commit name {unknown}\n");
-    assert_eq!((reply.code, reply.stderr), (128, named));
+    // The commit the scenario does not hold is the one named, first or second.
+    for pair in [format!("HEAD {unknown}"), format!("{unknown} HEAD")] {
+        let reply = answer(&scenario, &format!("merge-base --is-ancestor {pair}"));
+        assert_eq!((reply.code, reply.stderr), (128, named.clone()), "{pair}");
+    }
+    // A branch with no commit holds none, so HEAD is the one named, as an object's name.
+    let unborn =
+        GitScenario::clean_on("feature").ancestry(&tip, "refs/remotes/origin/develop", true);
+    let reply = answer(&unborn, &format!("merge-base --is-ancestor HEAD {tip}"));
+    let head_named = "fatal: Not a valid object name HEAD\n".to_owned();
+    assert_eq!((reply.code, reply.stderr), (128, head_named));
 }

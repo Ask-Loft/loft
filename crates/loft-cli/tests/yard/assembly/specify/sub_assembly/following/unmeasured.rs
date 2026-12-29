@@ -23,7 +23,8 @@ use crate::common::Scratch;
 use crate::common::served::served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::Yard;
-use crate::yard::assembly::work;
+use crate::yard::assembly::endings::approved_to_ship;
+use crate::yard::assembly::{specifying, work};
 
 /// What the hook denies a call whose move cannot be measured with: the rule and the reason.
 const UNMEASURED: [&str; 2] = ["`follow-base-unasked`", "its move cannot be measured"];
@@ -204,6 +205,12 @@ fn at_build_a_move_from_a_merge_base_that_holds_no_spec_is_not_refused_as_one_gi
     let _served = served(&yard);
     let blamed = blaming_git(&yard);
     assert!(blamed.is_empty(), "{blamed:?}");
+    // Against an empty specification at the merge base, the move adds every node agreed.
+    for command in MEASURED {
+        let reason = denial(&yard, command).unwrap_or_else(|| panic!("not denied: {command}"));
+        let changes = "its move changes what the intent or the approved spec diff agreed";
+        assert!(reason.contains(changes), "{command}: {reason}");
+    }
 }
 
 /// `git`, in which the local `develop`, the branch `origin/develop` stands for, holds a commit the
@@ -286,6 +293,12 @@ fn fetched_by_address(git: GitScenario, later: bool) -> GitScenario {
     git
 }
 
+/// `yard`, its local `develop` tracking `origin/develop`.
+fn tracked(mut yard: Yard) -> Yard {
+    yard.git = tracking(yard.git.clone());
+    yard
+}
+
 /// A merge of `FETCH_HEAD`, and a rebase onto [`TIP`] by its id.
 fn by_commit() -> [String; 2] {
     [
@@ -295,11 +308,15 @@ fn by_commit() -> [String; 2] {
 }
 
 #[test]
-fn a_rebase_or_merge_of_a_later_base_commit_than_the_base_as_fetched_is_denied_at_build_and_at_qa_saying_to_rebase_onto_it_as_fetched()
+fn a_rebase_or_merge_of_a_later_base_commit_than_the_base_as_fetched_is_denied_at_build_specify_qa_and_ship_saying_to_rebase_onto_it_as_fetched()
  {
-    let mut qa = at_qa();
-    qa.git = tracking(qa.git.clone());
-    for (station, mut yard) in [("build", at_build()), ("qa", qa)] {
+    let stations = [
+        ("build", at_build()),
+        ("specify", tracked(specifying(Yard::with_spec()))),
+        ("qa", tracked(at_qa())),
+        ("ship", tracked(approved_to_ship())),
+    ];
+    for (station, mut yard) in stations {
         let level = yard.git.clone();
         yard.git = fetched_by_address(level.clone(), true);
         let _served = served(&yard);

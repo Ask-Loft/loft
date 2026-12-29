@@ -26021,16 +26021,16 @@ links:
     tests:
       - file: "crates/yardlog-store/tests/position/behind.rs"
         name: "the_simulator_answers_the_log_of_a_moved_base_and_whether_a_commit_holds_another_as_git_does"
-        body: 6a12ff0c429ec67348784f534c6d4839040b60323614fe47d2e80d7cd0895884
+        body: d4d9b0f632c616a923dbe0b011ba1e2b76cde099ba72eeb31d51580c76251f17
   - node: 01a2c0dd-e468-71bd-8dbf-6e559e471903
     reviewed: a282f57dbec1b70aee83cadeba27ffbaa65b69a5650d4aff3938301474816bdd
     tests:
       - file: "crates/yardlog-store/tests/position/behind.rs"
         name: "the_simulator_answers_the_log_of_a_moved_base_and_whether_a_commit_holds_another_as_git_does"
-        body: 6a12ff0c429ec67348784f534c6d4839040b60323614fe47d2e80d7cd0895884
+        body: d4d9b0f632c616a923dbe0b011ba1e2b76cde099ba72eeb31d51580c76251f17
       - file: "crates/software-plant/tests/git_yard.rs"
         name: "an_unscripted_is_ancestor_pair_never_names_head_as_a_commit_git_does_not_hold_once_head_has_one"
-        body: eb4b3378e3e779bf4bf5a93e6789dac74b40cf62bffb4c15cdd929591045bf91
+        body: 978d2b20fbcf5f91c1b3b57b5b4781783c24f1981f953e068a6d3976a04aaca2
   - node: 01a2c0f3-8468-753b-bb52-e47c1d7fbe0f
     reviewed: 878ba27f472b8fef9a6d136f766815456476fe951fcf188c6b8dd70a90e0dafb
     tests:
@@ -40427,7 +40427,7 @@ links:
         body: b9410f8942fb99b0588323a261ce05e30b3b9470cdda1148503c96b8a9506190
       - file: "crates/yardlog-store/tests/position/behind.rs"
         name: "the_simulator_answers_the_log_of_a_moved_base_and_whether_a_commit_holds_another_as_git_does"
-        body: 6a12ff0c429ec67348784f534c6d4839040b60323614fe47d2e80d7cd0895884
+        body: d4d9b0f632c616a923dbe0b011ba1e2b76cde099ba72eeb31d51580c76251f17
       - file: "crates/yardlog-store/tests/position/behind.rs"
         name: "the_store_learns_the_same_move_of_a_base_as_last_fetched_from_the_simulator_and_real_git"
         body: 339e4f84109a4307c55173991f55bb04f77ee89bfc6a1ad897104a85e0ac6913
@@ -40706,7 +40706,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
         name: "at_build_a_move_from_a_merge_base_that_holds_no_spec_is_not_refused_as_one_git_cannot_measure"
-        body: b5331aa5f69d35065ef09de9ea7c590c1138264b01be1fcc43c108cdc7e1154f
+        body: 85eca10fa1028888ce16df8f547060ecf5601992cd26cc0e2cffdb1eb6c6cbd7
   - node: 01a2c33e-2367-71d0-95f6-89caa31d5fc2
     reviewed: c96f14b55d5072b12b439b2fd7e2cb49ce623483c276ff19611638e8be3ee429
     tests:
@@ -40786,8 +40786,8 @@ links:
     reviewed: 6442bbb9455ea05db6955517b8d510c5ac6061958071eb06e9f45baa61ccf26b
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
-        name: "a_rebase_or_merge_of_a_later_base_commit_than_the_base_as_fetched_is_denied_at_build_and_at_qa_saying_to_rebase_onto_it_as_fetched"
-        body: e455b0d02f0fd5a158333d61b738e3c9729a2dc5e275fd6ab5dfe57bf7fa1843
+        name: "a_rebase_or_merge_of_a_later_base_commit_than_the_base_as_fetched_is_denied_at_build_specify_qa_and_ship_saying_to_rebase_onto_it_as_fetched"
+        body: 1f9b4ec7e2abfb9629baa93e017e88ad8f58d5dc860fda86a25f78d28dc55d88
   - node: 01a2c0dd-e46b-724f-8990-b0f53f11d8bc
     reviewed: 98fede3c7ef6da57b4b03051efb53ae018d1c5632094858e88ffc1058ba087d5
     tests:
@@ -40870,8 +40870,8 @@ links:
     reviewed: 8d0b20345f153ca50eef3175fb9c83b1c86e670ce4567fa6d2508917ec61ed51
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
-        name: "a_rebase_or_merge_of_a_later_base_commit_than_the_base_as_fetched_is_denied_at_build_and_at_qa_saying_to_rebase_onto_it_as_fetched"
-        body: e455b0d02f0fd5a158333d61b738e3c9729a2dc5e275fd6ab5dfe57bf7fa1843
+        name: "a_rebase_or_merge_of_a_later_base_commit_than_the_base_as_fetched_is_denied_at_build_specify_qa_and_ship_saying_to_rebase_onto_it_as_fetched"
+        body: 1f9b4ec7e2abfb9629baa93e017e88ad8f58d5dc860fda86a25f78d28dc55d88
   - node: 01a298d5-86f0-75c5-89ca-82baad9ed895
     reviewed: bf5d79afb28ac407c3fcf50d64b856cecc12eae0995d2fab6e35e7bf82f5ad5a
     tests:

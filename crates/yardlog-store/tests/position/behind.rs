@@ -143,6 +143,7 @@ fn the_simulator_answers_the_log_of_a_moved_base_and_whether_a_commit_holds_anot
         ([tip.as_str(), "HEAD"], 1, ""),
         ([fetched.as_str(), fetched.as_str()], 0, ""),
         ([UNFETCHED, "HEAD"], 128, unknown.as_str()),
+        (["HEAD", UNFETCHED], 128, unknown.as_str()),
         ([fetched.as_str(), UNFETCHED], 128, unknown.as_str()),
         (["nope", "HEAD"], 128, no_branch),
     ];
