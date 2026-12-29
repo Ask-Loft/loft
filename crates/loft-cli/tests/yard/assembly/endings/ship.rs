@@ -61,15 +61,22 @@ fn a_pull_request_recorded_before_the_ship_request_is_approved_is_refused_and_ch
     assert!(snapshot(&yard.scratch.0) == before, "a file changed");
     assert!(yard.run(&["close", "--session", "s1"]).status.success());
     let before = snapshot(&yard.scratch.0);
-    let (output, refused) = pr(&yard, "merged", &["--merge-commit", "m5m5m5m"]);
-    assert_eq!(output.status.code(), Some(1));
-    assert_eq!(refused["errors"][0]["kind"], "closed", "{refused}");
-    let message = refused["errors"][0]["message"].as_str().unwrap();
-    assert!(
-        message.contains("closed before the person approved the ship request"),
-        "{message}"
-    );
-    assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+    let merge = ["--merge-commit", "m5m5m5m"];
+    for (state, extra) in [("open", &[][..]), ("closed", &[]), ("merged", &merge)] {
+        let (output, refused) = pr(&yard, state, extra);
+        assert_eq!(output.status.code(), Some(1), "{state}");
+        assert_eq!(refused["errors"][0]["kind"], "closed", "{state}: {refused}");
+        let message = refused["errors"][0]["message"].as_str().unwrap();
+        assert!(
+            message.contains("takes no pull request"),
+            "{state}: {message}"
+        );
+        assert!(!message.contains("once it is merged"), "{state}: {message}");
+        assert!(
+            snapshot(&yard.scratch.0) == before,
+            "{state}: a file changed"
+        );
+    }
 }
 
 #[test]

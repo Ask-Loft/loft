@@ -11,6 +11,7 @@ use yardlog::assembly::standing::{State, standing};
 use yardlog::record::assembly::Ending;
 use yardlog::record::line::{GateId, StationGate, StationId};
 use yardlog::write::Refusal;
+use yardlog::write::back::back;
 use yardlog::write::respond::close;
 use yardlog::write::ship::{
     MergeSource, Pull, PullState, Unshipped, closed_by_seen_merge, pull, source, takes_the_merge,
@@ -18,7 +19,7 @@ use yardlog::write::ship::{
 
 use super::{approved, merged_pull, pull as forge};
 use crate::assembly::cycles::planned;
-use crate::assembly::{facts, try_write};
+use crate::assembly::{asked, facts, try_write};
 use crate::common::{at, context, handle, main_agent};
 
 #[test]
@@ -116,21 +117,48 @@ fn a_pull_request_recorded_as_merged_in_yard_log_its_agent_closed_ships_it_keepi
 }
 
 #[test]
-fn a_pull_request_recorded_as_merged_in_yard_log_closed_before_the_ship_request_was_approved_is_refused_as_closed()
+fn a_pull_request_in_any_state_recorded_in_yard_log_closed_while_ship_approval_had_not_passed_is_refused_and_nothing_changes()
  {
-    let mut log = planned();
-    close(&mut log, main_agent(), at(25)).unwrap();
-    assert!(!takes_the_merge(&log));
-    let before = log.clone();
-    let refused = pull(&mut log, &merged_pull(30, Some(at(28))), &facts());
-    assert_eq!(refused, Err(Unshipped::ClosedUnapproved));
-    assert_eq!(log, before);
+    let sent_back = || {
+        let mut log = approved();
+        back(
+            &mut log,
+            &asked("build", "The tests miss a case.", 20),
+            &facts(),
+        )
+        .unwrap();
+        log
+    };
+    for (mut log, closed) in [
+        (planned(), "never approved"),
+        (sent_back(), "approved, then sent back"),
+    ] {
+        close(&mut log, main_agent(), at(25)).unwrap();
+        assert!(!takes_the_merge(&log), "{closed}");
+        let before = log.clone();
+        for recorded in [
+            forge("open", 30),
+            forge("closed", 30),
+            merged_pull(30, Some(at(28))),
+        ] {
+            let state = recorded.state.as_str();
+            let refused = pull(&mut log, &recorded, &facts());
+            assert_eq!(
+                refused,
+                Err(Unshipped::ClosedUnapproved),
+                "{closed}: {state}"
+            );
+            assert_eq!(log, before, "{closed}: {state}");
+        }
+    }
     let said = Unshipped::ClosedUnapproved.to_string();
     assert!(
-        said.contains("closed before the person approved the ship request"),
+        said.contains("the gate `ship-approved` had not passed"),
         "{said}"
     );
+    assert!(said.contains("takes no pull request"), "{said}");
     assert!(said.contains("not even the record of the merge"), "{said}");
+    assert!(!said.contains("once it is merged"), "{said}");
 }
 
 #[test]

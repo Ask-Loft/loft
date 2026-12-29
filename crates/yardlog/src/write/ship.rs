@@ -71,7 +71,7 @@ pub enum Unshipped {
     )]
     Closed,
     #[error(
-        "Yard Log was closed before the person approved the ship request, so it takes no pull \
+        "Yard Log was closed while the gate `ship-approved` had not passed, so it takes no pull \
          request, not even the record of the merge"
     )]
     ClosedUnapproved,
@@ -108,8 +108,8 @@ pub enum Undropped {
 ///
 /// # Errors
 ///
-/// Yard Log is plain, or closed and does not take `pull`, as [`takes_the_merge`] says, or closed
-/// before the person approved the ship request; the Assembly is shipped; it is dropped and `pull`
+/// Yard Log is plain; closed while the gate `ship-approved` had not passed, or closed and `pull`
+/// is not merged, as [`takes_the_merge`] says; the Assembly is shipped; it is dropped and `pull`
 /// does not close its pull request; the person has not approved the ship request; or `pull` leaves
 /// out what its state needs.
 pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u64), Unshipped> {
@@ -124,10 +124,11 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
     } else if assembly.merged.is_some() && !replaces {
         return Err(Unshipped::Shipped);
     } else if log.is_closed() && !replaces {
+        let request = merge_request(log).ok_or(Unshipped::ClosedUnapproved)?;
         if !is_merged {
             return Err(Unshipped::Closed);
         }
-        merge_request(log).ok_or(Unshipped::ClosedUnapproved)?
+        request
     } else {
         let passed = passing(log, &ship_gate()).map(|(block, _)| block.key);
         passed.ok_or(Unshipped::Unapproved)?
@@ -225,7 +226,7 @@ fn ship_gate() -> GateId {
 /// Whether the Assembly whose Yard Log is `log` awaits the record of the merge its base branch
 /// shows: it is not dropped and its merge is not recorded, and its agent is not left to record the
 /// merge from the forge instead, as it is where its last pull request is recorded as open and Yard
-/// Log is open. An agent that closed Yard Log may not come back to record the merge.
+/// Log is open. The agent that closed Yard Log might never come back to record the merge.
 #[must_use]
 pub fn awaits_merge(log: &YardLog) -> bool {
     log.assembly().is_some_and(|assembly| {

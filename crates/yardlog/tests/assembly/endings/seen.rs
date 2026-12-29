@@ -125,7 +125,7 @@ fn an_assembly_whose_agent_closed_yard_log_with_its_pull_request_recorded_open_r
     close(&mut log, main_agent(), at(25)).unwrap();
     assert!(
         awaits_merge(&log),
-        "an agent that closed Yard Log may not come back to record the merge"
+        "the agent that closed Yard Log might never come back to record the merge"
     );
     see(&mut log, "b1", 28, 40).unwrap();
     let merged = log.assembly().unwrap().merged.as_ref().unwrap();

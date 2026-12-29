@@ -4,9 +4,9 @@
 //! no forge. Each record is kept, the latest standing for the pull request, and one that leaves
 //! out what its state needs is refused. A merged pull request, with its merge commit, records the
 //! merge and closes Yard Log as shipped; Yard Log its agent closed before the merge takes that
-//! record alone, keeping the agent's close, and a dropped Assembly only the closing of its pull
-//! request. An Assembly whose base branch holds its Yard Log is shipped, and takes only the
-//! record of its merge.
+//! record alone, once the person approved the ship request, keeping the agent's close, and a
+//! dropped Assembly only the closing of its pull request. An Assembly whose base branch holds its
+//! Yard Log is shipped, and takes only the record of its merge.
 
 use std::path::Path;
 
