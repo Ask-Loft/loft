@@ -54963,6 +54963,12 @@ links:
       - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_close_and_commit_yard_log_before_the_merge"
         body: e89f4f04455dbcb04d4c3c9b14bbe70d16674537fe9cf967c973481edeac9e03
+  - node: 01a2c113-93d3-73f0-b703-952e31fb4696
+    reviewed: baad30882fb19bb276c7a107b511cb93182881c7aeab8e78177a71890f958841
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
+        name: "the_yard_skill_tells_the_agent_to_leave_an_assembly_s_yard_log_open_for_the_record_of_its_merge_to_close"
+        body: 2a9570da3c908e10bc150334834eb3e588126695235279e3196b1223ac9e04e8
   - node: 01a1646f-546c-7521-9643-bca4c27950b3
     reviewed: d5c3ead8c99292b3dbff56f6be9c0e90db8bf19c61045d89c81931f68e7704d1
     tests:

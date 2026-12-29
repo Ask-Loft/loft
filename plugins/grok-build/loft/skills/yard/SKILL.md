@@ -233,6 +233,10 @@ When the branch's work is finished, close Yard Log with the close operation, com
 Yard Log unless git ignores `.yard/`, and only then merge. Closing withdraws any submission still
 open.
 
+An Assembly's Yard Log is the exception: the record of its merge closes it, in place of your close,
+as the `assembly` skill describes, and so does the person's drop. Leave it open until its merge is
+recorded or the person drops the Assembly.
+
 ## Grok Build adaptation: the Agents Window
 
 Use the `loft` command line for Yard. The hooks that the person set up in `~/.cursor/hooks.json`

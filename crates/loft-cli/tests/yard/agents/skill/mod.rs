@@ -362,6 +362,16 @@ fn the_yard_skill_tells_the_agent_to_close_and_commit_yard_log_before_the_merge(
 }
 
 #[test]
+fn the_yard_skill_tells_the_agent_to_leave_an_assembly_s_yard_log_open_for_the_record_of_its_merge_to_close()
+ {
+    says(&[
+        "An Assembly's Yard Log is the exception: the record of its merge closes it, in place of your close",
+        "Leave it open until its merge is recorded or the person drops the Assembly",
+        "An Assembly's Yard Log is closed by the record of its merge or by the person's drop instead",
+    ]);
+}
+
+#[test]
 fn the_yard_skill_tells_the_agent_to_read_what_changed_and_base_each_write_on_it() {
     says(&[
         "When a session starts, and each time a wait returns, read Yard Log with `since` set to the revision you last read",
