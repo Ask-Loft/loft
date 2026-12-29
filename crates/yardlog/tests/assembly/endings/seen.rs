@@ -138,24 +138,27 @@ fn a_pull_request_recorded_as_merged_takes_the_place_of_the_merge_the_base_branc
     let mut log = approved();
     see(&mut log, "b1", 30, 40).unwrap();
     let closing = log.root.closed.clone();
-    let mut timeless = log.clone();
-    pull(&mut log, &merged_pull(50, Some(at(35))), &facts()).unwrap();
+    let seen_alone = log.clone();
+    pull(&mut log, &merged_pull(50, Some(at(28))), &facts()).unwrap();
     let assembly = log.assembly().unwrap();
     let merged = assembly.merged.as_ref().unwrap();
-    assert_eq!((merged.commit.as_str(), merged.at), ("m1", Some(at(35))));
+    assert_eq!((merged.commit.as_str(), merged.at), ("m1", Some(at(28))));
     assert_eq!(source(assembly), MergeSource::Forge);
     assert_eq!(
         log.root.closed, closing,
         "the merge closed Yard Log already"
     );
     assert!(closed_by_seen_merge(&log));
-    pull(&mut timeless, &merged_pull(50, None), &facts()).unwrap();
-    let kept = timeless.assembly().unwrap().merged.as_ref().unwrap().at;
-    assert_eq!(
-        kept,
-        Some(at(30)),
-        "a time the forge does not give keeps git's"
-    );
+    for (given, why) in [
+        (None, "a time the forge does not give keeps git's"),
+        (Some(at(35)), "the base branch held the merge by then"),
+    ] {
+        let mut replaced = seen_alone.clone();
+        pull(&mut replaced, &merged_pull(50, given), &facts()).unwrap();
+        let merged = replaced.assembly().unwrap().merged.as_ref().unwrap();
+        let taken = (merged.commit.as_str(), merged.at);
+        assert_eq!(taken, ("m1", Some(at(30))), "{why}");
+    }
     assert_eq!(
         pull(&mut log, &merged_pull(60, None), &facts()),
         Err(Unshipped::Shipped),

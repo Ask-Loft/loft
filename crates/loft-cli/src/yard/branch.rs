@@ -195,11 +195,11 @@ impl Branch {
 
     /// What git shows of the merge of the Assembly whose Yard Log is `log`, where Yard Client
     /// records it (the Feature "Ship an Assembly"): the Assembly awaits its merge and its base
-    /// branch holds Yard Log. The worktree is on the Assembly's own branch, as every command that
-    /// opens Yard Log is, or `from_base`, a publish that checked its branch itself. Only on the
-    /// Assembly's own branch does the end of the cycle record the head and the commits, and a
-    /// fast-forward the commit checked out: the commit a worktree on the base branch checks out is
-    /// that branch's own.
+    /// branch holds Yard Log. The worktree is on the Assembly's own branch, which it may have left
+    /// since a run whose end is recorded now began, or `from_base`, a publish that checked its
+    /// branch itself. Only on the Assembly's own branch does the end of the cycle record the head
+    /// and the commits, and a fast-forward the commit checked out: the commit a worktree on the
+    /// base branch checks out is that branch's own.
     fn sighted(&self, log: &YardLog, from_base: bool) -> Result<Option<Sighting>, Failure> {
         if !ship::awaits_merge(log) {
             return Ok(None);
@@ -212,6 +212,8 @@ impl Branch {
                 heard: sessions::agents_heard(log),
                 ..Facts::default()
             }
+        } else if self.git.branch(self.tree())?.as_deref() != Some(self.store.branch()) {
+            return Ok(None);
         } else {
             self.facts(Some(log), None)?
         };

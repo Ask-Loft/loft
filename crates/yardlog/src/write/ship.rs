@@ -154,9 +154,10 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
     assembly.pulls.push(record);
     if let Some((commit, at)) = merge {
         if let Some(seen) = assembly.merged.as_mut() {
-            // A time the forge does not give keeps the one git gave.
+            // The base branch held the merge by the time recorded, so a later one the forge gives,
+            // as after a push hours later, is not when the work was merged.
             seen.commit = commit;
-            seen.at = at.or(seen.at);
+            seen.at = seen.at.into_iter().chain(at).min();
         } else {
             merged(log, act, (commit, at), since, facts);
         }

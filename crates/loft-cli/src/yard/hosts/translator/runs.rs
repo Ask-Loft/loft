@@ -86,7 +86,7 @@ impl Started {
             Some(log) => Branch::on(Path::new(&log.tree), &log.branch),
             None => branch_of(Path::new(dir), agent),
         };
-        branch.is_some_and(|branch| ended(&branch, &runs, (at, end.exit)))
+        branch.is_some_and(|branch| ended(&branch, agent, &runs, (at, end.exit)).unwrap_or(false))
     }
 }
 

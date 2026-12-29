@@ -287,3 +287,15 @@ fn a_pull_request_recorded_as_merged_records_the_interruption_its_merge_ended_an
     assert_eq!(pauses(&replaced).len(), 1);
     assert_eq!(shipping(&replaced).paused, 450 - 20);
 }
+
+#[test]
+fn a_branch_merged_by_hand_and_pushed_hours_later_counts_none_of_those_hours_as_work() {
+    let mut log = approved();
+    let last = last_change(&log);
+    see(&mut log, 12, 40_000, 20);
+    assert_eq!(last, at(12), "a fast-forward is dated by the last change");
+    let pushed = merged_pull(50_100, Some(at(50_000)));
+    pull(&mut log, &pushed, &heard(20)).unwrap();
+    let ship = shipping(&log);
+    assert_eq!((ship.at_work, ship.paused, ship.waiting), (0, 0, 0));
+}

@@ -35830,7 +35830,7 @@ links:
         name: "another_yard_log_that_the_base_branch_holds_at_the_assembly_s_path_does_not_ship_it"
         body: db8363252ca103a5e1b7c806e82e93ecaa81728299655b89095e27e0bebb0188
   - node: 01a2c049-eab2-7572-a70c-a2246bc07492
-    reviewed: 3b9e8c9fc6c1a6de37ae3db251a5b720c4ebacec679e01828c4a568203e2f904
+    reviewed: b39ca422e31fe627d56d57c22c3de9ed1f10a857ea481661bc40729dd8610f8f
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
         name: "a_read_records_the_merge_commit_that_brought_yard_log_into_the_base_branch"
@@ -35844,6 +35844,18 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/endings/refused.rs"
         name: "a_write_that_meets_the_merge_first_records_the_merge_and_nothing_of_its_batch"
         body: f859cd3fa728995412b88651681a8f7484942e70400bdeba7c7820a2eba2bab4
+      - file: "crates/loft-cli/tests/yard/assembly/endings/runs.rs"
+        name: "the_start_of_a_run_that_meets_the_merge_first_records_the_merge_and_no_run"
+        body: 8674dc0cf1a1ab6f19066c346a8f0cf0f94147329a27ed716b5988f3684262d5
+      - file: "crates/loft-cli/tests/yard/assembly/endings/runs.rs"
+        name: "the_end_of_a_run_that_meets_the_merge_first_records_the_merge_and_is_refused_as_shipped"
+        body: c1924b4a846337b81f3234f74ea81151bdefea586f8d52cea62751d05e243c5c
+      - file: "crates/loft-cli/tests/yard/assembly/endings/runs.rs"
+        name: "an_adapter_s_hooks_that_meet_the_merge_first_record_the_merge_and_neither_end_of_a_run"
+        body: c5e87b23a509445d5ecfeec161c5a5635e7866003d879ee5a6c0a900148744f1
+      - file: "crates/loft-cli/tests/yard/assembly/endings/runs.rs"
+        name: "a_run_that_ends_once_its_worktree_is_on_the_base_branch_leaves_the_merge_to_its_own"
+        body: c7e60d8f317b9cf30ad945cf1f193f2288e9bfb5f892ecafff246296e3f0f136
   - node: 01a2c049-eab2-7572-a70c-a2253f434433
     reviewed: 32fcb489a38627a07ccccd30ee0393033bc853af8e24a976285b96d8f368b72f
     tests:
@@ -36007,14 +36019,17 @@ links:
         name: "a_merged_pull_request_ships_the_assembly_at_no_station_with_every_gate_passed"
         body: a7fb0d4be7e094a16cdf6ebbf3d16165eacacfa41bac57becd9dd9808bb2c7cc
   - node: 01a2c0b6-2f7b-763b-a020-a08f7a6a9521
-    reviewed: c0fa27ed6b766ab8d697a605b0b6dd68ec1016ec1df4a6c1b5a499d271a89ab7
+    reviewed: 6016bac0cbfa666af3868aa29e47722e0f0b575b38ae5cbb6a8948dcc643e0f8
     tests:
       - file: "crates/yardlog/tests/assembly/endings/seen.rs"
         name: "a_pull_request_recorded_as_merged_takes_the_place_of_the_merge_the_base_branch_showed"
-        body: 5db3e390cf2bc2aac2871fa28fe8f3cbdcdc46ba24d6b646c433a5da064165eb
+        body: b0d6e97e978f85ece4dbb61a5ccf16c2fb1a84fe60e96a43120438071673e6ed
       - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
         name: "a_pull_request_recorded_as_merged_once_the_base_holds_yard_log_takes_the_place_of_its_merge"
         body: 9536c28d6359b98ac71828eb486111be6f61ed81b0d87b424ed46481d87cbaaa
+      - file: "crates/yardlog/tests/assembly/endings/idle.rs"
+        name: "a_branch_merged_by_hand_and_pushed_hours_later_counts_none_of_those_hours_as_work"
+        body: 0e9146b967d585104f310c14ce29553f48cc7a4b515256204568975150edc030
   - node: 01a23be9-04b6-7011-83c3-f80677d3afb4
     reviewed: 4b19b5843dc3a0eac9866c1bca2ff09552a3caa9f4d705017899882da2490614
     tests:
@@ -36048,6 +36063,15 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/endings/refused.rs"
         name: "a_write_that_meets_the_merge_first_records_the_merge_and_nothing_of_its_batch"
         body: f859cd3fa728995412b88651681a8f7484942e70400bdeba7c7820a2eba2bab4
+  - node: 01a2c29b-532b-75c3-a0c0-7a71056761f8
+    reviewed: 4accb4e8df47df676611571ea6f72fec2e72948f82420f4659d49eef4d3d4bf0
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/runs.rs"
+        name: "the_end_of_a_run_that_meets_the_merge_first_records_the_merge_and_is_refused_as_shipped"
+        body: c1924b4a846337b81f3234f74ea81151bdefea586f8d52cea62751d05e243c5c
+      - file: "crates/loft-cli/tests/yard/assembly/endings/runs.rs"
+        name: "a_run_on_an_assembly_whose_agent_is_to_record_its_merge_changes_nothing_once_it_is_merged"
+        body: 66ac02dbe0025afcd6dd779c2db4026cd312c406d2cefad5536ee9fc322140b3
   - node: 01a23be7-429e-70cb-86c3-8b21aa770a12
     reviewed: b3c2b1175598691fc796154480792e04830a73f53e1026963bfe8eb20fa9ba97
     tests:
