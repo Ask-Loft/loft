@@ -40892,10 +40892,10 @@ links:
         body: 18a831e555db97d9cc06d6b2edba6620d2cab689c94e9d81b9d792b1ddf8d05b
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
         name: "a_label_the_base_gives_a_node_of_the_part_that_the_main_leaves_unlabeled_is_kept"
-        body: a54a04eb57f5d8614c747992b4a7d0bce907222a3b6e7f3cfde0ffa301acae49
+        body: 5c8f45507f8e8ccba0d0ef0e7669ee87e03bd9662fc082b54bd58586a079a9da
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
-        name: "a_part_whose_label_the_base_gives_another_node_is_refused_naming_both"
-        body: aa68fa9a242d4a16657d478b36c9e89b016c0a193e6c23bb2a61560ce375acc2
+        name: "two_nodes_of_the_part_that_trade_labels_in_the_main_are_written_with_the_traded_labels"
+        body: 70642e4d6b40c2c9dffa2e40fb91b682416b6eb9bfd90d45f82635376609a7d7
   - node: 01a2bc0a-10be-7187-b2ae-a3d169be127f
     reviewed: c822b860b148fe264af60125d41fd0837e803a21848065b30c0b41959874c74c
     tests:
@@ -40989,6 +40989,15 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
         name: "a_part_whose_label_the_base_gives_another_node_is_refused_naming_both"
         body: aa68fa9a242d4a16657d478b36c9e89b016c0a193e6c23bb2a61560ce375acc2
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
+        name: "a_part_whose_label_the_base_gives_another_node_as_an_alias_is_refused_naming_both"
+        body: 1a63bda78be91153fc7315aaed929de1da2c7097cf0d544b76ceb476241421d6
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
+        name: "a_part_whose_label_the_base_keeps_for_a_removed_node_is_refused_naming_both"
+        body: b7315694c24d7cb583c26e2eba66e177ecca34924a42f1bf2b920dc78c554711
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
+        name: "a_label_the_main_gives_two_nodes_of_the_part_is_refused_saying_the_part_gives_it_twice"
+        body: d173850dcdb6f92c382a915b1e44c7f48e666ee94bbf5df1366b87aaee485a9d
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "a_branch_whose_yard_log_is_no_sub_assembly_s_is_refused"
         body: 8733cd4f393bb8cb46900448a34e6d3b3ce2a17199b4693d53048edbd4fb9869

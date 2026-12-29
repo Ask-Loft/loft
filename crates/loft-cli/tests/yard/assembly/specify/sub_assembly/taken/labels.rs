@@ -1,17 +1,19 @@
 //! The labels a part carries: each node of the part takes the label binding the main's `spec/` gives
-//! it, or keeps the base's where the main's gives it none, and a part whose label the base gives
-//! another node is refused, naming both, changing no file.
+//! it, or keeps the base's where the main's gives it none, so that two nodes of the part may trade
+//! labels; and a part whose label another node holds, live, as an alias or departed, whether of
+//! the base or of the part, is refused, naming both and saying which, changing no file.
 
 use std::fs;
 
 use serde_json::json;
 
 use super::super::{
-    ADD_A_BOOK, ADDED, IN_ORDER, SERVED, SHARE_A_LIST, keep_a_shelf, main_three_ways, main_with,
-    share_it, sub_started, viewed, write_in,
+    ADD_A_BOOK, ADD_A_BOOK_FILE, ADDED, IN_ORDER, SERVED, SHARE_A_LIST, TWICE, keep_a_shelf,
+    main_three_ways, main_with, share_it, sub_started, viewed, write_in,
 };
 use super::{part, refused};
 use crate::common::Scratch;
+use crate::common::yard::Yard;
 
 /// The label `spec/labels.yaml` under `scratch` gives `key`.
 fn label_of(scratch: &Scratch, key: &str) -> String {
@@ -32,23 +34,38 @@ fn labels_traded(scratch: &Scratch) {
     fs::write(&file, text).unwrap();
 }
 
-#[test]
-fn a_label_the_base_gives_a_node_of_the_part_that_the_main_leaves_unlabeled_is_kept() {
-    // The main's approved spec diff was pinned before a publish gave Added its label.
+/// Writes `with` in place of the binding `spec/labels.yaml` under `scratch` gives `key`, and
+/// formats the tree.
+fn rebound(scratch: &Scratch, key: &str, with: &str) {
+    let bound = format!("  - key: {key}\n    label: {}\n", label_of(scratch, key));
+    let file = scratch.file("labels.yaml");
+    let text = fs::read_to_string(&file).unwrap().replacen(&bound, with, 1);
+    fs::write(&file, text).unwrap();
+    let formatted = scratch.loft(&["fmt"]);
+    assert!(formatted.status.success(), "{formatted:?}");
+}
+
+/// [`main_three_ways`] whose main's tree `labeled` also changes.
+fn main_labeled(labeled: impl Fn(&Scratch)) -> Yard {
     let change = |scratch: &Scratch| {
         keep_a_shelf(scratch);
         share_it(scratch);
-        let label = label_of(scratch, ADDED);
-        let file = scratch.file("labels.yaml");
-        let bound = format!("  - key: {ADDED}\n    label: {label}\n");
-        let text = fs::read_to_string(&file).unwrap().replace(&bound, "");
-        fs::write(&file, text).unwrap();
+        labeled(scratch);
     };
-    let yard = main_with(
+    main_with(
         change,
         (&[ADD_A_BOOK], &[SHARE_A_LIST]),
         (&[ADD_A_BOOK], &[SERVED]),
-    );
+    )
+}
+
+/// A node the Reading List does not hold, whose departed label a base may keep.
+const GONE: &str = "00000000-0000-4000-8000-0000000000d0";
+
+#[test]
+fn a_label_the_base_gives_a_node_of_the_part_that_the_main_leaves_unlabeled_is_kept() {
+    // The main's approved spec diff was pinned before a publish gave Added its label.
+    let yard = main_labeled(|scratch| rebound(scratch, ADDED, ""));
     let (sub, git) = sub_started(&yard, |_| {});
     let (code, taken) = part(&yard, &git, &sub);
     assert_eq!(code, Some(0), "{taken}");
@@ -66,4 +83,71 @@ fn a_part_whose_label_the_base_gives_another_node_is_refused_naming_both() {
     let (sub, git) = sub_started(&yard, labels_traded);
     let label = format!("the label {added},");
     refused(&yard, &git, &sub, &[ADDED, &label, IN_ORDER]);
+}
+
+#[test]
+fn a_part_whose_label_the_base_gives_another_node_as_an_alias_is_refused_naming_both() {
+    let yard = main_three_ways();
+    let added = label_of(&yard.scratch, ADDED);
+    // The base gives Added no label, and In order Added's as an alias.
+    let aliased = |scratch: &Scratch| {
+        let in_order = label_of(scratch, IN_ORDER);
+        rebound(scratch, ADDED, "");
+        let alias = format!("    aliases:\n      - {added}\n");
+        let with = format!("  - key: {IN_ORDER}\n    label: {in_order}\n{alias}");
+        rebound(scratch, IN_ORDER, &with);
+    };
+    let (sub, git) = sub_started(&yard, aliased);
+    let label = format!("the label {added},");
+    refused(
+        &yard,
+        &git,
+        &sub,
+        &[ADDED, &label, "the base gives", IN_ORDER],
+    );
+}
+
+#[test]
+fn a_part_whose_label_the_base_keeps_for_a_removed_node_is_refused_naming_both() {
+    let yard = main_three_ways();
+    let added = label_of(&yard.scratch, ADDED);
+    // The base gives Added no label, and keeps Added's as the departed label of a removed node.
+    let departed = format!("  - key: {GONE}\n    label: {added}\n    departed: true\n");
+    let (sub, git) = sub_started(&yard, |scratch| rebound(scratch, ADDED, &departed));
+    let label = format!("the label {added},");
+    refused(&yard, &git, &sub, &[ADDED, &label, "the base gives", GONE]);
+}
+
+#[test]
+fn a_label_the_main_gives_two_nodes_of_the_part_is_refused_saying_the_part_gives_it_twice() {
+    let yard = main_labeled(|scratch| {
+        let added = label_of(scratch, ADDED);
+        let twice =
+            format!("  - key: {ADDED}\n    label: {added}\n  - key: {TWICE}\n    label: {added}\n");
+        rebound(scratch, ADDED, &twice);
+    });
+    let added = label_of(&yard.scratch, ADDED);
+    let (sub, git) = sub_started(&yard, |_| {});
+    let label = format!("the label {added},");
+    let words = [TWICE, &label, "which the part also gives", ADDED];
+    refused(&yard, &git, &sub, &words);
+}
+
+#[test]
+fn two_nodes_of_the_part_that_trade_labels_in_the_main_are_written_with_the_traded_labels() {
+    let yard = main_labeled(|scratch| {
+        let in_order = "Books list in the order they were added.";
+        scratch.edit(
+            ADD_A_BOOK_FILE,
+            in_order,
+            "Books list in the order they were added, the newest last.",
+        );
+        labels_traded(scratch);
+    });
+    let (sub, git) = sub_started(&yard, |_| {});
+    let (code, taken) = part(&yard, &git, &sub);
+    assert_eq!(code, Some(0), "{taken}");
+    let based = Scratch::with_reading_list();
+    assert_eq!(label_of(&sub, ADDED), label_of(&based, IN_ORDER));
+    assert_eq!(label_of(&sub, IN_ORDER), label_of(&based, ADDED));
 }

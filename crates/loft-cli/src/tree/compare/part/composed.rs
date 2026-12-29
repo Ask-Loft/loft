@@ -12,7 +12,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use loftspec::change::edit::{self, Found, OwnedNode, Parent, Subtree};
-use loftspec::identity::Key;
+use loftspec::identity::{Key, Label};
 use loftspec::ids::{ComponentId, NodeId};
 use loftspec::kind::NodeKind;
 use loftspec::model::bindings::Binding;
@@ -61,8 +61,9 @@ pub(super) fn composed(
 ///
 /// # Errors
 ///
-/// A live label `pinned` gives a node of the part that `document` gives another node, or a binding
-/// `document` refuses; the message names the node, the label and the other node.
+/// A label of the part that `document` gives another node ([`clash`]), or a binding `document`
+/// refuses; the message names the node, the label and the other node, and says whether that one
+/// is of the part or of the base.
 fn bindings(
     document: &mut Document,
     pinned: &Document,
@@ -85,19 +86,41 @@ fn bindings(
         else {
             continue;
         };
-        let label = binding.label;
-        let holder = (document.bindings.live())
-            .find(|held| !binding.departed && held.label == label)
-            .map(|held| held.element.key());
-        if let Some(holder) = holder {
+        if let Some((label, holder)) = clash(document, &binding) {
+            let whose = if part.contains(&holder) {
+                "the part also gives"
+            } else {
+                "the base gives"
+            };
             return Err(format!(
-                "the main's `spec/` gives {key} the label {label}, which the base gives {holder}"
+                "the part gives {key} the label {label}, which {whose} {holder}"
             ));
         }
+        let label = binding.label;
         (document.bindings.record(binding))
             .map_err(|refused| format!("the label {label} of {key} is refused: {refused}"))?;
     }
     Ok(())
+}
+
+/// The first label that names `binding`'s node, its label, live or departed, or one of its
+/// aliases, and that `document` gives another node or decision so, with that one's key. A
+/// withdrawn label names no node, and stays live on the key that a publish settled it on, so it
+/// clashes with nothing.
+fn clash(document: &Document, binding: &Binding) -> Option<(Label, Key)> {
+    let naming = |held: &Binding| {
+        let mut labels = vec![held.label];
+        labels.extend(&held.aliases);
+        labels
+    };
+    let own = naming(binding);
+    let key = binding.element.key();
+    (document.bindings.iter())
+        .filter(|held| held.element.key() != key)
+        .find_map(|held| {
+            let label = naming(held).into_iter().find(|label| own.contains(label))?;
+            Some((label, held.element.key()))
+        })
 }
 
 /// The base's binding `binding` of a node of the part to which the main's `spec/` gives no label,
