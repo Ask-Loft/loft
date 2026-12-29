@@ -9,6 +9,7 @@ use loftspec::change::publish::{LOCK, Lock};
 use serde_json::Value;
 use software_plant::{Clock, GitScenario};
 
+use crate::common::base::DECLARATION;
 use crate::common::{EPOCH, Scratch, schema, stderr, stdout};
 
 /// Every file under `spec/` with its bytes.
@@ -53,8 +54,7 @@ fn without_an_option_both_projections_go_to_docs() {
 #[test]
 fn the_projections_of_a_published_tree_with_a_monitoring_declaration_name_the_locks_state_root() {
     let scratch = Scratch::with_reading_list();
-    let declaration = "sources:\n  - name: shelf\nevents:\n  - name: search\n";
-    fs::write(scratch.file("berth.yaml"), declaration).unwrap();
+    fs::write(scratch.file("berth.yaml"), DECLARATION).unwrap();
     let git = GitScenario::clean_on("main");
     let output = scratch.loft_with(&["publish"], Some(&git), &Clock::fixed(EPOCH));
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));

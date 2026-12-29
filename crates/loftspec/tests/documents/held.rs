@@ -24,15 +24,14 @@ use proptest::test_runner::TestCaseError;
 
 use crate::common::generate::doc_edits::{doc_edit, doc_edited};
 use crate::common::generate::generated::{generated, rich_document};
-use crate::common::text::{declared, linted as with_lint};
+use crate::common::text::{DECLARATION, declared, linted as with_lint};
 use crate::common::{key, small_document};
 
 /// A lint configuration that turns a rule off and raises the severity of another.
 const LINT_TEXT: &str =
     "rules:\n  - rule: LQ-001\n    enabled: false\n  - rule: SH-001\n    severity: error\n";
 
-/// A monitoring declaration, and one the reader refuses, since it declares no event kind.
-const DECLARATION: &str = "sources:\n  - name: shelf\nevents:\n  - name: search\n";
+/// A monitoring declaration that the reader refuses, since it declares no event kind.
 const EVENTLESS: &str = "sources:\n  - name: shelf\n";
 
 /// The texts a tree may hold for each file beside its document; the reader refuses the last.

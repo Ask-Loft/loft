@@ -169,7 +169,8 @@ fn the_declaration_shown_is_read_and_its_binding_names_what_the_example_holds() 
     let [binding] = &declaration.bindings[..] else {
         panic!("one binding is shown: {declaration:?}");
     };
-    assert_eq!(declaration.sources.len(), 1, "the binding names no source");
+    assert_eq!(binding.sources, [], "the binding names no source");
+    assert_eq!(declaration.sources.len(), 1, "so one source is declared");
     let kind = (declaration.events.iter())
         .find(|kind| kind.name == binding.event)
         .expect("the binding's event kind is declared");

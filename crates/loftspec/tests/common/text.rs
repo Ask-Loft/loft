@@ -11,6 +11,9 @@ pub const PRODUCT: &str = "products/example-product/product.yaml";
 pub const COMPONENT: &str = "components/document-model.yaml";
 pub const DECISION: &str = "decisions/keys-are-uuids.yaml";
 
+/// The smallest monitoring declaration, `spec/berth.yaml`.
+pub const DECLARATION: &str = "sources:\n  - name: shelf\nevents:\n  - name: search\n";
+
 /// The small document's files.
 pub fn files() -> Files {
     codec::write(&small_document())
