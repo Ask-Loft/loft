@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "loft-review-3.json",
-  "title": "The result of `loft review --format json`, version 3",
+  "$id": "loft-review-4.json",
+  "title": "The result of `loft review --format json`, version 4",
   "oneOf": [
     {
       "type": "object",
@@ -11,12 +11,13 @@
         "outcome",
         "provenance",
         "page",
+        "files",
         "units",
         "errors"
       ],
       "properties": {
         "schema": {
-          "const": "loft-review/3"
+          "const": "loft-review/4"
         },
         "outcome": {
           "type": "string",
@@ -95,6 +96,13 @@
             }
           }
         },
+        "files": {
+          "description": "Each of `spec/lint.yaml` and `spec/berth.yaml` added, changed or removed since the base; neither holds an assertion, so no unit gives a change to them",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/file"
+          }
+        },
         "units": {
           "type": "array",
           "items": {
@@ -119,7 +127,7 @@
       ],
       "properties": {
         "schema": {
-          "const": "loft-review/3"
+          "const": "loft-review/4"
         },
         "outcome": {
           "const": "error"
@@ -134,6 +142,26 @@
     }
   ],
   "$defs": {
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "change"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "change": {
+          "enum": [
+            "added",
+            "changed",
+            "removed"
+          ]
+        }
+      }
+    },
     "site": {
       "type": "object",
       "additionalProperties": false,

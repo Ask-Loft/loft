@@ -1,6 +1,7 @@
 //! `loft review` (the `loft review` Feature): the review packet of the tree, against the tree
 //! where HEAD left a base revision where `--base` is given, narrowed to a node by `--node`, and
-//! paged by whole units. The packet is JSON; the text is an index of the page. It writes
+//! paged by whole units. The packet is JSON; the text is an index of the page, a line for each
+//! file beside the document that differs from the base's above a line for each unit. It writes
 //! nothing and judges nothing (the accepted decision ADR-96).
 
 use std::num::NonZeroUsize;
@@ -22,7 +23,7 @@ use crate::out::outln;
 use crate::stop::{self, Stop};
 
 /// The schema `--format json` writes to, by name and version.
-const SCHEMA: &str = "loft-review/3";
+const SCHEMA: &str = "loft-review/4";
 
 /// What `loft review` was asked for.
 pub struct Options<'a> {
@@ -37,7 +38,7 @@ pub fn run(root: &Path, options: &Options, as_json: bool) -> Finished {
         Ok(paged) => paged,
         Err(stop) => return stop.exit(SCHEMA, as_json),
     };
-    let outcome = if page.units.is_empty() {
+    let outcome = if page.files.is_empty() && page.units.is_empty() {
         "empty"
     } else {
         "packed"
@@ -47,10 +48,14 @@ pub fn run(root: &Path, options: &Options, as_json: bool) -> Finished {
         let fields = json!({
             "provenance": provenance,
             "page": { "number": page.number, "of": page.of, "maxChars": options.max_chars },
+            "files": base::files_json(&page.files),
             "units": units,
         });
         json::print(&json::result(SCHEMA, outcome, fields, Vec::new()));
     } else {
+        for file in &page.files {
+            outln!("{}  {}", file.path, file.change.as_str());
+        }
         for paged in &page.units {
             outln!("{}", index_line(paged));
         }
