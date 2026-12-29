@@ -3,7 +3,6 @@
 //! merged and Yard Log is closed, an agent's earlier close kept; an Assembly whose last pull
 //! request is recorded open leaves the merge to its agent.
 
-use serde_json::json;
 use yardlog::assembly::figures::last_change;
 use yardlog::query::{self, State};
 use yardlog::record::assembly::Ending;
@@ -17,7 +16,7 @@ use yardlog::write::ship::{
 };
 use yardlog::{Time, YardLog};
 
-use super::{approved, merged_pull, pull as forge};
+use super::{approved, merged_pull, pull as forge, tag};
 use crate::assembly::{facts, send};
 use crate::common::{ada, at, main_agent, opened, recorded};
 
@@ -63,9 +62,7 @@ fn a_commit_that_added_yard_log_before_the_cycle_under_way_gives_the_head_at_the
 #[test]
 fn a_merge_seen_on_the_base_branch_ends_the_cycle_as_merged_and_closes_yard_log() {
     let mut log = approved();
-    let question = json!([{"id": "q", "kind": "question", "stage": "ship", "prompt": "Tag it?",
-        "header": "Tag", "options": [{"label": "Yes"}, {"label": "No"}]}]);
-    send(&mut log, &question, 20);
+    send(&mut log, &tag(), 20);
     assert!(awaits_merge(&log));
     let revision = see(&mut log, "m1", 30, 40).unwrap();
     assert_eq!(revision, log.root.revision);

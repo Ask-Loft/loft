@@ -33,6 +33,12 @@ pub fn approved() -> YardLog {
     log
 }
 
+/// A question an agent asks at Ship.
+pub fn tag() -> serde_json::Value {
+    json!([{"id": "q", "kind": "question", "stage": "ship", "prompt": "Tag it?",
+        "header": "Tag", "options": [{"label": "Yes"}, {"label": "No"}]}])
+}
+
 /// The pull request numbered 7 in `state`, recorded by the main agent at `seconds`.
 pub fn pull(state: &str, seconds: u64) -> Pull {
     Pull {

@@ -5,7 +5,7 @@
 use serde_json::Value;
 use software_plant::Clock;
 
-use super::{approved_to_ship, merged_by, read_at};
+use super::{approved_to_ship, merged_by, read_at, says_shipped};
 use crate::common::EPOCH;
 use crate::common::yard::{Yard, document};
 use crate::yard::assembly::ASK_AT_ORDER;
@@ -17,14 +17,6 @@ fn merged_unseen() -> Yard {
     merged_by(&mut yard, "5e5e5e5", EPOCH + 900);
     yard.clock = Clock::fixed(EPOCH + 1_000);
     yard
-}
-
-/// Asserts that `refused` refuses a change since the Assembly is shipped.
-fn says_shipped(refused: &Value) {
-    assert_eq!(refused["outcome"], "refused", "{refused}");
-    assert_eq!(refused["errors"][0]["kind"], "closed", "{refused}");
-    let message = refused["errors"][0]["message"].as_str().unwrap();
-    assert!(message.contains("the Assembly is shipped"), "{message}");
 }
 
 #[test]

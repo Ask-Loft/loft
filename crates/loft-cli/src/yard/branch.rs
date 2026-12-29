@@ -95,12 +95,6 @@ impl Branch {
         page::address(self.tree(), self.store.branch(), self.beyond.port)
     }
 
-    /// Whether the tip of the base branch `log`'s root records holds Yard Log's root, so that
-    /// the merge closed it.
-    pub fn closed_by_merge(&self, log: &YardLog) -> Result<bool, Failure> {
-        self.base_holds(&log.root.base, log.root.key)
-    }
-
     /// Whether the tip of the base branch `base`, as Yard Log's root records it, holds that root,
     /// told by Yard Log's `key`: an earlier branch of the same name may have left another there.
     pub fn base_holds(&self, base: &str, key: YardLogKey) -> Result<bool, Failure> {
@@ -116,7 +110,7 @@ impl Branch {
     /// current cycle started, when its agents were heard, and `model`, the model of the agent
     /// whose change records one. A plain Yard Log is given none of them.
     pub fn facts(&self, log: Option<&YardLog>, model: Option<String>) -> Result<Facts, Failure> {
-        let Some(assembly) = log.and_then(YardLog::assembly) else {
+        let Some((log, assembly)) = log.and_then(|log| Some((log, log.assembly()?))) else {
             return Ok(Facts::default());
         };
         let tree = self.tree();
@@ -135,7 +129,7 @@ impl Branch {
             model,
             head,
             commits,
-            heard: log.map(sessions::agents_heard).unwrap_or_default(),
+            heard: sessions::agents_heard(log),
             state_root: None,
             mirrored: false,
         })
@@ -146,11 +140,10 @@ impl Branch {
         log_of(held).map_or(Ok(false), |log| self.on_base(log))
     }
 
-    /// Whether the base branch holds `log`, asked of git only where its answer counts: of an open
-    /// Yard Log, which its merge closed all the same, and of an Assembly whose merge no one
-    /// recorded, shipped all the same where its agent closed it first.
+    /// Whether the base branch holds `log`, asked of git only where its answer counts
+    /// ([`ship::may_be_merged`]).
     pub fn on_base(&self, log: &YardLog) -> Result<bool, Failure> {
-        Ok((!log.is_closed() || ship::awaits_merge(log)) && self.closed_by_merge(log)?)
+        Ok(ship::may_be_merged(log) && self.base_holds(&log.root.base, log.root.key)?)
     }
 
     /// Yard Log as it is, settled first where a merge left it unsettled, and with the merge the
@@ -222,42 +215,27 @@ impl Branch {
         } else {
             self.facts(Some(log), None)?
         };
-        Ok(Some(Sighting {
-            arrival,
-            head: facts.head.clone(),
-            facts,
-        }))
+        Ok(Some(Sighting { arrival, facts }))
     }
 
     /// The latest commit of the first-parent chain of `log`'s base branch that brought in Yard Log,
-    /// at its committer time, where that branch holds it.
-    fn arrival(&self, log: &YardLog) -> Result<Option<Seen>, Failure> {
-        if !self.closed_by_merge(log)? {
+    /// at its committer time, where that branch holds it: what [`ship::merge_from_base`] dates the
+    /// merge by.
+    pub fn arrival(&self, log: &YardLog) -> Result<Option<Seen>, Failure> {
+        if !self.base_holds(&log.root.base, log.root.key)? {
             return Ok(None);
         }
         let root = self.store.root_file(log.root.key);
         let arrival = self.git.reached(self.tree(), &log.root.base, &root)?;
         Ok(arrival.map(|arrival| (arrival.commit, arrival.at)))
     }
-
-    /// The merge of the Assembly whose Yard Log is `log` that git shows once its base branch holds
-    /// it, dated as git gives it, in the Assembly's own worktree, where `head` is checked out.
-    pub fn merge_shown(
-        &self,
-        log: &YardLog,
-        head: Option<String>,
-    ) -> Result<Option<Seen>, Failure> {
-        let arrival = self.arrival(log)?;
-        Ok(arrival.map(|arrival| ship::merge_from_base(log, arrival, head)))
-    }
 }
 
 /// What git shows of an Assembly's merge, read before Yard Log's lock is taken: the commit of the
-/// base branch that brought in Yard Log ([`Branch::arrival`]); the commit checked out; and what
-/// the end of the cycle is given.
+/// base branch that brought in Yard Log ([`Branch::arrival`]), and what the end of the cycle is
+/// given, the commit checked out among it.
 pub struct Sighting {
     arrival: Seen,
-    head: Option<String>,
     facts: Facts,
 }
 
@@ -265,7 +243,7 @@ impl Sighting {
     /// Records in `log`, by `actor` at `at`, the merge this shows, dated as git gives it, where
     /// the Assembly still awaits it under Yard Log's lock.
     pub fn record(self, log: &mut YardLog, actor: Actor, at: Time) {
-        let merge = ship::merge_from_base(log, self.arrival, self.head);
+        let merge = ship::merge_from_base(log, self.arrival, self.facts.head.clone());
         ship::seen(log, merge, (actor, at), &self.facts);
     }
 }

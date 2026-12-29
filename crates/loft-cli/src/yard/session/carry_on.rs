@@ -4,7 +4,7 @@
 //! last gave for it.
 
 use yardlog::assembly::standing::standing;
-use yardlog::write::pause::Gap;
+use yardlog::write::pause::{Gap, carried_on};
 use yardlog::{Agent, Time, YardLog};
 use yardlog_store::Held;
 use yardlog_store::home::Home;
@@ -36,12 +36,10 @@ pub fn carry_on(branch: &Branch, held: Held, agent: &Agent, at: Time) -> Result<
         agent: agent.clone(),
     };
     // Yard Log removed or closed since it was read takes no interruption.
-    let _gone = branch.update(|current| match current {
-        Some(mut log) if !log.is_closed() => {
-            yardlog::write::pause::carried_on(&mut log, &gap, &facts);
-            Ok((log, ()))
-        }
-        _ => Err(Unapplied::Refused(())),
+    let _gone = branch.update(|current| {
+        let mut log = current.ok_or(Unapplied::Refused(()))?;
+        carried_on(&mut log, &gap, &facts).ok_or(Unapplied::Refused(()))?;
+        Ok((log, ()))
     })?;
     Ok(branch.store.read()?)
 }

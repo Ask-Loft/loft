@@ -147,6 +147,14 @@ pub fn read_at(yard: &mut Yard, seconds: u64) -> Value {
     yard.read("s1", &[])
 }
 
+/// Asserts that `refused` refuses a change since the Assembly is shipped.
+pub fn says_shipped(refused: &Value) {
+    assert_eq!(refused["outcome"], "refused", "{refused}");
+    assert_eq!(refused["errors"][0]["kind"], "closed", "{refused}");
+    let message = refused["errors"][0]["message"].as_str().unwrap();
+    assert!(message.contains("the Assembly is shipped"), "{message}");
+}
+
 /// The last cycle of the Assembly a read gives.
 pub fn last_cycle(read: &Value) -> &Value {
     let cycles = read["yardLog"]["assembly"]["cycles"].as_array().unwrap();

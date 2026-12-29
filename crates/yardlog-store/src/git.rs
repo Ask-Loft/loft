@@ -324,11 +324,10 @@ impl YardGit {
             })
     }
 
-    /// With which commit the Yard Log whose root is `root` reached `revision`, such as `HEAD` or a
-    /// base branch, which holds it ([`Self::holds`]): the latest commit of its first-parent chain that brought it in, which is the
-    /// merge that brought it from another branch, and when that was committed. Neither an earlier
-    /// Yard Log at that path counts nor a merge that was reverted and made again. None where no such
-    /// commit brought it, before the first commit, or for a revision that would read as an option.
+    /// The commit that brought the Yard Log whose root is `root` to `revision`, which holds it
+    /// ([`Self::holds`]), and when it was committed: the latest of its first-parent chain, so that a
+    /// merge reverted and made again counts as the later one. None where no commit brought it,
+    /// before the first commit, or for a revision that would read as an option.
     ///
     /// # Errors
     ///

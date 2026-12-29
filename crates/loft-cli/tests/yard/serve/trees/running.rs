@@ -1,25 +1,15 @@
 //! Which of the Yard Logs the page server lists have a running session, by when the sessions that
 //! wrote each were last heard, and when the others last had one.
 
-use serde_json::Value;
 use software_plant::Clock;
 
 use super::open_page;
 use crate::common::EPOCH;
-use crate::common::served::Served;
+use crate::common::served::{Served, listed};
 use crate::common::yard::{ASK, EPOCH_TEXT, Yard, document};
 use crate::yard::assembly::endings::{approved_to_ship, merged_by, read_at};
 use crate::yard::assembly::{ASK_AT_ORDER, started};
 use crate::yard::serve::logs::stream_until;
-
-/// What the page server lists of `yard`'s only tree, under `kind`: its first Yard Log there.
-fn listed(yard: &Yard, kind: &str) -> Value {
-    let served = Served::start(yard, &["--tree", &yard.scratch.0.display().to_string()]);
-    let listing = served.get("/api/trees").json();
-    let entry = listing["repositories"][0]["trees"][0][kind][0].clone();
-    assert!(entry.is_object(), "{listing}");
-    entry
-}
 
 /// A Yard Log that sessions `s1` and `s2` wrote at [`EPOCH`], the second last heard 30 seconds
 /// later, with the clock `seconds` past it.

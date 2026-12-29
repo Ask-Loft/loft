@@ -4,12 +4,12 @@
 //! byte, and give the store the same commits.
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Command;
 
-use crate::common::{Scratch, sign_tip, simulated};
+use crate::common::{Scratch, dated, initialized, reply, sign_tip, simulated, unborn};
 use software_plant::GitScenario;
 use software_plant::git::{Changed, Made};
-use software_plant::real_git::{git, real_git, setup_git};
+use software_plant::real_git::{git, real_git};
 use yardlog::record::assembly::Commit;
 use yardlog_store::git::{COMMITS, HEAD_COMMIT, YardGit};
 
@@ -42,24 +42,15 @@ const UNKNOWN: &str = "0123456789012345678901234567890123456789";
 
 /// Commits what the worktree holds at `at` seconds, as `Plant`, with `subject`.
 fn commit(repo: &Path, at: u64, subject: &str) {
-    let date = format!("@{at} +0000");
-    let output = setup_git()
-        .arg("-C")
-        .arg(repo)
-        .args(["commit", "--quiet", "--allow-empty", "-m", subject])
-        .env("GIT_AUTHOR_DATE", &date)
-        .env("GIT_COMMITTER_DATE", &date)
-        .output()
-        .unwrap();
-    assert!(output.status.success(), "{output:?}");
+    let call = ["commit", "--quiet", "--allow-empty", "-m", subject];
+    dated(repo, at, &call);
 }
 
 /// A repository on `main` with the four commits of `MADE`: a file, then a changed file and a new
 /// one whose path holds a space, then a binary file, then nothing.
 fn committed(dir: &Scratch) -> PathBuf {
-    let repo = dir.0.join("repo");
+    let repo = initialized(dir, "repo");
     dir.put("repo/a.txt", "a\n");
-    git(&repo, &["init", "--quiet", "-b", "main"]);
     git(&repo, &["add", "."]);
     commit(&repo, MADE[0].1, MADE[0].2);
     dir.put("repo/a.txt", "a\nb\n");
@@ -131,14 +122,6 @@ fn scripted_signed() -> GitScenario {
     scenario
 }
 
-/// A repository on `main` with no commit yet.
-fn unborn(dir: &Scratch) -> PathBuf {
-    let repo = dir.0.join("unborn");
-    std::fs::create_dir_all(&repo).unwrap();
-    git(&repo, &["init", "--quiet", "-b", "main"]);
-    repo
-}
-
 /// One scenario: how real git builds it, and the same scenario for the simulator.
 type Case = (&'static str, fn(&Scratch) -> PathBuf, fn() -> GitScenario);
 
@@ -159,17 +142,6 @@ fn ranges() -> Vec<String> {
     let mut ranges = vec!["HEAD".to_owned(), format!("{UNKNOWN}..HEAD")];
     ranges.extend(MADE.iter().map(|(id, ..)| format!("{id}..HEAD")));
     ranges
-}
-
-/// What one call printed and how it exited; the error message only where git exits 128.
-fn reply(output: &Output) -> (Option<i32>, Vec<u8>, String) {
-    let code = output.status.code();
-    let stderr = if code == Some(128) {
-        String::from_utf8_lossy(&output.stderr).into_owned()
-    } else {
-        String::new()
-    };
-    (code, output.stdout.clone(), stderr)
 }
 
 #[test]

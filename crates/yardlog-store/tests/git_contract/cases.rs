@@ -314,8 +314,7 @@ pub fn calls() -> Vec<Vec<&'static str>> {
         with(&CONFIG_BOOL, "loft.other"),
         holds(OURS, "HEAD", ":/.yard/main/yardlog.yaml"),
         holds(OTHER, "HEAD", ":/.yard/main/yardlog.yaml"),
-        holds(OURS, "HEAD", MAIN),
-        holds(OURS, "HEAD", ABSENT),
-        holds(OURS, "gone", MAIN),
+        holds(OURS, "HEAD", ":/.yard/other/yardlog.yaml"),
+        holds(OURS, "gone", ":/.yard/main/yardlog.yaml"),
     ]
 }

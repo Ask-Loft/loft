@@ -8,11 +8,14 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Command;
 
-use crate::common::{OTHER, OURS, Scratch, root_file, root_text, sign_tip, simulated};
+use crate::common::{
+    OTHER, OURS, Scratch, dated, initialized, reply, root_file, root_text, sign_tip, simulated,
+    unborn,
+};
 use software_plant::GitScenario;
-use software_plant::real_git::{git, git_output, real_git, setup_git};
+use software_plant::real_git::{git, git_output, real_git};
 use yardlog::Time;
 use yardlog_store::git::{Arrival, BROUGHT, YardGit};
 
@@ -38,20 +41,6 @@ const NEVER: &str = ".yard/never/yardlog.yaml";
 const PATHS: [&str; 9] = [
     REDONE, DIRECT, LATER, FORWARDED, SQUASHED, FIRST, REUSED, JOINED, NEVER,
 ];
-
-/// Runs git in `repo` with every date at `at` seconds.
-fn dated(repo: &Path, at: u64, args: &[&str]) {
-    let date = format!("@{at} +0000");
-    let output = setup_git()
-        .arg("-C")
-        .arg(repo)
-        .args(args)
-        .env("GIT_AUTHOR_DATE", &date)
-        .env("GIT_COMMITTER_DATE", &date)
-        .output()
-        .unwrap();
-    assert!(output.status.success(), "git {args:?}: {output:?}");
-}
 
 /// Commits everything the worktree holds at `at` seconds.
 fn commit(repo: &Path, at: u64, subject: &str) {
@@ -86,12 +75,11 @@ fn merge(repo: &Path, name: &str, at: u64) {
 /// `feat/r` at 4600 and merged at 4700; and `JOINED` committed on `feat/j` at 4800 and merged at
 /// 4900. The remote-tracking branch `origin/start` stands at the first commit.
 fn merged(dir: &Scratch) -> PathBuf {
-    let repo = dir.0.join("repo");
+    let repo = initialized(dir, "repo");
     let (ours, other) = (root_text(OURS), root_text(OTHER));
     dir.put(&format!("repo/{FIRST}"), &ours);
     dir.put(&format!("repo/{REUSED}"), &other);
     dir.put(&format!("repo/{JOINED}"), &other);
-    git_init(&repo);
     commit(&repo, 1000, "start");
     git(&repo, &["update-ref", "refs/remotes/origin/start", "HEAD"]);
     on_branch(dir, &repo, "f", (FORWARDED, &ours), 1200);
@@ -117,12 +105,6 @@ fn merged(dir: &Scratch) -> PathBuf {
     on_branch(dir, &repo, "j", (JOINED, &joined), 4800);
     merge(&repo, "j", 4900);
     repo
-}
-
-/// Makes `repo` a repository on `main` with no commit yet.
-fn git_init(repo: &Path) {
-    std::fs::create_dir_all(repo).unwrap();
-    git(repo, &["init", "--quiet", "-b", "main"]);
 }
 
 /// The repository of [`merged`] whose tip is signed, with the settings by which git's log would
@@ -197,13 +179,6 @@ fn scripted(repo: &Path) -> GitScenario {
         )
 }
 
-/// A repository on `main` with no commit yet.
-fn unborn(dir: &Scratch) -> PathBuf {
-    let repo = dir.0.join("unborn");
-    git_init(&repo);
-    repo
-}
-
 /// One scenario: how real git builds it, the same scenario for the simulator, made from the
 /// repository real git built, and the revisions asked of it.
 type Case = (
@@ -233,17 +208,6 @@ const CASES: [Case; 3] = [
         &["HEAD", "main"],
     ),
 ];
-
-/// What one call printed and how it exited; the error message only where git exits 128.
-fn reply(output: &Output) -> (Option<i32>, Vec<u8>, String) {
-    let code = output.status.code();
-    let stderr = if code == Some(128) {
-        String::from_utf8_lossy(&output.stderr).into_owned()
-    } else {
-        String::new()
-    };
-    (code, output.stdout.clone(), stderr)
-}
 
 #[test]
 fn the_simulator_answers_which_commit_of_a_revision_brought_a_text_as_real_git_does() {

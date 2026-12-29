@@ -7,7 +7,8 @@
 use serde_json::{Value, json};
 use yardlog::Time;
 use yardlog::actor::identity::session_key;
-use yardlog::assembly::standing::{Standing, State, acted, answered, sessions};
+use yardlog::assembly::figures::merged_at;
+use yardlog::assembly::standing::{Activity, State, sessions};
 use yardlog::log::Root;
 
 use crate::yard::home_json::time;
@@ -16,13 +17,12 @@ use crate::yard::page::sessions::{Heard, stopped};
 /// The states in which no agent works on an Assembly.
 const AT_REST: [State; 3] = [State::Paused, State::Shipped, State::Dropped];
 
-/// Who wrote a Yard Log: the sessions of its agents, by their keys, when an agent last did, when the
+/// Who wrote a Yard Log: the sessions of its agents, by their keys, when an agent last did and the
 /// person last answered, and when a closed one ended.
 #[derive(Clone)]
 pub struct Writers {
     sessions: Vec<String>,
-    acted: Option<Time>,
-    answered: Option<Time>,
+    activity: Activity,
     ended: Option<Time>,
 }
 
@@ -34,8 +34,7 @@ impl Writers {
             sessions: sessions
                 .map(|agent| session_key(&agent.host, &agent.session))
                 .collect(),
-            acted: acted(root),
-            answered: answered(root),
+            activity: Activity::of(root),
             ended: ended(root),
         }
     }
@@ -48,7 +47,9 @@ impl Writers {
             self.interrupt(assembly, &heard, now);
         }
         // An agent that writes Yard Log is heard by that change.
-        let last = heard.iter().flatten().copied().chain(self.acted).max();
+        let last = (heard.iter().flatten().copied())
+            .chain(self.activity.acted)
+            .max();
         let is_running = !stopped(last, now) && !is_at_rest(fields);
         fields["running"] = json!(is_running);
         if is_running {
@@ -61,12 +62,12 @@ impl Writers {
     }
 
     /// The Assembly of an entry paused by an interruption, where it is at work and all of its
-    /// agents, last heard at `heard`, went unheard ([`Standing::interruption`]).
+    /// agents, last heard at `heard`, went unheard ([`Activity::interruption`]).
     fn interrupt(&self, assembly: &mut Value, heard: &[Option<Time>], now: Time) {
         if assembly["state"] != State::AtWork.as_str() {
             return;
         }
-        if let Some(since) = Standing::interruption(heard, self.acted, self.answered, now) {
+        if let Some(since) = self.activity.interruption(heard, now) {
             assembly["state"] = json!(State::Paused.as_str());
             assembly["pausedBy"] = json!("interruption");
             assembly["since"] = json!(since.to_string());
@@ -79,9 +80,7 @@ impl Writers {
 /// it, however much later that ran.
 fn ended(root: &Root) -> Option<Time> {
     let closed = root.closed.as_ref()?.at;
-    let merged = (root.assembly.as_ref())
-        .and_then(|assembly| assembly.merged.as_ref())
-        .and_then(|merged| merged.at);
+    let merged = root.assembly.as_deref().and_then(merged_at);
     Some(merged.map_or(closed, |merged| merged.min(closed)))
 }
 

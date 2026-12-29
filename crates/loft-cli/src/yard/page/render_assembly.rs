@@ -84,8 +84,7 @@ fn endings(log: &YardLog, assembly: &Assembly, state: State, fields: &mut Map<St
         drop.insert("reason".to_owned(), json!(dropped.reason));
         put(&mut drop, "head", dropped.head.as_ref().map(|h| json!(h)));
         // Whether the agent recorded its pull request closed: the latest record says so.
-        let closed = (assembly.pulls.last())
-            .is_some_and(|pull| PullState::given(&pull.state) == Some(PullState::Closed));
+        let closed = (assembly.pulls.last()).is_some_and(|pull| PullState::Closed.is_of(pull));
         drop.insert("pullClosed".to_owned(), json!(closed));
         fields.insert("dropped".to_owned(), Value::Object(drop));
     }

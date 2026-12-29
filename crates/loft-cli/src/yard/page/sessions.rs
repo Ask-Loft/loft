@@ -70,21 +70,22 @@ fn keep_silence(home: &Home, session: &str, silence: Silence) -> Result<(), Fail
     let own = kept.entry(session.to_owned()).or_default();
     own.retain(|(since, _)| *since != silence.0);
     own.push(silence);
+    own.drain(..own.len().saturating_sub(SILENCES));
     let oldest = silence.1.unix_seconds().saturating_sub(home_json::KEPT);
-    for silences in kept.values_mut() {
-        silences.retain(|(_, until)| until.unix_seconds() >= oldest);
-        silences.drain(..silences.len().saturating_sub(SILENCES));
-    }
-    kept.retain(|_, silences| !silences.is_empty());
-    let kept: BTreeMap<String, Vec<Value>> = (kept.into_iter())
-        .map(|(session, silences)| {
-            let silences = silences.into_iter().map(
-                |(since, until)| json!({ "since": since.to_string(), "until": until.to_string() }),
-            );
-            (session, silences.collect())
+    let written = |(since, until): Silence| {
+        let [since, until] = [since, until].map(|at| at.to_string());
+        json!({ "since": since, "until": until })
+    };
+    let kept: Map<String, Value> = (kept.into_iter())
+        .filter_map(|(session, silences)| {
+            let silences: Vec<Value> = (silences.into_iter())
+                .filter(|(_, until)| until.unix_seconds() >= oldest)
+                .map(written)
+                .collect();
+            (!silences.is_empty()).then_some((session, Value::Array(silences)))
         })
         .collect();
-    Ok(home.write(HomeFile::Unheard, &home_json::bytes(&kept))?)
+    Ok(home.write(HomeFile::Unheard, &home_json::ordered(&kept))?)
 }
 
 /// The silences of each session that `home` keeps, in the order they were kept; one that does not
@@ -136,11 +137,10 @@ pub fn agents_heard(log: &YardLog) -> heard::Sessions {
     agents
         .filter_map(|agent| {
             let session = session_key(&agent.host, &agent.session);
-            let heard = heard::Heard {
-                last: last.of(&session)?,
-                silences: silences.remove(&session).unwrap_or_default(),
-            };
-            Some((session, heard))
+            let kept = silences.remove(&session).unwrap_or_default().into_iter();
+            let kept = kept.map(|(since, until)| (since, Some(until)));
+            let since_last = (last.of(&session)?, None);
+            Some((session, std::iter::once(since_last).chain(kept).collect()))
         })
         .collect()
 }
@@ -182,7 +182,5 @@ impl Heard {
 /// Whether `session`, last heard at `last`, has stopped by `now`: it was never heard, or not
 /// for [`STOPPED_AFTER`].
 pub fn stopped(last: Option<Time>, now: Time) -> bool {
-    last.is_none_or(|last| {
-        now.unix_seconds().saturating_sub(last.unix_seconds()) >= STOPPED_AFTER.as_secs()
-    })
+    last.is_none_or(|last| standing::is_unheard(last, now))
 }

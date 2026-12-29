@@ -1,17 +1,17 @@
 //! What the store tests share: scratch directories, a worktree that the git simulator scripts,
-//! Yard Log written through batches of JSON, the roots the git contracts ask for, and a helper
-//! process that holds a lock.
+//! Yard Log written through batches of JSON, the repositories and the roots of the git contracts,
+//! and a helper process that holds a lock.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Command, Output, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 use std::{env, fs, process, thread};
 
 use serde_json::Value;
 use software_plant::GitScenario;
-use software_plant::real_git::{git, git_output};
+use software_plant::real_git::{git, git_output, setup_git};
 use yardlog::YardLog;
 use yardlog::actor::act::{Agent, Time};
 use yardlog::input::read_batch;
@@ -99,6 +99,44 @@ pub fn root_file(path: &str, key: &str) -> RootFile {
         path: path.to_owned(),
         key: YardLogKey::new(Key::parse(key).unwrap()),
     }
+}
+
+/// What one call of git printed and how it exited; the error message only where git exits 128.
+pub fn reply(output: &Output) -> (Option<i32>, Vec<u8>, String) {
+    let code = output.status.code();
+    let stderr = if code == Some(128) {
+        String::from_utf8_lossy(&output.stderr).into_owned()
+    } else {
+        String::new()
+    };
+    (code, output.stdout.clone(), stderr)
+}
+
+/// The repository `name` of `dir`, on `main` with no commit yet, beside whatever files it holds.
+pub fn initialized(dir: &Scratch, name: &str) -> PathBuf {
+    let repo = dir.0.join(name);
+    fs::create_dir_all(&repo).unwrap();
+    git(&repo, &["init", "--quiet", "-b", "main"]);
+    repo
+}
+
+/// A repository on `main` with no commit yet and no file.
+pub fn unborn(dir: &Scratch) -> PathBuf {
+    initialized(dir, "unborn")
+}
+
+/// Runs git in `repo`, as `Plant`, with every date at `at` seconds.
+pub fn dated(repo: &Path, at: u64, args: &[&str]) {
+    let date = format!("@{at} +0000");
+    let output = setup_git()
+        .arg("-C")
+        .arg(repo)
+        .args(args)
+        .env("GIT_AUTHOR_DATE", &date)
+        .env("GIT_COMMITTER_DATE", &date)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "git {args:?}: {output:?}");
 }
 
 /// Signs the tip of `main` in `repo`, and sets git to check signatures in its log with a checker

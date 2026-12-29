@@ -34,6 +34,12 @@ impl PullState {
     pub fn given(text: &str) -> Option<Self> {
         Self::parse(&text.to_lowercase())
     }
+
+    /// Whether `pull` is recorded in this state.
+    #[must_use]
+    pub fn is_of(self, pull: &PullRequest) -> bool {
+        Self::given(&pull.state) == Some(self)
+    }
 }
 
 /// A merge commit and, where the forge gave it, when it was merged.
@@ -210,11 +216,18 @@ pub type Seen = (String, Time);
 #[must_use]
 pub fn awaits_merge(log: &YardLog) -> bool {
     log.assembly().is_some_and(|assembly| {
-        let open = (assembly.pulls.last())
-            .is_some_and(|pull| PullState::given(&pull.state) == Some(PullState::Open));
+        let open = (assembly.pulls.last()).is_some_and(|pull| PullState::Open.is_of(pull));
         let forge = open && !log.is_closed();
         assembly.dropped.is_none() && assembly.merged.is_none() && !forge
     })
+}
+
+/// Whether it counts for Yard Log `log` that its base branch holds it, which only git knows: its
+/// merge closed it all the same where it is open, and shipped its Assembly all the same where the
+/// agent closed it first and no one recorded the merge.
+#[must_use]
+pub fn may_be_merged(log: &YardLog) -> bool {
+    !log.is_closed() || awaits_merge(log)
 }
 
 /// The merge of the Assembly whose Yard Log is `log` that git gives once the base branch holds
@@ -260,9 +273,7 @@ words! {
 /// merged, else the base branch.
 #[must_use]
 pub fn source(assembly: &Assembly) -> MergeSource {
-    let forged = (assembly.pulls.iter())
-        .any(|pull| PullState::given(&pull.state) == Some(PullState::Merged));
-    if forged {
+    if (assembly.pulls.iter()).any(|pull| PullState::Merged.is_of(pull)) {
         MergeSource::Forge
     } else {
         MergeSource::Base
@@ -295,7 +306,7 @@ fn latest(log: &YardLog, number: u64) -> Option<&PullRequest> {
 /// Whether the pull request numbered `number` is recorded in `log` as open.
 #[must_use]
 pub fn is_open(log: &YardLog, number: u64) -> bool {
-    latest(log, number).is_some_and(|pull| PullState::given(&pull.state) == Some(PullState::Open))
+    latest(log, number).is_some_and(|pull| PullState::Open.is_of(pull))
 }
 
 /// The ship request a pull request numbered `number` serves: the one an earlier record of it

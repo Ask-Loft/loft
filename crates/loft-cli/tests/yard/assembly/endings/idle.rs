@@ -9,7 +9,7 @@ use super::{
     approved_to_ship, last_cycle, merged_by, on_its_base, page_read, paths, pr, publish, read_at,
 };
 use crate::common::EPOCH;
-use crate::common::served::Served;
+use crate::common::served::hear;
 use crate::common::yard::{Yard, document};
 
 /// When session `s1` was last heard: 300 seconds after the epoch the Assembly was made at.
@@ -23,12 +23,6 @@ fn left_idle() -> Yard {
     let yard = approved_to_ship();
     yard.heard(&[("s1", HEARD)]);
     yard
-}
-
-/// Session `s1` is heard `seconds` after that epoch, as its adapter joins the page server.
-fn heard_again(yard: &mut Yard, seconds: u64) {
-    yard.clock = Clock::fixed(EPOCH + seconds);
-    drop(Served::start(yard, &["--session", "s1"]));
 }
 
 /// Asserts that the Assembly `read` gives was at work until [`HEARD`], and paused by one
@@ -61,7 +55,7 @@ fn a_read_that_records_a_merge_records_the_interruption_it_ended_once() {
 fn a_session_heard_again_after_the_merge_changes_nothing_of_the_interruption_the_merge_ended() {
     let mut yard = left_idle();
     merged_by(&mut yard, "5e5e5e5", EPOCH + MERGED);
-    heard_again(&mut yard, MERGED + 100);
+    hear(&mut yard, "s1", MERGED + 100);
     paused_until_the_merge(&read_at(&mut yard, MERGED + 110));
 }
 
@@ -71,7 +65,7 @@ fn a_session_heard_again_on_closed_yard_log_before_its_merge_changes_nothing_of_
     yard.clock = Clock::fixed(EPOCH + 200);
     let closed = document("close", &yard.run(&["close", "--session", "s1"]));
     assert_eq!(closed["outcome"], "closed", "{closed}");
-    heard_again(&mut yard, 20_000);
+    hear(&mut yard, "s1", 20_000);
     merged_by(&mut yard, "5e5e5e5", EPOCH + MERGED);
     paused_until_the_merge(&read_at(&mut yard, MERGED + 110));
 }

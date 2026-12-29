@@ -8,7 +8,7 @@ use serde_json::json;
 use yardlog::YardLog;
 use yardlog::actor::act::Channel;
 use yardlog::assembly::figures::{Figures, figures, last_change};
-use yardlog::assembly::heard::Heard;
+use yardlog::assembly::heard::Silence;
 use yardlog::assembly::standing::UNHEARD;
 use yardlog::record::assembly::{Cause, Pause};
 use yardlog::write::Facts;
@@ -16,23 +16,19 @@ use yardlog::write::pause::{Gap, Hold, carried_on, pause};
 use yardlog::write::respond::close;
 use yardlog::write::ship::{pull, seen};
 
-use super::{approved, merged_pull};
+use super::{approved, merged_pull, tag};
 use crate::assembly::{facts, send, write};
 use crate::common::{ada, answer, at, context, main_agent, other_session, person};
 
-/// When a session last heard at `last` seconds was heard, silent before then during each of
-/// `silences`.
-fn beats(last: u64, silences: &[(u64, u64)]) -> Heard {
-    Heard {
-        last: at(last),
-        silences: (silences.iter())
-            .map(|&(since, until)| (at(since), at(until)))
-            .collect(),
-    }
+/// The silences of a session last heard at `last` seconds, silent before then during each of
+/// `earlier`.
+fn beats(last: u64, earlier: &[(u64, u64)]) -> Vec<Silence> {
+    let earlier = (earlier.iter()).map(|&(since, until)| (at(since), Some(at(until))));
+    std::iter::once((at(last), None)).chain(earlier).collect()
 }
 
 /// The facts of a write where each of `sessions` was heard as it says.
-fn hearing(sessions: &[(&str, Heard)]) -> Facts {
+fn hearing(sessions: &[(&str, Vec<Silence>)]) -> Facts {
     let heard = (sessions.iter()).map(|(session, heard)| ((*session).to_owned(), heard.clone()));
     Facts {
         heard: heard.collect(),
@@ -77,12 +73,6 @@ fn pauses(log: &YardLog) -> &[Pause] {
 /// The figures of the last cycle of `log`, read long after the merge.
 fn shipping(log: &YardLog) -> Figures<'_> {
     figures(log, at(90_000), None).pop().unwrap()
-}
-
-/// The question an agent asks at Ship.
-fn tag() -> serde_json::Value {
-    json!([{"id": "q", "kind": "question", "stage": "ship", "prompt": "Tag it?",
-        "header": "Tag", "options": [{"label": "Yes"}, {"label": "No"}]}])
 }
 
 #[test]
@@ -276,7 +266,7 @@ fn a_merge_during_an_interruption_an_agent_recorded_since_records_no_second_one(
         at: at(700),
         agent: main_agent(),
     };
-    carried_on(&mut log, &gap, &facts());
+    carried_on(&mut log, &gap, &facts()).unwrap();
     let heard = hearing(&[("session-a", beats(890, &[(20, 700)]))]);
     pull(&mut log, &merged_pull(900, Some(at(500))), &heard).unwrap();
     assert_eq!(interruptions(&log), [20]);

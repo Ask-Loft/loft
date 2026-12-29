@@ -4,11 +4,9 @@
 use std::fs;
 
 use serde_json::{Value, json};
-use software_plant::Clock;
 
-use crate::common::EPOCH;
-use crate::common::served::Served;
 use crate::common::yard::Yard;
+use crate::common::{EPOCH, served};
 
 /// The seconds 90 days last.
 const KEPT: u64 = 90 * 24 * 60 * 60;
@@ -23,10 +21,9 @@ fn silence(since: u64, until: u64) -> Value {
     json!({ "since": text(since), "until": text(until) })
 }
 
-/// `session` is heard `seconds` after [`EPOCH`], as its adapter joins the page server.
+/// `session` is heard `seconds` after [`EPOCH`], and recorded so.
 fn hear(yard: &mut Yard, session: &str, seconds: u64) {
-    yard.clock = Clock::fixed(EPOCH + seconds);
-    drop(Served::start(yard, &["--session", session]));
+    served::hear(yard, session, seconds);
     let heard = &yard.home_file("sessions.json")[session];
     assert_eq!(heard, &json!(text(seconds)));
 }

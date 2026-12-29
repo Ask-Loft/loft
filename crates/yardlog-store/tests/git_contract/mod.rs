@@ -6,25 +6,14 @@
 mod cases;
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Command;
 
-use crate::common::{OTHER, OURS, Scratch, root_file, simulated};
+use crate::common::{OTHER, OURS, Scratch, reply, root_file, simulated};
 use cases::{ABSENT, CASES, MAIN, calls, committed};
 use software_plant::GitScenario;
 use software_plant::real_git::{git, real_git};
 use yardlog_store::git::YardGit;
 use yardlog_store::{Place, YardStoreError};
-
-/// What one call printed and how it exited; the error message only where git exits 128.
-fn reply(output: &Output) -> (Option<i32>, Vec<u8>, String) {
-    let code = output.status.code();
-    let stderr = if code == Some(128) {
-        String::from_utf8_lossy(&output.stderr).into_owned()
-    } else {
-        String::new()
-    };
-    (code, output.stdout.clone(), stderr)
-}
 
 #[test]
 fn the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does() {

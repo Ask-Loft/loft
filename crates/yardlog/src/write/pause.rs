@@ -138,16 +138,20 @@ pub fn resume(
 
 /// Records the interruption `gap` of the Assembly whose Yard Log is `log`, ended as the agent
 /// it names was heard on it again, at the branch's head `facts` gives; gives the pause's key.
+/// None, and nothing changes, where Yard Log is closed, since it takes no more writes.
 ///
 /// # Panics
 ///
 /// Yard Log is plain: only an Assembly is interrupted.
-pub fn carried_on(log: &mut YardLog, gap: &Gap, facts: &Facts) -> PauseKey {
+pub fn carried_on(log: &mut YardLog, gap: &Gap, facts: &Facts) -> Option<PauseKey> {
+    if log.is_closed() {
+        return None;
+    }
     let act = super::act(log, gap.at, Actor::Agent(gap.agent.clone()));
     let pause = interruption(gap.since, act, facts);
     let key = pause.key;
     assembly_mut(log).pauses.push(pause);
-    key
+    Some(key)
 }
 
 /// The interruption since `since`, whose end `act` records, at the branch's head and with the

@@ -396,7 +396,7 @@ fn read(
     if let Some(entry) = entry(false) {
         fields["assembly"] = entry;
     }
-    if root.closed.is_none() || yardlog::write::ship::awaits_merge(&log) {
+    if yardlog::write::ship::may_be_merged(&log) {
         summary.shipped = entry(true).map(|entry| (root.base.clone(), root.key, entry));
     }
     if inherited || root.closed.is_some() {

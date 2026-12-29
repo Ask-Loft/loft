@@ -12,6 +12,7 @@ use yardlog::modes::Mode;
 use yardlog::record::assembly::{Cause, Deed, Dropped};
 use yardlog::strictness::{Level, Response};
 use yardlog::write::pause::{Gap, Hold, Unheld, carried_on, pause, resume};
+use yardlog::write::respond::close;
 
 use super::{facts, send, started};
 use crate::common::{
@@ -220,7 +221,7 @@ fn an_agent_heard_again_records_the_pause_by_an_interruption_with_its_start_its_
         at: at(500),
         agent: other_session(),
     };
-    let key = carried_on(&mut log, &gap, &facts());
+    let key = carried_on(&mut log, &gap, &facts()).unwrap();
     let assembly = log.assembly().unwrap();
     let recorded = assembly.pauses.iter().find(|each| each.key == key).unwrap();
     assert_eq!(recorded.cause, Cause::Interruption);
@@ -234,6 +235,20 @@ fn an_agent_heard_again_records_the_pause_by_an_interruption_with_its_start_its_
 }
 
 #[test]
+fn an_agent_heard_again_once_yard_log_is_closed_records_nothing() {
+    let mut log = started();
+    close(&mut log, main_agent(), at(200)).unwrap();
+    let before = log.clone();
+    let gap = Gap {
+        since: at(200),
+        at: at(500),
+        agent: main_agent(),
+    };
+    assert_eq!(carried_on(&mut log, &gap, &facts()), None);
+    assert_eq!(log, before);
+}
+
+#[test]
 fn an_interruption_recorded_or_a_change_an_agent_made_since_the_last_beat_starts_the_next_one_later()
  {
     let mut log = started();
@@ -242,7 +257,7 @@ fn an_interruption_recorded_or_a_change_an_agent_made_since_the_last_beat_starts
         at: at(500),
         agent: main_agent(),
     };
-    carried_on(&mut log, &gap, &facts());
+    carried_on(&mut log, &gap, &facts()).unwrap();
     let beat = [Some(at(100))];
     let soon = standing(&log, false)
         .unwrap()

@@ -6,10 +6,9 @@
 use serde_json::{Value, json};
 use software_plant::Clock;
 
-use crate::common::EPOCH;
-use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{EPOCH_TEXT, Yard, document};
+use crate::common::{EPOCH, served};
 use crate::yard::assembly::endings::{approved_to_ship, merged_by, pr};
 use crate::yard::assembly::{ASK_AT_ORDER, assembly, started};
 
@@ -20,11 +19,7 @@ fn read_by_the_person(yard: &Yard) -> Value {
 
 /// The Assembly as the page server lists it.
 fn listed(yard: &Yard) -> Value {
-    let served = Served::start(yard, &["--tree", &yard.scratch.0.display().to_string()]);
-    let listing = served.get("/api/trees").json();
-    let entry = listing["repositories"][0]["trees"][0]["assemblies"][0]["assembly"].clone();
-    assert!(entry.is_object(), "{listing}");
-    entry
+    served::listed(yard, "assemblies")["assembly"].clone()
 }
 
 /// An Assembly started at [`EPOCH`] by session `s1`, last heard then, with the clock `seconds`

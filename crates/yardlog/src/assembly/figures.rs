@@ -11,7 +11,7 @@
 use crate::assembly::standing::{Standing, State};
 use crate::log::{Given, Happened, Response, YardLog};
 use crate::query;
-use crate::record::assembly::{Assembly, Cause, Cycle, CycleEnd, Deed, Ending, Merged};
+use crate::record::assembly::{Assembly, Cause, Cycle, CycleEnd, Deed, Ending};
 use crate::record::body::{Body, TakenBy, Verdict};
 use crate::{Actor, Time};
 
@@ -78,12 +78,21 @@ pub fn figures(log: &YardLog, now: Time, interrupted: Option<Time>) -> Vec<Figur
 }
 
 /// When a cycle of `assembly` that ended with `end` stops counting: a cycle the merge ended, when
-/// the Assembly was merged, where the merge records that time; any other, at its ending Act.
+/// the Assembly was merged; any other, at its ending Act.
 fn ended(assembly: &Assembly, end: &CycleEnd) -> Time {
-    match (&end.how, &assembly.merged) {
-        (Ending::Merged, Some(Merged { at: Some(at), .. })) => *at,
-        _ => end.act.at,
-    }
+    let merged = match end.how {
+        Ending::Merged => merged_at(assembly),
+        _ => None,
+    };
+    merged.unwrap_or(end.act.at)
+}
+
+/// When `assembly` was merged, where its merge is recorded: when that record was made, where it
+/// gives no time.
+#[must_use]
+pub fn merged_at(assembly: &Assembly) -> Option<Time> {
+    let merged = assembly.merged.as_ref()?;
+    Some(merged.at.unwrap_or(merged.act.at))
 }
 
 /// When the figures of the Assembly whose Yard Log is `log`, standing as `standing` says, read at

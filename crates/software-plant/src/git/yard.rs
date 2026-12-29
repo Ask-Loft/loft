@@ -51,7 +51,8 @@ pub struct Yard {
     /// The paths git ignores, each as `check-ignore` is given it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ignored: Vec<String>,
-    /// The text of each file a revision holds, by its `<revision>:<path>`.
+    /// The text of each file a revision holds, by its `<revision>:<path>`, which the branch check
+    /// is shown too.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub files: BTreeMap<String, String>,
     /// The subject of each entry of a branch's reflog, newest first, by the branch.
@@ -64,9 +65,9 @@ pub struct Yard {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub upstreams: BTreeMap<String, String>,
     /// The id and the time in seconds of the latest commit of a branch's first-parent chain that
-    /// brought a text into a path, by `<branch>:<path>` and then by the text.
+    /// brought a text into a path, by `<branch>:<path>:<text>`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub brought: BTreeMap<String, BTreeMap<String, (String, u64)>>,
+    pub brought: BTreeMap<String, (String, u64)>,
 }
 
 impl Yard {
@@ -149,9 +150,7 @@ impl GitScenario {
         self.repository_mut()
             .yard
             .brought
-            .entry(format!("{branch}:{path}"))
-            .or_default()
-            .insert(text.to_owned(), (id.to_owned(), at));
+            .insert(format!("{branch}:{path}:{text}"), (id.to_owned(), at));
         self
     }
 
@@ -184,7 +183,7 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(YardCall, Vec<&'a str>)> {
         ["config", "--get", name] => Some((YardCall::Config, vec![*name])),
         ["config", "--type=bool", "--get", name] => Some((YardCall::Flag, vec![*name])),
         ["grep", "-q", "-F", "-e", text, revision, "--", path] => {
-            Some((YardCall::Holds, vec![*text, *revision, *path]))
+            Some((YardCall::Holds, vec![*text, *revision, from_top(path)?]))
         }
         ["reflog", "show", "--format=%gs", reference, "--"] => {
             Some((YardCall::Reflog, vec![*reference]))
@@ -212,7 +211,7 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(YardCall, Vec<&'a str>)> {
             path,
         ] => {
             let text = searched.strip_prefix("-S")?;
-            Some((YardCall::Brought, vec![text, *revision, *path]))
+            Some((YardCall::Brought, vec![text, *revision, from_top(path)?]))
         }
         _ => None,
     }
@@ -347,11 +346,11 @@ fn named<'a>(repository: &'a Repository, revision: &'a str) -> Option<&'a str> {
     known.then_some(revision)
 }
 
-/// The path a pathspec names, from the top of the worktree: git reads one from the directory the
-/// call runs in unless `:/` opens it.
-fn from_top(repository: &Repository, pathspec: &str) -> String {
-    let below = || format!("{}{pathspec}", repository.prefix);
-    (pathspec.strip_prefix(":/")).map_or_else(below, str::to_owned)
+/// The path from the top of the worktree that a pathspec opened by `:/` names, as Yard Client gives
+/// every one, whichever directory the call runs in; none for any other, which the simulator does
+/// not answer.
+fn from_top(pathspec: &str) -> Option<&str> {
+    pathspec.strip_prefix(":/")
 }
 
 /// What the `grep` of [`YardCall::Holds`] answers: whether the file at the path of the revision, or
@@ -363,7 +362,7 @@ fn holds(repository: &Repository, text: &str, revision: &str, path: &str) -> Rep
             format!("fatal: unable to resolve revision: {revision}\n"),
         );
     };
-    let (files, path) = (&repository.yard.files, from_top(repository, path));
+    let files = &repository.yard.files;
     let mut held = [revision, branch].into_iter();
     match held.find_map(|revision| files.get(&format!("{revision}:{path}"))) {
         Some(file) if file.contains(text) => Reply::ok(""),
@@ -378,9 +377,7 @@ fn brought(repository: &Repository, text: &str, revision: &str, path: &str) -> R
     let Some(branch) = named(repository, revision) else {
         return Reply::fail(128, format!("fatal: bad revision '{revision}'\n"));
     };
-    let path = from_top(repository, path);
-    let texts = repository.yard.brought.get(&format!("{branch}:{path}"));
-    let commit = texts.and_then(|texts| texts.get(text));
+    let commit = (repository.yard.brought).get(&format!("{branch}:{path}:{text}"));
     Reply::ok(commit.map_or_else(String::new, |(id, at)| format!("{id} {at}\n")))
 }
 
