@@ -42,6 +42,8 @@ requirements:
         name: "A cycle's commits stay recorded after a rebase or a squash merge rewrites the branch's history."
       - key: 01a23be9-04b6-7011-83c3-f77dbdb19846
         name: "A cycle in which no commit was made records none."
+      - key: 01a2c1f6-8497-730c-9e5b-e3faaf2100b6
+        name: "The settings of git's log in the user's or the repository's configuration, such as `log.showSignature`, change neither the commits recorded nor what is recorded of each."
   - key: 01a23be9-04b6-7011-83c3-f77eb25de7e9
     statement:
       form: ubiquitous

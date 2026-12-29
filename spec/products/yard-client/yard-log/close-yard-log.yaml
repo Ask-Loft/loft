@@ -54,9 +54,11 @@ requirements:
       shall: "treat that Yard Log as closed by the merge."
     criteria:
       - key: 01a1646f-546e-76cb-8b4f-f2326071c8c1
-        name: "Yard Log whose root is in the tip of the base branch reads as closed by the merge."
+        name: "Yard Log whose root, told by its key, is in the tip of the base branch reads as closed by the merge."
       - key: 01a1646f-546e-76cb-8b4f-f23388ec8b78
         name: "Yard Log that the base branch does not hold stays open, whatever commits its branch holds."
+      - key: 01a2c1f6-849a-76ae-87fc-bb70bfdfa173
+        name: "Yard Log stays open where the base branch holds another at its path, with another key, as an earlier branch of the same name left it."
       - key: 01a1646f-546e-76cb-8b4f-f234fe9ce72b
         name: "Writes and answers to Yard Log closed by the merge are refused as for closed Yard Log."
       - key: 01a1646f-546e-76cb-8b4f-f2353f9a5f73

@@ -61,7 +61,7 @@ requirements:
       - key: 01a23be9-04b6-7011-83c3-f819e8ff0339
         name: "An Assembly one of whose agents was heard in the last 60 seconds reads as at work."
       - key: 01a23be9-04b6-7011-83c3-f81a8c9ebdd1
-        name: "The pause by an interruption starts when the last of its agents was last heard."
+        name: "The pause by an interruption starts when the last of its agents was last heard, or at the person's last answer where that came later, since the Assembly waited on the person until then."
       - key: 01a23be9-04b6-7011-83c3-f81bbda07af4
         name: "Once an agent is heard on the Assembly again, Yard Log records the pause by an interruption with its start, its end and the session that resumed it."
       - key: 01a23be9-04b6-7011-83c3-f81c15ce0bc9
@@ -71,7 +71,11 @@ requirements:
       - key: 01a2c1c6-bf9d-7743-90cd-da85be03ac8e
         name: "Where every agent of an Assembly at work had gone unheard for 60 seconds by its merge, the record of the merge records that pause by an interruption too, so that the time until the merge is paused and not at work."
       - key: 01a2c1c6-bf9d-7743-90cd-da8652ecbdef
-        name: "The interruption that the record of a merge records starts no earlier than the person's last answer, since the Assembly waited on the person until then."
+        name: "What agents did after the merge changes nothing of the pause that its record records: an agent heard again, or that changed Yard Log, only after the merge had gone unheard by it."
+      - key: 01a2c1f6-8497-730c-9e5b-e3f838a9f060
+        name: "A session heard again on an Assembly whose agent closed its Yard Log records no interruption, since closed Yard Log takes no more writes."
+      - key: 01a2c1f6-8497-730c-9e5b-e3f93258d466
+        name: "Where the agent closed Yard Log before the merge, the pause that the record of the merge records starts at the first time from the close on that every agent had gone unheard for 60 seconds, though one was heard again before the merge."
       - key: 01a23da4-e4df-70ac-ab2e-02722498a02a
         name: "The agents of an Assembly are the sessions whose Acts its Yard Log holds, each heard when its session was last heard, a subagent through its session."
   - key: 01a23be9-04b6-7011-83c3-f81df31e6de1
