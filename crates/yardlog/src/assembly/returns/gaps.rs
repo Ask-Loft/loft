@@ -4,7 +4,7 @@
 //! sub-assembly's name and branch and each node's kind and name, and gives it two options: to send
 //! the main back to Specify, which makes the gap, the sub-assembly and its nodes the return's
 //! reason, and to set it aside. A gap reads as open until the person answers it, and then as
-//! closed by the return it started or as set aside.
+//! closed by the return it started or as set aside, as an answer in their own words alone sets it.
 
 use std::collections::BTreeSet;
 
@@ -67,7 +67,7 @@ pub enum Closure<'a> {
 }
 
 /// What closed the gap the question `block` raises, where something did: the return that names
-/// it, or the person's answer that set it aside.
+/// it, or the person's answer that set it aside, by its option or in their own words alone.
 #[must_use]
 pub fn closure<'a>(log: &'a YardLog, block: &'a Block) -> Option<Closure<'a>> {
     of(block)?;
@@ -77,7 +77,7 @@ pub fn closure<'a>(log: &'a YardLog, block: &'a Block) -> Option<Closure<'a>> {
     }
     let response = query::counted(log, block)?;
     match &response.given {
-        Given::Answer { chosen, .. } if chosen.first().is_some_and(|c| c == SET_ASIDE) => {
+        Given::Answer { chosen, .. } if chosen.first().is_none_or(|c| c == SET_ASIDE) => {
             Some(Closure::SetAside(response))
         }
         _ => None,

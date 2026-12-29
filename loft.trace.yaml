@@ -40644,6 +40644,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/gaps/answered.rs"
         name: "a_gap_set_aside_reads_closed_with_who_when_and_why_and_nothing_moves_or_pauses"
         body: 505cb997d70f391bc2b0afb7ef937457cf6c4fb59b774ab19930dfe62d39e63d
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/gaps/answered.rs"
+        name: "a_gap_answered_in_the_person_s_words_alone_reads_set_aside_with_them_and_leaves_the_brief"
+        body: 3ffeda64494e32d9f9858debe8367efcf89ef8ca0195b9dd32839b5f68b9933b
   - node: 01a2bc0a-10be-7187-b2ae-a385972becec
     reviewed: 5f5e749939df5c98826bca32f7329bfec4d3e06568d7b290c71f31804bd979c0
     tests:
@@ -40680,6 +40683,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/gaps/answered.rs"
         name: "a_gap_set_aside_reads_closed_with_who_when_and_why_and_nothing_moves_or_pauses"
         body: 505cb997d70f391bc2b0afb7ef937457cf6c4fb59b774ab19930dfe62d39e63d
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/gaps/answered.rs"
+        name: "a_gap_answered_in_the_person_s_words_alone_reads_set_aside_with_them_and_leaves_the_brief"
+        body: 3ffeda64494e32d9f9858debe8367efcf89ef8ca0195b9dd32839b5f68b9933b
   - node: 01a2bc0a-10be-7187-b2ae-a38bd6fa189b
     reviewed: 99fe144297fc83f59e3a5f0eebc86e968332a4928a155c533bb4af25c84d810a
     tests:
@@ -40698,6 +40704,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/gaps/answered.rs"
         name: "an_open_gap_is_in_the_brief_of_the_main_s_station_until_the_person_answers_it"
         body: 3bbe83e00e77e453a5ab1f355b551839d99fb1b3d2977dccde1963acab07c329
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/gaps/answered.rs"
+        name: "a_gap_answered_in_the_person_s_words_alone_reads_set_aside_with_them_and_leaves_the_brief"
+        body: 3ffeda64494e32d9f9858debe8367efcf89ef8ca0195b9dd32839b5f68b9933b
   - node: 01a2bc0a-10be-7187-b2ae-a3900c8375f9
     reviewed: cad66ebc7a4eae231644f84dc5e88e30350c86d7380ccd53bdf996d87775cdc2
     tests:

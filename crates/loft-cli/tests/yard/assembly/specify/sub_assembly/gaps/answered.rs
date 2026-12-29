@@ -1,8 +1,8 @@
 //! A gap the person answers: sent back to Specify, the main goes back there with the gap as the
 //! return's reason, which names every gap answered so with it, pauses its sub-assemblies at work and
-//! tells the main's last session; set aside, the gap closes and nothing moves or pauses. While a gap
-//! is open, the brief of each station of the main gives it; once answered, only as the reason of
-//! the return it started.
+//! tells the main's last session; set aside, or answered in the person's words alone, the gap
+//! closes and nothing moves or pauses. While a gap is open, the brief of each station of the main
+//! gives it; once answered, only as the reason of the return it started.
 
 use std::fs;
 
@@ -160,6 +160,26 @@ fn a_gap_set_aside_reads_closed_with_who_when_and_why_and_nothing_moves_or_pause
     assert_eq!(sub["station"], "build", "{sub}");
     assert_ne!(sub["state"], "paused");
     assert_eq!(sub["pauses"], json!([]));
+}
+
+#[test]
+fn a_gap_answered_in_the_person_s_words_alone_reads_set_aside_with_them_and_leaves_the_brief() {
+    let (yard, _shelf, _share, git) = split();
+    raised(&yard, &git, &json!([gap("gap", 1, &[ADDED], PROMPT)]));
+    let answers = json!([{"block": "gap", "labels": [], "words": WORDS}]);
+    let answered = answer(&yard, &git, &answers);
+    assert_eq!(answered.get("subAssemblies"), None, "{answered}");
+    let closure = &main_block(&yard, "gap")["closure"];
+    assert_eq!(closure["by"], "set-aside", "{closure}");
+    assert_eq!(closure["act"]["by"], ada());
+    assert_eq!(closure["words"], WORDS);
+    let assembly = main_assembly(&yard);
+    assert_eq!(assembly["station"], "build", "{assembly}");
+    assert_eq!(assembly["returns"], json!([]));
+    let brief = main_brief(&yard);
+    assert_eq!(brief.get("gaps"), None, "{brief}");
+    let text = brief["text"].as_str().unwrap();
+    assert!(!text.contains("spec gaps"), "{text}");
 }
 
 #[test]
