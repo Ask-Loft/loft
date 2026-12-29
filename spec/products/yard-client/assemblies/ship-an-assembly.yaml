@@ -75,7 +75,7 @@ requirements:
       shall: "record the merge as git gives it, end the cycle as merged and close Yard Log."
     criteria:
       - key: 01a2c049-eab2-7572-a70c-a2246bc07492
-        name: "`loft yard read` and the page's read of the Assembly record the merge, as does every command with which an agent or the person changes Yard Log."
+        name: "`loft yard read` and the page's read of the Assembly record the merge, as does every command with which an agent or the person changes Yard Log, and the adapter's record of the start or the end of a declared check's run."
       - key: 01a2c049-eab2-7572-a70c-a2253f434433
         name: "The merge commit is the latest commit of the base branch's first-parent chain that brought in Yard Log with the Assembly's key, which a merge or a squash makes: neither an earlier Yard Log at the same path nor an earlier merge that was reverted counts."
       - key: 01a2c049-eab2-7572-a70c-a226a7bd6e24
@@ -118,7 +118,7 @@ requirements:
       - key: 01a23be9-04b6-7011-83c3-f805b66efc02
         name: "The merge records its commit, when it was merged, and that the agent learned of it from the forge."
       - key: 01a2c0b6-2f7b-763b-a020-a08f7a6a9521
-        name: "A pull request recorded as merged after Yard Client recorded the merge the base branch showed takes that merge's place: the merge gives the forge's commit and time, and its source is `forge`."
+        name: "A pull request recorded as merged after Yard Client recorded the merge the base branch showed takes that merge's place: the merge gives the forge's commit and the earlier of the forge's time and the recorded one, since the base branch held the merge by then, and its source is `forge`."
       - key: 01a23be9-04b6-7011-83c3-f80677d3afb4
         name: "A shipped Assembly is at no station, and every gate of it reads as passed."
   - key: 01a23be9-04b6-7011-83c3-f80756d43460
@@ -139,3 +139,5 @@ requirements:
     criteria:
       - key: 01a23be9-04b6-7011-83c3-f80a281fd3e4
         name: "The refused batch changes no file, though the command records the merge first where none is recorded."
+      - key: 01a2c29b-532b-75c3-a0c0-7a71056761f8
+        name: "The end of a declared check's run given to `loft yard assembly run` for a shipped Assembly is refused too, and the refusal says that the Assembly is shipped."

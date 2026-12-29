@@ -92,6 +92,8 @@ requirements:
         name: "When each session was last heard is kept in `~/.yard/sessions.json`."
       - key: 01a2c1f6-849a-76ae-87fc-bb6f2261e56f
         name: "Each stretch of 60 seconds or more for which a session went unheard before it was heard again is kept in `~/.yard/unheard.json` for 90 days, the latest 50 of each session."
+      - key: 01a2c29b-532d-7112-acd1-44ec4a5ab9ee
+        name: "Where `~/.yard/unheard.json` cannot be read or written, a session heard again is recorded as heard all the same."
       - key: 01a1649f-62f0-7320-902c-7d8ed7da2988
         name: "The revision each agent last read is kept in `~/.yard/last-read.json`."
       - key: 01a1647c-e680-7753-bf17-f18342ac8828

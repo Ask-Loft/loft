@@ -54,6 +54,8 @@ requirements:
         name: "The time paused is the time a pause of the Assembly was open during the cycle."
       - key: 01a23be9-04b6-7011-83c3-f7803a972a75
         name: "The time waiting on the person is the time, outside a pause, that a submission was open."
+      - key: 01a2c29b-532b-75c3-a0c0-7a7280b437b3
+        name: "A submission answered in part in each of two copies of Yard Log that git joined was open until the last of the answers that completed it."
       - key: 01a23be9-04b6-7011-83c3-f781dc45aeed
         name: "The time at work is the rest of the cycle's time."
       - key: 01a2c049-eab2-7572-a70c-a230ba2d599a
