@@ -10,11 +10,13 @@
 use software_plant::GitScenario;
 use software_plant::git::{BaseCall, Call, YardCall};
 
-use super::super::{UNREADABLE, base_failing};
+use super::super::{PINNED, UNREADABLE, base_failing, holding};
 use super::guards::denial;
 use super::{
-    FETCHED, TIP, answered_with, asking, at_build, at_qa, moved_at_build, touching_to_tip, tracking,
+    FETCHED, MERGE_BASE, OWN, TIP, answered_with, asking, at_build, at_qa, made, moved_at_build,
+    moved_by, touching_to_tip, tracking,
 };
+use crate::common::Scratch;
 use crate::common::served::served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::Yard;
@@ -145,6 +147,55 @@ fn at_build_with_no_task_active_a_rebase_or_merge_is_denied_where_git_fails_to_s
             );
         }
     }
+}
+
+/// The reason the hook gives each of [`MEASURED`] in `yard`, where it blames git for a move git
+/// answered every call of.
+fn blaming_git(yard: &Yard) -> Vec<String> {
+    (MEASURED.iter())
+        .filter_map(|command| denial(yard, command).map(|reason| format!("{command}: {reason}")))
+        .filter(|reason| reason.contains("git cannot measure"))
+        .collect()
+}
+
+#[test]
+fn at_build_a_move_to_a_base_tip_whose_spec_this_loft_cannot_read_is_not_refused_as_one_git_cannot_measure()
+ {
+    let mut yard = at_build();
+    let newer = |tip: &Scratch| tip.edit("loftspec.yaml", "loftspec/1", "loftspec/2");
+    yard.git = moved_by(yard.git.clone(), &["spec/loftspec.yaml"], newer, false);
+    let _served = served(&yard);
+    let blamed = blaming_git(&yard);
+    assert!(blamed.is_empty(), "{blamed:?}");
+    // Nothing of it can be compared, so it goes through as a move that changes nothing agreed.
+    for command in MEASURED {
+        assert_eq!(denial(&yard, command), None, "{command}");
+    }
+}
+
+/// [`tracking`] `git`, in which `origin/develop` holds since the merge base [`TIP`], which adds
+/// `spec/` as the Reading List: the merge base holds no `spec/`.
+fn spec_added_by_the_base(git: GitScenario) -> GitScenario {
+    let tip = Scratch::with_reading_list();
+    let moved = [made(TIP, "Specify", &["spec/loftspec.yaml"])];
+    let git = (tracking(git).made(made(MERGE_BASE, "left", &[])))
+        .made(made(PINNED, "Specify", &["spec/loftspec.yaml"]))
+        .made(made(OWN, "Shelve books", &["src/shelf.rs"]))
+        .logging(&format!("{MERGE_BASE}..{FETCHED}"), &moved)
+        .base("merged-base", MERGE_BASE);
+    holding(git.base("tip", TIP), ("tip", &tip), 0x4000)
+        .ancestry(TIP, FETCHED, true)
+        .ancestry(TIP, "HEAD", false)
+        .ancestry(TIP, TIP, true)
+}
+
+#[test]
+fn at_build_a_move_from_a_merge_base_that_holds_no_spec_is_not_refused_as_one_git_cannot_measure() {
+    let mut yard = at_build();
+    yard.git = spec_added_by_the_base(yard.git.clone());
+    let _served = served(&yard);
+    let blamed = blaming_git(&yard);
+    assert!(blamed.is_empty(), "{blamed:?}");
 }
 
 /// `git`, in which the local `develop`, the branch `origin/develop` stands for, holds a commit the
