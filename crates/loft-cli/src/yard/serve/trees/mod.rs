@@ -89,8 +89,8 @@ struct Summary {
     waits: Vec<Value>,
     /// Who wrote it, where it was read.
     writers: Option<Writers>,
-    /// Of an Assembly not closed, its base branch, and what its entry says of it once that branch
-    /// holds its Yard Log, which only git knows.
+    /// Of an Assembly not closed, or closed before its merge was recorded, its base branch, and
+    /// what its entry says of it once that branch holds its Yard Log, which only git knows.
     shipped: Option<(String, Value)>,
 }
 
@@ -389,7 +389,7 @@ fn read(
     if let Some(entry) = entry(false) {
         fields["assembly"] = entry;
     }
-    if root.closed.is_none() {
+    if root.closed.is_none() || yardlog::write::ship::awaits_merge(&log) {
         summary.shipped = entry(true).map(|entry| (root.base.clone(), entry));
     }
     if inherited || root.closed.is_some() {

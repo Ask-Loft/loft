@@ -154,7 +154,7 @@ const CASES: [Case; 2] = [
         "merged and committed",
         merged,
         scripted,
-        &["HEAD", "main", "feat/y"],
+        &["HEAD", "main", "feat/y", "gone"],
     ),
     (
         "no commit yet",

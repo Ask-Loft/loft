@@ -12,7 +12,8 @@ use yardlog::write::published;
 use yardlog::write::respond::close;
 use yardlog::write::settle::settle;
 use yardlog::write::ship::{
-    MergeSource, awaits_merge, closed_by_seen_merge, drop, merge_from_base, pull, seen, source,
+    MergeSource, Unshipped, awaits_merge, closed_by_seen_merge, drop, merge_from_base, pull, seen,
+    source,
 };
 use yardlog::{Time, YardLog};
 
@@ -114,6 +115,54 @@ fn an_assembly_whose_last_pull_request_is_recorded_open_records_no_merge_from_th
     assert!(
         awaits_merge(&log),
         "a pull request closed unmerged leaves the merge to the base branch"
+    );
+}
+
+#[test]
+fn an_assembly_whose_agent_closed_yard_log_with_its_pull_request_recorded_open_records_the_merge() {
+    let mut log = approved();
+    pull(&mut log, &forge("open", 13), &facts()).unwrap();
+    close(&mut log, main_agent(), at(25)).unwrap();
+    assert_eq!(
+        pull(&mut log.clone(), &merged_pull(30, None), &facts()),
+        Err(Unshipped::Closed),
+        "a closed Yard Log takes no pull request"
+    );
+    assert!(awaits_merge(&log));
+    see(&mut log, "m1", 28, 40).unwrap();
+    assert_eq!(
+        log.assembly().unwrap().merged.as_ref().unwrap().commit,
+        "m1"
+    );
+}
+
+#[test]
+fn a_pull_request_recorded_as_merged_takes_the_place_of_the_merge_the_base_branch_showed() {
+    let mut log = approved();
+    see(&mut log, "b1", 30, 40).unwrap();
+    let closing = log.root.closed.clone();
+    let mut timeless = log.clone();
+    pull(&mut log, &merged_pull(50, Some(at(35))), &facts()).unwrap();
+    let assembly = log.assembly().unwrap();
+    let merged = assembly.merged.as_ref().unwrap();
+    assert_eq!((merged.commit.as_str(), merged.at), ("m1", Some(at(35))));
+    assert_eq!(source(assembly), MergeSource::Forge);
+    assert_eq!(
+        log.root.closed, closing,
+        "the merge closed Yard Log already"
+    );
+    assert!(closed_by_seen_merge(&log));
+    pull(&mut timeless, &merged_pull(50, None), &facts()).unwrap();
+    let kept = timeless.assembly().unwrap().merged.as_ref().unwrap().at;
+    assert_eq!(
+        kept,
+        Some(at(30)),
+        "a time the forge does not give keeps git's"
+    );
+    assert_eq!(
+        pull(&mut log, &merged_pull(60, None), &facts()),
+        Err(Unshipped::Shipped),
+        "a merge the forge gave takes no other"
     );
 }
 

@@ -1,7 +1,8 @@
 //! A merge Yard Client sees on the base branch: once the base branch holds an Assembly's Yard Log
-//! and its merge is not recorded, the command or the page's read that opens it, in a worktree on
-//! the Assembly's branch or its base, records the merge as git gives it, ends the cycle as merged
-//! and closes Yard Log, so that the Assembly's figures stop at the merge.
+//! and its merge is not recorded, the command or the page's read that opens it in the Assembly's
+//! own worktree, or a publish recorded from its base branch's, records the merge as git gives it,
+//! ends the cycle as merged and closes Yard Log, so that the Assembly's figures stop at the merge.
+//! Any other worktree reads the Assembly as shipped and writes nothing.
 
 use serde_json::Value;
 use software_plant::{Clock, GitScenario};
@@ -160,6 +161,21 @@ fn an_assembly_whose_pull_request_is_recorded_open_records_no_merge_and_its_figu
 }
 
 #[test]
+fn the_page_s_read_from_the_assembly_s_own_worktree_records_the_merge() {
+    let mut yard = approved_to_ship();
+    let paths = paths(&yard);
+    merged_by(&mut yard, "3e3e3e3", EPOCH + 800);
+    yard.clock = Clock::fixed(EPOCH + 4_000);
+    let read = page_read(&yard, &paths.branch);
+    assert_eq!(read["inherited"], false);
+    let assembly = &read["yardLog"]["assembly"];
+    assert_eq!(assembly["merged"]["commit"], "3e3e3e3", "{assembly}");
+    assert_eq!(assembly["merged"]["source"], "base");
+    assert_eq!(read["yardLog"]["closedBy"], "merge");
+    assert_eq!(last_cycle(&read)["atWork"], 800);
+}
+
+#[test]
 fn the_page_s_read_from_a_tree_on_neither_branch_records_no_merge() {
     let mut yard = approved_to_ship();
     let paths = paths(&yard);
@@ -175,22 +191,41 @@ fn the_page_s_read_from_a_tree_on_neither_branch_records_no_merge() {
 }
 
 #[test]
-fn the_page_s_read_from_a_tree_on_the_base_branch_records_the_merge_with_no_head() {
+fn the_page_s_read_from_a_tree_on_the_base_branch_records_no_merge_and_needs_no_person() {
     let mut yard = approved_to_ship();
     let paths = paths(&yard);
-    yard.git = merging(on_head(&paths.base), &paths, "9e9e9e9", EPOCH + 1_200);
+    yard.clock = Clock::fixed(EPOCH + 250);
+    assert_eq!(yard.write("s1", NOTE, &[])["outcome"], "written");
+    // Git names no person in the tree on the base branch, which a write would need.
+    let unnamed = GitScenario::clean_on(&paths.base).base("HEAD", crate::common::yard::HEAD);
+    yard.git = merging(unnamed, &paths, "9e9e9e9", EPOCH + 1_200);
     yard.clock = Clock::fixed(EPOCH + 4_000);
+    let before = snapshot(&yard.scratch.0);
     let read = page_read(&yard, &paths.branch);
+    assert!(snapshot(&yard.scratch.0) == before, "a file changed");
     assert_eq!(read["inherited"], true);
     let assembly = &read["yardLog"]["assembly"];
-    assert_eq!(assembly["merged"]["commit"], "9e9e9e9", "{assembly}");
-    assert_eq!(assembly["merged"]["source"], "base");
-    assert_eq!(read["yardLog"]["closedBy"], "merge");
+    assert_eq!(assembly["state"], "shipped", "{assembly}");
+    assert!(assembly.get("merged").is_none(), "{assembly}");
     let ship = last_cycle(&read);
-    assert_eq!(ship["end"]["how"], "merged", "{ship}");
-    assert!(ship["end"].get("head").is_none(), "{ship}");
-    assert_eq!(ship["end"]["commits"], serde_json::json!([]));
-    assert_eq!(ship["atWork"], 1_200);
+    assert!(ship.get("end").is_none(), "{ship}");
+    assert_eq!(ship["atWork"], 250, "the cycle runs to the last change");
+}
+
+#[test]
+fn a_pull_request_recorded_as_merged_once_the_base_holds_yard_log_takes_the_place_of_its_merge() {
+    let mut yard = approved_to_ship();
+    merged_by(&mut yard, "5e5e5e5", EPOCH + 3_600);
+    yard.clock = Clock::fixed(EPOCH + 7_200);
+    let (output, recorded) = pr(&yard, "merged", &["--merge-commit", "abcdef1"]);
+    assert!(output.status.success(), "{recorded}");
+    let read = yard.read("s1", &[]);
+    let merged = &read["yardLog"]["assembly"]["merged"];
+    assert_eq!(merged["commit"], "abcdef1", "{merged}");
+    assert_eq!(merged["mergedAt"], "2026-01-01T01:00:00Z", "{merged}");
+    assert_eq!(merged["source"], "forge");
+    assert_eq!(read["yardLog"]["closedBy"], "merge");
+    assert_eq!(last_cycle(&read)["atWork"], 3_600);
 }
 
 #[test]
@@ -208,5 +243,9 @@ fn a_publish_recorded_from_the_base_branch_records_the_merge_first() {
     assert_eq!(merged["commit"], "4e4e4e4", "{merged}");
     assert_eq!(merged["act"]["by"]["session"], "s2", "{merged}");
     assert_eq!(read["yardLog"]["assembly"]["published"], true);
-    assert_eq!(last_cycle(&read)["atWork"], 700);
+    let ship = last_cycle(&read);
+    assert_eq!(ship["end"]["how"], "merged", "{ship}");
+    assert!(ship["end"].get("head").is_none(), "{ship}");
+    assert_eq!(ship["end"]["commits"], serde_json::json!([]));
+    assert_eq!(ship["atWork"], 700);
 }

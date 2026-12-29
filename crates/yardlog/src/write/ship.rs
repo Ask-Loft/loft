@@ -94,8 +94,9 @@ pub enum Undropped {
 }
 
 /// Records `pull` for the Assembly whose Yard Log is `log`, and, where it is merged, the merge,
-/// ending the cycle as merged and closing Yard Log. Gives the record's key and Yard Log's
-/// revision.
+/// ending the cycle as merged and closing Yard Log; a merged pull request takes the place of a
+/// merge recorded from the base branch, which ended the cycle already. Gives the record's key and
+/// Yard Log's revision.
 ///
 /// # Errors
 ///
@@ -104,14 +105,17 @@ pub enum Undropped {
 /// state needs.
 pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u64), Unshipped> {
     let assembly = log.assembly().ok_or(Unshipped::Plain)?;
+    let replaces = pull.state == PullState::Merged
+        && assembly.merged.is_some()
+        && source(assembly) == MergeSource::Base;
     let request = if assembly.dropped.is_some() {
         if pull.state != PullState::Closed {
             return Err(Unshipped::Dropped);
         }
         request_of(log, pull.number).ok_or(Unshipped::Unapproved)?
-    } else if assembly.merged.is_some() {
+    } else if assembly.merged.is_some() && !replaces {
         return Err(Unshipped::Shipped);
-    } else if log.is_closed() {
+    } else if log.is_closed() && !replaces {
         return Err(Unshipped::Closed);
     } else {
         let gate = GateId::parse(SHIP_APPROVED).expect("the gate of Ship");
@@ -132,8 +136,14 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
     };
     let assembly = log.root.assembly.as_deref_mut().expect("checked above");
     assembly.pulls.push(record);
-    if let Some(merge) = merge {
-        merged(log, act, merge, facts);
+    if let Some((commit, at)) = merge {
+        if let Some(seen) = assembly.merged.as_mut() {
+            // A time the forge does not give keeps the one git gave.
+            seen.commit = commit;
+            seen.at = at.or(seen.at);
+        } else {
+            merged(log, act, (commit, at), facts);
+        }
     }
     Ok((key, log.root.revision))
 }
@@ -181,14 +191,16 @@ fn whole(pull: &Pull) -> Result<Option<Merge>, Unshipped> {
 pub type Seen = (String, Time);
 
 /// Whether the Assembly whose Yard Log is `log` awaits the record of the merge its base branch
-/// shows: it is not dropped, its merge is not recorded, and its last pull request is not recorded
-/// as open, since its agent then records the merge from the forge.
+/// shows: it is not dropped and its merge is not recorded, and its agent cannot record the merge
+/// from the forge instead, as it does where its last pull request is recorded as open and Yard
+/// Log, which a closed one takes no pull request into, is open.
 #[must_use]
 pub fn awaits_merge(log: &YardLog) -> bool {
     log.assembly().is_some_and(|assembly| {
         let open = (assembly.pulls.last())
             .is_some_and(|pull| PullState::given(&pull.state) == Some(PullState::Open));
-        assembly.dropped.is_none() && assembly.merged.is_none() && !open
+        let forge = open && !log.is_closed();
+        assembly.dropped.is_none() && assembly.merged.is_none() && !forge
     })
 }
 
@@ -243,7 +255,9 @@ pub fn source(assembly: &Assembly) -> MergeSource {
     }
 }
 
-/// Whether the record of the merge the base branch showed closed Yard Log `log`.
+/// Whether the record of the merge the base branch showed closed Yard Log `log`: the close is the
+/// merge's own Act, which no pull request recorded, even where a pull request recorded as merged
+/// took the merge's place afterwards.
 #[must_use]
 pub fn closed_by_seen_merge(log: &YardLog) -> bool {
     let Some(assembly) = log.assembly() else {
@@ -251,7 +265,8 @@ pub fn closed_by_seen_merge(log: &YardLog) -> bool {
     };
     match (&assembly.merged, &log.root.closed) {
         (Some(merged), Some(closed)) => {
-            merged.act.revision == closed.revision && source(assembly) == MergeSource::Base
+            let by_pull = (assembly.pulls.iter()).any(|pull| pull.act.revision == closed.revision);
+            merged.act.revision == closed.revision && !by_pull
         }
         _ => false,
     }

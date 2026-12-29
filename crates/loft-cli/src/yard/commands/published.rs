@@ -98,7 +98,7 @@ fn attempt(dir: &Path, args: PublishedArgs) -> Result<Value, Failure> {
     // The merge that brought an Assembly's Yard Log into this tree, where no one recorded it, is
     // recorded first, as git gives it, in the same write: a refused publish records neither.
     let sighting = match &held {
-        Held::Log(log) => branch.sighting(log)?,
+        Held::Log(log) => branch.sighting_from_base(log)?,
         Held::Newer(_) | Held::Absent => None,
     };
     let applied = branch.update(|current| {

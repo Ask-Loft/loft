@@ -1,6 +1,7 @@
 //! `loft yard read` (the Read Yard Log Feature): the branch's Yard Log at its current revision,
 //! or only what changed since a revision the agent read before. A read writes nothing but the
-//! settling of Yard Log a merge left unsettled; with `--mark-read` it also records, in
+//! settling of Yard Log a merge left unsettled and, in an Assembly's own worktree, the record of
+//! the merge its base branch shows; with `--mark-read` it also records, in
 //! `~/.yard/last-read.json`, the revision the calling agent read. How a read renders Yard Log is
 //! one function, [`shown`], which the page server renders every Yard Log it serves with too; a
 //! read then gives each `loft` block's report by its size unless `--reports` asks for it, while
@@ -317,8 +318,8 @@ pub fn shown(
     }
     // Git is asked only where its answer counts: of an open Yard Log, whose merge closes it, and of
     // an Assembly whose merge no one recorded, shipped all the same where its agent closed it first.
-    let unrecorded = (log.assembly()).is_some_and(|it| it.merged.is_none() && it.dropped.is_none());
-    let on_base = (!log.is_closed() || unrecorded) && branch.closed_by_merge(&log)?;
+    let on_base = (!log.is_closed() || yardlog::write::ship::awaits_merge(&log))
+        && branch.closed_by_merge(&log)?;
     fields["yardLog"] = root(&log, on_base);
     if let Some(assembly) = fields["yardLog"].get_mut("assembly") {
         // A labels file that does not read gives no label, as before a publish wrote one.

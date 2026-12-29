@@ -2,7 +2,8 @@
 //! the branch it is on, and the base branch whose tip decides whether a merge closed Yard Log.
 //! Yard Log is opened settled: where a merge left it unsettled, the command settles it under
 //! its lock, as one Act, before it acts. An Assembly's merge that the base branch shows is
-//! recorded as it is opened, as git gives it.
+//! recorded as git gives it when the Assembly's own worktree opens it, and when a publish is
+//! recorded from the base branch's.
 
 use std::path::Path;
 
@@ -146,38 +147,19 @@ impl Branch {
     }
 
     /// Yard Log as it is, settled first where a merge left it unsettled, and with the merge the
-    /// base branch shows recorded where Yard Client records it ([`Branch::sighting`]); `actor`
+    /// base branch shows recorded where the worktree is on the Assembly's own branch; `actor`
     /// makes their Act at `at`.
     pub fn open(
         &self,
         at: Time,
         actor: impl FnOnce() -> Result<Actor, Failure>,
     ) -> Result<Held, Failure> {
-        self.opened(at, actor, true)
-    }
-
-    /// Yard Log of a branch the worktree is not on, as it is, never settled: only the merge the
-    /// base branch shows is recorded, where the worktree is on that base branch.
-    pub fn open_unsettled(
-        &self,
-        at: Time,
-        actor: impl FnOnce() -> Result<Actor, Failure>,
-    ) -> Result<Held, Failure> {
-        self.opened(at, actor, false)
-    }
-
-    fn opened(
-        &self,
-        at: Time,
-        actor: impl FnOnce() -> Result<Actor, Failure>,
-        settles: bool,
-    ) -> Result<Held, Failure> {
         let held = self.store.read()?;
         let Held::Log(log) = &held else {
             return Ok(held);
         };
-        let unsettled = settles && log.root.unsettled_since.is_some();
-        let sighting = self.sighting(log)?;
+        let unsettled = log.root.unsettled_since.is_some();
+        let sighting = self.sighted(log, false)?;
         if !unsettled && sighting.is_none() {
             return Ok(held);
         }
@@ -198,28 +180,38 @@ impl Branch {
         Ok(self.store.read()?)
     }
 
+    /// What git shows of the merge of the Assembly whose Yard Log is `log`, for a publish that the
+    /// worktree on its base branch records ([`Branch::sighted`]).
+    pub fn sighting_from_base(&self, log: &YardLog) -> Result<Option<Sighting>, Failure> {
+        self.sighted(log, true)
+    }
+
     /// What git shows of the merge of the Assembly whose Yard Log is `log`, where Yard Client
     /// records it (the Feature "Ship an Assembly"): the Assembly awaits its merge, its base branch
-    /// holds Yard Log, and the worktree is on the Assembly's branch or on that base branch. The
-    /// end of the cycle records the head and the commits only where it is on the Assembly's.
-    pub fn sighting(&self, log: &YardLog) -> Result<Option<Sighting>, Failure> {
+    /// holds Yard Log, and the worktree is on the Assembly's own branch, or on that base branch
+    /// where `from_base`. The end of the cycle records the head and the commits only where it is
+    /// on the Assembly's.
+    fn sighted(&self, log: &YardLog, from_base: bool) -> Result<Option<Sighting>, Failure> {
         if !ship::awaits_merge(log) || !self.closed_by_merge(log)? {
             return Ok(None);
         }
         let tree = self.tree();
-        let on = self.git.branch(tree)?;
-        let own = on.as_deref() == Some(self.store.branch());
-        if !own && on.as_deref() != Some(log.root.base.as_str()) {
+        let wanted = if from_base {
+            log.root.base.as_str()
+        } else {
+            self.store.branch()
+        };
+        if self.git.branch(tree)?.as_deref() != Some(wanted) {
             return Ok(None);
         }
         let Some(arrival) = self.git.reached(tree, &log.root.base, &self.root())? else {
             return Ok(None);
         };
-        let facts = self.facts(own.then_some(log), None)?;
-        let head = if own {
-            facts.head.clone()
-        } else {
+        let facts = self.facts((!from_base).then_some(log), None)?;
+        let head = if from_base {
             self.git.head(tree)?
+        } else {
+            facts.head.clone()
         };
         Ok(Some(Sighting {
             arrival: (arrival.commit, arrival.at),

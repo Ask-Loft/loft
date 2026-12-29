@@ -310,16 +310,27 @@ fn held(repository: &Repository, branch: &str) -> bool {
         || repository.yard.branches.iter().any(|each| each == branch)
 }
 
+/// Whether `revision` names a commit of the repository: a local branch, or a revision the
+/// scenario says holds a path or added one.
+fn knows(repository: &Repository, revision: &str) -> bool {
+    let yard = &repository.yard;
+    let named = format!("{revision}:");
+    held(repository, revision)
+        || yard.objects.keys().any(|key| key.starts_with(&named))
+        || yard.added.keys().any(|key| key.starts_with(&named))
+}
+
 /// What `log --first-parent --diff-filter=A --format=%H %ct <revision> -- <path>` prints: the id
 /// and the time of each commit of the revision that added the path, newest first, each on a line,
-/// `HEAD` being the branch checked out; or git's error for `HEAD` on a branch with no commit yet.
+/// `HEAD` being the branch checked out; or git's error for `HEAD` on a branch with no commit yet,
+/// and for a revision the repository does not hold.
 fn added(repository: &Repository, revision: &str, path: &str) -> Reply {
     let branch = match revision {
-        "HEAD" if repository.head.commit.is_none() => {
-            return Reply::fail(128, "fatal: bad revision 'HEAD'\n");
+        "HEAD" if repository.head.commit.is_some() => {
+            repository.branch.as_deref().unwrap_or_default()
         }
-        "HEAD" => repository.branch.as_deref().unwrap_or_default(),
-        named => named,
+        named if named != "HEAD" && knows(repository, named) => named,
+        _ => return Reply::fail(128, format!("fatal: bad revision '{revision}'\n")),
     };
     let commits = repository.yard.added.get(&format!("{branch}:{path}"));
     let lines = commits.into_iter().flatten();

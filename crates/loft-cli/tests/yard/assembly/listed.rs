@@ -89,6 +89,16 @@ fn an_assembly_its_base_branch_holds_is_listed_as_shipped_waiting_for_nothing_an
 }
 
 #[test]
+fn an_assembly_its_agent_closed_before_the_merge_is_listed_as_shipped() {
+    let mut yard = started();
+    assert!(yard.run(&["close", "--session", "s1"]).status.success());
+    merged_into_base(&mut yard);
+    let listing = listed(&yard);
+    let entry = &listing["repositories"][0]["trees"][0]["assemblies"][0];
+    assert_eq!(entry["assembly"]["state"], "shipped", "{listing}");
+}
+
+#[test]
 fn the_assemblies_a_tree_holds_are_listed_whichever_branch_it_is_on_the_latest_started_first() {
     let mut yard = started();
     moved_to(&mut yard, "feat/second", 60);
