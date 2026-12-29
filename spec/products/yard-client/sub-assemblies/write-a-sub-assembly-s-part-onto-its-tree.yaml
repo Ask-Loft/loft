@@ -61,3 +61,18 @@ requirements:
         name: "A main whose branch holds the state root of its approved spec diff in no commit since its merge base with its base is refused, naming the main's branch and that state root."
       - key: 01a2bc0a-10be-7187-b2ae-a3dee6f4d855
         name: "No file is changed."
+  - key: 01a2c0d0-d6aa-7173-8575-6e7f235c2791
+    statement:
+      form: unwanted
+      if: "a label that the main's approved spec diff gives a node of the part is held by another node of the sub-assembly's tree, as its label, as an alias or as the label of a node that was removed"
+      system: "`loft yard assembly part`"
+      shall: "refuse the part, naming the node, the label and the node that holds it."
+    criteria:
+      - key: 01a2c0d0-d6aa-7173-8575-6e80c142caf8
+        name: "The refusal says whether the node that holds the label is a node of the part or of the base."
+      - key: 01a2c0d0-d6aa-7173-8575-6e8119696cec
+        name: "Two nodes of the part that trade their labels are not refused."
+      - key: 01a2c0d0-d6aa-7173-8575-6e8221cd2dbf
+        name: "A label withdrawn from one node and live on another is not held by the node it was withdrawn from."
+      - key: 01a2c0d0-d6aa-7173-8575-6e8369423947
+        name: "No file is changed."
