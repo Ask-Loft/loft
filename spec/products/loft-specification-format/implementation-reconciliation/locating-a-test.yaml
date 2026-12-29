@@ -142,6 +142,19 @@ requirements:
         name: "A comma directly before `)`, `]` or `}` is not a token of the canonical text, except in Python."
       - key: 01a14625-1535-7161-b749-350cf0014804
         name: "A line break written as CR LF is read as LF, in the canonical text and in a test's name."
+  - key: 01a2bba5-9b6f-751a-b949-34b36417dcc7
+    statement:
+      form: ubiquitous
+      system: "The test locator"
+      shall: "locate the tests of a file within a stack of 1 MiB, however deeply the file's syntax nests."
+    body: "By default, Windows gives a program's main thread a stack of 1 MiB, where macOS and Linux give it 8 MiB, and `loft reconcile` parses a linked file on its main thread as well as on the threads it starts. A file that the other platforms read is then read on Windows too."
+    criteria:
+      - key: 01a2bba5-9b6f-751a-b949-34b41a44e953
+        name: "A Rust test whose body nests parentheses 12,000 deep is located within a stack of 1 MiB."
+      - key: 01a2bba5-9b6f-751a-b949-34b5c7f9042a
+        name: "A JavaScript test registered through 8,000 chained modifiers is located within a stack of 1 MiB."
+      - key: 01a2bbd5-ac25-7641-80c8-24a8ba82381c
+        name: "A Python test whose body nests brackets 12,000 deep is located within a stack of 1 MiB."
   - key: 01a145e9-aa7f-769e-a7f5-f23774dc6c4b
     statement:
       form: ubiquitous

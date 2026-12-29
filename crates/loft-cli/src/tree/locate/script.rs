@@ -152,21 +152,30 @@ fn option_key(field: Node<'_>, text: &str) -> Option<String> {
     }
 }
 
-/// None for an unrelated call, otherwise whether its registration skips the test.
-fn registration(callee: Node<'_>, text: &str) -> Option<bool> {
-    let callee = unparenthesized(callee);
-    let (member, allowed) = match callee.kind() {
-        "identifier" => return REGISTERS.contains(&text_of(callee, text)).then_some(false),
-        "member_expression" => (callee, MODIFIERS.as_slice()),
-        "call_expression" => (callee.child_by_field_name("function")?, CALLED.as_slice()),
-        _ => return None,
-    };
-    let name = text_of(member.child_by_field_name("property")?, text);
-    if member.kind() != "member_expression" || !allowed.contains(&name) {
-        return None;
+/// None for an unrelated call, otherwise whether its registration skips the test. The modifier
+/// chain is followed in a loop, one link at a time, so a chain however long takes no more of the
+/// thread's stack than a plain call.
+fn registration(mut callee: Node<'_>, text: &str) -> Option<bool> {
+    let mut skipped = false;
+    loop {
+        callee = unparenthesized(callee);
+        let (member, allowed) = match callee.kind() {
+            "identifier" => {
+                return REGISTERS
+                    .contains(&text_of(callee, text))
+                    .then_some(skipped);
+            }
+            "member_expression" => (callee, MODIFIERS.as_slice()),
+            "call_expression" => (callee.child_by_field_name("function")?, CALLED.as_slice()),
+            _ => return None,
+        };
+        let name = text_of(member.child_by_field_name("property")?, text);
+        if member.kind() != "member_expression" || !allowed.contains(&name) {
+            return None;
+        }
+        skipped |= matches!(name, "skip" | "todo");
+        callee = member.child_by_field_name("object")?;
     }
-    let skipped = registration(member.child_by_field_name("object")?, text)?;
-    Some(skipped || matches!(name, "skip" | "todo"))
 }
 
 /// `found` without each test that lies within another test of the same name; only tests of one
