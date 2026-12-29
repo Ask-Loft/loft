@@ -1,0 +1,86 @@
+key: 01a2bbfa-c1ce-70ce-a3ed-708646e80b4d
+slug: the-monitoring-declaration-enters-every-state-view
+title: "The monitoring declaration enters every state view"
+context: "A lock pins a tree through its state root, and the monitoring declaration is part of what a document publishes. The lint configuration entered the state root under a numbered state view, because trees that already held the file had been published under locks that left it out. No published tree holds a monitoring declaration, so no lock has left one out."
+state:
+  kind: accepted
+  selectedOption: 01a2bbfa-c1ce-70ce-a3ed-708a6379d327
+  outcome: "The state view holds the digest of the text of `spec/berth.yaml` wherever the tree holds the file, under state view 1 and state view 2 alike, after the extensions root and before the digests of the lint configuration and of the pins. No lock gains a field and no state view gains a number."
+drivers:
+  - key: 01a2bbfa-c1ce-70ce-a3ed-708710d220ec
+    kind: local
+    label: "Old locks verify"
+    statement: "A lock published before the Format defined the file still verifies against its unchanged tree."
+  - key: 01a2bbfa-c1ce-70ce-a3ed-70882bf9d8f4
+    kind: local
+    label: "Absence pinned"
+    statement: "Adding the file to a published tree is a change that the tree's lock shows."
+  - key: 01a2bbfa-c1ce-70ce-a3ed-70890960da26
+    kind: local
+    label: "Locks stay readable"
+    statement: "An older `loft` reads the lock of a tree without the file."
+options:
+  - key: 01a2bbfa-c1ce-70ce-a3ed-708a6379d327
+    title: "A member wherever the file is"
+    description: "Every state view holds the digest of the file's text, and only for a tree that holds the file."
+  - key: 01a2bbfa-c1ce-70ce-a3ed-708b0484fd00
+    title: "A third state view"
+    description: "State view 3 adds the digest, and the lock of a tree that holds the file names that view."
+  - key: 01a2bbfa-c1ce-70ce-a3ed-708c625b87d7
+    title: "Outside every root"
+    description: "No root covers the file."
+assessments:
+  - option: 01a2bbfa-c1ce-70ce-a3ed-708a6379d327
+    driver: 01a2bbfa-c1ce-70ce-a3ed-708710d220ec
+    rating: supports
+    rationale: "a tree without the file has the state view it had"
+  - option: 01a2bbfa-c1ce-70ce-a3ed-708a6379d327
+    driver: 01a2bbfa-c1ce-70ce-a3ed-70882bf9d8f4
+    rating: supports
+    rationale: "adding the file changes the state root under the view the lock names"
+  - option: 01a2bbfa-c1ce-70ce-a3ed-708a6379d327
+    driver: 01a2bbfa-c1ce-70ce-a3ed-70890960da26
+    rating: supports
+    rationale: "the lock gains no field and no number"
+  - option: 01a2bbfa-c1ce-70ce-a3ed-708b0484fd00
+    driver: 01a2bbfa-c1ce-70ce-a3ed-708710d220ec
+    rating: supports
+    rationale: "each lock is verified under the view it names"
+  - option: 01a2bbfa-c1ce-70ce-a3ed-708b0484fd00
+    driver: 01a2bbfa-c1ce-70ce-a3ed-70882bf9d8f4
+    rating: conflicts
+    rationale: "a lock that names an earlier view verifies with the file and without it"
+  - option: 01a2bbfa-c1ce-70ce-a3ed-708b0484fd00
+    driver: 01a2bbfa-c1ce-70ce-a3ed-70890960da26
+    rating: supports
+    rationale: "only the lock of a tree that holds the file names the view"
+  - option: 01a2bbfa-c1ce-70ce-a3ed-708c625b87d7
+    driver: 01a2bbfa-c1ce-70ce-a3ed-708710d220ec
+    rating: supports
+    rationale: "no root changes"
+  - option: 01a2bbfa-c1ce-70ce-a3ed-708c625b87d7
+    driver: 01a2bbfa-c1ce-70ce-a3ed-70882bf9d8f4
+    rating: conflicts
+    rationale: "the file can come, change and go under one lock"
+  - option: 01a2bbfa-c1ce-70ce-a3ed-708c625b87d7
+    driver: 01a2bbfa-c1ce-70ce-a3ed-70890960da26
+    rating: supports
+    rationale: "no lock changes"
+consequences:
+  - key: 01a2bbfa-c1ce-70ce-a3ed-708da8b36bbd
+    kind: benefit
+    statement: "The lock of a tree without `spec/berth.yaml` pins the file's absence, which the lock of a tree without `spec/lint.yaml` does not do for that file."
+  - key: 01a2bbfa-c1ce-70ce-a3ed-708eba734b8c
+    kind: cost
+    statement: "A change of layout alone in `spec/berth.yaml` changes the state root."
+subjects:
+  - role: affected
+    node: 01a156a1-0a9f-763f-9aaa-d3e24bf2decb
+  - role: affected
+    node: 01a156a1-0a9f-763f-9aaa-d3ed8cac9371
+  - role: affected
+    node: 03b218c6-4049-4f09-9c44-22638ef1eeaa
+  - role: outcome
+    node: 01a2bbfa-c1d6-73ab-811b-53cdf038eb49
+  - role: outcome
+    node: 01a2bbfa-c1d6-73ab-811b-53d60c7697ca

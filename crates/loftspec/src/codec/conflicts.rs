@@ -60,8 +60,8 @@ fn in_document_order(tree: &Tree) -> Vec<&SpecPath> {
             Role::Categories => 6,
             Role::Terms => 7,
             Role::Labels => 8,
-            Role::Lint => 9,
-            Role::Copy { .. } => 10,
+            // Kept as their bytes, these hold no conflict.
+            Role::Lint | Role::Monitoring | Role::Copy { .. } => 9,
         };
         (rank, filed.get(*path).copied().unwrap_or(usize::MAX), *path)
     });

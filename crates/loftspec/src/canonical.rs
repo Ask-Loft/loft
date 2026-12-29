@@ -26,10 +26,11 @@ pub enum Domain {
     DecisionHistory,
     OwnRecord,
     Pins,
+    Monitoring,
 }
 
 impl Domain {
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 15] = [
         Self::Node,
         Self::Edges,
         Self::Registry,
@@ -44,6 +45,7 @@ impl Domain {
         Self::DecisionHistory,
         Self::OwnRecord,
         Self::Pins,
+        Self::Monitoring,
     ];
 
     #[must_use]
@@ -63,6 +65,7 @@ impl Domain {
             Self::DecisionHistory => "loftspec/decision-history/1",
             Self::OwnRecord => "loftspec/own-record/1",
             Self::Pins => "loftspec/pins/1",
+            Self::Monitoring => "loftspec/monitoring-declaration/1",
         }
     }
 }

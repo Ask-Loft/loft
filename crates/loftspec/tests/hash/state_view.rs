@@ -1,5 +1,5 @@
-//! State views (Roots): state view 1 is the state view as it stood before the lint configuration
-//! entered it; state view 2 ends with the digest of `spec/lint.yaml` where the tree holds it.
+//! State views (Roots): state view 1 leaves the lint configuration out; state view 2 ends with the
+//! digest of `spec/lint.yaml` where the tree holds it.
 
 use std::collections::BTreeMap;
 
@@ -9,13 +9,13 @@ use loftspec::base::yaml::{ErrorKind, Location};
 use loftspec::canonical::{Domain, digest};
 use loftspec::change::publish::{Lock, Publication, ReadTree, Root, Unverified, verify};
 use loftspec::codec;
-use loftspec::codec::{Files, Problem, lint_configuration};
-use loftspec::model::document::Document;
+use loftspec::codec::{Files, Problem, companions};
+use loftspec::model::document::{Companions, Document};
 use loftspec::model::hash::{StateView, hash_document, lint_digest, state_root, state_view};
 use loftspec::paths::{LINT as LINT_FILE, SpecPath};
 use serde_json::{Value, json};
 
-use crate::common::publishing::publish_after;
+use crate::common::publishing::{lock as published, publish_after};
 use crate::common::small_document;
 use crate::common::text::linted;
 
@@ -29,10 +29,19 @@ fn root_of(
     lint: Option<&str>,
 ) -> loftspec::canonical::Digest {
     let roots = hash_document(document).unwrap().roots;
-    state_root(document, &roots, view, lint)
+    state_root(document, &roots, view, beside(lint))
 }
 
-fn extended() -> Document {
+/// What a tree without a monitoring declaration holds beside its document.
+fn beside(lint: Option<&str>) -> Companions<&str> {
+    Companions {
+        lint,
+        monitoring: None,
+    }
+}
+
+/// The small document with a node that carries `ext`.
+pub(super) fn extended() -> Document {
     let mut document = small_document();
     let namespace = Namespace::parse("openspec").unwrap();
     let value = ExtValue::Text("kept".to_owned());
@@ -44,8 +53,8 @@ fn extended() -> Document {
 fn a_state_view_of_a_tree_with_a_lint_configuration_ends_with_its_digest() {
     for document in [small_document(), extended()] {
         let roots = hash_document(&document).unwrap().roots;
-        let one = state_view(&document, &roots, StateView::One, Some(LINT));
-        let two = state_view(&document, &roots, StateView::Two, Some(LINT));
+        let one = state_view(&document, &roots, StateView::One, beside(Some(LINT)));
+        let two = state_view(&document, &roots, StateView::Two, beside(Some(LINT)));
         let (Value::Array(one), Value::Array(two)) = (one, two) else {
             panic!("a state view is an array");
         };
@@ -95,7 +104,7 @@ fn under_state_view_2_any_change_of_the_lint_configuration_changes_the_state_roo
 fn the_lint_configuration_leaves_the_content_and_binding_roots_unchanged() {
     let document = small_document();
     let roots = hash_document(&document).unwrap().roots;
-    let with = state_root(&document, &roots, StateView::Two, Some(LINT));
+    let with = state_root(&document, &roots, StateView::Two, beside(Some(LINT)));
     assert_ne!(with, roots.state);
     assert_eq!(hash_document(&document).unwrap().roots, roots);
 }
@@ -123,13 +132,6 @@ fn the_state_views_are_numbered_one_and_two() {
     }
 }
 
-fn published(publication: Publication) -> Lock {
-    match publication {
-        Publication::Published { lock, .. } => lock,
-        other => panic!("the tree is published: {other:?}"),
-    }
-}
-
 fn verifies(files: &Files, lock: &Lock) -> bool {
     verify(&ReadTree::read(files).unwrap(), lock).is_ok()
 }
@@ -139,7 +141,7 @@ fn view_one_lock(files: &Files) -> (Lock, Files) {
     let (publication, tree) = publish_after(&linted(files, None), None);
     let lock = published(publication);
     assert_eq!(lock.state_view, StateView::One);
-    let ours = linted(&tree, lint_configuration(files).unwrap());
+    let ours = linted(&tree, companions(files).unwrap().lint);
     (lock, ours)
 }
 
@@ -251,8 +253,8 @@ fn a_lint_configuration_that_is_not_utf8_is_refused_naming_the_file_and_the_byte
         assert_eq!(errors[0].problem, Problem::Syntax(ErrorKind::InvalidUtf8));
     };
     refused(ReadTree::read(&files).err().unwrap());
-    refused(vec![lint_configuration(&files).unwrap_err()]);
+    refused(vec![companions(&files).unwrap_err()]);
     let good = linted(&files, Some(LINT));
-    assert_eq!(lint_configuration(&good).unwrap(), Some(LINT));
-    assert_eq!(lint_configuration(&linted(&files, None)).unwrap(), None);
+    assert_eq!(companions(&good).unwrap(), beside(Some(LINT)));
+    assert_eq!(companions(&linted(&files, None)).unwrap(), beside(None));
 }

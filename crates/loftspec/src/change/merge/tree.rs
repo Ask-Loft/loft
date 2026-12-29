@@ -10,7 +10,7 @@ use super::exist::{Fate, decide};
 use super::flat::{Flat, Parent, Place, rebuild};
 use super::kind::{merge_kinds, surely_kept};
 use super::place::{Placed, merge_places};
-use super::record::merge_own;
+use super::record::{from_one, merge_own};
 use super::record_lists::Lists;
 use super::references::keep_referenced;
 use crate::codec::{Content, Rec};
@@ -77,7 +77,7 @@ pub(super) fn merge_flat(sides: &[Flat; 3], referenced: Referenced) -> Result<By
     let mut fates = decide(sides, &places, &lists);
     let mut top = top;
     if referenced == Referenced::Kept {
-        keep_referenced(top.as_mut(), &mut records, &mut fates, &places);
+        keep_referenced(top.as_mut(), &mut records, &mut fates, &places, sides);
     }
     records.retain(|key, _| fates[key].kept());
     if let Some(key) = unplaced(&records, &places) {
@@ -122,7 +122,7 @@ fn merge_records(sides: &[Flat; 3], sure: &BTreeSet<Key>) -> BTreeMap<Key, Rec> 
                 [ours, theirs].map(|side| side.nodes.get(key).map(|node| &node.own));
             let record = match (ours, theirs) {
                 (Some(_), Some(_)) => merge_kinds(*key, sides, sure),
-                (Some(only), None) | (None, Some(only)) => only.clone(),
+                (Some(only), None) | (None, Some(only)) => from_one(only),
                 (None, None) => unreachable!("a key a side holds"),
             };
             (*key, record)

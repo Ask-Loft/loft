@@ -1,0 +1,39 @@
+key: 01a2a856-705b-758f-8f3b-3d7b0d4a1aca
+slug: qa-requires-a-test-without-a-skip-marker
+title: "QA requires a test without a skip marker"
+context: "QA records a check's exit code. A check can wrap another command, select a subset of tests or include ignored tests. Its command line and exit code cannot tell which individual tests ran."
+state:
+  kind: accepted
+  selectedOption: 01a2a856-705b-758f-8f3b-3d7dc0403d55
+  outcome: "The proof relies on the skip markers in the recorded view and the results of the declared checks. A test marked on demand cannot prove a criterion alone."
+drivers:
+  - key: 01a2a856-705b-758f-8f3b-3d7c4f5f0483
+    kind: local
+    label: "Evidence"
+    statement: "A reader can tell what the recorded evidence supports without running a test again."
+options:
+  - key: 01a2a856-705b-758f-8f3b-3d7dc0403d55
+    title: "Use explicit declarations"
+    description: "Record skip markers while locating linked tests."
+  - key: 01a2a856-705b-758f-8f3b-3d7e9fa6947e
+    title: "Interpret check commands"
+    description: "Count ignored tests when a passing check includes an option to run them."
+assessments:
+  - option: 01a2a856-705b-758f-8f3b-3d7dc0403d55
+    driver: 01a2a856-705b-758f-8f3b-3d7c4f5f0483
+    rating: supports
+    rationale: "the view preserves what the source declared at the time"
+  - option: 01a2a856-705b-758f-8f3b-3d7e9fa6947e
+    driver: 01a2a856-705b-758f-8f3b-3d7c4f5f0483
+    rating: conflicts
+    rationale: "even a command that includes ignored tests can filter out the linked test"
+consequences:
+  - key: 01a2a856-705b-758f-8f3b-3d7fce0656e5
+    kind: cost
+    statement: "A criterion can remain unproven even after a check ran its ignored tests."
+  - key: 01a2a856-705b-758f-8f3b-3d8013ac8462
+    kind: risk
+    statement: "An unmarked test can still be skipped by a runner, a surrounding suite or a runtime condition."
+subjects:
+  - role: outcome
+    node: 01a23be9-04b6-7011-83c3-f76523559515

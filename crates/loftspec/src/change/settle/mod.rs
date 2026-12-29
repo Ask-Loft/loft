@@ -12,7 +12,7 @@ use crate::codec::schema::field;
 use crate::codec::{self, FieldRefusal, ReadError};
 use crate::identity::Key;
 use crate::model::conflict::{Conflict, ConflictId, ConflictOwner, ConflictValue, FieldPath};
-use crate::model::document::Document;
+use crate::model::document::{Companions, Document};
 
 /// How a conflict is settled: by the value one of its sides holds, or by a value its caller
 /// gives, which only a conflict over a field takes.
@@ -93,7 +93,7 @@ pub fn settle(
     let mut settled = document.clone();
     settled.conflicts.remove(at);
     structure::settle(&mut settled, conflict, side)?;
-    let (_, read) = codec::write_and_read(&settled);
+    let (_, read) = codec::write_and_read(&settled, Companions::default());
     read.map(|(document, _)| document)
         .map_err(SettleError::Unreadable)
 }

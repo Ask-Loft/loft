@@ -41,10 +41,7 @@ fn a_pin_that_both_sides_moved_apart_is_refused() {
     let refused = merge_tree(&base, &ours, &theirs).unwrap_err();
     assert_eq!(
         refused,
-        TreeMergeError::File {
-            path: path(COPY),
-            error: MergeError::BothChanged
-        }
+        TreeMergeError::Files(vec![(path(COPY), MergeError::BothChanged)])
     );
     let file = merge_file(
         &path(COPY),

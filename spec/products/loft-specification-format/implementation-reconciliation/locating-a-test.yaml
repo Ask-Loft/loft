@@ -142,6 +142,19 @@ requirements:
         name: "A comma directly before `)`, `]` or `}` is not a token of the canonical text, except in Python."
       - key: 01a14625-1535-7161-b749-350cf0014804
         name: "A line break written as CR LF is read as LF, in the canonical text and in a test's name."
+  - key: 01a2bba5-9b6f-751a-b949-34b36417dcc7
+    statement:
+      form: ubiquitous
+      system: "The test locator"
+      shall: "locate the tests of a file within a stack of 1 MiB, however deeply the file's syntax nests."
+    body: "By default, Windows gives a program's main thread a stack of 1 MiB, where macOS and Linux give it 8 MiB, and `loft reconcile` parses a linked file on its main thread as well as on the threads it starts. A file that the other platforms read is then read on Windows too."
+    criteria:
+      - key: 01a2bba5-9b6f-751a-b949-34b41a44e953
+        name: "A Rust test whose body nests parentheses 12,000 deep is located within a stack of 1 MiB."
+      - key: 01a2bba5-9b6f-751a-b949-34b5c7f9042a
+        name: "A JavaScript test registered through 8,000 chained modifiers is located within a stack of 1 MiB."
+      - key: 01a2bbd5-ac25-7641-80c8-24a8ba82381c
+        name: "A Python test whose body nests brackets 12,000 deep is located within a stack of 1 MiB."
   - key: 01a145e9-aa7f-769e-a7f5-f23774dc6c4b
     statement:
       form: ubiquitous
@@ -180,3 +193,26 @@ requirements:
         name: "A test that neither holds nor is followed by a part that the grammar does not parse is located, though another part of its file does not parse."
       - key: 01a146cb-3d40-749f-b9bb-1ccc349038b9
         name: "Each part that the grammar does not parse is given by its line and its column, counted from 1, and by its text or the token that the grammar found missing."
+  - key: 01a2bc28-787f-75bf-8d4a-d4e00b01d712
+    statement:
+      form: ubiquitous
+      system: "The test locator"
+      shall: "take time that grows linearly with the length of a file and of the tests it locates there, however deeply the file's syntax nests."
+    body: "tree-sitter finds a node's parent or sibling by walking down from the root of the file, a walk as long as the node lies deep. Taken once for each test, or for each level around one, that walk makes the time grow with the square of the depth. A test that holds other tests holds their text too, so the tests of a file can together be longer than the file. Each criterion compares an input with one four times as large: time that grows linearly takes about four times as long there, time that grows with the square sixteen times. Each line of Python is indented as deep as it lies, so a Python file grows four times with twice the tests nested twice as deep."
+    criteria:
+      - key: 01a2bc28-787f-75bf-8d4a-d4e12b4f8e2c
+        name: "A JavaScript registration curried through parentheses nested four times as deep, such as `((test(\"x\")))(fn)`, is located in less than eight times the time."
+      - key: 01a2bc28-787f-75bf-8d4a-d4e22bf65673
+        name: "Four times the JavaScript tests, in blocks nested four times as deep, are located in less than eight times the time."
+      - key: 01a2bc28-787f-75bf-8d4a-d4e391146eb7
+        name: "Four times the JavaScript tests, all of one name, are found in a parsed file in less than eight times the time."
+      - key: 01a2bc28-787f-75bf-8d4a-d4e499000e9c
+        name: "Four times the Rust tests, each with an attribute, in modules nested four times as deep, are located in less than eight times the time."
+      - key: 01a2bcc2-6cfd-776e-8f3b-a6516832a38e
+        name: "Four times the function signatures without a body, in one Rust macro invocation, are read in less than eight times the time."
+      - key: 01a2bc28-787f-75bf-8d4a-d4e51ca677a5
+        name: "A Python file four times as long, with twice the tests, each with a decorator, in `if` blocks nested twice as deep, is located in less than eight times the time."
+      - key: 01a2bc28-787f-75bf-8d4a-d4e6833f9874
+        name: "Four times the Go subtests, in blocks nested four times as deep, are located in less than eight times the time."
+      - key: 01a2bc28-787f-75bf-8d4a-d4e7d1a3e55f
+        name: "Four times the Java tests, in interfaces nested four times as deep, are located in less than eight times the time."

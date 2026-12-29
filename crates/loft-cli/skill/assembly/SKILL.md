@@ -293,7 +293,21 @@ stage, in its `checks`, before running it.
   holds its finding. Close a review's finding with a task that names the issue in `closes`, made
   done once the commit that fixes it is made, so that it records that commit.
 - Once every check passes, record the proof as a `trace` view of the `qa` stage: each criterion of
-  the spec diff with the tests linked to it and whether they pass.
+  the spec diff with its linked tests and whether the criterion passes.
+  A Feature or Interface criterion needs at least one linked test without an on-demand marker.
+  Review the marked tests separately, even if a check includes ignored tests. The view records no
+  individual test results. A missing literal (`TR-008`) alone is a note.
+- After recording the view, read `yardLog.assembly.qa.proof` with `loft yard read --format json`.
+  Before the ship request, raise one issue per reason, grouping criteria that share it.
+  Name each criterion that does not pass and why in `review`. Send the issue and wait as above.
+- When the only reason is that all linked tests are marked on demand, follow the person's choice.
+  Back at Build, add a test that runs by default and close the issue with the fix as above.
+  At QA, run each marked test separately in a task of QA.
+  Record each result in the task's `detail`.
+  Only if they all ran and passed, name the issue in `closes` and mark the task done.
+  No new commit is needed. If a test cannot run or fails, keep the issue open.
+  In the ship request, name the criteria that still read as unproven and give the results.
+- After any fix, record a new `trace` view at QA once the checks pass again.
 - Find how the project delivers a change before you send the ship request. Look in the places the
   host adaptation below names for what they say of delivering a feature, of how a pull request is
   named, described and reviewed, and of what must pass before and after it is opened. Run what must

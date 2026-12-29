@@ -42,6 +42,21 @@ fn each_tagged_command_reports_the_error_changes_no_file_and_exits_1() {
 }
 
 #[test]
+fn each_tagged_command_reports_a_faulty_monitoring_declaration_changes_no_file_and_exits_1() {
+    for (slug, args, _, _) in tagged_commands(TAG) {
+        let scratch = Scratch::with_reading_list();
+        fs::write(scratch.file("berth.yaml"), "sources:\n  - name: shelf\n").unwrap();
+        let before = snapshot(&scratch.0);
+        let output = scratch.loft(args);
+        assert_eq!(output.status.code(), Some(1), "{slug}: the exit code");
+        let text = output_text(&output);
+        let error = "spec/berth.yaml:1:1: the field `events` is required";
+        assert!(text.lines().any(|line| line == error), "{slug}: {text}");
+        assert!(snapshot(&scratch.0) == before, "{slug}: a file changed");
+    }
+}
+
+#[test]
 fn each_command_that_reports_a_read_error_lists_reads_tree() {
     let tagged = tagged(TAG);
     for (slug, args, kind, _) in COMMANDS {

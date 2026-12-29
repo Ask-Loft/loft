@@ -117,6 +117,19 @@ requirements:
         name: "The error names `<path>` and says that both sides changed the copy of another document's Interface."
       - key: 01a1faaa-a9cf-72d3-a6d9-ef9d419865e6
         name: "`<ours>` is unchanged."
+  - key: 01a2bbfa-c1d3-742c-8532-42101bea56b3
+    statement:
+      form: unwanted
+      if: "both sides change `spec/berth.yaml` to different contents"
+      system: "`loft merge-driver`"
+      shall: "write nothing and exit 1."
+    criteria:
+      - key: 01a2bbfa-c1d3-742c-8532-4211e9ecf49f
+        name: "The error names `<path>` and says that both sides changed the monitoring declaration."
+      - key: 01a2bbfa-c1d3-742c-8532-42126c0ff8fd
+        name: "`<ours>` is unchanged."
+      - key: 01a2bbfa-c1d3-742c-8532-42132abeb856
+        name: "Two sides that each add the file, with different contents, are refused in the same way."
   - key: 01a13070-322f-7493-9495-40801726df97
     statement:
       form: ubiquitous

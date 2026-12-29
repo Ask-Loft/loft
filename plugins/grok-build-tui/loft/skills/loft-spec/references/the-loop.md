@@ -80,7 +80,8 @@ The reader takes a strict subset of YAML and refuses the rest with an error at i
 - no flow collections such as `[a, b]` or `{a: 1}`: write a list one item per line;
 - no single-quoted or folded scalars: double-quote free text, and use a literal block (`|`) for
   a body of several paragraphs;
-- no tabs in indentation, and no field written twice.
+- no tabs in indentation, after a field's colon or after an entry's dash, and no field written
+  twice.
 
 Double-quote every name, body, statement slot, title and other free text. Write each field in
 the order `format.md` gives; `loft fmt` restores the order if you do not.
