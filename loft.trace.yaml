@@ -39333,6 +39333,12 @@ links:
       - file: "crates/loft-cli/tests/yard/commands/read.rs"
         name: "without_reports_a_loft_block_gives_the_number_of_items_of_each_list_its_report_counts"
         body: 0d1f87a9e1bdba2a4b3309ef6d51636fa8835e64e64e93f9e0700494e59afbeb
+  - node: 01a2bdcb-850e-761b-b963-5966cc7b575e
+    reviewed: 8da63c8e2a60de70e964984ec95a9b5178381c40ebc975cd885662cb4b778332
+    tests:
+      - file: "crates/loft-cli/tests/yard/views/files.rs"
+        name: "a_read_counts_the_files_of_a_spec_change_and_of_a_publish_report_among_their_lists"
+        body: f7774dab535b5ea0cd348419215bd1e5d385adaf49199986dd0ca7b522311242
   - node: 01a16880-126c-7301-9603-b98ee4fc50ed
     reviewed: bc529665f539c14de80dbc2c533f6b5eb68b5ea1a7a4617a6c79857c3d39c013
     tests:
@@ -50616,6 +50622,12 @@ links:
       - file: "crates/loft-cli/tests/yard/views/impact.rs"
         name: "a_spec_change_view_records_the_tests_linked_to_each_node_it_changes"
         body: 145e34b20e07b87d6ed5ad1979abe6bab38dfce2e21c3c2323ab5bb8d95e63d1
+  - node: 01a2bdcb-850c-7722-9c5e-702393c54806
+    reviewed: 293ce142902670f405210917b6fc01f294f216024bb38f1432252aba5bc593cd
+    tests:
+      - file: "crates/loft-cli/tests/yard/views/files.rs"
+        name: "a_spec_change_view_records_each_file_that_differs_from_the_base_s_by_path_and_change"
+        body: 5295bfb7e2e21e71ebc94b7304f7471a2ad7f654bc7ca6c962bba1d3804ba845
   - node: 01a16571-d769-7590-94aa-9785944c7484
     reviewed: 03cf7688a67b5550592c6d3d0eb70d2a9d2bc5139cf2d1d3a077fe2b6c0c1f25
     tests:
@@ -50628,6 +50640,12 @@ links:
       - file: "crates/loft-cli/tests/yard/views/reports.rs"
         name: "a_publish_view_counts_the_labeled_nodes_and_decisions_by_kind"
         body: b5bf89dccb673c5f76a2e98b85f691cbcc57f185c373fc43a0ded513d9cf16c4
+  - node: 01a2bdcb-850c-7722-9c5e-7024dcb237e2
+    reviewed: 6f34c62da693cc255f0c6477ecc44cecd90c63ca37c8f52c2dde25da7788cd9d
+    tests:
+      - file: "crates/loft-cli/tests/yard/views/files.rs"
+        name: "a_publish_view_records_each_file_that_differs_from_the_last_publish_s_by_path_and_change"
+        body: 6b1946840b25fcc20850898f73daa5cf03a690bd8cf5fd56de4e69ef7393b753
   - node: 01a1646f-546d-7042-befd-eaa7516bae91
     reviewed: 4f1b9a9c02e16ae10d15f20cfcd36a4084067ffbe69dc909f4a1c3e9b9abc9c0
     tests:

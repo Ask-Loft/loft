@@ -62,7 +62,7 @@ pub(crate) fn node<'a>(graph: &'a Value, name: &str) -> &'a Value {
 
 /// `scenario` with the tree as it now is published at [`PUBLISHED`], the last commit to write
 /// the lock.
-fn published_now(yard: &Yard, scenario: GitScenario) -> GitScenario {
+pub(crate) fn published_now(yard: &Yard, scenario: GitScenario) -> GitScenario {
     let mut scenario = scenario
         .base(PUBLISHED, PUBLISHED)
         .lock_written_at(PUBLISHED);
