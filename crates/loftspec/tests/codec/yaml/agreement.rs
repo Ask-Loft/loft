@@ -11,6 +11,7 @@ const ACCEPTED: &[&str] = &[
     "a: |+\n  text\n\n\nb: x\n",
     "a: |\n  one  \n  \ttab\n    deeper\n\n  after blank\nb: x\n",
     "a: |2-\n    indented\n  plain\n",
+    "a: éclair\nb:\n  - 🚲 rides\n  - —\n",
     "a:\nb: x\n",
     "a: C#\nb: \"issue #4\"\nc: |\n  # Heading\n  text\n",
     "- key: a\n  sections:\n    - name: \"S\"\n      body: |\n        nested\n- key: b\n",

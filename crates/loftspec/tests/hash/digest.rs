@@ -23,6 +23,7 @@ fn the_domain_strings_are_closed() {
             "loftspec/decision-history/1",
             "loftspec/own-record/1",
             "loftspec/pins/1",
+            "loftspec/monitoring-declaration/1",
         ]
     );
 }

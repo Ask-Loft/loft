@@ -93,7 +93,7 @@ jobs:
   # Windows is a supported platform, and the Linux job never compiles code that only Windows
   # compiles: a test that needs Unix (symbolic links, file modes) is gated with `cfg(unix)`, and so
   # is every helper only such tests use. Clippy over every target holds that; the suite itself is
-  # not run on Windows.
+  # not run on Windows, apart from the test locator's deep files below.
   windows:
     runs-on: windows-latest
     steps:
@@ -102,6 +102,15 @@ jobs:
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       - run: cargo clippy --workspace --all-targets -- -D warnings
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest@0.9.146
+      # Windows gives a program's main thread a stack of 1 MiB, where `loft reconcile` may parse a
+      # test file. The locator reads deeply nested files on a thread of that size, here with the
+      # stack frames that Windows' own toolchain lays out. The filter runs every test of the `deep`
+      # module, and nextest fails when it matches none, so renaming or moving the module fails the
+      # job rather than leaving it green; a test moved out of the module alone stops running here.
+      - run: cargo nextest run -p loft-cli --bin loft -E 'test(/^tree::locate::tests::deep::/)'
   # The Loft mod is tested by Claude Code's own test kit, under a Claude Code pinned no older than
   # the mod needs; the pin is raised on purpose, in a change of its own. The kit loads the mod and
   # fires events through its hooks with no session, no sign-in and no network, and the tests stub

@@ -28,6 +28,7 @@ pub fn feature() -> String {
 }
 
 /// `text` with each `(from, to)` replaced once.
+#[track_caller]
 pub fn with(text: &str, edits: &[(&str, &str)]) -> String {
     let mut text = text.to_owned();
     for (from, to) in edits {

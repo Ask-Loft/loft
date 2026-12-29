@@ -2,3 +2,14 @@ too-many-lines-threshold = 80
 excessive-nesting-threshold = 4
 too-many-arguments-threshold = 6
 type-complexity-threshold = 200
+
+# tree-sitter finds a node's parent, and so its siblings, by walking down from the root, so each of
+# these costs as much as the node lies deep. The test locator's walk (`each`) hands every node the
+# nodes above it, and a node's children are read in order with a cursor.
+disallowed-methods = [
+    { path = "tree_sitter::Node::parent", reason = "walks down from the root: read the ancestors `each` hands the node" },
+    { path = "tree_sitter::Node::prev_sibling", reason = "walks down from the root: read the parent's children in order" },
+    { path = "tree_sitter::Node::next_sibling", reason = "walks down from the root: read the parent's children in order" },
+    { path = "tree_sitter::Node::prev_named_sibling", reason = "walks down from the root: read the parent's children in order" },
+    { path = "tree_sitter::Node::next_named_sibling", reason = "walks down from the root: read the parent's children in order" },
+]

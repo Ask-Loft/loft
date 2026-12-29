@@ -4,6 +4,7 @@
 
 use std::num::NonZeroUsize;
 
+use crate::common::text::DECLARATION;
 use crate::common::{key, product};
 use loftspec::change::edit::{self, Found, InsertRefused, Parent, Subtree};
 use loftspec::change::publish::{self, Lock, Made, Publication, PublishedAt, ReadTree, RepoState};
@@ -14,7 +15,7 @@ use loftspec::identity::Key;
 use loftspec::ids::{DocumentId, FeatureId, NodeId};
 use loftspec::inspect::check::{Against, lint_against};
 use loftspec::inspect::lint::LintConfig;
-use loftspec::model::document::Document;
+use loftspec::model::document::{Companions, Document};
 
 type Compare = fn(diff::Version<'_>, diff::Version<'_>) -> Result<Comparison, Vec<diff::Refusal>>;
 type PageOf = fn(
@@ -51,7 +52,7 @@ fn each_entry_point_is_public_and_takes_only_what_is_held_in_memory() {
     let document = Document::empty(DocumentId::new(key(0)));
     let version = || diff::Version {
         document: &document,
-        lint: None,
+        companions: Companions::default(),
     };
     assert!(compare(version(), version()).is_ok());
     let none = Sites::default();
@@ -80,11 +81,11 @@ type Validated = fn(&Document, &Sites) -> Vec<loftspec::inspect::check::Placed>;
 type Linted = fn(
     &Document,
     &Sites,
-    Option<&[u8]>,
+    Companions<&[u8]>,
 ) -> Result<Vec<loftspec::inspect::lint::Finding>, Vec<loftspec::codec::ReadError>>;
 type OfDocument = fn(
     &Document,
-    Option<&'static str>,
+    Companions<&'static str>,
 ) -> Result<ReadTree<'static>, Vec<loftspec::codec::ReadError>>;
 
 #[test]
@@ -95,9 +96,21 @@ fn each_entry_point_on_a_document_held_in_memory_is_public() {
     let document = crate::common::small_document();
     let sites = loftspec::codec::sites(&document);
     assert_eq!(validated(&document, &sites), []);
-    assert!(linted(&document, &sites, None).is_ok());
-    let tree = of_document(&document, None).unwrap();
+    assert!(linted(&document, &sites, Companions::default()).is_ok());
+    let tree = of_document(&document, Companions::default()).unwrap();
     assert_eq!(tree.sites(), &sites);
+}
+
+type ReadDeclaration =
+    fn(&[u8]) -> Result<loftspec::base::monitoring::Declaration, loftspec::codec::ReadError>;
+
+#[test]
+fn reading_a_monitoring_declaration_is_public_and_takes_only_the_bytes_of_its_file() {
+    let read: ReadDeclaration = loftspec::codec::read_declaration;
+    let declaration = read(DECLARATION.as_bytes()).unwrap();
+    assert_eq!(declaration.sources[0].name.as_str(), "shelf");
+    assert_eq!(declaration.events[0].name.as_str(), "search");
+    assert!(read(b"sources:\n  - name: shelf\n").is_err());
 }
 
 type Settle = fn(
