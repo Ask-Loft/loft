@@ -39912,6 +39912,15 @@ links:
       - file: "crates/yardlog-store/tests/home.rs"
         name: "each_file_of_the_machine_has_its_name_in_the_home_directory"
         body: 277e93d79196bab0baa00d23587fa4394af0acfd377f708adba94dfac8200327
+  - node: 01a2c29b-532d-7112-acd1-44ec4a5ab9ee
+    reviewed: bec8b6c792ab015446174d1d68417b554a1c244725785aca47bebf5744c5518d
+    tests:
+      - file: "crates/loft-cli/tests/yard/page/unheard.rs"
+        name: "a_record_of_the_stretches_that_cannot_be_read_or_written_keeps_no_session_from_being_heard"
+        body: bcef92f42c2e06d05625f19d0c50762128b2f5d0c65b5dfade4c66a60bc00376
+      - file: "crates/loft-cli/tests/yard/page/unheard.rs"
+        name: "a_record_of_the_stretches_that_does_not_read_keeps_no_session_from_being_heard"
+        body: ff01b361760ab1c6a92f31e9a125f9e450a88092f37ce2b7af8c67c0dbf3242c
   - node: 01a1649f-62f0-7320-902c-7d8ed7da2988
     reviewed: 4921d8a78fc72756d4d914668bbdc94a696542bbf9a8f1df79c47b25948be2a7
     tests:

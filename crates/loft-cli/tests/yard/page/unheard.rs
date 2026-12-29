@@ -87,6 +87,19 @@ fn a_stretch_kept_before_the_session_was_recorded_as_heard_is_kept_once_with_its
 }
 
 #[test]
+fn a_record_of_the_stretches_that_cannot_be_read_or_written_keeps_no_session_from_being_heard() {
+    let mut yard = Yard::new();
+    yard.heard(&[("s1", &text(0))]);
+    let kept = yard.scratch.home().join(".yard/unheard.json");
+    fs::create_dir(&kept).unwrap();
+    hear(&mut yard, "s1", 500);
+    fs::remove_dir(&kept).unwrap();
+    hear(&mut yard, "s1", 900);
+    let kept = json!({ "s1": [silence(500, 900)] });
+    assert_eq!(yard.home_file("unheard.json"), kept, "the next is kept");
+}
+
+#[test]
 fn a_record_of_the_stretches_that_does_not_read_keeps_no_session_from_being_heard() {
     let mut yard = Yard::new();
     yard.heard(&[("s1", &text(0))]);

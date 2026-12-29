@@ -50,11 +50,13 @@ pub fn heard_if(
 ) -> Result<(), Failure> {
     let at = |last: Option<&Value>| {
         let at = at()?;
-        // Kept before the new time, which would hide that the session went unheard.
+        // Kept before the new time, which would hide that the session went unheard. Only the pause
+        // that a merge ends is read from it: one that cannot be kept stops no session, which would
+        // read as stopped were it not recorded as heard.
         if let Some(last) = last.and_then(home_json::time)
             && stopped(Some(last), at)
         {
-            keep_silence(home, session, (last, at))?;
+            let _ = keep_silence(home, session, (last, at));
         }
         Ok(json!(at.to_string()))
     };
