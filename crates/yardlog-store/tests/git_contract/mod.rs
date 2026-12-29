@@ -6,25 +6,14 @@
 mod cases;
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Command;
 
-use crate::common::{Scratch, simulated};
-use cases::{CASES, calls, committed};
+use crate::common::{OTHER, OURS, Scratch, reply, root_file, simulated};
+use cases::{ABSENT, CASES, MAIN, calls, committed};
 use software_plant::GitScenario;
 use software_plant::real_git::{git, real_git};
 use yardlog_store::git::YardGit;
 use yardlog_store::{Place, YardStoreError};
-
-/// What one call printed and how it exited; the error message only where git exits 128.
-fn reply(output: &Output) -> (Option<i32>, Vec<u8>, String) {
-    let code = output.status.code();
-    let stderr = if code == Some(128) {
-        String::from_utf8_lossy(&output.stderr).into_owned()
-    } else {
-        String::new()
-    };
-    (code, output.stdout.clone(), stderr)
-}
 
 #[test]
 fn the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does() {
@@ -48,13 +37,14 @@ fn the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does() {
 }
 
 /// What the store learns of a worktree: where it is, whether `.yard/` is ignored, the person,
-/// whether HEAD holds each of two Yard Logs, the local branch its branch was cut from and the
-/// branch it tracks, and whether git's configuration names the remotes `origin` and `nope`.
+/// whether HEAD holds a Yard Log, another at its path and one at a path of its own, the local
+/// branch its branch was cut from and the branch it tracks, and whether git's configuration names
+/// the remotes `origin` and `nope`.
 type Learned = (
     Place,
     bool,
     Vec<Option<String>>,
-    [bool; 2],
+    [bool; 3],
     [Option<String>; 2],
     [bool; 2],
 );
@@ -67,7 +57,7 @@ fn learned(git: &YardGit, dir: &Path) -> Result<Learned, String> {
     };
     let place = Place::locate(git, dir).map_err(reduce)?;
     let person = git.person(dir).map_err(reduce)?;
-    let holds = |path| git.holds(dir, "HEAD", path).map_err(reduce);
+    let holds = |path, key| (git.holds(dir, "HEAD", &root_file(path, key))).map_err(reduce);
     let (cut_from, upstream) = match &place.branch {
         Some(branch) => (
             git.cut_from(dir, branch).map_err(reduce)?,
@@ -81,8 +71,9 @@ fn learned(git: &YardGit, dir: &Path) -> Result<Learned, String> {
         git.ignores_yard(dir).map_err(reduce)?,
         vec![person.name, person.email],
         [
-            holds(".yard/main/yardlog.yaml")?,
-            holds(".yard/other/yardlog.yaml")?,
+            holds(MAIN, OURS)?,
+            holds(MAIN, OTHER)?,
+            holds(ABSENT, OURS)?,
         ],
         [cut_from, upstream],
         [remote("origin")?, remote("nope")?],
@@ -187,17 +178,15 @@ fn a_branch_tracks_the_upstream_git_s_configuration_names_and_none_otherwise() {
 }
 
 #[test]
-fn a_revision_that_names_nothing_holds_no_path() {
+fn a_revision_holds_the_yard_log_with_the_key_its_root_gives_and_one_that_names_nothing_none() {
     let repository = Scratch::new();
     let dir = committed(&repository);
     let real = YardGit::from_command(real_git);
+    let holds = |revision, key| (real.holds(&dir, revision, &root_file(MAIN, key))).unwrap();
+    assert!(holds("main", OURS));
+    assert!(!holds("main", OTHER));
     for revision in ["no-such-branch", "-x", ""] {
-        assert!(
-            !real
-                .holds(&dir, revision, ".yard/main/yardlog.yaml")
-                .unwrap(),
-            "{revision:?}"
-        );
+        assert!(!holds(revision, OURS), "{revision:?}");
     }
 }
 

@@ -3,7 +3,6 @@
 //! merged and Yard Log is closed, an agent's earlier close kept; an Assembly whose last pull
 //! request is recorded open leaves the merge to its agent.
 
-use serde_json::json;
 use yardlog::assembly::figures::last_change;
 use yardlog::query::{self, State};
 use yardlog::record::assembly::Ending;
@@ -12,12 +11,12 @@ use yardlog::write::published;
 use yardlog::write::respond::close;
 use yardlog::write::settle::settle;
 use yardlog::write::ship::{
-    MergeSource, Unshipped, awaits_merge, closed_by_seen_merge, drop, merge_from_base, pull, seen,
-    source,
+    MergeSource, PullState, Unshipped, awaits_merge, closed_by_seen_merge, drop, merge_from_base,
+    pull, seen, source,
 };
 use yardlog::{Time, YardLog};
 
-use super::{approved, merged_pull, pull as forge};
+use super::{approved, merged_pull, pull as forge, tag};
 use crate::assembly::{facts, send};
 use crate::common::{ada, at, main_agent, opened, recorded};
 
@@ -63,9 +62,7 @@ fn a_commit_that_added_yard_log_before_the_cycle_under_way_gives_the_head_at_the
 #[test]
 fn a_merge_seen_on_the_base_branch_ends_the_cycle_as_merged_and_closes_yard_log() {
     let mut log = approved();
-    let question = json!([{"id": "q", "kind": "question", "stage": "ship", "prompt": "Tag it?",
-        "header": "Tag", "options": [{"label": "Yes"}, {"label": "No"}]}]);
-    send(&mut log, &question, 20);
+    send(&mut log, &tag(), 20);
     assert!(awaits_merge(&log));
     let revision = see(&mut log, "m1", 30, 40).unwrap();
     assert_eq!(revision, log.root.revision);
@@ -141,29 +138,84 @@ fn a_pull_request_recorded_as_merged_takes_the_place_of_the_merge_the_base_branc
     let mut log = approved();
     see(&mut log, "b1", 30, 40).unwrap();
     let closing = log.root.closed.clone();
-    let mut timeless = log.clone();
-    pull(&mut log, &merged_pull(50, Some(at(35))), &facts()).unwrap();
+    let seen_alone = log.clone();
+    pull(&mut log, &merged_pull(50, Some(at(28))), &facts()).unwrap();
     let assembly = log.assembly().unwrap();
     let merged = assembly.merged.as_ref().unwrap();
-    assert_eq!((merged.commit.as_str(), merged.at), ("m1", Some(at(35))));
+    assert_eq!((merged.commit.as_str(), merged.at), ("m1", Some(at(28))));
     assert_eq!(source(assembly), MergeSource::Forge);
     assert_eq!(
         log.root.closed, closing,
         "the merge closed Yard Log already"
     );
     assert!(closed_by_seen_merge(&log));
-    pull(&mut timeless, &merged_pull(50, None), &facts()).unwrap();
-    let kept = timeless.assembly().unwrap().merged.as_ref().unwrap().at;
-    assert_eq!(
-        kept,
-        Some(at(30)),
-        "a time the forge does not give keeps git's"
-    );
+    for (given, why) in [
+        (None, "a time the forge does not give keeps git's"),
+        (Some(at(35)), "the base branch held the merge by then"),
+    ] {
+        let mut replaced = seen_alone.clone();
+        pull(&mut replaced, &merged_pull(50, given), &facts()).unwrap();
+        let merged = replaced.assembly().unwrap().merged.as_ref().unwrap();
+        let taken = (merged.commit.as_str(), merged.at);
+        assert_eq!(taken, ("m1", Some(at(30))), "{why}");
+    }
     assert_eq!(
         pull(&mut log, &merged_pull(60, None), &facts()),
         Err(Unshipped::Shipped),
         "a merge the forge gave takes no other"
     );
+}
+
+#[test]
+fn an_open_pull_request_can_be_closed_once_after_the_merge_the_base_branch_showed_which_stays() {
+    let mut log = approved();
+    pull(&mut log, &forge("open", 13), &facts()).unwrap();
+    close(&mut log, main_agent(), at(25)).unwrap();
+    see(&mut log, "b1", 30, 40).unwrap();
+    let before = log.clone();
+    let mut another = forge("closed", 50);
+    another.number = 8;
+    for other in [forge("open", 50), another] {
+        let refused = pull(&mut log, &other, &facts());
+        assert_eq!(refused, Err(Unshipped::Shipped), "{other:?}");
+        assert_eq!(log, before);
+    }
+    let (closing, revision) = pull(&mut log, &forge("closed", 50), &facts()).unwrap();
+    assert_eq!(revision, log.root.revision);
+    let (assembly, held) = (log.assembly().unwrap(), before.assembly().unwrap());
+    let last = assembly.pulls.last().unwrap();
+    assert_eq!((last.key, last.state.as_str()), (closing, "closed"));
+    assert_eq!(assembly.merged, held.merged, "the merge stays");
+    assert_eq!(assembly.cycles, held.cycles);
+    assert_eq!(log.root.closed, before.root.closed);
+    assert_eq!(source(assembly), MergeSource::Base);
+    assert_eq!(
+        pull(&mut log, &forge("closed", 60), &facts()),
+        Err(Unshipped::Shipped),
+        "a closed pull request is closed once"
+    );
+    pull(&mut log, &merged_pull(70, Some(at(35))), &facts()).unwrap();
+    assert_eq!(source(log.assembly().unwrap()), MergeSource::Forge);
+}
+
+#[test]
+fn a_merge_the_forge_gave_leaves_only_another_open_pull_request_to_close() {
+    let mut log = approved();
+    let mut second = forge("open", 13);
+    second.number = 8;
+    pull(&mut log, &second, &facts()).unwrap();
+    pull(&mut log, &merged_pull(20, Some(at(19))), &facts()).unwrap();
+    let merged = log.assembly().unwrap().merged.clone();
+    assert_eq!(
+        pull(&mut log, &forge("closed", 30), &facts()),
+        Err(Unshipped::Shipped),
+        "a merged pull request is not closed"
+    );
+    second.state = PullState::Closed;
+    pull(&mut log, &second, &facts()).unwrap();
+    let assembly = log.assembly().unwrap();
+    assert_eq!(assembly.merged, merged, "the merge stays");
+    assert_eq!(source(assembly), MergeSource::Forge);
 }
 
 #[test]

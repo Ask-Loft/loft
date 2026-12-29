@@ -480,6 +480,16 @@ test('each pause of a cycle shows who or what paused it, when and why, and when 
   assert.match(heard(view(made, 'build', 'c5').shown.querySelector('.cycle-pauses li')), /^Paused by an interruption, .* ?not resumed yet$/);
 });
 
+test('an interruption the merge ended reads as ended with the merge when the Assembly was merged, and as resumed by no one', () => {
+  const made = delivered();
+  const recorded = { act: made.assembly.merged.act };
+  made.assembly.pauses.push({ key: 'idle', cause: 'interruption', paused: recorded, since: T('14:12'), resumed: { ...recorded, model: 'claude-opus-5-5' } });
+  const pause = view(made, 'ship', 'c9').shown.querySelector('.cycle-pauses li');
+  assert.match(heard(pause), /^Paused by an interruption, .* ?Ended with the merge/);
+  assert.doesNotMatch(heard(pause), /Resumed| in session /);
+  assert.deepEqual([...pause.querySelectorAll('time')].map((time) => time.getAttribute('datetime')), [T('14:12'), T('14:25')]);
+});
+
 test('each commit of a cycle shows its hash, subject, author, time and the lines it added and removed', () => {
   const made = delivered();
   const commits = view(made, 'build', 'c5').shown.querySelector('.cycle-commits');
@@ -1568,6 +1578,8 @@ test('a cycle the merge ended reads as ended when the Assembly was merged, and i
   delete made.assembly.merged.mergedAt;
   assert.equal(ended(), T('14:30'), 'with no time of merge, at the act that recorded it');
   assert.equal(ship()?.took, 30 * 60 * 1000);
+  made.assembly.merged.mergedAt = T('13:50');
+  assert.equal(ship()?.took, 0, 'a merge dated before its cycle started takes no time');
 });
 
 test("a dropped Assembly's Ship record shows whether its pull request was closed", () => {

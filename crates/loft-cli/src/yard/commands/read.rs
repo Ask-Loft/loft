@@ -316,11 +316,7 @@ pub fn shown(
     if let Some(left_out) = left_out {
         fields["leftOut"] = json!(left_out);
     }
-    // Git is asked only where its answer counts: of an open Yard Log, whose merge closes it, and of
-    // an Assembly whose merge no one recorded, shipped all the same where its agent closed it first.
-    let on_base = (!log.is_closed() || yardlog::write::ship::awaits_merge(&log))
-        && branch.closed_by_merge(&log)?;
-    fields["yardLog"] = root(&log, on_base);
+    fields["yardLog"] = root(&log, branch.on_base(&log)?);
     if let Some(assembly) = fields["yardLog"].get_mut("assembly") {
         // A labels file that does not read gives no label, as before a publish wrote one.
         if let Ok(Some(labels)) = branch.store.labels() {

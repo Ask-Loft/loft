@@ -67,7 +67,7 @@ pub fn assembly_under_way(dir: &Path) -> bool {
     root_at(dir).is_some_and(|(branch, root)| {
         root.assembly.is_some()
             && root.closed.is_none()
-            && !branch.base_holds(&root.base).unwrap_or(false)
+            && !branch.base_holds(&root.base, root.key).unwrap_or(false)
     })
 }
 

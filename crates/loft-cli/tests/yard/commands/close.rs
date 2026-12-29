@@ -5,7 +5,7 @@
 use serde_json::json;
 
 use crate::common::snapshot::snapshot;
-use crate::common::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, block, document};
+use crate::common::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, block, cut_and_merged, document};
 
 const TWO: &str = r#"[
   {"id": "shape", "kind": "stage", "title": "Shape it", "status": "active"},
@@ -106,8 +106,56 @@ fn yard_log_whose_root_the_base_branch_holds_reads_as_closed_by_the_merge() {
     let mut yard = Yard::new();
     yard.write("s1", ASK, &["--send"]);
     assert_eq!(yard.read("s1", &[])["yardLog"]["closedBy"], "open");
-    let root = format!(".yard/{BRANCH}/yardlog.yaml");
-    yard.git = yard.git.clone().holding("develop", &root, "2222222");
+    yard.hold("develop");
+    assert_eq!(yard.read("s1", &[])["yardLog"]["closedBy"], "merge");
+}
+
+/// The text of the root of another Yard Log of [`BRANCH`].
+fn another_root() -> String {
+    let another = Yard::new();
+    another.write("s9", ASK, &[]);
+    another.root_of(BRANCH).1
+}
+
+#[test]
+fn yard_log_stays_open_where_the_base_branch_holds_another_at_its_path() {
+    let mut yard = Yard::new();
+    yard.write("s1", ASK, &[]);
+    let (root, _) = yard.root_of(BRANCH);
+    let git = yard.git.clone();
+    yard.git = git.holding("develop", &root, &another_root());
+    assert_eq!(yard.read("s1", &[])["yardLog"]["closedBy"], "open");
+    assert_eq!(yard.write("s1", ASK, &[])["outcome"], "written");
+}
+
+#[test]
+fn yard_log_that_a_branch_cut_from_its_own_brought_to_the_base_branch_stays_open() {
+    let mut yard = Yard::new();
+    yard.write("s1", ASK, &[]);
+    let key = yard.read("s1", &[])["yardLog"]["key"].clone();
+    let (root, _) = yard.root_of(BRANCH);
+    yard.hold("develop");
+    let (tip, merge) = ("a2a2a2a", "5e5e5e5");
+    let git = yard.git.clone().committed(tip, &[]);
+    let git = git.bringing("develop", &root, key.as_str().unwrap(), (merge, 1_000));
+    yard.git = cut_and_merged(git, "develop", (BRANCH, tip), merge);
+    assert_eq!(yard.read("s1", &[])["yardLog"]["closedBy"], "open");
+    assert_eq!(yard.write("s1", ASK, &[])["outcome"], "written");
+}
+
+#[test]
+fn yard_log_joined_into_another_that_the_base_branch_holds_reads_as_closed_by_the_merge() {
+    let mut yard = Yard::new();
+    yard.write("s1", ASK, &["--send"]);
+    let read = yard.read("s1", &[]);
+    let key = read["yardLog"]["key"].as_str().unwrap();
+    let (root, _) = yard.root_of(BRANCH);
+    let merged = format!("merged:\n  - {key}\nacts:\n");
+    let joined = another_root().replacen("acts:\n", &merged, 1);
+    let kept = yardlog::codec::read_root(joined.as_bytes()).unwrap();
+    assert_eq!(kept.merged.len(), 1);
+    assert_ne!(kept.key.to_string(), key);
+    yard.git = yard.git.clone().holding("develop", &root, &joined);
     assert_eq!(yard.read("s1", &[])["yardLog"]["closedBy"], "merge");
 }
 
@@ -115,8 +163,7 @@ fn yard_log_whose_root_the_base_branch_holds_reads_as_closed_by_the_merge() {
 fn writes_and_answers_to_yard_log_closed_by_the_merge_are_refused_as_for_closed_yard_log() {
     let mut yard = Yard::new();
     yard.write("s1", ASK, &["--send"]);
-    let root = format!(".yard/{BRANCH}/yardlog.yaml");
-    yard.git = yard.git.clone().holding("develop", &root, "2222222");
+    yard.hold("develop");
     let before = snapshot(&yard.scratch.0);
     let output = yard.run_with(&["write", "--session", "s1"], ASK);
     assert_eq!(document("write", &output)["errors"][0]["kind"], "closed");
@@ -132,8 +179,7 @@ fn writes_and_answers_to_yard_log_closed_by_the_merge_are_refused_as_for_closed_
 fn yard_log_the_base_branch_does_not_hold_stays_open_whatever_its_branch_holds() {
     let mut yard = Yard::new();
     yard.write("s1", ASK, &[]);
-    let root = format!(".yard/{BRANCH}/yardlog.yaml");
-    yard.git = yard.git.clone().holding(BRANCH, &root, "3333333");
+    yard.hold(BRANCH);
     assert_eq!(yard.read("s1", &[])["yardLog"]["closedBy"], "open");
     assert_eq!(yard.write("s1", ASK, &[])["outcome"], "written");
 }

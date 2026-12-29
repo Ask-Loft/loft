@@ -7,11 +7,12 @@ use yardlog::actor::act::Channel;
 use yardlog::assembly::figures::{Decided, counted_to, figures, last_change};
 use yardlog::assembly::standing::standing;
 use yardlog::record::body::Verdict;
+use yardlog::write::Facts;
 use yardlog::write::pause::{Hold, pause, resume};
 use yardlog::write::ship::{pull, seen};
 use yardlog::{Actor, YardLog};
 
-use super::endings::{approved, merged_pull};
+use super::endings::{answered_apart, approved, merged_pull};
 use super::{decide, facts, gated, send, started, write};
 use crate::common::{answer, at, context, main_agent, person};
 
@@ -77,6 +78,31 @@ fn a_cycle_s_time_waiting_is_the_time_outside_a_pause_that_a_submission_was_open
     // The question waited from 10 to 20, the pause holding the rest; the intent from 50 to 60
     // and from 70 to 90.
     assert_eq!(cycles[0].waiting, 10 + 10 + 20);
+}
+
+#[test]
+fn a_submission_answered_in_part_in_each_of_two_joined_copies_waited_until_the_last_answer() {
+    let log = answered_apart();
+    let ship = figures(&log, at(1_000), None).pop().unwrap();
+    assert_eq!(ship.waiting, 300 - 20);
+    assert_eq!(ship.at_work, (20 - 12) + (1_000 - 300), "Ship began at 12");
+}
+
+#[test]
+fn an_interruption_starts_no_earlier_than_the_last_of_the_answers_given_in_two_joined_copies() {
+    let mut log = answered_apart();
+    let read = standing(&log, false).unwrap();
+    let read = read.heard(&[Some(at(25))], at(1_000));
+    assert_eq!(read.interrupted, Some(at(300)));
+    let heard = Facts {
+        heard: [("session-a".to_owned(), vec![(at(25), None)])].into(),
+        ..facts()
+    };
+    let reader = Actor::Agent(main_agent());
+    let merge = ("m1".to_owned(), at(1_000));
+    seen(&mut log, merge, (reader, at(2_000)), &heard).unwrap();
+    let ship = figures(&log, at(5_000), None).pop().unwrap();
+    assert_eq!((ship.waiting, ship.paused), (300 - 20, 1_000 - 300));
 }
 
 #[test]

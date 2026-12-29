@@ -11,8 +11,8 @@ use std::path::Path;
 
 use loftspec::model::bindings::Bindings;
 use yardlog::YardLog;
+use yardlog::assembly::figures::merged_at;
 use yardlog::assembly::labels::{AssemblyLabel, Bound, Labels, Unlabeled, allocate};
-use yardlog::codec::ROOT;
 use yardlog::codec::labels::LABELS;
 use yardlog::record::keys::Key;
 use yardlog_store::git::YardGit;
@@ -76,13 +76,13 @@ fn learn(root: &Path) -> Result<Option<Plan>, YardStoreError> {
         let Some(assembly) = log.assembly() else {
             continue;
         };
-        let path = format!("{}/{ROOT}", store.folder_rel());
-        if assembly.dropped.is_some() || !git.holds(&place.tree, "HEAD", &path)? {
+        let file = store.root_file(log.root.key);
+        if assembly.dropped.is_some() || !git.holds(&place.tree, "HEAD", &file)? {
             continue;
         }
-        let reached = match &assembly.merged {
-            Some(merged) => Some(merged.at.unwrap_or(merged.act.at)),
-            None => (git.reached(&place.tree, "HEAD", &path)?).map(|arrival| arrival.at),
+        let reached = match merged_at(assembly) {
+            None => (git.reached(&place.tree, "HEAD", &file)?).map(|arrival| arrival.at),
+            merged => merged,
         };
         let key = log.root.key;
         unlabeled.push((Unlabeled { key, reached }, store, *log));

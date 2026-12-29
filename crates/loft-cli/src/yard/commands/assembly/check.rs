@@ -10,7 +10,6 @@ use std::path::Path;
 
 use clap::Args;
 use serde_json::{Value, json};
-use yardlog::codec::ROOT;
 use yardlog_store::git::YardGit;
 use yardlog_store::session::branches;
 use yardlog_store::{Place, YardStore};
@@ -97,8 +96,7 @@ fn attempt(dir: &Path, base: &str) -> Result<(&'static str, Value), Failure> {
         if assembly.dropped.is_none() {
             continue;
         }
-        let path = format!("{}/{ROOT}", store.folder_rel());
-        let on_base = git.holds(&place.tree, base, &path)?;
+        let on_base = git.holds(&place.tree, base, &store.root_file(root.key))?;
         dropped.push(json!({
             "key": root.key.to_string(),
             "name": assembly.name,

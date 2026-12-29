@@ -1,20 +1,23 @@
 //! What the store tests share: scratch directories, a worktree that the git simulator scripts,
-//! Yard Log written through batches of JSON, and a helper process that holds a lock.
+//! Yard Log written through batches of JSON, the repositories and the roots of the git contracts,
+//! and a helper process that holds a lock.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Command, Output, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 use std::{env, fs, process, thread};
 
 use serde_json::Value;
 use software_plant::GitScenario;
+use software_plant::real_git::{git, git_output, setup_git};
 use yardlog::YardLog;
 use yardlog::actor::act::{Agent, Time};
 use yardlog::input::read_batch;
+use yardlog::record::keys::{Key, YardLogKey};
 use yardlog::write::{Context, Refusal, Reports, Written};
-use yardlog_store::git::YardGit;
+use yardlog_store::git::{RootFile, YardGit};
 use yardlog_store::{Place, Updated, YardStore, YardStoreError};
 
 /// A directory removed when the test ends, named as the file system resolves it.
@@ -78,6 +81,81 @@ pub fn snapshot(root: &Path) -> BTreeMap<String, Vec<u8>> {
 pub fn simulated(scenario: &GitScenario, plant: &Path) -> YardGit {
     let installed = scenario.install(plant);
     YardGit::from_command(move || installed.git())
+}
+
+/// The key of the Yard Log the git contracts ask for.
+pub const OURS: &str = "019a0000-0000-7000-8000-000000000001";
+/// The key of another Yard Log, opened earlier.
+pub const OTHER: &str = "019a0000-0000-7000-8000-000000000002";
+
+/// The text of a root whose key is `key`, as far as git is asked about it.
+pub fn root_text(key: &str) -> String {
+    format!("format: yardlog/5\nkey: {key}\nbranch: feat/x\n")
+}
+
+/// The root at `path` of the Yard Log whose key is `key`, as the store asks git for it.
+pub fn root_file(path: &str, key: &str) -> RootFile {
+    RootFile {
+        path: path.to_owned(),
+        key: YardLogKey::new(Key::parse(key).unwrap()),
+    }
+}
+
+/// What one call of git printed and how it exited; the error message only where git exits 128.
+pub fn reply(output: &Output) -> (Option<i32>, Vec<u8>, String) {
+    let code = output.status.code();
+    let stderr = if code == Some(128) {
+        String::from_utf8_lossy(&output.stderr).into_owned()
+    } else {
+        String::new()
+    };
+    (code, output.stdout.clone(), stderr)
+}
+
+/// The repository `name` of `dir`, on `main` with no commit yet, beside whatever files it holds.
+pub fn initialized(dir: &Scratch, name: &str) -> PathBuf {
+    let repo = dir.0.join(name);
+    fs::create_dir_all(&repo).unwrap();
+    git(&repo, &["init", "--quiet", "-b", "main"]);
+    repo
+}
+
+/// A repository on `main` with no commit yet and no file.
+pub fn unborn(dir: &Scratch) -> PathBuf {
+    initialized(dir, "unborn")
+}
+
+/// Runs git in `repo`, as `Plant`, with every date at `at` seconds.
+pub fn dated(repo: &Path, at: u64, args: &[&str]) {
+    let date = format!("@{at} +0000");
+    let output = setup_git()
+        .arg("-C")
+        .arg(repo)
+        .args(args)
+        .env("GIT_AUTHOR_DATE", &date)
+        .env("GIT_COMMITTER_DATE", &date)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "git {args:?}: {output:?}");
+}
+
+/// Signs the tip of `main` in `repo`, and sets git to check signatures in its log with a checker
+/// that prints among the log's lines: git itself, which prints its usage when it is run as one.
+/// Gives the tip's id.
+pub fn sign_tip(dir: &Scratch, repo: &Path) -> String {
+    let tip = git_output(repo, &["cat-file", "commit", "HEAD"]).stdout;
+    let tip = String::from_utf8(tip).unwrap();
+    let (headers, message) = tip.split_once("\n\n").unwrap();
+    let signature = "-----BEGIN PGP SIGNATURE-----\n \n c2ln\n -----END PGP SIGNATURE-----";
+    let signed = format!("{headers}\ngpgsig {signature}\n\n{message}");
+    dir.put("signed", &signed);
+    let object = dir.0.join("signed").display().to_string();
+    let written = git_output(repo, &["hash-object", "-t", "commit", "-w", &object]).stdout;
+    let written = String::from_utf8(written).unwrap().trim().to_owned();
+    git(repo, &["update-ref", "refs/heads/main", &written]);
+    git(repo, &["config", "log.showSignature", "true"]);
+    git(repo, &["config", "gpg.program", "git"]);
+    written
 }
 
 /// A worktree whose top is `tree/`, with its git directory at `tree/.git`, scripted by the

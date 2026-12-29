@@ -9,9 +9,9 @@
 //! approval that ends a cycle belongs to the cycle it ends.
 
 use crate::assembly::standing::{Standing, State};
-use crate::log::{Given, Happened, Response, YardLog};
+use crate::log::{Given, Response, YardLog};
 use crate::query;
-use crate::record::assembly::{Assembly, Cycle, CycleEnd, Deed, Ending, Merged};
+use crate::record::assembly::{Assembly, Cause, Cycle, CycleEnd, Deed, Ending};
 use crate::record::body::{Body, TakenBy, Verdict};
 use crate::{Actor, Time};
 
@@ -78,12 +78,21 @@ pub fn figures(log: &YardLog, now: Time, interrupted: Option<Time>) -> Vec<Figur
 }
 
 /// When a cycle of `assembly` that ended with `end` stops counting: a cycle the merge ended, when
-/// the Assembly was merged, where the merge records that time; any other, at its ending Act.
+/// the Assembly was merged; any other, at its ending Act.
 fn ended(assembly: &Assembly, end: &CycleEnd) -> Time {
-    match (&end.how, &assembly.merged) {
-        (Ending::Merged, Some(Merged { at: Some(at), .. })) => *at,
-        _ => end.act.at,
-    }
+    let merged = match end.how {
+        Ending::Merged => merged_at(assembly),
+        _ => None,
+    };
+    merged.unwrap_or(end.act.at)
+}
+
+/// When `assembly` was merged, where its merge is recorded: when that record was made, where it
+/// gives no time.
+#[must_use]
+pub fn merged_at(assembly: &Assembly) -> Option<Time> {
+    let merged = assembly.merged.as_ref()?;
+    Some(merged.at.unwrap_or(merged.act.at))
 }
 
 /// When the figures of the Assembly whose Yard Log is `log`, standing as `standing` says, read at
@@ -158,19 +167,30 @@ fn paused(assembly: &Assembly, now: u64, interrupted: Option<Time>) -> Vec<Span>
     merged(recorded.chain(derived).collect())
 }
 
-/// How long, outside the `pauses`, a submission was open during `span`: from its send to its
-/// answer or withdrawal, or to `now` while it is open.
-fn waiting(log: &YardLog, span: Span, pauses: &[Span], now: u64) -> u64 {
+/// When a submission of `log` was open: from its send to its answer or withdrawal, or to `now`
+/// while it is open.
+fn open(log: &YardLog, now: u64) -> Vec<Span> {
     let open = log.root.submissions.iter().filter_map(|submission| {
         let sent = submission.changes.first()?.act.at.unix_seconds();
-        let closed = submission
-            .changes
-            .iter()
-            .find(|change| matches!(change.what, Happened::Answered | Happened::Withdrawn))
-            .map_or(now, |change| change.act.at.unix_seconds());
-        Some((sent, closed.max(sent)))
+        let ended = query::ended(log, submission).map_or(now, |(_, at)| at.unix_seconds());
+        Some((sent, ended.max(sent)))
     });
     merged(open.collect())
+}
+
+/// Whether the Assembly whose Yard Log is `log` was at work at `at`, whatever came after: neither
+/// was a pause of it open then, nor a submission, which waits on the person.
+pub(super) fn is_at_work(log: &YardLog, at: Time) -> bool {
+    let at = at.unix_seconds();
+    let during = |spans: Vec<Span>| (spans.into_iter()).any(|(start, end)| start <= at && at < end);
+    log.assembly().is_some_and(|assembly| {
+        !during(paused(assembly, u64::MAX, None)) && !during(open(log, u64::MAX))
+    })
+}
+
+/// How long, outside the `pauses`, a submission was open during `span`, read at `now`.
+fn waiting(log: &YardLog, span: Span, pauses: &[Span], now: u64) -> u64 {
+    open(log, now)
         .into_iter()
         .map(|(start, end)| (start.max(span.0), end.min(span.1)))
         .filter(|(start, end)| start < end)
@@ -214,13 +234,15 @@ fn revisions(log: &YardLog, acts: Acts) -> usize {
 }
 
 /// The persons the answers, outcomes and Deeds of the cycle whose Acts are `acts` name, each once,
-/// in the order of their first Act.
+/// in the order of their first Act. An interruption is no one's Deed: a person it names only
+/// opened Yard Log once the merge had ended it.
 fn people(log: &YardLog, assembly: &Assembly, acts: Acts) -> Vec<(String, String)> {
     let answered = log
         .blocks()
         .flat_map(|block| &block.responses)
         .map(|response| &response.act);
     let deeds = (assembly.pauses.iter())
+        .filter(|pause| pause.cause == Cause::Person)
         .flat_map(|pause| {
             std::iter::once(&pause.deed).chain(pause.resumed.as_ref().map(|r| &r.deed))
         })

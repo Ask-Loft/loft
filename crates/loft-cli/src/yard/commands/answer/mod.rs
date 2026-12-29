@@ -122,7 +122,7 @@ pub fn record(branch: &Branch, named: &[Named], channel: Channel) -> Result<Reco
         // An approval that passes a gate ends the cycle with the commits made in it.
         let facts = branch.facts(Some(&log), None).map_err(Unapplied::Failed)?;
         let answered = yardlog::write::respond::answer_with(&mut log, &replies, &who, &facts)
-            .map_err(|refused| Unapplied::Refused(refusal(&refused)))?;
+            .map_err(|refused| Unapplied::Refused(refusal(&log, &refused)))?;
         let (fields, errors) = answered_fields(&log, &answered);
         let plan_ends = plan_end::events(
             &log,

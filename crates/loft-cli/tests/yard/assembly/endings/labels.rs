@@ -16,7 +16,7 @@ use software_plant::{Clock, GitScenario};
 use yardlog::assembly::labels::Labels;
 use yardlog::codec::labels::read_labels;
 
-use super::{approved_to_ship, dropped, pr};
+use super::{approved_to_ship, branch_of, dropped, pr};
 use crate::common::snapshot::snapshot;
 use crate::common::yard::Yard;
 use crate::common::{EPOCH, stderr, stdout};
@@ -44,22 +44,20 @@ fn copy(from: &Path, to: &Path) {
     }
 }
 
-/// The root of `branch`'s Yard Log, from the top of the tree.
-fn root(branch: &str) -> String {
-    format!(".yard/{branch}/yardlog.yaml")
-}
-
-/// `main`, whose commits hold the Yard Log of each of `held`, which reached it at the time
-/// given, in seconds, where one is.
-fn on_main(held: &[(&str, Option<u64>)]) -> GitScenario {
+/// `main`, whose commits hold the Yard Log of each of `held` as `yard`'s tree does, which reached
+/// it at the time given, in seconds.
+fn on_main(yard: &Yard, held: &[(&str, u64)]) -> GitScenario {
     held.iter().fold(
         GitScenario::clean_on("main").committed("tip", &[]),
-        |scenario, (branch, reached)| {
-            let scenario = scenario.holding("HEAD", &root(branch), "1111111");
-            match reached {
-                Some(at) => scenario.adding("main", &root(branch), &[("2222222".to_owned(), *at)]),
-                None => scenario,
-            }
+        |scenario, (branch, at)| {
+            let (root, text) = yard.root_of(branch);
+            let key = text.lines().find_map(|line| line.strip_prefix("key: "));
+            yard.held_by(scenario, "HEAD", branch).bringing(
+                "main",
+                &root,
+                key.unwrap(),
+                ("2222222", *at),
+            )
         },
     )
 }
@@ -84,11 +82,6 @@ fn key_of(yard: &Yard) -> String {
         .as_str()
         .unwrap()
         .to_owned()
-}
-
-/// The branch `yard` is on.
-fn branch_of(yard: &Yard) -> String {
-    yard.read("s1", &[])["branch"].as_str().unwrap().to_owned()
 }
 
 #[test]
@@ -120,12 +113,13 @@ fn shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_r
     assert!(output.status.success(), "{closed}");
     bring(&gone, "feat/gone", &tree);
     let branch = branch_of(&tree);
-    let git = on_main(&[
-        (&branch, Some(EPOCH)),
-        ("feat/later", Some(EPOCH + DAY)),
-        ("feat/held", Some(EPOCH)),
-        ("feat/gone", Some(EPOCH)),
-    ]);
+    let held = [
+        (branch.as_str(), EPOCH),
+        ("feat/later", EPOCH + DAY),
+        ("feat/held", EPOCH),
+        ("feat/gone", EPOCH),
+    ];
+    let git = on_main(&tree, &held);
 
     let output = publish(&tree, &git, &[]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
@@ -200,7 +194,7 @@ fn the_labels_file_binds_each_node_of_the_approved_spec_diff_to_its_label_after_
     let removed_label = removed["label"].as_str().unwrap().to_owned();
 
     let branch = branch_of(&yard);
-    let git = on_main(&[(&branch, Some(EPOCH))]);
+    let git = on_main(&yard, &[(&branch, EPOCH)]);
     let output = publish(&yard, &git, &["--format", "json"]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     let published: Value = serde_json::from_slice(&output.stdout).unwrap();

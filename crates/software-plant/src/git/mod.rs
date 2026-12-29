@@ -7,6 +7,7 @@ use std::{env, fs};
 
 use serde::{Deserialize, Serialize};
 
+mod ancestry;
 mod base;
 mod branch;
 mod head;
@@ -15,6 +16,7 @@ mod launcher;
 mod stopped;
 mod yard;
 
+pub use ancestry::{Ancestry, AncestryCall};
 pub use base::{Base, BaseCall, BaseFile};
 pub use branch::{Branch, BranchCall, Committed};
 pub use head::{COMMITS_FORMAT, Changed, Head, HeadCall, Logged, Made};

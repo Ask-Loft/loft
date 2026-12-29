@@ -5,7 +5,10 @@
 mod back;
 mod check;
 mod drop;
+mod idle;
 mod labels;
+mod refused;
+mod runs;
 mod seen;
 mod ship;
 mod under_lock;
@@ -13,10 +16,12 @@ mod under_lock;
 use std::process::Output;
 
 use serde_json::Value;
-use software_plant::GitScenario;
+use software_plant::{Clock, GitScenario};
 
-use super::{approve, gated, moving, planned, prove, specified, specifying};
-use crate::common::yard::{Yard, document};
+use super::{approve, commit, gated, moving, planned, prove, specified, specifying};
+use crate::common::EPOCH;
+use crate::common::served::{Served, log_of};
+use crate::common::yard::{Yard, document, on_head};
 
 /// An Assembly whose spec the person approved, at Build.
 pub fn building() -> Yard {
@@ -76,14 +81,79 @@ pub fn dropped(yard: &Yard, extra: &[&str]) -> (Output, Value) {
     (output, closed)
 }
 
-/// The path of the root of the Yard Log of the branch `yard` is on, relative to the tree.
-pub fn root(yard: &Yard) -> String {
-    root_of(yard.read("s1", &[])["branch"].as_str().unwrap())
+/// The branch `yard` is on.
+pub fn branch_of(yard: &Yard) -> String {
+    yard.read("s1", &[])["branch"].as_str().unwrap().to_owned()
 }
 
-/// The path of the root of the Yard Log of `branch`, relative to the tree.
-pub fn root_of(branch: &str) -> String {
-    format!(".yard/{branch}/yardlog.yaml")
+/// Where the Assembly in `yard` is merged: its branch and its base branch, with its Yard Log's
+/// key, its root relative to the tree and that root's text.
+pub struct Paths {
+    pub branch: String,
+    pub base: String,
+    pub key: String,
+    pub root: String,
+    text: String,
+}
+
+pub fn paths(yard: &Yard) -> Paths {
+    let read = yard.read("s1", &[]);
+    let branch = read["branch"].as_str().unwrap().to_owned();
+    let (root, text) = yard.root_of(&branch);
+    let given = |field: &str| read["yardLog"][field].as_str().unwrap().to_owned();
+    Paths {
+        base: given("base"),
+        key: given("key"),
+        branch,
+        root,
+        text,
+    }
+}
+
+/// `git` as it is once the base branch holds the Yard Log at `paths`, which `commit`, made at `at`
+/// seconds since the epoch, brought to it, as a merge that brings `.yard/` in does.
+pub fn merging(git: GitScenario, paths: &Paths, commit: &str, at: u64) -> GitScenario {
+    git.holding(&paths.base, &paths.root, &paths.text).bringing(
+        &paths.base,
+        &paths.root,
+        &paths.key,
+        (commit, at),
+    )
+}
+
+/// Makes the base branch of the Assembly in `yard` hold its Yard Log, which `commit`, made at
+/// `at` seconds since the epoch, added to it.
+pub fn merged_by(yard: &mut Yard, commit: &str, at: u64) {
+    let paths = paths(yard);
+    yard.git = merging(yard.git.clone(), &paths, commit, at);
+}
+
+/// Moves the tree of `yard` onto the base branch of the Assembly at `paths`, its tip `merge`, the
+/// commit made at `at` seconds since the epoch that added the Assembly's Yard Log to it.
+pub fn on_its_base(yard: &mut Yard, paths: &Paths, merge: &str, at: u64) {
+    yard.git = merging(on_head(&paths.base), paths, merge, at);
+    commit(yard, merge, at, "merge", "README.md");
+}
+
+/// Makes the base branch of the Assembly in `yard` hold its Yard Log, merged at the epoch the
+/// Assembly was made at.
+pub fn merged_into_base(yard: &mut Yard) {
+    merged_by(yard, "2e2e2e2", EPOCH);
+}
+
+/// Reads Yard Log as session `s1`'s main agent, `seconds` after the epoch the Assembly was made
+/// at.
+pub fn read_at(yard: &mut Yard, seconds: u64) -> Value {
+    yard.clock = Clock::fixed(EPOCH + seconds);
+    yard.read("s1", &[])
+}
+
+/// Asserts that `refused` refuses a change since the Assembly is shipped.
+pub fn says_shipped(refused: &Value) {
+    assert_eq!(refused["outcome"], "refused", "{refused}");
+    assert_eq!(refused["errors"][0]["kind"], "closed", "{refused}");
+    let message = refused["errors"][0]["message"].as_str().unwrap();
+    assert!(message.contains("the Assembly is shipped"), "{message}");
 }
 
 /// The last cycle of the Assembly a read gives.
@@ -92,17 +162,17 @@ pub fn last_cycle(read: &Value) -> &Value {
     cycles.last().unwrap()
 }
 
-/// `git` as it is once the base branch `base` holds the Yard Log whose root is `root`, as a merge
-/// that brings `.yard/` in makes it.
-pub fn holding_yard_log(git: GitScenario, base: &str, root: &str) -> GitScenario {
-    git.holding(base, root, "2222222")
+/// The page's read of the Yard Log of `branch` in the tree of `yard`, served as `yard` is now.
+pub fn page_read(yard: &Yard, branch: &str) -> Value {
+    let dir = yard.scratch.0.display().to_string();
+    let served = Served::start(yard, &["--tree", &dir]);
+    log_of(yard, &served, branch)
 }
 
-/// Makes the base branch of the Assembly in `yard` hold its Yard Log, as a merge that brings
-/// `.yard/` in does.
-pub fn merged_into_base(yard: &mut Yard) {
-    let read = yard.read("s1", &[]);
-    let base = read["yardLog"]["base"].as_str().unwrap().to_owned();
-    let root = root(yard);
-    yard.git = holding_yard_log(yard.git.clone(), &base, &root);
+/// Records a publish in the Yard Log of `branch` as session `s2`'s main agent, from the tree of
+/// `yard`.
+pub fn publish(yard: &Yard, branch: &str) -> (Output, Value) {
+    let output = yard.run(&["published", "--branch", branch, "--session", "s2"]);
+    let recorded = document("published", &output);
+    (output, recorded)
 }

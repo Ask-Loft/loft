@@ -18,7 +18,7 @@ requirements:
       - key: 01a23be9-04b6-7011-83c3-f7b43a48a247
         name: "The next label's number is one more than the highest number that any Assembly's labels file in the tree holds, starting at 1."
       - key: 01a23be9-04b6-7011-83c3-f7b57233f987
-        name: "Assemblies labeled by one publish take their numbers in the order of their recorded merges, and one with no recorded merge by the commit that first brought its Yard Log to the publish branch."
+        name: "Assemblies labeled by one publish take their numbers in the order of their recorded merges, and one with no recorded merge by the latest commit that brought its Yard Log to the publish branch."
       - key: 01a23be9-04b6-7011-83c3-f7b6922c74a3
         name: "An Assembly that has a label keeps it."
       - key: 01a23be9-04b6-7011-83c3-f7b797161f9b

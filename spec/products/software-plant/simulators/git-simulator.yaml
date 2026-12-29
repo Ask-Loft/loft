@@ -196,7 +196,7 @@ requirements:
       - key: 01a164cf-8fd5-7533-a02e-c0521d4db6c6
         name: "`config --get <name>` prints the value of a name the scenario sets, and exits 1 and prints nothing for one it does not set."
       - key: 01a164cf-8fd5-7533-a02e-c053f8d7d124
-        name: "`rev-parse -q --verify <revision>:<path>` prints the object id the scenario gives the path at the revision, and exits 1 and prints nothing where it gives none."
+        name: "`grep -q -F -e <text> <revision> -- <path>` prints nothing and exits 0 where what the scenario gives the path at the revision holds the text, 1 where it does not or gives the path nothing, and 128 with git's `unable to resolve revision` message for a revision that names no commit."
       - key: 01a169c2-313f-70fe-a064-ad6feaedaefb
         name: "`reflog show --format=%gs refs/heads/<branch> --` prints the subject of each entry the scenario gives the branch's reflog, newest first, and exits 128 with git's `bad revision` message for a branch whose reflog it does not give."
       - key: 01a169c2-313f-70fe-a064-ad708e34e9fc
@@ -204,9 +204,17 @@ requirements:
       - key: 01a27ee1-3165-75e3-a64d-246927ec889a
         name: "`for-each-ref --format=%(upstream:short) refs/heads/<branch>` prints the upstream the scenario gives a local branch, an empty line for a local branch it gives none, and nothing for a branch that is not local."
       - key: 01a2c049-eab1-75ef-b349-930511a1a2ac
-        name: "`log --first-parent --diff-filter=A --format=%H %ct <revision> -- <path>` prints, newest first, the id and the committer time in seconds of each commit that the scenario gives the revision's first-parent chain as adding the path."
+        name: "`-c log.diffMerges=separate log -1 --first-parent -m --root --no-follow --no-show-signature --no-textconv --diff-filter=AM --format=%H %ct -S<text> <revision> -- <path>` prints the id and the committer time in seconds of the latest commit that the scenario gives the revision's first-parent chain as bringing the text into the path."
       - key: 01a2c049-eab1-75ef-b349-930631e365c4
-        name: "`log --first-parent --diff-filter=A --format=%H %ct HEAD -- <path>` exits 128 with git's message on a branch with no commit yet."
+        name: "That `log` exits 128 with git's `bad revision` message for a revision that names no commit, as `HEAD` and the branch checked out do before the first commit."
+      - key: 01a2c1c6-bf9c-74a2-8b0c-2f85a67aeafa
+        name: "That `log` exits 0 and prints nothing for a revision that names a commit, a remote-tracking branch included, whose first-parent chain never brought the text into the path."
+      - key: 01a2c2ae-a3fc-716d-a322-ccee278ee616
+        name: "`rev-parse -q --verify <commit>^2` prints the second parent the scenario gives a merge commit, and exits 1 and prints nothing for any other commit."
+      - key: 01a2c2ae-a3fc-716d-a322-ccefffa77879
+        name: "`rev-list --first-parent --parents <revision>..<revision> --` prints, newest first, each commit of the second revision's first-parent chain that the scenario gives and the first does not reach, each on a line before its parents, separated by spaces."
+      - key: 01a2c2ae-a3fc-716d-a322-ccf0693338e0
+        name: "That `rev-list` exits 128 with git's `bad revision` message where either revision names no commit."
       - key: 01a164cf-8fd5-7533-a02e-c054dfca0a97
         name: "Each of these calls run outside a repository exits 128 with git's message, except `config --get`, which exits 1."
   - key: 01a25769-5c33-70f3-947d-62935c16c7b0

@@ -1,19 +1,21 @@
 //! What Yard Client asks of git, through `loft-ports`' runner: where the worktree's top is, which
 //! branch it is on, where git keeps its own files for it and for the repository, whether it
 //! ignores `.yard/`, who the person is, what its configuration gives a name and whether it sets
-//! one to true, such as the `loft.yard` that turns Yard Client on, whether a revision holds a
-//! path, which local branch a branch was cut from, which branch it tracks, whether its
-//! configuration names a remote, the commit checked out, the commits made since another, and with
-//! which commit a path first reached a branch. Nothing else in this crate runs git.
+//! one to true, such as the `loft.yard` that turns Yard Client on, whether a revision holds a Yard
+//! Log, which local branch a branch was cut from, which branch it tracks, whether its
+//! configuration names a remote, the commit checked out, the commits made since another, with
+//! which commit a Yard Log reached a branch, and whether it came with another branch than its own.
+//! Nothing else in this crate runs git.
 
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Output};
 
 use loft_ports::git::{Git, first_line, if_found, outside_a_repository, succeeded, yes_or_no};
-use yardlog::Time;
 use yardlog::record::assembly::Commit;
+use yardlog::record::keys::YardLogKey;
 
 use crate::YardStoreError;
+use crate::ancestry::{arrival, goes_on_from, merged};
 
 /// The directory, under the worktree's own git directory, of Yard Log's locks, leases and
 /// journals, as `git rev-parse --git-path` is given it.
@@ -37,8 +39,10 @@ pub const CONFIG_GET: [&str; 2] = ["config", "--get"];
 /// A name's value in git's configuration as git reads a boolean, `true` or `false`, from every
 /// scope; exit 1 when it is unset, and 128 when git reads no boolean in it.
 pub const CONFIG_BOOL: [&str; 3] = ["config", "--type=bool", "--get"];
-/// The object a `<revision>:<path>` names; exit 1, with no message, when there is none.
-pub const VERIFY: [&str; 3] = ["rev-parse", "-q", "--verify"];
+/// Whether the file at a path of a revision holds a text, completed by the text, the revision, `--`
+/// and the path; exit 1 when it does not or the revision has no such path, and 128, `unable to
+/// resolve revision`, for a revision that names no commit.
+pub const HOLDS: [&str; 4] = ["grep", "-q", "-F", "-e"];
 /// The subject of each entry of a reference's reflog, newest first, completed by the reference
 /// and `--`; exit 128, `bad revision`, for a reference with no reflog.
 pub const REFLOG: [&str; 3] = ["reflog", "show", "--format=%gs"];
@@ -49,34 +53,38 @@ pub const SHOW_REF: [&str; 3] = ["show-ref", "--verify", "-q"];
 pub const UPSTREAM: [&str; 2] = ["for-each-ref", "--format=%(upstream:short)"];
 /// The commit checked out; exit 1, with no message, before the first commit.
 pub const HEAD_COMMIT: [&str; 4] = ["rev-parse", "-q", "--verify", "HEAD"];
+pub use crate::ancestry::{Arrival, BROUGHT, CHAIN, SECOND_PARENT, VERIFY};
 pub use crate::commits::COMMITS;
-/// The id and the committer time, in seconds, of each commit of a revision's first-parent chain
-/// that added a path, newest first, one per line, completed by the revision, `--` and the path; a
-/// merge counts as adding what its first parent lacked. Exit 128 on `HEAD` before the first
-/// commit.
-pub const ADDED: [&str; 4] = [
-    "log",
-    "--first-parent",
-    "--diff-filter=A",
-    "--format=%H %ct",
-];
 /// The start of git's messages for a range whose start names no commit it holds.
 const UNKNOWN_RANGE: [&str; 2] = ["fatal: Invalid revision range", "fatal: ambiguous argument"];
+/// The start of the message of git's `grep` for a revision that names no commit.
+const UNKNOWN_REVISION: &str = "fatal: unable to resolve revision";
 
 /// The subject git gives the reflog entry that created a branch, before what it was created from.
 const CREATED_FROM: &str = "branch: Created from ";
-/// The start of git's message for a reference that has no reflog, as of an unborn branch, and
-/// for a log of `HEAD` on a branch with no commit yet.
+/// The start of git's message for a reference that has no reflog, as of an unborn branch, for a
+/// log of `HEAD` on a branch with no commit yet, and for a [`CHAIN`] of what names no commit.
 const BAD_REVISION: &str = "fatal: bad revision";
 
 /// `.yard/` from the top of the worktree, as `check-ignore` is given it.
 pub const YARD_PATHSPEC: &str = ":/.yard/";
 
-/// The commit with which a path first reached a branch, and when it was committed.
+/// Yard Log's root as a revision holds it: its path from the top of the worktree, and Yard Log's
+/// key. The path alone does not tell one Yard Log from another, as a branch may take the name of
+/// an earlier one; the key does, which a root gives as its own or, where a merge joined two Yard
+/// Logs of one branch, among those merged into it.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Arrival {
-    pub commit: String,
-    pub at: Time,
+pub struct RootFile {
+    pub path: String,
+    pub key: YardLogKey,
+}
+
+impl RootFile {
+    /// The root's path as git is given it: from the top of the worktree, whichever directory the
+    /// call runs in.
+    fn pathspec(&self) -> String {
+        format!(":/{}", self.path)
+    }
 }
 
 /// The person, as git's configuration names them for the repository.
@@ -223,19 +231,31 @@ impl YardGit {
         Ok(if_found(&call, output)?.map(|out| first_line(&out) == "true"))
     }
 
-    /// Whether `revision` holds `path`, a path from the top of the worktree; no for a revision
-    /// that names nothing.
+    /// Whether `revision` holds the Yard Log whose root is `root`; no where it holds another at that
+    /// path, and for a revision that names nothing.
     ///
     /// # Errors
     ///
     /// `dir` is in no repository, or git fails or cannot be run.
-    pub fn holds(&self, dir: &Path, revision: &str, path: &str) -> Result<bool, YardStoreError> {
+    pub fn holds(
+        &self,
+        dir: &Path,
+        revision: &str,
+        root: &RootFile,
+    ) -> Result<bool, YardStoreError> {
         if revision.is_empty() || revision.starts_with('-') {
             return Ok(false);
         }
-        let object = format!("{revision}:{path}");
-        let call: Vec<&str> = VERIFY.into_iter().chain([object.as_str()]).collect();
-        self.yes(dir, &call)
+        let (key, path) = (root.key.to_string(), root.pathspec());
+        let call: Vec<&str> = HOLDS
+            .into_iter()
+            .chain([key.as_str(), revision, "--", path.as_str()])
+            .collect();
+        let output = self.run(dir, &call)?;
+        if said(&output, UNKNOWN_REVISION) {
+            return Ok(false);
+        }
+        Ok(yes_or_no(&call, output)?)
     }
 
     /// The commit checked out in the worktree that holds `dir`, or none before the first commit.
@@ -265,11 +285,8 @@ impl YardGit {
         let range = from.map_or_else(|| "HEAD".to_owned(), |from| format!("{from}..HEAD"));
         let call: Vec<&str> = COMMITS.into_iter().chain([range.as_str()]).collect();
         let output = self.run(dir, &call)?;
-        if output.status.code() == Some(128) {
-            let message = String::from_utf8_lossy(&output.stderr);
-            if UNKNOWN_RANGE.iter().any(|start| message.starts_with(start)) {
-                return Ok(None);
-            }
+        if UNKNOWN_RANGE.iter().any(|start| said(&output, start)) {
+            return Ok(None);
         }
         let printed = succeeded(&call, output)?;
         crate::commits::read(&printed)
@@ -280,11 +297,10 @@ impl YardGit {
             })
     }
 
-    /// With which commit `path`, from the top of the worktree, first reached `revision`, such as
-    /// `HEAD` or a base branch: the oldest commit of its first-parent chain that added it, which
-    /// is the merge that brought it from another branch, and when that was committed. None where
-    /// no such commit added it, before the first commit, or for a revision that would read as an
-    /// option.
+    /// The commit that brought the Yard Log whose root is `root` to `revision`, which holds it
+    /// ([`Self::holds`]), and when it was committed: the latest of its first-parent chain, so that a
+    /// merge reverted and made again counts as the later one. None where no commit brought it,
+    /// before the first commit, or for a revision that would read as an option.
     ///
     /// # Errors
     ///
@@ -294,28 +310,85 @@ impl YardGit {
         &self,
         dir: &Path,
         revision: &str,
-        path: &str,
+        root: &RootFile,
     ) -> Result<Option<Arrival>, YardStoreError> {
         if revision.is_empty() || revision.starts_with('-') {
             return Ok(None);
         }
-        let call: Vec<&str> = ADDED.into_iter().chain([revision, "--", path]).collect();
+        let (key, path) = (format!("-S{}", root.key), root.pathspec());
+        let call: Vec<&str> = BROUGHT
+            .into_iter()
+            .chain([key.as_str(), revision, "--", path.as_str()])
+            .collect();
         let output = self.run(dir, &call)?;
-        if output.status.code() == Some(128)
-            && String::from_utf8_lossy(&output.stderr).starts_with(BAD_REVISION)
-        {
+        if said(&output, BAD_REVISION) {
             return Ok(None);
         }
-        let printed = String::from_utf8_lossy(&succeeded(&call, output)?).into_owned();
-        let Some(oldest) = printed.lines().rfind(|line| !line.is_empty()) else {
+        let printed = first_line(&succeeded(&call, output)?);
+        if printed.is_empty() {
             return Ok(None);
-        };
-        arrival(oldest)
+        }
+        arrival(&printed)
             .map(Some)
             .ok_or_else(|| YardStoreError::Answer {
                 call: call.join(" "),
-                answer: format!("`{oldest}` is no commit and time in seconds"),
+                answer: format!("`{printed}` is no commit and time in seconds"),
             })
+    }
+
+    /// Whether the Yard Log whose root is `root`, which `base` holds ([`Self::holds`]), came there
+    /// with another branch than its own, the local branch `branch`, as with one cut from it and
+    /// merged first: a merge commit brought it in, `branch` holds a commit that `base` does not, and
+    /// no merge commit of `base`'s first-parent chain merged the latest commit of `branch`'s own that
+    /// `base` holds, as `branch`'s own merge would have. No where a commit with one parent brought
+    /// it in, as a squash makes, or `branch` is no local branch, since neither tells whose commits
+    /// came.
+    ///
+    /// # Errors
+    ///
+    /// `dir` is in no repository, or git fails, cannot be run or prints what is no commit and
+    /// time.
+    pub fn came_with_another(
+        &self,
+        dir: &Path,
+        base: &str,
+        branch: &str,
+        root: &RootFile,
+    ) -> Result<bool, YardStoreError> {
+        let own = self.chain(dir, base, &format!("refs/heads/{branch}"))?;
+        let Some(own) = own.filter(|own| !own.is_empty()) else {
+            return Ok(false);
+        };
+        if let Some(latest) = goes_on_from(&own)
+            && let Some(since) = self.chain(dir, latest, base)?
+            && merged(&since, latest)
+        {
+            return Ok(false);
+        }
+        let Some(arrival) = self.reached(dir, base, root)? else {
+            return Ok(false);
+        };
+        let second = [arrival.commit.as_str(), SECOND_PARENT].concat();
+        let call: Vec<&str> = VERIFY.into_iter().chain([second.as_str()]).collect();
+        self.yes(dir, &call)
+    }
+
+    /// What [`CHAIN`] prints of the commits of `revision`'s first-parent chain that `other` does not
+    /// reach; none where either names no commit.
+    fn chain(
+        &self,
+        dir: &Path,
+        other: &str,
+        revision: &str,
+    ) -> Result<Option<String>, YardStoreError> {
+        let range = format!("{other}..{revision}");
+        let call: Vec<&str> = CHAIN.into_iter().chain([range.as_str(), "--"]).collect();
+        let output = self.run(dir, &call)?;
+        if said(&output, BAD_REVISION) {
+            return Ok(None);
+        }
+        let printed = succeeded(&call, output)?;
+        Ok(Some(String::from_utf8_lossy(&printed).into_owned()))
     }
 
     /// The local branch that `branch` was created from, as the oldest entry of its reflog names
@@ -332,9 +405,7 @@ impl YardGit {
             .chain([reference.as_str(), "--"])
             .collect();
         let output = self.run(dir, &call)?;
-        if output.status.code() == Some(128)
-            && String::from_utf8_lossy(&output.stderr).starts_with(BAD_REVISION)
-        {
+        if said(&output, BAD_REVISION) {
             return Ok(None);
         }
         let subjects = String::from_utf8_lossy(&succeeded(&call, output)?).into_owned();
@@ -376,16 +447,10 @@ impl YardGit {
     }
 }
 
-/// The commit and time one line of [`ADDED`] prints, its id and its committer time in seconds
-/// apart by a space; none where it is not that.
-fn arrival(line: &str) -> Option<Arrival> {
-    let (commit, seconds) = line.split_once(' ')?;
-    let at = Time::from_unix_seconds(seconds.parse().ok()?).ok()?;
-    let is_id = !commit.is_empty() && commit.bytes().all(|byte| byte.is_ascii_hexdigit());
-    is_id.then(|| Arrival {
-        commit: commit.to_owned(),
-        at,
-    })
+/// Whether a call failed as git does for what it cannot find, exit 128, its message starting with
+/// `start`.
+fn said(output: &Output, start: &str) -> bool {
+    output.status.code() == Some(128) && String::from_utf8_lossy(&output.stderr).starts_with(start)
 }
 
 /// A path git printed from the directory `dir`, made absolute, with `.` and `..` resolved.

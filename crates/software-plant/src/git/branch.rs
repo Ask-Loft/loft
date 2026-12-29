@@ -18,16 +18,13 @@ pub enum BranchCall {
     Show,
 }
 
-/// The commits a branch adds after each commit, and the text of files at revisions.
+/// The commits a branch adds after each commit.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Branch {
     /// The commits after each commit, each after its parents, by that commit.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub commits: BTreeMap<String, Vec<Committed>>,
-    /// The text of each file at a revision, by `<revision>:<path>`.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub shown: BTreeMap<String, String>,
 }
 
 impl Branch {
@@ -96,17 +93,6 @@ impl GitScenario {
         );
         self
     }
-
-    /// The same repository in which the file at `path`, from the top level, holds `text` at
-    /// `revision`.
-    #[must_use]
-    pub fn shown(mut self, revision: &str, path: &str, text: &str) -> Self {
-        self.repository_mut()
-            .branch_history
-            .shown
-            .insert(format!("{revision}:{path}"), text.to_owned());
-        self
-    }
 }
 
 /// The call the arguments make and its operand, after any `-C` pairs were taken off.
@@ -126,12 +112,11 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(BranchCall, Vec<&'a str>)> 
 }
 
 /// The commits after a commit, each its id, its parents joined by spaces and its subject, joined
-/// by tabs and ended by a NUL; or
-/// the text of a file at a revision, and git's refusal where the scenario gives it none.
+/// by tabs and ended by a NUL; or the text of a file at a revision, as [`GitScenario::holding`]
+/// scripts it, and git's refusal where the scenario gives it none.
 pub(super) fn answer(call: BranchCall, operands: &[&str], repository: &Repository) -> Reply {
-    let history = &repository.branch_history;
     match call {
-        BranchCall::Commits => match history.commits.get(operands[0]) {
+        BranchCall::Commits => match repository.branch_history.commits.get(operands[0]) {
             Some(commits) => {
                 let mut out = Vec::new();
                 for committed in commits {
@@ -154,7 +139,7 @@ pub(super) fn answer(call: BranchCall, operands: &[&str], repository: &Repositor
             ),
         },
         BranchCall::Show => {
-            if let Some(text) = history.shown.get(operands[0]) {
+            if let Some(text) = repository.yard.files.get(operands[0]) {
                 return Reply::ok(text.clone());
             }
             let (revision, path) = operands[0].split_once(':').unwrap_or_default();

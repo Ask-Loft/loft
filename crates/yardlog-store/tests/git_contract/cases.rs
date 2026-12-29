@@ -3,25 +3,27 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::common::Scratch;
+use crate::common::{OTHER, OURS, Scratch, root_text};
 use software_plant::GitScenario;
 use software_plant::real_git::git;
 use yardlog_store::git::{
-    COMMON_DIR, CONFIG_BOOL, CONFIG_GET, CURRENT_BRANCH, GIT_PATH, LOCATE, REFLOG, SHOW_REF,
-    TOP_LEVEL, UPSTREAM, VERIFY, YARD_PATHSPEC,
+    COMMON_DIR, CONFIG_BOOL, CONFIG_GET, CURRENT_BRANCH, GIT_PATH, HOLDS, LOCATE, REFLOG, SHOW_REF,
+    TOP_LEVEL, UPSTREAM, YARD_PATHSPEC,
 };
 
-/// The blob of a file that holds `root\n`.
-const ROOT_BLOB: &str = "d8649da39ddf7910d29982e2f19cd9c0ff5ffe96";
+/// The root of the one Yard Log `main` holds, whose key is [`OURS`].
+pub const MAIN: &str = ".yard/main/yardlog.yaml";
+/// The root of a Yard Log no commit holds.
+pub const ABSENT: &str = ".yard/other/yardlog.yaml";
 
 /// The address of the remote `origin`, which no call reaches.
 const ORIGIN: &str = "https://example.com/shelf.git";
 
-/// A repository whose top level is `dir/repo`, holding `.yard/main/yardlog.yaml` committed on
-/// `main`, and the directory the calls run in.
+/// A repository whose top level is `dir/repo`, holding [`MAIN`] committed on `main`, and the
+/// directory the calls run in.
 pub fn committed(dir: &Scratch) -> PathBuf {
     let repo = dir.0.join("repo");
-    dir.put("repo/.yard/main/yardlog.yaml", "root\n");
+    dir.put(&format!("repo/{MAIN}"), &root_text(OURS));
     dir.put("repo/sub/deep/file", "x\n");
     git(&repo, &["init", "--quiet", "-b", "main"]);
     git(&repo, &["add", "."]);
@@ -32,10 +34,15 @@ pub fn committed(dir: &Scratch) -> PathBuf {
 /// The reflog of `main` once `committed` made its one commit.
 const STARTED: [&str; 1] = ["commit (initial): start"];
 
+/// The simulator's `branch` checked out at the commit of [`committed`], which holds [`MAIN`].
+fn at_start(branch: &str) -> GitScenario {
+    GitScenario::clean_on(branch)
+        .committed("start", &[])
+        .holding("HEAD", MAIN, &root_text(OURS))
+}
+
 fn clean(_: &Path) -> GitScenario {
-    GitScenario::clean_on("main")
-        .holding("HEAD", ".yard/main/yardlog.yaml", ROOT_BLOB)
-        .with_reflog("main", &STARTED)
+    at_start("main").with_reflog("main", &STARTED)
 }
 
 /// `committed`, with the remote `origin` at [`ORIGIN`], whose `main` is at `main`.
@@ -63,8 +70,7 @@ fn switched(dir: &Scratch, from: &str) -> PathBuf {
 /// The simulator's `topic`, created from `main` as `committed` left it, whose reflog is
 /// `subjects`.
 fn topic(subjects: &[&str]) -> GitScenario {
-    GitScenario::clean_on("topic")
-        .holding("HEAD", ".yard/main/yardlog.yaml", ROOT_BLOB)
+    at_start("topic")
         .with_branch("main")
         .with_reflog("main", &STARTED)
         .with_reflog("topic", subjects)
@@ -98,6 +104,7 @@ pub const CASES: [Case; 17] = [
         },
         |_| {
             GitScenario::clean_on("main")
+                .committed("ignore", &[])
                 .ignoring(YARD_PATHSPEC)
                 .with_reflog("main", &["commit: ignore", STARTED[0]])
         },
@@ -150,8 +157,7 @@ pub const CASES: [Case; 17] = [
         },
         |dir| {
             let common = dir.join("repo/.git");
-            GitScenario::clean_on("other")
-                .holding("HEAD", ".yard/main/yardlog.yaml", ROOT_BLOB)
+            at_start("other")
                 .with_branch("main")
                 .with_reflog("main", &STARTED)
                 .with_reflog("other", &["branch: Created from HEAD"])
@@ -274,6 +280,13 @@ pub fn calls() -> Vec<Vec<&'static str>> {
             .chain([reference, "--"])
             .collect::<Vec<_>>()
     };
+    let holds = |key: &'static str, revision: &'static str, path: &'static str| {
+        HOLDS
+            .iter()
+            .copied()
+            .chain([key, revision, "--", path])
+            .collect::<Vec<_>>()
+    };
     vec![
         reflog("refs/heads/main"),
         reflog("refs/heads/topic"),
@@ -299,7 +312,9 @@ pub fn calls() -> Vec<Vec<&'static str>> {
         with(&CONFIG_GET, "user.email"),
         with(&CONFIG_BOOL, "loft.yard"),
         with(&CONFIG_BOOL, "loft.other"),
-        with(&VERIFY, "HEAD:.yard/main/yardlog.yaml"),
-        with(&VERIFY, "HEAD:.yard/other/yardlog.yaml"),
+        holds(OURS, "HEAD", ":/.yard/main/yardlog.yaml"),
+        holds(OTHER, "HEAD", ":/.yard/main/yardlog.yaml"),
+        holds(OURS, "HEAD", ":/.yard/other/yardlog.yaml"),
+        holds(OURS, "gone", ":/.yard/main/yardlog.yaml"),
     ]
 }

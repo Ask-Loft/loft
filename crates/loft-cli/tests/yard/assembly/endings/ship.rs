@@ -1,16 +1,22 @@
 //! Shipping an Assembly through the commands: the agent records with `loft yard assembly pr` the
 //! pull request of the ship request the person approved, as it read it from the forge; a merged
 //! one, with its merge commit, ships the Assembly, as the base branch holding its Yard Log does.
-//! A shipped Assembly is at no station, takes no write but its merge and its publish, and reads
-//! as not yet published until a publish is recorded.
+//! A shipped Assembly is at no station, takes no write but its merge, the closing of its open pull
+//! request, which records a merge made by hand, and its publish, and reads as not yet published
+//! until a publish is recorded.
 
 use serde_json::json;
+use software_plant::Clock;
 
-use super::{approved_to_ship, at_qa, dropped, last_cycle, merged_into_base, pr, recorded};
+use super::{
+    approved_to_ship, at_qa, dropped, last_cycle, merged_by, merged_into_base, pr, read_at,
+    recorded, says_shipped,
+};
+use crate::common::EPOCH;
 use crate::common::snapshot::snapshot;
 use crate::common::stderr;
 use crate::common::yard::{Yard, block, document};
-use crate::yard::assembly::{ASK_AT_ORDER, assembly, gate_states};
+use crate::yard::assembly::{ASK_AT_ORDER, STARTED, assembly, gate_states};
 
 /// The address of the pull request [`pr`] records.
 const URL: &str = "https://forge.example/shelf/pull/7";
@@ -20,10 +26,7 @@ fn refused_as_shipped(yard: &Yard) {
     let before = snapshot(&yard.scratch.0);
     let output = yard.run_with(&["write", "--session", "s1"], ASK_AT_ORDER);
     assert_eq!(output.status.code(), Some(1));
-    let refused = document("write", &output);
-    assert_eq!(refused["errors"][0]["kind"], "closed", "{refused}");
-    let message = refused["errors"][0]["message"].as_str().unwrap();
-    assert!(message.contains("the Assembly is shipped"), "{message}");
+    says_shipped(&document("write", &output));
     assert!(snapshot(&yard.scratch.0) == before, "a file changed");
 }
 
@@ -258,11 +261,107 @@ fn an_assembly_its_base_branch_holds_reads_as_shipped_and_not_yet_published() {
     assert!(assembly.get("station").is_none(), "{assembly}");
     assert_eq!(assembly["published"], false);
     refused_as_shipped(&yard);
-    let (output, refused) = pr(&yard, "closed", &[]);
-    assert_eq!(output.status.code(), Some(1));
-    assert_eq!(refused["errors"][0]["kind"], "shipped", "{refused}");
-    // The record of its merge is the one it still takes.
+    // It takes no pull request but the one recorded as open, and that one only as it ended.
+    let another = ["--number", "8", "--state", "closed", "--url", URL];
+    let before = snapshot(&yard.scratch.0);
+    for (output, refused) in [pr(&yard, "open", &[]), recorded(&yard, &another)] {
+        assert_eq!(output.status.code(), Some(1));
+        assert_eq!(refused["errors"][0]["kind"], "shipped", "{refused}");
+        let message = refused["errors"][0]["message"].as_str().unwrap();
+        assert!(message.contains("its open pull request"), "{message}");
+    }
+    assert!(snapshot(&yard.scratch.0) == before, "a file changed");
     let (output, merged) = pr(&yard, "merged", &["--merge-commit", "m4m4m4m"]);
     assert!(output.status.success(), "{merged}");
     assert_eq!(merged["outcome"], "shipped");
+}
+
+/// An Assembly at Ship whose agent recorded its pull request as open 100 seconds in, its last
+/// change.
+fn with_its_pull_request_open() -> Yard {
+    let mut yard = approved_to_ship();
+    yard.clock = Clock::fixed(EPOCH + 100);
+    let (output, opened) = pr(&yard, "open", &[]);
+    assert!(output.status.success(), "{opened}");
+    yard
+}
+
+#[test]
+fn closing_the_pull_request_of_an_assembly_merged_by_hand_records_the_merge_the_base_branch_shows()
+{
+    let mut yard = with_its_pull_request_open();
+    merged_by(&mut yard, "4d4d4d4", EPOCH + 500);
+    yard.clock = Clock::fixed(EPOCH + 5_000);
+    let (output, closed) = pr(&yard, "closed", &[]);
+    assert!(output.status.success(), "{closed}");
+    assert_eq!(closed["outcome"], "recorded", "{closed}");
+    assert_eq!(closed["pull"]["state"], "closed", "{closed}");
+    assert_eq!(closed["assembly"]["state"], "shipped", "{closed}");
+    let read = read_at(&mut yard, 9_000);
+    assert_eq!(
+        read["revision"], closed["revision"],
+        "one write records both"
+    );
+    assert_eq!(read["yardLog"]["closedBy"], "merge");
+    let assembly = &read["yardLog"]["assembly"];
+    let merged = &assembly["merged"];
+    assert_eq!(merged["commit"], "4d4d4d4", "{merged}");
+    assert_eq!(merged["mergedAt"], "2026-01-01T00:08:20Z");
+    assert_eq!(merged["source"], "base");
+    let ship = last_cycle(&read);
+    assert_eq!(ship["end"]["how"], "merged", "{ship}");
+    assert_eq!(ship["atWork"], 500, "the figures stop at the merge");
+    let (output, again) = pr(&yard, "closed", &[]);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(again["errors"][0]["kind"], "shipped", "{again}");
+}
+
+#[test]
+fn closing_a_pull_request_after_a_fast_forward_dates_the_merge_by_the_change_before_the_closing() {
+    let mut yard = with_its_pull_request_open();
+    merged_by(&mut yard, "c0c0c0c", EPOCH - 100);
+    yard.clock = Clock::fixed(EPOCH + 5_000);
+    let (output, closed) = pr(&yard, "closed", &[]);
+    assert!(output.status.success(), "{closed}");
+    let read = read_at(&mut yard, 9_000);
+    let merged = &read["yardLog"]["assembly"]["merged"];
+    assert_eq!(merged["commit"], STARTED, "{merged}");
+    assert_eq!(merged["mergedAt"], "2026-01-01T00:01:40Z");
+    assert_eq!(last_cycle(&read)["atWork"], 100);
+}
+
+#[test]
+fn a_pull_request_closed_after_the_merge_was_recorded_leaves_that_merge_as_it_was() {
+    let mut yard = with_its_pull_request_open();
+    assert!(yard.run(&["close", "--session", "s1"]).status.success());
+    merged_by(&mut yard, "4d4d4d4", EPOCH + 500);
+    let before = read_at(&mut yard, 900);
+    let held = &before["yardLog"]["assembly"];
+    assert_eq!(held["merged"]["commit"], "4d4d4d4", "{held}");
+    yard.clock = Clock::fixed(EPOCH + 5_000);
+    let (output, closed) = pr(&yard, "closed", &[]);
+    assert!(output.status.success(), "{closed}");
+    let after = read_at(&mut yard, 9_000);
+    let assembly = &after["yardLog"]["assembly"];
+    assert_eq!(assembly["pulls"][1]["state"], "closed", "{assembly}");
+    assert_eq!(assembly["merged"], held["merged"]);
+    assert_eq!(assembly["cycles"], held["cycles"]);
+    assert_eq!(after["yardLog"]["closed"], before["yardLog"]["closed"]);
+    assert_eq!(after["yardLog"]["closedBy"], "agent");
+}
+
+#[test]
+fn the_closing_of_a_shipped_assembly_s_pull_request_says_that_the_assembly_is_shipped() {
+    let mut yard = with_its_pull_request_open();
+    merged_by(&mut yard, "4d4d4d4", EPOCH + 500);
+    let args = [
+        &["yard", "assembly", "pr", "--session", "s1", "--url", URL][..],
+        &["--number", "7", "--state", "closed"],
+    ];
+    let mut command = yard.scratch.command(Some(&yard.git), &yard.clock);
+    let output = command.args(args.concat()).output().unwrap();
+    assert!(output.status.success(), "{}", stderr(&output));
+    let said = String::from_utf8(output.stdout).unwrap();
+    let words = "Recorded the shipped Assembly's pull request #7 as closed; ";
+    assert!(said.starts_with(words), "{said}");
 }

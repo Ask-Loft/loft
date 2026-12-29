@@ -357,8 +357,7 @@ fn an_interruption_that_names_no_turn_leaves_the_named_one_to_its_own_end() {
 fn an_end_leaves_a_merged_yard_log_one_that_is_absent_and_the_trees_served_as_they_were() {
     for client in BOTH {
         let mut merged = assigned(client);
-        let root = format!(".yard/{BRANCH}/yardlog.yaml");
-        merged.git = merged.git.holding("develop", &root, "a1");
+        merged.hold("develop");
         let absent = Yard::with_spec();
         stopped(&absent);
         reply(&absent, &client.start(&absent, "s2"));

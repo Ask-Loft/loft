@@ -68,6 +68,7 @@ pub fn facts() -> Facts {
         model: Some("claude-opus-5-5".to_owned()),
         head: Some("c1".to_owned()),
         commits: Vec::new(),
+        heard: BTreeMap::new(),
         state_root: Some(STATE_ROOT.to_owned()),
         mirrored: false,
     }
