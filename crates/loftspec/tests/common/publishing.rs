@@ -1,8 +1,10 @@
 //! Publishing a tree that reads, as the publisher's tests do: in a clean repository, at a fixed
-//! time, and the tree with what the publish wrote.
+//! time, and the tree with what the publish wrote; and verifying a tree against its lock.
 
+use loftspec::canonical::Digest;
 use loftspec::change::publish::{
-    Lock, Made, Publication, PublishedAt, ReadTree, Refusal, RepoState, allocate, publish,
+    Lock, Made, Publication, PublishedAt, ReadTree, Refusal, RepoState, Root, Unverified, allocate,
+    publish, verify,
 };
 use loftspec::codec::Files;
 use loftspec::model::document::Document;
@@ -61,6 +63,29 @@ pub fn published(files: &Files) -> Files {
         "the tree is published"
     );
     tree
+}
+
+/// The lock of a publication that published.
+#[track_caller]
+pub fn lock(publication: Publication) -> Lock {
+    match publication {
+        Publication::Published { lock, .. } => lock,
+        other => panic!("the tree is published: {other:?}"),
+    }
+}
+
+/// Verifies a tree that reads.
+pub fn verify_files(files: &Files, lock: &Lock) -> Result<Digest, Unverified> {
+    verify(&ReadTree::read(files).unwrap(), lock)
+}
+
+/// The root on which the verification of `files` against `lock` fails.
+#[track_caller]
+pub fn mismatch(files: &Files, lock: &Lock) -> Root {
+    match verify_files(files, lock) {
+        Err(Unverified::Mismatch { root, .. }) => root,
+        other => panic!("a mismatch, not {other:?}"),
+    }
 }
 
 /// The labels a publish's allocation gives `document`, as text, in the order given.

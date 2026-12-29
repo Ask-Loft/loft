@@ -1,5 +1,10 @@
 # The workspace gate runs `cargo nextest run --workspace`.
 
+# The test locator's growth tests compare a run's wall-clock time with one four times as large.
+# Run one at a time, none of them is timed beside another.
+[test-groups]
+locator-growth = { max-threads = 1 }
+
 [profile.default]
 # A gate reports every failure, not the first: one red suite must not hide another.
 fail-fast = false
@@ -11,6 +16,10 @@ slow-timeout = { period = "60s", terminate-after = 10 }
 [[profile.default.overrides]]
 filter = 'test(/(^|::)[a-z_]*contract[a-z_]*::/)'
 priority = 10
+
+[[profile.default.overrides]]
+filter = 'package(loft-cli) & test(/^tree::locate::tests::growth::/)'
+test-group = 'locator-growth'
 
 # The tests of the crates whose tests start no process: they finish in seconds, and the quality
 # gate runs them alone with `cargo gate --group in-process`. A guard keeps these crates' tests

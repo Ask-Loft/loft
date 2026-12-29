@@ -63,6 +63,16 @@ pub struct OtherDocument {
     pub remote: String,
 }
 
+/// What a tree holds beside its document, in files of their own that no record of the document
+/// names: each file's content, none for a tree without the file.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Companions<T> {
+    /// The lint configuration, `spec/lint.yaml`.
+    pub lint: Option<T>,
+    /// The monitoring declaration, `spec/berth.yaml`.
+    pub monitoring: Option<T>,
+}
+
 /// A whole document. Products are in the manifest's order (AC-241); root Components, edges,
 /// registry entries and decisions are in no meaningful order. The publish branch is named only
 /// when it is not `main` (AC-276). A connected document publishes through its remote; the mark

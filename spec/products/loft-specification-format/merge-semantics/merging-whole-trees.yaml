@@ -87,9 +87,11 @@ requirements:
     statement:
       form: ubiquitous
       system: "The tree merger"
-      shall: "merge the manifest, `spec/labels.yaml` and `spec/lint.yaml` as the merge driver merges each of them."
+      shall: "merge the manifest, `spec/labels.yaml`, `spec/lint.yaml`, `spec/berth.yaml` and each copy of another document's Interface as the merge driver merges each of them."
     mentions:
       - 01a13070-322f-7493-9495-407d4cc6ccae
+      - 01a1faaa-a9cf-72d3-a6d9-ef9bf7531ad4
+      - 01a2bbfa-c1d3-742c-8532-42101bea56b3
     criteria:
       - key: 01a158d8-c6e0-708e-a3c7-641582cff74d
         name: "The manifest of the result is the file that the merge driver writes for the three manifests."
@@ -99,6 +101,14 @@ requirements:
         name: "`spec/lint.yaml` that one side changed is that side's file in the result."
       - key: 01a158d8-c6e0-708e-a3c7-64181f771baa
         name: "`spec/lint.yaml` that both sides changed to the same contents is those contents in the result."
+      - key: 01a2bbfa-c1d5-7301-8b90-ada715189ebb
+        name: "`spec/berth.yaml` that one side added, changed or removed, and the other left as it was, is in the result as the first side left it."
+      - key: 01a2bbfa-c1d5-7301-8b90-ada8177867c9
+        name: "`spec/berth.yaml` that both sides added or changed to the same contents is those contents in the result."
+      - key: 01a2bdf9-4a1f-742a-becc-951e90406ff3
+        name: "A copy of another document's Interface that one side changed is that side's copy in the result."
+      - key: 01a2bdfa-81f8-774e-aaa2-7dca0f7d206f
+        name: "A copy of another document's Interface that both sides changed to the same contents is those contents in the result."
   - key: 01a158d8-c6e0-708e-a3c7-6419ecf17696
     statement:
       form: unwanted
@@ -109,6 +119,32 @@ requirements:
       - key: 01a158d8-c6e0-708e-a3c7-641a8aafa64a
         name: "The refusal names `spec/lint.yaml`."
       - key: 01a158d8-c6e0-708e-a3c7-641b4ac68da5
+        name: "No merged tree is returned."
+  - key: 01a2bbfa-c1d5-7301-8b90-ada95183575b
+    statement:
+      form: unwanted
+      if: "both sides change `spec/berth.yaml` to different contents"
+      system: "the tree merger"
+      shall: "refuse the merge."
+    criteria:
+      - key: 01a2bbfa-c1d5-7301-8b90-adaaf95e9ee6
+        name: "The refusal names `spec/berth.yaml`."
+      - key: 01a2bbfa-c1d5-7301-8b90-adab9bae1cd6
+        name: "No merged tree is returned."
+      - key: 01a2bbfa-c1d5-7301-8b90-adacc0a40258
+        name: "Two sides that each add `spec/berth.yaml`, with different contents, are refused."
+      - key: 01a2bbfa-c1d5-7301-8b90-adad4b922117
+        name: "A side that removes `spec/berth.yaml` and a side that changes it are refused."
+  - key: 01a2bdf9-4a1f-742a-becc-951fb45ebc77
+    statement:
+      form: unwanted
+      if: "both sides change a copy of another document's Interface to different contents"
+      system: "the tree merger"
+      shall: "refuse the merge."
+    criteria:
+      - key: 01a2bdf9-4a1f-742a-becc-952038aa63ee
+        name: "The refusal names the copy's file."
+      - key: 01a2bdf9-4a1f-742a-becc-952115309659
         name: "No merged tree is returned."
   - key: 01a158d8-c6e0-708e-a3c7-641c6268fbeb
     statement:

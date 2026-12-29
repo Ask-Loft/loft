@@ -48,7 +48,8 @@ key. With the publish checked out, `loft status --base <the previous publish's c
 nodes it added, changed and removed, each with its key, label and file; `loft review --base` gives
 the same assertions with the nodes they are read against, moved ones included. A state is a whole
 tree, not a patch: read each changed node in full, with its Feature, its criteria and the
-Components it realizes.
+Components it realizes. Neither command lists a change to `spec/berth.yaml`: read its `git diff`
+from the previous publish's commit too, since the code has to send each event the file declares.
 
 Tell apart what the publish changed, what the code already does, and debt the code carried before
 it. Only the first is the change.
