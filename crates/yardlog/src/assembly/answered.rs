@@ -222,8 +222,9 @@ impl<'a> Change<'a> {
     /// references, through an edge the report draws from it, or holds beneath it, and each
     /// Requirement, with its criteria, that the change adds or changes in an Interface a node of
     /// the part provides or requires. A Component the change adds comes with its Constraints in
-    /// the first part that holds it, and `brought` keeps the Components the parts before this one
-    /// brought: a later part holds such a Component without its Constraints, but for one named.
+    /// the first part that holds it, and what they reference with them; `brought` keeps the
+    /// Components the parts before this one brought: a later part holds such a Component without
+    /// its Constraints, but for one named or one a node of the part references.
     pub(crate) fn part(
         &self,
         named: &BTreeSet<Key>,
@@ -233,29 +234,31 @@ impl<'a> Change<'a> {
             .filter(|node| self.upward(node.key).any(|key| named.contains(&key)))
             .map(|node| node.key)
             .collect();
+        let earlier: Vec<Key> = brought.intersection(&held).copied().collect();
+        for component in earlier {
+            let constraints = self.constraints(component);
+            held.retain(|key| !constraints.contains(key) || named.contains(key));
+        }
         let mut reached: Vec<Key> = held.iter().copied().collect();
         while let Some(key) = reached.pop() {
-            let new: Vec<Key> = (self.leads(key).chain(self.promised(key)))
+            let mut new: Vec<Key> = (self.leads(key).chain(self.promised(key)))
                 .filter(|found| held.insert(*found))
                 .collect();
-            reached.extend(new);
-        }
-        let components: Vec<Key> = (self.touched.iter())
-            .filter(|node| node.kind == "component" && node.touch == Touch::Added)
-            .map(|node| node.key)
-            .filter(|key| held.contains(key))
-            .collect();
-        for component in components {
-            let constraints = self.constraints(component);
-            if brought.insert(component) {
-                held.extend(constraints);
-            } else {
-                held.retain(|key| !constraints.contains(key) || named.contains(key));
+            if self.is_added(key, "component") && brought.insert(key) {
+                let constraints = self.constraints(key).into_iter();
+                new.extend(constraints.filter(|found| held.insert(*found)));
             }
+            reached.extend(new);
         }
         (self.touched.iter().copied())
             .filter(|node| held.contains(&node.key))
             .collect()
+    }
+
+    /// Whether the change adds `key` as a node of `kind`.
+    fn is_added(&self, key: Key, kind: &str) -> bool {
+        (self.touched.iter())
+            .any(|node| node.key == key && node.kind == kind && node.touch == Touch::Added)
     }
 
     /// Each node the change adds that `key` leads to: each an edge the report draws from it

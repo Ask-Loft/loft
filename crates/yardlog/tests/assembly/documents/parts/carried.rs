@@ -1,6 +1,7 @@
 //! What a part carries beside the nodes its aims name: the Constraints of each new Component it is
-//! the first part of the split to bring, and the Requirements of each Interface its Components
-//! provide or require.
+//! the first part of the split to bring, with what they reference, and the Requirements of each
+//! Interface its Components provide or require. A later part holds such a Component without its
+//! Constraints, but for one a node of its own references.
 
 use std::collections::BTreeSet;
 
@@ -23,8 +24,10 @@ const LOOKUP: &str = "01a1646f-0000-7000-8000-000000000131";
 const ANSWER: &str = "01a1646f-0000-7000-8000-000000000132";
 const ANSWERS: &str = "01a1646f-0000-7000-8000-000000000133";
 const LIMIT: &str = "01a1646f-0000-7000-8000-000000000134";
+/// A decision whose subject is the Component's Constraint.
+const IN_MEMORY: &str = "01a1646f-0000-7000-8000-000000000141";
 
-const NODES: [(&str, &str, &str, Option<&str>); 8] = [
+const NODES: [(&str, &str, &str, Option<&str>); 9] = [
     (READS, "feature", "Read a book", None),
     (LENDS, "feature", "Lend a book", None),
     (CATALOG, "component", "Catalog", None),
@@ -33,6 +36,7 @@ const NODES: [(&str, &str, &str, Option<&str>); 8] = [
     (ANSWER, "requirement", "Answer a lookup", Some(LOOKUP)),
     (ANSWERS, "criterion", "It answers at once.", Some(ANSWER)),
     (LIMIT, "constraint", "One lookup at a time", Some(LOOKUP)),
+    (IN_MEMORY, "decision", "Keep the catalog in memory", None),
 ];
 
 /// The report of a `spec-change` view whose change touches each node of `touched` as it says, and
@@ -95,6 +99,42 @@ fn a_new_component_only_a_later_part_holds_is_brought_by_that_part_with_its_cons
     let (subs, main) = parted(&change, &[(1, &[READS]), (2, &[LENDS])]);
     assert_eq!(subs[0], expected(&[(READS, A)]));
     assert_eq!(subs[1], expected(&[(LENDS, A), (CATALOG, A), (SMALL, A)]));
+    assert_eq!(main, []);
+}
+
+#[test]
+fn a_node_a_constraint_the_part_brings_references_comes_with_it() {
+    // No edge a `spec-change` view draws starts at a Constraint today; this holds the reach to
+    // following one that would.
+    let touched = [(READS, A), (LENDS, A), (CATALOG, A), (SMALL, A)];
+    let edges = [(READS, CATALOG, "realizes"), (SMALL, LENDS, "mentions")];
+    let change = report(&touched, &edges);
+    let (subs, main) = parted(&change, &[(1, &[READS]), (2, &[LENDS])]);
+    let reading = [(READS, A), (LENDS, A), (CATALOG, A), (SMALL, A)];
+    assert_eq!(subs[0], expected(&reading));
+    assert_eq!(subs[1], expected(&[(LENDS, A)]));
+    assert_eq!(main, []);
+}
+
+#[test]
+fn a_later_part_holds_a_constraint_brought_before_it_that_a_decision_of_its_own_names() {
+    let touched = [
+        (READS, A),
+        (LENDS, A),
+        (CATALOG, A),
+        (SMALL, A),
+        (IN_MEMORY, A),
+    ];
+    let edges = [
+        (READS, CATALOG, "realizes"),
+        (LENDS, CATALOG, "realizes"),
+        (IN_MEMORY, SMALL, "subject"),
+    ];
+    let change = report(&touched, &edges);
+    let (subs, main) = parted(&change, &[(1, &[READS]), (2, &[LENDS, IN_MEMORY])]);
+    assert_eq!(subs[0], expected(&[(READS, A), (CATALOG, A), (SMALL, A)]));
+    let lending = [(LENDS, A), (CATALOG, A), (SMALL, A), (IN_MEMORY, A)];
+    assert_eq!(subs[1], expected(&lending));
     assert_eq!(main, []);
 }
 

@@ -40113,6 +40113,9 @@ links:
       - file: "crates/yardlog/tests/assembly/documents/parts/mod.rs"
         name: "a_node_the_spec_diff_adds_that_a_node_of_a_part_references_or_holds_beneath_it_is_in_the_part"
         body: 56eaf9240932f1d362698f8f8466c0ec543fb87f2e4e88eff38a8b3c76b10395
+      - file: "crates/yardlog/tests/assembly/documents/parts/carried.rs"
+        name: "a_later_part_holds_a_constraint_brought_before_it_that_a_decision_of_its_own_names"
+        body: c23cc56c1d8b368cc5dbb33fba94e9cbb2a7e331aba32695455dcbea35237398
   - node: 01a2bc0a-10be-7187-b2ae-a3a1c4e5af1c
     reviewed: d839674e770e6b2292bca2f2e5caba6f23ff618cb1df70e3e59591bb39205a80
     tests:
@@ -40131,12 +40134,18 @@ links:
       - file: "crates/yardlog/tests/assembly/documents/parts/carried.rs"
         name: "a_new_component_only_a_later_part_holds_is_brought_by_that_part_with_its_constraints"
         body: fd7b44927ebd8be30d202f8237c57fa59522f1122796e33ec8d72e135814c20c
+      - file: "crates/yardlog/tests/assembly/documents/parts/carried.rs"
+        name: "a_node_a_constraint_the_part_brings_references_comes_with_it"
+        body: b81a87f264668a2eef9453e5250b6d690ffbe073147ec8f0878c20a18df7291b
   - node: 01a2bc0a-10be-7187-b2ae-a3a37a49a0ec
     reviewed: 89e249ba4289bfeb410b6bf4042cfa0fa6224e38654796bd57372ce83e0ff2a7
     tests:
       - file: "crates/yardlog/tests/assembly/documents/parts/carried.rs"
         name: "the_first_part_that_brings_a_new_component_carries_its_constraints_and_a_later_one_does_not"
         body: 5da6aad915f8893de82295138078f6499df7874e230259dce665d335869a9e6a
+      - file: "crates/yardlog/tests/assembly/documents/parts/carried.rs"
+        name: "a_later_part_holds_a_constraint_brought_before_it_that_a_decision_of_its_own_names"
+        body: c23cc56c1d8b368cc5dbb33fba94e9cbb2a7e331aba32695455dcbea35237398
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/carried.rs"
         name: "a_later_part_takes_a_component_the_base_already_holds_as_the_base_holds_it"
         body: 7e2ada06acf91f99f38fa5a921b09665582eda45273fcf51dc7e0b52a68d7d2d
