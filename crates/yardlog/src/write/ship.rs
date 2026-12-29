@@ -232,9 +232,9 @@ pub fn may_be_merged(log: &YardLog) -> bool {
 }
 
 /// The merge of the Assembly whose Yard Log is `log` that git gives once the base branch holds
-/// Yard Log: `arrival`, the latest commit of the base branch's first-parent chain that brought Yard
-/// Log in, at its committer time, where that commit was made once the cycle under way started, as a
-/// merge or a squash makes one. A commit made before is the branch's own, which the base branch
+/// Yard Log: `arrival`, the commit of the base branch's first-parent chain that merged the
+/// Assembly's branch, at its committer time, where that commit was made once the cycle under way
+/// started, as a merge or a squash makes one. A commit made before is the branch's own, which the base branch
 /// took over unchanged: the merge is then `head`, the commit checked out, or the arrival where
 /// none is, dated by the last change Yard Log holds.
 #[must_use]

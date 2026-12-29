@@ -17,6 +17,7 @@ use yardlog::actor::act::{Agent, Time};
 use yardlog::input::read_batch;
 use yardlog::record::keys::{Key, YardLogKey};
 use yardlog::write::{Context, Refusal, Reports, Written};
+use yardlog_store::ancestry::Arrival;
 use yardlog_store::git::{RootFile, YardGit};
 use yardlog_store::{Place, Updated, YardStore, YardStoreError};
 
@@ -137,6 +138,34 @@ pub fn dated(repo: &Path, at: u64, args: &[&str]) {
         .output()
         .unwrap();
     assert!(output.status.success(), "git {args:?}: {output:?}");
+}
+
+/// Each commit of `repo` that a branch reaches, as git tells it: its id, when it was committed and
+/// its parents.
+pub fn commits(repo: &Path) -> Vec<Arrival> {
+    let format = "--format=%H%x09%ct%x09%P";
+    let output = git_output(repo, &["log", "--all", "--no-show-signature", format]);
+    let printed = String::from_utf8(output.stdout).unwrap();
+    let commit = |line: &str| {
+        let fields: Vec<&str> = line.split('\t').collect();
+        Arrival {
+            commit: fields[0].to_owned(),
+            at: Time::from_unix_seconds(fields[1].parse().unwrap()).unwrap(),
+            parents: fields[2].split_whitespace().map(str::to_owned).collect(),
+        }
+    };
+    printed.lines().map(commit).collect()
+}
+
+/// `scenario`, given each commit of `repo` on its parents: the first commit, which has none, only as
+/// the parent of others.
+pub fn descending(scenario: GitScenario, repo: &Path) -> GitScenario {
+    let commits = commits(repo);
+    let on_others = commits.iter().filter(|commit| !commit.parents.is_empty());
+    on_others.fold(scenario, |scenario, commit| {
+        let parents: Vec<&str> = commit.parents.iter().map(String::as_str).collect();
+        scenario.descending(&commit.commit, &parents)
+    })
 }
 
 /// Signs the tip of `main` in `repo`, and sets git to check signatures in its log with a checker

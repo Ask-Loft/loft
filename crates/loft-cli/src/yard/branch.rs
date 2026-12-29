@@ -12,6 +12,7 @@ use yardlog::record::keys::YardLogKey;
 use yardlog::write::Facts;
 use yardlog::write::ship::{self, Seen};
 use yardlog::{Actor, Time, YardLog};
+use yardlog_store::ancestry::Arrival;
 use yardlog_store::git::YardGit;
 use yardlog_store::{Held, Place, YardStore, YardStoreError};
 
@@ -96,16 +97,21 @@ impl Branch {
     }
 
     /// Whether the tip of the base branch `base`, as Yard Log's root records it, holds that root,
-    /// told by Yard Log's `key`: an earlier branch of the same name may have left another there.
-    /// A root that came with another branch, merged before this one, does not count.
+    /// told by Yard Log's `key`, and this branch was merged into it ([`Branch::merge_into`]).
     pub fn base_holds(&self, base: &str, key: YardLogKey) -> Result<bool, Failure> {
+        Ok(self.merge_into(base, key)?.is_some())
+    }
+
+    /// The commit that merged this branch into the base branch `base`, whose tip holds Yard Log's
+    /// root, told by its `key`: an earlier branch of the same name may have left another there. A
+    /// root that came with another branch, merged before this one, does not count.
+    fn merge_into(&self, base: &str, key: YardLogKey) -> Result<Option<Arrival>, Failure> {
         let (tree, branch) = (self.tree(), self.store.branch());
-        if branch == base {
-            return Ok(false);
-        }
         let root = self.store.root_file(key);
-        Ok(self.git.holds(tree, base, &root)?
-            && !self.git.came_with_another(tree, base, branch, &root)?)
+        if branch == base || !self.git.holds(tree, base, &root)? {
+            return Ok(None);
+        }
+        Ok(self.git.own_merge(tree, base, branch, &root)?)
     }
 
     /// What a change to an Assembly's Yard Log `log` is given that only git and the machine know:
@@ -223,21 +229,16 @@ impl Branch {
         Ok(Some(Sighting { arrival, facts }))
     }
 
-    /// The latest commit of the first-parent chain of `log`'s base branch that brought in Yard Log,
-    /// at its committer time, where that branch holds it: what [`ship::merge_from_base`] dates the
-    /// merge by.
+    /// The commit that merged this branch, whose Yard Log is `log`, into its base branch, at its
+    /// committer time: what [`ship::merge_from_base`] dates the merge by.
     pub fn arrival(&self, log: &YardLog) -> Result<Option<Seen>, Failure> {
-        if !self.base_holds(&log.root.base, log.root.key)? {
-            return Ok(None);
-        }
-        let root = self.store.root_file(log.root.key);
-        let arrival = self.git.reached(self.tree(), &log.root.base, &root)?;
-        Ok(arrival.map(|arrival| (arrival.commit, arrival.at)))
+        let merge = self.merge_into(&log.root.base, log.root.key)?;
+        Ok(merge.map(|merge| (merge.commit, merge.at)))
     }
 }
 
 /// What git shows of an Assembly's merge, read before Yard Log's lock is taken: the commit of the
-/// base branch that brought in Yard Log ([`Branch::arrival`]), and what the end of the cycle is
+/// base branch that merged its branch ([`Branch::arrival`]), and what the end of the cycle is
 /// given, the commit checked out among it.
 pub struct Sighting {
     arrival: Seen,

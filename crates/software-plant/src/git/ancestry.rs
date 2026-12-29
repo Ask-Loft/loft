@@ -1,6 +1,6 @@
-//! The calls with which Yard Client learns whose commits a merge commit brought in, as the git
-//! simulator answers them from the commits and the tips a scenario gives: a commit's second
-//! parent, and the commits of a revision's first-parent chain that another does not reach.
+//! The calls with which Yard Client learns whose commits came to a branch, as the git simulator
+//! answers them from the commits and the tips a scenario gives: the commits of a revision's
+//! first-parent chain that another does not reach, and those of them that changed a path.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -12,10 +12,10 @@ use super::Reply;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum AncestryCall {
-    /// `git rev-parse -q --verify <commit>^2`
-    SecondParent,
-    /// `git rev-list --first-parent --parents <revision>..<revision> --`
+    /// `git rev-list --first-parent --parents --timestamp <revision>..<revision> --`
     Chain,
+    /// `git rev-list --first-parent <revision>..<revision> -- <path>`
+    Changed,
 }
 
 /// How the commits of a repository descend from each other, as far as a test gives it.
@@ -25,6 +25,12 @@ pub struct Ancestry {
     /// The parents of each commit, the first one first, by the commit.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub parents: BTreeMap<String, Vec<String>>,
+    /// The time each commit was made at, in seconds, by the commit; 0 for one it does not give.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub times: BTreeMap<String, u64>,
+    /// The commits that changed a path from what their first parent held, by the path.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub changed: BTreeMap<String, BTreeSet<String>>,
     /// The commit at the tip of each branch or other revision, by its name.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub tips: BTreeMap<String, String>,
@@ -35,9 +41,13 @@ impl Ancestry {
         self == &Self::default()
     }
 
-    /// Whether the scenario gives `revision` a tip, or gives it as a commit.
+    /// Whether the scenario gives `revision` a tip, or gives it as a commit, were it only as the
+    /// parent of another.
     pub(super) fn knows(&self, revision: &str) -> bool {
-        self.tips.contains_key(revision) || self.parents.contains_key(revision)
+        let mut parents = self.parents.values().flatten();
+        self.tips.contains_key(revision)
+            || self.parents.contains_key(revision)
+            || parents.any(|parent| parent == revision)
     }
 
     /// The commit `revision` names: the tip of a branch, or a commit itself.
@@ -45,8 +55,25 @@ impl Ancestry {
         self.tips.get(revision).map_or(revision, String::as_str)
     }
 
-    fn parents(&self, commit: &str) -> &[String] {
+    pub(super) fn parents(&self, commit: &str) -> &[String] {
         self.parents.get(commit).map_or(&[], Vec::as_slice)
+    }
+
+    /// Whether `commit` changed `path` from what its first parent held.
+    fn changes(&self, commit: &str, path: &str) -> bool {
+        (self.changed.get(path)).is_some_and(|commits| commits.contains(commit))
+    }
+
+    /// Each commit of `revision`'s first-parent chain that `other` does not reach, newest first;
+    /// none for a revision whose commit the scenario does not give.
+    fn chain<'a>(&'a self, other: &'a str, revision: &'a str) -> Vec<&'a str> {
+        let reached = self.reached(self.commit(other));
+        let tip = self.knows(revision).then(|| self.commit(revision));
+        std::iter::successors(tip, |commit| {
+            self.parents(commit).first().map(String::as_str)
+        })
+        .take_while(|commit| !reached.contains(commit))
+        .collect()
     }
 
     /// Every commit that `commit` reaches, itself included.
@@ -62,16 +89,33 @@ impl Ancestry {
     }
 }
 
+/// The path from the top of the worktree that a pathspec opened by `:/` names, as Yard Client gives
+/// every one, whichever directory the call runs in; none for any other, which the simulator does
+/// not answer.
+pub(super) fn from_top(pathspec: &str) -> Option<&str> {
+    pathspec.strip_prefix(":/")
+}
+
 /// The call the arguments make and its operands, after any `-C` pairs were taken off.
 pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(AncestryCall, Vec<&'a str>)> {
     match rest {
-        ["rev-parse", "-q", "--verify", revision] => {
-            let commit = revision.strip_suffix("^2")?;
-            Some((AncestryCall::SecondParent, vec![commit]))
-        }
-        ["rev-list", "--first-parent", "--parents", range, "--"] => {
+        [
+            "rev-list",
+            "--first-parent",
+            "--parents",
+            "--timestamp",
+            range,
+            "--",
+        ] => {
             let (other, revision) = range.split_once("..")?;
             Some((AncestryCall::Chain, vec![other, revision]))
+        }
+        ["rev-list", "--first-parent", range, "--", path] => {
+            let (other, revision) = range.split_once("..")?;
+            Some((
+                AncestryCall::Changed,
+                vec![other, revision, from_top(path)?],
+            ))
         }
         _ => None,
     }
@@ -85,37 +129,26 @@ pub(super) fn answer<'a>(
     ancestry: &Ancestry,
     named: impl Fn(&'a str) -> Option<&'a str>,
 ) -> Reply {
-    match call {
-        AncestryCall::SecondParent => match ancestry.parents(operands[0]).get(1) {
-            Some(parent) => Reply::ok(format!("{parent}\n")),
-            None => Reply::fail(1, ""),
-        },
-        AncestryCall::Chain => {
-            let (other, revision) = (operands[0], operands[1]);
-            match named(other).zip(named(revision)) {
-                Some((other, revision)) => chain(ancestry, other, revision),
-                None => Reply::fail(128, format!("fatal: bad revision '{other}..{revision}'\n")),
-            }
-        }
-    }
+    let (other, revision) = (operands[0], operands[1]);
+    let Some((from, to)) = named(other).zip(named(revision)) else {
+        return Reply::fail(128, format!("fatal: bad revision '{other}..{revision}'\n"));
+    };
+    let chain = ancestry.chain(from, to).into_iter();
+    let lines: String = match call {
+        AncestryCall::Chain => chain.map(|commit| dated(ancestry, commit)).collect(),
+        AncestryCall::Changed => chain
+            .filter(|commit| ancestry.changes(commit, operands[2]))
+            .flat_map(|commit| [commit, "\n"])
+            .collect(),
+    };
+    Reply::ok(lines)
 }
 
-/// What `rev-list --first-parent --parents <other>..<revision> --` prints: each commit of
-/// `revision`'s first-parent chain that `other` does not reach, newest first, each on a line before
-/// its parents; nothing for a revision whose commit the scenario does not give.
-fn chain(ancestry: &Ancestry, other: &str, revision: &str) -> Reply {
-    let reached = ancestry.reached(ancestry.commit(other));
-    let mut out = String::new();
-    let mut next = (ancestry.knows(revision)).then(|| ancestry.commit(revision));
-    while let Some(commit) = next.filter(|commit| !reached.contains(commit)) {
-        let parents = ancestry.parents(commit);
-        out.push_str(commit);
-        for parent in parents {
-            out.push(' ');
-            out.push_str(parent);
-        }
-        out.push('\n');
-        next = parents.first().map(String::as_str);
-    }
-    Reply::ok(out)
+/// The line `rev-list --parents --timestamp` prints of `commit`: the time it was made at, its id
+/// and its parents, separated by spaces.
+fn dated(ancestry: &Ancestry, commit: &str) -> String {
+    let at = ancestry.times.get(commit).copied().unwrap_or_default();
+    let mut words = vec![at.to_string(), commit.to_owned()];
+    words.extend_from_slice(ancestry.parents(commit));
+    words.join(" ") + "\n"
 }

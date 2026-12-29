@@ -18,7 +18,7 @@ use yardlog::codec::labels::read_labels;
 
 use super::{approved_to_ship, branch_of, dropped, pr};
 use crate::common::snapshot::snapshot;
-use crate::common::yard::Yard;
+use crate::common::yard::{Yard, root_key};
 use crate::common::{EPOCH, stderr, stdout};
 use crate::yard::assembly::specify::SHARE;
 use crate::yard::assembly::{approve, assembly, specified, specifying, started_with};
@@ -51,13 +51,8 @@ fn on_main(yard: &Yard, held: &[(&str, u64)]) -> GitScenario {
         GitScenario::clean_on("main").committed("tip", &[]),
         |scenario, (branch, at)| {
             let (root, text) = yard.root_of(branch);
-            let key = text.lines().find_map(|line| line.strip_prefix("key: "));
-            yard.held_by(scenario, "HEAD", branch).bringing(
-                "main",
-                &root,
-                key.unwrap(),
-                ("2222222", *at),
-            )
+            let (held, commit) = (yard.held_by(scenario, "HEAD", branch), ("2222222", *at));
+            held.bringing("main", &root, root_key(&text), commit)
         },
     )
 }

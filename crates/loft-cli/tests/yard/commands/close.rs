@@ -5,7 +5,9 @@
 use serde_json::json;
 
 use crate::common::snapshot::snapshot;
-use crate::common::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, block, cut_and_merged, document};
+use crate::common::yard::{
+    ASK, BRANCH, EPOCH_TEXT, Yard, block, cut_and_merged, document, root_key,
+};
 
 const TWO: &str = r#"[
   {"id": "shape", "kind": "stage", "title": "Shape it", "status": "active"},
@@ -128,19 +130,61 @@ fn yard_log_stays_open_where_the_base_branch_holds_another_at_its_path() {
     assert_eq!(yard.write("s1", ASK, &[])["outcome"], "written");
 }
 
-#[test]
-fn yard_log_that_a_branch_cut_from_its_own_brought_to_the_base_branch_stays_open() {
+/// Yard Log that the merge commit `5e5e5e5` brought into `develop` with another branch, cut from
+/// its own, which has gone on to the commit `a2a2a2a` since.
+fn brought_with_another() -> Yard {
     let mut yard = Yard::new();
     yard.write("s1", ASK, &[]);
-    let key = yard.read("s1", &[])["yardLog"]["key"].clone();
-    let (root, _) = yard.root_of(BRANCH);
     yard.hold("develop");
-    let (tip, merge) = ("a2a2a2a", "5e5e5e5");
+    let (root, text) = yard.root_of(BRANCH);
+    let (tip, merge) = ("a2a2a2a", ("5e5e5e5", 1_000));
     let git = yard.git.clone().committed(tip, &[]);
-    let git = git.bringing("develop", &root, key.as_str().unwrap(), (merge, 1_000));
-    yard.git = cut_and_merged(git, "develop", (BRANCH, tip), merge);
+    let git = git.bringing("develop", &root, root_key(&text), merge);
+    yard.git = cut_and_merged(git, "develop", (BRANCH, tip), merge.0);
+    yard
+}
+
+#[test]
+fn yard_log_that_a_branch_cut_from_its_own_brought_to_the_base_branch_stays_open() {
+    let yard = brought_with_another();
     assert_eq!(yard.read("s1", &[])["yardLog"]["closedBy"], "open");
     assert_eq!(yard.write("s1", ASK, &[])["outcome"], "written");
+}
+
+#[test]
+fn yard_log_that_another_branch_brought_reads_as_closed_by_the_merge_once_its_own_is_squashed() {
+    let mut yard = brought_with_another();
+    let (root, _) = yard.root_of(BRANCH);
+    // Other work on the base branch changes nothing of Yard Log.
+    let other = yard.git.clone().descending("c1c1c1c", &["5e5e5e5"]);
+    yard.git = other.at_tip("develop", "c1c1c1c");
+    assert_eq!(yard.read("s1", &[])["yardLog"]["closedBy"], "open");
+    let squash = yard.git.clone().descending("6f6f6f6", &["c1c1c1c"]);
+    let squash = squash.changing("6f6f6f6", 2_000, &[&root]);
+    yard.git = squash.at_tip("develop", "6f6f6f6");
+    assert_eq!(yard.read("s1", &[])["yardLog"]["closedBy"], "merge");
+}
+
+#[test]
+fn yard_log_closed_by_its_own_merge_stays_closed_where_a_branch_cut_from_its_own_is_merged_later() {
+    let mut yard = Yard::new();
+    yard.write("s1", ASK, &[]);
+    yard.hold("develop");
+    // Its own commit `a1a1a1a` was merged by the commit that brought Yard Log in, and the branch cut
+    // from `a2a2a2a` by the next one.
+    let git = yard.git.clone().committed("a3a3a3a", &[]);
+    yard.git = git
+        .descending("a1a1a1a", &["d0d0d0d"])
+        .descending("b0b0b0b", &["d0d0d0d", "a1a1a1a"])
+        .descending("a2a2a2a", &["a1a1a1a"])
+        .descending("5a5a5a5", &["a2a2a2a"])
+        .descending("5e5e5e5", &["b0b0b0b", "5a5a5a5"])
+        .descending("a3a3a3a", &["a2a2a2a"])
+        .at_tip("develop", "5e5e5e5")
+        .at_tip(BRANCH, "a3a3a3a");
+    assert_eq!(yard.read("s1", &[])["yardLog"]["closedBy"], "merge");
+    let refused = yard.write("s1", ASK, &[]);
+    assert_eq!(refused["errors"][0]["kind"], "closed", "{refused}");
 }
 
 #[test]
@@ -155,7 +199,8 @@ fn yard_log_joined_into_another_that_the_base_branch_holds_reads_as_closed_by_th
     let kept = yardlog::codec::read_root(joined.as_bytes()).unwrap();
     assert_eq!(kept.merged.len(), 1);
     assert_ne!(kept.key.to_string(), key);
-    yard.git = yard.git.clone().holding("develop", &root, &joined);
+    let git = yard.git.clone().holding("develop", &root, &joined);
+    yard.git = git.bringing("develop", &root, key, ("b0b0b0b", 1_000));
     assert_eq!(yard.read("s1", &[])["yardLog"]["closedBy"], "merge");
 }
 
