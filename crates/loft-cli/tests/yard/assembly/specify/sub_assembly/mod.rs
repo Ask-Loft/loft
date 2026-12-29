@@ -24,6 +24,7 @@ use std::process::Output;
 
 use serde_json::{Value, json};
 use software_plant::GitScenario;
+use software_plant::git::{BaseCall, Call};
 
 use super::SHARE;
 use super::parts::{
@@ -185,6 +186,23 @@ pub fn committing_spec(git: GitScenario, merge_base: &str, commits: &[&str]) -> 
         .map(|commit| following::made(commit, "Commit the specification", &[SPEC_FILE]))
         .collect();
     git.logging(&format!("{merge_base}..HEAD"), &made)
+}
+
+/// What git says where it fails to give a merge base.
+pub const UNREADABLE: &str = "fatal: unable to read the commit graph";
+
+/// `git` failing to give any merge base, saying [`UNREADABLE`].
+pub fn merge_base_failing(git: GitScenario) -> GitScenario {
+    let failure = format!("{UNREADABLE}\n");
+    git.failing(Call::Base(BaseCall::MergeBase), 128, &failure)
+}
+
+/// `git` stopped in a rebase of `branch` onto [`ONTO`], the base `develop` now, before it replayed
+/// `commit`, the branch's commit of `spec/`: git's HEAD holds none of the branch's commits since.
+pub fn rebase_stopped(git: GitScenario, branch: &str, commit: &str) -> GitScenario {
+    let git = committing_spec(git.base("refs/heads/develop", ONTO), ONTO, &[]);
+    let head_name = format!("refs/heads/{branch}");
+    git.rebasing(commit, &head_name).onto(ONTO, commit)
 }
 
 /// `git` in which the branch checked out, which left its base at `merge_base`, holds since only

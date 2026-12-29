@@ -5,15 +5,20 @@
 //! at that state, they say that no commit of the branch holds it, and give no other commit in its
 //! place. After a rebase they lead to the rewritten commit, never to the one it replaced, and read
 //! the same once git drops that one. A pin an earlier `loft` wrote with its view's commit leads
-//! where its state root does. A commit of `spec/` past Specify goes through where it holds the
-//! pinned state root.
+//! where its state root does. Where git cannot search the branch, as where it gives no merge base,
+//! fails to give one, or a rebase is stopped in the worktree, the read, the brief and the page give
+//! the state root alone, claiming no commit, and the brief says why. A commit of `spec/` past
+//! Specify goes through where it holds the pinned state root.
 
 use std::fs;
 
 use serde_json::{Value, json};
 use software_plant::GitScenario;
 
-use super::sub_assembly::{ONTO, REWRITTEN, committing_spec, holding, merged_since};
+use super::sub_assembly::{
+    ONTO, REWRITTEN, UNREADABLE, committing_spec, holding, merge_base_failing, merged_since,
+    rebase_stopped,
+};
 use super::{approve, assembly, moving, specified, specifying};
 use crate::common::Scratch;
 use crate::common::base::COMMIT;
@@ -248,14 +253,43 @@ fn where_git_gives_the_branch_no_merge_base_the_read_and_the_brief_claim_no_comm
 }
 
 #[test]
+fn where_git_fails_to_give_the_branch_s_merge_base_the_read_and_the_brief_claim_no_commit_and_name_git_s_error()
+ {
+    let mut yard = approved(true);
+    committed(&mut yard, &[COMMITTED]);
+    let root = assembly(&yard)["specDiff"]["stateRoot"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    yard.git = merge_base_failing(yard.git.clone());
+    let read = assembly(&yard);
+    let diff = &read["specDiff"];
+    assert_eq!(
+        (&diff["pinned"], &diff["stateRoot"]),
+        (&json!(true), &json!(root))
+    );
+    assert_eq!(
+        (diff.get("commit"), diff.get("committed")),
+        (None, None),
+        "{diff}"
+    );
+    assert_eq!(read["pins"][0].get("commit"), None, "{read}");
+    let text = brief(&yard);
+    let unsearched = format!(
+        "Pinned when spec approved passed, at the state root `{root}`, for which git could not \
+         search the branch: git could not give the branch's merge base with its base `develop`: "
+    );
+    assert!(text.contains(&unsearched), "{text}");
+    assert!(text.contains(UNREADABLE), "git's error: {text}");
+    assert!(!text.contains("holds yet"), "{text}");
+}
+
+#[test]
 fn while_a_rebase_of_the_branch_is_stopped_the_read_and_the_brief_claim_no_commit_until_it_ends() {
     let mut yard = approved(true);
     committed(&mut yard, &[COMMITTED]);
-    // The rebase onto ONTO stopped before it replayed COMMITTED, so git's HEAD holds none of the
-    // branch's commits since.
-    let git = committing_spec(yard.git.clone().base("refs/heads/develop", ONTO), ONTO, &[]);
-    let head_name = format!("refs/heads/{BRANCH}");
-    yard.git = git.rebasing(COMMITTED, &head_name).onto(ONTO, COMMITTED);
+    // The rebase onto ONTO stopped before it replayed COMMITTED.
+    yard.git = rebase_stopped(yard.git.clone(), BRANCH, COMMITTED);
     let read = assembly(&yard);
     let diff = &read["specDiff"];
     assert_eq!(
@@ -269,6 +303,45 @@ fn while_a_rebase_of_the_branch_is_stopped_the_read_and_the_brief_claim_no_commi
                    and the branch's commits are searched once it ends.";
     assert!(text.contains(waiting), "{text}");
     assert!(!text.contains("holds yet"), "{text}");
+}
+
+/// The pinned spec diff that a page server started now gives for the branch of `yard`.
+fn on_the_page(yard: &Yard) -> Value {
+    let served = Served::start(yard, &["--tree", &yard.scratch.0.display().to_string()]);
+    let branch = yard.read("s1", &[])["branch"].as_str().unwrap().to_owned();
+    log_of(yard, &served, &branch)["yardLog"]["assembly"]["specDiff"].clone()
+}
+
+#[test]
+fn the_page_names_the_pinned_state_root_alone_where_git_cannot_search_the_branch() {
+    let mut yard = approved(true);
+    // git can search the branch, and no commit of it holds the approved state yet.
+    let unheld = on_the_page(&yard);
+    assert_eq!(
+        (unheld.get("commit"), &unheld["committed"]),
+        (None, &json!(false)),
+        "{unheld}"
+    );
+    committed(&mut yard, &[COMMITTED]);
+    let searchable = yard.git.clone();
+    for unsearchable in [
+        searchable.clone().unrelated("refs/heads/develop"),
+        merge_base_failing(searchable.clone()),
+        rebase_stopped(searchable, BRANCH, COMMITTED),
+    ] {
+        yard.git = unsearchable;
+        let diff = on_the_page(&yard);
+        assert_eq!(
+            (&diff["pinned"], &diff["stateRoot"]),
+            (&json!(true), &unheld["stateRoot"]),
+            "{diff}"
+        );
+        assert_eq!(
+            (diff.get("commit"), diff.get("committed")),
+            (None, None),
+            "{diff}"
+        );
+    }
 }
 
 /// The reason the hook gives for denying session `s1`'s commit of `spec/`, with a page server

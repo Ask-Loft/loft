@@ -36795,6 +36795,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/pinned.rs"
         name: "a_spec_diff_approved_before_spec_was_committed_leads_to_the_commit_that_then_committed_it"
         body: 889a3d6e8523edc306d7873676af449638ae3bada847842744afb06c33f2f6d1
+      - file: "crates/loft-cli/tests/yard/assembly/specify/pinned.rs"
+        name: "the_page_names_the_pinned_state_root_alone_where_git_cannot_search_the_branch"
+        body: 6c2e09d806360e6cc24201bb433a0dd249376e1ed6b9ee39c9d6cb86c50aaa2d
   - node: 01a2bc0a-10bc-7633-9fb1-b79bc3e90ffb
     reviewed: 6beb9db15bef42fedd550d19d33f467d27fa380a06adc1d8e09259c2a76a4068
     tests:
@@ -36808,11 +36811,107 @@ links:
         name: "where_git_gives_the_branch_no_merge_base_the_read_and_the_brief_claim_no_commit_and_say_why"
         body: 5e5b134cb018a3e4ed4ee90969fc772b0129e2e07facbf881874a76b2cae69bf
       - file: "crates/loft-cli/tests/yard/assembly/specify/pinned.rs"
+        name: "where_git_fails_to_give_the_branch_s_merge_base_the_read_and_the_brief_claim_no_commit_and_name_git_s_error"
+        body: cee8b947b5d61f8e666606107d5a3b936d0e897b75389b2a5184b66bc4586767
+      - file: "crates/loft-cli/tests/yard/assembly/specify/pinned.rs"
         name: "while_a_rebase_of_the_branch_is_stopped_the_read_and_the_brief_claim_no_commit_until_it_ends"
-        body: 2973e2222fb073a95f5cb0d19b161ccc8f580d8f1d1ae5e6a41703e88f675baa
+        body: d7a289f25ad2559e78ec7d57b14a2215c3d8607a1e38178b31377d6f7fd507f7
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/accepted.rs"
         name: "the_sub_assembly_s_spec_diff_is_pinned_by_the_state_root_of_its_view_and_leads_to_the_commit_that_holds_it"
         body: b928d405b90f3bb7d9e8d50d19143b249613552a8380c508434a57ab9e6c77bf
+  - node: 01a2c0dd-e469-74a2-910e-49888ef8a63d
+    reviewed: c62af4de25b8b9d84295335dc1604197d4d888d247f0083e3364da5949347fe7
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/pinned.rs"
+        name: "where_git_gives_the_branch_no_merge_base_the_read_and_the_brief_claim_no_commit_and_say_why"
+        body: 5e5b134cb018a3e4ed4ee90969fc772b0129e2e07facbf881874a76b2cae69bf
+      - file: "crates/loft-cli/tests/yard/assembly/specify/pinned.rs"
+        name: "where_git_fails_to_give_the_branch_s_merge_base_the_read_and_the_brief_claim_no_commit_and_name_git_s_error"
+        body: cee8b947b5d61f8e666606107d5a3b936d0e897b75389b2a5184b66bc4586767
+  - node: 01a2c0dd-e469-74a2-910e-4989edc42ff6
+    reviewed: 84e0080c11dbb3b56c6b15facdc4bf02479cf99f4e8592f0573678ba6d56db22
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/pinned.rs"
+        name: "where_git_gives_the_branch_no_merge_base_the_read_and_the_brief_claim_no_commit_and_say_why"
+        body: 5e5b134cb018a3e4ed4ee90969fc772b0129e2e07facbf881874a76b2cae69bf
+      - file: "crates/loft-cli/tests/yard/assembly/specify/pinned.rs"
+        name: "where_git_fails_to_give_the_branch_s_merge_base_the_read_and_the_brief_claim_no_commit_and_name_git_s_error"
+        body: cee8b947b5d61f8e666606107d5a3b936d0e897b75389b2a5184b66bc4586767
+  - node: 01a2c0dd-e469-74a2-910e-498ac02e5643
+    reviewed: 60c1929c236fdcaa179ae8aa1c6265d1c6ce14d80e438b2744da1281aee371b2
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/pinned.rs"
+        name: "where_git_gives_the_branch_no_merge_base_the_read_and_the_brief_claim_no_commit_and_say_why"
+        body: 5e5b134cb018a3e4ed4ee90969fc772b0129e2e07facbf881874a76b2cae69bf
+  - node: 01a2c0dd-e469-74a2-910e-498b457b86f0
+    reviewed: a4abab1cd317d544da680df91996146200b3bcc4af514c512ab9e27c0956da03
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/pinned.rs"
+        name: "where_git_fails_to_give_the_branch_s_merge_base_the_read_and_the_brief_claim_no_commit_and_name_git_s_error"
+        body: cee8b947b5d61f8e666606107d5a3b936d0e897b75389b2a5184b66bc4586767
+  - node: 01a2c0dd-e469-74a2-910e-498c9984efa6
+    reviewed: 5cb33af131dbcc54e5ebfc6e7c3d4bd79bfd4dc40a5a1d189a2813f15682dc0f
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/pinned.rs"
+        name: "where_git_gives_the_branch_no_merge_base_the_read_and_the_brief_claim_no_commit_and_say_why"
+        body: 5e5b134cb018a3e4ed4ee90969fc772b0129e2e07facbf881874a76b2cae69bf
+      - file: "crates/loft-cli/tests/yard/assembly/specify/pinned.rs"
+        name: "where_git_fails_to_give_the_branch_s_merge_base_the_read_and_the_brief_claim_no_commit_and_name_git_s_error"
+        body: cee8b947b5d61f8e666606107d5a3b936d0e897b75389b2a5184b66bc4586767
+  - node: 01a2c0dd-e469-74a2-910e-498d097c417c
+    reviewed: 37c670909d8b05b1db04d36bbd45d0416d604978b87d22b3b4472dcb9e7c2fc6
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/unheld.rs"
+        name: "where_git_cannot_search_the_main_s_branch_the_brief_says_why_and_to_bring_the_part_once_it_can"
+        body: 172a1de554ca1c01b581039109349459082c3868e84d4f12293a50d95e1e0f2d
+  - node: 01a2c0dd-e469-74a2-910e-498e3da18f0a
+    reviewed: 9b1beb227741865f51361643c95abac98eb17235d723211591467c051bf6dad0
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/unheld.rs"
+        name: "where_git_cannot_search_the_main_s_branch_the_brief_says_why_and_to_bring_the_part_once_it_can"
+        body: 172a1de554ca1c01b581039109349459082c3868e84d4f12293a50d95e1e0f2d
+  - node: 01a2c0f3-8469-7312-b7de-9143127c73ba
+    reviewed: bbe264e29691fc708e7863b683ea40ae3e78266b91d3bc680bc64d9ceeff70f3
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/pinned.rs"
+        name: "the_page_names_the_pinned_state_root_alone_where_git_cannot_search_the_branch"
+        body: 6c2e09d806360e6cc24201bb433a0dd249376e1ed6b9ee39c9d6cb86c50aaa2d
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "an approved spec diff whose branch git could not search names its state root alone, in its document and in Build's record"
+        body: a97e87931ba8a01eacaa7887e665e072f0426c1856773fa850c15703014eaf54
+  - node: 01a2c0dd-e469-74a2-910e-4990a86385bd
+    reviewed: d5b9406ddabff3564ae32eadc4fe99f95c9df8028be470d0e9284c6873e6dcbf
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/pinned.rs"
+        name: "while_a_rebase_of_the_branch_is_stopped_the_read_and_the_brief_claim_no_commit_until_it_ends"
+        body: d7a289f25ad2559e78ec7d57b14a2215c3d8607a1e38178b31377d6f7fd507f7
+  - node: 01a2c0dd-e469-74a2-910e-49912e8c0f93
+    reviewed: a9a6921c2f28bfd9822e439bfc9e0f83f068a46c941d1051f071447f4b14f8a0
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/pinned.rs"
+        name: "while_a_rebase_of_the_branch_is_stopped_the_read_and_the_brief_claim_no_commit_until_it_ends"
+        body: d7a289f25ad2559e78ec7d57b14a2215c3d8607a1e38178b31377d6f7fd507f7
+  - node: 01a2c0dd-e469-74a2-910e-499217ca7a94
+    reviewed: 4725c8db35b6b7b87e7ef12639ee2379bd0c21b8537dc2facda59c48a346b0b5
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/pinned.rs"
+        name: "while_a_rebase_of_the_branch_is_stopped_the_read_and_the_brief_claim_no_commit_until_it_ends"
+        body: d7a289f25ad2559e78ec7d57b14a2215c3d8607a1e38178b31377d6f7fd507f7
+  - node: 01a2c0f3-8469-7312-b7de-91446a1eedbc
+    reviewed: 986be7f66689d2de5a291a772ef50320e6bc0371656d84dcbdc154deb19df495
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/unheld.rs"
+        name: "where_git_cannot_search_the_main_s_branch_the_brief_says_why_and_to_bring_the_part_once_it_can"
+        body: 172a1de554ca1c01b581039109349459082c3868e84d4f12293a50d95e1e0f2d
+  - node: 01a2c0f3-8469-7312-b7de-9145f13ec724
+    reviewed: bbe264e29691fc708e7863b683ea40ae3e78266b91d3bc680bc64d9ceeff70f3
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/pinned.rs"
+        name: "the_page_names_the_pinned_state_root_alone_where_git_cannot_search_the_branch"
+        body: 6c2e09d806360e6cc24201bb433a0dd249376e1ed6b9ee39c9d6cb86c50aaa2d
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "an approved spec diff whose branch git could not search names its state root alone, in its document and in Build's record"
+        body: a97e87931ba8a01eacaa7887e665e072f0426c1856773fa850c15703014eaf54
   - node: 01a23be9-04b6-7011-83c3-f76729645d6e
     reviewed: 7cceed8458015aa03e41ff2a25c571b4715ca78770fade13a54aa6143cf941ba
     tests:
@@ -38539,8 +38638,8 @@ links:
         name: "a_view_recorded_before_the_main_commits_its_approved_state_passes_nothing_and_says_what_it_waits_for"
         body: 8a9b11a6396fe651de6f5253d4e47819e2a76a209c5b90856cc3b7c77ac132f5
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/unheld.rs"
-        name: "where_git_cannot_search_the_main_s_branch_a_view_and_the_brief_say_so_and_advise_no_return"
-        body: e74882f3cb57731cfa725f9930ea5d6f524cf69be69c5771ff2a451a4181c352
+        name: "where_git_cannot_search_the_main_s_branch_a_view_says_why_names_no_node_and_advises_no_return"
+        body: e30816518812c8955f431217b1bb107f042b85f1e828161d997dd5bd4da6e012
   - node: 01a2bc0a-10bd-71c7-be31-e42ceb854edf
     reviewed: d10acc6115ece1e4198d7f028885009f45978e0b964914b19c118f7e66d33241
     tests:
@@ -38559,6 +38658,30 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/main_returns.rs"
         name: "a_sub_assembly_sent_back_by_the_revised_spec_diff_compares_its_next_view_at_the_commit_that_holds_the_revised_state"
         body: 7f442ae9c34a8f2252df2310582335cafd47d43d1d7e55e1834646f7c613bd3b
+  - node: 01a2c0dd-e46b-724f-8990-b0f073abd483
+    reviewed: d2afee77e3034de254cbc90fbbaea42b8e30e2d33972458d6202f39ffbbf122f
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/unheld.rs"
+        name: "where_git_cannot_search_the_main_s_branch_a_view_says_why_names_no_node_and_advises_no_return"
+        body: e30816518812c8955f431217b1bb107f042b85f1e828161d997dd5bd4da6e012
+  - node: 01a2c0dd-e46b-724f-8990-b0f180de7c87
+    reviewed: 6af167440c422d5100c9de95ab79dcd7a2ddd42ffce05758288289364837cb15
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/unheld.rs"
+        name: "where_git_cannot_search_the_main_s_branch_a_view_says_why_names_no_node_and_advises_no_return"
+        body: e30816518812c8955f431217b1bb107f042b85f1e828161d997dd5bd4da6e012
+  - node: 01a2c0dd-e46b-724f-8990-b0f2b923ac9c
+    reviewed: 6f820b146c442c5b165f7d44ea38942aa80c8f073fa9bd9f870eefdbd892fde9
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/unheld.rs"
+        name: "where_git_cannot_search_the_main_s_branch_a_view_says_why_names_no_node_and_advises_no_return"
+        body: e30816518812c8955f431217b1bb107f042b85f1e828161d997dd5bd4da6e012
+  - node: 01a2c0dd-e46b-724f-8990-b0f33cd10f1d
+    reviewed: 410c7edca09ae87eb04779ae79afd15afc734bf23b8c45c470d211fb6f650c26
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/unheld.rs"
+        name: "where_git_cannot_search_the_main_s_branch_a_view_says_why_names_no_node_and_advises_no_return"
+        body: e30816518812c8955f431217b1bb107f042b85f1e828161d997dd5bd4da6e012
   - node: 01a298c6-b80d-72be-b5a4-7a3f655d3851
     reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
     tests:
