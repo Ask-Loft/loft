@@ -133,15 +133,19 @@ fn a_label_the_main_gives_two_nodes_of_the_part_is_refused_saying_the_part_gives
     refused(&yard, &git, &sub, &words);
 }
 
+/// Changes the words of [`IN_ORDER`], so that the main's spec diff, and with it the part, holds it.
+fn in_order_changed(scratch: &Scratch) {
+    scratch.edit(
+        ADD_A_BOOK_FILE,
+        "Books list in the order they were added.",
+        "Books list in the order they were added, the newest last.",
+    );
+}
+
 #[test]
 fn two_nodes_of_the_part_that_trade_labels_in_the_main_are_written_with_the_traded_labels() {
     let yard = main_labeled(|scratch| {
-        let in_order = "Books list in the order they were added.";
-        scratch.edit(
-            ADD_A_BOOK_FILE,
-            in_order,
-            "Books list in the order they were added, the newest last.",
-        );
+        in_order_changed(scratch);
         labels_traded(scratch);
     });
     let (sub, git) = sub_started(&yard, |_| {});
@@ -150,4 +154,41 @@ fn two_nodes_of_the_part_that_trade_labels_in_the_main_are_written_with_the_trad
     let based = Scratch::with_reading_list();
     assert_eq!(label_of(&sub, ADDED), label_of(&based, IN_ORDER));
     assert_eq!(label_of(&sub, IN_ORDER), label_of(&based, ADDED));
+}
+
+#[test]
+fn a_label_the_base_gives_a_node_of_the_part_that_the_main_leaves_unlabeled_is_held_to_the_same_rule()
+ {
+    let in_order = label_of(&Scratch::with_reading_list(), IN_ORDER);
+    // The main gives Added the label the base gives In order, and leaves In order unlabeled, so
+    // that In order keeps the base's label, which Added then holds.
+    let yard = main_labeled(|scratch| {
+        in_order_changed(scratch);
+        rebound(scratch, IN_ORDER, "");
+        let taken = format!("  - key: {ADDED}\n    label: {in_order}\n");
+        rebound(scratch, ADDED, &taken);
+    });
+    let (sub, git) = sub_started(&yard, |_| {});
+    let label = format!("the label {in_order},");
+    let words = [IN_ORDER, &label, "which the part also gives", ADDED];
+    refused(&yard, &git, &sub, &words);
+}
+
+#[test]
+fn a_label_withdrawn_from_a_node_and_live_on_a_node_of_the_part_is_no_clash() {
+    let yard = main_three_ways();
+    let added = label_of(&yard.scratch, ADDED);
+    // The base gives Added no label, and keeps Added's as withdrawn from In order, outside the part.
+    let withdrawn = |scratch: &Scratch| {
+        let in_order = label_of(scratch, IN_ORDER);
+        rebound(scratch, ADDED, "");
+        let with = format!(
+            "  - key: {IN_ORDER}\n    label: {in_order}\n    withdrawn:\n      - {added}\n"
+        );
+        rebound(scratch, IN_ORDER, &with);
+    };
+    let (sub, git) = sub_started(&yard, withdrawn);
+    let (code, taken) = part(&yard, &git, &sub);
+    assert_eq!(code, Some(0), "{taken}");
+    assert_eq!(label_of(&sub, ADDED), added);
 }

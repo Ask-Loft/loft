@@ -40893,9 +40893,6 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
         name: "a_label_the_base_gives_a_node_of_the_part_that_the_main_leaves_unlabeled_is_kept"
         body: 5c8f45507f8e8ccba0d0ef0e7669ee87e03bd9662fc082b54bd58586a079a9da
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
-        name: "two_nodes_of_the_part_that_trade_labels_in_the_main_are_written_with_the_traded_labels"
-        body: 70642e4d6b40c2c9dffa2e40fb91b682416b6eb9bfd90d45f82635376609a7d7
   - node: 01a2bc0a-10be-7187-b2ae-a3d169be127f
     reviewed: c822b860b148fe264af60125d41fd0837e803a21848065b30c0b41959874c74c
     tests:
@@ -40986,18 +40983,6 @@ links:
   - node: 01a2bc0a-10be-7187-b2ae-a3dee6f4d855
     reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
-        name: "a_part_whose_label_the_base_gives_another_node_is_refused_naming_both"
-        body: aa68fa9a242d4a16657d478b36c9e89b016c0a193e6c23bb2a61560ce375acc2
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
-        name: "a_part_whose_label_the_base_gives_another_node_as_an_alias_is_refused_naming_both"
-        body: 1a63bda78be91153fc7315aaed929de1da2c7097cf0d544b76ceb476241421d6
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
-        name: "a_part_whose_label_the_base_keeps_for_a_removed_node_is_refused_naming_both"
-        body: b7315694c24d7cb583c26e2eba66e177ecca34924a42f1bf2b920dc78c554711
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
-        name: "a_label_the_main_gives_two_nodes_of_the_part_is_refused_saying_the_part_gives_it_twice"
-        body: d173850dcdb6f92c382a915b1e44c7f48e666ee94bbf5df1366b87aaee485a9d
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "a_branch_whose_yard_log_is_no_sub_assembly_s_is_refused"
         body: 8733cd4f393bb8cb46900448a34e6d3b3ce2a17199b4693d53048edbd4fb9869
@@ -41013,6 +40998,69 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "a_main_whose_branch_holds_its_approved_state_in_no_commit_is_refused_naming_both"
         body: 7228b1e7e53fa4bb30c8daa527379fd5be00e01758e2fba0043d493731d5300e
+  - node: 01a2c0f3-846b-7522-ba14-a012d2241e1e
+    reviewed: b399d58d37f4b998d995ecb7f929243b0e17fb8666e008bae9a92502839f61aa
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
+        name: "a_part_whose_label_the_base_gives_another_node_is_refused_naming_both"
+        body: aa68fa9a242d4a16657d478b36c9e89b016c0a193e6c23bb2a61560ce375acc2
+  - node: 01a2c0f3-846b-7522-ba14-a0132569ea25
+    reviewed: 0dafbc3ea814a41e9bc25afaf144bbac304666cf1e9325be6e119d5352911f3d
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
+        name: "a_part_whose_label_the_base_gives_another_node_as_an_alias_is_refused_naming_both"
+        body: 1a63bda78be91153fc7315aaed929de1da2c7097cf0d544b76ceb476241421d6
+  - node: 01a2c0f3-846b-7522-ba14-a0147d95b632
+    reviewed: fb0ba9bdb244fa5b87106c933de3f764c006fe9009e7017c28bfd48337a3b166
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
+        name: "a_part_whose_label_the_base_keeps_for_a_removed_node_is_refused_naming_both"
+        body: b7315694c24d7cb583c26e2eba66e177ecca34924a42f1bf2b920dc78c554711
+  - node: 01a2c0f3-846b-7522-ba14-a015f580c940
+    reviewed: ec1349848b4041414c88976db28c21301ec3d4e6f08567192714f4719b75977b
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
+        name: "a_label_the_base_gives_a_node_of_the_part_that_the_main_leaves_unlabeled_is_held_to_the_same_rule"
+        body: b959693d2a8e89ec9e3f2d7b88a9bce968a36a4e0dc68c62b063f21f8ac6b9c8
+  - node: 01a2c0d0-d6aa-7173-8575-6e80c142caf8
+    reviewed: 533f1e558a6474940b329d0f90182d6e15ba5b4c797b1e43f8082de14d708242
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
+        name: "a_part_whose_label_the_base_gives_another_node_as_an_alias_is_refused_naming_both"
+        body: 1a63bda78be91153fc7315aaed929de1da2c7097cf0d544b76ceb476241421d6
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
+        name: "a_label_the_main_gives_two_nodes_of_the_part_is_refused_saying_the_part_gives_it_twice"
+        body: d173850dcdb6f92c382a915b1e44c7f48e666ee94bbf5df1366b87aaee485a9d
+  - node: 01a2c0d0-d6aa-7173-8575-6e8119696cec
+    reviewed: 23bbee89c8f4ee9075299251fd6016ab9abedbe9ded0f421a706746bd3903461
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
+        name: "two_nodes_of_the_part_that_trade_labels_in_the_main_are_written_with_the_traded_labels"
+        body: 27562a1a3f340d4d90af6a6cd05d5f3c713bfe41b4bda7c8414399f878d96843
+  - node: 01a2c0d0-d6aa-7173-8575-6e8221cd2dbf
+    reviewed: 96e2c2e0ece2d5f8d774ef69d26f8f985fc6bc7bfc36e990a4fc99accba9a503
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
+        name: "a_label_withdrawn_from_a_node_and_live_on_a_node_of_the_part_is_no_clash"
+        body: d74ee97d30b975e996e2e812e403af6fa8515c8f568fbefeb9b5457b5fa5aa24
+  - node: 01a2c0d0-d6aa-7173-8575-6e8369423947
+    reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
+        name: "a_part_whose_label_the_base_gives_another_node_is_refused_naming_both"
+        body: aa68fa9a242d4a16657d478b36c9e89b016c0a193e6c23bb2a61560ce375acc2
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
+        name: "a_part_whose_label_the_base_gives_another_node_as_an_alias_is_refused_naming_both"
+        body: 1a63bda78be91153fc7315aaed929de1da2c7097cf0d544b76ceb476241421d6
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
+        name: "a_part_whose_label_the_base_keeps_for_a_removed_node_is_refused_naming_both"
+        body: b7315694c24d7cb583c26e2eba66e177ecca34924a42f1bf2b920dc78c554711
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
+        name: "a_label_the_main_gives_two_nodes_of_the_part_is_refused_saying_the_part_gives_it_twice"
+        body: d173850dcdb6f92c382a915b1e44c7f48e666ee94bbf5df1366b87aaee485a9d
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
+        name: "a_label_the_base_gives_a_node_of_the_part_that_the_main_leaves_unlabeled_is_held_to_the_same_rule"
+        body: b959693d2a8e89ec9e3f2d7b88a9bce968a36a4e0dc68c62b063f21f8ac6b9c8
   - node: 01a1646f-546e-76cb-8b4f-f2273651a416
     reviewed: 4851a48ce032bda3e7ebcb5725e47ec4ec29d88bef0962ca96578f8be563c5f9
     tests:
