@@ -49,10 +49,11 @@ pub(super) fn merge(trees: &Trees) -> Result<Singles, TreeMergeError> {
 
 type Merged = Option<(Content, Vec<Label>)>;
 
-/// One single file merged; none where the result lacks it. A registry that a side lacks is
-/// an empty one, and the result holds the registry where both sides hold it or where it holds
-/// an entry. A file kept as its bytes, and the manifest or the bindings that one side lacks, merge
-/// as one value: one side's change wins.
+/// One single file merged; none where the result lacks it. Where both sides hold the file, it
+/// merges as the merge driver merges it: for a file kept as its bytes, an absent base is an empty
+/// one. A registry that a side lacks is an empty one, and the result holds the registry where
+/// both sides hold it or where it holds an entry. Any other file that a side lacks merges as one
+/// value: one side's change wins.
 fn merged(
     role: &Role,
     [base, ours, theirs]: [Option<&Content>; 3],
@@ -64,9 +65,6 @@ fn merged(
         };
         (copy, Vec::new())
     };
-    if role.is_bytes() {
-        return Ok(one_value(&base, ours, theirs)?.map(whole));
-    }
     match (ours, theirs) {
         (Some(ours), Some(theirs)) => merge_content(base, ours, theirs).map(Some),
         (None, None) => Ok(None),

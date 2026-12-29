@@ -1,18 +1,17 @@
-//! `loft pull` of an earlier state or a draft over a tree that holds `spec/lint.yaml`: a lock that
-//! names no state view does not pin the file, so the state the lock names says whether the tree
-//! still holds it as it was published.
+//! `loft pull` and `spec/lint.yaml`. A pull of an earlier state or a draft is written only over the
+//! file as it was published, which a lock that names no state view does not pin, so the state the
+//! lock names tells. A pull of the head merges the file as the merge driver does.
 
 use std::fs;
 
-use loftspec::change::publish::Lock;
 use loftspec::paths::{LINT, SpecPath};
-use software_plant::remote::RemoteScenario;
+use software_plant::remote::{RemoteScenario, StoredState};
 
 use crate::common::remote::connected::{Connected, connected, written_lock};
 use crate::common::remote::signed_in::place;
-use crate::common::remote::{publish_at, spec, stored, wire};
-use crate::common::{EPOCH, tree};
-use crate::connect::pull::{calls, pull, with_body};
+use crate::common::remote::{spec, wire};
+use crate::common::tree;
+use crate::connect::pull::{calls, published_after, pull, with_body};
 
 const PUBLISHED: &str = "rules:\n  - rule: LQ-005\n    enabled: false\n";
 const CHANGED: &str = "rules:\n  - rule: LQ-007\n    enabled: false\n";
@@ -43,6 +42,13 @@ fn at_an_unpinned(lint: Option<&str>) -> Connected {
             .holding("Reading List", states)
             .draft("feat/x", draft),
     )
+}
+
+/// The state published after `previous` from its files and `lint` as its lint configuration.
+fn adding(lint: &str, previous: &StoredState) -> StoredState {
+    let mut files = spec(&previous.files);
+    files.insert(SpecPath::new(LINT), lint.into());
+    published_after(previous, &files)
 }
 
 /// Each of [`PULLS`] is refused over the tree of `run`, as over any other change, and writes
@@ -122,11 +128,7 @@ fn a_pull_over_an_unpinned_lint_configuration_is_refused_where_the_remote_lacks_
 fn a_pull_over_a_lint_configuration_the_lock_pins_asks_the_remote_for_nothing_more() {
     let run = connected(1, 1, RemoteScenario::accepting);
     let first = run.history.states[0].clone();
-    let mut files = spec(&first.files);
-    files.insert(SpecPath::new(LINT), PUBLISHED.as_bytes().to_vec());
-    let previous = Lock::read(first.lock.to_string().as_bytes()).unwrap();
-    let (lock, files) = publish_at(&files, Some(&previous), EPOCH + 3600);
-    let second = stored(&lock, &files);
+    let second = adding(PUBLISHED, &first);
     assert_eq!(second.lock["stateView"], 2);
     place(&run.scratch, &second);
     let key = run.history.key.clone();
@@ -141,4 +143,20 @@ fn a_pull_over_a_lint_configuration_the_lock_pins_asks_the_remote_for_nothing_mo
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert_eq!(calls(&run), ["/head", "/states/1"]);
     assert_eq!(written_lock(&run.scratch), first.lock);
+}
+
+#[test]
+fn a_lint_configuration_the_head_and_the_tree_both_added_one_of_them_empty_is_the_other_one() {
+    for (ours, theirs) in [("", PUBLISHED), (PUBLISHED, "")] {
+        let run = connected(2, 2, RemoteScenario::accepting);
+        let mut states = run.history.states.clone();
+        states.push(adding(theirs, &states[1]));
+        let key = run.history.key.clone();
+        let run = run.serving(RemoteScenario::accepting(&key).holding("Reading List", states));
+        fs::write(run.scratch.file(LINT), ours).unwrap();
+        let output = pull(&run.scratch, &[]);
+        assert_eq!(output.status.code(), Some(0), "{ours:?}: {output:?}");
+        let merged = fs::read_to_string(run.scratch.file(LINT)).unwrap();
+        assert_eq!(merged, PUBLISHED, "{ours:?}, {theirs:?}");
+    }
 }

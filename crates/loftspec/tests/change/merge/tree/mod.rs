@@ -2,6 +2,7 @@
 //! paired by its key whatever file holds it on each side, so that a record moved to another file
 //! on one side and changed on the other comes out once.
 
+mod lint;
 mod monitoring;
 mod moves;
 mod props;

@@ -9882,6 +9882,12 @@ links:
       - file: "crates/loft-cli/tests/project/merge_contract.rs"
         name: "a_file_both_sides_add_is_merged_over_an_empty_base"
         body: eff20a698f63cd00012b859dc89f00f9ee756a320c9b9f65e7b3a2fc37f1b724
+  - node: 01a2bdc8-1d13-769a-b984-88baefc6a5bd
+    reviewed: 104d78f807292e0acfb389ef5d3e199e0a6925c64207fcb89952c7eb9c9cbb49
+    tests:
+      - file: "crates/loftspec/tests/change/merge/file.rs"
+        name: "a_lint_configuration_both_sides_added_one_of_them_empty_is_the_other_side_s_file"
+        body: 3347b470a71d58fe667053d3f9f5b562e739bb98e5182c5590ac8c18bc39235f
   - node: 01a13070-322f-7493-9495-4072b60122a2
     reviewed: 6c6b0dea300f1d81056b06950aa521c2bee86da573b899010f721eb721756997
     tests:
@@ -10803,6 +10809,18 @@ links:
       - file: "crates/loftspec/tests/change/merge/tree/mod.rs"
         name: "a_lint_configuration_both_sides_changed_alike_is_those_contents_in_the_result"
         body: ef9621ade313de50bd1754c8ff9dbe15913cc7b9c8478fb3f31fd7fb9835d3b6
+  - node: 01a2bdc8-1d12-73be-839f-2f0215504dea
+    reviewed: 2ee796672b8411a817ceac15ee911c39568400282f3da26676005004ba028237
+    tests:
+      - file: "crates/loftspec/tests/change/merge/tree/lint.rs"
+        name: "a_lint_configuration_both_sides_added_one_of_them_empty_is_the_other_side_s_in_the_result"
+        body: 18aaaf97ae0a1d90d6eefa5ebb0c27ab071e3014aba78ac8ffd082f67641b684
+      - file: "crates/loftspec/tests/change/merge/tree/lint.rs"
+        name: "the_tree_merger_and_the_merge_driver_give_one_answer_for_a_lint_configuration"
+        body: 97aaec992a0f4dc8b13e5a55eb0c892a93ff6694b7c3408a388a5f4484202848
+      - file: "crates/loft-cli/tests/connect/pull/lint.rs"
+        name: "a_lint_configuration_the_head_and_the_tree_both_added_one_of_them_empty_is_the_other_one"
+        body: addc4e8bdb44a092c860a850b8b113602f6a1580eef52a22f7672057108caebc
   - node: 01a2bbfa-c1d5-7301-8b90-ada715189ebb
     reviewed: 4318ebf4e25302f5ba4bcff35d69d51d470f49c4d9796eeb6f4e7a997b660d0d
     tests:
@@ -18290,7 +18308,7 @@ links:
         body: 847e73708e492bdb55dd1d2a978fe309edd13bdc4e356d06e644bccaac918a14
       - file: "crates/loft-cli/tests/connect/pull/lint.rs"
         name: "a_pull_over_a_lint_configuration_the_lock_pins_asks_the_remote_for_nothing_more"
-        body: 833c979ea4a87e573bf610ee84b8f52fa38648fdf96ff4f451ec866e24d5aa6c
+        body: 72a303bcfdf6104e3f164321151a7e14c02475d33ccd6a29c4362c28c56d326e
   - node: 01a2bdc8-1d10-72d7-bb66-6b2e10587c74
     reviewed: 37b0237760b4cba69e93b93073e250ec1159b4e0be3e2e08242e4b9efa3074ec
     tests:
