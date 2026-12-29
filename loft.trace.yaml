@@ -19536,6 +19536,12 @@ links:
       - file: "crates/loftspec/tests/monitoring/declaration.rs"
         name: "a_misspelled_field_is_the_error_reported_rather_than_the_field_it_leaves_out"
         body: d71b26f2667f4a68d96d4b92ee4d62f38a6720e5ae11fd1e73d7b8dad33caca5
+      - file: "crates/loftspec/tests/monitoring/declaration.rs"
+        name: "of_two_faults_the_one_that_comes_first_in_the_file_is_reported"
+        body: b7c37949fa581fb5dd97bcbd0d96a97990e709be50ac40548c7c7ed12b18eef7
+      - file: "crates/loftspec/tests/monitoring/tree.rs"
+        name: "a_faulty_declaration_is_reported_beside_the_error_of_another_file"
+        body: ea9dc8d242f732c820daebffc3bce4ac3d40b58493162ae5e5c9e105c8ac2451
   - node: 01a12de5-62d0-763d-b71a-d8fb1a7b647f
     reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
     tests:

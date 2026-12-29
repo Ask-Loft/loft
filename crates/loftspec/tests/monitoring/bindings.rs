@@ -117,7 +117,13 @@ const fn needed(reading: ReadingName) -> &'static [&'static str] {
     match reading {
         ReadingName::Share => &["counts"],
         ReadingName::ShareOver => &["measure", "threshold"],
-        _ => &["measure"],
+        ReadingName::P95
+        | ReadingName::P99
+        | ReadingName::Median
+        | ReadingName::Mean
+        | ReadingName::Maximum
+        | ReadingName::Minimum
+        | ReadingName::Total => &["measure"],
     }
 }
 
