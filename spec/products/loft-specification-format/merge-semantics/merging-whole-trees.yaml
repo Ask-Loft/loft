@@ -122,6 +122,8 @@ requirements:
         name: "The refusal names `spec/lint.yaml`."
       - key: 01a158d8-c6e0-708e-a3c7-641b4ac68da5
         name: "No merged tree is returned."
+      - key: 01a2c0e3-2fb9-70d6-ba23-6ff6045ce2f9
+        name: "Two sides that each add `spec/lint.yaml`, with different contents, are refused unless one of them adds it empty."
   - key: 01a2bbfa-c1d5-7301-8b90-ada95183575b
     statement:
       form: unwanted
