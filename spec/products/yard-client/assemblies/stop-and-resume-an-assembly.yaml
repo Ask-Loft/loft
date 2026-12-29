@@ -67,7 +67,11 @@ requirements:
       - key: 01a23be9-04b6-7011-83c3-f81c15ce0bc9
         name: "An Assembly that waits on the person is not read as interrupted."
       - key: 01a27d4d-a8b0-754c-a82e-f11c7ffa4cc4
-        name: "An Assembly whose base branch holds its Yard Log is shipped, so a session heard on it later records no interruption."
+        name: "An Assembly whose base branch holds its Yard Log is shipped, so a session heard on it later records no interruption but the one its merge ended."
+      - key: 01a2c1c6-bf9d-7743-90cd-da85be03ac8e
+        name: "Where every agent of an Assembly at work had gone unheard for 60 seconds by its merge, the record of the merge records that pause by an interruption too, so that the time until the merge is paused and not at work."
+      - key: 01a2c1c6-bf9d-7743-90cd-da8652ecbdef
+        name: "The interruption that the record of a merge records starts no earlier than the person's last answer, since the Assembly waited on the person until then."
       - key: 01a23da4-e4df-70ac-ab2e-02722498a02a
         name: "The agents of an Assembly are the sessions whose Acts its Yard Log holds, each heard when its session was last heard, a subagent through its session."
   - key: 01a23be9-04b6-7011-83c3-f81df31e6de1

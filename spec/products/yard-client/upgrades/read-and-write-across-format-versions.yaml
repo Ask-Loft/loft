@@ -2,7 +2,7 @@ key: 01a1646f-546e-76cb-8b4f-f1ffa38cce5d
 slug: read-and-write-across-format-versions
 name: "Read and write across format versions"
 body: |
-  Yard Log is committed, so a repository holds branches' Yard Logs written by several versions of `loft`, and the people who work on it may run different ones. A newer `loft` reads every older format and brings an open branch's Yard Log up to its own format as it writes it. Once closed, Yard Log is a record of finished work and stays as it was written. An older `loft` reads what it can of Yard Log in a newer format and never writes it.
+  Yard Log is committed, so a repository holds branches' Yard Logs written by several versions of `loft`, and the people who work on it may run different ones. A newer `loft` reads every older format and brings an open branch's Yard Log up to its own format as it writes it. Once closed, Yard Log is a record of finished work: it stays as it was written, but for the record of an Assembly's merge and of a publish, and in the format it was written in. An older `loft` reads what it can of Yard Log in a newer format and never writes it.
 
   The format's version is named in `yardlog.yaml`, as `yardlog/4`. A `loft` that reads only `yardlog/2` refuses a field it does not know, and any `loft` a word that a field's closed list did not hold, so a field or a word added to Yard Log comes with a new version: that `loft` then meets a format it can name, and says which `loft` it needs.
 realizes:
@@ -43,7 +43,7 @@ requirements:
       - key: 01a1646f-546e-76cb-8b4f-f2092a349754
         name: "Recording a publish in closed Yard Log of an older format writes the block in that format."
       - key: 01a1646f-546e-76cb-8b4f-f20ad627f474
-        name: "Reading closed Yard Log of an older format changes no file."
+        name: "Reading closed Yard Log of an older format changes no file but to record the merge of an Assembly."
   - key: 01a1646f-546e-76cb-8b4f-f20baa7ba7fc
     statement:
       form: unwanted

@@ -69,11 +69,13 @@ requirements:
       shall: "record the merge as git gives it, end the cycle as merged and close Yard Log."
     criteria:
       - key: 01a2c049-eab2-7572-a70c-a2246bc07492
-        name: "`loft yard read` and the page's read of the Assembly record the merge, as every other `loft yard` command does."
+        name: "`loft yard read` and the page's read of the Assembly record the merge, as does every command with which an agent or the person changes Yard Log."
       - key: 01a2c049-eab2-7572-a70c-a2253f434433
         name: "The merge commit is the oldest commit of the base branch's first-parent chain that added Yard Log, which a merge or a squash makes."
       - key: 01a2c049-eab2-7572-a70c-a226a7bd6e24
         name: "The merge is dated by the committer time of its merge commit."
+      - key: 01a2c1c6-bf9d-7743-90cd-da849d8e9013
+        name: "The settings of git's log in the user's or the repository's configuration, such as `log.follow`, change neither the merge commit found nor its time."
       - key: 01a2c049-eab2-7572-a70c-a2279a9f9815
         name: "A commit that added Yard Log before the cycle under way started is the branch's own, which the base branch took over unchanged, and the merge then records the commit checked out where the worktree is on the Assembly's branch."
       - key: 01a2c0de-19c4-77d7-b505-65120523643a
@@ -93,13 +95,13 @@ requirements:
       - key: 01a2c049-eab2-7572-a70c-a22e620ede71
         name: "A worktree on another branch than the Assembly's, its base branch included, changes no file of the Assembly's Yard Log by reading it."
       - key: 01a2c0b6-2f7b-763b-a020-a08eb7b8e578
-        name: "A publish recorded on the base branch, as `loft yard published` takes it, through the local branch that stands for it or along the stack too, records the merge first, in the same write, where no merge is recorded."
+        name: "A publish recorded on the base branch, as `loft yard published` takes it, through the local branch that stands for it or along the stack too, records the merge first, in the same write, where a read in the Assembly's own worktree would record it."
       - key: 01a2c0de-19c4-77d7-b505-65132cb0a617
-        name: "A read that cannot name who records the merge, as where git names no person, leaves the merge unrecorded for a later command."
+        name: "A read for the person, where git names no person to record the merge, leaves the merge unrecorded for a later command."
       - key: 01a2c049-eab2-7572-a70c-a22f133b23ca
         name: "An Assembly whose last pull request is recorded as open records no merge while its Yard Log is open, since its agent records the merge from the forge."
       - key: 01a2c0b6-7dc2-742b-b24e-0304bcdc81bd
-        name: "An Assembly whose agent closed its Yard Log with its last pull request recorded as open records the merge, since a closed Yard Log takes no pull request."
+        name: "An Assembly whose agent closed its Yard Log with its last pull request recorded as open records the merge, since closed Yard Log takes no pull request until its merge is recorded."
   - key: 01a23be9-04b6-7011-83c3-f80412c41d99
     statement:
       form: event_driven
@@ -130,4 +132,4 @@ requirements:
       shall: "refuse the batch and say that the Assembly is shipped."
     criteria:
       - key: 01a23be9-04b6-7011-83c3-f80a281fd3e4
-        name: "No file is changed."
+        name: "The refused batch changes no file, though the command records the merge first where none is recorded."
