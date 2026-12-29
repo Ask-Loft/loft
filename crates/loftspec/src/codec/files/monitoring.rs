@@ -31,6 +31,8 @@ const SOURCE: &str = "an event source's name: a lowercase letter or a digit foll
 const MEASURE: &str = "a measure's name: a lowercase letter followed by at most 62 lowercase \
                        letters, digits and underscores that end in its unit, `_ms`, `_bytes`, \
                        `_cents` or `_count`";
+const FREE_TEXT: &str = "`true` without quotes; where the events carry no free text, leave \
+                         `text` out";
 const QUALITY_ATTRIBUTE: &str = "the key of a Quality Attribute, a lowercase hyphenated UUID";
 const READING: &str = "a reading: `p95`, `p99`, `median`, `mean`, `maximum`, `minimum`, `total`, \
                        `share` or `share_over`";
@@ -159,10 +161,12 @@ impl Reader {
             reader.parsed(node, NAME, DimensionName::parse)
         });
         let measures = self.each(measures, Self::measure);
+        let free_text = self.flag(fields.get("text"), FREE_TEXT);
         Some(EventKind {
             name: name?,
             dimensions,
             measures,
+            free_text,
         })
     }
 
@@ -284,12 +288,20 @@ impl Reader {
         self.parsed(&entry.value, expected, parse)
     }
 
+    /// Whether a flag is set. A plain `true` sets it and is the one value it takes, so a flag that
+    /// is not set is left out.
+    fn flag(&mut self, field: Option<&Entry>, expected: &'static str) -> bool {
+        field.is_some_and(|entry| {
+            let set = |text: &str| (is_plain(&entry.value) && text == "true").then_some(());
+            self.parsed(&entry.value, expected, set).is_some()
+        })
+    }
+
     /// A whole number from `least` to [`MAX_INTEGER`], written as its shortest plain decimal.
     fn whole_number(&mut self, node: &Node, least: i64, expected: &'static str) -> Option<i64> {
-        let plain = matches!(&node.value, Value::Scalar(scalar) if scalar.style == Style::Plain);
         self.parsed(node, expected, |text| {
             let number: i64 = text.parse().ok()?;
-            let shortest = plain && number.to_string() == text;
+            let shortest = is_plain(node) && number.to_string() == text;
             (shortest && (least..=MAX_INTEGER).contains(&number)).then_some(number)
         })
     }
@@ -344,6 +356,11 @@ fn last(node: &Node) -> Position {
         Value::Scalar(_) | Value::Empty => None,
     };
     within.map_or(node.position, last)
+}
+
+/// Whether `node` is a scalar written plain, neither in quotes nor as a literal block.
+fn is_plain(node: &Node) -> bool {
+    matches!(&node.value, Value::Scalar(scalar) if scalar.style == Style::Plain)
 }
 
 /// The text of a scalar that stands on the line of its field or its dash. A literal block is

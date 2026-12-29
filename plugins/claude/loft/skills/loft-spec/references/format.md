@@ -613,8 +613,9 @@ binding names: compare each key and each name in it with what declares it yourse
 | Event kind field | | Measure field | |
 |---|---|---|---|
 | `name` | required | `name` | required, ending in the measure's unit: `_ms`, `_bytes`, `_cents` or `_count` |
-| `dimensions` | optional: the names of the texts each event carries | | |
+| `dimensions` | optional: the names of its dimensions; an event carries a string value for each, such as `timeout` | | |
 | `measures` | optional: the whole numbers each event carries | | |
+| `text` | optional: `true`, its only value, where each event may carry one free text, such as a request that came by email | | |
 
 | Monitoring binding field | |
 |---|---|
@@ -649,6 +650,10 @@ pattern: each `x` stands for any one digit. Any other value stands for itself al
 capitals too. The empty value is `""`. Write each value of the file on the line of its field or its
 dash, never as a literal block.
 
+A dimension's value is one that events share, so that they can be chosen and counted by it. A free
+text is one event's own words, and no binding reads it or chooses events by it, so declare whatever
+a reading needs as a dimension or a measure.
+
 A name is a lowercase letter and at most 62 more lowercase letters, digits and underscores. An
 event source's name may also begin with a digit and hold dots and hyphens. No list names one thing
 twice, and no dimension shares its name with a measure of its event kind.
@@ -662,6 +667,8 @@ events:
       - device
     measures:
       - name: duration_ms
+  - name: book_requested
+    text: true
 bindings:
   - name: time_to_add_a_book
     qualityAttribute: 00000000-0000-7000-8000-000000000003

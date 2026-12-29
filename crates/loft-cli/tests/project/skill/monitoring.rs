@@ -57,6 +57,7 @@ fn declared(reading: ReadingName, side: &'static str, lacking: Lacking) -> Strin
         ("name", token("search")),
         ("dimensions", list(token("outcome"))),
         ("measures", list(measure)),
+        ("text", Out::Plain("true".to_owned())),
     ];
     let entry = vec![
         ("dimension", token("outcome")),

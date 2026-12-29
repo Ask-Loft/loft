@@ -34,18 +34,20 @@ impl EventSource {
     pub const FIELDS: &'static [&'static str] = &["name"];
 }
 
-/// A kind of event: each event of the kind carries a text for each dimension, which may be
-/// empty, and a whole number for each measure, which may be negative.
+/// A kind of event: each event of the kind carries a value for each dimension, a string that may
+/// be empty, and a whole number for each measure, which may be negative.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EventKind {
     pub name: EventKindName,
     pub dimensions: Vec<DimensionName>,
     pub measures: Vec<Measure>,
+    /// Whether each event may also carry one free text, which the file says with `text: true`.
+    pub free_text: bool,
 }
 
 impl EventKind {
     /// The fields of an event kind in the declaration's file.
-    pub const FIELDS: &'static [&'static str] = &["name", "dimensions", "measures"];
+    pub const FIELDS: &'static [&'static str] = &["name", "dimensions", "measures", "text"];
 }
 
 /// A whole number that each event of a kind carries, in the unit its name ends in.

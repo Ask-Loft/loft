@@ -13972,7 +13972,7 @@ links:
         name: "a_listed_value_in_double_quotes_means_what_it_means_without_them"
         body: 366723ecf7e10d2783eb086261ffd817a8a50cc9a44508fcc4051c91176af78d
   - node: 01a2bbfa-c1d6-73ab-811b-537f5553a530
-    reviewed: 6c29b7380e1cb8969424a05e900259c2314383d7687cc907c8f18e228541eb62
+    reviewed: 49c1df9dc13b0927a41bb121efe23a131f643f12e0071a5dc41aba37ace61ebc
     unverified: "Nothing in this repository evaluates events, so no test here can see what a monitoring binding makes of them."
   - node: 01a2bbfa-c1d6-73ab-811b-53813985c7da
     reviewed: 0ebd3b02f26f528e51aaee9502cf8537c1b62d137ef1cbe62ee745c242041905
@@ -14111,7 +14111,7 @@ links:
     tests:
       - file: "crates/loftspec/tests/monitoring/declaration.rs"
         name: "the_fields_of_each_record_are_those_the_format_defines"
-        body: 78a67cf37319457787818e8b2b5bf814828d132ad2d76092119ff65fa05ce465
+        body: 3ff8b6952465cdc88e5749d162bec783d5f0cb3eadb5f63712788b89411e9c5b
       - file: "crates/loftspec/tests/monitoring/declaration.rs"
         name: "the_event_sources_and_the_event_kinds_are_read_in_the_order_written"
         body: 030ad6d81743ff8d0ab5e62f023bfa3807e13ae2698304c11db181edeaff7aea
@@ -14120,16 +14120,16 @@ links:
     tests:
       - file: "crates/loftspec/tests/monitoring/declaration.rs"
         name: "the_fields_of_each_record_are_those_the_format_defines"
-        body: 78a67cf37319457787818e8b2b5bf814828d132ad2d76092119ff65fa05ce465
+        body: 3ff8b6952465cdc88e5749d162bec783d5f0cb3eadb5f63712788b89411e9c5b
       - file: "crates/loftspec/tests/monitoring/declaration.rs"
         name: "the_event_sources_and_the_event_kinds_are_read_in_the_order_written"
         body: 030ad6d81743ff8d0ab5e62f023bfa3807e13ae2698304c11db181edeaff7aea
   - node: 01a2bbfa-c1d6-73ab-811b-539629f299a0
-    reviewed: 8a46bc8e42f0d9333a854471d3cd0d55e9828095a86d99771ce1db062a977ab2
+    reviewed: 5fedf6b9000f40cdd0f5724e42d8bce5aef2d557a3d17f4cbe36a98f9d8c6367
     tests:
       - file: "crates/loftspec/tests/monitoring/declaration.rs"
         name: "the_fields_of_each_record_are_those_the_format_defines"
-        body: 78a67cf37319457787818e8b2b5bf814828d132ad2d76092119ff65fa05ce465
+        body: 3ff8b6952465cdc88e5749d162bec783d5f0cb3eadb5f63712788b89411e9c5b
       - file: "crates/loftspec/tests/monitoring/declaration.rs"
         name: "the_event_sources_and_the_event_kinds_are_read_in_the_order_written"
         body: 030ad6d81743ff8d0ab5e62f023bfa3807e13ae2698304c11db181edeaff7aea
@@ -14144,10 +14144,16 @@ links:
     tests:
       - file: "crates/loftspec/tests/monitoring/declaration.rs"
         name: "the_fields_of_each_record_are_those_the_format_defines"
-        body: 78a67cf37319457787818e8b2b5bf814828d132ad2d76092119ff65fa05ce465
+        body: 3ff8b6952465cdc88e5749d162bec783d5f0cb3eadb5f63712788b89411e9c5b
       - file: "crates/loftspec/tests/monitoring/declaration.rs"
         name: "the_event_sources_and_the_event_kinds_are_read_in_the_order_written"
         body: 030ad6d81743ff8d0ab5e62f023bfa3807e13ae2698304c11db181edeaff7aea
+  - node: 01a2c2cc-de50-72ae-8bec-2c88d1fdb40d
+    reviewed: 628444e59514b80b48f6f11c2e8a509f8f7574cf7be8d4b2182964d966830b44
+    tests:
+      - file: "crates/loftspec/tests/monitoring/declaration.rs"
+        name: "the_events_of_a_kind_may_carry_a_free_text_only_where_it_holds_text_true"
+        body: 83a65931af48b8cf758e772d1fc81822ec929583f38deb2316139b61685ea323
   - node: 01a2bbfa-c1d6-73ab-811b-5399f1daacf0
     reviewed: 93e8e4ed505c76b6c9ee83437c4f34a7828500bbfcc8a52150bbdf361dbe9fd0
     tests:
@@ -14175,6 +14181,12 @@ links:
       - file: "crates/loftspec/tests/monitoring/declaration.rs"
         name: "an_event_kind_without_dimensions_or_without_measures_is_read_with_none"
         body: 541fc886d95961ef0ccc1d9c280775de020472ded6cd00f40c48defc71d4e038
+  - node: 01a2c2cc-de50-72ae-8bec-2c895ef8c36b
+    reviewed: 9e7ed367678457fa89ddf767221907492deec628003e26f5a16b5e6816a76b80
+    tests:
+      - file: "crates/loftspec/tests/monitoring/declaration.rs"
+        name: "the_events_of_a_kind_may_carry_a_free_text_only_where_it_holds_text_true"
+        body: 83a65931af48b8cf758e772d1fc81822ec929583f38deb2316139b61685ea323
   - node: 01a2bbfa-c1d6-73ab-811b-539e7659d2d5
     reviewed: 208521be4abecbebbdb1edf55fd9d158f9b33f0fea9028ffcd55f7b12fed4b41
     tests:
@@ -14259,6 +14271,12 @@ links:
       - file: "crates/loftspec/tests/monitoring/declaration.rs"
         name: "a_text_or_a_number_written_as_a_literal_block_is_an_error_at_the_block"
         body: 966a4068a9b54510c185bc4e813df1b1a158fdb4a6a4df14448514893112c9d0
+  - node: 01a2c2cc-de50-72ae-8bec-2c8ac5229757
+    reviewed: fefeef123ccc41c77803ed84147bf4eeecd18cf09305b00be9bc4abd5154c308
+    tests:
+      - file: "crates/loftspec/tests/monitoring/declaration.rs"
+        name: "a_text_that_is_anything_but_a_plain_true_is_an_error"
+        body: 34a7c09efad43053d4b7c2152ff0cf6202891fd955a069655d8bab0ca871a477
   - node: 01a2bbfa-c1d6-73ab-811b-53a6dce4fd82
     reviewed: fc855401376f5cbeb94f4103cb0c643aa57cc2f0269dd5d5f41b66ba0d19d84c
     tests:
@@ -22794,6 +22812,12 @@ links:
       - file: "crates/loftspec/tests/monitoring/names.rs"
         name: "the_end_of_a_measures_name_gives_the_unit_of_its_values"
         body: d232afaaf87bedcf12f035337d13333678743fb4929f27cb3e74e35eb0595890
+  - node: 01a2c2cc-de4f-71ef-9825-281fd6db1030
+    reviewed: dcceb74e36273eab23b047e384d4dc5a06274fd4e8a4c6e3800b7e92ec78fa9f
+    tests:
+      - file: "crates/loftspec/tests/monitoring/declaration.rs"
+        name: "the_events_of_a_kind_may_carry_a_free_text_only_where_it_holds_text_true"
+        body: 83a65931af48b8cf758e772d1fc81822ec929583f38deb2316139b61685ea323
   - node: 01a2bbfa-c1d4-71c9-bb26-0d2d7d8365d9
     reviewed: 5cd37e944ce395a752ce04d12690b4d3e675c3b0db44452bca24446e12fe5ab0
     tests:

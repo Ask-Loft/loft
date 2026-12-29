@@ -11,6 +11,8 @@ use crate::common::merge::with;
 
 const LIST: &str = "expected a list of at least one entry";
 const ONE_LINE: &str = "expected a scalar on one line";
+const FREE_TEXT: &str = "`true` without quotes; where the events carry no free text, leave \
+                         `text` out";
 
 fn names_of(kind: &EventKind) -> (Vec<&str>, Vec<(&str, Unit)>) {
     let dimensions = kind.dimensions.iter().map(DimensionName::as_str).collect();
@@ -47,7 +49,10 @@ fn the_event_sources_and_the_event_kinds_are_read_in_the_order_written() {
 fn the_fields_of_each_record_are_those_the_format_defines() {
     assert_eq!(Declaration::FIELDS, ["sources", "events", "bindings"]);
     assert_eq!(EventSource::FIELDS, ["name"]);
-    assert_eq!(EventKind::FIELDS, ["name", "dimensions", "measures"]);
+    assert_eq!(
+        EventKind::FIELDS,
+        ["name", "dimensions", "measures", "text"]
+    );
     assert_eq!(Measure::FIELDS, ["name"]);
 }
 
@@ -71,6 +76,37 @@ fn an_event_kind_without_dimensions_or_without_measures_is_read_with_none() {
     assert_eq!(dimensions.measures, []);
     let neither = with("");
     assert_eq!((neither.dimensions, neither.measures), (vec![], vec![]));
+}
+
+#[test]
+fn the_events_of_a_kind_may_carry_a_free_text_only_where_it_holds_text_true() {
+    let free_text = |text: &str| -> Vec<bool> {
+        let events = read(text).events;
+        events.iter().map(|kind| kind.free_text).collect()
+    };
+    assert_eq!(free_text(EXAMPLE), [false, true, false]);
+    let without = example_with("    text: true\n", "");
+    assert_eq!(free_text(&without), [false, false, false]);
+}
+
+#[test]
+fn a_text_that_is_anything_but_a_plain_true_is_an_error() {
+    let holding = |value: &str| example_with("    text: true\n", &format!("    text:{value}\n"));
+    for value in [
+        "false", "yes", "on", "1", "True", "TRUE", "true,", "\"true\"", "\"\"",
+    ] {
+        let written = value.trim_matches('"');
+        let message = format!("`{written}` is not {FREE_TEXT}");
+        refused(&holding(&format!(" ^{value}")), &message);
+    }
+    for other in [
+        "^",
+        " ^|-\n      true",
+        "\n      ^- true",
+        "\n      ^of: true",
+    ] {
+        refused(&holding(other), ONE_LINE);
+    }
 }
 
 #[test]
