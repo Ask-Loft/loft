@@ -9,12 +9,13 @@
 //! registries gain each tag and category a node applies that `spec/` defines there and they lack.
 //! Every other node stays as the base holds it.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use loftspec::change::edit::{self, Found, OwnedNode, Parent, Subtree};
 use loftspec::identity::Key;
 use loftspec::ids::{ComponentId, NodeId};
 use loftspec::kind::NodeKind;
+use loftspec::model::bindings::Binding;
 use loftspec::model::decision::Decision;
 use loftspec::model::document::Document;
 use loftspec::model::edge::{Edge, EdgeTarget};
@@ -52,10 +53,11 @@ pub(super) fn composed(
     Ok(document)
 }
 
-/// Gives each node and decision of the part the binding of its label `pinned` holds, or none
-/// where it holds none: a node the part removes keeps its label departed, as a format of the
-/// main's `spec/` left it. Every binding of the part goes before any is given, so that two nodes
-/// of the part that trade labels do not clash.
+/// Gives each node and decision of the part the binding of its label `pinned` holds: a node the
+/// part removes keeps its label departed, as a format of the main's `spec/` left it. Where `pinned`
+/// holds none, as where it was pinned before a publish gave the node its label, the node keeps the
+/// binding the base gives it ([`kept`]). Every binding of the part goes before any is given, so
+/// that two nodes of the part that trade labels do not clash.
 ///
 /// # Errors
 ///
@@ -66,13 +68,21 @@ fn bindings(
     pinned: &Document,
     part: &BTreeSet<Key>,
 ) -> Result<(), String> {
+    let mut based = BTreeMap::new();
     for key in part {
         if let Some(element) = document.bindings.get(*key).map(|binding| binding.element) {
-            document.bindings.unbind(element);
+            based.extend(
+                document
+                    .bindings
+                    .unbind(element)
+                    .map(|binding| (*key, binding)),
+            );
         }
     }
     for key in part {
-        let Some(binding) = pinned.bindings.get(*key) else {
+        let given = pinned.bindings.get(*key).cloned();
+        let Some(binding) = given.or_else(|| based.remove(key).map(|held| kept(document, held)))
+        else {
             continue;
         };
         let label = binding.label;
@@ -84,10 +94,22 @@ fn bindings(
                 "the main's `spec/` gives {key} the label {label}, which the base gives {holder}"
             ));
         }
-        (document.bindings.record(binding.clone()))
+        (document.bindings.record(binding))
             .map_err(|refused| format!("the label {label} of {key} is refused: {refused}"))?;
     }
     Ok(())
+}
+
+/// The base's binding `binding` of a node of the part to which the main's `spec/` gives no label,
+/// as `document` now holds the node: for the node as its kind now is, and departed where
+/// `document` no longer holds it.
+fn kept(document: &Document, mut binding: Binding) -> Binding {
+    match edit::find(document, binding.element.key()) {
+        Some(Found::Node(node)) => binding.element = node.id().map_or(binding.element, Into::into),
+        Some(Found::Decision(decision)) => binding.element = decision.id.into(),
+        None => binding.departed = true,
+    }
+    binding
 }
 
 /// Removes the node or decision `key` finds from `document`, with every node beneath it.

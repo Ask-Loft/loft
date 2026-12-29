@@ -38535,7 +38535,7 @@ links:
   - node: 01a2bc0a-10bd-71c7-be31-e425ce84beff
     reviewed: 9b2e10c999537ec1c78136aa9ad54f1b1b7fe08e6b38c372ceda137acc54d354
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "the_brief_at_specify_says_to_write_the_part_with_the_command_and_then_record_the_view"
         body: f9b927e4e999d688f2c58523b14c9766fbf6bbb91b9fc7aacc7652f4f2c33682
   - node: 01a298c6-b80d-72be-b5a4-7a35ae7bb1d7
@@ -40137,13 +40137,13 @@ links:
       - file: "crates/yardlog/tests/assembly/documents/parts/carried.rs"
         name: "the_first_part_that_brings_a_new_component_carries_its_constraints_and_a_later_one_does_not"
         body: 5da6aad915f8893de82295138078f6499df7874e230259dce665d335869a9e6a
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/carried.rs"
         name: "a_later_part_takes_a_component_the_base_already_holds_as_the_base_holds_it"
         body: 7e2ada06acf91f99f38fa5a921b09665582eda45273fcf51dc7e0b52a68d7d2d
   - node: 01a2bc0a-10be-7187-b2ae-a3a4b6136f92
     reviewed: 7a74651a356288ca1bbb32e200400caea4fdec324c84e6fc2460e7713a040a47
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/carried.rs"
         name: "a_later_part_takes_a_component_the_base_already_holds_as_the_base_holds_it"
         body: 7e2ada06acf91f99f38fa5a921b09665582eda45273fcf51dc7e0b52a68d7d2d
   - node: 01a2bc0a-10be-7187-b2ae-a3a5462bf21e
@@ -40881,124 +40881,127 @@ links:
   - node: 01a2bc0a-10be-7187-b2ae-a3d0ab9af113
     reviewed: 2e27efad3818d01fa296e883569f7d28e755540b555c68aa7a9f2fdb1ddafd48
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "the_part_is_written_onto_the_tree_so_that_a_view_of_it_holds_the_part_and_nothing_else"
         body: 37c5bc4008ca1054157ce99fe3479ccf120502ce2686feb3d763403fc5dcb67f
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/carried.rs"
         name: "a_node_of_the_part_whose_kind_the_spec_diff_changed_is_written_in_its_new_kind"
         body: 0ebed10136e71a0e72d1289fd113ae1576a3930a819b9468f2159c1f83e7fc90
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/carried.rs"
         name: "a_category_a_node_of_the_part_is_bound_to_joins_the_tree_s_registry"
         body: 18a831e555db97d9cc06d6b2edba6620d2cab689c94e9d81b9d792b1ddf8d05b
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
+        name: "a_label_the_base_gives_a_node_of_the_part_that_the_main_leaves_unlabeled_is_kept"
+        body: a54a04eb57f5d8614c747992b4a7d0bce907222a3b6e7f3cfde0ffa301acae49
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
         name: "a_part_whose_label_the_base_gives_another_node_is_refused_naming_both"
         body: aa68fa9a242d4a16657d478b36c9e89b016c0a193e6c23bb2a61560ce375acc2
   - node: 01a2bc0a-10be-7187-b2ae-a3d169be127f
     reviewed: c822b860b148fe264af60125d41fd0837e803a21848065b30c0b41959874c74c
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "the_part_is_written_onto_the_tree_so_that_a_view_of_it_holds_the_part_and_nothing_else"
         body: 37c5bc4008ca1054157ce99fe3479ccf120502ce2686feb3d763403fc5dcb67f
   - node: 01a2bc0a-10be-7187-b2ae-a3d2e18b48b2
     reviewed: 25afbce1b6e3b00ffc64155eba1e83542599db22ad3d439ff034cfaffc7a7b09
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "a_node_of_the_part_the_base_already_holds_as_approved_is_left_as_the_base_holds_it"
         body: 65ba630e856ac8d1d5e307cb6729029582c35ee8231c4958fca5ebd145f41c64
   - node: 01a2bc0a-10be-7187-b2ae-a3d33ee45f6d
     reviewed: 272c228b0e5e93d4161fb26c84c1bccea5eab919553bba56d07d94723dd8201f
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "a_feature_group_and_a_product_gain_only_the_features_and_feature_groups_of_the_part"
         body: 165e7d874506b5127b232c68cc4bcd6806f34c9287f4d5690936a0b0861658c0
   - node: 01a2bc0a-10be-7187-b2ae-a3d450efc877
     reviewed: d943d748e413162ac6bb88303b5bfbeb13b4251a024c02557ba0bde020930292
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "every_node_outside_the_part_is_put_back_as_the_base_holds_it"
         body: 7eafffeb1bfddfe14e084c5e484d4e9f0cbaaad201708e8daccd6bc22e06e0a4
   - node: 01a2bc0a-10be-7187-b2ae-a3d578cc03cf
     reviewed: bed59c59263c7ab25a496213735a7958249668a0203c31b74f0eecb45a9b1eda
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "the_part_is_written_onto_the_tree_so_that_a_view_of_it_holds_the_part_and_nothing_else"
         body: 37c5bc4008ca1054157ce99fe3479ccf120502ce2686feb3d763403fc5dcb67f
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "every_node_outside_the_part_is_put_back_as_the_base_holds_it"
         body: 7eafffeb1bfddfe14e084c5e484d4e9f0cbaaad201708e8daccd6bc22e06e0a4
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "a_feature_group_and_a_product_gain_only_the_features_and_feature_groups_of_the_part"
         body: 165e7d874506b5127b232c68cc4bcd6806f34c9287f4d5690936a0b0861658c0
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/carried.rs"
         name: "a_later_part_takes_a_component_the_base_already_holds_as_the_base_holds_it"
         body: 7e2ada06acf91f99f38fa5a921b09665582eda45273fcf51dc7e0b52a68d7d2d
   - node: 01a2bc0a-10be-7187-b2ae-a3d6d09a68ea
     reviewed: 0eddcbfb9e28f0ce88248fa27f62fc1632fdf2cf0283fec7143af152f49eac2e
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "the_part_is_written_onto_the_tree_so_that_a_view_of_it_holds_the_part_and_nothing_else"
         body: 37c5bc4008ca1054157ce99fe3479ccf120502ce2686feb3d763403fc5dcb67f
   - node: 01a2bc0a-10be-7187-b2ae-a3d78367d00f
     reviewed: 0c5aa641dc35beee6e607f677f41edb5ec30e4f6b9203c7f7aa74f1202f012db
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "run_again_on_a_tree_that_holds_the_part_the_command_changes_no_file"
         body: 385dfc63eb4efc359bd4b4eae346df1d26e5ce34b86228d69787d7b3a31cd9d8
   - node: 01a2bc0a-10be-7187-b2ae-a3d84a15b901
     reviewed: e3cf01e2368e7d2f6043ef3e5e475e23d938f163c50ce21ee23a29aa5e49a0d0
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "the_part_is_written_onto_the_tree_so_that_a_view_of_it_holds_the_part_and_nothing_else"
         body: 37c5bc4008ca1054157ce99fe3479ccf120502ce2686feb3d763403fc5dcb67f
   - node: 01a2bc0a-10be-7187-b2ae-a3da799557be
     reviewed: 90568aaf3e8a2da149d370eaf86e0cb8d3172209f2172b690191416be112ae76
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "a_branch_whose_yard_log_is_no_sub_assembly_s_is_refused"
         body: 8733cd4f393bb8cb46900448a34e6d3b3ce2a17199b4693d53048edbd4fb9869
   - node: 01a2bc0a-10be-7187-b2ae-a3db6575c51d
     reviewed: 2057c77cac6fbcc3d725e97c79ddfe4e2b293e09aa8f3608505dd5b9b7339e3c
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "a_sub_assembly_past_specify_is_refused_naming_its_station"
         body: c371124477890fe3037543ab0261badfb343367c087d55ec9f6fb134c76d612e
   - node: 01a2bc0a-10be-7187-b2ae-a3dc5b58291e
     reviewed: 1f9d186c366e82a2f29912c672650f814150912ea90b73d233503ff1e3c5b797
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "a_main_no_worktree_holds_is_refused_naming_it"
         body: 9f3d88344caff00b98e2bfef0245a0bee013e3437179079e27c73de2083a7839
   - node: 01a2bc0a-10be-7187-b2ae-a3dddab4eede
     reviewed: 284340158e9ed91f6df9e309a4345c804039bad6360efade5fac3ad49702eb57
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "a_main_sent_back_since_its_approval_is_refused_saying_the_part_waits_on_the_person"
         body: 7586004b3de42c0c3762adbe0419c848c289bbad8e86d1f94a78fa2b5151c844
   - node: 01a2bc2b-34ff-763c-b4b2-ff8797146ae4
     reviewed: 5b9cabe10595ab62c8ec9e2bf6f5dd78cf8b1213f3eacc177130974e22179a2f
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "a_main_whose_branch_holds_its_approved_state_in_no_commit_is_refused_naming_both"
         body: 7228b1e7e53fa4bb30c8daa527379fd5be00e01758e2fba0043d493731d5300e
   - node: 01a2bc0a-10be-7187-b2ae-a3dee6f4d855
     reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/labels.rs"
         name: "a_part_whose_label_the_base_gives_another_node_is_refused_naming_both"
         body: aa68fa9a242d4a16657d478b36c9e89b016c0a193e6c23bb2a61560ce375acc2
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "a_branch_whose_yard_log_is_no_sub_assembly_s_is_refused"
         body: 8733cd4f393bb8cb46900448a34e6d3b3ce2a17199b4693d53048edbd4fb9869
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "a_sub_assembly_past_specify_is_refused_naming_its_station"
         body: c371124477890fe3037543ab0261badfb343367c087d55ec9f6fb134c76d612e
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "a_main_no_worktree_holds_is_refused_naming_it"
         body: 9f3d88344caff00b98e2bfef0245a0bee013e3437179079e27c73de2083a7839
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "a_main_sent_back_since_its_approval_is_refused_saying_the_part_waits_on_the_person"
         body: 7586004b3de42c0c3762adbe0419c848c289bbad8e86d1f94a78fa2b5151c844
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "a_main_whose_branch_holds_its_approved_state_in_no_commit_is_refused_naming_both"
         body: 7228b1e7e53fa4bb30c8daa527379fd5be00e01758e2fba0043d493731d5300e
   - node: 01a1646f-546e-76cb-8b4f-f2273651a416
