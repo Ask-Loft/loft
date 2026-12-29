@@ -40416,6 +40416,9 @@ links:
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_withdrawn_submission_stays_withdrawn_and_keeps_its_earlier_answers"
         body: c165e3a952e7b19689e2e338b0f2db51d8973e6c4abb6c9fbba69b2eb095af98
+      - file: "crates/yardlog/tests/merge/mod.rs"
+        name: "a_submission_answered_and_withdrawn_apart_ends_with_the_earlier_and_at_a_tie_as_withdrawn"
+        body: aa646d0b24102885d03b2af01699e8098dd24eb00086a5eee51e8ba432a5f3ec
   - node: 01a16a51-12f0-765c-abd9-0fb6be8e1702
     reviewed: 42de1df2e49a5e6b1d778ba7f49f6aa796bf5081f2291997b1a5eb564be2d8bc
     tests:
