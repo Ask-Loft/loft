@@ -44,13 +44,23 @@ export function stationTitles(assembly) {
 }
 
 /**
- * When `cycle` of `assembly` ended: a cycle the merge ended, when the Assembly was merged, where
- * the merge records that time, as its figures count it; any other, at the act that ended it.
+ * When `assembly` was merged, where its merge is recorded: as the merge records it, else at the
+ * act that recorded it.
+ * @param {any} assembly
+ * @returns {string | undefined}
+ */
+export function mergedAt(assembly) {
+  return assembly.merged?.mergedAt ?? assembly.merged?.act?.at;
+}
+
+/**
+ * When `cycle` of `assembly` ended: a cycle the merge ended, when the Assembly was merged, as its
+ * figures count it; any other, at the act that ended it.
  * @param {Cycle} cycle
  * @param {any} assembly
  */
 export function endedAt(cycle, assembly) {
-  const merged = cycle.end?.how === 'merged' ? assembly.merged?.mergedAt : undefined;
+  const merged = cycle.end?.how === 'merged' ? mergedAt(assembly) : undefined;
   return merged ?? cycle.end?.act.at;
 }
 

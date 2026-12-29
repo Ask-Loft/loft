@@ -7,6 +7,7 @@
 import { h } from '../dom.js';
 import { when } from '../format.js';
 import { gatedBlock, standingOf } from './records.js';
+import { mergedAt } from './assembly.js';
 import { tag } from '../loft/index.js';
 import { decisionBar } from '../activity/decision-bar.js';
 import { verdictLine } from './documents.js';
@@ -55,7 +56,7 @@ function pullLine(pull) {
 function mergeLine(assembly) {
   const merged = assembly.merged;
   if (merged) {
-    const at = merged.mergedAt ?? merged.act.at;
+    const at = mergedAt(assembly);
     const learned = merged.source === 'base' ? 'Yard Client learned of it from the base branch' : 'the agent learned of it from the forge';
     return h('p', { class: 'merge' }, 'Merged as ', h('code', {}, String(merged.commit).slice(0, 10)), ', ', h('time', { datetime: at }, when(at)), `; ${learned}.`);
   }

@@ -8,6 +8,7 @@
 //! to the cycle whose starting Act it follows and whose ending Act it does not follow, so the
 //! approval that ends a cycle belongs to the cycle it ends.
 
+use crate::assembly::standing::{Standing, State};
 use crate::log::{Given, Happened, Response, YardLog};
 use crate::query;
 use crate::record::assembly::{Assembly, Cycle, CycleEnd, Deed, Ending, Merged};
@@ -82,6 +83,18 @@ fn ended(assembly: &Assembly, end: &CycleEnd) -> Time {
     match (&end.how, &assembly.merged) {
         (Ending::Merged, Some(Merged { at: Some(at), .. })) => *at,
         _ => end.act.at,
+    }
+}
+
+/// When the figures of the Assembly whose Yard Log is `log`, standing as `standing` says, read at
+/// `now`, count up to: a shipped Assembly whose merge is not recorded counts its last cycle to the
+/// last change its Yard Log holds; any other counts to `now`.
+#[must_use]
+pub fn counted_to(log: &YardLog, standing: &Standing<'_>, now: Time) -> Time {
+    if standing.state == State::Shipped && standing.assembly.merged.is_none() {
+        now.min(last_change(log))
+    } else {
+        now
     }
 }
 

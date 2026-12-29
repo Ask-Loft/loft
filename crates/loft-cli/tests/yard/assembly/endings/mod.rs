@@ -13,6 +13,7 @@ mod under_lock;
 use std::process::Output;
 
 use serde_json::Value;
+use software_plant::GitScenario;
 
 use super::{approve, gated, moving, planned, prove, specified, specifying};
 use crate::common::yard::{Yard, document};
@@ -77,8 +78,18 @@ pub fn dropped(yard: &Yard, extra: &[&str]) -> (Output, Value) {
 
 /// The path of the root of the Yard Log of the branch `yard` is on, relative to the tree.
 pub fn root(yard: &Yard) -> String {
-    let branch = yard.read("s1", &[])["branch"].as_str().unwrap().to_owned();
+    root_of(yard.read("s1", &[])["branch"].as_str().unwrap())
+}
+
+/// The path of the root of the Yard Log of `branch`, relative to the tree.
+pub fn root_of(branch: &str) -> String {
     format!(".yard/{branch}/yardlog.yaml")
+}
+
+/// `git` as it is once the base branch `base` holds the Yard Log whose root is `root`, as a merge
+/// that brings `.yard/` in makes it.
+pub fn holding_yard_log(git: GitScenario, base: &str, root: &str) -> GitScenario {
+    git.holding(base, root, "2222222")
 }
 
 /// Makes the base branch of the Assembly in `yard` hold its Yard Log, as a merge that brings
@@ -87,5 +98,5 @@ pub fn merged_into_base(yard: &mut Yard) {
     let read = yard.read("s1", &[]);
     let base = read["yardLog"]["base"].as_str().unwrap().to_owned();
     let root = root(yard);
-    yard.git = yard.git.clone().holding(&base, &root, "2222222");
+    yard.git = holding_yard_log(yard.git.clone(), &base, &root);
 }

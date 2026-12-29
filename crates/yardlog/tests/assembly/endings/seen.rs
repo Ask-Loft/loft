@@ -12,25 +12,24 @@ use yardlog::write::published;
 use yardlog::write::respond::close;
 use yardlog::write::settle::settle;
 use yardlog::write::ship::{
-    Pull, awaits_merge, closed_by_seen_merge, drop, merge_from_base, pull, seen, source,
+    MergeSource, awaits_merge, closed_by_seen_merge, drop, merge_from_base, pull, seen, source,
 };
-use yardlog::{Actor, Time, YardLog};
+use yardlog::{Time, YardLog};
 
-use super::{approved, pull as forge};
+use super::{approved, merged_pull, pull as forge};
 use crate::assembly::{facts, send};
-use crate::common::{at, main_agent, opened, recorded};
-
-/// The person, whose read on the page records a merge.
-fn ada() -> Actor {
-    Actor::Person {
-        name: "Ada".to_owned(),
-        email: "ada@example.com".to_owned(),
-    }
-}
+use crate::common::{ada, at, main_agent, opened, recorded};
 
 /// When the cycle under way started.
 fn under_way(log: &YardLog) -> Time {
     log.assembly().unwrap().current().unwrap().act.at
+}
+
+/// Records in `log` the merge `commit` at `merged` seconds, seen on the base branch by the person
+/// at `seconds`.
+fn see(log: &mut YardLog, commit: &str, merged: u64, seconds: u64) -> Option<u64> {
+    let merge = (commit.to_owned(), at(merged));
+    seen(log, merge, (ada(), at(seconds)), &facts())
 }
 
 #[test]
@@ -67,8 +66,7 @@ fn a_merge_seen_on_the_base_branch_ends_the_cycle_as_merged_and_closes_yard_log(
         "header": "Tag", "options": [{"label": "Yes"}, {"label": "No"}]}]);
     send(&mut log, &question, 20);
     assert!(awaits_merge(&log));
-    let merge = ("m1".to_owned(), at(30));
-    let revision = seen(&mut log, merge, (ada(), at(40)), &facts()).unwrap();
+    let revision = see(&mut log, "m1", 30, 40).unwrap();
     assert_eq!(revision, log.root.revision);
     let assembly = log.assembly().unwrap();
     let merged = assembly.merged.as_ref().unwrap();
@@ -82,16 +80,10 @@ fn a_merge_seen_on_the_base_branch_ends_the_cycle_as_merged_and_closes_yard_log(
     assert_eq!(query::state_of(&log, asked), State::Withdrawn);
     assert_eq!(query::open_submissions(&log), []);
     assert!(closed_by_seen_merge(&log));
-    assert_eq!(source(assembly), "base");
+    assert_eq!(source(assembly), MergeSource::Base);
     assert!(!awaits_merge(&log), "the merge is recorded once");
     let before = log.clone();
-    let again = seen(
-        &mut log,
-        ("m2".to_owned(), at(50)),
-        (ada(), at(60)),
-        &facts(),
-    );
-    assert_eq!(again, None);
+    assert_eq!(see(&mut log, "m2", 50, 60), None);
     assert_eq!(log, before);
 }
 
@@ -101,13 +93,7 @@ fn yard_log_the_agent_closed_before_the_merge_keeps_the_agent_s_close() {
     close(&mut log, main_agent(), at(25)).unwrap();
     let closing = log.root.closed.clone();
     assert!(awaits_merge(&log));
-    seen(
-        &mut log,
-        ("m1".to_owned(), at(30)),
-        (ada(), at(40)),
-        &facts(),
-    )
-    .unwrap();
+    see(&mut log, "m1", 30, 40).unwrap();
     assert_eq!(log.root.closed, closing);
     let assembly = log.assembly().unwrap();
     assert!(assembly.merged.is_some());
@@ -122,13 +108,7 @@ fn an_assembly_whose_last_pull_request_is_recorded_open_records_no_merge_from_th
     pull(&mut log, &forge("open", 13), &facts()).unwrap();
     assert!(!awaits_merge(&log));
     let before = log.clone();
-    let seen_now = seen(
-        &mut log,
-        ("m1".to_owned(), at(30)),
-        (ada(), at(40)),
-        &facts(),
-    );
-    assert_eq!(seen_now, None);
+    assert_eq!(see(&mut log, "m1", 30, 40), None);
     assert_eq!(log, before);
     pull(&mut log, &forge("closed", 14), &facts()).unwrap();
     assert!(
@@ -149,13 +129,9 @@ fn a_dropped_or_merged_assembly_and_a_plain_yard_log_await_no_merge() {
     .unwrap();
     assert!(!awaits_merge(&dropped));
     let mut merged = approved();
-    let given = Pull {
-        merge: Some(("m1".to_owned(), None)),
-        ..forge("merged", 13)
-    };
-    pull(&mut merged, &given, &facts()).unwrap();
+    pull(&mut merged, &merged_pull(13, None), &facts()).unwrap();
     assert!(!awaits_merge(&merged));
-    assert_eq!(source(merged.assembly().unwrap()), "forge");
+    assert_eq!(source(merged.assembly().unwrap()), MergeSource::Forge);
     assert!(!closed_by_seen_merge(&merged));
     assert!(!awaits_merge(&opened()));
 }

@@ -4,13 +4,14 @@
 
 use serde_json::{Value, json};
 use yardlog::actor::act::Channel;
-use yardlog::assembly::figures::{Decided, figures};
+use yardlog::assembly::figures::{Decided, counted_to, figures, last_change};
+use yardlog::assembly::standing::standing;
 use yardlog::record::body::Verdict;
 use yardlog::write::pause::{Hold, pause, resume};
-use yardlog::write::ship::{Pull, pull, seen};
+use yardlog::write::ship::{pull, seen};
 use yardlog::{Actor, YardLog};
 
-use super::endings::{approved, pull as forge};
+use super::endings::{approved, merged_pull};
 use super::{decide, facts, gated, send, started, write};
 use crate::common::{answer, at, context, main_agent, person};
 
@@ -125,11 +126,7 @@ fn shipping(log: &YardLog) -> (u64, u64) {
 #[test]
 fn a_cycle_the_merge_ended_runs_to_when_the_assembly_was_merged() {
     let mut forged = approved();
-    let merged = Pull {
-        merge: Some(("m1".to_owned(), Some(at(20)))),
-        ..forge("merged", 21)
-    };
-    pull(&mut forged, &merged, &facts()).unwrap();
+    pull(&mut forged, &merged_pull(21, Some(at(20))), &facts()).unwrap();
     let (started, at_work) = shipping(&forged);
     assert_eq!(at_work, 20 - started);
     let mut based = approved();
@@ -152,13 +149,27 @@ fn a_cycle_the_merge_ended_runs_to_when_the_assembly_was_merged() {
 #[test]
 fn a_cycle_the_merge_ended_with_no_time_of_merge_runs_to_the_act_that_recorded_it() {
     let mut log = approved();
-    let merged = Pull {
-        merge: Some(("m1".to_owned(), None)),
-        ..forge("merged", 21)
-    };
-    pull(&mut log, &merged, &facts()).unwrap();
+    pull(&mut log, &merged_pull(21, None), &facts()).unwrap();
     let (started, at_work) = shipping(&log);
     assert_eq!(at_work, 21 - started);
+}
+
+#[test]
+fn a_shipped_assembly_whose_merge_is_not_recorded_counts_to_the_last_change_of_its_yard_log() {
+    let mut log = approved();
+    let last = last_change(&log);
+    let on_base = standing(&log, true).unwrap();
+    assert_eq!(counted_to(&log, &on_base, at(5_000)), last);
+    assert_eq!(counted_to(&log, &on_base, at(1)), at(1), "never after now");
+    let at_work = standing(&log, false).unwrap();
+    assert_eq!(counted_to(&log, &at_work, at(5_000)), at(5_000));
+    pull(&mut log, &merged_pull(21, None), &facts()).unwrap();
+    let merged = standing(&log, true).unwrap();
+    assert_eq!(
+        counted_to(&log, &merged, at(5_000)),
+        at(5_000),
+        "a recorded merge ends the cycle itself"
+    );
 }
 
 #[test]

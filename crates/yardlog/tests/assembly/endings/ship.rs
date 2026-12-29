@@ -12,7 +12,7 @@ use yardlog::record::line::{GateId, StationGate, StationId};
 use yardlog::write::Refusal;
 use yardlog::write::ship::{Pull, PullState, Unshipped, pull};
 
-use super::{approved, pull as forge};
+use super::{approved, merged_pull, pull as forge};
 use crate::assembly::cycles::planned;
 use crate::assembly::{facts, try_write};
 use crate::common::{at, context, handle, main_agent};
@@ -55,11 +55,7 @@ fn a_merged_pull_request_records_the_merge_ends_the_cycle_as_merged_and_closes_y
         Err(Unshipped::NoMergeCommit)
     );
     assert_eq!(log, before);
-    let merged = Pull {
-        merge: Some(("m1".to_owned(), Some(at(20)))),
-        ..forge("merged", 21)
-    };
-    pull(&mut log, &merged, &facts()).unwrap();
+    pull(&mut log, &merged_pull(21, Some(at(20))), &facts()).unwrap();
     let assembly = log.assembly().unwrap();
     let merge = assembly.merged.as_ref().unwrap();
     assert_eq!((merge.commit.as_str(), merge.at), ("m1", Some(at(20))));
@@ -159,11 +155,7 @@ fn a_pull_request_is_refused_without_its_address_its_number_or_the_commit_its_st
 #[test]
 fn a_shipped_assembly_takes_no_further_pull_request_nor_batch() {
     let mut log = approved();
-    let merged = Pull {
-        merge: Some(("m1".to_owned(), None)),
-        ..forge("merged", 13)
-    };
-    pull(&mut log, &merged, &facts()).unwrap();
+    pull(&mut log, &merged_pull(13, None), &facts()).unwrap();
     let before = log.clone();
     assert_eq!(
         pull(&mut log, &forge("open", 14), &facts()),

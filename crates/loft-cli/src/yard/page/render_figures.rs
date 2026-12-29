@@ -8,21 +8,17 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value, json};
 use yardlog::YardLog;
-use yardlog::assembly::figures::{Decided, Figures, figures, last_change};
-use yardlog::assembly::standing::{Standing, State};
+use yardlog::assembly::figures::{Decided, Figures, counted_to, figures};
+use yardlog::assembly::standing::Standing;
 use yardlog::record::assembly::{Assembly, Ending};
 
 /// Adds its figures to each of `cycles`, the cycles of the Assembly whose Yard Log is `log` as the
 /// read renders them, read now, and gives the Assembly's; none where the clock does not read.
-/// `standing` is where the read finds it stands: a shipped Assembly whose merge is not recorded
-/// counts its last cycle to the last change its Yard Log holds, and one that reads as interrupted
-/// counts the interruption as paused.
+/// `standing` is where the read finds it stands, which decides what the figures count up to and
+/// whether an interruption counts as paused.
 pub fn onto(log: &YardLog, standing: &Standing<'_>, cycles: &mut [Value]) -> Option<Value> {
-    let section = log.assembly()?;
-    let mut now = crate::yard::now().ok()?;
-    if standing.state == State::Shipped && section.merged.is_none() {
-        now = now.min(last_change(log));
-    }
+    let section = standing.assembly;
+    let now = counted_to(log, standing, crate::yard::now().ok()?);
     let figured = figures(log, now, standing.interrupted);
     let mut own: BTreeMap<String, Map<String, Value>> = (figured.iter())
         .map(|figures| (figures.cycle.key.to_string(), cycle(figures)))

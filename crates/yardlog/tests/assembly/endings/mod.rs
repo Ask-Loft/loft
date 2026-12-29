@@ -9,9 +9,9 @@ mod seen;
 mod ship;
 
 use serde_json::json;
-use yardlog::YardLog;
 use yardlog::record::body::Verdict;
 use yardlog::write::ship::{Pull, PullState};
+use yardlog::{Time, YardLog};
 
 use crate::assembly::cycles::planned;
 use crate::assembly::{decide, facts, gated, move_to, prove, send};
@@ -42,5 +42,14 @@ pub fn pull(state: &str, seconds: u64) -> Pull {
         merge: None,
         at: at(seconds),
         agent: main_agent(),
+    }
+}
+
+/// The pull request numbered 7 recorded at `seconds` as merged with the commit `m1`, the forge
+/// giving when it was merged where `merged_at` is.
+pub fn merged_pull(seconds: u64, merged_at: Option<Time>) -> Pull {
+    Pull {
+        merge: Some(("m1".to_owned(), merged_at)),
+        ..pull("merged", seconds)
     }
 }

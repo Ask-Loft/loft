@@ -105,8 +105,7 @@ impl Branch {
         if self.store.branch() == base {
             return Ok(false);
         }
-        let root = format!("{}/{ROOT}", self.store.folder_rel());
-        Ok(self.git.holds(self.tree(), base, &root)?)
+        Ok(self.git.holds(self.tree(), base, &self.root())?)
     }
 
     /// What a change to an Assembly's Yard Log `log` is given that only git and the machine know:
@@ -213,20 +212,25 @@ impl Branch {
         if !own && on.as_deref() != Some(log.root.base.as_str()) {
             return Ok(None);
         }
-        let root = format!("{}/{ROOT}", self.store.folder_rel());
-        let Some(arrival) = self.git.reached(tree, &log.root.base, &root)? else {
+        let Some(arrival) = self.git.reached(tree, &log.root.base, &self.root())? else {
             return Ok(None);
         };
-        let facts = if own {
-            self.facts(Some(log), None)?
+        let facts = self.facts(own.then_some(log), None)?;
+        let head = if own {
+            facts.head.clone()
         } else {
-            Facts::default()
+            self.git.head(tree)?
         };
         Ok(Some(Sighting {
             arrival: (arrival.commit, arrival.at),
-            head: self.git.head(tree)?,
+            head,
             facts,
         }))
+    }
+
+    /// Yard Log's root file from the top of the worktree, as git names it in a revision.
+    fn root(&self) -> String {
+        format!("{}/{ROOT}", self.store.folder_rel())
     }
 }
 

@@ -99,7 +99,7 @@ fn endings(log: &YardLog, assembly: &Assembly, state: State, fields: &mut Map<St
             merged.at.map(|at| json!(at.to_string())),
         );
         // The agent records a merge it read from the forge; Yard Client one the base branch shows.
-        merge.insert("source".to_owned(), json!(ship::source(assembly)));
+        merge.insert("source".to_owned(), json!(ship::source(assembly).as_str()));
         fields.insert("merged".to_owned(), Value::Object(merge));
     }
     if state == State::Shipped {

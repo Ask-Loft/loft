@@ -41,11 +41,8 @@ pub fn root(log: &YardLog, on_base: bool) -> Value {
         fields.insert("closed".to_owned(), act(closed));
     }
     // The record of the merge the base branch showed closes Yard Log as the merge.
-    let by = if ship::closed_by_seen_merge(log) {
-        closed_by(false, true)
-    } else {
-        closed_by(log.is_closed(), on_base)
-    };
+    let seen = ship::closed_by_seen_merge(log);
+    let by = closed_by(log.is_closed() && !seen, on_base || seen);
     fields.insert("closedBy".to_owned(), json!(by));
     let merged: Vec<String> = root.merged.iter().map(ToString::to_string).collect();
     fields.insert("merged".to_owned(), json!(merged));

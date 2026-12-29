@@ -314,13 +314,12 @@ fn held(repository: &Repository, branch: &str) -> bool {
 /// and the time of each commit of the revision that added the path, newest first, each on a line,
 /// `HEAD` being the branch checked out; or git's error for `HEAD` on a branch with no commit yet.
 fn added(repository: &Repository, revision: &str, path: &str) -> Reply {
-    let branch = if revision == "HEAD" {
-        if repository.head.commit.is_none() {
+    let branch = match revision {
+        "HEAD" if repository.head.commit.is_none() => {
             return Reply::fail(128, "fatal: bad revision 'HEAD'\n");
         }
-        repository.branch.as_deref().unwrap_or_default()
-    } else {
-        revision
+        "HEAD" => repository.branch.as_deref().unwrap_or_default(),
+        named => named,
     };
     let commits = repository.yard.added.get(&format!("{branch}:{path}"));
     let lines = commits.into_iter().flatten();

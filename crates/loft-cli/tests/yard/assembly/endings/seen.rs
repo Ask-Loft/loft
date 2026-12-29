@@ -6,9 +6,9 @@
 use serde_json::Value;
 use software_plant::{Clock, GitScenario};
 
-use super::{approved_to_ship, pr};
+use super::{approved_to_ship, holding_yard_log, merged_into_base, pr, root_of};
 use crate::common::EPOCH;
-use crate::common::served::Served;
+use crate::common::served::{Served, log_of};
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{Yard, document, on_head};
 use crate::yard::assembly::STARTED;
@@ -28,7 +28,7 @@ fn paths(yard: &Yard) -> Paths {
     let read = yard.read("s1", &[]);
     let branch = read["branch"].as_str().unwrap().to_owned();
     Paths {
-        root: format!(".yard/{branch}/yardlog.yaml"),
+        root: root_of(&branch),
         base: read["yardLog"]["base"].as_str().unwrap().to_owned(),
         branch,
     }
@@ -37,11 +37,8 @@ fn paths(yard: &Yard) -> Paths {
 /// `git` as it is once the base branch holds the Yard Log at `paths`, which `commit`, made at `at`
 /// seconds since the epoch, added to it.
 fn merging(git: GitScenario, paths: &Paths, commit: &str, at: u64) -> GitScenario {
-    git.holding(&paths.base, &paths.root, "2222222").adding(
-        &paths.base,
-        &paths.root,
-        &[(commit.to_owned(), at)],
-    )
+    let added = [(commit.to_owned(), at)];
+    holding_yard_log(git, &paths.base, &paths.root).adding(&paths.base, &paths.root, &added)
 }
 
 /// Makes the base branch of the Assembly in `yard` hold its Yard Log, which `commit`, made at
@@ -68,10 +65,7 @@ fn last_cycle(read: &Value) -> &Value {
 fn page_read(yard: &Yard, branch: &str) -> Value {
     let dir = yard.scratch.0.display().to_string();
     let served = Served::start(yard, &["--tree", &dir]);
-    let tree = yard.scratch.0.canonicalize().unwrap().display().to_string();
-    let read = served.get(&format!("/api/log?tree={tree}&branch={branch}"));
-    assert_eq!(read.status, 200, "{}", read.json());
-    read.json()
+    log_of(yard, &served, branch)
 }
 
 #[test]
@@ -123,10 +117,7 @@ fn an_assembly_whose_agent_closed_yard_log_before_the_merge_reads_as_shipped_kee
     let paths = paths(&yard);
     yard.clock = Clock::fixed(EPOCH + 300);
     assert!(yard.run(&["close", "--session", "s1"]).status.success());
-    yard.git = yard
-        .git
-        .clone()
-        .holding(&paths.base, &paths.root, "2222222");
+    merged_into_base(&mut yard);
     let held = read_at(&mut yard, 1_000);
     assert_eq!(held["yardLog"]["assembly"]["state"], "shipped", "{held}");
     assert_eq!(held["yardLog"]["closedBy"], "agent");
