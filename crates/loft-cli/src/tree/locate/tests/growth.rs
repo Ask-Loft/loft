@@ -1,8 +1,9 @@
 //! An input four times as large, located in less than eight times the time. Time that grows
 //! linearly with the input takes about four times as long, and time that grows with the square of
-//! its depth sixteen times; the bound lies between the two. Each file nests its tests in what is
-//! not a test, so that the tests it locates grow with the input. Each line of Python is indented
-//! as deep as it lies, so its file takes twice the tests nested twice as deep to grow four times.
+//! its depth sixteen times; the bound lies between the two. Each file but Go's nests its tests in
+//! what is not a test, so that the tests it locates grow with the input. Go's subtests lie in one
+//! test, `TestDeep`, which holds every level of its file. Each line of Python is indented as deep
+//! as it lies, so its file takes twice the tests nested twice as deep to grow four times.
 
 use std::fmt::{self, Write as _};
 use std::thread;
@@ -14,7 +15,8 @@ use super::super::{Grammar, script};
 use super::locate;
 
 /// The stack each measurement runs on, wide enough that how deep a file nests never decides
-/// whether it is read: only its time is measured here.
+/// whether it is read: only its time is measured here. A test's canonical text is read by a
+/// recursion as deep as the test's syntax nests, and Go's `TestDeep` holds every level of its file.
 const STACK: usize = 64 * 1024 * 1024;
 
 /// Requires that `timed` takes less than eight times as long at four times `small` as at `small`.
@@ -163,6 +165,10 @@ fn four_times_the_function_signatures_without_a_body_in_one_rust_macro_are_read_
     assert_growth(4_000, located("deep.rs", file, check));
 }
 
+/// A lookup of each definition's parent, a walk down from the root of the file as long as the
+/// definition lies deep, passes too: a Python definition is indented as deep as it lies, so the
+/// walks together cost no more than the file's length. Only the `disallowed-methods` of
+/// `clippy.toml` keep such a lookup out of `python.rs`.
 #[test]
 fn a_python_file_four_times_as_long_with_twice_the_tests_with_a_decorator_in_if_blocks_twice_as_deep_is_located_in_less_than_eight_times_the_time()
  {
