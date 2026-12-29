@@ -4,7 +4,7 @@
 //! substitution, that names it. Of calls nested in one another that carry one name, the outermost
 //! is the test.
 
-use std::collections::HashMap;
+use std::cmp::Reverse;
 
 use tree_sitter::Node;
 
@@ -19,11 +19,11 @@ const MODIFIERS: [&str; 6] = ["only", "skip", "todo", "concurrent", "sequential"
 /// The properties that are called first and return a registering function.
 const CALLED: [&str; 3] = ["each", "skipIf", "runIf"];
 
-pub(super) fn tests(root: Node<'_>, text: &str) -> Vec<Candidate> {
+pub(super) fn tests<'tree>(root: Node<'tree>, text: &str) -> Vec<Candidate<'tree>> {
     let mut found = Vec::new();
-    each(root, &mut |node| {
+    each(root, &mut |node, ancestors| {
         if node.kind() == "call_expression"
-            && let Some(candidate) = registered(node, text)
+            && let Some(candidate) = registered(node, ancestors, text)
         {
             found.push(candidate);
         }
@@ -31,13 +31,19 @@ pub(super) fn tests(root: Node<'_>, text: &str) -> Vec<Candidate> {
     outermost(found)
 }
 
-/// The registration and any unconditional skip along its modifier chain.
-fn registered(node: Node<'_>, text: &str) -> Option<Candidate> {
+/// The registration and any unconditional skip along its modifier chain; `ancestors` are the
+/// nodes above it, the nearest last.
+fn registered<'tree>(
+    node: Node<'tree>,
+    ancestors: &[Node<'tree>],
+    text: &str,
+) -> Option<Candidate<'tree>> {
     let on_demand = registration(node.child_by_field_name("function")?, text)?;
     let arguments = node.child_by_field_name("arguments")?;
     let name = strings::value(strings::first_argument(arguments)?, text)?;
     let mut candidate = Candidate::spanning(name, node);
-    candidate.lines.on_demand = on_demand || skipped_or_unfinished(node, arguments, text);
+    candidate.lines.on_demand =
+        on_demand || skipped_or_unfinished(node, ancestors, arguments, text);
     Some(candidate)
 }
 
@@ -60,8 +66,10 @@ fn option_expression(mut node: Node<'_>) -> Node<'_> {
 }
 
 /// A curried registration such as `test("name")(fn)` can supply the body in the next call.
-fn called_again(mut node: Node<'_>) -> bool {
-    while let Some(parent) = node.parent() {
+/// `ancestors` are the nodes above `node`, the nearest last. Each parenthesis or assertion is
+/// climbed only from the one expression it wraps, so the climbs of a file take time linear in it.
+fn called_again<'tree>(mut node: Node<'tree>, ancestors: &[Node<'tree>]) -> bool {
+    for &parent in ancestors.iter().rev() {
         match parent.kind() {
             "call_expression" => return parent.child_by_field_name("function") == Some(node),
             "parenthesized_expression"
@@ -77,7 +85,12 @@ fn called_again(mut node: Node<'_>) -> bool {
 
 /// A name alone marks an unfinished test. Otherwise read only literal options, since a
 /// spread or a computed key can override either flag.
-fn skipped_or_unfinished(call: Node<'_>, arguments: Node<'_>, text: &str) -> bool {
+fn skipped_or_unfinished<'tree>(
+    call: Node<'tree>,
+    ancestors: &[Node<'tree>],
+    arguments: Node<'_>,
+    text: &str,
+) -> bool {
     let mut cursor = arguments.walk();
     let mut args = arguments
         .named_children(&mut cursor)
@@ -85,7 +98,7 @@ fn skipped_or_unfinished(call: Node<'_>, arguments: Node<'_>, text: &str) -> boo
         .skip(1)
         .map(option_expression);
     let options = match args.next() {
-        None => return !called_again(call),
+        None => return !called_again(call, ancestors),
         Some(second) if second.kind() == "object" => second,
         Some(second) if second.kind() != "spread_element" => {
             let Some(last) = args.next().filter(|arg| arg.kind() == "object") else {
@@ -139,43 +152,53 @@ fn option_key(field: Node<'_>, text: &str) -> Option<String> {
     }
 }
 
-/// None for an unrelated call, otherwise whether its registration skips the test.
-fn registration(callee: Node<'_>, text: &str) -> Option<bool> {
-    let callee = unparenthesized(callee);
-    let (member, allowed) = match callee.kind() {
-        "identifier" => return REGISTERS.contains(&text_of(callee, text)).then_some(false),
-        "member_expression" => (callee, MODIFIERS.as_slice()),
-        "call_expression" => (callee.child_by_field_name("function")?, CALLED.as_slice()),
-        _ => return None,
-    };
-    let name = text_of(member.child_by_field_name("property")?, text);
-    if member.kind() != "member_expression" || !allowed.contains(&name) {
-        return None;
+/// None for an unrelated call, otherwise whether its registration skips the test. The modifier
+/// chain is followed in a loop, one link at a time, so a chain however long takes no more of the
+/// thread's stack than a plain call.
+fn registration(mut callee: Node<'_>, text: &str) -> Option<bool> {
+    let mut skipped = false;
+    loop {
+        callee = unparenthesized(callee);
+        let (member, allowed) = match callee.kind() {
+            "identifier" => {
+                return REGISTERS
+                    .contains(&text_of(callee, text))
+                    .then_some(skipped);
+            }
+            "member_expression" => (callee, MODIFIERS.as_slice()),
+            "call_expression" => (callee.child_by_field_name("function")?, CALLED.as_slice()),
+            _ => return None,
+        };
+        let name = text_of(member.child_by_field_name("property")?, text);
+        if member.kind() != "member_expression" || !allowed.contains(&name) {
+            return None;
+        }
+        skipped |= matches!(name, "skip" | "todo");
+        callee = member.child_by_field_name("object")?;
     }
-    let skipped = registration(member.child_by_field_name("object")?, text)?;
-    Some(skipped || matches!(name, "skip" | "todo"))
 }
 
 /// `found` without each test that lies within another test of the same name; only tests of one
-/// name are compared.
-fn outermost(found: Vec<Candidate>) -> Vec<Candidate> {
-    let mut by_name: HashMap<&str, Vec<(usize, usize)>> = HashMap::new();
-    for candidate in &found {
-        let spans = by_name.entry(candidate.name.as_str()).or_default();
-        spans.push((candidate.start, candidate.end));
+/// name are compared, and tests that share one span lie within none of each other.
+///
+/// In the order of their names, then of where they start, the longer first, the tests of one name
+/// kept so far end ever later, so a test lies within one read before it exactly when it lies
+/// within the last one kept. One pass compares each test once, where comparing every two tests of
+/// one name would cost the square of their number. The order is the caller's to restore.
+fn outermost(mut found: Vec<Candidate<'_>>) -> Vec<Candidate<'_>> {
+    found.sort_by(|a, b| {
+        (a.name.as_str(), a.start, Reverse(a.end)).cmp(&(b.name.as_str(), b.start, Reverse(b.end)))
+    });
+    let mut kept: Vec<Candidate<'_>> = Vec::with_capacity(found.len());
+    for candidate in found {
+        let within = kept.last().is_some_and(|outer| {
+            outer.name == candidate.name
+                && candidate.end <= outer.end
+                && (outer.start, outer.end) != (candidate.start, candidate.end)
+        });
+        if !within {
+            kept.push(candidate);
+        }
     }
-    let kept: Vec<bool> = found
-        .iter()
-        .map(|candidate| {
-            let span = (candidate.start, candidate.end);
-            !by_name[candidate.name.as_str()]
-                .iter()
-                .any(|&(start, end)| start <= span.0 && span.1 <= end && (start, end) != span)
-        })
-        .collect();
-    found
-        .into_iter()
-        .zip(kept)
-        .filter_map(|(candidate, kept)| kept.then_some(candidate))
-        .collect()
+    kept
 }
