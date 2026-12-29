@@ -12,7 +12,8 @@ use loftspec::change::merge::merge_tree;
 use loftspec::change::publish::{LOCK, Lock};
 use loftspec::codec::{self, Files};
 use loftspec::model::document::Document;
-use loftspec::paths::{LABELS, MANIFEST, SpecPath};
+use loftspec::model::hash::StateView;
+use loftspec::paths::{LABELS, LINT, MANIFEST, SpecPath};
 use loftspec_store::FileStore;
 use loftspec_store::journal::{self, Changes, RootPath};
 use serde_json::{Value, json};
@@ -77,6 +78,13 @@ fn unreached(error: &RemoteError) -> Stop {
     refused(error.to_string())
 }
 
+/// The refusal of a pull over a tree that is not at its lock, which `what` says.
+fn overwriting(what: &str) -> Stop {
+    refused(format!(
+        "{what}: the pull would overwrite changes in the working tree"
+    ))
+}
+
 pub fn run(root: &Path, source: &Source, as_json: bool) -> Finished {
     match attempt(root, source) {
         Ok(pulled) => report(&pulled, as_json),
@@ -131,14 +139,14 @@ fn attempt(root: &Path, source: &Source) -> Result<Pulled, Stop> {
         ));
     }
     let lock = store.lock()?;
-    if !matches!(source, Source::Head)
+    let overwrites = !matches!(source, Source::Head);
+    if overwrites
         && !lock
             .as_ref()
             .is_some_and(|lock| history::verifies(&ours, lock))
     {
-        return Err(refused(
-            "the tree is not the state loft.lock.json names: the pull would overwrite changes \
-             in the working tree",
+        return Err(overwriting(
+            "the tree is not the state loft.lock.json names",
         ));
     }
     let key = document.id.key().to_string();
@@ -147,6 +155,9 @@ fn attempt(root: &Path, source: &Source) -> Result<Pulled, Stop> {
     let head = head::fetch(&client, &key)
         .map_err(|error| unreached(&error))?
         .head;
+    if overwrites && let Some(lock) = &lock {
+        same_lint(&client, &ours, lock, &head)?;
+    }
     let pulled = match source {
         Source::Head => {
             let Some(pulled) = from_head(&client, &ours, lock.as_ref(), &head, &key)? else {
@@ -194,22 +205,7 @@ fn from_head(
         return Ok(None);
     }
     let base = match lock {
-        Some(lock) => {
-            let missing = || {
-                unreached(&RemoteError::StateNotHeld {
-                    sequence: lock.publish_sequence.get(),
-                    state_root: lock.state_root.to_string(),
-                })
-            };
-            if head.is_null() {
-                return Err(missing());
-            }
-            let (files, stored) = state(client, lock.publish_sequence.get(), missing)?;
-            if stored.state_root != lock.state_root {
-                return Err(missing());
-            }
-            files
-        }
+        Some(lock) => locked(client, lock, head)?,
         None => Files::new(),
     };
     let (theirs, head_lock) = state(client, at.sequence, || asked(at.sequence))?;
@@ -244,6 +240,41 @@ fn from_head(
         conflicts,
         ..Pulled::new(files, Some(head_lock), at.json())
     }))
+}
+
+/// The files of the state that `lock` names, from the remote whose head is `head`.
+fn locked(client: &Client, lock: &Lock, head: &Value) -> Result<Files, Stop> {
+    let missing = || {
+        unreached(&RemoteError::StateNotHeld {
+            sequence: lock.publish_sequence.get(),
+            state_root: lock.state_root.to_string(),
+        })
+    };
+    if head.is_null() {
+        return Err(missing());
+    }
+    let (files, stored) = state(client, lock.publish_sequence.get(), missing)?;
+    if stored.state_root != lock.state_root {
+        return Err(missing());
+    }
+    Ok(files)
+}
+
+/// Refuses a tree at the roots of `lock` whose `spec/lint.yaml` is not the one in the state that
+/// `lock` names. The roots of a lock of state view 1 leave the file out, so the remote says what
+/// that state held. It is asked only where the tree holds the file, whose text a pull could lose.
+fn same_lint(client: &Client, ours: &Files, lock: &Lock, head: &Value) -> Result<(), Stop> {
+    let lint = SpecPath::new(LINT);
+    let unpinned = lock.state_view == StateView::One;
+    let Some(bytes) = ours.get(&lint).filter(|_| unpinned) else {
+        return Ok(());
+    };
+    if locked(client, lock, head)?.get(&lint) == Some(bytes) {
+        return Ok(());
+    }
+    Err(overwriting(&format!(
+        "{lint} is not the one in the state loft.lock.json names"
+    )))
 }
 
 /// The refusal of a pull of a publish sequence the remote does not hold.

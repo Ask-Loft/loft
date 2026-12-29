@@ -1,0 +1,144 @@
+//! `loft pull` of an earlier state or a draft over a tree that holds `spec/lint.yaml`: a lock that
+//! names no state view does not pin the file, so the state the lock names says whether the tree
+//! still holds it as it was published.
+
+use std::fs;
+
+use loftspec::change::publish::Lock;
+use loftspec::paths::{LINT, SpecPath};
+use software_plant::remote::RemoteScenario;
+
+use crate::common::remote::connected::{Connected, connected, written_lock};
+use crate::common::remote::signed_in::place;
+use crate::common::remote::{publish_at, spec, stored, wire};
+use crate::common::{EPOCH, tree};
+use crate::connect::pull::{calls, pull, with_body};
+
+const PUBLISHED: &str = "rules:\n  - rule: LQ-005\n    enabled: false\n";
+const CHANGED: &str = "rules:\n  - rule: LQ-007\n    enabled: false\n";
+
+/// What is pulled over the tree: an earlier state, the state the lock names, and a draft.
+const PULLS: [[&str; 2]; 3] = [
+    ["--sequence", "1"],
+    ["--sequence", "2"],
+    ["--branch", "feat/x"],
+];
+
+/// A repository at state 2 of the Reading List, connected to a remote that holds both states and
+/// a draft without a lint configuration. State 2 holds `lint` as its own, under a lock that names
+/// no state view, as a `loft` that knew none published it.
+fn at_an_unpinned(lint: Option<&str>) -> Connected {
+    let run = connected(2, 2, RemoteScenario::accepting);
+    let mut states = run.history.states.clone();
+    let draft = wire(&with_body(&spec(&states[1].files), "A draft's body."));
+    assert!(states[1].lock.get("stateView").is_none());
+    if let Some(lint) = lint {
+        let file = format!("spec/{LINT}");
+        states[1].files.insert(file, lint.to_owned());
+        fs::write(run.scratch.file(LINT), lint).unwrap();
+    }
+    let key = run.history.key.clone();
+    run.serving(
+        RemoteScenario::accepting(&key)
+            .holding("Reading List", states)
+            .draft("feat/x", draft),
+    )
+}
+
+/// Each of [`PULLS`] is refused over the tree of `run`, as over any other change, and writes
+/// nothing. The refusal says that `what` is not the lock's.
+fn refused_over_the_change(run: &Connected, what: &str) {
+    let before = tree(&run.scratch.0);
+    let lock = run.lock();
+    for args in PULLS {
+        let output = pull(&run.scratch, &args);
+        assert_eq!(output.status.code(), Some(1), "{args:?}: {output:?}");
+        let message = Connected::message(&output);
+        assert!(message.starts_with(what), "{message}");
+        assert!(message.contains("would overwrite changes"), "{message}");
+        assert_eq!(tree(&run.scratch.0), before, "{args:?}");
+        assert_eq!(run.lock(), lock, "{args:?}");
+    }
+}
+
+#[test]
+fn a_pull_is_refused_over_a_lint_configuration_added_since_the_lock_and_leaves_it() {
+    let run = at_an_unpinned(None);
+    fs::write(run.scratch.file(LINT), CHANGED).unwrap();
+    refused_over_the_change(&run, "spec/lint.yaml");
+}
+
+#[test]
+fn a_pull_is_refused_over_a_lint_configuration_changed_since_the_lock_and_leaves_it() {
+    let run = at_an_unpinned(Some(PUBLISHED));
+    fs::write(run.scratch.file(LINT), CHANGED).unwrap();
+    refused_over_the_change(&run, "spec/lint.yaml");
+}
+
+#[test]
+fn a_pull_is_written_over_a_lint_configuration_the_lock_does_not_pin_as_it_was_published() {
+    for (args, asked) in [
+        (["--sequence", "1"], "/states/1"),
+        (["--branch", "feat/x"], "/drafts/feat%2Fx"),
+    ] {
+        let run = at_an_unpinned(Some(PUBLISHED));
+        let output = pull(&run.scratch, &args);
+        assert_eq!(output.status.code(), Some(0), "{args:?}: {output:?}");
+        assert!(!run.scratch.file(LINT).exists(), "{args:?}");
+        assert_eq!(calls(&run), ["/head", "/states/2", asked]);
+    }
+}
+
+#[test]
+fn a_pull_over_a_tree_without_a_lint_configuration_asks_the_remote_for_nothing_more() {
+    let run = at_an_unpinned(Some(PUBLISHED));
+    fs::remove_file(run.scratch.file(LINT)).unwrap();
+    let output = pull(&run.scratch, &["--sequence", "1"]);
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    assert_eq!(calls(&run), ["/head", "/states/1"]);
+}
+
+#[test]
+fn a_pull_over_an_unpinned_lint_configuration_is_refused_where_the_remote_lacks_the_lock_s_state() {
+    let run = at_an_unpinned(Some(PUBLISHED));
+    let key = run.history.key.clone();
+    let first = run.history.states[0].clone();
+    let run = run.serving(RemoteScenario::accepting(&key).holding("Reading List", vec![first]));
+    let before = tree(&run.scratch.0);
+    let lock = run.lock();
+    let output = pull(&run.scratch, &["--sequence", "1"]);
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let message = Connected::message(&output);
+    let root = lock["stateRoot"].as_str().unwrap();
+    assert!(
+        message.contains("publish sequence 2") && message.contains(root),
+        "{message}"
+    );
+    assert_eq!(tree(&run.scratch.0), before);
+    assert_eq!(run.lock(), lock);
+}
+
+#[test]
+fn a_pull_over_a_lint_configuration_the_lock_pins_asks_the_remote_for_nothing_more() {
+    let run = connected(1, 1, RemoteScenario::accepting);
+    let first = run.history.states[0].clone();
+    let mut files = spec(&first.files);
+    files.insert(SpecPath::new(LINT), PUBLISHED.as_bytes().to_vec());
+    let previous = Lock::read(first.lock.to_string().as_bytes()).unwrap();
+    let (lock, files) = publish_at(&files, Some(&previous), EPOCH + 3600);
+    let second = stored(&lock, &files);
+    assert_eq!(second.lock["stateView"], 2);
+    place(&run.scratch, &second);
+    let key = run.history.key.clone();
+    let run = run.serving(
+        RemoteScenario::accepting(&key).holding("Reading List", vec![first.clone(), second]),
+    );
+    fs::write(run.scratch.file(LINT), CHANGED).unwrap();
+    refused_over_the_change(&run, "the tree");
+    assert!(calls(&run).is_empty(), "the lock alone says so");
+    fs::write(run.scratch.file(LINT), PUBLISHED).unwrap();
+    let output = pull(&run.scratch, &["--sequence", "1"]);
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    assert_eq!(calls(&run), ["/head", "/states/1"]);
+    assert_eq!(written_lock(&run.scratch), first.lock);
+}

@@ -18271,11 +18271,38 @@ links:
         name: "a_pull_merges_the_head_three_ways_and_takes_its_labels_and_lock"
         body: 92adc40b8080755e8ae46bc010a648ab97b236c563c6b6f9cff1f0a53701dd87
   - node: 01a156ad-1b9f-72a4-9f6c-30598f5aa935
-    reviewed: 0ef57e9e55dc60a8fcce387ad65e6497771ac136501847626f63399e31d9ee99
+    reviewed: 7c87f4cfaee6a2fa3583fee50d873aac933cf1290ff2b9918b8c515ea0abf4c4
     tests:
       - file: "crates/loft-cli/tests/connect/pull/mod.rs"
         name: "an_earlier_state_or_a_draft_is_refused_over_changes_and_writes_nothing"
         body: 5ede8bced3cd3c3dbfbd50b7733479369a426f6f610476324c752dc31f8d5dbb
+      - file: "crates/loft-cli/tests/connect/pull/lint.rs"
+        name: "a_pull_is_refused_over_a_lint_configuration_added_since_the_lock_and_leaves_it"
+        body: 80b1be8496c8a52c1ab1eca5dafeff1774b5f0de9781c2c4ab0f6ea25abd4710
+      - file: "crates/loft-cli/tests/connect/pull/lint.rs"
+        name: "a_pull_is_refused_over_a_lint_configuration_changed_since_the_lock_and_leaves_it"
+        body: 6b2a17afecc57ffdc609d85363d811067589058c655b5db058f0bedf7566e9b8
+      - file: "crates/loft-cli/tests/connect/pull/lint.rs"
+        name: "a_pull_is_written_over_a_lint_configuration_the_lock_does_not_pin_as_it_was_published"
+        body: 918c30aace2077569ff41d79e28682c000bc450ff0058ee68c009c0c49372d50
+      - file: "crates/loft-cli/tests/connect/pull/lint.rs"
+        name: "a_pull_over_a_tree_without_a_lint_configuration_asks_the_remote_for_nothing_more"
+        body: 847e73708e492bdb55dd1d2a978fe309edd13bdc4e356d06e644bccaac918a14
+      - file: "crates/loft-cli/tests/connect/pull/lint.rs"
+        name: "a_pull_over_a_lint_configuration_the_lock_pins_asks_the_remote_for_nothing_more"
+        body: 833c979ea4a87e573bf610ee84b8f52fa38648fdf96ff4f451ec866e24d5aa6c
+  - node: 01a2bdc8-1d10-72d7-bb66-6b2e10587c74
+    reviewed: 37b0237760b4cba69e93b93073e250ec1159b4e0be3e2e08242e4b9efa3074ec
+    tests:
+      - file: "crates/loft-cli/tests/connect/pull/lint.rs"
+        name: "a_pull_is_refused_over_a_lint_configuration_added_since_the_lock_and_leaves_it"
+        body: 80b1be8496c8a52c1ab1eca5dafeff1774b5f0de9781c2c4ab0f6ea25abd4710
+      - file: "crates/loft-cli/tests/connect/pull/lint.rs"
+        name: "a_pull_is_refused_over_a_lint_configuration_changed_since_the_lock_and_leaves_it"
+        body: 6b2a17afecc57ffdc609d85363d811067589058c655b5db058f0bedf7566e9b8
+      - file: "crates/loft-cli/tests/connect/pull/lint.rs"
+        name: "a_pull_is_written_over_a_lint_configuration_the_lock_does_not_pin_as_it_was_published"
+        body: 918c30aace2077569ff41d79e28682c000bc450ff0058ee68c009c0c49372d50
   - node: 01a156ad-1b9f-72a4-9f6c-305aca1dbe66
     reviewed: 06ea9e7cf399e1863071c24a1aa8977ccac92111d1d292e28999d84b100571d6
     tests:
@@ -18288,12 +18315,24 @@ links:
       - file: "crates/loft-cli/tests/connect/pull/mod.rs"
         name: "an_earlier_state_or_a_draft_is_refused_over_changes_and_writes_nothing"
         body: 5ede8bced3cd3c3dbfbd50b7733479369a426f6f610476324c752dc31f8d5dbb
+      - file: "crates/loft-cli/tests/connect/pull/lint.rs"
+        name: "a_pull_is_refused_over_a_lint_configuration_added_since_the_lock_and_leaves_it"
+        body: 80b1be8496c8a52c1ab1eca5dafeff1774b5f0de9781c2c4ab0f6ea25abd4710
+      - file: "crates/loft-cli/tests/connect/pull/lint.rs"
+        name: "a_pull_is_refused_over_a_lint_configuration_changed_since_the_lock_and_leaves_it"
+        body: 6b2a17afecc57ffdc609d85363d811067589058c655b5db058f0bedf7566e9b8
   - node: 01a156ad-1b9f-72a4-9f6c-305cee1d6309
     reviewed: cd9842940bd87441d55ef64ba48561fb2d582f4c3cb7a15cb42e014bf23e620c
     tests:
       - file: "crates/loft-cli/tests/connect/pull/mod.rs"
         name: "an_earlier_state_or_a_draft_is_refused_over_changes_and_writes_nothing"
         body: 5ede8bced3cd3c3dbfbd50b7733479369a426f6f610476324c752dc31f8d5dbb
+      - file: "crates/loft-cli/tests/connect/pull/lint.rs"
+        name: "a_pull_is_refused_over_a_lint_configuration_added_since_the_lock_and_leaves_it"
+        body: 80b1be8496c8a52c1ab1eca5dafeff1774b5f0de9781c2c4ab0f6ea25abd4710
+      - file: "crates/loft-cli/tests/connect/pull/lint.rs"
+        name: "a_pull_is_refused_over_a_lint_configuration_changed_since_the_lock_and_leaves_it"
+        body: 6b2a17afecc57ffdc609d85363d811067589058c655b5db058f0bedf7566e9b8
   - node: 01a156ad-1b9f-72a4-9f6c-305edb9ab6c3
     reviewed: 8aff81ec47276d4973e8f0ad3bb991f9b2782cd236082e4c5668e3486a7b3fe1
     tests:
@@ -23580,6 +23619,9 @@ links:
       - file: "crates/loft-cli/tests/connect/pull/mod.rs"
         name: "a_lock_state_the_remote_does_not_hold_is_refused_naming_it"
         body: 25d30e0f537be717120562c6bec79d3396beec710e19a870ca19716567c210bc
+      - file: "crates/loft-cli/tests/connect/pull/lint.rs"
+        name: "a_pull_over_an_unpinned_lint_configuration_is_refused_where_the_remote_lacks_the_lock_s_state"
+        body: 3b0700ec9f70304b35bd28a85694f29421d4afdc75177bfb50e39b7ec8c534c6
   - node: 01a156bd-30c9-7688-a529-f4565db070df
     reviewed: 2b3cec8457653bc901d90027833bd71341ec65026ed99f009edb5d8b34bfbb99
     tests:
@@ -23589,6 +23631,9 @@ links:
       - file: "crates/loft-cli/tests/connect/pull/mod.rs"
         name: "a_lock_state_the_remote_does_not_hold_is_refused_naming_it"
         body: 25d30e0f537be717120562c6bec79d3396beec710e19a870ca19716567c210bc
+      - file: "crates/loft-cli/tests/connect/pull/lint.rs"
+        name: "a_pull_over_an_unpinned_lint_configuration_is_refused_where_the_remote_lacks_the_lock_s_state"
+        body: 3b0700ec9f70304b35bd28a85694f29421d4afdc75177bfb50e39b7ec8c534c6
   - node: 01a158a2-54b2-753e-8e7f-93467cd7e1cc
     reviewed: f63916baf51c85eaa96c51194d930935404138c6cb88d2e9def6000a5c311e9a
     tests:
@@ -23610,6 +23655,9 @@ links:
       - file: "crates/loft-cli/tests/connect/pull/mod.rs"
         name: "a_lock_state_the_remote_does_not_hold_is_refused_naming_it"
         body: 25d30e0f537be717120562c6bec79d3396beec710e19a870ca19716567c210bc
+      - file: "crates/loft-cli/tests/connect/pull/lint.rs"
+        name: "a_pull_over_an_unpinned_lint_configuration_is_refused_where_the_remote_lacks_the_lock_s_state"
+        body: 3b0700ec9f70304b35bd28a85694f29421d4afdc75177bfb50e39b7ec8c534c6
   - node: 01a156bd-30c9-7688-a529-f4596e10b53a
     reviewed: 80649accd1abb744df7d803b19ccc0b6b6a83e7586e70cc40a356eaee40ead1b
     tests:

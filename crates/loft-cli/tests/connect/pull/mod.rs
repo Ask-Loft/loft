@@ -4,6 +4,7 @@
 
 mod checks;
 mod copies;
+mod lint;
 mod public;
 mod whole;
 
