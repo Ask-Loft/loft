@@ -24616,7 +24616,7 @@ links:
         name: "a_branch_tracks_the_upstream_git_s_configuration_names_and_none_otherwise"
         body: a3b3ead1d483fa265a54c55204880da6d19297e6347bd3512cd8c630488a7c41
   - node: 01a2c049-eab1-75ef-b349-930511a1a2ac
-    reviewed: 98cfbb1d7d09cfb3d21636613ef556b2554ad5d1c1d337cbd14fd5588ad4c1d0
+    reviewed: 51b4c830eaad8b42e7fc1c7d274a7ee49930ee1cf2e6b869fae6bde44595d345
     tests:
       - file: "crates/yardlog-store/tests/reached_contract.rs"
         name: "the_simulator_answers_which_commits_of_a_revision_added_a_path_as_real_git_does"
@@ -24625,7 +24625,13 @@ links:
         name: "the_store_learns_the_same_commits_from_the_simulator_and_real_git"
         body: 9298167395a68675cf5e5a3b29f4ca67fc5d8a8f29acb00c04aac4b358715b1b
   - node: 01a2c049-eab1-75ef-b349-930631e365c4
-    reviewed: a4525772d3802e57fd3590847a2beb885634a8af093e08846a8d1d350f98a549
+    reviewed: f345b9e1c59b3b4664af2d2ac0f697e0427891eedd43db90f189724be87a93d0
+    tests:
+      - file: "crates/yardlog-store/tests/reached_contract.rs"
+        name: "the_simulator_answers_which_commits_of_a_revision_added_a_path_as_real_git_does"
+        body: a98999545023f6d4d91eb3a6da15eda6fead8e7ddddbfdcbdf1dccde6f70bda3
+  - node: 01a2c1c6-bf9c-74a2-8b0c-2f85a67aeafa
+    reviewed: 745964049a2357a19c430bc575260a9707e6ad3f8ddbdae05ce5d1fdb170e334
     tests:
       - file: "crates/yardlog-store/tests/reached_contract.rs"
         name: "the_simulator_answers_which_commits_of_a_revision_added_a_path_as_real_git_does"
@@ -35735,7 +35741,7 @@ links:
     tests:
       - file: "crates/yardlog-store/tests/reached_contract.rs"
         name: "a_path_reached_the_branch_with_the_oldest_commit_of_its_first_parent_chain_that_added_it"
-        body: 133d08ce11b9acdbe48fbd9aec79fd59670fe6b63577facd0746c56a80bb963f
+        body: 52ff5ca327ceed724c13e5edcfc13b2046f38b577b3f0c449d44bec809c4d189
       - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
         name: "a_read_records_the_merge_commit_that_brought_yard_log_into_the_base_branch"
         body: 27fb6b8605f979f55c75bfd7215b1f8cb9e75692869d92505a9e0bbacbdd81dd
@@ -35748,6 +35754,12 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
         name: "a_read_records_the_merge_commit_that_brought_yard_log_into_the_base_branch"
         body: 27fb6b8605f979f55c75bfd7215b1f8cb9e75692869d92505a9e0bbacbdd81dd
+  - node: 01a2c1c6-bf9d-7743-90cd-da849d8e9013
+    reviewed: fe6a0f682d5b6a5df9853e40fe7a99c798a60166fc90cb5476f67e14fae02794
+    tests:
+      - file: "crates/yardlog-store/tests/reached_contract.rs"
+        name: "no_setting_of_git_s_log_changes_the_commit_a_path_reached_the_branch_with_or_its_time"
+        body: bf591f661d887caabaac76d21c5665526f61969e0ac2d9430b6748a0bb31e732
   - node: 01a2c049-eab2-7572-a70c-a2279a9f9815
     reviewed: 41e9814a60a06c95c48debaecedf82ad20cae521e49d9e0ca99734fca5065719
     tests:
@@ -36656,7 +36668,7 @@ links:
         body: 5ad8f153a97578f9c65ca8fa7674905999f0f1c082e9508820ba55476215646d
       - file: "crates/yardlog-store/tests/reached_contract.rs"
         name: "a_path_reached_the_branch_with_the_oldest_commit_of_its_first_parent_chain_that_added_it"
-        body: 133d08ce11b9acdbe48fbd9aec79fd59670fe6b63577facd0746c56a80bb963f
+        body: 52ff5ca327ceed724c13e5edcfc13b2046f38b577b3f0c449d44bec809c4d189
   - node: 01a23be9-04b6-7011-83c3-f7b6922c74a3
     reviewed: d1040231ee1cc7977b21b5017cf418761fa11e6ac19fa69c953985fee7580219
     tests:

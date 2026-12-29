@@ -36,7 +36,8 @@ pub enum YardCall {
     ShowRef,
     /// `git for-each-ref --format=%(upstream:short) refs/heads/<branch>`
     Upstream,
-    /// `git log --first-parent --diff-filter=A --format=%H %ct <revision> -- <path>`
+    /// `git -c log.diffMerges=separate log --first-parent -m --no-follow --no-show-signature
+    /// --diff-filter=A --format=%H %ct <revision> -- <path>`
     Added,
 }
 
@@ -188,8 +189,13 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(YardCall, Vec<&'a str>)> {
             Some((YardCall::Upstream, vec![*reference]))
         }
         [
+            "-c",
+            "log.diffMerges=separate",
             "log",
             "--first-parent",
+            "-m",
+            "--no-follow",
+            "--no-show-signature",
             "--diff-filter=A",
             "--format=%H %ct",
             revision,
@@ -310,23 +316,24 @@ fn held(repository: &Repository, branch: &str) -> bool {
         || repository.yard.branches.iter().any(|each| each == branch)
 }
 
-/// Whether `revision` names a commit of the repository: a local branch, or a revision the
-/// scenario says holds a path or added one; never the branch checked out before its first
-/// commit, whatever the scenario says it holds, as git has none of its commits.
+/// Whether `revision` names a commit of the repository: a local branch, the upstream one tracks, or
+/// a revision the scenario says holds a path or added one; never the branch checked out before its
+/// first commit, whatever the scenario says it holds, as git has none of its commits.
 fn knows(repository: &Repository, revision: &str) -> bool {
     let yard = &repository.yard;
     let named = format!("{revision}:");
     let unborn = repository.branch.as_deref() == Some(revision) && repository.head.commit.is_none();
     !unborn
         && (held(repository, revision)
+            || yard.upstreams.values().any(|upstream| upstream == revision)
             || yard.objects.keys().any(|key| key.starts_with(&named))
             || yard.added.keys().any(|key| key.starts_with(&named)))
 }
 
-/// What `log --first-parent --diff-filter=A --format=%H %ct <revision> -- <path>` prints: the id
-/// and the time of each commit of the revision that added the path, newest first, each on a line,
-/// `HEAD` being the branch checked out; or git's error for `HEAD` on a branch with no commit yet,
-/// and for a revision the repository does not hold.
+/// What the `log` of [`YardCall::Added`] prints: the id and the time of each commit of the revision
+/// that added the path, newest first, each on a line, `HEAD` being the branch checked out; or git's
+/// error for `HEAD` on a branch with no commit yet, and for a revision the repository does not
+/// hold.
 fn added(repository: &Repository, revision: &str, path: &str) -> Reply {
     let branch = match revision {
         "HEAD" if repository.head.commit.is_some() => {

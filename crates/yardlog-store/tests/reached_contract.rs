@@ -54,12 +54,14 @@ fn commit(repo: &Path, at: u64, subject: &str) {
 /// A repository on `main`: `FORWARDED` committed on `feat/f` at 1200, which `main` took over at
 /// once; `DIRECT` committed at 1500; `MERGED` committed on `feat/x` at 2000 and merged at 3000,
 /// removed at 3500 and added again at 3600; `LATER` committed on `feat/y` at 3700 and merged at
-/// 4000; `SQUASHED` committed on `feat/s` at 4200 and squashed into `main` at 4500.
+/// 4000; `SQUASHED` committed on `feat/s` at 4200 and squashed into `main` at 4500. The
+/// remote-tracking branch `origin/start` stands at the first commit, before any of them.
 fn merged(dir: &Scratch) -> PathBuf {
     let repo = dir.0.join("repo");
     dir.put("repo/a.txt", "a\n");
     git(&repo, &["init", "--quiet", "-b", "main"]);
     commit(&repo, 1000, "start");
+    git(&repo, &["update-ref", "refs/remotes/origin/start", "HEAD"]);
     git(&repo, &["switch", "--quiet", "-c", "feat/f"]);
     dir.put(&format!("repo/{FORWARDED}"), "root\n");
     commit(&repo, 1200, "f");
@@ -100,9 +102,37 @@ fn merged(dir: &Scratch) -> PathBuf {
     repo
 }
 
+/// The repository of [`merged`] whose tip is signed, with the settings by which git's log would
+/// follow a Yard Log to another it is a copy of, leave a merge out of what adds a path, and print
+/// what checks a signature among its lines: here git's own usage, which it prints when it is run
+/// as the checker.
+fn configured(dir: &Scratch) -> PathBuf {
+    let repo = merged(dir);
+    let tip = git_output(&repo, &["cat-file", "commit", "HEAD"]).stdout;
+    let tip = String::from_utf8(tip).unwrap();
+    let (headers, message) = tip.split_once("\n\n").unwrap();
+    let signature = "-----BEGIN PGP SIGNATURE-----\n \n c2ln\n -----END PGP SIGNATURE-----";
+    let signed = format!("{headers}\ngpgsig {signature}\n\n{message}");
+    dir.put("signed", &signed);
+    let object = dir.0.join("signed").display().to_string();
+    let written = git_output(&repo, &["hash-object", "-t", "commit", "-w", &object]).stdout;
+    let written = String::from_utf8(written).unwrap();
+    git(&repo, &["update-ref", "refs/heads/main", written.trim()]);
+    for (name, value) in [
+        ("log.follow", "true"),
+        ("log.diffMerges", "off"),
+        ("log.showSignature", "true"),
+        ("gpg.program", "git"),
+    ] {
+        git(&repo, &["config", name, value]);
+    }
+    repo
+}
+
 /// The id of each commit of `repo`, by its subject.
 fn ids(repo: &Path) -> BTreeMap<String, String> {
-    let output = git_output(repo, &["log", "--all", "--format=%s%x09%H"]);
+    let call = ["log", "--all", "--no-show-signature", "--format=%s%x09%H"];
+    let output = git_output(repo, &call);
     let printed = String::from_utf8(output.stdout).unwrap();
     printed
         .lines()
@@ -111,12 +141,14 @@ fn ids(repo: &Path) -> BTreeMap<String, String> {
         .collect()
 }
 
-/// The simulator's `merged`, naming each commit by the id real git gave it.
+/// The simulator's `merged`, naming each commit by the id real git gave it. No setting changes
+/// what the call prints, so it is the simulator's `configured` too.
 fn scripted(repo: &Path) -> GitScenario {
     let ids = ids(repo);
     let by = |subject: &str, at: u64| (ids[subject].clone(), at);
     GitScenario::clean_on("main")
         .committed("tip", &[])
+        .tracking("main", "origin/start")
         .adding("main", FORWARDED, &[by("f", 1200)])
         .adding("main", DIRECT, &[by("direct", 1500)])
         .adding("main", MERGED, &[by("x again", 3600), by("merge x", 3000)])
@@ -149,12 +181,18 @@ type Case = (
     &'static [&'static str],
 );
 
-const CASES: [Case; 2] = [
+const CASES: [Case; 3] = [
     (
         "merged and committed",
         merged,
         scripted,
-        &["HEAD", "main", "feat/y", "gone"],
+        &["HEAD", "main", "feat/y", "origin/start", "gone"],
+    ),
+    (
+        "settings that change git's log",
+        configured,
+        scripted,
+        &["HEAD", "main", "feat/y"],
     ),
     (
         "no commit yet",
@@ -222,32 +260,45 @@ fn the_store_learns_the_same_commits_from_the_simulator_and_real_git() {
     }
 }
 
+/// The commit of `repo` with `subject`, made at `seconds`, as the store learns it.
+fn made(repo: &Path, subject: &str, seconds: u64) -> Arrival {
+    Arrival {
+        commit: ids(repo)[subject].clone(),
+        at: Time::from_unix_seconds(seconds).unwrap(),
+    }
+}
+
+/// With which commit each of [`PATHS`] reached `main` in the repository `repo` of [`merged`].
+fn on_main(repo: &Path) -> Vec<Option<Arrival>> {
+    let added = [
+        ("merge x", 3000),
+        ("direct", 1500),
+        ("merge y", 4000),
+        // The base branch took over the branch's own commit: no merge commit holds its time.
+        ("f", 1200),
+        ("squash s", 4500),
+    ];
+    let arrivals = added.map(|(subject, at)| Some(made(repo, subject, at)));
+    arrivals.into_iter().chain([None]).collect()
+}
+
 #[test]
 fn a_path_reached_the_branch_with_the_oldest_commit_of_its_first_parent_chain_that_added_it() {
     let repository = Scratch::new();
     let dir = merged(&repository);
-    let ids = ids(&dir);
     let git = YardGit::from_command(real_git);
-    let at = |subject: &str, seconds| {
-        Some(Arrival {
-            commit: ids[subject].clone(),
-            at: Time::from_unix_seconds(seconds).unwrap(),
-        })
-    };
-    let on_main = [
-        at("merge x", 3000),
-        at("direct", 1500),
-        at("merge y", 4000),
-        // The base branch took over the branch's own commit: no merge commit holds its time.
-        at("f", 1200),
-        at("squash s", 4500),
-        None,
-    ];
-    assert_eq!(learned(&git, &dir, &["main"]), on_main);
-    assert_eq!(learned(&git, &dir, &["HEAD"]), on_main);
-    assert_eq!(git.reached(&dir, "feat/y", LATER).unwrap(), at("y", 3700));
-    assert_eq!(
-        git.reached(&unborn(&repository), "HEAD", MERGED).unwrap(),
-        None
-    );
+    assert_eq!(learned(&git, &dir, &["main"]), on_main(&dir));
+    assert_eq!(learned(&git, &dir, &["HEAD"]), on_main(&dir));
+    let later = git.reached(&dir, "feat/y", LATER).unwrap();
+    assert_eq!(later, Some(made(&dir, "y", 3700)));
+    let unborn = unborn(&repository);
+    assert_eq!(git.reached(&unborn, "HEAD", MERGED).unwrap(), None);
+}
+
+#[test]
+fn no_setting_of_git_s_log_changes_the_commit_a_path_reached_the_branch_with_or_its_time() {
+    let repository = Scratch::new();
+    let dir = configured(&repository);
+    let git = YardGit::from_command(real_git);
+    assert_eq!(learned(&git, &dir, &["main"]), on_main(&dir));
 }

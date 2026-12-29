@@ -53,10 +53,18 @@ pub use crate::commits::COMMITS;
 /// The id and the committer time, in seconds, of each commit of a revision's first-parent chain
 /// that added a path, newest first, one per line, completed by the revision, `--` and the path; a
 /// merge counts as adding what its first parent lacked. Exit 128 on `HEAD` before the first
-/// commit.
-pub const ADDED: [&str; 4] = [
+/// commit. No setting of git's log changes the answer: `-m` reads a merge against its parents, in
+/// the way `log.diffMerges` says and in a git whose `--first-parent` does not imply it;
+/// `--no-follow` keeps `log.follow` from another branch's Yard Log that the path is a copy of; and
+/// `--no-show-signature` keeps the check of a signature out of the lines.
+pub const ADDED: [&str; 9] = [
+    "-c",
+    "log.diffMerges=separate",
     "log",
     "--first-parent",
+    "-m",
+    "--no-follow",
+    "--no-show-signature",
     "--diff-filter=A",
     "--format=%H %ct",
 ];
