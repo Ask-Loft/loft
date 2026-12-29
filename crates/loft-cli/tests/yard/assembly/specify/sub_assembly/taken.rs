@@ -2,8 +2,9 @@
 //! diff onto its tree, each node as that spec diff has it and every other as the base holds it, so
 //! that a `spec-change` view of the tree holds the part and nothing else; run again, it changes no
 //! file, and it writes nothing to Yard Log. A branch whose Yard Log is no sub-assembly's, a
-//! sub-assembly past Specify, a main no worktree holds, one sent back since its approval and one
-//! whose branch holds its approved state in no commit are refused, changing no file.
+//! sub-assembly past Specify, a main no worktree holds, one sent back since its approval, one
+//! whose branch holds its approved state in no commit and a part whose label the base gives
+//! another node are refused, changing no file.
 
 use std::fs;
 
@@ -12,9 +13,9 @@ use software_plant::GitScenario;
 
 use super::accepted::{BORROW, GIFTS, GIVE, LEND, LENDING, lending};
 use super::{
-    ADD_A_BOOK, ADD_A_BOOK_FILE, ADDED, MAIN, SERVED, SHARE, SHARE_A_LIST, SUB, TWICE, UNTITLED,
-    at_once, committing_spec, main_three_ways, main_with, path, pinned_root, read, run, seen_from,
-    share_it, start, sub_brief, sub_git, sub_started, untitled_gone, viewed, write_in,
+    ADD_A_BOOK, ADD_A_BOOK_FILE, ADDED, IN_ORDER, MAIN, SERVED, SHARE, SHARE_A_LIST, SUB, TWICE,
+    UNTITLED, at_once, committing_spec, main_three_ways, main_with, path, pinned_root, read, run,
+    seen_from, share_it, start, sub_brief, sub_git, sub_started, untitled_gone, viewed, write_in,
 };
 use crate::common::Scratch;
 use crate::common::base::COMMIT;
@@ -445,4 +446,32 @@ fn a_main_whose_branch_holds_its_approved_state_in_no_commit_is_refused_naming_b
     let uncommitted = committing_spec(git, COMMIT, &[]);
     let root = pinned_root(&yard);
     refused(&yard, &uncommitted, &sub, &[&format!("`{MAIN}`"), &root]);
+}
+
+/// The label `spec/labels.yaml` under `scratch` gives `key`.
+fn label_of(scratch: &Scratch, key: &str) -> String {
+    let text = fs::read_to_string(scratch.file("labels.yaml")).unwrap();
+    let at = text.find(&format!("- key: {key}\n")).unwrap();
+    let line = text[at..].lines().nth(1).unwrap();
+    line.trim().strip_prefix("label: ").unwrap().to_owned()
+}
+
+/// Gives [`ADDED`] the label of [`IN_ORDER`], and [`IN_ORDER`] that of [`ADDED`].
+fn labels_traded(scratch: &Scratch) {
+    let (added, in_order) = (label_of(scratch, ADDED), label_of(scratch, IN_ORDER));
+    let labeled = |key: &str, label: &str| format!("{key}\n    label: {label}\n");
+    let file = scratch.file("labels.yaml");
+    let text = (fs::read_to_string(&file).unwrap())
+        .replace(&labeled(ADDED, &added), &labeled(ADDED, &in_order))
+        .replace(&labeled(IN_ORDER, &in_order), &labeled(IN_ORDER, &added));
+    fs::write(&file, text).unwrap();
+}
+
+#[test]
+fn a_part_whose_label_the_base_gives_another_node_is_refused_naming_both() {
+    let yard = main_three_ways();
+    let added = label_of(&yard.scratch, ADDED);
+    let (sub, git) = sub_started(&yard, labels_traded);
+    let label = format!("the label {added},");
+    refused(&yard, &git, &sub, &[ADDED, &label, IN_ORDER]);
 }

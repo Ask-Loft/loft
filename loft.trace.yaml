@@ -40890,6 +40890,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
         name: "a_category_a_node_of_the_part_is_bound_to_joins_the_tree_s_registry"
         body: 18a831e555db97d9cc06d6b2edba6620d2cab689c94e9d81b9d792b1ddf8d05b
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+        name: "a_part_whose_label_the_base_gives_another_node_is_refused_naming_both"
+        body: aa68fa9a242d4a16657d478b36c9e89b016c0a193e6c23bb2a61560ce375acc2
   - node: 01a2bc0a-10be-7187-b2ae-a3d169be127f
     reviewed: c822b860b148fe264af60125d41fd0837e803a21848065b30c0b41959874c74c
     tests:
@@ -40980,6 +40983,9 @@ links:
   - node: 01a2bc0a-10be-7187-b2ae-a3dee6f4d855
     reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
     tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+        name: "a_part_whose_label_the_base_gives_another_node_is_refused_naming_both"
+        body: aa68fa9a242d4a16657d478b36c9e89b016c0a193e6c23bb2a61560ce375acc2
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
         name: "a_branch_whose_yard_log_is_no_sub_assembly_s_is_refused"
         body: 8733cd4f393bb8cb46900448a34e6d3b3ce2a17199b4693d53048edbd4fb9869

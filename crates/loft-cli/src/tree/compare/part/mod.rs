@@ -51,7 +51,8 @@ pub struct Given {
 /// # Errors
 ///
 /// The tree, the base or the main's `spec/` at `commit` does not read, or the part cannot be
-/// written whole onto the base, as where a node's parent is in neither; the message says which.
+/// written whole onto the base, as where a node's parent is in neither or the base gives a label
+/// of the part to another node; the message says which.
 pub fn given(
     tree: &Path,
     (base, commit): (&str, &str),
@@ -65,7 +66,8 @@ pub fn given(
     if compared(part, (&held, &pinned, &based)).is_empty() {
         return Ok(None);
     }
-    let document = composed::composed(part, &pinned, &based);
+    let document = composed::composed(part, &pinned, &based)
+        .map_err(|why| format!("the part cannot be written onto the base: {why}"))?;
     let left = compared(part, (&document, &pinned, &based));
     if !left.is_empty() {
         let nodes: Vec<String> = (left.iter())

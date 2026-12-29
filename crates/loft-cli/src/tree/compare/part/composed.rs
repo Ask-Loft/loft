@@ -23,7 +23,15 @@ use loftspec::model::node::Node;
 use loftspec::model::tree::RootComponent;
 
 /// The base `based` with the part whose keys are `part` as `pinned` has it.
-pub(super) fn composed(part: &BTreeSet<Key>, pinned: &Document, based: &Document) -> Document {
+///
+/// # Errors
+///
+/// A label of the part that the base cannot take, as [`bindings`] says.
+pub(super) fn composed(
+    part: &BTreeSet<Key>,
+    pinned: &Document,
+    based: &Document,
+) -> Result<Document, String> {
     let mut document = based.clone();
     for key in part {
         if edit::find(pinned, *key).is_none() {
@@ -39,24 +47,48 @@ pub(super) fn composed(part: &BTreeSet<Key>, pinned: &Document, based: &Document
         decided(&mut document, decision.clone());
     }
     edges(&mut document, pinned, part);
-    bindings(&mut document, pinned, part);
+    bindings(&mut document, pinned, part)?;
     tags(&mut document, pinned);
     categories(&mut document, pinned);
-    document
+    Ok(document)
 }
 
 /// Gives each node and decision of the part the binding of its label `pinned` holds, or none
 /// where it holds none: a node the part removes keeps its label departed, as a format of the
-/// main's `spec/` left it.
-fn bindings(document: &mut Document, pinned: &Document, part: &BTreeSet<Key>) {
+/// main's `spec/` left it. Every binding of the part goes before any is given, so that two nodes
+/// of the part that trade labels do not clash.
+///
+/// # Errors
+///
+/// A live label `pinned` gives a node of the part that `document` gives another node, or a binding
+/// `document` refuses; the message names the node, the label and the other node.
+fn bindings(
+    document: &mut Document,
+    pinned: &Document,
+    part: &BTreeSet<Key>,
+) -> Result<(), String> {
     for key in part {
         if let Some(element) = document.bindings.get(*key).map(|binding| binding.element) {
             document.bindings.unbind(element);
         }
-        if let Some(binding) = pinned.bindings.get(*key) {
-            let _ = document.bindings.record(binding.clone());
-        }
     }
+    for key in part {
+        let Some(binding) = pinned.bindings.get(*key) else {
+            continue;
+        };
+        let label = binding.label;
+        let holder = (document.bindings.live())
+            .find(|held| !binding.departed && held.label == label)
+            .map(|held| held.element.key());
+        if let Some(holder) = holder {
+            return Err(format!(
+                "the main's `spec/` gives {key} the label {label}, which the base gives {holder}"
+            ));
+        }
+        (document.bindings.record(binding.clone()))
+            .map_err(|refused| format!("the label {label} of {key} is refused: {refused}"))?;
+    }
+    Ok(())
 }
 
 /// Removes the node or decision `key` finds from `document`, with every node beneath it.
