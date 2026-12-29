@@ -149,7 +149,7 @@ fn refusal(unshipped: &Unshipped) -> Value {
         Unshipped::Plain => "plain",
         Unshipped::Shipped => "shipped",
         Unshipped::Dropped => "dropped",
-        Unshipped::Closed => "closed",
+        Unshipped::Closed | Unshipped::ClosedUnapproved => "closed",
         Unshipped::Unapproved => "gate",
         Unshipped::NoMergeCommit => "merge-commit",
         Unshipped::NoCommit => "commit",

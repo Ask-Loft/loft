@@ -35648,10 +35648,10 @@ links:
         body: b13f74461e7127f23b1d4d727db358a9f08fd06dc77c8feeb518813832d767dc
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "a_pull_request_recorded_before_the_ship_request_is_approved_is_refused_and_changes_nothing"
-        body: c2e5e2df5f93926717bfe1192bb9a03681489050ebf2b3d3551db1fe69048961
+        body: 5ce990f319c80d6149bc7a259f2581d32a6ff9b1ac432827fc782bf483b5f6fd
       - file: "crates/yardlog/tests/assembly/endings/ship.rs"
         name: "a_pull_request_recorded_as_merged_in_yard_log_closed_before_the_ship_request_was_approved_is_refused_as_closed"
-        body: 822c3eb2cde81e1780e038c42427bc9b216b24fe8026d70470abee173daf1b8c
+        body: 978bf8a02758fbaccf9d8bba4ca7a1842e67e129dce6be57c1b09fa0d121f923
   - node: 01a278f2-4c35-7293-b39e-09a55bd50b3b
     reviewed: 425355bf9cb6a8f3daec1efbf748062f4268e1852301ed70cef1f985065c75f2
     tests:
@@ -38393,7 +38393,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "the_briefing_of_yard_log_an_agent_closed_while_its_assembly_waits_for_its_merge_says_to_record_it"
-        body: ffd430abd93b0411f269afa16676240a9791cebcf5a409d40496060f76a2f93a
+        body: d6a16a853f73c9d080e9197b7668e4deeee97455dfae6fe04819440f7d10757e
   - node: 01a182b6-3c59-766a-a80e-37e925896ef9
     reviewed: f814073b351143f67aac346e32d86435b7275935b7f3354af82142cb126976f1
     tests:

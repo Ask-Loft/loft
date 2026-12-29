@@ -123,13 +123,14 @@ fn a_pull_request_recorded_as_merged_in_yard_log_closed_before_the_ship_request_
     assert!(!takes_the_merge(&log));
     let before = log.clone();
     let refused = pull(&mut log, &merged_pull(30, Some(at(28))), &facts());
-    assert_eq!(refused, Err(Unshipped::Closed));
+    assert_eq!(refused, Err(Unshipped::ClosedUnapproved));
     assert_eq!(log, before);
-    let said = Unshipped::Closed.to_string();
+    let said = Unshipped::ClosedUnapproved.to_string();
     assert!(
-        said.contains("once the person approved the ship request"),
+        said.contains("closed before the person approved the ship request"),
         "{said}"
     );
+    assert!(said.contains("not even the record of the merge"), "{said}");
 }
 
 #[test]

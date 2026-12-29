@@ -66,10 +66,15 @@ pub enum Unshipped {
     )]
     Dropped,
     #[error(
-        "Yard Log is closed, and takes the record of the merge alone, once the person approved \
-         the ship request: record the pull request once it is merged, with its merge commit"
+        "Yard Log is closed, and takes the record of the merge alone: record the pull request \
+         once it is merged, with its merge commit"
     )]
     Closed,
+    #[error(
+        "Yard Log was closed before the person approved the ship request, so it takes no pull \
+         request, not even the record of the merge"
+    )]
+    ClosedUnapproved,
     #[error(
         "the gate `ship-approved` has not passed: record the pull request once the person \
          approves the ship request"
@@ -103,9 +108,10 @@ pub enum Undropped {
 ///
 /// # Errors
 ///
-/// Yard Log is plain, or closed and does not take `pull`, as [`takes_the_merge`] says; the
-/// Assembly is shipped; it is dropped and `pull` does not close its pull request; the person has
-/// not approved the ship request; or `pull` leaves out what its state needs.
+/// Yard Log is plain, or closed and does not take `pull`, as [`takes_the_merge`] says, or closed
+/// before the person approved the ship request; the Assembly is shipped; it is dropped and `pull`
+/// does not close its pull request; the person has not approved the ship request; or `pull` leaves
+/// out what its state needs.
 pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u64), Unshipped> {
     let assembly = log.assembly().ok_or(Unshipped::Plain)?;
     let is_merged = pull.state == PullState::Merged;
@@ -117,12 +123,14 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
         request_of(log, pull.number).ok_or(Unshipped::Unapproved)?
     } else if assembly.merged.is_some() && !replaces {
         return Err(Unshipped::Shipped);
-    } else if log.is_closed() && !replaces && !(is_merged && takes_the_merge(log)) {
-        return Err(Unshipped::Closed);
+    } else if log.is_closed() && !replaces {
+        if !is_merged {
+            return Err(Unshipped::Closed);
+        }
+        merge_request(log).ok_or(Unshipped::ClosedUnapproved)?
     } else {
-        let gate = GateId::parse(SHIP_APPROVED).expect("the gate of Ship");
-        let (block, _) = passing(log, &gate).ok_or(Unshipped::Unapproved)?;
-        block.key
+        let passed = passing(log, &ship_gate()).map(|(block, _)| block.key);
+        passed.ok_or(Unshipped::Unapproved)?
     };
     let merge = whole(pull)?;
     let act = super::act(log, pull.at, Actor::Agent(pull.agent.clone()));
@@ -198,11 +206,20 @@ pub type Seen = (String, Time);
 /// no other pull request.
 #[must_use]
 pub fn takes_the_merge(log: &YardLog) -> bool {
-    let gate = GateId::parse(SHIP_APPROVED).expect("the gate of Ship");
-    log.is_closed()
-        && (log.assembly())
-            .is_some_and(|assembly| assembly.dropped.is_none() && assembly.merged.is_none())
-        && passing(log, &gate).is_some()
+    merge_request(log).is_some()
+}
+
+/// The ship request whose merge closed Yard Log `log` takes, as [`takes_the_merge`] says.
+fn merge_request(log: &YardLog) -> Option<BlockKey> {
+    let assembly = log.assembly()?;
+    let waits = log.is_closed() && assembly.dropped.is_none() && assembly.merged.is_none();
+    let passed = || passing(log, &ship_gate()).map(|(block, _)| block.key);
+    waits.then(passed).flatten()
+}
+
+/// The gate ship approved, which the person passes by approving the ship request.
+fn ship_gate() -> GateId {
+    GateId::parse(SHIP_APPROVED).expect("the gate of Ship")
 }
 
 /// Whether the Assembly whose Yard Log is `log` awaits the record of the merge its base branch
@@ -294,8 +311,7 @@ fn request_of(log: &YardLog, number: u64) -> Option<BlockKey> {
     let recorded = (assembly.pulls.iter().rev())
         .find(|pull| pull.number == number)
         .map(|pull| pull.request);
-    let gate = GateId::parse(SHIP_APPROVED).ok()?;
-    recorded.or_else(|| passing(log, &gate).map(|(block, _)| block.key))
+    recorded.or_else(|| passing(log, &ship_gate()).map(|(block, _)| block.key))
 }
 
 /// Drops the Assembly whose Yard Log is `log` for the person's `reason`, by `agent` at `at`: closes

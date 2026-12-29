@@ -6,7 +6,7 @@
 
 use serde_json::json;
 
-use super::{approved_to_ship, at_qa, last_cycle, merged_into_base, pr, recorded};
+use super::{approved_to_ship, at_qa, dropped, last_cycle, merged_into_base, pr, recorded};
 use crate::common::snapshot::snapshot;
 use crate::common::stderr;
 use crate::common::yard::{Yard, block, document};
@@ -58,6 +58,17 @@ fn a_pull_request_recorded_before_the_ship_request_is_approved_is_refused_and_ch
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(refused["outcome"], "refused");
     assert_eq!(refused["errors"][0]["kind"], "gate", "{refused}");
+    assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+    assert!(yard.run(&["close", "--session", "s1"]).status.success());
+    let before = snapshot(&yard.scratch.0);
+    let (output, refused) = pr(&yard, "merged", &["--merge-commit", "m5m5m5m"]);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(refused["errors"][0]["kind"], "closed", "{refused}");
+    let message = refused["errors"][0]["message"].as_str().unwrap();
+    assert!(
+        message.contains("closed before the person approved the ship request"),
+        "{message}"
+    );
     assert!(snapshot(&yard.scratch.0) == before, "a file changed");
 }
 
@@ -206,6 +217,14 @@ fn the_briefing_of_yard_log_an_agent_closed_while_its_assembly_waits_for_its_mer
     assert!(
         text.contains(takes_nothing) && !text.contains(waits),
         "{text}"
+    );
+    let dropped_after_approval = approved_to_ship();
+    let (output, drop) = dropped(&dropped_after_approval, &["The shelf is no longer wanted."]);
+    assert!(output.status.success(), "{drop}");
+    let text = briefing(&dropped_after_approval);
+    assert!(
+        text.contains(takes_nothing) && !text.contains(waits),
+        "dropped: {text}"
     );
     let yard = approved_to_ship();
     pr(&yard, "open", &[]);
