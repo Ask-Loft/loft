@@ -40695,6 +40695,15 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/agreed.rs"
         name: "at_build_a_main_s_move_is_held_by_the_nodes_it_agreed_and_while_a_part_waits_by_any_node"
         body: 08ff340bc7b492d04143b4a05229de3039c070d35342d15e768a0876eb157c2d
+  - node: 01a2c33e-2367-71d0-95f6-89c9b0e4240c
+    reviewed: 476a89de059361547253faa89fe5a990be18251b65235047ab6502a41c63c7d7
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
+        name: "at_build_a_move_from_a_merge_base_that_holds_no_spec_is_not_refused_as_one_git_cannot_measure"
+        body: b5331aa5f69d35065ef09de9ea7c590c1138264b01be1fcc43c108cdc7e1154f
+  - node: 01a2c33e-2367-71d0-95f6-89caa31d5fc2
+    reviewed: c96f14b55d5072b12b439b2fd7e2cb49ce623483c276ff19611638e8be3ee429
+    tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
         name: "at_build_a_move_to_a_base_tip_whose_spec_this_loft_cannot_read_is_not_refused_as_one_git_cannot_measure"
         body: a81fc14e6f3da8445b5ab8eee9b7c021dfc61b6deb381cbdcad608cf16c7cb2a
@@ -40756,7 +40765,7 @@ links:
         name: "a_rebase_merge_or_pull_at_build_whose_move_cannot_be_measured_is_refused_whatever_the_person_chose_saying_how_to_measure_it"
         body: 338faedcf54e885e016285e6ebbe26724bdc47e751817d54da1ec9f0082c50c5
   - node: 01a2c2b5-6905-74b6-8939-f8a90dbd9960
-    reviewed: 00758ffd413d142c1f55934994bbaf3c6378019f834bb3e64cbb1b3cb91fead4
+    reviewed: d8b35574063fc0956bcbf4fcb51e15d53ae488ee047c57d22575b9c71d7665e2
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
         name: "at_build_with_no_task_active_a_rebase_or_merge_of_a_local_base_ahead_of_the_base_as_fetched_is_denied_saying_to_rebase_onto_it_as_fetched"
@@ -40779,12 +40788,6 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
         name: "at_build_with_no_task_active_a_rebase_or_merge_is_denied_where_git_fails_to_say_whether_the_branch_holds_it_or_what_the_base_tracks"
         body: 65838e9f0a0fe007915bd936771c76fab68060b7f8ddacb13f5e3b5e232ce909
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
-        name: "at_build_a_move_to_a_base_tip_whose_spec_this_loft_cannot_read_is_not_refused_as_one_git_cannot_measure"
-        body: a81fc14e6f3da8445b5ab8eee9b7c021dfc61b6deb381cbdcad608cf16c7cb2a
-      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
-        name: "at_build_a_move_from_a_merge_base_that_holds_no_spec_is_not_refused_as_one_git_cannot_measure"
-        body: b5331aa5f69d35065ef09de9ea7c590c1138264b01be1fcc43c108cdc7e1154f
       - file: "crates/yardlog/tests/assembly/guards/following.rs"
         name: "a_rebase_merge_or_pull_at_build_whose_move_cannot_be_measured_is_refused_whatever_the_person_chose_saying_how_to_measure_it"
         body: 338faedcf54e885e016285e6ebbe26724bdc47e751817d54da1ec9f0082c50c5

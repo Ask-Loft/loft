@@ -101,6 +101,8 @@ requirements:
         name: "A rebase onto the base at Order goes through."
       - key: 01a298d5-86f0-75c5-89ca-82b51986be15
         name: "The refusal names the active task."
+      - key: 01a2c33e-2367-71d0-95f6-89c83ad04cbe
+        name: "Where git cannot tell what the base or the branch tracks, any rebase or merge is refused while a task is active, the refusal saying so and quoting git's reason."
   - key: 01a2bc0a-10be-7187-b2ae-a3685c1c02e9
     statement:
       form: unwanted
@@ -116,6 +118,10 @@ requirements:
         name: "For a main Assembly with a sub-assembly of its split that is neither shipped nor dropped and has not passed its gate spec approved, a move that changes any spec node otherwise than the main's approved spec diff has it also changes what was agreed."
       - key: 01a2bc0a-10be-7187-b2ae-a36ba9623bd1
         name: "A move measured as changing no such node goes through, whatever files it changes."
+      - key: 01a2c33e-2367-71d0-95f6-89c9b0e4240c
+        name: "Where the merge base or the base's tip holds no `spec/`, the move is measured against an empty specification there."
+      - key: 01a2c33e-2367-71d0-95f6-89caa31d5fc2
+        name: "Where `spec/` at the merge base or at the base's tip does not read, as in a Format this `loft` does not read, the move is not compared and goes through as one that changes no such node."
       - key: 01a2bc0a-10be-7187-b2ae-a36c0030fcc5
         name: "A node a move brings in as the main's approved spec diff has it holds back nothing."
       - key: 01a2bc0a-10be-7187-b2ae-a36d66194c35
@@ -139,7 +145,7 @@ requirements:
       - key: 01a2c0f3-846b-7522-ba14-a00f8ce4d41e
         name: "A rebase or a merge that names its revision by a word the guards cannot read is refused, saying to name the base or the commit literally."
       - key: 01a2c2b5-6905-74b6-8939-f8a90dbd9960
-        name: "A rebase or a merge of the local base branch where it holds a commit the base as git last fetched it does not hold is refused, saying to fetch the base in a call of its own and to rebase or merge onto it as fetched in the next."
+        name: "A rebase or a merge of a commit that the local base branch holds and the base as git last fetched it does not hold, by the local base branch's name or any other, such as `-`, is refused, saying to fetch the base in a call of its own and to rebase or merge onto it as fetched in the next, and that a commit only a local branch holds reaches that base once pushed."
       - key: 01a2c2c6-aae7-76bf-abe5-6677db71e414
         name: "A rebase or a merge of `FETCH_HEAD`, or of a commit's id, whose commit holds the base as git last fetched it but which that base does not hold is refused in the same way."
       - key: 01a2c0dd-e46b-724f-8990-b0f53f11d8bc
@@ -161,6 +167,8 @@ requirements:
         name: "A rebase the person chose by an answer in words that name a rebase option goes through, as one they picked does."
       - key: 01a298d5-86f0-75c5-89ca-82b8fea9f107
         name: "The refusal says to ask the person with a base-move question."
+      - key: 01a2c33e-2367-71d0-95f6-89cb28bed21c
+        name: "A rebase or a merge whose move git cannot measure is refused even after the person answered with a rebase, the refusal quoting git's reason and saying to find why git cannot measure it rather than to ask the person."
       - key: 01a2c2c6-aae7-76bf-abe5-66786952b526
         name: "A rebase or a merge of `FETCH_HEAD`, or of a commit's id, whose commit holds the base as git last fetched it brings the base and is refused, though that base does not hold the commit."
   - key: 01a298d5-86f0-75c5-89ca-82b9d669ee40
