@@ -68,7 +68,7 @@ requirements:
       - key: 01a2c1f6-8497-730c-9e5b-e3f7458c0ace
         name: "Yard Log with another key that the base branch holds at the same path, as an earlier branch of the same name left it, is not the Assembly's, and does not ship it."
       - key: 01a2c2ae-a3fd-7666-9538-e924afa175a6
-        name: "Yard Log that a merge commit brought into the base branch with another branch, as with one cut from the Assembly's and merged first, does not ship the Assembly while its own branch holds a commit that the base branch does not, and no merge is recorded."
+        name: "Yard Log that a merge commit brought into the base branch with another branch, as with one cut from the Assembly's and merged first, does not ship the Assembly while its own branch was not merged itself and holds a commit that the base branch does not, and no merge is recorded."
   - key: 01a2c049-eab2-7572-a70c-a2233639899f
     statement:
       form: event_driven
@@ -79,7 +79,11 @@ requirements:
       - key: 01a2c049-eab2-7572-a70c-a2246bc07492
         name: "`loft yard read` and the page's read of the Assembly record the merge, as does every command with which an agent or the person changes Yard Log, and the adapter's record of the start or the end of a declared check's run."
       - key: 01a2c049-eab2-7572-a70c-a2253f434433
-        name: "The merge commit is the latest commit of the base branch's first-parent chain that brought in Yard Log with the Assembly's key, which a merge or a squash makes: neither an earlier Yard Log at the same path nor an earlier merge that was reverted counts."
+        name: "The merge commit is the latest commit of the base branch's first-parent chain that brought in Yard Log with the Assembly's key, which a merge or a squash makes, unless it merged another branch: neither an earlier Yard Log at the same path nor an earlier merge that was reverted counts."
+      - key: 01a2c333-7e0a-7495-b52a-3638b04cd9d3
+        name: "Where that commit merged another branch, as one cut from the Assembly's and merged first, the merge commit is the first after it on that chain that merged the Assembly's own branch: one that has a commit of the own branch's first-parent chain as a parent after its first, or one with one parent that changed Yard Log, as a squash or a rebase makes."
+      - key: 01a2c333-7e0a-7495-b52a-3639c3c80982
+        name: "Where no commit of that chain shows the merge of the Assembly's own branch, though the base branch holds every commit of it or it is no local branch, the merge commit is the last of that chain that changed Yard Log."
       - key: 01a2c049-eab2-7572-a70c-a226a7bd6e24
         name: "The merge is dated by the committer time of its merge commit."
       - key: 01a2c1c6-bf9d-7743-90cd-da849d8e9013
