@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{GitScenario, NOT_A_REPOSITORY, Reply, Repository};
 
+mod flag;
 mod refs;
 
 /// The calls of Yard Client's store.
@@ -323,7 +324,7 @@ pub(super) fn answer(
             None => Reply::fail(1, ""),
         },
         YardCall::Flag => match repository.config.get(operands[0]) {
-            Some(value) => flag(operands[0], value),
+            Some(value) => flag::flag(operands[0], value),
             None => Reply::fail(1, ""),
         },
         YardCall::ObjectAt => match repository.yard.objects.get(operands[0]) {
@@ -354,10 +355,13 @@ pub(super) fn answer(
             match repository.yard.ancestry.get(&pair) {
                 Some(true) => Reply::ok(""),
                 Some(false) => Reply::fail(1, ""),
-                None => Reply::fail(
-                    128,
-                    format!("fatal: Not a valid commit name {}\n", operands[0]),
-                ),
+                None => {
+                    // git names the first of the two it holds no commit of.
+                    let held = |commit: &&str| holds_commit(repository, commit);
+                    let unknown = operands[..2].iter().find(|commit| !held(commit));
+                    let named = unknown.unwrap_or(&operands[0]);
+                    Reply::fail(128, format!("fatal: Not a valid commit name {named}\n"))
+                }
             }
         }
         YardCall::CommitOf => match commit_of(&repository.yard, operands[0]) {
@@ -381,6 +385,15 @@ fn commit_of(yard: &Yard, revision: &str) -> Option<String> {
     (full && named).then(|| revision.to_owned())
 }
 
+/// Whether the repository holds the commit whose full id is `commit`: the one checked out, one a
+/// revision names, or one an ancestry pair names.
+fn holds_commit(repository: &Repository, commit: &str) -> bool {
+    let yard = &repository.yard;
+    repository.head.commit.as_deref() == Some(commit)
+        || yard.revisions.values().any(|each| each == commit)
+        || commit_of(yard, commit).is_some()
+}
+
 /// What `log --first-parent --diff-filter=A --format=%ct -- <path>` prints: the time of each
 /// commit that added the path, newest first, each on a line; or git's error on a branch with no
 /// commit yet.
@@ -394,25 +407,6 @@ fn added(repository: &Repository, path: &str) -> Reply {
     }
     let times = repository.yard.added.get(path).into_iter().flatten();
     Reply::ok(times.map(|at| at.to_string() + "\n").collect::<String>())
-}
-
-/// What `config --type=bool --get <name>` prints of `value`: `true` for `true`, `yes`, `on` in
-/// any case and a number other than 0, `false` for `false`, `no`, `off`, 0 and the empty value,
-/// and git's error for any other.
-fn flag(name: &str, value: &str) -> Reply {
-    let word = value.to_ascii_lowercase();
-    let read = match word.as_str() {
-        "true" | "yes" | "on" => Some(true),
-        "" | "false" | "no" | "off" => Some(false),
-        _ => word.parse::<i64>().ok().map(|number| number != 0),
-    };
-    match read {
-        Some(read) => Reply::ok(format!("{read}\n")),
-        None => Reply::fail(
-            128,
-            format!("fatal: bad boolean config value '{value}' for '{name}'\n"),
-        ),
-    }
 }
 
 /// What `worktree list --porcelain` prints: each worktree's path, HEAD and branch, each ended by

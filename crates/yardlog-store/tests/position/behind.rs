@@ -6,28 +6,18 @@
 //! fetches: the simulator refuses any call it is not scripted for.
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use software_plant::GitScenario;
 use software_plant::git::{Changed, Made};
-use software_plant::real_git::{git, git_output, real_git, setup_git};
+use software_plant::real_git::{git, real_git, setup_git};
 use yardlog_store::base::Behind;
-use yardlog_store::git::{COMMITS, COUNT, IS_ANCESTOR, YardGit};
+use yardlog_store::git::{COMMITS, COUNT, IS_ANCESTOR, VERIFY, YardGit};
 
-use crate::common::{Scratch, simulated};
-use crate::git_contract::reply;
+use crate::common::{Scratch, rev, simulated};
+use crate::git_contract::answered_alike;
 
 /// A commit id that names no commit of the repository, as a merge not fetched yet.
 const UNFETCHED: &str = "3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e";
-
-/// The full id of the commit `revision` names in `dir`.
-fn rev(dir: &Path, revision: &str) -> String {
-    let output = git_output(dir, &["rev-parse", revision]);
-    String::from_utf8(output.stdout)
-        .unwrap()
-        .trim_end()
-        .to_owned()
-}
 
 /// Commits what the index holds in `repo` at `at` seconds, as `Plant`, with `subject`.
 fn commit(repo: &Path, at: u64, subject: &str) {
@@ -120,21 +110,16 @@ fn moved_scripted(repo: &Path) -> GitScenario {
 fn the_simulator_answers_the_log_of_a_moved_base_and_whether_a_commit_holds_another_as_git_does() {
     let repository = Scratch::new();
     let repo = moved_history(&repository);
-    let plant = Scratch::new();
-    let simulator = moved_scripted(&repo).install(&plant.0);
     let (start, fetched, tip) = (
         rev(&repo, "main"),
         rev(&repo, "feature~1"),
         rev(&repo, "origin/main"),
     );
+    // A commit holds itself.
+    let scenario = moved_scripted(&repo).ancestry(&fetched, &fetched, true);
     let log = |range: String| -> Vec<String> {
         (COMMITS.iter().map(|part| (*part).to_owned()))
             .chain([range])
-            .collect()
-    };
-    let holds = |commit: &str| -> Vec<String> {
-        (IS_ANCESTOR.iter().map(|part| (*part).to_owned()))
-            .chain([commit.to_owned(), "HEAD".to_owned()])
             .collect()
     };
     let count = |range: String| -> Vec<String> {
@@ -147,25 +132,26 @@ fn the_simulator_answers_the_log_of_a_moved_base_and_whether_a_commit_holds_anot
         log(format!("{start}..refs/heads/alone")),
         count(format!("{fetched}..refs/remotes/origin/main")),
         count(format!("{start}..refs/heads/alone")),
-        holds(&fetched),
-        holds(&tip),
-        holds(UNFETCHED),
     ];
-    for call in calls {
-        let real = real_git()
-            .arg("-C")
-            .arg(&repo)
-            .args(&call)
-            .output()
-            .unwrap();
-        let simulated = simulator
-            .apply(&mut Command::new("git"))
-            .arg("-C")
-            .arg(&repo)
-            .args(&call)
-            .output()
-            .unwrap();
-        assert_eq!(reply(&simulated), reply(&real), "git {call:?}");
+    answered_alike(&repo, &scenario, &calls);
+    // Whether the second commit holds the first; git names a commit it does not hold, first or
+    // second, as no valid commit name.
+    let unknown = format!("fatal: Not a valid commit name {UNFETCHED}\n");
+    let pairs = [
+        ([fetched.as_str(), "HEAD"], 0),
+        ([tip.as_str(), "HEAD"], 1),
+        ([fetched.as_str(), fetched.as_str()], 0),
+        ([UNFETCHED, "HEAD"], 128),
+        ([fetched.as_str(), UNFETCHED], 128),
+    ];
+    let calls: Vec<Vec<&str>> = (pairs.iter())
+        .map(|(pair, _)| IS_ANCESTOR.iter().chain(pair).copied().collect())
+        .collect();
+    let replies = answered_alike(&repo, &scenario, &calls).replies;
+    for ((pair, code), (answered, _, message)) in pairs.iter().zip(replies) {
+        assert_eq!(answered, Some(*code), "{pair:?}");
+        let said = if *code == 128 { unknown.as_str() } else { "" };
+        assert_eq!(message, said, "{pair:?}");
     }
 }
 
@@ -232,6 +218,8 @@ fn the_store_resolves_each_name_of_a_commit_to_the_same_full_id_from_the_simulat
         .naming("main", &start)
         .naming("shelved", &start)
         .naming(short, &fetched);
+    // A tree's full id names no commit.
+    let tree = rev(&repo, "HEAD^{tree}");
     let names = [
         "origin/main",
         "main",
@@ -240,17 +228,17 @@ fn the_store_resolves_each_name_of_a_commit_to_the_same_full_id_from_the_simulat
         tip.as_str(),
         "nope",
         UNFETCHED,
+        tree.as_str(),
     ];
-    let plant = Scratch::new();
-    let simulator = scenario.install(&plant.0);
-    for name in names {
-        let peeled = format!("{name}^{{commit}}");
-        let call = ["rev-parse", "-q", "--verify", peeled.as_str()];
-        let run = |command: &mut Command| command.arg("-C").arg(&repo).args(call).output();
-        let real = run(&mut real_git()).unwrap();
-        let simulated = run(simulator.apply(&mut Command::new("git"))).unwrap();
-        assert_eq!(reply(&simulated), reply(&real), "git {call:?}");
-    }
+    let calls: Vec<Vec<String>> = (names.iter())
+        .map(|name| {
+            let peeled = format!("{name}^{{commit}}");
+            (VERIFY.iter().map(|part| (*part).to_owned()))
+                .chain([peeled])
+                .collect()
+        })
+        .collect();
+    let alike = answered_alike(&repo, &scenario, &calls);
     // A tree names no commit, and a word git would read as an option is not asked of it.
     let resolved = |git: &YardGit| -> Vec<Option<String>> {
         (names.into_iter().chain(["HEAD^{tree}", "--all"]))
@@ -258,7 +246,7 @@ fn the_store_resolves_each_name_of_a_commit_to_the_same_full_id_from_the_simulat
             .collect()
     };
     let real = resolved(&YardGit::from_command(real_git));
-    assert_eq!(resolved(&simulated(&scenario, &plant.0)), real);
+    assert_eq!(resolved(&alike.simulator), real);
     let (tip, start, fetched) = (Some(tip.clone()), Some(start), Some(fetched.clone()));
     let commits = [
         tip.clone(),
@@ -266,6 +254,7 @@ fn the_store_resolves_each_name_of_a_commit_to_the_same_full_id_from_the_simulat
         start,
         fetched,
         tip,
+        None,
         None,
         None,
         None,

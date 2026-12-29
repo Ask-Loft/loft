@@ -5,7 +5,8 @@ use std::process::Command;
 
 use software_plant::GitScenario;
 use software_plant::git::{
-    Call, LOCAL_OUTSIDE_A_REPOSITORY, NOT_A_REPOSITORY, OPTIONAL_LOCKS_ENV, Reply, UNSCRIPTED,
+    BaseCall, Call, LOCAL_OUTSIDE_A_REPOSITORY, NOT_A_REPOSITORY, OPTIONAL_LOCKS_ENV, Reply,
+    UNSCRIPTED,
 };
 
 fn args(line: &str) -> Vec<String> {
@@ -112,6 +113,25 @@ fn a_scripted_error_exits_with_its_code_and_message() {
         (128, "fatal: index broken\n")
     );
     assert_eq!(answer(&scenario, "rev-parse --show-prefix").code, 0);
+}
+
+#[test]
+fn a_scripted_error_for_a_revision_fails_only_the_calls_that_name_it() {
+    let (base, failure) = (
+        "1f2e".repeat(10),
+        "fatal: unable to read the commit graph\n",
+    );
+    let merge_base = Call::Base(BaseCall::MergeBase);
+    let scenario = (GitScenario::clean_on("feature").base("develop", &base))
+        .base("refs/heads/develop", &base)
+        .failing_for(merge_base, "refs/heads/develop", 128, failure);
+    let failed = answer(&scenario, "merge-base HEAD refs/heads/develop");
+    assert_eq!((failed.code, failed.stderr.as_str()), (128, failure));
+    let given = answer(&scenario, "-C /work merge-base HEAD develop");
+    assert_eq!(
+        (given.code, given.stdout),
+        (0, format!("{base}\n").into_bytes())
+    );
 }
 
 #[test]
@@ -457,4 +477,21 @@ fn the_launcher_alias_prints_the_version_the_scenario_gives_the_command() {
 fn the_launcher_alias_exits_127_for_a_command_the_scenario_does_not_give() {
     let reply = GitScenario::clean_on("main").answer(&launcher("loft"));
     assert_eq!((reply.code, reply.stdout), (127, Vec::new()));
+}
+
+#[test]
+fn a_branch_s_reflog_given_no_time_where_head_has_no_reflog_was_written_at_0() {
+    let call = [
+        "reflog",
+        "show",
+        "--date=unix",
+        "--format=%gd %gs",
+        "refs/heads/topic",
+        "--",
+    ]
+    .map(str::to_owned);
+    let cut = GitScenario::clean_on("topic").with_reflog("topic", &["branch: Created from main"]);
+    let reply = cut.answer(&call);
+    let written = b"topic@{0} branch: Created from main\n".to_vec();
+    assert_eq!((reply.code, reply.stdout), (0, written));
 }

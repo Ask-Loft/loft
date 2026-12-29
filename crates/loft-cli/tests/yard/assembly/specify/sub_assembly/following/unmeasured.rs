@@ -1,0 +1,150 @@
+//! At Build with no task active, the guards hold a rebase, a merge or a pull of the base whose move
+//! they cannot measure before it runs, through the Claude Yard hook, with git as the simulator
+//! scripts it: a pull, which fetches first; a rebase or a merge after a fetch of the same call; one
+//! that names its revision by a word the shell expands; and one whose move git cannot measure. Each
+//! is denied, saying its move cannot be measured and how to make it measurable, even after the
+//! person chose a rebase, and the denial changes no file; a measured move they chose goes through.
+
+use software_plant::git::BaseCall;
+
+use super::super::{UNREADABLE, base_failing};
+use super::guards::denial;
+use super::{TIP, answered_with, asking, at_build, moved_at_build, touching_to_tip};
+use crate::common::served::served;
+use crate::common::snapshot::snapshot;
+use crate::common::yard::Yard;
+
+/// What the hook denies a call whose move cannot be measured with: the rule and the reason.
+const UNMEASURED: [&str; 2] = ["`follow-base-unasked`", "its move cannot be measured"];
+
+/// A pull of the base, by a merge and by a rebase.
+const PULLS: [&str; 2] = [
+    "git pull origin develop",
+    "git pull --rebase origin develop",
+];
+
+/// A rebase and a merge of the base, each after a fetch of the same call.
+const AFTER_A_FETCH: [&str; 2] = [
+    "git fetch origin && git rebase origin/develop",
+    "git fetch origin develop && git merge origin/develop",
+];
+
+/// A rebase and a merge of the base, each named by a word the shell expands.
+const UNREAD: [&str; 2] = [
+    "git rebase \"$BASE\"",
+    "git merge $(git rev-parse origin/develop)",
+];
+
+/// A rebase and a merge of the base as git last fetched it, by its name.
+const MEASURED: [&str; 2] = ["git rebase origin/develop", "git merge origin/develop"];
+
+/// The reason the hook denies `command` with in `yard`, as a move it cannot measure, saying each of
+/// `words`; no file of the tree, Yard Log's included, changing.
+fn unmeasured(yard: &Yard, command: &str, words: &[&str]) -> String {
+    let before = snapshot(&yard.scratch.0);
+    let reason = denial(yard, command).unwrap_or_else(|| panic!("not denied: {command}"));
+    assert!(
+        snapshot(&yard.scratch.0) == before,
+        "a refusal changed a file: {command}"
+    );
+    for words in UNMEASURED.iter().chain(words) {
+        assert!(reason.contains(words), "{command}: {words}: {reason}");
+    }
+    reason
+}
+
+#[test]
+fn at_build_with_no_task_active_a_pull_of_the_base_is_denied_saying_to_fetch_it_and_rebase_onto_it_as_fetched()
+ {
+    let yard = moved_at_build();
+    let _served = served(&yard);
+    for command in PULLS {
+        let words = [
+            "`git pull` would bring the base",
+            "Fetch the base and rebase onto it as fetched, rather than pull",
+        ];
+        unmeasured(&yard, command, &words);
+    }
+}
+
+#[test]
+fn at_build_with_no_task_active_a_rebase_or_merge_after_a_fetch_of_the_same_call_is_denied_saying_to_fetch_in_a_call_of_its_own()
+ {
+    let yard = moved_at_build();
+    let _served = served(&yard);
+    for command in AFTER_A_FETCH {
+        unmeasured(
+            &yard,
+            command,
+            &["Fetch the base in a call of its own and rebase or merge in the next"],
+        );
+    }
+}
+
+#[test]
+fn at_build_with_no_task_active_a_rebase_or_merge_named_by_a_word_the_guards_cannot_read_is_denied_saying_to_name_it_literally()
+ {
+    let yard = moved_at_build();
+    let _served = served(&yard);
+    for command in UNREAD {
+        unmeasured(
+            &yard,
+            command,
+            &["Name the base or the commit literally rather than as"],
+        );
+    }
+}
+
+#[test]
+fn at_build_with_no_task_active_a_rebase_or_merge_whose_move_git_cannot_measure_is_denied_saying_so()
+ {
+    let mut yard = moved_at_build();
+    let _served = served(&yard);
+    for command in MEASURED {
+        assert_eq!(denial(&yard, command), None, "measured: {command}");
+    }
+    // git fails where the branch left its base, as `behind` asks, or the files of `spec/` at
+    // either end of the move; the denial quotes what git says.
+    let measurable = yard.git.clone();
+    for call in [BaseCall::MergeBase, BaseCall::ListTree] {
+        yard.git = base_failing(measurable.clone(), call);
+        for command in MEASURED {
+            unmeasured(
+                &yard,
+                command,
+                &["since git cannot measure it: ", UNREADABLE],
+            );
+        }
+    }
+}
+
+#[test]
+fn at_build_a_move_that_cannot_be_measured_is_denied_even_after_a_rebase_is_chosen_while_a_measured_one_goes_through()
+ {
+    let mut yard = at_build();
+    yard.git = touching_to_tip(yard.git.clone());
+    let _served = served(&yard);
+    for command in MEASURED {
+        assert!(
+            denial(&yard, command).is_some(),
+            "not yet chosen: {command}"
+        );
+    }
+    let sent = yard.write("s1", &asking("move", "build", TIP).to_string(), &["--send"]);
+    assert_eq!(sent["outcome"], "written", "{sent}");
+    answered_with(&yard, "move", "Rebase");
+    for command in MEASURED {
+        assert_eq!(
+            denial(&yard, command),
+            None,
+            "chosen and measured: {command}"
+        );
+    }
+    for command in PULLS.iter().chain(&AFTER_A_FETCH).chain(&UNREAD) {
+        unmeasured(&yard, command, &[]);
+    }
+    yard.git = base_failing(yard.git.clone(), BaseCall::MergeBase);
+    for command in MEASURED {
+        unmeasured(&yard, command, &["git cannot measure"]);
+    }
+}

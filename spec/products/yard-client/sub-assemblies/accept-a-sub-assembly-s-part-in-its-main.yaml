@@ -67,7 +67,7 @@ requirements:
   - key: 01a2bc0a-10bd-71c7-be31-e4299d6355dd
     statement:
       form: unwanted
-      if: "an agent of a sub-assembly records a `spec-change` view while no commit of the main's branch holds the state root of the main's approved spec diff"
+      if: "an agent of a sub-assembly records a `spec-change` view while git can search the main's branch and no commit of it holds the state root of the main's approved spec diff"
       system: "Yard Client"
       shall: "leave the sub-assembly's gate spec approved unpassed, and say that no commit of the main's branch holds the main's approved state."
     criteria:
@@ -81,6 +81,21 @@ requirements:
         name: "The message says that where the main's branch moved past that state, as after a rebase that brought a change of `spec/` from the base, the person sends the main back to Specify."
       - key: 01a2bc2b-34ff-763c-b4b2-ff820f12d467
         name: "Once the person has sent the main back to Specify and approved its spec diff again, which pins the state the main's branch then holds, the sub-assembly's next `spec-change` view is compared with its part at the commit that holds that state."
+  - key: 01a2c0dd-e46b-724f-8990-b0ef2095214c
+    statement:
+      form: unwanted
+      if: "an agent of a sub-assembly records a `spec-change` view while git cannot search the main's branch for the state root of the main's approved spec diff"
+      system: "Yard Client"
+      shall: "leave the sub-assembly's gate spec approved unpassed, and say why git could not search the main's branch."
+    criteria:
+      - key: 01a2c0dd-e46b-724f-8990-b0f073abd483
+        name: "The message names the main's branch that git could not search and the state root it was searched for."
+      - key: 01a2c0dd-e46b-724f-8990-b0f180de7c87
+        name: "The view is not compared with the part, so no node is named as differing."
+      - key: 01a2c0dd-e46b-724f-8990-b0f2b923ac9c
+        name: "The message does not say to send the main back to Specify."
+      - key: 01a2c0dd-e46b-724f-8990-b0f33cd10f1d
+        name: "The message says to record the view again once git can search the main's branch."
   - key: 01a298c6-b80d-72be-b5a4-7a3e3f646bd8
     statement:
       form: unwanted

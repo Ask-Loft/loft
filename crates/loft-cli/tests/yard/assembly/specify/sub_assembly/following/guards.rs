@@ -1,6 +1,6 @@
 //! The guards that hold a rebase, a merge or a pull of an Assembly's base, through the Claude Yard
 //! hook and Codex's native hook, with git as the simulator scripts it: at Build one is denied while
-//! a task is active, naming the task, and goes through with none, as at Intent; at Specify, QA and
+//! a task is active, naming the task, and with none is not denied for a task; at Specify, QA and
 //! Ship one is denied, saying to ask the person with a base-move question, until they answer one
 //! with a rebase for what it brings or a later commit. A git command that brings no base goes
 //! through. While a rebase or a merge is stopped, an edit of a file under `spec/` that git holds as
@@ -11,18 +11,15 @@ use serde_json::{Value, json};
 use software_plant::GitScenario;
 
 use super::{
-    ABSENT_PATH, FETCHED, MOVED, OWN, TIP, absent_changed, answered_with, asking, at_qa, touching,
-    tracking,
+    ABSENT_PATH, BASE, FETCHED, MOVED, OWN, TIP, absent_changed, answered_with, asking, at_build,
+    at_qa, touching_to_tip, tracking,
 };
 use crate::common::served::{Served, served};
 use crate::common::yard::claude::{PRODUCT, denied, guards, hook, input, running};
 use crate::common::yard::events::{dir, post};
 use crate::common::yard::{EPOCH_TEXT, Yard};
-use crate::yard::assembly::{planned, specifying, started_with, work};
+use crate::yard::assembly::{specifying, started_with, work};
 use crate::yard::codex;
-
-/// The base as git last fetched it, as an agent names it.
-pub(super) const BASE: &str = "origin/develop";
 
 /// A rebase, a merge and a pull that each bring the base into the branch.
 const BRINGING: [&str; 3] = [
@@ -48,14 +45,6 @@ pub(super) fn edit_denial(yard: &Yard, path: &str) -> Option<String> {
     denied(&hook(yard, &start, None)).map(str::to_owned)
 }
 
-/// An Assembly at Build whose plan the person approved, in a repository whose local `develop`
-/// tracks `origin/develop`.
-pub(super) fn at_build() -> Yard {
-    let mut yard = planned(Yard::with_spec());
-    yard.git = tracking(yard.git.clone());
-    yard
-}
-
 /// [`at_build`], its tree's `spec/` changed since the person approved the spec diff, so that a
 /// commit of it holds a state root other than the pinned one.
 fn changed_at_build() -> Yard {
@@ -76,13 +65,14 @@ fn says(reason: &str, words: &[&str]) -> bool {
 }
 
 #[test]
-fn a_rebase_merge_or_pull_of_the_base_mid_task_is_denied_naming_the_task_and_goes_through_with_none()
+fn a_rebase_merge_or_pull_of_the_base_mid_task_is_denied_naming_the_task_and_not_for_a_task_with_none()
  {
     let yard = at_build();
     let _served = served(&yard);
-    for command in BRINGING {
-        assert_eq!(denial(&yard, command), None, "{command}");
-    }
+    // With no task active, a move measured as changing nothing agreed goes through, and one that
+    // cannot be measured, after a fetch of the same call or by a pull, is refused for that alone.
+    let unasked = |command| denial(&yard, command).map(|it| says(&it, &["`follow-base-unasked`"]));
+    assert_eq!(BRINGING.map(unasked), [None, Some(true), Some(true)]);
     working(&yard);
     for command in BRINGING {
         let reason = denial(&yard, command).unwrap_or_else(|| panic!("not denied: {command}"));
@@ -93,8 +83,10 @@ fn a_rebase_merge_or_pull_of_the_base_mid_task_is_denied_naming_the_task_and_goe
         ];
         assert!(says(&reason, &named), "{reason}");
     }
-    let refused = ("follow-base-mid-task".to_owned(), "refused".to_owned());
-    assert_eq!(guards(&yard), vec![refused; 3]);
+    let refused =
+        |rule: &str, times| vec![(format!("follow-base-{rule}"), "refused".into()); times];
+    let recorded = [refused("unasked", 2), refused("mid-task", 3)];
+    assert_eq!(guards(&yard), recorded.concat());
 }
 
 #[test]
@@ -146,12 +138,10 @@ fn asked(yard: &Yard, id: &str, commit: &str, label: &str) {
 fn a_rebase_of_the_base_at_qa_is_denied_saying_to_ask_until_the_person_chooses_one_for_its_move() {
     let mut yard = at_qa();
     // The base moved to TIP, after MOVED; the guards refuse it whatever level they act at.
-    yard.git = touching(yard.git.clone(), false)
+    yard.git = touching_to_tip(yard.git.clone())
         .with_config("loft.guards", "record")
         .ancestry(MOVED, FETCHED, true)
-        .ancestry(BASE, MOVED, false)
-        .ancestry(BASE, TIP, true)
-        .ancestry("develop", TIP, true);
+        .ancestry(BASE, MOVED, false);
     let _served = served(&yard);
     let rebase = "git rebase origin/develop";
     let reason = denial(&yard, rebase).expect("the rebase is denied");

@@ -3,44 +3,17 @@
 //! them alike, byte for byte, and the store must read real git's list; and each worktree's branch,
 //! which both print alike from a directory of that worktree.
 
-use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::path::PathBuf;
 
 use software_plant::GitScenario;
-use software_plant::real_git::{git, git_output, real_git};
+use software_plant::real_git::{git, real_git};
 use yardlog_store::git::{WORKTREE_LIST, YardGit};
 
-use super::{committed, reply};
-use crate::common::Scratch;
+use super::{answered_alike, committed};
+use crate::common::{Scratch, rev};
 
 /// The call that prints the branch of the worktree it runs in.
 const CURRENT_BRANCH: [&str; 4] = ["symbolic-ref", "--quiet", "--short", "HEAD"];
-
-/// What real git answers to `call` from `dir`, and what the simulator scripted with `scenario`
-/// answers, in that order.
-fn answers(
-    dir: &Path,
-    scenario: &GitScenario,
-    call: &[&str],
-) -> [(Option<i32>, Vec<u8>, String); 2] {
-    let plant = Scratch::new();
-    let simulator = scenario.install(&plant.0);
-    let real = real_git().arg("-C").arg(dir).args(call).output().unwrap();
-    let simulated = (simulator.apply(&mut Command::new("git")))
-        .arg("-C")
-        .arg(dir)
-        .args(call)
-        .output()
-        .unwrap();
-    [reply(&real), reply(&simulated)]
-}
-
-/// The worktrees real git lists from `dir`, as the simulator scripted with `scenario` lists them,
-/// byte for byte.
-fn listed_alike(dir: &Path, scenario: &GitScenario) {
-    let [real, simulated] = answers(dir, scenario, &WORKTREE_LIST);
-    assert_eq!(simulated, real);
-}
 
 /// A repository on `main` in `repository`, with a linked worktree `wt` on `other` and one `loose`
 /// on a detached HEAD: its main worktree, and the scenario that lists the three as git does, the
@@ -55,11 +28,7 @@ fn linked(repository: &Scratch) -> (PathBuf, GitScenario) {
         &repo,
         &["worktree", "add", "--quiet", "--detach", "../loose"],
     );
-    let output = git_output(&repo, &["rev-parse", "HEAD"]);
-    let head = String::from_utf8(output.stdout)
-        .unwrap()
-        .trim_end()
-        .to_owned();
+    let head = rev(&repo, "HEAD");
     let path = |dir: &str| {
         let resolved = repository.0.join(dir).canonicalize().unwrap();
         resolved.display().to_string()
@@ -75,7 +44,7 @@ fn linked(repository: &Scratch) -> (PathBuf, GitScenario) {
 fn the_simulator_lists_the_worktrees_and_their_branches_as_real_git_does() {
     let repository = Scratch::new();
     let (repo, scenario) = linked(&repository);
-    listed_alike(&repo, &scenario);
+    answered_alike(&repo, &scenario, &[WORKTREE_LIST.to_vec()]);
     let listed = YardGit::from_command(real_git).worktrees(&repo).unwrap();
     let branches: Vec<Option<&str>> = listed.iter().map(|w| w.branch.as_deref()).collect();
     assert_eq!(branches, [Some("main"), None, Some("other")]);
@@ -92,8 +61,7 @@ fn the_simulator_prints_the_branch_of_the_worktree_a_call_runs_in_as_real_git_do
         ("loose", None),
     ] {
         let dir = repository.0.join(dir);
-        let [real, simulated] = answers(&dir, &scenario, &CURRENT_BRANCH);
-        assert_eq!(simulated, real, "{}", dir.display());
+        answered_alike(&dir, &scenario, &[CURRENT_BRANCH.to_vec()]);
         let stored = YardGit::from_command(real_git).branch(&dir).unwrap();
         assert_eq!(stored.as_deref(), branch, "{}", dir.display());
     }
@@ -105,5 +73,19 @@ fn a_repository_with_no_commit_yet_lists_its_one_worktree() {
     let repo = repository.0.join("unborn");
     std::fs::create_dir_all(&repo).unwrap();
     git(&repo, &["init", "--quiet", "-b", "main"]);
-    listed_alike(&repo, &GitScenario::clean_on("main"));
+    let scenario = GitScenario::clean_on("main");
+    answered_alike(&repo, &scenario, &[WORKTREE_LIST.to_vec()]);
+}
+
+#[test]
+fn a_scenario_that_lists_no_worktree_lists_the_one_the_call_runs_in_with_its_head_and_branch() {
+    let repository = Scratch::new();
+    let repo = committed(&repository);
+    let scenario = GitScenario::clean_on("main").committed(&rev(&repo, "HEAD"), &[]);
+    let list = [WORKTREE_LIST.to_vec()];
+    answered_alike(&repo, &scenario, &list);
+    let below = scenario.clone().below("sub/deep/");
+    answered_alike(&repo.join("sub/deep"), &below, &list);
+    git(&repo, &["checkout", "--quiet", "--detach"]);
+    answered_alike(&repo, &scenario.detached(), &list);
 }

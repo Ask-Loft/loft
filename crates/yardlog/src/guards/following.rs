@@ -2,10 +2,11 @@
 //! base"): an Assembly follows its base at Order, and at Build between two tasks, never in the
 //! middle of one, so that one is refused while a task is active, naming it; between two tasks a
 //! move that changes what the intent or the approved spec diff agreed waits on the person, so that
-//! one is refused, naming the nodes it changes, as at Specify, QA and Ship, where a rebase would
-//! undo an approval or QA's proof, so that one is refused unless the person answered a base-move
-//! question with a rebase for what it brings or a later commit. Each refuses whatever the
-//! repository's level, as the Assembly's other rules do.
+//! one is refused, naming the nodes it changes, and so is one whose move cannot be measured before
+//! it runs, whatever the person chose, saying how to make it measurable; as at Specify, QA and
+//! Ship, where a rebase would undo an approval or QA's proof, so that one is refused unless the
+//! person answered a base-move question with a rebase for what it brings or a later commit. Each
+//! refuses whatever the repository's level, as the Assembly's other rules do.
 
 use super::{Breach, Rule};
 use crate::assembly::base_move::{REBASE, REBASE_AND_BACK, nodes};
@@ -50,15 +51,16 @@ pub struct Follow {
     /// The tasks of the Assembly's Yard Log that are active, by any agent, as [`active_tasks`]
     /// names them.
     pub active: Vec<String>,
-    /// Why what it brings cannot be seen before it runs, where it cannot, a pull's own fetch apart.
+    /// Why what it brings, or its move, cannot be seen before it runs, where it cannot, a pull's
+    /// own fetch apart.
     pub unseen: Option<Unseen>,
     /// The spec nodes of what the intent or the approved spec diff agreed that the move of the
     /// base the branch lacks changes, as measured at Build with no task active; none elsewhere.
     pub changes: Vec<TouchedNode>,
 }
 
-/// Why what a rebase or a merge brings cannot be seen before it runs, so that no answer of the
-/// person can be seen to choose it.
+/// Why what a rebase or a merge brings, or its move, cannot be seen before it runs, so that no
+/// answer of the person can be seen to choose it, nor its move be measured at Build.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Unseen {
     /// A fetch the same call runs first moves the base before the rebase or the merge reads it.
@@ -66,6 +68,10 @@ pub enum Unseen {
     /// It names its revision by this word, which the guard cannot read: one the shell expands, or
     /// a branch checked out before once a checkout of the same call moved it.
     Unread(String),
+    /// git cannot measure the move of the base the branch lacks, at Build with no task active, for
+    /// the reason it gives: it cannot say what the base holds that the branch lacks, or give
+    /// `spec/` at either end of it.
+    Unmeasured(String),
 }
 
 /// Each task of `log` that is active, by any agent, as a refusal names it: by its id and its title.
@@ -96,9 +102,10 @@ pub fn follow_rule(assembly: Option<&Assembly>) -> Option<Rule> {
 }
 
 /// The breach of `follow` by an agent in `mode` where it brings the base into the branch of
-/// `assembly`: at Build while a task is active, or with none active where its move changes what was
-/// agreed; and at Specify, QA or Ship; each but the first where the person did not choose a rebase
-/// for it. None for a plain Yard Log and a shipped Assembly.
+/// `assembly`: at Build while a task is active, or with none active where its move cannot be
+/// measured, as a pull's or one [`Follow::unseen`] hides, or changes what was agreed; and at
+/// Specify, QA or Ship; each but the first two where the person did not choose a rebase for it.
+/// None for a plain Yard Log and a shipped Assembly.
 pub(super) fn follow(mode: Mode, follow: &Follow, assembly: Option<&Assembly>) -> Option<Breach> {
     let rule = follow_rule(assembly)?;
     let station = &assembly?.current()?.station;
@@ -118,6 +125,16 @@ pub(super) fn follow(mode: Mode, follow: &Follow, assembly: Option<&Assembly>) -
                 "Finish {tasks} first, and follow the base before the next task is made active."
             );
             (Rule::FollowBaseMidTask, what, vec![step])
+        }
+        Rule::FollowBaseMidTask if follow.by == Integration::Pull || follow.unseen.is_some() => {
+            let (why, steps) = unmeasured(follow);
+            let what = format!(
+                "{brings}, and its move cannot be measured before it runs{why}. An Assembly at \
+                 Build asks the person before a move that changes what the intent or the approved \
+                 spec diff agreed, so a move that cannot be measured against it is refused, \
+                 whatever the person chose."
+            );
+            (Rule::FollowBaseUnasked, what, steps)
         }
         Rule::FollowBaseMidTask if !follow.changes.is_empty() && !follow.chosen => {
             let what = format!(
@@ -153,10 +170,10 @@ fn tasks(active: &[String]) -> String {
     }
 }
 
-/// The steps that let `follow`, a rebase of the base, through at Specify, QA or Ship: the person's
-/// answer to a base-move question; for a pull, a fetch and a rebase in its place; and, where what it
-/// brings cannot be seen before it runs, the call that lets an answer already given be seen to
-/// choose it.
+/// The steps that let `follow`, a rebase of the base, through where the person must choose it: at
+/// Specify, QA or Ship, or at Build where its move changes what was agreed. They are the person's
+/// answer to a base-move question and, where what it brings cannot be read before it runs, the
+/// calls that let it be read, so that an answer can be seen to choose it ([`read_first`]).
 fn unasked(follow: &Follow) -> Vec<String> {
     let mut steps = vec![
         "Ask the person with a base-move question, a `question` whose `baseMove` names the commit \
@@ -167,26 +184,53 @@ fn unasked(follow: &Follow) -> Vec<String> {
              commit or a later one."
         ),
     ];
+    steps.extend(read_first(follow));
+    steps
+}
+
+/// Why the move of `follow` cannot be measured at Build, where git cannot measure it, quoting git's
+/// reason, and the steps that make it measurable: the calls that let what it brings be read before
+/// it runs ([`read_first`]), and finding why git cannot measure it, where it cannot.
+fn unmeasured(follow: &Follow) -> (String, Vec<String>) {
+    let mut steps = read_first(follow);
+    let Some(Unseen::Unmeasured(reason)) = &follow.unseen else {
+        return (String::new(), steps);
+    };
+    steps.push(
+        "Find why git cannot read the commits the base, as git last fetched it, holds that the \
+         branch lacks, or `spec/` at either end of them, and follow the base once it can."
+            .to_owned(),
+    );
+    let why = format!(
+        ", since git cannot measure it: {}",
+        reason.trim_end_matches('.')
+    );
+    (why, steps)
+}
+
+/// The calls that let what `follow` brings be read before it runs, where it cannot be: for a pull,
+/// a fetch and a rebase in its place; after a fetch of the same call, that fetch in a call of its
+/// own; and for a revision the guard cannot read, the base or the commit named literally.
+fn read_first(follow: &Follow) -> Vec<String> {
+    let mut steps = Vec::new();
     if follow.by == Integration::Pull {
         steps.push(
             "Fetch the base and rebase onto it as fetched, rather than pull: a pull fetches \
-             first, so no answer can be seen to choose what it brings."
+             first, so what it brings cannot be read before it runs."
                 .to_owned(),
         );
     }
     match &follow.unseen {
         Some(Unseen::Fetched) => steps.push(
-            "Where the person already chose a rebase, fetch the base in a call of its own and \
-             rebase in the next: a fetch in the same call moves the base first, so no answer can \
-             be seen to choose what the rebase brings."
+            "Fetch the base in a call of its own and rebase or merge in the next: a fetch in the \
+             same call moves the base first, so what it brings cannot be read before it runs."
                 .to_owned(),
         ),
         Some(Unseen::Unread(word)) => steps.push(format!(
-            "Where the person already chose a rebase, name the base or the commit literally \
-             rather than as `{word}`, which the guard cannot read, so that their answer can be \
-             seen to choose what the rebase brings."
+            "Name the base or the commit literally rather than as `{word}`, which the guard \
+             cannot read, so that what it brings can be read before it runs."
         )),
-        None => {}
+        Some(Unseen::Unmeasured(_)) | None => {}
     }
     steps
 }

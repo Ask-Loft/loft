@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-use crate::common::{Scratch, simulated};
+use crate::common::{Scratch, UNKNOWN, simulated};
 use software_plant::GitScenario;
 use software_plant::git::{Changed, Made};
 use software_plant::real_git::{git, real_git, setup_git};
@@ -36,9 +36,6 @@ const MADE: [(&str, u64, &str); 4] = [
         "Nothing",
     ),
 ];
-
-/// A commit id that names no commit of the repository.
-const UNKNOWN: &str = "0123456789012345678901234567890123456789";
 
 /// Commits what the worktree holds at `at` seconds, as `Plant`, with `subject`.
 fn commit(repo: &Path, at: u64, subject: &str) {

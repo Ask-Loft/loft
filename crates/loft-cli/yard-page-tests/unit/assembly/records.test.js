@@ -280,6 +280,17 @@ test('an approved spec diff names the state root that pins it and the commit of 
   assert.ok(!pin());
 });
 
+test("an approved spec diff whose branch git could not search names its state root alone, in its document and in Build's record", () => {
+  const made = delivered();
+  // A read gives neither the commit that holds the state root nor that none does.
+  delete made.assembly.specDiff.commit;
+  assert.equal(made.assembly.specDiff.committed, undefined);
+  const pin = view(made).shown.querySelector('.document.spec-diff .document-pin');
+  assert.equal(pin.textContent, 'Pinned at the state root f00dfeed0123.');
+  const works = view(made, 'build', 'c5').shown.querySelector('.build-record .works-from');
+  assert.equal(works.textContent, 'Works from the specification pinned at the state root f00dfeed0123.');
+});
+
 test('each earlier version of the spec diff is offered with its outcome, and one approved after the first shows the nodes it holds that the first did not', () => {
   const made = delivered();
   const diff = view(made).shown.querySelector('.document.spec-diff');

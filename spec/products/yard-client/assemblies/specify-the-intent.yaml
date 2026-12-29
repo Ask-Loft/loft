@@ -170,7 +170,7 @@ requirements:
   - key: 01a2bc0a-10bc-7633-9fb1-b7989c3caa38
     statement:
       form: state_driven
-      while: "no commit of an Assembly's branch since its merge base with its base holds the state root of the Assembly's pinned spec diff"
+      while: "git can search an Assembly's branch, no rebase is stopped in its worktree, and no commit of it since its merge base with its base holds the state root of the Assembly's pinned spec diff"
       system: "Yard Client"
       shall: "give the pinned spec diff by its state root alone, saying that no commit of the branch holds it."
     body: "This is so between the person's approval and the commit of `spec/`, and after a rebase that brought a change of `spec/` from the base."
@@ -181,3 +181,45 @@ requirements:
         name: "The page names the approved spec diff's state root and says that no commit of the branch holds it."
       - key: 01a2bc0a-10bc-7633-9fb1-b79bc3e90ffb
         name: "No commit that the branch does not hold is given in its place."
+  - key: 01a2c0dd-e469-74a2-910e-49873c37ae10
+    statement:
+      form: state_driven
+      while: "git gives an Assembly's branch no merge base with its base as git last fetched the base, or fails to give one"
+      system: "Yard Client"
+      shall: "give the pinned spec diff by its state root alone, neither naming a commit nor saying that no commit of the branch holds it."
+    body: "The commits searched start at that merge base, so without one no commit of the branch can be searched, as where the branch shares no history with its base. Saying that no commit holds the approved state would then be a guess, and would have a sub-assembly advise a return of its main that nothing calls for."
+    criteria:
+      - key: 01a2c0dd-e469-74a2-910e-49888ef8a63d
+        name: "A read gives the pinned spec diff neither a `commit` nor `committed: false`."
+      - key: 01a2c0dd-e469-74a2-910e-4989edc42ff6
+        name: "A read gives no pin a `commit`."
+      - key: 01a2c0dd-e469-74a2-910e-498ac02e5643
+        name: "Where git gives no merge base, a brief that gives the pinned spec diff says that git gives the branch no merge base with its base as git last fetched it, naming the base."
+      - key: 01a2c0dd-e469-74a2-910e-498b457b86f0
+        name: "Where git fails to give the merge base, the brief names the base and git's error."
+      - key: 01a2c0dd-e469-74a2-910e-498c9984efa6
+        name: "The brief does not say that no commit of the branch holds the state root."
+      - key: 01a2c0dd-e469-74a2-910e-498d097c417c
+        name: "A sub-assembly's brief names the main's branch that git could not search, and why."
+      - key: 01a2c0dd-e469-74a2-910e-498e3da18f0a
+        name: "A sub-assembly's brief says to bring its part onto its branch once git can search the main's branch."
+      - key: 01a2c0f3-8469-7312-b7de-9143127c73ba
+        name: "The page names the approved spec diff's state root alone."
+  - key: 01a2c0dd-e469-74a2-910e-498f62ceb0b2
+    statement:
+      form: state_driven
+      while: "a rebase is stopped in the worktree of an Assembly's branch and no commit of the branch searched holds the state root of the Assembly's pinned spec diff"
+      system: "Yard Client"
+      shall: "give the pinned spec diff by its state root alone, neither naming a commit nor saying that no commit of the branch holds it."
+    body: "The detached head of a stopped rebase holds only the commits replayed so far, so the commit that holds the approved state may be one still to be replayed."
+    criteria:
+      - key: 01a2c0dd-e469-74a2-910e-4990a86385bd
+        name: "A read made while the rebase is stopped gives the pinned spec diff neither a `commit` nor `committed: false`."
+      - key: 01a2c0dd-e469-74a2-910e-49912e8c0f93
+        name: "A brief that gives the pinned spec diff says that a rebase is stopped in the branch's worktree and that the branch's commits are searched once it ends."
+      - key: 01a2c0dd-e469-74a2-910e-499217ca7a94
+        name: "A brief given while the rebase is stopped does not say that no commit of the branch holds the state root."
+      - key: 01a2c0f3-8469-7312-b7de-91446a1eedbc
+        name: "A sub-assembly's brief given while a rebase is stopped in the main's worktree says so, and to bring its part onto its branch once git can search the main's branch."
+      - key: 01a2c0f3-8469-7312-b7de-9145f13ec724
+        name: "The page names the approved spec diff's state root alone."

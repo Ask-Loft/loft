@@ -4,6 +4,8 @@
 //! tracked and answers.
 
 mod cases;
+mod flags;
+mod outside;
 mod reflogs;
 mod worktrees;
 
@@ -17,8 +19,11 @@ use software_plant::real_git::{git, real_git};
 use yardlog_store::git::YardGit;
 use yardlog_store::{Place, YardStoreError};
 
+/// What one call printed and how it exited, with the error message only where git exits 128.
+pub(crate) type Reply = (Option<i32>, Vec<u8>, String);
+
 /// What one call printed and how it exited; the error message only where git exits 128.
-pub(crate) fn reply(output: &Output) -> (Option<i32>, Vec<u8>, String) {
+pub(crate) fn reply(output: &Output) -> Reply {
     let code = output.status.code();
     let stderr = if code == Some(128) {
         String::from_utf8_lossy(&output.stderr).into_owned()
@@ -26,6 +31,45 @@ pub(crate) fn reply(output: &Output) -> (Option<i32>, Vec<u8>, String) {
         String::new()
     };
     (code, output.stdout.clone(), stderr)
+}
+
+/// What real git and the simulator answered alike, and the simulator, as the store asks it.
+pub(crate) struct Alike {
+    /// Real git's reply to each call, in order.
+    pub replies: Vec<Reply>,
+    /// The store, asking the simulator as it was installed for the calls.
+    pub simulator: YardGit,
+    /// The directory the simulator is installed in, kept while the store asks it.
+    _plant: Scratch,
+}
+
+/// Each of `calls` run in `dir` by real git and by the simulator scripted with `scenario`, which
+/// must answer it alike, byte for byte: real git's reply to each, in order, and the simulator.
+pub(crate) fn answered_alike<S: AsRef<str>>(
+    dir: &Path,
+    scenario: &GitScenario,
+    calls: &[Vec<S>],
+) -> Alike {
+    let plant = Scratch::new();
+    let installed = scenario.install(&plant.0);
+    let answer = |command: &mut Command, call: &[S]| {
+        let args = call.iter().map(AsRef::as_ref);
+        reply(&command.arg("-C").arg(dir).args(args).output().unwrap())
+    };
+    let replies = (calls.iter())
+        .map(|call| {
+            let real = answer(&mut real_git(), call);
+            let simulated = answer(installed.apply(&mut Command::new("git")), call);
+            let shown: Vec<&str> = call.iter().map(AsRef::as_ref).collect();
+            assert_eq!(simulated, real, "git {shown:?}");
+            real
+        })
+        .collect();
+    Alike {
+        replies,
+        simulator: YardGit::from_command(move || installed.git()),
+        _plant: plant,
+    }
 }
 
 #[test]

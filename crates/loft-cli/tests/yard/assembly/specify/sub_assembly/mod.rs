@@ -27,6 +27,7 @@ use std::process::Output;
 
 use serde_json::{Value, json};
 use software_plant::GitScenario;
+use software_plant::git::{BaseCall, Call};
 
 use super::SHARE;
 use super::parts::{
@@ -192,6 +193,66 @@ pub fn committing_spec(git: GitScenario, merge_base: &str, commits: &[&str]) -> 
         .map(|commit| following::made(commit, "Commit the specification", &[SPEC_FILE]))
         .collect();
     git.logging(&format!("{merge_base}..HEAD"), &made)
+}
+
+/// What git says where it fails a call of the base, such as one for a merge base.
+pub const UNREADABLE: &str = "fatal: unable to read the commit graph";
+
+/// `git` failing every `call` of the base, saying [`UNREADABLE`].
+pub fn base_failing(git: GitScenario, call: BaseCall) -> GitScenario {
+    git.failing(Call::Base(call), 128, &format!("{UNREADABLE}\n"))
+}
+
+/// `git` failing to give any merge base, saying [`UNREADABLE`].
+pub fn merge_base_failing(git: GitScenario) -> GitScenario {
+    base_failing(git, BaseCall::MergeBase)
+}
+
+/// `git` failing to give a branch's merge base with the base `develop` as it last fetched it, the
+/// one the main's branch is searched from, saying [`UNREADABLE`], while it gives every other merge
+/// base, such as those the sub-assembly's own view reads.
+pub fn fetched_merge_base_failing(git: GitScenario) -> GitScenario {
+    let failure = format!("{UNREADABLE}\n");
+    let merge_base = Call::Base(BaseCall::MergeBase);
+    git.failing_for(merge_base, "refs/heads/develop", 128, &failure)
+}
+
+/// `git` stopped in a rebase of `branch` onto [`ONTO`], the base `develop` now, before it replayed
+/// `commit`, the branch's commit of `spec/`: git's HEAD holds none of the branch's commits since.
+pub fn rebase_stopped(git: GitScenario, branch: &str, commit: &str) -> GitScenario {
+    let git = committing_spec(git.base("refs/heads/develop", ONTO), ONTO, &[]);
+    let head_name = format!("refs/heads/{branch}");
+    git.rebasing(commit, &head_name).onto(ONTO, commit)
+}
+
+/// Words that say why git cannot search a branch.
+pub type Why = &'static [&'static str];
+
+/// `git` in each way git cannot search the branch `branch`, whose commit of `spec/` is `commit`,
+/// with the words that say why: where git gives it no merge base with its base `develop` as it last
+/// fetched it, where it fails to give one, and where a rebase of it is stopped before it replayed
+/// `commit` ([`rebase_stopped`]).
+pub fn unsearchable(git: &GitScenario, branch: &str, commit: &str) -> [(GitScenario, Why); 3] {
+    [
+        (
+            git.clone().unrelated("refs/heads/develop"),
+            &["git gives the branch no merge base with its base `develop` as it last fetched it"],
+        ),
+        (
+            merge_base_failing(git.clone()),
+            &[
+                "git could not give the branch's merge base with its base `develop`: ",
+                UNREADABLE,
+            ],
+        ),
+        (
+            rebase_stopped(git.clone(), branch, commit),
+            &[
+                "a rebase is stopped in its worktree, and the branch's commits are searched once \
+                 it ends",
+            ],
+        ),
+    ]
 }
 
 /// `git` in which the branch checked out, which left its base at `merge_base`, holds since only
