@@ -1,6 +1,7 @@
 //! The test locator over small files of each language.
 
 mod canonical;
+mod deep;
 mod java;
 mod languages;
 mod on_demand;
