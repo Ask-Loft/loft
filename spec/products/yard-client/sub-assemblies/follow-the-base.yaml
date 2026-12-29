@@ -116,17 +116,33 @@ requirements:
         name: "For a main Assembly with a sub-assembly of its split that is neither shipped nor dropped and has not passed its gate spec approved, a move that changes any spec node otherwise than the main's approved spec diff has it also changes what was agreed."
       - key: 01a2bc0a-10be-7187-b2ae-a36ba9623bd1
         name: "A move measured as changing no such node goes through, whatever files it changes."
-      - key: 01a2c0dd-e46b-724f-8990-b0f42f8a7a5c
-        name: "A `git pull`, a rebase or a merge that a fetch of the same call precedes, or one that names its revision by a word the guard cannot read, is refused at Build between two tasks, saying to fetch the base in a call of its own and to rebase or merge in the next, since its move cannot be measured before it runs."
-      - key: 01a2c0dd-e46b-724f-8990-b0f53f11d8bc
-        name: "Where git cannot measure the move, the rebase or the merge is refused, saying so."
       - key: 01a2bc0a-10be-7187-b2ae-a36c0030fcc5
         name: "A node a move brings in as the main's approved spec diff has it holds back nothing."
       - key: 01a2bc0a-10be-7187-b2ae-a36d66194c35
-        name: "A rebase or a merge goes through once the person has answered a base-move question with a rebase, for that move or a later one."
+        name: "A rebase or a merge whose move is measured goes through once the person has answered a base-move question with a rebase, for that move or a later one."
       - key: 01a2bc0a-10be-7187-b2ae-a36e1318a91e
         name: "A base-move question asked for such a move holds the options of a move its branch does not hold, a rebase among them."
       - key: 01a2bc0a-10be-7187-b2ae-a36f068631e2
+        name: "A refusal changes nothing in the tree or in Yard Log."
+  - key: 01a2c0f3-846b-7522-ba14-a00e486c6421
+    statement:
+      form: unwanted
+      if: "an agent of an Assembly at Build with no task active starts a `git pull` of the base, or a `git rebase` or `git merge` of it that a fetch of the same call precedes, that names its revision by a word the guards cannot read, or whose move git cannot measure"
+      system: "the guards"
+      shall: "refuse it before it runs, saying that its move cannot be measured."
+    body: "Only a move read before it runs can be measured against what was agreed. A pull's own fetch, or a fetch earlier in the same call, moves the base after the guards read it, and a word the shell expands names a revision the guards cannot read."
+    criteria:
+      - key: 01a2c0dd-e46b-724f-8990-b0f42f8a7a5c
+        name: "A rebase or a merge of the base that a fetch of the same call precedes is refused, saying to fetch the base in a call of its own and to rebase or merge in the next."
+      - key: 01a2c0f4-1b85-7663-9489-19940a68e0c1
+        name: "A `git pull` of the base is refused, saying to fetch the base and to rebase onto it as fetched."
+      - key: 01a2c0f3-846b-7522-ba14-a00f8ce4d41e
+        name: "A rebase or a merge that names its revision by a word the guards cannot read is refused, saying to name the base or the commit literally."
+      - key: 01a2c0dd-e46b-724f-8990-b0f53f11d8bc
+        name: "A rebase or a merge whose move git cannot measure is refused, saying so."
+      - key: 01a2c0f3-846b-7522-ba14-a0105fb898ee
+        name: "Such a rebase or merge is refused even after the person answered a base-move question with a rebase, since no answer can be seen to choose a move that is not read."
+      - key: 01a2c0f3-846b-7522-ba14-a0113891e875
         name: "A refusal changes nothing in the tree or in Yard Log."
   - key: 01a298d5-86f0-75c5-89ca-82b685f27d5c
     statement:

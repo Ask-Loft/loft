@@ -45,7 +45,7 @@ requirements:
   - key: 01a2bc0a-10be-7187-b2ae-a3d9cb098137
     statement:
       form: unwanted
-      if: "`loft yard assembly part` runs on a branch whose Yard Log is not a sub-assembly's, for a sub-assembly that is not at Specify, for one whose main's Yard Log no worktree on the main's branch holds, for one whose main's spec diff is not approved, or for one whose main's branch holds the main's approved state in no commit"
+      if: "`loft yard assembly part` runs on a branch whose Yard Log is not a sub-assembly's, for a sub-assembly that is not at Specify, for one whose main's Yard Log no worktree on the main's branch holds, for one whose main's spec diff is not approved, for one whose main's branch git cannot search for the main's approved state, or for one whose main's branch holds that state in no commit"
       system: "`loft yard assembly part`"
       shall: "refuse, naming which."
     criteria:
@@ -59,15 +59,25 @@ requirements:
         name: "A main whose gate spec approved has not passed since it last went back to Intent or Specify is refused, saying that the part waits on the person's approval in the main."
       - key: 01a2bc2b-34ff-763c-b4b2-ff8797146ae4
         name: "A main whose branch holds the state root of its approved spec diff in no commit since its merge base with its base is refused, naming the main's branch and that state root."
+      - key: 01a2c102-033d-7286-8188-5e1cf00c3f3c
+        name: "A main whose branch git cannot search for that state root, as where git gives it no merge base with its base or a rebase is stopped in its worktree, is refused, naming the main's branch and why git could not search it."
       - key: 01a2bc0a-10be-7187-b2ae-a3dee6f4d855
         name: "No file is changed."
   - key: 01a2c0d0-d6aa-7173-8575-6e7f235c2791
     statement:
       form: unwanted
-      if: "a label that the main's approved spec diff gives a node of the part is held by another node of the sub-assembly's tree, as its label, as an alias or as the label of a node that was removed"
+      if: "a label or an alias that a node of the part is to carry is held by another node of the base or of the part, as its label, as an alias or as the departed label of a removed node"
       system: "`loft yard assembly part`"
       shall: "refuse the part, naming the node, the label and the node that holds it."
     criteria:
+      - key: 01a2c0f3-846b-7522-ba14-a012d2241e1e
+        name: "A label that another node holds as its label refuses the part, naming the node, the label and that node."
+      - key: 01a2c0f3-846b-7522-ba14-a0132569ea25
+        name: "A label that another node holds as an alias refuses the part, naming the node, the label and that node."
+      - key: 01a2c0f3-846b-7522-ba14-a0147d95b632
+        name: "A label that a removed node keeps departed refuses the part, naming the node, the label and the removed node."
+      - key: 01a2c0f3-846b-7522-ba14-a015f580c940
+        name: "A label that the base gives a node of the part, which the main's `spec/` does not label, is held to the same rule."
       - key: 01a2c0d0-d6aa-7173-8575-6e80c142caf8
         name: "The refusal says whether the node that holds the label is a node of the part or of the base."
       - key: 01a2c0d0-d6aa-7173-8575-6e8119696cec

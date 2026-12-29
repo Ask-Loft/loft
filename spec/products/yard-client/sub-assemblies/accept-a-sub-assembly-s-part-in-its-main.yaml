@@ -67,7 +67,7 @@ requirements:
   - key: 01a2bc0a-10bd-71c7-be31-e4299d6355dd
     statement:
       form: unwanted
-      if: "an agent of a sub-assembly records a `spec-change` view while no commit of the main's branch holds the state root of the main's approved spec diff"
+      if: "an agent of a sub-assembly records a `spec-change` view while git can search the main's branch and no commit of it holds the state root of the main's approved spec diff"
       system: "Yard Client"
       shall: "leave the sub-assembly's gate spec approved unpassed, and say that no commit of the main's branch holds the main's approved state."
     criteria:
