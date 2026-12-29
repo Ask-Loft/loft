@@ -5,7 +5,8 @@ use std::process::Command;
 
 use software_plant::GitScenario;
 use software_plant::git::{
-    Call, LOCAL_OUTSIDE_A_REPOSITORY, NOT_A_REPOSITORY, OPTIONAL_LOCKS_ENV, Reply, UNSCRIPTED,
+    BaseCall, Call, LOCAL_OUTSIDE_A_REPOSITORY, NOT_A_REPOSITORY, OPTIONAL_LOCKS_ENV, Reply,
+    UNSCRIPTED,
 };
 
 fn args(line: &str) -> Vec<String> {
@@ -112,6 +113,25 @@ fn a_scripted_error_exits_with_its_code_and_message() {
         (128, "fatal: index broken\n")
     );
     assert_eq!(answer(&scenario, "rev-parse --show-prefix").code, 0);
+}
+
+#[test]
+fn a_scripted_error_for_a_revision_fails_only_the_calls_that_name_it() {
+    let (base, failure) = (
+        "1f2e".repeat(10),
+        "fatal: unable to read the commit graph\n",
+    );
+    let merge_base = Call::Base(BaseCall::MergeBase);
+    let scenario = (GitScenario::clean_on("feature").base("develop", &base))
+        .base("refs/heads/develop", &base)
+        .failing_for(merge_base, "refs/heads/develop", 128, failure);
+    let failed = answer(&scenario, "merge-base HEAD refs/heads/develop");
+    assert_eq!((failed.code, failed.stderr.as_str()), (128, failure));
+    let given = answer(&scenario, "-C /work merge-base HEAD develop");
+    assert_eq!(
+        (given.code, given.stdout),
+        (0, format!("{base}\n").into_bytes())
+    );
 }
 
 #[test]

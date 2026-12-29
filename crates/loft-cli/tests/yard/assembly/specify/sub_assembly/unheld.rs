@@ -12,8 +12,9 @@ use serde_json::json;
 use software_plant::GitScenario;
 
 use super::{
-    MAIN, PINNED, UNREADABLE, at_once, committing_spec, main_planned, merge_base_failing,
-    pinned_root, read, rebase_stopped, sub_brief, sub_started, viewed, write_in,
+    MAIN, PINNED, UNREADABLE, at_once, committing_spec, fetched_merge_base_failing, main_planned,
+    merge_base_failing, pinned_root, read, rebase_stopped, sub_brief, sub_started, viewed,
+    write_in,
 };
 use crate::common::base::COMMIT;
 
@@ -136,8 +137,8 @@ fn where_git_cannot_search_the_main_s_branch_a_view_says_why_names_no_node_and_a
     let (sub, git) = sub_started(&yard, |_| {});
     let root = pinned_root(&yard);
     at_once(&sub);
-    // git's failure to give a merge base fails the sub-assembly's own as well, so its view is not
-    // computed and no part is checked.
+    // git's failure to give every merge base fails the sub-assembly's own as well, so its view is
+    // not computed and no part is checked; the next test fails the main's alone.
     let [unrelated, _, rebasing] = unsearchable(&git);
     for (number, (unsearchable, why)) in [unrelated, rebasing].iter().enumerate() {
         let view = viewed(&format!("view-{number}"));
@@ -160,4 +161,41 @@ fn where_git_cannot_search_the_main_s_branch_a_view_says_why_names_no_node_and_a
         assert_eq!(assembly["station"], "specify", "{assembly}");
         assert_eq!(assembly["gates"][1].get("passed"), None, "{assembly}");
     }
+}
+
+#[test]
+fn where_git_fails_to_give_the_main_s_merge_base_a_view_says_why_names_no_node_and_advises_no_return()
+ {
+    let yard = main_planned();
+    let (sub, git) = sub_started(&yard, |_| {});
+    let root = pinned_root(&yard);
+    at_once(&sub);
+    // git gives the sub-assembly's own view its merge bases, and fails the main's alone.
+    let failing = fetched_merge_base_failing(git);
+    let (code, written) = write_in(&yard, &failing, &sub, &viewed("view"), &[]);
+    assert_eq!(code, Some(0), "{written}");
+    let part = &written["part"];
+    assert_eq!(part["holds"], false, "{part}");
+    assert_eq!(
+        part.get("differs"),
+        None,
+        "no node is named as differing: {part}"
+    );
+    let says = part["says"].as_str().unwrap();
+    let searched = format!(
+        "git could not search the main's branch `{MAIN}` for the commit that holds the state root \
+         `{root}` of its approved spec diff: "
+    );
+    for words in [
+        searched.as_str(),
+        "git could not give the branch's merge base with its base `develop`: ",
+        UNREADABLE,
+        "Record the view again once git can.",
+    ] {
+        assert!(says.contains(words), "{words}: {says}");
+    }
+    assert!(!says.contains("back to Specify"), "{says}");
+    let assembly = &read(&yard, &failing, &sub)["yardLog"]["assembly"];
+    assert_eq!(assembly["station"], "specify", "{assembly}");
+    assert_eq!(assembly["gates"][1].get("passed"), None, "{assembly}");
 }

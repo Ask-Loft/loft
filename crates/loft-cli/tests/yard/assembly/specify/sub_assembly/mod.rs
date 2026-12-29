@@ -197,6 +197,15 @@ pub fn merge_base_failing(git: GitScenario) -> GitScenario {
     git.failing(Call::Base(BaseCall::MergeBase), 128, &failure)
 }
 
+/// `git` failing to give a branch's merge base with the base `develop` as it last fetched it, the
+/// one the main's branch is searched from, saying [`UNREADABLE`], while it gives every other merge
+/// base, such as those the sub-assembly's own view reads.
+pub fn fetched_merge_base_failing(git: GitScenario) -> GitScenario {
+    let failure = format!("{UNREADABLE}\n");
+    let merge_base = Call::Base(BaseCall::MergeBase);
+    git.failing_for(merge_base, "refs/heads/develop", 128, &failure)
+}
+
 /// `git` stopped in a rebase of `branch` onto [`ONTO`], the base `develop` now, before it replayed
 /// `commit`, the branch's commit of `spec/`: git's HEAD holds none of the branch's commits since.
 pub fn rebase_stopped(git: GitScenario, branch: &str, commit: &str) -> GitScenario {

@@ -13,6 +13,7 @@ use loftspec_store::repository::{
     BATCH, GitCommand, LIST_TREE, LOCK_WRITTEN, MERGE_BASE, MergeBase,
 };
 use software_plant::GitScenario;
+use software_plant::git::{BaseCall, Call};
 
 use super::real_git::{git, real_git, reply, simulated};
 use crate::common::Scratch;
@@ -215,6 +216,30 @@ fn a_revision_that_names_no_commit_is_refused_by_both() {
             "{refused:?}"
         );
     }
+}
+
+#[test]
+fn a_failure_scripted_for_one_revision_fails_the_calls_that_name_it_as_real_git_does_and_no_other()
+{
+    let repository = Scratch::new();
+    history(&repository, "");
+    let unknown = "nosuch";
+    let message = format!("fatal: Not a valid object name {unknown}\n");
+    let merge_base = Call::Base(BaseCall::MergeBase);
+    let scenario = scripted(&repository.0, "").failing_for(merge_base, unknown, 128, &message);
+    let plant = Scratch::new();
+    let simulator = scenario.install(&plant.0);
+    let answered = [unknown, "develop"].map(|revision| {
+        let call: Vec<&str> = MERGE_BASE.into_iter().chain([revision]).collect();
+        let real = run(real_git(), &repository.0, &call, "");
+        let mut command = Command::new("git");
+        simulator.apply(&mut command);
+        assert_eq!(run(command, &repository.0, &call, ""), real, "{revision}");
+        real
+    });
+    assert_eq!(answered[0], (Some(128), Vec::new(), message));
+    let develop = format!("{}\n", rev(&repository.0, "develop"));
+    assert_eq!(answered[1], (Some(0), develop.into_bytes(), String::new()));
 }
 
 #[test]

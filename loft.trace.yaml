@@ -24225,6 +24225,12 @@ links:
       - file: "crates/loftspec-store/tests/git_contract/mod.rs"
         name: "a_scripted_git_error_is_reported_with_its_call_and_message"
         body: 759532474bffaad1d1d4766aef553009bcc92a66e6294e29ef66459ca07ea212
+      - file: "crates/software-plant/tests/git.rs"
+        name: "a_scripted_error_for_a_revision_fails_only_the_calls_that_name_it"
+        body: 15fe90adfd5782271fde68c8ea174914f7f4dacfbe279a4487b19875059a3189
+      - file: "crates/loftspec-store/tests/git_contract/base.rs"
+        name: "a_failure_scripted_for_one_revision_fails_the_calls_that_name_it_as_real_git_does_and_no_other"
+        body: a11f5df9363e9501fa89cb41e394bea390006a0ad7a08bef84ff0e39be142c5d
   - node: 01a13050-9f92-73f0-b7a3-fb706075669d
     reviewed: 96cc7c1541539696d8c7e400c908b5892410886ff95cb3e652ba45e90671f073
     tests:
@@ -38826,24 +38832,36 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/unheld.rs"
         name: "where_git_cannot_search_the_main_s_branch_a_view_says_why_names_no_node_and_advises_no_return"
         body: e30816518812c8955f431217b1bb107f042b85f1e828161d997dd5bd4da6e012
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/unheld.rs"
+        name: "where_git_fails_to_give_the_main_s_merge_base_a_view_says_why_names_no_node_and_advises_no_return"
+        body: 76423566de35d1ec1c7a3c8036b538ce1a541380dc0a70fb116aebf165603b23
   - node: 01a2c0dd-e46b-724f-8990-b0f180de7c87
     reviewed: 6af167440c422d5100c9de95ab79dcd7a2ddd42ffce05758288289364837cb15
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/unheld.rs"
         name: "where_git_cannot_search_the_main_s_branch_a_view_says_why_names_no_node_and_advises_no_return"
         body: e30816518812c8955f431217b1bb107f042b85f1e828161d997dd5bd4da6e012
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/unheld.rs"
+        name: "where_git_fails_to_give_the_main_s_merge_base_a_view_says_why_names_no_node_and_advises_no_return"
+        body: 76423566de35d1ec1c7a3c8036b538ce1a541380dc0a70fb116aebf165603b23
   - node: 01a2c0dd-e46b-724f-8990-b0f2b923ac9c
     reviewed: 6f820b146c442c5b165f7d44ea38942aa80c8f073fa9bd9f870eefdbd892fde9
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/unheld.rs"
         name: "where_git_cannot_search_the_main_s_branch_a_view_says_why_names_no_node_and_advises_no_return"
         body: e30816518812c8955f431217b1bb107f042b85f1e828161d997dd5bd4da6e012
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/unheld.rs"
+        name: "where_git_fails_to_give_the_main_s_merge_base_a_view_says_why_names_no_node_and_advises_no_return"
+        body: 76423566de35d1ec1c7a3c8036b538ce1a541380dc0a70fb116aebf165603b23
   - node: 01a2c0dd-e46b-724f-8990-b0f33cd10f1d
     reviewed: 410c7edca09ae87eb04779ae79afd15afc734bf23b8c45c470d211fb6f650c26
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/unheld.rs"
         name: "where_git_cannot_search_the_main_s_branch_a_view_says_why_names_no_node_and_advises_no_return"
         body: e30816518812c8955f431217b1bb107f042b85f1e828161d997dd5bd4da6e012
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/unheld.rs"
+        name: "where_git_fails_to_give_the_main_s_merge_base_a_view_says_why_names_no_node_and_advises_no_return"
+        body: 76423566de35d1ec1c7a3c8036b538ce1a541380dc0a70fb116aebf165603b23
   - node: 01a298c6-b80d-72be-b5a4-7a3f655d3851
     reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
     tests:
