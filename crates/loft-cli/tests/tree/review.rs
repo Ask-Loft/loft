@@ -448,6 +448,7 @@ fn packer_units(scratch: &Scratch, limit: usize, number: usize) -> Vec<Value> {
     let version = loftspec::compare::review::Version {
         document: &document,
         sites: &sites,
+        companions: loftspec::model::document::Companions::default(),
     };
     let number = std::num::NonZeroUsize::new(number).unwrap();
     let page = loftspec::compare::review::page(version, None, None, limit, number).unwrap();

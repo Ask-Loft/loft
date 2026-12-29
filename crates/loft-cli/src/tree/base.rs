@@ -6,7 +6,7 @@
 use std::path::Path;
 
 use loftspec::codec::{self, Files, Sites};
-use loftspec::model::document::Document;
+use loftspec::model::document::{Companions, Document};
 use loftspec_store::StoreError;
 use loftspec_store::repository::{GitCommand, MergeBase};
 
@@ -47,12 +47,24 @@ pub fn read(git: &GitCommand, root: &Path, revision: &str) -> Result<Base, Stop>
     Ok(Base { commit, files })
 }
 
-/// The tree at a base, read: the revision named, the commit, and its document and sites.
+/// The tree at a base, read: the revision named, the commit, its document and sites, and the
+/// texts of the files beside the document.
 pub struct Tree {
     pub revision: String,
     pub commit: String,
     pub document: Document,
     pub sites: Sites,
+    companions: Companions<String>,
+}
+
+impl Tree {
+    /// The texts of the files the tree held beside its document.
+    pub fn companions(&self) -> Companions<&str> {
+        Companions {
+            lint: self.companions.lint.as_deref(),
+            monitoring: self.companions.monitoring.as_deref(),
+        }
+    }
 }
 
 /// The tree at the commit where HEAD left `revision`, read.
@@ -65,11 +77,17 @@ impl Base {
     pub fn tree(&self, revision: &str) -> Result<Tree, Stop> {
         let (document, sites) =
             codec::read_sited(&self.files).map_err(|errors| unread(&self.commit, &errors))?;
+        let texts =
+            codec::companions(&self.files).map_err(|error| unread(&self.commit, &[error]))?;
         Ok(Tree {
             revision: revision.to_owned(),
             commit: self.commit.clone(),
             document,
             sites,
+            companions: Companions {
+                lint: texts.lint.map(str::to_owned),
+                monitoring: texts.monitoring.map(str::to_owned),
+            },
         })
     }
 }

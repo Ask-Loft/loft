@@ -12585,6 +12585,12 @@ links:
       - file: "crates/loftspec/tests/compare/review/pages.rs"
         name: "a_caller_that_holds_no_repository_gets_a_packet_of_its_tree"
         body: 00ce9cc5eb4af4dc9fe72abfd4fa1e87ae6631680d5de50dfec26f56c044a768
+  - node: 01a2bdcb-8507-7735-8b6c-e7d3f0ca5a1a
+    reviewed: 0948740ffed38d0a985858f633d0fc26ad276492970b1a92f842fe16e0a9c174
+    tests:
+      - file: "crates/loftspec/tests/compare/review/files.rs"
+        name: "the_two_texts_are_given_in_memory_beside_the_document_of_the_tree_and_of_the_base"
+        body: ada8e155f90743cbfa61332bbc39add49931b1b02ab842873f2b20c5d5d7e347
   - node: 01a156a8-d773-72ae-a006-09d14b900403
     reviewed: de774d01f08d2292d028014692049acbd36c25f97dfd8aa1a4b9a2ac9854be07
     tests:
@@ -12882,6 +12888,42 @@ links:
       - file: "crates/loft-cli/tests/tree/review.rs"
         name: "a_tree_the_same_as_its_base_gives_an_empty_packet"
         body: b568b40d19f1509c812c4b96813631bd5f17509d8683c729aad7180861b34fc9
+  - node: 01a2bdcb-8507-7735-8b6c-e7d511cdd393
+    reviewed: 522c07ad886db8b0bbb93f53f483a77c3734ed4005f07842ff2da6919d0d360b
+    tests:
+      - file: "crates/loftspec/tests/compare/review/files.rs"
+        name: "a_file_that_only_the_tree_holds_is_named_as_added"
+        body: b91fa683a8792aed6f58a474e89d19691a27f048b7a43e492dab9afffc276311
+  - node: 01a2bdcb-8507-7735-8b6c-e7d67743c93f
+    reviewed: 689d96c6c2f0883f573b34f951e45684bb2593bfb9c657dd55c71d53d73ac297
+    tests:
+      - file: "crates/loftspec/tests/compare/review/files.rs"
+        name: "a_file_that_only_the_base_holds_is_named_as_removed"
+        body: 9a521e73d66800b80fb17d02afeaa35c35784ed54382899b09a7191526acff9e
+  - node: 01a2bdcb-8507-7735-8b6c-e7d72805c484
+    reviewed: f38ca8feced1a84e88ff0d8a19169d9f554d4e80baa85ba85299f487972d898f
+    tests:
+      - file: "crates/loftspec/tests/compare/review/files.rs"
+        name: "a_file_whose_text_differs_from_the_base_s_is_named_as_changed"
+        body: 33abe913f0fb989088478469f10a61d5a0672311755dc8c5eaef82bcdd6f2c7a
+  - node: 01a2bdcb-8507-7735-8b6c-e7d85ae67fa5
+    reviewed: b6dca2f808b1c3623de6ec8cff86d038eadf5c7713eb798ca556ae512f2c0203
+    tests:
+      - file: "crates/loftspec/tests/compare/review/files.rs"
+        name: "a_file_whose_text_is_the_base_s_is_not_named"
+        body: 17ae5cf23242314e3bf65ac1d4db58cd08f5aab060184b7d2947c4b41d506772
+  - node: 01a2bdcb-8507-7735-8b6c-e7d99215f724
+    reviewed: ad0193391681da56ee0db71fe95de18eafefc923d0a94c1fb68d7a7706890fbb
+    tests:
+      - file: "crates/loftspec/tests/compare/review/files.rs"
+        name: "every_page_names_every_file_that_differs"
+        body: 028a046a7bff72f64d75fee741ccedea305b5662491eeb33c5fdf6f43359607d
+  - node: 01a2bdcb-8507-7735-8b6c-e7da2bcd318b
+    reviewed: 5004bac5cba5abd4a3320e374d603553f8893a8a4b4945c10eeefab344fc01bf
+    tests:
+      - file: "crates/loftspec/tests/compare/review/files.rs"
+        name: "each_file_that_differs_is_named_whichever_node_the_packet_is_narrowed_to"
+        body: e82842d5db0d8be05afce7874f798ba2e7f1ff2584a8808a43ec2ca2c03522e0
   - node: 01a156a8-d773-72ae-a006-09d3de22bee8
     reviewed: f74f79e3fd03948b2c1c779c2c7f6008d300134bc9b300a8649e90f8ac639c23
     tests:
@@ -21941,7 +21983,7 @@ links:
         body: 56651fb6df71e6096ded0c2444af9c9358b308fb32a64cc1432305c7e1177216
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: e863dd747f2e263eac691e3bbdc15f6d8aad1b07d29c6c5ec807b62667865ca4
   - node: 01a156a9-87a5-7158-a2c2-dc751b135291
     reviewed: 500d1821392a2705c00e99ffe0ca6377145602fcc95823092a292238bef81984
     tests:
@@ -21950,7 +21992,7 @@ links:
         body: 56651fb6df71e6096ded0c2444af9c9358b308fb32a64cc1432305c7e1177216
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: e863dd747f2e263eac691e3bbdc15f6d8aad1b07d29c6c5ec807b62667865ca4
   - node: 01a156a9-87a5-7158-a2c2-dc778d84f5a2
     reviewed: 0770b253c2abbc732faf29a7e627300c4b1704c45ac97ddc2b874f5f1b18a2ea
     tests:
@@ -21959,7 +22001,7 @@ links:
         body: e7174593dea88dd0b17639f5444b585d426ce38e3b7a81896e34e6f8a6a67450
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: e863dd747f2e263eac691e3bbdc15f6d8aad1b07d29c6c5ec807b62667865ca4
   - node: 01a156a9-87a5-7158-a2c2-dc78323e9d84
     reviewed: 2ad122d44984518bef2aee13516d2462e4929813a8ceb63ccda117962ffb6b1a
     tests:
@@ -21968,7 +22010,7 @@ links:
         body: e7174593dea88dd0b17639f5444b585d426ce38e3b7a81896e34e6f8a6a67450
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: e863dd747f2e263eac691e3bbdc15f6d8aad1b07d29c6c5ec807b62667865ca4
   - node: 01a156a9-87a5-7158-a2c2-dc790bec316e
     reviewed: 1ad0ddc7db780175dbcb330cc6ffb24979ef4060c78ae630100732c18427ece7
     tests:
@@ -21983,7 +22025,7 @@ links:
         body: 6ba1e5c34416a2761fd4e5b3b8ec5a0676b65542ab6f0e7fa5a6e26455e33010
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: e863dd747f2e263eac691e3bbdc15f6d8aad1b07d29c6c5ec807b62667865ca4
   - node: 01a156a9-87a5-7158-a2c2-dc7cdc541a30
     reviewed: a44548aa3640fc51f43ed700c805abfa69fb0d4ea1c925ec8c2704411c2abe15
     tests:
@@ -21992,7 +22034,7 @@ links:
         body: 6ba1e5c34416a2761fd4e5b3b8ec5a0676b65542ab6f0e7fa5a6e26455e33010
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: e863dd747f2e263eac691e3bbdc15f6d8aad1b07d29c6c5ec807b62667865ca4
   - node: 01a156a9-87a5-7158-a2c2-dc7e3034a82d
     reviewed: 36d2f011b6f4a5fea3780345fa36db73b395c0ba8a4e92fc43c280829a846825
     tests:
@@ -22001,7 +22043,7 @@ links:
         body: db6e387d7932429cad770229294fe1eacae45d94946f06b121b74c7b93ea95b3
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: e863dd747f2e263eac691e3bbdc15f6d8aad1b07d29c6c5ec807b62667865ca4
   - node: 01a156a9-87a5-7158-a2c2-dc7fed214368
     reviewed: eb206b8d5607270de957dbb79f4c6289efa2e5ad6c6d205be46e3992a461edcd
     tests:
@@ -22013,7 +22055,7 @@ links:
         body: c6fd5d68b58b4345c7edf094847db3bf24b2d02a90a151e814c528a7ba06bb2d
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: e863dd747f2e263eac691e3bbdc15f6d8aad1b07d29c6c5ec807b62667865ca4
   - node: 01a158d6-455e-70a9-83d3-66ac5cf5679d
     reviewed: bb3f49c1f0fd16e2477f98481cd9ab9c4e3b2d1e7ed8304400a0109c616ab046
     tests:
@@ -22028,7 +22070,7 @@ links:
         body: f5340990fcca2b44ca70c722dc2b797ae84bdaf380269dcfabafbda17984cc65
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: e863dd747f2e263eac691e3bbdc15f6d8aad1b07d29c6c5ec807b62667865ca4
   - node: 01a158da-f4df-76ee-9125-8f45298d0785
     reviewed: 8383289f45d3433d596777d86b19ddfaa3040d77a48b19592b19842bf2eb6dbd
     tests:
@@ -22061,7 +22103,7 @@ links:
         body: 7e8c19cf2aa6c0c1e63255dd031d12115a4031b182098617a3ec5c27df86f015
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: e863dd747f2e263eac691e3bbdc15f6d8aad1b07d29c6c5ec807b62667865ca4
   - node: 01a158da-f4df-76ee-9125-8f4b5b6c1d05
     reviewed: 9f11d9d636dc3bb04a069be0d40649cef99704c13a6e1e3f4529e8622725c33e
     tests:
@@ -22100,7 +22142,7 @@ links:
         body: f2084dabccc5bfdebee6e808ef358253037d4650b7fd92527f28f6a2be465f11
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: e863dd747f2e263eac691e3bbdc15f6d8aad1b07d29c6c5ec807b62667865ca4
   - node: 01a158da-f4df-76ee-9125-8f524c087eab
     reviewed: 4649c2c8dc89bf01d2acd2af17632d21f531a90d76587aa5ae37503af39c2d4a
     tests:
@@ -22145,7 +22187,7 @@ links:
         body: f4a68bf418d8e040aa7aaee3cc50387886ed16c5255247937a3256b7b56ea22f
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "each_entry_point_is_public_and_takes_only_what_is_held_in_memory"
-        body: c4cc170758011fdce2db9b74beaa17c510f87d9e152d795f3491303b57fa193d
+        body: e863dd747f2e263eac691e3bbdc15f6d8aad1b07d29c6c5ec807b62667865ca4
   - node: 01a158da-f4df-76ee-9125-8f5adddb1094
     reviewed: a7449fefd75b35aab20ed92ece6594cab043d93d968db968fb664c9a095629aa
     tests:

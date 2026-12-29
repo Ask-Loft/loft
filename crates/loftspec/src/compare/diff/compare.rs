@@ -10,14 +10,14 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use super::{Keyed, NodeChange, Parents, change_of};
+use super::{Keyed, NodeChange, Parents, change_of, file_changes};
 use crate::base::wire::wire_names;
 use crate::codec::records;
 use crate::ids::{DecisionId, NodeId};
 use crate::model::conflict::ConflictOwner;
 use crate::model::document::{Companions, Document};
 use crate::model::hash::registry_roots;
-use crate::paths::SpecPath;
+use crate::paths::{LINT, MONITORING, SpecPath};
 
 /// One version of a document as the comparer is given it: the document, and the texts of the
 /// files its tree holds beside it.
@@ -159,18 +159,14 @@ pub fn compare(older: Version<'_>, newer: Version<'_>) -> Result<Comparison, Vec
     let (old, new) = (older.document, newer.document);
     let (old_tags, old_categories, old_terms) = registry_roots(old);
     let (new_tags, new_categories, new_terms) = registry_roots(new);
+    let files = file_changes(older.companions, newer.companions);
+    let differs = |name| files.iter().any(|file| file.path.as_str() == name);
     let parts = [
         (Part::Tags, old_tags != new_tags),
         (Part::Categories, old_categories != new_categories),
         (Part::Terms, old_terms != new_terms),
-        (
-            Part::LintConfiguration,
-            older.companions.lint != newer.companions.lint,
-        ),
-        (
-            Part::MonitoringDeclaration,
-            older.companions.monitoring != newer.companions.monitoring,
-        ),
+        (Part::LintConfiguration, differs(LINT)),
+        (Part::MonitoringDeclaration, differs(MONITORING)),
         (
             Part::Bindings,
             old.bindings != new.bindings || old.counters != new.counters,

@@ -70,6 +70,12 @@ impl<'a> ReadTree<'a> {
         &self.sites
     }
 
+    /// The texts of the files the tree holds beside its document.
+    #[must_use]
+    pub const fn companions(&self) -> Companions<&'a str> {
+        self.companions
+    }
+
     /// The tree's roots and its state root under the highest state view, the one a publish
     /// records.
     ///

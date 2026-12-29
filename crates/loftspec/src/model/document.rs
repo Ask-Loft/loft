@@ -14,6 +14,7 @@ use super::tree::{Interface, Product, RootComponent};
 use crate::base::names::{CategoryName, TagName};
 use crate::canonical::Digest;
 use crate::ids::{AuthoredStateId, CategoryId, DocumentId, TagId, TermId};
+use crate::paths::{LINT, MONITORING};
 use crate::slug::Slug;
 
 /// An entry of the tag registry.
@@ -71,6 +72,13 @@ pub struct Companions<T> {
     pub lint: Option<T>,
     /// The monitoring declaration, `spec/berth.yaml`.
     pub monitoring: Option<T>,
+}
+
+impl<T> Companions<T> {
+    /// Each file's name under `spec/`, with its content.
+    pub(crate) fn by_name(self) -> [(&'static str, Option<T>); 2] {
+        [(LINT, self.lint), (MONITORING, self.monitoring)]
+    }
 }
 
 /// A whole document. Products are in the manifest's order (AC-241); root Components, edges,

@@ -74,10 +74,15 @@ fn attempt(root: &Path, options: &Options) -> Result<(Value, Page), Stop> {
         .base
         .map(|revision| base::read_tree(&GitCommand::default(), root, revision))
         .transpose()?;
-    let tree = Version { document, sites };
+    let tree = Version {
+        document,
+        sites,
+        companions: read.companions(),
+    };
     let against = base.as_ref().map(|base| Version {
         document: &base.document,
         sites: &base.sites,
+        companions: base.companions(),
     });
     let page = page(tree, against, node, options.max_chars, options.page)
         .map_err(|why| refused(&why, options.page))?;

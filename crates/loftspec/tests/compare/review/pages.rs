@@ -9,13 +9,17 @@ use loftspec::codec::Sites;
 use loftspec::compare::review::{Page, Refused, Version, page};
 use loftspec::ids::RequirementId;
 use loftspec::model::conflict::{Conflict, ConflictOwner, FieldPath};
-use loftspec::model::document::Document;
+use loftspec::model::document::{Companions, Document};
 use serde_json::Value;
 
 use crate::common::{key, small_document};
 
 fn version<'a>(document: &'a Document, sites: &'a Sites) -> Version<'a> {
-    Version { document, sites }
+    Version {
+        document,
+        sites,
+        companions: Companions::default(),
+    }
 }
 
 fn number(n: usize) -> NonZeroUsize {
