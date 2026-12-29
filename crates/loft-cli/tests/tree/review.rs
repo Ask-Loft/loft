@@ -22,7 +22,7 @@ const REMOVE_A_BOOK: &str = "00000000-0000-4000-8000-00000000001f";
 /// The Feature "Add a book", whose key comes before `REMOVE_A_BOOK`'s.
 const ADD_A_BOOK: &str = "00000000-0000-4000-8000-00000000001e";
 
-fn review(scratch: &Scratch, args: &[&str], git: Option<&GitScenario>) -> Output {
+pub(crate) fn review(scratch: &Scratch, args: &[&str], git: Option<&GitScenario>) -> Output {
     let mut all = vec!["review"];
     all.extend_from_slice(args);
     scratch.loft_with(&all, git, &Clock::fixed(EPOCH))
@@ -32,7 +32,7 @@ fn json(output: &Output) -> Value {
     schema::conforming(&output.stdout, crate::schema_json!("review"))
 }
 
-fn packet(scratch: &Scratch, args: &[&str], git: Option<&GitScenario>) -> Value {
+pub(crate) fn packet(scratch: &Scratch, args: &[&str], git: Option<&GitScenario>) -> Value {
     let mut all = args.to_vec();
     all.extend(["--format", "json"]);
     let output = review(scratch, &all, git);

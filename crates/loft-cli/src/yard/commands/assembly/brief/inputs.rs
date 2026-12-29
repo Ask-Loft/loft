@@ -81,6 +81,9 @@ fn spec_diff(log: &YardLog, tree: &Path) -> String {
     let files: Vec<String> = (diff["files"].as_array().into_iter().flatten())
         .map(file_line)
         .collect();
+    if !files.is_empty() {
+        lines.push(files.join("\n"));
+    }
     let mut entries = Vec::new();
     for list in ["added", "changed", "removed"] {
         for entry in nodes[list].as_array().into_iter().flatten() {
@@ -88,7 +91,7 @@ fn spec_diff(log: &YardLog, tree: &Path) -> String {
         }
     }
     if entries.is_empty() {
-        let what = if files.is_empty() {
+        let what = if diff["unchanged"] == true {
             "nothing"
         } else {
             "no node"
@@ -100,9 +103,6 @@ fn spec_diff(log: &YardLog, tree: &Path) -> String {
              with the base revision."
                 .to_owned(),
         );
-    }
-    if !files.is_empty() {
-        lines.push(files.join("\n"));
     }
     lines.push(entries.join("\n"));
     lines.join("\n\n")

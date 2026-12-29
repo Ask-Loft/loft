@@ -8,7 +8,7 @@ use super::{Scratch, tree};
 
 /// Each file a tree holds beside its document, by its path under `spec/`, with two texts of it
 /// that differ.
-pub const BESIDE: [(&str, &str, &str); 2] = [
+pub const COMPANIONS: [(&str, &str, &str); 2] = [
     (
         "lint.yaml",
         "rules:\n  - rule: SH-002\n    enabled: false\n",

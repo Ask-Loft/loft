@@ -42,7 +42,7 @@ pub fn of(log: &YardLog) -> Option<Value> {
         "unchanged".to_owned(),
         json!(files.is_empty() && lists.iter().all(Vec::is_empty)),
     );
-    fields.insert("files".to_owned(), json!(files));
+    fields.insert("files".to_owned(), Value::Array(files));
     fields.insert("counts".to_owned(), counts(&lists));
     fields.insert("blastRadius".to_owned(), blast_radius(&lists, &report));
     if let Some(answered) = answered::of(log) {

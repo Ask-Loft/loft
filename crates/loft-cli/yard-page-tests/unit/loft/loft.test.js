@@ -343,10 +343,10 @@ test('a report recorded without the words lists every changed node by its kind, 
   assert.match(view.querySelector('.recorded').textContent, /Recorded abcdef0123 on feat\/shelf/);
 });
 
-/** A spec-change view of a report whose diff holds `diff`. */
-function diffView(diff) {
+/** A spec-change view of a report whose diff holds `diff`, and that names `files`, or holds no list of them. */
+function diffView(diff, files) {
   const report = {
-    status: { base: { revision: 'develop', commit: '0123456789abcdef', added: [], changed: [], removed: [] } },
+    status: { base: { revision: 'develop', commit: '0123456789abcdef', files, added: [], changed: [], removed: [] } },
     graph: { nodes: [product, group, feature], decisions: [], edges: [], diff },
   };
   return loftView({ view: 'spec-change', report, recorded: RECORDED, base: 'develop', reasons: [] });
@@ -454,14 +454,11 @@ test('a spec change view of no change says that the specification has not change
 
 const LINT = { path: 'spec/lint.yaml', change: 'changed' };
 const MONITORING = { path: 'spec/berth.yaml', change: 'added' };
-/** A diff of one changed node, with the nodes that hold it. */
-const ONE_NODE = { nodes: [product, group, feature], decisions: [], edges: [], diff: [{ key: 'f', kind: 'feature', label: 'F-3', name: 'Share a list', change: 'changed', words: { before: 'Share', after: 'Share a list' } }] };
+/** A diff of one changed node. */
+const ONE_NODE = [{ key: 'f', kind: 'feature', label: 'F-3', name: 'Share a list', change: 'changed', words: { before: 'Share', after: 'Share a list' } }];
 
-/** A spec-change view of a report that names `files`, or that holds no list of them, beside what `graph` changes. */
-function filesView(files, graph = { nodes: [], decisions: [], edges: [], diff: [] }) {
-  const report = { status: { base: { revision: 'develop', commit: '0123456789abcdef', files, added: [], changed: [], removed: [] } }, graph };
-  return loftView({ view: 'spec-change', report, recorded: RECORDED, base: 'develop', reasons: [] });
-}
+/** A spec-change view of a report that names `files`, or that holds no list of them, beside the changed nodes `diff`. */
+const filesView = (files, diff = []) => diffView(diff, files);
 
 /** What `view` says of each file it names. @param {Element} view */
 const filesOf = (view) => [...view.querySelectorAll('.changed-files > li')].map((item) => item.textContent);

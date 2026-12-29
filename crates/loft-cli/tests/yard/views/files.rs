@@ -35,31 +35,20 @@ fn a_publish_view_records_each_file_that_differs_from_the_last_publish_s_by_path
     assert_eq!(differs["status"]["base"]["files"], files::changed());
 }
 
-/// The number of items of each list of the report of a new block of `view`, by the list's path,
-/// as a read without the reports gives them.
-fn counts(yard: &Yard, view: &str) -> Vec<(String, u64)> {
-    yard.write("s1", &batch(view, ""), &[]);
-    let read = yard.read("s1", &[]);
-    let counts = &block(&read, "v1")["version"]["body"]["reportCounts"];
-    (counts.as_array().unwrap().iter())
-        .map(|count| {
-            let list = count["list"].as_str().unwrap().to_owned();
-            (list, count["items"].as_u64().unwrap())
-        })
-        .collect()
-}
-
 #[test]
 fn a_read_counts_the_files_of_a_spec_change_and_of_a_publish_report_among_their_lists() {
     for view in ["spec-change", "publish"] {
         let yard = published();
         files::change(&yard);
         change_a_criterion(&yard);
-        let counts = counts(&yard, view);
+        yard.write("s1", &batch(view, ""), &[]);
+        let read = yard.read("s1", &[]);
+        let counts = &block(&read, "v1")["version"]["body"]["reportCounts"];
         for (list, items) in [("status.base.files", 2), ("status.base.changed", 1)] {
+            let count = json!({ "list": list, "items": items });
             assert!(
-                counts.contains(&(list.to_owned(), items)),
-                "{view}: {counts:?}"
+                counts.as_array().unwrap().contains(&count),
+                "{view}: {counts}"
             );
         }
     }

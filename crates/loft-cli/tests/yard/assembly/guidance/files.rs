@@ -6,6 +6,7 @@ use std::fs;
 
 use serde_json::{Value, json};
 
+use super::super::specify::SHARE;
 use super::super::station_briefs::text_at;
 use super::super::{SERVED, answering, approve, gated, moving, specified, specifying};
 use crate::common::yard::{Yard, block, files};
@@ -16,14 +17,19 @@ const LINES: [&str; 2] = [
     "- added file `spec/berth.yaml`",
 ];
 
-/// The brief at Build and the brief at QA of the Assembly in `yard`, whose agent is at Specify,
-/// once the person approved the spec diff that `batch` records and sends as `spec`.
-fn briefs(yard: &Yard, batch: &str) -> [String; 2] {
+/// The brief at Build of the Assembly in `yard`, whose agent is at Specify, once the person
+/// approved the spec diff that `batch` records and sends as `spec`.
+fn at_build(yard: &Yard, batch: &str) -> String {
     let sent = yard.write("s1", batch, &["--send"]);
     assert_eq!(sent["outcome"], "written", "{sent}");
     approve(yard, "spec");
     yard.write("s1", &moving("specify", "build"), &[]);
-    let build = text_at(yard, "build");
+    text_at(yard, "build")
+}
+
+/// The brief [`at_build`] gives, and the brief at QA once the person approved the plan too.
+fn briefs(yard: &Yard, batch: &str) -> [String; 2] {
+    let build = at_build(yard, batch);
     yard.write("s1", &gated("plan", "build", "plan-approved"), &["--send"]);
     approve(yard, "plan");
     yard.write("s1", &moving("build", "qa"), &[]);
@@ -46,7 +52,7 @@ fn gives_each_file(brief: &str) {
 
 #[test]
 fn at_build_the_brief_gives_each_changed_file_by_its_path_and_how_it_changed() {
-    let [build, _] = briefs(&changing_the_files(), &specified("view", "spec"));
+    let build = at_build(&changing_the_files(), &specified("view", "spec"));
     gives_each_file(&build);
 }
 
@@ -59,8 +65,7 @@ fn at_qa_the_brief_gives_each_changed_file_by_its_path_and_how_it_changed() {
 #[test]
 fn a_spec_diff_of_files_and_nodes_gives_both_in_the_briefs_and_no_approval_text() {
     let yard = changing_the_files();
-    let share = "products/reading-list/sharing/share-a-list.yaml";
-    yard.scratch.edit(share, "link is refused.", "link fails.");
+    yard.scratch.edit(SHARE, "link is refused.", "link fails.");
     for brief in briefs(&yard, &specified("view", "spec")) {
         gives_each_file(&brief);
         let node = format!("`{SERVED}`: An edit made through the link fails.");

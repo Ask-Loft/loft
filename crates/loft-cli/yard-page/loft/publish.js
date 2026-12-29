@@ -39,7 +39,7 @@ export function publishView(report, body, context) {
           h('dd', {}, lock.matches ? chip('matches the lock', 'success') : chip('differs from the lock', 'warning')),
         )
       : h('p', { class: 'unpublished' }, 'The specification has not been published: the tree holds no lock.'),
-    differs ? fileList(base.files ?? []) : null,
+    differs ? fileList(base.files) : null,
     differs && changes.length
       ? kept.details(
           { path: context.key ? `${context.key}/changes` : null, open: false },

@@ -7,7 +7,7 @@ use std::fs;
 use loftspec::paths::SpecPath;
 use software_plant::remote::RemoteScenario;
 
-use crate::common::base::BESIDE;
+use crate::common::base::COMPANIONS;
 use crate::common::remote::connected::{Connected, connected};
 use crate::common::remote::signed_in::document;
 use crate::common::remote::spec;
@@ -19,7 +19,7 @@ use crate::connect::pull::{BODY, PRODUCT, published_after, pull};
 fn apart() -> Connected {
     let run = connected(2, 2, RemoteScenario::accepting);
     let mut files = spec(&run.history.states[1].files);
-    for (path, theirs, ours) in BESIDE {
+    for (path, theirs, ours) in COMPANIONS {
         files.insert(SpecPath::new(path), theirs.into());
         fs::write(run.scratch.file(path), ours).unwrap();
     }
@@ -36,7 +36,7 @@ fn a_head_and_a_tree_that_changed_files_taken_whole_apart_are_refused_naming_eac
     let output = pull(&run.scratch, &[]);
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     let message = Connected::message(&output);
-    for (path, ..) in BESIDE {
+    for (path, ..) in COMPANIONS {
         assert!(message.contains(&format!("spec/{path}")), "{message}");
     }
     assert_eq!(tree(&run.scratch.0), before);
@@ -53,17 +53,17 @@ fn a_pull_refused_over_a_file_taken_whole_goes_through_once_the_tree_s_change_to
     );
     assert_eq!(pull(&run.scratch, &[]).status.code(), Some(1));
     // Merged by hand, a file is neither the lock's nor the head's, so the pull still refuses it.
-    let (declaration, _, ours) = BESIDE[1];
+    let (declaration, _, ours) = COMPANIONS[1];
     let merged = format!("{ours}  - name: search\n");
     fs::write(run.scratch.file(declaration), &merged).unwrap();
     assert_eq!(pull(&run.scratch, &[]).status.code(), Some(1));
-    for (path, ..) in BESIDE {
+    for (path, ..) in COMPANIONS {
         fs::remove_file(run.scratch.file(path)).unwrap();
     }
     let output = pull(&run.scratch, &[]);
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert_eq!(document(&output)["outcome"], "pulled");
-    for (path, theirs, _) in BESIDE {
+    for (path, theirs, _) in COMPANIONS {
         assert_eq!(fs::read_to_string(run.scratch.file(path)).unwrap(), theirs);
     }
     let product = fs::read_to_string(run.scratch.file(PRODUCT)).unwrap();

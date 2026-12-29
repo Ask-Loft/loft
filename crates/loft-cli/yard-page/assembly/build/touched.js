@@ -12,15 +12,15 @@ import { GROUPS, grouped, upward } from './groups.js';
 /** @typedef {import('./groups.js').Node} Node */
 
 /**
- * The list of what `radius` and `files` touch: the files, then the Features `features` in their order,
- * each with what stands beside its name. `nodes` places each; `name` names a node with its mark,
- * leading to its row of the scope; `detail` gives what changed in its words, and `toggle` the
+ * The list of what the spec diff `diff` touches: its files, then the Features `features` in their
+ * order, each with what stands beside its name. `nodes` places each; `name` names a node with its
+ * mark, leading to its row of the scope; `detail` gives what changed in its words, and `toggle` the
  * control that opens it.
- * @param {{ changed: any[], removed: any[], superseded: any[], retired: any[] }} radius
+ * @param {{ files: import('../../loft/index.js').ChangedFile[], blastRadius: { changed: any[], removed: any[], superseded: any[], retired: any[] } }} diff
  * @param {{ node: Node, beside: any }[]} features
- * @param {{ files: import('../../loft/index.js').ChangedFile[], nodes: Map<string, Node>, name: (node: any, mark?: HTMLElement | null) => any, detail: (node: Node) => any, toggle: (node: Node) => any }} context
+ * @param {{ nodes: Map<string, Node>, name: (node: any, mark?: HTMLElement | null) => any, detail: (node: Node) => any, toggle: (node: Node) => any }} context
  */
-export function touchedList(radius, features, { files, nodes, name, detail, toggle }) {
+export function touchedList({ files, blastRadius: radius }, features, { nodes, name, detail, toggle }) {
   /** Each node touched with its mark, and what supersedes it, by its key. @type {Map<string, { node: Node, mark: HTMLElement | null, by?: any }>} */
   const touched = new Map();
   const place = (/** @type {any} */ given, /** @type {string} */ change, /** @type {{ mark?: HTMLElement, by?: any }} */ more = {}) => {

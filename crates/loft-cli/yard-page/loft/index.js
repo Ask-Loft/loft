@@ -128,11 +128,11 @@ export function changeItem(node) {
 /**
  * The files that hold no node, the lint configuration and the monitoring declaration, where a change
  * adds, changes or removes them: each by its path, after its change as `mark` draws it. None where
- * neither changed.
- * @param {ChangedFile[]} files
+ * neither changed, or where the report was recorded before it listed them.
+ * @param {ChangedFile[]} [files]
  * @param {(file: ChangedFile) => HTMLElement | null} [mark]
  */
-export function fileList(files, mark = ({ change }) => chip(change, CHANGE_TONES[change])) {
+export function fileList(files = [], mark = ({ change }) => chip(change, CHANGE_TONES[change])) {
   return files.length ? h('ul', { class: 'changed-files' }, files.map((file) => h('li', {}, mark(file), ' ', h('code', {}, file.path)))) : null;
 }
 

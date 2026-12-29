@@ -4,14 +4,14 @@
 //! removed.
 
 use std::fs;
-use std::process::Output;
 
 use serde_json::{Value, json};
-use software_plant::{Clock, GitScenario};
+use software_plant::GitScenario;
 
-use crate::common::base::{BESIDE, COMMIT, based_on_now};
+use super::review;
+use crate::common::base::{COMMIT, COMPANIONS, based_on_now};
 use crate::common::status::{json as document, status};
-use crate::common::{EPOCH, Scratch, schema, stderr, stdout};
+use crate::common::{Scratch, stderr, stdout};
 
 const FEATURE: &str = "products/reading-list/shelf/remove-a-book.yaml";
 /// The criterion AC-5 of the Feature "Remove a book", with its name.
@@ -41,7 +41,7 @@ fn apart(path: &str, then: Option<&str>, now: Option<&str>) -> (Scratch, GitScen
 
 /// A tree that added `spec/berth.yaml` and changed `spec/lint.yaml` since the base for `develop`.
 fn both_apart() -> (Scratch, GitScenario) {
-    let [(lint, one, other), (monitoring, declared, _)] = BESIDE;
+    let [(lint, one, other), (monitoring, declared, _)] = COMPANIONS;
     let (scratch, git) = apart(lint, Some(one), Some(other));
     hold(&scratch, monitoring, Some(declared));
     (scratch, git)
@@ -54,19 +54,9 @@ fn base(scratch: &Scratch, git: &GitScenario) -> Value {
     document(&output)["base"].clone()
 }
 
-/// What `loft review --base develop` with `args` prints.
-fn review(scratch: &Scratch, git: &GitScenario, args: &[&str]) -> Output {
-    let mut all = vec!["review", "--base", "develop"];
-    all.extend_from_slice(args);
-    let output = scratch.loft_with(&all, Some(git), &Clock::fixed(EPOCH));
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    output
-}
-
 /// The document of `loft review --base develop --format json`.
 fn packet(scratch: &Scratch, git: &GitScenario) -> Value {
-    let output = review(scratch, git, &["--format", "json"]);
-    schema::conforming(&output.stdout, crate::schema_json!("review"))
+    review::packet(scratch, &["--base", "develop"], Some(git))
 }
 
 /// The list that names the file `path` of `spec/` alone, as `change`.
@@ -76,7 +66,7 @@ fn alone(path: &str, change: &str) -> Value {
 
 #[test]
 fn status_reports_a_file_that_the_tree_holds_and_the_base_does_not_as_added() {
-    for (path, text, _) in BESIDE {
+    for (path, text, _) in COMPANIONS {
         let (scratch, git) = apart(path, None, Some(text));
         assert_eq!(base(&scratch, &git)["files"], alone(path, "added"));
     }
@@ -84,7 +74,7 @@ fn status_reports_a_file_that_the_tree_holds_and_the_base_does_not_as_added() {
 
 #[test]
 fn status_reports_a_file_that_the_base_holds_and_the_tree_does_not_as_removed() {
-    for (path, text, _) in BESIDE {
+    for (path, text, _) in COMPANIONS {
         let (scratch, git) = apart(path, Some(text), None);
         assert_eq!(base(&scratch, &git)["files"], alone(path, "removed"));
     }
@@ -92,7 +82,7 @@ fn status_reports_a_file_that_the_base_holds_and_the_tree_does_not_as_removed() 
 
 #[test]
 fn status_reports_a_file_whose_text_differs_from_the_base_s_as_changed() {
-    for (path, text, other) in BESIDE {
+    for (path, text, other) in COMPANIONS {
         let (scratch, git) = apart(path, Some(text), Some(other));
         assert_eq!(base(&scratch, &git)["files"], alone(path, "changed"));
     }
@@ -100,7 +90,7 @@ fn status_reports_a_file_whose_text_differs_from_the_base_s_as_changed() {
 
 #[test]
 fn status_does_not_report_a_file_whose_text_is_the_base_s_beside_one_that_changed() {
-    let [(lint, kept, _), (monitoring, text, other)] = BESIDE;
+    let [(lint, kept, _), (monitoring, text, other)] = COMPANIONS;
     let (scratch, git) = apart(lint, Some(kept), Some(kept));
     hold(&scratch, monitoring, Some(text));
     assert_eq!(base(&scratch, &git)["files"], alone(monitoring, "added"));
@@ -111,7 +101,7 @@ fn status_does_not_report_a_file_whose_text_is_the_base_s_beside_one_that_change
 
 #[test]
 fn status_gives_an_empty_list_of_files_when_neither_differs_from_the_base_s() {
-    let [(lint, one, _), (monitoring, declared, _)] = BESIDE;
+    let [(lint, one, _), (monitoring, declared, _)] = COMPANIONS;
     let scratch = Scratch::with_reading_list();
     let git = based_on_now(&scratch);
     assert_eq!(base(&scratch, &git)["files"], json!([]), "neither is held");
@@ -180,7 +170,7 @@ fn a_review_that_names_a_file_is_packed_whether_or_not_its_page_holds_a_unit() {
 
 #[test]
 fn a_review_lists_each_file_that_differs_by_its_path_and_how_it_changed() {
-    for (path, text, other) in BESIDE {
+    for (path, text, other) in COMPANIONS {
         for (then, now, change) in [
             (None, Some(text), "added"),
             (Some(text), Some(other), "changed"),
@@ -195,8 +185,7 @@ fn a_review_lists_each_file_that_differs_by_its_path_and_how_it_changed() {
 #[test]
 fn a_review_gives_an_empty_list_of_files_when_neither_differs_or_no_base_is_given() {
     let (scratch, git) = both_apart();
-    let output = scratch.loft(&["review", "--format", "json"]);
-    let document = schema::conforming(&output.stdout, crate::schema_json!("review"));
+    let document = review::packet(&scratch, &[], None);
     assert_eq!(document["files"], json!([]), "no base is given");
     let same = based_on_now(&scratch);
     let document = packet(&scratch, &same);
@@ -209,7 +198,9 @@ fn a_review_gives_an_empty_list_of_files_when_neither_differs_or_no_base_is_give
 fn a_review_s_index_gives_each_file_a_line_with_its_path_and_change_above_the_units() {
     let (scratch, git) = both_apart();
     scratch.edit(FEATURE, PLAIN, RENAMED);
-    let text = stdout(&review(&scratch, &git, &[]));
+    let output = review::review(&scratch, &["--base", "develop"], Some(&git));
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    let text = stdout(&output);
     let lines: Vec<&str> = text.lines().collect();
     assert_eq!(lines.len(), 4, "{text}");
     assert_eq!(

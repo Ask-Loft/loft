@@ -77,7 +77,9 @@ pub struct Companions<T> {
 impl<T> Companions<T> {
     /// Each file's name under `spec/`, with its content.
     pub(crate) fn by_name(self) -> [(&'static str, Option<T>); 2] {
-        [(LINT, self.lint), (MONITORING, self.monitoring)]
+        // Taken apart whole, so that a file added to those beside the document must be named here.
+        let Self { lint, monitoring } = self;
+        [(LINT, lint), (MONITORING, monitoring)]
     }
 }
 

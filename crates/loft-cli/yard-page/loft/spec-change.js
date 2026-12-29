@@ -57,7 +57,7 @@ export function specChangeView(report, body, context = {}) {
     base.commit ? [' at ', h('code', {}, String(base.commit).slice(0, 10))] : null,
     '.',
   );
-  const files = fileList(base.files ?? []);
+  const files = fileList(base.files);
   const unchanged = graph.diff ? !graph.diff.length : !changes.length && !decisions.length;
   if (unchanged && files) return [compared, files, h('p', { class: 'change-note' }, 'No node or decision has changed.')];
   if (unchanged) {

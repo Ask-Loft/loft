@@ -400,7 +400,7 @@ export function specDiffPanel(log, assembly, context) {
       links.answered(),
       // Once tasks build it, how far they are comes first; before the plan, the change itself.
       links.tasked ? links.list() : null,
-      links.impact(diff.blastRadius),
+      links.impact(diff),
       links.tasked ? null : links.list(),
       version ? connections(version.body.report?.graph, diff.view, links.show) : null,
       growth(assembly),
