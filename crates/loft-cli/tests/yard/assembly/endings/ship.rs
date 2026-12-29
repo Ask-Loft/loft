@@ -289,3 +289,17 @@ fn an_assembly_its_base_branch_holds_reads_as_shipped_and_not_yet_published() {
     assert!(output.status.success(), "{merged}");
     assert_eq!(merged["outcome"], "shipped");
 }
+
+#[test]
+fn a_merge_recorded_in_yard_log_of_the_fourth_format_upgrades_it_and_leaves_it_readable() {
+    let yard = approved_to_ship();
+    yard.reformat("feature", "yardlog/4");
+    let (output, shipped) = pr(&yard, "merged", &["--merge-commit", "m3m3m3m"]);
+    assert!(output.status.success(), "{shipped}");
+    let read = yard.run(&["read", "--session", "s1"]);
+    assert!(read.status.success(), "{}", stderr(&read));
+    let read = document("read", &read);
+    assert_eq!(read["yardLog"]["format"], "yardlog/5", "{read}");
+    assert_eq!(read["yardLog"]["assembly"]["state"], "shipped", "{read}");
+    assert_eq!(read["yardLog"]["assembly"]["merged"]["station"], "ship");
+}

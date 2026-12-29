@@ -36087,6 +36087,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "a_merge_the_forge_reports_after_a_return_from_ship_ships_the_assembly_from_that_station"
         body: 79f5fc5e3c3fbbd1dc7f2791626ffd3c7440e5f9eb1cacaebd3f9aa6e5719187
+      - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
+        name: "a_merge_recorded_in_yard_log_of_the_fourth_format_upgrades_it_and_leaves_it_readable"
+        body: 455dc6cfd4ee92c684bf9525dd27d7b97c3ea58a0648046164a6c82fb15fd7b8
   - node: 01a2bc0a-10bc-7633-9fb1-b7862da3f8f6
     reviewed: 43aa25361e5c100cd0591350579bc63b7def01af2039e3349e8fb3960018f5f0
     tests:
