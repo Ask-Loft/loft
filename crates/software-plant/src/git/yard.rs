@@ -356,11 +356,13 @@ pub(super) fn answer(
                 Some(true) => Reply::ok(""),
                 Some(false) => Reply::fail(1, ""),
                 None => {
-                    // git names the first of the two it holds no commit of.
+                    // git names the first of the two it holds no commit of: as a commit's name
+                    // where it is a full id, and as an object's otherwise.
                     let held = |commit: &&str| holds_commit(repository, commit);
                     let unknown = operands[..2].iter().find(|commit| !held(commit));
                     let named = unknown.unwrap_or(&operands[0]);
-                    Reply::fail(128, format!("fatal: Not a valid commit name {named}\n"))
+                    let kind = if full_id(named) { "commit" } else { "object" };
+                    Reply::fail(128, format!("fatal: Not a valid {kind} name {named}\n"))
                 }
             }
         }
@@ -377,12 +379,16 @@ fn commit_of(yard: &Yard, revision: &str) -> Option<String> {
     if let Some(commit) = yard.revisions.get(revision) {
         return Some(commit.clone());
     }
-    let full = revision.len() == 40
+    let named = (yard.ancestry.keys()).any(|pair| pair.split(' ').any(|each| each == revision));
+    (full_id(revision) && named).then(|| revision.to_owned())
+}
+
+/// Whether `revision` is a full commit id.
+fn full_id(revision: &str) -> bool {
+    revision.len() == 40
         && revision
             .bytes()
-            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
-    let named = (yard.ancestry.keys()).any(|pair| pair.split(' ').any(|each| each == revision));
-    (full && named).then(|| revision.to_owned())
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 /// Whether the repository holds the commit whose full id is `commit`: the one checked out, one a

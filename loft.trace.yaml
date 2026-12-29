@@ -26021,13 +26021,13 @@ links:
     tests:
       - file: "crates/yardlog-store/tests/position/behind.rs"
         name: "the_simulator_answers_the_log_of_a_moved_base_and_whether_a_commit_holds_another_as_git_does"
-        body: dc0eed0ac2572d6423cec811ce6f446cf7f8a018b501c6c36586a5a602762d86
+        body: 6a12ff0c429ec67348784f534c6d4839040b60323614fe47d2e80d7cd0895884
   - node: 01a2c0dd-e468-71bd-8dbf-6e559e471903
-    reviewed: 6ed1c2157113236b016a47a837455b59bbdc072c6b76054557de6712fc3e776e
+    reviewed: a282f57dbec1b70aee83cadeba27ffbaa65b69a5650d4aff3938301474816bdd
     tests:
       - file: "crates/yardlog-store/tests/position/behind.rs"
         name: "the_simulator_answers_the_log_of_a_moved_base_and_whether_a_commit_holds_another_as_git_does"
-        body: dc0eed0ac2572d6423cec811ce6f446cf7f8a018b501c6c36586a5a602762d86
+        body: 6a12ff0c429ec67348784f534c6d4839040b60323614fe47d2e80d7cd0895884
   - node: 01a2c0f3-8468-753b-bb52-e47c1d7fbe0f
     reviewed: 878ba27f472b8fef9a6d136f766815456476fe951fcf188c6b8dd70a90e0dafb
     tests:
@@ -40406,7 +40406,7 @@ links:
         body: 0f26f88c70f0fbf5aa218b90f33c8c0eb1e06b110bd96b71a54e5e9ae01d6486
       - file: "crates/yardlog-store/tests/position/behind.rs"
         name: "the_store_learns_the_same_move_of_a_base_as_last_fetched_from_the_simulator_and_real_git"
-        body: 2156bc62c1decee49bcab68d05348175cca26eef5451b07b57b42591e507d969
+        body: 339e4f84109a4307c55173991f55bb04f77ee89bfc6a1ad897104a85e0ac6913
       - file: "crates/yardlog-store/tests/position/behind.rs"
         name: "a_base_that_tracks_a_branch_of_a_remote_whose_name_holds_a_slash_is_read_as_last_fetched"
         body: 39382381aa15aec457922688a74c4cad933accf411919c1f46febaaee115ee30
@@ -40424,10 +40424,10 @@ links:
         body: b9410f8942fb99b0588323a261ce05e30b3b9470cdda1148503c96b8a9506190
       - file: "crates/yardlog-store/tests/position/behind.rs"
         name: "the_simulator_answers_the_log_of_a_moved_base_and_whether_a_commit_holds_another_as_git_does"
-        body: dc0eed0ac2572d6423cec811ce6f446cf7f8a018b501c6c36586a5a602762d86
+        body: 6a12ff0c429ec67348784f534c6d4839040b60323614fe47d2e80d7cd0895884
       - file: "crates/yardlog-store/tests/position/behind.rs"
         name: "the_store_learns_the_same_move_of_a_base_as_last_fetched_from_the_simulator_and_real_git"
-        body: 2156bc62c1decee49bcab68d05348175cca26eef5451b07b57b42591e507d969
+        body: 339e4f84109a4307c55173991f55bb04f77ee89bfc6a1ad897104a85e0ac6913
   - node: 01a298c6-b80d-72be-b5a4-7a4848bed06b
     reviewed: ee6d7f7fa12b125a926538e9bfaec513d1b8c1e52af3aa444f0135d5bcb0675e
     tests:
@@ -40649,13 +40649,13 @@ links:
         body: f221fd04554701766854bbb654cb3897c9d6f7629eca02fe655ce415a0841729
       - file: "crates/loft-cli/src/yard/session/guard/following/names.rs"
         name: "a_revision_the_shell_expands_counts_as_the_base_by_its_name_with_no_git_asked"
-        body: 661e4c31c5819f50dc414126259326b466e8d27f8d2d98ce482967314a9a66b4
+        body: 4c67100f683c33dabec21069a7e5f2865bcaca14d5b7fdb850d3ef3fe3d2d5c5
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/guards.rs"
         name: "a_rebase_or_merge_of_the_base_after_a_fetch_in_the_same_call_mid_task_is_denied_though_the_branch_held_what_it_named_before"
         body: a0fcfd51649df70ff077c6d25a1617361199a7d0421d8d6514b9db7494040d67
       - file: "crates/loft-cli/src/yard/session/guard/following/names.rs"
         name: "the_branch_checked_out_before_counts_as_the_base_once_a_checkout_of_the_same_call_moved_it"
-        body: 4f32e36053e40aeaf22e475572537d65d7fadee2f5068441ae014b4c070d189d
+        body: a5cbc5eb80270fbde655f99da3423a01331acbbabc2ed75e4b98f53ddca6d257
       - file: "crates/loft-cli/src/yard/session/guard/following/names.rs"
         name: "fetch_head_after_a_fetch_of_the_same_call_is_the_base_where_that_fetch_may_bring_it"
         body: 777d5134b3f602896ad5639b49ac299f0496cfa7e166d15390a81ca5194245c0
@@ -40770,6 +40770,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
         name: "at_build_with_no_task_active_a_rebase_or_merge_whose_move_git_cannot_measure_is_denied_saying_so"
         body: 467dd1c792198e7820b48782119145c295f33faf00bb946f647680cd77531e83
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
+        name: "at_build_with_no_task_active_a_rebase_or_merge_is_denied_where_git_fails_to_say_whether_the_branch_holds_it_or_what_the_base_tracks"
+        body: 65838e9f0a0fe007915bd936771c76fab68060b7f8ddacb13f5e3b5e232ce909
       - file: "crates/yardlog/tests/assembly/guards/following.rs"
         name: "a_rebase_merge_or_pull_at_build_whose_move_cannot_be_measured_is_refused_whatever_the_person_chose_saying_how_to_measure_it"
         body: 338faedcf54e885e016285e6ebbe26724bdc47e751817d54da1ec9f0082c50c5

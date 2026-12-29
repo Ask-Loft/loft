@@ -3,13 +3,14 @@
 //! remote-tracking branch it is read from, as every read of the base takes it, by its short or its
 //! full name, with any suffix that names an ancestor, or the upstream of either; `FETCH_HEAD`
 //! after a fetch of the same call that may bring the base; one the guard cannot read; any other
-//! that git resolves to a commit the base as last fetched holds; and `FETCH_HEAD` or a commit's id
-//! whose commit holds that base, a later commit of the base. Only git's configuration, its
-//! branches and its commits are read.
+//! that git resolves to a commit the base as last fetched holds, or cannot say whether it does;
+//! and `FETCH_HEAD` or a commit's id whose commit holds that base, a later commit of the base.
+//! Only git's configuration, its branches and its commits are read.
 
 use std::path::Path;
 
 use yardlog::guards::{Integration, Unseen};
+use yardlog_store::YardStoreError;
 use yardlog_store::git::YardGit;
 
 use crate::yard::session::consult::{Brings, Brought, Prior};
@@ -35,20 +36,22 @@ pub(super) struct Names<'a> {
 
 impl<'a> Names<'a> {
     /// The names of the base `base` of the branch `branch` checked out in the worktree whose top
-    /// is `tree`, as git gives them and as every read of the base takes them; none where git
-    /// cannot tell.
+    /// is `tree`, as git gives them and as every read of the base takes them; git's reason where
+    /// it cannot tell.
     pub(super) fn read(
         git: &YardGit,
         tree: &Path,
         (base, branch): (&'a str, &'a str),
-    ) -> Option<Self> {
-        let tracking = git.tracking(tree, base).ok()?;
-        Some(Self {
+    ) -> Result<Self, String> {
+        let tracking = git
+            .tracking(tree, base)
+            .map_err(|error| error.to_string())?;
+        Ok(Self {
             base,
             branch,
             fetched: (tracking.as_ref()).map(|tracking| tracking.short.clone()),
             remote_branch: tracking.and_then(|tracking| tracking.branch),
-            upstream: git.upstream(tree, branch).ok()?,
+            upstream: (git.upstream(tree, branch)).map_err(|error| error.to_string())?,
         })
     }
 
@@ -74,7 +77,8 @@ impl<'a> Names<'a> {
     /// What `brings` brings where it is the base. A revision that names the base, or `FETCH_HEAD`
     /// where a fetch the same call runs first may bring the base, moves with that fetch, as with a
     /// pull's own; one the guard cannot read counts as the base; and any other is the base where
-    /// git, asked in the worktree `tree`, resolves it to a commit the base as last fetched holds.
+    /// git, asked in the worktree `tree`, resolves it to a commit the base as last fetched holds,
+    /// or cannot say whether it does.
     pub(super) fn found(&self, resolves: (&YardGit, &Path), brings: &Brings) -> Option<Found> {
         let fetched = brings.prior.fetched.as_ref();
         let moved = fetched.map(|_| Unseen::Fetched);
@@ -86,9 +90,7 @@ impl<'a> Names<'a> {
         if brings.by == Integration::Pull {
             return None;
         }
-        let (revision, base) = self.resolved(resolves, &brings.brought, &brings.prior)?;
-        let unseen = unread(&revision, &brings.prior).then(|| Unseen::Unread(revision.clone()));
-        Some((revision, base, unseen))
+        self.resolved(resolves, &brings.brought, &brings.prior)
     }
 
     /// The first revision of `brought` that names `FETCH_HEAD`, with any suffix, where the fetch
@@ -126,17 +128,17 @@ impl<'a> Names<'a> {
     /// to a commit that the base as last fetched holds, such as a commit's id, a tag or
     /// `FETCH_HEAD`; `FETCH_HEAD` or a commit's id whose commit holds the base as last fetched, a
     /// later commit of the base, as a fetch by address gives it; or one the guard cannot read as the
-    /// commands before it in the call, `prior`, leave it, which so counts as the base, by the base's
-    /// name. `FETCH_HEAD` once a fetch of the same call ran is not resolved here, since that fetch
-    /// moves it ([`Names::fetch_head`]). A command that names no revision brings the branch's
-    /// upstream, where it tracks one. Whether the branch holds the revision already is the caller's
-    /// to ask.
+    /// commands before it in the call, `prior`, leave it, or git cannot say whether the base holds,
+    /// which so counts as the base, by the base's name, unseen. `FETCH_HEAD` once a fetch of the
+    /// same call ran is not resolved here, since that fetch moves it ([`Names::fetch_head`]). A
+    /// command that names no revision brings the branch's upstream, where it tracks one. Whether
+    /// the branch holds the revision already is the caller's to ask.
     fn resolved(
         &self,
         (git, tree): (&YardGit, &Path),
         brought: &Brought,
         prior: &Prior,
-    ) -> Option<(String, String)> {
+    ) -> Option<Found> {
         let words: Vec<(String, String)> = match brought {
             Brought::Revisions(words) => (words.iter())
                 .map(|word| (word.clone(), word.clone()))
@@ -147,20 +149,25 @@ impl<'a> Names<'a> {
             Brought::Pulled(_) => return None,
         };
         let fetched = self.fetched_reference();
-        let (revision, named) = (words.into_iter())
-            .filter(|(revision, _)| prior.fetched.is_none() || !names_fetch_head(revision))
-            .find(|(revision, _)| {
-                unread(revision, prior)
-                    || git.holds_commit(tree, revision, &fetched).unwrap_or(false)
-                    || (names_commit(revision)
-                        && git.holds_commit(tree, &fetched, revision).unwrap_or(false))
-            })?;
-        let base = if unread(&revision, prior) {
-            self.as_fetched()
-        } else {
-            named
+        let of_base = |revision: &str| -> Result<bool, YardStoreError> {
+            let later = || git.holds_commit(tree, &fetched, revision);
+            Ok(git.holds_commit(tree, revision, &fetched)? || (names_commit(revision) && later()?))
         };
-        Some((revision, base))
+        let words = (words.into_iter())
+            .filter(|(revision, _)| prior.fetched.is_none() || !names_fetch_head(revision));
+        for (revision, named) in words {
+            let unseen = if unread(&revision, prior) {
+                Unseen::Unread(revision.clone())
+            } else {
+                match of_base(&revision) {
+                    Ok(true) => return Some((revision, named, None)),
+                    Ok(false) => continue,
+                    Err(error) => Unseen::Unmeasured(error.to_string()),
+                }
+            };
+            return Some((revision, self.as_fetched(), Some(unseen)));
+        }
+        None
     }
 
     /// Whether the revision `word` names the base or an ancestor of it.
@@ -272,7 +279,7 @@ mod tests {
 
     use yardlog_store::git::YardGit;
 
-    use super::{Brought, Names, Prior, names_commit};
+    use super::{Brought, Names, Prior, Unseen, names_commit};
 
     fn names() -> Names<'static> {
         Names {
@@ -314,16 +321,19 @@ mod tests {
         let prior = Prior::default();
         for word in ["$BASE", "$", "$(git rev-parse origin/develop)", "`git"] {
             let brought = Brought::Revisions(vec![word.to_owned()]);
+            let unread = Some(Unseen::Unread(word.to_owned()));
             assert_eq!(
                 names().resolved((&git, Path::new("/work/tree")), &brought, &prior),
-                Some((word.to_owned(), "origin/develop".to_owned())),
+                Some((word.to_owned(), "origin/develop".to_owned(), unread)),
                 "{word}"
             );
         }
+        // A word it can read is asked of git, which, failing, cannot say whether the base holds it.
         let read = Brought::Revisions(vec!["a1b2c3".to_owned()]);
-        assert_eq!(
-            names().resolved((&git, Path::new("/work")), &read, &prior),
-            None
+        let found = names().resolved((&git, Path::new("/work")), &read, &prior);
+        assert!(
+            matches!(found, Some((_, _, Some(Unseen::Unmeasured(_))))),
+            "{found:?}"
         );
     }
 
@@ -336,15 +346,17 @@ mod tests {
             switched: true,
             ..Prior::default()
         };
+        let unread = Some(Unseen::Unread("@{-1}".to_owned()));
         assert_eq!(
             names().resolved((&git, Path::new("/work")), &previous, &switched),
-            Some(("@{-1}".to_owned(), "origin/develop".to_owned()))
+            Some(("@{-1}".to_owned(), "origin/develop".to_owned(), unread))
         );
         // With no checkout before it, git resolves it as any other revision.
         let before = Prior::default();
-        assert_eq!(
-            names().resolved((&git, Path::new("/work")), &previous, &before),
-            None
+        let found = names().resolved((&git, Path::new("/work")), &previous, &before);
+        assert!(
+            matches!(found, Some((_, _, Some(Unseen::Unmeasured(_))))),
+            "{found:?}"
         );
     }
 

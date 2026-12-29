@@ -123,8 +123,9 @@ impl Seen {
     /// no task active, a move measured as changing nothing agreed goes through, one git cannot
     /// measure carries git's reason as [`Unseen::Unmeasured`], and the move is measured there
     /// alone, only where it is read before the call runs and the base as last fetched holds what
-    /// it brings ([`Names::unfetched`]). Whether the person chose a rebase for it is asked of git
-    /// only where a rule reads it.
+    /// it brings ([`Names::unfetched`]). Where git cannot tell the base's names, or whether the
+    /// branch holds the revision, the move cannot be measured either, whatever it names. Whether
+    /// the person chose a rebase for it is asked of git only where a rule reads it.
     fn follows(&self, brings: &Brings) -> Option<Action> {
         let (branch, root) = self.found.as_ref()?;
         let assembly = root.assembly.as_deref()?;
@@ -135,20 +136,35 @@ impl Seen {
         }
         let log = self.open()?;
         let active = guards::active_tasks(log);
-        let names = Names::read(
-            &branch.git,
-            branch.tree(),
-            (&root.base, branch.store.branch()),
-        )?;
-        let (revision, base, mut unseen) = names.found((&branch.git, branch.tree()), brings)?;
-        let holds = |of: &str| branch.git.holds_commit(branch.tree(), &revision, of);
+        let tree = branch.tree();
+        let names = match Names::read(&branch.git, tree, (&root.base, branch.store.branch())) {
+            Ok(names) => names,
+            // Where git cannot tell the base's names, any revision may be the base.
+            Err(why) => {
+                let (by, base, unseen) =
+                    (brings.by, root.base.clone(), Some(Unseen::Unmeasured(why)));
+                let (chosen, changes) = (false, Vec::new());
+                let follow = Follow {
+                    by,
+                    base,
+                    chosen,
+                    active,
+                    unseen,
+                    changes,
+                };
+                return Some(Action::FollowBase(follow));
+            }
+        };
+        let (revision, base, mut unseen) = names.found((&branch.git, tree), brings)?;
+        let holds = |of: &str| branch.git.holds_commit(tree, &revision, of);
         // What a pull's own fetch or an earlier one moves, or what the guard cannot read, the
         // branch's commits say nothing of.
         if unseen.is_none() && brings.by != Integration::Pull {
-            if holds("HEAD").ok()? {
-                return None;
-            }
-            unseen = names.unfetched(&revision, holds);
+            unseen = match holds("HEAD") {
+                Ok(true) => return None,
+                Ok(false) => names.unfetched(&revision, holds),
+                Err(error) => Some(Unseen::Unmeasured(error.to_string())),
+            };
         }
         let seen = unseen.is_none() && brings.by != Integration::Pull;
         let between = !paused && rule == Some(Rule::FollowBaseMidTask) && active.is_empty();

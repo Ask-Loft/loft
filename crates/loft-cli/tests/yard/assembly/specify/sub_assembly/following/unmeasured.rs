@@ -2,12 +2,13 @@
 //! they cannot measure before it runs, through the Claude Yard hook, with git as the simulator
 //! scripts it: a pull, which fetches first; a rebase or a merge after a fetch of the same call; one
 //! that names its revision by a word the shell expands; one of the local base branch ahead of the
-//! base as git last fetched it; and one whose move git cannot measure. Each
+//! base as git last fetched it; and one whose move git cannot measure, or where git cannot say
+//! whether the branch holds it or what the base tracks. Each
 //! is denied, saying its move cannot be measured and how to make it measurable, even after the
 //! person chose a rebase, and the denial changes no file; a measured move they chose goes through.
 
 use software_plant::GitScenario;
-use software_plant::git::BaseCall;
+use software_plant::git::{BaseCall, Call, YardCall};
 
 use super::super::{UNREADABLE, base_failing};
 use super::guards::denial;
@@ -116,6 +117,27 @@ fn at_build_with_no_task_active_a_rebase_or_merge_whose_move_git_cannot_measure_
     for call in [BaseCall::MergeBase, BaseCall::ListTree] {
         yard.git = base_failing(measurable.clone(), call);
         for command in MEASURED {
+            unmeasured(
+                &yard,
+                command,
+                &["since git cannot measure it: ", UNREADABLE],
+            );
+        }
+    }
+}
+
+#[test]
+fn at_build_with_no_task_active_a_rebase_or_merge_is_denied_where_git_fails_to_say_whether_the_branch_holds_it_or_what_the_base_tracks()
+ {
+    let mut yard = moved_at_build();
+    let _served = served(&yard);
+    let measurable = yard.git.clone();
+    // git fails, as on a repository whose commit graph it cannot read, the call that asks whether
+    // the branch holds the revision already, or one that reads what the base or the branch tracks;
+    // the denial quotes what git says.
+    for call in [YardCall::IsAncestor, YardCall::Upstream, YardCall::ShowRef] {
+        yard.git = (measurable.clone()).failing(Call::Yard(call), 128, &format!("{UNREADABLE}\n"));
+        for command in MEASURED.iter().chain(&LOCAL) {
             unmeasured(
                 &yard,
                 command,

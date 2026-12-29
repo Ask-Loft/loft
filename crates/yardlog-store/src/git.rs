@@ -76,8 +76,12 @@ const UNBORN: &str = "fatal: your current branch";
 /// Whether a commit is an ancestor of another, or the other itself, completed by the two; exit 1
 /// when it is not, and 128 where git holds no commit of either name.
 pub const IS_ANCESTOR: [&str; 2] = ["merge-base", "--is-ancestor"];
-/// The start of git's message for a commit name it holds no commit of.
-const NOT_A_COMMIT: &str = "fatal: Not a valid commit name";
+/// The starts of git's messages for a name it holds no commit of: a full commit id, and any other
+/// name, such as a branch that does not exist or a short id.
+const NOT_A_COMMIT: [&str; 2] = [
+    "fatal: Not a valid commit name",
+    "fatal: Not a valid object name",
+];
 
 mod branches;
 
@@ -411,7 +415,8 @@ impl YardGit {
     }
 
     /// Whether the commit `of` holds the commit `commit`, as an ancestor or as itself; no where git
-    /// holds no commit of either name, as of a merge not fetched yet.
+    /// holds no commit of either name, as of a merge not fetched yet or a branch that does not
+    /// exist.
     ///
     /// # Errors
     ///
@@ -422,8 +427,8 @@ impl YardGit {
         }
         let call: Vec<&str> = IS_ANCESTOR.into_iter().chain([commit, of]).collect();
         let output = self.run(dir, &call)?;
-        if output.status.code() == Some(128)
-            && String::from_utf8_lossy(&output.stderr).starts_with(NOT_A_COMMIT)
+        let said = String::from_utf8_lossy(&output.stderr);
+        if output.status.code() == Some(128) && NOT_A_COMMIT.iter().any(|not| said.starts_with(not))
         {
             return Ok(false);
         }
