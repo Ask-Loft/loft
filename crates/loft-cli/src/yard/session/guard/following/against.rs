@@ -231,17 +231,21 @@ impl<'a> Against<'a> {
 /// The spec nodes of what the Assembly whose Yard Log on `branch` is `log` agreed that the move of
 /// its base the branch lacks, as git last fetched the base, changes: those its approved spec diff
 /// adds, changes or removes, and those its answer to the intent names or beneath them, measured as
-/// [`Against::measure`] measures a move. None where the base holds no commit the branch lacks, or
-/// git cannot say.
-pub(super) fn agreed_moved(branch: &Branch, log: &YardLog) -> Vec<TouchedNode> {
-    let behind = branch.git.behind(branch.tree(), &log.root.base);
-    let Some(behind) = behind.ok().flatten().filter(|at| !at.commits.is_empty()) else {
-        return Vec::new();
-    };
+/// [`Against::measure`] measures a move; none where the base holds no commit the branch lacks. None
+/// at all where git cannot measure the move: it cannot say what the base holds that the branch
+/// lacks, or give `spec/` at either end of it.
+pub(super) fn agreed_moved(branch: &Branch, log: &YardLog) -> Option<Vec<TouchedNode>> {
+    let behind = branch.git.behind(branch.tree(), &log.root.base).ok()??;
+    if behind.commits.is_empty() {
+        return Some(Vec::new());
+    }
     let against = Against::new(branch, log);
     let held = against.approved_to();
     let measured = against.measure((&behind.merge_base, &behind.tip), &behind.commits, held);
-    measured.touched().nodes
+    measured
+        .uncompared
+        .is_none()
+        .then(|| measured.touched().nodes)
 }
 
 /// The files the branch's own commits since `merge_base` change; none where git cannot say.

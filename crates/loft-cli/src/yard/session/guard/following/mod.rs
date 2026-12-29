@@ -11,10 +11,12 @@
 //! rebase or a merge after a fetch of the same call, which also counts `FETCH_HEAD` as the base
 //! where that fetch may bring it ([`names`]). At Build with no task active, the move the branch
 //! lacks, as git last fetched the base, is measured as a read measures it ([`against`]), and only
-//! one that changes what was agreed is held. An answer of the person to a base-move question chose
-//! it where they chose a rebase for a commit that holds the revision, which only a revision read
-//! before the call runs can show. Only git's configuration and its commits are read: nothing is
-//! fetched. Where an Assembly's approved spec diff is held is read here too ([`pinned`]).
+//! one measured as changing nothing agreed goes through: one that changes what was agreed is held,
+//! and so is one that cannot be measured, as a pull's, one after a fetch of the same call, one the
+//! guard cannot read and one git cannot measure. An answer of the person to a base-move question
+//! chose it where they chose a rebase for a commit that holds the revision, which only a revision
+//! read before the call runs can show. Only git's configuration and its commits are read: nothing
+//! is fetched. Where an Assembly's approved spec diff is held is read here too ([`pinned`]).
 
 mod against;
 mod names;
@@ -115,9 +117,9 @@ impl Seen {
     /// The action of the Assembly whose branch `brings` brings its base into; none where Yard Log
     /// is plain or closed, the command brings no base, or the Assembly's root shows that no rule
     /// can hold it: not paused, and at a station where it follows its base freely. At Build with
-    /// no task active, only a move that changes what was agreed is held, and the move is measured
-    /// there alone. Whether the person chose a rebase for it is asked of git only where a rule
-    /// reads it.
+    /// no task active, a move measured as changing nothing agreed goes through, and the move is
+    /// measured there alone. Whether the person chose a rebase for it is asked of git only where a
+    /// rule reads it.
     fn follows(&self, brings: &Brings) -> Option<Action> {
         let (branch, root) = self.found.as_ref()?;
         let assembly = root.assembly.as_deref()?;
@@ -142,12 +144,15 @@ impl Seen {
             return None;
         }
         let between = !paused && rule == Some(Rule::FollowBaseMidTask) && active.is_empty();
-        let mut changes = Vec::new();
-        if between {
-            changes = against::agreed_moved(branch, log);
-            if changes.is_empty() {
-                return None;
-            }
+        // Between two tasks, only a move read before the call runs can be measured, and only one
+        // measured as changing nothing agreed goes through.
+        let measured = (between && seen)
+            .then(|| against::agreed_moved(branch, log))
+            .flatten();
+        let unmeasured = between && measured.is_none();
+        let changes = measured.unwrap_or_default();
+        if between && !unmeasured && changes.is_empty() {
+            return None;
         }
         let asks = rule == Some(Rule::FollowBaseUnasked) || !changes.is_empty();
         let chosen = !paused
@@ -161,6 +166,7 @@ impl Seen {
             active,
             unseen,
             changes,
+            unmeasured,
         };
         Some(Action::FollowBase(follow))
     }

@@ -38860,8 +38860,8 @@ links:
     reviewed: ad81938ac5456e054f5c29379540a08d3c1afd47cd8cf99719d5facb5bd69e58
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/guards.rs"
-        name: "a_rebase_merge_or_pull_of_the_base_mid_task_is_denied_naming_the_task_and_goes_through_with_none"
-        body: 3af148f6bb9149836a259db838c43c5075223043affd251af7d27314e0780d50
+        name: "a_rebase_merge_or_pull_of_the_base_mid_task_is_denied_naming_the_task_and_not_for_a_task_with_none"
+        body: 272604dbaf0e30ac9fd75ae413a38889a28d4ebddb0a347cfb2debf4f344fc87
       - file: "crates/yardlog/tests/assembly/guards/following.rs"
         name: "a_rebase_or_a_merge_of_the_base_at_build_is_refused_while_a_task_is_active_naming_it"
         body: f44cb9a7833ea5b99e40c013358cb435cd2278ba6e0ba1da3a0ebb0ac1ec09eb
@@ -38914,8 +38914,8 @@ links:
     reviewed: 65a6c8cadbf83c028a4fb6d22860a534e205c1dbebceb32ae67c9c911b09df97
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/guards.rs"
-        name: "a_rebase_merge_or_pull_of_the_base_mid_task_is_denied_naming_the_task_and_goes_through_with_none"
-        body: 3af148f6bb9149836a259db838c43c5075223043affd251af7d27314e0780d50
+        name: "a_rebase_merge_or_pull_of_the_base_mid_task_is_denied_naming_the_task_and_not_for_a_task_with_none"
+        body: 272604dbaf0e30ac9fd75ae413a38889a28d4ebddb0a347cfb2debf4f344fc87
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/guards.rs"
         name: "a_codex_agent_s_rebase_of_the_base_mid_task_is_denied_through_its_native_hook_naming_the_task"
         body: b8c47ca79091d399dd7908a22850072fd0164c1aa1ed9fe9628f7c56aae04063
@@ -38965,7 +38965,7 @@ links:
         name: "at_build_a_main_s_move_is_held_by_the_nodes_it_agreed_and_while_a_part_waits_by_any_node"
         body: 08ff340bc7b492d04143b4a05229de3039c070d35342d15e768a0876eb157c2d
   - node: 01a2bc0a-10be-7187-b2ae-a36ba9623bd1
-    reviewed: 066a573d015fec0b3d88e6d4ee3b29f56c51f488c9c25d65c5cd9fc662b81fb8
+    reviewed: 59a0e0294e1ada5187a401e27c81efb1d685dae4b12697e0d87e5fa424f4e382
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/agreed.rs"
         name: "at_build_a_move_that_changes_no_agreed_node_goes_through_whatever_files_it_changes"
@@ -38980,7 +38980,7 @@ links:
         name: "at_build_a_main_s_move_is_held_by_the_nodes_it_agreed_and_while_a_part_waits_by_any_node"
         body: 08ff340bc7b492d04143b4a05229de3039c070d35342d15e768a0876eb157c2d
   - node: 01a2bc0a-10be-7187-b2ae-a36d66194c35
-    reviewed: ca69284abb7c13460f49dd1690aaa40c602a153d19a1ec6308048f50eac7964b
+    reviewed: a8e5d84286027863961aaba2bcff24b4e7e36816fce5499f12c729ed1e09bcf0
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/agreed.rs"
         name: "at_build_a_move_that_changes_what_was_agreed_is_denied_naming_its_nodes_until_a_rebase_is_chosen"
@@ -38988,6 +38988,9 @@ links:
       - file: "crates/yardlog/tests/assembly/guards/following.rs"
         name: "a_rebase_or_a_merge_of_the_base_at_build_whose_move_changes_what_was_agreed_waits_on_the_person"
         body: f41c3ebdb1d16ddcefe9c593140e66646956e827d45c2cc0178e03f6259f594f
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
+        name: "at_build_a_move_that_cannot_be_measured_is_denied_even_after_a_rebase_is_chosen_while_a_measured_one_goes_through"
+        body: a7efd18325922c5f9ee7d9cc01cec2a7ff3f141118733ad3c8579db54430ac81
   - node: 01a2bc0a-10be-7187-b2ae-a36e1318a91e
     reviewed: 593747007caa8c3ad27ac1b5de903ffa2559c859f3535dcf2aecaa1dcc814a55
     tests:
@@ -39000,6 +39003,69 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/agreed.rs"
         name: "at_build_a_move_that_changes_what_was_agreed_is_denied_naming_its_nodes_until_a_rebase_is_chosen"
         body: 159075d94d8c68be79668a83e3437a029dad9c00fa92add02280de2ca7b1e741
+  - node: 01a2c0dd-e46b-724f-8990-b0f42f8a7a5c
+    reviewed: 5ea97228486d5e5040394b31fdc934289135fa9d64ef6a6ccbc03d02a1aa9129
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
+        name: "at_build_with_no_task_active_a_rebase_or_merge_after_a_fetch_of_the_same_call_is_denied_saying_to_fetch_in_a_call_of_its_own"
+        body: bffb1d12c1a96f1319a9f19b5b666b26d3c942faedae02307bff2a727a900a6a
+      - file: "crates/yardlog/tests/assembly/guards/following.rs"
+        name: "a_rebase_merge_or_pull_at_build_whose_move_cannot_be_measured_is_refused_whatever_the_person_chose_saying_how_to_measure_it"
+        body: e2018b986769913aeff33af850679bbb726fc4098eab7c6bb6633a839e82fc11
+  - node: 01a2c0f4-1b85-7663-9489-19940a68e0c1
+    reviewed: d6ed2c8e6d931f8b08a20e42b811b58693928854184406a00d1748c83891c807
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
+        name: "at_build_with_no_task_active_a_pull_of_the_base_is_denied_saying_to_fetch_it_and_rebase_onto_it_as_fetched"
+        body: c5f57b95921624ba27c34a9342114f1be4e90db77c99f45d01e402d9b2aa427f
+      - file: "crates/yardlog/tests/assembly/guards/following.rs"
+        name: "a_rebase_merge_or_pull_at_build_whose_move_cannot_be_measured_is_refused_whatever_the_person_chose_saying_how_to_measure_it"
+        body: e2018b986769913aeff33af850679bbb726fc4098eab7c6bb6633a839e82fc11
+  - node: 01a2c0f3-846b-7522-ba14-a00f8ce4d41e
+    reviewed: a203b8d172d5438457a53ed11c287f0ad2ba7231d869dc6a78d52fea8439c6de
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
+        name: "at_build_with_no_task_active_a_rebase_or_merge_named_by_a_word_the_guards_cannot_read_is_denied_saying_to_name_it_literally"
+        body: cbcdf1001d230ccaafa8a181d93ebcbacd16c614e8f114371577dd9f773c4868
+      - file: "crates/yardlog/tests/assembly/guards/following.rs"
+        name: "a_rebase_merge_or_pull_at_build_whose_move_cannot_be_measured_is_refused_whatever_the_person_chose_saying_how_to_measure_it"
+        body: e2018b986769913aeff33af850679bbb726fc4098eab7c6bb6633a839e82fc11
+  - node: 01a2c0dd-e46b-724f-8990-b0f53f11d8bc
+    reviewed: 98fede3c7ef6da57b4b03051efb53ae018d1c5632094858e88ffc1058ba087d5
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
+        name: "at_build_with_no_task_active_a_rebase_or_merge_whose_move_git_cannot_measure_is_denied_saying_so"
+        body: d5b65ebc08f6ffa83969f7498f1eef5bc9a059b7eb65018fa1fbaebea8b6a45a
+      - file: "crates/yardlog/tests/assembly/guards/following.rs"
+        name: "a_rebase_merge_or_pull_at_build_whose_move_cannot_be_measured_is_refused_whatever_the_person_chose_saying_how_to_measure_it"
+        body: e2018b986769913aeff33af850679bbb726fc4098eab7c6bb6633a839e82fc11
+  - node: 01a2c0f3-846b-7522-ba14-a0105fb898ee
+    reviewed: ecd96d679b34f34e12ee1ccaa4dec1487f370dcb80b4ebb9631bff174784cab0
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
+        name: "at_build_a_move_that_cannot_be_measured_is_denied_even_after_a_rebase_is_chosen_while_a_measured_one_goes_through"
+        body: a7efd18325922c5f9ee7d9cc01cec2a7ff3f141118733ad3c8579db54430ac81
+      - file: "crates/yardlog/tests/assembly/guards/following.rs"
+        name: "a_rebase_merge_or_pull_at_build_whose_move_cannot_be_measured_is_refused_whatever_the_person_chose_saying_how_to_measure_it"
+        body: e2018b986769913aeff33af850679bbb726fc4098eab7c6bb6633a839e82fc11
+  - node: 01a2c0f3-846b-7522-ba14-a0113891e875
+    reviewed: 5ccfd96fde0b9c12ccd043ea80824de650de18b26a124d382b0d465c16fa5437
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
+        name: "at_build_with_no_task_active_a_pull_of_the_base_is_denied_saying_to_fetch_it_and_rebase_onto_it_as_fetched"
+        body: c5f57b95921624ba27c34a9342114f1be4e90db77c99f45d01e402d9b2aa427f
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
+        name: "at_build_with_no_task_active_a_rebase_or_merge_after_a_fetch_of_the_same_call_is_denied_saying_to_fetch_in_a_call_of_its_own"
+        body: bffb1d12c1a96f1319a9f19b5b666b26d3c942faedae02307bff2a727a900a6a
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
+        name: "at_build_with_no_task_active_a_rebase_or_merge_named_by_a_word_the_guards_cannot_read_is_denied_saying_to_name_it_literally"
+        body: cbcdf1001d230ccaafa8a181d93ebcbacd16c614e8f114371577dd9f773c4868
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
+        name: "at_build_with_no_task_active_a_rebase_or_merge_whose_move_git_cannot_measure_is_denied_saying_so"
+        body: d5b65ebc08f6ffa83969f7498f1eef5bc9a059b7eb65018fa1fbaebea8b6a45a
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
+        name: "at_build_a_move_that_cannot_be_measured_is_denied_even_after_a_rebase_is_chosen_while_a_measured_one_goes_through"
+        body: a7efd18325922c5f9ee7d9cc01cec2a7ff3f141118733ad3c8579db54430ac81
   - node: 01a298d5-86f0-75c5-89ca-82b7524cbf73
     reviewed: b1fe8c69dddd4206d123a4b5aec6054bf006746ca869e3a9cfa65a514f8427ec
     tests:
@@ -39032,7 +39098,7 @@ links:
         body: 891f75cd80caa47294223a163727a9d643067a2f62156d5e8f9e03eb675b9194
       - file: "crates/yardlog/tests/assembly/guards/following.rs"
         name: "a_refused_rebase_of_the_base_that_cannot_be_seen_before_it_runs_says_how_a_chosen_one_is_seen"
-        body: d72e200ef5bf6f95c159481ccaf640e2172d1b2315fbf7855394e66718874e87
+        body: 016a2e7db3479369475fc3ced3565ebba96d14fcbaee784445d1770577ed1751
   - node: 01a298d5-86f0-75c5-89ca-82baad9ed895
     reviewed: bf5d79afb28ac407c3fcf50d64b856cecc12eae0995d2fab6e35e7bf82f5ad5a
     tests:

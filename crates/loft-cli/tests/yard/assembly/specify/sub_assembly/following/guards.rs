@@ -1,6 +1,6 @@
 //! The guards that hold a rebase, a merge or a pull of an Assembly's base, through the Claude Yard
 //! hook and Codex's native hook, with git as the simulator scripts it: at Build one is denied while
-//! a task is active, naming the task, and goes through with none, as at Intent; at Specify, QA and
+//! a task is active, naming the task, and with none is not denied for a task; at Specify, QA and
 //! Ship one is denied, saying to ask the person with a base-move question, until they answer one
 //! with a rebase for what it brings or a later commit. A git command that brings no base goes
 //! through. While a rebase or a merge is stopped, an edit of a file under `spec/` that git holds as
@@ -76,13 +76,14 @@ fn says(reason: &str, words: &[&str]) -> bool {
 }
 
 #[test]
-fn a_rebase_merge_or_pull_of_the_base_mid_task_is_denied_naming_the_task_and_goes_through_with_none()
+fn a_rebase_merge_or_pull_of_the_base_mid_task_is_denied_naming_the_task_and_not_for_a_task_with_none()
  {
     let yard = at_build();
     let _served = served(&yard);
-    for command in BRINGING {
-        assert_eq!(denial(&yard, command), None, "{command}");
-    }
+    // With no task active, a move measured as changing nothing agreed goes through, and one that
+    // cannot be measured, after a fetch of the same call or by a pull, is refused for that alone.
+    let unasked = |command| denial(&yard, command).map(|it| says(&it, &["`follow-base-unasked`"]));
+    assert_eq!(BRINGING.map(unasked), [None, Some(true), Some(true)]);
     working(&yard);
     for command in BRINGING {
         let reason = denial(&yard, command).unwrap_or_else(|| panic!("not denied: {command}"));
@@ -93,8 +94,10 @@ fn a_rebase_merge_or_pull_of_the_base_mid_task_is_denied_naming_the_task_and_goe
         ];
         assert!(says(&reason, &named), "{reason}");
     }
-    let refused = ("follow-base-mid-task".to_owned(), "refused".to_owned());
-    assert_eq!(guards(&yard), vec![refused; 3]);
+    let refused =
+        |rule: &str, times| vec![(format!("follow-base-{rule}"), "refused".into()); times];
+    let recorded = [refused("unasked", 2), refused("mid-task", 3)];
+    assert_eq!(guards(&yard), recorded.concat());
 }
 
 #[test]
