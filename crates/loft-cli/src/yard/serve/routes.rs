@@ -9,6 +9,8 @@
 //! - `GET /api/log?tree=<dir>&branch=<name>[&base=<branch>]`: a branch's Yard Log.
 //! - `GET /api/stream`: the stream of changes.
 //! - `POST /api/answer`: the person's answers and decisions, `{ tree, branch, answers }`.
+//! - `POST /api/comment`: the person's comment on a block that waits, `{ tree, branch, block,
+//!   text }`.
 //! - `POST /api/assembly/pause`, `/resume` and `/back`: the person's pause, resume and return
 //!   of an Assembly, `{ tree, branch, reason }`, a return with `to`, the station it goes back to.
 //! - `POST /api/register`: a tree to serve, `{ tree }`, answered with the top of its worktree by
@@ -152,6 +154,7 @@ fn respond(server: &Server, request: &Request, reached: Reached) -> Response {
             server.port,
         ),
         ("POST", "/api/answer") => logs::answer(home, &server.sessions, &request.body, server.port),
+        ("POST", "/api/comment") => logs::comment::comment(home, &request.body, server.port),
         ("POST", "/api/assembly/pause") => assembly(server, Asked::Pause, &request.body),
         ("POST", "/api/assembly/resume") => assembly(server, Asked::Resume, &request.body),
         ("POST", "/api/assembly/back") => assembly(server, Asked::Back, &request.body),

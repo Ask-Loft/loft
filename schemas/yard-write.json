@@ -1139,6 +1139,39 @@
         }
       }
     },
+    "comment": {
+      "description": "The person's words on a block that waited on them, without a verdict",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "act",
+        "channel",
+        "text"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "act": {
+          "$ref": "#/$defs/act"
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "page",
+            "terminal"
+          ]
+        },
+        "arrived": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
     "response": {
       "type": "object",
       "additionalProperties": false,
@@ -1270,6 +1303,13 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/response"
+          }
+        },
+        "comments": {
+          "description": "The person's comments on the block while it waited on them, in the order made",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/comment"
           }
         },
         "times": {

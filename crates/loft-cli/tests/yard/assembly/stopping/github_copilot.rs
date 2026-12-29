@@ -43,12 +43,13 @@ fn a_paused_assembly_denies_every_tool_at_every_level_but_a_read_or_a_resume() {
         let yard = paused_at(level, |_| {});
         let begins = |call, tool| client.begins(&yard, "s2", call, tool);
         let write = own("write --input - --format json");
-        let both = format!("{} && ls", own("read"));
+        let both = format!("{} && cargo test", own("read"));
         let other = begins("other", Tool::Searches(SECRET));
         let held = [
             begins("edit", Tool::Replaces("README.md")),
             begins("create", Tool::Writes("README.md")),
             begins("shell", Tool::Runs("cargo test")),
+            begins("redirects", Tool::Runs("ls > files.txt")),
             begins("commit", Tool::Runs("git commit -m done")),
             begins("write", Tool::Runs(&write)),
             begins("both", Tool::Runs(&both)),
@@ -69,6 +70,7 @@ fn a_paused_assembly_denies_every_tool_at_every_level_but_a_read_or_a_resume() {
         let through = [
             begins("reads", Tool::Runs(&reads)),
             begins("resumes", Tool::Runs(&resumes)),
+            begins("looks", Tool::Runs("git status && git log -3 && ls")),
         ];
         all(&yard, &through);
         resume(&yard);
@@ -323,7 +325,7 @@ fn a_check_reported_twice_with_unwritable_session_state_starts_at_most_once() {
 fn a_refusal_on_a_duplicate_of_a_finished_call_still_holds_after_resume() {
     let yard = building();
     let client = CLIENTS[0];
-    let tool = Tool::Runs("echo hello");
+    let tool = Tool::Runs("touch hello");
     let begins = client.begins(&yard, "s2", "one", tool);
     let ran = client.ran(&yard, "s2", ("one", tool), &json!({}));
     all(&yard, &[begins.clone(), ran.clone()]);

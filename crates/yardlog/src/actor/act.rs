@@ -17,6 +17,14 @@ pub struct Act {
     pub actor: Actor,
 }
 
+impl Act {
+    /// When the Act was made, by its time and then its revision: the order Acts are compared in.
+    #[must_use]
+    pub const fn when(&self) -> (Time, u64) {
+        (self.at, self.revision)
+    }
+}
+
 /// Who made an Act: an agent, or the person.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Actor {

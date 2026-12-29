@@ -175,6 +175,24 @@ impl GitScenario {
         self
     }
 
+    /// The same repository, whose reflog of `HEAD` holds an entry for each of `subjects`, newest
+    /// first, each naming the commit checked out, or none before the first commit; with none,
+    /// `HEAD` has no reflog.
+    #[must_use]
+    pub fn with_head_reflog(mut self, subjects: &[&str]) -> Self {
+        let head = &mut self.repository_mut().head;
+        let commit = head.commit.clone().unwrap_or_else(|| "0".repeat(40));
+        let newest = FIRST_ENTRY + subjects.len() as u64;
+        head.reflog = (subjects.iter().zip(1..))
+            .map(|(subject, age)| Logged {
+                commit: commit.clone(),
+                at: newest - age,
+                subject: (*subject).to_owned(),
+            })
+            .collect();
+        self
+    }
+
     /// The same repository on a branch with no commit yet, as `git switch --orphan` leaves it:
     /// the reflog of the other branches stays.
     #[must_use]

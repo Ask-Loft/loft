@@ -33,7 +33,7 @@ import { beat, BEAT } from './server'
 import { callerOf, checkKey, continued, pageNoted, PLUGIN, prepare, reset, run, state } from './state'
 import { mirrorCreated, mirrorUpdated } from './tasks'
 import { endAssigned } from './events/task-writes'
-import { argumentsOf, commandOf, specOf, startedPage, toolsOf, type ToolName } from './tools'
+import { actionsOf, argumentsOf, commandOf, specOf, startedPage, toolsOf, type ToolName } from './tools'
 
 /** The plugin's version: the same as the `loft` it is released with (`tests/project/plugins/mod.rs`). */
 export const PLUGIN_VERSION = '3.0.0-alpha.3'
@@ -90,8 +90,9 @@ async function relist($: EngineInterface): Promise<void> {
   await registerTools($, toolsOf(state.settings.protocol ?? PROTOCOLS.oldest).filter(name => !listed.has(`mcp__${PLUGIN}__${name}`)))
 }
 
+/** Registers the tools `names`, `yard_assembly` offering the actions the `loft` the mod runs has. */
 async function registerTools($: EngineInterface, names: readonly ToolName[]): Promise<void> {
-  await Promise.all(names.map(name => $.tool.register(specOf(name))))
+  await Promise.all(names.map(name => $.tool.register(specOf(name, state.settings.actions))))
 }
 
 async function enable($: EngineInterface, cwd: string, session: string): Promise<boolean> {
@@ -139,6 +140,7 @@ export async function turnOnIfAsked($: EngineInterface): Promise<void> {
 async function turnOn($: EngineInterface, cwd: string, doc: Doc, protocol: number): Promise<true> {
   state.waits = false
   state.settings.protocol = protocol
+  state.settings.actions = actionsOf(doc)
   state.adapter = protocol >= 2 ? descriptor(PLUGIN_VERSION, protocol) : undefined
   await registerTools($, toolsOf(protocol))
   if (protocol >= INDEPENDENT) state.box.relay = state.settings
@@ -283,7 +285,7 @@ async function versionOf($: EngineInterface, cwd: string): Promise<string> {
 /** Serves one of Yard's tools with the document of its `loft yard` command. */
 async function callTool($: EngineInterface, name: ToolName, e: Record<string, unknown>, signal: AbortSignal) {
   if (!state.isOn) return { deny: 'Yard Client is off in this session.' }
-  const checked = argumentsOf(name, e)
+  const checked = argumentsOf(name, e, state.settings.actions)
   if ('fault' in checked) return { deny: checked.fault }
   const agentId = typeof e.agentId === 'string' ? e.agentId : undefined
   const prepared = capture(agentId, signal, async () => {

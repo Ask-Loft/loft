@@ -5,9 +5,11 @@
 //! the whole run. Answers that send a main Assembly back to Intent or Specify, or pass its gate
 //! spec approved again, then reach its sub-assemblies at work (`main_returns`). While a move of
 //! the base that touches the Assembly waits on the person, their answers pass no gate (the
-//! Feature "Follow the base").
+//! Feature "Follow the base"). The person's comments on a block that waits, which answer nothing,
+//! are recorded beside the answers (`comment`).
 
 pub mod answer_input;
+pub mod comment;
 
 use std::path::Path;
 use std::process::ExitCode;

@@ -8,6 +8,15 @@ import { withDelegates } from '../delegates.js';
  */
 
 /**
+ * What the page says of a request the page server did not record: its errors, else its status.
+ * @param {Reply} reply
+ */
+export function notSentWords(reply) {
+  const errors = (reply.body?.errors ?? []).map((/** @type {any} */ error) => error.message).join(' ');
+  return `Not sent: ${errors || `the page server answered ${reply.status}`}.`;
+}
+
+/**
  * @param {string} path
  * @returns {Promise<Reply>}
  */
@@ -80,6 +89,17 @@ export async function log(tree, branch) {
  */
 export function answer(tree, branch, answers) {
   return post('/api/answer', { tree, branch, answers });
+}
+
+/**
+ * The person's comment on a block of a branch's Yard Log that waits on them.
+ * @param {string} tree
+ * @param {string} branch
+ * @param {string} block the block's key
+ * @param {string} text
+ */
+export function comment(tree, branch, block, text) {
+  return post('/api/comment', { tree, branch, block, text });
 }
 
 /**

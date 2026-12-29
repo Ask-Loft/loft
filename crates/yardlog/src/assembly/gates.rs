@@ -83,6 +83,20 @@ pub fn passing<'a>(log: &'a YardLog, gate: &GateId) -> Option<(&'a Block, &'a Re
         .max_by_key(|(_, response)| order(&response.act, response.key.key()))
 }
 
+/// The latest approval the person ever gave a block serving `gate`, with that block, in whichever
+/// cycle they gave it: a return that unpassed the gate since, or the block sent again, keeps it.
+#[must_use]
+pub fn ever_approved<'a>(log: &'a YardLog, gate: &GateId) -> Option<(&'a Block, &'a Response)> {
+    log.blocks()
+        .filter(|block| served(block) == Some(gate))
+        .flat_map(|block| {
+            (block.responses.iter())
+                .filter(|response| approves(response))
+                .map(move |response| (block, response))
+        })
+        .max_by_key(|(_, response)| order(&response.act, response.key.key()))
+}
+
 /// The person's approval of the main Assembly's intent or spec diff by which a sub-assembly's
 /// `gate` passed (the Features "Start a sub-assembly" and "Accept a sub-assembly's part in its
 /// main"): the ending of the sub-assembly's cycle at the station `gate` ends, accepted in the

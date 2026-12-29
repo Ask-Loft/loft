@@ -16,6 +16,8 @@ export const SESSION = 'session-1'
 export const PAGE = 'http://127.0.0.1:7411/#tree=%2Fwork%2Fshelf&branch=feat%2Fshelf'
 /** Yard's tools, as Yard Client registers them. */
 export const TOOLS = ['yard_read', 'yard_write', 'yard_wait', 'yard_withdraw', 'yard_close', 'yard_published']
+/** The actions of `loft yard assembly`, as `loft yard protocol` of this `loft` lists them. */
+export const ASSEMBLY_ACTIONS = ['start', 'back', 'pause', 'resume', 'run', 'pr', 'ship', 'check', 'brief', 'size']
 /** What `loft yard protocol` reports of a working tree that does not use Loft. */
 export const OUTSIDE = { usesLoft: false }
 /** A directory of a repository that does not use Loft. */
@@ -151,6 +153,11 @@ export function world(
     sessionTree?: WorkingTree
     /** The version of the Claude observation format `loft yard protocol` reports, where it reports one. */
     observations?: unknown
+    /**
+     * The actions of `loft yard assembly` that `loft yard protocol` lists; by default, from protocol 6
+     * on, those this `loft` runs, and `unreported` as a `loft` older than the list reports none.
+     */
+    assemblyActions?: readonly string[] | 'unreported'
   } = {},
 ) {
   const clock = mock.clock(on, { now: Date.UTC(2026, 9, 22, 9, 30, 0) })
@@ -174,6 +181,8 @@ export function world(
     serve: options.serve ?? 'running',
     /** The version of the Claude observation format `loft yard protocol` reports, if any. */
     observations: options.observations,
+    /** The actions of `loft yard assembly` that `loft yard protocol` lists, if it lists them. */
+    assemblyActions: options.assemblyActions ?? ((typeof options.protocol === 'number' && options.protocol >= 6 ? ASSEMBLY_ACTIONS : 'unreported') as readonly string[] | 'unreported'),
     /** What `loft yard claude hook --observations` answers each batch with: posted, or a failure. */
     relaying: 'posted' as 'posted' | 'refused' | 'hangs',
     /** Each batch of observations relayed, as `loft yard claude hook --observations` read it. */
@@ -181,8 +190,11 @@ export function world(
     read: readDoc(),
     /** What each command answers, over the defaults, by subcommand. */
     answers: {} as Record<string, { doc?: Doc; exitCode?: number }>,
-    /** What each command prints as it is, over the answers, by subcommand: its standard output and whether Claude Code cut it short. */
-    printed: {} as Record<string, { stdout: string; truncated?: boolean; stderr?: string }>,
+    /**
+     * What each command prints as it is, over the answers, by subcommand: its standard output, whether
+     * Claude Code cut it short, its standard error and its exit code, 0 unless given.
+     */
+    printed: {} as Record<string, { stdout: string; truncated?: boolean; stderr?: string; exitCode?: number }>,
     runs: [] as Run[],
     /** Optional per-write contract response, used to exercise concurrent task updates. */
     writing: undefined as ((run: Run) => { doc?: Doc; exitCode?: number } | undefined) | undefined,
@@ -405,7 +417,7 @@ export function world(
     if (sub === 'flush') await state.flushing
     if (state.protocol === 'none') return out(undefined, 2, "error: unrecognized subcommand 'yard'")
     const raw = sub ? state.printed[sub] : undefined
-    if (raw) return { value: { exitCode: 0, stdout: raw.stdout, stderr: raw.stderr ?? '', isStdoutTruncated: raw.truncated ?? false, isStderrTruncated: false } }
+    if (raw) return { value: { exitCode: raw.exitCode ?? 0, stdout: raw.stdout, stderr: raw.stderr ?? '', isStdoutTruncated: raw.truncated ?? false, isStderrTruncated: false } }
     const given = sub ? state.answers[sub] : undefined
     if (given) return out(given.doc, given.exitCode ?? 0)
     if (e.argv.includes('--observations')) {
@@ -420,9 +432,18 @@ export function world(
       case 'protocol': {
         const reported = e.argv.includes('--session') ? (state.sessionTree ?? state.workingTree) : state.workingTree
         const tree = reported === 'unreported' ? {} : { workingTree: reported }
-        const schema = reported === 'unreported' ? 'loft-yard-protocol/2' : state.observations === undefined ? 'loft-yard-protocol/4' : 'loft-yard-protocol/5'
+        const listed = state.assemblyActions === 'unreported' ? {} : { assemblyActions: state.assemblyActions }
+        const schema =
+          reported === 'unreported'
+            ? 'loft-yard-protocol/2'
+            : state.assemblyActions !== 'unreported'
+              ? 'loft-yard-protocol/6'
+              : state.observations === undefined
+                ? 'loft-yard-protocol/4'
+                : 'loft-yard-protocol/5'
         const observing = state.observations === undefined ? {} : { claudeObservations: state.observations }
-        return out({ schema, outcome: 'ok', errors: [], protocol: state.protocol, loft: '2.2.1', formats: {}, ...observing, ...(state.home === undefined ? {} : { home: state.home }), ...tree })
+        const home = state.home === undefined ? {} : { home: state.home }
+        return out({ schema, outcome: 'ok', errors: [], protocol: state.protocol, loft: '2.2.1', formats: {}, ...observing, ...listed, ...home, ...tree })
       }
       case 'read':
         await state.reading

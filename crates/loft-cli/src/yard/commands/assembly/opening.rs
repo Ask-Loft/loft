@@ -80,3 +80,25 @@ pub(super) fn own_base(branch: &str) -> Value {
         ),
     )
 }
+
+/// The refusal of the base `base`, which names no branch of the repository: one `--base` named,
+/// where `named`, else the default base, which a start records where git names no local branch
+/// its branch was cut from.
+pub(super) fn missing_base(base: &str, named: bool) -> Value {
+    let found = if named {
+        format!("`--base` names `{base}` as the base branch")
+    } else {
+        format!(
+            "git names no local branch this one was cut from, so the base branch would be the \
+             default base `{base}` (`--default-base`, or the Loft mod's `baseBranch` setting)"
+        )
+    };
+    failure::error(
+        "base",
+        &format!(
+            "{found}, and the repository holds neither a local branch nor a remote-tracking \
+             branch of that name; start again naming as the base the branch this one was cut \
+             from, with `--base`"
+        ),
+    )
+}

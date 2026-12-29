@@ -17,6 +17,7 @@ import { stageBlocks, stageKicker } from '../activity/timeline.js';
 import { sendRow } from '../answers/answering.js';
 import { decisionBar } from '../activity/decision-bar.js';
 import { begin, questionForm } from '../answers/question-form.js';
+import { commentField } from '../answers/comment.js';
 import { assemblyOf } from './assembly.js';
 import { specDiffShown } from './records.js';
 
@@ -92,7 +93,7 @@ export function stationColumn(log, stages, context) {
     answerHere: (/** @type {any} */ block) => {
       const asked = here.get(block.key);
       if (!asked) return null;
-      if (block.kind === 'question') return questionForm(block, asked.submission.key, 'here');
+      if (block.kind === 'question') return questionForm(block, asked.submission.key, 'here', commentField(block, context, 'here-'));
       return decidedApart(block) ? null : decisionBar(log, block, context);
     },
   };

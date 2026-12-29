@@ -13,7 +13,7 @@ mod sub_assembly;
 use serde_json::{Value, json};
 
 use super::{answering, approve, assembly, moving, specified, specifying, started_with};
-use crate::common::served::Served;
+use crate::common::served::served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::claude::{PRODUCT, denied, guards, hook, input};
 use crate::common::yard::{Yard, block};
@@ -30,10 +30,6 @@ fn editing(yard: &Yard, path: &str) -> Value {
     start["tool_name"] = json!("Edit");
     start["tool_input"] = json!({"file_path": yard.scratch.0.join(path).display().to_string()});
     start
-}
-
-fn served(yard: &Yard) -> Served {
-    Served::start(yard, &["--tree", &yard.scratch.0.display().to_string()])
 }
 
 #[test]

@@ -1,6 +1,7 @@
 //! The base branch the write that opens Yard Log records: the one `--base` names; else the local
-//! branch git's reflog says the branch was cut from; else the one `--default-base` names; else
-//! `develop`. A view with no base of its own compares with it.
+//! branch git's reflog says the branch was cut from, or for a branch cut from `HEAD` the one its
+//! checkout moved from; else the one `--default-base` names; else `develop`. A view with no base
+//! of its own compares with it.
 
 use crate::common::base::based_on;
 use crate::common::yard::{ASK, BRANCH, HEAD, Yard};
@@ -40,6 +41,44 @@ fn yard_log_opened_without_base_records_the_local_branch_its_branch_was_cut_from
         .cut_from("feat/yard")
         .with_reflog(BRANCH, &["commit: later", "branch: Created from feat/yard"]);
     assert_eq!(recorded(&later, &["--default-base", "trunk"]), "feat/yard");
+}
+
+#[test]
+fn a_branch_cut_from_head_records_the_local_branch_its_first_checkout_moved_from() {
+    let mut yard = Yard::new();
+    yard.git = yard.git.clone().checked_out_from("feat/yard");
+    assert_eq!(recorded(&yard, &["--default-base", "trunk"]), "feat/yard");
+    let mut later = Yard::new();
+    later.git = (later.git.clone().checked_out_from("feat/yard"))
+        .with_branch("main")
+        .with_head_reflog(&[
+            &format!("checkout: moving from main to {BRANCH}"),
+            &format!("checkout: moving from {BRANCH} to main"),
+            &format!("checkout: moving from feat/yard to {BRANCH}"),
+        ]);
+    assert_eq!(
+        recorded(&later, &[]),
+        "feat/yard",
+        "checked out again since"
+    );
+}
+
+#[test]
+fn a_checkout_from_a_commit_or_from_the_branch_itself_names_no_other_local_branch() {
+    let checkouts = [
+        format!("checkout: moving from {HEAD} to {BRANCH}"),
+        format!("checkout: moving from {BRANCH} to {BRANCH}"),
+        format!("checkout: moving from gone to {BRANCH}"),
+    ];
+    for checkout in checkouts {
+        let mut yard = with_reflog(&["branch: Created from HEAD"]);
+        yard.git = yard.git.clone().with_head_reflog(&[&checkout]);
+        assert_eq!(
+            recorded(&yard, &["--default-base", "trunk"]),
+            "trunk",
+            "{checkout}"
+        );
+    }
 }
 
 #[test]

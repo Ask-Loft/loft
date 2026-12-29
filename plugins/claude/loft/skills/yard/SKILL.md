@@ -174,10 +174,22 @@ the write gave.
 - Put an approval or a plan that belongs to the same decision point in the same submission.
 - Keep option labels short so they fit the supported dialogs.
 
-The wait operation holds the turn until the person answers on the page or in the dialog, or the
-submission is withdrawn, or Yard Log is closed. Read the answers and outcomes from the wait's
-result before you go on, and act on them; where the person rejected something, the reason says
-what to change. Withdraw a submission that the work has overtaken rather than leave it waiting.
+Each time you send a submission, give the person the page's address that the write's result
+gives, in the words that tell them what waits on them, such as "Two questions wait on you at
+<address>". Where the session offers a tool that shows a web page beside it and the page is not
+shown there yet, open the page's address with that tool when you send your first submission.
+Where the result gives no address, tell the person so, and that they can answer in the dialog.
+
+The wait operation holds the turn until the person answers on the page or in the dialog, comments
+on the page, or the submission is withdrawn, or Yard Log is closed. Read the answers and outcomes
+from the wait's result before you go on, and act on them; where the person rejected something,
+the reason says what to change. Withdraw a submission that the work has overtaken rather than
+leave it waiting.
+
+A wait that ends `commented` gives the person's comments, each with the block it names. A comment
+is no answer and no decision: the blocks it names still wait on the person. Answer it in the
+chat, then wait on the submission again. Where a comment asks for a change, withdraw the
+submission, revise the block and send it again.
 
 ## Write what each stage produced
 
@@ -249,7 +261,7 @@ You reach it through seven tools:
 | --- | --- |
 | `mcp__loft__yard_read` | Yard Log, or with `since` only what changed after that revision; each `loft` block's report by its size, or with `reports` the report itself. |
 | `mcp__loft__yard_write` | A `batch` of blocks, applied whole or not at all, based on the revision in `basedOn`. With `send: true`, its questions, approvals and plans open a submission. |
-| `mcp__loft__yard_wait` | Waits until the person has answered or decided a `submission`, and returns what they gave. |
+| `mcp__loft__yard_wait` | Waits until the person has answered or decided a `submission`, or commented on one of its blocks, and returns what they gave. |
 | `mcp__loft__yard_withdraw` | Withdraws a `submission` that no longer needs answers. |
 | `mcp__loft__yard_close` | Closes Yard Log once the branch's work is finished. |
 | `mcp__loft__yard_published` | On the base branch, records the publish that followed a merge in the Yard Log of the `branch` the merge brought in, with an optional `note` in Markdown. |
@@ -265,8 +277,11 @@ Each tool takes an optional `tree`, a directory of the worktree whose Yard Log i
 of your working tree: name it to open a stage in another worktree, and to close that worktree's
 Yard Log or record a publish in it.
 
-`yard_wait` holds the turn until the person answers on the page or in the dialog, or the
-submission is withdrawn, or Yard Log is closed.
+`yard_wait` holds the turn until the person answers on the page or in the dialog, or comments on
+the page, or the submission is withdrawn, or Yard Log is closed. Where the person comments on the
+page on a question you asked with `AskUserQuestion`, the call ends with the comment, and the
+question still waits on the page: answer the comment, then wait on its submission with
+`yard_wait`.
 
 A question you ask with `AskUserQuestion` reaches Yard Log as well, and is answered in either
 place in the same way. It goes to your working stage, the one your tasks are mirrored into below,

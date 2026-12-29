@@ -23,7 +23,8 @@ use yardlog::actor::act::Channel;
 use yardlog::assembly::base_move::BaseFacts;
 use yardlog::codec::ROOT;
 use yardlog::log::Given;
-use yardlog::record::body::Verdict;
+use yardlog::query;
+use yardlog::record::body::{Body, Status, Verdict};
 use yardlog::record::keys::{BlockKey, RunKey};
 use yardlog::record::line::StationId;
 use yardlog::write::back::{Back, back};
@@ -34,6 +35,15 @@ use yardlog::write::{Context, Facts, Refusal, Written};
 use yardlog::{Agent, YardLog};
 
 use crate::common::{at, context, handle, inputs, main_agent, person, recorded};
+
+/// The status of the stage `id` of `log`, and the agent that last made it active.
+pub fn stage_of(log: &YardLog, id: &str) -> (Status, Option<Agent>) {
+    let block = log.find(&handle(id)).unwrap();
+    let Body::Stage(stage) = &block.current().body else {
+        panic!("not a stage: {id}")
+    };
+    (stage.status, query::owner(block).cloned())
+}
 
 /// `log` written to its files and read back from them.
 pub fn read_back(log: &YardLog) -> YardLog {

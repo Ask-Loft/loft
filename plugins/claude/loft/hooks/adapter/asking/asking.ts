@@ -22,7 +22,10 @@ const PLANNED = { station: 'build', gate: 'plan-approved' } as const
 
 const ENDED: Ran = { exitCode: -1, stderr: '', unrun: 'ended' }
 
-/** Runs `loft yard wait` again after each `pending`, until the submission is no longer open. */
+/**
+ * Runs `loft yard wait` again after each `pending`, until the submission is no longer open or the
+ * person comments on one of its blocks.
+ */
 export function waiting($: EngineInterface, cwd: string, submission: string, caller: Caller): Running {
   let current: Running | undefined
   let isEnded = false
@@ -151,14 +154,27 @@ export async function askQuestions($: EngineInterface, e: { questions: readonly 
   const wait = waiting($, cwd, submission, caller)
   const terminal = next(e as never)
   const raced = await race(terminal, wait.done)
-  if ('page' in raced && succeeded(raced.page) && raced.page.doc.outcome === 'answered') {
-    return { result: askResultOf(e.questions, blocksOf(raced.page.doc), ids) }
-  }
+  const page = 'page' in raced && succeeded(raced.page) ? raced.page.doc : undefined
+  if (page?.outcome === 'answered') return { result: askResultOf(e.questions, blocksOf(page), ids) }
+  if (page?.outcome === 'commented') return { deny: commentedOn(page, submission) }
   wait.end()
   const ran = 'terminal' in raced ? raced.terminal : await terminal
   if (isAnswered(ran)) await record($, cwd, caller, givenOf(e.questions, ids, ran.result))
   else await withdraw($, cwd, caller, submission)
   return ran
+}
+
+/**
+ * What the agent is told of the person's comments on its questions, made on the page before they
+ * answered: the comments, and that the questions still wait there, to be waited on with `yard_wait`.
+ */
+function commentedOn(doc: Doc, submission: string): string {
+  const comments = Array.isArray(doc.comments) ? (doc.comments as { id?: unknown; text?: unknown }[]) : []
+  const said = comments.map(each => `On ${String(each.id)}: ${String(each.text)}`).join('\n')
+  return (
+    `The person commented on the Yard page before answering:\n${said}\n\n` +
+    `The questions still wait on the page as submission ${submission}. Answer the comment, then wait on it with yard_wait.`
+  )
 }
 
 /** A plan's outcome as Yard Log holds it, where the page decided it. */

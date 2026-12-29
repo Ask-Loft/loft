@@ -30,7 +30,7 @@ fn moved(files: &[&str]) -> [Made; 2] {
 }
 
 /// Changes the criterion [`ADDED`] otherwise than the main's approved spec diff does.
-fn sorted(scratch: &Scratch) {
+pub(super) fn sorted(scratch: &Scratch) {
     scratch.edit(
         ADD_A_BOOK_FILE,
         "appears on the shelf.",

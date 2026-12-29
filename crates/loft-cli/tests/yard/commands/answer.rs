@@ -41,6 +41,22 @@ fn an_answer_records_the_labels_or_the_person_s_own_words_and_the_person_s_notes
 }
 
 #[test]
+fn words_that_name_an_option_s_label_are_read_as_that_option_chosen_beside_the_person_s_words() {
+    let yard = asked();
+    yard.answer(
+        "s1",
+        r#"[{"block": "q1", "words": "  bottom "}, {"block": "q2", "words": "Green"}]"#,
+    );
+    let read = yard.read("s1", &[]);
+    let q1 = &block(&read, "q1")["answer"];
+    assert_eq!(q1["labels"], json!(["Bottom"]), "{q1}");
+    assert_eq!(q1["words"], "  bottom ");
+    let q2 = &block(&read, "q2")["answer"];
+    assert!(q2["labels"].as_array().is_none_or(Vec::is_empty), "{q2}");
+    assert_eq!(q2["words"], "Green");
+}
+
+#[test]
 fn a_decision_records_approved_or_rejected_with_the_person_s_reason() {
     let yard = asked();
     yard.answer(

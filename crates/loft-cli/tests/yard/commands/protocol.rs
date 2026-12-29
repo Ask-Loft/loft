@@ -217,11 +217,57 @@ fn the_report_names_the_claude_observation_format_one_beside_protocol_seven() {
     assert_eq!(report["claudeObservations"], 1);
 }
 
+/// The commands `loft yard assembly --help` lists, but `help`.
+fn assembly_commands() -> Vec<String> {
+    let help = Scratch::empty().loft(&["yard", "assembly", "--help"]);
+    let said = String::from_utf8_lossy(&help.stdout).into_owned();
+    (said.lines())
+        .skip_while(|line| !line.starts_with("Commands:"))
+        .skip(1)
+        .take_while(|line| line.starts_with("  "))
+        .filter_map(|line| line.split_whitespace().next())
+        .filter(|command| *command != "help")
+        .map(str::to_owned)
+        .collect()
+}
+
+#[test]
+fn the_report_lists_each_action_that_loft_yard_assembly_of_this_loft_runs() {
+    let report = protocol(&Scratch::empty(), None);
+    let listed: Vec<String> = (report["assemblyActions"].as_array())
+        .expect("assemblyActions")
+        .iter()
+        .map(|action| action.as_str().unwrap().to_owned())
+        .collect();
+    for action in ["start", "pause", "resume", "back", "pr", "size", "ship"] {
+        assert!(listed.iter().any(|each| each == action), "{listed:?}");
+    }
+    assert_eq!(listed, assembly_commands());
+    for action in &listed {
+        let help = Scratch::empty().loft(&["yard", "assembly", action, "--help"]);
+        assert_eq!(help.status.code(), Some(0), "{action}");
+    }
+    let unknown = Scratch::empty().loft(&["yard", "assembly", "launch", "--help"]);
+    assert_eq!(unknown.status.code(), Some(2));
+}
+
+#[test]
+fn the_actions_join_the_report_beside_every_field_it_gave_before() {
+    let report = protocol(&Scratch::empty(), None);
+    assert!(report.get("assemblyActions").is_some(), "{report}");
+    assert_eq!(report["protocol"], 7, "the protocol's version is unchanged");
+    for field in ["loft", "formats", "workingTree", "claudeObservations"] {
+        assert!(report.get(field).is_some(), "{field}: {report}");
+    }
+    let promised = current();
+    assert_eq!(broken(&promised, &schema_fields()), Vec::<String>::new());
+}
+
 #[test]
 fn one_report_holds_both_the_observation_format_and_that_yard_client_waits() {
     let yard = on_request(Yard::with_spec());
     let report = document("protocol", &yard.run(&["protocol"]));
-    assert_eq!(report["schema"], "loft-yard-protocol/5");
+    assert_eq!(report["schema"], "loft-yard-protocol/6");
     assert_eq!(report["protocol"], 7);
     assert_eq!(report["claudeObservations"], 1);
     assert_eq!(report["workingTree"]["onRequest"], true);

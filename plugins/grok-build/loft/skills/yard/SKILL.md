@@ -174,10 +174,22 @@ the write gave.
 - Put an approval or a plan that belongs to the same decision point in the same submission.
 - Keep option labels short so they fit the supported dialogs.
 
-The wait operation holds the turn until the person answers on the page or in the dialog, or the
-submission is withdrawn, or Yard Log is closed. Read the answers and outcomes from the wait's
-result before you go on, and act on them; where the person rejected something, the reason says
-what to change. Withdraw a submission that the work has overtaken rather than leave it waiting.
+Each time you send a submission, give the person the page's address that the write's result
+gives, in the words that tell them what waits on them, such as "Two questions wait on you at
+<address>". Where the session offers a tool that shows a web page beside it and the page is not
+shown there yet, open the page's address with that tool when you send your first submission.
+Where the result gives no address, tell the person so, and that they can answer in the dialog.
+
+The wait operation holds the turn until the person answers on the page or in the dialog, comments
+on the page, or the submission is withdrawn, or Yard Log is closed. Read the answers and outcomes
+from the wait's result before you go on, and act on them; where the person rejected something,
+the reason says what to change. Withdraw a submission that the work has overtaken rather than
+leave it waiting.
+
+A wait that ends `commented` gives the person's comments, each with the block it names. A comment
+is no answer and no decision: the blocks it names still wait on the person. Answer it in the
+chat, then wait on the submission again. Where a comment asks for a change, withdraw the
+submission, revise the block and send it again.
 
 ## Write what each stage produced
 

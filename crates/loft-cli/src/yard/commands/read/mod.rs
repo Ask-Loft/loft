@@ -13,7 +13,6 @@
 pub mod base_facts;
 pub mod behind;
 pub mod following;
-pub mod pinned;
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -36,7 +35,7 @@ use crate::yard::failure::{self, Failure};
 use crate::yard::page::briefing::{Where, briefing};
 use crate::yard::page::render_log::{Selection, closed_by, root, stages, submissions};
 use crate::yard::page::render_spec_diff;
-use crate::yard::session::guard::root_at;
+use crate::yard::session::guard::{pinned, root_at};
 use crate::yard::session::{session_files, totals};
 use crate::yard::working_tree::{Follows, resolve, target};
 use following::Following;
@@ -332,6 +331,12 @@ pub fn shown(
         fields["leftOut"] = json!(left_out);
     }
     let closed_by_merge = !log.is_closed() && branch.closed_by_merge(&log)?;
+    let marked = read_of(&log);
+    let log = if closed_by_merge {
+        read_as_shipped(log)
+    } else {
+        log
+    };
     fields["yardLog"] = root(&log, closed_by_merge);
     if let Some(assembly) = fields["yardLog"].get_mut("assembly") {
         // A labels file that does not read gives no label, as before a publish wrote one.
@@ -349,7 +354,18 @@ pub fn shown(
     if selection.submissions {
         fields["sent"] = crate::yard::page::render_log::sent(&log);
     }
-    Ok((fields, Some(read_of(&log))))
+    Ok((fields, Some(marked)))
+}
+
+/// `log`, which the base branch holds, as a read gives it: an Assembly reads as shipped, so each
+/// of its stages and tasks still open reads as closed, as the write that ships one closes them,
+/// with the Act of its last change; nothing is written.
+fn read_as_shipped(mut log: YardLog) -> YardLog {
+    if log.assembly().is_some() {
+        let last = log.root.acts.last().unwrap_or(&log.root.opened).clone();
+        yardlog::write::ship::close_open(&mut log, &last);
+    }
+    log
 }
 
 /// Adds to the Assembly a read gives in `fields`, where it gives one, the models its sessions'

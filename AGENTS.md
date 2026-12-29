@@ -145,7 +145,7 @@ a commit that changes them beside other files.
   (`~/.yard/` unless `LOFT_YARD_HOME` names an absolute directory) holds the shared server's
   `server.json`, server and lifecycle locks, stop requests, pause, startup records, diagnostic
   history, served trees and control token. It also keeps events, heartbeats, read revisions,
-  continuations, the launches of T3 delegates with their links to their launchers
+  the comments each agent's wait returned (`comments.json`), continuations, the launches of T3 delegates with their links to their launchers
   (`delegates.json`), the sessions that asked for Yard where `loft.yard` is `request`, each
   session's worktrees and main agent directory so work follows a stage to another worktree. Under
   `claude/` it stores handoffs, permission modes, each session's translator activity and the

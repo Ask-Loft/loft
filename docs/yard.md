@@ -239,6 +239,12 @@ holds another event under its id; any other event the server rejects names none,
 before. Once a session has worked where Loft is used, `loft` goes on hearing of it wherever it
 moves, until it ends.
 
+`loft yard protocol` also lists, in `assemblyActions` (from `loft-yard-protocol/6`), each action
+`loft yard assembly` runs. The mod's `yard_assembly` offers only those, or, for a `loft` that lists
+none, the actions of protocols 6 and 7: `start`, `back`, `pause`, `resume` and `pr`. A call naming
+another is refused, naming `action`, and runs nothing. Where a `loft yard` command refuses a call's
+usage, exiting 2, the tool error gives what `loft` printed on standard error.
+
 The guards need none of the mod's events to have arrived: the hooks keep each edit under `spec/`
 they hear, so the next call is judged by it at once, and they judge a call even where they cannot
 save what they keep.

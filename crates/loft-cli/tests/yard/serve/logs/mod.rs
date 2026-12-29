@@ -1,7 +1,9 @@
 //! What the page server serves of the trees registered with it: the trees kept in
 //! `~/.yard/trees.json`, each branch's Yard Log in each, the current branch's first and those
 //! carried from another branch after it, to read only; the person's answers and decisions sent
-//! from the page; and the changes it tells open pages of.
+//! from the page, and their comments; and the changes it tells open pages of.
+
+pub mod comments;
 
 use std::fs;
 use std::io::{BufRead, BufReader, Write};

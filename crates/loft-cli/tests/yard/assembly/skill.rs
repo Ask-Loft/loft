@@ -135,6 +135,17 @@ fn the_assembly_skill_tells_the_agent_to_name_the_branch_as_the_repository_names
 }
 
 #[test]
+fn the_assembly_skill_tells_the_agent_to_start_again_naming_the_base_where_the_repository_lacks_it()
+{
+    teaches(&[
+        "Where the start is refused for a base branch the repository lacks, start it again naming \
+         as its `base` the branch you cut the Assembly's branch from.",
+        "give the `base` only where a start was refused for a base branch the repository lacks, \
+         naming the branch you cut the Assembly's branch from.",
+    ]);
+}
+
+#[test]
 fn the_assembly_skill_tells_the_agent_to_give_the_person_the_name_the_short_key_and_the_page() {
     says(&[
         "Give the person the Assembly's name, the short form of its key and the address of the page",
@@ -418,6 +429,15 @@ fn the_assembly_skill_tells_the_agent_to_merge_nothing_and_record_the_merge_the_
 }
 
 #[test]
+fn the_assembly_skill_tells_the_agent_to_record_a_merge_at_whichever_station_the_assembly_stands() {
+    teaches(&[
+        "reports the pull request merged, record the merge",
+        "at whichever station the Assembly stands, as where the person sent it back from Ship and \
+         then merged its pull request",
+    ]);
+}
+
+#[test]
 fn the_assembly_skill_says_dropping_is_final() {
     says(&["Only the person drops an Assembly", "Dropping is final"]);
 }
@@ -442,5 +462,15 @@ fn the_assembly_skill_says_a_rejection_names_the_station_to_revise_in() {
     says(&[
         "A rejection names the station to work in next",
         "revise the work\nthere",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_says_a_gate_that_ends_a_station_moves_its_stages_so_the_agent_writes_neither()
+{
+    teaches(&[
+        "A gate that ends a station moves the stages by itself",
+        "marks that station's stage `done` and makes the next station's stage `active`",
+        "Write neither.",
     ]);
 }

@@ -4,15 +4,19 @@
 //! gives each recorded merge of a sub-assembly of that main that moved the base; the person is
 //! asked of a move with a base-move question, whose answer may send the Assembly back; a move
 //! or a rebase that waits on their answer holds the Assembly's gates and tasks; and the guards
-//! hold a rebase or a merge of the base mid-task and where the person did not choose it.
+//! hold a rebase or a merge of the base mid-task, between two tasks where its move changes what was
+//! agreed, and where the person did not choose it.
 
+mod agreed;
 mod answers;
 mod behind;
+mod carried;
 mod guards;
 mod holds;
 mod merges;
 mod questions;
 mod rebase;
+mod remote_base;
 mod touched;
 
 use serde_json::{Value, json};

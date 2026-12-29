@@ -95,6 +95,26 @@ fn a_main_ships_on_its_sub_assemblies_merges_naming_each_merge_and_each_drop() {
 }
 
 #[test]
+fn a_main_shipped_on_its_sub_assemblies_merges_closes_its_stages_still_open() {
+    let (yard, _, _) = main_at_ship();
+    let (code, shipped) = shipped(&yard, &level_git(&yard, &[]));
+    assert_eq!(code, Some(0), "{shipped}");
+    let read = yard.read("s1", &[]);
+    let statuses: Vec<(&str, &str)> = (read["stages"].as_array().unwrap().iter())
+        .map(|stage| {
+            let status = stage["version"]["body"]["status"].as_str().unwrap();
+            (stage["id"].as_str().unwrap(), status)
+        })
+        .collect();
+    let ship = statuses.iter().find(|(id, _)| *id == "ship");
+    assert_eq!(ship, Some(&("ship", "done")), "{statuses:?}");
+    assert!(
+        statuses.iter().all(|(_, status)| *status != "active"),
+        "{statuses:?}"
+    );
+}
+
+#[test]
 fn a_read_of_a_main_shipped_on_its_sub_assemblies_merges_gives_it_as_shipped_with_no_pull_request()
 {
     let (yard, _, _) = main_at_ship();

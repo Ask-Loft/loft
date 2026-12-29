@@ -126,6 +126,29 @@ impl Fields<'_> {
         })
     }
 
+    /// A sub-assembly's size, which it may leave out: one of the four, or a mapping of `size`,
+    /// `source` and `reach` as the intent's own `size` takes, kept as the size the mapping holds.
+    /// A size in neither shape is refused, naming both.
+    fn sub_size(&mut self) -> Option<Size> {
+        let found = self.raw("size")?;
+        let word = match found {
+            Value::Object(map) => map.get("size"),
+            given => Some(given),
+        };
+        let parsed = word.and_then(Value::as_str).and_then(Size::parse);
+        if parsed.is_none() {
+            let words = Size::words();
+            self.fault(
+                "size",
+                format!(
+                    "is in neither shape a sub-assembly's size takes: one of {words}, or a \
+                     mapping of `size`, `source` and `reach` as the intent's `size` takes"
+                ),
+            );
+        }
+        parsed
+    }
+
     /// A size of the four, which `name` may leave out; any other is refused, naming the four.
     fn size_of(&mut self, name: &'static str) -> Option<Size> {
         let words = Size::words();
@@ -195,7 +218,7 @@ impl Fields<'_> {
             let planned = SubPlan {
                 name: entry.optional_text("name"),
                 aims: entry.aim_numbers(),
-                size: entry.size_of("size"),
+                size: entry.sub_size(),
                 hidden_by: entry.optional_text("hiddenBy"),
             };
             let faults = entry.finish();

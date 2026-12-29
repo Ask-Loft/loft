@@ -65,6 +65,7 @@ pub fn refusal(refused: &Refused) -> Value {
         Refused::NoSubmission(_) => "no-submission",
         Refused::NotOpen { .. } => "not-open",
         Refused::NotMain => "not-main",
+        Refused::NoLongerWaits { .. } => "no-longer-waits",
     };
     failure::error(kind, &refused.to_string())
 }

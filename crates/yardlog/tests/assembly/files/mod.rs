@@ -210,6 +210,7 @@ fn records(log: &mut YardLog) {
         act: act(10, Actor::Agent(main_agent())),
         commit: "m1".to_owned(),
         at: Some(at(10)),
+        station: Some(StationId::parse("ship").unwrap()),
     });
 }
 

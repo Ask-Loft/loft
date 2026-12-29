@@ -1,16 +1,18 @@
 //! The rules that hold a rebase, a merge or a pull of an Assembly's base (the Feature "Follow the
 //! base"): an Assembly follows its base at Order, and at Build between two tasks, never in the
-//! middle of one, so that one is refused while a task is active, naming it; at Specify, QA and Ship
-//! a rebase would undo an approval or QA's proof, so that one is refused there unless the person
-//! answered a base-move question with a rebase for what it brings or a later commit. Both refuse
-//! whatever the repository's level, as the Assembly's other rules do.
+//! middle of one, so that one is refused while a task is active, naming it; between two tasks a
+//! move that changes what the intent or the approved spec diff agreed waits on the person, so that
+//! one is refused, naming the nodes it changes, as at Specify, QA and Ship, where a rebase would
+//! undo an approval or QA's proof, so that one is refused unless the person answered a base-move
+//! question with a rebase for what it brings or a later commit. Each refuses whatever the
+//! repository's level, as the Assembly's other rules do.
 
 use super::{Breach, Rule};
-use crate::assembly::base_move::{REBASE, REBASE_AND_BACK};
+use crate::assembly::base_move::{REBASE, REBASE_AND_BACK, nodes};
 use crate::log::YardLog;
 use crate::modes::Mode;
 use crate::record::assembly::Assembly;
-use crate::record::body::{Body, TaskState};
+use crate::record::body::{Body, TaskState, TouchedNode};
 use crate::record::line::{BUILD, QA, SHIP, SPECIFY};
 
 /// How a git command brings a revision into the branch.
@@ -50,6 +52,9 @@ pub struct Follow {
     pub active: Vec<String>,
     /// Why what it brings cannot be seen before it runs, where it cannot, a pull's own fetch apart.
     pub unseen: Option<Unseen>,
+    /// The spec nodes of what the intent or the approved spec diff agreed that the move of the
+    /// base the branch lacks changes, as measured at Build with no task active; none elsewhere.
+    pub changes: Vec<TouchedNode>,
 }
 
 /// Why what a rebase or a merge brings cannot be seen before it runs, so that no answer of the
@@ -91,8 +96,9 @@ pub fn follow_rule(assembly: Option<&Assembly>) -> Option<Rule> {
 }
 
 /// The breach of `follow` by an agent in `mode` where it brings the base into the branch of
-/// `assembly`: at Build while a task is active, and at Specify, QA or Ship where the person did not
-/// choose a rebase for it. None for a plain Yard Log and a shipped Assembly.
+/// `assembly`: at Build while a task is active, or with none active where its move changes what was
+/// agreed; and at Specify, QA or Ship; each but the first where the person did not choose a rebase
+/// for it. None for a plain Yard Log and a shipped Assembly.
 pub(super) fn follow(mode: Mode, follow: &Follow, assembly: Option<&Assembly>) -> Option<Breach> {
     let rule = follow_rule(assembly)?;
     let station = &assembly?.current()?.station;
@@ -112,6 +118,15 @@ pub(super) fn follow(mode: Mode, follow: &Follow, assembly: Option<&Assembly>) -
                 "Finish {tasks} first, and follow the base before the next task is made active."
             );
             (Rule::FollowBaseMidTask, what, vec![step])
+        }
+        Rule::FollowBaseMidTask if !follow.changes.is_empty() && !follow.chosen => {
+            let what = format!(
+                "{brings}, and its move changes what the intent or the approved spec diff \
+                 agreed: the spec nodes {}. An Assembly at Build asks the person before such a \
+                 move, and the person has not chosen a rebase for it.",
+                nodes(&follow.changes)
+            );
+            (Rule::FollowBaseUnasked, what, unasked(follow))
         }
         Rule::FollowBaseUnasked if !follow.chosen => {
             let what = format!(

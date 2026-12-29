@@ -7,10 +7,12 @@
 
 use std::path::Path;
 
+use clap::Subcommand;
 use serde_json::{Value, json};
 use yardlog::{Agent, Format};
 use yardlog_store::home::Home;
 
+use super::assembly::Action;
 use crate::finish::Finished;
 use crate::json;
 use crate::machine::version::VERSION;
@@ -18,7 +20,7 @@ use crate::out::outln;
 use crate::yard::args::ProtocolArgs;
 use crate::yard::session::uses_loft::{self, Acts, Shown};
 
-pub const SCHEMA: &str = "loft-yard-protocol/5";
+pub const SCHEMA: &str = "loft-yard-protocol/6";
 const OUTCOME: &str = "reported";
 
 /// The protocol's version, raised with each release that changes the input or the output of a
@@ -53,12 +55,24 @@ pub fn report() -> Value {
     })
 }
 
+/// Each action `loft yard assembly` of this `loft` runs, by the name its command line gives it, as
+/// `loft yard assembly --help` lists them: two builds of one prerelease carry one version and one
+/// protocol, and may still differ in these.
+fn assembly_actions() -> Vec<String> {
+    let assembly = Action::augment_subcommands(clap::Command::new("assembly"));
+    (assembly.get_subcommands())
+        .map(|action| action.get_name().to_owned())
+        .collect()
+}
+
 /// The command's own report: [`report`], which the page server sends to every page too, and what
 /// only the command reports: the directory that holds what belongs to the machine, what Yard Client
-/// does in the working tree, and the version of the Claude observation format that
-/// `loft yard claude hook` takes, which a mod that does not know the field passes over.
+/// does in the working tree, the version of the Claude observation format that
+/// `loft yard claude hook` takes and the actions of `loft yard assembly`, each of which a mod that
+/// does not know the field passes over.
 fn own(mut fields: Value, acts: &Acts) -> Value {
     fields["claudeObservations"] = json!(OBSERVATIONS);
+    fields["assemblyActions"] = json!(assembly_actions());
     if let Some(home) = Home::from_env() {
         fields["home"] = json!(home.dir().to_string_lossy());
     }

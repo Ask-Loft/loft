@@ -117,6 +117,10 @@ fn mark(log: &mut YardLog, revision: u64) {
                 .responses
                 .iter_mut()
                 .for_each(|r| settle(&r.act, &mut r.arrived));
+            block
+                .comments
+                .iter_mut()
+                .for_each(|c| settle(&c.act, &mut c.arrived));
         }
     }
     for submission in &mut log.root.submissions {

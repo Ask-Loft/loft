@@ -22,8 +22,8 @@ use yardlog::record::body::{Body, TaskState, Touched};
 use yardlog_store::Held;
 use yardlog_store::base::Behind;
 
-use super::behind::Against;
 use crate::yard::branch::{Branch, log_of};
+use crate::yard::session::guard::Against;
 
 /// What a change asks to learn of the Assembly's base.
 #[derive(Debug, Clone, Default)]

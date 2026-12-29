@@ -10,6 +10,7 @@
 use crate::log::{Given, Happened, Response, YardLog};
 use crate::record::assembly::{Assembly, Cycle, Deed};
 use crate::record::body::{Body, TakenBy, Verdict};
+use crate::record::line::SHIP;
 use crate::{Actor, Time};
 
 /// The decisions of a cycle, by who took them.
@@ -50,6 +51,7 @@ pub fn figures(log: &YardLog, now: Time, interrupted: Option<Time>) -> Vec<Figur
     };
     let now = now.unix_seconds();
     let held = paused(assembly, now, interrupted);
+    let merge = super::standing::merge_wait::spans(log, now);
     (assembly.cycles_in_order().into_iter())
         .map(|cycle| {
             let start = cycle.act.at.unix_seconds();
@@ -63,7 +65,9 @@ pub fn figures(log: &YardLog, now: Time, interrupted: Option<Time>) -> Vec<Figur
                 cycle.end.as_ref().map_or(u64::MAX, |end| end.act.revision),
             );
             let paused = overlap(&held, span);
-            let waiting = waiting(log, span, &held, now);
+            let at_ship = cycle.station.as_str() == SHIP;
+            let merge: &[Span] = if at_ship { &merge } else { &[] };
+            let waiting = waiting(log, (span, merge), &held, now);
             Figures {
                 cycle,
                 at_work: (span.1 - span.0).saturating_sub(paused + waiting),
@@ -115,9 +119,9 @@ fn paused(assembly: &Assembly, now: u64, interrupted: Option<Time>) -> Vec<Span>
     merged(recorded.chain(derived).collect())
 }
 
-/// How long, outside the `pauses`, a submission was open during `span`: from its send to its
-/// answer or withdrawal, or to `now` while it is open.
-fn waiting(log: &YardLog, span: Span, pauses: &[Span], now: u64) -> u64 {
+/// How long, outside the `pauses`, a submission was open during `span`, from its send to its
+/// answer or withdrawal, or to `now` while it is open, or the Assembly waited on a `merge`.
+fn waiting(log: &YardLog, (span, merge): (Span, &[Span]), pauses: &[Span], now: u64) -> u64 {
     let open = log.root.submissions.iter().filter_map(|submission| {
         let sent = submission.changes.first()?.act.at.unix_seconds();
         let closed = submission
@@ -127,7 +131,7 @@ fn waiting(log: &YardLog, span: Span, pauses: &[Span], now: u64) -> u64 {
             .map_or(now, |change| change.act.at.unix_seconds());
         Some((sent, closed.max(sent)))
     });
-    merged(open.collect())
+    merged(open.chain(merge.iter().copied()).collect())
         .into_iter()
         .map(|(start, end)| (start.max(span.0), end.min(span.1)))
         .filter(|(start, end)| start < end)

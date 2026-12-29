@@ -160,7 +160,7 @@ fn touched_words(touched: &Touched) -> String {
 }
 
 /// Each of `nodes` by its kind, its name and its key.
-fn nodes(nodes: &[TouchedNode]) -> String {
+pub(crate) fn nodes(nodes: &[TouchedNode]) -> String {
     let named: Vec<String> = (nodes.iter())
         .map(|node| format!("{} \"{}\" (`{}`)", node.kind, node.name, node.key))
         .collect();
