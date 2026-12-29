@@ -127,6 +127,8 @@ requirements:
     criteria:
       - key: 01a13070-322f-7493-9495-4071687baaed
         name: "An empty base file is read as an absent base."
+      - key: 01a2bdc8-1d13-769a-b984-88baefc6a5bd
+        name: "When both sides add `spec/lint.yaml` and one of them adds it empty, the merged file is the other side's."
       - key: 01a13070-322f-7493-9495-4072b60122a2
         name: "A conflicting field of a record that base lacks keeps the value that ours gave it."
   - key: 01a13070-322f-7493-9495-4073432ae6e5

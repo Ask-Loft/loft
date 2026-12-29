@@ -109,7 +109,9 @@ requirements:
       shall: "refuse and exit 1."
     criteria:
       - key: 01a156ad-1b9f-72a4-9f6c-30598f5aa935
-        name: "A working tree is the state the lock names when its state root is the lock's."
+        name: "A working tree is the state the lock names when its state root is the lock's and any `spec/lint.yaml` it holds is the one that state holds."
+      - key: 01a2bdc8-1d10-72d7-bb66-6b2e10587c74
+        name: "Under a lock of state view 1, the tree's `spec/lint.yaml` is compared with the one in the state the lock names, fetched from the remote by its publish sequence."
       - key: 01a156ad-1b9f-72a4-9f6c-305aca1dbe66
         name: "A working tree without a lock refuses such a pull."
       - key: 01a156ad-1b9f-72a4-9f6c-305bb99799ac

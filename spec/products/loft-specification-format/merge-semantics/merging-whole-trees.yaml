@@ -101,6 +101,8 @@ requirements:
         name: "`spec/lint.yaml` that one side changed is that side's file in the result."
       - key: 01a158d8-c6e0-708e-a3c7-64181f771baa
         name: "`spec/lint.yaml` that both sides changed to the same contents is those contents in the result."
+      - key: 01a2bdc8-1d12-73be-839f-2f0215504dea
+        name: "`spec/lint.yaml` that both sides added, one of them empty, is the other side's file in the result."
       - key: 01a2bbfa-c1d5-7301-8b90-ada715189ebb
         name: "`spec/berth.yaml` that one side added, changed or removed, and the other left as it was, is in the result as the first side left it."
       - key: 01a2bbfa-c1d5-7301-8b90-ada8177867c9
