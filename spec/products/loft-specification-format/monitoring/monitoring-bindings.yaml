@@ -15,6 +15,7 @@ requirements:
       form: ubiquitous
       system: "A monitoring binding"
       shall: "state one way to read one Quality Attribute."
+    body: "Where one event source is declared, `sources` adds nothing and may be left out. Once a second is declared, a monitoring binding that names neither reads no events rather than both, so the events of another system never enter a reading that did not ask for them."
     criteria:
       - key: 01a2bbfa-c1d6-73ab-811b-5356842875e7
         name: "A monitoring binding's fields are `name`, `qualityAttribute`, `event`, `reading`, `measure`, `threshold`, `window`, `minimumSample`, `sources`, `reads` and `counts`."
@@ -30,10 +31,16 @@ requirements:
         name: "`window` is the length of time whose events one reading takes together."
       - key: 01a2bbfa-c1d6-73ab-811b-535c718bd8a4
         name: "`minimumSample` is the number of events read that a window needs before its reading is judged."
+      - key: 01a2c1b4-a5c5-75af-80d9-723d51ebb3db
+        name: "In a monitoring binding without `minimumSample`, a window needs one event read before its reading is judged."
       - key: 01a2bbfa-c1d6-73ab-811b-535d85a0629b
         name: "`sources` lists the event sources whose events the monitoring binding reads."
       - key: 01a2bbfe-dde1-76cf-8d95-9118944e723a
         name: "Where the declaration declares one event source, a monitoring binding without `sources` reads the events of that source."
+      - key: 01a2c1b4-a5c5-75af-80d9-723ef0ef9231
+        name: "Where the declaration declares more than one event source, a monitoring binding without `sources` reads no events."
+      - key: 01a2c1b4-a5c5-75af-80d9-723f3b23d289
+        name: "A monitoring binding without `minimumSample`, `sources` or `reads` is read."
       - key: 01a2bbfa-c1d6-73ab-811b-535e9fed6554
         name: "Two monitoring bindings of one declaration that name one Quality Attribute are both read."
   - key: 01a2bbfa-c1d6-73ab-811b-535f3723f0fe
