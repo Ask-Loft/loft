@@ -254,7 +254,7 @@ requirements:
       - key: 01a2c0dd-e468-71bd-8dbf-6e54f4fc4318
         name: "`merge-base --is-ancestor <commit> <of>` exits 0 where the scenario gives the second commit as holding the first, as an ancestor or as itself, and exits 1 where it gives it as not holding the first."
       - key: 01a2c0dd-e468-71bd-8dbf-6e559e471903
-        name: "`merge-base --is-ancestor <commit> <of>` exits 128 with git's `Not a valid commit name` message for a pair of commits the scenario does not give."
+        name: "`merge-base --is-ancestor <commit> <of>` exits 128 for a pair of commits the scenario does not give, with git's `Not a valid commit name` message where the name it reports is a full commit id, and its `Not a valid object name` message for any other name, such as a branch that does not exist."
       - key: 01a2c0f3-8468-753b-bb52-e47c1d7fbe0f
         name: "Each of these calls run outside a repository exits 128 with git's message, except `config --type=bool --get`, which exits 1."
   - key: 01a25769-5c33-70f3-947d-62935c16c7b0
