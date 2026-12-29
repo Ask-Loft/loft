@@ -136,10 +136,14 @@ pub(super) fn follow(mode: Mode, follow: &Follow, assembly: Option<&Assembly>) -
                 "{brings} while {tasks} is active, and an Assembly at Build follows its base \
                  between two tasks, never in the middle of one."
             );
-            let step = format!(
+            let mut steps = Vec::new();
+            if let Some(Unseen::Unmeasured(_)) = &follow.unseen {
+                steps.push(FIND_WHY.to_owned());
+            }
+            steps.push(format!(
                 "Finish {tasks} first, and follow the base before the next task is made active."
-            );
-            (Rule::FollowBaseMidTask, what, vec![step])
+            ));
+            (Rule::FollowBaseMidTask, what, steps)
         }
         Rule::FollowBaseMidTask if follow.by == Integration::Pull || follow.unseen.is_some() => {
             let (why, steps) = unmeasured(follow);
@@ -194,12 +198,18 @@ fn tasks(active: &[String]) -> String {
     }
 }
 
+/// The step that makes a move git cannot measure measurable: finding why, by the reason it gives.
+const FIND_WHY: &str = "Find why git cannot measure the move, as its reason says, and follow the \
+                        base once it can.";
+
 /// The steps that let `follow`, a rebase of the base, through where the person must choose it: at
-/// Specify, QA or Ship, or at Build where its move changes what was agreed. They are the person's
-/// answer to a base-move question and, where what it brings cannot be read before it runs, the
-/// calls that let it be read, so that an answer can be seen to choose it ([`read_first`]).
+/// Specify, QA or Ship, or at Build where its move changes what was agreed. Where what it brings
+/// cannot be read before it runs, they first give the calls that let it be read, so that an answer
+/// can be seen to choose it ([`read_first`]), as a base-move question can name only a commit of
+/// the base as git last fetched it; then the person's answer to a base-move question.
 fn unasked(follow: &Follow) -> Vec<String> {
-    let mut steps = vec![
+    let mut steps = read_first(follow);
+    steps.extend([
         "Ask the person with a base-move question, a `question` whose `baseMove` names the commit \
          of the base it would bring, and go on as they answer."
             .to_owned(),
@@ -207,8 +217,7 @@ fn unasked(follow: &Follow) -> Vec<String> {
             "Follow the base only where they answer `{REBASE}` or `{REBASE_AND_BACK}…` for that \
              commit or a later one."
         ),
-    ];
-    steps.extend(read_first(follow));
+    ]);
     steps
 }
 
@@ -220,12 +229,7 @@ fn unmeasured(follow: &Follow) -> (String, Vec<String>) {
     let mut steps = read_first(follow);
     let why = match &follow.unseen {
         Some(Unseen::Unmeasured(reason)) => {
-            steps.push(
-                "Find why git cannot read the base, as git last fetched it, the commits it holds \
-                 that the branch lacks, or `spec/` at either end of them, and follow the base \
-                 once it can."
-                    .to_owned(),
-            );
+            steps.push(FIND_WHY.to_owned());
             format!(
                 ", since git cannot measure it: {}",
                 reason.trim_end_matches('.')

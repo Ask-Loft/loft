@@ -242,6 +242,40 @@ fn at_build_with_no_task_active_a_rebase_or_merge_of_a_local_base_ahead_of_the_b
     }
 }
 
+/// The Assemblies of the stations that hold a move to a commit the base as last fetched lacks:
+/// Build with no task active, Specify, QA and Ship, each in a repository whose local `develop`
+/// tracks `origin/develop`.
+fn stations() -> [(&'static str, Yard); 4] {
+    [
+        ("build", at_build()),
+        ("specify", tracked(specifying(Yard::with_spec()))),
+        ("qa", tracked(at_qa())),
+        ("ship", tracked(approved_to_ship())),
+    ]
+}
+
+/// Asserts that the hook denies `command` in `yard`, at `station`, as a move to a commit the base as
+/// last fetched lacks: saying to fetch the base and rebase onto it as fetched, and, where the person
+/// must choose the move, only then to ask them.
+fn denied_as_unfetched(station: &str, yard: &Yard, command: &str) {
+    let reason =
+        denial(yard, command).unwrap_or_else(|| panic!("{station}: not denied: {command}"));
+    let (onto, ask) = (reason.find(ONTO), reason.find("Ask the person"));
+    assert!(
+        reason.contains("`follow-base-unasked`") && onto.is_some(),
+        "{station}: {command}: {reason}"
+    );
+    assert_eq!(
+        ask.is_some(),
+        station != "build",
+        "{station}: {command}: {reason}"
+    );
+    assert!(
+        ask.is_none_or(|ask| onto < Some(ask)),
+        "{station}: {command}: {reason}"
+    );
+}
+
 /// A merge and a rebase of the branch checked out before, `-` and `@{-1}`.
 const PREVIOUS: [&str; 2] = ["git merge -", "git rebase @{-1}"];
 
@@ -255,21 +289,14 @@ fn previous_local(git: GitScenario, local: bool) -> GitScenario {
 }
 
 #[test]
-fn a_rebase_or_merge_of_a_commit_only_the_local_base_holds_is_denied_at_build_and_at_qa_by_any_name_it_is_given()
+fn a_rebase_or_merge_of_a_commit_only_the_local_base_holds_is_denied_at_build_specify_qa_and_ship_by_any_name_it_is_given()
  {
-    let mut qa = at_qa();
-    qa.git = tracking(qa.git.clone());
-    for (station, mut yard) in [("build", moved_at_build()), ("qa", qa)] {
+    for (station, mut yard) in stations() {
         let level = yard.git.clone();
         yard.git = previous_local(level.clone(), true);
         let _served = served(&yard);
         for command in PREVIOUS {
-            let reason = denial(&yard, command)
-                .unwrap_or_else(|| panic!("{station}: not denied: {command}"));
-            assert!(
-                reason.contains("`follow-base-unasked`") && reason.contains(ONTO),
-                "{station}: {command}: {reason}"
-            );
+            denied_as_unfetched(station, &yard, command);
         }
         // A commit the local base does not hold either is no move of the base.
         yard.git = previous_local(level, false);
@@ -310,23 +337,12 @@ fn by_commit() -> [String; 2] {
 #[test]
 fn a_rebase_or_merge_of_a_later_base_commit_than_the_base_as_fetched_is_denied_at_build_specify_qa_and_ship_saying_to_rebase_onto_it_as_fetched()
  {
-    let stations = [
-        ("build", at_build()),
-        ("specify", tracked(specifying(Yard::with_spec()))),
-        ("qa", tracked(at_qa())),
-        ("ship", tracked(approved_to_ship())),
-    ];
-    for (station, mut yard) in stations {
+    for (station, mut yard) in stations() {
         let level = yard.git.clone();
         yard.git = fetched_by_address(level.clone(), true);
         let _served = served(&yard);
         for command in by_commit() {
-            let reason = denial(&yard, &command)
-                .unwrap_or_else(|| panic!("{station}: not denied: {command}"));
-            assert!(
-                reason.contains("`follow-base-unasked`") && reason.contains(ONTO),
-                "{station}: {command}: {reason}"
-            );
+            denied_as_unfetched(station, &yard, &command);
         }
         // A commit fetched by address that does not hold the base as fetched is not the base's.
         yard.git = fetched_by_address(level, false);
@@ -390,7 +406,7 @@ fn at_qa_a_move_git_cannot_measure_is_denied_quoting_git_even_after_the_person_c
         "at `qa`",
         "since git cannot measure it: ",
         UNREADABLE,
-        "Find why git cannot read the base",
+        "Find why git cannot measure the move, as its reason says",
     ];
     for command in MEASURED {
         let reason = unmeasured(&yard, command, &words);
@@ -414,6 +430,8 @@ fn while_a_task_is_active_any_rebase_or_merge_is_denied_quoting_git_where_git_ca
         "may bring the base `develop` into the branch, since git cannot tell what it brings",
         UNREADABLE,
         "the task `work` (\"Build it\") is active",
+        "Next: 1. Find why git cannot measure the move, as its reason says",
+        "2. Finish the task `work`",
     ];
     for call in [YardCall::Upstream, YardCall::ShowRef] {
         yard.git = (readable.clone()).failing(Call::Yard(call), 128, &format!("{UNREADABLE}\n"));

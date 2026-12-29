@@ -40667,7 +40667,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
         name: "while_a_task_is_active_any_rebase_or_merge_is_denied_quoting_git_where_git_cannot_tell_what_the_base_tracks"
-        body: 4fdaf8405d6f5432a7055389b215a53ee7869befd86d49af6440cc56f5e5a55e
+        body: 42cf9eaebc7a7caba3fefd110668f2115ce55f1fa1b9ac3ebc7203c3f233e3a1
   - node: 01a2bc0a-10be-7187-b2ae-a3692104f67c
     reviewed: f64eb7982ad6c272f92dc9418009014b7c54355643cee19e4541b40525389446
     tests:
@@ -40774,8 +40774,8 @@ links:
     reviewed: d8b35574063fc0956bcbf4fcb51e15d53ae488ee047c57d22575b9c71d7665e2
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
-        name: "a_rebase_or_merge_of_a_commit_only_the_local_base_holds_is_denied_at_build_and_at_qa_by_any_name_it_is_given"
-        body: 5ac88dc5a57b9b56e490650d9e898a89add563db0bde78e48e9b5fdfd305637a
+        name: "a_rebase_or_merge_of_a_commit_only_the_local_base_holds_is_denied_at_build_specify_qa_and_ship_by_any_name_it_is_given"
+        body: fb6d8ae9673cc4cf3eb9386caf5f6d6d57d3b98f8503d02463096458f189e4f9
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
         name: "at_build_with_no_task_active_a_rebase_or_merge_of_a_local_base_ahead_of_the_base_as_fetched_is_denied_saying_to_rebase_onto_it_as_fetched"
         body: d99e04cec03f440c432e4d7c71731021966c11d5a09f735c879da6f2fd5d2ead
@@ -40787,7 +40787,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
         name: "a_rebase_or_merge_of_a_later_base_commit_than_the_base_as_fetched_is_denied_at_build_specify_qa_and_ship_saying_to_rebase_onto_it_as_fetched"
-        body: 1f9b4ec7e2abfb9629baa93e017e88ad8f58d5dc860fda86a25f78d28dc55d88
+        body: 18275ce19191db6d5291b285b4e43b544bf8756582eda8e46ea114f55fe5221d
   - node: 01a2c0dd-e46b-724f-8990-b0f53f11d8bc
     reviewed: 98fede3c7ef6da57b4b03051efb53ae018d1c5632094858e88ffc1058ba087d5
     tests:
@@ -40865,13 +40865,19 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
         name: "at_qa_a_move_git_cannot_measure_is_denied_quoting_git_even_after_the_person_chose_a_rebase"
-        body: ae1f43e2f9dbefafec4a24de4cac3d3b2fb1f01ba3c9615a0a485a9669fe7dec
+        body: 4538fc7cb3710b1222f02001e673157dc74c95453975d7cea064266ee2997f35
   - node: 01a2c2c6-aae7-76bf-abe5-66786952b526
     reviewed: 8d0b20345f153ca50eef3175fb9c83b1c86e670ce4567fa6d2508917ec61ed51
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
         name: "a_rebase_or_merge_of_a_later_base_commit_than_the_base_as_fetched_is_denied_at_build_specify_qa_and_ship_saying_to_rebase_onto_it_as_fetched"
-        body: 1f9b4ec7e2abfb9629baa93e017e88ad8f58d5dc860fda86a25f78d28dc55d88
+        body: 18275ce19191db6d5291b285b4e43b544bf8756582eda8e46ea114f55fe5221d
+  - node: 01a2c37f-2533-7291-b70c-411c99468f55
+    reviewed: ccf7dce42493d91b5ad48281dccf2db17865ab2edbf451e17c0f94a5d2fc57cd
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
+        name: "a_rebase_or_merge_of_a_commit_only_the_local_base_holds_is_denied_at_build_specify_qa_and_ship_by_any_name_it_is_given"
+        body: fb6d8ae9673cc4cf3eb9386caf5f6d6d57d3b98f8503d02463096458f189e4f9
   - node: 01a298d5-86f0-75c5-89ca-82baad9ed895
     reviewed: bf5d79afb28ac407c3fcf50d64b856cecc12eae0995d2fab6e35e7bf82f5ad5a
     tests:
