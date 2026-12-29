@@ -2150,6 +2150,9 @@
               "description": "A read's without `--reports`: the size of that report in bytes",
               "type": "integer",
               "minimum": 0
+            },
+            "reportCounts": {
+              "$ref": "#/$defs/body/oneOf/7/properties/reportCounts"
             }
           }
         },

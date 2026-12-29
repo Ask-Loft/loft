@@ -19,7 +19,7 @@ mod loft;
 pub use approval::answer_fields;
 use approval::document_fields;
 use loft::loft_body;
-pub use loft::without_reports;
+pub use loft::{sized, without_reports};
 
 /// An actor: an agent by its host and session and, for a subagent, its id and type; or the
 /// person by name and email.

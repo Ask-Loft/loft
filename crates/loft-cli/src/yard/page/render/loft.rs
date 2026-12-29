@@ -47,22 +47,26 @@ pub fn without_reports(stages: &mut Value) {
         .flatten()
         .filter(|block| block["kind"] == "loft");
     for block in blocks {
-        sized(block.get_mut("version"));
         let versions = block.get_mut("versions").and_then(Value::as_array_mut);
         for version in versions.into_iter().flatten() {
-            sized(Some(version));
+            body_sized(version);
+        }
+        if let Some(version) = block.get_mut("version") {
+            body_sized(version);
         }
     }
 }
 
 /// Gives the report of a version's body by its size, and by its counts where it keeps them.
-fn sized(version: Option<&mut Value>) {
-    let Some(fields) = version
-        .and_then(|version| version.get_mut("body"))
-        .and_then(Value::as_object_mut)
-    else {
-        return;
-    };
+fn body_sized(version: &mut Value) {
+    if let Some(fields) = version.get_mut("body").and_then(Value::as_object_mut) {
+        sized(fields);
+    }
+}
+
+/// Gives the report `fields` holds by its size in bytes as JSON, and by the counts it keeps of its
+/// lists where it keeps them, in place of the report itself.
+pub fn sized(fields: &mut Map<String, Value>) {
     if let Some(report) = fields.remove("report") {
         let bytes = serde_json::to_vec(&report).map_or(0, |bytes| bytes.len());
         fields.insert("reportBytes".to_owned(), json!(bytes));

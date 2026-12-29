@@ -16,11 +16,12 @@ use yardlog::assembly::{gates, parts};
 use yardlog::log::{Block, Version};
 use yardlog::record::answer::Answer;
 use yardlog::record::assembly::Accepted;
-use yardlog::record::body::{Body, TaskState};
+use yardlog::record::body::{Body, TaskState, View};
 use yardlog::record::line::BUILD;
 
 use super::{blast_radius, counts, lists, loft};
 use crate::yard::page::render::{act, answer_fields};
+use crate::yard::page::views;
 
 /// Gives the Assembly `assembly` of the sub-assembly whose Yard Log is `sub` what it took from its
 /// main, whose Yard Log is `main`, and its part as its spec diff while its own gate spec approved
@@ -39,7 +40,8 @@ pub fn put(sub: &YardLog, main: &YardLog, assembly: &mut Value) {
         .map(|node| node.key.to_string())
         .collect();
     let whole = Value::from(&loft.report);
-    let report = narrowed(&whole, &keys);
+    let mut report = narrowed(&whole, &keys);
+    views::count(&mut report, View::SpecChange);
     if gates::standing_pin(sub).is_none() {
         assembly["specDiff"] = spec_diff(sub, &report, (view, version), taken.state_root);
     }

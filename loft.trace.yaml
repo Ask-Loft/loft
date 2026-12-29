@@ -53454,6 +53454,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/took.rs"
         name: "a_read_without_reports_gives_the_size_of_the_report_of_a_sub_assembly_s_part"
         body: 48c0aa70bf7c000bb81fd1ec05b3f9e8c1a0b6fc3933095d6db5c8474d26b53a
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/on_page/took.rs"
+        name: "a_read_without_reports_gives_the_counts_of_the_report_of_a_sub_assembly_s_part"
+        body: a2ab984759a61137c8aa6d4f71ed014a526442b3b05ab3223b6bc27b40591721
   - node: 01a2bc0a-10be-7187-b2ae-a3fa78613ca7
     reviewed: d62095beb107d872ab6be55b4ef23b0ee1a7a607d73c12d358324594044e4490
     tests:

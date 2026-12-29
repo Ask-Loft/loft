@@ -170,6 +170,19 @@ fn a_read_without_reports_gives_the_size_of_the_report_of_a_sub_assembly_s_part(
 }
 
 #[test]
+fn a_read_without_reports_gives_the_counts_of_the_report_of_a_sub_assembly_s_part() {
+    let (_, given) = started();
+    let took = &given["yardLog"]["assembly"]["took"];
+    let counts = took["reportCounts"]
+        .as_array()
+        .unwrap_or_else(|| panic!("{took}"));
+    for list in ["graph.diff", "status.base.changed"] {
+        let counted = json!({"list": list, "items": 1});
+        assert!(counts.contains(&counted), "{list}: {took}");
+    }
+}
+
+#[test]
 fn qa_s_proof_of_a_sub_assembly_covers_its_part_and_a_criterion_with_no_linked_test_reads_as_not_verified()
  {
     let yard = main_planned();
