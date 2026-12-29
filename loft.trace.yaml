@@ -19452,12 +19452,24 @@ links:
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "every_package_holds_the_license_and_the_notices"
         body: 092e69c4902b91c814bfc8e981c6fe45bd5dd61ed6795cb1996c660132fc2c40
-  - node: 01a29cc5-97b0-73b7-bd4a-c6eecf3fe8e0
-    reviewed: 39d523cf5b515a637f530def5886db492ed81f5f7f37f6d551f819992ab5eb4b
+  - node: 01a2bba4-fc02-7330-a377-517415095997
+    reviewed: 9b7d9f2300b09ac21b958abc5603ed749cee428946d84decc071ba09c46eae43
     tests:
-      - file: "crates/loft-cli/tests/release/archives/mod.rs"
-        name: "the_notices_hold_the_whole_text_of_mermaid_s_license"
-        body: 6158d26c0b86b9eea778e30b080885a23f71f72ddecf3305e50b2ab85bf96b4d
+      - file: "crates/loft-cli/tests/release/notice.rs"
+        name: "the_notices_name_every_work_the_page_vendors_with_its_release_and_copyright"
+        body: 20a897c7b377b0a6804f021d68ba3c7fc3e9ba6734fe86ef9fa6e550b0d0944b
+  - node: 01a29cc5-97b0-73b7-bd4a-c6eecf3fe8e0
+    reviewed: 21e23be08bc86be5389ea48df9705163ec9f7a2707e7ff7b673f81ba31c2d566
+    tests:
+      - file: "crates/loft-cli/tests/release/notice.rs"
+        name: "the_notices_hold_the_whole_license_of_every_work_the_page_vendors"
+        body: cbd0073300ff9350fba40432378deb11bab20e74cb898bdf38f362810c000983
+  - node: 01a2bba4-fc02-7330-a377-5175c2b8743c
+    reviewed: aaf93f3292e9656d067f36feb4f0f81125bebfb9ba2da5477dc8dca711c02dd3
+    tests:
+      - file: "crates/loft-cli/tests/release/notice.rs"
+        name: "the_notices_say_where_to_get_the_source_of_elk_and_of_each_library_compiled_into_it"
+        body: ad7bd2775c7fa8f723fc45f551285e0decc46c0c33bbb9cb4f1a3dc906a872e1
   - node: 01a29cc5-97b0-73b7-bd4a-c6ef2885d7ef
     reviewed: 46dccf6dd0c88382dad1306661d6c668231fe5923e4dc59131c8b2e8f9b436ee
     tests:
