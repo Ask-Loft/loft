@@ -14,10 +14,11 @@ pub struct MonitoringBinding {
     pub event: EventKindName,
     pub reading: Reading,
     pub window: Window,
-    /// The number of events read that a window needs before its reading is judged.
+    /// The number of events read that a window needs before its reading is judged; one where the
+    /// binding gives none.
     pub minimum_sample: Option<u64>,
     /// The event sources whose events it reads; empty where the binding names none, and reads
-    /// those of the one source that the declaration declares.
+    /// those of the one source that the declaration declares, or no event where it declares more.
     pub sources: Vec<SourceName>,
     /// What chooses the events it reads; empty where it reads every event of the kind.
     pub reads: Vec<Choice>,
@@ -43,6 +44,7 @@ impl MonitoringBinding {
 
 /// How the events of a window become one number, with what that way needs.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Reading {
     /// The measure's values, combined as a Quality Attribute's target of the same aggregation
     /// combines them. `P95`, `P99` and `Median` take the smallest value that at least 95%, 99% or
@@ -63,6 +65,7 @@ pub enum Reading {
 
 /// What the `reading` of a monitoring binding may be.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum ReadingName {
     P95,
     P99,
@@ -91,17 +94,38 @@ impl ReadingName {
     /// The fields that this reading needs, which other readings do not all take.
     #[must_use]
     pub const fn fields(self) -> &'static [&'static str] {
-        match self {
-            Self::Share => &["counts"],
-            Self::ShareOver => &["measure", "threshold"],
-            _ => &["measure"],
+        match self.basis() {
+            Basis::Values(_) => &["measure"],
+            Basis::Counted => &["counts"],
+            Basis::Over => &["measure", "threshold"],
         }
     }
 
-    /// The aggregation of the same name, for a reading that combines a measure's values.
-    pub(crate) fn aggregation(self) -> Option<QualityAggregation> {
-        QualityAggregation::parse(self.as_str())
+    /// What the reading makes its number of.
+    pub(crate) const fn basis(self) -> Basis {
+        match self {
+            Self::P95 => Basis::Values(QualityAggregation::P95),
+            Self::P99 => Basis::Values(QualityAggregation::P99),
+            Self::Median => Basis::Values(QualityAggregation::Median),
+            Self::Mean => Basis::Values(QualityAggregation::Mean),
+            Self::Maximum => Basis::Values(QualityAggregation::Maximum),
+            Self::Minimum => Basis::Values(QualityAggregation::Minimum),
+            Self::Total => Basis::Values(QualityAggregation::Total),
+            Self::Share => Basis::Counted,
+            Self::ShareOver => Basis::Over,
+        }
     }
+}
+
+/// What a reading makes its number of, which settles the fields it needs.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Basis {
+    /// A measure's values, combined as the aggregation of the reading's own name combines them.
+    Values(QualityAggregation),
+    /// The events that `counts` chooses.
+    Counted,
+    /// The events whose measure is over the threshold.
+    Over,
 }
 
 /// The length of time whose events one reading takes together: a number of whole hours that
@@ -145,6 +169,7 @@ impl Choice {
 /// The values an entry lists, and whether an event matches by having one of them or by having
 /// none of them.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Values {
     Is(Vec<ListedValue>),
     Not(Vec<ListedValue>),

@@ -113,11 +113,18 @@ fn marked(text: &str) -> String {
 }
 
 /// The fields that `reading` needs of those that only some readings take.
-const fn needed(reading: ReadingName) -> &'static [&'static str] {
+fn needed(reading: ReadingName) -> &'static [&'static str] {
     match reading {
         ReadingName::Share => &["counts"],
         ReadingName::ShareOver => &["measure", "threshold"],
-        _ => &["measure"],
+        ReadingName::P95
+        | ReadingName::P99
+        | ReadingName::Median
+        | ReadingName::Mean
+        | ReadingName::Maximum
+        | ReadingName::Minimum
+        | ReadingName::Total => &["measure"],
+        added => panic!("say here what `{}` needs", added.as_str()),
     }
 }
 

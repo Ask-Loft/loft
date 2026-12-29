@@ -24,7 +24,7 @@ use loftspec::model::edge::{Edge, SubjectRole};
 use loftspec::model::hash::{Roots, hash_document};
 
 use crate::common::publishing::{at, clean_main, clean_on};
-use crate::common::text::{declared, linted};
+use crate::common::text::{DECLARATION, declared, linted};
 use crate::common::{key, label, small_document};
 
 fn on(branch: Option<&str>) -> RepoState {
@@ -183,7 +183,7 @@ fn a_connected_documents_publish_not_made_as_its_remote_stops_short_of_a_lock() 
 #[test]
 fn a_connected_documents_publish_not_made_as_its_remote_gives_the_state_root_of_its_whole_tree() {
     let lint = Some("rules:\n  - rule: SH-002\n    enabled: false\n");
-    let monitoring = Some("sources:\n  - name: shelf\nevents:\n  - name: search\n");
+    let monitoring = Some(DECLARATION);
     let (files, lock) = connected();
     let state = |lint, monitoring| {
         let files = declared(&linted(&files, lint), monitoring);

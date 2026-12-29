@@ -48,7 +48,8 @@ assertions are read with:
 `loft check` looks up nothing that a monitoring binding names. In a review of a whole document,
 and of a change to `spec/berth.yaml` or to a Quality Attribute it reads, read every binding of the
 file, changed or not: compare the key it gives with the Quality Attribute that carries it, and each
-name in it with what `sources` and `events` declare.
+name in it with what `sources` and `events` declare. Where the file declares more than one event
+source, report each binding that names none: it reads no events.
 
 `loft review --node <label>` narrows either kind of review to one node and what lies beneath it.
 
