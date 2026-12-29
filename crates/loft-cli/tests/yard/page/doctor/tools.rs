@@ -98,6 +98,18 @@ fn without_session_the_report_gives_the_check_of_servers_named_loft_and_says_wha
 }
 
 #[test]
+fn a_local_server_named_loft_of_a_directory_above_the_repository_is_no_fault() {
+    let yard = open();
+    let tree = yard.scratch.0.canonicalize().unwrap();
+    let above = tree.parent().unwrap();
+    let server = json!({"type": "http", "url": "https://loft.example/mcp"});
+    let user = json!({"projects": {above.to_str().unwrap(): {"mcpServers": {"loft": server}}}});
+    fs::write(yard.scratch.home().join(".claude.json"), user.to_string()).unwrap();
+    let doc = doctored(&yard, None, false);
+    assert_eq!(check(&doc, "claude-mcp")["state"], "clear", "{doc}");
+}
+
+#[test]
 fn each_mcp_server_named_loft_is_a_fault_named_with_its_configuration_enabled_or_not_and_to_be_renamed()
  {
     let yard = open();

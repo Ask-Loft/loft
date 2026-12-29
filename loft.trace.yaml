@@ -62652,6 +62652,9 @@ links:
       - file: "crates/loft-cli/tests/yard/page/doctor/tools.rs"
         name: "each_mcp_server_named_loft_is_a_fault_named_with_its_configuration_enabled_or_not_and_to_be_renamed"
         body: 23123a4e3feca10e5ea338e8069b102a7414875aaa7aab53c297bd53085b82f6
+      - file: "crates/loft-cli/tests/yard/page/doctor/tools.rs"
+        name: "a_local_server_named_loft_of_a_directory_above_the_repository_is_no_fault"
+        body: b8c6bd1e4db4222db540dcd1841ba5a5267867c2a439ef3fbccf84377b85ae2e
   - node: 01a2bc0a-10bc-7633-9fb1-b7ede7cf0703
     reviewed: a6438825eeff2947fd16a915c3e35af7d73cfb1cb2089272a1cd95d279dc94b6
     tests:

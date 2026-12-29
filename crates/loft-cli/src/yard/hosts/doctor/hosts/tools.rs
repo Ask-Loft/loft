@@ -43,9 +43,13 @@ pub(super) fn inspect(report: &mut Report, cwd: &Path, session: Option<&str>) {
 }
 
 /// Each configuration of Claude Code that names a server [`NAME`] for `cwd`, by its file and
-/// scope: the user's and the projects' in `.claude.json`, each `.mcp.json` from `cwd` up to the
-/// repository's top, and the managed one.
+/// scope: the user's in `.claude.json`, and its projects' for each directory from `cwd` up to the
+/// repository's top, each `.mcp.json` there, and the managed one. A project of `.claude.json`
+/// above the repository, such as the home directory, is another project.
 fn servers(cwd: &Path) -> Vec<String> {
+    let cwd = fs::canonicalize(cwd).unwrap_or_else(|_| cwd.to_path_buf());
+    let top = cwd.ancestors().position(|dir| dir.join(".git").exists());
+    let repository: Vec<&Path> = cwd.ancestors().take(top.map_or(1, |at| at + 1)).collect();
     let mut found = Vec::new();
     let place = |file: &Path, scope: &str| format!("{} ({scope} scope)", file.display());
     if let Some(file) = directory("CLAUDE_CONFIG_DIR", "").map(|dir| dir.join(".claude.json"))
@@ -55,13 +59,12 @@ fn servers(cwd: &Path) -> Vec<String> {
             found.push(place(&file, "user"));
         }
         let projects = config["projects"].as_object().into_iter().flatten();
-        let mut local = projects.filter(|(path, _)| within(cwd, Path::new(path)));
+        let mut local = projects.filter(|(path, _)| among(&repository, Path::new(path)));
         if local.any(|(_, project)| names(&project["mcpServers"])) {
             found.push(place(&file, "local"));
         }
     }
-    let top = cwd.ancestors().position(|dir| dir.join(".git").exists());
-    for dir in cwd.ancestors().take(top.map_or(1, |at| at + 1)) {
+    for dir in repository {
         let file = dir.join(".mcp.json");
         if read(&file).is_some_and(|config| names(&config["mcpServers"])) {
             found.push(place(&file, "project"));
@@ -79,9 +82,10 @@ fn names(servers: &Value) -> bool {
     servers.get(NAME).is_some()
 }
 
-/// Whether `cwd` lies in the project directory `project`, as given or as it resolves.
-fn within(cwd: &Path, project: &Path) -> bool {
-    cwd.starts_with(project) || fs::canonicalize(project).is_ok_and(|real| cwd.starts_with(real))
+/// Whether the project directory `project`, as given or as it resolves, is one of `dirs`.
+fn among(dirs: &[&Path], project: &Path) -> bool {
+    let real = fs::canonicalize(project).ok();
+    (dirs.iter()).any(|dir| *dir == project || real.as_deref() == Some(*dir))
 }
 
 /// Whether the Claude Code `session` sees Yard's tools, by what the Yard home keeps of it.
