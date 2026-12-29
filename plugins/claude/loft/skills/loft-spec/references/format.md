@@ -632,7 +632,7 @@ binding names: compare each key and each name in it with what declares it yourse
 
 | `reading` | Takes | Gives |
 |---|---|---|
-| `p95`, `p99`, `median` | `measure` | the smallest of the measure's values that at least 95%, 99% or 50% of them do not exceed |
+| `p95`, `p99`, `median` | `measure` | the measure's values combined, as the `aggregation` of that name combines them: the smallest value that at least 95%, 99% or 50% of them do not exceed |
 | `mean`, `maximum`, `minimum`, `total` | `measure` | the measure's values combined, as the `aggregation` of that name combines them |
 | `share` | `counts` | the percentage of the events read that `counts` chooses |
 | `share_over` | `measure`, `threshold` | the percentage of the events read whose measure is greater than `threshold` |
@@ -645,8 +645,9 @@ binding names: compare each key and each name in it with what declares it yourse
 
 An entry holds exactly one of `is` and `not`, and an event is chosen when it matches every entry.
 A value that begins with a digit and holds only digits and at least one `x`, such as `5xx`, is a
-pattern: each `x` stands for any one digit. The empty value is `""`. Write each value of the file
-on the line of its field or its dash, never as a literal block.
+pattern: each `x` stands for any one digit. Any other value stands for itself alone, `5XX` in
+capitals too. The empty value is `""`. Write each value of the file on the line of its field or its
+dash, never as a literal block.
 
 A name is a lowercase letter and at most 62 more lowercase letters, digits and underscores. An
 event source's name may also begin with a digit and hold dots and hyphens. No list names one thing

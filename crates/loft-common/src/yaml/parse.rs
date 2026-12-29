@@ -301,7 +301,8 @@ fn starts_field(text: &str) -> bool {
 }
 
 /// The field name of a mapping line and the offset of its value: a letter followed by letters
-/// and digits, a colon, then the end of the line or spaces.
+/// and digits, a colon, then the end of the line, a space or a tab. The offset may be a tab's,
+/// which [`scalar::inline`] refuses.
 fn field<'t>(line: &Line<'t>) -> Result<(&'t str, usize), Error> {
     let text = line.text;
     let error = |at: usize, kind| Err(Error::at(line.position(at), kind));

@@ -112,10 +112,18 @@ published state or a branch's draft over a tree still at its lock; run them only
 asks.
 
 `spec/lint.yaml`, `spec/berth.yaml` and each copy of another document's Interface are not merged
-by key. Where your tree and the head both changed one since the lock, `loft pull` names it and
-writes nothing, and goes on refusing a file you merge by hand. Keep your version aside, put the
-file back as the publish that the lock names left it, which that publish's commit holds, run
-`loft pull`, and make your change again in the pulled file.
+by key. Where your tree and the head changed one to different contents since the lock,
+`loft pull` names it and writes nothing, and goes on refusing a file you merge by hand:
+
+1. Keep your version of the file outside `spec/`.
+2. Undo each change to the file that no publish holds yet: put it back as it was before them, or
+   remove it if the tree added it. The commit that holds the lock may hold your version too, when
+   an earlier `loft pull` wrote that lock.
+3. Run `loft pull` again.
+4. Make your change again in the pulled file.
+
+Never edit a copy. In step 2 undo the move of its pin, with each reference to a node that only
+your copy holds; in step 4 run `loft interface update` instead, then put those references back.
 
 ## Verify in CI
 
@@ -131,8 +139,12 @@ key, and each record of `.yard/`: two branches that edit different nodes, or dif
 one node, merge cleanly. `spec/lint.yaml`, `spec/berth.yaml` and each copy of another document's
 Interface are taken whole, from the branch that changed one. Where both did, git reports the file
 as conflicted, but it holds one branch's text alone, with no conflict record or marker, and
-`loft check` passes. `git show :3:<file>` prints the other branch's: bring its change in by hand
-before `git add`, or, for a copy, take one branch's file as it is.
+`loft check` does not report it. `git show :3:./<file>` prints the other branch's text: bring its
+change in by hand before `git add`. Of two branches' copies, take the one with the higher
+`publishSequence` as it is, then run `loft check`, which reports a reference that it cannot
+answer. Where one branch removed such a file and the other changed it, git runs no driver and
+leaves the changed text in the tree: ask the user whether to keep the removal, with `git rm`, or
+the change, with `git add`.
 
 When git runs the driver through something other than a `loft` on its search path, pass the
 command that starts it: `loft merge-driver --install --command "npx --no-install loft"`. When
