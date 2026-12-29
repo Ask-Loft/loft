@@ -357,8 +357,12 @@ pub(super) fn answer(
                 Some(false) => Reply::fail(1, ""),
                 None => {
                     // git names the first of the two it holds no commit of: as a commit's name
-                    // where it is a full id, and as an object's otherwise.
-                    let held = |commit: &&str| holds_commit(repository, commit);
+                    // where it is a full id, and as an object's otherwise. `HEAD` names one once
+                    // the branch has a commit.
+                    let committed = repository.head.commit.is_some();
+                    let held = |commit: &&str| {
+                        (*commit == "HEAD" && committed) || holds_commit(repository, commit)
+                    };
                     let unknown = operands[..2].iter().find(|commit| !held(commit));
                     let named = unknown.unwrap_or(&operands[0]);
                     let kind = if full_id(named) { "commit" } else { "object" };

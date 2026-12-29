@@ -26028,6 +26028,9 @@ links:
       - file: "crates/yardlog-store/tests/position/behind.rs"
         name: "the_simulator_answers_the_log_of_a_moved_base_and_whether_a_commit_holds_another_as_git_does"
         body: 6a12ff0c429ec67348784f534c6d4839040b60323614fe47d2e80d7cd0895884
+      - file: "crates/software-plant/tests/git_yard.rs"
+        name: "an_unscripted_is_ancestor_pair_never_names_head_as_a_commit_git_does_not_hold_once_head_has_one"
+        body: eb4b3378e3e779bf4bf5a93e6789dac74b40cf62bffb4c15cdd929591045bf91
   - node: 01a2c0f3-8468-753b-bb52-e47c1d7fbe0f
     reviewed: 878ba27f472b8fef9a6d136f766815456476fe951fcf188c6b8dd70a90e0dafb
     tests:
