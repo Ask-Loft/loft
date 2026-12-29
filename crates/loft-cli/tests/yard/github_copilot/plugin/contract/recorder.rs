@@ -20,36 +20,39 @@ home = Path(sys.argv[2])
 begins, session.QUIET, session.PATIENCE = json.loads(sys.argv[3])
 records = home / "records"
 records.mkdir()
-# Says that it runs for as long as it is heard, and then replies.
+# Takes its input, says that it runs for as long as it is heard, and then replies.
 slow = home / "slow"
-slow.write_text('#!/bin/sh\nyes > "$SAYS"\necho "{}"\n')
+slow.write_text('#!/bin/sh\ncat > /dev/null\nyes >&"$SAYS"\necho "{}"\n')
 slow.chmod(0o755)
 session.recorder(home / "loft", slow, records)
+# Begins far from 0 and sleeps a little longer than asked, as the machine's time does.
 class Time:
-    now = 0
+    now = began = 1000
     def monotonic(self):
         return self.now
     def sleep(self, seconds):
-        assert self.now <= session.PATIENCE, "the session is not given up"
-        self.now += seconds
+        assert self.now <= self.began + session.PATIENCE, "the session is not given up"
+        self.now += seconds + 0.001
         hooks.run(blocking=False)
 session.time = Time()
 hooks = sched.scheduler(session.time.monotonic)
-def begin(event):
+def begin(event, ends):
     heard, says = os.pipe()
     hook = subprocess.Popen(
-        [home / "loft", "yard", "hook"], env=dict(os.environ, SAYS=f"/dev/fd/{says}"),
+        [home / "loft", "yard", "hook"], env=dict(os.environ, SAYS=str(says)),
         pass_fds=[says], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True)
     os.close(says)
     hook.stdin.write(json.dumps({"hook_event_name": event}))
     hook.stdin.close()
-    assert os.read(heard, 1), "a hook ended before it ran its program"
-    hooks.enter(0.5, 0, end, (hook, heard))
+    said = os.read(heard, 1)
+    assert said, "a hook ended before it ran its program"
+    hooks.enterabs(ends, 0, end, (hook, heard))
 def end(hook, heard):
     os.close(heard)
     hook.wait()
 for event, late in begins:
-    hooks.enterabs(late, 0, begin, (event,))
+    at = session.time.began + late
+    hooks.enterabs(at, 0, begin, (event, at + 0.5))
 kept = session.recorded(records)
 print(json.dumps(sorted(run["hook"]["hook_event_name"] for run in kept)))
 "#;
