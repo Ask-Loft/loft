@@ -5,16 +5,18 @@
 //! names an ancestor, or the upstream of either; and where the branch does not hold that revision
 //! yet. Under any other name, a revision brings the base where git resolves it to a commit the
 //! base as last fetched holds and the branch does not, such as a commit's id, a tag, `FETCH_HEAD`
-//! or the branch checked out before, `-` or `@{-1}`; and one the guard cannot read, a word the
-//! shell expands or `@{-1}` once a checkout of the same call moved it, counts as the base. A pull
-//! fetches first, so one that names the base brings it whatever the branch holds, and so does a
-//! rebase or a merge after a fetch of the same call, which also counts `FETCH_HEAD` as the base
-//! where that fetch may bring it ([`names`]). At Build with no task active, the move the branch
-//! lacks, as git last fetched the base, is measured as a read measures it ([`against`]), and only
-//! one measured as changing nothing agreed goes through: one that changes what was agreed is held,
-//! and so is one that cannot be measured, as a pull's, one after a fetch of the same call, one the
-//! guard cannot read, one of the local base branch where it holds a commit the base as last
-//! fetched lacks, and one git cannot measure. An answer of the person to a base-move question
+//! or the branch checked out before, `-` or `@{-1}`, or, named by `FETCH_HEAD` or a commit's id, to
+//! a later commit of the base, one that holds the base as last fetched; and one the guard cannot
+//! read, a word the shell expands or `@{-1}` once a checkout of the same call moved it, counts as
+//! the base. A pull fetches first, so one that names the base brings it whatever the branch holds,
+//! and so does a rebase or a merge after a fetch of the same call, which also counts `FETCH_HEAD`
+//! as the base where that fetch may bring it ([`names`]). At Build with no task active, the move
+//! the branch lacks, as git last fetched the base, is measured as a read measures it
+//! ([`against`]), and only one measured as changing nothing agreed goes through: one that changes
+//! what was agreed is held, and so is one that cannot be measured, as a pull's, one after a fetch
+//! of the same call, one the guard cannot read, one that brings a commit the base as last fetched
+//! lacks, from the local base branch ahead of it or a later commit of the base, and one git cannot
+//! measure. An answer of the person to a base-move question
 //! chose it where they chose a rebase for a commit that holds the revision, which only a revision
 //! read before the call runs can show. Only git's configuration and its commits are read: nothing
 //! is fetched. Where an Assembly's approved spec diff is held is read here too ([`pinned`]).

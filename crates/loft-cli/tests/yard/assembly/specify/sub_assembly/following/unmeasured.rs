@@ -11,7 +11,9 @@ use software_plant::git::BaseCall;
 
 use super::super::{UNREADABLE, base_failing};
 use super::guards::denial;
-use super::{FETCHED, TIP, answered_with, asking, at_build, moved_at_build, touching_to_tip};
+use super::{
+    FETCHED, TIP, answered_with, asking, at_build, at_qa, moved_at_build, touching_to_tip, tracking,
+};
 use crate::common::served::served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::Yard;
@@ -149,6 +151,55 @@ fn at_build_with_no_task_active_a_rebase_or_merge_of_a_local_base_ahead_of_the_b
     yard.git = local_base(measurable, false);
     for command in LOCAL {
         assert_eq!(denial(&yard, command), None, "measured: {command}");
+    }
+}
+
+/// `git`, in which `FETCH_HEAD` names [`TIP`], which `git fetch <address> develop` fetched by
+/// address, updating no remote-tracking branch, and which neither the base as last fetched nor the
+/// branch holds; [`TIP`] holds that base, a later commit of the base, where `later` says.
+fn fetched_by_address(git: GitScenario, later: bool) -> GitScenario {
+    let mut git = git.naming("FETCH_HEAD", TIP);
+    for named in ["FETCH_HEAD", TIP] {
+        git = (git
+            .ancestry(named, FETCHED, false)
+            .ancestry(named, "HEAD", false))
+        .ancestry(FETCHED, named, later);
+    }
+    git
+}
+
+/// A merge of `FETCH_HEAD`, and a rebase onto [`TIP`] by its id.
+fn by_commit() -> [String; 2] {
+    [
+        "git merge FETCH_HEAD".to_owned(),
+        format!("git rebase {TIP}"),
+    ]
+}
+
+#[test]
+fn a_rebase_or_merge_of_a_later_base_commit_than_the_base_as_fetched_is_denied_at_build_and_at_qa_saying_to_rebase_onto_it_as_fetched()
+ {
+    let onto = "Fetch the base in a call of its own and rebase or merge onto it as fetched, \
+                `origin/develop`, in the next";
+    let mut qa = at_qa();
+    qa.git = tracking(qa.git.clone());
+    for (station, mut yard) in [("build", at_build()), ("qa", qa)] {
+        let level = yard.git.clone();
+        yard.git = fetched_by_address(level.clone(), true);
+        let _served = served(&yard);
+        for command in by_commit() {
+            let reason = denial(&yard, &command)
+                .unwrap_or_else(|| panic!("{station}: not denied: {command}"));
+            assert!(
+                reason.contains("`follow-base-unasked`") && reason.contains(onto),
+                "{station}: {command}: {reason}"
+            );
+        }
+        // A commit fetched by address that does not hold the base as fetched is not the base's.
+        yard.git = fetched_by_address(level, false);
+        for command in by_commit() {
+            assert_eq!(denial(&yard, &command), None, "{station}: {command}");
+        }
     }
 }
 

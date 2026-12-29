@@ -2,8 +2,9 @@
 //! where it is the base (the Feature "Follow the base"): one that names the base branch or the
 //! remote-tracking branch it is read from, as every read of the base takes it, by its short or its
 //! full name, with any suffix that names an ancestor, or the upstream of either; `FETCH_HEAD`
-//! after a fetch of the same call that may bring the base; one the guard cannot read; and any other
-//! that git resolves to a commit the base as last fetched holds. Only git's configuration, its
+//! after a fetch of the same call that may bring the base; one the guard cannot read; any other
+//! that git resolves to a commit the base as last fetched holds; and `FETCH_HEAD` or a commit's id
+//! whose commit holds that base, a later commit of the base. Only git's configuration, its
 //! branches and its commits are read.
 
 use std::path::Path;
@@ -123,11 +124,13 @@ impl<'a> Names<'a> {
     /// The first revision of `brought` that may bring the base under another name than the base's,
     /// with the base as the command names it: one that git, asked in the worktree `tree`, resolves
     /// to a commit that the base as last fetched holds, such as a commit's id, a tag or
-    /// `FETCH_HEAD`; or one the guard cannot read as the commands before it in the call, `prior`,
-    /// leave it, which so counts as the base, by the base's name. `FETCH_HEAD` once a fetch of the
-    /// same call ran is not resolved here, since that fetch moves it ([`Names::fetch_head`]). A
-    /// command that names no revision brings the branch's upstream, where it tracks one. Whether
-    /// the branch holds the revision already is the caller's to ask.
+    /// `FETCH_HEAD`; `FETCH_HEAD` or a commit's id whose commit holds the base as last fetched, a
+    /// later commit of the base, as a fetch by address gives it; or one the guard cannot read as the
+    /// commands before it in the call, `prior`, leave it, which so counts as the base, by the base's
+    /// name. `FETCH_HEAD` once a fetch of the same call ran is not resolved here, since that fetch
+    /// moves it ([`Names::fetch_head`]). A command that names no revision brings the branch's
+    /// upstream, where it tracks one. Whether the branch holds the revision already is the caller's
+    /// to ask.
     fn resolved(
         &self,
         (git, tree): (&YardGit, &Path),
@@ -149,6 +152,8 @@ impl<'a> Names<'a> {
             .find(|(revision, _)| {
                 unread(revision, prior)
                     || git.holds_commit(tree, revision, &fetched).unwrap_or(false)
+                    || (names_commit(revision)
+                        && git.holds_commit(tree, &fetched, revision).unwrap_or(false))
             })?;
         let base = if unread(&revision, prior) {
             self.as_fetched()
@@ -174,23 +179,28 @@ impl<'a> Names<'a> {
         upstream.is_some_and(|upstream| self.is_base(upstream))
     }
 
-    /// Why the move to `revision`, a revision the guard read that the branch does not hold yet,
-    /// cannot be measured where it names the local base branch, or an ancestor of it, and the base
-    /// as last fetched is a remote-tracking branch that does not hold it, as `holds` asks git: the
-    /// local base is then ahead of the base a move is measured against. git's reason where it
-    /// cannot say; none for a revision the base as last fetched holds, or of another name.
+    /// Why the move to `revision`, a revision of the base the guard read that the branch does not
+    /// hold yet, cannot be measured where the base as last fetched does not hold it, as `holds`
+    /// asks git: the local base branch, or an ancestor of it, where the base is read from a
+    /// remote-tracking branch; and `FETCH_HEAD` or a commit's id, a later commit of the base. A
+    /// move is measured against the base as last fetched alone. git's reason where it cannot say;
+    /// none for a revision the base as last fetched holds, or of another name.
     pub(super) fn unfetched<E: std::fmt::Display>(
         &self,
         revision: &str,
         holds: impl Fn(&str) -> Result<bool, E>,
     ) -> Option<Unseen> {
-        let fetched = self.fetched.as_deref()?;
-        if fetched == self.base || !self.names_local(revision) {
+        let tracked = self
+            .fetched
+            .as_deref()
+            .is_some_and(|fetched| fetched != self.base);
+        let local = tracked && self.names_local(revision);
+        if !(local || names_commit(revision)) {
             return None;
         }
         match holds(&self.fetched_reference()) {
             Ok(true) => None,
-            Ok(false) => Some(Unseen::Unfetched(fetched.to_owned())),
+            Ok(false) => Some(Unseen::Unfetched(self.as_fetched())),
             Err(error) => Some(Unseen::Unmeasured(error.to_string())),
         }
     }
@@ -232,6 +242,14 @@ fn names_fetch_head(word: &str) -> bool {
     word.split(['~', '^']).next() == Some("FETCH_HEAD")
 }
 
+/// Whether the revision `word` names a commit by no branch's name, which may name a later commit of
+/// the base than the base as last fetched: `FETCH_HEAD`, or a commit's id of at least four hex
+/// digits, as git abbreviates one, or an ancestor of either.
+fn names_commit(word: &str) -> bool {
+    let stem = word.split(['~', '^']).next().unwrap_or(word);
+    names_fetch_head(stem) || (stem.len() >= 4 && stem.bytes().all(|byte| byte.is_ascii_hexdigit()))
+}
+
 /// `name` short: without the start of a local or a remote-tracking branch's full name.
 fn short(name: &str) -> &str {
     (["refs/heads/", "refs/remotes/", "heads/", "remotes/"].iter())
@@ -254,7 +272,7 @@ mod tests {
 
     use yardlog_store::git::YardGit;
 
-    use super::{Brought, Names, Prior};
+    use super::{Brought, Names, Prior, names_commit};
 
     fn names() -> Names<'static> {
         Names {
@@ -348,6 +366,30 @@ mod tests {
             found,
             Some(("FETCH_HEAD~1".to_owned(), "origin/develop".to_owned()))
         );
+    }
+
+    #[test]
+    fn fetch_head_or_a_commit_s_id_may_name_a_later_commit_of_the_base_and_a_branch_name_does_not()
+    {
+        for word in [
+            "FETCH_HEAD",
+            "FETCH_HEAD~1",
+            "a1b2",
+            "a1b2c3d4e5f6",
+            "B2B2b2b2^",
+        ] {
+            assert!(names_commit(word), "{word}");
+        }
+        for word in [
+            "develop",
+            "origin/develop",
+            "HEAD",
+            "abc",
+            "v1.0",
+            "cafe-lend",
+        ] {
+            assert!(!names_commit(word), "{word}");
+        }
     }
 
     #[test]

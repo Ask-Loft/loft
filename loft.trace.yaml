@@ -40758,6 +40758,12 @@ links:
       - file: "crates/yardlog/tests/assembly/guards/following.rs"
         name: "a_rebase_merge_or_pull_at_build_whose_move_cannot_be_measured_is_refused_whatever_the_person_chose_saying_how_to_measure_it"
         body: 338faedcf54e885e016285e6ebbe26724bdc47e751817d54da1ec9f0082c50c5
+  - node: 01a2c2c6-aae7-76bf-abe5-6677db71e414
+    reviewed: 6442bbb9455ea05db6955517b8d510c5ac6061958071eb06e9f45baa61ccf26b
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
+        name: "a_rebase_or_merge_of_a_later_base_commit_than_the_base_as_fetched_is_denied_at_build_and_at_qa_saying_to_rebase_onto_it_as_fetched"
+        body: 560070ca76051e33fd87030468a1a8e5b7636dd6bcd7f1ca10f63417fcda8a09
   - node: 01a2c0dd-e46b-724f-8990-b0f53f11d8bc
     reviewed: 98fede3c7ef6da57b4b03051efb53ae018d1c5632094858e88ffc1058ba087d5
     tests:
@@ -40827,6 +40833,12 @@ links:
       - file: "crates/yardlog/tests/assembly/guards/following.rs"
         name: "a_refused_rebase_of_the_base_that_cannot_be_seen_before_it_runs_says_how_a_chosen_one_is_seen"
         body: 8e75465751e11cb693965ae48b2cbc4e700c129d48244239780483d2b763f2e8
+  - node: 01a2c2c6-aae7-76bf-abe5-66786952b526
+    reviewed: 8d0b20345f153ca50eef3175fb9c83b1c86e670ce4567fa6d2508917ec61ed51
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
+        name: "a_rebase_or_merge_of_a_later_base_commit_than_the_base_as_fetched_is_denied_at_build_and_at_qa_saying_to_rebase_onto_it_as_fetched"
+        body: 560070ca76051e33fd87030468a1a8e5b7636dd6bcd7f1ca10f63417fcda8a09
   - node: 01a298d5-86f0-75c5-89ca-82baad9ed895
     reviewed: bf5d79afb28ac407c3fcf50d64b856cecc12eae0995d2fab6e35e7bf82f5ad5a
     tests:
