@@ -7,7 +7,6 @@
 
 use std::path::Path;
 
-use loftspec::codec;
 use loftspec::model::document::Document;
 use loftspec_store::repository::GitCommand;
 use yardlog::assembly::answered::Touch;
@@ -72,15 +71,9 @@ pub fn moved(tree: &Path, (from, to): (&str, &str)) -> Result<Vec<MovedNode>, Un
 /// The document `spec/` holds at `commit`, read through `git` under `tree`; none where the commit
 /// holds no `spec/`.
 fn spec_at(git: &GitCommand, tree: &Path, commit: &str) -> Result<Option<Document>, Uncompared> {
-    let files = (git.spec_files_at(tree, commit)).map_err(|error| {
-        Uncompared::Git(format!(
-            "`spec/` at the commit {commit} cannot be read: {error}"
-        ))
-    })?;
+    let files = base::files_at(git, tree, commit, "`spec/`").map_err(Uncompared::Git)?;
     if files.is_empty() {
         return Ok(None);
     }
-    let read = codec::read(&files);
-    read.map(Some)
-        .map_err(|errors| Uncompared::Unread(base::unread(commit, &errors).lines.join("; ")))
+    (base::read_at(commit, &files).map(Some)).map_err(Uncompared::Unread)
 }

@@ -172,18 +172,24 @@ impl<'a> Names<'a> {
 
     /// Whether the revision `word` names the base or an ancestor of it.
     fn names(&self, word: &str) -> bool {
-        let stem = word.split(['~', '^']).next().unwrap_or(word);
+        (self.branch_named(word)).is_some_and(|branch| self.is_base(branch))
+    }
+
+    /// The branch, short, whose commit or an ancestor of it the revision `word` names: its own, or
+    /// the upstream that `<branch>@{upstream}` names, of the branch checked out or of the base;
+    /// none for the upstream of any other branch.
+    fn branch_named<'w>(&'w self, word: &'w str) -> Option<&'w str> {
+        let stem = stem(word);
         let Some(of) = upstream_of(stem) else {
-            return self.is_base(short(stem));
+            return Some(short(stem));
         };
-        let upstream = if of.is_empty() || of == "HEAD" || of == self.branch {
+        if of.is_empty() || of == "HEAD" || of == self.branch {
             self.upstream.as_deref()
         } else if short(of) == self.base {
             self.fetched.as_deref()
         } else {
             None
-        };
-        upstream.is_some_and(|upstream| self.is_base(upstream))
+        }
     }
 
     /// Why the move to `revision`, a revision of the base the guard read that the branch does not
@@ -215,15 +221,7 @@ impl<'a> Names<'a> {
     /// Whether the revision `word` names the local base branch or an ancestor of it: by its own
     /// name, or as the upstream of the branch checked out where that branch tracks it.
     fn names_local(&self, word: &str) -> bool {
-        let stem = word.split(['~', '^']).next().unwrap_or(word);
-        let named = match upstream_of(stem) {
-            None => Some(short(stem)),
-            Some(of) if of.is_empty() || of == "HEAD" || of == self.branch => {
-                self.upstream.as_deref()
-            }
-            Some(_) => None,
-        };
-        named == Some(self.base)
+        self.branch_named(word) == Some(self.base)
     }
 
     /// Whether a pull's refspec `spec` names the base's branch on the repository it pulls from.
@@ -244,17 +242,22 @@ fn unread(word: &str, prior: &Prior) -> bool {
     word.contains(['$', '`']) || (prior.switched && word.starts_with("@{-"))
 }
 
+/// The revision `word` names without the suffix that names an ancestor of it, `~` or `^`.
+fn stem(word: &str) -> &str {
+    word.split(['~', '^']).next().unwrap_or(word)
+}
+
 /// Whether the revision `word` names `FETCH_HEAD` or an ancestor of it.
 fn names_fetch_head(word: &str) -> bool {
-    word.split(['~', '^']).next() == Some("FETCH_HEAD")
+    stem(word) == "FETCH_HEAD"
 }
 
 /// Whether the revision `word` names a commit by no branch's name, which may name a later commit of
 /// the base than the base as last fetched: `FETCH_HEAD`, or a commit's id of at least four hex
 /// digits, as git abbreviates one, or an ancestor of either.
 fn names_commit(word: &str) -> bool {
-    let stem = word.split(['~', '^']).next().unwrap_or(word);
-    names_fetch_head(stem) || (stem.len() >= 4 && stem.bytes().all(|byte| byte.is_ascii_hexdigit()))
+    let stem = stem(word);
+    stem == "FETCH_HEAD" || (stem.len() >= 4 && stem.bytes().all(|byte| byte.is_ascii_hexdigit()))
 }
 
 /// `name` short: without the start of a local or a remote-tracking branch's full name.

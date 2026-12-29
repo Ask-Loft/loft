@@ -71,9 +71,9 @@ pub enum Unseen {
     /// It brings a commit that the base as git last fetched it, by this name, does not hold, as
     /// the local base branch ahead of it does: its move is measured against that base alone.
     Unfetched(String),
-    /// git cannot measure the move of the base the branch lacks, at Build with no task active, for
-    /// the reason it gives: it cannot say what the base holds that the branch lacks, or give
-    /// `spec/` at either end of it.
+    /// git cannot measure the move, for the reason it gives: it cannot say what the base or the
+    /// branch tracks, whether the branch or the base holds the revision, or, at Build with no task
+    /// active, what the base holds that the branch lacks, or give `spec/` at either end of it.
     Unmeasured(String),
 }
 
@@ -200,7 +200,7 @@ fn unmeasured(follow: &Follow) -> (String, Vec<String>) {
     let why = match &follow.unseen {
         Some(Unseen::Unmeasured(reason)) => {
             steps.push(
-                "Find why git cannot read the commits the base, as git last fetched it, holds \
+                "Find why git cannot read the base, as git last fetched it, the commits it holds \
                  that the branch lacks, or `spec/` at either end of them, and follow the base \
                  once it can."
                     .to_owned(),

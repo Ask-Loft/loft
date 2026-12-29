@@ -70,7 +70,7 @@ pub(super) fn mentions(shown: &[Key], decided: &[Decided], document: &Document) 
         .filter(|(from, to)| drawn.contains(from) && drawn.contains(to))
         .collect();
     let mentions = found.into_iter().map(
-        |(from, to)| json!({ "from": from.to_string(), "to": to.to_string(), "kind": "mentions" }),
+        |(from, to)| json!({ "from": from.to_string(), "to": to.to_string(), "kind": EdgeKind::Mentions.as_str() }),
     );
     Value::Array(mentions.collect())
 }

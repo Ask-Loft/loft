@@ -48,6 +48,10 @@ const MEASURED: [&str; 2] = ["git rebase origin/develop", "git merge origin/deve
 /// A rebase and a merge of the local base branch, by its name.
 const LOCAL: [&str; 2] = ["git rebase develop", "git merge develop"];
 
+/// What a denial of a move to a base commit the base as fetched does not hold says to do instead.
+const ONTO: &str = "Fetch the base in a call of its own and rebase or merge onto it as fetched, \
+                    `origin/develop`, in the next";
+
 /// The reason the hook denies `command` with in `yard`, as a move it cannot measure, saying each of
 /// `words`; no file of the tree, Yard Log's included, changing.
 fn unmeasured(yard: &Yard, command: &str, words: &[&str]) -> String {
@@ -214,8 +218,7 @@ fn at_build_with_no_task_active_a_rebase_or_merge_of_a_local_base_ahead_of_the_b
     let _served = served(&yard);
     let words = [
         "since the base as git last fetched it, `origin/develop`, does not hold all that it brings",
-        "Fetch the base in a call of its own and rebase or merge onto it as fetched, \
-         `origin/develop`, in the next",
+        ONTO,
     ];
     for command in LOCAL {
         unmeasured(&yard, command, &words);
@@ -252,8 +255,6 @@ fn by_commit() -> [String; 2] {
 #[test]
 fn a_rebase_or_merge_of_a_later_base_commit_than_the_base_as_fetched_is_denied_at_build_and_at_qa_saying_to_rebase_onto_it_as_fetched()
  {
-    let onto = "Fetch the base in a call of its own and rebase or merge onto it as fetched, \
-                `origin/develop`, in the next";
     let mut qa = at_qa();
     qa.git = tracking(qa.git.clone());
     for (station, mut yard) in [("build", at_build()), ("qa", qa)] {
@@ -264,7 +265,7 @@ fn a_rebase_or_merge_of_a_later_base_commit_than_the_base_as_fetched_is_denied_a
             let reason = denial(&yard, &command)
                 .unwrap_or_else(|| panic!("{station}: not denied: {command}"));
             assert!(
-                reason.contains("`follow-base-unasked`") && reason.contains(onto),
+                reason.contains("`follow-base-unasked`") && reason.contains(ONTO),
                 "{station}: {command}: {reason}"
             );
         }

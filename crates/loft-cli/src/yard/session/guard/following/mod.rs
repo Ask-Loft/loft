@@ -137,36 +137,28 @@ impl Seen {
         let log = self.open()?;
         let active = guards::active_tasks(log);
         let tree = branch.tree();
-        let names = match Names::read(&branch.git, tree, (&root.base, branch.store.branch())) {
-            Ok(names) => names,
+        let read = Names::read(&branch.git, tree, (&root.base, branch.store.branch()));
+        let (revision, base, mut unseen) = match &read {
+            Ok(names) => names.found((&branch.git, tree), brings)?,
             // Where git cannot tell the base's names, any revision may be the base.
-            Err(why) => {
-                let (by, base, unseen) =
-                    (brings.by, root.base.clone(), Some(Unseen::Unmeasured(why)));
-                let (chosen, changes) = (false, Vec::new());
-                let follow = Follow {
-                    by,
-                    base,
-                    chosen,
-                    active,
-                    unseen,
-                    changes,
-                };
-                return Some(Action::FollowBase(follow));
-            }
+            Err(why) => (
+                String::new(),
+                root.base.clone(),
+                Some(Unseen::Unmeasured(why.clone())),
+            ),
         };
-        let (revision, base, mut unseen) = names.found((&branch.git, tree), brings)?;
         let holds = |of: &str| branch.git.holds_commit(tree, &revision, of);
         // What a pull's own fetch or an earlier one moves, or what the guard cannot read, the
         // branch's commits say nothing of.
-        if unseen.is_none() && brings.by != Integration::Pull {
+        let pulled = brings.by == Integration::Pull;
+        if let Some(names) = read.as_ref().ok().filter(|_| unseen.is_none() && !pulled) {
             unseen = match holds("HEAD") {
                 Ok(true) => return None,
                 Ok(false) => names.unfetched(&revision, holds),
                 Err(error) => Some(Unseen::Unmeasured(error.to_string())),
             };
         }
-        let seen = unseen.is_none() && brings.by != Integration::Pull;
+        let seen = unseen.is_none() && !pulled;
         let between = !paused && rule == Some(Rule::FollowBaseMidTask) && active.is_empty();
         let mut changes = Vec::new();
         if between && seen {
