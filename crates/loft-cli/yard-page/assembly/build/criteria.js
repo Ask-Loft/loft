@@ -4,13 +4,14 @@
 // that builds it, how far the task is and the commit that completed it. A node a task, a
 // decision or the words of the plan name leads to its row of the list, in the spec diff's card; a
 // criterion leads back to its task in Build's record. A task that serves a Requirement or a
-// Feature builds each criterion under it, and is listed once, at the node it serves.
+// Feature builds each criterion under it, and is listed once, at the node it serves. Before the nodes
+// stands each file that holds none and that the spec diff adds, changes or removes.
 
 import { h, lead } from '../../dom.js';
 import { count, ms } from '../../format.js';
 import * as kept from '../../drawing/kept.js';
 import { icon, marked } from '../../drawing/icons.js';
-import { named, slotted } from '../../loft/index.js';
+import { fileList, named, slotted } from '../../loft/index.js';
 import { specDiffShown, specDiffVersion } from '../records.js';
 import { answeredPanel } from './answered.js';
 import { segmentBar, segmentKey, tally } from './bar.js';
@@ -144,6 +145,7 @@ function progress(criteria) {
 export function linksOf(log, assembly, { onNode, onTask }) {
   const { nodes, groups, criteria, serving, shown } = gather(log, assembly);
   const held = [...criteria.values()];
+  const files = assembly.specDiff?.files ?? [];
   // The rows lie in the spec diff's card, so before it is shown a node leads nowhere.
   const rows = specDiffShown(log, assembly) && onNode ? onNode : null;
   const labels = new Map([...nodes.values()].filter((node) => node.label && shown.has(node.key)).map((node) => [node.label, node]));
@@ -296,7 +298,7 @@ export function linksOf(log, assembly, { onNode, onTask }) {
     answered: () => answeredPanel(log, assembly, { nodes, name: node }),
     /** The impact of the spec diff that touches `radius`. @param {any} radius */
     impact: (radius) =>
-      impactPanel(radius, specDiffVersion(log, assembly)?.body?.report?.impact, { path: log.yardLog?.key ? `${log.yardLog.key}/impact` : null, nodes, name: node, detail: (node) => detail(node, 'touched'), toggle: (node) => toggle(node, 'touched') }),
+      impactPanel(radius, specDiffVersion(log, assembly)?.body?.report?.impact, { path: log.yardLog?.key ? `${log.yardLog.key}/impact` : null, files, nodes, name: node, detail: (node) => detail(node, 'touched'), toggle: (node) => toggle(node, 'touched') }),
     /** Shows the row of the node `key`, where the list holds one. @param {string} key */
     show: (key) => {
       if (shown.has(key)) rows?.(key);
@@ -328,9 +330,9 @@ export function linksOf(log, assembly, { onNode, onTask }) {
       const covered = changed.filter(({ tasks }) => tasks.length).length;
       return `Its tasks build ${covered} of the ${count(changed.length, 'criterion', 'criteria')} the specification adds or changes`;
     },
-    /** The list: each node changed and each served, with its tasks. */
+    /** The list: each file changed, then each node changed and each served, with its tasks. */
     list: () => {
-      if (!groups.size) return null;
+      if (!groups.size && !files.length) return null;
       const { counts, words } = progress(held);
       return h(
         'section',
@@ -338,6 +340,7 @@ export function linksOf(log, assembly, { onNode, onTask }) {
         h('header', {}, h('h3', {}, 'Scope'), held.length ? h('span', { class: 'criteria-count' }, words) : null),
         segmentBar(counts, words),
         counts.length ? segmentKey(counts) : null,
+        fileList(files, changeMark),
         [...groups].map(groupFold),
       );
     },

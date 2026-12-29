@@ -6,7 +6,8 @@
 // under a legend that counts the changes; beneath it, a folded diff of the words of every changed
 // node and the subjects each decision gained and lost, which choosing a card unfolds at its
 // entry. A diagram of more than 30 boxes draws each Feature Group as one box that counts its
-// changed nodes, and opens one Feature Group at a time.
+// changed nodes, and opens one Feature Group at a time. Above it stands each changed file that holds
+// no node.
 // A report recorded before the words were kept has no diff: its Features count their
 // Requirements and criteria, and a folded tree lists its changed nodes.
 
@@ -16,7 +17,7 @@ import * as kept from '../drawing/kept.js';
 import { digest, drawSpecChange } from '../diagrams/spec-diagram.js';
 import { CHANGE_WORDS, KIND_PREFIXES, boxes, isFolded, labelOf } from '../diagrams/spec-graph.js';
 import { compareWords } from './words.js';
-import { changeItem, named, slotted, tag } from './index.js';
+import { changeItem, fileList, named, slotted, tag } from './index.js';
 
 /**
  * The legend above the diagram: each change the diagram holds, keyed by its bar, with how many
@@ -56,7 +57,9 @@ export function specChangeView(report, body, context = {}) {
     base.commit ? [' at ', h('code', {}, String(base.commit).slice(0, 10))] : null,
     '.',
   );
+  const files = fileList(base.files ?? []);
   const unchanged = graph.diff ? !graph.diff.length : !changes.length && !decisions.length;
+  if (unchanged && files) return [compared, files, h('p', { class: 'change-note' }, 'No node or decision has changed.')];
   if (unchanged) {
     return [h('p', { class: 'clean' }, `The specification has not changed since ${base.revision ?? 'the base revision'}.`), compared];
   }
@@ -71,7 +74,7 @@ export function specChangeView(report, body, context = {}) {
     entry?.classList.add('is-marked');
     entry?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
   };
-  const drawing = specDrawing(graph, { key: context.key, show, head: [compared, legend([...(graph.nodes ?? []), ...decisions])] });
+  const drawing = specDrawing(graph, { key: context.key, show, head: [compared, files, legend([...(graph.nodes ?? []), ...decisions])] });
   const fold = { path: context.key ? `${context.key}/changes` : null, open: false };
   const diff = graph.diff;
   // The diff is a part of its own: what it holds may change while the diagram stays.

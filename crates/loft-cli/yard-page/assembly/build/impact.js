@@ -116,17 +116,17 @@ function section(title, rows, aside = null) {
 }
 
 /**
- * The impact of the spec diff that touches `radius`, with what `loft` computed of it, `impact`, where
- * its report holds it. `name` names a node, and `path` is where its folds are kept.
+ * The impact of the spec diff that touches `radius` and changes `files`, with what `loft` computed of
+ * it, `impact`, where its report holds it. `name` names a node, and `path` is where its folds are kept.
  * @param {any} radius
  * @param {Impact | undefined} impact
- * @param {{ nodes: Map<string, Node>, name: (node: any, mark?: HTMLElement | null) => any, detail: (node: Node) => any, toggle: (node: Node) => any, path: string | null }} context
+ * @param {{ files: import('../../loft/index.js').ChangedFile[], nodes: Map<string, Node>, name: (node: any, mark?: HTMLElement | null) => any, detail: (node: Node) => any, toggle: (node: Node) => any, path: string | null }} context
  */
 export function impactPanel(radius, impact, { path, ...context }) {
   const { name } = context;
   const head = h('header', {}, h('h3', {}, 'Impact'));
   const panel = (/** @type {any[]} */ ...parts) => h('section', { class: 'card-panel touched' }, head, ...parts);
-  // A report of no change reaches nothing, and says so alone.
+  // A change of no node has no figures to give: what it touches is listed alone.
   if (!impact?.products.some((product) => product.features) && !impact?.components.length) return panel(touchedList(radius, [], context));
   const features = impact.products.flatMap((product) => product.features ?? []);
   const most = Math.max(...features.map(({ criteria }) => criteria.held + criteria.added), 1);

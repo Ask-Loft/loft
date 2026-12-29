@@ -123,4 +123,17 @@ export function changeItem(node) {
   return h('li', {}, chip(node.change, CHANGE_TONES[node.change]), ' ', h('span', { class: 'kind' }, kind), ' ', node.change === 'removed' ? named(node) : slotted(node));
 }
 
+/** @typedef {{ path: string, change: string }} ChangedFile */
+
+/**
+ * The files that hold no node, the lint configuration and the monitoring declaration, where a change
+ * adds, changes or removes them: each by its path, after its change as `mark` draws it. None where
+ * neither changed.
+ * @param {ChangedFile[]} files
+ * @param {(file: ChangedFile) => HTMLElement | null} [mark]
+ */
+export function fileList(files, mark = ({ change }) => chip(change, CHANGE_TONES[change])) {
+  return files.length ? h('ul', { class: 'changed-files' }, files.map((file) => h('li', {}, mark(file), ' ', h('code', {}, file.path)))) : null;
+}
+
 

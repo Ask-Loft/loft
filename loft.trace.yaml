@@ -48311,7 +48311,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
         name: "a spec diff recorded before its impact was shows what it touches and no figures, and one that reaches nothing says so alone"
-        body: ed7e221e703d752b7ff403402f5647a9164af90e2c7138cc9b695d0db46767dd
+        body: 57e76e73073ceb77f1884ee65ab3f4ae449376a67e773836bf1502ff68df855b
   - node: 01a28015-a9f5-7433-8dbe-df692505e3bd
     reviewed: 89851140515b4dc77bf884736a53534dc24eb3f956f952a75efb9e53a3599016
     tests:
@@ -48360,6 +48360,30 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "an earlier version the agent withdrew before the person decided it says so, and one sent again after that does not"
         body: b1f27df3f22925610d605dadb7aa50bf4df50bb60b742e484e3a40c036f76d51
+  - node: 01a2bdcb-850d-7637-accd-9b7b21506ac7
+    reviewed: 4b0e31aa474f08c9da670072e289d401f82d26eb0e1d1281e6e9d651f50027a9
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/criteria.test.js"
+        name: "the list names each file the spec diff changes by its path, marked new, changed or removed, and outside any fold"
+        body: 785d0fb420babb0b5d372f84cb764453adc647ae1275d47c3cc08af1f7d57084
+  - node: 01a2bdcb-850d-7637-accd-9b7c6fb5e9c6
+    reviewed: 84e606fd4374071cbe15b219c8f3a0c9ba6b340189a5bb291dd3dfc8e92f2fb9
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
+        name: "the impact names each file the spec diff changes or removes by its path, marked changed or removed, and leaves one it adds to the scope"
+        body: 8c7dffb21ec28b2ce4a74db49d554bf9510b372a6707ce3db252b566e184bd2d
+  - node: 01a2bdcb-850d-7637-accd-9b7d746724bf
+    reviewed: 30e35c785b2eaaab903a1c6ecfa36e87c78525f3e27aeeb2adaf84f9c23cf5f2
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
+        name: "the impact of a spec diff that changes or removes only a file does not say that nothing approved changes, and that of one that only adds a file does"
+        body: 5ba5eab9d6db686dcf5b32926df75ef35f6365687b6aaad7af0bc575b827a85e
+  - node: 01a2bdcb-850d-7637-accd-9b7e59f91294
+    reviewed: f448f0f3e7d3a1e9700c479adc7c474451699e440bc4009dbb2480ef003a2c20
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "the card of a spec diff that changes only a file says that no node is added, changed or removed, only the files it names, and not that nothing is"
+        body: 92bedb56278feba6b543e5b0f01769bdebb96cb407d4f9ea429e73cceb80637d
   - node: 01a280cd-0241-713d-a3ae-cdc085ffa2a4
     reviewed: be77864ae16888b20a794f86479f910970ff5e86b61da43af3f628e6a21bee66
     tests:
@@ -51036,6 +51060,30 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
         name: "a spec change view of no change says that the specification has not changed since the base revision"
         body: 4518e36f431f870d396db1c24a82dfaf912feb3100420bbf33ee4d44b808e141
+  - node: 01a2bdcb-850c-7722-9c5e-70263bb2fe03
+    reviewed: 3fe4708cefc55df605a81f35447bd389e893fdb34879b971511031c61d171100
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
+        name: "a spec change view names each of the lint configuration and the monitoring declaration it records by its path, with its change in a word"
+        body: 93dc2967049fe27e74cb325391098681fd20e0513b9670a2524862180e51e26e
+  - node: 01a2bdcb-850c-7722-9c5e-7027413a528c
+    reviewed: 705fc1ab7f0d52e11f68f42644486322a1a3f899dea81b2cc836640f8c8d203f
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
+        name: "a spec change view names its files above the diagram"
+        body: f291016a32e3788687295ab78897868faf6e0f95e244cd9cdaf7d1b21c5233ed
+  - node: 01a2bdcb-850c-7722-9c5e-7028c126f6dc
+    reviewed: 061aad30431f401d545ba63ecf30b9fe4d0bd2ec134e699864209c34e2952c48
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
+        name: "a spec change view in which only a file changed says that no node or decision has, and not that the specification has not changed"
+        body: b07cbda1ad7a9b477193062dce669185ae4fec1ec8bdb4ba146fdac67afa78fa
+  - node: 01a2bdcb-850c-7722-9c5e-7029863a0a8a
+    reviewed: 9e03dd4353a35de18f84d411b800a9a5ee923627ba3ededfb8548d16fd17fdc3
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
+        name: "a spec change view recorded without its files names none, and one of no change still says that the specification has not changed"
+        body: e85d87d921fde00b9d1549d0cda877add7ba736b866852c8aef52475eaa0224b
   - node: 01a2046e-409d-70db-9f5b-3d44cdb547ce
     reviewed: 8ef03196bb3e0cd7116911b723dcf7257a5b17a6cf4bb2a98241818f91bd1383
     tests:
@@ -51537,6 +51585,12 @@ links:
       - file: "crates/loft-cli/tests/yard/views/reports.rs"
         name: "a_publish_view_compares_the_tree_with_the_commit_that_last_wrote_the_lock"
         body: f508db52ccd4328d467d3fc9053e8daaa1c7552ee30c1ddb50c2036106f19bd8
+  - node: 01a2bdcb-850c-7722-9c5e-702a68d74e2b
+    reviewed: af85f0716a21c100913f55796ed2868c04b47a4d6c68b5abf76d4185a86988aa
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
+        name: "a tree that differs from the lock names each of the lint configuration and the monitoring declaration changed since the publish, with its change in a word and outside any fold"
+        body: 43ebf16fa941b3dc54877ddc8e8e708fd5d3b8c245a76deb8c5239fc328d3f64
   - node: 01a1646f-546d-7042-befd-ead9aab1918f
     reviewed: c8c380c5c69c979ccb733dce5d9a11c45fe3850b4af3722e9afdf3429e9c4a1c
     tests:

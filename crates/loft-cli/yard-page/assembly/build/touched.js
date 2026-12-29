@@ -1,25 +1,26 @@
-// What a spec diff touches of what is approved already: each node it changes, removes, supersedes or
-// retires, under the nodes above it, and each Feature it only adds to. A changed one carries no mark,
-// as what changed in it is told beneath its name.
+// What a spec diff touches of what is approved already: each file that holds no node and that it
+// changes or removes; each node it changes, removes, supersedes or retires, under the nodes above it;
+// and each Feature it only adds to. A changed node carries no mark, as what changed in it is told
+// beneath its name.
 
 import { h } from '../../dom.js';
 import { icon } from '../../drawing/icons.js';
-import { chip, slotted } from '../../loft/index.js';
+import { chip, fileList, slotted } from '../../loft/index.js';
 import { changeMark } from './change.js';
 import { GROUPS, grouped, upward } from './groups.js';
 
 /** @typedef {import('./groups.js').Node} Node */
 
 /**
- * The list of what `radius` touches, beginning with the Features `features` in their order, each with
- * what stands beside its name. `nodes` places each; `name` names a node with its mark,
+ * The list of what `radius` and `files` touch: the files, then the Features `features` in their order,
+ * each with what stands beside its name. `nodes` places each; `name` names a node with its mark,
  * leading to its row of the scope; `detail` gives what changed in its words, and `toggle` the
  * control that opens it.
  * @param {{ changed: any[], removed: any[], superseded: any[], retired: any[] }} radius
  * @param {{ node: Node, beside: any }[]} features
- * @param {{ nodes: Map<string, Node>, name: (node: any, mark?: HTMLElement | null) => any, detail: (node: Node) => any, toggle: (node: Node) => any }} context
+ * @param {{ files: import('../../loft/index.js').ChangedFile[], nodes: Map<string, Node>, name: (node: any, mark?: HTMLElement | null) => any, detail: (node: Node) => any, toggle: (node: Node) => any }} context
  */
-export function touchedList(radius, features, { nodes, name, detail, toggle }) {
+export function touchedList(radius, features, { files, nodes, name, detail, toggle }) {
   /** Each node touched with its mark, and what supersedes it, by its key. @type {Map<string, { node: Node, mark: HTMLElement | null, by?: any }>} */
   const touched = new Map();
   const place = (/** @type {any} */ given, /** @type {string} */ change, /** @type {{ mark?: HTMLElement, by?: any }} */ more = {}) => {
@@ -30,7 +31,9 @@ export function touchedList(radius, features, { nodes, name, detail, toggle }) {
   for (const node of radius.removed) place(node, 'removed');
   for (const decision of radius.superseded) place({ kind: 'decision', ...decision }, 'changed', { mark: chip('superseded', 'plain'), by: decision.by });
   for (const decision of radius.retired) place({ kind: 'decision', ...decision }, 'changed', { mark: chip('retired', 'plain') });
-  if (!touched.size && !features.length) return h('p', { class: 'clean' }, 'It changes nothing that is already approved.');
+  // A file it adds was not there to approve.
+  const approved = fileList(files.filter(({ change }) => change !== 'added'), changeMark);
+  if (!touched.size && !features.length && !approved) return h('p', { class: 'clean' }, 'It changes nothing that is already approved.');
 
   const around = new Map([...features.map(({ node }) => /** @type {[string, Node]} */ ([node.key, node])), ...nodes, ...[...touched].map(([key, { node }]) => /** @type {[string, Node]} */ ([key, node]))]);
   /** A node by its name: marked where it is touched, and muted where it only holds one that is. @param {Node} node */
@@ -52,7 +55,7 @@ export function touchedList(radius, features, { nodes, name, detail, toggle }) {
   const aside = new Map(features.map(({ node, beside }) => [node.key, beside]));
   const first = features.flatMap(({ node }) => around.get(node.key) ?? []);
   const groups = grouped([...new Set([...first, ...[...touched].flatMap(([key]) => around.get(key) ?? [])])], around);
-  return [...groups].map(([at, { node: feature, parts, others }]) =>
+  const sections = [...groups].map(([at, { node: feature, parts, others }]) =>
     h(
       'section',
       { class: 'touched-group' },
@@ -62,4 +65,5 @@ export function touchedList(radius, features, { nodes, name, detail, toggle }) {
       list(others),
     ),
   );
+  return [approved ? h('section', { class: 'touched-group' }, h('h4', {}, 'Files'), approved) : null, ...sections];
 }

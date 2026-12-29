@@ -48,6 +48,16 @@ function reaching(impact = IMPACT) {
   return made;
 }
 
+/** What `loft` records of a change that reaches no Feature. */
+const REACHES_NONE = { ...IMPACT, products: [{ ...IMPACT.products[1] }], components: [], decisions: [], tests: [] };
+
+/** An Assembly whose spec diff has `impact`, and touches no node and `files` alone. */
+function touching(impact, ...files) {
+  const made = reaching(impact);
+  Object.assign(made.assembly.specDiff, { files, blastRadius: { changed: [], removed: [], superseded: [], retired: [] } });
+  return made;
+}
+
 const cardOf = (made) => view(made, 'specify', 'c2').shown.querySelector('.document.spec-diff');
 const panelOf = (made) => cardOf(made).querySelector('.card-panel.touched');
 const sectionOf = (panel, title) => [...panel.querySelectorAll('.touched-group')].find((each) => each.querySelector('h4').textContent.startsWith(title));
@@ -113,7 +123,21 @@ test('a spec diff recorded before its impact was shows what it touches and no fi
   assert.ok(older.querySelector('.impact-figures'));
   assert.ok(!panelOf(without).querySelector('.impact-figures, .impact-strip'));
   assert.ok(panelOf(without).querySelector('[data-key="c-old"]'));
-  const none = reaching({ ...IMPACT, products: [{ ...IMPACT.products[1] }], components: [], decisions: [], tests: [] });
-  none.assembly.specDiff.blastRadius = { changed: [], removed: [], superseded: [], retired: [] };
-  assert.equal(words(panelOf(none)), 'ImpactIt changes nothing that is already approved.');
+  assert.equal(words(panelOf(touching(REACHES_NONE))), 'ImpactIt changes nothing that is already approved.');
+});
+
+const LINT = { path: 'spec/lint.yaml', change: 'changed' };
+const MONITORING = { path: 'spec/berth.yaml', change: 'removed' };
+
+test('the impact names each file the spec diff changes or removes by its path, marked changed or removed, and leaves one it adds to the scope', () => {
+  const filesOf = (panel) => [...panel.querySelectorAll('.changed-files > li')].map(words);
+  for (const impact of [IMPACT, REACHES_NONE]) {
+    assert.deepEqual(filesOf(panelOf(touching(impact, LINT, MONITORING))), ['changed spec/lint.yaml', 'removed spec/berth.yaml']);
+    assert.deepEqual(filesOf(panelOf(touching(impact, LINT, { ...MONITORING, change: 'added' }))), ['changed spec/lint.yaml']);
+  }
+});
+
+test('the impact of a spec diff that changes or removes only a file does not say that nothing approved changes, and that of one that only adds a file does', () => {
+  const says = (file) => /changes nothing that is already approved/.test(panelOf(touching(REACHES_NONE, file)).textContent);
+  assert.deepEqual([LINT, MONITORING, { ...MONITORING, change: 'added' }].map(says), [false, false, true]);
 });

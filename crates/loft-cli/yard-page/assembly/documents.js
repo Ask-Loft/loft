@@ -319,6 +319,17 @@ function pinned(diff) {
 }
 
 /**
+ * What the card says of a spec diff that lists no node: that it changes nothing, or that it changes
+ * only the files it names.
+ * @param {{ unchanged: boolean, counts: any[], files: import('../loft/index.js').ChangedFile[] }} diff
+ */
+function nodeless({ unchanged, counts, files }) {
+  if (unchanged) return h('p', { class: 'clean' }, 'It adds, changes and removes nothing.');
+  if (counts.length) return null;
+  return h('p', { class: 'clean' }, 'It adds, changes and removes no node, only ', files.map(({ path }, at) => [at ? ' and ' : null, h('code', {}, path)]), '.');
+}
+
+/**
  * The base revision and commit the spec diff's view compares with.
  * @param {any} body the view's body
  */
@@ -384,7 +395,7 @@ export function specDiffPanel(log, assembly, context) {
     standing,
     state: decided ? decidedState(decided, 'Approved') : waitingState(log, approval),
     decided,
-    words: [rejectedFor(decided), ...sentWith(approval.version.body, version?.body), standing === 'approved' && diff.pinned ? pinned(diff) : null, diff.unchanged ? h('p', { class: 'clean' }, 'It adds, changes and removes nothing.') : null],
+    words: [rejectedFor(decided), ...sentWith(approval.version.body, version?.body), standing === 'approved' && diff.pinned ? pinned(diff) : null, nodeless(diff)],
     whole: [
       links.answered(),
       // Once tasks build it, how far they are comes first; before the plan, the change itself.

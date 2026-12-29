@@ -260,6 +260,17 @@ test('the spec diff opens to the words the agent sent it with, the base revision
   assert.equal(view(made).shown.querySelector('.document.spec-diff .clean').textContent, 'It adds, changes and removes nothing.');
 });
 
+test('the card of a spec diff that changes only a file says that no node is added, changed or removed, only the files it names, and not that nothing is', () => {
+  const made = delivered();
+  const says = (files) => {
+    Object.assign(made.assembly.specDiff, { files, counts: [] });
+    return view(made).shown.querySelector('.document.spec-diff .document-body > .clean').textContent;
+  };
+  const [lint, monitoring] = ['spec/lint.yaml', 'spec/berth.yaml'].map((path) => ({ path, change: 'changed' }));
+  assert.equal(says([monitoring]), 'It adds, changes and removes no node, only spec/berth.yaml.');
+  assert.equal(says([lint, monitoring]), 'It adds, changes and removes no node, only spec/lint.yaml and spec/berth.yaml.');
+});
+
 test('the spec diff gives the note the agent wrote on its view beneath what it is compared with', () => {
   const made = delivered();
   const note = () => view(made).shown.querySelector('.document.spec-diff .document-compared + .document-note');

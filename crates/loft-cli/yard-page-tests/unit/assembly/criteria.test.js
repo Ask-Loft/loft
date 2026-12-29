@@ -120,6 +120,21 @@ test('how far a criterion is stands as an icon of its own, its word given on hov
   assert.equal(icons[4], 'icon icon--untasked');
 });
 
+test('the list names each file the spec diff changes by its path, marked new, changed or removed, and outside any fold', () => {
+  const changing = (states, ...files) => {
+    const made = building(states);
+    made.assembly.specDiff.files = files;
+    return listOf(made);
+  };
+  const filesOf = (list) => [...list.querySelectorAll('.changed-files > li')].map((item) => item.textContent);
+  const [lint, monitoring] = [{ path: 'spec/lint.yaml', change: 'changed' }, { path: 'spec/berth.yaml', change: 'added' }];
+  const both = changing({ store: ['done', [NODES.criterion]] }, lint, monitoring);
+  assert.deepEqual(filesOf(both), ['changed spec/lint.yaml', 'new spec/berth.yaml']);
+  assert.ok(!both.querySelector('.changed-files').closest('details'));
+  const alone = changing({}, { ...monitoring, change: 'removed' });
+  assert.deepEqual([alone.querySelector('header h3').textContent, filesOf(alone)], ['Scope', ['removed spec/berth.yaml']], 'where the list holds no node');
+});
+
 test('a dropped task builds nothing', () => {
   const list = listOf(building({ store: ['done', [NODES.criterion]], importing: ['dropped', [NODES.criterion]] }));
   assert.deepEqual(listedAt(list, NODES.criterion), ['Store the shelf']);
