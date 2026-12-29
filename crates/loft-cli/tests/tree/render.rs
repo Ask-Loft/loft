@@ -5,9 +5,11 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::process::{Command, Output};
 
+use loftspec::change::publish::{LOCK, Lock};
 use serde_json::Value;
-use software_plant::Clock;
+use software_plant::{Clock, GitScenario};
 
+use crate::common::base::DECLARATION;
 use crate::common::{EPOCH, Scratch, schema, stderr, stdout};
 
 /// Every file under `spec/` with its bytes.
@@ -47,6 +49,24 @@ fn without_an_option_both_projections_go_to_docs() {
     let export: Value =
         serde_json::from_slice(&fs::read(scratch.0.join("docs/spec.json")).unwrap()).unwrap();
     assert_eq!(export["format"], "loftspec/1");
+}
+
+#[test]
+fn the_projections_of_a_published_tree_with_a_monitoring_declaration_name_the_locks_state_root() {
+    let scratch = Scratch::with_reading_list();
+    fs::write(scratch.file("berth.yaml"), DECLARATION).unwrap();
+    let git = GitScenario::clean_on("main");
+    let output = scratch.loft_with(&["publish"], Some(&git), &Clock::fixed(EPOCH));
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    let lock = Lock::read(&fs::read(scratch.0.join(LOCK)).unwrap()).unwrap();
+    let output = scratch.loft(&["render"]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    let markdown = fs::read_to_string(scratch.0.join("docs/spec.md")).unwrap();
+    let named = format!("> loftspec/1 · state root `{}`", lock.state_root);
+    assert!(markdown.contains(&named), "{named} in {markdown}");
+    let export = fs::read(scratch.0.join("docs/spec.json")).unwrap();
+    let export: Value = serde_json::from_slice(&export).unwrap();
+    assert_eq!(export["stateRoot"], lock.state_root.to_string());
 }
 
 #[test]

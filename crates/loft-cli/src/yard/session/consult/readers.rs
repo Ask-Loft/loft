@@ -217,6 +217,10 @@ fn reader(program: &str) -> Option<&'static Reader> {
         .map(|(_, reader)| reader)
 }
 
+pub(super) fn is_reader(program: &str) -> bool {
+    reader(program).is_some() || program == "find"
+}
+
 /// git's subcommands that read, whose paths are the words after `--`.
 const GIT_READERS: &[&str] = &["diff", "show", "log", "grep"];
 
@@ -340,7 +344,8 @@ fn git_paths(args: &[&Word]) -> Option<(Vec<String>, Option<String>)> {
 pub(super) struct Here {
     pub(super) dir: String,
     /// The directories to return to as each subshell ends: a `cd` within one ends with it.
-    saved: Vec<String>,
+    saved: Vec<(String, bool)>,
+    expands: bool,
 }
 
 impl Here {
@@ -348,20 +353,27 @@ impl Here {
         Self {
             dir: dir.to_owned(),
             saved: Vec::new(),
+            expands: false,
         }
+    }
+
+    pub(super) fn expands(&self) -> bool {
+        self.expands
     }
 
     /// Takes in the simple command `program` `args`: whether it only moves the directory.
     pub(super) fn moves(&mut self, program: &str, args: &[&Word]) -> bool {
         match program {
-            "(" => self.saved.push(self.dir.clone()),
+            "(" => self.saved.push((self.dir.clone(), self.expands)),
             ")" => {
-                if let Some(dir) = self.saved.pop() {
+                if let Some((dir, expands)) = self.saved.pop() {
+                    self.expands = expands;
                     self.dir = dir;
                 }
             }
             "cd" => {
                 let to = args.first().map_or("~", |word| word.text.as_str());
+                self.expands |= args.first().is_some_and(|word| word.expands());
                 self.dir = resolve(to, &self.dir).unwrap_or_else(|| OUTSIDE.to_owned());
             }
             _ => return false,

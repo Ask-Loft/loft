@@ -151,6 +151,7 @@ export function world(
     sessionTree?: WorkingTree
     /** The version of the Claude observation format `loft yard protocol` reports, where it reports one. */
     observations?: unknown
+    denials?: boolean
   } = {},
 ) {
   const clock = mock.clock(on, { now: Date.UTC(2026, 9, 22, 9, 30, 0) })
@@ -417,9 +418,9 @@ export function world(
       case 'protocol': {
         const reported = e.argv.includes('--session') ? (state.sessionTree ?? state.workingTree) : state.workingTree
         const tree = reported === 'unreported' ? {} : { workingTree: reported }
-        const schema = reported === 'unreported' ? 'loft-yard-protocol/2' : state.observations === undefined ? 'loft-yard-protocol/4' : 'loft-yard-protocol/5'
+        const schema = reported === 'unreported' ? 'loft-yard-protocol/2' : state.observations === undefined ? 'loft-yard-protocol/4' : options.denials ? 'loft-yard-protocol/6' : 'loft-yard-protocol/5'
         const observing = state.observations === undefined ? {} : { claudeObservations: state.observations }
-        return out({ schema, outcome: 'ok', errors: [], protocol: state.protocol, loft: '2.2.1', formats: {}, ...observing, ...(state.home === undefined ? {} : { home: state.home }), ...tree })
+        return out({ schema, ...(options.denials ? { claudeToolDenials: true } : {}), outcome: 'ok', errors: [], protocol: state.protocol, loft: '2.2.1', formats: {}, ...observing, ...(state.home === undefined ? {} : { home: state.home }), ...tree })
       }
       case 'read':
         await state.reading

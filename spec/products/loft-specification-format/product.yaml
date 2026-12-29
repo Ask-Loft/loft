@@ -157,6 +157,15 @@ featureGroups:
       - 01a1f981-4db1-765f-a897-221902d7685c
       - 01a1f981-4db1-765f-a897-222ab6b1357c
       - 01a1f981-4db1-765f-a897-2248537f6019
+  - key: 01a2bbfa-c1d6-73ab-811b-53df242989ff
+    slug: monitoring
+    name: "Monitoring"
+    body: "What a document declares about the events a running system sends, and how each monitored Quality Attribute is read from them. A promise about a running system can be judged only from what the system reports, so the declaration is published with the promise and pinned by the same lock. The Format defines the declaration and what it means; no role of the Format collects events or judges them."
+    tags:
+      - portable
+    features:
+      - 01a2bbfa-c1d6-73ab-811b-535482c5520c
+      - 01a2bbfa-c1d6-73ab-811b-538e2194d038
 constraints:
   - key: 01a1d600-053b-77ad-8132-b98169820900
     name: "The Loft Specification Format's specification, code, tests and documentation in this repository shall be written in American English."

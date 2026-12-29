@@ -26,6 +26,8 @@ use crate::yard::working_tree;
 /// Assembly's line.
 pub(super) struct Arrival {
     pub(super) store: YardStore,
+    /// Found through the working directory, without falling back to an earlier event.
+    pub(super) direct: bool,
     pub(super) stage: Option<String>,
     pub(super) open: Vec<String>,
     pub(super) placed: Option<Placed>,
@@ -302,7 +304,8 @@ where
     events
         .iter()
         .zip(&found)
-        .map(|(event, at)| {
+        .zip(&dirs)
+        .map(|((event, at), dir)| {
             let at = at.as_ref()?;
             let (store, log, submissions) = logs.get(at)?.as_ref()?;
             let query = StageQuery::of(event, at, log);
@@ -314,6 +317,7 @@ where
                 open,
             } = stands.clone();
             Some(Arrival {
+                direct: at_dir[dir.as_str()].is_some(),
                 stage,
                 open,
                 placed,

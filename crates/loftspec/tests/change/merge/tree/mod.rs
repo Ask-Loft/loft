@@ -2,6 +2,7 @@
 //! paired by its key whatever file holds it on each side, so that a record moved to another file
 //! on one side and changed on the other comes out once.
 
+mod monitoring;
 mod moves;
 mod props;
 
@@ -285,10 +286,7 @@ fn a_lint_configuration_both_sides_changed_apart_refuses_the_merge_naming_the_fi
     let refused = merged_lint(LINT_BASE, LINT_OURS, LINT_THEIRS).unwrap_err();
     assert_eq!(
         refused,
-        TreeMergeError::File {
-            path: SpecPath::new(LINT),
-            error: MergeError::BothChanged,
-        }
+        TreeMergeError::Files(vec![(SpecPath::new(LINT), MergeError::BothChanged)])
     );
     assert!(refused.to_string().contains("spec/lint.yaml"), "{refused}");
 }

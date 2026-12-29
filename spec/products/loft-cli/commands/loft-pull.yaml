@@ -190,6 +190,17 @@ requirements:
         name: "The conflicts are reported in document order."
       - key: 01a156ad-1b9f-72a4-9f6c-3070c8e48df2
         name: "The tree, the conflict records and the lock are written."
+  - key: 01a2bdf9-4a1d-73e2-b008-6d4b7bbc4055
+    statement:
+      form: unwanted
+      if: "the tree merger refuses to merge the head into the working tree"
+      system: "`loft pull`"
+      shall: "refuse and exit 1."
+    criteria:
+      - key: 01a2bdf9-4a1d-73e2-b008-6d4cb76a5f55
+        name: "The error names each file that the tree merger's refusal names."
+      - key: 01a2bdf9-4a1d-73e2-b008-6d4d938d0653
+        name: "Nothing is written."
   - key: 01a156ad-1b9f-72a4-9f6c-3071dc28ee23
     statement:
       form: optional

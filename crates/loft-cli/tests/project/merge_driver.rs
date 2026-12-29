@@ -199,6 +199,24 @@ fn the_lint_configuration_changed_apart_exits_1_naming_the_path_and_ours_is_unch
 }
 
 #[test]
+fn the_monitoring_declaration_changed_or_added_apart_exits_1_and_ours_is_unchanged() {
+    let declaring = |kind: &str| format!("sources:\n  - name: shelf\nevents:\n  - name: {kind}\n");
+    let [base, ours_text, theirs_text] = ["search", "checkout", "page_view"].map(declaring);
+    // git gives an empty base where both sides added the file.
+    for base in [&base, ""] {
+        let scratch = Scratch::with_reading_list();
+        let versions = [base, &ours_text, &theirs_text];
+        let output = driver(&scratch, versions, "spec/berth.yaml");
+        assert_eq!(output.status.code(), Some(1));
+        assert_eq!(
+            stderr(&output),
+            "spec/berth.yaml: both sides changed the monitoring declaration to different contents\n"
+        );
+        assert_eq!(ours(&scratch), ours_text);
+    }
+}
+
+#[test]
 fn a_copy_changed_apart_exits_1_naming_the_path_and_the_copy_and_ours_is_unchanged() {
     let scratch = Scratch::with_reading_list();
     let pinned = |sequence: u32| format!("publishSequence: {sequence}\n");

@@ -2,7 +2,8 @@
 //! its key whatever file holds it on each side and merges each pair by the merge engine's rules,
 //! so that a record moved to another file on one side and changed on the other comes out once.
 //! It takes only the base, ours and theirs versions of one tree. The manifest, `spec/labels.yaml`,
-//! the registries and `spec/lint.yaml` merge as the merge driver merges each of them.
+//! the registries and each file the tree keeps as its bytes merge as the merge driver merges each
+//! of them.
 
 mod sides;
 mod single;
@@ -33,9 +34,10 @@ pub struct MergedTree {
 pub enum TreeMergeError {
     /// Each input tree that does not read, with where.
     Unreadable(Vec<(Input, ReadError)>),
-    /// A file that merges as the merge driver merges it, which refused it: `spec/lint.yaml`
-    /// that both sides changed to different contents.
-    File { path: SpecPath, error: MergeError },
+    /// Each file that merges as the merge driver merges it, which refused it, with why: one
+    /// merged as one value, such as `spec/lint.yaml`, that both sides changed to different
+    /// contents.
+    Files(Vec<(SpecPath, MergeError)>),
     /// A record the merge surely keeps that no place can take, which only a side that changed
     /// the kind of the record or of its parent can leave.
     Unplaced(Key),
@@ -55,11 +57,10 @@ impl fmt::Display for TreeMergeError {
                 }
                 Ok(())
             }
-            Self::File {
-                path,
-                error: MergeError::BothChanged,
-            } => write!(formatter, "both sides changed {path} to different contents"),
-            Self::File { path, .. } => write!(formatter, "{path} does not merge"),
+            Self::Files(refused) => {
+                let refused: Vec<String> = refused.iter().map(refusal).collect();
+                formatter.write_str(&refused.join("; "))
+            }
             Self::Unplaced(key) => write!(formatter, "no place of the merge can take {key}"),
             Self::SamePath(path) => write!(formatter, "two records of the merge are {path}"),
             Self::Unwritable(errors) => {
@@ -73,14 +74,22 @@ impl fmt::Display for TreeMergeError {
     }
 }
 
+/// Why the merge driver refused one file.
+fn refusal((path, error): &(SpecPath, MergeError)) -> String {
+    match error {
+        MergeError::BothChanged => format!("both sides changed {path} to different contents"),
+        _ => format!("{path} does not merge"),
+    }
+}
+
 impl std::error::Error for TreeMergeError {}
 
 /// Merges three whole `spec/` trees. An empty base is a base that holds no record.
 ///
 /// # Errors
 ///
-/// An input tree does not read, both sides changed `spec/lint.yaml` to different contents, a
-/// record the merge keeps has no place, two records of the result fall in one file, or the
+/// An input tree does not read, both sides changed files merged as one value to different contents,
+/// a record the merge keeps has no place, two records of the result fall in one file, or the
 /// result does not read back.
 pub fn merge_tree(
     base: &Files,
