@@ -210,7 +210,7 @@ impl Waiter<'_> {
                 merged = self.branch.closed_by_merge(log)?;
             }
             let due = clock.elapsed() >= deadline;
-            if let Some(ended) = self.ended(log, found, (merged, due), comments.as_mut())? {
+            if let Some(ended) = self.ended(log, found, (merged, due), comments.as_mut()) {
                 return Ok(ended);
             }
             clock.wait(EVERY.min(deadline.saturating_sub(clock.elapsed())));
@@ -226,7 +226,7 @@ impl Waiter<'_> {
         found: &Submission,
         (merged, due): (bool, bool),
         comments: Option<&mut Comments>,
-    ) -> Result<Option<(&'static str, Value)>, Failure> {
+    ) -> Option<(&'static str, Value)> {
         let outcome = if log.is_closed() || merged {
             "closed"
         } else {
@@ -239,7 +239,7 @@ impl Waiter<'_> {
         if let Some(comments) = comments {
             comments.forget(log, found);
         }
-        Ok(Some((outcome, self.fields(log, found))))
+        Some((outcome, self.fields(log, found)))
     }
 
     /// Where the submission is still open: `commented`, with the person's comments that no wait
@@ -250,17 +250,17 @@ impl Waiter<'_> {
         found: &Submission,
         due: bool,
         comments: Option<&mut Comments>,
-    ) -> Result<Option<(&'static str, Value)>, Failure> {
+    ) -> Option<(&'static str, Value)> {
         let returned = match comments {
-            Some(comments) => comments.unreturned(log, found, &self.agent)?,
+            Some(comments) => comments.unreturned(log, found, &self.agent),
             None => Vec::new(),
         };
         if returned.is_empty() {
-            return Ok(due.then(|| ("pending", self.fields(log, found))));
+            return due.then(|| ("pending", self.fields(log, found)));
         }
         let mut fields = self.fields(log, found);
         fields["comments"] = Value::Array(returned);
-        Ok(Some(("commented", fields)))
+        Some(("commented", fields))
     }
 
     /// Whether the calling agent may wait on the submission as Yard Log holds it, and must take

@@ -62,6 +62,39 @@ fn a_comment_made_while_no_agent_waits_returns_once_at_the_next_wait() {
 }
 
 #[test]
+fn a_wait_that_returns_a_comment_forgets_those_returned_on_submissions_of_its_yard_log_that_ended()
+{
+    let yard = Yard::new();
+    let first = send(&yard, "s1");
+    let served = served(&yard);
+    served.post_as_page("/api/comment", &comment(&yard, "q1", "First."));
+    let (_, waited) = wait(&yard, "s1", &first, &["--timeout", "0"]);
+    assert_eq!(waited["outcome"], "commented", "{waited}");
+    assert!(yard.home_file("comments.json").get(&first).is_some());
+    yard.run(&["withdraw", "--session", "s1", "--submission", &first]);
+    let again = send(&yard, "s1");
+    served.post_as_page("/api/comment", &comment(&yard, "q1", "Second."));
+    let (_, waited) = wait(&yard, "s1", &again, &["--timeout", "0"]);
+    assert_eq!(waited["outcome"], "commented", "{waited}");
+    let kept = yard.home_file("comments.json");
+    assert!(kept.get(&first).is_none(), "{kept}");
+    assert!(kept.get(&again).is_some(), "{kept}");
+}
+
+#[test]
+fn a_wait_whose_machine_cannot_keep_what_it_returned_answers_as_though_no_comment_came() {
+    let yard = Yard::new();
+    let submission = send(&yard, "s1");
+    let served = served(&yard);
+    served.post_as_page("/api/comment", &comment(&yard, "q1", "Why?"));
+    let kept = yard.scratch.home().join(".yard").join("comments.json");
+    std::fs::create_dir_all(&kept).unwrap();
+    let (code, waited) = wait(&yard, "s1", &submission, &["--timeout", "0"]);
+    assert_eq!(code, Some(0), "{waited}");
+    assert_eq!(waited["outcome"], "pending", "{waited}");
+}
+
+#[test]
 fn a_wait_on_a_block_sent_again_returns_no_comment_made_before_it_was_sent_again() {
     let yard = Yard::new();
     let first = send(&yard, "s1");

@@ -43287,6 +43287,12 @@ links:
       - file: "crates/loft-cli/tests/yard/commands/wait/comments.rs"
         name: "a_comment_made_while_no_agent_waits_returns_once_at_the_next_wait"
         body: 6e164b47ad1dfddd9b3ce211c99efe30be8e34158a1a7dfb7d2c296aaf60f8e6
+      - file: "crates/loft-cli/tests/yard/commands/wait/comments.rs"
+        name: "a_wait_that_returns_a_comment_forgets_those_returned_on_submissions_of_its_yard_log_that_ended"
+        body: c5c19cbfe6571572a53fbae819b5dc03c1fdad9b7ca588afc6ddb4d98074dbe1
+      - file: "crates/loft-cli/tests/yard/commands/wait/comments.rs"
+        name: "a_wait_whose_machine_cannot_keep_what_it_returned_answers_as_though_no_comment_came"
+        body: 4bc8d3c05756d674f930c86857d2f9c5a81577fc821990ce77b20619fbb39872
   - node: 01a2bc0a-10bb-7502-8287-0130c1eabffb
     reviewed: 0c2ef677e840c11b28f56cc1e30abaab03b5d87a63d00de91e97a87f123be343
     tests:
