@@ -35818,13 +35818,13 @@ links:
         name: "the_page_s_read_from_a_tree_on_the_base_branch_records_the_merge_with_no_head"
         body: 92ed7da4ec0b520fff6d1013bfae7cc04c5a47c0576ebcf64feb7fc31ca9aead
   - node: 01a2c049-eab2-7572-a70c-a22e620ede71
-    reviewed: c4add1176263e95421d292475e71c4701bab8b963740076ff281ef6f3173eaaf
+    reviewed: ed7152164d41d3fdc84daac056eea7337412d6286d4e8cd5854f8ad810002a90
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
         name: "the_page_s_read_from_a_tree_on_neither_branch_records_no_merge"
         body: 8d452f496861ffa0370add14676ad84e4f54c820eef1b1a6bc209a111c056122
   - node: 01a2c049-eab2-7572-a70c-a22f133b23ca
-    reviewed: ece2308b04c928baa598d865b1f538abdf107b44328fa0a453f1c7efad15025f
+    reviewed: 799ec36f82c7046fd67b9b18f9559aba58b8ebb0117ace3e2cb0b4f1c64307a5
     tests:
       - file: "crates/yardlog/tests/assembly/endings/seen.rs"
         name: "an_assembly_whose_last_pull_request_is_recorded_open_records_no_merge_from_the_base_branch"

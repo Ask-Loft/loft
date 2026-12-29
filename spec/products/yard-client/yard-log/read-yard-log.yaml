@@ -60,7 +60,7 @@ requirements:
       where: "`--mark-read` is given"
       system: "`loft yard read`"
       shall: "record the revision it read as the one the calling agent last read, in `~/.yard/last-read.json`."
-    body: "A read is the agent's own when the agent reads Yard Log for itself, through `yard_read` or the context at a session's start; a read the mod makes on the agent's behalf, to mirror a task or to ask, marks nothing. Without `--mark-read`, a read writes nothing but the settling of Yard Log a merge left unsettled."
+    body: "A read is the agent's own when the agent reads Yard Log for itself, through `yard_read` or the context at a session's start; a read the mod makes on the agent's behalf, to mirror a task or to ask, marks nothing. Without `--mark-read`, a read writes nothing but the settling of Yard Log a merge left unsettled and, in an Assembly's own worktree, the record of the merge its base branch shows (\"Ship an Assembly\")."
     criteria:
       - key: 01a1646f-546e-76cb-8b4f-f257965fff0c
         name: "The revision last read is kept for each agent apart, by its session and agent ids."
