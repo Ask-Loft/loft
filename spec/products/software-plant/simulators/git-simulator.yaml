@@ -195,6 +195,10 @@ requirements:
         name: "`check-ignore -q <path>` exits 0 for a path the scenario ignores and 1 for any other."
       - key: 01a164cf-8fd5-7533-a02e-c0521d4db6c6
         name: "`config --get <name>` prints the value of a name the scenario sets, and exits 1 and prints nothing for one it does not set."
+      - key: 01a2c0dd-e468-71bd-8dbf-6e48b144e367
+        name: "`config --type=bool --get <name>` prints `true` where the scenario sets the name to `true`, `yes` or `on`, in any case, or to a number other than 0, and `false` where it sets it to `false`, `no`, `off`, 0 or an empty value."
+      - key: 01a2c0dd-e468-71bd-8dbf-6e498dc67541
+        name: "`config --type=bool --get <name>` exits 128 with git's `bad boolean config value` message for any other value, and exits 1 and prints nothing for a name the scenario does not set."
       - key: 01a164cf-8fd5-7533-a02e-c053f8d7d124
         name: "`rev-parse -q --verify <revision>:<path>` prints the object id the scenario gives the path at the revision, and exits 1 and prints nothing where it gives none."
       - key: 01a169c2-313f-70fe-a064-ad6feaedaefb
@@ -203,8 +207,42 @@ requirements:
         name: "`show-ref --verify -q refs/heads/<branch>` exits 0 and prints nothing for a local branch the scenario names, and exits 1 for any other."
       - key: 01a27ee1-3165-75e3-a64d-246927ec889a
         name: "`for-each-ref --format=%(upstream:short) refs/heads/<branch>` prints the upstream the scenario gives a local branch, an empty line for a local branch it gives none, and nothing for a branch that is not local."
+      - key: 01a2c0dd-e468-71bd-8dbf-6e501ecfa166
+        name: "`worktree list --porcelain` prints each worktree the scenario lists, in its order, as a `worktree <path>` line, a `HEAD <commit>` line and a `branch refs/heads/<branch>` or `detached` line, each worktree followed by a blank line."
+      - key: 01a2c0dd-e468-71bd-8dbf-6e513f6a63e5
+        name: "Where the scenario lists no worktree, `worktree list --porcelain` prints the worktree the call runs in, with the head commit and the branch the scenario scripts, its head all zeros before the first commit."
+      - key: 01a2c0dd-e468-71bd-8dbf-6e5245422f6c
+        name: "`log --first-parent --diff-filter=A --format=%ct -- <path>` prints, newest first and each on a line, the time in seconds of each commit that the scenario gives as adding the path on the first-parent chain of the branch checked out, and nothing for a path it gives no such commit."
+      - key: 01a2c0dd-e468-71bd-8dbf-6e53717cb5c7
+        name: "`log --first-parent --diff-filter=A --format=%ct -- <path>` exits 128 with git's `does not have any commits yet` message on a branch with no commit."
+      - key: 01a2c0dd-e468-71bd-8dbf-6e54f4fc4318
+        name: "`merge-base --is-ancestor <commit> <of>` exits 0 where the scenario gives the second commit as holding the first, as an ancestor or as itself, and exits 1 where it gives it as not holding the first."
+      - key: 01a2c0dd-e468-71bd-8dbf-6e559e471903
+        name: "`merge-base --is-ancestor <commit> <of>` exits 128 with git's `Not a valid commit name` message for a pair of commits the scenario does not give."
+      - key: 01a2c0dd-e468-71bd-8dbf-6e561bedab43
+        name: "`rev-parse -q --verify <revision>^{commit}` prints the full id of the commit the scenario gives the revision, or the revision itself where it is a full commit id that a pair the scenario gives `merge-base --is-ancestor` names, and exits 1 and prints nothing for any other revision."
       - key: 01a164cf-8fd5-7533-a02e-c054dfca0a97
-        name: "Each of these calls run outside a repository exits 128 with git's message, except `config --get`, which exits 1."
+        name: "Each of these calls run outside a repository exits 128 with git's message, except `config --get` and `config --type=bool --get`, which exit 1."
+  - key: 01a2c0df-9316-706f-af76-1a5e769ef763
+    statement:
+      form: ubiquitous
+      system: "The git simulator"
+      shall: "answer the calls with which `yardlog-store` reads a branch's base from the reflogs and the remote-tracking branches as its scenario scripts them."
+    criteria:
+      - key: 01a2c0dd-e468-71bd-8dbf-6e4a51674a0a
+        name: "`reflog show --format=%gs HEAD --` prints the subject of each entry the scenario gives the reflog of `HEAD`, newest first, and exits 128 with git's `bad revision` message where it gives `HEAD` no reflog."
+      - key: 01a2c0dd-e468-71bd-8dbf-6e4b9070dd33
+        name: "`reflog show --date=unix --format=%gd %gs <reference> --` prints each entry that `reflog show --format=%gs <reference> --` prints, in the same order, as `<name>@{<seconds>} <subject>`, the name `HEAD` or the branch's without `refs/heads/`, and fails where that call fails."
+      - key: 01a2c0dd-e468-71bd-8dbf-6e4c9e335e0f
+        name: "`reflog show --date=unix --format=%gd %gs HEAD --` gives each entry the time in seconds that the scenario gives the entry."
+      - key: 01a2c0dd-e468-71bd-8dbf-6e4d1e9686e0
+        name: "`reflog show --date=unix --format=%gd %gs refs/heads/<branch> --` gives each entry the time in seconds that the scenario gives the branch's reflog, or else the time of the oldest entry of the reflog of `HEAD`, or 0 where `HEAD` has no reflog."
+      - key: 01a2c0dd-e468-71bd-8dbf-6e4eb084ce07
+        name: "`show-ref --verify -q refs/remotes/<remote>/<branch>` exits 0 and prints nothing for a remote-tracking branch the scenario holds, and exits 1 for any other."
+      - key: 01a2c0dd-e468-71bd-8dbf-6e4fd0aed172
+        name: "`for-each-ref --format=%(refname:lstrip=2) refs/remotes/` prints the short name of each remote-tracking branch the scenario holds, such as `origin/develop`, sorted and each on a line, and nothing where it holds none."
+      - key: 01a2c0df-9316-706f-af76-1a5fda51b069
+        name: "Each of these calls run outside a repository exits 128 with git's `not a git repository` message."
   - key: 01a25769-5c33-70f3-947d-62935c16c7b0
     statement:
       form: event_driven

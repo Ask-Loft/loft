@@ -115,7 +115,11 @@ requirements:
       - key: 01a2bc2b-34ff-763c-b4b2-ff84f6bae124
         name: "For a main Assembly with a sub-assembly of its split that is neither shipped nor dropped and has not passed its gate spec approved, a move that changes any spec node otherwise than the main's approved spec diff has it also changes what was agreed."
       - key: 01a2bc0a-10be-7187-b2ae-a36ba9623bd1
-        name: "A move that changes no such node goes through, whatever files it changes."
+        name: "A move measured as changing no such node goes through, whatever files it changes."
+      - key: 01a2c0dd-e46b-724f-8990-b0f42f8a7a5c
+        name: "A `git pull`, a rebase or a merge that a fetch of the same call precedes, or one that names its revision by a word the guard cannot read, is refused at Build between two tasks, saying to fetch the base in a call of its own and to rebase or merge in the next, since its move cannot be measured before it runs."
+      - key: 01a2c0dd-e46b-724f-8990-b0f53f11d8bc
+        name: "Where git cannot measure the move, the rebase or the merge is refused, saying so."
       - key: 01a2bc0a-10be-7187-b2ae-a36c0030fcc5
         name: "A node a move brings in as the main's approved spec diff has it holds back nothing."
       - key: 01a2bc0a-10be-7187-b2ae-a36d66194c35
