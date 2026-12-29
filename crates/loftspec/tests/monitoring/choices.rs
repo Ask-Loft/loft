@@ -25,7 +25,7 @@ fn listing(values: &str) -> Vec<ListedValue> {
     let text = example_with("          - lists\n          - lists/shared\n", values);
     match read(&text).bindings.remove(0).reads.remove(0).values {
         Values::Is(values) => values,
-        other @ Values::Not(_) => panic!("{other:?}"),
+        other => panic!("{other:?}"),
     }
 }
 

@@ -55,7 +55,8 @@ names! {
 }
 
 /// The unit of a measure's values, spelled as the end of the measure's name.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[non_exhaustive]
 pub enum Unit {
     Milliseconds,
     Bytes,
@@ -73,7 +74,7 @@ wire_names!(Unit {
 });
 
 /// The name of a measure of an event kind, which ends in the unit of the measure's values.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct MeasureName {
     text: String,
     unit: Unit,

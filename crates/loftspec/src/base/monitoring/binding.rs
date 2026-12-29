@@ -44,6 +44,7 @@ impl MonitoringBinding {
 
 /// How the events of a window become one number, with what that way needs.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Reading {
     /// The measure's values, combined as a Quality Attribute's target of the same aggregation
     /// combines them. `P95`, `P99` and `Median` take the smallest value that at least 95%, 99% or
@@ -64,6 +65,7 @@ pub enum Reading {
 
 /// What the `reading` of a monitoring binding may be.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum ReadingName {
     P95,
     P99,
@@ -167,6 +169,7 @@ impl Choice {
 /// The values an entry lists, and whether an event matches by having one of them or by having
 /// none of them.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Values {
     Is(Vec<ListedValue>),
     Not(Vec<ListedValue>),
