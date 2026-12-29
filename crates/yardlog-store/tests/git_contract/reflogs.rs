@@ -8,9 +8,9 @@ use std::process::Command;
 
 use software_plant::GitScenario;
 use software_plant::real_git::{git, git_output, real_git};
-use yardlog_store::git::{REFLOG_TIMES, YardGit};
+use yardlog_store::git::{REFLOG, REFLOG_TIMES, YardGit};
 
-use super::{committed, cut_from, reply};
+use super::{answered_alike, committed, cut_from, reply};
 use crate::common::{Scratch, simulated};
 
 /// How a scenario cut `topic` from `HEAD` in the repository `committed` made, and the local branch
@@ -142,6 +142,39 @@ fn the_simulator_prints_the_reflogs_with_their_times_as_real_git_does_and_reads_
         assert_eq!(from, cut_from(&real, &repo, "topic").unwrap(), "{name}");
         assert_eq!(from.as_deref(), expected, "{name}");
     }
+}
+
+#[test]
+fn a_branch_whose_reflog_the_scenario_gives_no_time_was_written_as_the_oldest_entry_of_head() {
+    let repository = Scratch::new();
+    let repo = committed(&repository);
+    later(&repo, &["switch", "--quiet", "-c", "topic"]);
+    let main = entries(&repo, "refs/heads/main");
+    let head = entries(&repo, "HEAD");
+    assert_eq!(main.last().unwrap().0, head.last().unwrap().0);
+    assert_ne!(main.last().unwrap().0, head[0].0, "HEAD moved on later");
+    let subjects: Vec<&str> = main.iter().map(|(_, subject)| subject.as_str()).collect();
+    let scenario = scripted(&repo).with_reflog("main", &subjects);
+    let replies = answered_alike(&repo, &scenario, &[timed("refs/heads/main")]);
+    let written = format!("main@{{{}}} {}\n", main[0].0, main[0].1);
+    assert_eq!(replies[0].1, written.into_bytes());
+}
+
+#[test]
+fn a_repository_with_no_commit_yet_gives_head_no_reflog_for_both() {
+    let repository = Scratch::new();
+    let repo = repository.0.join("unborn");
+    std::fs::create_dir_all(&repo).unwrap();
+    git(&repo, &["init", "--quiet", "-b", "main"]);
+    let untimed: Vec<&str> = REFLOG.into_iter().chain(["HEAD", "--"]).collect();
+    let calls = [untimed, timed("HEAD")];
+    let replies = answered_alike(&repo, &GitScenario::clean_on("main"), &calls);
+    let bad = (
+        Some(128),
+        Vec::new(),
+        "fatal: bad revision 'HEAD'\n".to_owned(),
+    );
+    assert_eq!(replies, [bad.clone(), bad]);
 }
 
 #[test]

@@ -458,3 +458,16 @@ fn the_launcher_alias_exits_127_for_a_command_the_scenario_does_not_give() {
     let reply = GitScenario::clean_on("main").answer(&launcher("loft"));
     assert_eq!((reply.code, reply.stdout), (127, Vec::new()));
 }
+
+#[test]
+fn a_branch_s_reflog_given_no_time_where_head_has_no_reflog_was_written_at_0() {
+    let call = ["reflog", "show", "--date=unix", "--format=%gd %gs"]
+        .into_iter()
+        .chain(["refs/heads/topic", "--"])
+        .map(str::to_owned)
+        .collect::<Vec<_>>();
+    let cut = GitScenario::clean_on("topic").with_reflog("topic", &["branch: Created from main"]);
+    let reply = cut.answer(&call);
+    let written = b"topic@{0} branch: Created from main\n".to_vec();
+    assert_eq!((reply.code, reply.stdout), (0, written));
+}

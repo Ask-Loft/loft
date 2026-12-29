@@ -3,7 +3,10 @@
 //! alike, byte for byte, and give the store the same place, person, branch cut from, branch
 //! tracked and answers.
 
+mod ancestry;
 mod cases;
+mod flags;
+mod outside;
 mod reflogs;
 mod worktrees;
 
@@ -17,8 +20,11 @@ use software_plant::real_git::{git, real_git};
 use yardlog_store::git::YardGit;
 use yardlog_store::{Place, YardStoreError};
 
+/// What one call printed and how it exited, with the error message only where git exits 128.
+pub(crate) type Reply = (Option<i32>, Vec<u8>, String);
+
 /// What one call printed and how it exited; the error message only where git exits 128.
-pub(crate) fn reply(output: &Output) -> (Option<i32>, Vec<u8>, String) {
+pub(crate) fn reply(output: &Output) -> Reply {
     let code = output.status.code();
     let stderr = if code == Some(128) {
         String::from_utf8_lossy(&output.stderr).into_owned()
@@ -26,6 +32,28 @@ pub(crate) fn reply(output: &Output) -> (Option<i32>, Vec<u8>, String) {
         String::new()
     };
     (code, output.stdout.clone(), stderr)
+}
+
+/// Each of `calls` run in `dir` by real git and by the simulator scripted with `scenario`, which
+/// must answer it alike, byte for byte: real git's reply to each, in order.
+pub(crate) fn answered_alike(
+    dir: &Path,
+    scenario: &GitScenario,
+    calls: &[Vec<&str>],
+) -> Vec<Reply> {
+    let plant = Scratch::new();
+    let simulator = scenario.install(&plant.0);
+    let answer = |command: &mut Command, call: &[&str]| {
+        reply(&command.arg("-C").arg(dir).args(call).output().unwrap())
+    };
+    (calls.iter())
+        .map(|call| {
+            let real = answer(&mut real_git(), call);
+            let simulated = answer(simulator.apply(&mut Command::new("git")), call);
+            assert_eq!(simulated, real, "git {call:?}");
+            real
+        })
+        .collect()
 }
 
 #[test]

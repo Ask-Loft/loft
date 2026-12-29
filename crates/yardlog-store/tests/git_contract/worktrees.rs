@@ -73,3 +73,16 @@ fn a_repository_with_no_commit_yet_lists_its_one_worktree() {
     git(&repo, &["init", "--quiet", "-b", "main"]);
     listed_alike(&repo, &GitScenario::clean_on("main"));
 }
+
+#[test]
+fn a_scenario_that_lists_no_worktree_lists_the_one_the_call_runs_in_with_its_head_and_branch() {
+    let repository = Scratch::new();
+    let repo = committed(&repository);
+    let output = git_output(&repo, &["rev-parse", "HEAD"]);
+    let head = String::from_utf8(output.stdout).unwrap();
+    let scenario = GitScenario::clean_on("main").committed(head.trim_end(), &[]);
+    listed_alike(&repo, &scenario);
+    listed_alike(&repo.join("sub/deep"), &scenario.clone().below("sub/deep/"));
+    git(&repo, &["checkout", "--quiet", "--detach"]);
+    listed_alike(&repo, &scenario.detached());
+}
