@@ -2,6 +2,7 @@
 
 mod canonical;
 mod deep;
+mod growth;
 mod java;
 mod languages;
 mod on_demand;
