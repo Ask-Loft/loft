@@ -17,7 +17,7 @@ use crate::common::{Scratch, simulated};
 /// it was cut from.
 type Cut = (&'static str, fn(&Path), Option<&'static str>);
 
-const CUTS: [Cut; 3] = [
+const CUTS: [Cut; 4] = [
     (
         "cut from HEAD while on a local branch",
         |repo| {
@@ -28,14 +28,14 @@ const CUTS: [Cut; 3] = [
         Some("feat"),
     ),
     (
-        "cut from HEAD again, a branch of its name deleted before",
+        "cut from HEAD again a second later, a branch of its name deleted before",
         |repo| {
             git(repo, &["branch", "develop"]);
             git(repo, &["switch", "--quiet", "-c", "topic"]);
             git(repo, &["switch", "--quiet", "main"]);
             git(repo, &["branch", "--quiet", "-D", "topic"]);
-            git(repo, &["switch", "--quiet", "develop"]);
-            git(repo, &["switch", "--quiet", "-c", "topic"]);
+            later(repo, &["switch", "--quiet", "develop"]);
+            later(repo, &["switch", "--quiet", "-c", "topic"]);
         },
         Some("develop"),
     ),
@@ -46,6 +46,17 @@ const CUTS: [Cut; 3] = [
             git(repo, &["switch", "--quiet", "develop"]);
             git(repo, &["switch", "--quiet", "-c", "topic"]);
             git(repo, &["switch", "--quiet", "main"]);
+            later(repo, &["switch", "--quiet", "topic"]);
+        },
+        Some("develop"),
+    ),
+    (
+        "cut from HEAD, then checked out again from another branch in the same second",
+        |repo| {
+            later(repo, &["branch", "develop"]);
+            later(repo, &["switch", "--quiet", "develop"]);
+            later(repo, &["switch", "--quiet", "-c", "topic"]);
+            later(repo, &["switch", "--quiet", "main"]);
             later(repo, &["switch", "--quiet", "topic"]);
         },
         Some("develop"),
@@ -142,8 +153,8 @@ fn a_branch_deleted_and_cut_again_is_cut_from_the_branch_of_its_latest_cut() {
     git(&repo, &["switch", "--quiet", "-c", "topic"]);
     git(&repo, &["switch", "--quiet", "main"]);
     git(&repo, &["branch", "--quiet", "-D", "topic"]);
-    git(&repo, &["switch", "--quiet", "develop"]);
-    git(&repo, &["switch", "--quiet", "-c", "topic"]);
+    later(&repo, &["switch", "--quiet", "develop"]);
+    later(&repo, &["switch", "--quiet", "-c", "topic"]);
     assert_eq!(
         cut_from(&real, &repo, "topic").unwrap().as_deref(),
         Some("develop")

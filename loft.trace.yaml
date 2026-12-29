@@ -36332,7 +36332,7 @@ links:
         body: 99e1aa7b041fc4326430fa3bac859a4be59d10fe65d4ff9d8845100231846d57
       - file: "crates/yardlog-store/tests/git_contract/reflogs.rs"
         name: "a_branch_deleted_and_cut_again_is_cut_from_the_branch_of_its_latest_cut"
-        body: 37f30d1297a5d6bb49d4c67519fc9b2d7015300ff943319e84c03dbbda3a3045
+        body: 7b5da1ab210f45bdce4f7fe4afe55d6cbbd1be4647ecfa3ab9300b4aa37e6ba2
       - file: "crates/yardlog-store/tests/git_contract/reflogs.rs"
         name: "the_simulator_prints_the_reflogs_with_their_times_as_real_git_does_and_reads_the_same_cut"
         body: a3ca6ac6554d5210f40a7a71cc6a0cc5a89d4df3c0f4a0ce55545a470e852d6f

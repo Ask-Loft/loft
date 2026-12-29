@@ -98,10 +98,13 @@ impl YardGit {
 
     /// The local branch that the checkout of `branch` its creation wrote moved from, as the reflog
     /// of `HEAD` records it, `checkout: moving from <from> to <branch>`: of the checkouts of
-    /// `branch`, the newest written in the second `branch` was created, since a branch of that
-    /// name deleted before was checked out earlier; else the oldest written after it, as where
-    /// `git branch <branch> HEAD` created it and a checkout came later. None where that checkout
-    /// moved from a commit or from `branch` itself, or the reflog records no such checkout.
+    /// `branch`, the oldest written no earlier than the second `branch` was created. An earlier one
+    /// checked out a branch of that name deleted before; a later one checked `branch` out again,
+    /// or out at all where `git branch <branch> HEAD` created it and a checkout came later. A
+    /// branch deleted and cut again within the second its namesake was checked out reads as that
+    /// one was cut, since the reflogs tell the two apart by the second alone. None where that
+    /// checkout moved from a commit or from `branch` itself, or the reflog records no such
+    /// checkout.
     fn checked_out_from(&self, dir: &Path, branch: &str) -> Result<Option<String>, YardStoreError> {
         let created = self.timed_reflog(dir, &format!("refs/heads/{branch}"))?;
         let Some(cut) = created.and_then(|entries| entries.last().map(|(at, _)| *at)) else {
@@ -111,18 +114,15 @@ impl YardGit {
             return Ok(None);
         };
         let to = format!(" to {branch}");
-        let checkouts: Vec<(u64, &str)> = (moves.iter())
-            .filter_map(|(at, subject)| {
-                let from = subject
-                    .strip_prefix(MOVING_FROM)?
-                    .strip_suffix(to.as_str())?;
-                Some((*at, from))
+        // The reflog is newest first, so the oldest checkout no earlier than the cut is the last.
+        let from = (moves.iter())
+            .filter(|(at, _)| *at >= cut)
+            .filter_map(|(_, subject)| {
+                (subject.strip_prefix(MOVING_FROM)?).strip_suffix(to.as_str())
             })
-            .collect();
-        let from = (checkouts.iter().find(|(at, _)| *at == cut))
-            .or_else(|| checkouts.iter().rev().find(|(at, _)| *at > cut));
+            .next_back();
         match from {
-            Some((_, from)) => self.local_other_than(dir, from, branch),
+            Some(from) => self.local_other_than(dir, from, branch),
             None => Ok(None),
         }
     }
