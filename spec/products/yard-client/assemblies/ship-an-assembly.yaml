@@ -67,6 +67,8 @@ requirements:
         name: "An Assembly whose agent closed its Yard Log before the merge reads as shipped once the base branch holds it."
       - key: 01a2c1f6-8497-730c-9e5b-e3f7458c0ace
         name: "Yard Log with another key that the base branch holds at the same path, as an earlier branch of the same name left it, is not the Assembly's, and does not ship it."
+      - key: 01a2c2ae-a3fd-7666-9538-e924afa175a6
+        name: "Yard Log that a merge commit brought into the base branch with another branch, as with one cut from the Assembly's and merged first, does not ship the Assembly while its own branch holds a commit that the base branch does not, and no merge is recorded."
   - key: 01a2c049-eab2-7572-a70c-a2233639899f
     statement:
       form: event_driven

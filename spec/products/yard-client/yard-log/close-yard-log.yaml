@@ -61,6 +61,14 @@ requirements:
         name: "Yard Log stays open where the base branch holds another at its path, with another key, as an earlier branch of the same name left it."
       - key: 01a2c1fa-8564-7480-ae0d-75be5de0321e
         name: "Yard Log that a merge joined into another, opened earlier, reads as closed by the merge where the base branch holds that other, whose root lists its key among the merged keys."
+      - key: 01a2c2ae-a400-7199-921f-adc1a9965d0e
+        name: "Yard Log stays open where a merge commit brought it into the base branch with another branch, as with one cut from Yard Log's own branch and merged first, while its own branch holds a commit that the base branch does not, though its own branch then takes the base branch in."
+      - key: 01a2c2ae-a400-7199-921f-adc270251ac4
+        name: "Yard Log whose own branch was merged too, and has gone on since, reads as closed by the merge: a merge commit of the base branch's first-parent chain has, as its second parent, the latest commit of its own branch's first-parent chain that the base branch holds."
+      - key: 01a2c2ba-d132-7623-95da-55d0226a0026
+        name: "Yard Log stays open where a merge commit brought it into the base branch and its own branch, moved onto that merge commit or a later one, as a rebase moves it, has gone on since, as git then no longer tells with which branch it came."
+      - key: 01a2c2ae-a400-7199-921f-adc319809db8
+        name: "Yard Log that a commit with one parent brought into the base branch, as a squash makes, or whose own branch is no local branch of the repository, reads as closed by the merge, since git does not tell with which branch it came."
       - key: 01a1646f-546e-76cb-8b4f-f234fe9ce72b
         name: "Writes and answers to Yard Log closed by the merge are refused as for closed Yard Log."
       - key: 01a1646f-546e-76cb-8b4f-f2353f9a5f73
