@@ -2,6 +2,8 @@
 //! and its lock, which they must verify against. Pull, publish and `loft interface` take states
 //! through it, from the document's own remote and from another document's.
 
+use std::collections::BTreeMap;
+
 use loftspec::change::publish::Lock;
 use loftspec::codec::Files;
 
@@ -47,4 +49,36 @@ pub fn state(client: &Client, sequence: u64) -> Result<(Files, Lock), StateError
         )));
     }
     Ok((files, lock))
+}
+
+/// The text of each file of the published state that `lock` names, by its path from the top of the
+/// tree, as the remote gives it. No text is parsed, so the state may be one that an older `loft`
+/// published and this one no longer reads.
+///
+/// # Errors
+///
+/// The remote holds no state of the lock's publish sequence and state root, cannot be reached or
+/// refuses the call.
+pub fn texts(client: &Client, lock: &Lock) -> Result<BTreeMap<String, String>, RemoteError> {
+    let sequence = lock.publish_sequence.get();
+    let missing = || RemoteError::StateNotHeld {
+        sequence,
+        state_root: lock.state_root.to_string(),
+    };
+    let state = client.get(&format!("states/{sequence}")).map_err(|error| {
+        match error.refusal("not_found") {
+            Some(_) => missing(),
+            None => error,
+        }
+    })?;
+    if state["lock"]["stateRoot"] != lock.state_root.to_string() {
+        return Err(missing());
+    }
+    let files = state["files"].as_array().into_iter().flatten();
+    Ok(files
+        .filter_map(|file| {
+            let (path, text) = (file["path"].as_str()?, file["text"].as_str()?);
+            Some((path.to_owned(), text.to_owned()))
+        })
+        .collect())
 }

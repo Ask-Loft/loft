@@ -11,7 +11,7 @@ use crate::common::remote::connected::{Connected, connected, written_lock};
 use crate::common::remote::signed_in::place;
 use crate::common::remote::spec;
 use crate::common::tree;
-use crate::connect::pull::{calls, published_after, pull};
+use crate::connect::pull::{PRODUCT, calls, published_after, pull};
 
 const PUBLISHED: &str = "rules:\n  - rule: LQ-005\n    enabled: false\n";
 const CHANGED: &str = "rules:\n  - rule: LQ-007\n    enabled: false\n";
@@ -24,16 +24,18 @@ const PULLS: [[&str; 2]; 3] = [
 ];
 
 /// A repository at state 2 of the Reading List, connected to a remote that holds both states and
-/// a draft without a lint configuration. State 2 holds `lint` as its own, under a lock that names
-/// no state view, as a `loft` that knew none published it.
-fn at_an_unpinned(lint: Option<&str>) -> Connected {
+/// a draft without a lint configuration. State 2 holds `published` as its own, under a lock that
+/// names no state view, as a `loft` that knew none published it, and the tree holds `held`.
+fn at_an_unpinned(published: Option<&str>, held: Option<&str>) -> Connected {
     let run = connected(2, 2, RemoteScenario::accepting);
     let mut states = run.history.states.clone();
     let draft = states[1].files.clone();
     assert!(states[1].lock.get("stateView").is_none());
-    if let Some(lint) = lint {
+    if let Some(lint) = published {
         let file = format!("spec/{LINT}");
         states[1].files.insert(file, lint.to_owned());
+    }
+    if let Some(lint) = held {
         fs::write(run.scratch.file(LINT), lint).unwrap();
     }
     let key = run.history.key.clone();
@@ -69,15 +71,13 @@ fn refused_over_the_change(run: &Connected, what: &str) {
 
 #[test]
 fn a_pull_is_refused_over_a_lint_configuration_added_since_the_lock_and_leaves_it() {
-    let run = at_an_unpinned(None);
-    fs::write(run.scratch.file(LINT), CHANGED).unwrap();
+    let run = at_an_unpinned(None, Some(CHANGED));
     refused_over_the_change(&run, "spec/lint.yaml");
 }
 
 #[test]
 fn a_pull_is_refused_over_a_lint_configuration_changed_since_the_lock_and_leaves_it() {
-    let run = at_an_unpinned(Some(PUBLISHED));
-    fs::write(run.scratch.file(LINT), CHANGED).unwrap();
+    let run = at_an_unpinned(Some(PUBLISHED), Some(CHANGED));
     refused_over_the_change(&run, "spec/lint.yaml");
 }
 
@@ -87,7 +87,7 @@ fn a_pull_is_written_over_a_lint_configuration_the_lock_does_not_pin_as_it_was_p
         (["--sequence", "1"], "/states/1"),
         (["--branch", "feat/x"], "/drafts/feat%2Fx"),
     ] {
-        let run = at_an_unpinned(Some(PUBLISHED));
+        let run = at_an_unpinned(Some(PUBLISHED), Some(PUBLISHED));
         let output = pull(&run.scratch, &args);
         assert_eq!(output.status.code(), Some(0), "{args:?}: {output:?}");
         assert!(!run.scratch.file(LINT).exists(), "{args:?}");
@@ -96,9 +96,33 @@ fn a_pull_is_written_over_a_lint_configuration_the_lock_does_not_pin_as_it_was_p
 }
 
 #[test]
+fn a_pull_is_refused_over_a_lint_configuration_rid_of_a_tab_that_an_older_version_published() {
+    // A tab before a value was a part of it, and is now an error.
+    let published = PUBLISHED.replace(": LQ", ": \tLQ");
+    let run = at_an_unpinned(Some(&published), Some(PUBLISHED));
+    refused_over_the_change(&run, "spec/lint.yaml");
+}
+
+#[test]
+fn a_pull_is_written_where_the_lock_s_state_holds_another_file_that_no_longer_reads() {
+    let run = connected(2, 2, RemoteScenario::accepting);
+    let mut states = run.history.states.clone();
+    let second = &mut states[1].files;
+    second.insert(format!("spec/{LINT}"), PUBLISHED.to_owned());
+    // No version reads a comment: it stands for a text that an older one read.
+    let product = second.get_mut(&format!("spec/{PRODUCT}")).unwrap();
+    product.push_str("# read once\n");
+    let key = run.history.key.clone();
+    let run = run.serving(RemoteScenario::accepting(&key).holding("Reading List", states));
+    fs::write(run.scratch.file(LINT), PUBLISHED).unwrap();
+    let output = pull(&run.scratch, &["--sequence", "1"]);
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    assert!(!run.scratch.file(LINT).exists());
+}
+
+#[test]
 fn a_pull_over_a_tree_without_a_lint_configuration_asks_the_remote_for_nothing_more() {
-    let run = at_an_unpinned(Some(PUBLISHED));
-    fs::remove_file(run.scratch.file(LINT)).unwrap();
+    let run = at_an_unpinned(Some(PUBLISHED), None);
     let output = pull(&run.scratch, &["--sequence", "1"]);
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert_eq!(calls(&run), ["/head", "/states/1"]);
@@ -106,7 +130,7 @@ fn a_pull_over_a_tree_without_a_lint_configuration_asks_the_remote_for_nothing_m
 
 #[test]
 fn a_pull_over_an_unpinned_lint_configuration_is_refused_where_the_remote_lacks_the_lock_s_state() {
-    let run = at_an_unpinned(Some(PUBLISHED));
+    let run = at_an_unpinned(Some(PUBLISHED), Some(PUBLISHED));
     let key = run.history.key.clone();
     let first = run.history.states[0].clone();
     let run = run.serving(RemoteScenario::accepting(&key).holding("Reading List", vec![first]));
@@ -116,10 +140,9 @@ fn a_pull_over_an_unpinned_lint_configuration_is_refused_where_the_remote_lacks_
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     let message = Connected::message(&output);
     let root = lock["stateRoot"].as_str().unwrap();
-    assert!(
-        message.contains("publish sequence 2") && message.contains(root),
-        "{message}"
-    );
+    for named in ["publish sequence 2", root, "spec/lint.yaml"] {
+        assert!(message.contains(named), "{message}");
+    }
     assert_eq!(tree(&run.scratch.0), before);
     assert_eq!(run.lock(), lock);
 }

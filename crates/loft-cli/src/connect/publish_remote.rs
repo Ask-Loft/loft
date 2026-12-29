@@ -20,7 +20,7 @@ use serde_json::{Value, json};
 use super::interface;
 use super::remote::head::{self, Head};
 use super::remote::visibility::Visibility;
-use super::remote::{self, Client, RemoteError, files, history, sha256_hex};
+use super::remote::{self, Client, RemoteError, files, history, sha256_hex, states};
 use crate::escaped::{self, Escaped};
 
 /// What a connected document is, as every refusal to publish one names it.
@@ -133,22 +133,9 @@ fn history_digests(root: &Path, lock: &Lock) -> Option<BTreeMap<String, String>>
 
 /// The digest of each file of the state `lock` names, as the remote gives it.
 fn state_digests(client: &Client, lock: &Lock) -> Result<BTreeMap<String, String>, RemoteError> {
-    let sequence = lock.publish_sequence.get();
-    let missing = || RemoteError::StateNotHeld {
-        sequence,
-        state_root: lock.state_root.to_string(),
-    };
-    let state = client.get(&format!("states/{sequence}")).map_err(|error| {
-        match error.refusal("not_found") {
-            Some(_) => missing(),
-            None => error,
-        }
-    })?;
-    if state["lock"]["stateRoot"] != lock.state_root.to_string() {
-        return Err(missing());
-    }
-    Ok(pairs(&state["files"], "path", "text")
-        .map(|(path, text)| (path.to_owned(), sha256_hex(text.as_bytes())))
+    let texts = states::texts(client, lock)?.into_iter();
+    Ok(texts
+        .map(|(path, text)| (path, sha256_hex(text.as_bytes())))
         .collect())
 }
 

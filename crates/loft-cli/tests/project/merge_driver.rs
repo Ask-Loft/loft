@@ -180,22 +180,37 @@ fn a_path_with_no_spec_directory_exits_1_naming_it() {
     assert_eq!(ours(&scratch), base);
 }
 
+/// A lint configuration that disables `rule`.
+fn disabling(rule: &str) -> String {
+    format!("rules:\n  - rule: {rule}\n    enabled: false\n")
+}
+
 #[test]
-fn the_lint_configuration_changed_apart_exits_1_naming_the_path_and_ours_is_unchanged() {
-    let scratch = Scratch::with_reading_list();
-    let rule = |name: &str| format!("rules:\n  - rule: {name}\n    enabled: false\n");
-    let (base, ours_text, theirs_text) = (rule("SH-002"), rule("SH-003"), rule("LQ-007"));
-    let output = driver(
-        &scratch,
-        [&base, &ours_text, &theirs_text],
-        "spec/lint.yaml",
-    );
-    assert_eq!(output.status.code(), Some(1));
-    assert_eq!(
-        stderr(&output),
-        "spec/lint.yaml: both sides changed the lint configuration to different contents\n"
-    );
-    assert_eq!(ours(&scratch), ours_text);
+fn the_lint_configuration_changed_or_added_apart_exits_1_naming_the_path_and_ours_is_unchanged() {
+    let [base, ours_text, theirs_text] = ["SH-002", "SH-003", "LQ-007"].map(disabling);
+    // git gives an empty base where both sides added the file.
+    for base in [&base, ""] {
+        let scratch = Scratch::with_reading_list();
+        let versions = [base, &ours_text, &theirs_text];
+        let output = driver(&scratch, versions, "spec/lint.yaml");
+        assert_eq!(output.status.code(), Some(1));
+        assert_eq!(
+            stderr(&output),
+            "spec/lint.yaml: both sides changed the lint configuration to different contents\n"
+        );
+        assert_eq!(ours(&scratch), ours_text);
+    }
+}
+
+#[test]
+fn the_lint_configuration_both_sides_added_one_of_them_empty_is_the_other_one_and_exits_0() {
+    let rules = disabling("SH-002");
+    for versions in [["", "", rules.as_str()], ["", &rules, ""]] {
+        let scratch = Scratch::with_reading_list();
+        let output = driver(&scratch, versions, "spec/lint.yaml");
+        assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+        assert_eq!(ours(&scratch), rules, "{versions:?}");
+    }
 }
 
 #[test]

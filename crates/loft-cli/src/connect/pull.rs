@@ -156,7 +156,7 @@ fn attempt(root: &Path, source: &Source) -> Result<Pulled, Stop> {
         .map_err(|error| unreached(&error))?
         .head;
     if overwrites && let Some(lock) = &lock {
-        same_lint(&client, &ours, lock, &head)?;
+        same_lint(&client, &ours, lock)?;
     }
     let pulled = match source {
         Source::Head => {
@@ -205,7 +205,22 @@ fn from_head(
         return Ok(None);
     }
     let base = match lock {
-        Some(lock) => locked(client, lock, head)?,
+        Some(lock) => {
+            let missing = || {
+                unreached(&RemoteError::StateNotHeld {
+                    sequence: lock.publish_sequence.get(),
+                    state_root: lock.state_root.to_string(),
+                })
+            };
+            if head.is_null() {
+                return Err(missing());
+            }
+            let (files, stored) = state(client, lock.publish_sequence.get(), missing)?;
+            if stored.state_root != lock.state_root {
+                return Err(missing());
+            }
+            files
+        }
         None => Files::new(),
     };
     let (theirs, head_lock) = state(client, at.sequence, || asked(at.sequence))?;
@@ -242,36 +257,24 @@ fn from_head(
     }))
 }
 
-/// The files of the state that `lock` names, from the remote whose head is `head`.
-fn locked(client: &Client, lock: &Lock, head: &Value) -> Result<Files, Stop> {
-    let missing = || {
-        unreached(&RemoteError::StateNotHeld {
-            sequence: lock.publish_sequence.get(),
-            state_root: lock.state_root.to_string(),
-        })
-    };
-    if head.is_null() {
-        return Err(missing());
-    }
-    let (files, stored) = state(client, lock.publish_sequence.get(), missing)?;
-    if stored.state_root != lock.state_root {
-        return Err(missing());
-    }
-    Ok(files)
-}
-
 /// Refuses a tree at the roots of `lock` whose `spec/lint.yaml` is not the one in the state that
 /// `lock` names. The roots of a lock of state view 1 leave the file out, so the remote says what
 /// that state held. It is asked only where the tree holds the file, whose text a pull could lose.
-fn same_lint(client: &Client, ours: &Files, lock: &Lock, head: &Value) -> Result<(), Stop> {
+fn same_lint(client: &Client, ours: &Files, lock: &Lock) -> Result<(), Stop> {
     let lint = SpecPath::new(LINT);
     if lock.state_view == StateView::One
         && let Some(bytes) = ours.get(&lint)
-        && locked(client, lock, head)?.get(&lint) != Some(bytes)
     {
-        return Err(overwriting(&format!(
-            "{lint} is not the one in the state loft.lock.json names"
-        )));
+        let published = states::texts(client, lock).map_err(|error| {
+            refused(format!(
+                "{error}, so whether the pull would overwrite changes to {lint} cannot be told"
+            ))
+        })?;
+        if published.get(&lint.to_string()).map(String::as_bytes) != Some(bytes.as_slice()) {
+            return Err(overwriting(&format!(
+                "{lint} is not the one in the state loft.lock.json names"
+            )));
+        }
     }
     Ok(())
 }
