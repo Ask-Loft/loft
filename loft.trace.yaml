@@ -36321,6 +36321,9 @@ links:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "a_base_an_opening_takes_is_one_the_fetched_base_resolves_to_a_reference_the_repository_holds"
         body: 95bc692fe9cd62a5ee443fbf6dfb9b62139455737ba3bd03c3be2b3ba6301d06
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/remote_base.rs"
+        name: "a_base_only_a_remote_holds_is_held_mid_task_by_the_name_and_the_commits_of_its_remote_branch"
+        body: f221fd04554701766854bbb654cb3897c9d6f7629eca02fe655ce415a0841729
   - node: 01a2bc0a-10bc-7633-9fb1-b7a02e48272c
     reviewed: 05d5a41e84ff4d7c11f3bd891198f3abd6c9e8829c53d155e9c5f1449253f6ec
     tests:
@@ -38922,6 +38925,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/guards.rs"
         name: "a_rebase_or_merge_of_the_base_named_by_a_commit_or_fetch_head_mid_task_is_denied"
         body: 97809e449b7de827eb9eede16ab5e03cb6264c986fc9e5767a62981919e43bb4
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/remote_base.rs"
+        name: "a_base_only_a_remote_holds_is_held_mid_task_by_the_name_and_the_commits_of_its_remote_branch"
+        body: f221fd04554701766854bbb654cb3897c9d6f7629eca02fe655ce415a0841729
       - file: "crates/loft-cli/src/yard/session/guard/following/names.rs"
         name: "a_revision_the_shell_expands_counts_as_the_base_by_its_name_with_no_git_asked"
         body: 661e4c31c5819f50dc414126259326b466e8d27f8d2d98ce482967314a9a66b4

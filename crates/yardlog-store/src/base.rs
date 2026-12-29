@@ -27,42 +27,16 @@ pub struct Behind {
 
 impl YardGit {
     /// The base branch `base` as git last fetched it, by its full reference name: the
-    /// remote-tracking branch that the local branch `base` tracks, where it tracks a branch of a
-    /// remote git's configuration names; else the local branch; else the remote-tracking branch
-    /// `base` names, as an opening of Yard Log takes it.
+    /// remote-tracking branch [`YardGit::tracking`] gives; else the local branch.
     ///
     /// # Errors
     ///
     /// git fails or cannot be run.
     pub fn fetched_base(&self, dir: &Path, base: &str) -> Result<String, YardStoreError> {
-        match self.tracked_remote(dir, base)? {
-            Some((remote, branch)) => Ok(format!("refs/remotes/{remote}/{branch}")),
-            None => self.reference_of(dir, base),
-        }
-    }
-
-    /// The remote, and its branch, that the local branch `base` tracks, where it tracks a branch of
-    /// a remote git's configuration names: its upstream split after the longest start that names
-    /// such a remote, since git lets a remote's name hold `/`, as `team/origin` does.
-    ///
-    /// # Errors
-    ///
-    /// git fails or cannot be run.
-    pub fn tracked_remote(
-        &self,
-        dir: &Path,
-        base: &str,
-    ) -> Result<Option<(String, String)>, YardStoreError> {
-        let Some(upstream) = self.upstream(dir, base)? else {
-            return Ok(None);
-        };
-        for (at, _) in upstream.rmatch_indices('/') {
-            let (remote, branch) = (&upstream[..at], &upstream[at + 1..]);
-            if !remote.is_empty() && !branch.is_empty() && self.is_remote(dir, remote)? {
-                return Ok(Some((remote.to_owned(), branch.to_owned())));
-            }
-        }
-        Ok(None)
+        Ok(match self.tracking(dir, base)? {
+            Some(tracking) => format!("refs/remotes/{}", tracking.short),
+            None => format!("refs/heads/{base}"),
+        })
     }
 
     /// The full id of the commit the revision `revision` names now, such as a branch, a tag, an

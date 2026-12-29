@@ -81,7 +81,7 @@ const NOT_A_COMMIT: &str = "fatal: Not a valid commit name";
 
 mod branches;
 
-pub use branches::{OpeningBase, REMOTE_BRANCHES};
+pub use branches::{OpeningBase, REMOTE_BRANCHES, Tracking};
 
 /// `.yard/` from the top of the worktree, as `check-ignore` is given it.
 pub const YARD_PATHSPEC: &str = ":/.yard/";

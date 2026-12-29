@@ -16,6 +16,7 @@ mod holds;
 mod merges;
 mod questions;
 mod rebase;
+mod remote_base;
 mod touched;
 
 use serde_json::{Value, json};

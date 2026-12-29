@@ -1,8 +1,8 @@
 //! What git tells of a repository's branches: the base branch a command that opens Yard Log
 //! records, which is the local branch a branch was cut from, by its own reflog or by the checkout
 //! that the reflog of `HEAD` records, and whether that base names a local or a remote-tracking
-//! branch of the repository; which branch a branch tracks; and whether git's configuration names a
-//! remote.
+//! branch of the repository; the remote-tracking branch the base is read from as git last fetched
+//! it; which branch a branch tracks; and whether git's configuration names a remote.
 
 use std::path::Path;
 
@@ -19,6 +19,16 @@ pub struct OpeningBase {
     /// the branch `<remote>/<name>` of exactly one remote that git's configuration names, as
     /// `git switch <name>` would take it.
     pub known: bool,
+}
+
+/// The remote-tracking branch a base branch is read from, as git last fetched it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Tracking {
+    /// The remote-tracking branch, short as git names it, such as `origin/develop`.
+    pub short: String,
+    /// The base's branch on the remote that holds it, as a pull names it, where git's
+    /// configuration names that remote.
+    pub branch: Option<String>,
 }
 
 /// The short name of each remote-tracking branch, such as `origin/develop`, one per line, sorted
@@ -187,17 +197,51 @@ impl YardGit {
         Ok(self.is_local(dir, name)? || self.remote_tracking(dir, name)?.is_some())
     }
 
-    /// The full name of the reference that the base branch `name` reads as where it tracks no
-    /// branch of a remote: the remote-tracking branch it names where it names no local branch, as
-    /// [`Self::opening_base`] takes it; else the local branch, which the repository may lack.
-    pub(crate) fn reference_of(&self, dir: &Path, name: &str) -> Result<String, YardStoreError> {
-        if !unnamed(name)
-            && !self.is_local(dir, name)?
-            && let Some(tracking) = self.remote_tracking(dir, name)?
-        {
-            return Ok(format!("refs/remotes/{tracking}"));
+    /// The remote-tracking branch the base branch `base` is read from as git last fetched it: the
+    /// one the local branch `base` tracks, where it tracks a branch of a remote git's
+    /// configuration names; else, where no local branch is named `base`, the remote-tracking
+    /// branch `base` names, as [`Self::opening_base`] takes it. None where the base is read from
+    /// its local branch, which the repository may lack.
+    ///
+    /// # Errors
+    ///
+    /// git fails or cannot be run.
+    pub fn tracking(&self, dir: &Path, base: &str) -> Result<Option<Tracking>, YardStoreError> {
+        if unnamed(base) {
+            return Ok(None);
         }
-        Ok(format!("refs/heads/{name}"))
+        if self.is_local(dir, base)? {
+            let Some(upstream) = self.local_upstream(dir, base)? else {
+                return Ok(None);
+            };
+            let remote = self.remote_of(dir, &upstream)?;
+            return Ok(remote.map(|(_, branch)| Tracking {
+                short: upstream,
+                branch: Some(branch),
+            }));
+        }
+        let Some(short) = self.remote_tracking(dir, base)? else {
+            return Ok(None);
+        };
+        let branch = self.remote_of(dir, &short)?.map(|(_, branch)| branch);
+        Ok(Some(Tracking { short, branch }))
+    }
+
+    /// The remote, and its branch, that the remote-tracking branch `short` names: split after the
+    /// longest start that names a remote git's configuration names, since git lets a remote's name
+    /// hold `/`, as `team/origin` does; none where no start names one.
+    fn remote_of(
+        &self,
+        dir: &Path,
+        short: &str,
+    ) -> Result<Option<(String, String)>, YardStoreError> {
+        for (at, _) in short.rmatch_indices('/') {
+            let (remote, branch) = (&short[..at], &short[at + 1..]);
+            if !remote.is_empty() && !branch.is_empty() && self.is_remote(dir, remote)? {
+                return Ok(Some((remote.to_owned(), branch.to_owned())));
+            }
+        }
+        Ok(None)
     }
 
     /// The remote-tracking branch that `name` names, short as git names it: `name` itself, where
@@ -239,6 +283,12 @@ impl YardGit {
         if !self.is_local(dir, branch)? {
             return Ok(None);
         }
+        self.local_upstream(dir, branch)
+    }
+
+    /// The branch that `branch`, a local branch, tracks as its upstream, short as git names it;
+    /// none where it tracks none.
+    fn local_upstream(&self, dir: &Path, branch: &str) -> Result<Option<String>, YardStoreError> {
         let reference = format!("refs/heads/{branch}");
         let call: Vec<&str> = UPSTREAM.into_iter().chain([reference.as_str()]).collect();
         let upstream = self.line(dir, &call)?;

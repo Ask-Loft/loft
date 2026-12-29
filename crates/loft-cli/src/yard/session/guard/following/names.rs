@@ -1,9 +1,10 @@
 //! The names of an Assembly's base in its worktree, and the revision a shell call's command brings
-//! where it is the base (the Feature "Follow the base"): one that names the local base branch or
-//! the remote-tracking branch that branch tracks, by its short or its full name, with any suffix
-//! that names an ancestor, or the upstream of either; `FETCH_HEAD` after a fetch of the same call
-//! that may bring the base; one the guard cannot read; and any other that git resolves to a commit
-//! the base as last fetched holds. Only git's configuration and its commits are read.
+//! where it is the base (the Feature "Follow the base"): one that names the base branch or the
+//! remote-tracking branch it is read from, as every read of the base takes it, by its short or its
+//! full name, with any suffix that names an ancestor, or the upstream of either; `FETCH_HEAD`
+//! after a fetch of the same call that may bring the base; one the guard cannot read; and any other
+//! that git resolves to a commit the base as last fetched holds. Only git's configuration, its
+//! branches and its commits are read.
 
 use std::path::Path;
 
@@ -18,11 +19,12 @@ pub(super) type Found = (String, String, Option<Unseen>);
 
 /// The names of an Assembly's base in its worktree.
 pub(super) struct Names<'a> {
-    /// The local base branch.
+    /// The base branch, as Yard Log records it.
     base: &'a str,
     /// The branch checked out.
     branch: &'a str,
-    /// The remote-tracking branch the local base tracks, short, where it tracks a remote's.
+    /// The remote-tracking branch the base is read from, short, where it is read from one: the
+    /// one the local base tracks, else the one a base no local branch holds names.
     fetched: Option<String>,
     /// The base's branch on that remote, as a pull names it.
     remote_branch: Option<String>,
@@ -32,18 +34,19 @@ pub(super) struct Names<'a> {
 
 impl<'a> Names<'a> {
     /// The names of the base `base` of the branch `branch` checked out in the worktree whose top
-    /// is `tree`, as git's configuration gives them; none where git cannot tell.
+    /// is `tree`, as git gives them and as every read of the base takes them; none where git
+    /// cannot tell.
     pub(super) fn read(
         git: &YardGit,
         tree: &Path,
         (base, branch): (&'a str, &'a str),
     ) -> Option<Self> {
-        let tracked = git.tracked_remote(tree, base).ok()?;
+        let tracking = git.tracking(tree, base).ok()?;
         Some(Self {
             base,
             branch,
-            fetched: (tracked.as_ref()).map(|(remote, branch)| format!("{remote}/{branch}")),
-            remote_branch: tracked.map(|(_, branch)| branch),
+            fetched: (tracking.as_ref()).map(|tracking| tracking.short.clone()),
+            remote_branch: tracking.and_then(|tracking| tracking.branch),
             upstream: git.upstream(tree, branch).ok()?,
         })
     }
