@@ -310,15 +310,17 @@ fn held(repository: &Repository, branch: &str) -> bool {
         || repository.yard.branches.iter().any(|each| each == branch)
 }
 
-/// Whether `revision` names a commit of the repository: a revision the scenario says holds a
-/// path or added one, or a local branch, but the one checked out before its first commit.
+/// Whether `revision` names a commit of the repository: a local branch, or a revision the
+/// scenario says holds a path or added one; never the branch checked out before its first
+/// commit, whatever the scenario says it holds, as git has none of its commits.
 fn knows(repository: &Repository, revision: &str) -> bool {
     let yard = &repository.yard;
     let named = format!("{revision}:");
     let unborn = repository.branch.as_deref() == Some(revision) && repository.head.commit.is_none();
-    yard.objects.keys().any(|key| key.starts_with(&named))
-        || yard.added.keys().any(|key| key.starts_with(&named))
-        || (held(repository, revision) && !unborn)
+    !unborn
+        && (held(repository, revision)
+            || yard.objects.keys().any(|key| key.starts_with(&named))
+            || yard.added.keys().any(|key| key.starts_with(&named)))
 }
 
 /// What `log --first-parent --diff-filter=A --format=%H %ct <revision> -- <path>` prints: the id

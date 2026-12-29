@@ -2305,6 +2305,7 @@
               "$ref": "#/$defs/act"
             },
             "commit": {
+              "description": "The merge commit; for a fast-forward the commit checked out in the Assembly's own worktree, or, recorded from the base branch, the commit that added Yard Log, often the Assembly's first",
               "type": "string"
             },
             "mergedAt": {

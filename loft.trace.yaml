@@ -35729,7 +35729,7 @@ links:
         body: eba8d4d8c0d2c0b787ee22434a127aeed53bc5f1bd9c87819ae3eba8de17bc33
       - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
         name: "a_publish_recorded_from_the_base_branch_records_the_merge_first"
-        body: 54ad5dd5193a6719db6d8f4be51e9cdf09052c7d051573752495344007626b28
+        body: 405395161ce044315a52d9f1e73a0ed95788bb960b12e380b27ce6dd1d245e7f
   - node: 01a2c049-eab2-7572-a70c-a2253f434433
     reviewed: 076184b1fdc5d54f81faec9350d3b8e8b6a6a25afe6de541888ff95e784c0c49
     tests:
@@ -35786,7 +35786,7 @@ links:
         body: 27fb6b8605f979f55c75bfd7215b1f8cb9e75692869d92505a9e0bbacbdd81dd
       - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
         name: "a_publish_recorded_from_the_base_branch_records_the_merge_first"
-        body: 54ad5dd5193a6719db6d8f4be51e9cdf09052c7d051573752495344007626b28
+        body: 405395161ce044315a52d9f1e73a0ed95788bb960b12e380b27ce6dd1d245e7f
   - node: 01a2c049-eab2-7572-a70c-a22ade57d74e
     reviewed: 2d276612c5513d0959f0fa0e5b32a051c10ae7d3efc33896549d766d4d8b5d93
     tests:
@@ -35840,10 +35840,13 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
         name: "a_publish_recorded_from_the_base_branch_records_the_merge_first"
-        body: 54ad5dd5193a6719db6d8f4be51e9cdf09052c7d051573752495344007626b28
+        body: 405395161ce044315a52d9f1e73a0ed95788bb960b12e380b27ce6dd1d245e7f
       - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
         name: "a_publish_on_the_local_branch_that_stands_for_a_remote_base_records_the_merge"
         body: 41db2db49e59641b042cb6763e6a988c01d1e50f58bf2b7678690fc4dd9c72b0
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_publish_on_the_base_branch_along_the_stack_records_the_merge"
+        body: f93110a84f86bdd172d43b64778a12e4ec589395dd9ef0d353283e998d77b797
   - node: 01a2c0de-19c4-77d7-b505-65132cb0a617
     reviewed: 55b37acabd43c64dd836e2cadae03561b03efc51450ae6bff24d0fd9dbe79df4
     tests:

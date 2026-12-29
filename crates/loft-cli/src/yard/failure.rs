@@ -47,6 +47,16 @@ impl Failure {
         Self::one("home", Self::NO_HOME)
     }
 
+    /// The kind of the error of a command that must name the person, where git gives no
+    /// `user.name` and `user.email`.
+    pub const NO_PERSON: &str = "person";
+
+    /// Whether the command stopped only because git names no person.
+    pub fn names_no_person(&self) -> bool {
+        matches!(self, Self::Stopped(stop) if !stop.errors.is_empty()
+            && stop.errors.iter().all(|error| error["kind"] == Self::NO_PERSON))
+    }
+
     /// Why the command failed, in one text, for an adapter that answers its host in place of
     /// ending a command.
     pub fn message(self) -> String {

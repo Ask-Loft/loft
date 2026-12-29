@@ -213,7 +213,8 @@ pub struct Merged {
     /// that record made shares.
     pub act: Act,
     pub commit: String,
-    /// When the forge merged it.
+    /// When it was merged: as the forge gives it, or as git gives the merge commit, or for a
+    /// fast-forward the last change Yard Log held.
     pub at: Option<Time>,
 }
 

@@ -148,8 +148,9 @@ impl Branch {
 
     /// Yard Log as it is, settled first where a merge left it unsettled, and with the merge the
     /// base branch shows recorded where the worktree is on the Assembly's own branch; `actor`
-    /// makes their Act at `at`. A merge that `actor` cannot name anyone to record, where nothing
-    /// needs settling, is left to a later command: the base branch holds Yard Log all the same.
+    /// makes their Act at `at`. A merge that `actor` cannot name anyone to record, as where git
+    /// names no person, is left to a later command where nothing needs settling: the base branch
+    /// holds Yard Log all the same. Any other failure of `actor` stops the command.
     pub fn open(
         &self,
         at: Time,
@@ -166,7 +167,7 @@ impl Branch {
         }
         let actor = match actor() {
             Ok(actor) => actor,
-            Err(_) if !unsettled => return Ok(held),
+            Err(failure) if !unsettled && failure.names_no_person() => return Ok(held),
             Err(failure) => return Err(failure),
         };
         // Yard Log removed since it was read, as by a checkout, is left absent: nothing settles.

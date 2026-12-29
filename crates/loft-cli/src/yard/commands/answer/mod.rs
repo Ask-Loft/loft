@@ -67,7 +67,7 @@ pub fn person(branch: &Branch) -> Result<(String, String), Failure> {
     match (person.name, person.email) {
         (Some(name), Some(email)) => Ok((name, email)),
         _ => Err(Failure::one(
-            "person",
+            Failure::NO_PERSON,
             "git gives no `user.name` and `user.email` for the repository, which name the person",
         )),
     }

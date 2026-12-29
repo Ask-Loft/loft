@@ -11,7 +11,7 @@ use super::{approved_to_ship, holding_yard_log, merged_into_base, pr, root_of};
 use crate::common::EPOCH;
 use crate::common::served::{Served, log_of};
 use crate::common::snapshot::snapshot;
-use crate::common::yard::{Yard, document, on_head};
+use crate::common::yard::{BRANCH, Yard, closed, document, on_head};
 use crate::yard::assembly::{STARTED, commit, start};
 
 /// A note the agent writes at Ship.
@@ -293,10 +293,36 @@ fn a_publish_on_the_local_branch_that_stands_for_a_remote_base_records_the_merge
 }
 
 #[test]
+fn a_publish_on_the_base_branch_along_the_stack_records_the_merge() {
+    let mut yard = Yard::with_spec();
+    // The Yard Log of the branch the Assembly is cut from, opened on `develop`.
+    closed(
+        &mut yard,
+        on_head("feat/parent"),
+        "s3",
+        &["--base", "develop"],
+    );
+    yard.git = on_head(BRANCH);
+    commit(&mut yard, STARTED, 1_700_000_000, "start", "README.md");
+    let (output, started) = start(&yard, &["--base", "feat/parent"]);
+    assert!(output.status.success(), "{started}");
+    let paths = paths(&yard);
+    yard.git = merging(on_head("develop"), &paths, "4e4e4e4", EPOCH + 700);
+    yard.clock = Clock::fixed(EPOCH + 4_000);
+    publish(&yard, &paths.branch);
+    let read = page_read(&yard, &paths.branch);
+    let assembly = &read["yardLog"]["assembly"];
+    assert_eq!(assembly["published"], true, "{assembly}");
+    assert_eq!(assembly["merged"]["commit"], "4e4e4e4", "{assembly}");
+}
+
+#[test]
 fn a_publish_recorded_from_the_base_branch_records_the_merge_first() {
     let mut yard = approved_to_ship();
     let paths = paths(&yard);
     yard.git = merging(on_head(&paths.base), &paths, "4e4e4e4", EPOCH + 700);
+    // The tree on the base branch has the merge checked out.
+    commit(&mut yard, "4e4e4e4", 1_767_226_300, "merge", "README.md");
     yard.clock = Clock::fixed(EPOCH + 4_000);
     publish(&yard, &paths.branch);
     let read = page_read(&yard, &paths.branch);
