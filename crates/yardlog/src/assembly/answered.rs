@@ -2,7 +2,7 @@
 //! diff adds, changes or removes that meet a point, those beyond the intent, the decisions that
 //! bear on them, and the nodes the answer gives a sub-assembly. The nodes are those of the
 //! recorded `spec-change` view, whose report lists each one under `status.base`, gives the node
-//! above it in `graph.nodes` and the nodes it references in `graph.edges`.
+//! above it in `graph.nodes` and the nodes it references in `graph.edges` and `graph.mentions`.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -123,8 +123,9 @@ pub fn answer(version: &Version) -> Option<&Answer> {
 }
 
 /// What a spec diff changes: its nodes in the order its report lists them, the node above each
-/// node the report draws, the Interfaces it draws, and the nodes each edge it draws from a node
-/// reaches, by their keys, with the edge's kind, in the order the report draws them.
+/// node the report draws, the Interfaces it draws, and the nodes each edge it draws from a node,
+/// or each mention it gives beside them, reaches, by their keys, with the edge's kind, in the
+/// order the report gives them.
 pub(crate) struct Change<'a> {
     touched: Vec<Touched<'a>>,
     above: BTreeMap<Key, Key>,
@@ -188,8 +189,11 @@ impl<'a> Change<'a> {
             .filter(|node| text(node, "kind") == Some("interface"))
             .filter_map(|node| key(node, "key"))
             .collect();
+        // The edges the diagram draws, and the `mentions` it gives beside them.
+        let linked = drawn("edges").unwrap_or_default().iter();
+        let mentioned = drawn("mentions").unwrap_or_default().iter();
         let mut edges: BTreeMap<Key, Vec<(Key, &str)>> = BTreeMap::new();
-        for (from, to, kind) in (drawn("edges").unwrap_or_default().iter()).filter_map(|edge| {
+        for (from, to, kind) in linked.chain(mentioned).filter_map(|edge| {
             let kind = text(edge, "kind").unwrap_or_default();
             Some((key(edge, "from")?, key(edge, "to")?, kind))
         }) {
@@ -219,12 +223,12 @@ impl<'a> Change<'a> {
     /// The touched nodes of the part of a sub-assembly whose aims the answer names the nodes
     /// `named` under, in the order the report lists them: each of them and each beneath one of
     /// them; then, until no more come, each node the change adds that a node of the part
-    /// references, through an edge the report draws from it, or holds beneath it, and each
-    /// Requirement, with its criteria, that the change adds or changes in an Interface a node of
-    /// the part provides or requires. A Component the change adds comes with its Constraints in
-    /// the first part that holds it, and what they reference with them; `brought` keeps the
-    /// Components the parts before this one brought: a later part holds such a Component without
-    /// its Constraints, but for one named or one a node of the part references.
+    /// references, through an edge the report draws from it or a mention it gives of it, or holds
+    /// beneath it, and each Requirement, with its criteria, that the change adds or changes in an
+    /// Interface a node of the part provides or requires. A Component the change adds comes with
+    /// its Constraints in the first part that holds it, and what they reference with them;
+    /// `brought` keeps the Components the parts before this one brought: a later part holds such a
+    /// Component without its Constraints, but for one named or one a node of the part references.
     pub(crate) fn part(
         &self,
         named: &BTreeSet<Key>,
@@ -261,8 +265,8 @@ impl<'a> Change<'a> {
             .any(|node| node.key == key && node.kind == kind && node.touch == Touch::Added)
     }
 
-    /// Each node the change adds that `key` leads to: each an edge the report draws from it
-    /// reaches, and the node above it.
+    /// Each node the change adds that `key` leads to: each an edge the report draws from it, or a
+    /// mention it gives from it, reaches, and the node above it.
     fn leads(&self, key: Key) -> impl Iterator<Item = Key> {
         let added = |found: &Key| {
             (self.touched.iter()).any(|node| node.key == *found && node.touch == Touch::Added)

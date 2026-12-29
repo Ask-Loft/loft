@@ -1,6 +1,7 @@
 //! Where a `spec-change` view draws each node and edge: as the tree holds it, and a removed one
 //! as the base held it. A `realizes` edge the branch removed between two nodes the tree still holds
-//! is not drawn, and the Feature that lost it is drawn as changed.
+//! is not drawn, and the Feature that lost it is drawn as changed. The view gives the `mentions`
+//! between what it draws beside its edges, and draws none of them.
 
 use std::fs;
 
@@ -153,4 +154,28 @@ fn a_spec_change_view_draws_a_node_and_a_decision_whose_only_change_is_a_mention
     assert_eq!(decisions.len(), 1, "{graph}");
     assert_eq!(decisions[0]["name"], "Keep a change log");
     assert_eq!(decisions[0]["change"], "changed");
+}
+
+#[test]
+fn a_spec_change_view_gives_the_mentions_between_what_it_draws_and_draws_no_edge_for_them() {
+    let yard = Yard::with_spec();
+    yard.scratch.edit(
+        ADD_A_BOOK,
+        &format!("mentions:\n  - {REMOVE_A_BOOK_KEY}\n  - {SHELF_STORE_KEY}\n"),
+        &format!("mentions:\n  - {REMOVE_A_BOOK_KEY}\n"),
+    );
+    yard.scratch
+        .append(CHANGE_LOG, &format!("mentions:\n  - {ADD_A_BOOK_KEY}\n"));
+    let formatted = yard.scratch.loft(&["fmt"]);
+    assert!(formatted.status.success(), "{formatted:?}");
+    let graph = diagram(&yard);
+    let decision = graph["decisions"][0]["key"].as_str().unwrap();
+    let mention = serde_json::json!({"from": decision, "to": ADD_A_BOOK_KEY, "kind": "mentions"});
+    let mentions = graph["mentions"].as_array().unwrap();
+    assert!(mentions.contains(&mention), "{graph}");
+    let edges = graph["edges"].as_array().unwrap();
+    assert!(
+        edges.iter().all(|edge| edge["kind"] != "mentions"),
+        "{graph}"
+    );
 }

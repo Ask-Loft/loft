@@ -1,12 +1,14 @@
 //! The edges a `spec-change` view's diagram draws between its boxes (the See a spec change
 //! Feature): `realizes`, `provides` and `requires` as the tree holds them, and as the base did
-//! where the branch removed one of their ends, and each drawn decision's subject edges.
+//! where the branch removed one of their ends, and each drawn decision's subject edges; and,
+//! beside them, the `mentions` between what it draws, which it draws none of.
 
 use std::collections::BTreeSet;
 
 use loftspec::identity::Key;
 use loftspec::model::bindings::Bindings;
 use loftspec::model::decision::NodeRef;
+use loftspec::model::document::Document;
 use loftspec::model::edge::{Edge, EdgeKind, EdgeTarget};
 use serde_json::{Value, json};
 
@@ -50,6 +52,27 @@ pub(super) fn edges(shown: &[Key], decided: &[Decided], documents: &Documents<'_
         edge
     });
     Value::Array(edges.collect())
+}
+
+/// The `mentions` edges, as the tree holds them, from a box or a decision drawn to another: each
+/// a node's or a decision's prose referring to another by label. The diagram draws none of them;
+/// a sub-assembly's part follows them to the nodes its own reference.
+pub(super) fn mentions(shown: &[Key], decided: &[Decided], document: &Document) -> Value {
+    let kept = decided.iter().filter(|decision| !decision.removed);
+    let drawn: BTreeSet<Key> = (shown.iter().copied())
+        .chain(kept.map(|decision| decision.key))
+        .collect();
+    let found: BTreeSet<(Key, Key)> = (document.edges.iter())
+        .filter_map(|edge| match *edge {
+            Edge::Mentions { source, target } => Some((source.key(), target.key())),
+            _ => None,
+        })
+        .filter(|(from, to)| drawn.contains(from) && drawn.contains(to))
+        .collect();
+    let mentions = found.into_iter().map(
+        |(from, to)| json!({ "from": from.to_string(), "to": to.to_string(), "kind": "mentions" }),
+    );
+    Value::Array(mentions.collect())
 }
 
 /// An edge as the diagram draws it: from, to, its kind and a subject edge's role.

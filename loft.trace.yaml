@@ -41832,6 +41832,12 @@ links:
   - node: 01a298c6-b80d-72be-b5a4-7aa2b2d29296
     reviewed: 267b30ae6cdebf9ba77a6f1b0d28ce7de704a698edd147898a8be3b61bcb0c7a
     tests:
+      - file: "crates/yardlog/tests/assembly/documents/parts/carried.rs"
+        name: "a_node_another_part_adds_that_a_node_of_the_part_mentions_comes_with_it"
+        body: b75b96d0c206a7b14a01a07d05d31342f40087744cae6d38a640f25a65c98e36
+      - file: "crates/loft-cli/tests/yard/views/placement.rs"
+        name: "a_spec_change_view_gives_the_mentions_between_what_it_draws_and_draws_no_edge_for_them"
+        body: 923e127c6277b75159ece1fba74125399d6a1062497a7c5bde8b7e62a40f8ae2
       - file: "crates/yardlog/tests/assembly/documents/parts/mod.rs"
         name: "a_node_the_spec_diff_adds_that_a_node_of_a_part_references_or_holds_beneath_it_is_in_the_part"
         body: 56eaf9240932f1d362698f8f8466c0ec543fb87f2e4e88eff38a8b3c76b10395
@@ -55590,6 +55596,9 @@ links:
   - node: 01a16475-7fbc-7732-a78c-bc4f592eb112
     reviewed: dd46420266b349593ae34bd1d623319d0f6ef37d9e91e5f23addf72bad641eb8
     tests:
+      - file: "crates/loft-cli/tests/yard/views/placement.rs"
+        name: "a_spec_change_view_gives_the_mentions_between_what_it_draws_and_draws_no_edge_for_them"
+        body: 923e127c6277b75159ece1fba74125399d6a1062497a7c5bde8b7e62a40f8ae2
       - file: "crates/loft-cli/tests/yard/views/mod.rs"
         name: "a_spec_change_view_draws_an_added_interface_and_the_provides_and_requires_edges_to_it"
         body: c7bd42410a210fce4491f2fbff1ae3913fe832992c7d507dfa3e445c1b32a89c

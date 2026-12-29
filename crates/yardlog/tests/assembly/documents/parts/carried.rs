@@ -1,7 +1,8 @@
 //! What a part carries beside the nodes its aims name: the Constraints of each new Component it is
-//! the first part of the split to bring, with what they reference, and the Requirements of each
-//! Interface its Components provide or require. A later part holds such a Component without its
-//! Constraints, but for one a node of its own references.
+//! the first part of the split to bring, with what they reference, the Requirements of each
+//! Interface its Components provide or require, and each new node a node of its own mentions. A
+//! later part holds such a Component without its Constraints, but for one a node of its own
+//! references.
 
 use std::collections::BTreeSet;
 
@@ -42,6 +43,16 @@ const NODES: [(&str, &str, &str, Option<&str>); 9] = [
 /// The report of a `spec-change` view whose change touches each node of `touched` as it says, and
 /// draws `edges`, each from a node to another with its kind.
 fn report(touched: &[(&str, Touch)], edges: &[(&str, &str, &str)]) -> Datum {
+    mentioning(touched, edges, &[])
+}
+
+/// [`report`], which gives `mentions` beside the edges it draws, each from a node to one its prose
+/// refers to by label.
+fn mentioning(
+    touched: &[(&str, Touch)],
+    edges: &[(&str, &str, &str)],
+    mentions: &[(&str, &str)],
+) -> Datum {
     let listed = |touch: Touch| -> Vec<Value> {
         (touched.iter().filter(|(_, how)| *how == touch))
             .map(|(key, _)| {
@@ -56,9 +67,12 @@ fn report(touched: &[(&str, Touch)], edges: &[(&str, &str, &str)]) -> Datum {
     let edges: Vec<Value> = (edges.iter())
         .map(|(from, to, kind)| json!({"from": from, "to": to, "kind": kind}))
         .collect();
+    let mentions: Vec<Value> = (mentions.iter())
+        .map(|(from, to)| json!({"from": from, "to": to, "kind": "mentions"}))
+        .collect();
     Datum::from(&json!({
         "status": {"base": {"added": listed(A), "changed": listed(C), "removed": []}},
-        "graph": {"nodes": drawn, "edges": edges}
+        "graph": {"nodes": drawn, "edges": edges, "mentions": mentions}
     }))
 }
 
@@ -109,6 +123,19 @@ fn a_node_a_constraint_the_part_brings_references_comes_with_it() {
     let touched = [(READS, A), (LENDS, A), (CATALOG, A), (SMALL, A)];
     let edges = [(READS, CATALOG, "realizes"), (SMALL, LENDS, "mentions")];
     let change = report(&touched, &edges);
+    let (subs, main) = parted(&change, &[(1, &[READS]), (2, &[LENDS])]);
+    let reading = [(READS, A), (LENDS, A), (CATALOG, A), (SMALL, A)];
+    assert_eq!(subs[0], expected(&reading));
+    assert_eq!(subs[1], expected(&[(LENDS, A)]));
+    assert_eq!(main, []);
+}
+
+#[test]
+fn a_node_another_part_adds_that_a_node_of_the_part_mentions_comes_with_it() {
+    // The view draws no `mentions`, and gives them beside the edges it draws.
+    let touched = [(READS, A), (LENDS, A), (CATALOG, A), (SMALL, A)];
+    let edges = [(READS, CATALOG, "realizes")];
+    let change = mentioning(&touched, &edges, &[(SMALL, LENDS)]);
     let (subs, main) = parted(&change, &[(1, &[READS]), (2, &[LENDS])]);
     let reading = [(READS, A), (LENDS, A), (CATALOG, A), (SMALL, A)];
     assert_eq!(subs[0], expected(&reading));
