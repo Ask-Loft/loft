@@ -6,7 +6,7 @@
 use serde_json::{Value, json};
 use yardlog::YardLog;
 use yardlog::assembly::gates::{GateState, state};
-use yardlog::record::body::{Body, Task, Verdict};
+use yardlog::record::body::{Body, Task, TaskType, Verdict};
 use yardlog::record::line::GateId;
 use yardlog::write::{Facts, write_with};
 
@@ -99,6 +99,84 @@ fn a_new_task_of_build_is_refused_without_the_spec_nodes_it_serves() {
     assert!(says(&found, "serves", "is required"), "{found:?}");
     for stage in ["order", "specify", "qa", "ship"] {
         write(&mut started(), &bare(stage), &context(&main_agent(), 1));
+    }
+}
+
+/// The task `t` of the type `kind` at `stage`, serving `serves`.
+fn typed(kind: &str, stage: &str, serves: &[&str]) -> Value {
+    json!([{"id": "t", "kind": "task", "stage": stage, "title": "Read the change", "type": kind,
+            "serves": serves}])
+}
+
+#[test]
+fn a_review_needs_no_spec_node_at_any_station_while_a_fix_of_build_does() {
+    for stage in ["order", "specify", "build", "qa", "ship"] {
+        let mut log = started();
+        write(
+            &mut log,
+            &typed("review", stage, &[]),
+            &context(&main_agent(), 1),
+        );
+        assert!(task(&log, "t").serves.is_empty(), "{stage}");
+    }
+    let found = refused(&started(), &typed("fix", "build", &[]));
+    assert!(says(&found, "serves", "is required"), "{found:?}");
+}
+
+#[test]
+fn a_review_of_build_with_no_spec_node_is_refused_another_type_until_it_names_one() {
+    let mut log = started();
+    write(
+        &mut log,
+        &typed("review", "build", &[]),
+        &context(&main_agent(), 1),
+    );
+    for kind in ["regular", "fix"] {
+        let found = refused(&log, &typed(kind, "build", &[]));
+        assert!(says(&found, "serves", "is required"), "{kind}: {found:?}");
+    }
+    write(
+        &mut log,
+        &typed("regular", "build", &[NODE]),
+        &context(&main_agent(), 2),
+    );
+}
+
+#[test]
+fn a_review_of_build_written_again_without_its_type_stays_a_review_mirrored_or_not() {
+    let mut log = started();
+    write(
+        &mut log,
+        &typed("review", "build", &[]),
+        &context(&main_agent(), 1),
+    );
+    for (at, mirrored) in [(2, false), (3, true)] {
+        let again = json!([{"id": "t", "kind": "task", "stage": "build", "title": "Read it all",
+                            "state": "done"}]);
+        let facts = Facts {
+            mirrored,
+            ..facts()
+        };
+        let wrote = context(&main_agent(), at);
+        write_with(&mut log, &inputs(&again), &wrote, &[].into(), &facts).unwrap();
+        assert_eq!(task(&log, "t").kind, TaskType::Review, "{mirrored}");
+    }
+}
+
+#[test]
+fn a_review_with_a_spec_node_or_of_another_station_takes_another_type() {
+    for (stage, nodes) in [("build", &[NODE][..]), ("qa", &[])] {
+        let mut log = started();
+        write(
+            &mut log,
+            &typed("review", stage, nodes),
+            &context(&main_agent(), 1),
+        );
+        write(
+            &mut log,
+            &typed("regular", stage, &[]),
+            &context(&main_agent(), 2),
+        );
     }
 }
 

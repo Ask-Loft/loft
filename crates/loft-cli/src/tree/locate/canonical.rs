@@ -9,7 +9,7 @@
 
 use std::ops::Range;
 
-use tree_sitter::Node;
+use tree_sitter::{Node, TreeCursor};
 
 /// The kinds of node, across the grammars, taken whole as one token.
 const LITERALS: [&str; 8] = [
@@ -34,7 +34,7 @@ pub(super) fn text(root: Node<'_>, text: &str, span: Range<usize>, python: bool)
         continued: false,
         python,
     };
-    canonical.visit(root, &span);
+    canonical.walk(root, &span);
     canonical.out
 }
 
@@ -53,39 +53,40 @@ struct Canonical<'a> {
 }
 
 impl Canonical<'_> {
-    /// The tokens of `node` within `span`, from the first child that reaches into it to the last
-    /// that starts inside it, so a test costs its own size, not the file's.
-    fn visit(&mut self, node: Node<'_>, span: &Range<usize>) {
+    /// The tokens of `root` within `span`, each node visited before its children, descending only
+    /// into the children that reach into `span`. The cursor keeps the path from `root` on the heap,
+    /// so a file nested however deep takes no more of the thread's stack than a flat one.
+    fn walk(&mut self, root: Node<'_>, span: &Range<usize>) {
+        let mut cursor = root.walk();
+        loop {
+            let descended = self.visit(cursor.node(), span)
+                && cursor.goto_first_child_for_byte(span.start).is_some();
+            if !descended && !next_in_span(&mut cursor, span) {
+                return;
+            }
+        }
+    }
+
+    /// Writes `node` as one token, notes a backslash that continues the line, or passes over a
+    /// comment or a node outside `span`. Whether its children remain to be visited.
+    fn visit(&mut self, node: Node<'_>, span: &Range<usize>) -> bool {
         if node.end_byte() <= span.start || node.start_byte() >= span.end {
-            return;
+            return false;
         }
         let kind = node.kind();
         if kind == "line_continuation" {
             self.continued = true;
-            return;
+            return false;
         }
         if kind.ends_with("comment") {
-            return;
+            return false;
         }
         let inside = span.start <= node.start_byte() && node.end_byte() <= span.end;
         if inside && (LITERALS.contains(&kind) || node.child_count() == 0) {
             self.token(node);
-            return;
+            return false;
         }
-        let mut cursor = node.walk();
-        if cursor.goto_first_child_for_byte(span.start).is_none() {
-            return;
-        }
-        loop {
-            let child = cursor.node();
-            if child.start_byte() >= span.end {
-                break;
-            }
-            self.visit(child, span);
-            if !cursor.goto_next_sibling() {
-                break;
-            }
-        }
+        true
     }
 
     fn token(&mut self, node: Node<'_>) {
@@ -135,6 +136,18 @@ impl Canonical<'_> {
         }
         self.continued = false;
     }
+}
+
+/// Moves `cursor` past its node and that node's children to the next node that starts before
+/// `span` ends, climbing as far as it must, so a test costs its own size, not the file's. False
+/// once no such node is left under the cursor's root.
+fn next_in_span(cursor: &mut TreeCursor<'_>, span: &Range<usize>) -> bool {
+    while !cursor.goto_next_sibling() || cursor.node().start_byte() >= span.end {
+        if !cursor.goto_parent() {
+            return false;
+        }
+    }
+    true
 }
 
 /// Text between JSX tags as JSX reads it: each line trimmed of spaces and tabs where it meets a

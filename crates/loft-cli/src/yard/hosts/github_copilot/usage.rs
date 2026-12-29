@@ -24,7 +24,7 @@ use super::turns::Turns;
 use crate::machine::environment::directory;
 use crate::percent;
 use crate::yard::hosts::native::report::is_name;
-use crate::yard::hosts::native::{MOST, Request, left, request_id, within};
+use crate::yard::hosts::native::{MOST, Request, elapsed, request_id};
 use crate::yard::hosts::translator::Counters;
 
 /// The variable that names Copilot's home, and that home in the person's own where it names none.
@@ -184,9 +184,10 @@ pub struct Found {
 /// The requests of the main agent in `session` that are `wanted`, up to the time `until`: none where the
 /// database is missing, busy or not as it is known.
 pub fn read(session: &str, wanted: &Wanted, until: &str) -> Found {
+    let query = |database: &Connection| found(database, session, wanted, until);
     directory(HOME, DEFAULT_HOME)
         .and_then(|home| Store::of(&home))
-        .and_then(|store| store.read(|database| found(database, session, wanted, until)))
+        .and_then(|store| store.read(elapsed, query))
         .unwrap_or_default()
 }
 
@@ -223,31 +224,37 @@ impl Store {
     /// What `query` reads of the database, which it leaves as it is. One in use is read beside whoever
     /// writes to it, by the index they keep of the log. To read one that is not SQLite would make that
     /// log anew, so it is read as a file nobody changes, and taken only if nobody did.
-    fn read<T>(&self, query: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> Option<T> {
+    fn read<T>(
+        &self,
+        now: impl Fn() -> Duration + Send + 'static,
+        query: impl FnOnce(&Connection) -> rusqlite::Result<T>,
+    ) -> Option<T> {
         let how = if self.in_use {
             "readonly_shm=1"
         } else {
             "immutable=1"
         };
         let path = percent::encode(self.path.to_str()?);
-        let database = open(&format!("file:{path}?{how}")).ok()?;
+        let mut database = open(&format!("file:{path}?{how}")).ok()?;
+        let until = now() + READ_WITHIN;
+        database
+            .progress_handler(STEPS, Some(move || now() >= until))
+            .ok()?;
         let read = query(&database).ok()?;
         let stands = || self.path.parent().and_then(Self::of).as_ref() == Some(self);
         (self.in_use || stands()).then_some(read)
     }
 }
 
-/// The database at `uri`, open to be read alone, never waited for and given up on in time.
+/// The database at `uri`, open to be read alone and never waited for.
 fn open(uri: &str) -> rusqlite::Result<Connection> {
     let flags = OpenFlags::SQLITE_OPEN_READ_ONLY
         | OpenFlags::SQLITE_OPEN_NOFOLLOW
         | OpenFlags::SQLITE_OPEN_NO_MUTEX
         | OpenFlags::SQLITE_OPEN_URI;
-    let mut database = Connection::open_with_flags(uri, flags)?;
+    let database = Connection::open_with_flags(uri, flags)?;
     database.busy_timeout(Duration::ZERO)?;
     database.set_db_config(DbConfig::SQLITE_DBCONFIG_TRUSTED_SCHEMA, false)?;
-    let until = within(READ_WITHIN);
-    database.progress_handler(STEPS, Some(move || left(until).is_zero()))?;
     Ok(database)
 }
 

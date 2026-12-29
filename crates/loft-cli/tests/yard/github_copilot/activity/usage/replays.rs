@@ -9,10 +9,10 @@ use super::super::super::native::{CLIENTS, all, moment, waiting};
 use super::super::super::{HOST, but, context};
 use super::scope::{turn, turns};
 use super::store::Store;
-use super::{CLI, LIST, forgets, sent, stops, told};
+use super::{CLI, LIST, forgets, open, sent, stops, told};
 use crate::common::yard::Yard;
 use crate::yard::agents::on_request::on_request;
-use crate::yard::grok_build::{open, state, stopped};
+use crate::yard::grok_build::{state, stopped};
 
 /// The prompt of session `s2` `millis` after the second `at`.
 fn prompt(yard: &Yard, at: u8, millis: u16) -> Value {

@@ -159,6 +159,29 @@ fn an_empty_tests_list_and_a_blank_reason_are_errors() {
 }
 
 #[test]
+fn a_reason_or_a_test_s_name_that_holds_no_text_is_an_error_at_its_line_and_column() {
+    let reason = |value: &str| {
+        let key = key(5);
+        format!("format: loft-trace/2\nlinks:\n  - node: {key}\n    unverified:{value}\n")
+    };
+    let name = |value: &str| {
+        let key = key(5);
+        let link = format!("  - node: {key}\n    tests:\n      - file: a\n        name:{value}\n");
+        format!("format: loft-trace/2\nlinks:\n{link}")
+    };
+    for (text, at) in [
+        (reason(""), "4:16"),
+        (reason("\n      - \"x\""), "5:7"),
+        (reason("\n      why: \"x\""), "5:7"),
+        (name(""), "6:14"),
+        (name("\n          - b"), "7:11"),
+    ] {
+        let expected = format!("loft.trace.yaml:{at}: expected a scalar");
+        assert_eq!(one_error(&text).to_string(), expected, "{text}");
+    }
+}
+
+#[test]
 fn two_links_that_name_one_node_are_an_error() {
     let text = format!(
         "format: loft-trace/1\nlinks:\n  - node: {0}\n    unverified: \"x\"\n  - node: {0}\n    unverified: \"y\"\n",

@@ -1,0 +1,87 @@
+key: 01a2a441-492b-7725-85af-84a6dbcb72f9
+slug: a-review-is-a-type-of-task
+title: "A review of the change is a type of task"
+context: "A new task of Build names the spec nodes it serves, so that its work and its tokens are mapped onto the specification. A review at Build reads the whole change and serves no node more than another. A script that recorded its reviewers as tasks was refused for want of nodes, so the reviews ran unrecorded and their tokens were in no count."
+state:
+  kind: accepted
+  selectedOption: 01a2a441-492b-7725-85af-84aa8760f205
+  outcome: "A `task` block may have the type `review`, and a task of that type names no spec node unless its writer gives one."
+drivers:
+  - key: 01a2a441-492b-7725-85af-84a79b6f105f
+    kind: local
+    label: "Every review counted"
+    statement: "A review at Build is recorded, and its tokens count toward its stage."
+  - key: 01a2a441-492b-7725-85af-84a899da5baf
+    kind: local
+    label: "The mapping holds"
+    statement: "A task that builds the change cannot leave out the spec nodes it serves."
+  - key: 01a2a441-492b-7725-85af-84a9aec39019
+    kind: local
+    label: "True records"
+    statement: "Yard Log says of a task only what is so."
+options:
+  - key: 01a2a441-492b-7725-85af-84aa8760f205
+    title: "A type of its own"
+    description: "`review` joins the closed list of a task's types, and a task of that type may name no node."
+  - key: 01a2a441-492b-7725-85af-84ab26910fd5
+    title: "Every node of the plan"
+    description: "A review's task names each spec node that the plan's tasks serve."
+  - key: 01a2a441-492b-7725-85af-84ac2443665d
+    title: "Written as a mirrored task"
+    description: "A review's task is written with `--mirror`, as one of the agent's own to-do list, which is not asked for nodes."
+assessments:
+  - option: 01a2a441-492b-7725-85af-84aa8760f205
+    driver: 01a2a441-492b-7725-85af-84a79b6f105f
+    rating: supports
+    rationale: "its task is taken at any station"
+  - option: 01a2a441-492b-7725-85af-84aa8760f205
+    driver: 01a2a441-492b-7725-85af-84a899da5baf
+    rating: neutral
+    rationale: "a task that builds is still refused, but its writer could call it a review"
+  - option: 01a2a441-492b-7725-85af-84aa8760f205
+    driver: 01a2a441-492b-7725-85af-84a9aec39019
+    rating: supports
+    rationale: "the task says that it is a review"
+  - option: 01a2a441-492b-7725-85af-84ab26910fd5
+    driver: 01a2a441-492b-7725-85af-84a79b6f105f
+    rating: supports
+    rationale: "its task names nodes, so it is taken"
+  - option: 01a2a441-492b-7725-85af-84ab26910fd5
+    driver: 01a2a441-492b-7725-85af-84a899da5baf
+    rating: conflicts
+    rationale: "each node's count would hold every review whole"
+  - option: 01a2a441-492b-7725-85af-84ab26910fd5
+    driver: 01a2a441-492b-7725-85af-84a9aec39019
+    rating: conflicts
+    rationale: "each criterion would list the reviews among the tasks that build it"
+  - option: 01a2a441-492b-7725-85af-84ac2443665d
+    driver: 01a2a441-492b-7725-85af-84a79b6f105f
+    rating: supports
+    rationale: "a mirrored task is taken at any station"
+  - option: 01a2a441-492b-7725-85af-84ac2443665d
+    driver: 01a2a441-492b-7725-85af-84a899da5baf
+    rating: conflicts
+    rationale: "any script could leave the nodes out the same way"
+  - option: 01a2a441-492b-7725-85af-84ac2443665d
+    driver: 01a2a441-492b-7725-85af-84a9aec39019
+    rating: conflicts
+    rationale: "the task is on no agent's to-do list"
+consequences:
+  - key: 01a2a441-492b-7725-85af-84ad569c9ac9
+    kind: benefit
+    statement: "What an Assembly's reviews took is in the counts of its stage, and in those of a review's task where the agent the task is assigned to makes the review."
+  - key: 01a2a441-492b-7725-85af-84ae30a2f599
+    kind: obligation
+    statement: "The word comes with `yardlog/4`, so that a `loft` of `yardlog/3` reads a Yard Log without its reviews and names the `loft` it needs, and writes none that a newer `loft` has written to."
+  - key: 01a2a814-a86b-76e0-b878-7f8fb7deae7e
+    kind: risk
+    statement: "Yard Log lets QA start while a review of Build is open or active, so the agent sees to it that the review has ended."
+subjects:
+  - role: affected
+    node: 01a1646f-546e-76cb-8b4f-f27f9dd3aad8
+  - role: affected
+    node: 01a228d7-a360-70f7-9455-a05bcaefbf0e
+  - role: outcome
+    node: 01a23be9-04b6-7011-83c3-f828b64bb3be
+mentions:
+  - 01a16a04-3f85-7261-af8f-b397e2284ba5

@@ -67,6 +67,40 @@ fn a_request_counts_toward_the_task_its_agent_has_active_and_one_made_with_none_
 }
 
 #[test]
+fn a_request_that_names_a_done_task_of_its_agent_counts_toward_it_and_another_agent_s_toward_none()
+{
+    let yard = started();
+    let served = served(&yard);
+    let assigned = |id: &str, session: &str, state: &str| {
+        json!({"id": id, "kind": "task", "stage": "order", "title": id, "state": state,
+               "assignee": {"host": "claude-code", "session": session}})
+    };
+    let batch = json!([
+        assigned("mine", "s1", "done"),
+        assigned("theirs", "s2", "done"),
+        assigned("now", "s1", "active")
+    ]);
+    let written = yard.write("s1", &batch.to_string(), &[]);
+    assert_eq!(written["outcome"], "written", "{written}");
+    let [mine, now] = ["mine", "now"].map(|id| key_of(&yard, id));
+    post(
+        &served,
+        &[
+            request(&yard, 1, &json!({"task": "mine"})),
+            request(&yard, 2, &json!({"task": "theirs"})),
+            request(&yard, 3, &json!({})),
+            request(&yard, 4, &json!({})),
+        ],
+    );
+    let text = totals(&yard);
+    let counted = |task: &str, input: u32| format!("  - task: {task}\n    input: {input}\n");
+    assert!(text.contains(&counted(&mine, 1)), "{text}");
+    assert!(text.contains(&counted(&now, 2)), "{text}");
+    assert!(!text.contains(&key_of(&yard, "theirs")), "{text}");
+    assert!(text.contains("noStage:\n  input: 1\n"), "{text}");
+}
+
+#[test]
 fn a_gate_s_round_stays_open_until_the_agent_sends_a_version_of_its_block_which_closes_it() {
     let yard = started();
     let at_order = assembly(&yard)["cycle"].as_str().unwrap().to_owned();

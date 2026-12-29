@@ -25,6 +25,8 @@ requirements:
     criteria:
       - key: 01a23c06-5aae-7458-92c1-3bf5a5f48d7f
         name: "The totals file of the run's session holds the four counts of each request, under the stage of the task the document names."
+      - key: 01a2a441-4935-7002-aaa0-9396b3761045
+        name: "On an Assembly's branch, the totals file also holds the four counts of each request under the task the document names, though the task is done."
       - key: 01a23c06-5aae-7458-92c1-3bf6318b705c
         name: "The totals file holds each request's counts under the main agent of the run's session and the model the request names."
       - key: 01a23c7a-c87a-73c9-8025-1f0c00c12d01

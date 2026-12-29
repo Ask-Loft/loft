@@ -64,9 +64,14 @@ pub fn post(served: &Served, events: &[Value]) -> Value {
 /// A session's file of `yard`'s Yard Log, as text: its live copy in the worktree's git directory
 /// where there is one, as Yard Log's readers take it, else the copy in Yard Log's folder.
 pub fn session_file(yard: &Yard, folder: &str, session: &str) -> Option<String> {
+    session_file_on(yard, BRANCH, folder, session)
+}
+
+/// [`session_file`] of the Yard Log of `branch`.
+pub fn session_file_on(yard: &Yard, branch: &str, folder: &str, session: &str) -> Option<String> {
     let name = format!("{folder}/{session}.yaml");
-    fs::read_to_string(yard.live(BRANCH).join(&name))
-        .or_else(|_| fs::read_to_string(yard.folder(BRANCH).join(&name)))
+    fs::read_to_string(yard.live(branch).join(&name))
+        .or_else(|_| fs::read_to_string(yard.folder(branch).join(&name)))
         .ok()
 }
 

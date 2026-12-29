@@ -26,7 +26,7 @@ fn lists(view: View) -> &'static [&'static [&'static str]] {
             &["check", "resolved"],
             &["check", "errors"],
         ],
-        View::Trace => &[&["features"]],
+        View::Trace => &[&["features"], &["interfaces"]],
         View::Decision => &[],
     }
 }

@@ -76,7 +76,8 @@ fn active_stages(log: &YardLog, agent: &Agent, inputs: &[Input]) -> Vec<Fault> {
 }
 
 /// The ids of the tasks of Build that name the spec nodes they serve and are still open or
-/// active. One mirrored from an agent's own list names none, and is no work of the plan.
+/// active. A review and one mirrored from an agent's own list may name none, and such a task is no
+/// work of the plan: it holds QA back in no state.
 fn planned_work(log: &YardLog) -> Vec<String> {
     (log.blocks())
         .filter(|block| {

@@ -24,6 +24,35 @@ what the agent does through the host's own tools.
 - **Loft's reports.** The specification change, the findings of `loft check`, the trace and the
   publish state, recorded as `loft` printed them rather than retold.
 
+## How a task counts shell edits
+
+An Assembly shows each task's Study, Changes and Checks. When a shell call could write
+files, the page server asks git in the background for changed and untracked files. A file
+last modified during the call counts as a change, even if it was already dirty. A script
+that edits and then tests in one request counts as Changes. A checker alone, including
+`cargo fmt`, stays in Checks even if it writes files.
+
+Yard compares files in the worktree of the agent's working stage. A call can also
+interfere with work in the tree it ran from. When possible writers overlap, Yard uses
+the comparison only if they belong to the same agent and request. If another agent
+overlaps, the command also commits or rewrites the tree with git, or git cannot answer,
+Yard can still count a direct write such as `sed -i`, `tee` or `> file` in the call's
+own tree when that is the stage tree. A successful comparison leaves ignored files out.
+Two consecutive git timeouts of two seconds pause comparisons for ten minutes in that tree.
+
+These figures are estimates. Yard needs both ends of a call and measures whole seconds.
+A read-only script can get credit for a checker's write in the same second of the same
+request. Yard can also count a person's or an unseen process's simultaneous edit, including
+another agent's when its start arrives after the result is recorded. Yard discards shell
+calls the host reports as denied. An ordinary failure can still count because a command
+can write before it fails.
+
+A turn boundary can close an unfinished call without credit. Yard also drops it after
+an hour or when 64 newer calls are open. Yard can miss a deletion, a write that preserves
+the timestamp, a background write after the call, a file overwritten before git answers,
+or a script that edits and commits in one call. The event log keeps the result so
+reopening a task doesn't measure it against today's files.
+
 ## The page
 
 One independent page server serves each Yard home. It listens at <http://127.0.0.1:7411/>
@@ -71,6 +100,38 @@ VPN connects, becomes available within seconds.
 - **A Gantt chart** of the sessions shows when each stage and task ran, including several agents
   working in one stage at once.
 - **Tokens** each stage took, by agent and by model, where the host reports them.
+
+### Reading QA’s proof
+
+QA applies the same rule to a Feature or Interface criterion. It needs a linked test without
+an on-demand marker, no link finding except a possible `TR-008`, and at least one declared
+check, with every check passing on its last run in this QA cycle. A literal found only in a
+helper can produce that note. When all linked tests are marked on demand, the proof explains
+why the criterion remains unproven. When only part of the list is marked, a note counts those
+tests. Open the list to see which ones.
+
+The recorded `trace` view marks a test when all its locations directly declare a skip or mark the
+test as unfinished. Loft recognizes Rust’s `#[ignore]` with or without a reason, Python’s
+`@unittest.skip` and `@pytest.mark.skip`, and Java’s JUnit `@Ignore` and `@Disabled`.
+Python’s short forms `@skip` and `@mark.skip` and Java’s short annotation names match by
+name alone. Loft does not resolve imports, so an unrelated decorator or annotation with
+the same name can mark a test that runs by default as on demand. Check the marked tests
+in the proof against their source.
+
+In JavaScript and TypeScript, Loft marks a registration with only a name, such as
+`it("rejects an expired link")` or `test.each(rows)("rejects %s")`, as unfinished. Comments
+and a trailing comma make no difference. A spread, a second argument or a further call such
+as `test("rejects an expired link")(fn)` rules out that match.
+
+Loft also recognizes `.skip` and `.todo` modifiers and an options object before or after the
+callback. A `skip` or `todo` option counts when it is `true` or a nonempty string with no
+possible override. A runner can execute a `todo` test without failing the check if the test fails.
+
+Loft does not infer a skip from a surrounding suite, a conditional marker or code inside the
+test, including Go’s `t.Skip()`. Older views keep their verdict. Record a fresh view to include the markers.
+
+QA knows each check’s exit code. Even `--run-ignored` or `--include-ignored` can be combined
+with filters. To confirm which tests ran, read the runner’s results.
 
 ## Diagnose a missing page
 
@@ -190,8 +251,10 @@ mode and compactions, and takes the page's decision of a plan through command ho
 
 Those hooks judge edits, commits and turn ends through the same translator as Codex, by the same
 rules at each guard level. Where `loft yard protocol` reports protocol 5 or later and
-`claudeObservations: 1` (in `loft-yard-protocol/5`), the mod sends what it observes to
+`claudeObservations: 1` (in `loft-yard-protocol/6`), the mod sends what it observes to
 `loft yard claude hook --observations` in the background, in batches of observation format 1.
+Where the report also sets `claudeToolDenials` to true, a denied call ends with `denied`
+and `failed` both true. An earlier mod or CLI still reports the failed end alone.
 A tool call carries its tool's name, its call id and one field of its input: the `file_path` or
 `notebook_path` an edit or a read names, the `path` a `Grep` or `Glob` searches with a `Glob`'s
 `pattern`, or a `Bash` call's `command`. A request carries its model, the tools it asked for and

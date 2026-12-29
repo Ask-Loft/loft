@@ -9,14 +9,19 @@ use loft_ports::lock::{self, Locked};
 /// How often a hook tries again for a lock another holds.
 const AGAIN: Duration = Duration::from_millis(10);
 
+/// How long the hook's clock has run, for work that checks its own deadline.
+pub fn elapsed() -> Duration {
+    crate::yard::clock().elapsed()
+}
+
 /// The time `long` from now, by which something must end.
 pub fn within(long: Duration) -> Duration {
-    crate::yard::clock().elapsed() + long
+    elapsed() + long
 }
 
 /// The time left until `until`.
 pub fn left(until: Duration) -> Duration {
-    until.saturating_sub(crate::yard::clock().elapsed())
+    until.saturating_sub(elapsed())
 }
 
 /// The lock on `path`, tried once and then again up to `until`: none where another holds it all

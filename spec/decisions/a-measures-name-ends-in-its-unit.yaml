@@ -1,0 +1,51 @@
+key: 01a2bbfa-c1cd-7321-b16c-e0a0545bde66
+slug: a-measures-name-ends-in-its-unit
+title: "A measure's name ends in its unit"
+context: "An event carries the value of a measure as a bare number. The code that sends it, the monitoring declaration and whoever reads the events each need the unit of that number, and a number read in another unit than it was sent in gives a wrong result that nothing reports."
+state:
+  kind: accepted
+  selectedOption: 01a2bbfa-c1cd-7321-b16c-e0a30e8f636c
+  outcome: "The name of each measure ends in the unit of its values: `_ms` for milliseconds, `_bytes` for bytes, `_cents` for hundredths of a currency's unit and `_count` for a number of things. Each value is a whole number, which may be negative. The Format defines the list of units, and the reader refuses a measure whose name ends in no unit of the list."
+drivers:
+  - key: 01a2bbfa-c1cd-7321-b16c-e0a14feb6f49
+    kind: local
+    label: "Unit in sight"
+    statement: "Wherever a measure is named, its unit is known."
+  - key: 01a2bbfa-c1cd-7321-b16c-e0a25114a23d
+    kind: local
+    label: "Unit fixed"
+    statement: "A measure cannot change its unit and keep its name."
+options:
+  - key: 01a2bbfa-c1cd-7321-b16c-e0a30e8f636c
+    title: "The unit ends the name"
+    description: "A measure's name ends in one of a closed list of units, such as `duration_ms`."
+  - key: 01a2bbfa-c1cd-7321-b16c-e0a4df914e46
+    title: "A field for the unit"
+    description: "Each measure of the declaration holds a `unit` beside its `name`."
+assessments:
+  - option: 01a2bbfa-c1cd-7321-b16c-e0a30e8f636c
+    driver: 01a2bbfa-c1cd-7321-b16c-e0a14feb6f49
+    rating: supports
+    rationale: "the name carries the unit into the code, the declaration and the stored events"
+  - option: 01a2bbfa-c1cd-7321-b16c-e0a30e8f636c
+    driver: 01a2bbfa-c1cd-7321-b16c-e0a25114a23d
+    rating: supports
+    rationale: "another unit is another name"
+  - option: 01a2bbfa-c1cd-7321-b16c-e0a4df914e46
+    driver: 01a2bbfa-c1cd-7321-b16c-e0a14feb6f49
+    rating: conflicts
+    rationale: "only the declaration shows the unit"
+  - option: 01a2bbfa-c1cd-7321-b16c-e0a4df914e46
+    driver: 01a2bbfa-c1cd-7321-b16c-e0a25114a23d
+    rating: conflicts
+    rationale: "the field can change while the system still sends the old unit"
+consequences:
+  - key: 01a2bbfa-c1cd-7321-b16c-e0a5b4f6833a
+    kind: benefit
+    statement: "A later version of the Format can add a unit and refuse no declaration that an earlier one accepted."
+  - key: 01a2bbfa-c1cd-7321-b16c-e0a6adfbac24
+    kind: cost
+    statement: "An amount in a currency whose unit has no hundredths has no unit in the list."
+subjects:
+  - role: outcome
+    node: 01a2bbfa-c1d6-73ab-811b-53b759854856

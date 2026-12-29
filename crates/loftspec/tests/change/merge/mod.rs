@@ -2,6 +2,7 @@
 //! trees.
 
 mod by_key;
+mod conflicts;
 mod copies;
 mod decisions;
 mod file;

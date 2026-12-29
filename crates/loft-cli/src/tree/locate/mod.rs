@@ -61,29 +61,33 @@ impl Grammar {
     }
 }
 
-/// A test the grammar's rules found: its name, and the bytes and rows it spans.
-struct Candidate {
+/// A test the grammar's rules found: its name, the bytes and rows it spans, and the node that holds
+/// it.
+struct Candidate<'tree> {
     name: String,
     start: usize,
     end: usize,
-    first_row: usize,
-    last_row: usize,
+    lines: Lines,
+    /// The node whose subtree holds the test's tokens, from which its canonical text is read. Read
+    /// from the root, each test's text would cost a walk as long as the test lies deep.
+    within: Node<'tree>,
 }
 
-impl Candidate {
+impl<'tree> Candidate<'tree> {
     /// The candidate that spans `node`, named `name`.
-    fn spanning(name: String, node: Node<'_>) -> Self {
-        Self::between(name, node, node)
+    fn spanning(name: String, node: Node<'tree>) -> Self {
+        Self::between(name, node, node, node)
     }
 
-    /// The candidate that spans from the start of `first` to the end of `last`.
-    fn between(name: String, first: Node<'_>, last: Node<'_>) -> Self {
+    /// The candidate that spans from the start of `first` to the end of `last`, both of them in the
+    /// subtree of `within`.
+    fn between(name: String, first: Node<'tree>, last: Node<'tree>, within: Node<'tree>) -> Self {
         Self {
             name,
             start: first.start_byte(),
             end: last.end_byte(),
-            first_row: first.start_position().row,
-            last_row: last.end_position().row,
+            lines: Lines::new(first.start_position().row + 1, last.end_position().row + 1),
+            within,
         }
     }
 }
@@ -119,9 +123,9 @@ pub fn locate(path: &str, text: &str) -> Option<ParsedFile> {
             let bytes = candidate.start..candidate.end;
             LocatedTest::new(
                 candidate.name,
-                Lines::new(candidate.first_row + 1, candidate.last_row + 1),
+                candidate.lines,
                 bytes.clone(),
-                canonical::text(root, text, bytes.clone(), python),
+                canonical::text(candidate.within, text, bytes.clone(), python),
                 text[bytes].to_owned(),
             )
         })
@@ -184,13 +188,24 @@ fn text_of<'a>(node: Node<'_>, text: &'a str) -> &'a str {
     &text[node.byte_range()]
 }
 
-/// Every node of the tree under `root`, `root` first, each before its children.
-fn each(root: Node<'_>, visit: &mut impl FnMut(Node<'_>)) {
+/// Every node of the tree under `root`, `root` first, each before its children, with the nodes
+/// above it up to `root`, the nearest last. The walk keeps them as it goes down, since tree-sitter
+/// finds a node's parent by walking down from the root, at a cost as long as the node lies deep.
+fn each<'tree>(root: Node<'tree>, visit: &mut impl FnMut(Node<'tree>, &[Node<'tree>])) {
     let mut cursor = root.walk();
-    let mut stack = vec![root];
-    while let Some(node) = stack.pop() {
-        visit(node);
-        let children: Vec<Node<'_>> = node.children(&mut cursor).collect();
-        stack.extend(children.into_iter().rev());
+    let mut ancestors = Vec::new();
+    loop {
+        let node = cursor.node();
+        visit(node, &ancestors);
+        if cursor.goto_first_child() {
+            ancestors.push(node);
+            continue;
+        }
+        while !cursor.goto_next_sibling() {
+            if !cursor.goto_parent() {
+                return;
+            }
+            ancestors.pop();
+        }
     }
 }

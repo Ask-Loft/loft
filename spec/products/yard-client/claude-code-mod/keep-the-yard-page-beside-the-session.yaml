@@ -74,6 +74,8 @@ requirements:
         name: "The pane shows the first `active` stage's title, the agent that owns it and its goal."
       - key: 01a1d0cd-6916-731d-8a40-0850fe52458a
         name: "Each `active` task of that stage shows with its title, a task of the type `fix` marked `Fix`."
+      - key: 01a2a814-a874-7561-9913-60d2bc248b34
+        name: "An `active` task of the type `review` shows marked `Review`."
       - key: 01a1d0cd-6916-731d-8a40-08511dccb80f
         name: "Where no stage is `active`, the pane says so."
   - key: 01a1cfe2-478e-75d1-b104-04f05a5573bc

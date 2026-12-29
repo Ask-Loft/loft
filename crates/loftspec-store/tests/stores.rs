@@ -1,10 +1,11 @@
 //! The file store saves only what changes: a file whose bytes would not change is left alone, a
-//! save of an unchanged document writes nothing, and `spec/lint.yaml` is never removed.
+//! save of an unchanged document writes nothing, and the files the document does not hold,
+//! `spec/lint.yaml` and `spec/berth.yaml`, are never removed.
 
 use std::fs;
 
 use crate::common::Scratch;
-use crate::fixtures::{LINT_CONFIG, converted, with_lint};
+use crate::fixtures::{DECLARATION, LINT_CONFIG, converted, with_companions};
 use loftspec::codec;
 use loftspec::interop::convert::SidecarFile;
 use loftspec::model::document::Document;
@@ -19,9 +20,10 @@ fn reading_list() -> Document {
     converted(READING_LIST)
 }
 
-/// A file store holding the Reading List, with a lint configuration beside the document.
+/// A file store holding the Reading List, with a lint configuration and a monitoring declaration
+/// beside the document.
 fn saved() -> (Scratch, FileStore) {
-    let scratch = with_lint();
+    let scratch = with_companions();
     let mut store = FileStore::open(&scratch.0).unwrap();
     store.save(&reading_list()).unwrap();
     (scratch, store)
@@ -51,18 +53,26 @@ fn a_save_of_an_unchanged_document_writes_nothing() {
     assert!(!scratch.0.join(JOURNAL).exists());
 }
 
-#[test]
-fn a_document_save_leaves_lint_yaml_unchanged() {
+/// Asserts that a save that removes files leaves the file `name` of `spec/`, holding `text`.
+fn left_unchanged(name: &str, text: &str) {
     let (scratch, mut store) = saved();
     let mut document = store.load().unwrap();
     document.products.clear();
     let resaved = store.save(&document).unwrap();
     assert_ne!(resaved.removed, Vec::new());
-    assert!(!resaved.removed.contains(&SpecPath::new("lint.yaml")));
-    assert_eq!(
-        fs::read(scratch.0.join("spec/lint.yaml")).unwrap(),
-        LINT_CONFIG.as_bytes()
-    );
+    assert!(!resaved.removed.contains(&SpecPath::new(name)));
+    let kept = fs::read_to_string(scratch.0.join("spec").join(name)).unwrap();
+    assert_eq!(kept, text);
+}
+
+#[test]
+fn a_document_save_leaves_lint_yaml_unchanged() {
+    left_unchanged("lint.yaml", LINT_CONFIG);
+}
+
+#[test]
+fn a_document_save_leaves_a_monitoring_declaration_unchanged() {
+    left_unchanged("berth.yaml", DECLARATION);
 }
 
 #[test]

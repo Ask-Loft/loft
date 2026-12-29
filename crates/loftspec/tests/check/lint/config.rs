@@ -93,6 +93,26 @@ fn a_suppression_without_a_reason_is_refused() {
 }
 
 #[test]
+fn a_rule_or_a_reason_that_holds_no_text_is_an_error_at_its_line_and_column() {
+    let reason = |value: &str| {
+        let key = key(30);
+        format!("suppressions:\n  - rule: SH-006\n    key: {key}\n    reason:{value}\n")
+    };
+    for (yaml, at) in [
+        ("rules:\n  - rule:\n    enabled: false\n".to_owned(), "2:10"),
+        ("rules:\n  - rule:\n      - SH-006\n".to_owned(), "3:7"),
+        (reason(""), "4:12"),
+        (reason("\n      - \"Kept for later.\""), "5:7"),
+        (reason("\n      text: \"Kept for later.\""), "5:7"),
+    ] {
+        let errors = LintConfig::read(Some(yaml.as_bytes())).expect_err(&yaml);
+        let messages: Vec<String> = errors.iter().map(ToString::to_string).collect();
+        let expected = format!("spec/lint.yaml:{at}: expected a scalar");
+        assert_eq!(messages, [expected], "{yaml}");
+    }
+}
+
+#[test]
 fn every_rule_has_a_wire_name_and_a_default() {
     assert_eq!(RuleId::ALL.len(), 38);
     for rule in RuleId::ALL {

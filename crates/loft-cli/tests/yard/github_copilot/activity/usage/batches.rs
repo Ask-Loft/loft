@@ -66,7 +66,7 @@ fn a_second_turn_is_seen_behind_however_many_requests_of_the_first_and_none_is_t
 }
 
 #[test]
-fn a_long_session_s_new_requests_are_found_in_time() {
+fn a_long_session_s_new_request_is_found_after_twenty_thousand_earlier_ones() {
     let yard = begun();
     let store = Store::new(&yard);
     let many =

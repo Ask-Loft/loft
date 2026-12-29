@@ -26,7 +26,7 @@ fn stood(now: &YardLog, then: &YardLog, second: u64) {
     let stands = |log: &YardLog| {
         (
             stages::working_stage(log, &agent, None),
-            placement::place(log, &agent),
+            placement::place(log, &agent, None),
             query::open_submissions(log),
         )
     };

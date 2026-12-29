@@ -481,6 +481,21 @@ export function dropReason(body) {
   return body.state === 'dropped' && body.reason ? h('p', { class: 'task-dropped' }, `Dropped: ${body.reason}`) : null;
 }
 
+/** Each type of task that is marked, by its word: the mark's text and what it says on hover. */
+const TASK_TYPES = new Map([
+  ['fix', ['Fix', 'A fix the person asked for']],
+  ['review', ['Review', 'A review of the change']],
+]);
+
+/**
+ * The mark of a task of the type `type`; a regular task has none.
+ * @param {string} type
+ */
+function typeMark(type) {
+  const mark = TASK_TYPES.get(type);
+  return mark ? h('span', { class: ['task-type', `task-type--${type}`], title: mark[1] }, mark[0]) : null;
+}
+
 /**
  * @param {Block} block
  * @param {Context} context
@@ -492,7 +507,7 @@ function task(block, context) {
       'header',
       { class: 'block-head' },
       h('span', { class: ['state', `state--${body.state}`] }, TASK_STATES[body.state] ?? body.state),
-      body.type === 'fix' ? h('span', { class: ['task-type', 'task-type--fix'], title: 'A fix the person asked for' }, 'Fix') : null,
+      typeMark(body.type),
       h('h4', {}, body.title),
     ),
     body.assignee ? h('p', { class: 'task-assignee' }, 'Assigned to ', named(body.assignee, assignee(body.assignee))) : null,

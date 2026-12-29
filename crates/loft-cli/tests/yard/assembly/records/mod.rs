@@ -3,6 +3,8 @@
 //! subagents work theirs in parallel, each asking in its task's stage; a decision says who took
 //! it; and a read gives each cycle's figures and the Assembly's.
 
+mod reviews;
+
 use serde_json::{Value, json};
 
 use super::specify::{SHARE, STORE_A_SHELF, STORE_A_SHELF_KEY};

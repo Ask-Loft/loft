@@ -53,8 +53,9 @@ block that an open submission holds cannot change: withdraw the submission first
   Never set `planMode`: the adapter sets it on a plan presented through the host's plan mode.
 - `decision`: `title`, `consequence`, and the `question` it settles, by the question's id.
 - `task`: `title`, `state` (`open`, `active`, `done` or `dropped`), `detail` and `type`
-  (`regular`, the default, or `fix`), a `reason` only where it is dropped, and an optional
-  `assignee`: an agent's `host` and `session`, plus `agent` and `agentType` for a subagent.
+  (`regular`, the default, `fix`, or `review` for a review of the change), a `reason` only where it
+  is dropped, and an optional `assignee`: an agent's `host` and `session`, plus `agent` and
+  `agentType` for a subagent.
 - `loft`: a `view` of the branch's Loft specification (`spec-change`, `decision`, `trace`,
   `findings` or `publish`) and an optional `note`, in Markdown with no raw HTML. `loft` runs the
   view and keeps its report, as [`references/specification.md`](references/specification.md) says.

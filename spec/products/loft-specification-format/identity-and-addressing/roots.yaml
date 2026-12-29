@@ -1,7 +1,7 @@
 key: 61d7c512-16c1-44b2-a625-62d581fffd97
 slug: roots
 name: "Roots"
-body: "The edges root, the content root, the binding root, the registry roots, the decisions root and the state root, and what each of them is sensitive to. A lock names the state view its state root was computed under: state view 1 is the state view as it stood before the lint configuration entered it, and state view 2 adds the digest of `spec/lint.yaml`, so that a lock pins the configuration the linter reads with the tree. A tree without the file has the same roots under both views, and its lock names no view."
+body: "The edges root, the content root, the binding root, the registry roots, the decisions root and the state root, and what each of them is sensitive to. A lock names the state view its state root was computed under: state view 1 leaves the lint configuration out, and state view 2 adds the digest of `spec/lint.yaml`, so that a lock pins the configuration the linter reads with the tree. A tree without the file has the same roots under both views, and its lock names no view."
 tags:
   - portable
 realizes:
@@ -134,7 +134,7 @@ requirements:
       - key: 01a156a1-0a9f-763f-9aaa-d3e31796a5eb
         name: "Under state view 1, adding, changing or removing `spec/lint.yaml` leaves the state root unchanged."
       - key: 01a156a1-0a9f-763f-9aaa-d3e4117beb9d
-        name: "The state view under state view 1 is the state view of the Format before `spec/lint.yaml` entered it."
+        name: "The state view under state view 1 is the state view under state view 2 without the digest of `spec/lint.yaml`."
   - key: 3763d0ec-da5c-4c93-bc86-852891f548bb
     statement:
       form: ubiquitous

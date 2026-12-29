@@ -1,9 +1,9 @@
 //! Completing the body of a block of an Assembly from what Yard Log and the caller know: a block
 //! written again keeps what it leaves out, which is a stage's station and checks, the gate an
-//! approval or a plan serves, the parts of an intent and of an answer, the spec nodes a task serves or a decision
-//! bears on, and why a task was dropped; an issue and the issue a task closes are named by key; an
-//! issue's options are QA and each station before it; a task made done records the branch's head;
-//! and a decision records which agent or person took it.
+//! approval or a plan serves, the parts of an intent and of an answer, a task's type, the spec
+//! nodes a task serves or a decision bears on, and why a task was dropped; an issue and the issue a
+//! task closes are named by key; an issue's options are QA and each station before it; a task made
+//! done records the branch's head; and a decision records which agent or person took it.
 
 use std::collections::BTreeMap;
 
@@ -11,7 +11,7 @@ use super::{Context, Facts, Refusal};
 use crate::assembly::gates::served;
 use crate::input::{Fault, Input, IssueInput, Request, Taker};
 use crate::log::{Given, YardLog};
-use crate::record::body::{Body, Issue, TakenBy, Task, TaskState};
+use crate::record::body::{Body, Issue, TakenBy, Task, TaskState, TaskType};
 use crate::record::keys::{BlockKey, Handle};
 use crate::record::line::GateId;
 
@@ -68,12 +68,13 @@ pub(super) fn body(
             }
             Body::Question(question)
         }
-        (Body::Task(mut task), Request::Task { closes, .. }) => {
+        (Body::Task(mut task), Request::Task { kind, closes, .. }) => {
             task.closes = closes.as_ref().map(|id| keys[id]).or(task.closes);
             let held = match before {
                 Some(Body::Task(held)) => Some(held),
                 _ => None,
             };
+            task.kind = task_type(*kind, held);
             let commit = facts.head.as_ref().filter(|_| log.assembly().is_some());
             complete(&mut task, held, commit);
             Body::Task(task)
@@ -105,6 +106,14 @@ pub(super) fn body(
         }
         (body, _) => body,
     })
+}
+
+/// The type of a task the batch gives the type `given`: with none given, the one it has as `held`,
+/// the same task as Yard Log holds it, and a new task is regular.
+pub(super) fn task_type(given: Option<TaskType>, held: Option<&Task>) -> TaskType {
+    given
+        .or_else(|| held.map(|held| held.kind))
+        .unwrap_or(TaskType::Regular)
 }
 
 /// Completes `task` from `held`, the same task as Yard Log holds it: it keeps the issue it closes,

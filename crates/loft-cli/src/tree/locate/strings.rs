@@ -65,7 +65,7 @@ impl Read {
 /// octal; a backslash before LF, CR, CR LF, U+2028 or U+2029 as nothing; and a backslash before any
 /// other character as that character. An escape that names no character, such as a lone
 /// surrogate, is kept as written.
-fn script(text: &str) -> String {
+pub(super) fn script(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(at) = rest.find('\\') {

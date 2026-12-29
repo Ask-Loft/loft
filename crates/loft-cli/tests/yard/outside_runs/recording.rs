@@ -12,10 +12,12 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use super::listener::{Expect, Listener, TOKEN};
-use super::{counts, input, request, reviewing, run_of, stage_key, totals, usage, usage_under};
+use super::{T1, counts, input, request, reviewing, run_of, stage_key, totals, usage, usage_under};
 use crate::common::served::Served;
 use crate::common::stderr;
-use crate::common::yard::{Yard, document};
+use crate::common::yard::events::session_file_on;
+use crate::common::yard::{Yard, block, document};
+use crate::yard::assembly::building;
 
 fn served(yard: &Yard) -> Served {
     Served::start(yard, &["--tree", &yard.scratch.0.display().to_string()])
@@ -42,6 +44,32 @@ fn with_a_page_server_running_the_requests_are_posted_to_it() {
         totals(&yard)
     );
     drop(server);
+}
+
+#[test]
+fn a_review_of_an_assembly_s_build_counts_toward_its_own_task_though_done_with_or_without_a_page_server()
+ {
+    for with_server in [true, false] {
+        let yard = building(Yard::with_spec());
+        let review = json!([{"id": "r1", "kind": "task", "stage": "build", "title": "Codex review",
+                             "type": "review", "state": "done",
+                             "assignee": {"host": "codex", "session": "t1"}}]);
+        let written = yard.write("s1", &review.to_string(), &[]);
+        assert_eq!(written["outcome"], "written", "{written}");
+        let server = with_server.then(|| served(&yard));
+        let run = run_of("r1", &[request("e1", "gpt-astra", &counts(7, 0, 0, 1))]);
+        let (output, _) = usage(&yard, &run);
+        assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+        let read = yard.read("s1", &[]);
+        let key = |id: &str| block(&read, id)["key"].as_str().unwrap().to_owned();
+        let branch = read["branch"].as_str().unwrap();
+        let text = session_file_on(&yard, branch, "tokens", T1).unwrap();
+        for (kind, id) in [("stage", "build"), ("task", "r1")] {
+            let counted = format!("  - {kind}: {}\n    input: 7\n", key(id));
+            assert!(text.contains(&counted), "{with_server}: {text}");
+        }
+        drop(server);
+    }
 }
 
 #[test]

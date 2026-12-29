@@ -296,6 +296,14 @@ test('a fix shows a mark that names it a fix beside its state, and a regular tas
   assert.equal(card(regular, shown).querySelector('.task-type'), null);
 });
 
+test('a review shows a mark that names it a review beside its state', () => {
+  const review = block('task', 't1', { title: 'Read the change', state: 'active', type: 'review' });
+  const shown = context(log([stage('s', 'S', 'active', [review])]));
+  const mark = card(review, shown).querySelector('.block-head .state + .task-type');
+  assert.equal(mark?.textContent, 'Review');
+  assert.ok(mark.classList.contains('task-type--review'));
+});
+
 test('every field that a block or a stage holds in Markdown is drawn from the HTML loft rendered from it', () => {
   const asked = question('shelf', ['Top', 'Bottom']);
   asked.version.body.options[0].detailHtml = '<p>The <strong>top</strong> one</p>';

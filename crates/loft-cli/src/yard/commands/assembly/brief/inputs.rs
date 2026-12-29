@@ -204,8 +204,15 @@ fn at_station<'a>(log: &'a YardLog, station: &'a str) -> impl Iterator<Item = &'
 /// whether it passes.
 fn proof(log: &YardLog) -> String {
     let proof = render_qa::of(log).map_or(Value::Null, |qa| qa["proof"].clone());
-    let listed = match proof["criteria"].as_array() {
-        Some(criteria) if !criteria.is_empty() => (criteria.iter())
+    let mut parts = Vec::new();
+    if let Some(note) = proof["note"].as_str() {
+        parts.push(note.to_owned());
+    }
+    if let Some(criteria) = proof["criteria"]
+        .as_array()
+        .filter(|items| !items.is_empty())
+    {
+        let listed = (criteria.iter())
             .map(|criterion| {
                 let label = criterion["label"]
                     .as_str()
@@ -216,20 +223,29 @@ fn proof(log: &YardLog) -> String {
                 } else {
                     "does not pass"
                 };
+                let tests = criterion["tests"].as_array().map_or(&[][..], Vec::as_slice);
+                let marked = tests.iter().filter(|test| test["onDemand"] == true).count();
+                let note = if marked == 0 {
+                    String::new()
+                } else if marked == tests.len() {
+                    format!(" (all marked on demand, {marked} total, no individual results)")
+                } else {
+                    format!(" ({marked} of {} tests marked on demand)", tests.len())
+                };
                 format!(
-                    "- criterion{label} `{}`: {}: {passes}",
+                    "- criterion{label} `{}`: {}: {passes}{note}",
                     criterion["key"].as_str().unwrap_or_default(),
                     criterion["name"].as_str().unwrap_or_default()
                 )
             })
             .collect::<Vec<_>>()
-            .join("\n"),
-        _ => proof["note"]
-            .as_str()
-            .unwrap_or("QA recorded no proof.")
-            .to_owned(),
-    };
-    format!("## QA's proof\n\n{listed}")
+            .join("\n");
+        parts.push(listed);
+    }
+    if parts.is_empty() {
+        parts.push("QA recorded no proof.".to_owned());
+    }
+    format!("## QA's proof\n\n{}", parts.join("\n\n"))
 }
 
 /// The last run in QA's last cycle of each check declared there, with its exit code.

@@ -1,8 +1,8 @@
 //! The references the tree merger's records hold that the reader resolves (F-32): a record one
 //! side deleted and the other left as it was is kept, as the other side holds it, with a
 //! conflict over `record`, while a record the merge keeps references it; and a field both sides
-//! changed apart, whose base value names a record both sides deleted, holds ours' value beside
-//! its conflict. Either may make the merge keep a record that references another, so both run to
+//! changed apart, whose base value names a record both sides deleted, takes a compatible value
+//! from the current inputs, preferring ours. Either may keep another reference, so both run to
 //! a fixed point, after which every reference names a record the merge keeps, but one that no
 //! place can take, which leaves the result unreadable. The merge driver,
 //! which sees one file, keeps no record for a reference.
@@ -11,21 +11,23 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::conflict::Side;
 use super::exist::{Fate, keep};
-use super::flat::Parent;
+use super::flat::{Flat, Parent};
+use super::kind::shaped_alike;
 use super::place::Placed;
 use crate::codec::schema::{self, Item, Shape, SideShape, Target, side_shape};
 use crate::codec::{ConflictRec, Rec, Val, holder_path, variant_holds};
 use crate::identity::Key;
 
-/// Keeps every record a side deleted that a record the merge keeps references, and gives ours'
-/// value to every field whose base value names a record both sides deleted. The records both
-/// deleted stay deleted, so each kept record is looked at once: those the merge keeps first, and
-/// then, pass by pass, those a pass kept, until a pass keeps none.
+/// Keeps every record a side deleted that a record the merge keeps references. For a reference
+/// to a record both sides deleted, prefer ours where the field's shape and the holder's variant
+/// allow it. Records both deleted stay deleted, so each kept record is examined once, starting
+/// with the records the merge kept and following references until no more records are kept.
 pub(super) fn keep_referenced(
     top: Option<&mut Rec>,
     records: &mut BTreeMap<Key, Rec>,
     fates: &mut BTreeMap<Key, Fate>,
     places: &BTreeMap<Key, Placed>,
+    [_, ours, theirs]: &[Flat; 3],
 ) {
     let gone: BTreeSet<Key> = fates
         .iter()
@@ -39,8 +41,8 @@ pub(super) fn keep_referenced(
             .any(|fate| matches!(fate, Fate::Tentative(_)))
     };
     let mut referenced = Vec::new();
-    if let Some(top) = top {
-        take_ours(top, &gone);
+    if let (Some(top), Some(left), Some(right)) = (top, &ours.top, &theirs.top) {
+        take_ours(top, [left, right], &gone);
         referenced.extend(references(top));
     }
     let mut work: Vec<Key> = kept(fates).collect();
@@ -48,7 +50,11 @@ pub(super) fn keep_referenced(
         let scan = tentative(fates);
         for key in &work {
             let record = records.get_mut(key).expect("a fate is a record's");
-            take_ours(record, &gone);
+            if !record.conflicts.is_empty()
+                && let (Some(left), Some(right)) = (ours.nodes.get(key), theirs.nodes.get(key))
+            {
+                take_ours(record, [&left.own, &right.own], &gone);
+            }
             if scan {
                 referenced.extend(references(record));
             }
@@ -140,32 +146,38 @@ const fn resolved(item: Item) -> bool {
     )
 }
 
-/// Gives ours' value to each field of `record` whose conflict kept a base value naming a record
-/// that `gone` says both sides deleted, and to every field the sides changed apart in the
-/// unkeyed record that holds it where that record then forms none of its variants. A side's own
-/// value names no record that side deleted, so ours' names none that both did, unless ours does
-/// not read.
-fn take_ours(record: &mut Rec, gone: &impl Fn(&Key) -> bool) {
-    let dangling: Vec<ConflictRec> = record
+/// Repair a reference to a record both sides deleted from the current inputs, never from
+/// historical disputes on the same path. Prefer ours wherever its kind defines that field.
+/// If this breaks a variant, take the conflicting fields together from a side of that kind.
+fn take_ours(record: &mut Rec, inputs: [&Rec; 2], gone: &impl Fn(&Key) -> bool) {
+    let dangling: BTreeSet<_> = record
         .conflicts
         .iter()
         .filter(|conflict| names_gone(record, conflict, gone))
-        .cloned()
+        .map(|conflict| conflict.field.clone())
         .collect();
-    for conflict in &dangling {
-        record.set_at_path(&conflict.field, conflict.ours.clone());
-        let holder = holder_path(&conflict.field);
-        if record.holder_of(&conflict.field).is_some_and(variant_holds) {
+    for path in &dangling {
+        let Some(source) = inputs
+            .into_iter()
+            .find(|side| shaped_alike(record.kind, side.kind, path))
+        else {
+            continue;
+        };
+        record.set_at_path(path, source.at_path(path).cloned());
+        if record.holder_of(path).is_some_and(variant_holds) {
             continue;
         }
-        let siblings: Vec<ConflictRec> = record
+        let Some(version) = inputs.into_iter().find(|side| side.kind == record.kind) else {
+            continue;
+        };
+        let siblings: BTreeSet<_> = record
             .conflicts
             .iter()
-            .filter(|each| holder_path(&each.field) == holder)
-            .cloned()
+            .filter(|each| holder_path(&each.field) == holder_path(path))
+            .map(|each| each.field.clone())
             .collect();
-        for sibling in siblings {
-            record.set_at_path(&sibling.field, sibling.ours);
+        for sibling in &siblings {
+            record.set_at_path(sibling, version.at_path(sibling).cloned());
         }
     }
 }

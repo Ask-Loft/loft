@@ -125,6 +125,8 @@ requirements:
         name: "A task that the same batch makes done or drops holds QA back no longer."
       - key: 01a278f2-4c35-7293-b39e-09929a3a4868
         name: "A task mirrored from the agent's own list, which names no spec node, does not hold QA back."
+      - key: 01a2a814-a874-7561-9913-60d13117d8a4
+        name: "A task of the type `review` that names no spec node does not hold QA back, whatever its state."
       - key: 01a278f2-4c35-7293-b39e-0993896bc47d
         name: "No file is changed."
   - key: 01a23be7-429d-77c1-ae82-146e0b2ab4d4

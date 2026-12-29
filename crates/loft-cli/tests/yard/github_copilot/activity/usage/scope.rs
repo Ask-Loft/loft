@@ -7,10 +7,10 @@ use serde_json::{Value, json};
 use super::super::super::native::{CLIENTS, all, moment, waiting};
 use super::super::super::{answered, but, reply, run_under};
 use super::store::{MODEL, Store, TABLE, home, text};
-use super::{CLI, LIST, begun, elsewhere, requests, sent, spent, stops, tokens, told};
+use super::{CLI, LIST, begun, elsewhere, open, requests, sent, spent, stops, tokens, told};
 use crate::common::yard::Yard;
 use crate::yard::agents::on_request::on_request;
-use crate::yard::grok_build::{SECRET, keeps_none_of, open};
+use crate::yard::grok_build::{SECRET, keeps_none_of};
 
 /// The tokens of a request told of as [`Store::row`] counts it.
 fn counted() -> Value {

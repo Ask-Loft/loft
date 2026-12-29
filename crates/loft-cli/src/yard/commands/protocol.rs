@@ -18,7 +18,7 @@ use crate::out::outln;
 use crate::yard::args::ProtocolArgs;
 use crate::yard::session::uses_loft::{self, Acts, Shown};
 
-pub const SCHEMA: &str = "loft-yard-protocol/5";
+pub const SCHEMA: &str = "loft-yard-protocol/6";
 const OUTCOME: &str = "reported";
 
 /// The protocol's version, raised with each release that changes the input or the output of a
@@ -57,6 +57,7 @@ pub fn report() -> Value {
 /// does in the working tree, and the version of the Claude observation format that
 /// `loft yard claude hook` takes, which a mod that does not know the field passes over.
 fn own(mut fields: Value, acts: &Acts) -> Value {
+    fields["claudeToolDenials"] = json!(true);
     fields["claudeObservations"] = json!(OBSERVATIONS);
     if let Some(home) = Home::from_env() {
         fields["home"] = json!(home.dir().to_string_lossy());

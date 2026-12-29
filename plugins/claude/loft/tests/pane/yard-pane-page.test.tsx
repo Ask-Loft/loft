@@ -152,6 +152,21 @@ test('each active task of the stage in hand shows with its title, a fix marked F
   }
 })
 
+test('an active review of the stage in hand shows marked Review, in the color of muted text', async ($, on) => {
+  const w = world(on)
+  w.state.read = readDoc({
+    stages: [staged('build', 'active', block('read', 'task', { title: 'Read the change', state: 'active', type: 'review' }))],
+  })
+  await openPane($)
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount(paneMount(surface))
+    expect((await ui.find({ key: 'task-k-read' }))?.text).toMatch(/Read the change.*Review/)
+    expect(colorIn(await ui.find({ key: 'review-k-read' }))).toBe(PALETTE.muted)
+    expect(await ui.find({ key: 'fix-k-read' })).toBeUndefined()
+    await ui.unmount()
+  }
+})
+
 test('where no stage is active, the pane says so', async ($, on) => {
   const w = world(on)
   w.state.read = readDoc({ stages: [staged('shape', 'done'), staged('review', 'planned')] })

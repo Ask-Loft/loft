@@ -707,6 +707,7 @@ body:has(.modal--docked[open]) :is(.main:not(:has(> .view--timeline)), .stage-li
 .status.status--dropped, .state.state--dropped { color: var(--drop); text-decoration: line-through; }
 .task-type { font-family: var(--mono); font-size: 12px; padding: 0 6px; line-height: 18px; border: 1px solid currentColor; white-space: nowrap; }
 .task-type--fix { color: var(--series-fix); }
+.task-type--review { color: var(--muted); }
 .stage.status--dropped .stage-title { color: var(--muted); }
 
 .mode-band { border-left: 3px solid; padding: 8px 10px 10px; display: grid; gap: 10px; }

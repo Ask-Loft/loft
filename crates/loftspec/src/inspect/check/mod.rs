@@ -10,9 +10,9 @@ use std::convert::Infallible;
 use std::fmt;
 
 use super::lint::{Finding, LintConfig, lint};
-use crate::codec::{Files, ReadError, Site, Sites, read_sited, write_sites};
+use crate::codec::{Files, ReadError, Site, Sites, read_declaration, read_sited, write_sites};
 use crate::model::conflict::ConflictOwner;
-use crate::model::document::Document;
+use crate::model::document::{Companions, Document};
 use crate::model::hash::{DocumentHashes, hash_document};
 use crate::model::validate::{ValidationError, conflict_errors, index_errors, validate};
 use crate::paths::{LABELS, LINT, MANIFEST, SpecPath};
@@ -113,21 +113,28 @@ pub fn validated(document: &Document, sites: &Sites) -> Vec<Placed> {
     placed(validate(document), sites)
 }
 
-/// Lints a document held in memory under the bytes of its `spec/lint.yaml`, the defaults where
-/// it has none, without validating it: a document the validator refuses is linted all the same.
-/// For a document as the reader reads the tree the writer writes for it, with that tree's sites,
-/// these are the findings [`check`] gives that tree with the same configuration.
+/// Lints a document held in memory, given the bytes of the files beside it, without validating
+/// it: a document the validator refuses is linted all the same. Without a lint configuration the
+/// defaults apply. For a document as the reader reads the tree the writer writes for it, with
+/// that tree's sites, these are the findings [`check`] gives that tree with the same files.
 ///
 /// # Errors
 ///
-/// The errors of the lint configuration, which gives no finding then.
+/// The read error of the monitoring declaration, then the errors of the lint configuration. Either
+/// file in error gives no finding.
 pub fn linted(
     document: &Document,
     sites: &Sites,
-    configuration: Option<&[u8]>,
+    companions: Companions<&[u8]>,
 ) -> Result<Vec<Finding>, Vec<ReadError>> {
-    let config = LintConfig::read(configuration)?;
-    Ok(lint(document, sites, &config))
+    let unread = (companions.monitoring).and_then(|bytes| read_declaration(bytes).err());
+    match (unread, LintConfig::read(companions.lint)) {
+        (None, Ok(config)) => Ok(lint(document, sites, &config)),
+        (unread, config) => {
+            let misread = config.err().unwrap_or_default();
+            Err(unread.into_iter().chain(misread).collect())
+        }
+    }
 }
 
 /// The lint configuration `spec/lint.yaml` gives, or the defaults without the file.

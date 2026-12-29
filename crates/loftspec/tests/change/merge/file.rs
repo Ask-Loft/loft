@@ -328,6 +328,23 @@ fn the_lint_configuration_takes_one_side_s_change_and_refuses_two() {
 }
 
 #[test]
+fn the_monitoring_declaration_takes_one_side_s_change_and_refuses_two() {
+    let declaring = |kind: &str| format!("sources:\n  - name: shelf\nevents:\n  - name: {kind}\n");
+    let [base, ours, theirs] = ["search", "checkout", "page_view"].map(declaring);
+    let kept = |ours: &str, theirs: &str| merge_at("berth.yaml", &base, ours, theirs).bytes;
+    assert_eq!(kept(&ours, &base), ours.as_bytes());
+    assert_eq!(kept(&base, &theirs), theirs.as_bytes());
+    // An empty base is an absent one, as git gives where both sides added the file.
+    for base in [&base, ""] {
+        let alike = merge_at("berth.yaml", base, &ours, &ours);
+        assert_eq!(alike.bytes, ours.as_bytes());
+        let path = SpecPath::new("berth.yaml");
+        let refused = merge_file(&path, base.as_bytes(), ours.as_bytes(), theirs.as_bytes());
+        assert_eq!(refused, Err(MergeError::BothChanged));
+    }
+}
+
+#[test]
 fn an_input_that_does_not_read_is_named_and_nothing_is_merged() {
     let base = feature();
     let ours = format!("# a comment\n{base}");

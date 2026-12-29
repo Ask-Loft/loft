@@ -2,6 +2,7 @@
 //! paired by its key whatever file holds it on each side, so that a record moved to another file
 //! on one side and changed on the other comes out once.
 
+mod monitoring;
 mod moves;
 mod props;
 
@@ -285,10 +286,7 @@ fn a_lint_configuration_both_sides_changed_apart_refuses_the_merge_naming_the_fi
     let refused = merged_lint(LINT_BASE, LINT_OURS, LINT_THEIRS).unwrap_err();
     assert_eq!(
         refused,
-        TreeMergeError::File {
-            path: SpecPath::new(LINT),
-            error: MergeError::BothChanged,
-        }
+        TreeMergeError::Files(vec![(SpecPath::new(LINT), MergeError::BothChanged)])
     );
     assert!(refused.to_string().contains("spec/lint.yaml"), "{refused}");
 }
@@ -348,4 +346,31 @@ fn each_file_of_the_result_is_in_the_formatter_s_canonical_layout() {
     }
     let product = file(&moved_merges()[0], PRODUCT);
     assert!(product.contains("features:"), "{product}");
+}
+
+#[test]
+fn a_labels_file_added_on_one_side_keeps_only_the_first_of_two_mirrored_conflicts() {
+    let mut base = codec::write(&small_document());
+    let path = SpecPath::new(LABELS);
+    let labels = String::from_utf8(base.remove(&path).unwrap()).unwrap();
+    let conflict = |side: &str| {
+        format!(
+            "  - field: bindings
+    {side}:
+      - key: 00000000-0000-7000-8000-0000000000a1
+        label: RQ-50
+"
+        )
+    };
+    let expected = format!("{labels}conflicts:\n{}", conflict("ours"));
+    let mut added = base.clone();
+    added.insert(
+        path.clone(),
+        format!("{expected}{}", conflict("theirs")).into_bytes(),
+    );
+    for (ours, theirs) in [(&added, &base), (&base, &added)] {
+        let tree = merged_files(&base, ours, theirs);
+        assert_eq!(tree.conflicts, 1);
+        assert_eq!(file(&tree, LABELS), expected);
+    }
 }

@@ -1,7 +1,7 @@
 key: 01a1646f-546d-7042-befd-eadce3a3a098
 slug: see-trace-coverage
 name: "See trace coverage"
-body: "A `trace` view shows how far the branch's criteria are verified by tests, as `loft reconcile` reported it when the view was recorded. The branch's criteria are those under each Feature that the branch added or changed against the base revision, so that the view grows with the change and not with the specification."
+body: "A `trace` view shows how far the branch's criteria are verified by tests, as `loft reconcile` reported it when the view was recorded. The branch's criteria are those under each Feature or Interface that the branch added or changed against the base revision, so that the view grows with the change and not with the specification."
 realizes:
   - 01a16469-559e-73c4-85f2-71a94f0aa021
 requirements:
@@ -17,12 +17,14 @@ requirements:
         name: "The number of criteria in each state is given beside the bar only where the criteria are in more than one state."
       - key: 01a1646f-546d-7042-befd-eae04a2537c0
         name: "The view names the base revision it compares with."
+      - key: 01a2a856-705c-7774-92a8-8bd02eaf0de7
+        name: "The page identifies each test marked on demand beside its name."
       - key: 01a1646f-546d-7042-befd-eae166cc8004
-        name: "Each criterion is listed under its Requirement within its Feature, in a table of its label, its name, its state and each of its tests by its file and the line it starts at."
+        name: "Each criterion is listed under its Requirement within its Feature or Interface, in a table of its label, its name, its state and each of its tests by its file and the line it starts at."
       - key: 01a1646f-546d-7042-befd-eae2b314450a
         name: "Each criterion not accepted is marked not yet reviewed, stale, unverified with its reason, or not linked, in a word as well as a color."
       - key: 01a1646f-546d-7042-befd-eae34b438416
-        name: "The accepted criteria of each Feature are folded into one line that counts them and opens to their list."
+        name: "The accepted criteria of each Feature or Interface are folded into one line that counts them and opens to their list."
       - key: 01a1646f-546d-7042-befd-eae4edf1b696
         name: "Each rule `loft reconcile` reported of one of the branch's criteria is listed with the criterion's label and name."
   - key: 01a16838-8fdb-7127-a23e-c554d58c6712
@@ -32,7 +34,7 @@ requirements:
       shall: "draw a `trace` view folded to its figures, and open it to its list of criteria and its findings when the person asks."
     criteria:
       - key: 01a16838-8fdb-7127-a23e-c5553392679f
-        name: "Folded, the view shows the bar, the number of the branch's criteria linked and accepted, the number in each state, the number of Features and the base revision."
+        name: "Folded, the view shows the bar, the number of the branch's criteria linked and accepted, the number in each state, the counts of Features and Interfaces and the base revision."
       - key: 01a16838-8fdb-7127-a23e-c556728ecdda
         name: "Folded, the view lists no criterion and no finding."
       - key: 01a16838-8fdb-7127-a23e-c557d7f2d37e
@@ -41,31 +43,33 @@ requirements:
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "draw each Feature of a `trace` view folded to its label, its name and the number of its criteria linked to tests, and open it to its Requirements when the person asks."
+      shall: "draw each Feature or Interface of a `trace` view folded to its label, its name and the number of its criteria linked to tests, and open it to its Requirements when the person asks."
     criteria:
       - key: 01a16844-c9d1-72df-8cfa-5ccf74c20a73
-        name: "Folded, a Feature shows the number of its criteria linked to tests out of all of them, and a bar of that share."
+        name: "Folded, a Feature or Interface shows the number of its criteria linked to tests out of all of them, and a bar of that share."
       - key: 01a16844-c9d1-72df-8cfa-5cd06cf1fed6
-        name: "A Feature the person opened stays open while the page follows Yard Log's changes."
+        name: "A Feature or Interface the person opened stays open while the page follows Yard Log's changes."
   - key: 01a16844-c9d1-72df-8cfa-5cd1164950b3
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "draw each Requirement of an opened Feature by its label and its statement, above the table of its criteria."
+      shall: "draw each Requirement of an opened Feature or Interface by its label and its statement, above the table of its criteria."
     criteria:
       - key: 01a16844-c9d1-72df-8cfa-5cd2b2f48450
         name: "A statement in an EARS form sets its keywords apart from its clauses."
       - key: 01a16844-c9d1-72df-8cfa-5cd313d3bcb9
         name: "A criterion with no label yet is marked new where its label would be."
       - key: 01a16844-c9d1-72df-8cfa-5cd4baf29db8
-        name: "A `trace` view whose report gives no Requirement lists each Feature's criteria in one table."
+        name: "A `trace` view whose report gives no Requirement lists the criteria of each Feature or Interface in one table."
   - key: 01a16844-c9d1-72df-8cfa-5cd5f57f75bc
     statement:
       form: event_driven
       when: "an agent writes a `trace` view"
       system: "`loft yard write`"
-      shall: "record with each Feature its Requirements, each by its key, its label and its statement, and with each criterion the key of its Requirement."
+      shall: "record with each Feature or Interface its Requirements, each by its key, its label and its statement, and with each criterion the key of its Requirement."
     criteria:
+      - key: 01a2a82d-6819-7743-8902-749cf2b9a9d6
+        name: "The view records the criteria of each Feature or Interface whose file the branch adds or changes against the base revision."
       - key: 01a16844-c9d1-72df-8cfa-5cd65a22c107
         name: "A statement in an EARS form is recorded by its form and its slots, as well as its sentence."
       - key: 01a16859-7663-77ff-83f2-f13521a5b79a
@@ -83,7 +87,7 @@ requirements:
       - key: 01a1687f-d753-7252-8187-6ec93313cb0c
         name: "The view records the number of criteria `loft reconcile` held in scope, the number linked and its outcome."
       - key: 01a1687f-d753-7252-8187-6ecac6e44363
-        name: "The view records no test and no finding of a node outside the branch's Features."
+        name: "The view records no test and no finding of a node outside the branch's Features and Interfaces."
   - key: 01a16859-7663-77ff-83f2-f136d787182b
     statement:
       form: ubiquitous
@@ -98,3 +102,26 @@ requirements:
         name: "A view recorded with the findings of `loft reconcile` and without each criterion's rules lists those findings with their rule and message."
       - key: 01a1687f-d753-7252-8187-6eccf56b7cd5
         name: "A view recorded with both each criterion's rules and the findings of `loft reconcile` lists only the rules of the branch's criteria."
+  - key: 01a2a856-705c-7774-92a8-8bd1be6b2d95
+    statement:
+      form: event_driven
+      when: "an agent records a `trace` view"
+      system: "`loft yard write`"
+      shall: "mark a linked test on demand only when every location of that test directly declares an unconditional skip or marks it as unfinished."
+    criteria:
+      - key: 01a2a856-705c-7774-92a8-8bd2596a8934
+        name: "A Rust function with the ignore attribute is marked on demand, with or without a reason."
+      - key: 01a2a856-705c-7774-92a8-8bd35053c73c
+        name: "A JavaScript or TypeScript registration is marked on demand for a skip or todo modifier or a literal skip or todo option set to true or a nonempty string without a possible override."
+      - key: 01a2a883-e739-7140-8baa-c5e31436edc5
+        name: "A JavaScript or TypeScript registration with only a name, including through `.each`, is marked on demand even with comments or a trailing comma unless a spread, a second argument or a further call supplies more."
+      - key: 01a2a856-705c-7774-92a8-8bd4eb326d69
+        name: "A Python test decorated with unittest skip or pytest mark skip is marked on demand."
+      - key: 01a2a856-705c-7774-92a8-8bd5fd1ccf83
+        name: "A Java test annotated with JUnit Ignore or Disabled is marked on demand."
+      - key: 01a2a883-e739-7140-8baa-c5e43dfcf748
+        name: "Python's `@skip` and `@mark.skip` and Java's `@Ignore` and `@Disabled` mark a test on demand by name alone, even for an unrelated decorator or annotation on a test that runs by default."
+      - key: 01a2a856-705c-7774-92a8-8bd6917dcaee
+        name: "A conditional skip or a skip in a test body, including a Go skip call, leaves the test unmarked."
+      - key: 01a2a856-705c-7774-92a8-8bd71686cb5a
+        name: "A link to two or more locations of the same name stays unmarked when any location lacks the declaration."

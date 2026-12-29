@@ -6,6 +6,7 @@ mod interfaces;
 use loftspec::canonical::canonical_bytes;
 use loftspec::codec;
 use loftspec::interop::render::{Projections, render, render_tree};
+use loftspec::model::document::Companions;
 use loftspec::model::hash::{
     StateView, hash_document, hash_indexed_with_views, state_root as state_root_under,
 };
@@ -14,6 +15,7 @@ use serde_json::Value;
 
 use crate::common;
 use crate::common::small_document;
+use crate::common::text::DECLARATION;
 
 fn projections() -> Projections {
     render(&small_document()).unwrap()
@@ -199,13 +201,37 @@ fn a_bar_in_a_code_span_is_still_escaped() {
 fn the_projections_of_a_tree_with_a_lint_configuration_name_its_state_root_under_state_view_2() {
     let document = small_document();
     let lint = "rules:\n  - rule: LQ-005\n    enabled: false\n";
+    let companions = Companions {
+        lint: Some(lint),
+        monitoring: None,
+    };
+    names_the_state_root(companions);
+    assert_eq!(
+        render_tree(&document, Companions::default()).unwrap(),
+        projections()
+    );
+}
+
+#[test]
+fn the_projections_of_a_tree_with_a_monitoring_declaration_name_its_state_root() {
+    for lint in [None, Some("rules: []\n")] {
+        names_the_state_root(Companions {
+            lint,
+            monitoring: Some(DECLARATION),
+        });
+    }
+}
+
+/// Checks that both projections of the small document in a tree that holds `companions` name the
+/// tree's state root under state view 2, which is not the root of a tree without them.
+fn names_the_state_root(companions: Companions<&str>) {
+    let document = small_document();
     let roots = hash_document(&document).unwrap().roots;
-    let root = state_root_under(&document, &roots, StateView::Two, Some(lint)).to_string();
+    let root = state_root_under(&document, &roots, StateView::Two, companions).to_string();
     assert_ne!(root, state_root());
-    let linted = render_tree(&document, Some(lint)).unwrap();
-    let export: Value = serde_json::from_slice(&linted.json).unwrap();
+    let rendered = render_tree(&document, companions).unwrap();
+    let export: Value = serde_json::from_slice(&rendered.json).unwrap();
     assert_eq!(export["stateRoot"], root);
     let header = format!("state root `{root}`\n");
-    assert!(linted.markdown.contains(&header), "{}", linted.markdown);
-    assert_eq!(render_tree(&document, None).unwrap(), projections());
+    assert!(rendered.markdown.contains(&header), "{}", rendered.markdown);
 }

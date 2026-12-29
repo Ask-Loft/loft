@@ -95,7 +95,9 @@ requirements:
       - key: 01a29597-9282-7275-90d0-99baf2423b07
         name: "The optional field `claudeObservations` gives the integer 1 with protocol 6."
       - key: 01a29cdc-1bf3-76a4-9122-31ae5039d6c4
-        name: "The JSON document `loft-yard-protocol/5` admits both `claudeObservations` and `workingTree.onRequest` in the same report."
+        name: "The JSON document `loft-yard-protocol/6` admits both `claudeObservations` and `workingTree.onRequest` in the same report."
+      - key: 01a2a8d3-f50f-7437-ad84-1e9f474698aa
+        name: "The optional field `claudeToolDenials` is true where the translator accepts `denied` on a tool end in Claude observation format 1."
       - key: 01a29597-9282-7275-90d0-99bbd8ab2eb4
         name: "A mod that accepts the reported protocol but does not read the field can still use the event relay."
       - key: 01a29597-9282-7275-90d0-99bc994c038e

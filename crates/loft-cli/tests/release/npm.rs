@@ -12,8 +12,8 @@ use std::process::{Command, Stdio};
 use serde_json::{Value, json};
 
 use crate::common::npm::{
-    assembled, assembled_with, host, launch, launcher, manifest, project, project_from, smoke,
-    unpacked,
+    assembled, assembled_with, executable, host, launch, launcher, manifest, project, project_from,
+    smoke, stand_in, unpacked,
 };
 use crate::common::{PLATFORMS, Scratch, config_under, isolate, stderr, stdout, workspace};
 
@@ -36,6 +36,7 @@ fn every_package_carries_the_version_of_loft() {
 fn each_platform_package_declares_its_platform_and_holds_its_binary() {
     let scratch = Scratch::empty();
     let out = assembled();
+    let host = host();
     for platform in PLATFORMS {
         let dir = unpacked(&scratch, &out, &format!("loft-{platform}"));
         let package = manifest(&dir);
@@ -43,14 +44,21 @@ fn each_platform_package_declares_its_platform_and_holds_its_binary() {
         assert_eq!(package["name"], format!("@ask-loft/loft-{platform}"));
         assert_eq!(package["os"], json!([os]));
         assert_eq!(package["cpu"], json!([cpu]));
-        let binary = if os == "win32" {
-            "bin/loft.exe"
+        let binary = dir.join("bin").join(executable(platform));
+        let own = if platform == host {
+            fs::read(env!("CARGO_BIN_EXE_loft")).unwrap()
         } else {
-            "bin/loft"
+            stand_in(platform).into_bytes()
         };
-        assert!(dir.join(binary).is_file(), "{platform}");
+        let held = fs::read(&binary).unwrap();
+        // A stand-in names its platform; a whole `loft`, which is no text, is told by its length.
+        let named = str::from_utf8(&held).map_or_else(
+            |_| format!("a binary of {} bytes", held.len()),
+            str::to_owned,
+        );
+        assert!(held == own, "{platform} holds {named}");
         if os != "win32" {
-            let mode = fs::metadata(dir.join(binary)).unwrap().permissions().mode();
+            let mode = fs::metadata(&binary).unwrap().permissions().mode();
             assert_eq!(mode & 0o111, 0o111, "{platform}: {mode:o}");
         }
     }

@@ -1,7 +1,7 @@
 key: 01a23be9-04b6-7011-83c3-f8270a106486
 slug: work-through-the-tasks
 name: "Work through the tasks"
-body: "The approved plan becomes tasks, and the agent works through them one at a time: each is open, then active, then done, or dropped. Every request an agent makes while its task is active counts toward that task, so each task shows what it took. Each task names the spec nodes it serves, so that the agent's work, and the tokens with it, is mapped onto the specification. Other stations may have tasks too, such as the fix that QA sends back."
+body: "The approved plan becomes tasks, and the agent works through them one at a time: each is open, then active, then done, or dropped. Every request an agent makes while its task is active counts toward that task, unless the request's event itself names a task, so each task shows what it took. Each task names the spec nodes it serves, so that the agent's work, and the tokens with it, is mapped onto the specification. Other stations may have tasks too, such as the fix that QA sends back."
 realizes:
   - 01a16469-559e-73c4-85f2-71a7729da1ec
   - 01a16469-559e-73c4-85f2-71b98f3a0df7
@@ -11,10 +11,14 @@ requirements:
       form: ubiquitous
       system: "A `task` block of an Assembly"
       shall: "hold, in `serves`, the spec nodes it serves, by their keys."
-    body: "A task of Build that names no node maps its work, and the tokens with it, onto nothing. A task of another station, such as a step that the project's delivery asks for, may serve none."
+    body: "A task of Build that names no node maps its work, and the tokens with it, onto nothing. A task of another station, such as a step that the project's delivery asks for, may serve none. So may a task of the type `review` at Build: a review reads the whole change, so a list of nodes would say nothing that the plan's tasks do not say."
     criteria:
       - key: 01a278f2-4c35-7293-b39e-09af29a506e0
-        name: "A new task of a stage of Build that names no node is refused, naming the task."
+        name: "A new task of a stage of Build, of another type than `review`, that names no node is refused, naming the task."
+      - key: 01a2a441-4935-7002-aaa0-9393a976a1cb
+        name: "A task of the type `review` is written with no node, at any station."
+      - key: 01a2a441-4935-7002-aaa0-93942616eb6b
+        name: "A task of a stage of Build that names no node is refused where a write changes its type from `review` to another."
       - key: 01a278f2-4c35-7293-b39e-09b0b402a980
         name: "A task of a stage of another station may name no node."
       - key: 01a278f2-4c35-7293-b39e-09b1d3bbe6c2
@@ -84,7 +88,7 @@ requirements:
       - key: 01a278f2-4c35-7293-b39e-09bb31c82490
         name: "A task made done by `loft yard task`, or by an adapter that mirrors the agent's own list, records that commit as one made done by `loft yard write` does."
       - key: 01a23be9-04b6-7011-83c3-f8305efd67eb
-        name: "A task's tokens are those of the requests its agent made while the task was active."
+        name: "A task's tokens are those of its agent's requests whose events name the task, or name none and were made while the task was active."
       - key: 01a27d4d-a8b0-754c-a82e-f1238a61077a
         name: "An active task with no assignee is worked by the agent that made it active, whichever agent writes it again while it is active: that agent's requests count toward it, and that agent alone is held to it as its one active task."
   - key: 01a2a464-6239-77a1-9303-ed8e0f3e5d6a

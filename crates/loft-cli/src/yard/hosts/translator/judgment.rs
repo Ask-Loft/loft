@@ -216,6 +216,8 @@ impl Prepared<'_> {
             let started = (agent, observation.turn);
             activity.starts_unnamed(started, (*tool, &self.consulted), refused);
             if refused && self.again != Some(true) {
+                // The synthetic end closes activity for a call that never ran.
+                self.consulted.remove("shellWork");
                 breaches.extend(refused_end(observation, agent, *tool, at));
             }
         }

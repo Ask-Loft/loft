@@ -129,6 +129,22 @@ fn a_task_of_build_mirrored_from_an_agent_s_own_list_does_not_hold_qa_back() {
 }
 
 #[test]
+fn a_review_of_build_that_names_no_spec_node_does_not_hold_qa_back_whatever_its_state() {
+    for state in ["open", "active", "done", "dropped"] {
+        let mut log = planned();
+        let mut review = json!({"id": "read", "kind": "task", "stage": "build", "type": "review",
+                                "title": "Read the change", "state": state});
+        if state == "dropped" {
+            review["reason"] = json!("Read elsewhere.");
+        }
+        let batch = json!([work("done"), review]);
+        write(&mut log, &batch, &context(&main_agent(), 8));
+        write(&mut log, &moving("build", "qa"), &context(&main_agent(), 9));
+        assert_eq!(at_station(&log), "qa", "{state}");
+    }
+}
+
+#[test]
 fn a_task_of_build_opened_once_the_assembly_is_at_qa_does_not_stop_a_stage_of_qa() {
     let mut log = started();
     pass(&mut log, "order", "intent-agreed", 1);
