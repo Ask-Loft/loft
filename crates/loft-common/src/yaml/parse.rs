@@ -160,11 +160,7 @@ impl<'a> Parser<'a> {
     /// One sequence entry: a value on the dash's line, a mapping that starts there, or a block
     /// beneath it.
     fn entry(&mut self, line: Line<'a>, indent: usize) -> Result<Node, Error> {
-        let rest = &line.text[1..];
-        if rest.starts_with('\t') {
-            return Err(Error::at(line.position(1), ErrorKind::TabSeparator));
-        }
-        let offset = 1 + leading_spaces(rest);
+        let offset = 1 + leading_spaces(&line.text[1..]);
         let content = &line.text[offset..];
         if content.is_empty() {
             return self.value(&line, offset, indent, false);
@@ -320,9 +316,6 @@ fn field<'t>(line: &Line<'t>) -> Result<(&'t str, usize), Error> {
     let rest = &text[colon + 1..];
     if !valid || !(rest.is_empty() || rest.starts_with([' ', '\t'])) {
         return error(0, ErrorKind::InvalidKey(key.to_owned()));
-    }
-    if rest.starts_with('\t') {
-        return error(colon + 1, ErrorKind::TabSeparator);
     }
     Ok((key, colon + 1 + leading_spaces(rest)))
 }

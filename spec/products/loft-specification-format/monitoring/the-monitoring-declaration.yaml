@@ -4,7 +4,7 @@ name: "The monitoring declaration"
 body: |
   `spec/berth.yaml` says what a running system reports about itself and how each monitored Quality Attribute is read from those reports. It lists the event sources, which are the systems that send events, declares each event kind with its dimensions and its measures, and holds the monitoring bindings. An event of a kind carries a text for each dimension, which may be empty, and a whole number for each measure, which may be negative. It carries no key of the specification, so a Quality Attribute gains a reading by a new monitoring binding, with no change to what the system sends.
 
-  The file is optional, and its author writes all of it. Its entries are no nodes: they have no key and no label. Whoever reads events against a published declaration relies on that declaration to read, so one that breaks its shape is a read error of its tree, as a record file's is. The shape is strict from the start, since a later version of the Format can accept more but can never refuse what an earlier one accepted.
+  The file is optional, and its author writes all of it. Its entries are no nodes: they have no key and no label. Whoever reads events against a published declaration relies on that declaration to read, so one that breaks its shape is a read error of its tree, as a record file's is. The shape is strict from the start, since a later version of the Format can accept more in this file but can never refuse a declaration that an earlier one accepted.
 realizes:
   - 163cc9da-ec4c-40e3-9926-d16ed9d0d1e4
   - bc3f5237-54b0-405a-9078-978e4c8c0419

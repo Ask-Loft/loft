@@ -40,6 +40,10 @@ changed, moved or removed, against everything those assertions are read with:
    `loft status --base` and `git diff` show. It judges nothing.
 3. Read each page in turn (`--page`), and each changed assertion against its whole unit,
    unchanged nodes included: most contradictions lie between a new assertion and an old one.
+4. Read `git diff --merge-base <base> -- spec/berth.yaml` too: neither `loft review` nor
+   `loft status --base` lists a change to the monitoring declaration. Read each binding it changes
+   against the Quality Attribute whose key it gives, and each name in it against what `sources`
+   and `events` declare.
 
 `loft review --node <label>` narrows either kind of review to one node and what lies beneath it.
 

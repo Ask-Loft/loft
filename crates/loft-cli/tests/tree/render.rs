@@ -64,6 +64,9 @@ fn the_projections_of_a_published_tree_with_a_monitoring_declaration_name_the_lo
     let markdown = fs::read_to_string(scratch.0.join("docs/spec.md")).unwrap();
     let named = format!("> loftspec/1 · state root `{}`", lock.state_root);
     assert!(markdown.contains(&named), "{named} in {markdown}");
+    let export = fs::read(scratch.0.join("docs/spec.json")).unwrap();
+    let export: Value = serde_json::from_slice(&export).unwrap();
+    assert_eq!(export["stateRoot"], lock.state_root.to_string());
 }
 
 #[test]

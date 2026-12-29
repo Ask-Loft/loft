@@ -5,9 +5,9 @@ kind: breaking
 
 They are `hash::state_view`, `hash::state_root`, `render::render_tree`, `check::linted`,
 `ReadTree::of_document` and `diff::Version`. `of_document` now refuses a lint configuration that does
-not read, as reading its tree does. `paths::Role` and `diff::Part` each gain a value for the
-monitoring declaration. The command line is unchanged.
+not read, as reading its tree does. `paths::Role`, `diff::Part` and `canonical::Domain` each gain a
+value for the monitoring declaration. The command line is unchanged.
 
-Migration: pass `Companions { lint, monitoring: None }` where a document has no monitoring
-declaration. In place of `codec::lint_configuration(&files)`, call `codec::companions(&files)` and
-take its `lint`.
+Migration: call `codec::companions(&files)` in place of `codec::lint_configuration(&files)`, and pass
+on all it gives: without the declaration, the state root of a tree that holds one is not its lock's.
+Pass `Companions { lint, monitoring: None }` only for a document held in memory with no declaration.
