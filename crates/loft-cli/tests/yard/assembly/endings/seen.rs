@@ -4,70 +4,20 @@
 //! ends the cycle as merged and closes Yard Log, so that the Assembly's figures stop at the merge.
 //! Any other worktree reads the Assembly as shipped and writes nothing.
 
-use serde_json::Value;
+use serde_json::json;
 use software_plant::{Clock, GitScenario};
 
-use super::{approved_to_ship, holding_yard_log, merged_into_base, pr, root_of};
+use super::{
+    approved_to_ship, last_cycle, merged_by, merging, on_its_base, page_read, paths, pr, publish,
+    read_at,
+};
 use crate::common::EPOCH;
-use crate::common::served::{Served, log_of};
 use crate::common::snapshot::snapshot;
-use crate::common::yard::{BRANCH, Yard, closed, document, on_head};
+use crate::common::yard::{BRANCH, Yard, block, closed, on_head};
 use crate::yard::assembly::{STARTED, commit, start};
 
 /// A note the agent writes at Ship.
 const NOTE: &str = r#"[{"id":"pushed","kind":"note","stage":"ship","markdown":"Pushed."}]"#;
-
-/// Where the Assembly in `yard` is merged: its branch, its base branch and the root of its Yard
-/// Log, relative to the tree.
-struct Paths {
-    branch: String,
-    base: String,
-    root: String,
-}
-
-fn paths(yard: &Yard) -> Paths {
-    let read = yard.read("s1", &[]);
-    let branch = read["branch"].as_str().unwrap().to_owned();
-    Paths {
-        root: root_of(&branch),
-        base: read["yardLog"]["base"].as_str().unwrap().to_owned(),
-        branch,
-    }
-}
-
-/// `git` as it is once the base branch holds the Yard Log at `paths`, which `commit`, made at `at`
-/// seconds since the epoch, added to it.
-fn merging(git: GitScenario, paths: &Paths, commit: &str, at: u64) -> GitScenario {
-    let added = [(commit.to_owned(), at)];
-    holding_yard_log(git, &paths.base, &paths.root).adding(&paths.base, &paths.root, &added)
-}
-
-/// Makes the base branch of the Assembly in `yard` hold its Yard Log, which `commit`, made at
-/// `at` seconds since the epoch, added to it.
-fn merged_by(yard: &mut Yard, commit: &str, at: u64) {
-    let paths = paths(yard);
-    yard.git = merging(yard.git.clone(), &paths, commit, at);
-}
-
-/// Reads Yard Log as session `s1`'s main agent, `seconds` after the epoch the Assembly was made
-/// at.
-fn read_at(yard: &mut Yard, seconds: u64) -> Value {
-    yard.clock = Clock::fixed(EPOCH + seconds);
-    yard.read("s1", &[])
-}
-
-/// The last cycle of the Assembly a read gives.
-fn last_cycle(read: &Value) -> &Value {
-    let cycles = read["yardLog"]["assembly"]["cycles"].as_array().unwrap();
-    cycles.last().unwrap()
-}
-
-/// The page's read of the Yard Log of `branch` in the tree of `yard`, served as `yard` is now.
-fn page_read(yard: &Yard, branch: &str) -> Value {
-    let dir = yard.scratch.0.display().to_string();
-    let served = Served::start(yard, &["--tree", &dir]);
-    log_of(yard, &served, branch)
-}
 
 #[test]
 fn a_read_records_the_merge_commit_that_brought_yard_log_into_the_base_branch() {
@@ -99,6 +49,28 @@ fn a_read_records_the_merge_commit_that_brought_yard_log_into_the_base_branch() 
 }
 
 #[test]
+fn the_cycle_a_seen_merge_ends_records_the_head_and_the_commits_made_in_it() {
+    let mut yard = approved_to_ship();
+    let pushed = "7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a";
+    commit(
+        &mut yard,
+        pushed,
+        EPOCH + 60,
+        "Note the release",
+        "NOTES.md",
+    );
+    merged_by(&mut yard, "5e5e5e5", EPOCH + 3_600);
+    let read = read_at(&mut yard, 7_200);
+    let end = &last_cycle(&read)["end"];
+    assert_eq!(end["how"], "merged", "{end}");
+    assert_eq!(end["head"], pushed);
+    let commits = end["commits"].as_array().unwrap();
+    assert_eq!(commits.len(), 1, "{end}");
+    assert_eq!(commits[0]["hash"], pushed);
+    assert_eq!(commits[0]["subject"], "Note the release");
+}
+
+#[test]
 fn a_branch_the_base_took_over_unchanged_records_the_commit_checked_out_at_the_last_change() {
     let mut yard = approved_to_ship();
     yard.clock = Clock::fixed(EPOCH + 600);
@@ -115,14 +87,11 @@ fn a_branch_the_base_took_over_unchanged_records_the_commit_checked_out_at_the_l
 #[test]
 fn an_assembly_whose_agent_closed_yard_log_before_the_merge_reads_as_shipped_keeping_the_close() {
     let mut yard = approved_to_ship();
-    let paths = paths(&yard);
     yard.clock = Clock::fixed(EPOCH + 300);
     assert!(yard.run(&["close", "--session", "s1"]).status.success());
-    merged_into_base(&mut yard);
-    let held = read_at(&mut yard, 1_000);
-    assert_eq!(held["yardLog"]["assembly"]["state"], "shipped", "{held}");
-    assert_eq!(held["yardLog"]["closedBy"], "agent");
-    yard.git = merging(yard.git.clone(), &paths, "6e6e6e6", EPOCH + 900);
+    let closed = yard.read("s1", &[]);
+    assert_eq!(closed["yardLog"]["closedBy"], "agent");
+    merged_by(&mut yard, "6e6e6e6", EPOCH + 900);
     let read = read_at(&mut yard, 2_000);
     let assembly = &read["yardLog"]["assembly"];
     assert_eq!(assembly["state"], "shipped");
@@ -130,7 +99,7 @@ fn an_assembly_whose_agent_closed_yard_log_before_the_merge_reads_as_shipped_kee
         read["yardLog"]["closedBy"], "agent",
         "the agent's close is kept"
     );
-    assert_eq!(read["yardLog"]["closed"], held["yardLog"]["closed"]);
+    assert_eq!(read["yardLog"]["closed"], closed["yardLog"]["closed"]);
     assert_eq!(assembly["merged"]["commit"], "6e6e6e6", "{assembly}");
     assert_eq!(assembly["merged"]["source"], "base");
     let ship = last_cycle(&read);
@@ -247,11 +216,10 @@ fn the_page_s_read_from_the_assembly_s_own_worktree_where_git_names_no_person_le
     assert_eq!(later["yardLog"]["assembly"]["merged"]["commit"], "3e3e3e3");
 }
 
-/// Records a publish in the Yard Log of `branch` as session `s2`'s main agent, from the tree of
-/// `yard`, after asserting that it was recorded.
-fn publish(yard: &Yard, branch: &str) {
-    let output = yard.run(&["published", "--branch", branch, "--session", "s2"]);
-    let recorded = document("published", &output);
+/// Records a publish in the Yard Log of `branch` from the tree of `yard`, after asserting that it
+/// was recorded.
+fn published(yard: &Yard, branch: &str) {
+    let (output, recorded) = publish(yard, branch);
     assert_eq!(output.status.code(), Some(0), "{recorded}");
 }
 
@@ -266,7 +234,7 @@ fn a_publish_from_the_base_branch_after_a_fast_forward_records_the_commit_that_a
     let later = "ba5eba5eba5eba5eba5eba5eba5eba5eba5eba5e";
     commit(&mut yard, later, 1_767_229_000, "later work", "README.md");
     yard.clock = Clock::fixed(EPOCH + 4_000);
-    publish(&yard, &paths.branch);
+    published(&yard, &paths.branch);
     let read = page_read(&yard, &paths.branch);
     let merged = &read["yardLog"]["assembly"]["merged"];
     assert_eq!(merged["commit"], "c0c0c0c", "{merged}");
@@ -285,7 +253,7 @@ fn a_publish_on_the_local_branch_that_stands_for_a_remote_base_records_the_merge
         .tracking("develop", "origin/develop");
     yard.git = merging(develop, &paths, "4e4e4e4", EPOCH + 700);
     yard.clock = Clock::fixed(EPOCH + 4_000);
-    publish(&yard, &paths.branch);
+    published(&yard, &paths.branch);
     let read = page_read(&yard, &paths.branch);
     let assembly = &read["yardLog"]["assembly"];
     assert_eq!(assembly["published"], true, "{assembly}");
@@ -309,7 +277,7 @@ fn a_publish_on_the_base_branch_along_the_stack_records_the_merge() {
     let paths = paths(&yard);
     yard.git = merging(on_head("develop"), &paths, "4e4e4e4", EPOCH + 700);
     yard.clock = Clock::fixed(EPOCH + 4_000);
-    publish(&yard, &paths.branch);
+    published(&yard, &paths.branch);
     let read = page_read(&yard, &paths.branch);
     let assembly = &read["yardLog"]["assembly"];
     assert_eq!(assembly["published"], true, "{assembly}");
@@ -320,19 +288,39 @@ fn a_publish_on_the_base_branch_along_the_stack_records_the_merge() {
 fn a_publish_recorded_from_the_base_branch_records_the_merge_first() {
     let mut yard = approved_to_ship();
     let paths = paths(&yard);
-    yard.git = merging(on_head(&paths.base), &paths, "4e4e4e4", EPOCH + 700);
     // The tree on the base branch has the merge checked out.
-    commit(&mut yard, "4e4e4e4", 1_767_226_300, "merge", "README.md");
+    on_its_base(&mut yard, &paths, "4e4e4e4", EPOCH + 700);
     yard.clock = Clock::fixed(EPOCH + 4_000);
-    publish(&yard, &paths.branch);
+    published(&yard, &paths.branch);
     let read = page_read(&yard, &paths.branch);
     let merged = &read["yardLog"]["assembly"]["merged"];
     assert_eq!(merged["commit"], "4e4e4e4", "{merged}");
     assert_eq!(merged["act"]["by"]["session"], "s2", "{merged}");
     assert_eq!(read["yardLog"]["assembly"]["published"], true);
+    let publish = &block(&read, "published")["version"]["act"];
+    assert!(
+        merged["act"]["revision"].as_u64() < publish["revision"].as_u64(),
+        "the publish came first: {merged} {publish}"
+    );
     let ship = last_cycle(&read);
     assert_eq!(ship["end"]["how"], "merged", "{ship}");
     assert!(ship["end"].get("head").is_none(), "{ship}");
-    assert_eq!(ship["end"]["commits"], serde_json::json!([]));
+    assert_eq!(ship["end"]["commits"], json!([]));
     assert_eq!(ship["atWork"], 700);
+}
+
+#[test]
+fn a_refused_publish_records_no_merge_either() {
+    let mut yard = approved_to_ship();
+    let paths = paths(&yard);
+    // A publish recorded before the base branch held Yard Log recorded no merge.
+    yard.git = on_head(&paths.base);
+    published(&yard, &paths.branch);
+    on_its_base(&mut yard, &paths, "4e4e4e4", EPOCH + 700);
+    yard.clock = Clock::fixed(EPOCH + 4_000);
+    let before = snapshot(&yard.scratch.0);
+    let (output, refused) = publish(&yard, &paths.branch);
+    assert_eq!(output.status.code(), Some(1), "{refused}");
+    assert_eq!(refused["errors"][0]["kind"], "recorded", "{refused}");
+    assert!(snapshot(&yard.scratch.0) == before, "a file changed");
 }

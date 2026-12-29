@@ -4,6 +4,7 @@
 mod back;
 mod drop;
 mod held;
+mod idle;
 mod labels;
 mod seen;
 mod ship;

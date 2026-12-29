@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use serde_json::{Map, Value, json};
 use yardlog::actor::identity::session_key;
-use yardlog::assembly::standing::{Standing, standing};
+use yardlog::assembly::standing::{self, Standing, standing};
 use yardlog::{Agent, Time, YardLog};
 use yardlog_store::home::{Home, HomeFile};
 
@@ -59,6 +59,17 @@ pub fn standing_heard(log: &YardLog, on_base: bool) -> Option<Standing<'_>> {
     };
     let heard = heard_of(&home, standing.sessions.iter().copied());
     Some(standing.heard(&heard, now))
+}
+
+/// When the last of the agents whose Acts `log` holds was last heard on this machine; none where
+/// none of them ever was, or the machine's records do not read.
+pub fn last_agent_heard(log: &YardLog) -> Option<Time> {
+    let home = Home::from_env()?;
+    let agents = standing::sessions(&log.root);
+    heard_of(&home, agents.into_iter())
+        .into_iter()
+        .flatten()
+        .max()
 }
 
 /// When each of `agents`' sessions was last heard; none for one never heard, or whose record does

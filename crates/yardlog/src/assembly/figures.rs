@@ -11,7 +11,7 @@
 use crate::assembly::standing::{Standing, State};
 use crate::log::{Given, Happened, Response, YardLog};
 use crate::query;
-use crate::record::assembly::{Assembly, Cycle, CycleEnd, Deed, Ending, Merged};
+use crate::record::assembly::{Assembly, Cause, Cycle, CycleEnd, Deed, Ending, Merged};
 use crate::record::body::{Body, TakenBy, Verdict};
 use crate::{Actor, Time};
 
@@ -214,13 +214,15 @@ fn revisions(log: &YardLog, acts: Acts) -> usize {
 }
 
 /// The persons the answers, outcomes and Deeds of the cycle whose Acts are `acts` name, each once,
-/// in the order of their first Act.
+/// in the order of their first Act. An interruption is no one's Deed: a person it names only
+/// opened Yard Log once the merge had ended it.
 fn people(log: &YardLog, assembly: &Assembly, acts: Acts) -> Vec<(String, String)> {
     let answered = log
         .blocks()
         .flat_map(|block| &block.responses)
         .map(|response| &response.act);
     let deeds = (assembly.pauses.iter())
+        .filter(|pause| pause.cause == Cause::Person)
         .flat_map(|pause| {
             std::iter::once(&pause.deed).chain(pause.resumed.as_ref().map(|r| &r.deed))
         })

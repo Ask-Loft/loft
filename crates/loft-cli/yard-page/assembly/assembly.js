@@ -66,13 +66,14 @@ export function endedAt(cycle, assembly) {
 
 /**
  * How long the cycles of a station of `assembly` took, from each start to its end, where every one
- * ended.
+ * ended. A cycle the merge ended takes no time where the merge is dated before it started, as its
+ * figures count it.
  * @param {Cycle[]} cycles
  * @param {any} assembly
  */
 function took(cycles, assembly) {
   if (!cycles.length || cycles.some((cycle) => !cycle.end)) return undefined;
-  return cycles.reduce((sum, cycle) => sum + (ms(endedAt(cycle, assembly)) - ms(cycle.started.at)), 0);
+  return cycles.reduce((sum, cycle) => sum + Math.max(0, ms(endedAt(cycle, assembly)) - ms(cycle.started.at)), 0);
 }
 
 /**

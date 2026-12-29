@@ -10,7 +10,7 @@ use crate::common::EPOCH;
 use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{EPOCH_TEXT, Yard, document};
-use crate::yard::assembly::endings::merged_into_base;
+use crate::yard::assembly::endings::{approved_to_ship, merged_by, pr};
 use crate::yard::assembly::{assembly, started};
 
 /// The Assembly as a read gives it to the person, whom no agent calls for.
@@ -82,9 +82,33 @@ fn the_next_command_an_agent_runs_records_the_interruption_once_with_its_start_i
 }
 
 #[test]
-fn a_session_heard_later_on_an_assembly_its_base_branch_holds_records_no_interruption() {
-    let mut yard = started();
-    merged_into_base(&mut yard);
+fn a_session_heard_later_on_an_assembly_its_base_branch_holds_records_no_interruption_but_the_one_its_merge_ended()
+ {
+    // The merge came 30 seconds after the last of the agents was heard, then 200 seconds after.
+    for (merged, ended) in [(30, 0), (200, 1)] {
+        let mut yard = started();
+        merged_by(&mut yard, "2e2e2e2", EPOCH + merged);
+        yard.heard(&[("s1", EPOCH_TEXT)]);
+        yard.clock = Clock::fixed(EPOCH + 300);
+        let shipped = assembly(&yard);
+        assert_eq!(shipped["state"], "shipped", "{shipped}");
+        assert_eq!(shipped["merged"]["commit"], "2e2e2e2", "{shipped}");
+        assert_eq!(shipped["pauses"].as_array().unwrap().len(), ended);
+        yard.clock = Clock::fixed(EPOCH + 900);
+        let before = snapshot(&yard.scratch.0);
+        let later = yard.read("s2", &[]);
+        assert_eq!(later["yardLog"]["assembly"]["pauses"], shipped["pauses"]);
+        assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+    }
+}
+
+#[test]
+fn a_session_heard_later_on_an_assembly_whose_agent_is_to_record_its_merge_records_no_interruption()
+{
+    let mut yard = approved_to_ship();
+    let (output, opened) = pr(&yard, "open", &[]);
+    assert!(output.status.success(), "{opened}");
+    merged_by(&mut yard, "2e2e2e2", EPOCH + 200);
     yard.heard(&[("s1", EPOCH_TEXT)]);
     yard.clock = Clock::fixed(EPOCH + 300);
     let before = snapshot(&yard.scratch.0);

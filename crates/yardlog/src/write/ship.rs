@@ -3,17 +3,21 @@
 //! beside the earlier ones, once the person approved the ship request; a pull request recorded as
 //! merged, with its merge commit, records the merge, ends the cycle as merged and closes Yard Log
 //! as shipped. Where the base branch holds Yard Log and no merge is recorded, Yard Client records
-//! the merge as git gives it, in the same way, keeping an agent's earlier close. A drop closes
+//! the merge as git gives it, in the same way, keeping an agent's earlier close. Where every agent
+//! of the Assembly had gone unheard by its merge, the record of the merge records the interruption
+//! it ended too, so that the time until the merge is paused and not at work. A drop closes
 //! Yard Log as any close does and records the person's reason and the branch's head, ending the
 //! cycle as dropped; it is final, and the closing of its pull request is the only record a dropped
 //! Assembly takes afterwards.
 
 use super::Facts;
+use super::pause::interruption;
 use crate::actor::act::{Act, Actor, Agent, Time};
 use crate::assembly::advance::end_current;
 use crate::assembly::figures::last_change;
 use crate::assembly::gates::passing;
-use crate::log::YardLog;
+use crate::assembly::standing::standing;
+use crate::log::{Happened, YardLog};
 use crate::record::assembly::{Assembly, Dropped, Ending, Merged, PullRequest};
 use crate::record::body::words;
 use crate::record::keys::{BlockKey, PullKey};
@@ -123,6 +127,7 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
         block.key
     };
     let merge = whole(pull)?;
+    let since = (merge.as_ref()).and_then(|(_, at)| interrupted(log, at.unwrap_or(pull.at), facts));
     let act = super::act(log, pull.at, Actor::Agent(pull.agent.clone()));
     let key = PullKey::mint();
     let record = PullRequest {
@@ -142,16 +147,34 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
             seen.commit = commit;
             seen.at = at.or(seen.at);
         } else {
-            merged(log, act, (commit, at), facts);
+            merged(log, act, (commit, at), since, facts);
         }
     }
     Ok((key, log.root.revision))
 }
 
-/// Records `merge` in the Assembly whose Yard Log is `log`, by `act`: ends its cycle as merged
-/// and, where Yard Log is open, closes it, withdrawing every open submission.
-fn merged(log: &mut YardLog, act: Act, (commit, at): Merge, facts: &Facts) {
+/// When the interruption that a merge at `merged` ended started, where every agent of the Assembly
+/// at work whose Yard Log is `log` had gone unheard by then: when the last of them was heard, or
+/// the person's last answer where that came later, since the Assembly waited on the person until
+/// then. Asked before the Act that records the merge, which would count its agent as heard then.
+fn interrupted(log: &YardLog, merged: Time, facts: &Facts) -> Option<Time> {
+    let unheard = standing(log, false)?.heard(&[facts.heard], merged);
+    let since = unheard.interrupted?;
+    let answered = (log.root.submissions.iter())
+        .flat_map(|submission| &submission.changes)
+        .filter(|change| change.what == Happened::Answered)
+        .map(|change| change.act.at);
+    let since = answered.fold(since, Time::max);
+    (since < merged).then_some(since)
+}
+
+/// Records `merge` in the Assembly whose Yard Log is `log`, by `act`: ends its cycle as merged and
+/// the interruption under way since `since`, where one was; and, where Yard Log is open, closes
+/// it, withdrawing every open submission.
+fn merged(log: &mut YardLog, act: Act, (commit, at): Merge, since: Option<Time>, facts: &Facts) {
     let assembly = log.root.assembly.as_deref_mut().expect("an Assembly");
+    let ended = since.map(|since| interruption(since, act.clone(), facts));
+    assembly.pauses.extend(ended);
     assembly.merged = Some(Merged {
         act: act.clone(),
         commit,
@@ -231,8 +254,9 @@ pub fn seen(
     if !awaits_merge(log) {
         return None;
     }
+    let since = interrupted(log, merged_at, facts);
     let act = super::act(log, at, actor);
-    merged(log, act, (commit, Some(merged_at)), facts);
+    merged(log, act, (commit, Some(merged_at)), since, facts);
     Some(log.root.revision)
 }
 

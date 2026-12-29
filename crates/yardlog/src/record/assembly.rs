@@ -257,7 +257,7 @@ impl Assembly {
     }
 
     /// The pause not yet lifted, where the person paused the Assembly: an interruption is
-    /// recorded only once it ended.
+    /// recorded only once it ended, as an agent carried on or as the Assembly was merged.
     #[must_use]
     pub fn open_pause(&self) -> Option<&Pause> {
         self.pauses.iter().find(|pause| pause.resumed.is_none())

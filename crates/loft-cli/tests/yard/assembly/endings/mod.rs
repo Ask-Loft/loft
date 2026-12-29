@@ -5,6 +5,7 @@
 mod back;
 mod check;
 mod drop;
+mod idle;
 mod labels;
 mod seen;
 mod ship;
@@ -13,10 +14,12 @@ mod under_lock;
 use std::process::Output;
 
 use serde_json::Value;
-use software_plant::GitScenario;
+use software_plant::{Clock, GitScenario};
 
-use super::{approve, gated, moving, planned, prove, specified, specifying};
-use crate::common::yard::{Yard, document};
+use super::{approve, commit, gated, moving, planned, prove, specified, specifying};
+use crate::common::EPOCH;
+use crate::common::served::{Served, log_of};
+use crate::common::yard::{Yard, document, on_head};
 
 /// An Assembly whose spec the person approved, at Build.
 pub fn building() -> Yard {
@@ -86,17 +89,76 @@ pub fn root_of(branch: &str) -> String {
     format!(".yard/{branch}/yardlog.yaml")
 }
 
-/// `git` as it is once the base branch `base` holds the Yard Log whose root is `root`, as a merge
-/// that brings `.yard/` in makes it.
-pub fn holding_yard_log(git: GitScenario, base: &str, root: &str) -> GitScenario {
-    git.holding(base, root, "2222222")
+/// Where the Assembly in `yard` is merged: its branch, its base branch and the root of its Yard
+/// Log, relative to the tree.
+pub struct Paths {
+    pub branch: String,
+    pub base: String,
+    root: String,
 }
 
-/// Makes the base branch of the Assembly in `yard` hold its Yard Log, as a merge that brings
-/// `.yard/` in does.
-pub fn merged_into_base(yard: &mut Yard) {
+pub fn paths(yard: &Yard) -> Paths {
     let read = yard.read("s1", &[]);
-    let base = read["yardLog"]["base"].as_str().unwrap().to_owned();
-    let root = root(yard);
-    yard.git = holding_yard_log(yard.git.clone(), &base, &root);
+    let branch = read["branch"].as_str().unwrap().to_owned();
+    Paths {
+        root: root_of(&branch),
+        base: read["yardLog"]["base"].as_str().unwrap().to_owned(),
+        branch,
+    }
+}
+
+/// `git` as it is once the base branch holds the Yard Log at `paths`, which `commit`, made at `at`
+/// seconds since the epoch, added to it, as a merge that brings `.yard/` in does.
+pub fn merging(git: GitScenario, paths: &Paths, commit: &str, at: u64) -> GitScenario {
+    let added = [(commit.to_owned(), at)];
+    git.holding(&paths.base, &paths.root, "2222222")
+        .adding(&paths.base, &paths.root, &added)
+}
+
+/// Makes the base branch of the Assembly in `yard` hold its Yard Log, which `commit`, made at
+/// `at` seconds since the epoch, added to it.
+pub fn merged_by(yard: &mut Yard, commit: &str, at: u64) {
+    let paths = paths(yard);
+    yard.git = merging(yard.git.clone(), &paths, commit, at);
+}
+
+/// Moves the tree of `yard` onto the base branch of the Assembly at `paths`, its tip `merge`, the
+/// commit made at `at` seconds since the epoch that added the Assembly's Yard Log to it.
+pub fn on_its_base(yard: &mut Yard, paths: &Paths, merge: &str, at: u64) {
+    yard.git = merging(on_head(&paths.base), paths, merge, at);
+    commit(yard, merge, at, "merge", "README.md");
+}
+
+/// Makes the base branch of the Assembly in `yard` hold its Yard Log, merged at the epoch the
+/// Assembly was made at.
+pub fn merged_into_base(yard: &mut Yard) {
+    merged_by(yard, "2e2e2e2", EPOCH);
+}
+
+/// Reads Yard Log as session `s1`'s main agent, `seconds` after the epoch the Assembly was made
+/// at.
+pub fn read_at(yard: &mut Yard, seconds: u64) -> Value {
+    yard.clock = Clock::fixed(EPOCH + seconds);
+    yard.read("s1", &[])
+}
+
+/// The last cycle of the Assembly a read gives.
+pub fn last_cycle(read: &Value) -> &Value {
+    let cycles = read["yardLog"]["assembly"]["cycles"].as_array().unwrap();
+    cycles.last().unwrap()
+}
+
+/// The page's read of the Yard Log of `branch` in the tree of `yard`, served as `yard` is now.
+pub fn page_read(yard: &Yard, branch: &str) -> Value {
+    let dir = yard.scratch.0.display().to_string();
+    let served = Served::start(yard, &["--tree", &dir]);
+    log_of(yard, &served, branch)
+}
+
+/// Records a publish in the Yard Log of `branch` as session `s2`'s main agent, from the tree of
+/// `yard`.
+pub fn publish(yard: &Yard, branch: &str) -> (Output, Value) {
+    let output = yard.run(&["published", "--branch", branch, "--session", "s2"]);
+    let recorded = document("published", &output);
+    (output, recorded)
 }

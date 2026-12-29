@@ -3,10 +3,11 @@
 //! stands, with an optional reason, and later resumes it. A pause keeps the station and the cycle
 //! and undoes nothing; an Assembly that shipped or was dropped is neither paused nor resumed. An
 //! interruption, every agent of an Assembly at work gone unheard, is read and not written; the
-//! first agent heard on the Assembly again records it, with its start, its end and its session.
+//! first agent heard on the Assembly again records it, with its start, its end and its session, or
+//! the record of the Assembly's merge does, where the merge ended it ([`super::ship`]).
 
 use super::Facts;
-use crate::actor::act::{Actor, Agent, Channel, Time};
+use crate::actor::act::{Act, Actor, Agent, Channel, Time};
 use crate::assembly::standing::{State, standing};
 use crate::log::YardLog;
 use crate::record::assembly::{Cause, Deed, Pause, Resume};
@@ -143,26 +144,32 @@ pub fn resume(
 /// Yard Log is plain: only an Assembly is interrupted.
 pub fn carried_on(log: &mut YardLog, gap: &Gap, facts: &Facts) -> PauseKey {
     let act = super::act(log, gap.at, Actor::Agent(gap.agent.clone()));
+    let pause = interruption(gap.since, act, facts);
+    let key = pause.key;
+    assembly_mut(log).pauses.push(pause);
+    key
+}
+
+/// The interruption since `since`, whose end `act` records, at the branch's head and with the
+/// model `facts` gives.
+pub(super) fn interruption(since: Time, act: Act, facts: &Facts) -> Pause {
     let deed = Deed {
         act,
         channel: None,
         recorder: None,
     };
-    let key = PauseKey::mint();
-    let pause = Pause {
-        key,
+    Pause {
+        key: PauseKey::mint(),
         cause: Cause::Interruption,
         deed: deed.clone(),
-        since: Some(gap.since),
+        since: Some(since),
         reason: None,
         head: facts.head.clone(),
         resumed: Some(Resume {
             deed,
             model: facts.model.clone(),
         }),
-    };
-    assembly_mut(log).pauses.push(pause);
-    key
+    }
 }
 
 /// The key of the pause not yet lifted, where the person paused the Assembly.
