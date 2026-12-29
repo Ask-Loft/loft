@@ -1,7 +1,7 @@
 key: 01a13654-6e12-74a1-ad7f-e81adc26abbb
 slug: the-format-reference
 name: "The format reference"
-body: "The reference an agent writes nodes from: the files of `spec/`, each record's fields in order, the statement forms, the edges and `spec/lint.yaml`."
+body: "The reference an agent writes nodes from: the files of `spec/`, each record's fields in order, the statement forms, the edges, `spec/lint.yaml` and `spec/berth.yaml`."
 realizes:
   - 01a13653-3ec0-76e7-bf76-fc7478b3d9fd
 requirements:
@@ -61,3 +61,15 @@ requirements:
         name: "The reference shows a rule entry with an option."
       - key: 01a13654-6e12-74a1-ad7f-e829ca1c1ae1
         name: "The reference shows a suppression with its reason."
+  - key: 01a2bbfa-c1d3-742c-8532-420c7b5d9bf0
+    statement:
+      form: ubiquitous
+      system: "The skill"
+      shall: "describe `spec/berth.yaml`."
+    criteria:
+      - key: 01a2bbfa-c1d3-742c-8532-420d751b80c5
+        name: "The reference names each field of the monitoring declaration and marks it required or optional."
+      - key: 01a2bbfa-c1d3-742c-8532-420e95795d1a
+        name: "The reference lists each reading, each window and each unit that the Format defines."
+      - key: 01a2bbfa-c1d3-742c-8532-420fd405d9a4
+        name: "The reference shows a declaration that the reader accepts, with an event source, an event kind and a monitoring binding."

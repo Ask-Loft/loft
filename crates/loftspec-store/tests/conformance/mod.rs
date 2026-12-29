@@ -21,12 +21,12 @@ use loftspec::model::tree::{
     Component, Criterion, Details, Feature, FeatureGroup, Product, Requirement, RootComponent,
 };
 use loftspec::model::validate::{conflict_errors, validate};
-use loftspec::paths::{LINT, SpecPath};
+use loftspec::paths::{LINT, MONITORING, SpecPath};
 use loftspec::slug::Slug;
 use loftspec_store::{DocumentStore, FileStore, MemoryStore, Saved};
 
 use crate::common::Scratch;
-use crate::fixtures::{LINT_CONFIG, converted, with_lint};
+use crate::fixtures::{DECLARATION, LINT_CONFIG, converted, with_companions};
 
 const READING_LIST: &str =
     include_str!("../../../../testdata/v1/reading-list/loft-authored-state.json");
@@ -41,7 +41,7 @@ pub(crate) struct Pair {
 
 impl Pair {
     pub(crate) fn new() -> Self {
-        let scratch = with_lint();
+        let scratch = with_companions();
         let file = FileStore::open(&scratch.0).unwrap();
         Self {
             scratch,
@@ -60,11 +60,10 @@ impl Pair {
             "roots"
         );
         let mut tree = self.file.read_files().unwrap();
-        assert_eq!(
-            tree.remove(&SpecPath::new(LINT)).as_deref(),
-            Some(LINT_CONFIG.as_bytes()),
-            "lint.yaml"
-        );
+        for (name, text) in [(LINT, LINT_CONFIG), (MONITORING, DECLARATION)] {
+            let kept = tree.remove(&SpecPath::new(name));
+            assert_eq!(kept.as_deref(), Some(text.as_bytes()), "{name}");
+        }
         assert_eq!(tree, codec::write(&self.memory.load().unwrap()), "tree");
         // The writer puts registries and edges in canonical order, so the document comes back
         // in that order.

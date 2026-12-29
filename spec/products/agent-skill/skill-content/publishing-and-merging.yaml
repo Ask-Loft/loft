@@ -39,6 +39,10 @@ requirements:
         name: "The workflow tells the agent to commit `.gitattributes` when the install writes it."
       - key: 01a13654-6e12-74a1-ad7f-e7ff89477a44
         name: "The workflow tells the agent to settle a conflict record by editing the node and removing the record."
+      - key: 01a2bdf9-4a1c-7193-ad6d-cd139b67ed00
+        name: "The workflow tells the agent to bring in by hand the other branch's change to a file that the merge driver takes whole and both branches changed."
+      - key: 01a2bdf9-4a1c-7193-ad6d-cd14b9bf8163
+        name: "The workflow tells the agent to take, of two branches' copies of another document's Interface, the one with the higher publish sequence."
   - key: 01a13654-6e12-74a1-ad7f-e8008b9e88ed
     statement:
       form: ubiquitous
@@ -85,6 +89,12 @@ requirements:
         name: "The workflow tells the agent that a connected document's `loft publish` publishes through its remote, over a committed `spec/` on any branch, and takes its labels from the remote."
       - key: 01a1a922-762b-74c0-854c-edd57d45f439
         name: "The workflow tells the agent to run `loft pull` when a connected publish is refused because the remote has moved on, and to settle each conflict record the pull writes before publishing again."
+      - key: 01a2bdf9-4a1c-7193-ad6d-cd1592acae30
+        name: "The workflow tells the agent, when `loft pull` refuses a file that both sides changed, to undo the working tree's change to that file and pull again."
+      - key: 01a2bdf9-4a1c-7193-ad6d-cd16685cbf99
+        name: "The workflow tells the agent to make that change again in the file that the pull wrote."
+      - key: 01a2bdf9-4a1d-73e2-b008-6d48ae0c5e16
+        name: "The workflow tells the agent to run `loft interface update` after the pull in place of such a change to a copy of another document's Interface."
       - key: 01a1a922-762b-74c0-854c-edd6104ec8da
         name: "The workflow tells the agent to ask the user to run `loft remote login`, or `loft interface login <handle>` for another document's remote, when a sign-in to the remote has lapsed, was made for a former resource of the remote or does not cover a resource that a command calls, since the sign-in opens the user's browser."
   - key: 01a1f981-4db0-72b8-8a39-a6a98ce33f5e

@@ -8,6 +8,7 @@ mod foreign;
 mod golden;
 mod live;
 mod manifest;
+mod monitoring;
 mod own_record;
 mod roots;
 mod state_view;

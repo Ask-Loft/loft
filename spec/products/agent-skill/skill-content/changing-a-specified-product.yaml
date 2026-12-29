@@ -38,6 +38,8 @@ requirements:
         name: "The workflow tells the agent to confirm a found node's name and kind in its file before editing it."
       - key: 01a154c3-02c1-74da-a483-d472ab94d30c
         name: "The workflow tells the agent to find every reference to a Product or a tag by name before deleting it."
+      - key: 01a2bdf9-4a1c-7193-ad6d-cd1122f710ca
+        name: "The workflow tells the agent to remove each monitoring binding that reads a Quality Attribute it deletes, by itself or with the node that holds it."
   - key: 01a13654-6e12-74a1-ad7f-e7db3840bd52
     statement:
       form: ubiquitous

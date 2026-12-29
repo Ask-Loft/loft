@@ -2,8 +2,9 @@
 //! the records the strict reader would read from the files it writes, but for their positions,
 //! so where they hold only what that reader accepts they are checked and resolved as they are,
 //! and the sites of their keys come from the writer; a file whose records hold conflict records
-//! is read on its own, since the reader checks a conflict's field and sides. Otherwise the files
-//! are read, so that every error is the reader's own, at its site.
+//! is read on its own, since the reader checks a conflict's field and sides, and so is a file
+//! beside the document. Otherwise the files are read, so that every error is the reader's own, at
+//! its site.
 
 use super::error::ReadError;
 use super::files::layout::{Sites, check_tree};
@@ -11,15 +12,18 @@ use super::files::{Files, Tree, keyed_records, read_file};
 use super::record::{Mode, Rec};
 use super::resolve::resolve;
 use super::{read_sited, written};
-use crate::model::document::Document;
+use crate::model::document::{Companions, Document};
+use crate::paths::{LINT, MONITORING, SpecPath};
 
 /// The document and the sites reading a tree gives, or every read error it holds.
 pub(crate) type Read = Result<(Document, Sites), Vec<ReadError>>;
 
-/// The files the writer writes for `document`, and what reading them back gives.
-pub(crate) fn write_and_read(document: &Document) -> (Files, Read) {
-    let (mut tree, files, sites) = written(document);
-    let held = (strictly_held(document, &tree) && read_conflicted(&mut tree, &files))
+/// The files the writer writes for `document`, with the texts of `companions` in theirs, and what
+/// reading them back gives.
+pub(crate) fn write_and_read(document: &Document, companions: Companions<&str>) -> (Files, Read) {
+    let (mut tree, mut files, sites) = written(document);
+    put_beside(&mut files, companions);
+    let held = (strictly_held(document, &tree) && read_apart(&mut tree, &files))
         .then(|| check_tree(&tree).and_then(|()| resolve(&tree)))
         .and_then(Result::ok);
     let read = match held {
@@ -27,6 +31,15 @@ pub(crate) fn write_and_read(document: &Document) -> (Files, Read) {
         None => read_sited(&files),
     };
     (files, read)
+}
+
+/// Puts each text of `companions` in its file among `files`.
+fn put_beside(files: &mut Files, companions: Companions<&str>) {
+    for (name, text) in [(LINT, companions.lint), (MONITORING, companions.monitoring)] {
+        if let Some(text) = text {
+            files.insert(SpecPath::new(name), text.as_bytes().to_vec());
+        }
+    }
 }
 
 /// Whether the writer's records for `document` hold only what the strict reader accepts of a
@@ -56,22 +69,20 @@ fn strictly_held(document: &Document, tree: &Tree) -> bool {
     keyed && branch && sequence && ext
 }
 
-/// Reads on its own each written file whose records hold a conflict record, in place of the
-/// writer's records: the reader checks a conflict's field and the shape of its sides, which the
-/// document's types leave open, and reads a side as its field's shape reads it. Whether each
-/// such file read.
-fn read_conflicted(tree: &mut Tree, files: &Files) -> bool {
-    for (path, file) in &mut tree.files {
-        if !file.1.records().any(holds_conflicts) {
+/// Reads on its own each file beside the document, which the writer's records lack, and, in
+/// place of the writer's records, each file whose records hold a conflict record: the reader
+/// checks a conflict's field and the shape of its sides, which the document's types leave open,
+/// and reads a side as its field's shape reads it. Whether each such file read.
+fn read_apart(tree: &mut Tree, files: &Files) -> bool {
+    for (path, bytes) in files {
+        let written = tree.files.get(path);
+        if written.is_some_and(|(_, content)| !content.records().any(holds_conflicts)) {
             continue;
         }
-        match files
-            .get(path)
-            .map(|bytes| read_file(path, bytes, Mode::Strict))
-        {
-            Some(Ok(read)) => *file = read,
-            _ => return false,
-        }
+        let Ok(read) = read_file(path, bytes, Mode::Strict) else {
+            return false;
+        };
+        tree.files.insert(path.clone(), read);
     }
     true
 }
@@ -79,4 +90,41 @@ fn read_conflicted(tree: &mut Tree, files: &Files) -> bool {
 /// Whether `record` or a record inside it holds a conflict record.
 fn holds_conflicts(record: &Rec) -> bool {
     !record.conflicts.is_empty() || record.children().any(holds_conflicts)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::write_and_read;
+    use crate::codec::{Files, read, write};
+    use crate::model::document::Companions;
+    use crate::paths::{LINT, MANIFEST, MONITORING, SpecPath};
+
+    const DOCUMENT: &str = "format: loftspec/1\nalgorithm: sha256-jcs/1\n\
+                            documentKey: 00000000-0000-7000-8000-000000000001\n\
+                            products:\n  - 00000000-0000-7000-8000-000000000002\n";
+    const PRODUCT: &str = "key: 00000000-0000-7000-8000-000000000002\nslug: app\nname: \"App\"\n\
+                           body: \"Keeps the books a reader means to read.\"\n";
+    const RULES: &str = "rules:\n  - rule: SH-002\n    enabled: false\n";
+    const DECLARATION: &str = "sources:\n  - name: shelf\nevents:\n  - name: search\n";
+
+    #[test]
+    fn a_document_is_written_with_each_text_given_in_its_file_and_no_file_for_one_not_given() {
+        let tree = [(MANIFEST, DOCUMENT), ("products/app/product.yaml", PRODUCT)];
+        let tree = tree.map(|(name, text)| (SpecPath::new(name), text.into()));
+        let document = read(&Files::from(tree)).unwrap();
+        for (lint, monitoring) in [
+            (None, None),
+            (Some(RULES), None),
+            (None, Some(DECLARATION)),
+            (Some(RULES), Some(DECLARATION)),
+        ] {
+            let (files, held) = write_and_read(&document, Companions { lint, monitoring });
+            assert_eq!(held.map(|(document, _)| document).as_ref(), Ok(&document));
+            let mut expected = write(&document);
+            for (name, text) in [(LINT, lint), (MONITORING, monitoring)] {
+                expected.extend(text.map(|text| (SpecPath::new(name), text.into())));
+            }
+            assert_eq!(files, expected);
+        }
+    }
 }
