@@ -148,7 +148,8 @@ impl Branch {
 
     /// Yard Log as it is, settled first where a merge left it unsettled, and with the merge the
     /// base branch shows recorded where the worktree is on the Assembly's own branch; `actor`
-    /// makes their Act at `at`.
+    /// makes their Act at `at`. A merge that `actor` cannot name anyone to record, where nothing
+    /// needs settling, is left to a later command: the base branch holds Yard Log all the same.
     pub fn open(
         &self,
         at: Time,
@@ -163,7 +164,11 @@ impl Branch {
         if !unsettled && sighting.is_none() {
             return Ok(held);
         }
-        let actor = actor()?;
+        let actor = match actor() {
+            Ok(actor) => actor,
+            Err(_) if !unsettled => return Ok(held),
+            Err(failure) => return Err(failure),
+        };
         // Yard Log removed since it was read, as by a checkout, is left absent: nothing settles.
         let _gone = self.update(|current| match current {
             Some(mut log) => {
@@ -180,42 +185,34 @@ impl Branch {
         Ok(self.store.read()?)
     }
 
-    /// What git shows of the merge of the Assembly whose Yard Log is `log`, for a publish that the
-    /// worktree on its base branch records ([`Branch::sighted`]).
+    /// What git shows of the merge of the Assembly whose Yard Log is `log`, for a publish recorded
+    /// from the worktree that `loft yard published` took as on its base branch: the recorded base
+    /// branch, the local branch that stands for it, or one along the stack ([`Branch::sighted`]).
     pub fn sighting_from_base(&self, log: &YardLog) -> Result<Option<Sighting>, Failure> {
         self.sighted(log, true)
     }
 
     /// What git shows of the merge of the Assembly whose Yard Log is `log`, where Yard Client
     /// records it (the Feature "Ship an Assembly"): the Assembly awaits its merge, its base branch
-    /// holds Yard Log, and the worktree is on the Assembly's own branch, or on that base branch
-    /// where `from_base`. The end of the cycle records the head and the commits only where it is
-    /// on the Assembly's.
+    /// holds Yard Log, and the worktree is on the Assembly's own branch, or `from_base`, a publish
+    /// that checked its branch itself. Only on the Assembly's own branch does the end of the cycle
+    /// record the head and the commits, and a fast-forward the commit checked out: the commit a
+    /// worktree on the base branch checks out is that branch's own.
     fn sighted(&self, log: &YardLog, from_base: bool) -> Result<Option<Sighting>, Failure> {
         if !ship::awaits_merge(log) || !self.closed_by_merge(log)? {
             return Ok(None);
         }
         let tree = self.tree();
-        let wanted = if from_base {
-            log.root.base.as_str()
-        } else {
-            self.store.branch()
-        };
-        if self.git.branch(tree)?.as_deref() != Some(wanted) {
+        if !from_base && self.git.branch(tree)?.as_deref() != Some(self.store.branch()) {
             return Ok(None);
         }
         let Some(arrival) = self.git.reached(tree, &log.root.base, &self.root())? else {
             return Ok(None);
         };
         let facts = self.facts((!from_base).then_some(log), None)?;
-        let head = if from_base {
-            self.git.head(tree)?
-        } else {
-            facts.head.clone()
-        };
         Ok(Some(Sighting {
             arrival: (arrival.commit, arrival.at),
-            head,
+            head: facts.head.clone(),
             facts,
         }))
     }

@@ -35729,7 +35729,7 @@ links:
         body: eba8d4d8c0d2c0b787ee22434a127aeed53bc5f1bd9c87819ae3eba8de17bc33
       - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
         name: "a_publish_recorded_from_the_base_branch_records_the_merge_first"
-        body: d7ceffbc4e54a8cef3a372c397436e66a91e5ca64bf5f3db37e0cef412a975f5
+        body: 54ad5dd5193a6719db6d8f4be51e9cdf09052c7d051573752495344007626b28
   - node: 01a2c049-eab2-7572-a70c-a2253f434433
     reviewed: 076184b1fdc5d54f81faec9350d3b8e8b6a6a25afe6de541888ff95e784c0c49
     tests:
@@ -35757,6 +35757,12 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
         name: "a_branch_the_base_took_over_unchanged_records_the_commit_checked_out_at_the_last_change"
         body: 9794d93e0d5b3fcec8f3320daf4ced3ac75f335f3d15bf18e7a91848d6231f53
+  - node: 01a2c0de-19c4-77d7-b505-65120523643a
+    reviewed: dda452036dbb815cb6f0e3736346a971c0723597ddd00fcb83340df69493ff1e
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_publish_from_the_base_branch_after_a_fast_forward_records_the_commit_that_added_yard_log"
+        body: 16eef2e5aa162911f5c8307d50f53d8460abef8362524d9cbef72456cdbf8605
   - node: 01a2c049-eab2-7572-a70c-a2280b5138d6
     reviewed: 482dd748323dd7752a5881082a96f60d7a9830cbb28111ad4303195e13122bc0
     tests:
@@ -35780,7 +35786,7 @@ links:
         body: 27fb6b8605f979f55c75bfd7215b1f8cb9e75692869d92505a9e0bbacbdd81dd
       - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
         name: "a_publish_recorded_from_the_base_branch_records_the_merge_first"
-        body: d7ceffbc4e54a8cef3a372c397436e66a91e5ca64bf5f3db37e0cef412a975f5
+        body: 54ad5dd5193a6719db6d8f4be51e9cdf09052c7d051573752495344007626b28
   - node: 01a2c049-eab2-7572-a70c-a22ade57d74e
     reviewed: 2d276612c5513d0959f0fa0e5b32a051c10ae7d3efc33896549d766d4d8b5d93
     tests:
@@ -35834,7 +35840,16 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
         name: "a_publish_recorded_from_the_base_branch_records_the_merge_first"
-        body: d7ceffbc4e54a8cef3a372c397436e66a91e5ca64bf5f3db37e0cef412a975f5
+        body: 54ad5dd5193a6719db6d8f4be51e9cdf09052c7d051573752495344007626b28
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_publish_on_the_local_branch_that_stands_for_a_remote_base_records_the_merge"
+        body: 41db2db49e59641b042cb6763e6a988c01d1e50f58bf2b7678690fc4dd9c72b0
+  - node: 01a2c0de-19c4-77d7-b505-65132cb0a617
+    reviewed: 55b37acabd43c64dd836e2cadae03561b03efc51450ae6bff24d0fd9dbe79df4
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "the_page_s_read_from_the_assembly_s_own_worktree_where_git_names_no_person_leaves_the_merge_for_later"
+        body: 9557d505f8c53740e0b20fd469fb20ecf8828aa56b09f419352b7b51b73c8545
   - node: 01a2c049-eab2-7572-a70c-a22f133b23ca
     reviewed: 799ec36f82c7046fd67b9b18f9559aba58b8ebb0117ace3e2cb0b4f1c64307a5
     tests:

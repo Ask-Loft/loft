@@ -2301,6 +2301,7 @@
           ],
           "properties": {
             "act": {
+              "description": "The Act that first recorded the merge: a pull request recorded as merged after the merge the base branch showed gives the merge its commit, time and source, not its Act",
               "$ref": "#/$defs/act"
             },
             "commit": {

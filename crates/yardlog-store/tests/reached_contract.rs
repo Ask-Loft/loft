@@ -160,7 +160,7 @@ const CASES: [Case; 2] = [
         "no commit yet",
         unborn,
         |_| GitScenario::clean_on("main").orphan(),
-        &["HEAD"],
+        &["HEAD", "main"],
     ),
 ];
 

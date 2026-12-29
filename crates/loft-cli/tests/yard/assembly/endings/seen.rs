@@ -12,7 +12,7 @@ use crate::common::EPOCH;
 use crate::common::served::{Served, log_of};
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{Yard, document, on_head};
-use crate::yard::assembly::STARTED;
+use crate::yard::assembly::{STARTED, commit, start};
 
 /// A note the agent writes at Ship.
 const NOTE: &str = r#"[{"id":"pushed","kind":"note","stage":"ship","markdown":"Pushed."}]"#;
@@ -229,15 +229,76 @@ fn a_pull_request_recorded_as_merged_once_the_base_holds_yard_log_takes_the_plac
 }
 
 #[test]
+fn the_page_s_read_from_the_assembly_s_own_worktree_where_git_names_no_person_leaves_the_merge_for_later()
+ {
+    let mut yard = approved_to_ship();
+    let paths = paths(&yard);
+    let unnamed = GitScenario::clean_on(&paths.branch).base("HEAD", STARTED);
+    yard.git = merging(unnamed, &paths, "3e3e3e3", EPOCH + 800);
+    yard.clock = Clock::fixed(EPOCH + 4_000);
+    let before = snapshot(&yard.scratch.0);
+    let read = page_read(&yard, &paths.branch);
+    assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+    let assembly = &read["yardLog"]["assembly"];
+    assert_eq!(assembly["state"], "shipped", "{assembly}");
+    assert!(assembly.get("merged").is_none(), "{assembly}");
+    // An agent's command names who records it.
+    let later = read_at(&mut yard, 5_000);
+    assert_eq!(later["yardLog"]["assembly"]["merged"]["commit"], "3e3e3e3");
+}
+
+/// Records a publish in the Yard Log of `branch` as session `s2`'s main agent, from the tree of
+/// `yard`, after asserting that it was recorded.
+fn publish(yard: &Yard, branch: &str) {
+    let output = yard.run(&["published", "--branch", branch, "--session", "s2"]);
+    let recorded = document("published", &output);
+    assert_eq!(output.status.code(), Some(0), "{recorded}");
+}
+
+#[test]
+fn a_publish_from_the_base_branch_after_a_fast_forward_records_the_commit_that_added_yard_log() {
+    let mut yard = approved_to_ship();
+    let paths = paths(&yard);
+    yard.clock = Clock::fixed(EPOCH + 600);
+    assert_eq!(yard.write("s1", NOTE, &[])["outcome"], "written");
+    yard.git = merging(on_head(&paths.base), &paths, "c0c0c0c", EPOCH - 100);
+    // Other work lands on the base branch after the fast-forward.
+    let later = "ba5eba5eba5eba5eba5eba5eba5eba5eba5eba5e";
+    commit(&mut yard, later, 1_767_229_000, "later work", "README.md");
+    yard.clock = Clock::fixed(EPOCH + 4_000);
+    publish(&yard, &paths.branch);
+    let read = page_read(&yard, &paths.branch);
+    let merged = &read["yardLog"]["assembly"]["merged"];
+    assert_eq!(merged["commit"], "c0c0c0c", "{merged}");
+    assert_eq!(merged["mergedAt"], "2026-01-01T00:10:00Z");
+}
+
+#[test]
+fn a_publish_on_the_local_branch_that_stands_for_a_remote_base_records_the_merge() {
+    let mut yard = Yard::with_spec();
+    commit(&mut yard, STARTED, 1_700_000_000, "start", "README.md");
+    let (output, started) = start(&yard, &["--base", "origin/develop"]);
+    assert!(output.status.success(), "{started}");
+    let paths = paths(&yard);
+    let develop = on_head("develop")
+        .with_config("remote.origin.url", "https://example.com/shelf.git")
+        .tracking("develop", "origin/develop");
+    yard.git = merging(develop, &paths, "4e4e4e4", EPOCH + 700);
+    yard.clock = Clock::fixed(EPOCH + 4_000);
+    publish(&yard, &paths.branch);
+    let read = page_read(&yard, &paths.branch);
+    let assembly = &read["yardLog"]["assembly"];
+    assert_eq!(assembly["published"], true, "{assembly}");
+    assert_eq!(assembly["merged"]["commit"], "4e4e4e4", "{assembly}");
+}
+
+#[test]
 fn a_publish_recorded_from_the_base_branch_records_the_merge_first() {
     let mut yard = approved_to_ship();
     let paths = paths(&yard);
     yard.git = merging(on_head(&paths.base), &paths, "4e4e4e4", EPOCH + 700);
     yard.clock = Clock::fixed(EPOCH + 4_000);
-    let args = ["published", "--branch", &paths.branch, "--session", "s2"];
-    let output = yard.run(&args);
-    let recorded = document("published", &output);
-    assert_eq!(output.status.code(), Some(0), "{recorded}");
+    publish(&yard, &paths.branch);
     let read = page_read(&yard, &paths.branch);
     let merged = &read["yardLog"]["assembly"]["merged"];
     assert_eq!(merged["commit"], "4e4e4e4", "{merged}");

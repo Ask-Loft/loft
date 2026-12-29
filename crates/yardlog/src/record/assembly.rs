@@ -204,9 +204,13 @@ pub struct Dropped {
     pub head: Option<String>,
 }
 
-/// The merge of an Assembly's pull request, as the agent learned it from the forge.
+/// The merge of an Assembly, as the agent learned it from the forge or Yard Client from the base
+/// branch.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Merged {
+    /// The Act that first recorded the merge. A pull request recorded as merged after the merge
+    /// the base branch showed gives the merge its commit and time, not its Act, which the close
+    /// that record made shares.
     pub act: Act,
     pub commit: String,
     /// When the forge merged it.
