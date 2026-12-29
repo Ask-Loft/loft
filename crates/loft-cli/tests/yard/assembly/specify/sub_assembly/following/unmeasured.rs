@@ -1,12 +1,15 @@
 //! At Build with no task active, the guards hold a rebase, a merge or a pull of the base whose move
 //! they cannot measure before it runs, through the Claude Yard hook, with git as the simulator
 //! scripts it: a pull, which fetches first; a rebase or a merge after a fetch of the same call; one
-//! that names its revision by a word the shell expands; one of the local base branch ahead of the
-//! base as git last fetched it; and one whose move git cannot measure, or where git cannot say
-//! whether the branch holds it or what the base tracks. Each
-//! is denied, saying its move cannot be measured and how to make it measurable, even after the
-//! person chose a rebase, and the denial changes no file; a measured move they chose goes through.
+//! that names its revision by a word the shell expands; one of a commit the local base branch holds
+//! ahead of the base as git last fetched it, by any name, or of a later commit of the base; and one
+//! whose move git cannot measure, or where git cannot say whether the branch holds it or what the
+//! base tracks. Each is denied, saying its move cannot be measured and how to make it measurable,
+//! even after the person chose a rebase, and the denial changes no file; a measured move they chose
+//! goes through. At QA a move git cannot measure is denied quoting git, whatever the person chose,
+//! and while a task is active any rebase or merge is, where git cannot tell what the base tracks.
 
+use serde_json::json;
 use software_plant::GitScenario;
 use software_plant::git::{BaseCall, Call, YardCall};
 
@@ -20,6 +23,7 @@ use crate::common::Scratch;
 use crate::common::served::served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::Yard;
+use crate::yard::assembly::work;
 
 /// What the hook denies a call whose move cannot be measured with: the rule and the reason.
 const UNMEASURED: [&str; 2] = ["`follow-base-unasked`", "its move cannot be measured"];
@@ -219,6 +223,7 @@ fn at_build_with_no_task_active_a_rebase_or_merge_of_a_local_base_ahead_of_the_b
     let words = [
         "since the base as git last fetched it, `origin/develop`, does not hold all that it brings",
         ONTO,
+        "A commit only a local branch holds reaches it once pushed there.",
     ];
     for command in LOCAL {
         unmeasured(&yard, command, &words);
@@ -376,5 +381,34 @@ fn at_qa_a_move_git_cannot_measure_is_denied_quoting_git_even_after_the_person_c
             !reason.contains("base-move question"),
             "{command}: {reason}"
         );
+    }
+}
+
+#[test]
+fn while_a_task_is_active_any_rebase_or_merge_is_denied_quoting_git_where_git_cannot_tell_what_the_base_tracks()
+ {
+    let mut yard = at_build();
+    let _served = served(&yard);
+    let started = yard.write("s1", &json!([work("active")]).to_string(), &[]);
+    assert_eq!(started["outcome"], "written", "{started}");
+    let readable = yard.git.clone();
+    let words = [
+        "`follow-base-mid-task`",
+        "may bring the base `develop` into the branch, since git cannot tell what it brings",
+        UNREADABLE,
+        "the task `work` (\"Build it\") is active",
+    ];
+    for call in [YardCall::Upstream, YardCall::ShowRef] {
+        yard.git = (readable.clone()).failing(Call::Yard(call), 128, &format!("{UNREADABLE}\n"));
+        // Whatever it names, the guard cannot tell it from the base.
+        for command in ["git rebase -i HEAD~2", "git merge feature/lend"] {
+            let reason = denial(&yard, command).unwrap_or_else(|| panic!("not denied: {command}"));
+            for words in words {
+                assert!(
+                    reason.contains(words),
+                    "{call:?}: {command}: {words}: {reason}"
+                );
+            }
+        }
     }
 }

@@ -121,6 +121,17 @@ pub(super) fn follow(mode: Mode, follow: &Follow, assembly: Option<&Assembly>) -
     let (rule, what, steps) = match rule {
         Rule::FollowBaseMidTask if !follow.active.is_empty() => {
             let tasks = tasks(&follow.active);
+            // Where git cannot tell what the command brings, any revision may be the base.
+            let brings = match &follow.unseen {
+                Some(Unseen::Unmeasured(reason)) => format!(
+                    "`{}` may bring the base `{}` into the branch, since git cannot tell what it \
+                     brings ({})",
+                    follow.by.command(),
+                    follow.base,
+                    reason.trim_end_matches('.')
+                ),
+                _ => brings,
+            };
             let what = format!(
                 "{brings} while {tasks} is active, and an Assembly at Build follows its base \
                  between two tasks, never in the middle of one."
@@ -232,7 +243,8 @@ fn unmeasured(follow: &Follow) -> (String, Vec<String>) {
 /// The calls that let what `follow` brings be read before it runs, where it cannot be: for a pull,
 /// a fetch and a rebase in its place; after a fetch of the same call, that fetch in a call of its
 /// own; for a revision the guard cannot read, the base or the commit named literally; and for one
-/// the base as git last fetched it lacks, a fetch of the base and a rebase onto it as fetched.
+/// the base as git last fetched it lacks, a fetch of the base and a rebase onto it as fetched,
+/// which a commit only a local branch holds reaches once pushed.
 fn read_first(follow: &Follow) -> Vec<String> {
     let mut steps = Vec::new();
     if follow.by == Integration::Pull {
@@ -255,7 +267,8 @@ fn read_first(follow: &Follow) -> Vec<String> {
         Some(Unseen::Unfetched(fetched)) => steps.push(format!(
             "Fetch the base in a call of its own and rebase or merge onto it as fetched, \
              `{fetched}`, in the next: a move is measured against the base as git last fetched \
-             it, which does not hold all that `{}` brings.",
+             it, which does not hold all that `{}` brings. A commit only a local branch holds \
+             reaches it once pushed there.",
             follow.base
         )),
         Some(Unseen::Unmeasured(_)) | None => {}

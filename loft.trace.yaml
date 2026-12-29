@@ -40662,6 +40662,12 @@ links:
       - file: "crates/loft-cli/src/yard/session/guard/following/names.rs"
         name: "fetch_head_after_a_fetch_of_the_same_call_is_the_base_where_that_fetch_may_bring_it"
         body: 777d5134b3f602896ad5639b49ac299f0496cfa7e166d15390a81ca5194245c0
+  - node: 01a2c33e-2367-71d0-95f6-89c83ad04cbe
+    reviewed: cb84b9956d7e62f33aa5fc694a38093b4f8e5a82a032f17fb7d51542df756a69
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
+        name: "while_a_task_is_active_any_rebase_or_merge_is_denied_quoting_git_where_git_cannot_tell_what_the_base_tracks"
+        body: 4fdaf8405d6f5432a7055389b215a53ee7869befd86d49af6440cc56f5e5a55e
   - node: 01a2bc0a-10be-7187-b2ae-a3692104f67c
     reviewed: f64eb7982ad6c272f92dc9418009014b7c54355643cee19e4541b40525389446
     tests:
@@ -40772,7 +40778,7 @@ links:
         body: 5ac88dc5a57b9b56e490650d9e898a89add563db0bde78e48e9b5fdfd305637a
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
         name: "at_build_with_no_task_active_a_rebase_or_merge_of_a_local_base_ahead_of_the_base_as_fetched_is_denied_saying_to_rebase_onto_it_as_fetched"
-        body: 25a7c62124ddda42e44fb86284d34a804c76a4ba4b8e7ccaf089c23c53586a70
+        body: d99e04cec03f440c432e4d7c71731021966c11d5a09f735c879da6f2fd5d2ead
       - file: "crates/yardlog/tests/assembly/guards/following.rs"
         name: "a_rebase_merge_or_pull_at_build_whose_move_cannot_be_measured_is_refused_whatever_the_person_chose_saying_how_to_measure_it"
         body: 338faedcf54e885e016285e6ebbe26724bdc47e751817d54da1ec9f0082c50c5
