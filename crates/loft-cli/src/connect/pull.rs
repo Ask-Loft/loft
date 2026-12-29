@@ -265,16 +265,15 @@ fn locked(client: &Client, lock: &Lock, head: &Value) -> Result<Files, Stop> {
 /// that state held. It is asked only where the tree holds the file, whose text a pull could lose.
 fn same_lint(client: &Client, ours: &Files, lock: &Lock, head: &Value) -> Result<(), Stop> {
     let lint = SpecPath::new(LINT);
-    let unpinned = lock.state_view == StateView::One;
-    let Some(bytes) = ours.get(&lint).filter(|_| unpinned) else {
-        return Ok(());
-    };
-    if locked(client, lock, head)?.get(&lint) == Some(bytes) {
-        return Ok(());
+    if lock.state_view == StateView::One
+        && let Some(bytes) = ours.get(&lint)
+        && locked(client, lock, head)?.get(&lint) != Some(bytes)
+    {
+        return Err(overwriting(&format!(
+            "{lint} is not the one in the state loft.lock.json names"
+        )));
     }
-    Err(overwriting(&format!(
-        "{lint} is not the one in the state loft.lock.json names"
-    )))
+    Ok(())
 }
 
 /// The refusal of a pull of a publish sequence the remote does not hold.

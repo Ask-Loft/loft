@@ -9,9 +9,9 @@ use software_plant::remote::{RemoteScenario, StoredState};
 
 use crate::common::remote::connected::{Connected, connected, written_lock};
 use crate::common::remote::signed_in::place;
-use crate::common::remote::{spec, wire};
+use crate::common::remote::spec;
 use crate::common::tree;
-use crate::connect::pull::{calls, published_after, pull, with_body};
+use crate::connect::pull::{calls, published_after, pull};
 
 const PUBLISHED: &str = "rules:\n  - rule: LQ-005\n    enabled: false\n";
 const CHANGED: &str = "rules:\n  - rule: LQ-007\n    enabled: false\n";
@@ -29,7 +29,7 @@ const PULLS: [[&str; 2]; 3] = [
 fn at_an_unpinned(lint: Option<&str>) -> Connected {
     let run = connected(2, 2, RemoteScenario::accepting);
     let mut states = run.history.states.clone();
-    let draft = wire(&with_body(&spec(&states[1].files), "A draft's body."));
+    let draft = states[1].files.clone();
     assert!(states[1].lock.get("stateView").is_none());
     if let Some(lint) = lint {
         let file = format!("spec/{LINT}");

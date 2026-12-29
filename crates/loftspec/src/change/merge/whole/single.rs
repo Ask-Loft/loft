@@ -58,13 +58,6 @@ fn merged(
     role: &Role,
     [base, ours, theirs]: [Option<&Content>; 3],
 ) -> Result<Merged, super::super::MergeError> {
-    let whole = |content: &Content| {
-        let copy = match content {
-            Content::Record(record) => Content::Record(from_one(record)),
-            _ => content.clone(),
-        };
-        (copy, Vec::new())
-    };
     match (ours, theirs) {
         (Some(ours), Some(theirs)) => merge_content(base, ours, theirs).map(Some),
         (None, None) => Ok(None),
@@ -75,6 +68,12 @@ fn merged(
             let holds = content.records().next().is_some();
             Ok(holds.then_some((content, disputed)))
         }
-        (ours, theirs) => Ok(one_value(&base, ours, theirs)?.map(whole)),
+        (ours, theirs) => Ok(one_value(&base, ours, theirs)?.map(|content| {
+            let copy = match content {
+                Content::Record(record) => Content::Record(from_one(record)),
+                _ => content.clone(),
+            };
+            (copy, Vec::new())
+        })),
     }
 }
