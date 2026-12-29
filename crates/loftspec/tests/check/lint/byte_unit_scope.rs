@@ -1,13 +1,14 @@
 //! `V2-014` (F-21): which units a definition settles, and which texts may give one: a count in
 //! parentheses after a multiplied unit gives none, and a decision gives one only where it is
-//! accepted, outside the options it did not select.
+//! accepted, outside the options it did not select. And how a rate per second and a Quality
+//! Attribute's unit are read.
 
 use loftspec::ids::OptionId;
 use loftspec::inspect::lint::Finding;
 use loftspec::model::decision::DecisionState;
 
 use super::byte_unit_definitions::{termed, with_text, with_text_stating};
-use super::byte_units::{FEATURE, beside_binary, byte_units, named, one};
+use super::byte_units::{FEATURE, beside_binary, byte_units, named, one, with_bodies, with_units};
 use crate::common::decisions::{decision, set_state, superseded};
 use crate::common::key;
 
@@ -150,5 +151,37 @@ fn a_decision_that_is_not_accepted_defines_nothing() {
         set_state(&mut document, state);
         decision(&mut document).context = DEFINES_MB.to_owned();
         assert_eq!(named(&document), one(FEATURE, "MB"));
+    }
+}
+
+#[test]
+fn a_byte_unit_followed_by_ps_is_matched_as_that_unit() {
+    let document = beside_binary("A link carries 50 MBps.");
+    assert_eq!(named(&document), one(FEATURE, "MB"));
+    let document = with_bodies("A page holds 5 MB.", "A link carries 64 MiBps.");
+    assert_eq!(named(&document), one(FEATURE, "MB"));
+    for written in ["50 Mbps", "50 MBpsx"] {
+        let document = beside_binary(&format!("A link carries {written}."));
+        assert!(byte_units(&document).is_empty(), "{written}");
+    }
+}
+
+#[test]
+fn a_quality_attribute_whose_unit_is_a_measure_per_byte_unit_states_a_quantity_in_it() {
+    let document = with_units("Nothing measured.", "ms/MB", "MiB");
+    assert_eq!(named(&document), one(10, "MB"));
+}
+
+#[test]
+fn a_byte_unit_in_a_code_span_in_a_quality_attributes_unit_states_no_quantity() {
+    let document = with_units("Nothing measured.", "`MB`/s", "MiB");
+    assert_eq!(byte_units(&document), Vec::<Finding>::new());
+}
+
+#[test]
+fn a_quality_attributes_unit_that_gives_a_count_of_bytes_defines_its_unit() {
+    for body in ["Nothing measured.", "A page holds 5 MB."] {
+        let document = with_units(body, "MB (10^6 bytes)", "MiB");
+        assert_eq!(byte_units(&document), Vec::<Finding>::new(), "{body}");
     }
 }
