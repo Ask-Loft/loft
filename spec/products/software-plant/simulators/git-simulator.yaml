@@ -203,6 +203,10 @@ requirements:
         name: "`show-ref --verify -q refs/heads/<branch>` exits 0 and prints nothing for a local branch the scenario names, and exits 1 for any other."
       - key: 01a27ee1-3165-75e3-a64d-246927ec889a
         name: "`for-each-ref --format=%(upstream:short) refs/heads/<branch>` prints the upstream the scenario gives a local branch, an empty line for a local branch it gives none, and nothing for a branch that is not local."
+      - key: 01a2c049-eab1-75ef-b349-930511a1a2ac
+        name: "`log --first-parent --diff-filter=A --format=%H %ct <revision> -- <path>` prints, newest first, the id and the committer time in seconds of each commit that the scenario gives the revision's first-parent chain as adding the path."
+      - key: 01a2c049-eab1-75ef-b349-930631e365c4
+        name: "`log --first-parent --diff-filter=A --format=%H %ct HEAD -- <path>` exits 128 with git's message on a branch with no commit yet."
       - key: 01a164cf-8fd5-7533-a02e-c054dfca0a97
         name: "Each of these calls run outside a repository exits 128 with git's message, except `config --get`, which exits 1."
   - key: 01a25769-5c33-70f3-947d-62935c16c7b0

@@ -4,7 +4,7 @@ name: "Ship an Assembly"
 body: |
   The agent sends the ship request as the `approval` that serves the gate ship approved. It names what approving it does: the agent pushes the branch and opens a pull request into the base branch, with the commits it holds. Yard Client pushes nothing and merges nothing, and `loft` reaches no forge: the agent does the git work and reads the pull request with the forge's own command line, such as `gh`. The merge happens wherever the repository merges, through its own review.
 
-  An Assembly is shipped once its pull request is merged. Yard Client learns of the merge in one of two ways. The base branch holds its Yard Log, which works where `.yard/` is committed, after a squash merge too. Or the agent records the merge, which covers a repository that ignores `.yard/`. A publish of the specification is recorded when it happens, often later and at a release, and its absence does not hold the Assembly back.
+  An Assembly is shipped once it is merged, through its pull request or by a merge made in a local repository. Yard Client learns of the merge in one of two ways. The base branch holds its Yard Log, which works where `.yard/` is committed, after a squash merge too; Yard Client then records the merge as git gives it, so that a merge with no pull request ends the Assembly's last cycle as a merged pull request does. Or the agent records the merge from the forge, which covers a repository that ignores `.yard/`. A publish of the specification is recorded when it happens, often later and at a release, and its absence does not hold the Assembly back.
 tags:
   - yard-command
   - needs-repository
@@ -59,6 +59,39 @@ requirements:
         name: "An Assembly whose Yard Log the tip of the base branch holds reads as shipped, whether or not a publish was recorded."
       - key: 01a23be9-04b6-7011-83c3-f80377f91001
         name: "An Assembly whose Yard Log the base branch does not hold, and whose merge is not recorded, stays at its station, whatever its pull request's state."
+      - key: 01a2c049-eab2-7572-a70c-a2220ef018e2
+        name: "An Assembly whose agent closed its Yard Log before the merge reads as shipped once the base branch holds it."
+  - key: 01a2c049-eab2-7572-a70c-a2233639899f
+    statement:
+      form: event_driven
+      when: "a `loft yard` command opens the Yard Log of an Assembly that its base branch holds, that is not dropped and whose merge is not recorded"
+      system: "Yard Client"
+      shall: "record the merge as git gives it, end the cycle as merged and close Yard Log."
+    criteria:
+      - key: 01a2c049-eab2-7572-a70c-a2246bc07492
+        name: "`loft yard read` and the page's read of the Assembly record the merge, as every other `loft yard` command does."
+      - key: 01a2c049-eab2-7572-a70c-a2253f434433
+        name: "The merge commit is the oldest commit of the base branch's first-parent chain that added Yard Log, which a merge or a squash makes."
+      - key: 01a2c049-eab2-7572-a70c-a226a7bd6e24
+        name: "The merge is dated by the committer time of its merge commit."
+      - key: 01a2c049-eab2-7572-a70c-a2279a9f9815
+        name: "A commit that added Yard Log before the cycle under way started is the branch's own, which the base branch took over unchanged, and the merge then records the commit checked out."
+      - key: 01a2c049-eab2-7572-a70c-a2280b5138d6
+        name: "A merge that took over the branch's own commits unchanged is dated by the last change its Yard Log holds."
+      - key: 01a2c049-eab2-7572-a70c-a229c606f674
+        name: "The cycle's end records the branch's head and the commits made in the cycle only where the worktree is on the Assembly's branch."
+      - key: 01a2c049-eab2-7572-a70c-a22ade57d74e
+        name: "Yard Log that is open is closed by the record of the merge, which withdraws every open submission."
+      - key: 01a2c049-eab2-7572-a70c-a22b9a185f90
+        name: "Yard Log that the agent closed before the merge keeps the agent's close."
+      - key: 01a2c049-eab2-7572-a70c-a22cf44d063e
+        name: "A read gives the merge's source as `base` where no pull request is recorded as merged, and as `forge` where one is."
+      - key: 01a2c049-eab2-7572-a70c-a22df5f31503
+        name: "A read gives Yard Log that the record of the merge closed as closed by the merge."
+      - key: 01a2c049-eab2-7572-a70c-a22e620ede71
+        name: "A worktree on neither the Assembly's branch nor its base branch records no merge."
+      - key: 01a2c049-eab2-7572-a70c-a22f133b23ca
+        name: "An Assembly whose last pull request is recorded as open records no merge, since its agent records the merge from the forge."
   - key: 01a23be9-04b6-7011-83c3-f80412c41d99
     statement:
       form: event_driven

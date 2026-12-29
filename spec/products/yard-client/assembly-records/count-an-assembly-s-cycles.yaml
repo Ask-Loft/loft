@@ -54,6 +54,10 @@ requirements:
         name: "The time waiting on the person is the time, outside a pause, that a submission was open."
       - key: 01a23be9-04b6-7011-83c3-f781dc45aeed
         name: "The time at work is the rest of the cycle's time."
+      - key: 01a2c049-eab2-7572-a70c-a230ba2d599a
+        name: "A cycle that the merge ended runs to when the Assembly was merged, where the merge records that time, and else to the Act that recorded the merge."
+      - key: 01a2c049-eab2-7572-a70c-a231a0602ec8
+        name: "The last cycle of an Assembly whose base branch holds its Yard Log, and whose merge is not recorded, runs to the last change its Yard Log holds."
       - key: 01a23be9-04b6-7011-83c3-f782b77aae58
         name: "A revision is a version of a block serving a gate that the agent sent after the person rejected the version before it, in the same cycle."
       - key: 01a23be9-04b6-7011-83c3-f78332d38318
