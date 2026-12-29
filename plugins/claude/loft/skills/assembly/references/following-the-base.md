@@ -6,13 +6,14 @@ tracks, and fetches nothing itself.
 
 ## Fetch the base
 
-Fetch the base at the start of each station and after each task ends, such as with
-`git fetch origin <base>`. A read of Yard Log then gives where the branch stands, in the
-Assembly's `behind`: the commits the base holds that the branch lacks, the files and spec nodes
-they change, and whether the move `touches` the Assembly. A move touches it where it changes a file
-the branch changes, or a spec node that the spec diff adds, changes or removes or that its answer
-to the intent names. A sub-assembly's merge reaches its main and the other sub-assemblies sooner,
-in `baseMoved`, before any of them fetches it.
+Fetch the base at the start of each station and after each task ends, in a call of its own, such
+as `git fetch origin <base>`, and never pull: a fetch in the same call as the rebase, or a pull's
+own, moves the base after the guards read it. A read of Yard Log then gives where the branch
+stands, in the Assembly's `behind`: the commits the base holds that the branch lacks, the files and
+spec nodes they change, and whether the move `touches` the Assembly. A move touches it where it
+changes a file the branch changes, or a spec node that the spec diff adds, changes or removes or
+that its answer to the intent names. A sub-assembly's merge reaches its main and the other
+sub-assemblies sooner, in `baseMoved`, before any of them fetches it.
 
 ## Rebase where the station allows it
 
@@ -26,6 +27,13 @@ in `baseMoved`, before any of them fetches it.
   of the base while a task is active. Until the person chose a rebase, they also refuse one at Build
   whose move changes what was agreed, naming the spec nodes it changes, and any at Specify, QA and
   Ship, since a rebase there would undo an approval or QA's proof.
+- The guards read a rebase or a merge of the base before it runs, and refuse one they cannot read
+  or measure at Build, and at Specify, QA and Ship, even after the person chose a rebase: a pull; a
+  rebase or a merge after a fetch in the same call; one that names its revision by a word the shell
+  expands, such as `"$BASE"` or `$(…)`; one that brings commits the base as git last fetched it
+  lacks, from a local base branch ahead of it or a `FETCH_HEAD` fetched by address; and one git
+  cannot measure. Rebase or merge onto the base as fetched, by its name, such as `origin/<base>`,
+  in the call after the fetch.
 - A move changes what was agreed where it changes a spec node that the approved spec diff adds,
   changes or removes, or that its answer to the intent names, or one beneath it. For a main whose
   sub-assembly has not passed its gate spec approved, a change to any spec node counts, but for one
