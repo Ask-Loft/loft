@@ -48,8 +48,7 @@ pub(super) fn composed(
     }
     edges(&mut document, pinned, part);
     bindings(&mut document, pinned, part)?;
-    tags(&mut document, pinned);
-    categories(&mut document, pinned);
+    registries(&mut document, pinned);
     Ok(document)
 }
 
@@ -227,39 +226,39 @@ fn edges(document: &mut Document, pinned: &Document, part: &BTreeSet<Key>) {
     });
 }
 
-/// Adds to the document's registry each tag one of its nodes applies that `pinned` defines and it
-/// does not.
-fn tags(document: &mut Document, pinned: &Document) {
-    let mut applied = BTreeSet::new();
+/// Adds to the document's registries each tag one of its nodes applies, and each category one of
+/// its Constraints is bound to, that `pinned` defines and they do not.
+fn registries(document: &mut Document, pinned: &Document) {
+    let (mut applied, mut bound) = (BTreeSet::new(), BTreeSet::new());
     document.walk(&mut |node| {
         let tags = node.details().map_or(&[][..], |details| &details.tags[..]);
         applied.extend(tags.iter().cloned());
-    });
-    let defined: BTreeSet<_> = document.tags.iter().map(|tag| tag.name.clone()).collect();
-    let missing = (pinned.tags.iter())
-        .filter(|tag| applied.contains(&tag.name) && !defined.contains(&tag.name))
-        .cloned()
-        .collect::<Vec<_>>();
-    document.tags.extend(missing);
-}
-
-/// Adds to the document's registry each category one of its Constraints is bound to that `pinned`
-/// defines and it does not.
-fn categories(document: &mut Document, pinned: &Document) {
-    let mut bound = BTreeSet::new();
-    document.walk(&mut |node| {
         if let Node::Constraint(constraint) = node
             && let Some(binding) = &constraint.binding
         {
             bound.insert(binding.category.clone());
         }
     });
-    let defined: BTreeSet<_> = (document.categories.iter())
-        .map(|category| category.name.clone())
-        .collect();
-    let missing = (pinned.categories.iter())
-        .filter(|category| bound.contains(&category.name) && !defined.contains(&category.name))
-        .cloned()
-        .collect::<Vec<_>>();
-    document.categories.extend(missing);
+    gain(&mut document.tags, &pinned.tags, &applied, |tag| &tag.name);
+    let categories = &mut document.categories;
+    gain(categories, &pinned.categories, &bound, |category| {
+        &category.name
+    });
+}
+
+/// Adds to `registry` each entry of `defined` whose name `used` holds and `registry` lacks.
+fn gain<Entry: Clone, Name: Ord>(
+    registry: &mut Vec<Entry>,
+    defined: &[Entry],
+    used: &BTreeSet<Name>,
+    name: impl Fn(&Entry) -> &Name,
+) {
+    let missing: Vec<Entry> = {
+        let held: BTreeSet<&Name> = registry.iter().map(&name).collect();
+        (defined.iter())
+            .filter(|entry| used.contains(name(entry)) && !held.contains(name(entry)))
+            .cloned()
+            .collect()
+    };
+    registry.extend(missing);
 }
