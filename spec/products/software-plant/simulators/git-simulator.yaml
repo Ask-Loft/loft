@@ -196,7 +196,7 @@ requirements:
       - key: 01a164cf-8fd5-7533-a02e-c0521d4db6c6
         name: "`config --get <name>` prints the value of a name the scenario sets, and exits 1 and prints nothing for one it does not set."
       - key: 01a164cf-8fd5-7533-a02e-c053f8d7d124
-        name: "`grep -q -G -e ^<line>$ <revision> -- <path>` prints nothing and exits 0 where the text the scenario gives the path at the revision holds the line, 1 where it does not or gives no text, and 128 with git's `unable to resolve revision` message for a revision that names no commit."
+        name: "`grep -q -F -e <text> <revision> -- <path>` prints nothing and exits 0 where what the scenario gives the path at the revision holds the text, 1 where it does not or gives the path nothing, and 128 with git's `unable to resolve revision` message for a revision that names no commit."
       - key: 01a169c2-313f-70fe-a064-ad6feaedaefb
         name: "`reflog show --format=%gs refs/heads/<branch> --` prints the subject of each entry the scenario gives the branch's reflog, newest first, and exits 128 with git's `bad revision` message for a branch whose reflog it does not give."
       - key: 01a169c2-313f-70fe-a064-ad708e34e9fc
