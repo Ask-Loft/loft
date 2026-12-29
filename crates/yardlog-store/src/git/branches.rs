@@ -228,13 +228,17 @@ impl YardGit {
 
     /// The branch that the local branch `branch` tracks as its upstream, short as git names it,
     /// such as `origin/develop` for a remote's branch or `main` for a local one; none where it
-    /// tracks none or is no local branch. `for-each-ref` also matches the branches below
-    /// `branch`, which git lets exist only where `branch` itself does not.
+    /// tracks none or is no local branch. Only a local branch is asked, since `for-each-ref` also
+    /// lists the branches below a name no local branch holds, such as `feature/lend` for
+    /// `feature`, and would give the upstream of one of them.
     ///
     /// # Errors
     ///
     /// `dir` is in no repository, or git fails or cannot be run.
     pub fn upstream(&self, dir: &Path, branch: &str) -> Result<Option<String>, YardStoreError> {
+        if !self.is_local(dir, branch)? {
+            return Ok(None);
+        }
         let reference = format!("refs/heads/{branch}");
         let call: Vec<&str> = UPSTREAM.into_iter().chain([reference.as_str()]).collect();
         let upstream = self.line(dir, &call)?;

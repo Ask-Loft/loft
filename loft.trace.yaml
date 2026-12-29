@@ -38691,6 +38691,9 @@ links:
       - file: "crates/loft-cli/src/yard/session/guard/following/names.rs"
         name: "a_pull_from_a_remote_whose_name_holds_a_slash_names_the_base_by_its_branch_there"
         body: 245e2c5989eca33a296dddc55c6ab52f3a3a1f6bc6a71f751b20f55904feaaff
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
+        name: "a_base_no_local_branch_holds_takes_no_upstream_of_a_branch_below_its_name"
+        body: e0f54f876c1f2b95192b86a90b3068f2fe60dfcfeeb6738ab471ba977cebe57f
   - node: 01a298c6-b80d-72be-b5a4-7a47332bea53
     reviewed: 59cf5a16db338e25ae9526f8561e6b7ae242805fd594ccd94f6cfd4ac10d3bae
     tests:

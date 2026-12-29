@@ -246,6 +246,26 @@ fn the_head_a_clone_keeps_of_its_remote_names_no_base() {
 }
 
 #[test]
+fn a_base_no_local_branch_holds_takes_no_upstream_of_a_branch_below_its_name() {
+    let repository = Scratch::new();
+    let dir = cases::with_remotes(&repository);
+    let below = ["feature/lend", "origin/develop"];
+    git(&dir, &["branch", "--quiet", "--track", below[0], below[1]]);
+    let scenario = cases::remotes(&repository.0).tracking(below[0], below[1]);
+    let plant = Scratch::new();
+    for store in [
+        YardGit::from_command(real_git),
+        simulated(&scenario, &plant.0),
+    ] {
+        assert_eq!(store.upstream(&dir, "feature").unwrap(), None);
+        assert_eq!(
+            store.fetched_base(&dir, "feature").unwrap(),
+            "refs/remotes/origin/feature"
+        );
+    }
+}
+
+#[test]
 fn a_branch_tracks_the_upstream_git_s_configuration_names_and_none_otherwise() {
     let real = YardGit::from_command(real_git);
     let expected = [

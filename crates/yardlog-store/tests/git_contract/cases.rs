@@ -63,7 +63,7 @@ fn origin_tracked_by(dir: &Path, branch: &str) -> GitScenario {
 
 /// `with_origin`, with the remote `up` at [`UP`]: `origin` also has `develop` and `feature`, and
 /// `up` has `develop`, none of them a local branch.
-fn with_remotes(dir: &Scratch) -> PathBuf {
+pub fn with_remotes(dir: &Scratch) -> PathBuf {
     let repo = with_origin(dir);
     git(&repo, &["remote", "add", "up", UP]);
     for remote in ["origin/develop", "origin/feature", "up/develop"] {
@@ -74,7 +74,7 @@ fn with_remotes(dir: &Scratch) -> PathBuf {
 }
 
 /// The simulator's [`with_remotes`].
-fn remotes(dir: &Path) -> GitScenario {
+pub fn remotes(dir: &Path) -> GitScenario {
     [
         "origin/develop",
         "origin/feature",
