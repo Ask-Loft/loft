@@ -3,11 +3,15 @@
 //! as paused by an interruption since the last of them was heard. The next command an agent runs
 //! on it records the interruption, with its start, its end and its session, and records it once.
 
+use std::collections::BTreeMap;
+use std::fs;
+
 use serde_json::{Value, json};
 use software_plant::Clock;
+use yardlog::merge::merge_file;
 
 use crate::common::snapshot::snapshot;
-use crate::common::yard::{EPOCH_TEXT, Yard, document};
+use crate::common::yard::{BRANCH, EPOCH_TEXT, Yard, document};
 use crate::common::{EPOCH, served};
 use crate::yard::assembly::endings::{approved_to_ship, merged_by, pr};
 use crate::yard::assembly::{ASK_AT_ORDER, assembly, started};
@@ -153,6 +157,71 @@ fn an_interruption_since_an_answer_no_agent_took_up_starts_at_that_answer_wherev
     let cycle = &carried_on["cycles"][0];
     assert_eq!(cycle["waiting"], 300, "{cycle}");
     assert_eq!(cycle["paused"], 600, "{cycle}");
+}
+
+/// The files of Yard Log of `yard`, by their names.
+fn files(yard: &Yard) -> BTreeMap<String, Vec<u8>> {
+    (fs::read_dir(yard.folder(BRANCH)).unwrap())
+        .map(|entry| entry.unwrap())
+        .filter(|entry| entry.file_type().unwrap().is_file())
+        .map(|entry| {
+            let name = entry.file_name().into_string().unwrap();
+            (name, fs::read(entry.path()).unwrap())
+        })
+        .collect()
+}
+
+/// Answers `block` in the copy `base` of the Yard Log of `yard`, `seconds` after [`EPOCH`], and
+/// gives the copy's files after it.
+fn answered_in(
+    yard: &mut Yard,
+    base: &BTreeMap<String, Vec<u8>>,
+    block: &str,
+    seconds: u64,
+) -> BTreeMap<String, Vec<u8>> {
+    keep(yard, base);
+    yard.clock = Clock::fixed(EPOCH + seconds);
+    let given = yard.answer(
+        "s1",
+        &json!([{ "block": block, "labels": ["Top"] }]).to_string(),
+    );
+    assert_eq!(given["outcome"], "answered", "{given}");
+    files(yard)
+}
+
+fn keep(yard: &Yard, files: &BTreeMap<String, Vec<u8>>) {
+    for (name, bytes) in files {
+        fs::write(yard.folder(BRANCH).join(name), bytes).unwrap();
+    }
+}
+
+#[test]
+fn an_interruption_since_answers_given_in_two_copies_git_joined_is_listed_from_the_last_of_them() {
+    let mut yard = started();
+    let question = |id: &str| {
+        json!({"id": id, "kind": "question", "stage": "order", "prompt": id, "header": id,
+               "options": [{"label": "Top"}, {"label": "Bottom"}]})
+    };
+    let asked = json!([question("q1"), question("q2")]).to_string();
+    yard.write("s1", &asked, &["--send"]);
+    yard.heard(&[("s1", EPOCH_TEXT)]);
+    let base = files(&yard);
+    let ours = answered_in(&mut yard, &base, "q1", 30);
+    let theirs = answered_in(&mut yard, &base, "q2", 300);
+    let joined = (ours.iter())
+        .map(|(name, ours)| {
+            let base = base.get(name).map(Vec::as_slice);
+            let text = merge_file(name, base, ours, &theirs[name]).unwrap();
+            (name.clone(), text.into_bytes())
+        })
+        .collect();
+    keep(&yard, &joined);
+    yard.clock = Clock::fixed(EPOCH + 900);
+    let answer = "2026-01-01T00:05:00Z";
+    let entry = listed(&yard);
+    assert_eq!(entry["pausedBy"], "interruption", "{entry}");
+    assert_eq!(entry["since"], answer, "{entry}");
+    assert_eq!(read_by_the_person(&yard)["interrupted"], answer);
 }
 
 #[test]

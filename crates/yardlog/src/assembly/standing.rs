@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 
 use crate::actor::act::{Actor, Agent, Time};
-use crate::log::{Happened, Root, YardLog};
+use crate::log::{Root, YardLog};
 use crate::query;
 use crate::record::assembly::{Assembly, Cycle};
 use crate::record::line::StationId;
@@ -94,12 +94,12 @@ pub struct Activity {
 }
 
 impl Activity {
-    /// That of the Yard Log whose root is `root`.
+    /// That of Yard Log `log`.
     #[must_use]
-    pub fn of(root: &Root) -> Self {
+    pub fn of(log: &YardLog) -> Self {
         Self {
-            acted: agent_acts(root).map(|(_, at)| at).max(),
-            answered: answers(root).max(),
+            acted: last_acted(&log.root),
+            answered: answers(log).max(),
         }
     }
 
@@ -128,6 +128,12 @@ pub(super) fn agent_acts(root: &Root) -> impl Iterator<Item = (&Agent, Time)> {
         })
 }
 
+/// When an agent last changed the Yard Log whose root is `root`.
+#[must_use]
+pub fn last_acted(root: &Root) -> Option<Time> {
+    agent_acts(root).map(|(_, at)| at).max()
+}
+
 /// The agents that wrote the Yard Log whose root is `root`, one for each session whose Acts it
 /// holds, in the order of their host and session.
 #[must_use]
@@ -141,12 +147,9 @@ pub fn sessions(root: &Root) -> Vec<&Agent> {
     found.into_values().collect()
 }
 
-/// When the person answered each submission of the Yard Log whose root is `root` that they did.
-pub(super) fn answers(root: &Root) -> impl Iterator<Item = Time> {
-    (root.submissions.iter())
-        .flat_map(|submission| &submission.changes)
-        .filter(|change| change.what == Happened::Answered)
-        .map(|change| change.act.at)
+/// When the person answered each submission of Yard Log `log` that they did.
+pub(super) fn answers(log: &YardLog) -> impl Iterator<Item = Time> {
+    (log.root.submissions.iter()).filter_map(|submission| query::answered_at(log, submission))
 }
 
 /// Where the Assembly whose Yard Log is `log` stands, or none for a plain Yard Log.
@@ -179,7 +182,7 @@ pub fn standing(log: &YardLog, on_base: bool) -> Option<Standing<'_>> {
         state,
         waiting,
         sessions: sessions(&log.root),
-        activity: Activity::of(&log.root),
+        activity: Activity::of(log),
         interrupted: None,
     })
 }

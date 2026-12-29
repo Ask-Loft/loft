@@ -5,11 +5,11 @@
 //! kept with it, at each listing.
 
 use serde_json::{Value, json};
-use yardlog::Time;
 use yardlog::actor::identity::session_key;
 use yardlog::assembly::figures::merged_at;
-use yardlog::assembly::standing::{Activity, State, sessions};
+use yardlog::assembly::standing::{Activity, State, last_acted, sessions};
 use yardlog::log::Root;
+use yardlog::{Time, YardLog};
 
 use crate::yard::home_json::time;
 use crate::yard::page::sessions::{Heard, stopped};
@@ -27,15 +27,28 @@ pub struct Writers {
 }
 
 impl Writers {
-    /// Those of the Yard Log whose root is `root`.
+    /// Those of the Yard Log whose root is `root`, as the root alone tells them. When the person
+    /// last answered is left out: its stages tell that, and only an Assembly's entry, for which
+    /// Yard Log is read whole ([`Writers::of_log`]), is read by it.
     pub fn of(root: &Root) -> Self {
         let sessions = sessions(root).into_iter();
         Self {
             sessions: sessions
                 .map(|agent| session_key(&agent.host, &agent.session))
                 .collect(),
-            activity: Activity::of(root),
+            activity: Activity {
+                acted: last_acted(root),
+                answered: None,
+            },
             ended: ended(root),
+        }
+    }
+
+    /// Those of Yard Log `log`.
+    pub fn of_log(log: &YardLog) -> Self {
+        Self {
+            activity: Activity::of(log),
+            ..Self::of(&log.root)
         }
     }
 

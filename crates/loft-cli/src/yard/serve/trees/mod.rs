@@ -21,7 +21,7 @@ use yardlog::assembly::standing::standing;
 use yardlog::assembly::titles;
 use yardlog::codec::ROOT;
 use yardlog::codec::labels::LABELS;
-use yardlog::log::{Block, Submission};
+use yardlog::log::{Block, Root, Submission};
 use yardlog::record::body::Body;
 use yardlog::record::keys::YardLogKey;
 use yardlog::{Time, YardLog, query};
@@ -362,15 +362,7 @@ fn read(
             return;
         }
     };
-    fields["key"] = json!(root.key.to_string());
-    fields["title"] = json!(root.title);
-    fields["revision"] = json!(root.revision);
-    fields["format"] = json!(root.format.to_string());
-    fields["closed"] = json!(root.closed.is_some());
-    fields["openedAt"] = json!(root.opened.at.to_string());
-    if let Some(closed) = &root.closed {
-        fields["closedAt"] = json!(closed.at.to_string());
-    }
+    say_root(fields, &root);
     summary.writers = Some(Writers::of(&root));
     let assembly = root.assembly.is_some();
     if !assembly && (inherited || root.closed.is_some()) {
@@ -384,6 +376,7 @@ fn read(
             return;
         }
     };
+    summary.writers = Some(Writers::of_log(&log));
     // A labels file that does not read gives no label, as before a publish wrote one.
     let label = store.labels().ok().flatten().map(|labels| labels.label);
     let entry = |on_base| {
@@ -428,6 +421,19 @@ fn read(
         summary.waits.push(wait);
     }
     fields["waiting"] = json!(count);
+}
+
+/// Says in `fields` what `root` alone gives of its Yard Log.
+fn say_root(fields: &mut Value, root: &Root) {
+    fields["key"] = json!(root.key.to_string());
+    fields["title"] = json!(root.title);
+    fields["revision"] = json!(root.revision);
+    fields["format"] = json!(root.format.to_string());
+    fields["closed"] = json!(root.closed.is_some());
+    fields["openedAt"] = json!(root.opened.at.to_string());
+    if let Some(closed) = &root.closed {
+        fields["closedAt"] = json!(closed.at.to_string());
+    }
 }
 
 /// What the list says of the Assembly whose Yard Log is `log`: its name, the short form of its

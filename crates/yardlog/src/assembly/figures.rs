@@ -9,7 +9,7 @@
 //! approval that ends a cycle belongs to the cycle it ends.
 
 use crate::assembly::standing::{Standing, State};
-use crate::log::{Given, Happened, Response, YardLog};
+use crate::log::{Given, Response, YardLog};
 use crate::query;
 use crate::record::assembly::{Assembly, Cause, Cycle, CycleEnd, Deed, Ending};
 use crate::record::body::{Body, TakenBy, Verdict};
@@ -172,12 +172,8 @@ fn paused(assembly: &Assembly, now: u64, interrupted: Option<Time>) -> Vec<Span>
 fn open(log: &YardLog, now: u64) -> Vec<Span> {
     let open = log.root.submissions.iter().filter_map(|submission| {
         let sent = submission.changes.first()?.act.at.unix_seconds();
-        let closed = submission
-            .changes
-            .iter()
-            .find(|change| matches!(change.what, Happened::Answered | Happened::Withdrawn))
-            .map_or(now, |change| change.act.at.unix_seconds());
-        Some((sent, closed.max(sent)))
+        let ended = query::ended(log, submission).map_or(now, |(_, at)| at.unix_seconds());
+        Some((sent, ended.max(sent)))
     });
     merged(open.collect())
 }

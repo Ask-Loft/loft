@@ -36993,6 +36993,12 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
         name: "an_interruption_since_an_answer_no_agent_took_up_starts_at_that_answer_wherever_it_is_given"
         body: 4b823e27ea7ca0bbede7099bf29b5749bd54b41cf1037a5cf049bef9fe43dd0c
+      - file: "crates/yardlog/tests/assembly/figures.rs"
+        name: "an_interruption_starts_no_earlier_than_the_last_of_the_answers_given_in_two_joined_copies"
+        body: 7ce3e6c6238d26f9559425803a0be1a16d3562eaf9496043b30ca17373da7f51
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
+        name: "an_interruption_since_answers_given_in_two_copies_git_joined_is_listed_from_the_last_of_them"
+        body: 802ac6b4657c7d54d232dc2f5dba112720f14103a1cc4d0689986bcaad6039ab
   - node: 01a23be9-04b6-7011-83c3-f81bbda07af4
     reviewed: ad32db7bf77089eefd1a85630c960fe47fff72adf7bcd898efe0dedff8997419
     tests:
@@ -37800,6 +37806,12 @@ links:
       - file: "crates/yardlog/tests/assembly/figures.rs"
         name: "a_cycle_s_time_waiting_is_the_time_outside_a_pause_that_a_submission_was_open"
         body: 7af4bbb63856f5c67c24b50a57698d7fc730a8b9f045b54e8098efd9f259fda2
+  - node: 01a2c29b-532b-75c3-a0c0-7a7280b437b3
+    reviewed: b057922f15fc623a7d38843294453747615bee809139cd5bf26e2404b27ee8ef
+    tests:
+      - file: "crates/yardlog/tests/assembly/figures.rs"
+        name: "a_submission_answered_in_part_in_each_of_two_joined_copies_waited_until_the_last_answer"
+        body: 00a74ae5689f8c0adba1ae8dbc3c053466fc7dfd9abf1a3987f759f51e730f72
   - node: 01a23be9-04b6-7011-83c3-f781dc45aeed
     reviewed: f6c948df4bc75b13851eef7e4ed101b706d9239c5a561a43a43350848d208afc
     tests:

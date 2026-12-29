@@ -62,7 +62,7 @@ pub(crate) fn interrupted_by(log: &YardLog, merged: Time, heard: &Sessions) -> O
             .collect();
         let activity = Activity {
             acted: acts().map(|(_, at)| at).max(),
-            answered: answers(&log.root).filter(|at| *at <= merged).max(),
+            answered: answers(log).filter(|at| *at <= merged).max(),
         };
         activity.interruption(&last, merged)
     };
