@@ -5,8 +5,9 @@
 //! it has there, right after the nearest of its siblings there that the document holds; a node the
 //! document holds already keeps the nodes beneath it. One `spec/` no longer holds there is removed.
 //! Each node and decision of the part writes the edges it writes there and carries the label
-//! binding it has there, and an edge whose end the document no longer holds is dropped. Every
-//! other node stays as the base holds it.
+//! binding it has there, and an edge whose end the document no longer holds is dropped. The
+//! registries gain each tag and category a node applies that `spec/` defines there and they lack.
+//! Every other node stays as the base holds it.
 
 use std::collections::BTreeSet;
 
@@ -40,6 +41,7 @@ pub(super) fn composed(part: &BTreeSet<Key>, pinned: &Document, based: &Document
     edges(&mut document, pinned, part);
     bindings(&mut document, pinned, part);
     tags(&mut document, pinned);
+    categories(&mut document, pinned);
     document
 }
 
@@ -207,4 +209,25 @@ fn tags(document: &mut Document, pinned: &Document) {
         .cloned()
         .collect::<Vec<_>>();
     document.tags.extend(missing);
+}
+
+/// Adds to the document's registry each category one of its Constraints is bound to that `pinned`
+/// defines and it does not.
+fn categories(document: &mut Document, pinned: &Document) {
+    let mut bound = BTreeSet::new();
+    document.walk(&mut |node| {
+        if let Node::Constraint(constraint) = node
+            && let Some(binding) = &constraint.binding
+        {
+            bound.insert(binding.category.clone());
+        }
+    });
+    let defined: BTreeSet<_> = (document.categories.iter())
+        .map(|category| category.name.clone())
+        .collect();
+    let missing = (pinned.categories.iter())
+        .filter(|category| bound.contains(&category.name) && !defined.contains(&category.name))
+        .cloned()
+        .collect::<Vec<_>>();
+    document.categories.extend(missing);
 }

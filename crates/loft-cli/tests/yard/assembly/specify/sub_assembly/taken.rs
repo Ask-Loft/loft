@@ -292,6 +292,45 @@ fn a_node_of_the_part_whose_kind_the_spec_diff_changed_is_written_in_its_new_kin
     assert_eq!(viewed["part"], json!({"holds": true}), "{viewed}");
 }
 
+/// Binds Catalog's Constraint [`SMALL`] to the category `storage.size`, which the registry gains.
+fn small_bound(scratch: &Scratch) {
+    let named = "at most a thousand books.\"\n";
+    let binding =
+        "    constraintBinding:\n      category: storage.size\n      requiredValue: \"1000\"\n";
+    scratch.edit(CATALOG_FILE, named, &format!("{named}{binding}"));
+    let mut registry = fs::read_to_string(scratch.file("categories.yaml")).unwrap();
+    registry.push_str(
+        "- key: 00000000-0000-4000-8000-0000000000c2\n  name: storage.size\n  \
+         definition: \"How many books a store holds.\"\n",
+    );
+    fs::write(scratch.file("categories.yaml"), registry).unwrap();
+    let formatted = scratch.loft(&["fmt"]);
+    assert!(formatted.status.success(), "{formatted:?}");
+}
+
+#[test]
+fn a_category_a_node_of_the_part_is_bound_to_joins_the_tree_s_registry() {
+    let change = |scratch: &Scratch| {
+        at_once(scratch);
+        share_it(scratch);
+        catalog(scratch, "a thousand", false);
+        small_bound(scratch);
+    };
+    let yard = main_with(
+        change,
+        (&[ADD_A_BOOK, CATALOG], &[SHARE_A_LIST]),
+        (&[ADD_A_BOOK, CATALOG], &[SERVED]),
+    );
+    let (sub, git) = sub_started(&yard, |_| {});
+    let (code, taken) = part(&yard, &git, &sub);
+    assert_eq!(code, Some(0), "{taken}");
+    let registry = fs::read_to_string(sub.file("categories.yaml")).unwrap();
+    assert!(registry.contains("name: storage.size"), "{registry}");
+    let (code, viewed) = write_in(&yard, &git, &sub, &viewed("view"), &[]);
+    assert_eq!(code, Some(0), "{viewed}");
+    assert_eq!(viewed["part"], json!({"holds": true}), "{viewed}");
+}
+
 #[test]
 fn the_brief_at_specify_says_to_write_the_part_with_the_command_and_then_record_the_view() {
     let yard = main_three_ways();
