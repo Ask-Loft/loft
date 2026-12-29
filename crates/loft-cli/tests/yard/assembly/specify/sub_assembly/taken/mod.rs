@@ -4,11 +4,12 @@
 //! file, and it writes nothing to Yard Log. A branch whose Yard Log is no sub-assembly's, a
 //! sub-assembly past Specify, a main no worktree holds, one sent back since its approval, one whose
 //! branch git cannot search and one whose branch holds its approved state in no commit are refused,
-//! changing no file. What a part carries beside its nodes' words, and its labels, are in the files
-//! beside this one.
+//! changing no file. What a part carries beside its nodes' words, its labels, and a node moved out
+//! of one the part removes are in the files beside this one.
 
 mod carried;
 mod labels;
+mod moved;
 
 use std::fs;
 

@@ -3,7 +3,8 @@
 //! decision of the part as the main's `spec/` at the pinned commit has it. A node of the part that
 //! `spec/` holds there comes alone, its own content without the nodes beneath it, under the parent
 //! it has there, right after the nearest of its siblings there that the document holds; a node the
-//! document holds already keeps the nodes beneath it. One `spec/` no longer holds there is removed.
+//! document holds already keeps the nodes beneath it. One `spec/` no longer holds there is removed,
+//! once the part's nodes are brought, with the nodes beneath it but those `spec/` moved out of it.
 //! Each node and decision of the part writes the edges it writes there and carries the label
 //! binding it has there, and an edge whose end the document no longer holds is dropped. The
 //! registries gain each tag and category a node applies that `spec/` defines there and they lack.
@@ -34,15 +35,15 @@ pub(super) fn composed(
     based: &Document,
 ) -> Result<Document, String> {
     let mut document = based.clone();
-    for key in part {
-        if edit::find(pinned, *key).is_none() {
-            removed(&mut document, *key);
-        }
-    }
     let mut order = Vec::new();
     pinned.walk(&mut |node| order.extend(node.id().filter(|id| part.contains(&id.key()))));
     for id in order {
         brought(&mut document, pinned, id);
+    }
+    for key in part {
+        if edit::find(pinned, *key).is_none() {
+            removed(&mut document, pinned, *key);
+        }
     }
     for decision in (pinned.decisions.iter()).filter(|decision| part.contains(&decision.id.key())) {
         decided(&mut document, decision.clone());
@@ -135,10 +136,13 @@ fn kept(document: &Document, mut binding: Binding) -> Binding {
     binding
 }
 
-/// Removes the node or decision `key` finds from `document`, with every node beneath it.
-fn removed(document: &mut Document, key: Key) {
+/// Removes the node or decision `key` finds from `document`, with every node beneath it but each
+/// that `pinned` holds, which moves first to its place there with the nodes beneath it: a node the
+/// main's `spec/` moved out of the removed one is not removed with it. One whose parent there
+/// `document` does not hold goes with it, for the caller's comparison to name.
+fn removed(document: &mut Document, pinned: &Document, key: Key) {
     let node = match edit::find(document, key) {
-        Some(Found::Node(node)) => node.id(),
+        Some(Found::Node(node)) => node,
         Some(Found::Decision(_)) => {
             document
                 .decisions
@@ -147,9 +151,26 @@ fn removed(document: &mut Document, key: Key) {
         }
         None => return,
     };
-    if let Some(node) = node {
-        let _ = edit::detach(document, node);
+    let Some(id) = node.id() else {
+        return;
+    };
+    let mut held = Vec::new();
+    let mut below = node.children();
+    while let Some(child) = below.pop() {
+        match child.id() {
+            Some(id) if matches!(edit::find(pinned, id.key()), Some(Found::Node(_))) => {
+                held.push(id);
+            }
+            _ => below.extend(child.children()),
+        }
     }
+    for moved in held {
+        if let Some((parent, siblings)) = edit::siblings(pinned, moved) {
+            let position = position(document, &parent, moved, &siblings);
+            let _ = edit::move_node(document, moved, parent, position);
+        }
+    }
+    let _ = edit::detach(document, id);
 }
 
 /// Brings the node `id` into `document` as `pinned` holds it, alone, at its place there: a node

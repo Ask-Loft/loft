@@ -40899,6 +40899,12 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "the_part_is_written_onto_the_tree_so_that_a_view_of_it_holds_the_part_and_nothing_else"
         body: 37c5bc4008ca1054157ce99fe3479ccf120502ce2686feb3d763403fc5dcb67f
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/moved.rs"
+        name: "a_node_moved_and_changed_out_of_a_node_the_part_removes_keeps_the_nodes_beneath_it"
+        body: e95ec4984e0432a9877588deb4466c8c8c282a07a5e7517dac30936bd8efbdd2
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/moved.rs"
+        name: "a_node_moved_out_of_a_node_the_part_removes_into_one_the_part_adds_stands_there"
+        body: f1361d9f042151179ebc135b7cb9efb34e29e7025df4f8666fd5bef24410d77f
   - node: 01a2bc0a-10be-7187-b2ae-a3d2e18b48b2
     reviewed: 25afbce1b6e3b00ffc64155eba1e83542599db22ad3d439ff034cfaffc7a7b09
     tests:
@@ -40917,6 +40923,12 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "every_node_outside_the_part_is_put_back_as_the_base_holds_it"
         body: 7eafffeb1bfddfe14e084c5e484d4e9f0cbaaad201708e8daccd6bc22e06e0a4
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/moved.rs"
+        name: "a_node_only_moved_out_of_a_node_the_part_removes_stands_at_its_new_place_as_the_base_holds_it"
+        body: da4a9e0b982538b76a9d0ea6b41cf23cfb41356cbdce09ac5a0a642af8803766
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/moved.rs"
+        name: "a_node_moved_out_of_a_node_the_part_removes_into_one_the_part_adds_stands_there"
+        body: f1361d9f042151179ebc135b7cb9efb34e29e7025df4f8666fd5bef24410d77f
   - node: 01a2bc0a-10be-7187-b2ae-a3d578cc03cf
     reviewed: bed59c59263c7ab25a496213735a7958249668a0203c31b74f0eecb45a9b1eda
     tests:
