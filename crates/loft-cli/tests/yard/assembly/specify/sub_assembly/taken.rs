@@ -251,6 +251,47 @@ fn a_later_part_takes_a_component_the_base_already_holds_as_the_base_holds_it() 
     assert_eq!(viewed["part"], json!({"holds": true}), "{viewed}");
 }
 
+/// Gives Catalog [`SMALL`] as a Quality Attribute in place of its Constraint, under the same key.
+fn small_as_a_quality(scratch: &Scratch) {
+    let text = format!(
+        "key: {CATALOG}\nslug: catalog\nname: \"Catalog\"\nqualityAttributes:\n  - key: {SMALL}\n    \
+         name: \"The catalog shall answer a search within 2 seconds at the 95th percentile.\"\n    \
+         qaKind: latency\n    qualityTarget:\n      metric: \"catalog.search.wall-time\"\n      \
+         band:\n        kind: at_most\n        upper: \"2\"\n      unit: \"s\"\n      \
+         aggregation: p95\n      scenario: \"a search of a thousand books\"\n      \
+         environment: \"the reference machine\"\n"
+    );
+    fs::write(scratch.file(CATALOG_FILE), text).unwrap();
+    let formatted = scratch.loft(&["fmt"]);
+    assert!(formatted.status.success(), "{formatted:?}");
+}
+
+#[test]
+fn a_node_of_the_part_whose_kind_the_spec_diff_changed_is_written_in_its_new_kind() {
+    let change = |scratch: &Scratch| {
+        at_once(scratch);
+        share_it(scratch);
+        catalog(scratch, "a thousand", false);
+        small_as_a_quality(scratch);
+    };
+    let yard = main_with(
+        change,
+        (&[ADD_A_BOOK, CATALOG], &[SHARE_A_LIST]),
+        (&[ADD_A_BOOK, CATALOG], &[SERVED]),
+    );
+    // The base holds Catalog with its Constraint, which the main's spec diff makes a Quality
+    // Attribute under the same key.
+    let (sub, git) = sub_started(&yard, |scratch| catalog(scratch, "a thousand", false));
+    let (code, taken) = part(&yard, &git, &sub);
+    assert_eq!(code, Some(0), "{taken}");
+    let written = fs::read_to_string(sub.file(CATALOG_FILE)).unwrap();
+    assert!(written.contains("qualityAttributes:"), "{written}");
+    assert!(!written.contains("constraints:"), "{written}");
+    let (code, viewed) = write_in(&yard, &git, &sub, &viewed("view"), &[]);
+    assert_eq!(code, Some(0), "{viewed}");
+    assert_eq!(viewed["part"], json!({"holds": true}), "{viewed}");
+}
+
 #[test]
 fn the_brief_at_specify_says_to_write_the_part_with_the_command_and_then_record_the_view() {
     let yard = main_three_ways();

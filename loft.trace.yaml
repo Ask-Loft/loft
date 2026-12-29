@@ -40884,6 +40884,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
         name: "the_part_is_written_onto_the_tree_so_that_a_view_of_it_holds_the_part_and_nothing_else"
         body: 37c5bc4008ca1054157ce99fe3479ccf120502ce2686feb3d763403fc5dcb67f
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken.rs"
+        name: "a_node_of_the_part_whose_kind_the_spec_diff_changed_is_written_in_its_new_kind"
+        body: 0ebed10136e71a0e72d1289fd113ae1576a3930a819b9468f2159c1f83e7fc90
   - node: 01a2bc0a-10be-7187-b2ae-a3d169be127f
     reviewed: c822b860b148fe264af60125d41fd0837e803a21848065b30c0b41959874c74c
     tests:

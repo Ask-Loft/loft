@@ -76,8 +76,10 @@ fn removed(document: &mut Document, key: Key) {
 
 /// Brings the node `id` into `document` as `pinned` holds it, alone, at its place there: a node
 /// `document` holds takes its own content and moves there, keeping the nodes beneath it, and one
-/// it does not hold is put there. A node whose parent `document` does not hold stays out, for the
-/// caller's comparison to name.
+/// it does not hold is put there. One `document` holds in another kind under the same key, as a
+/// Constraint that `pinned` holds as a Quality Attribute, is taken out with every node beneath it
+/// and the node of the new kind put there. A node whose parent `document` does not hold stays out,
+/// for the caller's comparison to name.
 fn brought(document: &mut Document, pinned: &Document, id: NodeId) {
     let Some(Found::Node(node)) = edit::find(pinned, id.key()) else {
         return;
@@ -90,7 +92,14 @@ fn brought(document: &mut Document, pinned: &Document, id: NodeId) {
         (Parent::Root(_), OwnedNode::RootComponent(root)) => Parent::Root(Some(root.slug.clone())),
         (parent, _) => parent,
     };
-    let held = edit::find(document, id.key()).is_some();
+    let old = match edit::find(document, id.key()) {
+        Some(Found::Node(node)) => node.id(),
+        _ => None,
+    };
+    if let Some(old) = old.filter(|old| *old != id) {
+        let _ = edit::detach(document, old);
+    }
+    let held = old == Some(id);
     if held && edit::replace(document, alone.clone()).is_err() {
         return;
     }
