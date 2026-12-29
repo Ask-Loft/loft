@@ -90,6 +90,8 @@ requirements:
         name: "Without `--reports`, each version of a `loft` block in the result carries the size of its report as JSON in bytes, and no report."
       - key: 01a16979-7fc8-7561-aa3e-41cacdaab526
         name: "Without `--reports`, each version of a `loft` block in the result carries the number of items of each list its report counts, by the list's path."
+      - key: 01a2bdcb-850e-761b-b963-5966cc7b575e
+        name: "The lists counted of a `spec-change` report and of a `publish` report include the list of the files it records as added, changed or removed."
       - key: 01a16880-126c-7301-9603-b98ee4fc50ed
         name: "Without `--reports`, a `loft` block in the result keeps its view, its note, its reasons and where and when its report was recorded."
       - key: 01a16880-126c-7301-9603-b98f56f34cf8

@@ -96,6 +96,17 @@ requirements:
         name: "Each decision that the spec diff retires is listed as retired."
       - key: 01a23be7-429d-77c1-ae82-14928be5ed9d
         name: "The counts give the nodes the spec diff adds, changes and removes, for each kind of node."
+  - key: 01a2bdcb-850b-7653-835e-81707bd6720d
+    statement:
+      form: ubiquitous
+      system: "Yard Client"
+      shall: "give for an Assembly's spec diff each of `spec/lint.yaml` and `spec/berth.yaml` that it adds, changes or removes."
+    body: "Neither file holds a node, so the blast radius and the counts say nothing of it."
+    criteria:
+      - key: 01a2bdcb-850b-7653-835e-8171849705ae
+        name: "Each such file is given by its path and how it changed."
+      - key: 01a2bdcb-850b-7653-835e-81720fd85be9
+        name: "A spec diff that changes only such a file does not read as no change."
   - key: 01a280cd-0240-77bd-b875-4b2087d26bec
     statement:
       form: ubiquitous

@@ -66,6 +66,21 @@ requirements:
         name: "The command writes nothing to Yard Log or to the tree."
       - key: 01a24069-2eb7-7002-a4d1-b96f979a23b3
         name: "The brief says whether the session that asks for it recorded anything in Yard Log before the cycle the Assembly is in started, such as starting the Assembly."
+  - key: 01a2bdcb-850b-7653-835e-817340f31aa0
+    statement:
+      form: optional
+      where: "the spec diff the person approved adds, changes or removes `spec/lint.yaml` or `spec/berth.yaml`"
+      system: "`loft yard assembly brief`"
+      shall: "name each such file in every brief that gives the spec diff."
+    criteria:
+      - key: 01a2bdcb-850b-7653-835e-817466dfd781
+        name: "At Build, the brief gives each such file by its path and how it changed."
+      - key: 01a2bdcb-850b-7653-835e-817584bc9b38
+        name: "At QA, the brief gives each such file by its path and how it changed."
+      - key: 01a2bdcb-850b-7653-835e-8176ad3cdbcf
+        name: "Where the spec diff changes only such a file, the brief says that it changes no node, not that it changes nothing."
+      - key: 01a2bdcb-850b-7653-835e-81776400d218
+        name: "Where the spec diff changes only such a file, the brief gives the answer the person approved, or the words of an `approval` with no answer, as it does where the spec diff changes nothing."
   - key: 01a24043-6b89-71c6-bc34-9e53ddcdbf90
     statement:
       form: event_driven

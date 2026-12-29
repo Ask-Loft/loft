@@ -1,7 +1,7 @@
 key: 01a144ee-c59f-7034-9c62-3c4adf1f3011
 slug: loft-status
 name: "`loft status`"
-body: "Reports where the tree stands: the lock it was last published as and whether it still matches it, the state of the git repository that holds it, and, against a base revision, the nodes and decisions that were added, changed and removed since the branch left it. It is a report for an agent host or a person to read between edits, so it exits 0 whatever it finds, and, since a host may run it every few seconds, it sends no command event and asks for no update."
+body: "Reports where the tree stands: the lock it was last published as and whether it still matches it, the state of the git repository that holds it, and, against a base revision, the nodes and decisions that were added, changed and removed since the branch left it, and each of `spec/lint.yaml` and `spec/berth.yaml` that was. It is a report for an agent host or a person to read between edits, so it exits 0 whatever it finds, and, since a host may run it every few seconds, it sends no command event and asks for no update."
 tags:
   - needs-repository
   - reads-tree
@@ -71,6 +71,26 @@ requirements:
         name: "A removed node carries the label, file, line and column that the base commit gives it."
       - key: 01a144ee-c59f-7034-9c62-3c5d6e2d5850
         name: "The base commit's nodes are read from git, not from the working tree."
+  - key: 01a2bdcb-8506-72ce-a87d-01280ae2cae8
+    statement:
+      form: optional
+      where: "`--base <revision>` is given"
+      system: "`loft status`"
+      shall: "report each of `spec/lint.yaml` and `spec/berth.yaml` that was added, changed or removed since the commit where HEAD left the revision."
+    body: "The lint configuration and the monitoring declaration hold no node, so a change to one of them alone leaves the lists of nodes and decisions empty."
+    criteria:
+      - key: 01a2bdcb-8506-72ce-a87d-0129e981ef9f
+        name: "A file that the tree holds and the base commit does not is reported as added."
+      - key: 01a2bdcb-8506-72ce-a87d-012a824942a4
+        name: "A file that the base commit holds and the tree does not is reported as removed."
+      - key: 01a2bdcb-8506-72ce-a87d-012bc7f9059c
+        name: "A file whose text differs from the base commit's is reported as changed."
+      - key: 01a2bdcb-8506-72ce-a87d-012cea0fab64
+        name: "A file whose text is the base commit's is not reported."
+      - key: 01a2bdcb-8506-72ce-a87d-012d4bc1b6f8
+        name: "Each file is reported by its path and how it changed, apart from the nodes and decisions."
+      - key: 01a2bdcb-8506-72ce-a87d-012e1e40a7fc
+        name: "Without `--format json`, the line that names the base revision names each such file and how it changed."
   - key: 01a144ee-c59f-7034-9c62-3c5ed9bde8fb
     statement:
       form: unwanted
@@ -133,3 +153,7 @@ requirements:
         name: "The label of a node without one is `null`."
       - key: 01a144ee-c59f-7034-9c62-3c6b64e2ece5
         name: "The base's added, changed and removed lists are left out when `--base` is not given."
+      - key: 01a2bdcb-8506-72ce-a87d-012f5974a664
+        name: "The base's list of files is empty when neither `spec/lint.yaml` nor `spec/berth.yaml` differs from the base commit's."
+      - key: 01a2bdcb-8506-72ce-a87d-01305cabced5
+        name: "The base's list of files is left out when `--base` is not given."

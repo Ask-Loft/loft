@@ -54,6 +54,21 @@ requirements:
         name: "The view names the base revision it compares with, and the commit it was recorded at."
       - key: 01a1646f-546d-7042-befd-eac7b48cb905
         name: "A view of no change says that the specification has not changed since the base revision."
+  - key: 01a2bdcb-850c-7722-9c5e-7025d5027549
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "name in a `spec-change` view each of `spec/lint.yaml` and `spec/berth.yaml` that the view records as added, changed or removed."
+    body: "Neither file holds a node, so neither the diagram nor the diff beneath it shows a change to it. A person asked to approve the change learns from the name that there is a file to read."
+    criteria:
+      - key: 01a2bdcb-850c-7722-9c5e-70263bb2fe03
+        name: "Each such file is named by its path, with its change in a word."
+      - key: 01a2bdcb-850c-7722-9c5e-7027413a528c
+        name: "The files are named above the diagram."
+      - key: 01a2bdcb-850c-7722-9c5e-7028c126f6dc
+        name: "A view in which only such a file changed does not say that the specification has not changed."
+      - key: 01a2bdcb-850c-7722-9c5e-7029863a0a8a
+        name: "A view recorded without its files is drawn as it was drawn when it was recorded."
   - key: 01a2046e-7c51-7263-ba8e-a7c8656c2277
     statement:
       form: ubiquitous
