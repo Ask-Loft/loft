@@ -14,6 +14,7 @@
 use std::path::Path;
 
 use serde_json::{Value, json};
+use yardlog::Actor;
 use yardlog::input::LoftRequest;
 use yardlog::record::body::{Loft, View};
 use yardlog::write::published::Unpublished;
@@ -94,8 +95,17 @@ fn attempt(dir: &Path, args: PublishedArgs) -> Result<Value, Failure> {
     };
     let loft = publish_view(&views, args.note).map_err(|error| refused(&branch, &held, error))?;
     let agent = caller.agent().clone();
+    // The merge that brought an Assembly's Yard Log into this tree, where no one recorded it, is
+    // recorded first, as git gives it, in the same write: a refused publish records neither.
+    let sighting = match &held {
+        Held::Log(log) => branch.sighting(log)?,
+        Held::Newer(_) | Held::Absent => None,
+    };
     let applied = branch.update(|current| {
         let mut log = current.ok_or_else(|| Unapplied::Refused(absent()))?;
+        if let Some(sighting) = sighting {
+            sighting.record(&mut log, Actor::Agent(agent.clone()), at);
+        }
         let recorded = yardlog::write::published::record(&mut log, loft, agent, at)
             .map_err(|refused| Unapplied::Refused(unpublished(&refused)))?;
         Ok((log, recorded))

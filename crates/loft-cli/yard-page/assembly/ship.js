@@ -56,7 +56,8 @@ function mergeLine(assembly) {
   const merged = assembly.merged;
   if (merged) {
     const at = merged.mergedAt ?? merged.act.at;
-    return h('p', { class: 'merge' }, 'Merged as ', h('code', {}, String(merged.commit).slice(0, 10)), ', ', h('time', { datetime: at }, when(at)), '; the agent learned of it from the forge.');
+    const learned = merged.source === 'base' ? 'Yard Client learned of it from the base branch' : 'the agent learned of it from the forge';
+    return h('p', { class: 'merge' }, 'Merged as ', h('code', {}, String(merged.commit).slice(0, 10)), ', ', h('time', { datetime: at }, when(at)), `; ${learned}.`);
   }
   if (assembly.state === 'shipped') return h('p', { class: 'merge' }, 'Merged: the base branch holds its Yard Log.');
   return h('p', { class: 'merge is-none' }, 'Not merged yet.');

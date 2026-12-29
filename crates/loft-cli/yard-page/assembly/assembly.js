@@ -44,12 +44,25 @@ export function stationTitles(assembly) {
 }
 
 /**
- * How long the cycles of a station took, from each start to its end, where every one ended.
- * @param {Cycle[]} cycles
+ * When `cycle` of `assembly` ended: a cycle the merge ended, when the Assembly was merged, where
+ * the merge records that time, as its figures count it; any other, at the act that ended it.
+ * @param {Cycle} cycle
+ * @param {any} assembly
  */
-function took(cycles) {
+export function endedAt(cycle, assembly) {
+  const merged = cycle.end?.how === 'merged' ? assembly.merged?.mergedAt : undefined;
+  return merged ?? cycle.end?.act.at;
+}
+
+/**
+ * How long the cycles of a station of `assembly` took, from each start to its end, where every one
+ * ended.
+ * @param {Cycle[]} cycles
+ * @param {any} assembly
+ */
+function took(cycles, assembly) {
   if (!cycles.length || cycles.some((cycle) => !cycle.end)) return undefined;
-  return cycles.reduce((sum, cycle) => sum + (ms(cycle.end?.act.at) - ms(cycle.started.at)), 0);
+  return cycles.reduce((sum, cycle) => sum + (ms(endedAt(cycle, assembly)) - ms(cycle.started.at)), 0);
 }
 
 /**
@@ -75,7 +88,7 @@ export function stationsOf(assembly) {
       title: station.title,
       state,
       current,
-      took: state === 'done' ? took(cycles) : undefined,
+      took: state === 'done' ? took(cycles, assembly) : undefined,
       cycles,
       returns,
       opens: station.opens ? gates.get(station.opens) : undefined,

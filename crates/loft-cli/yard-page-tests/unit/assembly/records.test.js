@@ -19,6 +19,7 @@ import * as modal from '../../../yard-page/shell/modal.js';
 import { assemblyHead } from '../../../yard-page/assembly/head/head.js';
 import { placeOfBlock } from '../../../yard-page/assembly/record.js';
 import { checksAtBuild } from '../../../yard-page/assembly/records.js';
+import { stationsOf } from '../../../yard-page/assembly/assembly.js';
 import { NODES, T, atQa, delivered, drawing, heard, returnFold, view } from './delivered.js';
 import { EXPLORE, MAIN, open } from '../fixtures.js';
 
@@ -1544,6 +1545,29 @@ test('the shipping shows the commit pushed, the pull request, the merge with its
   assert.match(shipping.querySelector('.merge').textContent, /^Merged as 4444444444, .*; the agent learned of it from the forge\.$/);
   assert.equal(shipping.querySelector('.publish p').textContent, 'Published, labeled A-1, binding 2 nodes of its specification.');
   assert.deepEqual([...shipping.querySelectorAll('.labeled-nodes .label')].map((label) => label.textContent), ['F-9', 'AC-40']);
+});
+
+test('a merge Yard Client saw on the base branch says that Yard Client learned of it there', () => {
+  const made = delivered();
+  made.assembly.merged = { ...made.assembly.merged, source: 'base' };
+  const shipping = view(made, 'ship', 'c9').shown.querySelector('.shipping');
+  assert.match(shipping.querySelector('.merge').textContent, /^Merged as 4444444444, .*; Yard Client learned of it from the base branch\.$/);
+});
+
+test('a cycle the merge ended reads as ended when the Assembly was merged, and its station as done by then', () => {
+  const made = delivered();
+  const ended = () => {
+    const events = [...view(made, 'ship', 'c9').shown.querySelectorAll('.cycle-event')];
+    const event = events.find((each) => heard(each).startsWith('Ended with the merge'));
+    return event?.querySelector('time')?.getAttribute('datetime');
+  };
+  // A shipped Assembly is at no station, as a read gives it.
+  const ship = () => stationsOf({ ...made.assembly, station: undefined }).find((station) => station.id === 'ship');
+  assert.equal(ended(), T('14:25'));
+  assert.equal(ship()?.took, 25 * 60 * 1000);
+  delete made.assembly.merged.mergedAt;
+  assert.equal(ended(), T('14:30'), 'with no time of merge, at the act that recorded it');
+  assert.equal(ship()?.took, 30 * 60 * 1000);
 });
 
 test("a dropped Assembly's Ship record shows whether its pull request was closed", () => {

@@ -7,7 +7,7 @@ use yardlog::record::assembly::{
     Assembly, Commit, Cycle, CycleEnd, Deed, Ending, Pause, PullRequest, Return,
 };
 use yardlog::record::line::{Line, StationGate};
-use yardlog::write::ship::PullState;
+use yardlog::write::ship::{self, PullState};
 use yardlog::{Actor, YardLog, query};
 
 use super::render::{act, actor, put};
@@ -48,7 +48,7 @@ pub fn section(log: &YardLog, on_base: bool) -> Option<Value> {
     fields.insert("gates".to_owned(), gate_states(log, &assembly.line));
     put(&mut fields, "specDiff", super::render_spec_diff::of(log));
     let mut cycles: Vec<Value> = assembly.cycles.iter().map(cycle).collect();
-    let figures = super::render_figures::onto(log, standing.interrupted, &mut cycles);
+    let figures = super::render_figures::onto(log, &standing, &mut cycles);
     fields.insert("cycles".to_owned(), Value::Array(cycles));
     put(&mut fields, "figures", figures);
     let pauses: Vec<Value> = assembly.pauses.iter().map(pause).collect();
@@ -98,8 +98,8 @@ fn endings(log: &YardLog, assembly: &Assembly, state: State, fields: &mut Map<St
             "mergedAt",
             merged.at.map(|at| json!(at.to_string())),
         );
-        // A merge is recorded only as the agent read it from the forge.
-        merge.insert("source".to_owned(), json!("forge"));
+        // The agent records a merge it read from the forge; Yard Client one the base branch shows.
+        merge.insert("source".to_owned(), json!(ship::source(assembly)));
         fields.insert("merged".to_owned(), Value::Object(merge));
     }
     if state == State::Shipped {

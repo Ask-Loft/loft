@@ -1,11 +1,12 @@
 //! How an Assembly ends a cycle or ends for good: sent back to an earlier station, shipped
-//! through its pull request, dropped for the person's reason, and kept from the base branch once
-//! dropped.
+//! through its pull request or by a merge the base branch shows, dropped for the person's reason,
+//! and kept from the base branch once dropped.
 
 mod back;
 mod check;
 mod drop;
 mod labels;
+mod seen;
 mod ship;
 mod under_lock;
 

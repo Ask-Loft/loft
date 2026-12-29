@@ -315,8 +315,9 @@ pub fn shown(
     if let Some(left_out) = left_out {
         fields["leftOut"] = json!(left_out);
     }
-    let closed_by_merge = !log.is_closed() && branch.closed_by_merge(&log)?;
-    fields["yardLog"] = root(&log, closed_by_merge);
+    // An Assembly whose agent closed Yard Log before the merge is shipped all the same.
+    let on_base = branch.closed_by_merge(&log)?;
+    fields["yardLog"] = root(&log, on_base);
     if let Some(assembly) = fields["yardLog"].get_mut("assembly") {
         // A labels file that does not read gives no label, as before a publish wrote one.
         if let Ok(Some(labels)) = branch.store.labels() {

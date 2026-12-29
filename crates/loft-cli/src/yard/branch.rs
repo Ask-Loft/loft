@@ -1,13 +1,15 @@
 //! The branch's Yard Log a command acts on: the worktree that holds the command's directory,
 //! the branch it is on, and the base branch whose tip decides whether a merge closed Yard Log.
 //! Yard Log is opened settled: where a merge left it unsettled, the command settles it under
-//! its lock, as one Act, before it acts.
+//! its lock, as one Act, before it acts. An Assembly's merge that the base branch shows is
+//! recorded as it is opened, as git gives it.
 
 use std::path::Path;
 
 use serde_json::{Value, json};
 use yardlog::codec::ROOT;
 use yardlog::write::Facts;
+use yardlog::write::ship::{self, Seen};
 use yardlog::{Actor, Time, YardLog};
 use yardlog_store::git::YardGit;
 use yardlog_store::{Held, Place, YardStore, YardStoreError};
@@ -144,30 +146,105 @@ impl Branch {
         }
     }
 
-    /// Yard Log as it is, settled first where a merge left it unsettled; `actor` makes the
-    /// settling's Act at `at`.
+    /// Yard Log as it is, settled first where a merge left it unsettled, and with the merge the
+    /// base branch shows recorded where Yard Client records it ([`Branch::sighting`]); `actor`
+    /// makes their Act at `at`.
     pub fn open(
         &self,
         at: Time,
         actor: impl FnOnce() -> Result<Actor, Failure>,
     ) -> Result<Held, Failure> {
+        self.opened(at, actor, true)
+    }
+
+    /// Yard Log of a branch the worktree is not on, as it is, never settled: only the merge the
+    /// base branch shows is recorded, where the worktree is on that base branch.
+    pub fn open_unsettled(
+        &self,
+        at: Time,
+        actor: impl FnOnce() -> Result<Actor, Failure>,
+    ) -> Result<Held, Failure> {
+        self.opened(at, actor, false)
+    }
+
+    fn opened(
+        &self,
+        at: Time,
+        actor: impl FnOnce() -> Result<Actor, Failure>,
+        settles: bool,
+    ) -> Result<Held, Failure> {
         let held = self.store.read()?;
         let Held::Log(log) = &held else {
             return Ok(held);
         };
-        if log.root.unsettled_since.is_none() {
+        let unsettled = settles && log.root.unsettled_since.is_some();
+        let sighting = self.sighting(log)?;
+        if !unsettled && sighting.is_none() {
             return Ok(held);
         }
         let actor = actor()?;
         // Yard Log removed since it was read, as by a checkout, is left absent: nothing settles.
         let _gone = self.update(|current| match current {
             Some(mut log) => {
-                yardlog::write::settle::settle(&mut log, at, actor);
+                if unsettled {
+                    yardlog::write::settle::settle(&mut log, at, actor.clone());
+                }
+                if let Some(sighting) = sighting {
+                    sighting.record(&mut log, actor, at);
+                }
                 Ok((log, ()))
             }
             None => Err(Unapplied::Refused(())),
         })?;
         Ok(self.store.read()?)
+    }
+
+    /// What git shows of the merge of the Assembly whose Yard Log is `log`, where Yard Client
+    /// records it (the Feature "Ship an Assembly"): the Assembly awaits its merge, its base branch
+    /// holds Yard Log, and the worktree is on the Assembly's branch or on that base branch. The
+    /// end of the cycle records the head and the commits only where it is on the Assembly's.
+    pub fn sighting(&self, log: &YardLog) -> Result<Option<Sighting>, Failure> {
+        if !ship::awaits_merge(log) || !self.closed_by_merge(log)? {
+            return Ok(None);
+        }
+        let tree = self.tree();
+        let on = self.git.branch(tree)?;
+        let own = on.as_deref() == Some(self.store.branch());
+        if !own && on.as_deref() != Some(log.root.base.as_str()) {
+            return Ok(None);
+        }
+        let root = format!("{}/{ROOT}", self.store.folder_rel());
+        let Some(arrival) = self.git.reached(tree, &log.root.base, &root)? else {
+            return Ok(None);
+        };
+        let facts = if own {
+            self.facts(Some(log), None)?
+        } else {
+            Facts::default()
+        };
+        Ok(Some(Sighting {
+            arrival: (arrival.commit, arrival.at),
+            head: self.git.head(tree)?,
+            facts,
+        }))
+    }
+}
+
+/// What git shows of an Assembly's merge, read before Yard Log's lock is taken: the oldest commit
+/// of the base branch's first-parent chain that added Yard Log, at its committer time; the commit
+/// checked out; and what the end of the cycle is given.
+pub struct Sighting {
+    arrival: Seen,
+    head: Option<String>,
+    facts: Facts,
+}
+
+impl Sighting {
+    /// Records in `log`, by `actor` at `at`, the merge this shows, dated as git gives it, where
+    /// the Assembly still awaits it under Yard Log's lock.
+    pub fn record(self, log: &mut YardLog, actor: Actor, at: Time) {
+        let merge = ship::merge_from_base(log, self.arrival, self.head);
+        ship::seen(log, merge, (actor, at), &self.facts);
     }
 }
 

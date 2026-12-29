@@ -35709,18 +35709,51 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "a_read_gives_the_pull_request_and_a_later_record_replaces_its_state_keeping_the_earlier"
         body: 17d3cb30c28a5c883a995031b5660fdd24c6bca47f6b007e9443dd647da03a55
+  - node: 01a2c049-eab2-7572-a70c-a2220ef018e2
+    reviewed: 445e53919c10fccd2540b6320c2a00d25aea86a982d7ae4fc5db87127c9bd46d
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "an_assembly_whose_agent_closed_yard_log_before_the_merge_reads_as_shipped_keeping_the_close"
+        body: 0879f2cc4588c4f9cb4a7410095e276a07b948d91240aef2d76f53b67f19f785
+  - node: 01a2c049-eab2-7572-a70c-a2246bc07492
+    reviewed: 0675d8814493fcb9a46a8b7b599503d397ffa652898d2f81b1eec1b08e5758fa
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_read_records_the_merge_commit_that_brought_yard_log_into_the_base_branch"
+        body: 27fb6b8605f979f55c75bfd7215b1f8cb9e75692869d92505a9e0bbacbdd81dd
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "the_page_s_read_from_a_tree_on_the_base_branch_records_the_merge_with_no_head"
+        body: 92ed7da4ec0b520fff6d1013bfae7cc04c5a47c0576ebcf64feb7fc31ca9aead
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_publish_recorded_from_the_base_branch_records_the_merge_first"
+        body: eeb8d5188847a31d5f51a7af642a75cdf569cf30ef45f6af44aa8cf3d412c003
+  - node: 01a2c049-eab2-7572-a70c-a2253f434433
+    reviewed: 076184b1fdc5d54f81faec9350d3b8e8b6a6a25afe6de541888ff95e784c0c49
+    tests:
+      - file: "crates/yardlog-store/tests/reached_contract.rs"
+        name: "a_path_reached_the_branch_with_the_oldest_commit_of_its_first_parent_chain_that_added_it"
+        body: 133d08ce11b9acdbe48fbd9aec79fd59670fe6b63577facd0746c56a80bb963f
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_read_records_the_merge_commit_that_brought_yard_log_into_the_base_branch"
+        body: 27fb6b8605f979f55c75bfd7215b1f8cb9e75692869d92505a9e0bbacbdd81dd
   - node: 01a2c049-eab2-7572-a70c-a226a7bd6e24
     reviewed: 3056cf5f70aca1eb0d02f1a933128fa61899f0671d279d44178a3ca5c789fc56
     tests:
       - file: "crates/yardlog/tests/assembly/endings/seen.rs"
         name: "a_commit_that_added_yard_log_once_the_cycle_under_way_started_is_the_merge_at_its_time"
         body: 40659ff1fcedb4be1c2025a398ba0f80553f80002e3c6f70896bff2736aafb17
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_read_records_the_merge_commit_that_brought_yard_log_into_the_base_branch"
+        body: 27fb6b8605f979f55c75bfd7215b1f8cb9e75692869d92505a9e0bbacbdd81dd
   - node: 01a2c049-eab2-7572-a70c-a2279a9f9815
     reviewed: 7e7368c9ee859e36a586e4c845fc5e8f24da38fa363f56b33fcb42ea6572058a
     tests:
       - file: "crates/yardlog/tests/assembly/endings/seen.rs"
         name: "a_commit_that_added_yard_log_before_the_cycle_under_way_gives_the_head_at_the_last_change"
         body: cfabfef0266f50e8d849834e21b4365abbcef49147960a32e743d5c849c98c15
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_branch_the_base_took_over_unchanged_records_the_commit_checked_out_at_the_last_change"
+        body: 9794d93e0d5b3fcec8f3320daf4ced3ac75f335f3d15bf18e7a91848d6231f53
   - node: 01a2c049-eab2-7572-a70c-a2280b5138d6
     reviewed: 482dd748323dd7752a5881082a96f60d7a9830cbb28111ad4303195e13122bc0
     tests:
@@ -35730,6 +35763,21 @@ links:
       - file: "crates/yardlog/tests/assembly/endings/seen.rs"
         name: "the_last_change_leaves_out_a_publish_recorded_on_another_branch"
         body: 2d308dd3247e337261d1b67c9dc5f2cb2cef38a34d4e4c2b98b2def2f825222d
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "the_last_change_leaves_out_the_settling_of_a_merge_git_made"
+        body: 4e75fe1537c5b7d34622bcd4b01cdaf75f24cb2cf0944bc548102b031595667a
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_branch_the_base_took_over_unchanged_records_the_commit_checked_out_at_the_last_change"
+        body: 9794d93e0d5b3fcec8f3320daf4ced3ac75f335f3d15bf18e7a91848d6231f53
+  - node: 01a2c049-eab2-7572-a70c-a229c606f674
+    reviewed: a24a6bcecadb6c066610fcbad14fcd1865358b1674a45f33d7a3a2493d1c8b2c
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_read_records_the_merge_commit_that_brought_yard_log_into_the_base_branch"
+        body: 27fb6b8605f979f55c75bfd7215b1f8cb9e75692869d92505a9e0bbacbdd81dd
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "the_page_s_read_from_a_tree_on_the_base_branch_records_the_merge_with_no_head"
+        body: 92ed7da4ec0b520fff6d1013bfae7cc04c5a47c0576ebcf64feb7fc31ca9aead
   - node: 01a2c049-eab2-7572-a70c-a22ade57d74e
     reviewed: 2d276612c5513d0959f0fa0e5b32a051c10ae7d3efc33896549d766d4d8b5d93
     tests:
@@ -35742,12 +35790,48 @@ links:
       - file: "crates/yardlog/tests/assembly/endings/seen.rs"
         name: "yard_log_the_agent_closed_before_the_merge_keeps_the_agent_s_close"
         body: a810ca56a226bad08f980855c1b4e15cab7a8399ddb513bc4492abd84e72cbe4
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "an_assembly_whose_agent_closed_yard_log_before_the_merge_reads_as_shipped_keeping_the_close"
+        body: 0879f2cc4588c4f9cb4a7410095e276a07b948d91240aef2d76f53b67f19f785
+  - node: 01a2c049-eab2-7572-a70c-a22cf44d063e
+    reviewed: 18edd0bf22a62c487c45f75fe70830291ef995815216c4e5bb2051bad82599c5
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_read_records_the_merge_commit_that_brought_yard_log_into_the_base_branch"
+        body: 27fb6b8605f979f55c75bfd7215b1f8cb9e75692869d92505a9e0bbacbdd81dd
+      - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
+        name: "a_merged_pull_request_ships_the_assembly_at_no_station_with_every_gate_passed"
+        body: a7fb0d4be7e094a16cdf6ebbf3d16165eacacfa41bac57becd9dd9808bb2c7cc
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "a_dropped_or_merged_assembly_and_a_plain_yard_log_await_no_merge"
+        body: d69013d3978653688390ba821f825a6265edafcbb0b176d159b88eccf4198d3d
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a merge Yard Client saw on the base branch says that Yard Client learned of it there"
+        body: 8d467f58e35c471b2be7197a391ae5f4e487544ee82d01b8d5fc744f612e15d8
+  - node: 01a2c049-eab2-7572-a70c-a22df5f31503
+    reviewed: f45616d902352854e53cd925a0b9c9be73be1ca925fa7690046ad053042b0fd4
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_read_records_the_merge_commit_that_brought_yard_log_into_the_base_branch"
+        body: 27fb6b8605f979f55c75bfd7215b1f8cb9e75692869d92505a9e0bbacbdd81dd
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "the_page_s_read_from_a_tree_on_the_base_branch_records_the_merge_with_no_head"
+        body: 92ed7da4ec0b520fff6d1013bfae7cc04c5a47c0576ebcf64feb7fc31ca9aead
+  - node: 01a2c049-eab2-7572-a70c-a22e620ede71
+    reviewed: c4add1176263e95421d292475e71c4701bab8b963740076ff281ef6f3173eaaf
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "the_page_s_read_from_a_tree_on_neither_branch_records_no_merge"
+        body: 8d452f496861ffa0370add14676ad84e4f54c820eef1b1a6bc209a111c056122
   - node: 01a2c049-eab2-7572-a70c-a22f133b23ca
     reviewed: ece2308b04c928baa598d865b1f538abdf107b44328fa0a453f1c7efad15025f
     tests:
       - file: "crates/yardlog/tests/assembly/endings/seen.rs"
         name: "an_assembly_whose_last_pull_request_is_recorded_open_records_no_merge_from_the_base_branch"
         body: afe8aa48a9248b94460c3f1a8db5f490bfb59f190a862e0af59fd7a3bd0fec42
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "an_assembly_whose_pull_request_is_recorded_open_records_no_merge_and_its_figures_stop"
+        body: 682bcec4e64f05296a7414cf56641600ebaedbcd4cd04cf3fb515bcc40964c9a
   - node: 01a23be9-04b6-7011-83c3-f805b66efc02
     reviewed: 42384dc5a445188ef19f604a00be2cbe3e3fc0b2fb65fbedefd5872051c530b9
     tests:
@@ -37443,6 +37527,21 @@ links:
       - file: "crates/yardlog/tests/assembly/figures.rs"
         name: "a_cycle_the_merge_ended_with_no_time_of_merge_runs_to_the_act_that_recorded_it"
         body: fe676e715eb2545b911736307aed4da90e4f6e35d6af1c8f255c8029e51b901f
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "a_read_records_the_merge_commit_that_brought_yard_log_into_the_base_branch"
+        body: 27fb6b8605f979f55c75bfd7215b1f8cb9e75692869d92505a9e0bbacbdd81dd
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a cycle the merge ended reads as ended when the Assembly was merged, and its station as done by then"
+        body: 08c11578539f7c51bb981df8755776c8fd6289797ec68812c78fb0186f32c9be
+  - node: 01a2c049-eab2-7572-a70c-a231a0602ec8
+    reviewed: 570982fa7ed00a73c95ab98efa69477f80eeb2690c45a475b4eb9be258cbb3a3
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "an_assembly_whose_pull_request_is_recorded_open_records_no_merge_and_its_figures_stop"
+        body: 682bcec4e64f05296a7414cf56641600ebaedbcd4cd04cf3fb515bcc40964c9a
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "the_last_change_leaves_out_the_settling_of_a_merge_git_made"
+        body: 4e75fe1537c5b7d34622bcd4b01cdaf75f24cb2cf0944bc548102b031595667a
   - node: 01a23be9-04b6-7011-83c3-f782b77aae58
     reviewed: 2c5eebc2f14f394ab76256ef1f9dbf9ce9557cff5bde691f417be26c7dcdfa67
     tests:

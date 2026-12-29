@@ -2310,8 +2310,11 @@
               "type": "string"
             },
             "source": {
-              "description": "Where the agent learned of the merge: from the forge, with its own command line",
-              "const": "forge"
+              "description": "Where the merge was learned of: `forge`, where the agent recorded a pull request as merged, as the forge's own command line gave it; `base`, where Yard Client recorded the merge its base branch shows, as git gives it",
+              "enum": [
+                "forge",
+                "base"
+              ]
             }
           }
         },

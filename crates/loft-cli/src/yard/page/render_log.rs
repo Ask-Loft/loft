@@ -7,6 +7,7 @@ use serde_json::{Map, Value, json};
 use yardlog::YardLog;
 use yardlog::log::{Submission, reached};
 use yardlog::query::{self, State};
+use yardlog::write::ship;
 
 use super::render::{act, actor, block};
 use super::render_runs::{Liveness, changed_after};
@@ -23,7 +24,8 @@ pub struct Selection {
 }
 
 /// Yard Log's root: its key, title, branch, format, the Act that opened it, and how it closed.
-pub fn root(log: &YardLog, closed_by_merge: bool) -> Value {
+/// `on_base` says whether its base branch holds it.
+pub fn root(log: &YardLog, on_base: bool) -> Value {
     let root = &log.root;
     let mut fields = Map::new();
     fields.insert("key".to_owned(), json!(root.key.to_string()));
@@ -38,13 +40,16 @@ pub fn root(log: &YardLog, closed_by_merge: bool) -> Value {
     if let Some(closed) = &root.closed {
         fields.insert("closed".to_owned(), act(closed));
     }
-    fields.insert(
-        "closedBy".to_owned(),
-        json!(closed_by(log.is_closed(), closed_by_merge)),
-    );
+    // The record of the merge the base branch showed closes Yard Log as the merge.
+    let by = if ship::closed_by_seen_merge(log) {
+        closed_by(false, true)
+    } else {
+        closed_by(log.is_closed(), on_base)
+    };
+    fields.insert("closedBy".to_owned(), json!(by));
     let merged: Vec<String> = root.merged.iter().map(ToString::to_string).collect();
     fields.insert("merged".to_owned(), json!(merged));
-    if let Some(assembly) = super::render_assembly::section(log, closed_by_merge) {
+    if let Some(assembly) = super::render_assembly::section(log, on_base) {
         fields.insert("assembly".to_owned(), assembly);
     }
     Value::Object(fields)

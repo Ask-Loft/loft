@@ -10,6 +10,7 @@ use yardlog::record::assembly::Ending;
 use yardlog::record::body::{Loft, View};
 use yardlog::write::published;
 use yardlog::write::respond::close;
+use yardlog::write::settle::settle;
 use yardlog::write::ship::{
     Pull, awaits_merge, closed_by_seen_merge, drop, merge_from_base, pull, seen, source,
 };
@@ -176,4 +177,13 @@ fn the_last_change_leaves_out_a_publish_recorded_on_another_branch() {
     };
     published::record(&mut log, loft, main_agent(), at(90)).unwrap();
     assert_eq!(last_change(&log), at(25));
+}
+
+#[test]
+fn the_last_change_leaves_out_the_settling_of_a_merge_git_made() {
+    let mut log = approved();
+    let last = last_change(&log);
+    log.root.unsettled_since = Some(log.root.revision);
+    assert!(settle(&mut log, at(500), ada()).is_some());
+    assert_eq!(last_change(&log), last);
 }

@@ -14,7 +14,7 @@ import { actor } from '../agents.js';
 import { marked } from '../drawing/icons.js';
 import { timed } from '../drawing/time.js';
 import * as kept from '../drawing/kept.js';
-import { stationTitles } from './assembly.js';
+import { endedAt, stationTitles } from './assembly.js';
 import { figuresOf, startFigure } from './head/figures.js';
 import { pausesIn } from './records.js';
 
@@ -124,16 +124,18 @@ function returnReason(log, cycle, back) {
 }
 
 /**
- * How the cycle, which has ended, ended: the gate that ended it and who passed it, the return that
- * sent the Assembly back, with its reason, the next station, the drop or the merge, each with who
- * ended it but the merge, whose act is that of the agent that learned of it from the forge.
+ * How the cycle, which has ended, ended, and when: the gate that ended it and who passed it, the
+ * return that sent the Assembly back, with its reason, the next station, the drop or the merge,
+ * each with who ended it but the merge, whose act is that of whoever learned of it, from the forge
+ * or the base branch. The merge ended it when the Assembly was merged, where the merge records
+ * that time.
  * @param {any} cycle
  * @param {any} assembly
  * @param {Map<string, string>} titles
  */
 function ending(cycle, assembly, titles) {
   const end = cycle.end;
-  const at = [mark('shipped', 'Ended'), timed(end.act.at)];
+  const at = [mark('shipped', 'Ended'), timed(endedAt(cycle, assembly))];
   switch (end.how) {
     case 'gate':
       return event(mark('gate', 'Passed the gate'), h('strong', {}, end.gate?.replaceAll('-', ' ') ?? 'its gate'), doneBy(end.act.by), at);

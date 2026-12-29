@@ -86,16 +86,22 @@ fn ended(assembly: &Assembly, end: &CycleEnd) -> Time {
 }
 
 /// When Yard Log `log` last changed: its latest Act, leaving out a publish recorded on another
-/// branch after the merge.
+/// branch after the merge, and a settling, which only tidies Yard Log up after git merged it, at
+/// whatever time a command next opened it.
 #[must_use]
 pub fn last_change(log: &YardLog) -> Time {
-    let publish: Vec<u64> = query::published_after_close(log)
+    let publish = query::published_after_close(log)
         .map(|block| block.versions.iter().map(|version| version.act.revision))
         .into_iter()
-        .flatten()
-        .collect();
+        .flatten();
+    let settlings = log
+        .root
+        .settlings
+        .iter()
+        .map(|settling| settling.act.revision);
+    let left_out: Vec<u64> = publish.chain(settlings).collect();
     (log.root.acts.iter())
-        .filter(|act| !publish.contains(&act.revision))
+        .filter(|act| !left_out.contains(&act.revision))
         .map(|act| act.at)
         .max()
         .unwrap_or(log.root.opened.at)

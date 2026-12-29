@@ -136,10 +136,12 @@ fn current(place: Place, beyond: Beyond) -> Result<Value, Failure> {
 }
 
 /// Yard Log of a branch the tree is not on, carried from the branch it was cut from: rendered
-/// as the current branch's is, never settled or written.
+/// as the current branch's is, never settled. It is written only where the tree is on the base
+/// branch the merge brought it into, to record that merge.
 fn inherited(place: &Place, branch: &str, beyond: Beyond) -> Result<Value, Failure> {
     let branch = Branch::at(YardGit::default(), place.on(branch), beyond)?;
-    let held = branch.store.read()?;
+    let caller = Caller::new(&Runner::default());
+    let held = branch.open_unsettled(crate::yard::now()?, || settler(&caller, &branch))?;
     if matches!(held, Held::Absent) {
         return Err(Failure::one("absent", "the branch has no Yard Log"));
     }
