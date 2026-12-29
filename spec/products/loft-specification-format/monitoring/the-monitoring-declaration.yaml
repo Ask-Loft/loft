@@ -2,7 +2,9 @@ key: 01a2bbfa-c1d6-73ab-811b-538e2194d038
 slug: the-monitoring-declaration
 name: "The monitoring declaration"
 body: |
-  `spec/berth.yaml` says what a running system reports about itself and how each monitored Quality Attribute is read from those reports. It lists the event sources, which are the systems that send events, declares each event kind with its dimensions and its measures, and holds the monitoring bindings. An event of a kind carries a text for each dimension, which may be empty, and a whole number for each measure, which may be negative. It carries no key of the specification, so a Quality Attribute gains a reading by a new monitoring binding, with no change to what the system sends.
+  `spec/berth.yaml` says what a running system reports about itself and how each monitored Quality Attribute is read from those reports. It lists the event sources, which are the systems that send events, declares each event kind with its dimensions and its measures, and holds the monitoring bindings. An event of a kind carries a value for each dimension, a string that may be empty, and a whole number for each measure, which may be negative. It carries no key of the specification, so a Quality Attribute gains a reading by a new monitoring binding, with no change to what the system sends.
+
+  An event of a kind that holds `text: true` may also carry one free text, such as a request that came by email. A dimension's value is one that events share, such as `timeout`, so that they can be chosen and counted by it; a free text is one event's own words. How long it may be, who reads it and how long it is kept are for whoever takes the events to decide.
 
   The file is optional, and its author writes all of it. Its entries are no nodes: they have no key and no label. Whoever reads events against a published declaration relies on that declaration to read, so one that breaks its shape is a read error of its tree, as a record file's is. The shape is strict from the start, since a later version of the Format can accept more in this file but can never refuse a declaration that an earlier one accepted.
 realizes:
@@ -33,11 +35,13 @@ requirements:
       - key: 01a2bbfa-c1d6-73ab-811b-5395151d05aa
         name: "`sources` lists the event sources, each a record whose one field is `name`."
       - key: 01a2bbfa-c1d6-73ab-811b-539629f299a0
-        name: "`events` lists the event kinds, each a record with the fields `name`, `dimensions` and `measures`."
+        name: "`events` lists the event kinds, each a record with the fields `name`, `dimensions`, `measures` and `text`."
       - key: 01a2bbfa-c1d6-73ab-811b-5397c4482612
         name: "`dimensions` lists the names of the event kind's dimensions."
       - key: 01a2bbfa-c1d6-73ab-811b-53989083b40e
         name: "`measures` lists the event kind's measures, each a record whose one field is `name`."
+      - key: 01a2c2cc-de50-72ae-8bec-2c88d1fdb40d
+        name: "`text: true` says that each event of the kind may carry one free text."
       - key: 01a2bbfa-c1d6-73ab-811b-5399f1daacf0
         name: "`bindings` lists the monitoring bindings."
       - key: 01a2bbfa-c1d6-73ab-811b-539a8091dfe2
@@ -46,6 +50,8 @@ requirements:
         name: "An event kind without `dimensions` is read."
       - key: 01a2bbfa-c1d6-73ab-811b-539c59a66ed1
         name: "An event kind without `measures` is read."
+      - key: 01a2c2cc-de50-72ae-8bec-2c895ef8c36b
+        name: "An event kind without `text` is read as one whose events carry no free text."
   - key: 01a2bbfa-c1d6-73ab-811b-539de19f5655
     statement:
       form: unwanted
@@ -81,6 +87,8 @@ requirements:
         name: "A list or a record where the Format defines a text is an error."
       - key: 01a2bcba-51f2-725d-b1a0-35ceb32946b8
         name: "A text or a number written as a literal block is an error."
+      - key: 01a2c2cc-de50-72ae-8bec-2c8ac5229757
+        name: "A `text` that is anything but a plain `true`, such as `false`, `yes` or `\"true\"`, is an error."
   - key: 01a2bbfa-c1d6-73ab-811b-53a5f9ec963b
     statement:
       form: unwanted
