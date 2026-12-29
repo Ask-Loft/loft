@@ -40980,6 +40980,12 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "a_main_whose_branch_holds_its_approved_state_in_no_commit_is_refused_naming_both"
         body: 7228b1e7e53fa4bb30c8daa527379fd5be00e01758e2fba0043d493731d5300e
+  - node: 01a2c102-033d-7286-8188-5e1cf00c3f3c
+    reviewed: c2c556e8fb6113f58478d9ce25fee355eafd8409117f929395d33f2401f11c9a
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
+        name: "a_main_whose_branch_git_cannot_search_is_refused_naming_it_and_why"
+        body: d0efe576afa56f9963e66cd7f4d696d64d7888c52160d8e29cd735bc3ca2ea7c
   - node: 01a2bc0a-10be-7187-b2ae-a3dee6f4d855
     reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
     tests:
@@ -40998,6 +41004,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
         name: "a_main_whose_branch_holds_its_approved_state_in_no_commit_is_refused_naming_both"
         body: 7228b1e7e53fa4bb30c8daa527379fd5be00e01758e2fba0043d493731d5300e
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/taken/mod.rs"
+        name: "a_main_whose_branch_git_cannot_search_is_refused_naming_it_and_why"
+        body: d0efe576afa56f9963e66cd7f4d696d64d7888c52160d8e29cd735bc3ca2ea7c
   - node: 01a2c0f3-846b-7522-ba14-a012d2241e1e
     reviewed: b399d58d37f4b998d995ecb7f929243b0e17fb8666e008bae9a92502839f61aa
     tests:

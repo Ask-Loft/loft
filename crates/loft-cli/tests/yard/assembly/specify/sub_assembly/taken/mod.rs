@@ -2,9 +2,10 @@
 //! diff onto its tree, each node as that spec diff has it and every other as the base holds it, so
 //! that a `spec-change` view of the tree holds the part and nothing else; run again, it changes no
 //! file, and it writes nothing to Yard Log. A branch whose Yard Log is no sub-assembly's, a
-//! sub-assembly past Specify, a main no worktree holds, one sent back since its approval and one
-//! whose branch holds its approved state in no commit are refused, changing no file. What a part
-//! carries beside its nodes' words, and its labels, are in the files beside this one.
+//! sub-assembly past Specify, a main no worktree holds, one sent back since its approval, one whose
+//! branch git cannot search and one whose branch holds its approved state in no commit are refused,
+//! changing no file. What a part carries beside its nodes' words, and its labels, are in the files
+//! beside this one.
 
 mod carried;
 mod labels;
@@ -307,4 +308,14 @@ fn a_main_whose_branch_holds_its_approved_state_in_no_commit_is_refused_naming_b
     let uncommitted = committing_spec(git, COMMIT, &[]);
     let root = pinned_root(&yard);
     refused(&yard, &uncommitted, &sub, &[&format!("`{MAIN}`"), &root]);
+}
+
+#[test]
+fn a_main_whose_branch_git_cannot_search_is_refused_naming_it_and_why() {
+    let yard = main_three_ways();
+    let (sub, git) = sub_started(&yard, |_| {});
+    let unsearchable = git.unrelated("refs/heads/develop");
+    let searched = format!("git could not search `{MAIN}`");
+    let why = "git gives the branch no merge base with its base `develop`";
+    refused(&yard, &unsearchable, &sub, &[&searched, why]);
 }
