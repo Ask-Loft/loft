@@ -31,6 +31,8 @@ requirements:
         name: "A later record of the same pull request replaces its state, and the earlier states stay in Yard Log's history."
       - key: 01a23be9-04b6-7011-83c3-f800c6a66e8c
         name: "A pull request recorded for an Assembly whose gate ship approved has not passed is refused."
+      - key: 01a2c1c2-e2bf-76f8-9f1c-7a89f751b770
+        name: "A pull request recorded in any state in Yard Log closed while the gate ship approved had not passed is refused, saying that Yard Log takes no pull request."
   - key: 01a278f2-4c35-7293-b39e-09a4521326af
     statement:
       form: unwanted
@@ -99,7 +101,7 @@ requirements:
       - key: 01a2c049-eab2-7572-a70c-a22f133b23ca
         name: "An Assembly whose last pull request is recorded as open records no merge while its Yard Log is open, since its agent records the merge from the forge."
       - key: 01a2c0b6-7dc2-742b-b24e-0304bcdc81bd
-        name: "An Assembly whose agent closed its Yard Log with its last pull request recorded as open records the merge, since an agent that closed Yard Log may not come back to record the merge from the forge."
+        name: "An Assembly whose agent closed its Yard Log with its last pull request recorded as open records the merge, since the agent that closed Yard Log might never come back to record the merge from the forge."
   - key: 01a23be9-04b6-7011-83c3-f80412c41d99
     statement:
       form: event_driven
@@ -120,7 +122,7 @@ requirements:
   - key: 01a2c113-93d2-7669-8c5a-bf4140c5ad91
     statement:
       form: unwanted
-      if: "an agent records a pull request as `open` or `closed` in Yard Log that is closed, of an Assembly that is neither shipped nor dropped"
+      if: "an agent records a pull request as `open` or `closed` in Yard Log that is closed, of an Assembly that is neither shipped nor dropped and whose gate ship approved has passed"
       system: "`loft yard assembly pr`"
       shall: "refuse the record and say that closed Yard Log takes the pull request only as merged."
     criteria:
