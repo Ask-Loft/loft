@@ -35709,6 +35709,45 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "a_read_gives_the_pull_request_and_a_later_record_replaces_its_state_keeping_the_earlier"
         body: 17d3cb30c28a5c883a995031b5660fdd24c6bca47f6b007e9443dd647da03a55
+  - node: 01a2c049-eab2-7572-a70c-a226a7bd6e24
+    reviewed: 3056cf5f70aca1eb0d02f1a933128fa61899f0671d279d44178a3ca5c789fc56
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "a_commit_that_added_yard_log_once_the_cycle_under_way_started_is_the_merge_at_its_time"
+        body: 40659ff1fcedb4be1c2025a398ba0f80553f80002e3c6f70896bff2736aafb17
+  - node: 01a2c049-eab2-7572-a70c-a2279a9f9815
+    reviewed: 7e7368c9ee859e36a586e4c845fc5e8f24da38fa363f56b33fcb42ea6572058a
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "a_commit_that_added_yard_log_before_the_cycle_under_way_gives_the_head_at_the_last_change"
+        body: cfabfef0266f50e8d849834e21b4365abbcef49147960a32e743d5c849c98c15
+  - node: 01a2c049-eab2-7572-a70c-a2280b5138d6
+    reviewed: 482dd748323dd7752a5881082a96f60d7a9830cbb28111ad4303195e13122bc0
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "a_commit_that_added_yard_log_before_the_cycle_under_way_gives_the_head_at_the_last_change"
+        body: cfabfef0266f50e8d849834e21b4365abbcef49147960a32e743d5c849c98c15
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "the_last_change_leaves_out_a_publish_recorded_on_another_branch"
+        body: 2d308dd3247e337261d1b67c9dc5f2cb2cef38a34d4e4c2b98b2def2f825222d
+  - node: 01a2c049-eab2-7572-a70c-a22ade57d74e
+    reviewed: 2d276612c5513d0959f0fa0e5b32a051c10ae7d3efc33896549d766d4d8b5d93
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "a_merge_seen_on_the_base_branch_ends_the_cycle_as_merged_and_closes_yard_log"
+        body: 988d728ff2b2ffeefd638b819b6a58b0e402bb5d92f95648ed878e80f092805d
+  - node: 01a2c049-eab2-7572-a70c-a22b9a185f90
+    reviewed: c3e848a0226f9b237c1b17d617fa320d54030eed2af1905ccfae70fc39313ebd
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "yard_log_the_agent_closed_before_the_merge_keeps_the_agent_s_close"
+        body: a810ca56a226bad08f980855c1b4e15cab7a8399ddb513bc4492abd84e72cbe4
+  - node: 01a2c049-eab2-7572-a70c-a22f133b23ca
+    reviewed: ece2308b04c928baa598d865b1f538abdf107b44328fa0a453f1c7efad15025f
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "an_assembly_whose_last_pull_request_is_recorded_open_records_no_merge_from_the_base_branch"
+        body: afe8aa48a9248b94460c3f1a8db5f490bfb59f190a862e0af59fd7a3bd0fec42
   - node: 01a23be9-04b6-7011-83c3-f805b66efc02
     reviewed: 42384dc5a445188ef19f604a00be2cbe3e3fc0b2fb65fbedefd5872051c530b9
     tests:
@@ -37395,6 +37434,15 @@ links:
       - file: "crates/yardlog/tests/assembly/figures.rs"
         name: "a_cycle_s_time_at_work_is_the_rest_of_its_time"
         body: c276a2ae6981419e3e56c5d64dab47a907e4b190f32d1e334fe3ab0888c88dc1
+  - node: 01a2c049-eab2-7572-a70c-a230ba2d599a
+    reviewed: ccb049cf6361b7b121bd9e9f61a1234c8ff59b5e6fe78f96ef2c68f224148553
+    tests:
+      - file: "crates/yardlog/tests/assembly/figures.rs"
+        name: "a_cycle_the_merge_ended_runs_to_when_the_assembly_was_merged"
+        body: 634222ed67fb5d0a1be08c46946ff96afc8fdbd34d996983493c9695ec60026e
+      - file: "crates/yardlog/tests/assembly/figures.rs"
+        name: "a_cycle_the_merge_ended_with_no_time_of_merge_runs_to_the_act_that_recorded_it"
+        body: fe676e715eb2545b911736307aed4da90e4f6e35d6af1c8f255c8029e51b901f
   - node: 01a23be9-04b6-7011-83c3-f782b77aae58
     reviewed: 2c5eebc2f14f394ab76256ef1f9dbf9ce9557cff5bde691f417be26c7dcdfa67
     tests:

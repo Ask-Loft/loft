@@ -2,16 +2,19 @@
 //! The agent records the pull request of the ship request as the forge gives it, each record kept
 //! beside the earlier ones, once the person approved the ship request; a pull request recorded as
 //! merged, with its merge commit, records the merge, ends the cycle as merged and closes Yard Log
-//! as shipped. A drop closes Yard Log as any close does and records the person's reason and the
-//! branch's head, ending the cycle as dropped; it is final, and the closing of its pull request is
-//! the only record a dropped Assembly takes afterwards.
+//! as shipped. Where the base branch holds Yard Log and no merge is recorded, Yard Client records
+//! the merge as git gives it, in the same way, keeping an agent's earlier close. A drop closes
+//! Yard Log as any close does and records the person's reason and the branch's head, ending the
+//! cycle as dropped; it is final, and the closing of its pull request is the only record a dropped
+//! Assembly takes afterwards.
 
 use super::Facts;
 use crate::actor::act::{Actor, Agent, Time};
 use crate::assembly::advance::end_current;
+use crate::assembly::figures::last_change;
 use crate::assembly::gates::passing;
 use crate::log::YardLog;
-use crate::record::assembly::{Dropped, Ending, Merged, PullRequest};
+use crate::record::assembly::{Assembly, Dropped, Ending, Merged, PullRequest};
 use crate::record::body::words;
 use crate::record::keys::{BlockKey, PullKey};
 use crate::record::line::{GateId, SHIP_APPROVED};
@@ -162,6 +165,87 @@ fn whole(pull: &Pull) -> Result<Option<Merge>, Unshipped> {
             .map(Some)
             .ok_or(Unshipped::NoMergeCommit),
         PullState::Open | PullState::Closed => Ok(None),
+    }
+}
+
+/// A merge as git gives it on the base branch: its commit and when it was merged.
+pub type Seen = (String, Time);
+
+/// Whether the Assembly whose Yard Log is `log` awaits the record of the merge its base branch
+/// shows: it is not dropped, its merge is not recorded, and its last pull request is not recorded
+/// as open, since its agent then records the merge from the forge.
+#[must_use]
+pub fn awaits_merge(log: &YardLog) -> bool {
+    log.assembly().is_some_and(|assembly| {
+        let open = (assembly.pulls.last())
+            .is_some_and(|pull| PullState::given(&pull.state) == Some(PullState::Open));
+        assembly.dropped.is_none() && assembly.merged.is_none() && !open
+    })
+}
+
+/// The merge of the Assembly whose Yard Log is `log` that git gives once the base branch holds
+/// Yard Log: `arrival`, the oldest commit of the base branch's first-parent chain that added Yard
+/// Log, at its committer time, where that commit was made once the cycle under way started, as a
+/// merge or a squash makes one. A commit made before is the branch's own, which the base branch
+/// took over unchanged: the merge is then `head`, the commit checked out, or the arrival where
+/// none is, dated by the last change Yard Log holds.
+#[must_use]
+pub fn merge_from_base(log: &YardLog, arrival: Seen, head: Option<String>) -> Seen {
+    let started = (log.assembly().and_then(Assembly::current)).map(|cycle| cycle.act.at);
+    if started.is_none_or(|started| arrival.1 >= started) {
+        return arrival;
+    }
+    (head.unwrap_or(arrival.0), last_change(log))
+}
+
+/// Records `merge`, the merge the base branch shows, by `actor` at `at`, for the Assembly whose
+/// Yard Log is `log`: ends the cycle as merged and, where Yard Log is open, closes it, withdrawing
+/// every open submission; an agent's earlier close is kept. Gives Yard Log's revision; none, and
+/// nothing changes, where the Assembly awaits no such merge.
+pub fn seen(
+    log: &mut YardLog,
+    (commit, merged_at): Seen,
+    (actor, at): (Actor, Time),
+    facts: &Facts,
+) -> Option<u64> {
+    if !awaits_merge(log) {
+        return None;
+    }
+    let act = super::act(log, at, actor);
+    let assembly = log.root.assembly.as_deref_mut().expect("checked above");
+    assembly.merged = Some(Merged {
+        act: act.clone(),
+        commit,
+        at: Some(merged_at),
+    });
+    end_current(assembly, Ending::Merged, &act, facts);
+    if !log.is_closed() {
+        super::respond::withdraw_open(log, &act);
+        log.root.closed = Some(act);
+    }
+    Some(log.root.revision)
+}
+
+/// Where Yard Client learned of `assembly`'s merge: `forge` where a pull request is recorded as
+/// merged, else `base`, the base branch that holds its Yard Log.
+#[must_use]
+pub fn source(assembly: &Assembly) -> &'static str {
+    let forged = (assembly.pulls.iter())
+        .any(|pull| PullState::given(&pull.state) == Some(PullState::Merged));
+    if forged { "forge" } else { "base" }
+}
+
+/// Whether the record of the merge the base branch showed closed Yard Log `log`.
+#[must_use]
+pub fn closed_by_seen_merge(log: &YardLog) -> bool {
+    let Some(assembly) = log.assembly() else {
+        return false;
+    };
+    match (&assembly.merged, &log.root.closed) {
+        (Some(merged), Some(closed)) => {
+            merged.act.revision == closed.revision && source(assembly) == "base"
+        }
+        _ => false,
     }
 }
 

@@ -1,13 +1,16 @@
 //! What a read derives of an Assembly's cycles: each cycle's time paused, waiting on the person
-//! and at work, its revisions, its people, and its decisions by who took them.
+//! and at work, a cycle the merge ended counted to when the Assembly was merged, its revisions,
+//! its people, and its decisions by who took them.
 
 use serde_json::{Value, json};
-use yardlog::YardLog;
 use yardlog::actor::act::Channel;
 use yardlog::assembly::figures::{Decided, figures};
 use yardlog::record::body::Verdict;
 use yardlog::write::pause::{Hold, pause, resume};
+use yardlog::write::ship::{Pull, pull, seen};
+use yardlog::{Actor, YardLog};
 
+use super::endings::{approved, pull as forge};
 use super::{decide, facts, gated, send, started, write};
 use crate::common::{answer, at, context, main_agent, person};
 
@@ -106,6 +109,56 @@ fn an_interruption_the_read_derives_counts_as_paused_until_now() {
     let log = started();
     let cycles = figures(&log, at(100), Some(at(40)));
     assert_eq!((cycles[0].paused, cycles[0].at_work), (60, 40));
+}
+
+/// The seconds the Ship cycle of `log`, at work alone, ran: figures read long after the merge.
+fn shipping(log: &YardLog) -> (u64, u64) {
+    let started = log.assembly().unwrap().current().unwrap().act.at;
+    let cycles = figures(log, at(5_000), None);
+    let ship = cycles.last().unwrap();
+    assert_eq!(ship.cycle.station.as_str(), "ship");
+    assert_eq!((ship.waiting, ship.paused), (0, 0));
+    let since = started.unix_seconds() - at(0).unix_seconds();
+    (since, ship.at_work)
+}
+
+#[test]
+fn a_cycle_the_merge_ended_runs_to_when_the_assembly_was_merged() {
+    let mut forged = approved();
+    let merged = Pull {
+        merge: Some(("m1".to_owned(), Some(at(20)))),
+        ..forge("merged", 21)
+    };
+    pull(&mut forged, &merged, &facts()).unwrap();
+    let (started, at_work) = shipping(&forged);
+    assert_eq!(at_work, 20 - started);
+    let mut based = approved();
+    let reader = Actor::Agent(main_agent());
+    seen(
+        &mut based,
+        ("m1".to_owned(), at(30)),
+        (reader, at(400)),
+        &facts(),
+    )
+    .unwrap();
+    let (started, at_work) = shipping(&based);
+    assert_eq!(
+        at_work,
+        30 - started,
+        "a merge seen later runs to its commit's time"
+    );
+}
+
+#[test]
+fn a_cycle_the_merge_ended_with_no_time_of_merge_runs_to_the_act_that_recorded_it() {
+    let mut log = approved();
+    let merged = Pull {
+        merge: Some(("m1".to_owned(), None)),
+        ..forge("merged", 21)
+    };
+    pull(&mut log, &merged, &facts()).unwrap();
+    let (started, at_work) = shipping(&log);
+    assert_eq!(at_work, 21 - started);
 }
 
 #[test]

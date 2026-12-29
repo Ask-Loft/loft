@@ -3,12 +3,14 @@
 //! work, the revisions of its gated blocks, the people who worked in it, and its decisions by who
 //! took them.
 //!
-//! A cycle's time runs from its start to its end, or to now while it is open. An Act belongs to
-//! the cycle whose starting Act it follows and whose ending Act it does not follow, so the
+//! A cycle's time runs from its start to its end, or to now while it is open; a cycle the merge
+//! ended runs to when the Assembly was merged, where the merge records that time. An Act belongs
+//! to the cycle whose starting Act it follows and whose ending Act it does not follow, so the
 //! approval that ends a cycle belongs to the cycle it ends.
 
 use crate::log::{Given, Happened, Response, YardLog};
-use crate::record::assembly::{Assembly, Cycle, Deed};
+use crate::query;
+use crate::record::assembly::{Assembly, Cycle, CycleEnd, Deed, Ending, Merged};
 use crate::record::body::{Body, TakenBy, Verdict};
 use crate::{Actor, Time};
 
@@ -53,10 +55,7 @@ pub fn figures(log: &YardLog, now: Time, interrupted: Option<Time>) -> Vec<Figur
     (assembly.cycles_in_order().into_iter())
         .map(|cycle| {
             let start = cycle.act.at.unix_seconds();
-            let end = cycle
-                .end
-                .as_ref()
-                .map_or(now, |end| end.act.at.unix_seconds());
+            let end = (cycle.end.as_ref()).map_or(now, |end| ended(assembly, end).unix_seconds());
             let span = (start, end.max(start));
             let acts = (
                 cycle.act.revision,
@@ -75,6 +74,31 @@ pub fn figures(log: &YardLog, now: Time, interrupted: Option<Time>) -> Vec<Figur
             }
         })
         .collect()
+}
+
+/// When a cycle of `assembly` that ended with `end` stops counting: a cycle the merge ended, when
+/// the Assembly was merged, where the merge records that time; any other, at its ending Act.
+fn ended(assembly: &Assembly, end: &CycleEnd) -> Time {
+    match (&end.how, &assembly.merged) {
+        (Ending::Merged, Some(Merged { at: Some(at), .. })) => *at,
+        _ => end.act.at,
+    }
+}
+
+/// When Yard Log `log` last changed: its latest Act, leaving out a publish recorded on another
+/// branch after the merge.
+#[must_use]
+pub fn last_change(log: &YardLog) -> Time {
+    let publish: Vec<u64> = query::published_after_close(log)
+        .map(|block| block.versions.iter().map(|version| version.act.revision))
+        .into_iter()
+        .flatten()
+        .collect();
+    (log.root.acts.iter())
+        .filter(|act| !publish.contains(&act.revision))
+        .map(|act| act.at)
+        .max()
+        .unwrap_or(log.root.opened.at)
 }
 
 /// Whether an Act at `revision` belongs to the cycle whose Acts are `acts`.

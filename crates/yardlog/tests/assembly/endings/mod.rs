@@ -1,10 +1,11 @@
 //! How an Assembly's cycle ends other than at a gate: sent back to an earlier station, merged as
-//! shipped, or dropped.
+//! shipped, through its pull request or as the base branch shows it, or dropped.
 
 mod back;
 mod drop;
 mod held;
 mod labels;
+mod seen;
 mod ship;
 
 use serde_json::json;
