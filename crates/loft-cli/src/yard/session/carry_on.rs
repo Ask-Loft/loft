@@ -35,12 +35,13 @@ pub fn carry_on(branch: &Branch, held: Held, agent: &Agent, at: Time) -> Result<
         at,
         agent: agent.clone(),
     };
+    // Yard Log removed or closed since it was read takes no interruption.
     let _gone = branch.update(|current| match current {
-        Some(mut log) => {
+        Some(mut log) if !log.is_closed() => {
             yardlog::write::pause::carried_on(&mut log, &gap, &facts);
             Ok((log, ()))
         }
-        None => Err(Unapplied::Refused(())),
+        _ => Err(Unapplied::Refused(())),
     })?;
     Ok(branch.store.read()?)
 }
@@ -49,8 +50,12 @@ pub fn carry_on(branch: &Branch, held: Held, agent: &Agent, at: Time) -> Result<
 /// `log`, started: where the Assembly is at work and every agent of it went unheard since an
 /// agent last changed it, `agent`'s own session among them. A session that is still heard, as one
 /// that slept and woke is, cannot tell a gap from its own beat, so it records none; and an
-/// interruption recorded is a change, so it is never recorded twice.
+/// interruption recorded is a change, so it is never recorded twice. Closed Yard Log takes no more
+/// writes, so no session carries on with it.
 fn gap(log: &YardLog, agent: &Agent, at: Time) -> Option<Time> {
+    if log.is_closed() {
+        return None;
+    }
     let sessions = Heard::read(&Home::from_env()?);
     let standing = standing(log, false)?;
     let heard = sessions.agents(standing.sessions.iter().copied());

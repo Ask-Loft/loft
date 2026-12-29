@@ -158,9 +158,9 @@ fn paused(assembly: &Assembly, now: u64, interrupted: Option<Time>) -> Vec<Span>
     merged(recorded.chain(derived).collect())
 }
 
-/// How long, outside the `pauses`, a submission was open during `span`: from its send to its
-/// answer or withdrawal, or to `now` while it is open.
-fn waiting(log: &YardLog, span: Span, pauses: &[Span], now: u64) -> u64 {
+/// When a submission of `log` was open: from its send to its answer or withdrawal, or to `now`
+/// while it is open.
+fn open(log: &YardLog, now: u64) -> Vec<Span> {
     let open = log.root.submissions.iter().filter_map(|submission| {
         let sent = submission.changes.first()?.act.at.unix_seconds();
         let closed = submission
@@ -171,6 +171,21 @@ fn waiting(log: &YardLog, span: Span, pauses: &[Span], now: u64) -> u64 {
         Some((sent, closed.max(sent)))
     });
     merged(open.collect())
+}
+
+/// Whether the Assembly whose Yard Log is `log` was at work at `at`, whatever came after: neither
+/// was a pause of it open then, nor a submission, which waits on the person.
+pub(super) fn is_at_work(log: &YardLog, at: Time) -> bool {
+    let at = at.unix_seconds();
+    let during = |spans: Vec<Span>| (spans.into_iter()).any(|(start, end)| start <= at && at < end);
+    log.assembly().is_some_and(|assembly| {
+        !during(paused(assembly, u64::MAX, None)) && !during(open(log, u64::MAX))
+    })
+}
+
+/// How long, outside the `pauses`, a submission was open during `span`, read at `now`.
+fn waiting(log: &YardLog, span: Span, pauses: &[Span], now: u64) -> u64 {
+    open(log, now)
         .into_iter()
         .map(|(start, end)| (start.max(span.0), end.min(span.1)))
         .filter(|(start, end)| start < end)

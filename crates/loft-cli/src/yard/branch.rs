@@ -113,8 +113,8 @@ impl Branch {
 
     /// What a change to an Assembly's Yard Log `log` is given that only git and the machine know:
     /// the person, the branch's head, the commits the head reaches that it did not reach when the
-    /// current cycle started, when the last of its agents was heard, and `model`, the model of the
-    /// agent whose change records one. A plain Yard Log is given none of them.
+    /// current cycle started, when its agents were heard, and `model`, the model of the agent
+    /// whose change records one. A plain Yard Log is given none of them.
     pub fn facts(&self, log: Option<&YardLog>, model: Option<String>) -> Result<Facts, Failure> {
         let Some(assembly) = log.and_then(YardLog::assembly) else {
             return Ok(Facts::default());
@@ -135,7 +135,7 @@ impl Branch {
             model,
             head,
             commits,
-            heard: log.and_then(sessions::last_agent_heard),
+            heard: log.map(sessions::agents_heard).unwrap_or_default(),
             state_root: None,
             mirrored: false,
         })
@@ -217,7 +217,7 @@ impl Branch {
         };
         let facts = if from_base {
             Facts {
-                heard: sessions::last_agent_heard(log),
+                heard: sessions::agents_heard(log),
                 ..Facts::default()
             }
         } else {

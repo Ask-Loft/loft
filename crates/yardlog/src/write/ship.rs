@@ -16,8 +16,8 @@ use crate::actor::act::{Act, Actor, Agent, Time};
 use crate::assembly::advance::end_current;
 use crate::assembly::figures::last_change;
 use crate::assembly::gates::passing;
-use crate::assembly::standing::standing;
-use crate::log::{Happened, YardLog};
+use crate::assembly::heard::interrupted_by;
+use crate::log::YardLog;
 use crate::record::assembly::{Assembly, Dropped, Ending, Merged, PullRequest};
 use crate::record::body::words;
 use crate::record::keys::{BlockKey, PullKey};
@@ -127,7 +127,8 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
         block.key
     };
     let merge = whole(pull)?;
-    let since = (merge.as_ref()).and_then(|(_, at)| interrupted(log, at.unwrap_or(pull.at), facts));
+    let since = (merge.as_ref())
+        .and_then(|(_, at)| interrupted_by(log, at.unwrap_or(pull.at), &facts.heard));
     let act = super::act(log, pull.at, Actor::Agent(pull.agent.clone()));
     let key = PullKey::mint();
     let record = PullRequest {
@@ -151,21 +152,6 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
         }
     }
     Ok((key, log.root.revision))
-}
-
-/// When the interruption that a merge at `merged` ended started, where every agent of the Assembly
-/// at work whose Yard Log is `log` had gone unheard by then: when the last of them was heard, or
-/// the person's last answer where that came later, since the Assembly waited on the person until
-/// then. Asked before the Act that records the merge, which would count its agent as heard then.
-fn interrupted(log: &YardLog, merged: Time, facts: &Facts) -> Option<Time> {
-    let unheard = standing(log, false)?.heard(&[facts.heard], merged);
-    let since = unheard.interrupted?;
-    let answered = (log.root.submissions.iter())
-        .flat_map(|submission| &submission.changes)
-        .filter(|change| change.what == Happened::Answered)
-        .map(|change| change.act.at);
-    let since = answered.fold(since, Time::max);
-    (since < merged).then_some(since)
 }
 
 /// Records `merge` in the Assembly whose Yard Log is `log`, by `act`: ends its cycle as merged and
@@ -254,7 +240,7 @@ pub fn seen(
     if !awaits_merge(log) {
         return None;
     }
-    let since = interrupted(log, merged_at, facts);
+    let since = interrupted_by(log, merged_at, &facts.heard);
     let act = super::act(log, at, actor);
     merged(log, act, (commit, Some(merged_at)), since, facts);
     Some(log.root.revision)

@@ -7,7 +7,7 @@
 use serde_json::{Value, json};
 use yardlog::Time;
 use yardlog::actor::identity::session_key;
-use yardlog::assembly::standing::{Standing, State, acted, sessions};
+use yardlog::assembly::standing::{Standing, State, acted, answered, sessions};
 use yardlog::log::Root;
 
 use crate::yard::home_json::time;
@@ -16,12 +16,13 @@ use crate::yard::page::sessions::{Heard, stopped};
 /// The states in which no agent works on an Assembly.
 const AT_REST: [State; 3] = [State::Paused, State::Shipped, State::Dropped];
 
-/// Who wrote a Yard Log: the sessions of its agents, by their keys, when an agent last did, and
-/// when a closed one ended.
+/// Who wrote a Yard Log: the sessions of its agents, by their keys, when an agent last did, when the
+/// person last answered, and when a closed one ended.
 #[derive(Clone)]
 pub struct Writers {
     sessions: Vec<String>,
     acted: Option<Time>,
+    answered: Option<Time>,
     ended: Option<Time>,
 }
 
@@ -34,6 +35,7 @@ impl Writers {
                 .map(|agent| session_key(&agent.host, &agent.session))
                 .collect(),
             acted: acted(root),
+            answered: answered(root),
             ended: ended(root),
         }
     }
@@ -43,7 +45,7 @@ impl Writers {
     pub fn say(&self, fields: &mut Value, heard: &Heard, now: Time) {
         let heard: Vec<Option<Time>> = self.sessions.iter().map(|key| heard.of(key)).collect();
         if let Some(assembly) = fields.get_mut("assembly") {
-            interrupt(assembly, &heard, self.acted, now);
+            self.interrupt(assembly, &heard, now);
         }
         // An agent that writes Yard Log is heard by that change.
         let last = heard.iter().flatten().copied().chain(self.acted).max();
@@ -55,6 +57,19 @@ impl Writers {
         let ended = (self.ended).or_else(|| time(&fields["assembly"]["since"]));
         if let Some(ended) = ended.or(last) {
             fields["lastAt"] = json!(ended.to_string());
+        }
+    }
+
+    /// The Assembly of an entry paused by an interruption, where it is at work and all of its
+    /// agents, last heard at `heard`, went unheard ([`Standing::interruption`]).
+    fn interrupt(&self, assembly: &mut Value, heard: &[Option<Time>], now: Time) {
+        if assembly["state"] != State::AtWork.as_str() {
+            return;
+        }
+        if let Some(since) = Standing::interruption(heard, self.acted, self.answered, now) {
+            assembly["state"] = json!(State::Paused.as_str());
+            assembly["pausedBy"] = json!("interruption");
+            assembly["since"] = json!(since.to_string());
         }
     }
 }
@@ -75,17 +90,4 @@ fn ended(root: &Root) -> Option<Time> {
 fn is_at_rest(fields: &Value) -> bool {
     fields["closed"] == true
         || (AT_REST.iter()).any(|state| fields["assembly"]["state"] == state.as_str())
-}
-
-/// The Assembly of an entry paused by an interruption, since the last of its agents was heard or
-/// changed it, where it is at work and all of them went unheard.
-fn interrupt(assembly: &mut Value, heard: &[Option<Time>], acted: Option<Time>, now: Time) {
-    if assembly["state"] != State::AtWork.as_str() {
-        return;
-    }
-    if let Some(since) = Standing::interruption(heard, acted, now) {
-        assembly["state"] = json!(State::Paused.as_str());
-        assembly["pausedBy"] = json!("interruption");
-        assembly["since"] = json!(since.to_string());
-    }
 }

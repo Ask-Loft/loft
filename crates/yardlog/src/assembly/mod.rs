@@ -7,6 +7,7 @@ pub mod answered;
 pub mod checks;
 pub mod figures;
 pub mod gates;
+pub mod heard;
 pub mod labels;
 pub mod placement;
 pub mod qa;
@@ -14,13 +15,12 @@ pub mod returns;
 pub mod standing;
 pub mod titles;
 
-use crate::Time;
 use crate::record::assembly::Commit;
 
 /// What the caller learned for a write to an Assembly's Yard Log, which this crate cannot learn
 /// itself: the person behind the session, the model its events last gave for the writing agent,
 /// the branch's head commit, the commits the head reaches that it did not reach when the
-/// current cycle started, when the Assembly's agents were last heard, and the state root of the
+/// current cycle started, when the Assembly's agents were heard, and the state root of the
 /// tree's specification.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Facts {
@@ -29,9 +29,8 @@ pub struct Facts {
     pub model: Option<String>,
     pub head: Option<String>,
     pub commits: Vec<Commit>,
-    /// When the last of the Assembly's agents was last heard on this machine, where one ever was,
-    /// which the record of its merge reads.
-    pub heard: Option<Time>,
+    /// When the Assembly's agents were heard on this machine, which the record of its merge reads.
+    pub heard: heard::Sessions,
     /// The state root of the tree's specification as the write finds it, where the batch sends
     /// an approval serving spec approved and the specification has one.
     pub state_root: Option<String>,

@@ -11,11 +11,20 @@ use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{EPOCH_TEXT, Yard, document};
 use crate::yard::assembly::endings::{approved_to_ship, merged_by, pr};
-use crate::yard::assembly::{assembly, started};
+use crate::yard::assembly::{ASK_AT_ORDER, assembly, started};
 
 /// The Assembly as a read gives it to the person, whom no agent calls for.
 fn read_by_the_person(yard: &Yard) -> Value {
     document("read", &yard.run(&["read"]))["yardLog"]["assembly"].clone()
+}
+
+/// The Assembly as the page server lists it.
+fn listed(yard: &Yard) -> Value {
+    let served = Served::start(yard, &["--tree", &yard.scratch.0.display().to_string()]);
+    let listing = served.get("/api/trees").json();
+    let entry = listing["repositories"][0]["trees"][0]["assemblies"][0]["assembly"].clone();
+    assert!(entry.is_object(), "{listing}");
+    entry
 }
 
 /// An Assembly started at [`EPOCH`] by session `s1`, last heard then, with the clock `seconds`
@@ -120,13 +129,48 @@ fn a_session_heard_later_on_an_assembly_whose_agent_is_to_record_its_merge_recor
 
 #[test]
 fn the_page_lists_an_assembly_whose_agents_all_went_unheard_as_paused_by_an_interruption() {
-    let yard = unheard_for(60);
-    let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
-    let listing = served.get("/api/trees").json();
-    let entry = &listing["repositories"][0]["trees"][0]["assemblies"][0]["assembly"];
-    assert_eq!(entry["state"], "paused", "{listing}");
+    let entry = listed(&unheard_for(60));
+    assert_eq!(entry["state"], "paused", "{entry}");
     assert_eq!(entry["pausedBy"], "interruption");
     assert_eq!(entry["since"], EPOCH_TEXT);
     assert!(entry.get("sessions").is_none(), "{entry}");
     assert!(entry.get("acted").is_none(), "{entry}");
+}
+
+#[test]
+fn an_interruption_since_an_answer_no_agent_took_up_starts_at_that_answer_wherever_it_is_given() {
+    let mut yard = started();
+    yard.write("s1", ASK_AT_ORDER, &["--send"]);
+    yard.heard(&[("s1", EPOCH_TEXT)]);
+    yard.clock = Clock::fixed(EPOCH + 300);
+    let answers = json!([{ "block": "q1", "labels": ["Top"] }]).to_string();
+    let answered = yard.answer("s1", &answers);
+    assert_eq!(answered["outcome"], "answered", "{answered}");
+    let answer = "2026-01-01T00:05:00Z";
+    yard.clock = Clock::fixed(EPOCH + 900);
+    let read = read_by_the_person(&yard);
+    assert_eq!(read["interrupted"], answer, "{read}");
+    let entry = listed(&yard);
+    assert_eq!(entry["pausedBy"], "interruption", "{entry}");
+    assert_eq!(entry["since"], answer);
+    let carried_on = assembly(&yard);
+    assert_eq!(carried_on["pauses"][0]["since"], answer, "{carried_on}");
+    let cycle = &carried_on["cycles"][0];
+    assert_eq!(cycle["waiting"], 300, "{cycle}");
+    assert_eq!(cycle["paused"], 600, "{cycle}");
+}
+
+#[test]
+fn a_session_heard_again_on_an_assembly_whose_agent_closed_its_yard_log_records_no_interruption() {
+    let mut yard = approved_to_ship();
+    let closed = document("close", &yard.run(&["close", "--session", "s1"]));
+    assert_eq!(closed["outcome"], "closed", "{closed}");
+    yard.heard(&[("s1", EPOCH_TEXT)]);
+    yard.clock = Clock::fixed(EPOCH + 300);
+    let before = snapshot(&yard.scratch.0);
+    for session in ["s1", "s2"] {
+        let read = yard.read(session, &[]);
+        assert_eq!(read["yardLog"]["assembly"]["pauses"], json!([]), "{read}");
+    }
+    assert!(snapshot(&yard.scratch.0) == before, "a file changed");
 }

@@ -181,6 +181,22 @@ fn an_assembly_at_work_whose_agents_all_went_unheard_reads_as_paused_by_an_inter
 }
 
 #[test]
+fn an_interruption_starts_at_the_person_s_last_answer_where_that_came_after_the_agents_were_heard()
+{
+    let mut log = started();
+    send(&mut log, &which(), 5);
+    answer(&mut log, "which", "A", &person(Channel::Page, 300));
+    let by = |heard: u64, now: u64| {
+        let read = standing(&log, false).unwrap();
+        read.heard(&[Some(at(heard))], at(now)).interrupted
+    };
+    assert_eq!(by(10, 1_000), Some(at(300)));
+    assert_eq!(by(400, 1_000), Some(at(400)));
+    // The agents had gone unheard before the answer, and it does not make them heard.
+    assert_eq!(by(10, 310), Some(at(300)));
+}
+
+#[test]
 fn an_assembly_that_waits_on_the_person_or_that_the_person_paused_is_not_read_as_interrupted() {
     let mut log = started();
     send(&mut log, &which(), 5);

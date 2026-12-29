@@ -36850,17 +36850,26 @@ links:
         name: "an_assembly_at_work_whose_agents_all_went_unheard_reads_as_paused_by_an_interruption_since_the_last_was_heard"
         body: 236854c95d6d20e852deb1a92f24592088c137a31b3dd0c7ba849bfe53c8cc53
   - node: 01a23be9-04b6-7011-83c3-f81a8c9ebdd1
-    reviewed: a3137c1199dc3610d81483210c147d877942ad2fbf29a3526423f28de3e8ae65
+    reviewed: 544aeb1e8c8340410d2b8ee6aaab8820ea56ab9e016aa67091d955c00a37ae51
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
         name: "an_assembly_whose_agents_all_went_unheard_for_60_seconds_reads_as_paused_by_an_interruption_since_the_last_was_heard"
         body: 065c6c6c5da9c375ff64e4b838abd1c8a52f9c3ced335c57a64d03ace0c745c7
       - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
         name: "the_page_lists_an_assembly_whose_agents_all_went_unheard_as_paused_by_an_interruption"
-        body: e64e49489cdd3ce9e747d1370c36643cae43c789d7cfe0808904d83f20c7ff85
+        body: dd7df2123d6631bb61d8903c9e87858271c27d22e5bd6d48432a690c46d76f68
       - file: "crates/yardlog/tests/assembly/pause.rs"
         name: "an_assembly_at_work_whose_agents_all_went_unheard_reads_as_paused_by_an_interruption_since_the_last_was_heard"
         body: 236854c95d6d20e852deb1a92f24592088c137a31b3dd0c7ba849bfe53c8cc53
+      - file: "crates/yardlog/tests/assembly/pause.rs"
+        name: "an_interruption_starts_at_the_person_s_last_answer_where_that_came_after_the_agents_were_heard"
+        body: 5d6e7e6ddbc595ebce83f1e2c8fd2e5895ab548b17b6b542078c95706026f084
+      - file: "crates/yardlog/tests/assembly/endings/idle.rs"
+        name: "an_interruption_a_merge_ends_starts_no_earlier_than_the_person_s_last_answer"
+        body: c181ad2595c6bc61edfbf1499b76d58200e6f36eb4f157165cfff03d5994a96d
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
+        name: "an_interruption_since_an_answer_no_agent_took_up_starts_at_that_answer_wherever_it_is_given"
+        body: 4b823e27ea7ca0bbede7099bf29b5749bd54b41cf1037a5cf049bef9fe43dd0c
   - node: 01a23be9-04b6-7011-83c3-f81bbda07af4
     reviewed: ad32db7bf77089eefd1a85630c960fe47fff72adf7bcd898efe0dedff8997419
     tests:
@@ -36913,11 +36922,38 @@ links:
         name: "a_pull_request_recorded_as_merged_records_the_interruption_its_merge_ended"
         body: 9b6f7f7fdc51a2c33d6c749995978257bca971360c6d4c9ba51d62c21368bc52
   - node: 01a2c1c6-bf9d-7743-90cd-da8652ecbdef
-    reviewed: 3160e36a3829b9f9a0b47086a2f4d0de8451032bf1e13e68418ce6be5fdbea2f
+    reviewed: 47d3d19e117103246556e53c626e8f8eca99a17030d16b3a181f3df5bf040541
     tests:
       - file: "crates/yardlog/tests/assembly/endings/idle.rs"
-        name: "an_interruption_a_merge_ends_starts_no_earlier_than_the_person_s_last_answer"
-        body: c181ad2595c6bc61edfbf1499b76d58200e6f36eb4f157165cfff03d5994a96d
+        name: "an_agent_heard_again_only_after_the_merge_had_gone_unheard_by_it"
+        body: 261b0fe482499da00ffc2191896906de6db5f5688de6d92a85207a2c0bd2178b
+      - file: "crates/yardlog/tests/assembly/endings/idle.rs"
+        name: "what_an_agent_wrote_after_the_merge_does_not_shorten_the_interruption_the_merge_ended"
+        body: 1fc4d2c91d492292b195580be660b8d667201cb10a7320a38df3c3302e625fe1
+      - file: "crates/yardlog/tests/assembly/endings/idle.rs"
+        name: "a_merge_during_an_interruption_an_agent_recorded_since_records_no_second_one"
+        body: b73c30cf9672c6405bfd1d02b79b1cf3360058f2b8e48665bb01a9fdf396ee98
+      - file: "crates/loft-cli/tests/yard/assembly/endings/idle.rs"
+        name: "a_session_heard_again_after_the_merge_changes_nothing_of_the_interruption_the_merge_ended"
+        body: 4ea2363a1aeec2ae2798f8cc1d40d8875fb18838cc2ceeafd33256107da881a8
+  - node: 01a2c1f6-8497-730c-9e5b-e3f838a9f060
+    reviewed: 527e493cacc7ee2ce4df607ff2862bb3b4caf3054a9d7bf557be1ffbff22e236
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
+        name: "a_session_heard_again_on_an_assembly_whose_agent_closed_its_yard_log_records_no_interruption"
+        body: b3fa8252f78144860b2b7c119e4262f89b68f4ad2d42a0f09974bfcabb6e7357
+  - node: 01a2c1f6-8497-730c-9e5b-e3f93258d466
+    reviewed: 1be7aeb212a8c14624dca182e20d339f88dc62005d30474a6d04e3a8f9c1bed5
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/idle.rs"
+        name: "a_merge_after_a_close_ends_the_interruption_since_every_agent_first_went_unheard_from_then_on"
+        body: bc8ebf859851a62b5cdb174d0dbe659bd535d83520f693ff1698d665b5298160
+      - file: "crates/yardlog/tests/assembly/endings/idle.rs"
+        name: "a_merge_after_the_agent_closed_yard_log_ends_the_interruption_since_the_close"
+        body: 038eacfe5162477cb99065650139a9ad8baa89ed49deb5eb154ae7b01ce1d338
+      - file: "crates/loft-cli/tests/yard/assembly/endings/idle.rs"
+        name: "a_session_heard_again_on_closed_yard_log_before_its_merge_changes_nothing_of_the_interruption"
+        body: 5b1ce421f605c22c184bce272ab363cd863bf62730dbca75fab13a749220df0f
   - node: 01a23da4-e4df-70ac-ab2e-02722498a02a
     reviewed: 4b7c2a45d0298e8b60952187545a198321e0437772ade384f09c217d32f21cf7
     tests:
@@ -39720,6 +39756,24 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/lifetime.rs"
         name: "the_page_server_records_a_session_its_mod_says_is_live_as_heard"
         body: 112d53eca2285873bf42fa81fdd5c29e76d680c7723e99151bce42222e5c19b1
+  - node: 01a2c1f6-849a-76ae-87fc-bb6f2261e56f
+    reviewed: 4e5d65b636bd8ae076c8ffef671f9d4871060f0b6aef8b21a4ea4c4cdf2f1d45
+    tests:
+      - file: "crates/loft-cli/tests/yard/page/unheard.rs"
+        name: "each_stretch_of_60_seconds_or_more_a_session_went_unheard_is_kept_once_it_is_heard_again"
+        body: c72ec9138aaa366f866c77e6ce8ca73c27b4dbfc75bb069a40298c987bc4f64c
+      - file: "crates/loft-cli/tests/yard/page/unheard.rs"
+        name: "the_latest_50_stretches_of_a_session_are_kept_for_90_days_after_it_was_heard_again"
+        body: 0f9615ed3cf3ef0ecf72cd25f733179f67dca1e0b2bcf304e308b11c16730c72
+      - file: "crates/loft-cli/tests/yard/page/unheard.rs"
+        name: "a_stretch_kept_before_the_session_was_recorded_as_heard_is_kept_once_with_its_later_end"
+        body: b153b944f1f9b68a1f60982ad3a17cd78e1c636a4a2e69a444858c91ea04c758
+      - file: "crates/loft-cli/tests/yard/page/unheard.rs"
+        name: "a_record_of_the_stretches_that_does_not_read_keeps_no_session_from_being_heard"
+        body: ff01b361760ab1c6a92f31e9a125f9e450a88092f37ce2b7af8c67c0dbf3242c
+      - file: "crates/yardlog-store/tests/home.rs"
+        name: "each_file_of_the_machine_has_its_name_in_the_home_directory"
+        body: 277e93d79196bab0baa00d23587fa4394af0acfd377f708adba94dfac8200327
   - node: 01a1649f-62f0-7320-902c-7d8ed7da2988
     reviewed: 4921d8a78fc72756d4d914668bbdc94a696542bbf9a8f1df79c47b25948be2a7
     tests:
@@ -39740,7 +39794,7 @@ links:
         body: b758bbb547afc869f15591d1965761a136ea09c6b918194bda3cb5e70e4d8cc0
       - file: "crates/yardlog-store/tests/home.rs"
         name: "each_file_of_the_machine_has_its_name_in_the_home_directory"
-        body: f252b804100091c1ff44fbf7c4a601506a0e7f1e79f84076e188b656fe4b3193
+        body: 277e93d79196bab0baa00d23587fa4394af0acfd377f708adba94dfac8200327
       - file: "crates/yardlog/tests/agents/delegate.rs"
         name: "what_is_no_link_is_passed_over"
         body: a167fe9f18f1c9f57b8a82b62396ea703117167f89084ed4b3a933ebda31b7cb
@@ -39767,7 +39821,7 @@ links:
     tests:
       - file: "crates/yardlog-store/tests/home.rs"
         name: "each_file_of_the_machine_has_its_name_in_the_home_directory"
-        body: f252b804100091c1ff44fbf7c4a601506a0e7f1e79f84076e188b656fe4b3193
+        body: 277e93d79196bab0baa00d23587fa4394af0acfd377f708adba94dfac8200327
       - file: "crates/yardlog-store/tests/home.rs"
         name: "the_control_token_is_readable_only_by_the_person_s_own_account"
         body: b072363ee5f0a444c496f4339c071c3b036bbc0fda68bf9c598df72e241c1112
@@ -48341,7 +48395,7 @@ links:
         body: 349619e9d9fbe3dbf94c576f4cba83f5e61b0c45787cd1dbfdc02b65f5d66b32
       - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
         name: "the_page_lists_an_assembly_whose_agents_all_went_unheard_as_paused_by_an_interruption"
-        body: e64e49489cdd3ce9e747d1370c36643cae43c789d7cfe0808904d83f20c7ff85
+        body: dd7df2123d6631bb61d8903c9e87858271c27d22e5bd6d48432a690c46d76f68
   - node: 01a2377e-15f0-72f6-894d-85d920438aab
     reviewed: dfa3422d2c1514cc0d95e6dea6e244ca7e87f61e738d8cdc6e32c1421d354edb
     tests:

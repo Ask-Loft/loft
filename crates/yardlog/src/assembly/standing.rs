@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 
 use crate::actor::act::{Actor, Agent, Time};
-use crate::log::{Root, YardLog};
+use crate::log::{Happened, Root, YardLog};
 use crate::query;
 use crate::record::assembly::{Assembly, Cycle};
 use crate::record::line::StationId;
@@ -54,20 +54,23 @@ pub struct Standing<'a> {
     pub sessions: Vec<&'a Agent>,
     /// When an agent last changed its Yard Log: the latest of the Acts by an agent it holds.
     pub acted: Option<Time>,
+    /// When the person last answered a submission of it.
+    pub answered: Option<Time>,
     /// When the interruption it reads as paused by started: when the last of its agents was
-    /// last heard. None unless [`Standing::heard`] found one.
+    /// last heard, or the person's last answer where that came later. None unless
+    /// [`Standing::heard`] found one.
     pub interrupted: Option<Time>,
 }
 
 impl Standing<'_> {
     /// The standing as it reads with its agents' sessions last heard at `heard`, by `now`: an
     /// Assembly at work whose agents all went unheard for [`UNHEARD`] seconds reads as paused by
-    /// an interruption since the last of them was heard. Where none of them was ever heard, no
+    /// an interruption ([`Standing::interruption`]). Where none of them was ever heard, no
     /// interruption has a start, and it reads as it stands.
     #[must_use]
     pub fn heard(mut self, heard: &[Option<Time>], now: Time) -> Self {
         if self.state == State::AtWork
-            && let Some(since) = Self::interruption(heard, self.acted, now)
+            && let Some(since) = Self::interruption(heard, self.acted, self.answered, now)
         {
             self.state = State::Paused;
             self.interrupted = Some(since);
@@ -76,22 +79,30 @@ impl Standing<'_> {
     }
 
     /// When the interruption of an Assembly at work started, whose agents' sessions were last
-    /// heard at `heard` and whose Yard Log an agent last changed at `acted`: the later of the two,
-    /// where [`UNHEARD`] seconds passed since it by `now`; none where they did not, or no session
-    /// was ever heard. An agent that changes Yard Log is heard by that change, so an interruption
-    /// once recorded starts again only after the agent that recorded it. A caller that keeps the
-    /// sessions and the last change apart from Yard Log, as the page server's list does, reads it
-    /// here.
+    /// heard at `heard`, whose Yard Log an agent last changed at `acted` and whose person last
+    /// answered at `answered`. Its agents went unheard since the later of the first two, and where
+    /// [`UNHEARD`] seconds passed since that by `now`, the interruption started then, or at the
+    /// answer where that came later, since the Assembly waited on the person until then; none where
+    /// they did not, or no session was ever heard. An agent that changes Yard Log is heard by that
+    /// change, so an interruption once recorded starts again only after the agent that recorded
+    /// it. A caller that keeps these times apart from Yard Log, as the page server's list does,
+    /// reads it here.
     #[must_use]
-    pub fn interruption(heard: &[Option<Time>], acted: Option<Time>, now: Time) -> Option<Time> {
+    pub fn interruption(
+        heard: &[Option<Time>],
+        acted: Option<Time>,
+        answered: Option<Time>,
+        now: Time,
+    ) -> Option<Time> {
         let last = heard.iter().flatten().max().copied()?;
-        let since = acted.map_or(last, |acted| acted.max(last));
-        (now.unix_seconds().saturating_sub(since.unix_seconds()) >= UNHEARD).then_some(since)
+        let unheard = acted.map_or(last, |acted| acted.max(last));
+        (now.unix_seconds().saturating_sub(unheard.unix_seconds()) >= UNHEARD)
+            .then(|| answered.map_or(unheard, |answered| answered.max(unheard)))
     }
 }
 
 /// Each Act by an agent that the Yard Log whose root is `root` holds, with that agent.
-fn agent_acts(root: &Root) -> impl Iterator<Item = (&Agent, Time)> {
+pub(super) fn agent_acts(root: &Root) -> impl Iterator<Item = (&Agent, Time)> {
     let acts = root.acts.iter().chain(&root.arriving);
     acts.chain(std::iter::once(&root.opened))
         .filter_map(|act| match &act.actor {
@@ -117,6 +128,21 @@ pub fn sessions(root: &Root) -> Vec<&Agent> {
 #[must_use]
 pub fn acted(root: &Root) -> Option<Time> {
     agent_acts(root).map(|(_, at)| at).max()
+}
+
+/// When the person answered each submission of the Yard Log whose root is `root` that they did.
+pub(super) fn answers(root: &Root) -> impl Iterator<Item = Time> {
+    (root.submissions.iter())
+        .flat_map(|submission| &submission.changes)
+        .filter(|change| change.what == Happened::Answered)
+        .map(|change| change.act.at)
+}
+
+/// When the person last answered a submission of the Yard Log whose root is `root`, where they
+/// ever did.
+#[must_use]
+pub fn answered(root: &Root) -> Option<Time> {
+    answers(root).max()
 }
 
 /// Where the Assembly whose Yard Log is `log` stands, or none for a plain Yard Log.
@@ -150,6 +176,7 @@ pub fn standing(log: &YardLog, on_base: bool) -> Option<Standing<'_>> {
         waiting,
         sessions: sessions(&log.root),
         acted: acted(&log.root),
+        answered: answered(&log.root),
         interrupted: None,
     })
 }
