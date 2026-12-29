@@ -4,6 +4,7 @@
 
 use std::num::NonZeroUsize;
 
+use crate::common::text::DECLARATION;
 use crate::common::{key, product};
 use loftspec::change::edit::{self, Found, InsertRefused, Parent, Subtree};
 use loftspec::change::publish::{self, Lock, Made, Publication, PublishedAt, ReadTree, RepoState};
@@ -107,7 +108,7 @@ type ReadDeclaration =
 #[test]
 fn reading_a_monitoring_declaration_is_public_and_takes_only_the_bytes_of_its_file() {
     let read: ReadDeclaration = loftspec::codec::read_declaration;
-    let declaration = read(b"sources:\n  - name: shelf\nevents:\n  - name: search\n").unwrap();
+    let declaration = read(DECLARATION.as_bytes()).unwrap();
     assert_eq!(declaration.sources[0].name.as_str(), "shelf");
     assert_eq!(declaration.events[0].name.as_str(), "search");
     assert!(read(b"sources:\n  - name: shelf\n").is_err());

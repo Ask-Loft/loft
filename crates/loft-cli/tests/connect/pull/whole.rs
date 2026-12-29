@@ -56,7 +56,10 @@ fn a_pull_refused_over_a_file_taken_whole_goes_through_once_the_tree_s_change_to
     let (declaration, _, ours) = COMPANIONS[1];
     let merged = format!("{ours}  - name: search\n");
     fs::write(run.scratch.file(declaration), &merged).unwrap();
-    assert_eq!(pull(&run.scratch, &[]).status.code(), Some(1));
+    let refused = pull(&run.scratch, &[]);
+    assert_eq!(refused.status.code(), Some(1), "{refused:?}");
+    let message = Connected::message(&refused);
+    assert!(message.contains("spec/berth.yaml"), "{message}");
     for (path, ..) in COMPANIONS {
         fs::remove_file(run.scratch.file(path)).unwrap();
     }

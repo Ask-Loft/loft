@@ -625,8 +625,8 @@ binding names: compare each key and each name in it with what declares it yourse
 | `measure` | optional: the name of the measure its reading takes |
 | `threshold` | optional: a whole number in the measure's unit, where its reading takes one |
 | `window` | required: `1h`, `2h`, `3h`, `4h`, `6h`, `8h`, `12h` or `24h` |
-| `minimumSample` | optional: how many events a window needs before its reading is judged |
-| `sources` | optional: the names of the event sources it reads; give them where there are several |
+| `minimumSample` | optional: how many events a window needs before its reading is judged; one without it |
+| `sources` | optional: the names of the event sources it reads; without them it reads the one source declared, and no events where more are declared |
 | `reads` | optional: entries that choose the events it reads; without them it reads every event of the kind |
 | `counts` | optional: entries that choose the events that count, where its reading takes them |
 

@@ -11,8 +11,8 @@ use serde_json::{Value, json};
 use super::foreign::crossing;
 use super::state_view::extended;
 use crate::common::small_document;
+use crate::common::text::DECLARATION;
 
-const DECLARATION: &str = "sources:\n  - name: shelf\nevents:\n  - name: search\n";
 const LINT: &str = "rules: []\n";
 const VIEWS: [StateView; 2] = [StateView::One, StateView::Two];
 

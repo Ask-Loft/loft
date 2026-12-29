@@ -1,13 +1,15 @@
 //! The strict reading of the monitoring declaration, `spec/berth.yaml`. Its author alone writes
 //! it, so it is no record of the schema, which also says how `loft fmt` lays a file out. Each
-//! departure from its shape is an error at its line and column, and the first one met is the
-//! file's one read error, as it is of a record's file.
+//! departure from its shape is an error at its line and column, and the first one in the file is
+//! its one read error, as it is of a record's file: what a record lacks counts where the record
+//! ends, so that a misspelled field is told rather than the field it leaves out.
 
+use std::cmp::Reverse;
 use std::collections::BTreeSet;
 
 use crate::base::content::ext::MAX_INTEGER;
 use crate::base::monitoring::{
-    BindingName, Choice, Declaration, DimensionName, EventKind, EventKindName, EventSource,
+    Basis, BindingName, Choice, Declaration, DimensionName, EventKind, EventKindName, EventSource,
     ListedValue, Measure, MeasureName, MonitoringBinding, Reading, ReadingName, SourceName, Values,
     Window,
 };
@@ -43,8 +45,8 @@ const MINIMUM_SAMPLE: &str = "a whole number from 1 to 9007199254740991 in its s
 ///
 /// # Errors
 ///
-/// The first departure from the file's shape that the reader meets, at its line and column, or a
-/// file longer than 262,144 bytes.
+/// The first departure from the file's shape, at its line and column, or a file longer than
+/// 262,144 bytes.
 pub fn read_declaration(bytes: &[u8]) -> Result<Declaration, ReadError> {
     let path = SpecPath::new(MONITORING);
     if bytes.len() > MAX_BYTES {
@@ -63,7 +65,7 @@ pub fn read_declaration(bytes: &[u8]) -> Result<Declaration, ReadError> {
     let declaration = reader.declaration(&root);
     match reader.fault {
         None => Ok(declaration),
-        Some((position, problem)) => Err(ReadError::at(&path, position, problem)),
+        Some((_, position, problem)) => Err(ReadError::at(&path, position, problem)),
     }
 }
 
@@ -71,13 +73,30 @@ pub fn read_declaration(bytes: &[u8]) -> Result<Declaration, ReadError> {
 /// is whole only where it met no fault.
 #[derive(Default)]
 struct Reader {
-    /// The first fault met.
-    fault: Option<(Option<Position>, Problem)>,
+    /// The first fault in the file, where it is reported and what it is.
+    fault: Option<(Met, Option<Position>, Problem)>,
 }
+
+/// Where reading the file from its top meets a fault: at a position, or, for a record found to lack
+/// something, past the last value there, where the record that begins last ends first.
+type Met = (Option<Position>, Option<Reverse<Position>>);
 
 impl Strict for Reader {
     fn fail(&mut self, position: Option<Position>, problem: Problem) {
-        self.fault.get_or_insert((position, problem));
+        self.keep((position, None), position, problem);
+    }
+
+    fn required<'a>(
+        &mut self,
+        node: &Node,
+        fields: Fields<'a>,
+        name: &'static str,
+    ) -> Option<&'a Entry> {
+        let entry = fields.get(name);
+        if entry.is_none() {
+            self.incomplete(node, Problem::MissingField(name));
+        }
+        entry
     }
 
     fn scalar<'a>(&mut self, node: &'a Node) -> Option<&'a str> {
@@ -91,6 +110,19 @@ impl Strict for Reader {
 }
 
 impl Reader {
+    /// Keeps a fault that is met before the one kept so far.
+    fn keep(&mut self, met: Met, position: Option<Position>, problem: Problem) {
+        if self.fault.as_ref().is_none_or(|(kept, ..)| met < *kept) {
+            self.fault = Some((met, position, problem));
+        }
+    }
+
+    /// A fault of the record `node` as a whole, reported where it begins and met where it ends.
+    fn incomplete(&mut self, node: &Node, problem: Problem) {
+        let met = (Some(last(node)), Some(Reverse(node.position)));
+        self.keep(met, Some(node.position), problem);
+    }
+
     fn declaration(&mut self, root: &Node) -> Declaration {
         let fields = self.fields(root, Declaration::FIELDS);
         let sources = self.required(root, fields, "sources");
@@ -116,19 +148,21 @@ impl Reader {
 
     fn event_kind(&mut self, node: &Node) -> Option<EventKind> {
         let fields = self.fields(node, EventKind::FIELDS);
-        let name = self.needed(node, fields, "name", NAME, EventKindName::parse)?;
+        let name = self.needed(node, fields, "name", NAME, EventKindName::parse);
         let dimensions = self.listed(fields.get("dimensions"));
         let measures = self.listed(fields.get("measures"));
         self.once(
             dimensions.iter().chain(values(measures, "name")),
             "the dimensions and measures of the event kind",
         );
+        let dimensions = self.each(dimensions, |reader, node| {
+            reader.parsed(node, NAME, DimensionName::parse)
+        });
+        let measures = self.each(measures, Self::measure);
         Some(EventKind {
-            name,
-            dimensions: self.each(dimensions, |reader, node| {
-                reader.parsed(node, NAME, DimensionName::parse)
-            }),
-            measures: self.each(measures, Self::measure),
+            name: name?,
+            dimensions,
+            measures,
         })
     }
 
@@ -141,59 +175,62 @@ impl Reader {
     fn binding(&mut self, node: &Node) -> Option<MonitoringBinding> {
         let fields = self.fields(node, MonitoringBinding::FIELDS);
         let key = |text: &str| Key::parse(text).ok().map(QualityAttributeId::new);
+        let name = self.needed(node, fields, "name", NAME, BindingName::parse);
+        let attribute = self.needed(node, fields, "qualityAttribute", QUALITY_ATTRIBUTE, key);
+        let event = self.needed(node, fields, "event", NAME, EventKindName::parse);
+        let reading = self.reading(node, fields);
+        let window = self.needed(node, fields, "window", WINDOW, Window::parse);
+        let minimum_sample = (fields.get("minimumSample"))
+            .and_then(|entry| self.whole_number(&entry.value, 1, MINIMUM_SAMPLE))
+            .map(i64::unsigned_abs);
         let sources = self.listed(fields.get("sources"));
         self.once(sources, "the event sources of the monitoring binding");
+        let sources = self.each(sources, |reader, node| {
+            reader.parsed(node, SOURCE, SourceName::parse)
+        });
+        let reads = self.choices(fields.get("reads"));
         Some(MonitoringBinding {
-            name: self.needed(node, fields, "name", NAME, BindingName::parse)?,
-            quality_attribute: self.needed(
-                node,
-                fields,
-                "qualityAttribute",
-                QUALITY_ATTRIBUTE,
-                key,
-            )?,
-            event: self.needed(node, fields, "event", NAME, EventKindName::parse)?,
-            reading: self.reading(node, fields)?,
-            window: self.needed(node, fields, "window", WINDOW, Window::parse)?,
-            minimum_sample: fields
-                .get("minimumSample")
-                .and_then(|entry| self.whole_number(&entry.value, 1, MINIMUM_SAMPLE))
-                .map(i64::unsigned_abs),
-            sources: self.each(sources, |reader, node| {
-                reader.parsed(node, SOURCE, SourceName::parse)
-            }),
-            reads: self.choices(fields.get("reads")),
+            name: name?,
+            quality_attribute: attribute?,
+            event: event?,
+            reading: reading?,
+            window: window?,
+            minimum_sample,
+            sources,
+            reads,
         })
     }
 
     /// A monitoring binding's `reading`, with the fields it needs and none that it does not take.
     fn reading(&mut self, node: &Node, fields: Fields<'_>) -> Option<Reading> {
+        let measure = (fields.get("measure"))
+            .and_then(|entry| self.parsed(&entry.value, MEASURE, MeasureName::parse));
+        let threshold = (fields.get("threshold"))
+            .and_then(|entry| self.whole_number(&entry.value, -MAX_INTEGER, THRESHOLD));
+        let counts = self.choices(fields.get("counts"));
         let name = self.needed(node, fields, "reading", READING, ReadingName::parse)?;
         for field in ["measure", "threshold", "counts"] {
-            let written = name.as_str();
-            let (position, wrong) = match (name.fields().contains(&field), fields.get(field)) {
-                (true, None) => (node.position, "needs"),
-                (false, Some(entry)) => (entry.key_position, "takes no"),
-                _ => continue,
+            let shape = |wrong: &str| {
+                let written = name.as_str();
+                Problem::Shape(format!("the reading `{written}` {wrong} `{field}`"))
             };
-            let shape = format!("the reading `{written}` {wrong} `{field}`");
-            self.fail(Some(position), Problem::Shape(shape));
+            match (name.fields().contains(&field), fields.get(field)) {
+                (true, None) => self.incomplete(node, shape("needs")),
+                (false, Some(entry)) => self.fail(Some(entry.key_position), shape("takes no")),
+                (true, Some(_)) | (false, None) => {}
+            }
         }
-        if name == ReadingName::Share {
-            let counts = self.choices(fields.get("counts"));
-            return Some(Reading::Share { counts });
-        }
-        let measure = &fields.get("measure")?.value;
-        let measure = self.parsed(measure, MEASURE, MeasureName::parse)?;
-        if let Some(aggregation) = name.aggregation() {
-            return Some(Reading::Combined {
-                measure,
+        Some(match name.basis() {
+            Basis::Values(aggregation) => Reading::Combined {
+                measure: measure?,
                 aggregation,
-            });
-        }
-        let threshold = &fields.get("threshold")?.value;
-        let threshold = self.whole_number(threshold, -MAX_INTEGER, THRESHOLD)?;
-        Some(Reading::ShareOver { measure, threshold })
+            },
+            Basis::Counted => Reading::Share { counts },
+            Basis::Over => Reading::ShareOver {
+                measure: measure?,
+                threshold: threshold?,
+            },
+        })
     }
 
     /// The entries of a `reads` or a `counts`.
@@ -205,7 +242,7 @@ impl Reader {
 
     fn choice(&mut self, node: &Node) -> Option<Choice> {
         let fields = self.fields(node, Choice::FIELDS);
-        let dimension = self.needed(node, fields, "dimension", NAME, DimensionName::parse)?;
+        let dimension = self.needed(node, fields, "dimension", NAME, DimensionName::parse);
         let values = match (fields.get("is"), fields.get("not")) {
             (Some(is), None) => Values::Is(self.listed_values(is)),
             (None, Some(not)) => Values::Not(self.listed_values(not)),
@@ -215,11 +252,14 @@ impl Reader {
                 } else {
                     "an entry holds neither `is` nor `not`"
                 };
-                self.fail(Some(node.position), Problem::Shape(shape.to_owned()));
+                self.incomplete(node, Problem::Shape(shape.to_owned()));
                 return None;
             }
         };
-        Some(Choice { dimension, values })
+        Some(Choice {
+            dimension: dimension?,
+            values,
+        })
     }
 
     /// The values that an `is` or a `not` lists.
@@ -294,6 +334,16 @@ impl Reader {
             }
         }
     }
+}
+
+/// Where the last value within `node` begins.
+fn last(node: &Node) -> Position {
+    let within = match &node.value {
+        Value::Mapping(entries) => entries.last().map(|entry| &entry.value),
+        Value::Sequence(items) => items.last(),
+        Value::Scalar(_) | Value::Empty => None,
+    };
+    within.map_or(node.position, last)
 }
 
 /// The text of a scalar that stands on the line of its field or its dash. A literal block is

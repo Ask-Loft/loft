@@ -7,6 +7,7 @@ use loftspec::base::monitoring::{
 use loftspec::codec::read_declaration;
 
 use super::{DECLARED, EXAMPLE, example_with, read, refused, sized};
+use crate::common::merge::with;
 
 const LIST: &str = "expected a list of at least one entry";
 const ONE_LINE: &str = "expected a scalar on one line";
@@ -276,6 +277,63 @@ fn a_misspelled_field_is_the_error_reported_rather_than_the_field_it_leaves_out(
     refused(
         &example_with("    window: 6h\n", "    ^windw: 6h\n"),
         "the field `windw` is not one the Format defines here",
+    );
+}
+
+#[test]
+fn of_two_faults_the_one_that_comes_first_in_the_file_is_reported() {
+    let undefined = |name: &str| format!("the field `{name}` is not one the Format defines here");
+    // Above a name that the file declares twice further down.
+    let twice = example_with("  - name: page_latency\n", "  - name: slow_pages\n");
+    refused(
+        &with(
+            &twice,
+            &[(
+                "  - name: worker_started\n",
+                "  - name: worker_started\n    ^owner: a\n",
+            )],
+        ),
+        &undefined("owner"),
+    );
+    // The lists stand in the order that the author gave them.
+    refused(
+        "events:\n  - ^kind: search\nsources:\n  - host: api\n",
+        &undefined("kind"),
+    );
+    // So do the fields of a record.
+    let binding = "bindings:\n  - window: ^|\n      6h\n    event: Search\n    name: Slow\n";
+    let entry = "bindings:\n  - reads:\n      - is:\n          - ^|\n            a\n        dimension: Route\n";
+    for lists in [binding, entry] {
+        refused(&format!("{DECLARED}{lists}"), ONE_LINE);
+    }
+    refused(
+        "sources:\n  - name: api\nevents:\n  - dimensions:\n      - ^|\n        route\n    name: Search\n",
+        ONE_LINE,
+    );
+    // What a record lacks shows once it is read to its end.
+    refused(
+        "sources:\n  - ^host: api\n    port: 1\n",
+        &undefined("host"),
+    );
+    let incomplete = example_with("    threshold: 500\n", "");
+    refused(
+        &with(&incomplete, &[("          - 4xx\n", "          - ^|\n")]),
+        ONE_LINE,
+    );
+    refused(
+        &with(
+            &incomplete,
+            &[
+                ("  - name: slow_pages\n", "  - ^name: slow_pages\n"),
+                ("    window: 24h\n", "    window: 5h\n"),
+            ],
+        ),
+        "the reading `share_over` needs `threshold`",
+    );
+    // Of two records that end together, the inner one ends first.
+    refused(
+        &format!("{DECLARED}bindings:\n  - name: slow\n    reads:\n      - ^dimension: route\n"),
+        "an entry holds neither `is` nor `not`",
     );
 }
 

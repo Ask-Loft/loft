@@ -18,7 +18,7 @@ pub(super) struct Singles {
     pub(super) disputed: Vec<Label>,
 }
 
-/// Merges each single file that ours or theirs holds.
+/// Merges each single file that base, ours or theirs holds.
 ///
 /// # Errors
 ///

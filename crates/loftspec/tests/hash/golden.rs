@@ -217,6 +217,12 @@ fn the_small_documents_monitoring_declaration_vectors_are_reproduced_byte_for_by
         assert_eq!(vector["canonical"], str::from_utf8(&canonical).unwrap());
         let root = state_root(&document, &roots, view, companions);
         assert_eq!(vector["digest"], root.to_string());
+        let unlinted = Companions {
+            lint: None,
+            ..companions
+        };
+        let root = state_root(&document, &roots, view, unlinted);
+        assert_eq!(one["digest"], root.to_string(), "without `spec/lint.yaml`");
     }
 }
 

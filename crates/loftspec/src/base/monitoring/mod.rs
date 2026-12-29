@@ -6,6 +6,7 @@
 mod binding;
 mod names;
 
+pub(crate) use binding::Basis;
 pub use binding::{Choice, ListedValue, MonitoringBinding, Reading, ReadingName, Values, Window};
 pub use names::{BindingName, DimensionName, EventKindName, MeasureName, SourceName, Unit};
 

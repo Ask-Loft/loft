@@ -15,6 +15,7 @@ use serde_json::Value;
 
 use crate::common;
 use crate::common::small_document;
+use crate::common::text::DECLARATION;
 
 fn projections() -> Projections {
     render(&small_document()).unwrap()
@@ -213,11 +214,10 @@ fn the_projections_of_a_tree_with_a_lint_configuration_name_its_state_root_under
 
 #[test]
 fn the_projections_of_a_tree_with_a_monitoring_declaration_name_its_state_root() {
-    let monitoring = "sources:\n  - name: shelf\nevents:\n  - name: search\n";
     for lint in [None, Some("rules: []\n")] {
         names_the_state_root(Companions {
             lint,
-            monitoring: Some(monitoring),
+            monitoring: Some(DECLARATION),
         });
     }
 }

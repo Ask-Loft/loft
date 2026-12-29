@@ -7,9 +7,9 @@ use loftspec::paths::{LINT, MONITORING};
 
 use super::EDIT;
 use crate::common::merge::tree::{edited, two_features};
-use crate::common::text::{declared, files, linted, path, text};
+use crate::common::text::{DECLARATION, declared, files, linted, path, text};
 
-const BASE: Option<&str> = Some("sources:\n  - name: shelf\nevents:\n  - name: search\n");
+const BASE: Option<&str> = Some(DECLARATION);
 const OURS: Option<&str> = Some("sources:\n  - name: shelf\nevents:\n  - name: checkout\n");
 const THEIRS: Option<&str> = Some("sources:\n  - name: shop\nevents:\n  - name: search\n");
 
