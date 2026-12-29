@@ -208,11 +208,10 @@ impl Branch {
     /// fast-forward the commit checked out: the commit a worktree on the base branch checks out is
     /// that branch's own.
     fn sighted(&self, log: &YardLog, from_base: bool) -> Result<Option<Sighting>, Failure> {
-        if !ship::awaits_merge(log) || !self.closed_by_merge(log)? {
+        if !ship::awaits_merge(log) {
             return Ok(None);
         }
-        let root = self.store.root_file(log.root.key);
-        let Some(arrival) = (self.git).reached(self.tree(), &log.root.base, &root)? else {
+        let Some(arrival) = self.arrival(log)? else {
             return Ok(None);
         };
         let facts = if from_base {
@@ -224,16 +223,38 @@ impl Branch {
             self.facts(Some(log), None)?
         };
         Ok(Some(Sighting {
-            arrival: (arrival.commit, arrival.at),
+            arrival,
             head: facts.head.clone(),
             facts,
         }))
     }
+
+    /// The latest commit of the first-parent chain of `log`'s base branch that brought in Yard Log,
+    /// at its committer time, where that branch holds it.
+    fn arrival(&self, log: &YardLog) -> Result<Option<Seen>, Failure> {
+        if !self.closed_by_merge(log)? {
+            return Ok(None);
+        }
+        let root = self.store.root_file(log.root.key);
+        let arrival = self.git.reached(self.tree(), &log.root.base, &root)?;
+        Ok(arrival.map(|arrival| (arrival.commit, arrival.at)))
+    }
+
+    /// The merge of the Assembly whose Yard Log is `log` that git shows once its base branch holds
+    /// it, dated as git gives it, in the Assembly's own worktree, where `head` is checked out.
+    pub fn merge_shown(
+        &self,
+        log: &YardLog,
+        head: Option<String>,
+    ) -> Result<Option<Seen>, Failure> {
+        let arrival = self.arrival(log)?;
+        Ok(arrival.map(|arrival| ship::merge_from_base(log, arrival, head)))
+    }
 }
 
-/// What git shows of an Assembly's merge, read before Yard Log's lock is taken: the latest commit
-/// of the base branch's first-parent chain that brought in Yard Log, at its committer time; the
-/// commit checked out; and what the end of the cycle is given.
+/// What git shows of an Assembly's merge, read before Yard Log's lock is taken: the commit of the
+/// base branch that brought in Yard Log ([`Branch::arrival`]); the commit checked out; and what
+/// the end of the cycle is given.
 pub struct Sighting {
     arrival: Seen,
     head: Option<String>,
@@ -328,8 +349,8 @@ impl Branch {
 }
 
 /// What a change refused to a shipped Assembly says (the Feature "Ship an Assembly").
-pub const SHIPPED: &str =
-    "the Assembly is shipped: it takes no record but its merge and its publish";
+pub const SHIPPED: &str = "the Assembly is shipped: it takes no record but its merge, the closing \
+                           of its open pull request and its publish";
 
 /// The error of a change refused since Yard Log `log` is closed, which says `message`, or that
 /// the Assembly is shipped where its merge closed it.

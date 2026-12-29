@@ -35655,6 +35655,27 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "a_pull_request_recorded_before_the_ship_request_is_approved_is_refused_and_changes_nothing"
         body: c2e5e2df5f93926717bfe1192bb9a03681489050ebf2b3d3551db1fe69048961
+  - node: 01a2c1f6-8497-730c-9e5b-e3f573b31bff
+    reviewed: 55f243776e299def59a97fcc983e0bfc0d40f4f379f27c652cd0ce7945c5c1fa
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
+        name: "closing_the_pull_request_of_an_assembly_merged_by_hand_records_the_merge_the_base_branch_shows"
+        body: 1d50dfd1d05ea172ea55d3e3109c972c0ec455fc94d7f77b52a5ecd2f6bdcf4b
+      - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
+        name: "closing_a_pull_request_after_a_fast_forward_dates_the_merge_by_the_change_before_the_closing"
+        body: 997c3827f18cf9b14718fe6e5f7d653776e5e6c0604b941ae53d914929985b0c
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "a_merge_the_forge_gave_leaves_only_another_open_pull_request_to_close"
+        body: 0818e502ffa8e387e9b04a25f1910882082d62f2c7789bd89ec114eb3a719e43
+  - node: 01a2c1f6-8497-730c-9e5b-e3f66ff61ac0
+    reviewed: 0fdcf3534144ff4ac4f37af8ce027fe1b4abf2abb3d6d1a72f66cd9c99462564
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/seen.rs"
+        name: "an_open_pull_request_can_be_closed_once_after_the_merge_the_base_branch_showed_which_stays"
+        body: 04fa88a1d09cae7bf039e483738911290f0e0e23029b7eb382e0a0856c1f4239
+      - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
+        name: "a_pull_request_closed_after_the_merge_was_recorded_leaves_that_merge_as_it_was"
+        body: 640db2e3801758c9ffaf73a1c02b26b7ea2a440729b41e5114aab446d08fb6c1
   - node: 01a278f2-4c35-7293-b39e-09a55bd50b3b
     reviewed: 425355bf9cb6a8f3daec1efbf748062f4268e1852301ed70cef1f985065c75f2
     tests:
@@ -35705,7 +35726,7 @@ links:
         body: 9283cd08d3b8b9f04c7ccc68783fe919074a91321bbada38bf2257332f6d8b18
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "an_assembly_its_base_branch_holds_reads_as_shipped_and_not_yet_published"
-        body: f8e8ebaf1ba4c093fc680c676849fcd54ddae76c3c3ca6c2173bdef3f50442cf
+        body: 8eccd08577087cfc5266a010842d3b9ce274ddc121ea1cb78aa6f3f62d9e08d8
   - node: 01a23be9-04b6-7011-83c3-f80377f91001
     reviewed: b633bc5de7243f7acf041d48b13fc27b97ed1bccaeb48191d9f042b7df237092
     tests:
@@ -35924,13 +35945,13 @@ links:
         body: a7fb0d4be7e094a16cdf6ebbf3d16165eacacfa41bac57becd9dd9808bb2c7cc
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "an_assembly_its_base_branch_holds_reads_as_shipped_and_not_yet_published"
-        body: f8e8ebaf1ba4c093fc680c676849fcd54ddae76c3c3ca6c2173bdef3f50442cf
+        body: 8eccd08577087cfc5266a010842d3b9ce274ddc121ea1cb78aa6f3f62d9e08d8
   - node: 01a23be9-04b6-7011-83c3-f8083b760476
     reviewed: 7e82213962d8a3467bfe9fc271ef1b2542f822561b75ff47c77e42a7c7fcaecd
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "an_assembly_its_base_branch_holds_reads_as_shipped_and_not_yet_published"
-        body: f8e8ebaf1ba4c093fc680c676849fcd54ddae76c3c3ca6c2173bdef3f50442cf
+        body: 8eccd08577087cfc5266a010842d3b9ce274ddc121ea1cb78aa6f3f62d9e08d8
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "a_merged_pull_request_ships_the_assembly_at_no_station_with_every_gate_passed"
         body: a7fb0d4be7e094a16cdf6ebbf3d16165eacacfa41bac57becd9dd9808bb2c7cc
@@ -35945,7 +35966,7 @@ links:
         body: a7fb0d4be7e094a16cdf6ebbf3d16165eacacfa41bac57becd9dd9808bb2c7cc
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "an_assembly_its_base_branch_holds_reads_as_shipped_and_not_yet_published"
-        body: f8e8ebaf1ba4c093fc680c676849fcd54ddae76c3c3ca6c2173bdef3f50442cf
+        body: 8eccd08577087cfc5266a010842d3b9ce274ddc121ea1cb78aa6f3f62d9e08d8
       - file: "crates/loft-cli/tests/yard/assembly/endings/refused.rs"
         name: "a_write_that_meets_the_merge_first_records_the_merge_and_nothing_of_its_batch"
         body: f859cd3fa728995412b88651681a8f7484942e70400bdeba7c7820a2eba2bab4

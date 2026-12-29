@@ -60,8 +60,8 @@ pub enum Unshipped {
     #[error("only an Assembly records a pull request, and this Yard Log is plain")]
     Plain,
     #[error(
-        "the Assembly is shipped: its Yard Log takes no record but the merge and the publish, \
-         and the merge is recorded already"
+        "the Assembly is shipped: its Yard Log takes no record but the merge, the closing of an \
+         open pull request and the publish, and the merge is recorded already"
     )]
     Shipped,
     #[error(
@@ -98,9 +98,10 @@ pub enum Undropped {
 }
 
 /// Records `pull` for the Assembly whose Yard Log is `log`, and, where it is merged, the merge,
-/// ending the cycle as merged and closing Yard Log; a merged pull request takes the place of a
-/// merge recorded from the base branch, which ended the cycle already. Gives the record's key and
-/// Yard Log's revision.
+/// ending the cycle as merged and closing Yard Log. Once the merge is recorded, it takes two more: a
+/// merged pull request, which takes the place of a merge recorded from the base branch, and the
+/// closing of one recorded as open, as after a merge made by hand, which leaves the merge as it is.
+/// Gives the record's key and Yard Log's revision.
 ///
 /// # Errors
 ///
@@ -109,17 +110,20 @@ pub enum Undropped {
 /// state needs.
 pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u64), Unshipped> {
     let assembly = log.assembly().ok_or(Unshipped::Plain)?;
-    let replaces = pull.state == PullState::Merged
-        && assembly.merged.is_some()
-        && source(assembly) == MergeSource::Base;
+    let follows = assembly.merged.is_some()
+        && match pull.state {
+            PullState::Merged => source(assembly) == MergeSource::Base,
+            PullState::Closed => is_open(log, pull.number),
+            PullState::Open => false,
+        };
     let request = if assembly.dropped.is_some() {
         if pull.state != PullState::Closed {
             return Err(Unshipped::Dropped);
         }
         request_of(log, pull.number).ok_or(Unshipped::Unapproved)?
-    } else if assembly.merged.is_some() && !replaces {
+    } else if assembly.merged.is_some() && !follows {
         return Err(Unshipped::Shipped);
-    } else if log.is_closed() && !replaces {
+    } else if log.is_closed() && !follows {
         return Err(Unshipped::Closed);
     } else {
         let gate = GateId::parse(SHIP_APPROVED).expect("the gate of Ship");
@@ -282,13 +286,22 @@ pub fn closed_by_seen_merge(log: &YardLog) -> bool {
     }
 }
 
+/// The latest record of the pull request numbered `number` in `log`, where it holds one.
+fn latest(log: &YardLog, number: u64) -> Option<&PullRequest> {
+    let mut pulls = log.assembly()?.pulls.iter().rev();
+    pulls.find(|pull| pull.number == number)
+}
+
+/// Whether the pull request numbered `number` is recorded in `log` as open.
+#[must_use]
+pub fn is_open(log: &YardLog, number: u64) -> bool {
+    latest(log, number).is_some_and(|pull| PullState::given(&pull.state) == Some(PullState::Open))
+}
+
 /// The ship request a pull request numbered `number` serves: the one an earlier record of it
 /// names, else the block serving the gate ship approved that the person last approved.
 fn request_of(log: &YardLog, number: u64) -> Option<BlockKey> {
-    let assembly = log.assembly()?;
-    let recorded = (assembly.pulls.iter().rev())
-        .find(|pull| pull.number == number)
-        .map(|pull| pull.request);
+    let recorded = latest(log, number).map(|pull| pull.request);
     let gate = GateId::parse(SHIP_APPROVED).ok()?;
     recorded.or_else(|| passing(log, &gate).map(|(block, _)| block.key))
 }

@@ -5,19 +5,20 @@
 //! out what its state needs is refused. A merged pull request, with its merge commit, records the
 //! merge and closes Yard Log as shipped; a dropped Assembly takes only the closing of its pull
 //! request. An Assembly whose base branch holds its Yard Log is shipped, and takes only the
-//! record of its merge.
+//! record of its merge, or the closing of its open pull request, as after a merge made by hand,
+//! which records the merge the base branch shows with it.
 
 use std::path::Path;
 
 use clap::Args;
 use serde_json::{Value, json};
-use yardlog::write::ship::{Pull, PullState, Unshipped, pull};
+use yardlog::write::ship::{self, Pull, PullState, Unshipped, pull};
 use yardlog::{Actor, Time, YardLog};
 
 use crate::finish::Finished;
 use crate::out::format::Output;
 use crate::yard::args::{Beyond, Writer};
-use crate::yard::branch::{self, Branch, Unapplied};
+use crate::yard::branch::{self, Branch, Unapplied, log_of};
 use crate::yard::caller::Caller;
 use crate::yard::commands::read::page_line;
 use crate::yard::failure::{self, Failure};
@@ -61,10 +62,10 @@ pub fn run(root: &Path, args: PrArgs) -> Finished {
         let pull = &fields["pull"];
         format!(
             "{} pull request #{} as {}; {}",
-            if outcome == "shipped" {
-                "Shipped the Assembly with its"
-            } else {
-                "Recorded"
+            match outcome {
+                "shipped" => "Shipped the Assembly with its",
+                _ if fields["assembly"]["state"] == "shipped" => "Recorded the shipped Assembly's",
+                _ => "Recorded",
             },
             pull["number"],
             pull["state"].as_str().unwrap_or_default(),
@@ -87,7 +88,11 @@ fn attempt(dir: &Path, args: PrArgs) -> Result<(&'static str, Value), Failure> {
     let settler = agent.clone();
     let held = branch.open(at, || Ok(Actor::Agent(settler)))?;
     let state = PullState::given(&args.state).expect("clap checks it");
-    if state != PullState::Merged && branch.merged(&held)? {
+    // Merged by hand, with a pull request recorded as open: the forge gives no merge to record.
+    let by_hand = state != PullState::Merged && branch.merged(&held)?;
+    let closes = state == PullState::Closed
+        && log_of(&held).is_some_and(|log| ship::is_open(log, args.number));
+    if by_hand && !closes {
         return Err(branch.refused(&held, vec![failure::error("shipped", branch::SHIPPED)]));
     }
     let record = Pull {
@@ -102,14 +107,25 @@ fn attempt(dir: &Path, args: PrArgs) -> Result<(&'static str, Value), Failure> {
     let applied = branch.update(|current| {
         let mut log = current.ok_or(Unapplied::Refused(branch::absent()))?;
         let facts = branch.facts(Some(&log), None).map_err(Unapplied::Failed)?;
-        let (key, revision) = pull(&mut log, &record, &facts)
+        // Dated before the pull request is recorded, which is a change to Yard Log of its own.
+        let merge = if by_hand {
+            let shown = branch.merge_shown(&log, facts.head.clone());
+            shown.map_err(Unapplied::Failed)?
+        } else {
+            None
+        };
+        let (key, _) = pull(&mut log, &record, &facts)
             .map_err(|unshipped| Unapplied::Refused(refusal(&unshipped)))?;
-        let fields = recorded(&log, key);
-        Ok((log, (revision, fields)))
+        if let Some(merge) = merge {
+            let recorder = Actor::Agent(agent.clone());
+            ship::seen(&mut log, merge, (recorder, at), &facts);
+        }
+        let given = (log.root.revision, recorded(&log, key));
+        Ok((log, given))
     })?;
     let fields = branch.answer(applied)?;
     wrote(&agent, branch.tree(), at);
-    let shipped = fields["assembly"]["state"] == "shipped";
+    let shipped = state == PullState::Merged;
     Ok((if shipped { "shipped" } else { "recorded" }, fields))
 }
 
