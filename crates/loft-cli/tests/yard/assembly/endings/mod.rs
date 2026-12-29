@@ -7,6 +7,7 @@ mod check;
 mod drop;
 mod idle;
 mod labels;
+mod refused;
 mod seen;
 mod ship;
 mod under_lock;

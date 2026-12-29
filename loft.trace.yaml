@@ -35736,6 +35736,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
         name: "a_publish_recorded_from_the_base_branch_records_the_merge_first"
         body: aae8819556a33fff26917b7cd697149a74f4b8667cf7aa039658686f589afb83
+      - file: "crates/loft-cli/tests/yard/assembly/endings/refused.rs"
+        name: "a_write_that_meets_the_merge_first_records_the_merge_and_nothing_of_its_batch"
+        body: f859cd3fa728995412b88651681a8f7484942e70400bdeba7c7820a2eba2bab4
   - node: 01a2c049-eab2-7572-a70c-a2253f434433
     reviewed: 076184b1fdc5d54f81faec9350d3b8e8b6a6a25afe6de541888ff95e784c0c49
     tests:
@@ -35926,7 +35929,7 @@ links:
         name: "a_merged_pull_request_ships_the_assembly_at_no_station_with_every_gate_passed"
         body: a7fb0d4be7e094a16cdf6ebbf3d16165eacacfa41bac57becd9dd9808bb2c7cc
   - node: 01a23be9-04b6-7011-83c3-f80a281fd3e4
-    reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
+    reviewed: 720576f0b0f64d0eef99509796d1c96727ea8c7a6ff6de00b4a7593949a9d5d7
     tests:
       - file: "crates/yardlog/tests/assembly/endings/ship.rs"
         name: "a_shipped_assembly_takes_no_further_pull_request_nor_batch"
@@ -35937,6 +35940,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "an_assembly_its_base_branch_holds_reads_as_shipped_and_not_yet_published"
         body: f8e8ebaf1ba4c093fc680c676849fcd54ddae76c3c3ca6c2173bdef3f50442cf
+      - file: "crates/loft-cli/tests/yard/assembly/endings/refused.rs"
+        name: "a_write_that_meets_the_merge_first_records_the_merge_and_nothing_of_its_batch"
+        body: f859cd3fa728995412b88651681a8f7484942e70400bdeba7c7820a2eba2bab4
   - node: 01a23be7-429e-70cb-86c3-8b21aa770a12
     reviewed: b3c2b1175598691fc796154480792e04830a73f53e1026963bfe8eb20fa9ba97
     tests:
@@ -37080,6 +37086,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "a_branch_with_no_assembly_at_work_gives_no_brief_and_exits_0"
         body: 1b73623657498d5591bc24ab3bdab40ee4270977daa315976635596a53c6f57a
+      - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
+        name: "an_assembly_closed_before_a_merge_no_command_recorded_yet_gives_no_brief"
+        body: 5546614e0f8b728e7070bd8f604a0a4c98da956873e2102db1bc73bb47bd4b41
   - node: 01a24043-6b89-71c6-bc34-9e52a22c7db7
     reviewed: 6efc0e696621f6b0fbb75568e13aaba910118e9a51a4959d658294d81fbae331
     tests:
@@ -42796,11 +42805,14 @@ links:
         name: "recording_a_publish_in_closed_yard_log_in_the_first_format_keeps_that_format"
         body: 8f23d88a5ad217571ecd910467f3ee615166e33c972f47d7de5e473e5302de2b
   - node: 01a1646f-546e-76cb-8b4f-f20ad627f474
-    reviewed: bc66e5fc12959232bbcafc892a9f55c7c73f81634a1e04f38434779a57965aaf
+    reviewed: 9928290b304b2673e0d3704a39c2c2cd5089be8c3e6df5556873ec92e9fbc7bb
     tests:
       - file: "crates/loft-cli/tests/yard/format/versions.rs"
         name: "reading_closed_yard_log_in_the_first_format_changes_no_file"
         body: c97ca1df923f3372c72cd906223687146392384ebddefc928c20f44ffdc0dac0
+      - file: "crates/loft-cli/tests/yard/format/versions.rs"
+        name: "reading_a_closed_assembly_in_the_third_format_records_its_merge_and_keeps_that_format"
+        body: 9653ee7f423e0fac3a893d2a7854312cdf31a396a746e1fb5b8d1d3872be6672
   - node: 01a1646f-546e-76cb-8b4f-f20c6ba8d281
     reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
     tests:
@@ -43687,7 +43699,7 @@ links:
         name: "a running Yard Log carried from another branch stays in its fold as the fold is read again, and its time is brought up to now"
         body: 7dcfafc5bedf99d785daa95c1f7b44174fe9c8867be4eb8cbac0649a5177574d
   - node: 01a27981-1093-74cb-9895-9392e9377e91
-    reviewed: 4557381042d5bb721374eeb375b8b93ac01dd9bb1bb515682bf8621685105416
+    reviewed: 2c41ad5800498125250289e22e6a23138a4eece1a0cd8f3ff731c095d7d63c7f
     tests:
       - file: "crates/loft-cli/tests/yard/serve/trees/running.rs"
         name: "a_yard_log_has_a_running_session_while_one_that_wrote_it_was_heard_in_the_last_60_seconds"
@@ -43701,6 +43713,12 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/shell/repositories.test.js"
         name: "the time of a running Yard Log grows to now where it stands, and that of one at rest stays"
         body: 02159a21f5c6991d125365fa3bcb4f6398a1d9c36509ce524858e79fc806cb2f
+      - file: "crates/loft-cli/tests/yard/serve/trees/running.rs"
+        name: "a_merged_assembly_last_had_a_session_at_its_merge_however_late_that_was_recorded"
+        body: 1c171d5a5657147d5985237ef66dd4eec52bffe755d0a48785725d4b98570244
+      - file: "crates/loft-cli/tests/yard/serve/trees/running.rs"
+        name: "an_assembly_closed_before_its_merge_last_had_a_session_at_its_close"
+        body: 7a733d663f471000019912d4dd0b7f6bb73211b94fd2c7381ffe540cf0a25071
   - node: 01a27981-1093-74cb-9895-93936400f35a
     reviewed: a5ff813d6008362e5ce3dd69c1227670983aee7b5a9545ad3c877587fdd0c27d
     tests:

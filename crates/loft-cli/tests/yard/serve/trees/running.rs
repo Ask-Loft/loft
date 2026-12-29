@@ -8,6 +8,7 @@ use super::open_page;
 use crate::common::EPOCH;
 use crate::common::served::Served;
 use crate::common::yard::{ASK, EPOCH_TEXT, Yard, document};
+use crate::yard::assembly::endings::{approved_to_ship, merged_by, read_at};
 use crate::yard::assembly::{ASK_AT_ORDER, started};
 use crate::yard::serve::logs::stream_until;
 
@@ -79,6 +80,30 @@ fn a_closed_yard_log_has_no_running_session_and_last_had_one_at_its_close() {
     assert_eq!(listed["closed"], true, "{listed}");
     assert_eq!(listed["running"], false, "{listed}");
     assert_eq!(listed["lastAt"], "2026-01-01T00:00:10Z", "{listed}");
+}
+
+#[test]
+fn a_merged_assembly_last_had_a_session_at_its_merge_however_late_that_was_recorded() {
+    let mut yard = approved_to_ship();
+    merged_by(&mut yard, "5e5e5e5", EPOCH + 10);
+    let read = read_at(&mut yard, 90_000);
+    assert_eq!(read["yardLog"]["closed"]["at"], "2026-01-02T01:00:00Z");
+    let listed = listed(&yard, "assemblies");
+    assert_eq!(listed["assembly"]["state"], "shipped", "{listed}");
+    assert_eq!(listed["running"], false, "{listed}");
+    assert_eq!(listed["lastAt"], "2026-01-01T00:00:10Z", "{listed}");
+}
+
+#[test]
+fn an_assembly_closed_before_its_merge_last_had_a_session_at_its_close() {
+    let mut yard = approved_to_ship();
+    yard.clock = Clock::fixed(EPOCH + 5);
+    document("close", &yard.run(&["close", "--session", "s1"]));
+    merged_by(&mut yard, "5e5e5e5", EPOCH + 10);
+    read_at(&mut yard, 90_000);
+    let listed = listed(&yard, "assemblies");
+    assert_eq!(listed["assembly"]["state"], "shipped", "{listed}");
+    assert_eq!(listed["lastAt"], "2026-01-01T00:00:05Z", "{listed}");
 }
 
 #[test]

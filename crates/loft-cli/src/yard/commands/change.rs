@@ -41,7 +41,7 @@ pub fn apply(
         let at = crate::yard::now().map_err(Unapplied::Failed)?;
         let facts = branch.facts(Some(&log), None).map_err(Unapplied::Failed)?;
         let revision = change(&mut log, agent, at, &facts)
-            .map_err(|refused| Unapplied::Refused(refusal(&refused)))?;
+            .map_err(|refused| Unapplied::Refused(refusal(Some(&log), &refused)))?;
         Ok((log, revision))
     })?;
     match applied {
@@ -53,10 +53,10 @@ pub fn apply(
     }
 }
 
-/// The error a refused change reports.
-pub fn refusal(refused: &Refused) -> Value {
+/// The error a change refused to the Yard Log `log` reports.
+pub fn refusal(log: Option<&YardLog>, refused: &Refused) -> Value {
     let kind = match refused {
-        Refused::Closed => "closed",
+        Refused::Closed => return branch::closed(log, &refused.to_string()),
         Refused::NoBlock(_) => "no-block",
         Refused::Invalid { .. } => "invalid",
         Refused::NoSubmission(_) => "no-submission",

@@ -330,7 +330,7 @@ impl Waiter<'_> {
             Err(None) => Ok(false),
             Err(Some(refused)) => {
                 let held = self.branch.store.read()?;
-                Err(self.refused(&held, refusal(&refused)))
+                Err(self.refused(&held, refusal(log_of(&held), &refused)))
             }
         }
     }

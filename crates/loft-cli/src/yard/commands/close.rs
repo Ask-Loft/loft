@@ -8,8 +8,8 @@
 use std::path::Path;
 
 use serde_json::{Value, json};
-use yardlog::Actor;
 use yardlog::write::ship::{Undropped, drop};
+use yardlog::{Actor, YardLog};
 
 use super::change;
 use crate::finish::Finished;
@@ -72,7 +72,7 @@ fn dropped(dir: &Path, args: CloseArgs, reason: &str) -> Result<Value, Failure> 
         let mut log = current.ok_or(Unapplied::Refused(branch::absent()))?;
         let facts = branch.facts(Some(&log), None).map_err(Unapplied::Failed)?;
         let revision = drop(&mut log, reason, (agent.clone(), at), &facts)
-            .map_err(|undropped| Unapplied::Refused(refusal(&undropped)))?;
+            .map_err(|undropped| Unapplied::Refused(refusal(&log, &undropped)))?;
         let assembly = log.assembly().expect("only an Assembly is dropped");
         let mut given = json!({
             "reason": reason,
@@ -88,10 +88,11 @@ fn dropped(dir: &Path, args: CloseArgs, reason: &str) -> Result<Value, Failure> 
     Ok(fields)
 }
 
-fn refusal(undropped: &Undropped) -> Value {
+/// The error a drop refused to the Yard Log `log` reports.
+fn refusal(log: &YardLog, undropped: &Undropped) -> Value {
     let kind = match undropped {
         Undropped::Plain => "plain",
-        Undropped::Closed => "closed",
+        Undropped::Closed => return branch::closed(Some(log), &undropped.to_string()),
         Undropped::NoReason => "reason",
     };
     failure::error(kind, &undropped.to_string())

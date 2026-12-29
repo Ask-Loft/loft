@@ -13,7 +13,7 @@ use super::{
 };
 use crate::common::EPOCH;
 use crate::common::snapshot::snapshot;
-use crate::common::yard::{BRANCH, Yard, block, closed, on_head};
+use crate::common::yard::{BRANCH, Yard, block, closed, document, on_head};
 use crate::yard::assembly::{STARTED, commit, start};
 
 /// A note the agent writes at Ship.
@@ -105,6 +105,19 @@ fn an_assembly_whose_agent_closed_yard_log_before_the_merge_reads_as_shipped_kee
     let ship = last_cycle(&read);
     assert_eq!(ship["end"]["how"], "merged", "{ship}");
     assert_eq!(ship["atWork"], 900);
+}
+
+#[test]
+fn an_assembly_closed_before_a_merge_no_command_recorded_yet_gives_no_brief() {
+    let mut yard = approved_to_ship();
+    assert!(yard.run(&["close", "--session", "s1"]).status.success());
+    merged_by(&mut yard, "6e6e6e6", EPOCH + 900);
+    let output = yard.run(&["assembly", "brief", "--session", "s1"]);
+    let briefed = document("assembly-brief", &output);
+    assert_eq!(output.status.code(), Some(0), "{briefed}");
+    assert_eq!(briefed["outcome"], "none", "{briefed}");
+    let note = briefed["note"].as_str().unwrap();
+    assert!(note.contains("shipped"), "{note}");
 }
 
 #[test]

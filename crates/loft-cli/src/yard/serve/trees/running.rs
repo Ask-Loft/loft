@@ -1,7 +1,8 @@
 //! What the list says of a Yard Log by when the sessions that wrote it were last heard: whether one
-//! of them runs, when the work ended where none does (its close, its Assembly's pause or the last
-//! its sessions were heard), and, of an Assembly at work, that an interruption paused it. An entry
-//! is kept until its Yard Log changes, and read by who wrote it, kept with it, at each listing.
+//! of them runs, when the work ended where none does (its close or its Assembly's earlier merge, its
+//! Assembly's pause or the last its sessions were heard), and, of an Assembly at work, that an
+//! interruption paused it. An entry is kept until its Yard Log changes, and read by who wrote it,
+//! kept with it, at each listing.
 
 use serde_json::{Value, json};
 use yardlog::Time;
@@ -15,11 +16,13 @@ use crate::yard::page::sessions::{Heard, stopped};
 /// The states in which no agent works on an Assembly.
 const AT_REST: [State; 3] = [State::Paused, State::Shipped, State::Dropped];
 
-/// Who wrote a Yard Log: the sessions of its agents, by their keys, and when an agent last did.
+/// Who wrote a Yard Log: the sessions of its agents, by their keys, when an agent last did, and
+/// when a closed one ended.
 #[derive(Clone)]
 pub struct Writers {
     sessions: Vec<String>,
     acted: Option<Time>,
+    ended: Option<Time>,
 }
 
 impl Writers {
@@ -31,6 +34,7 @@ impl Writers {
                 .map(|agent| session_key(&agent.host, &agent.session))
                 .collect(),
             acted: acted(root),
+            ended: ended(root),
         }
     }
 
@@ -48,11 +52,22 @@ impl Writers {
         if is_running {
             return;
         }
-        let ended = time(&fields["closedAt"]).or_else(|| time(&fields["assembly"]["since"]));
+        let ended = (self.ended).or_else(|| time(&fields["assembly"]["since"]));
         if let Some(ended) = ended.or(last) {
             fields["lastAt"] = json!(ended.to_string());
         }
     }
+}
+
+/// When the work in the closed Yard Log whose root is `root` ended: at its close, or at the merge
+/// its Assembly records where that came first, since the command that recorded the merge closed
+/// it, however much later that ran.
+fn ended(root: &Root) -> Option<Time> {
+    let closed = root.closed.as_ref()?.at;
+    let merged = (root.assembly.as_ref())
+        .and_then(|assembly| assembly.merged.as_ref())
+        .and_then(|merged| merged.at);
+    Some(merged.map_or(closed, |merged| merged.min(closed)))
 }
 
 /// Whether the Yard Log of the entry `fields` takes no work: it is closed, or the Assembly it

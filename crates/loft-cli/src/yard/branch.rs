@@ -139,12 +139,16 @@ impl Branch {
         })
     }
 
-    /// Whether Yard Log as it is held is open, and closed by its merge all the same.
+    /// Whether Yard Log as it is held is merged though it does not say so ([`Branch::on_base`]).
     pub fn merged(&self, held: &Held) -> Result<bool, Failure> {
-        match log_of(held) {
-            Some(log) if !log.is_closed() => self.closed_by_merge(log),
-            _ => Ok(false),
-        }
+        log_of(held).map_or(Ok(false), |log| self.on_base(log))
+    }
+
+    /// Whether the base branch holds `log`, asked of git only where its answer counts: of an open
+    /// Yard Log, which its merge closed all the same, and of an Assembly whose merge no one
+    /// recorded, shipped all the same where its agent closed it first.
+    pub fn on_base(&self, log: &YardLog) -> Result<bool, Failure> {
+        Ok((!log.is_closed() || ship::awaits_merge(log)) && self.closed_by_merge(log)?)
     }
 
     /// Yard Log as it is, settled first where a merge left it unsettled, and with the merge the
@@ -310,8 +314,8 @@ impl Branch {
         }
     }
 
-    /// Refuses where Yard Log as it is `held` is open and its merge closed it all the same: an
-    /// Assembly's refusal says that it is shipped.
+    /// Refuses where Yard Log as it is `held` is merged though it does not say so: an Assembly's
+    /// refusal says that it is shipped.
     pub fn refuse_if_merged(&self, held: &Held) -> Result<(), Failure> {
         if self.merged(held)? {
             let message = if log_of(held).is_some_and(|log| log.assembly().is_some()) {
