@@ -2,14 +2,14 @@
 //! them: the top of the worktree, the repository's common directory, whether git ignores a
 //! path, a name of git's configuration, whether a path of a revision holds a text, a branch's
 //! reflog, whether a branch is local and the branch it tracks, the latest commit of a revision
-//! that brought a text into a path, and whose commits a merge commit brought in ([`ancestry`]).
+//! that brought a text into a path, and whose commits came to a branch ([`ancestry`]).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use super::ancestry::{self, Ancestry, AncestryCall};
+use super::ancestry::{self, Ancestry, AncestryCall, from_top};
 use super::{GitScenario, NOT_A_REPOSITORY, Reply, Repository};
 
 /// The calls of Yard Client's store.
@@ -37,8 +37,8 @@ pub enum YardCall {
     /// `git for-each-ref --format=%(upstream:short) refs/heads/<branch>`
     Upstream,
     /// `git -c log.diffMerges=separate log -1 --first-parent -m --root --no-follow
-    /// --no-show-signature --no-textconv --diff-filter=AM --format=%H %ct -S<text> <revision> --
-    /// <path>`
+    /// --no-show-signature --no-textconv --diff-filter=AM --format=%H %ct %P -S<text> <revision>
+    /// -- <path>`
     Brought,
     /// A call that reads how commits descend from each other.
     Ancestry(AncestryCall),
@@ -146,43 +146,6 @@ impl GitScenario {
             .with_reflog(&branch, &[subject.as_str()])
     }
 
-    /// The same repository, holding the commit `commit` whose parents are `parents`, the first one
-    /// first: none for the first commit, and two for a merge commit.
-    #[must_use]
-    pub fn descending(mut self, commit: &str, parents: &[&str]) -> Self {
-        self.repository_mut().yard.ancestry.parents.insert(
-            commit.to_owned(),
-            parents.iter().map(|&parent| parent.to_owned()).collect(),
-        );
-        self
-    }
-
-    /// The same repository, in which the tip of `revision`, such as a local branch the scenario
-    /// holds, is `commit`. The branch checked out is asked for by its name.
-    #[must_use]
-    pub fn at_tip(mut self, revision: &str, commit: &str) -> Self {
-        self.repository_mut()
-            .yard
-            .ancestry
-            .tips
-            .insert(revision.to_owned(), commit.to_owned());
-        self
-    }
-
-    /// The same repository, in which the latest commit of `branch`'s first-parent chain that brought
-    /// `text` into `path` is `commit`, its id and the time in seconds it was committed, as a merge
-    /// brings what its first parent lacked. A log of `HEAD` asks of the branch checked out, and
-    /// asks for a commit checked out, as `committed` scripts it.
-    #[must_use]
-    pub fn bringing(mut self, branch: &str, path: &str, text: &str, commit: (&str, u64)) -> Self {
-        let (id, at) = commit;
-        self.repository_mut()
-            .yard
-            .brought
-            .insert(format!("{branch}:{path}:{text}"), (id.to_owned(), at));
-        self
-    }
-
     /// The same repository, in which `revision` holds the file `path`, whose text is `text`. A
     /// search of `HEAD` asks also of the branch checked out, and asks for a commit checked out, as
     /// `committed` scripts it.
@@ -233,7 +196,7 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(YardCall, Vec<&'a str>)> {
             "--no-show-signature",
             "--no-textconv",
             "--diff-filter=AM",
-            "--format=%H %ct",
+            "--format=%H %ct %P",
             searched,
             revision,
             "--",
@@ -392,13 +355,6 @@ fn placed<'a>(repository: &'a Repository, revision: &'a str) -> Option<&'a str> 
     named(repository, revision).or(known.then_some(revision))
 }
 
-/// The path from the top of the worktree that a pathspec opened by `:/` names, as Yard Client gives
-/// every one, whichever directory the call runs in; none for any other, which the simulator does
-/// not answer.
-fn from_top(pathspec: &str) -> Option<&str> {
-    pathspec.strip_prefix(":/")
-}
-
 /// What the `grep` of [`YardCall::Holds`] answers: whether the file at the path of the revision, or
 /// of the branch it names, holds the text; or git's error for a revision that names no commit.
 fn holds(repository: &Repository, text: &str, revision: &str, path: &str) -> Reply {
@@ -416,15 +372,19 @@ fn holds(repository: &Repository, text: &str, revision: &str, path: &str) -> Rep
     }
 }
 
-/// What the `log` of [`YardCall::Brought`] prints: the id and the time of the latest commit of the
-/// revision that brought the text into the path, on a line, or nothing where none did; or git's
-/// error for a revision that names no commit.
+/// What the `log` of [`YardCall::Brought`] prints: the id, the time and the parents of the latest
+/// commit of the revision that brought the text into the path, on a line, or nothing where none
+/// did; or git's error for a revision that names no commit.
 fn brought(repository: &Repository, text: &str, revision: &str, path: &str) -> Reply {
     let Some(branch) = named(repository, revision) else {
         return Reply::fail(128, format!("fatal: bad revision '{revision}'\n"));
     };
-    let commit = (repository.yard.brought).get(&format!("{branch}:{path}:{text}"));
-    Reply::ok(commit.map_or_else(String::new, |(id, at)| format!("{id} {at}\n")))
+    let yard = &repository.yard;
+    let Some((id, at)) = yard.brought.get(&format!("{branch}:{path}:{text}")) else {
+        return Reply::ok("");
+    };
+    let parents = yard.ancestry.parents(id).join(" ");
+    Reply::ok(format!("{id} {at} {parents}\n"))
 }
 
 /// What `config --type=bool --get <name>` prints of `value`: `true` for `true`, `yes`, `on` in

@@ -1,51 +1,75 @@
-//! The git contract of the calls with which Yard Client learns whose commits brought a Yard Log to
-//! a base branch: a merge commit's second parent, and the commits of a revision's first-parent
-//! chain that another does not reach. A branch cut from another carries its Yard Log, and may be
-//! merged first. Real git in a scratch repository and the Software Plant's git simulator must
-//! answer them alike, byte for byte, and tell the store alike which Yard Logs came with another
-//! branch than their own.
+//! The git contract of the calls with which Yard Client learns which commit of a base branch merged
+//! a Yard Log's own branch: the commits of a revision's first-parent chain that another does not
+//! reach, and those of them that changed the Yard Log. A branch cut from another carries its Yard
+//! Log, and may be merged first. Real git in a scratch repository and the Software Plant's git
+//! simulator must answer them alike, byte for byte, and tell the store alike with which commit each
+//! branch was merged, and which was not.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use crate::common::{
-    OURS, Scratch, dated, initialized, reply, root_file, root_text, simulated, unborn,
+    OURS, Scratch, commits, dated, descending, initialized, reply, root_file, root_text, simulated,
+    unborn,
 };
 use software_plant::GitScenario;
 use software_plant::real_git::{git, git_output, real_git};
-use yardlog_store::git::{CHAIN, SECOND_PARENT, VERIFY, YardGit};
+use yardlog_store::ancestry::{Arrival, CHAIN, CHANGED};
+use yardlog_store::git::YardGit;
 
-/// When every commit is made, in seconds.
+/// When every commit on a branch is made, in seconds.
 const AT: u64 = 1000;
+/// When every commit that merges a branch is made, in seconds.
+const MERGED: u64 = 2000;
 
-/// The name of each Yard Log's own branch, below `feat/`, and whether its Yard Log came to `main`
-/// with another branch.
-const LOGS: [(&str, bool); 12] = [
+/// The name of each Yard Log's own branch, below `feat/`, that `main` holds the Yard Log of though
+/// git shows no merge of the branch.
+const UNMERGED: [&str; 6] = [
     // The branch cut from it was merged first, and it went on.
-    ("first", true),
+    "first",
+    // Two branches cut from it were merged, the second with more of its Yard Log, and it went on.
+    "twice",
     // The branch cut from it had taken in what came after the cut.
-    ("synced", true),
+    "synced",
     // It then took `main` in, and the branch cut from it with that.
-    ("pulled", true),
+    "pulled",
     // It was then rebased onto `main`.
-    ("rebased", true),
-    // It holds nothing that the branch cut from it did not bring.
-    ("whole", false),
-    // It was merged after the branch cut from it.
-    ("later", false),
-    // It was merged after the branch cut from it, and went on.
-    ("both", false),
-    // It was merged itself, and went on.
-    ("own", false),
-    // It was merged itself, went on, was merged again and went on.
-    ("again", false),
+    "rebased",
     // It was merged itself, moved onto `main` with that merge, and went on: its first-parent chain
     // is `main`'s from there on, as where another branch was merged and it was rebased.
-    ("forwarded", true),
+    "forwarded",
+];
+
+/// The name of each Yard Log's own branch, below `feat/`, that was merged into `main`.
+const OWN: [&str; 13] = [
+    // It was merged itself, and went on.
+    "own",
+    // It was merged itself, went on, was merged again and went on.
+    "again",
+    // It was merged itself, went on, and a branch cut from it then was merged too.
+    "followed",
+    // It was the third parent of its merge commit, and went on.
+    "octopus",
     // It was squashed into `main`, and went on.
-    ("squashed", false),
-    // It is deleted: nothing tells whose commits came.
-    ("gone", false),
+    "squashed",
+    // The branch cut from it was merged first, and brought all it holds.
+    "whole",
+    // It was merged after the branch cut from it.
+    "later",
+    // It was merged after the branch cut from it, went on, was merged again and went on.
+    "both",
+    // It was merged after the branch cut from it, and before another.
+    "between",
+    // It was squashed into `main` after the branch cut from it was merged, and went on.
+    "flattened",
+    // Its commits were made again on `main` after the branch cut from it was merged, as a rebase
+    // makes them, the second of them with more of its Yard Log, and it went on.
+    "replayed",
+    // The branch cut from it was merged first, and it is deleted: nothing tells whose commits came.
+    "gone",
+    // It was merged after the branch cut from it, with more of its Yard Log, and is deleted.
+    "vanished",
 ];
 
 fn branch(name: &str) -> String {
@@ -56,116 +80,216 @@ fn root(name: &str) -> String {
     format!(".yard/feat/{name}/yardlog.yaml")
 }
 
-/// Commits `text` at `path` on the branch checked out.
-fn commit(dir: &Scratch, repo: &Path, path: &str, text: &str) {
-    dir.put(&format!("repo/{path}"), text);
-    git(repo, &["add", "-A"]);
-    dated(repo, AT, &["commit", "--quiet", "-m", path]);
+/// The repository being built, on whichever branch the last step left checked out.
+struct Built<'a> {
+    dir: &'a Scratch,
+    repo: PathBuf,
 }
 
-/// Merges `branch` into `into` by a merge commit, or by `how` in its place.
-fn merge(repo: &Path, into: &str, branch: &str, how: &str) {
-    git(repo, &["switch", "--quiet", into]);
-    dated(repo, AT, &["merge", "--quiet", how, branch]);
+impl Built<'_> {
+    fn git(&self, args: &[&str]) {
+        git(&self.repo, args);
+    }
+
+    /// Commits `text` at `path` on the branch checked out.
+    fn commit(&self, path: &str, text: &str) {
+        self.dir.put(&format!("repo/{path}"), text);
+        self.git(&["add", "-A"]);
+        dated(&self.repo, AT, &["commit", "--quiet", "-m", path]);
+    }
+
+    /// Runs `call` on the branch `into` at [`MERGED`], and gives the commit it leaves at the tip.
+    fn onto(&self, into: &str, call: &[&str]) -> Arrival {
+        self.git(&["switch", "--quiet", into]);
+        dated(&self.repo, MERGED, call);
+        let tip = git_output(&self.repo, &["rev-parse", "HEAD"]).stdout;
+        let tip = String::from_utf8(tip).unwrap();
+        let mut all = commits(&self.repo).into_iter();
+        all.find(|each| each.commit == tip.trim_end()).unwrap()
+    }
+
+    /// Merges the branch of the Yard Log `name` into `main` by a merge commit.
+    fn merged(&self, name: &str) -> Arrival {
+        self.onto("main", &["merge", "--quiet", "--no-ff", &branch(name)])
+    }
+
+    /// Squashes the branch of the Yard Log `name` into one commit of `main`.
+    fn squashed(&self, name: &str) -> Arrival {
+        self.onto("main", &["merge", "--quiet", "--squash", &branch(name)]);
+        self.onto("main", &["commit", "--quiet", "-m", "squash"])
+    }
+
+    /// Opens the Yard Log `name` on a new branch of its own, cut from `main`.
+    fn opened(&self, name: &str) {
+        self.git(&["switch", "--quiet", "-c", &branch(name), "main"]);
+        self.commit(&root(name), &root_text(OURS));
+    }
+
+    /// Commits `more` on the branch of the Yard Log `name`.
+    fn went_on(&self, name: &str, more: &str) {
+        self.git(&["switch", "--quiet", &branch(name)]);
+        self.commit(&format!("{name}.txt"), more);
+    }
+
+    /// Commits more of the Yard Log `name` on its branch.
+    fn wrote(&self, name: &str) {
+        self.git(&["switch", "--quiet", &branch(name)]);
+        self.commit(&root(name), &format!("{}more: true\n", root_text(OURS)));
+    }
+
+    /// Cuts the branch `next` from the branch of the Yard Log `name`, and merges it into `main`.
+    fn cut_and_merged(&self, name: &str, next: &str) -> Arrival {
+        self.git(&["switch", "--quiet", "-c", &branch(next), &branch(name)]);
+        self.commit(&format!("{next}.txt"), "next");
+        self.merged(next)
+    }
+
+    /// Opens the Yard Log `name`, merges a branch cut from its own into `main`, and goes on.
+    fn stacked(&self, name: &str) -> Arrival {
+        self.opened(name);
+        let first = self.cut_and_merged(name, &format!("{name}-next"));
+        self.went_on(name, "more");
+        first
+    }
 }
 
-/// Opens the Yard Log `name` on a new branch of its own, cut from `main`.
-fn opened(dir: &Scratch, repo: &Path, name: &str) {
-    let branch = branch(name);
-    git(repo, &["switch", "--quiet", "-c", &branch, "main"]);
-    commit(dir, repo, &root(name), &root_text(OURS));
+/// Makes the Yard Logs of [`UNMERGED`].
+fn unmerged(built: &Built) {
+    for name in ["first", "twice", "pulled", "rebased"] {
+        built.stacked(name);
+    }
+    built.wrote("twice");
+    built.cut_and_merged("twice", "twice-more");
+    built.went_on("twice", "yet more");
+    built.onto(&branch("pulled"), &["merge", "--quiet", "--no-ff", "main"]);
+    built.onto(&branch("rebased"), &["rebase", "--quiet", "main"]);
+    built.opened("synced");
+    built.git(&["branch", "--quiet", &branch("synced-next")]);
+    built.went_on("synced", "more");
+    let (synced, next) = (branch("synced"), branch("synced-next"));
+    built.onto(&next, &["merge", "--quiet", "--no-ff", &synced]);
+    built.merged("synced-next");
+    built.went_on("synced", "and more");
+    built.opened("forwarded");
+    built.merged("forwarded");
+    let forwarded = branch("forwarded");
+    built.onto(&forwarded, &["merge", "--quiet", "--ff-only", "main"]);
+    built.went_on("forwarded", "more");
 }
 
-/// Commits `more` on the branch of the Yard Log `name`.
-fn went_on(dir: &Scratch, repo: &Path, name: &str, more: &str) {
-    git(repo, &["switch", "--quiet", &branch(name)]);
-    commit(dir, repo, &format!("{name}.txt"), more);
+/// Makes the Yard Logs of [`OWN`] whose own branch was merged before any cut from it, and gives
+/// the commit that merged each.
+fn merged_first(built: &Built) -> BTreeMap<&'static str, Arrival> {
+    let mut own = BTreeMap::new();
+    for name in ["own", "again", "followed"] {
+        built.opened(name);
+        own.insert(name, built.merged(name));
+        built.went_on(name, "more");
+    }
+    built.merged("again");
+    built.went_on("again", "yet more");
+    built.cut_and_merged("followed", "followed-next");
+    built.went_on("followed", "yet more");
+    built.opened("octopus");
+    built.git(&["switch", "--quiet", "-c", "beside", "main"]);
+    built.commit("beside.txt", "beside");
+    let both = ["merge", "--quiet", "--no-ff", "beside", &branch("octopus")];
+    own.insert("octopus", built.onto("main", &both));
+    built.went_on("octopus", "more");
+    built.opened("squashed");
+    own.insert("squashed", built.squashed("squashed"));
+    built.went_on("squashed", "more");
+    own
 }
 
-/// Opens the Yard Log `name`, cuts another branch from its own, and merges that one into `main`.
-fn cut_and_merged(dir: &Scratch, repo: &Path, name: &str) {
-    opened(dir, repo, name);
-    let next = branch(&format!("{name}-next"));
-    git(repo, &["switch", "--quiet", "-c", &next]);
-    commit(dir, repo, &format!("{name}-next.txt"), "next");
-    merge(repo, "main", &next, "--no-ff");
+/// Makes the Yard Logs of [`OWN`] that a branch cut from their own brought to `main` first, and
+/// gives the commit that merged each.
+fn merged_later(built: &Built) -> BTreeMap<&'static str, Arrival> {
+    let mut own = BTreeMap::new();
+    built.opened("whole");
+    own.insert("whole", built.cut_and_merged("whole", "whole-next"));
+    for name in ["later", "both", "between"] {
+        built.stacked(name);
+        own.insert(name, built.merged(name));
+    }
+    built.went_on("both", "yet more");
+    built.merged("both");
+    built.went_on("both", "still more");
+    built.went_on("between", "yet more");
+    built.cut_and_merged("between", "between-more");
+    built.went_on("between", "and more");
+    for name in ["flattened", "replayed", "vanished"] {
+        built.stacked(name);
+        built.wrote(name);
+    }
+    own.insert("flattened", built.squashed("flattened"));
+    built.went_on("flattened", "yet more");
+    let last = branch("replayed");
+    let again = built.onto("main", &["cherry-pick", &format!("{last}~1"), &last]);
+    own.insert("replayed", again);
+    built.went_on("replayed", "yet more");
+    own.insert("vanished", built.merged("vanished"));
+    own.insert("gone", built.stacked("gone"));
+    built.git(&["switch", "--quiet", "main"]);
+    for name in ["gone", "vanished"] {
+        built.git(&["branch", "--quiet", "-D", &branch(name)]);
+    }
+    own
 }
 
-/// A repository on `main` that holds each of [`LOGS`].
-fn merged(dir: &Scratch) -> PathBuf {
+/// A repository on `main` that holds each Yard Log of [`UNMERGED`] and [`OWN`], and the commit that
+/// merged the branch of each of the latter.
+fn merged(dir: &Scratch) -> (PathBuf, BTreeMap<&'static str, Arrival>) {
     let repo = initialized(dir, "repo");
-    commit(dir, &repo, "start.txt", "start");
-    for name in ["first", "pulled", "rebased", "later", "both", "gone"] {
-        cut_and_merged(dir, &repo, name);
-        went_on(dir, &repo, name, "more");
-    }
-    cut_and_merged(dir, &repo, "whole");
-    merge(&repo, &branch("pulled"), "main", "--no-ff");
-    git(&repo, &["switch", "--quiet", &branch("rebased")]);
-    dated(&repo, AT, &["rebase", "--quiet", "main"]);
-    git(&repo, &["branch", "--quiet", "-D", &branch("gone")]);
-    opened(dir, &repo, "synced");
-    git(&repo, &["branch", "--quiet", &branch("synced-next")]);
-    went_on(dir, &repo, "synced", "more");
-    merge(&repo, &branch("synced-next"), &branch("synced"), "--no-ff");
-    merge(&repo, "main", &branch("synced-next"), "--no-ff");
-    went_on(dir, &repo, "synced", "and more");
-    for name in ["own", "again", "forwarded"] {
-        opened(dir, &repo, name);
-    }
-    for name in ["later", "both", "own", "again", "forwarded"] {
-        merge(&repo, "main", &branch(name), "--no-ff");
-    }
-    merge(&repo, &branch("forwarded"), "main", "--ff-only");
-    for name in ["both", "own", "again", "forwarded"] {
-        went_on(dir, &repo, name, "yet more");
-    }
-    merge(&repo, "main", &branch("again"), "--no-ff");
-    went_on(dir, &repo, "again", "still more");
-    opened(dir, &repo, "squashed");
-    merge(&repo, "main", &branch("squashed"), "--squash");
-    dated(&repo, AT, &["commit", "--quiet", "-m", "squash"]);
-    went_on(dir, &repo, "squashed", "more");
-    git(&repo, &["switch", "--quiet", "main"]);
-    repo
+    let built = Built { dir, repo };
+    built.commit("start.txt", "start");
+    unmerged(&built);
+    let mut own = merged_first(&built);
+    own.append(&mut merged_later(&built));
+    (built.repo, own)
 }
 
-/// The words of each line git prints for `call` in `repo`.
-fn lines(repo: &Path, call: &[&str]) -> Vec<Vec<String>> {
-    let printed = String::from_utf8(git_output(repo, call).stdout).unwrap();
-    printed
-        .lines()
-        .map(|line| line.split_whitespace().map(str::to_owned).collect())
+/// Each branch of `repo`, and the commit at its tip.
+fn tips(repo: &Path) -> Vec<(String, String)> {
+    let format = "--format=%(refname:short) %(objectname)";
+    let output = git_output(repo, &["for-each-ref", format, "refs/heads"]);
+    let printed = String::from_utf8(output.stdout).unwrap();
+    (printed.lines())
+        .filter_map(|line| line.split_once(' '))
+        .map(|(branch, tip)| (branch.to_owned(), tip.to_owned()))
         .collect()
 }
 
-/// Each commit of `repo` that a branch reaches, before its parents.
-fn commits(repo: &Path) -> Vec<Vec<String>> {
-    lines(repo, &["rev-list", "--all", "--parents"])
-}
-
-/// Each branch of `repo`, before the commit at its tip.
-fn tips(repo: &Path) -> Vec<Vec<String>> {
-    let format = "--format=%(refname:short) %(objectname)";
-    lines(repo, &["for-each-ref", format, "refs/heads"])
+/// The paths that `commit` changed in `repo` from what its first parent held.
+fn changes(repo: &Path, commit: &Arrival) -> Vec<String> {
+    let id = commit.commit.as_str();
+    let changed = match commit.parents.first() {
+        Some(first) => git_output(repo, &["diff", "--name-only", first, id]),
+        None => git_output(repo, &["ls-tree", "-r", "--name-only", id]),
+    };
+    let printed = String::from_utf8(changed.stdout).unwrap();
+    printed.lines().map(str::to_owned).collect()
 }
 
 /// The simulator's `merged`, given the commits and the tips of the repository real git made, and
 /// the commit that brought each Yard Log to `main`.
 fn scripted(repo: &Path) -> GitScenario {
-    let mut scenario = GitScenario::clean_on("main").committed("tip", &[]);
+    let scenario = GitScenario::clean_on("main").committed("tip", &[]);
+    let mut scenario = descending(scenario, repo);
     for commit in commits(repo) {
-        let parents: Vec<&str> = commit[1..].iter().map(String::as_str).collect();
-        scenario = scenario.descending(&commit[0], &parents);
+        let paths = changes(repo, &commit);
+        let paths: Vec<&str> = paths.iter().map(String::as_str).collect();
+        scenario = scenario.changing(&commit.commit, commit.at.unix_seconds(), &paths);
     }
-    for tip in tips(repo) {
-        scenario = scenario.with_branch(&tip[0]).at_tip(&tip[0], &tip[1]);
+    for (branch, tip) in tips(repo) {
+        scenario = scenario.with_branch(&branch).at_tip(&branch, &tip);
     }
     let real = YardGit::from_command(real_git);
-    for (name, _) in LOGS {
+    for name in UNMERGED.into_iter().chain(OWN) {
         let brought = real.reached(repo, "main", &root_file(&root(name), OURS));
-        let commit = brought.unwrap().unwrap().commit;
-        scenario = scenario.bringing("main", &root(name), OURS, (&commit, AT));
+        let brought = brought.unwrap().unwrap();
+        let commit = (brought.commit.as_str(), brought.at.unix_seconds());
+        scenario = scenario.bringing("main", &root(name), OURS, commit);
     }
     scenario
 }
@@ -194,28 +318,35 @@ fn chain_call(other: &str, revision: &str) -> Vec<String> {
     call.map(str::to_owned).collect()
 }
 
-fn second_parent_call(commit: &str) -> Vec<String> {
-    let second = [commit, SECOND_PARENT].concat();
-    let call = VERIFY.into_iter().chain([second.as_str()]);
+fn changed_call(other: &str, revision: &str, name: &str) -> Vec<String> {
+    let (range, path) = (format!("{other}..{revision}"), format!(":/{}", root(name)));
+    let call = CHANGED
+        .into_iter()
+        .chain([range.as_str(), "--", path.as_str()]);
     call.map(str::to_owned).collect()
 }
 
 #[test]
 fn the_simulator_answers_how_commits_descend_from_each_other_as_real_git_does() {
     let repository = Scratch::new();
-    let dir = merged(&repository);
+    let (dir, _) = merged(&repository);
     let mut calls = vec![
-        second_parent_call(&"0".repeat(40)),
         chain_call("missing", "main"),
         chain_call("main", "missing"),
+        changed_call("missing", "main", "own"),
+        changed_call("main", "missing", "own"),
     ];
-    for commit in commits(&dir) {
-        calls.push(second_parent_call(&commit[0]));
-        calls.push(chain_call(&commit[0], "main"));
+    let all = commits(&dir);
+    for commit in &all {
+        calls.push(chain_call(&commit.commit, "main"));
     }
-    for (name, _) in LOGS {
+    let start = all.iter().find(|commit| commit.parents.is_empty());
+    let start = &start.unwrap().commit;
+    for name in UNMERGED.into_iter().chain(OWN) {
         let own = format!("refs/heads/{}", branch(name));
         calls.push(chain_call("main", &own));
+        calls.push(changed_call(start, "main", name));
+        calls.push(changed_call(start, &own, name));
     }
     answer_alike(&dir, &scripted(&dir), &calls);
 }
@@ -224,13 +355,19 @@ fn the_simulator_answers_how_commits_descend_from_each_other_as_real_git_does() 
 fn before_the_first_commit_the_simulator_and_real_git_find_no_commit_to_start_from() {
     let repository = Scratch::new();
     let scenario = GitScenario::clean_on("main").orphan();
-    let calls = [chain_call("main", "main"), second_parent_call("HEAD")];
+    let calls = [
+        chain_call("main", "main"),
+        changed_call("main", "main", "own"),
+    ];
     answer_alike(&unborn(&repository), &scenario, &calls);
 }
 
 #[test]
 fn outside_a_repository_the_simulator_and_real_git_tell_nothing_of_how_commits_descend() {
-    let calls = [chain_call("main", "main"), second_parent_call("HEAD")];
+    let calls = [
+        chain_call("main", "main"),
+        changed_call("main", "main", "own"),
+    ];
     answer_alike(
         &Scratch::new().0,
         &GitScenario::outside_repository(),
@@ -238,19 +375,30 @@ fn outside_a_repository_the_simulator_and_real_git_tell_nothing_of_how_commits_d
     );
 }
 
-#[test]
-fn a_yard_log_came_with_another_branch_where_a_merge_of_one_brought_it_and_its_own_holds_more() {
+/// Asserts that real git and the simulator each tell the store that `main`, which holds the Yard
+/// Log of each of `names`, merged its own branch with the commit that `told` gives from those of
+/// [`OWN`], and none where it gives none.
+fn told_alike(names: &[&str], told: impl Fn(&BTreeMap<&str, Arrival>, &str) -> Option<Arrival>) {
     let repository = Scratch::new();
-    let dir = merged(&repository);
+    let (dir, own) = merged(&repository);
     let plant = Scratch::new();
-    for git in [
-        YardGit::from_command(real_git),
-        simulated(&scripted(&dir), &plant.0),
-    ] {
-        for (name, another) in LOGS {
+    let real = YardGit::from_command(real_git);
+    for git in [&real, &simulated(&scripted(&dir), &plant.0)] {
+        for name in names {
             let root = root_file(&root(name), OURS);
-            let came = git.came_with_another(&dir, "main", &branch(name), &root);
-            assert_eq!(came.unwrap(), another, "{name}");
+            assert!(real.holds(&dir, "main", &root).unwrap(), "{name}");
+            let merge = git.own_merge(&dir, "main", &branch(name), &root);
+            assert_eq!(merge.unwrap(), told(&own, name), "{name}");
         }
     }
+}
+
+#[test]
+fn a_branch_was_merged_with_the_first_commit_that_merged_one_of_its_own_or_changed_its_yard_log() {
+    told_alike(&OWN, |own, name| Some(own[name].clone()));
+}
+
+#[test]
+fn a_branch_was_not_merged_where_another_brought_its_yard_log_and_its_own_holds_more() {
+    told_alike(&UNMERGED, |_, _| None);
 }

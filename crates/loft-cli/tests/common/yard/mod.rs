@@ -209,10 +209,13 @@ impl Yard {
         (root, text)
     }
 
-    /// `git` as it is once `revision` holds `branch`'s Yard Log as the tree holds it now.
+    /// `git` as it is once `revision` holds `branch`'s Yard Log as the tree holds it now, brought
+    /// there by one commit, as a squash makes.
     pub fn held_by(&self, git: GitScenario, revision: &str, branch: &str) -> GitScenario {
         let (root, text) = self.root_of(branch);
+        let key = root_key(&text);
         git.holding(revision, &root, &text)
+            .bringing(revision, &root, key, ("b0b0b0b", EPOCH))
     }
 
     /// Makes `revision` hold the Yard Log of [`BRANCH`] as the tree holds it now.
@@ -273,6 +276,12 @@ pub fn on_head(branch: &str) -> GitScenario {
         .base("HEAD", HEAD)
         .with_config("user.name", "Ada Reader")
         .with_config("user.email", "ada@example.com")
+}
+
+/// The key that the text of a Yard Log's root gives as its own.
+pub fn root_key(text: &str) -> &str {
+    let mut lines = text.lines();
+    lines.find_map(|line| line.strip_prefix("key: ")).unwrap()
 }
 
 /// `git` as it is once the merge commit `merge` brought into `base` another branch, cut from

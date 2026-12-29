@@ -124,12 +124,27 @@ fn a_branch_cut_from_the_assembly_s_and_merged_first_does_not_ship_it() {
     }
     assert!(snapshot(&yard.scratch.0) == before, "a file changed");
     assert_eq!(yard.write("s1", NOTE, &[])["outcome"], "written");
-    // Its own merge ships it, though the other branch brought Yard Log in.
-    let git = yard.git.clone();
-    let git = git.descending("6e6e6e6", &["5e5e5e5", STARTED]);
-    yard.git = git.at_tip(&ours.base, "6e6e6e6");
-    let read = read_at(&mut yard, 7_200);
-    assert_eq!(read["yardLog"]["assembly"]["state"], "shipped", "{read}");
+}
+
+#[test]
+fn the_merge_of_the_assembly_s_own_branch_is_recorded_where_one_cut_from_it_was_merged_first() {
+    // A merge commit has the branch's own commit as its second parent, and a squash has none.
+    for parents in [["5e5e5e5", STARTED].as_slice(), &["5e5e5e5"]] {
+        let mut yard = approved_to_ship();
+        let ours = paths(&yard);
+        let first = merging(yard.git.clone(), &ours, "5e5e5e5", EPOCH + 100);
+        let git = cut_and_merged(first, &ours.base, (&ours.branch, STARTED), "5e5e5e5");
+        let git = git.descending("6e6e6e6", parents);
+        let git = git.changing("6e6e6e6", EPOCH + 3_600, &[&ours.root]);
+        yard.git = git.at_tip(&ours.base, "6e6e6e6");
+        let read = read_at(&mut yard, 7_200);
+        let assembly = &read["yardLog"]["assembly"];
+        assert_eq!(assembly["state"], "shipped", "{parents:?}: {assembly}");
+        let merged = &assembly["merged"];
+        assert_eq!(merged["commit"], "6e6e6e6", "{parents:?}: {merged}");
+        assert_eq!(merged["mergedAt"], "2026-01-01T01:00:00Z", "{parents:?}");
+        assert_eq!(last_cycle(&read)["atWork"], 3_600, "{parents:?}");
+    }
 }
 
 #[test]

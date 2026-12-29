@@ -1,23 +1,24 @@
 //! The git contract of the call with which Yard Client learns when a Yard Log reached a branch: the
 //! latest commit of the branch's first-parent chain that brought the Yard Log's key into its root,
-//! a merge bringing what its first parent lacked, with its id and committer time. A publish asks it
-//! of the branch checked out, to order the Assemblies its labels go to; a command asks it of an
-//! Assembly's base branch, to learn the merge that brought the Assembly's Yard Log there. Real git
-//! in a scratch repository and the Software Plant's git simulator must answer it alike, byte for
-//! byte, and give the store the same commit.
+//! a merge bringing what its first parent lacked, with its id, its committer time and its parents.
+//! A publish asks it of the branch checked out, to order the Assemblies its labels go to; a command
+//! asks it of a Yard Log's base branch, to learn where to look for the merge of its own branch
+//! from. Real git in a scratch repository and the Software Plant's git simulator must answer it
+//! alike, byte for byte, and give the store the same commit.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use crate::common::{
-    OTHER, OURS, Scratch, dated, initialized, reply, root_file, root_text, sign_tip, simulated,
-    unborn,
+    OTHER, OURS, Scratch, commits, dated, descending, initialized, reply, root_file, root_text,
+    sign_tip, simulated, unborn,
 };
 use software_plant::GitScenario;
 use software_plant::real_git::{git, git_output, real_git};
 use yardlog::Time;
-use yardlog_store::git::{Arrival, BROUGHT, YardGit};
+use yardlog_store::ancestry::{Arrival, BROUGHT};
+use yardlog_store::git::YardGit;
 
 /// A Yard Log merged into `main` from its branch, taken out again by a revert, and brought back.
 const REDONE: &str = ".yard/feat/x/yardlog.yaml";
@@ -166,13 +167,14 @@ fn scripted(repo: &Path) -> GitScenario {
         (brought.iter()).map(move |(path, subject, at)| (branch, *path, *subject, *at))
     };
     let first = on("origin/start", &[(FIRST, "start", 1000)]);
+    let scenario = GitScenario::clean_on("main")
+        .committed("tip", &[])
+        .tracking("main", "origin/start");
     on("main", &ON_MAIN)
         .chain(on("feat/y", &ON_LATER))
         .chain(first)
         .fold(
-            GitScenario::clean_on("main")
-                .committed("tip", &[])
-                .tracking("main", "origin/start"),
+            descending(scenario, repo),
             |scenario, (branch, path, subject, at)| {
                 scenario.bringing(branch, path, OURS, (ids[subject].as_str(), at))
             },
@@ -264,13 +266,13 @@ fn the_store_learns_the_same_commit_from_the_simulator_and_real_git() {
 /// The commit with which the Yard Log at each of [`PATHS`] reached a branch of the repository
 /// `repo`, where `brought` gives it one.
 fn arrivals(repo: &Path, brought: &[(&str, &str, u64)]) -> Vec<Option<Arrival>> {
-    let ids = ids(repo);
+    let (ids, commits) = (ids(repo), commits(repo));
     let arrival = |path: &&str| {
         let (_, subject, at) = brought.iter().find(|(brought, ..)| brought == path)?;
-        Some(Arrival {
-            commit: ids[*subject].clone(),
-            at: Time::from_unix_seconds(*at).unwrap(),
-        })
+        let commit = commits.iter().find(|each| each.commit == ids[*subject]);
+        let commit = commit.unwrap().clone();
+        assert_eq!(commit.at, Time::from_unix_seconds(*at).unwrap());
+        Some(commit)
     };
     PATHS.iter().map(arrival).collect()
 }

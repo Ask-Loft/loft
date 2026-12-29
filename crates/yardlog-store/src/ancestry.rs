@@ -1,17 +1,24 @@
-//! The calls with which git tells how a Yard Log reached a branch and whose commits came with it,
-//! and how their answers read: the commit that brought it in, that commit's second parent, and
-//! the commits of a branch's own that another revision lacks.
+//! What git tells of how a Yard Log reached a branch and whose commits came with it: the commit
+//! that brought it in, and the commit that merged the branch it is the Yard Log of, which a branch
+//! cut from that one may have come before; and the calls it is asked with, and how their answers
+//! read.
+
+use std::path::Path;
 
 use yardlog::Time;
 
-/// The id and the committer time, in seconds, of the latest commit of a revision's first-parent
-/// chain that brought a text into a path, completed by `-S` with the text, the revision, `--` and
-/// the path; a merge counts as bringing what its first parent lacked. Exit 128 on `HEAD` before the
-/// first commit. No setting of git's log changes the answer: `-m` reads a merge against its
-/// parents, in the way `log.diffMerges` says and in a git whose `--first-parent` does not imply
-/// it; `--root` reads the first commit whatever `log.showRoot` says; `--no-follow` keeps
-/// `log.follow` from another branch's Yard Log that the path is a copy of; `--no-show-signature`
-/// keeps the check of a signature out of the line; and `--no-textconv` searches the file itself.
+use crate::YardStoreError;
+use crate::git::{BAD_REVISION, RootFile, YardGit};
+
+/// The id, the committer time in seconds and the parents of the latest commit of a revision's
+/// first-parent chain that brought a text into a path, completed by `-S` with the text, the
+/// revision, `--` and the path; a merge counts as bringing what its first parent lacked. Exit 128
+/// on `HEAD` before the first commit. No setting of git's log changes the answer: `-m` reads a
+/// merge against its parents, in the way `log.diffMerges` says and in a git whose `--first-parent`
+/// does not imply it; `--root` reads the first commit whatever `log.showRoot` says; `--no-follow`
+/// keeps `log.follow` from another branch's Yard Log that the path is a copy of;
+/// `--no-show-signature` keeps the check of a signature out of the line; and `--no-textconv`
+/// searches the file itself.
 pub const BROUGHT: [&str; 12] = [
     "-c",
     "log.diffMerges=separate",
@@ -24,47 +31,186 @@ pub const BROUGHT: [&str; 12] = [
     "--no-show-signature",
     "--no-textconv",
     "--diff-filter=AM",
-    "--format=%H %ct",
+    "--format=%H %ct %P",
 ];
-/// The object a revision names, completed by it; exit 1, with no message, where it names none.
-pub const VERIFY: [&str; 3] = ["rev-parse", "-q", "--verify"];
-/// What completes a commit given to [`VERIFY`] to name its second parent, which only a merge commit
-/// has: the commit it merged.
-pub const SECOND_PARENT: &str = "^2";
 /// Each commit of a revision's first-parent chain that another does not reach, newest first, one
-/// per line before its parents, completed by `<another>..<revision>` and `--`; nothing where the
-/// other reaches the revision, and exit 128, `bad revision`, where either names no commit.
-pub const CHAIN: [&str; 3] = ["rev-list", "--first-parent", "--parents"];
+/// per line after its committer time in seconds and before its parents, completed by
+/// `<another>..<revision>` and `--`; nothing where the other reaches the revision, and exit 128,
+/// `bad revision`, where either names no commit.
+pub const CHAIN: [&str; 4] = ["rev-list", "--first-parent", "--parents", "--timestamp"];
+/// The id of each of those commits that changed a path, a merge read against its first parent,
+/// completed by `<another>..<revision>`, `--` and the path; exit 128 as for [`CHAIN`].
+pub const CHANGED: [&str; 2] = ["rev-list", "--first-parent"];
 
-/// The commit that brought Yard Log to a branch, and when it was committed.
+/// The commit that brought Yard Log to a branch, or that merged the branch it is the Yard Log of:
+/// when it was committed, and its parents, the first one first.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Arrival {
     pub commit: String,
     pub at: Time,
+    pub parents: Vec<String>,
 }
 
-/// The commit and time the line of [`BROUGHT`] prints, its id and its committer time in seconds
-/// apart by a space; none where it is not that.
-pub(crate) fn arrival(line: &str) -> Option<Arrival> {
-    let (commit, seconds) = line.split_once(' ')?;
+impl Arrival {
+    /// Whether it is a merge commit, which alone has a second parent.
+    fn is_merge(&self) -> bool {
+        self.parents.len() > 1
+    }
+
+    /// Whether it is a merge commit that merged one of `commits`.
+    fn merged(&self, commits: &[Self]) -> bool {
+        let one_of_them = |parent: &String| commits.iter().any(|own| own.commit == *parent);
+        self.parents.iter().skip(1).any(one_of_them)
+    }
+}
+
+impl YardGit {
+    /// The commit that brought the Yard Log whose root is `root` to `revision`, which holds it
+    /// ([`Self::holds`]): the latest of its first-parent chain, so that a merge reverted and made
+    /// again counts as the later one. None where no commit brought it, before the first commit, or
+    /// for a revision that would read as an option.
+    ///
+    /// # Errors
+    ///
+    /// `dir` is in no repository, or git fails, cannot be run or prints what is no commit and
+    /// time.
+    pub fn reached(
+        &self,
+        dir: &Path,
+        revision: &str,
+        root: &RootFile,
+    ) -> Result<Option<Arrival>, YardStoreError> {
+        if revision.is_empty() || revision.starts_with('-') {
+            return Ok(None);
+        }
+        let (key, path) = (format!("-S{}", root.key), root.pathspec());
+        let call: Vec<&str> = BROUGHT
+            .into_iter()
+            .chain([key.as_str(), revision, "--", path.as_str()])
+            .collect();
+        let told = self.told(dir, &call, BAD_REVISION)?.unwrap_or_default();
+        (told.lines().next())
+            .map(|line| arrival(line).ok_or_else(|| no_arrival(&call, line)))
+            .transpose()
+    }
+
+    /// The commit of `base`'s first-parent chain that merged the local branch `branch`, whose Yard
+    /// Log has the root `root`, which `base` holds ([`Self::holds`]); none where `branch` was not
+    /// merged, as where a branch cut from it was merged first and brought Yard Log in.
+    ///
+    /// It is the first commit, from the one that brought Yard Log in on, that shows it: a merge
+    /// commit that merged a commit of `branch`'s own first-parent chain, or a commit with one
+    /// parent that changed Yard Log, as a squash, a rebase or a fast-forward leaves. Where none
+    /// does, though `base` holds all of `branch` or `branch` is no local branch, git does not tell
+    /// whose commits came, and it is the last that changed Yard Log.
+    ///
+    /// # Errors
+    ///
+    /// `dir` is in no repository, or git fails, cannot be run or prints what is no commit and
+    /// time.
+    pub fn own_merge(
+        &self,
+        dir: &Path,
+        base: &str,
+        branch: &str,
+        root: &RootFile,
+    ) -> Result<Option<Arrival>, YardStoreError> {
+        let Some(brought) = self.reached(dir, base, root)? else {
+            return Ok(None);
+        };
+        let Some(before) = brought.parents.first().filter(|_| brought.is_merge()) else {
+            return Ok(Some(brought));
+        };
+        let branch = format!("refs/heads/{branch}");
+        let own = self.chain(dir, before, &branch)?;
+        if brought.merged(&own) {
+            return Ok(Some(brought));
+        }
+        let changed = self.changed(dir, before, base, root)?;
+        let changed = |commit: &Arrival| changed.contains(&commit.commit);
+        let since = self.chain(dir, before, base)?;
+        let first = since
+            .iter()
+            .rev()
+            .find(|commit| commit.merged(&own) || (!commit.is_merge() && changed(commit)));
+        let merge = match first {
+            None if self.chain(dir, base, &branch)?.is_empty() => {
+                since.iter().find(|commit| changed(commit))
+            }
+            first => first,
+        };
+        Ok(merge.cloned())
+    }
+
+    /// The commits of `revision`'s first-parent chain that `other` does not reach, newest first, as
+    /// [`CHAIN`] prints them; none where either names no commit.
+    fn chain(
+        &self,
+        dir: &Path,
+        other: &str,
+        revision: &str,
+    ) -> Result<Vec<Arrival>, YardStoreError> {
+        let range = format!("{other}..{revision}");
+        let call: Vec<&str> = CHAIN.into_iter().chain([range.as_str(), "--"]).collect();
+        let told = self.told(dir, &call, BAD_REVISION)?.unwrap_or_default();
+        told.lines()
+            .map(|line| listed(line).ok_or_else(|| no_arrival(&call, line)))
+            .collect()
+    }
+
+    /// The ids of the commits of `revision`'s first-parent chain that `other` does not reach and
+    /// that changed the root `root`, as [`CHANGED`] prints them; none where either names no commit.
+    fn changed(
+        &self,
+        dir: &Path,
+        other: &str,
+        revision: &str,
+        root: &RootFile,
+    ) -> Result<Vec<String>, YardStoreError> {
+        let (range, path) = (format!("{other}..{revision}"), root.pathspec());
+        let call: Vec<&str> = CHANGED
+            .into_iter()
+            .chain([range.as_str(), "--", path.as_str()])
+            .collect();
+        let told = self.told(dir, &call, BAD_REVISION)?.unwrap_or_default();
+        Ok(told.lines().map(str::to_owned).collect())
+    }
+}
+
+/// The commit a line of [`BROUGHT`] gives; none where it gives no commit and time.
+fn arrival(line: &str) -> Option<Arrival> {
+    let mut words = line.split_whitespace();
+    let (commit, seconds) = (words.next()?, words.next()?);
+    commit_made(commit, seconds, words)
+}
+
+/// The commit a line of [`CHAIN`] gives; none where it gives no commit and time.
+fn listed(line: &str) -> Option<Arrival> {
+    let mut words = line.split_whitespace();
+    let (seconds, commit) = (words.next()?, words.next()?);
+    commit_made(commit, seconds, words)
+}
+
+/// The commit whose id is `commit`, made at `seconds` on `parents`; none where git printed no id or
+/// no time there.
+fn commit_made<'a>(
+    commit: &str,
+    seconds: &str,
+    parents: impl Iterator<Item = &'a str>,
+) -> Option<Arrival> {
     let at = Time::from_unix_seconds(seconds.parse().ok()?).ok()?;
     let is_id = !commit.is_empty() && commit.bytes().all(|byte| byte.is_ascii_hexdigit());
     is_id.then(|| Arrival {
         commit: commit.to_owned(),
         at,
+        parents: parents.map(str::to_owned).collect(),
     })
 }
 
-/// The commit that the commits of `chain`, as [`CHAIN`] prints them, go on from: the first parent
-/// of the oldest of them, and so the latest of the same chain that the other revision holds; none
-/// where the oldest is a first commit.
-pub(crate) fn goes_on_from(chain: &str) -> Option<&str> {
-    chain.lines().next_back()?.split(' ').nth(1)
-}
-
-/// Whether a commit of `chain`, as [`CHAIN`] prints them, is a merge commit that merged `commit`,
-/// its second parent.
-pub(crate) fn merged(chain: &str, commit: &str) -> bool {
-    let second_parent = |line: &str| line.split(' ').nth(2) == Some(commit);
-    chain.lines().any(second_parent)
+/// The error of a `line` that git printed for `call` and that gives no commit and time.
+fn no_arrival(call: &[&str], line: &str) -> YardStoreError {
+    YardStoreError::Answer {
+        call: call.join(" "),
+        answer: format!("`{line}` is no commit and time in seconds"),
+    }
 }
