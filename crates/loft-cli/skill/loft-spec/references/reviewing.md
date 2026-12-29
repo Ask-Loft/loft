@@ -22,8 +22,9 @@ A review is read-only. Change nothing in `spec/` unless the user asks for fixes.
 
 ## Set the scope
 
-A review of a whole document reads every node. A review of a change reads what the branch added,
-changed, moved or removed, against everything those assertions are read with:
+A review of a whole document reads every node, and `spec/berth.yaml` where there is one. A review
+of a change reads what the branch added, changed, moved or removed, against everything those
+assertions are read with:
 
 1. Name the base the change is reviewed against, such as `develop`, and say it in the report.
 2. Run `loft review --base <base> --format json`. It groups the assertions under review into one
@@ -40,10 +41,14 @@ changed, moved or removed, against everything those assertions are read with:
    `loft status --base` and `git diff` show. It judges nothing.
 3. Read each page in turn (`--page`), and each changed assertion against its whole unit,
    unchanged nodes included: most contradictions lie between a new assertion and an old one.
-4. Read `git diff --merge-base <base> -- spec/berth.yaml` too: neither `loft review` nor
-   `loft status --base` lists a change to the monitoring declaration. Read each binding it changes
-   against the Quality Attribute whose key it gives, and each name in it against what `sources`
-   and `events` declare.
+4. Read `git diff --merge-base <base> -- spec/berth.yaml` too, or the whole file where git does
+   not track it yet: neither `loft review` nor `loft status --base` lists a change to the
+   monitoring declaration.
+
+`loft check` looks up nothing that a monitoring binding names. In a review of a whole document,
+and of a change to `spec/berth.yaml` or to a Quality Attribute it reads, read every binding of the
+file, changed or not: compare the key it gives with the Quality Attribute that carries it, and each
+name in it with what `sources` and `events` declare.
 
 `loft review --node <label>` narrows either kind of review to one node and what lies beneath it.
 

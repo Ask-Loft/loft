@@ -5,6 +5,7 @@
 mod checks;
 mod copies;
 mod public;
+mod whole;
 
 use std::collections::BTreeMap;
 use std::fs;

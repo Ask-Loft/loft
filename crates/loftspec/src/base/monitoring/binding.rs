@@ -45,7 +45,8 @@ impl MonitoringBinding {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Reading {
     /// The measure's values, combined as a Quality Attribute's target of the same aggregation
-    /// combines them.
+    /// combines them. `P95`, `P99` and `Median` take the smallest value that at least 95%, 99% or
+    /// 50% of the values do not exceed, which is always one of them.
     Combined {
         measure: MeasureName,
         aggregation: QualityAggregation,

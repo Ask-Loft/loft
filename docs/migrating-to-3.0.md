@@ -72,7 +72,8 @@ follows.
   `loftspec::model::document::Companions`, wherever the lint configuration went alone:
   `state_view`, `state_root`, `render_tree`, `linted`, `ReadTree::of_document` and
   `diff::Version` take it. `codec::lint_configuration(&files)` is `codec::companions(&files)`;
-  pass on all it gives, since both files enter the state root.
+  pass on all it gives, since both files enter the state root. `linted` alone takes the bytes of
+  the two files, as `Companions<&[u8]>`, so that it reports a file that does not read.
 - `loftspec`: `TreeMergeError::File` is `TreeMergeError::Files`, a list of each file the two
   sides changed apart with its error.
 - `loftspec`: a binding's life after it is made goes through one entry point:
