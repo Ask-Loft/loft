@@ -48,6 +48,10 @@ pub const VERIFY: [&str; 3] = ["rev-parse", "-q", "--verify"];
 /// The subject of each entry of a reference's reflog, newest first, completed by the reference
 /// and `--`; exit 128, `bad revision`, for a reference with no reflog.
 pub const REFLOG: [&str; 3] = ["reflog", "show", "--format=%gs"];
+/// Each entry of a reference's reflog, newest first, as `<reference>@{<seconds>} <subject>`, when
+/// it was written and its subject, completed by the reference and `--`; exit 128, `bad revision`,
+/// for a reference with no reflog.
+pub const REFLOG_TIMES: [&str; 4] = ["reflog", "show", "--date=unix", "--format=%gd %gs"];
 /// Whether a full reference name exists, completed by it; exit 1 when it does not.
 pub const SHOW_REF: [&str; 3] = ["show-ref", "--verify", "-q"];
 /// The upstream of each local branch the reference completing it matches, short, one per line:

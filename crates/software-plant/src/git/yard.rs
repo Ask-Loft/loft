@@ -36,6 +36,9 @@ pub enum YardCall {
     /// `git reflog show --format=%gs <reference> --`, of a branch as `refs/heads/<branch>` or of
     /// `HEAD`
     Reflog,
+    /// `git reflog show --date=unix --format=%gd %gs <reference> --`, as [`Self::Reflog`] with when
+    /// each entry was written
+    TimedReflog,
     /// `git show-ref --verify -q <reference>`, of `refs/heads/<branch>` or
     /// `refs/remotes/<remote>/<branch>`
     ShowRef,
@@ -84,6 +87,10 @@ pub struct Yard {
     /// The subject of each entry of a branch's reflog, newest first, by the branch.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub reflogs: BTreeMap<String, Vec<String>>,
+    /// When each entry of a branch's reflog was written, in seconds, by the branch; a branch it
+    /// leaves out was written as the oldest entry of the reflog of `HEAD`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub reflog_at: BTreeMap<String, u64>,
     /// The local branches beside the one checked out.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub branches: Vec<String>,
@@ -214,6 +221,14 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(YardCall, Vec<&'a str>)> {
         ["reflog", "show", "--format=%gs", reference, "--"] => {
             Some((YardCall::Reflog, vec![*reference]))
         }
+        [
+            "reflog",
+            "show",
+            "--date=unix",
+            "--format=%gd %gs",
+            reference,
+            "--",
+        ] => Some((YardCall::TimedReflog, vec![*reference])),
         ["show-ref", "--verify", "-q", reference] => Some((YardCall::ShowRef, vec![*reference])),
         ["for-each-ref", "--format=%(upstream:short)", reference] => {
             Some((YardCall::Upstream, vec![*reference]))
@@ -315,7 +330,8 @@ pub(super) fn answer(
             Some(object) => Reply::ok(format!("{object}\n")),
             None => Reply::fail(1, ""),
         },
-        YardCall::Reflog => refs::reflog(repository, operands[0]),
+        YardCall::Reflog => refs::reflog(repository, operands[0], false),
+        YardCall::TimedReflog => refs::reflog(repository, operands[0], true),
         YardCall::WorktreeList => Reply::ok(worktrees(repository, dir)),
         YardCall::ShowRef => {
             if refs::exists(repository, operands[0]) {

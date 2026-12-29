@@ -4,6 +4,7 @@
 //! tracked and answers.
 
 mod cases;
+mod reflogs;
 mod worktrees;
 
 use std::path::Path;

@@ -16,6 +16,13 @@ impl GitScenario {
         self
     }
 
+    /// The same repository, in which each entry of `branch`'s reflog was written at `at` seconds.
+    #[must_use]
+    pub fn with_reflog_at(mut self, branch: &str, at: u64) -> Self {
+        (self.repository_mut().yard.reflog_at).insert(branch.to_owned(), at);
+        self
+    }
+
     /// The same repository, holding the local branch `branch` beside the one checked out, where
     /// it is neither that one nor held already.
     #[must_use]
@@ -118,23 +125,40 @@ pub(super) fn remote_branches(repository: &Repository) -> Reply {
 
 /// What `reflog show --format=%gs <reference> --` prints: the subject of each entry of a branch's
 /// reflog, or of the reflog of `HEAD`, newest first, or git's `bad revision` where the scenario
-/// gives none.
-pub(super) fn reflog(repository: &Repository, reference: &str) -> Reply {
-    let subjects: Option<Vec<&str>> = if reference == "HEAD" {
+/// gives none; `timed`, what `reflog show --date=unix --format=%gd %gs <reference> --` prints, each
+/// subject after `<name>@{<seconds>} `, the name `HEAD` or the branch's.
+pub(super) fn reflog(repository: &Repository, reference: &str, timed: bool) -> Reply {
+    let line = |name: &str, at: u64, subject: &str| {
+        if timed {
+            format!("{name}@{{{at}}} {subject}\n")
+        } else {
+            format!("{subject}\n")
+        }
+    };
+    let printed: Option<String> = if reference == "HEAD" {
         let head = &repository.head.reflog;
-        (!head.is_empty()).then(|| head.iter().map(|entry| entry.subject.as_str()).collect())
+        (!head.is_empty()).then(|| {
+            (head.iter())
+                .map(|entry| line(reference, entry.at, &entry.subject))
+                .collect()
+        })
     } else {
         let branch = reference.strip_prefix("refs/heads/");
-        let subjects = branch.and_then(|branch| repository.yard.reflogs.get(branch));
-        subjects.map(|subjects| subjects.iter().map(String::as_str).collect())
+        branch.and_then(|branch| {
+            let subjects = repository.yard.reflogs.get(branch)?;
+            let at = (repository.yard.reflog_at.get(branch).copied())
+                .or_else(|| repository.head.reflog.last().map(|oldest| oldest.at))
+                .unwrap_or_default();
+            Some(
+                subjects
+                    .iter()
+                    .map(|subject| line(branch, at, subject))
+                    .collect(),
+            )
+        })
     };
-    match subjects {
-        Some(subjects) => Reply::ok(
-            subjects
-                .iter()
-                .flat_map(|subject| [*subject, "\n"])
-                .collect::<String>(),
-        ),
+    match printed {
+        Some(printed) => Reply::ok(printed),
         None => Reply::fail(128, format!("fatal: bad revision '{reference}'\n")),
     }
 }

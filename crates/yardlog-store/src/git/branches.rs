@@ -6,7 +6,7 @@
 
 use std::path::Path;
 
-use super::{REFLOG, SHOW_REF, UPSTREAM, YardGit, unnamed};
+use super::{REFLOG, REFLOG_TIMES, SHOW_REF, UPSTREAM, YardGit, unnamed};
 use crate::YardStoreError;
 
 /// The base branch a command that opens Yard Log records, and whether the repository holds it.
@@ -39,6 +39,10 @@ const FROM_HEAD: &str = "HEAD";
 const MOVING_FROM: &str = "checkout: moving from ";
 /// The start of git's message for a reference that has no reflog, as of an unborn branch.
 const BAD_REVISION: &str = "fatal: bad revision";
+
+/// The entries of a reflog, newest first, each as when it was written, in seconds, and its
+/// subject.
+type Timed = Vec<(u64, String)>;
 
 impl YardGit {
     /// The base branch a command that opens the Yard Log of `branch` records: the one `named`
@@ -82,20 +86,33 @@ impl YardGit {
         }
     }
 
-    /// The local branch that the oldest checkout of `branch` the reflog of `HEAD` records moved
-    /// from, as `checkout: moving from <from> to <branch>`; none where it moved from a commit or
-    /// from `branch` itself, or the reflog records no such checkout.
+    /// The local branch that the checkout of `branch` its creation wrote moved from, as the reflog
+    /// of `HEAD` records it, `checkout: moving from <from> to <branch>`: of the checkouts of
+    /// `branch`, the newest written in the second `branch` was created, since a branch of that
+    /// name deleted before was checked out earlier; else the oldest written after it, as where
+    /// `git branch <branch> HEAD` created it and a checkout came later. None where that checkout
+    /// moved from a commit or from `branch` itself, or the reflog records no such checkout.
     fn checked_out_from(&self, dir: &Path, branch: &str) -> Result<Option<String>, YardStoreError> {
-        let Some(subjects) = self.reflog(dir, FROM_HEAD)? else {
+        let created = self.timed_reflog(dir, &format!("refs/heads/{branch}"))?;
+        let Some(cut) = created.and_then(|entries| entries.last().map(|(at, _)| *at)) else {
+            return Ok(None);
+        };
+        let Some(moves) = self.timed_reflog(dir, FROM_HEAD)? else {
             return Ok(None);
         };
         let to = format!(" to {branch}");
-        let from = subjects
-            .lines()
-            .rev()
-            .find_map(|subject| subject.strip_prefix(MOVING_FROM)?.strip_suffix(to.as_str()));
+        let checkouts: Vec<(u64, &str)> = (moves.iter())
+            .filter_map(|(at, subject)| {
+                let from = subject
+                    .strip_prefix(MOVING_FROM)?
+                    .strip_suffix(to.as_str())?;
+                Some((*at, from))
+            })
+            .collect();
+        let from = (checkouts.iter().find(|(at, _)| *at == cut))
+            .or_else(|| checkouts.iter().rev().find(|(at, _)| *at > cut));
         match from {
-            Some(from) => self.local_other_than(dir, from, branch),
+            Some((_, from)) => self.local_other_than(dir, from, branch),
             None => Ok(None),
         }
     }
@@ -116,7 +133,33 @@ impl YardGit {
     /// The subject of each entry of the reflog of `reference`, newest first, one per line; none
     /// where the reference has no reflog.
     fn reflog(&self, dir: &Path, reference: &str) -> Result<Option<String>, YardStoreError> {
-        let call: Vec<&str> = REFLOG.into_iter().chain([reference, "--"]).collect();
+        self.printed_reflog(dir, &REFLOG, reference)
+    }
+
+    /// Each entry of the reflog of `reference`, newest first, with when it was written, in
+    /// seconds, and its subject; none where the reference has no reflog.
+    fn timed_reflog(&self, dir: &Path, reference: &str) -> Result<Option<Timed>, YardStoreError> {
+        let printed = self.printed_reflog(dir, &REFLOG_TIMES, reference)?;
+        Ok(printed.map(|printed| {
+            (printed.lines())
+                .filter_map(|line| {
+                    let (_, entry) = line.split_once("@{")?;
+                    let (at, subject) = entry.split_once("} ")?;
+                    Some((at.parse().ok()?, subject.to_owned()))
+                })
+                .collect()
+        }))
+    }
+
+    /// What the reflog call `shows`, completed by `reference`, prints; none where the reference
+    /// has no reflog.
+    fn printed_reflog(
+        &self,
+        dir: &Path,
+        shows: &[&str],
+        reference: &str,
+    ) -> Result<Option<String>, YardStoreError> {
+        let call: Vec<&str> = (shows.iter().copied()).chain([reference, "--"]).collect();
         let output = self.run(dir, &call)?;
         if output.status.code() == Some(128)
             && String::from_utf8_lossy(&output.stderr).starts_with(BAD_REVISION)
