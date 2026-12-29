@@ -139,12 +139,7 @@ fn a_merged_pull_request_ships_the_assembly_at_no_station_with_every_gate_passed
             .iter()
             .all(|(_, state)| state == "passed")
     );
-    let last = assembly["cycles"]
-        .as_array()
-        .unwrap()
-        .last()
-        .unwrap()
-        .clone();
+    let last = last_cycle(&read);
     assert_eq!(last["end"]["how"], "merged", "{last}");
     assert_eq!(assembly["published"], false);
     refused_as_shipped(&yard);
@@ -188,6 +183,42 @@ fn an_assembly_whose_agent_closed_yard_log_with_its_pull_request_open_ships_on_i
     assert_eq!(assembly["merged"]["commit"], "m5m5m5m");
     assert_eq!(assembly["merged"]["source"], "forge");
     assert_eq!(last_cycle(&read)["end"]["how"], "merged");
+}
+
+#[test]
+fn the_briefing_of_yard_log_an_agent_closed_while_its_assembly_waits_for_its_merge_says_to_record_it()
+ {
+    let briefing = |yard: &Yard| {
+        let context = yard.read("s1", &["--context"])["context"].clone();
+        context["text"].as_str().unwrap().to_owned()
+    };
+    let waits = "the Assembly waits for its merge: once its pull request is merged, record it as \
+                 merged, with its merge commit, which closed Yard Log still takes";
+    let takes_nothing = "Yard Log is closed: it takes no more writes";
+    let before_approval = at_qa();
+    assert!(
+        before_approval
+            .run(&["close", "--session", "s1"])
+            .status
+            .success()
+    );
+    let text = briefing(&before_approval);
+    assert!(
+        text.contains(takes_nothing) && !text.contains(waits),
+        "{text}"
+    );
+    let yard = approved_to_ship();
+    pr(&yard, "open", &[]);
+    assert!(yard.run(&["close", "--session", "s1"]).status.success());
+    let text = briefing(&yard);
+    assert!(
+        text.contains(waits) && !text.contains(takes_nothing),
+        "{text}"
+    );
+    let (output, shipped) = pr(&yard, "merged", &["--merge-commit", "m5m5m5m"]);
+    assert!(output.status.success(), "{shipped}");
+    let text = briefing(&yard);
+    assert!(text.contains(takes_nothing), "once shipped: {text}");
 }
 
 #[test]

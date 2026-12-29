@@ -68,7 +68,8 @@ Only the person answers and decides: never write an answer or an outcome. Only `
 Your first write on a branch opens the branch's Yard Log, titled with the branch's name. Open it
 when work on the branch begins, before the work's first step: write the stages you foresee, with
 the first one `active`. Each branch has its own Yard Log, so cut the branch before you write.
-Yard Log, once closed, takes no more writes: more work goes on a branch of its own.
+Yard Log, once closed, takes no more writes: more work goes on a branch of its own. An
+Assembly's closed Yard Log still takes the record of its merge.
 
 ## Read before you write
 

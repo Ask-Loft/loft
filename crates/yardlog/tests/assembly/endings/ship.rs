@@ -13,7 +13,7 @@ use yardlog::record::line::{GateId, StationGate, StationId};
 use yardlog::write::Refusal;
 use yardlog::write::respond::close;
 use yardlog::write::ship::{
-    MergeSource, Pull, PullState, Unshipped, closed_by_seen_merge, pull, source,
+    MergeSource, Pull, PullState, Unshipped, closed_by_seen_merge, pull, source, takes_the_merge,
 };
 
 use super::{approved, merged_pull, pull as forge};
@@ -81,11 +81,22 @@ fn a_merged_pull_request_records_the_merge_ends_the_cycle_as_merged_and_closes_y
 
 #[test]
 fn a_pull_request_recorded_as_merged_in_yard_log_its_agent_closed_ships_it_keeping_the_close() {
-    let mut opened_first = approved();
-    pull(&mut opened_first, &forge("open", 13), &facts()).unwrap();
-    for (mut log, recorded_before) in [(opened_first, "an open pull request"), (approved(), "none")]
-    {
+    let recorded = |state: &str| {
+        let mut log = approved();
+        pull(&mut log, &forge(state, 13), &facts()).unwrap();
+        log
+    };
+    for (mut log, recorded_before) in [
+        (recorded("open"), "an open pull request"),
+        (recorded("closed"), "a closed pull request"),
+        (approved(), "none"),
+    ] {
+        assert!(
+            !takes_the_merge(&log),
+            "{recorded_before}: Yard Log is open"
+        );
         close(&mut log, main_agent(), at(25)).unwrap();
+        assert!(takes_the_merge(&log), "{recorded_before}");
         let closing = log.root.closed.clone();
         let (key, revision) = pull(&mut log, &merged_pull(30, Some(at(28))), &facts())
             .unwrap_or_else(|refused| panic!("{recorded_before}: {refused}"));
@@ -100,7 +111,25 @@ fn a_pull_request_recorded_as_merged_in_yard_log_its_agent_closed_ships_it_keepi
         assert_eq!(log.root.closed, closing, "the agent's close is kept");
         assert!(!closed_by_seen_merge(&log));
         assert_eq!(standing(&log, false).unwrap().state, State::Shipped);
+        assert!(!takes_the_merge(&log), "{recorded_before}: shipped");
     }
+}
+
+#[test]
+fn a_pull_request_recorded_as_merged_in_yard_log_closed_before_the_ship_request_was_approved_is_refused_as_closed()
+ {
+    let mut log = planned();
+    close(&mut log, main_agent(), at(25)).unwrap();
+    assert!(!takes_the_merge(&log));
+    let before = log.clone();
+    let refused = pull(&mut log, &merged_pull(30, Some(at(28))), &facts());
+    assert_eq!(refused, Err(Unshipped::Closed));
+    assert_eq!(log, before);
+    let said = Unshipped::Closed.to_string();
+    assert!(
+        said.contains("once the person approved the ship request"),
+        "{said}"
+    );
 }
 
 #[test]

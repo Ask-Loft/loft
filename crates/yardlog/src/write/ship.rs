@@ -66,8 +66,8 @@ pub enum Unshipped {
     )]
     Dropped,
     #[error(
-        "Yard Log is closed, and takes the record of the merge alone: record the pull request \
-         once it is merged, with its merge commit"
+        "Yard Log is closed, and takes the record of the merge alone, once the person approved \
+         the ship request: record the pull request once it is merged, with its merge commit"
     )]
     Closed,
     #[error(
@@ -103,9 +103,9 @@ pub enum Undropped {
 ///
 /// # Errors
 ///
-/// Yard Log is plain, or closed and `pull` is not merged; the Assembly is shipped; it is dropped
-/// and `pull` does not close its pull request; the person has not approved the ship request; or
-/// `pull` leaves out what its state needs.
+/// Yard Log is plain, or closed and does not take `pull`, as [`takes_the_merge`] says; the
+/// Assembly is shipped; it is dropped and `pull` does not close its pull request; the person has
+/// not approved the ship request; or `pull` leaves out what its state needs.
 pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u64), Unshipped> {
     let assembly = log.assembly().ok_or(Unshipped::Plain)?;
     let is_merged = pull.state == PullState::Merged;
@@ -117,7 +117,7 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
         request_of(log, pull.number).ok_or(Unshipped::Unapproved)?
     } else if assembly.merged.is_some() && !replaces {
         return Err(Unshipped::Shipped);
-    } else if log.is_closed() && !is_merged {
+    } else if log.is_closed() && !replaces && !(is_merged && takes_the_merge(log)) {
         return Err(Unshipped::Closed);
     } else {
         let gate = GateId::parse(SHIP_APPROVED).expect("the gate of Ship");
@@ -191,6 +191,19 @@ fn whole(pull: &Pull) -> Result<Option<Merge>, Unshipped> {
 
 /// A merge as git gives it on the base branch: its commit and when it was merged.
 pub type Seen = (String, Time);
+
+/// Whether Yard Log `log`, which its agent closed while the Assembly waited for its merge, takes
+/// the record of the merge as a pull request recorded as merged: Yard Log is closed, the Assembly
+/// is neither shipped nor dropped, and the person approved its ship request. Closed Yard Log takes
+/// no other pull request.
+#[must_use]
+pub fn takes_the_merge(log: &YardLog) -> bool {
+    let gate = GateId::parse(SHIP_APPROVED).expect("the gate of Ship");
+    log.is_closed()
+        && (log.assembly())
+            .is_some_and(|assembly| assembly.dropped.is_none() && assembly.merged.is_none())
+        && passing(log, &gate).is_some()
+}
 
 /// Whether the Assembly whose Yard Log is `log` awaits the record of the merge its base branch
 /// shows: it is not dropped and its merge is not recorded, and its agent is not left to record the
