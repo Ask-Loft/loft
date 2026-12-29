@@ -140,6 +140,8 @@ requirements:
         name: "A rebase or a merge that names its revision by a word the guards cannot read is refused, saying to name the base or the commit literally."
       - key: 01a2c2b5-6905-74b6-8939-f8a90dbd9960
         name: "A rebase or a merge of the local base branch where it holds a commit the base as git last fetched it does not hold is refused, saying to fetch the base in a call of its own and to rebase or merge onto it as fetched in the next."
+      - key: 01a2c2c6-aae7-76bf-abe5-6677db71e414
+        name: "A rebase or a merge of `FETCH_HEAD`, or of a commit's id, whose commit holds the base as git last fetched it but which that base does not hold is refused in the same way."
       - key: 01a2c0dd-e46b-724f-8990-b0f53f11d8bc
         name: "A rebase or a merge whose move git cannot measure is refused, saying so."
       - key: 01a2c0f3-846b-7522-ba14-a0105fb898ee
@@ -159,6 +161,8 @@ requirements:
         name: "A rebase the person chose by an answer in words that name a rebase option goes through, as one they picked does."
       - key: 01a298d5-86f0-75c5-89ca-82b8fea9f107
         name: "The refusal says to ask the person with a base-move question."
+      - key: 01a2c2c6-aae7-76bf-abe5-66786952b526
+        name: "A rebase or a merge of `FETCH_HEAD`, or of a commit's id, whose commit holds the base as git last fetched it brings the base and is refused, though that base does not hold the commit."
   - key: 01a298d5-86f0-75c5-89ca-82b9d669ee40
     statement:
       form: state_driven
