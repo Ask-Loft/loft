@@ -7,7 +7,7 @@
 use serde_json::Value;
 use software_plant::{Clock, GitScenario};
 
-use super::{approved_to_ship, holding_yard_log, merged_into_base, pr, root_of};
+use super::{approved_to_ship, holding_yard_log, last_cycle, merged_into_base, pr, root_of};
 use crate::common::EPOCH;
 use crate::common::served::{Served, log_of};
 use crate::common::snapshot::snapshot;
@@ -54,12 +54,6 @@ fn merged_by(yard: &mut Yard, commit: &str, at: u64) {
 fn read_at(yard: &mut Yard, seconds: u64) -> Value {
     yard.clock = Clock::fixed(EPOCH + seconds);
     yard.read("s1", &[])
-}
-
-/// The last cycle of the Assembly a read gives.
-fn last_cycle(read: &Value) -> &Value {
-    let cycles = read["yardLog"]["assembly"]["cycles"].as_array().unwrap();
-    cycles.last().unwrap()
 }
 
 /// The page's read of the Yard Log of `branch` in the tree of `yard`, served as `yard` is now.

@@ -86,6 +86,12 @@ pub fn root_of(branch: &str) -> String {
     format!(".yard/{branch}/yardlog.yaml")
 }
 
+/// The last cycle of the Assembly a read gives.
+pub fn last_cycle(read: &Value) -> &Value {
+    let cycles = read["yardLog"]["assembly"]["cycles"].as_array().unwrap();
+    cycles.last().unwrap()
+}
+
 /// `git` as it is once the base branch `base` holds the Yard Log whose root is `root`, as a merge
 /// that brings `.yard/` in makes it.
 pub fn holding_yard_log(git: GitScenario, base: &str, root: &str) -> GitScenario {

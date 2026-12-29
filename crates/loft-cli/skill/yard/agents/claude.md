@@ -74,5 +74,5 @@ open submissions, and starts from the revision it last read.
 Record the publish with `yard_published` on the base branch once `loft publish` is committed.
 Where `yard_read` reports that git ignores `.yard/`, commit nothing of `.yard/`.
 When the branch's work is finished, close Yard Log with `yard_close`, commit the closed Yard Log
-unless git ignores `.yard/`, and only then merge. An Assembly's Yard Log is closed by the record of
-its merge or by the person's drop instead, so leave it open on an Assembly's branch.
+unless git ignores `.yard/`, and only then merge, but for an Assembly's Yard Log, which its record
+of the merge or its drop closes, as the `assembly` skill describes.

@@ -2,12 +2,11 @@
 //! The agent records the pull request of the ship request as the forge gives it, each record kept
 //! beside the earlier ones, once the person approved the ship request; a pull request recorded as
 //! merged, with its merge commit, records the merge, ends the cycle as merged and closes Yard Log
-//! as shipped, or keeps the close of an agent that closed Yard Log before the merge, which takes
-//! no other pull request. Where the base branch holds Yard Log and no merge is recorded, Yard
-//! Client records the merge as git gives it, in the same way, keeping an agent's earlier close. A
-//! drop closes Yard Log as any close does and records the person's reason and the branch's head,
-//! ending the cycle as dropped; it is final, and the closing of its pull request is the only
-//! record a dropped Assembly takes afterwards.
+//! as shipped, keeping an agent's earlier close; Yard Log an agent closed takes no other pull
+//! request. Where the base branch holds Yard Log and no merge is recorded, Yard Client records the
+//! merge as git gives it, in the same way. A drop closes Yard Log as any close does and records the
+//! person's reason and the branch's head, ending the cycle as dropped; it is final, and the
+//! closing of its pull request is the only record a dropped Assembly takes afterwards.
 
 use super::Facts;
 use crate::actor::act::{Act, Actor, Agent, Time};
@@ -98,9 +97,9 @@ pub enum Undropped {
 }
 
 /// Records `pull` for the Assembly whose Yard Log is `log`, and, where it is merged, the merge,
-/// ending the cycle as merged and closing Yard Log, or keeping the close of an agent that closed it
-/// before the merge; a merged pull request takes the place of a merge recorded from the base
-/// branch, which ended the cycle already. Gives the record's key and Yard Log's revision.
+/// ending the cycle as merged and closing Yard Log unless an agent closed it already; a merged pull
+/// request takes the place of a merge recorded from the base branch, which ended the cycle
+/// already. Gives the record's key and Yard Log's revision.
 ///
 /// # Errors
 ///
@@ -196,8 +195,7 @@ pub type Seen = (String, Time);
 /// Whether the Assembly whose Yard Log is `log` awaits the record of the merge its base branch
 /// shows: it is not dropped and its merge is not recorded, and its agent is not left to record the
 /// merge from the forge instead, as it is where its last pull request is recorded as open and Yard
-/// Log is open. An agent that closed Yard Log may not come back to record the merge, though the
-/// record it makes takes the place of the merge recorded here.
+/// Log is open. An agent that closed Yard Log may not come back to record the merge.
 #[must_use]
 pub fn awaits_merge(log: &YardLog) -> bool {
     log.assembly().is_some_and(|assembly| {

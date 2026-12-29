@@ -6,7 +6,7 @@
 
 use serde_json::json;
 
-use super::{approved_to_ship, at_qa, merged_into_base, pr, recorded};
+use super::{approved_to_ship, at_qa, last_cycle, merged_into_base, pr, recorded};
 use crate::common::snapshot::snapshot;
 use crate::common::stderr;
 use crate::common::yard::{Yard, block, document};
@@ -169,8 +169,11 @@ fn an_assembly_whose_agent_closed_yard_log_with_its_pull_request_open_ships_on_i
             message.contains("takes the record of the merge alone"),
             "{message}"
         );
-        assert!(snapshot(&yard.scratch.0) == before, "a file changed");
     }
+    assert!(
+        snapshot(&yard.scratch.0) == before,
+        "a refusal changed a file"
+    );
     let (output, shipped) = pr(&yard, "merged", &["--merge-commit", "m5m5m5m"]);
     assert!(output.status.success(), "{shipped}");
     assert_eq!(shipped["outcome"], "shipped");
@@ -184,8 +187,7 @@ fn an_assembly_whose_agent_closed_yard_log_with_its_pull_request_open_ships_on_i
     assert_eq!(assembly["state"], "shipped", "{assembly}");
     assert_eq!(assembly["merged"]["commit"], "m5m5m5m");
     assert_eq!(assembly["merged"]["source"], "forge");
-    let cycles = assembly["cycles"].as_array().unwrap();
-    assert_eq!(cycles.last().unwrap()["end"]["how"], "merged");
+    assert_eq!(last_cycle(&read)["end"]["how"], "merged");
 }
 
 #[test]
