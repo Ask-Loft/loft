@@ -4,8 +4,8 @@
 
 use serde_json::{Value, json};
 
-use super::guards::{BASE, denial};
-use super::{ABSENT, ABSENT_NAME, TIP, answered_with, asking, at_qa, touching};
+use super::guards::denial;
+use super::{ABSENT, ABSENT_NAME, TIP, answered_with, asking, at_qa, touching, touching_to_tip};
 use crate::common::served::served;
 use crate::common::yard::Yard;
 use crate::yard::assembly::assembly;
@@ -66,8 +66,7 @@ fn words_that_name_a_base_move_option_send_the_assembly_back_or_let_a_rebase_thr
     answered_in_words(&yard, "moved", "  go back to SPECIFY ");
     assert_eq!(assembly(&yard)["station"], "specify");
     let mut yard = at_qa();
-    yard.git = (touching(yard.git.clone(), false).ancestry(BASE, TIP, true))
-        .ancestry("develop", TIP, true);
+    yard.git = touching_to_tip(yard.git.clone());
     let _served = served(&yard);
     let rebase = "git rebase origin/develop";
     assert!(

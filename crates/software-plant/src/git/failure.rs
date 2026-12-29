@@ -31,25 +31,31 @@ impl Failure {
 impl GitScenario {
     /// The same scenario with every call of the kind `call` failing with `code` and `message`.
     #[must_use]
-    pub fn failing(mut self, call: Call, code: i32, message: &str) -> Self {
-        self.failures.push(Failure {
-            call,
-            code,
-            message: message.to_owned(),
-            revision: None,
-        });
-        self
+    pub fn failing(self, call: Call, code: i32, message: &str) -> Self {
+        self.failing_where(call, None, code, message)
     }
 
     /// The same scenario with each call of the kind `call` that names `revision` failing with
     /// `code` and `message`, while one that names another answers.
     #[must_use]
-    pub fn failing_for(mut self, call: Call, revision: &str, code: i32, message: &str) -> Self {
+    pub fn failing_for(self, call: Call, revision: &str, code: i32, message: &str) -> Self {
+        self.failing_where(call, Some(revision), code, message)
+    }
+
+    /// The same scenario with each call of the kind `call` that names `revision`, or every one
+    /// where none is given, failing with `code` and `message`.
+    fn failing_where(
+        mut self,
+        call: Call,
+        revision: Option<&str>,
+        code: i32,
+        message: &str,
+    ) -> Self {
         self.failures.push(Failure {
             call,
             code,
             message: message.to_owned(),
-            revision: Some(revision.to_owned()),
+            revision: revision.map(str::to_owned),
         });
         self
     }

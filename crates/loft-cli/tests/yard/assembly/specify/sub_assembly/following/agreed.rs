@@ -10,11 +10,11 @@ use software_plant::GitScenario;
 use software_plant::git::Made;
 
 use super::super::{ADD_A_BOOK_FILE, ADDED, at_once, main_planned};
-use super::guards::{BASE, at_build, denial};
+use super::guards::denial;
 use super::touched::sorted;
 use super::{
-    ABSENT, ABSENT_PATH, MOVED, TIP, absent_changed, answered_with, asking, labels, made,
-    main_reading, moved_base, moved_by, parts_dropped, says, touching,
+    ABSENT, ABSENT_PATH, MOVED, TIP, absent_changed, answered_with, asking, at_build, labels, made,
+    main_reading, moved_base, moved_by, parts_dropped, says, touching_to_tip,
 };
 use crate::common::Scratch;
 use crate::common::served::served;
@@ -33,9 +33,7 @@ fn denials(yard: &Yard) -> Vec<Option<String>> {
 fn at_build_a_move_that_changes_what_was_agreed_is_denied_naming_its_nodes_until_a_rebase_is_chosen()
  {
     let mut yard = at_build();
-    yard.git = (touching(yard.git.clone(), false))
-        .ancestry(BASE, TIP, true)
-        .ancestry("develop", TIP, true);
+    yard.git = touching_to_tip(yard.git.clone());
     let _served = served(&yard);
     let before = snapshot(&yard.scratch.0);
     for reason in denials(&yard) {

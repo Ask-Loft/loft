@@ -1,6 +1,4 @@
-//! A boolean of git's configuration as the git simulator reads it for Yard Client, as git reads
-//! one: its words for true and false in any case, the empty value, or a number as git reads an
-//! integer, true where it is other than 0.
+//! A boolean of git's configuration, as the git simulator reads it for Yard Client.
 
 use super::Reply;
 
@@ -40,15 +38,13 @@ fn integer(value: &str) -> Option<i64> {
         .find(|digit: char| !digit.is_digit(radix))
         .unwrap_or(digits.len());
     let (number, unit) = digits.split_at(end);
-    if number.is_empty() {
-        return None;
-    }
+    // No digit at all reads no integer either.
     let magnitude = i64::from_str_radix(number, radix).ok()?;
-    let factor = match unit.to_ascii_lowercase().as_str() {
+    let factor = match unit {
         "" => 1,
-        "k" => 1 << 10,
-        "m" => 1 << 20,
-        "g" => 1 << 30,
+        "k" | "K" => 1 << 10,
+        "m" | "M" => 1 << 20,
+        "g" | "G" => 1 << 30,
         _ => return None,
     };
     let max = i64::from(i32::MAX);
@@ -59,10 +55,11 @@ fn integer(value: &str) -> Option<i64> {
 /// digits on: hexadecimal after a `0x` that a hexadecimal digit follows, octal after any other
 /// `0`, else decimal.
 fn radix(rest: &str) -> (u32, &str) {
-    let lower = rest.get(..2).map(str::to_ascii_lowercase);
+    let prefixed = rest
+        .get(..2)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("0x"));
     let after = rest.get(2..).unwrap_or_default();
-    if lower.as_deref() == Some("0x") && after.starts_with(|digit: char| digit.is_ascii_hexdigit())
-    {
+    if prefixed && after.starts_with(|digit: char| digit.is_ascii_hexdigit()) {
         (16, after)
     } else if rest.starts_with('0') {
         (8, rest)

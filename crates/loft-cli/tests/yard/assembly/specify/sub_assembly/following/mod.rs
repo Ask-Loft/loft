@@ -191,6 +191,33 @@ pub fn touching(git: GitScenario, held: bool) -> GitScenario {
     moved_by(git, &["src/shelf.rs", ABSENT_PATH], absent_changed, held)
 }
 
+/// [`touching`] `git`, whose branch does not hold [`TIP`], in which [`TIP`] holds the base both by
+/// the name an agent gives it, [`BASE`], and as the local `develop`, so that a base-move answer for
+/// [`TIP`] chooses a rebase of either.
+pub fn touching_to_tip(git: GitScenario) -> GitScenario {
+    (touching(git, false).ancestry(BASE, TIP, true)).ancestry("develop", TIP, true)
+}
+
+/// The base as git last fetched it, as an agent names it.
+pub const BASE: &str = "origin/develop";
+
+/// An Assembly at Build whose plan the person approved, in a repository whose local `develop`
+/// tracks `origin/develop`.
+pub fn at_build() -> Yard {
+    let mut yard = planned(Yard::with_spec());
+    yard.git = tracking(yard.git.clone());
+    yard
+}
+
+/// [`at_build`] with no task active, whose base moved by [`TIP`], a commit the branch lacks that
+/// changes files and no spec node of what was agreed.
+pub fn moved_at_build() -> Yard {
+    let mut yard = at_build();
+    let files = ["src/shelf.rs", "src/lend.rs", "spec/loftspec.yaml"];
+    yard.git = moved_by(yard.git.clone(), &files, |_| {}, false);
+    yard
+}
+
 /// The base-move question `id` of the stage `stage` that names `commit`.
 pub fn asking(id: &str, stage: &str, commit: &str) -> Value {
     json!([{"id": id, "kind": "question", "stage": stage, "header": "Base",

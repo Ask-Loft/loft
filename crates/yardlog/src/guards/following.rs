@@ -51,18 +51,16 @@ pub struct Follow {
     /// The tasks of the Assembly's Yard Log that are active, by any agent, as [`active_tasks`]
     /// names them.
     pub active: Vec<String>,
-    /// Why what it brings cannot be seen before it runs, where it cannot, a pull's own fetch apart.
+    /// Why what it brings, or its move, cannot be seen before it runs, where it cannot, a pull's
+    /// own fetch apart.
     pub unseen: Option<Unseen>,
     /// The spec nodes of what the intent or the approved spec diff agreed that the move of the
     /// base the branch lacks changes, as measured at Build with no task active; none elsewhere.
     pub changes: Vec<TouchedNode>,
-    /// Whether, at Build with no task active, its move cannot be measured before it runs: a pull's
-    /// own fetch or [`Follow::unseen`] moves or hides it, or git cannot measure it.
-    pub unmeasured: bool,
 }
 
-/// Why what a rebase or a merge brings cannot be seen before it runs, so that no answer of the
-/// person can be seen to choose it.
+/// Why what a rebase or a merge brings, or its move, cannot be seen before it runs, so that no
+/// answer of the person can be seen to choose it, nor its move be measured at Build.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Unseen {
     /// A fetch the same call runs first moves the base before the rebase or the merge reads it.
@@ -70,6 +68,10 @@ pub enum Unseen {
     /// It names its revision by this word, which the guard cannot read: one the shell expands, or
     /// a branch checked out before once a checkout of the same call moved it.
     Unread(String),
+    /// git cannot measure the move of the base the branch lacks, at Build with no task active, for
+    /// the reason it gives: it cannot say what the base holds that the branch lacks, or give
+    /// `spec/` at either end of it.
+    Unmeasured(String),
 }
 
 /// Each task of `log` that is active, by any agent, as a refusal names it: by its id and its title.
@@ -101,8 +103,9 @@ pub fn follow_rule(assembly: Option<&Assembly>) -> Option<Rule> {
 
 /// The breach of `follow` by an agent in `mode` where it brings the base into the branch of
 /// `assembly`: at Build while a task is active, or with none active where its move cannot be
-/// measured or changes what was agreed; and at Specify, QA or Ship; each but the first two where
-/// the person did not choose a rebase for it. None for a plain Yard Log and a shipped Assembly.
+/// measured, as a pull's or one [`Follow::unseen`] hides, or changes what was agreed; and at
+/// Specify, QA or Ship; each but the first two where the person did not choose a rebase for it.
+/// None for a plain Yard Log and a shipped Assembly.
 pub(super) fn follow(mode: Mode, follow: &Follow, assembly: Option<&Assembly>) -> Option<Breach> {
     let rule = follow_rule(assembly)?;
     let station = &assembly?.current()?.station;
@@ -123,7 +126,7 @@ pub(super) fn follow(mode: Mode, follow: &Follow, assembly: Option<&Assembly>) -
             );
             (Rule::FollowBaseMidTask, what, vec![step])
         }
-        Rule::FollowBaseMidTask if follow.unmeasured => {
+        Rule::FollowBaseMidTask if follow.by == Integration::Pull || follow.unseen.is_some() => {
             let (why, steps) = unmeasured(follow);
             let what = format!(
                 "{brings}, and its move cannot be measured before it runs{why}. An Assembly at \
@@ -185,19 +188,24 @@ fn unasked(follow: &Follow) -> Vec<String> {
     steps
 }
 
-/// Why the move of `follow` cannot be measured at Build, where git cannot measure it, and the steps
-/// that make it measurable: the calls that let what it brings be read before it runs
-/// ([`read_first`]), else finding why git cannot measure it.
-fn unmeasured(follow: &Follow) -> (&'static str, Vec<String>) {
-    let steps = read_first(follow);
-    if !steps.is_empty() {
-        return ("", steps);
-    }
-    let step = "Find why git cannot read the commits the base, as git last fetched it, holds that \
-                the branch lacks, or `spec/` at either end of them, and follow the base once it \
-                can."
-        .to_owned();
-    (", since git cannot measure it", vec![step])
+/// Why the move of `follow` cannot be measured at Build, where git cannot measure it, quoting git's
+/// reason, and the steps that make it measurable: the calls that let what it brings be read before
+/// it runs ([`read_first`]), and finding why git cannot measure it, where it cannot.
+fn unmeasured(follow: &Follow) -> (String, Vec<String>) {
+    let mut steps = read_first(follow);
+    let Some(Unseen::Unmeasured(reason)) = &follow.unseen else {
+        return (String::new(), steps);
+    };
+    steps.push(
+        "Find why git cannot read the commits the base, as git last fetched it, holds that the \
+         branch lacks, or `spec/` at either end of them, and follow the base once it can."
+            .to_owned(),
+    );
+    let why = format!(
+        ", since git cannot measure it: {}",
+        reason.trim_end_matches('.')
+    );
+    (why, steps)
 }
 
 /// The calls that let what `follow` brings be read before it runs, where it cannot be: for a pull,
@@ -222,7 +230,7 @@ fn read_first(follow: &Follow) -> Vec<String> {
             "Name the base or the commit literally rather than as `{word}`, which the guard \
              cannot read, so that what it brings can be read before it runs."
         )),
-        None => {}
+        Some(Unseen::Unmeasured(_)) | None => {}
     }
     steps
 }

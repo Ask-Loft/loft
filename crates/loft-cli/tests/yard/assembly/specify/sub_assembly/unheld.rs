@@ -9,12 +9,10 @@
 //! on once git can search it.
 
 use serde_json::json;
-use software_plant::GitScenario;
 
 use super::{
-    MAIN, PINNED, UNREADABLE, at_once, committing_spec, fetched_merge_base_failing, main_planned,
-    merge_base_failing, pinned_root, read, rebase_stopped, sub_brief, sub_started, viewed,
-    write_in,
+    MAIN, PINNED, at_once, committing_spec, fetched_merge_base_failing, main_planned, pinned_root,
+    read, sub_brief, sub_started, unsearchable, viewed, write_in,
 };
 use crate::common::base::COMMIT;
 
@@ -79,35 +77,6 @@ fn the_brief_at_specify_says_that_no_commit_of_the_main_s_branch_holds_its_appro
     assert!(!text.contains("git show"), "{text}");
 }
 
-/// Words that say why git cannot search a branch.
-type Why = &'static [&'static str];
-
-/// `git`, as the sub-assembly's worktree sees it, in each way git cannot search the main's branch,
-/// with the words that say why: where git gives no merge base with the base, where it fails to give
-/// one, and where a rebase is stopped in the main's worktree.
-fn unsearchable(git: &GitScenario) -> [(GitScenario, Why); 3] {
-    [
-        (
-            git.clone().unrelated("refs/heads/develop"),
-            &["git gives the branch no merge base with its base `develop` as it last fetched it"],
-        ),
-        (
-            merge_base_failing(git.clone()),
-            &[
-                "git could not give the branch's merge base with its base `develop`: ",
-                UNREADABLE,
-            ],
-        ),
-        (
-            rebase_stopped(git.clone(), MAIN, PINNED),
-            &[
-                "a rebase is stopped in its worktree, and the branch's commits are searched once \
-                 it ends",
-            ],
-        ),
-    ]
-}
-
 #[test]
 fn where_git_cannot_search_the_main_s_branch_the_brief_says_why_and_to_bring_the_part_once_it_can()
 {
@@ -120,7 +89,7 @@ fn where_git_cannot_search_the_main_s_branch_the_brief_says_why_and_to_bring_the
     );
     let once = "Once git can search the main's branch, bring each node of the part onto the branch \
                 as the commit that holds that state has it";
-    for (unsearchable, why) in unsearchable(&git) {
+    for (unsearchable, why) in unsearchable(&git, MAIN, PINNED) {
         let briefed = sub_brief(&yard, &unsearchable, &sub);
         let text = briefed["text"].as_str().unwrap();
         for words in why.iter().chain([&unsearched.as_str(), &once]) {
@@ -138,15 +107,21 @@ fn where_git_cannot_search_the_main_s_branch_a_view_says_why_names_no_node_and_a
     let root = pinned_root(&yard);
     at_once(&sub);
     // git's failure to give every merge base fails the sub-assembly's own as well, so its view is
-    // not computed and no part is checked; the next test fails the main's alone.
-    let [unrelated, _, rebasing] = unsearchable(&git);
-    for (number, (unsearchable, why)) in [unrelated, rebasing].iter().enumerate() {
+    // not computed and no part is checked: git fails the main's alone here, and gives the
+    // sub-assembly's own view its merge bases.
+    let [unrelated, (_, failing), rebasing] = unsearchable(&git, MAIN, PINNED);
+    let failing = (fetched_merge_base_failing(git), failing);
+    for (number, (unsearchable, why)) in [unrelated, failing, rebasing].iter().enumerate() {
         let view = viewed(&format!("view-{number}"));
         let (code, written) = write_in(&yard, unsearchable, &sub, &view, &[]);
         assert_eq!(code, Some(0), "{written}");
         let part = &written["part"];
         assert_eq!(part["holds"], false, "{part}");
-        assert_eq!(part.get("differs"), None, "{part}");
+        assert_eq!(
+            part.get("differs"),
+            None,
+            "no node is named as differing: {part}"
+        );
         let says = part["says"].as_str().unwrap();
         let searched = format!(
             "git could not search the main's branch `{MAIN}` for the commit that holds the state \
@@ -161,41 +136,4 @@ fn where_git_cannot_search_the_main_s_branch_a_view_says_why_names_no_node_and_a
         assert_eq!(assembly["station"], "specify", "{assembly}");
         assert_eq!(assembly["gates"][1].get("passed"), None, "{assembly}");
     }
-}
-
-#[test]
-fn where_git_fails_to_give_the_main_s_merge_base_a_view_says_why_names_no_node_and_advises_no_return()
- {
-    let yard = main_planned();
-    let (sub, git) = sub_started(&yard, |_| {});
-    let root = pinned_root(&yard);
-    at_once(&sub);
-    // git gives the sub-assembly's own view its merge bases, and fails the main's alone.
-    let failing = fetched_merge_base_failing(git);
-    let (code, written) = write_in(&yard, &failing, &sub, &viewed("view"), &[]);
-    assert_eq!(code, Some(0), "{written}");
-    let part = &written["part"];
-    assert_eq!(part["holds"], false, "{part}");
-    assert_eq!(
-        part.get("differs"),
-        None,
-        "no node is named as differing: {part}"
-    );
-    let says = part["says"].as_str().unwrap();
-    let searched = format!(
-        "git could not search the main's branch `{MAIN}` for the commit that holds the state root \
-         `{root}` of its approved spec diff: "
-    );
-    for words in [
-        searched.as_str(),
-        "git could not give the branch's merge base with its base `develop`: ",
-        UNREADABLE,
-        "Record the view again once git can.",
-    ] {
-        assert!(says.contains(words), "{words}: {says}");
-    }
-    assert!(!says.contains("back to Specify"), "{says}");
-    let assembly = &read(&yard, &failing, &sub)["yardLog"]["assembly"];
-    assert_eq!(assembly["station"], "specify", "{assembly}");
-    assert_eq!(assembly["gates"][1].get("passed"), None, "{assembly}");
 }

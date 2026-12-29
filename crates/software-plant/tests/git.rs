@@ -481,11 +481,15 @@ fn the_launcher_alias_exits_127_for_a_command_the_scenario_does_not_give() {
 
 #[test]
 fn a_branch_s_reflog_given_no_time_where_head_has_no_reflog_was_written_at_0() {
-    let call = ["reflog", "show", "--date=unix", "--format=%gd %gs"]
-        .into_iter()
-        .chain(["refs/heads/topic", "--"])
-        .map(str::to_owned)
-        .collect::<Vec<_>>();
+    let call = [
+        "reflog",
+        "show",
+        "--date=unix",
+        "--format=%gd %gs",
+        "refs/heads/topic",
+        "--",
+    ]
+    .map(str::to_owned);
     let cut = GitScenario::clean_on("topic").with_reflog("topic", &["branch: Created from main"]);
     let reply = cut.answer(&call);
     let written = b"topic@{0} branch: Created from main\n".to_vec();

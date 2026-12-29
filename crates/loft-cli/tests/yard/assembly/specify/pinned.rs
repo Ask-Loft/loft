@@ -10,21 +10,21 @@
 //! the state root alone, claiming no commit, and the brief says why. A commit of `spec/` past
 //! Specify goes through where it holds the pinned state root.
 
-use std::fs;
+use std::{fs, iter};
 
 use serde_json::{Value, json};
 use software_plant::GitScenario;
 
 use super::sub_assembly::{
-    ONTO, REWRITTEN, UNREADABLE, committing_spec, holding, merge_base_failing, merged_since,
-    rebase_stopped,
+    MAIN, ONTO, REWRITTEN, UNREADABLE, Why, committing_spec, holding, merged_since, pinned_root,
+    unsearchable,
 };
 use super::{approve, assembly, moving, specified, specifying};
 use crate::common::Scratch;
 use crate::common::base::COMMIT;
-use crate::common::served::{Served, log_of};
+use crate::common::served::{Served, log_of, served};
 use crate::common::yard::claude::{PRODUCT, denied, hook, running};
-use crate::common::yard::{BRANCH, Yard, document};
+use crate::common::yard::{Yard, document};
 use crate::yard::assembly::STARTED;
 
 /// The criterion Remove a book of the Reading List, which the spec diff changes.
@@ -214,10 +214,7 @@ fn a_pinned_spec_diff_that_changes_nothing_leads_to_the_merge_base_which_the_sea
 #[test]
 fn the_brief_at_build_names_the_pinned_state_root_and_the_commit_that_holds_it_or_that_none_does() {
     let mut yard = approved(true);
-    let root = assembly(&yard)["specDiff"]["stateRoot"]
-        .as_str()
-        .unwrap()
-        .to_owned();
+    let root = pinned_root(&yard);
     let unheld = format!(
         "Pinned when spec approved passed, at the state root `{root}`, which no commit of the \
          branch holds yet."
@@ -232,37 +229,19 @@ fn the_brief_at_build_names_the_pinned_state_root_and_the_commit_that_holds_it_o
     assert!(brief(&yard).contains(&held), "{}", brief(&yard));
 }
 
-#[test]
-fn where_git_gives_the_branch_no_merge_base_the_read_and_the_brief_claim_no_commit_and_say_why() {
-    let mut yard = approved(true);
-    committed(&mut yard, &[COMMITTED]);
-    yard.git = yard.git.clone().unrelated("refs/heads/develop");
-    let read = assembly(&yard);
-    let diff = &read["specDiff"];
-    assert_eq!(
-        (diff.get("commit"), diff.get("committed")),
-        (None, None),
-        "{diff}"
-    );
-    assert_eq!(read["pins"][0].get("commit"), None, "{read}");
-    let text = brief(&yard);
-    let unsearched = "for which git could not search the branch: git gives the branch no merge \
-                      base with its base `develop` as it last fetched it.";
-    assert!(text.contains(unsearched), "{text}");
-    assert!(!text.contains("holds yet"), "{text}");
+/// `yard`'s git, in which the branch committed `spec/` at [`COMMITTED`], in each way git cannot
+/// search the branch, with the words that say why ([`unsearchable`]): a stopped rebase is one of
+/// [`MAIN`], the branch a tree that holds the Reading List is on.
+fn unsearched(yard: &Yard) -> [(GitScenario, Why); 3] {
+    unsearchable(&yard.git, MAIN, COMMITTED)
 }
 
-#[test]
-fn where_git_fails_to_give_the_branch_s_merge_base_the_read_and_the_brief_claim_no_commit_and_name_git_s_error()
- {
-    let mut yard = approved(true);
-    committed(&mut yard, &[COMMITTED]);
-    let root = assembly(&yard)["specDiff"]["stateRoot"]
-        .as_str()
-        .unwrap()
-        .to_owned();
-    yard.git = merge_base_failing(yard.git.clone());
-    let read = assembly(&yard);
+/// Asserts that where git cannot search the branch of `yard`, for the reason `why` says, the read
+/// and the brief give the pinned state root alone, claiming no commit, and that the brief says why
+/// git could not search the branch, and not that no commit of it holds that state root yet.
+fn claims_no_commit(yard: &Yard, why: Why) {
+    let root = pinned_root(yard);
+    let read = assembly(yard);
     let diff = &read["specDiff"];
     assert_eq!(
         (&diff["pinned"], &diff["stateRoot"]),
@@ -274,14 +253,36 @@ fn where_git_fails_to_give_the_branch_s_merge_base_the_read_and_the_brief_claim_
         "{diff}"
     );
     assert_eq!(read["pins"][0].get("commit"), None, "{read}");
-    let text = brief(&yard);
+    let text = brief(yard);
+    let (first, rest) = why.split_first().unwrap();
     let unsearched = format!(
         "Pinned when spec approved passed, at the state root `{root}`, for which git could not \
-         search the branch: git could not give the branch's merge base with its base `develop`: "
+         search the branch: {first}"
     );
-    assert!(text.contains(&unsearched), "{text}");
-    assert!(text.contains(UNREADABLE), "git's error: {text}");
+    for words in iter::once(unsearched.as_str()).chain(rest.iter().copied()) {
+        assert!(text.contains(words), "{words}: {text}");
+    }
     assert!(!text.contains("holds yet"), "{text}");
+}
+
+#[test]
+fn where_git_gives_the_branch_no_merge_base_the_read_and_the_brief_claim_no_commit_and_say_why() {
+    let mut yard = approved(true);
+    committed(&mut yard, &[COMMITTED]);
+    let [(unrelated, why), ..] = unsearched(&yard);
+    yard.git = unrelated;
+    claims_no_commit(&yard, why);
+}
+
+#[test]
+fn where_git_fails_to_give_the_branch_s_merge_base_the_read_and_the_brief_claim_no_commit_and_name_git_s_error()
+ {
+    let mut yard = approved(true);
+    committed(&mut yard, &[COMMITTED]);
+    let [_, (failing, why), _] = unsearched(&yard);
+    assert!(why.contains(&UNREADABLE), "git's error: {why:?}");
+    yard.git = failing;
+    claims_no_commit(&yard, why);
 }
 
 #[test]
@@ -289,48 +290,32 @@ fn while_a_rebase_of_the_branch_is_stopped_the_read_and_the_brief_claim_no_commi
     let mut yard = approved(true);
     committed(&mut yard, &[COMMITTED]);
     // The rebase onto ONTO stopped before it replayed COMMITTED.
-    yard.git = rebase_stopped(yard.git.clone(), BRANCH, COMMITTED);
-    let read = assembly(&yard);
-    let diff = &read["specDiff"];
-    assert_eq!(
-        (diff.get("commit"), diff.get("committed")),
-        (None, None),
-        "{diff}"
-    );
-    assert_eq!(read["pins"][0].get("commit"), None, "{read}");
-    let text = brief(&yard);
-    let waiting = "for which git could not search the branch: a rebase is stopped in its worktree, \
-                   and the branch's commits are searched once it ends.";
-    assert!(text.contains(waiting), "{text}");
-    assert!(!text.contains("holds yet"), "{text}");
+    let [.., (rebasing, why)] = unsearched(&yard);
+    yard.git = rebasing;
+    claims_no_commit(&yard, why);
 }
 
-/// The pinned spec diff that a page server started now gives for the branch of `yard`.
-fn on_the_page(yard: &Yard) -> Value {
-    let served = Served::start(yard, &["--tree", &yard.scratch.0.display().to_string()]);
-    let branch = yard.read("s1", &[])["branch"].as_str().unwrap().to_owned();
-    log_of(yard, &served, &branch)["yardLog"]["assembly"]["specDiff"].clone()
+/// The pinned spec diff that the page server `served` gives for the branch of `yard`, with git
+/// answering from `git`, installed under the running server.
+fn on_the_page(yard: &Yard, served: &Served, git: &GitScenario) -> Value {
+    let _ = git.install(&yard.scratch.plant());
+    log_of(yard, served, MAIN)["yardLog"]["assembly"]["specDiff"].clone()
 }
 
 #[test]
 fn the_page_names_the_pinned_state_root_alone_where_git_cannot_search_the_branch() {
     let mut yard = approved(true);
+    let served = served(&yard);
     // git can search the branch, and no commit of it holds the approved state yet.
-    let unheld = on_the_page(&yard);
+    let unheld = on_the_page(&yard, &served, &yard.git);
     assert_eq!(
         (unheld.get("commit"), &unheld["committed"]),
         (None, &json!(false)),
         "{unheld}"
     );
     committed(&mut yard, &[COMMITTED]);
-    let searchable = yard.git.clone();
-    for unsearchable in [
-        searchable.clone().unrelated("refs/heads/develop"),
-        merge_base_failing(searchable.clone()),
-        rebase_stopped(searchable, BRANCH, COMMITTED),
-    ] {
-        yard.git = unsearchable;
-        let diff = on_the_page(&yard);
+    for (git, _) in unsearched(&yard) {
+        let diff = on_the_page(&yard, &served, &git);
         assert_eq!(
             (&diff["pinned"], &diff["stateRoot"]),
             (&json!(true), &unheld["stateRoot"]),

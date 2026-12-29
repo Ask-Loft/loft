@@ -3,9 +3,9 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::common::Scratch;
+use crate::common::{Scratch, rev};
 use software_plant::GitScenario;
-use software_plant::real_git::{git, git_output};
+use software_plant::real_git::git;
 use yardlog_store::git::{
     COMMON_DIR, CONFIG_BOOL, CONFIG_GET, CURRENT_BRANCH, GIT_PATH, LOCATE, REFLOG, REMOTE_BRANCHES,
     SHOW_REF, TOP_LEVEL, UPSTREAM, VERIFY, YARD_PATHSPEC,
@@ -87,12 +87,6 @@ pub fn remotes(dir: &Path) -> GitScenario {
     .with_config("remote.up.url", UP)
 }
 
-/// The commit `HEAD` names in the repository [`committed`] built under `dir`.
-fn head_of(dir: &Path) -> String {
-    let printed = git_output(&dir.join("repo"), &["rev-parse", "HEAD"]).stdout;
-    String::from_utf8_lossy(&printed).trim().to_owned()
-}
-
 /// `committed`, then `topic` created from `from` by `git switch -c` and checked out.
 fn switched(dir: &Scratch, from: &str) -> PathBuf {
     let repo = committed(dir);
@@ -119,7 +113,7 @@ pub type Case = (
     fn(&Path) -> GitScenario,
 );
 
-pub const CASES: [Case; 20] = [
+pub const CASES: [Case; 17] = [
     ("clean on main", committed, clean),
     (
         "below the top level",
@@ -246,33 +240,6 @@ pub const CASES: [Case; 20] = [
         |_| topic(&[]),
     ),
     (
-        "turning Yard Client on",
-        |dir| {
-            let repo = committed(dir);
-            git(&repo, &["config", "--local", "loft.yard", "Yes"]);
-            repo
-        },
-        |dir| clean(dir).with_config("loft.yard", "Yes"),
-    ),
-    (
-        "with an empty flag",
-        |dir| {
-            let repo = committed(dir);
-            git(&repo, &["config", "--local", "loft.yard", ""]);
-            repo
-        },
-        |dir| clean(dir).with_config("loft.yard", ""),
-    ),
-    (
-        "with a flag that is no boolean",
-        |dir| {
-            let repo = committed(dir);
-            git(&repo, &["config", "--local", "loft.yard", "maybe"]);
-            repo
-        },
-        |dir| clean(dir).with_config("loft.yard", "maybe"),
-    ),
-    (
         "tracking a remote branch",
         |dir| {
             let repo = with_origin(dir);
@@ -337,7 +304,8 @@ pub const CASES: [Case; 20] = [
             repo
         },
         |dir| {
-            let from_commit = format!("checkout: moving from {} to topic", head_of(dir));
+            let head = rev(&dir.join("repo"), "HEAD");
+            let from_commit = format!("checkout: moving from {head} to topic");
             topic(&["branch: Created from HEAD"]).with_head_reflog(&[
                 &from_commit,
                 "checkout: moving from main to HEAD",

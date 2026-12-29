@@ -5,11 +5,11 @@
 //! is denied, saying its move cannot be measured and how to make it measurable, even after the
 //! person chose a rebase, and the denial changes no file; a measured move they chose goes through.
 
-use software_plant::GitScenario;
-use software_plant::git::{BaseCall, Call};
+use software_plant::git::BaseCall;
 
-use super::guards::{BASE, at_build, denial};
-use super::{TIP, answered_with, asking, moved_by, touching};
+use super::super::{UNREADABLE, base_failing};
+use super::guards::denial;
+use super::{TIP, answered_with, asking, at_build, moved_at_build, touching_to_tip};
 use crate::common::served::served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::Yard;
@@ -37,21 +37,6 @@ const UNREAD: [&str; 2] = [
 
 /// A rebase and a merge of the base as git last fetched it, by its name.
 const MEASURED: [&str; 2] = ["git rebase origin/develop", "git merge origin/develop"];
-
-/// An Assembly at Build with no task active, whose base moved by a commit the branch lacks that
-/// changes files and no spec node of what was agreed.
-fn moved_at_build() -> Yard {
-    let mut yard = at_build();
-    let files = ["src/shelf.rs", "src/lend.rs", "spec/loftspec.yaml"];
-    yard.git = moved_by(yard.git.clone(), &files, |_| {}, false);
-    yard
-}
-
-/// `git` in which git cannot measure a move of the base, failing `call`: where the branch left its
-/// base, as `behind` asks, or the files of `spec/` at either end of the move.
-fn unmeasurable(git: GitScenario, call: BaseCall) -> GitScenario {
-    git.failing(Call::Base(call), 128, "fatal: unable to read the base\n")
-}
 
 /// The reason the hook denies `command` with in `yard`, as a move it cannot measure, saying each of
 /// `words`; no file of the tree, Yard Log's included, changing.
@@ -118,11 +103,17 @@ fn at_build_with_no_task_active_a_rebase_or_merge_whose_move_git_cannot_measure_
     for command in MEASURED {
         assert_eq!(denial(&yard, command), None, "measured: {command}");
     }
+    // git fails where the branch left its base, as `behind` asks, or the files of `spec/` at
+    // either end of the move; the denial quotes what git says.
     let measurable = yard.git.clone();
     for call in [BaseCall::MergeBase, BaseCall::ListTree] {
-        yard.git = unmeasurable(measurable.clone(), call);
+        yard.git = base_failing(measurable.clone(), call);
         for command in MEASURED {
-            unmeasured(&yard, command, &["git cannot measure"]);
+            unmeasured(
+                &yard,
+                command,
+                &["since git cannot measure it: ", UNREADABLE],
+            );
         }
     }
 }
@@ -131,9 +122,7 @@ fn at_build_with_no_task_active_a_rebase_or_merge_whose_move_git_cannot_measure_
 fn at_build_a_move_that_cannot_be_measured_is_denied_even_after_a_rebase_is_chosen_while_a_measured_one_goes_through()
  {
     let mut yard = at_build();
-    yard.git = (touching(yard.git.clone(), false))
-        .ancestry(BASE, TIP, true)
-        .ancestry("develop", TIP, true);
+    yard.git = touching_to_tip(yard.git.clone());
     let _served = served(&yard);
     for command in MEASURED {
         assert!(
@@ -154,7 +143,7 @@ fn at_build_a_move_that_cannot_be_measured_is_denied_even_after_a_rebase_is_chos
     for command in PULLS.iter().chain(&AFTER_A_FETCH).chain(&UNREAD) {
         unmeasured(&yard, command, &[]);
     }
-    yard.git = unmeasurable(yard.git.clone(), BaseCall::MergeBase);
+    yard.git = base_failing(yard.git.clone(), BaseCall::MergeBase);
     for command in MEASURED {
         unmeasured(&yard, command, &["git cannot measure"]);
     }

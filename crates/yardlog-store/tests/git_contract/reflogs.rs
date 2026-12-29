@@ -4,14 +4,13 @@
 //! the same branch it was cut from.
 
 use std::path::Path;
-use std::process::Command;
 
 use software_plant::GitScenario;
 use software_plant::real_git::{git, git_output, real_git};
 use yardlog_store::git::{REFLOG, REFLOG_TIMES, YardGit};
 
-use super::{answered_alike, committed, cut_from, reply};
-use crate::common::{Scratch, simulated};
+use super::{answered_alike, committed, cut_from};
+use crate::common::{Scratch, rev};
 
 /// How a scenario cut `topic` from `HEAD` in the repository `committed` made, and the local branch
 /// it was cut from.
@@ -93,8 +92,7 @@ fn entries(repo: &Path, reference: &str) -> Vec<(u64, String)> {
 /// The simulator's scenario of `repo` on `topic`: its local branches, and the reflogs of `HEAD`
 /// and of `topic` as real git wrote them, with when.
 fn scripted(repo: &Path) -> GitScenario {
-    let printed = git_output(repo, &["rev-parse", "HEAD"]).stdout;
-    let head = String::from_utf8_lossy(&printed).trim().to_owned();
+    let head = rev(repo, "HEAD");
     let mut scenario = GitScenario::clean_on("topic");
     for (at, subject) in entries(repo, "HEAD").iter().rev() {
         scenario = scenario.logged(&head, *at, subject, &[]);
@@ -120,25 +118,9 @@ fn the_simulator_prints_the_reflogs_with_their_times_as_real_git_does_and_reads_
         let repository = Scratch::new();
         let repo = committed(&repository);
         cut(&repo);
-        let scenario = scripted(&repo);
-        let plant = Scratch::new();
-        let simulator = scenario.install(&plant.0);
-        for reference in ["HEAD", "refs/heads/topic", "refs/heads/nope"] {
-            let call = timed(reference);
-            let real = real_git().arg("-C").arg(&repo).args(&call).output();
-            let simulated = (simulator.apply(&mut Command::new("git")))
-                .arg("-C")
-                .arg(&repo)
-                .args(&call)
-                .output();
-            assert_eq!(
-                reply(&simulated.unwrap()),
-                reply(&real.unwrap()),
-                "{name}: git {call:?}"
-            );
-        }
-        let plant = Scratch::new();
-        let from = cut_from(&simulated(&scenario, &plant.0), &repo, "topic").unwrap();
+        let calls = ["HEAD", "refs/heads/topic", "refs/heads/nope"].map(timed);
+        let alike = answered_alike(&repo, &scripted(&repo), &calls);
+        let from = cut_from(&alike.simulator, &repo, "topic").unwrap();
         assert_eq!(from, cut_from(&real, &repo, "topic").unwrap(), "{name}");
         assert_eq!(from.as_deref(), expected, "{name}");
     }
@@ -155,7 +137,7 @@ fn a_branch_whose_reflog_the_scenario_gives_no_time_was_written_as_the_oldest_en
     assert_ne!(main.last().unwrap().0, head[0].0, "HEAD moved on later");
     let subjects: Vec<&str> = main.iter().map(|(_, subject)| subject.as_str()).collect();
     let scenario = scripted(&repo).with_reflog("main", &subjects);
-    let replies = answered_alike(&repo, &scenario, &[timed("refs/heads/main")]);
+    let replies = answered_alike(&repo, &scenario, &[timed("refs/heads/main")]).replies;
     let written = format!("main@{{{}}} {}\n", main[0].0, main[0].1);
     assert_eq!(replies[0].1, written.into_bytes());
 }
@@ -168,7 +150,7 @@ fn a_repository_with_no_commit_yet_gives_head_no_reflog_for_both() {
     git(&repo, &["init", "--quiet", "-b", "main"]);
     let untimed: Vec<&str> = REFLOG.into_iter().chain(["HEAD", "--"]).collect();
     let calls = [untimed, timed("HEAD")];
-    let replies = answered_alike(&repo, &GitScenario::clean_on("main"), &calls);
+    let replies = answered_alike(&repo, &GitScenario::clean_on("main"), &calls).replies;
     let bad = (
         Some(128),
         Vec::new(),

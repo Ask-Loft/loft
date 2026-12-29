@@ -11,18 +11,15 @@ use serde_json::{Value, json};
 use software_plant::GitScenario;
 
 use super::{
-    ABSENT_PATH, FETCHED, MOVED, OWN, TIP, absent_changed, answered_with, asking, at_qa, touching,
-    tracking,
+    ABSENT_PATH, BASE, FETCHED, MOVED, OWN, TIP, absent_changed, answered_with, asking, at_build,
+    at_qa, touching_to_tip, tracking,
 };
 use crate::common::served::{Served, served};
 use crate::common::yard::claude::{PRODUCT, denied, guards, hook, input, running};
 use crate::common::yard::events::{dir, post};
 use crate::common::yard::{EPOCH_TEXT, Yard};
-use crate::yard::assembly::{planned, specifying, started_with, work};
+use crate::yard::assembly::{specifying, started_with, work};
 use crate::yard::codex;
-
-/// The base as git last fetched it, as an agent names it.
-pub(super) const BASE: &str = "origin/develop";
 
 /// A rebase, a merge and a pull that each bring the base into the branch.
 const BRINGING: [&str; 3] = [
@@ -46,14 +43,6 @@ pub(super) fn edit_denial(yard: &Yard, path: &str) -> Option<String> {
     start["tool_name"] = json!("Edit");
     start["tool_input"] = json!({"file_path": yard.scratch.0.join(path).display().to_string()});
     denied(&hook(yard, &start, None)).map(str::to_owned)
-}
-
-/// An Assembly at Build whose plan the person approved, in a repository whose local `develop`
-/// tracks `origin/develop`.
-pub(super) fn at_build() -> Yard {
-    let mut yard = planned(Yard::with_spec());
-    yard.git = tracking(yard.git.clone());
-    yard
 }
 
 /// [`at_build`], its tree's `spec/` changed since the person approved the spec diff, so that a
@@ -149,12 +138,10 @@ fn asked(yard: &Yard, id: &str, commit: &str, label: &str) {
 fn a_rebase_of_the_base_at_qa_is_denied_saying_to_ask_until_the_person_chooses_one_for_its_move() {
     let mut yard = at_qa();
     // The base moved to TIP, after MOVED; the guards refuse it whatever level they act at.
-    yard.git = touching(yard.git.clone(), false)
+    yard.git = touching_to_tip(yard.git.clone())
         .with_config("loft.guards", "record")
         .ancestry(MOVED, FETCHED, true)
-        .ancestry(BASE, MOVED, false)
-        .ancestry(BASE, TIP, true)
-        .ancestry("develop", TIP, true);
+        .ancestry(BASE, MOVED, false);
     let _served = served(&yard);
     let rebase = "git rebase origin/develop";
     let reason = denial(&yard, rebase).expect("the rebase is denied");

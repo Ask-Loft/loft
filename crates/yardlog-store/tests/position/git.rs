@@ -9,20 +9,11 @@ use std::process::Command;
 
 use software_plant::GitScenario;
 use software_plant::git::Made;
-use software_plant::real_git::{git, git_output, real_git};
+use software_plant::real_git::{git, real_git};
 use yardlog_store::git::{HEAD_COMMIT, MERGE_BASE, YardGit};
 
-use crate::common::{Scratch, simulated};
+use crate::common::{Scratch, rev, simulated};
 use crate::git_contract::reply;
-
-/// The full id of the commit `revision` names in `dir`, as real git gives it.
-fn rev(dir: &Path, revision: &str) -> String {
-    let output = git_output(dir, &["rev-parse", revision]);
-    String::from_utf8(output.stdout)
-        .unwrap()
-        .trim_end()
-        .to_owned()
-}
 
 /// A history in `dir/repo`: a commit on `main`, `feature` left it with one more and is checked
 /// out, and `lonely` shares no history with either.

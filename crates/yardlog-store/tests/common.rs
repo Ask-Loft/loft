@@ -10,6 +10,7 @@ use std::{env, fs, process, thread};
 
 use serde_json::Value;
 use software_plant::GitScenario;
+use software_plant::real_git::git_output;
 use yardlog::YardLog;
 use yardlog::actor::act::{Agent, Time};
 use yardlog::input::read_batch;
@@ -78,6 +79,23 @@ pub fn snapshot(root: &Path) -> BTreeMap<String, Vec<u8>> {
 pub fn simulated(scenario: &GitScenario, plant: &Path) -> YardGit {
     let installed = scenario.install(plant);
     YardGit::from_command(move || installed.git())
+}
+
+/// A full commit id that names no commit of any repository the tests make.
+pub const UNKNOWN: &str = "0123456789012345678901234567890123456789";
+
+/// The full id of the object `revision` names in `dir`, as real git's `rev-parse` prints it,
+/// without its newline.
+pub fn rev(dir: &Path, revision: &str) -> String {
+    let output = git_output(dir, &["rev-parse", revision]);
+    assert!(
+        output.status.success(),
+        "git rev-parse {revision}: {output:?}"
+    );
+    String::from_utf8(output.stdout)
+        .unwrap()
+        .trim_end()
+        .to_owned()
 }
 
 /// A worktree whose top is `tree/`, with its git directory at `tree/.git`, scripted by the

@@ -22,8 +22,20 @@ use super::super::{facts, move_to, pass, started, try_write_given, work, write};
 use super::{judged, rule};
 use crate::common::{context, handle, main_agent, person};
 
-/// A rebase, a merge or a pull `by` of `origin/develop`, chosen by the person where `chosen` says,
-/// while the tasks `active` are active.
+/// A rebase, a merge or a pull `by` of `origin/develop`, read before it runs, while no task is
+/// active, whose move changes nothing agreed and which the person has not chosen.
+fn base(by: Integration) -> Follow {
+    Follow {
+        by,
+        base: "origin/develop".to_owned(),
+        chosen: false,
+        active: Vec::new(),
+        unseen: None,
+        changes: Vec::new(),
+    }
+}
+
+/// [`base`], chosen by the person where `chosen` says, while the tasks `active` are active.
 fn follow(by: Integration, chosen: bool, active: &[String]) -> Action {
     changing(by, chosen, active, &[])
 }
@@ -31,13 +43,10 @@ fn follow(by: Integration, chosen: bool, active: &[String]) -> Action {
 /// [`follow`], whose move changes `changes` of what was agreed.
 fn changing(by: Integration, chosen: bool, active: &[String], changes: &[TouchedNode]) -> Action {
     Action::FollowBase(Follow {
-        by,
-        base: "origin/develop".to_owned(),
         chosen,
         active: active.to_vec(),
-        unseen: None,
         changes: changes.to_vec(),
-        unmeasured: false,
+        ..base(by)
     })
 }
 
@@ -47,8 +56,11 @@ const ALL: [Integration; 3] = [Integration::Rebase, Integration::Merge, Integrat
 fn a_rebase_or_a_merge_of_the_base_at_build_is_refused_while_a_task_is_active_naming_it() {
     let mut log = planned();
     assert_eq!(active_tasks(&log), Vec::<String>::new());
+    // With no task active, a measured move that changes nothing agreed goes through; a pull's own
+    // fetch moves the base before it can be measured, so a pull is refused.
     for by in ALL {
-        assert_eq!(rule(&log, Mode::Build, &follow(by, false, &[])), None);
+        let refused = (by == Integration::Pull).then_some(Rule::FollowBaseUnasked);
+        assert_eq!(rule(&log, Mode::Build, &follow(by, false, &[])), refused);
     }
     write(
         &mut log,
@@ -89,7 +101,8 @@ fn a_rebase_or_a_merge_of_the_base_at_build_whose_move_changes_what_was_agreed_w
         name: "Removing an absent book changes nothing.".to_owned(),
     };
     let changes = [absent.clone()];
-    for by in ALL {
+    // A pull's move is never measured, so only a rebase or a merge can change what was agreed.
+    for by in [Integration::Rebase, Integration::Merge] {
         let breach = judged(&log, Mode::Build, &changing(by, false, &[], &changes)).unwrap();
         assert_eq!(breach.rule, Rule::FollowBaseUnasked);
         let message = breach.message();
@@ -153,13 +166,8 @@ fn a_refused_rebase_of_the_base_that_cannot_be_seen_before_it_runs_says_how_a_ch
     move_to(&mut log, "build", "qa", 9);
     let refused = |unseen: Option<Unseen>| {
         let action = Action::FollowBase(Follow {
-            by: Integration::Rebase,
-            base: "origin/develop".to_owned(),
-            chosen: false,
-            active: Vec::new(),
             unseen,
-            changes: Vec::new(),
-            unmeasured: false,
+            ..base(Integration::Rebase)
         });
         judged(&log, Mode::Build, &action).unwrap().message()
     };
@@ -189,16 +197,14 @@ fn a_rebase_merge_or_pull_at_build_whose_move_cannot_be_measured_is_refused_what
     let log = planned();
     let follow = |by: Integration, unseen: Option<Unseen>, active: &[String]| {
         Action::FollowBase(Follow {
-            by,
-            base: "origin/develop".to_owned(),
+            unseen,
             chosen: true,
             active: active.to_vec(),
-            unseen,
-            changes: Vec::new(),
-            unmeasured: true,
+            ..base(by)
         })
     };
     let word = "$BASE";
+    let git_says = "`git merge-base HEAD origin/develop` failed: fatal: bad object";
     let cases = [
         (
             Integration::Pull,
@@ -217,8 +223,8 @@ fn a_rebase_merge_or_pull_at_build_whose_move_cannot_be_measured_is_refused_what
         ),
         (
             Integration::Rebase,
-            None,
-            "since git cannot measure it".to_owned(),
+            Some(Unseen::Unmeasured(git_says.to_owned())),
+            format!("since git cannot measure it: {git_says}. "),
         ),
     ];
     for (by, unseen, how) in cases {

@@ -8,7 +8,7 @@ use software_plant::real_git::{git, real_git};
 use yardlog_store::git::{CONFIG_BOOL, YardGit};
 
 use super::{answered_alike, committed};
-use crate::common::{Scratch, simulated};
+use crate::common::Scratch;
 
 /// The name each value is set to.
 const NAME: &str = "loft.yard";
@@ -45,16 +45,15 @@ fn the_simulator_reads_each_boolean_of_git_s_configuration_as_real_git_does() {
     for (value, boolean) in values {
         git(&repo, &["config", "--local", NAME, value]);
         let scenario = GitScenario::clean_on("main").with_config(NAME, value);
-        let replies = answered_alike(&repo, &scenario, std::slice::from_ref(&call));
+        let alike = answered_alike(&repo, &scenario, std::slice::from_ref(&call));
         let expected = if let Some(boolean) = boolean {
             (Some(0), format!("{boolean}\n").into_bytes(), String::new())
         } else {
             let bad = format!("fatal: bad boolean config value '{value}' for '{NAME}'\n");
             (Some(128), Vec::new(), bad)
         };
-        assert_eq!(replies, [expected], "{value:?}");
-        let plant = Scratch::new();
-        let store = read(&simulated(&scenario, &plant.0), &repo);
+        assert_eq!(alike.replies, [expected], "{value:?}");
+        let store = read(&alike.simulator, &repo);
         assert_eq!(store, read(&real, &repo), "{value:?}");
     }
 }
@@ -64,11 +63,9 @@ fn a_name_git_s_configuration_does_not_set_is_no_boolean_for_both() {
     let repository = Scratch::new();
     let repo = committed(&repository);
     let call: Vec<&str> = CONFIG_BOOL.into_iter().chain([NAME]).collect();
-    let scenario = GitScenario::clean_on("main");
-    let replies = answered_alike(&repo, &scenario, &[call]);
-    assert_eq!(replies, [(Some(1), Vec::new(), String::new())]);
-    let plant = Scratch::new();
+    let alike = answered_alike(&repo, &GitScenario::clean_on("main"), &[call]);
+    assert_eq!(alike.replies, [(Some(1), Vec::new(), String::new())]);
     let real = YardGit::from_command(real_git);
     assert_eq!(read(&real, &repo), Ok(None));
-    assert_eq!(read(&simulated(&scenario, &plant.0), &repo), Ok(None));
+    assert_eq!(read(&alike.simulator, &repo), Ok(None));
 }

@@ -12,8 +12,8 @@ use loftspec_store::StoreError;
 use loftspec_store::repository::{
     BATCH, GitCommand, LIST_TREE, LOCK_WRITTEN, MERGE_BASE, MergeBase,
 };
-use software_plant::GitScenario;
 use software_plant::git::{BaseCall, Call};
+use software_plant::{GitScenario, Installed};
 
 use super::real_git::{git, real_git, reply, simulated};
 use crate::common::Scratch;
@@ -106,6 +106,26 @@ fn run(
     reply(&child.wait_with_output().unwrap())
 }
 
+/// One call with `input` on its standard input, run in `root` by real git and by `simulator`,
+/// which must answer it alike: real git's reply.
+fn alike(
+    simulator: &Installed,
+    root: &Path,
+    call: &[&str],
+    input: &str,
+) -> (Option<i32>, Vec<u8>, String) {
+    let real = run(real_git(), root, call, input);
+    let mut command = Command::new("git");
+    simulator.apply(&mut command);
+    assert_eq!(
+        run(command, root, call, input),
+        real,
+        "{}: git {call:?}",
+        root.display()
+    );
+    real
+}
+
 /// The calls of a read of `develop`'s tree, each with its input.
 fn calls(commit: &str, objects: &str) -> Vec<(Vec<String>, String)> {
     let owned = |call: &[&str]| call.iter().map(|arg| (*arg).to_owned()).collect::<Vec<_>>();
@@ -146,11 +166,7 @@ fn the_simulator_answers_each_call_of_a_base_read_as_real_git_does() {
         let simulator = scripted(&repository.0, sub).install(&plant.0);
         for (call, input) in calls(&commit, &objects) {
             let call: Vec<&str> = call.iter().map(String::as_str).collect();
-            let real = run(real_git(), &root, &call, &input);
-            let mut command = Command::new("git");
-            simulator.apply(&mut command);
-            let simulated = run(command, &root, &call, &input);
-            assert_eq!(simulated, real, "{sub:?}: git {call:?}");
+            alike(&simulator, &root, &call, &input);
         }
     }
 }
@@ -231,11 +247,7 @@ fn a_failure_scripted_for_one_revision_fails_the_calls_that_name_it_as_real_git_
     let simulator = scenario.install(&plant.0);
     let answered = [unknown, "develop"].map(|revision| {
         let call: Vec<&str> = MERGE_BASE.into_iter().chain([revision]).collect();
-        let real = run(real_git(), &repository.0, &call, "");
-        let mut command = Command::new("git");
-        simulator.apply(&mut command);
-        assert_eq!(run(command, &repository.0, &call, ""), real, "{revision}");
-        real
+        alike(&simulator, &repository.0, &call, "")
     });
     assert_eq!(answered[0], (Some(128), Vec::new(), message));
     let develop = format!("{}\n", rev(&repository.0, "develop"));
@@ -273,11 +285,8 @@ fn the_simulator_names_the_commit_that_last_wrote_the_lock_as_real_git_does() {
         let call: Vec<&str> = LOCK_WRITTEN.into_iter().chain(["loft.lock.json"]).collect();
         let plant = Scratch::new();
         let unwritten = scripted(&repository.0, sub).install(&plant.0);
-        let mut command = Command::new("git");
-        unwritten.apply(&mut command);
-        let real = run(real_git(), &root, &call, "");
+        let real = alike(&unwritten, &root, &call, "");
         assert_eq!(real, (Some(0), Vec::new(), String::new()), "{sub:?}");
-        assert_eq!(run(command, &root, &call, ""), real, "{sub:?}");
 
         repository.put(&format!("{sub}loft.lock.json"), "{}\n");
         git(&repository.0, &["add", "."]);
@@ -290,11 +299,8 @@ fn the_simulator_names_the_commit_that_last_wrote_the_lock_as_real_git_does() {
         let written = scripted(&repository.0, sub)
             .lock_written_at(&published)
             .install(&plant.0);
-        let mut command = Command::new("git");
-        written.apply(&mut command);
-        let real = run(real_git(), &root, &call, "");
+        let real = alike(&written, &root, &call, "");
         assert_eq!(real.1, format!("{published}\n").into_bytes(), "{sub:?}");
-        assert_eq!(run(command, &root, &call, ""), real, "{sub:?}");
     }
 }
 

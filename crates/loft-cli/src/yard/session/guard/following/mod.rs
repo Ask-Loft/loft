@@ -27,7 +27,7 @@ use std::path::{Path, PathBuf};
 
 use yardlog::YardLog;
 use yardlog::assembly::base_move::rebase_chosen;
-use yardlog::guards::{self, Action, Follow, Integration, Rule};
+use yardlog::guards::{self, Action, Follow, Integration, Rule, Unseen};
 use yardlog::log::Root;
 
 use super::{Judged, Subject, judge, opened, root_at};
@@ -117,9 +117,10 @@ impl Seen {
     /// The action of the Assembly whose branch `brings` brings its base into; none where Yard Log
     /// is plain or closed, the command brings no base, or the Assembly's root shows that no rule
     /// can hold it: not paused, and at a station where it follows its base freely. At Build with
-    /// no task active, a move measured as changing nothing agreed goes through, and the move is
-    /// measured there alone. Whether the person chose a rebase for it is asked of git only where a
-    /// rule reads it.
+    /// no task active, a move measured as changing nothing agreed goes through, one git cannot
+    /// measure carries git's reason as [`Unseen::Unmeasured`], and the move is measured there
+    /// alone, only where it is read before the call runs. Whether the person chose a rebase for it
+    /// is asked of git only where a rule reads it.
     fn follows(&self, brings: &Brings) -> Option<Action> {
         let (branch, root) = self.found.as_ref()?;
         let assembly = root.assembly.as_deref()?;
@@ -135,7 +136,7 @@ impl Seen {
             branch.tree(),
             (&root.base, branch.store.branch()),
         )?;
-        let (revision, base, unseen) = names.found((&branch.git, branch.tree()), brings)?;
+        let (revision, base, mut unseen) = names.found((&branch.git, branch.tree()), brings)?;
         // What a pull's own fetch or an earlier one moves, or what the guard cannot read, the
         // branch's commits say nothing of.
         let seen = unseen.is_none() && brings.by != Integration::Pull;
@@ -144,15 +145,13 @@ impl Seen {
             return None;
         }
         let between = !paused && rule == Some(Rule::FollowBaseMidTask) && active.is_empty();
-        // Between two tasks, only a move read before the call runs can be measured, and only one
-        // measured as changing nothing agreed goes through.
-        let measured = (between && seen)
-            .then(|| against::agreed_moved(branch, log))
-            .flatten();
-        let unmeasured = between && measured.is_none();
-        let changes = measured.unwrap_or_default();
-        if between && !unmeasured && changes.is_empty() {
-            return None;
+        let mut changes = Vec::new();
+        if between && seen {
+            match against::agreed_moved(branch, log) {
+                Ok(agreed) if agreed.is_empty() => return None,
+                Ok(agreed) => changes = agreed,
+                Err(why) => unseen = Some(Unseen::Unmeasured(why)),
+            }
         }
         let asks = rule == Some(Rule::FollowBaseUnasked) || !changes.is_empty();
         let chosen = !paused
@@ -166,7 +165,6 @@ impl Seen {
             active,
             unseen,
             changes,
-            unmeasured,
         };
         Some(Action::FollowBase(follow))
     }
