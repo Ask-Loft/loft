@@ -80,40 +80,44 @@ pub fn dropped(yard: &Yard, extra: &[&str]) -> (Output, Value) {
     (output, closed)
 }
 
-/// The path of the root of the Yard Log of the branch `yard` is on, relative to the tree.
-pub fn root(yard: &Yard) -> String {
-    root_of(yard.read("s1", &[])["branch"].as_str().unwrap())
+/// The branch `yard` is on.
+pub fn branch_of(yard: &Yard) -> String {
+    yard.read("s1", &[])["branch"].as_str().unwrap().to_owned()
 }
 
-/// The path of the root of the Yard Log of `branch`, relative to the tree.
-pub fn root_of(branch: &str) -> String {
-    format!(".yard/{branch}/yardlog.yaml")
-}
-
-/// Where the Assembly in `yard` is merged: its branch, its base branch and the root of its Yard
-/// Log, relative to the tree.
+/// Where the Assembly in `yard` is merged: its branch and its base branch, with its Yard Log's
+/// key, its root relative to the tree and that root's text.
 pub struct Paths {
     pub branch: String,
     pub base: String,
-    root: String,
+    pub key: String,
+    pub root: String,
+    text: String,
 }
 
 pub fn paths(yard: &Yard) -> Paths {
     let read = yard.read("s1", &[]);
     let branch = read["branch"].as_str().unwrap().to_owned();
+    let (root, text) = yard.root_of(&branch);
+    let given = |field: &str| read["yardLog"][field].as_str().unwrap().to_owned();
     Paths {
-        root: root_of(&branch),
-        base: read["yardLog"]["base"].as_str().unwrap().to_owned(),
+        base: given("base"),
+        key: given("key"),
         branch,
+        root,
+        text,
     }
 }
 
 /// `git` as it is once the base branch holds the Yard Log at `paths`, which `commit`, made at `at`
-/// seconds since the epoch, added to it, as a merge that brings `.yard/` in does.
+/// seconds since the epoch, brought to it, as a merge that brings `.yard/` in does.
 pub fn merging(git: GitScenario, paths: &Paths, commit: &str, at: u64) -> GitScenario {
-    let added = [(commit.to_owned(), at)];
-    git.holding(&paths.base, &paths.root, "2222222")
-        .adding(&paths.base, &paths.root, &added)
+    git.holding(&paths.base, &paths.root, &paths.text).bringing(
+        &paths.base,
+        &paths.root,
+        &paths.key,
+        (commit, at),
+    )
 }
 
 /// Makes the base branch of the Assembly in `yard` hold its Yard Log, which `commit`, made at

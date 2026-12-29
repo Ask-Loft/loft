@@ -31,8 +31,8 @@ pub enum HeadCall {
     Files,
     /// `git log -g -z --date=unix -n <count> --format=%H%x09%gd%x09%gs HEAD`
     Reflog,
-    /// `git log --reverse --no-renames --numstat -z --format=<COMMITS_FORMAT> <from>..HEAD`, or
-    /// `HEAD` alone for every commit.
+    /// `git log --reverse --root --no-show-signature --no-renames --numstat -z
+    /// --format=<COMMITS_FORMAT> <from>..HEAD`, or `HEAD` alone for every commit.
     Log,
 }
 
@@ -187,6 +187,8 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(HeadCall, Vec<&'a str>)> {
         [
             "log",
             "--reverse",
+            "--root",
+            "--no-show-signature",
             "--no-renames",
             "--numstat",
             "-z",

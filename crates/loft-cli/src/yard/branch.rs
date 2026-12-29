@@ -8,7 +8,7 @@
 use std::path::Path;
 
 use serde_json::{Value, json};
-use yardlog::codec::ROOT;
+use yardlog::record::keys::YardLogKey;
 use yardlog::write::Facts;
 use yardlog::write::ship::{self, Seen};
 use yardlog::{Actor, Time, YardLog};
@@ -98,15 +98,17 @@ impl Branch {
     /// Whether the tip of the base branch `log`'s root records holds Yard Log's root, so that
     /// the merge closed it.
     pub fn closed_by_merge(&self, log: &YardLog) -> Result<bool, Failure> {
-        self.base_holds(&log.root.base)
+        self.base_holds(&log.root.base, log.root.key)
     }
 
-    /// Whether the tip of the base branch `base`, as Yard Log's root records it, holds that root.
-    pub fn base_holds(&self, base: &str) -> Result<bool, Failure> {
+    /// Whether the tip of the base branch `base`, as Yard Log's root records it, holds that root,
+    /// told by Yard Log's `key`: an earlier branch of the same name may have left another there.
+    pub fn base_holds(&self, base: &str, key: YardLogKey) -> Result<bool, Failure> {
         if self.store.branch() == base {
             return Ok(false);
         }
-        Ok(self.git.holds(self.tree(), base, &self.root())?)
+        let root = self.store.root_file(key);
+        Ok(self.git.holds(self.tree(), base, &root)?)
     }
 
     /// What a change to an Assembly's Yard Log `log` is given that only git and the machine know:
@@ -209,7 +211,8 @@ impl Branch {
         if !ship::awaits_merge(log) || !self.closed_by_merge(log)? {
             return Ok(None);
         }
-        let Some(arrival) = (self.git).reached(self.tree(), &log.root.base, &self.root())? else {
+        let root = self.store.root_file(log.root.key);
+        let Some(arrival) = (self.git).reached(self.tree(), &log.root.base, &root)? else {
             return Ok(None);
         };
         let facts = if from_base {
@@ -226,16 +229,11 @@ impl Branch {
             facts,
         }))
     }
-
-    /// Yard Log's root file from the top of the worktree, as git names it in a revision.
-    fn root(&self) -> String {
-        format!("{}/{ROOT}", self.store.folder_rel())
-    }
 }
 
-/// What git shows of an Assembly's merge, read before Yard Log's lock is taken: the oldest commit
-/// of the base branch's first-parent chain that added Yard Log, at its committer time; the commit
-/// checked out; and what the end of the cycle is given.
+/// What git shows of an Assembly's merge, read before Yard Log's lock is taken: the latest commit
+/// of the base branch's first-parent chain that brought in Yard Log, at its committer time; the
+/// commit checked out; and what the end of the cycle is given.
 pub struct Sighting {
     arrival: Seen,
     head: Option<String>,
@@ -402,14 +400,6 @@ mod tests {
         let (dir, plant) = (scratch(), scratch());
         fs::create_dir_all(&dir).unwrap();
         fs::create_dir_all(&plant).unwrap();
-        let root = ".yard/feat/x/yardlog.yaml";
-        let merge = [("5e5e5e5".to_owned(), 1_792_674_000)];
-        let git = GitScenario::clean_on("feat/x")
-            .committed("h1", &[])
-            .holding("develop", root, "2222222")
-            .adding("develop", root, &merge)
-            .install(&plant);
-        let branch = on_feature(&dir, YardGit::from_command(move || git.git()));
         let at = Time::from_unix_seconds(1_792_670_400).unwrap();
         let assembly = Start {
             branch: "feat/x".to_owned(),
@@ -420,6 +410,13 @@ mod tests {
             head: Some("h1".to_owned()),
         };
         let mut log = start(&assembly).unwrap().0;
+        let (root, key) = (".yard/feat/x/yardlog.yaml", log.root.key.to_string());
+        let git = GitScenario::clean_on("feat/x")
+            .committed("h1", &[])
+            .holding("develop", root, &key)
+            .bringing("develop", root, &key, ("5e5e5e5", 1_792_674_000))
+            .install(&plant);
+        let branch = on_feature(&dir, YardGit::from_command(move || git.git()));
         let nameless = || Err(Failure::one(Failure::NO_PERSON, "git names no person"));
         let mut opened = |unsettled: bool, actor: fn() -> Result<Actor, Failure>| {
             log.root.unsettled_since = unsettled.then_some(1);

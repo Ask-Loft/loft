@@ -201,6 +201,25 @@ impl Yard {
         self.scratch.0.join(".yard").join(branch)
     }
 
+    /// The path of the root of `branch`'s Yard Log from the top of the tree, and its text as the
+    /// tree holds it.
+    pub fn root_of(&self, branch: &str) -> (String, String) {
+        let root = format!(".yard/{branch}/yardlog.yaml");
+        let text = fs::read_to_string(self.scratch.0.join(&root)).unwrap();
+        (root, text)
+    }
+
+    /// `git` as it is once `revision` holds `branch`'s Yard Log as the tree holds it now.
+    pub fn held_by(&self, git: GitScenario, revision: &str, branch: &str) -> GitScenario {
+        let (root, text) = self.root_of(branch);
+        git.holding(revision, &root, &text)
+    }
+
+    /// Makes `revision` hold the Yard Log of [`BRANCH`] as the tree holds it now.
+    pub fn hold(&mut self, revision: &str) {
+        self.git = self.held_by(self.git.clone(), revision, BRANCH);
+    }
+
     /// Makes `branch`'s Yard Log, written in this `loft`'s format, name the format `to` instead,
     /// as a `loft` of another format would have written it.
     pub fn reformat(&self, branch: &str, to: &str) {

@@ -85,6 +85,30 @@ fn a_branch_the_base_took_over_unchanged_records_the_commit_checked_out_at_the_l
 }
 
 #[test]
+fn another_yard_log_that_the_base_branch_holds_at_the_assembly_s_path_does_not_ship_it() {
+    let mut yard = approved_to_ship();
+    // An earlier branch of the same name was merged, and left its Yard Log at the same path.
+    let earlier = paths(&approved_to_ship());
+    let ours = paths(&yard);
+    assert_eq!(earlier.root, ours.root);
+    yard.git = merging(yard.git.clone(), &earlier, "1e1e1e1", EPOCH + 100);
+    yard.clock = Clock::fixed(EPOCH + 900);
+    let before = snapshot(&yard.scratch.0);
+    let read = yard.read("s1", &[]);
+    assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+    let assembly = &read["yardLog"]["assembly"];
+    assert_eq!(assembly["station"], "ship", "{assembly}");
+    assert_ne!(assembly["state"], "shipped", "{assembly}");
+    assert_eq!(read["yardLog"]["closedBy"], "open");
+    // Its own merge ships it, though the earlier one came first.
+    yard.git = merging(yard.git.clone(), &ours, "5e5e5e5", EPOCH + 3_600);
+    let read = read_at(&mut yard, 7_200);
+    let assembly = &read["yardLog"]["assembly"];
+    assert_eq!(assembly["state"], "shipped", "{assembly}");
+    assert_eq!(assembly["merged"]["commit"], "5e5e5e5", "{assembly}");
+}
+
+#[test]
 fn an_assembly_whose_agent_closed_yard_log_before_the_merge_reads_as_shipped_keeping_the_close() {
     let mut yard = approved_to_ship();
     yard.clock = Clock::fixed(EPOCH + 300);
@@ -179,7 +203,7 @@ fn the_page_s_read_from_a_tree_on_the_base_branch_records_no_merge_and_needs_no_
     yard.clock = Clock::fixed(EPOCH + 250);
     assert_eq!(yard.write("s1", NOTE, &[])["outcome"], "written");
     // Git names no person in the tree on the base branch, which a write would need.
-    let unnamed = GitScenario::clean_on(&paths.base).base("HEAD", crate::common::yard::HEAD);
+    let unnamed = GitScenario::clean_on(&paths.base).committed("9e9e9e9", &[]);
     yard.git = merging(unnamed, &paths, "9e9e9e9", EPOCH + 1_200);
     yard.clock = Clock::fixed(EPOCH + 4_000);
     let before = snapshot(&yard.scratch.0);

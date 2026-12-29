@@ -1,11 +1,10 @@
 //! The calls with which Yard Client finds Yard Log of a worktree, as the git simulator scripts
 //! them: the top of the worktree, the repository's common directory, whether git ignores a
-//! path, a name of git's configuration, whether a revision holds a path, a branch's reflog,
-//! whether a branch is local and the branch it tracks, and the commits of a revision that added a
-//! path.
+//! path, a name of git's configuration, whether a path of a revision holds a text, a branch's
+//! reflog, whether a branch is local and the branch it tracks, and the latest commit of a revision
+//! that brought a text into a path.
 
 use std::collections::BTreeMap;
-use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -28,17 +27,18 @@ pub enum YardCall {
     Config,
     /// `git config --type=bool --get <name>`
     Flag,
-    /// `git rev-parse -q --verify <revision>:<path>`
-    ObjectAt,
+    /// `git grep -q -F -e <text> <revision> -- <path>`
+    Holds,
     /// `git reflog show --format=%gs refs/heads/<branch> --`
     Reflog,
     /// `git show-ref --verify -q refs/heads/<branch>`
     ShowRef,
     /// `git for-each-ref --format=%(upstream:short) refs/heads/<branch>`
     Upstream,
-    /// `git -c log.diffMerges=separate log --first-parent -m --no-follow --no-show-signature
-    /// --diff-filter=A --format=%H %ct <revision> -- <path>`
-    Added,
+    /// `git -c log.diffMerges=separate log -1 --first-parent -m --root --no-follow
+    /// --no-show-signature --no-textconv --diff-filter=AM --format=%H %ct -S<text> <revision> --
+    /// <path>`
+    Brought,
 }
 
 /// What a repository holds for Yard Client's calls.
@@ -51,9 +51,9 @@ pub struct Yard {
     /// The paths git ignores, each as `check-ignore` is given it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ignored: Vec<String>,
-    /// The object id of each `<revision>:<path>` a revision holds.
+    /// The text of each file a revision holds, by its `<revision>:<path>`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub objects: BTreeMap<String, String>,
+    pub files: BTreeMap<String, String>,
     /// The subject of each entry of a branch's reflog, newest first, by the branch.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub reflogs: BTreeMap<String, Vec<String>>,
@@ -63,10 +63,10 @@ pub struct Yard {
     /// The upstream of each local branch that tracks one, short as git names it, by the branch.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub upstreams: BTreeMap<String, String>,
-    /// The id and the time in seconds of each commit of a branch's first-parent chain that added
-    /// a path, newest first, by `<branch>:<path>`.
+    /// The id and the time in seconds of the latest commit of a branch's first-parent chain that
+    /// brought a text into a path, by `<branch>:<path>` and then by the text.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub added: BTreeMap<String, Vec<(String, u64)>>,
+    pub brought: BTreeMap<String, BTreeMap<String, (String, u64)>>,
 }
 
 impl Yard {
@@ -139,26 +139,31 @@ impl GitScenario {
             .with_reflog(&branch, &[subject.as_str()])
     }
 
-    /// The same repository, in which the commits of `branch`'s first-parent chain that added
-    /// `path` are `commits`, each its id and the time in seconds it was committed, newest first, as
-    /// a merge adds what its first parent lacked. A log of `HEAD` asks of the branch checked out,
-    /// and asks for a commit checked out, as `committed` scripts it.
+    /// The same repository, in which the latest commit of `branch`'s first-parent chain that brought
+    /// `text` into `path` is `commit`, its id and the time in seconds it was committed, as a merge
+    /// brings what its first parent lacked. A log of `HEAD` asks of the branch checked out, and
+    /// asks for a commit checked out, as `committed` scripts it.
     #[must_use]
-    pub fn adding(mut self, branch: &str, path: &str, commits: &[(String, u64)]) -> Self {
+    pub fn bringing(mut self, branch: &str, path: &str, text: &str, commit: (&str, u64)) -> Self {
+        let (id, at) = commit;
         self.repository_mut()
             .yard
-            .added
-            .insert(format!("{branch}:{path}"), commits.to_vec());
+            .brought
+            .entry(format!("{branch}:{path}"))
+            .or_default()
+            .insert(text.to_owned(), (id.to_owned(), at));
         self
     }
 
-    /// The same repository, in which `revision` holds `path` as the object `object`.
+    /// The same repository, in which `revision` holds the file `path`, whose text is `text`. A
+    /// search of `HEAD` asks also of the branch checked out, and asks for a commit checked out, as
+    /// `committed` scripts it.
     #[must_use]
-    pub fn holding(mut self, revision: &str, path: &str, object: &str) -> Self {
+    pub fn holding(mut self, revision: &str, path: &str, text: &str) -> Self {
         self.repository_mut()
             .yard
-            .objects
-            .insert(format!("{revision}:{path}"), object.to_owned());
+            .files
+            .insert(format!("{revision}:{path}"), text.to_owned());
         self
     }
 }
@@ -178,8 +183,8 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(YardCall, Vec<&'a str>)> {
         ["check-ignore", "-q", path] => Some((YardCall::Ignored, vec![*path])),
         ["config", "--get", name] => Some((YardCall::Config, vec![*name])),
         ["config", "--type=bool", "--get", name] => Some((YardCall::Flag, vec![*name])),
-        ["rev-parse", "-q", "--verify", object] if object.contains(':') => {
-            Some((YardCall::ObjectAt, vec![*object]))
+        ["grep", "-q", "-F", "-e", text, revision, "--", path] => {
+            Some((YardCall::Holds, vec![*text, *revision, *path]))
         }
         ["reflog", "show", "--format=%gs", reference, "--"] => {
             Some((YardCall::Reflog, vec![*reference]))
@@ -192,16 +197,23 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(YardCall, Vec<&'a str>)> {
             "-c",
             "log.diffMerges=separate",
             "log",
+            "-1",
             "--first-parent",
             "-m",
+            "--root",
             "--no-follow",
             "--no-show-signature",
-            "--diff-filter=A",
+            "--no-textconv",
+            "--diff-filter=AM",
             "--format=%H %ct",
+            searched,
             revision,
             "--",
             path,
-        ] => Some((YardCall::Added, vec![*revision, *path])),
+        ] => {
+            let text = searched.strip_prefix("-S")?;
+            Some((YardCall::Brought, vec![text, *revision, *path]))
+        }
         _ => None,
     }
 }
@@ -278,10 +290,7 @@ pub(super) fn answer(
             Some(value) => flag(operands[0], value),
             None => Reply::fail(1, ""),
         },
-        YardCall::ObjectAt => match repository.yard.objects.get(operands[0]) {
-            Some(object) => Reply::ok(format!("{object}\n")),
-            None => Reply::fail(1, ""),
-        },
+        YardCall::Holds => holds(repository, operands[0], operands[1], operands[2]),
         YardCall::Reflog => reflog(repository, operands[0]),
         YardCall::ShowRef => {
             if local(repository, operands[0]).is_some() {
@@ -297,7 +306,7 @@ pub(super) fn answer(
             }
             None => Reply::ok(""),
         },
-        YardCall::Added => added(repository, operands[0], operands[1]),
+        YardCall::Brought => brought(repository, operands[0], operands[1], operands[2]),
     }
 }
 
@@ -316,38 +325,63 @@ fn held(repository: &Repository, branch: &str) -> bool {
         || repository.yard.branches.iter().any(|each| each == branch)
 }
 
-/// Whether `revision` names a commit of the repository: a local branch, the upstream one tracks, or
-/// a revision the scenario says holds a path or added one; never the branch checked out before its
-/// first commit, whatever the scenario says it holds, as git has none of its commits.
-fn knows(repository: &Repository, revision: &str) -> bool {
+/// The branch whose commits `revision` names: a local branch, the upstream one tracks, a revision
+/// the scenario says holds a path or brought one, or for `HEAD` the branch checked out, empty where
+/// it is detached. None for one the repository does not hold, and for `HEAD` and the branch checked
+/// out before its first commit, whatever the scenario says it holds, as git has none of its
+/// commits.
+fn named<'a>(repository: &'a Repository, revision: &'a str) -> Option<&'a str> {
+    let born = repository.head.commit.is_some();
+    if revision == "HEAD" {
+        return born.then(|| repository.branch.as_deref().unwrap_or_default());
+    }
+    if !born && repository.branch.as_deref() == Some(revision) {
+        return None;
+    }
     let yard = &repository.yard;
-    let named = format!("{revision}:");
-    let unborn = repository.branch.as_deref() == Some(revision) && repository.head.commit.is_none();
-    !unborn
-        && (held(repository, revision)
-            || yard.upstreams.values().any(|upstream| upstream == revision)
-            || yard.objects.keys().any(|key| key.starts_with(&named))
-            || yard.added.keys().any(|key| key.starts_with(&named)))
+    let of_revision = format!("{revision}:");
+    let known = held(repository, revision)
+        || yard.upstreams.values().any(|upstream| upstream == revision)
+        || yard.files.keys().any(|key| key.starts_with(&of_revision))
+        || yard.brought.keys().any(|key| key.starts_with(&of_revision));
+    known.then_some(revision)
 }
 
-/// What the `log` of [`YardCall::Added`] prints: the id and the time of each commit of the revision
-/// that added the path, newest first, each on a line, `HEAD` being the branch checked out; or git's
-/// error for `HEAD` on a branch with no commit yet, and for a revision the repository does not
-/// hold.
-fn added(repository: &Repository, revision: &str, path: &str) -> Reply {
-    let branch = match revision {
-        "HEAD" if repository.head.commit.is_some() => {
-            repository.branch.as_deref().unwrap_or_default()
-        }
-        named if named != "HEAD" && knows(repository, named) => named,
-        _ => return Reply::fail(128, format!("fatal: bad revision '{revision}'\n")),
+/// The path a pathspec names, from the top of the worktree: git reads one from the directory the
+/// call runs in unless `:/` opens it.
+fn from_top(repository: &Repository, pathspec: &str) -> String {
+    let below = || format!("{}{pathspec}", repository.prefix);
+    (pathspec.strip_prefix(":/")).map_or_else(below, str::to_owned)
+}
+
+/// What the `grep` of [`YardCall::Holds`] answers: whether the file at the path of the revision, or
+/// of the branch it names, holds the text; or git's error for a revision that names no commit.
+fn holds(repository: &Repository, text: &str, revision: &str, path: &str) -> Reply {
+    let Some(branch) = named(repository, revision) else {
+        return Reply::fail(
+            128,
+            format!("fatal: unable to resolve revision: {revision}\n"),
+        );
     };
-    let commits = repository.yard.added.get(&format!("{branch}:{path}"));
-    let lines = commits.into_iter().flatten();
-    Reply::ok(lines.fold(String::new(), |mut out, (id, at)| {
-        let _ = writeln!(out, "{id} {at}");
-        out
-    }))
+    let (files, path) = (&repository.yard.files, from_top(repository, path));
+    let mut held = [revision, branch].into_iter();
+    match held.find_map(|revision| files.get(&format!("{revision}:{path}"))) {
+        Some(file) if file.contains(text) => Reply::ok(""),
+        _ => Reply::fail(1, ""),
+    }
+}
+
+/// What the `log` of [`YardCall::Brought`] prints: the id and the time of the latest commit of the
+/// revision that brought the text into the path, on a line, or nothing where none did; or git's
+/// error for a revision that names no commit.
+fn brought(repository: &Repository, text: &str, revision: &str, path: &str) -> Reply {
+    let Some(branch) = named(repository, revision) else {
+        return Reply::fail(128, format!("fatal: bad revision '{revision}'\n"));
+    };
+    let path = from_top(repository, path);
+    let texts = repository.yard.brought.get(&format!("{branch}:{path}"));
+    let commit = texts.and_then(|texts| texts.get(text));
+    Reply::ok(commit.map_or_else(String::new, |(id, at)| format!("{id} {at}\n")))
 }
 
 /// What `config --type=bool --get <name>` prints of `value`: `true` for `true`, `yes`, `on` in

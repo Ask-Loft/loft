@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-use crate::common::{Scratch, simulated};
+use crate::common::{Scratch, sign_tip, simulated};
 use software_plant::GitScenario;
 use software_plant::git::{Changed, Made};
 use software_plant::real_git::{git, real_git, setup_git};
@@ -107,6 +107,30 @@ fn scripted() -> GitScenario {
     )
 }
 
+/// The repository of [`committed`] whose tip is signed, with the settings by which git's log would
+/// print what checks a signature among its lines and leave out the files of the first commit.
+fn configured(dir: &Scratch) -> PathBuf {
+    let repo = committed(dir);
+    assert_eq!(sign_tip(dir, &repo), SIGNED);
+    // The tip as it was before it was signed names no commit any more.
+    git(&repo, &["reflog", "expire", "--expire=now", "--all"]);
+    git(&repo, &["prune", "--expire=now"]);
+    git(&repo, &["config", "log.showRoot", "false"]);
+    repo
+}
+
+/// The id of the last commit of [`MADE`] once it is signed.
+const SIGNED: &str = "ea95151aec541c97f4611c5a3acb8e33cfe9b1c3";
+
+/// The simulator's `configured`: no setting changes what the calls print.
+fn scripted_signed() -> GitScenario {
+    let mut scenario = scripted();
+    let head = &mut scenario.repository.as_mut().unwrap().head;
+    head.commit = Some(SIGNED.to_owned());
+    SIGNED.clone_into(&mut head.made.last_mut().unwrap().commit);
+    scenario
+}
+
 /// A repository on `main` with no commit yet.
 fn unborn(dir: &Scratch) -> PathBuf {
     let repo = dir.0.join("unborn");
@@ -118,8 +142,13 @@ fn unborn(dir: &Scratch) -> PathBuf {
 /// One scenario: how real git builds it, and the same scenario for the simulator.
 type Case = (&'static str, fn(&Scratch) -> PathBuf, fn() -> GitScenario);
 
-const CASES: [Case; 2] = [
+const CASES: [Case; 3] = [
     ("four commits", committed, scripted),
+    (
+        "settings that change git's log",
+        configured,
+        scripted_signed,
+    ),
     ("no commit yet", unborn, || {
         GitScenario::clean_on("main").orphan()
     }),
@@ -230,4 +259,15 @@ fn the_commits_since_a_commit_are_those_the_head_reaches_and_it_does_not_with_th
     );
     assert_eq!(git.commits(&dir, Some(UNKNOWN)).unwrap(), None);
     assert_eq!(git.head(&unborn(&repository)).unwrap(), None);
+}
+
+#[test]
+fn no_setting_of_git_s_log_changes_the_commits_or_what_the_store_learns_of_each() {
+    let git = YardGit::from_command(real_git);
+    let (usual, changed) = (Scratch::new(), Scratch::new());
+    let (plain, configured) = (committed(&usual), configured(&changed));
+    let mut expected = git.commits(&plain, None).unwrap().unwrap();
+    // Signing the tip gives it another id and changes nothing else of it.
+    SIGNED.clone_into(&mut expected[3].hash);
+    assert_eq!(git.commits(&configured, None).unwrap(), Some(expected));
 }

@@ -11,9 +11,11 @@ use std::path::{Path, PathBuf};
 use loft_ports::journal::Journal;
 use yardlog::codec::{FileError, Partial, ROOT, read_partial};
 use yardlog::log::Root;
+use yardlog::record::keys::YardLogKey;
 use yardlog::{Format, Lineage, SubmissionKey, YardLog};
 
 use crate::files::{Folder, Read, YARD, file_name};
+use crate::git::RootFile;
 use crate::home::{Home, HomeFile};
 use crate::{Place, YardStoreError};
 use loft_ports::lock::{self, Locked};
@@ -123,6 +125,15 @@ impl YardStore {
     #[must_use]
     pub fn folder_rel(&self) -> &str {
         self.folder.rel()
+    }
+
+    /// The root of the Yard Log with `key` in this folder, as git is asked for it in a revision.
+    #[must_use]
+    pub fn root_file(&self, key: YardLogKey) -> RootFile {
+        RootFile {
+            path: format!("{}/{ROOT}", self.folder.rel()),
+            key,
+        }
     }
 
     /// The lock under which one write at a time is applied to this Yard Log.

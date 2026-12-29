@@ -23,6 +23,7 @@ use yardlog::codec::ROOT;
 use yardlog::codec::labels::LABELS;
 use yardlog::log::{Block, Submission};
 use yardlog::record::body::Body;
+use yardlog::record::keys::YardLogKey;
 use yardlog::{Time, YardLog, query};
 use yardlog_store::git::YardGit;
 use yardlog_store::home::Home;
@@ -89,18 +90,24 @@ struct Summary {
     waits: Vec<Value>,
     /// Who wrote it, where it was read.
     writers: Option<Writers>,
-    /// Of an Assembly not closed, or closed before its merge was recorded, its base branch, and
-    /// what its entry says of it once that branch holds its Yard Log, which only git knows.
-    shipped: Option<(String, Value)>,
+    /// Of an Assembly not closed, or closed before its merge was recorded, its base branch and its
+    /// key, and what its entry says of it once that branch holds its Yard Log, which only git
+    /// knows.
+    shipped: Option<(String, YardLogKey, Value)>,
 }
 
 impl Summary {
     /// Its entry and the open submissions it adds, as they read at `now`: an Assembly whose base
     /// branch `holds` its Yard Log is shipped and waits for nothing; and a session that wrote it
     /// runs or has stopped, as `heard` says.
-    fn at(mut self, holds: impl Fn(&str) -> bool, heard: &Heard, now: Time) -> (Value, Vec<Value>) {
-        if let Some((base, shipped)) = self.shipped
-            && holds(&base)
+    fn at(
+        mut self,
+        holds: impl Fn(&str, YardLogKey) -> bool,
+        heard: &Heard,
+        now: Time,
+    ) -> (Value, Vec<Value>) {
+        if let Some((base, key, shipped)) = self.shipped
+            && holds(&base, key)
         {
             self.fields["assembly"] = shipped;
             self.fields["waiting"] = json!(0);
@@ -216,9 +223,9 @@ fn gather(home: &Home, port: u16, entries: &Entries) -> Result<Gathered, Failure
             let kept = entries.summary(&place, &branch, inherited, || {
                 summary(&place, &branch, inherited, port, &repository)
             });
-            let holds = |base: &str| {
+            let holds = |base: &str, key| {
                 Branch::at(YardGit::default(), place.on(&branch), Beyond { port })
-                    .and_then(|on| on.base_holds(base))
+                    .and_then(|on| on.base_holds(base, key))
                     .unwrap_or(false)
             };
             let (summary, added) = kept.at(holds, &heard, now);
@@ -390,7 +397,7 @@ fn read(
         fields["assembly"] = entry;
     }
     if root.closed.is_none() || yardlog::write::ship::awaits_merge(&log) {
-        summary.shipped = entry(true).map(|entry| (root.base.clone(), entry));
+        summary.shipped = entry(true).map(|entry| (root.base.clone(), root.key, entry));
     }
     if inherited || root.closed.is_some() {
         return;
