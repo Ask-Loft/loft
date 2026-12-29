@@ -1,10 +1,11 @@
 //! The calls with which Yard Client finds Yard Log of a worktree, as the git simulator scripts
 //! them: the top of the worktree, the repository's common directory, whether git ignores a
 //! path, a name of git's configuration, whether a revision holds a path, a branch's reflog,
-//! whether a branch is local and the branch it tracks, and the commits of the branch checked out
-//! that added a path.
+//! whether a branch is local and the branch it tracks, and the commits of a revision that added a
+//! path.
 
 use std::collections::BTreeMap;
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -35,7 +36,7 @@ pub enum YardCall {
     ShowRef,
     /// `git for-each-ref --format=%(upstream:short) refs/heads/<branch>`
     Upstream,
-    /// `git log --first-parent --diff-filter=A --format=%ct -- <path>`
+    /// `git log --first-parent --diff-filter=A --format=%H %ct <revision> -- <path>`
     Added,
 }
 
@@ -61,10 +62,10 @@ pub struct Yard {
     /// The upstream of each local branch that tracks one, short as git names it, by the branch.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub upstreams: BTreeMap<String, String>,
-    /// The time in seconds of each commit of the checked-out branch's first-parent chain that
-    /// added a path, newest first, by the path.
+    /// The id and the time in seconds of each commit of a branch's first-parent chain that added
+    /// a path, newest first, by `<branch>:<path>`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub added: BTreeMap<String, Vec<u64>>,
+    pub added: BTreeMap<String, Vec<(String, u64)>>,
 }
 
 impl Yard {
@@ -137,15 +138,16 @@ impl GitScenario {
             .with_reflog(&branch, &[subject.as_str()])
     }
 
-    /// The same repository, in which the commits of the checked-out branch's first-parent chain
-    /// that added `path` were made at `at` seconds, newest first, as a merge adds what its first
-    /// parent lacked. A log of the path asks for a commit checked out, as `committed` scripts it.
+    /// The same repository, in which the commits of `branch`'s first-parent chain that added
+    /// `path` are `commits`, each its id and the time in seconds it was committed, newest first, as
+    /// a merge adds what its first parent lacked. A log of `HEAD` asks of the branch checked out,
+    /// and asks for a commit checked out, as `committed` scripts it.
     #[must_use]
-    pub fn adding(mut self, path: &str, at: &[u64]) -> Self {
+    pub fn adding(mut self, branch: &str, path: &str, commits: &[(String, u64)]) -> Self {
         self.repository_mut()
             .yard
             .added
-            .insert(path.to_owned(), at.to_vec());
+            .insert(format!("{branch}:{path}"), commits.to_vec());
         self
     }
 
@@ -189,10 +191,11 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(YardCall, Vec<&'a str>)> {
             "log",
             "--first-parent",
             "--diff-filter=A",
-            "--format=%ct",
+            "--format=%H %ct",
+            revision,
             "--",
             path,
-        ] => Some((YardCall::Added, vec![*path])),
+        ] => Some((YardCall::Added, vec![*revision, *path])),
         _ => None,
     }
 }
@@ -288,7 +291,7 @@ pub(super) fn answer(
             }
             None => Reply::ok(""),
         },
-        YardCall::Added => added(repository, operands[0]),
+        YardCall::Added => added(repository, operands[0], operands[1]),
     }
 }
 
@@ -307,19 +310,24 @@ fn held(repository: &Repository, branch: &str) -> bool {
         || repository.yard.branches.iter().any(|each| each == branch)
 }
 
-/// What `log --first-parent --diff-filter=A --format=%ct -- <path>` prints: the time of each
-/// commit that added the path, newest first, each on a line; or git's error on a branch with no
-/// commit yet.
-fn added(repository: &Repository, path: &str) -> Reply {
-    if repository.head.commit.is_none() {
-        let branch = repository.branch.as_deref().unwrap_or_default();
-        return Reply::fail(
-            128,
-            format!("fatal: your current branch '{branch}' does not have any commits yet\n"),
-        );
-    }
-    let times = repository.yard.added.get(path).into_iter().flatten();
-    Reply::ok(times.map(|at| at.to_string() + "\n").collect::<String>())
+/// What `log --first-parent --diff-filter=A --format=%H %ct <revision> -- <path>` prints: the id
+/// and the time of each commit of the revision that added the path, newest first, each on a line,
+/// `HEAD` being the branch checked out; or git's error for `HEAD` on a branch with no commit yet.
+fn added(repository: &Repository, revision: &str, path: &str) -> Reply {
+    let branch = if revision == "HEAD" {
+        if repository.head.commit.is_none() {
+            return Reply::fail(128, "fatal: bad revision 'HEAD'\n");
+        }
+        repository.branch.as_deref().unwrap_or_default()
+    } else {
+        revision
+    };
+    let commits = repository.yard.added.get(&format!("{branch}:{path}"));
+    let lines = commits.into_iter().flatten();
+    Reply::ok(lines.fold(String::new(), |mut out, (id, at)| {
+        let _ = writeln!(out, "{id} {at}");
+        out
+    }))
 }
 
 /// What `config --type=bool --get <name>` prints of `value`: `true` for `true`, `yes`, `on` in

@@ -3,8 +3,8 @@
 //! ignores `.yard/`, who the person is, what its configuration gives a name and whether it sets
 //! one to true, such as the `loft.yard` that turns Yard Client on, whether a revision holds a
 //! path, which local branch a branch was cut from, which branch it tracks, whether its
-//! configuration names a remote, the commit checked out, the commits made since another, and when
-//! a path first reached the branch. Nothing else in this crate runs git.
+//! configuration names a remote, the commit checked out, the commits made since another, and with
+//! which commit a path first reached a branch. Nothing else in this crate runs git.
 
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Output};
@@ -50,22 +50,34 @@ pub const UPSTREAM: [&str; 2] = ["for-each-ref", "--format=%(upstream:short)"];
 /// The commit checked out; exit 1, with no message, before the first commit.
 pub const HEAD_COMMIT: [&str; 4] = ["rev-parse", "-q", "--verify", "HEAD"];
 pub use crate::commits::COMMITS;
-/// The committer time, in seconds, of each commit of the checked-out branch's first-parent chain
-/// that added a path, newest first, completed by `--` and the path; a merge counts as adding what
-/// its first parent lacked. Exit 128 before the first commit.
-pub const ADDED: [&str; 4] = ["log", "--first-parent", "--diff-filter=A", "--format=%ct"];
+/// The id and the committer time, in seconds, of each commit of a revision's first-parent chain
+/// that added a path, newest first, one per line, completed by the revision, `--` and the path; a
+/// merge counts as adding what its first parent lacked. Exit 128 on `HEAD` before the first
+/// commit.
+pub const ADDED: [&str; 4] = [
+    "log",
+    "--first-parent",
+    "--diff-filter=A",
+    "--format=%H %ct",
+];
 /// The start of git's messages for a range whose start names no commit it holds.
 const UNKNOWN_RANGE: [&str; 2] = ["fatal: Invalid revision range", "fatal: ambiguous argument"];
-/// The start of git's message for a log of a branch with no commit yet.
-const UNBORN: &str = "fatal: your current branch";
 
 /// The subject git gives the reflog entry that created a branch, before what it was created from.
 const CREATED_FROM: &str = "branch: Created from ";
-/// The start of git's message for a reference that has no reflog, as of an unborn branch.
+/// The start of git's message for a reference that has no reflog, as of an unborn branch, and
+/// for a log of `HEAD` on a branch with no commit yet.
 const BAD_REVISION: &str = "fatal: bad revision";
 
 /// `.yard/` from the top of the worktree, as `check-ignore` is given it.
 pub const YARD_PATHSPEC: &str = ":/.yard/";
+
+/// The commit with which a path first reached a branch, and when it was committed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Arrival {
+    pub commit: String,
+    pub at: Time,
+}
 
 /// The person, as git's configuration names them for the repository.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -268,19 +280,29 @@ impl YardGit {
             })
     }
 
-    /// When `path`, from the top of the worktree, first reached the branch checked out: the
-    /// committer time of the oldest commit of its first-parent chain that added it, which is the
-    /// merge that brought it from another branch. None where no such commit added it, or before
-    /// the first commit.
+    /// With which commit `path`, from the top of the worktree, first reached `revision`, such as
+    /// `HEAD` or a base branch: the oldest commit of its first-parent chain that added it, which
+    /// is the merge that brought it from another branch, and when that was committed. None where
+    /// no such commit added it, before the first commit, or for a revision that would read as an
+    /// option.
     ///
     /// # Errors
     ///
-    /// `dir` is in no repository, or git fails, cannot be run or prints what is no time.
-    pub fn reached(&self, dir: &Path, path: &str) -> Result<Option<Time>, YardStoreError> {
-        let call: Vec<&str> = ADDED.into_iter().chain(["--", path]).collect();
+    /// `dir` is in no repository, or git fails, cannot be run or prints what is no commit and
+    /// time.
+    pub fn reached(
+        &self,
+        dir: &Path,
+        revision: &str,
+        path: &str,
+    ) -> Result<Option<Arrival>, YardStoreError> {
+        if revision.is_empty() || revision.starts_with('-') {
+            return Ok(None);
+        }
+        let call: Vec<&str> = ADDED.into_iter().chain([revision, "--", path]).collect();
         let output = self.run(dir, &call)?;
         if output.status.code() == Some(128)
-            && String::from_utf8_lossy(&output.stderr).starts_with(UNBORN)
+            && String::from_utf8_lossy(&output.stderr).starts_with(BAD_REVISION)
         {
             return Ok(None);
         }
@@ -288,14 +310,12 @@ impl YardGit {
         let Some(oldest) = printed.lines().rfind(|line| !line.is_empty()) else {
             return Ok(None);
         };
-        let at = oldest
-            .parse()
-            .ok()
-            .and_then(|seconds| Time::from_unix_seconds(seconds).ok());
-        at.map(Some).ok_or_else(|| YardStoreError::Answer {
-            call: call.join(" "),
-            answer: format!("`{oldest}` is no time in seconds"),
-        })
+        arrival(oldest)
+            .map(Some)
+            .ok_or_else(|| YardStoreError::Answer {
+                call: call.join(" "),
+                answer: format!("`{oldest}` is no commit and time in seconds"),
+            })
     }
 
     /// The local branch that `branch` was created from, as the oldest entry of its reflog names
@@ -354,6 +374,18 @@ impl YardGit {
     pub fn is_remote(&self, dir: &Path, name: &str) -> Result<bool, YardStoreError> {
         Ok(self.value(dir, &format!("remote.{name}.url"))?.is_some())
     }
+}
+
+/// The commit and time one line of [`ADDED`] prints, its id and its committer time in seconds
+/// apart by a space; none where it is not that.
+fn arrival(line: &str) -> Option<Arrival> {
+    let (commit, seconds) = line.split_once(' ')?;
+    let at = Time::from_unix_seconds(seconds.parse().ok()?).ok()?;
+    let is_id = !commit.is_empty() && commit.bytes().all(|byte| byte.is_ascii_hexdigit());
+    is_id.then(|| Arrival {
+        commit: commit.to_owned(),
+        at,
+    })
 }
 
 /// A path git printed from the directory `dir`, made absolute, with `.` and `..` resolved.

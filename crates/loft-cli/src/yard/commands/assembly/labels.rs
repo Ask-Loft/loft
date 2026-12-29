@@ -82,7 +82,7 @@ fn learn(root: &Path) -> Result<Option<Plan>, YardStoreError> {
         }
         let reached = match &assembly.merged {
             Some(merged) => Some(merged.at.unwrap_or(merged.act.at)),
-            None => git.reached(&place.tree, &path)?,
+            None => (git.reached(&place.tree, "HEAD", &path)?).map(|arrival| arrival.at),
         };
         let key = log.root.key;
         unlabeled.push((Unlabeled { key, reached }, store, *log));

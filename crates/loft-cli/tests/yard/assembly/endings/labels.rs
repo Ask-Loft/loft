@@ -57,7 +57,7 @@ fn on_main(held: &[(&str, Option<u64>)]) -> GitScenario {
         |scenario, (branch, reached)| {
             let scenario = scenario.holding("HEAD", &root(branch), "1111111");
             match reached {
-                Some(at) => scenario.adding(&root(branch), &[*at]),
+                Some(at) => scenario.adding("main", &root(branch), &[("2222222".to_owned(), *at)]),
                 None => scenario,
             }
         },

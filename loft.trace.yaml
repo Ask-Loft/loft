@@ -24615,6 +24615,21 @@ links:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "a_branch_tracks_the_upstream_git_s_configuration_names_and_none_otherwise"
         body: a3b3ead1d483fa265a54c55204880da6d19297e6347bd3512cd8c630488a7c41
+  - node: 01a2c049-eab1-75ef-b349-930511a1a2ac
+    reviewed: 98cfbb1d7d09cfb3d21636613ef556b2554ad5d1c1d337cbd14fd5588ad4c1d0
+    tests:
+      - file: "crates/yardlog-store/tests/reached_contract.rs"
+        name: "the_simulator_answers_which_commits_of_a_revision_added_a_path_as_real_git_does"
+        body: a98999545023f6d4d91eb3a6da15eda6fead8e7ddddbfdcbdf1dccde6f70bda3
+      - file: "crates/yardlog-store/tests/reached_contract.rs"
+        name: "the_store_learns_the_same_commits_from_the_simulator_and_real_git"
+        body: 9298167395a68675cf5e5a3b29f4ca67fc5d8a8f29acb00c04aac4b358715b1b
+  - node: 01a2c049-eab1-75ef-b349-930631e365c4
+    reviewed: a4525772d3802e57fd3590847a2beb885634a8af093e08846a8d1d350f98a549
+    tests:
+      - file: "crates/yardlog-store/tests/reached_contract.rs"
+        name: "the_simulator_answers_which_commits_of_a_revision_added_a_path_as_real_git_does"
+        body: a98999545023f6d4d91eb3a6da15eda6fead8e7ddddbfdcbdf1dccde6f70bda3
   - node: 01a164cf-8fd5-7533-a02e-c054dfca0a97
     reviewed: 1d4ae9bd14566f60d682d8e65ea2a2103014cfbc1652933ed01c5c86eadd5c7f
     tests:
@@ -36473,7 +36488,7 @@ links:
         body: 5ad8f153a97578f9c65ca8fa7674905999f0f1c082e9508820ba55476215646d
       - file: "crates/yardlog-store/tests/reached_contract.rs"
         name: "a_path_reached_the_branch_with_the_oldest_commit_of_its_first_parent_chain_that_added_it"
-        body: 9d182e6b21461afb4a825bbcad8e108afe78376fb97199efcb526ec7c9a34723
+        body: 133d08ce11b9acdbe48fbd9aec79fd59670fe6b63577facd0746c56a80bb963f
   - node: 01a23be9-04b6-7011-83c3-f7b6922c74a3
     reviewed: d1040231ee1cc7977b21b5017cf418761fa11e6ac19fa69c953985fee7580219
     tests:
