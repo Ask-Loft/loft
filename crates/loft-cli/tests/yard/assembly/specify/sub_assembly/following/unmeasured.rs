@@ -230,6 +230,43 @@ fn at_build_with_no_task_active_a_rebase_or_merge_of_a_local_base_ahead_of_the_b
     }
 }
 
+/// A merge and a rebase of the branch checked out before, `-` and `@{-1}`.
+const PREVIOUS: [&str; 2] = ["git merge -", "git rebase @{-1}"];
+
+/// [`local_base`] `git` ahead of the base as last fetched, in which `@{-1}` names a commit neither
+/// that base nor the branch holds, and which the local `develop` holds where `local` says, as
+/// after a checkout of `develop` and back in an earlier call.
+fn previous_local(git: GitScenario, local: bool) -> GitScenario {
+    (local_base(git, true).ancestry("@{-1}", "HEAD", false))
+        .ancestry("@{-1}", FETCHED, false)
+        .ancestry("@{-1}", "refs/heads/develop", local)
+}
+
+#[test]
+fn a_rebase_or_merge_of_a_commit_only_the_local_base_holds_is_denied_at_build_and_at_qa_by_any_name_it_is_given()
+ {
+    let mut qa = at_qa();
+    qa.git = tracking(qa.git.clone());
+    for (station, mut yard) in [("build", moved_at_build()), ("qa", qa)] {
+        let level = yard.git.clone();
+        yard.git = previous_local(level.clone(), true);
+        let _served = served(&yard);
+        for command in PREVIOUS {
+            let reason = denial(&yard, command)
+                .unwrap_or_else(|| panic!("{station}: not denied: {command}"));
+            assert!(
+                reason.contains("`follow-base-unasked`") && reason.contains(ONTO),
+                "{station}: {command}: {reason}"
+            );
+        }
+        // A commit the local base does not hold either is no move of the base.
+        yard.git = previous_local(level, false);
+        for command in PREVIOUS {
+            assert_eq!(denial(&yard, command), None, "{station}: {command}");
+        }
+    }
+}
+
 /// `git`, in which `FETCH_HEAD` names [`TIP`], which `git fetch <address> develop` fetched by
 /// address, updating no remote-tracking branch, and which neither the base as last fetched nor the
 /// branch holds; [`TIP`] holds that base, a later commit of the base, where `later` says.

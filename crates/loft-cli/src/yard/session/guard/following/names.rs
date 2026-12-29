@@ -4,8 +4,9 @@
 //! full name, with any suffix that names an ancestor, or the upstream of either; `FETCH_HEAD`
 //! after a fetch of the same call that may bring the base; one the guard cannot read; any other
 //! that git resolves to a commit the base as last fetched holds, or cannot say whether it does;
-//! and `FETCH_HEAD` or a commit's id whose commit holds that base, a later commit of the base.
-//! Only git's configuration, its branches and its commits are read.
+//! `FETCH_HEAD` or a commit's id whose commit holds that base, a later commit of the base; and,
+//! by any name, a commit the local base branch holds where the base is read from a
+//! remote-tracking branch. Only git's configuration, its branches and its commits are read.
 
 use std::path::Path;
 
@@ -61,6 +62,13 @@ impl<'a> Names<'a> {
             Some(fetched) => format!("refs/remotes/{fetched}"),
             None => format!("refs/heads/{}", self.base),
         }
+    }
+
+    /// The local base branch, by its full reference name, where the base is read from a
+    /// remote-tracking branch, so that it may hold a commit the base as last fetched does not.
+    fn local_reference(&self) -> Option<String> {
+        let tracked = (self.fetched.as_deref()).is_some_and(|fetched| fetched != self.base);
+        tracked.then(|| format!("refs/heads/{}", self.base))
     }
 
     /// Whether the branch named `short` is the base, local or as fetched.
@@ -127,7 +135,9 @@ impl<'a> Names<'a> {
     /// with the base as the command names it: one that git, asked in the worktree `tree`, resolves
     /// to a commit that the base as last fetched holds, such as a commit's id, a tag or
     /// `FETCH_HEAD`; `FETCH_HEAD` or a commit's id whose commit holds the base as last fetched, a
-    /// later commit of the base, as a fetch by address gives it; or one the guard cannot read as the
+    /// later commit of the base, as a fetch by address gives it; one that resolves to a commit the
+    /// local base branch holds, ahead of the base as last fetched, as `-` may name it after a
+    /// checkout of that branch; or one the guard cannot read as the
     /// commands before it in the call, `prior`, leave it, or git cannot say whether the base holds,
     /// which so counts as the base, by the base's name, unseen. `FETCH_HEAD` once a fetch of the
     /// same call ran is not resolved here, since that fetch moves it ([`Names::fetch_head`]). A
@@ -148,10 +158,16 @@ impl<'a> Names<'a> {
                 .collect(),
             Brought::Pulled(_) => return None,
         };
-        let fetched = self.fetched_reference();
+        let (fetched, local) = (self.fetched_reference(), self.local_reference());
         let of_base = |revision: &str| -> Result<bool, YardStoreError> {
             let later = || git.holds_commit(tree, &fetched, revision);
-            Ok(git.holds_commit(tree, revision, &fetched)? || (names_commit(revision) && later()?))
+            let ahead = || {
+                (local.as_deref())
+                    .map_or(Ok(false), |local| git.holds_commit(tree, revision, local))
+            };
+            Ok(git.holds_commit(tree, revision, &fetched)?
+                || (names_commit(revision) && later()?)
+                || ahead()?)
         };
         let words = (words.into_iter())
             .filter(|(revision, _)| prior.fetched.is_none() || !names_fetch_head(revision));
@@ -194,21 +210,18 @@ impl<'a> Names<'a> {
 
     /// Why the move to `revision`, a revision of the base the guard read that the branch does not
     /// hold yet, cannot be measured where the base as last fetched does not hold it, as `holds`
-    /// asks git: the local base branch, or an ancestor of it, where the base is read from a
-    /// remote-tracking branch; and `FETCH_HEAD` or a commit's id, a later commit of the base. A
-    /// move is measured against the base as last fetched alone. git's reason where it cannot say;
-    /// none for a revision the base as last fetched holds, or of another name.
+    /// asks git: one git resolved as the base, such as a commit the local base branch holds or a
+    /// later commit of the base, or the local base branch named, where the base is read from a
+    /// remote-tracking branch. A move is measured against the base as last fetched alone. git's
+    /// reason where it cannot say; none for a revision the base as last fetched holds, nor for one
+    /// that names the base otherwise than as the local base branch, with no git asked.
     pub(super) fn unfetched<E: std::fmt::Display>(
         &self,
         revision: &str,
         holds: impl Fn(&str) -> Result<bool, E>,
     ) -> Option<Unseen> {
-        let tracked = self
-            .fetched
-            .as_deref()
-            .is_some_and(|fetched| fetched != self.base);
-        let local = tracked && self.names_local(revision);
-        if !(local || names_commit(revision)) {
+        let local = self.local_reference().is_some() && self.names_local(revision);
+        if self.names(revision) && !local {
             return None;
         }
         match holds(&self.fetched_reference()) {

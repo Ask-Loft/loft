@@ -40768,6 +40768,9 @@ links:
     reviewed: d8b35574063fc0956bcbf4fcb51e15d53ae488ee047c57d22575b9c71d7665e2
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
+        name: "a_rebase_or_merge_of_a_commit_only_the_local_base_holds_is_denied_at_build_and_at_qa_by_any_name_it_is_given"
+        body: 5ac88dc5a57b9b56e490650d9e898a89add563db0bde78e48e9b5fdfd305637a
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
         name: "at_build_with_no_task_active_a_rebase_or_merge_of_a_local_base_ahead_of_the_base_as_fetched_is_denied_saying_to_rebase_onto_it_as_fetched"
         body: 25a7c62124ddda42e44fb86284d34a804c76a4ba4b8e7ccaf089c23c53586a70
       - file: "crates/yardlog/tests/assembly/guards/following.rs"
