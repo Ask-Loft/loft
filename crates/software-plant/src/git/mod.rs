@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 mod ancestry;
 mod base;
 mod branch;
+mod commits;
 mod head;
 mod index;
 mod launcher;
