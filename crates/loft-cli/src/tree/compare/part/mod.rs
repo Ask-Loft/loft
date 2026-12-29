@@ -8,19 +8,116 @@
 //! compares them, so a Feature Group's list of its Features and a Product's list of its Feature
 //! Groups count only through those Features and Feature Groups, each held to the part or to the
 //! base; and a node of the part that the base already holds as that commit has it stands as both
-//! have it, with nothing left to compare.
+//! have it, with nothing left to compare. The same three documents give the tree the part
+//! ([`given`]), as [`composed`] writes it.
+
+mod composed;
 
 use std::collections::BTreeSet;
 use std::path::Path;
 
 use loftspec::identity::Key;
 use loftspec::model::document::Document;
+use loftspec::model::hash::hash_document;
+use loftspec_store::FileStore;
 use loftspec_store::repository::GitCommand;
 use yardlog::assembly::answered::{How, Touch};
 
 use super::{Placed, changes};
 use crate::stop::Stop;
 use crate::tree::{base, opened};
+
+/// A node or decision by its key, its kind and its name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Named {
+    pub key: Key,
+    pub kind: &'static str,
+    pub name: String,
+}
+
+/// What giving a tree its part changes: the tree's store, the document it is to hold, and each
+/// node and decision the change writes, added or changed, and removes.
+pub struct Given {
+    pub store: FileStore,
+    pub document: Document,
+    pub written: Vec<Named>,
+    pub removed: Vec<Named>,
+}
+
+/// The tree under `tree` given the part whose keys are `part`: the part as the main's `spec/`
+/// holds it at `commit`, and the rest as the revision `base` holds it; none where the tree holds
+/// it already, as [`differing`] finds.
+///
+/// # Errors
+///
+/// The tree, the base or the main's `spec/` at `commit` does not read, or the part cannot be
+/// written whole onto the base, as where a node's parent is in neither or the base gives a label
+/// of the part to another node; the message says which.
+pub fn given(
+    tree: &Path,
+    (base, commit): (&str, &str),
+    part: &BTreeSet<Key>,
+) -> Result<Option<Given>, String> {
+    let said = |stop: Stop| stop.lines.join("; ");
+    let (store, held) = opened::document(tree).map_err(said)?;
+    let git = GitCommand::default();
+    let based = base::read_tree(&git, tree, base).map_err(said)?.document;
+    let pinned = main_at(&git, tree, commit)?;
+    if compared(part, (&held, &pinned, &based)).is_empty() {
+        return Ok(None);
+    }
+    let document = composed::composed(part, &pinned, &based)
+        .map_err(|why| format!("the part cannot be written onto the base: {why}"))?;
+    let left = compared(part, (&document, &pinned, &based));
+    if !left.is_empty() {
+        let nodes: Vec<String> = (left.iter())
+            .map(|node| {
+                format!(
+                    "{} {} ({}, {})",
+                    node.kind,
+                    node.key,
+                    node.name,
+                    node.how.as_str()
+                )
+            })
+            .collect();
+        return Err(format!(
+            "the part cannot be written whole onto the base: {}",
+            nodes.join("; ")
+        ));
+    }
+    if let Err(errors) = hash_document(&document) {
+        let integrity = errors.integrity.iter().map(ToString::to_string);
+        let cycles = errors.cycles.iter().map(ToString::to_string);
+        let errors: Vec<String> = integrity.chain(cycles).collect();
+        return Err(format!(
+            "the tree with the part does not index: {}",
+            errors.join("; ")
+        ));
+    }
+    let placed = [&held, &document].map(Placed::of);
+    let named = |key: Key, side: usize| {
+        let place = placed[side].get(key);
+        Named {
+            key,
+            kind: place.map_or("node", |place| place.kind),
+            name: place.map(|place| place.name.clone()).unwrap_or_default(),
+        }
+    };
+    let (mut written, mut removed) = (Vec::new(), Vec::new());
+    for (key, touch) in changes(&held, &document) {
+        match touch {
+            Touch::Removed => removed.push(named(key, 0)),
+            Touch::Added | Touch::Changed => written.push(named(key, 1)),
+        }
+    }
+    Ok(Some(Given {
+        store,
+        document,
+        written,
+        removed,
+    }))
+}
 
 /// A node or decision of the tree that differs, by its key, its kind and its name.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -13,6 +13,8 @@ mod graph_copies;
 mod trace;
 mod words;
 
+pub use counts::count;
+
 use std::collections::BTreeSet;
 use std::path::Path;
 

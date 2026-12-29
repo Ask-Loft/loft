@@ -1,11 +1,13 @@
 //! A whole Yard Log as `loft yard read` gives it: its root, its stages in order, each with its
-//! blocks in order, and its open submissions, listed apart for each agent that sent them.
+//! blocks in order, an issue or a gap with what closed it, and its open submissions, listed apart
+//! for each agent that sent them.
 
 use std::collections::BTreeMap;
 
 use serde_json::{Map, Value, json};
 use yardlog::YardLog;
-use yardlog::log::{Submission, reached};
+use yardlog::assembly::returns::gaps::{self, Closure};
+use yardlog::log::{Block, Given, Submission, reached};
 use yardlog::query::{self, State};
 
 use super::render::{act, actor, block};
@@ -83,7 +85,8 @@ pub fn stages(log: &YardLog, selection: &Selection) -> Vec<Value> {
             .filter(|b| after(b.reached()))
             .map(|b| {
                 let mut given = block(log, b, Some(&file.stage), selection.every_version);
-                if let Some(closed) = super::render_qa::closure(log, b) {
+                let closed = super::render_qa::closure(log, b).or_else(|| gap_closure(log, b));
+                if let Some(closed) = closed {
                     given["closure"] = closed;
                 }
                 given
@@ -105,6 +108,31 @@ pub fn stages(log: &YardLog, selection: &Selection) -> Vec<Value> {
         stages.push(stage);
     }
     stages
+}
+
+/// What closed the gap the question `block` raises, where it reads as closed (the Feature "Raise a
+/// spec gap in the main"): the return the person's answer started, which names it, with who made
+/// the return and when; or the person's answer that set it aside, with who gave it, when, and
+/// their own words where they gave any.
+fn gap_closure(log: &YardLog, block: &Block) -> Option<Value> {
+    Some(match gaps::closure(log, block)? {
+        Closure::Returned(back) => json!({
+            "by": "return",
+            "return": back.key.to_string(),
+            "act": act(&back.deed.act),
+        }),
+        Closure::SetAside(response) => {
+            let mut closed = json!({ "by": "set-aside", "act": act(&response.act) });
+            if let Given::Answer {
+                words: Some(words), ..
+            } = &response.given
+                && !words.trim().is_empty()
+            {
+                closed["words"] = json!(words);
+            }
+            closed
+        }
+    })
 }
 
 /// The open submissions, listed apart for each agent they count as sent by.

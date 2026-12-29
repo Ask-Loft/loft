@@ -29,13 +29,17 @@ const BUILD: &str = r#"[{"id": "build", "kind": "stage", "title": "Build", "stat
 /// A batch that adds a stage of the parent's stage's id, `w4`.
 const W4: &str = r#"[{"id": "w4", "kind": "stage", "title": "Wave 4"}]"#;
 
+/// The parent's agent, whose working stage lies in the parent's worktree; the wave's agent, `s1`,
+/// works in the wave's.
+const PARENT_AGENT: &str = "s0";
+
 /// A Yard on the wave's branch whose parent's Yard Log, of `feat/product`, lies in the worktree
 /// `parent`, which git lists on that branch.
 fn nested() -> (Yard, Scratch) {
     let mut yard = Yard::on(WAVE);
     let parent = Scratch::empty();
     yard.git = on(PRODUCT);
-    yard.write("s1", PLAN, &["--tree", &path(&parent)]);
+    yard.write(PARENT_AGENT, PLAN, &["--tree", &path(&parent)]);
     yard.git = wave_git(&yard, &parent);
     (yard, parent)
 }
@@ -164,7 +168,7 @@ fn a_parent_whose_branch_has_no_yard_log_or_no_such_stage_is_refused_naming_it()
 fn a_parent_whose_yard_log_is_closed_is_refused() {
     let (mut yard, parent) = nested();
     in_parent(&mut yard, |yard| {
-        yard.run(&["close", "--session", "s1", "--tree", &path(&parent)])
+        yard.run(&["close", "--session", PARENT_AGENT, "--tree", &path(&parent)])
     });
     let (code, written) = write(&yard, BUILD, &["--parent", PARENT]);
     assert_eq!(code, Some(1));
@@ -308,7 +312,14 @@ fn a_parent_naming_an_assembly_s_branch_is_refused_naming_the_start_of_a_sub_ass
     let parent = Scratch::empty();
     yard.git = on(PRODUCT);
     let tree = path(&parent);
-    let started = yard.run(&["assembly", "start", "--session", "s1", "--tree", &tree]);
+    let started = yard.run(&[
+        "assembly",
+        "start",
+        "--session",
+        PARENT_AGENT,
+        "--tree",
+        &tree,
+    ]);
     assert!(started.status.success());
     yard.git = wave_git(&yard, &parent);
     let before = (snapshot(&yard.scratch.0), snapshot(&parent.0));

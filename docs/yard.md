@@ -145,6 +145,14 @@ Doctor checks Claude Code project settings and local [managed settings files](ht
 Check the effective policy in Claude Code if your organization also manages settings
 remotely. Verify a custom `loftCommand` separately. Doctor never runs that setting.
 
+Doctor reports each MCP server named `loft` in Claude Code's configuration, in `.claude.json`,
+a `.mcp.json` or the managed `managed-mcp.json`, as a fault, enabled or not: the Loft mod's
+Yard tools take that name, so such a server hides them. Rename it, for example to
+`loft-server`. With `--session ID`, doctor says whether that Claude Code session sees the
+tools: seen once the session called one, registered where the mod registered them and the
+session called none, and unknown where the Yard home keeps nothing of it. Claude Code may hold
+registered tools back until a tool search names them, and doctor gives a search that loads them.
+
 After recovery, run `loft yard page` again in the original worktree and use the address
 it prints. A pending question keeps its original submission. Reconnect to it instead of
 sending a duplicate. The page can work even while automatic notifications are unavailable.

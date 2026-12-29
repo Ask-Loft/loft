@@ -1,5 +1,7 @@
 // An Assembly's costs: the tokens view of its Yard Log with the breakdowns an Assembly adds. The
-// four counts in all, then one table: by station with each cycle beneath its station's sum, by
+// four counts in all, a main's those of its whole intent with a table of its own sums and each
+// sub-assembly's, each leading to the sub-assembly's own costs; then one table of the
+// Assembly's own requests: by station with each cycle beneath its station's sum, by
 // gate with each round beneath and the requests under no gate, by stage, by task with its steps
 // beneath and under no task, by spec node, each leading to its row of the spec diff, each agent
 // apart, by model and provider, by session, and while waiting on the person; beneath it, apart
@@ -10,6 +12,9 @@
 
 import { h } from '../dom.js';
 import { count, hostName, when } from '../format.js';
+import * as prefs from '../prefs.js';
+import { format } from '../route.js';
+import { wholeOf } from './head/figures.js';
 import { stationTitles } from './assembly.js';
 import { blocksByKey } from '../activity/yard-log.js';
 import { gatedBlock, nodesOf, versionsSent } from './records.js';
@@ -143,13 +148,34 @@ function otherCounts(others = {}) {
 }
 
 /**
- * Which requests made the sums partial: each session that left a count unreported, each session
- * that kept activity and no totals file, and the requests dropped before the page server took them.
+ * A main's whole intent by sub-assembly: its own sums, then each started sub-assembly's whose
+ * counts were read, by its number and its name, which leads to the sub-assembly's own costs.
+ * @param {any} sums
+ * @param {any} assembly
+ */
+function bySubAssembly(sums, assembly) {
+  const subs = assembly.subAssemblies ?? [];
+  const named = (/** @type {any} */ row) => {
+    const words = `${row.number}. ${row.name}`;
+    const key = subs.find((/** @type {any} */ sub) => sub.number === row.number)?.key;
+    return key ? h('a', { class: 'sub-costs', href: format({ assembly: key }), onclick: () => prefs.set('view', 'tokens') }, words) : words;
+  };
+  return [
+    [h('span', { class: 'no-stage' }, "The main's own"), sums.all ?? {}],
+    ...(sums.intent.subAssemblies ?? []).map((/** @type {any} */ row) => [named(row), row.tokens]),
+  ];
+}
+
+/**
+ * Which requests made the sums partial: each started sub-assembly of a main whose counts could
+ * not be read, each session that left a count unreported, each session that kept activity and no
+ * totals file, and the requests dropped before the page server took them.
  * @param {any} log
  * @param {any} sums
  */
 function partialNote(log, sums) {
-  if (!sums.partial) return null;
+  const unread = (sums.intent?.unread ?? []).map((/** @type {any} */ sub) => `the counts of sub-assembly ${sub.number}, “${sub.name}”, could not be read here`);
+  if (!sums.partial && !unread.length) return null;
   const sessions = (sums.sessions ?? []).flatMap((/** @type {any} */ session) => {
     const missing = COUNTERS.filter((key) => session.tokens?.[key] === undefined || session.tokens?.partial?.includes(key));
     return missing.length ? [`${hostName(session.host)} session ${String(session.session).slice(0, 8)} left ${missing.join(', ')} unreported`] : [];
@@ -159,7 +185,7 @@ function partialNote(log, sums) {
     .filter((/** @type {any} */ activity) => !counted.has(`${activity.host}/${activity.session}`))
     .map((/** @type {any} */ activity) => `${hostName(activity.host)} session ${String(activity.session).slice(0, 8)} kept no totals file`);
   const dropped = sums.notCounted > 0 ? [`${count(sums.notCounted, 'model request')} dropped before the page server took them are not counted`] : [];
-  const why = [...sessions, ...kept, ...dropped];
+  const why = [...unread, ...sessions, ...kept, ...dropped];
   return h('p', { class: 'token-coverage', role: 'status' }, 'These sums are partial', why.length ? `: ${why.join('; ')}.` : '.');
 }
 
@@ -174,7 +200,8 @@ export function costsView(log, assembly, { picked, links }) {
   const sums = log.tokenSums ?? {};
   const section = h('section', { class: 'tokens costs', id: 'costs', 'aria-label': 'Costs', parts: true });
   const leftOut = h('p', { class: 'tokens-note' }, LEFT_OUT, ' The page prices nothing.');
-  if (!sums.counted) {
+  const whole = wholeOf(log);
+  if (!whole) {
     section.append(h('p', { class: 'empty' }, 'No tokens have been counted yet.'), leftOut);
     return section;
   }
@@ -199,9 +226,13 @@ export function costsView(log, assembly, { picked, links }) {
     { by: 'session', title: 'By session', rows: sessionRows(sums.sessions ?? [], log, sessionName) },
     { by: 'waiting', title: 'While waiting on you', rows: submissions },
   ].filter((group) => group.rows.length);
+  const intent = sums.intent
+    ? breakdowns([{ by: 'sub-assembly', title: "By sub-assembly: the main's own requests, then each sub-assembly's", rows: bySubAssembly(sums, assembly) }], whole, { marked: true })
+    : '';
   section.append(
     partialNote(log, sums) ?? '',
-    totals(sums.all ?? {}, sums.notCounted),
+    totals(whole, sums.notCounted),
+    intent,
     breakdowns(groups, sums.all ?? {}, { marked: true }),
     spentBefore(log, sums.before ?? [], 'Before the Assembly started, in none of the sums above') ?? '',
     otherCounts(sums.others),

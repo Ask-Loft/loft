@@ -83,6 +83,7 @@ pub fn facts() -> Facts {
         mirrored: false,
         part: None,
         base: BaseFacts::default(),
+        subs_at: BTreeMap::new(),
     }
 }
 

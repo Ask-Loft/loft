@@ -2,7 +2,7 @@ key: 01a298c6-b80d-72be-b5a4-7ab18d331de7
 slug: start-a-sub-assembly
 name: "Start a sub-assembly"
 body: |
-  Once the person approves the main Assembly's plan, the main's agent starts each sub-assembly. It cuts the sub-assembly's branch from the main's base branch, not from the main's branch, since the sub-assembly merges into that base; makes a worktree for the branch; and starts the sub-assembly there with `loft yard assembly start --parent <main's branch>:<task id>`, naming the main's task for it. A session of its own then works the sub-assembly in that worktree, for as long as it needs, beside the others. The main's task stays open, naming the sub-assembly, until the sub-assembly merges: its work lies in the sub-assembly's own Yard Log, where the person sees whether it runs.
+  Once the person approves the main Assembly's plan, the main's agent starts each sub-assembly that waits on no other, all of them side by side, and each other one once every sub-assembly it waits on has merged, which a notice of the last of those merges tells the main's session. A sub-assembly that waits on one the person dropped does not start by itself: the main's page marks it blocked, and the person drops it or has it started. The main's agent cuts the sub-assembly's branch from the main's base branch, not from the main's branch, since the sub-assembly merges into that base; makes a worktree for the branch; and starts the sub-assembly there with `loft yard assembly start --parent <main's branch>:<task id>`, naming the main's task for it. A session of its own then works the sub-assembly in that worktree, for as long as it needs, beside the others. The main's task stays open, naming the sub-assembly, until the sub-assembly merges: its work lies in the sub-assembly's own Yard Log, where the person sees whether it runs.
 
   Like a wave's, the sub-assembly's Yard Log names its parent in its root, by the key of the main's Yard Log and the key of the stage that opened it, and it also names the main's task. Unlike a wave's, its base branch is the main's base branch. The decision 'A sub-assembly merges into its main Assembly's base branch' says why. An Assembly is never a wave's parent, and a sub-assembly is never split again.
 
@@ -55,6 +55,34 @@ requirements:
         name: "No file is written, in either worktree."
       - key: 01a29d45-27e6-757a-8d52-6cacbaa006ec
         name: "A sub-assembly that the main's task records as started, but whose Yard Log the branch it recorded does not hold, as a start cut short leaves it, has not started: a new start takes the task."
+  - key: 01a2bc0a-10be-7187-b2ae-a3a69bdba1ca
+    statement:
+      form: unwanted
+      if: "an agent starts a sub-assembly with `--parent` while a sub-assembly that its `waitsOn` names is neither shipped nor dropped"
+      system: "`loft yard assembly start`"
+      shall: "refuse the start, naming each sub-assembly it waits on that has not merged."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a3a7ca44b33b
+        name: "A sub-assembly that waits on a dropped one, and on none that is neither shipped nor dropped, is not refused, so that the person may have it started."
+      - key: 01a2bc0a-10be-7187-b2ae-a3a84b029f5e
+        name: "The refusal says that the main's last session is told once the last of them merges."
+      - key: 01a2bc0a-10be-7187-b2ae-a3a90510ddf7
+        name: "No file is written, in either worktree."
+  - key: 01a2bc0a-10be-7187-b2ae-a3aa6e76f2f6
+    statement:
+      form: event_driven
+      when: "an agent reads a main Assembly whose plan is approved"
+      system: "`loft yard read`"
+      shall: "give each sub-assembly of the split that has not started as ready to start, as waiting or as blocked."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a3ab835e3783
+        name: "A sub-assembly reads as ready where every sub-assembly its `waitsOn` names has merged, as one that waits on none does."
+      - key: 01a2bc0a-10be-7187-b2ae-a3acead3405f
+        name: "Every sub-assembly that is ready reads so in the same read, so that those that do not wait on each other start side by side."
+      - key: 01a2bc0a-10be-7187-b2ae-a3ad6ea0a030
+        name: "A sub-assembly reads as waiting where a sub-assembly it waits on is neither shipped nor dropped, naming each such one."
+      - key: 01a2bc0a-10be-7187-b2ae-a3aed9bec28b
+        name: "A sub-assembly reads as blocked where a sub-assembly it waits on was dropped, naming the dropped one and saying that the person drops the blocked one or has it started."
   - key: 01a298c6-b80d-72be-b5a4-7abe02f126bd
     statement:
       form: event_driven

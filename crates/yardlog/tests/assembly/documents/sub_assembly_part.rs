@@ -10,7 +10,7 @@
 
 use serde_json::{Value, json};
 use yardlog::assembly::gates::{self, GateState};
-use yardlog::assembly::reach::MainHold;
+use yardlog::assembly::sub_assemblies::reach::MainHold;
 use yardlog::assembly::{Facts, HeldPart, parts};
 use yardlog::guards::{Action, Breach, Facts as Judged, Gate, Rule, SubPart, judge};
 use yardlog::modes::Mode;

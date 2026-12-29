@@ -34,7 +34,7 @@ use crate::yard::caller::{Caller, Continuations, LastRead};
 use crate::yard::failure::{self, Failure};
 use crate::yard::page::briefing::{Where, briefing};
 use crate::yard::page::render_log::{Selection, closed_by, root, stages, submissions};
-use crate::yard::page::render_spec_diff;
+use crate::yard::page::{render, render_spec_diff};
 use crate::yard::session::guard::{pinned, root_at};
 use crate::yard::session::{session_files, totals};
 use crate::yard::working_tree::{Follows, resolve, target};
@@ -209,7 +209,14 @@ fn complete(
         fields["yardLog"]["assembly"]["nodes"] = nodes;
     }
     if !details.reports {
-        crate::yard::page::render::without_reports(&mut fields["stages"]);
+        render::without_reports(&mut fields["stages"]);
+        let took = (fields.get_mut("yardLog"))
+            .and_then(|log| log.get_mut("assembly"))
+            .and_then(|assembly| assembly.get_mut("took"))
+            .and_then(Value::as_object_mut);
+        if let Some(took) = took {
+            render::sized(took);
+        }
     }
     if let Some(since) = since {
         fields["since"] = json!(since);
@@ -348,6 +355,13 @@ pub fn shown(
             });
             assembly["labeledNodes"] = Value::Array(nodes.collect());
         }
+    }
+    // A main that no worktree holds, or that gives no part yet, leaves a sub-assembly its own.
+    if log.is_sub_assembly()
+        && let Ok((_, main)) = branch.main_of(&log)
+        && let Some(assembly) = fields["yardLog"].get_mut("assembly")
+    {
+        render_spec_diff::took::put(&log, &main, assembly);
     }
     fields["stages"] = Value::Array(stages(&log, selection));
     fields["submissions"] = Value::Array(submissions(&log, continuations));

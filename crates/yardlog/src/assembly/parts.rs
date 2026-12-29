@@ -18,7 +18,7 @@ use super::gates;
 use crate::actor::act::Time;
 use crate::log::{Block, Version, YardLog, order};
 use crate::query::spec_view;
-use crate::record::answer::Answer;
+use crate::record::answer::{Answer, Met};
 use crate::record::assembly::{Accepted, Pin};
 use crate::record::body::{Body, TaskState};
 use crate::record::datum::Datum;
@@ -81,13 +81,14 @@ pub(crate) fn of_change<'a>(
     dropped: &BTreeSet<u32>,
     settled: &BTreeSet<Key>,
 ) -> Parts<'a> {
+    let mut brought = BTreeSet::new();
     let subs: Vec<Part<'a>> = (1..)
         .zip(split)
         .map(|(number, planned): (u32, &SubPlan)| Part {
             number,
             name: planned.name.as_deref(),
             dropped: dropped.contains(&number),
-            nodes: change.part(&named(answer, planned)),
+            nodes: change.part(&named(answer, planned), &mut brought),
         })
         .collect();
     let keys = |part: &Part<'a>| part.nodes.iter().map(|node| node.key).collect::<Vec<_>>();
@@ -307,6 +308,39 @@ pub fn named_for(main: &YardLog, sub: &YardLog) -> BTreeSet<Key> {
     };
     (super::answered::sub(approved.intent, number))
         .map_or_else(BTreeSet::new, |planned| named(approved.answer, planned))
+}
+
+/// The answer approved with the last approved spec diff of the main Assembly whose Yard Log is
+/// `main`, as the sub-assembly whose Yard Log is `sub` numbers the points of its intent (the
+/// Feature "See what a sub-assembly took from its main"): the answer to each aim the split gives it,
+/// numbered from 1 in the order of the main's intent, then the answer to each thing the intent
+/// keeps, numbered after them, and what the answer leaves open. None where the main holds no task
+/// that names it, or no spec diff is approved.
+#[must_use]
+pub fn answer_for(main: &YardLog, sub: &YardLog) -> Option<Answer> {
+    let approved = Approved::of(main)?;
+    let planned = super::answered::sub(approved.intent, number_of(main, sub)?)?;
+    let mut its = planned.aims.clone();
+    its.sort_unstable();
+    its.dedup();
+    let aims = u32::try_from(approved.intent.aims.len()).ok()?;
+    let given = u32::try_from(its.len()).ok()?;
+    let numbered = |to: u32| match to.checked_sub(aims) {
+        Some(kept) if kept > 0 => Some(given + kept),
+        _ => (its.iter().position(|&aim| aim == to)).and_then(|at| u32::try_from(at + 1).ok()),
+    };
+    let answers = (approved.answer.answers.iter())
+        .filter_map(|met| {
+            Some(Met {
+                to: numbered(met.to)?,
+                ..met.clone()
+            })
+        })
+        .collect();
+    Some(Answer {
+        answers,
+        open: approved.answer.open.clone(),
+    })
 }
 
 /// Each node of the part of the sub-assembly `number` of the main Assembly whose Yard Log is

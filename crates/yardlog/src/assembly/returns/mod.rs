@@ -3,6 +3,10 @@
 //! return goes to the earliest station the answers given together name, and its reason reaches
 //! that station; the station's own first cycle after the return takes such a rejection in its
 //! brief. A sub-assembly is kept from the stations where only its main changes what it takes.
+//! The gaps a main's sub-assemblies raise, whose answers can start its return to Specify, are in
+//! [`gaps`].
+
+pub mod gaps;
 
 use crate::log::{Block, Given, Response, YardLog};
 use crate::record::assembly::{Cycle, Ending, Return};
@@ -83,14 +87,4 @@ pub fn kept_from(log: &YardLog, to: usize, by_yard: bool) -> bool {
     let earliest = if by_yard { SPECIFY } else { BUILD };
     let earliest = StationId::parse(earliest).expect("a station's id");
     (assembly.line.station(&earliest)).is_some_and(|(at, _)| to < at)
-}
-
-/// Why a sub-assembly is not sent back to `to`, Order or Specify.
-#[must_use]
-pub fn kept_back(to: &StationId) -> String {
-    format!(
-        "a sub-assembly is not sent back to `{to}`: its intent and its spec diff change in its \
-         main Assembly, so it goes back no further than Build; send the main Assembly back \
-         instead"
-    )
 }

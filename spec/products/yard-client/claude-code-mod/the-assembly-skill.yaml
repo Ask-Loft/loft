@@ -345,6 +345,8 @@ requirements:
         name: "The skill says to split work of any size where the person asks for it."
       - key: 01a298d5-86f0-75c5-89ca-82a13977d867
         name: "The skill says that a sub-assembly is not split again."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7c095c6e866
+        name: "The skill says to name in each sub-assembly's `waitsOn` the sub-assemblies before it whose parts its own builds on, and none where it builds on none, so that sub-assemblies that do not build on each other run side by side."
   - key: 01a29923-4181-7464-a0ee-fb287f4e2c94
     statement:
       form: ubiquitous
@@ -365,8 +367,12 @@ requirements:
     statement:
       form: ubiquitous
       system: "The `assembly` skill"
-      shall: "tell the agent of a main Assembly to plan at Build one task for each sub-assembly, naming it in `subAssembly` and serving the nodes of its part, and once the plan is approved, to start each sub-assembly in a worktree of its own for a session of its own."
+      shall: "tell the agent of a main Assembly to plan at Build one task for each sub-assembly, naming it in `subAssembly` and serving the nodes of its part, and to start each sub-assembly in a worktree of its own for a session of its own once the plan is approved and every sub-assembly it waits on has merged."
     criteria:
+      - key: 01a2bc0a-10bc-7633-9fb1-b7c19181391a
+        name: "The skill says to start at once every sub-assembly that a read of the main gives as ready, and each other one when a notice or a read gives it as ready."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7c2a2f5e91e
+        name: "The skill says to leave a sub-assembly that reads as blocked to the person, who drops it or has it started."
       - key: 01a298c6-b80d-72be-b5a4-7a206909dd25
         name: "The skill says to cut each sub-assembly's branch from the main's base branch, not from the main's branch."
       - key: 01a298c6-b80d-72be-b5a4-7a218eea12a1
@@ -400,13 +406,29 @@ requirements:
       - key: 01a298c6-b80d-72be-b5a4-7a25f022b5ae
         name: "The skill says that a sub-assembly's intent is the main's, with the aims the split gives it."
       - key: 01a298c6-b80d-72be-b5a4-7a2635336312
-        name: "The skill says to take the part from the brief, as the main's approved spec diff has it, and to record the `spec-change` view without sending an approval."
+        name: "The skill says to write the part onto the tree with `loft yard assembly part`, as the main's approved spec diff has it, and to record the `spec-change` view without sending an approval."
       - key: 01a298c6-b80d-72be-b5a4-7a27a52dea30
         name: "The skill says that a part that needs a change goes through the main's Specify, for the person to send the main back."
       - key: 01a2bc0a-10bc-7633-9fb1-b7c6b3a0f7ca
         name: "The skill says that where the sub-assembly's view differs from its part, the agent corrects the tree and records the view again, or asks the person whether to send the main back."
       - key: 01a2bc0a-10bc-7633-9fb1-b7c769135039
         name: "The skill says that the turn of a sub-assembly's agent at Specify may end once it has asked the person, with no approval of its own."
+  - key: 01a2bc0a-10bc-7633-9fb1-b7c88eed68b7
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent of a sub-assembly to raise each gap that its Build finds in its part in the main's Yard Log, as a question that names the gap."
+    criteria:
+      - key: 01a2bc0a-10bc-7633-9fb1-b7c9a8928996
+        name: "The skill says to name in the gap the nodes of the part it stands on."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7ca6f1240cf
+        name: "The skill says that the person decides the gap in the main, by sending the main back to Specify or by setting the gap aside."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7cbd400b457
+        name: "The skill says to record the gap in the main's Yard Log even where the sub-assembly also records a decision of its own on it."
+      - key: 01a2bc2b-34fd-70b3-a409-1450650d73d9
+        name: "The skill says to send the gap question in a stage of the main's Build."
+      - key: 01a2bc2b-34fd-70b3-a409-14519af94a26
+        name: "The skill says to go on building without waiting on the gap question, since the person decides it in the main."
   - key: 01a298c6-b80d-72be-b5a4-7a28ac27564a
     statement:
       form: ubiquitous

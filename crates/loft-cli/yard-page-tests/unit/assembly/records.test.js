@@ -941,7 +941,7 @@ test('a task is folded to its title unless it is active', () => {
   }
 });
 
-test('the agent that worked on a task is its assignee, or where it has none the agent that made it active', () => {
+test("the agent that worked on a task is its assignee, or where it has none the agent that made it active, except on a main's task for a sub-assembly, which names the sub-assembly", () => {
   const made = delivered();
   const { importing } = made.blocks;
   const agent = () => taskRows(made)[1].querySelector('.task-agent');
@@ -955,6 +955,10 @@ test('the agent that worked on a task is its assignee, or where it has none the 
   delete importing.version.body.assignee;
   importing.executions = [];
   assert.equal(name(), 'main agent', 'a task done that was never active is the work of the agent that says so');
+  made.assembly.subAssemblies = [{ number: 1, name: 'Import' }];
+  Object.assign(importing.version.body, { subAssembly: 1, assignee: MAIN });
+  importing.executions = [{ started: T('12:10'), ended: T('12:12'), by: MAIN }];
+  assert.equal(name(), 'Sub-assembly 1. Import', "a main's task for a sub-assembly, whoever made it active");
 });
 
 test('a task with no assignee that no agent has started says that no agent works on it yet', () => {

@@ -1,11 +1,12 @@
 //! The sections of a station's brief that carry what the person sent the station: the return
 //! that started the cycle, with its reason and the issues it names; each issue still open that
-//! the person answered with the station; and each rejection that named the station but went
-//! back first, with the answers given together with it, to an earlier one.
+//! the person answered with the station; each rejection that named the station but went
+//! back first, with the answers given together with it, to an earlier one; and each gap of a
+//! main's sub-assemblies the person has yet to answer.
 
 use serde_json::{Value, json};
 use yardlog::YardLog;
-use yardlog::assembly::returns::rejections_left_for;
+use yardlog::assembly::returns::{gaps, rejections_left_for};
 use yardlog::assembly::{qa, titles};
 use yardlog::log::Block;
 use yardlog::record::assembly::{Assembly, Cycle, Ending, Return};
@@ -39,7 +40,53 @@ pub(super) fn sections(
         fields["rejections"] = rejections;
         text.push(section);
     }
+    if let Some((gaps, section)) = gapped(log) {
+        fields["gaps"] = gaps;
+        text.push(section);
+    }
     text
+}
+
+/// Each gap of the main's sub-assemblies still open, by its key, its id, its prompt, the
+/// sub-assembly that raised it and the nodes it stands on, and the section of the brief that lists
+/// them, where there is any (the Feature "Raise a spec gap in the main").
+fn gapped(log: &YardLog) -> Option<(Value, String)> {
+    let (listed, lines): (Vec<Value>, Vec<String>) = (gaps::open(log).into_iter())
+        .map(|(block, question, gap)| {
+            let mut listed = json!({
+                "key": block.key.to_string(),
+                "id": block.id.to_string(),
+                "prompt": question.prompt,
+            });
+            if let (Some(all), Value::Object(raised)) = (listed.as_object_mut(), render::gap(gap)) {
+                all.extend(raised);
+            }
+            let on: Vec<String> = (gap.nodes.iter())
+                .map(|node| format!("the {} `{}` (\"{}\")", node.kind, node.key, node.name))
+                .collect();
+            let on = if on.is_empty() {
+                "on no node of its part".to_owned()
+            } else {
+                format!("on {}", on.join(", "))
+            };
+            let line = format!(
+                "- `{}`, of sub-assembly {} (\"{}\"), {on}: {}",
+                block.id, gap.sub.number, gap.sub.name, question.prompt
+            );
+            (listed, line)
+        })
+        .unzip();
+    if listed.is_empty() {
+        return None;
+    }
+    let section = format!(
+        "## The spec gaps its sub-assemblies raised\n\nThe person has yet to answer these gaps \
+         that its sub-assemblies found in their parts, by sending the Assembly back to Specify or \
+         setting a gap aside. Each by its id, with the sub-assembly that raised it and the nodes it \
+         stands on.\n\n{}",
+        lines.join("\n")
+    );
+    Some((Value::Array(listed), section))
 }
 
 /// The return that started `cycle`: the one the cycle before it ended with, where it sent the

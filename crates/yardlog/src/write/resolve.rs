@@ -3,15 +3,17 @@
 //! approval or a plan serves, the parts of an intent and of an answer, a task's type, the spec
 //! nodes a task serves or a decision bears on, and why a task was dropped; an issue and the issue a
 //! task closes are named by key; an issue's options are QA and each station before it; a base-move
-//! question keeps what its move touched and holds the options `loft` gives it; a task made done
-//! records the branch's head; and a decision records which agent or person took it.
+//! question keeps what its move touched and holds the options `loft` gives it, as a gap does, which
+//! names its sub-assembly and nodes in full; a task made done records the branch's head; and a
+//! decision records which agent or person took it.
 
 use std::collections::BTreeMap;
 
 use super::{Context, Facts, Refusal};
 use crate::assembly::base_move;
 use crate::assembly::gates::served;
-use crate::input::{Fault, Input, IssueInput, Request, Taker};
+use crate::assembly::returns::gaps;
+use crate::input::{Fault, GapInput, Input, IssueInput, Request, Taker};
 use crate::log::{Given, YardLog};
 use crate::record::body::{BaseMove, Body, Issue, Question, TakenBy, Task, TaskState, TaskType};
 use crate::record::keys::{BlockKey, Handle};
@@ -58,9 +60,12 @@ pub(super) fn body(
         (
             Body::Question(question),
             Request::Question {
-                issue, base_move, ..
+                issue,
+                base_move,
+                gap,
+                ..
             },
-        ) => Body::Question(asked(log, keys, question, (issue, base_move), facts)),
+        ) => Body::Question(asked(log, keys, question, (issue, base_move, gap), facts)),
         (
             Body::Task(mut task),
             Request::Task {
@@ -90,40 +95,55 @@ pub(super) fn body(
             {
                 decision.bears_on.clone_from(&held.bears_on);
             }
-            decision.taken_by = match taken_by {
-                None => None,
-                Some(Taker::Agent) => Some(TakenBy::Agent {
-                    agent: context.agent.clone(),
-                    model: facts.model.clone(),
-                }),
-                Some(Taker::Person) => {
-                    Some(person(log, decision.question, facts).ok_or_else(|| {
-                        Refusal::Faults(vec![Fault::at(
-                            input,
-                            "takenBy",
-                            "says the person took it, and no person is known: neither an \
-                             answer to its question nor git's `user.name` and `user.email`",
-                        )])
-                    })?)
-                }
-            };
+            decision.taken_by = taker(log, input, (decision.question, *taken_by), context, facts)?;
             Body::Decision(decision)
         }
         (body, _) => body,
     })
 }
 
-/// Completes `question`, written to `log` with the issue it raises or the commit of the base whose
-/// move it asks about, as the batch names them: an issue's question names its view by key, a
-/// base-move question keeps the full id of the commit its name resolved to and what git says of
-/// its move, and either holds the options `loft` gives.
+/// Who took the decision `input` writes, as the batch says in `taken_by`: the writing agent with
+/// its model, or the person who answered the question `question` it settles, else the person behind
+/// the writing session; a refusal where it says the person took it and no person is known.
+fn taker(
+    log: &YardLog,
+    input: &Input,
+    (question, taken_by): (Option<BlockKey>, Option<Taker>),
+    context: &Context,
+    facts: &Facts,
+) -> Result<Option<TakenBy>, Refusal> {
+    Ok(match taken_by {
+        None => None,
+        Some(Taker::Agent) => Some(TakenBy::Agent {
+            agent: context.agent.clone(),
+            model: facts.model.clone(),
+        }),
+        Some(Taker::Person) => Some(person(log, question, facts).ok_or_else(|| {
+            Refusal::Faults(vec![Fault::at(
+                input,
+                "takenBy",
+                "says the person took it, and no person is known: neither an answer to its \
+                 question nor git's `user.name` and `user.email`",
+            )])
+        })?),
+    })
+}
+
+/// Completes `question`, written to `log` with the issue it raises, the commit of the base whose
+/// move it asks about or the gap it raises, as the batch names them: an issue's question names its
+/// view by key, a base-move question keeps the full id of the commit its name resolved to and what
+/// git says of its move, a gap names its sub-assembly and nodes as the main's approved spec diff
+/// has them, and each holds the options `loft` gives.
 fn asked(
     log: &YardLog,
     keys: &BTreeMap<Handle, BlockKey>,
     mut question: Question,
-    (issue, base_move): (&Option<IssueInput>, &Option<String>),
+    (issue, base_move, gap): (&Option<IssueInput>, &Option<String>, &Option<GapInput>),
     facts: &Facts,
 ) -> Question {
+    if let Some(gap) = gap {
+        gaps::raise(log, &mut question, gap);
+    }
     question.issue = issue.as_ref().map(|issue| match issue {
         IssueInput::Run(run) => Issue::Run(*run),
         IssueInput::Finding { view, rule, node } => Issue::Finding {

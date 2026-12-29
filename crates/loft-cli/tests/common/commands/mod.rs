@@ -3,6 +3,7 @@
 //! command to a rule read it; the first argument is the subcommand, which names its schema.
 
 mod fixture;
+mod split;
 
 use loftspec::model::node::Node;
 
@@ -43,7 +44,7 @@ pub type Entry = (&'static str, &'static [&'static str], Fixture, &'static str);
 
 /// Each command by the slug of its Feature, with the arguments that run it, its fixture and its
 /// schema. `import v1` keeps the schema `import`, released before a second import source existed.
-pub const COMMANDS: [Entry; 56] = [
+pub const COMMANDS: [Entry; 57] = [
     (
         "the-yard-provider-hook",
         &["yard", "hook", "--provider", "grok-build"],
@@ -381,6 +382,14 @@ pub const COMMANDS: [Entry; 56] = [
         ],
         Fixture::Clean,
         "yard-assembly-size",
+    ),
+    // In the sub-assembly's worktree, the part of its main's approved spec diff is written onto
+    // the tree.
+    (
+        "write-a-sub-assembly-s-part-onto-its-tree",
+        &["yard", "assembly", "part", "--session", "s1"],
+        Fixture::SubAssembly,
+        "yard-assembly-part",
     ),
     // The protocol needs no repository.
     (

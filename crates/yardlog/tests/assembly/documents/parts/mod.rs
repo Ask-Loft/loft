@@ -3,6 +3,8 @@
 //! they need; the main keeps what no sub-assembly's part holds, and the part of a sub-assembly it
 //! dropped. The approval of the spec diff gives each sub-assembly a part its own tests can measure.
 
+mod carried;
+
 use std::collections::BTreeSet;
 
 use serde_json::{Value, json};
@@ -78,6 +80,7 @@ fn planned(name: &str, aim: u32) -> SubPlan {
         name: Some(name.to_owned()),
         aims: vec![aim],
         size: Some(Size::Medium),
+        waits_on: Vec::new(),
         hidden_by: Some("A flag keeps it off.".to_owned()),
     }
 }

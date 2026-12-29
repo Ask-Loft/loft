@@ -1,5 +1,6 @@
 // Yard Client's hooks: once `loft yard protocol` shows that the `loft` the plugin runs speaks a
-// protocol this mod speaks, they register Yard's tools, keep a page server running, send the
+// protocol this mod speaks, they register Yard's tools, which the Yard home records once a session
+// for `loft yard doctor`, keep a page server running, send the
 // agent's questions, plans and tasks to Yard Log and the session's events to the page server.
 // Otherwise they leave Claude Code as it is and tell the person once (the Features "Yard's tools",
 // "Keep the mod and loft in step" and "Start with the session"). Where the protocol is one this
@@ -78,6 +79,22 @@ export async function ensureYardAtTurn($: EngineInterface): Promise<void> {
   if (state.isOn) await relist($)
   else if (!state.checked.has(checkKey(session, root))) await ensureYard($, root, session)
   if (state.isOn) state.listed.add(session)
+  if (state.isOn) void recordRegistration($, root)
+}
+
+/**
+ * Has the Yard home record, once a session, that the mod registered Yard's tools in it, so that
+ * `loft yard doctor --session` can tell whether the session sees them (the Feature "Yard's tools").
+ * It runs after any record of the session a `/clear` or a resume continues; a `loft` that keeps no
+ * such record refuses it, and is let be.
+ */
+async function recordRegistration($: EngineInterface, cwd: string): Promise<void> {
+  const session = await continued($)
+  if (state.registered.has(session)) return
+  state.registered.add(session)
+  const tools = toolsOf(state.settings.protocol ?? PROTOCOLS.oldest).map(name => `mcp__${PLUGIN}__${name}`)
+  const stdin = JSON.stringify({ session, tools })
+  await yard($, state.settings, cwd, ['claude', 'hook', '--registered'], { stdin, beyond: false }).catch(() => undefined)
 }
 
 /**
@@ -143,6 +160,7 @@ async function turnOn($: EngineInterface, cwd: string, doc: Doc, protocol: numbe
   state.settings.actions = actionsOf(doc)
   state.adapter = protocol >= 2 ? descriptor(PLUGIN_VERSION, protocol) : undefined
   await registerTools($, toolsOf(protocol))
+  void recordRegistration($, cwd)
   if (protocol >= INDEPENDENT) state.box.relay = state.settings
   else state.box.tokenPath = await tokenPathOf($, doc.home)
   // Where `loft` translates the observation format this mod writes, it is sent observations;

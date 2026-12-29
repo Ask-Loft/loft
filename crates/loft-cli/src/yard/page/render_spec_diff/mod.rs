@@ -7,11 +7,12 @@
 //! its counts of nodes by kind, the size it measures with the flag a measure of L or XL raises, how
 //! the approval that follows it answers the intent, and its blast radius apart from what it adds:
 //! each node of the base revision it changes or removes, and each decision it supersedes or
-//! retires.
+//! retires. A sub-assembly's spec diff is its part of its main's, from its start ([`took`]).
 
 mod answered;
 mod measure;
 mod named;
+pub mod took;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -24,7 +25,7 @@ use yardlog::record::datum::Datum;
 use yardlog::record::line::{GateId, SPEC_APPROVED};
 use yardlog::{Key, YardLog};
 
-pub use answered::{answer_names, beyond_the_intent, document_fields};
+pub use answered::{answer_names, beyond_the_intent};
 pub use measure::whose_part;
 pub use named::{around, named};
 

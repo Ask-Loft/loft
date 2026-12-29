@@ -22,7 +22,7 @@ import { cycleFigures, cycleHead } from './cycle.js';
 import { intentPanel, showSpecDiff, specDiffPanel } from './documents.js';
 import { graphView } from './graph/graph.js';
 import { assemblyLine, stationState } from './line.js';
-import { marksOf, study } from './marks.js';
+import { gapsOf, marksOf, study } from './marks.js';
 import { qaRecord } from './qa/qa.js';
 import { shipRecord } from './ship.js';
 import { subAssembliesPanel } from './split.js';
@@ -116,7 +116,7 @@ function stationRecord(log, assembly, station, cycle, context) {
   }
   const notes = stages.flatMap((/** @type {any} */ stage) => stage.blocks.filter((/** @type {any} */ block) => block.kind === 'note'));
   const held = { ...log, stages };
-  const drawing = { ...context, marks: marksOf(log, assembly, context.links), replaced: replacedDecisions(log), bannered: true, begun: true };
+  const drawing = { ...context, marks: marksOf(log, assembly, context.links), gap: gapsOf(assembly, context.links), replaced: replacedDecisions(log), bannered: true, begun: true };
   const blockContext = timelineContext(held, drawing);
   // The Assembly's view began the draw of the page's folds for its whole Yard Log, so that those
   // of the stations and cycles not shown are kept.

@@ -93,7 +93,7 @@ test('every command Yard Client runs is loftCommand with --format json, quietly,
   await $.tool.call({ tool: 'mcp__loft__yard_close' })
   await w.clock.advance(5000)
   const subs = new Set(yardRuns(w).map(run => run.split(' ')[0]))
-  expect([...subs].sort()).toEqual(['answer', 'close', 'protocol', 'read', 'serve', 'wait', 'write'])
+  expect([...subs].sort()).toEqual(['answer', 'claude', 'close', 'protocol', 'read', 'serve', 'wait', 'write'])
   for (const run of w.state.runs) {
     expect(run.argv.slice(0, 4)).toEqual(['pnpm', 'exec', 'loft', 'yard'])
     expect(run.argv.slice(-2)).toEqual(['--format', 'json'])

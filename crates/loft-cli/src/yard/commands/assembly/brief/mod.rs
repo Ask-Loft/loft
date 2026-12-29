@@ -34,7 +34,7 @@ use crate::yard::caller::Caller;
 use crate::yard::failure::{self, Failure};
 use crate::yard::working_tree::{Follows, target};
 
-pub const SCHEMA: &str = "loft-yard-assembly-brief/1";
+pub const SCHEMA: &str = "loft-yard-assembly-brief/2";
 const BRIEFED: &str = "briefed";
 const NONE: &str = "none";
 const PLAIN: &str = "The branch's Yard Log is a plain one, so no brief";

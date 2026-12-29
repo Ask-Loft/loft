@@ -3,13 +3,15 @@
 //! alone. The Loft mod posts the tool calls, in the background, so the hooks keep the edits under
 //! `spec/` they hear for the guards, each with its place among the events logged, until the
 //! session ends: a guard hears an edit though the mod's event of it is still to come, and hears it
-//! where it was made though that event comes after what ended its stretch of `spec`.
+//! where it was made though that event comes after what ended its stretch of `spec`. The file also
+//! keeps what the session saw of Yard's tools ([`super::tools`]).
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use yardlog::Agent;
+use yardlog::{Agent, Time};
 
 use super::legacy;
+use super::tools::{Registered, Sight};
 use crate::yard::failure::Failure;
 use crate::yard::hosts::translator::{self, Activity, Moment, Observation, Prepared, Translated};
 use crate::yard::session::event::names_spec;
@@ -35,9 +37,25 @@ pub struct Session {
     /// call's id as that `loft` named a file by it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     migrated_runs: Vec<(String, Vec<String>)>,
+    /// What the session saw of Yard's tools: the mod's registration of them and its first call
+    /// of one.
+    #[serde(flatten)]
+    sight: Sight,
 }
 
 impl Session {
+    /// Keeps the mod's registration of Yard's tools in the session, unless one is kept already.
+    pub fn register(&mut self, registered: Registered) {
+        self.sight.register(registered);
+    }
+
+    /// Keeps the session's first call of one of Yard's tools, where `moment` starts it, at `at`.
+    pub fn heard(&mut self, moment: &Moment, at: Time) {
+        if let Moment::ToolStart(tool, _) = moment {
+            self.sight.heard(tool.name(), at);
+        }
+    }
+
     /// The events the guards hear of the session beside its event log.
     pub fn held(&self) -> Vec<Value> {
         self.spec_edits.clone()

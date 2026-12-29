@@ -9,7 +9,7 @@ import { start, TREE, world, yardRuns, type Engine, type World } from './yard-wo
  */
 function briefed(cycle: string, station = 'Specify', number = 1, assembly = 'asm-1', workedEarlier = false) {
   return {
-    schema: 'loft-yard-assembly-brief/1',
+    schema: 'loft-yard-assembly-brief/2',
     outcome: 'briefed',
     errors: [],
     tree: TREE,
@@ -233,7 +233,7 @@ test('after a compaction refused every time, the next turn end tries again', asy
 test('a branch with no Assembly to brief leaves the conversation as it is', async ($, on) => {
   const w = world(on, { protocol: 6 })
   await start($)
-  w.state.answers.assembly = { doc: { schema: 'loft-yard-assembly-brief/1', outcome: 'none', errors: [], tree: TREE, branch: 'main', note: 'The branch has no Yard Log, so no brief' } }
+  w.state.answers.assembly = { doc: { schema: 'loft-yard-assembly-brief/2', outcome: 'none', errors: [], tree: TREE, branch: 'main', note: 'The branch has no Yard Log, so no brief' } }
   await endTurn($, w)
   await endTurn($, w)
   expect(w.state.compactions).toEqual([])

@@ -147,9 +147,11 @@ a commit that changes them beside other files.
   history, served trees and control token. It also keeps events, heartbeats, read revisions,
   the comments each agent's wait returned (`comments.json`), continuations, the launches of T3 delegates with their links to their launchers
   (`delegates.json`), the sessions that asked for Yard where `loft.yard` is `request`, each
-  session's worktrees and main agent directory so work follows a stage to another worktree. Under
-  `claude/` it stores handoffs, permission modes, each session's translator activity and the
-  events the mod's observations came to. Under `grok-build*/` it stores each session's unposted
+  session's worktrees and main agent directory so work follows a stage to another worktree, and
+  the notices kept for each session about the other side of a split (`notices.json`). Under
+  `claude/` it stores handoffs, permission modes, each session's translator activity, with the
+  mod's registration of Yard's tools and the session's first call of one, which
+  `loft yard doctor --session` reads, and the events the mod's observations came to. Under `grok-build*/` it stores each session's unposted
   events, and under `github-copilot/` each session's unposted events, turns, call IDs and
   usage cursor. In connected mode it holds the outbox, `outbox/` with `outbox/dead/`, and the
   flush's `flush.json` and `flush.lock`.

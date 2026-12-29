@@ -28,6 +28,12 @@ requirements:
         name: "Each started sub-assembly reads where it stands as the list of Yard Logs reads an Assembly."
       - key: 01a298c6-b80e-71ca-aca9-dd5bdcd70526
         name: "A sub-assembly not yet started reads as not started, by the name the split gives it."
+      - key: 01a2bc0a-10be-7187-b2ae-a3df9d61e1d0
+        name: "A sub-assembly not yet started whose `waitsOn` names only merged sub-assemblies, or none, reads as ready to start once the main's plan is approved."
+      - key: 01a2bc0a-10be-7187-b2ae-a3e0fec92290
+        name: "A sub-assembly not yet started that waits on one neither shipped nor dropped reads as waiting, naming each such one."
+      - key: 01a2bc0a-10be-7187-b2ae-a3e1be909758
+        name: "A sub-assembly not yet started that waits on a dropped one is marked blocked, naming the dropped one and saying that the person drops the blocked one or has it started."
       - key: 01a298c6-b80e-71ca-aca9-dd5cec43eedd
         name: "A pull request gives its number and its state, and links to its address."
       - key: 01a29d45-27e6-757a-8d52-6cad760f3c12

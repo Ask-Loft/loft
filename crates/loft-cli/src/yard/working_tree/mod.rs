@@ -5,6 +5,8 @@
 //! of its chain, with the time of the write and its place in the order of the machine's writes,
 //! which says which was last where two fall in one second.
 
+pub mod last;
+
 use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value, json};
@@ -285,6 +287,12 @@ pub fn resolve(home: Option<&Home>, agent: &Agent, dir: &Path) -> Result<PathBuf
     let Some(home) = home else {
         return Ok(dir.to_owned());
     };
+    Ok(working(home, agent, dir)?.unwrap_or_else(|| dir.to_owned()))
+}
+
+/// The worktree whose Yard Log holds the working stage of `agent`, in `dir`, as [`resolve`] finds
+/// it; none where no worktree its session wrote in holds one.
+fn working(home: &Home, agent: &Agent, dir: &Path) -> Result<Option<PathBuf>, Failure> {
     let own = in_own_worktree(home, agent, dir)?;
     let (trees, launchers) = reach(home, agent, dir)?;
     let holding = trees
@@ -297,7 +305,7 @@ pub fn resolve(home: Option<&Home>, agent: &Agent, dir: &Path) -> Result<PathBuf
             }
         })
         .map(|each| (each.tree, each.last));
-    Ok(choose(holding).unwrap_or_else(|| dir.to_owned()))
+    Ok(choose(holding))
 }
 
 /// Whether a command follows the agent's work into its working tree, or stays in its directory

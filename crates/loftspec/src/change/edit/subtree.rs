@@ -47,6 +47,129 @@ impl OwnedNode {
             Self::Interface(node) => Node::Interface(node),
         }
     }
+
+    /// The node alone: its own content, every field but the nodes beneath it, which it holds none
+    /// of.
+    #[must_use]
+    pub fn alone(&self) -> Self {
+        let mut node = self.clone();
+        node.exchange(&mut Children::default());
+        node
+    }
+
+    /// The node with its own content and the nodes beneath `old`, in `old`'s place: a Component
+    /// replacing a root Component keeps its slug, and a root Component replacing a nested one
+    /// leaves its slug.
+    pub(super) fn adopting(mut self, mut old: Self) -> Self {
+        let mut beneath = Children::default();
+        old.exchange(&mut beneath);
+        self.exchange(&mut beneath);
+        match (self, old) {
+            (Self::Component(component), Self::RootComponent(RootComponent { slug, .. })) => {
+                Self::RootComponent(RootComponent { slug, component })
+            }
+            (Self::RootComponent(root), Self::Component(_)) => Self::Component(root.component),
+            (node, _) => node,
+        }
+    }
+
+    /// Swaps the nodes beneath this one with `children`, list by list, for each list its kind
+    /// holds.
+    fn exchange(&mut self, children: &mut Children) {
+        use std::mem::swap;
+        let Children {
+            sections,
+            feature_groups,
+            features,
+            requirements,
+            criteria,
+            components,
+            constraints,
+            quality_attributes,
+        } = children;
+        match self {
+            Self::Product(node) => {
+                swap(&mut node.feature_groups, feature_groups);
+                swap(&mut node.constraints, constraints);
+            }
+            Self::FeatureGroup(node) => {
+                swap(&mut node.features, features);
+                swap(&mut node.constraints, constraints);
+                swap(&mut node.quality_attributes, quality_attributes);
+            }
+            Self::Feature(node) => {
+                swap(&mut node.requirements, requirements);
+                swap(&mut node.quality_attributes, quality_attributes);
+            }
+            Self::Requirement(node) => swap(&mut node.criteria, criteria),
+            Self::RootComponent(RootComponent {
+                component: node, ..
+            })
+            | Self::Component(node) => {
+                swap(&mut node.components, components);
+                swap(&mut node.constraints, constraints);
+                swap(&mut node.quality_attributes, quality_attributes);
+            }
+            Self::Interface(node) => {
+                swap(&mut node.requirements, requirements);
+                swap(&mut node.constraints, constraints);
+                swap(&mut node.quality_attributes, quality_attributes);
+            }
+            Self::Criterion(_)
+            | Self::Constraint(_)
+            | Self::QualityAttribute(_)
+            | Self::Section(_) => {}
+        }
+        swap(self.sections(), sections);
+    }
+
+    /// The Sections beneath a node of any kind.
+    fn sections(&mut self) -> &mut Vec<Section> {
+        match self {
+            Self::Product(node) => &mut node.details.sections,
+            Self::FeatureGroup(node) => &mut node.details.sections,
+            Self::Feature(node) => &mut node.details.sections,
+            Self::Requirement(node) => &mut node.details.sections,
+            Self::Criterion(node) => &mut node.details.sections,
+            Self::RootComponent(node) => &mut node.component.details.sections,
+            Self::Component(node) => &mut node.details.sections,
+            Self::Constraint(node) => &mut node.details.sections,
+            Self::QualityAttribute(node) => &mut node.details.sections,
+            Self::Interface(node) => &mut node.details.sections,
+            Self::Section(node) => &mut node.sections,
+        }
+    }
+}
+
+/// The nodes beneath a node, list by list.
+#[derive(Default)]
+struct Children {
+    sections: Vec<Section>,
+    feature_groups: Vec<FeatureGroup>,
+    features: Vec<Feature>,
+    requirements: Vec<Requirement>,
+    criteria: Vec<Criterion>,
+    components: Vec<Component>,
+    constraints: Vec<Constraint>,
+    quality_attributes: Vec<QualityAttribute>,
+}
+
+/// A node of any kind, cloned. A root Component is cloned as a Component, without its slug.
+impl From<Node<'_>> for OwnedNode {
+    fn from(node: Node<'_>) -> Self {
+        match node {
+            Node::Product(node) => Self::Product(node.clone()),
+            Node::FeatureGroup(node) => Self::FeatureGroup(node.clone()),
+            Node::Feature(node) => Self::Feature(node.clone()),
+            Node::Requirement(node) => Self::Requirement(node.clone()),
+            Node::Criterion(node) => Self::Criterion(node.clone()),
+            Node::Component(node) => Self::Component(node.clone()),
+            Node::Constraint(node) => Self::Constraint(node.clone()),
+            Node::QualityAttribute(node) => Self::QualityAttribute(node.clone()),
+            Node::Section(node) => Self::Section(node.clone()),
+            Node::Interface(node) => Self::Interface(node.clone()),
+        }
+    }
 }
 
 macro_rules! owned_from {

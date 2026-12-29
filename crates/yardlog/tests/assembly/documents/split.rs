@@ -1,6 +1,7 @@
 //! The split of an Assembly's work, which its intent holds: the sub-assemblies it splits into, in
-//! order, each with its name, the aims it meets, its size and how its part is kept from the
-//! system's users until the main Assembly ships.
+//! order, each with its name, the aims it meets, its size, the sub-assemblies before it whose
+//! merges it waits on and how its part is kept from the system's users until the main Assembly
+//! ships.
 
 use serde_json::{Value, json};
 use yardlog::record::intent::{Size, SubPlan};
@@ -16,6 +17,13 @@ fn sub(name: &str, aims: &Value) -> Value {
     json!({"name": name, "aims": aims, "size": "M", "hiddenBy": "A flag keeps it off."})
 }
 
+/// [`sub`], waiting on the sub-assemblies `waits`.
+fn waiting(name: &str, aims: &Value, waits: &Value) -> Value {
+    let mut sub = sub(name, aims);
+    sub["waitsOn"] = waits.clone();
+    sub
+}
+
 /// [`whole`]'s intent, whose two aims `split` splits.
 fn split(split: &Value) -> Value {
     let mut batch = whole();
@@ -24,22 +32,27 @@ fn split(split: &Value) -> Value {
 }
 
 #[test]
-fn an_intent_holds_its_split_in_order_each_sub_assembly_with_its_aims_size_and_hidden_by() {
+fn an_intent_holds_its_split_in_order_each_sub_assembly_with_its_aims_size_waits_on_and_hidden_by()
+{
     let mut log = started();
     let batch = split(&json!([
         sub("The shelf", &json!([1])),
-        sub("The door", &json!([2]))
+        waiting("The door", &json!([2]), &json!([1]))
     ]));
     send(&mut log, &json!([batch]), 1);
-    let planned = |name: &str, aim: u32| SubPlan {
+    let planned = |name: &str, aim: u32, waits_on: Vec<u32>| SubPlan {
         name: Some(name.to_owned()),
         aims: vec![aim],
         size: Some(Size::Medium),
+        waits_on,
         hidden_by: Some("A flag keeps it off.".to_owned()),
     };
     assert_eq!(
         held(&log).split,
-        [planned("The shelf", 1), planned("The door", 2)]
+        [
+            planned("The shelf", 1, vec![]),
+            planned("The door", 2, vec![1])
+        ]
     );
     assert_eq!(read_back(&log), log);
 }
@@ -97,6 +110,37 @@ fn a_sub_assembly_s_size_in_neither_shape_is_refused_naming_its_number_and_both_
                 .all(|(_, message)| !message.contains("loft yard assembly size")),
             "{size}: {found:?}"
         );
+    }
+}
+
+#[test]
+fn a_split_whose_waits_on_names_no_sub_assembly_before_it_is_refused_naming_each_and_the_number() {
+    let batch = split(&json!([
+        waiting("The shelf", &json!([1]), &json!([1])),
+        waiting("The door", &json!([2]), &json!([1, 2, 3]))
+    ]));
+    let log = started();
+    let found = refused_sent(&log, &json!([batch]));
+    assert_eq!(found.len(), 3, "{found:?}");
+    for words in [
+        "the sub-assembly 1 (\"The shelf\") waits on 1, which is not before it in the split",
+        "the sub-assembly 2 (\"The door\") waits on 2, which is not before it in the split",
+        "the sub-assembly 2 (\"The door\") waits on 3, which the split does not hold",
+    ] {
+        assert!(says(&found, "split", words), "{words}: {found:?}");
+    }
+    assert!(
+        says(&found, "split", "so that none waits on another in a circle"),
+        "{found:?}"
+    );
+    for (given, words) in [
+        (json!([0]), "no sub-assembly's number"),
+        (json!(["one"]), "no sub-assembly's number"),
+        (json!(1), "is not a list"),
+    ] {
+        let unwritten = split(&json!([waiting("The shelf", &json!([1]), &given)]));
+        let found = unread(&json!([unwritten]));
+        assert!(says(&found, "split.1.waitsOn", words), "{given}: {found:?}");
     }
 }
 

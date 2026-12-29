@@ -1,5 +1,6 @@
 //! Starting a sub-assembly (the Feature "Start a sub-assembly"). Its main Assembly, at Build with
-//! its plan approved, names in an open task the sub-assembly of its split that works it. The
+//! its plan approved, names in an open task the sub-assembly of its split that works it, which
+//! starts once no sub-assembly its `waitsOn` names is neither shipped nor dropped. The
 //! sub-assembly's Yard Log opens as an Assembly's whose root names the main's Yard Log, the main's
 //! stage that holds the task and the task as its parent, on the main's base branch, under the
 //! name the split gives it. The person agreed its intent when they agreed the main's: its cycle at
@@ -11,6 +12,7 @@
 //! back.
 
 use crate::actor::act::{Actor, Agent, Time};
+use crate::assembly::sub_assemblies::waits::{self, Readiness};
 use crate::assembly::{answered, ended, gates};
 use crate::input::{AnswerInput, ApprovalInput, Input, IntentInput, Request};
 use crate::log::{Block, MainRef, Parent, Version, YardLog};
@@ -75,6 +77,11 @@ pub enum Unsplit {
     Unnamed { task: Handle },
     #[error("the task `{task}` names a sub-assembly that started already, on `{branch}`")]
     Started { task: Handle, branch: String },
+    #[error(
+        "{sub} waits on {waited}, neither shipped nor dropped: it starts once each it waits on has \
+         merged, and the main's last session is told once the last of them merges"
+    )]
+    Waiting { sub: String, waited: String },
 }
 
 /// What the sub-assembly whose start names the task `named`, by its id or its key, takes from
@@ -147,9 +154,28 @@ pub(super) fn task_named<'a>(log: &'a YardLog, named: &str) -> Option<(&'a Block
     }
 }
 
-/// The sub-assembly of `main`'s split that the open task `task`, of the block `block`, names and
-/// that has not started.
+/// The sub-assembly of `main`'s split that the open task `task`, of the block `block`, names, that
+/// has not started and that waits on none that is neither shipped nor dropped.
 fn planned<'a>(main: &'a YardLog, block: &Block, task: &Task) -> Result<&'a SubPlan, Unsplit> {
+    let (number, planned) = unstarted(main, block, task)?;
+    let Some(Readiness::Waiting(at_work)) = waits::readiness(main, number) else {
+        return Ok(planned);
+    };
+    let named = |number: u32| answered::sub_of_main_in_words(main, number);
+    let waited: Vec<String> = at_work.into_iter().map(named).collect();
+    Err(Unsplit::Waiting {
+        sub: named(number),
+        waited: waited.join(" and "),
+    })
+}
+
+/// The sub-assembly of `main`'s split, with its number, that the open task `task`, of the block
+/// `block`, names and that has not started.
+fn unstarted<'a>(
+    main: &'a YardLog,
+    block: &Block,
+    task: &Task,
+) -> Result<(u32, &'a SubPlan), Unsplit> {
     let id = || block.id.clone();
     if task.state != TaskState::Open {
         return Err(Unsplit::NotOpen {
@@ -168,6 +194,7 @@ fn planned<'a>(main: &'a YardLog, block: &Block, task: &Task) -> Result<&'a SubP
         });
     }
     (gates::agreed(main).and_then(|intent| answered::sub(intent, sub.number)))
+        .map(|planned| (sub.number, planned))
         .ok_or_else(|| Unsplit::Unnamed { task: id() })
 }
 

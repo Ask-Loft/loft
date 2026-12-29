@@ -140,14 +140,20 @@ fn optional_figure(fields: &mut Fields<'_>, name: &'static str) -> Read<Option<u
 fn write_sub_plan(planned: &SubPlan) -> Out {
     let mut entry = Vec::new();
     optional(&mut entry, "name", planned.name.as_ref());
+    let numbers = |numbers: &[u32]| {
+        let numbers = numbers
+            .iter()
+            .map(|number| Out::Integer(u64::from(*number)));
+        Out::Sequence(numbers.collect())
+    };
     if !planned.aims.is_empty() {
-        let aims = (planned.aims.iter())
-            .map(|aim| Out::Integer(u64::from(*aim)))
-            .collect();
-        entry.push(("aims", Out::Sequence(aims)));
+        entry.push(("aims", numbers(&planned.aims)));
     }
     if let Some(size) = planned.size {
         entry.push(("size", token(size.as_str())));
+    }
+    if !planned.waits_on.is_empty() {
+        entry.push(("waitsOn", numbers(&planned.waits_on)));
     }
     optional(&mut entry, "hiddenBy", planned.hidden_by.as_ref());
     Out::Mapping(entry)
@@ -155,16 +161,23 @@ fn write_sub_plan(planned: &SubPlan) -> Out {
 
 fn read_sub_plan(node: &Node) -> Read<SubPlan> {
     let mut fields = Fields::of(node)?;
-    let aim = |node: &Node| {
-        let number = super::reader::scalar(node)?;
-        (number.parse::<u32>().ok())
-            .filter(|number| *number > 0)
-            .ok_or_else(|| at(node.position, format!("`{number}` is no aim's number")))
+    let numbered = |whose: &'static str| {
+        move |node: &Node| {
+            let number = super::reader::scalar(node)?;
+            (number.parse::<u32>().ok())
+                .filter(|number| *number > 0)
+                .ok_or_else(|| at(node.position, format!("`{number}` is no {whose}'s number")))
+        }
     };
     let planned = SubPlan {
         name: fields.optional_text("name")?,
-        aims: fields.list("aims")?.iter().map(aim).collect::<Read<_>>()?,
+        aims: (fields.list("aims")?.iter())
+            .map(numbered("aim"))
+            .collect::<Read<_>>()?,
         size: fields.optional_word("size", Size::parse)?,
+        waits_on: (fields.list("waitsOn")?.iter())
+            .map(numbered("sub-assembly"))
+            .collect::<Read<_>>()?,
         hidden_by: fields.optional_text("hiddenBy")?,
     };
     fields.finish()?;

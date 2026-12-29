@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "loft-yard-assembly-brief-1.json",
-  "title": "The result of `loft yard assembly brief --format json`, version 1: the brief of the station the branch's Assembly stands at, what that station takes from the stations before it for the cycle it is in, or the error that stopped the command",
+  "$id": "loft-yard-assembly-brief-2.json",
+  "title": "The result of `loft yard assembly brief --format json`, version 2: the brief of the station the branch's Assembly stands at, what that station takes from the stations before it for the cycle it is in, or the error that stopped the command",
   "oneOf": [
     {
       "type": "object",
@@ -135,12 +135,19 @@
             }
           }
         },
+        "gaps": {
+          "description": "On a main Assembly, each gap its sub-assemblies raised that the person has yet to answer, in the order they were raised",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/gap"
+          }
+        },
         "text": {
           "description": "The brief in Markdown: the station's inputs from the stations before it, and nothing else of them, for an agent to start the station from",
           "type": "string"
         },
         "schema": {
-          "const": "loft-yard-assembly-brief/1"
+          "const": "loft-yard-assembly-brief/2"
         },
         "outcome": {
           "description": "`briefed` where the branch's Assembly is at work, paused or waiting at a station, and `none` for a plain Yard Log, a branch with none, and a shipped or dropped Assembly",
@@ -165,7 +172,7 @@
       ],
       "properties": {
         "schema": {
-          "const": "loft-yard-assembly-brief/1"
+          "const": "loft-yard-assembly-brief/2"
         },
         "outcome": {
           "const": "error"
@@ -219,6 +226,75 @@
             },
             "review": {
               "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "gap": {
+      "description": "A gap in the spec that a sub-assembly raised in the main's Yard Log: its key, its id, its prompt, the sub-assembly that raised it and the nodes of its part it stands on",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "id",
+        "prompt",
+        "subAssembly",
+        "nodes"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "subAssembly": {
+          "description": "The sub-assembly that raised the gap, by its number in the split, its name and its branch",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "number",
+            "name",
+            "branch"
+          ],
+          "properties": {
+            "number": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "name": {
+              "type": "string"
+            },
+            "branch": {
+              "type": "string"
+            }
+          }
+        },
+        "nodes": {
+          "description": "The nodes of the sub-assembly's part the gap stands on, each by its key, its kind and its name",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "kind",
+              "name"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
             }
           }
         }
