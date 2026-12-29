@@ -36282,6 +36282,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/start.rs"
         name: "a_start_whose_base_names_no_branch_of_the_repository_is_refused_and_changes_no_file"
         body: fac5edb6fd9a6ff1faddef44762a98db920464213188fa9a0a5e882ac2235a81
+      - file: "crates/loft-cli/tests/yard/assembly/start.rs"
+        name: "the_refusal_of_a_missing_base_says_whether_base_or_the_default_named_it"
+        body: 2d63a50a34826dcf7809711b24119fb5ffdaa90d907f799bbbd9e0d65196b8aa
   - node: 01a2bc0a-10bc-7633-9fb1-b79ec81d1a16
     reviewed: 06550858b01b4158aee4edcfb9f4304d9be3aded4e73fd4947ae3d73ad517516
     tests:
@@ -36291,6 +36294,9 @@ links:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_head_a_clone_keeps_of_its_remote_names_no_base"
         body: 4a6d6c5a63794dc4291ef5821ac6267c3877d582af8b6776e25570778dbbbe78
+      - file: "crates/loft-cli/tests/yard/assembly/start.rs"
+        name: "the_refusal_of_a_missing_base_says_whether_base_or_the_default_named_it"
+        body: 2d63a50a34826dcf7809711b24119fb5ffdaa90d907f799bbbd9e0d65196b8aa
   - node: 01a2bc0a-10bc-7633-9fb1-b79fd98dcde7
     reviewed: a44347d927e62852eb28379b23f46ca859f76b597cb5742a657a59b7c163e706
     tests:

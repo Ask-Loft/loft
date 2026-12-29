@@ -216,6 +216,23 @@ fn a_start_whose_base_names_no_branch_of_the_repository_is_refused_and_changes_n
 }
 
 #[test]
+fn the_refusal_of_a_missing_base_says_whether_base_or_the_default_named_it() {
+    let refusal = |extra: &[&str]| {
+        let (_, refused) = start(&Yard::new(), extra);
+        refused["errors"][0]["message"].as_str().unwrap().to_owned()
+    };
+    let named = refusal(&["--base", "trunk"]);
+    assert!(named.contains("`--base` names `trunk`"), "{named}");
+    assert!(!named.contains("default"), "{named}");
+    let defaulted = refusal(&["--default-base", "trunk"]);
+    assert!(defaulted.contains("default base `trunk`"), "{defaulted}");
+    assert!(
+        defaulted.contains("git names no local branch this one was cut from"),
+        "{defaulted}"
+    );
+}
+
+#[test]
 fn a_start_takes_a_remote_tracking_branch_or_the_one_remote_s_branch_of_that_name_as_base() {
     let remote = |remotes: &[&str]| {
         let mut yard = Yard::new();

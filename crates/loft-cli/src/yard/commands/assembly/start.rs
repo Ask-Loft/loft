@@ -121,7 +121,7 @@ fn attempt(dir: &Path, args: StartArgs) -> Result<Value, Failure> {
         return Err(branch.refused(&held, vec![own_base(&name)]));
     }
     if !opened.known {
-        return Err(branch.refused(&held, vec![missing_base(&base)]));
+        return Err(branch.refused(&held, vec![missing_base(&base, args.base.is_some())]));
     }
     let opening = Start {
         branch: name.clone(),
