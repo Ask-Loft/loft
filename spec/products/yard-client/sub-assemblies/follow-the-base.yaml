@@ -171,6 +171,8 @@ requirements:
         name: "A rebase or a merge whose move git cannot measure is refused even after the person answered with a rebase, the refusal quoting git's reason and saying to find why git cannot measure it rather than to ask the person."
       - key: 01a2c2c6-aae7-76bf-abe5-66786952b526
         name: "A rebase or a merge of `FETCH_HEAD`, or of a commit's id, whose commit holds the base as git last fetched it brings the base and is refused, though that base does not hold the commit."
+      - key: 01a2c37f-2533-7291-b70c-411c99468f55
+        name: "A rebase or a merge of a commit that the local base branch holds and the base as git last fetched it does not hold, by any name, brings the base and is refused, though that base does not hold the commit."
   - key: 01a298d5-86f0-75c5-89ca-82b9d669ee40
     statement:
       form: state_driven
