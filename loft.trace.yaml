@@ -35749,7 +35749,7 @@ links:
         name: "a_read_records_the_merge_commit_that_brought_yard_log_into_the_base_branch"
         body: 27fb6b8605f979f55c75bfd7215b1f8cb9e75692869d92505a9e0bbacbdd81dd
   - node: 01a2c049-eab2-7572-a70c-a2279a9f9815
-    reviewed: 7e7368c9ee859e36a586e4c845fc5e8f24da38fa363f56b33fcb42ea6572058a
+    reviewed: 41e9814a60a06c95c48debaecedf82ad20cae521e49d9e0ca99734fca5065719
     tests:
       - file: "crates/yardlog/tests/assembly/endings/seen.rs"
         name: "a_commit_that_added_yard_log_before_the_cycle_under_way_gives_the_head_at_the_last_change"
@@ -35830,7 +35830,7 @@ links:
         name: "the_page_s_read_from_a_tree_on_the_base_branch_records_no_merge_and_needs_no_person"
         body: b2610b7d0af0f329e953d15602fc6786cb4e160c38a6308669deed0b63348fe6
   - node: 01a2c0b6-2f7b-763b-a020-a08eb7b8e578
-    reviewed: b40400902a403cb96137c29d4f2c18a1062e89e551aef5a082543304278c61f0
+    reviewed: af27fb8a2446242f67862ff1642fc7bed0fc22010b4af171a5925003e5c46de7
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/seen.rs"
         name: "a_publish_recorded_from_the_base_branch_records_the_merge_first"
