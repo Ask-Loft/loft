@@ -29238,6 +29238,9 @@ links:
   - node: 01a2bdf9-4a1d-73e2-b008-6d4afc6c73af
     reviewed: 0c35c7ee9ebd5aaa35c53a08985dbdc728b91fc7dabf8c574005c196722826fe
     unverified: "Guidance an agent reads and acts on; the skill text states it in references/reviewing.md, read it there."
+  - node: 01a2bdcb-8504-70af-b3de-ea0e5ad44b25
+    reviewed: e5009a2fbfdd723922c7550bee4a36a6eef4a86343864ff0cae336cc81ebf91b
+    unverified: "Guidance an agent reads and acts on; the skill text states it in references/reviewing.md, read it there."
   - node: 01a154c3-02c1-74da-a483-d4a041349c8a
     reviewed: e55f1d5c33304fd89330385c37d66c59b4f336f42e598e4912e4c9adcdbfc632
     unverified: "Guidance an agent reads and acts on; the skill text states it in references/reviewing.md, read it there."
