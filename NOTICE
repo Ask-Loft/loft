@@ -37,8 +37,22 @@ crates/loft-cli/yard-page/vendor/README.md records where it comes from. elkjs is
 the Eclipse Public License 2.0 or the GNU General Public License 3.0 or later, and Loft uses it
 under the Eclipse Public License 2.0. Its source code is available under the Eclipse Public
 License 2.0 at https://github.com/kieler/elkjs/tree/0.12.1, and that of the release 0.12.1 of the
-Eclipse Layout Kernel it compiles at https://github.com/eclipse-elk/elk/tree/v0.12.1. The license
-reads:
+Eclipse Layout Kernel it compiles at https://github.com/eclipse-elk/elk/tree/v0.12.1.
+
+elkjs compiles four libraries into its script, which keeps none of their notices. Guava 31.1
+(https://github.com/google/guava), Copyright (C) The Guava Authors, and the runtime of GWT 2.13.0
+(https://www.gwtproject.org), Copyright Google Inc., are released under the Apache License 2.0,
+whose text is Loft's own LICENSE. EMF for GWT 2.12.4 (https://github.com/Axellience/emfgwt),
+Copyright (c) 2002-2012 IBM Corporation and others, is released under the Eclipse Public License
+1.0, and Loft passes it on under the Eclipse Public License 2.0, as section 7 of the 1.0 allows.
+Its source code is available under the Eclipse Public License at
+https://repo1.maven.org/maven2/com/genmymodel/emf/gwt/emf-common/2.12.4/emf-common-2.12.4-sources.jar
+and
+https://repo1.maven.org/maven2/com/genmymodel/emf/gwt/emf-ecore/2.12.4/emf-ecore-2.12.4-sources.jar.
+Xtext's Xbase library 2.36.0, Copyright (c) itemis AG and others, is released under the Eclipse
+Public License 2.0, and its source code is available under that license at
+https://github.com/eclipse-xtext/xtext/tree/v2.36.0. The Eclipse Public License 2.0, under which
+Loft uses ELK, EMF for GWT and Xbase, reads:
 
 # Eclipse Public License - v 2.0
 

@@ -19409,19 +19409,19 @@ links:
     tests:
       - file: "crates/loft-cli/tests/release/notice.rs"
         name: "the_notices_name_every_work_the_page_vendors_with_its_release_and_copyright"
-        body: 4dac9a971a97c8975c94dd4b2918664626c428cfcced5e7db9b83235c838c318
+        body: 20a897c7b377b0a6804f021d68ba3c7fc3e9ba6734fe86ef9fa6e550b0d0944b
   - node: 01a29cc5-97b0-73b7-bd4a-c6eecf3fe8e0
     reviewed: 21e23be08bc86be5389ea48df9705163ec9f7a2707e7ff7b673f81ba31c2d566
     tests:
       - file: "crates/loft-cli/tests/release/notice.rs"
         name: "the_notices_hold_the_whole_license_of_every_work_the_page_vendors"
-        body: adc3d8f8c8709648ecc6d83c6bd29d3f11d0fa46d81700b60a8b9179bea9bdff
+        body: cbd0073300ff9350fba40432378deb11bab20e74cb898bdf38f362810c000983
   - node: 01a2bba4-fc02-7330-a377-5175c2b8743c
-    reviewed: f3e25ee9ec0aef114bca9da5dc236c0d85984801722f6a5cf18648668314618e
+    reviewed: aaf93f3292e9656d067f36feb4f0f81125bebfb9ba2da5477dc8dca711c02dd3
     tests:
       - file: "crates/loft-cli/tests/release/notice.rs"
-        name: "the_notices_say_where_to_get_elk_s_source_under_its_license"
-        body: b64167acfb5873d697eb7570b18e24745ec7d705f1e752e48cb7f990db386c2d
+        name: "the_notices_say_where_to_get_the_source_of_elk_and_of_each_library_compiled_into_it"
+        body: ad7bd2775c7fa8f723fc45f551285e0decc46c0c33bbb9cb4f1a3dc906a872e1
   - node: 01a29cc5-97b0-73b7-bd4a-c6ef2885d7ef
     reviewed: 46dccf6dd0c88382dad1306661d6c668231fe5923e4dc59131c8b2e8f9b436ee
     tests:

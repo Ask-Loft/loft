@@ -26,10 +26,18 @@ section.
   Eclipse Layout Kernel, <https://github.com/eclipse-elk/elk/tree/v0.12.1>, as elkjs's release
   notes say. `NOTICE` says where to get it, as the Eclipse Public License asks of whoever
   distributes the compiled script.
+- Compiled in, as elkjs's `build.gradle` names them, with none of their notices kept: Guava 31.1
+  and the runtime of GWT 2.13.0, under the Apache License 2.0; EMF for GWT 2.12.4, under the
+  Eclipse Public License 1.0, whose source code is the sources jars
+  <https://repo1.maven.org/maven2/com/genmymodel/emf/gwt/emf-common/2.12.4/emf-common-2.12.4-sources.jar>
+  and
+  <https://repo1.maven.org/maven2/com/genmymodel/emf/gwt/emf-ecore/2.12.4/emf-ecore-2.12.4-sources.jar>;
+  Xtext's Xbase library 2.36.0, under the Eclipse Public License 2.0, whose source code is
+  <https://github.com/eclipse-xtext/xtext/tree/v2.36.0>.
 
 `scripts/vendor-elk.sh` writes both files from the registry. To move to another release, change
-the version there and here, the address of the source code included, run it, record the new
-digest here, and follow the last section.
+the version there and here, the addresses of the source code and the libraries compiled in
+included, run it, record the new digest here, and follow the last section.
 
 # Inter, as the Yard page sets its text in it
 
@@ -49,7 +57,11 @@ the new digest here, and follow the last section.
 
 Every file here but this README is a work that `loft` embeds or the license beside it. The table
 `WORKS` of `crates/loft-cli/tests/release/notice.rs` lists each work with its license, the release
-and the copyright recorded here, and the package it comes from. The repository's `NOTICE` names
-each work by that release and copyright and holds its license whole. After a work moves to another
-release, or a new one comes here, change `NOTICE` and that table, then run the page's tests: the
-test fails on a file the table does not list, and until the table, this README and `NOTICE` agree.
+and the copyright recorded here, the package it comes from, the script that vendors it and where
+its source code is; the table `COMPILED_IN` beside it lists the libraries compiled into ELK's
+script. The repository's `NOTICE` names each work by that release and copyright, holds its license
+whole and says where to get the source code that the Eclipse Public License asks for. After a work
+moves to another release, or a new one comes here, change `NOTICE` and those tables, then run
+`cargo nextest run -p loft-cli release::notice`. It fails on a file that git keeps here and the
+table does not list, on a library that ELK's script names and `COMPILED_IN` does not, and until the
+tables, this README, `NOTICE` and the vendoring scripts agree.
