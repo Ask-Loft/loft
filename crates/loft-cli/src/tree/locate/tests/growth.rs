@@ -6,7 +6,6 @@
 //! as it lies, so its file takes twice the tests nested twice as deep to grow four times.
 
 use std::fmt::{self, Write as _};
-use std::thread;
 use std::time::{Duration, Instant};
 
 use loftspec::inspect::trace::ParsedFile;
@@ -14,34 +13,22 @@ use loftspec::inspect::trace::ParsedFile;
 use super::super::{Grammar, script};
 use super::locate;
 
-/// The stack each measurement runs on, wide enough that how deep a file nests never decides
-/// whether it is read: only its time is measured here. A test's canonical text is read by a
-/// recursion as deep as the test's syntax nests, and Go's `TestDeep` holds every level of its file.
-const STACK: usize = 64 * 1024 * 1024;
-
 /// Requires that `timed` takes less than eight times as long at four times `small` as at `small`.
+/// The locator walks a file without recursion, so these files, however deep, are read on the
+/// test's own thread; the `deep` tests hold that walk to a stack of 1 MiB.
 ///
 /// Other work on the machine can only lengthen a run, so the shortest runs count: of five at the
 /// small size, and of as many at the large one as it takes to keep the bound, up to five.
-fn assert_growth(small: usize, timed: impl Fn(usize) -> Duration + Send + 'static) {
+fn assert_growth(small: usize, timed: impl Fn(usize) -> Duration) {
     let large = small * 4;
-    let (least, most) = thread::Builder::new()
-        .name("growth".to_owned())
-        .stack_size(STACK)
-        .spawn(move || {
-            let least = (0..5).map(|_| timed(small)).min().expect("five runs");
-            let mut most = Duration::MAX;
-            for _ in 0..5 {
-                most = most.min(timed(large));
-                if most < least * 8 {
-                    break;
-                }
-            }
-            (least, most)
-        })
-        .expect("the thread starts")
-        .join()
-        .unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+    let least = (0..5).map(|_| timed(small)).min().expect("five runs");
+    let mut most = Duration::MAX;
+    for _ in 0..5 {
+        most = most.min(timed(large));
+        if most < least * 8 {
+            break;
+        }
+    }
     assert!(
         most < least * 8,
         "{small} took {least:?} and {large} took {most:?}"
@@ -52,9 +39,9 @@ fn assert_growth(small: usize, timed: impl Fn(usize) -> Duration + Send + 'stati
 /// `check` then reads what was located there.
 fn located(
     path: &'static str,
-    file: impl Fn(usize) -> String + Send + 'static,
-    check: impl Fn(usize, &ParsedFile) + Send + 'static,
-) -> impl Fn(usize) -> Duration + Send + 'static {
+    file: impl Fn(usize) -> String,
+    check: impl Fn(usize, &ParsedFile),
+) -> impl Fn(usize) -> Duration {
     move |n| {
         let text = file(n);
         let start = Instant::now();
