@@ -154,6 +154,41 @@ fn a_merged_pull_request_ships_the_assembly_at_no_station_with_every_gate_passed
 }
 
 #[test]
+fn an_assembly_whose_agent_closed_yard_log_with_its_pull_request_open_ships_on_its_merge() {
+    let yard = approved_to_ship();
+    pr(&yard, "open", &[]);
+    assert!(yard.run(&["close", "--session", "s1"]).status.success());
+    let closed = yard.read("s1", &[])["yardLog"]["closed"].clone();
+    let before = snapshot(&yard.scratch.0);
+    for state in ["closed", "open"] {
+        let (output, refused) = pr(&yard, state, &[]);
+        assert_eq!(output.status.code(), Some(1), "{state}");
+        assert_eq!(refused["errors"][0]["kind"], "closed", "{refused}");
+        let message = refused["errors"][0]["message"].as_str().unwrap();
+        assert!(
+            message.contains("takes the record of the merge alone"),
+            "{message}"
+        );
+        assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+    }
+    let (output, shipped) = pr(&yard, "merged", &["--merge-commit", "m5m5m5m"]);
+    assert!(output.status.success(), "{shipped}");
+    assert_eq!(shipped["outcome"], "shipped");
+    let read = yard.read("s1", &[]);
+    assert_eq!(
+        read["yardLog"]["closedBy"], "agent",
+        "the agent's close is kept"
+    );
+    assert_eq!(read["yardLog"]["closed"], closed);
+    let assembly = &read["yardLog"]["assembly"];
+    assert_eq!(assembly["state"], "shipped", "{assembly}");
+    assert_eq!(assembly["merged"]["commit"], "m5m5m5m");
+    assert_eq!(assembly["merged"]["source"], "forge");
+    let cycles = assembly["cycles"].as_array().unwrap();
+    assert_eq!(cycles.last().unwrap()["end"]["how"], "merged");
+}
+
+#[test]
 fn an_assembly_its_base_branch_holds_reads_as_shipped_and_not_yet_published() {
     let mut yard = approved_to_ship();
     pr(&yard, "open", &[]);

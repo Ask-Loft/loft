@@ -123,17 +123,17 @@ fn an_assembly_whose_agent_closed_yard_log_with_its_pull_request_recorded_open_r
     let mut log = approved();
     pull(&mut log, &forge("open", 13), &facts()).unwrap();
     close(&mut log, main_agent(), at(25)).unwrap();
-    assert_eq!(
-        pull(&mut log.clone(), &merged_pull(30, None), &facts()),
-        Err(Unshipped::Closed),
-        "a closed Yard Log takes no pull request"
+    assert!(
+        awaits_merge(&log),
+        "an agent that closed Yard Log may not come back to record the merge"
     );
-    assert!(awaits_merge(&log));
-    see(&mut log, "m1", 28, 40).unwrap();
-    assert_eq!(
-        log.assembly().unwrap().merged.as_ref().unwrap().commit,
-        "m1"
-    );
+    see(&mut log, "b1", 28, 40).unwrap();
+    let merged = log.assembly().unwrap().merged.as_ref().unwrap();
+    assert_eq!((merged.commit.as_str(), merged.at), ("b1", Some(at(28))));
+    assert_eq!(source(log.assembly().unwrap()), MergeSource::Base);
+    pull(&mut log, &merged_pull(50, None), &facts()).unwrap();
+    let merged = log.assembly().unwrap().merged.as_ref().unwrap();
+    assert_eq!(merged.commit, "m1", "a later forge record takes its place");
 }
 
 #[test]

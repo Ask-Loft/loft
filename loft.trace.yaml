@@ -35863,11 +35863,11 @@ links:
         name: "an_assembly_whose_pull_request_is_recorded_open_records_no_merge_and_its_figures_stop"
         body: 682bcec4e64f05296a7414cf56641600ebaedbcd4cd04cf3fb515bcc40964c9a
   - node: 01a2c0b6-7dc2-742b-b24e-0304bcdc81bd
-    reviewed: c0e8c28af4198d6d361607de9a9fab61ef573bf9c3466b05cd24e75a0b4eef50
+    reviewed: 0a9736731dadadea4fb07e05329d4a5be6db44eaf7d8176397ec9db6511784cc
     tests:
       - file: "crates/yardlog/tests/assembly/endings/seen.rs"
         name: "an_assembly_whose_agent_closed_yard_log_with_its_pull_request_recorded_open_records_the_merge"
-        body: c29adc6c9d7841c30a897f3c90bfc3de6726614ffd2237d9b7dc1a1a5da6ec6f
+        body: 9d01f6507d2764fc7266fb7334d229774b64a05fb09f082936208eb5ced6fe34
   - node: 01a23be9-04b6-7011-83c3-f805b66efc02
     reviewed: 42384dc5a445188ef19f604a00be2cbe3e3fc0b2fb65fbedefd5872051c530b9
     tests:
@@ -35895,6 +35895,42 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
         name: "an_assembly_its_base_branch_holds_reads_as_shipped_and_not_yet_published"
         body: f8e8ebaf1ba4c093fc680c676849fcd54ddae76c3c3ca6c2173bdef3f50442cf
+  - node: 01a2c113-93d2-7669-8c5a-bf3f92707f9e
+    reviewed: c190055f57d9ace38faf55cfc93e0b45c91cda212c016a03ed8d0e0abd3a8c3b
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/ship.rs"
+        name: "a_pull_request_recorded_as_merged_in_yard_log_its_agent_closed_ships_it_keeping_the_close"
+        body: bce7d975a9369972fb881f2311b796273e93dac5e775d88261aa35eac5bc8df8
+      - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
+        name: "an_assembly_whose_agent_closed_yard_log_with_its_pull_request_open_ships_on_its_merge"
+        body: b9e081db7de4e0e005e6a84921c338b26a55cbca174063db059884d1b6d9e9a9
+  - node: 01a2c113-93d2-7669-8c5a-bf405f9801a2
+    reviewed: 46c8d19fdc540226e65a2e9c50a8e19f2b28369a94ac2b70e5c479998a51ac95
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/ship.rs"
+        name: "a_pull_request_recorded_as_merged_in_yard_log_its_agent_closed_ships_it_keeping_the_close"
+        body: bce7d975a9369972fb881f2311b796273e93dac5e775d88261aa35eac5bc8df8
+      - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
+        name: "an_assembly_whose_agent_closed_yard_log_with_its_pull_request_open_ships_on_its_merge"
+        body: b9e081db7de4e0e005e6a84921c338b26a55cbca174063db059884d1b6d9e9a9
+  - node: 01a2c113-93d2-7669-8c5a-bf4206e11d08
+    reviewed: 573772def4d9c58dc76fc4eeaa7ed57b88921b2a16ff658fa1d0293b1454ff5a
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/ship.rs"
+        name: "a_pull_request_recorded_open_or_closed_in_yard_log_its_agent_closed_is_refused_and_nothing_changes"
+        body: 8f9e3b1ecfa3907b78197cce765b58a7517dc06974bd0dad52febe9cc61555ad
+      - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
+        name: "an_assembly_whose_agent_closed_yard_log_with_its_pull_request_open_ships_on_its_merge"
+        body: b9e081db7de4e0e005e6a84921c338b26a55cbca174063db059884d1b6d9e9a9
+  - node: 01a2c113-93d2-7669-8c5a-bf43ed79e662
+    reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/ship.rs"
+        name: "a_pull_request_recorded_open_or_closed_in_yard_log_its_agent_closed_is_refused_and_nothing_changes"
+        body: 8f9e3b1ecfa3907b78197cce765b58a7517dc06974bd0dad52febe9cc61555ad
+      - file: "crates/loft-cli/tests/yard/assembly/endings/ship.rs"
+        name: "an_assembly_whose_agent_closed_yard_log_with_its_pull_request_open_ships_on_its_merge"
+        body: b9e081db7de4e0e005e6a84921c338b26a55cbca174063db059884d1b6d9e9a9
   - node: 01a23be9-04b6-7011-83c3-f8083b760476
     reviewed: 7e82213962d8a3467bfe9fc271ef1b2542f822561b75ff47c77e42a7c7fcaecd
     tests:
