@@ -37410,6 +37410,18 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/mod.rs"
         name: "the_spec_diff_gives_its_counts_and_its_blast_radius_apart_from_what_it_adds"
         body: 021ea5c72e3c85e08a6f73b50d5dd886876e80e370c7dab6c0ce159a804503b3
+  - node: 01a2bdcb-850b-7653-835e-8171849705ae
+    reviewed: 99cf1e4e25e5ff5c1905fb6a8bf8ab88795f960fa4b0d35e1c81b1d0c3726ca2
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/files.rs"
+        name: "an_assembly_s_spec_diff_gives_each_changed_file_by_its_path_and_how_it_changed"
+        body: 604a309eaf4c04b049075bda793d9a4290d7151f16a37d89cfc6c5b614625869
+  - node: 01a2bdcb-850b-7653-835e-81720fd85be9
+    reviewed: 92d4d28e8cca8087e3555ab29a897d79801afebe14aebc9d0245903933b009fe
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/files.rs"
+        name: "a_spec_diff_that_changes_only_a_file_does_not_read_as_no_change"
+        body: cecc75eb523ebdac5337619933c682b5d25613f777d411c96b793413da21e694
   - node: 01a280cd-0240-77bd-b875-4b21469ad0bc
     reviewed: 54fca001a09739b0e2a678124656ec1da7d7e82a714cfe492b18fd7c6f9e50d0
     tests:
@@ -38166,6 +38178,39 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "the_brief_says_whether_the_session_that_asks_recorded_anything_before_the_cycle_began"
         body: d97d4562850a132d82110345d25bb64d3d70b58b1127611e6b5483b4aca2e27b
+  - node: 01a2bdcb-850b-7653-835e-817466dfd781
+    reviewed: 2755b117603bb64e43b39f9c4b5ecbc3d28f5ac93de35f1765c185e02aa63201
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/files.rs"
+        name: "at_build_the_brief_gives_each_changed_file_by_its_path_and_how_it_changed"
+        body: 7d7ac18c6b065717525904221796e71d7fadfcfdc984a2aa503537f8dce5875e
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/files.rs"
+        name: "a_spec_diff_of_files_and_nodes_gives_both_in_the_briefs_and_no_approval_text"
+        body: 9fcf5599a9a196aa4a48e737afca7a361a9b01559b90f1673e0fd6cbc553318f
+  - node: 01a2bdcb-850b-7653-835e-817584bc9b38
+    reviewed: aa030c60e1d6871920d15baf69538f9f055d70e144a3d21bc5cf6b1e7749beff
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/files.rs"
+        name: "at_qa_the_brief_gives_each_changed_file_by_its_path_and_how_it_changed"
+        body: 73fe8223b2910dffef6e68dbf04465d4f019cffbddd4ee146643d49dd7ba2120
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/files.rs"
+        name: "a_spec_diff_of_files_and_nodes_gives_both_in_the_briefs_and_no_approval_text"
+        body: 9fcf5599a9a196aa4a48e737afca7a361a9b01559b90f1673e0fd6cbc553318f
+  - node: 01a2bdcb-850b-7653-835e-8176ad3cdbcf
+    reviewed: 024878106c9bfc8ae7fe20729dfb99f48b3fe147e0282a930a718e41ac472ade
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/files.rs"
+        name: "where_only_a_file_changed_the_briefs_say_that_no_node_changes_and_not_that_nothing_does"
+        body: 9b95d393c2e186135d4e20ef11ae9c989079a57da5e2870ee69d5c7cbfa19d33
+  - node: 01a2bdcb-850b-7653-835e-81776400d218
+    reviewed: b06adfb877c5c374e99f9bfaba6fa3d147bdc3da8f30b0dbb53f0ee55388e17e
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/files.rs"
+        name: "where_only_a_file_changed_the_briefs_give_the_answer_the_person_approved"
+        body: e9de4b84e6ef9c9c1370bd3799b5a0757a8f6e25149949cb7758c8b5dcd263df
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/files.rs"
+        name: "where_only_a_file_changed_the_briefs_give_the_words_of_an_approval_with_no_answer"
+        body: 5affae6374e779f27e3092778437292a4d865b23522aa086f4eaa6729ec7c5e8
   - node: 01a24043-6b89-71c6-bc34-9e549affc4aa
     reviewed: 1f19869cbdcd3b837ec9441e45fb9b3e712a6976f528ba5abc6d50b90f06609a
     tests:

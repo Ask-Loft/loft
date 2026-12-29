@@ -1,9 +1,9 @@
 //! An Assembly's spec diff as a read gives it (the Feature "Specify the intent"): the
 //! `spec-change` view the person's approval of spec approved followed, pinned when the gate
 //! passed, or while the gate is not passed the latest such view recorded at Specify; never the
-//! agent's account of it. With it come its counts of nodes by kind, and its blast radius apart
-//! from what it adds: each node of the base revision it changes or removes, and each decision it
-//! supersedes or retires.
+//! agent's account of it. With it come each file beside the document it adds, changes or removes,
+//! its counts of nodes by kind, and its blast radius apart from what it adds: each node of the
+//! base revision it changes or removes, and each decision it supersedes or retires.
 
 mod answered;
 mod named;
@@ -26,7 +26,7 @@ pub fn of(log: &YardLog) -> Option<Value> {
     let (block, version, pinned) = chosen(log)?;
     let loft = loft(version)?;
     let report = Value::from(&loft.report);
-    let lists = lists(&report);
+    let (lists, files) = (lists(&report), files(&report));
     let mut fields = Map::new();
     fields.insert("view".to_owned(), json!(block.key.to_string()));
     fields.insert("id".to_owned(), json!(block.id.as_str()));
@@ -40,8 +40,9 @@ pub fn of(log: &YardLog) -> Option<Value> {
     }
     fields.insert(
         "unchanged".to_owned(),
-        json!(lists.iter().all(Vec::is_empty)),
+        json!(files.is_empty() && lists.iter().all(Vec::is_empty)),
     );
+    fields.insert("files".to_owned(), json!(files));
     fields.insert("counts".to_owned(), counts(&lists));
     fields.insert("blastRadius".to_owned(), blast_radius(&lists, &report));
     if let Some(answered) = answered::of(log) {
@@ -148,6 +149,14 @@ fn lists(report: &Value) -> [Vec<Value>; 3] {
     ["added", "changed", "removed"].map(|list| listed(&base[list]))
 }
 
+/// Each of `spec/lint.yaml` and `spec/berth.yaml` that a `spec-change` view's report gives as
+/// added, changed or removed, by its path and its change: none where the `loft` that recorded it
+/// compared nodes and decisions alone.
+fn files(report: &Value) -> Vec<Value> {
+    let files = report["status"]["base"]["files"].as_array();
+    files.cloned().unwrap_or_default()
+}
+
 /// The report of a `spec-change` view, where the version is one.
 fn loft(version: &Version) -> Option<&Loft> {
     match &version.body {
@@ -252,7 +261,14 @@ fn blast_radius(lists: &[Vec<Value>; 3], report: &Value) -> Value {
 mod tests {
     use serde_json::json;
 
-    use super::{blast_radius, listed};
+    use super::{blast_radius, files, listed};
+
+    #[test]
+    fn a_report_that_an_earlier_loft_recorded_without_the_files_gives_none() {
+        let base = json!({"added": [], "changed": [], "removed": []});
+        let given = files(&json!({"status": {"base": base}}));
+        assert!(given.is_empty(), "{given:?}");
+    }
 
     #[test]
     fn a_decision_the_spec_diff_supersedes_is_listed_with_the_decision_that_supersedes_it() {

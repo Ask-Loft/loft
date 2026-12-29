@@ -1513,6 +1513,7 @@
             "version",
             "pinned",
             "unchanged",
+            "files",
             "counts",
             "blastRadius"
           ],
@@ -1538,8 +1539,32 @@
               "type": "string"
             },
             "unchanged": {
-              "description": "Whether the spec diff adds, changes and removes nothing",
+              "description": "Whether the spec diff adds, changes and removes nothing: no node, no decision and no file",
               "type": "boolean"
+            },
+            "files": {
+              "description": "Each of `spec/lint.yaml` and `spec/berth.yaml` that the spec diff adds, changes or removes; empty for a view recorded before views listed them",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "path",
+                  "change"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "change": {
+                    "enum": [
+                      "added",
+                      "changed",
+                      "removed"
+                    ]
+                  }
+                }
+              }
             },
             "counts": {
               "description": "The nodes the spec diff adds, changes and removes, for each kind",

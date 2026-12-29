@@ -1,0 +1,128 @@
+//! What the briefs of Build and QA say where the spec diff the person approved adds, changes or
+//! removes a file beside the document, `spec/lint.yaml` or `spec/berth.yaml`: each such file, and,
+//! where nothing else changed, that no node did, with what the person approved.
+
+use std::fs;
+
+use serde_json::{Value, json};
+
+use super::super::station_briefs::text_at;
+use super::super::{SERVED, answering, approve, gated, moving, specified, specifying};
+use crate::common::yard::{Yard, block, files};
+
+/// The line of a brief for each file that [`files::change`] leaves apart from the base.
+const LINES: [&str; 2] = [
+    "- changed file `spec/lint.yaml`",
+    "- added file `spec/berth.yaml`",
+];
+
+/// The brief at Build and the brief at QA of the Assembly in `yard`, whose agent is at Specify,
+/// once the person approved the spec diff that `batch` records and sends as `spec`.
+fn briefs(yard: &Yard, batch: &str) -> [String; 2] {
+    let sent = yard.write("s1", batch, &["--send"]);
+    assert_eq!(sent["outcome"], "written", "{sent}");
+    approve(yard, "spec");
+    yard.write("s1", &moving("specify", "build"), &[]);
+    let build = text_at(yard, "build");
+    yard.write("s1", &gated("plan", "build", "plan-approved"), &["--send"]);
+    approve(yard, "plan");
+    yard.write("s1", &moving("build", "qa"), &[]);
+    [build, text_at(yard, "qa")]
+}
+
+/// An Assembly at Specify whose tree differs from its base in the files alone.
+fn changing_the_files() -> Yard {
+    let yard = specifying(files::with_a_lint_configuration());
+    files::change(&yard);
+    yard
+}
+
+/// Asserts that `brief` gives each file on a line of its own.
+fn gives_each_file(brief: &str) {
+    for line in LINES {
+        assert!(brief.lines().any(|each| each == line), "{line}: {brief}");
+    }
+}
+
+#[test]
+fn at_build_the_brief_gives_each_changed_file_by_its_path_and_how_it_changed() {
+    let [build, _] = briefs(&changing_the_files(), &specified("view", "spec"));
+    gives_each_file(&build);
+}
+
+#[test]
+fn at_qa_the_brief_gives_each_changed_file_by_its_path_and_how_it_changed() {
+    let [_, qa] = briefs(&changing_the_files(), &specified("view", "spec"));
+    gives_each_file(&qa);
+}
+
+#[test]
+fn a_spec_diff_of_files_and_nodes_gives_both_in_the_briefs_and_no_approval_text() {
+    let yard = changing_the_files();
+    let share = "products/reading-list/sharing/share-a-list.yaml";
+    yard.scratch.edit(share, "link is refused.", "link fails.");
+    for brief in briefs(&yard, &specified("view", "spec")) {
+        gives_each_file(&brief);
+        let node = format!("`{SERVED}`: An edit made through the link fails.");
+        assert!(brief.contains(&node), "{brief}");
+        assert!(!brief.contains("It changes no"), "{brief}");
+        assert!(!brief.contains("### spec"), "{brief}");
+    }
+}
+
+#[test]
+fn where_only_a_file_changed_the_briefs_say_that_no_node_changes_and_not_that_nothing_does() {
+    for brief in briefs(&changing_the_files(), &specified("view", "spec")) {
+        assert!(brief.contains("It changes no node"), "{brief}");
+        assert!(!brief.contains("It changes nothing"), "{brief}");
+    }
+}
+
+/// The batch that records the view of the change at Specify and `approval` after it.
+fn viewed(approval: &Value) -> String {
+    json!([{"id": "view", "kind": "loft", "stage": "specify", "view": "spec-change"}, approval])
+        .to_string()
+}
+
+#[test]
+fn where_only_a_file_changed_the_briefs_give_the_answer_the_person_approved() {
+    let mut answer = answering("spec");
+    let held = "The declaration names the shelf's events.";
+    answer["answers"] = json!([{"to": 1, "metBy": [SERVED], "because": held}]);
+    for brief in briefs(&changing_the_files(), &viewed(&answer)) {
+        assert!(brief.contains("### spec\n\n1. A reader keeps a shelf."));
+        let met = brief.lines().find(|line| line.contains(SERVED));
+        assert!(
+            met.is_some_and(|line| line.contains("criterion AC-")),
+            "{brief}"
+        );
+        assert!(brief.contains(held), "{brief}");
+    }
+}
+
+/// Leaves the intent the person agreed with its words alone, as an earlier `loft` recorded it.
+fn without_aims(yard: &Yard) {
+    let order = block(&yard.read("s1", &[]), "order")["key"].clone();
+    let name = format!("{}.yaml", order.as_str().unwrap());
+    let file = yard.folder("feature").join(name);
+    let text = fs::read_to_string(&file).unwrap();
+    let from = text.find("        aims:\n").expect("the intent holds aims");
+    let to = from + text[from..].find("    responses:\n").unwrap();
+    fs::write(file, format!("{}{}", &text[..from], &text[to..])).unwrap();
+}
+
+#[test]
+fn where_only_a_file_changed_the_briefs_give_the_words_of_an_approval_with_no_answer() {
+    let yard = changing_the_files();
+    without_aims(&yard);
+    let words = json!({"id": "spec", "kind": "approval", "stage": "specify", "title": "Watched",
+                       "gate": "spec-approved", "markdown": "It declares the shelf's events."});
+    for brief in briefs(&yard, &viewed(&words)) {
+        gives_each_file(&brief);
+        assert!(
+            brief.contains("### Watched\n\nIt declares the shelf's events."),
+            "{brief}"
+        );
+        assert!(!brief.contains("It changes nothing"), "{brief}");
+    }
+}

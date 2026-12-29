@@ -1,5 +1,5 @@
 //! The points of the agreed intent in a station's brief, by their numbers: as Specify takes them,
-//! each with its reason, and as Build and QA take a spec diff that changes nothing, each with the
+//! each with its reason, and as Build and QA take a spec diff that changes no node, each with the
 //! spec nodes that meet it.
 
 use std::collections::BTreeSet;

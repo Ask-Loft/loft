@@ -55,8 +55,8 @@ fn intent(log: &YardLog) -> String {
     )
 }
 
-/// The spec diff the person approved, as it was pinned, with each node and decision it adds,
-/// changes or removes, or with its answer to the intent where it changes nothing.
+/// The spec diff the person approved, as it was pinned, with each file, node and decision it adds,
+/// changes or removes, and with its answer to the intent where it changes no node or decision.
 fn spec_diff(log: &YardLog, tree: &Path) -> String {
     let (Some(diff), Some(nodes)) = (render_spec_diff::of(log), render_spec_diff::nodes(log))
     else {
@@ -78,6 +78,9 @@ fn spec_diff(log: &YardLog, tree: &Path) -> String {
             at("commit").unwrap_or_else(|| "unrecorded".to_owned())
         ),
     ];
+    let files: Vec<String> = (diff["files"].as_array().into_iter().flatten())
+        .map(file_line)
+        .collect();
     let mut entries = Vec::new();
     for list in ["added", "changed", "removed"] {
         for entry in nodes[list].as_array().into_iter().flatten() {
@@ -85,14 +88,12 @@ fn spec_diff(log: &YardLog, tree: &Path) -> String {
         }
     }
     if entries.is_empty() {
-        let approved = approval(gates::spec_approval(log));
-        entries.push(match approved.map(|held| points::answer(log, tree, held)) {
-            Some(text) => format!(
-                "It changes nothing: the work builds on the specification as it stands, as the \
-                 approval the person approved says.\n\n{text}"
-            ),
-            None => "It changes nothing.".to_owned(),
-        });
+        let what = if files.is_empty() {
+            "nothing"
+        } else {
+            "no node"
+        };
+        entries.push(builds_on(log, tree, what));
     } else {
         entries.push(
             "`loft find <key>` names where each is written, and `loft status` compares the tree \
@@ -100,8 +101,33 @@ fn spec_diff(log: &YardLog, tree: &Path) -> String {
                 .to_owned(),
         );
     }
+    if !files.is_empty() {
+        lines.push(files.join("\n"));
+    }
     lines.push(entries.join("\n"));
     lines.join("\n\n")
+}
+
+/// That the spec diff changes `what`, which is "nothing" or "no node", with the answer the person
+/// approved, which names what the work builds on.
+fn builds_on(log: &YardLog, tree: &Path, what: &str) -> String {
+    let approved = approval(gates::spec_approval(log));
+    match approved.map(|held| points::answer(log, tree, held)) {
+        Some(text) => format!(
+            "It changes {what}: the work builds on the specification as it stands, as the \
+             approval the person approved says.\n\n{text}"
+        ),
+        None => format!("It changes {what}."),
+    }
+}
+
+/// The line of a file beside the document that the spec diff gives: how it changed, and its path.
+fn file_line(file: &Value) -> String {
+    format!(
+        "- {} file `{}`",
+        file["change"].as_str().unwrap_or_default(),
+        file["path"].as_str().unwrap_or_default()
+    )
 }
 
 /// The line of a node or decision `entry` the spec diff lists as `list`.
