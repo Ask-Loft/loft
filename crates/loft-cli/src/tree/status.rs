@@ -1,8 +1,9 @@
 //! `loft status` (the `loft status` Feature): where the tree stands, for an agent host or a
 //! person between edits. It reports the lock and whether the tree matches it, the state of the
-//! repository that holds it, and, with `--base <revision>`, the nodes and decisions added, changed
-//! and removed since HEAD left the revision. It writes nothing and exits 0 whatever it finds; a
-//! tree that does not read, a conflict record and a base it cannot read stop it with exit 1.
+//! repository that holds it, and, with `--base <revision>`, the nodes, the decisions and the files
+//! beside the document added, changed and removed since HEAD left the revision. It writes nothing
+//! and exits 0 whatever it finds; a tree that does not read, a conflict record and a base it
+//! cannot read stop it with exit 1.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -11,7 +12,7 @@ use loftspec::change::publish::{
     LOCK, Lock, Operation, ReadTree, RepoState, Root, first_difference,
 };
 use loftspec::codec::{Site, Sites};
-use loftspec::compare::diff::{content_changes, decision_changes};
+use loftspec::compare::diff::{FileDifference, content_changes, decision_changes, file_changes};
 use loftspec::identity::Key;
 use loftspec::ids::{DecisionId, NodeId};
 use loftspec::model::document::Document;
@@ -27,7 +28,7 @@ use crate::out::outln;
 use crate::stop::Stop;
 
 /// The schema `--format json` writes to, by name and version.
-const SCHEMA: &str = "loft-status/3";
+const SCHEMA: &str = "loft-status/4";
 const OUTCOME: &str = "reported";
 
 /// Where the tree stands: what `loft status` reports.
@@ -44,10 +45,11 @@ struct LockReport {
 }
 
 /// The nodes and decisions added, changed and removed since HEAD left `revision` at `commit`,
-/// each list its nodes and then its decisions.
+/// each list its nodes and then its decisions, and the files beside the document that differ.
 struct BaseReport {
     revision: String,
     commit: String,
+    files: Vec<FileDifference>,
     added: Vec<Listed>,
     changed: Vec<Listed>,
     removed: Vec<Listed>,
@@ -126,9 +128,10 @@ impl Report {
         })
     }
 
-    /// Adds the nodes and decisions `tree` added, changed and removed since `base`.
+    /// Adds the nodes, the decisions and the files beside the document that `tree` added, changed
+    /// and removed since `base`.
     pub fn compare(&mut self, base: &base::Tree, tree: &ReadTree) {
-        self.base = Some(base_report(base, tree.document(), tree.sites()));
+        self.base = Some(base_report(base, tree));
     }
 
     /// How each node and each decision of the tree differs from the base, `added` or `changed`, by
@@ -172,8 +175,10 @@ fn repository_error(error: StoreError) -> Stop {
     }
 }
 
-/// The nodes and decisions `document` added, changed and removed since `base`.
-fn base_report(base: &base::Tree, document: &Document, sites: &Sites) -> BaseReport {
+/// The nodes, the decisions and the files beside the document that `tree` added, changed and
+/// removed since `base`.
+fn base_report(base: &base::Tree, tree: &ReadTree) -> BaseReport {
+    let (document, sites) = (tree.document(), tree.sites());
     let nodes = content_changes(&base.document, document);
     let decisions = decision_changes(&base.document, document);
     let now = Elements::of(document, sites);
@@ -186,6 +191,7 @@ fn base_report(base: &base::Tree, document: &Document, sites: &Sites) -> BaseRep
     BaseReport {
         revision: base.revision.clone(),
         commit: base.commit.clone(),
+        files: file_changes(base.companions(), tree.companions()),
         added: listed(&nodes.added, &decisions.added, &now),
         changed: listed(&nodes.changed, &decisions.changed, &now),
         removed: listed(&nodes.removed, &decisions.removed, &then),
@@ -269,6 +275,7 @@ fn fields(report: &Report) -> Value {
             json!({
                 "revision": base.revision,
                 "commit": base.commit,
+                "files": base::files_json(&base.files),
                 "added": nodes(&base.added),
                 "changed": nodes(&base.changed),
                 "removed": nodes(&base.removed),
@@ -323,12 +330,13 @@ fn lines(report: &Report) -> Vec<String> {
     }
     if let Some(base) = &report.base {
         lines.push(format!(
-            "base: {} at {}: {} added, {} changed, {} removed",
+            "base: {} at {}: {} added, {} changed, {} removed{}",
             base.revision,
             base.commit,
             base.added.len(),
             base.changed.len(),
-            base.removed.len()
+            base.removed.len(),
+            files_text(&base.files)
         ));
         for (change, listed) in [
             ("added", &base.added),
@@ -339,6 +347,18 @@ fn lines(report: &Report) -> Vec<String> {
         }
     }
     lines
+}
+
+/// The files beside the document that differ, as the line of the base ends with them: each path
+/// with its change; nothing where none differs.
+fn files_text(files: &[FileDifference]) -> String {
+    let named: Vec<String> = (files.iter())
+        .map(|file| format!("{} {}", file.path, file.change.as_str()))
+        .collect();
+    if named.is_empty() {
+        return String::new();
+    }
+    format!("; {}", named.join(", "))
 }
 
 /// A listed node as one line: its change, key, label, kind, site and name, two spaces apart.

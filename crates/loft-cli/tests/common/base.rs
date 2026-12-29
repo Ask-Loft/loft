@@ -6,6 +6,21 @@ use software_plant::GitScenario;
 
 use super::{Scratch, tree};
 
+/// Each file a tree holds beside its document, by its path under `spec/`, with two texts of it
+/// that differ.
+pub const BESIDE: [(&str, &str, &str); 2] = [
+    (
+        "lint.yaml",
+        "rules:\n  - rule: SH-002\n    enabled: false\n",
+        "rules:\n  - rule: SH-008\n    enabled: false\n",
+    ),
+    (
+        "berth.yaml",
+        "sources:\n  - name: shelf\nevents:\n  - name: search\n",
+        "sources:\n  - name: shelf\nevents:\n  - name: checkout\n",
+    ),
+];
+
 /// The commit the base revision `develop` gives.
 pub const COMMIT: &str = "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00";
 

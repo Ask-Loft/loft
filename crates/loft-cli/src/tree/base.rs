@@ -6,9 +6,11 @@
 use std::path::Path;
 
 use loftspec::codec::{self, Files, Sites};
+use loftspec::compare::diff::FileDifference;
 use loftspec::model::document::{Companions, Document};
 use loftspec_store::StoreError;
 use loftspec_store::repository::{GitCommand, MergeBase};
+use serde_json::{Value, json};
 
 use crate::stop::Stop;
 
@@ -99,4 +101,11 @@ pub fn unread(commit: &str, errors: &[impl std::fmt::Display]) -> Stop {
         .map(|error| format!("the tree at {commit} does not read: {error}"))
         .collect();
     Stop::all("base", messages)
+}
+
+/// The files beside the document that differ from a base's, as a command's JSON lists them.
+pub fn files_json(files: &[FileDifference]) -> Vec<Value> {
+    (files.iter())
+        .map(|file| json!({ "path": file.path.to_string(), "change": file.change.as_str() }))
+        .collect()
 }
