@@ -1,14 +1,15 @@
 //! The calls with which Yard Client finds Yard Log of a worktree, as the git simulator scripts
 //! them: the top of the worktree, the repository's common directory, whether git ignores a
 //! path, a name of git's configuration, whether a path of a revision holds a text, a branch's
-//! reflog, whether a branch is local and the branch it tracks, and the latest commit of a revision
-//! that brought a text into a path.
+//! reflog, whether a branch is local and the branch it tracks, the latest commit of a revision
+//! that brought a text into a path, and whose commits a merge commit brought in ([`ancestry`]).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use super::ancestry::{self, Ancestry, AncestryCall};
 use super::{GitScenario, NOT_A_REPOSITORY, Reply, Repository};
 
 /// The calls of Yard Client's store.
@@ -39,6 +40,8 @@ pub enum YardCall {
     /// --no-show-signature --no-textconv --diff-filter=AM --format=%H %ct -S<text> <revision> --
     /// <path>`
     Brought,
+    /// A call that reads how commits descend from each other.
+    Ancestry(AncestryCall),
 }
 
 /// What a repository holds for Yard Client's calls.
@@ -68,6 +71,9 @@ pub struct Yard {
     /// brought a text into a path, by `<branch>:<path>:<text>`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub brought: BTreeMap<String, (String, u64)>,
+    /// How the repository's commits descend from each other.
+    #[serde(default, skip_serializing_if = "Ancestry::is_empty")]
+    pub ancestry: Ancestry,
 }
 
 impl Yard {
@@ -138,6 +144,29 @@ impl GitScenario {
         let subject = format!("branch: Created from {from}");
         self.with_branch(from)
             .with_reflog(&branch, &[subject.as_str()])
+    }
+
+    /// The same repository, holding the commit `commit` whose parents are `parents`, the first one
+    /// first: none for the first commit, and two for a merge commit.
+    #[must_use]
+    pub fn descending(mut self, commit: &str, parents: &[&str]) -> Self {
+        self.repository_mut().yard.ancestry.parents.insert(
+            commit.to_owned(),
+            parents.iter().map(|&parent| parent.to_owned()).collect(),
+        );
+        self
+    }
+
+    /// The same repository, in which the tip of `revision`, such as a local branch the scenario
+    /// holds, is `commit`. The branch checked out is asked for by its name.
+    #[must_use]
+    pub fn at_tip(mut self, revision: &str, commit: &str) -> Self {
+        self.repository_mut()
+            .yard
+            .ancestry
+            .tips
+            .insert(revision.to_owned(), commit.to_owned());
+        self
     }
 
     /// The same repository, in which the latest commit of `branch`'s first-parent chain that brought
@@ -213,7 +242,7 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(YardCall, Vec<&'a str>)> {
             let text = searched.strip_prefix("-S")?;
             Some((YardCall::Brought, vec![text, *revision, from_top(path)?]))
         }
-        _ => None,
+        _ => ancestry::parse(rest).map(|(call, operands)| (YardCall::Ancestry(call), operands)),
     }
 }
 
@@ -306,6 +335,12 @@ pub(super) fn answer(
             None => Reply::ok(""),
         },
         YardCall::Brought => brought(repository, operands[0], operands[1], operands[2]),
+        YardCall::Ancestry(call) => {
+            let ancestry = &repository.yard.ancestry;
+            ancestry::answer(call, operands, ancestry, |revision| {
+                placed(repository, revision)
+            })
+        }
     }
 }
 
@@ -344,6 +379,17 @@ fn named<'a>(repository: &'a Repository, revision: &'a str) -> Option<&'a str> {
         || yard.files.keys().any(|key| key.starts_with(&of_revision))
         || yard.brought.keys().any(|key| key.starts_with(&of_revision));
     known.then_some(revision)
+}
+
+/// The name the scenario gives `revision` its commit under: a local branch's own for
+/// `refs/heads/<branch>`, what [`named`] gives for any other revision, and a commit or a tip that
+/// the scenario's ancestry gives for itself. None for one that names no commit.
+fn placed<'a>(repository: &'a Repository, revision: &'a str) -> Option<&'a str> {
+    if revision.starts_with("refs/heads/") {
+        return local(repository, revision).and_then(|branch| named(repository, branch));
+    }
+    let known = repository.yard.ancestry.knows(revision);
+    named(repository, revision).or(known.then_some(revision))
 }
 
 /// The path from the top of the worktree that a pathspec opened by `:/` names, as Yard Client gives

@@ -13,7 +13,7 @@ use super::{
 };
 use crate::common::EPOCH;
 use crate::common::snapshot::snapshot;
-use crate::common::yard::{BRANCH, Yard, block, closed, document, on_head};
+use crate::common::yard::{BRANCH, Yard, block, closed, cut_and_merged, document, on_head};
 use crate::yard::assembly::{STARTED, commit, start};
 
 /// A note the agent writes at Ship.
@@ -106,6 +106,30 @@ fn another_yard_log_that_the_base_branch_holds_at_the_assembly_s_path_does_not_s
     let assembly = &read["yardLog"]["assembly"];
     assert_eq!(assembly["state"], "shipped", "{assembly}");
     assert_eq!(assembly["merged"]["commit"], "5e5e5e5", "{assembly}");
+}
+
+#[test]
+fn a_branch_cut_from_the_assembly_s_and_merged_first_does_not_ship_it() {
+    let mut yard = approved_to_ship();
+    let ours = paths(&yard);
+    let merged = merging(yard.git.clone(), &ours, "5e5e5e5", EPOCH + 100);
+    yard.git = cut_and_merged(merged, &ours.base, (&ours.branch, STARTED), "5e5e5e5");
+    yard.clock = Clock::fixed(EPOCH + 900);
+    let before = snapshot(&yard.scratch.0);
+    for read in [yard.read("s1", &[]), page_read(&yard, &ours.branch)] {
+        let assembly = &read["yardLog"]["assembly"];
+        assert_ne!(assembly["state"], "shipped", "{assembly}");
+        assert_eq!(assembly["merged"], json!(null), "{assembly}");
+        assert_eq!(read["yardLog"]["closedBy"], "open");
+    }
+    assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+    assert_eq!(yard.write("s1", NOTE, &[])["outcome"], "written");
+    // Its own merge ships it, though the other branch brought Yard Log in.
+    let git = yard.git.clone();
+    let git = git.descending("6e6e6e6", &["5e5e5e5", STARTED]);
+    yard.git = git.at_tip(&ours.base, "6e6e6e6");
+    let read = read_at(&mut yard, 7_200);
+    assert_eq!(read["yardLog"]["assembly"]["state"], "shipped", "{read}");
 }
 
 #[test]

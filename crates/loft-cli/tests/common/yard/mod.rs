@@ -275,6 +275,23 @@ pub fn on_head(branch: &str) -> GitScenario {
         .with_config("user.email", "ada@example.com")
 }
 
+/// `git` as it is once the merge commit `merge` brought into `base` another branch, cut from
+/// `branch`, which has gone on to the commit `tip` since.
+pub fn cut_and_merged(
+    git: GitScenario,
+    base: &str,
+    (branch, tip): (&str, &str),
+    merge: &str,
+) -> GitScenario {
+    let (first, shared, cut) = ("d0d0d0d", "a1a1a1a", "5a5a5a5");
+    git.descending(shared, &[first])
+        .descending(cut, &[shared])
+        .descending(merge, &[first, cut])
+        .descending(tip, &[shared])
+        .at_tip(base, merge)
+        .at_tip(branch, tip)
+}
+
 /// The JSON document `output` holds, after asserting that the schema of `loft yard <command>`
 /// holds it.
 pub fn document(command: &str, output: &Output) -> Value {

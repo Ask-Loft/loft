@@ -5,7 +5,7 @@
 use serde_json::json;
 
 use crate::common::snapshot::snapshot;
-use crate::common::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, block, document};
+use crate::common::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, block, cut_and_merged, document};
 
 const TWO: &str = r#"[
   {"id": "shape", "kind": "stage", "title": "Shape it", "status": "active"},
@@ -124,6 +124,21 @@ fn yard_log_stays_open_where_the_base_branch_holds_another_at_its_path() {
     let (root, _) = yard.root_of(BRANCH);
     let git = yard.git.clone();
     yard.git = git.holding("develop", &root, &another_root());
+    assert_eq!(yard.read("s1", &[])["yardLog"]["closedBy"], "open");
+    assert_eq!(yard.write("s1", ASK, &[])["outcome"], "written");
+}
+
+#[test]
+fn yard_log_that_a_branch_cut_from_its_own_brought_to_the_base_branch_stays_open() {
+    let mut yard = Yard::new();
+    yard.write("s1", ASK, &[]);
+    let key = yard.read("s1", &[])["yardLog"]["key"].clone();
+    let (root, _) = yard.root_of(BRANCH);
+    yard.hold("develop");
+    let (tip, merge) = ("a2a2a2a", "5e5e5e5");
+    let git = yard.git.clone().committed(tip, &[]);
+    let git = git.bringing("develop", &root, key.as_str().unwrap(), (merge, 1_000));
+    yard.git = cut_and_merged(git, "develop", (BRANCH, tip), merge);
     assert_eq!(yard.read("s1", &[])["yardLog"]["closedBy"], "open");
     assert_eq!(yard.write("s1", ASK, &[])["outcome"], "written");
 }

@@ -97,12 +97,15 @@ impl Branch {
 
     /// Whether the tip of the base branch `base`, as Yard Log's root records it, holds that root,
     /// told by Yard Log's `key`: an earlier branch of the same name may have left another there.
+    /// A root that came with another branch, merged before this one, does not count.
     pub fn base_holds(&self, base: &str, key: YardLogKey) -> Result<bool, Failure> {
-        if self.store.branch() == base {
+        let (tree, branch) = (self.tree(), self.store.branch());
+        if branch == base {
             return Ok(false);
         }
         let root = self.store.root_file(key);
-        Ok(self.git.holds(self.tree(), base, &root)?)
+        Ok(self.git.holds(tree, base, &root)?
+            && !self.git.came_with_another(tree, base, branch, &root)?)
     }
 
     /// What a change to an Assembly's Yard Log `log` is given that only git and the machine know:
