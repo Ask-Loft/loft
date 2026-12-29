@@ -36288,6 +36288,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/start.rs"
         name: "a_start_whose_base_names_no_branch_of_the_repository_is_refused_and_changes_no_file"
         body: fac5edb6fd9a6ff1faddef44762a98db920464213188fa9a0a5e882ac2235a81
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
+        name: "the_head_a_clone_keeps_of_its_remote_names_no_base"
+        body: 4a6d6c5a63794dc4291ef5821ac6267c3877d582af8b6776e25570778dbbbe78
   - node: 01a2bc0a-10bc-7633-9fb1-b79fd98dcde7
     reviewed: a44347d927e62852eb28379b23f46ca859f76b597cb5742a657a59b7c163e706
     tests:
@@ -36297,6 +36300,9 @@ links:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "a_name_names_a_local_branch_a_remote_tracking_one_or_one_remote_s_branch_of_that_name"
         body: b9bab0f8355c6edfe8ccb7f393ca072ff9a1f398a19d39ba7e4f35f891c799e1
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
+        name: "a_base_an_opening_takes_is_one_the_fetched_base_resolves_to_a_reference_the_repository_holds"
+        body: 95bc692fe9cd62a5ee443fbf6dfb9b62139455737ba3bd03c3be2b3ba6301d06
   - node: 01a2bc2b-34fd-70b3-a409-144dbe926ef8
     reviewed: 6bcc686bf91255c4ebb50f5c2ecdfcb33a61389060bf817e68482e4718b3bfb2
     tests:
@@ -36306,6 +36312,9 @@ links:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "a_name_names_a_local_branch_a_remote_tracking_one_or_one_remote_s_branch_of_that_name"
         body: b9bab0f8355c6edfe8ccb7f393ca072ff9a1f398a19d39ba7e4f35f891c799e1
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
+        name: "a_base_an_opening_takes_is_one_the_fetched_base_resolves_to_a_reference_the_repository_holds"
+        body: 95bc692fe9cd62a5ee443fbf6dfb9b62139455737ba3bd03c3be2b3ba6301d06
   - node: 01a2bc0a-10bc-7633-9fb1-b7a02e48272c
     reviewed: 05d5a41e84ff4d7c11f3bd891198f3abd6c9e8829c53d155e9c5f1449253f6ec
     tests:

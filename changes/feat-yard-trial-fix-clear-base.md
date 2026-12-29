@@ -6,4 +6,5 @@ A branch cut from `HEAD` takes the branch it was checked out from as its base, a
 Where a branch's reflog says only that it was created from `HEAD`, the write that opens Yard Log
 and `loft yard assembly start` read the checkout the reflog of `HEAD` records. A start whose base
 names neither a local nor a remote-tracking branch is refused, naming it, and the Loft mod's
-`yard_assembly` takes a `base` to start again with.
+`yard_assembly` takes a `base` to start again with. A remote-tracking base, such as
+`origin/develop`, is read as git last fetched it.

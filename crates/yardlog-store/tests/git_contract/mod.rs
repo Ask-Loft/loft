@@ -51,7 +51,8 @@ fn the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does() {
 /// What the store learns of a worktree: where it is, whether `.yard/` is ignored, the person,
 /// whether HEAD holds each of two Yard Logs, the local branch its branch was cut from and the
 /// branch it tracks, whether git's configuration names the remotes `origin` and `nope`, and
-/// whether each of [`NAMES`] names a branch of the repository.
+/// whether each of [`NAMES`] names a branch of the repository, with the reference it reads as
+/// the base.
 type Learned = (
     Place,
     bool,
@@ -59,10 +60,11 @@ type Learned = (
     [bool; 2],
     [Option<String>; 2],
     [bool; 2],
-    Vec<bool>,
+    Vec<(bool, String)>,
 );
 
-/// The names the store is asked whether they name a branch of the repository.
+/// The names the store is asked whether they name a branch of the repository, and as which
+/// reference each reads as the base.
 const NAMES: [&str; 6] = ["main", "origin/main", "feature", "develop", "nope", "HEAD"];
 
 /// The default base the contract's openings give, which no branch can be named, so that an opening
@@ -99,8 +101,11 @@ fn learned(git: &YardGit, dir: &Path) -> Result<Learned, String> {
     };
     let remote = |name| git.is_remote(dir, name).map_err(reduce);
     let names = (NAMES.iter())
-        .map(|name| names_branch(git, dir, name).map_err(reduce))
-        .collect::<Result<_, _>>()?;
+        .map(|name| {
+            let named = names_branch(git, dir, name).map_err(reduce)?;
+            Ok((named, git.fetched_base(dir, name).map_err(reduce)?))
+        })
+        .collect::<Result<_, String>>()?;
     Ok((
         place,
         git.ignores_yard(dir).map_err(reduce)?,
@@ -190,6 +195,53 @@ fn a_branch_is_cut_from_the_local_branch_its_reflog_names_and_from_none_otherwis
         None,
         "an unborn branch"
     );
+}
+
+#[test]
+fn a_base_an_opening_takes_is_one_the_fetched_base_resolves_to_a_reference_the_repository_holds() {
+    let real = YardGit::from_command(real_git);
+    let repository = Scratch::new();
+    let repo = committed(&repository);
+    git(
+        &repo,
+        &["remote", "add", "origin", "https://example.com/r.git"],
+    );
+    git(
+        &repo,
+        &["update-ref", "refs/remotes/origin/develop", "HEAD"],
+    );
+    for name in ["origin/develop", "develop"] {
+        assert!(names_branch(&real, &repo, name).unwrap(), "{name}");
+        let fetched = real.fetched_base(&repo, name).unwrap();
+        let held = software_plant::real_git::git_output(&repo, &["show-ref", "--verify", &fetched]);
+        assert!(held.status.success(), "{name} resolves to {fetched}");
+    }
+}
+
+#[test]
+fn the_head_a_clone_keeps_of_its_remote_names_no_base() {
+    let real = YardGit::from_command(real_git);
+    let repository = Scratch::new();
+    let repo = committed(&repository);
+    git(
+        &repo,
+        &["remote", "add", "origin", "https://example.com/r.git"],
+    );
+    git(
+        &repo,
+        &["update-ref", "refs/remotes/origin/develop", "HEAD"],
+    );
+    git(
+        &repo,
+        &[
+            "symbolic-ref",
+            "refs/remotes/origin/HEAD",
+            "refs/remotes/origin/develop",
+        ],
+    );
+    for name in ["HEAD", "origin/HEAD"] {
+        assert!(!names_branch(&real, &repo, name).unwrap(), "{name}");
+    }
 }
 
 #[test]

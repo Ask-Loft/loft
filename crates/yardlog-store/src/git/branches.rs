@@ -141,25 +141,46 @@ impl YardGit {
         if unnamed(name) {
             return Ok(false);
         }
-        if self.is_local(dir, name)? {
-            return Ok(true);
+        Ok(self.is_local(dir, name)? || self.remote_tracking(dir, name)?.is_some())
+    }
+
+    /// The full name of the reference that the base branch `name` reads as where it tracks no
+    /// branch of a remote: the remote-tracking branch it names where it names no local branch, as
+    /// [`Self::opening_base`] takes it; else the local branch, which the repository may lack.
+    pub(crate) fn reference_of(&self, dir: &Path, name: &str) -> Result<String, YardStoreError> {
+        if !unnamed(name)
+            && !self.is_local(dir, name)?
+            && let Some(tracking) = self.remote_tracking(dir, name)?
+        {
+            return Ok(format!("refs/remotes/{tracking}"));
+        }
+        Ok(format!("refs/heads/{name}"))
+    }
+
+    /// The remote-tracking branch that `name` names, short as git names it: `name` itself, where
+    /// it is one, such as `origin/develop`; else `<remote>/<name>`, where exactly one remote that
+    /// git's configuration names has it, as `git switch <name>` would take it. None for a remote's
+    /// `HEAD`, which points at one of its branches and is none itself.
+    fn remote_tracking(&self, dir: &Path, name: &str) -> Result<Option<String>, YardStoreError> {
+        if name.rsplit('/').next() == Some(FROM_HEAD) {
+            return Ok(None);
         }
         let printed = super::succeeded(&REMOTE_BRANCHES, self.run(dir, &REMOTE_BRANCHES)?)?;
         let tracking = String::from_utf8_lossy(&printed).into_owned();
         if tracking.lines().any(|each| each == name) {
-            return Ok(true);
+            return Ok(Some(name.to_owned()));
         }
         let suffix = format!("/{name}");
-        let mut remotes = 0;
-        for remote in tracking
-            .lines()
-            .filter_map(|each| each.strip_suffix(suffix.as_str()))
-        {
+        let mut found = Vec::new();
+        for each in tracking.lines() {
+            let Some(remote) = each.strip_suffix(suffix.as_str()) else {
+                continue;
+            };
             if !remote.is_empty() && self.is_remote(dir, remote)? {
-                remotes += 1;
+                found.push(each.to_owned());
             }
         }
-        Ok(remotes == 1)
+        Ok(found.pop().filter(|_| found.is_empty()))
     }
 
     /// The branch that the local branch `branch` tracks as its upstream, short as git names it,

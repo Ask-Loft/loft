@@ -1,6 +1,7 @@
 //! Where the branch stands against its base as git last fetched it (the Feature "Follow the
 //! base"), from what [`crate::git`] answers: the base read from the remote-tracking branch that
-//! the local base branch tracks, else from the local base branch; where the head left it; the
+//! the local base branch tracks, else from the local base branch, else from the remote-tracking
+//! branch the base names; where the head left it; the
 //! commits the head made since; the commits that base holds since, which the head lacks, or only
 //! how many they are; the commits between two of its commits; and the commit a revision names
 //! now. Nothing is fetched.
@@ -27,16 +28,17 @@ pub struct Behind {
 impl YardGit {
     /// The base branch `base` as git last fetched it, by its full reference name: the
     /// remote-tracking branch that the local branch `base` tracks, where it tracks a branch of a
-    /// remote git's configuration names, else the local branch.
+    /// remote git's configuration names; else the local branch; else the remote-tracking branch
+    /// `base` names, as an opening of Yard Log takes it.
     ///
     /// # Errors
     ///
     /// git fails or cannot be run.
     pub fn fetched_base(&self, dir: &Path, base: &str) -> Result<String, YardStoreError> {
-        Ok(match self.tracked_remote(dir, base)? {
-            Some((remote, branch)) => format!("refs/remotes/{remote}/{branch}"),
-            None => format!("refs/heads/{base}"),
-        })
+        match self.tracked_remote(dir, base)? {
+            Some((remote, branch)) => Ok(format!("refs/remotes/{remote}/{branch}")),
+            None => self.reference_of(dir, base),
+        }
     }
 
     /// The remote, and its branch, that the local branch `base` tracks, where it tracks a branch of
