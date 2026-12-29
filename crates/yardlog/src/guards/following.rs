@@ -68,6 +68,9 @@ pub enum Unseen {
     /// It names its revision by this word, which the guard cannot read: one the shell expands, or
     /// a branch checked out before once a checkout of the same call moved it.
     Unread(String),
+    /// It brings a commit that the base as git last fetched it, by this name, does not hold, as
+    /// the local base branch ahead of it does: its move is measured against that base alone.
+    Unfetched(String),
     /// git cannot measure the move of the base the branch lacks, at Build with no task active, for
     /// the reason it gives: it cannot say what the base holds that the branch lacks, or give
     /// `spec/` at either end of it.
@@ -189,28 +192,37 @@ fn unasked(follow: &Follow) -> Vec<String> {
 }
 
 /// Why the move of `follow` cannot be measured at Build, where git cannot measure it, quoting git's
-/// reason, and the steps that make it measurable: the calls that let what it brings be read before
-/// it runs ([`read_first`]), and finding why git cannot measure it, where it cannot.
+/// reason, or the base as git last fetched it lacks what it brings; and the steps that make it
+/// measurable: the calls that let what it brings be read before it runs ([`read_first`]), and
+/// finding why git cannot measure it, where it cannot.
 fn unmeasured(follow: &Follow) -> (String, Vec<String>) {
     let mut steps = read_first(follow);
-    let Some(Unseen::Unmeasured(reason)) = &follow.unseen else {
-        return (String::new(), steps);
+    let why = match &follow.unseen {
+        Some(Unseen::Unmeasured(reason)) => {
+            steps.push(
+                "Find why git cannot read the commits the base, as git last fetched it, holds \
+                 that the branch lacks, or `spec/` at either end of them, and follow the base \
+                 once it can."
+                    .to_owned(),
+            );
+            format!(
+                ", since git cannot measure it: {}",
+                reason.trim_end_matches('.')
+            )
+        }
+        Some(Unseen::Unfetched(fetched)) => format!(
+            ", since the base as git last fetched it, `{fetched}`, does not hold all that it \
+             brings"
+        ),
+        _ => String::new(),
     };
-    steps.push(
-        "Find why git cannot read the commits the base, as git last fetched it, holds that the \
-         branch lacks, or `spec/` at either end of them, and follow the base once it can."
-            .to_owned(),
-    );
-    let why = format!(
-        ", since git cannot measure it: {}",
-        reason.trim_end_matches('.')
-    );
     (why, steps)
 }
 
 /// The calls that let what `follow` brings be read before it runs, where it cannot be: for a pull,
 /// a fetch and a rebase in its place; after a fetch of the same call, that fetch in a call of its
-/// own; and for a revision the guard cannot read, the base or the commit named literally.
+/// own; for a revision the guard cannot read, the base or the commit named literally; and for one
+/// the base as git last fetched it lacks, a fetch of the base and a rebase onto it as fetched.
 fn read_first(follow: &Follow) -> Vec<String> {
     let mut steps = Vec::new();
     if follow.by == Integration::Pull {
@@ -229,6 +241,12 @@ fn read_first(follow: &Follow) -> Vec<String> {
         Some(Unseen::Unread(word)) => steps.push(format!(
             "Name the base or the commit literally rather than as `{word}`, which the guard \
              cannot read, so that what it brings can be read before it runs."
+        )),
+        Some(Unseen::Unfetched(fetched)) => steps.push(format!(
+            "Fetch the base in a call of its own and rebase or merge onto it as fetched, \
+             `{fetched}`, in the next: a move is measured against the base as git last fetched \
+             it, which does not hold all that `{}` brings.",
+            follow.base
         )),
         Some(Unseen::Unmeasured(_)) | None => {}
     }

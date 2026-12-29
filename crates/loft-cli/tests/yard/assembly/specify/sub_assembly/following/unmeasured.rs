@@ -1,15 +1,17 @@
 //! At Build with no task active, the guards hold a rebase, a merge or a pull of the base whose move
 //! they cannot measure before it runs, through the Claude Yard hook, with git as the simulator
 //! scripts it: a pull, which fetches first; a rebase or a merge after a fetch of the same call; one
-//! that names its revision by a word the shell expands; and one whose move git cannot measure. Each
+//! that names its revision by a word the shell expands; one of the local base branch ahead of the
+//! base as git last fetched it; and one whose move git cannot measure. Each
 //! is denied, saying its move cannot be measured and how to make it measurable, even after the
 //! person chose a rebase, and the denial changes no file; a measured move they chose goes through.
 
+use software_plant::GitScenario;
 use software_plant::git::BaseCall;
 
 use super::super::{UNREADABLE, base_failing};
 use super::guards::denial;
-use super::{TIP, answered_with, asking, at_build, moved_at_build, touching_to_tip};
+use super::{FETCHED, TIP, answered_with, asking, at_build, moved_at_build, touching_to_tip};
 use crate::common::served::served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::Yard;
@@ -37,6 +39,9 @@ const UNREAD: [&str; 2] = [
 
 /// A rebase and a merge of the base as git last fetched it, by its name.
 const MEASURED: [&str; 2] = ["git rebase origin/develop", "git merge origin/develop"];
+
+/// A rebase and a merge of the local base branch, by its name.
+const LOCAL: [&str; 2] = ["git rebase develop", "git merge develop"];
 
 /// The reason the hook denies `command` with in `yard`, as a move it cannot measure, saying each of
 /// `words`; no file of the tree, Yard Log's included, changing.
@@ -115,6 +120,35 @@ fn at_build_with_no_task_active_a_rebase_or_merge_whose_move_git_cannot_measure_
                 &["since git cannot measure it: ", UNREADABLE],
             );
         }
+    }
+}
+
+/// `git`, in which the local `develop`, the branch `origin/develop` stands for, holds a commit the
+/// base as last fetched does not hold, made there or fetched into it by address, where `ahead`
+/// says; the branch holds no commit of it.
+fn local_base(git: GitScenario, ahead: bool) -> GitScenario {
+    (git.ancestry("develop", "HEAD", false)).ancestry("develop", FETCHED, !ahead)
+}
+
+#[test]
+fn at_build_with_no_task_active_a_rebase_or_merge_of_a_local_base_ahead_of_the_base_as_fetched_is_denied_saying_to_rebase_onto_it_as_fetched()
+ {
+    let mut yard = moved_at_build();
+    let measurable = yard.git.clone();
+    yard.git = local_base(measurable.clone(), true);
+    let _served = served(&yard);
+    let words = [
+        "since the base as git last fetched it, `origin/develop`, does not hold all that it brings",
+        "Fetch the base in a call of its own and rebase or merge onto it as fetched, \
+         `origin/develop`, in the next",
+    ];
+    for command in LOCAL {
+        unmeasured(&yard, command, &words);
+    }
+    // A local base that the base as fetched holds brings nothing it lacks, and is measured.
+    yard.git = local_base(measurable, false);
+    for command in LOCAL {
+        assert_eq!(denial(&yard, command), None, "measured: {command}");
     }
 }
 

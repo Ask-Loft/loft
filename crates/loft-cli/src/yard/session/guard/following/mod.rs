@@ -13,7 +13,8 @@
 //! lacks, as git last fetched the base, is measured as a read measures it ([`against`]), and only
 //! one measured as changing nothing agreed goes through: one that changes what was agreed is held,
 //! and so is one that cannot be measured, as a pull's, one after a fetch of the same call, one the
-//! guard cannot read and one git cannot measure. An answer of the person to a base-move question
+//! guard cannot read, one of the local base branch where it holds a commit the base as last
+//! fetched lacks, and one git cannot measure. An answer of the person to a base-move question
 //! chose it where they chose a rebase for a commit that holds the revision, which only a revision
 //! read before the call runs can show. Only git's configuration and its commits are read: nothing
 //! is fetched. Where an Assembly's approved spec diff is held is read here too ([`pinned`]).
@@ -119,8 +120,9 @@ impl Seen {
     /// can hold it: not paused, and at a station where it follows its base freely. At Build with
     /// no task active, a move measured as changing nothing agreed goes through, one git cannot
     /// measure carries git's reason as [`Unseen::Unmeasured`], and the move is measured there
-    /// alone, only where it is read before the call runs. Whether the person chose a rebase for it
-    /// is asked of git only where a rule reads it.
+    /// alone, only where it is read before the call runs and the base as last fetched holds what
+    /// it brings ([`Names::unfetched`]). Whether the person chose a rebase for it is asked of git
+    /// only where a rule reads it.
     fn follows(&self, brings: &Brings) -> Option<Action> {
         let (branch, root) = self.found.as_ref()?;
         let assembly = root.assembly.as_deref()?;
@@ -137,13 +139,16 @@ impl Seen {
             (&root.base, branch.store.branch()),
         )?;
         let (revision, base, mut unseen) = names.found((&branch.git, branch.tree()), brings)?;
+        let holds = |of: &str| branch.git.holds_commit(branch.tree(), &revision, of);
         // What a pull's own fetch or an earlier one moves, or what the guard cannot read, the
         // branch's commits say nothing of.
-        let seen = unseen.is_none() && brings.by != Integration::Pull;
-        let holds = |of: &str| branch.git.holds_commit(branch.tree(), &revision, of);
-        if seen && holds("HEAD").ok()? {
-            return None;
+        if unseen.is_none() && brings.by != Integration::Pull {
+            if holds("HEAD").ok()? {
+                return None;
+            }
+            unseen = names.unfetched(&revision, holds);
         }
+        let seen = unseen.is_none() && brings.by != Integration::Pull;
         let between = !paused && rule == Some(Rule::FollowBaseMidTask) && active.is_empty();
         let mut changes = Vec::new();
         if between && seen {

@@ -174,6 +174,41 @@ impl<'a> Names<'a> {
         upstream.is_some_and(|upstream| self.is_base(upstream))
     }
 
+    /// Why the move to `revision`, a revision the guard read that the branch does not hold yet,
+    /// cannot be measured where it names the local base branch, or an ancestor of it, and the base
+    /// as last fetched is a remote-tracking branch that does not hold it, as `holds` asks git: the
+    /// local base is then ahead of the base a move is measured against. git's reason where it
+    /// cannot say; none for a revision the base as last fetched holds, or of another name.
+    pub(super) fn unfetched<E: std::fmt::Display>(
+        &self,
+        revision: &str,
+        holds: impl Fn(&str) -> Result<bool, E>,
+    ) -> Option<Unseen> {
+        let fetched = self.fetched.as_deref()?;
+        if fetched == self.base || !self.names_local(revision) {
+            return None;
+        }
+        match holds(&self.fetched_reference()) {
+            Ok(true) => None,
+            Ok(false) => Some(Unseen::Unfetched(fetched.to_owned())),
+            Err(error) => Some(Unseen::Unmeasured(error.to_string())),
+        }
+    }
+
+    /// Whether the revision `word` names the local base branch or an ancestor of it: by its own
+    /// name, or as the upstream of the branch checked out where that branch tracks it.
+    fn names_local(&self, word: &str) -> bool {
+        let stem = word.split(['~', '^']).next().unwrap_or(word);
+        let named = match upstream_of(stem) {
+            None => Some(short(stem)),
+            Some(of) if of.is_empty() || of == "HEAD" || of == self.branch => {
+                self.upstream.as_deref()
+            }
+            Some(_) => None,
+        };
+        named == Some(self.base)
+    }
+
     /// Whether a pull's refspec `spec` names the base's branch on the repository it pulls from.
     fn pulls(&self, spec: &str) -> bool {
         let source = spec.trim_start_matches('+').split(':').next();
@@ -313,6 +348,33 @@ mod tests {
             found,
             Some(("FETCH_HEAD~1".to_owned(), "origin/develop".to_owned()))
         );
+    }
+
+    #[test]
+    fn only_the_local_base_branch_may_bring_a_commit_the_base_as_fetched_lacks() {
+        let names = names();
+        for word in [
+            "develop",
+            "refs/heads/develop",
+            "heads/develop",
+            "develop~2",
+        ] {
+            assert!(names.names_local(word), "{word}");
+        }
+        // The base as fetched, and its name as the local base's upstream, hold what they bring.
+        for word in [
+            "origin/develop",
+            "refs/remotes/origin/develop~1",
+            "develop@{u}",
+            "@{u}",
+        ] {
+            assert!(!names.names_local(word), "{word}");
+        }
+        let tracking = Names {
+            upstream: Some("develop".to_owned()),
+            ..names
+        };
+        assert!(tracking.names_local("@{upstream}"));
     }
 
     #[test]

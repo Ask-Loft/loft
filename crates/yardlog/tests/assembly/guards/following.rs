@@ -226,6 +226,11 @@ fn a_rebase_merge_or_pull_at_build_whose_move_cannot_be_measured_is_refused_what
             Some(Unseen::Unmeasured(git_says.to_owned())),
             format!("since git cannot measure it: {git_says}. "),
         ),
+        (
+            Integration::Merge,
+            Some(Unseen::Unfetched("origin/develop".to_owned())),
+            "rebase or merge onto it as fetched, `origin/develop`, in the next".to_owned(),
+        ),
     ];
     for (by, unseen, how) in cases {
         let breach = judged(&log, Mode::Build, &follow(by, unseen.clone(), &[])).unwrap();

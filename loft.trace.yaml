@@ -40730,7 +40730,7 @@ links:
         body: bffb1d12c1a96f1319a9f19b5b666b26d3c942faedae02307bff2a727a900a6a
       - file: "crates/yardlog/tests/assembly/guards/following.rs"
         name: "a_rebase_merge_or_pull_at_build_whose_move_cannot_be_measured_is_refused_whatever_the_person_chose_saying_how_to_measure_it"
-        body: 8ff371feae6e46aedd30edfa0ae395492093cdc9de9d76023b7af3db377a16ff
+        body: 338faedcf54e885e016285e6ebbe26724bdc47e751817d54da1ec9f0082c50c5
   - node: 01a2c0f4-1b85-7663-9489-19940a68e0c1
     reviewed: d6ed2c8e6d931f8b08a20e42b811b58693928854184406a00d1748c83891c807
     tests:
@@ -40739,7 +40739,7 @@ links:
         body: c5f57b95921624ba27c34a9342114f1be4e90db77c99f45d01e402d9b2aa427f
       - file: "crates/yardlog/tests/assembly/guards/following.rs"
         name: "a_rebase_merge_or_pull_at_build_whose_move_cannot_be_measured_is_refused_whatever_the_person_chose_saying_how_to_measure_it"
-        body: 8ff371feae6e46aedd30edfa0ae395492093cdc9de9d76023b7af3db377a16ff
+        body: 338faedcf54e885e016285e6ebbe26724bdc47e751817d54da1ec9f0082c50c5
   - node: 01a2c0f3-846b-7522-ba14-a00f8ce4d41e
     reviewed: a203b8d172d5438457a53ed11c287f0ad2ba7231d869dc6a78d52fea8439c6de
     tests:
@@ -40748,7 +40748,16 @@ links:
         body: cbcdf1001d230ccaafa8a181d93ebcbacd16c614e8f114371577dd9f773c4868
       - file: "crates/yardlog/tests/assembly/guards/following.rs"
         name: "a_rebase_merge_or_pull_at_build_whose_move_cannot_be_measured_is_refused_whatever_the_person_chose_saying_how_to_measure_it"
-        body: 8ff371feae6e46aedd30edfa0ae395492093cdc9de9d76023b7af3db377a16ff
+        body: 338faedcf54e885e016285e6ebbe26724bdc47e751817d54da1ec9f0082c50c5
+  - node: 01a2c2b5-6905-74b6-8939-f8a90dbd9960
+    reviewed: 00758ffd413d142c1f55934994bbaf3c6378019f834bb3e64cbb1b3cb91fead4
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/unmeasured.rs"
+        name: "at_build_with_no_task_active_a_rebase_or_merge_of_a_local_base_ahead_of_the_base_as_fetched_is_denied_saying_to_rebase_onto_it_as_fetched"
+        body: c98e0312df2ab1b72e4bd76f52eed980ab8fd1dd254275b3bdac5cff54086c79
+      - file: "crates/yardlog/tests/assembly/guards/following.rs"
+        name: "a_rebase_merge_or_pull_at_build_whose_move_cannot_be_measured_is_refused_whatever_the_person_chose_saying_how_to_measure_it"
+        body: 338faedcf54e885e016285e6ebbe26724bdc47e751817d54da1ec9f0082c50c5
   - node: 01a2c0dd-e46b-724f-8990-b0f53f11d8bc
     reviewed: 98fede3c7ef6da57b4b03051efb53ae018d1c5632094858e88ffc1058ba087d5
     tests:
@@ -40757,7 +40766,7 @@ links:
         body: 467dd1c792198e7820b48782119145c295f33faf00bb946f647680cd77531e83
       - file: "crates/yardlog/tests/assembly/guards/following.rs"
         name: "a_rebase_merge_or_pull_at_build_whose_move_cannot_be_measured_is_refused_whatever_the_person_chose_saying_how_to_measure_it"
-        body: 8ff371feae6e46aedd30edfa0ae395492093cdc9de9d76023b7af3db377a16ff
+        body: 338faedcf54e885e016285e6ebbe26724bdc47e751817d54da1ec9f0082c50c5
   - node: 01a2c0f3-846b-7522-ba14-a0105fb898ee
     reviewed: ecd96d679b34f34e12ee1ccaa4dec1487f370dcb80b4ebb9631bff174784cab0
     tests:
@@ -40766,7 +40775,7 @@ links:
         body: cbdec151bcb51ec74e4a7caa1127fc607896c1808df1d2abd4f26de2cca3c139
       - file: "crates/yardlog/tests/assembly/guards/following.rs"
         name: "a_rebase_merge_or_pull_at_build_whose_move_cannot_be_measured_is_refused_whatever_the_person_chose_saying_how_to_measure_it"
-        body: 8ff371feae6e46aedd30edfa0ae395492093cdc9de9d76023b7af3db377a16ff
+        body: 338faedcf54e885e016285e6ebbe26724bdc47e751817d54da1ec9f0082c50c5
   - node: 01a2c0f3-846b-7522-ba14-a0113891e875
     reviewed: 5ccfd96fde0b9c12ccd043ea80824de650de18b26a124d382b0d465c16fa5437
     tests:
