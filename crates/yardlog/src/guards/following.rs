@@ -5,8 +5,9 @@
 //! one is refused, naming the nodes it changes, and so is one whose move cannot be measured before
 //! it runs, whatever the person chose, saying how to make it measurable; as at Specify, QA and
 //! Ship, where a rebase would undo an approval or QA's proof, so that one is refused unless the
-//! person answered a base-move question with a rebase for what it brings or a later commit. Each
-//! refuses whatever the repository's level, as the Assembly's other rules do.
+//! person answered a base-move question with a rebase for what it brings or a later commit, and one
+//! git cannot measure whatever they answered, quoting git. Each refuses whatever the repository's
+//! level, as the Assembly's other rules do.
 
 use super::{Breach, Rule};
 use crate::assembly::base_move::{REBASE, REBASE_AND_BACK, nodes};
@@ -106,9 +107,9 @@ pub fn follow_rule(assembly: Option<&Assembly>) -> Option<Rule> {
 
 /// The breach of `follow` by an agent in `mode` where it brings the base into the branch of
 /// `assembly`: at Build while a task is active, or with none active where its move cannot be
-/// measured, as a pull's or one [`Follow::unseen`] hides, or changes what was agreed; and at
-/// Specify, QA or Ship; each but the first two where the person did not choose a rebase for it.
-/// None for a plain Yard Log and a shipped Assembly.
+/// measured, as a pull's or one [`Follow::unseen`] hides; at Specify, QA or Ship where git cannot
+/// measure it; and, where the person did not choose a rebase for it, at Build where it changes
+/// what was agreed and at Specify, QA or Ship. None for a plain Yard Log and a shipped Assembly.
 pub(super) fn follow(mode: Mode, follow: &Follow, assembly: Option<&Assembly>) -> Option<Breach> {
     let rule = follow_rule(assembly)?;
     let station = &assembly?.current()?.station;
@@ -147,6 +148,15 @@ pub(super) fn follow(mode: Mode, follow: &Follow, assembly: Option<&Assembly>) -
                 nodes(&follow.changes)
             );
             (Rule::FollowBaseUnasked, what, unasked(follow))
+        }
+        Rule::FollowBaseUnasked if matches!(follow.unseen, Some(Unseen::Unmeasured(_))) => {
+            let (why, steps) = unmeasured(follow);
+            let what = format!(
+                "{brings} at `{station}`, where a rebase would undo an approval or QA's proof, \
+                 and its move cannot be measured before it runs{why}, so no answer of the person \
+                 can be seen to choose it."
+            );
+            (Rule::FollowBaseUnasked, what, steps)
         }
         Rule::FollowBaseUnasked if !follow.chosen => {
             let what = format!(
@@ -191,8 +201,8 @@ fn unasked(follow: &Follow) -> Vec<String> {
     steps
 }
 
-/// Why the move of `follow` cannot be measured at Build, where git cannot measure it, quoting git's
-/// reason, or the base as git last fetched it lacks what it brings; and the steps that make it
+/// Why the move of `follow` cannot be measured, where git cannot measure it, quoting git's reason,
+/// or, at Build, the base as git last fetched it lacks what it brings; and the steps that make it
 /// measurable: the calls that let what it brings be read before it runs ([`read_first`]), and
 /// finding why git cannot measure it, where it cannot.
 fn unmeasured(follow: &Follow) -> (String, Vec<String>) {

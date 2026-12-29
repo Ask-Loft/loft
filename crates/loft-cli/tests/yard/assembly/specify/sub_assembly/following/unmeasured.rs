@@ -307,3 +307,37 @@ fn at_build_a_move_that_cannot_be_measured_is_denied_even_after_a_rebase_is_chos
         unmeasured(&yard, command, &["git cannot measure"]);
     }
 }
+
+#[test]
+fn at_qa_a_move_git_cannot_measure_is_denied_quoting_git_even_after_the_person_chose_a_rebase() {
+    let mut yard = at_qa();
+    yard.git = touching_to_tip(yard.git.clone());
+    let _served = served(&yard);
+    let sent = yard.write("s1", &asking("move", "qa", TIP).to_string(), &["--send"]);
+    assert_eq!(sent["outcome"], "written", "{sent}");
+    answered_with(&yard, "move", "Rebase");
+    for command in MEASURED {
+        assert_eq!(denial(&yard, command), None, "chosen: {command}");
+    }
+    // git fails the call that asks whether the branch holds the revision: no answer can be seen to
+    // choose a move it cannot measure, so the denial says why rather than to ask the person.
+    let failing = (yard.git.clone()).failing(
+        Call::Yard(YardCall::IsAncestor),
+        128,
+        &format!("{UNREADABLE}\n"),
+    );
+    yard.git = failing;
+    let words = [
+        "at `qa`",
+        "since git cannot measure it: ",
+        UNREADABLE,
+        "Find why git cannot read the base",
+    ];
+    for command in MEASURED {
+        let reason = unmeasured(&yard, command, &words);
+        assert!(
+            !reason.contains("base-move question"),
+            "{command}: {reason}"
+        );
+    }
+}
