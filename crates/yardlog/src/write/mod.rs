@@ -346,6 +346,7 @@ impl Plan {
             number,
             versions: vec![version],
             responses: Vec::new(),
+            comments: Vec::new(),
         };
         let Some(stage) = &input.stage else {
             let unnamed = || rules::place(log, input).unwrap_or(log.stages.len());
@@ -433,14 +434,7 @@ fn push_task(log: &mut YardLog, key: BlockKey, task: Task, act: &Act) {
         .and_then(Assembly::current)
         .map(|cycle| cycle.key);
     let block = block_mut(log, key).expect("the task is held");
-    block.versions.push(Version {
-        key: VersionKey::mint(),
-        act: act.clone(),
-        arrived: None,
-        body: Body::Task(task),
-        cycle,
-        repeats: None,
-    });
+    block.push_version(Body::Task(task), act, cycle);
 }
 
 /// The block whose key is `key`, to change.

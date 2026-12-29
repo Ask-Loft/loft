@@ -14,12 +14,14 @@ use crate::record::assembly::Assembly;
 
 mod commit;
 mod following;
+mod part;
 mod paused;
 mod specify;
 #[cfg(test)]
 mod tests;
 
 pub use following::{Follow, Integration, Unseen, active_tasks, follow_rule};
+pub use part::SubPart;
 pub use specify::past_specify;
 
 /// Where a file lies, for the guards.
@@ -155,16 +157,22 @@ pub struct Facts<'a> {
     /// A rebase or a merge that brings the Assembly's base into its branch, stopped in the tree;
     /// none where neither is, where the one stopped brings no base, or where no rule asks.
     pub stopped: Option<Stop<'a>>,
+    /// Where the sub-assembly whose Yard Log holds the action stands on its way to its gate spec
+    /// approved; none where Yard Log is no sub-assembly's.
+    pub part: Option<&'a SubPart>,
 }
 
 /// A rebase or a merge of an Assembly's base stopped in its tree, as the guards read it: the paths
-/// git holds as unmerged, which an edit under `spec/` may change, and the paths a commit that
+/// git holds as unmerged, which an edit under `spec/` may change; the paths a commit that
 /// continues it may hold under `spec/`: those, and the paths of the commit a rebase replays, which
-/// git holds as merged once their resolution is staged.
+/// git holds as merged once their resolution is staged; and the paths it changes against the
+/// commit checked out, with the new files an edit writes beside them, which an agent in `spec` may
+/// edit outside `spec/` as it may those git holds as unmerged.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Stop<'a> {
     pub unmerged: &'a [String],
     pub continued: &'a [String],
+    pub changed: &'a [String],
 }
 
 /// Where the specification stands on its way through the spec gate.
@@ -312,17 +320,7 @@ pub fn judge(mode: Mode, action: &Action, facts: Facts) -> Option<Breach> {
             left_behind,
             ignored,
         } => commit::commit(mode, files, left_behind, ignored, facts),
-        Action::TurnEnd { kept_going } => (mode == Mode::Spec
-            && !kept_going
-            && !matches!(facts.gate.approval, Approval::Open | Approval::Approved)
-            && !facts.gate.preapproved)
-            .then(|| {
-                breach(
-                    Rule::TurnEndInSpec,
-                    "the turn would end in `spec` with no approval of the specification sent.",
-                    gate(facts.gate, false),
-                )
-            }),
+        Action::TurnEnd { kept_going } => part::turn_end(mode, *kept_going, facts),
         Action::StageActive | Action::PlanSent => (mode == Mode::Spec).then(|| {
             breach(
                 Rule::StageOrPlanInSpec,
@@ -396,7 +394,7 @@ fn edit(mode: Mode, files: &[File], facts: Facts) -> Option<Breach> {
         ));
     }
     match mode {
-        Mode::Spec if elsewhere && !specify::unmerged_elsewhere(files, facts) => Some(breach(
+        Mode::Spec if elsewhere && !specify::carried_elsewhere(files, facts) => Some(breach(
             Rule::CodeInSpec,
             "a file outside `spec/` is edited before the specification passes its gate.",
             gate(facts.gate, true),

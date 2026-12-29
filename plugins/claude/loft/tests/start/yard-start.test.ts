@@ -560,6 +560,21 @@ test("yard_assembly's start runs loft yard assembly start, opening Yard Log on t
   expect(w.state.browser.tabs.size).toBe(1)
 })
 
+test("yard_assembly's start runs loft yard assembly start with the baseBranch setting as --default-base, and with --base only where the agent names the base", { options: { baseBranch: 'main' } }, async ($, on) => {
+  const w = world(on, { protocol: 6 })
+  const started = { schema: 'loft-yard-assembly-start/1', outcome: 'started', errors: [], revision: 1, assembly: { key: 'k', short: 'abcdef', name: 'Shelf' }, page: { available: false } }
+  w.state.answers.assembly = { doc: started }
+  await start($)
+  await $.tool.call({ tool: 'mcp__loft__yard_assembly', action: 'start' } as never)
+  await $.tool.call({ tool: 'mcp__loft__yard_assembly', action: 'start', base: 'feat/shelf' } as never)
+  await w.clock.settle()
+  const [plain, based] = w.state.runs.filter(run => run.argv.includes('assembly'))
+  expect(flagOf(plain!.argv, '--default-base')).toBe('main')
+  expect(plain!.argv).not.toContain('--base')
+  expect(flagOf(based!.argv, '--base')).toBe('feat/shelf')
+  expect(flagOf(based!.argv, '--default-base')).toBe('main')
+})
+
 test('a refused start shows no page and returns the refusal as the tool error', async ($, on) => {
   const w = world(on, { protocol: 6 })
   w.state.surfaces = ['desktop']
@@ -623,6 +638,48 @@ test("yard_assembly's size runs loft yard assembly size with its five figures, a
     '--format',
     'json',
   ])
+})
+
+/** The actions `yard_assembly` offers, as its schema lists them. */
+const offered = (w: ReturnType<typeof world>) =>
+  (w.state.tools.find(tool => tool.name === 'yard_assembly')?.inputSchema as { properties: { action: { enum: string[] } } }).properties.action.enum
+
+test("the mod reads yard_assembly's actions from loft yard protocol as the session starts, offers only those the report lists, and refuses another without running loft", async ($, on) => {
+  const w = world(on, { protocol: 7, assemblyActions: ['start', 'back', 'pause', 'resume', 'run', 'pr', 'check', 'brief'] })
+  await start($)
+  expect(yardRuns(w)[0]).toBe('protocol --format json')
+  expect(offered(w)).toEqual(['start', 'back', 'pause', 'resume', 'pr'])
+  // The tool registered again at a turn, once Claude Code no longer lists it, offers the same.
+  w.state.tools = w.state.tools.filter(tool => tool.name !== 'yard_assembly')
+  await $.turn.start({ text: 'go', turnId: 't1' })
+  expect(offered(w)).toEqual(['start', 'back', 'pause', 'resume', 'pr'])
+  const before = w.state.runs.length
+  const refused = await $.tool.call({ tool: 'mcp__loft__yard_assembly', action: 'ship' } as never)
+  expect((refused as { deny?: string }).deny).toBe(
+    "`yard_assembly`: the field `action` names `ship`, which the `loft` this mod runs does not have; bring `loft` up to date with the mod.",
+  )
+  expect(w.state.runs.slice(before).filter(run => run.argv.includes('assembly'))).toEqual([])
+})
+
+test("a loft whose report lists no actions is offered in yard_assembly the actions of the protocol it reports", async ($, on) => {
+  const w = world(on, { protocol: 7, assemblyActions: 'unreported' })
+  await start($)
+  expect(offered(w)).toEqual(['start', 'back', 'pause', 'resume', 'pr'])
+  const refused = await $.tool.call({ tool: 'mcp__loft__yard_assembly', action: 'size', features: 1, requirements: 1, criteria: 1, parts: 1, tasks: 1 } as never)
+  expect((refused as { deny?: string }).deny).toMatch(/the field `action` names `size`.*bring `loft` up to date/)
+})
+
+test("a yard command loft refuses as a usage error gives what loft printed on standard error, says to bring loft up to date, and changes nothing", async ($, on) => {
+  const w = world(on, { protocol: 7 })
+  await start($)
+  w.state.printed.assembly = { stdout: '', stderr: "error: unrecognized subcommand 'ship'\n\nUsage: loft yard assembly <COMMAND>\n", exitCode: 2 }
+  const before = w.state.runs.length
+  const refused = String((await $.tool.call({ tool: 'mcp__loft__yard_assembly', action: 'ship' } as never)).deny)
+  expect(refused).toBe("loft refused the call's usage: error: unrecognized subcommand 'ship'\n\nUsage: loft yard assembly <COMMAND> Bring `loft` up to date with the mod.")
+  expect(refused).not.toMatch(/could not be read as a document/)
+  // Beside the session's events, the refused command is the only one the call ran: nothing was written after it.
+  const ran = w.state.runs.slice(before).map(run => run.argv.slice(run.argv.indexOf('yard') + 1, run.argv.indexOf('yard') + 3))
+  expect(ran.filter(([sub]) => sub !== 'claude')).toEqual([['assembly', 'ship']])
 })
 
 test('a registration whose answer names no top is posted again at the next beat', async ($, on) => {

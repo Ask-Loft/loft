@@ -100,6 +100,7 @@ featureGroups:
       - 01a1646f-546c-7521-9643-bbe81a534318
       - 01a1646f-546c-7521-9643-bbf588bb190b
       - 01a1646f-546c-7521-9643-bc09fcfa48f6
+      - 01a2bc0a-10bb-7502-8287-01193b87a051
   - key: 01a16469-55a3-716f-a42c-3a39c49f907c
     slug: concurrent-work
     name: "Concurrent work"

@@ -381,6 +381,7 @@ fn a_dropped_assembly_or_one_shipped_with_no_recorded_merge_has_no_record() {
         act,
         commit: "m1".to_owned(),
         at: None,
+        station: None,
     });
     assert_eq!(shipped(&log, 0), None);
     assert_eq!(shipped(&started(), 0), None, "at work");

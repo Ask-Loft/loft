@@ -8,6 +8,7 @@
 //! action that no rule can break.
 
 mod after;
+mod elsewhere;
 mod facts;
 mod following;
 mod replay;
@@ -17,14 +18,14 @@ use std::path::{Path, PathBuf};
 
 use loftspec_store::repository::GitCommand;
 use serde_json::{Value, json};
-use yardlog::guards::{self, Action, Breach, Facts, File, Place};
+use yardlog::guards::{self, Action, Breach, Facts, File, Place, SubPart};
 use yardlog::log::Root;
 use yardlog::modes::Mode;
 use yardlog::strictness::{Level, Response};
 use yardlog::{Agent, Time, YardLog};
 use yardlog_store::home::Home;
 
-use super::consult::{Brings, Commit, Word, loft_args};
+use super::consult::{Brings, Commit};
 use super::event;
 use crate::yard::args::{Beyond, DEFAULT_PORT};
 use crate::yard::branch::{Branch, log_of};
@@ -34,6 +35,7 @@ use replay::replay;
 
 pub use after::{Before, Watched, after, before, shell_call};
 pub use facts::{has_state_root, level, state_root, state_root_at};
+pub use following::{Against, FoundMain, pinned};
 pub use replay::{HEARD_AFTER, Held, Pending, Subject, logged_so_far};
 
 /// A breach of a rule, the level of the repository it was made in, and, where the guard judged
@@ -90,38 +92,19 @@ pub enum Call {
     Tool,
 }
 
-/// The commands a pause lets through, by the words `loft` is given before any option's value.
-const LET_THROUGH: [&[&str]; 2] = [&["yard", "read"], &["yard", "assembly", "resume"]];
-
-/// Whether each command of a shell call runs `loft yard read` or `loft yard assembly resume`,
-/// so that a pause lets the call through.
-pub fn reads_or_resumes(commands: &[Vec<Word>]) -> bool {
-    let mut run = commands.iter().filter(|words| !words.is_empty()).peekable();
-    run.peek().is_some()
-        && run.all(|words| {
-            loft_args(words).is_some_and(|args| {
-                let named: Vec<&str> = args
-                    .iter()
-                    .filter(|word| !word.text.starts_with('-'))
-                    .map(|word| word.text.as_str())
-                    .collect();
-                LET_THROUGH.iter().any(|through| named.starts_with(through))
-            })
-        })
-}
-
-/// Whether the worktree at or above `dir` holds a `.yard/` directory, read on disk with no
-/// process: a tool call no other rule holds is judged only where Yard Log may be an Assembly's.
-fn holds_yard(dir: &Path) -> bool {
+/// The nearest directory at or above `dir` that holds a `.yard/` directory, short of the top of a
+/// worktree that does not, read on disk with no process: a tool call no other rule holds is judged
+/// only where Yard Log may be an Assembly's.
+fn yard_dir(dir: &Path) -> Option<&Path> {
     for each in dir.ancestors() {
         if each.join(".yard").is_dir() {
-            return true;
+            return Some(each);
         }
         if working_tree::is_top(each) {
-            return false;
+            return None;
         }
     }
-    false
+    None
 }
 
 /// The breach that `call` of `subject`'s agent, made in `dir`, makes, judged in the agent's
@@ -129,68 +112,68 @@ fn holds_yard(dir: &Path) -> bool {
 /// Yard Log there is not open. A rebase, a merge or a pull that brings an Assembly's base is
 /// judged first, and where it breaks no rule, the call's commit, or else the call itself. A commit
 /// whose action cannot be read, or that no rule over `spec/` holds, is judged as any tool call
-/// is, so that a pause holds it all the same.
-pub fn judge_call(subject: Subject, dir: &Path, call: Call) -> Option<Judged> {
-    judge_after(subject, dir, call, Vec::new())
-}
-
-/// What [`judge_call`] gives, reading again none of the worktrees in `seen`, those an earlier
-/// judge of the same shell call located.
-fn judge_after(subject: Subject, dir: &Path, call: Call, mut seen: Vec<Seen>) -> Option<Judged> {
-    let agent = subject.agent;
+/// is, so that a pause holds it all the same. A call that acts only at `places` in another
+/// Assembly's worktree while the agent's own Assembly is paused is judged there instead, as one
+/// made there.
+pub fn judge_call(subject: Subject, dir: &Path, call: Call, places: &[PathBuf]) -> Option<Judged> {
     if matches!(call, Call::TurnEnd { kept_going: true }) {
         return None;
     }
+    // The agent's working tree, located once for every judge of the call.
     let home = Home::from_env();
+    let own =
+        working_tree::resolve(home.as_ref(), subject.agent, dir).unwrap_or_else(|_| dir.to_owned());
+    let mut seen = Vec::new();
+    let tree = elsewhere::tree(&own, places, &mut seen).unwrap_or(own);
+    judge_after(subject, &tree, call, seen)
+}
+
+/// What [`judge_call`] gives, in the agent's working tree `tree`, reading again none of the
+/// worktrees in `seen`, those an earlier judge of the same shell call located.
+fn judge_after(subject: Subject, tree: &Path, call: Call, mut seen: Vec<Seen>) -> Option<Judged> {
     let (log, root, action) = match call {
-        Call::Tool => return paused(subject, home.as_ref(), dir, &mut seen),
+        Call::Tool => return paused(subject, tree, &mut seen),
         Call::Edit(paths) => {
-            let (log, root) = open_log(home.as_ref(), agent, dir)?;
+            let (log, root) = open_log(tree)?;
             let files = paths.iter().map(|path| file_at(&root, path)).collect();
             (log, root, Action::Edit(files))
         }
         // A commit that no rule over `spec/` can judge is still a tool call, which a pause holds.
         Call::Commit(commit) => {
             // A pause where the agent works holds a commit it would make in another tree, too.
-            if let Some(paused) = paused(subject, home.as_ref(), dir, &mut seen) {
+            if let Some(paused) = paused(subject, tree, &mut seen) {
                 return Some(paused);
             }
-            let (log, root) = committed_in(agent, &mut seen, &commit)?;
+            let (log, root) = committed_in(&mut seen, &commit)?;
             let action = commit_action(&root, &commit).unwrap_or(Action::ToolCall);
             (log, root, action)
         }
         Call::Concludes(commit) => {
-            if let Some(paused) = paused(subject, home.as_ref(), dir, &mut seen) {
+            if let Some(paused) = paused(subject, tree, &mut seen) {
                 return Some(paused);
             }
-            let (log, root) = committed_in(agent, &mut seen, &commit)?;
+            let (log, root) = committed_in(&mut seen, &commit)?;
             let action = stop::concluded(&log, &root, &commit).unwrap_or(Action::ToolCall);
             (log, root, action)
         }
         Call::TurnEnd { kept_going } => {
-            let (log, root) = open_log(home.as_ref(), agent, dir)?;
+            let (log, root) = open_log(tree)?;
             (log, root, Action::TurnEnd { kept_going })
         }
         Call::Follow(brought, rest) => {
             let (judged, seen) = following::judged(subject, &brought);
-            return judged.or_else(|| judge_after(subject, dir, *rest, seen));
+            return judged.or_else(|| judge_after(subject, tree, *rest, seen));
         }
     };
     judge(subject, (&log, &root), &[action], false).pop()
 }
 
-/// The breach any tool call of `subject`'s agent makes while the Assembly it works in, from `dir`,
-/// is paused, its worktree taken from `seen` where an earlier judge of the same shell call located
-/// it, and kept there for the next. Only a paused Assembly's Yard Log reads further than its root.
-fn paused(
-    subject: Subject,
-    home: Option<&Home>,
-    dir: &Path,
-    seen: &mut Vec<Seen>,
-) -> Option<Judged> {
-    let agent = subject.agent;
-    let tree = working_tree::resolve(home, agent, dir).unwrap_or_else(|_| dir.to_owned());
-    let at = Seen::take(seen, &tree);
+/// The breach any tool call of `subject`'s agent makes while the Assembly it works in, in its
+/// working tree `tree`, is paused, that worktree taken from `seen` where an earlier judge of the
+/// same shell call located it, and kept there for the next. Only a paused Assembly's Yard Log
+/// reads further than its root.
+fn paused(subject: Subject, tree: &Path, seen: &mut Vec<Seen>) -> Option<Judged> {
+    let at = Seen::take(seen, tree);
     if !at.paused() {
         seen.push(at);
         return None;
@@ -202,15 +185,11 @@ fn paused(
 
 /// The open Yard Log of the tree `commit` commits in, and its top: one of `seen`, which an earlier
 /// judge of the same shell call located, or else located.
-fn committed_in(
-    agent: &Agent,
-    seen: &mut Vec<Seen>,
-    commit: &Commit,
-) -> Option<(YardLog, PathBuf)> {
+fn committed_in(seen: &mut Vec<Seen>, commit: &Commit) -> Option<(YardLog, PathBuf)> {
     let at = Path::new(&commit.dir);
     match Seen::find(seen, at) {
         Some(found) => found.into_open(),
-        None => open_log(None, agent, at),
+        None => open_log(at),
     }
 }
 
@@ -288,6 +267,9 @@ fn judge_each(
     let read = facts::Read::of(actions, replayed.mode, viewed);
     let plans = facts::plans(log, subject.agent, replayed.warned_in_stage);
     let stopped = stop::stopped(log, root, actions, replayed.mode == Mode::Spec);
+    // Only the end of a turn reads where a sub-assembly stands on its way to its gate.
+    let ends_turn = (actions.iter()).any(|action| matches!(action, Action::TurnEnd { .. }));
+    let part = ends_turn.then(|| SubPart::of(log)).flatten();
     let judged_with = |mode, read| {
         let mut gate = facts::gate(log, root, read);
         gate.view_at_root |= viewed;
@@ -296,6 +278,7 @@ fn judge_each(
             plans,
             assembly: log.assembly(),
             stopped: stopped.as_ref().map(stop::BaseStop::facts),
+            part: part.as_ref(),
         };
         actions
             .iter()
@@ -352,11 +335,9 @@ fn leveled(breaches: Vec<(usize, Breach)>, root: &Path) -> Vec<(usize, Judged)> 
         .collect()
 }
 
-/// The branch's open Yard Log for the agent's working tree from `dir`, or for `dir` itself
-/// where no home is given, and that worktree's top.
-fn open_log(home: Option<&Home>, agent: &Agent, dir: &Path) -> Option<(YardLog, PathBuf)> {
-    let tree = working_tree::resolve(home, agent, dir).unwrap_or_else(|_| dir.to_owned());
-    let branch = Branch::locate(&tree, Beyond { port: DEFAULT_PORT }).ok()?;
+/// The open Yard Log of the branch checked out at `dir`, and that worktree's top.
+fn open_log(dir: &Path) -> Option<(YardLog, PathBuf)> {
+    let branch = Branch::locate(dir, Beyond { port: DEFAULT_PORT }).ok()?;
     let log = opened(&branch)?;
     Some((log, branch.tree().to_owned()))
 }
@@ -374,9 +355,7 @@ fn opened(branch: &Branch) -> Option<YardLog> {
 /// `.yard/`, and Yard Log is read only where the branch has one, so that its lock is made nowhere
 /// else.
 pub fn root_at(dir: &Path) -> Option<(Branch, Root)> {
-    if !holds_yard(dir) {
-        return None;
-    }
+    yard_dir(dir)?;
     let branch = Branch::locate(dir, Beyond { port: DEFAULT_PORT }).ok()?;
     if !branch.store.folder().is_dir() {
         return None;

@@ -37,10 +37,20 @@ requirements:
       form: state_driven
       while: "an Assembly is paused by the person"
       system: "the guards"
-      shall: "refuse each tool call of an agent whose working stage lies in the Assembly's Yard Log, saying that the Assembly is paused, why, and how it resumes."
+      shall: "refuse each tool call of an agent whose working stage lies in the Assembly's Yard Log, unless the call only reads or acts only in another Assembly's worktree, saying that the Assembly is paused, why, and how it resumes."
     criteria:
       - key: 01a23be9-04b6-7011-83c3-f812cb8fbc4c
         name: "A call of Yard's tools that reads Yard Log or resumes the Assembly is let through."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7a872985da2
+        name: "A call of a tool that only reads, such as one that reads or searches files, is let through."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7a909630546
+        name: "A shell command made only of commands that read, such as `git log`, `git status`, `git diff`, `git show`, `ls`, `cat` or `loft yard read`, is let through."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7aace6440c5
+        name: "A shell command that holds any other command, that writes to a file through a redirection, or that the guards cannot read in full is refused."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7ab4f9017c5
+        name: "A tool call that acts only in the worktree of another Assembly's branch, such as an edit of a file there, a shell command that changes to that worktree first or a `git -C` that names it, is not refused for the pause, and is held to the rules of that worktree's Assembly."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7ac5ae58041
+        name: "A sub-assembly paused by its main's return is held to the rule as one the person paused."
       - key: 01a23be9-04b6-7011-83c3-f813cb36a210
         name: "On Claude Code, the refusal denies the call through a command hook, with the reason."
       - key: 01a23be9-04b6-7011-83c3-f814c6844fea
@@ -66,6 +76,8 @@ requirements:
         name: "Once an agent is heard on the Assembly again, Yard Log records the pause by an interruption with its start, its end and the session that resumed it."
       - key: 01a23be9-04b6-7011-83c3-f81c15ce0bc9
         name: "An Assembly that waits on the person is not read as interrupted."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7adaf6f809c
+        name: "An Assembly at Ship with no task of Ship active, whose pull request is recorded `open`, waits on the person's merge, and is not read as interrupted however long its agents go unheard."
       - key: 01a27d4d-a8b0-754c-a82e-f11c7ffa4cc4
         name: "An Assembly whose base branch holds its Yard Log is shipped, so a session heard on it later records no interruption."
       - key: 01a23da4-e4df-70ac-ab2e-02722498a02a

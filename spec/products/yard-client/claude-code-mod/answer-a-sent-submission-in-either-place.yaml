@@ -54,7 +54,7 @@ requirements:
       - key: 01a1646f-546c-7521-9643-bc20025a66a1
         name: "Words that the person types in place of an option record an approval or a plan as `rejected`, with those words as its reason."
       - key: 01a1646f-546c-7521-9643-bc2133f400f4
-        name: "The call returns once every block of the submission is answered or decided."
+        name: "The call returns once every block of the submission is answered or decided, or once the person comments on one of its blocks."
   - key: 01a1646f-546c-7521-9643-bc224226625b
     statement:
       form: event_driven

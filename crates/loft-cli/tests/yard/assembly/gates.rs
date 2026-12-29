@@ -397,6 +397,35 @@ fn an_intent_sent_with_no_size_or_a_faulty_split_is_refused_naming_each_fault_an
 }
 
 #[test]
+fn a_split_sizing_a_part_as_the_intent_s_size_is_read_as_the_word_and_one_in_neither_shape_is_refused()
+ {
+    let yard = started();
+    let mut intent: Value =
+        serde_json::from_str(&gated("intent", "order", "intent-agreed")).unwrap();
+    let part = |size: Value| json!([{"name": "Keep a shelf", "aims": [1], "size": size, "hiddenBy": "It is not listed."}]);
+    let shapes = "one of `S`, `M`, `L`, `XL`, or a mapping of `size`, `source` and `reach` as \
+                  the intent's `size` takes";
+    let mut too_large = sized();
+    too_large["size"] = json!("XXL");
+    for size in [json!("XXL"), too_large] {
+        intent[0]["split"] = part(size);
+        let refusal = refused(&yard, &intent, &["--send"]);
+        says(&refusal, &["block `intent`, field `split.1.size`", shapes]);
+        assert!(
+            !refusal[0].contains("loft yard assembly size"),
+            "{refusal:?}"
+        );
+    }
+    let mut small = sized();
+    small["size"] = json!("S");
+    intent[0]["split"] = part(small);
+    yard.write("s1", &intent.to_string(), &["--send"]);
+    let read = yard.read("s1", &[]);
+    let body = &crate::common::yard::block(&read, "intent")["version"]["body"];
+    assert_eq!(body["split"][0]["size"], "S", "{body}");
+}
+
+#[test]
 fn a_write_refused_as_stale_gives_each_block_of_an_assembly_with_the_fields_its_line_added() {
     let yard = planned(Yard::with_spec());
     let decision = json!([{"id": "link", "kind": "decision", "stage": "build", "title": "Link it",

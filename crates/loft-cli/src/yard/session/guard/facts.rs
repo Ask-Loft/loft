@@ -14,7 +14,7 @@ use yardlog::log::{Block, Given, Happened, Response};
 use yardlog::modes::Mode;
 use yardlog::record::body::{Body, Kind, Recorded, Verdict, View};
 use yardlog::strictness::Level;
-use yardlog::{Act, Agent, Time, YardLog, query};
+use yardlog::{Agent, Time, YardLog, query};
 
 /// The level `loft.guards` names in the local configuration of the repository at `root`, and
 /// the value where it names none of the three; `enforce` where git cannot tell.
@@ -64,7 +64,7 @@ pub fn gate(log: &YardLog, root: &Path, read: Read) -> Gate {
             file.blocks.iter().enumerate().filter_map(|(place, block)| {
                 let recorded = spec_change(block)?;
                 Some((
-                    when(&block.current().act),
+                    block.current().act.when(),
                     recorded,
                     file.blocks.get(place + 1),
                 ))
@@ -129,11 +129,6 @@ pub fn state_root(files: &Files) -> Option<String> {
     tree.roots().ok().map(|(_, state)| state.to_string())
 }
 
-/// When an Act was made, by its time and then its revision.
-fn when(act: &Act) -> (Time, u64) {
-    (act.at, act.revision)
-}
-
 /// When the block was last sent, in the latest submission that holds it, where it was.
 fn sent(log: &YardLog, block: &Block) -> Option<(Time, u64)> {
     log.root
@@ -145,7 +140,7 @@ fn sent(log: &YardLog, block: &Block) -> Option<(Time, u64)> {
                 .changes
                 .iter()
                 .find(|change| change.what == Happened::Sent)?;
-            Some(when(&send.act))
+            Some(send.act.when())
         })
         .max()
 }
@@ -207,12 +202,12 @@ fn preapproved(log: &YardLog) -> bool {
                 .map(move |response| (block, response))
         })
         .filter(|(_, response)| approves(response))
-        .max_by_key(|(_, response)| when(&response.act))
+        .max_by_key(|(_, response)| response.act.when())
         .is_some_and(|(block, latest)| {
             // The plan's decision since its last send or rewrite is an approval, and the latest
             // approval was given since: two approvals of one send both count.
             query::counted(log, block)
-                .is_some_and(|counted| approves(counted) && when(&counted.act) <= when(&latest.act))
+                .is_some_and(|counted| approves(counted) && counted.act.when() <= latest.act.when())
                 && !returned_since(log, block, latest)
                 && matches!(&block.current().body, Body::Plan(plan) if plan.preapproves_spec_edits)
         })

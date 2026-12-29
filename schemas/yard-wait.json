@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "loft-yard-wait-3.json",
-  "title": "The result of `loft yard wait --format json`, version 3: the submission once it is no longer open, or still open once the timeout passed, with its blocks and their answers and outcomes; or why the wait was refused",
+  "title": "The result of `loft yard wait --format json`, version 3: the submission once it is no longer open, once the person commented on one of its blocks, or still open once the timeout passed, with its blocks and their answers, outcomes and comments; or why the wait was refused",
   "oneOf": [
     {
       "type": "object",
@@ -50,6 +50,13 @@
           "description": "Whether this wait took the submission up from a session that stopped",
           "type": "boolean"
         },
+        "comments": {
+          "description": "With the outcome `commented`, the person's comments on the submission's blocks that no earlier wait of this agent returned, in the order made; the submission stays open",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/commented"
+          }
+        },
         "schema": {
           "const": "loft-yard-wait/3"
         },
@@ -57,6 +64,7 @@
           "type": "string",
           "enum": [
             "answered",
+            "commented",
             "pending",
             "withdrawn",
             "closed"
@@ -1077,6 +1085,82 @@
         }
       }
     },
+    "comment": {
+      "description": "The person's words on a block that waited on them, without a verdict",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "act",
+        "channel",
+        "text"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "act": {
+          "$ref": "#/$defs/act"
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "page",
+            "terminal"
+          ]
+        },
+        "arrived": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "commented": {
+      "description": "A comment the person made on a block of the submission since the waiting agent's last wait returned one, with the block it names",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "block",
+        "id",
+        "act",
+        "channel",
+        "text"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "block": {
+          "description": "The key of the block the comment names",
+          "type": "string"
+        },
+        "id": {
+          "description": "The id of the block the comment names",
+          "type": "string"
+        },
+        "act": {
+          "$ref": "#/$defs/act"
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "page",
+            "terminal"
+          ]
+        },
+        "arrived": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
     "response": {
       "type": "object",
       "additionalProperties": false,
@@ -1208,6 +1292,13 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/response"
+          }
+        },
+        "comments": {
+          "description": "The person's comments on the block while it waited on them, in the order made",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/comment"
           }
         },
         "times": {

@@ -20,7 +20,7 @@ use yardlog::{Handle, YardLog};
 
 use crate::tree::compare::part::{self as compare, Differing};
 use crate::yard::branch::Branch;
-use crate::yard::commands::read::pinned;
+use crate::yard::session::guard::pinned;
 
 /// What a sub-assembly says, after the nodes that differ, of a view that does not hold its part.
 const GOES_THROUGH_THE_MAIN: &str = "The view does not hold the sub-assembly's part of the main \

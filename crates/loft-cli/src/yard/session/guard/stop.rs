@@ -1,7 +1,8 @@
 //! What a guard reads of a rebase or a merge stopped in an Assembly's tree (the Feature "Follow the
 //! base"). One that brings the Assembly's base, as git last fetched it, lifts at any station the
 //! Assembly's rule from an edit of the files under `spec/` git holds as unmerged, the rule of
-//! `spec` from an edit of the files elsewhere git holds as unmerged, and every rule over a commit
+//! `spec` from an edit of the files elsewhere git holds as unmerged or the stop changes against the
+//! commit checked out, and of new files beside those, and every rule over a commit
 //! of `spec/` from a commit that holds under `spec/` only the paths the stop may bring, which
 //! continues it: those git holds as unmerged and, for a rebase, those of the commit it replays,
 //! which git holds as merged once their resolution is staged. It brings the base where the
@@ -12,7 +13,7 @@
 
 use std::path::Path;
 
-use loftspec_store::repository::{Bringing, GitCommand};
+use loftspec_store::repository::{Bringing, Committing, GitCommand};
 use yardlog::YardLog;
 use yardlog::guards::{self, Action, File, Place, Stop};
 use yardlog::log::Root;
@@ -25,6 +26,7 @@ use crate::yard::session::consult::Commit;
 pub(super) struct BaseStop {
     unmerged: Vec<String>,
     continued: Vec<String>,
+    changed: Vec<String>,
 }
 
 impl BaseStop {
@@ -33,6 +35,7 @@ impl BaseStop {
         Stop {
             unmerged: &self.unmerged,
             continued: &self.continued,
+            changed: &self.changed,
         }
     }
 }
@@ -70,7 +73,36 @@ fn of_the_base(root: &Root, tree: &Path, stop: Bringing, commits: bool) -> Optio
     Some(BaseStop {
         unmerged: stop.unmerged,
         continued,
+        changed: Vec::new(),
     })
+}
+
+/// The paths outside `spec/` the stop in the worktree whose top is `root` carries for `actions`:
+/// those git's index changes against the commit checked out, and each new file an edit of
+/// `actions` writes in a folder that holds one of them. Git is asked only where an edit of
+/// `actions` writes a file outside `spec/`, the only action these paths bear on.
+fn changed(root: &Path, actions: &[Action]) -> Vec<String> {
+    let edited = actions.iter().filter_map(|action| match action {
+        Action::Edit(files) => Some(files),
+        _ => None,
+    });
+    let elsewhere: Vec<&File> = (edited.flatten())
+        .filter(|file| file.place() == Place::Elsewhere)
+        .collect();
+    if elsewhere.is_empty() {
+        return Vec::new();
+    }
+    // With no pathspecs, a commit holds what the index changes against the commit checked out.
+    let staged = GitCommand::default().committed(root, &Committing::default());
+    let mut changed = staged.unwrap_or_default();
+    let folder = |path: &str| Path::new(path).parent().map(Path::to_owned);
+    let beside: Vec<String> = (elsewhere.into_iter())
+        .filter_map(|file| file.path.clone())
+        .filter(|path| !root.join(path).exists())
+        .filter(|path| changed.iter().any(|each| folder(each) == folder(path)))
+        .collect();
+    changed.extend(beside);
+    changed
 }
 
 /// The rebase or the merge of the base stopped in the worktree whose top is `root`, of the
@@ -97,7 +129,11 @@ pub(super) fn stopped(
         return None;
     }
     let commits = (actions.iter()).any(|action| matches!(action, Action::Commit { .. }));
-    base_stop(&log.root, root, commits)
+    let mut stop = base_stop(&log.root, root, commits)?;
+    if spec {
+        stop.changed = changed(root, actions);
+    }
+    Some(stop)
 }
 
 /// Whether a rebase or a merge of the base is stopped in the worktree whose top is `root`, of the

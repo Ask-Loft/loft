@@ -7,7 +7,7 @@
 
 use serde_json::{Map, Value, json};
 use yardlog::assembly::titles;
-use yardlog::log::{Arrival, Block, Given, Response, Version};
+use yardlog::log::{Arrival, Block, Comment, Given, Response, Version};
 use yardlog::record::answer::Answer;
 use yardlog::record::body::{BaseMove, Body, Choice, Issue, Loft, Reason, Recorded, TakenBy};
 use yardlog::{Act, Actor, BlockKey, YardLog, query};
@@ -287,6 +287,25 @@ pub fn response(response: &Response) -> Value {
     Value::Object(fields)
 }
 
+/// The person's comment on a block: its key, who made it and when, the channel and its text.
+pub fn comment(comment: &Comment) -> Value {
+    let mut fields = Map::new();
+    fields.insert("key".to_owned(), json!(comment.key.to_string()));
+    fields.insert("act".to_owned(), act(&comment.act));
+    fields.insert("channel".to_owned(), json!(comment.channel.as_str()));
+    arrived(&mut fields, comment.arrived);
+    fields.insert("text".to_owned(), json!(comment.text));
+    Value::Object(fields)
+}
+
+/// The person's comment `made` on `block`, as [`comment`] gives it, with the block's key and id.
+pub fn comment_on(block: &Block, made: &Comment) -> Value {
+    let mut fields = comment(made);
+    fields["block"] = json!(block.key.to_string());
+    fields["id"] = json!(block.id.to_string());
+    fields
+}
+
 /// The blocks of `log` that `keys` name, each as [`block`] gives it with its current version,
 /// in the order of `keys`.
 pub fn blocks(log: &YardLog, keys: &[BlockKey]) -> Value {
@@ -332,6 +351,10 @@ pub fn block(log: &YardLog, block: &Block, stage: Option<&Block>, every_version:
     if every_version {
         let responses = block.ordered_responses().into_iter().map(response);
         fields.insert("responses".to_owned(), Value::Array(responses.collect()));
+    }
+    if !block.comments.is_empty() {
+        let comments = block.ordered_comments().into_iter().map(comment);
+        fields.insert("comments".to_owned(), Value::Array(comments.collect()));
     }
     times(&mut fields, block);
     if block.kind == yardlog::record::body::Kind::Task {

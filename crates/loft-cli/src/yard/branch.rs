@@ -12,7 +12,7 @@ use yardlog::codec::ROOT;
 use yardlog::record::body::SubAssemblyLog;
 use yardlog::write::Facts;
 use yardlog::{Actor, Time, YardLog, YardLogKey};
-use yardlog_store::git::{Worktree, YardGit};
+use yardlog_store::git::{OpeningBase, Worktree, YardGit};
 use yardlog_store::{Held, Place, Unfound, YARD, YardStore, YardStoreError};
 
 use super::args::{Beyond, DEFAULT_BASE, DEFAULT_PORT};
@@ -83,18 +83,16 @@ impl Branch {
     }
 
     /// The base branch a command that opens Yard Log records: the one `named` gives; else the
-    /// local branch git says this one was cut from; else `default`; else `develop`.
+    /// local branch git says this one was cut from; else `default`; else `develop`; and whether
+    /// the repository holds it.
     pub fn opening_base(
         &self,
         dir: &Path,
         named: Option<&str>,
         default: Option<&str>,
-    ) -> Result<String, Failure> {
-        if let Some(named) = named {
-            return Ok(named.to_owned());
-        }
-        let cut_from = self.git.cut_from(dir, self.store.branch())?;
-        Ok(cut_from.unwrap_or_else(|| default.unwrap_or(DEFAULT_BASE).to_owned()))
+    ) -> Result<OpeningBase, Failure> {
+        let default = default.unwrap_or(DEFAULT_BASE);
+        Ok((self.git).opening_base(dir, self.store.branch(), named, default)?)
     }
 
     /// The person, as git names them for the repository: their name and email.
@@ -305,17 +303,20 @@ impl<R> From<YardStoreError> for Unapplied<R> {
 
 impl Branch {
     /// Applies `change` under Yard Log's lock: its value, or what it refused with, where it
-    /// refused and nothing was written. Yard Log a change leaves open in an older format, and
-    /// that the change writes, is written in this `loft`'s, so that no write leaves a field of a newer format under an older name.
+    /// refused and nothing was written. Yard Log a change finds open in an older format, and
+    /// that the change writes, is written in this `loft`'s, the write that closes it included, so
+    /// that no write leaves a field of a newer format under an older name; Yard Log found closed
+    /// keeps the format it was closed in.
     pub fn update<T, R>(
         &self,
         change: impl FnOnce(Option<YardLog>) -> Result<(YardLog, T), Unapplied<R>>,
     ) -> Result<Result<T, R>, Failure> {
         let upgraded = |current: Option<YardLog>| {
             let was = current.as_ref().map(|log| log.root.revision);
+            let found_open = current.as_ref().is_none_or(|log| !log.is_closed());
             let (mut next, value): (YardLog, T) = change(current)?;
             // Only a change that made an Act writes Yard Log; one that made none leaves it as it is.
-            if !next.is_closed() && was != Some(next.root.revision) {
+            if found_open && was != Some(next.root.revision) {
                 yardlog::write::upgrade_format(&mut next);
             }
             Ok((next, value))

@@ -194,7 +194,7 @@ requirements:
   - key: 01a21e01-0049-7466-8c54-e551c4a425ae
     statement:
       form: unwanted
-      if: "a session's main agent in `spec` would end its turn while no approval follows its latest `spec-change` view, open or approved, and no approved build plan pre-approves the specification's edits"
+      if: "a session's main agent in `spec` whose working stage lies in no sub-assembly at Specify would end its turn while no approval follows its latest `spec-change` view, open or approved, and no approved build plan pre-approves the specification's edits"
       system: "the guards"
       shall: "keep the turn going, naming the steps of the spec gate still to take."
     criteria:
@@ -204,6 +204,27 @@ requirements:
         name: "A turn whose agent has an open approval of its latest `spec-change` view ends."
       - key: 01a21e01-0049-7466-8c54-e5541565d383
         name: "A turn whose agent is in `build` or `plan` ends."
+  - key: 01a2bc0a-10bd-71c7-be31-e41d605bdcb7
+    statement:
+      form: unwanted
+      if: "a session's main agent in `spec` whose working stage lies in a sub-assembly at Specify would end its turn while the sub-assembly's gate spec approved has not passed, the agent has sent the person no submission since the sub-assembly's latest `spec-change` view, and the main has not been sent back since that view"
+      system: "the guards"
+      shall: "keep the turn going, naming the steps left to a sub-assembly, which sends no approval of its own."
+    criteria:
+      - key: 01a2bc0a-10bd-71c7-be31-e41ea7a3affc
+        name: "A turn is kept going once, and a second end of the same turn is let through."
+      - key: 01a2bc0a-10bd-71c7-be31-e41fb6fb72a5
+        name: "A turn ends where the agent sent the person a submission after the sub-assembly's latest `spec-change` view, whether the submission is open or answered."
+      - key: 01a2bc0a-10bd-71c7-be31-e420230423d8
+        name: "A turn ends once the main is sent back to Intent or Specify after the sub-assembly's latest `spec-change` view."
+      - key: 01a2bc0a-10bd-71c7-be31-e4210f68e02e
+        name: "A turn ends once the sub-assembly's gate spec approved has passed by the person's approval of the main's spec diff."
+      - key: 01a2bc0a-10bd-71c7-be31-e422d2fbb433
+        name: "Where no `spec-change` view was recorded at the tree's state root, the steps name the view to record."
+      - key: 01a2bc0a-10bd-71c7-be31-e4235c431aeb
+        name: "Where the latest view differs from the sub-assembly's part, the steps name each node that differs and say that a change of the part goes through the main's Specify."
+      - key: 01a2bc0a-10bd-71c7-be31-e424d169fa3a
+        name: "The steps never ask for an approval of the sub-assembly's own."
   - key: 01a21e01-0049-7466-8c54-e555d323176d
     statement:
       form: unwanted

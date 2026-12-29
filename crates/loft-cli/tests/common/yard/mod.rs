@@ -69,11 +69,13 @@ impl Yard {
         Self::on(BRANCH)
     }
 
-    /// An empty repository on `branch` whose person is named, at [`EPOCH`].
+    /// An empty repository on `branch`, which also holds the local branch `develop`, whose person
+    /// is named, at [`EPOCH`].
     pub fn on(branch: &str) -> Self {
         Self {
             scratch: Scratch::empty(),
             git: GitScenario::clean_on(branch)
+                .with_branch("develop")
                 .with_config("user.name", "Ada Reader")
                 .with_config("user.email", "ada@example.com"),
             clock: Clock::fixed(EPOCH),
@@ -244,14 +246,17 @@ impl Yard {
 /// HEAD is [`HEAD`], with the person named.
 fn spec_based_on_now(scratch: &Scratch) -> GitScenario {
     based_on_now(scratch)
+        .with_branch("develop")
         .base("HEAD", HEAD)
         .with_config("user.name", "Ada Reader")
         .with_config("user.email", "ada@example.com")
 }
 
-/// A repository on `branch` whose HEAD is [`HEAD`], with the person named.
+/// A repository on `branch` whose HEAD is [`HEAD`], which also holds the local branch `develop`,
+/// with the person named.
 pub fn on_head(branch: &str) -> GitScenario {
     GitScenario::clean_on(branch)
+        .with_branch("develop")
         .base("HEAD", HEAD)
         .with_config("user.name", "Ada Reader")
         .with_config("user.email", "ada@example.com")

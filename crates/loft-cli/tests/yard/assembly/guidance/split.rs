@@ -122,6 +122,38 @@ fn the_assembly_skill_tells_the_agent_to_hand_each_sub_assembly_to_a_session_or_
 }
 
 #[test]
+fn the_assembly_skill_tells_the_agent_to_cut_a_waiting_sub_assembly_s_branch_once_the_fetched_base_holds_its_merges()
+ {
+    teaches(&[
+        "Start at once each sub-assembly whose part builds on no other's. One whose part builds on \
+         another's waits on that one's merge: fetch the base, and cut its branch from the base only \
+         once the base, as fetched, holds the merge of each one it waited on.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_gives_the_prompt_that_starts_a_sub_assembly_s_session() {
+    teaches(&[
+        "Start each sub-assembly's session with this prompt, filled in for it:",
+        "You run sub-assembly <number>, \"<name>\", of the main Assembly on the branch <main's \
+         branch>, for the main's task <task id>. Work in the worktree <worktree>, on the branch \
+         <branch>, where the sub-assembly is started. Follow the `assembly` skill from the \
+         sub-assembly's brief.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_start_the_session_with_a_tool_for_another_worktree_or_give_the_person_its_prompt()
+ {
+    teaches(&[
+        "Where the session offers one, such as a tool of T3 Code that starts a thread in a \
+         worktree, start a session in each sub-assembly's worktree with its prompt.",
+        "Otherwise give the person each sub-assembly's worktree, to open Claude Code in it. Give \
+         them its prompt as well, to start the session with.",
+    ]);
+}
+
+#[test]
 fn the_assembly_skill_tells_the_main_s_agent_to_check_each_pull_request_and_record_a_merge_left_unrecorded()
  {
     teaches(&[
@@ -154,7 +186,25 @@ fn the_assembly_skill_says_the_main_s_qa_proves_the_feature_as_the_users_meet_it
 fn the_assembly_skill_says_a_sub_assembly_s_intent_is_the_main_s_with_its_aims() {
     teaches(&[
         "A sub-assembly's intent is the main's, with the aims the split gives it",
-        "It asks the person nothing at Intent and Specify, and starts at Specify.",
+        "It starts at Specify, and asks the person nothing there unless its part cannot be held \
+         as it stands.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_says_a_sub_assembly_whose_view_differs_corrects_the_tree_or_asks_of_the_main()
+{
+    teaches(&[
+        "A view that does not names each node that differs: correct the tree and record the view \
+         again, or, where the part itself must change, ask the person in a question of the stage \
+         whether to send the main back.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_says_a_sub_assembly_s_turn_at_specify_may_end_once_it_asked_the_person() {
+    teaches(&[
+        "Once you have asked, your turn may end with no approval of the sub-assembly's own.",
     ]);
 }
 

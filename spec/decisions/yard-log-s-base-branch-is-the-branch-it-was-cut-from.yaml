@@ -3,9 +3,10 @@ slug: yard-log-s-base-branch-is-the-branch-it-was-cut-from
 title: "Yard Log's base branch is the branch it was cut from"
 context: "Yard Log records its base branch once, when it is opened, and every `loft` view written without a base of its own compares with it. The Loft mod passed its `baseBranch` setting, `develop` by default, so a branch cut from another feature branch compared its specification with `develop` and reported all of that feature branch's work as its own change. git records the branch a branch was created from in the branch's reflog, as `branch: Created from <branch>`."
 state:
-  kind: accepted
+  kind: superseded
   selectedOption: 01a169c2-313a-70c2-8ca5-2cfb49fe4187
   outcome: "The write that opens Yard Log records the branch its `--base` names; else the local branch the reflog says the branch was created from; else the branch its `--default-base` names, to which the mod passes `baseBranch`; else `develop`."
+  successor: 01a2bc15-4324-725f-b299-c4c67761ddaf
 drivers:
   - key: 01a169c2-313a-70c2-8ca5-2cf869c2165c
     kind: local

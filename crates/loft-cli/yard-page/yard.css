@@ -966,6 +966,17 @@ a.sub-name:hover { color: var(--signal); text-underline-offset: 3px; }
 .rejection-actions { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; }
 .decision-bar .send-message:empty { display: none; }
 .block .decision-bar { margin-top: 6px; }
+/* The person's comments on a block, and beneath them, while it waits, the field that sends another,
+   apart from what answers or decides it. */
+.comment-block { display: grid; gap: 4px; margin-top: 8px; }
+.comments { list-style: none; margin: 6px 0 0; padding: 0 0 0 12px; display: grid; gap: 6px; border-left: 2px solid var(--line); font-size: 14px; }
+.comment .byline { font-size: 13px; color: var(--muted); }
+.comment-text { margin: 2px 0 0; white-space: pre-wrap; }
+.comment-label { font-size: 13px; color: var(--muted); }
+.comment-row { display: flex; gap: 8px; align-items: flex-start; }
+textarea.comment-input { flex: 1; min-height: 36px; padding: 6px 10px; font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--canvas); color: var(--ink); field-sizing: content; resize: none; }
+.comment-message:empty { display: none; }
+.comment-message { margin: 0; font-size: 13px; color: var(--muted); }
 .earlier-versions > summary { color: var(--signal); cursor: pointer; font-size: 13px; }
 .earlier-versions ol { list-style: none; margin: 6px 0 0; padding-left: 14px; display: grid; gap: 4px; font-size: 13px; }
 .verdict--approved { color: var(--done); }

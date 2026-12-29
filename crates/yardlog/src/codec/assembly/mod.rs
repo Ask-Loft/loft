@@ -56,6 +56,9 @@ pub(super) fn write(assembly: &Assembly) -> Out {
         if let Some(when) = merged.at {
             merge.push(("mergedAt", token(&when)));
         }
+        if let Some(station) = &merged.station {
+            merge.push(("station", token(station)));
+        }
         fields.push(("merged", Out::Mapping(merge)));
     }
     if let Some(shipped) = &assembly.shipped {

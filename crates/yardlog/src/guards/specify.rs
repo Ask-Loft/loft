@@ -5,7 +5,8 @@
 //! before asking this rule. While a rebase or a merge that brings the Assembly's base is stopped in
 //! the tree (the Feature "Follow the base"), at any station, it lets through an edit of files under
 //! `spec/` that git holds as unmerged, and the rule of `spec` an edit of files elsewhere that git
-//! holds as unmerged; and a commit that holds under `spec/` only the paths the stop may bring
+//! holds as unmerged or that the stop changes, with new files beside those; and a commit that
+//! holds under `spec/` only the paths the stop may bring
 //! continues the rebase or the merge, which no rule over a commit of `spec/` holds. A stop that
 //! brings no base lifts nothing.
 
@@ -41,13 +42,16 @@ pub(super) fn edit(mode: Mode, files: &[File], facts: Facts) -> Option<Breach> {
     outside_specify(mode, facts)
 }
 
-/// Whether git holds each file of `files` that lies elsewhere in the tree as unmerged, while a
-/// rebase or a merge of the Assembly's base is stopped there: an agent in `spec`, at Specify as at
-/// any station, resolves the stop in them, which the rule of `spec` over such files does not hold.
-pub(super) fn unmerged_elsewhere(files: &[File], facts: Facts) -> bool {
+/// Whether the rebase or the merge of the Assembly's base stopped in the tree carries each file of
+/// `files` that lies elsewhere in it: git holds it as unmerged, or the stop changes it against the
+/// commit checked out, or it is a new file beside one the stop changes. An agent in `spec`, at
+/// Specify as at any station, resolves the stop in them and keeps it passing the checks, which the
+/// rule of `spec` over such files does not hold.
+pub(super) fn carried_elsewhere(files: &[File], facts: Facts) -> bool {
     facts.stopped.is_some_and(|stop| {
+        let carried = |path: &String| stop.unmerged.contains(path) || stop.changed.contains(path);
         (files.iter().filter(|file| file.place() == Place::Elsewhere))
-            .all(|file| (file.path.as_ref()).is_some_and(|path| stop.unmerged.contains(path)))
+            .all(|file| (file.path.as_ref()).is_some_and(carried))
     })
 }
 

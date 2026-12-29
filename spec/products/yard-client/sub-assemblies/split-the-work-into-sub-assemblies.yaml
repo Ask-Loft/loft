@@ -42,6 +42,33 @@ requirements:
         name: "A sub-assembly with no aim, no name, no size or no `hiddenBy` is refused, naming it by its number and what it lacks."
       - key: 01a298c6-b80d-72be-b5a4-7a9ebb01def4
         name: "No file is changed."
+  - key: 01a2bc0a-10be-7187-b2ae-a394b755a55a
+    statement:
+      form: ubiquitous
+      system: "The intent of an Assembly"
+      shall: "take a sub-assembly's `size` in its split either as one of S, M, L and XL or in the shape that the intent's own `size` takes."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a39534e104a4
+        name: "A sub-assembly's `size` given as one of the four words is kept as that size."
+      - key: 01a2bc0a-10be-7187-b2ae-a396d81c4dc5
+        name: "A sub-assembly's `size` given as a mapping of `size`, `source` and `reach`, as the intent's `size` is given, is kept as the size the mapping holds."
+      - key: 01a2bc0a-10be-7187-b2ae-a3979e5ef14b
+        name: "A read gives each sub-assembly's size as one of the four, whichever shape it was given in."
+  - key: 01a2bc0a-10be-7187-b2ae-a398fc6fbedf
+    statement:
+      form: unwanted
+      if: "an agent sends an intent whose split gives a sub-assembly a `size` in neither of the shapes it takes"
+      system: "`loft yard write`"
+      shall: "refuse the batch, naming the sub-assembly by its number and the shapes its `size` takes."
+    criteria:
+      - key: 01a2bc0a-10be-7187-b2ae-a399c457e25f
+        name: "A mapping whose `size` is not one of S, M, L and XL is in neither shape."
+      - key: 01a2bc0a-10be-7187-b2ae-a39ac4f5c25a
+        name: "The refusal gives both shapes: one of the four words, or a mapping of `size`, `source` and `reach` as the intent's `size` takes."
+      - key: 01a2bc0a-10be-7187-b2ae-a39bf780c272
+        name: "The refusal names the shapes in place of saying to size the work with `loft yard assembly size`."
+      - key: 01a2bc0a-10be-7187-b2ae-a39c077cf830
+        name: "No file is changed."
   - key: 01a298c6-b80d-72be-b5a4-7a9f35b457a9
     statement:
       form: ubiquitous

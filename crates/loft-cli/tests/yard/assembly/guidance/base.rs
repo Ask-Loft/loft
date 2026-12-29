@@ -50,3 +50,31 @@ fn the_assembly_skill_tells_the_agent_to_ask_where_a_rebase_changes_what_was_agr
         "Name the new merge base in its `baseMove`",
     ]);
 }
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_ask_at_build_before_a_move_that_changes_what_was_agreed() {
+    teaches(&[
+        "Ask the person first where the move changes what was agreed at Build",
+        "| Build | Rebase onto it between two tasks, once the active one is done. Where the move \
+         changes what the intent or the approved spec diff agreed, ask the person with a \
+         base-move question first, and rebase only where they choose a rebase. |",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_read_the_options_loft_gives_before_writing_the_context() {
+    teaches(&[
+        "Write the question without its `context` and without sending it, read the options \
+         `loft` gave it, and only then write its `context`, about those options, and send it.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_a_main_to_commit_what_its_sub_assemblies_wrote_to_its_yard_log_before_it_rebases()
+ {
+    teaches(&[
+        "In a main Assembly's worktree, the sessions of its sub-assemblies write the main's Yard Log. \
+         Where the repository commits `.yard/`, commit those changes before you rebase, so that they \
+         do not stop the rebase.",
+    ]);
+}

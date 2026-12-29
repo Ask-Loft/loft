@@ -35,10 +35,18 @@ requirements:
     statement:
       form: ubiquitous
       system: "Yard Client"
-      shall: "say of an Assembly that it is paused while a pause of it is open, that it waits on the person while a submission of any of its stages is open, and that it is at work otherwise."
+      shall: "say of an Assembly that it is paused while a pause of it is open, that it waits on the person while a submission of any of its stages is open or while it is at Ship with its pull request recorded `open` and no task of Ship active, and that it is at work otherwise."
     criteria:
       - key: 01a27d4d-a8af-76ae-a05d-b35030da9cd0
         name: "An Assembly at QA whose ship request, a block of a stage of Ship, waits on the person reads as waiting on the person."
+      - key: 01a2bc0a-10bb-7502-8287-0134dcd7ec29
+        name: "An Assembly at Ship with no task of Ship active, whose pull request is recorded `open`, reads as waiting on the person though no submission is open."
+      - key: 01a2bc0a-10bb-7502-8287-01357598f75e
+        name: "A read of an Assembly that waits on the merge of its pull request says so, with the pull request's address."
+      - key: 01a2bc0a-10bb-7502-8287-0136b07688b8
+        name: "An Assembly at Ship whose pull request is recorded `closed`, or not yet recorded, and that has no submission open reads as at work."
+      - key: 01a2bc0a-10bb-7502-8287-013700cd1bff
+        name: "An Assembly at Ship whose pull request is recorded `open` reads as at work while a task of Ship is active."
       - key: 01a23be7-429d-77c1-ae82-146394380a22
         name: "An Assembly whose open submission asks two questions and one approval waits on the person for three answers."
       - key: 01a23be7-429d-77c1-ae82-1464fa955cb7

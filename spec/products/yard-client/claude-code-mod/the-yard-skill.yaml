@@ -107,9 +107,33 @@ requirements:
       - key: 01a1646f-546c-7521-9643-bc8c8bcecb29
         name: "The skill says to give each question a recommended option and the reasoning for each option."
       - key: 01a1646f-546c-7521-9643-bc8d97b79456
-        name: "The skill says that `yard_wait` holds the turn until the person answers on the page or in the dialog."
+        name: "The skill says that `yard_wait` holds the turn until the person answers on the page or in the dialog, or comments on the page."
       - key: 01a1646f-546c-7521-9643-bc8e6414b455
         name: "The skill says to read the answers from the wait's result before going on."
+  - key: 01a2bc0a-10bc-7633-9fb1-b7cfffa3c89a
+    statement:
+      form: ubiquitous
+      system: "The `yard` skill"
+      shall: "tell the agent to give the person the page's address with each submission it sends."
+    criteria:
+      - key: 01a2bc0a-10bc-7633-9fb1-b7d07d7f01b4
+        name: "The skill says to give the address that the write's result gives, in the words that tell the person what waits on them, each time a submission is sent."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7d1b6e2b4fa
+        name: "The skill says that where the session offers a tool that shows a web page beside it and the page is not shown there yet, the agent opens the page's address with that tool when it sends its first submission."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7d273893170
+        name: "The skill says that where the result gives no address, the agent tells the person so and that they can answer in the dialog."
+  - key: 01a2bc0a-10bc-7633-9fb1-b7d3c2b3d082
+    statement:
+      form: ubiquitous
+      system: "The `yard` skill"
+      shall: "tell the agent to answer each comment of the person's that a wait returns, while the blocks the comment names still wait on the person."
+    criteria:
+      - key: 01a2bc0a-10bc-7633-9fb1-b7d475bf6e44
+        name: "The skill says that a comment is no answer and no decision: the blocks it names still wait on the person."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7d5c445e039
+        name: "The skill says to answer a comment in the chat and wait on the submission again."
+      - key: 01a2bc0a-10bc-7633-9fb1-b7d684ad969a
+        name: "The skill says that where a comment asks for a change, the agent withdraws the submission, revises the block and sends it again."
   - key: 01a1646f-546c-7521-9643-bc8f8bf7a3a9
     statement:
       form: ubiquitous

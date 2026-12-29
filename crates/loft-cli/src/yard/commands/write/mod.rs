@@ -22,11 +22,10 @@ use crate::yard::branch::{Branch, Unapplied, log_of, revision_of};
 use crate::yard::caller::Caller;
 use crate::yard::commands::assembly::part::Checked;
 use crate::yard::commands::read::base_facts::{self, Learn};
-use crate::yard::commands::read::behind::Against;
 use crate::yard::failure::{self, Failure};
 use crate::yard::page::render;
 use crate::yard::page::views::Views;
-use crate::yard::session::guard::{Judged, Pending, state_root_at};
+use crate::yard::session::guard::{Against, Judged, Pending, state_root_at};
 use crate::yard::working_tree::{Follows, target, wrote};
 
 pub const SCHEMA: &str = "loft-yard-write/5";
@@ -243,7 +242,7 @@ fn views_base(
     }
     // A wave's base branch is its parent's, however its branch was cut.
     let named = base.or(parent.map(|named| named.branch.as_str()));
-    branch.opening_base(dir, named, default)
+    Ok(branch.opening_base(dir, named, default)?.name)
 }
 
 /// The report of each `loft` block of `inputs`, by its id. The views read the specification and

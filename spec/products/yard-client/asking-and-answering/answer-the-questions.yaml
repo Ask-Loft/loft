@@ -116,3 +116,25 @@ requirements:
         name: "A reason for a rejection that the page server refuses to record is kept in the browser."
       - key: 01a16a53-6d71-7288-9245-8df6b6548a40
         name: "A send that cannot reach the page server says so, and its button can be pressed again."
+  - key: 01a2bc0a-10bb-7502-8287-0111aebb20fc
+    statement:
+      form: event_driven
+      when: "an answer that chooses no option is recorded with words that name the label of one of its question's options, ignoring the case of their letters and the blanks around them"
+      system: "Yard Client"
+      shall: "record the answer as choosing that option, and keep the person's words beside it."
+    body: "A person who answers in the terminal may type the option they mean rather than pick it. Taken as words alone, such an answer would move nothing, and every guard that reads the options chosen would read none."
+    criteria:
+      - key: 01a2bc0a-10bb-7502-8287-01125f7cfdba
+        name: "Words that equal an option's label but for the case of their letters and the blanks around them choose that option."
+      - key: 01a2bc0a-10bb-7502-8287-0113d4ca2c56
+        name: "An answer given on the page and one recorded in the terminal are matched alike."
+      - key: 01a2bc0a-10bb-7502-8287-0114ce759a8e
+        name: "Words that name no option's label stay the person's own words, with no option chosen."
+      - key: 01a2bc0a-10bb-7502-8287-01153bda1d37
+        name: "An answer that chooses an option keeps its choice, whatever its words say."
+      - key: 01a2bc0a-10bb-7502-8287-0116e1b4e473
+        name: "The option the words name moves the Assembly as a chosen option does: an answer to a base-move question that names a station sends the Assembly back there."
+      - key: 01a2bc0a-10bb-7502-8287-0117abd0718d
+        name: "Every guard that reads the options of an answer reads the option the words name as chosen."
+      - key: 01a2bc0a-10bb-7502-8287-011816e619a4
+        name: "A read gives the answer with the option chosen and the person's words."

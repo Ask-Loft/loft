@@ -1,0 +1,87 @@
+key: 01a2bc0a-10bb-7502-8287-01193b87a051
+slug: comment-on-a-block-that-waits
+name: "Comment on a block that waits"
+body: "The person may want to ask about a question, an approval or a plan, or say something of it, before they answer or decide it. A comment says it without a verdict: it reaches the agent, and the block still waits on the person. Rejecting a block only to ask about it would put a rejection on record that the person never meant."
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+  - 01a16469-559e-73c4-85f2-71a94f0aa021
+  - 01a16469-559e-73c4-85f2-71afd78c6e3e
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+requirements:
+  - key: 01a2bc0a-10bb-7502-8287-011a68e0c176
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "offer on each block that waits on the person a field for a comment, apart from the controls that answer or decide the block."
+    criteria:
+      - key: 01a2bc0a-10bb-7502-8287-011ba60862c8
+        name: "A question, an approval and a plan that wait on the person each offer the field, in the panel and in an Assembly's record."
+      - key: 01a2bc0a-10bb-7502-8287-011c8a802cae
+        name: "Sending a comment leaves what the person chose or typed in the block's answer as it was."
+      - key: 01a2bc0a-10bb-7502-8287-011db383a374
+        name: "A comment of blanks alone is not sent."
+      - key: 01a2bc0a-10bb-7502-8287-011e4bcbd5c5
+        name: "A block that no longer waits on the person offers no field for a comment."
+  - key: 01a2bc0a-10bb-7502-8287-011f737fc8de
+    statement:
+      form: event_driven
+      when: "the person sends a comment on a block that waits on them"
+      system: "the page server"
+      shall: "record the comment with its text, the key of the block, the person, the time and the channel `page`, and leave the block waiting."
+    criteria:
+      - key: 01a2bc0a-10bb-7502-8287-01200e43acdd
+        name: "A comment is a record of its own, with a key that `loft` mints."
+      - key: 01a2bc0a-10bb-7502-8287-01210ff5f59e
+        name: "The comment names the person by git's `user.name` and `user.email`."
+      - key: 01a2bc0a-10bb-7502-8287-0122df33173f
+        name: "Commenting raises Yard Log's revision by one."
+      - key: 01a2bc0a-10bb-7502-8287-0123e73d8c24
+        name: "The block stays undecided or unanswered, and its submission stays `open`."
+      - key: 01a2bc0a-10bb-7502-8287-0124c39123ab
+        name: "A gate whose block is commented on stays waiting on the person."
+      - key: 01a2bc0a-10bb-7502-8287-01251a0d7ba5
+        name: "The person may comment on one block more than once, and each comment is kept in the order it was sent."
+      - key: 01a2bc0a-10bb-7502-8287-0126d55ed271
+        name: "The page shows each comment beneath its block, with the person and the time."
+      - key: 01a2bc0a-10bb-7502-8287-0127a09e234f
+        name: "A read gives each comment with its block, its text, the person and the time."
+  - key: 01a2bc0a-10bb-7502-8287-01282adfb480
+    statement:
+      form: unwanted
+      if: "the person sends a comment on a block that no longer waits on them, as one answered, decided or withdrawn elsewhere first"
+      system: "the page server"
+      shall: "refuse the comment and say what became of the block."
+    criteria:
+      - key: 01a2bc0a-10bb-7502-8287-0129a312f7a3
+        name: "Nothing is recorded."
+      - key: 01a2bc0a-10bb-7502-8287-012ad996b2ff
+        name: "The page keeps the comment's text in the browser."
+  - key: 01a2bc0a-10bb-7502-8287-012b02e9c897
+    statement:
+      form: event_driven
+      when: "the person comments on a block of a submission that an agent waits on"
+      system: "`loft yard wait`"
+      shall: "return the comment, with the block it names, and leave the submission open."
+    criteria:
+      - key: 01a2bc0a-10bb-7502-8287-012c40ef43be
+        name: "The wait returns within 2 seconds of the comment."
+      - key: 01a2bc0a-10bb-7502-8287-012d6c7d6146
+        name: "The result gives the outcome `commented`, the comment's text, the block it names, the person and the time."
+      - key: 01a2bc0a-10bb-7502-8287-012eecc6490c
+        name: "The submission stays open after the wait returns, and can be waited on again."
+      - key: 01a2bc0a-10bb-7502-8287-012f15d09fa7
+        name: "A comment returns once to the agent that waits: a later wait of that agent on the submission does not return for it again."
+      - key: 01a2bc0a-10bb-7502-8287-0130c1eabffb
+        name: "A comment made while no agent waits returns at the next wait on the submission."
+  - key: 01a2bc0a-10bb-7502-8287-0131f4df2cf9
+    statement:
+      form: event_driven
+      when: "`loft yard wait` returns a comment to the `yard_wait` tool"
+      system: "the Loft mod"
+      shall: "return the comment to the agent as the tool's result, and run no further wait."
+    criteria:
+      - key: 01a2bc0a-10bb-7502-8287-01326a4b835f
+        name: "The agent's turn goes on with the comment."
+      - key: 01a2bc0a-10bb-7502-8287-0133a4cbbaa7
+        name: "The dialog that asks the submission's blocks in the terminal closes, and records nothing from it."

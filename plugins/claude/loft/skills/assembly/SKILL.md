@@ -27,6 +27,10 @@ it:
 A branch that already has a Yard Log cannot hold an Assembly, and neither can a detached HEAD:
 cut a branch of its own for it.
 
+The start records the branch the Assembly is merged into, its base branch, as git tells it. Where
+the start is refused for a base branch the repository lacks, start it again naming as its `base`
+the branch you cut the Assembly's branch from.
+
 ## The line
 
 The line `greenfield` has five stations, each a stage of Yard Log whose id is the station's:
@@ -58,7 +62,9 @@ The Assembly leaves its station only once nothing you sent waits on the person. 
 or answers that send it back, move it once they have answered or decided every block you sent;
 until then no stage of a later station is made active and no return is recorded. Where a block
 you sent no longer matters, withdraw its submission: the Assembly then moves as the person's
-answers ask.
+answers ask. A gate that ends a station moves the stages by itself: once the Assembly moves on,
+it marks that station's stage `done` and makes the next station's stage `active`, for the agent
+that sent the gate's block. Write neither. A gate that opens a station leaves them as they are.
 
 ## Give each record what the line needs
 
@@ -94,10 +100,10 @@ read earlier stations in Yard Log only where the work needs them.
 
 `loft` reads the base branch as git last fetched it, and fetches nothing. Fetch the base at the
 start of each station and after each task ends. Rebase onto a moved base at Intent before you send
-the intent, and at Build between two tasks, never while a task is active. At Specify, QA and Ship,
-ask the person before a rebase where the move touches the Assembly. Read
-[`references/following-the-base.md`](references/following-the-base.md) as each station starts,
-and before every rebase.
+the intent, and at Build between two tasks, never while a task is active. Ask the person first
+where the move changes what was agreed at Build, or touches the Assembly at Specify, QA and Ship.
+Read [`references/following-the-base.md`](references/following-the-base.md) as each station
+starts, and before every rebase.
 
 ## Split features
 
@@ -133,8 +139,7 @@ At Intent you learn what the work is and why, and write the intent. Change nothi
 
 - Record the person's request first, as a `note` of the `order` stage titled "The request", in
   their own words and nothing else.
-- Study the code and the specification before you ask, so that you ask only what they leave
-  open.
+- Study the code and the specification before you ask, so that you ask only what they leave open.
 - Ask each question of Intent as a `question` of the `order` stage.
 - Settle why the work is wanted before how it is done. Where the person named no problem, or not
   what the problem costs the product's users, ask them, with the reasons you think likely as the
@@ -174,8 +179,7 @@ must achieve and not how the product achieves it:
 - A `because` says in at most 20 words why the problem is not solved without the aim. Where the
   person, asked for the reason, gave none but that they prefer it, write "The person's choice." An
   aim whose reason nobody can give does not belong in the intent.
-- `keeps` holds what a reader could fear the work changes and it must not, a list with one sentence
-  for each.
+- `keeps` lists what a reader could fear the work changes and it must not, one sentence for each.
 - `leavesOut` holds what a reader could expect of the work and it does not do: each `what` with its
   `because`.
 
@@ -242,7 +246,9 @@ versions. Only the answer says which node meets which point:
 - Record the decision behind each node that no point asks for, with the node in its `bearsOn`:
   `loft` finds those nodes, refuses the spec diff while one has no decision, and the page shows each
   beside its decision. The decision's `consequence` opens with what the choice does for the users.
-  Record none that only repeats what a criterion says.
+  Record none that only repeats what a criterion says. A decision of the specification that the
+  spec diff adds or changes under `spec/decisions/` is a node like any other: name it under a
+  point, or in the `bearsOn` of a decision of the Assembly.
 - Name in `open` at most three things the change leaves open on purpose: each one the person could
   reject the finished work over, and none that the intent leaves out.
 - Write each `because` in at most 20 words that do not restate the nodes' own.
@@ -269,7 +275,8 @@ adds:
   criterion to the tasks that name it, and back. Name each by its label in the plan's words as well.
 - Once the plan is approved, work through the tasks: each agent makes one task active at a time.
   Making a second one active while yours is active is refused, naming it. Make a task done once
-  the commit that completes it is made, so that it records that commit.
+  the commit that completes it is made, so that it records that commit. Write no `commit`, `cycle`
+  or `repeats`: `loft` records that commit, the task's cycle and the version it repeats.
 - After each task ends, fetch the base. Where it moved, rebase onto it before you make the next
   task active, as [`references/following-the-base.md`](references/following-the-base.md) says.
 - Hand the tasks that do not depend on each other to subagents, which work them in parallel.
@@ -280,7 +287,8 @@ adds:
 - Declare each command that checks the work, such as the tests or the linter, as a check of the
   stage before running it: list it in the stage's `checks` as you will type it. Each run of it is
   recorded with its exit code; after one, write a `summary` that names the `run` by its key and
-  says in its `markdown` what the run found.
+  says in its `markdown` what the run found. A summary is no block: it holds its `kind`, the key
+  of its `run` and its `markdown`, and neither an `id` nor a `stage`.
 - Run a declared check exactly as you declared it, in the foreground, as the last command of the
   call, so that the call's exit code is the check's. With further arguments, in the background,
   followed by `;` or `||`, or sent through a pipe, no run of it is recorded: redirect its output
@@ -350,8 +358,9 @@ stage, in its `checks`, before running it.
 - Write each step of that guidance that bears on this change as an open `task` of the `ship` stage,
   in the order it is taken, its `detail` naming where the guidance stands and the skill or subagent
   that does it. Where the repository runs checks on a pull request, the wait for them is a step too.
-  Leave out a step that merges or that changes `spec/`. Where you find no guidance, write no task:
-  ship by pull request alone.
+  Leave out a step that merges or that changes `spec/`. Plan no task for a step after the merge,
+  such as bringing the local base branch up to date: recording the merge closes the Ship stage and
+  its tasks. Where you find no guidance, write no task: ship by pull request alone.
 - Send the ship request, the `approval` of the `ship` stage that serves the gate `ship-approved`,
   only once every check of QA passes on its last run in this visit and no issue is open. Sent
   before, or with no check or proof, it is refused, naming what holds it back. It names what
@@ -366,8 +375,7 @@ Once the person approves the ship request, make the `ship` stage active and ship
 command line, such as `gh`.
 
 - Push the branch and open a pull request into the base branch with the forge's own command line.
-  Record the pull request with its address, number and state as the forge gives them, and the
-  commit you pushed.
+  Record it with its address, number and state as the forge gives them, and the commit you pushed.
 - Work the tasks of the `ship` stage in their order, one active at a time, each as the guidance it
   names says, with the skill or subagent it names. Make a task done once its result is there, such
   as the pull request's checks passed or its review answered. Ask the person, as a `question` of the
@@ -381,7 +389,9 @@ command line, such as `gh`.
   the merge: a shipped Assembly takes no more records.
 - Merge nothing yourself: the merge happens wherever the repository merges, through its own
   review. Once the forge's command line reports the pull request merged, record the merge with its
-  merge commit and when it was merged. That ships the Assembly and closes its Yard Log.
+  merge commit and when it was merged, at whichever station the Assembly stands, as where the
+  person sent it back from Ship and then merged its pull request. That ships the Assembly and
+  closes its Yard Log.
 - A main Assembly whose branch holds nothing its base lacks ships on its sub-assemblies' merges,
   with no pull request, as [`references/split-features.md`](references/split-features.md) says.
 - An Assembly whose base branch holds its Yard Log reads as shipped already, and takes no record
@@ -403,9 +413,9 @@ they made. Where they ask for either in the chat, record it for them: a pause wi
 where they give one, a resume with none. A pause keeps the Assembly at its station and cycle and
 undoes nothing.
 
-- While it is paused, each of your tool calls on it is refused, saying why and how it resumes;
-  only reading Yard Log and the resume go through. Stop, and tell the person it is paused and how
-  it resumes: they resume it on the page, or ask you to in the chat.
+- While it is paused, a tool call on it that does more than read is refused, saying why and how it
+  resumes. The resume goes through, and so does a call acting only in another Assembly's worktree.
+  Stop, and tell the person it is paused and how they resume it: on the page, or in the chat.
 - Once it is resumed, read Yard Log before anything else. Take up the answers given while it was
   paused, which the read gives as new, and check whether the branch moved since the pause, which
   the read reports with both commits. A task you left active is still active.
@@ -433,10 +443,12 @@ resumed and never ships, even once its branch is merged.
 Claude Code offers this skill as the command `/loft:assembly`.
 
 Start the Assembly with `mcp__loft__yard_assembly`, the `action` `start` and, where the person
-gave one, its `name`. It gives the Assembly's `key` and the `short` form of it, its `name`, the
-`branch`, the `base` branch, each stage's key and the `page`'s address, and the Loft plugin shows
-the page on the Assembly beside the session. Where `yard_assembly` is not offered, the `loft`
-the plugin runs is older than Assemblies: tell the person to bring `loft` up to date.
+gave one, its `name`; give the `base` only where a start was refused for a base branch the
+repository lacks, naming the branch you cut the Assembly's branch from. It gives the Assembly's
+`key` and the `short` form of it, its `name`, the `branch`, the `base` branch, each stage's key
+and the `page`'s address, and the Loft plugin shows the page on the Assembly beside the session.
+Where `yard_assembly` is not offered, the `loft` the plugin runs is older than Assemblies: tell the
+person to bring `loft` up to date.
 
 Size the work with `mcp__loft__yard_assembly`, the `action` `size`, and the reach you estimate as
 `features`, `requirements`, `criteria`, `parts` and `tasks`. Give the intent's `size` the `size`,
@@ -449,7 +461,7 @@ and recorded by you.
 Pause the Assembly with `mcp__loft__yard_assembly`, the `action` `pause` and, where the person
 gave one, their `reason`; resume it with the `action` `resume`. Each is recorded as the person's,
 made in the chat and recorded by you. While the Assembly is paused, the Loft plugin's hook refuses
-every other tool call but `yard_read`.
+each tool call on it that does more than read, but the resume.
 
 Record the pull request with `mcp__loft__yard_assembly`, the `action` `pr`, its `url`, `number`
 and `state` as the forge gives them and the `commit` you pushed. Record its merge with the `state`

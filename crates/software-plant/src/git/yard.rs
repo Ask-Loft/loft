@@ -1,9 +1,9 @@
 //! The calls with which Yard Client finds Yard Log of a worktree, as the git simulator scripts
 //! them: the top of the worktree, the repository's common directory, whether git ignores a
-//! path, a name of git's configuration, whether a revision holds a path, a branch's reflog,
-//! whether a branch is local, the branch it tracks, the repository's worktrees, the commits of the
-//! branch checked out that added a path, whether one commit holds another, and the commit a
-//! revision names.
+//! path, a name of git's configuration, whether a revision holds a path, a branch's reflog or that
+//! of `HEAD`, whether a branch is local or remote-tracking, the branch it tracks, the
+//! remote-tracking branches, the repository's worktrees, the commits of the branch checked out
+//! that added a path, whether one commit holds another, and the commit a revision names.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -12,6 +12,8 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use super::{GitScenario, NOT_A_REPOSITORY, Reply, Repository};
+
+mod refs;
 
 /// The calls of Yard Client's store.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -31,12 +33,19 @@ pub enum YardCall {
     Flag,
     /// `git rev-parse -q --verify <revision>:<path>`
     ObjectAt,
-    /// `git reflog show --format=%gs refs/heads/<branch> --`
+    /// `git reflog show --format=%gs <reference> --`, of a branch as `refs/heads/<branch>` or of
+    /// `HEAD`
     Reflog,
-    /// `git show-ref --verify -q refs/heads/<branch>`
+    /// `git reflog show --date=unix --format=%gd %gs <reference> --`, as [`Self::Reflog`] with when
+    /// each entry was written
+    TimedReflog,
+    /// `git show-ref --verify -q <reference>`, of `refs/heads/<branch>` or
+    /// `refs/remotes/<remote>/<branch>`
     ShowRef,
     /// `git for-each-ref --format=%(upstream:short) refs/heads/<branch>`
     Upstream,
+    /// `git for-each-ref --format=%(refname:lstrip=2) refs/remotes/`
+    RemoteBranches,
     /// `git worktree list --porcelain`
     WorktreeList,
     /// `git log --first-parent --diff-filter=A --format=%ct -- <path>`
@@ -78,9 +87,17 @@ pub struct Yard {
     /// The subject of each entry of a branch's reflog, newest first, by the branch.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub reflogs: BTreeMap<String, Vec<String>>,
+    /// When each entry of a branch's reflog was written, in seconds, by the branch; a branch it
+    /// leaves out was written as the oldest entry of the reflog of `HEAD`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub reflog_at: BTreeMap<String, u64>,
     /// The local branches beside the one checked out.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub branches: Vec<String>,
+    /// The remote-tracking branches, each named short as git names it, such as `origin/develop`,
+    /// sorted.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub remote_branches: Vec<String>,
     /// The upstream of each local branch that tracks one, short as git names it, by the branch.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub upstreams: BTreeMap<String, String>,
@@ -124,52 +141,6 @@ impl GitScenario {
     pub fn ignoring(mut self, path: &str) -> Self {
         self.repository_mut().yard.ignored.push(path.to_owned());
         self
-    }
-
-    /// The same repository, in which `branch`'s reflog holds an entry for each of `subjects`,
-    /// newest first; with none, its reflog is empty.
-    #[must_use]
-    pub fn with_reflog(mut self, branch: &str, subjects: &[&str]) -> Self {
-        self.repository_mut().yard.reflogs.insert(
-            branch.to_owned(),
-            subjects.iter().map(|&subject| subject.to_owned()).collect(),
-        );
-        self
-    }
-
-    /// The same repository, holding the local branch `branch` beside the one checked out, where
-    /// it is neither that one nor held already.
-    #[must_use]
-    pub fn with_branch(mut self, branch: &str) -> Self {
-        let repository = self.repository_mut();
-        if !held(repository, branch) {
-            repository.yard.branches.push(branch.to_owned());
-        }
-        self
-    }
-
-    /// The same repository, in which the local branch `branch` tracks `upstream`, named short as
-    /// git names it, such as `origin/develop` for a remote's branch or `main` for a local one.
-    /// A `branch` other than the one checked out is held beside it.
-    #[must_use]
-    pub fn tracking(self, branch: &str, upstream: &str) -> Self {
-        let mut tracked = self.with_branch(branch);
-        tracked
-            .repository_mut()
-            .yard
-            .upstreams
-            .insert(branch.to_owned(), upstream.to_owned());
-        tracked
-    }
-
-    /// The same repository, whose checked-out branch was created from `from` with
-    /// `git switch -c`, and in which `from` is a local branch.
-    #[must_use]
-    pub fn cut_from(mut self, from: &str) -> Self {
-        let branch = self.repository_mut().branch.clone().unwrap_or_default();
-        let subject = format!("branch: Created from {from}");
-        self.with_branch(from)
-            .with_reflog(&branch, &[subject.as_str()])
     }
 
     /// The same repository, with the worktree at `path`, whose HEAD names `head` on `branch`, or
@@ -250,10 +221,23 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(YardCall, Vec<&'a str>)> {
         ["reflog", "show", "--format=%gs", reference, "--"] => {
             Some((YardCall::Reflog, vec![*reference]))
         }
+        [
+            "reflog",
+            "show",
+            "--date=unix",
+            "--format=%gd %gs",
+            reference,
+            "--",
+        ] => Some((YardCall::TimedReflog, vec![*reference])),
         ["show-ref", "--verify", "-q", reference] => Some((YardCall::ShowRef, vec![*reference])),
         ["for-each-ref", "--format=%(upstream:short)", reference] => {
             Some((YardCall::Upstream, vec![*reference]))
         }
+        [
+            "for-each-ref",
+            "--format=%(refname:lstrip=2)",
+            "refs/remotes/",
+        ] => Some((YardCall::RemoteBranches, vec![])),
         ["worktree", "list", "--porcelain"] => Some((YardCall::WorktreeList, vec![])),
         [
             "log",
@@ -346,16 +330,18 @@ pub(super) fn answer(
             Some(object) => Reply::ok(format!("{object}\n")),
             None => Reply::fail(1, ""),
         },
-        YardCall::Reflog => reflog(repository, operands[0]),
+        YardCall::Reflog => refs::reflog(repository, operands[0], false),
+        YardCall::TimedReflog => refs::reflog(repository, operands[0], true),
         YardCall::WorktreeList => Reply::ok(worktrees(repository, dir)),
         YardCall::ShowRef => {
-            if local(repository, operands[0]).is_some() {
+            if refs::exists(repository, operands[0]) {
                 Reply::ok("")
             } else {
                 Reply::fail(1, "")
             }
         }
-        YardCall::Upstream => match local(repository, operands[0]) {
+        YardCall::RemoteBranches => refs::remote_branches(repository),
+        YardCall::Upstream => match refs::local(repository, operands[0]) {
             Some(branch) => {
                 let upstream = repository.yard.upstreams.get(branch);
                 Reply::ok(format!("{}\n", upstream.map_or("", String::as_str)))
@@ -395,21 +381,6 @@ fn commit_of(yard: &Yard, revision: &str) -> Option<String> {
     (full && named).then(|| revision.to_owned())
 }
 
-/// The local branch `refs/heads/<branch>` names: the one checked out or one the scenario holds
-/// beside it.
-fn local<'a>(repository: &Repository, reference: &'a str) -> Option<&'a str> {
-    reference
-        .strip_prefix("refs/heads/")
-        .filter(|branch| held(repository, branch))
-}
-
-/// Whether `branch` is a local branch of the repository: the one checked out or one the scenario
-/// holds beside it.
-fn held(repository: &Repository, branch: &str) -> bool {
-    repository.branch.as_deref() == Some(branch)
-        || repository.yard.branches.iter().any(|each| each == branch)
-}
-
 /// What `log --first-parent --diff-filter=A --format=%ct -- <path>` prints: the time of each
 /// commit that added the path, newest first, each on a line; or git's error on a branch with no
 /// commit yet.
@@ -441,23 +412,6 @@ fn flag(name: &str, value: &str) -> Reply {
             128,
             format!("fatal: bad boolean config value '{value}' for '{name}'\n"),
         ),
-    }
-}
-
-/// What `reflog show --format=%gs <reference> --` prints: the subject of each entry of the
-/// branch's reflog, newest first, or git's `bad revision` where the scenario gives none.
-fn reflog(repository: &Repository, reference: &str) -> Reply {
-    let subjects = reference
-        .strip_prefix("refs/heads/")
-        .and_then(|branch| repository.yard.reflogs.get(branch));
-    match subjects {
-        Some(subjects) => Reply::ok(
-            subjects
-                .iter()
-                .flat_map(|subject| [subject.as_str(), "\n"])
-                .collect::<String>(),
-        ),
-        None => Reply::fail(128, format!("fatal: bad revision '{reference}'\n")),
     }
 }
 

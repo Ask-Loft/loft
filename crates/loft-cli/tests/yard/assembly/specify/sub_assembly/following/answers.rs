@@ -2,9 +2,11 @@
 //! sends the Assembly back there, the return's reason naming the move's commit and the files and
 //! the spec nodes it touched; going on, or rebasing, keeps it at its station.
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
+use super::guards::{BASE, denial};
 use super::{ABSENT, ABSENT_NAME, TIP, answered_with, asking, at_qa, touching};
+use crate::common::served::served;
 use crate::common::yard::Yard;
 use crate::yard::assembly::assembly;
 
@@ -45,6 +47,36 @@ fn a_base_move_question_answered_with_a_station_sends_the_assembly_back_naming_t
             "{back}"
         );
     }
+}
+
+/// Asks the person with the base-move question `id` at QA on [`TIP`], which they answer in the
+/// terminal with their own `words` alone.
+fn answered_in_words(yard: &Yard, id: &str, words: &str) {
+    let sent = yard.write("s1", &asking(id, "qa", TIP).to_string(), &["--send"]);
+    assert_eq!(sent["outcome"], "written", "{sent}");
+    let answers = json!([{"block": id, "words": words}]).to_string();
+    let answered = yard.answer("s1", &answers);
+    assert_eq!(answered["outcome"], "answered", "{answered}");
+}
+
+#[test]
+fn words_that_name_a_base_move_option_send_the_assembly_back_or_let_a_rebase_through_as_it_does() {
+    let mut yard = at_qa();
+    yard.git = touching(yard.git.clone(), true);
+    answered_in_words(&yard, "moved", "  go back to SPECIFY ");
+    assert_eq!(assembly(&yard)["station"], "specify");
+    let mut yard = at_qa();
+    yard.git = (touching(yard.git.clone(), false).ancestry(BASE, TIP, true))
+        .ancestry("develop", TIP, true);
+    let _served = served(&yard);
+    let rebase = "git rebase origin/develop";
+    assert!(
+        denial(&yard, rebase).is_some(),
+        "asked about, not yet chosen"
+    );
+    answered_in_words(&yard, "chosen", "rebase");
+    assert_eq!(denial(&yard, rebase), None);
+    assert_eq!(assembly(&yard)["station"], "qa");
 }
 
 #[test]

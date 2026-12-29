@@ -12,9 +12,9 @@ use yardlog::assembly::ended;
 use yardlog::record::assembly::Move;
 use yardlog_store::Held;
 
-use super::behind::{Against, FoundMain};
 use crate::yard::branch::{Branch, log_of};
 use crate::yard::page::render_assembly::named_sub;
+use crate::yard::session::guard::{Against, FoundMain};
 
 /// What a read gives of an Assembly following its base: where its branch stands, and the merges
 /// that moved its base.

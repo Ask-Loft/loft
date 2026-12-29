@@ -1298,6 +1298,39 @@
         }
       }
     },
+    "comment": {
+      "description": "The person's words on a block that waited on them, without a verdict",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "act",
+        "channel",
+        "text"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "act": {
+          "$ref": "#/$defs/act"
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "page",
+            "terminal"
+          ]
+        },
+        "arrived": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
     "response": {
       "type": "object",
       "additionalProperties": false,
@@ -1639,6 +1672,24 @@
           "description": "The blocks of the station's open submissions that wait on the person",
           "type": "integer",
           "minimum": 0
+        },
+        "awaitsMerge": {
+          "description": "Where the Assembly, at Ship with no task of Ship active, waits on the person to merge its pull request, recorded open: that pull request",
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string"
+            },
+            "number": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "url",
+            "number"
+          ],
+          "additionalProperties": false
         },
         "interrupted": {
           "description": "Where the Assembly reads as paused by an interruption, every agent of it gone unheard for 60 seconds: when the last of them was heard",
@@ -2931,6 +2982,10 @@
             "mergedAt": {
               "type": "string"
             },
+            "station": {
+              "description": "The station the Assembly was at when the merge was recorded, which a return may have left before Ship; absent from a merge recorded before yardlog/5",
+              "type": "string"
+            },
             "source": {
               "description": "Where the agent learned of the merge: from the forge, with its own command line",
               "const": "forge"
@@ -3275,6 +3330,13 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/response"
+          }
+        },
+        "comments": {
+          "description": "The person's comments on the block while it waited on them, in the order made",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/comment"
           }
         },
         "times": {

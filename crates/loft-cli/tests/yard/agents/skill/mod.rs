@@ -310,8 +310,26 @@ fn the_yard_skill_tells_the_agent_to_send_a_decision_point_s_questions_together_
     says(&[
         "send them together as one submission, rather than ask them one at a time",
         "Give each question a recommended option, and put the reasoning for each option in its `detail`",
-        "`yard_wait` holds the turn until the person answers on the page or in the dialog",
+        "`yard_wait` holds the turn until the person answers on the page or in the dialog, or comments on the page",
         "Read the answers and outcomes from the wait's result before you go on",
+    ]);
+}
+
+#[test]
+fn the_yard_skill_tells_the_agent_to_give_the_page_s_address_with_each_submission() {
+    says(&[
+        "Each time you send a submission, give the person the page's address that the write's result gives, in the words that tell them what waits on them",
+        "Where the session offers a tool that shows a web page beside it and the page is not shown there yet, open the page's address with that tool when you send your first submission",
+        "Where the result gives no address, tell the person so, and that they can answer in the dialog",
+    ]);
+}
+
+#[test]
+fn the_yard_skill_tells_the_agent_to_answer_a_comment_and_wait_on_the_submission_again() {
+    says(&[
+        "A comment is no answer and no decision: the blocks it names still wait on the person",
+        "Answer it in the chat, then wait on the submission again",
+        "Where a comment asks for a change, withdraw the submission, revise the block and send it again",
     ]);
 }
 

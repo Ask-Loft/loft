@@ -13,15 +13,11 @@ use serde_json::{Value, json};
 
 use super::listener::{Expect, Listener, TOKEN};
 use super::{T1, counts, input, request, reviewing, run_of, stage_key, totals, usage, usage_under};
-use crate::common::served::Served;
+use crate::common::served::served;
 use crate::common::stderr;
 use crate::common::yard::events::session_file_on;
 use crate::common::yard::{Yard, block, document};
 use crate::yard::assembly::building;
-
-fn served(yard: &Yard) -> Served {
-    Served::start(yard, &["--tree", &yard.scratch.0.display().to_string()])
-}
 
 /// The page server's lock, as a process that names no page server holds it.
 fn lock_of(yard: &Yard) -> PathBuf {

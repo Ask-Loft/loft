@@ -36,6 +36,8 @@ pub enum HomeFile {
     Sessions,
     /// The revision each agent last read.
     LastRead,
+    /// The person's comments each agent's wait returned to it, by submission.
+    Comments,
     /// The sessions that continue others.
     Continuations,
     /// The launches of T3 delegates and the launcher of each session that one linked.
@@ -66,6 +68,7 @@ impl HomeFile {
             Self::Trees => "trees.json",
             Self::Sessions => "sessions.json",
             Self::LastRead => "last-read.json",
+            Self::Comments => "comments.json",
             Self::Continuations => "continuations.json",
             Self::Delegates => "delegates.json",
             Self::SessionTrees => "session-trees.json",

@@ -1,9 +1,9 @@
 //! `loft yard assembly start` (the Start an Assembly Feature): opens the branch's Yard Log as an
 //! Assembly's, on the line `greenfield`, with one stage for each station, `order` active, and the
 //! first cycle at Intent, in one journaled save. An Assembly needs a branch of its own: the start
-//! refuses a branch that has a Yard Log, a detached HEAD and a base branch that is the branch
-//! itself. With `--parent` it starts a sub-assembly of a main Assembly instead (the Feature
-//! "Start a sub-assembly", in [`super::sub_assembly`]).
+//! refuses a branch that has a Yard Log, a detached HEAD, and a base branch that is the branch
+//! itself or names no branch of the repository. With `--parent` it starts a sub-assembly of a
+//! main Assembly instead (the Feature "Start a sub-assembly", in [`super::sub_assembly`]).
 
 use std::path::Path;
 
@@ -15,7 +15,7 @@ use yardlog::write::start::Start;
 use yardlog_store::git::YardGit;
 use yardlog_store::{Held, Place};
 
-use super::opening::{self, has_log, own_base};
+use super::opening::{self, has_log, missing_base, own_base};
 use crate::finish::Finished;
 use crate::out::format::Output;
 use crate::yard::args::{Beyond, MainArg, Writer, main_task};
@@ -115,9 +115,13 @@ fn attempt(dir: &Path, args: StartArgs) -> Result<Value, Failure> {
     if let Some(main) = &args.parent {
         return super::sub_assembly::start(&branch, main, (&agent, at), commit);
     }
-    let base = branch.opening_base(dir, args.base.as_deref(), args.default_base.as_deref())?;
+    let opened = branch.opening_base(dir, args.base.as_deref(), args.default_base.as_deref())?;
+    let base = opened.name;
     if base == name {
         return Err(branch.refused(&held, vec![own_base(&name)]));
+    }
+    if !opened.known {
+        return Err(branch.refused(&held, vec![missing_base(&base, args.base.is_some())]));
     }
     let opening = Start {
         branch: name.clone(),

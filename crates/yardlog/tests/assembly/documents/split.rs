@@ -44,6 +44,62 @@ fn an_intent_holds_its_split_in_order_each_sub_assembly_with_its_aims_size_and_h
     assert_eq!(read_back(&log), log);
 }
 
+/// A size of `size` given as the intent's own `size` takes it: with where it came from and the
+/// reach it was sized by.
+fn sized(size: &str) -> Value {
+    let reach = json!({"features": 1, "requirements": 4, "criteria": 9, "parts": 5, "tasks": 6});
+    json!({"size": size, "source": "reach", "reach": reach})
+}
+
+#[test]
+fn a_sub_assembly_s_size_given_as_a_word_or_as_the_intent_s_size_is_kept_and_read_as_the_word() {
+    let mut log = started();
+    let mut door = sub("The door", &json!([2]));
+    door["size"] = sized("S");
+    let mut shelf = sub("The shelf", &json!([1]));
+    shelf["size"] = json!("L");
+    send(&mut log, &json!([split(&json!([shelf, door]))]), 1);
+    let sizes = |log: &yardlog::YardLog| -> Vec<Option<Size>> {
+        held(log).split.iter().map(|planned| planned.size).collect()
+    };
+    assert_eq!(sizes(&log), [Some(Size::Large), Some(Size::Small)]);
+    let read = read_back(&log);
+    assert_eq!(read, log);
+    assert_eq!(sizes(&read), [Some(Size::Large), Some(Size::Small)]);
+    let files = log.files();
+    assert!(
+        files
+            .iter()
+            .all(|(_, text)| !text.contains("requirements: 4")),
+        "a sub-assembly's size is kept as the word alone: {files:?}"
+    );
+}
+
+#[test]
+fn a_sub_assembly_s_size_in_neither_shape_is_refused_naming_its_number_and_both_shapes() {
+    let shapes = "one of `S`, `M`, `L`, `XL`, or a mapping of `size`, `source` and `reach` as \
+                  the intent's `size` takes";
+    for size in [
+        json!("XXL"),
+        sized("XXL"),
+        json!({"source": "reach"}),
+        json!(3),
+        json!(["M"]),
+    ] {
+        let mut door = sub("The door", &json!([2]));
+        door["size"] = size.clone();
+        let batch = split(&json!([sub("The shelf", &json!([1])), door]));
+        let found = unread(&json!([batch]));
+        assert!(says(&found, "split.2.size", shapes), "{size}: {found:?}");
+        assert!(
+            found
+                .iter()
+                .all(|(_, message)| !message.contains("loft yard assembly size")),
+            "{size}: {found:?}"
+        );
+    }
+}
+
 #[test]
 fn an_intent_with_no_split_holds_none_and_its_assembly_runs_its_line_as_before() {
     let mut log = started();

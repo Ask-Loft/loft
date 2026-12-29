@@ -314,8 +314,8 @@ fn ended(log: &YardLog, number: u32) -> Option<SubEnded> {
 
 /// Ships the main Assembly whose Yard Log is `log` on its sub-assemblies' merges, as `agent` at
 /// `at`, its branch holding `ahead`, the commits its base lacks, none where git could not tell
-/// them: records how each sub-assembly of its split ended, ends the cycle as merged and closes
-/// Yard Log as shipped. Gives Yard Log's revision.
+/// them: records how each sub-assembly of its split ended, ends the cycle as merged, closes each
+/// stage and task still open and closes Yard Log as shipped. Gives Yard Log's revision.
 ///
 /// # Errors
 ///
@@ -376,6 +376,7 @@ pub fn ship(
         subs,
     });
     end_current(assembly, Ending::Merged, &act, facts);
+    super::ship::close_open(log, &act);
     super::respond::withdraw_open(log, &act);
     log.root.closed = Some(act);
     Ok(log.root.revision)

@@ -263,6 +263,9 @@ pub struct Merged {
     pub commit: String,
     /// When the forge merged it.
     pub at: Option<Time>,
+    /// The station the Assembly was at when the merge was recorded, which a person's return may
+    /// have left before Ship; none in a merge `loft` recorded before `yardlog/5`.
+    pub station: Option<StationId>,
 }
 
 /// A move of an Assembly's base that its Yard Log records (the Feature "Ship a split feature"): a
