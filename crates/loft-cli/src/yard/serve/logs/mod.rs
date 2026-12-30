@@ -127,7 +127,8 @@ fn mark_stopped(activity: &mut Value, home: &Home) {
 }
 
 /// The tree's current branch's Yard Log, as `loft yard read --versions` gives it: settled where
-/// a merge left it unsettled, by the person, as a read with no agent settles it.
+/// a merge left it unsettled, and with an Assembly's merge its base branch shows recorded, by the
+/// person, as a read with no agent does both.
 fn current(place: Place, beyond: Beyond) -> Result<Value, Failure> {
     let branch = Branch::at(YardGit::default(), place, beyond)?;
     let caller = Caller::new(&Runner::default());

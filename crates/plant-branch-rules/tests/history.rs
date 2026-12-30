@@ -61,9 +61,9 @@ fn the_history_is_the_branch_s_commits_their_parents_their_paths_and_each_change
         .committed_after("b0", "c1", "commit c1", &["spec/a.yaml"])
         .committed_after("b0", "c2", "commit c2", &["CHANGELOG.md", "docs/x.md"])
         .committed_from("b0", "m1", &["c2", "b1"], "merge m1", &[])
-        .shown("c1", "CHANGELOG.md", "## 2.4.4\n")
-        .shown("c2", "CHANGELOG.md", "## 2.5.0\n## 2.4.4\n")
-        .shown("c2", "crates/loft-cli/Cargo.toml", MANIFEST);
+        .holding("c1", "CHANGELOG.md", "## 2.4.4\n")
+        .holding("c2", "CHANGELOG.md", "## 2.5.0\n## 2.4.4\n")
+        .holding("c2", "crates/loft-cli/Cargo.toml", MANIFEST);
     let git = simulated(&scenario, scratch.path());
     let mut changed = with_parents(commit("c2", &["CHANGELOG.md", "docs/x.md"]), &["c1"]);
     changed.changelog = Some(Changelog {
@@ -87,8 +87,8 @@ fn a_changelog_the_first_parent_lacks_reads_as_empty() {
     let scenario = GitScenario::clean_on("feature")
         .base("develop", "b0")
         .committed_after("b0", "c1", "commit c1", &["CHANGELOG.md"])
-        .shown("c1", "CHANGELOG.md", "## 2.4.4\n")
-        .shown("c1", "crates/loft-cli/Cargo.toml", MANIFEST);
+        .holding("c1", "CHANGELOG.md", "## 2.4.4\n")
+        .holding("c1", "crates/loft-cli/Cargo.toml", MANIFEST);
     let commits = read(
         &simulated(&scenario, scratch.path()),
         scratch.path(),

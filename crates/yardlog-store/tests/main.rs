@@ -5,6 +5,7 @@
 mod common;
 
 mod addressing;
+mod ancestry_contract;
 mod boundary;
 mod commits_contract;
 mod concurrent_writes;

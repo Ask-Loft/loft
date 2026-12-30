@@ -16,6 +16,12 @@ use crate::record::line::StationId;
 /// by an interruption.
 pub const UNHEARD: u64 = 60;
 
+/// Whether what was last heard at `last` has gone unheard by `now`: for [`UNHEARD`] seconds or more.
+#[must_use]
+pub const fn is_unheard(last: Time, now: Time) -> bool {
+    now.unix_seconds().saturating_sub(last.unix_seconds()) >= UNHEARD
+}
+
 /// An Assembly's state.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum State {
@@ -52,52 +58,80 @@ pub struct Standing<'a> {
     /// Its agents: one for each session whose Acts its Yard Log holds, a subagent through its
     /// session, in the order of their host and session.
     pub sessions: Vec<&'a Agent>,
-    /// When an agent last changed its Yard Log: the latest of the Acts by an agent it holds.
-    pub acted: Option<Time>,
+    activity: Activity,
     /// When the interruption it reads as paused by started: when the last of its agents was
-    /// last heard. None unless [`Standing::heard`] found one.
+    /// last heard, or the person's last answer where that came later. None unless
+    /// [`Standing::heard`] found one.
     pub interrupted: Option<Time>,
 }
 
 impl Standing<'_> {
     /// The standing as it reads with its agents' sessions last heard at `heard`, by `now`: an
     /// Assembly at work whose agents all went unheard for [`UNHEARD`] seconds reads as paused by
-    /// an interruption since the last of them was heard. Where none of them was ever heard, no
+    /// an interruption ([`Activity::interruption`]). Where none of them was ever heard, no
     /// interruption has a start, and it reads as it stands.
     #[must_use]
     pub fn heard(mut self, heard: &[Option<Time>], now: Time) -> Self {
         if self.state == State::AtWork
-            && let Some(since) = Self::interruption(heard, self.acted, now)
+            && let Some(since) = self.activity.interruption(heard, now)
         {
             self.state = State::Paused;
             self.interrupted = Some(since);
         }
         self
     }
+}
 
-    /// When the interruption of an Assembly at work started, whose agents' sessions were last
-    /// heard at `heard` and whose Yard Log an agent last changed at `acted`: the later of the two,
-    /// where [`UNHEARD`] seconds passed since it by `now`; none where they did not, or no session
-    /// was ever heard. An agent that changes Yard Log is heard by that change, so an interruption
-    /// once recorded starts again only after the agent that recorded it. A caller that keeps the
-    /// sessions and the last change apart from Yard Log, as the page server's list does, reads it
-    /// here.
+/// When a Yard Log last shows its agents and the person at work: what tells an interruption, beside
+/// when the agents' sessions were heard. A caller that keeps it apart from Yard Log, as the page
+/// server's list does, reads the interruption from it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Activity {
+    /// When an agent last changed Yard Log: the latest of the Acts by an agent it holds.
+    pub acted: Option<Time>,
+    /// When the person last answered a submission.
+    pub answered: Option<Time>,
+}
+
+impl Activity {
+    /// That of Yard Log `log`.
     #[must_use]
-    pub fn interruption(heard: &[Option<Time>], acted: Option<Time>, now: Time) -> Option<Time> {
+    pub fn of(log: &YardLog) -> Self {
+        Self {
+            acted: last_acted(&log.root),
+            answered: answers(log).max(),
+        }
+    }
+
+    /// When the interruption of an Assembly at work started, its agents' sessions last heard at
+    /// `heard`: once they have gone unheard by `now` ([`is_unheard`]), when the last of them was
+    /// heard, or the person's last answer where that came later, since the Assembly waited on the
+    /// person until then. An agent is heard by a change to Yard Log too, so an interruption once
+    /// recorded starts again only after the agent that recorded it. None where they did not, or no
+    /// session was ever heard.
+    #[must_use]
+    pub fn interruption(self, heard: &[Option<Time>], now: Time) -> Option<Time> {
         let last = heard.iter().flatten().max().copied()?;
-        let since = acted.map_or(last, |acted| acted.max(last));
-        (now.unix_seconds().saturating_sub(since.unix_seconds()) >= UNHEARD).then_some(since)
+        let unheard = self.acted.map_or(last, |acted| acted.max(last));
+        is_unheard(unheard, now)
+            .then(|| (self.answered).map_or(unheard, |answered| answered.max(unheard)))
     }
 }
 
 /// Each Act by an agent that the Yard Log whose root is `root` holds, with that agent.
-fn agent_acts(root: &Root) -> impl Iterator<Item = (&Agent, Time)> {
+pub(super) fn agent_acts(root: &Root) -> impl Iterator<Item = (&Agent, Time)> {
     let acts = root.acts.iter().chain(&root.arriving);
     acts.chain(std::iter::once(&root.opened))
         .filter_map(|act| match &act.actor {
             Actor::Agent(agent) => Some((agent, act.at)),
             Actor::Person { .. } => None,
         })
+}
+
+/// When an agent last changed the Yard Log whose root is `root`.
+#[must_use]
+pub fn last_acted(root: &Root) -> Option<Time> {
+    agent_acts(root).map(|(_, at)| at).max()
 }
 
 /// The agents that wrote the Yard Log whose root is `root`, one for each session whose Acts it
@@ -113,10 +147,9 @@ pub fn sessions(root: &Root) -> Vec<&Agent> {
     found.into_values().collect()
 }
 
-/// When an agent last wrote the Yard Log whose root is `root`, where one ever did.
-#[must_use]
-pub fn acted(root: &Root) -> Option<Time> {
-    agent_acts(root).map(|(_, at)| at).max()
+/// When the person answered each submission of Yard Log `log` that they did.
+pub(super) fn answers(log: &YardLog) -> impl Iterator<Item = Time> {
+    (log.root.submissions.iter()).filter_map(|submission| query::answered_at(log, submission))
 }
 
 /// Where the Assembly whose Yard Log is `log` stands, or none for a plain Yard Log.
@@ -149,7 +182,7 @@ pub fn standing(log: &YardLog, on_base: bool) -> Option<Standing<'_>> {
         state,
         waiting,
         sessions: sessions(&log.root),
-        acted: acted(&log.root),
+        activity: Activity::of(log),
         interrupted: None,
     })
 }

@@ -10,7 +10,8 @@ use crate::assembly::labels;
 use crate::codec::labels::{LABELS, read_labels, write_labels};
 use crate::codec::{FileError, ROOT, ReadError, session};
 use crate::log::{Arrival, Block, Change, Root, Run, StageFile, Submission};
-use crate::record::assembly::Assembly;
+use crate::record::assembly::{Assembly, Merged};
+use crate::write::ship::{MergeSource, source};
 
 /// Joins `theirs` into `ours`, this copy, over their common `base` where there is one.
 #[must_use]
@@ -143,13 +144,26 @@ fn join_assembly(ours: Option<&Assembly>, theirs: Option<&Assembly>) -> Option<B
             .flatten()
             .min_by_key(|d| (d.act.at, d.act.revision))
             .cloned(),
-        merged: [&ours.merged, &theirs.merged]
-            .into_iter()
-            .flatten()
-            .min_by_key(|m| (m.act.at, m.act.revision))
-            .cloned(),
+        merged: join_merged(ours, theirs),
         ..ours.clone()
     }))
+}
+
+/// The merge kept of two copies of an Assembly: the earlier by its Act. Where a copy records a pull
+/// request as merged, the forge gave its merge, whose commit is kept, as in one Yard Log it takes
+/// the place of the base branch's, with the earlier of the times the copies give.
+fn join_merged(ours: &Assembly, theirs: &Assembly) -> Option<Merged> {
+    let mut held: Vec<(MergeSource, &Merged)> = [ours, theirs]
+        .into_iter()
+        .filter_map(|copy| Some((source(copy), copy.merged.as_ref()?)))
+        .collect();
+    held.sort_by_key(|(_, merged)| (merged.act.at, merged.act.revision));
+    let mut kept = held.first()?.1.clone();
+    if let Some((_, forge)) = (held.iter()).find(|(source, _)| *source == MergeSource::Forge) {
+        kept.commit.clone_from(&forge.commit);
+        kept.at = held.iter().filter_map(|(_, merged)| merged.at).min();
+    }
+    Some(kept)
 }
 
 /// The records of both copies, each once by its key, in the order of its Act.

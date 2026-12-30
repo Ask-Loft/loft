@@ -14,7 +14,8 @@ use serde_json::{Value, json};
 use yardlog::assembly::checks::declared;
 use yardlog::record::keys::RunKey;
 use yardlog::write::runs::{Settled, Started, Unrun, end, settle, start};
-use yardlog::{Agent, Time};
+use yardlog::{Actor, Agent, Time, YardLog};
+use yardlog_store::Held;
 
 use crate::finish::Finished;
 use crate::out::format::Output;
@@ -151,10 +152,16 @@ pub enum Shell {
     Outside,
 }
 
+/// Yard Log of `branch`, opened for `agent`'s change as every command opens it for one: with the
+/// merge its base branch shows recorded first, so that no run moves the time of the merge.
+fn opened(branch: &Branch, agent: &Agent) -> Result<Held, Failure> {
+    branch.open(crate::yard::now()?, || Ok(Actor::Agent(agent.clone())))
+}
+
 /// Records the start of a run, by `agent`, of each check of its working stage that `command`
 /// runs, once `kept` is given the runs, each with its check, and says that they are to start. Yard Log
 /// is only read where the command runs no such check, so that a command that runs none waits on no
-/// lock.
+/// lock. A shipped Assembly takes no run.
 fn record_start(
     branch: &Branch,
     agent: &Agent,
@@ -171,6 +178,9 @@ fn record_start(
     };
     let runs = |check: &str| runs_check(command, check);
     if declared(log, agent, runs).is_none() {
+        return Ok(Shell::Unchecked);
+    }
+    if branch.merged(&opened(branch, agent)?)? {
         return Ok(Shell::Unchecked);
     }
     let at = crate::yard::now()?;
@@ -191,11 +201,12 @@ fn record_start(
 /// Records the end of the runs `keys` by `agent` with the exit code `exit`; gives Yard Log's
 /// revision.
 fn record_end(branch: &Branch, agent: &Agent, keys: &[RunKey], exit: i64) -> Result<u64, Failure> {
+    branch.refuse_if_merged(&opened(branch, agent)?)?;
     let at = crate::yard::now()?;
     let applied = branch.update(|current| {
         let mut log = current.ok_or(Unapplied::Refused(branch::absent()))?;
         let revision = end(&mut log, keys, (agent, at), exit)
-            .map_err(|unrun| Unapplied::Refused(refusal(&unrun)))?;
+            .map_err(|unrun| Unapplied::Refused(refusal(&log, &unrun)))?;
         Ok((log, revision))
     })?;
     match applied {
@@ -204,13 +215,14 @@ fn record_end(branch: &Branch, agent: &Agent, keys: &[RunKey], exit: i64) -> Res
     }
 }
 
-fn refusal(unrun: &Unrun) -> Value {
-    let kind = match unrun {
-        Unrun::Closed => "closed",
-        Unrun::Unknown(_) => "unknown-run",
-        Unrun::Ended(_) => "ended",
-    };
-    failure::error(kind, &unrun.to_string())
+/// The error of the end of a run refused to Yard Log `log` as `unrun` says.
+fn refusal(log: &YardLog, unrun: &Unrun) -> Value {
+    let message = unrun.to_string();
+    match unrun {
+        Unrun::Closed => branch::closed(Some(log), &message),
+        Unrun::Unknown(_) => failure::error("unknown-run", &message),
+        Unrun::Ended(_) => failure::error("ended", &message),
+    }
 }
 
 /// The branch whose Yard Log `agent`'s work in `dir` goes to, as an adapter's hook finds it.
@@ -236,17 +248,25 @@ pub fn started(
     shell
 }
 
-/// Records, for an adapter's hook, that the runs `keys`, which one shell command made, ended at `at`
-/// with its exit code `exit`, in the Yard Log of `branch`, as the act of the agent that started
-/// them. Gives whether nothing of it is left to record: a Yard Log that cannot be read, or does not
-/// hold them now, may take it yet.
-pub fn ended(branch: &Branch, keys: &[RunKey], (at, exit): (Time, i64)) -> bool {
+/// Records, for a hook of `agent`'s adapter, that the runs `keys`, which one shell command made,
+/// ended at `at` with its exit code `exit`, in the Yard Log of `branch`, as the act of the agent that
+/// started them. Gives whether nothing of it is left to record, as where the Assembly is shipped: a
+/// Yard Log that does not hold them now, or that this fails to read, may take it yet.
+pub fn ended(
+    branch: &Branch,
+    agent: &Agent,
+    keys: &[RunKey],
+    (at, exit): (Time, i64),
+) -> Result<bool, Failure> {
+    if branch.merged(&opened(branch, agent)?)? {
+        return Ok(true);
+    }
     let taken = branch.update(|current| {
         let mut log = current.ok_or(Unapplied::Refused(Settled::NotHeld))?;
         match settle(&mut log, keys, at, exit) {
             Settled::Ended => Ok((log, ())),
             left => Err(Unapplied::Refused(left)),
         }
-    });
-    matches!(taken, Ok(Ok(()) | Err(Settled::Over)))
+    })?;
+    Ok(matches!(taken, Ok(()) | Err(Settled::Over)))
 }

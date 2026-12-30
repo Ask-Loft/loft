@@ -124,9 +124,9 @@ fn scripted(built: &Built) -> GitScenario {
             scenario.committed_from(&built.base, &commit.id, &parents, &commit.subject, &files);
     }
     scenario
-        .shown(&entry.parents[0], "CHANGELOG.md", CHANGELOG)
-        .shown(&entry.id, "CHANGELOG.md", AFTER)
-        .shown(&entry.id, "crates/loft-cli/Cargo.toml", MANIFEST)
+        .holding(&entry.parents[0], "CHANGELOG.md", CHANGELOG)
+        .holding(&entry.id, "CHANGELOG.md", AFTER)
+        .holding(&entry.id, "crates/loft-cli/Cargo.toml", MANIFEST)
 }
 
 #[test]

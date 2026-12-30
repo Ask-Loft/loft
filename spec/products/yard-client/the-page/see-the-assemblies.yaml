@@ -32,6 +32,20 @@ requirements:
         name: "An Assembly that more than one of the repository's trees hold is listed once, and opens in the tree that is on its branch, or else in the repository's main worktree where that holds it, or else in the first tree that does."
       - key: 01a2377e-15f0-72f6-894d-85db35e3f486
         name: "A plain Yard Log is listed by its title or its branch, and never as an Assembly."
+  - key: 01a2c546-167d-7628-a12d-bd677e655b98
+    statement:
+      form: event_driven
+      when: "the page lists the Assemblies again"
+      system: "the page server"
+      shall: "ask git whether a base branch holds an Assembly's Yard Log only where the answer may have changed."
+    body: "The answer takes more than one git call for each Assembly, and a repository's trees keep the Yard Logs of all its past ones."
+    criteria:
+      - key: 01a2c546-167d-7628-a12d-bd68ff94ee78
+        name: "One answer serves every tree of the repository that holds the Assembly's Yard Log."
+      - key: 01a2c546-167d-7628-a12d-bd6995c07003
+        name: "The answer is asked for again once the tip of the base branch moves."
+      - key: 01a2c546-167d-7628-a12d-bd6a96122b3c
+        name: "The answer is asked for again once the tip of the Assembly's own branch moves, or that branch is deleted."
   - key: 01a2377e-15f0-72f6-894d-85dc98b0a92c
     statement:
       form: event_driven
