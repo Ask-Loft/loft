@@ -202,6 +202,62 @@ impl Yard {
         self.scratch.0.join(".yard").join(branch)
     }
 
+    /// The path of the root of `branch`'s Yard Log from the top of the tree, and its text as the
+    /// tree holds it.
+    pub fn root_of(&self, branch: &str) -> (String, String) {
+        let root = format!(".yard/{branch}/yardlog.yaml");
+        let text = fs::read_to_string(self.scratch.0.join(&root)).unwrap();
+        (root, text)
+    }
+
+    /// `git` as it is once `revision` holds `branch`'s Yard Log as the tree holds it now, brought
+    /// there by one commit, as a squash makes.
+    pub fn held_by(&self, git: GitScenario, revision: &str, branch: &str) -> GitScenario {
+        let (root, text) = self.root_of(branch);
+        let git = git.holding(revision, &root, &text);
+        self.brought_by(git, revision, branch, ("b0b0b0b", EPOCH))
+    }
+
+    /// `git` as it is once `commit`, made at the time beside it in seconds since the epoch, brought
+    /// to `revision` `branch`'s Yard Log as the tree holds it now.
+    pub fn brought_by(
+        &self,
+        git: GitScenario,
+        revision: &str,
+        branch: &str,
+        commit: (&str, u64),
+    ) -> GitScenario {
+        let (root, text) = self.root_of(branch);
+        git.bringing(revision, &root, root_key(&text), commit)
+    }
+
+    /// `git` as it is once the merge commit `merge` brought into `base` another branch, cut from
+    /// `branch` after the commit that wrote its Yard Log; `branch` has gone on to the commit `tip`
+    /// since, and holds its Yard Log as the tree does now.
+    pub fn cut_and_merged(
+        &self,
+        git: GitScenario,
+        base: &str,
+        (branch, tip): (&str, &str),
+        merge: &str,
+    ) -> GitScenario {
+        let (first, wrote, cut) = ("d0d0d0d", "a1a1a1a", "5a5a5a5");
+        let (root, text) = self.root_of(branch);
+        git.descending(wrote, &[first])
+            .changing(wrote, EPOCH, &[&root])
+            .descending(cut, &[wrote])
+            .descending(merge, &[first, cut])
+            .descending(tip, &[wrote])
+            .holding(branch, &root, &text)
+            .at_tip(base, merge)
+            .at_tip(branch, tip)
+    }
+
+    /// Makes `revision` hold the Yard Log of [`BRANCH`] as the tree holds it now.
+    pub fn hold(&mut self, revision: &str) {
+        self.git = self.held_by(self.git.clone(), revision, BRANCH);
+    }
+
     /// Makes `branch`'s Yard Log, written in this `loft`'s format, name the format `to` instead,
     /// as a `loft` of another format would have written it.
     pub fn reformat(&self, branch: &str, to: &str) {
@@ -255,6 +311,12 @@ pub fn on_head(branch: &str) -> GitScenario {
         .base("HEAD", HEAD)
         .with_config("user.name", "Ada Reader")
         .with_config("user.email", "ada@example.com")
+}
+
+/// The key that the text of a Yard Log's root gives as its own.
+pub fn root_key(text: &str) -> &str {
+    let mut lines = text.lines();
+    lines.find_map(|line| line.strip_prefix("key: ")).unwrap()
 }
 
 /// The JSON document `output` holds, after asserting that the schema of `loft yard <command>`

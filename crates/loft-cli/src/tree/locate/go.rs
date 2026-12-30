@@ -5,9 +5,9 @@ use tree_sitter::Node;
 
 use super::{Candidate, each, strings, text_of, unparenthesized};
 
-pub(super) fn tests(root: Node<'_>, text: &str) -> Vec<Candidate> {
+pub(super) fn tests<'tree>(root: Node<'tree>, text: &str) -> Vec<Candidate<'tree>> {
     let mut found = Vec::new();
-    each(root, &mut |node| {
+    each(root, &mut |node, _| {
         let name = match node.kind() {
             "function_declaration" | "method_declaration" => node
                 .child_by_field_name("name")

@@ -242,8 +242,23 @@ fn messages(path: &SpecPath, error: MergeError) -> Vec<String> {
             .collect(),
         MergeError::BothChanged => {
             let what = match Role::of(path) {
+                Some(Role::Lint) => "the lint configuration",
+                Some(Role::Monitoring) => "the monitoring declaration",
                 Some(Role::Copy { .. }) => "the copy of another document's Interface",
-                _ => "the lint configuration",
+                // Merged record by record, so that both sides may change it.
+                Some(
+                    Role::Manifest
+                    | Role::Labels
+                    | Role::Tags
+                    | Role::Categories
+                    | Role::Terms
+                    | Role::Product { .. }
+                    | Role::Feature { .. }
+                    | Role::Component { .. }
+                    | Role::Interface { .. }
+                    | Role::Decision { .. },
+                )
+                | None => "the file",
             };
             vec![format!(": both sides changed {what} to different contents")]
         }

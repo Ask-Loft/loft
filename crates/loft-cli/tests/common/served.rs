@@ -14,9 +14,10 @@ use std::time::Duration;
 use std::{fs, thread};
 
 use serde_json::Value;
+use software_plant::Clock;
 
 use crate::common::yard::Yard;
-use crate::common::{schema, within, workspace};
+use crate::common::{EPOCH, schema, within, workspace};
 
 pub const LOOPBACK: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
 
@@ -301,6 +302,21 @@ fn reply(whole: &[u8]) -> Reply {
         head,
         body: whole[split + 4..].to_vec(),
     }
+}
+
+/// `session` is heard `seconds` after [`EPOCH`], as its adapter joins the page server.
+pub fn hear(yard: &mut Yard, session: &str, seconds: u64) {
+    yard.clock = Clock::fixed(EPOCH + seconds);
+    drop(Served::start(yard, &["--session", session]));
+}
+
+/// What a page server lists of `yard`'s only tree, under `kind`: its first Yard Log there.
+pub fn listed(yard: &Yard, kind: &str) -> Value {
+    let served = Served::start(yard, &["--tree", &yard.scratch.0.display().to_string()]);
+    let listing = served.get("/api/trees").json();
+    let entry = listing["repositories"][0]["trees"][0][kind][0].clone();
+    assert!(entry.is_object(), "{listing}");
+    entry
 }
 
 /// `yard`'s Yard Log of `branch` as the page reads it from `served`, held to the read schema.

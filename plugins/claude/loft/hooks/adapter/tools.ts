@@ -94,7 +94,7 @@ const DESCRIPTIONS: Record<ToolName, string> = {
     'Wait until the person answers a submission on the page or in the dialog, or it is withdrawn or Yard Log closed. Holds the turn until then.',
   yard_withdraw: 'Withdraw an open submission.',
   yard_close:
-    "Close the branch's Yard Log once its work is done; it then takes no more writes. It closes your own directory's Yard Log unless `tree` names another. With `drop` and the person's reason, it drops the branch's Assembly.",
+    "Close the branch's Yard Log once its work is done; it then takes no more writes. Leave an Assembly's Yard Log for the record of its merge to close: closed, it still takes that record once the person approved the ship request, or while a pull request is recorded as open. It closes your own directory's Yard Log unless `tree` names another. With `drop` and the person's reason, it drops the branch's Assembly.",
   yard_published: 'On the base branch, once `loft publish` is committed, record the publish in the Yard Log the merge brought in.',
   yard_assembly:
     "Act on the branch's Assembly: `start` starts one and gives its key and the short form of it, its name, its stages and the page's address; `back` sends it back to an earlier station with the person's reason; `pause` and `resume` stop it and carry it on, as the person asked; `pr` records its pull request, and once merged, ships it.",

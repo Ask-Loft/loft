@@ -180,40 +180,84 @@ fn a_path_with_no_spec_directory_exits_1_naming_it() {
     assert_eq!(ours(&scratch), base);
 }
 
-#[test]
-fn the_lint_configuration_changed_apart_exits_1_naming_the_path_and_ours_is_unchanged() {
-    let scratch = Scratch::with_reading_list();
-    let rule = |name: &str| format!("rules:\n  - rule: {name}\n    enabled: false\n");
-    let (base, ours_text, theirs_text) = (rule("SH-002"), rule("SH-003"), rule("LQ-007"));
-    let output = driver(
-        &scratch,
-        [&base, &ours_text, &theirs_text],
-        "spec/lint.yaml",
-    );
-    assert_eq!(output.status.code(), Some(1));
-    assert_eq!(
-        stderr(&output),
-        "spec/lint.yaml: both sides changed the lint configuration to different contents\n"
-    );
-    assert_eq!(ours(&scratch), ours_text);
+/// A lint configuration that disables `rule`.
+fn disabling(rule: &str) -> String {
+    format!("rules:\n  - rule: {rule}\n    enabled: false\n")
+}
+
+/// The file of a copy of another document's Interface.
+const COPY: &str = "spec/documents/format/document-lookup.yaml";
+
+/// Such a copy, pinned at the publish sequence `sequence`.
+fn pinned(sequence: u32) -> String {
+    format!("publishSequence: {sequence}\n")
 }
 
 #[test]
-fn a_copy_changed_apart_exits_1_naming_the_path_and_the_copy_and_ours_is_unchanged() {
-    let scratch = Scratch::with_reading_list();
-    let pinned = |sequence: u32| format!("publishSequence: {sequence}\n");
-    let (base, ours_text, theirs_text) = (pinned(3), pinned(4), pinned(5));
-    let copy = "spec/documents/format/document-lookup.yaml";
-    let output = driver(&scratch, [&base, &ours_text, &theirs_text], copy);
-    assert_eq!(output.status.code(), Some(1));
-    assert_eq!(
-        stderr(&output),
-        format!(
-            "{copy}: both sides changed the copy of another document's Interface to different \
-             contents\n"
-        )
-    );
-    assert_eq!(ours(&scratch), ours_text);
+fn the_lint_configuration_changed_or_added_apart_exits_1_naming_the_path_and_ours_is_unchanged() {
+    let [base, ours_text, theirs_text] = ["SH-002", "SH-003", "LQ-007"].map(disabling);
+    // git gives an empty base where both sides added the file.
+    for base in [&base, ""] {
+        let scratch = Scratch::with_reading_list();
+        let versions = [base, &ours_text, &theirs_text];
+        let output = driver(&scratch, versions, "spec/lint.yaml");
+        assert_eq!(output.status.code(), Some(1));
+        assert_eq!(
+            stderr(&output),
+            "spec/lint.yaml: both sides changed the lint configuration to different contents\n"
+        );
+        assert_eq!(ours(&scratch), ours_text);
+    }
+}
+
+#[test]
+fn a_lint_configuration_or_a_copy_both_sides_added_one_of_them_empty_is_the_other_one_and_exits_0()
+{
+    for (path, text) in [("spec/lint.yaml", disabling("SH-002")), (COPY, pinned(4))] {
+        for versions in [["", "", text.as_str()], ["", &text, ""]] {
+            let scratch = Scratch::with_reading_list();
+            let output = driver(&scratch, versions, path);
+            assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+            assert_eq!(ours(&scratch), text, "{path}: {versions:?}");
+        }
+    }
+}
+
+#[test]
+fn the_monitoring_declaration_changed_or_added_apart_exits_1_and_ours_is_unchanged() {
+    let declaring = |kind: &str| format!("sources:\n  - name: shelf\nevents:\n  - name: {kind}\n");
+    let [base, ours_text, theirs_text] = ["search", "checkout", "page_view"].map(declaring);
+    // git gives an empty base where both sides added the file.
+    for base in [&base, ""] {
+        let scratch = Scratch::with_reading_list();
+        let versions = [base, &ours_text, &theirs_text];
+        let output = driver(&scratch, versions, "spec/berth.yaml");
+        assert_eq!(output.status.code(), Some(1));
+        assert_eq!(
+            stderr(&output),
+            "spec/berth.yaml: both sides changed the monitoring declaration to different contents\n"
+        );
+        assert_eq!(ours(&scratch), ours_text);
+    }
+}
+
+#[test]
+fn a_copy_changed_or_added_apart_exits_1_naming_the_path_and_the_copy_and_ours_is_unchanged() {
+    let [base, ours_text, theirs_text] = [3, 4, 5].map(pinned);
+    // git gives an empty base where both sides added the file.
+    for base in [&base, ""] {
+        let scratch = Scratch::with_reading_list();
+        let output = driver(&scratch, [base, &ours_text, &theirs_text], COPY);
+        assert_eq!(output.status.code(), Some(1));
+        assert_eq!(
+            stderr(&output),
+            format!(
+                "{COPY}: both sides changed the copy of another document's Interface to different \
+                 contents\n"
+            )
+        );
+        assert_eq!(ours(&scratch), ours_text);
+    }
 }
 
 #[test]

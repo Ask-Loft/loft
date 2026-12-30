@@ -1,0 +1,278 @@
+key: 01a2bbfa-c1d6-73ab-811b-538e2194d038
+slug: the-monitoring-declaration
+name: "The monitoring declaration"
+body: |
+  `spec/berth.yaml` says what a running system reports about itself and how each monitored Quality Attribute is read from those reports. It lists the event sources, which are the systems that send events, declares each event kind with its dimensions and its measures, and holds the monitoring bindings. An event of a kind carries a string value for each dimension, which may be empty, and a whole number for each measure, which may be negative. It carries no key of the specification, so a Quality Attribute gains a reading by a new monitoring binding, with no change to what the system sends.
+
+  An event of a kind that holds `text: true` may also carry one free text, such as a request that came by email. A dimension's value is one that events share, such as `timeout`, so that they can be chosen and counted by it; a free text is one event's own words. How long it may be, who reads it and how long it is kept are for whoever takes the events to decide.
+
+  The file is optional, and its author writes all of it. Its entries are no nodes: they have no key and no label. Whoever reads events against a published declaration relies on that declaration to read, so one that breaks its shape is a read error of its tree, as a record file's is. The shape is strict from the start, since a later version of the Format can accept more in this file but can never refuse a declaration that an earlier one accepted.
+realizes:
+  - 163cc9da-ec4c-40e3-9926-d16ed9d0d1e4
+  - bc3f5237-54b0-405a-9078-978e4c8c0419
+  - e0fbfc12-d0c6-4e30-b08e-e99dc0b3d5ea
+requirements:
+  - key: 01a2bbfa-c1d6-73ab-811b-538f6e69865e
+    statement:
+      form: ubiquitous
+      system: "The reader"
+      shall: "read the monitoring declaration from `spec/berth.yaml`."
+    criteria:
+      - key: 01a2bbfa-c1d6-73ab-811b-539094d2b6d5
+        name: "A tree without `spec/berth.yaml` holds no monitoring declaration."
+      - key: 01a2bbfa-c1d6-73ab-811b-53915f1fa31c
+        name: "A tree reads into the same document with `spec/berth.yaml` as without it."
+      - key: 01a2bbfa-c1d6-73ab-811b-539232bf43c0
+        name: "A construct outside the YAML subset, such as a comment, is an error in `spec/berth.yaml`."
+  - key: 01a2bbfa-c1d6-73ab-811b-539370b49831
+    statement:
+      form: ubiquitous
+      system: "The monitoring declaration"
+      shall: "hold the event sources, the event kinds and the monitoring bindings."
+    criteria:
+      - key: 01a2bbfa-c1d6-73ab-811b-5394c1fb0279
+        name: "The declaration's fields are `sources`, `events` and `bindings`."
+      - key: 01a2bbfa-c1d6-73ab-811b-5395151d05aa
+        name: "`sources` lists the event sources, each a record whose one field is `name`."
+      - key: 01a2bbfa-c1d6-73ab-811b-539629f299a0
+        name: "`events` lists the event kinds, each a record with the fields `name`, `dimensions`, `measures` and `text`."
+      - key: 01a2bbfa-c1d6-73ab-811b-5397c4482612
+        name: "`dimensions` lists the names of the event kind's dimensions."
+      - key: 01a2bbfa-c1d6-73ab-811b-53989083b40e
+        name: "`measures` lists the event kind's measures, each a record whose one field is `name`."
+      - key: 01a2c2cc-de50-72ae-8bec-2c88d1fdb40d
+        name: "`text: true` says that each event of the kind may carry one free text."
+      - key: 01a2bbfa-c1d6-73ab-811b-5399f1daacf0
+        name: "`bindings` lists the monitoring bindings."
+      - key: 01a2bbfa-c1d6-73ab-811b-539a8091dfe2
+        name: "A declaration without `bindings` is read."
+      - key: 01a2bbfa-c1d6-73ab-811b-539b344c3162
+        name: "An event kind without `dimensions` is read."
+      - key: 01a2bbfa-c1d6-73ab-811b-539c59a66ed1
+        name: "An event kind without `measures` is read."
+      - key: 01a2c2cc-de50-72ae-8bec-2c895ef8c36b
+        name: "An event kind without `text` is read as one whose events carry no free text."
+  - key: 01a2bbfa-c1d6-73ab-811b-539de19f5655
+    statement:
+      form: unwanted
+      if: "the monitoring declaration breaks its shape"
+      system: "the reader"
+      shall: "report an error naming the file, line and column."
+    criteria:
+      - key: 01a2bbfa-c1d6-73ab-811b-539e7659d2d5
+        name: "A field that the Format does not define in the declaration is an error."
+      - key: 01a2bbfe-dde1-76cf-8d95-91226d815e0b
+        name: "A field that the Format does not define in an event source is an error."
+      - key: 01a2bbfe-dde1-76cf-8d95-91235abe6ed1
+        name: "A field that the Format does not define in an event kind is an error."
+      - key: 01a2bbfe-dde1-76cf-8d95-91247afdbcc8
+        name: "A field that the Format does not define in a measure is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-539f4226c15f
+        name: "A declaration without `sources` is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53a04e21f472
+        name: "A declaration without `events` is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53a1e774dbd2
+        name: "An empty `spec/berth.yaml` is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53a234ca0b10
+        name: "An event source without a `name` is an error."
+      - key: 01a2bbfb-9528-7097-a868-3d2abd1ac4dc
+        name: "An event kind without a `name` is an error."
+      - key: 01a2bbfb-9528-7097-a868-3d2bb46b02e8
+        name: "A measure without a `name` is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53a3eed1e3f0
+        name: "A list that is written with no entry is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53a48c4a5797
+        name: "A scalar where the Format defines a list is an error."
+      - key: 01a2c611-de73-743f-ab74-fda52d08ce3b
+        name: "A scalar where the Format defines a record is an error."
+      - key: 01a2c611-de73-743f-ab74-fda6ce37cab7
+        name: "A record where the Format defines a list is an error."
+      - key: 01a2c611-de73-743f-ab74-fda743e2c561
+        name: "A list where the Format defines a record is an error."
+      - key: 01a2bbfb-9528-7097-a868-3d2cad7f27e7
+        name: "A list or a record where the Format defines a scalar is an error."
+      - key: 01a2bcba-51f2-725d-b1a0-35ceb32946b8
+        name: "A scalar written as a literal block is an error."
+      - key: 01a2c2cc-de50-72ae-8bec-2c8ac5229757
+        name: "A `text` that is anything but a plain `true`, such as `false`, `yes` or `\"true\"`, is an error."
+  - key: 01a2bbfa-c1d6-73ab-811b-53a5f9ec963b
+    statement:
+      form: unwanted
+      if: "the name of an event kind, a dimension, a measure or a monitoring binding is not of the form `[a-z][a-z0-9_]{0,62}`"
+      system: "the reader"
+      shall: "report an error naming the file, line and column."
+    criteria:
+      - key: 01a2bbfa-c1d6-73ab-811b-53a6dce4fd82
+        name: "A name such as `http_request` is accepted."
+      - key: 01a2bbfa-c1d6-73ab-811b-53a76d0e34ba
+        name: "A name of 63 characters is accepted."
+      - key: 01a2bbfa-c1d6-73ab-811b-53a8a79a71ab
+        name: "A name of 64 characters is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53a9af8d9663
+        name: "An empty name is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53aae98c69a6
+        name: "A name that begins with a digit or an underscore is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53ab097cfaa8
+        name: "A name with an uppercase letter is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53ac6aa9c0d4
+        name: "A name with a hyphen, a space or a letter outside ASCII is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53adf030b6a6
+        name: "The `event` of a monitoring binding is held to the same rule."
+      - key: 01a2bbfe-dde1-76cf-8d95-91254819dc4c
+        name: "The `measure` of a monitoring binding is held to the same rule."
+      - key: 01a2bbfe-dde1-76cf-8d95-9126bfe05121
+        name: "The `dimension` of an entry of `reads` or of `counts` is held to the same rule."
+  - key: 01a2bbfa-c1d6-73ab-811b-53aee50eff16
+    statement:
+      form: unwanted
+      if: "the name of an event source is not of the form `[a-z0-9][a-z0-9._-]{0,62}`"
+      system: "the reader"
+      shall: "report an error naming the file, line and column."
+    criteria:
+      - key: 01a2bbfa-c1d6-73ab-811b-53afd801e0c2
+        name: "A name such as `shelf-server.eu_1` is accepted."
+      - key: 01a2bbfa-c1d6-73ab-811b-53b04a8d8860
+        name: "A name that begins with a digit is accepted."
+      - key: 01a2bbfa-c1d6-73ab-811b-53b1f82d19e9
+        name: "A name of 63 characters is accepted."
+      - key: 01a2bbfa-c1d6-73ab-811b-53b2f42eaec1
+        name: "A name of 64 characters is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53b32be24544
+        name: "An empty name is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53b45bbe7f95
+        name: "A name that begins with a dot, an underscore or a hyphen is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53b5a66adf2b
+        name: "A name with an uppercase letter, a space or a letter outside ASCII is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53b6d516ae41
+        name: "Each name in the `sources` of a monitoring binding is held to the same rule."
+  - key: 01a2bbfa-c1d6-73ab-811b-53b759854856
+    statement:
+      form: ubiquitous
+      system: "The name of each measure"
+      shall: "end in the unit of the measure's values."
+    criteria:
+      - key: 01a2bbfa-c1d6-73ab-811b-53b8e2379910
+        name: "`_ms` ends the name of a measure in milliseconds."
+      - key: 01a2bbfa-c1d6-73ab-811b-53b90f649326
+        name: "`_bytes` ends the name of a measure in bytes."
+      - key: 01a2bbfa-c1d6-73ab-811b-53ba2360e932
+        name: "`_cents` ends the name of a measure in hundredths of a currency's unit."
+      - key: 01a2bbfa-c1d6-73ab-811b-53bba1a5ed56
+        name: "`_count` ends the name of a measure that counts things."
+  - key: 01a2bbfa-c1d6-73ab-811b-53bcadd0ca68
+    statement:
+      form: unwanted
+      if: "the name of a measure ends in no unit that the Format defines"
+      system: "the reader"
+      shall: "report an error naming the file, line and column."
+    criteria:
+      - key: 01a2bbfa-c1d6-73ab-811b-53bd0da80342
+        name: "A name that ends in another unit, such as `duration_seconds`, is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53be3aeabb33
+        name: "A name without a unit, such as `duration`, is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53bfa9303237
+        name: "A name that is a unit alone, such as `count`, is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53c0352db728
+        name: "The error lists the units that the Format defines."
+      - key: 01a2bbfa-c1d6-73ab-811b-53c1d8c95a50
+        name: "The `measure` of a monitoring binding is held to the same rule."
+  - key: 01a2bbfa-c1d6-73ab-811b-53c229667ee7
+    statement:
+      form: unwanted
+      if: "the monitoring declaration declares one name twice"
+      system: "the reader"
+      shall: "report an error naming the file and the line and column of the second."
+    criteria:
+      - key: 01a2bbfa-c1d6-73ab-811b-53c3df954b9e
+        name: "Two event sources with one name are an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53c477806083
+        name: "Two event kinds with one name are an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53c590390b8d
+        name: "Two monitoring bindings with one name are an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53c64c6f8b4f
+        name: "Two dimensions of one event kind with one name are an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53c70df5707a
+        name: "Two measures of one event kind with one name are an error."
+      - key: 01a2bc00-97b1-7405-a263-d6ce89665bc8
+        name: "A dimension and a measure of one event kind with one name are an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53c8cd7bedb6
+        name: "Two event kinds that each declare a dimension or a measure of the same name raise no such error."
+      - key: 01a2bc0b-01c0-72ee-a68d-a2802a54a27a
+        name: "An event source, an event kind and a monitoring binding with one name raise no such error."
+  - key: 01a2c767-4d2c-7339-8f86-b840a7f242c4
+    statement:
+      form: unwanted
+      if: "an event kind that holds `text: true` declares a dimension named `text`"
+      system: "the reader"
+      shall: "report an error naming the file and the line and column of the second of the two."
+    body: "An entry of `reads` or `counts` that names this dimension would read as a choice by the free text, which no monitoring binding makes."
+    criteria:
+      - key: 01a2c30e-fea7-75b7-81f7-546ca1030d33
+        name: "Where `text: true` comes first, the error is at the dimension."
+      - key: 01a2c767-4d2c-7339-8f86-b841d15c1555
+        name: "Where the dimension comes first, the error is at `text: true`."
+      - key: 01a2c767-4d2c-7339-8f86-b842b6599175
+        name: "A dimension named `text` in an event kind without `text: true` raises no such error."
+  - key: 01a2bbfa-c1d6-73ab-811b-53c92f34af81
+    statement:
+      form: unwanted
+      if: "`spec/berth.yaml` holds more than 262,144 bytes"
+      system: "the reader"
+      shall: "report an error naming the file."
+    body: "The limit is 256 KiB."
+    criteria:
+      - key: 01a2bbfa-c1d6-73ab-811b-53caf3f3f3e3
+        name: "A declaration of 262,144 bytes is read."
+      - key: 01a2bbfa-c1d6-73ab-811b-53cb46f984c1
+        name: "A declaration of 262,145 bytes is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53cc70f84390
+        name: "The error states the limit."
+  - key: 01a2bbfa-c1d6-73ab-811b-53cdf038eb49
+    statement:
+      form: optional
+      where: "a tree holds `spec/berth.yaml`"
+      system: "the hasher"
+      shall: "cover the bytes of that file in the state view."
+    criteria:
+      - key: 01a2bbfa-c1d6-73ab-811b-53ce953a851b
+        name: "The state view of a tree that holds `spec/berth.yaml` holds the object `{\"monitoringDeclaration\": <digest>}` after the extensions root, where there is one, and before the digests of the lint configuration and of the pins, where there are any."
+      - key: 01a2bbfa-c1d6-73ab-811b-53cf506bf33e
+        name: "The digest of `spec/berth.yaml` is taken under the domain string `loftspec/monitoring-declaration/1` over a view that is the file's whole text, as stored, as one JSON string."
+      - key: 01a2bbfa-c1d6-73ab-811b-53d0106b4743
+        name: "The digest of `spec/berth.yaml` enters the state view under state view 1 as it does under state view 2."
+      - key: 01a2bbfa-c1d6-73ab-811b-53d15ce5a8a2
+        name: "A tree without `spec/berth.yaml` has the state root it had before the Format defined the file."
+      - key: 01a2bbfa-c1d6-73ab-811b-53d2999385fb
+        name: "Changing any byte of `spec/berth.yaml`, its layout included, changes the state root."
+      - key: 01a2bbfa-c1d6-73ab-811b-53d34328d253
+        name: "Adding `spec/berth.yaml` to a tree changes the state root."
+      - key: 01a2bbfa-c1d6-73ab-811b-53d4952058a1
+        name: "Removing `spec/berth.yaml` from a tree changes the state root."
+      - key: 01a2bbfa-c1d6-73ab-811b-53d5e71de93b
+        name: "Changing `spec/berth.yaml` leaves the content root and the binding root unchanged."
+  - key: 01a2bbfa-c1d6-73ab-811b-53d60c7697ca
+    statement:
+      form: ubiquitous
+      system: "The publisher"
+      shall: "pin in each lock the bytes of the tree's `spec/berth.yaml`, or that the tree has none."
+    criteria:
+      - key: 01a2bbfa-c1d6-73ab-811b-53d718eb23ea
+        name: "Changing `spec/berth.yaml` after the publish makes the lock fail verification."
+      - key: 01a2bbfa-c1d6-73ab-811b-53d8fa126b31
+        name: "Removing `spec/berth.yaml` after the publish makes the lock fail verification."
+      - key: 01a2bbfa-c1d6-73ab-811b-53d959cf3c7c
+        name: "Adding `spec/berth.yaml` to a published tree makes its lock fail verification."
+      - key: 01a2bbfa-c1d6-73ab-811b-53daab5cb7ff
+        name: "A tree whose `spec/berth.yaml` alone changed since its lock is published again, with the publish sequence advanced by one."
+      - key: 01a2bbfa-c1d6-73ab-811b-53dbadcb6da2
+        name: "The lock of a tree that holds `spec/berth.yaml` and no `spec/lint.yaml` carries no `stateView`."
+  - key: 01a2bbfa-c1d6-73ab-811b-53dc2d7327bf
+    statement:
+      form: ubiquitous
+      system: "`loftspec`"
+      shall: "leave the text of `spec/berth.yaml` as its author wrote it."
+    criteria:
+      - key: 01a2bbfa-c1d6-73ab-811b-53dd70a888c0
+        name: "The formatter leaves `spec/berth.yaml` as it is, its layout included."
+      - key: 01a2bbfa-c1d6-73ab-811b-53de6c7c5f34
+        name: "A publish leaves `spec/berth.yaml` as it is."

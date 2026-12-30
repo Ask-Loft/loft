@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-pub use state::{StateView, lint_digest, state_root, state_view};
+pub use state::{StateView, lint_digest, monitoring_digest, state_root, state_view};
 pub use tree::ContentHash;
 
 use super::decision::{Decision, DecisionState};
@@ -285,7 +285,7 @@ fn hash(indexed: &Indexed<'_>, mut views: Option<&mut Views>) -> DocumentHashes 
     let extensions = (!extended.is_empty())
         .then(|| root(&mut views, "extensions", Domain::Extensions, &extended));
     let pins = pins::view(document).map(|view| root(&mut views, "pins", Domain::Pins, &view));
-    let mut state_view = state::view_one(document, content, bindings, extensions);
+    let mut state_view = state::document_members(document, content, bindings, extensions);
     state_view.extend(state::pins_member(pins));
     let state = root(&mut views, "state", Domain::State, &state_view);
     if let Some(views) = views {

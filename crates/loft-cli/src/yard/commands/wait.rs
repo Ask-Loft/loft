@@ -194,7 +194,7 @@ impl Waiter<'_> {
             if !merged && !log.is_closed() && clock.elapsed().saturating_sub(checked) >= MERGE_EVERY
             {
                 checked = clock.elapsed();
-                merged = self.branch.closed_by_merge(log)?;
+                merged = self.branch.on_base(log)?;
             }
             let outcome = if log.is_closed() || merged {
                 Some("closed")
@@ -321,17 +321,14 @@ impl Waiter<'_> {
                 Ok(_) => true,
                 // Answered, withdrawn or closed since: the wait returns that instead.
                 Err(Refused::NotOpen { .. } | Refused::Closed) => false,
-                Err(refused) => return Err(Unapplied::Refused(Some(refused))),
+                Err(refused) => return Err(Unapplied::Refused(Some(refusal(&log, &refused)))),
             };
             Ok((log, taken))
         })?;
         match taken {
             Ok(taken) => Ok(taken),
             Err(None) => Ok(false),
-            Err(Some(refused)) => {
-                let held = self.branch.store.read()?;
-                Err(self.refused(&held, refusal(&refused)))
-            }
+            Err(Some(error)) => Err(self.refused(&self.branch.store.read()?, error)),
         }
     }
 

@@ -92,6 +92,21 @@ its head: it merges the head into your tree three ways, writes any conflict as a
 again. `loft pull --sequence <n>` writes an earlier published state, and
 `loft pull --branch <name>` a branch's draft from the server, over a tree still at its lock.
 
+A lock without `stateView` does not pin `spec/lint.yaml`. Where your tree holds the file over such a
+lock, these two pulls ask the server for the state the lock names, and write nothing where yours is
+not the file in it or the server does not hold that state. To pull all the same, move the file out
+of `spec/` first. A file you deleted since goes unnoticed, and the pull may bring it back.
+
+`loft pull` takes `spec/lint.yaml`, `spec/berth.yaml` and each copy of another document's
+Interface whole, from the side that changed it since your lock. Where both sides added
+`spec/lint.yaml` and one of them left it empty, it keeps the other's, as the merge driver does.
+Where both sides otherwise changed one to different contents, it names each such file and writes
+nothing, and it goes on refusing a file you merge by hand. Keep your version of the file outside
+`spec/`, and undo each change of yours to it that no publish holds yet: put the file back as it was
+before them, or remove it if you added it. Run `loft pull` again, and make your change in the pulled
+file. A copy is never edited: undo the move of its pin, with each reference to a node that only your
+copy holds, and after the pull run `loft interface update` and put those references back.
+
 `loft remote remove` disconnects the document and forgets your sign-in to the server; commit
 `spec/loftspec.yaml` again. `LOFT_REMOTE_TIMEOUT` sets how long a call may take (30 seconds by
 default), and `LOFT_REMOTE_WAIT` how long a command may wait, once, when the server asks it to try
@@ -158,6 +173,15 @@ through its overlap, so replace the job's secret within it.
 and each Yard Log record by record. Where two branches change one field apart, the file gains a
 conflict record in place of conflict markers, git reports the path as conflicted, and
 `loft check` reports the record until it is removed.
+
+`spec/lint.yaml`, `spec/berth.yaml` and each copy of another document's Interface are taken
+whole instead, from the branch that changed one. Where both branches did, git reports the path as
+conflicted too, but the file holds one branch's text alone, with no conflict record and no
+conflict markers, and `loft check` does not report it. `git show :3:./<file>` prints the other
+branch's text: bring its change in by hand before you run `git add`. Of two branches' copies, take
+the one with the higher `publishSequence` as it is, and run `loft check`. Where one branch removed
+the file and the other changed it, git runs no driver and leaves the changed text in the tree:
+`git rm` keeps the removal, and `git add` the change.
 
 git runs the driver through the shell, from the top of the working tree, with its own search
 path, which a dev dependency is not on. Give the command that starts `loft` there with

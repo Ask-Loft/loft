@@ -7,7 +7,7 @@ use std::process::Output;
 
 use serde_json::{Value, json};
 
-use super::{dropped, root};
+use super::{branch_of, dropped};
 use crate::common::yard::{Yard, document};
 use crate::yard::assembly::{assembly, started};
 
@@ -24,9 +24,21 @@ fn check(yard: &Yard, args: &[&str]) -> (Output, Value) {
 fn dropped_and_on_main() -> Yard {
     let mut yard = started();
     dropped(&yard, &["Not wanted."]);
-    let root = root(&yard);
-    yard.git = yard.git.clone().holding("main", &root, "2222222");
+    yard.git = yard.held_by(yard.git.clone(), "main", &branch_of(&yard));
     yard
+}
+
+#[test]
+fn a_dropped_assembly_fails_the_check_where_the_base_revision_holds_another_yard_log_at_its_path() {
+    let mut yard = started();
+    dropped(&yard, &["Not wanted."]);
+    let earlier = started();
+    let (root, text) = earlier.root_of(&branch_of(&earlier));
+    yard.git = yard.git.clone().holding("main", &root, &text);
+    let (output, checked) = check(&yard, &["--base", "main"]);
+    assert_eq!(output.status.code(), Some(1), "{checked}");
+    assert_eq!(checked["outcome"], "failed");
+    assert_eq!(checked["dropped"][0]["onBase"], false, "{checked}");
 }
 
 #[test]

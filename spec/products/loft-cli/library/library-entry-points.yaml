@@ -313,14 +313,16 @@ requirements:
     statement:
       form: ubiquitous
       system: "`loftspec`"
-      shall: "offer linting a document held in memory under the bytes of its lint configuration, at the sites its caller gives, without validating it."
+      shall: "offer linting a document held in memory, with the bytes of its lint configuration and of its monitoring declaration, at the sites its caller gives, without validating it."
     criteria:
       - key: 01a15fd0-f427-715f-bf7b-9fba294e635c
         name: "Linting a document held in memory is public in `loftspec`."
       - key: 01a15fd0-f427-715f-bf7b-9fbb12131fbb
-        name: "For a document as the reader reads the tree the writer writes for it, the findings are those that checking that tree with the same `spec/lint.yaml` gives."
+        name: "For a document as the reader reads the tree the writer writes for it, the findings are those that checking that tree with the same `spec/lint.yaml` and the same `spec/berth.yaml` gives."
       - key: 01a15fd0-f427-715f-bf7b-9fbc2db223f6
         name: "A lint configuration in error gives its errors and no finding."
+      - key: 01a2bbfa-c1d4-71c9-bb26-0d25d867b360
+        name: "A monitoring declaration that does not read gives its read error and no finding."
       - key: 01a15fd0-f427-715f-bf7b-9fbd9366479e
         name: "A document that the validator refuses is linted all the same."
   - key: 01a15fd0-f427-715f-bf7b-9fbe19b4c81f
@@ -339,10 +341,14 @@ requirements:
     statement:
       form: ubiquitous
       system: "`loftspec`"
-      shall: "build a publishable tree from a document held in memory and the text of its lint configuration, equal to the tree that reading the document's written files gives."
+      shall: "build a publishable tree from a document held in memory and the texts of its lint configuration and its monitoring declaration, equal to the tree that reading the document's written files gives."
     criteria:
       - key: 01a15fd0-f427-715f-bf7b-9fc35186d8ef
         name: "The tree's files are those the writer writes for the document, with `spec/lint.yaml` holding the text given."
+      - key: 01a2bbfa-c1d4-71c9-bb26-0d2687d25f6e
+        name: "`spec/berth.yaml` of the tree holds the text given for the monitoring declaration."
+      - key: 01a2bbfa-c1d4-71c9-bb26-0d278362116a
+        name: "A tree built without the text of a monitoring declaration holds no `spec/berth.yaml`."
       - key: 01a15fd0-f427-715f-bf7b-9fc4d4658632
         name: "The tree's document and sites equal those of the written files read back, the document in the order the reader reads it."
       - key: 01a15fd0-f427-715f-bf7b-9fc5be88fdd6
@@ -351,5 +357,27 @@ requirements:
         name: "Publishing the tree gives what publishing the written files read back gives."
       - key: 01a15fd6-c6de-7041-8c7b-2ee86141771f
         name: "A document whose written files do not read is refused with the read errors that reading them gives."
+      - key: 01a2bbfa-c1d4-71c9-bb26-0d2809bd9462
+        name: "A monitoring declaration that does not read is refused with the read error that reading its tree gives."
       - key: 01a15fd6-c6de-7041-8c7b-2ee906393715
         name: "A document whose records hold only what the strict reader accepts is built into a tree without parsing its written files."
+  - key: 01a2bbfa-c1d4-71c9-bb26-0d291713da77
+    statement:
+      form: ubiquitous
+      system: "`loftspec`"
+      shall: "offer reading a monitoring declaration from the bytes of its file alone."
+    criteria:
+      - key: 01a2bbfa-c1d4-71c9-bb26-0d2a5d8423f0
+        name: "Reading a monitoring declaration is public in `loftspec`."
+      - key: 01a2bbfa-c1d4-71c9-bb26-0d2bc64c0cf7
+        name: "Reading gives each event source, each event kind with its dimensions and its measures, and each monitoring binding with every field it holds."
+      - key: 01a2bbfa-c1d4-71c9-bb26-0d2c0ec27106
+        name: "Reading gives the unit of each measure."
+      - key: 01a2c2cc-de4f-71ef-9825-281fd6db1030
+        name: "Reading tells an event kind whose events may carry a free text from one whose events carry none."
+      - key: 01a2bbfa-c1d4-71c9-bb26-0d2d7d8365d9
+        name: "Reading tells a listed value that is a pattern from one that stands for itself."
+      - key: 01a2bbfa-c1d4-71c9-bb26-0d2e17913f5c
+        name: "Bytes that reading a tree refuses in `spec/berth.yaml` are refused with the same error."
+      - key: 01a2bbfa-c1d4-71c9-bb26-0d2fd8b1ce2e
+        name: "Reading a monitoring declaration needs no manifest and no other file of its tree."

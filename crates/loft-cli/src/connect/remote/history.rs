@@ -24,7 +24,8 @@ impl Published {
     }
 }
 
-/// Whether `files` are the state that `lock` names.
+/// Whether the roots of `files` are those of `lock`, under the state view it names. State view 1
+/// leaves `spec/lint.yaml` out of them, so under it a change of that file goes unseen here.
 pub fn verifies(files: &Files, lock: &Lock) -> bool {
     ReadTree::read(files).is_ok_and(|tree| verify(&tree, lock).is_ok())
 }

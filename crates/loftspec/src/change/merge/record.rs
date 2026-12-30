@@ -1,30 +1,58 @@
 //! The merge of one record over its fields (F-32): a field one side changed takes the
 //! change, a field both changed alike takes it once, and a field both changed apart keeps its
-//! base value and gains a conflict on the record that holds it (RQ-120..RQ-122). An unkeyed
-//! record inside it merges field by field under a dotted path.
+//! base value and gains a conflict on the record that holds it (RQ-120..RQ-122). A field the
+//! record must hold and base lacks takes ours' value, or theirs' where ours lacks it too. A
+//! record whose merged fields form no variant takes those of the first version that do, base
+//! before ours before theirs. An unkeyed record inside it merges field by field under a dotted
+//! path.
 
 use super::conflict::{Host, hold};
 use super::list::merge_list;
 use super::same::{first_copy, same, same_conflict};
 use super::three_way;
 use crate::codec::schema::{self, Field, Item, Shape};
-use crate::codec::{ConflictRec, Rec, Val, variant_holds};
+use crate::codec::{ConflictRec, Rec, Val, has_variants, variant_holds};
 
-/// One field's value on each side, and whether base has the record at all.
+/// One field's value on each side, whether base has the record at all, and whether the record
+/// must hold the field.
 struct Sides<'a> {
     base: Option<&'a Val>,
     ours: Option<&'a Val>,
     theirs: Option<&'a Val>,
     base_record: bool,
+    /// Never for a record with variants: the variant fallback takes its fields together, and a
+    /// value held for one of them alone could form a variant that no version holds.
+    needed: bool,
 }
 
 /// Merges a record that holds conflicts over its own fields, with no list of keyed records in
 /// it: its fields, then the conflicts already on it, merged as a set, followed by those the
 /// merge writes.
 pub(super) fn merge_own(base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> Rec {
+    own(base, ours, theirs, |host| {
+        merge_fields(base, ours, theirs, host)
+    })
+}
+
+/// Ours' fields as they are, with a conflict over each field to which theirs gives another
+/// value, beside the conflicts already on the versions, merged as [`merge_own`] merges them.
+pub(super) fn keep_ours(base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> Rec {
+    own(base, ours, theirs, |host| {
+        keep(ours, base, ours, theirs, host)
+    })
+}
+
+/// The record whose fields `fields` gives, holding the conflicts already on its three versions
+/// and then those that `fields` writes.
+fn own(
+    base: Option<&Rec>,
+    ours: &Rec,
+    theirs: &Rec,
+    fields: impl FnOnce(&mut Host<'_>) -> Rec,
+) -> Rec {
     // Variant fallback can discard tentative conflicts. Update carried copies only afterward.
     let mut found = Vec::new();
-    let mut record = merge_fields(base, ours, theirs, &mut Host::root(&mut found));
+    let mut record = fields(&mut Host::root(&mut found));
     record.conflicts = carried(base, ours, theirs);
     for conflict in found {
         hold(&mut record, conflict);
@@ -34,7 +62,7 @@ pub(super) fn merge_own(base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> Rec {
 
 /// The conflicts the inputs already hold: one on both sides, or twice on one, is written once,
 /// one that a side removed is removed, and one that a side added is added.
-fn carried(base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> Vec<ConflictRec> {
+pub(super) fn carried(base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> Vec<ConflictRec> {
     let original = |conflict: &ConflictRec| base.and_then(|b| first_copy(&b.conflicts, conflict));
     let kept = ours.conflicts.iter().filter_map(|left| {
         let Some(before) = original(left) else {
@@ -77,7 +105,9 @@ fn distinct<'a>(conflicts: impl IntoIterator<Item = &'a ConflictRec>) -> Vec<Con
 }
 
 /// Merges the fields of one record; its conflicts go to `host`. A record whose merged fields
-/// form none of its variants keeps its base and conflicts on each field either side changed.
+/// form none of its variants keeps those of the first version that do, base before ours before
+/// theirs: base may lack the record, or hold it as a kind whose fields form no variant of this
+/// one.
 fn merge_fields(base: Option<&Rec>, ours: &Rec, theirs: &Rec, host: &mut Host<'_>) -> Rec {
     let kind = ours.kind;
     let mark = host.conflicts.len();
@@ -92,15 +122,27 @@ fn merge_fields(base: Option<&Rec>, ours: &Rec, theirs: &Rec, host: &mut Host<'_
         return record;
     }
     host.conflicts.truncate(mark);
-    // `merge_own` sets the record's own conflicts; an unkeyed record holds none.
-    let record = base.unwrap_or(ours).clone();
-    for each in schema::fields_of(kind) {
+    let held = base
+        .into_iter()
+        .chain([ours, theirs])
+        .find(|version| variant_holds(version))
+        .unwrap_or(ours);
+    keep(held, base, ours, theirs, host)
+}
+
+/// `held`, one of the versions, as the merged record, with a conflict over each field to which
+/// either side gives another value than it holds. A field on which both sides agree with it
+/// leaves nothing to settle, whatever base holds.
+fn keep(held: &Rec, base: Option<&Rec>, ours: &Rec, theirs: &Rec, host: &mut Host<'_>) -> Rec {
+    for each in schema::fields_of(held.kind) {
         let sides = sides(each, base, ours, theirs);
-        if !same(sides.ours, sides.base) || !same(sides.theirs, sides.base) {
+        let holds = |side| same(side, held.get(each.name));
+        if !holds(sides.ours) || !holds(sides.theirs) {
             host.conflict(each.name, [sides.base, sides.ours, sides.theirs]);
         }
     }
-    record
+    // `own` sets the record's own conflicts; an unkeyed record holds none.
+    held.clone()
 }
 
 fn sides<'a>(each: &Field, base: Option<&'a Rec>, ours: &'a Rec, theirs: &'a Rec) -> Sides<'a> {
@@ -109,12 +151,17 @@ fn sides<'a>(each: &Field, base: Option<&'a Rec>, ours: &'a Rec, theirs: &'a Rec
         ours: ours.get(each.name),
         theirs: theirs.get(each.name),
         base_record: base.is_some(),
+        needed: each.required && !has_variants(ours.kind),
     }
 }
 
+/// Merges one field. A field the record needs keeps a value that some version gives it, with a
+/// conflict, where the merge would leave it out: a version of another kind may lack it.
 fn merge_field(each: &Field, sides: &Sides<'_>, host: &mut Host<'_>) -> Option<Val> {
     let alike = |left: &_, right: &_| same(*left, *right);
-    if let Some(kept) = three_way(&sides.base, sides.ours, sides.theirs, alike) {
+    if let Some(kept) = three_way(&sides.base, sides.ours, sides.theirs, alike)
+        && (kept.is_some() || !sides.needed)
+    {
         return kept.cloned();
     }
     match (each.shape, sides.base, sides.ours, sides.theirs) {
@@ -136,12 +183,12 @@ fn merge_field(each: &Field, sides: &Sides<'_>, host: &mut Host<'_>) -> Option<V
                 &mut host.nest(each.name),
             )))
         }
-        _ => {
-            host.conflict(each.name, [sides.base, sides.ours, sides.theirs]);
-            if sides.base_record {
-                sides.base.cloned()
+        (_, base, ours, theirs) => {
+            host.conflict(each.name, [base, ours, theirs]);
+            if sides.base_record && !sides.needed {
+                base.cloned()
             } else {
-                sides.ours.cloned()
+                base.or(ours).or(theirs).cloned()
             }
         }
     }

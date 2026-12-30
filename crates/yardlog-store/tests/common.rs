@@ -1,20 +1,26 @@
 //! What the store tests share: scratch directories, a worktree that the git simulator scripts,
-//! Yard Log written through batches of JSON, and a helper process that holds a lock.
+//! Yard Log written through batches of JSON, the repositories and the roots of the git contracts,
+//! and a helper process that holds a lock.
 
 use std::collections::BTreeMap;
+use std::ffi::OsStr;
+use std::fmt::Debug;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Command, Output, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 use std::{env, fs, process, thread};
 
 use serde_json::Value;
 use software_plant::GitScenario;
+use software_plant::real_git::{git, git_output, real_git, setup_git};
 use yardlog::YardLog;
 use yardlog::actor::act::{Agent, Time};
 use yardlog::input::read_batch;
+use yardlog::record::keys::{Key, YardLogKey};
 use yardlog::write::{Context, Refusal, Reports, Written};
-use yardlog_store::git::YardGit;
+use yardlog_store::ancestry::Arrival;
+use yardlog_store::git::{RootFile, YardGit};
 use yardlog_store::{Place, Updated, YardStore, YardStoreError};
 
 /// A directory removed when the test ends, named as the file system resolves it.
@@ -78,6 +84,139 @@ pub fn snapshot(root: &Path) -> BTreeMap<String, Vec<u8>> {
 pub fn simulated(scenario: &GitScenario, plant: &Path) -> YardGit {
     let installed = scenario.install(plant);
     YardGit::from_command(move || installed.git())
+}
+
+/// The key of the Yard Log the git contracts ask for.
+pub const OURS: &str = "019a0000-0000-7000-8000-000000000001";
+/// The key of another Yard Log, opened earlier.
+pub const OTHER: &str = "019a0000-0000-7000-8000-000000000002";
+
+/// Full commit ids, in either case, that name no commit the git contracts' repositories hold, as
+/// the head a cycle recorded in a clone that never fetched it; and a shorter one, which git reads
+/// as a name.
+pub const ABSENT: [&str; 3] = [
+    "0123456789abcdef0123456789abcdef01234567",
+    "0123456789ABCDEF0123456789ABCDEF01234567",
+    "0123456",
+];
+
+/// The text of a root whose key is `key`, as far as git is asked about it.
+pub fn root_text(key: &str) -> String {
+    format!("format: yardlog/5\nkey: {key}\nbranch: feat/x\n")
+}
+
+/// The root at `path` of the Yard Log whose key is `key`, as the store asks git for it.
+pub fn root_file(path: &str, key: &str) -> RootFile {
+    RootFile {
+        path: path.to_owned(),
+        key: YardLogKey::new(Key::parse(key).unwrap()),
+    }
+}
+
+/// What one call of git printed and how it exited; the error message only where git exits 128.
+fn reply(output: &Output) -> (Option<i32>, Vec<u8>, String) {
+    let code = output.status.code();
+    let stderr = if code == Some(128) {
+        String::from_utf8_lossy(&output.stderr).into_owned()
+    } else {
+        String::new()
+    };
+    (code, output.stdout.clone(), stderr)
+}
+
+/// Asserts that real git in `dir` and the simulator, as `scenario` scripts it, answer each of
+/// `calls` alike, byte for byte; a failure names `case`.
+pub fn answer_alike<S: AsRef<OsStr> + Debug>(
+    case: &str,
+    dir: &Path,
+    scenario: &GitScenario,
+    calls: &[Vec<S>],
+) {
+    let plant = Scratch::new();
+    let simulator = scenario.install(&plant.0);
+    for call in calls {
+        let asked = |git: &mut Command| git.arg("-C").arg(dir).args(call).output().unwrap();
+        let simulated = asked(simulator.apply(&mut Command::new("git")));
+        let real = asked(&mut real_git());
+        assert_eq!(reply(&simulated), reply(&real), "{case}: git {call:?}");
+    }
+}
+
+/// What real git prints in `repo` as it answers `args`.
+pub fn printed(repo: &Path, args: &[&str]) -> String {
+    String::from_utf8(git_output(repo, args).stdout).unwrap()
+}
+
+/// The repository `name` of `dir`, on `main` with no commit yet, beside whatever files it holds.
+pub fn initialized(dir: &Scratch, name: &str) -> PathBuf {
+    let repo = dir.0.join(name);
+    fs::create_dir_all(&repo).unwrap();
+    git(&repo, &["init", "--quiet", "-b", "main"]);
+    repo
+}
+
+/// A repository on `main` with no commit yet and no file.
+pub fn unborn(dir: &Scratch) -> PathBuf {
+    initialized(dir, "unborn")
+}
+
+/// Runs git in `repo`, as `Plant`, with every date at `at` seconds.
+pub fn dated(repo: &Path, at: u64, args: &[&str]) {
+    let date = format!("@{at} +0000");
+    let output = setup_git()
+        .arg("-C")
+        .arg(repo)
+        .args(args)
+        .env("GIT_AUTHOR_DATE", &date)
+        .env("GIT_COMMITTER_DATE", &date)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "git {args:?}: {output:?}");
+}
+
+/// Each commit of `repo` that a branch reaches, as git tells it: its id, when it was committed and
+/// its parents.
+pub fn commits(repo: &Path) -> Vec<Arrival> {
+    let format = "--format=%H%x09%ct%x09%P";
+    let printed = printed(repo, &["log", "--all", "--no-show-signature", format]);
+    let commit = |line: &str| {
+        let fields: Vec<&str> = line.split('\t').collect();
+        Arrival {
+            commit: fields[0].to_owned(),
+            at: Time::from_unix_seconds(fields[1].parse().unwrap()).unwrap(),
+            parents: fields[2].split_whitespace().map(str::to_owned).collect(),
+        }
+    };
+    printed.lines().map(commit).collect()
+}
+
+/// `scenario`, given each commit of `repo` on its parents: the first commit, which has none, only as
+/// the parent of others.
+pub fn descending(scenario: GitScenario, repo: &Path) -> GitScenario {
+    let commits = commits(repo);
+    let on_others = commits.iter().filter(|commit| !commit.parents.is_empty());
+    on_others.fold(scenario, |scenario, commit| {
+        let parents: Vec<&str> = commit.parents.iter().map(String::as_str).collect();
+        scenario.descending(&commit.commit, &parents)
+    })
+}
+
+/// Signs the tip of `main` in `repo`, and sets git to check signatures in its log with a checker
+/// that prints among the log's lines: git itself, which prints its usage when it is run as one.
+/// Gives the tip's id.
+pub fn sign_tip(dir: &Scratch, repo: &Path) -> String {
+    let tip = printed(repo, &["cat-file", "commit", "HEAD"]);
+    let (headers, message) = tip.split_once("\n\n").unwrap();
+    let signature = "-----BEGIN PGP SIGNATURE-----\n \n c2ln\n -----END PGP SIGNATURE-----";
+    let signed = format!("{headers}\ngpgsig {signature}\n\n{message}");
+    dir.put("signed", &signed);
+    let object = dir.0.join("signed").display().to_string();
+    let written = printed(repo, &["hash-object", "-t", "commit", "-w", &object]);
+    let written = written.trim().to_owned();
+    git(repo, &["update-ref", "refs/heads/main", &written]);
+    git(repo, &["config", "log.showSignature", "true"]);
+    git(repo, &["config", "gpg.program", "git"]);
+    written
 }
 
 /// A worktree whose top is `tree/`, with its git directory at `tree/.git`, scripted by the

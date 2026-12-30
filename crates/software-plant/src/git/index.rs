@@ -2,11 +2,13 @@
 //! entries: the paths staged in the index, the tracked paths changed in the working tree that
 //! `git commit --all` would stage, and the tracked paths changed against `HEAD` that a commit's
 //! pathspecs name. A rename is its two paths, as `--no-renames` gives it. It also lists the
-//! files git ignores, which no commit holds.
+//! files git ignores, which no commit holds, and the entries themselves as porcelain v2 does.
+
+use std::fmt::Write as _;
 
 use serde::{Deserialize, Serialize};
 
-use super::{Entry, Reply, Repository, nul_ended, scope, within};
+use super::{Entry, INDEX_LOCK, Reply, Repository, nul_ended, scope, within};
 
 /// The calls with which Loft reads what a commit would hold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -96,4 +98,32 @@ pub(super) fn answer(call: IndexCall, pathspecs: &[&str], repository: &Repositor
         .filter(named)
         .collect();
     nul_ended(paths)
+}
+
+/// The branch and path fields of porcelain v2 that Yard reads. Modes and object
+/// ids stand in for the contents, which the scenario does not script. The paths of `ignored` are
+/// left out.
+pub(super) fn status(repository: &Repository, ignored: &[String]) -> Reply {
+    let branch = repository.branch.as_deref().unwrap_or("(detached)");
+    let mut out = format!("# branch.head {branch}\0");
+    let mut entries = repository.status.iter().collect::<Vec<_>>();
+    entries.sort_by_key(|e| (e.code == "??", &e.path));
+    for entry in entries {
+        let path = &entry.path;
+        if entry.code == "??" {
+            if !ignored.contains(path) {
+                let _ = write!(out, "? {path}\0");
+            }
+        } else {
+            let code = entry.code.replace(' ', ".").replace('R', "A");
+            let _ = write!(out, "1 {code} N... 100644 100644 100644 0 0 {path}\0");
+            if let Some(from) = &entry.from {
+                let _ = write!(out, "1 D. N... 100644 000000 000000 0 0 {from}\0");
+            }
+        }
+    }
+    Reply {
+        optional_lock: Some(INDEX_LOCK),
+        ..Reply::ok(out)
+    }
 }

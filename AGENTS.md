@@ -144,15 +144,15 @@ a commit that changes them beside other files.
 - Commit `.yard/<branch>/` with the work unless ignored, as here. The selected Yard home
   (`~/.yard/` unless `LOFT_YARD_HOME` names an absolute directory) holds the shared server's
   `server.json`, server and lifecycle locks, stop requests, pause, startup records, diagnostic
-  history, served trees and control token. It also keeps events, heartbeats, read revisions,
-  continuations, the launches of T3 delegates with their links to their launchers
-  (`delegates.json`), the sessions that asked for Yard where `loft.yard` is `request`, each
-  session's worktrees and main agent directory so work follows a stage to another worktree. Under
-  `claude/` it stores handoffs, permission modes, each session's translator activity and the
-  events the mod's observations came to. Under `grok-build*/` it stores each session's unposted
-  events, and under `github-copilot/` each session's unposted events, turns, call IDs and
-  usage cursor. In connected mode it holds the outbox, `outbox/` with `outbox/dead/`, and the
-  flush's `flush.json` and `flush.lock`.
+  history, served trees and control token. It also keeps events, heartbeats, the stretches for
+  which each session went unheard (`unheard.json`), read revisions, continuations, the launches of
+  T3 delegates with their links to their launchers (`delegates.json`), the sessions that asked for
+  Yard where `loft.yard` is `request`, each session's worktrees and main agent directory so work
+  follows a stage to another worktree. Under `claude/` it stores handoffs, permission modes, each
+  session's translator activity and the events the mod's observations came to. Under
+  `grok-build*/` it stores each session's unposted events, and under `github-copilot/` each
+  session's unposted events, turns, call IDs and usage cursor. In connected mode it holds the
+  outbox, `outbox/` with `outbox/dead/`, and the flush's `flush.json` and `flush.lock`.
 - `scripts/yard-dogfood.sh` runs this worktree's `loft` and plugins beside the installed ones:
   `claude` and `codex` start a session on them, and `desktop <project>` (`--undo` to reverse)
   switches one project's Claude Code sessions, Claude Desktop's included, through

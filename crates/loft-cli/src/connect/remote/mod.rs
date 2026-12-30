@@ -90,8 +90,13 @@ pub enum RemoteError {
     Variable { name: &'static str, value: String },
     /// The remote refused the connection, gave no answer, or one that does not read.
     Unreachable { address: String, reason: String },
-    /// The remote answered, but what it gave as `what` does not read.
-    Unreadable { address: String, what: &'static str },
+    /// The remote answered, but what it gave as `what` does not read, for `reason` where one is
+    /// known, in which the text that the remote gave is already escaped.
+    Unreadable {
+        address: String,
+        what: &'static str,
+        reason: Option<String>,
+    },
     /// The remote answered with a refusal.
     Refused { address: String, refusal: Refusal },
     /// The remote refused, with `401`, a request for the document `key` that was sent without a
@@ -175,11 +180,17 @@ impl fmt::Display for RemoteError {
                 Escaped(address),
                 Escaped(reason)
             ),
-            Self::Unreadable { address, what } => write!(
-                formatter,
-                "{}: the remote's {what} does not read",
-                Escaped(address)
-            ),
+            Self::Unreadable {
+                address,
+                what,
+                reason,
+            } => {
+                let address = Escaped(address);
+                write!(formatter, "{address}: the remote's {what} does not read")?;
+                reason
+                    .iter()
+                    .try_for_each(|reason| write!(formatter, ": {reason}"))
+            }
             Self::NoSignIn { .. }
             | Self::SignInElsewhere { .. }
             | Self::Lapsed { .. }

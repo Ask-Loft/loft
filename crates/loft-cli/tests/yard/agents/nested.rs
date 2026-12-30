@@ -11,12 +11,15 @@ use yardlog::Format;
 
 use crate::common::Scratch;
 use crate::common::snapshot::snapshot;
-use crate::common::yard::{HEAD, Yard, block, document, on_head as on};
+use crate::common::yard::{HEAD, Yard, block, document, on_head as on, root_key};
 
 const PRODUCT: &str = "feat/product";
 const WAVE: &str = "feat/w4";
 /// `--parent` naming the parent's stage `w4`.
 const PARENT: &str = "feat/product:w4";
+
+/// The commit that merged the parent's branch, and its time in seconds since the epoch.
+const MERGE: (&str, u64) = ("2222222", 1_792_670_400);
 
 /// The parent's plan: a stage for the wave, `w4`, and one of its own.
 const PLAN: &str = r#"[
@@ -180,7 +183,11 @@ fn a_parent_whose_yard_log_the_merge_closed_is_refused_and_opens_no_wave_yard_lo
     let recorded = fs::read_to_string(parent.0.join(&parent_root)).unwrap();
     assert!(recorded.contains("base: \"develop\"\n"), "{recorded}");
     assert!(!recorded.contains("closed:"), "{recorded}");
-    yard.git = yard.git.clone().holding("develop", &parent_root, "2222222");
+    yard.git = yard
+        .git
+        .clone()
+        .holding("develop", &parent_root, &recorded)
+        .bringing("develop", &parent_root, root_key(&recorded), MERGE);
     let before = snapshot(&yard.scratch.0);
     let (code, written) = write(&yard, BUILD, &["--parent", PARENT]);
     assert_eq!(code, Some(1), "{written}");
@@ -195,6 +202,20 @@ fn a_parent_whose_yard_log_the_merge_closed_is_refused_and_opens_no_wave_yard_lo
         !yard.folder(WAVE).exists(),
         "the wave's Yard Log was opened"
     );
+}
+
+#[test]
+fn a_parent_whose_base_holds_only_an_earlier_yard_log_of_its_branch_s_name_opens_the_wave() {
+    let (mut yard, _parent) = nested();
+    let parent_root = format!(".yard/{PRODUCT}/yardlog.yaml");
+    let earlier = "key: 019a0000-0000-7000-8000-000000000002\n";
+    yard.git = yard
+        .git
+        .clone()
+        .holding("develop", &parent_root, earlier)
+        .bringing("develop", &parent_root, root_key(earlier), MERGE);
+    let (code, written) = write(&yard, BUILD, &["--parent", PARENT]);
+    assert_eq!(code, Some(0), "{written}");
 }
 
 #[test]

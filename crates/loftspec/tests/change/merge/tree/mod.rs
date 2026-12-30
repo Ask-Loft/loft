@@ -2,6 +2,8 @@
 //! paired by its key whatever file holds it on each side, so that a record moved to another file
 //! on one side and changed on the other comes out once.
 
+mod lint;
+mod monitoring;
 mod moves;
 mod props;
 
@@ -15,9 +17,9 @@ use loftspec::paths::{LABELS, LINT, MANIFEST, SpecPath};
 
 use crate::common::merge::tree::{
     LABELS_FEATURE, carried, driver, dump, edited, features, file, merged, merged_files, moved,
-    read, requirement_4, requirements, three_features, two_features, with_lint,
+    read, requirement_4, requirements, three_features, two_features,
 };
-use crate::common::text::{FEATURE, PRODUCT};
+use crate::common::text::{FEATURE, PRODUCT, linted};
 use crate::common::{feature, key, label, requirement, slug, small_document};
 
 const EDIT: &str = "Changed where it was.";
@@ -252,10 +254,16 @@ const LINT_BASE: &str = "rules:\n  - rule: SH-002\n    enabled: false\n";
 const LINT_OURS: &str = "rules:\n  - rule: SH-003\n    enabled: false\n";
 const LINT_THEIRS: &str = "rules:\n  - rule: LQ-007\n    enabled: false\n";
 
-/// The lint configuration of the merge of the small document's tree with these three.
-fn merged_lint(base: &str, ours: &str, theirs: &str) -> Result<Vec<u8>, TreeMergeError> {
-    let document = small_document();
-    let [base, ours, theirs] = [base, ours, theirs].map(|text| with_lint(&document, text));
+/// The lint configuration of the merge of the small document's tree with these three, where base
+/// may be none.
+fn merged_lint<'a>(
+    base: impl Into<Option<&'a str>>,
+    ours: &str,
+    theirs: &str,
+) -> Result<Vec<u8>, TreeMergeError> {
+    let tree = codec::write(&small_document());
+    let [base, ours, theirs] =
+        [base.into(), Some(ours), Some(theirs)].map(|lint| linted(&tree, lint));
     let merged = merge_tree(&base, &ours, &theirs)?;
     Ok(merged.files[&SpecPath::new(LINT)].clone())
 }
@@ -285,10 +293,7 @@ fn a_lint_configuration_both_sides_changed_apart_refuses_the_merge_naming_the_fi
     let refused = merged_lint(LINT_BASE, LINT_OURS, LINT_THEIRS).unwrap_err();
     assert_eq!(
         refused,
-        TreeMergeError::File {
-            path: SpecPath::new(LINT),
-            error: MergeError::BothChanged,
-        }
+        TreeMergeError::Files(vec![(SpecPath::new(LINT), MergeError::BothChanged)])
     );
     assert!(refused.to_string().contains("spec/lint.yaml"), "{refused}");
 }

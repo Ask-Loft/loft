@@ -10,8 +10,7 @@ use crate::common::yard::{ASK, BRANCH, Yard};
 fn the_page_server_checks_the_merge_against_the_base_branch_yard_log_records() {
     let mut yard = Yard::new();
     yard.write("s1", ASK, &["--send", "--base", "main"]);
-    let root = format!(".yard/{BRANCH}/yardlog.yaml");
-    yard.git = yard.git.clone().holding("main", &root, "2222222");
+    yard.hold("main");
     let dir = yard.scratch.0.display().to_string();
     let served = Served::start(&yard, &["--tree", &dir]);
     let tree = yard.scratch.0.canonicalize().unwrap().display().to_string();

@@ -1,6 +1,7 @@
 //! A published state as the remote serves it under `states/<sequence>`: its files under `spec/`
-//! and its lock, which they must verify against. Pull, publish and `loft interface` take states
-//! through it, from the document's own remote and from another document's.
+//! and its lock. Pull, publish and `loft interface` take states through it, from the document's own
+//! remote and from another document's: [`state`] verifies the files against the lock, and
+//! [`files_of`] gives them as they come.
 
 use loftspec::change::publish::Lock;
 use loftspec::codec::Files;
@@ -47,4 +48,38 @@ pub fn state(client: &Client, sequence: u64) -> Result<(Files, Lock), StateError
         )));
     }
     Ok((files, lock))
+}
+
+/// The files of the published state that `lock` names, as the remote gives them. No file is read or
+/// verified, so the state may be one that an older `loft` published and this one no longer reads.
+///
+/// # Errors
+///
+/// The remote holds no state of the lock's publish sequence and state root, cannot be reached,
+/// refuses the call, or gives no files, one without its path or text, or one outside `spec/`.
+pub fn files_of(client: &Client, lock: &Lock) -> Result<Files, RemoteError> {
+    let sequence = lock.publish_sequence.get();
+    let missing = || RemoteError::StateNotHeld {
+        sequence,
+        state_root: lock.state_root.to_string(),
+    };
+    let state = client.get(&format!("states/{sequence}")).map_err(|error| {
+        match error.refusal("not_found") {
+            Some(_) => missing(),
+            None => error,
+        }
+    })?;
+    if state["lock"]["stateRoot"] != lock.state_root.to_string() {
+        return Err(missing());
+    }
+    let unreadable = |reason: String| RemoteError::Unreadable {
+        address: client.address().to_owned(),
+        what: "published state",
+        reason: Some(reason),
+    };
+    let files = files::read(&state["files"], "gave").map_err(unreadable)?;
+    if files.is_empty() {
+        return Err(unreadable("the remote gave no files".to_owned()));
+    }
+    Ok(files)
 }

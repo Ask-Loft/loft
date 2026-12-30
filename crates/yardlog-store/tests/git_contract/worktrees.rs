@@ -3,34 +3,19 @@
 //! them alike, byte for byte, and the store must read real git's list.
 
 use std::path::Path;
-use std::process::Command;
 
 use software_plant::GitScenario;
 use software_plant::real_git::{git, git_output, real_git};
-use yardlog_store::git::{WORKTREE_LIST, YardGit};
+use yardlog_store::git::YardGit;
+use yardlog_store::worktrees::WORKTREE_LIST;
 
-use super::{committed, reply};
-use crate::common::Scratch;
+use super::committed;
+use crate::common::{Scratch, answer_alike};
 
 /// The worktrees real git lists from `dir`, as the simulator scripted with `scenario` lists them,
 /// byte for byte.
 fn listed_alike(dir: &Path, scenario: &GitScenario) {
-    let plant = Scratch::new();
-    let simulator = scenario.install(&plant.0);
-    let real = real_git()
-        .arg("-C")
-        .arg(dir)
-        .args(WORKTREE_LIST)
-        .output()
-        .unwrap();
-    let simulated_reply = simulator
-        .apply(&mut Command::new("git"))
-        .arg("-C")
-        .arg(dir)
-        .args(WORKTREE_LIST)
-        .output()
-        .unwrap();
-    assert_eq!(reply(&simulated_reply), reply(&real));
+    answer_alike("the worktrees", dir, scenario, &[WORKTREE_LIST.to_vec()]);
 }
 
 #[test]

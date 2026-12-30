@@ -37,7 +37,7 @@ fn variant(kind: Kind, value: &str) -> &'static [&'static str] {
 }
 
 /// The field that selects a record's variant, and the fields every variant carries.
-const fn discriminant(kind: Kind) -> Option<(&'static str, &'static [&'static str])> {
+pub(super) const fn discriminant(kind: Kind) -> Option<(&'static str, &'static [&'static str])> {
     match kind {
         Kind::Statement => Some((field::FORM, &[])),
         Kind::State | Kind::Band => Some((field::KIND, &[])),

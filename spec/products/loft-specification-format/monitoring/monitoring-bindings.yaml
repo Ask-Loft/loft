@@ -1,0 +1,213 @@
+key: 01a2bbfa-c1d6-73ab-811b-535482c5520c
+slug: monitoring-bindings
+name: "Monitoring bindings"
+body: |
+  A monitoring binding says how one Quality Attribute is read from the events of one kind: which of them it reads, how they become one number, and over what length of time. It reads the dimensions and the measures of an event, and never the free text that the event may carry. It names the Quality Attribute by its key, since a label comes only with a publish. Its own name stays when its other fields change, so that one reading can be followed through the versions of a declaration.
+
+  A share answers a question about each event with yes or no, and is given in percent. For a target such as "at most 1% of the searches fail", `share` counts the events that `counts` chooses. For one such as "at most 1% of the searches take longer than 500 milliseconds", `share_over` counts the events whose measure is over a threshold.
+
+  The reader holds a monitoring binding to its shape and looks nothing up, so a name in it that leads nowhere refuses no publish.
+realizes:
+  - bc3f5237-54b0-405a-9078-978e4c8c0419
+requirements:
+  - key: 01a2bbfa-c1d6-73ab-811b-53550b260ba6
+    statement:
+      form: ubiquitous
+      system: "A monitoring binding"
+      shall: "state one way to read one Quality Attribute."
+    body: "Where one event source is declared, `sources` adds nothing and may be left out. Once a second is declared, a monitoring binding that names neither reads no events rather than both, so the events of another system never enter a reading that did not ask for them."
+    criteria:
+      - key: 01a2bbfa-c1d6-73ab-811b-5356842875e7
+        name: "A monitoring binding's fields are `name`, `qualityAttribute`, `event`, `reading`, `measure`, `threshold`, `window`, `minimumSample`, `sources`, `reads` and `counts`."
+      - key: 01a2bbfa-c1d6-73ab-811b-5357b81e502e
+        name: "`qualityAttribute` is the key of the Quality Attribute that the monitoring binding reads."
+      - key: 01a2bbfa-c1d6-73ab-811b-53585c834f96
+        name: "`event` names the event kind that the monitoring binding reads."
+      - key: 01a2bbfa-c1d6-73ab-811b-5359ab7a7796
+        name: "`measure` names the measure whose values the reading takes."
+      - key: 01a2bbfa-c1d6-73ab-811b-535adbf38fcc
+        name: "`threshold` is a whole number in the unit of the measure."
+      - key: 01a2bbfa-c1d6-73ab-811b-535b8792c852
+        name: "`window` is the length of time whose events one reading takes together."
+      - key: 01a2bbfa-c1d6-73ab-811b-535c718bd8a4
+        name: "`minimumSample` is the number of events read that a window needs before its reading is judged."
+      - key: 01a2c1b4-a5c5-75af-80d9-723d51ebb3db
+        name: "In a monitoring binding without `minimumSample`, a window needs one event read before its reading is judged."
+      - key: 01a2bbfa-c1d6-73ab-811b-535d85a0629b
+        name: "`sources` lists the event sources whose events the monitoring binding reads."
+      - key: 01a2bbfe-dde1-76cf-8d95-9118944e723a
+        name: "Where the declaration declares one event source, a monitoring binding without `sources` reads the events of that source."
+      - key: 01a2c1b4-a5c5-75af-80d9-723ef0ef9231
+        name: "Where the declaration declares more than one event source, a monitoring binding without `sources` reads no events."
+      - key: 01a2c1b4-a5c5-75af-80d9-723f3b23d289
+        name: "A monitoring binding without `minimumSample`, `sources` or `reads` is read."
+      - key: 01a2bbfa-c1d6-73ab-811b-535e9fed6554
+        name: "Two monitoring bindings of one declaration that name one Quality Attribute are both read."
+  - key: 01a2bbfa-c1d6-73ab-811b-535f3723f0fe
+    statement:
+      form: ubiquitous
+      system: "The `reading` of a monitoring binding"
+      shall: "say how the events of a window become one number."
+    criteria:
+      - key: 01a2bbfa-c1d6-73ab-811b-536020328633
+        name: "`p95`, `p99`, `median`, `mean`, `maximum`, `minimum` and `total` each combine the measure's values as the `aggregation` of the same name does in a Quality Attribute's target."
+      - key: 01a2bcba-51f2-725d-b1a0-35cc4f514674
+        name: "`p95` is the smallest of the measure's values that at least 95% of them do not exceed, `p99` the same at 99% and `median` the same at 50%."
+      - key: 01a2bbfa-c1d6-73ab-811b-536148c0f2d0
+        name: "`share` is the percentage of the events read that `counts` chooses."
+      - key: 01a2bbfa-c1d6-73ab-811b-53627d74e274
+        name: "`share_over` is the percentage of the events read whose measure is greater than `threshold`."
+  - key: 01a2bbfa-c1d6-73ab-811b-5363b926998a
+    statement:
+      form: unwanted
+      if: "a monitoring binding lacks a field that its reading needs or holds one that its reading does not take"
+      system: "the reader"
+      shall: "report an error naming the file, line and column."
+    criteria:
+      - key: 01a2bbfa-c1d6-73ab-811b-5364e7607d8b
+        name: "A monitoring binding with a reading other than `share` and no `measure` is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-5365a253526f
+        name: "A monitoring binding with the reading `share` and a `measure` is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-5366f8bc4853
+        name: "A monitoring binding with the reading `share` and no `counts` is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-5367fd3bd265
+        name: "A monitoring binding with a reading other than `share` and a `counts` is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-5368b22568c5
+        name: "A monitoring binding with the reading `share_over` and no `threshold` is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-536934d158a6
+        name: "A monitoring binding with a reading other than `share_over` and a `threshold` is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-536ad793acce
+        name: "The error names the field and the reading."
+  - key: 01a2bbfa-c1d6-73ab-811b-536b63ce207c
+    statement:
+      form: unwanted
+      if: "a field of a monitoring binding is missing or holds a value that the Format does not define for it"
+      system: "the reader"
+      shall: "report an error naming the file, line and column."
+    criteria:
+      - key: 01a2bbfa-c1d6-73ab-811b-536c3dca95ec
+        name: "A field that the Format does not define in a monitoring binding is an error."
+      - key: 01a2bbfe-dde1-76cf-8d95-9119f08753be
+        name: "A monitoring binding without a `name` is an error."
+      - key: 01a2bbfe-dde1-76cf-8d95-911a47447d56
+        name: "A monitoring binding without a `qualityAttribute` is an error."
+      - key: 01a2bbfe-dde1-76cf-8d95-911b3c31adef
+        name: "A monitoring binding without an `event` is an error."
+      - key: 01a2bbfe-dde1-76cf-8d95-911c2d9f5a85
+        name: "A monitoring binding without a `reading` is an error."
+      - key: 01a2bbfe-dde1-76cf-8d95-911dfa58baff
+        name: "A monitoring binding without a `window` is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-536d2ad8794b
+        name: "A `qualityAttribute` that is not a key is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-536eae38ac07
+        name: "A `reading` that the Format does not define is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-536f7aa6ef67
+        name: "A `threshold` that is not a whole number from -9007199254740991 to 9007199254740991 is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53707018dc79
+        name: "A `minimumSample` that is not a whole number from 1 to 9007199254740991 is an error."
+      - key: 01a2bbfe-dde1-76cf-8d95-911e21628fd5
+        name: "A number in either field that is not written as its shortest plain decimal, such as `0500`, `+500`, `-0`, `500.0` or `\"500\"`, is an error."
+  - key: 01a2bbfa-c1d6-73ab-811b-5371c05a0683
+    statement:
+      form: unwanted
+      if: "the `window` of a monitoring binding is not `1h`, `2h`, `3h`, `4h`, `6h`, `8h`, `12h` or `24h`"
+      system: "the reader"
+      shall: "report an error naming the file, line and column."
+    body: "Each length divides a day into whole windows of whole hours."
+    criteria:
+      - key: 01a2bbfa-c1d6-73ab-811b-5372f8128b2f
+        name: "Each of the eight lengths is accepted."
+      - key: 01a2bbfa-c1d6-73ab-811b-5373d122633f
+        name: "Another number of hours, such as `5h` or `48h`, is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-537405351292
+        name: "One of the eight lengths written another way, such as `06h` or `360m`, is an error."
+  - key: 01a2bbfa-c1d6-73ab-811b-53751e5cd427
+    statement:
+      form: ubiquitous
+      system: "The `reads` and the `counts` of a monitoring binding"
+      shall: "each choose events by the values of their dimensions."
+    criteria:
+      - key: 01a2bbfa-c1d6-73ab-811b-537681114097
+        name: "`reads` chooses the events that the monitoring binding reads from those of its event kind."
+      - key: 01a2bbfa-c1d6-73ab-811b-53773a17f3bf
+        name: "A monitoring binding without `reads` reads every event of its event kind."
+      - key: 01a2bbfa-c1d6-73ab-811b-53787c4a38e2
+        name: "`counts` chooses from the events read those that count in a `share`."
+      - key: 01a2bbfa-c1d6-73ab-811b-5379bb02188e
+        name: "`reads` and `counts` are each a list of entries, and an event is chosen when it matches every entry."
+      - key: 01a2bbfa-c1d6-73ab-811b-537a9fbb9e52
+        name: "An entry's fields are `dimension`, which names a dimension of the event kind, and either `is` or `not`, a list of values."
+      - key: 01a2bbfa-c1d6-73ab-811b-537b8edf8bda
+        name: "An event matches an entry with `is` when the dimension's value is among the values listed."
+      - key: 01a2bbfa-c1d6-73ab-811b-537c9008ceb8
+        name: "An event matches an entry with `not` when the dimension's value is not among the values listed."
+      - key: 01a2bbfa-c1d6-73ab-811b-537d7a1b6e9f
+        name: "A listed value that begins with a digit and holds only digits and at least one `x`, such as `5xx`, is a pattern."
+      - key: 01a2bcba-51f2-725d-b1a0-35cda0c5ca5d
+        name: "Each `x` of a pattern stands for any one digit."
+      - key: 01a2bbfa-c1d6-73ab-811b-537e15adea54
+        name: "Any other listed value stands for itself, as it is written."
+      - key: 01a2bbfe-dde1-76cf-8d95-911f166742f3
+        name: "A listed value in double quotes means what the same value means without them."
+      - key: 01a2bbfa-c1d6-73ab-811b-537f5553a530
+        name: "An empty dimension's value is among the values listed only when the list holds the empty value, `\"\"`."
+  - key: 01a2bbfa-c1d6-73ab-811b-53804d492c75
+    statement:
+      form: unwanted
+      if: "an entry of `reads` or of `counts` breaks its shape"
+      system: "the reader"
+      shall: "report an error naming the file, line and column."
+    criteria:
+      - key: 01a2bbfa-c1d6-73ab-811b-53813985c7da
+        name: "A field that the Format does not define in an entry is an error."
+      - key: 01a2bbfe-dde1-76cf-8d95-91202f90fcc2
+        name: "An entry without a `dimension` is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-5382e7a91539
+        name: "An entry with neither `is` nor `not` is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-5383e4a680ab
+        name: "An entry with both `is` and `not` is an error."
+      - key: 01a2bc00-97b1-7405-a263-d6cd1f90096b
+        name: "A blank item in the list of `is` or `not` is an error."
+  - key: 01a2bc0b-01c0-72ee-a68d-a27b55e739e5
+    statement:
+      form: unwanted
+      if: "a list in a monitoring binding names one event source, one dimension or one value twice"
+      system: "the reader"
+      shall: "report an error naming the file, line and column of the second occurrence."
+    criteria:
+      - key: 01a2bc0b-01c0-72ee-a68d-a27caffdf330
+        name: "An event source named twice in `sources` is an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53847f1f9890
+        name: "Two entries of one `reads` that name one dimension are an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-5385895c3597
+        name: "Two entries of one `counts` that name one dimension are an error."
+      - key: 01a2bbfa-c1d6-73ab-811b-5386ed63bcfb
+        name: "An entry of `reads` and an entry of `counts` that name one dimension raise no such error."
+      - key: 01a2bc0b-01c0-72ee-a68d-a27dec4c2ad7
+        name: "A value listed twice in one `is` or one `not` is an error."
+      - key: 01a2bc0b-01c0-72ee-a68d-a27edb6cbb66
+        name: "A value listed once in double quotes and once without them is listed twice."
+      - key: 01a2bc0b-01c0-72ee-a68d-a27ff863d604
+        name: "A pattern and a value that matches it, such as `5xx` and `503`, raise no such error."
+  - key: 01a2bbfa-c1d6-73ab-811b-5387492e5915
+    statement:
+      form: ubiquitous
+      system: "The reader"
+      shall: "read a monitoring binding without looking up what it names."
+    criteria:
+      - key: 01a2bbfa-c1d6-73ab-811b-53889d862ddb
+        name: "A `qualityAttribute` that is the key of no node of the document raises no read error."
+      - key: 01a2bbfa-c1d6-73ab-811b-53895be9c8bd
+        name: "A `qualityAttribute` that is the key of a node other than a Quality Attribute raises no read error."
+      - key: 01a2bbfa-c1d6-73ab-811b-538a00d51622
+        name: "An `event` that the declaration does not declare raises no read error."
+      - key: 01a2bbfa-c1d6-73ab-811b-538b64f5d1ee
+        name: "A `measure` that the event kind does not declare raises no read error."
+      - key: 01a2bbfa-c1d6-73ab-811b-538c9ac31816
+        name: "A `dimension` that the event kind does not declare raises no read error."
+      - key: 01a2c767-4d2b-7354-a977-bb3cd6e96bc3
+        name: "A `dimension` of `text` raises no read error where the event kind holds `text: true`."
+      - key: 01a2bbfa-c1d6-73ab-811b-538da2aa771d
+        name: "An event source that the declaration does not declare raises no read error."
+      - key: 01a2bbfe-dde1-76cf-8d95-9121caf597c9
+        name: "A monitoring binding without `sources` raises no read error in a declaration that declares two event sources."

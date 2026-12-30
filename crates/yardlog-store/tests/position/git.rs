@@ -4,14 +4,13 @@
 //! byte, and give the store the same head and merge base.
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use software_plant::GitScenario;
 use software_plant::real_git::{git, git_output, real_git};
-use yardlog_store::git::{HEAD_COMMIT, MERGE_BASE, YardGit};
+use yardlog_store::ancestry::COMMON_COMMIT;
+use yardlog_store::git::{HEAD_COMMIT, YardGit};
 
-use crate::common::{Scratch, simulated};
-use crate::git_contract::reply;
+use crate::common::{Scratch, answer_alike, simulated};
 
 /// The full id of the commit `revision` names in `dir`, as real git gives it.
 fn rev(dir: &Path, revision: &str) -> String {
@@ -53,7 +52,7 @@ fn scripted(repo: &Path) -> GitScenario {
 
 /// Each call the store makes to learn where the branch stands.
 fn calls() -> Vec<Vec<&'static str>> {
-    let merge_base = |base: &'static str| MERGE_BASE.iter().copied().chain([base]).collect();
+    let merge_base = |base: &'static str| COMMON_COMMIT.into_iter().chain(["HEAD", base]).collect();
     vec![
         HEAD_COMMIT.to_vec(),
         merge_base("refs/heads/main"),
@@ -66,30 +65,16 @@ fn calls() -> Vec<Vec<&'static str>> {
 fn the_simulator_answers_the_calls_for_where_a_branch_stands_as_real_git_does() {
     let repository = Scratch::new();
     let repo = history(&repository);
-    let plant = Scratch::new();
-    let simulator = scripted(&repo).install(&plant.0);
-    for call in calls() {
-        let real = real_git()
-            .arg("-C")
-            .arg(&repo)
-            .args(&call)
-            .output()
-            .unwrap();
-        let simulated = simulator
-            .apply(&mut Command::new("git"))
-            .arg("-C")
-            .arg(&repo)
-            .args(&call)
-            .output()
-            .unwrap();
-        assert_eq!(reply(&simulated), reply(&real), "git {call:?}");
-    }
+    answer_alike("the position", &repo, &scripted(&repo), &calls());
 }
 
 /// What the store learns of where the branch stands: its head, and where it left `main`,
 /// `lonely` and a branch that does not exist.
 fn learned(git: &YardGit, dir: &Path) -> (Option<String>, [Option<String>; 3]) {
-    let base = |name| git.merge_base(dir, name).unwrap();
+    let base = |name| {
+        git.merge_base(dir, "HEAD", &format!("refs/heads/{name}"))
+            .unwrap()
+    };
     (
         git.head(dir).unwrap(),
         [base("main"), base("lonely"), base("nope")],
@@ -128,9 +113,7 @@ fn the_merge_base_is_taken_against_the_local_branch_never_a_remote_tracking_one(
     // A remote-tracking `origin/main` exists, and no local `origin/main`.
     git(&repo, &["update-ref", "refs/remotes/origin/main", "main"]);
     let real = YardGit::from_command(real_git);
-    assert_eq!(real.merge_base(&repo, "origin/main").unwrap(), None);
-    assert_eq!(
-        real.merge_base(&repo, "main").unwrap(),
-        Some(rev(&repo, "main"))
-    );
+    let base = |name| real.merge_base(&repo, "HEAD", &format!("refs/heads/{name}"));
+    assert_eq!(base("origin/main").unwrap(), None);
+    assert_eq!(base("main").unwrap(), Some(rev(&repo, "main")));
 }
