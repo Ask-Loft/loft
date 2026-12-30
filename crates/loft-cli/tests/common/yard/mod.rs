@@ -230,6 +230,28 @@ impl Yard {
         git.bringing(revision, &root, root_key(&text), commit)
     }
 
+    /// `git` as it is once the merge commit `merge` brought into `base` another branch, cut from
+    /// `branch` after the commit that wrote its Yard Log; `branch` has gone on to the commit `tip`
+    /// since, and holds its Yard Log as the tree does now.
+    pub fn cut_and_merged(
+        &self,
+        git: GitScenario,
+        base: &str,
+        (branch, tip): (&str, &str),
+        merge: &str,
+    ) -> GitScenario {
+        let (first, wrote, cut) = ("d0d0d0d", "a1a1a1a", "5a5a5a5");
+        let (root, text) = self.root_of(branch);
+        git.descending(wrote, &[first])
+            .changing(wrote, EPOCH, &[&root])
+            .descending(cut, &[wrote])
+            .descending(merge, &[first, cut])
+            .descending(tip, &[wrote])
+            .holding(branch, &root, &text)
+            .at_tip(base, merge)
+            .at_tip(branch, tip)
+    }
+
     /// Makes `revision` hold the Yard Log of [`BRANCH`] as the tree holds it now.
     pub fn hold(&mut self, revision: &str) {
         self.git = self.held_by(self.git.clone(), revision, BRANCH);
@@ -294,23 +316,6 @@ pub fn on_head(branch: &str) -> GitScenario {
 pub fn root_key(text: &str) -> &str {
     let mut lines = text.lines();
     lines.find_map(|line| line.strip_prefix("key: ")).unwrap()
-}
-
-/// `git` as it is once the merge commit `merge` brought into `base` another branch, cut from
-/// `branch`, which has gone on to the commit `tip` since.
-pub fn cut_and_merged(
-    git: GitScenario,
-    base: &str,
-    (branch, tip): (&str, &str),
-    merge: &str,
-) -> GitScenario {
-    let (first, shared, cut) = ("d0d0d0d", "a1a1a1a", "5a5a5a5");
-    git.descending(shared, &[first])
-        .descending(cut, &[shared])
-        .descending(merge, &[first, cut])
-        .descending(tip, &[shared])
-        .at_tip(base, merge)
-        .at_tip(branch, tip)
 }
 
 /// The JSON document `output` holds, after asserting that the schema of `loft yard <command>`

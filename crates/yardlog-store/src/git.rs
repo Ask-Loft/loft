@@ -64,7 +64,7 @@ const UNKNOWN_REVISION: [&str; 2] = [
 ];
 
 /// The subject git gives the reflog entry that created a branch, before what it was created from.
-const CREATED_FROM: &str = "branch: Created from ";
+pub(crate) const CREATED_FROM: &str = "branch: Created from ";
 /// The start of git's message for a reference that has no reflog, as of an unborn branch, for a
 /// log of `HEAD` on a branch with no commit yet, and for a [`crate::ancestry::CHAIN`] of what names
 /// no commit.
@@ -331,27 +331,22 @@ impl YardGit {
     ///
     /// `dir` is in no repository, or git fails or cannot be run.
     pub fn cut_from(&self, dir: &Path, branch: &str) -> Result<Option<String>, YardStoreError> {
-        let reference = format!("refs/heads/{branch}");
-        let call: Vec<&str> = REFLOG
-            .into_iter()
-            .chain([reference.as_str(), "--"])
-            .collect();
-        let output = self.run(dir, &call)?;
-        if said(&output, BAD_REVISION) {
-            return Ok(None);
-        }
-        let subjects = String::from_utf8_lossy(&succeeded(&call, output)?).into_owned();
-        let from = subjects
-            .lines()
-            .next_back()
-            .and_then(|oldest| oldest.strip_prefix(CREATED_FROM))
-            .filter(|from| !no_revision(from) && *from != branch);
-        let Some(from) = from else {
+        let moves = self.moves(dir, &format!("refs/heads/{branch}"))?;
+        let from = (moves.last()).and_then(|oldest| oldest.strip_prefix(CREATED_FROM));
+        let Some(from) = from.filter(|from| !no_revision(from) && *from != branch) else {
             return Ok(None);
         };
         let local = format!("refs/heads/{from}");
         let call: Vec<&str> = SHOW_REF.into_iter().chain([local.as_str()]).collect();
         Ok(self.yes(dir, &call)?.then(|| from.to_owned()))
+    }
+
+    /// What moved the local branch named in full `reference` to each commit it was at, newest first,
+    /// in the words of its reflog; none where it has none.
+    pub(crate) fn moves(&self, dir: &Path, reference: &str) -> Result<Vec<String>, YardStoreError> {
+        let call: Vec<&str> = REFLOG.into_iter().chain([reference, "--"]).collect();
+        let subjects = self.told(dir, &call, &[BAD_REVISION])?.unwrap_or_default();
+        Ok(subjects.lines().map(str::to_owned).collect())
     }
 
     /// The branch that the local branch `branch` tracks as its upstream, short as git names it,

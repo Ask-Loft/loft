@@ -155,7 +155,7 @@ pub const CUT: &str = "d0d0d0d";
 /// at `at` seconds since the epoch, that brought in its Yard Log: Yard Log reached both the base
 /// branch and `head`, the Assembly's head as the command names it, through `own`, and the newest
 /// commit both hold is `took`, at the tip of each. `took` descends from `own`, and that from
-/// [`CUT`].
+/// [`CUT`]. The Assembly's branch, where `git` has it, holds its Yard Log.
 pub fn taken_over(
     git: GitScenario,
     paths: &Paths,
@@ -164,6 +164,7 @@ pub fn taken_over(
     took: &str,
 ) -> GitScenario {
     let git = merging(git, paths, own.0, own.1)
+        .holding(&paths.branch, &paths.root, &paths.text)
         .bringing(head, &paths.root, &paths.key, own)
         .descending(took, &[own.0]);
     git.descending(own.0, &[CUT])

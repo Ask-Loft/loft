@@ -212,7 +212,7 @@ impl Branch {
         if !ship::awaits_merge(log) {
             return Ok(None);
         }
-        let Some(shown) = self.shown(log, &log.root.base, from_base)? else {
+        let Some(shown) = self.shown(log, &log.root.base)? else {
             return Ok(None);
         };
         let facts = if from_base {
@@ -230,22 +230,17 @@ impl Branch {
 
     /// The merge that `base` shows of the Assembly whose Yard Log is `log`, where that branch holds
     /// Yard Log and the Assembly's was merged into it. The Assembly's head is its branch, named in
-    /// full so that no tag of its name stands for it; where the worktree is `away` on another, it is
-    /// the head the cycle under way recorded at its start where Yard Log reached no such branch, as
-    /// once the branch is deleted. That recorded head also tells a merge commit the branch held
-    /// before the cycle, as from a pull, from one the base branch made.
-    pub fn shown(&self, log: &YardLog, base: &str, away: bool) -> Result<Option<Shown>, Failure> {
+    /// full so that no tag of its name stands for it, or, once that is deleted or a later branch has
+    /// its name, the head the cycle under way recorded at its start. That recorded head also tells a
+    /// merge commit the branch held before the cycle, as from a pull, from one the base branch made.
+    pub fn shown(&self, log: &YardLog, base: &str) -> Result<Option<Shown>, Failure> {
         let Some(arrival) = self.merge_into(base, log.root.key)? else {
             return Ok(None);
         };
         let (tree, root) = (self.tree(), self.store.root_file(log.root.key));
-        let recorded = log.assembly().and_then(cycle_head);
-        let branch = format!("refs/heads/{}", self.store.branch());
-        let mut names = vec![branch.as_str()];
-        names.extend(away.then_some(recorded).flatten());
         let heads = Heads {
-            names: &names,
-            recorded,
+            branch: &format!("refs/heads/{}", self.store.branch()),
+            recorded: log.assembly().and_then(cycle_head),
         };
         let took_over = (self.git).took_over(tree, base, &heads, &root, &arrival)?;
         Ok(Some(((arrival.commit, arrival.at), took_over)))

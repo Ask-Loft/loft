@@ -5,7 +5,7 @@
 use serde_json::json;
 
 use crate::common::snapshot::snapshot;
-use crate::common::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, block, cut_and_merged, document};
+use crate::common::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, block, document};
 
 const TWO: &str = r#"[
   {"id": "shape", "kind": "stage", "title": "Shape it", "status": "active"},
@@ -137,7 +137,7 @@ fn brought_with_another() -> Yard {
     let (tip, merge) = ("a2a2a2a", ("5e5e5e5", 1_000));
     let git = yard.git.clone().committed(tip, &[]);
     let git = yard.brought_by(git, "develop", BRANCH, merge);
-    yard.git = cut_and_merged(git, "develop", (BRANCH, tip), merge.0);
+    yard.git = yard.cut_and_merged(git, "develop", (BRANCH, tip), merge.0);
     yard
 }
 
@@ -166,8 +166,10 @@ fn yard_log_whose_branch_the_forge_rebased_and_merged_reads_as_closed_by_the_mer
     yard.write("s1", ASK, &[]);
     yard.hold("develop");
     // The forge made `a1a1a1a` and `a2a2a2a` again on `d1d1d1d`, as `b1b1b1b` and `b2b2b2b`.
+    let (root, text) = yard.root_of(BRANCH);
     let git = yard.git.clone().committed("a2a2a2a", &[]);
     let git = git
+        .holding(BRANCH, &root, &text)
         .descending("d1d1d1d", &["d0d0d0d"])
         .descending("a1a1a1a", &["d0d0d0d"])
         .descending("a2a2a2a", &["a1a1a1a"])
@@ -206,8 +208,11 @@ fn yard_log_closed_by_its_own_merge_stays_closed_where_a_branch_cut_from_its_own
     yard.hold("develop");
     // Its own commit `a1a1a1a` was merged by the commit that brought Yard Log in, and the branch cut
     // from `a2a2a2a` by the next one.
+    let (root, text) = yard.root_of(BRANCH);
     let git = yard.git.clone().committed("a3a3a3a", &[]);
     yard.git = git
+        .holding(BRANCH, &root, &text)
+        .changing("a1a1a1a", 1_000, &[&root])
         .descending("a1a1a1a", &["d0d0d0d"])
         .descending("b0b0b0b", &["d0d0d0d", "a1a1a1a"])
         .descending("a2a2a2a", &["a1a1a1a"])
@@ -216,6 +221,30 @@ fn yard_log_closed_by_its_own_merge_stays_closed_where_a_branch_cut_from_its_own
         .descending("a3a3a3a", &["a2a2a2a"])
         .at_tip("develop", "5e5e5e5")
         .at_tip(BRANCH, "a3a3a3a");
+    assert_eq!(yard.read("s1", &[])["yardLog"]["closedBy"], "merge");
+    let refused = yard.write("s1", ASK, &[]);
+    assert_eq!(refused["errors"][0]["kind"], "closed", "{refused}");
+}
+
+#[test]
+fn yard_log_of_a_merged_branch_stays_closed_on_a_later_branch_of_its_name() {
+    let mut yard = Yard::new();
+    yard.write("s1", ASK, &[]);
+    yard.hold("develop");
+    // Its branch was merged at `a1a1a1a` and deleted; one of its name, cut from `develop`, was made
+    // since, and has gone on to `a2a2a2a`.
+    let (root, text) = yard.root_of(BRANCH);
+    let git = yard.git.clone().committed("a2a2a2a", &[]);
+    let git = git
+        .holding(BRANCH, &root, &text)
+        .changing("a1a1a1a", 1_000, &[&root])
+        .descending("a1a1a1a", &["d0d0d0d"])
+        .descending("b0b0b0b", &["d0d0d0d", "a1a1a1a"])
+        .descending("a2a2a2a", &["b0b0b0b"])
+        .at_tip("develop", "b0b0b0b")
+        .at_tip(BRANCH, "a2a2a2a")
+        .once_at(BRANCH, &["a2a2a2a", "b0b0b0b"]);
+    yard.git = git.with_reflog(BRANCH, &["commit: go on", "branch: Created from develop"]);
     assert_eq!(yard.read("s1", &[])["yardLog"]["closedBy"], "merge");
     let refused = yard.write("s1", ASK, &[]);
     assert_eq!(refused["errors"][0]["kind"], "closed", "{refused}");

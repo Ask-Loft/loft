@@ -17,7 +17,7 @@ use yardlog::codec::labels::read_labels;
 
 use super::{NOTE, Paths, approved_to_ship, branch_of, dropped, paths, pr, taken_over};
 use crate::common::snapshot::{copy_tree, snapshot};
-use crate::common::yard::{Yard, cut_and_merged};
+use crate::common::yard::Yard;
 use crate::common::{EPOCH, stderr, stdout};
 use crate::yard::assembly::specify::SHARE;
 use crate::yard::assembly::{approve, assembly, specified, specifying, started_with};
@@ -139,34 +139,33 @@ fn shipped_assemblies_take_the_labels_after_the_highest_held_in_the_order_they_w
 #[test]
 fn an_assembly_that_the_branch_s_commits_do_not_hold_is_given_no_label() {
     let tree = approved_to_ship();
-    let before = snapshot(&tree.folder(&branch_of(&tree)));
-    let output = publish(&tree, &GitScenario::clean_on("main"), &[]);
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    assert_eq!(snapshot(&tree.folder(&branch_of(&tree))), before);
-    assert!(!stdout(&output).contains("labeled"), "{}", stdout(&output));
+    labels_none(&tree, &GitScenario::clean_on("main"), &branch_of(&tree));
 }
 
-/// `git` as it is where the merge commit `2222222`, which brought the Yard Log of `branch` to `main`,
-/// merged another branch alone, cut from `branch`, which has gone on to `a2a2a2a` since.
-fn only_with_another(git: GitScenario, branch: &str) -> GitScenario {
-    cut_and_merged(
-        git.with_branch(branch),
-        "main",
-        (branch, "a2a2a2a"),
-        "2222222",
-    )
+/// Publishes in `tree`'s tree on `git`, and asserts that the publish gives no label and leaves the
+/// Yard Log of `branch` as it was.
+fn labels_none(tree: &Yard, git: &GitScenario, branch: &str) {
+    let before = snapshot(&tree.folder(branch));
+    let output = publish(tree, git, &[]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert!(!stdout(&output).contains("labeled"), "{}", stdout(&output));
+    assert_eq!(snapshot(&tree.folder(branch)), before);
+}
+
+/// `git` as it is where the merge commit `2222222`, which brought the Yard Log of `branch`, held in
+/// `tree`, to `main`, merged another branch alone, cut from `branch`, which has gone on to `a2a2a2a`
+/// since.
+fn only_with_another(tree: &Yard, git: GitScenario, branch: &str) -> GitScenario {
+    let git = git.with_branch(branch);
+    tree.cut_and_merged(git, "main", (branch, "a2a2a2a"), "2222222")
 }
 
 #[test]
 fn an_assembly_that_only_another_branch_brought_is_given_no_label_until_its_own_is_merged() {
     let tree = approved_to_ship();
     let branch = branch_of(&tree);
-    let git = only_with_another(on_main(&tree, &[(&branch, EPOCH)]), &branch);
-    let before = snapshot(&tree.folder(&branch));
-    let output = publish(&tree, &git, &[]);
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    assert!(!stdout(&output).contains("labeled"), "{}", stdout(&output));
-    assert_eq!(snapshot(&tree.folder(&branch)), before);
+    let git = only_with_another(&tree, on_main(&tree, &[(&branch, EPOCH)]), &branch);
+    labels_none(&tree, &git, &branch);
 
     let merged = git
         .descending("6e6e6e6", &["2222222", "a2a2a2a"])
@@ -179,25 +178,26 @@ fn an_assembly_that_only_another_branch_brought_is_given_no_label_until_its_own_
 
 #[test]
 fn an_assembly_with_no_recorded_merge_takes_its_number_by_the_merge_of_its_own_branch() {
-    // Another branch brought its Yard Log on the 1st, and its own was merged on the 3rd, into the
-    // publish branch or into its base branch, which the publish branch has yet to follow.
+    // Another branch brought its Yard Log on the 1st, and its own was merged on the 3rd: into the
+    // publish branch, or into its base branch, which a release merged on the 4th, once the branch
+    // had gone on.
     for into in ["main", "develop"] {
         let tree = approved_to_ship();
         let branch = branch_of(&tree);
         let second = started_with(Yard::on("feat/second"));
         bring(&second, "feat/second", &tree);
         let git = on_main(&tree, &[(&branch, EPOCH)]);
-        let git = only_with_another(git, &branch);
+        let git = only_with_another(&tree, git, &branch);
         let git = tree.held_by(git, "HEAD", "feat/second");
         let git = tree.brought_by(git, "main", "feat/second", ("4444444", EPOCH + DAY));
-        let (root, text) = tree.root_of(&branch);
-        let merge = ("6e6e6e6", EPOCH + 2 * DAY);
         let git = match into {
             "main" => git
-                .descending(merge.0, &["2222222", "a2a2a2a"])
-                .changing(merge.0, merge.1, &[&root])
-                .at_tip("main", merge.0),
-            base => tree.brought_by(git.holding(base, &root, &text), base, &branch, merge),
+                .descending("6e6e6e6", &["2222222", "a2a2a2a"])
+                .changing("6e6e6e6", EPOCH + 2 * DAY, &[&tree.root_of(&branch).0])
+                .at_tip("main", "6e6e6e6"),
+            base => merged_into(&tree, git, base, &branch)
+                .descending("7e7e7e7", &["2222222", "6e6e6e6"])
+                .at_tip("main", "7e7e7e7"),
         };
         let output = publish(&tree, &git, &[]);
         assert_eq!(output.status.code(), Some(0), "{into}: {}", stderr(&output));
@@ -205,6 +205,62 @@ fn an_assembly_with_no_recorded_merge_takes_its_number_by_the_merge_of_its_own_b
         assert_eq!(label("feat/second"), "A-1", "{into}");
         assert_eq!(label(&branch), "A-2", "{into}");
     }
+}
+
+/// `git` as it is once the merge commit `6e6e6e6` merged `branch`, whose Yard Log `tree` holds and
+/// whose tip was `a2a2a2a`, into `base` on the 3rd; `branch` has gone on to `a3a3a3a` since.
+fn merged_into(tree: &Yard, git: GitScenario, base: &str, branch: &str) -> GitScenario {
+    let (root, text) = tree.root_of(branch);
+    let git = git.with_branch(base).holding(base, &root, &text);
+    tree.brought_by(git, base, branch, ("6e6e6e6", EPOCH + 2 * DAY))
+        .descending("6e6e6e6", &["d0d0d0d", "a2a2a2a"])
+        .descending("a3a3a3a", &["a2a2a2a"])
+        .at_tip(base, "6e6e6e6")
+        .at_tip(branch, "a3a3a3a")
+}
+
+#[test]
+fn an_assembly_merged_into_a_base_branch_that_no_release_carried_yet_is_given_no_label() {
+    // The publish branch holds its Yard Log from another branch alone.
+    let tree = approved_to_ship();
+    let branch = branch_of(&tree);
+    let git = only_with_another(&tree, on_main(&tree, &[(&branch, EPOCH)]), &branch);
+    let git = merged_into(&tree, git, "develop", &branch);
+    labels_none(&tree, &git, &branch);
+}
+
+#[test]
+fn an_assembly_whose_branch_only_stands_on_what_a_release_merged_takes_its_label_after_its_merge() {
+    let tree = approved_to_ship();
+    let branch = branch_of(&tree);
+    let (root, text) = tree.root_of(&branch);
+    // A branch cut from its own was merged into `develop` by `3333333`, its own was moved onto that
+    // commit and has gone on to `a2a2a2a`, and the release `2222222` merged `develop`.
+    let git = on_main(&tree, &[(&branch, EPOCH)]).with_branch(&branch);
+    let git = tree.cut_and_merged(git, "develop", (&branch, "a2a2a2a"), "3333333");
+    let git = git.with_branch("develop").holding("develop", &root, &text);
+    let git = tree
+        .brought_by(git, "develop", &branch, ("3333333", EPOCH))
+        .descending("a2a2a2a", &["3333333"])
+        .changing("a2a2a2a", EPOCH + DAY, &[&root])
+        .descending("2222222", &["d0d0d0d", "3333333"])
+        .at_tip("main", "2222222");
+    labels_none(&tree, &git, &branch);
+    // So it is where `develop` was then moved on to the release.
+    let forwarded = tree.brought_by(git.clone(), "develop", &branch, ("2222222", EPOCH));
+    labels_none(&tree, &forwarded.at_tip("develop", "2222222"), &branch);
+
+    let released = git
+        .descending("6e6e6e6", &["3333333", "a2a2a2a"])
+        .changing("6e6e6e6", EPOCH + 2 * DAY, &[&root])
+        .at_tip("develop", "6e6e6e6")
+        .descending("7e7e7e7", &["2222222", "6e6e6e6"])
+        .changing("7e7e7e7", EPOCH + 3 * DAY, &[&root])
+        .at_tip("main", "7e7e7e7");
+    let output = publish(&tree, &released, &[]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    let labels = labels_of(&tree, &branch).unwrap();
+    assert_eq!(labels.label.to_string(), "A-1");
 }
 
 #[test]

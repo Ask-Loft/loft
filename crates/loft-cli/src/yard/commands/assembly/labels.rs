@@ -110,14 +110,19 @@ fn learn(root: &Path) -> Result<Option<Plan>, Failure> {
 }
 
 /// When `branch`, whose Yard Log is `log`, which the commits checked out hold, was merged into the
-/// branch checked out, or else into its base branch, dated as the record of that merge would be;
-/// none where only another branch, such as one cut from it, brought its Yard Log.
+/// branch checked out, or else into its base branch by a merge those commits hold, as once a release
+/// carried it, dated as the record of that merge would be; none where only another branch, such as
+/// one cut from it, brought its Yard Log.
 fn own_merge(branch: &Branch, log: &YardLog) -> Result<Option<Time>, Failure> {
-    let shown = match branch.shown(log, "HEAD", true)? {
-        None => branch.shown(log, &log.root.base, true)?,
-        shown => shown,
+    if let Some(shown) = branch.shown(log, "HEAD")? {
+        return Ok(Some(merge_from_base(log, shown).1));
+    }
+    let Some(shown) = branch.shown(log, &log.root.base)? else {
+        return Ok(None);
     };
-    Ok(shown.map(|shown| merge_from_base(log, shown).1))
+    let (commit, at) = merge_from_base(log, shown);
+    let carried = branch.git.reaches(branch.tree(), "HEAD", &commit)?;
+    Ok(carried.then_some(at))
 }
 
 impl Plan {

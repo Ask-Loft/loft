@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use super::{Built, branch, bringing, chain_call, graph, merged, root, tips};
+use super::{Built, branch, chain_call, graph, merged, reaching, root, tips};
 use crate::common::{
     ABSENT, OURS, Scratch, answer_alike, commits, initialized, printed, root_file, simulated,
     unborn,
@@ -54,7 +54,7 @@ const UNLOGGED: &str = "unlogged";
 
 impl Built<'_> {
     /// Makes the last commit of the Yard Log `name`'s branch again, with other work.
-    fn amended(&self, name: &str) {
+    pub(super) fn amended(&self, name: &str) {
         self.git(&["switch", "--quiet", &branch(name)]);
         self.dir.put(&format!("repo/{name}.txt"), "other work");
         self.git(&["add", "-A"]);
@@ -65,7 +65,7 @@ impl Built<'_> {
     }
 
     /// Makes the branch of the Yard Log `name` again at its tip, with a reflog that starts there.
-    fn made_anew(&self, name: &str) {
+    pub(super) fn made_anew(&self, name: &str) {
         let name = branch(name);
         self.git(&["switch", "--quiet", "--detach", &name]);
         self.git(&["branch", "--quiet", "-D", &name]);
@@ -136,13 +136,15 @@ fn repository(dir: &Scratch) -> (PathBuf, BTreeMap<&'static str, Arrival>) {
     (built.repo, own)
 }
 
-/// `scenario`, given the commits that were at the tip of each branch of the repository `repo` real
-/// git made, and the change each of its commits makes.
-fn rewrites(mut scenario: GitScenario, repo: &Path) -> GitScenario {
+/// `scenario`, given the reflog of each branch of the repository `repo` real git made, the commits
+/// that were at its tip and what moved it to each, and the change each commit of `repo` makes.
+pub(super) fn rewrites(mut scenario: GitScenario, repo: &Path) -> GitScenario {
     for (branch, _) in tips(repo) {
-        let past = printed(repo, &["reflog", "show", "--format=%H", &branch, "--"]);
-        let past: Vec<&str> = past.lines().collect();
-        scenario = scenario.once_at(&branch, &past);
+        let told = |format| printed(repo, &["reflog", "show", format, &branch, "--"]);
+        let (past, subjects) = (told("--format=%H"), told("--format=%gs"));
+        let [past, subjects] = [&past, &subjects].map(|told| told.lines().collect::<Vec<_>>());
+        let logged = scenario.once_at(&branch, &past);
+        scenario = logged.with_reflog(&branch, &subjects);
     }
     for Arrival { commit, .. } in commits(repo) {
         scenario = scenario.patching(&commit, &printed(repo, &["show", "--format=", &commit]));
@@ -216,10 +218,8 @@ fn where_there_is_no_commit_or_no_repository_the_simulator_tells_of_no_rewritten
 fn a_branch_rewritten_since_was_merged_with_the_commit_its_reflog_or_the_same_changes_tell() {
     let dir = Scratch::new();
     let (repo, own) = repository(&dir);
-    let logs = UNMERGED.into_iter().chain(OWN);
-    let scenario = logs.fold(rewrites(graph(&repo), &repo), |scenario, name| {
-        bringing(scenario, &repo, "main", name)
-    });
+    let scenario = reaching(rewrites(graph(&repo), &repo), &repo, &UNMERGED);
+    let scenario = reaching(scenario, &repo, &OWN);
     let plant = Scratch::new();
     let real = YardGit::from_command(real_git);
     for git in [&real, &simulated(&scenario, &plant.0)] {

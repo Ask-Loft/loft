@@ -91,7 +91,7 @@ fn attempt(dir: &Path, args: PrArgs) -> Result<(&'static str, Value), Failure> {
     let held = branch.open(at, || Ok(Actor::Agent(settler)))?;
     let state = PullState::given(&args.state).expect("clap checks it");
     let by_hand = |log: &&YardLog| state != PullState::Merged && may_be_merged(log);
-    let shown = |log: &YardLog| branch.shown(log, &log.root.base, false);
+    let shown = |log: &YardLog| branch.shown(log, &log.root.base);
     let record = Pull {
         url: args.url,
         number: args.number,

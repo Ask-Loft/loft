@@ -92,13 +92,16 @@ fn a_merge_commit_the_branch_reaches_after_the_base_was_merged_back_stays_the_me
 #[test]
 fn a_merge_commit_the_branch_took_over_unchanged_stays_the_merge() {
     let mut yard = approved_to_ship();
+    let paths = paths(&yard);
     // The base branch merged the branch, which then took over the merge commit: Yard Log reached
     // both through that commit, which the head the cycle recorded does not hold.
     let merge = "5e5e5e5";
     fast_forwarded(&mut yard, (merge, EPOCH + 3_600), merge);
     yard.git = (yard.git.clone())
         .descending(merge, &[CUT, STARTED])
-        .descending(STARTED, &[CUT]);
+        .once_at(&paths.branch, &[merge, STARTED])
+        .descending(STARTED, &[CUT])
+        .changing(STARTED, EPOCH - 100, &[&paths.root]);
     let read = read_at(&mut yard, 7_200);
     let merged = &read["yardLog"]["assembly"]["merged"];
     assert_eq!(merged["commit"], merge, "{merged}");

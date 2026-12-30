@@ -5,8 +5,8 @@
 
 use std::path::{Path, PathBuf};
 
-use super::{Built, branch, bringing, graph, id, root};
-use crate::common::{ABSENT, OURS, Scratch, initialized, root_file, root_text, simulated};
+use super::{Built, branch, graph, id, reaching, root, showing};
+use crate::common::{ABSENT, OURS, Scratch, initialized, printed, root_file, root_text, simulated};
 use software_plant::GitScenario;
 use software_plant::real_git::real_git;
 use yardlog_store::ancestry::Heads;
@@ -29,7 +29,7 @@ impl Built<'_> {
     }
 
     /// Moves the branch `into` to the tip of `from`, whose commits it takes over unchanged.
-    fn take_over(&self, into: &str, from: &str) {
+    pub(super) fn take_over(&self, into: &str, from: &str) {
         self.onto(into, &["merge", "--quiet", "--ff-only", from]);
     }
 }
@@ -91,23 +91,25 @@ fn pulled(built: &Built) {
     built.commit("main.txt", "more");
 }
 
-/// What is asked of one Yard Log of `main`'s: its name, the branches that may stand for its
-/// Assembly's head, in turn, the tag at the head its cycle recorded, if any, and the tag at the
-/// newest commit both hold where `main` took over the branch's own commits.
+/// What is asked of one Yard Log of `main`'s: its name, the branch that stands for its Assembly's
+/// head, the tag at the head its cycle recorded, if any, and the tag at the newest commit both hold
+/// where `main` took over the branch's own commits.
 type Case = (
     &'static str,
-    &'static [&'static str],
+    &'static str,
     Option<&'static str>,
     Option<&'static str>,
 );
 
 /// The simulator, given the commits of the repository `dir` that [`repository`] made, and how each
-/// of [`LOGS`] reached `main` and its own branch.
+/// of [`LOGS`] reached `main`, its own branch and each head its cycle may have recorded.
 fn scenario(dir: &Path) -> GitScenario {
-    LOGS.into_iter().fold(graph(dir), |scenario, name| {
-        let brought = bringing(scenario, dir, "main", name);
-        bringing(brought, dir, &branch(name), name)
-    })
+    let mut scenario = reaching(graph(dir), dir, &LOGS);
+    for tag in printed(dir, &["tag"]).lines() {
+        let (name, _) = tag.split_once('-').unwrap();
+        scenario = showing(scenario, dir, name, &id(dir, tag));
+    }
+    scenario
 }
 
 /// Asserts that the store learns each of `cases` from real git and from the simulator, given the
@@ -120,14 +122,11 @@ fn assert_told(cases: &[Case]) {
         YardGit::from_command(real_git),
         simulated(&scenario(&dir), &plant.0),
     ] {
-        for (name, heads, recorded, took) in cases {
+        for (name, head, recorded, took) in cases {
             let root = root_file(&root(name), OURS);
-            let names: Vec<String> = (heads.iter())
-                .map(|name| format!("refs/heads/{}", branch(name)))
-                .collect();
             let recorded = recorded.map(|tag| id(&dir, tag));
             let heads = Heads {
-                names: &names.iter().map(String::as_str).collect::<Vec<_>>(),
+                branch: &format!("refs/heads/{}", branch(head)),
                 recorded: recorded.as_deref(),
             };
             let merge = git.own_merge(&dir, "main", &branch(name), &root);
@@ -143,16 +142,17 @@ fn assert_told(cases: &[Case]) {
 fn the_base_took_over_a_branch_where_one_commit_of_both_chains_shows_the_merge() {
     let taken = Some("forwarded-taken");
     assert_told(&[
-        ("forwarded", &["forwarded"], None, taken),
-        // A head Yard Log never reached, as a deleted branch, gives way to the next one.
-        ("forwarded", &["missing", "empty", "forwarded"], None, taken),
-        ("forwarded", &["missing"], None, None),
+        ("forwarded", "forwarded", None, taken),
+        // A branch Yard Log never reached, or a deleted one, gives way to the recorded head.
+        ("forwarded", "empty", taken, taken),
+        ("forwarded", "missing", taken, taken),
+        ("forwarded", "missing", None, None),
         // The branch holds the merge commit, yet not on its first-parent chain.
-        ("back", &["back"], None, None),
-        // A head that Yard Log reached decides, and the next one is not asked.
-        ("back", &["back", "moved"], None, None),
+        ("back", "back", None, None),
+        // A branch that Yard Log reached decides, and the recorded head is not asked.
+        ("back", "back", Some("moved-after"), None),
         // A squash brings Yard Log into `main` through a commit of `main`'s own.
-        ("squashed", &["squashed"], None, None),
+        ("squashed", "squashed", None, None),
     ]);
 }
 
@@ -161,22 +161,18 @@ fn the_base_took_over_a_branch_that_went_on_from_the_merge_of_one_cut_from_it() 
     // The merge of the other branch brought Yard Log to both; the branch's own commit that changed
     // it since shows the merge.
     let taken = Some("continued-taken");
-    assert_told(&[("continued", &["continued"], None, taken)]);
+    assert_told(&[("continued", "continued", None, taken)]);
 }
 
 #[test]
 fn a_merge_commit_the_branch_took_in_unchanged_is_no_commit_the_base_took_over() {
+    let after = Some("moved-after");
     assert_told(&[
         // The cycle under way started at the branch's own commit, before the merge commit.
-        ("moved", &["moved"], Some("moved-before"), None),
-        ("moved", &["moved"], None, None),
+        ("moved", "moved", Some("moved-before"), None),
+        ("moved", "moved", None, None),
         // It started once the branch held the merge commit, as its own.
-        (
-            "moved",
-            &["moved"],
-            Some("moved-after"),
-            Some("moved-after"),
-        ),
+        ("moved", "moved", after, after),
     ]);
 }
 
@@ -184,9 +180,9 @@ fn a_merge_commit_the_branch_took_in_unchanged_is_no_commit_the_base_took_over()
 fn a_branch_that_pulled_yard_log_in_with_a_merge_before_the_cycle_is_one_the_base_took_over() {
     let after = Some("pulled-after");
     assert_told(&[
-        ("pulled", &["pulled"], after, after),
+        ("pulled", "pulled", after, after),
         // A pull in the cycle under way, after the head it recorded, reads as a merge commit.
-        ("pulled", &["pulled"], Some("pulled-before"), None),
+        ("pulled", "pulled", Some("pulled-before"), None),
     ]);
 }
 
@@ -209,7 +205,7 @@ fn a_branch_named_in_full_is_the_branch_beside_a_tag_of_its_name() {
     // git reads a name as a tag before a branch.
     for (name, took) in [("feat/x", None), ("refs/heads/feat/x", Some(own))] {
         let heads = Heads {
-            names: &[name],
+            branch: name,
             recorded: None,
         };
         let told = git.took_over(&built.repo, "main", &heads, &root, &merge);
@@ -222,25 +218,28 @@ fn a_head_that_names_a_commit_the_repository_does_not_hold_stands_for_no_head() 
     let scratch = Scratch::new();
     let dir = repository(&scratch);
     let plant = Scratch::new();
-    let pulled = format!("refs/heads/{}", branch("pulled"));
+    let moved = format!("refs/heads/{}", branch("moved"));
     for git in [
         YardGit::from_command(real_git),
         simulated(&scenario(&dir), &plant.0),
     ] {
-        let told = |name: &str, names: &[&str], recorded: Option<&str>| {
+        let told = |name: &str, head: &str, absent: &str| {
             let root = root_file(&root(name), OURS);
             let merge = git.own_merge(&dir, "main", &branch(name), &root);
-            let heads = Heads { names, recorded };
+            let heads = Heads {
+                branch: head,
+                recorded: Some(absent),
+            };
             let merge = merge.unwrap().unwrap();
             git.took_over(&dir, "main", &heads, &root, &merge).unwrap()
         };
         for absent in ABSENT {
             // A publish once the branch was deleted, in a clone that never held the head the cycle
             // recorded.
-            let gone = ["refs/heads/feat/missing", absent];
-            assert_eq!(told("forwarded", &gone, Some(absent)), None, "{absent}");
+            let gone = "refs/heads/feat/missing";
+            assert_eq!(told("forwarded", gone, absent), None, "{absent}");
             // A merge commit stays the merge.
-            assert_eq!(told("pulled", &[&pulled], Some(absent)), None, "{absent}");
+            assert_eq!(told("moved", &moved, absent), None, "{absent}");
         }
     }
 }
@@ -264,7 +263,7 @@ fn a_branch_that_took_over_a_later_commit_of_the_base_before_the_merge_was_recor
     let merge = git.own_merge(&built.repo, "main", &branch("x"), &root);
     let own = format!("refs/heads/{}", branch("x"));
     let heads = Heads {
-        names: &[&own],
+        branch: &own,
         recorded: None,
     };
     let told = git.took_over(&built.repo, "main", &heads, &root, &merge.unwrap().unwrap());

@@ -2,11 +2,17 @@
 //! a Yard Log's own branch: the commits of a revision's first-parent chain that another does not
 //! reach, those of them that changed the Yard Log, and the newest commit two revisions both hold. A
 //! branch cut from another carries its Yard Log, and may be merged first, or rewritten since
-//! ([`rewritten`]); a base branch may take over its own commits unchanged ([`took_over`]). Real git
-//! and the Software Plant's git simulator must answer them alike, byte for byte, and tell the store
-//! alike with which commit each branch was merged, and which was not.
+//! ([`rewritten`]); it may stand on commits of the base branch, or leave its name to a later one
+//! ([`stood_on`]); a merge of the base branch itself may hold its merge ([`released`]), and its name
+//! may go to the same work made again ([`made_again`]); a base branch may take over its own commits
+//! unchanged ([`took_over`]). Real git and the Software Plant's git simulator must answer them
+//! alike, byte for byte, and tell the store alike with which commit each branch was merged, and
+//! which was not.
 
+mod made_again;
+mod released;
 mod rewritten;
+mod stood_on;
 mod took_over;
 
 use std::collections::BTreeMap;
@@ -298,28 +304,35 @@ fn graph(repo: &Path) -> GitScenario {
     scenario
 }
 
-/// `scenario` with `branch` holding the Yard Log `name`, which the commit that did so in the
-/// repository `repo` real git made brought to it, where one did.
-fn bringing(scenario: GitScenario, repo: &Path, branch: &str, name: &str) -> GitScenario {
-    let real = YardGit::from_command(real_git);
-    let brought = real.reached(repo, branch, &root_file(&root(name), OURS));
-    match brought.unwrap() {
-        Some(arrival) => {
-            let commit = (arrival.commit.as_str(), arrival.at.unix_seconds());
-            scenario
-                .holding(branch, &root(name), &root_text(OURS))
-                .bringing(branch, &root(name), OURS, commit)
+/// `scenario`, given what `main` and the own branch of each Yard Log of `names` show of it in the
+/// repository `repo` real git made.
+fn reaching(mut scenario: GitScenario, repo: &Path, names: &[&str]) -> GitScenario {
+    for name in names {
+        for revision in ["main", &branch(name)] {
+            scenario = showing(scenario, repo, name, revision);
         }
-        None => scenario,
     }
+    scenario
 }
 
-/// The simulator's `merged`, given the commit that brought each Yard Log to `main`.
+/// `scenario`, given what `revision` shows of the Yard Log `name` in the repository `repo` real git
+/// made: whether it holds it, and the commit that brought it there.
+fn showing(mut scenario: GitScenario, repo: &Path, name: &str, revision: &str) -> GitScenario {
+    let real = YardGit::from_command(real_git);
+    let (path, file) = (root(name), root_file(&root(name), OURS));
+    if real.holds(repo, revision, &file).unwrap() {
+        scenario = scenario.holding(revision, &path, &root_text(OURS));
+    }
+    if let Some(brought) = real.reached(repo, revision, &file).unwrap() {
+        let commit = (brought.commit.as_str(), brought.at.unix_seconds());
+        scenario = scenario.bringing(revision, &path, OURS, commit);
+    }
+    scenario
+}
+
+/// The simulator's `merged`, given how each Yard Log reached `main` and its own branch.
 fn scripted(repo: &Path) -> GitScenario {
-    let logs = UNMERGED.into_iter().chain(OWN);
-    logs.fold(graph(repo), |scenario, name| {
-        bringing(scenario, repo, "main", name)
-    })
+    reaching(reaching(graph(repo), repo, &UNMERGED), repo, &OWN)
 }
 
 fn chain_call(other: &str, revision: &str) -> Vec<String> {

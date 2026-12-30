@@ -13,7 +13,7 @@ use super::{
 };
 use crate::common::EPOCH;
 use crate::common::snapshot::snapshot;
-use crate::common::yard::{BRANCH, Yard, block, closed, cut_and_merged, document, on_head};
+use crate::common::yard::{BRANCH, Yard, block, closed, document, on_head};
 use crate::yard::assembly::{STARTED, commit, start};
 
 #[test]
@@ -96,7 +96,7 @@ fn a_branch_cut_from_the_assembly_s_and_merged_first_does_not_ship_it() {
     let mut yard = approved_to_ship();
     let ours = paths(&yard);
     let merged = merging(yard.git.clone(), &ours, "5e5e5e5", EPOCH + 100);
-    yard.git = cut_and_merged(merged, &ours.base, (&ours.branch, STARTED), "5e5e5e5");
+    yard.git = yard.cut_and_merged(merged, &ours.base, (&ours.branch, STARTED), "5e5e5e5");
     yard.clock = Clock::fixed(EPOCH + 900);
     let before = snapshot(&yard.scratch.0);
     for read in [yard.read("s1", &[]), page_read(&yard, &ours.branch)] {
@@ -116,7 +116,7 @@ fn the_merge_of_the_assembly_s_own_branch_is_recorded_where_one_cut_from_it_was_
         let mut yard = approved_to_ship();
         let ours = paths(&yard);
         let first = merging(yard.git.clone(), &ours, "5e5e5e5", EPOCH + 100);
-        let git = cut_and_merged(first, &ours.base, (&ours.branch, STARTED), "5e5e5e5");
+        let git = yard.cut_and_merged(first, &ours.base, (&ours.branch, STARTED), "5e5e5e5");
         let git = git.descending("6e6e6e6", parents);
         let git = git.changing("6e6e6e6", EPOCH + 3_600, &[&ours.root]);
         yard.git = git.at_tip(&ours.base, "6e6e6e6");
