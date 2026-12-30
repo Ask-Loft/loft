@@ -45693,7 +45693,7 @@ links:
   - node: 01a16920-dde7-743a-aadb-655b2c318095
     reviewed: ef584b43409ce9315bc057bc6a9ff74113dbe127a14d361799c947f8851b0b23
     tests:
-      - file: "crates/loft-cli/src/yard/serve/trees/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/trees/entries.rs"
         name: "the_page_server_forgets_what_it_read_of_a_yard_log_no_tree_holds_any_more"
         body: 871fa85b06b89ac6a9af98d06bd6114353730800eb0277eae09ee9349d81f446
   - node: 01a1646f-546d-7042-befd-eb2917150250
