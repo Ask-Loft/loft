@@ -15,6 +15,8 @@ use super::{GitScenario, NOT_A_REPOSITORY, Reply, Repository};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum YardCall {
+    /// Porcelain v2 with branch headers, untracked files and no renames.
+    Status,
     /// `git rev-parse --show-toplevel`
     TopLevel,
     /// `git rev-parse --git-common-dir`
@@ -43,6 +45,9 @@ pub enum YardCall {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Yard {
+    /// Hold a porcelain v2 status open until its caller stops it.
+    #[serde(default)]
+    pub stalled_status: bool,
     /// What `--git-common-dir` prints; the `.git` that `--git-path` is under when unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub common_dir: Option<String>,
@@ -74,6 +79,13 @@ impl Yard {
 }
 
 impl GitScenario {
+    /// A porcelain v2 status never answers, as when git blocks opening its index.
+    #[must_use]
+    pub fn stalling_status(mut self) -> Self {
+        self.repository_mut().yard.stalled_status = true;
+        self
+    }
+
     /// The same repository whose common directory `--git-common-dir` prints as `dir`, as in a
     /// linked worktree, whose git directory lies under it.
     #[must_use]
@@ -163,6 +175,16 @@ impl GitScenario {
 /// The call the arguments make and its operand, after any `-C` pairs were taken off.
 pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(YardCall, Vec<&'a str>)> {
     match rest {
+        [
+            "status",
+            "--porcelain=v2",
+            "--branch",
+            "--no-ahead-behind",
+            "-z",
+            "--no-renames",
+            "--untracked-files=all",
+            "--ignore-submodules=all",
+        ] => Some((YardCall::Status, vec![])),
         ["rev-parse", "--show-toplevel"] => Some((YardCall::TopLevel, vec![])),
         ["rev-parse", "--git-common-dir"] => Some((YardCall::CommonDir, vec![])),
         [
@@ -241,6 +263,7 @@ pub(super) fn answer(
     dir: &Path,
 ) -> Reply {
     match call {
+        YardCall::Status => status(repository),
         YardCall::TopLevel => Reply::ok(format!("{}\n", top_level(repository, dir))),
         YardCall::CommonDir => Reply::ok(format!("{}\n", common_dir(repository))),
         YardCall::Locate => Reply::ok(format!(
@@ -355,5 +378,38 @@ fn reflog(repository: &Repository, reference: &str) -> Reply {
                 .collect::<String>(),
         ),
         None => Reply::fail(128, format!("fatal: bad revision '{reference}'\n")),
+    }
+}
+
+/// The branch and path fields of porcelain v2 that Yard reads. Modes and object
+/// ids stand in for the contents, which the scenario does not script.
+fn status(repository: &Repository) -> Reply {
+    use std::fmt::Write as _;
+    if repository.yard.stalled_status {
+        loop {
+            std::thread::park();
+        }
+    }
+    let branch = repository.branch.as_deref().unwrap_or("(detached)");
+    let mut out = format!("# branch.head {branch}\0");
+    let mut entries = repository.status.iter().collect::<Vec<_>>();
+    entries.sort_by_key(|e| (e.code == "??", &e.path));
+    for entry in entries {
+        let path = &entry.path;
+        if entry.code == "??" {
+            if !repository.yard.ignored.contains(path) {
+                let _ = write!(out, "? {path}\0");
+            }
+        } else {
+            let code = entry.code.replace(' ', ".").replace('R', "A");
+            let _ = write!(out, "1 {code} N... 100644 100644 100644 0 0 {path}\0");
+            if let Some(from) = &entry.from {
+                let _ = write!(out, "1 D. N... 100644 000000 000000 0 0 {from}\0");
+            }
+        }
+    }
+    Reply {
+        optional_lock: Some(super::INDEX_LOCK),
+        ..Reply::ok(out)
     }
 }

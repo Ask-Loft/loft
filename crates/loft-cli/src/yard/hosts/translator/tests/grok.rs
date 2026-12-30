@@ -199,3 +199,27 @@ fn an_edit_and_a_commit_are_judged_alike_at_each_level_whichever_host_makes_them
         }
     }
 }
+
+#[test]
+fn each_host_reports_a_scripts_class_and_matches_its_end_without_keeping_its_arguments() {
+    for host in JUDGED {
+        let world = World::new().working(host, SESSION, "build");
+        let calls = [
+            Happens::SessionStarts,
+            Happens::Prompt("Go on"),
+            Happens::Runs("script", "python3 -c 'print(42)' && cargo fmt"),
+            Happens::Ends("script", Some(false), ""),
+            Happens::Runs("output", "cat > PRIVATE-file"),
+            Happens::Ends("output", Some(false), ""),
+        ];
+        replies(&world, host, &calls);
+        let events = world.events(host, SESSION);
+        for (call, work) in [("script", "compare"), ("output", "write")] {
+            let pair: Vec<_> = events.iter().filter(|e| e["call"] == call).collect();
+            assert_eq!(pair.len(), 2, "{host:?}: {events:?}");
+            assert_eq!(pair[0]["shellWork"], work);
+            assert_eq!(pair[1]["kind"], "tool.end");
+        }
+        assert!(!world.kept(host, SESSION).to_string().contains("PRIVATE"));
+    }
+}

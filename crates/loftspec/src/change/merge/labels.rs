@@ -36,11 +36,15 @@ pub(super) fn merge(base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> (Rec, Vec<L
     ];
     let (merged, disputed) = bindings(&sides);
     let merged = with_records(&sides, &merged, &disputed);
-    // The bindings and counters are merged here; the merge of its own fields sees the rest.
-    let counters = counters(ours, theirs);
-    let rest = |side: &Rec| without(side, &[field::BINDINGS, field::COUNTERS]);
+    // The bindings and counters are merged here: the merge of its own fields sees no binding, and
+    // the merged counters, which a labels file must hold, in every version.
+    let counters = Val::Record(counters(ours, theirs));
+    let rest = |side: &Rec| {
+        let mut rest = without(side, &[field::BINDINGS]);
+        rest.set(field::COUNTERS, counters.clone());
+        rest
+    };
     let mut record = merge_own(base.map(rest).as_ref(), &rest(ours), &rest(theirs));
-    record.set(field::COUNTERS, Val::Record(counters));
     record.set(field::BINDINGS, records(merged.into_iter()));
     if !disputed.is_empty() {
         let lists = sides.each_ref().map(|side| {

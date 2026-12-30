@@ -1,16 +1,20 @@
 //! A keyed record's own fields where its versions differ in kind (F-32). The kind merges as one
 //! value: the side that changed it wins, base where the sides changed it apart, and ours where
 //! base lacks the record; a kind that cannot hold a record the merge surely keeps beneath it
-//! gives way to another version's kind that can. Each version is then read as that kind, keeping the fields that kind
-//! defines as the version's own kind does and base's value of every other field, and the record
-//! merges field by field as if it had kept its kind.
+//! gives way to another version's kind that can. Each version is then read as that kind, keeping
+//! the fields that kind defines as the version's own kind does and base's value of every other
+//! field, and the record merges field by field as if it had kept its kind. Where it then forms
+//! no variant without a reference to a record both sides deleted, the tree merger takes ours'
+//! kind and fields instead ([`in_ours_kind`]). A record that is not of a kind to which a side
+//! changed it gains a conflict over its kind.
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::conflict::{hold, kind_conflict};
 use super::flat::{Flat, Parent, holds_list};
-use super::record::merge_own;
+use super::record::{keep_ours, merge_own};
+use crate::codec::Rec;
 use crate::codec::schema::{Kind, side_shape};
-use crate::codec::{Rec, variant_holds};
 use crate::identity::Key;
 
 /// The own fields of each version of the record keyed `key`: base's where it holds the record,
@@ -30,37 +34,33 @@ pub(super) fn merge_kinds(key: Key, sides: &[Flat; 3], sure: &BTreeSet<Key>) -> 
     let (base, ours, theirs) = versions(key, sides);
     if ours.kind == theirs.kind && base.is_none_or(|base| base.kind == ours.kind) {
         // Every version is of the merged kind, and reads as that kind as it is.
-        return formed(merge_own(base, ours, theirs), ours, theirs, base);
+        return merge_own(base, ours, theirs);
     }
     let kind = merged_kind(key, sides, sure);
-    let base = base.map(|base| as_kind(base, kind, None));
-    let read = |version: &Rec| as_kind(version, kind, base.as_ref());
-    let (ours, theirs) = (read(ours), read(theirs));
-    formed(
-        merge_own(base.as_ref(), &ours, &theirs),
-        &ours,
-        &theirs,
-        base.as_ref(),
-    )
+    let before = base.map(|base| as_kind(base, kind, None));
+    let read = |version: &Rec| as_kind(version, kind, before.as_ref());
+    let record = merge_own(before.as_ref(), &read(ours), &read(theirs));
+    with_kinds(record, base, ours, theirs)
 }
 
-/// `merged` where it forms one of its kind's variants. Read as the merged kind, a version of
-/// another kind may form none. Take the fields of the first valid version, in order from
-/// ours through theirs to base, without discarding the merged conflicts.
-fn formed(merged: Rec, ours: &Rec, theirs: &Rec, base: Option<&Rec>) -> Rec {
-    if variant_holds(&merged) {
-        return merged;
+/// `record`, merged from the three versions, with a conflict over its kind where it lacks a
+/// side's change of it.
+fn with_kinds(mut record: Rec, base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> Rec {
+    if let Some(conflict) = kind_conflict(&record, base, ours, theirs) {
+        hold(&mut record, conflict);
     }
-    let fallback = [ours, theirs]
-        .into_iter()
-        .chain(base)
-        .find(|version| variant_holds(version))
-        .unwrap_or(ours);
-    Rec {
-        fields: fallback.fields.clone(),
-        position: fallback.position,
-        ..merged
-    }
+    record
+}
+
+/// The record keyed `key` as ours holds it, in kind and fields, with a conflict over each field
+/// to which theirs does not give the same value, and over the kind: for a record that cannot
+/// stand as its merged kind, where neither side is of that kind. Theirs is read without base's
+/// values, so that a field its kind lacks is a difference.
+pub(super) fn in_ours_kind(key: Key, sides: &[Flat; 3]) -> Rec {
+    let (base, ours, theirs) = versions(key, sides);
+    let read = |version: &Rec| as_kind(version, ours.kind, None);
+    let record = keep_ours(base.map(read).as_ref(), ours, &read(theirs));
+    with_kinds(record, base, ours, theirs)
 }
 
 /// The record's kind in the result. A kind that lacks a list in which a side holds a record

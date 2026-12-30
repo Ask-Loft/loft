@@ -1,5 +1,6 @@
-//! The settlement of a conflict over `record`, `parent` or `position`, made on the document: a
-//! record kept or deleted, moved under another parent, or moved within its list.
+//! The settlement of a conflict over `record`, `parent`, `position` or `recordKind`, made on the
+//! document: a record kept or deleted, moved under another parent, moved within its list, or
+//! kept as the kind it has.
 
 use std::collections::BTreeSet;
 
@@ -17,8 +18,8 @@ use crate::model::document::Document;
 ///
 /// # Errors
 ///
-/// As [`super::settle`] refuses a settlement of a conflict over `record`, `parent` or
-/// `position`.
+/// As [`super::settle`] refuses a settlement of a conflict over `record`, `parent`, `position`
+/// or `recordKind`.
 pub(super) fn settle(
     document: &mut Document,
     conflict: &Conflict,
@@ -34,6 +35,13 @@ pub(super) fn settle(
         (field::POSITION, ConflictValue::Scalar(anchor)) => {
             let anchor = (anchor != FIRST).then(|| key(anchor, owner)).transpose()?;
             reposition(document, owner, anchor)
+        }
+        (field::RECORD_KIND, ConflictValue::Scalar(kind)) => {
+            if owner.kind_name() == Some(kind) {
+                return Ok(());
+            }
+            let kind = kind.clone();
+            Err(SettleError::OtherKind { owner, kind })
         }
         _ => Err(SettleError::Unsettleable(owner)),
     }

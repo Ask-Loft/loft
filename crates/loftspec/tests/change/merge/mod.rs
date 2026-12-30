@@ -7,6 +7,7 @@ mod copies;
 mod decisions;
 mod file;
 mod interfaces;
+mod kinds;
 mod labels;
 mod lists;
 mod moves;
