@@ -24703,7 +24703,7 @@ links:
         name: "the_store_learns_the_same_commit_from_the_simulator_and_real_git"
         body: 3283681bf4a4e95f03d50933558471f27f8d39f113e7062b72e843fe6148639b
   - node: 01a2c049-eab1-75ef-b349-930631e365c4
-    reviewed: f345b9e1c59b3b4664af2d2ac0f697e0427891eedd43db90f189724be87a93d0
+    reviewed: 9d4e76ae047bebe5fa5a5c53f388a387f01f5bdb34c28bd10dc98926f55f51fd
     tests:
       - file: "crates/yardlog-store/tests/reached_contract.rs"
         name: "the_simulator_answers_which_commit_of_a_revision_brought_a_text_as_real_git_does"
@@ -24719,19 +24719,19 @@ links:
     tests:
       - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
         name: "the_simulator_answers_how_commits_descend_from_each_other_as_real_git_does"
-        body: 74c5f4e1d8bee20fa6abbe8d6ac2a9716e70e2dba10664e6affa3ead3ae8d5e7
+        body: 98a36cc9d30fd4c2c041a5a2de3614677583e53e1d3f421ab9c48088c8664b4d
   - node: 01a2c333-7e09-710a-87ea-6b3d681cdd14
     reviewed: f59264daad2617ccf969f3d22f8f5de89527d1403bd21d4a6590d11a37b91d69
     tests:
       - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
         name: "the_simulator_answers_how_commits_descend_from_each_other_as_real_git_does"
-        body: 74c5f4e1d8bee20fa6abbe8d6ac2a9716e70e2dba10664e6affa3ead3ae8d5e7
+        body: 98a36cc9d30fd4c2c041a5a2de3614677583e53e1d3f421ab9c48088c8664b4d
   - node: 01a2c2ae-a3fc-716d-a322-ccf0693338e0
-    reviewed: 761745b230cca0766f2a20f9d9f5b238aaaf652021acdb9dcbc2785eeda471fa
+    reviewed: 29db658bb041066d8bbeb9613101c03503cf0ec79ae3ea682ea21b1d45fcc51f
     tests:
       - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
         name: "the_simulator_answers_how_commits_descend_from_each_other_as_real_git_does"
-        body: 74c5f4e1d8bee20fa6abbe8d6ac2a9716e70e2dba10664e6affa3ead3ae8d5e7
+        body: 98a36cc9d30fd4c2c041a5a2de3614677583e53e1d3f421ab9c48088c8664b4d
       - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
         name: "before_the_first_commit_the_simulator_and_real_git_find_no_commit_to_start_from"
         body: 64d7073ad9517286e6910f44ce20e2a6e0bf362ad4e7c4c5fd25fd28633f7b26
@@ -24740,25 +24740,25 @@ links:
     tests:
       - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
         name: "the_simulator_answers_which_commit_two_revisions_both_hold_as_real_git_does"
-        body: 44c5c8e6a8539d99232a8dbc415371ec178e90adec77b28c3ff78c6e2a8d5419
+        body: 39aeba546b162362ee5275c32972e590bb54358c0b44277db843e1271e4ed22d
       - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
         name: "the_store_learns_the_same_common_commits_from_the_simulator_and_real_git"
-        body: 4a7bb443855631fa848969212b6eb239a1446f10669fdc748ce7b6806b8e139d
+        body: 53291520065243f54222bcc1c155f74ee6fc7e51c4be8275c0d7dbfda411d1c0
   - node: 01a2c113-f7eb-76f5-956f-1c92c2c66cf1
     reviewed: 402480ce792cebc1567aa38917ce7d7235b68e6dfbfa1d116bb47900e2d6e222
     tests:
       - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
         name: "the_simulator_answers_which_commit_two_revisions_both_hold_as_real_git_does"
-        body: 44c5c8e6a8539d99232a8dbc415371ec178e90adec77b28c3ff78c6e2a8d5419
+        body: 39aeba546b162362ee5275c32972e590bb54358c0b44277db843e1271e4ed22d
       - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
         name: "the_store_learns_the_same_common_commits_from_the_simulator_and_real_git"
-        body: 4a7bb443855631fa848969212b6eb239a1446f10669fdc748ce7b6806b8e139d
+        body: 53291520065243f54222bcc1c155f74ee6fc7e51c4be8275c0d7dbfda411d1c0
   - node: 01a2c113-f7eb-76f5-956f-1c93c9868fa3
-    reviewed: 2b1d9f0ec71a5aa92c9679349c178cbfb34114f322b1a6b5c1863f70969f8f0c
+    reviewed: 6dff3a0df0edfb761662754d97c5f73279dcc4c81a8cf4e6ee6d44ca6ef06d55
     tests:
       - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
         name: "the_simulator_answers_which_commit_two_revisions_both_hold_as_real_git_does"
-        body: 44c5c8e6a8539d99232a8dbc415371ec178e90adec77b28c3ff78c6e2a8d5419
+        body: 39aeba546b162362ee5275c32972e590bb54358c0b44277db843e1271e4ed22d
       - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
         name: "before_the_first_commit_the_simulator_and_real_git_find_no_commit_to_start_from"
         body: 64d7073ad9517286e6910f44ce20e2a6e0bf362ad4e7c4c5fd25fd28633f7b26
@@ -24770,10 +24770,10 @@ links:
         body: 02bb8085a827cf5b2ab68a8b317a4e1be5062c88790db6b94e3e09e152f71cd8
       - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
         name: "the_simulator_answers_which_commit_two_revisions_both_hold_as_real_git_does"
-        body: 44c5c8e6a8539d99232a8dbc415371ec178e90adec77b28c3ff78c6e2a8d5419
+        body: 39aeba546b162362ee5275c32972e590bb54358c0b44277db843e1271e4ed22d
       - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
         name: "the_simulator_answers_how_commits_descend_from_each_other_as_real_git_does"
-        body: 74c5f4e1d8bee20fa6abbe8d6ac2a9716e70e2dba10664e6affa3ead3ae8d5e7
+        body: 98a36cc9d30fd4c2c041a5a2de3614677583e53e1d3f421ab9c48088c8664b4d
   - node: 01a164cf-8fd5-7533-a02e-c054dfca0a97
     reviewed: 1d4ae9bd14566f60d682d8e65ea2a2103014cfbc1652933ed01c5c86eadd5c7f
     tests:
@@ -24783,6 +24783,48 @@ links:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
         body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+  - node: 01a2c545-8b32-707b-bedc-15fce3bbc60b
+    reviewed: b87758dc88073178f4872cb1eaa9f1ede323dab4c1769a64c428738a373a4d77
+    tests:
+      - file: "crates/yardlog-store/tests/reached_contract.rs"
+        name: "the_simulator_answers_which_commit_of_a_revision_brought_a_text_as_real_git_does"
+        body: 02bb8085a827cf5b2ab68a8b317a4e1be5062c88790db6b94e3e09e152f71cd8
+      - file: "crates/yardlog-store/tests/reached_contract.rs"
+        name: "the_store_learns_the_same_commit_from_the_simulator_and_real_git"
+        body: 3283681bf4a4e95f03d50933558471f27f8d39f113e7062b72e843fe6148639b
+      - file: "crates/yardlog-store/tests/ancestry_contract/took_over.rs"
+        name: "a_head_that_names_a_commit_the_repository_does_not_hold_stands_for_no_head"
+        body: 9875dd29ae41c69da3579f5289a720da122c161e24a7a06190000b6fb234b524
+  - node: 01a2c545-8b32-707b-bedc-15fdf30e6024
+    reviewed: 29ce7c5079c65d1ef89519449d523bd0cec26291d8e5d61df3b5151cdf195fd1
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "the_simulator_answers_which_commit_two_revisions_both_hold_as_real_git_does"
+        body: 39aeba546b162362ee5275c32972e590bb54358c0b44277db843e1271e4ed22d
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "the_store_learns_the_same_common_commits_from_the_simulator_and_real_git"
+        body: 53291520065243f54222bcc1c155f74ee6fc7e51c4be8275c0d7dbfda411d1c0
+      - file: "crates/yardlog-store/tests/ancestry_contract/took_over.rs"
+        name: "a_head_that_names_a_commit_the_repository_does_not_hold_stands_for_no_head"
+        body: 9875dd29ae41c69da3579f5289a720da122c161e24a7a06190000b6fb234b524
+  - node: 01a2c545-8b32-707b-bedc-15fe783dfc54
+    reviewed: c1d4f92fe9c6d9bff6a6665d59d7093f29d310a95e9e50c7b330aea48406f662
+    tests:
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "the_simulator_answers_how_commits_descend_from_each_other_as_real_git_does"
+        body: 98a36cc9d30fd4c2c041a5a2de3614677583e53e1d3f421ab9c48088c8664b4d
+  - node: 01a2c545-8b32-707b-bedc-15ffe59b5aed
+    reviewed: 1afb189a0b6b690991ddd52b0630fcab074b4a84033e9558cd96ce0dbbe7a4a3
+    tests:
+      - file: "crates/yardlog-store/tests/reached_contract.rs"
+        name: "the_simulator_answers_which_commit_of_a_revision_brought_a_text_as_real_git_does"
+        body: 02bb8085a827cf5b2ab68a8b317a4e1be5062c88790db6b94e3e09e152f71cd8
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "the_simulator_answers_which_commit_two_revisions_both_hold_as_real_git_does"
+        body: 39aeba546b162362ee5275c32972e590bb54358c0b44277db843e1271e4ed22d
+      - file: "crates/yardlog-store/tests/ancestry_contract/mod.rs"
+        name: "the_simulator_answers_how_commits_descend_from_each_other_as_real_git_does"
+        body: 98a36cc9d30fd4c2c041a5a2de3614677583e53e1d3f421ab9c48088c8664b4d
   - node: 01a25769-5c33-70f3-947d-6294617aa41d
     reviewed: 85477d1c3cd0027509faa25735f9fd2e5d38282abb9fdca148670faa061bdfb3
     tests:
@@ -36040,7 +36082,7 @@ links:
         name: "a_branch_that_pulled_yard_log_in_with_a_merge_before_the_cycle_is_one_the_base_took_over"
         body: 9dce635f8f54c5b570223980d88e4e595981b22afce93491eb567a4bc7751aef
   - node: 01a2c113-f7ec-7518-9df6-64c473f5690f
-    reviewed: c88f0d73c9d6e081181de2de495b8c7777293692c9afa93b00ff1867b9e8023b
+    reviewed: cf7f830893f440edcb74c7bac62ef92631f02a05388a67cfc80e79d48aae7b4d
     tests:
       - file: "crates/yardlog-store/tests/ancestry_contract/took_over.rs"
         name: "the_base_took_over_a_branch_where_one_commit_of_both_chains_shows_the_merge"
@@ -36054,6 +36096,9 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/endings/taken.rs"
         name: "a_publish_from_the_base_branch_after_a_fast_forward_records_the_newest_commit_both_hold"
         body: dab69de39b236c3adff507811d23147fd8fa16f260157b3c037408b15cc8fcee
+      - file: "crates/yardlog-store/tests/ancestry_contract/took_over.rs"
+        name: "a_branch_that_took_over_a_later_commit_of_the_base_before_the_merge_was_recorded_records_it"
+        body: b2b66f78b643df6360093b8a71b2af5a7d7f26c713a8f9192796324e1221eea7
   - node: 01a2c113-f7ec-7518-9df6-64c535e0c62d
     reviewed: f3b26cb02cdec3a90d463e75372df9055472baccda31d649e200e6bb1152b5ff
     tests:
@@ -36081,6 +36126,15 @@ links:
       - file: "crates/yardlog-store/tests/ancestry_contract/took_over.rs"
         name: "a_branch_named_in_full_is_the_branch_beside_a_tag_of_its_name"
         body: 1e2b70a8acb3f57fa89282f93a6db004089fb8c3c1e22ddd38d238705bb8c525
+  - node: 01a2c545-8b33-740d-8261-ccdf290901c0
+    reviewed: a25d2ff743a0b15ee9e501284bdc44105770a19cec1a1d68124a2ab8174dc802
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/taken.rs"
+        name: "a_publish_in_a_clone_that_holds_neither_the_branch_nor_its_recorded_head_records_the_merge"
+        body: 0973853710faf39c16fadffd66359dc6a49513753b7e064d9a8fdcc590a1ec2d
+      - file: "crates/yardlog-store/tests/ancestry_contract/took_over.rs"
+        name: "a_head_that_names_a_commit_the_repository_does_not_hold_stands_for_no_head"
+        body: 9875dd29ae41c69da3579f5289a720da122c161e24a7a06190000b6fb234b524
   - node: 01a2c049-eab2-7572-a70c-a2280b5138d6
     reviewed: 482dd748323dd7752a5881082a96f60d7a9830cbb28111ad4303195e13122bc0
     tests:

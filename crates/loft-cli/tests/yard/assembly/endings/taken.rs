@@ -6,8 +6,8 @@
 use software_plant::Clock;
 
 use super::{
-    CUT, NOTE, approved_to_ship, fast_forwarded, last_cycle, merging, page_read, paths, published,
-    read_at, taken_over,
+    CUT, NOTE, approved_to_ship, fast_forwarded, last_cycle, merging, on_its_base, page_read,
+    paths, published, read_at, taken_over,
 };
 use crate::common::EPOCH;
 use crate::common::yard::on_head;
@@ -162,6 +162,25 @@ fn a_publish_after_the_assembly_s_branch_was_deleted_takes_the_head_its_cycle_re
     let read = page_read(&yard, &paths.branch);
     let merged = &read["yardLog"]["assembly"]["merged"];
     assert_eq!(merged["commit"], STARTED, "{merged}");
+}
+
+#[test]
+fn a_publish_in_a_clone_that_holds_neither_the_branch_nor_its_recorded_head_records_the_merge() {
+    let mut yard = approved_to_ship();
+    let paths = paths(&yard);
+    let recorded = last_cycle(&yard.read("s1", &[]))["head"].clone();
+    assert_eq!(
+        recorded, STARTED,
+        "the cycle under way recorded a full commit id"
+    );
+    // A clone made after the branch was deleted holds the squash on its base branch alone.
+    on_its_base(&mut yard, &paths, "d5d5d5d", EPOCH + 700);
+    yard.clock = Clock::fixed(EPOCH + 4_000);
+    published(&yard, &paths.branch);
+    let read = page_read(&yard, &paths.branch);
+    let merged = &read["yardLog"]["assembly"]["merged"];
+    assert_eq!(merged["commit"], "d5d5d5d", "{merged}");
+    assert_eq!(merged["mergedAt"], "2026-01-01T00:11:40Z", "{merged}");
 }
 
 #[test]

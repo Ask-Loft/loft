@@ -3,10 +3,11 @@
 //! commit is no merge commit or the head the cycle under way recorded at its start already holds
 //! it. Real git and the simulator must tell the store alike.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use super::{Built, branch, bringing, graph, id, root};
-use crate::common::{OURS, Scratch, initialized, root_file, root_text, simulated};
+use crate::common::{ABSENT, OURS, Scratch, initialized, root_file, root_text, simulated};
+use software_plant::GitScenario;
 use software_plant::real_git::real_git;
 use yardlog_store::ancestry::Heads;
 use yardlog_store::git::YardGit;
@@ -100,19 +101,24 @@ type Case = (
     Option<&'static str>,
 );
 
+/// The simulator, given the commits of the repository `dir` that [`repository`] made, and how each
+/// of [`LOGS`] reached `main` and its own branch.
+fn scenario(dir: &Path) -> GitScenario {
+    LOGS.into_iter().fold(graph(dir), |scenario, name| {
+        let brought = bringing(scenario, dir, "main", name);
+        bringing(brought, dir, &branch(name), name)
+    })
+}
+
 /// Asserts that the store learns each of `cases` from real git and from the simulator, given the
 /// same commits.
 fn assert_told(cases: &[Case]) {
     let scratch = Scratch::new();
     let dir = repository(&scratch);
     let plant = Scratch::new();
-    let scenario = LOGS.into_iter().fold(graph(&dir), |scenario, name| {
-        let brought = bringing(scenario, &dir, "main", name);
-        bringing(brought, &dir, &branch(name), name)
-    });
     for git in [
         YardGit::from_command(real_git),
-        simulated(&scenario, &plant.0),
+        simulated(&scenario(&dir), &plant.0),
     ] {
         for (name, heads, recorded, took) in cases {
             let root = root_file(&root(name), OURS);
@@ -209,4 +215,58 @@ fn a_branch_named_in_full_is_the_branch_beside_a_tag_of_its_name() {
         let told = git.took_over(&built.repo, "main", &heads, &root, &merge);
         assert_eq!(told.unwrap(), took, "{name}");
     }
+}
+
+#[test]
+fn a_head_that_names_a_commit_the_repository_does_not_hold_stands_for_no_head() {
+    let scratch = Scratch::new();
+    let dir = repository(&scratch);
+    let plant = Scratch::new();
+    let pulled = format!("refs/heads/{}", branch("pulled"));
+    for git in [
+        YardGit::from_command(real_git),
+        simulated(&scenario(&dir), &plant.0),
+    ] {
+        let told = |name: &str, names: &[&str], recorded: Option<&str>| {
+            let root = root_file(&root(name), OURS);
+            let merge = git.own_merge(&dir, "main", &branch(name), &root);
+            let heads = Heads { names, recorded };
+            let merge = merge.unwrap().unwrap();
+            git.took_over(&dir, "main", &heads, &root, &merge).unwrap()
+        };
+        for absent in ABSENT {
+            // A publish once the branch was deleted, in a clone that never held the head the cycle
+            // recorded.
+            let gone = ["refs/heads/feat/missing", absent];
+            assert_eq!(told("forwarded", &gone, Some(absent)), None, "{absent}");
+            // A merge commit stays the merge.
+            assert_eq!(told("pulled", &[&pulled], Some(absent)), None, "{absent}");
+        }
+    }
+}
+
+#[test]
+fn a_branch_that_took_over_a_later_commit_of_the_base_before_the_merge_was_recorded_records_it() {
+    let scratch = Scratch::new();
+    let repo = initialized(&scratch, "repo");
+    let built = Built {
+        dir: &scratch,
+        repo,
+    };
+    built.commit("start.txt", "start");
+    built.opened("x");
+    built.take_over("main", &branch("x"));
+    built.commit("main.txt", "later");
+    // A history of one line tells no commit of `main`'s own from one of the branch's.
+    built.take_over(&branch("x"), "main");
+    let git = YardGit::from_command(real_git);
+    let root = root_file(&root("x"), OURS);
+    let merge = git.own_merge(&built.repo, "main", &branch("x"), &root);
+    let own = format!("refs/heads/{}", branch("x"));
+    let heads = Heads {
+        names: &[&own],
+        recorded: None,
+    };
+    let told = git.took_over(&built.repo, "main", &heads, &root, &merge.unwrap().unwrap());
+    assert_eq!(told.unwrap(), Some(id(&built.repo, "main")));
 }

@@ -147,10 +147,21 @@ pub(super) fn answer<'a>(
         }
         (AncestryCall::CommonCommit, None) => {
             let unknown = if named(one).is_none() { one } else { other };
+            if full_id(unknown) {
+                return Reply::fail(128, format!("fatal: Not a valid commit name {unknown}\n"));
+            }
             return not_an_object(unknown);
         }
         (AncestryCall::Chain | AncestryCall::Changed, None) => {
-            return Reply::fail(128, format!("fatal: bad revision '{one}..{other}'\n"));
+            let ids_alone = [one, other]
+                .into_iter()
+                .all(|end| named(end).is_some() || full_id(end));
+            let message = if ids_alone {
+                format!("fatal: Invalid revision range {one}..{other}\n")
+            } else {
+                format!("fatal: bad revision '{one}..{other}'\n")
+            };
+            return Reply::fail(128, message);
         }
         (AncestryCall::Chain, Some((from, to))) => (ancestry.chain(from, to).into_iter())
             .map(|commit| dated(ancestry, commit))
@@ -161,6 +172,13 @@ pub(super) fn answer<'a>(
             .collect(),
     };
     Reply::ok(lines)
+}
+
+/// Whether git reads `revision` as a full commit id, 40 hexadecimal digits in either case, which it
+/// looks up as an object and never as a name; for one it does not hold, it answers with its
+/// messages for an object it lacks rather than for a name that names nothing.
+pub(super) fn full_id(revision: &str) -> bool {
+    revision.len() == 40 && revision.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
 /// The line `rev-list --parents --timestamp` prints of `commit`: the time it was made at, its id

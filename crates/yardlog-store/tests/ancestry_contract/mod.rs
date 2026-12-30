@@ -13,8 +13,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use crate::common::{
-    OURS, Scratch, commits, dated, descending, initialized, reply, root_file, root_text, simulated,
-    unborn,
+    ABSENT, OURS, Scratch, commits, dated, descending, initialized, reply, root_file, root_text,
+    simulated, unborn,
 };
 use software_plant::GitScenario;
 use software_plant::real_git::{git, git_output, real_git};
@@ -362,12 +362,13 @@ fn common_commit_call(one: &str, other: &str) -> Vec<String> {
 
 /// The revisions of which it is asked which commit they and `main` both hold: each branch of a Yard
 /// Log, by its name and named in full, the branch checked out, one that shares no commit with it,
-/// and two that name no commit.
+/// and those that name no commit, by a name or by a commit id.
 fn compared() -> Vec<String> {
     let own = UNMERGED.into_iter().chain(OWN).map(branch);
     let own = own.flat_map(|branch| [format!("refs/heads/{branch}"), branch]);
     let others = ["main", LONE, "missing", "refs/heads/missing"];
-    own.chain(others.map(str::to_owned)).collect()
+    own.chain(others.into_iter().chain(ABSENT).map(str::to_owned))
+        .collect()
 }
 
 #[test]
@@ -379,6 +380,10 @@ fn the_simulator_answers_which_commit_two_revisions_both_hold_as_real_git_does()
         common_commit_call(LONE, "HEAD"),
         common_commit_call("missing", "gone"),
     ];
+    for absent in ABSENT {
+        calls.push(common_commit_call("missing", absent));
+        calls.push(common_commit_call(absent, "missing"));
+    }
     for revision in compared() {
         calls.push(common_commit_call("main", &revision));
         calls.push(common_commit_call(&revision, "main"));
@@ -406,7 +411,8 @@ fn the_store_learns_the_same_common_commits_from_the_simulator_and_real_git() {
         assert_eq!(shared("main", &own), id("feat/own~1"));
         assert_eq!(shared(&own, "main"), id("feat/own~1"));
         assert_eq!(shared("main", "HEAD"), id("main"));
-        for none in [LONE, "missing", "refs/heads/feat/gone", "", "--all"] {
+        let named = [LONE, "missing", "refs/heads/feat/gone", "", "--all"];
+        for none in named.into_iter().chain(ABSENT) {
             assert_eq!(shared("main", none), None, "{none}");
             assert_eq!(shared(none, "main"), None, "{none}");
         }
@@ -417,12 +423,15 @@ fn the_store_learns_the_same_common_commits_from_the_simulator_and_real_git() {
 fn the_simulator_answers_how_commits_descend_from_each_other_as_real_git_does() {
     let repository = Scratch::new();
     let (dir, _) = merged(&repository);
-    let mut calls = vec![
-        chain_call("missing", "main"),
-        chain_call("main", "missing"),
-        changed_call("missing", "main", "own"),
-        changed_call("main", "missing", "own"),
-    ];
+    let mut calls = vec![chain_call(ABSENT[0], ABSENT[1])];
+    for unknown in ["missing"].into_iter().chain(ABSENT) {
+        calls.push(chain_call(unknown, "main"));
+        calls.push(chain_call("main", unknown));
+        calls.push(changed_call(unknown, "main", "own"));
+        calls.push(changed_call("main", unknown, "own"));
+        calls.push(chain_call("missing", unknown));
+        calls.push(chain_call(unknown, "missing"));
+    }
     for commit in commits(&dir) {
         calls.push(chain_call(&commit.commit, "main"));
     }

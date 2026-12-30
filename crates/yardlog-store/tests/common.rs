@@ -89,6 +89,15 @@ pub const OURS: &str = "019a0000-0000-7000-8000-000000000001";
 /// The key of another Yard Log, opened earlier.
 pub const OTHER: &str = "019a0000-0000-7000-8000-000000000002";
 
+/// Full commit ids, in either case, that name no commit the git contracts' repositories hold, as
+/// the head a cycle recorded in a clone that never fetched it; and a shorter one, which git reads
+/// as a name.
+pub const ABSENT: [&str; 3] = [
+    "0123456789abcdef0123456789abcdef01234567",
+    "0123456789ABCDEF0123456789ABCDEF01234567",
+    "0123456",
+];
+
 /// The text of a root whose key is `key`, as far as git is asked about it.
 pub fn root_text(key: &str) -> String {
     format!("format: yardlog/5\nkey: {key}\nbranch: feat/x\n")

@@ -374,10 +374,15 @@ fn holds(repository: &Repository, text: &str, revision: &str, path: &str) -> Rep
 
 /// What the `log` of [`YardCall::Brought`] prints: the id, the time and the parents of the latest
 /// commit of the revision that brought the text into the path, on a line, or nothing where none
-/// did; or git's error for a revision that names no commit.
+/// did; or git's error for a revision that names no commit, a full commit id's its own.
 fn brought(repository: &Repository, text: &str, revision: &str, path: &str) -> Reply {
     let Some(branch) = placed(repository, revision) else {
-        return Reply::fail(128, format!("fatal: bad revision '{revision}'\n"));
+        let message = if ancestry::full_id(revision) {
+            format!("fatal: bad object {revision}\n")
+        } else {
+            format!("fatal: bad revision '{revision}'\n")
+        };
+        return Reply::fail(128, message);
     };
     let yard = &repository.yard;
     let Some((id, at)) = yard.brought.get(&format!("{branch}:{path}:{text}")) else {
