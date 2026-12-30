@@ -39,8 +39,9 @@ pub const CONFIG_GET: [&str; 2] = ["config", "--get"];
 /// scope; exit 1 when it is unset, and 128 when git reads no boolean in it.
 pub const CONFIG_BOOL: [&str; 3] = ["config", "--type=bool", "--get"];
 /// Whether the file at a path of a revision holds a text, completed by the text, the revision, `--`
-/// and the path; exit 1 when it does not or the revision has no such path, and 128, `unable to
-/// resolve revision`, for a revision that names no commit.
+/// and the path; exit 1 when it does not or the revision has no such path, and 128 for a revision
+/// that names no commit git holds: `unable to resolve revision`, or for a full commit id `unable to
+/// parse object`.
 pub const HOLDS: [&str; 4] = ["grep", "-q", "-F", "-e"];
 /// The subject of each entry of a reference's reflog, newest first, completed by the reference
 /// and `--`; exit 128, `bad revision`, for a reference with no reflog.
@@ -55,8 +56,12 @@ pub const HEAD_COMMIT: [&str; 4] = ["rev-parse", "-q", "--verify", "HEAD"];
 pub use crate::commits::COMMITS;
 /// The start of git's messages for a range whose start names no commit it holds.
 const UNKNOWN_RANGE: [&str; 2] = ["fatal: Invalid revision range", "fatal: ambiguous argument"];
-/// The start of the message of git's `grep` for a revision that names no commit.
-const UNKNOWN_REVISION: &str = "fatal: unable to resolve revision";
+/// The starts of the messages of git's `grep` for a revision that names no commit it holds: a name,
+/// and a full commit id, which git looks up as an object.
+const UNKNOWN_REVISION: [&str; 2] = [
+    "fatal: unable to resolve revision",
+    "fatal: unable to parse object",
+];
 
 /// The subject git gives the reflog entry that created a branch, before what it was created from.
 const CREATED_FROM: &str = "branch: Created from ";
@@ -273,7 +278,7 @@ impl YardGit {
             .chain([key.as_str(), revision, "--", path.as_str()])
             .collect();
         let output = self.run(dir, &call)?;
-        if said(&output, UNKNOWN_REVISION) {
+        if UNKNOWN_REVISION.iter().any(|start| said(&output, start)) {
             return Ok(false);
         }
         Ok(yes_or_no(&call, output)?)

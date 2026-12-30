@@ -25849,7 +25849,7 @@ links:
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
         body: 51f7f01961bc9188594986a22b0021901c63aebf3ec2cd80eaa92c8d7e6b3f90
   - node: 01a164cf-8fd5-7533-a02e-c053f8d7d124
-    reviewed: f89d30edd72c1cda8783cca9e5e8ea66b73d183ce41e49ffa104d1da9c810e76
+    reviewed: 0c335e5e873f9f2c04119f291eea8f41ce0f717ba41c157f7f12afa9b82ae3f1
     tests:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
@@ -25981,8 +25981,11 @@ links:
         name: "before_the_first_commit_the_simulator_and_real_git_find_no_commit_to_start_from"
         body: 6f610408692b993efd9b59e2f3edd956c95ab69f1154220216739819338f102a
   - node: 01a2c16e-bfa3-72f3-8dd6-5b69a7819ebd
-    reviewed: 53575a85d07e1374af4779f8f2c33fd20f3b89b5acaad702a9ec0760258c9c2a
+    reviewed: de7f2b489be46b497b5db950f8a58acb8b8fdc052d30de1a03e50b384ee552b1
     tests:
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
+        name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
+        body: 51f7f01961bc9188594986a22b0021901c63aebf3ec2cd80eaa92c8d7e6b3f90
       - file: "crates/yardlog-store/tests/reached_contract.rs"
         name: "the_simulator_answers_which_commit_of_a_revision_brought_a_text_as_real_git_does"
         body: 44e75f17d620323285b13fafd038b1ebd313eacfce699e2c5746c848a17a436c

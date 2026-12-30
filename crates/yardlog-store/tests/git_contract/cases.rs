@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::common::{OTHER, OURS, Scratch, root_text};
+use crate::common::{ABSENT as NO_COMMITS, OTHER, OURS, Scratch, root_text};
 use software_plant::GitScenario;
 use software_plant::real_git::git;
 use yardlog_store::git::{
@@ -34,11 +34,13 @@ pub fn committed(dir: &Scratch) -> PathBuf {
 /// The reflog of `main` once `committed` made its one commit.
 const STARTED: [&str; 1] = ["commit (initial): start"];
 
-/// The simulator's `branch` checked out at the commit of [`committed`], which holds [`MAIN`].
+/// The simulator's `branch` checked out at the commit of [`committed`], which holds [`MAIN`], as
+/// `main` does.
 fn at_start(branch: &str) -> GitScenario {
     GitScenario::clean_on(branch)
         .committed("start", &[])
         .holding("HEAD", MAIN, &root_text(OURS))
+        .holding("main", MAIN, &root_text(OURS))
 }
 
 fn clean(_: &Path) -> GitScenario {
@@ -316,5 +318,10 @@ pub fn calls() -> Vec<Vec<&'static str>> {
         holds(OTHER, "HEAD", ":/.yard/main/yardlog.yaml"),
         holds(OURS, "HEAD", ":/.yard/other/yardlog.yaml"),
         holds(OURS, "gone", ":/.yard/main/yardlog.yaml"),
+        holds(OURS, "refs/heads/main", ":/.yard/main/yardlog.yaml"),
+        holds(OURS, "refs/heads/nope", ":/.yard/main/yardlog.yaml"),
+        holds(OURS, NO_COMMITS[0], ":/.yard/main/yardlog.yaml"),
+        holds(OURS, NO_COMMITS[1], ":/.yard/main/yardlog.yaml"),
+        holds(OURS, NO_COMMITS[2], ":/.yard/main/yardlog.yaml"),
     ]
 }

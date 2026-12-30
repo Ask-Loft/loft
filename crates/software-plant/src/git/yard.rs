@@ -386,16 +386,22 @@ fn placed<'a>(repository: &'a Repository, revision: &'a str) -> Option<&'a str> 
 }
 
 /// What the `grep` of [`YardCall::Holds`] answers: whether the file at the path of the revision, or
-/// of the branch it names, holds the text; or git's error for a revision that names no commit.
+/// of the branch it names, or of `HEAD` for the branch checked out, holds the text; or git's error
+/// for a revision that names no commit, a full commit id's its own.
 fn holds(repository: &Repository, text: &str, revision: &str, path: &str) -> Reply {
-    let Some(branch) = named(repository, revision) else {
-        return Reply::fail(
-            128,
-            format!("fatal: unable to resolve revision: {revision}\n"),
-        );
+    let Some(branch) = placed(repository, revision) else {
+        let message = if ancestry::full_id(revision) {
+            format!("fatal: unable to parse object: {revision}\n")
+        } else {
+            format!("fatal: unable to resolve revision: {revision}\n")
+        };
+        return Reply::fail(128, message);
     };
     let files = &repository.yard.files;
-    let mut held = [revision, branch].into_iter();
+    let checked_out = repository.branch.as_deref() == Some(branch);
+    let mut held = [revision, branch]
+        .into_iter()
+        .chain(checked_out.then_some("HEAD"));
     match held.find_map(|revision| files.get(&format!("{revision}:{path}"))) {
         Some(file) if file.contains(text) => Reply::ok(""),
         _ => Reply::fail(1, ""),
