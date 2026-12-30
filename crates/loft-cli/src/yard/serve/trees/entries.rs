@@ -3,7 +3,6 @@
 //! labels file, which a publish writes, and read again only once either stamp moves.
 
 use std::collections::{HashMap, HashSet};
-use std::fs;
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -17,7 +16,7 @@ use yardlog_store::{Place, YARD};
 use super::merges::{Listing, Merges};
 use super::running::Writers;
 use crate::yard::page::sessions::Heard;
-use crate::yard::serve::watch::{FileStamp, stamp_of};
+use crate::yard::serve::watch::{FileStamp, stamp_at};
 
 /// What the list says of one Yard Log, as its files alone give it.
 #[derive(Clone, Default)]
@@ -98,12 +97,7 @@ impl Entries {
     ) -> Summary {
         let key = (place.tree.clone(), branch.to_owned());
         let folder = place.tree.join(YARD).join(branch);
-        let stamp_at = |name| {
-            fs::metadata(folder.join(name))
-                .ok()
-                .map(|meta| stamp_of(&meta))
-        };
-        let stamp = stamp_at(ROOT).map(|root| (root, stamp_at(LABELS)));
+        let stamp = stamp_at(&folder.join(ROOT)).map(|root| (root, stamp_at(&folder.join(LABELS))));
         let mut kept = self.kept();
         if let (Some(stamp), Some(entry)) = (stamp, kept.get(&key))
             && entry.stamp == stamp

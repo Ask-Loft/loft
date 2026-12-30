@@ -26,7 +26,7 @@ use crate::yard::branch::{Branch, log_of, revision_of};
 use crate::yard::caller::{Caller, Continuations, LastRead};
 use crate::yard::failure::{self, Failure};
 use crate::yard::page::briefing::{Where, briefing};
-use crate::yard::page::render_log::{Selection, closed_by, root, stages, submissions};
+use crate::yard::page::render_log::{OPEN, Selection, root, stages, submissions};
 use crate::yard::page::render_spec_diff;
 use crate::yard::session::guard::root_at;
 use crate::yard::session::{session_files, totals};
@@ -88,7 +88,7 @@ pub fn briefing_of(dir: &Path, agent: Runner, port: u16) -> Result<Value, Failur
     };
     let mut briefing = document(dir, args)?;
     // Where Yard Log is open, the guards act, and an unknown level of theirs is named.
-    let note = (briefing["yardLog"]["closedBy"] == "open")
+    let note = (briefing["yardLog"]["closedBy"] == OPEN)
         .then(|| crate::yard::session::guard::unknown_level(Path::new(briefing["tree"].as_str()?)))
         .flatten();
     if let (Some(note), Some(text)) = (note, briefing["context"]["text"].as_str()) {
@@ -172,7 +172,7 @@ pub fn document(dir: &Path, args: ReadArgs) -> Result<Value, Failure> {
             ignored: fields["ignored"] == true,
             closed: fields["yardLog"]["closedBy"]
                 .as_str()
-                .is_some_and(|by| by != closed_by(false, false)),
+                .is_some_and(|by| by != OPEN),
             since: before.unwrap_or(0),
         };
         fields["context"] = briefing(briefed.as_ref(), caller.agent(), &continuations, &at);
@@ -354,7 +354,7 @@ fn absent(mut fields: Value, branch: &Branch) -> Value {
         "title": branch.store.branch(),
         "branch": branch.store.branch(),
         "format": Format::CURRENT.to_string(),
-        "closedBy": "open",
+        "closedBy": OPEN,
         "merged": [],
     });
     fields["stages"] = json!([]);
@@ -366,7 +366,7 @@ fn absent(mut fields: Value, branch: &Branch) -> Value {
 fn summary(fields: &Value) -> String {
     let stages = fields["stages"].as_array().map_or(0, Vec::len);
     let closed = match fields["yardLog"]["closedBy"].as_str() {
-        Some(by) if by != closed_by(false, false) => format!(", closed by the {by}"),
+        Some(by) if by != OPEN => format!(", closed by the {by}"),
         _ => String::new(),
     };
     format!(

@@ -40,10 +40,7 @@ pub fn root(log: &YardLog, on_base: bool) -> Value {
     if let Some(closed) = &root.closed {
         fields.insert("closed".to_owned(), act(closed));
     }
-    // The record of the merge the base branch showed closes Yard Log as the merge.
-    let seen = ship::closed_by_seen_merge(log);
-    let by = closed_by(log.is_closed() && !seen, on_base || seen);
-    fields.insert("closedBy".to_owned(), json!(by));
+    fields.insert("closedBy".to_owned(), json!(closed_by(log, on_base)));
     let merged: Vec<String> = root.merged.iter().map(ToString::to_string).collect();
     fields.insert("merged".to_owned(), json!(merged));
     if let Some(assembly) = super::render_assembly::section(log, on_base) {
@@ -52,12 +49,18 @@ pub fn root(log: &YardLog, on_base: bool) -> Value {
     Value::Object(fields)
 }
 
-/// How Yard Log is closed: by an agent, by the merge into the base branch, or not at all.
-pub const fn closed_by(closed: bool, by_merge: bool) -> &'static str {
-    match (closed, by_merge) {
+/// What stands in place of how Yard Log is closed where nothing closed it.
+pub const OPEN: &str = "open";
+
+/// How Yard Log is closed, where `on_base` says whether its base branch holds it: by an agent; by
+/// the merge into the base branch, as the record of the merge that branch showed closes it too; or
+/// not at all.
+fn closed_by(log: &YardLog, on_base: bool) -> &'static str {
+    let seen = ship::closed_by_seen_merge(log);
+    match (log.is_closed() && !seen, on_base || seen) {
         (true, _) => "agent",
         (false, true) => "merge",
-        (false, false) => "open",
+        (false, false) => OPEN,
     }
 }
 

@@ -193,13 +193,9 @@ pub(super) fn answer<'a>(
     ancestry: &Ancestry,
     named: impl Fn(&'a str) -> Option<&'a str>,
 ) -> Reply {
-    if call == AncestryCall::PastTips {
-        return match named(operands[0]) {
-            Some(branch) => Reply::ok(ancestry.past_tips_of(branch)),
-            None => Reply::fail(128, format!("fatal: bad revision '{}'\n", operands[0])),
-        };
-    }
-    let (one, other) = (operands[0], operands[1]);
+    let one = operands[0];
+    // The call for a branch's past tips takes that one name.
+    let other = operands.get(1).copied().unwrap_or(one);
     let Some((from, to)) = named(one).zip(named(other)) else {
         return unknown(call, one, other, named);
     };
@@ -218,8 +214,8 @@ pub(super) fn answer<'a>(
     Reply::ok(lines)
 }
 
-/// What git answers to a call of two revisions, `one` and `other`, either of which names no commit
-/// the scenario gives, where `named` gives the name a scenario scripts a revision under. A range
+/// What git answers to a call of `one` and `other`, either of which names no commit the scenario
+/// gives, where `named` gives the name a scenario scripts a revision under. A range
 /// whose ends both name a commit or are full commit ids is invalid, and any other names a bad
 /// revision; `merge-base` tells of the first of its revisions that names no commit.
 fn unknown<'a>(
@@ -243,6 +239,7 @@ fn unknown<'a>(
             format!("fatal: Invalid symmetric difference expression {one}...{other}\n")
         }
         AncestryCall::Unmatched => format!("fatal: bad revision '{one}...{other}'\n"),
+        AncestryCall::PastTips => format!("fatal: bad revision '{one}'\n"),
         _ if ids_alone => format!("fatal: Invalid revision range {one}..{other}\n"),
         _ => format!("fatal: bad revision '{one}..{other}'\n"),
     };

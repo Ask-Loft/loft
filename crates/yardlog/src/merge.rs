@@ -153,17 +153,15 @@ fn join_assembly(ours: Option<&Assembly>, theirs: Option<&Assembly>) -> Option<B
 /// request as merged, the forge gave its merge, whose commit is kept, as in one Yard Log it takes
 /// the place of the base branch's, with the earlier of the times the copies give.
 fn join_merged(ours: &Assembly, theirs: &Assembly) -> Option<Merged> {
-    let held = || {
-        let copies = [ours, theirs].into_iter();
-        copies.filter_map(|copy| Some((source(copy), copy.merged.as_ref()?)))
-    };
-    let recorded = |(_, merged): &(MergeSource, &Merged)| (merged.act.at, merged.act.revision);
-    let (_, first) = held().min_by_key(recorded)?;
-    let mut kept = first.clone();
-    let given = held().filter(|(source, _)| *source == MergeSource::Forge);
-    if let Some((_, forge)) = given.min_by_key(recorded) {
+    let mut held: Vec<(MergeSource, &Merged)> = [ours, theirs]
+        .into_iter()
+        .filter_map(|copy| Some((source(copy), copy.merged.as_ref()?)))
+        .collect();
+    held.sort_by_key(|(_, merged)| (merged.act.at, merged.act.revision));
+    let mut kept = held.first()?.1.clone();
+    if let Some((_, forge)) = (held.iter()).find(|(source, _)| *source == MergeSource::Forge) {
         kept.commit.clone_from(&forge.commit);
-        kept.at = held().filter_map(|(_, merged)| merged.at).min();
+        kept.at = held.iter().filter_map(|(_, merged)| merged.at).min();
     }
     Some(kept)
 }
