@@ -335,6 +335,9 @@ fn a_monitoring_binding_is_read_without_looking_up_what_it_names() {
         ("    event: http_request\n", "    event: http_response\n"),
         ("    measure: duration_ms\n", "    measure: wait_ms\n"),
         ("      - dimension: route\n", "      - dimension: path\n"),
+        // `search` holds `text: true`, so it can declare no dimension of this name.
+        ("      - dimension: country\n", "      - dimension: text\n"),
+        ("      - dimension: outcome\n", "      - dimension: text\n"),
         (
             "    sources:\n      - shelf-server.eu_1\n",
             "    sources:\n      - shelf-client\n",

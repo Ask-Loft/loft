@@ -14222,31 +14222,37 @@ links:
     tests:
       - file: "crates/loftspec/tests/monitoring/bindings.rs"
         name: "a_monitoring_binding_is_read_without_looking_up_what_it_names"
-        body: bd79c783a2f5292b07babb20c563ff31748564b6e1d2b26b0fe711780718405b
+        body: c8655bbf8654ba7c11428d318d3204f25797a1b2d067605fe3a332abf964053c
   - node: 01a2bbfa-c1d6-73ab-811b-538b64f5d1ee
     reviewed: 9a5ae5bfd2b2d9fc471445746473222470267939fc71ecceadfbeea1d7119c2e
     tests:
       - file: "crates/loftspec/tests/monitoring/bindings.rs"
         name: "a_monitoring_binding_is_read_without_looking_up_what_it_names"
-        body: bd79c783a2f5292b07babb20c563ff31748564b6e1d2b26b0fe711780718405b
+        body: c8655bbf8654ba7c11428d318d3204f25797a1b2d067605fe3a332abf964053c
   - node: 01a2bbfa-c1d6-73ab-811b-538c9ac31816
     reviewed: 9ea24b436f98ea4944bfc4395f322dd37f396b398630c4492ea4a1cad625785b
     tests:
       - file: "crates/loftspec/tests/monitoring/bindings.rs"
         name: "a_monitoring_binding_is_read_without_looking_up_what_it_names"
-        body: bd79c783a2f5292b07babb20c563ff31748564b6e1d2b26b0fe711780718405b
+        body: c8655bbf8654ba7c11428d318d3204f25797a1b2d067605fe3a332abf964053c
+  - node: 01a2c767-4d2b-7354-a977-bb3cd6e96bc3
+    reviewed: 65279161b7b25971efac0a6fc5a1f465981b6a1fad2d09221a6235bd5c1c4135
+    tests:
+      - file: "crates/loftspec/tests/monitoring/bindings.rs"
+        name: "a_monitoring_binding_is_read_without_looking_up_what_it_names"
+        body: c8655bbf8654ba7c11428d318d3204f25797a1b2d067605fe3a332abf964053c
   - node: 01a2bbfa-c1d6-73ab-811b-538da2aa771d
     reviewed: 3abd534644ea596e9b2e071d2fe5dc0aec846bd2750a22494542ea6d51d7ad20
     tests:
       - file: "crates/loftspec/tests/monitoring/bindings.rs"
         name: "a_monitoring_binding_is_read_without_looking_up_what_it_names"
-        body: bd79c783a2f5292b07babb20c563ff31748564b6e1d2b26b0fe711780718405b
+        body: c8655bbf8654ba7c11428d318d3204f25797a1b2d067605fe3a332abf964053c
   - node: 01a2bbfe-dde1-76cf-8d95-9121caf597c9
     reviewed: 34c64be69779f41f5181253798b6a46839e03870a67d98b79fc8087cc0df9785
     tests:
       - file: "crates/loftspec/tests/monitoring/bindings.rs"
         name: "a_monitoring_binding_is_read_without_looking_up_what_it_names"
-        body: bd79c783a2f5292b07babb20c563ff31748564b6e1d2b26b0fe711780718405b
+        body: c8655bbf8654ba7c11428d318d3204f25797a1b2d067605fe3a332abf964053c
   - node: 01a2bbfa-c1d6-73ab-811b-539094d2b6d5
     reviewed: 1a4590c554b82659c9005dae813caa4879a2afb923c6b497b71c0052dcaa34aa
     tests:
@@ -14652,12 +14658,6 @@ links:
       - file: "crates/loftspec/tests/monitoring/names.rs"
         name: "a_name_that_an_event_kind_declares_twice_is_an_error_at_the_second"
         body: 597534f05ae2bfc20440c693c89c7b12264cde8db6ddb7f96dd147b6635405fe
-  - node: 01a2c30e-fea7-75b7-81f7-546ca1030d33
-    reviewed: 399bf03e8c684c5efa86e42980cbbf1e3d2755f33689cb729ee7cce0b9ed6646
-    tests:
-      - file: "crates/loftspec/tests/monitoring/names.rs"
-        name: "a_dimension_named_text_beside_a_free_text_is_an_error_at_the_second_of_the_two"
-        body: a2dea5439a88a3e96b4b5e3837f2ee86bd075d3825b200c93411ba50e9ee5a71
   - node: 01a2bbfa-c1d6-73ab-811b-53c8cd7bedb6
     reviewed: b5c46ef828b75b6d2ad681bd7ec8a79df7e81aa752c18b66ad4d5e291bb5d1d5
     tests:
@@ -14670,6 +14670,24 @@ links:
       - file: "crates/loftspec/tests/monitoring/names.rs"
         name: "an_event_source_an_event_kind_and_a_monitoring_binding_may_share_a_name"
         body: 308dea5dce5d8e6f1ad83e84a58013b1a1e13a946ea7beb197c128c7cb461613
+  - node: 01a2c30e-fea7-75b7-81f7-546ca1030d33
+    reviewed: 339a6e1d542abe0a6ac28785026fe3616a79c72fc52f8d729c5f5ec42000bfbb
+    tests:
+      - file: "crates/loftspec/tests/monitoring/names.rs"
+        name: "a_dimension_named_text_beside_a_free_text_is_an_error_at_the_second_of_the_two"
+        body: f0099a4a07a637c3818d9175bb96884dcf55d2dbe3e96e67f2f99acbf3105c65
+  - node: 01a2c767-4d2c-7339-8f86-b841d15c1555
+    reviewed: 1389d63e3c1373d49b49c1c50c13cdb758786aeafde79664d872b9d33aa4d167
+    tests:
+      - file: "crates/loftspec/tests/monitoring/names.rs"
+        name: "a_dimension_named_text_beside_a_free_text_is_an_error_at_the_second_of_the_two"
+        body: f0099a4a07a637c3818d9175bb96884dcf55d2dbe3e96e67f2f99acbf3105c65
+  - node: 01a2c767-4d2c-7339-8f86-b842b6599175
+    reviewed: 4582956293898fb6343b4f3b4ffb393c64a12b408dc19a6ce54e0a029408c0ea
+    tests:
+      - file: "crates/loftspec/tests/monitoring/names.rs"
+        name: "a_dimension_named_text_is_read_in_an_event_kind_that_carries_no_free_text"
+        body: faf6064fdc84f904f3e26f2de42f6a3675b76e6cd3752755d7d2b1da74ec83e2
   - node: 01a2bbfa-c1d6-73ab-811b-53caf3f3f3e3
     reviewed: 92a91fdec0932dbbe6cea1611c389cc9c7c8ad0fc7ac3d5ed1ba1d7df8edd647
     tests:
