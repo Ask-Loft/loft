@@ -150,6 +150,8 @@ requirements:
         name: "The refusal names the copy's file."
       - key: 01a2bdf9-4a1f-742a-becc-952115309659
         name: "No merged tree is returned."
+      - key: 01a2c2fb-8df1-775c-8f3d-4b0172dd647d
+        name: "Two sides that each add the copy, with different contents, are refused unless one of them adds it empty."
   - key: 01a158d8-c6e0-708e-a3c7-641c6268fbeb
     statement:
       form: ubiquitous

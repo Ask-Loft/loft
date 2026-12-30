@@ -119,6 +119,8 @@ requirements:
         name: "The error names `<path>` and says that both sides changed the copy of another document's Interface."
       - key: 01a1faaa-a9cf-72d3-a6d9-ef9d419865e6
         name: "`<ours>` is unchanged."
+      - key: 01a2c2fb-8def-778b-8e94-e8903908d1fa
+        name: "Two sides that each add the copy, with different contents, are refused in the same way unless one of them adds it empty."
   - key: 01a2bbfa-c1d3-742c-8532-42101bea56b3
     statement:
       form: unwanted
