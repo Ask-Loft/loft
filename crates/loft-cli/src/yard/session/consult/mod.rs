@@ -20,6 +20,7 @@ mod paths;
 mod places;
 mod readers;
 mod words;
+mod writes;
 
 pub use acting::{ActsFor, acts_for};
 pub use brings::{Brings, Brought, Prior, brings};
@@ -30,7 +31,8 @@ pub use patch::patched;
 pub use paths::{Class, class_in, class_of, ordered};
 pub use places::acts_at;
 pub use readers::{read_paths, runs_in};
-pub use words::{Word, commands_of, loft_names, programs};
+pub use words::{Word, commands_of, loft_names};
+pub use writes::{Target, checker, programs, shell_work};
 
 #[cfg(test)]
 mod tests;

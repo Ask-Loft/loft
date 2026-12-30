@@ -71,6 +71,7 @@ fn assembly_actions() -> Vec<String> {
 /// `loft yard claude hook` takes and the actions of `loft yard assembly`, each of which a mod that
 /// does not know the field passes over.
 fn own(mut fields: Value, acts: &Acts) -> Value {
+    fields["claudeToolDenials"] = json!(true);
     fields["claudeObservations"] = json!(OBSERVATIONS);
     fields["assemblyActions"] = json!(assembly_actions());
     if let Some(home) = Home::from_env() {

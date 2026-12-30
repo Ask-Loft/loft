@@ -158,6 +158,7 @@ export function world(
      * on, those this `loft` runs, and `unreported` as a `loft` older than the list reports none.
      */
     assemblyActions?: readonly string[] | 'unreported'
+    denials?: boolean
   } = {},
 ) {
   const clock = mock.clock(on, { now: Date.UTC(2026, 9, 22, 9, 30, 0) })
@@ -433,17 +434,18 @@ export function world(
         const reported = e.argv.includes('--session') ? (state.sessionTree ?? state.workingTree) : state.workingTree
         const tree = reported === 'unreported' ? {} : { workingTree: reported }
         const listed = state.assemblyActions === 'unreported' ? {} : { assemblyActions: state.assemblyActions }
+        const denying = options.denials ? { claudeToolDenials: true } : {}
         const schema =
           reported === 'unreported'
             ? 'loft-yard-protocol/2'
-            : state.assemblyActions !== 'unreported'
+            : state.assemblyActions !== 'unreported' || options.denials
               ? 'loft-yard-protocol/6'
               : state.observations === undefined
                 ? 'loft-yard-protocol/4'
                 : 'loft-yard-protocol/5'
         const observing = state.observations === undefined ? {} : { claudeObservations: state.observations }
         const home = state.home === undefined ? {} : { home: state.home }
-        return out({ schema, outcome: 'ok', errors: [], protocol: state.protocol, loft: '2.2.1', formats: {}, ...observing, ...listed, ...home, ...tree })
+        return out({ schema, ...denying, outcome: 'ok', errors: [], protocol: state.protocol, loft: '2.2.1', formats: {}, ...observing, ...listed, ...home, ...tree })
       }
       case 'read':
         await state.reading

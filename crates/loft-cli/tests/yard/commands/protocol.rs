@@ -270,6 +270,7 @@ fn one_report_holds_both_the_observation_format_and_that_yard_client_waits() {
     assert_eq!(report["schema"], "loft-yard-protocol/6");
     assert_eq!(report["protocol"], 7);
     assert_eq!(report["claudeObservations"], 1);
+    assert_eq!(report["claudeToolDenials"], true);
     assert_eq!(report["workingTree"]["onRequest"], true);
 }
 

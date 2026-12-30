@@ -22,6 +22,8 @@ requirements:
         name: "The current branch is answered as `git symbolic-ref --quiet --short HEAD` prints it."
       - key: 01a12ff0-f5e5-7095-8fa8-24e322a6cdd6
         name: "The status of a path is answered as `git status --porcelain=v1 -z --untracked-files=all` prints it."
+      - key: 01a2a85e-2838-71e7-9c42-7cff33a98915
+        name: "Porcelain v2 status without renames lists the scripted changed and untracked paths separated by NUL, leaving out ignored untracked files."
       - key: 01a12ff0-f5e5-7095-8fa8-24e476591aad
         name: "The scenario is read from the file that the environment variable `SOFTWARE_PLANT_GIT_SCENARIO` names."
   - key: 01a12ff0-f5e5-7095-8fa8-24e5e160e2e5
@@ -48,6 +50,8 @@ requirements:
         name: "On a detached HEAD, `symbolic-ref` exits 1 and prints nothing."
       - key: 01a12ff0-f5e5-7095-8fa8-24ebb797ea45
         name: "A scripted git error exits with the scripted code and message."
+      - key: 01a2a8d3-f50e-754b-a2cc-d1305509d93b
+        name: "A scripted stall of porcelain v2 status leaves the call running without an answer until its caller stops it."
   - key: 01a13050-9f92-73f0-b7a3-fb6f8f1ab15c
     statement:
       form: event_driven

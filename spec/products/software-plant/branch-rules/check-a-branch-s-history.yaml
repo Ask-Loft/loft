@@ -1,7 +1,7 @@
 key: 01a25768-26e4-76f4-b47b-608377d0747c
 slug: check-a-branch-s-history
 name: "Check a branch's history"
-body: "The branch check reads the commits a branch adds to its base and holds them to the rules of this repository's history that no single tree shows: a change of the specification is committed alone, a branch commits its specification before the code that meets it, a rewrite of v1's reference outputs is committed alone, and only a release writes a version's entry in `CHANGELOG.md`. It holds each branch that the history merges to them on its own, so that a pull request that brings many branches, as one from `develop` into `main` does, is read as those branches. CI runs it on each pull request, against the pull request's base, and the quality gate runs it against `develop` or the base of a focused run."
+body: "The branch check reads the commits a branch adds to its base and holds them to the rules of this repository's history that no single tree shows: a change of the specification is committed alone, a branch commits its specification before the code that meets it, a rewrite of v1's reference outputs is committed alone, and only a release writes a version's entry in `CHANGELOG.md`. It holds each branch that the history merges to them on its own, so that a pull request that brings many branches, as one from `develop` into `main` does, is read as those branches. CI runs it on each pull request into `main`, `develop` or a minor line, against the pull request's base, and the quality gate runs it against `develop` or the base of a focused run."
 realizes:
   - 01a25768-26dd-71c3-acc6-9fad59185978
 mentions:
