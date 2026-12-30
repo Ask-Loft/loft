@@ -46,6 +46,8 @@ requirements:
         name: "The workflow tells the agent that similar wording does not establish coverage."
       - key: 01a154c3-02c1-74da-a483-d4943837bce3
         name: "The workflow tells the agent to say what a lint finding means for the text rather than repeat its message."
+      - key: 01a2bdf9-4a1d-73e2-b008-6d494618fe7c
+        name: "The workflow tells the agent to compare each key and each name that a monitoring binding gives with what declares it."
   - key: 01a13654-6e12-74a1-ad7f-e80b547d12bf
     statement:
       form: ubiquitous
@@ -83,6 +85,8 @@ requirements:
         name: "The workflow tells the agent to read each changed assertion against its whole unit, unchanged nodes included."
       - key: 01a154c3-02c1-74da-a483-d49e45bfb7c3
         name: "The workflow tells the agent to name the base it reviewed against."
+      - key: 01a2bdf9-4a1d-73e2-b008-6d4afc6c73af
+        name: "The workflow tells the agent to read in git what the change does to `spec/berth.yaml`."
   - key: 01a154c3-02c1-74da-a483-d49f932495e5
     statement:
       form: ubiquitous

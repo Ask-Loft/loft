@@ -10,9 +10,7 @@ mod settle;
 use std::num::NonZeroU64;
 
 use loftspec::canonical::Digest;
-use loftspec::change::publish::{
-    Lock, Publication, ReadTree, Refusal, RepoState, Root, Unverified, verify,
-};
+use loftspec::change::publish::{Lock, Publication, ReadTree, Refusal, RepoState, Root};
 use loftspec::codec;
 use loftspec::codec::Files;
 use loftspec::ids::{AuthoredStateId, DecisionId};
@@ -24,13 +22,8 @@ use loftspec::model::hash::hash_document;
 use loftspec::paths::{LABELS, SpecPath};
 
 use crate::common;
-use crate::common::publishing::{at, clean_on, publish_files};
+use crate::common::publishing::{at, clean_on, mismatch, publish_files, verify_files};
 use crate::common::{key, small_document};
-
-/// Verifies a tree that reads.
-fn verify_files(files: &Files, lock: &Lock) -> Result<Digest, Unverified> {
-    verify(&ReadTree::read(files).unwrap(), lock)
-}
 
 fn derived() -> Document {
     let mut document = small_document();
@@ -288,13 +281,6 @@ fn published() -> (Files, Lock) {
     let files = codec::write(&derived());
     let (lock, labels) = first(&files);
     (with_labels(&files, labels), lock)
-}
-
-fn mismatch(files: &Files, lock: &Lock) -> Root {
-    match verify_files(files, lock) {
-        Err(Unverified::Mismatch { root, .. }) => root,
-        other => panic!("a mismatch, not {other:?}"),
-    }
 }
 
 #[test]

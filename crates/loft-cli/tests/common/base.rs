@@ -1,6 +1,6 @@
 //! A base revision as the git simulator scripts it: the commit `git merge-base HEAD <revision>`
 //! gives, holding a scratch tree's files as they are when the scenario is made, for the commands
-//! that compare the tree with a base.
+//! that compare the tree with a base; and a monitoring declaration to add to such a tree.
 
 use software_plant::GitScenario;
 
@@ -8,6 +8,9 @@ use super::{Scratch, tree};
 
 /// The commit the base revision `develop` gives.
 pub const COMMIT: &str = "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00";
+
+/// The smallest monitoring declaration, `spec/berth.yaml`.
+pub const DECLARATION: &str = "sources:\n  - name: shelf\nevents:\n  - name: search\n";
 
 /// A clean repository on `feature` whose base for `develop` holds the tree as it now is.
 pub fn based_on_now(scratch: &Scratch) -> GitScenario {

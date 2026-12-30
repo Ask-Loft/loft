@@ -65,6 +65,7 @@ fn ended(result: Option<&Value>, shell: bool, moved: Moved) -> Ended {
         _ => (named.is_some() && !shell).then_some(false),
     };
     Ended {
+        denied: named == Some("denied"),
         failed,
         shell,
         exit: moved.exit(code),

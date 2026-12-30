@@ -13,6 +13,7 @@ pub mod home;
 pub mod place;
 pub mod session;
 pub mod store;
+pub mod tips;
 
 pub use error::YardStoreError;
 pub use files::{ATTRIBUTE, YARD};

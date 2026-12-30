@@ -22,6 +22,8 @@ requirements:
         name: "The current branch is answered as `git symbolic-ref --quiet --short HEAD` prints it."
       - key: 01a12ff0-f5e5-7095-8fa8-24e322a6cdd6
         name: "The status of a path is answered as `git status --porcelain=v1 -z --untracked-files=all` prints it."
+      - key: 01a2a85e-2838-71e7-9c42-7cff33a98915
+        name: "Porcelain v2 status without renames lists the scripted changed and untracked paths separated by NUL, leaving out ignored untracked files."
       - key: 01a12ff0-f5e5-7095-8fa8-24e476591aad
         name: "The scenario is read from the file that the environment variable `SOFTWARE_PLANT_GIT_SCENARIO` names."
   - key: 01a12ff0-f5e5-7095-8fa8-24e5e160e2e5
@@ -48,6 +50,8 @@ requirements:
         name: "On a detached HEAD, `symbolic-ref` exits 1 and prints nothing."
       - key: 01a12ff0-f5e5-7095-8fa8-24ebb797ea45
         name: "A scripted git error exits with the scripted code and message."
+      - key: 01a2a8d3-f50e-754b-a2cc-d1305509d93b
+        name: "A scripted stall of porcelain v2 status leaves the call running without an answer until its caller stops it."
   - key: 01a13050-9f92-73f0-b7a3-fb6f8f1ab15c
     statement:
       form: event_driven
@@ -213,6 +217,14 @@ requirements:
         name: "`rev-list --first-parent --parents --timestamp <revision>..<revision> --` prints, newest first, each commit of the second revision's first-parent chain that the scenario gives and the first does not reach, each on a line after its committer time in seconds and before its parents, separated by spaces."
       - key: 01a2c333-7e09-710a-87ea-6b3d681cdd14
         name: "`rev-list --first-parent <revision>..<revision> -- <path>` prints, newest first, the id of each of those commits that the scenario gives as changing the path."
+      - key: 01a2c546-167a-77f2-8a56-f05d9f68bf2e
+        name: "`rev-list -g refs/heads/<branch> --` prints, newest first, the id of each commit that the scenario gives the local branch's reflog, and nothing where it gives the reflog none."
+      - key: 01a2c547-f675-7540-a588-bd1492668694
+        name: "That `rev-list -g` exits 128 with git's `bad revision` message where the repository holds no such branch."
+      - key: 01a2c546-167a-77f2-8a56-f05ece7a4a87
+        name: "`rev-list --count --cherry-pick --right-only --no-merges <revision>...<revision> --` prints the number of commits, merges aside, that the second revision reaches and the first does not, less each that makes the same change as a commit only the first reaches."
+      - key: 01a2c546-167a-77f2-8a56-f05f7585caac
+        name: "`for-each-ref --format=%(refname) %(objectname)` prints, sorted by name, the full name of each branch the scenario gives a tip and the id of the commit there, separated by a space."
       - key: 01a2c2ae-a3fc-716d-a322-ccf0693338e0
         name: "Each `rev-list` exits 128 with git's `bad revision` message where either revision names no commit and is no full commit id."
       - key: 01a2c113-f7eb-76f5-956f-1c91325c51d2
@@ -237,7 +249,9 @@ requirements:
       - key: 01a2c545-8b32-707b-bedc-15fdf30e6024
         name: "`merge-base <revision> <revision>` exits 128 with git's `Not a valid commit name` message where that id is the first of its revisions that names no commit."
       - key: 01a2c545-8b32-707b-bedc-15fe783dfc54
-        name: "Each `rev-list` exits 128 with git's `Invalid revision range` message where its other revision names a commit or is a full commit id too."
+        name: "Each `rev-list` of a `..` range exits 128 with git's `Invalid revision range` message where its other revision names a commit or is a full commit id too."
+      - key: 01a2c5a3-13eb-7606-9e81-9412df954322
+        name: "The `rev-list` of a `...` range exits 128 with git's `Invalid symmetric difference expression` message where its other revision names a commit or is a full commit id too."
       - key: 01a2c545-8b32-707b-bedc-15ffe59b5aed
         name: "A full commit id is read in either case, and a shorter one as a name."
   - key: 01a25769-5c33-70f3-947d-62935c16c7b0

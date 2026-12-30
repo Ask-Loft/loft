@@ -7,6 +7,7 @@ use yardlog::assembly::figures::last_change;
 use yardlog::query::{self, State};
 use yardlog::record::assembly::Ending;
 use yardlog::record::body::{Loft, View};
+use yardlog::write::back::back;
 use yardlog::write::published;
 use yardlog::write::respond::close;
 use yardlog::write::settle::settle;
@@ -18,7 +19,7 @@ use yardlog::{Time, YardLog};
 
 use super::{approved, merged_pull, pull as forge, tag};
 use crate::assembly::cycles::planned;
-use crate::assembly::{facts, send};
+use crate::assembly::{asked, facts, send};
 use crate::common::{ada, at, main_agent, opened, recorded};
 
 /// When the cycle under way started.
@@ -231,6 +232,25 @@ fn a_pull_request_in_any_state_recorded_in_yard_log_closed_while_ship_approval_h
             assert_eq!(log, before, "closed {closed}: {state}");
         }
     }
+}
+
+#[test]
+fn the_end_of_an_open_pull_request_is_taken_after_a_send_back_and_the_merge_the_base_branch_showed()
+{
+    let mut log = approved();
+    pull(&mut log, &forge("open", 13), &facts()).unwrap();
+    back(&mut log, &asked("build", "A gap.", 14), &facts()).unwrap();
+    close(&mut log, main_agent(), at(25)).unwrap();
+    see(&mut log, "b1", 28, 40).unwrap();
+    let commit = |log: &YardLog| {
+        let assembly = log.assembly().unwrap();
+        assembly.merged.as_ref().unwrap().commit.clone()
+    };
+    let mut closed = log.clone();
+    pull(&mut closed, &forge("closed", 50), &facts()).unwrap();
+    assert_eq!(commit(&closed), "b1", "the merge stays");
+    pull(&mut log, &merged_pull(50, Some(at(28))), &facts()).unwrap();
+    assert_eq!(commit(&log), "m1", "the forge's takes its place");
 }
 
 #[test]

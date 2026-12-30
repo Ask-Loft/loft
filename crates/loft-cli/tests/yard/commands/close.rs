@@ -152,6 +152,43 @@ fn yard_log_that_a_branch_cut_from_its_own_brought_to_the_base_branch_stays_open
 }
 
 #[test]
+fn yard_log_whose_branch_was_amended_once_merged_reads_as_closed_by_the_merge() {
+    let mut yard = brought_with_another();
+    // The merge commit merged `5a5a5a5`, which the branch's own chain no longer holds.
+    let git = yard.git.clone();
+    yard.git = git.once_at(BRANCH, &["a2a2a2a", "a1a1a1a"]);
+    assert_eq!(yard.read("s1", &[])["yardLog"]["closedBy"], "open");
+    let git = yard.git.clone();
+    yard.git = git.once_at(BRANCH, &["a2a2a2a", "5a5a5a5", "a1a1a1a"]);
+    assert_eq!(yard.read("s1", &[])["yardLog"]["closedBy"], "merge");
+}
+
+#[test]
+fn yard_log_whose_branch_the_forge_rebased_and_merged_reads_as_closed_by_the_merge() {
+    let mut yard = Yard::new();
+    yard.write("s1", ASK, &[]);
+    yard.hold("develop");
+    // The forge made `a1a1a1a` and `a2a2a2a` again on `d1d1d1d`, as `b1b1b1b` and `b2b2b2b`.
+    let git = yard.git.clone().committed("a2a2a2a", &[]);
+    let git = git
+        .descending("d1d1d1d", &["d0d0d0d"])
+        .descending("a1a1a1a", &["d0d0d0d"])
+        .descending("a2a2a2a", &["a1a1a1a"])
+        .descending("b1b1b1b", &["d1d1d1d"])
+        .descending("b2b2b2b", &["b1b1b1b"])
+        .descending("b0b0b0b", &["d1d1d1d", "b2b2b2b"])
+        .at_tip("develop", "b0b0b0b")
+        .at_tip(BRANCH, "a2a2a2a")
+        .patching("a1a1a1a", "one")
+        .patching("b1b1b1b", "one")
+        .patching("a2a2a2a", "two");
+    yard.git = git.clone().patching("b2b2b2b", "other");
+    assert_eq!(yard.read("s1", &[])["yardLog"]["closedBy"], "open");
+    yard.git = git.patching("b2b2b2b", "two");
+    assert_eq!(yard.read("s1", &[])["yardLog"]["closedBy"], "merge");
+}
+
+#[test]
 fn yard_log_that_another_branch_brought_reads_as_closed_by_the_merge_once_its_own_is_squashed() {
     let mut yard = brought_with_another();
     let (root, _) = yard.root_of(BRANCH);

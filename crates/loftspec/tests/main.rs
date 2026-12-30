@@ -14,4 +14,5 @@ mod hash;
 mod interop;
 mod labels;
 mod model;
+mod monitoring;
 mod package;

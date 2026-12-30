@@ -1,7 +1,8 @@
 //! The calls with which Yard Client learns whose commits came to a branch, as the git simulator
 //! answers them from the commits and the tips a scenario gives: the commits of a revision's
-//! first-parent chain that another does not reach, those of them that changed a path, and the
-//! newest commit that two revisions both reach.
+//! first-parent chain that another does not reach, those of them that changed a path, the newest
+//! commit that two revisions both reach, the commits a local branch's tip once was, and how many
+//! commits of a revision make a change another lacks.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -21,6 +22,10 @@ pub enum AncestryCall {
     /// `git merge-base <revision> <revision>`, the first of them other than `HEAD`, whose call the
     /// base commit's scenario answers
     CommonCommit,
+    /// `git rev-list -g refs/heads/<branch> --`
+    PastTips,
+    /// `git rev-list --count --cherry-pick --right-only --no-merges <revision>...<revision> --`
+    Unmatched,
 }
 
 /// How the commits of a repository descend from each other, as far as a test gives it.
@@ -39,6 +44,14 @@ pub struct Ancestry {
     /// The commit at the tip of each branch or other revision, by its name.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub tips: BTreeMap<String, String>,
+    /// The commits that were at the tip of each local branch, newest first, by the branch, as its
+    /// reflog tells them.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub past_tips: BTreeMap<String, Vec<String>>,
+    /// The change each commit makes, by the commit: any text, the same for two commits that make the
+    /// same change. One it does not give makes a change of its own.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub patches: BTreeMap<String, String>,
 }
 
 impl Ancestry {
@@ -92,6 +105,32 @@ impl Ancestry {
         }
         reached
     }
+
+    /// How many commits, merges aside, `revision` reaches and `other` does not, less each that makes
+    /// the same change as one that `other` alone reaches; none for a revision whose commit the
+    /// scenario does not give.
+    fn unmatched(&self, other: &str, revision: &str) -> usize {
+        if !self.knows(revision) {
+            return 0;
+        }
+        let [theirs, ours] = [other, revision].map(|each| self.reached(self.commit(each)));
+        let is_merge = |commit: &str| self.parents(commit).len() > 1;
+        let patch = |commit: &str| self.patches.get(commit);
+        let made: BTreeSet<&String> = (theirs.difference(&ours))
+            .filter(|commit| !is_merge(commit))
+            .filter_map(|commit| patch(commit))
+            .collect();
+        let is_matched = |commit: &str| patch(commit).is_some_and(|same| made.contains(same));
+        let own = ours.difference(&theirs);
+        own.filter(|commit| !is_merge(commit) && !is_matched(commit))
+            .count()
+    }
+
+    /// Each commit that was at the tip of the local branch `branch`, newest first, one per line.
+    fn past_tips_of(&self, branch: &str) -> String {
+        let tips = self.past_tips.get(branch).into_iter().flatten();
+        tips.flat_map(|tip| [tip.as_str(), "\n"]).collect()
+    }
 }
 
 /// The path from the top of the worktree that a pathspec opened by `:/` names, as Yard Client gives
@@ -127,6 +166,21 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(AncestryCall, Vec<&'a str>)
         {
             Some((AncestryCall::CommonCommit, vec![one, other]))
         }
+        ["rev-list", "-g", reference, "--"] if reference.starts_with("refs/heads/") => {
+            Some((AncestryCall::PastTips, vec![*reference]))
+        }
+        [
+            "rev-list",
+            "--count",
+            "--cherry-pick",
+            "--right-only",
+            "--no-merges",
+            range,
+            "--",
+        ] => {
+            let (other, revision) = range.split_once("...")?;
+            Some((AncestryCall::Unmatched, vec![other, revision]))
+        }
         _ => None,
     }
 }
@@ -139,39 +193,60 @@ pub(super) fn answer<'a>(
     ancestry: &Ancestry,
     named: impl Fn(&'a str) -> Option<&'a str>,
 ) -> Reply {
+    if call == AncestryCall::PastTips {
+        return match named(operands[0]) {
+            Some(branch) => Reply::ok(ancestry.past_tips_of(branch)),
+            None => Reply::fail(128, format!("fatal: bad revision '{}'\n", operands[0])),
+        };
+    }
     let (one, other) = (operands[0], operands[1]);
-    let both = named(one).zip(named(other));
-    let lines: String = match (call, both) {
-        (AncestryCall::CommonCommit, Some((one, other))) => {
-            return common_commit(ancestry, one, other);
-        }
-        (AncestryCall::CommonCommit, None) => {
-            let unknown = if named(one).is_none() { one } else { other };
-            if full_id(unknown) {
-                return Reply::fail(128, format!("fatal: Not a valid commit name {unknown}\n"));
-            }
-            return not_an_object(unknown);
-        }
-        (AncestryCall::Chain | AncestryCall::Changed, None) => {
-            let ids_alone = [one, other]
-                .into_iter()
-                .all(|end| named(end).is_some() || full_id(end));
-            let message = if ids_alone {
-                format!("fatal: Invalid revision range {one}..{other}\n")
-            } else {
-                format!("fatal: bad revision '{one}..{other}'\n")
-            };
-            return Reply::fail(128, message);
-        }
-        (AncestryCall::Chain, Some((from, to))) => (ancestry.chain(from, to).into_iter())
+    let Some((from, to)) = named(one).zip(named(other)) else {
+        return unknown(call, one, other, named);
+    };
+    let lines: String = match call {
+        AncestryCall::CommonCommit => return common_commit(ancestry, from, to),
+        AncestryCall::Chain => (ancestry.chain(from, to).into_iter())
             .map(|commit| dated(ancestry, commit))
             .collect(),
-        (AncestryCall::Changed, Some((from, to))) => (ancestry.chain(from, to).into_iter())
+        AncestryCall::Changed => (ancestry.chain(from, to).into_iter())
             .filter(|commit| ancestry.changes(commit, operands[2]))
             .flat_map(|commit| [commit, "\n"])
             .collect(),
+        AncestryCall::Unmatched => format!("{}\n", ancestry.unmatched(from, to)),
+        AncestryCall::PastTips => ancestry.past_tips_of(from),
     };
     Reply::ok(lines)
+}
+
+/// What git answers to a call of two revisions, `one` and `other`, either of which names no commit
+/// the scenario gives, where `named` gives the name a scenario scripts a revision under. A range
+/// whose ends both name a commit or are full commit ids is invalid, and any other names a bad
+/// revision; `merge-base` tells of the first of its revisions that names no commit.
+fn unknown<'a>(
+    call: AncestryCall,
+    one: &'a str,
+    other: &'a str,
+    named: impl Fn(&'a str) -> Option<&'a str>,
+) -> Reply {
+    let ids_alone = [one, other]
+        .into_iter()
+        .all(|end| named(end).is_some() || full_id(end));
+    let message = match call {
+        AncestryCall::CommonCommit => {
+            let unknown = if named(one).is_none() { one } else { other };
+            if !full_id(unknown) {
+                return not_an_object(unknown);
+            }
+            format!("fatal: Not a valid commit name {unknown}\n")
+        }
+        AncestryCall::Unmatched if ids_alone => {
+            format!("fatal: Invalid symmetric difference expression {one}...{other}\n")
+        }
+        AncestryCall::Unmatched => format!("fatal: bad revision '{one}...{other}'\n"),
+        _ if ids_alone => format!("fatal: Invalid revision range {one}..{other}\n"),
+        _ => format!("fatal: bad revision '{one}..{other}'\n"),
+    };
+    Reply::fail(128, message)
 }
 
 /// Whether git reads `revision` as a full commit id, 40 hexadecimal digits in either case, which it

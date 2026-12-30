@@ -5,17 +5,20 @@
 //! that brought a text into a path, and whose commits came to a branch ([`ancestry`]).
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
 use super::ancestry::{self, Ancestry, AncestryCall, from_top};
+use super::place::top_level;
 use super::{GitScenario, NOT_A_REPOSITORY, Reply, Repository};
 
 /// The calls of Yard Client's store.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum YardCall {
+    /// Porcelain v2 with branch headers, untracked files and no renames.
+    Status,
     /// `git rev-parse --show-toplevel`
     TopLevel,
     /// `git rev-parse --git-common-dir`
@@ -36,6 +39,8 @@ pub enum YardCall {
     ShowRef,
     /// `git for-each-ref --format=%(upstream:short) refs/heads/<branch>`
     Upstream,
+    /// `git for-each-ref --format=%(refname) %(objectname)`
+    Tips,
     /// `git -c log.diffMerges=separate log -1 --first-parent -m --root --no-follow
     /// --no-show-signature --no-textconv --diff-filter=AM --format=%H %ct %P -S<text> <revision>
     /// -- <path>`
@@ -48,6 +53,9 @@ pub enum YardCall {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Yard {
+    /// Hold a porcelain v2 status open until its caller stops it.
+    #[serde(default)]
+    pub stalled_status: bool,
     /// What `--git-common-dir` prints; the `.git` that `--git-path` is under when unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub common_dir: Option<String>,
@@ -83,6 +91,13 @@ impl Yard {
 }
 
 impl GitScenario {
+    /// A porcelain v2 status never answers, as when git blocks opening its index.
+    #[must_use]
+    pub fn stalling_status(mut self) -> Self {
+        self.repository_mut().yard.stalled_status = true;
+        self
+    }
+
     /// The same repository whose common directory `--git-common-dir` prints as `dir`, as in a
     /// linked worktree, whose git directory lies under it.
     #[must_use]
@@ -162,6 +177,16 @@ impl GitScenario {
 /// The call the arguments make and its operand, after any `-C` pairs were taken off.
 pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(YardCall, Vec<&'a str>)> {
     match rest {
+        [
+            "status",
+            "--porcelain=v2",
+            "--branch",
+            "--no-ahead-behind",
+            "-z",
+            "--no-renames",
+            "--untracked-files=all",
+            "--ignore-submodules=all",
+        ] => Some((YardCall::Status, vec![])),
         ["rev-parse", "--show-toplevel"] => Some((YardCall::TopLevel, vec![])),
         ["rev-parse", "--git-common-dir"] => Some((YardCall::CommonDir, vec![])),
         [
@@ -184,6 +209,7 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(YardCall, Vec<&'a str>)> {
         ["for-each-ref", "--format=%(upstream:short)", reference] => {
             Some((YardCall::Upstream, vec![*reference]))
         }
+        ["for-each-ref", "--format=%(refname) %(objectname)"] => Some((YardCall::Tips, vec![])),
         [
             "-c",
             "log.diffMerges=separate",
@@ -209,31 +235,12 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(YardCall, Vec<&'a str>)> {
     }
 }
 
-/// The directory a call runs in: the last `-C` it names, or the current directory.
-pub(super) fn directory(args: &[String]) -> PathBuf {
-    let named = args
-        .windows(2)
-        .filter(|pair| pair[0] == "-C")
-        .map(|pair| PathBuf::from(&pair[1]))
-        .next_back();
-    named.unwrap_or_else(|| std::env::current_dir().unwrap_or_default())
-}
-
 /// Answers a call outside any repository: git reads its configuration there too.
 pub(super) fn outside(call: YardCall) -> Reply {
     match call {
         YardCall::Config | YardCall::Flag => Reply::fail(1, ""),
         _ => Reply::fail(128, NOT_A_REPOSITORY),
     }
-}
-
-/// What `rev-parse --show-toplevel` prints from `dir`: the top of the worktree, resolved on disk.
-fn top_level(repository: &Repository, dir: &Path) -> String {
-    let mut top = dir.canonicalize().unwrap_or_else(|_| dir.to_owned());
-    for _ in 0..repository.prefix.matches('/').count() {
-        top.pop();
-    }
-    top.display().to_string()
 }
 
 /// What `rev-parse --git-common-dir` prints: the path the scenario gives it, or `.git` at the top.
@@ -253,6 +260,7 @@ pub(super) fn answer(
     dir: &Path,
 ) -> Reply {
     match call {
+        YardCall::Status => status(repository),
         YardCall::TopLevel => Reply::ok(format!("{}\n", top_level(repository, dir))),
         YardCall::CommonDir => Reply::ok(format!("{}\n", common_dir(repository))),
         YardCall::Locate => Reply::ok(format!(
@@ -297,6 +305,7 @@ pub(super) fn answer(
             }
             None => Reply::ok(""),
         },
+        YardCall::Tips => Reply::ok(tips(repository)),
         YardCall::Brought => brought(repository, operands[0], operands[1], operands[2]),
         YardCall::Ancestry(call) => {
             let ancestry = &repository.yard.ancestry;
@@ -320,6 +329,27 @@ fn local<'a>(repository: &Repository, reference: &'a str) -> Option<&'a str> {
 fn held(repository: &Repository, branch: &str) -> bool {
     repository.branch.as_deref() == Some(branch)
         || repository.yard.branches.iter().any(|each| each == branch)
+}
+
+/// What `for-each-ref --format=%(refname) %(objectname)` prints: a line for each branch the
+/// scenario gives a tip, a local one or the remote's one tracks, sorted by its full name.
+fn tips(repository: &Repository) -> String {
+    let yard = &repository.yard;
+    let full = |name: &str| {
+        let is_tracked = yard.upstreams.values().any(|upstream| upstream == name);
+        let kind = match held(repository, name) {
+            true => "heads",
+            false if is_tracked => "remotes",
+            false => return None,
+        };
+        Some(format!("refs/{kind}/{name}"))
+    };
+    let tips = yard.ancestry.tips.iter();
+    let mut lines: Vec<String> = tips
+        .filter_map(|(name, tip)| Some(format!("{} {tip}\n", full(name)?)))
+        .collect();
+    lines.sort_unstable();
+    lines.concat()
 }
 
 /// The branch whose commits `revision` names: a local branch, the upstream one tracks, a revision
@@ -425,5 +455,38 @@ fn reflog(repository: &Repository, reference: &str) -> Reply {
                 .collect::<String>(),
         ),
         None => Reply::fail(128, format!("fatal: bad revision '{reference}'\n")),
+    }
+}
+
+/// The branch and path fields of porcelain v2 that Yard reads. Modes and object
+/// ids stand in for the contents, which the scenario does not script.
+fn status(repository: &Repository) -> Reply {
+    use std::fmt::Write as _;
+    if repository.yard.stalled_status {
+        loop {
+            std::thread::park();
+        }
+    }
+    let branch = repository.branch.as_deref().unwrap_or("(detached)");
+    let mut out = format!("# branch.head {branch}\0");
+    let mut entries = repository.status.iter().collect::<Vec<_>>();
+    entries.sort_by_key(|e| (e.code == "??", &e.path));
+    for entry in entries {
+        let path = &entry.path;
+        if entry.code == "??" {
+            if !repository.yard.ignored.contains(path) {
+                let _ = write!(out, "? {path}\0");
+            }
+        } else {
+            let code = entry.code.replace(' ', ".").replace('R', "A");
+            let _ = write!(out, "1 {code} N... 100644 100644 100644 0 0 {path}\0");
+            if let Some(from) = &entry.from {
+                let _ = write!(out, "1 D. N... 100644 000000 000000 0 0 {from}\0");
+            }
+        }
+    }
+    Reply {
+        optional_lock: Some(super::INDEX_LOCK),
+        ..Reply::ok(out)
     }
 }

@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use software_plant::remote::{RemoteScenario, document_path};
 use software_plant::{BrowserScenario, GitScenario};
 
+use crate::common::base::DECLARATION;
 use crate::common::remote::connected::{ADDED, Connected, connected, paths, serve};
 use crate::common::remote::signed_in::{document, sign_ins};
 use crate::common::remote::{history, signed_in};
@@ -66,6 +67,24 @@ fn a_connected_publish_sends_its_delta_and_writes_the_labels_and_lock_the_remote
         !stdout_text
             .contains(&sign_ins(&run.scratch)[run.remote.address()]["accessToken"].to_string())
     );
+}
+
+#[test]
+fn a_monitoring_declaration_added_since_the_lock_is_sent_and_the_returned_lock_pins_it() {
+    let run = connected(2, 2, RemoteScenario::accepting);
+    fs::write(run.scratch.file("berth.yaml"), DECLARATION).unwrap();
+    let output = run.publish();
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let result = document(&output);
+    assert_eq!(result["outcome"], "published");
+    assert_eq!(result["publishSequence"], 3);
+    assert_eq!(paths(&run.sent(), "added"), ["spec/berth.yaml"]);
+    let head = run.remote.states().last().unwrap().clone();
+    assert_eq!(head.files["spec/berth.yaml"], DECLARATION);
+    assert_eq!(run.lock(), head.lock, "the returned lock is written");
+    let written = fs::read_to_string(run.scratch.file("berth.yaml")).unwrap();
+    assert_eq!(written, DECLARATION);
+    assert_eq!(document(&run.publish())["outcome"], "unchanged");
 }
 
 #[test]

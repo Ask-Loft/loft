@@ -221,6 +221,25 @@ fn a_return_while_the_pull_request_is_open_unpasses_ship_approved_and_keeps_the_
 }
 
 #[test]
+fn an_assembly_sent_back_with_its_pull_request_open_ships_once_the_forge_merged_it() {
+    let yard = approved_to_ship();
+    pr(&yard, "open", &[]);
+    let request = block(&yard.read("s1", &[]), "ship-request")["key"].clone();
+    let (output, returned) = back(&yard, &["--to", "build", "--reason", "Review found a gap."]);
+    assert!(output.status.success(), "{returned}");
+    let (output, refused) = pr(&yard, "open", &[]);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(refused["errors"][0]["kind"], "gate", "{refused}");
+    let (output, shipped) = pr(&yard, "merged", &["--merge-commit", "m1m1m1m"]);
+    assert!(output.status.success(), "{shipped}");
+    assert_eq!(shipped["outcome"], "shipped");
+    assert_eq!(shipped["pull"]["request"], request, "{shipped}");
+    let assembly = assembly(&yard);
+    assert_eq!(assembly["state"], "shipped", "{assembly}");
+    assert_eq!(assembly["merged"]["commit"], "m1m1m1m", "{assembly}");
+}
+
+#[test]
 fn a_rejection_on_the_page_that_names_an_earlier_station_sends_the_assembly_back() {
     let yard = building();
     let plan = gated("plan", "build", "plan-approved");

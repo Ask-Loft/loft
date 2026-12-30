@@ -1,11 +1,12 @@
 //! The git contract of the calls with which Yard Client learns which commit of a base branch merged
 //! a Yard Log's own branch: the commits of a revision's first-parent chain that another does not
 //! reach, those of them that changed the Yard Log, and the newest commit two revisions both hold. A
-//! branch cut from another carries its Yard Log, and may be merged first; and a base branch may
-//! take over a branch's own commits unchanged ([`took_over`]). Real git in a scratch repository and
-//! the Software Plant's git simulator must answer them alike, byte for byte, and tell the store
+//! branch cut from another carries its Yard Log, and may be merged first, or rewritten since
+//! ([`rewritten`]); a base branch may take over its own commits unchanged ([`took_over`]). Real git
+//! and the Software Plant's git simulator must answer them alike, byte for byte, and tell the store
 //! alike with which commit each branch was merged, and which was not.
 
+mod rewritten;
 mod took_over;
 
 use std::collections::BTreeMap;
@@ -28,9 +29,9 @@ const MERGED: u64 = 2000;
 
 /// The name of each Yard Log's own branch, below `feat/`, that `main` holds the Yard Log of though
 /// git shows no merge of the branch.
-const UNMERGED: [&str; 6] = [
+const UNMERGED: [&str; 5] = [
     // The branch cut from it was merged first, and it went on.
-    "first",
+    "overtaken",
     // Two branches cut from it were merged, the second with more of its Yard Log, and it went on.
     "twice",
     // The branch cut from it had taken in what came after the cut.
@@ -39,9 +40,6 @@ const UNMERGED: [&str; 6] = [
     "pulled",
     // It was then rebased onto `main`.
     "rebased",
-    // It was merged itself, moved onto `main` with that merge, and went on: its first-parent chain
-    // is `main`'s from there on, as where another branch was merged and it was rebased.
-    "forwarded",
 ];
 
 /// The name of each Yard Log's own branch, below `feat/`, that was merged into `main`.
@@ -163,7 +161,7 @@ impl Built<'_> {
 
 /// Makes the Yard Logs of [`UNMERGED`].
 fn unmerged(built: &Built) {
-    for name in ["first", "twice", "pulled", "rebased"] {
+    for name in ["overtaken", "twice", "pulled", "rebased"] {
         built.stacked(name);
     }
     built.wrote("twice");
@@ -178,11 +176,6 @@ fn unmerged(built: &Built) {
     built.onto(&next, &["merge", "--quiet", "--no-ff", &synced]);
     built.merged("synced-next");
     built.went_on("synced", "and more");
-    built.opened("forwarded");
-    built.merged("forwarded");
-    let forwarded = branch("forwarded");
-    built.onto(&forwarded, &["merge", "--quiet", "--ff-only", "main"]);
-    built.went_on("forwarded", "more");
 }
 
 /// Makes the Yard Logs of [`OWN`] whose own branch was merged before any cut from it, and gives

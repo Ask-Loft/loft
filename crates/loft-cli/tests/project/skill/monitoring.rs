@@ -1,0 +1,193 @@
+//! The format reference's section on `spec/berth.yaml` against the reader of that file: each
+//! record's fields in order, marked as the reader takes them; each reading with the fields it
+//! takes, each window and each unit; and a declaration the reader accepts.
+
+use std::collections::BTreeMap;
+
+use loftspec::base::monitoring::{
+    Choice, Declaration, EventKind, EventSource, Measure, MonitoringBinding, Reading, ReadingName,
+    Unit, Window,
+};
+use loftspec::base::yaml::{self, Out};
+use loftspec::codec::read_declaration;
+
+use super::examples;
+use super::format::format;
+use crate::common::skill::markdown::{field_tables, section, spans, table};
+
+const DECLARATION: &str = "Monitoring declaration";
+const SOURCE: &str = "Event source";
+const EVENT: &str = "Event kind";
+const MEASURE: &str = "Measure";
+const BINDING: &str = "Monitoring binding";
+const ENTRY: &str = "`reads` and `counts` entry";
+
+/// The records the section's field tables describe, each with its fields.
+pub const TABLES: [(&str, &[&str]); 6] = [
+    (DECLARATION, Declaration::FIELDS),
+    (SOURCE, EventSource::FIELDS),
+    (EVENT, EventKind::FIELDS),
+    (MEASURE, Measure::FIELDS),
+    (BINDING, MonitoringBinding::FIELDS),
+    (ENTRY, Choice::FIELDS),
+];
+
+/// A record and one of its fields.
+type Lacking<'a> = (&'a str, &'a str);
+
+/// The record `name` of `fields`, without the field that `lacking` names.
+fn record(name: &str, mut fields: Vec<(&'static str, Out)>, lacking: Lacking) -> Out {
+    fields.retain(|(field, _)| (name, *field) != lacking);
+    if fields.is_empty() {
+        // The writer leaves an empty mapping to its caller; as a list's entry it is a blank one.
+        return Out::Plain(String::new());
+    }
+    Out::Mapping(fields)
+}
+
+/// A declaration that holds every field `reading` takes, with an entry that lists its values
+/// under `side`, without the field that `lacking` names.
+fn declared(reading: ReadingName, side: &'static str, lacking: Lacking) -> String {
+    let record = |name, fields| record(name, fields, lacking);
+    let token = |text: &str| Out::Token(text.to_owned());
+    let list = |entry| Out::Sequence(vec![entry]);
+    let source = record(SOURCE, vec![("name", token("shelf"))]);
+    let measure = record(MEASURE, vec![("name", token("duration_ms"))]);
+    let event = vec![
+        ("name", token("search")),
+        ("dimensions", list(token("outcome"))),
+        ("measures", list(measure)),
+    ];
+    let entry = vec![
+        ("dimension", token("outcome")),
+        (side, list(token("failed"))),
+    ];
+    let chosen = list(record(ENTRY, entry));
+    let mut binding = vec![
+        ("name", token("failed_searches")),
+        (
+            "qualityAttribute",
+            token("00000000-0000-7000-8000-000000000001"),
+        ),
+        ("event", token("search")),
+        ("reading", token(reading.as_str())),
+        ("window", token("1h")),
+        ("minimumSample", Out::Integer(1)),
+        ("sources", list(token("shelf"))),
+        ("reads", chosen.clone()),
+    ];
+    binding.extend(reading.fields().iter().map(|field| match *field {
+        "measure" => (*field, token("duration_ms")),
+        "threshold" => (*field, Out::Integer(500)),
+        "counts" => (*field, chosen.clone()),
+        other => panic!("no value is given for `{other}`"),
+    }));
+    let declaration = vec![
+        ("sources", list(source)),
+        ("events", list(record(EVENT, event))),
+        ("bindings", list(record(BINDING, binding))),
+    ];
+    yaml::write(&record(DECLARATION, declaration))
+}
+
+/// Of the declarations with each reading and each side of an entry, those the reader accepts
+/// without the field that `lacking` names.
+fn accepted(lacking: Lacking) -> usize {
+    let texts = ReadingName::ALL
+        .iter()
+        .flat_map(|reading| ["is", "not"].map(|side| declared(*reading, side, lacking)));
+    texts
+        .filter(|text| read_declaration(text.as_bytes()).is_ok())
+        .count()
+}
+
+#[test]
+fn each_field_of_the_declaration_is_named_in_order_and_marked_as_its_reader_takes_it() {
+    assert_eq!(
+        accepted(("", "")),
+        2 * ReadingName::ALL.len(),
+        "each whole declaration reads"
+    );
+    let tables = field_tables(&format());
+    for (record, fields) in TABLES {
+        let described = &tables[record];
+        let names: Vec<&str> = described.iter().map(|(name, _)| name.as_str()).collect();
+        assert_eq!(names, fields, "{record}");
+        for (name, mark) in described {
+            // A field that some declaration may lack is optional.
+            let word = if accepted((record, name)) > 0 {
+                "optional"
+            } else {
+                "required"
+            };
+            assert!(
+                mark.starts_with(word),
+                "{record} `{name}` is {word}: {mark}"
+            );
+        }
+    }
+}
+
+#[test]
+fn each_reading_is_listed_with_the_fields_it_takes() {
+    let markdown = format();
+    let table = table(section(&markdown, DECLARATION), "`reading`");
+    let mut listed = BTreeMap::new();
+    for row in &table.rows {
+        for reading in spans(&row[0]) {
+            assert_eq!(
+                listed.insert(reading, spans(&row[1])),
+                None,
+                "{reading} twice"
+            );
+        }
+    }
+    let readings = ReadingName::ALL.iter();
+    let taken = readings.map(|reading| (reading.as_str(), reading.fields().to_vec()));
+    assert_eq!(listed, taken.collect());
+}
+
+#[test]
+fn each_window_and_each_unit_of_the_format_is_listed_and_no_other() {
+    let tables = field_tables(&format());
+    let listed = |record: &str, field: &str| -> Vec<String> {
+        let (_, mark) = (tables[record].iter())
+            .find(|(name, _)| name == field)
+            .unwrap_or_else(|| panic!("{record} has no `{field}`"));
+        spans(mark).into_iter().map(str::to_owned).collect()
+    };
+    assert_eq!(listed(BINDING, "window"), Window::NAMES);
+    let units: Vec<String> = Unit::NAMES.iter().map(|unit| format!("_{unit}")).collect();
+    assert_eq!(listed(MEASURE, "name"), units);
+}
+
+#[test]
+fn the_declaration_shown_is_read_and_its_binding_names_what_the_example_holds() {
+    let tree = examples(&format()).tree;
+    let text = |path: &str| &tree.iter().find(|(file, _)| file == path).unwrap().1;
+    let declaration = read_declaration(text("spec/berth.yaml").as_bytes()).unwrap();
+    let [binding] = &declaration.bindings[..] else {
+        panic!("one binding is shown: {declaration:?}");
+    };
+    assert_eq!(binding.sources, [], "the binding names no source");
+    assert_eq!(declaration.sources.len(), 1, "so one source is declared");
+    let kind = (declaration.events.iter())
+        .find(|kind| kind.name == binding.event)
+        .expect("the binding's event kind is declared");
+    let Reading::Combined { measure, .. } = &binding.reading else {
+        panic!("a reading of a measure is shown: {binding:?}");
+    };
+    assert!(
+        kind.measures
+            .iter()
+            .any(|declared| declared.name == *measure)
+    );
+    let [choice] = &binding.reads[..] else {
+        panic!("one entry is shown: {binding:?}");
+    };
+    assert!(kind.dimensions.contains(&choice.dimension), "{choice:?}");
+    let feature = text("spec/products/reading-list/shelf/add-a-book.yaml");
+    let attributes = feature.split_once("\nqualityAttributes:\n").unwrap().1;
+    let key = format!("  - key: {}\n", binding.quality_attribute);
+    assert!(attributes.starts_with(&key), "{key}");
+}

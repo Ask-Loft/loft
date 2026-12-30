@@ -236,18 +236,25 @@ fn the_briefing_of_yard_log_an_agent_closed_while_its_assembly_waits_for_its_mer
         text.contains(takes_nothing) && !text.contains(waits),
         "dropped: {text}"
     );
-    let yard = approved_to_ship();
-    pr(&yard, "open", &[]);
-    assert!(yard.run(&["close", "--session", "s1"]).status.success());
-    let text = briefing(&yard);
-    assert!(
-        text.contains(waits) && !text.contains(takes_nothing),
-        "{text}"
-    );
-    let (output, shipped) = pr(&yard, "merged", &["--merge-commit", "m5m5m5m"]);
-    assert!(output.status.success(), "{shipped}");
-    let text = briefing(&yard);
-    assert!(text.contains(takes_nothing), "once shipped: {text}");
+    let mut waiting = [approved_to_ship(), approved_to_ship()];
+    for yard in &waiting {
+        pr(yard, "open", &[]);
+    }
+    let to_build = ["--to", "build", "--reason", "Review found a gap."];
+    let args = [&["assembly", "back", "--session", "s1"], &to_build[..]].concat();
+    assert!(waiting[1].run(&args).status.success(), "sent back");
+    for yard in &mut waiting {
+        assert!(yard.run(&["close", "--session", "s1"]).status.success());
+        let text = briefing(yard);
+        assert!(
+            text.contains(waits) && !text.contains(takes_nothing),
+            "{text}"
+        );
+        let (output, shipped) = pr(yard, "merged", &["--merge-commit", "m5m5m5m"]);
+        assert!(output.status.success(), "{shipped}");
+        let text = briefing(yard);
+        assert!(text.contains(takes_nothing), "once shipped: {text}");
+    }
 }
 
 #[test]

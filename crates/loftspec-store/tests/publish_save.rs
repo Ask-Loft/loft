@@ -5,7 +5,7 @@
 use std::fs;
 
 use crate::common::Scratch;
-use crate::fixtures::{LINT_CONFIG, converted, with_lint};
+use crate::fixtures::{LINT_CONFIG, converted, with_companions};
 use loftspec::change::publish::{LOCK, Lock};
 use loftspec::codec::Files;
 use loftspec::paths::{LABELS, SpecPath};
@@ -15,9 +15,10 @@ use loftspec_store::{DocumentStore, FileStore, StoreError};
 const READING_LIST: &str =
     include_str!("../../../testdata/v1/reading-list/loft-authored-state.json");
 
-/// A file store holding the Reading List, with a lint configuration beside the document.
+/// A file store holding the Reading List, with a lint configuration and a monitoring declaration
+/// beside the document.
 fn saved() -> (Scratch, FileStore) {
-    let scratch = with_lint();
+    let scratch = with_companions();
     let mut store = FileStore::open(&scratch.0).unwrap();
     store.save(&converted(READING_LIST)).unwrap();
     (scratch, store)

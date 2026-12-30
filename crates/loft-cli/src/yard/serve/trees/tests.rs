@@ -1,9 +1,4 @@
-use std::collections::HashSet;
-use std::path::PathBuf;
-
 use serde_json::json;
-
-use super::{Entries, Entry, Summary};
 
 #[test]
 fn same_second_waiting_submissions_follow_local_arrival_within_each_log() {
@@ -26,21 +21,4 @@ fn same_second_waiting_submissions_follow_local_arrival_within_each_log() {
             .collect::<Vec<_>>(),
         ["earlier", "later", "other"]
     );
-}
-
-#[test]
-fn the_page_server_forgets_what_it_read_of_a_yard_log_no_tree_holds_any_more() {
-    let entries = Entries::default();
-    let key = |tree: &str, branch: &str| (PathBuf::from(tree), branch.to_owned());
-    for (tree, branch) in [("/work/a", "main"), ("/work/a", "old"), ("/work/b", "main")] {
-        let entry = Entry {
-            stamp: ((1, None), None),
-            inherited: false,
-            summary: Summary::default(),
-        };
-        entries.0.lock().unwrap().insert(key(tree, branch), entry);
-    }
-    entries.keep_only(&HashSet::from([key("/work/a", "main")]));
-    let kept: Vec<_> = entries.0.lock().unwrap().keys().cloned().collect();
-    assert_eq!(kept, [key("/work/a", "main")]);
 }

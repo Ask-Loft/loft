@@ -30,6 +30,7 @@ export type Outbox = {
    * holds observations, which `loft yard claude hook --observations` makes Yard's events of.
    */
   observations?: number
+  denials?: boolean
   token?: string
   /** Where `~/.yard/token` is, once the home directory is known. */
   tokenPath?: string

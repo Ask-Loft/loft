@@ -1,6 +1,6 @@
 //! The commits a scenario gives the git simulator's calls of Yard Client: the parents of each, when
-//! it was made and the paths it changed, the commit at a revision's tip, and the one that brought a
-//! text into a path.
+//! it was made, the paths it changed and the change it makes, the commit at a revision's tip and
+//! those a branch's tip once was, and the one that brought a text into a path.
 
 use super::GitScenario;
 
@@ -38,6 +38,26 @@ impl GitScenario {
             .ancestry
             .tips
             .insert(revision.to_owned(), commit.to_owned());
+        self
+    }
+
+    /// The same repository, in which each of `commits`, newest first, was at the tip of the local
+    /// branch `branch`, as its reflog tells.
+    #[must_use]
+    pub fn once_at(mut self, branch: &str, commits: &[&str]) -> Self {
+        self.repository_mut().yard.ancestry.past_tips.insert(
+            branch.to_owned(),
+            commits.iter().map(|&commit| commit.to_owned()).collect(),
+        );
+        self
+    }
+
+    /// The same repository, in which `commit` makes the change `patch`: any text, the same for two
+    /// commits that make the same change, as a rebase makes them.
+    #[must_use]
+    pub fn patching(mut self, commit: &str, patch: &str) -> Self {
+        let patches = &mut self.repository_mut().yard.ancestry.patches;
+        patches.insert(commit.to_owned(), patch.to_owned());
         self
     }
 

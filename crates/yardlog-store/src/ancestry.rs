@@ -1,7 +1,8 @@
 //! What git tells of how a Yard Log reached a branch and whose commits came with it: the commit
 //! that brought it in, the commit that merged the branch it is the Yard Log of, which a branch cut
-//! from that one may have come before, and whether a branch took over the commits of that one
-//! unchanged, as a fast-forward does; and the calls it is asked with, and how their answers read.
+//! from that one may have come before and which may have been rewritten since, and whether a branch
+//! took over the commits of that one unchanged, as a fast-forward does; and the calls it is asked
+//! with, and how their answers read.
 
 use std::path::Path;
 
@@ -41,6 +42,20 @@ pub const CHAIN: [&str; 4] = ["rev-list", "--first-parent", "--parents", "--time
 /// The id of each of those commits that changed a path, a merge read against its first parent,
 /// completed by `<another>..<revision>`, `--` and the path; exit 128 as for [`CHAIN`].
 pub const CHANGED: [&str; 2] = ["rev-list", "--first-parent"];
+/// The id of each commit that was at the tip of a local branch, newest first, one per line, as its
+/// reflog tells, completed by the branch's full name and `--`: nothing where the repository keeps
+/// no reflog of it, and exit 128 as for [`CHAIN`] where it is no local branch.
+pub const PAST_TIPS: [&str; 2] = ["rev-list", "-g"];
+/// How many commits, merges aside, a revision holds and another does not, less each that makes the
+/// same change as one that the other alone holds, completed by `<another>...<revision>` and `--`;
+/// exit 128 as for [`CHAIN`].
+pub const UNMATCHED: [&str; 5] = [
+    "rev-list",
+    "--count",
+    "--cherry-pick",
+    "--right-only",
+    "--no-merges",
+];
 /// The newest commit two revisions both hold, completed by both; exit 1, with no message, where
 /// they share no history.
 pub const COMMON_COMMIT: [&str; 1] = ["merge-base"];
@@ -69,10 +84,10 @@ impl Arrival {
         self.parents.len() > 1
     }
 
-    /// Whether it is a merge commit that merged one of `commits`.
-    fn merged(&self, commits: &[Self]) -> bool {
-        let one_of_them = |parent: &String| commits.iter().any(|own| own.commit == *parent);
-        self.parents.iter().skip(1).any(one_of_them)
+    /// Whether it is a merge commit that merged one of `commits`, by its id.
+    fn merged(&self, commits: &[String]) -> bool {
+        let mut merged = self.parents.iter().skip(1);
+        merged.any(|parent| commits.contains(parent))
     }
 }
 
@@ -119,10 +134,12 @@ impl YardGit {
     /// merged, as where a branch cut from it was merged first and brought Yard Log in.
     ///
     /// It is the first commit, from the one that brought Yard Log in on, that shows it: a merge
-    /// commit that merged a commit of `branch`'s own first-parent chain, or a commit with one
-    /// parent that changed Yard Log, as a squash, a rebase or a fast-forward leaves. Where none
-    /// does, though `base` holds all of `branch` or `branch` is no local branch, git does not tell
-    /// whose commits came, and it is the last that changed Yard Log.
+    /// commit that merged a commit of `branch`'s own, or a commit with one parent that changed Yard
+    /// Log, as a squash, a rebase or a fast-forward leaves. A branch's own commits are those of its
+    /// first-parent chain and, as it may have been amended or moved since, each that its reflog says
+    /// its tip once was. Where none shows it, though `base` holds all the work of `branch` or
+    /// `branch` is no local branch, git does not tell whose commits came, and it is the last that
+    /// changed Yard Log.
     ///
     /// # Errors
     ///
@@ -142,7 +159,12 @@ impl YardGit {
             return Ok(Some(brought));
         };
         let branch = format!("refs/heads/{branch}");
-        let own = self.chain(dir, before, &branch)?;
+        let chain = self.chain(dir, before, &branch)?.into_iter();
+        let mut own: Vec<String> = chain.map(|commit| commit.commit).collect();
+        let made = own.len();
+        if !brought.merged(&own) {
+            own.extend(self.past_tips(dir, &branch)?);
+        }
         if brought.merged(&own) {
             return Ok(Some(brought));
         }
@@ -154,7 +176,7 @@ impl YardGit {
             .rev()
             .find(|commit| commit.merged(&own) || (!commit.is_merge() && changed(commit)));
         let merge = match first {
-            None if self.chain(dir, base, &branch)?.is_empty() => {
+            None if self.holds_work(dir, base, &branch, made)? => {
                 since.iter().find(|commit| changed(commit))
             }
             first => first,
@@ -255,6 +277,46 @@ impl YardGit {
             });
         }
         Ok(Some(commit.to_owned()))
+    }
+
+    /// Whether `base` holds all the work of `branch`, of whose first-parent chain `made` commits
+    /// were not in `base` before Yard Log came: `base` holds every commit of it now, or holds none
+    /// of those though it holds the same change as each, as where the forge rebased its copy of the
+    /// branch before it merged that. Where it holds some of them alone, they came with a branch cut
+    /// from it. Yes for what is no local branch.
+    fn holds_work(
+        &self,
+        dir: &Path,
+        base: &str,
+        branch: &str,
+        made: usize,
+    ) -> Result<bool, YardStoreError> {
+        let missing = self.chain(dir, base, branch)?.len();
+        Ok(missing == 0 || missing == made && self.unmatched(dir, base, branch)? == 0)
+    }
+
+    /// The commits that were at the tip of the local branch named in full `branch`, as
+    /// [`PAST_TIPS`] prints them; none where it is no branch.
+    fn past_tips(&self, dir: &Path, branch: &str) -> Result<Vec<String>, YardStoreError> {
+        let call: Vec<&str> = PAST_TIPS.into_iter().chain([branch, "--"]).collect();
+        let told = self.told(dir, &call, &[BAD_REVISION])?.unwrap_or_default();
+        Ok(told.lines().map(str::to_owned).collect())
+    }
+
+    /// How many commits of `revision` make a change that `other` lacks, as [`UNMATCHED`] counts
+    /// them; none where either names no commit.
+    fn unmatched(&self, dir: &Path, other: &str, revision: &str) -> Result<usize, YardStoreError> {
+        let range = format!("{other}...{revision}");
+        let call: Vec<&str> = (UNMATCHED.into_iter())
+            .chain([range.as_str(), "--"])
+            .collect();
+        let Some(told) = self.told(dir, &call, &[BAD_REVISION])? else {
+            return Ok(0);
+        };
+        (told.trim_end().parse()).map_err(|_| YardStoreError::Answer {
+            call: call.join(" "),
+            answer: format!("`{}` is no number of commits", told.trim_end()),
+        })
     }
 
     /// The commits of `revision`'s first-parent chain that `other` does not reach, newest first, as

@@ -65,18 +65,18 @@ fn a_labels_file_of_another_format_or_label_does_not_read() {
 }
 
 #[test]
-fn labels_follow_the_highest_held_in_the_order_the_assemblies_reached_the_branch() {
-    let unlabeled = |last, reached| Unlabeled {
+fn labels_follow_the_highest_held_in_the_order_the_assemblies_were_merged() {
+    let unlabeled = |last, merged| Unlabeled {
         key: YardLogKey::new(key(last)),
-        reached,
+        merged: at(merged),
     };
     let given = allocate(
         [label(2), label(7), label(3)],
         vec![
-            unlabeled(1, None),
-            unlabeled(2, Some(at(300))),
-            unlabeled(3, Some(at(100))),
-            unlabeled(4, Some(at(300))),
+            unlabeled(1, 400),
+            unlabeled(2, 300),
+            unlabeled(3, 100),
+            unlabeled(4, 300),
         ],
     );
     let given: Vec<(Key, u64)> = given
@@ -87,7 +87,7 @@ fn labels_follow_the_highest_held_in_the_order_the_assemblies_reached_the_branch
         given,
         [(key(3), 8), (key(2), 9), (key(4), 10), (key(1), 11)]
     );
-    let first = allocate([], vec![unlabeled(5, None)]);
+    let first = allocate([], vec![unlabeled(5, 100)]);
     assert_eq!(first[0].1.to_string(), "A-1");
 }
 
