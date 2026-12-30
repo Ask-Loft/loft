@@ -2,13 +2,15 @@
 //! The agent records the pull request of the ship request as the forge gives it, each record kept
 //! beside the earlier ones, once the person approved the ship request; a pull request recorded as
 //! merged, with its merge commit, records the merge, ends the cycle as merged and closes Yard Log
-//! as shipped. Where the base branch holds Yard Log and no merge is recorded, Yard Client records
-//! the merge as git gives it, in the same way, keeping an agent's earlier close. Where every agent
-//! of the Assembly had gone unheard by its merge, the record of the merge records the interruption
-//! it ended too, so that the time until the merge is paused and not at work. A drop closes
-//! Yard Log as any close does and records the person's reason and the branch's head, ending the
-//! cycle as dropped; it is final, and the closing of its pull request is the only record a dropped
-//! Assembly takes afterwards.
+//! as shipped, keeping an agent's earlier close; Yard Log an agent closed takes no other pull
+//! request until its merge is recorded, and Yard Log closed before the person approved the ship
+//! request takes none at all. Where the base branch holds Yard Log and no merge is recorded, Yard
+//! Client records the merge as git gives it, in the same way. Where every agent of the Assembly had
+//! gone unheard by its merge, the record of the merge records the interruption it ended too, so
+//! that the time until the merge is paused and not at work. A drop closes Yard Log as any close
+//! does and records the person's reason and the branch's head, ending the cycle as dropped; it is
+//! final, and the closing of its pull request is the only record a dropped Assembly takes
+//! afterwards.
 
 use super::Facts;
 use super::pause::interruption;
@@ -75,8 +77,16 @@ pub enum Unshipped {
          with the state `closed`"
     )]
     Dropped,
-    #[error("Yard Log is closed")]
+    #[error(
+        "Yard Log is closed, and takes the record of the merge alone: record the pull request \
+         once it is merged, with its merge commit"
+    )]
     Closed,
+    #[error(
+        "Yard Log was closed while the gate `ship-approved` had not passed, so it takes no pull \
+         request, not even the record of the merge"
+    )]
+    ClosedUnapproved,
     #[error(
         "the gate `ship-approved` has not passed: record the pull request once the person \
          approves the ship request"
@@ -104,16 +114,18 @@ pub enum Undropped {
 }
 
 /// Records `pull` for the Assembly whose Yard Log is `log`, and, where it is merged, the merge,
-/// ending the cycle as merged and closing Yard Log. Once the merge is recorded, it takes two more: a
-/// merged pull request, which takes the place of a merge recorded from the base branch, and the
-/// closing of one recorded as open, as after a merge made by hand, which leaves the merge as it is.
-/// Gives the record's key and Yard Log's revision.
+/// ending the cycle as merged and closing Yard Log unless an agent closed it already. Once the merge
+/// is recorded, it takes two more: a merged pull request, which takes the place of a merge recorded
+/// from the base branch, and the closing of one recorded as open, as after a merge made by hand,
+/// which leaves the merge as it is. Gives the record's key and Yard Log's revision.
 ///
 /// # Errors
 ///
-/// Yard Log is plain or closed; the Assembly is shipped; it is dropped and `pull` does not close
-/// its pull request; the person has not approved the ship request; or `pull` leaves out what its
-/// state needs.
+/// Yard Log is plain; closed while the gate `ship-approved` had not passed, whatever `pull` is and
+/// whether or not the merge the base branch showed is recorded; closed and `pull` is not merged, as
+/// [`takes_the_merge`] says; the Assembly is shipped; it is dropped and `pull` does not close its
+/// pull request; the person has not approved the ship request; or `pull` leaves out what its state
+/// needs.
 pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u64), Unshipped> {
     let assembly = log.assembly().ok_or(Unshipped::Plain)?;
     let follows = assembly.merged.is_some()
@@ -122,19 +134,22 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
             PullState::Closed => is_open(log, pull.number),
             PullState::Open => false,
         };
+    let passed = passing(log, &ship_gate()).map(|(block, _)| block.key);
     let request = if assembly.dropped.is_some() {
         if pull.state != PullState::Closed {
             return Err(Unshipped::Dropped);
         }
         request_of(log, pull.number).ok_or(Unshipped::Unapproved)?
+    } else if log.is_closed() && passed.is_none() {
+        // Closed Yard Log takes no answer, so the gate stands as it did at the close, whether the
+        // agent or the merge the base branch showed closed it.
+        return Err(Unshipped::ClosedUnapproved);
     } else if assembly.merged.is_some() && !follows {
         return Err(Unshipped::Shipped);
-    } else if log.is_closed() && !follows {
+    } else if log.is_closed() && !follows && pull.state != PullState::Merged {
         return Err(Unshipped::Closed);
     } else {
-        let gate = GateId::parse(SHIP_APPROVED).expect("the gate of Ship");
-        let (block, _) = passing(log, &gate).ok_or(Unshipped::Unapproved)?;
-        block.key
+        passed.ok_or(Unshipped::Unapproved)?
     };
     let merge = whole(pull)?;
     let since = (merge.as_ref())
@@ -210,10 +225,32 @@ fn whole(pull: &Pull) -> Result<Option<Merge>, Unshipped> {
 /// A merge as git gives it on the base branch: its commit and when it was merged.
 pub type Seen = (String, Time);
 
+/// Whether Yard Log `log`, which its agent closed while the Assembly waited for its merge, takes
+/// the record of the merge as a pull request recorded as merged: Yard Log is closed, the Assembly
+/// is neither shipped nor dropped, and the person approved its ship request. Closed Yard Log takes
+/// no other pull request.
+#[must_use]
+pub fn takes_the_merge(log: &YardLog) -> bool {
+    merge_request(log).is_some()
+}
+
+/// The ship request whose merge closed Yard Log `log` takes, as [`takes_the_merge`] says.
+fn merge_request(log: &YardLog) -> Option<BlockKey> {
+    let assembly = log.assembly()?;
+    let waits = log.is_closed() && assembly.dropped.is_none() && assembly.merged.is_none();
+    let passed = || passing(log, &ship_gate()).map(|(block, _)| block.key);
+    waits.then(passed).flatten()
+}
+
+/// The gate ship approved, which the person passes by approving the ship request.
+fn ship_gate() -> GateId {
+    GateId::parse(SHIP_APPROVED).expect("the gate of Ship")
+}
+
 /// Whether the Assembly whose Yard Log is `log` awaits the record of the merge its base branch
-/// shows: it is not dropped and its merge is not recorded, and its agent cannot record the merge
-/// from the forge instead, as it does where its last pull request is recorded as open and Yard
-/// Log, which a closed one takes no pull request into, is open.
+/// shows: it is not dropped and its merge is not recorded, and its agent is not left to record the
+/// merge from the forge instead, as it is where its last pull request is recorded as open and Yard
+/// Log is open. The agent that closed Yard Log might never come back to record the merge.
 #[must_use]
 pub fn awaits_merge(log: &YardLog) -> bool {
     log.assembly().is_some_and(|assembly| {
@@ -314,8 +351,7 @@ pub fn is_open(log: &YardLog, number: u64) -> bool {
 /// names, else the block serving the gate ship approved that the person last approved.
 fn request_of(log: &YardLog, number: u64) -> Option<BlockKey> {
     let recorded = latest(log, number).map(|pull| pull.request);
-    let gate = GateId::parse(SHIP_APPROVED).ok()?;
-    recorded.or_else(|| passing(log, &gate).map(|(block, _)| block.key))
+    recorded.or_else(|| passing(log, &ship_gate()).map(|(block, _)| block.key))
 }
 
 /// Drops the Assembly whose Yard Log is `log` for the person's `reason`, by `agent` at `at`: closes

@@ -1,7 +1,7 @@
 key: 01a1646f-546e-76cb-8b4f-f225bd80f8c4
 slug: close-yard-log
 name: "Close Yard Log"
-body: "Once the branch's work is finished, before it is merged, an agent closes its Yard Log with `loft yard close`. Yard Log then reads as a record of the work and takes no more writes or answers, but for the record of an Assembly's merge and of the publish that follows the merge. Yard Log that an agent left open is closed by the merge, since the merge is what brings its files into the base branch."
+body: "Once the branch's work is finished, before it is merged, an agent closes its Yard Log with `loft yard close`, but for an Assembly's Yard Log, which the record of its merge or the person's drop closes. Closed Yard Log reads as a record of the work and takes no more writes or answers, but for the record of the publish that follows its merge and, in an Assembly's Yard Log, the record of the merge its base branch shows, the record of its merge from the forge once the person approved its ship request, and the closing of its pull request once it is merged or the person dropped it. Yard Log that an agent left open is closed by the merge, since the merge is what brings its files into the base branch."
 tags:
   - yard-command
   - needs-repository

@@ -1128,7 +1128,8 @@ Agents Window, which doesn't say in a prompt which agent it is for.
 
 Yard Log is YAML under `.yard/<branch>/`, committed with the work, so a reviewer can read how the
 branch was done. A repository that keeps its plans off git ignores `.yard/`. The agent closes
-the branch's Yard Log before the merge. `loft merge-driver --install` makes git merge two copies
+the branch's Yard Log before the merge, but for an Assembly's, which the record of its merge or the
+person's drop closes. `loft merge-driver --install` makes git merge two copies
 of a Yard Log record by record.
 
 What belongs to the machine rather than the branch lives in `~/.yard/`: the page server's
