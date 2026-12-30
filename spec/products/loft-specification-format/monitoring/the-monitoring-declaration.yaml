@@ -2,7 +2,9 @@ key: 01a2bbfa-c1d6-73ab-811b-538e2194d038
 slug: the-monitoring-declaration
 name: "The monitoring declaration"
 body: |
-  `spec/berth.yaml` says what a running system reports about itself and how each monitored Quality Attribute is read from those reports. It lists the event sources, which are the systems that send events, declares each event kind with its dimensions and its measures, and holds the monitoring bindings. An event of a kind carries a text for each dimension, which may be empty, and a whole number for each measure, which may be negative. It carries no key of the specification, so a Quality Attribute gains a reading by a new monitoring binding, with no change to what the system sends.
+  `spec/berth.yaml` says what a running system reports about itself and how each monitored Quality Attribute is read from those reports. It lists the event sources, which are the systems that send events, declares each event kind with its dimensions and its measures, and holds the monitoring bindings. An event of a kind carries a string value for each dimension, which may be empty, and a whole number for each measure, which may be negative. It carries no key of the specification, so a Quality Attribute gains a reading by a new monitoring binding, with no change to what the system sends.
+
+  An event of a kind that holds `text: true` may also carry one free text, such as a request that came by email. A dimension's value is one that events share, such as `timeout`, so that they can be chosen and counted by it; a free text is one event's own words. How long it may be, who reads it and how long it is kept are for whoever takes the events to decide.
 
   The file is optional, and its author writes all of it. Its entries are no nodes: they have no key and no label. Whoever reads events against a published declaration relies on that declaration to read, so one that breaks its shape is a read error of its tree, as a record file's is. The shape is strict from the start, since a later version of the Format can accept more in this file but can never refuse a declaration that an earlier one accepted.
 realizes:
@@ -33,11 +35,13 @@ requirements:
       - key: 01a2bbfa-c1d6-73ab-811b-5395151d05aa
         name: "`sources` lists the event sources, each a record whose one field is `name`."
       - key: 01a2bbfa-c1d6-73ab-811b-539629f299a0
-        name: "`events` lists the event kinds, each a record with the fields `name`, `dimensions` and `measures`."
+        name: "`events` lists the event kinds, each a record with the fields `name`, `dimensions`, `measures` and `text`."
       - key: 01a2bbfa-c1d6-73ab-811b-5397c4482612
         name: "`dimensions` lists the names of the event kind's dimensions."
       - key: 01a2bbfa-c1d6-73ab-811b-53989083b40e
         name: "`measures` lists the event kind's measures, each a record whose one field is `name`."
+      - key: 01a2c2cc-de50-72ae-8bec-2c88d1fdb40d
+        name: "`text: true` says that each event of the kind may carry one free text."
       - key: 01a2bbfa-c1d6-73ab-811b-5399f1daacf0
         name: "`bindings` lists the monitoring bindings."
       - key: 01a2bbfa-c1d6-73ab-811b-539a8091dfe2
@@ -46,6 +50,8 @@ requirements:
         name: "An event kind without `dimensions` is read."
       - key: 01a2bbfa-c1d6-73ab-811b-539c59a66ed1
         name: "An event kind without `measures` is read."
+      - key: 01a2c2cc-de50-72ae-8bec-2c895ef8c36b
+        name: "An event kind without `text` is read as one whose events carry no free text."
   - key: 01a2bbfa-c1d6-73ab-811b-539de19f5655
     statement:
       form: unwanted
@@ -76,11 +82,19 @@ requirements:
       - key: 01a2bbfa-c1d6-73ab-811b-53a3eed1e3f0
         name: "A list that is written with no entry is an error."
       - key: 01a2bbfa-c1d6-73ab-811b-53a48c4a5797
-        name: "A text where the Format defines a list or a record is an error."
+        name: "A scalar where the Format defines a list is an error."
+      - key: 01a2c611-de73-743f-ab74-fda52d08ce3b
+        name: "A scalar where the Format defines a record is an error."
+      - key: 01a2c611-de73-743f-ab74-fda6ce37cab7
+        name: "A record where the Format defines a list is an error."
+      - key: 01a2c611-de73-743f-ab74-fda743e2c561
+        name: "A list where the Format defines a record is an error."
       - key: 01a2bbfb-9528-7097-a868-3d2cad7f27e7
-        name: "A list or a record where the Format defines a text is an error."
+        name: "A list or a record where the Format defines a scalar is an error."
       - key: 01a2bcba-51f2-725d-b1a0-35ceb32946b8
-        name: "A text or a number written as a literal block is an error."
+        name: "A scalar written as a literal block is an error."
+      - key: 01a2c2cc-de50-72ae-8bec-2c8ac5229757
+        name: "A `text` that is anything but a plain `true`, such as `false`, `yes` or `\"true\"`, is an error."
   - key: 01a2bbfa-c1d6-73ab-811b-53a5f9ec963b
     statement:
       form: unwanted
@@ -185,6 +199,20 @@ requirements:
         name: "Two event kinds that each declare a dimension or a measure of the same name raise no such error."
       - key: 01a2bc0b-01c0-72ee-a68d-a2802a54a27a
         name: "An event source, an event kind and a monitoring binding with one name raise no such error."
+  - key: 01a2c767-4d2c-7339-8f86-b840a7f242c4
+    statement:
+      form: unwanted
+      if: "an event kind that holds `text: true` declares a dimension named `text`"
+      system: "the reader"
+      shall: "report an error naming the file and the line and column of the second of the two."
+    body: "An entry of `reads` or `counts` that names this dimension would read as a choice by the free text, which no monitoring binding makes."
+    criteria:
+      - key: 01a2c30e-fea7-75b7-81f7-546ca1030d33
+        name: "Where `text: true` comes first, the error is at the dimension."
+      - key: 01a2c767-4d2c-7339-8f86-b841d15c1555
+        name: "Where the dimension comes first, the error is at `text: true`."
+      - key: 01a2c767-4d2c-7339-8f86-b842b6599175
+        name: "A dimension named `text` in an event kind without `text: true` raises no such error."
   - key: 01a2bbfa-c1d6-73ab-811b-53c92f34af81
     statement:
       form: unwanted

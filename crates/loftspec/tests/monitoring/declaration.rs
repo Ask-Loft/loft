@@ -8,9 +8,13 @@ use loftspec::codec::read_declaration;
 
 use super::{DECLARED, EXAMPLE, example_with, read, refused, sized};
 use crate::common::merge::with;
+use crate::common::text::DECLARATION;
 
 const LIST: &str = "expected a list of at least one entry";
+const RECORD: &str = "expected a mapping";
 const ONE_LINE: &str = "expected a scalar on one line";
+const FREE_TEXT: &str = "`true` without quotes; where the events carry no free text, leave \
+                         `text` out";
 
 fn names_of(kind: &EventKind) -> (Vec<&str>, Vec<(&str, Unit)>) {
     let dimensions = kind.dimensions.iter().map(DimensionName::as_str).collect();
@@ -47,7 +51,10 @@ fn the_event_sources_and_the_event_kinds_are_read_in_the_order_written() {
 fn the_fields_of_each_record_are_those_the_format_defines() {
     assert_eq!(Declaration::FIELDS, ["sources", "events", "bindings"]);
     assert_eq!(EventSource::FIELDS, ["name"]);
-    assert_eq!(EventKind::FIELDS, ["name", "dimensions", "measures"]);
+    assert_eq!(
+        EventKind::FIELDS,
+        ["name", "dimensions", "measures", "text"]
+    );
     assert_eq!(Measure::FIELDS, ["name"]);
 }
 
@@ -59,10 +66,7 @@ fn a_declaration_without_bindings_is_read_with_none() {
 
 #[test]
 fn an_event_kind_without_dimensions_or_without_measures_is_read_with_none() {
-    let with = |rest: &str| {
-        let text = format!("sources:\n  - name: api\nevents:\n  - name: search\n{rest}");
-        read(&text).events.remove(0)
-    };
+    let with = |rest: &str| read(&format!("{DECLARATION}{rest}")).events.remove(0);
     let measures = with("    measures:\n      - name: duration_ms\n");
     assert_eq!(measures.dimensions, []);
     assert_eq!(measures.measures.len(), 1);
@@ -71,6 +75,42 @@ fn an_event_kind_without_dimensions_or_without_measures_is_read_with_none() {
     assert_eq!(dimensions.measures, []);
     let neither = with("");
     assert_eq!((neither.dimensions, neither.measures), (vec![], vec![]));
+}
+
+#[test]
+fn the_events_of_a_kind_may_carry_a_free_text_only_where_it_holds_text_true() {
+    let free_text = |text: &str| -> Vec<bool> {
+        let events = read(text).events;
+        events.iter().map(|kind| kind.free_text).collect()
+    };
+    assert_eq!(free_text(EXAMPLE), [false, true, false]);
+    let without = example_with("    text: true\n", "");
+    assert_eq!(free_text(&without), [false, false, false]);
+}
+
+#[test]
+fn a_text_that_is_anything_but_a_plain_true_is_an_error() {
+    let holding = |value: &str| example_with("    text: true\n", &format!("    text:{value}\n"));
+    for value in [
+        "false", "yes", "on", "1", "True", "TRUE", "true,", "\"true\"", "\"\"",
+    ] {
+        let written = value.trim_matches('"');
+        let message = format!("`{written}` is not {FREE_TEXT}");
+        refused(&holding(&format!(" ^{value}")), &message);
+    }
+    for other in [
+        "^",
+        " ^|-\n      true",
+        "\n      ^- true",
+        "\n      ^of: true",
+    ] {
+        refused(&holding(other), &format!("expected {FREE_TEXT}"));
+    }
+    // One that is refused allows no free text, so a dimension named `text` is no fault beside it.
+    refused(
+        &format!("{DECLARATION}    dimensions:\n      - text\n    text: ^false\n"),
+        &format!("`false` is not {FREE_TEXT}"),
+    );
 }
 
 #[test]
@@ -157,7 +197,7 @@ fn an_event_source_an_event_kind_and_a_measure_without_a_name_are_errors() {
         ("      - name: results_count\n", "      -"),
     ] {
         let blank = example_with(named, &format!("{start}^\n"));
-        refused(&blank, "expected a mapping");
+        refused(&blank, RECORD);
         let other = example_with(named, &format!("{start} ^label: a\n"));
         refused(&other, undefined);
     }
@@ -217,24 +257,61 @@ fn a_list_written_with_no_entry_is_an_error_wherever_the_format_defines_a_list()
 }
 
 #[test]
-fn a_text_where_the_format_defines_a_list_or_a_record_is_an_error() {
+fn a_scalar_where_the_format_defines_a_list_is_an_error() {
     refused("sources: ^api\nevents:\n  - name: search\n", LIST);
     refused("sources:\n  - name: api\nevents: ^search\n", LIST);
-    refused(
-        "sources:\n  - ^api\nevents:\n  - name: search\n",
-        "expected a mapping",
-    );
-    refused("^declaration\n", "`declaration` is not a field name");
-    refused("^- sources\n", "expected a mapping");
-    refused(
-        &example_with("      - name: results_count\n", "      - ^results_count\n"),
-        "expected a mapping",
-    );
     refused(&format!("{DECLARED}bindings: ^none\n"), LIST);
 }
 
 #[test]
-fn a_list_or_a_record_where_the_format_defines_a_text_is_an_error() {
+fn a_scalar_where_the_format_defines_a_record_is_an_error() {
+    refused("^declaration\n", "`declaration` is not a field name");
+    refused("sources:\n  - ^api\nevents:\n  - name: search\n", RECORD);
+    refused(
+        &example_with("      - name: results_count\n", "      - ^results_count\n"),
+        RECORD,
+    );
+}
+
+#[test]
+fn a_record_where_the_format_defines_a_list_is_an_error() {
+    // As where the dash of a list's one entry is left out.
+    refused("sources:\n  ^name: api\nevents:\n  - name: search\n", LIST);
+    refused("sources:\n  - name: api\nevents:\n  ^name: search\n", LIST);
+    refused(
+        &example_with(
+            "      - name: results_count\n",
+            "      ^name: results_count\n",
+        ),
+        LIST,
+    );
+    refused(
+        &example_with(
+            "      - dimension: country\n",
+            "        ^dimension: country\n",
+        ),
+        LIST,
+    );
+}
+
+#[test]
+fn a_list_where_the_format_defines_a_record_is_an_error() {
+    refused("^- sources\n", RECORD);
+    refused(
+        "sources:\n  -\n    ^- name: api\nevents:\n  - name: search\n",
+        RECORD,
+    );
+    refused(
+        &example_with(
+            "      - name: results_count\n",
+            "      -\n        ^- name: results_count\n",
+        ),
+        RECORD,
+    );
+}
+
+#[test]
+fn a_list_or_a_record_where_the_format_defines_a_scalar_is_an_error() {
     refused(
         "sources:\n  - name:\n      ^- api\nevents:\n  - name: search\n",
         ONE_LINE,
@@ -248,13 +325,24 @@ fn a_list_or_a_record_where_the_format_defines_a_text_is_an_error() {
         ONE_LINE,
     );
     refused(
+        &example_with(
+            "    minimumSample: 200\n",
+            "    minimumSample:\n      ^- 200\n",
+        ),
+        ONE_LINE,
+    );
+    refused(
+        &example_with("    threshold: 500\n", "    threshold:^\n"),
+        ONE_LINE,
+    );
+    refused(
         "sources:\n  - name:^\nevents:\n  - name: search\n",
         ONE_LINE,
     );
 }
 
 #[test]
-fn a_text_or_a_number_written_as_a_literal_block_is_an_error_at_the_block() {
+fn a_scalar_written_as_a_literal_block_is_an_error_at_the_block() {
     let failed = "          - failed\n          - timeout\n";
     for (written, block) in [
         ("  - name: search\n", "  - name: ^|-\n      search\n"),
@@ -310,6 +398,18 @@ fn of_two_faults_the_one_that_comes_first_in_the_file_is_reported() {
         "sources:\n  - name: api\nevents:\n  - dimensions:\n      - ^|\n        route\n    name: Search\n",
         ONE_LINE,
     );
+    refused(
+        "sources:\n  - name: api\nevents:\n  - text: ^false\n    name: Search\n",
+        &format!("`false` is not {FREE_TEXT}"),
+    );
+    // An entry holds one of `is` and `not`, and both are read where it holds both.
+    for lists in [
+        "        is:\n          - ^|\n            a\n        not:\n          - b\n",
+        "        is:\n          - a\n        not:\n          - ^|\n            b\n",
+    ] {
+        let entry = format!("bindings:\n  - reads:\n      - dimension: route\n{lists}");
+        refused(&format!("{DECLARED}{entry}"), ONE_LINE);
+    }
     // What a record lacks shows once it is read to its end.
     refused(
         "sources:\n  - ^host: api\n    port: 1\n",

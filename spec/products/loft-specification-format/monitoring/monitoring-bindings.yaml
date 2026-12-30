@@ -2,7 +2,7 @@ key: 01a2bbfa-c1d6-73ab-811b-535482c5520c
 slug: monitoring-bindings
 name: "Monitoring bindings"
 body: |
-  A monitoring binding says how one Quality Attribute is read from the events of one kind: which of them it reads, how they become one number, and over what length of time. It names the Quality Attribute by its key, since a label comes only with a publish. Its own name stays when its other fields change, so that one reading can be followed through the versions of a declaration.
+  A monitoring binding says how one Quality Attribute is read from the events of one kind: which of them it reads, how they become one number, and over what length of time. It reads the dimensions and the measures of an event, and never the free text that the event may carry. It names the Quality Attribute by its key, since a label comes only with a publish. Its own name stays when its other fields change, so that one reading can be followed through the versions of a declaration.
 
   A share answers a question about each event with yes or no, and is given in percent. For a target such as "at most 1% of the searches fail", `share` counts the events that `counts` chooses. For one such as "at most 1% of the searches take longer than 500 milliseconds", `share_over` counts the events whose measure is over a threshold.
 
@@ -150,7 +150,7 @@ requirements:
       - key: 01a2bbfe-dde1-76cf-8d95-911f166742f3
         name: "A listed value in double quotes means what the same value means without them."
       - key: 01a2bbfa-c1d6-73ab-811b-537f5553a530
-        name: "An empty dimension's value is among the values listed only when the list holds the empty text, `\"\"`."
+        name: "An empty dimension's value is among the values listed only when the list holds the empty value, `\"\"`."
   - key: 01a2bbfa-c1d6-73ab-811b-53804d492c75
     statement:
       form: unwanted
@@ -205,6 +205,8 @@ requirements:
         name: "A `measure` that the event kind does not declare raises no read error."
       - key: 01a2bbfa-c1d6-73ab-811b-538c9ac31816
         name: "A `dimension` that the event kind does not declare raises no read error."
+      - key: 01a2c767-4d2b-7354-a977-bb3cd6e96bc3
+        name: "A `dimension` of `text` raises no read error where the event kind holds `text: true`."
       - key: 01a2bbfa-c1d6-73ab-811b-538da2aa771d
         name: "An event source that the declaration does not declare raises no read error."
       - key: 01a2bbfe-dde1-76cf-8d95-9121caf597c9

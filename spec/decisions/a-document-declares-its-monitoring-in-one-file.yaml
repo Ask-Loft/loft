@@ -5,7 +5,7 @@ context: "A Quality Attribute whose `verificationFate` is `monitored` is judged 
 state:
   kind: accepted
   selectedOption: 01a2bbfa-c1cd-7321-b16c-e099735518ba
-  outcome: "A document may hold one monitoring declaration, `spec/berth.yaml`. It lists the event sources, the event kinds with their dimensions and measures, and the monitoring bindings, each of which names a Quality Attribute by its key and says how to read it. Events carry no key of the specification. The entries of the declaration are no nodes, so they have no key and no label. A declaration that breaks its shape is a read error of its tree."
+  outcome: "A document may hold one monitoring declaration, `spec/berth.yaml`. It lists the event sources, the event kinds with what their events carry, and the monitoring bindings, each of which names a Quality Attribute by its key and says how to read it. Events carry no key of the specification. The entries of the declaration are no nodes, so they have no key and no label. A declaration that breaks its shape is a read error of its tree."
 drivers:
   - key: 01a2bbfa-c1cd-7321-b16c-e096e7c0bcd5
     kind: local
