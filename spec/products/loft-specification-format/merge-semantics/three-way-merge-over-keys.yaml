@@ -110,7 +110,7 @@ requirements:
       form: unwanted
       if: "the merged fields of a record with variants do not form one of its variants"
       system: "the merge driver"
-      shall: "keep the fields of one version that form a variant and write a conflict record for each field that either side changed."
+      shall: "keep the fields of one version that form a variant and write a conflict record for each field to which either side gives another value."
     criteria:
       - key: 01a13070-322f-7493-9495-406d686c6821
         name: "When the base fields form a variant of the record's kind in the result, the record holds its base value in every field that either side changed."
