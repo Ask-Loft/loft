@@ -10,12 +10,12 @@
 use std::path::Path;
 
 use loftspec::model::bindings::Bindings;
-use yardlog::YardLog;
 use yardlog::assembly::figures::merged_at;
 use yardlog::assembly::labels::{AssemblyLabel, Bound, Labels, Unlabeled, allocate};
 use yardlog::codec::labels::LABELS;
 use yardlog::record::keys::Key;
-use yardlog_store::git::YardGit;
+use yardlog::{Time, YardLog};
+use yardlog_store::git::{RootFile, YardGit};
 use yardlog_store::session::branches;
 use yardlog_store::{Held, Place, YARD, YardStore, YardStoreError};
 
@@ -42,7 +42,8 @@ pub struct Labeled {
 
 /// What the publish of the tree whose top is `root` is to label: each shipped Assembly, neither
 /// dropped nor labeled, whose Yard Log the branch's commits hold under `.yard/`, numbered after
-/// the highest label any labels file in the tree holds, in the order they reached the branch.
+/// the highest label any labels file in the tree holds, in the order of their merges. One whose
+/// Yard Log another branch brought is shipped only once its own branch was merged.
 /// None where the tree holds no `.yard/` or no such Assembly; then no git command runs.
 ///
 /// # Errors
@@ -80,12 +81,15 @@ fn learn(root: &Path) -> Result<Option<Plan>, YardStoreError> {
         if assembly.dropped.is_some() || !git.holds(&place.tree, "HEAD", &file)? {
             continue;
         }
-        let reached = match merged_at(assembly) {
-            None => (git.reached(&place.tree, "HEAD", &file)?).map(|arrival| arrival.at),
-            merged => merged,
+        let merged = match merged_at(assembly) {
+            None => own_merge(&git, &place.tree, &branch, &log.root.base, &file)?,
+            recorded => recorded,
+        };
+        let Some(merged) = merged else {
+            continue;
         };
         let key = log.root.key;
-        unlabeled.push((Unlabeled { key, reached }, store, *log));
+        unlabeled.push((Unlabeled { key, merged }, store, *log));
     }
     if unlabeled.is_empty() {
         return Ok(None);
@@ -99,6 +103,23 @@ fn learn(root: &Path) -> Result<Option<Plan>, YardStoreError> {
         }
     }
     Ok(Some(Plan(labeling)))
+}
+
+/// When `branch`, whose Yard Log has the root `root`, which the commits of the branch checked out
+/// in `tree` hold, was merged into that branch, or else into its base branch `base`; none where
+/// only another branch, such as one cut from it, brought its Yard Log.
+fn own_merge(
+    git: &YardGit,
+    tree: &Path,
+    branch: &str,
+    base: &str,
+    root: &RootFile,
+) -> Result<Option<Time>, YardStoreError> {
+    let merge = match git.own_merge(tree, "HEAD", branch, root)? {
+        None if git.holds(tree, base, root)? => git.own_merge(tree, base, branch, root)?,
+        merge => merge,
+    };
+    Ok(merge.map(|merge| merge.at))
 }
 
 impl Plan {
