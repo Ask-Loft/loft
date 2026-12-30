@@ -1,9 +1,10 @@
 //! The merge of one record over its fields (F-32): a field one side changed takes the
 //! change, a field both changed alike takes it once, and a field both changed apart keeps its
-//! base value and gains a conflict on the record that holds it (RQ-120..RQ-122). Where base
-//! gives no value to a field the record must hold, or its fields form no variant, a side's
-//! stand in, ours before theirs. An unkeyed record inside it merges field by field under a
-//! dotted path.
+//! base value and gains a conflict on the record that holds it (RQ-120..RQ-122). A field the
+//! record must hold and base lacks takes ours' value, or theirs' where ours lacks it too. A
+//! record whose merged fields form no variant takes those of the first version that do, base
+//! before ours before theirs. An unkeyed record inside it merges field by field under a dotted
+//! path.
 
 use super::conflict::{Host, hold};
 use super::list::merge_list;
@@ -61,7 +62,7 @@ fn own(
 
 /// The conflicts the inputs already hold: one on both sides, or twice on one, is written once,
 /// one that a side removed is removed, and one that a side added is added.
-fn carried(base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> Vec<ConflictRec> {
+pub(super) fn carried(base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> Vec<ConflictRec> {
     let original = |conflict: &ConflictRec| base.and_then(|b| first_copy(&b.conflicts, conflict));
     let kept = ours.conflicts.iter().filter_map(|left| {
         let Some(before) = original(left) else {

@@ -15,6 +15,7 @@ use super::exist::{Fate, keep};
 use super::flat::{Flat, Parent};
 use super::kind::{in_ours_kind, shaped_alike};
 use super::place::Placed;
+use super::record::carried;
 use super::same::{first_copy, same};
 use crate::codec::schema::{self, Item, Shape, SideShape, Target, side_shape};
 use crate::codec::{ConflictRec, Rec, Val, holder_path, variant_holds};
@@ -36,7 +37,8 @@ pub(super) fn repair_references(records: &mut BTreeMap<Key, Rec>, sides: &[Flat;
             continue;
         };
         let inputs = [&left.own, &right.own];
-        take_ours(record, inputs, &gone);
+        let before = base.nodes.get(key).map(|node| &node.own);
+        take_ours(record, before, inputs, &gone);
         if inputs.iter().any(|side| side.kind == record.kind) {
             continue;
         }
@@ -168,7 +170,12 @@ const fn resolved(item: Item) -> bool {
 /// Repair a reference to a record both sides deleted from the current inputs, never from
 /// historical disputes on the same path. Prefer ours wherever its kind defines that field.
 /// If this breaks a variant, take the conflicting fields together from a side of that kind.
-fn take_ours(record: &mut Rec, inputs: [&Rec; 2], gone: &impl Fn(&Key) -> bool) {
+fn take_ours(
+    record: &mut Rec,
+    base: Option<&Rec>,
+    inputs: [&Rec; 2],
+    gone: &impl Fn(&Key) -> bool,
+) {
     let dangling: BTreeSet<_> = record
         .conflicts
         .iter()
@@ -196,13 +203,13 @@ fn take_ours(record: &mut Rec, inputs: [&Rec; 2], gone: &impl Fn(&Key) -> bool) 
             }
         }
         // A conflict this merge wrote while the record held base's value is settled where both
-        // sides agree with the value it holds now. One that an input holds stays.
+        // sides agree with the value it holds now. One the merge carries from its inputs stays.
+        let carried = carried(base, inputs[0], inputs[1]);
         conflicts.retain(|each| {
             let held = record.at_path(&each.field);
-            let carried = |side: &Rec| first_copy(&side.conflicts, each).is_some();
             !same(each.ours.as_ref(), held)
                 || !same(each.theirs.as_ref(), held)
-                || inputs.into_iter().any(carried)
+                || first_copy(&carried, each).is_some()
         });
         record.conflicts = conflicts;
     }

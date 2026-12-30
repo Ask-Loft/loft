@@ -366,6 +366,8 @@ fn a_record_turned_into_two_other_kinds_loses_its_reference_to_one_both_deleted_
         let scoped =
             |document: &Document| document.edges.iter().filter(|each| scoped(each)).count();
         assert_eq!(scoped(&document), scoped(ours), "{}", dump(&merged));
+        // Neither side gives the reference a value, so none is in dispute.
+        assert_eq!(document.conflicts, [], "{}", dump(&merged));
     }
 }
 

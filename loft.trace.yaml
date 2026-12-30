@@ -10053,6 +10053,9 @@ links:
       - file: "crates/loftspec/tests/change/merge/file.rs"
         name: "conflicts_the_inputs_hold_merge_as_a_set"
         body: 1141efb021aee5f394eeca2d94a51a3986c54030b324e02e27ad32539c481838
+      - file: "crates/loftspec/tests/change/merge/kinds.rs"
+        name: "a_conflict_an_input_holds_stays_where_a_repair_gives_its_field_the_value_of_both_sides"
+        body: c800cf0d72e2698c81ca6534582b7f83a042def1b906586ea78637a818a09ab9
   - node: 01a2a8bc-7edf-7133-aa11-823d11cbeabf
     reviewed: 1a9d06c98ca61a12e13fa15cc6ee1a284511f59b54812586b3956747ff134b57
     tests:
@@ -10094,7 +10097,7 @@ links:
         body: 20f3ccb7636256b7dae6021d57e49c305e473c8c40fd0e0b81722acfe22d7009
       - file: "crates/loftspec/tests/change/merge/kinds.rs"
         name: "a_conflict_an_input_holds_stays_where_a_repair_gives_its_field_the_value_of_both_sides"
-        body: de1eb8ff831824a5d3b9a8acaeb74322f0b1cac1e0639e7fe4d8e6979e2eeaf9
+        body: c800cf0d72e2698c81ca6534582b7f83a042def1b906586ea78637a818a09ab9
       - file: "crates/loftspec/tests/change/merge/tree/mod.rs"
         name: "a_labels_file_added_on_one_side_keeps_only_the_first_of_two_mirrored_conflicts"
         body: 2f8953960b3f855c560b669bc6e4e90c509de0f7b125ea46d520efb803ce9818
@@ -11054,7 +11057,7 @@ links:
     tests:
       - file: "crates/loftspec/tests/change/merge/references.rs"
         name: "a_record_turned_into_two_other_kinds_loses_its_reference_to_one_both_deleted_and_keeps_its_kind"
-        body: 586bdea1665347d2c0ba3b6b240f6d543db674ea724f2d0a3c9ede0bdfd02035
+        body: d59a3e6cdfbf3ca3e0252f8c72692c85c69c18d2757c88760614f6db6b648226
   - node: 01a2c579-93dd-715e-aaa3-898001c47ba4
     reviewed: a6cfeb280e1af4f02484adb43c8f740a060722da84db97c028f475a0637af1c0
     tests:
@@ -11063,13 +11066,13 @@ links:
         body: b44deea78b945515d04061da484143dab41663b8cbc8025cc0ab7975018a33e0
       - file: "crates/loftspec/tests/change/merge/kinds.rs"
         name: "a_driver_that_a_side_turns_into_a_node_elsewhere_is_ours_where_both_deleted_its_subject"
-        body: db6fe73cc3648b953eb775874cc29bb49ec148163700f94787eecbd413dec3a6
+        body: a7f4c02464be3c7a631bc6b711caf08873805e66dbbf904baead9c533de308a7
   - node: 01a2c579-93dd-715e-aaa3-8981343bf11d
     reviewed: b92645631778dd507d951c34b51911e0616ba06cec7d715688953cc5f33759ec
     tests:
       - file: "crates/loftspec/tests/change/merge/kinds.rs"
         name: "a_driver_that_a_side_turns_into_a_node_elsewhere_is_ours_where_both_deleted_its_subject"
-        body: db6fe73cc3648b953eb775874cc29bb49ec148163700f94787eecbd413dec3a6
+        body: a7f4c02464be3c7a631bc6b711caf08873805e66dbbf904baead9c533de308a7
       - file: "crates/loftspec/tests/change/merge/kinds.rs"
         name: "a_driver_turned_into_two_other_kinds_whose_subject_both_sides_deleted_is_ours_with_conflicts"
         body: b44deea78b945515d04061da484143dab41663b8cbc8025cc0ab7975018a33e0

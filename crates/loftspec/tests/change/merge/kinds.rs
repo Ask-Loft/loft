@@ -16,7 +16,7 @@ use crate::common::merge::tree::{file, merged_files, read};
 use crate::common::merge::{
     CRITERIA, feature, merged, merged_at, read_back, requirement, shall, three_requirements, with,
 };
-use crate::common::text::{FEATURE, files, indented, replaced};
+use crate::common::text::{FEATURE, files, indented, replaced, text};
 
 const CHOICE: &str = "decisions/choice.yaml";
 
@@ -337,9 +337,14 @@ fn a_conflict_an_input_holds_stays_where_a_repair_gives_its_field_the_value_of_b
     let prior: Conflict<'_> = ("statement", &[("ours", "\"S.\""), ("theirs", "\"S.\"")]);
     let label: Conflict<'_> = ("label", &[("ours", "\"Time\""), ("theirs", "\"Cost\"")]);
     let ours = local("Time", "S.");
-    let merged = trees_merged(&base, &conflicted(&ours, &[prior]), &local("Cost", "S."));
+    let holding = conflicted(&ours, &[prior]);
+    let theirs = local("Cost", "S.");
+    let merged = trees_merged(&base, &holding, &theirs);
     assert_eq!(file(&merged, CHOICE), conflicted(&ours, &[prior, label]));
     read(&merged);
+    // One that base holds and a side removed is settled, though the other side still holds it.
+    let merged = trees_merged(&conflicted(&base, &[prior]), &holding, &theirs);
+    assert_eq!(file(&merged, CHOICE), conflicted(&ours, &[label]));
 }
 
 #[test]
@@ -380,13 +385,9 @@ fn a_driver_that_a_side_turns_into_a_node_elsewhere_is_ours_where_both_deleted_i
         ),
     ];
     let merged = merged_files(&base, &criterion, &option);
-    let expected = format!(
-        "{added}{}",
-        indented(&conflicted("", &on_criterion), "    ")
-    );
-    let text = file(&merged, FEATURE);
-    assert!(text.contains(&expected), "{text}");
-    assert_eq!(merged.conflicts, 2, "{text}");
+    let conflicts = indented(&conflicted("", &on_criterion), "    ");
+    let expected = replaced(&criterion, FEATURE, &added, &format!("{added}{conflicts}"));
+    assert_eq!(file(&merged, FEATURE), text(&expected, FEATURE));
     read(&merged);
 }
 
